@@ -307,6 +307,7 @@
   // A form sprite that hasn't been added yet falls back to the plain one.
   function spriteKey(species, form) {
     const dex = window.DEX[species];
+    if (dex?.spriteForm) form = dex.spriteForm;
     if (species === "Cherrim-Sunshine") return "421-sunshine";
     return (dex ? dex.id : 0) + (form ? "-" + form : "");
   }

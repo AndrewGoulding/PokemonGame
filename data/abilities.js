@@ -685,18 +685,7 @@ window.ABILITIES = {
     name: "Forecast", num: 59, rating: 2,
     effect: "Castform changes form based on the weather.",
     flags: { failroleplay: 1, noreceiver: 1, noentrain: 1, notrace: 1 },
-    onSwitchIn(ctx) { ctx.singleEvent("WeatherChange", ctx.pokemon); },
-    onWeatherChange(ctx) {
-      const p = ctx.pokemon;
-      if (p.baseSpecies.baseSpecies !== "Castform" || p.transformed) return;
-      let forme = null;
-      const w = ctx.field.effectiveWeather();
-      if (["SunnyDay", "DesolateLand"].includes(w) && p.species.id !== "Castform-Sunny") forme = "Castform-Sunny";
-      else if (["RainDance", "PrimordialSea"].includes(w) && p.species.id !== "Castform-Rainy") forme = "Castform-Rainy";
-      else if ((w === "Hail" || w === "Snow") && p.species.id !== "Castform-Snowy") forme = "Castform-Snowy";
-      else if (!["SunnyDay","DesolateLand","RainDance","PrimordialSea","Hail","Snow"].includes(w) && p.species.id !== "Castform") forme = "Castform";
-      if (p.isActive && forme) ctx.formeChange(p, forme, this, false, "[msg]");
-    },
+    // Battle.updateWeatherForms also handles weather suppression and loss of Forecast.
   },
 
   "Sticky Hold": {

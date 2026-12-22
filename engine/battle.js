@@ -142,6 +142,20 @@
   // A battle-only form with identical stats. Keep it out of the species lists.
   if (window.DEX?.Cherrim && !window.DEX["Cherrim-Sunshine"])
     Object.defineProperty(window.DEX, "Cherrim-Sunshine", { value: window.DEX.Cherrim });
+  // Forecast changes typing and art only. Keep these out of encounter lists.
+  const forecastForms = {
+    SunnyDay: "Sunny", DesolateLand: "Sunny",
+    RainDance: "Rainy", PrimordialSea: "Rainy",
+    Hail: "Snowy", Snow: "Snowy"
+  };
+  if (window.DEX?.Castform) {
+    for (const [name, type] of Object.entries({ Sunny: "Fire", Rainy: "Water", Snowy: "Ice" })) {
+      const key = "Castform-" + name;
+      if (!window.DEX[key]) Object.defineProperty(window.DEX, key, {
+        value: { ...window.DEX.Castform, types: [type], spriteForm: name.toLowerCase() }
+      });
+    }
+  }
   const PLATE_TYPES = window.Damage.PLATE_TYPES;
   const tr = Math.trunc;
   // A Tera Raid's Pokémon's extra actions, by stars (Battle.raidCheck): the
@@ -1017,14 +1031,14 @@
       f.weather = name; f.weatherTurns = dur; f.weatherSource = source || null;
       const from = effect && effect.effectType === "Ability" ? "[from] ability: " + effect.name + " [of] " + (source ? source.ident : "") : "";
       this.add("-weather", name, from);
-      this.updateFlowerGift();
+      this.updateWeatherForms();
       return true;
     }
     clearWeather() {
       if (!this.field.weather) return false;
       this.add("-weather", "none");
       this.field.weather = ""; this.field.weatherTurns = 0; this.field.weatherSource = null;
-      this.updateFlowerGift();
+      this.updateWeatherForms();
       return true;
     }
     setTerrain(name, source, effect) {
@@ -1463,6 +1477,8 @@
           }
         }
         this.restoreForme(old);
+        if (old.baseSpecies === "Castform" && old.species !== "Castform")
+          this.abilityForme(old, "Castform", null, true);
         old.volatiles = {};
         old.boosts = { atk: 0, def: 0, spa: 0, spd: 0, spe: 0, accuracy: 0, evasion: 0 };
         old.isActive = false;
@@ -2696,9 +2712,18 @@
       this.beginTurn();
     }
 
-    updateFlowerGift() {
+    updateWeatherForms() {
       for (const m of this.getActives()) {
-        if (m.fainted || m.transformed || !["Cherrim", "Cherrim-Sunshine"].includes(m.species)) continue;
+        if (m.fainted || m.transformed) continue;
+        if (m.baseSpecies === "Castform") {
+          const name = m.hasAbility("Forecast") && forecastForms[this.getWeather()];
+          const form = name ? "Castform-" + name : "Castform";
+          if (m.species !== form) this.abilityForme(m, form, name
+            ? "{who} transformed into " + name + " Form!"
+            : "{who} returned to its normal form!");
+          continue;
+        }
+        if (!["Cherrim", "Cherrim-Sunshine"].includes(m.species)) continue;
         const sunny = m.hasAbility("Flower Gift") && ["SunnyDay", "DesolateLand"].includes(this.getWeather());
         const form = sunny ? "Cherrim-Sunshine" : "Cherrim";
         if (m.species === form) continue;
@@ -2708,7 +2733,7 @@
       }
     }
     runUpdates() {
-      this.updateFlowerGift();
+      this.updateWeatherForms();
       for (const m of this.sortBySpeed(this.getActives())) {
         this.runEvent("onUpdate", m, {});
       }

@@ -4144,6 +4144,47 @@ const armored = (species, moves, level) => ({ species, level: level || 50, abili
   assert.equal(c.sides.p1.active.species,"Cherrim");
 }
 
+// Forecast follows effective weather without changing the party species.
+{
+  const b = doubles({team:[{species:"Castform", ability:"Forecast", level:50, moves:["Sunny Day"]}, armored("Mew")]},
+    {team:[armored("Snorlax")]}, {format:"singles"});
+  const m = b.sides.p1.active, foe = b.sides.p2.active;
+  const check = (form, type) => {
+    assert.equal(m.species, form ? "Castform-" + form : "Castform");
+    assert.deepEqual(m.types, [type]);
+    assert.equal(m.baseSpecies, "Castform");
+  };
+  play(b, {p1:mv(0), p2:mv(0)});
+  check("Sunny", "Fire");
+  for (const [weather, form, type] of [
+    ["RainDance","Rainy","Water"], ["Hail","Snowy","Ice"], ["Sandstorm","","Normal"],
+    ["Snow","Snowy","Ice"], ["DesolateLand","Sunny","Fire"], ["PrimordialSea","Rainy","Water"]
+  ]) {
+    b.setWeather(weather, m);
+    check(form, type);
+  }
+  for (const ability of ["Cloud Nine", "Air Lock"]) {
+    foe.ability = ability;
+    b.runUpdates();
+    check("", "Normal");
+    foe.ability = "Shell Armor";
+    b.runUpdates();
+    check("Rainy", "Water");
+  }
+  m.volatiles.gastroacid = {};
+  b.runUpdates();
+  check("", "Normal");
+  delete m.volatiles.gastroacid;
+  b.runUpdates();
+  check("Rainy", "Water");
+  b.switchIn(b.sides.p1, 1, {});
+  check("", "Normal");
+  b.switchIn(b.sides.p1, 0, {});
+  check("Rainy", "Water");
+  b.clearWeather();
+  check("", "Normal");
+}
+
 // Format: singles stays the default; doubles leads with two of each team,
 // and events name the slots p1a/p1b/p2a/p2b.
 {
