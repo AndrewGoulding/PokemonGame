@@ -3484,7 +3484,51 @@
     if (Realms.exchange(player,toDP,n)) await say("You now have ¥"+player.money+"\nand "+r.dp+" DP.");
   }
 
+  async function kameVisit() {
+    const f = player.flags;
+    if (!f.duelInvited || f.duelSolomonTaken) return;
+    const guest = (name,x,y,facing) => Overworld.addObject(name,{x,y,facing},
+      {sprite:"rd_"+name,width:32,height:32,frames:9});
+    const move = (who,...moves) => Overworld.act([{who,moves}]);
+    guest("yugi",5,5,"down");
+    await move("player","walk_up","walk_up","walk_left","face_up");
+    await say("Yugi: You made it! Grandpa, can we show {PLAYER} the card in the wooden case?");
+    await move("yugi","face_up");
+    await say(["Solomon: Hold it by the edges, now. This is my Blue-Eyes White Dragon.",
+      "Yugi: See the crease on the sleeve? Grandpa's changed the case three times, but he keeps that sleeve."]);
+    guest("kaiba",7,9,"up");
+    await move("kaiba","walk_up","walk_up","walk_up","walk_up","face_left");
+    await move("yugi","face_right");
+    await say(["Kaiba: So the fourth Blue-Eyes has been here all along.",
+      "Kaiba: I'll buy it. Write whatever price you want on this check.",
+      "Solomon: A friend handed me that card when we thought we'd never see each other again.",
+      "Solomon: He wrote his address on the sleeve. That's how I found him. The card stays with me.",
+      "Kaiba: Then bring it to Kaiba Corporation. We'll settle this with a duel.",
+      "Solomon: I didn't agree to a duel, either."]);
+    await move("kaiba","walk_down","walk_down","walk_down","walk_down");
+    Overworld.removeObject("kaiba");
+    await say("Solomon: I'll put this back in the safe. Yugi, mind the counter for a minute.");
+    await Overworld.fadeToBlack();
+    Overworld.removeObject("LOCALID_KAME_GAME_GRANDPA");
+    Overworld.removeObject("yugi");
+    guest("yugi",5,4,"down");
+    await Overworld.fadeFromBlack();
+    await say(["A door slams in the alley. Tires squeal.",
+      "Yugi: Grandpa? His glasses are on the ground! Where did he go?",
+      "Twenty minutes later, the shop phone rings.",
+      "Yugi: Grandpa? Where are you?",
+      "Solomon: Yugi! Kaiba's men forced me into a car. We're at the tower. Don't let him...",
+      "Kaiba: Your grandfather is at Kaiba Corporation. Bring your deck.",
+      "The line goes dead.",
+      "Yugi: {PLAYER}, we have to get Grandpa back! I'll mark Kaiba Corporation on your map."]);
+    f.duelSolomonTaken = f.duelKaibaCorp = true;
+    Overworld.refreshPeople();
+    await say("Kaiba Corporation is now on the Domino City map!");
+    await persist();
+  }
+
   async function realmEvent(script, ev) {
+    if (script==="enter:RD_07") return kameVisit();
     const r = player.realms;
     if (script === "RealmHub_Exchange") return exchangeCounter();
     if (script === "RealmHub_EventScript_Portal_pokemon") {
@@ -3520,7 +3564,14 @@
     const key = {DominoHigh_Person12:"yugi",DominoHigh_Person13:"tea",DominoHigh_Person14:"joey",DominoHigh_Person15:"tristan"}[script];
     if (key) {
       const rival = YUGIOH_DUELISTS[key];
-      if (await confirm("Duel "+rival.name+"?")) await duelActivity("match",rival);
+      if (await confirm("Duel "+rival.name+"?")) {
+        const result = await duelActivity("match",rival);
+        if (Realms.schoolResult(player.flags,key,result)) {
+          await say(["Yugi: You beat all four of us! I want you to meet someone.",
+            "Yugi: Come over to Kame Game after school. My grandpa has a card you have to see!"]);
+          await persist();
+        }
+      }
     } else if (ev.person?.text || ev.sign?.text) await say(ev.person?.text || ev.sign.text);
   }
 
@@ -3532,15 +3583,17 @@
 
   async function duelActivity(mode,rival) {
     Screen.say(""); clearMenu();
+    let result;
     try {
       if (mode==="kame") await KameScreen.shop(player);
       else if (mode==="trunk") await KameScreen.trunk(player.realms);
-      else await RealmScreen.open($("#overlay-full"), player, mode, rival);
+      else result = await RealmScreen.open($("#overlay-full"), player, mode, rival);
     } finally {
       CardShop.close();
       TrunkScreen.close();
     }
     await persist();
+    return result;
   }
 
   async function duelDestinations() {

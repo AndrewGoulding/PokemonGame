@@ -5,6 +5,8 @@
 
   function create(env) {
     function visible(person, map) {
+      if (person.script==="KameGame_Grandpa" && env.player.flags.duelSolomonTaken)
+        return {sprite:"rd_yugi"};
       const team=window.TeamFashion?.visible(person,env.player);if(team!==undefined)return team;
       const paldea=env.paldeaStory?.visible(person);if(paldea!==undefined)return paldea;
       const galar=env.galarStory?.visible(person);if(galar!==undefined)return galar;
@@ -291,6 +293,7 @@
         return;
       }
       const script = (ev.person || ev.sign || ev.trigger).script;
+      if (script==="enter:RD_07") return env.realmEvent(script,ev);
       if (/^(RealmHub_|Domino_|DominoHigh_|SacredCards_|KameGame_)/.test(script)) return env.realmEvent(script,ev);
       if (script?.startsWith("TimeMachine_EventScript_")) return env.timeMachine(script);
       const f = env.player.flags;
@@ -2122,6 +2125,7 @@
     // ---------- Exploring ----------
 
     function special(script) {
+      if (script==="enter:RD_07") return !!env.player.flags.duelInvited && !env.player.flags.duelSolomonTaken;
       // Every Paldea story NPC uses sv: scripts. Without registering this
       // prefix here, the overworld's interaction layer treats the character as
       // non-scripted and never dispatches the dialogue, Gym or DLC scenes.

@@ -223,3 +223,20 @@ for (const start of [exit,{map:"SC_23",x:8,y:0},{map:"SC_23",x:9,y:0}]) {
     assert(pos.ok && !pos.warp && pos.y===y);
   }
 }
+
+// Only the first win over each of the four friends counts, in any order.
+for (const last of ["yugi","tea","tristan","joey"]) {
+  const p=Player.create("LANA");
+  for (const key of ["yugi","tea","tristan","joey"].filter(k=>k!==last)) {
+    assert(!Realms.schoolResult(p.flags,key,{winner:0}));
+    assert(!Realms.schoolResult(p.flags,key,{winner:0}));
+  }
+  const f=Player.load(JSON.parse(JSON.stringify(p))).player.flags;
+  for(const result of [undefined,{winner:1},{winner:null},{winner:-1}])
+    assert(!Realms.schoolResult(f,last,result));
+  assert(!Realms.schoolResult(f,"classmate",{winner:0}));
+  assert(!f.duelInvited);
+  assert(Realms.schoolResult(f,last,{winner:0}));
+  assert(f.duelInvited && !f.duelKaibaCorp);
+  assert(!Realms.schoolResult(f,last,{winner:0}));
+}

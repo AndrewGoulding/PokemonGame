@@ -28,10 +28,12 @@ of the shop to open the Domino City map. Use the arrows and A to travel
 between Kame Game and Domino High School. Return to the hub through the
 manhole outside Kame Game and the underground Time Machine.
 
-Kaiba Corporation, Battle City and other destinations are locked. No
-story event unlocks them yet. Solomon's first visit gift is available
-once per save. School duels are repeatable and unlock packs as your
-Duelist Level increases.
+Defeat Yugi, Téa, Tristan and Joey at Domino High in any order. Yugi
+invites you to Kame Game after the fourth distinct win. Walk into the
+shop to see Kaiba make his offer for the Blue-Eyes White Dragon. After
+Solomon is abducted, Yugi covers the counter and Kaiba Corporation
+opens on the map. Battle City and the other destinations remain locked.
+School duels are repeatable. Save from the Start menu to keep your progress.
 
 Start → Map lets you browse Domino City with the arrows. Press A, B or
 Start to close the map and stay where you are.

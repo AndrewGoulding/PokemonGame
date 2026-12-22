@@ -14,17 +14,21 @@ window.KameScreen = (() => {
     y.tokens ||= {};
     const setup=()=>CardShop.setup({money:()=>y.dp,sets:YUGIOH_SETS});
     setup();
-    if (!y.gotPackTokens) {
+    const keeper=player.flags.duelSolomonTaken ? "Yugi" : "Grandpa";
+    if (!y.gotPackTokens && player.flags.duelSolomonTaken) {
+      await CardShop.say("Yugi: Grandpa left you these 10 Pack Tokens. Pick out some packs!");
+      KameGame.welcome(y);
+    } else if (!y.gotPackTokens) {
       // (the first time: 10 Pack Tokens, a booster pack of your choice each, to build your first deck from)
       await CardShop.say(["Grandpa: Welcome to the Kame Game\nshop! I'm Solomon Muto, Yugi's\ngrandpa.", "So you want to be a duelist? Then\nyou'll need a deck of your own!",
         "Here, take these: 10 Pack Tokens.\nTrade them in for any booster packs\nyou like, one pack a token.", player.name + " got 10 Pack Tokens!",
         "Open your packs from your Trunk's\nInventory, then build a deck of 40\ncards or more. Good luck!",
         "Duel, and your Duelist Level will\nrise. The higher it is, the more\npacks I'll have for you!"]);
       KameGame.welcome(y);
-    } else await CardShop.say(["Grandpa: Welcome back to the Kame\nGame shop!"]);
+    } else await CardShop.say([keeper+": Welcome back to the Kame\nGame shop!"]);
     for (;;) {
       const options = ["Buy booster packs.", "Dismantle cards.", "Trade in tokens."].concat(y.packTokens ? ["Trade in Pack Tokens."] : []);
-      const i = await CardShop.choose("Grandpa: What'll it be?", options);
+      const i = await CardShop.choose(keeper+": What'll it be?", options);
       if (i < 0) break;
       if (i===0 || i===3) {
         const tokens=i===3;
@@ -34,12 +38,12 @@ window.KameScreen = (() => {
           buy:basket=>{
             if(!KameGame.buy(y,basket,tokens)) return {error:tokens?"Not enough Pack Tokens.":"Not enough DP."};
             const n=basket.reduce((sum,b)=>sum+b.n,0);
-            return {message:"Grandpa: Here "+(n===1?"is your pack":"are your "+n+" packs")+"!\nOpen "+(n===1?"it":"them")+" from your Trunk's\nInventory."};
+            return {message:keeper+": Here "+(n===1?"is your pack":"are your "+n+" packs")+"!\nOpen "+(n===1?"it":"them")+" from your Trunk's\nInventory."};
           }
         });
         setup();
       } else if (i === 1) {
-        await CardShop.say("Grandpa: Dismantle the cards you\ndon't need, and you'll get a token\nof the card's rarity for each.");
+        await CardShop.say(keeper+": Dismantle the cards you\ndon't need, and you'll get a token\nof the card's rarity for each.");
         await CardShop.say("(SELECT sorts your cards.)");
         CardShop.close();
         // (a card's copies in use: as many as the deck with the most of it has)
@@ -55,7 +59,7 @@ window.KameScreen = (() => {
               run: () => { take(1); return null; } };
           } });
       } else {
-        await CardShop.say("Grandpa: Bring me " + TOKENS_PER_CARD + " tokens of a\ncard's rarity, and the card's yours!");
+        await CardShop.say(keeper+": Bring me " + TOKENS_PER_CARD + " tokens of a\ncard's rarity, and the card's yours!");
         await CardShop.say("(SELECT sorts the cards.)");
         CardShop.close();
         // (only the cards of the packs your Duelist Level has opened)
@@ -69,7 +73,7 @@ window.KameScreen = (() => {
           } });
       }
     }
-    await CardShop.say("Grandpa: Come again! And may the\nheart of the cards guide you!");
+    await CardShop.say(keeper+": Come again! And may the\nheart of the cards guide you!");
   }
   async function trunk(y) {
     DuelClub.prepare(y);

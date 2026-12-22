@@ -58,5 +58,14 @@ window.Realms = (() => {
     p.realms.dp+=delta;
     return true;
   }
-  return {resume,load,enter,limit,exchange};
+  const schoolRivals = ["yugi","tea","tristan","joey"];
+  function schoolResult(flags,key,result) {
+    if (flags.duelInvited || !schoolRivals.includes(key) || result?.winner!==0) return false;
+    const wins = flags.duelSchoolWins ||= {};
+    wins[key] = true;
+    if (!schoolRivals.every(id=>wins[id])) return false;
+    flags.duelInvited = true;
+    return true;
+  }
+  return {resume,load,enter,limit,exchange,schoolResult};
 })();

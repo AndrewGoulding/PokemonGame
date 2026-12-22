@@ -61,6 +61,7 @@ window.RealmScreen = (() => {
         await Screen.read("You got "+progress.exp+" Duelist EXP!");
         if(progress.lv>progress.was)await Screen.read("Your Duelist Level went up to "+progress.lv+"!");
         for(const key of progress.opened)await Screen.read("New at Kame Game!\n"+YUGIOH_SETS[key].name+" packs");
+        return result;
       }
     }
     function draw() {
@@ -136,9 +137,10 @@ window.RealmScreen = (() => {
       for (;;) {
         if (["match","catalog"].includes(mode)) {
           canvas.classList.add("hidden");
-          try { await visitClub(mode); }
+          let result;
+          try { result=await visitClub(mode); }
           finally { TrunkScreen.close(); DuelScreen.close(); }
-          if (!notice) return;
+          if (!notice) return result;
           canvas.classList.remove("hidden");
           change("done");
         }
