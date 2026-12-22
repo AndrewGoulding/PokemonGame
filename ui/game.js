@@ -3642,7 +3642,8 @@
     { map: "DH_00", name: "Domino High School", x: 44, y: 57, arrive: { x: 7, y: 8, facing: "up" }, maps: /^DH_/ },
     { map: "RD_06", name: "Kame Game Shop", x: 106, y: 69, arrive: { x: 13, y: 6, facing: "left" }, maps: /^RD_0[67]$/ },
     { map: "SC_22", unlock: "duelKaibaCorp", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 7, y: 8, facing: "up" }, maps: /^SC_(22|23|40|41)$/ },
-    { map: "SC_57", unlock: "duelTournament", name: "Tournament Arena", x: 106, y: 18, arrive: {x:7,y:6,facing:"up"}, maps: /^SC_57$/, preview:"assets/world/maps/SC_57.png" }
+    { map: "SC_57", unlock: "duelTournament", name: "Tournament Arena", x: 106, y: 18, arrive: {x:7,y:6,facing:"up"}, maps: /^SC_57$/, preview:"assets/world/maps/SC_57.png" },
+    { map: "RD_24", unlock: "duelSolomonSoulTaken", name: "Domino Docks", x: 145, y: 100, arrive: {x:6,y:8,facing:"up"}, maps: /^RD_(24|40|41|42)$/, preview:"assets/world/maps/RD_24.png" }
   ];
   async function dominoMap({viewOnly=false}={}) {
     const loc = player.location, PLACES = DOMINO_PLACES.filter(p=>!p.unlock || player.flags[p.unlock]);
@@ -3674,15 +3675,25 @@
     show("world"); await Overworld.resume();
     if (viewOnly) return;
     if (selected < 0 || selected === here) {
-      if (WORLD_MAPS[loc.map].triggers.some(t=>t.x===loc.x && t.y===loc.y && (t.script==="Domino_WorldMap" || (loc.map==="RD_06" && t.script==="SacredCards_BackToTown")))) {
+      if (WORLD_MAPS[loc.map].triggers.some(t=>t.x===loc.x && t.y===loc.y && (t.script==="Domino_WorldMap" || (["RD_06","RD_40"].includes(loc.map) && t.script==="SacredCards_BackToTown")))) {
         const dir=loc.y===0?"down":loc.y===9 || loc.map==="SC_57"?"up":loc.x===0?"right":"left";
         await Overworld.act([{who:"player",moves:["walk_"+dir]}]);
       }
       return;
     }
     const to=PLACES[selected];
-    await realmWarp({map:to.map,...to.arrive});
     const f=player.flags;
+    if (to.map==="RD_24") {
+      if (!f.duelKingdomArrived) await DominoStory.voyage(say,realmWarp,to);
+      await realmWarp({map:"RD_40",x:7,y:8,facing:"up"});
+      if (!f.duelKingdomArrived) {
+        await say("Yugi: We've made it to Duelist Kingdom, {PLAYER}. Hang on, Grandpa!");
+        f.duelKingdomArrived=true;
+        await persist();
+      }
+      return;
+    }
+    await realmWarp({map:to.map,...to.arrive});
     if (to.map==="SC_22" && !f.duelSolomonHome) await DominoStory.tower(f,say);
     else if (to.map==="SC_57" && !f.duelFinalsSeen) await DominoStory.finals(f,say);
     else return;
@@ -13939,7 +13950,7 @@
         canSurf: () => !!FieldMoves.user(player, "Surf"), strength: () => strengthOn, boulderPushed: (map, def) => window.UnovaRecords?.boulder(player, map, def.localId || def.id),
         // (Johto's Gyms: Ecruteak's darkness, Violet's lift.)
         iceBlockStopped: def => { if (Sinnoh.snowballStopped(player, def, Overworld.personPosition(def.localId))) { applyPatches(player.location.map); Overworld.removePerson(def); } },
-        darkness: (map) => Sinnoh.darkness(map) || (map === PYRAMID_FLOOR ? hoennFrontier.pyramidDark() : gymmicks.darkness(map)), drawMap: (g, map, x, y) => { gymmicks.drawMap(g, map, x, y); johtoSafari.drawMap(g, map, x, y); SinnohRadar.draw(g,map,x,y,player); Unova.draw(g,map,x,y,player); if(window.CivicMapArt)CivicMapArt.draw(g,map,x,y); if(window.RegionAmbience)RegionAmbience.render(g,map,x,y); if(window.GalarArt)GalarArt.draw(g,map,x,y); if(window.AlolaArt)AlolaArt.draw(g,map,x,y); if(window.PaldeaArt)PaldeaArt.draw(g,map,x,y); if(window.RegionTerrainDetail)RegionTerrainDetail.draw(g,map,x,y); if(window.RegionInteriorTiles)RegionInteriorTiles.draw(g,map,x,y); if(window.AuthoredRegionArt)AuthoredRegionArt.draw(g,map,x,y); },
+        darkness: (map) => Sinnoh.darkness(map) || (map === PYRAMID_FLOOR ? hoennFrontier.pyramidDark() : gymmicks.darkness(map)), drawMap: (g, map, x, y) => { if (map==="RD_24") DominoStory.drawDeck(g,x,y); gymmicks.drawMap(g, map, x, y); johtoSafari.drawMap(g, map, x, y); SinnohRadar.draw(g,map,x,y,player); Unova.draw(g,map,x,y,player); if(window.CivicMapArt)CivicMapArt.draw(g,map,x,y); if(window.RegionAmbience)RegionAmbience.render(g,map,x,y); if(window.GalarArt)GalarArt.draw(g,map,x,y); if(window.AlolaArt)AlolaArt.draw(g,map,x,y); if(window.PaldeaArt)PaldeaArt.draw(g,map,x,y); if(window.RegionTerrainDetail)RegionTerrainDetail.draw(g,map,x,y); if(window.RegionInteriorTiles)RegionInteriorTiles.draw(g,map,x,y); if(window.AuthoredRegionArt)AuthoredRegionArt.draw(g,map,x,y); },
         faced: (map, x, y, surfing) => johtoSafari.faced(map, x, y, surfing),
         boulderFell: (def) => {
           // (3F's boulder through the hole: it's on 2F now.)

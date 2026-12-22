@@ -42,6 +42,10 @@ then walk down the center stairs to return to the map. Battle City stays locked.
 Yugi invites you back to Kame Game after the finals. Enter the shop to
 watch his videotape duel with Pegasus. The countdown advances with the
 dialogue. After Pegasus takes Solomon’s soul, the clerk runs the shop again.
+Domino Docks then opens on the city map. Select it to board with Yugi and
+his friends. After Weevil throws Exodia overboard, the ship arrives at
+Duelist Kingdom. Walk south from the landing to return to the city map.
+Later trips from the docks skip the voyage scene.
 
 School duels are repeatable. Save from the Start menu to keep your progress.
 

@@ -1,0 +1,52 @@
+"use strict";
+const T=require("./lib"),assert=require("node:assert/strict");
+(async()=>{
+  const s=await T.start(p=>{
+    Realms.enter(p,"hub");Realms.enter(p,"duel");
+    Object.assign(p.flags,{duelInvited:true,duelSolomonTaken:true,duelKaibaCorp:true});
+    DuelClub.prepare(p.realms);
+    Object.assign(p.flags,{duelSolomonHome:true,duelTournament:true,duelFinalsSeen:true,duelSolomonSoulTaken:true});
+  },{map:"RD_06",x:13,y:6,facing:"right"},{out:"/tmp/voyage"});
+  const until=async fn=>{
+    for(let i=0;i<130;i++){
+      if(s.errors.some(e=>e.includes("Error:"))) throw Error(s.errors.join("\n"));
+      if(await s.eval(fn))return;
+      await s.press("z",70);
+    }
+    throw Error(JSON.stringify(await s.eval(()=>[Overworld.position(),document.body.innerText,Overworld.debugPeople().people])));
+  };
+  const map=()=>s.page.waitForSelector(".domino-map",{timeout:10000});
+  const idle=()=>s.page.waitForFunction(()=>Overworld.idle(),null,{timeout:10000});
+  try {
+    await s.boot();
+    await s.eval(()=>Screen.setCharDelay(1));
+    const visit=async()=>{
+      await s.walk("right",1);await map();await s.press("ArrowDown");
+      assert.equal(await s.eval(()=>document.querySelector(".dm-name").textContent),"Domino Docks");
+      await s.wait(300);await s.shot("docks");await s.press("z");
+    };
+    await s.eval(()=>{Game.player.flags.duelSolomonSoulTaken=false;});
+    await s.walk("right",1);await map();
+    assert.equal(await s.eval(()=>document.querySelectorAll(".dm-marker").length),4);
+    await s.press("x");await idle();
+    await s.eval(()=>{Game.player.flags.duelSolomonSoulTaken=true;});
+    const before=(await s.player()).realms.decks;
+    await visit();
+    await s.page.waitForFunction(()=>Overworld.position().map==="RD_24");
+    await s.wait(1200);await s.shot("boarding");
+    await until(()=>document.querySelector(".duel-bubble")?.textContent.includes("Five cards"));
+    await s.wait(500);await s.shot("weevil");
+    assert.equal(await s.eval(()=>document.querySelectorAll(".duel-speech canvas").length),5);
+    await until(()=>Game.player.flags.duelKingdomArrived && Overworld.idle());
+    assert.deepEqual((await s.player()).realms.decks,before);
+    assert(await s.eval(()=>Save.write(Game.player).ok));
+    await s.page.reload();await s.boot();
+    assert.equal((await s.player()).location.map,"RD_40");
+    await s.walk("down",1);await map();await s.press("ArrowLeft");await s.press("z");await idle();
+    assert.equal((await s.player()).location.map,"RD_06");
+    await visit();await idle();
+    assert.equal((await s.player()).location.map,"RD_40");
+    console.log("Voyage, saved arrival and repeat crossings passed");
+  }catch(e){await s.shot("failure");console.error(s.errors,e);process.exitCode=1;}
+  finally {await s.close();}
+})();

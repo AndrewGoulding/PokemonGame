@@ -163,7 +163,7 @@ window.DominoStory = (() => {
   function guest(sprite,x,y,facing) {
     Overworld.addObject(sprite,{x,y,facing},actor(sprite,x,y,facing));
   }
-  async function speech(name,x,y,text,cards=[],tape=null) {
+  async function speech(name,x,y,text,cards=[],tape=null,toss=false) {
     Screen.say("");
     const layer=document.createElement("div");
     layer.className="duel-speech";
@@ -204,9 +204,24 @@ window.DominoStory = (() => {
     try {
       window.GameAudio?.se?.("se_select");
       await Screen.waitForA();
+      if (toss && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        bubble.remove();
+        await Promise.all([...layer.querySelectorAll("canvas")].map((pic,i)=>{
+          const dx=layer.clientWidth*(x+.5)/15-pic.offsetLeft-pic.offsetWidth/2;
+          const dy=layer.clientHeight*(y+1)/12-pic.offsetTop-pic.offsetHeight/2;
+          const pose=(u,v,r,scale)=>"translate("+u+"px,"+v+"px) rotate("+r+"deg) scale("+scale+")";
+          return pic.animate([
+            {transform:"none"},
+            {transform:pose(dx,dy,0,.3),offset:.35},
+            {transform:pose(dx+(i-2)*layer.clientWidth*.06,dy-layer.clientHeight*.34,220,.24),offset:.75},
+            {transform:pose(dx+(i-2)*layer.clientWidth*.09,dy-layer.clientHeight*.22,390,.04),opacity:0}
+          ],{duration:1050,delay:i*70,fill:"forwards"}).finished;
+        }));
+      }
     } finally { layer.remove(); }
   }
 
+  const exodia=["Right Leg","Right Arm","Exodia","Left Arm","Left Leg"].map(part=>part==="Exodia"?"Exodia the Forbidden One":part+" of the Forbidden One");
   async function tower(f,say) {
     guest("rd_yugi",5,5,"right");
     guest("rd_kaiba",9,5,"left");
@@ -220,7 +235,7 @@ window.DominoStory = (() => {
     await yugi("I discard Kuriboh. Your attack deals no damage!",["Kuriboh"]);
     await rival("One turn bought you nothing. What could you possibly draw?");
     await yugi("The left arm! That's the fifth piece!",["Left Arm of the Forbidden One"]);
-    await yugi("Exodia, obliterate!",["Right Leg","Right Arm","Exodia","Left Arm","Left Leg"].map(part=>part==="Exodia"?"Exodia the Forbidden One":part+" of the Forbidden One"));
+    await yugi("Exodia, obliterate!",exodia);
     await Overworld.shake(8,{x:2,y:1});
     await rival("Exodia... You actually did it. I lost.");
     guest("rd_grandpa",7,3,"down");
@@ -283,7 +298,77 @@ window.DominoStory = (() => {
     f.duelSolomonSoulTaken=true;
     Overworld.refreshPeople();
     await Overworld.fadeFromBlack();
-    await say("Clerk: Yugi took Solomon to the hospital. I'll look after the shop while they're away.");
+    await say(["Clerk: Yugi took Solomon to the hospital. I'll look after the shop while they're away.",
+      "Clerk: He asked you to meet him at Domino Docks. I've marked it on your map."]);
   }
-  return {kaiba,tower,finals,videotape};
+  // The crossing temporarily replaces the pier backdrop, leaving its normal exits intact.
+  let sailing=false;
+  function drawDeck(g,x,y) {
+    if (!sailing) return;
+    const rect=(color,u,v,w,h)=>{ g.fillStyle=color; g.fillRect(x+u,y+v,w,h); };
+    rect("#15365e",0,-16,240,80);
+    rect("#294e78",0,-4,240,4);
+    rect("#ffbe89",0,0,240,2);
+    rect("#215582",0,2,240,12);
+    rect("#174675",0,14,240,14);
+    for(let i=0;i<5;i++) rect("#ffdfa5",40+i,2+i*3,13-i*2,1);
+    const t=Math.floor(performance.now()/95);
+    for(let i=0;i<76;i++) {
+      const v=(i*31)%76-16;
+      rect(v<0?"#88acca":i%2?"#285782":"#1c4873",(i*73+(v<0?0:t))%250-10,v,v<0?1:3+i%8,1);
+    }
+    for(let j=0;j<14;j++) {
+      rect("#583e46",0,64+j*8,240,8);
+      rect(j%2?"#a47253":"#b47f58",0,64+j*8,240,7);
+      rect("#dca475",0,64+j*8,240,1);
+      for(let u=j*27%64;u<240;u+=64) rect("#704a41",u,64+j*8,1,7);
+    }
+    for(const v of [45,55,64]) {
+      rect("#34475e",0,v,240,4);
+      rect("#d3e1dc",0,v,240,2);
+    }
+    for(let u=6;u<240;u+=32) {
+      rect("#35445b",u,44,5,26);
+      rect("#e1e7da",u,44,3,24);
+    }
+  }
+  async function voyage(say,warp,docks) {
+    await warp({map:docks.map,...docks.arrive});
+    guest("rd_yugi",3,4,"down");
+    guest("rd_joey",4,5,"down");
+    guest("rd_tea",5,6,"down");
+    guest("sc_person_49",6,7,"down");
+    await say(["Yugi: {PLAYER}! Over here! This is the ship to Duelist Kingdom.",
+      "Téa: Joey, Tristan and I are coming too. We're all going to help you get Grandpa back.",
+      "All aboard! Last call for Duelist Kingdom!"]);
+    for (const [who,n] of [["rd_yugi",0],["rd_joey",1],["rd_tea",2],["sc_person_49",3],["player",3]]) {
+      await Overworld.act([{who,moves:[...Array(n).fill("walk_left"),...Array(who==="player"?5:n+2).fill("walk_up")]}]);
+      if (who!=="player") Overworld.removeObject(who);
+    }
+    await Overworld.fadeToBlack();
+    const pier=World.map(docks.map), top=pier.top;
+    pier.top=false; // Hide the pier lamps and shrubs above the actors.
+    sailing=true;
+    try {
+      await Overworld.teleport({map:docks.map,x:7,y:7,facing:"up"});
+      guest("rd_yugi",6,5,"right");
+      guest("rd_joey",5,6,"right");
+      guest("rd_tea",9,6,"left");
+      guest("sc_person_49",10,6,"left");
+      guest("rd_weevil",11,5,"left");
+      await say("Domino's lights fade into the distance. A familiar voice cuts through the wind.");
+      await Overworld.act([{who:"rd_weevil",moves:["walk_left","walk_left","walk_left"]}]);
+      await speech("Weevil",8,5,"Yugi! I heard you beat Kaiba with Exodia. Can I see all five cards together?");
+      await speech("Yugi",6,5,"Sure. Grandpa spent years collecting these. Here, be careful with them.",exodia);
+      await Overworld.act([{who:"rd_weevil",moves:["face_up"]}]);
+      await speech("Weevil",8,5,"Five cards I won't have to worry about in the tournament!",exodia,null,true);
+      await say(["Weevil flings all five pieces of Exodia over the railing. They scatter across the waves!",
+        "Joey: Hey! Those are Yugi's cards!"]);
+      await Overworld.act([{who:"rd_yugi",moves:["walk_up"]},{who:"rd_joey",moves:["walk_up","walk_up"]}]);
+      await say(["Yugi: Grandpa gave me those cards...","Téa: Yugi, look at me. You've still got us.",
+        "Yugi: You're right. I'll find another way to beat Pegasus."]);
+      await Overworld.fadeToBlack();
+    } finally { sailing=false; pier.top=top; }
+  }
+  return {kaiba,tower,finals,videotape,voyage,drawDeck};
 })();
