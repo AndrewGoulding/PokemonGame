@@ -244,8 +244,8 @@
       await env.sayWithJingle("mus_heal", "{PLAYER}'s Pokémon were fully healed!");
       await env.say("Leaf: There! Now let's battle!");
       // (Her Butterfree, her ace, Terastallizes into a pure Flying type: she has a Tera Orb too.)
-      const team = [Object.assign(Party.create("Butterfree", 15), { teraType: "Flying", teraAce: true }), Party.create(env.RIVAL_PICK[f.starter], 16),
-        Party.create("Jigglypuff", 14)];
+      const team = [Object.assign(Party.create("Butterfree", 12), { teraType: "Flying", teraAce: true }),
+        Party.create("Jigglypuff", 13), Party.create(env.RIVAL_PICK[f.starter], 14)];
       const outcome = await env.battle("trainer", { foe: { name: "Pokémon Trainer " + env.LAB_RIVAL_NAME, team, pic: "green", tera: true },
         defeatText: ["Wow! You really are strong,\n{PLAYER}!"] });
       if (outcome !== "won") return;

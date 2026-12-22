@@ -1439,7 +1439,7 @@ catching up with you at the north end of Viridian Forest (with the starter
 that beats yours and Pikachu), the League gate guard, Pewter's Gym guide
 and Museum guide walking you over, the Museum's ₽50 ticket, the Old Amber (and, in its room, this game's own fossil doctor, who revives fossils as Cinnabar's does: one left with either is ready from either once you've left and come back),
 the Seismic Toss tutor, Brock (Zubat, Geodude, Vulpix and Onix) with the Boulder Badge and TM39, Leaf waiting outside the Gym
-afterwards (she waits a few steps from the door, sees you and walks over) for a battle (Butterfree, which Terastallizes into a pure Flying type, her starter and a Jigglypuff; beat her and she gives you TM54 False Swipe), the Mega Punch and Mega Kick tutors (who teach
+afterwards (she waits a few steps from the door, sees you and walks over) for a battle with Lv. 12 Butterfree (Flying Tera Type), Lv. 13 Jigglypuff and her Lv. 14 starter (beat her and she gives you TM54 False Swipe), the Mega Punch and Mega Kick tutors (who teach
 again and again, for ₽10,000 each time), the
 Magikarp salesman, Super Nerd Miguel and the Mt. Moon fossils, Jessie & James
 climbing down the last ladder in Mt. Moon as in Yellow (a double battle; they're back,
@@ -3960,7 +3960,7 @@ node tools/build-sinnoh.js <path to the Essentials project>
   Anne (Lt. Surge); +3 on Route 10, in Rock Tunnel, Pokémon Tower, on Routes 7 and 8, in Celadon and the Rocket
   Hideout (Erika); +4 in Saffron and Silph Co. and on Routes 12 to 18 (Koga, Sabrina); +5 from Route 19 on, in
   Cinnabar, Giovanni's Gym, Victory Road and the Sevii Islands. Brock, Viridian Forest, the rival's first two
-  battles, and the Elite Four and the Champion (and their rematches) keep their levels. This game's own Kanto battles are raised the same way (Leaf in Pewter and
+  battles, and the Elite Four and the Champion (and their rematches) keep their levels. This game's own Kanto battles are raised the same way (Leaf in
   Vermilion, Red on the S.S. Anne, Jessie and James, Oak's Mega Evolution test, Silph Co.'s and Victory Road's
   Gary, Leaf on Route 22). Kanto's level caps are the raised aces': 14, 22, 26, 32, 47, 47, 52, 55.
 - **Level caps** (this game's own: the adventure goes region by region,
@@ -4005,12 +4005,11 @@ node tools/build-sinnoh.js <path to the Essentials project>
   Stench, White Smoke, Quick Feet and Infiltrator halve how often wild Pokémon
   appear, Illuminate, Arena Trap and No Guard double it. (Sticky Hold and
   Suction Cups would make fish bite more often, but every cast here bites.)
-  **Pickup**: after a battle, each of your Pokémon with Pickup that holds
-  nothing has a one-in-ten chance of picking up an item, by its level, from
-  this game's rendering of Scarlet and Violet's table (only its Lv. 1-10
-  row is checked against Serebii's; the rest are still to be checked) (Potions, Full Heals
-  and mushrooms low down; Nuggets, Max Elixirs, PP Ups and Rare Candies high
-  up: `Encounters.PICKUP`); it holds the item, and the game says so. Thief and
+  **Pickup** gives each empty-handed party Pokémon with the ability a 10%
+  chance to find and silently hold an item after a non-Safari battle you
+  didn't lose. The item depends on its level. The game uses a custom
+  Scarlet and Violet-style table in `Encounters.PICKUP`. Only the Lv. 1–10
+  row has been checked against Serebii. Thief and
   Covet can take it, a Berry gets eaten, and caught, it keeps what it still
   holds. Knock one out and it drops what it was still holding, which goes in
   your Bag (this game's own: "The wild … dropped a …!"). The legendaries
