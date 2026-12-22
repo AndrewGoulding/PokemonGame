@@ -38,6 +38,12 @@
   const CONSTS = { TRUE: 1, FALSE: 0, YES: 1, NO: 0, MALE: 0, FEMALE: 1, NULL: 0, LOCALID_NONE: 0, OBJ_EVENT_ID_PLAYER: 255, OBJ_EVENT_ID_CAMERA: 127,
     PLAYER_HAS_TWO_USABLE_MONS: 1, PLAYER_HAS_ONE_MON: 2, PLAYER_HAS_NO_MONS: 0, MULTI_B_PRESSED: 127, PARTY_SIZE: 6, DIR_NONE: 0,
     FANFARE_GREEN: 0, MAX_COINS: 50000 };   // (this game's Coin Case: HGSS's 50,000)
+  // Each route has two possible entrances. The marine constants are missing
+  // from the generated numeric table, so resolve both sets in script order.
+  const sites = ["114_NORTH","114_SOUTH","115_WEST","115_EAST","116_NORTH","116_SOUTH","118_EAST","118_WEST",
+    "105_NORTH","105_SOUTH","125_WEST","125_EAST","127_NORTH","127_SOUTH","129_WEST","129_EAST"];
+  sites.forEach((site,i) => { CONSTS["ABNORMAL_WEATHER_ROUTE_" + site] = i + 1; });
+  const weatherLocation = "VAR_ABNORMAL_WEATHER_LOCATION";
   const COND = { 0: (c) => c < 0, 1: (c) => c === 0, 2: (c) => c > 0, 3: (c) => c <= 0, 4: (c) => c >= 0, 5: (c) => c !== 0,
     lt: (c) => c < 0, eq: (c) => c === 0, gt: (c) => c > 0, le: (c) => c <= 0, ge: (c) => c >= 0, ne: (c) => c !== 0 };
   // (Emerald's field gear: the badge flags and the badges they give, in Emerald's order.)
@@ -266,6 +272,19 @@
     function syncSpecial(st, name, out) {
       const set = answer(out, name);
       switch (name) {
+        case "CreateAbnormalWeatherEvent": {
+          const choices = sites.map((_,i) => i+1).filter(i => !flag(i <= 8 ? "FLAG_DEFEATED_GROUDON" : "FLAG_DEFEATED_KYOGRE"));
+          setVar(weatherLocation, choices[Math.floor(Math.random()*choices.length)] || 0);
+          setVar("VAR_SHOULD_END_ABNORMAL_WEATHER", 0);
+          state().weatherSteps = 0;
+          return true;
+        }
+        case "GetAbnormalWeatherMapNameAndType": {
+          const id = getVar(weatherLocation);
+          buffers[1] = id ? "Route " + sites[id-1].split("_")[0] : "";
+          set(id > 8 ? 1 : 0);
+          return true;
+        }
         case "IsTrainerRegistered": set(env.matchCallRegistered && env.matchCallRegistered("EM_" + getVar("VAR_0x8004")) ? 1 : 0); return true;
         case "GetTrainerFlag": case "ShouldTryRematchBattle": case "IsTrainerReadyForRematch": case "GetLeadMonFriendshipScore": set(0); return true;
         case "GetBattleOutcome": set(battleOutcome); return true;
@@ -313,6 +332,15 @@
       const D = DATA();
       const st = { code: D.s[label], pc: 0, cmp: 0, sw: 0, stack: [] };
       if (!st.code) return;
+      // Return to Birch after the League for the other partners without
+      // changing VAR_STARTER_MON, which still determines the rival's team.
+      if (label === "LittlerootTown_ProfessorBirchsLab_EventScript_Birch" && flag("FLAG_SYS_GAME_CLEAR")) {
+        const next = ["Treecko", "Torchic", "Mudkip"].find(name => !Player.hasCaught(env.player(), name));
+        if (next && await env.confirm("Birch: Would you like to raise " + next + "?")) {
+          await env.giveMon(next, 5);
+          return;
+        }
+      }
       let question = null, wildSpec = null, rot = null;
       const pending = [];
       const flush = async () => { if (pending.length) { const t = pending.splice(0); await env.act(t); } };
@@ -678,7 +706,16 @@
           case "ShakeCamera": await flush(); await env.shake(num("VAR_0x8004") || 4, { x: 1, y: 1, delay: 2 }); return;
           // The legendaries' battles: the wild Pokémon setwildbattle named.
           case "StartRegiBattle": case "BattleSetup_StartLegendaryBattle": case "StartGroudonKyogreBattle": case "StartLatiBattle": case "StartLegendaryBattle":
-            if (wildSpec) { await flush(); battleOutcome = OUTCOMES[await env.wildBattle(wildSpec.species, wildSpec.level, wildSpec.item)] || 1; }
+            if (wildSpec) {
+              await flush();
+              battleOutcome = OUTCOMES[await env.wildBattle(wildSpec.species, wildSpec.level, wildSpec.item)] || 1;
+              // A blackout returns to the Pokémon Center. Don't run the
+              // caught branch of the cave script on the new map.
+              if (battleOutcome === OUTCOMES.lost && ["Groudon","Kyogre"].includes(wildSpec.species)) {
+                setFlag("FLAG_SYS_CTRL_OBJ_DELETE", false);
+                st.done = true;
+              }
+            }
             return;
           case "DoSealedChamberShakingEffect_Short": await flush(); await env.shake(3, { x: 1, y: 1, delay: 2 }); return;
           case "DoSealedChamberShakingEffect_Long": await flush(); await env.shake(10, { x: 1, y: 1, delay: 2 }); return;
@@ -720,8 +757,34 @@
       const trig = ((map && map.triggers) || []).filter((t) => t.script === script && t.var);
       return trig.some((t) => num(t.var) === +t.value) && !!DATA().s[label];
     }
-    // Entering a map: its OnTransition, then its OnLoad (the flags and metatiles it sets).
+    // Pause the step limit while diving or exploring a weather cave.
+    function weatherStep(map) {
+      const id = getVar(weatherLocation);
+      if (!id || /^(Underwater_|MarineCave_|TerraCave_)/.test(map)) return;
+      const s = state();
+      s.weatherSteps = (s.weatherSteps || 0) + 1;
+      if (s.weatherSteps < 1000) return;
+      if (map === "Route" + sites[id-1].slice(0,3)) {
+        setVar("VAR_SHOULD_END_ABNORMAL_WEATHER", 1);
+        return frameScript(map, false);
+      }
+      setVar(weatherLocation, 0);
+    }
+    // Entering a map: its OnTransition, then its OnLoad.
     function transition(map) {
+      const id = getVar(weatherLocation);
+      // Restore the return warp even when loading a save inside a cave.
+      if (id && map === (id > 8 ? "Underwater_MarineCave" : "TerraCave_Entrance")) {
+        const route = "Route"+sites[id-1].slice(0,3);
+        const source = (id > 8 ? "Underwater_" : "") + route;
+        const doors = window.WORLD_MAPS[source].warps.filter(w => w.map === map);
+        const door = id > 8 ? doors[(id-1)%2] : doors.find(w => {
+          const name = sites[id-1].split("_")[1].toLowerCase();
+          const tiles = DATA().s["AbnormalWeather_EventScript_PlaceTiles"+route+name[0].toUpperCase()+name.slice(1)];
+          return tiles.some(t => t[1] === w.x && t[2] === w.y);
+        });
+        if (door && env.weatherExit) env.weatherExit({map:source,x:door.x,y:door.y+1});
+      }
       resetTemp(); fixedDive = null;
       const ms = DATA().ms[map + "_MapScripts"] || DATA().ms[(window.WORLD_MAPS[map] || {}).scriptName + "_MapScripts"];
       if (!ms) return Promise.resolve();
@@ -754,7 +817,7 @@
     }
     const hasScript = (label) => !!DATA().s[label];
 
-    return { run, scriptOf, triggerDue, transition, resume, diveWarp, frameScript, hasScript, flag, setFlag, getVar, setVar, state, placed, movement, shown, resetTemp, local,
+    return { run, scriptOf, triggerDue, transition, weatherStep, resume, diveWarp, frameScript, hasScript, flag, setFlag, getVar, setVar, state, placed, movement, shown, resetTemp, local,
       who, setShown: (map, id, on) => { temp.obj[map + ":" + id] = on; } };
   }
 

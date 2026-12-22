@@ -12421,6 +12421,7 @@
       await Overworld.resume();
     },
     showPicture: (species) => showPicture(species), hidePicture: () => hidePicture(),
+    weatherExit: setDynamicWarp,
     setMetatile: (map, x, y, id, impassable) => hoennMetatile(map, x, y, id, impassable),
     braille: (s) => braille(s),
     setDynamicWarp: (mapConst, x, y) => { const name = window.HOENN_SCRIPTS.consts[mapConst]; if (name) setDynamicWarp({ map: name, x, y }); },
@@ -12642,7 +12643,15 @@
     const base = baseCollision[map] || (baseCollision[map] = m.collision.slice()), baseB = baseBehavior[map] || (baseBehavior[map] = m.behavior.slice());
     void base; void baseB;
     m.collision[i] = impassable ? 1 : 0;
-    if (t) {
+    // These shared event tiles are absent from the per-route sprite sheets.
+    if (!t && /^Route1(05|14|15|16|18|25|27|29)$/.test(map) && /CaveEntrance_|Rough(Deep)?Water/.test(label)) {
+      m.behavior[i] = label.endsWith("_Bottom") ? 0x60 : label.endsWith("_Top") ? 0 : label.includes("Deep") ? 0x11 : 0x10;
+      (metatileSet[map] ||= {})[i] = label;
+    } else if (!t && typeof metatileSet[map]?.[i] === "string") {
+      delete metatileSet[map][i];
+      m.behavior[i] = baseB[i];
+      m.collision[i] = base[i];
+    } else if (t) {
       m.behavior[i] = t[1]; (metatileSet[map] = metatileSet[map] || {})[i] = t[0];
       if (m.blocks) (metatileNow[map] = metatileNow[map] || m.blocks.slice())[i] = t[2];
     }
@@ -13660,6 +13669,8 @@
           Sevii.resortStep(player.flags.resortRequest);   // (Selphy waiting to see a Pokémon)
           farawayStep();
           johtoSafari.tick();   // (the Safari Zone's days, Baoba's calls)
+          const weatherEnd = isHoenn(player.location.map) && hoenn.weatherStep(player.location.map);
+          if (weatherEnd) return { type: "hoenn-script", label: weatherEnd };
           hoennWeatherStep(); hoennAshStep(); berryFarm.step(); hoennBerries.step(); sinnohBerries.step();     // (the berry trees growing: Celadon's Berry Farm's, Hoenn's)
           SinnohLegends.syncForms(player);
           return paldeaStory.step() || galarStory.step() || alolaStory.step() || kalosStory.step() || unovaStory.step() || sinnohStory.step() || orreCallStep() || xdCallStep() || heartStep() || viridianStopStep() || hoennRegiceStep() || hoennCrackedStep() || hoennCruiseStep() || icefallStep() || redForestStep() || leafVermilionStep() || jessieJamesStep() || laterJessieJamesStep() || safariStep() || bugContest.step() || cinnabarBillStep() || eggStep() || repelStep() || gear.step() || DexNav.step(player) || saveReminderStep();

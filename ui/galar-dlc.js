@@ -22,7 +22,7 @@ function create(env,{battle}){
   if(r.full){await say('Make room in your Bag and return to collect the reward.');return false;}
   await save();return true;
  }
- const adventureLegends=['Suicune','Dialga','Palkia','Giratina','Rayquaza','Zygarde','Lugia','Ho-Oh','Kyogre','Groudon'];
+ const adventureLegends=['Dialga','Palkia','Giratina','Zygarde'];
  function goal(){
   const f=s();
   if(!f.armorClear)return !f.armorArrival?'Take the Isle of Armor train from Wedgehurst.':
@@ -175,14 +175,10 @@ function create(env,{battle}){
    case'regi-clue':await say('The stone ruins are said to house ancient legendary giants. Look for three seals.');break;
    case'regi-stones':await say('A deep rumbling points toward Three-Point Pass. The three ancient Regis must be faced first.');break;
    case'regi-choice':{
-    s().regisWon||(s().regisWon=[]);
-    const mons=['Regirock','Regice','Registeel'];
-    const i=mons.findIndex(name=>!Player.hasCaught(p(),name));
-    if(i<0){s().regisThree=true;await save();await say('You caught all three Regis. Three-Point Pass is open.');break;}
-    if(!await legendary(mons[i],70,'You caught '+mons[i]+'!'))break;
-    if(!s().regisWon.includes(i))s().regisWon.push(i);
-    if(mons.every(name=>Player.hasCaught(p(),name)))s().regisThree=true;
-    await save();await say('Ancient seals recovered: '+s().regisWon.length+'/3.');break;
+    if(!['Regirock','Regice','Registeel'].every(name=>Player.hasCaught(p(),name))){
+     await say('Find Regirock, Regice and Registeel in Hoenn to open Three-Point Pass.');break;
+    }
+    s().regisThree=true;await save();await say('All three seals are open. Visit Three-Point Pass!');break;
    }
    case'regi-final':{
     if(!s().regisThree){await say('Restore all three original Regi seals first.');break;}

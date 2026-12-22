@@ -169,8 +169,24 @@
   function drawMetatiles(name, x0, y0, top) {
     const list = ctx && ctx.metatiles ? ctx.metatiles(name) : null;
     if (list && list.length) {
-      const img = mapImage(name, top ? "mt-top" : "mt");
-      if (ready(img)) for (const [x, y, n] of list) g.drawImage(img, (n % 16) * 16, Math.floor(n / 16) * 16, 16, 16, x0 + x * TILE, y0 + y * TILE, 16, 16);
+      // Weather events share the existing Meteor Falls entrance artwork.
+      if (!top) for (const [x,y,label] of list) {
+        if (typeof label !== "string") continue;
+        const dx = x0+x*TILE, dy = y0+y*TILE;
+        if (label.includes("CaveEntrance")) {
+          const cave = mapImage("Route114");
+          if (ready(cave)) g.drawImage(cave,8*TILE,(label.endsWith("_Top") ? 62 : 63)*TILE,TILE,TILE,dx,dy,TILE,TILE);
+        } else {
+          g.save();
+          g.fillStyle = label.includes("Deep") ? "#103578dc" : "#1467b050";
+          g.fillRect(dx,dy,TILE,TILE);
+          g.fillStyle = "#b5faff";
+          for (let i=0;i<3;i++) g.fillRect(dx+(i*5+Math.floor(performance.now()/180))%12,dy+2+i*5,4,1);
+          g.restore();
+        }
+      }
+      const img = list.some(t => typeof t[2] === "number") && mapImage(name, top ? "mt-top" : "mt");
+      if (img && ready(img)) for (const [x, y, n] of list) if (typeof n === "number") g.drawImage(img, (n % 16) * 16, Math.floor(n / 16) * 16, 16, 16, x0 + x * TILE, y0 + y * TILE, 16, 16);
     }
     // (Decorations put out in a secret base: the base's kind's tiles, a sheet each: ctx.decor(map) -> [[x, y, n]].)
     const m = World.map(name), deco = ctx && ctx.decor && m && m.decorSheet ? ctx.decor(name) : null;

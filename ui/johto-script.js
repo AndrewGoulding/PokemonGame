@@ -473,7 +473,7 @@
           case "GetStarterChoice": setVar(a[0], state().starter || 0); break;
 
           // Sounds.
-          case "PlayCry": env.cry(getVar(a[0])); break;
+          case "PlayCry": env.cry(speciesOf(getVar(a[0]))); break;
           // (A jingle, HGSS's own (tools/lib/hgss-music.json); WaitFanfare waits for it. One a message
           // is about started with it.)
           case "PlayFanfare": if (jingleAt !== pc - 1) startJingle(pc - 1); break;
@@ -622,7 +622,13 @@
           }
           case "WildBattle": {
             await flush();
-            lastBattle = await env.wildBattle(a[0], +getVar(a[1]) || 5);
+            const species = speciesOf(getVar(a[0]));
+            if (["Moltres","Groudon","Kyogre","Rayquaza"].includes(species)) {
+              setFlag("FLAG_ENGAGING_STATIC_POKEMON", false);
+              await env.say(["The Pokémon returned to its home region."]);
+              return;
+            }
+            lastBattle = await env.wildBattle(species, +getVar(a[1]) || 5);
             if (lastBattle === "lost") return;
             // (The field coming back after a static Pokémon's battle: the map's OnLoad script, as HGSS runs it,
             // which hides whoever was fought, as Route 36's Sudowoodo.)

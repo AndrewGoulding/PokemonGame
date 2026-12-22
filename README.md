@@ -2217,6 +2217,16 @@ through the smoke, its descent through the clouds in a ray of light revealed lin
 streaks and orbs flying past, and Rayquaza floating over the pair, roaring (the rings of its voice), as Groudon
 backs off and Kyogre sinks away; before Rayquaza's awakening, the shorter telling of the fight alone.
 
+After the Hoenn League, speak to the scientist upstairs at the **Weather Institute** on Route 119.
+A drought points to Terra Cave on Route 114, 115, 116 or 118. Heavy rain points to a Dive spot
+on Route 105, 125, 127 or 129. Follow the underwater passage and surface inside Marine Cave.
+Groudon and Kyogre are both level 70. Return to the scientist for the other report or if the
+weather clears. Save before battling, since knocking one out ends its event.
+
+For the first 386 Pokédex entries, you can return to Birch's lab after the League for missing Hoenn
+starters. Orre retains its Shadow Pokémon and Mt. Battle rewards. Run `node tests/dex-386-test.js`
+to check collection data, or append an output filename to write a Markdown checklist.
+
 Other people's secret bases (switched off for now, `NPC_BASES_ON`: the only base is the one you make. When on: this game's own, since Emerald only has them through record mixing; `hoennNpcBases` in
 `ui/game.js`): a dozen of Hoenn's spots are taken (none on Route 116), each by an owner of one of Emerald's ten kinds (its
 `sSecretBaseOwnerGfxIds` and `sSecretBaseFacilityClasses`: five boys, five girls), named after one of the Frontier's
