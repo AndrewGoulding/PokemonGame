@@ -21,9 +21,6 @@ window.QuickDuel = (() => {
   };
   const prizes=[20,37,38,82];
   const all=Object.keys(cards).map(Number);
-  function starter(r) {
-    if (!all.some(id=>r.trunk[id])) for (const id of all) if (!prizes.includes(id)) r.trunk[id]=1;
-  }
   function buy(r,id) {
     if (r.area!=="duel" || !prizes.includes(id) || r.trunk[id] || r.dp<100) return false;
     r.dp-=100;
@@ -57,7 +54,7 @@ window.QuickDuel = (() => {
       r.dp+=d.reward;
     } else d.hand[index]=d.deck.pop();
   }
-  return {cards,starter,prizes,buy,start,play};
+  return {cards,prizes,buy,start,play};
 })();
 
 // Bridge the recovered 850f1773 catalog and engine to the hub save.
@@ -68,8 +65,6 @@ window.DuelClub = (() => {
   const packs=Object.keys(YUGIOH_SETS);
   const valid=id=>Number.isInteger(id)&&!!C[id]&&YUGIOH_RARITY[id]!=="-";
   const mainCount=ids=>ids.filter(id=>C[id][2]!=="fusion").length;
-  const starter=[2,3,5,8,10,18,22,24,34,39,43,46,55,61,78,84,
-    2,5,8,22,34,39,43,55,379,380,420,391,432,382,385,387,141,401,436,397,379,380,420,432];
   function restore(r,raw) {
     if(!Array.isArray(raw?.decks))return;
     r.decks=Array.from({length:20},(_,i)=>{
@@ -85,11 +80,7 @@ window.DuelClub = (() => {
     r.deckSlot=Math.max(0,Math.min(19,raw.deckSlot|0));
   }
   function prepare(r) {
-    if(r.decks)return;
-    const copies={};
-    for(const id of starter)copies[id]=(copies[id]||0)+1;
-    for(const [id,n] of Object.entries(copies))r.trunk[id]=Math.max(n,r.trunk[id]||0);
-    restore(r,{decks:[{name:"Starter",main:starter}]});
+    if(!r.decks)restore(r,{decks:[]});
   }
   function gain(r,cards) {
     for(const id of cards)r.trunk[id]=(r.trunk[id]||0)+1;

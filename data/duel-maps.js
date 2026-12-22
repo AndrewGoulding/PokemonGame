@@ -152,6 +152,23 @@ window.WORLD_MAPS["DH_02"] = {"name":"DH_02","title":"Domino High School","width
     for (const w of kc.warps) if (w.map === "SC_01") { kc.behavior[w.y * kc.width + w.x] = 0; kc.triggers.push({ x: w.x, y: w.y, script: "Domino_WorldMap" }); }
     kc.warps = kc.warps.filter((w) => w.map !== "SC_01");
   }
+  // The external boarding stairs are at (9,1). The two edge markers
+  // above them lead back aboard and have no walkable route to the tarmac.
+  const apron = W.SC_23, cabin = W.SC_41;
+  if (kc && apron && cabin) {
+    const stairs = apron.warps.findIndex(w => w.map === cabin.name && w.x === 9 && w.y === 1);
+    cabin.warps.find(w => w.map === apron.name).warp = stairs;
+    apron.collision[8] = apron.collision[9] = 1;
+    // Draw the player on the stair treads, above their foreground tiles.
+    for (const m of [kc, apron, cabin]) {
+      for (const w of m.warps) {
+        if (!w.map || m.collision[w.y * m.width + w.x]) continue;
+        const dy = w.y < 2 ? 1 : -1;
+        for (let y = w.y; Math.abs(y - w.y) < 3; y += dy)
+          m.overTop[y * m.width + w.x] = 1;
+      }
+    }
+  }
   // (and the fountains' menu: Domino City's places)
   if (window.RESHEF && !window.RESHEF.areas.some((a) => a.title === "Domino High School"))
     window.RESHEF.areas.splice(1, 0, { title: "Domino High School", map: "DH_00", x: 7, y: 8, facing: "up" });

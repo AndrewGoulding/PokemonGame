@@ -36,7 +36,16 @@ p.money=200;
 const bag=structuredClone(p.bag);
 assert(Realms.enter(p,"duel"));
 p.location={...TIME_MACHINE.under};
-assert.equal(Object.keys(r.trunk).length,12);
+assert.deepEqual(r.trunk,{});
+DuelClub.prepare(r);
+assert.deepEqual(r.trunk,{});
+assert(r.decks.every(d=>!d.main.length && !d.side.length));
+assert.equal(QuickDuel.start(r),null);
+assert(Realms.enter(p,"hub") && Realms.enter(p,"duel"));
+assert.deepEqual(r.trunk,{});
+assert.deepEqual(Player.load(JSON.parse(Player.serialize(p))).player.realms,r);
+// Only the practice test owns these monsters.
+DuelClub.gain(r,[3,5,8,10,22,34,43,46,55]);
 assert(QuickDuel.buy(r,20));
 assert(!QuickDuel.buy(r,20));
 const d=QuickDuel.start(r);
@@ -77,7 +86,7 @@ for(let i=0;i<Math.ceil(C.cards.length/C.perSheet);i++){
 }
 club.prepare(r);
 assert.equal(r.decks.length,20);
-assert.equal(club.mainCount(r.decks[0].main),40);
+assert.equal(club.mainCount(r.decks[0].main),0);
 const shop=KameGame;
 const legacyBag={"dark-hole-pack":1,"metal-raiders-pack":2};
 const imported=Realms.load({area:"duel",trunk:{}},legacyBag);
@@ -125,6 +134,8 @@ for(const key of club.packs) {
 assert.equal(r.dp,0);
 assert.equal(p.money,200);
 assert.deepEqual(p.bag,bag);
+r.decks[0].main=shop.classmate("DominoHigh_Person7").nos;
+club.gain(r,r.decks[0].main);
 r.deckSlot=2;
 r.decks[2].main=[3];
 const reload=Player.load(JSON.parse(Player.serialize(p))).player;
@@ -160,3 +171,18 @@ const reachable=new Set([TIME_MACHINE.under.map,TIME_MACHINE.street.map,SACRED_C
 for(const name of reachable)for(const w of WORLD_MAPS[name].warps)if(w.map)reachable.add(w.map);
 assert.deepEqual(maps.filter(m=>!reachable.has(m.name)).map(m=>m.name),[]);
 console.log("All 123 Duel Monsters maps have assets and routes in the travel and warp data.");
+
+// Leaving the cabin must put the player on stairs with a clear path down.
+const cabin=World.step({map:"SC_23",x:9,y:2},"up").warp;
+assert.equal(cabin.map,"SC_41");
+const exit=World.step(cabin,"down").warp;
+assert.equal(exit.map,"SC_23");
+for (const start of [exit,{map:"SC_23",x:8,y:0},{map:"SC_23",x:9,y:0}]) {
+  const saved=Player.load({...old,location:{...start,facing:"down"}}).player;
+  assert.deepEqual(saved.location,{map:"SC_23",x:9,y:1,facing:"down"});
+  let pos=saved.location;
+  for(let y=2;y<=6;y++){
+    pos=World.step(pos,"down");
+    assert(pos.ok && !pos.warp && pos.y===y);
+  }
+}

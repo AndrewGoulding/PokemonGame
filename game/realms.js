@@ -29,13 +29,15 @@ window.Realms = (() => {
         r.area!=="hub" || !["pokemon","duel"].includes(area)) return false;
     const {x,y}=spawn(area);
     Object.assign(r,{area,x,y});
-    if (area==="duel") QuickDuel.starter(r);
     return true;
   }
   function resume(p) {
     const r=p.realms, realm=WORLD_MAPS[p.location.map]?.realm;
     if(realm==="hub" || realm==="yugioh") {
       r.area=realm==="hub"?"hub":"duel";
+      // Previous blimp exits stranded saves above the boarding stairs.
+      if (p.location.map==="SC_23" && p.location.y===0 && [8,9].includes(p.location.x))
+        Object.assign(p.location,{x:9,y:1,facing:"down"});
       return;
     }
     // Older visits used an overlay and left the saved location in Pokémon.

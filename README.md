@@ -37,7 +37,8 @@ The Duel Monsters Start menu contains Trunk, Map, Card Catalog, Save and
 Option. Press B or Start to close it.
 
 Talk to Yugi, Joey, Téa or Tristan at school or use the Duel table at Kame Game for an
-8,000 LP duel. A starter deck is supplied if you have no deck slots yet.
+8,000 LP duel. You start with an empty Trunk and empty deck slots.
+Visit Solomon for your first packs and build a main deck of at least 40 cards.
 Use the arrows to move, A to act, B to inspect a field card, and Start to
 change phases or concede. A win earns three cards from the opponent's deck,
 plus 2,000 DP and 100 EXP against those four rivals or 800 DP and 60 EXP

@@ -36,7 +36,7 @@ window.RealmScreen = (() => {
           only:cards.cards.map((_,i)=>i),
           title:"Card catalog"});
       }else{
-        if(club.mainCount(deck.main)<40){notice="Build a 40-card main deck in your Trunk.";return;}
+        if(club.mainCount(deck.main)<40){notice=r.gotPackTokens ? "Build a 40-card main deck in your Trunk." : "Visit Solomon at Kame Game for 10 Pack Tokens.";return;}
         const foe={name:opponent.name,deck:opponent.nos || club.duelDeck(opponent.deck)};
         const result=await DuelScreen.open({cards,deck:deck.main.slice(),foe,you:p.name});
         const student=!!opponent.nos;
