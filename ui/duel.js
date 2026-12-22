@@ -496,7 +496,7 @@
       const row = rows[i];
       if (row.pack && row.count) {
         se();
-        const n = await howMany(row.count, (n) => "Open how many\n" + row.label + "s?");
+        const n = await howMany(Math.min(99,row.count), (n) => "Open how many\n" + row.label + "s?");
         if (n) { await st.opts.openPack(row.pack, n); clamp(); }
         continue;
       }

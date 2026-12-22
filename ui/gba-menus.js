@@ -196,7 +196,7 @@
         e.preventDefault(); e.stopImmediatePropagation();
         if (autopilot && !e.autopilot) return;   // (only the scripted presses)
         if (e.repeat && (k === "a" || k === "b")) return;
-        const r = onKey(k);
+        const r = onKey(k, e);
         if (r !== undefined) { document.removeEventListener("keydown", handler, true); resolve(r); }
       };
       document.addEventListener("keydown", handler, true);

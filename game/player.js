@@ -389,7 +389,8 @@
     const warnings = [];
     const player = create(data.name);
     player.money = Math.max(0, Math.min(MAX_MONEY, data.money | 0));
-    if (window.Realms) player.realms = Realms.load(data.realms || data.flags?.yugioh);
+    if (window.Realms) player.realms = Realms.load(data.realms || data.flags?.yugioh,
+      data.flags?.bagRealm==="yugioh" ? data.bag : data.flags?.realmBags?.yugioh);
     player.party = data.party.map((r) => cleanRecord(r, warnings)).filter(Boolean).slice(0, PARTY_SIZE);
     // (Saves before version 3 had 8 boxes, packed from the start.)
     player.boxes = player.boxes.map((_, i) => {

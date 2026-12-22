@@ -78,10 +78,53 @@ for(let i=0;i<Math.ceil(C.cards.length/C.perSheet);i++){
 club.prepare(r);
 assert.equal(r.decks.length,20);
 assert.equal(club.mainCount(r.decks[0].main),40);
-assert.equal(club.buy(r,club.packs[0]),null);
+const shop=KameGame;
+const legacyBag={"dark-hole-pack":1,"metal-raiders-pack":2};
+const imported=Realms.load({area:"duel",trunk:{}},legacyBag);
+assert.equal(imported.packTokens,2);
+assert.equal(shop.open(imported,"darkhole",1).length,9);
+assert.deepEqual(Realms.load(imported,legacyBag),imported);
+for(let i=0;i<12;i++)assert.equal(club.mainCount(shop.classmate("DominoHigh_Person"+i).nos),40);
+const basket=[{key:"darkhole",n:1}];
+assert.deepEqual(shop.packsSold(r),["darkhole","spellbinding","redeyes"]);
+assert(!shop.buy(r,basket));
+assert(shop.welcome(r));
+assert(!shop.welcome(r));
+assert.equal(r.packTokens,10);
+assert(!shop.buy(r,[...basket,{key:"jinzo",n:1}],true));
+assert(!shop.buy(r,[{key:"darkhole",n:11}],true));
+assert.equal(r.packTokens,10);
+assert(!r.packs);
+assert(shop.buy(r,basket,true));
+assert.equal(r.packTokens,9);
+assert.equal(r.dp,250);
+assert.deepEqual(Player.load(JSON.parse(Player.serialize(p))).player.realms,r);
+assert.deepEqual(shop.open(r,"darkhole",2),[]);
+assert.equal(shop.open(r,"darkhole",1).length,9);
+assert.deepEqual(shop.open(r,"darkhole",1),[]);
+assert.deepEqual(shop.duelistLevel({exp:49}),{lv:1,into:49,next:50});
+assert.deepEqual(shop.duelistLevel({exp:50}),{lv:2,into:0,next:60});
+assert.equal(shop.award(r,{winner:1}).exp,25);
+assert.equal(shop.award(r,{winner:0},true).exp,60);
+assert.equal(shop.award(r,{winner:0}).exp,100);
+r.exp=259;
+assert.deepEqual(shop.award(r,{winner:1}).opened,["darkmagician"]);
+for(const [lv,size] of [[5,4],[10,5],[15,7],[20,8],[25,9],[30,10],[35,11]]) {
+  r.exp=(lv-1)*(50+5*(lv-2));
+  assert.equal(shop.duelistLevel(r).lv,lv);
+  assert.equal(shop.packsSold(r).length,size);
+}
+assert.equal(shop.duelistLevel({exp:9999999}).lv,99);
 r.dp=3300;
-for(const key of club.packs)assert.equal(club.buy(r,key,()=>.01).length,9);
+for(const key of club.packs) {
+  assert(shop.buy(r,[{key,n:1}]));
+  const cards=shop.open(r,key,1,()=>.01);
+  assert.equal(cards.length,9);
+  assert(cards.every(c=>shop.packOf(c.no)===key));
+}
 assert.equal(r.dp,0);
+assert.equal(p.money,200);
+assert.deepEqual(p.bag,bag);
 r.deckSlot=2;
 r.decks[2].main=[3];
 const reload=Player.load(JSON.parse(Player.serialize(p))).player;

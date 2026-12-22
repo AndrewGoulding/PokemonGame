@@ -26,29 +26,41 @@ window.RealmScreen = (() => {
     }
     const club=DuelClub;
     const opponents=club.rivals.map(f=>f.name).concat("Practice duel","Leave");
-    let opponent=rival,opened;
+    let opponent=rival;
     async function visitClub(screen) {
       club.prepare(r);
       const cards=YUGIOH_CARDS,deck=r.decks[r.deckSlot];
-      if(screen==="trunk"){
-        await TrunkScreen.open({cards,trunk:r.trunk,decks:r.decks,slot:r.deckSlot,
-          selectDeck:i=>{r.deckSlot=i;},inventory:()=>[{label:"Duel Points",count:r.dp}]});
-      }else if(screen==="catalog"||screen==="opened"){
+      if(screen==="catalog"){
         await TrunkScreen.open({cards,trunk:r.trunk,deck:{main:[],side:[]},mode:"list",
           rightTitle:"Owned",tokens:()=>{const counts={};for(const [id,n] of Object.entries(r.trunk)){const k=YUGIOH_RARITY[id];counts[k]=(counts[k]||0)+n;}return counts;},
-          only:screen==="opened"?opened:cards.cards.map((_,i)=>i),
-          title:screen==="opened"?"New cards":"Card catalog"});
+          only:cards.cards.map((_,i)=>i),
+          title:"Card catalog"});
       }else{
         if(club.mainCount(deck.main)<40){notice="Build a 40-card main deck in your Trunk.";return;}
-        const foe={name:opponent.name,deck:club.duelDeck(opponent.deck)};
+        const foe={name:opponent.name,deck:opponent.nos || club.duelDeck(opponent.deck)};
         const result=await DuelScreen.open({cards,deck:deck.main.slice(),foe,you:p.name});
+        const student=!!opponent.nos;
+        const progress=KameGame.award(r,result,student);
         if(result.winner===0){
-          const reward=Math.min(800,Player.MAX_MONEY-r.dp);
-          const prizes=Array.from({length:3},()=>foe.deck[Math.floor(Math.random()*foe.deck.length)]);
-          club.gain(r,prizes);
+          const reward=Math.min(student?800:2000,Player.MAX_MONEY-r.dp);
           r.dp+=reward;
-          notice="Victory!  +"+reward+" DP and 3 cards.\n"+prizes.map(id=>cards.cards[id][0]).join(" • ");
+          const weighted=foe.deck.map(no=>[no,KameGame.DUEL_DROP[KameGame.rarityOf(no)]]);
+          const total=weighted.reduce((sum,[,weight])=>sum+weight,0);
+          const prizes=new Map();
+          for(let i=0;i<3;i++){
+            let roll=Math.random()*total;
+            const [no]=weighted.find(([,weight])=>(roll-=weight)<0)||weighted[0];
+            if(!prizes.has(no))prizes.set(no,{no,isNew:!r.trunk[no],count:0});
+            prizes.get(no).count++;
+            club.gain(r,[no]);
+          }
+          await CardShop.results({title:foe.name+"'s cards",cards:[...prizes.values()]});
+          CardShop.close();
+          await Screen.read("You got "+reward+" DP!");
         }
+        await Screen.read("You got "+progress.exp+" Duelist EXP!");
+        if(progress.lv>progress.was)await Screen.read("Your Duelist Level went up to "+progress.lv+"!");
+        for(const key of progress.opened)await Screen.read("New at Kame Game!\n"+YUGIOH_SETS[key].name+" packs");
       }
     }
     function draw() {
@@ -56,7 +68,6 @@ window.RealmScreen = (() => {
       rect(0,0,240,192,"#07081c99");
       if(mode==="shop")list("Card shop  •  "+r.dp+" DP",D.prizes.map(id=>
         D.cards[id].name+"    "+(r.trunk[id]?"Owned":"100 DP")),"A  Buy     B  Back");
-      if(mode==="packs")list("Booster packs  •  "+r.dp+" DP",club.packs.map(k=>YUGIOH_SETS[k].name),"A  Buy 9 cards for 300 DP     B  Back");
       if(mode==="rivals")list("Duel table",opponents,"A  Choose opponent     B  Back");
       if(mode==="rules")list("Practice duel",["Begin","Leave"],"7 rounds  •  Higher LP wins  •  50 DP prize");
       if(mode==="fight"){
@@ -100,7 +111,7 @@ window.RealmScreen = (() => {
         }
         return;
       }
-      const count={rivals:opponents.length,packs:club.packs.length,shop:D.prizes.length}[mode]||2;
+      const count={rivals:opponents.length,shop:D.prizes.length}[mode]||2;
       if(k==="up"||k==="down")cursor=(cursor+count+(k==="down"?1:-1))%count;
       if(k!=="a")return;
       switch(mode){
@@ -109,11 +120,6 @@ window.RealmScreen = (() => {
           notice=D.buy(r,id)?D.cards[id].name+" added to your Trunk.":r.trunk[id]?"Already in your Trunk.":"You need 100 DP.";
           break;
         }
-        case "packs":
-          opened=club.buy(r,club.packs[cursor]);
-          if(opened)change("opened");
-          else notice="You need 300 DP.";
-          break;
         case "rivals":
           opponent=club.rivals[cursor];
           change(opponent?"match":cursor===club.rivals.length?"rules":"done");
@@ -128,7 +134,7 @@ window.RealmScreen = (() => {
     g.save();g.setTransform(2,0,0,2,0,0);
     try {
       for (;;) {
-        if (["trunk","match","catalog","opened"].includes(mode)) {
+        if (["match","catalog"].includes(mode)) {
           canvas.classList.add("hidden");
           try { await visitClub(mode); }
           finally { TrunkScreen.close(); DuelScreen.close(); }

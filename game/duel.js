@@ -91,14 +91,6 @@ window.DuelClub = (() => {
     for(const [id,n] of Object.entries(copies))r.trunk[id]=Math.max(n,r.trunk[id]||0);
     restore(r,{decks:[{name:"Starter",main:starter}]});
   }
-  function buy(r,key,rng=Math.random) {
-    if(r.area!=="duel"||r.dp<300||!packs.includes(key))return null;
-    const cards=pullPack(YUGIOH_SETS[key],rng).map(name=>DM.numberOf(name));
-    if(!cards.every(valid))return null;
-    r.dp-=300;
-    gain(r,cards);
-    return cards;
-  }
   function gain(r,cards) {
     for(const id of cards)r.trunk[id]=(r.trunk[id]||0)+1;
   }
@@ -119,5 +111,5 @@ window.DuelClub = (() => {
       for (const no of main) { if (deck.filter((no2) => C[no2][2] !== "fusion").length >= 40) break; deck.push(no); }
     return deck;
   }
-  return {prepare,restore,buy,gain,mainCount,rivals,packs,duelDeck};
+  return {prepare,restore,pullPack,gain,mainCount,rivals,packs,duelDeck};
 })();

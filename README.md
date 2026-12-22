@@ -34,13 +34,29 @@ former plaza resume beside the underground ladder.
 Talk to Yugi, Joey, Téa or Tristan at school or choose Start → Duel for an
 8,000 LP duel. A starter deck is supplied if you have no deck slots yet.
 Use the arrows to move, A to act, B to inspect a field card, and Start to
-change phases or concede. A win earns up to 800 DP and three cards from the
-opponent's deck. The shorter practice duel remains a separate Duel option.
+change phases or concede. A win earns three cards from the opponent's deck,
+plus 2,000 DP and 100 EXP against those four rivals or 800 DP and 60 EXP
+against other student duelists. A loss, concession or draw earns 25 EXP.
+The seven-round practice duel has its own rewards.
 
-Open Start in the Duel Monsters realm to save, buy individual cards or nine-card packs
-(300 DP), browse the catalog or edit decks in the Trunk. The Trunk stays
-separate from your Pokémon Bag. In the Trunk, Start shows the selected card,
-A opens commands, and the keyboard A and S keys remove and add copies.
+Talk to Solomon at Kame Game or choose Start → Kame Game. He gives you
+10 Pack Tokens on your first visit. Each nine-card pack costs 300 DP or
+one Pack Token. Choose a set with Up or Down, adjust quantities with Left
+or Right, then press A to confirm the basket. Solomon also lets you
+dismantle spare cards and trade rarity tokens for cards from unlocked sets.
+
+In Start → Trunk, press A and choose Inventory to see your Duelist Level,
+EXP, packs and tokens. Select a pack and choose how many to open. Press
+A to speed up the animation or B to skip to the results. Start shows the
+highlighted card. Unopened packs stay in the Trunk, separate from the
+Pokémon Bag.
+
+Dark Hole, Spellbinding Circle and Red-Eyes Black Dragon are available at
+Level 1. Dark Magician unlocks at 5, Tri-Horned Dragon at 10, Raigeki and
+Trap Hole at 15, Blue-Eyes White Dragon at 20, Dark Necrofear at 25,
+Summoned Skull at 30 and Jinzo at 35. Duelist Level caps at 99.
+
+In the Trunk, the keyboard A and S keys remove and add copies.
 Choose DECKS to switch slots or EXIT to return. Use Save before quitting.
 
 The hub map, card database, sheets, deck editor, duel engine, AI and field

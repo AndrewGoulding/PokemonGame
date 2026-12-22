@@ -7,7 +7,7 @@ window.Realms = (() => {
       x>=0 && x<map.width && y>=0 && y<map.height && !map.collision[y*map.width+x];
   }
   const spawn=area=>area==="hub"?TIME_MACHINE.hub:{x:7,y:5};
-  function load(raw) {
+  function load(raw,oldBag) {
     const area = ["hub","duel"].includes(raw?.area) ? raw.area : "pokemon";
     const valid = area!=="pokemon" && walkable(area,raw.x,raw.y);
     const trunk = {};
@@ -20,6 +20,7 @@ window.Realms = (() => {
     if(raw?.returnTo && WORLD_MAPS[raw.returnTo.map] && !WORLD_MAPS[raw.returnTo.map].realm)
       result.returnTo={map:raw.returnTo.map,x:raw.returnTo.x|0,y:raw.returnTo.y|0,facing:raw.returnTo.facing};
     DuelClub.restore(result,raw);
+    KameGame.restore(result,raw,oldBag);
     return result;
   }
   function enter(p,area) {

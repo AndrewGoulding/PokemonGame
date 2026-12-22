@@ -3509,9 +3509,11 @@
     }
     if (script === "Domino_WorldMap") return dominoTravel();
     if (script === "SacredCards_Fountain" || script === "SacredCards_BackToTown") return duelDestinations();
-    if (script === "KameGame_Grandpa") {
-      const i = await multichoice("Welcome to Kame Game!   "+r.dp+" DP",12,5,["Booster packs","Singles","Card catalog","Leave"]);
-      if (i>=0 && i<3) await duelActivity(["packs","shop","catalog"][i]);
+    if (script === "KameGame_Grandpa") return duelActivity("kame");
+    if (/^DominoHigh_Person([0-9]|1[01])$/.test(script)) {
+      if (ev.person?.text) await say(ev.person.text);
+      const student=KameGame.classmate(script);
+      if (await confirm(student.ask)) await duelActivity("match",student);
       return;
     }
     const key = {DominoHigh_Person12:"yugi",DominoHigh_Person13:"tea",DominoHigh_Person14:"joey",DominoHigh_Person15:"tristan"}[script];
@@ -3529,7 +3531,15 @@
 
   async function duelActivity(mode,rival) {
     Screen.say(""); clearMenu();
-    await RealmScreen.open($("#overlay-full"), player, mode, rival);
+    try {
+      if (mode==="kame") await KameScreen.shop(player);
+      else if (mode==="trunk") await KameScreen.trunk(player.realms);
+      else await RealmScreen.open($("#overlay-full"), player, mode, rival);
+    } finally {
+      CardShop.close();
+      TrunkScreen.close();
+    }
+    await persist();
   }
 
   async function duelDestinations() {
@@ -3632,9 +3642,9 @@
           {key:"trunk",label:"Trunk",help:"View your cards and edit your decks."},
           {key:"destinations",label:"Map",help:"Travel around the Duel Monsters realm."},
           {key:"rivals",label:"Duel",help:"Challenge a rival or play a practice duel."},
-          {key:"packs",label:"Booster packs",help:"Buy packs. You have "+player.realms.dp+" DP."},
+          {key:"kame",label:"Kame Game",help:"Duelist Level "+KameGame.duelistLevel(player.realms).lv+"    "+player.realms.dp+" DP\nBuy packs or trade tokens."},
           {key:"catalog",label:"Card catalog",help:"Browse the card collection."},
-          {key:"shop",label:"Card shop",help:"Buy individual cards with Duel Points."},
+          {key:"shop",label:"Singles",help:"Buy individual cards with Duel Points."},
           {key:"save",label:"Save"},{key:"option",label:"Option"},{key:"exit",label:"Exit"});
       }
       for (const it of items) it.help = it.help || START_HELP[it.key];
@@ -3644,7 +3654,7 @@
       const v = r.key;
       if (v === "exit") return;
       if (v === "destinations") return duelDestinations();
-      if (["trunk","rivals","packs","catalog","shop"].includes(v)) return duelActivity(v);
+      if (["trunk","rivals","kame","catalog","shop"].includes(v)) return duelActivity(v);
       if (v === "dexnav") {
         if (await DexNavScreen.open($("#overlay"), player, dexNavBlock())) return;
         continue;
