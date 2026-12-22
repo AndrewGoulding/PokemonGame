@@ -187,6 +187,7 @@
   function keys(onKey) {
     const KEY = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
       z: "a", Z: "a", " ": "a", Enter: "a", x: "b", X: "b", Escape: "b", Start: "start", m: "start", M: "start", Select: "select" };
+    if (window.GbaMenus.showing === "dexnav") KEY.r = KEY.R = "register";
     return new Promise((resolve) => {
       const handler = (e) => {
         const k = KEY[e.key];

@@ -188,18 +188,26 @@ or 2), as their descriptions now say; with no EVs in that stat, "It would have
 no effect." Berries sell to any Poké Mart by their tier (the Berry Pouch's
 nine, below): ₽50 for the Basic ones, then 100, 150, 200, 250, 300, 350, 425
 and ₽500 for the Enigma Berry; Tera Shards for ₽500 each.
-**DexNav** unlocks with the Pokédex. Open Start → DexNav while walking
-or surfing. The grid uses the current land or water encounter table. Unseen
-species appear as silhouettes and caught species have a red dot. Use the
-arrows and press A to track a seen species. Walk to the yellow marker within
-30 steps. Running within two tiles scares it away. Open DexNav and press A
-again to cancel. The tracker previews level, ability, first move and how many
-IVs are 31. Searches are separate from fishing, Safari and contest encounters.
+**DexNav** unlocks with the Pokédex. The interface adapts the layout and
+controls from [RHH (Rom Hacking Hideout)'s pokeemerald-expansion](https://github.com/rh-hideout/pokeemerald-expansion/blob/09791b20c122568468be72f64865b2510847aee4/src/dexnav.c)
+to this game's renderer. Open Start → DexNav to see water and land encounters.
+The Hidden row uses Sinnoh's radar-exclusive encounters once you have the
+Poké Radar. Unseen species appear as silhouettes. Catch one to reveal its
+Hidden Ability in the reader.
+
+Use the arrows to select a seen species. Press A to track it on foot or
+while surfing in its habitat. Press R or Select in DexNav to register it.
+R in the field starts a registered search or cancels an active one.
+You can also cancel with A in DexNav. Follow the yellow marker at any
+speed. There is no step limit or distance limit. Leaving the map pauses
+the search until you return. The tracker shows direction, distance, level,
+chain, ability, first move and a star count for perfect IVs. Searches are
+separate from fishing, Safari and contest encounters.
 
 Each wild encounter raises that species’ saved Search Level up to 999.
 Defeat or catch consecutive tracked Pokémon of the same species to build a
 chain. Higher ranks and chains improve chances for perfect IVs, Egg Moves,
-Hidden Abilities and shiny rolls. Chains end on fleeing, losing the trail,
+Hidden Abilities and shiny rolls. Chains end on fleeing, canceling a search,
 another battle, changing maps or species, or reloading the game.
 
 After the Bag come FireRed's Pokédex, the **National

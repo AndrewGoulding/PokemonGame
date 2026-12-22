@@ -18,8 +18,14 @@ function track() {
   Object.assign(p.location,{x:target.x,y:target.y});
   return target;
 }
-track();
-assert.equal(DexNav.step(p,"walk",true).type,"dexnav-lost");
+const pending = track();
+p.location.x += 15;
+for (let i=0;i<100;i++) assert.equal(DexNav.step(p,"bike",true),null);
+assert.equal(DexNav.session(p).target,pending);
+p.location.x = pending.x;
+assert.equal(DexNav.step(p,"walk",true).mon,pending.mon);
+DexNav.reset(p);
+delete p.flags.dexNav;
 assert.equal(DexNav.level(p,entry.species),0);
 for (const outcome of ["won","caught","fled"]) {
   const target = track();
@@ -35,8 +41,13 @@ track();
 const loaded = Player.load(JSON.parse(Player.serialize(p))).player;
 assert.equal(DexNav.level(loaded,entry.species),3);
 assert(!DexNav.session(loaded).target);
+p.location.map="PalletTown";
 DexNav.onMap(p,"PalletTown");
-assert(!DexNav.session(p).target);
+assert(!DexNav.active(p));
+assert.equal(DexNav.step(p),null);
+p.location.map="Route1";
+assert(DexNav.active(p));
+DexNav.reset(p);
 for (const [map, area] of Object.entries(WORLD_MAPS)) {
   p.location = {map,x:1,y:1};
   for (const surf of [false,true]) {
@@ -46,6 +57,10 @@ for (const [map, area] of Object.entries(WORLD_MAPS)) {
     }
   }
 }
+p.location={map:"Route207",x:2,y:2};
+assert.deepEqual(DexNav.scan(p,false,true),[]);
+Player.addItem(p,"poke-radar",1);
+assert(DexNav.scan(p,false,true).some(e=>e.species==="Stantler"));
 const johto = WORLD_MAPS.Route41.water.slots[1];
 assert.deepEqual(World.slotLevels(johto,"Tentacool"),{min:10,max:20});
 assert.deepEqual(World.slotLevels(johto,"Tentacruel"),{min:15,max:25});

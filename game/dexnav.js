@@ -8,19 +8,29 @@
   }
   function reset(p) { sessions.delete(p); }
   function onMap(p, map) {
-    if (session(p).map !== map) reset(p);
+    const s = session(p);
+    if (s.map !== map) s.chain = 0;
+  }
+  function active(p) {
+    const s = session(p);
+    return s.map === p.location.map && !!s.target;
   }
   const level = (p, name) => p.flags.dexNav?.[name] || 0;
   function record(p, name) {
     if (window.DEX[name]) (p.flags.dexNav ||= {})[name] = Math.min(999, level(p,name)+1);
   }
-  function scan(p, surf) {
+  function scan(p, surf, hidden = false) {
     const map = World.map(p.location.map);
-    const table = surf ? map.water : World.landTable(map);
+    if (hidden && (map.region !== "sinnoh" || !map.wild || !Player.itemCount(p,"poke-radar"))) return [];
+    const table = hidden ? SinnohRadar.table(map.name,true,p) : surf ? map.water : World.landTable(map);
+    const ordinary = hidden ? new Set(scan(p,false).map(e=>e.species)) : null;
     const found = new Map();
     table?.slots.forEach((slot, i) => {
       if (table.weights?.[i] === 0) return;
-      for (const species of World.slotSpecies(map, table, i, surf)) {
+      // Only the four radar substitutions can introduce hidden encounters.
+      if (hidden && ![4,5,10,11].includes(i)) return;
+      for (const species of hidden ? [slot.species] : World.slotSpecies(map, table, i, surf)) {
+        if (ordinary?.has(species)) continue;
         if (!window.DEX[species]) continue;
         if (!found.has(species)) found.set(species, { species, slots: [],
           seen: p.pokedex.seen.includes(species), caught: Player.hasCaught(p, species) });
@@ -48,20 +58,13 @@
     if (s.species !== entry.species || s.map !== p.location.map) s.chain = 0;
     s.species = entry.species;
     s.map = p.location.map;
-    s.target = {x,y,surf,slot,steps:30, mon:generate(p,entry.species,slot,rng)};
+    s.target = {x,y,surf,slot, mon:generate(p,entry.species,slot,rng)};
     return null;
   }
-  function step(p, avatar, running) {
+  function step(p) {
+    if (!active(p)) return null;
     const s = session(p), t = s.target;
-    if (!t) return null;
-    const {map,x,y} = p.location;
-    const distance = Math.abs(x-t.x)+Math.abs(y-t.y);
-    if (map !== s.map || avatar !== (t.surf ? "surf" : "walk") ||
-        (running && distance <= 2) || distance > 10 || --t.steps < 0) {
-      reset(p);
-      return {type:"dexnav-lost"};
-    }
-    if (distance) return null;
+    if (p.location.x !== t.x || p.location.y !== t.y) return null;
     delete s.target;
     record(p,s.species);
     return {type:"wild", dexNav:true, species:s.species, slot:t.slot.index, mon:t.mon};
@@ -89,8 +92,9 @@
   }
   function finish(p, outcome, tracked) {
     const s = session(p);
-    if (!tracked || !["won","caught"].includes(outcome) || !s.species) reset(p);
+    if (s.target) s.chain = 0;
+    else if (!tracked || !["won","caught"].includes(outcome) || !s.species) reset(p);
     else s.chain++;
   }
-  window.DexNav = {scan, session, level, record, search, step, onMap, reset, finish};
+  window.DexNav = {scan, active, session, level, record, search, step, onMap, reset, finish};
 })();

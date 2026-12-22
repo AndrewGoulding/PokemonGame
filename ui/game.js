@@ -3393,6 +3393,27 @@
     show("world");
     await Overworld.resume();
   }
+  function dexNavBlock() {
+    const map = player.location.map;
+    return !canBattle() ? "No Pokémon can battle." :
+      SinnohRadar.suppresses(player) ? "Finish your Radar search first." :
+      towerGhost() || SinnohPark.suppresses(player) || map === "BattleFrontier_BattlePikeRoomWildMons" ||
+      Sevii.tanobyLocked(player.flags,map) || JohtoAlph.locked(map,alphSolved()) ? "No signal here." : null;
+  }
+  async function registeredSearch() {
+    const saved = player.flags.dexNavRegistered;
+    if (!saved || !player.flags.pokedex || player.flags.safari || bugContest.here(player.location.map) || player.location.map === PYRAMID_FLOOR) return;
+    if (DexNav.session(player).target) {
+      DexNav.reset(player);
+      return;
+    }
+    const water = saved.group === 0;
+    const entry = DexNav.scan(player,water,saved.group === 2).find(e=>e.species === saved.species);
+    const reason = dexNavBlock() || (!entry ? "That Pokémon isn't found here." :
+      DexNavScreen.search(player,entry,water));
+    if (reason) await say(reason);
+    else GbaMenus.se();
+  }
   async function startMenu() {
     player.flags.openedMenu = true;   // (FireRed's FLAG_OPENED_START_MENU: the Sign Lady's scene)
     for (;;) {
@@ -3411,7 +3432,7 @@
       if (contest) items.push({ key: "retire", label: "Retire", help: "Finish the Bug-Catching Contest now and\nwait for the judging." });
       if (player.flags.pokedex) items.push({ key: "dex", label: "Pokédex" });
       if (player.flags.pokedex && !contest && !safari && !pyramid)
-        items.push({key:"dexnav", label:"DexNav", help:"Find local Pokémon and track one\nyou have seen. Walk to the marker."});
+        items.push({key:"dexnav", label:"DexNav", help:"Check local Pokémon and register\na favorite. Follow the marker."});
       if (player.party.length) items.push({ key: "party", label: "Pokémon" });
       if (!contest) items.push({ key: "bag", label: "Bag" });
       if (gear.has()) items.push({ key: "gear", label: hasPokenav() ? "PokéNav" : "Pokégear" });   // (HGSS's, once you have it: ui/pokegear.js)
@@ -3430,12 +3451,7 @@
       const v = r.key;
       if (v === "exit") return;
       if (v === "dexnav") {
-        const map = player.location.map;
-        const blocked = !canBattle() ? "No Pokémon can battle." :
-          SinnohRadar.suppresses(player) ? "Finish your Radar search first." :
-          towerGhost() || SinnohPark.suppresses(player) || map === "BattleFrontier_BattlePikeRoomWildMons" ||
-          Sevii.tanobyLocked(player.flags,map) || JohtoAlph.locked(map,alphSolved()) ? "No signal here." : null;
-        if (await DexNavScreen.open($("#overlay"), player, blocked)) return;
+        if (await DexNavScreen.open($("#overlay"), player, dexNavBlock())) return;
         continue;
       }
       if (v === "retire" && contest) { await runJohto(johtoStd("std_bug_contest_retire"), null); return; }
@@ -13646,9 +13662,9 @@
           johtoSafari.tick();   // (the Safari Zone's days, Baoba's calls)
           hoennWeatherStep(); hoennAshStep(); berryFarm.step(); hoennBerries.step(); sinnohBerries.step();     // (the berry trees growing: Celadon's Berry Farm's, Hoenn's)
           SinnohLegends.syncForms(player);
-          return paldeaStory.step() || galarStory.step() || alolaStory.step() || kalosStory.step() || unovaStory.step() || sinnohStory.step() || orreCallStep() || xdCallStep() || heartStep() || viridianStopStep() || hoennRegiceStep() || hoennCrackedStep() || hoennCruiseStep() || icefallStep() || redForestStep() || leafVermilionStep() || jessieJamesStep() || laterJessieJamesStep() || safariStep() || bugContest.step() || cinnabarBillStep() || eggStep() || repelStep() || gear.step() || DexNav.step(player, Overworld.avatar(), Overworld.lastStepRunning()) || saveReminderStep();
+          return paldeaStory.step() || galarStory.step() || alolaStory.step() || kalosStory.step() || unovaStory.step() || sinnohStory.step() || orreCallStep() || xdCallStep() || heartStep() || viridianStopStep() || hoennRegiceStep() || hoennCrackedStep() || hoennCruiseStep() || icefallStep() || redForestStep() || leafVermilionStep() || jessieJamesStep() || laterJessieJamesStep() || safariStep() || bugContest.step() || cinnabarBillStep() || eggStep() || repelStep() || gear.step() || DexNav.step(player) || saveReminderStep();
         }, encounterScale: () => gear.encounterRate() * Encounters.leadRateScale(leadMon()) * SinnohCompletion.rate(player)*UnovaFunfest.scale(player,"ENCOUNTER"),
-        adjustWild: (mon, table) => { SinnohDaily.apply(player); const m = roamerWild(Encounters.leadWild(mon, leadMon(), table), table); return !m ? m : player.location.map === "BattleFrontier_BattlePikeRoomWildMons" ? hoennFrontier.pikeWild(m) : player.location.map === PYRAMID_FLOOR ? hoennFrontier.pyramidWild(m) : m; }, allowWild: (mon) => !DexNav.session(player).target && !SinnohPark.suppresses(player) && !SinnohRadar.suppresses(player) && !Sevii.tanobyLocked(player.flags, player.location.map) &&
+        adjustWild: (mon, table) => { SinnohDaily.apply(player); const m = roamerWild(Encounters.leadWild(mon, leadMon(), table), table); return !m ? m : player.location.map === "BattleFrontier_BattlePikeRoomWildMons" ? hoennFrontier.pikeWild(m) : player.location.map === PYRAMID_FLOOR ? hoennFrontier.pyramidWild(m) : m; }, allowWild: (mon) => !DexNav.active(player) && !SinnohPark.suppresses(player) && !SinnohRadar.suppresses(player) && !Sevii.tanobyLocked(player.flags, player.location.map) &&
           !JohtoAlph.locked(player.location.map, alphSolved()) && repelAllows(mon),
         onMap: (m) => {
           Kalos.visit(player,m);
@@ -13694,6 +13710,7 @@
           await act();
         }
       }
+      else if (ev.type === "dexnav") await registeredSearch();
       else if (ev.type === "select") await useRegistered();
       else if (ev.type === "water") await surfPrompt();
       else if (ev.type === "dive") await dive();
@@ -13708,7 +13725,6 @@
       else if (ev.type === "phone") await gear.ring();
       else if (ev.type === "orre-call") await orreOakCall();
       else if (ev.type === "xd-call") await xdOakCall();
-      else if (ev.type === "dexnav-lost") await say("The Pokémon slipped away!");
       else if (ev.type === "heart-open") await say(ev.text);
       else if (ev.type === "viridian-stop") await viridianOldManStop();
       else if (ev.type === "red-forest") await redForest();

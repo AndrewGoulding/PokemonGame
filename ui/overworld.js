@@ -216,7 +216,7 @@
   let runOn = false;
   // FireRed's encounter state from step to step (World.stepEncounter).
   const wildState = { steps: 0, buff: 0, prev: null };
-  let pressedA = false, pressedMenu = false, pressedSelect = false;
+  let pressedA = false, pressedMenu = false, pressedSelect = false, pressedNav = false;
   let ignoreInputUntil = 0;
 
   const KEY_DIRS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
@@ -228,6 +228,7 @@
     if (performance.now() < ignoreInputUntil || e.repeat) return;
     if (["z", "Z", " ", "Enter"].includes(e.key)) { pressedA = true; e.preventDefault(); }
     if (["Escape", "m", "M", "Start"].includes(e.key)) { pressedMenu = true; e.preventDefault(); }
+    if ((e.key === "r" || e.key === "R") && ctx.player.flags.dexNavRegistered) { pressedNav = true; e.preventDefault(); }
     if (e.key === "Select") { pressedSelect = true; e.preventDefault(); }
   });
   document.addEventListener("keyup", (e) => { if (KEY_DIRS[e.key]) held.delete(KEY_DIRS[e.key]); });
@@ -1645,6 +1646,7 @@
     if (paused || !resolveExplore) return;
     if (pendingEvent) { const ev = pendingEvent; pendingEvent = null; return finish(ev); }
     if (pressedMenu) { pressedMenu = false; return finish({ type: "menu" }); }
+    if (pressedNav) return finish({ type:"dexnav" });
     if (pressedSelect) { pressedSelect = false; return finish({ type: "select" }); }
     if (pressedA) { pressedA = false; return interact(); }
     const dir = heldDir();
@@ -2187,7 +2189,7 @@
     resolveExplore = null;
     paused = true;
     held.clear();
-    pressedA = pressedMenu = pressedSelect = false;
+    pressedA = pressedMenu = pressedSelect = pressedNav = false;
     if (r) r(event);
   }
 

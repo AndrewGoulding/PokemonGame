@@ -18,7 +18,14 @@ const T = require("./lib"), assert=require("node:assert/strict");
     await s.press("ArrowDown"); await s.press("z"); await s.wait(450);
     await s.shot("scan");
     assert.equal(await s.eval(()=>GbaMenus.showing),"dexnav");
+    await s.press("r");
+    assert.equal(await s.eval(()=>Game.player.flags.dexNavRegistered.species),"Pidgey");
     await s.press("z"); await s.wait(500);
+    assert(await s.eval(()=>DexNav.active(Game.player)));
+    await s.press("r");
+    assert(!await s.eval(()=>DexNav.active(Game.player)));
+    await s.wait(400); // Field input resumes after the menu debounce.
+    await s.press("r"); await s.wait(400);
     await s.shot("tracker");
     const state=await s.eval(()=>DexNav.session(Game.player));
 
