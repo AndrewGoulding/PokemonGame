@@ -176,6 +176,7 @@
   const RAID_ALLY_IDENT = /^p1r\d: /;   // (a Tera Raid ally's name in the log: Battle.raidAllyLine)
   // (The moves a Tera Raid's Pokémon aims at one of you: raidTarget.)
   const RAID_AIMED = new Set(["normal", "any", "adjacentFoe", "randomNormal", "allAdjacentFoes", "allAdjacent"]);   // (the turns a Tera Raid loses each time your Pokémon faints)
+  const STAT = { atk: "Attack", def: "Defense", spa: "Sp. Atk", spd: "Sp. Def", spe: "Speed", accuracy: "accuracy", evasion: "evasiveness" };
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   // (The letters of a side's active slots in the log: "p1a", "p2b", ...; a horde's five are p2a to p2e.)
   const SLOT_LETTERS = "abcde";
@@ -676,12 +677,12 @@
       const [t, a, b, c] = ev, ally = (x) => RAID_ALLY_IDENT.test(String(x || "")), nm = (x) => String(x || "").replace(/^p\d[a-z]?\d?: /, "");
       const foe = (x) => (this.wild ? "The wild " : "The opposing ") + nm(x);
       const who = ally(a) ? nm(a) : /^p2/.test(String(a)) ? foe(a) : nm(a);
-      const STAT = { atk: "Attack", def: "Defense", spa: "Sp. Atk", spd: "Sp. Def", spe: "Speed", accuracy: "accuracy", evasion: "evasiveness" };
       const STATUS = { psn: "was poisoned", tox: "was badly poisoned", par: "is paralyzed! It may be unable to move", slp: "fell asleep", brn: "was burned", frz: "was frozen solid" };
       let text = null;
       switch (t) {
         case "move": text = who + " used " + b + (ally(c) && c !== a ? " on " + nm(c) : "") + "!"; break;
         case "-heal": text = who + " regained health!"; break;
+        case "-statlimit": text = who + "'s " + (STAT[b] || b) + " can't go any " + c + "!"; break;
         case "-boost": text = who + "'s " + (STAT[b] || b) + ((+c || 1) > 1 ? " rose sharply!" : " rose!"); break;
         case "-unboost": text = who + "'s " + (STAT[b] || b) + ((+c || 1) > 1 ? " harshly fell!" : " fell!"); break;
         case "-status": text = who + " " + (STATUS[b] || "was hurt") + "!"; break;
@@ -726,6 +727,7 @@
         case "-fail": return "  But it failed!";
         case "-status": return "  " + nm(a) + " got " + b + "!";
         case "-curestatus": return "  " + nm(a) + " was cured of " + b + "!";
+        case "-statlimit": return "  " + nm(a) + "'s " + (STAT[b] || b) + " can't go any " + c + "!";
         case "-boost": return "  " + nm(a) + "'s " + b + " rose" + (c > 1 ? " sharply" : "") + "!";
         case "-unboost": return "  " + nm(a) + "'s " + b + " fell" + (c > 1 ? " harshly" : "") + "!";
         case "-weather": return "  Weather: " + a + (b ? " " + b : "");
@@ -1317,19 +1319,26 @@
       if (this.runEvent("onTryBoost", mon, o) === false) return false;
       // (Flower Veil: Grass types on the holder's side.)
       if (this.runAllyHooks("TryBoost", mon, Object.assign({}, o, { breakAbility: this._breakFor(mon, effect) })) === false) return false;
+      const limits = [];
       let changed = false;
       for (const k of Object.keys(boosts)) {
         const delta = boosts[k];
         if (!delta) continue;
         const cur = mon.boosts[k] || 0;
         const nv = clamp(cur + delta, -6, 6);
-        if (nv === cur) { this.add(delta > 0 ? "-boost" : "-unboost", mon, k, 0); continue; }
+        if (nv === cur) {
+          limits.push([k, delta > 0 ? "higher" : "lower"]);
+          delete boosts[k];
+          continue;
+        }
         mon.boosts[k] = nv;
         changed = true;
         // (For Burning Jealousy and Lash Out.)
         if (nv > cur) mon.statsRaisedThisTurn = true; else mon.statsLoweredThisTurn = true;
         this.add(delta > 0 ? "-boost" : "-unboost", mon, k, Math.abs(nv - cur));
       }
+      // Report real changes first so a partially effective move still animates.
+      for (const [stat, direction] of limits) this.add("-statlimit", mon, stat, direction);
       if (changed) this.runEvent("onAfterEachBoost", mon, { source, effect, relay: boosts, args: [effect], only: "ability" });
       // (Gen 9's Opportunist: a foe's stat rises, copied.)
       const ups = {};
@@ -4010,10 +4019,15 @@
     statusMove(user, target, move) {
       const moveEffect = Object.assign(E("Move", move.id, move.name), { ignoreAbility: move.ignoreAbility, status: move.status });
       const sp = window.BATTLE_MOVE_EFFECTS && window.BATTLE_MOVE_EFFECTS.status[move.id];
+      const start = this.events.length;
+      const failed = () => {
+        if (!this.events.slice(start).some(e => e[0] === "-statlimit")) this.add("-fail", user);
+        return false;
+      };
       let did = false;
       if (sp) {
         const r = sp(this, user, target, move);
-        if (r === false) { this.add("-fail", user); return false; }
+        if (r === false) return failed();
         if (r === "done") return true;
         did = true;
       }
@@ -4021,7 +4035,7 @@
       if (move.boosts) {
         const tgt = isSelf || move.target === "self" ? user : target;
         const changed = this.boost(tgt, move.boosts, user, moveEffect);
-        if (!changed && !move.volatileStatus && !move.status && !sp) { return this.fail(user); }
+        if (!changed && !move.volatileStatus && !move.status && !sp) return failed();
         did = true;
       }
       if (move.status) {

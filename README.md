@@ -2223,8 +2223,8 @@ on Route 105, 125, 127 or 129. Follow the underwater passage and surface inside 
 Groudon and Kyogre are both level 70. Return to the scientist for the other report or if the
 weather clears. Save before battling, since knocking one out ends its event.
 
-For the first 386 Pokédex entries, you can return to Birch's lab after the League for missing Hoenn
-starters. Orre retains its Shadow Pokémon and Mt. Battle rewards. Run `node tests/dex-386-test.js`
+Treecko appears in Petalburg Woods, Mudkip in the grass on Route 104, and Torchic in Fiery Path.
+Each has a 5% encounter rate. Orre retains its Shadow Pokémon and Mt. Battle rewards. Run `node tests/dex-386-test.js`
 to check collection data, or append an output filename to write a Markdown checklist.
 
 Other people's secret bases (switched off for now, `NPC_BASES_ON`: the only base is the one you make. When on: this game's own, since Emerald only has them through record mixing; `hoennNpcBases` in

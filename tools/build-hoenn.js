@@ -585,6 +585,9 @@ for (const name of MAPS) {
     wild: mapType === "underwater" ? (slotsOf(enc, "water_mons") && Object.assign(slotsOf(enc, "water_mons"), { weights: [60, 30, 5, 4, 1] })) || null : enc && enc.land_mons ? slotsOf(enc, "land_mons") : null,
     water: mapType === "underwater" ? undefined : slotsOf(enc, "water_mons"), rockSmash: slotsOf(enc, "rock_smash_mons"), fishing: slotsOf(enc, "fishing_mons")
   };
+  // The seventh land slot is a 5% duplicate on each of these maps.
+  const starter = { PetalburgWoods: "Treecko", Route104: "Mudkip", FieryPath: "Torchic" }[name];
+  if (starter) out[ren(name)].wild.slots[6].species = starter;
   console.log(name, w + "x" + h, "people", people.length, "signs", out[ren(name)].signs.length, "warps", out[ren(name)].warps.length);
 }
 // (Warps and connections to maps that aren't in the game are "unbuilt", as the engine says.)

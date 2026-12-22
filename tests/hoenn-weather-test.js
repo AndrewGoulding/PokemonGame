@@ -37,14 +37,6 @@ require("../ui/hoenn-script");
   await h.run(end);
   assert.equal(h.getVar(key),0);
   h.setFlag("FLAG_SYS_GAME_CLEAR",true);
-  map="LittlerootTown_ProfessorBirchsLab";
-  env.confirm=()=>true;
-  env.giveMon=(name,level)=>Player.receive(p,Party.create(name,level));
-  h.setVar("VAR_STARTER_MON",1);
-  Player.markCaught(p,"Torchic");
-  for(let i=0;i<2;i++) await h.run(map+"_EventScript_Birch");
-  assert(Player.hasCaught(p,"Treecko") && Player.hasCaught(p,"Mudkip"));
-  assert.equal(h.getVar("VAR_STARTER_MON"),1);
   for(let i=0;i<2;i++){
     map="Route119_WeatherInstitute_2F";
     await h.transition(map);

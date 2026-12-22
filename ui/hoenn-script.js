@@ -332,15 +332,6 @@
       const D = DATA();
       const st = { code: D.s[label], pc: 0, cmp: 0, sw: 0, stack: [] };
       if (!st.code) return;
-      // Return to Birch after the League for the other partners without
-      // changing VAR_STARTER_MON, which still determines the rival's team.
-      if (label === "LittlerootTown_ProfessorBirchsLab_EventScript_Birch" && flag("FLAG_SYS_GAME_CLEAR")) {
-        const next = ["Treecko", "Torchic", "Mudkip"].find(name => !Player.hasCaught(env.player(), name));
-        if (next && await env.confirm("Birch: Would you like to raise " + next + "?")) {
-          await env.giveMon(next, 5);
-          return;
-        }
-      }
       let question = null, wildSpec = null, rot = null;
       const pending = [];
       const flush = async () => { if (pending.length) { const t = pending.splice(0); await env.act(t); } };

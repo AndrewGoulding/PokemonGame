@@ -1558,6 +1558,11 @@
     const next = events[i];
     if (!next) return true;
     // (A double battle's move with no one left to hit: "But there was no target…", and no animation.)
+    if (next[0] === "-statlimit") {
+      // A spread move can still affect the other opponent.
+      while (events[i]?.[0] === "-statlimit") i++;
+      return events[i]?.[0] === "-boost" || events[i]?.[0] === "-unboost";
+    }
     if (next[0] === "-miss" || next[0] === "-fail" || next[0] === "-immune" || next[0] === "-notarget") return false;
     if (next[0] === "-activate" && /Protect|Quick Guard/.test(String(next[2]))) return false;
     return true;
@@ -1820,6 +1825,7 @@
         v.status = "";
         renderSide(pos);
         return fill(lookup(STATUS_CURE, b, "{who} was cured!"), a);
+      case "-statlimit": return fill("{who}'s " + (STAT_NAMES[b] || b) + " can't go any " + c + "!", a);
       case "-boost":
       case "-unboost": {
         const stat = STAT_NAMES[b] || b;

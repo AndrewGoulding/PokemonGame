@@ -9,6 +9,10 @@ const routes = new Map(), records = new Map();
 function add(species, source) {
   if (DEX[species] && !routes.has(species)) routes.set(species,source);
 }
+for (const [map,species] of Object.entries({PetalburgWoods:"Treecko",Route104:"Mudkip",FieryPath:"Torchic"})) {
+  const rolls = Array.from({length:100}, (_,i)=>World.pickWild(WORLD_MAPS[map],()=> (i+0.5)/100));
+  assert.equal(rolls.filter(mon=>mon.species===species).length,5,map);
+}
 const sources = {
   "Celadon Game Corner prize": "Porygon",
   "Cinnabar Lab, revive fossils from mining": "Omanyte Kabuto Aerodactyl Lileep Anorith",
@@ -18,7 +22,6 @@ const sources = {
   "Water Labyrinth Egg": "Togepi", "Burned Tower, then roam Johto": "Raikou Entei",
   "Snag from Venus in Orre": "Suicune", "Bell Tower": "Ho-Oh", "Whirl Islands": "Lugia",
   "Ilex Forest shrine, GS Ball": "Celebi",
-  "Birch, starter or return to his lab after the Hoenn League": "Treecko Torchic Mudkip",
   "Route 119 Weather Institute gift": "Castform",
   "Desert Ruins": "Regirock", "Island Cave": "Regice", "Ancient Tomb": "Registeel",
   "Southern Island, first visit and postgame return": "Latias Latios",
