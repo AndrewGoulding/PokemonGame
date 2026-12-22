@@ -44,6 +44,8 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.page.waitForFunction(()=>Overworld.position().map==="SC_57");
     await until(()=>document.querySelector(".duel-bubble")?.textContent.includes("Great Moth"));
     await s.wait(500);await s.shot("final");
+    await until(()=>document.querySelector("#textbox").textContent.includes("come back to Kame Game"));
+    await s.eval(()=>Screen.printed());await s.shot("invitation");
     await until(()=>Game.player.flags.duelFinalsSeen && Overworld.idle());
     assert(await s.eval(()=>Save.write(Game.player).ok));
     await s.page.reload();await s.boot();
@@ -52,7 +54,25 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert(await s.eval(()=>Overworld.debugPeople().people.some(p=>p[3]==="rd_kaiba")));
     await s.eval(()=>Overworld.teleport({map:"RD_07",x:5,y:5,facing:"up"}));await idle();
     assert(await s.eval(()=>Overworld.debugPeople().people.some(p=>p[3]==="rd_grandpa")));
-    console.log("Kaiba, finals, return route and Solomon passed");
+    const enterShop=async()=>{
+      await s.eval(()=>Overworld.teleport({map:"RD_06",x:8,y:5,facing:"up"}));
+      await s.walk("up",1);
+      await s.page.waitForFunction(()=>Overworld.position().map==="RD_07");
+    };
+    await s.eval(()=>Screen.setCharDelay(1));
+    await enterShop();
+    await until(()=>document.querySelector(".duel-tape")?.textContent.includes("Summoned Skull, attack"));
+    await s.wait(450);await s.shot("videotape");
+    await until(()=>document.querySelector(".duel-tape")?.textContent.includes("You lose"));
+    await until(()=>!!document.querySelector(".tape-soul"));
+    await s.wait(450);await s.shot("soul");
+    await until(()=>Game.player.flags.duelSolomonSoulTaken && Overworld.idle());
+    assert(await s.eval(()=>Save.write(Game.player).ok));
+    await s.page.reload();await s.boot();
+    await enterShop();await idle();
+    assert((await s.player()).flags.duelSolomonSoulTaken);
+    assert.deepEqual(await s.eval(()=>Overworld.debugPeople().people.map(p=>p[3])),["rd_person_080"]);
+    console.log("Kaiba, finals, invitation, Pegasus duel and saved shop state passed");
   }catch(e){await s.shot("failure");console.error(s.errors,e);process.exitCode=1;}
   finally {await s.close();}
 })();

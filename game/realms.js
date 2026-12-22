@@ -67,11 +67,12 @@ window.Realms = (() => {
     flags.duelInvited = true;
     return true;
   }
-  const clerkOnDuty = f => f.duelSolomonTaken && !f.duelSolomonHome;
+  const tapePending = f => !!f.duelFinalsSeen && !f.duelSolomonSoulTaken;
+  const clerkOnDuty = f => !!f.duelSolomonSoulTaken || (f.duelSolomonTaken && !f.duelSolomonHome);
   function finishKaibaDuel(f,result) {
     if (!f.duelSolomonHome || f.duelTournament || !result || result.reason==="conceded") return false;
     f.duelTournament = true;
     return true;
   }
-  return {resume,load,enter,limit,exchange,schoolResult,clerkOnDuty,finishKaibaDuel};
+  return {resume,load,enter,limit,exchange,schoolResult,tapePending,clerkOnDuty,finishKaibaDuel};
 })();

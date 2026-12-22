@@ -568,3 +568,20 @@
 .duel-bubble::after { content:"▼"; position:absolute; right:1%; bottom:3%; color:#b43030; font-size:2.3cqw; }
 .duel-speech canvas { width:15%; height:auto; image-rendering:pixelated; border:.9cqw solid #dfad57;
   box-shadow:0 0 0 .6cqw #21162e,0 0 3cqw #ffe99e; }
+
+/* The videotape clock advances with the script, so players can read at their own pace. */
+.duel-tape { background:radial-gradient(ellipse at center,#313955,#10132a 75%); }
+.duel-tape .duel-bubble { bottom:6% !important; left:6%; right:6%; padding:2.5% 4%; }
+.duel-tape .duel-bubble::before { display:none; }
+.tape-tv { position:absolute; inset:5% 8% 38%; overflow:hidden; border-radius:4cqw;
+  background:radial-gradient(ellipse,#4b69a1,#101436 72%); border:1cqw solid #080d1d;
+  box-shadow:0 0 0 .75cqw #718099,0 0 0 2cqw #24293a; }
+.tape-tv img { position:absolute; height:85%; top:7.5%; left:50%; transform:translateX(-50%); image-rendering:pixelated; }
+.tape-tv::before,.tape-tv span { position:absolute; top:9%; text-shadow:.4cqw .4cqw #000; font:bold 3.6cqw monospace; }
+.tape-tv::before { content:"▶ PLAY"; left:4%; color:#97ffd4; }
+.tape-tv span { right:4%; color:#fff; }
+.tape-tv span:last-child { font-variant-numeric:tabular-nums; }
+.tape-tv::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(#0000 0 2px,#0002 2px 3px); }
+.duel-tape canvas { position:absolute; left:12%; top:26%; width:16%; }
+.tape-soul .tape-tv { background:radial-gradient(ellipse,#b294ff,#220a49 70%); }
+.tape-soul img { filter:grayscale(1) drop-shadow(0 0 2cqw #efdfff); }

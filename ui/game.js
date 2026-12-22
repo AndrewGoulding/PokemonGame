@@ -3486,6 +3486,11 @@
 
   async function kameVisit() {
     const f = player.flags;
+    if (Realms.tapePending(f)) {
+      await DominoStory.videotape(f,say);
+      await persist();
+      return;
+    }
     if (!f.duelInvited || f.duelSolomonTaken) return;
     const guest = (name,x,y,facing) => Overworld.addObject(name,{x,y,facing},
       {sprite:"rd_"+name,width:32,height:32,frames:9});

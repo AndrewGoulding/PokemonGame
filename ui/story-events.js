@@ -2126,7 +2126,10 @@
 
     function special(script) {
       if (script==="Domino_Kaiba") return true;
-      if (script==="enter:RD_07") return !!env.player.flags.duelInvited && !env.player.flags.duelSolomonTaken;
+      if (script==="enter:RD_07") {
+        const f=env.player.flags;
+        return Realms.tapePending(f) || (!!f.duelInvited && !f.duelSolomonTaken);
+      }
       // Every Paldea story NPC uses sv: scripts. Without registering this
       // prefix here, the overworld's interaction layer treats the character as
       // non-scripted and never dispatches the dialogue, Gym or DLC scenes.

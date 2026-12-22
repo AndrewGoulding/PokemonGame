@@ -39,6 +39,10 @@ to duel him whenever you like.
 Finish a duel against Kaiba to open the Tournament Arena. Wins, losses
 and draws count. Conceding does not. Watch Weevil and Rex in the finals,
 then walk down the center stairs to return to the map. Battle City stays locked.
+Yugi invites you back to Kame Game after the finals. Enter the shop to
+watch his videotape duel with Pegasus. The countdown advances with the
+dialogue. After Pegasus takes Solomon’s soul, the clerk runs the shop again.
+
 School duels are repeatable. Save from the Start menu to keep your progress.
 
 Start → Map lets you browse Domino City with the arrows. Press A, B or

@@ -163,7 +163,7 @@ window.DominoStory = (() => {
   function guest(sprite,x,y,facing) {
     Overworld.addObject(sprite,{x,y,facing},actor(sprite,x,y,facing));
   }
-  async function speech(name,x,y,text,cards=[]) {
+  async function speech(name,x,y,text,cards=[],tape=null) {
     Screen.say("");
     const layer=document.createElement("div");
     layer.className="duel-speech";
@@ -176,6 +176,19 @@ window.DominoStory = (() => {
     title.textContent=name;
     bubble.append(title,text);
     layer.append(bubble);
+    if (tape) {
+      layer.classList.add("duel-tape");
+      const tv=document.createElement("div");
+      tv.className="tape-tv";
+      const face=new Image();
+      face.src="assets/yugioh/portraits-reshef/"+tape.portrait+".png";
+      face.alt=tape.portrait==="grandpa" ? "Solomon" : "Pegasus";
+      const clock=document.createElement("span");
+      clock.textContent=tape.time;
+      tv.append(face,clock);
+      layer.append(tv);
+      if (tape.portrait==="grandpa") layer.classList.add("tape-soul");
+    }
     const C=YUGIOH_CARDS;
     for (const card of cards) {
       const no=DuelMonsters.numberOf(card), k=no%C.perSheet;
@@ -237,8 +250,40 @@ window.DominoStory = (() => {
     await speech("Rex",8,5,"I'm Rex Raptor. Enjoy that trophy, Weevil. I'll be back for it.");
     await say(["Yugi: I'm Yugi. This is {PLAYER}, and these are Joey, Téa and Tristan.",
       "Rex: You duel too, {PLAYER}? Next time, I want to see what you're playing."]);
+    await Overworld.act([{who:"rd_yugi",moves:["face_right"]}]);
+    await say("Yugi: {PLAYER}, come back to Kame Game with me! Grandpa will want to hear how Weevil won.");
     f.duelFinalsSeen=true;
     Overworld.refreshPeople();
   }
-  return {kaiba,tower,finals};
+  async function videotape(f,say) {
+    guest("rd_yugi",5,5,"up");
+    await Overworld.act([{who:"player",moves:["walk_up","walk_up","walk_left","face_up"]}]);
+    await say(["Solomon: Yugi! This parcel came for you while you were at the finals.",
+      "Yugi opens the parcel. Inside is a videotape addressed to him in gold ink.",
+      "Yugi: Maximillion Pegasus? The creator of Duel Monsters sent me a tape?",
+      "Yugi slides the tape into the player. The shop clock stops ticking."]);
+    const play=(name,time,text,portrait="pegasus",card)=>speech(name,7,5,text,card?[card]:[],{time,portrait});
+    await play("Pegasus","15:00","Hello, Yugi. I've set aside fifteen minutes for our duel. If time runs out, I win.","pegasus_2");
+    await play("Yugi","15:00","A duel? How can you hear me through a recording?");
+    await play("Pegasus","14:59","I can even see the Summoned Skull in your hand. Shall we begin?","pegasus_4");
+    await play("Yugi","12:18","I'll put it on the field, then! Summoned Skull, attack!","pegasus","Summoned Skull");
+    await play("Pegasus","12:17","My Illusionist Faceless Mage turns your own monster against you.","pegasus_1","Illusionist Faceless Mage");
+    await play("Yugi","03:24","Spellbinding Circle! That should hold your mage.","pegasus_3","Spellbinding Circle");
+    await play("Yugi","00:01","Dark Magician! One last attack!","pegasus_5","Dark Magician");
+    await play("Pegasus","00:00","Time's up, Yugi. Your attack was a second too late. You lose.","pegasus_2");
+    await play("Pegasus","00:00","And for my prize, I'll take your grandfather's soul.","pegasus_4");
+    await Overworld.shake(8,{x:2,y:1});
+    Overworld.removeObject("LOCALID_KAME_GAME_GRANDPA");
+    await play("Solomon","00:00","Yugi! Can you hear me? I'm trapped inside the card!","grandpa");
+    await play("Pegasus","00:00","Your grandfather's soul belongs to me now. Come to Duelist Kingdom if you want it back.","pegasus_2");
+    await say(["The tape clicks to a stop. Solomon lies motionless behind the counter.",
+      "Yugi: Grandpa! Please wake up!",
+      "Yugi: {PLAYER}, I lost the duel. Pegasus took Grandpa's soul. I'm going to get it back."]);
+    await Overworld.fadeToBlack();
+    f.duelSolomonSoulTaken=true;
+    Overworld.refreshPeople();
+    await Overworld.fadeFromBlack();
+    await say("Clerk: Yugi took Solomon to the hospital. I'll look after the shop while they're away.");
+  }
+  return {kaiba,tower,finals,videotape};
 })();

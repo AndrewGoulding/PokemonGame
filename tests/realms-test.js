@@ -254,3 +254,17 @@ for(const winner of [-1,0,1]) {
   assert(f.duelTournament);
   assert(!Realms.finishKaibaDuel(f,{winner,reason:"lp"}));
 }
+
+// A save made after the finals in the previous release already qualifies.
+{
+  const p=Player.create("LANA");
+  Object.assign(p.flags,{duelSolomonTaken:true,duelSolomonHome:true});
+  assert(!Realms.tapePending(p.flags));
+  p.flags.duelFinalsSeen=true;
+  const f=Player.load(JSON.parse(JSON.stringify(p))).player.flags;
+  assert(Realms.tapePending(f));
+  assert(!Realms.clerkOnDuty(f));
+  f.duelSolomonSoulTaken=true;
+  assert(!Realms.tapePending(f));
+  assert(Realms.clerkOnDuty(f));
+}
