@@ -139,6 +139,9 @@
 (function () {
   "use strict";
 
+  // A battle-only form with identical stats. Keep it out of the species lists.
+  if (window.DEX?.Cherrim && !window.DEX["Cherrim-Sunshine"])
+    Object.defineProperty(window.DEX, "Cherrim-Sunshine", { value: window.DEX.Cherrim });
   const PLATE_TYPES = window.Damage.PLATE_TYPES;
   const tr = Math.trunc;
   // A Tera Raid's Pokémon's extra actions, by stars (Battle.raidCheck): the
@@ -1014,12 +1017,14 @@
       f.weather = name; f.weatherTurns = dur; f.weatherSource = source || null;
       const from = effect && effect.effectType === "Ability" ? "[from] ability: " + effect.name + " [of] " + (source ? source.ident : "") : "";
       this.add("-weather", name, from);
+      this.updateFlowerGift();
       return true;
     }
     clearWeather() {
       if (!this.field.weather) return false;
       this.add("-weather", "none");
       this.field.weather = ""; this.field.weatherTurns = 0; this.field.weatherSource = null;
+      this.updateFlowerGift();
       return true;
     }
     setTerrain(name, source, effect) {
@@ -1186,6 +1191,18 @@
       if (t.volatiles.skydrop && t.volatiles.skydrop.source === user) {
         delete t.volatiles.skydrop;
         if (!t.fainted) this.add("-end", t, "Sky Drop", "[interrupt]");
+      }
+    }
+
+    groundAirborne() {
+      for (const m of this.getActives()) {
+        const tt = m.volatiles.twoturnmove;
+        for (const id of ["magnetrise", "telekinesis"]) if (m.volatiles[id]) this.removeVolatile(m, id);
+        if (tt?.invuln !== "fly") continue;
+        this.add("-activate", m, "move: Gravity");
+        this.endSkyDrop(m);
+        delete m.volatiles.twoturnmove;
+        this.queue = this.queue.filter(q => q.mon !== m || !q.forced?.secondTurn);
       }
     }
 
@@ -1437,6 +1454,7 @@
         this.endSkyDrop(old);
         this.undynamax(old, true);
         this.runEvent("onSwitchOut", old, { only: "ability" });
+        if (old.species === "Cherrim-Sunshine" && !old.transformed) old.species = "Cherrim";
         this.runEvent("onEnd", old, { only: "ability" });
         if (o.copy) carried = { boosts: Object.assign({}, old.boosts), volatiles: {} };
         if (carried) {
@@ -1812,6 +1830,7 @@
       const slots = mon.moves.map((m, i) => {
         const data = window.MOVES[m.name];
         let disabled = m.pp <= 0 || !!m.sealed;
+        if (this.field.pseudo.gravity && data.flags?.gravity) disabled = true;
         if (!disabled && mon.volatiles.disable && mon.volatiles.disable.moveId === m.id) disabled = true;
         if (!disabled && mon.volatiles.taunt && data.cat === "Status") disabled = true;
         if (!disabled && mon.volatiles.throatchop && data.flags && data.flags.sound) disabled = true;
@@ -2677,7 +2696,19 @@
       this.beginTurn();
     }
 
+    updateFlowerGift() {
+      for (const m of this.getActives()) {
+        if (m.fainted || m.transformed || !["Cherrim", "Cherrim-Sunshine"].includes(m.species)) continue;
+        const sunny = m.hasAbility("Flower Gift") && ["SunnyDay", "DesolateLand"].includes(this.getWeather());
+        const form = sunny ? "Cherrim-Sunshine" : "Cherrim";
+        if (m.species === form) continue;
+        m.species = form;
+        this.add("detailschange", m, form);
+        this.add("-formechange", m, sunny ? "{who} transformed into Sunshine Form!" : "{who} returned to Overcast Form!");
+      }
+    }
     runUpdates() {
+      this.updateFlowerGift();
       for (const m of this.sortBySpeed(this.getActives())) {
         this.runEvent("onUpdate", m, {});
       }
@@ -2982,7 +3013,8 @@
             break;
           }
           if (a.mon.fainted || a.side.active !== a.mon) return;
-          this.switchIn(a.side, a.index);
+          this.runPursuit(a.mon);
+          if (!a.mon.fainted && !this.ended) this.switchIn(a.side, a.index);
           break;
         }
         case "mega": {
@@ -3084,10 +3116,8 @@
       // (Sky Drop's second turn: it drops the Pokémon it carried.)
       const tt = mon.volatiles.twoturnmove;
       if (o.secondTurn && tt && tt.skyDrop) o.target = tt.skyDrop;
-      if (this.doubles) {
-        o.targetLoc = a.targetLoc;
-        if (a.pursuitTarget) { o.target = a.pursuitTarget; o.pursuitSwitch = true; }
-      }
+      if (this.doubles) o.targetLoc = a.targetLoc;
+      if (a.pursuitTarget) { o.target = a.pursuitTarget; o.pursuitSwitch = true; move.acc = true; }
       // (The Arena: a move it obeys counts for Mind as it's used (BattleArena_AddMindPoints), and for Skill by how it went (AddSkillPoints).)
       const at = this.events.length;
       if (this.arena && mon.arena) mon.arena.mind += arenaMindRating(move);
@@ -3186,7 +3216,7 @@
       return false;
     }
 
-    // Doubles: a foe's Pursuit aimed at a Pokémon about to switch out hits it
+    // A foe's Pursuit aimed at a Pokémon about to switch out hits it
     // first, at double power.
     runPursuit(mon) {
       for (const q of this.queue.slice()) {
@@ -3310,6 +3340,10 @@
         return;
       }
 
+      if (this.field.pseudo.gravity && move.flags.gravity) {
+        this.add("-fail", user);
+        return;
+      }
       // Sky Drop's first turn: it carries the target up (see skyDropLift).
       if (move.id === "skydrop" && !o.secondTurn) { this.skyDropLift(user, target, move); return; }
 
@@ -3515,7 +3549,7 @@
       // (Carried up by Sky Drop: in the air, like Fly.)
       const invuln = tt && tt.invuln || (target.volatiles.skydrop ? "fly" : null);
       if (!invuln) return false;
-      if (move.target === "self") return false;
+      if (move.target === "self" || move.target === "all") return false;
       for (const m of this.getActives()) {
         const r = this.callAbility(m, "onAnyInvulnerability", { source: m }, move);
         if (r === 0) return false;
@@ -4020,12 +4054,7 @@
         }
         this.field.pseudo[id] = { turns: id === "trickroom" ? 5 : id === "gravity" ? 5 : 5 };
         this.add("-fieldstart", id);
-        // (Gravity brings down a Sky Drop and the Pokémon it carries.)
-        if (id === "gravity") {
-          for (const m of this.getActives()) {
-            if (m.volatiles.twoturnmove && m.volatiles.twoturnmove.skyDrop) { this.add("-activate", m, "move: Gravity"); this.endSkyDrop(m); }
-          }
-        }
+        if (id === "gravity") this.groundAirborne();
         did = true;
       }
       // Healing Wish / Lunar Dance: the user faints and whoever comes in next
@@ -4074,7 +4103,7 @@
       if (f.weather) {
         if (f.weatherTurns !== Infinity) {
           f.weatherTurns--;
-          if (f.weatherTurns <= 0) { this.add("-weather", "none"); f.weather = ""; f.weatherSource = null; }
+          if (f.weatherTurns <= 0) this.clearWeather();
         }
       }
       const actives = this.sortBySpeed(this.getActives());

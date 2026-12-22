@@ -1470,7 +1470,7 @@
       ctx.globalCompositeOperation = comp;
       if (strips) {
         // (a background scrolled line by line: a strip of the picture a line)
-        const ih = im.naturalHeight, iw = im.naturalWidth;
+        const ih = im.naturalHeight || im.height, iw = im.naturalWidth || im.width;
         for (const [y, scx, scy] of strips) {
           const top = scy - S / 2, row = (y - top) / S;
           if (row < 0 || row >= 1) continue;
@@ -1657,7 +1657,9 @@
   let playing = null;
   function play(o) {
     if (playing) playing.cancel();
-    const fr = o.field.getBoundingClientRect(), k = W / fr.width;
+    const fr = o.field.getBoundingClientRect();
+    if (!fr.width || !fr.height) return Promise.resolve(false);
+    const k = W / fr.width;
     o.boxes = o.sprites.map((im, b) => {
       if (!im) return null;
       const r = im.getBoundingClientRect();
@@ -1677,10 +1679,8 @@
     o.hidden = o.sprites.map((im, b) => (o.substitute && o.substitute[b] || o.shown && o.shown[b] ? false
       : !im || getComputedStyle(im).opacity === "0" || getComputedStyle(im).visibility === "hidden" || getComputedStyle(im).display === "none"));
     try { setup(o); } catch (e) { console.error(e); return Promise.resolve(false); }
-    const vis = o.sprites.map((im) => im && im.style.visibility);
-    o.sprites.forEach((im) => { if (im) im.style.visibility = "hidden"; });
     const rd = makeRenderer(o);
-    try { frame(); } catch (e) { console.error(e); }
+    o.sprites.forEach(im => im?.classList.add("animating-battler"));
     return new Promise((resolve) => {
       let last = performance.now(), acc = 0, n = 0, stopped = false;
       const FRAME = 1000 / 60, MAX = 60 * 30;
@@ -1689,7 +1689,7 @@
         stopped = true;
         // (o.hold: the last frame stays up until o.hold.release(), for what's to take its place to be drawn first.)
         if (o.hold && ok) o.hold.release = () => rd.destroy(); else rd.destroy();
-        o.sprites.forEach((im, b) => { if (im) im.style.visibility = vis[b] || ""; });
+        o.sprites.forEach(im => im?.classList.remove("animating-battler"));
         if (o.hideBoxes) o.hideBoxes(false);
         playing = null;
         resolve(ok);
@@ -1702,9 +1702,9 @@
           while (acc >= FRAME && !done() && n < MAX) { frame(); acc -= FRAME; n++; }
           rd.render();
         } catch (e) { console.error(e); finish(false); return; }
-        if (done() || n >= MAX) finish(true); else requestAnimationFrame(tick);
+        if (done() || n >= MAX) finish(done()); else requestAnimationFrame(tick);
       };
-      try { rd.render(); } catch (e) { console.error(e); }
+      try { frame(); rd.render(); } catch (e) { console.error(e); finish(false); return; }
       requestAnimationFrame(tick);
     });
   }

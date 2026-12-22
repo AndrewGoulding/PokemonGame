@@ -368,8 +368,9 @@
           const name = STD_NAMES[fn] || STD[fn] || fn;
           if (name === "Std_ObtainItem" || name === "Std_FindItem") {
             const id = item(local.VAR_0x8000), n = +local.VAR_0x8001 || 1;
-            if (id) { await flush(); await env.giveItem(id, n, name === "Std_ObtainItem" ? "obtained" : "found"); }
-            setVar("VAR_RESULT", id ? 1 : 0);
+            if (id) await flush();
+            const given = id && await env.giveItem(id, n, name === "Std_ObtainItem" ? "obtained" : "found") !== false;
+            setVar("VAR_RESULT", given ? 1 : 0);
           } else if (D.s[name]) {
             if (op.startsWith("goto")) { st.code = D.s[name]; st.pc = 0; } else { st.stack.push([st.code, st.pc]); st.code = D.s[name]; st.pc = 0; }
           }
@@ -513,17 +514,21 @@
           case "turnobject": { const w = who(a[0]); if (w) { await flush(); const at = env.personAt(w); if (at) env.place(w, at.x, at.y, DIRS[val(a[1])] || DIRS[a[1]] || "down"); } break; }
 
           // Items, Pokémon, money.
-          case "additem": { const id = item(val(a[0])); if (id) await env.giveItem(id, a.length > 1 ? num(a[1]) : 1, null); setVar("VAR_RESULT", id ? 1 : 0); break; }
+          case "additem": { const id = item(val(a[0])); const given = id && await env.giveItem(id, a.length > 1 ? num(a[1]) : 1, null) !== false; setVar("VAR_RESULT", given ? 1 : 0); break; }
           case "removeitem": { const id = item(val(a[0])); setVar("VAR_RESULT", id && env.takeItem(id, a.length > 1 ? num(a[1]) : 1) ? 1 : 0); break; }
           case "checkitem": { const id = item(val(a[0])); setVar("VAR_RESULT", id && env.hasItem(id, a.length > 1 ? num(a[1]) : 1) ? 1 : 0); break; }
-          case "checkitemspace": setVar("VAR_RESULT", 1); break;
+          case "checkitemspace": {
+            const id = item(val(a[0])), n = a.length > 1 ? num(a[1]) : 1;
+            setVar("VAR_RESULT", env.canReceiveItem?.(id, n) === false ? 0 : 1);
+            break;
+          }
           case "checkitemtype": setVar("VAR_RESULT", env.itemPocket ? env.itemPocket(item(val(a[0]))) : 0); break;
           case "giveitem": case "finditem": {
             const id = item(val(a[0])), n = a.length > 1 ? num(a[1]) : 1;
             if (!id) { setVar("VAR_RESULT", 0); break; }
             await flush();
-            await env.giveItem(id, n, op === "giveitem" ? "obtained" : "found");
-            setVar("VAR_RESULT", 1);
+            const given = await env.giveItem(id, n, op === "giveitem" ? "obtained" : "found");
+            setVar("VAR_RESULT", given === false ? 0 : 1);
             break;
           }
           case "givemon": { await flush(); const ok = await env.giveMon(species(val(a[0])), num(a[1]), a[2] && a[2] !== "ITEM_NONE" ? item(a[2]) : null); setVar("VAR_RESULT", ok ? 0 : 2); break; }

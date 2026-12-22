@@ -283,15 +283,11 @@
       if (ev.type === "hidden") {
         const h = ev.hidden;
         if (h.item === "coins") { await env.hiddenCoins(h); return; }
-        const before = Player.itemCount(env.player,h.item), quantity = h.quantity || 1;
-        Player.addItem(env.player, h.item, quantity);
-        if (Player.itemCount(env.player,h.item) !== before + quantity) {
-          if (Player.itemCount(env.player,h.item) > before) Player.removeItem(env.player,h.item,Player.itemCount(env.player,h.item)-before);
-          await env.say("Your Bag is full."); return;
-        }
+        const quantity = h.quantity || 1;
+        if (!Player.receiveItem(env.player, h.item, quantity)) { await env.say("Your Bag is full."); return; }
         env.player.flags[h.flag] = true;
         if(window.UnovaRecords)UnovaRecords.record(env.player,"hidden");
-        await env.sayWithJingle(env.itemJingle(h.item), "{PLAYER} found " + (h.quantity > 1 ? h.quantity + " " : "a ") + Bag.name(h.item) + "!");
+        await env.sayWithJingle(env.itemJingle(h.item), "{PLAYER} found " + Bag.acquisition(h.item, quantity) + "!");
         return;
       }
       const script = (ev.person || ev.sign || ev.trigger).script;
@@ -413,13 +409,10 @@
 
       if (ev.person && ev.person.item) {
         const item = ev.person.item;
-        const before = Player.itemCount(env.player,item);
-        Player.addItem(env.player, item);
-        if (Player.itemCount(env.player,item) === before) { await env.say("Your Bag is full."); return; }
+        if (!Player.receiveItem(env.player, item)) { await env.say("Your Bag is full."); return; }
         f[ev.person.flag] = true;
         Overworld.removePerson(ev.person);   // (just the ball: everyone else stays where they are)
-        await env.sayWithJingle(env.itemJingle(item), /^Game_EventScript_MegaStone_/.test(ev.person.script || "") ? "{PLAYER} found " + env.article(Bag.name(item)) + "!"
-          : "{PLAYER} found " + env.article(Bag.name(item)) + "!");
+        await env.sayWithJingle(env.itemJingle(item), "{PLAYER} found " + Bag.acquisition(item) + "!");
         return;
       }
 
@@ -1223,8 +1216,8 @@
         case "RocketHideout_B4F_EventScript_LiftKey":
         case "RocketHideout_B4F_EventScript_SilphScope": {
           const item = script.endsWith("LiftKey") ? "lift-key" : "silph-scope";
+          if (!Player.receiveItem(env.player, item)) { await env.say("Your Bag is full."); return; }
           Overworld.removePerson(ev.person);
-          Player.addItem(env.player, item);
           f[item === "lift-key" ? "gotLiftKey" : "gotSilphScope"] = true;
           await env.sayWithJingle("mus_obtain_key_item", "{PLAYER} found " + env.article(Bag.name(item)) + "!");
           return;
@@ -1271,7 +1264,7 @@
           const tm = env.machineFor("Psychic");
           if (!f.gotTM29) {
             await env.say(env.T("SaffronCity_MrPsychicsHouse_Text_YouWantedThis"));
-            Player.addItem(env.player, tm);
+            if (!Player.receiveItem(env.player, tm)) { await env.say("Your Bag is full."); return; }
             f.gotTM29 = true;
             await env.sayWithJingle(env.itemJingle(tm), env.tmText(env.T("SaffronCity_MrPsychicsHouse_Text_ReceivedTM29FromMrPsychic"), 29, tm));
             await env.say(env.tmText(env.T("SaffronCity_MrPsychicsHouse_Text_ExplainTM29"), 29, tm));
@@ -1359,7 +1352,7 @@
           if (f.gotMasterBall) { await env.say(env.T("SilphCo_11F_Text_ThatsOurSecretPrototype")); return; }
           const girl = !!(Player.LOOKS[env.player.look] && Player.LOOKS[env.player.look].girl);
           await env.say(env.T(girl ? "SilphCo_11F_Text_ThanksForSavingMeDearGirl" : "SilphCo_11F_Text_ThanksForSavingMeDearBoy"));
-          Player.addItem(env.player, "master-ball");
+          if (!Player.receiveItem(env.player, "master-ball")) { await env.say("Your Bag is full."); return; }
           f.gotMasterBall = true;
           await env.sayWithJingle("mus_obtain_key_item", env.T("SilphCo_11F_Text_ObtainedMasterBallFromPresident"));
           await env.say(env.T("SilphCo_11F_Text_ThatsOurSecretPrototype"));
@@ -1375,7 +1368,7 @@
           const tm = env.machineFor("Return"), L = (k) => env.T("Route12_NorthEntrance_2F_Text_" + k);
           if (!f.gotTM27) {
             await env.say(L(env.isGirl() ? "TakeTMDontNeedAnymoreFemale" : "TakeTMDontNeedAnymoreMale"));
-            Player.addItem(env.player, tm);
+            if (!Player.receiveItem(env.player, tm)) { await env.say("Your Bag is full."); return; }
             f.gotTM27 = true;
             await env.sayWithJingle(env.itemJingle(tm), env.tmText(L("ReceivedTM27FromLittleGirl"), 27, tm));
           }
@@ -1498,7 +1491,7 @@
           const E = (k) => env.T("OneIsland_KindleRoad_EmberSpa_Text_" + k), hm = FieldMoves.hmFor("Rock Smash");
           if (!f.gotHM06) {
             await env.say(E("UsedThisToMakeEmberSpa"));
-            Player.addItem(env.player, hm);
+            if (!Player.receiveItem(env.player, hm)) { await env.say("Your Bag is full."); return; }
             f.gotHM06 = true;
             await env.sayWithJingle(env.itemJingle(hm), "{PLAYER} received " + Bag.name(hm) + "!");
           }
@@ -1645,7 +1638,7 @@
             return;
           }
           await env.say(D("StruckGoldThisIsForYou"));
-          Player.addItem(env.player, "nugget");
+          if (!Player.receiveItem(env.player, "nugget")) { await env.say("Your Bag is full."); return; }
           f.gotNuggetFromProspector = true;
           await env.sayWithJingle("mus_obtain_item", "{PLAYER} received a " + Bag.name("nugget") + "!");
           await env.say(D("ThatsANugget"));
@@ -2088,7 +2081,7 @@
           const count = Player.dexCount(env.player, "caught", true);   // (Kanto's: GetPokedexCount)
           if (count < NEEDED) { await env.say(env.T("Aide_Text_HaventCaughtEnoughMonsForItem"), [NEEDED, label, count]); return; }
           await env.say(A("GreatHereYouGo"), [NEEDED, label, count]);
-          Player.addItem(env.player, item);
+          if (!Player.receiveItem(env.player, item)) { await env.say("Your Bag is full."); return; }
           f.gotItemfinder = true;
           await env.sayWithJingle("mus_obtain_key_item", A("ReceivedItemfinderFromAide").map((p) => env.fill(p, [NEEDED, label])));
           await env.say(A("ExplainItemfinder"), [NEEDED, label]);
@@ -2107,7 +2100,7 @@
           const count = Player.dexCount(env.player, "caught", true);   // (Kanto's: GetPokedexCount)
           if (count < NEEDED) { await env.say(env.T("Aide_Text_HaventCaughtEnoughMonsForItem"), [NEEDED, label, count]); return; }
           await env.say(env.T("Route2_EastBuilding_Text_GreatHereYouGo"), [NEEDED, label, count]);
-          Player.addItem(env.player, item);
+          if (!Player.receiveItem(env.player, item)) { await env.say("Your Bag is full."); return; }
           f.gotFlash = true;
           await env.say(env.T("Route2_EastBuilding_Text_ReceivedHM05FromAide"));
           await env.say(env.T("Route2_EastBuilding_Text_ExplainHM05"));
@@ -2117,9 +2110,9 @@
         case "Route1_EventScript_MartClerk":
           if (f.route1Potion) { await env.say("Please come see us if you need\nPoké Balls."); return; }
           await env.say(ev.person.text);
-          Player.addItem(env.player, "potion");
+          if (!Player.receiveItem(env.player, "potion")) { await env.say("Your Bag is full."); return; }
           f.route1Potion = true;
-          await env.say("{PLAYER} received a Potion.");
+          await env.sayWithJingle(env.itemJingle("potion"), "{PLAYER} received " + Bag.acquisition("potion") + "!");
           return;
       }
     }

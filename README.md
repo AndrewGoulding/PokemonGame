@@ -1065,9 +1065,20 @@ arguments, the Balls' ids and each battle environment's Secret Power; the
 doll's pictures go to `assets/battle-anims/`. `ui/battle-anim.js` plays a
 move (`play({ move, ... })`) or one of the tables' animations (`play({ anim:
 "general" | "status" | "special", id, arg, ball, ballCase, substitute })`).
-Not played: the Safari Zone's and the catching tutorial's throws (a trainer's
-sprite), the Pokéblock throw and the Silph Scope's ghost (tilemaps this
-runtime hasn't), and the level-up flash (the healthboxes are this game's).
+The catching tutorials and Safari battles use the normal ball animation with
+a separate trainer throw. Bait, rocks, mud and Pokéblocks follow an arc to
+the target's position. These replace the trainer-dependent animation scripts.
+The Silph Scope ghost tilemap and original level-up flash are still unsupported.
+
+Run `CHROMIUM=/usr/bin/chromium node tests/browser/render-audit.js` to check
+battle rendering, screen dimensions and character palettes. It samples
+animations at 250 ms intervals, verifies that each move draws both battlers
+during playback and checks that the animation layer is removed afterward.
+It checks shared menu and cutscene layouts at three viewport widths.
+This does not test every frame, dialogue page or story branch.
+Run `CHROMIUM=/usr/bin/chromium node tests/browser/capture-throws.js` for
+the Viridian lesson and regional Safari throws with scripted outcomes.
+
 It needs clang with Python's libclang, binutils-arm-none-eabi, pyelftools and
 Pillow:
 
@@ -4366,11 +4377,14 @@ side picks the slot: the request's `forceSwitch` marks both, `switchCount` is
 1 and `open` names the default (slot a); `[null, { type: "switch", index }]`
 fills slot b.
 
-Not implemented (or approximated) in doubles: triple / rotation battles; a
-doubles Shift; Wide Guard, Pursuit-on-switch, Beat Up's party count and
-Acupressure in singles (left as they were, to keep singles unchanged:
-Acupressure still fails there); Gravity cancelling Fly / Bounce (only Sky Drop);
-Cherrim's Sunshine Form (Flower Gift's boost works, the forme doesn't change).
+Acupressure can raise one eligible stat of the user in singles. Pursuit
+intercepts a chosen switch at double power in both singles and doubles.
+Gravity grounds Pokémon using Fly, Bounce or Sky Drop and prevents new
+airborne attacks. Flower Gift changes Cherrim into Sunshine Form during
+effective sunlight. The battle screen uses a warm tint and glow on the
+existing Cherrim picture because the art set has no separate Sunshine sprite.
+
+Doubles Shift, Wide Guard in singles and Beat Up's party count remain incomplete.
 The spread multiplier counts the targets when the move starts (a protected or
 missed target still counts). Speed order is fixed at the start of the turn (Gen
 6).

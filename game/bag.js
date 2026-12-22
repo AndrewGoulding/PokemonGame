@@ -178,11 +178,18 @@
     "z-crystals", "memories"];
   const isPowerUp = (item) => POWER_UP.includes((window.ITEMS[item] || {}).category) || /bottle-cap$/.test(item) || item === "ability-capsule" || item === "ability-patch";
 
-  function receipt(player, item, count = 1) {
+  function itemLabel(item, count = 1) {
     let label = name(item);
     if (count > 1 && !/s$/i.test(label))
       label = /[^aeiou]y$/i.test(label) ? label.slice(0, -1) + "ies" : label + "s";
-    return player.name + " put the " + label + " in the Bag's " + pocket(item) + " Pocket.";
+    return label;
+  }
+  function acquisition(item, count = 1) {
+    const label = itemLabel(item, count);
+    return (count > 1 ? count + " " : isKeyItem(item) ? "the " : /^[aeiou]/i.test(label) ? "an " : "a ") + label;
+  }
+  function receipt(player, item, count = 1) {
+    return player.name + " put the " + itemLabel(item, count) + " in the Bag's " + pocket(item) + " Pocket.";
   }
   function pocket(item) {
     if (isKeyItem(item)) return "Key Items";
@@ -397,7 +404,7 @@
   const BP_CANDIES = [["exp-candy-xs", 1], ["exp-candy-s", 2], ["exp-candy-m", 4], ["exp-candy-l", 8], ["exp-candy-xl", 16]];
   window.Bag = {
     BP_CANDIES,
-    POCKETS, get BATTLE_POCKETS() { return BATTLE_POCKETS(); }, PRICES, name, description, sprite, price, sellPrice, pocket, receipt, isBall, isStone, isKeyItem,
+    POCKETS, get BATTLE_POCKETS() { return BATTLE_POCKETS(); }, PRICES, name, description, sprite, price, sellPrice, pocket, receipt, acquisition, isBall, isStone, isKeyItem,
     isMachine, machineMove, machines, mintNature, capsuleAbility, patchAbility, trainableStats, lowerableStats, HYPER_TRAINING_LEVEL, zygardeCube,
     martStock, canUseOn, useOn, levelUp, expCandy, give, take, teraShardType, TERA_SHARDS_NEEDED
   };

@@ -197,7 +197,8 @@
 .world {
   display: block;
   width: 100%;
-  aspect-ratio: 240 / 192;
+  /* Use the canvas dimensions. Maps are 240x192, scenes inside .gba are 240x160. */
+  aspect-ratio: auto;
   image-rendering: pixelated;
   background: #000;
 }

@@ -784,8 +784,6 @@
     await j;
   }
   const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
-  // (More than one of an item: "Berries", not "Berrys"; a name already ending in "s" as it is.)
-  const itemPlural = (name) => (/s$/i.test(name) ? name : /[^aeiou]y$/i.test(name) ? name.slice(0, -1) + "ies" : name + "s");
   const back = (label) => ({ label: label || "Back", value: "back", className: "action", wide: true });
 
   function playTime(ms) {
@@ -1859,12 +1857,11 @@
     const under = hidden.find((h) => h.x === at.x && h.y === at.y);
     if (under) {
       await say(["Oh!\nThe "+label+"'s shaking wildly!", "There's an item buried underfoot!", "‥ ‥ ‥ ‥ ‥ ‥"]);
-      const before=Player.itemCount(player,under.item),quantity=under.quantity||1;
-      Player.addItem(player, under.item, quantity);
-      if(Player.itemCount(player,under.item)!==before+quantity){if(Player.itemCount(player,under.item)>before)Player.removeItem(player,under.item,Player.itemCount(player,under.item)-before);await say("Your Bag is full.");return;}
+      const quantity = under.quantity || 1;
+      if (!Player.receiveItem(player, under.item, quantity)) { await say("Your Bag is full."); return; }
       player.flags[under.flag] = true;
       UnovaRecords.record(player,"hidden");
-      await sayWithJingle(itemJingle(under.item), "{PLAYER} found " + (under.quantity > 1 ? under.quantity + " " : "a ") + Bag.name(under.item) + "!");
+      await sayWithJingle(itemJingle(under.item), "{PLAYER} found " + Bag.acquisition(under.item, quantity) + "!");
       return;
     }
     let best = null;
@@ -3773,6 +3770,13 @@
   // (The PokéNav: Mr. Stone's, in Devon's office, Emerald's FLAG_SYS_POKENAV_GET. It's your Pokégear made over, and
   // does all it does: ui/pokegear.js, in its own colours.)
   const hasPokenav = () => !!(player && player.flags && player.flags.hoenn && player.flags.hoenn.f && player.flags.hoenn.f.FLAG_SYS_POKENAV_GET);
+  async function giveReward(id, count = 1, verb) {
+    if (!window.ITEMS[id]) return false;
+    if (!Player.receiveItem(player, id, count)) { if (verb) await say("Your Bag is full."); return false; }
+    // Silent script commands supply their own dialogue. say() drains the pending receipt once.
+    if (verb) await sayWithJingle(itemJingle(id), "{PLAYER} " + verb + " " + Bag.acquisition(id, count) + "!");
+    return true;
+  }
   async function showReceipts(finish = false) {
     for (const [item, count] of Player.takeReceipts(player, finish))
       await window.Screen.read(Bag.receipt(player, item, count));
@@ -5125,11 +5129,15 @@
     const reel = await FishingGameScreen.run(scene, FishingGame.create(Math.random, { level: before, rod: mon.rod, slot: mon.slot }),
       { species: mon.species, level: before });
     const r = FishingGame.result(reel);
-    if (r.treasure) Player.addItem(player, r.treasure);
+    const stored = r.treasure && Player.receiveItem(player, r.treasure);
     FishingGameScreen.clear();
     show("world"); await Overworld.resume();
     // (A treasure brought up with it: told in the text box, with the item jingle, whether or not the Pokémon was landed.)
-    if (r.treasure) { await sayWithJingle(itemJingle(r.treasure), "{PLAYER} fished up " + article(Bag.name(r.treasure)) + "!"); Screen.say(""); }
+    if (r.treasure) {
+      if (stored) await sayWithJingle(itemJingle(r.treasure), "{PLAYER} fished up " + Bag.acquisition(r.treasure) + "!");
+      else await say("Your Bag is full.");
+      Screen.say("");
+    }
     if (!r.landed) { if (reel.over !== "quit") await say("It got away‥"); else await say("You let it go."); Screen.say(""); return; }
     player.flags.fishingCaptures = (player.flags.fishingCaptures | 0) + 1;
     await gainFishingXp(mon.xp + r.xpBonus, r.perfect ? "(a perfect catch!)" : null);
@@ -12134,13 +12142,11 @@
     // (253: HGSS's follower Pokémon, obj_partner_poke.)
     personAt: (id) => (id === "player" ? Overworld.position() : id === 253 ? Overworld.follower.position() : Overworld.personPosition(id)),
     origin: (zone) => window.JOHTO_SCRIPTS.origins[zone],
+    canReceiveItem: (id, n) => Player.canReceiveItem(player, id, n),
     giveItem: async (id, n, verb) => {
-      if (!window.ITEMS[id]) return false;   // (one the game hasn't got)
-      Player.addItem(player, id, n);
-      if (id === "coin-case") player.flags.gotCoinCase = true;   // (Mr. Game's: Kanto's Game Corner takes it too)
-      if (!verb) return true;   // (GiveItem: the script says so itself)
-      const name = Bag.name(id);
-      await sayWithJingle(itemJingle(id), "{PLAYER} " + verb + " " + (n > 1 ? n + " " + itemPlural(name) : Bag.isKeyItem(id) ? "the " + name : article(name)) + "!");
+      const given = await giveReward(id, n, verb);
+      if (given && id === "coin-case") player.flags.gotCoinCase = true;
+      return given;
     },
     hasItem: (id, n) => Player.itemCount(player, id) >= n,
     takeItem: (id, n) => Player.removeItem(player, id, n),
@@ -12338,13 +12344,8 @@
     },
     personAt: (id) => (id === "player" ? Overworld.position() : Overworld.personPosition(id)),
     moveTo: (x, y) => Overworld.moveTo(x, y),
-    giveItem: async (id, n, verb) => {
-      if (!window.ITEMS[id]) return false;
-      Player.addItem(player, id, n);
-      if (!verb) return true;
-      const name = Bag.name(id);
-      await sayWithJingle(itemJingle(id), "{PLAYER} " + (verb === "found" ? "found " : "obtained ") + (n > 1 ? n + " " + itemPlural(name) : Bag.isKeyItem(id) ? "the " + name : article(name)) + "!");
-    },
+    canReceiveItem: (id, n) => Player.canReceiveItem(player, id, n),
+    giveItem: (id, n, verb) => giveReward(id, n, verb && (verb === "found" ? "found" : "obtained")),
     beaten: (id) => !!player.flags[id],
     // (The PokéNav's Match Call: the Hoenn trainers registered, in Emerald's state: ui/pokegear.js.)
     registerMatchCall: (id) => { const s = hoenn.state(), mc = s.mc || (s.mc = []); if (mc.includes(id)) return false; mc.push(id); return true; },
@@ -12400,7 +12401,7 @@
     createMon: (species, level, o) => Party.create(species, level, o),
     say: (t) => say(t), caught: (sp) => Player.hasCaught(player, sp), itemName: (id) => Bag.name(id),
     itemConst: (id) => "ITEM_" + String(id).toUpperCase().replace(/-/g, "_"),
-    giveItem: async (id) => { if (!window.ITEMS[id]) return false; Player.addItem(player, id, 1); return true; },
+    giveItem: id => giveReward(id, 1),
     chooseParty: async ({ max, check, party }) => {
       // (Choosing among some of them: those stand in for your party while you choose.)
       const real = player.party;
@@ -13167,7 +13168,7 @@
   const follower = Follower.create({
     player: () => player, say: (pages) => say(pages), confirm: (q) => confirm(q), cry: (species) => cry(species),
     hop: () => Overworld.follower.hop(),
-    giveItem: async (id) => { Player.addItem(player, id); await sayWithJingle(itemJingle(id), "{PLAYER} received " + article(Bag.name(id)) + "!"); },
+    giveItem: id => giveReward(id, 1, "received"),
     here: () => {
       const at = Overworld.position(), ahead = Overworld.ahead();
       return { map: at.map, grass: World.isGrass(World.blockAt(at.map, at.x, at.y)), water: !!ahead.water };
@@ -13209,12 +13210,7 @@
     townMap: () => townMap(), say: (pages) => say(pages), confirm: (q) => confirm(q),
     choose: async (texts, question) => { const i = await multichoice(question || null, 0, 0, texts); Screen.say(""); return i; },
     amount: async (text, max, o) => { Screen.say(text); clearMenu(); const n = await Pokegear.amount($("#overlay"), Object.assign({ max, frame: GameOptions.get().frame }, o)); Screen.say(""); return n; },
-    giveItem: async (id, n) => {
-      if (!window.ITEMS[id]) return;
-      Player.addItem(player, id, n || 1);
-      const name = Bag.name(id);
-      await sayWithJingle(itemJingle(id), "{PLAYER} received " + (n > 1 ? n + " " + itemPlural(name) : article(name)) + "!");
-    },
+    giveItem: (id, n) => giveReward(id, n, "received"),
     hasItem: (id) => Player.itemCount(player, id) > 0,
     money: () => player.money, addMoney: (n) => Player.addMoney(player, n), removePerson: (person) => Overworld.removePerson(person),
     gameClear: () => !!player.flags.johtoLeagueClear || johto.flag("FLAG_GAME_CLEAR"),
@@ -13353,8 +13349,8 @@
     if (picked[tree] === today) { await say(["There's nothing on this Apricorn\ntree right now.", "It should bear fruit again tomorrow."]); return; }
     const item = colour + "-apricorn";
     await say("It's an Apricorn tree, bearing\n" + article(Bag.name(item)) + "!");
+    if (!Player.receiveItem(player, item)) { await say("Your Bag is full."); return; }
     picked[tree] = today;
-    Player.addItem(player, item);
     await sayWithJingle("mus_obtain_item", "{PLAYER} found " + article(Bag.name(item)) + "!");
     await persist();
   }

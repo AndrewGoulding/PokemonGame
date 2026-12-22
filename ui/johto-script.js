@@ -370,7 +370,7 @@
           // (This game's Bag never fills.)
           case "GoToIfNoItemSpace": itemVars(a[0], a[1]); setVar("VAR_SPECIAL_RESULT", 1); break;
           case "GoToIfNoItemSpace2": itemVars(a[0], a[1]); setVar("VAR_SPECIAL_RESULT", 1); cmp = 1; break;
-          case "HasSpaceForItem": setVar(a[2], 1); break;
+          case "HasSpaceForItem": setVar(a[2], env.canReceiveItem?.(getVar(a[0]), +getVar(a[1]) || 1) === false ? 0 : 1); break;
           case "HasItem": setVar(a[2], env.hasItem(item(a[0]), +getVar(a[1]) || 1) ? 1 : 0); break;
           case "TakeItem": setVar(a[2], env.takeItem(getVar(a[0]), +getVar(a[1]) || 1) ? 1 : 0); break;
           case "GetItemQuantity": setVar(a[1], env.itemCount(getVar(a[0]))); break;

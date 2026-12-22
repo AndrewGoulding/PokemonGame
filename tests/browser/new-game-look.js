@@ -25,7 +25,25 @@ const T = require("./lib");
         return choice;
       };
       const gifts = [["potion",1],["poke-ball",5],["town-map",1],["oran-berry",2],["antidote",2]];
+      let step = 0;
       Overworld.explore = async ({player}) => {
+        if (!gifts.length && step === 0) {
+          step++;
+          return {type:"talk",person:{script:"Route1_EventScript_MartClerk",text:["Take this."]}};
+        }
+        if (!gifts.length && step <= 2) {
+          player.party = [Party.create("Mew",50)];
+          player.flags.registered = "fishing-rod";
+          player.bag["fishing-rod"] = 1;
+          player.bag.pearl = step++ === 1 ? 0 : 999;
+          player.location = {map:"Route22", x:10, y:10, facing:"down"};
+          Overworld.ahead = () => ({fishable:true});
+          Overworld.rod = Overworld.emote = Overworld.resume = () => {};
+          Fishing.encounter = () => ({species:"Magikarp", level:5, rod:"old-rod", slot:0});
+          FishingGameScreen.run = async () => ({over:"escaped"});
+          FishingGame.result = () => ({landed:false, treasure:"pearl"});
+          return {type:"select"};
+        }
         if (!gifts.length) { window.rewardsDone = true; return new Promise(() => {}); }
         const [item, quantity] = gifts.shift();
         if (item === "antidote") player.bag[item] = 998; // partial add rolls back
@@ -45,8 +63,12 @@ const T = require("./lib");
       "MIA put the Poké Balls in the Bag's Poké Balls Pocket.",
       "MIA put the Town Map in the Bag's Key Items Pocket.",
       "MIA put the Oran Berries in the Bag's Berries Pocket.",
+      "Your Bag is full.",
+      "MIA put the Potion in the Bag's Medicine Pocket.",
+      "MIA put the Pearl in the Bag's Items Pocket.",
       "Your Bag is full."
     ]);
+    assert.equal(await s.eval(() => dialogue.filter(t => t === "MIA fished up a Pearl!").length), 1);
     const result = await s.eval(async () => {
       const p = Game.player, restored = Player.load(JSON.parse(Player.serialize(p))).player;
       const img = new Image();

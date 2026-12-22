@@ -4082,6 +4082,20 @@ for (const m of Object.values(window.WORLD_MAPS)) for (const p of m.people) {
   assert.strictEqual(sv.energy, e1 - Mining.ENERGY_COST.survey);
 }
 
+// A full stack must not consume a gift or queue a receipt for a partial award.
+{
+  const p = { name: "Mia", bag: { pearl: 998 } };
+  Player.beginReceipts(p);
+  assert(!Player.receiveItem(p, "pearl", 2));
+  assert.equal(p.bag.pearl, 998);
+  assert.deepEqual(Player.takeReceipts(p), []);
+  assert(Player.receiveItem(p, "pearl"));
+  assert.deepEqual(Player.takeReceipts(p), [["pearl", 1]]);
+  assert.deepEqual(Player.takeReceipts(p, true), []);
+  assert.equal(Bag.acquisition("oran-berry", 2), "2 Oran Berries");
+  assert.equal(Bag.acquisition("antidote"), "an Antidote");
+}
+
 // ---------- Double battles ----------
 
 // A doubles battle: teams, then per-turn choices { p1: [...], p2: [...], p1b: ... }.
@@ -4102,6 +4116,33 @@ const mv = (move, target) => (target ? { type: "move", move, target } : { type: 
 const damageTo = (evs, ident) => evs.filter((e) => e[0] === "-damage" && e[1] === ident && !e[3]);
 const hpLost = (mon) => mon.maxhp - mon.hp;
 const armored = (species, moves, level) => ({ species, level: level || 50, ability: "Shell Armor", moves: moves || ["Splash"] });
+{
+  const single = (move, other = "Splash") => doubles({ team: [armored("Mew", [move])] },
+    { team: [armored("Snorlax", [other]), armored("Blissey")] }, { format: "singles" });
+  const b = single("Acupressure");
+  play(b, {p1:mv(0),p2:mv(0)});
+  assert.equal(Object.values(b.sides.p1.active.boosts).filter(n => n === 2).length, 1);
+  const p = single("Pursuit"), leaving = p.sides.p2.active;
+  const ev = play(p, {p1:mv(0),p2:{type:"switch",index:1}});
+  assert(hpLost(leaving) > 0 && hpLost(p.sides.p2.active) === 0 && leaving !== p.sides.p2.active);
+  assert.equal(ev.filter(e=>e[0]==="move" && e[2]==="Pursuit").length,1);
+  for (const move of ["Fly", "Bounce"]) {
+    const g = single(move, "Gravity");
+    play(g,{p1:mv(0),p2:mv(0)});
+    assert(g.field.pseudo.gravity && !g.sides.p1.active.volatiles.twoturnmove);
+    assert(g.getRequest("p1").active.moves[0].disabled && !hpLost(g.sides.p2.active));
+    const fast = doubles({team:[armored("Snorlax",[move])]}, {team:[armored("Mew",["Gravity"])]}, {format:"singles"});
+    play(fast,{p1:mv(0),p2:mv(0)});
+    assert(!fast.sides.p1.active.volatiles.twoturnmove);
+
+  }
+  const c = doubles({team:[{species:"Cherrim",ability:"Flower Gift",level:50,moves:["Sunny Day"]}]},
+    {team:[armored("Snorlax")]},{format:"singles"});
+  play(c,{p1:mv(0),p2:mv(0)});
+  assert.equal(c.sides.p1.active.species,"Cherrim-Sunshine");
+  c.clearWeather();
+  assert.equal(c.sides.p1.active.species,"Cherrim");
+}
 
 // Format: singles stays the default; doubles leads with two of each team,
 // and events name the slots p1a/p1b/p2a/p2b.

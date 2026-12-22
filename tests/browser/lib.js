@@ -46,12 +46,12 @@ function makeSave(edit, location) {
 }
 
 const TYPES = { ".js": "text/javascript", ".html": "text/html", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".wav": "audio/wav", ".json": "application/json", ".ttf": "font/ttf", ".woff2": "font/woff2" };
-function serve() {
+function serve(onMissing) {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
       const file = path.join(root, decodeURIComponent(req.url.split("?")[0]).replace(/^\/$/, "/index.html"));
       fs.readFile(file, (err, data) => {
-        if (err) { res.writeHead(404); res.end(); return; }
+        if (err) { if (onMissing) onMissing(req.url); res.writeHead(404); res.end(); return; }
         res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
         res.end(data);
       });
@@ -66,7 +66,7 @@ function serve() {
 async function start(edit, location, opts) {
   opts = opts || {};
   const save = opts.save || makeSave(edit, location);
-  const server = await serve();
+  const server = await serve(opts.onMissing);
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
   const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
   const errors = [];

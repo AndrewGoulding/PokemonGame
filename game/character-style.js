@@ -38,14 +38,22 @@
  }
  const plain=(a)=>!a.clothing&&['outfit','hair','skin','eyes'].every(k=>!a[k]||a[k]==='original');
  const rgbOf=(table,kalosTable,key)=>table[key]?.rgb||window.KalosActivities?.[kalosTable]?.[key]?.rgb||null;
- // (The frames a sheet is cut into, for finding each one's face: the overworld's 16 wide, the battle back's 64 tall.)
- function frames(w,h){if(h===32&&w%16===0)return Array.from({length:w/16},(_,i)=>[i*16,0,16,32]);if(w===64&&h>64&&h%64===0)return Array.from({length:h/64},(_,i)=>[0,i*64,64,64]);return[[0,0,w,h]];}
- function eyePixels(d,w,h){
+ // Cycling, fishing and surfing have 32px frames. Splitting a face down the
+ // middle excludes eye pixels at the seam from the neighbour check.
+ function frames(w,h,src){
+  if(h===32){
+   const width=/_(bike|wheelie|surf|fish|ride)\.png$/.test(src)?32:16;
+   return Array.from({length:w/width},(_,i)=>[i*width,0,width,32]);
+  }
+  if(w===64&&h>64&&h%64===0)return Array.from({length:h/64},(_,i)=>[0,i*64,64,64]);
+  return[[0,0,w,h]];
+ }
+ function eyePixels(d,w,h,src){
   // Oak's portrait has two 1x2 irises. The upper right pixel borders
   // hair and cap as well as skin, so the general outline test misses it.
   if(w===64&&h===96)return [25,26].flatMap(y=>[29,35].map(x=>(y*w+x)*4));
   const key=(i)=>d[i]+','+d[i+1]+','+d[i+2],out=[];
-  for(const [fx,fy,fw,fh] of frames(w,h)){
+  for(const [fx,fy,fw,fh] of frames(w,h,src)){
    // (The eyes sit beside the hair that frames the face: in a big picture, no lower than half way down it; in an
    // overworld frame, a row below its last. And above the shirt.)
    let top=fy+fh,h0=-1,h1=-1;
@@ -70,7 +78,7 @@
   const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const g=c.getContext('2d');g.drawImage(img,0,0);
   let d;try{d=g.getImageData(0,0,c.width,c.height);}catch{return img;}
   // (The eyes first, before the skin round them changes.)
-  const eyeAt=eyes?eyePixels(d.data,c.width,c.height):[];
+  const eyeAt=eyes?eyePixels(d.data,c.width,c.height,img.spritePath||img.src):[];
   for(let i=0;i<d.data.length;i+=4){
    if(!d.data[i+3])continue;const k=d.data[i]+','+d.data[i+1]+','+d.data[i+2];
    const change=(HAIR_SHADES[k]&&hair&&[hair,HAIR_SHADES[k]])||(SKIN_SHADES[k]&&skin&&[skin,SKIN_SHADES[k]])||(OUTFIT_SHADES[k]&&outfit&&[outfit,OUTFIT_SHADES[k]]);

@@ -922,6 +922,7 @@
     else window.Screen.setSprite(sprite, v.species, v.form, side === "p1", v.shiny, v.tera ? TERA_RGB[v.tera] : null);
     placeSprite(sprite, v, side === "p1");
     sprite.classList.toggle("rotation-reserve", !!battle.rotation && slotOf(id)>0);
+    sprite.classList.toggle("sunshine", v.species === "Cherrim-Sunshine");
     sprite.alt = v.name;
     sprite.classList.toggle("hidden", !!v.inBall || !!v.commanding);   // (Commander: in Dondozo's mouth)
     sprite.classList.toggle("fainted", v.fainted);
@@ -1130,6 +1131,10 @@
   }
   // Plays one (the dolls out of the way: the animation draws them itself).
   async function playAnim(opts) {
+    // A freshly changed form may still be decoding. Do not snapshot its temporary
+    // hidden state and restore that after the image has already become ready.
+    const loading = opts.sprites.filter(im => im?.dataset.wanted && im.style.visibility === "hidden");
+    if (loading.length) await Promise.all(loading.map(spriteReady));
     for (const p of POSITIONS) el.sides[p].doll.classList.add("hidden");
     try { return await window.BattleAnim.play(opts); } finally { for (const p of POSITIONS) placeDoll(p); }
   }
@@ -1903,6 +1908,10 @@
         return text;
       }
       case "-activate":
+        if (effectId(b) === "gravity") {
+          outOfSight(pos, false);
+          return nameOf(a) + " was pulled down by gravity!";
+        }
         if (effectId(b) === "naturepower") return "Nature Power turned into " + c + "!";
         // (Commander: Tatsugiri disappears into Dondozo's mouth.)
         if (effectId(b) === "commander" && view[pos]) {
@@ -2185,14 +2194,12 @@
       case "-ball":   // [side, ball, target, shakes, "caught"|"", (Safari Balls left)]
         return async () => {
           if (ev[6] != null) showSafariBox(+ev[6]);
-          // (The old man throws his: frames 1, 2, 3, back to 0, 24/9/24/9 frames.)
           if (config.oldMan || config.wally) {
             await message((config.wally ? "Wally" : "The old man") + " used\n" + ballName(b) + "!", 700);
-            const t = trainerEl();
-            (async () => { for (const [f, n] of [[1, 24], [2, 9], [3, 24], [0, 9]]) { t.style.backgroundPositionY = (f * 100 / 3) + "%"; await wait(n * 1000 / 60); } })();
           } else await message("You threw " + an(ballName(b)) + "!", 700);
+          if (config.oldMan || config.wally || battle.safari) await windUpThrow();
           // (At the foe it's thrown at: a snag in a double battle may be the second.)
-          if (!config.oldMan && !config.wally && await ballThrow(/^p2[b-e]/.test(c || "") ? posOf(c) : "p2", b, +ev[4], ev[5] === "caught")) {
+          if (await ballThrow(/^p2[b-e]/.test(c || "") ? posOf(c) : "p2", b, +ev[4], ev[5] === "caught")) {
             if (ev[5] !== "caught") await message(BREAK_FREE[+ev[4]] || BREAK_FREE[0]);
             return;
           }
@@ -2259,16 +2266,16 @@
       // ----- The Safari Zone (FireRed's battle_message.c) -----
       case "-safaribait":
         // (HGSS's: and how it takes it, src/battle's SafariThrowBait script.)
-        if (b) return async () => {
+        return async () => {
           await message(battle.sides.p1.name + " threw some Bait\nat the " + nameOf(a) + "!");
-          await message(nameOf(a) + (b === "busy" ? " is busy eating!" : " is eating!"));
+          await safariThrow("bait");
+          if (b) await message(nameOf(a) + (b === "busy" ? " is busy eating!" : " is eating!"));
         };
-        return battle.sides.p1.name + " threw some Bait\nat the " + nameOf(a) + "!";
       // (HGSS's Mud, in the Rock's place: angry, or beside itself with anger.)
       case "-safarimud":
         return async () => {
           await message(battle.sides.p1.name + " threw Mud\nat the " + nameOf(a) + "!", 400);
-          sfx("se_m_rock_throw");
+          await safariThrow("mud");
           flash("p2");
           await wait(300);
           await message(nameOf(a) + (b === "furious" ? " is beside itself\nwith anger!" : " is angry!"));
@@ -2276,7 +2283,7 @@
       case "-safarirock":
         return async () => {
           await message(battle.sides.p1.name + " threw a Rock\nat the " + nameOf(a) + "!", 400);
-          sfx("se_m_rock_throw");
+          await safariThrow("rock");
           flash("p2");
           await wait(300);
         };
@@ -2287,6 +2294,7 @@
       case "-safaripokeblock":
         return async () => {
           await message(battle.sides.p1.name + " threw a POKéBLOCK\nat the " + nameOf(a) + "!");
+          await safariThrow("block");
           await message(nameOf(a) + (b === "enthralled" ? " is enthralled by\nthe " : b === "ignored" ? " completely ignored\nthe " : " is curious about\nthe ") + (c || "POKéBLOCK") + "!");
         };
       case "-safarinear": return b === "closer" ? battle.sides.p1.name + " crept closer to\n" + nameOf(a) + "!" : battle.sides.p1.name + " can't get any closer!";
@@ -3245,6 +3253,38 @@
     b.classList.add("hidden");
   }
 
+  // Keep the trainer on the field after releasing the projectile.
+  async function windUpThrow() {
+    const trainer = trainerEl();
+    if (!sceneOn() || trainer.classList.contains("hidden")) return;
+    const four = trainer.classList.contains("four");
+    const poses = four ? [1, 2, 3, 0] : [1, 2, 3, 4, 0];
+    const step = four ? 100 / 3 : 25;
+    trainer.animate(poses.map(f => ({ backgroundPositionY: f * step + "%" })),
+      { duration: four ? 880 : 550, easing: "steps(" + (poses.length - 1) + ", end)" });
+    await wait(four ? 440 : 275);
+  }
+
+  async function safariThrow(kind) {
+    const target = monBox("p2");
+    if (sceneOn() && target) {
+      await windUpThrow();
+      const item = document.createElement("span");
+      item.className = "safari-projectile " + kind;
+      el.field.appendChild(item);
+      const path = Array.from({ length: 25 }, (_, i) => {
+        const t = i / 24;
+        return { left: (32 + (target.cx - 32) * t) / 2.4 + "%",
+          top: (80 + (target.cy - 80) * t - 136 * t * (1 - t)) / 1.12 + "%",
+          transform: "translate(-50%, -50%) rotate(" + 540 * t + "deg)" };
+      });
+      sfx("se_ball_throw");
+      try { await item.animate(path, { duration: 450 }).finished; }
+      finally { item.remove(); }
+    }
+    if (kind === "rock" || kind === "mud") sfx("se_m_rock_throw");
+  }
+
   // A ball thrown at the wild Pokémon, pokeemerald-expansion's animation
   // (ui/battle-anim.js, BallThrow): it flies in an arc, the Pokémon shrinks
   // into it in the ball's colour, it drops and bounces, shakes `shakes`
@@ -3421,7 +3461,7 @@
   // caught, but it's not his to keep. Nothing here needs a key.
   // cfg: { mon: { name, species, level, hp, maxhp }, terrain, bagFemale }
   async function oldManTutorial(cfg) {
-    config = Object.assign({ oldMan: true, wild: true }, cfg);
+    config = Object.assign({ oldMan: true, wild: true, p2: { team: [cfg.mon] } }, cfg);
     partyOrder = null;
     const mon = cfg.mon;
     battle = { wild: true, doubles: false, events: [], sides: { p1: { tag: false, pokemon: [] }, p2: { pokemon: [mon] } } };
@@ -3466,6 +3506,7 @@
     await jingle;
     await wait(500);
     hbStop();
+    clearCapture();
     el.ball.classList.add("hidden");
     trainerEl().classList.remove("four");
     config = null;

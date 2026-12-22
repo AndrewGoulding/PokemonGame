@@ -276,6 +276,16 @@
       pending.set(item, { bag: player.bag, before });
   }
 
+  // A scripted gift or pickup must fit in full before its source is consumed.
+  function canReceiveItem(player, item, n = 1) {
+    return Number.isInteger(n) && n > 0 && itemCount(player, item) + n <= MAX_ITEM_COUNT;
+  }
+  function receiveItem(player, item, n = 1) {
+    if (!canReceiveItem(player, item, n)) return false;
+    addItem(player, item, n);
+    return true;
+  }
+
   function removeItem(player, item, n) {
     n = n == null ? 1 : n;
     if (itemCount(player, item) < n) return false;
@@ -607,6 +617,6 @@
     REGION_BADGES, LEVEL_CAPS, levelCap,
     VERSION, LOOKS, PLAYER_LOOK, RIVAL_NAME, PARTY_SIZE, BOX_COUNT, BOX_SIZE, STARTING_MONEY, STARTING_BAG, STARTING_PC_ITEMS, NEW_GAME_LOCATION, HOME, CENTERS,
     create, markSeen, markCaught, hasCaught, nationalDex, KANTO_DEX_COUNT, dexNumber, dexCount, dexRating, hasAllMons, receive, deposit, withdraw, swapWithBox, healBoxes, release, boxCount, firstEmpty, boxed,
-    itemCount, addItem, storeItem, beginReceipts, takeReceipts, removeItem, depositItem, withdrawItem, addMoney, prizeMoney, blackoutLoss, serialize, load
+    itemCount, addItem, canReceiveItem, receiveItem, storeItem, beginReceipts, takeReceipts, removeItem, depositItem, withdrawItem, addMoney, prizeMoney, blackoutLoss, serialize, load
   };
 })();
