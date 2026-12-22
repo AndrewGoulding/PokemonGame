@@ -4392,8 +4392,8 @@ Acupressure can raise one eligible stat of the user in singles. Pursuit
 intercepts a chosen switch at double power in both singles and doubles.
 Gravity grounds Pokémon using Fly, Bounce or Sky Drop and prevents new
 airborne attacks. Flower Gift changes Cherrim into Sunshine Form during
-effective sunlight. The battle screen uses a warm tint and glow on the
-existing Cherrim picture because the art set has no separate Sunshine sprite.
+effective sunlight. The battle screen uses separate normal and shiny front
+and back sprites for Sunshine Form and returns to Overcast when sunlight ends.
 
 Doubles Shift, Wide Guard in singles and Beat Up's party count remain incomplete.
 The spread multiplier counts the targets when the move starts (a protected or

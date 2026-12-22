@@ -305,9 +305,13 @@
 
   // Pokémon sprites: assets/sprites/pokemon/[back/][shiny/]<dex id>[-<form>].png.
   // A form sprite that hasn't been added yet falls back to the plain one.
-  function spriteUrl(species, form, back, shiny) {
+  function spriteKey(species, form) {
     const dex = window.DEX[species];
-    return "assets/sprites/pokemon/" + (back ? "back/" : "") + (shiny ? "shiny/" : "") + (dex ? dex.id : 0) + (form ? "-" + form : "") + ".png";
+    if (species === "Cherrim-Sunshine") return "421-sunshine";
+    return (dex ? dex.id : 0) + (form ? "-" + form : "");
+  }
+  function spriteUrl(species, form, back, shiny) {
+    return "assets/sprites/pokemon/" + (back ? "back/" : "") + (shiny ? "shiny/" : "") + spriteKey(species, form) + ".png";
   }
   // Party icons (tools/build-party-menu.js): assets/sprites/icons/<dex id>[-<form>].png.
   function iconUrl(species, form) {
@@ -374,5 +378,5 @@
   const setTextSpeed = (f) => { textSpeed = f; };
   const setCharDelay = (ms) => { charMs = ms; };
 
-  window.Screen = { frameMenu, MESSAGE_MS, setTextSpeed, setCharDelay, printed, spriteUrl, iconUrl, setSprite, clearSprite, spriteTag, ballIcon, escapeHtml, say, wait, read, message, ask, prompt, yesNo, clearMenu, learnMovePrompt, waitForA };
+  window.Screen = { frameMenu, MESSAGE_MS, setTextSpeed, setCharDelay, printed, spriteKey, spriteUrl, iconUrl, setSprite, clearSprite, spriteTag, ballIcon, escapeHtml, say, wait, read, message, ask, prompt, yesNo, clearMenu, learnMovePrompt, waitForA };
 })();

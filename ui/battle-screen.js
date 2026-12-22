@@ -837,7 +837,7 @@
     const M = window.SPRITE_METRICS, dex = window.DEX[v.species];
     if (!M || !dex) return;
     const table = back ? M.back : M.front;
-    const key = dex.id + (v.form ? "-" + v.form : "");
+    const key = window.Screen.spriteKey(v.species, v.form);
     const of = (t) => (t[key] != null ? t[key] : t[dex.id]) || 0;
     let pct = of(table) / 96 * 100;
     if (back && M.backTop && !(battle && (battle.doubles || battle.rotation))) {
@@ -899,7 +899,7 @@
   function monMetrics(p) {
     const M = window.SPRITE_METRICS || {}, v = view[p], dex = v && window.DEX && window.DEX[v.species];
     if (!dex) return null;
-    const key = dex.id + (v.form ? "-" + v.form : ""), back = sideOf(p) === "p1";
+    const key = window.Screen.spriteKey(v.species, v.form), back = sideOf(p) === "p1";
     const of = (t) => (t ? (t[key] != null ? t[key] : t[dex.id]) || 0 : 0);
     return { top: back ? of(M.backTop) : 0, bottom: of(back ? M.back : M.front) };
   }
@@ -922,7 +922,6 @@
     else window.Screen.setSprite(sprite, v.species, v.form, side === "p1", v.shiny, v.tera ? TERA_RGB[v.tera] : null);
     placeSprite(sprite, v, side === "p1");
     sprite.classList.toggle("rotation-reserve", !!battle.rotation && slotOf(id)>0);
-    sprite.classList.toggle("sunshine", v.species === "Cherrim-Sunshine");
     sprite.alt = v.name;
     sprite.classList.toggle("hidden", !!v.inBall || !!v.commanding);   // (Commander: in Dondozo's mouth)
     sprite.classList.toggle("fainted", v.fainted);
