@@ -187,6 +187,7 @@
   function keys(onKey, opts) {
     const KEY = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
       z: "a", Z: "a", " ": "a", Enter: "a", x: "b", X: "b", Escape: "b", Start: "start", m: "start", M: "start", Select: "select" };
+    if (opts?.numeric) for (const key of [..."0123456789", "Backspace"]) KEY[key] = key;
     if (opts?.shoulders) Object.assign(KEY, { a:"l", A:"l", s:"r", S:"r" });
     if (window.GbaMenus.showing === "dexnav") KEY.r = KEY.R = "register";
     return new Promise((resolve) => {
@@ -656,6 +657,71 @@
     return r;
   }
 
+  // The hub handles up to seven digits. Allow temporarily invalid amounts
+  // while editing so a change in one column never changes another column.
+  async function exchangeAmount(canvas, { max, unit, frame = 0 }) {
+    const std = G().palettes.std2, border = "type" + (frame + 1);
+    const width = String(max).length, blue = [40, 88, 168], red = [184, 48, 48];
+    let amount = 1, column = width - 1, typing = false;
+    const valid = () => amount > 0 && amount <= max;
+    function draw() {
+      const s = Surface();
+      s.frame(border, G().frames[border].palette, 4, 4, 22, 8);
+      s.fill(32, 32, 176, 64, std[1]);
+      s.text(unit, 37, 33, std[2], std[3]);
+      const limit = "Max " + max.toLocaleString("en-US");
+      s.text(limit, 203 - s.textWidth(limit), 33, std[2], std[3]);
+      const digits = String(amount).padStart(width, "0");
+      for (let i = 0; i < width; i++) {
+        const x = 120 + (i - (width - 1) / 2) * 18;
+        const selected = i === column, color = valid() ? blue : red;
+        if (selected) {
+          s.fill(x - 7, 56, 15, 17, color);
+          for (let r = 0; r < 4; r++) {
+            s.fill(x - r, 50 + r, 2 * r + 1, 1, color);
+            s.fill(x - r, 78 - r, 2 * r + 1, 1, color);
+          }
+        }
+        s.text(digits[i], x - Math.floor(s.textWidth(digits[i]) / 2), 57,
+          selected ? std[1] : std[2], selected ? color : std[3]);
+      }
+      const hint = !amount ? "Enter at least 1" : amount > max ? "Over the limit" : "A: OK  B: Cancel  START: Max";
+      s.text(hint, 120 - Math.floor(s.textWidth(hint) / 2), 80, valid() ? std[2] : red, std[3]);
+      s.show(canvas);
+    }
+    canvas.classList.remove("hidden");
+    draw();
+    try {
+      return await keys(k => {
+        if (k === "b") { se(); return 0; }
+        if (k === "a") {
+          if (!valid()) { window.GameAudio?.se?.("se_failure"); return; }
+          se(); return amount;
+        }
+        if (/^[0-9]$/.test(k)) {
+          const next = (typing ? amount * 10 : 0) + Number(k);
+          if (next >= 10 ** width) { window.GameAudio?.se?.("se_failure"); return; }
+          amount = next;
+          column = width - 1;
+          typing = true;
+        } else if (k === "Backspace") {
+          amount = Math.floor(amount / 10);
+          column = width - 1;
+          typing = true;
+        } else {
+          typing = false;
+          if (k === "start") amount = max;
+          if (k === "left" || k === "right") column = (column + (k === "left" ? -1 : 1) + width) % width;
+          if (k === "up" || k === "down") {
+            const place = 10 ** (width - 1 - column), digit = Math.floor(amount / place) % 10;
+            amount += ((digit + (k === "up" ? 1 : 9)) % 10 - digit) * place;
+          }
+        }
+        draw();
+      }, { numeric: true });
+    } finally { canvas.classList.add("hidden"); }
+  }
+
   // ---------- YES / NO (src/menu.c, CreateYesNoMenu) ----------
   //
   // The standard window at tiles (21, 9), 6 x 4, in your frame: YES and NO
@@ -905,6 +971,7 @@
     battleAction: (canvas, ...a) => during("battle", battleAction(canvas, ...a)),
     battleMoves: (canvas, ...a) => during("moves", battleMoves(canvas, ...a)),
     battleYesNo: (canvas, ...a) => during("battleyesno", battleYesNo(canvas, ...a)),
+    exchangeAmount: (canvas, opts) => during("exchange", exchangeAmount(canvas, opts)),
     quantity: (canvas, ...a) => during("quantity", quantity(canvas, ...a)),
     listMenu: (canvas, ...a) => during("list", listMenu(canvas, ...a)),
     multichoice: (canvas, ...a) => during("multichoice", multichoice(canvas, ...a)),

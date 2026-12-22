@@ -3475,7 +3475,11 @@
     if (choice !== 0 && choice !== 1) return;
     const toDP = choice === 0, max = Realms.limit(player,toDP);
     if (!max) return say("No funds available or wallet full.");
-    const n = await chooseQuantity("How much? Down from 1 selects all.",max);
+    Screen.say("Left/Right: Pick a digit.\nUp/Down: Edit, or type an amount.");
+    clearMenu();
+    const n = await GbaMenus.exchangeAmount($("#overlay"), {
+      max, unit: toDP ? "Pokédollars" : "Duel Points", frame: GameOptions.get().frame
+    });
     if (!n || !await confirm(toDP ? "Exchange ¥"+n+" for "+n+" DP?" : "Exchange "+n+" DP for ¥"+n+"?")) return;
     if (Realms.exchange(player,toDP,n)) await say("You now have ¥"+player.money+"\nand "+r.dp+" DP.");
   }
@@ -3529,7 +3533,11 @@
   async function duelActivity(mode,rival) {
     Screen.say(""); clearMenu();
     try {
-      if (mode==="kame") await KameScreen.shop(player);
+      if (mode==="kame") {
+        const activity = await KameScreen.shop(player);
+        CardShop.close();
+        if (activity) await RealmScreen.open($("#overlay-full"), player, activity);
+      }
       else if (mode==="trunk") await KameScreen.trunk(player.realms);
       else await RealmScreen.open($("#overlay-full"), player, mode, rival);
     } finally {
@@ -3638,11 +3646,8 @@
         items.splice(0,items.length,
           {key:"trunk",label:"Trunk",help:"View your cards and edit your decks."},
           {key:"destinations",label:"Map",help:"Travel around the Duel Monsters realm."},
-          {key:"rivals",label:"Duel",help:"Challenge a rival or play a practice duel."},
-          {key:"kame",label:"Kame Game",help:"Duelist Level "+KameGame.duelistLevel(player.realms).lv+"    "+player.realms.dp+" DP\nBuy packs or trade tokens."},
-          {key:"catalog",label:"Card catalog",help:"Browse the card collection."},
-          {key:"shop",label:"Singles",help:"Buy individual cards with Duel Points."},
-          {key:"save",label:"Save"},{key:"option",label:"Option"},{key:"exit",label:"Exit"});
+          {key:"catalog",label:"Card Catalog",help:"Browse the card collection."},
+          {key:"save",label:"Save"},{key:"option",label:"Option"});
       }
       for (const it of items) it.help = it.help || START_HELP[it.key];
       const stats = safari ? (safari.park?["Found  "+SinnohPark.count(player)+"/6"]:safari.hgss ? [] : [String(safari.steps).padStart(3, " ") + "/" + (safari.hoenn || safari.sinnoh ? 500 : Safari.STEPS)]).concat("Balls  " + String(safari.balls).padStart(2, " ")) : bugContest.menuStats();
@@ -3651,7 +3656,7 @@
       const v = r.key;
       if (v === "exit") return;
       if (v === "destinations") return duelDestinations();
-      if (["trunk","rivals","kame","catalog","shop"].includes(v)) return duelActivity(v);
+      if (v==="trunk" || v==="catalog") return duelActivity(v);
       if (v === "dexnav") {
         if (await DexNavScreen.open($("#overlay"), player, dexNavBlock())) return;
         continue;

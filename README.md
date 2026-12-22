@@ -15,8 +15,10 @@ The hub uses the Pokémon overworld controls and Start menu. Stand below a
 doorway, face up and press A.
 The left portal returns you to the Time Machine beside Pallet Town.
 The center portal leads to Duel Monsters. The shopkeeper at the right doorway
-exchanges Pokédollars and Duel Points in either direction at 1 to 1. Adjust
-the amount with the arrows. Down from 1 selects the maximum.
+exchanges Pokédollars and Duel Points in either direction at 1 to 1. Use Left
+and Right to select a digit, then Up and Down to change it. You can also
+type the amount, use Backspace to delete a digit, or press Start for the
+maximum. Press A to review the exchange or B to cancel.
 
 ### Duel Monsters
 
@@ -31,7 +33,10 @@ Reshef maps, three school maps and the underground room. Six rooms without
 an incoming route have direct entries on the travel menu. Saves from the
 former plaza resume beside the underground ladder.
 
-Talk to Yugi, Joey, Téa or Tristan at school or choose Start → Duel for an
+The Duel Monsters Start menu contains Trunk, Map, Card Catalog, Save and
+Option. Press B or Start to close it.
+
+Talk to Yugi, Joey, Téa or Tristan at school or use the Duel table at Kame Game for an
 8,000 LP duel. A starter deck is supplied if you have no deck slots yet.
 Use the arrows to move, A to act, B to inspect a field card, and Start to
 change phases or concede. A win earns three cards from the opponent's deck,
@@ -39,7 +44,7 @@ plus 2,000 DP and 100 EXP against those four rivals or 800 DP and 60 EXP
 against other student duelists. A loss, concession or draw earns 25 EXP.
 The seven-round practice duel has its own rewards.
 
-Talk to Solomon at Kame Game or choose Start → Kame Game. He gives you
+Talk to Solomon at Kame Game to buy packs or singles. He gives you
 10 Pack Tokens on your first visit. Each nine-card pack costs 300 DP or
 one Pack Token. Choose a set with Up or Down, adjust quantities with Left
 or Right, then press A to confirm the basket. Solomon also lets you
