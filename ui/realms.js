@@ -44,7 +44,38 @@ window.RealmScreen = (() => {
         rect(x+side-3,40,7,3,gold);rect(x+side-1,37,3,3,c);
       }
     }
+    const picture=path=>{const img=new Image();img.src="assets/world/"+path+".png";return img;};
+    const hub=picture("maps/RealmHub"),clerk=picture("sprites/clerk");
+    const avatar=picture("sprites/player_"+(p.look==="wes"?"wes":"custom"));
+    let facing="down";
+    function drawHub(){
+      rect(0,0,240,192,ink);
+      g.save();
+      g.imageSmoothingEnabled=false;
+      g.scale(240/352,192/288);
+      if(hub.naturalWidth)g.drawImage(hub,0,0);
+      // The old third doorway now houses the exchange counter.
+      rect(254,66,36,14,ink);rect(255,67,34,12,"#844b35");rect(255,67,34,3,gold);
+      if(clerk.naturalWidth)g.drawImage(clerk,0,0,16,32,264,37,16,32);
+      if(avatar.naturalWidth){
+        const img=CharacterStyle.render(avatar,p);
+        g.translate(r.x*16+8,r.y*16+16);
+        if(facing==="right")g.scale(-1,1);
+        g.drawImage(img,({down:0,up:1,left:2,right:2})[facing]*16,0,16,32,-8,-32,16,32);
+      }
+      g.restore();
+      for(const site of Realms.sites.hub){
+        const x=(site.x+1)*240/22;
+        panel(x-29,7,58,12,site.id==="pokemon"?mint:gold);
+        text(site.label,x,16,white,7,"center",54);
+      }
+      const near=Realms.nearby(r);
+      rect(0,174,240,18,ink);
+      text(near?"A  •  "+near.label:"Realm Hub   •   Start  Menu",5,186,mint,7,"left");
+      text("₽ "+p.money+"    "+r.dp+" DP",235,186,gold,7,"right");
+    }
     function world(t) {
+      if(r.area==="hub")return drawHub();
       const city=r.area==="duel";
       rect(0,0,240,192,city?"#331b46":"#121937");
       for(let i=0;i<90;i++)rect(i*59%240,i*i*17%164,1,1,(i+Math.floor(t/700))%7? "#796cac":white);
@@ -100,8 +131,34 @@ window.RealmScreen = (() => {
       });
       text(hint,120,y+h-8,mint);
     }
-    const inventory=()=>Object.keys(r.trunk).filter(id=>D.cards[id]);
-    const menu=()=>r.area==="duel"?["Trunk","Card shop","Save","Resume"]:["Save","Resume"];
+    const club=DuelClub;
+    const opponents=club.rivals.map(f=>f.name).concat("Practice duel","Leave");
+    let opponent,opened;
+    async function visitClub(screen) {
+      club.prepare(r);
+      const cards=YUGIOH_CARDS,deck=r.decks[r.deckSlot];
+      if(screen==="trunk"){
+        await TrunkScreen.open({cards,trunk:r.trunk,decks:r.decks,slot:r.deckSlot,
+          selectDeck:i=>{r.deckSlot=i;},inventory:()=>[{label:"Duel Points",count:r.dp}]});
+      }else if(screen==="catalog"||screen==="opened"){
+        await TrunkScreen.open({cards,trunk:r.trunk,deck:{main:[],side:[]},mode:"list",
+          rightTitle:"Owned",tokens:()=>{const counts={};for(const [id,n] of Object.entries(r.trunk)){const k=YUGIOH_RARITY[id];counts[k]=(counts[k]||0)+n;}return counts;},
+          only:screen==="opened"?opened:cards.cards.map((_,i)=>i),
+          title:screen==="opened"?"New cards":"Card catalog"});
+      }else{
+        if(club.mainCount(deck.main)<40){notice="Build a 40-card main deck in your Trunk.";return;}
+        const foe={name:opponent.name,deck:club.duelDeck(opponent.deck)};
+        const result=await DuelScreen.open({cards,deck:deck.main.slice(),foe,you:p.name});
+        if(result.winner===0){
+          const reward=Math.min(800,Player.MAX_MONEY-r.dp);
+          const prizes=Array.from({length:3},()=>foe.deck[Math.floor(Math.random()*foe.deck.length)]);
+          club.gain(r,prizes);
+          r.dp+=reward;
+          notice="Victory!  +"+reward+" DP and 3 cards.\n"+prizes.map(id=>cards.cards[id][0]).join(" • ");
+        }
+      }
+    }
+    const menu=()=>r.area==="duel"?["Trunk","Card shop","Save","Booster packs","Card catalog","Resume"]:["Save","Resume"];
     function draw() {
       world(performance.now());
       if(mode!=="walk")rect(0,0,240,192,"#07081c99");
@@ -115,13 +172,10 @@ window.RealmScreen = (() => {
         text("A  Review            B  Cancel",120,125);
       }
       if(mode==="confirm")list("Exchange "+amount+(toDP?" ₽ for "+amount+" DP?":" DP for "+amount+" ₽?"),["Confirm","Cancel"],"1 Pokédollar = 1 DP");
-      if(mode==="trunk"||mode==="shop"){
-        const shop=mode==="shop",ids=shop?D.prizes:inventory();
-        list(shop?"Card shop  •  "+r.dp+" DP":"Trunk  •  "+(cursor+1)+" / "+ids.length,ids.map(id=>{
-          const c=D.cards[id];
-          return c.name+"    "+(shop?(r.trunk[id]?"Owned":"100 DP"):c.atk+" / "+c.def+"    ×"+r.trunk[id]);
-        }),shop?"A  Buy     B  Back":"ATK / DEF     A  Details     B  Back");
-      }
+      if(mode==="shop")list("Card shop  •  "+r.dp+" DP",D.prizes.map(id=>
+        D.cards[id].name+"    "+(r.trunk[id]?"Owned":"100 DP")),"A  Buy     B  Back");
+      if(mode==="packs")list("Booster packs  •  "+r.dp+" DP",club.packs.map(k=>YUGIOH_SETS[k].name),"A  Buy 9 cards for 300 DP     B  Back");
+      if(mode==="rivals")list("Duel table",opponents,"A  Choose opponent     B  Back");
       if(mode==="rules")list("Practice duel",["Begin","Leave"],"7 rounds  •  Higher LP wins  •  50 DP prize");
       if(mode==="fight"){
         const foe=D.cards[duel.foes.at(-1)];
@@ -153,6 +207,7 @@ window.RealmScreen = (() => {
       if(notice){if(k==="a"||k==="b")notice="";return;}
       if(mode==="walk"){
         const step=moves[k];
+        if(step)facing=k;
         if(step && Realms.walkable(r.area,r.x+step[0],r.y+step[1])){
           r.x+=step[0];r.y+=step[1];
         }
@@ -160,8 +215,8 @@ window.RealmScreen = (() => {
         const site=Realms.nearby(r);
         if(k!=="a"||!site)return;
         if(site.id==="exchange"||site.id==="trunk")change(site.id);
-        else if(site.id==="arena")change("rules");
-        else Realms.enter(p,site.id);
+        else if(site.id==="arena")change("rivals");
+        else {Realms.enter(p,site.id);facing="down";}
         return;
       }
       if(k==="b"){change(mode==="confirm"?"amount":mode==="amount"?"exchange":"walk");return;}
@@ -183,7 +238,7 @@ window.RealmScreen = (() => {
         if(k==="a")change("confirm");
         return;
       }
-      const count={menu:menu().length,trunk:inventory().length,shop:D.prizes.length}[mode]||2;
+      const count={menu:menu().length,rivals:opponents.length,packs:club.packs.length,shop:D.prizes.length}[mode]||2;
       if(k==="up"||k==="down")cursor=(cursor+count+(k==="down"?1:-1))%count;
       if(k!=="a")return;
       switch(mode){
@@ -193,7 +248,7 @@ window.RealmScreen = (() => {
             const result=save();
             notice=result.ok?"Game saved.":result.error;
           }
-          change(({Trunk:"trunk","Card shop":"shop"})[selected]||"walk");
+          change(({Trunk:"trunk","Card shop":"shop","Booster packs":"packs","Card catalog":"catalog"})[selected]||"walk");
           break;
         }
         case "exchange":
@@ -208,11 +263,15 @@ window.RealmScreen = (() => {
           notice=D.buy(r,id)?D.cards[id].name+" added to your Trunk.":r.trunk[id]?"Already in your Trunk.":"You need 100 DP.";
           break;
         }
-        case "trunk":{
-          const c=D.cards[inventory()[cursor]];
-          if(c)notice=c.name+"  •  "+c.type+"  •  Level "+c.level+"\nNormal Monster     ATK "+c.atk+"     DEF "+c.def;
+        case "packs":
+          opened=club.buy(r,club.packs[cursor]);
+          if(opened)change("opened");
+          else notice="You need 300 DP.";
           break;
-        }
+        case "rivals":
+          opponent=club.rivals[cursor];
+          change(opponent?"match":cursor===club.rivals.length?"rules":"walk");
+          break;
         case "rules":
           duel=cursor?null:D.start(r);guard=false;
           if(!cursor&&!duel)notice="You need nine different monsters.";
@@ -224,11 +283,25 @@ window.RealmScreen = (() => {
     const timer=setInterval(()=>{if(mode==="walk"&&!notice)draw();},120);
     try {
       draw();
-      await GbaMenus.keys(k=>{
-        input(k);
-        if(r.area==="pokemon")return true;
-        draw();
-      });
+      while(r.area!=="pokemon"){
+        const next=await GbaMenus.keys(k=>{
+          input(k);
+          if(r.area==="pokemon")return "exit";
+          if(["trunk","match","catalog","opened"].includes(mode))return mode;
+          draw();
+        });
+        if(next==="exit")break;
+        canvas.classList.add("hidden");
+        try {
+          await visitClub(next);
+        } finally {
+          TrunkScreen.close();
+          DuelScreen.close();
+          canvas.classList.remove("hidden");
+          change("walk");
+          draw();
+        }
+      }
     } finally {
       clearInterval(timer);g.restore();canvas.classList.add("hidden");
     }

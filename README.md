@@ -6,24 +6,32 @@ no build step and no dependencies.
 
 ## Realm Hub
 
-Open **Start → Realm Hub** in the Pokémon overworld. Walk next to a portal or
-counter and press A. The Pokémon portal returns you to your previous position.
-The shopkeeper exchanges Pokédollars and Duel Points in either direction at
-1 to 1. Choose a direction, adjust the amount with the arrows, then confirm.
-Start selects the maximum amount.
+Open **Start → Realm Hub** in the Pokémon overworld. Walk directly below a
+doorway and press A. The left portal returns you to your exact Pokémon location.
+The center portal leads to Duel Monsters. The shopkeeper at the right doorway
+exchanges Pokédollars and Duel Points in either direction at 1 to 1. Adjust
+the amount with the arrows or press Start for the maximum, then confirm.
 
-The gold portal leads to the Duel Monsters plaza. Use Start to save, browse
-the Trunk or buy a card. Your first visit adds 12 Yu-Gi-Oh! Normal Monsters
-to the Trunk. The Pokémon Bag stays separate. Save manually before closing
-the game, including after returning to the Pokémon overworld.
+### Duel Monsters
 
-The center table runs a short practice format. Each side starts with 1,000 LP.
-Choose a card with left or right, switch stance with up or down, and play
-with A. In attack, the lower ATK loses the difference in LP. In defense,
-excess DEF damages the attacker and you take no damage. Both cards leave
-play each round. Reduce the rival to zero or lead after seven rounds to
-earn up to 50 DP. B leaves the duel without a reward. This format uses
-card names and stats only. It omits effects, spells, traps and deck editing.
+Walk up to the center table and select Yugi, Joey, Téa or Tristan for an
+8,000 LP duel. A starter deck is supplied if you have no deck slots yet.
+Use the arrows to move, A to act, B to inspect a field card, and Start to
+change phases or concede. A win earns up to 800 DP and three cards from the
+opponent's deck. The shorter practice duel remains a separate table option.
+
+Open Start in the plaza to save, buy individual cards or nine-card packs
+(300 DP), browse the catalog or edit decks in the Trunk. The Trunk stays
+separate from your Pokémon Bag. In the Trunk, Start shows the selected card,
+A opens commands, and the keyboard A and S keys remove and add copies.
+Choose DECKS to switch slots or EXIT to return. Use Save before quitting.
+
+The hub map, card database, sheets, deck editor, duel engine, AI and field
+come from revision `850f1773`. Its database contains 2,165 entries. The
+original availability flags exclude 69 entries from play. The 11 pack sets
+cover all 2,096 enabled cards. Deck edits and the active slot persist in
+`player.realms` alongside the Trunk and DP. Duels run to completion or
+concession before saving.
 
 ## Regional progress
 

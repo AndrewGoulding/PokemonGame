@@ -10,7 +10,7 @@ assert(!Realms.enter(p,"duel"));
 assert(Realms.enter(p,"hub"));
 p.money=500;
 assert(!Realms.exchange(p,true,10));
-r.y=4;
+r.x=16;r.y=5;
 for(const bad of [-1,0,NaN,1.5,501,"2"])assert(!Realms.exchange(p,true,bad));
 assert(Realms.exchange(p,true,400));
 assert(Realms.exchange(p,false,100));
@@ -41,3 +41,46 @@ assert(Realms.enter(resumed,"hub"));
 assert(Realms.enter(resumed,"pokemon"));
 assert.deepEqual(resumed.location,old.location);
 console.log("Realm saves, exchange, inventories, duel rewards and return passed.");
+
+// Every card the old engine enabled has a pack and a slot on an artwork sheet.
+const fs=require("node:fs"),path=require("node:path");
+const C=YUGIOH_CARDS,club=DuelClub,DM=DuelMonsters;
+assert.equal(C.cards.filter(Boolean).length,2165);
+const enabled=C.cards.map((c,i)=>c&&DM.playable(i)?i:0).filter(Boolean);
+assert.equal(enabled.length,2096);
+const packIds=[];
+for(const key of club.packs){
+  for(const k of ["common","rare","super","ultra","secret"])
+    for(const name of YUGIOH_SETS[key][k])packIds.push(DM.numberOf(name));
+}
+assert.deepEqual(packIds.sort((a,b)=>a-b),enabled);
+for(let i=0;i<Math.ceil(C.cards.length/C.perSheet);i++){
+  const sheet=fs.readFileSync(path.join(__dirname,"../assets/yugioh/cards",String(i).padStart(2,"0")+".png"));
+  assert.equal(sheet.readUInt32BE(16),800);
+  assert(sheet.readUInt32BE(20)>=Math.ceil(Math.min(C.perSheet,C.cards.length-i*C.perSheet)/10)*80);
+}
+club.prepare(r);
+assert.equal(r.decks.length,20);
+assert.equal(club.mainCount(r.decks[0].main),40);
+assert.equal(club.buy(r,club.packs[0]),null);
+r.dp=3300;
+for(const key of club.packs)assert.equal(club.buy(r,key,()=>.01).length,9);
+assert.equal(r.dp,0);
+r.deckSlot=2;
+r.decks[2].main=[3];
+const reload=Player.load(JSON.parse(Player.serialize(p))).player;
+assert.deepEqual(reload.realms,r);
+const legacy=Player.load({...old,flags:{...old.flags,yugioh:{trunk:r.trunk,decks:r.decks,deckSlot:2}}}).player;
+assert.deepEqual(legacy.realms.decks,r.decks);
+(async()=>{
+  let seed=53;
+  const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  for(const foe of club.rivals) {
+    const deck=club.duelDeck(foe.deck);
+    assert.equal(club.mainCount(deck),40);
+    const match=DM.create({decks:[r.decks[0].main.slice(),deck],controllers:[DM.ai(),DM.ai()],rng});
+    const result=await match.run();
+    assert(result.reason);
+    console.log(foe.name,result.reason);
+  }
+})().catch(e=>{console.error(e);process.exitCode=1;});

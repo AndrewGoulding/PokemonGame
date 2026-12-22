@@ -184,9 +184,10 @@
   }
   // Calls onKey("up" | "down" | "left" | "right" | "a" | "b") until it returns
   // something other than undefined; resolves with that.
-  function keys(onKey) {
+  function keys(onKey, opts) {
     const KEY = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
       z: "a", Z: "a", " ": "a", Enter: "a", x: "b", X: "b", Escape: "b", Start: "start", m: "start", M: "start", Select: "select" };
+    if (opts?.shoulders) Object.assign(KEY, { a:"l", A:"l", s:"r", S:"r" });
     if (window.GbaMenus.showing === "dexnav") KEY.r = KEY.R = "register";
     return new Promise((resolve) => {
       const handler = (e) => {
