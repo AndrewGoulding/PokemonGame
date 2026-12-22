@@ -66,4 +66,25 @@ assert(landings > 100, "found the stored landings");
 let classics = 0;
 for (const m of Object.values(WORLD_MAPS)) if (/Classic$/.test(m.image || "")) { for (const suffix of ["", "-top", "-border"]) assert(fs.existsSync(path.join(root, "assets/world/maps/" + m.image + suffix + ".png")), m.name + " " + m.image + suffix); classics++; }
 assert(classics >= 0);
+
+// The Lost Hotel trail crosses a two-tile brook. A detour around the ends
+// would still pass the general flood test, so check the deck itself.
+for (const y of [12, 13]) for (let x = 22; x <= 25; x++) {
+  const step = World.step({map:"KalosRoute15", x, y}, "right", () => false, {surf:false});
+  assert(step.ok, "Brun Way crossing " + x + "," + y);
+}
+for (const [region, name] of [[Kalos, "KalosRoute15"], [Kalos, "KalosRoute19"], [Paldea, "PaldeaAreaZeroUpper"]]) {
+  const m = WORLD_MAPS[name];
+  const i = m.behavior.findIndex((v, i) => v === 16 && !m.collision[i]);
+  assert(i >= 0, name + " still has water");
+  const p = Player.create("RED", 0);
+  p.location = {map:name, x:i % m.width, y:Math.floor(i / m.width), facing:"down"};
+  p.flags.avatar = "surf";
+  assert(!region.recover(p), name + " valid Surf save");
+  delete p.flags.avatar;
+  assert(region.recover(p), name + " walking save recovered");
+  const j = p.location.y * m.width + p.location.x;
+  assert(!m.collision[j] && m.behavior[j] !== 16);
+}
+
 console.log("ok: " + names.length + " themed layouts; " + warps + " warps and " + people + " people in place, " + grass + " grass tiles, " + landings + " landings open, " + changed + " tiles relaid, " + classics + " borrowers kept on the old pictures");

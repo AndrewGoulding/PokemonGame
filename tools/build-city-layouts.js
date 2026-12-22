@@ -9,6 +9,7 @@
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const root = path.join(__dirname, ".."), out = path.join(root, "assets/world/maps");
 const { canvas, hash } = require("./lib/orre-art");
+const art = require("./lib/regional-art");
 const A = require("./lib/city-stamps")(root);
 
 // The base maps, as the game loads them before this overlay.
@@ -42,11 +43,11 @@ function city(name, ground) {
   m.build = (stamp, x, y, opts = {}) => {
     const s = A.STAMPS[stamp], rows = opts.rows || Array.from({ length: s[4] }, (_, i) => i), h = rows.length;
     m.block(x, y, s[3], h);
-    m.items.push({ z: y + h, draw: (c) => A.draw(c, stamp, x, y, { rows, tint: opts.tint }) });
+    m.items.push({ z: y + h, draw: (c) => art.facade(A, c, name, stamp, x, y, { rows, tint: opts.tint }) });
     if (opts.warp != null) { if (s[5] == null) throw new Error(stamp + " has no door"); m.warp(opts.warp, x + s[5], y + h - 1, DOOR); }
     return { x, y, w: s[3], h };
   };
-  m.prop = (stamp, x, y, solid = true) => { const s = A.STAMPS[stamp]; if (solid) m.block(x, y, s[3], s[4]); m.items.push({ z: y + s[4], draw: (c) => A.draw(c, stamp, x, y) }); };
+  m.prop = (stamp, x, y, solid = true) => { const s = A.STAMPS[stamp]; if (solid) m.block(x, y, s[3], s[4]); m.items.push({ z: y + s[4], draw: (c, top) => stamp === "hedge" && name.startsWith("Kalos") ? art.standard(c, top, x, y) : A.draw(c, stamp, x, y) }); };
   m.paint = (z, draw) => m.items.push({ z, draw });
   m.warp = (index, x, y, behavior) => { const w = m.warps[index]; if (!w) throw new Error(name + ": no warp " + index); m.moved[index] = [w.x, w.y]; w.x = x; w.y = y; m.doors[index] = behavior; };
   m.person = (script, x, y) => { const p = m.people.find((a) => a.script === script); if (!p) throw new Error(name + ": no actor " + script); p.x = x; p.y = y; };
@@ -66,6 +67,7 @@ function finish(m, extra = {}) {
     A.tile(c, GROUND_TILE[kind] || "paving", x, y);
     if (kind === "water") m.behavior[i] = WATER; else if (!WALK.has(kind)) m.solid[i] = 1;
   }
+  art.boulevard(c, m);
   if (extra.ground) extra.ground(c);
   for (const it of m.items.sort((a, b) => a.z - b.z)) it.draw(c, top);
   // Warps and actors stand on open ground, whatever was drawn around them.

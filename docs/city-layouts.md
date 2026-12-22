@@ -356,3 +356,13 @@ node tests/browser/region-layouts.js
 
 Run it after `build:city-layouts`. `node tools/build-region-layouts.js Route5 --dry`
 lays out only the maps whose name matches, without writing anything.
+
+## Regional map art and movement checks
+
+The regional tiles in `tools/lib/regional-art.js` are drawn at build time. The street and route generators share the same house footprints, while palms and deciduous trees split at the canopy line so actors can pass behind the upper branches. The terrain pass runs before props, leaving doors and signs visible. Orre's curved windows and industrial vents live with the building primitives in `tools/lib/orre-art.js`.
+
+Run `node tools/build-city-layouts.js`, then `node tools/build-region-layouts.js` for a complete rebuild. Run `node tools/build-orre-layouts.js` separately for Orre. A filtered region build writes only artwork. Always run the complete region build after changing any path, water, wall or solid prop so both gameplay tables match the pictures.
+
+The Route 15 brook must be painted before its crossing. The street operation turns added water into planks. The Area Zero cascades span columns 28–30 on rows 6, 11 and 22. Keep those coordinates in sync with `ui/region-ambience.js` when editing the terraces. Ambient effects use the map clock and respect reduced motion.
+
+Run `node tests/region-layouts-test.js` for reachability, encounter counts, the Brun Way bridge and recovery of old walking saves. Run `node tests/region-ambience-test.js` for deterministic animation and viewport checks.

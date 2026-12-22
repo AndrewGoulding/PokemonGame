@@ -151,6 +151,15 @@ module.exports = {
   BW1NuvemaTown: {
     theme: { town: true, ground: "grass", road: "sand", border: "tree", water: "sea", density: 0.02, groves: 0, flowers: 0.04, tree: "tree1", autoHouses: false, turn: 6, wander: 0, rough: false },
     plan(p) {
+      // A coastal orchard and a garden walk from the lab to the seafront.
+      p.disc("tree", 4, 24, 4, 5); p.disc("tree", 42, 9, 5, 7);
+      p.disc("tree", 33, 4, 6, 3);
+      p.disc("lawn", 35, 16, 6, 5);
+      p.street("sand", 2, [[24, 15], [28, 15], [31, 18], [35, 18], [35, 23], [33, 25]]);
+      for (const [x,y] of [[5,15],[8,18],[28,9],[32,10],[36,11],[39,15],[40,20],[40,25],[36,25],[9,27],[21,27]])
+        p.decor("tree1", x, y, {canopy:true});
+      p.decor("bench", 33, 16); p.decor("bench", 36, 16);
+      p.disc("flowersBlue", 31, 13, 2.1, 1.2); p.disc("flowersPink", 38, 22, 1.7, 1.4);
       const BLUE = p.roof(0.35, 0.75, 2.1);
       p.fill("water", 0, 35, 47, 39);                                                    // the sea
       wall(p, 2, 34, 44, 1);                                                             // the sea-front balustrade
@@ -209,6 +218,15 @@ module.exports = {
       p.fill("flowersPink", 33, 25, 34, 26); p.fill("flowersPink", 41, 31, 42, 31);
       wall(p, 27, 28, 1, 1); wall(p, 27, 32, 1, 1);                                      // the gate pillars between town and garden
       for (const [x, y] of [[22, 12], [26, 12], [22, 19], [26, 23]]) lamp(p, x, y);
+      // Outdoor dining on the restaurant square, framed by two planted walks.
+      for (const x of [12,16,20,29,33,37]) {
+        p.disc("lawn", x, 16, 1.45, 1.4);
+        parasol(p,x,16, x%2 ? [78,148,162] : [199,80,66]);
+      }
+      for (const x of [8,21,27,37]) {
+        p.decor("tree1",x,11,{canopy:true}); lamp(p,x,19);
+      }
+      p.disc("ornate",24,16,2.2);
     },
   },
   // Nacrene City (after the game's map): pairs of red-brick warehouses under dark slate roofs on tan paving, the asphalt road
@@ -248,7 +266,21 @@ module.exports = {
       const tw = (stamp, x, y, r, g, b) => p.decor(stamp, x, y, { canopy: true, tint: r ? p.trim(r, g, b) : null });
       tw("studio", 6, 2); tw("towerSlim", 16, 0, 0.4, 0.6, 1); tw("towerShort", 38, 3, 0.4, 0.9, 0.6);
       tw("towerShort", 9, 17, 1, 0.8, 0.3); tw("brickTall", 17, 21); tw("towerShort", 27, 23, 0.4, 0.6, 1); tw("towerDoor", 37, 17, 0.8, 0.5, 1); tw("brickFlat", 36, 25);
-      tw("apartment", 2, 16); tw("apartment", 2, 23); 
+      tw("apartment", 2, 16); tw("apartment", 2, 23);
+      // A second skyline facing the northern approach, with light wells between blocks.
+      tw("towerShort", 26, 0, 0.45, 0.7, 1);
+      tw("apartment", 43, 6);
+      p.paint(1, c => {
+        for (const x of [6,14,24,34,43]) {
+          for(let j=-20;j<=20;j+=6)c.rect(x*T+8+j,30*T,3,17,[230,227,213]);
+          c.rect(x*T-12,32*T+6,40,3,[208,163,88]);
+        }
+        for(let x=2;x<46;x++)if(![5,6,14,15,23,24,25,34,35,43,44].includes(x)){
+          c.rect(x*T,34*T-6,T,6,[51,75,101]);
+          c.rect(x*T,34*T-6,T,2,[209,219,222]);
+          c.rect(x*T+1,34*T-5,3,4,[189,163,101]);
+        }
+      });
       for (const [x, y] of [[22, 20], [26, 20], [22, 28], [26, 28], [12, 31], [16, 31], [32, 31], [36, 31]]) lamp(p, x, y);
     },
   },
@@ -278,6 +310,11 @@ module.exports = {
       p.disc("flowersRed", 31, 16.5, 1.6); p.decor("bench", 34, 15); p.decor("bench", 36, 15); p.decor("tree1", 44, 15); p.decor("tree1", 41, 23); p.decor("tree1", 36, 26);
       hedgeRow(p, 27, 18, 19, 1); hedgeRow(p, 27, 23, 16, 1); hedgeRow(p, 27, 2, 1, 10);
       for (const [x, y] of [[22, 19], [26, 19], [22, 23], [26, 11], [22, 11], [22, 31], [36, 11], [42, 15], [14, 19]]) lamp(p, x, y);
+      // Ticket stalls opposite the stadium and a second promenade above the moat.
+      for (const [x,col] of [[12,[197,74,79]],[16,[63,128,191]],[20,[211,145,54]]]) stall(p,x,16,col);
+      p.street("sand",2,[[27,28],[39,28],[42,25]]);
+      for(const x of [28,35,39,43])p.decor("tree1",x,24,{canopy:true});
+      p.decor("bench",30,29);p.decor("bench",37,29);
     },
   },
   // Driftveil City (after the game's map): orange-roofed houses on grey gravel between the forest and the sea, the glass-roofed
@@ -304,6 +341,10 @@ module.exports = {
       for (const x of [4, 13, 20, 36]) p.decor("barrels", x, 31);
       boat(p, 8, 36, [236, 236, 240]); boat(p, 32, 36, [90, 160, 110]);
       p.decor("tree1", 20, 14); p.decor("tree1", 32, 25); p.decor("tree1", 38, 26); p.decor("tree1", 20, 26);
+      // Cargo staging and the market awnings occupy the gravel off the main road.
+      for (const [x,col] of [[13,[192,71,55]],[20,[60,131,140]],[34,[186,119,46]]]) stall(p,x,17,col);
+      for (const x of [13,21,27,38]) lamp(p,x,22);
+      p.decor("barrels",41,24);
     },
   },
   // Mistralton City (after the game's map, mirrored east-west because the Center and the gates are fixed): the runway runs

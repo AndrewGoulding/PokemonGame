@@ -1718,7 +1718,19 @@ function shop(o) {
     theme: { room: "hall", floor: "hallFloor", wall: null },
     plan(p) {
       p.warps.forEach((w) => { if (!w.exit) p.bare(w.k); });
-      const yb = back(p, o.rows == null ? 2 : o.rows), ground = (c) => { o.ground(p, c, yb); exitMat(p, c); };
+      const yb = back(p, o.rows == null ? 2 : o.rows), ground = (c) => { o.ground(p, c, yb);
+        // Pool the light under the display windows and inset a double brass border.
+        const [X,Y,W,H] = roomRect(p), start = Math.max(Y, (yb+1)*T);
+        for (const dx of [6,10]) {
+          c.rect(X+dx,start,1,Y+H-start-dx,[...GOLD,148]);
+          c.rect(X+W-dx-1,start,1,Y+H-start-dx,[...GOLD,148]);
+          c.rect(X+dx,Y+H-dx,W-2*dx,1,[...GOLD,148]);
+        }
+        for(let x=X+36;x<X+W-24;x+=80){
+          c.poly([[x-12,start],[x+12,start],[x+29,start+51],[x-6,start+51]],[255,241,175,39]);
+          c.ellipse(x+11,start+51,18,4,[255,241,181,44]);
+        }
+        exitMat(p, c); };
       p.paint(0, ground);
       each(p, (x, y, fl) => { if (fl || x < p.left || x > p.right || y < p.top || y > p.bottom || (o.keep || []).some(([a, b]) => a === x && b === y)) return; p.paint(y + 1.05, (c) => clip(c, x * T, y * T - 6, T, T + 6, () => ground(c))); });
       o.fit(p, yb);
@@ -2388,7 +2400,16 @@ PLANS.KalosLumioseFittingRoom = shop({
 // under the sign; what hangs on the rails, and everything else, is the town's own.
 function boutique(o) {
   return shop({
-    ground(p, c, yb) { o.floor(p, c); shopWall(p, c, yb, o.wall, o.wallOpts); o.art(p, c); if (o.rug) rug(c, 14, 10, 18, 22, o.rug, o.trim || WHITE); },
+    ground(p, c, yb) { o.floor(p, c); shopWall(p, c, yb, o.wall, o.wallOpts); o.art(p, c); if (o.rug) {
+        rug(c, 14, 10, 18, 22, o.rug, o.trim || WHITE);
+        for(let y=11;y<=21;y+=2)for(const x of [14,18]){
+          const X=x*T+8,Y=y*T+8;
+          for(const a of [-1,1])for(const b of [-1,1])c.line(X+a*4,Y,X,Y+b*5,o.trim || WHITE);
+          c.rect(X-1,Y-1,3,3,GOLD);
+        }
+        for(const r of [17,13])c.ellipse(264,264,r,r,o.trim || WHITE,1);
+        for(const a of [-1,1])for(const b of [-1,1])c.line(264+a*10,264,264,264+b*10,GOLD,2);
+      } },
     fit(p) {
       tillRow(p, 13, 19, 8, [16], o.wood, o.top, (c, top, X, Y, w, k) => { if (k) tillBox(top, X + 4, Y, dk(o.accent, 0.2)); for (let n = 0; n < 2; n++) { const col = o.cloth[(n + k * 2) % o.cloth.length]; c.box(X + (k ? 21 : 8) + n * 12, Y - 3, 10, 5, col, dk(col, 0.45)); } });
       prop(p, 25, 4, 2, 3, (c, top, X, Y) => booth(c, top, X, Y, 32, 48, o.accent, o.wood));

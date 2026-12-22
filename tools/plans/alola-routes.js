@@ -3,18 +3,7 @@
 
 // ---- shared hand-drawn pieces (pixels, 16 per tile) ----
 // A palm: trunk tile is solid, the fronds are walked behind.
-function palm(p, x, y) {
-  p.block(x, y, 1, 1);
-  p.paint(y + 1, (c, top) => {
-    const px = x * 16 + 8, py = y * 16 + 14, lean = p.hash(x, y, 7) < 0.5 ? -3 : 3;
-    c.ellipse(px + 2, py, 8, 3, [0, 0, 0, 60]);
-    c.line(px, py, px + lean, py - 12, [120, 92, 54], 4); top.line(px + lean, py - 12, px + lean, py - 24, [120, 92, 54], 4);
-    c.line(px - 1, py, px + lean - 1, py - 12, [170, 136, 80], 1);
-    const tx = px + lean, ty = py - 26;
-    for (const [dx, dy] of [[-14, 2], [14, 2], [-11, -8], [11, -8], [-6, 8], [6, 8], [0, -11]]) { top.line(tx, ty, tx + dx, ty + dy, [34, 110, 60], 5); top.line(tx, ty - 1, tx + dx, ty + dy - 1, [80, 170, 84], 2); }
-    top.ellipse(tx, ty + 1, 3, 3, [130, 96, 50]);
-  });
-}
+const { palm } = require("../lib/regional-art");
 // A hand-drawn building: walls, a hipped roof, rows of windows and (optionally) a door at tile column `door`.
 function house(p, x, y, w, h, o = {}) {
   const wall = o.wall || [240, 236, 224], roof = o.roof || [60, 130, 190], edge = o.edge || [60, 56, 64], rh = o.roofH == null ? 22 : o.roofH, win = o.win || [120, 190, 230];

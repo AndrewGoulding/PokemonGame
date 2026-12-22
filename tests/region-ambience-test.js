@@ -61,4 +61,20 @@ for (const [name, region, expected] of cases) {
   assert.equal(RegionAmbience.render(g, name, 8000, 8000, 0), 0,
     name + " offscreen drawing");
 }
+
+for (const [name, expected] of [["KalosRoute15","leaves"], ["KalosRoute17","snow"],
+  ["AlolaHauoliCity","ripples"], ["BW1CasteliaCity","ripples"], ["PaldeaAreaZeroUpper","mineral"],
+  ["GalarGlimwoodTangle","fireflies"]]) {
+  const m = maps[name] = {...maps.PhenacCity, name, cityLayout:true, type:"route"};
+  assert.equal(RegionAmbience.theme(m), expected);
+  function frame(tick) {
+    const pixels = [];
+    const g = {save(){},restore(){},fillRect(...args){pixels.push(args);}};
+    RegionAmbience.render(g,name,0,0,tick);
+    return pixels;
+  }
+  assert.deepEqual(frame(0), frame(0));
+  assert.notDeepEqual(frame(0), frame(450));
+}
+
 console.log("Source region ambience: classification, safety and viewport tests passed");

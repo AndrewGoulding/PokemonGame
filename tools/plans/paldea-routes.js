@@ -25,7 +25,17 @@ function ledge(p, kind, x0, x1, y, h, gaps, gw, stepCol) {
 const olive = (p, x, y, fruit, leaf) => prop(p, x, y, 1, 1, (c, px, py, top) => { const g = leaf || [128, 152, 110]; c.ellipse(px + 8, py + 14, 6, 2, [0, 0, 0, 50]); c.rect(px + 6, py + 5, 4, 10, [112, 86, 60]); top.ellipse(px + 8, py, 10, 9, mul(g, 0.6)); top.ellipse(px + 7, py - 1, 8, 7, g); top.ellipse(px + 5, py - 3, 4, 3, mul(g, 1.2)); if (fruit) for (const [a, b] of [[3, 1], [11, -3], [8, 4], [6, -5]]) top.rect(px + a, py + b, 2, 2, fruit); });
 const palm = (p, x, y) => prop(p, x, y, 1, 1, (c, px, py, top) => { c.ellipse(px + 8, py + 14, 6, 2, [0, 0, 0, 50]); c.rect(px + 6, py, 4, 15, [150, 116, 76]); top.rect(px + 6, py - 14, 4, 14, [150, 116, 76]); for (let k = 0; k < 4; k++) top.rect(px + 6, py - 12 + k * 6, 4, 1, [110, 84, 56]); for (const [dx, dy] of [[-12, -4], [12, -4], [-9, -12], [9, -12], [0, -14]]) { top.line(px + 8, py - 15, px + 8 + dx, py - 15 + dy + 8, [40, 110, 60], 3); top.line(px + 8, py - 16, px + 8 + dx, py - 16 + dy + 7, [80, 170, 90], 1); } top.ellipse(px + 6, py - 13, 2, 2, [130, 90, 50]); top.ellipse(px + 11, py - 13, 2, 2, [130, 90, 50]); });
 const cactus = (p, x, y) => prop(p, x, y, 1, 1, (c, px, py, top) => { const g = [86, 150, 90], d = [54, 108, 66]; c.ellipse(px + 8, py + 14, 6, 2, [0, 0, 0, 50]); for (const t of [c, top]) { t.box(px + 5, py - 8, 6, 23, g, d); t.box(px + 1, py - 1, 3, 8, g, d); t.rect(px + 3, py + 5, 3, 3, g); t.box(px + 12, py - 5, 3, 8, g, d); t.rect(px + 10, py + 1, 3, 3, g); t.rect(px + 7, py - 6, 1, 19, mul(g, 1.25)); } top.rect(px + 6, py - 10, 4, 3, [240, 120, 150]); });
-const crystal = (p, x, y, col) => prop(p, x, y, 1, 1, (c, px, py, top) => { c.ellipse(px + 8, py + 14, 7, 2, [0, 0, 0, 50]); for (const t of [c, top]) { t.poly([[px + 8, py - 12], [px + 14, py + 3], [px + 11, py + 14], [px + 5, py + 14], [px + 2, py + 3]], mul(col, 0.7)); t.poly([[px + 8, py - 10], [px + 12, py + 3], [px + 8, py + 13], [px + 4, py + 3]], col); t.poly([[px + 8, py - 10], [px + 8, py + 13], [px + 4, py + 3]], mul(col, 1.25)); } c.poly([[px + 13, py + 4], [px + 16, py + 10], [px + 13, py + 15], [px + 11, py + 10]], mul(col, 1.1)); });
+const crystal = (p, x, y, col) => prop(p, x, y, 1, 1, (c, px, py, top) => {
+  if (/AreaZero|Underdepths/.test(p.name)) {
+    const { crystal } = require("../lib/regional-art");
+    for (const r of [23,16,10]) c.ellipse(px+8,py+11,r,r/2,[...col,46]);
+    c.ellipse(px+8,py+13,8,3,[40,36,81]);
+    crystal(top,px+8,py+14,32+(x%3)*6,col);
+    crystal(top,px+2,py+15,17,[132,227,246]);
+    crystal(top,px+14,py+15,22,[209,160,250]);
+    return;
+  }
+   c.ellipse(px + 8, py + 14, 7, 2, [0, 0, 0, 50]); for (const t of [c, top]) { t.poly([[px + 8, py - 12], [px + 14, py + 3], [px + 11, py + 14], [px + 5, py + 14], [px + 2, py + 3]], mul(col, 0.7)); t.poly([[px + 8, py - 10], [px + 12, py + 3], [px + 8, py + 13], [px + 4, py + 3]], col); t.poly([[px + 8, py - 10], [px + 8, py + 13], [px + 4, py + 3]], mul(col, 1.25)); } c.poly([[px + 13, py + 4], [px + 16, py + 10], [px + 13, py + 15], [px + 11, py + 10]], mul(col, 1.1)); });
 const stoneLantern = (p, x, y) => prop(p, x, y, 1, 1, (c, px, py, top) => { c.box(px + 4, py + 10, 8, 6, [150, 150, 146], EDGE); c.rect(px + 6, py + 2, 4, 8, [170, 170, 166]); top.box(px + 3, py - 6, 10, 8, [170, 170, 166], EDGE); top.rect(px + 6, py - 4, 4, 4, [250, 220, 120]); top.poly([[px + 1, py - 6], [px + 8, py - 12], [px + 15, py - 6]], [120, 120, 118]); });
 // Team Star's tents are white tarpaulin boxes sprayed with yellow zigzags; the crew colour is on the star.
 const tent = (p, x, y, col) => prop(p, x, y, 3, 2, (c, px, py) => { const w = [236, 238, 240], ylw = [226, 206, 84]; c.rect(px + 2, py + 29, 46, 4, [0, 0, 0, 50]); c.box(px + 1, py + 2, 46, 29, w, EDGE); c.poly([[px, py + 3], [px + 6, py - 6], [px + 42, py - 6], [px + 48, py + 3]], EDGE); c.poly([[px + 2, py + 2], [px + 7, py - 4], [px + 41, py - 4], [px + 46, py + 2]], [250, 250, 252]); for (let k = 0; k < 7; k++) c.line(px + 3 + k * 6, py + (k % 2 ? 12 : 18), px + 9 + k * 6, py + (k % 2 ? 18 : 12), ylw, 2); c.rect(px + 2, py + 24, 44, 2, [200, 204, 210]); star(c, px + 24, py + 21, 6, col); });
@@ -536,7 +546,11 @@ module.exports = {
       p.fill("rock", 1, 27, 6, 30); p.fill("rock", 1, 1, 6, 3);
       river(p, 3, [[28, 24], [28, 30]]); river(p, 3, [[28, 13], [28, 21]]); river(p, 3, [[28, 8], [28, 10]]); river(p, 3, [[28, 1], [28, 5]]);
       p.disc("water", 29.5, 26, 3, 2.5);
-      p.street("dirt", 2, [[17, 29], [17, 25], [8, 25], [8, 16], [24, 16], [24, 9], [10, 9], [10, 4], [17, 4], [17, 1]]);
+      // Eroded shelves and plunge pools sit below the three cataracts.
+      p.disc("water", 29, 15, 2.8, 2); p.disc("water", 29, 9, 2.1, 1);
+      for (const [x,y,r] of [[4,22,3],[17,22,4],[8,11,3],[18,6,3],[31,19,2]]) p.disc("rock",x,y,r,2);
+      p.disc("rock", 2, 25, 3, 4);
+      p.street("dirt", 2, [[17, 29], [14, 26], [10, 26], [8, 24], [8, 19], [11, 16], [16, 15], [21, 16], [24, 14], [24, 10], [21, 9], [14, 9], [10, 8], [10, 5], [13, 4], [17, 4], [17, 1]]);
       p.street("dirt", 1, [[1, 16], [8, 16]]); p.street("dirt", 1, [[25, 16], [32, 16]]);
       for (const y of [22, 11, 6]) { face(p, 1, y + 1, 7 + (y === 11 ? 16 : y === 6 ? 2 : 0), y + 1, [130, 126, 140]); face(p, (y === 22 ? 10 : y === 11 ? 26 : 12), y + 1, 27, y + 1, [130, 126, 140]); face(p, 31, y + 1, 32, y + 1, [130, 126, 140]); falls(p, 28, 30, y, 2); }
       for (const [x, y] of [[12, 19], [21, 13], [5, 9], [20, 26], [14, 3], [22, 20]]) floater(p, x, y);

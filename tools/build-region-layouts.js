@@ -12,6 +12,7 @@
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const root = path.join(__dirname, ".."), out = path.join(root, "assets/world/maps");
 const { canvas, hash } = require("./lib/orre-art");
+const art = require("./lib/regional-art");
 const A = require("./lib/city-stamps")(root);
 const ONLY = process.argv[2] ? new RegExp(process.argv[2]) : null, DRY = process.argv.includes("--dry");
 
@@ -312,6 +313,7 @@ function room(name) {
     c.rect(0, 0, c.w, c.h, dark);
     for (let y = 1; y <= H - 2; y++) for (let x = 1; x <= W - 2; x++) { const i = I(x, y), t = tileAt[i]; if (t === "void" || t === "wall" || (!t && !floor[i])) continue; const k = tileOf(t || K.floor); A.tile(c, k.tile, x, y); if (k.tint && k.tint[3]) c.rect(x * 16, y * 16, 16, 16, k.tint); }
     for (let y = 1; y <= H - 2; y++) for (let x = 1; x <= W - 2; x++) if (tileAt[I(x, y)] === "wall") { c.rect(x * 16, y * 16, 16, 16, [116, 112, 130]); c.rect(x * 16, y * 16 + 12, 16, 4, [84, 80, 98]); c.rect(x * 16, y * 16, 16, 2, [176, 172, 186]); }
+    art.roomTrim(c, name, W, H, tileAt, floor, solid, seed);
     if (kindName === "arena" && !PLAN && !RESKIN) c.rect(L * 16, T0 * 16, (R - L + 1) * 16, (B - T0 + 1) * 16, [hue[0], hue[1], hue[2], 70]);
     if (FROM) {
       // The base map's own solid things: counters, PCs, fixtures by their signs, and cabinets for the rest.
@@ -447,7 +449,10 @@ function layout(name, thin = 1) {
         const st = A.STAMPS[stamp]; if (!st) throw new Error(name + ": unknown stamp " + stamp);
         const top = opts.canopy ? Math.max(0, st[4] - (opts.canopy === true ? 2 : opts.canopy)) : 0;
         for (let j = y + top; j < y + st[4]; j++) for (let i2 = x; i2 < x + st[3]; i2++) { if (!on(i2, j)) throw new Error(name + ": " + stamp + " at " + x + "," + y + " leaves the map"); const i = I(i2, j); if (opts.walk) continue; if (keep[i]) throw new Error(name + ": " + stamp + " at " + x + "," + y + " covers a kept tile " + i2 + "," + j + " (door, person, landing or the tile in front of one)"); if (water0[i]) throw new Error(name + ": " + stamp + " at " + x + "," + y + " stands in water"); built[i] = 1; solid[i] = 1; added[i] = 0; if (kind[i] !== "ground") kind[i] = "ground"; road[i] = 0; }
-        items.push({ z: y + st[4], draw: (c, topc) => { if (top) A.draw(topc, stamp, x, y, { rows: Array.from({ length: top }, (_, r) => r), tint: opts.tint }); A.draw(c, stamp, x, y + top, { rows: Array.from({ length: st[4] - top }, (_, r) => r + top), tint: opts.tint }); } });
+        items.push({ z: y + st[4], draw: (c, topc) => {
+          if (top === 1 && stamp === "tree1" && !opts.tint && /^(BW1|Kalos)/.test(name)) return art.tree(c, topc, name, x, y);
+          if (!top && /^(gable|peak|logHouse|flat)$/.test(stamp)) return art.facade(A, c, name, stamp, x, y, opts);
+          if (top) A.draw(topc, stamp, x, y, { rows: Array.from({ length: top }, (_, r) => r), tint: opts.tint }); A.draw(c, stamp, x, y + top, { rows: Array.from({ length: st[4] - top }, (_, r) => r + top), tint: opts.tint }); } });
       },
       // Free drawing: (c, top) are the ground and walk-behind canvases, in pixels. block() makes tiles solid.
       paint: (z, draw) => items.push({ z, draw }),
@@ -485,7 +490,7 @@ function layout(name, thin = 1) {
     if (ok) {
       const tint = forced[k] && forced[k].stamp === ok.stamp ? forced[k].tint : ok.stamp === "gable" || ok.stamp === "peak" ? ROOFS[Math.floor(hash(w.x, w.y, seed + 2) * ROOFS.length)] : T.towers && /tower/.test(ok.stamp) ? A.trim(0.3 + hash(k, 1, seed), 0.4 + hash(k, 2, seed) * 0.5, 1) : null;
       for (let y = ok.y0; y < ok.y0 + ok.h; y++) for (let x = ok.x0; x < ok.x0 + ok.w; x++) { const i = I(x, y); built[i] = 1; solid[i] = 1; if (kind[i] === "border" && inside(x, y)) kind[i] = "ground"; added[i] = 0; if (kind[i] === "water" && !water0[i]) kind[i] = "ground"; }
-      items.push({ z: ok.y0 + ok.h, draw: (c) => A.draw(c, ok.stamp, ok.x0, ok.y0, { tint }) });
+      items.push({ z: ok.y0 + ok.h, draw: (c) => art.facade(A, c, name, ok.stamp, ok.x0, ok.y0, { tint }) });
       placed.push(ok); if (forced[k] && forced[k].stamp !== ok.stamp) report.push(name + ": no room for " + forced[k].stamp + " on warp " + k + ", used " + ok.stamp);
     } else {
       // No room for a house: a porch over the door.
@@ -558,7 +563,7 @@ function layout(name, thin = 1) {
       if (!near && t < 350) continue;
       block(x, y, s[3], s[4]); made++;
       const tint = stamp === "gable" || stamp === "peak" ? ROOFS[Math.floor(hash(x, y, seed + 2) * ROOFS.length)] : T.towers && /tower/.test(stamp) ? A.trim(0.3 + hash(t, 1, seed), 0.4 + hash(t, 2, seed) * 0.5, 1) : null;
-      items.push({ z: y + s[4], draw: (c) => A.draw(c, stamp, x, y, { tint }) });
+      items.push({ z: y + s[4], draw: (c) => art.facade(A, c, name, stamp, x, y, { tint }) });
     }
   }
   // Shores, lawns and flower beds.
@@ -599,7 +604,9 @@ function layout(name, thin = 1) {
     const id = obstacles.length, ob = { cells, live: true }; obstacles.push(ob);
     for (const i of cells) { solid[i] = 1; owner[i] = id; }
     const tint = T.treeTint && T.tree === "tree1" ? TREE_TINT[T.treeTint] : T.theme === "autumn" && T.tree === "tree1" ? TREE_TINT.autumn : null;
-    items.push({ z: y + h, draw: (c, topc) => { if (!ob.live) return; if (top) A.draw(topc, T.tree, x, y - top, { rows: Array.from({ length: top }, (_, r) => r), tint }); A.draw(c, T.tree, x, y, { rows: Array.from({ length: h }, (_, r) => r + top), tint }); } });
+    items.push({ z: y + h, draw: (c, topc) => { if (!ob.live) return;
+      if (top === 1 && T.tree === "tree1" && !tint && /^(BW1|Kalos)/.test(name)) return art.tree(c, topc, name, x, y-top);
+      if (top) A.draw(topc, T.tree, x, y - top, { rows: Array.from({ length: top }, (_, r) => r), tint }); A.draw(c, T.tree, x, y, { rows: Array.from({ length: h }, (_, r) => r + top), tint }); } });
   }
   const bed = new Array(N);
   if (!bridgeMap) for (let i = 0; i < N; i++) {
@@ -716,6 +723,7 @@ function layout(name, thin = 1) {
         else if (plank[i] && kind[j] === "water") c.rect(px, py, w, h, [70, 50, 36]);
       }
     }
+    art.wildTerrain(c, name, W, H, shown, kind, road, grass, solid, seed);
     for (const s of base.signs || []) items.push({ z: s.y + 1, draw: (cc) => A.draw(cc, "board", s.x, s.y) });
     for (const it of items.sort((a, b) => a.z - b.z)) it.draw(c, top);
     c.save(path.join(out, name + ".png")); top.save(path.join(out, name + "-top.png"));

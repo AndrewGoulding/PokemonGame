@@ -13,8 +13,8 @@ function state(p){
  s.visited||(s.visited=[]);s.badges||(s.badges=[]);s.gifts||(s.gifts={});
  return s;
 }
-function safe(m,x,y){
- const free=(a,b)=>a>=1&&b>=1&&a<m.width-1&&b<m.height-1&&!m.collision[b*m.width+a]&&
+function safe(m,x,y,landOnly=false){
+ const free=(a,b)=>a>=1&&b>=1&&a<m.width-1&&b<m.height-1&&!m.collision[b*m.width+a]&&(!landOnly||m.behavior[b*m.width+a]!==16)&&
   !m.warps.some(w=>w.x===a&&w.y===b)&&!m.people.some(p=>p.x===a&&p.y===b);
  if(free(x,y))return{x,y};
  const slots=[];for(let y=1;y<m.height-1;y++)for(let x=1;x<m.width-1;x++)
@@ -65,8 +65,10 @@ function recover(p){
  const m=WORLD_MAPS[p.location.map],a=p.location;
  const free=(x,y)=>x>=0&&y>=0&&x<m.width&&y<m.height&&!m.collision[y*m.width+x]&&
   !m.warps.some(w=>w.x===x&&w.y===y)&&!m.people.some(v=>v.x===x&&v.y===y);
- if(free(a.x,a.y))return false;
- const at=safe(m,a.x,a.y);a.x=at.x;a.y=at.y;return true;
+ // A new plunge pool may cover a previously dry save location.
+ const landOnly=a.map==='PaldeaAreaZeroUpper'&&p.flags?.avatar!=='surf';
+ if(free(a.x,a.y)&&(!landOnly||m.behavior[a.y*m.width+a.x]!==16))return false;
+ const at=safe(m,a.x,a.y,landOnly);a.x=at.x;a.y=at.y;return true;
 }
 function sourceWild(p,mon){if(owns(p.location?.map))mon.met={...mon.met,map:p.location.map,level:mon.level,game:'paldea-scarlet-violet'};return mon;}
 window.Paldea={data:()=>D,owns,peek,state,starter,nemonaSpecies,allowed,cap,visit,recover,sourceWild};

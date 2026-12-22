@@ -387,7 +387,7 @@ module.exports = {
     plan(p) {
       p.disc("water", 33, 24, 3.6, 3); p.disc("water", 14, 12, 2.4, 1.6); p.disc("water", 26, 27, 2.2, 1.6); p.disc("water", 11, 3.5, 3, 1.4);
       p.disc("water", 16, 20, 4, 2.4); p.disc("water", 25, 13, 3, 2); p.disc("water", 9, 26, 3.4, 2);   // more of the dark swamp the path threads (reference)
-      p.street("dirt", 2, [[20, 31], [20, 24], [15, 24], [15, 17], [22, 17], [22, 10], [20, 10], [20, 2]]);
+      p.street("dirt", 2, [[20, 31], [20, 27], [17, 24], [15, 24], [15, 19], [17, 17], [21, 17], [22, 15], [22, 10], [20, 8], [20, 2]]);
       p.street("dirt", 2, [[22, 17], [30, 17], [30, 15]]);                                   // the spur to the scary house
       p.fill("autumn", 17, 25, 19, 27); p.fill("autumn", 23, 18, 26, 20); p.fill("autumn", 16, 11, 20, 13);   // patches of yellow grass
       p.building(2, "peak", { tint: p.roof(0.55, 0.5, 0.8) });
@@ -398,14 +398,19 @@ module.exports = {
   KalosRoute15: {
     theme: { ground: "autumn", road: "dirt", border: "autumntree", tree: "honeyTree", treeTint: "autumn", density: 0.2, groves: 0.08, flowers: 0.02 },
     plan(p) {
-      p.street("dirt", 2, [[3, 18], [13, 18], [13, 12], [20, 12], [20, 2]]);                  // Laverre - Dendemille
+      p.street("dirt", 2, [[3, 18], [10, 18], [13, 15], [13, 12], [17, 12], [20, 9], [20, 2]]);                  // Laverre - Dendemille
       p.street("dirt", 2, [[20, 12], [26, 12], [26, 26], [34, 26], [34, 25]]);                // the Lost Hotel
       p.street("dirt", 2, [[13, 18], [13, 26], [8, 26]]);                                     // Route 16
       p.bare(2); p.decor("brickFlat", 32, 17, { tint: p.roof(0.8, 0.7, 0.7) });
       p.paint(25, (c) => { const px = 34 * T, py = 23 * T; c.box(px + 1, py - 2, 14, 18, [30, 26, 34], [90, 80, 76]); c.rect(px + 3, py, 4, 6, [70, 60, 70]); });
       for (const [x, y] of [[31, 24], [37, 24], [30, 21]]) { if (spot(p, x, y)) p.paint(y + 1, (c) => { c.box(x * T + 2, y * T + 6, 12, 9, STONE[2], STONE[3]); c.rect(x * T + 4, y * T + 3, 6, 4, STONE[1]); }); }   // fallen masonry
       p.fill("autumntree", 25, 29, 37, 31); p.fill("autumntree", 2, 29, 5, 31); p.fill("autumntree", 28, 2, 37, 3); p.fill("autumntree", 15, 21, 21, 24);
-      p.fill("water", 23, 2, 24, 31);                                                        // the brook runs north to south down the middle, bridged on the way to the hotel (reference)
+      p.fill("water", 23, 2, 24, 31);
+      p.disc("water", 23, 6, 2, 3); p.disc("water", 24, 19, 1.8, 4);
+      p.disc("water", 22, 28, 2.4, 2);
+      p.disc("autumntree", 6, 24, 2.2, 2.5);
+      // Lay the crossing after the brook so it becomes a walkable plank span.
+      p.street("dirt", 2, [[22, 12], [25, 12]]);                                                        // the brook runs north to south down the middle, bridged on the way to the hotel (reference)
       p.fill("dirt", 28, 27, 36, 28);                                                        // the ploughed strip south of the ruin
     },
   },
@@ -414,7 +419,7 @@ module.exports = {
     theme: { ground: "autumn", road: "dirt", border: "autumntree", tree: "honeyTree", treeTint: "autumn", density: 0.2, groves: 0.08, flowers: 0.02, autoHouses: false },
     plan(p) {
       p.fill("water", 10, 12, 37, 13); p.fill("water", 3, 16, 4, 31);                         // the stream
-      p.street("dirt", 2, [[20, 5], [20, 10], [12, 10], [12, 19], [26, 19], [26, 25], [20, 25], [20, 28]]);
+      p.street("dirt", 2, [[20, 5], [20, 8], [18, 10], [12, 10], [12, 17], [14, 19], [24, 19], [26, 21], [26, 25], [23, 25], [20, 28]]);
       p.decor("cabin", 11, 3); p.street("dirt", 1, [[20, 8], [12, 8]]);                        // the fishing shack, beside the pond in the west (reference)
       p.fill("autumntree", 2, 29, 14, 31); p.fill("autumntree", 27, 29, 37, 31); p.fill("autumntree", 14, 21, 23, 23); p.fill("autumntree", 28, 16, 28, 20);
     },
@@ -445,7 +450,7 @@ module.exports = {
     theme: { ground: "grass", road: "gravel", border: "rock", tree: "tree1", density: 0.1, groves: 0.03, flowers: 0.02 },
     plan(p) {
       p.fill("rock", 33, 2, 37, 31); p.fill("rock", 2, 18, 5, 31); p.fill("rock", 22, 26, 32, 28); p.fill("rock", 10, 21, 16, 23); p.fill("rock", 22, 11, 32, 12); p.fill("rock", 6, 27, 14, 31);   // the valley walls
-      p.street("gravel", 2, [[20, 31], [20, 24], [26, 24], [26, 16], [15, 16], [15, 9], [20, 9], [20, 2]]);
+      p.street("gravel", 2, [[20, 31], [20, 26], [22, 24], [26, 24], [26, 18], [24, 16], [18, 16], [15, 13], [15, 9], [18, 9], [20, 7], [20, 2]]);
       p.street("gravel", 1, [[15, 9], [11, 9], [11, 8], [10, 8]]);                           // toward Terminus Cave
       cart(p, 28, 18, 5); cart(p, 28, 14, 4, [150, 90, 70]); cart(p, 28, 20, 4); cart(p, 29, 22, 3, [150, 90, 70]); cart(p, 28, 24, 4);   // the mine tracks, all in the south-east (reference)
     },
@@ -455,8 +460,12 @@ module.exports = {
   KalosRoute19: {
     theme: { ground: "grass", road: "gravel", water: "bog", density: 0.15, groves: 0.06, flowers: 0, puddles: 0 },
     plan(p) {
-      p.fill("water", 15, 10, 24, 24);                                                       // the swamp
-      p.street("gravel", 2, [[20, 31], [20, 27], [27, 27], [27, 14], [12, 14], [12, 7], [20, 7], [20, 2]]);
+      p.disc("water", 19.5, 16, 5.6, 6.8);
+      p.disc("water", 17, 21, 4.1, 3.6);
+      p.disc("water", 22, 22, 2.5, 2.7);
+      // The trainer's sight line stays on a reed bank attached to the west shore.
+      p.disc("ground", 15, 18, 4.1, 2.2);                                                       // the swamp
+      p.street("gravel", 2, [[20, 31], [20, 29], [22, 27], [25, 27], [27, 25], [27, 14], [12, 14], [12, 9], [14, 7], [18, 7], [20, 5], [20, 2]]);
       p.fill("flowersBlue", 28, 16, 33, 18); p.fill("flowersBlue", 4, 25, 9, 27); p.fill("flowersBlue", 23, 4, 27, 6);
       p.fill("dirt", 29, 20, 33, 23);                                                        // the ploughed plot
       p.fill("tree", 34, 2, 37, 9); p.fill("tree", 2, 29, 12, 31);
@@ -514,8 +523,8 @@ module.exports = {
     theme: { ground: "grass", road: "sand", border: "tree", density: 0.15, groves: 0.05, flowers: 0.04 },
     plan(p) {
       p.fill("water", 10, 12, 26, 13); p.fill("water", 25, 14, 26, 31);                       // the river
-      p.street("sand", 2, [[3, 17], [12, 17], [12, 9], [20, 9], [20, 2]]);                    // Snowbelle - Victory Road
-      p.street("sand", 2, [[12, 20], [33, 20], [33, 26]]);                                    // the east bank
+      p.street("sand", 2, [[3, 17], [10, 17], [12, 15], [12, 9], [17, 9], [20, 6], [20, 2]]);                    // Snowbelle - Victory Road
+      p.street("sand", 2, [[12, 17], [15, 20], [30, 20], [33, 23], [33, 26]]);                                    // the east bank
       p.fill("rock", 14, 2, 18, 4); p.fill("rock", 22, 2, 37, 4); p.fill("rock", 33, 5, 37, 9);          // the crag
       p.fill("rock", 2, 22, 9, 23); p.fill("rock", 14, 24, 22, 25); p.fill("rock", 28, 15, 36, 16); p.fill("rock", 22, 6, 27, 7);   // ledges
       hedgeRow(p, 14, 16, 9, 1); hedgeRow(p, 28, 23, 4, 1);
