@@ -13,7 +13,13 @@
 //   FishingGame.step(g, { reel: aHeld })   // a frame (60 a second); g.events: what happened
 //   g.over: "landed" | "escaped" | "quit"; FishingGame.result(g) -> { landed, perfect, treasure, xpBonus }
 (function () {
-  const TREASURE = ["pearl", "big-pearl", "heart-scale", "star-piece", "stardust", "nugget", "tiny-mushroom", "big-mushroom"];
+  // Sorted by value. Slide a three-item range up the list as fishing skill rises.
+  const TREASURE = ["heart-scale", "tiny-mushroom", "pearl", "stardust", "big-mushroom", "big-pearl", "star-piece", "nugget"];
+  function treasureForLevel(level, roll) {
+    const progress = (Math.max(1, Math.min(100, Number(level) || 1)) - 1) / 99;
+    return TREASURE[Math.floor(progress * (TREASURE.length - 3) + roll * 3)];
+  }
+
   const TIME = 60 * 45;   // (45 seconds, at the most)
 
   function create(rng, o) {
@@ -28,9 +34,9 @@
       zone: { y: Math.max(0, 0.3 - size / 2), v: 0, size },
       fish: { y: 0.3, target: 0.5, speed: 0.004 + fight * 0.0022, wait: 30 },
       meter: 0.3, perfect: true,
-      // (the treasure: comes after a while, for a while, on one fish in three)
+      // (the treasure: comes after a while, for a while, on 40% of bites)
       treasure: rng() < 0.4 ? { at: 120 + Math.floor(rng() * 600), y: 0.2 + rng() * 0.6, shown: false, progress: 0, got: false, gone: false, life: 60 * 8,
-        item: TREASURE[Math.floor(rng() * TREASURE.length)] } : null
+        item: treasureForLevel(o.level, rng()) } : null
     };
   }
 

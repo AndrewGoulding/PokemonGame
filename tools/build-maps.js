@@ -263,8 +263,8 @@ const MOVE_RANGES = { "Route11/Route11_EventScript_Dave": [1, 2] };
 // Wild Pokémon changed from FireRed's: all 12 grass slots (they keep FireRed's
 // weights, 20 20 10 10 10 10 5 5 4 4 1 1 percent), as [species, min, max, alt].
 const WILD_SLOTS = {
-  // Rattata 40%, Mankey 40%, Spearow 20%.
-  Route22: [["Rattata", 2, 5], ["Rattata", 2, 5], ["Mankey", 2, 5], ["Mankey", 2, 5], ["Mankey", 2, 5], ["Mankey", 2, 5],
+  // Meowth 40%, Mankey 40%, Spearow 20%.
+  Route22: [["Meowth", 2, 5], ["Meowth", 2, 5], ["Mankey", 2, 5], ["Mankey", 2, 5], ["Mankey", 2, 5], ["Mankey", 2, 5],
     ["Spearow", 3, 5], ["Spearow", 3, 5], ["Spearow", 3, 5], ["Spearow", 3, 5], ["Spearow", 3, 5], ["Spearow", 3, 5]],
   // Caterpie 30%, Weedle 30%, Metapod (FireRed) / Kakuna (LeafGreen) 12.5% each,
   // Pikachu 10%, Bulbasaur 5%.

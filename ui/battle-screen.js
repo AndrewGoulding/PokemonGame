@@ -2225,6 +2225,7 @@
           const jingle = window.GameAudio ? window.GameAudio.fanfare("mus_caught_intro") : null;
           await message("Gotcha! " + nameOf(a) + " was snagged!");
           await jingle;
+          clearCapture();
           el.ball.classList.add("hidden");
           el.ball.classList.remove("caught", "shake");
           v.inBall = false; v.fainted = true; v.hp = 0; v.substitute = false;
@@ -3252,19 +3253,18 @@
   // no animation to play (the DOM one below, then).
   // (Once the browser has drawn what's on the page now.)
   const nextPaint = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  let heldCapture = null;
+  function clearCapture() {
+    if (heldCapture) heldCapture.release();
+    heldCapture = null;
+  }
   async function ballThrow(pos, ball, shakes, caught, ballCase) {
     const BA = window.BattleAnim;
     if (!sceneOn() || !BA || !BA.hasAnim("special", "BALL_THROW") || !view[pos] || !view[pos].species) return false;
     const box = monBox(pos);
     if (!box) return false;
     const foe = view[pos];
-    // (The ball that stays once it's caught, loaded before the throw: else the throw's ball goes, and this one only
-    // shows once its picture has come.)
-    if (caught) {
-      el.ball.classList.add("hidden");
-      el.ball.src = ballUrl(ball);
-      try { await el.ball.decode(); } catch (e) { /* (shown when it comes) */ }
-    }
+    clearCapture();
     foe.inBall = true;
     renderSide(pos);
     const o = Object.assign(animOpts("p1", pos), { anim: "special", id: "BALL_THROW", ball, ballCase: ballCase != null ? ballCase : caught ? 4 : Math.min(3, shakes),
@@ -3272,24 +3272,14 @@
     // (A horde's foe: the ball opens 16 over its base line and drops 40 to rest 24 under it, so a base line
     // 22 over the foe's feet has it come to rest just in front of them, as the GBA's does.)
     if (battle.horde && HORDE_LAYOUT[pos]) o.measuredBase = animOrder.map((p) => (p === pos ? HORDE_LAYOUT[pos][1] - HORDE_BALL_BASE : !!(p && HORDE_LAYOUT[p])));
-    await playAnim(o);
-    // (Caught: the ball that stays is drawn, and the screen shows it, before the animation's last frame goes: no gap.)
-    const release = async () => { await nextPaint(); if (o.hold && o.hold.release) o.hold.release(); };
-    if (caught) {
-      // The ball stays shut where it came to rest (the GBA's: 24 under its target's base line).
-      el.ball.style.left = ((box.cx - 8) / 240 * 100).toFixed(2) + "%";
-      el.ball.style.right = "auto";
-      // (A horde's: just in front of where it stood.)
-      const rest = battle.horde && HORDE_LAYOUT[pos] ? HORDE_LAYOUT[pos][1] - HORDE_BALL_BASE + 24 : BA.ballRest(POSITIONS.indexOf(pos), !!battle.doubles);
-      el.ball.style.top = ((rest - 8) / 112 * 100).toFixed(2) + "%";
-      el.ball.classList.remove("hidden", "shake");
-      el.ball.classList.add("caught");
-      await release();
+    const played = await playAnim(o);
+    if (caught && played) {
+      heldCapture = o.hold;
       return true;
     }
     foe.inBall = false;
     renderSide(pos);
-    return true;
+    return played;
   }
 
   // ---------- Recalling ----------
@@ -3713,6 +3703,7 @@
     else if (battle.winner === "p2") outcome = "lost";
     else outcome = "draw";
     hbStop();
+    clearCapture();
     raidAlliesPanel(null);
     const record = recording;
     recording = null;

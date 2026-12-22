@@ -298,8 +298,9 @@ drains. Fill it and it's landed (and the battle's on); empty, or after 45 second
 hard it fights (one to five stars) goes by the rod its bite came from and how rare its slot was; your fishing level
 widens your zone, a little each level and a bigger step every 5 levels (about a quarter of the bar at level 1,
 nearly half at 50 and two thirds at 100, less for a harder fight: `FishingGame.zoneSize`). Now and then a treasure
-chest drifts into the bar: keep it in your zone about a second and you bring it up too (a Pearl, Big Pearl, Heart
-Scale, Star Piece, Stardust, Nugget or a mushroom), even if the fish gets away; the bar names it ("Got a Pearl!")
+chest drifts into the bar: keep it in your zone about a second and you bring it up too, even if the fish gets away.
+Treasure improves with fishing level. At level 1 you can find a Heart Scale, Tiny Mushroom or Pearl.
+By level 100 you can find a Big Pearl, Star Piece or Nugget. The bar names your find ("Got a Pearl!")
 and, back on the map, the text box tells you what you fished up, with the item jingle.
 Never letting the fish out of your zone is a perfect catch: 10 more fishing XP, and 2 more for each star past the
 first. The XP and any new level are told once it's landed, and the

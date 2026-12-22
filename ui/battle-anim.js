@@ -964,6 +964,7 @@
         hp: m.hp == null ? 1 : m.hp, maxHP: m.maxHP || 1, shiny: !!m.shiny, ball: ballIdOf(m.ball) };
     });
     inst = { doubles: !!opts.doubles, mons, boxes: opts.boxes || [], measuredBase: opts.measuredBase || null, frame: 0, seUntil: 0, cryUntil: 0,
+      holdCapture: !!opts.hold && opts.anim === "special" && opts.id === "BALL_THROW" && opts.ballCase === 4,
       sound: opts.sound, cry: opts.cry, hideBoxes: opts.hideBoxes || (() => {}),
       moveType: D.types["TYPE_" + String(opts.type || "").toUpperCase()] || 0, physical: opts.category === "Physical",
       moveTarget: 0, battlerTiles: [], pictures: [], picture: opts.picture, itemPicture: opts.itemPicture,
@@ -1143,7 +1144,8 @@
     C.TransferPlttBuffer();
     C.ScanlineEffect_InitHBlankDmaTransfer();
   }
-  const done = () => !E.gAnimScriptActive;
+  // Freeze the successful throw at the catch cue, before the script fades the ball out.
+  const done = () => !E.gAnimScriptActive || (inst.holdCapture && !E.gDoingBattleAnim);
 
   // Run a move's animation without a screen: { frames, error }.
   function run(opts) {

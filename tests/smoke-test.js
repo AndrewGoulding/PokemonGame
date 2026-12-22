@@ -1855,7 +1855,8 @@ for (const share of [false, true]) {
     });
     return out;
   };
-  assert.deepStrictEqual(rates("Route22"), { Rattata: 40, Mankey: 40, Spearow: 20 });
+  assert.deepStrictEqual(rates("Route22"), { Meowth: 40, Mankey: 40, Spearow: 20 });
+  assert(WORLD_MAPS.Route22.wild.slots.filter(s => s.species === "Meowth").every(s => s.min === 2 && s.max === 5));
   assert.deepStrictEqual(rates("ViridianForest"), { Caterpie: 30, Weedle: 30, Metapod: 12.5, Kakuna: 12.5, Pikachu: 10, Bulbasaur: 5 });
   assert(WORLD_MAPS.ViridianForest.wild.slots.filter((s) => s.species === "Bulbasaur").every((s) => s.min === 5 && s.max === 5));
   // Both versions: Route 4's Ekans slots also give LeafGreen's Sandshrew.
@@ -7375,6 +7376,9 @@ console.log("ok: Gen 9, " + GEN9 + " random battles finished (" + gen9Turns + " 
     }
   }
   // (A ball that opens again, and the doll in a move's way: Tackle on a Pokémon behind one, Substitute itself, Transform's hook.)
+  const capture = { anim: "special", id: "BALL_THROW", attacker: 0, target: 1, boxes, mons, seed: 7, ball: "poke-ball", ballCase: 4 };
+  const full = BA.run(capture), held = BA.run({ ...capture, hold: {} });
+  assert(full.finished && held.finished && held.frames > 95 && full.frames >= held.frames + 220, "hold the ball at the catch cue before fade-out");
   for (const c of [0, 2, 3]) assert(BA.run({ anim: "special", id: "BALL_THROW", attacker: 0, target: 1, boxes, mons, seed: 7, ball: "poke-ball", ballCase: c }).finished, "the ball opens (" + c + " shakes)");
   assert(BA.run({ move: "Tackle", attacker: 0, target: 1, boxes, mons, seed: 7, substitute: [false, true] }).finished, "a hit on the doll");
   let hooked = 0;
@@ -7949,6 +7953,17 @@ console.log("ok: Curse, a Ghost's and anyone else's");
   for (let i = 0; i < 60 * 60 && !h.over; i++) { h.fish.y = h.fish.target = 0.95; FG.step(h, { reel: false }); }
   assert(h.over === "escaped" && !FG.result(h).landed, "out of your zone, it got away");
   assert(h.fight > g.fight && h.zone.size < g.zone.size, "a hard fight's harder");
+  const treasureAt = (level, roll) => {
+    const rolls = [0, 0, 0, roll];
+    return FG.create(() => rolls.shift(), { level }).treasure.item;
+  };
+  const samples = level => [0, 0.5, 0.999].map(roll => treasureAt(level, roll));
+  assert.deepStrictEqual(samples(1), ["heart-scale", "tiny-mushroom", "pearl"]);
+  assert.deepStrictEqual(samples(100), ["big-pearl", "star-piece", "nugget"]);
+  for (let level = 2; level <= 100; level++) {
+    const prior = samples(level - 1);
+    samples(level).forEach((id, i) => assert(FG.TREASURE.indexOf(id) >= FG.TREASURE.indexOf(prior[i])));
+  }
   assert(FG.TREASURE.every((id) => window.ITEMS[id]), "its treasures are items");
   // (your zone: a little wider each level, a bigger step at each 5th, and as it was at level 1)
   for (let lv = 2; lv <= 100; lv++) {
