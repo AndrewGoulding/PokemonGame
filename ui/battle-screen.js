@@ -513,7 +513,7 @@
     g.fillStyle = HP_BORDER; g.fillRect(P.x, P.y, P.w, h);
     g.fillStyle = HP_CREAM; g.fillRect(P.x + 1, P.y + 1, P.w - 2, h - 2);
     // (The words: drawn again only when they change.)
-    const key = rows.map((k) => [k, view[k].name, hb[k].data.gender, view[k].fainted, hordeTarget === k].join(":")).join("|");
+    const key = rows.map((k) => [k, view[k].name, hb[k].data.gender, view[k].fainted, view[k].caught, hordeTarget === k].join(":")).join("|");
     if (key !== hordeTextKey) {
       hordeTextKey = key;
       const surf = window.GbaMenus.Surface();
@@ -524,7 +524,7 @@
         const w = surf.text(v.name, P.x + 10, ry, ink, HB_SHADOW, "small");
         const gd = hb[k].data.gender;
         if (gd === "M" || gd === "F") surf.text(gd === "M" ? "♂" : "♀", P.x + 10 + w, ry, gd === "M" ? HB_MALE : HB_FEMALE, HB_SHADOW, "small");
-        if (v.fainted) surf.text("Fainted", P.x + P.w - 46, ry, ink, HB_SHADOW, "small");
+        if (v.fainted) surf.text(v.caught ? "Caught" : "Fainted", P.x + P.w - 46, ry, ink, HB_SHADOW, "small");
       });
       hordeText = surf.canvas();
     }
@@ -2198,15 +2198,16 @@
           } else await message("You threw " + an(ballName(b)) + "!", 700);
           if (config.oldMan || config.wally || battle.safari) await windUpThrow();
           // (At the foe it's thrown at: a snag in a double battle may be the second.)
-          if (await ballThrow(/^p2[b-e]/.test(c || "") ? posOf(c) : "p2", b, +ev[4], ev[5] === "caught")) {
+          const aimed = posOf(c || "p2");
+          if (await ballThrow(aimed, b, +ev[4], ev[5] === "caught")) {
             if (ev[5] !== "caught") await message(BREAK_FREE[+ev[4]] || BREAK_FREE[0]);
             return;
           }
           sfx("se_ball_throw");
           el.ball.src = "assets/sprites/items/ball/" + b.replace(/-ball$/, "") + ".png";
           el.ball.classList.remove("hidden", "shake", "caught");
-          view.p2.inBall = true;
-          renderSide("p2");
+          view[aimed].inBall = true;
+          renderSide(aimed);
           // In it goes (FireRed: SE_BALL_TRADE), then the ball drops and bounces.
           setTimeout(() => sfx("se_ball_trade"), 150);
           setTimeout(() => sfx("se_ball_bounce_1"), 380);
@@ -2221,15 +2222,16 @@
           if (ev[5] === "caught") { el.ball.classList.add("caught"); return; }
           sfx("se_ball_trade");
           el.ball.classList.add("hidden");
-          view.p2.inBall = false;
-          renderSide("p2");
+          view[aimed].inBall = false;
+          renderSide(aimed);
           await message(BREAK_FREE[+ev[4]] || BREAK_FREE[0]);
         };
       case "caught":   // FireRed's catch jingle, then the caught theme
         // (Snagged from its trainer: the jingle, and it's gone from the field; the battle goes on.)
-        if (c === "snag") return async () => {
+        if (c === "snag" || c === "continue") return async () => {
           const jingle = window.GameAudio ? window.GameAudio.fanfare("mus_caught_intro") : null;
-          await message("Gotcha! " + nameOf(a) + " was snagged!");
+          await message("Gotcha! " + nameOf(a) + (c === "snag" ? " was snagged!" : " was caught!"));
+          v.caught = true;
           await jingle;
           clearCapture();
           el.ball.classList.add("hidden");
@@ -2698,7 +2700,16 @@
       }
       if (a.action === "bag") {
         if (!config.bag) { await message("Items can't be used now."); continue; }
-        const c = await chooseBag(dbl ? active.teamIndex : undefined); if (c) return c; continue;
+        const c = await chooseBag(dbl ? active.teamIndex : undefined);
+        if (!c) continue;
+        if (dbl && c.type === "ball") {
+          if (dbl.ballTaken) { await message("Only one Poké Ball per turn!"); continue; }
+          if (!active.canCatch) { await message("You can't catch this Pokémon."); continue; }
+          if (active.ballTargets.length > 1) say("Which Pokémon will you catch?");
+          c.target = await chooseTarget(pos, {targets:active.ballTargets});
+          if (c.target == null) continue;
+        }
+        return c;
       }
       if (a.action === "pokemon") {
         if (!req.switches.length) { await message("There's no one else to switch in!"); continue; }
@@ -2939,7 +2950,7 @@
       const canBack = k > 0 && !req.actives[slots[k - 1]].forced && !(prev && prev.type === "item");
       const taken = earlier.filter((c) => c && c.type === "switch").map((c) => c.index);
       const sub = { active: a, slot, team: req.team, switches: (a.switches || []).filter((i) => !taken.includes(i)),
-        doubles: { back: canBack, megaTaken: earlier.some((c) => c && c.mega), zTaken: earlier.some((c) => c && c.zmove),
+        doubles: { back: canBack, ballTaken: earlier.some(c => c?.type === "ball"), megaTaken: earlier.some((c) => c && c.mega), zTaken: earlier.some((c) => c && c.zmove),
           dynamaxTaken: earlier.some((c) => c && c.dynamax), teraTaken: earlier.some((c) => c && c.tera), taken } };
       const c = await chooseAction(sub);
       if (c === "back") { k--; returnItem(choices[slots[k]]); choices[slots[k]] = null; continue; }

@@ -4738,8 +4738,7 @@ for (let seed = 1; seed <= DOUBLES; seed++) {
 }
 
 // Horde battles (X and Y's: your one against five wild Pokémon, all out at
-// once): random ones finish; spread moves hit all five at 0.75x; no Ball while
-// more than one is left; a fainted foe isn't replaced.
+// once): random ones finish; spread moves hit all five at 0.75x; targeted captures; a fainted foe isn't replaced.
 const HORDES = 60;
 let hordeTurns = 0;
 for (let seed = 1; seed <= HORDES; seed++) {
@@ -4797,12 +4796,22 @@ for (let seed = 1; seed <= HORDES; seed++) {
   one.choose("p1", { type: "move", move: 0 }); one.choose("p2", { type: "move", move: 0 });
   const single = one.sides.p2.pokemon[0].maxhp - one.sides.p2.pokemon[0].hp;
   assert(hurt.every((h) => h > 0 && h < single) || single === one.sides.p2.pokemon[0].maxhp, "each hit for less than alone (" + hurt + " vs " + single + ")");
-  // A Ball: refused while more than one is left, X and Y's words.
+  // A horde can be caught slot by slot.
   b = horde({ species: "Raichu", level: 30, moves: ["Thunderbolt"] });
   req = b.getRequest("p1");
-  assert(!req.actives[0].canCatch, "no Ball with five out");
-  let r = b.choose("p1", [{ type: "ball", ball: "poke-ball" }]);
-  assert(!r.ok && r.error === Battle.MANY_TO_AIM, r.error);
+  assert.deepStrictEqual(req.actives[0].ballTargets,[1,2,3,4,5]);
+  const ball = target => ({type:"ball", ball:"master-ball", target});
+  assert(!b.choose("p1", [ball(6)]).ok);
+  const targets = [4,1,5,3,2];
+  for (const target of targets) {
+    assert(b.choose("p1", [ball(target)]).ok);
+    b.choose("p2", b.sides.p2.actives.map(m => m && !m.fainted ? mv(0) : null));
+    if (!b.ended) assert(!b.choose("p1", [ball(target)]).ok);
+  }
+  assert(b.ended && b.caught.teamIndex===1);
+  assert.deepStrictEqual(b.earlierCatches.map(c => c.mon.teamIndex),[3,0,4,2]);
+  assert(b.earlierCatches.every(c=>c.mon.hp>0 && !c.mon.fainted && c.ball==="master-ball"));
+  b = horde({ species: "Raichu", level: 30, moves: ["Thunderbolt"] });
   // Knock out four (aimed one at a time); the last may be caught; none replaced.
   for (let t = 1; t <= 4; t++) {
     b.sides.p2.actives[t].hp = 1;
@@ -4835,7 +4844,7 @@ for (let seed = 1; seed <= HORDES; seed++) {
 }
 // Two wild Pokémon at once (game/hordes.js; ui/game.js's wildDoubleBattle, a Lure's every time): one land
 // encounter in ten; a Max Lure's horde from a map's own table where it has no hordes; and the battle itself,
-// engine/battle.js's wild doubles: no Ball while both stand, then the one left is caught.
+// engine/battle.js's wild doubles: one Ball per turn, with a choice of target.
 {
   assert(Hordes.rollDouble(() => 0.05) && !Hordes.rollDouble(() => 0.5), "one in ten");
   const route1 = WORLD_MAPS.Route1, five = Hordes.fromTable((rng) => World.pickWild(route1, rng, route1.wild), 5, mulberry32(3));
@@ -4847,7 +4856,27 @@ for (let seed = 1; seed <= HORDES; seed++) {
   b.start();
   assert.strictEqual(b.sides.p2.actives.filter(Boolean).length, 2, "both out at once");
   const r = b.choose("p1", [{ type: "ball", ball: "poke-ball" }, { type: "move", move: 0 }]);
-  assert(!r.ok && /aim/.test(r.error), "no Ball while two stand");
+  assert(!r.ok && /aim/.test(r.error), "choose a target with both standing");
+  const ball = target => ({type:"ball", ball:"master-ball", target});
+  assert(!b.choose("p1", [ball(1), ball(2)]).ok);
+  assert(b.choose("p1", [ball(2), mv(0)]).ok);
+  b.choose("p2", [mv(0,1),mv(0,1)]);
+  assert.equal(b.earlierCatches[0].mon.species,"Rattata");
+  assert(!b.ended);
+  assert(b.choose("p1", [ball(1), mv(0)]).ok);
+  b.choose("p2", [mv(0,1),null]);
+  assert.equal(b.caught.species,"Pidgey");
+}
+{
+  assert.equal(Party.metMemo({caughtDay:3},null),"");
+  assert.equal(Party.metMemo({level:5},null),"\nMet at {LV}5.");
+  assert.equal(Party.metMemo({}, "Route 1"),"\nMet in Route 1.");
+  assert.equal(Party.metMemo({level:5}, "Route 1"),"\nMet in Route 1 at {LV}5.");
+  assert.equal(Party.metMemo({traded:true}, null),"\nMet in a trade.");
+  const b = new Battle({ seed: 4, debug: true, format: "doubles", wild: true,
+    p1: { name: "A", team: [{ species: "Raichu", level: 40, moves: ["Thunderbolt"] }, { species: "Snorlax", level: 40, moves: ["Splash"] }] },
+    p2: { name: "Wild", team: [{ species: "Pidgey", level: 3, moves: ["Tackle"] }, { species: "Rattata", level: 3, moves: ["Tackle"] }] } });
+  b.start();
   assert(b.choose("p1", [{ type: "move", move: 0, target: 1 }, { type: "move", move: 0 }]).ok);
   b.choose("p2", b.sides.p2.actives.map((m) => (m && !m.fainted ? { type: "move", move: 0, target: 1 } : null)));
   assert(b.sides.p2.pokemon[0].fainted && !b.sides.p2.pokemon[1].fainted, "Thunderbolt knocked out the Pidgey");

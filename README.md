@@ -1530,10 +1530,9 @@ Pokémon blinking; A picks, B goes back. Every one of the five is next to your
 Pokémon, so a spread move (Discharge, Surf, Earthquake) hits all of them still
 standing, at 0.75x each, their bars going down together. They choose their
 own moves, as wild Pokémon do. One knocked out isn't replaced; Exp. comes for
-each as it faints. You can run, as from any wild battle. A Ball while more
-than one is left: "You can't aim when there's more than one Pokémon!" (this
-game's own words: X and Y's weren't to hand), and you choose again; with one
-left, throw away. The moves' animations play on the Pokémon they're about,
+each as it faints. You can run, as from any wild battle. Choose a Ball and aim at any remaining wild Pokémon with the arrows.
+Press A to confirm or B to cancel. A successful catch removes that Pokémon
+from the field. You keep it even if you run from the others. The moves' animations play on the Pokémon they're about,
 wherever it stands (ui/battle-anim.js is given yours, that one and another of
 the five as its four battlers: `hordeAnimSlots`). Each one knocked out drops
 what it was holding. For trying them out, `Game.hordeBattle("Zubat", 12, 5)`
@@ -1547,8 +1546,7 @@ in the Safari Zone, the Bug-Catching Contest or the Battle Pike), and with a
 **Lure** on every encounter is, on the water too. It's a double battle
 (`engine/battle.js`'s wild doubles): the two slide in together and light up,
 "Wild Pidgey and Rattata appeared!", then you send out your first two at once;
-no Ball while both are standing ("You can't aim when there's more than one
-Pokémon!"), and you catch the one left. Each knocked out drops what it held.
+either partner can throw a Ball at either foe, once per turn across both partners. Each knocked out drops what it held.
 `Game.wildDoubleBattle(["Pidgey", "Rattata"], 4)` starts one.
 
 ### Prof. Oak's Mega Evolution test
@@ -4338,7 +4336,7 @@ wild Pokémon in p2's team puts them all out at once (`side.actives[0..4]`,
 does (`battle.doubles` and `battle.horde` are both true; requests have `format:
 "horde"`); targets are `1` to `5`, spread moves hit all five still standing
 (0.75x), no one has an ally, and the wild ones aren't replaced when they faint.
-A Ball with more than one left is refused with `Battle.MANY_TO_AIM`.
+Ball choices use the same one-based target slots as moves. A lone target is automatic.
 
 In the game, `BattleScreen.run({ format: "doubles", ... })` shows a double
 battle (the header of `ui/battle-screen.js` has the options for a tag partner
@@ -4364,8 +4362,7 @@ per targeted foe, Shadow Tag / Arena Trap / Magnet Pull from either foe, Friend
 Guard, Plus / Minus, Telepathy, Healer, Pursuit hitting a switching foe first at
 double power, Beat Up hitting once per healthy party member, Leech Seed healing
 whoever stands in the seeder's slot, Perish Song on everyone, Wish healing its
-slot, screens at 2/3 in doubles, wild doubles (a ball only once one wild
-Pokémon is left), and experience for every p1 Pokémon that was out while the
+slot, screens at 2/3 in doubles, wild doubles (one Ball per turn), and experience for every p1 Pokémon that was out while the
 fainted foe was.
 
 Doubles moves: Mat Block (on the user's first turn out its side is safe from

@@ -1103,7 +1103,7 @@
     if (Galar.owns(player.location.map)&&!opts.weather&&window.GalarWild) opts={...opts,weather:GalarWild.battleWeather(player,player.location.map)};
     const galarStadium=!opts.noGimmicks&&Galar.owns(player.location.map)&&/^SWSH_(GYM_|CUP_|CHAMPION_LEON)/.test(opts.trainerId||'');
     battleCount++;
-    const wild = kind === "wild";
+    const wild = kind === "wild", encounterMap = player.location.map;
     const cheryl = Sinnoh.forestPartner(player);
     if (cheryl) {
       if (wild && !opts.foe) opts = { ...opts, foe: { name: "Wild", team: [wildMon(Encounters.wild(partyLevel()))] } };
@@ -1271,7 +1271,7 @@
     const dropped = wild && result.outcome === "won" && b.sides.p2.pokemon[0];
     // (A horde: each one knocked out drops its own.)
     for (const d of wild && (result.outcome === "won" || result.outcome === "caught") ? (horde || wildDouble ? b.sides.p2.pokemon : [dropped]) : []) {
-      if (!d || !d.fainted || !d.item || !window.ITEMS[d.item]) continue;
+      if (!d || d.caughtAway || !d.fainted || !d.item || !window.ITEMS[d.item]) continue;
       const item = d.item, name = Bag.name(item);
       const added = Player.storeItem(player, item);
       await message("The wild " + d.name + " dropped\n" + article(name) + "!");
@@ -1305,12 +1305,15 @@
         await addCaught(record, opts.keepCaught);
       }
     }
-    if (result.outcome === "caught") {
-      if (player.flags.johtoRoamers) delete player.flags.johtoRoamers[foe.team[0].species];   // (a roaming beast caught: it roams no more)
-      if (player.flags.hoennRoamer === foe.team[0].species) delete player.flags.hoennRoamer;   // (and Hoenn's Latias or Latios)
-      // (A horde's: the last one left, whichever of them it is.)
-      const record = Party.caught(foe.team[(horde || wildDouble) && b.caught ? b.caught.teamIndex : 0] || foe.team[0], b.caught, ballUsed(b));
-      record.met = { ...record.met, caughtDay: Player.gameTime(player).day };
+    const captures = b.earlierCatches.slice();
+    if (result.outcome === "caught") captures.push({mon:b.caught, ball:ballUsed(b)});
+    for (const {mon, ball} of captures) {
+      const source = foe.team[mon.teamIndex] || foe.team[0];
+      if (player.flags.johtoRoamers) delete player.flags.johtoRoamers[source.species];   // (a roaming beast caught: it roams no more)
+      if (player.flags.hoennRoamer === source.species) delete player.flags.hoennRoamer;   // (and Hoenn's Latias or Latios)
+      const record = Party.caught(source, mon, ball);
+      record.met = { ...record.met, map: record.met?.map || encounterMap,
+        level: record.met?.level ?? mon.level, caughtDay: Player.gameTime(player).day };
       delete record.teraAce;   // (a Tera Pokémon keeps its Tera Type)
       await addCaught(record, opts.keepCaught);
     }
@@ -1394,7 +1397,7 @@
   }
 
   function ballUsed(b) {
-    const ev = b.events.find((e) => e[0] === "caught");
+    const ev = b.events.find((e) => e[0] === "caught" && !e[3]);
     return ev ? ev[2] : "poke-ball";
   }
 
@@ -2386,7 +2389,7 @@
   // the place (Route 1, Viridian Forest, ..., and Johto's: Route 29, ...).
   const placeName = (map) => {
     const T = window.TOWN_MAP, sec = T && T.mapSections[map];
-    return (sec && T.names[sec]) || null;
+    return (sec && T.names[sec]) || window.WORLD_MAPS[map]?.title?.split(" · ")[0] || null;
   };
   function summaryView(r) {
     if (r.egg) {
@@ -2401,8 +2404,7 @@
     const met = r.met || null, place = met && placeName(met.map);
     // (Colosseum's: a Shadow Pokémon's nature isn't known till under three bars of its heart are left.)
     const natureShown = OrreHeart.natureShown(r);
-    const memo = (natureShown ? r.nature : "?????") + " nature." + (met && met.traded ? "\nMet in a trade." :
-      met ? "\nMet in " + (place || "a faraway place") + " at {LV}" + met.level + "." : "");
+    const memo = (natureShown ? r.nature : "?????") + " nature." + Party.metMemo(met, place);
     const ability = (window.ABILITIES[r.ability] || {}).name || r.ability;
     return {
       name: Party.displayName(r), species: Party.speciesName(r.species), dexNo: (DEX[Party.speciesName(r.species)] || dex).id,

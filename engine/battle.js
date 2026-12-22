@@ -76,7 +76,7 @@
 // slot that may take one and open the default (slot a first): choose
 // [null, { type: "switch", index }] to fill slot b instead; the rest stay
 // empty. Wild doubles (wild: true with two wild Pokémon):
-// a ball only while one wild Pokémon is left (canCatch), run as usual.
+// one ball per turn at a live wild target (canCatch), run as usual.
 //
 // Targeting follows moves.js `target`: normal/any/adjacentFoe (chosen; a
 // fainted foe is replaced by the other foe, a fainted ally by the foe opposite
@@ -118,10 +118,8 @@
 // (allAdjacentFoes / allAdjacent) hits all of them still standing, 0.75x
 // each. The wild ones have no allies (allyOf is null for everyone): Helping
 // Hand and the like fail. A fainted wild one isn't replaced (no bench); yours
-// is, as in a wild battle. Run as from any wild battle. No Ball while more
-// than one is left: choose refuses it with Battle.MANY_TO_AIM ("You can't
-// aim when there's more than one Pokémon!"); with one left, as usual. Exp.
-// for each one knocked out, as it faints.
+// is, as in a wild battle. Run as from any wild battle. One Ball per turn,
+// with a one-based target slot. A catch removes that foe and awards Exp.
 //
 // Tag battles (doubles only): a side may be two trainers, each with up to 3
 // Pokémon:  p1: { name: "Red", team: [...], partner: { name: "Leaf", team: [...] } }
@@ -182,8 +180,6 @@
   // (The letters of a side's active slots in the log: "p1a", "p2b", ...; a horde's five are p2a to p2e.)
   const SLOT_LETTERS = "abcde";
   const HORDE_SIZE = 5;
-  // (Throwing a Ball at a horde, or at two wild Pokémon, with more than one of them left.)
-  const MANY_TO_AIM = "You can't aim when there's more than one Pokémon!";
   const toID = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const normItem = (s) => String(s || "").toLowerCase().replace(/[\s_']+/g, "-");
   const E = (effectType, id, name) => ({ effectType, id, name: name || id });
@@ -596,7 +592,8 @@
       this.snagged = [];
       this.catchContext = opts.catchContext || {};
       this.runAttempts = 0;
-      this.caught = null;
+      this.caught = null; // The catch that ends the encounter.
+      this.earlierCatches = [];
       this.escaped = false;
       // "singles" (default), "doubles" (two active Pokémon a side) or "horde"
       // (X and Y's horde battles: your one against up to five wild Pokémon,
@@ -2244,8 +2241,9 @@
         if (forced) return r;
         r.trapped = this.isTrapped(mon);
         r.switches = r.trapped ? [] : side.bench(slot);
-        // (A ball only while one wild Pokémon is left, as in Gen 5+.)
-        r.canCatch = side.id === "p1" && ((this.wild && this.foesOf(mon).length === 1) || this.foesOf(mon).some((f) => this.snaggable(f)));
+        r.ballTargets = side.id === "p1" ? this.foesOf(mon)
+          .filter(f => this.wild || this.snaggable(f)).map(f => f.slot + 1) : [];
+        r.canCatch = r.ballTargets.length > 0 && !side.partial.some(c => c?.type === "ball");
         r.canCall = side.id === "p1" && !!mon.shadow;
         r.canRun = this.wild && side.id === "p1" && (!r.trapped || mon.item === "smoke-ball" || mon.hasAbility("Run Away"));
         return r;
@@ -2294,11 +2292,12 @@
           used.add(c.index);
           partial[slot] = { type: "switch", index: c.index };
         } else if (c.type === "ball") {
-          // (A horde, or wild doubles, with more than one left: no aiming at one of them.)
-          if (!a.canCatch && this.wild && this.foesOf(mon).length > 1) return { ok: false, error: MANY_TO_AIM };
-          if (!a.canCatch || ball) return err("You can't catch this Pokémon");
+          if (ball) return err("Only one Poké Ball per turn!");
+          if (!a.canCatch) return err("You can't catch this Pokémon");
+          const target = c.target ?? (a.ballTargets.length === 1 || !this.wild ? a.ballTargets[0] : null);
+          if (!a.ballTargets.includes(target)) return err("Choose a Pokémon to aim at.");
           ball = true;
-          partial[slot] = { type: "ball", ball: c.ball || "poke-ball" };
+          partial[slot] = { type: "ball", ball: c.ball || "poke-ball", target };
         } else if (c.type === "item") {
           const t = side.pokemon[c.target];
           // (Not the partner's Pokémon, nor one lying fainted in a slot.)
@@ -2935,11 +2934,10 @@
         && (mon.shadow || !mon.side.pokemon.some((p) => p.shadow)));
     }
 
-    throwBall(mon, ball) {
+    throwBall(mon, ball, slot) {
       const snagging = this.snag && !this.wild;
-      const target = snagging ? (this.doubles ? this.foesOf(mon) : [mon.side.foe.active]).find((f) => this.snaggable(f))
-        : this.doubles ? this.foesOf(mon)[0] : mon.side.foe.active;
-      if (!target || target.fainted) return;
+      const target = this.doubles ? mon.side.foe.actives[slot - 1] : mon.side.foe.active;
+      if (!target || target.fainted || (snagging && !this.snaggable(target))) return;
       if (this.ghost || this.noCatch) { this.add("-ghostdodge", mon.side.id, ball); return; }
       const ctx = this.catchContext;
       const result = window.Catching.attempt(
@@ -2950,12 +2948,19 @@
         () => this.random());
       this.add("-ball", mon.side.id, ball, target, result.shakes, result.caught ? "caught" : "");
       if (!result.caught) return;
-      if (snagging) {
-        // Snagged: out of its trainer's team (as if fainted, but no faint), and the battle goes on.
-        this.add("caught", target, ball, "snag");
+      if (snagging || (this.doubles && target.side.remaining > 1)) {
+        this.add("caught", target, ball, snagging ? "snag" : "continue");
         if (this.expEnabled) this.awardExp(target);
-        this.snagged.push(target);
-        target.hp = 0; target.fainted = true; target.snaggedAway = true; target.side.faintedThisTurn = true;
+        if (snagging) {
+          this.snagged.push(target);
+          target.snaggedAway = true;
+          target.side.faintedThisTurn = true;
+        } else {
+          // Preserve HP and status for the party before retiring this slot.
+          this.earlierCatches.push({ mon: { ...target }, ball });
+          target.caughtAway = true;
+        }
+        target.hp = 0; target.fainted = true;
         target.volatiles = {};
         this.queue = this.queue.filter((q) => q.mon !== target);
         this.checkWin();
@@ -3066,7 +3071,7 @@
         case "raidally": this.raidAllyMove(a.mon); break;
         case "residual": this.residual(); break;
         case "run": this.tryRun(a.mon); break;
-        case "ball": this.throwBall(a.mon, a.ball); break;
+        case "ball": this.throwBall(a.mon, a.ball, a.target); break;
         case "item": this.useItem(a.side, a.item, a.target, a.move); break;
         case "call": this.callMon(a.mon); break;
         default: break;
@@ -4318,7 +4323,6 @@
 
   Battle.PLATE_TYPES = PLATE_TYPES;
   Battle.Pokemon = Pokemon;
-  Battle.MANY_TO_AIM = MANY_TO_AIM;
   Battle.MEGA_MAP = () => { buildIndexes(); return MEGA_MAP; };
   window.Battle = Battle;
 })();

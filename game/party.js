@@ -345,7 +345,15 @@
     record.species = window.Damage.maskSpecies(record.species, record.item);
     record.ability = window.DEX[record.species].abilities[0];
   }
-  window.Party = { SHINY_ODDS, syncMask,
+  // Older captures may only have caughtDay. Don't invent their original level.
+  function metMemo(met, place) {
+    if (!met) return "";
+    if (met.traded) return "\nMet in a trade.";
+    const where = place ? " in " + place : "";
+    const when = Number.isInteger(met.level) && met.level > 0 ? " at {LV}" + met.level : "";
+    return where || when ? "\nMet" + where + when + "." : "";
+  }
+  window.Party = { SHINY_ODDS, metMemo, syncMask,
     CLOAKS, STAT_KEYS, types, create, maxPp, trainedIvs, stats, maxHp, speciesName, displayName, form, alcremieCream, teraType, isFainted, isEgg, canFight, displayNameOrEgg, toBattleSet, friendshipOpts, adjustFriendship,
     syncFromBattle, caught, heal, teachMove, canLearnMachine, knowsMove, movesLearnedAt, expProgress
   };
