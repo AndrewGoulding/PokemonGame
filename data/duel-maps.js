@@ -221,3 +221,6 @@ for (const [map, y, xs] of [
 for (const exit of WORLD_MAPS.SC_37.warps) {
   if (exit.map === "SC_20") exit.warp = 2;
 }
+
+// The arena's south stairs return to the Domino map.
+WORLD_MAPS.SC_57.triggers.push({x:7,y:7,script:"Domino_WorldMap"});

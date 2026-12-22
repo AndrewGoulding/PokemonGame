@@ -14,9 +14,9 @@ window.KameScreen = (() => {
     y.tokens ||= {};
     const setup=()=>CardShop.setup({money:()=>y.dp,sets:YUGIOH_SETS});
     setup();
-    const keeper=player.flags.duelSolomonTaken ? "Yugi" : "Grandpa";
-    if (!y.gotPackTokens && player.flags.duelSolomonTaken) {
-      await CardShop.say("Yugi: Grandpa left you these 10 Pack Tokens. Pick out some packs!");
+    const keeper=Realms.clerkOnDuty(player.flags) ? "Clerk" : "Grandpa";
+    if (!y.gotPackTokens && Realms.clerkOnDuty(player.flags)) {
+      await CardShop.say("Clerk: Solomon left you these 10 Pack Tokens. Pick out some packs!");
       KameGame.welcome(y);
     } else if (!y.gotPackTokens) {
       // (the first time: 10 Pack Tokens, a booster pack of your choice each, to build your first deck from)

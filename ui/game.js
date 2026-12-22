@@ -3552,6 +3552,17 @@
         await realmWarp(down ? TIME_MACHINE.under : TIME_MACHINE.street);
       return;
     }
+    if (script === "Domino_Kaiba" && player.flags.duelSolomonHome) {
+      if (!await confirm("Duel Seto Kaiba?")) return;
+      const result=await duelActivity("match",YUGIOH_DUELISTS.kaiba);
+      if (Realms.finishKaibaDuel(player.flags,result)) {
+        await say(["Chapter 2: The Tournament Finals",
+          "Joey: {PLAYER}! The finals are starting! Meet us at the Tournament Arena!",
+          "Tournament Arena is now on your Domino City map."]);
+        await persist();
+      }
+      return;
+    }
     if (script === "Domino_WorldMap") return dominoMap();
     if (script === "SacredCards_Fountain" || script === "SacredCards_BackToTown") return duelDestinations();
     if (script === "KameGame_Grandpa") return duelActivity("kame");
@@ -3625,7 +3636,8 @@
   const DOMINO_PLACES = [
     { map: "DH_00", name: "Domino High School", x: 44, y: 57, arrive: { x: 7, y: 8, facing: "up" }, maps: /^DH_/ },
     { map: "RD_06", name: "Kame Game Shop", x: 106, y: 69, arrive: { x: 13, y: 6, facing: "left" }, maps: /^RD_0[67]$/ },
-    { map: "SC_22", unlock: "duelKaibaCorp", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 7, y: 8, facing: "up" }, maps: /^SC_(22|23|40|41)$/ }
+    { map: "SC_22", unlock: "duelKaibaCorp", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 7, y: 8, facing: "up" }, maps: /^SC_(22|23|40|41)$/ },
+    { map: "SC_57", unlock: "duelTournament", name: "Tournament Arena", x: 106, y: 18, arrive: {x:7,y:6,facing:"up"}, maps: /^SC_57$/, preview:"assets/world/maps/SC_57.png" }
   ];
   async function dominoMap({viewOnly=false}={}) {
     const loc = player.location, PLACES = DOMINO_PLACES.filter(p=>!p.unlock || player.flags[p.unlock]);
@@ -3643,7 +3655,7 @@
     const draw = () => {
       const p = PLACES[at];
       scene.querySelector(".dm-cursor").setAttribute("style", spot(p.x, p.y - 10));
-      scene.querySelector(".dm-pic").src = "assets/town-map/domino-" + p.map + ".png";
+      scene.querySelector(".dm-pic").src = p.preview || "assets/town-map/domino-" + p.map + ".png";
       scene.querySelector(".dm-name").textContent = p.name;
     };
     draw();
@@ -3658,13 +3670,18 @@
     if (viewOnly) return;
     if (selected < 0 || selected === here) {
       if (WORLD_MAPS[loc.map].triggers.some(t=>t.x===loc.x && t.y===loc.y && (t.script==="Domino_WorldMap" || (loc.map==="RD_06" && t.script==="SacredCards_BackToTown")))) {
-        const dir=loc.y===0?"down":loc.y===9?"up":loc.x===0?"right":"left";
+        const dir=loc.y===0?"down":loc.y===9 || loc.map==="SC_57"?"up":loc.x===0?"right":"left";
         await Overworld.act([{who:"player",moves:["walk_"+dir]}]);
       }
       return;
     }
     const to=PLACES[selected];
     await realmWarp({map:to.map,...to.arrive});
+    const f=player.flags;
+    if (to.map==="SC_22" && !f.duelSolomonHome) await DominoStory.tower(f,say);
+    else if (to.map==="SC_57" && !f.duelFinalsSeen) await DominoStory.finals(f,say);
+    else return;
+    await persist();
   }
 
   async function startMenu() {
@@ -4759,6 +4776,7 @@
   }
 
   function extraPeople(map) {
+    if (map==="SC_22" && player.flags.duelSolomonHome) return [DominoStory.kaiba];
     const out = megaStoneBalls(map).concat(OLD_GAME_BALLS.filter((b) => b.map === map), isHoenn(map) ? hoennDecor.overlay(map).people : [], map === PYRAMID_FLOOR ? pyramidPeople() : []);
     if(window.TeamFashion&&TeamFashion.vendors.some(v=>v.map===map&&TeamFashion.unlocked(player,v.id))){const present=(WORLD_MAPS[map]?.people||[]).flatMap(a=>{const v=visible(a,map);return v?[v===true?a:{...a,...v}]:[];});out.push(...TeamFashion.people(map,player,out,present));}
     // Sinnoh's Centers are single-floor, so Jubilife hosts him by the lobby.

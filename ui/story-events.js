@@ -5,8 +5,8 @@
 
   function create(env) {
     function visible(person, map) {
-      if (person.script==="KameGame_Grandpa" && env.player.flags.duelSolomonTaken)
-        return {sprite:"rd_yugi"};
+      if (person.script==="KameGame_Grandpa" && Realms.clerkOnDuty(env.player.flags))
+        return {sprite:"rd_person_080"};
       const team=window.TeamFashion?.visible(person,env.player);if(team!==undefined)return team;
       const paldea=env.paldeaStory?.visible(person);if(paldea!==undefined)return paldea;
       const galar=env.galarStory?.visible(person);if(galar!==undefined)return galar;
@@ -2125,6 +2125,7 @@
     // ---------- Exploring ----------
 
     function special(script) {
+      if (script==="Domino_Kaiba") return true;
       if (script==="enter:RD_07") return !!env.player.flags.duelInvited && !env.player.flags.duelSolomonTaken;
       // Every Paldea story NPC uses sv: scripts. Without registering this
       // prefix here, the overworld's interaction layer treats the character as

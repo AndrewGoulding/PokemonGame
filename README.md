@@ -31,8 +31,14 @@ manhole outside Kame Game and the underground Time Machine.
 Defeat Yugi, Téa, Tristan and Joey at Domino High in any order. Yugi
 invites you to Kame Game after the fourth distinct win. Walk into the
 shop to see Kaiba make his offer for the Blue-Eyes White Dragon. After
-Solomon is abducted, Yugi covers the counter and Kaiba Corporation
-opens on the map. Battle City and the other destinations remain locked.
+Solomon is abducted, a clerk covers the counter and Kaiba Corporation
+opens on the map. Visit it to watch Yugi challenge Kaiba. Solomon returns
+to the shop after Yugi wins. Talk to Kaiba at the right of the entrance
+to duel him whenever you like.
+
+Finish a duel against Kaiba to open the Tournament Arena. Wins, losses
+and draws count. Conceding does not. Watch Weevil and Rex in the finals,
+then walk down the center stairs to return to the map. Battle City stays locked.
 School duels are repeatable. Save from the Start menu to keep your progress.
 
 Start → Map lets you browse Domino City with the arrows. Press A, B or

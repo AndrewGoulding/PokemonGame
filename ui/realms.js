@@ -154,3 +154,91 @@ window.RealmScreen = (() => {
   }
   return {open};
 })();
+
+// Spectator scenes use the overworld actors and the same card sheets as the duel field.
+window.DominoStory = (() => {
+  const actor = (sprite,x,y,facing) => ({sprite,x,y,width:32,height:32,frames:9,
+    localId:sprite,movement:"face_"+facing});
+  const kaiba = {...actor("rd_kaiba",9,5,"left"),script:"Domino_Kaiba",id:90};
+  function guest(sprite,x,y,facing) {
+    Overworld.addObject(sprite,{x,y,facing},actor(sprite,x,y,facing));
+  }
+  async function speech(name,x,y,text,cards=[]) {
+    Screen.say("");
+    const layer=document.createElement("div");
+    layer.className="duel-speech";
+    const bubble=document.createElement("div");
+    bubble.className="duel-bubble";
+    bubble.setAttribute("role","status");
+    bubble.style.bottom=(100-(y*16-8)/192*100)+"%";
+    bubble.style.setProperty("--speaker",((x+.5)*100/15-10)/.8+"%");
+    const title=document.createElement("strong");
+    title.textContent=name;
+    bubble.append(title,text);
+    layer.append(bubble);
+    const C=YUGIOH_CARDS;
+    for (const card of cards) {
+      const no=DuelMonsters.numberOf(card), k=no%C.perSheet;
+      const pic=document.createElement("canvas");
+      pic.width=pic.height=80;
+      pic.setAttribute("aria-label",card);
+      const sheet=new Image();
+      sheet.onload=()=>pic.getContext("2d").drawImage(sheet,k%C.across*80,Math.floor(k/C.across)*80,80,80,0,0,80,80);
+      sheet.src="assets/yugioh/cards/"+String(Math.floor(no/C.perSheet)).padStart(2,"0")+".png";
+      layer.append(pic);
+    }
+    document.querySelector(".screen").append(layer);
+    try {
+      window.GameAudio?.se?.("se_select");
+      await Screen.waitForA();
+    } finally { layer.remove(); }
+  }
+
+  async function tower(f,say) {
+    guest("rd_yugi",5,5,"right");
+    guest("rd_kaiba",9,5,"left");
+    await Overworld.act([{who:"player",moves:["walk_up","walk_up"]}]);
+    await say("Yugi: Where's my grandpa, Kaiba? Let him go!");
+    const yugi=(line,cards)=>speech("Yugi",5,5,line,cards);
+    const rival=(line,cards)=>speech("Kaiba",9,5,line,cards);
+    await rival("Beat me and he walks out of here with you.");
+    await yugi("Then deal. I'm using Grandpa's deck!");
+    await rival("Blue-Eyes White Dragon! Attack!",["Blue-Eyes White Dragon"]);
+    await yugi("I discard Kuriboh. Your attack deals no damage!",["Kuriboh"]);
+    await rival("One turn bought you nothing. What could you possibly draw?");
+    await yugi("The left arm! That's the fifth piece!",["Left Arm of the Forbidden One"]);
+    await yugi("Exodia, obliterate!",["Right Leg","Right Arm","Exodia","Left Arm","Left Leg"].map(part=>part==="Exodia"?"Exodia the Forbidden One":part+" of the Forbidden One"));
+    await Overworld.shake(8,{x:2,y:1});
+    await rival("Exodia... You actually did it. I lost.");
+    guest("rd_grandpa",7,3,"down");
+    await Overworld.act([{who:"rd_grandpa",moves:["walk_down","walk_down"]}]);
+    await say(["Yugi wins the duel!","Solomon: I knew you'd take good care of my deck, Yugi. Let's go home.",
+      "Kaiba: {PLAYER}, you came all this way. Come talk to me when you're ready to duel."]);
+    f.duelSolomonHome=true;
+    Overworld.refreshPeople();
+  }
+
+  async function finals(f,say) {
+    guest("rd_yugi",6,6,"up");
+    guest("rd_joey",8,6,"up");
+    guest("rd_tea",5,6,"up");
+    guest("sc_person_49",9,6,"up");
+    guest("rd_weevil",6,4,"right");
+    guest("rd_rex",8,4,"left");
+    await say(["Joey: Over here, {PLAYER}! We saved you a seat!",
+      "Téa: It's the final! Weevil Underwood against Rex Raptor.",
+      "Tristan: Rex has been tearing through Weevil's insects. There's only one cocoon left!"]);
+    await speech("Rex",8,4,"Two-Headed King Rex! Crack that cocoon!",["Two-Headed King Rex"]);
+    await speech("Weevil",6,4,"Too late! My Great Moth just hatched!",["Great Moth"]);
+    await speech("Rex",8,4,"My dinosaur! That was the last of my Life Points!");
+    await say("Announcer: Your new tournament champion is Weevil Underwood!");
+    await Overworld.act(["rd_weevil","rd_rex"].map(who=>({who,moves:["walk_down","face_down"]})));
+    await speech("Weevil",6,5,"Weevil Underwood. You and your friends picked the best seats to watch me win!");
+    await speech("Rex",8,5,"I'm Rex Raptor. Enjoy that trophy, Weevil. I'll be back for it.");
+    await say(["Yugi: I'm Yugi. This is {PLAYER}, and these are Joey, Téa and Tristan.",
+      "Rex: You duel too, {PLAYER}? Next time, I want to see what you're playing."]);
+    f.duelFinalsSeen=true;
+    Overworld.refreshPeople();
+  }
+  return {kaiba,tower,finals};
+})();

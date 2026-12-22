@@ -240,3 +240,17 @@ for (const last of ["yugi","tea","tristan","joey"]) {
   assert(f.duelInvited && !f.duelKaibaCorp);
   assert(!Realms.schoolResult(f,last,{winner:0}));
 }
+
+for(const winner of [-1,0,1]) {
+  const f={duelSolomonTaken:true};
+  assert(Realms.clerkOnDuty(f));
+  assert(!Realms.finishKaibaDuel(f,{winner}));
+  f.duelSolomonHome=true;
+  assert(!Realms.clerkOnDuty(f));
+  assert(!Realms.finishKaibaDuel(f));
+  assert(!Realms.finishKaibaDuel(f,{winner:1,reason:"conceded"}));
+  assert(!f.duelTournament);
+  assert(Realms.finishKaibaDuel(f,{winner,reason:"lp"}));
+  assert(f.duelTournament);
+  assert(!Realms.finishKaibaDuel(f,{winner,reason:"lp"}));
+}

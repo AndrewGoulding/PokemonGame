@@ -41,7 +41,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert(await s.eval(()=>Save.write(Game.player).ok));
     await s.page.reload();await s.boot();
     assert((await s.player()).flags.duelKaibaCorp);
-    assert.deepEqual(await s.eval(()=>Overworld.debugPeople().people.map(p=>p[3])),["rd_yugi"]);
+    assert.deepEqual(await s.eval(()=>Overworld.debugPeople().people.map(p=>p[3])),["rd_person_080"]);
     await s.press("m");await s.wait(450);await s.press("ArrowDown");await s.press("z");
     await s.page.waitForSelector(".domino-map");
     assert.equal(await s.eval(()=>document.querySelectorAll(".dm-marker").length),3);
@@ -49,14 +49,14 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.eval(()=>Overworld.teleport({map:"RD_06",x:8,y:5,facing:"up"}));
     await s.walk("up",1);
     await s.page.waitForFunction(()=>Overworld.position().map==="RD_07" && Overworld.idle(),null,{timeout:8000});
-    assert.deepEqual(await s.eval(()=>Overworld.debugPeople().people.map(p=>p[3])),["rd_yugi"]);
+    assert.deepEqual(await s.eval(()=>Overworld.debugPeople().people.map(p=>p[3])),["rd_person_080"]);
     await s.eval(()=>{
       const say=CardShop.say;
       CardShop.say=text=>{window.greeting=String(text);return say(text);};
       return Overworld.teleport({map:"RD_07",x:5,y:5,facing:"up"});
     });
     await s.press("z");
-    await s.page.waitForFunction(()=>window.greeting?.startsWith("Yugi:"),null,{timeout:8000});
+    await s.page.waitForFunction(()=>window.greeting?.startsWith("Clerk:"),null,{timeout:8000});
     console.log("Invitation, Kame Game scene and saved Kaiba unlock passed.");
   } catch(e){await s.shot("failure");console.error(s.errors,e);process.exitCode=1;}
   finally {await s.close();}

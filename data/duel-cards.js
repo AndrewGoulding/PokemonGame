@@ -49,6 +49,18 @@ window.YUGIOH_DUELISTS = {
     deck: ["Cyber Commander", "Ground Attacker Bugroth", "Cannon Soldier", "Mechanicalchaser", "Launcher Spider", "Robotic Knight", "Blast Juggler", "Slot Machine",
       "Machine King", "Barrel Dragon", "Steel Ogre Grotto #1", "Steel Ogre Grotto #2", "Limiter Removal", "Machine Conversion Factory", "Fissure", "Trap Hole",
       "Mirror Force", "Raigeki", "Dark Hole", "Monster Reborn", "Pot of Greed", "Big Bang Shot", "Megamorph"] },
+  kaiba: { name: "Seto Kaiba", deck: [
+    "Blue-Eyes White Dragon", "Blue-Eyes White Dragon", "Blue-Eyes White Dragon",
+    "Vorse Raider", "Vorse Raider", "Battle Ox", "Battle Ox", "Spear Dragon", "Spear Dragon",
+    "Lord of D.", "Lord of D.", "Kaiser Sea Horse", "Kaiser Sea Horse", "Judge Man",
+    "La Jinn the Mystical Genie of the Lamp", "La Jinn the Mystical Genie of the Lamp",
+    "Saggi the Dark Clown", "Ryu-Kishin Powered", "Ryu-Kishin Powered", "Hyozanryu",
+    "The Dragon Dwelling in the Cave", "Luster Dragon", "Luster Dragon", "Enraged Battle Ox",
+    "The Flute of Summoning Dragon", "The Flute of Summoning Dragon", "Cost Down", "Enemy Controller",
+    "Monster Reborn", "Dark Hole", "Change of Heart", "Polymerization", "Polymerization",
+    "Dragon's Gunfire", "Negate Attack", "Negate Attack", "Ring of Destruction",
+    "Trap Hole", "Trap Hole", "Mystical Space Typhoon", "Blue-Eyes Ultimate Dragon"
+  ] },
   // (Domino High's three other pupils: each a deck from the few boosters they've opened, YUGIOH_SETS's; ui/game.js's boosterDeck)
   classmates: { name: "Student", win: "Ha! I knew my deck was good!", lose: "Aw, you win. Here, take these cards.", ask: "Want to duel? I just opened some\nnew packs!" }
 };
