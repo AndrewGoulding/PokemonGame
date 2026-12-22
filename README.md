@@ -6,8 +6,13 @@ no build step and no dependencies.
 
 ## Realm Hub
 
-Open **Start → Realm Hub** in the Pokémon overworld. Walk directly below a
-doorway and press A. The left portal returns you to your exact Pokémon location.
+After choosing your starter, walk west through the gap in Pallet Town’s
+trees. Follow the path south to the scientist’s clearing. Face the Time
+Machine from below, press A, and choose **Travel**. The machine also offers
+**Change Look** for hair, skin and eye colors.
+
+In the Realm Hub, walk directly below a doorway and press A.
+The left portal returns you to the Time Machine beside Pallet Town.
 The center portal leads to Duel Monsters. The shopkeeper at the right doorway
 exchanges Pokédollars and Duel Points in either direction at 1 to 1. Adjust
 the amount with the arrows or press Start for the maximum, then confirm.

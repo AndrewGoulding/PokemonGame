@@ -1,6 +1,21 @@
 "use strict";
 const assert=require("node:assert/strict");
 require("./browser/lib").loadHeadless();
+const lane="PalletTown_TimeMachine";
+for (const y of [12,13]) {
+  const west=World.step({map:"PalletTown",x:0,y},"left");
+  assert(west.ok && west.map===lane && west.x===13 && west.y===y);
+  const east=World.step(west,"right");
+  assert(east.ok && east.map==="PalletTown" && east.x===0 && east.y===y);
+}
+const machineSave=Player.create("LANA");
+machineSave.location={map:lane,x:3,y:17,facing:"down"};
+machineSave.realms.visited=true;
+Realms.enter(machineSave,"hub");
+const restored=Player.load(JSON.parse(Player.serialize(machineSave))).player;
+assert.deepEqual(restored.location,machineSave.location);
+assert(restored.realms.visited);
+assert.equal(restored.realms.area,"hub");
 const old=Player.create("TEST");
 delete old.realms;
 const p=Player.load(old).player,r=p.realms;

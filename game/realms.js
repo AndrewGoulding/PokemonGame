@@ -49,6 +49,7 @@ window.Realms = (() => {
     }
     const result={area,x:valid?raw.x:spawn(area).x,y:valid?raw.y:spawn(area).y,trunk,
       dp:Number.isSafeInteger(raw?.dp) && raw.dp>=0 ? Math.min(Player.MAX_MONEY,raw.dp) : 0};
+    if(raw?.visited)result.visited=true;
     DuelClub.restore(result,raw);
     return result;
   }

@@ -2,9 +2,10 @@ window.RealmScreen = (() => {
   "use strict";
   const gold="#ffda83",mint="#7ff5dd",ink="#10172e",white="#fff8e3";
   const moves={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
-  async function open(canvas,p,save) {
+  async function open(canvas,p,save,arriving) {
     const r=p.realms,g=canvas.getContext("2d"),D=QuickDuel;
     let mode="walk",cursor=0,notice="",amount=1,toDP=true,duel,guard=false;
+    if(arriving)notice="You've arrived at the Realm Hub,\nthe place between the realms!";
     const rect=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
     function text(s,x,y,color=white,size=7,align="center",width=228) {
       g.fillStyle=color;g.font="bold "+(size*2)+"px sans-serif";g.textAlign=align;
@@ -162,6 +163,7 @@ window.RealmScreen = (() => {
     function draw() {
       world(performance.now());
       if(mode!=="walk")rect(0,0,240,192,"#07081c99");
+      if(mode==="return")list("Step through the portal?",["Yes","No"],"Beyond it lies the Pokémon realm…");
       if(mode==="menu")list("Menu",menu(),"A  Select     B  Back");
       if(mode==="exchange")list("Exchange  •  1 for 1",["Pokédollars to DP","DP to Pokédollars"],"₽ "+p.money+"      "+r.dp+" DP");
       if(mode==="amount"){
@@ -215,6 +217,7 @@ window.RealmScreen = (() => {
         const site=Realms.nearby(r);
         if(k!=="a"||!site)return;
         if(site.id==="exchange"||site.id==="trunk")change(site.id);
+        else if(site.id==="pokemon" && p.location.map==="PalletTown_TimeMachine")change("return");
         else if(site.id==="arena")change("rivals");
         else {Realms.enter(p,site.id);facing="down";}
         return;
@@ -242,6 +245,9 @@ window.RealmScreen = (() => {
       if(k==="up"||k==="down")cursor=(cursor+count+(k==="down"?1:-1))%count;
       if(k!=="a")return;
       switch(mode){
+        case "return":
+          if(!cursor)Realms.enter(p,"pokemon");
+          change("walk");break;
         case "menu":{
           const selected=menu()[cursor];
           if(selected==="Save"){

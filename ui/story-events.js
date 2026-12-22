@@ -291,6 +291,7 @@
         return;
       }
       const script = (ev.person || ev.sign || ev.trigger).script;
+      if (script?.startsWith("TimeMachine_EventScript_")) return env.timeMachine(script);
       const f = env.player.flags;
       // (Orre: an e-mail due as you come in, Colosseum's: special() below found it, game/orre-mail.js.)
       if (ev.trigger && /^(arrive|enter):/.test(script || "") && env.orreMailWaiting) { await env.orreMail(); return; }

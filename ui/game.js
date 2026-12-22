@@ -94,6 +94,7 @@
     get SILPH_RIVAL_TEAM() { return SILPH_RIVAL_TEAM; },
     get SILPH_WORKERS() { return SILPH_WORKERS; },
     get SPECIAL() { return SPECIAL; },
+    timeMachine,
     get STAGE_TWO() { return STAGE_TWO; },
     get STARTER_BALLS() { return STARTER_BALLS; },
     get STARTER_LEVEL() { return STARTER_LEVEL; },
@@ -3414,8 +3415,67 @@
     if (reason) await say(reason);
     else GbaMenus.se();
   }
-  function visitRealms() {
-    return RealmScreen.open($("#overlay-full"),player,()=>{ tick(); savePromptAt=player.playTimeMs; return Save.write(player); });
+  async function machineMirror() {
+    const original = player.appearance;
+    const appearance = player.appearance = {...original};
+    for (const part of ["hair", "skin", "eyes"]) {
+      const table = CharacterStyle[part.toUpperCase()], keys = Object.keys(table);
+      const index = await multichoice("Choose your " + part + " color.", 20, 1,
+        keys.map(k => table[k].name), { width: 9, shown: 7,
+          cursor: Math.max(0, keys.indexOf(appearance[part])),
+          onMove: i => { appearance[part] = keys[i]; } });
+      if (index < 0) { player.appearance = original; return; }
+      appearance[part] = keys[index];
+    }
+    if (!await confirm("Keep this look?")) player.appearance = original;
+  }
+
+  async function timeMachine(script) {
+    const ready = player.flags.starter || player.realms.visited;
+    if (script === "TimeMachine_EventScript_Sign") return say("TIME MACHINE\nTravel beyond the Pokémon realm!");
+    if (script === "TimeMachine_EventScript_Scientist") {
+      if (player.realms.visited) return say(["Scientist: Welcome back! How was\nthe Realm Hub?", "The golden portal there leads to\nthe Duel Monsters realm!"]);
+      return say(["Scientist: Ah, a visitor! This is my\nTime Machine.",
+        "Every Pokémon and every region you\nknow lies in one realm: the\nPokémon realm.",
+        "But there are other realms out\nthere, worlds all their own!",
+        "My machine travels beyond time\nto the Realm Hub, the place\nbetween them all."].concat(ready ?
+          ["Step inside whenever you like!", "From the Realm Hub, the red portal\nbrings you back here."] :
+          ["It's no place to go alone, though.\nCome back with a Pokémon partner!"]));
+    }
+    if (!ready) return say(["It's a strange machine with a clock\non its dome.", "Its door won't open."]);
+    await say("It's the Time Machine!\nIts door glows with a strange light.");
+    const choice = await multichoice("What will you do?", 17, 6, ["Travel", "Change Look", "Leave"]);
+    if (choice === 1) return machineMirror();
+    if (choice !== 0 || !await confirm("Step inside and travel beyond\nthe Pokémon realm?")) return;
+    Screen.say("");
+    Overworld.setAvatar("walk");
+    await Overworld.fadeToBlack();
+    music(null);
+    await machineTravel(["The Time Machine whirs to life…", "The years spin past in a blur\nof light…", "Beyond time itself, the machine\ncomes to rest."]);
+    Realms.enter(player,"hub");
+    player.realms.visited = true;
+    await visitRealms(true);
+    await Overworld.teleport(player.location);
+    await say("You're back in the Pokémon realm,\nbeside Pallet Town.");
+  }
+
+  async function machineTravel(lines) {
+    sfx("se_warp_in");
+    for (const line of lines) await GbaMenus.blackScreen($("#overlay"), line);
+    $("#overlay").classList.add("hidden");
+  }
+
+  async function visitRealms(arriving = false) {
+    music("dp_spear_pillar");
+    await RealmScreen.open($("#overlay-full"), player, () => {
+      tick(); savePromptAt = player.playTimeMs; return Save.write(player);
+    }, arriving);
+    // Older saves made through the former menu shortcut retain their return map.
+    if (player.location.map === "PalletTown_TimeMachine") {
+      player.location = {map:"PalletTown_TimeMachine", x:3, y:17, facing:"down"};
+      await machineTravel(["You step into the red light…", "Time and space twist around you…", "…and settle back into place."]);
+    }
+    music(WORLD_MAPS[player.location.map].music);
   }
 
   async function startMenu() {
@@ -3446,7 +3506,6 @@
       // Symbols and the battle recorded on it; opened from your name, as the Trainer Card is.)
       const pass = isHoenn(player.location.map) && hoenn.flag("FLAG_SYS_FRONTIER_PASS");
       items.push({ key: "card", label: player.name, help: pass ? "Check your FRONTIER PASS: your Trainer Card,\nBattle Points, Symbols and recorded battle." : undefined });
-      if (!safari && !contest && !pyramid) items.push({key:"hub",label:"Realm Hub",help:"Visit the portals and exchange counter.\nReturn here through the Pokémon portal."});
       if (!safari && !contest) items.push({ key: "save", label: "Save" });
       items.push({ key: "option", label: "Option" }, { key: "exit", label: "Exit" });
       for (const it of items) it.help = it.help || START_HELP[it.key];
@@ -3455,7 +3514,6 @@
       startCursor = r.cursor;
       const v = r.key;
       if (v === "exit") return;
-      if (v === "hub") { Realms.enter(player,"hub"); await visitRealms(); return; }
       if (v === "dexnav") {
         if (await DexNavScreen.open($("#overlay"), player, dexNavBlock())) return;
         continue;
@@ -3767,6 +3825,7 @@
       "PhenacCity_PokemonCenter_1F_EventScript_Nurse"
     ]).concat(Object.keys(BRAILLE_SIGNS)).concat(League.ROOMS.map((r) => "enter:" + r.map), ["enter:" + League.HALL_OF_FAME]).concat(ROUTE23_BADGES.slice(1).flatMap((b) => ["", "Trigger"].map((t) => "Route23_EventScript_" + b + "BadgeGuard" + t))).concat([1, 2, 3, 4, 5, 6].flatMap((n) => ["Left", "Right"].map((s) => "CinnabarIsland_Gym_EventScript_Quiz" + n + s))).concat(CYCLING_ROAD_GATES.flatMap((g) => ["Top", "MidTop", "Mid", "MidBottom", "Bottom"].map((k) => g + "_EventScript_NeedBikeTrigger" + k))));
 
+  for (const id of ["Machine","Sign","Scientist"]) SPECIAL.add("TimeMachine_EventScript_"+id);
   for (const d of RaidDens.DENS) SPECIAL.add(d.script);
   // (Realgam Tower's Admins, Orre's: realgamAdmin(); the door on to its Colosseum, realgamDoor().)
   for (const a of Orre.REALGAM_ADMINS) SPECIAL.add(a.script);
@@ -11746,6 +11805,7 @@
   let gymCans = null, ticketChecked = false;
   // Which of a map's patches (WORLD_MAPS[..].patches) are on now.
   function mapPatches(map) {
+    if (map === "PalletTown") return ["timegap"];
     const f = player.flags;
     const sinnoh = Sinnoh.patches(map, player); if (sinnoh) return sinnoh;
     if (map === GOLDENROD_SWITCHES) return goldenrodSw.open.map((n) => "open" + n);
