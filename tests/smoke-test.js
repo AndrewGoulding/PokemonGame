@@ -2173,7 +2173,19 @@ if (WORLD_MAPS.CherrygroveCity && WORLD_MAPS.CherrygroveCity.region === "johto")
   assert.strictEqual(E.PICKUP.length, 10);
   for (const row of E.PICKUP) { assert.strictEqual(row.reduce((a, [, p]) => a + p, 0), 100); for (const [it] of row) assert(ITEMS[it], it); }
   assert.strictEqual(E.pickupItem(1, () => 0), "potion");
-  assert.strictEqual(E.pickupItem(100, () => 0), "full-restore");
+  assert.strictEqual(E.pickupItem(100, () => 0), "max-potion");
+  // Count every 1% slot at every level, including both sides of each threshold.
+  for (let level = 1; level <= 100; level++) {
+    const counts = {};
+    for (let i = 0; i < 100; i++) {
+      const item = E.pickupItem(level, () => (i + 0.5) / 100);
+      counts[item] = (counts[item] || 0) + 1;
+    }
+    assert.deepStrictEqual(counts, Object.fromEntries(E.PICKUP[Math.floor((level - 1) / 10)]));
+    assert.strictEqual(counts["bottle-cap"] || 0, level >= 71 ? 1 : 0);
+    assert.strictEqual(counts["sun-stone"] || 0, [0,3,3,5,5,7,7,7,10,12][Math.floor((level - 1) / 10)]);
+    assert.strictEqual(counts["moon-stone"], counts["sun-stone"]);
+  }
   const z = Party.create("Zigzagoon", 12); z.ability = "Pickup"; z.item = "";
   assert.deepStrictEqual(E.pickup([z], () => 0.5), []);
   assert.strictEqual(E.pickup([z], () => 0.05).length, 1);

@@ -4007,9 +4007,9 @@ node tools/build-sinnoh.js <path to the Essentials project>
   Suction Cups would make fish bite more often, but every cast here bites.)
   **Pickup** gives each empty-handed party Pokémon with the ability a 10%
   chance to find and silently hold an item after a non-Safari battle you
-  didn't lose. The item depends on its level. The game uses a custom
-  Scarlet and Violet-style table in `Encounters.PICKUP`. Only the Lv. 1–10
-  row has been checked against Serebii. Thief and
+  didn't lose. The item depends on the Pokémon's level and follows
+  [Serebii's Scarlet and Violet Pickup table](https://www.serebii.net/scarletviolet/pickup.shtml)
+  for levels 1–100. Thief and
   Covet can take it, a Berry gets eaten, and caught, it keeps what it still
   holds. Knock one out and it drops what it was still holding, which goes in
   your Bag (this game's own: "The wild … dropped a …!"). The legendaries

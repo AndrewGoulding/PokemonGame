@@ -152,22 +152,40 @@
     return record;
   }
 
-  // Pickup, as Scarlet and Violet have it: after a battle, each of your
-  // Pokémon with Pickup that holds nothing has a one-in-ten chance of picking
-  // up an item, by its level. (Only the first row, Lv. 1-10, is checked against
-  // Serebii's; the others are this game's own rendering of theirs, to be checked.)
-  const PICKUP = [
-    [["potion", 35], ["tiny-mushroom", 20], ["super-potion", 15], ["poke-doll", 10], ["full-heal", 10], ["revive", 3], ["hyper-potion", 3], ["ether", 1], ["big-mushroom", 3]],   // (Lv. 1-10: Serebii's, checked)
-    [["full-heal", 20], ["super-potion", 20], ["potion", 15], ["big-mushroom", 15], ["tiny-mushroom", 10], ["hyper-potion", 7], ["ether", 5], ["revive", 4], ["nugget", 3], ["rare-candy", 1]],
-    [["full-heal", 20], ["super-potion", 15], ["hyper-potion", 15], ["big-mushroom", 10], ["ether", 10], ["revive", 10], ["max-ether", 8], ["nugget", 6], ["max-potion", 5], ["rare-candy", 1]],
-    [["full-heal", 20], ["hyper-potion", 20], ["super-potion", 10], ["big-mushroom", 10], ["revive", 10], ["max-ether", 10], ["nugget", 8], ["max-potion", 7], ["rare-candy", 3], ["pp-up", 2]],
-    [["hyper-potion", 20], ["full-heal", 15], ["max-potion", 15], ["revive", 10], ["max-ether", 10], ["big-mushroom", 10], ["nugget", 8], ["elixir", 7], ["rare-candy", 3], ["pp-up", 2]],
-    [["max-potion", 20], ["hyper-potion", 15], ["full-heal", 15], ["max-ether", 10], ["revive", 10], ["elixir", 10], ["nugget", 8], ["full-restore", 5], ["rare-candy", 4], ["pp-up", 3]],
-    [["max-potion", 20], ["full-restore", 15], ["full-heal", 10], ["max-ether", 10], ["revive", 10], ["elixir", 10], ["nugget", 10], ["max-revive", 5], ["rare-candy", 5], ["pp-up", 5]],
-    [["full-restore", 20], ["max-potion", 15], ["elixir", 15], ["max-revive", 10], ["revive", 10], ["nugget", 10], ["max-elixir", 5], ["pp-max", 5], ["rare-candy", 5], ["pp-up", 5]],
-    [["full-restore", 25], ["max-revive", 15], ["elixir", 10], ["max-elixir", 10], ["max-potion", 10], ["nugget", 10], ["pp-max", 5], ["rare-candy", 5], ["pp-up", 5], ["big-mushroom", 5]],
-    [["full-restore", 25], ["max-revive", 15], ["max-elixir", 15], ["nugget", 15], ["rare-candy", 10], ["elixir", 5], ["pp-up", 5], ["pp-max", 5], ["max-potion", 5]]
-  ];
+  // Scarlet and Violet Pickup percentages after a successful activation.
+  // https://www.serebii.net/scarletviolet/pickup.shtml
+  // Each column covers ten levels, starting with 1–10 and ending with 91–100.
+  const pickupRates = {
+    "potion":         [35, 10,  0,  0,  0,  0,  0,  0,  0,  0],
+    "super-potion":   [15, 15, 15, 10,  0,  0,  0,  0,  0,  0],
+    "poke-doll":      [10, 10, 10, 10,  0,  0,  0,  0,  0,  0],
+    "full-heal":      [10, 20, 20, 20, 20, 10,  0,  0,  0,  0],
+    "revive":         [ 3,  5, 10, 10, 10, 10, 15,  0,  0,  0],
+    "hyper-potion":   [ 3,  3,  5, 10, 20, 20, 20, 20, 10,  0],
+    "ether":          [ 1,  2,  3,  4,  5,  0,  0,  0,  0,  0],
+    "tiny-mushroom":  [20, 10,  0,  0,  0,  0,  0,  0,  0,  0],
+    "big-mushroom":   [ 3, 15, 10,  0,  0,  0,  0,  0,  0,  0],
+    "max-potion":     [ 0,  3,  3,  3, 10, 10, 10, 20, 20, 20],
+    "rare-candy":     [ 0,  1,  1,  2,  2,  3,  3,  4,  4,  5],
+    "sun-stone":      [ 0,  3,  3,  5,  5,  7,  7,  7, 10, 12],
+    "moon-stone":     [ 0,  3,  3,  5,  5,  7,  7,  7, 10, 12],
+    "max-revive":     [ 0,  0,  3,  3,  3, 10, 10, 10, 10, 10],
+    "max-ether":      [ 0,  0,  1,  2,  3,  4,  5,  0,  0,  0],
+    "pp-up":          [ 0,  0,  1,  2,  2,  3,  3,  4,  4,  5],
+    "nugget":         [ 0,  0,  5,  5,  5,  5,  5,  5,  5,  5],
+    "balm-mushroom":  [ 0,  0,  1,  3,  3,  3,  3,  5,  5,  5],
+    "big-nugget":     [ 0,  0,  1,  1,  1,  1,  3,  6,  8, 10],
+    "white-herb":     [ 0,  0,  1,  1,  1,  1,  1,  1,  1,  1],
+    "power-herb":     [ 0,  0,  1,  1,  1,  1,  1,  1,  1,  1],
+    "mental-herb":    [ 0,  0,  1,  1,  1,  1,  1,  1,  1,  1],
+    "destiny-knot":   [ 0,  0,  1,  1,  1,  1,  1,  1,  1,  1],
+    "leftovers":      [ 0,  0,  1,  1,  1,  1,  1,  1,  1,  1],
+    "elixir":         [ 0,  0,  0,  0,  1,  2,  3,  4,  5,  5],
+    "max-elixir":     [ 0,  0,  0,  0,  0,  0,  1,  2,  3,  5],
+    "bottle-cap":     [ 0,  0,  0,  0,  0,  0,  0,  1,  1,  1],
+  };
+  const PICKUP = Array.from({ length: 10 }, (_, i) =>
+    Object.entries(pickupRates).filter(([, rates]) => rates[i]).map(([item, rates]) => [item, rates[i]]));
   const PICKUP_CHANCE = 0.1;
   function pickupItem(level, rng) {
     const row = PICKUP[Math.min(PICKUP.length - 1, Math.max(0, Math.floor((level - 1) / 10)))];
