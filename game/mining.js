@@ -68,6 +68,7 @@
     ["heat-rock", 2, ["xxxx", "xxxx", "xxxx"], 51],
     ["icy-rock", 2, [".xx.", ".xxx", "xxxx", "xxxx"], 51],
     ["smooth-rock", 2, ["..xx", "xxxx", "xxxx", ".xxx"], 38],
+    ["odd-keystone", 2, ["xxxx", "xxxx", "xxxx", "xxxx"], 50],
     ["helix-fossil", 1, ["xxxx", "xxxx", "xxxx", "xxx."], 30],
     ["dome-fossil", 1, [".xxxx", "xxxxx", "xxxxx"], 30],
     ["old-amber", 1, [".xxx", "xxxx", "xxxx", "xxx."], 30],
@@ -108,7 +109,11 @@
   };
   const inCave = (map, caves) => caves.some((c) => String(map || "").startsWith(c + "_"));
   // What can be buried at level `lv` in map `map`.
-  const available = (lv, map) => TREASURES.filter((t) => t[3] <= lv && (!FOSSIL_CAVES[t[0]] || inCave(map, FOSSIL_CAVES[t[0]])));
+  // Only these Sinnoh floors support cave mining. MtCoronet_6 is outdoors.
+  const coronetFloors = new Set(["MtCoronet", "MtCoronet_2", "MtCoronet_3", "MtCoronet_4", "MtCoronet_5", "MtCoronet_7"]);
+  const available = (lv, map) => TREASURES.filter((t) => t[3] <= lv &&
+    (t[0] !== "odd-keystone" || coronetFloors.has(map)) &&
+    (!FOSSIL_CAVES[t[0]] || inCave(map, FOSSIL_CAVES[t[0]])));
 
   // Bedrock: shapes that can't be dug.
   const BEDROCK = [["xx", "xx"], ["xxx"], ["x", "x", "x"], ["xxx", ".x."], ["xx.", ".xx"], ["xxxx"]];

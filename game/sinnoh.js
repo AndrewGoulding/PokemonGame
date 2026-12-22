@@ -18,6 +18,11 @@
   Object.assign(window.WORLD_TRAINERS, D.trainers);
   window.WORLD_MAPS.OreburghCity_Gym = D.gym;
   Object.assign(window.WORLD_MAPS, D.maps || {});
+  // Preserve pickup and gift flags while reserving Odd Keystones for Mt. Coronet.
+  for (const entry of [...D.maps.TwinleafTown.hidden, ...D.completion.items]) {
+    if (entry.item === "odd-keystone") entry.item = "hard-stone";
+  }
+  D.completion.gifts["odd-keystone"].item = "heart-scale";
   // The mountain lake has a rare Feebas bite at every fishing level.
   for (const name of ["MtCoronet", "MtCoronet_3"]) {
     const fishing = WORLD_MAPS[name].fishing;

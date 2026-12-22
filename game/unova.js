@@ -1,6 +1,10 @@
 (function(){
  'use strict';
  const D=window.UNOVA_DATA;if(!D)return;
+ // Keep Join Avenue raffle odds intact without awarding Sinnoh's Odd Keystone.
+ for(const raffle of D.avenue.raffles) for(const prize of raffle.prizes){
+   if(prize.item==='odd-keystone') Object.assign(prize,{item:'hard-stone',prize:238});
+ }
  window.REGIONAL_CRIES=Object.assign(window.REGIONAL_CRIES||{},D.cries||{});Object.assign(DEX,D.forms||{});for(const name of Object.keys(D.forms||{}))if(window.LEARNSETS_GEN6)LEARNSETS_GEN6[name]={...LEARNSETS_GEN6[name.startsWith('Kyurem-')?'Kyurem':'Basculin'],levelup:D.learnsets[name]};
  Object.assign(WORLD_MAPS,JSON.parse(JSON.stringify(D.maps)));
  // The five bridge gates whose way in was a plain floor tile (so nothing happened on it): Skyarrow's, Tubeline's,

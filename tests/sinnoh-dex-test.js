@@ -30,7 +30,7 @@ assert(maps.some(m=>m.people.some(p=>p.script?.endsWith("FossilScientist"))));
 for(const [n,where] of Object.entries({
   Cranidos:"Mine a Skull Fossil underground and revive it in Oreburgh",Shieldon:"Mine an Armor Fossil underground and revive it in Oreburgh",
   Riolu:"Riley’s Egg on Iron Island",Togepi:"Cynthia’s Egg in Eterna City",
-  Spiritomb:"Hallowed Tower",Drifloon:"Valley Windworks on Friday",
+  Spiritomb:"Mine an Odd Keystone in Mt. Coronet (Mining Lv. 50+), then insert it at Hallowed Tower on Route 209 and interact again",Drifloon:"Valley Windworks on Friday",
   Manaphy:"Ranger Egg from the Jubilife Mart deliveryman",Regigigas:"Jubilife Mart event gift",
   Giratina:"Distortion World or Turnback Cave"
 }))add(n,where);

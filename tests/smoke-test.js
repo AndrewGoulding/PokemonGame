@@ -4005,7 +4005,8 @@ for (const m of Object.values(window.WORLD_MAPS)) for (const p of m.people) {
   assert(!Mining.available(99).some((t) => t[0] === "gold-bottle-cap") && Mining.available(100).some((t) => t[0] === "gold-bottle-cap"));
   for (const id of ["pp-up", "ability-capsule", "ability-patch", "gold-bottle-cap"]) assert(ITEMS[id] && ITEM_SPRITES[id], id + " is a real item with a picture");
   // At the top level everything turns up, but fossils only in their own caves.
-  assert.strictEqual(Mining.available(Mining.MAX_LEVEL, "MtMoon_1F").length, Mining.TREASURES.length - 4, "all but Sinnoh's fossils in Mt. Moon");
+  assert.deepStrictEqual(Mining.TREASURES.filter(t => !Mining.available(Mining.MAX_LEVEL, "MtMoon_1F").includes(t)).map(t=>t[0]).sort(),
+    ["armor-fossil", "claw-fossil", "odd-keystone", "root-fossil", "skull-fossil"]);
   for (let lv = 1; lv <= Mining.MAX_LEVEL; lv++) assert(Mining.available(lv).length > 0);
   const low = mulberry32(11);
   for (let n = 0; n < 100; n++) {

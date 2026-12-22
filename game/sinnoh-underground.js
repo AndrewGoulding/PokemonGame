@@ -7,7 +7,7 @@
  function exit(p){const s=state(p);s.active=false;return{...(s.returnTo||{map:'EternaCity',x:22,y:25,facing:'down'})};}
  function pool(p){
    const column=(p.trainerId&1?0:1)+(SinnohLegends.peek(p).nationalDex?2:0);
-   return data().mining.map(t=>{
+   return data().mining.filter(t=>t.id!=='odd-keystone').map(t=>{
      let weight=t.weights[column];
      // Keep the pair's total weight. Trainer ID determines the more common fossil.
      if(t.id==='skull-fossil'||t.id==='armor-fossil'){
@@ -45,7 +45,7 @@
  function triggered(p){const s=state(p),i=s.placedTraps.findIndex(t=>t.map===p.location.map&&t.x===p.location.x&&t.y===p.location.y);if(i<0)return null;record(p,'trapsTriggered');return s.placedTraps.splice(i,1)[0];}
  function mentor(p){const s=state(p),mission=s.mission||0,conditions=[s.records.visits,s.records.dug,s.records.buried&&s.records.retrieved,s.base,s.records.decorated,s.flags>=1,s.flags>=3,s.flags>=10,s.flags>=50],rewards=[{traps:['move-up','bubble','leaf']},{spheres:[['prism',1],['red',1],['blue',1]]},{traps:['digger-drill']},{goods:['plain-table','wooden-chair','small-bookshelf','buneary-doll']},{goods:[(Sinnoh.state(p).starter||'Piplup').toLowerCase()+'-doll']},{goods:['pretty-gem']},{goods:['shiny-gem']},{goods:['mystic-gem']},{goods:['glitter-gem']}];if(mission>=conditions.length)return{done:true};if(!conditions[mission])return{mission,waiting:true};const r=rewards[mission];if(s.pc.length+(r.goods?.length||0)>200||s.spheres.length+(r.spheres?.length||0)>40||s.traps.length+(r.traps?.length||0)>40)return{full:true};s.pc.push(...(r.goods||[]));s.traps.push(...(r.traps||[]));for(const[type,size]of r.spheres||[])addSphere(p,type,size);s.mission=mission+1;return{mission,rewards:r};}
  function insertKeystone(p){const s=state(p);if(s.keystone||!Player.itemCount(p,'odd-keystone'))return false;Player.removeItem(p,'odd-keystone');s.keystone=true;return true;}
- function spiritombReady(p){const s=state(p);return s.keystone&&s.contacts.length>=32;}
- function finishSpiritomb(p,outcome){if(!['won','caught'].includes(outcome))return false;const s=state(p);s.keystone=false;s.contacts=[];record(p,'spiritomb');return true;}
+ function spiritombReady(p){return !!state(p).keystone;}
+ function finishSpiritomb(p,outcome){if(!['won','caught'].includes(outcome))return false;const s=state(p);s.keystone=false;record(p,'spiritomb');return true;}
  window.SinnohUnderground={data,state,record,day,owns,good,hash,enter,exit,pool,addSphere,found,grow,bury,retrieve,transfer,sellTreasure,price,stock,buy,buyMoney,rank,rankName,limit,boulders,createBase,baseEntry,syncBaseExit,moveGood,overlay,place,remove,contact,flag,putTrap,retrieveTrap,triggered,mentor,insertKeystone,spiritombReady,finishSpiritomb};
 })();
