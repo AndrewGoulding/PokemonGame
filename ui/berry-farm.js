@@ -145,7 +145,7 @@
         env.refresh();
         const picked = fill(T.picked, t.berry, n);
         await env.jingle("mus_obtain_berry", [picked[0]]);
-        await env.say(picked.slice(1));
+        await env.say(picked.slice(env.jingleShowsPocket ? 2 : 1));
         await env.addFarmingXp(2 * n);
         return;
       }

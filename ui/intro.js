@@ -42,7 +42,8 @@
     if (!images[name]) {
       const i = new Image();
       i.loaded = new Promise((r) => { i.onload = i.onerror = r; });
-      i.src = "assets/intro/" + name + ".png";
+      const src = "assets/intro/" + name + ".png";
+      i.src = window.CHARACTER_SOURCES?.[src] || src;
       images[name] = i;
     }
     return images[name];
@@ -184,11 +185,6 @@
     if (skippable && (pressed.a || pressed.start)) skipped = true;
   });
   const clearInput = () => { pressed.a = pressed.b = pressed.start = false; };
-  // Waits for A.
-  function waitForA() {
-    clearInput();
-    return until(() => pressed.a);
-  }
 
   // A tiny deterministic RNG like the GBA's (x * 1103515245 + 24691).
   function lcg(seed) {
@@ -745,77 +741,16 @@
   // ---------- Prof. Oak's speech (src/oak_speech.c) ----------
 
   const SPEECH_IMAGES = ["oak-speech-bg", "oak-speech-oak", "oak-speech-player-character",
-    "oak-speech-platform", "pikachu-page", "pikachu-body", "pikachu-ears", "pikachu-eyes"];
+    "oak-speech-platform"];
   const IT = (label) => window.INTRO_TEXT[label];
   const NAMES = (labels) => labels.map((l) => IT("gNameChoice_" + l)[0]);
   const BOY_NAMES = NAMES(["Red", "Fire", "Ash", "Kene", "Geki", "Jak", "Janne", "Jonn", "Kamon", "Karl", "Taylor", "Oscar",
     "Hiro", "Max", "Jon", "Ralph", "Kay", "Tosh", "Roak"]);
 
-  // Text drawn on the picture (the Pikachu pages).
-  function text(str, x, y, opts) {
-    opts = opts || {};
-    g.font = (opts.bold ? "bold " : "") + (opts.size || 9) + "px 'Trebuchet MS', Verdana, sans-serif";
-    g.fillStyle = opts.color || "#fff";
-    g.textBaseline = "top";
-    g.textAlign = opts.align || "left";
-    String(str).split("\n").forEach((line, i) => g.fillText(line, x, y + i * (opts.lineHeight || 13)));
-    g.textAlign = "left";
-  }
-
   // The text box and menu under the picture.
   const say = (pages) => (async () => { for (const p of [].concat(pages)) await window.Screen.read(p); })();
   const show = (page) => window.Screen.say(page);
 
-  // The guide's pages turn with the buttons, as in FireRed: A forward, B back
-  // (not on the first page). Nothing in the text box.
-  function turnPage(page) {
-    show("");
-    window.Screen.clearMenu();
-    return window.GbaMenus.keys((k) => {
-      const se = () => { if (window.GameAudio && window.GameAudio.se) window.GameAudio.se("se_select"); };
-      if (k === "a") { se(); return "next"; }
-      if (k === "b" && page > 1) { se(); return "back"; }
-      return undefined;
-    });
-  }
-
-  const BAR = "#283a78";
-
-  // The Pikachu pages about the adventure ahead. (FireRed's controls guide
-  // before them isn't in this game: the buttons are under the screen.)
-  async function pikachuPages() {
-    const s = { page: 1, textAlpha: 1, t: 0 };
-    paint = () => {
-      g.fillStyle = BAR; g.fillRect(0, 0, W, 16);
-      blit("pikachu-page", 0, 0, W, 144, 0, 16);
-      text(s.page === 1 ? "Ⓐ NEXT" : "Ⓐ NEXT  Ⓑ BACK", 234, 3, { bold: true, align: "right" });
-      g.globalAlpha = s.textAlpha;
-      text(IT("gPikachuIntro_Text_Page" + s.page)[0], 11, 37, { color: "#3a3a3a", lineHeight: 14.5 });
-      g.globalAlpha = 1;
-      // Pikachu in the corner: the body bobs every 30 frames, ears twitch, eyes blink.
-      const bob = Math.floor(s.t / 30) % 2, ears = s.t % 120 < 12 ? 1 : 0, eyes = s.t % 90 < 8 ? 1 : 0;
-      sprite("pikachu-body", bob, 32, 32, 16, 17);
-      sprite("pikachu-ears", ears, 32, 16, 16, 9 + bob);
-      sprite("pikachu-eyes", eyes, 16, 8, 24, 13 + bob);
-    };
-    actors.add(() => { s.t++; });
-    await fadeTo("#000", 16, 0, 2);
-    let page = 1;
-    for (;;) {
-      const v = await turnPage(page);
-      const next = v === "next" ? page + 1 : page - 1;
-      if (next > 3) break;
-      await until((t) => (s.textAlpha = Math.max(0, 1 - (t + 1) / 8)) <= 0);
-      page = s.page = next;
-      await until((t) => (s.textAlpha = Math.min(1, (t + 1) / 8)) >= 1);
-    }
-    show("");
-    await wait(24);
-    await fadeTo("#000", 0, 16, 2);
-    await wait(80);
-  }
-
-  // 3. Prof. Oak.
   async function speech() {
     if (window.GameAudio) window.GameAudio.music("mus_new_game_intro");
     const s = {
@@ -840,6 +775,14 @@
         g.translate(-120, -84);
         blit(picImg, 0, 0, 64, 96, 88 + s.picX, 16, { alpha: s.picAlpha });
         g.restore();
+        // The full sprite has just a few iris pixels. Magnify the same
+        // recolored portrait beside it while the color menu is open.
+        if (s.preview) {
+          g.fillStyle = "#304862"; g.fillRect(5, 14, 78, 90);
+          g.fillStyle = "#f4f5eb"; g.fillRect(7, 16, 74, 86);
+          g.fillStyle = "#bfdfef"; g.fillRect(8, 17, 72, 84);
+          g.drawImage(typeof s.pic === "string" ? img(s.pic) : s.pic, 21, 12, 24, 28, 8, 17, 72, 84);
+        }
       }
       if (s.mon && nidoran.complete) {
         g.globalAlpha = s.monAlpha;
@@ -893,11 +836,12 @@
     // Your look: hair, skin and eye colors (this game's own), your picture drawn in them as you choose
     // (game/character-style.js; the clothes are the fashion boutiques' to change later).
     const appearance = { hair: "original", skin: "original", eyes: "original" };
-    if (window.CharacterStyle && window.GbaMenus && window.GbaMenus.listMenu) {
+    if (window.CharacterStyle && window.GbaMenus?.multichoice) {
       const C = window.CharacterStyle, base = img(playerPic), me = { look: "custom", appearance };
       const repaint = () => { const styled = C.render(base, me); if (styled !== base) styled.styleKey = JSON.stringify(appearance); s.pic = styled === base ? playerPic : styled; };
       await say(["Let's take a good look at you.", "Tell me, what do you look like?"]);
       const parts = [["hair", "What color is\nyour hair?", C.HAIR], ["skin", "And your skin\ntone?", C.SKIN], ["eyes", "And what color\nare your eyes?", C.EYES]];
+      s.preview = true;
       for (let at = 0; at < parts.length;) {
         const [part, question, table] = parts[at], keys = Object.keys(table);
         // (The question written out in full before the colors come up beside it.)
@@ -912,6 +856,7 @@
         at++;
         if (at === parts.length && !(await window.Screen.yesNo("Is this what you look like?"))) at = 0;
       }
+      s.preview = false;
       show("");
     }
 
@@ -923,7 +868,8 @@
       await fadeTo("#000", 0, 16, 0);
       show("");
       window.Screen.clearMenu();
-      const icon =overworld ? "assets/world/sprites/" + overworld + ".png" : null;
+      const src = "assets/world/sprites/" + overworld + ".png";
+      const icon = window.CharacterStyle ? await CharacterStyle.url(src, { look, appearance }) : src;
       await window.NamingScreen.preload(icon);
       const ns = window.NamingScreen.create({ title, maxChars: 7, fallback: suggestion, icon });
       s.naming = ns;
@@ -941,8 +887,6 @@
       name = await nameScreen("YOUR NAME?",pickFrom(BOY_NAMES), "player_" + look);
       s.picX = 60; s.platformX = 60;
       await fadeTo("#000", 16, 0, 0);
-      show(fill(IT("gOakSpeech_Text_SoYourNameIsPlayer")[0], name));
-      await wait(25);
       if (await window.Screen.yesNo(fill(IT("gOakSpeech_Text_SoYourNameIsPlayer")[0], name))) break;
     }
     show("");
@@ -985,9 +929,6 @@
     start();
     skippable = false; skipped = false;
     fade = { color: "#000", level: 16 };
-    if (window.GameAudio) window.GameAudio.music("mus_new_game_instruct");
-    await pikachuPages();
-    actors.clear();
     const result = await speech();
     stop();
     return result;

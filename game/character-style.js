@@ -41,6 +41,9 @@
  // (The frames a sheet is cut into, for finding each one's face: the overworld's 16 wide, the battle back's 64 tall.)
  function frames(w,h){if(h===32&&w%16===0)return Array.from({length:w/16},(_,i)=>[i*16,0,16,32]);if(w===64&&h>64&&h%64===0)return Array.from({length:h/64},(_,i)=>[0,i*64,64,64]);return[[0,0,w,h]];}
  function eyePixels(d,w,h){
+  // Oak's portrait has two 1x2 irises. The upper right pixel borders
+  // hair and cap as well as skin, so the general outline test misses it.
+  if(w===64&&h===96)return [25,26].flatMap(y=>[29,35].map(x=>(y*w+x)*4));
   const key=(i)=>d[i]+','+d[i+1]+','+d[i+2],out=[];
   for(const [fx,fy,fw,fh] of frames(w,h)){
    // (The eyes sit beside the hair that frames the face: in a big picture, no lower than half way down it; in an
@@ -74,9 +77,9 @@
    if(change)for(let j=0;j<3;j++)d.data[i+j]=Math.min(255,Math.round(change[0][j]*change[1]));
   }
   for(const i of eyeAt)for(let j=0;j<3;j++)d.data[i+j]=eyes[j];
-  if(a.clothing&&window.KalosFashionArt){const src=img.src||'',kind=src.includes('/world/')?'world:'+src.split('/').pop():src.includes('/back/')?'back':'front';KalosFashionArt.paint(d.data,c.width,c.height,a.clothing,kind,skin);}
+  if(a.clothing&&window.KalosFashionArt){const src=img.spritePath||img.src||'',kind=src.includes('/world/')?'world:'+src.split('/').pop():src.includes('/back/')?'back':'front';KalosFashionArt.paint(d.data,c.width,c.height,a.clothing,kind,skin);}
   g.putImageData(d,0,0);c.complete=true;c.naturalWidth=c.width;c.naturalHeight=c.height;c.loaded=Promise.resolve();
   if(styles.size>=8)styles.delete(styles.keys().next().value);styles.set(key,c);return c;
  }
- async function url(src,p){if(p?.look!=='custom'||plain(appearance(p)))return src;let img=sources.get(src);if(!img){img=new Image();img.loaded=new Promise(resolve=>{img.onload=img.onerror=resolve;});img.src=src;sources.set(src,img);}await img.loaded;const styled=render(img,p);return styled===img?src:styled.toDataURL();}
+ async function url(src,p){if(p?.look!=='custom'||plain(appearance(p)))return src;let img=sources.get(src);if(!img){img=new Image();img.loaded=new Promise(resolve=>{img.onload=img.onerror=resolve;});img.spritePath=src;img.src=window.CHARACTER_SOURCES?.[src]||src;sources.set(src,img);}await img.loaded;const styled=render(img,p);return styled===img?src:styled.toDataURL();}
  window.CharacterStyle={HAIR,SKIN,EYES,appearance,render,url};})();

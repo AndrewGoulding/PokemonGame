@@ -246,8 +246,34 @@
 
   const itemCount = (player, item) => player.bag[item] || 0;
 
+  // Field scripts can award items deep inside regional helpers. Track only
+  // successful additions during an interaction, never in the saved record.
+  const pendingReceipts = new WeakMap();
+  function beginReceipts(player) { pendingReceipts.set(player, new Map()); }
+  function takeReceipts(player, finish = false) {
+    const pending = pendingReceipts.get(player);
+    if (!pending) return [];
+    const result = [];
+    for (const [id, { bag, before }] of pending) {
+      const count = itemCount(player, id) - before;
+      if (bag === player.bag && count > 0) result.push([id, count]);
+    }
+    pending.clear();
+    if (finish) pendingReceipts.delete(player);
+    return result;
+  }
+  // Transfers and screens with their own receipt use storeItem directly.
+  function storeItem(player, item, n = 1) {
+    const before = itemCount(player, item);
+    player.bag[item] = Math.min(MAX_ITEM_COUNT, before + (n ?? 1));
+    return player.bag[item] - before;
+  }
   function addItem(player, item, n) {
-    player.bag[item] = Math.min(MAX_ITEM_COUNT, itemCount(player, item) + (n == null ? 1 : n));
+    const before = itemCount(player, item);
+    const added = storeItem(player, item, n);
+    const pending = pendingReceipts.get(player);
+    if (pending && added > 0 && !pending.has(item))
+      pending.set(item, { bag: player.bag, before });
   }
 
   function removeItem(player, item, n) {
@@ -269,7 +295,7 @@
     if ((player.pcItems[item] || 0) < n) return false;
     player.pcItems[item] -= n;
     if (player.pcItems[item] <= 0) delete player.pcItems[item];
-    addItem(player, item, n);
+    storeItem(player, item, n);
     return true;
   }
 
@@ -581,6 +607,6 @@
     REGION_BADGES, LEVEL_CAPS, levelCap,
     VERSION, LOOKS, PLAYER_LOOK, RIVAL_NAME, PARTY_SIZE, BOX_COUNT, BOX_SIZE, STARTING_MONEY, STARTING_BAG, STARTING_PC_ITEMS, NEW_GAME_LOCATION, HOME, CENTERS,
     create, markSeen, markCaught, hasCaught, nationalDex, KANTO_DEX_COUNT, dexNumber, dexCount, dexRating, hasAllMons, receive, deposit, withdraw, swapWithBox, healBoxes, release, boxCount, firstEmpty, boxed,
-    itemCount, addItem, removeItem, depositItem, withdrawItem, addMoney, prizeMoney, blackoutLoss, serialize, load
+    itemCount, addItem, storeItem, beginReceipts, takeReceipts, removeItem, depositItem, withdrawItem, addMoney, prizeMoney, blackoutLoss, serialize, load
   };
 })();

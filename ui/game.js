@@ -1019,8 +1019,7 @@
     return null;
   }
 
-  // A new game starts with FireRed's intro: the controls guide, then Prof. Oak
-  // asks whether you're a boy or a girl and names you and your rival.
+  // New games start with Oak, followed by appearance and naming.
   // (New Game +: from `old`, what Player.newGamePlus keeps.)
   async function newGame(old) {
     show("intro");
@@ -1276,9 +1275,9 @@
     for (const d of wild && (result.outcome === "won" || result.outcome === "caught") ? (horde || wildDouble ? b.sides.p2.pokemon : [dropped]) : []) {
       if (!d || !d.fainted || !d.item || !window.ITEMS[d.item]) continue;
       const item = d.item, name = Bag.name(item);
-      Player.addItem(player, item);
+      const added = Player.storeItem(player, item);
       await message("The wild " + d.name + " dropped\n" + article(name) + "!");
-      await message(player.name + " put the " + name + "\nin the Bag.");
+      await message(added ? Bag.receipt(player, item) : "Your Bag is full.");
     }
     // (Pickup, after any battle but a Safari Game's: Encounters.pickup. The
     // games say nothing; this one does.)
@@ -1288,8 +1287,9 @@
     // (A wild Tera Pokémon knocked out, or caught: its Tera Type's Tera Shards.)
     if (wildTera && ((dropped && dropped.fainted) || result.outcome === "caught")) {
       const shard = wildTera.toLowerCase() + "-tera-shard", n = WILD_TERA_SHARDS;
-      Player.addItem(player, shard, n);
-      await message(player.name + " got " + n + " " + Bag.name(shard) + "s!");
+      const added = Player.storeItem(player, shard, n);
+      if (added) await message(Bag.receipt(player, shard, added));
+      else await message("Your Bag is full.");
     }
     if (opts.safari && player.flags.safari) player.flags.safari.balls = b.safari.balls;
     // (Snagged from a trainer with the Snag Machine, opts.snag: yours, unless you lost; opts.snagged says which.)
@@ -1729,7 +1729,7 @@
     Player.removeItem(player, item);
     const old = Bag.give(record, item);
     if (old) {
-      Player.addItem(player, old);
+      Player.storeItem(player, old);
       await message("Swapped " + Party.displayName(record) + "'s " + Bag.name(old) + " for the " + Bag.name(item) + ".");
     } else {
       await message(Party.displayName(record) + " is now holding the " + Bag.name(item) + ".");
@@ -2151,8 +2151,8 @@
     f.miningXp = xp + dig.xp;
     // (In the dig's text box, under the screen.)
     for (const id of found) {
-      Player.addItem(player, id);
-      await MiningScreen.message(player.name + " obtained " + article(Bag.name(id)) + "!");
+      const added = Player.storeItem(player, id);
+      await MiningScreen.message(added ? Bag.receipt(player, id) : "Your Bag is full.");
     }
     if (!found.length) await MiningScreen.message("Nothing was dug up…");
     await MiningScreen.message("Gained " + dig.xp + " mining XP.");
@@ -2199,8 +2199,8 @@
     const counts = {};
     for (const id of berries) counts[id] = (counts[id] || 0) + 1;
     for (const [id, n] of Object.entries(counts)) {
-      Player.addItem(player, id, n);
-      await BerryPickingScreen.message(player.name + " put " + (n > 1 ? n + " " + Bag.name(id).replace(/y$/, "ies") : article(Bag.name(id))) + " in the Berry Pouch!");
+      const added = Player.storeItem(player, id, n);
+      await BerryPickingScreen.message(added ? Bag.receipt(player, id, added) : "Your Bag is full.");
     }
     await BerryPickingScreen.message("Gained " + r.xp + " farming XP.");
     const after = BerryPicking.level(f.farmingXp);
@@ -2218,6 +2218,7 @@
   // the step clock, faster the higher your farming level; planting and
   // picking earn farming XP.
   const berryEnv = {
+    jingleShowsPocket: true,
     choose: (title,list)=>ask(title,list.map(label=>({label,value:label})).concat([{label:"Cancel",value:null}])),
     player: () => player, say: (pages) => say(pages), confirm: (q) => confirm(q), jingle: (song, pages) => sayWithJingle(song, pages),
     farmingLevel: () => BerryPicking.level(farmingXp()),
@@ -2784,7 +2785,7 @@
       },
       toBag: (id) => {
         if (Player.itemCount(player, id) >= 999) return false;
-        Player.addItem(player, id);
+        Player.storeItem(player, id);
         return true;
       },
       // (FireRed's naming screen, "BOX NAME?", with the box's name to start with: ui/naming-screen.js.)
@@ -3172,7 +3173,7 @@
     if (!cardImages[src]) {
       const img = new Image();
       img.loaded = new Promise((r) => { img.onload = img.onerror = () => r(img); });
-      img.src = src;
+      img.src = window.CHARACTER_SOURCES?.[src] || src;
       cardImages[src] = img;
     }
     return cardImages[src];
@@ -3326,9 +3327,11 @@
       }
       if (r.action === "take") {
         if (!mon.item) { await message(Party.displayName(mon) + " isn't holding anything."); continue; }
+        if (Player.itemCount(player, mon.item) >= 999) { await message("Your Bag is full."); continue; }
         const old = Bag.take(mon);
-        Player.addItem(player, old);
+        Player.storeItem(player, old);
         await message("Received the " + Bag.name(old) + " from " + Party.displayName(mon) + ".");
+        await message(Bag.receipt(player, old));
         continue;
       }
       if (r.action === "give") {
@@ -3770,7 +3773,14 @@
   // (The PokéNav: Mr. Stone's, in Devon's office, Emerald's FLAG_SYS_POKENAV_GET. It's your Pokégear made over, and
   // does all it does: ui/pokegear.js, in its own colours.)
   const hasPokenav = () => !!(player && player.flags && player.flags.hoenn && player.flags.hoenn.f && player.flags.hoenn.f.FLAG_SYS_POKENAV_GET);
-  async function say(pages, vars) { for (const p of [].concat(pages)) await window.Screen.read(fill(p, vars)); }
+  async function showReceipts(finish = false) {
+    for (const [item, count] of Player.takeReceipts(player, finish))
+      await window.Screen.read(Bag.receipt(player, item, count));
+  }
+  async function say(pages, vars) {
+    for (const p of [].concat(pages)) await window.Screen.read(fill(p, vars));
+    await showReceipts();
+  }
 
   // (A scene as you come out of a building: out of its doorway first, as HGSS's and Emerald's step you out
   // before their scenes run; the overworld's own step out waits for the scene, so you'd be left in the door.)
@@ -13659,9 +13669,16 @@
           if (Sinnoh.cyclingRequired({ ...Overworld.position(), map: m }) && Sinnoh.cyclingAllowed(player)) Overworld.setAvatar("bike");
           if (!gear.radioOn(m)) music(avatarMusic(Overworld.avatar()) || (window.WORLD_MAPS[m] || {}).music); }   // (the Pokégear's radio plays on)
       });
+      // Do not announce inventory management, loading saves or debug grants.
+      if (ev.type !== "menu") Player.beginReceipts(player);
       if (ev.type === "menu") {
         await startMenu();
-        if (fieldAction) { const act = fieldAction; fieldAction = null; await act(); }
+        if (fieldAction) {
+          const act = fieldAction;
+          fieldAction = null;
+          Player.beginReceipts(player);
+          await act();
+        }
       }
       else if (ev.type === "select") await useRegistered();
       else if (ev.type === "water") await surfPrompt();
@@ -13721,6 +13738,8 @@
         // (A voyage a script set off, once it's done: the S.S. Tidal to Sinnoh, from Lilycove's harbor.)
         if (afterScript) { const act = afterScript; afterScript = null; await act(); }
       }
+      // Some rewards use their own UI instead of the field dialogue.
+      await showReceipts(true);
       await persist();
     }
   }

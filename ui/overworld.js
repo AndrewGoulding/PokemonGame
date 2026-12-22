@@ -86,7 +86,8 @@
       const img = new Image();
       // Settles once, loaded or not, however many maps wait on it.
       img.loaded = new Promise((r) => { img.onload = img.onerror = r; });
-      img.src = src;
+      img.src = window.CHARACTER_SOURCES?.[src] || src;
+      img.spritePath = src;
       images[src] = img;
     }
     return images[src];
