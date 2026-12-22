@@ -10,6 +10,18 @@ require("../ui/hoenn-script");
     place(){},moveTo(){},setBeaten(){},beaten:()=>false,personAt:()=>({x:1,y:1}),act(){},sleep(){},cry(){},close(){},hide(){},show(){},se(){},fade(){},facePlayer(){},
     wildBattle:(species,level)=>{battles.push([species,level]);return "caught";} };
   let h = HoennScript.create(env);
+  map="LittlerootTown_ProfessorBirchsLab";
+  const labState="VAR_DEX_UPGRADE_JOHTO_STARTER_STATE";
+  for (const stage of [0,1,2,3,4,5,6]) {
+    h.setVar(labState,stage);
+    const balls=WORLD_MAPS[map].people.filter(person=>person.flag?.includes("POKEBALL_"));
+    assert.equal(balls.length,3);
+    for(const ball of balls) h.setFlag(ball.flag,false);
+    await h.transition(map);
+    assert.equal(h.getVar(labState),stage<3?stage:6);
+    assert(balls.every(ball=>h.flag(ball.flag)));
+    assert(!h.frameScript(map,false)?.includes("ChooseJohtoStarter"));
+  }
   const key = "VAR_ABNORMAL_WEATHER_LOCATION";
   for(let i=1;i<=16;i++){
     h.setVar(key,i);

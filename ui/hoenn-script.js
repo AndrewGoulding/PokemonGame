@@ -763,6 +763,15 @@
     }
     // Entering a map: its OnTransition, then its OnLoad.
     function transition(map) {
+      if (map === "LittlerootTown_ProfessorBirchsLab") {
+        // Keep the National Dex upgrade (1–2). Skip the starter offer,
+        // including saves where Birch already put the balls on display.
+        const key = "VAR_DEX_UPGRADE_JOHTO_STARTER_STATE";
+        if (getVar(key) >= 3 && getVar(key) <= 5) setVar(key, 6);
+        for (const species of ["CHIKORITA", "CYNDAQUIL", "TOTODILE"]) {
+          setFlag("FLAG_HIDE_LITTLEROOT_TOWN_BIRCHS_LAB_POKEBALL_" + species, true);
+        }
+      }
       const id = getVar(weatherLocation);
       // Restore the return warp even when loading a save inside a cave.
       if (id && map === (id > 8 ? "Underwater_MarineCave" : "TerraCave_Entrance")) {

@@ -9,7 +9,8 @@ const routes = new Map(), records = new Map();
 function add(species, source) {
   if (DEX[species] && !routes.has(species)) routes.set(species,source);
 }
-for (const [map,species] of Object.entries({PetalburgWoods:"Treecko",Route104:"Mudkip",FieryPath:"Torchic"})) {
+for (const [map,species] of Object.entries({PetalburgWoods:"Treecko",Route104:"Mudkip",FieryPath:"Torchic",
+  IlexForest:"Chikorita",Route32:"Totodile",BurnedTower_B1F:"Cyndaquil"})) {
   const rolls = Array.from({length:100}, (_,i)=>World.pickWild(WORLD_MAPS[map],()=> (i+0.5)/100));
   assert.equal(rolls.filter(mon=>mon.species===species).length,5,map);
 }

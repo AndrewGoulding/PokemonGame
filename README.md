@@ -2224,6 +2224,7 @@ Groudon and Kyogre are both level 70. Return to the scientist for the other repo
 weather clears. Save before battling, since knocking one out ends its event.
 
 Treecko appears in Petalburg Woods, Mudkip in the grass on Route 104, and Torchic in Fiery Path.
+Chikorita appears in Ilex Forest, Totodile in the grass on Route 32, and Cyndaquil in Burned Tower B1F.
 Each has a 5% encounter rate. Orre retains its Shadow Pokémon and Mt. Battle rewards. Run `node tests/dex-386-test.js`
 to check collection data, or append an output filename to write a Markdown checklist.
 
