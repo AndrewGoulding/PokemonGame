@@ -353,8 +353,11 @@
       const pitch = items.length > 7 ? 14 : 15, h = items.length > 7 ? 14 : items.length * 2 - 1;
       s.frame(frame, G().frames[frame].palette, 22, 1, 7, h);
       s.fill(176, 8, 56, h * 8, std[1]);
-      items.forEach((it, i) => s.text(it.label, 176 + 8, 8 + i * pitch, std[2], std[3]));
-      s.text("▶", 176, 8 + cursor * pitch, std[2], std[3]);
+      const first = Math.max(0, Math.min(cursor - 6, items.length - 8));
+      items.slice(first, first + 8).forEach((it, i) => s.text(it.label, 184, 8 + i * pitch, std[2], std[3]));
+      if (first) s.text("▲", 224, 8, std[2], std[3]);
+      if (items.length > first + 8) s.text("▼", 224, 106, std[2], std[3]);
+      s.text("▶", 176, 8 + (cursor - first) * pitch, std[2], std[3]);
       // The help bar: rows 15-19, tile 0 on top, 5 in the middle, 14 at the bottom.
       for (let row = 0; row < 5; row++) {
         const t = row === 0 ? 0 : row === 4 ? 14 : 5, tx = (t % (help.width / 8)) * 8, ty = Math.floor(t / (help.width / 8)) * 8;

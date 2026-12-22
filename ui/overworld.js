@@ -2149,6 +2149,7 @@
     sprites.filter((s) => s.over).forEach((s) => s.draw());
     drawDarkness(px - camX, py - camY, camX, camY);
     if (WX) WX.draw(weatherKind);
+    if (ctx.drawTracker) ctx.drawTracker(g, camX, camY);
     if (fly) drawFly();
     // "!", "!!", "?" and "×" bubbles over someone's head.
     for (const [e, x, y] of emotes) {
@@ -2253,6 +2254,7 @@
   }
 
   window.Overworld = {
+    occupiedForPlayer,
     explore, hide, read: (pages) => read(pages), showAreaName, forceStep, refreshPeople: () => loadPeople(),
     act, addObject, removeObject, unbury: (def) => { for (const p of people) if (p.def.id === def.id && p.def.script === def.script) p.unburied = true; }, removePerson, teleport, battleTransition, resume, pokecenterHeal, flyOut, flyIn, escapeRopeOut, escapeRopeIn,
     fadeToBlack: fadeOut, fadeFromBlack: fadeIn, shake,

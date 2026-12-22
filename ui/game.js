@@ -1334,6 +1334,10 @@
       }
     }
     if ((cheryl||unovaPartner) && result.outcome !== "lost") player.party.forEach(Party.heal);
+    if (wild && !opts.dexNav && !opts.ghost && !opts.noDex && result.outcome !== "cancelled") {
+      for (const mon of foe.team) DexNav.record(player,mon.species);
+    }
+    DexNav.finish(player,result.outcome,opts.dexNav);
     SinnohRadar.finish(player,result.outcome,!!opts.radar);
     await persist();
     SinnohLegends.syncForms(player);
@@ -1801,7 +1805,7 @@
     if(item==="vs-recorder"){fieldAction=async()=>{Screen.say("");show("world");await Overworld.resume();const rec=(Unova.owns(player.location.map)&&player.flags.unova?.subwayRecord)||player.flags.sinnoh?.frontier?.lastRecord||player.flags.hoennBattleRecord;if(rec)await playRecord(rec);else await say("No local battle has been recorded yet.");};return "escaped";}
     if(item==="poffin-case"){fieldAction=async()=>{Screen.say("");show("scene");clearMenu();try{await SinnohPoffinDevice.openCase(scene,player);}finally{show("world");await Overworld.resume();await persist();}};return "escaped";}
     if(item==="seal-case"){fieldAction=async()=>{show("scene");clearMenu();try{await SinnohCapsules.open(scene,{player});}finally{show("world");await Overworld.resume();await persist();}};return "escaped";}
-    if(item==="poke-radar"){fieldAction=async()=>{show("world");await Overworld.resume();const text=SinnohRadar.use(player,Overworld.avatar());sfx("se_m_reflect");await say(text);};return "escaped";}
+    if(item==="poke-radar"){fieldAction=async()=>{show("world");await Overworld.resume();const text=SinnohRadar.use(player,Overworld.avatar());if(SinnohRadar.suppresses(player))DexNav.reset(player);sfx("se_m_reflect");await say(text);};return "escaped";}
     if(item==="poketch"){fieldAction=async()=>{show("scene");clearMenu();try{await SinnohPoketch.open(scene,{player,sfx});}finally{show("world");await Overworld.resume();await persist();}};return "escaped";}
     if(item==="gracidea"){const mon=await choosePartyFor("Use on which {PKMN}?",item);if(mon)await useItemOn(mon,item);return;}
     if (item === "explorer-kit") return (await explorerKit()) ? "escaped" : null;
@@ -3404,6 +3408,8 @@
       if (safari) items.push({ key: "retire", label: "Retire" });
       if (contest) items.push({ key: "retire", label: "Retire", help: "Finish the Bug-Catching Contest now and\nwait for the judging." });
       if (player.flags.pokedex) items.push({ key: "dex", label: "Pokédex" });
+      if (player.flags.pokedex && !contest && !safari && !pyramid)
+        items.push({key:"dexnav", label:"DexNav", help:"Find local Pokémon and track one\nyou have seen. Walk to the marker."});
       if (player.party.length) items.push({ key: "party", label: "Pokémon" });
       if (!contest) items.push({ key: "bag", label: "Bag" });
       if (gear.has()) items.push({ key: "gear", label: hasPokenav() ? "PokéNav" : "Pokégear" });   // (HGSS's, once you have it: ui/pokegear.js)
@@ -3421,6 +3427,15 @@
       startCursor = r.cursor;
       const v = r.key;
       if (v === "exit") return;
+      if (v === "dexnav") {
+        const map = player.location.map;
+        const blocked = !canBattle() ? "No Pokémon can battle." :
+          SinnohRadar.suppresses(player) ? "Finish your Radar search first." :
+          towerGhost() || SinnohPark.suppresses(player) || map === "BattleFrontier_BattlePikeRoomWildMons" ||
+          Sevii.tanobyLocked(player.flags,map) || JohtoAlph.locked(map,alphSolved()) ? "No signal here." : null;
+        if (await DexNavScreen.open($("#overlay"), player, blocked)) return;
+        continue;
+      }
       if (v === "retire" && contest) { await runJohto(johtoStd("std_bug_contest_retire"), null); return; }
       // (gText_BattlePyramidConfirmRetire, then BattlePyramid_Retire: the challenge lost, back to the lobby.)
       if (v === "retirePyramid") {
@@ -13620,6 +13635,7 @@
         mount: () => Kalos.mount(player),
         landAvatar: () => (onCyclingRoad() ? "bike" : "walk"),
         onAvatar: (mode) => {if(mode!=="walk"&&Kalos.owns(player.location.map)){Kalos.state(player).riding=false;Kalos.state(player).skiddoRiding=false;Kalos.state(player).mamoswineRiding=false;}if(mode!=="walk")SinnohRadar.clear(player);music(avatarMusic(mode) || (window.WORLD_MAPS[player.location.map] || {}).music);},
+        drawTracker: (g,x,y) => DexNavScreen.draw(g,player,x,y),
         onStep: () => {
           Player.advanceClock(player);   // (the game's clock: Player.gameTime)
           leftPallet(player.location.map); DayCare.step(player.flags.dayCare); DayCare.step(player.flags.dayCare2); DayCare.step(player.flags.johtoDayCare); DayCare.step(player.flags.sinnohDayCare); DayCare.step(player.flags.unovaDayCare); friendshipStep();
@@ -13628,9 +13644,9 @@
           johtoSafari.tick();   // (the Safari Zone's days, Baoba's calls)
           hoennWeatherStep(); hoennAshStep(); berryFarm.step(); hoennBerries.step(); sinnohBerries.step();     // (the berry trees growing: Celadon's Berry Farm's, Hoenn's)
           SinnohLegends.syncForms(player);
-          return paldeaStory.step() || galarStory.step() || alolaStory.step() || kalosStory.step() || unovaStory.step() || sinnohStory.step() || orreCallStep() || xdCallStep() || heartStep() || viridianStopStep() || hoennRegiceStep() || hoennCrackedStep() || hoennCruiseStep() || icefallStep() || redForestStep() || leafVermilionStep() || jessieJamesStep() || laterJessieJamesStep() || safariStep() || bugContest.step() || cinnabarBillStep() || eggStep() || repelStep() || gear.step() || saveReminderStep();
+          return paldeaStory.step() || galarStory.step() || alolaStory.step() || kalosStory.step() || unovaStory.step() || sinnohStory.step() || orreCallStep() || xdCallStep() || heartStep() || viridianStopStep() || hoennRegiceStep() || hoennCrackedStep() || hoennCruiseStep() || icefallStep() || redForestStep() || leafVermilionStep() || jessieJamesStep() || laterJessieJamesStep() || safariStep() || bugContest.step() || cinnabarBillStep() || eggStep() || repelStep() || gear.step() || DexNav.step(player, Overworld.avatar(), Overworld.lastStepRunning()) || saveReminderStep();
         }, encounterScale: () => gear.encounterRate() * Encounters.leadRateScale(leadMon()) * SinnohCompletion.rate(player)*UnovaFunfest.scale(player,"ENCOUNTER"),
-        adjustWild: (mon, table) => { SinnohDaily.apply(player); const m = roamerWild(Encounters.leadWild(mon, leadMon(), table), table); return !m ? m : player.location.map === "BattleFrontier_BattlePikeRoomWildMons" ? hoennFrontier.pikeWild(m) : player.location.map === PYRAMID_FLOOR ? hoennFrontier.pyramidWild(m) : m; }, allowWild: (mon) => !SinnohPark.suppresses(player) && !SinnohRadar.suppresses(player) && !Sevii.tanobyLocked(player.flags, player.location.map) &&
+        adjustWild: (mon, table) => { SinnohDaily.apply(player); const m = roamerWild(Encounters.leadWild(mon, leadMon(), table), table); return !m ? m : player.location.map === "BattleFrontier_BattlePikeRoomWildMons" ? hoennFrontier.pikeWild(m) : player.location.map === PYRAMID_FLOOR ? hoennFrontier.pyramidWild(m) : m; }, allowWild: (mon) => !DexNav.session(player).target && !SinnohPark.suppresses(player) && !SinnohRadar.suppresses(player) && !Sevii.tanobyLocked(player.flags, player.location.map) &&
           !JohtoAlph.locked(player.location.map, alphSolved()) && repelAllows(mon),
         onMap: (m) => {
           Kalos.visit(player,m);
@@ -13638,7 +13654,7 @@
           Galar.visit(player,m);
           Paldea.visit(player,m);
           Unova.visit(player,m);
-          SinnohRoamers.onMap(player,m); SinnohRadar.onMap(player,m);
+          DexNav.onMap(player,m); SinnohRoamers.onMap(player,m); SinnohRadar.onMap(player,m);
           if (m !== tempFlagsMap && m === "VermilionCity_Gym") hideVermilionSwitches();
           if (m !== "VermilionCity") ticketChecked = false;
           if (m !== tempFlagsMap) strengthOn = false;
@@ -13690,6 +13706,7 @@
       else if (ev.type === "phone") await gear.ring();
       else if (ev.type === "orre-call") await orreOakCall();
       else if (ev.type === "xd-call") await xdOakCall();
+      else if (ev.type === "dexnav-lost") await say("The Pokémon slipped away!");
       else if (ev.type === "heart-open") await say(ev.text);
       else if (ev.type === "viridian-stop") await viridianOldManStop();
       else if (ev.type === "red-forest") await redForest();
@@ -13709,7 +13726,13 @@
         const at = player.location, b = World.blockAt(at.map, at.x, at.y).behavior;
         const terrain = Overworld.avatar() === "surf" ? (b === 0x10 ? "pond" : "water")
           : here && ["route", "town", "city"].includes(here.type) ? "grass" : undefined;
-        if (safariOn()) await safariBattle(ev.species, ev.level, terrain, player.flags.safari.hoenn ? hoennSafari.nature() : null);
+        if (ev.dexNav) {
+          const unown = SinnohLeisure.unownLetter(at.map) || Sevii.unownLetter(at.map, ev.slot) || JohtoAlph.unownLetter(at.map, alphSolved());
+          if (ev.species === "Unown" && unown && unown !== "a") ev.mon.unown = unown;
+          const mon = wildMon(ev.mon);
+          await battle("wild", {dexNav:true, terrain, foe:{name:"Wild", team:[mon]}});
+        }
+        else if (safariOn()) await safariBattle(ev.species, ev.level, terrain, player.flags.safari.hoenn ? hoennSafari.nature() : null);
         // (The Bug-Catching Contest's own wild Pokémon, in its park.)
         else if (bugContest.here(at.map)) await bugContest.battle(terrain);
         // (The Tanoby Ruins' Unown: each slot's letter, sUnownLetterSlots; the

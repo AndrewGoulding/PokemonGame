@@ -1,0 +1,69 @@
+"use strict";
+const assert = require("node:assert/strict");
+require("./browser/lib").loadHeadless();
+const p = Player.create("RED", 0);
+p.party = [Party.create("Mew", 50)];
+p.location = {map:"Route1", x:10, y:6};
+const unseen = DexNav.scan(p,false);
+assert.equal(unseen.length,new Set(unseen.map(e=>e.species)).size);
+assert(DexNav.search(p,unseen[0],false));
+Player.markCaught(p,unseen[0].species);
+const [entry] = DexNav.scan(p,false);
+assert(entry.seen && entry.caught);
+assert(DexNav.search(p,entry,false,()=>true));
+function track() {
+  assert.equal(DexNav.search(p,entry,false,null,()=>0),null);
+  const target = DexNav.session(p).target;
+  assert(World.isGrass(World.blockAt("Route1",target.x,target.y)));
+  Object.assign(p.location,{x:target.x,y:target.y});
+  return target;
+}
+track();
+assert.equal(DexNav.step(p,"walk",true).type,"dexnav-lost");
+assert.equal(DexNav.level(p,entry.species),0);
+for (const outcome of ["won","caught","fled"]) {
+  const target = track();
+  const ev = DexNav.step(p,"walk",false);
+  assert.equal(ev.mon,target.mon);
+  assert.equal(ev.mon.species,entry.species);
+  assert.equal(ev.mon.hp,Party.maxHp(ev.mon));
+  assert(!DexNav.session(p).target);
+  DexNav.finish(p,outcome,true);
+  assert.equal(DexNav.session(p).chain,{won:1,caught:2,fled:0}[outcome]);
+}
+track();
+const loaded = Player.load(JSON.parse(Player.serialize(p))).player;
+assert.equal(DexNav.level(loaded,entry.species),3);
+assert(!DexNav.session(loaded).target);
+DexNav.onMap(p,"PalletTown");
+assert(!DexNav.session(p).target);
+for (const [map, area] of Object.entries(WORLD_MAPS)) {
+  p.location = {map,x:1,y:1};
+  for (const surf of [false,true]) {
+    if (!(surf ? area.water : area.wild)) continue;
+    for (const e of DexNav.scan(p,surf)) {
+      for (const slot of e.slots) assert(Number.isFinite(slot.min+slot.max), map);
+    }
+  }
+}
+const johto = WORLD_MAPS.Route41.water.slots[1];
+assert.deepEqual(World.slotLevels(johto,"Tentacool"),{min:10,max:20});
+assert.deepEqual(World.slotLevels(johto,"Tentacruel"),{min:15,max:25});
+const sea = WORLD_MAPS.Route21_North || WORLD_MAPS.Route19;
+assert(sea?.water);
+for (let y=1;y<sea.height;y++) {
+  for (let x=1;x<sea.width;x++) {
+    if (!World.isSurfable(World.blockAt(sea.name,x,y).behavior)) continue;
+    p.location={map:sea.name,x,y};
+    const [fish]=DexNav.scan(p,true);
+    Player.markSeen(p,fish.species);
+    if (DexNav.search(p,DexNav.scan(p,true)[0],true)) continue;
+    const t=DexNav.session(p).target;
+    assert(World.isSurfable(World.blockAt(sea.name,t.x,t.y).behavior));
+    DexNav.reset(p);
+    assert(!DexNav.session(p).target);
+    console.log("DexNav land, water, search levels, chains and saves passed");
+    return;
+  }
+}
+assert.fail("No water target");
