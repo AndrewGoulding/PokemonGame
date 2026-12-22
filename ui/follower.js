@@ -9,7 +9,7 @@
 //   F.look(map)    // { sprite, width, height, frames, offsetX } for Overworld's ctx.follower, or null
 //   await F.talk() // A facing it: its cry and a line for its mood (and sometimes an item it found)
 //
-// Where: everywhere, Kanto too (this game's), unless the Option screen's
+// Followers stay out of Duel Monsters. Elsewhere they follow unless the
 // FOLLOWER is OFF (GameOptions' follower: 0 ON, 1 OFF). Johto's maps have
 // HGSS's follow modes (src/data/map_headers.h: none, not the tall ones, or
 // all; the tall ones, Lugia, Steelix and the like, don't follow you indoors);
@@ -50,7 +50,7 @@
     // May it come along on `map`?
     function allowed(map, name, r) {
       const m = window.WORLD_MAPS[map];
-      if (!m) return false;
+      if (!m || m.realm === "yugioh") return false;
       if(window.SinnohLeisure && SinnohLeisure.lead(env.player()) && map===SinnohLeisure.data().amity.map)return true;
       const opt = window.GameOptions ? window.GameOptions.get().follower | 0 : 0;
       if (opt === 1) return false;

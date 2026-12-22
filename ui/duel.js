@@ -669,6 +669,41 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const se = (n) => { if (window.GameAudio && window.GameAudio.se) window.GameAudio.se(n || "se_select"); };
 
+  // Keep the field at 240x160. Paint the extra 32 lines separately so the
+  // screen band doesn't stretch the opponent's LP digits and hand upwards.
+  const phases = { draw: "Draw Phase", standby: "Standby Phase", main1: "Main Phase 1",
+    battle: "Battle Phase", main2: "Main Phase 2", end: "End Phase" };
+  canvas.bandPaint = g => {
+    if (!st) return false;
+    const d = st.duel, list = st.list;
+    let title = d.turnPlayer ? st.opts.foe.name : st.opts.you || "You";
+    let right = phases[d.phase] || "Turn " + (d.turn + 1);
+    let hint = d.turnPlayer ? "Opponent's turn" : "A  Action     B  Detail     START  Phases";
+    if (st.detail != null) {
+      title = cardOf(st.detail)[0];
+      right = "";
+      hint = "Up/Down  Scroll     B  Back";
+    } else if (list) {
+      title = list.title;
+      right = list.cards.length ? (list.i + 1) + " / " + list.cards.length : "";
+      hint = !list.cards.length ? "B  Back" : list.chosen ?
+        (list.hidden ? "A  Choose" : "A  Choose     START  Detail") : "A or START  Detail     B  Back";
+    } else if (st.menu || st.pick) {
+      hint = st.pick ? "A  Choose     START  Detail" : "A  Choose";
+    } else if (st.cursorOn && here()?.k === "grave") {
+      hint = "A  Browse Graveyard     B  Top card";
+    }
+    const s = window.GbaMenus.Surface(32);
+    s.fill(0, 0, W, 32, [16, 24, 56]);
+    s.fill(0, 0, W, 15, [32, 56, 104]);
+    s.fill(0, 30, W, 2, [224, 176, 64]);
+    const x = W - 6 - s.textWidth(right, "small");
+    window.TrunkScreen.fitText(s, title, 6, 0, x - 10, WHITE, SHADE);
+    s.text(right, x, 1, [248, 216, 96], SHADE, "small");
+    window.TrunkScreen.fitText(s, hint, 6, 15, W - 12, [200, 224, 248], SHADE, "small");
+    g.drawImage(s.canvas(), 0, 0);
+  };
+
   // ---------- The field ----------
   // Its zones, where GX Duel Academy's grid has them (each a quad: its top left, top right, bottom right and
   // bottom left corners). Your monsters' row and your Spells' and Traps' along the bottom of the mat, your
@@ -994,7 +1029,15 @@
   }
 
   // ---------- Your choices (the duel's controller for you) ----------
-  function keys(fn) { return window.GbaMenus.keys(fn); }
+  // Release the parent input handler before opening a detail screen. Otherwise
+  // it consumes the scroll and close keys meant for the card.
+  async function keys(fn) {
+    for (;;) {
+      const result = await window.GbaMenus.keys(fn);
+      if (!result?.inspect) return result;
+      await showDetail(result.inspect);
+    }
+  }
   // A menu of bars; resolves with the label's index, or -1 for B (when it may be cancelled).
   async function menu(labels, x, y, opts) {
     opts = opts || {};
@@ -1004,7 +1047,7 @@
       if (k === "up" || k === "down") { m.i = (m.i + (k === "up" ? labels.length - 1 : 1)) % labels.length; se(); paint(); return undefined; }
       if (k === "a") return m.i;
       if (k === "b" && opts.cancel !== false) return -1;
-      if (k === "start" && opts.detail) { const no = opts.detail(m.i); if (no) { showDetail(no); } return undefined; }
+      if (k === "start" && opts.detail) { const no = opts.detail(m.i); if (no) return { inspect: no }; }
       return undefined;
     });
     st.menu = null; paint();
@@ -1033,7 +1076,8 @@
     const r = await keys((k) => {
       const L = st.list, n = L.cards.length;
       if ((k === "up" || k === "down") && n) { L.i = (L.i + (k === "up" ? n - 1 : 1)) % n; st.show = L.hidden ? null : L.cards[L.i].no; se(); paint(); return undefined; }
-      if (k === "start" && n && !L.hidden) { showDetail(L.cards[L.i].no); return undefined; }
+      if (n && !L.hidden && (k === "start" || (k === "a" && !opts.count)))
+        return { inspect: L.cards[L.i].no };
       if (k === "a" && opts.count && n) {
         if (L.chosen.has(L.i)) L.chosen.delete(L.i); else L.chosen.add(L.i);
         se(); paint();
@@ -1074,7 +1118,7 @@
     const r = await keys((k) => {
       if (k === "left" || k === "up") { i = (i + list.length - 1) % list.length; place(); se(); paint(); return undefined; }
       if (k === "right" || k === "down") { i = (i + 1) % list.length; place(); se(); paint(); return undefined; }
-      if (k === "start") { const z = list[i].zone; if (z && (z.faceUp || st.duel.controllerOf(z) === 0)) showDetail(z.card.no); return undefined; }
+      if (k === "start") { const z = list[i].zone; if (z && (z.faceUp || st.duel.controllerOf(z) === 0)) return { inspect: z.card.no }; }
       if (k === "a") {
         if (list[i].direct) { se(); return list[i].k; }
         list[i].chosen = !list[i].chosen; se(); paint();

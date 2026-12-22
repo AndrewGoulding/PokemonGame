@@ -34,7 +34,8 @@ an incoming route have direct entries on the travel menu. Saves from the
 former plaza resume beside the underground ladder.
 
 The Duel Monsters Start menu contains Trunk, Map, Card Catalog, Save and
-Option. Press B or Start to close it.
+Option. Press B or Start to close it. Pokémon followers stay out of this
+realm. Your follower setting still applies when you leave.
 
 Talk to Yugi, Joey, Téa or Tristan at school or use the Duel table at Kame Game for an
 8,000 LP duel. You start with an empty Trunk and empty deck slots.
@@ -44,6 +45,11 @@ change phases or concede. A win earns three cards from the opponent's deck,
 plus 2,000 DP and 100 EXP against those four rivals or 800 DP and 60 EXP
 against other student duelists. A loss, concession or draw earns 25 EXP.
 The seven-round practice duel has its own rewards.
+
+On the duel field, press A over either Graveyard to browse it. Use Up and
+Down to select a card, then A or Start to open its details. Up and Down
+scroll the card text. B returns to the same list position, and B again
+returns to the field.
 
 Talk to Solomon at Kame Game to buy packs or singles. He gives you
 10 Pack Tokens on your first visit. Each nine-card pack costs 300 DP or

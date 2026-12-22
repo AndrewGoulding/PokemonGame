@@ -157,6 +157,14 @@ assert.deepEqual(legacy.realms.decks,r.decks);
 
 const maps=Object.values(WORLD_MAPS).filter(m=>m.realm==="yugioh");
 assert.equal(maps.length,123);
+require("../ui/follower");
+const trainer=Player.create("TEST");
+trainer.party=[Party.create("Pikachu",10)];
+const follower=Follower.create({player:()=>trainer});
+assert(follower.look("PalletTown"));
+for(const m of maps)assert.equal(follower.look(m.name),null,m.name);
+assert(follower.look("RealmHub"));
+assert(follower.look("PalletTown"));
 for (const m of maps.concat(WORLD_MAPS.RealmHub)) {
   for (const suffix of ["","-border",...(m.top?["-top"]:[])]) {
     assert(fs.existsSync(path.join(__dirname,"../assets/world/maps",m.name+suffix+".png")),m.name+suffix);

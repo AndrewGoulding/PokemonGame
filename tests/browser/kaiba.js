@@ -26,6 +26,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await cross("ArrowUp","SC_23");await s.shot("apron");
     await walk("up","y",6);await walk("right","x",9);
     await walk("up","y",2);await s.shot("boarding");
+    assert.equal(await s.eval(()=>Overworld.follower.shown()),false);
     await cross("ArrowUp","SC_41");await walk("up","y",6);await s.shot("cabin");
     await cross("ArrowDown","SC_23");await s.shot("landing");
     await walk("down","y",6);await walk("left","x",7);

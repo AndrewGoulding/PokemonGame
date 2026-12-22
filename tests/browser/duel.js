@@ -47,9 +47,28 @@ const T=require("./lib"),assert=require("node:assert/strict");
       const r=Game.player.realms,deck=KameGame.classmate("DominoHigh_Person7").nos;
       DuelClub.gain(r,deck);
       r.decks[0].main=deck;
+      const create=DuelMonsters.create,detail=TrunkScreen.detail;
+      DuelMonsters.create=opts=>{
+        const duel=create(opts);
+        duel.players[1].grave.push(DuelMonsters.newCard(3,1),DuelMonsters.newCard(5,1));
+        return duel;
+      };
+      TrunkScreen.detail=(g,s,no,...args)=>{
+        window.lastDetail=no;
+        return detail(g,s,no,...args);
+      };
     });
     await press("z","z","ArrowUp","z","z");
     await s.wait(4000);await s.shot("field");
+    assert(await s.eval(()=>document.querySelector("#screen-band-paint").classList.contains("on")));
+    await press("ArrowUp","ArrowUp","ArrowUp","ArrowLeft","ArrowLeft","ArrowLeft","ArrowRight","z");
+    await s.shot("graveyard");
+    await press("ArrowDown","z","ArrowUp","ArrowDown");
+    assert.equal(await s.eval(()=>window.lastDetail),3);
+    await s.shot("detail");
+    await press("x","ArrowUp","m");
+    assert.equal(await s.eval(()=>window.lastDetail),5);
+    await press("x","x");
     await press("m","ArrowUp","z","ArrowDown","z","z");
     await s.wait(400);await s.shot("after");
     assert.equal((await s.player()).realms.exp,260);
