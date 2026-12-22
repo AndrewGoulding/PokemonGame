@@ -3414,6 +3414,10 @@
     if (reason) await say(reason);
     else GbaMenus.se();
   }
+  function visitRealms() {
+    return RealmScreen.open($("#overlay-full"),player,()=>{ tick(); savePromptAt=player.playTimeMs; return Save.write(player); });
+  }
+
   async function startMenu() {
     player.flags.openedMenu = true;   // (FireRed's FLAG_OPENED_START_MENU: the Sign Lady's scene)
     for (;;) {
@@ -3442,6 +3446,7 @@
       // Symbols and the battle recorded on it; opened from your name, as the Trainer Card is.)
       const pass = isHoenn(player.location.map) && hoenn.flag("FLAG_SYS_FRONTIER_PASS");
       items.push({ key: "card", label: player.name, help: pass ? "Check your FRONTIER PASS: your Trainer Card,\nBattle Points, Symbols and recorded battle." : undefined });
+      if (!safari && !contest && !pyramid) items.push({key:"hub",label:"Realm Hub",help:"Visit the portals and exchange counter.\nReturn here through the Pokémon portal."});
       if (!safari && !contest) items.push({ key: "save", label: "Save" });
       items.push({ key: "option", label: "Option" }, { key: "exit", label: "Exit" });
       for (const it of items) it.help = it.help || START_HELP[it.key];
@@ -3450,6 +3455,7 @@
       startCursor = r.cursor;
       const v = r.key;
       if (v === "exit") return;
+      if (v === "hub") { Realms.enter(player,"hub"); await visitRealms(); return; }
       if (v === "dexnav") {
         if (await DexNavScreen.open($("#overlay"), player, dexNavBlock())) return;
         continue;
@@ -13634,6 +13640,7 @@
         continued = false;
         if ((window.WORLD_MAPS[player.location.map] || {}).showName) Overworld.showAreaName(player.location.map);
       }
+      if (player.realms.area !== "pokemon") await visitRealms();
       const ev = await Overworld.explore({
         player, rivalName: player.rival, visible,
         special,

@@ -4,6 +4,27 @@ A browser Pokémon game built on a Gen 6 battle engine (single, double and tag
 battles). Plain JavaScript,
 no build step and no dependencies.
 
+## Realm Hub
+
+Open **Start → Realm Hub** in the Pokémon overworld. Walk next to a portal or
+counter and press A. The Pokémon portal returns you to your previous position.
+The shopkeeper exchanges Pokédollars and Duel Points in either direction at
+1 to 1. Choose a direction, adjust the amount with the arrows, then confirm.
+Start selects the maximum amount.
+
+The gold portal leads to the Duel Monsters plaza. Use Start to save, browse
+the Trunk or buy a card. Your first visit adds 12 Yu-Gi-Oh! Normal Monsters
+to the Trunk. The Pokémon Bag stays separate. Save manually before closing
+the game, including after returning to the Pokémon overworld.
+
+The center table runs a short practice format. Each side starts with 1,000 LP.
+Choose a card with left or right, switch stance with up or down, and play
+with A. In attack, the lower ATK loses the difference in LP. In defense,
+excess DEF damages the attacker and you take no damage. Both cards leave
+play each round. Reduce the rival to zero or lead after seven rounds to
+earn up to 50 DP. B leaves the duel without a reward. This format uses
+card names and stats only. It omits effects, spells, traps and deck editing.
+
 ## Regional progress
 
 Sinnoh’s Platinum campaign, optional quests and offline postgame feature groups

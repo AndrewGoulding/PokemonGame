@@ -107,6 +107,7 @@
       rival: RIVAL_NAME,
       location: Object.assign({}, NEW_GAME_LOCATION),
       money: STARTING_MONEY,
+      realms: {area:"pokemon",x:7,y:5,dp:0,trunk:{}},
       party: [],
       boxes: Array.from({ length: BOX_COUNT }, emptyBox),
       boxNames: Array.from({ length: BOX_COUNT }, (_, i) => "BOX" + (i + 1)),
@@ -388,6 +389,7 @@
     const warnings = [];
     const player = create(data.name);
     player.money = Math.max(0, Math.min(MAX_MONEY, data.money | 0));
+    if (window.Realms) player.realms = Realms.load(data.realms);
     player.party = data.party.map((r) => cleanRecord(r, warnings)).filter(Boolean).slice(0, PARTY_SIZE);
     // (Saves before version 3 had 8 boxes, packed from the start.)
     player.boxes = player.boxes.map((_, i) => {
@@ -593,6 +595,7 @@
     p.pcItems = Object.assign({}, old.pcItems || {});
     for (const id of Object.keys(p.pcItems)) if (storyItem(id)) delete p.pcItems[id];
     p.money = old.money | 0;
+    if (window.Realms) p.realms = Realms.load({...old.realms,area:"pokemon"});
     for (const k of ["miningXp", "fishingXp", "farmingXp"]) if (old.flags && old.flags[k] != null) p.flags[k] = old.flags[k];
     // (Your Battle Points: Kanto's, and the Battle Frontier's in Hoenn.)
     if (old.flags && old.flags.bp) p.flags.bp = old.flags.bp;
@@ -616,7 +619,7 @@
     newGamePlus, KEPT_KEY_ITEMS,
     STEPS_PER_HOUR, STEPS_PER_DAY, gameTime, advanceClock,
     REGION_BADGES, LEVEL_CAPS, levelCap,
-    VERSION, LOOKS, PLAYER_LOOK, RIVAL_NAME, PARTY_SIZE, BOX_COUNT, BOX_SIZE, STARTING_MONEY, STARTING_BAG, STARTING_PC_ITEMS, NEW_GAME_LOCATION, HOME, CENTERS,
+    MAX_MONEY, VERSION, LOOKS, PLAYER_LOOK, RIVAL_NAME, PARTY_SIZE, BOX_COUNT, BOX_SIZE, STARTING_MONEY, STARTING_BAG, STARTING_PC_ITEMS, NEW_GAME_LOCATION, HOME, CENTERS,
     create, markSeen, markCaught, hasCaught, nationalDex, KANTO_DEX_COUNT, dexNumber, dexCount, dexRating, hasAllMons, receive, deposit, withdraw, swapWithBox, healBoxes, release, boxCount, firstEmpty, boxed,
     itemCount, addItem, canReceiveItem, receiveItem, storeItem, beginReceipts, takeReceipts, removeItem, depositItem, withdrawItem, addMoney, prizeMoney, blackoutLoss, serialize, load
   };
