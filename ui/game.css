@@ -298,6 +298,11 @@
 /* The top 32 lines over a full-screen menu: its top carried on up (ui/screen-band.js; 240 columns, 1 line, stretched). */
 .screen-band { display: none; position: absolute; left: 0; top: 0; width: 100%; height: 16.6667%; z-index: 8; image-rendering: pixelated; pointer-events: none; }
 .screen-band.on { display: block; }
+.overlay.cinematic {
+  top: -10%; bottom: auto; z-index: 10;
+  box-shadow: 0 0 0 100cqw #000;
+}
+.screen:has(.overlay.cinematic:not(.hidden)) .screen-band { display: none; }
 #intro.hidden { display: none; }
 .intro-name { display: flex; min-width: calc(var(--p) * 120); }
 .intro-name input { flex: 1; min-width: 0; font: inherit; font-size: inherit; color: #404040; padding: calc(var(--p) * 1) calc(var(--p) * 2);

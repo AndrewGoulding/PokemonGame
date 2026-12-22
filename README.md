@@ -1076,6 +1076,17 @@ animations at 250 ms intervals, verifies that each move draws both battlers
 during playback and checks that the animation layer is removed afterward.
 It checks shared menu and cutscene layouts at three viewport widths.
 This does not test every frame, dialogue page or story branch.
+Set `REVIEW_DIR` to save three contact sheets showing the early, middle
+and late samples. Read each sheet left to right, 32 animations per row,
+in the order listed in `labels.txt`. The sheets use a neutral backdrop to
+show the animation layer. They omit the battle HUD and terrain.
+
+Run `CHROMIUM=/usr/bin/chromium node tests/browser/scene-review.js` to
+sample the opening, title, Oak's speech, hatching, evolution, trading,
+Hall of Fame, Sootopolis sequence and both credit rolls. The test scripts
+the prompts and saves contact sheets in `/tmp/scene-review` or `REVIEW_DIR`.
+Pass individual scene names after the command to review a subset.
+
 Run `CHROMIUM=/usr/bin/chromium node tests/browser/capture-throws.js` for
 the Viridian lesson and regional Safari throws with scripted outcomes.
 

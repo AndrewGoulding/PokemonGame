@@ -5,6 +5,9 @@ const T = require("./lib");
   const missing = new Set();
   const s = await T.start(p => { p.party = [Party.create("Mew", 50)]; }, { map: "PalletTown", x: 10, y: 10 }, {onMissing: path => missing.add(path)});
   try {
+    s.page.on("console", msg => {
+      if (msg.text().startsWith("Frame review")) console.log(msg.text());
+    });
     await s.boot();
     for (const width of [360, 720, 1280]) {
       await s.page.setViewportSize({width, height: 900});
@@ -78,7 +81,9 @@ const T = require("./lib");
     console.log(colors);
     for (const [sheet,[hair,skin,eyes]] of Object.entries(colors))
       assert(hair && skin && (sheet === "back" || eyes), sheet + " palette");
-    const results = await s.eval(async () => {
+    // Read back the pixel art at native resolution when exporting the sheets.
+    if (process.env.REVIEW_DIR) await s.page.setViewportSize({width:280,height:650});
+    const results = await s.eval(async capture => {
       const field = document.querySelector("#field"), sprites = ["player","foe"].map(id => document.querySelector("#sprite-"+id));
       field.classList.remove("hidden");
       const mons = ["Mew","Meowth"].map(name => ({name,hp:30,maxHP:50}));
@@ -104,12 +109,38 @@ const T = require("./lib");
         if (!["POKEBLOCK_THROW","ROCK_THROW","GHOST_GET_OUT","BALL_THROW_WITH_TRAINER"].includes(id))
           cases.push({anim,id,arg:id==="STATS_CHANGE"?D.stats.STAT_ANIM_PLUS2+D.stats.STAT_SPEED:id==="TURN_TRAP"?BattleAnim.moveId("Wrap"):0});
       }
+      // Build strips of early, middle and late frames without retaining entire animations.
+      const sheet = document.createElement("canvas");
+      const columns = 32, w = 64, h = 40;
+      const pages = [];
+      if (capture) {
+        sheet.width = columns*w;
+        sheet.height = Math.ceil(cases.length/columns)*h;
+        for (let i=0;i<3;i++) pages.push(sheet.cloneNode().getContext("2d"));
+      }
       const failures = [];
-      for (const test of cases) {
+      for (const [n,test] of cases.entries()) {
+        if (capture && n%64===0) {
+          console.log("Frame review", n, "/", cases.length);
+          await new Promise(resolve => setTimeout(resolve,0));
+        }
         painted = new Set();
         invalid = false;
         let time = performance.now(), frames = 0;
-        window.requestAnimationFrame = fn => queueMicrotask(() => { frames++; fn(time+=250); });
+        const samples = [];
+        window.requestAnimationFrame = fn => queueMicrotask(() => {
+          if (capture) {
+            const thumb = document.createElement("canvas");
+            thumb.width = w; thumb.height = h;
+            const ctx = thumb.getContext("2d");
+            ctx.fillStyle = "#bcd5c4";
+            ctx.fillRect(0,0,w,h);
+            ctx.drawImage(canvas,0,0,w-1,h-1);
+            samples.push(thumb);
+          }
+          frames++;
+          fn(time+=250);
+        });
         const o = {...test, field,sprites,mons,attacker:0,target:1,seed:7,ball:"poke-ball",ballCase:4};
         const played = BattleAnim.play(o);
         const canvas = field.querySelector(".battle-anim-screen"), r = canvas?.getBoundingClientRect(), f = field.getBoundingClientRect();
@@ -120,10 +151,21 @@ const T = require("./lib");
             canvas.isConnected || sprites.some(im=>getComputedStyle(im).visibility==="hidden") || o.boxes.some(b=>!b || b.size<=0 || b.cx<0 || b.cx>240))
           failures.push(test.move || test.id);
         window.requestAnimationFrame = original;
+        pages.forEach((ctx,i) => ctx.drawImage(samples[Math.floor((samples.length-1)*[0.2,0.5,0.8][i])],n%columns*w,Math.floor(n/columns)*h));
       }
       context.drawImage = draw;
-      return {count:cases.length, failures};
-    });
+      if (capture) window.reviewPages = pages.map(ctx => ctx.canvas.toDataURL());
+      return {count:cases.length, failures, labels:capture ? cases.map(t=>t.move || t.id) : null};
+    }, !!process.env.REVIEW_DIR);
+    if (results.labels) {
+      const fs = require("node:fs"), path = require("node:path");
+      const dir = process.env.REVIEW_DIR;
+      fs.mkdirSync(dir,{recursive:true});
+      fs.writeFileSync(path.join(dir,"labels.txt"),results.labels.join("\n"));
+      for (const [i,url] of (await s.eval(()=>window.reviewPages)).entries())
+        fs.writeFileSync(path.join(dir,"battle-"+i+".png"),Buffer.from(url.split(",")[1],"base64"));
+      delete results.labels;
+    }
     console.log(results, [...missing], s.errors.slice(0,5));
 
     assert.deepEqual(results.failures, []);

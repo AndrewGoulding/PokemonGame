@@ -169,5 +169,12 @@
     else if (on) { band.classList.remove("on"); on = false; }
   }
   requestAnimationFrame(frame);
-  window.ScreenBand = { refresh: changed };
+  // Full-motion overlays have no dialogue anchored to the bottom. Center them
+  // with equal margins so the moving top scanline never fills the extra 32 rows.
+  async function cinematic(canvas, play) {
+    canvas.classList.add("cinematic");
+    try { return await play(); }
+    finally { canvas.classList.remove("cinematic"); changed(); }
+  }
+  window.ScreenBand = { refresh: changed, cinematic };
 })();
