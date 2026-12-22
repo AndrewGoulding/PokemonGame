@@ -15,6 +15,14 @@ const T = require("./lib"), assert=require("node:assert/strict");
     await s.boot();
     await s.press("m"); await s.wait(300);
     await s.shot("menu");
+    assert(await s.eval(()=>{
+      const canvas=document.querySelector("#overlay-full");
+      const screen=document.querySelector(".screen");
+      const top=canvas.getBoundingClientRect().top;
+      const pixels=canvas.getContext("2d").getImageData(0,0,canvas.width,8).data;
+      return Math.abs(top-screen.getBoundingClientRect().top)<2 &&
+        pixels.some((value,i)=>i%4===3 && value);
+    }),"Start menu should draw at the top of the game screen");
     await s.press("ArrowDown"); await s.press("z"); await s.wait(450);
     await s.shot("scan");
     assert.equal(await s.eval(()=>GbaMenus.showing),"dexnav");

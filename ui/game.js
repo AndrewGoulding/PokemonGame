@@ -3446,7 +3446,7 @@
       items.push({ key: "option", label: "Option" }, { key: "exit", label: "Exit" });
       for (const it of items) it.help = it.help || START_HELP[it.key];
       const stats = safari ? (safari.park?["Found  "+SinnohPark.count(player)+"/6"]:safari.hgss ? [] : [String(safari.steps).padStart(3, " ") + "/" + (safari.hoenn || safari.sinnoh ? 500 : Safari.STEPS)]).concat("Balls  " + String(safari.balls).padStart(2, " ")) : bugContest.menuStats();
-      const r = await GbaMenus.startMenu($("#overlay"), { items, cursor: startCursor, frame: GameOptions.get().frame, stats });
+      const r = await GbaMenus.startMenu($("#overlay-full"), { items, cursor: startCursor, frame: GameOptions.get().frame, stats });
       startCursor = r.cursor;
       const v = r.key;
       if (v === "exit") return;
