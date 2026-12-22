@@ -25,9 +25,9 @@ The Azure Flute story was present but unreleased in retail Platinum.
 ## Legendary expeditions
 
 - **Cresselia**: enter Eldritch's marked house in Canalave and speak to his
-  sleeping child. Eldritch then sails to Fullmoon Island. Approach Cresselia,
-  collect the Lunar Wing it leaves behind and return it to the child. Cresselia
-  roams Sinnoh at level 50 with saved identity, HP, PP and status.
+  sleeping child. Eldritch then sails to Fullmoon Island. Battle level 50 Cresselia
+  on the island, then collect the Lunar Wing nearby and return it to the child.
+  Older saves with a roaming Cresselia can find it back on Fullmoon Island.
 - **Darkrai**: after curing the child, bring the Member Card to the Harbor Inn
   attendant in Canalave. The dream leads to level 50 Darkrai.
 - **Shaymin**: bring Oak's Letter to Oak on Route 224, choose an expression of
@@ -57,13 +57,11 @@ The Azure Flute story was present but unreleased in retail Platinum.
   Griseous Orb is available in the sanctuary; holding it changes Giratina into
   Origin Forme, while the Distortion World also forces that form.
 - **The birds**: after certification, visit Oak at Pal Park, then in Eterna.
-  He gives an Up-Grade and releases Articuno, Zapdos and Moltres at level 60.
-  Their battle records persist between encounters. Route-map tracking and
-  automatic fleeing are tracked separately on the completion checklist.
+  He gives an Up-Grade. The three original legendary birds remain in Kanto.
 
 Losses and escapes permit retries. Defeated uncaught legendaries return after
 another Sinnoh League victory; caught ones stay completed. Event gifts, visited
-locations, puzzle stages and roaming battle state survive save/reload. Research
+locations, puzzle stages and encounter progress survive save/reload. Research
 certification is the common access gate for these adapted postgame expeditions.
 The rooms and transport are 2D adaptations, not imported DS models or bytecode.
 
@@ -94,7 +92,7 @@ node tests/browser/sinnoh-legends.js
 
 The importer also regenerates sprite metrics for the newly imported Arceus
 palettes. Automated tests cover source levels/moves, research, event gift retries,
-regional item isolation, all quest gates, saved roaming state, the Regi puzzles,
+regional item isolation, all quest gates, saved encounters, the Regi puzzles,
 Turnback limits/rewards, full-moveset cancellation, Gracidea/held-item forms,
 Judgment's typing, frozen Shaymin, rematch schedules and map/actor access.
 The browser suite exercises the certification and gifts, Cresselia/Lunar Wing,

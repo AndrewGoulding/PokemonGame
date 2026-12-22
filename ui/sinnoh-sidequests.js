@@ -15,7 +15,7 @@
    const result=await env.battle('wild',{foe:{name:'Wild',team:[Party.create(d.species,d.level,{moves:d.moves})]},terrain:sp==='Rotom'?'building':'cave',noGimmicks:true});env.showWorld();await env.resume();
    if(result==='caught')q[key+'Caught']=true;else if(result==='won'&&sp!=='Rotom')q[key+'Defeated']=true;refresh();
   }
-  async function mesprit(){if(!Sinnoh.state(p()).trioFreed||!Sinnoh.state(p()).giratinaResolved){await say('Mesprit has not returned yet.');return;}if(s().mespritReleased){await say('Mesprit is roaming Sinnoh’s routes.');return;}s().mespritReleased=true;s().mespritRoaming=true;const d=PLATINUM_DATA.sidequests.encounters.Mesprit;s().mespritRecord=Party.create(d.species,d.level,{moves:d.moves});Player.markSeen(p(),'Mesprit');refresh();await say('Mesprit flew away!\nRowan: It wants you to follow.\nSearch the grass and water\nalong Sinnoh’s routes.');}
+
   async function commander(which){if(!complete()){await say('The northern expedition opens\nafter becoming Sinnoh Champion.');return;}const key=which==='mars'?'starkMars':'starkJupiter';if(s()[key])return;if(which==='jupiter'&&!s().starkMars){await say('Defeat Mars before challenging\nJupiter.');return;}await source(which==='mars'?'StarkMountainRoom1_Text_IllMakeYouTalk':'StarkMountainRoom1_Text_IllGoUpNext');if(await battle('PT_TRAINER_COMMANDER_'+which.toUpperCase()+'_STARK_MOUNTAIN')){s()[key]=true;refresh();await say(which==='mars'?'Mars left Team Galactic.\nJupiter is still waiting ahead.':'Jupiter departed too.\nBuck is waiting in the next cavern.');}}
   async function buck(){if(!complete()||!s().starkJupiter)return;if(s().charonArrested){await say('Buck returned to Survival Area.');return;}s().buckJoined=true;p().party.forEach(Party.heal);refresh();await say('Buck: I’ll back you up with Claydol.\nUse Strength to push both boulders\nnorth onto the marked hollows.');}
   async function charon(){if(s().charonArrested){await say('Looker arrested Charon.\nMeet Buck in Survival Area.');return;}if(!s().buckJoined||(s().starkStones||[]).length!==2)return;await source('StarkMountainRoom3_Text_MagmaStoneWillBeMine');s().charonArrested=true;refresh();await say(['Charon: The Magma Stone will make\nme rich! Nobody can stop us!','Looker’s Croagunk recovered the\nMagma Stone. Looker and the police\narrested Charon.','Buck: Let’s return to Survival Area.\nThe mountain needs its stone back.']);await env.teleport(data.travel.SurvivalArea);}
@@ -25,7 +25,7 @@
    switch(key){
     case'riley':await riley();break;case'iron-grunts':await iron();break;case'iron-grunt-two':await say('Galactic Grunt: You won’t stop us!');break;
     case'chateau-guide':await say('The old mansion’s television\nis haunted at night. Its doorway\nis nearby in this clearing.');break;case'rotom-tv':await encounter('Rotom');break;
-    case'azelf':await encounter('Azelf');break;case'uxie':await encounter('Uxie');break;case'mesprit':await mesprit();break;case'heatran':await encounter('Heatran');break;
+    case'azelf':await encounter('Azelf');break;case'uxie':await encounter('Uxie');break;case'mesprit':await encounter('Mesprit');break;case'heatran':await encounter('Heatran');break;
     case'battle-ferry':if(!complete())await say('The ferry to the Battle Zone\nopens for the Sinnoh Champion.');else if(await env.confirm('Sail to the Battle Zone?'))await env.teleport(data.travel.FightArea);break;
     case'snowpoint-ferry':if(await env.confirm('Sail back to Snowpoint City?'))await env.teleport(data.travel.SnowpointCity);break;
     case'battle-zone-guide':if(!complete()){await say('Become Sinnoh Champion first.');break;}if(await env.confirm('Buck: I can guide you to\nSurvival Area. Come along?'))await env.teleport(data.travel.SurvivalArea);break;
@@ -39,7 +39,7 @@
   function visible(a){if(a.sinnohQuestStone==null&&!(a.script||'').startsWith('pt:sq-'))return undefined;const key=(a.script||'').slice(6),q=s();if(a.sinnohQuestStone!=null)return!(q.starkStones||[]).includes(a.sinnohQuestStone);if(!(a.script||'').startsWith('pt:sq-'))return undefined;
    if(key==='iron-grunts'||key==='iron-grunt-two')return!q.ironCleared;if(key==='stark-mars')return!q.starkMars;if(key==='stark-jupiter')return!q.starkJupiter;if(key==='charon'||key==='looker')return!q.charonArrested;
    if(key==='buck')return!q.charonArrested;
-   if(key==='heatran')return complete()&&!!q.magmaRestored&&!q.heatranCaught&&!q.heatranDefeated;if(key==='azelf'||key==='uxie')return!!Sinnoh.state(p()).giratinaResolved&&!q[key+'Caught']&&!q[key+'Defeated'];if(key==='mesprit')return!!Sinnoh.state(p()).giratinaResolved&&!q.mespritReleased;return undefined;
+   if(key==='heatran')return complete()&&!!q.magmaRestored&&!q.heatranCaught&&!q.heatranDefeated;if(key==='azelf'||key==='uxie'||key==='mesprit')return!!Sinnoh.state(p()).giratinaResolved&&!q[key+'Caught']&&!q[key+'Defeated'];return undefined;
   }
   function step(){const map=p().location.map;if(/^PlatinumStark/.test(map)&&!complete())return{type:'trigger',map,trigger:{script:'pt:sq-stark-return'}};return null;}
   return{run,visible,step};

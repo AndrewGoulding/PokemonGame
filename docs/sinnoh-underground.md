@@ -17,7 +17,9 @@ player bases.
 
 The importer reads all 70 obtainable mining object variants, their shapes and
 four weight columns from `src/underground/mining.c`: odd/even Trainer ID, before
-and after the National Dex. Skull/Armor Fossil exclusivity, post-Dex fossils,
+and after the National Dex. Both Skull and Armor Fossils are available on every save.
+Odd IDs favor Skull Fossils and even IDs favor Armor Fossils. Their combined
+weight stays the same. Other post-Dex fossils,
 plates, shards, Heart Scales, evolution stones and Odd Keystones follow those
 weights. Ten small/large Sphere variants retain their five types. The wall uses
 the existing 13×10 digging interface, with bedrock enabled, Pickaxe/Hammer from

@@ -9,7 +9,7 @@ and validated. This checklist is deliberately broader than the main campaign.
 
 - [x] Eight Gyms, rivals, Galactic campaign, Distortion World and Champion
 - [x] Cheryl and Riley escorts, Riolu/Togepi Eggs
-- [x] Lake trio and saved Mesprit roaming battle state
+- [x] Fixed lake trio battles
 - [x] Old Chateau television encounter
 - [x] Buck, Stark Mountain, Charon and Heatran
 - [x] National Dex progression and missing seen-species demonstrations
@@ -17,7 +17,7 @@ and validated. This checklist is deliberately broader than the main campaign.
 - [x] Darkrai, Shaymin and Arceus event stories with offline event access
 - [x] Regigigas and the three Regi ruins
 - [x] Dialga/Palkia, Turnback Cave and Griseous Orb
-- [x] Oak's roaming birds
+- [x] Oak’s Up-Grade gift
 - [x] Secret Key and Rotom appliances
 - [x] Battleground, Barry and League rematches
 - [x] Cave trainers, special encounters and all source encounter-bank coverage
@@ -28,7 +28,7 @@ and validated. This checklist is deliberately broader than the main campaign.
 - [x] Ball Seals/Capsules and Resort villa
 - [x] Solaceon Day-Care, breeding and Lost Tower
 - [x] Honey trees, Trophy Garden and Great Marsh daily encounters
-- [x] Pokétch, Poké Radar, roaming route tracker/flee AI and Defog/Flash integration
+- [x] Pokétch, Poké Radar, Marking Map and Defog/Flash integration
 - [x] Amity Square walking companions, source finds and daily gifts
 - [x] Solaceon Ruins chamber network, all Unown forms and Maniac Tunnel research
 - [x] Pal Park catching show, source scoring and safe offline PC practice

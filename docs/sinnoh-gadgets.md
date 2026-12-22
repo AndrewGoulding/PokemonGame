@@ -1,4 +1,4 @@
-# Pokétch, Poké Radar and roaming Pokémon
+# Pokétch, Poké Radar and map markers
 
 The importer reads Platinum's 25 app IDs, reconstructs its Pokétch border from
 PNG/NSCR/palette data, and imports the coupon and Radar item icons. Three
@@ -11,7 +11,7 @@ including the originally unreleased Stopwatch and Alarm Clock.
 The watch is a local keyboard/touch interface. Its apps include working
 arithmetic, saved memo strokes/notes and dot art, step and manual counters,
 party/friendship/Day-Care displays, hidden-item signals, ripe Berry locations,
-recent acquisition history, saved map pins and roaming positions, coin toss,
+recent acquisition history, saved map pins, coin toss,
 dual-type effectiveness, a marked calendar, a customizable roulette wheel,
 Radar chain records, countdown, color palettes, breeding compatibility,
 stopwatch/laps and an alarm. The Link Searcher reports nearby local trainers;
@@ -35,23 +35,9 @@ Bike/Surf, changing maps, walking away, unrelated battles and fleeing break
 chains. Active chains reset on reload, while charge and the top three records
 remain. The Trainer Counter app shows those records.
 
-Roaming uses Platinum's 29-node adjacency graph and its 50% encounter check
-when a roamer shares the player's map. Mesprit, Cresselia and the three birds
-have saved locations. Normal travel moves them to adjacent nodes, with the
-source 1/16 random relocation; map jumps/warps use random relocation. The
-original north/south and east/west nodes are preserved even where this game
-combines them onto one physical map, an explicit geometry adaptation. The
-Marking Map reports each active position. Legacy saves receive positions
-without replacing an existing Pokémon record.
-
-Records are initialized on release and retain personality, IVs, shiny state,
-HP, status and PP. Roamers try to flee at normal move priority in speed order.
-A faster Mean Look, Block or Spider Web, or a valid trapping ability, prevents
-escape; Ball actions happen before fleeing. Escaping moves the roamer to a new
-route. Another Sinnoh League victory revives defeated uncaught roamers and
-preserves an undefeated roamer's injuries. The shared engine now implements
-the three trapping moves rather than allowing their formerly missing effects
-to fail silently.
+The Marking Map retains player pins. Mesprit and Cresselia have fixed
+encounters in Verity Cavern and on Fullmoon Island. Old roaming markers
+disappear when the tracker updates.
 
 Defog also clears the northern Route 210 map's visual fog, in addition to
 Lost Tower. Fog clearing follows the same persistent-map adaptation.

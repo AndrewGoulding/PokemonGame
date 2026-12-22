@@ -4496,9 +4496,10 @@
   function extraPeople(map) {
     const out = megaStoneBalls(map).concat(OLD_GAME_BALLS.filter((b) => b.map === map), isHoenn(map) ? hoennDecor.overlay(map).people : [], map === PYRAMID_FLOOR ? pyramidPeople() : []);
     if(window.TeamFashion&&TeamFashion.vendors.some(v=>v.map===map&&TeamFashion.unlocked(player,v.id))){const present=(WORLD_MAPS[map]?.people||[]).flatMap(a=>{const v=visible(a,map);return v?[v===true?a:{...a,...v}]:[];});out.push(...TeamFashion.people(map,player,out,present));}
-    // The Tradeback Guy, upstairs in every Pokémon Center.
-    if (/_PokemonCenter_2F$/.test(map)) {
-      out.push(Object.assign({ id: 901, localId: "LOCALID_TRADEBACK_GUY", script: "Game_EventScript_TradebackGuy", x: 12, y: 5,
+    // Sinnoh's Centers are single-floor, so Jubilife hosts him by the lobby.
+    const jubilifeTrade = map === "JubilifeCity_PokemonCenter_1F";
+    if (jubilifeTrade || /_PokemonCenter_2F$/.test(map)) {
+      out.push(Object.assign({ id: 901, localId: "LOCALID_TRADEBACK_GUY", script: "Game_EventScript_TradebackGuy", x: jubilifeTrade ? 19 : 12, y: jubilifeTrade ? 11 : 5,
         movement: "face_down", text: null }, window.WORLD_SPRITES.tradeback));
     }
     // The S.S. Aqua's sailor on Vermilion's dock, once the S.S. Anne's gone and you've been to Johto.

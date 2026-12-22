@@ -3790,13 +3790,20 @@ is the project's own: none had to be borrowed from Kanto, Johto or Hoenn, or dra
   rooms retain source trainer/actor positions and reciprocal stair connections in newly
   drawn 2D interiors; the DS room models and exact partition layouts are not imported.
   The existing Cycle Shop map ID is preserved for saves. TMs remain reusable, as elsewhere in this game.
+- **Sinnoh starters** each have a 5% grass encounter. Look for Turtwig on Route 204,
+  Chimchar on Route 207 and Piplup on the Floaroma side of Route 205.
+  Feebas bites in Mt. Coronet at any fishing level. Both Sinnoh fossils can be mined
+  underground on every save. The Tradeback Guy handles trade evolutions in Jubilife
+  City's Pokémon Center.
+  Run `node tests/sinnoh-dex-test.js` with an optional Markdown output path to check
+  sources for National Pokédex entries 387–493 within Sinnoh.
 - **Optional quests and postgame**: Riley’s Iron Island escort and Riolu Egg, the Old Chateau’s
-  nighttime Rotom encounter, the lake trio (including Mesprit’s saved roaming state), and
+  nighttime Rotom encounter, the lake trio in their caverns, and
   Buck’s Stark Mountain expedition through Charon’s arrest and Heatran are playable.
   Snowpoint’s postgame ferry and Buck’s guided Battle Zone travel connect the expedition.
   See [Sinnoh side quests](docs/sinnoh-sidequests.md) for locations, retries and adaptations.
 - **Legendary and event expeditions**: National Dex certification, Cresselia’s Lunar Wing
-  story, the roaming birds, Darkrai, Shaymin, Arceus, the Regi sanctuaries, Dialga/Palkia,
+  story on Fullmoon Island, Darkrai, Shaymin, Arceus, the Regi sanctuaries, Dialga/Palkia,
   Turnback Cave and the Griseous Orb are playable. Offline event parcels provide access.
   Rotom’s appliances, Gracidea, Plates, Battleground guests, weekend Barry and the stronger
   League teams are supported. See [legendary stories](docs/sinnoh-legends.md) and the

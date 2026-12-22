@@ -13,7 +13,7 @@ Their challenge facilities are a separate milestone.
 
 Playable quests include N’s level-70 battles and both version dragons, catchable
 Kyurem and DNA Splicers, the Regi chambers and party gate, Heatran’s Magma Stone,
-Cresselia’s Lunar Wing, the lake guardians, both Dreamyard Eon chases, and Nature
+Uxie and Azelf, both Dreamyard Eon chases, and Nature
 Preserve research with its guaranteed Shiny Haxorus. Defeated static encounters
 return after another Hall of Fame entry. N’s dragons and Kyurem are shiny locked.
 DNA Splicers preserve the absorbed partner across saves, enforce one active fusion,

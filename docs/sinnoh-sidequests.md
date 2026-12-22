@@ -39,18 +39,11 @@ the caverns at Lake Valor, Lake Acuity and Lake Verity. The normal lake entrance
 lead into new 2D chambers; the drained Lake Valor story cavern and Saturn battle
 remain in place during the main campaign.
 
-Azelf and Uxie battle at level 50. Mesprit instead leaves its cavern and starts
-roaming: eligible grass and water encounters on Sinnoh routes have a 1/16 chance
-to become Mesprit. Its level, identity, moves, remaining PP, HP and status survive
-running away, blacking out, travelling and saving/reloading. Catching it ends
-its roaming state. Roaming does not affect other regions or incidental Mesprit
-encounters elsewhere.
-
-The roaming encounter uses the shared wild battle engine. It does not reproduce
-Platinum's moving route marker or automatic first-turn fleeing. Roaming Mesprit
-is encountered alone, rather than being replaced by this project's random
-horde/double encounter roll. Defeated lake legendaries return after another
-Sinnoh League victory; caught ones remain completed.
+All three guardians battle at level 50. Visit Verity Cavern for Mesprit,
+Acuity Cavern for Uxie and Valor Cavern for Azelf. You can retry after
+escaping. Another Sinnoh League victory brings back defeated guardians.
+Caught ones stay caught. If an older save released Mesprit, return to
+Verity Cavern to battle it.
 
 ## Battle Zone, Buck and Heatran
 
@@ -94,8 +87,8 @@ Browser tests accept `PLAYWRIGHT_PATH` and `CHROMIUM`.
 
 The headless suite exercises prerequisites, wins/losses, Egg refusal and full
 party retries, daily Rotom timing, legendary outcomes and League respawns,
-Mesprit's saved battle state, regional isolation, postgame travel and continuous
+Mesprit's fixed encounter, regional isolation, postgame travel and continuous
 map/actor access. The browser suite exercises the actual Riley tag battle,
-Riolu reward, television battle, Mesprit release, native Strength boulders,
+Riolu reward, television battle, Mesprit battle, native Strength boulders,
 Charon's arrest, Buck's stone restoration, Heatran and persisted quest progress. A separate browser check verifies an
-actual Mesprit battle updates the roaming state through the game wrapper.
+fixed battles work on legacy saves.
