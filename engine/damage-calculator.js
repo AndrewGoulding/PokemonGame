@@ -110,6 +110,22 @@
   // ---------------------------------------------------------------
   // Battle view of a Pokemon (what ability hooks see as ctx.pokemon etc.)
   // ---------------------------------------------------------------
+  const masks = new Map([
+    ["wellspring-mask", "Ogerpon-Wellspring"],
+    ["hearthflame-mask", "Ogerpon-Hearthflame"],
+    ["cornerstone-mask", "Ogerpon-Cornerstone"]
+  ]);
+  function maskSpecies(species, item) {
+    if (!/^Ogerpon(?:-|$)/.test(species)) return species;
+    return masks.get(normItem(item)) || "Ogerpon";
+  }
+  function lockedMask(mon, item = mon.item) {
+    return /^Ogerpon(?:-|$)/.test(mon.species) && masks.has(item);
+  }
+  function maskType(species) {
+    return window.DEX[species]?.types[1] || "Grass";
+  }
+
   function makeView(p) {
     const dex = window.DEX[p.species] || {};
     const v = Object.assign({}, p);
@@ -256,9 +272,8 @@
       if (phys > spec) { move.category = "Physical"; move.flags.contact = 1; }
     }
     // (Gen 9: Ogerpon's Ivy Cudgel takes its mask's type, Paldean Tauros's Raging Bull its breed's.)
-    const CUDGEL = { "Ogerpon-Wellspring": "Water", "Ogerpon-Hearthflame": "Fire", "Ogerpon-Cornerstone": "Rock" };
     const BULL = { "Tauros-Paldea-Combat": "Fighting", "Tauros-Paldea-Blaze": "Fire", "Tauros-Paldea-Aqua": "Water" };
-    if (move.id === "ivycudgel" && CUDGEL[A.species]) move.type = CUDGEL[A.species];
+    if (move.id === "ivycudgel" && /^Ogerpon/.test(A.species)) move.type = maskType(A.species);
     if (move.id === "ragingbull" && BULL[A.species]) move.type = BULL[A.species];
     // Photon Geyser is physical when the user's Attack is higher.
     if ((move.id === "photongeyser" || move.id === "lightthatburnsthesky") && applyStage(A.stats.atk, A.boosts.atk) > applyStage(A.stats.spa, A.boosts.spa)) move.category = "Physical";
@@ -346,7 +361,7 @@
       case "wakeupslap": if (D.status === "slp" || D.ability === "Comatose") bp *= 2; break;
       case "smellingsalts": if (D.status === "par") bp *= 2; break;
       case "acrobatics": if (!A.item) bp *= 2; break;
-      case "knockoff": if (D.item) bp = tr(bp * 1.5); break;
+      case "knockoff": if (D.item && !lockedMask(D)) bp = tr(bp * 1.5); break;
       case "assurance": if (opts.targetDamagedThisTurn) bp *= 2; break;
       case "avalanche": case "revenge": if (opts.hitByTarget) bp *= 2; break;
       case "payback": if (opts.movesAfterTarget) bp *= 2; break;
@@ -861,7 +876,7 @@
   }
 
   window.Damage = {
-    PLATE_TYPES,
+    PLATE_TYPES, maskSpecies, lockedMask, maskType,
     calc,
     roll,
     critChance,

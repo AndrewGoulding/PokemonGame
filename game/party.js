@@ -340,7 +340,12 @@
     return E.progress(E.growthRate(record.species), record.level, record.exp);
   }
 
-  window.Party = { SHINY_ODDS,
+  function syncMask(record) {
+    if (!/^Ogerpon(?:-|$)/.test(record.species) || record.egg) return;
+    record.species = window.Damage.maskSpecies(record.species, record.item);
+    record.ability = window.DEX[record.species].abilities[0];
+  }
+  window.Party = { SHINY_ODDS, syncMask,
     CLOAKS, STAT_KEYS, types, create, maxPp, trainedIvs, stats, maxHp, speciesName, displayName, form, alcremieCream, teraType, isFainted, isEgg, canFight, displayNameOrEgg, toBattleSet, friendshipOpts, adjustFriendship,
     syncFromBattle, caught, heal, teachMove, canLearnMachine, knowsMove, movesLearnedAt, expProgress
   };

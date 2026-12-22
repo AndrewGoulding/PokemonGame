@@ -153,6 +153,8 @@
   const swapItems = (b, user, target) => {
     if (user.item === target.item && !user.item) return false;
     const a = user.item, c = target.item;
+    const locked = window.Damage.lockedMask;
+    if (locked(user) || locked(target) || locked(user, c) || locked(target, a)) return false;
     user.item = c; target.item = a;
     delete user.volatiles.choicelock; delete target.volatiles.choicelock;
     b.add("-activate", user, "move: Trick", "[of] " + target.ident);

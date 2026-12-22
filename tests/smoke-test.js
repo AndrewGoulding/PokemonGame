@@ -5721,6 +5721,24 @@ for (let seed = 1; seed <= GEN8; seed++) {
     const st = tera("Terapagos-Stellar", "Stellar");
     assert.strictEqual(Damage.calc(st, target, "Tera Starstorm", {}, { moveType: "Stellar" }).typeEffectiveness, 2, "Stellar: 2x at a Terastallized Pokémon");
     assert.strictEqual(Damage.calc(st, d, "Tera Starstorm", {}, { moveType: "Stellar" }).typeEffectiveness, 1); }
+  const og = Party.create("Ogerpon", 50);
+  for (const [mask, type, ability, stat] of [
+    ["Wellspring","Water","Water Absorb","spd"], ["Hearthflame","Fire","Mold Breaker","atk"],
+    ["Cornerstone","Rock","Sturdy","def"], ["Teal","Grass","Defiant","spe"]
+  ]) {
+    const item = mask === "Teal" ? "" : mask.toLowerCase() + "-mask";
+    const species = item ? "Ogerpon-" + mask : "Ogerpon";
+    if (item) Bag.give(og, item); else Bag.take(og);
+    assert.deepStrictEqual([og.species, og.ability, Party.teraType(og)], [species, ability, type]);
+    const b = doubles({team:[g9("Ogerpon", ["Splash"], {item, ability:"Defiant"})], tera:true},
+      {team:[armored("Snorlax")]}, {format:"singles"});
+    const o = b.sides.p1.active;
+    assert.deepStrictEqual([o.species, o.ability, o.teraType, o.types],
+      [species, ability, type, item ? ["Grass",type] : ["Grass"]]);
+    assert.equal(b.takeItem(o), null);
+    play(b, {p1:{type:"move",move:0,tera:true}, p2:mv(0)});
+    assert.deepStrictEqual([o.species, o.types, o.boosts[stat]], ["Ogerpon-"+mask+"-Tera", [type], 1]);
+  }
   // Ogerpon's masks: its Tera Type, its Tera form, Embody Aspect. Terapagos turns Stellar: Teraform Zero.
   { const b = new Battle({ seed: 1, debug: true, p1: { name: "A", team: [g9("Ogerpon-Wellspring", ["Splash"], { item: "wellspring-mask", teraType: "Fire" })], tera: true },
       p2: { name: "B", team: [g9("Pelipper", ["Splash"], { ability: "Drizzle" })] } });

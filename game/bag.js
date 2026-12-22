@@ -389,14 +389,12 @@
   function give(record, item) {
     const old = record.item || "";
     record.item = item;
+    window.Party.syncMask(record);
     if(window.SinnohLegends)SinnohLegends.heldForm(record);
     return old;
   }
   function take(record) {
-    const old = record.item || "";
-    record.item = "";
-    if(window.SinnohLegends)SinnohLegends.heldForm(record);
-    return old;
+    return give(record, "");
   }
 
   // The Exp. Candies' prices at the battle facilities' Battle Point shops (this game's own: Trainer Tower's, the

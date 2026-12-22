@@ -538,9 +538,9 @@
     const v = await menu(items.concat([["Cancel", null]]).map(([label, value]) => ({ label, value })),
       what ? name(what) + " is selected." : "Give to a Pokémon?");
     say(null);
-    if (v === "take") { st.heldItem = r.item; r.item = ""; }
+    if (v === "take") { st.heldItem = Bag.take(r); }
     else if (v === "bag") {
-      if (st.opts.toBag(r.item)) { r.item = ""; await note("Placed item in the Bag."); }
+      if (st.opts.toBag(r.item)) { Bag.take(r); await note("Placed item in the Bag."); }
       else await note("The Bag is full.", true);
     } else if (v === "info") {
       st.info = wrapText(st.opts.itemDesc(r.item), 176);
@@ -548,16 +548,16 @@
       await keys((k) => (k === "a" || k === "b" ? true : undefined));
       st.info = null; redraw();
     } else if (v === "give" && st.heldItem) {
-      r.item = st.heldItem; st.heldItem = null;
+      Bag.give(r, st.heldItem); st.heldItem = null;
       await note(name(r.item) + " is now held.");
     } else if (v === "give") {
       canvas.classList.add("hidden");
       const id = await st.opts.pickItem();
       canvas.classList.remove("hidden");
-      if (id) { r.item = id; await note(name(id) + " is now held."); }
+      if (id) { Bag.give(r, id); await note(name(id) + " is now held."); }
     } else if (v === "switch") {
-      const was = r.item;
-      r.item = st.heldItem; st.heldItem = was;
+      const was = Bag.give(r, st.heldItem);
+      st.heldItem = was;
       await note("Changed to " + name(was) + ".");
     }
     changed();

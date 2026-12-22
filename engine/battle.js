@@ -272,7 +272,7 @@
   class Pokemon {
     constructor(battle, side, set, index) {
       buildIndexes();
-      const speciesKey = DEX_INDEX[toID(set.species)];
+      const speciesKey = window.Damage.maskSpecies(DEX_INDEX[toID(set.species)], set.item);
       if (!speciesKey) throw new Error("Unknown species: " + set.species);
       const dex = window.DEX[speciesKey];
       this.battle = battle;
@@ -297,7 +297,7 @@
       this.types = dex.types.slice();
       this.baseTypes = dex.types.slice();
       this.weight = set.weight != null ? set.weight : dex.weight;
-      this.ability = set.ability && window.ABILITIES[set.ability] ? set.ability : (dex.abilities && dex.abilities[0]) || "";
+      this.ability = !/^Ogerpon/.test(speciesKey) && set.ability && window.ABILITIES[set.ability] ? set.ability : (dex.abilities && dex.abilities[0]) || "";
       this.baseAbility = this.ability;
       this.item = normItem(set.item);
       this.pokerus = !!set.pokerus;
@@ -548,8 +548,7 @@
     // Terapagos Stellar, any other one of its own types (by its personality
     // if it has one, so a caught Pokémon keeps it).
     static defaultTeraType(species, personality) {
-      const ogerpon = { Ogerpon: "Grass", "Ogerpon-Wellspring": "Water", "Ogerpon-Hearthflame": "Fire", "Ogerpon-Cornerstone": "Rock" }[species];
-      if (ogerpon) return ogerpon;
+      if (/^Ogerpon/.test(species)) return window.Damage.maskType(species);
       if (/^Terapagos/.test(species)) return "Stellar";
       const d = window.DEX[species], types = (d && d.types) || ["Normal"];
       return types[personality != null ? (personality >>> 0) % types.length : 0];
@@ -1350,7 +1349,7 @@
     }
 
     takeItem(mon) {
-      if (!mon.item) return null;
+      if (!mon.item || window.Damage.lockedMask(mon)) return null;
       const it = mon.item;
       mon.item = ""; mon.lastItem = it; mon.usedItemThisTurn = true;
       delete mon.volatiles.choicelock;
@@ -1550,9 +1549,6 @@
       }
       const origin = { Dialga: "adamant-crystal", Palkia: "lustrous-globe" }[mon.baseSpecies];
       if (origin && mon.item === origin && mon.species === mon.baseSpecies && !mon.transformed) this.abilityForme(mon, mon.baseSpecies + "-Origin");
-      // (Gen 9: Ogerpon wearing a mask takes its form.)
-      const mask = { "wellspring-mask": "Ogerpon-Wellspring", "hearthflame-mask": "Ogerpon-Hearthflame", "cornerstone-mask": "Ogerpon-Cornerstone" }[mon.item];
-      if (mask && mon.species === "Ogerpon" && !mon.transformed) this.abilityForme(mon, mask);
       // (Gen 8: Zacian with the Rusted Sword, Zamazenta with the Rusted Shield.)
       // (Its Iron Head is Behemoth Blade / Bash in battle, as a Mimic'd move is.)
       const crown = { Zacian: ["rusted-sword", "Behemoth Blade"], Zamazenta: ["rusted-shield", "Behemoth Bash"] }[mon.baseSpecies];
@@ -3287,6 +3283,10 @@
       // (Glaive Rush's exposure lasts until the user moves again.)
       if (user.volatiles.glaiverush && user.volatiles.glaiverush.turn < this.turn) delete user.volatiles.glaiverush;
       if(move.id==="judgment"){move.type=PLATE_TYPES[user.item]||"Normal";move.typeOverride=true;}
+      if (move.id === "ivycudgel" && /^Ogerpon/.test(user.species)) {
+        move.type = window.Damage.maskType(user.species);
+        move.typeOverride = true;
+      }
       // Attacker ability tweaks the move
       const ab = window.ABILITIES[user.ability];
       if (ab && !user.volatiles.gastroacid) {
