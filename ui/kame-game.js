@@ -24,11 +24,8 @@ window.KameScreen = (() => {
     } else await CardShop.say(["Grandpa: Welcome back to the Kame\nGame shop!"]);
     for (;;) {
       const options = ["Buy booster packs.", "Dismantle cards.", "Trade in tokens."].concat(y.packTokens ? ["Trade in Pack Tokens."] : []);
-      options.push("Buy singles.", "Duel table.");
       const i = await CardShop.choose("Grandpa: What'll it be?", options);
       if (i < 0) break;
-      if (i === options.length - 1) return "rivals";
-      if (i === options.length - 2) return "shop";
       if (i===0 || i===3) {
         const tokens=i===3;
         await CardShop.picker({

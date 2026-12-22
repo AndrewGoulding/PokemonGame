@@ -3508,7 +3508,7 @@
         await realmWarp(down ? TIME_MACHINE.under : TIME_MACHINE.street);
       return;
     }
-    if (script === "Domino_WorldMap") return dominoTravel();
+    if (script === "Domino_WorldMap") return dominoMap();
     if (script === "SacredCards_Fountain" || script === "SacredCards_BackToTown") return duelDestinations();
     if (script === "KameGame_Grandpa") return duelActivity("kame");
     if (/^DominoHigh_Person([0-9]|1[01])$/.test(script)) {
@@ -3533,11 +3533,7 @@
   async function duelActivity(mode,rival) {
     Screen.say(""); clearMenu();
     try {
-      if (mode==="kame") {
-        const activity = await KameScreen.shop(player);
-        CardShop.close();
-        if (activity) await RealmScreen.open($("#overlay-full"), player, activity);
-      }
+      if (mode==="kame") await KameScreen.shop(player);
       else if (mode==="trunk") await KameScreen.trunk(player.realms);
       else await RealmScreen.open($("#overlay-full"), player, mode, rival);
     } finally {
@@ -3549,7 +3545,7 @@
 
   async function duelDestinations() {
     const i = await multichoice("Where would you like to go?",10,2,["Domino City map","Battle City","Other destinations","Time Machine","Cancel"]);
-    if (i===0) return dominoTravel();
+    if (i===0) return dominoMap();
     if (i===3) return realmWarp(TIME_MACHINE.under);
     if (i!==1 && i!==2) return;
     const areas = i===1 ? [ {title:"Domino Square",...SACRED_CARDS.arrive}, ...SACRED_CARDS.areas ] : RESHEF.areas;
@@ -3573,10 +3569,10 @@
     { map: "RD_06", name: "Kame Game Shop", x: 106, y: 69, arrive: { x: 13, y: 6, facing: "left" }, maps: /^RD_0[67]$/ },
     { map: "SC_22", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 7, y: 8, facing: "up" }, maps: /^SC_(22|23|40|41)$/ }
   ];
-  async function dominoTravel() {
+  async function dominoMap({viewOnly=false}={}) {
     const loc = player.location, PLACES = DOMINO_PLACES;
     const here = PLACES.findIndex(p=>p.maps.test(loc.map));
-    let at = Math.max(0,here);
+    let at = loc.map === TIME_MACHINE.under.map ? 1 : Math.max(0,here);
     const spot = (x,y) => "left:"+(x/2.4)+"%;top:"+(y/1.6)+"%";
     show("scene");
     clearMenu();
@@ -3594,13 +3590,14 @@
     };
     draw();
     const selected = await GbaMenus.keys(k=>{
-      if (k==="b") return -1;
+      if (k==="b" || (viewOnly && k==="start")) return -1;
       if (k==="a") return at;
       if (!World.DIRS[k]) return;
       const next = nearestPlace(PLACES,at,World.DIRS[k]);
       if (next>=0) {at=next;sfx("se_select");draw();}
     });
     show("world"); await Overworld.resume();
+    if (viewOnly) return;
     if (selected < 0 || selected === here) {
       if (WORLD_MAPS[loc.map].triggers.some(t=>t.x===loc.x && t.y===loc.y && t.script==="Domino_WorldMap")) {
         const dir=loc.y===0?"down":loc.y===9?"up":loc.x===0?"right":"left";
@@ -3645,7 +3642,7 @@
       if (player.realms.area==="duel") {
         items.splice(0,items.length,
           {key:"trunk",label:"Trunk",help:"View your cards and edit your decks."},
-          {key:"destinations",label:"Map",help:"Travel around the Duel Monsters realm."},
+          {key:"dominoMap",label:"Map",help:"View the Domino City map."},
           {key:"catalog",label:"Card Catalog",help:"Browse the card collection."},
           {key:"save",label:"Save"},{key:"option",label:"Option"});
       }
@@ -3655,7 +3652,7 @@
       startCursor = r.cursor;
       const v = r.key;
       if (v === "exit") return;
-      if (v === "destinations") return duelDestinations();
+      if (v === "dominoMap") return dominoMap({viewOnly:true});
       if (v==="trunk" || v==="catalog") return duelActivity(v);
       if (v === "dexnav") {
         if (await DexNavScreen.open($("#overlay"), player, dexNavBlock())) return;

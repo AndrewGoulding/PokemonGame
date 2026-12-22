@@ -25,8 +25,12 @@ maximum. Press A to review the exchange or B to cancel.
 The middle portal leads to the underground Time Machine. Take the ladder
 to the street outside Kame Game. Walk east to open the Domino City map.
 Use the arrows and A to travel to Domino High School, Kame Game or Kaiba
-Corporation. Start → Map also offers Battle City, other destinations and a
-shortcut to the underground room. Use the machine there to return to the hub.
+Corporation. The north road west of Kame Game leads to the travel menu
+for Battle City, other destinations and the underground room. Use the
+machine there to return to the hub.
+
+Start → Map lets you browse Domino City with the arrows. Press A, B or
+Start to close the map and stay where you are.
 
 The 123 maps from revision `850f1773` include 58 Sacred Cards maps, 61
 Reshef maps, three school maps and the underground room. Six rooms without
@@ -37,21 +41,20 @@ The Duel Monsters Start menu contains Trunk, Map, Card Catalog, Save and
 Option. Press B or Start to close it. Pokémon followers stay out of this
 realm. Your follower setting still applies when you leave.
 
-Talk to Yugi, Joey, Téa or Tristan at school or use the Duel table at Kame Game for an
+Talk to Yugi, Joey, Téa or Tristan at school for an
 8,000 LP duel. You start with an empty Trunk and empty deck slots.
 Visit Solomon for your first packs and build a main deck of at least 40 cards.
 Use the arrows to move, A to act, B to inspect a field card, and Start to
 change phases or concede. A win earns three cards from the opponent's deck,
 plus 2,000 DP and 100 EXP against those four rivals or 800 DP and 60 EXP
 against other student duelists. A loss, concession or draw earns 25 EXP.
-The seven-round practice duel has its own rewards.
 
 On the duel field, press A over either Graveyard to browse it. Use Up and
 Down to select a card, then A or Start to open its details. Up and Down
 scroll the card text. B returns to the same list position, and B again
 returns to the field.
 
-Talk to Solomon at Kame Game to buy packs or singles. He gives you
+Talk to Solomon at Kame Game to buy booster packs. He gives you
 10 Pack Tokens on your first visit. Each nine-card pack costs 300 DP or
 one Pack Token. Choose a set with Up or Down, adjust quantities with Left
 or Right, then press A to confirm the basket. Solomon also lets you

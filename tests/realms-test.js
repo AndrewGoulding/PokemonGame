@@ -180,6 +180,35 @@ for(const name of reachable)for(const w of WORLD_MAPS[name].warps)if(w.map)reach
 assert.deepEqual(maps.filter(m=>!reachable.has(m.name)).map(m=>m.name),[]);
 console.log("All 123 Duel Monsters maps have assets and routes in the travel and warp data.");
 
+// Trace walking and warp routes backwards from travel points. A view-only
+// Start map means every arrival and every reachable step must have a way out.
+{
+  const key = p => [p.map,p.x,p.y].join("/");
+  const exits = new Set(), incoming = new Map();
+  const travel = /^(Domino_WorldMap|SacredCards_(Fountain|BackToTown)|Domino_Manhole)$/;
+  for (const m of maps) {
+    for (let x=0;x<m.width;x++) for (let y=0;y<m.height;y++) {
+      if (m.collision[y*m.width+x]) continue;
+      const pos = {map:m.name,x,y}, from = key(pos);
+      if (m.triggers.some(t=>travel.test(t.script) && t.x===x && t.y===y) ||
+          m.signs.some(t=>travel.test(t.script) && Math.abs(t.x-x)+Math.abs(t.y-y)===1))
+        exits.add(from);
+      for (const dir of Object.keys(World.DIRS)) {
+        const step = World.step(pos,dir);
+        if (!step.ok && !step.warp) continue;
+        const to = key(step.warp || step);
+        if (!incoming.has(to)) incoming.set(to,[]);
+        incoming.get(to).push(from);
+      }
+    }
+  }
+  for (const to of exits) for (const from of incoming.get(to)||[]) exits.add(from);
+  for (const dest of [...SACRED_CARDS.areas,...RESHEF.areas,SACRED_CARDS.arrive,TIME_MACHINE.street])
+    assert(exits.has(key(dest)),key(dest));
+  for (const [to,from] of incoming)
+    assert(exits.has(to) || !from.some(k=>exits.has(k)), "No way back from "+to);
+}
+
 // Leaving the cabin must put the player on stairs with a clear path down.
 const cabin=World.step({map:"SC_23",x:9,y:2},"up").warp;
 assert.equal(cabin.map,"SC_41");

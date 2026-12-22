@@ -108,7 +108,18 @@
     out.clearRect(0, 0, W * 2, H * 2);
     out.drawImage(g.canvas, 0, 0, W * 2, H * 2);
   }
+  // The previous pack crosses the top edge of the 160-line viewport.
+  // Continue its artwork into the upper 32 lines instead of stretching a row.
+  const prevX = 15, prevY = -54;
+  canvas.bandPaint = g => {
+    if (!st.previous) return false;
+    const roomImage = S("room");
+    if (!ready(roomImage)) return false;
+    g.drawImage(roomImage, 0, 0, W, 1, 0, 0, W, 32);
+    pack(g, st.previous, prevX, prevY + 32, false);
+  };
   function surface() {
+    st.previous = null;
     const off = surface.c || (surface.c = Object.assign(document.createElement("canvas"), { width: W, height: H }));
     const g = off.getContext("2d");
     g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, H);
@@ -189,7 +200,11 @@
       draw(g, "basket-cards", 185, 32); digits(g, all, 214, 36, "r", 2); draw(g, "slash", 215, 36); digits(g, 99, 236, 36, "w");
       // (the packs: the one before, the one you're on and the one after, with the arrows)
       const prev = order[(i + order.length - 1) % order.length], next = order[(i + 1) % order.length];
-      if (order.length > 1) { pack(g, prev, 15, -54, false); pack(g, next, 15, 128, false); }
+      if (order.length > 1) {
+        st.previous = prev;
+        pack(g, prev, prevX, prevY, false);
+        pack(g, next, 15, 128, false);
+      }
       pack(g, order[i], 6, 36, true);
       if (order.length > 1) { draw(g, "arrow-up", 22, 17); draw(g, "arrow-down", 22, 126); }
       // (the pack: its name, its cards and its price; how many)
