@@ -23,18 +23,21 @@ maximum. Press A to review the exchange or B to cancel.
 ### Duel Monsters
 
 The middle portal leads to the underground Time Machine. Take the ladder
-to the street outside Kame Game. Walk east to open the Domino City map.
-Use the arrows and A to travel to Domino High School, Kame Game or Kaiba
-Corporation. The north road west of Kame Game leads to the travel menu
-for Battle City, other destinations and the underground room. Use the
-machine there to return to the hub.
+to the street outside Kame Game. Walk east or take the north road west
+of the shop to open the Domino City map. Use the arrows and A to travel
+between Kame Game and Domino High School. Return to the hub through the
+manhole outside Kame Game and the underground Time Machine.
+
+Kaiba Corporation, Battle City and other destinations are locked. No
+story event unlocks them yet. Solomon's first visit gift is available
+once per save. School duels are repeatable and unlock packs as your
+Duelist Level increases.
 
 Start → Map lets you browse Domino City with the arrows. Press A, B or
 Start to close the map and stay where you are.
 
 The 123 maps from revision `850f1773` include 58 Sacred Cards maps, 61
-Reshef maps, three school maps and the underground room. Six rooms without
-an incoming route have direct entries on the travel menu. Saves from the
+Reshef maps, three school maps and the underground room. Saves from the
 former plaza resume beside the underground ladder.
 
 The Duel Monsters Start menu contains Trunk, Map, Card Catalog, Save and

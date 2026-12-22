@@ -3544,11 +3544,16 @@
   }
 
   async function duelDestinations() {
-    const i = await multichoice("Where would you like to go?",10,2,["Domino City map","Battle City","Other destinations","Time Machine","Cancel"]);
-    if (i===0) return dominoMap();
-    if (i===3) return realmWarp(TIME_MACHINE.under);
-    if (i!==1 && i!==2) return;
-    const areas = i===1 ? [ {title:"Domino Square",...SACRED_CARDS.arrive}, ...SACRED_CARDS.areas ] : RESHEF.areas;
+    const choices = ["Domino City map"];
+    if (player.flags.duelBattleCity) choices.push("Battle City");
+    if (player.flags.duelOtherDestinations) choices.push("Other destinations");
+    if (choices.length===1) return dominoMap();
+    choices.push("Time Machine","Cancel");
+    const choice = choices[await multichoice("Where would you like to go?",10,2,choices)];
+    if (choice==="Domino City map") return dominoMap();
+    if (choice==="Time Machine") return realmWarp(TIME_MACHINE.under);
+    if (!choice || choice==="Cancel") return;
+    const areas = choice==="Battle City" ? [ {title:"Domino Square",...SACRED_CARDS.arrive}, ...SACRED_CARDS.areas ] : RESHEF.areas;
     const a = areas[await multichoice("Choose a destination.",6,1,areas.map(a=>a.title),{shown:7})];
     if (a) await realmWarp({map:a.map,x:a.x,y:a.y,facing:a.facing || "down"});
   }
@@ -3567,10 +3572,10 @@
   const DOMINO_PLACES = [
     { map: "DH_00", name: "Domino High School", x: 44, y: 57, arrive: { x: 7, y: 8, facing: "up" }, maps: /^DH_/ },
     { map: "RD_06", name: "Kame Game Shop", x: 106, y: 69, arrive: { x: 13, y: 6, facing: "left" }, maps: /^RD_0[67]$/ },
-    { map: "SC_22", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 7, y: 8, facing: "up" }, maps: /^SC_(22|23|40|41)$/ }
+    { map: "SC_22", unlock: "duelKaibaCorp", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 7, y: 8, facing: "up" }, maps: /^SC_(22|23|40|41)$/ }
   ];
   async function dominoMap({viewOnly=false}={}) {
-    const loc = player.location, PLACES = DOMINO_PLACES;
+    const loc = player.location, PLACES = DOMINO_PLACES.filter(p=>!p.unlock || player.flags[p.unlock]);
     const here = PLACES.findIndex(p=>p.maps.test(loc.map));
     let at = loc.map === TIME_MACHINE.under.map ? 1 : Math.max(0,here);
     const spot = (x,y) => "left:"+(x/2.4)+"%;top:"+(y/1.6)+"%";
@@ -3599,7 +3604,7 @@
     show("world"); await Overworld.resume();
     if (viewOnly) return;
     if (selected < 0 || selected === here) {
-      if (WORLD_MAPS[loc.map].triggers.some(t=>t.x===loc.x && t.y===loc.y && t.script==="Domino_WorldMap")) {
+      if (WORLD_MAPS[loc.map].triggers.some(t=>t.x===loc.x && t.y===loc.y && (t.script==="Domino_WorldMap" || (loc.map==="RD_06" && t.script==="SacredCards_BackToTown")))) {
         const dir=loc.y===0?"down":loc.y===9?"up":loc.x===0?"right":"left";
         await Overworld.act([{who:"player",moves:["walk_"+dir]}]);
       }
