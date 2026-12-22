@@ -94,7 +94,7 @@
     get SILPH_RIVAL_TEAM() { return SILPH_RIVAL_TEAM; },
     get SILPH_WORKERS() { return SILPH_WORKERS; },
     get SPECIAL() { return SPECIAL; },
-    timeMachine,
+    timeMachine, realmEvent,
     get STAGE_TWO() { return STAGE_TWO; },
     get STARTER_BALLS() { return STARTER_BALLS; },
     get STARTER_LEVEL() { return STARTER_LEVEL; },
@@ -3448,34 +3448,153 @@
     if (choice === 1) return machineMirror();
     if (choice !== 0 || !await confirm("Step inside and travel beyond\nthe Pokémon realm?")) return;
     Screen.say("");
-    Overworld.setAvatar("walk");
-    await Overworld.fadeToBlack();
-    music(null);
-    await machineTravel(["The Time Machine whirs to life…", "The years spin past in a blur\nof light…", "Beyond time itself, the machine\ncomes to rest."]);
     Realms.enter(player,"hub");
     player.realms.visited = true;
-    await visitRealms(true);
-    await Overworld.teleport(player.location);
-    await say("You're back in the Pokémon realm,\nbeside Pallet Town.");
+    await realmWarp(TIME_MACHINE.hub, ["The Time Machine whirs to life…", "The years spin past in a blur\nof light…", "Beyond time itself, the machine\ncomes to rest."]);
+    await say("You've arrived at the Realm Hub,\nthe place between the realms!");
   }
 
-  async function machineTravel(lines) {
-    sfx("se_warp_in");
-    for (const line of lines) await GbaMenus.blackScreen($("#overlay"), line);
-    $("#overlay").classList.add("hidden");
-  }
-
-  async function visitRealms(arriving = false) {
-    music("dp_spear_pillar");
-    await RealmScreen.open($("#overlay-full"), player, () => {
-      tick(); savePromptAt = player.playTimeMs; return Save.write(player);
-    }, arriving);
-    // Older saves made through the former menu shortcut retain their return map.
-    if (player.location.map === "PalletTown_TimeMachine") {
-      player.location = {map:"PalletTown_TimeMachine", x:3, y:17, facing:"down"};
-      await machineTravel(["You step into the red light…", "Time and space twist around you…", "…and settle back into place."]);
+  async function realmWarp(to, lines = []) {
+    Screen.say("");
+    clearMenu();
+    Overworld.setAvatar("walk");
+    await Overworld.fadeToBlack();
+    if (lines.length) {
+      music(null);
+      sfx("se_warp_in");
+      for (const line of lines) await GbaMenus.blackScreen($("#overlay"), line);
+      $("#overlay").classList.add("hidden");
     }
-    music(WORLD_MAPS[player.location.map].music);
+    player.location = {...to};
+    await Overworld.teleport(player.location);
+    music(WORLD_MAPS[to.map].music);
+    await persist();
+  }
+
+  async function exchangeCounter() {
+    const r = player.realms;
+    const choice = await multichoice("You have ¥"+player.money+" and "+r.dp+" DP.\nExchange at one for one?", 11, 5,
+      ["Pokédollars to DP","DP to Pokédollars","Leave"]);
+    if (choice !== 0 && choice !== 1) return;
+    const toDP = choice === 0, max = Realms.limit(player,toDP);
+    if (!max) return say("No funds available or wallet full.");
+    const n = await chooseQuantity("How much? Down from 1 selects all.",max);
+    if (!n || !await confirm(toDP ? "Exchange ¥"+n+" for "+n+" DP?" : "Exchange "+n+" DP for ¥"+n+"?")) return;
+    if (Realms.exchange(player,toDP,n)) await say("You now have ¥"+player.money+"\nand "+r.dp+" DP.");
+  }
+
+  async function realmEvent(script, ev) {
+    const r = player.realms;
+    if (script === "RealmHub_Exchange") return exchangeCounter();
+    if (script === "RealmHub_EventScript_Portal_pokemon") {
+      if (!await confirm("Return to the Pokémon realm?")) return;
+      Realms.enter(player,"pokemon");
+      const to = r.returnTo || TIME_MACHINE.lane;
+      delete r.returnTo;
+      await realmWarp(to, ["You step into the red light…", "Time and space twist around you…", "…and settle back into place."]);
+      return;
+    }
+    if (script === "RealmHub_EventScript_Portal_yugioh") {
+      if (!await confirm("Enter the Duel Monsters realm?")) return;
+      Realms.enter(player,"duel");
+      await realmWarp(TIME_MACHINE.under, ["You step into the golden light…", "The world turns inside out…"]);
+      return;
+    }
+    if (script === "Domino_TimeMachine") return returnToHub();
+    if (script === "Domino_Manhole" || script === "Domino_ManholeUp") {
+      const down = script === "Domino_Manhole";
+      if (await confirm(down ? "Climb down the ladder?" : "Climb back up to the street?"))
+        await realmWarp(down ? TIME_MACHINE.under : TIME_MACHINE.street);
+      return;
+    }
+    if (script === "Domino_WorldMap") return dominoTravel();
+    if (script === "SacredCards_Fountain" || script === "SacredCards_BackToTown") return duelDestinations();
+    if (script === "KameGame_Grandpa") {
+      const i = await multichoice("Welcome to Kame Game!   "+r.dp+" DP",12,5,["Booster packs","Singles","Card catalog","Leave"]);
+      if (i>=0 && i<3) await duelActivity(["packs","shop","catalog"][i]);
+      return;
+    }
+    const key = {DominoHigh_Person12:"yugi",DominoHigh_Person13:"tea",DominoHigh_Person14:"joey",DominoHigh_Person15:"tristan"}[script];
+    if (key) {
+      const rival = YUGIOH_DUELISTS[key];
+      if (await confirm("Duel "+rival.name+"?")) await duelActivity("match",rival);
+    } else if (ev.person?.text || ev.sign?.text) await say(ev.person?.text || ev.sign.text);
+  }
+
+  async function returnToHub() {
+    if (!await confirm("Travel back to the Realm Hub?")) return;
+    Realms.enter(player,"hub");
+    await realmWarp(TIME_MACHINE.hub, ["The Time Machine whirs to life…","…and you come out in the Realm Hub."]);
+  }
+
+  async function duelActivity(mode,rival) {
+    Screen.say(""); clearMenu();
+    await RealmScreen.open($("#overlay-full"), player, mode, rival);
+  }
+
+  async function duelDestinations() {
+    const i = await multichoice("Where would you like to go?",10,2,["Domino City map","Battle City","Other destinations","Time Machine","Cancel"]);
+    if (i===0) return dominoTravel();
+    if (i===3) return realmWarp(TIME_MACHINE.under);
+    if (i!==1 && i!==2) return;
+    const areas = i===1 ? [ {title:"Domino Square",...SACRED_CARDS.arrive}, ...SACRED_CARDS.areas ] : RESHEF.areas;
+    const a = areas[await multichoice("Choose a destination.",6,1,areas.map(a=>a.title),{shown:7})];
+    if (a) await realmWarp({map:a.map,x:a.x,y:a.y,facing:a.facing || "down"});
+  }
+
+  function nearestPlace(places, at, d) {
+    const cur = places[at];
+    let best = -1, bestScore = Infinity;
+    places.forEach((p, k) => {
+      const dx = p.x - cur.x, dy = p.y - cur.y, along = dx * d[0] + dy * d[1];
+      if (k === at || along <= 0) return;
+      const score = along + 2 * Math.abs(dx * d[1] + dy * d[0]);
+      if (score < bestScore) { bestScore = score; best = k; }
+    });
+    return best;
+  }
+  const DOMINO_PLACES = [
+    { map: "DH_00", name: "Domino High School", x: 44, y: 57, arrive: { x: 7, y: 8, facing: "up" }, maps: /^DH_/ },
+    { map: "RD_06", name: "Kame Game Shop", x: 106, y: 69, arrive: { x: 13, y: 6, facing: "left" }, maps: /^RD_0[67]$/ },
+    { map: "SC_22", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 7, y: 8, facing: "up" }, maps: /^SC_(22|23|40|41)$/ }
+  ];
+  async function dominoTravel() {
+    const loc = player.location, PLACES = DOMINO_PLACES;
+    const here = PLACES.findIndex(p=>p.maps.test(loc.map));
+    let at = Math.max(0,here);
+    const spot = (x,y) => "left:"+(x/2.4)+"%;top:"+(y/1.6)+"%";
+    show("scene");
+    clearMenu();
+    Screen.say("");
+    scene.innerHTML = '<div class="town-map domino-map"><img class="tm-map" src="assets/town-map/domino.png" alt="Map of Domino City">' +
+      PLACES.map((p) => '<img class="dm-marker" src="assets/town-map/domino-marker.png" alt="" style="' + spot(p.x, p.y) + '">').join("") +
+      '<img class="dm-cursor" src="assets/town-map/domino-cursor.png" alt="">' +
+      '<div class="dm-inset"><img class="dm-pic" alt=""><img class="dm-frame" src="assets/town-map/domino-frame.png" alt=""></div>' +
+      '<div class="dm-name"></div></div>';
+    const draw = () => {
+      const p = PLACES[at];
+      scene.querySelector(".dm-cursor").setAttribute("style", spot(p.x, p.y - 10));
+      scene.querySelector(".dm-pic").src = "assets/town-map/domino-" + p.map + ".png";
+      scene.querySelector(".dm-name").textContent = p.name;
+    };
+    draw();
+    const selected = await GbaMenus.keys(k=>{
+      if (k==="b") return -1;
+      if (k==="a") return at;
+      if (!World.DIRS[k]) return;
+      const next = nearestPlace(PLACES,at,World.DIRS[k]);
+      if (next>=0) {at=next;sfx("se_select");draw();}
+    });
+    show("world"); await Overworld.resume();
+    if (selected < 0 || selected === here) {
+      if (WORLD_MAPS[loc.map].triggers.some(t=>t.x===loc.x && t.y===loc.y && t.script==="Domino_WorldMap")) {
+        const dir=loc.y===0?"down":loc.y===9?"up":loc.x===0?"right":"left";
+        await Overworld.act([{who:"player",moves:["walk_"+dir]}]);
+      }
+      return;
+    }
+    const to=PLACES[selected];
+    await realmWarp({map:to.map,...to.arrive});
   }
 
   async function startMenu() {
@@ -3508,12 +3627,24 @@
       items.push({ key: "card", label: player.name, help: pass ? "Check your FRONTIER PASS: your Trainer Card,\nBattle Points, Symbols and recorded battle." : undefined });
       if (!safari && !contest) items.push({ key: "save", label: "Save" });
       items.push({ key: "option", label: "Option" }, { key: "exit", label: "Exit" });
+      if (player.realms.area==="duel") {
+        items.splice(0,items.length,
+          {key:"trunk",label:"Trunk",help:"View your cards and edit your decks."},
+          {key:"destinations",label:"Map",help:"Travel around the Duel Monsters realm."},
+          {key:"rivals",label:"Duel",help:"Challenge a rival or play a practice duel."},
+          {key:"packs",label:"Booster packs",help:"Buy packs. You have "+player.realms.dp+" DP."},
+          {key:"catalog",label:"Card catalog",help:"Browse the card collection."},
+          {key:"shop",label:"Card shop",help:"Buy individual cards with Duel Points."},
+          {key:"save",label:"Save"},{key:"option",label:"Option"},{key:"exit",label:"Exit"});
+      }
       for (const it of items) it.help = it.help || START_HELP[it.key];
       const stats = safari ? (safari.park?["Found  "+SinnohPark.count(player)+"/6"]:safari.hgss ? [] : [String(safari.steps).padStart(3, " ") + "/" + (safari.hoenn || safari.sinnoh ? 500 : Safari.STEPS)]).concat("Balls  " + String(safari.balls).padStart(2, " ")) : bugContest.menuStats();
       const r = await GbaMenus.startMenu($("#overlay-full"), { items, cursor: startCursor, frame: GameOptions.get().frame, stats });
       startCursor = r.cursor;
       const v = r.key;
       if (v === "exit") return;
+      if (v === "destinations") return duelDestinations();
+      if (["trunk","rivals","packs","catalog","shop"].includes(v)) return duelActivity(v);
       if (v === "dexnav") {
         if (await DexNavScreen.open($("#overlay"), player, dexNavBlock())) return;
         continue;
@@ -3825,6 +3956,8 @@
       "PhenacCity_PokemonCenter_1F_EventScript_Nurse"
     ]).concat(Object.keys(BRAILLE_SIGNS)).concat(League.ROOMS.map((r) => "enter:" + r.map), ["enter:" + League.HALL_OF_FAME]).concat(ROUTE23_BADGES.slice(1).flatMap((b) => ["", "Trigger"].map((t) => "Route23_EventScript_" + b + "BadgeGuard" + t))).concat([1, 2, 3, 4, 5, 6].flatMap((n) => ["Left", "Right"].map((s) => "CinnabarIsland_Gym_EventScript_Quiz" + n + s))).concat(CYCLING_ROAD_GATES.flatMap((g) => ["Top", "MidTop", "Mid", "MidBottom", "Bottom"].map((k) => g + "_EventScript_NeedBikeTrigger" + k))));
 
+  for (const map of Object.values(WORLD_MAPS)) if (["hub","yugioh"].includes(map.realm))
+    for (const obj of [...map.signs,...map.triggers,...map.people]) if (obj.script) SPECIAL.add(obj.script);
   for (const id of ["Machine","Sign","Scientist"]) SPECIAL.add("TimeMachine_EventScript_"+id);
   for (const d of RaidDens.DENS) SPECIAL.add(d.script);
   // (Realgam Tower's Admins, Orre's: realgamAdmin(); the door on to its Colosseum, realgamDoor().)
@@ -11806,6 +11939,7 @@
   // Which of a map's patches (WORLD_MAPS[..].patches) are on now.
   function mapPatches(map) {
     if (map === "PalletTown") return ["timegap"];
+    if (map === "RD_06") return ["manhole"];
     const f = player.flags;
     const sinnoh = Sinnoh.patches(map, player); if (sinnoh) return sinnoh;
     if (map === GOLDENROD_SWITCHES) return goldenrodSw.open.map((n) => "open" + n);
@@ -13700,7 +13834,7 @@
         continued = false;
         if ((window.WORLD_MAPS[player.location.map] || {}).showName) Overworld.showAreaName(player.location.map);
       }
-      if (player.realms.area !== "pokemon") await visitRealms();
+      if (!WORLD_MAPS[player.location.map].realm) player.realms.area="pokemon";
       const ev = await Overworld.explore({
         player, rivalName: player.rival, visible,
         special,
@@ -13790,6 +13924,7 @@
         }
       }
       else if (ev.type === "dexnav") await registeredSearch();
+      else if (ev.type === "select" && player.realms.area==="duel") await duelActivity("trunk");
       else if (ev.type === "select") await useRegistered();
       else if (ev.type === "water") await surfPrompt();
       else if (ev.type === "dive") await dive();

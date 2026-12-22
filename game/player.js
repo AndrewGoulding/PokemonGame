@@ -496,6 +496,7 @@
         player.flags.rivalLabBattle = true;
       }
     }
+    if(window.Realms && window.TIME_MACHINE) Realms.resume(player);
     player.repelSteps = Math.max(0, data.repelSteps | 0);
     player.lureSteps = Math.max(0, data.lureSteps | 0);
     player.playTimeMs = Math.max(0, +data.playTimeMs || 0);

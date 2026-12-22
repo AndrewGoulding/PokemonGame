@@ -13,7 +13,7 @@ machineSave.location={map:lane,x:3,y:17,facing:"down"};
 machineSave.realms.visited=true;
 Realms.enter(machineSave,"hub");
 const restored=Player.load(JSON.parse(Player.serialize(machineSave))).player;
-assert.deepEqual(restored.location,machineSave.location);
+assert.deepEqual(restored.location,TIME_MACHINE.hub);
 assert(restored.realms.visited);
 assert.equal(restored.realms.area,"hub");
 const old=Player.create("TEST");
@@ -25,7 +25,7 @@ assert(!Realms.enter(p,"duel"));
 assert(Realms.enter(p,"hub"));
 p.money=500;
 assert(!Realms.exchange(p,true,10));
-r.x=16;r.y=5;
+p.location={map:"RealmHub",x:16,y:5,facing:"up"};
 for(const bad of [-1,0,NaN,1.5,501,"2"])assert(!Realms.exchange(p,true,bad));
 assert(Realms.exchange(p,true,400));
 assert(Realms.exchange(p,false,100));
@@ -35,6 +35,7 @@ assert(!Realms.exchange(p,false,1));
 p.money=200;
 const bag=structuredClone(p.bag);
 assert(Realms.enter(p,"duel"));
+p.location={...TIME_MACHINE.under};
 assert.equal(Object.keys(r.trunk).length,12);
 assert(QuickDuel.buy(r,20));
 assert(!QuickDuel.buy(r,20));
@@ -54,7 +55,7 @@ const resumed=Player.load(JSON.parse(Player.serialize(p))).player;
 assert.deepEqual(resumed.realms,r);
 assert(Realms.enter(resumed,"hub"));
 assert(Realms.enter(resumed,"pokemon"));
-assert.deepEqual(resumed.location,old.location);
+assert.deepEqual(resumed.location,TIME_MACHINE.under);
 console.log("Realm saves, exchange, inventories, duel rewards and return passed.");
 
 // Every card the old engine enabled has a pack and a slot on an artwork sheet.
@@ -99,3 +100,20 @@ assert.deepEqual(legacy.realms.decks,r.decks);
     console.log(foe.name,result.reason);
   }
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+const maps=Object.values(WORLD_MAPS).filter(m=>m.realm==="yugioh");
+assert.equal(maps.length,123);
+for (const m of maps.concat(WORLD_MAPS.RealmHub)) {
+  for (const suffix of ["","-border",...(m.top?["-top"]:[])]) {
+    assert(fs.existsSync(path.join(__dirname,"../assets/world/maps",m.name+suffix+".png")),m.name+suffix);
+  }
+  for (const w of m.warps) if(w.map) assert(WORLD_MAPS[w.map]?.warps[w.warp],m.name);
+  for (const npc of m.people) assert(fs.existsSync(path.join(__dirname,"../assets/world/sprites",npc.sprite+".png")),npc.sprite);
+}
+for(const dest of [...SACRED_CARDS.areas,...RESHEF.areas,TIME_MACHINE.under,TIME_MACHINE.street,TIME_MACHINE.hub])
+  assert(!World.blockAt(dest.map,dest.x,dest.y).collision,dest.map);
+const reachable=new Set([TIME_MACHINE.under.map,TIME_MACHINE.street.map,SACRED_CARDS.arrive.map,
+  ...SACRED_CARDS.areas.map(a=>a.map),...RESHEF.areas.map(a=>a.map)]);
+for(const name of reachable)for(const w of WORLD_MAPS[name].warps)if(w.map)reachable.add(w.map);
+assert.deepEqual(maps.filter(m=>!reachable.has(m.name)).map(m=>m.name),[]);
+console.log("All 123 Duel Monsters maps have assets and routes in the travel and warp data.");

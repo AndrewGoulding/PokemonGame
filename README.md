@@ -11,21 +11,33 @@ trees. Follow the path south to the scientist’s clearing. Face the Time
 Machine from below, press A, and choose **Travel**. The machine also offers
 **Change Look** for hair, skin and eye colors.
 
-In the Realm Hub, walk directly below a doorway and press A.
+The hub uses the Pokémon overworld controls and Start menu. Stand below a
+doorway, face up and press A.
 The left portal returns you to the Time Machine beside Pallet Town.
 The center portal leads to Duel Monsters. The shopkeeper at the right doorway
 exchanges Pokédollars and Duel Points in either direction at 1 to 1. Adjust
-the amount with the arrows or press Start for the maximum, then confirm.
+the amount with the arrows. Down from 1 selects the maximum.
 
 ### Duel Monsters
 
-Walk up to the center table and select Yugi, Joey, Téa or Tristan for an
+The middle portal leads to the underground Time Machine. Take the ladder
+to the street outside Kame Game. Walk east to open the Domino City map.
+Use the arrows and A to travel to Domino High School, Kame Game or Kaiba
+Corporation. Start → Map also offers Battle City, other destinations and a
+shortcut to the underground room. Use the machine there to return to the hub.
+
+The 123 maps from revision `850f1773` include 58 Sacred Cards maps, 61
+Reshef maps, three school maps and the underground room. Six rooms without
+an incoming route have direct entries on the travel menu. Saves from the
+former plaza resume beside the underground ladder.
+
+Talk to Yugi, Joey, Téa or Tristan at school or choose Start → Duel for an
 8,000 LP duel. A starter deck is supplied if you have no deck slots yet.
 Use the arrows to move, A to act, B to inspect a field card, and Start to
 change phases or concede. A win earns up to 800 DP and three cards from the
-opponent's deck. The shorter practice duel remains a separate table option.
+opponent's deck. The shorter practice duel remains a separate Duel option.
 
-Open Start in the plaza to save, buy individual cards or nine-card packs
+Open Start in the Duel Monsters realm to save, buy individual cards or nine-card packs
 (300 DP), browse the catalog or edit decks in the Trunk. The Trunk stays
 separate from your Pokémon Bag. In the Trunk, Start shows the selected card,
 A opens commands, and the keyboard A and S keys remove and add copies.

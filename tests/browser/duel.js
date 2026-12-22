@@ -11,13 +11,13 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await press("m","ArrowDown","ArrowDown","ArrowDown","z","z");
     await s.wait(500);await s.shot("pack");
     assert.equal((await s.player()).realms.dp,0);
-    await press("x","m","ArrowUp","ArrowUp","z");
+    await press("x","m","ArrowDown","z");
     await s.wait(500);await s.shot("catalog");
-    await press("x","ArrowUp","z","z");
+    await press("x","m","ArrowUp","ArrowUp","z","z");
     await s.wait(4000);await s.shot("field");
     await press("m","ArrowUp","z","ArrowDown","z","z");
     await s.wait(400);await s.shot("after");
-    assert(await s.eval(()=>!document.querySelector("#overlay-full").classList.contains("hidden")));
+    assert(await s.eval(()=>document.querySelector("#overlay-full").classList.contains("hidden")));
     assert.deepEqual([...missing].filter(u=>u!=="/favicon.ico"),[]);
     assert.equal(s.errors.filter(e=>!e.includes("404")).length,0);
   } finally {

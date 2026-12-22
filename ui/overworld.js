@@ -1724,6 +1724,8 @@
   // and 15, a bridge, leaves it as it was).
   const OVER_TOP = [0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0];
   function overTop(a, map, x, y, tmap, tx, ty) {
+    const dest = World.map(tmap);
+    if (dest?.overTop) return !!dest.overTop[ty * dest.width + tx];
     if (a.elev == null) a.elev = 3;
     const prev = World.blockAt(map, x, y).elevation, cur = World.blockAt(tmap, tx, ty).elevation;
     if (cur !== 15 && prev !== 15 && cur !== 0) a.elev = cur;
@@ -1958,6 +1960,7 @@
   let popup = null;   // { canvas, pos 0-24, state "in" | "hold" | "out", t, next }
   function areaName(mapName) {
     const T = window.TOWN_MAP || {}, m = World.map(mapName) || {};
+    if (m.realm === "hub" || m.realm === "yugioh") return m.title;
     const sec = (T.mapSections || {})[mapName];
     // (The S.S. Anne: "S.S. Anne Exterior" on the dock, "S.S. Anne" in every room.)
     if (sec === "S_S_ANNE") return mapName === "SSAnne_Exterior" ? "S.S. Anne Exterior" : "S.S. Anne";
@@ -2018,7 +2021,8 @@
       if (me.move.bikeHop) hop = -JUMP_Y_LOW[Math.min(15, Math.floor(t))];
       else if (me.move.jump || me.move.dismount || me.move.hop) hop = Math.sin((t / me.move.dist) * Math.PI) * (me.move.jump ? 10 : 6);
     }
-    const camX = px - PLAYER_X + panX, camY = py - PLAYER_Y + panY;
+    const camX = (m.fixedCamera ? (m.width * TILE - VIEW_W) / 2 : px - PLAYER_X) + panX;
+    const camY = (m.fixedCamera ? (m.height * TILE - VIEW_H) / 2 : py - PLAYER_Y) + panY;
 
     g.fillStyle = "#000";
     g.fillRect(0, 0, VIEW_W, VIEW_H);
