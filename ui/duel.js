@@ -1008,7 +1008,12 @@
     st.flash = null; st.blink = false; paint();
   }
   async function bigCard(no, ms) { st.big = no; paint(); await sleep(ms || 650); st.big = null; paint(); }
-  async function banner(text, ms) { st.banner = text; paint(); await sleep(ms || 600); st.banner = null; paint(); }
+  const advance = () => keys(k => k === "a" || k === "b" ? true : undefined);
+  async function banner(text) {
+    st.banner = text + " ▼"; paint();
+    await advance();
+    st.banner = null; paint();
+  }
   const PHASES = { draw: "Draw Phase", standby: "Standby Phase", main1: "Main Phase 1", battle: "Battle Phase", main2: "Main Phase 2", end: "End Phase" };
   function zoneQuad(z) {
     const l = st.duel.locate(z);
@@ -1022,13 +1027,13 @@
     switch (ev.type) {
       case "skill":
         paint();
-        await banner(ev.name,700);
+        await banner(ev.name);
         if (ev.card) await bigCard(ev.card.no,850);
         break;
-      case "die": await banner("Roll: "+ev.value,550); break;
-      case "coin": await banner(ev.heads?"Heads":"Tails",550); break;
-      case "turn": paint(); await banner(ev.p === 0 ? "Your turn" : st.opts.foe.name + "'s turn", 700); break;
-      case "phase": if (ev.phase === "battle" || ev.phase === "main2" || ev.phase === "end" && theirs) await banner(PHASES[ev.phase], 450); else paint(); break;
+      case "die": await banner("Roll: "+ev.value); break;
+      case "coin": await banner(ev.heads?"Heads":"Tails"); break;
+      case "turn": paint(); await banner(ev.p === 0 ? "Your turn" : st.opts.foe.name + "'s turn"); break;
+      case "phase": if (ev.phase === "battle" || ev.phase === "main2" || ev.phase === "end" && theirs) await banner(PHASES[ev.phase]); else paint(); break;
       case "draw": paint(); await sleep(120); break;
       case "summon": paint(); if (ev.zone && ev.zone.faceUp) await bigCard(ev.card.no, 600); else await sleep(250); break;
       case "set-spell": paint(); await sleep(250); break;
@@ -1037,6 +1042,7 @@
         paint();
         if (theirs) { st.message = st.opts.foe.name + " activates\n" + cardOf(ev.card.no)[0] + "!"; paint(); }
         await bigCard(ev.card.no, theirs ? 900 : 600);
+        if (theirs) await advance();
         st.message = null; paint(); break;
       case "attack": {
         const a = zoneQuad(ev.attacker), t = ev.target ? zoneQuad(ev.target) : null;

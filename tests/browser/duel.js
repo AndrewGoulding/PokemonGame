@@ -74,7 +74,9 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await press("z");
     await s.page.waitForFunction(()=>GbaMenus.showing==="yesno",null,{timeout:8000});
     await press("z");
-    await s.wait(4000);await s.shot("field");
+    await s.wait(4000);
+    await press("z"); // Acknowledge the turn banner.
+    await s.wait(500);await s.shot("field");
     assert(await s.eval(()=>document.querySelector("#screen-band-paint").classList.contains("on")));
     await press("ArrowUp","ArrowUp","ArrowUp","ArrowLeft","ArrowLeft","ArrowLeft","ArrowRight","z");
     await s.shot("graveyard");

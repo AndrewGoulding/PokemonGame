@@ -142,11 +142,7 @@
 
   // The screen's text box (along its bottom, over the board).
   function panel(text) { window.Screen.say(text || ""); }
-  // A message there, staying up a while (A moves it on).
-  async function message(text) {
-    panel(text);
-    await window.Screen.wait(window.Screen.MESSAGE_MS * 1.5);
-  }
+  const message = (text) => window.Screen.read(text);
 
   window.MiningScreen = { run, message, clear: () => panel("") };
 })();

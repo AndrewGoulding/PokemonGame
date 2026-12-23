@@ -296,8 +296,8 @@ window.UltimaxScreen=(()=>{
     async function play(steps){
       for(const step of steps){
         paint(step.snap,-1,-1,step.fx);
-        panel.textContent=step.text;
-        await new Promise(resolve=>setTimeout(resolve,Math.min(1650,520+step.text.length*15)));
+        panel.textContent=step.text+"   A  Continue";
+        await GbaMenus.keys(k=>k==="a"||k==="b"?true:undefined);
       }
     }
     while(!b.over){
@@ -319,8 +319,6 @@ window.UltimaxScreen=(()=>{
       }
       await play(U.turn(b,choices));
     }
-    panel.textContent+="   A  Continue";
-    await GbaMenus.keys(k=>k==="a"||k==="b"?true:undefined);
     return b.over;
   }
   return {practice,battle,roster,street,party,pc,drawPc,chooseJoin};

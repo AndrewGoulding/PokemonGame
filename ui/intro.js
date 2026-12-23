@@ -803,7 +803,7 @@
     await fadeTo("#000", 16, 0, 5);
     await wait(80);
     await say(IT("gOakSpeech_Text_WelcomeToTheWorld"));
-    show(IT("gOakSpeech_Text_ThisWorld")[0]);
+    const thisWorld = say(IT("gOakSpeech_Text_ThisWorld"));
     // Nidoran♀ comes out of a Poké Ball.
     s.ball = { x: 100, y: 66 };
     await wait(20);
@@ -811,6 +811,7 @@
     s.ball = null; s.mon = { dy: 0 }; s.monAlpha = 1;
     if (window.GameAudio) window.GameAudio.cry("Nidoran-F");
     await wait(32);
+    await thisWorld;
     await say(IT("gOakSpeech_Text_IsInhabitedFarAndWide"));
     await say(IT("gOakSpeech_Text_IStudyPokemon"));
     show("");
@@ -874,8 +875,7 @@
     await until((t) => { s.picX = s.platformX = Math.max(0, 60 - (t + 1) * 2); return t >= 29; });
     await wait(20);
     const letsGo = IT("gOakSpeech_Text_LetsGo").map((p) => fill(p, name));
-    await say(letsGo.slice(0, -1));
-    show(letsGo[letsGo.length - 1]);
+    await say(letsGo);
     await wait(30);
 
     // The player turns white and shrinks away as everything goes dark (to

@@ -1502,8 +1502,7 @@
     try {
       music(null);
       await evoScene.fadeIn();
-      Screen.say("What? " + name + " is evolving!");
-      await Screen.printed();
+      await message("What? " + name + " is evolving!");
       cry(record.species);
       await sleep(1000);
       const intro = GA && GA.se("mus_evolution_intro");
@@ -4772,8 +4771,7 @@
     const pic = (r) => ({ url: Screen.spriteUrl(r.species, Party.form(r), false, r.shiny), species: r.species, name: Party.displayName(r) });
     const t = await TradeScene.open(scene, {
       send: pic(mine), receive: pic(theirs), partner,
-      say: (text) => Screen.say(fill(text)), cry: (sp) => cry(sp), music, fanfare,
-      waitA: () => Screen.printed().then(() => Screen.waitForA())
+      say: (text) => text ? Screen.read(fill(text)) : Screen.say(""), cry: (sp) => cry(sp), music, fanfare
     });
     try { await t.run(); } finally { t.close(); }
     Screen.say("");

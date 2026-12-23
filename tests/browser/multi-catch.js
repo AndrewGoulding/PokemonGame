@@ -8,7 +8,7 @@ const T = require("./lib");
   }, {map:"Route1",x:10,y:6});
   try {
     await s.boot();
-    const result = await s.eval(async () => {
+    const battle = s.eval(async () => {
       Screen.setCharDelay(0);
       GbaMenus.battleAction = async () => ({action:"bag",cursor:1});
       BagScreen.open = async () => ({id:"master-ball",pocket:"Poké Balls"});
@@ -27,6 +27,21 @@ const T = require("./lib");
         selected
       };
     });
+    const text=s.page.locator("#textbox");
+    await s.page.waitForSelector("#textbox.more",{timeout:15000});
+    const first=await text.textContent();
+    assert(first.trim());
+    await s.wait(2000);
+    assert.equal(await text.textContent(),first);
+    assert(await s.eval(()=>document.querySelector("#textbox").classList.contains("more")));
+    let done=false;
+    battle.then(()=>{done=true;},()=>{done=true;});
+    for(let i=0;i<300&&!done;i++){
+      if(await s.eval(()=>!!document.querySelector("#textbox.more")))await s.press("z",50);
+      else await s.wait(100);
+    }
+    assert(done,"Battle did not finish after advancing the text");
+    const result=await battle;
     console.log(result);
     assert.deepEqual(result,{team:["Rattata","Pidgey"].map(n=>[n,"master-ball",true,"Route1",5]),balls:0,selected:true});
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);

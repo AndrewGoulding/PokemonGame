@@ -7,7 +7,7 @@
 //                                   //   follower: 0 (on, everywhere) / 1 (off), calls: 0 (on) / 1 (off: the Pokégear's chatter) }
 //   GameOptions.set({ frame: 3 })   // changes, remembers and applies them
 //
-// Applying them: the text speed is how long battle messages stay up, the
+// Applying them: the text speed is how fast letters appear, the
 // sound goes to ui/audio.js, and the frame is the menus' windows' (FireRed's
 // graphics/text_window/type1-10.png; the text box is always FireRed's message
 // box, as in FireRed).
@@ -16,8 +16,7 @@
 
   const KEY = "pokemon-options";
   const DEFAULTS = { textSpeed: 1, battleScene: 0, battleStyle: 0, sound: 1, volume: 10, frame: 0, follower: 0, calls: 0 };
-  const TEXT_SPEED = [1.5, 1, 0.6];   // SLOW, MID, FAST: times the usual message time
-  const CHAR_FRAMES = [8, 4, 1];      // ...and frames per letter as the text is written (sTextSpeedFrameDelays)
+  const CHAR_FRAMES = [8, 4, 1];      // frames per letter as the text is written (sTextSpeedFrameDelays)
 
   let opts = Object.assign({}, DEFAULTS);
   try { Object.assign(opts, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* storage blocked */ }
@@ -27,8 +26,7 @@
   try { if (localStorage.getItem(KEY) == null && localStorage.getItem("pokemon-sound") === "off") opts.sound = 2; } catch (e) { /* storage blocked */ }
 
   function apply() {
-    if (window.Screen && window.Screen.setTextSpeed) {
-      window.Screen.setTextSpeed(TEXT_SPEED[opts.textSpeed] || 1);
+    if (window.Screen && window.Screen.setCharDelay) {
       window.Screen.setCharDelay((CHAR_FRAMES[opts.textSpeed] || 4) * 1000 / 60);
     }
     if (window.GameAudio) {

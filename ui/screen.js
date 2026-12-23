@@ -1,6 +1,6 @@
 // Shared text box and menu helpers
 //
-//   await Screen.message("It's super effective!");   // shows text, waits (A to skip)
+//   await Screen.message("It's super effective!");   // waits for input on every page
 //   const v = await Screen.ask("What will Pikachu do?", [{ label: "Thunderbolt", value: 0 }, ...]);
 //   if (await Screen.yesNo("Save the game?")) ...     // FireRed's YES / NO box
 //
@@ -10,13 +10,11 @@
 (function () {
   "use strict";
 
-  const MESSAGE_MS = 1100;   // how long each message stays up once written (A to skip), at MID text speed
-  let textSpeed = 1;         // the Option screen's TEXT SPEED: times MESSAGE_MS
-  let charMs = 4000 / 60;    // ...and the time per letter: FireRed's 8, 4 or 1 frames (SLOW, MID, FAST)
+  let charMs = 4000 / 60;    // Time per letter: FireRed's 8, 4 or 1 frames (SLOW, MID, FAST)
 
   const textbox = document.getElementById("textbox");
   const menu = document.getElementById("menu");
-  let skipWait = null;
+  let advancePage = null;
 
   const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 
@@ -58,14 +56,6 @@
   // Waiting for A once the text is all there: FireRed's ▼ bobs in the corner.
   function more(on) { textbox.classList.toggle("more", on); }
 
-  function wait(ms) {
-    return new Promise((resolve) => {
-      const done = () => { clearTimeout(t); if (skipWait === done) skipWait = null; resolve(); };
-      const t = setTimeout(done, ms);
-      skipWait = done;
-    });
-  }
-
   // The text box holds two lines, as FireRed's does: a longer text scrolls
   // up a line at a time, each time A is pressed (FireRed's \l). -> the
   // steps: [text on screen, how much of it was already there].
@@ -104,33 +94,14 @@
     return steps;
   }
   const waitForA = () => new Promise((resolve) => {
-    const done = () => { if (skipWait === done) skipWait = null; resolve(); };
-    skipWait = done;
+    advancePage = () => { advancePage = null; resolve(); };
   });
 
-  // Shows text until the player presses A (for signs and people).
+  // A/B finishes printing. A fresh press advances each page, including the last.
   async function read(text) {
-    clearMenu();
-    for (const [shown, from] of scrollSteps(text)) {
-      say(shown, from);
-      await printed();
-      more(true);
-      await waitForA();
-      more(false);
-    }
+    for (const [shown, from] of scrollSteps(text)) await read1(shown, from);
   }
-
-  // Shows text, written out, then a moment more (A moves it on).
-  async function message(text, ms) {
-    const steps = scrollSteps(text);
-    for (let i = 0; i < steps.length; i++) {
-      say(steps[i][0], steps[i][1]);
-      await printed();
-      more(true);
-      if (i < steps.length - 1) await waitForA(); else await wait(ms || MESSAGE_MS * textSpeed);
-      more(false);
-    }
-  }
+  const message = read;
 
   function clearMenu() { asking++; menu.innerHTML = ""; }
   // The choices' window on the screen: in your frame (the Option screen's FRAME), drawn from data/gba-menus.js.
@@ -229,9 +200,9 @@
 
   // A or B (Z / X, Space / Enter) while no menu is up moves the text on.
   document.addEventListener("keydown", (e) => {
-    if ([" ", "Enter", "z", "Z", "x", "X"].includes(e.key) && !e.repeat && (printing || skipWait) && !menu.querySelector("button")) {
+    if ([" ", "Enter", "z", "Z", "x", "X"].includes(e.key) && !e.repeat && (printing || advancePage) && !menu.querySelector("button")) {
       e.preventDefault();
-      if (printing) printing.finish(); else skipWait();
+      if (printing) printing.finish(); else advancePage();
     }
   });
 
@@ -376,8 +347,7 @@
     return '<img src="' + spriteUrl(species, form, false, shiny) + '"' + fallback + " " + (attrs || 'alt=""') + ">";
   }
 
-  const setTextSpeed = (f) => { textSpeed = f; };
   const setCharDelay = (ms) => { charMs = ms; };
 
-  window.Screen = { frameMenu, MESSAGE_MS, setTextSpeed, setCharDelay, printed, spriteKey, spriteUrl, iconUrl, setSprite, clearSprite, spriteTag, ballIcon, escapeHtml, say, wait, read, message, ask, prompt, yesNo, clearMenu, learnMovePrompt, waitForA };
+  window.Screen = { frameMenu, setCharDelay, printed, spriteKey, spriteUrl, iconUrl, setSprite, clearSprite, spriteTag, ballIcon, escapeHtml, say, read, message, ask, prompt, yesNo, clearMenu, learnMovePrompt, waitForA };
 })();

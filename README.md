@@ -377,7 +377,7 @@ Pokédex and badges), NEW GAME, NEW GAME + beside it once there's a game saved (
 Oak's intro, that keeps your Bag but for the story's key items and the HMs, the PC's items, your money, your mining,
 fishing and farming levels, your Battle Points (Kanto's and the Battle Frontier's), your Pokédex's seen and caught (shown again once Oak gives you the Pokédex), your PC boxes with your party put in them, and your Trainer ID; your Pokémon still obey by
 your Badges, so high levels wait on them; `Player.newGamePlus`) and OPTION (B goes back to the title). The
-Option screen is FireRed's too: TEXT SPEED (how long battle messages stay up),
+Option screen is FireRed's too: TEXT SPEED (how fast letters appear),
 BATTLE SCENE (OFF leaves out the hit animation), BATTLE STYLE (SHIFT: when a
 trainer is about to send out their next Pokémon you may switch first; SET: no
 switching), SOUND (mono, stereo or off), VOLUME (0 to 10: music, sound effects and cries), GEAR CALLS (OFF: the Pokégear's phone doesn't ring with chatter),
@@ -468,8 +468,9 @@ is the expansion's mosaic, the picture changing at its coarsest. Hits,
 fainting and running animate too (BATTLE SCENE: OFF
 on the Option screen turns them off); a move that misses, fails or is blocked
 has no animation, as in FireRed. Text is
-written out a letter at a time at your TEXT SPEED (A finishes it), and FireRed's
-▼ shows when it's waiting for you.
+written out a letter at a time at your TEXT SPEED. In every realm, press
+A or B to finish printing, then press again to advance. The ▼ in the
+text box means the game is waiting for you.
 
 Start opens FireRed's **menu**, a window over the map with a help bar along
 the bottom (as is the text box, which is only on screen while someone's

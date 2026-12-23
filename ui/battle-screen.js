@@ -780,8 +780,7 @@
   };
   const { message, ask, say, clearMenu } = window.Screen;
   // (A wait A can't cut short: the battle's animations, a trainer sending
-  // out a Pokémon, a thrown ball dropping and shaking, play out in full.
-  // Screen.wait would end early on A; here every wait is a pause.)
+  // out a Pokémon, a thrown ball dropping and shaking, play out in full.)
   const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const wait = pause;
 
@@ -1673,9 +1672,9 @@
         if (b === "Fly") {
           const setUp = battle.events[cursor] && battle.events[cursor][0] === "-prepare" && battle.events[cursor][1] === a;
           const aim = (aims && aims[0]) || opposite(pos);
-          return async () => { await message(text, 400); if (setUp) await flyUp(pos); else await flyAttack(pos, battle.doubles ? aim : otherSide(side), lands); };
+          return async () => { await message(text); if (setUp) await flyUp(pos); else await flyAttack(pos, battle.doubles ? aim : otherSide(side), lands); };
         }
-        if (b === "Transform") return async () => { outOfSight(pos, false); await message(text, 400); };
+        if (b === "Transform") return async () => { outOfSight(pos, false); await message(text); };
         // (Dig, Dive and the like: the first turn's animation takes the user out of sight, and it stays
         // out of sight until it strikes; the strike's animation brings it back.)
         const charging = !!(battle.events[cursor] && battle.events[cursor][0] === "-prepare" && battle.events[cursor][1] === a);
@@ -1683,7 +1682,7 @@
         const taken = b === "Sky Drop" ? posOf(charging ? battle.events[cursor][3] : ev[3]) : null;
         if (b === "Substitute" && lands) madeSub = pos;
         return async () => {
-          await message(text, 400);
+          await message(text);
           outOfSight(pos, false);
           if (taken && !charging) outOfSight(taken, false);
           if (b === "Magnitude" || !lands) return;
@@ -1706,7 +1705,7 @@
       }
       case "-magnitude": {
         const lands = moveLands(), aims = lastAims;
-        return async () => { await message("Magnitude " + b + "!", 400); if (lands) await animateMove(pos, "Magnitude", aims); };
+        return async () => { await message("Magnitude " + b + "!"); if (lands) await animateMove(pos, "Magnitude", aims); };
       }
       case "-notarget": return "But there was no target…";
       case "-withdraw": return null;   // (the switch that follows calls it back)
@@ -2190,7 +2189,7 @@
       case "-ghostgetout": return "Ghost: Get out…… Get out……";
       case "-ghostdodge":   // [side, ball]
         return async () => {
-          await message("You threw " + an(ballName(b)) + "!", 700);
+          await message("You threw " + an(ballName(b)) + "!");
           if (!await ballThrow("p2", b, 0, false, 6)) sfx("se_ball_throw");
           await message("It dodged the thrown Ball!\nThis Pokémon can't be caught!");
         };
@@ -2200,8 +2199,8 @@
         return async () => {
           if (ev[6] != null) showSafariBox(+ev[6]);
           if (config.oldMan || config.wally) {
-            await message((config.wally ? "Wally" : "The old man") + " used\n" + ballName(b) + "!", 700);
-          } else await message("You threw " + an(ballName(b)) + "!", 700);
+            await message((config.wally ? "Wally" : "The old man") + " used\n" + ballName(b) + "!");
+          } else await message("You threw " + an(ballName(b)) + "!");
           if (config.oldMan || config.wally || battle.safari) await windUpThrow();
           // (At the foe it's thrown at: a snag in a double battle may be the second.)
           const aimed = posOf(c || "p2");
@@ -2281,7 +2280,7 @@
       // (HGSS's Mud, in the Rock's place: angry, or beside itself with anger.)
       case "-safarimud":
         return async () => {
-          await message(battle.sides.p1.name + " threw Mud\nat the " + nameOf(a) + "!", 400);
+          await message(battle.sides.p1.name + " threw Mud\nat the " + nameOf(a) + "!");
           await safariThrow("mud");
           flash("p2");
           await wait(300);
@@ -2289,7 +2288,7 @@
         };
       case "-safarirock":
         return async () => {
-          await message(battle.sides.p1.name + " threw a Rock\nat the " + nameOf(a) + "!", 400);
+          await message(battle.sides.p1.name + " threw a Rock\nat the " + nameOf(a) + "!");
           await safariThrow("rock");
           flash("p2");
           await wait(300);
@@ -3148,8 +3147,7 @@
       sparkle("p2");
       await pause(350);
       el.sides.p2.info.classList.remove("hidden");
-      // (The old man's: "Wild … appeared!{PAUSE 127}", on by itself.)
-      if (cfg.oldMan) await message("Wild " + mon.name + " appeared!", 127 * 1000 / 60);
+      if (cfg.oldMan) await message("Wild " + mon.name + " appeared!");
       // (A Tera Raid, this game's own: its stars.)
       else if (cfg.raid) await message("The " + cfg.raid + "-star Tera Raid Pokémon,\n" + mon.name + ", appeared!");
       else await message("A wild " + mon.name + " appeared!");

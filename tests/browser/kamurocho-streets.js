@@ -37,6 +37,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert.match(await s.page.locator(".um-actions").innerText(),/Replace/i);
     await s.shot("street-replace");
     await press("ArrowRight","z");
+    for(let i=0;i<10&&(await s.page.locator(".um-actions").innerText()).includes("Continue");i++)await press("z");
     await s.page.waitForSelector(".um-grid",{timeout:7000});
     assert.match(await s.page.locator(".um-party").innerText(),/Squirtle/i);
     await s.shot("street-encounter");

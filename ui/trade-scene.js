@@ -6,7 +6,7 @@
 //     send:    { url, species, name },   // yours, leaving
 //     receive: { url, species, name },   // theirs, arriving
 //     partner: "Tradeback Guy",          // who it's sent to (STR_VAR_1)
-//     say, cry, music, fanfare, waitA    // the game's text box, sound and A
+//     say, cry, music, fanfare    // the game's text box, sound and A
 //   });
 //   await t.run();   // the whole trade; ends on "Take good care of …!" and A
 //   t.close();
@@ -195,12 +195,13 @@
       yield* fade(1, 0, "#000", 0);
       while (st.hofs > 0) { st.mon.x2 += 3; st.hofs -= 3; yield; }
       st.mon.x2 = 0; st.hofs = 0;
-      opts.say(opts.send.name + " will be\nsent to " + opts.partner + ".");
+      const sending = opts.say(opts.send.name + " will be\nsent to " + opts.partner + ".");
       opts.cry && opts.cry(opts.send.species);
       yield* frames(80);
+      if (sending) yield* until(sending);
       // Back into its ball (CreateTradePokeballSprite at (120, 32): 20 frames,
       // then it shrinks away, rising, SE_BALL_TRADE at 11).
-      opts.say("Bye-bye, " + opts.send.name + "!");
+      const farewell = opts.say("Bye-bye, " + opts.send.name + "!");
       const tradeBall = add({ img: () => ball, sx: 0, sy: 0, w: 16, h: 16, x: 120, y: 32 });
       yield* frames(20);
       for (let i = 1; i <= 16; i++) {
@@ -225,6 +226,7 @@
         yield;
       }
       remove(tradeBall);
+      if (farewell) yield* until(farewell);
       opts.say("");
       // To the GBA, zooming out (STATE_GBA_ZOOM_OUT: bg2Zoom 0x400 down by 0x34).
       yield* fade(0, 1, "#000", 0);
@@ -315,17 +317,18 @@
       se("se_ball_trade");
       for (let i = 1; i <= 16; i++) { st.mon.scale = i / 16; st.mon.white = 1 - i / 16; yield; }
       remove(arrive);
-      opts.say(opts.partner + " sent over " + opts.receive.name + ".");
+      const received = opts.say(opts.partner + " sent over " + opts.receive.name + ".");
       yield* frames(61);
       opts.cry && opts.cry(opts.receive.species);
       yield* frames(40);
       yield* frames(10);
       const jingle = opts.fanfare ? opts.fanfare("mus_evolved") : null;
       yield* frames(240);
-      opts.say("Take good care of " + opts.receive.name + "!");
+      if (received) yield* until(received);
+      const goodbye = opts.say("Take good care of " + opts.receive.name + "!");
       if (jingle) yield* until(Promise.resolve(jingle));
       yield* frames(60);
-      if (opts.waitA) yield* until(opts.waitA());
+      if (goodbye) yield* until(goodbye);
       yield* fade(0, 1, "#000", 0);
     }
 
