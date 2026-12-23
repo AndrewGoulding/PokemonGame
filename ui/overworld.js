@@ -95,7 +95,7 @@
   const ready = (img) => img.complete && img.naturalWidth > 0;
   // (A map made from another's pictures, the Battle Tower from the Trainer
   // Tower's lobby: WORLD_MAPS[..].image names whose to draw.)
-  const mapImage = (name, part) => { const m = World.map(name); return image("assets/world/maps/" + ((m && m.image) || name) + (part ? "-" + part : "") + ".png"); };
+  const mapImage = (name, part) => { const m = World.map(name); return image((m?.imageRoot || "assets/world/maps/") + ((m && m.image) || name) + (part ? "-" + part : "") + ".png"); };
   const spriteImage = (name) => {const pic=image("assets/world/sprites/" + name + (name.startsWith("paldea/") ? ".svg" : ".png"));return name.startsWith("player_custom")&&window.CharacterStyle?CharacterStyle.render(pic,ctx?.player):pic;};
 
   // FireRed's tile animations (TilesetAnim_General): a counter of frames
@@ -982,10 +982,13 @@
     const over = overTop(pal, me.map, pal.x, pal.y, me.map, pal.x, pal.y), d = pal.def;
     // (In a hot spring it's in the water too, as you are.)
     const sunk = !pal.move && !lift ? sunkAt(me.map, pal.x, pal.y) : 0;
-    const ff = frameFor(pal.facing, walking, pal.parity, d.frames);
+    // A separate profile keeps the sword and shield on their original sides.
+    const right = d.hasRightFrames && pal.facing === "right";
+    const ff = right ? (walking ? 10 + pal.parity : 9) : frameFor(pal.facing, walking, pal.parity, d.frames);
+    const flip = !right && flipProfile(d,pal.facing);
     return { y, over, draw: () => { if (shade) g.filter = SHADE; drawSprite(d.sprite, d.width, d.height, ff,
-      flipProfile(d,pal.facing), x - camX + spriteDx(d), y - camY - lift, sunk, true); g.filter = "none"; },
-      refl: () => !lift && drawReflection(d.sprite, d.width, d.height, ff, flipProfile(d,pal.facing), x - camX + spriteDx(d), y - camY,
+      flip, x - camX + spriteDx(d), y - camY - lift, sunk, true); g.filter = "none"; },
+      refl: () => !lift && drawReflection(d.sprite, d.width, d.height, ff, flip, x - camX + spriteDx(d), y - camY,
         [[pal.x, pal.y]].concat(pal.move ? [[pal.move.fx, pal.move.fy]] : []), camX, camY) };
   }
   // (A facing it: it turns to you.)
@@ -1207,6 +1210,10 @@
   }
 
   function interact() {
+    if(me.map==="Alefgard"){
+      const sign=World.signAt(me.map,me.x,me.y);
+      if(sign)return finish({type:"sign",sign,map:me.map});
+    }
     const [dx, dy] = World.DIRS[me.facing];
     const companion=followerAhead(dx,dy);
     if(companion)return finish({type:"follower",map:me.map,look:companion});
@@ -2036,7 +2043,7 @@
   let popup = null;   // { canvas, pos 0-24, state "in" | "hold" | "out", t, next }
   function areaName(mapName) {
     const T = window.TOWN_MAP || {}, m = World.map(mapName) || {};
-    if (m.realm === "hub" || m.realm === "yugioh" || m.realm === "kamurocho" || m.realm === "bikini") return m.title;
+    if (m.realm === "hub" || m.realm === "yugioh" || m.realm === "kamurocho" || m.realm === "bikini" || m.realm === "alefgard") return m.title;
     const sec = (T.mapSections || {})[mapName];
     // (The S.S. Anne: "S.S. Anne Exterior" on the dock, "S.S. Anne" in every room.)
     if (sec === "S_S_ANNE") return mapName === "SSAnne_Exterior" ? "S.S. Anne Exterior" : "S.S. Anne";
@@ -2052,7 +2059,7 @@
     const m = World.map(mapName) || {};
     const s = window.GbaMenus.Surface(), pal = window.GBA_MENUS.palettes.std3;
     const tw = s.textWidth(name);
-    const W = m.realm === "kamurocho" ? Math.min(224, Math.max(112, Math.ceil((tw + 8) / 8) * 8))
+    const W = m.realm === "kamurocho" || m.realm === "alefgard" ? Math.min(224, Math.max(112, Math.ceil((tw + 8) / 8) * 8))
       : !m.floor ? 112 : m.floor !== 127 ? 152 : 176;
     s.frame("std", pal, 1, 1, W / 8, 2);
     s.fill(8, 8, W, 16, [255, 255, 255]);
@@ -2060,6 +2067,7 @@
     return s.canvas();
   }
   function streetName(loc) {
+    if(loc.map==="Alefgard")return Alefgard.near(loc)?.name || "Alefgard";
     return loc.map === "Kamurocho" ? KAMUROCHO.streetAt(loc.x, loc.y) : null;
   }
   function showAreaName(mapName, loc = me) {

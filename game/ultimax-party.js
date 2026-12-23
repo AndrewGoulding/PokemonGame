@@ -117,6 +117,26 @@ window.UltimaxParty=(()=>{
       }
     });
   }
+  register("dq1hero",{
+    look:{sprite:"dq1hero",width:24,height:32,frames:12,hasRightFrames:true},
+    create(p,lv){
+      const abilities={};
+      for(const [level,name,kind,element,mp,power,target] of [
+        [1,"Heal","heal","Light",3,[16,24],"ally"],
+        [1,"Sizz","magic","Fire",3,60,"one"],
+        [5,"Flame Slash","phys","Fire",5,80,"one"],
+        [10,"Midheal","heal","Light",6,[52,68],"ally"],
+        [15,"Sizzle","magic","Fire",8,75,"all"],
+        [20,"Dragon Slash","phys","Light",8,115,"one"]
+      ])if(lv>=level)abilities[name]={name,kind,element,mp,power,target};
+      const hp=28+5*(lv-1),mp=10+2*lv;
+      const hero=Ultimax.fighter({name:"Hero",race:"Human",lv,avatar:"assets/alefgard/hero.png",
+        types:["Fairy"],resource:"MP",hp,maxHp:hp,mp,maxMp:mp,str:7+2*lv,def:6+2*lv,
+        int:6+lv,will:6+lv,spd:5+lv,abilities});
+      techniques(hero);
+      return hero;
+    }
+  });
   function companions(r,includeBench=false){
     return [...cast.keys()].filter(key=>{
       const spec=cast.get(key);

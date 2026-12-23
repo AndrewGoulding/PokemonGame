@@ -197,7 +197,8 @@ window.UltimaxScreen=(()=>{
       if(action==="exit")return;
       const level=Math.max(...team.map(f=>f.lv));
       const locals=Object.keys(BikiniBottom.residents);
-      const foes=player.realms.area==="bikini" ?
+      const foes=player.realms.area==="alefgard" ? Alefgard.opponents(team,player.location,true) :
+        player.realms.area==="bikini" ?
         team.slice(0,4).map(()=>BikiniBottom.fighter(locals[rotation++%locals.length],level)) :
         ["Punk","Biker","Thug"].slice(0,Math.min(3,team.length)).map(name=>U.yakuza(name,level,name.toLowerCase()));
       const b=U.create(team,foes,{practice:true});
@@ -208,6 +209,7 @@ window.UltimaxScreen=(()=>{
   }
 
   function opponentArt(f){
+    if(f.picture?.startsWith("dq-"))return '<img src="assets/alefgard/monsters/'+esc(f.picture.slice(3))+'.png">';
     const crop=BikiniBottom.residents[f.picture]?.portrait;
     if(!crop)return '<img src="'+picture(f)+'">';
     const [scene,x,y,w,h]=crop;
@@ -218,6 +220,7 @@ window.UltimaxScreen=(()=>{
     scene.innerHTML='<div class="um um-fight"><header></header><section class="um-stage"></section>'+
       '<section class="um-party"></section><section class="um-actions"></section></div>';
     const node=q=>scene.querySelector(q);
+    if(b.foes.some(f=>f.picture?.startsWith("dq-")))node(".um-stage").classList.add("alefgard");
     if(b.foes.some(f=>BikiniBottom.residents[f.picture]))node(".um-stage").classList.add("bikini");
     const panel=node(".um-actions");
     function paint(state,active=-1,target=-1,fx=null){

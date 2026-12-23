@@ -10,7 +10,14 @@ string of 163 terrain IDs, one per 16 × 16 tile, with (0, 0) at the top
 left. Index the terrain list with each digit. Sea and peaks block walking.
 The Quagmire Cave passage connects the mainland to the east. The rainbow
 bridge is shown completed. Western Isle and Weeping Isle require separate
-travel. This asset does not implement a portal, interiors or story triggers.
+travel. The game loads the same grid through data/alefgard-map.js.
+The map and the west Realm Hub portal are registered by data/alefgard.js.
+Landmarks offer field interactions without loading separate interiors.
+
+The monster images use the supplied DS graphics. Slime, Healslime,
+Golden Imp and Fire Spirit use DQIV sheets m000, m012, m006 and m011.
+Dracky, Hammerhood, Yeti and Toadstool use DQV sheets m003, m004,
+m017 and m029. The Slime combines a body and face from m000 and m012.
 
 To regenerate, install @napi-rs/canvas version 0.1.100 in your Node build
 environment and use the DejaVu Sans font for the labels. From the root run
@@ -20,3 +27,9 @@ environment and use the DejaVu Sans font for the labels. From the root run
 
 The first command rebuilds the PNG and JSON here and exports the labeled
 atlas and self-contained HTML viewer to the chosen output folder.
+
+The Hero uses DQ1_Hero_Ref_Match.png from the supplied DQ1 reference
+archive. Each 128-pixel block holds three 24 × 32 poses. The follower
+sheet uses the middle pose for standing and the outside poses for walking.
+Frames 9–11 preserve the separate right-facing art. The front standing
+pose doubles as the party portrait.

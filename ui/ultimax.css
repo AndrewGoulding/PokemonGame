@@ -54,3 +54,5 @@
 .um-returns section { grid-template-rows:repeat(8,1fr); }
 .um-stage.bikini { background:linear-gradient(#06364b44,#06364baa),url("../assets/world/maps/BikiniBottom.png") center 24%/cover; }
 .um-foe svg { display:block; height:27cqh; width:auto; max-width:21cqw; margin:auto; border:.5cqh solid #89e5ed; border-radius:1cqh; overflow:hidden; }
+.um-stage.alefgard { background:linear-gradient(#0f273938,#061b2677),url("../assets/alefgard/Alefgard.png") 33% 32%/420% auto; }
+.um-stage.alefgard .um-foe img { width:21cqw; max-width:100%; object-fit:contain; }

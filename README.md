@@ -13,6 +13,20 @@ Machine from below, press A, and choose **Travel**. The machine also offers
 a feature and Left and Right to change it. Press A to review and A again
 to confirm. Press B to go back or cancel.
 
+For **Alefgard**, face left at the gold portal on the west edge of the
+Realm Hub and press A. You arrive at Tantegel Castle. The Hero joins your
+Ultimax party on the first visit. If the party is full, pick someone to
+return to the Realm PC. Use its Allies tab to manage the Hero later.
+
+Open **Map** to see your position in cyan and cycle through the gold
+landmarks. Press A on a landmark or facing its gold marker. Rest at
+Tantegel or another settlement, take Quagmire Cave to the southeast, or
+sail from the Roadside Inn and Faerie Village to the two offshore islands.
+Walking in the wilderness can trigger Ultimax battles. Victories award
+EXP to the party and reserves. A defeat brings you back to Tantegel.
+Open **Party** and press Start to practice. Choose **Realm Hub** from
+the menu or at Tantegel to go back.
+
 For **Bikini Bottom**, face right at the turquoise portal on the east edge
 of the Realm Hub and press A. On your first dive, watch SpongeBob and Patrick
 play cowboys and robots. After you arrive, head east to the pineapple and

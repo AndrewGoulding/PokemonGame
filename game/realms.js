@@ -6,12 +6,12 @@ window.Realms = (() => {
     return area==="hub" && Number.isInteger(x) && Number.isInteger(y) &&
       x>=0 && x<map.width && y>=0 && y<map.height && !map.collision[y*map.width+x];
   }
-  const spawn=area=>area==="hub"?TIME_MACHINE.hub:{x:7,y:5};
+  const spawn=area=>area==="hub"?TIME_MACHINE.hub:area==="alefgard"?Alefgard.spawn:{x:7,y:5};
   const MAX_YEN=999999999, YEN_RATE=100;
   const cap=key=>key==="yen"?MAX_YEN:Player.MAX_MONEY;
   const balance=(n,key)=>Number.isSafeInteger(n) && n>=0 ? Math.min(cap(key),n) : 0;
   function load(raw,oldBag) {
-    const area = ["hub","duel","kamurocho","bikini"].includes(raw?.area) ? raw.area : "pokemon";
+    const area = ["hub","duel","kamurocho","bikini","alefgard"].includes(raw?.area) ? raw.area : "pokemon";
     const valid = area!=="pokemon" && walkable(area,raw.x,raw.y);
     const trunk = {};
     for (const [id,count] of Object.entries(raw?.trunk || {})) {
@@ -42,14 +42,19 @@ window.Realms = (() => {
   }
   function enter(p,area) {
     const r=p.realms;
-    if (area==="hub" ? !["pokemon","duel","kamurocho","bikini"].includes(r.area) :
-        r.area!=="hub" || !["pokemon","duel","kamurocho","bikini"].includes(area)) return false;
+    if (area==="hub" ? !["pokemon","duel","kamurocho","bikini","alefgard"].includes(r.area) :
+        r.area!=="hub" || !["pokemon","duel","kamurocho","bikini","alefgard"].includes(area)) return false;
     const {x,y}=spawn(area);
     Object.assign(r,{area,x,y});
     return true;
   }
   function resume(p) {
     const r=p.realms, realm=WORLD_MAPS[p.location.map]?.realm;
+    if(realm==="alefgard"){
+      r.area=realm;
+      if(World.blockAt(p.location.map,p.location.x,p.location.y).collision)p.location={...Alefgard.spawn};
+      return;
+    }
     if(realm==="kamurocho" || realm==="bikini"){
       // The first Tide Square layout had walkable tiles under the new homes.
       if(realm==="bikini" && World.blockAt(p.location.map,p.location.x,p.location.y).collision)
@@ -68,6 +73,7 @@ window.Realms = (() => {
     if(r.area==="pokemon")return;
     if(p.location.map!==TIME_MACHINE.lane.map)r.returnTo={...p.location};
     p.location=r.area==="hub"?{map:"RealmHub",x:r.x,y:r.y,facing:"down"}:
+      r.area==="alefgard"?{...Alefgard.spawn}:
       r.area==="bikini"?{...BikiniBottom.spawn}:
       r.area==="kamurocho"?{...KAMUROCHO.sewer}:{...TIME_MACHINE.under};
   }
