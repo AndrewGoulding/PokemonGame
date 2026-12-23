@@ -433,6 +433,10 @@
     for (const s of dex.caught || []) markCaught(player, s);
     player.badges = Array.isArray(data.badges) ? data.badges.slice() : [];
     player.flags = Object.assign({}, data.flags);
+    // Saved DexNav group 2 was the old Hidden row. Its species now use Land.
+    if (player.flags.dexNavRegistered?.group === 2) {
+      player.flags.dexNavRegistered = {...player.flags.dexNavRegistered, group:1};
+    }
     // (Your hair, skin and eye colors from Oak's speech, game/character-style.js: only the known keys kept.)
     if (data.appearance && typeof data.appearance === "object") {
       const S = window.CharacterStyle, pick = (table, k) => (typeof k === "string" && (!S || Object.hasOwn(table,k)) ? k : "original");

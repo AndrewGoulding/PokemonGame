@@ -303,10 +303,10 @@
   // A Pokémon from the map's slots (and its level): the grass's, or `table`'s
   // (the water's, the rocks').
   // (A table can have its own slot weights: Johto's Rock Smash, 90 and 10.)
-  function landTable(m) {
-    const at = window.Game && window.Game.player && window.Game.player.location;
+  function landTable(m, player = window.Game?.player) {
+    const at = player?.location;
     const zone = m.platinumWildZones && at && at.map === m.name && m.platinumWildZones.find(z => (z.minX==null||at.x>=z.minX)&&(z.maxX==null||at.x<=z.maxX)&&(z.minY==null||at.y>=z.minY)&&(z.maxY==null||at.y<=z.maxY));
-    const adapted = m.region === "sinnoh" && window.Game && Game.player && window.SinnohCompletion ? SinnohCompletion.turnback(Game.player,m.name) : m.region==="unova"&&window.Game&&Game.player&&window.Unova?Unova.landTable(Game.player,m.name):null;
+    const adapted = m.region === "sinnoh" && player && window.SinnohCompletion ? SinnohCompletion.turnback(player,m.name) : m.region==="unova"&&player&&window.Unova?Unova.landTable(player,m.name):null;
     return adapted || (zone && zone.wild) || m.wild;
   }
   function pickWild(m, rng, table) {

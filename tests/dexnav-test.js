@@ -58,9 +58,17 @@ for (const [map, area] of Object.entries(WORLD_MAPS)) {
   }
 }
 p.location={map:"Route207",x:2,y:2};
-assert.deepEqual(DexNav.scan(p,false,true),[]);
+const land = DexNav.scan(p,false);
+assert(land.some(e=>e.species==="Stantler"));
 Player.addItem(p,"poke-radar",1);
-assert(DexNav.scan(p,false,true).some(e=>e.species==="Stantler"));
+assert.deepEqual(DexNav.scan(p,false),land);
+p.flags.dexNavRegistered={group:2,species:"Stantler"};
+const migrated=Player.load(JSON.parse(Player.serialize(p))).player;
+assert.deepEqual(migrated.flags.dexNavRegistered,{group:1,species:"Stantler"});
+p.location={map:"Route211",x:5,y:15};
+assert(DexNav.scan(p,false).some(e=>e.species==="Tyrogue"));
+p.location.x=50;
+assert(!DexNav.scan(p,false).some(e=>e.species==="Tyrogue"));
 const johto = WORLD_MAPS.Route41.water.slots[1];
 assert.deepEqual(World.slotLevels(johto,"Tentacool"),{min:10,max:20});
 assert.deepEqual(World.slotLevels(johto,"Tentacruel"),{min:15,max:25});

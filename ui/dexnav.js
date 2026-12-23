@@ -4,15 +4,13 @@
 (function () {
   "use strict";
   const ink=[32,56,72], white=[255,255,248], red=[209,54,60], shadow=[132,36,48];
-  const blue=[24,112,168], green=[56,128,76], violet=[99,83,144];
-  // Group IDs are saved in registrations. Display the rod next to Surf
-  // without renumbering the land and radar groups.
+  const blue=[24,112,168], green=[56,128,76];
+  // Preserve saved registration IDs while giving Fishing and Land two rows each.
+  const fishing = {group:DexNav.FISHING,label:"FISHING",shade:[150,225,216],edge:[22,117,115],fill:"#c7faf3"};
+  const land = {group:1,label:"LAND",shade:[190,229,155],edge:green,fill:"#dcf5c3"};
   const rows = [
-    {group:0,label:"SURF",shade:[155,220,244],edge:blue},
-    {group:DexNav.FISHING,label:"FISHING",shade:[150,225,216],edge:[22,117,115]},
-    {group:1,label:"LAND",shade:[190,229,155],edge:green},
-    {group:1,label:"LAND",shade:[190,229,155],edge:green},
-    {group:2,label:"HIDDEN",shade:[217,205,236],edge:violet}
+    {group:0,label:"SURF",shade:[155,220,244],edge:blue,fill:"#c5edff"},
+    fishing, fishing, land, land
   ];
   const columns = 5;
   const cellX = col => 16 + 22*col;
@@ -56,7 +54,7 @@
     const mode=Overworld.avatar(), state=DexNav.session(p);
     const cells=[];
     for (const [group,list] of [[0,DexNav.scan(p,true)], [DexNav.FISHING,DexNav.fishing(p)],
-      [1,DexNav.scan(p,false)], [2,DexNav.scan(p,false,true)]]) {
+      [1,DexNav.scan(p,false)]]) {
       const first=rows.findIndex(r=>r.group===group);
       const size=columns*rows.filter(r=>r.group===group).length;
       list.forEach((entry,i)=>{
@@ -129,7 +127,7 @@
       if (!cells.length) tag("NO SIGNAL",51,81,60,"#287545");
       for (const c of visible) {
         const {x,y}=c, img=icon(c.species);
-        g.fillStyle=["#c5edff","#dcf5c3","#ede4ff","#c7faf3"][c.group];
+        g.fillStyle=rows[c.row].fill;
         g.fillRect(x-10,y-8,20,17);
         if (c===current) cursor(g,x,y);
         if (img.naturalWidth) {

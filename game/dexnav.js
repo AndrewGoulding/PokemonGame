@@ -19,18 +19,13 @@
   function record(p, name) {
     if (window.DEX[name]) (p.flags.dexNav ||= {})[name] = Math.min(999, level(p,name)+1);
   }
-  function scan(p, surf, hidden = false) {
+  function scan(p, surf) {
     const map = World.map(p.location.map);
-    if (hidden && (map.region !== "sinnoh" || !map.wild || !Player.itemCount(p,"poke-radar"))) return [];
-    const table = hidden ? SinnohRadar.table(map.name,true,p) : surf ? map.water : World.landTable(map);
-    const ordinary = hidden ? new Set(scan(p,false).map(e=>e.species)) : null;
+    const table = surf ? map.water : World.landTable(map,p);
     const found = new Map();
     table?.slots.forEach((slot, i) => {
       if (table.weights?.[i] === 0) return;
-      // Only the four radar substitutions can introduce hidden encounters.
-      if (hidden && ![4,5,10,11].includes(i)) return;
-      for (const species of hidden ? [slot.species] : World.slotSpecies(map, table, i, surf)) {
-        if (ordinary?.has(species)) continue;
+      for (const species of World.slotSpecies(map, table, i, surf)) {
         if (!window.DEX[species]) continue;
         if (!found.has(species)) found.set(species, { species, slots: [],
           seen: p.pokedex.seen.includes(species), caught: Player.hasCaught(p, species) });

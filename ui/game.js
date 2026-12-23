@@ -3422,7 +3422,7 @@
       return;
     }
     const water = saved.group === 0;
-    const list = saved.group === DexNav.FISHING ? DexNav.fishing(player) : DexNav.scan(player,water,saved.group === 2);
+    const list = saved.group === DexNav.FISHING ? DexNav.fishing(player) : DexNav.scan(player,water);
     const entry = list.find(e=>e.species === saved.species);
     const reason = dexNavBlock() || (!entry ? "That Pokémon isn't found here." :
       DexNavScreen.search(player,entry,water));

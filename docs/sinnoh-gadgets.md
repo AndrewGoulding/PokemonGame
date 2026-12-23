@@ -28,8 +28,9 @@ patch starts an ordinary capture battle; winning/catching can continue the
 chain and automatically refreshes patches. The source continuation rates are
 88/68/48/28 percent from outer to inner ring, with a ten-point capture bonus.
 Flashing patches use `1 / max(200, 8200 - 200 * chain)` and guarantee a shiny;
-ordinary patches retain this engine's normal Gen 6 shiny roll. Hard shakes
-use mapped source Radar-exclusive slots. Radar records also use the shared
+ordinary patches retain this engine's normal Gen 6 shiny roll. Both shake types
+use the local land table. Former Radar exclusives have a 2% chance each
+in ordinary grass without the Radar. Radar records also use the shared
 held-item and lead-ability rules. Reuse requires fifty walking steps.
 Bike/Surf, changing maps, walking away, unrelated battles and fleeing break
 chains. Active chains reset on reload, while charge and the top three records

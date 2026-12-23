@@ -42,6 +42,29 @@
     const {min,max} = slots[index];
     slots[index] = {species,min,max};
   }
+  // The imported Radar substitutions now belong to ordinary grass. Keep
+  // the twelve original slot indices for time changes, swarms and dual slots.
+  function addRareLandEncounters({wild, radarExtras}) {
+    if (!wild || !radarExtras) return;
+    const local = new Set(wild.slots.flatMap(s => [s.species, s.morning, s.night]));
+    const sourceSlots = [4, 5, 10, 11];
+    for (const species of new Set(radarExtras)) {
+      if (!species || local.has(species)) continue;
+      const ranges = sourceSlots.filter((_, i) => radarExtras[i] === species).map(i => wild.slots[i]);
+      const min = Math.min(...ranges.map(s => s.min));
+      const max = Math.max(...ranges.map(s => s.max));
+      wild.slots.push({species, min, max});
+      // Transfer one point from each 20% slot. Keep the map's encounter rate.
+      wild.weights ??= [...World.LAND_SLOT_WEIGHTS];
+      wild.weights[0]--;
+      wild.weights[1]--;
+      wild.weights.push(2);
+    }
+  }
+  for (const map of Object.values(D.maps)) {
+    addRareLandEncounters(map);
+    for (const zone of map.platinumWildZones || []) addRareLandEncounters(zone);
+  }
   for (const [map, people] of Object.entries(D.additions)) {
     const m = window.WORLD_MAPS[map];
     if (!m) throw new Error("Platinum overlay needs " + map);

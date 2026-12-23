@@ -506,9 +506,10 @@ and ₽500 for the Enigma Berry; Tera Shards for ₽500 each.
 **DexNav** unlocks with the Pokédex. The interface adapts the layout and
 controls from [RHH (Rom Hacking Hideout)'s pokeemerald-expansion](https://github.com/rh-hideout/pokeemerald-expansion/blob/09791b20c122568468be72f64865b2510847aee4/src/dexnav.c)
 to this game's renderer. Open Start → DexNav to see Surf, Fishing and Land encounters.
-The Hidden row uses Sinnoh's radar-exclusive encounters once you have the
-Poké Radar. Unseen species appear as silhouettes. Catch one to reveal its
-Hidden Ability in the reader.
+Sinnoh Pokémon previously exclusive to the Poké Radar in an area now appear
+in the Land rows. Each has a 2% chance per normal land encounter there.
+Unseen species appear as silhouettes. Catch one to reveal its Hidden Ability
+in the reader.
 
 Use the arrows to select a seen species. Press A to track it on foot or
 while surfing in its habitat. Press R or Select in DexNav to register it.
