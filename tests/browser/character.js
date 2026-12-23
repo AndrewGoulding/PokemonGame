@@ -52,9 +52,9 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.walk("left",1);
     await s.page.waitForSelector("#textbox.more",{timeout:8000});
     await s.shot("empty-lot");
-    for(let i=0;i<120 && !(await s.player()).realms.debtCollected;i++){
-      if(await s.eval(()=>GbaMenus.showing==="multichoice"))await s.shot("lot-choice");
-      await s.press("z");
+    for(let i=0;i<480 && !(await s.eval(()=>Game.player.realms.debtCollected));i++){
+      assert.notEqual(await s.eval(()=>GbaMenus.showing),"multichoice");
+      await s.press("z",35);
     }
     await s.wait(1300);
     const joined=await s.player();
@@ -66,7 +66,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.page.reload();await s.boot();
     assert((await s.player()).realms.debtCollected);
     await s.walk("left",1);await s.walk("left",1);
-    assert.equal((await s.player()).location.x,49);
+    assert.equal((await s.player()).location.x,53);
     await s.shot("lot-follow");
     await s.press("ArrowRight",35);await press("z");
     await s.page.waitForSelector("#textbox.more",{timeout:6000});

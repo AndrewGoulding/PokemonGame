@@ -3674,7 +3674,7 @@
       return persist();
     }
     if (script === "Kamurocho_Collection") {
-      await KamurochoStory.collect(player,say,multichoice);
+      await KamurochoStory.collect(player,say);
       return persist();
     }
     if (script === "RealmHub_Kamurocho") {

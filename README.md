@@ -60,10 +60,12 @@ position. Press **A** to recenter or **B** to close.
 
 Explore freely until you want to start the story. Open **Map** and find
 **The Empty Lot** in the shopping lanes east of JCC. Enter the dirt plot
-from the east to meet Kiryu during a collection for Toko Credit. After the
-scene, Kiryu follows you in Kamurocho and joins **Party** in both Kamurocho
-and the Realm Hub. Face him and press A to talk. Save normally to keep
-your progress. This installment ends before the handoff to Toko Credit.
+from the east to witness Kiryu’s collection. Press **A** to advance the
+cutscene through the encounter with the students, the handoff to the
+loan shark and Kiryu’s pager message. Kiryu then follows you in Kamurocho
+and joins **Party** in both Kamurocho and the Realm Hub. Face him and
+press **A** to see the next objective. Save normally to keep your progress.
+This installment ends before the meeting with Nishiki.
 
 Face the street door of any of the 37 named venues and press A to go
 inside. For example, on Tenkaichi Street, face left at the door beside

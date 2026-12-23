@@ -115,31 +115,51 @@ assert(!KamurochoStory.companion(restored,"PalletTown"));
   for(const tile of triggers){
     const player={location:{map:city.name,x:tile.x,y:tile.y},realms:{yen:350}};
     const actors={player:player.location};
+    let hidden=false;
     global.Overworld={
       position:()=>player.location,
       addObject:(id,pos)=>actors[id]=pos,
       removeObject:id=>delete actors[id],
-      showAreaName:()=>{},follower:{refresh(){}},
+      showAreaName:()=>{},fadeToBlack(){},fadeFromBlack(){},follower:{refresh(){},hide:on=>{hidden=on;}},
       act(tracks){
         for(const {who,moves} of tracks)for(const move of moves){
           if(!move.startsWith("walk_"))continue;
+          if(move.startsWith("walk_in_place"))continue;
           const [dx,dy]=World.DIRS[move.split("_").at(-1)],pos=actors[who];
           pos.x+=dx;pos.y+=dy;
           assert(!city.collision[pos.y*city.width+pos.x],who+" walked through a wall");
+          for(const [other,target] of Object.entries(actors)){
+            if(other!==who)assert(pos.x!==target.x||pos.y!==target.y,who+" overlaps "+other);
+          }
         }
       }
     };
     const lines=[];
-    const run=()=>KamurochoStory.collect(player,pages=>lines.push(...[].concat(pages)),()=>tile.y%2);
+    const run=()=>KamurochoStory.collect(player,pages=>{
+      assert(hidden);
+      for(const page of [].concat(pages)){
+        assert(!page.includes("{PLAYER}"));
+        if(page.startsWith("Loan Shark:")){
+          assert(actors.limo);
+          assert.equal(actors.kiryu.x+1,actors.president.x);
+          assert.equal(actors.kiryu.y,actors.president.y);
+        }
+        if(page.includes("724106"))assert(!actors.limo&&!actors.president);
+        lines.push(page);
+      }
+    });
     await run();
     assert(player.realms.debtCollected);
     assert.equal(player.realms.yen,350);
+    assert(!hidden);
+    assert.match(lines.join(" ").replaceAll("\n"," "),/Businessman:.*Redevelopment Plan Begins.*Yoshio:.*Loan Shark:.*Ten percent.*There’s no turning back/);
+    assert.match(lines.at(-1),/Nishiki.*724106/);
     assert.deepEqual(Object.keys(actors),["player"]);
     const count=lines.length;
     await run();
     assert.equal(lines.length,count);
   }
-  console.log("All 30 Empty Lot starting positions, both choices and replay guards passed.");
+  console.log("All 30 Empty Lot starting positions, silent witness, street handoff and replay guards passed.");
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
 // Every Orchid Palace table offers a seat. Yen settles independently of Kanto Coins.

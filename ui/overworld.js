@@ -2145,6 +2145,14 @@
       const over = overTop(p, me.map, p.x, p.y, me.map, p.move ? p.move.tx : p.x, p.move ? p.move.ty : p.y);
       const sunk = !p.move && !p.def.inanimate ? sunkAt(me.map, p.x, p.y) : 0;
       // (Something on the floor, as the Ruins of Alph's stone panels: under everyone, offsetY down.)
+      // A prone actor lies along the ground at the same tile anchor.
+      if (p.def.prone) return { y, over, draw: () => {
+        g.save();
+        g.translate(Math.round(x - camX + TILE / 2), Math.round(y - camY + TILE / 2));
+        g.rotate(-Math.PI / 2);
+        drawSprite(p.def.sprite, p.def.width, p.def.height, 0, false, -p.def.width / 2, p.def.height / 2 - TILE);
+        g.restore();
+      }};
       const pf = p.def.frame != null ? p.def.frame : frameFor(p.facing, walking, (p.x + p.y) & 1, p.def.frames), pflip = flipProfile(p.def,p.facing) && p.def.frame == null;
       return { y: p.def.underfoot ? -Infinity : y, over, draw: () => { if (shade) g.filter = SHADE; drawSprite(p.def.sprite, p.def.width, p.def.height,
         pf, pflip, x - camX + spriteDx(p.def), y - camY + (p.def.offsetY || 0), sunk); g.filter = "none"; },
