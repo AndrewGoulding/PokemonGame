@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alefgard • World atlas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071e30;color:#fff4d4;font:14px system-ui}
+main{height:100dvh;display:grid;grid-template-rows:auto 1fr auto}
+header,footer{display:flex;align-items:center;gap:9px;padding:12px 20px;background:#091c2b;border-bottom:1px solid #917a50;flex-wrap:wrap}
+h1{font:normal 24px Georgia,serif;letter-spacing:.12em;margin:0 auto 0 0;color:#ffe3a0}
+button,select{font:inherit;background:#122e40;color:inherit;border:1px solid #53646a;border-radius:5px;min-height:35px;padding:5px 12px;cursor:pointer}
+button:hover,select:hover,button[aria-pressed=true]{border-color:#e2be6b;color:#ffe7a6;background:#32484b}
+canvas{display:block;width:100%;height:100%;min-height:0;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+footer{font-size:12px;color:#b5cdda;border:0;border-top:1px solid #54616a;justify-content:space-between}
+#readout{color:#ffda86;font-variant-numeric:tabular-nums}
+@media(max-width:700px){header,footer{padding:8px;gap:5px}h1{font-size:17px}select{max-width:52%}button{padding:4px 10px}footer span:last-child{display:none}}
+</style>
+<main><header><h1>ALEFGARD</h1><select aria-label="Find a location"><option value="">Find a location</option></select>
+<button id="names" aria-pressed="true">Names</button><button id="walls" aria-pressed="false">Barriers</button>
+<button id="less" aria-label="Zoom out">−</button><button id="more" aria-label="Zoom in">+</button><button id="fit">Fit</button></header>
+<canvas aria-label="Alefgard overworld"></canvas>
+<footer><span id="readout">163 × 163 tiles</span><span>Drag to pan · Scroll to zoom · Select a landmark to focus · Esc to reset</span></footer></main>
+<script>
+const map=__MAP__,art=new Image(),labels=new Image();
+const c=document.querySelector("canvas"),g=c.getContext("2d"),menu=document.querySelector("select");
+const L=map.locations,N=map.width;
+for(const l of L.slice().sort((a,b)=>a.name.localeCompare(b.name)))menu.add(new Option(l.name,l.name));
+const mask=document.createElement("canvas");mask.width=mask.height=N;
+const m=mask.getContext("2d");
+map.rows.forEach((row,y)=>[...row].forEach((t,x)=>{
+ if(!map.blocked.includes(+t))return;
+ m.fillStyle=t==="4"?"#f039258a":"#0013299e";m.fillRect(x,y,1,1)
+}));
+let zoom=1,cx=N/2,cy=N/2,w,h,s,drag=null;
+const enabled=b=>b.getAttribute("aria-pressed")==="true";
+function draw(){
+ s=Math.min(w,h)/N*zoom;
+ cx=Math.min(N,Math.max(0,cx));cy=Math.min(N,Math.max(0,cy));
+ const X=w/2-cx*s,Y=h/2-cy*s,S=N*s;
+ g.fillStyle="#071e30";g.fillRect(0,0,w,h);
+ g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
+ if(art.naturalWidth)g.drawImage(art,X,Y,S,S);
+ if(enabled(walls)){g.imageSmoothingEnabled=false;g.drawImage(mask,X,Y,S,S);g.imageSmoothingEnabled=true}
+ if(enabled(names)&&labels.naturalWidth)g.drawImage(labels,X,Y,S,S);
+ const l=L.find(l=>l.name===menu.value);
+ if(l){
+   g.strokeStyle="#ffed93";g.lineWidth=2;g.beginPath();g.arc(X+(l.x+.5)*s,Y+(l.y+.5)*s,2.4*s,0,Math.PI*2);g.stroke();
+ }
+}
+function resize(){
+ const d=devicePixelRatio||1;w=c.clientWidth;h=c.clientHeight;c.width=w*d;c.height=h*d;g.scale(d,d);draw()
+}
+function reset(){cx=cy=N/2;zoom=1;menu.value="";readout.textContent="163 × 163 tiles";draw()}
+function scale(f,x=w/2,y=h/2){
+ zoom=Math.max(1,Math.min(8,zoom*f));const next=Math.min(w,h)*zoom/N;
+ cx+=(x-w/2)*(1/s-1/next);cy+=(y-h/2)*(1/s-1/next);draw()
+}
+function focusSite(l){
+ if(!l)return reset();
+ menu.value=l.name;cx=l.x+.5;cy=l.y+.5;zoom=3;readout.textContent=l.name+" · "+l.x+", "+l.y;draw()
+}
+menu.onchange=()=>focusSite(L.find(l=>l.name===menu.value));
+for(const b of [names,walls])b.onclick=()=>{b.setAttribute("aria-pressed",!enabled(b));draw()};
+fit.onclick=reset;less.onclick=()=>scale(.75);more.onclick=()=>scale(4/3);
+c.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)};
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);drag=[e.offsetX,e.offsetY,cx,cy]};
+c.onpointermove=e=>{
+ if(drag){cx=drag[2]+(drag[0]-e.offsetX)/s;cy=drag[3]+(drag[1]-e.offsetY)/s;draw()}
+ const x=Math.floor(cx+(e.offsetX-w/2)/s),y=Math.floor(cy+(e.offsetY-h/2)/s);
+ const t=map.rows[y]?.[x];
+ readout.textContent=t===undefined?"Alefgard":x+", "+y+" · "+map.terrain[t]+(map.blocked.includes(+t)?" · blocked":"");
+};
+c.onpointerup=e=>{
+ if(drag&&Math.hypot(e.offsetX-drag[0],e.offsetY-drag[1])<5){
+   const x=cx+(e.offsetX-w/2)/s,y=cy+(e.offsetY-h/2)/s;
+   const l=L.find(l=>Math.hypot(l.x+.5-x,l.y+.5-y)<3);if(l)focusSite(l)
+ }
+ drag=null
+};
+c.onpointercancel=()=>drag=null;
+window.onkeydown=e=>{if(e.key==="Escape")reset()};
+new ResizeObserver(resize).observe(c);
+art.onload=labels.onload=resize;
+art.src="__ART__";labels.src="__LABELS__";
+</script></html>
