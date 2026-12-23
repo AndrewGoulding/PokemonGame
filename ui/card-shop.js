@@ -182,6 +182,24 @@
     return r;
   }
 
+  async function quantity(max, describe) {
+    show();
+    let n = 1;
+    const paint = () => paintRoom([...describe(n), "Left/Right 1   Up/Down 10", "A: Trade     B: Back"]);
+    paint();
+    const result = await GbaMenus.keys(k => {
+      if (k === "a") return n;
+      if (k === "b") return 0;
+      const delta = {left:-1, right:1, up:10, down:-10}[k];
+      if (delta) {
+        n = Math.max(1, Math.min(max, n + delta));
+        se(); paint();
+      }
+    });
+    se();
+    return result;
+  }
+
   // ---------- The pack picker ----------
   async function picker(opts) {
     show();
@@ -496,5 +514,5 @@
   }
   // (where your money comes from, for the top right)
   function setup(opts) { st.tokens=false; st.money = opts.money; st.sets = opts.sets; }
-  window.CardShop = { setup, say, choose, picker, results, opening, close };
+  window.CardShop = { setup, say, choose, quantity, picker, results, opening, close };
 })();

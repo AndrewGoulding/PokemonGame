@@ -88,6 +88,28 @@ club.prepare(r);
 assert.equal(r.decks.length,20);
 assert.equal(club.mainCount(r.decks[0].main),0);
 const shop=KameGame;
+for (const [from,cost] of Object.entries({c:25,r:3,s:1,u:1,x:1})) {
+  const wallet = {area:"duel", tokens:{[from]:cost*2}, dp:300, packTokens:1};
+  assert(shop.exchangeTokens(wallet,from,2,true));
+  assert.deepEqual(wallet,{area:"duel",tokens:{[from]:0},dp:300,packTokens:3});
+}
+for (const [from,to,cost] of [["c","r",50],["r","s",15],["s","u",10],["u","x",5]]) {
+  const wallet = {area:"duel", tokens:{[from]:cost+1,[to]:1}};
+  assert(shop.exchangeTokens(wallet,from,1));
+  assert.deepEqual(wallet.tokens,{[from]:1,[to]:2});
+}
+{
+  const wallet = {area:"duel",tokens:{c:49,x:1},packTokens:1};
+  for (const args of [["c",1],["x",1],["c",2,true],["c",0,true],["c",-1,true],["c",0.5,true],["bad",1,true]]) {
+    assert(!shop.exchangeTokens(wallet,...args));
+  }
+  assert(!shop.exchangeTokens({...wallet,area:"hub"},"c",1,true));
+  assert.deepEqual(wallet,{area:"duel",tokens:{c:49,x:1},packTokens:1});
+  assert(shop.exchangeTokens(wallet,"c",1,true));
+  const saved = Realms.load(wallet);
+  assert.equal(saved.packTokens,2);
+  assert.deepEqual(saved.tokens,{c:24,x:1});
+}
 const legacyBag={"dark-hole-pack":1,"metal-raiders-pack":2};
 const imported=Realms.load({area:"duel",trunk:{}},legacyBag);
 assert.equal(imported.packTokens,2);

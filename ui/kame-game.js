@@ -2,11 +2,34 @@
 window.KameScreen = (() => {
   "use strict";
   const {PRICE, PACK_SETS, PACK_CARDS, TOKEN_UP, TOKENS_PER_CARD, RARITY_NAME,
-    rarityOf, packOf, duelistLevel, packsSold} = KameGame;
+    TOKEN_PACK, nextRarity, rarityRank, rarityOf, packOf, duelistLevel, packsSold} = KameGame;
   function completion(y,key) {
     const set = window.YUGIOH_SETS[key], DM = window.DuelMonsters;
     const all = ["common", "rare", "super", "ultra", "secret"].reduce((a, k) => a.concat(set[k]), []).map((n) => DM.numberOf(n)).filter(Boolean);
     return all.length ? Math.floor(100 * all.filter((no) => y.trunk[no] > 0).length / all.length) : 0;
+  }
+  async function exchange(y, pack) {
+    const rates = pack ? TOKEN_PACK : TOKEN_UP, sources = Object.keys(rates);
+    for (;;) {
+      const i = await CardShop.choose(pack ? "For one Pack Token" : "Upgrade which tokens?",
+        sources.map(r => rates[r] + " " + RARITY_NAME[r] + " (own " + (y.tokens[r] || 0) + ")"));
+      if (i < 0) return;
+      const r = sources[i], cost = rates[r], source = RARITY_NAME[r];
+      const target = pack ? "Pack" : RARITY_NAME[nextRarity(r)];
+      const max = Math.floor((y.tokens[r] || 0) / cost);
+      if (!max) {
+        await CardShop.say("You need " + cost + " " + source + "\nfor one " + target + " Token.");
+        continue;
+      }
+      const n = await CardShop.quantity(max, n => [
+        "Trade " + n * cost + " " + source + (n * cost === 1 ? " Token" : " Tokens"),
+        "for " + n + " " + target + " Token" + (n === 1 ? "?" : "s?")
+      ]);
+      if (!n) continue;
+      if (KameGame.exchangeTokens(y, r, n, pack))
+        await CardShop.say("You got " + n + " " + target + " Token" + (n === 1 ? "!" : "s!"));
+      else await CardShop.say("Couldn't complete the trade.");
+    }
   }
   async function shop(player) {
     const y=player.realms, C=YUGIOH_CARDS.cards;
@@ -27,13 +50,17 @@ window.KameScreen = (() => {
       KameGame.welcome(y);
     } else await CardShop.say([keeper+": Welcome back to the Kame\nGame shop!"]);
     for (;;) {
-      const options = ["Buy booster packs.", "Dismantle cards.", "Trade in tokens."].concat(y.packTokens ? ["Trade in Pack Tokens."] : []);
+      const options = ["Buy booster packs.", "Dismantle cards.", "Trade in tokens."];
       const i = await CardShop.choose(keeper+": What'll it be?", options);
       if (i < 0) break;
-      if (i===0 || i===3) {
-        const tokens=i===3;
+      if (i===0) {
+        const payment = await CardShop.choose("Pay per booster pack with?", [
+          PRICE + " DP (own " + y.dp + ")", "1 Pack Token (own " + (y.packTokens || 0) + ")"
+        ]);
+        if (payment < 0) continue;
+        const tokens = payment === 1;
         await CardShop.picker({
-          sets:YUGIOH_SETS, order:packsSold(y), money:()=>tokens?y.packTokens:y.dp,
+          sets:YUGIOH_SETS, order:packsSold(y), money:()=>tokens?(y.packTokens || 0):y.dp,
           price:tokens?1:PRICE, perPack:PACK_CARDS, tokens, comp:key=>completion(y,key), trunk:()=>y.trunk,
           buy:basket=>{
             if(!KameGame.buy(y,basket,tokens)) return {error:tokens?"Not enough Pack Tokens.":"Not enough DP."};
@@ -59,8 +86,11 @@ window.KameScreen = (() => {
               run: () => { take(1); return null; } };
           } });
       } else {
+        const trade = await CardShop.choose("Trade your tokens for...", ["Cards.", "Higher rarity tokens.", "Pack Tokens."]);
+        if (trade < 0) continue;
+        if (trade > 0) { await exchange(y, trade === 2); continue; }
         await CardShop.say(keeper+": Bring me " + TOKENS_PER_CARD + " tokens of a\ncard's rarity, and the card's yours!");
-        await CardShop.say("(SELECT sorts the cards.)");
+        await CardShop.say("SELECT or S sorts cards. Choose\nRARITY for rarest cards first.");
         CardShop.close();
         // (only the cards of the packs your Duelist Level has opened)
         const opened = packsSold(y), tradeable = window.YUGIOH_CARDS.cards.map((c, no) => no).filter((no) => no && opened.includes(packOf(no)));
@@ -87,14 +117,12 @@ window.KameScreen = (() => {
       // Ultra Rare, 5 Ultra Rare for a Secret Rare)
       tokenCost: TOKEN_UP,
       tradeTokens: (r, n) => {
-        const next = "crsux"["crsux".indexOf(r) + 1];
-        y.tokens = y.tokens || {};
-        n = Math.min(n, Math.floor((y.tokens[r] || 0) / TOKEN_UP[r]));
-        y.tokens[r] -= TOKEN_UP[r] * n; y.tokens[next] = (y.tokens[next] || 0) + n;
+        const next = nextRarity(r);
+        if (!KameGame.exchangeTokens(y, r, n)) return "Couldn't complete the trade.";
         return "You got " + n + " " + RARITY_NAME[next] + " Token" + (n > 1 ? "s" : "") + ".";
       },
       openPack: async (key, n) => {
-        const all=KameGame.open(y,key,n), list=[], RANK="xusrc";
+        const all=KameGame.open(y,key,n), list=[];
         if(!all.length)return;
         CardShop.setup({money:()=>y.dp,sets:S});
         await CardShop.opening(key, all, n);
@@ -102,7 +130,7 @@ window.KameScreen = (() => {
           const m = list.find((x) => x.no === c.no);
           if (m) m.count++; else list.push({ no: c.no, isNew: c.isNew, count: 1 });
         }
-        list.sort((a, b) => RANK.indexOf(rarityOf(a.no)) - RANK.indexOf(rarityOf(b.no)) || a.no - b.no);
+        list.sort((a, b) => rarityRank(a.no) - rarityRank(b.no) || a.no - b.no);
         await CardShop.results({ sets: S, title: S[key].name + (n > 1 ? " x" + n : ""), cards: list, comp: completion(y,key), packKey: key });
         CardShop.close();
       } });

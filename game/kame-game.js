@@ -15,6 +15,10 @@ window.KameGame = (() => {
   }
   const packsSold = (y) => PACK_SETS.filter((k) => duelistLevel(y).lv >= PACK_LEVEL[k]);
   const RARITY_NAME = { c: "Common", r: "Rare", s: "Super Rare", u: "Ultra Rare", x: "Secret Rare" };
+  const TOKEN_PACK = { c: 25, r: 3, s: 1, u: 1, x: 1 };
+  const rarities = Object.keys(RARITY_NAME);
+  const nextRarity = r => Object.hasOwn(TOKEN_UP, r) ? rarities[rarities.indexOf(r) + 1] : undefined;
+  const rarityRank = no => -rarities.indexOf(rarityOf(no));
   const rarityOf = (no) => window.YUGIOH_RARITY[no] || "c";
   // (each card's pack, by number: its Duelist Level unlocks trading for it too)
   let packIndex = null;
@@ -86,6 +90,18 @@ window.KameGame = (() => {
     r.packTokens=(r.packTokens||0)+10;
     return true;
   }
+  function exchangeTokens(r, from, n, pack=false) {
+    const rates = pack ? TOKEN_PACK : TOKEN_UP;
+    if (r.area !== "duel" || !Object.hasOwn(rates, from) || !count(n)) return false;
+    const cost = rates[from] * n;
+    if (count(r.tokens?.[from]) < cost) return false;
+    const wallet = pack ? r : r.tokens, to = pack ? "packTokens" : nextRarity(from);
+    const balance = (wallet[to] ?? 0) + n;
+    if (!count(balance)) return false;
+    r.tokens[from] -= cost;
+    wallet[to] = balance;
+    return true;
+  }
   function buy(r,basket,tokens=false) {
     if (r.area!=="duel" || !basket.length) return false;
     const offered=packsSold(r), packs={...r.packs};
@@ -122,5 +138,5 @@ window.KameGame = (() => {
     return {exp,was,lv,opened:PACK_SETS.filter(k=>PACK_LEVEL[k]>was && PACK_LEVEL[k]<=lv)};
   }
   return {PRICE,PACK_SETS,PACK_CARDS,TOKENS_PER_CARD,TOKEN_UP,duelistLevel,packsSold,
-    RARITY_NAME,rarityOf,packOf,classmate,DUEL_DROP,restore,welcome,buy,open,award};
+    TOKEN_PACK,nextRarity,rarityRank,exchangeTokens, RARITY_NAME,rarityOf,packOf,classmate,DUEL_DROP,restore,welcome,buy,open,award};
 })();

@@ -80,7 +80,8 @@
     { name: "ATTRIBUTE", key: (n, c) => (c[4] === 7 ? 6.5 : c[4] || (c[2] === "spell" ? 7 : 8)) },   // (DIVINE after WIND)
     { name: "ICON", key: (n, c) => (c[2] === "spell" || c[2] === "trap" ? c[8] + (c[2] === "trap" ? 10 : 0) : 99) },
     { name: "LEVEL", key: (n, c) => -c[5] },
-    { name: "QUANTITY", key: (n) => -(st.opts.trunk[n] || 0) }
+    { name: "QUANTITY", key: (n) => -(st.opts.trunk[n] || 0) },
+    { name: "RARITY", key: KameGame.rarityRank }
   ];
   const COMMANDS = ["TO MAIN DECK", "FILTER", "SORT", "CHANGE VIEW", "DECK MODE", "EXIT", "TO SIDE DECK", "INVENTORY", "DECKS"];
   // (the menu's second row: TO SIDE DECK, and INVENTORY and DECKS when the Trunk has them)
@@ -101,7 +102,7 @@
   const inGame = (n) => n > 0 && card(n) && (window.YUGIOH_RARITY || "")[n] !== "-";
   const trunkAll = () => (st.opts.only ? st.opts.only.filter(inGame) : st.opts.mode === "trade" ? st.opts.cards.cards.map((c, n) => n).filter(inGame)
     : Object.keys(st.opts.trunk).map(Number).filter((n) => st.opts.trunk[n] > 0 && inGame(n)));
-  const RARITY_NAME = { c: "Common", r: "Rare", s: "Super Rare", u: "Ultra Rare", x: "Secret Rare" };
+  const RARITY_NAME = KameGame.RARITY_NAME;
   const deckAll = () => (st.side ? st.deck.side : st.deck.main).slice();
   function column(c) {
     const all = c === 0 ? trunkAll() : deckAll(), f = FILTERS[st.filter];
@@ -145,11 +146,22 @@
   function draw(g, name, x, y) { const im = T(name); if (ready(im)) g.drawImage(im, x, y); }
   // (an attribute's icon: GX's six; DIVINE, the Egyptian Gods', its own, as GX's 7 and 8 are the Spells' and Traps')
   const attrIcon = (a) => (a === 7 ? "attr-divine" : "attr-" + a);
-  // (a sort's icon: GX's nine, and QUANTITY's, this game's own, in their frame: three cards stacked)
+  // Reuse the GX frame for the card stack and rarity gem.
   function sortIcon(g, i, x, y) {
     if (i < 9) return draw(g, "sort-" + i, x, y);
     draw(g, "sort-0", x, y);
     g.fillStyle = "#bdb5bd"; g.fillRect(x + 2, y + 3, 12, 9);
+    if (SORTS[i].name === "RARITY") {
+      for (let row = 0; row < 9; row++) {
+        const width = 5 - Math.abs(row - 4);
+        g.fillStyle = "#181038"; g.fillRect(x + 8 - width, y + 3 + row, width * 2, 1);
+        g.fillStyle = row < 4 ? "#80f8ff" : "#3890e8";
+        g.fillRect(x + 9 - width, y + 3 + row, width - 1, 1);
+        g.fillStyle = row < 4 ? "#3888f8" : "#6830c0";
+        g.fillRect(x + 8, y + 3 + row, width - 1, 1);
+      }
+      return;
+    }
     for (let k = 0; k < 3; k++) {
       g.fillStyle = "#000000"; g.fillRect(x + 3 + 3 * k, y + 3 + k, 5, 7);
       g.fillStyle = ["#e89830", "#30c070", "#d83890"][k]; g.fillRect(x + 4 + 3 * k, y + 4 + k, 3, 5);
@@ -296,9 +308,12 @@
     }
     if (st.sortMenu) {
       draw(g, "sort-menu", 16, 64);
-      // (GX's menu, made one icon wider for QUANTITY: its middle copied along, its right edge moved)
+      // Extend the middle of the original nine-icon strip before drawing its end cap.
       const m = T("sort-menu");
-      if (ready(m)) { g.drawImage(m, 16, 0, 16, 32, 16 + 144, 64, 16, 32); g.drawImage(m, 144, 0, 16, 32, 16 + 160, 64, 16, 32); }
+      if (ready(m)) {
+        for (let i = 9; i < SORTS.length; i++) g.drawImage(m, 16, 0, 16, 32, 16 + 16*i, 64, 16, 32);
+        g.drawImage(m, 144, 0, 16, 32, 16 + 16*SORTS.length, 64, 16, 32);
+      }
       for (let i = 0; i < SORTS.length; i++) sortIcon(g, i, 24 + 16 * i, 72);
       const x = 24 + 16 * st.sortMenu.i;
       box(g, x - 2, 70, 20, 20, "#f8d830");
@@ -500,7 +515,7 @@
         if (n) { await st.opts.openPack(row.pack, n); clamp(); }
         continue;
       }
-      const next = row.token && st.opts.tradeTokens && "crsux"["crsux".indexOf(row.token) + 1];
+      const next = row.token && st.opts.tradeTokens && KameGame.nextRarity(row.token);
       if (next) {
         const cost = st.opts.tokenCost[row.token];
         if (row.count < cost) { se("se_failure"); await say("You need " + cost + " " + row.label + "\nfor one " + RARITY_NAME[next] + " Token."); continue; }
@@ -551,8 +566,8 @@
         }
         if (st.opts.mode === "list" && k === "a" && current() != null) { st.detail = current(); st.detailTop = 0; se(); paint(); return undefined; }
         if (st.opts.mode && (k === "a" || k === "b")) return k === "a" ? (current() != null ? "pick" : undefined) : "leave";
-        if (st.opts.mode && k === "select") return "sort";
-        if (st.opts.mode && (k === "l" || k === "r")) return undefined;
+        if (st.opts.mode && (k === "select" || k === "r")) return "sort";
+        if (st.opts.mode && k === "l") return undefined;
         if (k === "b") { st.bar = true; se(); paint(); return undefined; }
         if (k === "a") { st.menu = { i: 0 }; se(); paint(); return undefined; }
         if (k === "start" && current() != null) { st.detail = current(); st.detailTop = 0; se(); paint(); return undefined; }

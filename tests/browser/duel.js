@@ -17,7 +17,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await press("z","ArrowLeft","z");await s.wait(500);
     await press("z",...Array(6).fill("z"),"ArrowUp");
     await s.shot("shop-options");
-    await press("ArrowDown","z","ArrowRight");
+    await press("ArrowDown","z","z","ArrowRight");
     await s.wait(500);await s.shot("shop");
     const preview=()=>s.eval(()=>{
       const band=document.querySelector("#screen-band-paint.on");
