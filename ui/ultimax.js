@@ -73,7 +73,9 @@ window.UltimaxScreen=(()=>{
     const node=q=>scene.querySelector(q);
     const panel=node(".um-actions");
     function paint(state,active=-1,target=-1,fx=null){
-      node("header").innerHTML='ULTIMAX <span>Round '+Math.max(1,b.turnNo+(active>=0?1:0))+' · Reserve '+state.reserve+'</span>';
+      const weather=state.weather.replace(/([a-z])([A-Z])/g,"$1 $2");
+      const field=[weather,state.terrain.replace("Terrain","")].filter(Boolean).join(" · ");
+      node("header").innerHTML=esc(field||"ULTIMAX")+' <span>Round '+Math.max(1,b.turnNo+(active>=0?1:0))+' · Reserve '+state.reserve+'</span>';
       const hit=(side,i)=>fx?.kind==="hit"&&fx.side===side&&fx.i===i?" hit":"";
       node(".um-stage").innerHTML=state.foes.map((f,i)=>f.hp?
         '<div class="um-foe '+(i===target?"chosen":"")+hit("foe",i)+'"><div>'+esc(f.name)+' '+U.tag(f)+
@@ -111,17 +113,23 @@ window.UltimaxScreen=(()=>{
         if(act==="abilities"){
           const skills=Object.values(f.abilities);
           if(!skills.length)continue;
-          ability=await pick(f.resource+" · "+f.mp+" available",skills.map(s=>({
-            label:s.name+"  "+s.mp, value:s, disabled:s.mp>f.mp,
-            hint:s.mp>f.mp?"Need "+s.mp+" "+f.resource:s.adapted?"Raises Defense and Willpower":null
-          })),i);
+          ability=await pick(f.resource+" · "+f.mp+" available",skills.map(s=>{
+            const cost=U.cost(b,f,s);
+            const unavailable=U.blocked(b,f,s)||(cost>f.mp?"Need "+cost+" "+f.resource:"");
+            return {label:s.name+"  "+cost,value:s,disabled:!!unavailable,hint:unavailable};
+          }),i);
           if(!ability)continue;
         }
         const cmd=ability?{act:"ability",ability:ability.name}:{act};
         if(ability&&!["one","ally"].includes(ability.target))return cmd;
         const ally=ability?.target==="ally";
         const units=ally?b.allies:b.foes;
-        const options=units.flatMap((u,n)=>u.hp?[{label:u.name,value:n}]:[]);
+        const options=units.flatMap((u,n)=>u.hp&&(!ally||i!==n||ability.name==="Acupressure")?[{label:u.name,value:n}]:[]);
+        if(!options.length){
+          panel.textContent="No ally to target. Press B to go back.";
+          await GbaMenus.keys(k=>["a","b"].includes(k)?true:undefined);
+          continue;
+        }
         const target=options.length===1?options[0].value:await pick("Choose a target",options,i,!ally);
         if(target!==null)return {...cmd,target};
       }

@@ -231,7 +231,13 @@
     move.id = toID(name);
     move.category = raw.cat;
     move.flags = Object.assign({}, raw.flags);
-    if (!move.secondaries && move.secondary) move.secondaries = [move.secondary];
+    // Ability hooks can modify secondary chances (Serene Grace), append a
+    // flinch (Stench), or change immunities. Never mutate the shared move.
+    if (raw.secondary) move.secondary = { ...raw.secondary };
+    if (raw.secondaries) move.secondaries = raw.secondaries.map(s => ({ ...s }));
+    else if (move.secondary) move.secondaries = [move.secondary];
+    if (raw.self) move.self = { ...raw.self };
+    if (raw.ignoreImmunity && typeof raw.ignoreImmunity === "object") move.ignoreImmunity = { ...raw.ignoreImmunity };
 
     // Moves whose type depends on state
     if (move.id === "weatherball") {

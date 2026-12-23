@@ -2,7 +2,6 @@
 // All changes during combat belong to the encounter, never to native party records.
 window.Ultimax = (() => {
   "use strict";
-  const ATTACK_POWER = 40;
   function rng(seed) { let s = (seed >>> 0) || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
   const fighter = (f) => Object.assign({ status: null, boosts: { str: 0, def: 0, int: 0, will: 0, spd: 0, acc: 0, eva: 0 }, confused: 0, protectChain: 0 }, f);
 
@@ -13,12 +12,29 @@ window.Ultimax = (() => {
   const STATUS_TEXT = { sleep: " fell asleep!", poison: " was poisoned!", toxic: " was badly poisoned!", paralysis: " is paralyzed! It may be unable to move!",
     burn: " was burned!", freeze: " was frozen solid!", confusion: " became confused!" };
   // (Whether `f` can be given it: no status already (confusion apart), and not of an element that's immune.)
-  const canHave = (f, status) => (status === "confusion" ? !f.confused : !f.status && !(STATUS_IMMUNE[status] || []).some((e) => f.elements.includes(e)));
-  function inflict(b, f, status) {
+  const encounters=new WeakMap();
+  function canHave(f,key,source){
+    const b=encounters.get(f);
+    if(b){
+      if(E.has(f,"Shields Down")&&f.species==="Minior")return false;
+      if(f.types.includes("Grass")&&E.team(b,f).some(t=>t.hp&&E.has(t,"Flower Veil")))return false;
+      if(b.sides[f.side].Safeguard||b.terrain==="MistyTerrain"&&E.grounded(b,f))return false;
+      if(key==="sleep"&&(b.terrain==="ElectricTerrain"&&E.grounded(b,f)||E.friends(b,f).some(t=>E.has(t,"Sweet Veil"))))return false;
+      if(E.has(f,"Leaf Guard")&&E.activeWeather(b)==="SunnyDay")return false;
+    }
+    const immune={sleep:["Insomnia","Vital Spirit","Sweet Veil"],paralysis:["Limber"],burn:["Water Veil","Water Bubble","Thermal Exchange"],
+      freeze:["Magma Armor"],poison:["Immunity","Pastel Veil"],toxic:["Immunity","Pastel Veil"],confusion:["Own Tempo"]};
+    if(E.has(f,...(immune[key]||[]),"Purifying Salt","Comatose"))return false;
+    return key==="confusion"?!f.confused:!f.status&&((source&&E.has(source,"Corrosion")&&["poison","toxic"].includes(key))||!(STATUS_IMMUNE[key]||[]).some(t=>f.types.includes(t)));
+  }
+  function inflict(b, f, status, source) {
     if (status === "confusion") { f.confused = 2 + Math.floor(b.rand() * 4); return; }
     f.status = status;
-    if (status === "sleep") f.sleepTurns = 1 + Math.floor(b.rand() * 3);
+    if (status === "sleep") f.sleepTurns = E.has(f,"Early Bird")?1:1+Math.floor(b.rand()*3);
     if (status === "toxic") f.toxic = 0;
+    if(source&&E.has(f,"Synchronize")&&["burn","poison","toxic","paralysis"].includes(status)&&canHave(source,status))
+      inflict(b,source,status);
+    if(source&&E.has(source,"Poison Puppeteer")&&["poison","toxic"].includes(status))f.confused=3;
   }
 
   // ---------- Stat stages ----------
@@ -29,10 +45,24 @@ window.Ultimax = (() => {
   // (A stat as it is now: its stage, and paralysis halving speed.)
   const stat = (f, k) => f[k] * stageMult((f.boosts && f.boosts[k]) || 0) * (k === "spd" && f.status === "paralysis" ? 0.5 : 1);
   // Stages up or down (Pokémon's names for them: { atk: 2 }); the text of what happened.
-  function boost(f, boosts) {
+  function boost(f, boosts, source) {
     const out = [];
     for (const k in boosts) {
-      const s = STAT_OF[k], n = boosts[k];
+      const s=STAT_OF[k]||k;
+      let n=E.has(f,"Contrary")?-boosts[k]:boosts[k];
+      if(n<0&&source&&source.side!==f.side){
+        const battle=encounters.get(f);
+        if(battle&&f.types.includes("Grass")&&E.team(battle,f).some(x=>x.hp&&E.has(x,"Flower Veil")))continue;
+        if(battle?.sides[f.side].Mist||E.has(f,"Clear Body","White Smoke","Full Metal Body")||
+          s==="str"&&E.has(f,"Hyper Cutter")||s==="def"&&E.has(f,"Big Pecks")||s==="acc"&&E.has(f,"Keen Eye"))continue;
+        if(E.has(f,"Defiant"))boost(f,{atk:2});
+        if(E.has(f,"Competitive"))boost(f,{spa:2});
+      }
+      if(!(s in f.boosts))continue;
+      if(n>0&&source!==f){
+        const b=encounters.get(f);
+        if(b)for(const other of E.enemies(b,f))if(E.has(other,"Opportunist"))boost(other,{[k]:n},other);
+      }
       if (!s || !n) continue;
       const was = f.boosts[s];
       f.boosts[s] = Math.max(-6, Math.min(6, was + n));
@@ -78,14 +108,14 @@ window.Ultimax = (() => {
     const base = Math.round(.45*d.spa + .30*d.spd + .25*d.hp);
     return Math.floor(2 * base * level / 100) + 10 + Math.floor(level / 2);
   }
-  // Use the fallback stance for moves without an equivalent encounter effect.
+  // Preserve the move type for the shared calculator and its Trait hooks.
   function pokemonAbility(name, maxHp) {
     const m = window.MOVES[name];
-    if (!m || (m.slotCondition && m.selfdestruct)) return null;
+    if(!m)throw new Error("Unknown move: "+name);
     const element = TYPE_ELEMENT[m.type] || "Neutral";
     const target = m.target === "self" || m.target === "allySide" || m.target === "allies" || m.target === "adjacentAllyOrSelf" ? "self"
       : /^all/.test(m.target) || m.target === "foeSide" ? "all" : "one";
-    const base = { name, mp: moveMp(m), element, target, acc: m.acc == null || m.acc === true ? null : m.acc / 100, priority: m.priority || 0,
+    const base = { name, type:m.type, mp: moveMp(m), element, target, acc: m.acc == null || m.acc === true ? null : m.acc / 100, priority: m.priority || 0,
       contact: !!(m.flags && m.flags.contact), extras: extras(m), selfBoosts: (m.self && m.self.boosts) || null, selfdestruct: !!m.selfdestruct };
     if (m.cat !== "Status") {
       const bp = m.power || 60, hits = Array.isArray(m.multihit) ? 3 : m.multihit || 1;
@@ -105,7 +135,7 @@ window.Ultimax = (() => {
     if (STATUS_OF[m.status] || m.volatileStatus === "confusion")
       return Object.assign(base, { kind: "status", status: STATUS_OF[m.status] || "confusion", chance: base.acc == null ? 1 : base.acc, boosts: m.boosts || null });
     if (m.boosts || (m.self && m.self.boosts)) return Object.assign(base, { kind: "boost", boosts: m.boosts || null });
-    if (!m.flags?.heal || m.target!=="self") return null;
+    if (m.slotCondition || !m.flags?.heal || m.target!=="self") return E.utility(base);
     return Object.assign(base, { kind: "heal", power: [Math.round(maxHp * 0.45), Math.round(maxHp * 0.55)], target: "self", acc: null });
   }
 
@@ -116,12 +146,11 @@ window.Ultimax = (() => {
     const stats=Stats.calcAllStats(species,{level,evs,ivs});
     const abilities={};
     for(const {name} of record.moves){
-      const ability=pokemonAbility(name,stats.hp);
-      // Field and switching moves have no native target in Ultimax.
-      abilities[name]=ability || {name,kind:"boost",target:"self",boosts:{def:1,spd:1},mp:3,adapted:true};
+      abilities[name]=pokemonAbility(name,stats.hp);
     }
     const maxMp=monMp(species,level);
     return fighter({name:Party.displayName(record),lv:level,trait:record.ability,
+      types:Party.types(record),evs:{...evs},gender:record.gender,item:record.item||"",happiness:record.happiness,
       species,form:Party.form(record),shiny:record.shiny,elements:pokemonElements(DEX[species].types),
       resource:"Power Points",maxMp,mp:maxMp,abilities,
       hp:stats.hp,maxHp:stats.hp,str:stats.atk,def:stats.def,int:stats.spa,will:stats.spd,spd:stats.spe});
@@ -131,7 +160,7 @@ window.Ultimax = (() => {
     const hp=15+3*lv;
     return fighter({name,lv,picture,resource:"Heat",mp:0,maxMp:100,attackGain:25,
       hp,maxHp:hp,str:6+2*lv,def:5+Math.floor(1.6*lv),int:5+lv,will:5+lv,spd:5+lv,
-      elements:["Neutral"],abilities:{
+      types:[],elements:["Neutral"],abilities:{
         "Heavy Strike":{name:"Heavy Strike",kind:"phys",power:105,target:"one",element:"Neutral",mp:25},
         "Roundhouse":{name:"Roundhouse",kind:"phys",power:90,target:"all",element:"Neutral",mp:50}
       }});
@@ -142,57 +171,36 @@ window.Ultimax = (() => {
     if(!members.length || members.length>8 || !enemies.length || enemies.length>4)
       throw new RangeError("Expected 1–8 party members and 1–4 enemies");
     function fresh(f,side){
-      const unit=fighter({...f,side,boosts:{...f.boosts}});
+      const unit=fighter({...f,side,base:f,entered:1,time:{},abilities:{...f.abilities},boosts:{...f.boosts}});
       if(unit.resource==="Heat")unit.mp=0;
       return unit;
     }
     const party=members.map(f=>fresh(f,"ally"));
     const foes=enemies.map(f=>fresh(f,"foe"));
-    return {allies:party.slice(0,4),reserve:party.slice(4),foes,turnNo:0,over:null,
+    const b={allies:party.slice(0,4),reserve:party.slice(4),foes,turnNo:0,over:null,
+      field:{},weather:"",terrain:"",sides:{ally:{},foe:{}},opening:[],bench:(opts.bench||[]).map(f=>fresh(f,"foe")),
       rand:rng(opts.seed ?? Date.now()),practice:!!opts.practice};
+    for(const f of [...party,...foes,...b.bench])encounters.set(f,b);
+    E.refresh(b);
+    for(const f of E.all(b).sort((x,y)=>y.spd-x.spd))E.entry(b,f,text=>b.opening.push(text));
+    E.refresh(b);
+    return b;
   }
   const abilityOf=(f,id)=>Object.hasOwn(f.abilities,id)?f.abilities[id]:null;
   const up = (list) => list.filter((f) => f.hp > 0);
   const tag = (f) => (f.hp > 0 && STATUS_TAG[f.status]) || "";
 
-  const snapshot=f=>({...f,boosts:{...f.boosts}});
-  const snap=b=>({allies:b.allies.map(snapshot),foes:b.foes.map(snapshot),reserve:up(b.reserve).length});
+  const snapshot=f=>({hp:f.hp,mp:f.mp,maxHp:f.maxHp,maxMp:f.maxMp,resource:f.resource,name:f.name,
+    species:f.species,shiny:f.shiny,form:f.form,picture:f.picture,status:f.status});
+  const snap=b=>({weather:b.weather,terrain:b.terrain,allies:b.allies.map(snapshot),foes:b.foes.map(snapshot),reserve:up(b.reserve).length});
   function foeChoice(b,f){
     const targets=up(b.allies);
     const target=targets[Math.floor(b.rand()*targets.length)];
-    const ready=Object.values(f.abilities).filter(s=>s.mp<=f.mp && ["phys","magic"].includes(s.kind));
+    const ready=Object.values(f.abilities).filter(s=>E.cost(b,f,s)<=f.mp && !E.blocked(b,f,s) && ["phys","magic"].includes(s.kind));
     if(ready.length && b.rand()<0.5)return {act:"ability",ability:ready[0].name,target};
     return {act:"attack",target};
   }
-  // Damage, as the Pokémon games work it out: the skill's base power (an attack's ATTACK_POWER), times the user's
-  // Strength over the target's Defence for a Physical one, their Intelligence over its Willpower for a Magical one
-  // (`magical`), and the user's level: ((2 × level / 5 + 2) × power × A / D) / 50 + 2, then 85-100% of that. An
-  // attack's a critical hit one time in 16, half as much again.
-  function physical(b, user, target, power, element, magical, attack) {
-    const r = b.rand, [atk, def] = magical ? ["int", "will"] : ["str", "def"];
-    const A = Math.max(1, stat(user, atk)), D = Math.max(1, stat(target, def));
-    let dmg = ((2 * (user.lv || 1) / 5 + 2) * power * A / D) / 50 + 2;
-    dmg *= 0.85 + r() * 0.15;
-    const crit = !!attack && r() < 1 / 16;
-    if (crit) dmg *= 1.5;
-    // (Burned: half, a Physical one's.)
-    if (user.status === "burn" && !magical) dmg /= 2;
-    return finish(b, user, target, dmg, element, crit);
-  }
-  function finish(b, user, target, dmg, element, crit) {
-    if(element !== "Neutral" && user.elements.includes(element)) dmg *= 1.25;
-    if (target.defending) dmg /= 2;
-    dmg = Math.max(0, Math.round(dmg));
-    if (dmg === 0 && crit) dmg = 1;
-    // (Enduring: left with 1 health at worst.)
-    let endured = false;
-    if (target.enduring && target !== user && dmg >= target.hp && target.hp > 0) { dmg = target.hp - 1; endured = true; }
-    target.hp = Math.max(0, target.hp - dmg);
-    // (Fire thaws the frozen.)
-    let thawed = false;
-    if (element === "Fire" && target.status === "freeze" && target.hp > 0 && dmg > 0) { target.status = null; thawed = true; }
-    return { dmg, crit, endured, thawed };
-  }
+  const E=UltimaxEffects({encounters,boost,inflict,canHave,stat,act,pokemonAbility});
   function turn(b, choices) {
 
     if(b.over)throw new Error("Fight already finished");
@@ -204,45 +212,54 @@ window.Ultimax = (() => {
       if(!["attack","ability","defend"].includes(c?.act))throw new Error("Missing or invalid action");
       if(c.act==="ability"){
         const s=abilityOf(f,c.ability);
-        if(!s || s.mp>f.mp)throw new Error("Ability unavailable");
+        if(!s || E.cost(b,f,s)>f.mp)throw new Error("Ability unavailable");
       }
     });
     const steps = [], r = b.rand;
     const say = (text, fx) => steps.push({ text, fx: fx || null, snap: snap(b) });
     const ix = (f) => (f.side === "ally" ? b.allies : b.foes).indexOf(f);
     const down = (f) => say(f.side === "ally" ? f.name + " collapsed!" : f.name + " is beaten!", { kind: "down", side: f.side, i: ix(f) });
+    for(const text of b.opening.splice(0))say(text);
     b.turnNo++;
     b.guards = { ally: {}, foe: {} };
-    for (const f of b.allies.concat(b.foes)) { f.defending = false; f.protected = null; f.enduring = false; f.flinched = false; f.moved = false; }
+    for (const f of b.allies.concat(b.foes)) { f.defending = false; f.protected = null; f.enduring = false; f.flinched = false; f.moved = false; f.taken=0; }
     let order;
     if (choices === "run") {
       const mine = up(b.allies).reduce((s, f) => s + stat(f, "spd"), 0) / Math.max(1, up(b.allies).length);
       const theirs = up(b.foes).reduce((s, f) => s + stat(f, "spd"), 0) / Math.max(1, up(b.foes).length);
-      if (b.practice || r() < Math.max(0.25, Math.min(0.9, 0.5 + (mine - theirs) / 60))) { say("You got away!", { kind: "run" }); b.over = "ran"; return steps; }
+      if (b.practice || up(b.allies).some(f=>E.has(f,"Run Away")) || (!up(b.allies).some(f=>E.trapped(b,f)) && r() < Math.max(0.25, Math.min(0.9, 0.5 + (mine - theirs) / 60)))) { say("You got away!", { kind: "run" }); b.over = "ran"; return steps; }
       else say("But you couldn't get away!");
       order = up(b.foes).map((f) => ({ who: f, c: foeChoice(b, f) }));
     } else {
       const acts = [];
-      b.allies.forEach((f, i) => { if (f.hp > 0 && choices[i]) acts.push({ who: f, c: choices[i] }); });
+      b.allies.forEach((f, i) => { if (f.hp > 0 && choices[i]) acts.push({ who: f, c: {...choices[i]} }); });
       for (const f of up(b.foes)) acts.push({ who: f, c: foeChoice(b, f) });
       for (const a of acts) if (a.c.act === "defend") a.who.defending = true;
-      const prio = (a) => { const s = a.c.act === "ability" && abilityOf(a.who, a.c.ability); return (s && s.priority) || 0; };
-      order = acts.map((a) => Object.assign(a, { speed: a.c.act === "defend" ? 1e9 : prio(a) * 1e6 + stat(a.who, "spd") }))
+      const prio = (a) => { const s = a.c.act === "ability" && abilityOf(a.who, a.c.ability); return E.priority(a.who,s); };
+      order = acts.map((a) => Object.assign(a, { speed: a.c.act === "defend" ? 1e9 : prio(a) * 1e6 + E.speed(b,a.who) + (E.has(a.who,"Quick Draw")&&a.c.act!=="defend"&&r()<.3?1e5:0) }))
         .sort((x, y) => y.speed - x.speed);
     }
-    for (const { who, c } of order) {
+    b.queue=order;
+    while(b.queue.length){
+      const {who,c}=b.queue.shift();
       if (b.over) break;
-      if (who.hp <= 0) continue;
+      if(who.hp<=0||!E.team(b,who).includes(who))continue;
+      E.refresh(b);
       who.moved = true;
-      if (!statusLets(b, who, say)) continue;
-      if (who.flinched) { say(who.name + " flinched and couldn't move!"); who.protectChain = 0; continue; }
+      who.bond=who.grudge=false;
+      if(!E.before(b,who,c,say)){checkOver(b);continue;}
+      if(who.status==="sleep"&&c.ability==="Sleep Talk"){
+        if(--who.sleepTurns<0)who.status=null;
+      }else if(!statusLets(b,who,say))continue;
+      if (who.flinched) { if(E.has(who,"Steadfast"))boost(who,{spe:1}); say(who.name + " flinched and couldn't move!"); who.protectChain = 0; continue; }
       if (who.confused) {
         who.confused--;
         if (!who.confused) say(who.name + " snapped out of its confusion!");
         else {
           say(who.name + " is confused!");
           if (r() < 1 / 3) {
-            const res = physical(b, who, who, ATTACK_POWER, "Neutral");
+            const res={dmg:Math.max(1,Math.round((2*who.lv/5+2)*.8*stat(who,"str")/stat(who,"def")+2))};
+            who.hp=Math.max(0,who.hp-res.dmg);
             say("It hurt itself in its confusion! (" + res.dmg + ")", { kind: "hit", side: who.side, i: ix(who) });
             if (who.hp === 0) down(who);
             who.protectChain = 0;
@@ -251,7 +268,12 @@ window.Ultimax = (() => {
           }
         }
       }
-      act(b, who, c, say);
+      act(b,who,c,say);
+      if(who.last)b.previous=who.last;
+      if(who.last&&MOVES[who.last.name]?.flags?.dance){
+        for(const dancer of E.all(b))if(dancer!==who&&E.has(dancer,"Dancer"))
+          act(b,dancer,{act:"ability",called:who.last},say);
+      }
       checkOver(b);
     }
     // At the end of the turn: poison, bad poison and burns; Leech Seed; Aqua Ring and Ingrain.
@@ -264,31 +286,33 @@ window.Ultimax = (() => {
         if (f.hp === 0) down(f);
         return d;
       };
-      if (f.status === "poison") hurt(f.maxHp / 8, " is hurt by the poison!");
+      if(E.has(f,"Poison Heal")&&["poison","toxic"].includes(f.status))E.heal(f,f.maxHp/8);
+      else if(E.has(f,"Magic Guard")){ /* No residual damage. */ }
+      else if (f.status === "poison") hurt(f.maxHp / 8, " is hurt by the poison!");
       else if (f.status === "toxic") { f.toxic = Math.min(15, (f.toxic || 0) + 1); hurt(f.maxHp * f.toxic / 16, " is hurt by the poison!"); }
       else if (f.status === "burn") hurt(f.maxHp / 16, " is hurt by its burn!");
-      if (f.hp > 0 && f.seededBy) {
+      if (f.hp > 0 && f.seededBy&&!E.has(f,"Magic Guard")) {
         const by = f.seededBy;
         const d = hurt(Math.min(f.hp, f.maxHp / 8), "'s health is sapped by Leech Seed!");
         if (by.hp > 0) by.hp = Math.min(by.maxHp, by.hp + d);
       }
-      if (f.hp > 0 && f.aquaRing && f.hp < f.maxHp) {
+      if (f.hp > 0 && f.aquaRing && !f.time.healBlock && f.hp < f.maxHp) {
         const before = f.hp;
         f.hp = Math.min(f.maxHp, f.hp + Math.max(1, Math.floor(f.maxHp / 16)));
         say(f.name + " restored a little health. (" + (f.hp - before) + ")", { kind: "heal", side: f.side, i: ix(f) });
       }
     }
-    checkOver(b);
-    // (The fallen replaced from the reserve.)
-    if (!b.over || b.over === "lost") {
-      b.allies.forEach((f, i) => {
-        if (f.hp > 0) return;
-        const j = b.reserve.findIndex((x) => x.hp > 0);
-        if (j < 0) return;
-        const inn = b.reserve[j]; b.reserve[j] = f; b.allies[i] = inn; inn.defending = false; inn.entered = b.turnNo + 1;
-        say(inn.name + " steps in for " + f.name + "!", { kind: "swap", side: "ally", i });
-      });
-      if (b.over === "lost" && up(b.allies).length) b.over = null;
+    if(!b.over)E.end(b,say);
+    E.refresh(b);
+    if(!b.over){
+      for(const [line,reserve] of [[b.allies,b.reserve],[b.foes,b.bench]]){
+        for(let i=0;i<line.length;i++){
+          while(!line[i].hp&&up(reserve).length){
+            E.switchIn(b,line[i],"",say);
+            encounters.set(line[i],b);
+          }
+        }
+      }
     }
     checkOver(b);
     if (b.over === "won") say("You won the fight!", { kind: "won" });
@@ -315,14 +339,23 @@ window.Ultimax = (() => {
   }
   function checkOver(b) {
     if (b.over) return;
-    if (!up(b.foes).length) b.over = "won";
+    if (!up(b.foes).length&&!up(b.bench).length) b.over = "won";
     else if (!up(b.allies).length && !up(b.reserve || []).length) b.over = "lost";
   }
   function act(b, who, c, say) {
     const r = b.rand, mine = who.side === "ally" ? b.allies : b.foes, theirs = who.side === "ally" ? b.foes : b.allies;
     const ix = (f) => (f.side === "ally" ? b.allies : b.foes).indexOf(f);
     // (A target who's fallen since, or been swapped out: the next one standing.)
-    const pickFoe = (t) => { const f = typeof t === "number" ? theirs[t] : t; return f && f.hp > 0 && theirs.includes(f) ? f : up(theirs)[0]; };
+    const pickFoe = (t) => {
+      const move=c.called||who.abilities[c.ability];
+      if(move?.target==="all")return up(theirs)[0];
+      if(!E.has(who,"Stalwart","Propeller Tail")){
+        const lure=up(theirs).find(x=>x.redirect&&(x.redirect!=="Rage Powder"||!who.types.includes("Grass")&&!E.has(who,"Overcoat")));
+        if(lure)return lure;
+        const rod=up(theirs).find(x=>move?.type==="Electric"&&E.has(x,"Lightning Rod")||move?.type==="Water"&&E.has(x,"Storm Drain"));
+        if(rod)return rod;
+      }
+ const f = typeof t === "number" ? theirs[t] : t; return f && f.hp > 0 && theirs.includes(f) ? f : up(theirs)[0]; };
     const hitText = (f,res) => f.name + " takes " + (res.dmg || "no") + " damage!";
     const struck = (f, res, text) => {
       say(text + hitText(f, res), { kind: "hit", side: f.side, i: ix(f), crit: res.crit });
@@ -334,9 +367,11 @@ window.Ultimax = (() => {
     // (Whether a move at `f` lands: its protection (and what that does back), then the move's accuracy against the
     // stages; s null for an attack.)
     const lands = (f, s, opener) => {
+      const stop=E.intercept(b,who,f,s);
+      if(stop){say(opener+stop+" blocked it!");return false;}
       const g = b.guards[f.side];
       const guarded = f.protected || (s && s.target === "all" && g.wide) || (s && s.priority > 0 && g.quick);
-      if (guarded && !(s && s.breaksProtect)) {
+      if (guarded && !(s && s.breaksProtect) && !((!s||s.contact)&&E.has(who,"Unseen Fist","Piercing Drill"))) {
         say(opener + f.name + " protected itself!");
         const contact = !s || s.contact;
         if (contact && f.protected === "spikyshield" && who.hp > 0) {
@@ -354,9 +389,9 @@ window.Ultimax = (() => {
       // (An attack: 1 in 32 dodged. A move: its accuracy (null: it never misses, but for the stages). A realm
       // skill: never misses, but a status skill works only its chance of the time.)
       let acc = !s ? 31 / 32 : s.acc != null ? s.acc : s.kind === "status" && !(who.species) ? s.chance : null;
-      const n = who.boosts.acc - f.boosts.eva;
+      const n=who.boosts.acc-(f.identified||f.miracle||E.has(who,"Keen Eye")?0:f.boosts.eva);
       if (acc == null) { if (n >= 0) return true; acc = 1; }
-      if (r() >= acc * accMult(n)) {
+      if (r() >= E.accuracy(b,who,f,s,acc*accMult(n))) {
         say(opener + (!s ? f.name + " dodges out of the way!" : s.kind === "status" ? "It doesn't work on " + f.name + "." : who.name + "'s attack missed!"), { kind: "miss", side: f.side, i: ix(f) });
         return false;
       }
@@ -373,13 +408,24 @@ window.Ultimax = (() => {
       if(who.attackGain)who.mp=Math.min(who.maxMp,who.mp+who.attackGain);
       const opener = who.name + " attacks! ";
       if (!lands(f, null, opener)) return;
-      const res = physical(b, who, f, ATTACK_POWER, "Neutral", false, true);
+      const res=E.damage(b,who,f,null,say);if(!res)return;
       struck(f, res, opener + (res.crit ? "A critical hit! " : ""));
+      E.hit(b,who,f,null,res,say);
       return;
     }
-    const s = abilityOf(who, c.ability);
-    who.mp -= s.mp || 0;
+    const s=c.called||abilityOf(who,c.ability);
+    if(!c.called)who.mp-=E.cost(b,who,s);
+    who.last=s;
+    const flags=MOVES[s.name]?.flags||{};
+    const thief=flags.snatch&&up(theirs).find(x=>x.snatch);
+    const mirror=flags.reflectable&&s.target==="one"&&pickFoe(c.target);
+    if(!c.called&&(thief||mirror&&(mirror.coat||E.has(mirror,"Magic Bounce")))){
+      const user=thief||mirror;user.snatch=false;
+      say(user.name+" turned "+s.name+" around!");
+      return act(b,user,{act:"ability",called:s,target:who},say);
+    }
     const opener = who.name + " uses " + s.name + "! ";
+    if(s.kind==="utility")return E.use(b,who,s,c,say,{lands,pickFoe,opener});
     if (s.kind === "protect") {
       // (Last to move this turn, there's nothing left to protect from.)
       const last = !b.allies.concat(b.foes).some((f) => f.hp > 0 && !f.moved && f.side !== who.side);
@@ -395,9 +441,15 @@ window.Ultimax = (() => {
       say(opener + who.name + " protected itself!", { kind: "buff", side: who.side, i: ix(who) });
       return;
     }
+    if(s.name==="Swallow"){
+      if(!who.stockpile)return say(opener+"But it failed!");
+      E.heal(who,who.maxHp*[0,.25,.5,1][who.stockpile]);
+      E.release(who);return say(opener+who.name+" restored health!");
+    }
+    if(s.name==="Spit Up"&&!who.stockpile)return say(opener+"But it failed!");
     if (s.kind === "heal" && s.target === "party") {
       const amount = () => Math.round((s.power[0] + r() * (s.power[1] - s.power[0])));
-      const got = up(mine).map((f) => { const before = f.hp; f.hp = Math.min(f.maxHp, f.hp + amount()); return f.name + " " + (f.hp - before); });
+      const got = up(mine).map((f) => { const before = f.hp; E.heal(f,amount()); return f.name + " " + (f.hp - before); });
       say(opener + "health back: " + got.join(", ") + ".", { kind: "heal", side: who.side, i: ix(who) });
       return;
     }
@@ -407,7 +459,7 @@ window.Ultimax = (() => {
       const before = f.hp;
 
       const amount = s.power[0] + r() * (s.power[1] - s.power[0]);
-      f.hp = Math.min(f.maxHp, f.hp + Math.round(amount));
+      E.heal(f,Math.round(amount));
       say(opener + f.name + " gets " + (f.hp - before) + " health back.", { kind: "heal", side: f.side, i: ix(f) });
       return;
     }
@@ -424,12 +476,12 @@ window.Ultimax = (() => {
         const head = first ? opener : "";
         first = false;
         if (!lands(f, s, head)) continue;
-        if (s.kind === "boost") { say(head + boost(f, s.boosts), { kind: "status", side: f.side, i: ix(f) }); continue; }
+        if (s.kind === "boost") { say(head + boost(f,s.boosts,who), { kind: "status", side: f.side, i: ix(f) }); continue; }
         // (Swagger and Flatter: the stat up, then the confusion.)
-        if (s.boosts) say(head + boost(f, s.boosts), { kind: "status", side: f.side, i: ix(f) });
+        if (s.boosts) say(head + boost(f,s.boosts,who), { kind: "status", side: f.side, i: ix(f) });
         const lead = s.boosts ? "" : head;
-        if (!canHave(f, s.status)) { say(lead + "It doesn't work on " + f.name + "."); continue; }
-        inflict(b, f, s.status);
+        if (!canHave(f,s.status,who)) { say(lead + "It doesn't work on " + f.name + "."); continue; }
+        inflict(b, f, s.status,who);
         say(lead + f.name + STATUS_TEXT[s.status], { kind: "status", side: f.side, i: ix(f) });
       }
       if (s.selfBoosts) stage(who, boost(who, s.selfBoosts));
@@ -444,27 +496,32 @@ window.Ultimax = (() => {
       const head = first ? opener : "";
       first = false;
       if (!lands(f, s, head)) continue;
-      const res = physical(b, who, f, s.power, s.element, s.kind === "magic");
+      const res=E.damage(b,who,f,s,say);
+      if(!res)continue;
       struck(f, res, head);
+      E.hit(b,who,f,s,res,say);
       dealt += res.dmg;
+      if(E.has(f,"Shield Dust")||E.has(who,"Sheer Force"))continue;
       // (What else it does: a realm skill's status; a Pokémon move's extras.)
-      if (!s.extras && s.status && f.hp > 0 && canHave(f, s.status) && r() < s.chance) { inflict(b, f, s.status); say(f.name + STATUS_TEXT[s.status], { kind: "status", side: f.side, i: ix(f) }); }
+      if (!s.extras && s.status && f.hp > 0 && canHave(f,s.status,who) && r() < s.chance) { inflict(b, f, s.status,who); say(f.name + STATUS_TEXT[s.status], { kind: "status", side: f.side, i: ix(f) }); }
       for (const x of s.extras || []) {
-        if (r() >= x.chance) continue;
+        if (r() >= x.chance*(E.has(who,"Serene Grace")?2:1)) continue;
         if (x.selfBoosts && who.hp > 0) stage(who, boost(who, x.selfBoosts));
         if (f.hp <= 0) continue;
-        if (x.status && canHave(f, x.status)) { inflict(b, f, x.status); say(f.name + STATUS_TEXT[x.status], { kind: "status", side: f.side, i: ix(f) }); }
+        if (x.status && canHave(f,x.status,who)) { inflict(b, f, x.status,who); say(f.name + STATUS_TEXT[x.status], { kind: "status", side: f.side, i: ix(f) }); }
         if (x.confusion && canHave(f, "confusion")) { inflict(b, f, "confusion"); say(f.name + STATUS_TEXT.confusion, { kind: "status", side: f.side, i: ix(f) }); }
-        if (x.flinch && !f.moved) f.flinched = true;
-        if (x.boosts) stage(f, boost(f, x.boosts));
+        if (x.flinch && !f.moved&&!E.has(f,"Inner Focus")) f.flinched = true;
+        if (x.boosts) stage(f, boost(f,x.boosts,who));
       }
     }
-    if (who.hp > 0 && dealt > 0 && s.drain) {
+    if(s.name==="Spit Up")E.release(who);
+    if (who.hp > 0 && dealt > 0 && s.drain && targets.some(t=>E.has(t,"Liquid Ooze"))) who.hp=Math.max(0,who.hp-Math.ceil(dealt*s.drain));
+    else if (who.hp > 0 && dealt > 0 && s.drain&&!who.time.healBlock) {
       const before = who.hp;
       who.hp = Math.min(who.maxHp, who.hp + Math.max(1, Math.round(dealt * s.drain)));
       if (who.hp > before) say(who.name + " drained some energy! (" + (who.hp - before) + ")", { kind: "heal", side: who.side, i: ix(who) });
     }
-    if (who.hp > 0 && dealt > 0 && s.recoil) {
+    if (who.hp > 0 && dealt > 0 && s.recoil&&!E.has(who,"Rock Head","RockHead","Magic Guard")) {
       const d = Math.max(1, Math.round(dealt * s.recoil));
       who.hp = Math.max(0, who.hp - d);
       say(who.name + " is damaged by the recoil! (" + d + ")", { kind: "hit", side: who.side, i: ix(who) });
@@ -478,7 +535,7 @@ window.Ultimax = (() => {
     const r = b.rand, { opener, ix } = h;
     switch (s.special) {
       case "rest":
-        if (who.hp >= who.maxHp || who.status === "sleep") { say(opener + "But it failed!"); return; }
+        if (who.hp >= who.maxHp || who.status === "sleep" || E.has(who,"Insomnia","Vital Spirit")) { say(opener + "But it failed!"); return; }
         who.hp = who.maxHp; who.status = "sleep"; who.sleepTurns = 2;
         say(opener + who.name + " slept and became healthy!", { kind: "heal", side: who.side, i: ix(who) });
         return;
@@ -508,7 +565,7 @@ window.Ultimax = (() => {
       case "leechseed": {
         const f = h.pickFoe(c.target);
         if (!f || !h.lands(f, s, opener)) return;
-        if (f.seededBy || f.elements.includes("Grass")) { say(opener + "It doesn't work on " + f.name + "."); return; }
+        if (f.seededBy || f.types.includes("Grass")) { say(opener + "It doesn't work on " + f.name + "."); return; }
         f.seededBy = who;
         say(opener + f.name + " was seeded!", { kind: "status", side: f.side, i: ix(f) });
         return;
@@ -525,5 +582,5 @@ window.Ultimax = (() => {
     say(opener + "But nothing happened!");
   }
 
-  return {create,turn,pokemon,yakuza,tag,snap,up};
+  return {create,turn,pokemon,yakuza,tag,snap,up,cost:E.cost,blocked:E.blocked};
 })();

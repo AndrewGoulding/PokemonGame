@@ -72,3 +72,113 @@ for(const name of Object.keys(MOVES)){
   for(const f of [...match.allies,...match.foes])assert(Number.isFinite(f.hp)&&Number.isFinite(f.mp),name);
 }
 console.log("Ultimax formation, stats, actions, saves and "+Object.keys(MOVES).length+" move conversions passed, "+adapted+" use the fallback stance");
+assert.equal(adapted,0);
+
+// Deterministic effect tests. Use a slow, low-strength opponent so the first
+// command exercises the intended move even when damage varies by species.
+function unit(trait,...moves){
+  return {...U.pokemon({...mon,ability:trait,moves:moves.map(name=>({name}))}),spd:200,mp:1000};
+}
+const training={...foe,spd:1};
+function practice(members,enemy=training,opts={}){
+  const m=U.create(members,[enemy],{seed:42,...opts});
+  m.rand=()=>.2;
+  return m;
+}
+function play(m,ability,target=0){
+  return U.turn(m,m.allies.map((f,i)=>i?defend:{...skill(ability),target}));
+}
+function loss(trait,move,hp=25){
+  const m=practice([{...unit(trait,move),hp}]);
+  play(m,move);
+  return training.hp-m.foes[0].hp;
+}
+assert(loss("Overgrow","Vine Whip")>loss("","Vine Whip"));
+assert.equal(loss("Overgrow","Vine Whip",90),loss("","Vine Whip",90));
+assert(loss("Huge Power","Tackle")>loss("","Tackle"));
+assert(loss("Technician","Tackle")>loss("","Tackle"));
+assert(loss("Adaptability","Vine Whip")>loss("","Vine Whip"));
+const intimidate=practice([unit("Intimidate")]);
+assert.equal(intimidate.foes[0].boosts.str,-1);
+assert.equal(practice([unit("Intimidate")],{...training,trait:"Clear Body"}).foes[0].boosts.str,0);
+const staticMatch=practice([unit("Static")]);
+U.turn(staticMatch,[defend]);
+assert.equal(staticMatch.foes[0].status,"paralysis");
+const sturdy=practice([unit("Sturdy")],{...training,str:99999});
+U.turn(sturdy,[defend]);assert.equal(sturdy.allies[0].hp,1);
+const water=practice([unit("","Surf")],{...training,hp:400,trait:"Water Absorb"});
+play(water,"Surf");assert.equal(water.foes[0].hp,1400);
+const levitate=practice([unit("","Earthquake","Gravity")],{...training,trait:"Levitate"});
+play(levitate,"Earthquake");assert.equal(levitate.foes[0].hp,training.hp);
+play(levitate,"Gravity");play(levitate,"Earthquake");assert(levitate.foes[0].hp<training.hp);
+const speed=practice([unit("Speed Boost","Rain Dance","Electric Terrain","Tailwind")]);
+play(speed,"Rain Dance");assert.equal(speed.weather,"RainDance");
+play(speed,"Electric Terrain");assert.equal(speed.terrain,"ElectricTerrain");
+play(speed,"Tailwind");assert.equal(speed.sides.ally.Tailwind,3);
+assert.equal(speed.allies[0].boosts.spd,3);
+U.turn(speed,[defend]);U.turn(speed,[defend]);assert.equal(speed.weather,"");
+const screen=practice([unit("","Reflect","Substitute","Tidy Up")]);
+play(screen,"Reflect");assert(screen.sides.ally.Reflect);
+play(screen,"Substitute");assert(screen.allies[0].substitute>0);
+play(screen,"Tidy Up");assert.equal(screen.allies[0].substitute,0);assert.equal(screen.allies[0].boosts.str,1);
+const moved=practice([unit("","Power Trick","Skill Swap","Soak")],{...training,trait:"Stamina"});
+const {str,def}=moved.allies[0];
+play(moved,"Power Trick");assert.deepEqual([moved.allies[0].str,moved.allies[0].def],[def,str]);
+play(moved,"Skill Swap");assert.equal(moved.allies[0].trait,"Stamina");
+play(moved,"Soak");assert.deepEqual(moved.foes[0].types,["Water"]);
+const sleep=practice([unit("","Yawn")]);
+play(sleep,"Yawn");assert(!sleep.foes[0].status);
+U.turn(sleep,[defend]);assert.equal(sleep.foes[0].status,"sleep");
+const wish=practice([unit("","Wish")]);
+wish.allies[0].hp=30;play(wish,"Wish");assert(wish.allies[0].hp<30);
+U.turn(wish,[defend]);assert(wish.allies[0].hp>30);
+const pass=practice([unit("","Swords Dance","Baton Pass"),hero,hero,hero,unit("Drizzle")]);
+play(pass,"Swords Dance");play(pass,"Baton Pass");
+assert.equal(pass.allies[0].boosts.str,2);assert.equal(pass.weather,"RainDance");
+const dance=practice([unit("","Lunar Dance"),hero,hero,hero,{...a,hp:1,mp:0,status:"burn"}]);
+play(dance,"Lunar Dance");assert.equal(dance.allies[0].mp,a.maxMp);
+assert(!dance.allies[0].status);assert.equal(dance.reserve[0].hp,0);
+const rocks=practice([unit("","Stealth Rock","Roar")],training,{bench:[a]});
+play(rocks,"Stealth Rock");play(rocks,"Roar");
+assert.equal(rocks.foes[0].species,"Bulbasaur");assert(rocks.foes[0].hp<a.maxHp);
+const item=unit("","Trick","Recycle");
+item.item="leftovers";
+const exchange=practice([item]);play(exchange,"Trick");
+assert.equal(exchange.foes[0].item,"leftovers");assert.equal(item.item,"leftovers");
+const splash=practice([unit("","Splash")]);play(splash,"Splash");
+assert.equal(splash.allies[0].boosts.def,0);assert.equal(splash.allies[0].boosts.will,0);
+assert.equal(JSON.stringify(mon),raw);
+console.log("Ultimax Traits, timed fields, delayed effects, reserve entries and held items passed");
+const school=practice([U.pokemon(Party.create("Wishiwashi",40))]);
+assert.equal(school.allies[0].species,"Wishiwashi-School");
+school.allies[0].hp=Math.floor(school.allies[0].maxHp/4);
+U.turn(school,[defend]);
+assert.equal(school.allies[0].species,"Wishiwashi");
+const reflect=practice([unit("","Thunder Wave")],{...training,trait:"Magic Bounce"});
+play(reflect,"Thunder Wave");
+assert.equal(reflect.allies[0].status,"paralysis");
+const summon=practice([unit("","Helping Hand"),unit("","Tackle")]);
+U.turn(summon,[{...skill("Helping Hand"),target:1},skill("Tackle")]);
+assert(training.hp-summon.foes[0].hp>loss("","Tackle"));
+const gas=practice([unit("Neutralizing Gas")],{...training,trait:"Intimidate"});
+assert.equal(gas.allies[0].boosts.str,0);
+const pressure=practice([unit("","Tackle")],{...training,trait:"Pressure"});
+play(pressure,"Tackle");
+assert.equal(pressure.allies[0].mp,999-pressure.allies[0].abilities.Tackle.mp);
+const time=practice([unit("","Trick Room")]);
+play(time,"Trick Room");
+assert.match(U.turn(time,[attack])[0].text,/^Player /);
+const nativeMoves=JSON.stringify(MOVES);
+for(const trait of Object.keys(ABILITIES)){
+  const f=unit(trait,"Vine Whip","Thunderbolt","Rain Dance");
+  const battle=practice([f],{...training,trait});
+  for(const ability of Object.keys(f.abilities)){
+    if(!battle.over&&battle.allies[0].abilities[ability])play(battle,ability);
+  }
+  for(const actor of [...battle.allies,...battle.foes])assert(Number.isFinite(actor.hp)&&Number.isFinite(actor.mp),trait);
+}
+assert.equal(JSON.stringify(MOVES)===nativeMoves,true,"native move definitions changed");
+console.log("All "+Object.keys(ABILITIES).length+" Trait records passed combat smoke checks");
+const exchangePlaces=practice([unit("","Ally Switch"),hero]);
+U.turn(exchangePlaces,[{...skill("Ally Switch"),target:1},defend]);
+assert.deepEqual(exchangePlaces.allies.map(f=>f.name),["Player","Bulbasaur"]);
