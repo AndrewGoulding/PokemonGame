@@ -161,6 +161,7 @@ window.UltimaxScreen=(()=>{
       scene.innerHTML='<div class="um um-team"><header>PARTY <span>EXP '+f.exp+' · '+(f.nextExp?f.nextExp+' to next':'MAX')+'</span></header>'+
         '<div class="um-list">'+rows+'</div><div class="um-details">'+
         '<img src="'+picture(f)+'"><h4>'+esc(f.name)+'</h4>'+
+        '<div>'+esc(f.elements.join(' / '))+'</div>'+
         '<div>'+(f.species?"Trait · "+esc(f.trait):esc(f.race || "Yakuza · +25 Heat per attack"))+'</div>'+
         '<section>'+Object.entries(statNames).map(([key,label])=>'<div>'+label+' <b>'+(key==='maxHp'?f.hp+'/':'')+f[key]+'</b></div>').join("")+
         '</section><h4>'+f.resource+' · '+f.mp+'/'+f.maxMp+'</h4>'+
@@ -273,7 +274,7 @@ window.UltimaxScreen=(()=>{
           ability=await pick(f.resource+" · "+f.mp+" available",skills.map(s=>{
             const cost=U.cost(b,f,s);
             const unavailable=U.blocked(b,f,s)||(cost>f.mp?"Need "+cost+" "+f.resource:"");
-            return {label:s.name+"  "+cost,value:s,disabled:!!unavailable,hint:unavailable};
+            return {label:s.name+"  "+cost,value:s,disabled:!!unavailable,hint:unavailable || (s.element + " · " + f.mp + " " + short(f) + " available")};
           }),i);
           if(!ability)continue;
         }
@@ -281,7 +282,7 @@ window.UltimaxScreen=(()=>{
         if(ability&&!["one","ally"].includes(ability.target))return cmd;
         const ally=ability?.target==="ally";
         const units=ally?b.allies:b.foes;
-        const options=units.flatMap((u,n)=>u.hp&&(!ally||i!==n||ability.name==="Acupressure")?[{label:u.name,value:n}]:[]);
+        const options=units.flatMap((u,n)=>u.hp&&(!ally||i!==n||ability.name==="Acupressure")?[{label:u.name,value:n,hint:"Target · "+u.elements.join(" / ")}]:[]);
         if(!options.length){
           panel.textContent="No ally to target. Press B to go back.";
           await GbaMenus.keys(k=>["a","b"].includes(k)?true:undefined);

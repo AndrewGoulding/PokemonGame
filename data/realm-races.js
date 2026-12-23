@@ -33,13 +33,13 @@ window.REALM_RACES = {
       {"level":4,"name":"Zora Scale","mp":2,"element":"Neutral","kind":"boost","target":"self","boosts":{"def":1,"spd":1}},
       {"level":7,"name":"Electric Barrier","mp":8,"element":"Electric","kind":"magic","power":35,"target":"all"}
     ]},
-  gerudo: {name:"Gerudo", home:"Hyrule", color:"#c84830", elements:["Ground","Dark"],
+  gerudo: {name:"Gerudo", home:"Hyrule", color:"#c84830", elements:["Earth","Dark"],
     base:{"hp":32,"mp":10,"str":16,"def":11,"int":9,"wis":10,"spd":12}, growth:{"hp":5.4,"mp":1.8,"str":2.5,"def":1.6,"int":1.2,"wis":1.4,"spd":1.6},
     abilities:[
       {"level":1,"name":"Scimitar Slash","mp":3,"element":"Steel","kind":"phys","power":65,"target":"one"},
       {"level":3,"name":"Desert Stance","mp":2,"element":"Neutral","kind":"boost","target":"self","boosts":{"def":1,"spd":1}},
       {"level":5,"name":"Twin Scimitars","mp":6,"element":"Steel","kind":"phys","power":50,"target":"all"},
-      {"level":8,"name":"Sandstorm","mp":7,"element":"Ground","kind":"magic","power":60,"target":"all"}
+      {"level":8,"name":"Sandstorm","mp":7,"element":"Earth","kind":"magic","power":60,"target":"all"}
     ]},
   sheikah: {name:"Sheikah", home:"Hyrule", color:"#5a4a8a", elements:["Dark"],
     base:{"hp":27,"mp":14,"str":12,"def":9,"int":14,"wis":12,"spd":15}, growth:{"hp":4.6,"mp":2.2,"str":1.9,"def":1.4,"int":2,"wis":1.8,"spd":2.2},
@@ -113,13 +113,13 @@ window.REALM_RACES = {
       {"level":5,"name":"Squirt Nozzle","mp":6,"element":"Water","kind":"magic","power":90,"target":"one"},
       {"level":8,"name":"Durian Drop","mp":8,"element":"Grass","kind":"phys","power":90,"target":"one"}
     ]},
-  goomba: {name:"Goomba", home:"Mushroom Kingdom", color:"#a86830", elements:["Ground"],
+  goomba: {name:"Goomba", home:"Mushroom Kingdom", color:"#a86830", elements:["Earth"],
     base:{"hp":26,"mp":10,"str":13,"def":9,"int":10,"wis":10,"spd":15}, growth:{"hp":4.6,"mp":1.8,"str":2.2,"def":1.4,"int":1.3,"wis":1.4,"spd":2.1},
     abilities:[
       {"level":1,"name":"Headbonk","mp":3,"element":"Neutral","kind":"phys","power":60,"target":"one"},
       {"level":3,"name":"Goomba Huddle","mp":2,"element":"Neutral","kind":"boost","target":"self","boosts":{"def":1,"spd":1}},
       {"level":5,"name":"Multibonk","mp":6,"element":"Neutral","kind":"phys","power":80,"target":"one"},
-      {"level":8,"name":"Goomba Tower","mp":8,"element":"Ground","kind":"phys","power":55,"target":"all"}
+      {"level":8,"name":"Goomba Tower","mp":8,"element":"Earth","kind":"phys","power":55,"target":"all"}
     ]},
   koopa: {name:"Koopa", home:"Mushroom Kingdom", color:"#40a048", elements:["Earth"],
     base:{"hp":32,"mp":11,"str":12,"def":16,"int":10,"wis":13,"spd":8}, growth:{"hp":5.4,"mp":1.9,"str":1.8,"def":2.4,"int":1.4,"wis":1.9,"spd":1.2},

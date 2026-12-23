@@ -66,6 +66,35 @@ The four moves used in the Pokémon realm stay separate.
 
 In Kamurocho and Duel Monsters, **Trainer Card** shows the local balance in yen or DP.
 
+### Ultimax elements
+
+The **Party** screen shows each fighter’s elements. In battle, highlight an
+ability to see its element. The damage message shows the matchup multiplier
+when it differs from 1×. Moves that change type use their type at impact.
+
+| Attacking element | Pokémon types | Deals 2× to | Deals ½× to |
+| --- | --- | --- | --- |
+| Neutral | Normal, Fighting | — | — |
+| Fire | Fire | Grass, Steel | Fire, Water, Air |
+| Water | Water | Fire, Earth | Water, Grass, Electric |
+| Grass | Grass, Bug | Water, Earth | Grass, Fire, Ice |
+| Electric | Electric | Water, Air | Electric, Earth, Psychic |
+| Ice | Ice | Grass, Air | Ice, Psychic, Light |
+| Venom | Poison | Light, Psychic | Venom, Air, Dark |
+| Earth | Ground, Rock | Electric, Steel | Earth, Water, Grass |
+| Air | Flying, Dragon | Venom, Fire | Air, Electric, Ice |
+| Psychic | Psychic | Electric, Ice | Psychic, Venom, Dark |
+| Steel | Steel | Light, Dark | Steel, Fire, Earth |
+| Light | Fairy | Dark, Ice | Light, Venom, Steel |
+| Dark | Ghost, Dark | Psychic, Venom | Dark, Steel, Light |
+
+All other matchups deal 1× damage, including Neutral against itself.
+Distinct defending elements multiply. Water hits Fire/Earth for 4×,
+while Fire hits Grass/Water for 1×. Dragonite’s Dragon and Flying both
+become Air, so Electric hits it for 2× only once. Traits, items and other
+battle effects still apply separately. Pokémon realm battles keep the original
+Pokémon type chart.
+
 ### Kamurocho
 
 Open **Map** and move the cursor with the D-pad or arrow keys. Tap for

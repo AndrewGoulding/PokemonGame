@@ -32,6 +32,7 @@
 //            flowerGiftAtk / flowerGiftSpD (1.5x Attack / Sp. Def: Flower Gift
 //            in the sun on that side), unnerved (the defender can't eat its
 //            resist Berry), battery (1.3x special power: an ally with Battery),
+//            effectiveness (optional matchup function for other battle systems),
 //            moveType (the move's type as the battle settled it),
 //            lastMoveFailed (Stomping Tantrum), statsLowered (Lash Out),
 //            hitIndex (Triple Axel's hit, from 0), powerSpot, steelySpirit,
@@ -430,6 +431,40 @@
   // ---------------------------------------------------------------
   // Main calculation
   // ---------------------------------------------------------------
+  function pokemonEffectiveness(move, A, D, field, weather) {
+    let eff;
+    if (move.id === "flyingpress") {
+      eff = typeEffectiveness("Fighting", D.types) * typeEffectiveness("Flying", D.types);
+    } else {
+      eff = typeEffectiveness(move.type, D.types);
+    }
+    // Scrappy: Normal/Fighting hit Ghost
+    if ((A.ability === "Scrappy" || A.ability === "Mind's Eye") && D.hasType("Ghost") && (move.type === "Normal" || move.type === "Fighting")) {
+      const others = D.types.filter((t) => t !== "Ghost");
+      eff = typeEffectiveness(move.type, others);
+    }
+    // Ground moves hit Flying types when grounded by Gravity / Iron Ball
+    if (move.type === "Ground" && D.hasType("Flying") && isGrounded(D, field)) {
+      const others = D.types.filter((t) => t !== "Flying");
+      eff = typeEffectiveness("Ground", others);
+    }
+    // Delta Stream removes Flying weaknesses
+    if (weather === "DeltaStream" && D.hasType("Flying")) {
+      const row = window.TYPE_CHART[move.type] || {};
+      if ((row.Flying != null ? row.Flying : 1) > 1) {
+        eff = eff / row.Flying;
+      }
+    }
+    // Tar Shot: Fire hits twice as hard.
+    if (D.volatiles && D.volatiles.tarshot && move.type === "Fire") eff *= 2;
+    // (Gen 9: a Stellar move is super effective on a Terastallized Pokémon, neutral otherwise.)
+    if (move.type === "Stellar") eff = D.terastallized ? 2 : 1;
+    // (Pokémon XD's Shadow moves: super effective on anything but a Shadow Pokémon, whatever its types; not very
+    // effective on one.)
+    if (move.type === "Shadow") eff = D.shadow ? 0.5 : 2;
+    return eff;
+  }
+
   function calc(attackerIn, defenderIn, moveName, field, opts) {
     field = field || {};
     opts = opts || {};
@@ -466,36 +501,9 @@
     const defAbilityActive = !(ignoreAbility && abilityIsBreakable(D.ability));
 
     // ---- Type effectiveness ----
-    let eff;
-    if (move.id === "flyingpress") {
-      eff = typeEffectiveness("Fighting", D.types) * typeEffectiveness("Flying", D.types);
-    } else {
-      eff = typeEffectiveness(move.type, D.types);
-    }
-    // Scrappy: Normal/Fighting hit Ghost
-    if ((A.ability === "Scrappy" || A.ability === "Mind's Eye") && D.hasType("Ghost") && (move.type === "Normal" || move.type === "Fighting")) {
-      const others = D.types.filter((t) => t !== "Ghost");
-      eff = typeEffectiveness(move.type, others);
-    }
-    // Ground moves hit Flying types when grounded by Gravity / Iron Ball
-    if (move.type === "Ground" && D.hasType("Flying") && isGrounded(D, field)) {
-      const others = D.types.filter((t) => t !== "Flying");
-      eff = typeEffectiveness("Ground", others);
-    }
-    // Delta Stream removes Flying weaknesses
-    if (weather === "DeltaStream" && D.hasType("Flying")) {
-      const row = window.TYPE_CHART[move.type] || {};
-      if ((row.Flying != null ? row.Flying : 1) > 1) {
-        eff = eff / row.Flying;
-      }
-    }
-    // Tar Shot: Fire hits twice as hard.
-    if (D.volatiles && D.volatiles.tarshot && move.type === "Fire") eff *= 2;
-    // (Gen 9: a Stellar move is super effective on a Terastallized Pokémon, neutral otherwise.)
-    if (move.type === "Stellar") eff = D.terastallized ? 2 : 1;
-    // (Pokémon XD's Shadow moves: super effective on anything but a Shadow Pokémon, whatever its types; not very
-    // effective on one.)
-    if (move.type === "Shadow") eff = D.shadow ? 0.5 : 2;
+    // Use the resolved move type, including effects like Weather Ball and Electrify.
+    const eff = opts.effectiveness ? opts.effectiveness(move.type, D.types)
+      : pokemonEffectiveness(move, A, D, field, weather);
     result.typeEffectiveness = eff;
     env.eff = eff;   // (Tera Shell)
 

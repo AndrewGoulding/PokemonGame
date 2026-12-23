@@ -200,3 +200,52 @@ console.log("All "+Object.keys(ABILITIES).length+" Trait records passed combat s
 const exchangePlaces=practice([unit("","Ally Switch"),hero]);
 U.turn(exchangePlaces,[{...skill("Ally Switch"),target:1},defend]);
 assert.deepEqual(exchangePlaces.allies.map(f=>f.name),["Player","Bulbasaur"]);
+
+// Ultimax has its own matchups. Test both directions and the live damage path.
+const conversions = {
+  Normal:"Neutral", Fighting:"Neutral", Fire:"Fire", Water:"Water", Electric:"Electric",
+  Grass:"Grass", Bug:"Grass", Ice:"Ice", Poison:"Venom", Ground:"Earth", Rock:"Earth",
+  Flying:"Air", Dragon:"Air", Psychic:"Psychic", Ghost:"Dark", Dark:"Dark", Steel:"Steel", Fairy:"Light"
+};
+for (const [type, element] of Object.entries(conversions)) assert.equal(U.elementOf(type), element);
+assert.deepEqual(new Set(U.elements), new Set(Object.values(conversions)));
+for (const element of U.elements) {
+  const row = U.elements.map(target => U.effectiveness(element, [target]));
+  assert.equal(U.effectiveness(element, ["Neutral"]), 1);
+  assert.equal(U.effectiveness("Neutral", [element]), 1);
+  assert.equal(U.effectiveness(element, [element]), element === "Neutral" ? 1 : .5);
+  assert.equal(row.filter(n => n === 2).length, element === "Neutral" ? 0 : 2);
+  for (const target of U.elements) {
+    if (element === target) continue;
+    assert.equal(U.effectiveness(element, [target]) * U.effectiveness(target, [element]), 1);
+  }
+}
+assert.deepEqual(a.elements, ["Grass","Venom"]);
+assert.deepEqual(moved.foes[0].elements, ["Water"]);
+assert.deepEqual(U.pokemon(Party.create("Dragonite",40)).elements, ["Air"]);
+assert.deepEqual(U.pokemon(Party.create("Geodude",40)).elements, ["Earth"]);
+assert.equal(U.effectiveness("Electric", ["Dragon","Flying"]), 2);
+assert.equal(U.effectiveness("Rock", ["Rock","Ground"]), .5);
+assert.equal(U.effectiveness("Water", ["Fire","Rock"]), 4);
+assert.equal(U.effectiveness("Fire", ["Grass","Water"]), 1);
+for (const [race, data] of Object.entries(REALM_RACES)) {
+  const member = U.hero({race, name:"Test"}, 100);
+  assert.deepEqual(member.elements, data.elements);
+  for (const s of Object.values(member.abilities)) assert(U.elements.includes(s.element), s.name);
+}
+function dealt(move, types, actor = unit("", move)) {
+  const battle = practice([actor], {...training,types});
+  const steps = play(battle,move);
+  const damage = training.hp - battle.foes[0].hp;
+  assert(damage > 0, move);
+  return {damage, text:steps.map(s=>s.text).join(" ")};
+}
+assert.equal(dealt("Tackle", ["Ghost"]).damage, dealt("Tackle", []).damage);
+assert.equal(dealt("Karate Chop", ["Steel"]).damage, dealt("Karate Chop", []).damage);
+assert.equal(dealt("Thunderbolt", ["Dragon","Flying"]).damage, 2 * dealt("Thunderbolt", []).damage);
+assert.match(dealt("Sludge Bomb", ["Fairy"]).text, /2×/);
+assert.match(dealt("Dragon Pulse", ["Flying"]).text, /0\.5×/);
+assert.match(dealt("Shell Toss", ["Electric"], U.hero({race:"koopa",name:"Test"},40)).text, /2×/);
+assert.equal(Damage.typeEffectiveness("Normal", ["Ghost"]), 0);
+assert.equal(Damage.typeEffectiveness("Electric", ["Dragon","Flying"]), 1);
+console.log("Ultimax type conversions, element chart, live attacks and race skills passed");

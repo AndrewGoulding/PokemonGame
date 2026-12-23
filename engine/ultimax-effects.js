@@ -1,6 +1,6 @@
 "use strict";
 // Encounter state shared by moves and Traits. Native Pokémon records never enter this module.
-window.UltimaxEffects = ({ encounters, boost, inflict, canHave, stat, act, pokemonAbility, pokemonStats }) => {
+window.UltimaxEffects = ({ fighter, nativeType, effectiveness, encounters, boost, inflict, canHave, stat, act, pokemonAbility, pokemonStats }) => {
   const all = (b) => [...b.allies, ...b.foes].filter((f) => f.hp > 0);
   const team = (b, f) => (f.side === "ally" ? b.allies : b.foes);
   const friends = (b, f) => team(b, f).filter((x) => x !== f && x.hp);
@@ -112,7 +112,7 @@ window.UltimaxEffects = ({ encounters, boost, inflict, canHave, stat, act, pokem
   function entry(b, f, say) {
     const side = b.sides[f.side];
     if (!has(f, "Magic Guard") && f.item !== "heavy-duty-boots") {
-      if (side["Stealth Rock"]) hurt(f, (f.maxHp * Damage.typeEffectiveness("Rock", f.types)) / 8);
+      if (side["Stealth Rock"]) hurt(f, (f.maxHp * effectiveness("Earth", f.types)) / 8);
       if (grounded(b, f)) {
         if (side.Spikes) hurt(f, f.maxHp / [0, 8, 6, 4][side.Spikes]);
         if (side["Sticky Web"]) boost(f, { spe: -1 });
@@ -156,7 +156,7 @@ window.UltimaxEffects = ({ encounters, boost, inflict, canHave, stat, act, pokem
       }
       case "Anticipation":
         if (
-          foes.some((t) => Object.values(t.abilities).some((m) => m.type && Damage.typeEffectiveness(m.type, f.types) > 1))
+          foes.some((t) => Object.values(t.abilities).some((m) => ["phys", "magic"].includes(m.kind) && effectiveness(m.type || m.element, f.types) > 1))
         )
           announce();
         break;
@@ -232,7 +232,7 @@ window.UltimaxEffects = ({ encounters, boost, inflict, canHave, stat, act, pokem
     if (has(out, "Natural Cure")) out.status = null;
     // Restore base form, moves and Trait, keeping only persistent combat resources.
     const { hp, mp, item, status: condition, base, side, entryUsed } = out;
-    reserve[i] = {
+    reserve[i] = fighter({
       ...base,
       base,
       side,
@@ -245,7 +245,7 @@ window.UltimaxEffects = ({ encounters, boost, inflict, canHave, stat, act, pokem
       time: {},
       boosts: { ...base.boosts },
       abilities: { ...base.abilities },
-    };
+    });
     if (has(out, "Zero to Hero") && out.species?.startsWith("Palafin")) form(reserve[i], "Palafin-Hero");
     encounters.set(reserve[i], b);
     line[line.indexOf(out)] = incoming;
@@ -348,13 +348,12 @@ window.UltimaxEffects = ({ encounters, boost, inflict, canHave, stat, act, pokem
   function view(b, f) {
     const z = f.boosts,
       swap = b.field["Wonder Room"];
-    const types = f.types.filter((t) => !((t === "Ghost" && f.identified) || (t === "Dark" && f.miracle)));
     return {
       species: f.species || "",
       level: f.lv,
       hp: f.hp,
       maxhp: f.maxHp,
-      types,
+      types: f.types,
       ability: f.suppressed || f.gas ? "" : f.trait || "",
       item: f.time.embargo || b.field["Magic Room"] || has(f, "Klutz") ? "" : f.item,
       status: codes[f.status],
@@ -385,6 +384,7 @@ window.UltimaxEffects = ({ encounters, boost, inflict, canHave, stat, act, pokem
       lightScreen: guard["Light Screen"] || guard["Aurora Veil"],
     };
     const opts = {
+      effectiveness,
       crit:
         !side["Lucky Chant"] &&
         ((has(f, "Merciless") && ["poison", "toxic"].includes(x.status)) || f.time.laser || b.rand() < crit),
@@ -414,7 +414,7 @@ window.UltimaxEffects = ({ encounters, boost, inflict, canHave, stat, act, pokem
     if (s?.name === "Aura Wheel" && f.species === "Morpeko-Hangry") opts.moveType = "Dark";
     if (s?.name === "Multi-Attack" && has(f, "RKS System")) opts.moveType = f.types[0];
     if (!native) {
-      opts.moveType = ({Light:"Fairy",Earth:"Ground"})[s?.element] || s?.element || "Neutral";
+      opts.moveType = s?.element && s.element !== "Neutral" ? nativeType(s.element) : "Neutral";
       if(s?.kind==="magic")opts.moveCategory="Special";
       opts.movePower = s?.power || 40;
     }
@@ -482,7 +482,7 @@ window.UltimaxEffects = ({ encounters, boost, inflict, canHave, stat, act, pokem
     x.taken = before - x.hp;
     const thawed = type === "Fire" && x.status === "freeze";
     if (thawed) x.status = null;
-    return { dmg: x.taken, crit: result.crit, endured, thawed, type, physical: result.category === "Physical", before };
+    return { dmg: x.taken, multiplier: result.typeEffectiveness, crit: result.crit, endured, thawed, type, physical: result.category === "Physical", before };
   }
   function hit(b, f, x, s, res, say) {
     const contact = (!s || s.contact || !s.type) && !has(f, "Long Reach");
@@ -1086,7 +1086,7 @@ window.UltimaxEffects = ({ encounters, boost, inflict, canHave, stat, act, pokem
       case "Conversion 2": {
         const t = pick(
           b,
-          Object.keys(TYPE_CHART).filter((t) => x.last && Damage.typeEffectiveness(x.last.type, [t]) < 1),
+          Object.keys(TYPE_CHART).filter((t) => x.last && effectiveness(x.last.type || x.last.element, [t]) < 1),
         );
         if (!t) return fail();
         f.types = [t];

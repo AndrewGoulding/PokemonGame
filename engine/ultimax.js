@@ -3,7 +3,13 @@
 window.Ultimax = (() => {
   "use strict";
   function rng(seed) { let s = (seed >>> 0) || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
-  const fighter = (f) => Object.assign({ status: null, boosts: { str: 0, def: 0, int: 0, will: 0, spd: 0, acc: 0, eva: 0 }, confused: 0, protectChain: 0 }, f);
+  function fighter(f) {
+    // Form changes, Soak and Transform can all replace types during a turn.
+    return { status: null, boosts: { str: 0, def: 0, int: 0, will: 0, spd: 0, acc: 0, eva: 0 },
+      confused: 0, protectChain: 0, ...f,
+      get elements() { return pokemonElements(this.types); }
+    };
+  }
 
   // ---------- Status conditions ----------
   const STATUS_OF = { slp: "sleep", psn: "poison", tox: "toxic", par: "paralysis", brn: "burn", frz: "freeze" };
@@ -74,13 +80,33 @@ window.Ultimax = (() => {
   }
 
   // ---------- A Pokémon out of its realm ----------
-  const TYPE_ELEMENT = { Dragon: "Air", Flying: "Air", Normal: "Neutral", Electric: "Electric", Water: "Water", Grass: "Grass",
-    Psychic: "Psychic", Fire: "Fire", Rock: "Ground", Ground: "Ground", Steel: "Steel", Ghost: "Dark", Fairy: "Light", Poison: "Poison",
-    Bug: "Grass", Fighting: "Neutral", Ice: "Ice", Dark: "Dark" };
+  const TYPE_ELEMENT = {
+    Normal: "Neutral", Fighting: "Neutral", Fire: "Fire", Water: "Water", Grass: "Grass", Bug: "Grass",
+    Electric: "Electric", Ice: "Ice", Poison: "Venom", Ground: "Earth", Rock: "Earth", Flying: "Air",
+    Dragon: "Air", Psychic: "Psychic", Steel: "Steel", Fairy: "Light", Ghost: "Dark", Dark: "Dark"
+  };
+  // Native equivalents keep Pokémon-specific traits and status rules working.
+  const nativeType = element => ({ Neutral: "Normal", Venom: "Poison", Earth: "Ground", Air: "Flying", Light: "Fairy" })[element] || element;
+  // Each win implies a resistance in the opposite direction.
+  const strengths = {
+    Neutral: [], Fire: ["Grass", "Steel"], Water: ["Fire", "Earth"], Grass: ["Water", "Earth"],
+    Electric: ["Water", "Air"], Ice: ["Grass", "Air"], Venom: ["Light", "Psychic"],
+    Earth: ["Electric", "Steel"], Air: ["Venom", "Fire"], Psychic: ["Electric", "Ice"],
+    Steel: ["Light", "Dark"], Light: ["Dark", "Ice"], Dark: ["Psychic", "Venom"]
+  };
+  const elements = Object.keys(strengths);
+  const elementOf = type => TYPE_ELEMENT[type] || (elements.includes(type) ? type : "Neutral");
   function pokemonElements(types) {
-    const out = [];
-    for (const t of types) { const e = TYPE_ELEMENT[t] || "Neutral"; if (!out.includes(e)) out.push(e); }
-    return out.length > 1 ? out.filter((e) => e !== "Neutral") : out;
+    const out = [...new Set(types.map(elementOf))].filter(e => e !== "Neutral");
+    return out.length ? out : ["Neutral"];
+  }
+  function effectiveness(type, defenders) {
+    const attack = elementOf(type);
+    return pokemonElements(defenders).reduce((factor, defense) => {
+      if (attack === "Neutral" || defense === "Neutral") return factor;
+      if (attack === defense || strengths[defense].includes(attack)) return factor / 2;
+      return strengths[attack].includes(defense) ? factor * 2 : factor;
+    }, 1);
   }
   // (The protection moves: what each does besides, to whoever touches the user.)
   const PROTECT = { Protect: "protect", Detect: "protect", "King's Shield": "kingsshield", "Spiky Shield": "spikyshield", "Baneful Bunker": "banefulbunker",
@@ -112,7 +138,7 @@ window.Ultimax = (() => {
   function pokemonAbility(name, maxHp) {
     const m = window.MOVES[name];
     if(!m)throw new Error("Unknown move: "+name);
-    const element = TYPE_ELEMENT[m.type] || "Neutral";
+    const element = elementOf(m.type);
     const target = m.target === "self" || m.target === "allySide" || m.target === "allies" || m.target === "adjacentAllyOrSelf" ? "self"
       : /^all/.test(m.target) || m.target === "foeSide" ? "all" : "one";
     const base = { name, type:m.type, mp: moveMp(m), element, target, acc: m.acc == null || m.acc === true ? null : m.acc / 100, priority: m.priority || 0,
@@ -158,7 +184,7 @@ window.Ultimax = (() => {
     const maxMp=monMp(species,level);
     return fighter({name:Party.displayName(record),lv:level,trait:record.ability,
       types:Party.types(record),evs:{...evs},gender:record.gender,item:record.item||"",happiness:record.happiness,
-      species,form:Party.form(record),shiny:record.shiny,elements:pokemonElements(DEX[species].types),
+      species,form:Party.form(record),shiny:record.shiny,
       resource:"Power Points",maxMp,mp:maxMp,abilities,
       hp:stats.hp,maxHp:stats.hp,str:stats.atk,def:stats.def,int:stats.spa,will:stats.spd,spd:stats.spe});
   }
@@ -168,8 +194,8 @@ window.Ultimax = (() => {
     const stat=k=>Math.floor(race.base[k]+(lv-1)*race.growth[k]);
     const abilities={};
     for(const skill of race.abilities.filter(s=>s.level<=lv).slice(0,abilityLimit))abilities[skill.name]={...skill};
-    const types=race.elements.map(t=>({Light:"Fairy",Earth:"Ground",Neutral:"Normal"})[t]||t);
-    return fighter({name:player.name,lv,race:race.name,types,elements:race.elements,abilities,
+    const types=race.elements.map(nativeType);
+    return fighter({name:player.name,lv,race:race.name,types,abilities,
       resource:race.home==="Dragon World"?"Ki":"MP",mp:stat("mp"),maxMp:stat("mp"),
       hp:stat("hp"),maxHp:stat("hp"),str:stat("str"),def:stat("def"),int:stat("int"),will:stat("wis"),spd:stat("spd")});
   }
@@ -178,7 +204,7 @@ window.Ultimax = (() => {
     const hp=15+3*lv;
     return fighter({name,lv,picture,resource:"Heat",mp:0,maxMp:100,attackGain:25,
       hp,maxHp:hp,str:6+2*lv,def:5+Math.floor(1.6*lv),int:5+lv,will:5+lv,spd:5+lv,
-      types:[],elements:["Neutral"],abilities:{
+      types:[],abilities:{
         "Heavy Strike":{name:"Heavy Strike",kind:"phys",power:105,target:"one",element:"Neutral",mp:25},
         "Roundhouse":{name:"Roundhouse",kind:"phys",power:90,target:"all",element:"Neutral",mp:50}
       }});
@@ -218,7 +244,7 @@ window.Ultimax = (() => {
     if(ready.length && b.rand()<0.5)return {act:"ability",ability:ready[0].name,target};
     return {act:"attack",target};
   }
-  const E=UltimaxEffects({encounters,boost,inflict,canHave,stat,act,pokemonAbility,pokemonStats});
+  const E=UltimaxEffects({fighter,nativeType,effectiveness,encounters,boost,inflict,canHave,stat,act,pokemonAbility,pokemonStats});
   function vacancy(b){
     if(b.over||!b.manualReserves||!up(b.reserve).length)return -1;
     return b.allies.findIndex(f=>!f.hp);
@@ -396,7 +422,8 @@ window.Ultimax = (() => {
         if(rod)return rod;
       }
  const f = typeof t === "number" ? theirs[t] : t; return f && f.hp > 0 && theirs.includes(f) ? f : up(theirs)[0]; };
-    const hitText = (f,res) => f.name + " takes " + (res.dmg || "no") + " damage!";
+    const hitText = (f,res) => f.name + " takes " + (res.dmg || "no") + " damage!" +
+      (res.multiplier === 1 ? "" : " (" + res.multiplier + "×)");
     const struck = (f, res, text) => {
       say(text + hitText(f, res), { kind: "hit", side: f.side, i: ix(f), crit: res.crit });
       if (res.endured) say(f.name + " endured the hit!");
@@ -622,5 +649,5 @@ window.Ultimax = (() => {
     say(opener + "But nothing happened!");
   }
 
-  return {abilityLimit,create,turn,vacancy,replace,pokemon,hero,yakuza,tag,snap,up,cost:E.cost,blocked:E.blocked};
+  return {elements,elementOf,effectiveness,abilityLimit,create,turn,vacancy,replace,pokemon,hero,yakuza,tag,snap,up,cost:E.cost,blocked:E.blocked};
 })();
