@@ -120,9 +120,19 @@ assert(!KamurochoStory.companion(restored,"PalletTown"));
   assert.equal(alley.length,3);
   assert(!KamurochoStory.searching({}));
   assert(!Realms.load({metNishiki:true}).metNishiki);
-  for(const tile of [...triggers,...alley]){
+  const drinks=city.triggers.filter(t=>t.script==="Kamurocho_Drinks");
+  assert.equal(drinks.length,3);
+  assert(!KamurochoStory.headingForDrinks({debtCollected:true}));
+  assert(!KamurochoStory.headingForDrinks({metNishiki:true,nishikiLeft:true}));
+  for(const tile of [...triggers,...alley,...drinks]){
+    const pink=drinks.includes(tile);
     const meeting=alley.includes(tile);
     const player={location:{map:city.name,x:tile.x,y:tile.y},realms:{yen:350}};
+    if(pink){
+      assert.equal(streetAt(tile.x,tile.y),"Pink Street");
+      Object.assign(player.realms,{debtCollected:true,metNishiki:true});
+      assert(KamurochoStory.headingForDrinks(player.realms));
+    }
     if(meeting)player.realms.debtCollected=true;
     const actors={player:player.location};
     let hidden=false;
@@ -149,7 +159,7 @@ assert(!KamurochoStory.companion(restored,"PalletTown"));
       }
     };
     const lines=[];
-    const play=meeting?KamurochoStory.findNishiki:KamurochoStory.collect;
+    const play=pink?KamurochoStory.pinkStreet:meeting?KamurochoStory.findNishiki:KamurochoStory.collect;
     let won=false;
     const run=()=>play(player,pages=>{
       assert(hidden);
@@ -163,7 +173,7 @@ assert(!KamurochoStory.companion(restored,"PalletTown"));
         if(page.includes("724106"))assert(!actors.limo&&!actors.president);
         if(page.startsWith("Nishikiyama:")){
           assert(actors.nishiki&&!actors.kenji&&!actors.yocchan);
-          assert(!player.realms.metNishiki);
+          assert.equal(!!player.realms.metNishiki,pink);
         }
         if(page.startsWith("Kenji-kun: Hey"))assert(!actors.kiryu&&!actors.nishiki);
         if(page.startsWith("Meek Student: Um"))assert(won&&actors.player.x===actors.student.x-1);
@@ -189,7 +199,12 @@ assert(!KamurochoStory.companion(restored,"PalletTown"));
     assert(player.realms.debtCollected);
     assert.equal(player.realms.yen,350);
     assert(!hidden);
-    if(meeting){
+    if(pink){
+      assert.match(lines.join(" "),/You been trying.*hag salad.*Trendy Youth.*Gah!.*with my fists.*Shoko-chan.*train.*Let’s hit that bar.*Kiryu: Yeah/);
+      const restored=Realms.load(player.realms);
+      assert(restored.pinkStreetFight);
+      assert(!KamurochoStory.headingForDrinks(restored));
+    }else if(meeting){
       assert(player.realms.metNishiki);
       assert(!KamurochoStory.searching(player.realms));
       assert.equal(streetAt(player.location.x,player.location.y),"Pink Street");
@@ -209,7 +224,7 @@ assert(!KamurochoStory.companion(restored,"PalletTown"));
     await run();
     assert.equal(lines.length,count);
   }
-  console.log("All 30 Empty Lot and 3 alley starts, Nishiki meeting, save and replay guards passed.");
+  console.log("All 30 Empty Lot, 3 alley and 3 Pink Street starts, Nishiki meeting, save and replay guards passed.");
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
 // Every Orchid Palace table offers a seat. Yen settles independently of Kanto Coins.

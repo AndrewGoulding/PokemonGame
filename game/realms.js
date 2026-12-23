@@ -22,6 +22,7 @@ window.Realms = (() => {
     if(Array.isArray(raw?.formation))result.formation=[...new Set(raw.formation.filter(k=>typeof k==="string" && k!=="partner" && k.length<=48))].slice(0,8);
     if(raw?.debtCollected===true)result.debtCollected=true;
     if(result.debtCollected&&raw.metNishiki===true)result.metNishiki=true;
+    if(result.metNishiki&&raw.pinkStreetFight===true)result.pinkStreetFight=true;
     if(result.metNishiki&&raw.nishikiLeft===true)result.nishikiLeft=true;
     if(raw?.leisure)result.leisure=KamurochoLeisure.restore(raw.leisure);
     if(raw?.arcade)result.arcade=KamurochoGames.restore(raw.arcade);

@@ -3674,6 +3674,10 @@
       finally { if(rhythm)music(WORLD_MAPS[player.location.map].music); }
       return persist();
     }
+    if (script === "Kamurocho_Drinks") {
+      await KamurochoStory.pinkStreet(player,say);
+      return persist();
+    }
     if (script === "Kamurocho_Nishiki") {
       await KamurochoStory.findNishiki(player,say,(foes,joining)=>streetFight(foes,{joining}));
       return persist();
@@ -3802,7 +3806,11 @@
     const city=WORLD_MAPS.Kamurocho;
     const loc=player.location.map===city.name ? player.location : KAMUROCHO.venues[player.location.map]?.outside || KAMUROCHO.street;
     const {landmarks,landmarkAt,streetAt,shakedown,inAlley}=KAMUROCHO;
-    const searching=KamurochoStory.searching(player.realms);
+    const objective=KamurochoStory.searching(player.realms)
+      ? {point:shakedown,contains:inAlley,title:"Help the student"}
+      : KamurochoStory.headingForDrinks(player.realms)
+        ? {point:KAMUROCHO.drinks,contains:KAMUROCHO.onPinkStreetRoute,title:"Drinks on Pink Street"}
+        : null;
     clearMenu();
     Screen.say("");
     show("scene");
@@ -3836,15 +3844,16 @@
       if(nx===x&&ny===y)return;
       x=nx;y=ny;
       const place=landmarkAt(x,y);
-      label.textContent=searching&&inAlley(x,y)?"Help the student":place?.name||streetAt(x,y)||"Kamurocho";
+      label.textContent=objective?.contains(x,y)?objective.title:place?.name||streetAt(x,y)||"Kamurocho";
       g.drawImage(base,0,0);
       if(place?.bounds)footprint(g,place.bounds,"#963956");
       for(const p of landmarks)mark(p,2,"#ffbb69");
       if(place)mark(place,3,"#fff1c7");
-      if(searching){
-        mark(shakedown,5,"#12182a");mark(shakedown,4,"#ff5278");
-        g.fillStyle="#fff";g.fillRect(shakedown.x*scale,shakedown.y*scale-2,3,4);
-        g.fillRect(shakedown.x*scale,shakedown.y*scale+3,3,2);
+      if(objective){
+        const {point}=objective;
+        mark(point,5,"#12182a");mark(point,4,"#ff5278");
+        g.fillStyle="#fff";g.fillRect(point.x*scale,point.y*scale-2,3,4);
+        g.fillRect(point.x*scale,point.y*scale+3,3,2);
       }
       mark(loc,4,"#12182a");mark(loc,3,"#5bffff");
       // A hollow reticle keeps the player and door markers visible underneath.

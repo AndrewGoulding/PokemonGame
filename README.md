@@ -87,6 +87,10 @@ If you lose or run, return to the alley to try again. Winning earns the
 usual street rewards and unlocks both allies in Kamurocho and the Realm
 Hub. Saves that already finished the meeting with Nishiki have both allies.
 
+**Drinks on Pink Street** — After the rescue, head south across Taihei
+Boulevard to the red marker. Two drunk men block the way to the bar.
+Kiryu handles the fight in a one-time scene.
+
 Face the street door of any of the 37 named venues and press A to go
 inside. For example, on Tenkaichi Street, face left at the door beside
 the red Serena sign. Talk to the staff with A. To leave, stand on the

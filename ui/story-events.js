@@ -2125,6 +2125,7 @@
     // ---------- Exploring ----------
 
     function special(script) {
+      if (script==="Kamurocho_Drinks") return KamurochoStory.headingForDrinks(env.player.realms);
       if (script==="Kamurocho_Nishiki") return KamurochoStory.searching(env.player.realms);
       if (script==="Kamurocho_Collection") return !env.player.realms.debtCollected;
       if (script==="Domino_Kaiba") return true;

@@ -116,6 +116,10 @@ window.KAMUROCHO = (() => {
   const inAlley=(x,y)=>x===shakedown.x&&Math.abs(y-shakedown.y)<=1;
   for(let y=shakedown.y-1;y<=shakedown.y+1;y++)
     city.triggers.push({x:shakedown.x,y,script:"Kamurocho_Nishiki"});
+  const drinks={x:65,y:80};
+  const onPinkStreetRoute=(x,y)=>y===drinks.y&&Math.abs(x-drinks.x)<=1;
+  for(let x=drinks.x-1;x<=drinks.x+1;x++)
+    city.triggers.push({x,y:drinks.y,script:"Kamurocho_Drinks"});
   function prop(x,y,text,script){
     city.collision[index(x,y)]=1;
     sign(x,y,text,script);
@@ -213,5 +217,5 @@ window.KAMUROCHO = (() => {
   }
   lounge.people.push({id:1,localId:"SERENA_REINA",...cast.reina.look,x:5,y:4,offsetY:-8,
     movement:"face_down",rangeX:0,rangeY:0,script:"Kamurocho_Read",flag:null,text:lounge.signs[1].text});
-  return {pc,landmarks,landmarkAt,venues,serena,outside,lot,inLot,shakedown,inAlley,sewer,street,streetAt,blocks,trees,benches,names,cast};
+  return {pc,landmarks,landmarkAt,venues,serena,outside,lot,inLot,shakedown,inAlley,drinks,onPinkStreetRoute,sewer,street,streetAt,blocks,trees,benches,names,cast};
 })();

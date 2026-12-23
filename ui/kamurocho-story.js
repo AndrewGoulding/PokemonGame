@@ -226,11 +226,90 @@ window.KamurochoStory=(()=>{
     });
     if(player.realms.metNishiki)await move("player","walk_down","walk_down");
   }
+  const headingForDrinks=r=>r.metNishiki===true&&!r.pinkStreetFight&&!r.nishikiLeft;
+  async function pinkStreet(player,say){
+    if(player.location.map!=="Kamurocho"||!headingForDrinks(player.realms))return;
+    const {x,y}=Overworld.position();
+    if(!KAMUROCHO.onPinkStreetRoute(x,y))return;
+    const {cast}=KAMUROCHO;
+    await stage(async(add,remove)=>{
+      await move("player",...steps(x-64,"left"),"face_down");
+      add("nishiki",65,80,"left",cast.nishiki.look);
+      add("kiryu",66,80,"left",cast.kiryu.look);
+      await say("Nishikiyama: You been trying all these places out? Some are great, some not so much. We gotta know which is which. Be boring, tuck all your money away if you want. But these are fast times we live in, bro. Spend it smart and you can double it overnight. You want in on the next hot tip, though, you’ve gotta get around and keep that antenna up. That’s how you make it big in this city.");
+      add("man",65,84,"down",local("man"));
+      add("youth",65,85,"up",local("cooltrainer_m"));
+      await Overworld.act(["player","nishiki","kiryu"].map(who=>({who,moves:steps(2,"down")})));
+      await move("nishiki","face_right");
+      await move("kiryu","face_left");
+      await say("They tell you it’s a buffet of college babes, but you get there and it’s hag salad? They say it’s just ¥5,000, then gouge you? All part of the learning experience, my man. I mean, what’s the alternative? You’d go crazy! …What? Look, that was just an example. I’m not talking from personal experience here. Anyway, forget that. Tonight’s my treat! You gotta learn to chill out! Have some fun!");
+      await move("player","walk_down","face_right");
+      await Overworld.act([
+        {who:"man",moves:["walk_in_place_down","emote_double_excl_mark"]},
+        {who:"youth",moves:["walk_in_place_up","walk_in_place_up"]},
+        {who:"kiryu",moves:["face_down"]},
+        {who:"nishiki",moves:["face_down","emote_exclamation_mark"]}
+      ]);
+      await say(["Nishikiyama: What is this, a fight?",
+        "Kiryu: Looks like it.",
+        "Nishikiyama: Come on, you’re in the way!"]);
+      await move("man","face_up");
+      await say(["Middle-aged Man: Whatser… What’s yer problem, bro? You got a… a problem? We’re in the middle of some… ‘portant business!",
+        "Trendy Youth: Hey, old man! Quit talking to those… them! We’re not done here! …Urp!"]);
+      await move("man","face_down");
+      await say(["Middle-aged Man: Who’s an old man!? You snot-nose little… punk!",
+        "Trendy Youth: Who’s a snot… Whatever you said!?"]);
+      await move("youth","walk_in_place_faster_up");
+      await move("man","lock_facing_direction","walk_fast_up","unlock_facing_direction");
+      await move("nishiki","emote_exclamation_mark");
+      await say(["Middle-aged Man: Gah!",
+        "Nishikiyama: Oof!",
+        "Middle-aged Man: Ohhh, NOW you’ve done it!",
+        "Trendy Youth: Yeah? C’mon, grampa… Take yer best shot!"]);
+      await move("nishiki","face_right");
+      await move("kiryu","face_left");
+      await say(["Nishikiyama: Screw it, they’re completely wasted. It’s not worth the trouble. Let’s take a different road.",
+        "Kiryu: No need. I’ve got a faster way to fix this.",
+        "Nishikiyama: Oh?",
+        "Kiryu: Yeah. I just need to sober them up a bit… with my fists.",
+        "Nishikiyama: Again? I can’t tell if you’re a sadist or a charity worker."]);
+      await move("man","face_right");
+      await say(["Middle-aged Man: What’re you blabbin’ about… Stay outta this!",
+        "Trendy Youth: Yeah, butt out, you… butts!"]);
+      await move("nishiki","face_down");
+      for(const [target,recoil] of [["man","down"],["youth","left"]]){
+        await move("kiryu",...steps(target==="man"?1:2,"fast_down"),"walk_in_place_faster_left");
+        await move(target,"face_right","lock_facing_direction","walk_faster_"+recoil,"unlock_facing_direction","emote_x");
+      }
+      await move("kiryu","walk_up","face_left");
+      await move("man","face_down","emote_question_mark");
+      await move("youth","face_up");
+      await say(["Middle-aged Man: Huh, wha…? Where am I?",
+        "Trendy Youth: What was I doing here? …And who are you?",
+        "Kiryu: Sounds like that sobered them up.",
+        "Nishikiyama: Must be your delicate touch.",
+        "Trendy Youth: I remember watching music videos at that bar… to talking about which idols we liked… Then we got…",
+        "Middle-aged Man: Yeah, then some smartass started making fun of poor, sweet Shoko-chan, and then… Rgh, my head’s throbbing. I can’t remember past that.",
+        "Nishikiyama: I think you two have had enough for tonight. Go home.",
+        "Middle-aged Man: Y-Yeah. …Owww.",
+        "Trendy Youth: Whoa, you okay, mister? Here, I’ll walk you to the train. Take it slow."]);
+      await move("youth","walk_up","face_right");
+      await move("man","face_left");
+      await say("Middle-aged Man: Oof, thanks. You’re awful considerate for a kid your age.");
+      await Overworld.act(["man","youth"].map(who=>({who,moves:steps(5,"down")})));
+      remove("man");
+      remove("youth");
+      await move("player","face_right");
+      await move("kiryu","walk_up","face_left");
+      await say(["Nishikiyama: All’s well that ends well. Let’s hit that bar.","Kiryu: Yeah."]);
+      player.realms.pinkStreetFight=true;
+    });
+  }
   function companion(player,map){
     return UltimaxParty.companions(player.realms).includes("kiryu") && WORLD_MAPS[map]?.realm==="kamurocho" ? KAMUROCHO.cast.kiryu.look : null;
   }
   function talk(say,r){
     return say(searching(r)?"Help the student\nCheck the red marker on the map.":"Pink Street");
   }
-  return {collect,companion,talk,searching,findNishiki};
+  return {collect,companion,talk,searching,findNishiki,headingForDrinks,pinkStreet};
 })();
