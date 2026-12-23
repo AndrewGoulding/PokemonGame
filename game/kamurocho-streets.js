@@ -105,9 +105,11 @@ window.KamurochoStreets=(()=>{
       return Ultimax.yakuza(name,level,name.toLowerCase());
     });
   }
-  function reward(r,outcome,count,random=Math.random){
-    if(outcome!=="won")return;
-    const yen=Math.min(Realms.MAX_YEN-r.yen,400+200*(count-1)+50*Math.floor(random()*5));
+  function reward(r,outcome,foes,random=Math.random){
+    if(outcome!=="won"||!foes.length)return;
+    // Street opponents share a level, up to 85 for a level 100 party.
+    const levelBonus=250*Math.max(0,foes[0].lv-5);
+    const yen=Math.min(Realms.MAX_YEN-r.yen,50000,10000*foes.length+levelBonus);
     r.yen+=yen;
     let item;
     if(random()<.35){

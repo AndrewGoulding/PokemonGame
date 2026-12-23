@@ -38,7 +38,7 @@ window.UltimaxScreen=(()=>{
     const b=U.create(team,foes);
     b.useItem=(who,name)=>K.use(r,who,name);
     const result=await battle(scene,b,r);
-    return K.reward(r,result,foes.length);
+    return K.reward(r,result,foes);
   }
   async function practice(scene,player){
     const team=await party(player);

@@ -73,8 +73,9 @@ Punks, bikers and thugs can challenge you on Kamurocho streets. The first
 are safe. Each eligible step after that has a 3% encounter chance. The Empty
 Lot, venue doorsteps, interiors and sewer are safe.
 
-Winning earns ¥400–1,000 depending on group size, with a 35% chance of an
-item. Running, losing and sparring pay nothing. Fights start with fresh
+Winning earns ¥10,000–50,000. Each opponent adds ¥10,000, and the group
+earns one bonus of ¥250 per enemy level above 5. Item drops have a 35%
+chance per win. Running, losing and sparring pay nothing. Fights start with fresh
 Ultimax stats. Pokémon HP and the Pokémon bag are unchanged.
 
 * Open **Items** to equip a wooden bat, iron pipe or brass knuckles for a
