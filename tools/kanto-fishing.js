@@ -15,7 +15,7 @@ module.exports = function balanceFishing(maps) {
     const low = Math.min(...land.map(s=>s.min)), high = Math.max(...land.map(s=>s.max));
     const level = fraction => Math.round(low + fraction*(high-low));
     map.fishing.slots.forEach((slot,i)=>{
-      if (name==="Route4" && slot.species==="Gyarados") {
+      if ((name==="Route4" || name==="CeruleanCity") && slot.species==="Gyarados") {
         slot.species="Krabby";
         slot.alt="Horsea";
       }

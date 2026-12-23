@@ -107,7 +107,7 @@ for(const name of mainland){
   for(const row of [...Fishing.pool(name,100),...entries.flatMap(e=>e.slots)]){
     assert(row.min>=low&&row.max<=high,name+" "+JSON.stringify(row));
   }
-  if(name==="Route4")assert.deepEqual(new Set(entries.map(e=>e.species)),
+  if(name==="Route4" || name==="CeruleanCity")assert.deepEqual(new Set(entries.map(e=>e.species)),
     new Set(["Magikarp","Horsea","Krabby","Slowpoke","Psyduck"]));
 }
 console.log("Kanto fishing and DexNav levels verified on",mainland.length,"maps");
