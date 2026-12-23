@@ -33,8 +33,8 @@ window.CharacterArt=(()=>{
   const mix=(base,target,t)=>"rgb("+base.map((n,i)=>Math.round(n+(target[i]-n)*t)).join(",")+")";
   const rgb=hex=>hex.match(/../g).map(v=>parseInt(v,16));
   function figure(p,dir=0,step=0,throwFrame=0,running=false){
-    const front=dir===0&&!throwFrame&&window.RacePortraits?.forward(p,step,running,canvas,draw);
-    const c=front||draw(p,dir,step,throwFrame,running);
+    const pose=!throwFrame&&window.RacePortraits?.fieldPose(p,dir,step,running,canvas,draw);
+    const c=pose||draw(p,dir,step,throwFrame,running);
     const a=CharacterStyle.appearance(p);
     if(a.clothing && window.KalosFashionArt){
       const g=c.getContext("2d"),d=g.getImageData(0,0,16,24);
@@ -240,6 +240,8 @@ window.CharacterArt=(()=>{
     const c=canvas(w,h),g=c.getContext("2d");
     g.imageSmoothingEnabled=false;
     if(w===64&&h===320){
+      const strip=window.RacePortraits?.portrait(p,h,canvas);
+      if(strip)return strip;
       for(let i=0;i<5;i++){
         const pose=figure(p,1,0,i);
         const y=p.race==="goomba"?[0,1,3,4,1][i]:0;

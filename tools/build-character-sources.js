@@ -8,8 +8,8 @@ const names = ["assets/intro/oak-speech-player-character.png",
   "assets/sprites/trainers/front/player_character.png",
   "assets/sprites/trainers/back/player_character.png",
   ...fs.readdirSync(path.join(root, dir)).filter(n => /^player_custom(_\w+)?\.png$/.test(n)).sort().map(n => dir + n)];
-for (const height of [64,96]) {
-  const folder = "assets/characters/portraits_64x"+height+"/";
+for (const group of ["portraits_64x64","portraits_64x96","directions","throws"]) {
+  const folder = "assets/characters/"+group+"/";
   for (const file of fs.readdirSync(path.join(root,folder)).sort())
     if (file.endsWith(".png")) names.push(folder+file);
 }

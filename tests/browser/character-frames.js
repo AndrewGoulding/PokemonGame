@@ -31,6 +31,32 @@ const root=path.resolve(__dirname,"../..");
       }
     });
     console.log("All 34 race portraits match the uploaded pixels and support color changes.");
+    await page.evaluate(async()=>{
+      const path="assets/sprites/trainers/back/player_character.png";
+      for(const race of Object.keys(REALM_RACES)){
+        const reference=new Image();
+        reference.src=CHARACTER_SOURCES["assets/characters/throws/"+race+".png"];
+        await reference.decode();
+        const strip=document.createElement("canvas");
+        strip.width=64;strip.height=320;
+        strip.getContext("2d").drawImage(reference,0,0);
+        for(const body of ["male","female"]){
+          const p={look:"custom",race,body};
+          if(await CharacterStyle.url(path,p)!==strip.toDataURL())
+            throw Error(race+" "+body+" does not use the supplied battle strip");
+          for(const dir of [1,2]){
+            const pose=CharacterArt.figure(p,dir).toDataURL();
+            const art=window.RacePortraits;
+            try{
+              window.RacePortraits=undefined;
+              if(CharacterArt.figure(p,dir).toDataURL()===pose)
+                throw Error(race+" still using fallback pose "+dir);
+            }finally{window.RacePortraits=art;}
+          }
+        }
+      }
+    });
+    console.log("All supplied five-frame battle strips match the in-game trainer sprites.");
     const sheets=["player_custom","player_custom_run"].map(name=>{
       const spritePath="assets/world/sprites/"+name+".png";
       return {spritePath,src:"data:image/png;base64,"+fs.readFileSync(path.join(root,spritePath),"base64")};
