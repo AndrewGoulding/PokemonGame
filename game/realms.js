@@ -7,7 +7,9 @@ window.Realms = (() => {
       x>=0 && x<map.width && y>=0 && y<map.height && !map.collision[y*map.width+x];
   }
   const spawn=area=>area==="hub"?TIME_MACHINE.hub:{x:7,y:5};
-  const balance=n=>Number.isSafeInteger(n) && n>=0 ? Math.min(Player.MAX_MONEY,n) : 0;
+  const MAX_YEN=999999999, YEN_RATE=100;
+  const cap=key=>key==="yen"?MAX_YEN:Player.MAX_MONEY;
+  const balance=(n,key)=>Number.isSafeInteger(n) && n>=0 ? Math.min(cap(key),n) : 0;
   function load(raw,oldBag) {
     const area = ["hub","duel","kamurocho"].includes(raw?.area) ? raw.area : "pokemon";
     const valid = area!=="pokemon" && walkable(area,raw.x,raw.y);
@@ -16,7 +18,7 @@ window.Realms = (() => {
       if (/^[1-9]\d*$/.test(id) && Number.isSafeInteger(count) && count>0) trunk[id]=count;
     }
     const result={area,x:valid?raw.x:spawn(area).x,y:valid?raw.y:spawn(area).y,trunk,
-      dp:balance(raw?.dp),yen:balance(raw?.yen)};
+      dp:balance(raw?.dp),yen:balance(raw?.yen,"yen")};
     if(Array.isArray(raw?.formation))result.formation=[...new Set(raw.formation.filter(k=>typeof k==="string" && k!=="partner" && k.length<=48))].slice(0,8);
     if(raw?.debtCollected===true)result.debtCollected=true;
     if(raw?.arcade)result.arcade=KamurochoGames.restore(raw.arcade);
@@ -60,15 +62,21 @@ window.Realms = (() => {
   function exchangeLimit(p,from,to) {
     if(from===to || !currencies.includes(from) || !currencies.includes(to))return 0;
     const funds=wallet(p,from)[from], held=wallet(p,to)[to];
-    if(balance(funds)!==funds || balance(held)!==held)return 0;
-    return Math.min(funds,Player.MAX_MONEY-held);
+    if(balance(funds,from)!==funds || balance(held,to)!==held)return 0;
+    const unit=from==="yen"?YEN_RATE:1;
+    return unit*Math.min(Math.floor(funds/unit),Math.floor((cap(to)-held)/(to==="yen"?YEN_RATE:1)));
+  }
+  function proceeds(from,to,n){
+    return from==="yen"?n/YEN_RATE:to==="yen"?n*YEN_RATE:n;
   }
   function convert(p,from,to,n) {
     const at=p.location;
     if (p.realms.area!=="hub" || at.map!=="RealmHub" || at.y!==5 || ![16,17].includes(at.x) ||
         !Number.isSafeInteger(n) || n<1 || n>exchangeLimit(p,from,to)) return false;
+    const credit=proceeds(from,to,n);
+    if(!Number.isSafeInteger(credit))return false;
     wallet(p,from)[from]-=n;
-    wallet(p,to)[to]+=n;
+    wallet(p,to)[to]+=credit;
     return true;
   }
   // Keep the original two-way counter API for existing callers.
@@ -90,5 +98,5 @@ window.Realms = (() => {
     f.duelTournament = true;
     return true;
   }
-  return {resume,load,enter,limit,exchange,exchangeLimit,convert,schoolResult,tapePending,clerkOnDuty,finishKaibaDuel};
+  return {MAX_YEN,YEN_RATE,proceeds,resume,load,enter,limit,exchange,exchangeLimit,convert,schoolResult,tapePending,clerkOnDuty,finishKaibaDuel};
 })();

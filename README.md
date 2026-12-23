@@ -25,7 +25,9 @@ The center portal leads to Duel Monsters. The blue portal takes you to
 the sewer beneath Kamurocho. Press Start in Kamurocho to see your yen balance.
 
 At the striped stall on the right, face the counter and press A. You can
-exchange any pair of Pokédollars, Duel Points and yen at a 1:1 rate. Use Left
+exchange **100 yen for 1 DP or 1 Pokédollar**. DP and Pokédollars still
+exchange 1:1. When spending yen, enter the number of 100-yen units. Smaller
+remainders stay in your wallet. The yen limit is ¥999,999,999. Use Left
 and Right to select a digit, then Up and Down to change it. You can also
 type the amount, use Backspace to delete a digit, or press Start for the
 maximum. Press A to review the exchange or B to cancel.
@@ -47,6 +49,22 @@ Face the street door of any of the 37 named venues and press A to go
 inside. For example, on Tenkaichi Street, face left at the door beside
 the red Serena sign. Talk to the staff with A. To leave, stand on the
 exit mat facing down and press A.
+
+#### Shopping and dining
+
+Talk to the staff to shop in yen. Left and Right change categories, Up and
+Down select items, and Start skips a page. Press A to review, adjust the
+quantity with Left and Right (Up and Down change it by ten), then press A
+to buy. B cancels. At Ebisu Pawn you can also choose Sell.
+
+The 23 counters use the [shop](https://dswiipspwikips3.jp/yakuza0/kamurochou-shop.html)
+and [restaurant](https://dswiipspwikips3.jp/yakuza0/kamurochou-restaurant.html)
+price lists with English names. Shoten shares Tengokuken's ramen menu
+because a separate listing was unavailable. Menus are adapted for Ultimax.
+Food and drinks go into Items for use during street fights. Equip one weapon
+and one piece of defensive gear. Luxury goods, fishing supplies and circuit
+parts are collectibles you can resell. Dragon & Tiger stock and circuit parts
+are available without crafting or racing unlocks.
 
 #### Street fights and items
 

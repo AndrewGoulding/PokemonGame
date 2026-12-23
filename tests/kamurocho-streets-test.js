@@ -29,7 +29,9 @@ for(const group of [.1,.5,.82,.98]){
     assert.equal(reward.yen,400);assert(K.items[reward.item]);
   }
 }
-assert.deepEqual(Object.keys(r.streetItems).sort(),Object.keys(K.items).sort());
+assert.deepEqual(Object.keys(r.streetItems).sort(),["Salmon Onigiri","Takoyaki","Bento Lunch Set","Oden",
+  "Pocket Tissues","Staminan X","Toughness Z","Tauriner","Staminan XX","Toughness ZZ","Tauriner +",
+  "Wooden Bat","Iron Pipe","Brass Knuckles","Silver Plate","Gold Plate"].sort());
 r.weapon="Iron Pipe";r.streetItems[r.weapon]=1;
 const restored=Player.load(JSON.parse(Player.serialize(p))).player.realms;
 assert.equal(restored.weapon,r.weapon);assert.deepEqual(restored.streetItems,r.streetItems);
@@ -40,7 +42,7 @@ const before=restored.yen;
 assert(K.sell(restored,r.weapon));assert.equal(restored.weapon,undefined);
 assert.equal(restored.yen,before+600);
 assert(!K.sell(restored,r.weapon));
-restored.yen=Player.MAX_MONEY;
+restored.yen=Realms.MAX_YEN;
 assert(!K.sell(restored,"Pocket Tissues"));
 assert.equal(K.reward(restored,"won",1,()=>.8).yen,0);
 const actor=team[1];

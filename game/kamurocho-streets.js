@@ -14,13 +14,49 @@ window.KamurochoStreets=(()=>{
     "Wooden Bat":{strength:10,value:400},"Iron Pipe":{strength:15,value:600},
     "Brass Knuckles":{strength:20,value:900}
   };
+  // Match purchased goods to existing drops by name. Keep venue prices
+  // separate, and never let a cheaper branch enable a pawn profit loop.
+  const medicines={
+    "Staminan Light":{hp:20,mp:20},"Staminan Royale":{hp:100,mp:100},
+    "Toughness Light":{hp:25},"Toughness Emperor":{hp:100},
+    "Tauriner ++":{mp:100},"AppStim RX":{mp:15}
+  };
+  function effect(group,name,price,stat){
+    if(group==="Medicine")return medicines[name];
+    if(group==="Food")return {hp:Math.min(75,15+5*Math.floor(price/150))};
+    if(group==="Drinks")return {mp:Math.min(75,10+5*Math.floor(price/150))};
+    if(group==="Weapons")return {strength:Math.min(60,8+Math.round((stat||45)/8))};
+    if(["Gear","Armor","Accessories"].includes(group))return {defense:Math.min(50,5+Math.abs(stat??2))};
+    return {};
+  }
+  const shops={};
+  for(const [id,groups] of Object.entries(KAMUROCHO_STOCK)){
+    const offers=shops[id]=new Map();
+    for(const [group,rows] of Object.entries(groups)){
+      for(const [name,price,stat] of rows){
+        offers.set(name,{name,price,group});
+        if(!items[name])items[name]={...effect(group,name,price,stat),value:Math.max(1,Math.floor(price/4))};
+        items[name].value=Math.min(items[name].value,price);
+      }
+    }
+  }
+  function buy(r,id,name,count=1){
+    const offer=shops[id]?.get(name);
+    if(!offer||!Number.isSafeInteger(count)||count<1||count>99)return false;
+    const cost=offer.price*count,held=r.streetItems?.[name]||0;
+    if(!Number.isSafeInteger(r.yen)||cost>r.yen||held+count>Player.MAX_MONEY)return false;
+    r.yen-=cost;
+    (r.streetItems??={})[name]=held+count;
+    return true;
+  }
   const drops=[
     ["Salmon Onigiri","Takoyaki","Bento Lunch Set","Oden","Pocket Tissues"],
     ["Staminan X","Toughness Z","Tauriner","Staminan XX","Toughness ZZ","Tauriner +"],
     ["Wooden Bat","Iron Pipe","Brass Knuckles"],["Silver Plate","Gold Plate"]
   ];
   function describe(name){
-    const {strength,hp,mp,value}=items[name];
+    const {strength,defense,hp,mp,value}=items[name];
+    if(defense)return "Player Defense +"+defense+"%";
     if(strength)return "Player Strength +"+strength+"%";
     return [hp&&"Health +"+hp+"%",mp&&"Energy +"+mp+"%"].filter(Boolean).join(", ")||"Ebisu Pawn pays "+value+" yen.";
   }
@@ -37,6 +73,8 @@ window.KamurochoStreets=(()=>{
     return true;
   }
   function equip(r,f){
+    const guard=items[r.gear]?.defense;
+    if(guard&&r.streetItems?.[r.gear])f.def+=Math.ceil(f.def*guard/100);
     const bonus=items[r.weapon]?.strength;
     if(bonus&&r.streetItems?.[r.weapon])f.str+=Math.ceil(f.str*bonus/100);
   }
@@ -47,6 +85,7 @@ window.KamurochoStreets=(()=>{
       const n=raw?.streetItems?.[name];
       if(Number.isSafeInteger(n)&&n>0&&n<=Player.MAX_MONEY)(r.streetItems??={})[name]=n;
     }
+    if(r.streetItems?.[raw?.gear]&&items[raw.gear]?.defense)r.gear=raw.gear;
     if(r.streetItems?.[raw?.weapon]&&items[raw.weapon]?.strength)r.weapon=raw.weapon;
   }
   function step(player,random=Math.random){
@@ -68,7 +107,7 @@ window.KamurochoStreets=(()=>{
   }
   function reward(r,outcome,count,random=Math.random){
     if(outcome!=="won")return;
-    const yen=Math.min(Player.MAX_MONEY-r.yen,400+200*(count-1)+50*Math.floor(random()*5));
+    const yen=Math.min(Realms.MAX_YEN-r.yen,400+200*(count-1)+50*Math.floor(random()*5));
     r.yen+=yen;
     let item;
     if(random()<.35){
@@ -81,11 +120,12 @@ window.KamurochoStreets=(()=>{
     return {yen,item};
   }
   function sell(r,name){
-    if(!Object.hasOwn(items,name)||!r.streetItems?.[name]||r.yen+items[name].value>Player.MAX_MONEY)return false;
+    if(!Object.hasOwn(items,name)||!r.streetItems?.[name]||r.yen+items[name].value>Realms.MAX_YEN)return false;
     r.yen+=items[name].value;
     if(!--r.streetItems[name])delete r.streetItems[name];
+    if(r.gear===name&&!r.streetItems[name])delete r.gear;
     if(r.weapon===name&&!r.streetItems[name])delete r.weapon;
     return true;
   }
-  return {restore,step,opponents,reward,items,describe,usable,use,equip,sell};
+  return {shops,buy,restore,step,opponents,reward,items,describe,usable,use,equip,sell};
 })();

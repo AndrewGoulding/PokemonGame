@@ -3468,18 +3468,21 @@
     const r = player.realms;
     const labels = {money:"Pokédollars",dp:"DP",yen:"Yen"};
     const routes = [["money","dp"],["dp","money"],["money","yen"],["yen","money"],["dp","yen"],["yen","dp"]];
-    const balances = () => "Pokédollars "+player.money+"    DP "+r.dp+"\nYen "+r.yen+"    Rate 1:1";
+    const balances = () => "Cash "+player.money+"  DP "+r.dp+"\nYen "+r.yen+"    100 yen = 1 DP";
     const choice = await multichoice(balances(), 11, 0,
       routes.map(([from,to]) => labels[from]+" to "+labels[to]));
     if (!routes[choice]) return;
     const [from,to] = routes[choice], max = Realms.exchangeLimit(player,from,to);
+    if (from==="yen" && r.yen<Realms.YEN_RATE) return say("Exchange at least 100 yen at a time.");
     if (!max) return say("No funds available or wallet full.");
-    Screen.say("Left/Right: Pick a digit.\nUp/Down: Edit, or type an amount.");
+    Screen.say("100 yen = 1 DP = 1 Pokédollar\n"+(from==="yen"?"Enter the number of 100 yen units.":"Use the D-pad or type an amount."));
     clearMenu();
-    const n = await GbaMenus.exchangeAmount($("#overlay"), {
-      max, unit: labels[from], frame: GameOptions.get().frame
+    const unit=from==="yen"?Realms.YEN_RATE:1;
+    const n=unit*await GbaMenus.exchangeAmount($("#overlay"), {
+      max:max/unit,unit:unit===1?labels[from]:"Yen x100",frame:GameOptions.get().frame
     });
-    if (!n || !await confirm("Exchange "+n+" "+labels[from]+"\nfor "+n+" "+labels[to]+"?")) return;
+    const received=Realms.proceeds(from,to,n);
+    if (!n || !await confirm("Exchange "+n+" "+labels[from]+"\nfor "+received+" "+labels[to]+"?")) return;
     if (Realms.convert(player,from,to,n)) await say(balances());
   }
 
@@ -3539,7 +3542,7 @@
         if(!selling)await say("Your pockets are empty. Win street fights to find items.");
         return;
       }
-      const labels=names.map(name=>(name===r.weapon?"* ":"")+name+" x"+r.streetItems[name]);
+      const labels=names.map(name=>(name===r.weapon||name===r.gear?"* ":"")+name+" x"+r.streetItems[name]);
       const choice=await multichoice(selling?"Ebisu Pawn: What are you selling?":"Items   (* equipped)",0,0,
         [...labels,"Cancel"],{shown:Math.min(6,labels.length+1)});
       const name=names[choice];
@@ -3550,11 +3553,12 @@
           if(!K.sell(r,name))await say("You can't carry any more yen.");
           else await say("Sold "+name+". You have "+r.yen+" yen.");
         }
-      }else if(item.strength){
-        const remove=r.weapon===name;
+      }else if(item.strength||item.defense){
+        const slot=item.strength?"weapon":"gear";
+        const remove=r[slot]===name;
         if(await confirm(K.describe(name)+". "+(remove?"Unequip":"Equip")+" "+name+"?")){
-          if(remove)delete r.weapon;
-          else r.weapon=name;
+          if(remove)delete r[slot];
+          else r[slot]=name;
         }
       }else await say(K.describe(name)+(item.hp||item.mp?". Press START in a street fight to use it.":""));
     }
@@ -3576,10 +3580,18 @@
   async function realmEvent(script, ev) {
     if (script==="enter:RD_07") return kameVisit();
     const r = player.realms;
-    if (script === "Kamurocho_Read" && ev.person && KAMUROCHO.venues[player.location.map]?.kind==="pawn") {
-      await say(ev.person.text);
-      await streetInventory(true);
-      return persist();
+    if (script === "Kamurocho_Read" && ev.person) {
+      const venue=KAMUROCHO.venues[player.location.map];
+      if(venue && KamurochoStreets.shops[venue.id]){
+        if(venue.kind==="pawn"){
+          const choice=await multichoice("Welcome to Ebisu Pawn!",0,0,["Buy","Sell","Leave"]);
+          if(choice===1){await streetInventory(true);return persist();}
+          if(choice!==0)return;
+        }
+        clearMenu();Screen.say("");
+        await KamurochoShop.open($("#overlay-full"),r,venue);
+        return persist();
+      }
     }
     if (script === "Kamurocho_Play") {
       const venue=KAMUROCHO.venues[player.location.map];
@@ -3858,7 +3870,7 @@
       if (player.realms.area==="kamurocho") {
         items.splice(0,items.length,
           {key:"kamurochoMap",label:"Map",help:"Find a street or landmark in Kamurocho."},
-          partyItem,{key:"streetItems",label:"Items",help:"View items and equip a weapon."},cardItem,
+          partyItem,{key:"streetItems",label:"Items",help:"View items and equip weapons or gear."},cardItem,
           {key:"save",label:"Save"},{key:"option",label:"Option"},{key:"exit",label:"Exit"});
       }
       if (player.realms.area==="duel") {
