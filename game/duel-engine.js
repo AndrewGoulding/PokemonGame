@@ -158,6 +158,7 @@
       shuffle(d, d.players[p].deck);
     }
     Object.assign(d, API);
+    if (opts.skillContext) d.skills = window.DuelAbilities(d, opts.skillContext);
     d.pendingEquipLoss = []; d.pendingEvents = []; d.resolving = 0;
     return d;
   }
@@ -236,6 +237,7 @@
       }
       for (const l of z.links) if (l.stats && !(l.kind === "equip" && l.from && CardInfo.isSpell(l.from.card.no) && !this.live(l.from))) apply(typeof l.stats === "function" ? l.stats(this, z) : l.stats);
       for (const t of this.temp) if (t.zone === z && t.stats) apply(t.stats);
+      if (self && self.i < 5) this.skills?.boost(self.p, s);
       s.atk = Math.max(0, Math.round(s.atk * mult.atk)); s.def = Math.max(0, Math.round(s.def * mult.def));
       if (this.flags.swapAtkDef) [s.atk, s.def] = [s.def, s.atk];
       return s;
@@ -304,7 +306,11 @@
       for (const pl of this.players) {
         for (const pile of ["hand", "deck", "grave", "fusion", "banished"]) {
           const i = pl[pile].indexOf(c);
-          if (i >= 0) { pl[pile].splice(i, 1); return { pile, p: pl.id }; }
+          if (i >= 0) {
+            pl[pile].splice(i, 1);
+            if (pile === "banished") delete c.faceDown;
+            return { pile, p: pl.id };
+          }
         }
         for (let i = 0; i < 11; i++) {
           const z = pl.zones[i];
@@ -357,6 +363,7 @@
       await this.notify({ type: "banished", card: c, p: c.owner, from, why });
     },
     async toHand(c, why) {
+      if (why === "spirit" && await this.skills?.keepSpirit(c)) return;
       const from = this.take(c);
       this.toPile(c, CardInfo.isExtra(c.no) ? "fusion" : "hand");
       await this.emit({ type: "to-hand", card: c, from, why });
@@ -387,6 +394,7 @@
       const e = effectOf(z.card.no);
       if (e && e.cannotBeDestroyed && z.faceUp && !z.negated && e.cannotBeDestroyed(this, z, l.p, why)) return false;
       if (why === "battle" && l.i < 5) { const u = z.links.find((k) => k.kind === "equip" && k.from.data.union && this.locate(k.from)); if (u) { await this.destroy(u.from, "effect"); return false; } }
+      if (await this.skills?.protect(l.p, z)) return false;
       await this.emit({ type: "destroy", zone: z, p: l.p, i: l.i, why });
       const c = z.card, wasUp = z.faceUp;
       c.destroyedTurn = this.turn; if (why === "battle") c.battleDestroyedTurn = this.turn;
@@ -558,6 +566,8 @@
     // The face-up cards that watch for something (their onEvent), without a window to respond.
     async notify(ev) {
       if (this.over) return;
+      await this.skills?.onEvent(ev);
+      if (this.over) return;
       for (const p of [0, 1]) for (const z of this.allZones(p).slice()) {
         const e = effectOf(z.card.no);
         if (e && e.onEvent && this.live(z) && this.locate(z)) await e.onEvent(this, z, p, ev);
@@ -597,7 +607,7 @@
         const a = e.activate;
         const speed = this.speedOf(no, a);
         if (speed < minSpeed) continue;
-        if (CardInfo.isTrap(no) && ((z.placedTurn === this.turn && !this.liveWith("trapsSameTurn", p)) || this.stopped("trap", p))) continue;
+        if (CardInfo.isTrap(no) && ((z.placedTurn === this.turn && !this.liveWith("trapsSameTurn", p) && !this.skills?.trap(p, z)) || this.stopped("trap", p))) continue;
         if (CardInfo.isSpell(no) && (CardInfo.icon(no) !== ICON.QUICK || z.faceUp || z.placedTurn === this.turn)) continue;
         if (z.faceUp && !a.repeatable) continue;
         if (!this.canActivate(p, z.card, a, { zone: z, event: ev, chain, last })) continue;
@@ -715,6 +725,7 @@
       } else if (z && o.from !== "monster") z.faceUp = true;
       const link = { p, card: c, zone: z, prev, event: ev, speed: this.speedOf(c.no, a), resolve: a.resolve, targets: [], data: {}, label: this.name(c),
         stays: !!(a.stays || CardInfo.icon(c.no) === ICON.CONTINUOUS || CardInfo.icon(c.no) === ICON.FIELD || CardInfo.icon(c.no) === ICON.EQUIP) };
+      if (o.from === "field" && this.skills?.trap(p, z)) await this.skills.mark(p, "trap");
       await this.emit({ type: "activate", p, card: c, zone: z, link });
       await this.notify({ type: "activated", p, card: c, zone: z, link, from: o.from });
       if (a.cost && (await a.cost(this, link)) === false) { link.negated = true; }
@@ -810,6 +821,7 @@
   const TURN = {
     async run() {
       for (const p of [0, 1]) await this.drawCards(p, HAND, true);
+      await this.skills?.opening();
       while (!this.over) {
         await this.playTurn();
         if (this.over) break;
@@ -824,12 +836,18 @@
       pl.normalSummoned = false; pl.flags.spellThisTurn = false;
       for (const q of [0, 1]) for (const z of this.allZones(q)) { z.attacks = 0; z.attackedThisTurn = false; }
       await this.emit({ type: "turn", p, turn: this.turn });
+      await this.skills?.turnStart();
       if (pl.flags.skipTurn) { pl.flags.skipTurn = false; return; }
       // Draw Phase
       this.phase = "draw"; await this.emit({ type: "phase", phase: "draw", p });
       if (pl.flags.skipDraw) pl.flags.skipDraw = false;
       else if (pl.flags.skipDraws > 0) pl.flags.skipDraws--;
-      else { await this.drawCards(p, 1, true); await this.event({ type: "drew", p, card: pl.hand[pl.hand.length - 1], drawPhase: true }); }
+      else if (!(await this.skills?.replaceDraw(p))) {
+        await this.drawCards(p, 1, true);
+        const card = pl.hand[pl.hand.length - 1];
+        await this.event({ type: "drew", p, card, drawPhase: true });
+        if (!this.over) await this.skills?.afterDraw(p, card);
+      }
       if (this.over) return;
       // Standby Phase: its upkeep (maintenance costs and standby effects)
       this.phase = "standby"; await this.emit({ type: "phase", phase: "standby", p });
@@ -900,10 +918,12 @@
       for (;;) {
         if (this.over) return "end";
         const acts = this.mainActions(p);
+        if (this.skills) acts.unshift(...this.skills.actions(p));
         const r = await this.ask(p, { type: "main", phase: this.phase, prompt: "What will you do?", options: acts });
         const a = acts[r] || acts[acts.length - 1];
         if (a.act === "battle" || a.act === "end" || a.act === "main2") return a.act;
-        await this.doAction(p, a);
+        if (a.act === "skill") await this.skills.use(p, a.id);
+        else await this.doAction(p, a);
       }
     },
     // Everything p may do now (CardMenu_GetAvailableCommands, for each card).
@@ -919,8 +939,12 @@
           const fieldOk = !(e && e.needsField) || this.countOnField(numberOf(e.needsField)) > 0;
           if (canNormal && !special && CardInfo.kind(no) !== "ritual" && fieldOk && !(e && e.normalIf && !e.normalIf(this, p))) {
             const t = e && e.noTributeIfOnly && pl.hand.length === 1 ? 0 : tributesFor(no, e);
+            const discount = this.skills?.discount(p, c, t);
+            if (discount && this.tributable(p).length >= t - 1 && (t > 1 || this.freeMonsterZone(p) >= 0)) {
+              acts.push({ act: "summon", card: c, tributes: t - 1, discount, label: "Summon with " + DuelSkills.byId.get(discount).name });
+            }
             if (this.tributable(p).length >= t && (t > 0 || this.freeMonsterZone(p) >= 0)) {
-              acts.push({ act: "summon", card: c, tributes: t, label: "Summon " + CardInfo.name(no) });
+              if (discount !== "gate") acts.push({ act: "summon", card: c, tributes: t, label: "Summon " + CardInfo.name(no) });
               acts.push({ act: "set-monster", card: c, tributes: t, label: "Set " + CardInfo.name(no) });
             }
           }
@@ -953,7 +977,7 @@
         const no = z.card.no, e = effectOf(no);
         if (!z.faceUp && CardInfo.isSpell(no) && e && e.activate && this.canActivate(p, z.card, e.activate, { zone: z }))
           acts.push({ act: "activate", card: z.card, zone: z, from: "field", label: "Activate " + CardInfo.name(no) });
-        if (!z.faceUp && CardInfo.isTrap(no) && z.placedTurn !== this.turn && !this.stopped("trap", p) && e && e.activate && this.canActivate(p, z.card, e.activate, { zone: z }))
+        if (!z.faceUp && CardInfo.isTrap(no) && (z.placedTurn !== this.turn || this.skills?.trap(p, z)) && !this.stopped("trap", p) && e && e.activate && this.canActivate(p, z.card, e.activate, { zone: z }))
           acts.push({ act: "activate", card: z.card, zone: z, from: "field", label: "Activate " + CardInfo.name(no) });
         if (z.faceUp && e && e.ignition && !z.negated && this.canActivate(p, z.card, e.ignition, { zone: z }))
           acts.push({ act: "ignition", zone: z, label: "Use " + CardInfo.name(no) });
@@ -983,6 +1007,7 @@
           const tribs = a.tributes ? await this.pickZones(p, "Tribute " + a.tributes + " monster" + (a.tributes > 1 ? "s" : "") + ".", (z, q) => q === p && !z.data.cannotTribute, { sides: [p], area: "monster", count: a.tributes, cancel: true }) : [];
           if (tribs === null) return;
           if (!(await this.handCost(p))) return;
+          if (a.discount) await this.skills.mark(p, a.discount);
           for (const z of tribs) await this.sendToGrave(z.card, "tribute");
           pl.normalSummoned = true;
           const z = await this.placeMonster(p, a.card, { faceUp: !set, defense: set || lit, how: set ? "set" : "normal" });
@@ -1312,11 +1337,11 @@
     canSummonHere: (d, p) => d.freeMonsterZone(p) >= 0 && !d.players[p].flags.noSpecialSummon,
     async coinCall(d, p) {
       const call = await d.choose(p, "Call it: heads or tails?", [{ label: "Heads", value: true }, { label: "Tails", value: false }]);
-      const r = d.coin();
+      const r = d.skills ? await d.skills.roll(p, true, call?.value) : d.coin();
       await d.emit({ type: "coin", p, heads: r });
       return !!call && call.value === r;
     },
-    async die(d, p) { const r = d.die(); await d.emit({ type: "die", p, value: r }); return r; },
+    async die(d, p) { const r = d.skills ? await d.skills.roll(p, false) : d.die(); await d.emit({ type: "die", p, value: r }); return r; },
     negateAttack(d) { if (d.attack) d.attack.negated = true; },
     endBattle(d) { d.flags.endBattle = true; },
     async discardOne(d, p, prompt, filter) {
@@ -1733,8 +1758,8 @@
   define("The Shallow Grave", { activate: { resolve: async (d, link) => {
     for (const p of [link.p, 1 - link.p]) { if (d.freeMonsterZone(p) < 0) continue; const c = await d.pickCard(p, "Set which monster from your Graveyard?", graveMonsters(d, p, (c) => !C.isExtra(c.no)));
       if (c) await d.specialSummon(p, c, { faceUp: false, defense: true }); } } } });
-  define("Dimension Distortion", reviveFrom("Special Summon which removed monster?", (d, p) => d.players[p].banished, null));
-  DM.EFFECTS[N("Dimension Distortion")].activate.can = (d, ctx) => !d.players[ctx.p].grave.length && H.canSummonHere(d, ctx.p) && d.players[ctx.p].banished.some((c) => C.isMonster(c.no));
+  define("Dimension Distortion", reviveFrom("Special Summon which removed monster?", (d, p) => d.players[p].banished, (c) => !c.faceDown));
+  DM.EFFECTS[N("Dimension Distortion")].activate.can = (d, ctx) => !d.players[ctx.p].grave.length && H.canSummonHere(d, ctx.p) && d.players[ctx.p].banished.some((c) => !c.faceDown && C.isMonster(c.no));
   define("Battery Charger", reviveFrom("Revive which Batteryman?", (d, p) => d.players[p].grave, (c) => /Batteryman/.test(C.name(c.no)), { lp: 500 }));
   define("Change of Heart", { activate: { can: (d, ctx) => d.monsters(1 - ctx.p).length > 0 && d.freeMonsterZone(ctx.p) >= 0,
     target: (d, link) => pickMon(d, link, "Take control of which monster?", null, [1 - link.p]),
@@ -1791,6 +1816,17 @@
       const used = [];
       const ok = need.every((no) => { const c = pool.find((x) => !used.includes(x) && x.no === no); if (c) used.push(c); return !!c; });
       if (ok) out.push({ fusion: f, materials: used });
+      else if (d.skills) {
+        // A revealed substitute fills exactly one missing name, even at Fusion Gate.
+        const sub = pool.find(c => d.skills.substitute(p, c));
+        if (!sub) continue;
+        const materials = [sub];
+        for (const no of need) {
+          const match = pool.find(c => c.no === no && !materials.includes(c));
+          if (match) materials.push(match);
+        }
+        if (materials.length === need.length) out.push({ fusion: f, materials });
+      }
     }
     return out;
   }
@@ -1842,7 +1878,7 @@
     if (named) { const n = N(named[1] || named[2]); filter = (m) => m.no === n; need = lv ? +lv[1] : (m) => C.level(m.no); }
     else if (anyAttr) { const a = ATTR[anyAttr[1]]; filter = (m) => C.attribute(m.no) === a; need = (m) => C.level(m.no); }
     else return;
-    define(no, { activate: { can: (d, ctx) => H.canSummonHere(d, ctx.p) || d.monsters(ctx.p).length > 0 ? H.ritualPossible(d, ctx.p, filter, need) : false,
+    define(no, { ritualMatch: filter, activate: { can: (d, ctx) => H.canSummonHere(d, ctx.p) || d.monsters(ctx.p).length > 0 ? H.ritualPossible(d, ctx.p, filter, need) : false,
       resolve: async (d, link) => { await H.ritual(d, link, filter, need); } } });
   });
 
@@ -2108,7 +2144,7 @@
     if (await H.coinCall(d, link.p)) await H.destroyAll(d, d.monsters(1 - link.p));
     else { const zs = d.monsters(link.p); const half = Math.floor(zs.reduce((a, z) => a + d.atkOf(z), 0) / 2); await H.destroyAll(d, zs); await d.damage(link.p, half, "effect"); } } } });
   define("Barrel Dragon", { ignition: { can: (d, ctx) => once(ctx.zone, d) && ctx.p === d.turnPlayer && d.monsters(1 - ctx.p).length > 0, resolve: async (d, link) => {
-    let h = 0; for (let k = 0; k < 3; k++) { const r = d.coin(); await d.emit({ type: "coin", p: link.p, heads: r }); if (r) h++; }
+    let h = 0; for (let k = 0; k < 3; k++) { const r = d.skills ? await d.skills.roll(link.p, true) : d.coin(); await d.emit({ type: "coin", p: link.p, heads: r }); if (r) h++; }
     if (h >= 2) { const z = await d.pickZone(link.p, "Destroy which monster?", (x, q) => q !== link.p, { sides: [1 - link.p], area: "monster" }); if (z) await d.destroy(z, "effect"); } } } });
   const tributeCost = (filter, prompt) => async (d, link) => {
     const z = await d.pickZone(link.p, prompt || "Tribute which monster?", (x, q) => q === link.p && x !== link.zone && (!filter || filter(d, x)), { sides: [link.p], area: "monster", cancel: true });
@@ -2303,7 +2339,7 @@
     return z;
   };
   const umi = (d) => d.countOnField(N("Umi")) > 0 || (![0, 1].some((q) => d.fieldZone(q)) && [0, 1].some((q) => up(d, q).some((z) => isName(z.card, "Maiden of the Aqua") && d.live(z))));
-  const coins = async (d, p, n) => { let h = 0; for (let k = 0; k < n; k++) { const r = d.coin(); await d.emit({ type: "coin", p, heads: r }); if (r) h++; } return h; };
+  const coins = async (d, p, n) => { let h = 0; for (let k = 0; k < n; k++) { const r = d.skills ? await d.skills.roll(p, true) : d.coin(); await d.emit({ type: "coin", p, heads: r }); if (r) h++; } return h; };
 
   // ---------- Spell Counters ----------
   // A card that can hold them says so (spellCounter: its most, or true for any number).
@@ -2569,8 +2605,8 @@
   // (placed only by another card: the Spirit Messages, the Sarcophagi)
   for (const n of ['Spirit Message "I"', 'Spirit Message "N"', 'Spirit Message "A"', 'Spirit Message "L"', "The Second Sarcophagus", "The Third Sarcophagus"])
     define(n, { activate: { can: () => false, resolve: async () => {} }, placedOnly: true });
-  define("Miracle Dig", { activate: { can: (d, ctx) => d.players[ctx.p].banished.filter((c) => C.isMonster(c.no)).length >= 5,
-    resolve: async (d, link) => { const cs = await d.pickCards(link.p, "Return which 3 to the Graveyard?", d.players[link.p].banished, (c) => C.isMonster(c.no), { count: 3 }); for (const c of cs || []) { d.take(c); d.toPile(c, "grave"); } } } });
+  define("Miracle Dig", { activate: { can: (d, ctx) => d.players[ctx.p].banished.filter((c) => !c.faceDown && C.isMonster(c.no)).length >= 5,
+    resolve: async (d, link) => { const cs = await d.pickCards(link.p, "Return which 3 to the Graveyard?", d.players[link.p].banished, (c) => !c.faceDown && C.isMonster(c.no), { count: 3 }); for (const c of cs || []) { d.take(c); d.toPile(c, "grave"); } } } });
   define("Enchanted Arrow", { activate: { can: (d, ctx) => H.st(d, 1 - ctx.p).some((z) => z.faceUp && C.isSpell(z.card.no)),
     resolve: async (d, link) => { const n = await H.destroyAll(d, H.st(d, 1 - link.p).filter((z) => z.faceUp && C.isSpell(z.card.no))); await d.damage(1 - link.p, 500 * n, "effect"); } } });
   define("Spell Reproduction", { activate: { can: (d, ctx) => handCount(d, ctx, (c) => C.isSpell(c.no)) >= 2 && d.players[ctx.p].grave.some((c) => C.isSpell(c.no)),
@@ -2724,7 +2760,7 @@
     onLeave: async (d, z, p) => clearSarc(d, p) }));
   for (const n of SARC.slice(1)) Object.assign(DM.EFFECTS[N(n)], { onLeave: async (d, z, p) => clearSarc(d, p) });
   define("Royal Command", stays({ negatesFlips: true }));
-  define("Graverobber's Retribution", stays({ standby: async (d, z, p) => { if (d.turnPlayer === p) await d.damage(1 - p, 100 * d.players[1 - p].banished.filter((c) => C.isMonster(c.no)).length, "effect"); } }));
+  define("Graverobber's Retribution", stays({ standby: async (d, z, p) => { if (d.turnPlayer === p) await d.damage(1 - p, 100 * d.players[1 - p].banished.filter((c) => !c.faceDown && C.isMonster(c.no)).length, "effect"); } }));
   define("Deal of Phantom", { activate: { can: (d) => up(d).length > 0, target: (d, link) => pickMon(d, link, "Give which monster more ATK?", (z) => z.faceUp),
     resolve: async (d, link) => { const z = t0(d, link); if (z) d.addTemp(z, { atk: 100 * H.graveMon(d, link.p).length }); } } });
   define("Blind Destruction", stays({ standby: async (d, z, p) => { if (d.turnPlayer !== p) return; const r = await H.die(d, p);
@@ -3076,8 +3112,8 @@
     if (o && link.zone) { link.zone.links = link.zone.links.filter((l) => l.kind !== "homunculus"); link.zone.links.push({ kind: "homunculus", stats: { attribute: o.value } }); } } } });
   define("Patroid", { ignition: { can: (d, ctx) => mine(d, ctx) && once(ctx.zone, d) && d.allZones(1 - ctx.p).some((z) => !z.faceUp), resolve: async (d, link) => {
     const z = await d.pickZone(link.p, "Look at which Set card?", (x, q) => q !== link.p && !x.faceUp, { sides: [1 - link.p] }); if (z) await show(d, link.p, "Their Set card:", [z.card]); } } });
-  define("D.D.M. - Different Dimension Master", { ignition: { can: (d, ctx) => mine(d, ctx) && once(ctx.zone, d) && d.players[ctx.p].hand.some((c) => C.isSpell(c.no)) && d.players[ctx.p].banished.some((c) => C.isMonster(c.no) && !C.isExtra(c.no)) && H.canSummonHere(d, ctx.p),
-    cost: discardCost((c) => C.isSpell(c.no), "Discard which Spell Card?"), resolve: async (d, link) => { const c = await d.pickCard(link.p, "Special Summon which monster?", d.players[link.p].banished, (c) => C.isMonster(c.no) && !C.isExtra(c.no)); if (c) await ss(d, link.p, c); } } });
+  define("D.D.M. - Different Dimension Master", { ignition: { can: (d, ctx) => mine(d, ctx) && once(ctx.zone, d) && d.players[ctx.p].hand.some((c) => C.isSpell(c.no)) && d.players[ctx.p].banished.some((c) => !c.faceDown && C.isMonster(c.no) && !C.isExtra(c.no)) && H.canSummonHere(d, ctx.p),
+    cost: discardCost((c) => C.isSpell(c.no), "Discard which Spell Card?"), resolve: async (d, link) => { const c = await d.pickCard(link.p, "Special Summon which monster?", d.players[link.p].banished, (c) => !c.faceDown && C.isMonster(c.no) && !C.isExtra(c.no)); if (c) await ss(d, link.p, c); } } });
   // (quick effects: Tributed to negate)
   const negator = (kind, onlyTheirTurn) => ({ quick: { when: "chain", can: (d, ctx) => !!ctx.last && ctx.last.p !== ctx.p && C["is" + kind](ctx.last.card.no) && (!onlyTheirTurn || d.turnPlayer !== ctx.p),
     cost: async (d, link) => { await d.sendToGrave(link.card, "tribute"); return true; },
@@ -3099,8 +3135,8 @@
   define("Enraged Muka Muka", self((d, z) => { const n = 400 * d.players[ctl(d, z)].hand.length; return { atk: n, def: n }; }));
   define("Theban Nightmare", self((d, z) => { const p = ctl(d, z); return !d.players[p].hand.length && !H.st(d, p).length ? { atk: 1500 } : null; }));
   define("Cybernetic Cyclopean", self((d, z) => (!d.players[ctl(d, z)].hand.length ? { atk: 1000 } : null)));
-  define("Lost Guardian", self((d, z) => ({ setDef: 700 * d.players[ctl(d, z)].banished.filter((c) => C.isMonster(c.no) && isT(c.no, "Rock")).length })));
-  define("Tyranno Infinity", self((d, z) => ({ setAtk: 1000 * d.players[ctl(d, z)].banished.filter((c) => C.isMonster(c.no) && isT(c.no, "Dinosaur")).length })));
+  define("Lost Guardian", self((d, z) => ({ setDef: 700 * d.players[ctl(d, z)].banished.filter((c) => !c.faceDown && C.isMonster(c.no) && isT(c.no, "Rock")).length })));
+  define("Tyranno Infinity", self((d, z) => ({ setAtk: 1000 * d.players[ctl(d, z)].banished.filter((c) => !c.faceDown && C.isMonster(c.no) && isT(c.no, "Dinosaur")).length })));
   define("Batteryman AA", self((d, z) => { const aa = up(d, ctl(d, z)).filter((x) => isName(x.card, "Batteryman AA")), n = aa.length * 1000;
     return aa.every((x) => !x.defense) ? { atk: n } : aa.every((x) => x.defense) ? { def: n } : null; }));
   define("Batteryman C", { aura: (d, src, sp, z, zp) => { if (zp !== sp || !isMon(d, z) || !z.faceUp || C.type(z.card.no) !== typeNo("Machine")) return null;
@@ -3334,7 +3370,7 @@
         if (!t || !d.players[link.p].hand.includes(link.card)) return;
         const nz = await equipCard(d, link.p, link.card, t, (d2, z) => ({ atk: C.atk(link.card.no) - C.atk(z.card.no), def: C.def(link.card.no) - C.def(z.card.no) }), true);
         if (nz) { nz.data.cocoon = true; nz.data.turns = 0; } } },
-    standby: async (d, z, p) => { if (z.data.cocoon && d.turnPlayer === p) z.data.turns++; } });
+    standby: async (d, z, p) => { if (z.data.cocoon && d.turnPlayer === p) z.data.turns += d.skills?.has(p, "moth") ? 2 : 1; } });
   const moth = (ok) => ({ specialOnly: true,
     specialFromHand: (d, p) => up(d, p).some((z) => isName(z.card, "Petit Moth") && cocoonOf(d, z) && ok(cocoonOf(d, z).data.turns)),
     specialCost: async (d, p) => { const z = await d.pickZone(p, "Tribute which Petit Moth?", (x, q) => q === p && x.faceUp && isName(x.card, "Petit Moth") && cocoonOf(d, x) && ok(cocoonOf(d, x).data.turns), { sides: [p], area: "monster", cancel: true });
@@ -3734,7 +3770,7 @@
       await em0.call(this, ev);
       if (ev.type === "phase" && ev.phase === "end") for (const q of [0, 1]) for (const c of this.players[q].banished.slice()) {
         const e = effectOf(c.no);
-        if (e && e.banishedEnd && !this.over && this.players[q].banished.includes(c)) await e.banishedEnd(this, c, q);
+        if (!c.faceDown && e && e.banishedEnd && !this.over && this.players[q].banished.includes(c)) await e.banishedEnd(this, c, q);
       }
     };
   }
@@ -4858,6 +4894,7 @@
     }
     for (const l of z.links) if (l.stats && !(eqOff && l.kind === "equip") && !(l.kind === "equip" && l.from && C.isSpell(l.from.card.no) && !this.live(l.from))) apply(typeof l.stats === "function" ? l.stats(this, z) : l.stats);
     for (const t of this.temp) if (t.zone === z && t.stats) apply(t.stats);
+    if (self && self.i < 5) this.skills?.boost(self.p, s);
     s.atk = Math.max(0, Math.round(s.atk * mult.atk)); s.def = Math.max(0, Math.round(s.def * mult.def));
     if (this.flags.swapAtkDef) [s.atk, s.def] = [s.def, s.atk];
     return s;
@@ -4873,7 +4910,7 @@
   async function damageStep(d, p, n) {
     for (const z of H.st(d, p)) {
       const e = DM.effectOf(z.card.no), a = e && e.activate, ev = { type: "damage-step", p, amount: n };
-      if (!a || z.faceUp || ![].concat(a.when || []).includes("damage-step") || z.placedTurn === d.turn || d.negated("trap") || !d.canActivate(p, z.card, a, { zone: z, event: ev })) continue;
+      if (!a || z.faceUp || ![].concat(a.when || []).includes("damage-step") || (z.placedTurn === d.turn && !d.skills?.trap(p, z)) || d.negated("trap") || !d.canActivate(p, z.card, a, { zone: z, event: ev })) continue;
       if (!(await d.yesNo(p, "Activate " + d.name(z.card) + "?"))) continue;
       const link = await d.activate(p, { card: z.card, zone: z, from: "field" }, null, ev);
       if (link) await d.buildChain([link], ev);
@@ -5923,7 +5960,7 @@
   define("Barrel Dragon", { ignition: { can: (d, ctx) => once(ctx.zone, d) && ctx.p === d.turnPlayer && d.monsters(1 - ctx.p).length > 0,
     target: (d, link) => H.target(d, link, "Target which monster?", (z, q) => q !== link.p, { area: "monster", sides: [1 - link.p] }),
     resolve: async (d, link) => {
-      let h = 0; for (let k = 0; k < 3; k++) { const r = d.coin(); await d.emit({ type: "coin", p: link.p, heads: r }); if (r) h++; }
+      let h = 0; for (let k = 0; k < 3; k++) { const r = d.skills ? await d.skills.roll(link.p, true) : d.coin(); await d.emit({ type: "coin", p: link.p, heads: r }); if (r) h++; }
       const z = t0(d, link); if (h >= 2 && z) await d.destroy(z, "effect"); } } });
   // Giant Germ, Nimble Momonga: the copies from the Deck are optional.
   define("Giant Germ", { onDestroyed: async (d, z, p, why) => { if (why !== "battle") return; await d.damage(1 - p, 500, "effect");
@@ -6779,13 +6816,13 @@
 
   // ---------- Spells ----------
   define("Dimension Fusion", { activate: {
-    can: (d, ctx) => (d.players[ctx.p].lp > 2000 || !!d.liveWith("e51SpellEcon", ctx.p)) && [0, 1].some((q) => d.players[q].banished.some((c) => C.isMonster(c.no)) && H.canSummonHere(d, q)),
+    can: (d, ctx) => (d.players[ctx.p].lp > 2000 || !!d.liveWith("e51SpellEcon", ctx.p)) && [0, 1].some((q) => d.players[q].banished.some((c) => !c.faceDown && C.isMonster(c.no)) && H.canSummonHere(d, q)),
     cost: async (d, link) => { await d.payLp(link.p, 2000); return true; },
     resolve: async (d, link) => {
       for (const q of [link.p, 1 - link.p]) {
         const tried = [];
         while (H.canSummonHere(d, q) && !d.over) {
-          const pool = d.players[q].banished.filter((c) => C.isMonster(c.no) && !tried.includes(c));
+          const pool = d.players[q].banished.filter((c) => !c.faceDown && C.isMonster(c.no) && !tried.includes(c));
           if (!pool.length) break;
           const c = await d.pickCard(q, "Special Summon which of your removed monsters?", pool);
           if (!c) break;
@@ -7552,12 +7589,12 @@
     target: (d, link) => pickMon(d, link, "Which monster must they attack?", null, [link.p]),
     resolve: async (d, link) => { const z = t0(d, link); if (z) d.flags.xStaunch = { turn: d.turn, zone: z, p: link.p }; } } });
   define("Return from the Different Dimension", { activate: {
-    can: (d, ctx) => d.players[ctx.p].lp > 1 && H.canSummonHere(d, ctx.p) && d.players[ctx.p].banished.some((c) => isMonCard(c)),
+    can: (d, ctx) => d.players[ctx.p].lp > 1 && H.canSummonHere(d, ctx.p) && d.players[ctx.p].banished.some((c) => !c.faceDown && isMonCard(c)),
     cost: async (d, link) => { await d.payLp(link.p, Math.floor(d.players[link.p].lp / 2)); return true; },
     resolve: async (d, link) => {
       const tried = [];
       while (H.canSummonHere(d, link.p) && !d.over) {
-        const c = await d.pickCard(link.p, "Special Summon which banished monster?", d.players[link.p].banished, (x) => C.isMonster(x.no) && !tried.includes(x));
+        const c = await d.pickCard(link.p, "Special Summon which banished monster?", d.players[link.p].banished, (x) => !x.faceDown && C.isMonster(x.no) && !tried.includes(x));
         if (!c) break;
         tried.push(c);
         const z = await ss(d, link.p, c);
@@ -8713,6 +8750,7 @@
     }
 
     function mainScore(d, p, a) {
+      if (a.act === "skill") return a.score;
       const q = 1 - p;
       switch (a.act) {
         case "activate": return (C.isSpell(a.card.no) && d.negated("spell")) || (C.isTrap(a.card.no) && d.negated("trap")) ? -1 : spellScore(d, p, a.card);

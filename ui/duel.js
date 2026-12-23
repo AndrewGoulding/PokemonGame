@@ -826,8 +826,9 @@
     const d = st.duel, pl = d.players[e.p == null ? 0 : e.p];
     if (e.hand != null) return e.card;
     if (e.zone) return e.zone.faceUp || e.p === 0 ? e.zone.card : null;
+    if (e.k === "deck" && e.p===0 && d.skills?.has(0,"aroma")) return pl.deck[0] || null;
     if (e.k === "grave") return pl.grave[pl.grave.length - 1] || null;
-    if (e.k === "banished") return pl.banished[pl.banished.length - 1] || null;
+    if (e.k === "banished") return pl.banished.slice().reverse().find(c=>!c.faceDown) || null;
     return null;
   }
 
@@ -905,7 +906,7 @@
       const F = FIELD[p], pl = d.players[p];
       if (pl.deck.length) draw(g, F.pile.deck[0], F.pile.deck[1], F.pile.deck[2]);
       if (pl.fusion.length) draw(g, F.pile.fusion[0], F.pile.fusion[1], F.pile.fusion[2]);
-      for (const k of ["grave", "banished"]) { const c = pl[k][pl[k].length - 1]; if (c) fieldCard(g, F[k], c.no, true, false); }
+      for (const k of ["grave", "banished"]) { const c = pl[k][pl[k].length - 1]; if (c) fieldCard(g, F[k], c.no, !c.faceDown, false); }
       for (let i = 0; i < 11; i++) {
         const z = pl.zones[i];
         if (!z) continue;
@@ -938,7 +939,7 @@
     // The hands: theirs, backs along the top; yours along the bottom, the card under the cursor raised.
     const theirs = d.players[1].hand.length, step = theirs > 1 ? Math.min(16, Math.floor(112 / (theirs - 1))) : 16;
     // (shown face up while Respect Play, Ceremonial Bell or your Mind on Air says so)
-    const shown = [0, 1].some((q) => d.allZones(q).some((z) => { const e = d.live(z); return e && (e.revealsHands === "both" || (e.revealsHands === "theirs" && q === 0)); }));
+    const shown = d.skills?.has(0,"eye") || [0, 1].some((q) => d.allZones(q).some((z) => { const e = d.live(z); return e && (e.revealsHands === "both" || (e.revealsHands === "theirs" && q === 0)); }));
     for (let i = 0; i < theirs; i++) draw(g, shown ? "hand-" + kindOf(d.players[1].hand[i].no) : "back", Math.round(120 - ((theirs - 1) * step + 16) / 2) + i * step, 0);
     const h = here(), mine = d.players[0].hand;
     mine.forEach((c, i) => { const up = h && h.hand === i && st.cursorOn; draw(g, "hand-" + kindOf(c.no), handX(i, mine.length), up ? 113 : 122); });
@@ -1019,6 +1020,13 @@
     if (!st) return;
     const theirs = ev.p === 1;
     switch (ev.type) {
+      case "skill":
+        paint();
+        await banner(ev.name,700);
+        if (ev.card) await bigCard(ev.card.no,850);
+        break;
+      case "die": await banner("Roll: "+ev.value,550); break;
+      case "coin": await banner(ev.heads?"Heads":"Tails",550); break;
       case "turn": paint(); await banner(ev.p === 0 ? "Your turn" : st.opts.foe.name + "'s turn", 700); break;
       case "phase": if (ev.phase === "battle" || ev.phase === "main2" || ev.phase === "end" && theirs) await banner(PHASES[ev.phase], 450); else paint(); break;
       case "draw": paint(); await sleep(120); break;
@@ -1159,7 +1167,7 @@
   }
   function actionLabel(o) {
     switch (o.act) {
-      case "summon": return "Summon"; case "set-monster": case "set-spell": return "Set";
+      case "summon": return o.discount ? "Skill Summon" : "Summon"; case "set-monster": case "set-spell": return "Set";
       case "activate": return "Activate"; case "ignition": case "hand-effect": return "Use effect";
       case "special-hand": return "Special Summon"; case "flip-summon": return "Flip Summon";
       case "position": return o.zone.defense ? "Attack Position" : "Defense Position";
@@ -1185,7 +1193,18 @@
         const labels = opts.map(({ o }) => o.act === "battle" ? "Battle Phase" : o.end || o.act === "main2" ? "Main Phase 2" : "End Turn");
         const want = st.phaseClick; st.phaseClick = null;
         if (want) { const i = labels.indexOf(want); if (i >= 0) { se(); return opts[i].k; } continue; }
+        for (const [index,o] of req.options.entries()) if (o.act==="skill") {
+          opts.push({o,k:index});
+          labels.push(o.label);
+        }
+        const eye=st.duel.skills?.has(0,"eye");
+        if (eye) labels.push("Their hand");
         const r = await menu([...labels,"Concede"], 16, 48);
+        if (eye && r===opts.length) {
+          await cardList("Their hand",st.duel.players[1].hand);
+          continue;
+        }
+        if (r>=0 && opts[r]?.o.act==="skill" && await ask("Use "+opts[r].o.label+"?",["Yes","No"],true)!==0) continue;
         if (r === labels.length) {
           if (await menu(["Keep playing","Concede"],16,48)===1) throw surrender;
           continue;
@@ -1196,7 +1215,7 @@
       if (!e) continue;
       if (e.k === "grave" || e.k === "banished") {
         const pl = st.duel.players[e.p];
-        await cardList((e.p ? st.opts.foe.name + "'s " : "Your ") + (e.k === "grave" ? "Graveyard" : "removed cards"), pl[e.k].slice().reverse());
+        await cardList((e.p ? st.opts.foe.name + "'s " : "Your ") + (e.k === "grave" ? "Graveyard" : "removed cards"), pl[e.k].filter(c=>!c.faceDown).reverse());
         continue;
       }
       const acts = actionsFor(req, e), card = seen(e);
@@ -1254,7 +1273,7 @@
   async function open(opts) {
     const DM = DMon();
     st = { opts, cur: { r: 0, i: 0 }, lp: [8000, 8000], cursorOn: false, blink: false, menu: null, message: null, detail: null, detailTop: 0, list: null, pick: null };
-    const duel = DM.create({ decks: [opts.deck, opts.foe.deck], controllers: [human, DM.ai()], names: [opts.you || "You", opts.foe.name], onEvent });
+    const duel = DM.create({ skillContext:opts.skillContext, decks: [opts.deck, opts.foe.deck], controllers: [human, DM.ai()], names: [opts.you || "You", opts.foe.name], onEvent });
     st.duel = duel;
     canvas.classList.remove("hidden");
     paint();

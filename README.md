@@ -275,7 +275,7 @@ The 123 maps from revision `850f1773` include 58 Sacred Cards maps, 61
 Reshef maps, three school maps and the underground room. Saves from the
 former plaza resume beside the underground ladder.
 
-The Duel Monsters Start menu contains Trunk, Map, Card Catalog, Save and
+The Duel Monsters Start menu contains Trunk, Map, Card Catalog, Duel Skills, Save and
 Option. Press B or Start to close it. Pokémon followers stay out of this
 realm. Your follower setting still applies when you leave.
 
@@ -311,6 +311,16 @@ Summoned Skull at 30 and Jinzo at 35. Duelist Level caps at 99.
 
 In the Trunk, the keyboard A and S keys remove and add copies.
 Choose DECKS to switch slots or EXIT to return. Use Save before quitting.
+
+Defeat a named duelist to learn their regular skills. Open Start → Duel Skills
+and press A to equip or remove one skill on your active deck. Locked entries
+show who teaches them. Some teachers have yet to appear in the story.
+During a duel, use Start in your Main Phase for manual skills. Other skills
+apply automatically or prompt you when their conditions are met.
+
+Use left or right on the skill screen to see who holds each Millennium Item.
+Only the current holder can use its ability. Winning a duel never transfers
+an item. The Puzzle replaces one normal draw at 6,000 LP or below.
 
 The hub map, card database, sheets, deck editor, duel engine, AI and field
 come from revision `850f1773`. Its database contains 2,165 entries. The

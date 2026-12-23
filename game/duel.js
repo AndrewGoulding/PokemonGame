@@ -66,6 +66,7 @@ window.DuelClub = (() => {
   const valid=id=>Number.isInteger(id)&&!!C[id]&&YUGIOH_RARITY[id]!=="-";
   const mainCount=ids=>ids.filter(id=>C[id][2]!=="fusion").length;
   function restore(r,raw) {
+    DuelSkills.restore(r,raw);
     if(!Array.isArray(raw?.decks))return;
     r.decks=Array.from({length:20},(_,i)=>{
       const d=raw.decks[i],used={};
@@ -75,7 +76,7 @@ window.DuelClub = (() => {
         return true;
       }).slice(0,max):[];
       return {name:typeof d?.name==="string"?d.name.slice(0,20):"Deck "+(i+1),
-        main:clean(d?.main,80),side:clean(d?.side,15)};
+        main:clean(d?.main,80),side:clean(d?.side,15),skill:DuelSkills.regular.find(s=>s.id===d?.skill && DuelSkills.won(r,s))?.id};
     });
     r.deckSlot=Math.max(0,Math.min(19,raw.deckSlot|0));
   }
