@@ -29,8 +29,8 @@ window.CharacterArt=(()=>{
   }
   const shade=(rgb,m)=>"rgb("+rgb.map(n=>Math.round(n*m)).join(",")+")";
   const rgb=hex=>hex.match(/../g).map(v=>parseInt(v,16));
-  function figure(p,dir=0,step=0,throwFrame=0){
-    const c=draw(p,dir,step,throwFrame);
+  function figure(p,dir=0,step=0,throwFrame=0,running=false){
+    const c=draw(p,dir,step,throwFrame,running);
     const a=CharacterStyle.appearance(p);
     if(a.clothing && window.KalosFashionArt){
       const g=c.getContext("2d"),d=g.getImageData(0,0,16,24);
@@ -39,91 +39,156 @@ window.CharacterArt=(()=>{
     }
     return c;
   }
-  function draw(p,dir,step,throwFrame){
+  function draw(p,dir,step,throwFrame,running){
     const id=p.race||"human",female=p.body==="female",side=dir===2,back=dir===1;
     const a=CharacterStyle.appearance(p),[base,crest,cloth,trim]=colors[id];
     const pick=(table,key,fallback)=>table[key]?.rgb||rgb(fallback);
     const skin=window.KalosActivities?.skin?.[a.skin]?.rgb||pick(CharacterStyle.SKIN,a.skin,base);
     const hair=window.KalosActivities?.hair?.[a.hair]?.rgb||pick(CharacterStyle.HAIR,a.hair,crest);
     const coat=window.KalosActivities?.outfits?.[a.outfit]?.rgb||rgb(cloth);
-    const ink="#201d34",white="#fff6df",gold="#"+trim;
-    const pal={"#":ink,w:white,t:gold,s:shade(skin,1),d:shade(skin,.72),p:shade(skin,1.18),
+    const ink="#181628",white="#fff6df",gold="#"+trim;
+    const pal={a:shade(coat,1.34),j:shade(coat,.43),o:shade(rgb(trim),.67),
+      r:shade(hair,.45),u:shade(skin,.88),"#":ink,w:white,t:gold,s:shade(skin,1),d:shade(skin,.72),p:shade(skin,1.18),
       h:shade(hair,1),l:shade(hair,1.32),b:shade(hair,.65),c:shade(coat,1),v:shade(coat,.64),
       e:shade(pick(CharacterStyle.EYES,a.eyes,"33283c"),1)};
     const c=canvas(16,24),g=c.getContext("2d");
     const box=(x,y,w,h,k)=>{g.fillStyle=pal[k];g.fillRect(x,y,w,h);};
     const stamp=(x,y,...rows)=>rows.forEach((line,j)=>[...line].forEach((k,i)=>{if(k!==".")box(x+i,y+j,1,1,k);}));
-    const boot="####",short=["kokiri","toad","goomba"].includes(id);
-    const left=side?5-step*2:3,right=side?7+step*2:9;
-    for(const [x,d] of [[left,step],[right,-step]]){
-      stamp(x,20-Math.max(d,0),"#vv#","#vv#","#tt#",boot);
-      if(d<0)box(x,23,4,1,"#");
+    const short=["kokiri","toad","goomba"].includes(id);
+    // Draw the far leg first. In profile the near shoe passes in front of
+    // it, alternately reaching forward and kicking back on each stride.
+    if(side){
+      const stride=running?3:2;
+      for(const d of [-1,1]){
+        const swing=d*step,foot=5-swing*stride+(step?0:d);
+        const y=swing<0?(running?18:19):20;
+        if(swing>0)stamp(foot+1,18,"..####",".#vvv#","#vcv#.","#cv#..");
+        stamp(foot,y,".###.",d>0?".#vc#":".#jv#",d>0?"#oot#":"#voo#","#####");
+      }
+    }else for(const d of [-1,1]){
+      const lift=step*d>0?(running?2:1):0;
+      stamp(d<0?3:9,19-lift,"####","#vj#","#cv#",lift?"#ov#":"#at#","####");
     }
-    g.translate(0,(step? -1:0)+(short?1:0));
+    // Keep tall crests fixed instead of cropping their tips
+    // during the upstroke.
+    const tall=["saiyan","kai","majin","pianta"].includes(id);
+    const bob=step&&!tall?-1:0;
+    if(side&&step)box(6,18,4,3,"v");
+    g.translate(0,bob+(short?1:0));
     if(id==="goomba"){
       stamp(0,5,".....######.....","....#pppssd#....","...#pssssssd#...","..#pssssssssd#..",
         ".#psssssssssdd#.",".#sssssssssssdd#","#pssssssssssssd#","#ssssssssssssdd#",
-        "#dswsssssssswdd#",".#dddddddddddd#.","..############..","....#tttttt#....","....#cccvvv#....","....#ccvvvv#....","....########....");
-      if(!back)for(const x of side?[2]:[4,10])stamp(x,9,"##","we","we");
+        "#dswsssssssswdd#",".#dddddddddddd#.","..############..","....#otwwto#....","....#actocv#....","....#cvvcvj#....","....########....");
+      if(!back)for(const x of side?[2]:[4,10])stamp(x,9,"##","we","we","u#");
       stamp(female?9:3,4,".##.","#lh#",".#b#");
       if(female)stamp(9,6,"tt..tt","ltwwtl","tt..tt");
       // Toss from the crown with a hop, since this body has no arms.
       if(throwFrame===1||throwFrame===2)stamp(6,throwFrame===1?2:0,".##.","#tt#","#ww#",".##.");
       return c;
     }
-    if(female)stamp(2,8,"#hhhhhhhhhh#","#hhhhhhhhhh#","#hhhhhhhhhh#","#hhhhhhhhhh#","#bbbbbbbbbb#",".##########.");
     const wide=["pianta","majin","saiyan"].includes(id);
-    for(const d of [-1,1]){
-      const x=side?6:d===1?(wide?12:11):(wide?0:1);
-      if(side&&d===-1)continue;
-      const y=13+d*step;
-      stamp(x,y,".##.","#cc#","#cv#","#tt#","#sd#",".##.");
+    const armor=["saiyan","arcosian"].includes(id);
+    const longHair=female&&["human","hylian","gerudo","sheikah","saiyan","android","kai"].includes(id);
+    if(longHair&&!side)for(const x of [2,11])stamp(x,9,"#hb","#hb","#hb","#bh",".#b");
+    if(!side){
+      for(const d of [-1,1]){
+        const swing=d*step*(back?-1:1),x=d<0?(wide?0:1):(wide?12:11);
+        stamp(x,13+swing,".##.","#ac#","#cv#","#vv#","#to#","#sd#",".##.");
+        if(running&&swing<0)stamp(x,14,".##.","#ps#","#du#",".##.");
+      }
     }
-    stamp(4,12,".######.","#tttttt#","#vccccc#","#vcccvc#","#vcccvc#","#vvvvvv#","#tttttt#","#ccvccv#","##v##vv#");
-    if(!back){
-      if(["saiyan","android","arcosian"].includes(id))stamp(4,14,"twwwwwwt","vttwwttv","vccttcvv");
-      else stamp(side?5:7,14,"ww","tt","vt","vt");
+    // Tunic, belt and split hem. The left seam catches the light.
+    stamp(3,12,"..######..",".#accccv#.",".#accccv#.",".#cccccv#.",".#accccv#.",".#ccccvv#.",".#oooooo#.",".#accvcv#.",".#vv##vv#.");
+    if(side){
+      stamp(3,13,".###","#ttt","#vo#","#vc#","#vc#","#vo#");
+      if(!["koopa","pianta"].includes(id))stamp(10,13,".###","#ott#","#tww#","#oto#","#ovo#",".###");
+      // Offset the hand in the opposite direction to the near foot.
+      const hand=7+step*(running?3:2);
+      stamp(7,13,".##.","#ac#","#cv#","#vv#");
+      if(step)stamp(6+step,15,".###.","#acv#","#cvv#");
+      stamp(hand,step&&running?15:16,".##.","#cv#","#to#","#ps#",".##.");
+    }else if(back){
+      stamp(5,14,"#tttt#","#twwt#","#obbo#","#ovvo#","#oooo#",".####.");
+    }else{
+      if(id==="android")stamp(4,14,"avvttvva","vccwtccv","vcttttcv","vcvttvcv");
+      else if(armor)stamp(4,14,"twwwwwwt","octwwtco","vcttttcv","vvcoocvv");
+      else if(id==="toad")stamp(4,14,"ottwwtto","atwsswtc","atwsswtc","vtwwwwtv");
+      else if(id==="majin")stamp(4,14,"votwwtov","vccotccv","vcccvccv","tttwwttt");
+      else if(id==="zora")stamp(4,14,"aawttwaa","vatwwtav","vcattacv","vccvvccv");
+      else if(["hylian","kokiri","gerudo","kai"].includes(id))
+        stamp(4,14,"attwwtto","cctwwoo.","cccoo..v","ccoo..vv");
+      else stamp(4,14,"ttwwwwto","cctttovv","accotccv","vccotcvv");
+      stamp(6,18,"otto",".vv.");
     }
-    if(female||id==="kai")stamp(3,17,".tttttttt.","#ccvccvcc#","#vvccvvcc#","##vvvvvv##");
+    if((female||id==="kai")&&!side)stamp(3,18,".#otttto#.","#accvcccv#","#cvvcvvcv#",".###..###.");
     if(id==="pianta")stamp(2,17,".tttttttttt.","#hlhlhlhlhl#","#hbhlhbhlhb#",".#.#.##.#.#.");
     if(id==="koopa"&&(side||back))stamp(side?9:4,13,".#####.","#wtttw#","#thhht#","#thbht#","#thhht#","#wtttw#",".#####.");
     // Head and ears. Profiles face left, mirrored by the overworld for right.
     const x=side?1:2;
-    stamp(x,4,"...######...","..#ppsssd#..",".#pssssssd#.",".#pssssssd#.","#dssssssssd#","#dssssssssd#",".#sssssssd#.",".#dssssssd#.","..#ddssdd#..","...######...");
+    if(side)stamp(1,4,"...######...","..#ppsssd#..",".#pssssssd#.",".#pssssssd#.",
+      ".#ssssssssd#",".#sssssssud#",".#pssssssud#",".#ssusssudd#",".#ussssudd#.","..#duudd##..","...#####....");
+    else stamp(2,4,"...######...","..#ppssud#..",".#pssssssd#.",".#pssssssud#",
+      "#dssssssssu#","#sssssssssd#","#ussssssssd#","#dsssssssud#",".#usssssud#.","..#duuuud#..","...######...");
     const bald=["majin","namekian","arcosian","zora","pianta","koopa","toad"].includes(id);
     if(!back){
-      for(const eye of side?[3]:[5,10]){
-        stamp(eye-1,9,"we","we");
-        if(female)box(eye,8,2,1,"#");
+      for(const eye of side?[4]:[6,9]){
+        const right=side||eye===9;
+        stamp(eye-(right?0:1),9,right?"#w":"w#",right?"ew":"we",right?"eu":"ue");
+        if(female)box(right?eye:eye-1,8,2,1,"#");
       }
-      box(side?2:7,12,2,1,"d");
+      box(side?3:7,12,2,1,"d");
+      if(!side){
+        box(3,11,1,1,"d");box(12,11,1,1,"d");
+        box(7,11,1,1,"p");
+      }else stamp(9,9,"ps#","sd#","d#.");
     }
     if(!bald){
-      stamp(x,2,"...######...","..#llhhhh#..",".#llhhhlhh#.","#lhhlhhhhhb#","#hhhhhhhhhbb","#bhhhbbhhbb#","#bh#..#b#.b#");
-      if(back)stamp(2,7,"#hhhhhhhhhb#","#bhhhhhhbbb#","#bbhhhhhhbb#",".#bbbbbbbb#.","..#bb##bb#..","...##..##...");
-      if(side)stamp(8,6,"hhhhb#","hhhhh#","bhhhb#","dhhbb#","sdbb#.","##b#..");
-      if(female)stamp(side?11:10,2,".###.","#ltb#","#hhb#",".#hh#","..#b#","...#.");
+      if(back)stamp(2,2,"...######...","..#llhhhb#..",".#lhhhhlhb#.","#llhhhhhhhb#",
+        "#hhhhhhhhhb#","#hhhbhhhbhb#","#bhhhhhhhbb#","#bbhhbhhbbb#",".#bbhhbbbr#.","..#rbbrrr#..","...##rr##...",".....##.....");
+      else if(side)stamp(1,2,"...######....","..#llhhhh#...",".#llhhhhhb#..","#lhhhllhhhb#.",
+        "#hhlhhhhhhhb#","#bhhbbhhbhbb#",".#b...bhhhbb#","......#bh#bb#",".......#..#b#","..........##.");
+      else stamp(2,2,"...######...","..#llhhhb#..",".#llhhhhhb#.","#lhhhllhhhb#",
+        "#hhllhhhhhbb","#bhhhbbhhbb#","#bb..b#..bb#","#b#.......b#",".#........#.");
+      if(female)stamp(10,2,".###.","#ltb#","#hhb#",".#hh#","..#b#","...#.");
     }
     if(["hylian","kokiri","namekian","kai","zora"].includes(id)){
       if(!side)stamp(0,7,"##..","#ps#",".#sd","..##");
       stamp(side?9:12,7,"..##","#sp#","ds#.","##..");
     }
     switch(id){
-      case "human":stamp(x+1,6,".tttttttt.","tt......tt");break;
-      case "hylian":stamp(6,6,"tttt",".tw.","..t.");break;
-      case "kokiri":stamp(1,0,"..##....##","..#lh###l#","...#llhl#.",".###bhb#..","#llhhtttt#");break;
+      case "human":
+        if(!back)stamp(side?1:3,4,".llhhlhh.","lhhhhhhbb","hhbhbhhb#","bb.b.#b#.");
+        stamp(side?10:11,6,".tt#","to#.");
+        if(!side&&!back)stamp(4,14,"otttttto",".vwooov.","..voott.","..v..to.");
+        break;
+      case "hylian":if(!back)stamp(side?2:6,5,"tttt",".tw.","..t.");break;
+      case "kokiri":
+        stamp(1,0,"..##....##","..#lh###l#","...#llhl#.",".###bhb#..","#llhhtttt#");
+        if(!back)stamp(side?8:10,5,"..#a#.",".#ac#.","#acaat","..#t#.");
+        break;
       case "sheikah":stamp(2,5,".##########.","#ccctwwtccc#",".vvvcttcvvv.");if(!back)stamp(x+2,11,"vvvvvvvv",".ccttcc.");break;
-      case "gerudo":stamp(5,4,"..##..",".#tt#.","ttwwtt","..tt..");for(const a of side?[10]:[2,13])box(a,11,1,3,"t");break;
-      case "saiyan":case "kai":stamp(1,0,".#....#....#..",".##..#h#..#h#.","#lh##lhh##hh#.","#lhhlhhhhhhh##",".#hhhlhhhhhbb#","..#hhhhhbhhb#.");break;
-      case "android":stamp(10,6,".###.","#vtv#","#twt#","#vtv#",".###.");break;
-      case "namekian":for(const n of [4,9])stamp(n,2,"##.","#h#",".#h","..#");box(4,13,8,2,"w");break;
+      case "gerudo":if(!back)stamp(side?1:5,4,"..##..",".#tt#.","ttwwtt","..tt..");for(const a of side?[10]:[2,13])box(a,11,1,3,"t");break;
+      case "saiyan":stamp(1,0,".#....#....#..",".##..#h#..#h#.","#lh##lhh##hh#.","#lhhlhhhhhhh##",".#hhhlhhhhhbb#","..#hhhhhbhhb#.");break;
+      case "kai":stamp(3,0,"...####..##","..#llhh##h#",".#llhhhhl#.","#lhhhhhh#..","#hhhlhhhb#.");break;
+      case "android":stamp(side?8:11,6,".###.","#vtv#","#twt#","#vtv#",".###.");break;
+      case "namekian":
+        for(const n of side?[3,6]:[4,9])stamp(n,2,"##.","#l#",".#h","..#");
+        stamp(3,13,".wwwwwwww.","wwttttttww",".ovwwwvoo.");
+        break;
       case "majin":stamp(6,0,"..#####.",".#psssh#","#ps####.","#ss#....","#sd#....","ssd.....");break;
       case "arcosian":stamp(2,3,"..########..",".#wwllhhww#.","#wllhhhhhhw#","#whhhhhhbbw#",".#wbbbbbbw#.","..#wwwwww#..");break;
-      case "zora":stamp(4,1,"...####..","..#lhhh#.",".#lhhbb#.","#lhhbb#..","hhhttthh.","bbttwttbb");break;
+      case "zora":
+        if(back||side)stamp(side?9:5,5,".####.","#llhh#","#lhhb#",".#hhb#",".#hbb#","..#hb#","..#hb#","..#lb#",".#llhb#","#ll#bb#","###.##.");
+        if(!back)stamp(side?2:4,1,"...####..","..#lhhh#.",".#lhhbb#.","#lhhbb#..","hhhttthh.","bbttwttbb");
+        break;
       case "toad":stamp(0,2,"....########....","..##wwhhhhww##..",".#wwwhhllhhwww#.","#hhwwhhllhhwwhh#","#hhwwwhhhhwwwhh#","#bbwwwwwwwwwwbb#",".##############.");break;
       case "pianta":stamp(1,0,"..###....###..","##llh####hll##","#bhhhlhhlhhhb#","...#hhllhh#...","..#hb#tt#bh#..","..##.#tt#.##..");
-        if(!back)stamp(side?0:5,10,".####.","#ppssd#","#ssssd#",".####.");break;
+        if(!back)stamp(side?0:5,10,".####.","#ppssd#","#ssuud#",".####.");break;
       case "koopa":stamp(5,2,".###..","#lhh##",".#hhhb","..###.");if(!back)stamp(side?0:4,11,".pppppp.","#ssssssd","##dddd##");break;
+    }
+    if(longHair){
+      if(side)stamp(11,5,".###.","#lhb#","#hhb#","#hhb#","#bhb#",".#hb#",".#hb#",".#hb#",".#b#.","..#..");
+      if(back)stamp(5,7,".####.","#lhtth#","#bhhbh#",".#hhb#",".#lhb#",".#hhb#","..#hb#","..#b#.","...#..");
     }
     if(female && !side){
       stamp(11,7,".tt.","twt.",".t..");
@@ -157,13 +222,24 @@ window.CharacterArt=(()=>{
     }
     if(h!==32)return img;
     const vehicle=/_(bike|wheelie|surf|fish|ride)\.png/.test(src),width=vehicle?32:16;
+    // The overworld selects runs in three pose triplets. Walk and bike
+    // sheets instead put all three idle directions before the stride pairs.
+    const running=src.includes("_run"),fishing=src.includes("_fish"),item=src.includes("_item");
+    const paired=/_(surf|wheelie)/.test(src);
     for(let i=0;i<w/width;i++){
-      const fishing=src.includes("_fish"),item=src.includes("_item");
-      const dir=fishing?[2,1,0][Math.floor(i/4)]:/_(surf|wheelie)/.test(src)?Math.floor(i/2):
-        item?[0,1,2,0,0,0,2,2,2][i]:i<3?i:Math.floor((i-3)/2);
-      const step=i<3?0:i%2?1:-1;
+      let dir,step=0;
+      if(running){
+        dir=Math.floor(i/3);
+        step=[0,1,-1][i%3];
+      }else if(fishing)dir=[2,1,0][Math.floor(i/4)];
+      else if(paired)dir=Math.floor(i/2);
+      else if(item)dir=[0,1,2,0,0,0,2,2,2][i];
+      else {
+        dir=i<3?i:Math.floor((i-3)/2);
+        if(i>=3)step=i%2?1:-1;
+      }
       const x=i*width;
-      const f=figure(p,dir,step,item&&i>2?2:0);
+      const f=figure(p,dir,step,item&&i>2?2:0,running);
       if(fishing){
         // Invert rodFrame's casting offsets so the feet stay planted.
         const dx=i>=1&&i<=3?16:8,dy=i===5?15:i>=10?-1:7;

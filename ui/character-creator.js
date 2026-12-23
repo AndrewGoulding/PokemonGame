@@ -26,7 +26,11 @@ window.CharacterCreator=(()=>{
       label((Object.keys(REALM_RACES).indexOf(draft.race)+1)+" / 16",231,14,white,9,"right");
       box(6,26,89,115,"#232846");
       for(let i=0;i<6;i++)box(10+i*14,100,10,2,race.color);
+      // Keep the enlarged preview facing forward. Show the field scale
+      // beside it so details on the back and profile can be checked too.
       g.drawImage(CharacterArt.figure(draft),52,55,96,144);
+      g.drawImage(CharacterArt.figure(draft,2),17,148,32,48);
+      g.drawImage(CharacterArt.figure(draft,1),152,148,32,48);
       label(race.home,50,115,aqua,8,"center",85);
       label(race.elements.join(" / "),50,130,white,8,"center",85);
       rows.forEach(([title,k,opts],i)=>{
