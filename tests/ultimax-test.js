@@ -213,8 +213,8 @@ for (const element of U.elements) {
   const row = U.elements.map(target => U.effectiveness(element, [target]));
   assert.equal(U.effectiveness(element, ["Neutral"]), 1);
   assert.equal(U.effectiveness("Neutral", [element]), 1);
-  assert.equal(U.effectiveness(element, [element]), element === "Neutral" ? 1 : .5);
-  assert.equal(row.filter(n => n === 2).length, element === "Neutral" ? 0 : 2);
+  assert.equal(U.effectiveness(element, [element]), element === "Neutral" ? 1 : 2/3);
+  assert.equal(row.filter(n => n === 1.5).length, element === "Neutral" ? 0 : 2);
   for (const target of U.elements) {
     if (element === target) continue;
     assert.equal(U.effectiveness(element, [target]) * U.effectiveness(target, [element]), 1);
@@ -224,9 +224,9 @@ assert.deepEqual(a.elements, ["Grass","Venom"]);
 assert.deepEqual(moved.foes[0].elements, ["Water"]);
 assert.deepEqual(U.pokemon(Party.create("Dragonite",40)).elements, ["Air"]);
 assert.deepEqual(U.pokemon(Party.create("Geodude",40)).elements, ["Earth"]);
-assert.equal(U.effectiveness("Electric", ["Dragon","Flying"]), 2);
-assert.equal(U.effectiveness("Rock", ["Rock","Ground"]), .5);
-assert.equal(U.effectiveness("Water", ["Fire","Rock"]), 4);
+assert.equal(U.effectiveness("Electric", ["Dragon","Flying"]), 1.5);
+assert.equal(U.effectiveness("Rock", ["Rock","Ground"]), 2/3);
+assert.equal(U.effectiveness("Water", ["Fire","Rock"]), 2.25);
 assert.equal(U.effectiveness("Fire", ["Grass","Water"]), 1);
 for (const [race, data] of Object.entries(REALM_RACES)) {
   const member = U.hero({race, name:"Test"}, 100);
@@ -242,10 +242,46 @@ function dealt(move, types, actor = unit("", move)) {
 }
 assert.equal(dealt("Tackle", ["Ghost"]).damage, dealt("Tackle", []).damage);
 assert.equal(dealt("Karate Chop", ["Steel"]).damage, dealt("Karate Chop", []).damage);
-assert.equal(dealt("Thunderbolt", ["Dragon","Flying"]).damage, 2 * dealt("Thunderbolt", []).damage);
-assert.match(dealt("Sludge Bomb", ["Fairy"]).text, /2×/);
-assert.match(dealt("Dragon Pulse", ["Flying"]).text, /0\.5×/);
-assert.match(dealt("Shell Toss", ["Electric"], U.hero({race:"koopa",name:"Test"},40)).text, /2×/);
+assert.equal(dealt("Thunderbolt", ["Dragon","Flying"]).damage, Math.round(1.5 * dealt("Thunderbolt", []).damage));
+assert.match(dealt("Sludge Bomb", ["Fairy"]).text, /1\.5×/);
+assert.match(dealt("Dragon Pulse", ["Flying"]).text, /0\.67×/);
+assert.match(dealt("Shell Toss", ["Electric"], U.hero({race:"koopa",name:"Test"},40)).text, /1\.5×/);
 assert.equal(Damage.typeEffectiveness("Normal", ["Ghost"]), 0);
 assert.equal(Damage.typeEffectiveness("Electric", ["Dragon","Flying"]), 1);
+// Keep stats and random rolls identical while changing only elements.
+const bolt = unit("", "Thunderbolt");
+const baseBolt = dealt("Thunderbolt", [], bolt).damage;
+const electric = {...bolt, types:["Electric"]};
+for (const [types, factor] of [
+  [[], 1], [["Water"], 1.5], [["Water","Flying"], 2.25],
+  [["Electric"], 2/3], [["Ground","Psychic"], 4/9], [["Water","Ground"], 1]
+]) {
+  assert.equal(dealt("Thunderbolt", types, bolt).damage, Math.round(baseBolt * factor));
+  assert.equal(dealt("Thunderbolt", types, electric).damage, Math.round(baseBolt * 1.25 * factor));
+}
+// Check every element on a realm skill, including Neutral on a typeless fighter.
+for (const element of U.elements) {
+  const ability = {name:"Test Strike", element, kind:"phys", target:"one", power:80, mp:0};
+  const actor = {...hero, abilities:{[ability.name]:ability}};
+  const hit = types => dealt(ability.name, [], {...actor, types}).damage;
+  const offElement = element === "Neutral" ? ["Fire"] : [];
+  const matching = element === "Neutral" ? [] : [Object.keys(conversions).find(t => conversions[t] === element)];
+  assert.equal(hit(matching), Math.round(hit(offElement) * 1.25), element);
+}
+// A shared Ultimax element works even when the native types differ.
+const pulse = unit("", "Dragon Pulse");
+const basePulse = dealt("Dragon Pulse", [], pulse).damage;
+for (const types of [["Flying"], ["Water","Dragon"], ["Dragon","Flying"]]) {
+  assert.equal(dealt("Dragon Pulse", [], {...pulse, types}).damage, Math.round(basePulse * 1.25));
+}
+const koopa = U.hero({race:"koopa",name:"Test"},40);
+const shell = dealt("Shell Toss", [], {...koopa, types:["Water"]}).damage;
+assert.equal(dealt("Shell Toss", ["Electric"], koopa).damage, Math.round(shell * 1.875));
+function basic(actor) {
+  const battle = practice([actor]);
+  U.turn(battle,[attack]);
+  return training.hp - battle.foes[0].hp;
+}
+assert.equal(basic(hero), Math.round(1.25 * basic({...hero,types:["Fire"]})));
+assert.equal(dealt("Thunderbolt", [], {...electric,trait:"Adaptability"}).damage, Math.round(baseBolt * 1.5));
 console.log("Ultimax type conversions, element chart, live attacks and race skills passed");

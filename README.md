@@ -72,7 +72,7 @@ The **Party** screen shows each fighter’s elements. In battle, highlight an
 ability to see its element. The damage message shows the matchup multiplier
 when it differs from 1×. Moves that change type use their type at impact.
 
-| Attacking element | Pokémon types | Deals 2× to | Deals ½× to |
+| Attacking element | Pokémon types | Deals 1.5× to | Deals ⅔× to |
 | --- | --- | --- | --- |
 | Neutral | Normal, Fighting | — | — |
 | Fire | Fire | Grass, Steel | Fire, Water, Air |
@@ -89,9 +89,15 @@ when it differs from 1×. Moves that change type use their type at impact.
 | Dark | Ghost, Dark | Psychic, Venom | Dark, Steel, Light |
 
 All other matchups deal 1× damage, including Neutral against itself.
-Distinct defending elements multiply. Water hits Fire/Earth for 4×,
+A damaging attack matching either of the user’s elements earns a single
+**1.25× same-type attack bonus (STAB)**. This includes Neutral attacks by
+Neutral fighters. Adaptability doubles the bonus to 1.5×. Matching a weakness
+with STAB gives 1.875× damage before rounding.
+
+Distinct defending elements multiply. Water hits Fire/Earth for 2.25×,
+Water hits Grass/Electric for 4/9×,
 while Fire hits Grass/Water for 1×. Dragonite’s Dragon and Flying both
-become Air, so Electric hits it for 2× only once. Traits, items and other
+become Air, so Electric hits it for 1.5× only once. Traits, items and other
 battle effects still apply separately. Pokémon realm battles keep the original
 Pokémon type chart.
 

@@ -1,6 +1,6 @@
 "use strict";
 // Encounter state shared by moves and Traits. Native Pokémon records never enter this module.
-window.UltimaxEffects = ({ fighter, nativeType, effectiveness, encounters, boost, inflict, canHave, stat, act, pokemonAbility, pokemonStats }) => {
+window.UltimaxEffects = ({ fighter, nativeType, elementOf, effectiveness, encounters, boost, inflict, canHave, stat, act, pokemonAbility, pokemonStats }) => {
   const all = (b) => [...b.allies, ...b.foes].filter((f) => f.hp > 0);
   const team = (b, f) => (f.side === "ally" ? b.allies : b.foes);
   const friends = (b, f) => team(b, f).filter((x) => x !== f && x.hp);
@@ -385,6 +385,11 @@ window.UltimaxEffects = ({ fighter, nativeType, effectiveness, encounters, boost
     };
     const opts = {
       effectiveness,
+      // Check the live fighter after type changes, including Protean and Soak.
+      stab(type) {
+        if (!f.elements.includes(elementOf(type))) return 1;
+        return has(f, "Adaptability") ? 1.5 : 1.25;
+      },
       crit:
         !side["Lucky Chant"] &&
         ((has(f, "Merciless") && ["poison", "toxic"].includes(x.status)) || f.time.laser || b.rand() < crit),

@@ -104,8 +104,8 @@ window.Ultimax = (() => {
     const attack = elementOf(type);
     return pokemonElements(defenders).reduce((factor, defense) => {
       if (attack === "Neutral" || defense === "Neutral") return factor;
-      if (attack === defense || strengths[defense].includes(attack)) return factor / 2;
-      return strengths[attack].includes(defense) ? factor * 2 : factor;
+      if (attack === defense || strengths[defense].includes(attack)) return factor / 1.5;
+      return strengths[attack].includes(defense) ? factor * 1.5 : factor;
     }, 1);
   }
   // (The protection moves: what each does besides, to whoever touches the user.)
@@ -244,7 +244,7 @@ window.Ultimax = (() => {
     if(ready.length && b.rand()<0.5)return {act:"ability",ability:ready[0].name,target};
     return {act:"attack",target};
   }
-  const E=UltimaxEffects({fighter,nativeType,effectiveness,encounters,boost,inflict,canHave,stat,act,pokemonAbility,pokemonStats});
+  const E=UltimaxEffects({fighter,nativeType,elementOf,effectiveness,encounters,boost,inflict,canHave,stat,act,pokemonAbility,pokemonStats});
   function vacancy(b){
     if(b.over||!b.manualReserves||!up(b.reserve).length)return -1;
     return b.allies.findIndex(f=>!f.hp);
@@ -423,7 +423,7 @@ window.Ultimax = (() => {
       }
  const f = typeof t === "number" ? theirs[t] : t; return f && f.hp > 0 && theirs.includes(f) ? f : up(theirs)[0]; };
     const hitText = (f,res) => f.name + " takes " + (res.dmg || "no") + " damage!" +
-      (res.multiplier === 1 ? "" : " (" + res.multiplier + "×)");
+      (res.multiplier === 1 ? "" : " (" + Number(res.multiplier.toFixed(2)) + "×)");
     const struck = (f, res, text) => {
       say(text + hitText(f, res), { kind: "hit", side: f.side, i: ix(f), crit: res.crit });
       if (res.endured) say(f.name + " endured the hit!");

@@ -32,7 +32,7 @@
 //            flowerGiftAtk / flowerGiftSpD (1.5x Attack / Sp. Def: Flower Gift
 //            in the sun on that side), unnerved (the defender can't eat its
 //            resist Berry), battery (1.3x special power: an ally with Battery),
-//            effectiveness (optional matchup function for other battle systems),
+//            effectiveness and stab (optional functions for other battle systems),
 //            moveType (the move's type as the battle settled it),
 //            lastMoveFailed (Stomping Tantrum), statsLowered (Lash Out),
 //            hitIndex (Triple Axel's hit, from 0), powerSpot, steelySpirit,
@@ -465,6 +465,25 @@
     return eff;
   }
 
+  function pokemonStab(A, move) {
+    let stab = 1;
+    // (Terastallized: its Tera Type and its own types both count; Protean and
+    // Libero no longer change its type. A Tera Type it already had: 2x. Stellar:
+    // 2x for its own types, 1.2x for the rest.)
+    const ownTypes = A.terastallized ? A.teraBaseTypes || [] : [];
+    if (move.forceSTAB || A.hasType(move.type) || ownTypes.includes(move.type) || (!A.terastallized && (A.ability === "Protean" || A.ability === "Libero"))) stab = 1.5;
+    if (A.terastallized === "Stellar") stab = stab === 1.5 ? 2 : 4915 / 4096;
+    else if (A.terastallized === move.type && ownTypes.includes(move.type)) stab = 2;
+    const aab = window.ABILITIES[A.ability];
+    if (A.terastallized !== "Stellar" && aab && typeof aab.onModifySTAB === "function") {
+      try {
+        const s = aab.onModifySTAB({ pokemon: A }, stab, move);
+        if (typeof s === "number") stab = s;
+      } catch (e) { /* ignore */ }
+    }
+    return stab;
+  }
+
   function calc(attackerIn, defenderIn, moveName, field, opts) {
     field = field || {};
     opts = opts || {};
@@ -728,21 +747,7 @@
     const spreadTargets = opts.targets != null ? opts.targets
       : (["allAdjacentFoes", "allAdjacent"].includes(move.target) && field.isDoubles ? 2 : 1);
 
-    let stab = 1;
-    // (Terastallized: its Tera Type and its own types both count; Protean and
-    // Libero no longer change its type. A Tera Type it already had: 2x. Stellar:
-    // 2x for its own types, 1.2x for the rest.)
-    const ownTypes = A.terastallized ? A.teraBaseTypes || [] : [];
-    if (move.forceSTAB || A.hasType(move.type) || ownTypes.includes(move.type) || (!A.terastallized && (A.ability === "Protean" || A.ability === "Libero"))) stab = 1.5;
-    if (A.terastallized === "Stellar") stab = stab === 1.5 ? 2 : 4915 / 4096;
-    else if (A.terastallized === move.type && ownTypes.includes(move.type)) stab = 2;
-    const aab = window.ABILITIES[A.ability];
-    if (A.terastallized !== "Stellar" && aab && typeof aab.onModifySTAB === "function") {
-      try {
-        const s = aab.onModifySTAB({ pokemon: A }, stab, move);
-        if (typeof s === "number") stab = s;
-      } catch (e) { /* ignore */ }
-    }
+    const stab = opts.stab ? opts.stab(move.type) : pokemonStab(A, move);
 
     let weatherMult = 1;
     // (Legends: Z-A's Mega Sol: its moves as in the sun.)
@@ -765,10 +770,15 @@
       if (weatherMult !== 1) dmg = modify(dmg, weatherMult);
       if (crit) dmg = tr(dmg * 1.5);
       dmg = tr((dmg * (85 + i)) / 100);
-      if (stab !== 1) dmg = modify(dmg, stab);
-      let t = eff;
-      while (t >= 2) { dmg *= 2; t /= 2; }
-      while (t <= 0.5 && t > 0) { dmg = tr(dmg / 2); t *= 2; }
+      if (opts.effectiveness) {
+        // Ultimax uses fractional multipliers. Round once after both bonuses.
+        dmg = Math.round(dmg * stab * eff);
+      } else {
+        if (stab !== 1) dmg = modify(dmg, stab);
+        let t = eff;
+        while (t >= 2) { dmg *= 2; t /= 2; }
+        while (t <= 0.5 && t > 0) { dmg = tr(dmg / 2); t *= 2; }
+      }
       if (burned) dmg = modify(dmg, 0.5);
       dmg = applyChain(dmg, finalChain);
       rolls.push(Math.max(1, dmg));
