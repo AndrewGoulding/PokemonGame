@@ -867,6 +867,7 @@ window.ITEMS = {
   "tiny-mushroom": { name: "tiny-mushroom", category: "loot", effect: "A small and rare mushroom. It is quite popular among certain people." },
   "big-mushroom": { name: "big-mushroom", category: "loot", effect: "A large and rare mushroom. It is very popular among certain people." },
   "pearl": { name: "pearl", category: "loot", effect: "A somewhat-small pearl that sparkles in a pretty silver color. It can be sold cheaply." },
+  "big-nugget": { name: "big-nugget", category: "loot", effect: "A large nugget of pure gold. It can be sold at a high price." },
   "big-pearl": { name: "big-pearl", category: "loot", effect: "A quite-large pearl that sparkles in a pretty silver color. It can be sold at a high price." },
   "ss-ticket": { name: "ss-ticket", category: "key-items", effect: "The ticket required for sailing on the ship S.S. Anne. It has a drawing of the ship on it." },
   "gs-ball": { name: "gs-ball", category: "key-items", effect: "A mysterious Ball. (Pokémon Crystal's: Prof. Oak's, for Ilex Forest's shrine.)" },

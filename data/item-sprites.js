@@ -391,6 +391,7 @@ window.ITEM_SPRITES = {
   "normal-gem": "assets/sprites/items/gem/normal.png",
   "normal-tera-shard": "assets/sprites/items/other-item/normal-tera-shard.png",
   "normalium-z": "assets/sprites/items/z-crystal/normalium-z.png",
+  "big-nugget": "assets/sprites/items/valuable-item/big-nugget.png",
   "nugget": "assets/sprites/items/valuable-item/nugget.png",
   "oaks-parcel": "assets/sprites/items/key-item/oaks-parcel.png",
   "occa-berry": "assets/sprites/items/berry/occa.png",
