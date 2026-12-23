@@ -12,6 +12,7 @@ window.CharacterArt=(()=>{
     sheikah:["e1aa87","d9d9e7","434277","fa4c67"],
     majin:["f597c4","cb458b","583781","fbc442"],
     saiyan:["d99665","393249","9a3045","fbd075"],
+    dragonNamekian:["77b85b","356353","eee3c5","d7a33c"],
     namekian:["77b85b","356353","6e4294","eedca8"],
     android:["f5bb91","6196a8","344664","48eece"],
     arcosian:["ddd9f8","8960b9","50427d","69e6ff"],
@@ -40,8 +41,9 @@ window.CharacterArt=(()=>{
     return c;
   }
   function draw(p,dir,step,throwFrame,running){
-    const id=p.race||"human",female=p.body==="female",side=dir===2,back=dir===1;
-    const a=CharacterStyle.appearance(p),[base,crest,cloth,trim]=colors[id];
+    const race=p.race||"human",id=race==="dragonNamekian"?"namekian":race;
+    const female=p.body==="female",side=dir===2,back=dir===1;
+    const a=CharacterStyle.appearance(p),[base,crest,cloth,trim]=colors[race];
     const pick=(table,key,fallback)=>table[key]?.rgb||rgb(fallback);
     const skin=window.KalosActivities?.skin?.[a.skin]?.rgb||pick(CharacterStyle.SKIN,a.skin,base);
     const hair=window.KalosActivities?.hair?.[a.hair]?.rgb||pick(CharacterStyle.HAIR,a.hair,crest);

@@ -65,13 +65,22 @@ window.REALM_RACES = {
       {"level":5,"name":"Saiyan Pride","mp":2,"element":"Neutral","kind":"boost","target":"self","boosts":{"def":1,"spd":1}},
       {"level":8,"name":"Galick Gun","mp":9,"element":"Dark","kind":"magic","power":125,"target":"one"}
     ]},
-  namekian: {name:"Namekian", home:"Dragon World", color:"#48a028", elements:["Grass","Light"],
+  // Keep the original race key and growth curve for existing saves.
+  namekian: {name:"Warrior Clan Namekian", home:"Dragon World", color:"#48a028", elements:["Grass"],
     base:{"hp":34,"mp":13,"str":14,"def":12,"int":12,"wis":12,"spd":11}, growth:{"hp":5.8,"mp":2.2,"str":2.1,"def":1.8,"int":1.6,"wis":1.7,"spd":1.5},
     abilities:[
-      {"level":1,"name":"Demon Hand","mp":3,"element":"Neutral","kind":"phys","power":65,"target":"one"},
+      {"level":1,"name":"Demon Hand","mp":3,"element":"Grass","kind":"phys","power":65,"target":"one"},
       {"level":2,"name":"Namekian Healing","mp":4,"element":"Grass","kind":"heal","power":[30,40],"target":"ally"},
       {"level":4,"name":"Weighted Cape","mp":2,"element":"Neutral","kind":"boost","target":"self","boosts":{"def":1,"spd":1}},
       {"level":6,"name":"Evil Containment Wave","mp":4,"element":"Psychic","kind":"status","status":"paralysis","chance":0.6,"target":"one"}
+    ]},
+  dragonNamekian: {name:"Dragon Clan Namekian", home:"Dragon World", color:"#e8c86c", elements:["Light"],
+    base:{"hp":30,"mp":18,"str":9,"def":10,"int":15,"wis":16,"spd":10}, growth:{"hp":5,"mp":3,"str":1.2,"def":1.5,"int":2.2,"wis":2.4,"spd":1.4},
+    abilities:[
+      {"level":1,"name":"Radiant Pulse","mp":3,"element":"Light","kind":"magic","power":65,"target":"one"},
+      {"level":2,"name":"Namekian Healing","mp":4,"element":"Light","kind":"heal","power":[30,40],"target":"ally"},
+      {"level":4,"name":"Sacred Focus","mp":2,"element":"Light","kind":"boost","target":"self","boosts":{"int":1,"will":1}},
+      {"level":6,"name":"Healing Light","mp":8,"element":"Light","kind":"heal","power":[18,24],"target":"party"}
     ]},
   android: {name:"Android", home:"Dragon World", color:"#7888a0", elements:["Steel"],
     base:{"hp":34,"mp":16,"str":16,"def":15,"int":8,"wis":12,"spd":11}, growth:{"hp":5.6,"mp":2.8,"str":2.4,"def":2.2,"int":1.1,"wis":1.7,"spd":1.5},

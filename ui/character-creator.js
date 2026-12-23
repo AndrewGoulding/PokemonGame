@@ -23,7 +23,8 @@ window.CharacterCreator=(()=>{
       const race=REALM_RACES[draft.race];
       box(0,0,240,192,navy);box(0,0,240,21,"#302d4e");box(0,20,240,1,"#f9737c");
       label(player?"CHANGE LOOK":"CREATE CHARACTER",8,14,gold,10);
-      label((Object.keys(REALM_RACES).indexOf(draft.race)+1)+" / 16",231,14,white,9,"right");
+      const races=Object.keys(REALM_RACES);
+      label((races.indexOf(draft.race)+1)+" / "+races.length,231,14,white,9,"right");
       box(6,26,89,115,"#232846");
       for(let i=0;i<6;i++)box(10+i*14,100,10,2,race.color);
       // Keep the enlarged preview facing forward. Show the field scale
@@ -37,7 +38,11 @@ window.CharacterCreator=(()=>{
         const y=26+i*23,active=!review&&i===row,key=owner(k)[k];
         box(100,y,134,21,active?gold:"#292d4d");
         label(title,106,y+13,active?navy:aqua,8);
-        label(key==="original"?"Default":opts[key].name,190,y+14,active?navy:white,9,"center",64);
+        const value=key==="original"?"Default":opts[key].name;
+        if(k==="race" && value.endsWith(" Namekian")){
+          label(value.slice(0,value.lastIndexOf(" ")),190,y+9,active?navy:white,8,"center",64);
+          label("Namekian",190,y+18,active?navy:white,8,"center",64);
+        }else label(value,190,y+14,active?navy:white,9,"center",64);
         if(active){label("‹",151,y+14,navy,12);label("›",224,y+14,navy,12);}
       });
       box(6,145,228,21,"#2a2e50");

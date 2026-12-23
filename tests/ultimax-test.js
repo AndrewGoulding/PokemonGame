@@ -61,7 +61,15 @@ const roster=UltimaxScreen.roster(player);
 assert.equal(roster.length,7);
 assert.equal(roster[0].race,"Human");
 assert(!roster.some(f=>f.key==="partner"));
-assert.equal(Object.keys(REALM_RACES).length,16);
+assert.equal(Object.keys(REALM_RACES).length,17);
+const warrior=U.hero({race:"namekian"},25), dragon=U.hero({race:"dragonNamekian"},25);
+assert.equal(warrior.race,"Warrior Clan Namekian");
+assert.equal(dragon.race,"Dragon Clan Namekian");
+assert.deepEqual(warrior.elements,["Grass"]);
+assert.deepEqual(dragon.elements,["Light"]);
+assert(warrior.str>dragon.str && warrior.def>dragon.def);
+assert(dragon.int>warrior.int && dragon.will>warrior.will);
+for(const clan of [warrior,dragon]) assert.equal(Object.values(clan.abilities)[0].element, clan.elements[0]);
 for(const [race,profile] of Object.entries(REALM_RACES)){
   const saved=Player.load({...JSON.parse(Player.serialize(player)),race,body:"female",realms:{formation:["partner","player"]}}).player;
   assert.equal(saved.body,"female");

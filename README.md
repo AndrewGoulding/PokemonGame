@@ -18,6 +18,11 @@ your Ultimax stats, resource and techniques. Body type and colors are
 cosmetic. Older saves without a race start as Human and keep their original
 trainer artwork until you confirm a new look.
 
+The creator offers two Namekian clans. **Warrior Clan Namekians** use Grass
+and favor physical combat. **Dragon Clan Namekians** use Light and specialize
+in magic and healing. Existing Namekian saves start in the Warrior Clan.
+Use **Change Look** at the Time Machine to switch clans.
+
 The hub uses the Pokémon overworld controls and Start menu. Stand below a
 doorway, face up and press A.
 The left portal returns you to the Time Machine beside Pallet Town.
