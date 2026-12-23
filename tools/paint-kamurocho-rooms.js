@@ -147,7 +147,20 @@ module.exports=function paintRooms(venues){
             for(let i=0;i<6;i++)dot(12+i*7,8+i*5%17,2,pick(i));
           }else for(let i=0;i<6;i++)for(const a of [5,21])frame(7+i*6,a,6,6,white);
           break;
-        case "games":case "crane":case "phones":case "speakers":case "tv":case "jukebox":case "decks":
+        case "crane":
+          frame(0,-6,w,22,"#39335c","#ff6796");
+          box(3,-3,w-6,13,"#6adedf");
+          box(5,-2,w-10,11,"#33558b");
+          box(22,-3,3,5,white);
+          for(const a of [19,26])box(a,1,2,4,white);
+          for(const a of [9,17,29,37]){
+            const c=a===17||a===37?"#ff91b6":"#ffcc69";
+            box(a-2,6,5,4,c);
+            for(const d of [-2,1]){box(a+d,5,2,2,c);box(a+d,7,1,1,ink);}
+          }
+          box(5,11,13,3,ink);box(34,11,6,2,white);
+          break;
+        case "games":case "phones":case "speakers":case "tv":case "jukebox":case "decks":
           for(let a=0;a<w;a+=item==="tv"?w:16){
             const size=item==="tv"?w:16;
             frame(a,-6,size,22,ink,accent);

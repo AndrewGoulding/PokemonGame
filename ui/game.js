@@ -3534,6 +3534,16 @@
   async function realmEvent(script, ev) {
     if (script==="enter:RD_07") return kameVisit();
     const r = player.realms;
+    if (script === "Kamurocho_Play") {
+      const venue=KAMUROCHO.venues[player.location.map];
+      if(ev.person?.text)await say(ev.person.text);
+      clearMenu();Screen.say("");
+      const rhythm=["karaoke","disco"].includes(venue.activity);
+      if(rhythm)music(null);
+      try { await KamurochoArcade.play($("#overlay-full"),player,venue.activity); }
+      finally { if(rhythm)music(WORLD_MAPS[player.location.map].music); }
+      return persist();
+    }
     if (script === "Kamurocho_Collection") {
       await KamurochoStory.collect(player,say,multichoice);
       return persist();

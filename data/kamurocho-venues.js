@@ -33,7 +33,7 @@ window.KamurochoVenues=({city,blocks,names,district,serena})=>{
   const guide={
     1:["circuit","POCKET CIRCUIT","e94143","man","See that banked turn? A lighter car can fly right off the outside rail."],
     2:["market","M STORE","24b59a","clerk","Today's papers are by the register. Half the front page is real estate."],
-    3:["cages","YOSHIDA","2981b8","man","Watch the pitcher's arm. Swing when it starts to come down."],
+    3:["cages","YOSHIDA","2981b8","man","Watch the curve. Swing when the ball reaches the plate."],
     5:["dance","MAHARAJA","dc429b","beauty","The DJ saves the best records for the last train crowd."],
     6:["grill","KANRAI","c84138","chef","Hear that sizzle? Give the beef one more turn."],
     7:["pool","VINCENT","29836c","gentleman","The green table by the wall rolls a little to the left."],
@@ -56,7 +56,7 @@ window.KamurochoVenues=({city,blocks,names,district,serena})=>{
     25:["pharmacy","KOTOBUKI","209c9d","clerk","The tonics are on the left. Read the label before you take one."],
     26:["diner","SMILE BURGER","ea6332","clerk","Fresh fries coming up. You can smell them from the boulevard."],
     27:["shrine","拝殿","b53531","old_man_1","Two bows, two claps, then one last bow. Take your time."],
-    28:["arcade","SEGA • NAKAMICHI","7941cf","woman_1","The claw drifts a little. Aim just to the right of the prize."],
+    28:["arcade","SEGA • NAKAMICHI","7941cf","woman_1","Aim for the middle of the toy. We have six different ones to collect."],
     29:["pub","YORONOTAKI","bd5d2a","man","The regulars leave their names on the bottles behind the counter."],
     30:["pawn","EBISU","267a83","clerk","People bring in watches at the end of the month and buy them back on payday."],
     31:["mahjong","ORCHID PALACE","9b4679","gentleman","We just finished the south round. Time to shuffle the tiles."],
@@ -82,7 +82,8 @@ window.KamurochoVenues=({city,blocks,names,district,serena})=>{
     if(id===22)continue;
     const [kind,title,accent,sprite,text]=guide[id];
     const layout=plans[kind];
-    Object.assign(venue,{kind,title,accent,layout});
+    const activity=({arcade:"ufo",lanes:"bowling",dance:"disco",karaoke:"karaoke",cages:"batting"})[kind];
+    Object.assign(venue,{kind,title,accent,layout,activity});
     const m=district(inside.map,names[id],15,10,["arcade","dance","karaoke","circuit"].includes(kind)?"mus_game_corner":"mus_celadon");
     m.fixedCamera=true;m.top=false;
     for(let y=3;y<=8;y++)for(let x=1;x<=13;x++)m.collision[y*15+x]=0;
@@ -91,7 +92,14 @@ window.KamurochoVenues=({city,blocks,names,district,serena})=>{
     const [x,y]=({circuit:[10,5],lanes:[9,7],cages:[9,7],ring:[3,6],office:[5,4],mahjong:[5,4],shrine:[4,4],
       sushi:[6,4],noodles:[5,4],pub:[5,4],department:[3,7]})[kind]||[4,4];
     m.people.push({id:1,localId:"HOST_"+id,sprite,width:16,height:32,frames:9,x,y,
-      movement:"face_down",rangeX:0,rangeY:0,script:"Kamurocho_Read",text,flag:null});
+      movement:"face_down",rangeX:0,rangeY:0,script:activity?"Kamurocho_Play":"Kamurocho_Read",text,flag:null});
+    if(activity)for(const [a,b,w,h,item] of layout){
+      if(!["crane","lane","decks","tv","cage"].includes(item))continue;
+      for(let j=b;j<b+h;j++)for(let i=a;i<a+w;i++){
+        if([-15,15,-1,1].some(d=>!m.collision[j*15+i+d] && j*15+i+d!==y*15+x))
+          m.signs.push({x:i,y:j,script:"Kamurocho_Play"});
+      }
+    }
   }
   return venues;
 };

@@ -19,6 +19,7 @@ window.Realms = (() => {
       dp:balance(raw?.dp),yen:balance(raw?.yen)};
     if(Array.isArray(raw?.formation))result.formation=[...new Set(raw.formation.filter(k=>typeof k==="string" && k!=="partner" && k.length<=48))].slice(0,8);
     if(raw?.debtCollected===true)result.debtCollected=true;
+    if(raw?.arcade)result.arcade=KamurochoGames.restore(raw.arcade);
     if(raw?.visited)result.visited=true;
     if(raw?.returnTo && WORLD_MAPS[raw.returnTo.map] && !WORLD_MAPS[raw.returnTo.map].realm)
       result.returnTo={map:raw.returnTo.map,x:raw.returnTo.x|0,y:raw.returnTo.y|0,facing:raw.returnTo.facing};

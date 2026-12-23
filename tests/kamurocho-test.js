@@ -22,9 +22,17 @@ assert(!Realms.enter(p,"kamurocho"));
 assert(Realms.enter(p,"hub"));
 assert(Realms.enter(p,"kamurocho"));
 assert(!Realms.enter(p,"duel"));
+assert.equal(p.realms.arcade,undefined);
+p.realms.arcade=KamurochoGames.restore({best:{champion:92},shelf:{Nova:2}});
+assert.deepEqual(Player.load(JSON.parse(Player.serialize(p))).player.realms.arcade,p.realms.arcade);
 const venues=Object.values(KAMUROCHO.venues);
 assert.equal(venues.length,37);
-for(const {id,inside,outside} of venues){
+for(const {id,inside,outside,activity} of venues){
+  const room=WORLD_MAPS[inside.map];
+  if(activity){
+    assert(room.signs.some(s=>s.script==="Kamurocho_Play"));
+    assert(room.people.some(s=>s.script==="Kamurocho_Play"));
+  }
   const [dx,dy]=World.DIRS[outside.facing];
   const door=World.signAt(outside.map,outside.x-dx,outside.y-dy);
   assert.equal(door.destination,inside.map);

@@ -46,8 +46,21 @@ your progress. This installment ends before the handoff to Toko Credit.
 Face the street door of any of the 37 named venues and press A to go
 inside. For example, on Tenkaichi Street, face left at the door beside
 the red Serena sign. Talk to the staff with A. To leave, stand on the
-exit mat facing down and press A. The venues are open for exploration
-and conversation. Purchases and minigames are not implemented yet.
+exit mat facing down and press A. Purchases are not implemented yet.
+
+#### Kamurocho minigames
+
+Talk to the host or face the equipment and press **A**. All five games
+are free. Use **Start** to pause or resume and **B** to leave. Save normally
+to keep personal bests and your collection of plush toys.
+
+| Venue | How to play |
+| --- | --- |
+| Both SEGA arcades | Face the claw machine on the right. Tap A to lock the horizontal position, then A to set the depth. Both locations share a six-toy collection. |
+| Mach Bowl | Use left/right to aim and up/down for hook. Press A to start the power meter and A again to roll. Play ten frames with strike and spare bonuses. |
+| Heroine Karaoke | Choose one of three songs with left/right. Press the indicated direction or A when the note reaches the ring. |
+| Maharaja | Move onto the gold tile with the direction buttons and tap A on the beat as the two squares meet. |
+| Yoshida Batting Center | Swing with A as each of ten pitches crosses the plate. |
 
 ### Duel Monsters
 
