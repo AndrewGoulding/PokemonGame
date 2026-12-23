@@ -158,7 +158,6 @@
       shuffle(d, d.players[p].deck);
     }
     Object.assign(d, API);
-    if (opts.skillContext) d.skills = window.DuelAbilities(d, opts.skillContext);
     d.pendingEquipLoss = []; d.pendingEvents = []; d.resolving = 0;
     return d;
   }

@@ -1279,7 +1279,7 @@
   async function open(opts) {
     const DM = DMon();
     st = { opts, cur: { r: 0, i: 0 }, lp: [8000, 8000], cursorOn: false, blink: false, menu: null, message: null, detail: null, detailTop: 0, list: null, pick: null };
-    const duel = DM.create({ skillContext:opts.skillContext, decks: [opts.deck, opts.foe.deck], controllers: [human, DM.ai()], names: [opts.you || "You", opts.foe.name], onEvent });
+    const duel = DM.create({ decks: [opts.deck, opts.foe.deck], controllers: [human, DM.ai()], names: [opts.you || "You", opts.foe.name], onEvent });
     st.duel = duel;
     canvas.classList.remove("hidden");
     paint();

@@ -4208,8 +4208,7 @@
         items.splice(0,items.length,
           {key:"trunk",label:"Trunk",help:"View your cards and edit your decks."},
           {key:"dominoMap",label:"Map",help:"View the Domino City map."},
-          {key:"catalog",label:"Card Catalog",help:"Browse the card collection."},
-          {key:"millennium",label:"Millennium Items",help:"Check item abilities and holders."},cardItem,
+          {key:"catalog",label:"Card Catalog",help:"Browse the card collection."},cardItem,
           {key:"save",label:"Save"},{key:"option",label:"Option"});
       }
       for (const it of items) it.help = it.help || START_HELP[it.key];
@@ -4238,7 +4237,7 @@
       if (v === "realmHub") return returnToHub();
       if (v === "kamurochoMap") return kamurochoMap();
       if (v === "dominoMap") return dominoMap({viewOnly:true});
-      if (v==="trunk" || v==="catalog" || v==="millennium") return duelActivity(v);
+      if (v==="trunk" || v==="catalog") return duelActivity(v);
       if (v === "dexnav") {
         const result = await DexNavScreen.open($("#overlay"), player, dexNavBlock());
         if (result?.group === DexNav.FISHING) fieldAction = () => fish(result);

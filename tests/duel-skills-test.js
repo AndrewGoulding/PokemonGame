@@ -22,6 +22,7 @@ function duel(id,opponent) {
   try {
     if (!s.item) S.loadout=(r,p)=>p==="player"?[id]:loadout(r,p);
     d=D.create({decks:[[],[]],controllers:[choose,choose],rng:()=>0.75,skillContext:{realm,opponent,skill:id}});
+    d.skills=DuelAbilities(d,d.opts.skillContext);
   } finally { S.loadout=loadout; }
   d.phase="main1";
   assert(d.skills.has(0,id));
@@ -60,10 +61,14 @@ async function test(){
   assert.deepEqual(S.loadout(saved,"player","dark"),["puzzle"]);
   assert.deepEqual(S.loadout(saved,"yugi"),[]);
   const live=D.create({decks:[[],[]],controllers:[choose,choose],skillContext:{realm:saved,opponent:"yugi",skill:"dark"}});
-  assert(live.skills.has(0,"puzzle"));
-  for (const skill of S.regular) {
-    assert(!live.skills.has(0,skill.id));
-    assert(!live.skills.has(1,skill.id));
+  assert.equal(live.skills,undefined);
+  assert.equal(S.holder(saved,"puzzle"),"player");
+  for (const item of S.items) {
+    for (const holder of ["player",item.owner]) {
+      const realm={itemHolders:{[item.id]:holder}};
+      const match=D.create({decks:[[],[]],controllers:[choose,choose],skillContext:{realm,opponent:item.owner}});
+      assert.equal(match.skills,undefined);
+    }
   }
   for(const lp of [6001,6000,5999]) {
     const d=duel("puzzle","yugi");
@@ -283,12 +288,6 @@ async function test(){
     DuelClub.prepare(p.realms);
     p.realms.decks[0].main=DuelClub.duelDeck(YUGIOH_DUELISTS.joey.deck);
     const canvas={classList:{add(){},remove(){}},getContext:()=>({save(){},setTransform(){},restore(){}})};
-    const labels=[], keys=["down","up","b"];
-    Object.assign(canvas,{getContext:()=>({save(){},setTransform(){},restore(){},scale(){},fillRect(){},fillText:t=>labels.push(t)})});
-    global.GbaMenus={keys:select=>select(keys.shift())};
-    await RealmScreen.open(canvas,p,"millennium");
-    assert(labels.includes("Holder  •  Yugi") && labels.includes("Holder  •  Pegasus"));
-    assert(!labels.includes("Duel Skills"));
     const count=()=>Object.values(p.realms.trunk).reduce((n,v)=>n+v,0);
     const before=count();
     const messages=[];
@@ -298,7 +297,7 @@ async function test(){
     global.TrunkScreen={close(){}};
     for(const winner of [1,null,0,0]){
       global.DuelScreen={open:({skillContext})=>{
-        assert.equal(skillContext.opponent,"yugi");
+        assert.equal(skillContext,undefined);
         return {winner,reason:"lp"};
       },close(){}};
       await RealmScreen.open(canvas,p,"match",YUGIOH_DUELISTS.yugi);

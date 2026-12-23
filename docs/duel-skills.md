@@ -1,6 +1,6 @@
 # Duel skills
 
-Regular duel skills are disabled for players and NPCs. Saved unlocks and deck selections are retained. [Millennium Item abilities](#seven-millennium-item-abilities) remain active.
+Regular skills and Millennium Item abilities are disabled for players and NPCs. Saves retain unlocks, deck selections and item ownership. The effects below are archived for reference.
 
 ## Archived regular skills
 
@@ -112,7 +112,7 @@ This skill has no duelist assigned, so you cannot learn it by winning a duel.
 
 ## Seven Millennium Item abilities
 
-These abilities follow the items. The table shows each initial holder.
+The table shows each initial holder.
 
 | Item | Initial holder | Effect |
 | --- | --- | --- |
