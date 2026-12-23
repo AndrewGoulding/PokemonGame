@@ -160,7 +160,7 @@ window.KamurochoStory=(()=>{
         "Kiryu: My family runs this part of Kamurocho. If you were regulars, you’d know better than to do anything stupid here.",
         "Yocchan: Excuse you!? Where’s a piece of yakuza trash get off lecturing us!?"]);
       const foes=[Ultimax.yakuza("Yocchan",1,"grunt_purple"),Ultimax.yakuza("Kenji-kun",1,"biker")];
-      if(!await fight(foes)){
+      if(!await fight(foes,["kiryu","nishiki"])){
         await move("player","walk_down",...steps(5,"fast_left"),"face_right");
         return;
       }
@@ -227,7 +227,7 @@ window.KamurochoStory=(()=>{
     if(player.realms.metNishiki)await move("player","walk_down","walk_down");
   }
   function companion(player,map){
-    return player.realms.metNishiki && WORLD_MAPS[map]?.realm==="kamurocho" ? KAMUROCHO.cast.kiryu.look : null;
+    return UltimaxParty.companions(player.realms).includes("kiryu") && WORLD_MAPS[map]?.realm==="kamurocho" ? KAMUROCHO.cast.kiryu.look : null;
   }
   function talk(say,r){
     return say(searching(r)?"Help the student\nCheck the red marker on the map.":"Pink Street");

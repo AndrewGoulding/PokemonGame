@@ -169,7 +169,8 @@ assert(!KamurochoStory.companion(restored,"PalletTown"));
         if(page.startsWith("Meek Student: Um"))assert(won&&actors.player.x===actors.student.x-1);
         lines.push(page);
       }
-    },foes=>{
+    },(foes,joining)=>{
+      assert.deepEqual(joining,["kiryu","nishiki"]);
       assert(actors.kiryu&&actors.nishiki);
       assert(actors.yocchan.x<actors.player.x&&actors.player.x<actors.student.x);
       assert.deepEqual(foes.map(f=>f.name),["Yocchan","Kenji-kun"]);

@@ -3593,7 +3593,7 @@
       await say(pages);
       await ultimaxLevels(loot.levels);
     }
-    if(options?.rescue)return !!loot;
+    if(options?.joining)return !!loot;
     return persist();
   }
 
@@ -3675,7 +3675,7 @@
       return persist();
     }
     if (script === "Kamurocho_Nishiki") {
-      await KamurochoStory.findNishiki(player,say,foes=>streetFight(foes,{rescue:true}));
+      await KamurochoStory.findNishiki(player,say,(foes,joining)=>streetFight(foes,{joining}));
       return persist();
     }
     if (script === "Kamurocho_Collection") {
@@ -14235,8 +14235,8 @@
         follower: (map) => {
           if(!["hub","kamurocho"].includes(WORLD_MAPS[map]?.realm))return follower.look(map);
           return UltimaxParty.roster(player).slice(0,4).filter(f=>f.key!=="player").map(f=>
-            KAMUROCHO.cast[f.key]?.look??{...follower.look(map,f.record),member:f.record}
-          ).filter(d=>d.sprite);
+            f.record?{...follower.look(map,f.record),member:f.record}:UltimaxParty.look(f.key)
+          ).filter(d=>d?.sprite);
         }, headbuttTree: (map, x, y) => johtoField.headbuttTree(map, x, y),
         diveHere: (avatar) => diveHere(avatar),
         canSurf: () => !!FieldMoves.user(player, "Surf"), strength: () => strengthOn, boulderPushed: (map, def) => window.UnovaRecords?.boulder(player, map, def.localId || def.id),

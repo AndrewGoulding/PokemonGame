@@ -51,3 +51,4 @@
 .um-pc aside img { height:28cqh; width:100%; image-rendering:pixelated; object-fit:contain; }
 .um-pc aside h4 { color:#77f1e7; margin:2cqh 0; }
 .um-pc footer { font-size:4.2cqh; justify-content:center; }
+.um-returns section { grid-template-rows:repeat(8,1fr); }

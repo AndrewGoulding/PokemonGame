@@ -17,7 +17,58 @@ window.UltimaxScreen=(()=>{
     if(player.realms.area==="kamurocho")KamurochoStreets.equip(player.realms,team.find(f=>f.key==="player"));
     return team;
   }
+  // Shared by story battles and peaceful recruitment. The caller decides
+  // when the proposed lineup becomes permanent.
+  async function chooseJoin(scene,p,keys,battle=false){
+    const P=UltimaxParty;
+    const {candidates,needed,names}=P.planJoin(p,keys);
+    if(!needed)return P.prepareJoin(p,keys,new Set());
+    const marked=new Set();
+    let at=0;
+    function draw(){
+      const ready=marked.size===needed;
+      const rows=candidates.map((f,i)=>
+        '<div class="um-row '+(at===i?"chosen":"")+'"><b>'+
+        (marked.has(f.key)?"✓ ":"")+esc(f.name)+'</b><span>Lv '+f.lv+'</span></div>'
+      ).join("");
+      const f=candidates[at],m=f?.record;
+      const box=m?p.boxes.findIndex(b=>b.includes(m)):-1;
+      const origin=m?(box<0?"Party #"+(p.party.indexOf(m)+1):p.boxNames[box]+" #"+(p.boxes[box].indexOf(m)+1)):"Companion";
+      const preview=f?'<img src="'+esc(m?Screen.spriteUrl(m.species,Party.form(m),false,m.shiny):picture(f))+'" alt=""><div>'+esc(origin)+'</div>':"";
+      const label=candidates.every(t=>t.record)?"Pokémon":needed===1?"member":"members";
+      scene.innerHTML='<div class="um um-pc um-returns"><header>Send to Realm PC<span>'+marked.size+' / '+needed+'</span></header>'+
+        '<section>'+rows+'<div class="um-row '+(at===candidates.length?"chosen":"")+'">'+(ready?(battle?"Confirm and fight":"Confirm"):"Choose "+(needed-marked.size)+" more")+'</div></section>'+
+        '<aside>'+preview+'<h4>Make room for '+esc(names.join(" and "))+'</h4><div>'+
+        (f?"Choose "+needed+" "+label+" to send back.":"Send back "+candidates.filter(t=>marked.has(t.key)).map(t=>esc(t.name)).join(" and ")+(battle?" if you win?":"?"))+
+        '</div></aside><footer>↑ ↓ Move　A '+(f?"Mark / unmark":"Confirm")+'　B '+(f?"Cancel":"Revise")+'</footer></div>';
+    }
+    draw();
+    return GbaMenus.keys((k,e)=>{
+      const ready=marked.size===needed;
+      if(k==="b"){
+        if(at!==candidates.length)return null;
+        at=0;
+      }else if(k==="up"||k==="down"){
+        const count=candidates.length+Number(ready);
+        at=(at+delta[k]+count)%count;
+      }else if(k==="a"&&!e.repeat){
+        if(at===candidates.length)return P.prepareJoin(p,keys,marked);
+        const id=candidates[at].key;
+        if(marked.has(id))marked.delete(id);
+        else if(!ready){
+          marked.add(id);
+          if(marked.size===needed)at=candidates.length;
+        }
+      }else return;
+      GbaMenus.se();draw();
+    });
+  }
   async function street(scene,player,opponents,options){
+    if(options?.joining){
+      const join=await chooseJoin(scene,player,options.joining,true);
+      if(!join)return null;
+      options={join};
+    }
     const team=await party(player,options),K=KamurochoStreets,r=player.realms;
     const foes=opponents||K.opponents(team);
     const b=U.create(team,foes);
@@ -25,10 +76,11 @@ window.UltimaxScreen=(()=>{
     const result=await battle(scene,b,r);
     // Until they join, the two guests cannot be revived at a restaurant.
     // A failed attempt only carries injuries over for the regular party.
-    if(options?.rescue&&result!=="won"){
-      const regular=f=>f.key==="player"||f.record;
+    if(options?.join&&result!=="won"){
+      const regular=f=>!options.join.incoming.includes(f.key);
       UltimaxParty.finish(player,team.filter(regular),{allies:b.allies.filter(regular),reserve:b.reserve.filter(regular)});
     }else UltimaxParty.finish(player,team,b);
+    if(result==="won"&&options?.join)UltimaxParty.commitJoin(player,options.join);
     const loot=K.reward(r,result,foes);
     if(loot)Object.assign(loot,UltimaxParty.award(player,team,foes));
     return loot;
@@ -51,24 +103,32 @@ window.UltimaxScreen=(()=>{
     g.restore();
   }
   function pc(scene,p){
-    const P=UltimaxParty,limit=P.capacity(p.realms);
+    const P=UltimaxParty;
     const sources=[{name:"Party",list:p.party},...p.boxes.map((box,i)=>({name:p.boxNames[i],list:box.filter(Boolean)})).filter(s=>s.list.length)];
+    const companions=P.companions(p.realms,true).map(key=>P.character(p,key));
+    if(companions.length)sources.push({name:"Allies",list:companions});
     let source=0,at=0;
     function draw(note){
       const chosen=P.selected(p),{name,list}=sources[source],m=list[at];
+      const limit=P.capacity(p.realms),allies=P.companions(p.realms);
+      const guest=list===companions;
+      const index=record=>guest?allies.indexOf(record?.key):chosen.indexOf(record);
       const start=Math.floor(at/6)*6;
       const rows=list.slice(start,start+6).map((record,i)=>{
-        const n=chosen.indexOf(record);
+        const n=index(record);
         return '<div class="um-row '+(at===start+i?"chosen":"")+'"><b>'+
-          (n<0?"":n>=limit?"○ ":"✓ ")+esc(Party.displayNameOrEgg(record))+'</b><span>'+
-          (record.egg?"":"Lv "+record.level)+'</span></div>';
+          (n<0?"":!guest&&n>=limit?"○ ":"✓ ")+esc(guest?record.name:Party.displayNameOrEgg(record))+'</b><span>'+
+          (record.egg?"":"Lv "+(guest?record.lv:record.level))+'</span></div>';
       }).join("");
-      const slot=chosen.indexOf(m);
-      const status=slot>=limit?"Waiting for a slot":slot>=0?"Selected":!m?"No Pokémon":!Party.canFight(m)?"Unavailable":chosen.length>=limit?"Team full":"Available";
-      const preview=m&&!m.egg?'<img src="'+esc(Screen.spriteUrl(m.species,m.form,false,m.shiny))+'" alt="">':"";
-      scene.innerHTML='<div class="um um-pc"><header>REALM PC<span>Pokémon '+Math.min(limit,chosen.length)+' / '+limit+'</span></header>'+
+      const slot=index(m);
+      const status=!guest&&slot>=limit?"Waiting for a slot":slot>=0?"Selected":!m?"No Pokémon":!guest&&!Party.canFight(m)?"Unavailable":chosen.length>=limit?"Team full":"Available";
+      const preview=m&&!m.egg?'<img src="'+esc(guest?picture(m):Screen.spriteUrl(m.species,Party.form(m),false,m.shiny))+'" alt="">':"";
+      const count=guest?"Allies "+allies.length+" / "+companions.length:"Pokémon "+Math.min(limit,chosen.length)+" / "+limit;
+      const summary=guest?(companions.filter(f=>allies.includes(f.key)).map(f=>esc(f.name)).join(" · ")||"No allies selected"):
+        (chosen.map((mon,i)=>esc(Party.displayName(mon))+(i>=limit?" (waiting)":"")).join(" · ")||"No Pokémon selected");
+      scene.innerHTML='<div class="um um-pc"><header>REALM PC<span>'+count+'</span></header>'+
         '<section><h4>◀ '+esc(name)+' ▶ <span>'+ (m?at+1:0)+'/'+list.length+'</span></h4>'+rows+'</section>'+
-        '<aside>'+preview+'<h4>'+esc(note||status)+'</h4><div>'+ (chosen.map((mon,i)=>esc(Party.displayName(mon))+(i>=limit?" (waiting)":"")).join(" · ")||"No Pokémon selected")+'</div></aside>'+
+        '<aside>'+preview+'<h4>'+esc(note||status)+'</h4><div>'+summary+'</div></aside>'+
         '<footer>← → Source　↑ ↓ Pick　A '+(slot<0?"Add":"Remove")+'　B Done</footer></div>';
     }
     draw();
@@ -80,7 +140,9 @@ window.UltimaxScreen=(()=>{
         source=(source+delta[k]+sources.length)%sources.length;at=0;
       }else if((k==="up"||k==="down")&&list.length)at=(at+delta[k]+list.length)%list.length;
       else if(k==="a"&&list.length){
-        if(!P.toggle(p,list[at]))note=Party.canFight(list[at])?"Remove one first":"Cannot add";
+        if(list===companions){
+          if(!P.toggleCompanion(p,list[at].key))note=P.companions(p.realms).includes(list[at].key)?"Required":"Remove one first";
+        }else if(!P.toggle(p,list[at]))note=Party.canFight(list[at])?"Remove one first":"Cannot add";
       }else return;
       GbaMenus.se();draw(note);
     });
@@ -260,5 +322,5 @@ window.UltimaxScreen=(()=>{
     await GbaMenus.keys(k=>k==="a"||k==="b"?true:undefined);
     return b.over;
   }
-  return {practice,battle,roster,street,party,pc,drawPc};
+  return {practice,battle,roster,street,party,pc,drawPc,chooseJoin};
 })();

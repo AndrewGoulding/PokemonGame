@@ -7,7 +7,7 @@ p.party=[Party.create("Bulbasaur",22)];
 assert.deepEqual(P.roster(p).map(f=>f.lv),[1]);
 assert(P.toggle(p,p.party[0]));
 assert.deepEqual(P.roster(p).map(f=>f.lv),[1,22]);
-assert.deepEqual(P.roster(p,{rescue:true}).map(f=>f.lv),[1,1,1,22]);
+assert.deepEqual(P.roster(p,{join:P.prepareJoin(p,["kiryu","nishiki"],new Set())}).map(f=>f.lv),[1,1,1,22]);
 
 p.party=Array.from({length:6},()=>Party.create("Bulbasaur",5));
 for(const m of p.party)assert(P.toggle(p,m));
@@ -152,3 +152,49 @@ reloaded.boxes[4][9]=null;
 assert.equal(P.roster(reloaded).length,1);
 assert.deepEqual(Realms.load({ultimaxPokemon:[12,12,null,{},-1,0,2**32]}).ultimaxPokemon,[12,0]);
 console.log("Opt-in PC, boxed records, withdrawal, re-deposit, release and saved vitals passed.");
+
+const full=Player.create("RED"),duo=["kiryu","nishiki"];
+full.realms.area="hub";
+full.party=Array.from({length:6},()=>Party.create("Abra",5));
+full.boxes[0][0]=Party.create("Pikachu",5);
+full.boxes[0][1]=Party.create("Eevee",5);
+const seven=[...full.party,full.boxes[0][0]];
+for(let i=0;i<=7;i++){
+  assert.equal(P.planJoin(full,duo).needed,Math.max(0,i-5));
+  if(i<7)assert(P.toggle(full,seven[i]));
+}
+assert(!P.toggle(full,full.boxes[0][1]));
+const reload=user=>Player.load(JSON.parse(Player.serialize(user))).player;
+assert.equal(P.selected(reload(full)).length,7);
+const keys=seven.map(m=>"mon-"+m.personality);
+assert.throws(()=>P.prepareJoin(full,duo,new Set([keys[0]])),/Invalid party/);
+assert.throws(()=>P.prepareJoin(full,duo,new Set(["player",keys[1]])),/Invalid party/);
+const proposal=P.prepareJoin(full,duo,new Set([keys[0],keys[2]]));
+const preview=P.roster(full,{join:proposal});
+assert.deepEqual(preview.map(f=>f.key),["player",...duo,keys[1],...keys.slice(3)]);
+assert.deepEqual(P.selected(full),seven);
+assert.deepEqual(P.companions(full.realms),[]);
+P.commitJoin(full,proposal);
+assert.deepEqual(P.roster(reload(full)).map(f=>f.key),preview.map(f=>f.key));
+
+// Additional realms can bring required and optional allies into a full team.
+P.register("guide",{create:(_,lv)=>U.yakuza("Guide",lv,"thug"),required:()=>true});
+P.register("scout",{create:(_,lv)=>U.yakuza("Scout",lv,"thug")});
+P.award(full,preview.slice(0,3),foes);
+const ally=P.roster(full).find(f=>f.key==="nishiki");
+ally.hp-=5;
+P.saveVitals(full.realms,[ally]);
+const arrivals=["guide","kiryu","guide"];
+assert.equal(P.planJoin(full,arrivals).needed,1);
+P.commitJoin(full,P.prepareJoin(full,arrivals,new Set(["nishiki"])));
+const mixed=reload(full);
+assert.deepEqual(P.companions(mixed.realms),["kiryu","guide"]);
+assert(!P.toggleCompanion(mixed,"guide"));
+assert(!P.toggleCompanion(mixed,"nishiki"));
+assert(!P.planJoin(mixed,["scout"]).candidates.some(f=>["player","guide"].includes(f.key)));
+assert(P.toggleCompanion(mixed,"kiryu"));
+assert(P.toggleCompanion(mixed,"nishiki"));
+const again=P.roster(reload(mixed)).find(f=>f.key==="nishiki");
+assert.equal(again.hp,ally.hp);
+assert.equal(again.exp,ally.exp);
+console.log("Seven selections, staged recruitment and cross-realm ally storage passed.");

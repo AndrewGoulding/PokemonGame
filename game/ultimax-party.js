@@ -2,18 +2,22 @@
 // curves and records, regardless of battle position or who ended the fight.
 window.UltimaxParty=(()=>{
   "use strict";
+  const partySize=8;
   const threshold=lv=>25*lv*(lv-1);
   function restore(r,raw){
+    for(const field of ["recruits","benched"]){
+      if(Array.isArray(raw?.[field]))r[field]=[...new Set(raw[field].filter(key=>cast.has(key)))];
+    }
     if(Array.isArray(raw?.ultimaxPokemon)){
-      r.ultimaxPokemon=[...new Set(raw.ultimaxPokemon.filter(id=>Number.isInteger(id)&&id>=0&&id<=0xffffffff))].slice(0,6);
+      r.ultimaxPokemon=[...new Set(raw.ultimaxPokemon.filter(id=>Number.isInteger(id)&&id>=0&&id<=0xffffffff))].slice(0,partySize-1);
     }
     for(const [key,v] of Object.entries(raw?.ultimaxVitals||{})){
-      if(!/^(player|kiryu|nishiki|mon--?\d+)$/.test(key)||!v)continue;
+      if((!/^(player|mon--?\d+)$/.test(key)&&!cast.has(key))||!v)continue;
       const points=n=>Number.isSafeInteger(n)&&n>0?n:0;
       (r.ultimaxVitals??={})[key]={damage:points(v.damage),spent:points(v.spent),down:v.down===true,
         learned:Array.isArray(v.learned)?v.learned.filter(n=>typeof n==="string"&&Object.hasOwn(MOVES,n)).slice(0,Ultimax.abilityLimit):[]};
     }
-    for(const key of ["player","kiryu","nishiki"]){
+    for(const key of ["player",...cast.keys()]){
       const n=raw?.ultimaxExp?.[key];
       if(Number.isSafeInteger(n)&&n>0)(r.ultimaxExp??={})[key]=Math.min(n,threshold(100));
     }
@@ -77,9 +81,8 @@ window.UltimaxParty=(()=>{
     const exp=p.realms.ultimaxExp?.[key]||0;
     let lv=1;
     while(lv<100&&exp>=threshold(lv+1))lv++;
-    const unit=key==="player"?Ultimax.hero(p,lv):Ultimax.yakuza(key==="kiryu"?"Kiryu":"Nishiki",lv,key);
-    if(key!=="player")unit.hp=unit.maxHp=28+5*(lv-1);
-    techniques(unit);
+    const unit=key==="player"?Ultimax.hero(p,lv):cast.get(key).create(p,lv);
+    if(key==="player")techniques(unit);
     return {...unit,key,exp,nextExp:lv===100?0:threshold(lv+1)-exp};
   }
   // Use the same identity as vitals and formation, never a mutable box slot.
@@ -90,7 +93,86 @@ window.UltimaxParty=(()=>{
     for(const m of [...p.party,...Player.boxed(p)])if(!m.egg)owned.set(m.personality,m);
     return ids.map(id=>owned.get(id)).filter(Boolean);
   }
-  const capacity=r=>r.metNishiki&&!r.nishikiLeft?5:6;
+  // Register stable companion keys before loading saves. create(player, level)
+  // builds the fighter, look supplies overworld art, absent hides a departed
+  // ally and required protects a current story member from being benched.
+  // Pass the incoming keys to UltimaxScreen.chooseJoin and commitJoin only
+  // after the player accepts. A cancelled choice returns null.
+  const cast=new Map();
+  function register(key,spec){
+    if(!/^[a-z][a-z0-9_-]{0,47}$/.test(key)||Object.hasOwn(Object.prototype,key)||typeof spec?.create!=="function"||key==="player"||key.startsWith("mon-")||cast.has(key))
+      throw new Error("Invalid or duplicate Ultimax companion: "+key);
+    cast.set(key,spec);
+  }
+  for(const [key,name] of [["kiryu","Kiryu"],["nishiki","Nishiki"]]){
+    register(key,{
+      legacy:r=>r.metNishiki,
+      absent:r=>key==="nishiki"&&r.nishikiLeft,
+      get look(){return KAMUROCHO.cast[key].look;},
+      create(p,lv){
+        const unit=Ultimax.yakuza(name,lv,key);
+        unit.hp=unit.maxHp=28+5*(lv-1);
+        techniques(unit);
+        return unit;
+      }
+    });
+  }
+  function companions(r,includeBench=false){
+    return [...cast.keys()].filter(key=>{
+      const spec=cast.get(key);
+      return (r.recruits?.includes(key)||spec.legacy?.(r))&&!spec.absent?.(r)&&
+        (includeBench||!r.benched?.includes(key));
+    });
+  }
+  const capacity=r=>partySize-1-companions(r).length;
+  const monKey=m=>"mon-"+m.personality;
+  function toggleCompanion(p,key){
+    const r=p.realms;
+    if(!companions(r,true).includes(key))return false;
+    const bench=new Set(r.benched);
+    if(bench.has(key)){
+      if(selected(p).length>=capacity(r))return false;
+      bench.delete(key);
+    }else{
+      if(cast.get(key).required?.(r))return false;
+      bench.add(key);
+    }
+    r.benched=[...bench];
+    return true;
+  }
+  // Plan without changing the save. Guests, existing members and incoming
+  // recruits are counted once. Only outgoing teammates appear in the picker.
+  function planJoin(p,keys){
+    const r=p.realms,incoming=[...new Set(keys)];
+    if(incoming.some(key=>!cast.has(key)||cast.get(key).absent?.(r)))throw new Error("Unavailable recruit");
+    const current=companions(r),mons=selected(p);
+    const allies=[...new Set([...current,...incoming])];
+    const needed=Math.max(0,1+allies.length+mons.length-partySize);
+    const candidates=current.filter(key=>!incoming.includes(key)&&!cast.get(key).required?.(r))
+      .map(key=>character(p,key));
+    for(const record of mons)candidates.push({key:monKey(record),name:Party.displayName(record),lv:record.level,record});
+    if(needed>candidates.length)throw new Error("Too many required party members");
+    return {incoming,needed,candidates,names:incoming.map(key=>character(p,key).name)};
+  }
+  function prepareJoin(p,keys,returning){
+    const {incoming,needed,candidates}=planJoin(p,keys);
+    if(returning.size!==needed||[...returning].some(key=>!candidates.some(f=>f.key===key)))
+      throw new Error("Invalid party replacement");
+    const r=p.realms,bench=new Set(r.benched);
+    for(const key of incoming)bench.delete(key);
+    for(const key of returning)if(cast.has(key))bench.add(key);
+    return {
+      incoming,
+      changes:{
+        recruits:[...new Set([...(r.recruits||[]),...incoming])],
+        benched:[...bench],
+        ultimaxPokemon:selected(p).filter(m=>!returning.has(monKey(m))).map(m=>m.personality)
+      }
+    };
+  }
+  function commitJoin(p,join){
+    Object.assign(p.realms,join.changes);
+  }
   function toggle(p,m){
     const ids=selected(p).map(record=>record.personality);
     const at=ids.indexOf(m.personality);
@@ -103,23 +185,24 @@ window.UltimaxParty=(()=>{
     p.realms.ultimaxPokemon=ids;
     return true;
   }
-  function roster(p,{rescue=false}={}){
+  function roster(p,{join}={}){
+    if(join)p={...p,realms:{...p.realms,...join.changes}};
     const team=[character(p,"player")];
     const order=[...(p.realms.formation||[])];
     const allies=["player"];
-    if(rescue||(p.realms.metNishiki&&["hub","kamurocho"].includes(p.realms.area))){
-      allies.push("kiryu");
-      if(rescue||!p.realms.nishikiLeft)allies.push("nishiki");
+    if(join||!["pokemon","duel"].includes(p.realms.area)){
+      allies.push(...companions(p.realms));
       for(let i=1;i<allies.length;i++){
         const key=allies[i],after=order.indexOf(allies[i-1]);
         team.push(character(p,key));
         if(after>=0&&!order.includes(key))order.splice(after+1,0,key);
       }
     }
-    // A sixth selection waits while both story allies occupy slots.
-    for(const m of selected(p).slice(0,8-team.length).filter(Party.canFight)){
+    const mons=selected(p);
+    // Older saves may still have a waiting sixth selection after recruitment.
+    for(const m of mons.slice(0,partySize-team.length).filter(Party.canFight)){
       const next=Experience.expForLevel(Experience.growthRate(m.species),m.level+1);
-      const key="mon-"+m.personality;
+      const key=monKey(m);
       // Always retain the four native slots. Fill the rest with recent
       // level-up moves and remembered techniques from earlier forms.
       const learned=(LEARNSETS_GEN6[m.species]?.levelup||[]).filter(([lv,n])=>lv<=m.level&&MOVES[n]).reverse().map(([,n])=>n);
@@ -133,11 +216,12 @@ window.UltimaxParty=(()=>{
       if(f.resource!=="Heat")f.mp=Math.max(0,f.maxMp-v.spent);
     }
     // A wiped party must still be able to flee and reach a restaurant.
-    const standing=team.some(f=>f.hp&&(!rescue||f.key==="player"||f.record));
+    const front=["player",...(join?.incoming||[])];
+    const standing=team.some(f=>f.hp&&!join?.incoming.includes(f.key));
     if(!standing)team[0].hp=1;
     // Guest fighters stand with the player for the rescue, even if the
     // player normally occupies a reserve slot. Keep the saved order intact.
-    const rank=f=>rescue&&allies.includes(f.key)?allies.indexOf(f.key)-3:
+    const rank=f=>join&&front.includes(f.key)?front.indexOf(f.key)-front.length:
       order.includes(f.key)?order.indexOf(f.key):order.length;
     return team.sort((a,b)=>rank(a)-rank(b));
   }
@@ -170,5 +254,6 @@ window.UltimaxParty=(()=>{
     }
     return {exp,levels};
   }
-  return {restore,selected,capacity,toggle,roster,award,saveVitals,finish,learn};
+  return {restore,selected,capacity,toggle,roster,award,saveVitals,finish,learn,
+    register,companions,character,look:key=>cast.get(key)?.look,toggleCompanion,planJoin,prepareJoin,commitJoin};
 })();

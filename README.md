@@ -36,14 +36,19 @@ maximum. Press A to review the exchange or B to cancel.
 
 Use the **Realm PC** between the purple portal and the exchange stall to
 choose Pokémon for Ultimax. Face its screen and press **A**. Left and Right
-switch between your party and nonempty boxes. Up and Down select a Pokémon,
-**A** adds or removes it, and **B** closes the PC. No Pokémon come along
-until you select them, including on older saves. They keep their original
-party or box positions and earn EXP on the same records.
+switch between your party, nonempty boxes and the **Allies** tab once
+you recruit companions. Up and Down select a member, **A** adds or removes
+them, and **B** closes the PC. Pokémon join only when you select them.
+They keep their original party or box positions and earn EXP on the same
+records. Benched companions keep their progress and injuries.
 
-You can select six Pokémon. While Kiryu and Nishiki are both with you,
-five fit in Ultimax and a sixth selection waits for a slot. You can remove
-a selection to change who travels with you.
+The eight slots include your character, so you can bring up to seven
+Pokémon. Before the student rescue fight, choose two to send back if
+you brought seven, or one if you brought six. With five or fewer, Kiryu
+and Nishiki fit without a prompt. Press **A** to mark or unmark members,
+then confirm. Press **B** to revise at confirmation or cancel from the
+list. Your changes take effect only if you win. You can bring members
+back at the Realm PC when you have space.
 
 Choose **Party** in the hub or Kamurocho to arrange your active fighters
 and reserves. The first four slots form the active party and walk together
