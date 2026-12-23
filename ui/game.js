@@ -3673,6 +3673,10 @@
       finally { if(rhythm)music(WORLD_MAPS[player.location.map].music); }
       return persist();
     }
+    if (script === "Kamurocho_Nishiki") {
+      await KamurochoStory.findNishiki(player,say);
+      return persist();
+    }
     if (script === "Kamurocho_Collection") {
       await KamurochoStory.collect(player,say);
       return persist();
@@ -3790,7 +3794,8 @@
   async function kamurochoMap() {
     const city=WORLD_MAPS.Kamurocho;
     const loc=player.location.map===city.name ? player.location : KAMUROCHO.venues[player.location.map]?.outside || KAMUROCHO.street;
-    const {landmarks,landmarkAt,streetAt}=KAMUROCHO;
+    const {landmarks,landmarkAt,streetAt,shakedown,inAlley}=KAMUROCHO;
+    const searching=KamurochoStory.searching(player.realms);
     clearMenu();
     Screen.say("");
     show("scene");
@@ -3824,11 +3829,16 @@
       if(nx===x&&ny===y)return;
       x=nx;y=ny;
       const place=landmarkAt(x,y);
-      label.textContent=place?.name||streetAt(x,y)||"Kamurocho";
+      label.textContent=searching&&inAlley(x,y)?"Find Nishikiyama":place?.name||streetAt(x,y)||"Kamurocho";
       g.drawImage(base,0,0);
       if(place?.bounds)footprint(g,place.bounds,"#963956");
       for(const p of landmarks)mark(p,2,"#ffbb69");
       if(place)mark(place,3,"#fff1c7");
+      if(searching){
+        mark(shakedown,5,"#12182a");mark(shakedown,4,"#ff5278");
+        g.fillStyle="#fff";g.fillRect(shakedown.x*scale,shakedown.y*scale-2,3,4);
+        g.fillRect(shakedown.x*scale,shakedown.y*scale+3,3,2);
+      }
       mark(loc,4,"#12182a");mark(loc,3,"#5bffff");
       // A hollow reticle keeps the player and door markers visible underneath.
       const cx=x*scale+1,cy=y*scale+1;
@@ -14308,7 +14318,7 @@
       else if (ev.type === "waterfall") await waterfall();
       else if (ev.type === "whirlpool") await whirlpool();
       else if (ev.type === "rockclimb") await rockClimb();
-      else if (ev.type === "follower" && ev.look?.sprite===KAMUROCHO.cast.kiryu.look.sprite) await KamurochoStory.talk(say);
+      else if (ev.type === "follower" && ev.look?.sprite===KAMUROCHO.cast.kiryu.look.sprite) await KamurochoStory.talk(say,player.realms);
       else if (ev.type === "follower") {if(SinnohLeisure.active(player))await sinnohStory.run("pt:leisure-amity-companion");else await follower.talk(ev.look?.member);}
       else if (ev.type === "headbutt") await johtoField.headbutt(ev.map, ev.x, ev.y);
       else if (ev.type === "safari-object") await johtoSafari.fieldObject(ev.x, ev.y);

@@ -65,7 +65,12 @@ cutscene through the encounter with the students, the handoff to the
 loan shark and Kiryu’s pager message. Kiryu then follows you in Kamurocho
 and joins **Party** in both Kamurocho and the Realm Hub. Face him and
 press **A** to see the next objective. Save normally to keep your progress.
-This installment ends before the meeting with Nishiki.
+
+**Find Nishikiyama** — Walk east from the handoff to the red marker in
+the alley near Pink Street. You can explore first. Entering the marked
+alley after the pager message starts the shakedown and meeting with
+Nishiki. Press **A** to advance. The scene ends on Pink Street and
+doesn’t change your party or wallet.
 
 Face the street door of any of the 37 named venues and press A to go
 inside. For example, on Tenkaichi Street, face left at the door beside

@@ -1,0 +1,39 @@
+"use strict";
+const T=require("./lib"),assert=require("node:assert/strict");
+(async()=>{
+  const missing=[];
+  const s=await T.start(p=>Object.assign(p.realms,{area:"kamurocho",yen:572,debtCollected:true}),
+    {map:"Kamurocho",x:55,y:56,facing:"right"},{onMissing:url=>{if(url!=="/favicon.ico")missing.push(url);}});
+  try{
+    await s.boot();
+    await s.press("m");await s.wait(600);await s.press("z");
+    await s.page.waitForSelector(".km-map",{timeout:5000});
+    for(let i=0;i<3;i++)await s.press("ArrowRight",55);
+    assert.equal(await s.page.locator(".km-map p").textContent(),"Find Nishikiyama");
+    await s.shot("nishiki-map");
+    await s.press("x");await s.wait(600);
+    await s.walk("right",3);
+    await s.page.waitForSelector("#textbox.more",{timeout:9000});
+    const shots=["Yocchan","Nishikiyama","Kazama-san","Fashion","Pink Street"];
+    for(let i=0;i<500;i++){
+      const [text,menu,done]=await s.eval(()=>[document.querySelector("#textbox").textContent,GbaMenus.showing,Game.player.realms.metNishiki]);
+      if(done)break;
+      assert.notEqual(menu,"multichoice");
+      if(shots.length&&text.includes(shots[0]))await s.shot("nishiki-"+shots.shift().replaceAll(" ","-"));
+      await s.press("z",28);
+    }
+    await s.wait(1100);
+    assert.deepEqual(shots,[]);
+    assert((await s.player()).realms.metNishiki);
+    assert.equal((await s.player()).realms.yen,572);
+    assert(await s.eval(()=>Overworld.follower.shown()));
+    assert.equal(await s.eval(()=>KAMUROCHO.streetAt(Game.player.location.x,Game.player.location.y)),"Pink Street");
+    assert(await s.eval(()=>Save.write(Game.player).ok));
+    await s.page.reload();await s.boot();
+    assert((await s.player()).realms.metNishiki);
+    assert.deepEqual(missing,[]);
+    assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
+    console.log("Map marker, alley encounter, Pink Street, follower and reload passed.");
+  }catch(e){await s.shot("nishiki-error");console.error(s.errors,await s.eval(()=>Overworld.position()));throw e;}
+  finally{await s.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

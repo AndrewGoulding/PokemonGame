@@ -109,6 +109,11 @@ window.KAMUROCHO = (() => {
   for(let y=lot.y;y<=lot.b;y++)for(let x=lot.x;x<=lot.r;x++)
     city.triggers.push({x:x-72,y,script:"Kamurocho_Collection"});
   sign(lot.x-1,53,names[39]);
+  // Span the three walkable rows of the alley leading east to Pink Street.
+  const shakedown={x:58,y:57};
+  const inAlley=(x,y)=>x===shakedown.x&&Math.abs(y-shakedown.y)<=1;
+  for(let y=shakedown.y-1;y<=shakedown.y+1;y++)
+    city.triggers.push({x:shakedown.x,y,script:"Kamurocho_Nishiki"});
   function prop(x,y,text,script){
     city.collision[index(x,y)]=1;
     sign(x,y,text,script);
@@ -206,5 +211,5 @@ window.KAMUROCHO = (() => {
   }
   lounge.people.push({id:1,localId:"SERENA_REINA",...cast.reina.look,x:5,y:4,offsetY:-8,
     movement:"face_down",rangeX:0,rangeY:0,script:"Kamurocho_Read",flag:null,text:lounge.signs[1].text});
-  return {landmarks,landmarkAt,venues,serena,outside,lot,inLot,sewer,street,streetAt,blocks,trees,benches,names,cast};
+  return {landmarks,landmarkAt,venues,serena,outside,lot,inLot,shakedown,inAlley,sewer,street,streetAt,blocks,trees,benches,names,cast};
 })();

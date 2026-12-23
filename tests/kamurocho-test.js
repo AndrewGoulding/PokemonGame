@@ -112,15 +112,25 @@ assert(!KamurochoStory.companion(restored,"PalletTown"));
 
 // Replay movement from every possible first step, including saves inside the lot.
 (async()=>{
-  for(const tile of triggers){
+  const alley=city.triggers.filter(t=>t.script==="Kamurocho_Nishiki");
+  assert.equal(alley.length,3);
+  assert(!KamurochoStory.searching({}));
+  assert(!Realms.load({metNishiki:true}).metNishiki);
+  for(const tile of [...triggers,...alley]){
+    const meeting=alley.includes(tile);
     const player={location:{map:city.name,x:tile.x,y:tile.y},realms:{yen:350}};
+    if(meeting)player.realms.debtCollected=true;
     const actors={player:player.location};
     let hidden=false;
     global.Overworld={
       position:()=>player.location,
-      addObject:(id,pos)=>actors[id]=pos,
+      addObject(id,pos,look){
+        assert(!city.collision[pos.y*city.width+pos.x]);
+        assert(fs.existsSync(path.join(__dirname,"../assets/world/sprites",look.sprite+".png")));
+        actors[id]=pos;
+      },
       removeObject:id=>delete actors[id],
-      showAreaName:()=>{},fadeToBlack(){},fadeFromBlack(){},follower:{refresh(){},hide:on=>{hidden=on;}},
+      clearPatrol(){},showAreaName:()=>{},fadeToBlack(){},fadeFromBlack(){},follower:{refresh(){},hide:on=>{hidden=on;}},
       act(tracks){
         for(const {who,moves} of tracks)for(const move of moves){
           if(!move.startsWith("walk_"))continue;
@@ -135,7 +145,8 @@ assert(!KamurochoStory.companion(restored,"PalletTown"));
       }
     };
     const lines=[];
-    const run=()=>KamurochoStory.collect(player,pages=>{
+    const play=meeting?KamurochoStory.findNishiki:KamurochoStory.collect;
+    const run=()=>play(player,pages=>{
       assert(hidden);
       for(const page of [].concat(pages)){
         assert(!page.includes("{PLAYER}"));
@@ -145,6 +156,10 @@ assert(!KamurochoStory.companion(restored,"PalletTown"));
           assert.equal(actors.kiryu.y,actors.president.y);
         }
         if(page.includes("724106"))assert(!actors.limo&&!actors.president);
+        if(page.startsWith("Nishikiyama:")){
+          assert(actors.nishiki&&!actors.kenji&&!actors.yocchan);
+          assert(!player.realms.metNishiki);
+        }
         lines.push(page);
       }
     });
@@ -152,14 +167,27 @@ assert(!KamurochoStory.companion(restored,"PalletTown"));
     assert(player.realms.debtCollected);
     assert.equal(player.realms.yen,350);
     assert(!hidden);
-    assert.match(lines.join(" ").replaceAll("\n"," "),/Businessman:.*Redevelopment Plan Begins.*Yoshio:.*Loan Shark:.*Ten percent.*There’s no turning back/);
-    assert.match(lines.at(-1),/Nishiki.*724106/);
+    if(meeting){
+      assert(player.realms.metNishiki);
+      assert(!KamurochoStory.searching(player.realms));
+      assert.equal(streetAt(player.location.x,player.location.y),"Pink Street");
+      assert.match(lines.join(" "),/Yocchan:.*Meek Student:.*Kenji-kun:.*AKIRA NISHIKIYAMA.*Kazama-san.*Pink Street/);
+      assert.equal(lines.length,45);
+      const save=Player.create("RED");
+      Object.assign(save.realms,player.realms);
+      assert(Player.load(JSON.parse(Player.serialize(save))).player.realms.metNishiki);
+    }else{
+      assert(KamurochoStory.searching(player.realms));
+      assert.match(lines.join(" ").replaceAll("\n"," "),/Businessman:.*Redevelopment Plan Begins.*Yoshio:.*Loan Shark:.*Ten percent.*There’s no turning back/);
+      assert.match(lines.at(-1),/Nishiki.*724106/);
+    }
     assert.deepEqual(Object.keys(actors),["player"]);
+    Object.assign(player.location,{x:tile.x,y:tile.y});
     const count=lines.length;
     await run();
     assert.equal(lines.length,count);
   }
-  console.log("All 30 Empty Lot starting positions, silent witness, street handoff and replay guards passed.");
+  console.log("All 30 Empty Lot and 3 alley starts, Nishiki meeting, save and replay guards passed.");
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
 // Every Orchid Palace table offers a seat. Yen settles independently of Kanto Coins.
