@@ -9,10 +9,10 @@ require("../game/kame-game");
 const DM=DuelMonsters, cards=YUGIOH_CARDS.cards;
 const tiers=["common","rare","super","ultra","secret"];
 const sizes={
-  darkhole:[134,43,21,13,3], spellbinding:[91,29,15,9,3], redeyes:[123,40,20,12,3],
-  darkmagician:[123,39,20,12,3], trihorned:[123,40,20,12,3], blueeyes:[123,40,20,12,3],
-  necrofear:[123,40,20,12,3], skull:[123,39,20,12,3], jinzo:[120,38,19,11,3],
-  raigeki:[133,42,21,13,3], traphole:[90,29,15,9,3]
+  darkhole:[119,41,19,13,3], spellbinding:[76,28,13,9,2], redeyes:[122,38,18,11,2],
+  darkmagician:[119,37,19,11,3], trihorned:[113,37,18,11,2], blueeyes:[112,39,18,12,3],
+  necrofear:[117,38,19,10,3], skull:[116,37,19,12,3], jinzo:[113,34,17,10,3],
+  raigeki:[131,41,20,13,3], traphole:[88,27,14,9,3]
 };
 assert.deepEqual(Object.keys(sizes).sort(),[...KameGame.PACK_SETS].sort());
 const seen=new Set();
@@ -51,7 +51,29 @@ for(const [key,counts] of Object.entries(sizes)){
     }
   }
 }
-assert.equal(seen.size,2096);
+assert.equal(seen.size,1968);
+// Pack membership also controls which cards the token shop can offer.
+for (const [id,card] of cards.entries()) {
+  if (!card || !/^(Elemental HERO |Ancient Gear |Winged Kuriboh|Hero Signal$|Cyber Dragon$)/i.test(card[0])) continue;
+  assert(!seen.has(id),card[0]);
+  assert.equal(KameGame.packOf(id),undefined,card[0]);
+}
+for (const name of ["Lightning Vortex","Megarock Dragon","Granmarg the Rock Monarch","Rescue Cat","The Wicked Dreadroot"]) {
+  assert.equal(KameGame.packOf(DM.numberOf(name)),undefined,name);
+}
+for (const name of ["The Creator","Mokey Mokey King","Ballista of Rampart Smashing","Armed Dragon LV3",
+  "Meteor of Destruction","Brain Control","Mind Control","Chiron the Mage","Gearfried the Swordmaster",
+  "Release Restraint","Slifer the Sky Dragon","Obelisk the Tormentor","The Winged Dragon of Ra"]) {
+  assert(seen.has(DM.numberOf(name)),name);
+}
+for (const foe of DuelClub.rivals) {
+  for (const id of DuelClub.duelDeck(foe.deck)) assert(seen.has(id),foe.name+" reward "+cards[id][0]);
+}
+for (let i=0; i<12; i++) {
+  const deck=KameGame.classmate("DominoHigh_Person"+i).nos;
+  assert.equal(deck.length,40);
+  assert(deck.every(id=>seen.has(id)));
+}
 for(const name of ["Delinquent Duo","Painful Choice","Sixth Sense","Yata-Garasu",
   "Fiber Jar","Cyber Jar","Thousand-Eyes Restrict","Breaker the Magical Warrior"]){
   const id=DM.numberOf(name);

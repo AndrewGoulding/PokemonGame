@@ -377,8 +377,11 @@ Choose DECKS to switch slots or EXIT to return. Use Save before quitting.
 
 The hub map, card database, sheets, deck editor, duel engine, AI and field
 come from revision `850f1773`. Its database contains 2,165 entries. The
-original availability flags exclude 69 entries from play. The 11 pack sets
-cover all 2,096 enabled cards. Deck edits and the active slot persist in
+original availability flags exclude 69 entries from play. The 11 current boosters and token trades
+offer 1,968 of the 2,096 enabled cards. They include cards first released
+in the OCG or TCG by September 29, 2004 and later printings of cards from
+the original Duel Monsters anime. Existing collections and decks retain
+their GX cards. Deck edits and the active slot persist in
 `player.realms` alongside the Trunk and DP. Duels run to completion or
 concession before saving.
 

@@ -195,7 +195,7 @@ assert(Realms.enter(resumed,"pokemon"));
 assert.deepEqual(resumed.location,TIME_MACHINE.under);
 console.log("Realm saves, exchange, inventories, duel rewards and return passed.");
 
-// Every card the old engine enabled has a pack and a slot on an artwork sheet.
+// Only a subset of the full catalog belongs to the current boosters.
 const fs=require("node:fs"),path=require("node:path");
 const C=YUGIOH_CARDS,club=DuelClub,DM=DuelMonsters;
 assert.equal(C.cards.filter(Boolean).length,2165);
@@ -206,7 +206,15 @@ for(const key of club.packs){
   for(const k of ["common","rare","super","ultra","secret"])
     for(const name of YUGIOH_SETS[key][k])packIds.push(DM.numberOf(name));
 }
-assert.deepEqual(packIds.sort((a,b)=>a-b),enabled);
+assert.equal(packIds.length,1968);
+assert.deepEqual(packIds.sort((a,b)=>a-b),enabled.filter(id=>KameGame.packOf(id)));
+const avian=DM.numberOf("Elemental HERO Avian");
+{
+  const oldDeck=Realms.load({area:"duel",trunk:{[avian]:1},decks:[{main:[avian]}]});
+  assert(avian && !KameGame.packOf(avian));
+  assert.equal(oldDeck.trunk[avian],1);
+  assert.deepEqual(oldDeck.decks[0].main,[avian]);
+}
 for(let i=0;i<Math.ceil(C.cards.length/C.perSheet);i++){
   const sheet=fs.readFileSync(path.join(__dirname,"../assets/yugioh/cards",String(i).padStart(2,"0")+".png"));
   assert.equal(sheet.readUInt32BE(16),800);
