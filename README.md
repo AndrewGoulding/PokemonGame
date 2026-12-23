@@ -534,10 +534,12 @@ or 2), as their descriptions now say; with no EVs in that stat, "It would have
 no effect." Berries sell to any Poké Mart by their tier (the Berry Pouch's
 nine, below): ₽50 for the Basic ones, then 100, 150, 200, 250, 300, 350, 425
 and ₽500 for the Enigma Berry; Tera Shards for ₽500 each.
-**DexNav** unlocks with the Pokédex. The original panels and field effects in this game follow the layout and
-controls of [ghoulslash’s DexNav](https://github.com/rh-hideout/pokeemerald-expansion/pull/4818)
+**DexNav** unlocks with the Pokédex. The menu graphics and layout come from [ghoulslash’s DexNav](https://github.com/rh-hideout/pokeemerald-expansion/pull/4818)
 in [RHH (Rom Hacking Hideout)'s pokeemerald-expansion](https://github.com/rh-hideout/pokeemerald-expansion/blob/09791b20c122568468be72f64865b2510847aee4/src/dexnav.c).
-Open Start → DexNav to see Surf, Land and Fishing encounters.
+Run `node tools/build-dexnav.js` to rebuild the sheet from the supplied tiles, tilemap,
+palette and icons in `assets/dexnav/source`. The lower panel is adapted for Fishing.
+Open Start → DexNav to see Water (Surf), Land and Fishing encounters.
+Left and Right cycle through all entries, including additional pages.
 Sinnoh Pokémon previously exclusive to the Poké Radar in an area now appear
 in the Land rows. Each has a 2% chance per normal land encounter there.
 Unseen species appear as silhouettes. Catch one to reveal its Hidden Ability

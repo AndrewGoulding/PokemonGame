@@ -25,6 +25,11 @@ const T = require("./lib"), assert=require("node:assert/strict");
     }),"Start menu should draw at the top of the game screen");
     await s.press("ArrowDown"); await s.press("z"); await s.wait(450);
     await s.shot("scan");
+    assert(await s.eval(()=>{
+      const overlay=document.querySelector("#overlay"),g=overlay.getContext("2d");
+      const pixel=(x,y)=>Array.from(g.getImageData(x*overlay.width/240,y*overlay.height/160,1,1).data).join(",");
+      return pixel(0,0)==="4,4,4,255" && pixel(220,37)==="217,73,73,255" && pixel(20,65)==="237,29,37,255";
+    }),"DexNav should render the tilemap, red info panel and selected land cursor");
     assert.equal(await s.eval(()=>GbaMenus.showing),"dexnav");
     await s.press("r");
     assert.equal(await s.eval(()=>Game.player.flags.dexNavRegistered.species),"Pidgey");

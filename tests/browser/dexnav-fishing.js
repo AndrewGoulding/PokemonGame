@@ -23,7 +23,7 @@ const T = require("./lib"), assert = require("node:assert/strict");
     await s.press("ArrowDown"); await s.press("z");
     await s.page.waitForFunction(()=>GbaMenus.showing==="dexnav");
     await s.shot("fishing");
-    // Slowpoke is the final fishing entry, on the second row.
+    // Slowpoke is the final fishing entry, on the second page.
     const index = await s.eval(()=>DexNav.fishing(Game.player).findIndex(e=>e.species==="Slowpoke"));
     assert(index>=5);
     for (let i=0;i<index;i++) await s.press("ArrowRight");

@@ -1,15 +1,15 @@
-// Original panels and field effects based on ghoulslash’s DexNav for RHH (Rom Hacking Hideout).
+// Menu graphics and layout from ghoulslash’s DexNav for RHH (Rom Hacking Hideout).
 // https://github.com/rh-hideout/pokeemerald-expansion/blob/09791b20c122568468be72f64865b2510847aee4/src/dexnav.c
 // https://github.com/rh-hideout/pokeemerald-expansion/pull/4818
 (function () {
   "use strict";
-  const ink=[28,48,73], white=[255,255,248], red=[225,60,67], shadow=[125,32,54];
-  const pale=[205,223,229], yellow=[255,220,85];
-  // The bottom habitat is fishing in this game. Keep the saved group IDs.
+  const ink=[28,48,73], white=[255,255,248], pale=[205,223,229], yellow=[255,220,85];
+  const sheet=new Image();
+  sheet.src="assets/dexnav/sheet.png";
   const habitats=[
-    {group:0,label:"SURF",cols:5,y:2,rows:1,edge:[32,107,175],fill:[144,213,248],light:[202,244,255]},
-    {group:1,label:"LAND",cols:6,y:34,rows:2,edge:[33,124,87],fill:[157,222,131],light:[222,249,172]},
-    {group:DexNav.FISHING,label:"FISHING",cols:5,y:90,rows:2,edge:[19,127,146],fill:[107,212,206],light:[180,247,228]}
+    {group:0,cols:5,rows:1,x:30,y:35,labelY:11},
+    {group:1,cols:6,rows:2,x:20,y:72,labelY:52},
+    {group:DexNav.FISHING,cols:5,rows:1,x:30,y:138,labelY:116}
   ];
   const rows=habitats.flatMap(h=>Array(h.rows).fill(h));
   const typeColors={
@@ -18,41 +18,6 @@
     Ice:"#3ba9bd",Electric:"#c88b12",Dark:"#554958",Ghost:"#6f5d9d",Fighting:"#b34040",
     Psychic:"#da4677",Steel:"#657f97",Dragon:"#6455d9"
   };
-  function plate(s,x,y,w,h,color) {
-    s.fill(x+2,y,w-4,h,color);
-    s.fill(x,y+2,w,h-4,color);
-    s.fill(x+1,y+1,w-2,h-2,color);
-  }
-  function center(s,label,x,y,fg,bg,width) {
-    const w=Math.min(width,s.textWidth(String(label),"small"));
-    text(s,label,x-Math.floor(w/2),y,fg,bg,width);
-  }
-  function habitat(s,h,entries) {
-    const height=h.rows===1?31:55;
-    plate(s,3,h.y,151,height,h.edge);
-    plate(s,5,h.y+2,147,height-4,h.fill);
-    // Alternating bands of wave crests or grass along the habitat floor.
-    for(let x=6;x<147;x+=8){
-      const y=h.y+height-5;
-      s.fill(x,y,4,1,h.light);
-      s.fill(x+4,y-1,3,1,h.light);
-      if(h.group===1)s.fill(x+2,y-2,2,2,h.light);
-    }
-    for(let i=0;i<h.cols*h.rows;i++){
-      const x=slotX(h,i%h.cols),y=slotY(h,Math.floor(i/h.cols));
-      plate(s,x-10,y-8,21,17,h.light);
-      s.fill(x-3,y,7,2,h.fill);
-    }
-    plate(s,5,h.y,46,11,h.edge);
-    center(s,h.label,28,h.y-2,white,ink,44);
-    if(entries.length){
-      const caught=entries.filter(c=>c.caught).length;
-      plate(s,119,h.y,33,11,h.edge);
-      center(s,caught+"/"+entries.length,135,h.y-2,caught===entries.length?yellow:white,ink,32);
-    }
-  }
-  const slotX=(h,col)=>Math.round(78+(col-(h.cols-1)/2)*(h.cols===5?28:24));
-  const slotY=(h,i)=>h.y+19+i*22;
   const icons = new Map();
   function icon(name) {
     if (!icons.has(name)) {
@@ -69,17 +34,6 @@
       label+="…";
     }
     s.text(label,x,y,fg,bg,"small");
-  }
-  function cursor(g,x,y) {
-    g.fillStyle="#253649"; g.fillRect(x-12,y-10,24,21);
-    g.fillStyle="#ffd74d";
-    g.fillRect(x-11,y-9,22,19);
-    g.fillStyle="#fff3ad";g.fillRect(x-9,y-7,18,15);
-    g.fillStyle="#e83e39";
-    for(const i of [-1,1])for(const j of [-1,1]){
-      g.fillRect(x+i*12,y+j*10,-i*7,-j*2);
-      g.fillRect(x+i*12,y+j*10,-i*2,-j*6);
-    }
   }
   function search(p,entry,water) {
     if (entry.group === DexNav.FISHING) {
@@ -103,10 +57,10 @@
       const h=rows[first],columns=h.cols,size=columns*h.rows;
       list.forEach((entry,i)=>{
         const row=first+Math.floor((i%size)/columns), col=i%columns;
-        cells.push({...entry,group,row,col,page:Math.floor(i/size),x:slotX(h,col),y:slotY(h,row-first)});
+        cells.push({...entry,group,row,col,page:Math.floor(i/size),x:h.x+24*col,y:h.y+28*(row-first)});
       });
     }
-    const pages=1+Math.max(0,...cells.map(c=>c.page));
+    await sheet.decode();
     await Promise.all(cells.map(c=>icon(c.species).decode().catch(()=>null)));
     const saved=p.flags.dexNavRegistered;
     const preferred=mode==="surf" ? 0 : Overworld.ahead().fishable ? DexNav.FISHING : 1;
@@ -115,77 +69,78 @@
       || cells.find(c=>c.group===preferred) || cells.find(c=>c.group===1) || cells[0];
     let notice="";
     const previous=canvas.bandPaint;
+    // Each habitat keeps its own page so moving to a second page of fish
+    // doesn't clear the Land and Water panels.
+    const pageByGroup=new Map();
     function draw() {
-      const s=GbaMenus.Surface(), page=current?.page || 0;
+      if(current)pageByGroup.set(current.group,current.page);
       const registered=p.flags.dexNavRegistered;
       const title=String(World.map(p.location.map).title || p.location.map).split(" · ")[0];
-      const header=GbaMenus.Surface(32);
-      header.fill(0,0,240,32,shadow);
-      header.fill(0,1,240,28,red);
-      header.fill(0,2,240,2,[255,130,117]);
-      for(let i=0;i<13;i++)header.fill(93-i,5+i,4,2,shadow);
-      plate(header,6,6,20,20,shadow);
-      plate(header,8,8,16,16,ink);
-      plate(header,10,10,12,12,[53,181,194]);
-      header.fill(12,11,5,3,white);
-      header.fill(17,17,3,3,[128,247,245]);
-      header.text("DexNav",31,8,white,shadow);
-      text(header,title,103,9,white,shadow,pages>1?100:132);
-      if(pages>1)text(header,(page+1)+"/"+pages,209,9,yellow,shadow,30);
-      const banner=header.canvas();
-      canvas.bandPaint=g=>g.drawImage(banner,0,0);
-      s.fill(0,0,240,160,ink);
-      for(const h of habitats)habitat(s,h,cells.filter(c=>c.group===h.group));
       const known=current?.seen,dex=known&&DEX[current.species];
       const slots=current?.slots||[];
-      const range=known&&slots.length ? [Math.min(...slots.map(a=>a.min)),Math.max(...slots.map(a=>a.max))] : null;
-      const levels=range ? "Lv "+[...new Set(range)].join("-") : current?.required?"Fish Lv "+current.required:"-----";
-      plate(s,156,2,81,143,shadow);
-      plate(s,157,3,79,141,red);
-      function panel(y,heading,value) {
-        center(s,heading,196,y,white,shadow,76);
-        plate(s,159,y+14,75,15,white);
-        center(s,value,196,y+14,ink,pale,73);
-      }
-      plate(s,159,5,75,43,white);
-      center(s,known?current.species:"?????",196,5,ink,pale,74);
-      center(s,levels,196,33,ink,pale,74);
-      panel(48,"SEARCH LEVEL",known?DexNav.level(p,current.species):"---");
-      panel(79,"HIDDEN ABILITY",current?.caught?dex?.hiddenAbility||"None":known?"Catch first!":"---");
-      panel(110,"CHAIN",state.chain);
+      const limits=known&&slots.length ? [Math.min(...slots.map(a=>a.min)),Math.max(...slots.map(a=>a.max))] : [];
+      const levels=current?.required?"Fish Lv "+current.required:limits.length?"Lv "+[...new Set(limits)].join("-"):"";
+      const header=GbaMenus.Surface(32);
+      header.fill(0,0,240,32,ink);
+      header.fill(0,0,240,16,[1,81,113]);
+      header.text("DexNav",6,0,white,ink);
+      text(header,title,60,0,white,ink,121);
+      text(header,levels,184,0,yellow,ink,55);
       const action=current?.group===DexNav.FISHING?"A Fish":"A Search";
-      text(s,notice||(state.target?"A Cancel    B Return":action+"   R Register   B Exit"),5,145,white,ink,notice?230:153);
-      if(!notice&&registered)text(s,"R "+registered.species,161,145,yellow,ink,77);
-      s.show(canvas);
+      text(header,notice||(state.target?"A Cancel    B Return":current?action+"    R Register    B Exit":"No wild Pokémon here.    B Exit"),6,16,notice?yellow:white,ink,228);
+      const banner=header.canvas();
+      canvas.bandPaint=g=>g.drawImage(banner,0,0);
+
+      // Draw the supplied 240x160 tilemap at native resolution. Extend the
+      // lower panel with its own edge and fill tiles for five fishing slots.
       const g=canvas.getContext("2d");
       g.save();
       g.setTransform(canvas.width/240,0,0,canvas.height/160,0,0);
       g.imageSmoothingEnabled=false;
-      g.font="bold 8px sans-serif"; g.textAlign="center"; g.textBaseline="middle";
+      g.drawImage(sheet,0,0,240,160,0,0,240,160);
+      g.drawImage(sheet,34,119,3,40,9,119,3,40);
+      g.drawImage(sheet,90,119,1,40,12,119,130,40);
+      g.drawImage(sheet,116,119,3,40,142,119,3,40);
+
+      const s=GbaMenus.Surface();
+      text(s,registered?registered.species:"TO REGISTER",29,-1,white,ink,125);
+      text(s,"FISHING",13,116,white,[153,32,32],53);
+      const info=(label,y)=>text(s,label,164,y,ink,pale,72);
+      info(known?current.species:"--------",45);
+      info(known?DexNav.level(p,current.species):"----",93);
+      info(current?.caught?dex?.hiddenAbility||"None":known?"Catch first!":"--------",117);
+      info(state.chain,141);
+      for(const h of habitats){
+        const entries=cells.filter(c=>c.group===h.group);
+        const page=pageByGroup.get(h.group)||0;
+        const count=Math.ceil(entries.length/(h.cols*h.rows));
+        const caught=entries.filter(c=>c.caught).length;
+        if(count>1)text(s,(page+1)+"/"+count,74,h.labelY,white,ink,28);
+        if(entries.length){
+          text(s,caught+"/"+entries.length,104,h.labelY,white,ink,28);
+          if(caught===entries.length)g.drawImage(sheet,72,160,8,8,133,h.labelY+4,8,8);
+        }else g.drawImage(sheet,32,160,32,32,61,h.y-16+(h.rows-1)*14,32,32);
+        for(const c of entries){
+          if(c.page!==page)continue;
+          const {x,y}=c,img=icon(c.species);
+          // Scale the cursor ring around the sprite so silhouettes cannot hide it.
+          if(c===current)g.drawImage(sheet,8,173,16,14,x-12,y-7,24,22);
+          if(img.naturalWidth){
+            g.filter=c.seen?"none":"brightness(0)";
+            g.drawImage(img,0,0,32,32,x-14,y-14,28,28);
+            g.filter="none";
+          }
+          if(c.caught)g.drawImage(sheet,64,160,8,8,x+4,y+6,8,8);
+        }
+      }
+      g.drawImage(s.canvas(),0,0);
+      g.font="bold 8px sans-serif";g.textAlign="center";g.textBaseline="middle";
       const types=known?dex.types:["???"];
       types.forEach((type,i)=>{
-        const x=types.length===1?196:178+36*i;
-        g.fillStyle=typeColors[type]||"#516989";g.fillRect(x-17,20,35,12);
-        g.fillStyle="#fff";g.fillText(type,x,26,33);
+        const x=types.length===1?200:181+37*i;
+        g.fillStyle=typeColors[type]||"#516989";g.fillRect(x-17,71,35,12);
+        g.fillStyle="#fff";g.fillText(type,x,77,33);
       });
-      if(!cells.length){
-        g.fillStyle="#203449";g.fillRect(37,61,82,16);
-        g.fillStyle="#fff";g.fillText("NO SIGNAL",78,69);
-      }
-      for (const c of cells.filter(c=>c.page===page)) {
-        const {x,y}=c, img=icon(c.species);
-        if(c===current)cursor(g,x,y);
-        if (img.naturalWidth) {
-          g.filter=c.seen ? "none" : "brightness(0)";
-          g.drawImage(img,0,0,32,32,x-13,y-15,26,26);
-          g.filter="none";
-        }
-        if (c.caught) {
-          g.fillStyle="#253649";g.fillRect(x+4,y+3,7,7);
-          g.fillStyle="#db3941";g.fillRect(x+5,y+4,5,2);
-          g.fillStyle="#fff";g.fillRect(x+5,y+7,5,2);
-        }
-      }
       g.restore();
       window.ScreenBand?.refresh();
     }
@@ -195,7 +150,7 @@
       else {
         for (let j=1;j<=rows.length;j++) {
           const next=(current.row+(k==="down"?j:-j)+rows.length)%rows.length;
-          const options=cells.filter(c=>c.page===current.page && c.row===next);
+          const options=cells.filter(c=>c.page===(pageByGroup.get(c.group)||0) && c.row===next);
           if (options.length) { current=options[Math.min(current.col,options.length-1)]; break; }
         }
       }
@@ -302,12 +257,15 @@
     g.fillStyle="#fff";
     g.fillText(s.species+" Lv "+mon.level,34,11,94);
     g.fillText("Chain "+s.chain,132,11,53);
-    g.fillText(direction+" "+(Math.abs(dx)+Math.abs(dy)),190,11,42);
+    const distance=Math.abs(dx)+Math.abs(dy);
+    if(sheet.naturalWidth)g.drawImage(sheet,88,distance<3?160:distance<5?168:176,16,8,184,7,16,8);
+    g.fillText(direction+" "+distance,202,11,32);
     g.fillStyle="#273448";
     g.fillText(mon.ability,34,26,76);
     g.fillText(mon.moves[0]?.name || "-",116,26,74);
     g.fillStyle="#995810";
-    g.fillText("★ "+perfect,201,26);
+    if(sheet.naturalWidth)g.drawImage(sheet,80,160,8,8,202,22,8,8);
+    g.fillText(String(perfect),214,26);
     g.restore();
   }
   window.DexNavScreen={open,draw,search};
