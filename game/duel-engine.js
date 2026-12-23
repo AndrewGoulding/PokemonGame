@@ -384,7 +384,9 @@
       if (e && e.onLeave && from.z.faceUp && !from.z.negated) await e.onLeave(this, from.z, from.p, why);
       // (Call of the Haunted's monster gone: the trap too; a Spellbinding Circle's target gone: the circle; Toons without Toon World)
       for (const b of [from.z.data.boundTo, from.z.data.boundBy]) if (b && this.locate(b)) await this.destroy(b, "effect");
-      if (CardInfo.name(c.no) === "Toon World") for (const q of [0, 1]) for (const z of this.monsters(q).slice()) { const te = effectOf(z.card.no); if (te && te.toon && this.countOnField(c.no, q) === 0) await this.destroy(z, "effect"); }
+      if (from.z.faceUp && CardInfo.name(c.no) === "Toon World" && !this.countOnField(c.no, from.p)) {
+        for (const z of this.monsters(from.p).slice()) if (effectOf(z.card.no)?.toon) await this.destroy(z, "effect");
+      }
     },
     // Destroy a card on the field (by battle or an effect): to the graveyard, with its triggers.
     async destroy(z, why, by) {
@@ -2286,11 +2288,39 @@
   for (const n of ["Harpie Lady Sisters", "Metalzoa", "Red-Eyes Black Metal Dragon", "Valkyrion the Magna Warrior", "Dark Sage", "Gradius' Option",
     "Soul of Purity and Light", "Spirit of Flames", "Aqua Spirit", "The Rock Spirit", "Garuda the Wind Spirit", "Dark Magician Knight", "Dark Magician of Chaos", "Exodia Necross",
     "Gearfried the Swordmaster", "Winged Kuriboh LV10", "Spirit of the Pharaoh"]) if (N(n)) define(n, Object.assign({}, DM.EFFECTS[N(n)], { specialOnly: true }));
-  for (const n of ["Manga Ryu-Ran", "Toon Mermaid", "Toon Summoned Skull", "Blue-Eyes Toon Dragon", "Toon Dark Magician Girl", "Toon Gemini Elf", "Toon Goblin Attack Force", "Toon Masked Sorcerer", "Toon Alligator", "Toon Cannon Soldier", "Toon Defense"]) {
-    if (!N(n)) continue;
-    define(n, { toon: true, needsField: "Toon World", attackCost: 500, directAttack: (d, z, p) => !d.monsters(1 - p).some((x) => x.faceUp && DM.EFFECTS[x.card.no] && DM.EFFECTS[x.card.no].toon), noAttackOnSummonTurn: true });
+  // All Toon monsters share the normal summon and tribute rules, including Toon Alligator.
+  const toonBonuses = {
+    "Manga Ryu-Ran": 'This card is always treated as a "Toon" card.',
+    "Toon Mermaid": "",
+    "Toon Summoned Skull": 'This card is always treated as an "Archfiend" card.',
+    "Blue-Eyes Toon Dragon": "",
+    "Toon Dark Magician Girl": 'Gains 300 ATK for each "Dark Magician" or "Magician of Black Chaos" in either Graveyard.',
+    "Toon Gemini Elf": "When this card inflicts battle damage, discard 1 random card from your opponent's hand.",
+    "Toon Goblin Attack Force": "After attacking, switch to Defense Position at the end of the Battle Phase. Its position cannot be changed until the end of your next turn.",
+    "Toon Masked Sorcerer": "When this card inflicts battle damage, draw 1 card.",
+    "Toon Alligator": "",
+    "Toon Cannon Soldier": "You can Tribute 1 monster to inflict 500 damage to your opponent."
+  };
+  const hasWorld = (d, p) => d.countOnField(N("Toon World"), p) > 0;
+  const faceUpToon = z => z.faceUp && !z.card.token && DM.effectOf(z.card.no)?.toon;
+  const opposingToon = (d, p) => d.monsters(1 - p).some(faceUpToon);
+  for (const [name, bonus] of Object.entries(toonBonuses)) {
+    const no = N(name), card = window.YUGIOH_CARDS.cards[no];
+    card[2] = "effect";
+    const count = DM.tributesFor(no);
+    card[1] = [
+      'You must control "Toon World" to Normal Summon or Set this card (' + count + ' Tribute' + (count === 1 ? '' : 's') + ').',
+      'Cannot be Special Summoned. Cannot attack the turn it is Summoned.',
+      'If you lose your last face-up "Toon World", destroy this card.',
+      'Can attack directly unless your opponent controls a face-up Toon. If they do, this card must attack a Toon.',
+      bonus
+    ].filter(Boolean).join(" ");
+    define(no, { toon: true, normalIf: hasWorld, flipIf: hasWorld, noSpecial: true, noAttackOnSummonTurn: true,
+      cannotAttack: (d, z, p) => z.data.flipTurn === d.turn || !hasWorld(d, p),
+      directAttack: (d, z, p) => !opposingToon(d, p),
+      canTarget: (d, z, p, target) => !opposingToon(d, p) || faceUpToon(target) });
   }
-  Object.assign(DM.EFFECTS[N("Toon Dark Magician Girl")] || {}, { selfStats: DM.EFFECTS[N("Dark Magician Girl")].selfStats });
+  define("Toon Dark Magician Girl", { selfStats: DM.EFFECTS[N("Dark Magician Girl")].selfStats });
   Object.assign(DM.EFFECTS[N("Swift Gaia the Fierce Knight")] = DM.EFFECTS[N("Swift Gaia the Fierce Knight")] || {}, { noTributeIfOnly: true });
   DM.TYPESLIST = () => window.YUGIOH_CARDS.types.slice(1).map((t, i) => ({ label: t, value: i + 1 }));
 })();
@@ -5161,7 +5191,6 @@
     const jams = d.monsters(p).filter((x) => isName(x.card, "Revival Jam") && x !== A.target);
     if (!jams.length || !(await d.yesNo(p, "Switch the attack to Revival Jam (Jam Defender)?"))) return;
     A.target = (jams.length > 1 && (await d.pickZone(p, "Which Revival Jam?", (x) => jams.includes(x), { sides: [p], area: "monster" }))) || jams[0]; }) }));
-  // (not the Toon monsters' effect it was given with them: a Trap's)
   DM.EFFECTS[N("Toon Defense")] = stays({ onEvent: onDeclared(async (d, z, p, A) => {
     const t = A.target, e = t && DM.effectOf(t.card.no);
     if (!t || d.controllerOf(t) !== p || !t.faceUp || !e || !e.toon || d.stats(t).level > 4) return;
@@ -5793,7 +5822,6 @@
   const up = H.up, mons = H.mons, t0 = H.t;
   const E = (name) => DM.EFFECTS[N(name)] || {};
   const act = (name, extra) => Object.assign({}, E(name).activate, extra);
-  const isToon = (z) => !!z && z.faceUp && !z.card.token && !!(DM.effectOf(z.card.no) || {}).toon;
   const freeZones = (d, p) => [0, 1, 2, 3, 4].filter((i) => !d.players[p].zones[i] && !d.closed(p, i)).length;
   const summonedNow = (d, p) => d.players[p].flags.xSummonedTurn === d.turn;
 
@@ -5886,20 +5914,6 @@
   define("Michizure", { activate: act("Michizure", { can: (d, ctx) => !!ctx.event.card && ctx.event.card.owner === ctx.p && d.players[ctx.p].grave.includes(ctx.event.card) && mons(d).length > 0 }) });
 
   // ---------- Monsters ----------
-  // The Toons: Special Summoned from the hand (Tributes by Level) while you control Toon World; they must attack a Toon if the other side has one.
-  for (const [n, k] of [["Manga Ryu-Ran", 2], ["Toon Mermaid", 0], ["Toon Summoned Skull", 1], ["Blue-Eyes Toon Dragon", 2]]) {
-    const pool = (d, p) => (d.liveWith("noTributes") ? [] : d.monsters(p));
-    define(n, { toon: true, specialOnly: true, needsField: undefined, attackCost: 500, noAttackOnSummonTurn: true,
-      specialFromHand: (d, p) => d.countOnField(N("Toon World"), p) > 0 && pool(d, p).length >= k,
-      specialCost: async (d, p) => {
-        if (!k) return true;
-        const zs = await d.pickZones(p, "Tribute " + k + " monster" + (k > 1 ? "s" : "") + " to Special Summon " + n + ".", (z, q) => q === p, { sides: [p], area: "monster", count: k, cancel: true });
-        if (!zs || zs.length < k) return false;
-        for (const z of zs) await d.sendToGrave(z.card, "tribute");
-        return true; },
-      directAttack: (d, z, p) => !d.monsters(1 - p).some(isToon),
-      canTarget: (d, z, p, t) => !d.monsters(1 - p).some(isToon) || isToon(t) });
-  }
   // Relinquished, Thousand-Eyes Restrict: once per turn, a target the opponent controls becomes an Equip Card on it (max. 1).
   const absorbed = (d, z) => { const l = z.links.find((x) => x.kind === "equip" && x.from && x.from.data.absorbedBy === z && d.locate(x.from)); return l ? l.from : null; };
   async function absorb(d, p, z, t) {
@@ -6323,7 +6337,6 @@
   const ctl = (d, z) => d.controllerOf(z);
   const typeOfCard = (c) => (c.token ? c.token.type : C.type(c.no));
   const isDragon = (c) => !!c && typeOfCard(c) === typeNo("Dragon");
-  const isToon = (z) => !!z && z.faceUp && !!(effectOf(z.card.no) || {}).toon;
   const isST = (c) => !!c && !c.token && (C.isSpell(c.no) || C.isTrap(c.no));
   const curLink = (d) => d.resolvingLink || (d.fxStack && d.fxStack.length ? d.fxStack[d.fxStack.length - 1] : null);
   const inGrave = (d, c) => !!c && !c.token && d.players[c.owner].grave.includes(c);
@@ -6420,12 +6433,6 @@
 
   // ---------- Monsters ----------
   define("8-Claws Scorpion", { battleStats: (d, z, p, o, attacking) => (attacking && o && o.defense && o.data.attackedFaceDown === d.turn ? { setAtk: 2400 } : null) });
-  // (The Toons: no Life Points paid to attack, as their text has it now)
-  for (const n of ["Toon Dark Magician Girl", "Toon Masked Sorcerer", "Toon Gemini Elf", "Toon Cannon Soldier", "Toon Goblin Attack Force"]) define(n, { attackCost: undefined });
-  define("Toon Dark Magician Girl", { specialOnly: true, noAttackOnSummonTurn: undefined,
-    specialFromHand: (d, p) => d.countOnField(N("Toon World"), p) > 0 && d.monsters(p).length > 0,
-    specialCost: async (d, p) => { const z = await d.pickZone(p, "Tribute which monster?", (x, q) => q === p, { sides: [p], area: "monster", cancel: true }); if (!z) return false; await d.sendToGrave(z.card, "tribute"); return true; },
-    canTarget: (d, att, p, z) => !d.monsters(1 - p).some(isToon) || isToon(z) });
   define("Toon Masked Sorcerer", { onBattleDamage: async (d, z, p) => { await d.drawCards(p, 1); } });
   define("Toon Gemini Elf", { onBattleDamage: async (d, z, p) => { await H.discardRandom(d, 1 - p); } });
   define("Toon Cannon Soldier", { ignition: { repeatable: true, can: (d, ctx) => d.monsters(ctx.p).length > 0,
