@@ -289,6 +289,18 @@ async function paint({city,below,plan,dominoBase,hubBase}){
     for(let t=0;t<4;t++)frame(x-7,gate-4-t*12,15,4,ink,gold);
     glow(x,gate-21,28,pink);
   }
+  // Illuminated green public phone with a dark receiver and silver keypad.
+  const px=plan.payphone.x*16,py=plan.payphone.y*16;
+  glow(px+8,py,18,"4cfcbc");
+  frame(px,py-8,16,24,ink,"426178");
+  box(px+1,py-7,14,3,"bcffed");
+  frame(px+1,py-4,14,17,ink,"139770");
+  box(px+3,py-2,10,2,"72e7a5");
+  box(px+3,py,2,9,ink);
+  for(const dy of [-1,7])box(px+3,py+dy,4,3,ink);
+  box(px+8,py+1,5,2,ink);
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++)box(px+8+i*2,py+4+j*2,1,1,snow);
+  box(px+1,py+12,14,2,"83a2ae");
   save("Kamurocho");
   g=top;
   frame(center-42,gate-69,85,27,ink,"cc1c38");
@@ -417,8 +429,8 @@ async function paint({city,below,plan,dominoBase,hubBase}){
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
   try{
     const page=await browser.newPage();
-    const {blocks,trees,benches,lot}=KAMUROCHO;
-    const images=await page.evaluate(paint,{city:WORLD_MAPS.Kamurocho,below:WORLD_MAPS.KamurochoSewer,plan:{blocks,trees,benches,lot},
+    const {blocks,trees,benches,lot,payphone}=KAMUROCHO;
+    const images=await page.evaluate(paint,{city:WORLD_MAPS.Kamurocho,below:WORLD_MAPS.KamurochoSewer,plan:{blocks,trees,benches,lot,payphone},
       dominoBase:fs.readFileSync("assets/world/maps/KameGame_Underground.png","base64"),
       hubBase:fs.readFileSync("assets/world/maps/RealmHub.png","base64")});
     Object.assign(images,await page.evaluate(require("./paint-kamurocho-rooms"),KAMUROCHO.venues));

@@ -3696,7 +3696,13 @@
       Realms.enter(player,"kamurocho");
       return realmWarp(KAMUROCHO.sewer);
     }
-    if (script === "Kamurocho_Enter") return realmWarp(KAMUROCHO.venues[ev.sign.destination].inside);
+    if (script === "Kamurocho_Enter") {
+      const venue=KAMUROCHO.venues[ev.sign.destination];
+      return KamurochoStory.enter(player,venue,say,realmWarp,sfx);
+    }
+    if (script === "Kamurocho_Payphone") {
+      return say(KamurochoStory.needsPhone(r) ? "Kiryu: (I’ve got to call Dojima Family HQ.)" : "A public payphone.");
+    }
     if (script === "Kamurocho_Exit") return realmWarp(KAMUROCHO.venues[player.location.map].outside);
     if (script === "Kamurocho_Return") {
       if (!await confirm("Take the Time Machine to the Realm Hub?")) return;
@@ -3846,7 +3852,7 @@
       ? {point:shakedown,contains:inAlley,title:"Help the student"}
       : KamurochoStory.headingForDrinks(player.realms)
         ? {point:KAMUROCHO.drinks,contains:KAMUROCHO.onPinkStreetRoute,title:"Drinks on Pink Street"}
-        : null;
+        : KamurochoStory.nightObjective(player.realms);
     clearMenu();
     Screen.say("");
     show("scene");

@@ -114,6 +114,23 @@ assert.equal(KamurochoStory.companion(restored,"Serena").sprite,"kmr_kiryu");
 assert(!KamurochoStory.companion(restored,"RealmHub"));
 assert(!KamurochoStory.companion(restored,"PalletTown"));
 
+// Older Pink Street saves pick up at Heroine. A stray flag cannot skip the fight.
+const night={debtCollected:true,metNishiki:true,pinkStreetFight:true};
+assert(!Realms.load({heroineKaraoke:true}).heroineKaraoke);
+assert(!KamurochoStory.nightObjective({metNishiki:true,nishikiLeft:true}));
+for(const id of [13,34]){
+  const objective=KamurochoStory.nightObjective(Realms.load(night));
+  const {x,y}=objective.point;
+  assert(objective.contains(x,y));
+  assert.equal(World.signAt("Kamurocho",x,y).destination,"KamurochoVenue"+id);
+  night.heroineKaraoke=true;
+}
+night.nishikiLeft=true;
+const phone=KamurochoStory.nightObjective(Realms.load(night));
+assert.equal(phone.title,"Find A Payphone");
+assert.equal(World.signAt("Kamurocho",phone.point.x,phone.point.y).script,"Kamurocho_Payphone");
+assert(!World.blockAt("Kamurocho",phone.point.x,phone.point.y+1).collision);
+
 // Replay movement from every possible first step, including saves inside the lot.
 (async()=>{
   const alley=city.triggers.filter(t=>t.script==="Kamurocho_Nishiki");

@@ -23,6 +23,7 @@ window.Realms = (() => {
     if(raw?.debtCollected===true)result.debtCollected=true;
     if(result.debtCollected&&raw.metNishiki===true)result.metNishiki=true;
     if(result.metNishiki&&raw.pinkStreetFight===true)result.pinkStreetFight=true;
+    if(result.pinkStreetFight&&raw.heroineKaraoke===true)result.heroineKaraoke=true;
     if(result.metNishiki&&raw.nishikiLeft===true)result.nishikiLeft=true;
     if(raw?.leisure)result.leisure=KamurochoLeisure.restore(raw.leisure);
     if(raw?.arcade)result.arcade=KamurochoGames.restore(raw.arcade);

@@ -124,6 +124,9 @@ window.KAMUROCHO = (() => {
     city.collision[index(x,y)]=1;
     sign(x,y,text,script);
   }
+  // Public phone mounted on the west end of Tengokuken's frontage.
+  const payphone={x:68,y:80};
+  sign(payphone.x+72,payphone.y,"Payphone","Kamurocho_Payphone");
   prop(99,100,null,"Kamurocho_Manhole");
   prop(98,100,"Tenkaichi Street");
   prop(102,100,"Tenkaichi Street");
@@ -217,5 +220,5 @@ window.KAMUROCHO = (() => {
   }
   lounge.people.push({id:1,localId:"SERENA_REINA",...cast.reina.look,x:5,y:4,offsetY:-8,
     movement:"face_down",rangeX:0,rangeY:0,script:"Kamurocho_Read",flag:null,text:lounge.signs[1].text});
-  return {pc,landmarks,landmarkAt,venues,serena,outside,lot,inLot,shakedown,inAlley,drinks,onPinkStreetRoute,sewer,street,streetAt,blocks,trees,benches,names,cast};
+  return {pc,payphone,landmarks,landmarkAt,venues,serena,outside,lot,inLot,shakedown,inAlley,drinks,onPinkStreetRoute,sewer,street,streetAt,blocks,trees,benches,names,cast};
 })();
