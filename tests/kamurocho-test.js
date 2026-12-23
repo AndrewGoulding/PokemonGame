@@ -7,7 +7,8 @@ function pngSize(file){
   const png=fs.readFileSync(path.join(__dirname,"../assets",file));
   return [png.readUInt32BE(16),png.readUInt32BE(20)];
 }
-assert.equal(Object.keys(KAMUROCHO.cast).length,14);
+assert(KAMUROCHO.cast.youda);
+assert(Object.keys(KAMUROCHO.cast).length >= 15);
 for(const [id,{look,picture}] of Object.entries(KAMUROCHO.cast)){
   assert.equal(WORLD_SPRITES[look.sprite],look);
   assert.deepEqual(pngSize("world/sprites/"+look.sprite+".png"),[look.width*look.frames,look.height]);

@@ -117,12 +117,12 @@ window.KAMUROCHO = (() => {
     [137,91,"man","I pawned my watch yesterday.\nGot the time?"]
   ])city.people.push({id:city.people.length+1,localId:"KMR_"+x,sprite,width:16,height:32,frames:9,
     x:x-72,y,movement:"face_down",rangeX:0,rangeY:0,script:"Kamurocho_Read",text,flag:null});
-  // The supplied cast sheets and their rendered frames are from 850f1773.
+  // The first 14 actors use archived sprites from 850f1773.
   // Share each actor's overworld look and Ultimax picture without spawning story NPCs.
   const cast={};
   for(const picture of [
     "kiryu","nishiki","majima","kuze","kashiwagi","awano","oda","shibusawa",
-    "tachibana","president","dojima","debtor","bacchus","kamoji"
+    "tachibana","president","dojima","debtor","bacchus","kamoji","youda"
   ]){
     const look={sprite:"kmr_"+picture,width:16,height:32,frames:9};
     if(window.WORLD_SPRITES) WORLD_SPRITES[look.sprite]=look;
