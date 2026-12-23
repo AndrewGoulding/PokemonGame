@@ -2203,7 +2203,7 @@
     show("scene");
     clearMenu();
     const f = player.flags, xp = farmingXp(), before = BerryPicking.level(xp);
-    const game = await BerryPickingScreen.run(scene, BerryPicking.create(Math.random, before), xp, player.look || "custom");
+    const game = await BerryPickingScreen.run(scene, BerryPicking.create(Math.random, before), xp, player);
     const r = BerryPicking.result(game);
     const berries = tree ? Array(Math.max(tree.n, r.berries + Math.floor(r.berries * Math.min(before, 100) / 100))).fill(tree.berry)
       .concat(Array.from({ length: r.gold }, () => BerryPicking.pickBerry(before, Math.random, true))) : BerryPicking.rewards(r, before);

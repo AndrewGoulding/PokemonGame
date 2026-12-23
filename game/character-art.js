@@ -28,7 +28,9 @@ window.CharacterArt=(()=>{
     c.complete=true;c.loaded=Promise.resolve();
     return c;
   }
-  const shade=(rgb,m)=>"rgb("+rgb.map(n=>Math.round(n*m)).join(",")+")";
+  // Tint shadows toward violet and highlights toward warm ivory. Mixing
+  // keeps the light band visible even on black hair and pale costumes.
+  const mix=(base,target,t)=>"rgb("+base.map((n,i)=>Math.round(n+(target[i]-n)*t)).join(",")+")";
   const rgb=hex=>hex.match(/../g).map(v=>parseInt(v,16));
   function figure(p,dir=0,step=0,throwFrame=0,running=false){
     const c=draw(p,dir,step,throwFrame,running);
@@ -48,32 +50,38 @@ window.CharacterArt=(()=>{
     const skin=window.KalosActivities?.skin?.[a.skin]?.rgb||pick(CharacterStyle.SKIN,a.skin,base);
     const hair=window.KalosActivities?.hair?.[a.hair]?.rgb||pick(CharacterStyle.HAIR,a.hair,crest);
     const coat=window.KalosActivities?.outfits?.[a.outfit]?.rgb||rgb(cloth);
-    const ink="#181628",white="#fff6df",gold="#"+trim;
-    const pal={a:shade(coat,1.34),j:shade(coat,.43),o:shade(rgb(trim),.67),
-      r:shade(hair,.45),u:shade(skin,.88),"#":ink,w:white,t:gold,s:shade(skin,1),d:shade(skin,.72),p:shade(skin,1.18),
-      h:shade(hair,1),l:shade(hair,1.32),b:shade(hair,.65),c:shade(coat,1),v:shade(coat,.64),
-      e:shade(pick(CharacterStyle.EYES,a.eyes,"33283c"),1)};
+    const shadow=[33,25,54],light=[255,245,216],accent=rgb(trim);
+    const pal={
+      "#":"#241e32",w:"#fff7e6",n:"#393650",m:"#5b5875",
+      a:mix(coat,light,.38),c:mix(coat,light,0),v:mix(coat,shadow,.38),j:mix(coat,shadow,.7),
+      t:"#"+trim,o:mix(accent,[88,37,56],.48),y:mix(accent,light,.6),
+      p:mix(skin,light,.42),s:mix(skin,light,0),u:mix(skin,[155,65,76],.26),
+      d:mix(skin,[99,44,65],.48),k:mix(skin,shadow,.74),
+      l:mix(hair,light,.35),h:mix(hair,light,0),b:mix(hair,shadow,.34),r:mix(hair,shadow,.7),
+      e:mix(pick(CharacterStyle.EYES,a.eyes,"463449"),shadow,.05)
+    };
     const c=canvas(16,24),g=c.getContext("2d");
     const box=(x,y,w,h,k)=>{g.fillStyle=pal[k];g.fillRect(x,y,w,h);};
     const stamp=(x,y,...rows)=>rows.forEach((line,j)=>[...line].forEach((k,i)=>{if(k!==".")box(x+i,y+j,1,1,k);}));
     const short=["kokiri","toad","goomba"].includes(id);
-    // Draw the far leg first. In profile the near shoe passes in front of
-    // it, alternately reaching forward and kicking back on each stride.
+    // Layer the planted boot behind the stepping leg. Give the leading
+    // toe a light sole and turn the trailing heel up in profile.
     if(side){
-      const stride=running?3:2;
       for(const d of [-1,1]){
-        const swing=d*step,foot=5-swing*stride+(step?0:d);
-        const y=swing<0?(running?18:19):20;
-        if(swing>0)stamp(foot+1,18,"..####",".#vvv#","#vcv#.","#cv#..");
-        stamp(foot,y,".###.",d>0?".#vc#":".#jv#",d>0?"#oot#":"#voo#","#####");
+        const swing=step*d,foot=5-swing*(running?4:3)+(step?0:d);
+        const y=swing<0?(running?17:18):19;
+        stamp(foot+1,y,"#nn#","#mn#","#nn#");
+        if(swing<0)stamp(foot,y+1,"#nv#.","#vco#",".#to#","..##.");
+        else stamp(foot,y+1,".#vn#",d>0?".#ct#":".#vo#",d>0?"#wto#":"#too#","#####");
       }
     }else for(const d of [-1,1]){
-      const lift=step*d>0?(running?2:1):0;
-      stamp(d<0?3:9,19-lift,"####","#vj#","#cv#",lift?"#ov#":"#at#","####");
+      const lift=step*d>0?(running?2:1):0,x=d<0?3:8;
+      const toe=back?"#oo#":lift?"#wo#":"#wt#";
+      stamp(x,19-lift,"#mnn#","#nnn#",d<0?"#nv#.":".#vn#",d<0?toe+".":"."+toe,d<0?"####.":".####");
     }
     // Keep tall crests fixed instead of cropping their tips
     // during the upstroke.
-    const tall=["saiyan","kai","majin","pianta"].includes(id);
+    const tall=["saiyan","kai","majin","pianta","gerudo"].includes(id);
     const bob=step&&!tall?-1:0;
     if(side&&step)box(6,18,4,3,"v");
     g.translate(0,bob+(short?1:0));
@@ -91,91 +99,105 @@ window.CharacterArt=(()=>{
     const wide=["pianta","majin","saiyan"].includes(id);
     const armor=["saiyan","arcosian"].includes(id);
     const longHair=female&&["human","hylian","gerudo","sheikah","saiyan","android","kai"].includes(id);
-    if(longHair&&!side)for(const x of [2,11])stamp(x,9,"#hb","#hb","#hb","#bh",".#b");
+    if(longHair&&!side)for(const x of [1,11])stamp(x,9,"rhhb","rhhb","rhb#","rbb#","rrr#");
     if(!side){
       for(const d of [-1,1]){
         const swing=d*step*(back?-1:1),x=d<0?(wide?0:1):(wide?12:11);
-        stamp(x,13+swing,".##.","#ac#","#cv#","#vv#","#to#","#sd#",".##.");
-        if(running&&swing<0)stamp(x,14,".##.","#ps#","#du#",".##.");
+        stamp(x,14+swing,d<0?"..jj":"jj..",d<0?".jac":"caj.",d<0?"jacv":"vcaj",
+          d<0?"#cvj":"jvc#","#vv#","kpsk",".kk.");
+        if(running&&swing<0)stamp(x,14,".kk.","kpsk","ksdk",".kk.");
       }
     }
-    // Tunic, belt and split hem. The left seam catches the light.
-    stamp(3,12,"..######..",".#accccv#.",".#accccv#.",".#cccccv#.",".#accccv#.",".#ccccvv#.",".#oooooo#.",".#accvcv#.",".#vv##vv#.");
+    stamp(3,13,".jjjjjjjj.","jvaaccccvj","jaccccvcvj","jcccvcvcvj","jaccvvcvvj","jvvvvvvvjj","jnnmnnnnn#",".#nn##nn#.");
     if(side){
-      stamp(3,13,".###","#ttt","#vo#","#vc#","#vc#","#vo#");
-      if(!["koopa","pianta"].includes(id))stamp(10,13,".###","#ott#","#tww#","#oto#","#ovo#",".###");
-      // Offset the hand in the opposite direction to the near foot.
+      stamp(3,14,".jjj","jttt","jvo#","jvc#","jvc#","jvo#");
+      if(!["koopa","pianta"].includes(id))stamp(10,14,".jjj.","jytto","jttto","jowoo","joto#","jooo#",".###.");
       const hand=7+step*(running?3:2);
-      stamp(7,13,".##.","#ac#","#cv#","#vv#");
-      if(step)stamp(6+step,15,".###.","#acv#","#cvv#");
-      stamp(hand,step&&running?15:16,".##.","#cv#","#to#","#ps#",".##.");
+      stamp(6,14,".jjj.","jaccj","jccvj","jvvvj");
+      if(step)stamp(6+step,16,"jaccj","jccvj");
+      stamp(hand,step&&running?15:16,".vcj","jcvj","jvv#","kpsk","ksdk",".kk.");
     }else if(back){
-      stamp(5,14,"#tttt#","#twwt#","#obbo#","#ovvo#","#oooo#",".####.");
+      stamp(4,14,".jjjjjj.","joyyytoj","jtttttoj","joowwooj","jotyytoj","jotttooj",".jjjjjj.");
     }else{
-      if(id==="android")stamp(4,14,"avvttvva","vccwtccv","vcttttcv","vcvttvcv");
-      else if(armor)stamp(4,14,"twwwwwwt","octwwtco","vcttttcv","vvcoocvv");
-      else if(id==="toad")stamp(4,14,"ottwwtto","atwsswtc","atwsswtc","vtwwwwtv");
-      else if(id==="majin")stamp(4,14,"votwwtov","vccotccv","vcccvccv","tttwwttt");
-      else if(id==="zora")stamp(4,14,"aawttwaa","vatwwtav","vcattacv","vccvvccv");
+      if(id==="android")stamp(4,15,"avvttvva","vccwtccv","vcttttcv","vcvttvcv");
+      else if(armor)stamp(4,15,"twwwwwwt","octwwtco","vcttttcv","vvcoocvv");
+      else if(id==="toad")stamp(4,15,"ottwwtto","atwsswtc","atwsswtc","vtwwwwtv");
+      else if(id==="majin")stamp(4,15,"votwwtov","vccotccv","vcccvccv","tttwwttt");
+      else if(id==="zora")stamp(4,15,"aawttwaa","vatwwtav","vcattacv","vccvvccv");
       else if(["hylian","kokiri","gerudo","kai"].includes(id))
-        stamp(4,14,"attwwtto","cctwwoo.","cccoo..v","ccoo..vv");
-      else stamp(4,14,"ttwwwwto","cctttovv","accotccv","vccotcvv");
-      stamp(6,18,"otto",".vv.");
+        stamp(4,15,"attwwtto","cctwwoo.","cccoo..v","ccoo..vv");
+      else stamp(4,15,"ttwwwwto","cctttovv","accotccv","vccotcvv");
+      stamp(6,19,"otto");
     }
-    if((female||id==="kai")&&!side)stamp(3,18,".#otttto#.","#accvcccv#","#cvvcvvcv#",".###..###.");
+    if((female||id==="kai")&&!side)stamp(3,19,"jvcaacvcvj","#cvccvccv#",".###..###.");
     if(id==="pianta")stamp(2,17,".tttttttttt.","#hlhlhlhlhl#","#hbhlhbhlhb#",".#.#.##.#.#.");
     if(id==="koopa"&&(side||back))stamp(side?9:4,13,".#####.","#wtttw#","#thhht#","#thbht#","#thhht#","#wtttw#",".#####.");
     // Head and ears. Profiles face left, mirrored by the overworld for right.
     const x=side?1:2;
-    if(side)stamp(1,4,"...######...","..#ppsssd#..",".#pssssssd#.",".#pssssssd#.",
-      ".#ssssssssd#",".#sssssssud#",".#pssssssud#",".#ssusssudd#",".#ussssudd#.","..#duudd##..","...#####....");
-    else stamp(2,4,"...######...","..#ppssud#..",".#pssssssd#.",".#pssssssud#",
-      "#dssssssssu#","#sssssssssd#","#ussssssssd#","#dsssssssud#",".#usssssud#.","..#duuuud#..","...######...");
     const bald=["majin","namekian","arcosian","zora","pianta","koopa","toad"].includes(id);
+    if(side)stamp(1,3,"....kkkkkk....","..kkpssssdkk..",".kpppsssssudk.",".kppsssssssuk.",
+      "kpsssssssssudk","kssssssssssudk","ksssssssuuuddk","kpssssssudddk.","kpssssssuddk..",".ksssssuudk...","..kuuuuddkk...","...kkkkkk.....");
+    else stamp(1,3,"....kkkkkk....","..kkppsssukk..",".kpppsssssudk.","kppssssssssudk",
+      "kpsssssssssudk","kssssssssssudk","kusssssssssudk","kdssssssssssdk",".kssssssssssk.","..kussssssuk..","...kduuuudk...","....kkkkkk....");
     if(!back){
-      for(const eye of side?[4]:[6,9]){
-        const right=side||eye===9;
-        stamp(eye-(right?0:1),9,right?"#w":"w#",right?"ew":"we",right?"eu":"ue");
-        if(female)box(right?eye:eye-1,8,2,1,"#");
+      // Leave a full pixel of skin at each temple so the eyes read at 1×.
+      if(side){
+        stamp(2,9,"uuusss","ps#wss","psewsu","sseddu");
+        stamp(8,9,".kk.","kpsk","ksdk",".kk.");
+      }else{
+        stamp(3,9,"uuuussuudu","ss#wssw#ss","psewsswesp","usepssuesu");
+        if(female)stamp(4,10,"j#....#j");
       }
-      box(side?3:7,12,2,1,"d");
-      if(!side){
-        box(3,11,1,1,"d");box(12,11,1,1,"d");
-        box(7,11,1,1,"p");
-      }else stamp(9,9,"ps#","sd#","d#.");
     }
     if(!bald){
-      if(back)stamp(2,2,"...######...","..#llhhhb#..",".#lhhhhlhb#.","#llhhhhhhhb#",
-        "#hhhhhhhhhb#","#hhhbhhhbhb#","#bhhhhhhhbb#","#bbhhbhhbbb#",".#bbhhbbbr#.","..#rbbrrr#..","...##rr##...",".....##.....");
-      else if(side)stamp(1,2,"...######....","..#llhhhh#...",".#llhhhhhb#..","#lhhhllhhhb#.",
-        "#hhlhhhhhhhb#","#bhhbbhhbhbb#",".#b...bhhhbb#","......#bh#bb#",".......#..#b#","..........##.");
-      else stamp(2,2,"...######...","..#llhhhb#..",".#llhhhhhb#.","#lhhhllhhhb#",
-        "#hhllhhhhhbb","#bhhhbbhhbb#","#bb..b#..bb#","#b#.......b#",".#........#.");
-      if(female)stamp(10,2,".###.","#ltb#","#hhb#",".#hh#","..#b#","...#.");
+      if(back)stamp(0,1,".....rrrrrr.....","...rrhhhhhbrr...","..rhhhhhhhhbbr..",".rhhhllhhhhhbbr.",
+        ".rllllhhllhhbbr.","rhlhhhhhhhlhhbbr","rhhhhhhhhhhhhbbr","rhhbhhhhhhbhbbbr",
+        ".rbbbhhbhhbbbb#.",".rbbbhbbbbbbbr#.","..rrbbbbbrbrr#..","...#rrbrrbr##...",".....#r##r#.....");
+      else if(side)stamp(0,1,".....rrrrrr.....","...rrhhhhhbrr...","..rhhhhhbhhbbr..",".rhhllhhhhhhbbr.",
+        ".rllhhllhhhhbbr.","rhhhhhhhllhhhbbr","rhhbhhhhhhhhhbbr","rbbhhbhbhhhbhbbr",
+        "rr.bbrbhbrbbbbr.",".r....rb..rbbbr.","......rr..rbb#..","..........#br#..","...........##...");
+      else stamp(0,1,".....rrrrrr.....","...rrhhhhhbrr...","..rhhhhhhbhbbr..",".rhhllhhhhhhbbr.",
+        ".rllhhllhhllhbr.","rhhhhhhhhhhhhbbr","rhhhbhhhbhhhhbbr","rhbbhhbbhhbhbbbr",
+        ".rbbhbbuhbubbbr.",".rbr..u.u...rb#.","..rb........br..","..rr........rr..");
+      if(female){
+        if(!back)stamp(side?0:1,5,".llhh.","rhhhhh","rhhhhb","rhhbb.","rhb...","rb....");
+        stamp(11,2,".rrr.","rlhh#","rhhb#","ottr#",".rbb#","..r#.");
+      }
     }
     if(["hylian","kokiri","namekian","kai","zora"].includes(id)){
-      if(!side)stamp(0,7,"##..","#ps#",".#sd","..##");
-      stamp(side?9:12,7,"..##","#sp#","ds#.","##..");
+      if(!side)stamp(0,7,"kk..","kpsk",".ksd","..kk");
+      stamp(side?9:12,7,"..kk","kspk","dsk.","kk..");
     }
     switch(id){
       case "human":
-        if(!back)stamp(side?1:3,4,".llhhlhh.","lhhhhhhbb","hhbhbhhb#","bb.b.#b#.");
-        stamp(side?10:11,6,".tt#","to#.");
-        if(!side&&!back)stamp(4,14,"otttttto",".vwooov.","..voott.","..v..to.");
+        if(!back){
+          stamp(side?2:4,6,"hhhlhhhb","hbhhhbhb","bhhbbhbh","bbu.bu.b");
+          stamp(side?9:11,7,".oo.","oyto","too.");
+        }
+        if(!side&&!back)stamp(4,15,"oyytttto","tavttovo","ocjwwjto","vcjwwjvo","vjnmmnjv");
         break;
-      case "hylian":if(!back)stamp(side?2:6,5,"tttt",".tw.","..t.");break;
+      case "hylian":
+        if(!back)stamp(side?1:3,5,"hhllhhlhhh","hhbhtthbhh","hbhtwwthbh","bbhutthubb","bhussusuhb");
+        break;
       case "kokiri":
-        stamp(1,0,"..##....##","..#lh###l#","...#llhl#.",".###bhb#..","#llhhtttt#");
+        stamp(1,0,"..rr....rr","..rlhrrrlr","...rllhlr.",".rrrbhbr..","rllhhttttr");
         if(!back)stamp(side?8:10,5,"..#a#.",".#ac#.","#acaat","..#t#.");
         break;
-      case "sheikah":stamp(2,5,".##########.","#ccctwwtccc#",".vvvcttcvvv.");if(!back)stamp(x+2,11,"vvvvvvvv",".ccttcc.");break;
-      case "gerudo":if(!back)stamp(side?1:5,4,"..##..",".#tt#.","ttwwtt","..tt..");for(const a of side?[10]:[2,13])box(a,11,1,3,"t");break;
-      case "saiyan":stamp(1,0,".#....#....#..",".##..#h#..#h#.","#lh##lhh##hh#.","#lhhlhhhhhhh##",".#hhhlhhhhhbb#","..#hhhhhbhhb#.");break;
-      case "kai":stamp(3,0,"...####..##","..#llhh##h#",".#llhhhhl#.","#lhhhhhh#..","#hhhlhhhb#.");break;
+      case "sheikah":stamp(2,5,".##########.","#ccctwwtccc#",".vvvcttcvvv.");if(!back)stamp(x+2,13,"vvvvvvvv",".ccttcc.");break;
+      case "gerudo":
+        stamp(side?9:5,0,".rrrrr.","rlhhhhh","rhhbbbr","ottytto");
+        if(!back)stamp(side?0:3,5,"hhhbyybhhh","tttywwyttt","bbbuyyubbb","bbuussuubb","buussssuub");
+        for(const a of side?[10]:[2,13])stamp(a,11,"t","y","o");
+        break;
+      case "saiyan":stamp(0,0,".rr....r.....rr.",".rhr..rhr..rrhr.","..rhrrhhlrrhhhr.","rrhlhhlhhhhhhbrr","rhhhhhhhhbhhhbbr",".rhbbhhhhbbhbbr.",".rbhhbhhbhbhbbr.","..rbbbhbbr.bbr..");break;
+      case "kai":
+        stamp(2,0,"....rrr....rr","..rrllhrrrrhr",".rllllhhhhhbr","rllhhhhhhbbr.","rhhhhhbbrrr..");
+        if(!back)stamp(side?1:3,5,"lllhlhhbbb","hhhbhhbbrr","hhhbbrruuu","hbrruuusss","brusssssss");
+        break;
       case "android":stamp(side?8:11,6,".###.","#vtv#","#twt#","#vtv#",".###.");break;
       case "namekian":
         for(const n of side?[3,6]:[4,9])stamp(n,2,"##.","#l#",".#h","..#");
-        stamp(3,13,".wwwwwwww.","wwttttttww",".ovwwwvoo.");
+        stamp(3,14,".wwwwwwww.","wwttttttww",".ovwwwvoo.");
         break;
       case "majin":stamp(6,0,"..#####.",".#psssh#","#ps####.","#ss#....","#sd#....","ssd.....");break;
       case "arcosian":stamp(2,3,"..########..",".#wwllhhww#.","#wllhhhhhhw#","#whhhhhhbbw#",".#wbbbbbbw#.","..#wwwwww#..");break;
@@ -185,15 +207,15 @@ window.CharacterArt=(()=>{
         break;
       case "toad":stamp(0,2,"....########....","..##wwhhhhww##..",".#wwwhhllhhwww#.","#hhwwhhllhhwwhh#","#hhwwwhhhhwwwhh#","#bbwwwwwwwwwwbb#",".##############.");break;
       case "pianta":stamp(1,0,"..###....###..","##llh####hll##","#bhhhlhhlhhhb#","...#hhllhh#...","..#hb#tt#bh#..","..##.#tt#.##..");
-        if(!back)stamp(side?0:5,10,".####.","#ppssd#","#ssuud#",".####.");break;
-      case "koopa":stamp(5,2,".###..","#lhh##",".#hhhb","..###.");if(!back)stamp(side?0:4,11,".pppppp.","#ssssssd","##dddd##");break;
+        if(!back)stamp(side?0:5,11,".kkkk.","kppssdk","kssuudk",".kkkk.");break;
+      case "koopa":stamp(5,2,".###..","#lhh##",".#hhhb","..###.");if(!back)stamp(side?0:4,12,".pppppp.","kssssssd","kkddddkk");break;
     }
     if(longHair){
-      if(side)stamp(11,5,".###.","#lhb#","#hhb#","#hhb#","#bhb#",".#hb#",".#hb#",".#hb#",".#b#.","..#..");
+      if(side)stamp(11,7,".rhh#","rhhb#","rhhb#","rbhb#",".rhb#",".rhb#",".rb#.","..#..");
       if(back)stamp(5,7,".####.","#lhtth#","#bhhbh#",".#hhb#",".#lhb#",".#hhb#","..#hb#","..#b#.","...#..");
     }
     if(female && !side){
-      stamp(11,7,".tt.","twt.",".t..");
+      stamp(12,8,".t.","tyt",".o.");
       if(!bald)stamp(2,9,"#b","#h","#h","#b",".#");
     }
     if(throwFrame){

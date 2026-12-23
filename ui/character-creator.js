@@ -26,10 +26,19 @@ window.CharacterCreator=(()=>{
       const races=Object.keys(REALM_RACES);
       label((races.indexOf(draft.race)+1)+" / "+races.length,231,14,white,9,"right");
       box(6,26,89,115,"#232846");
-      for(let i=0;i<6;i++)box(10+i*14,100,10,2,race.color);
+      // Keep dark outlines and light crests visible against the same backdrop.
+      box(7,27,87,76,"#91abc5");
+      box(7,65,87,25,"#a5bfd3");
+      box(7,84,87,8,"#b9d0db");
+      box(7,92,87,11,"#d3e2e4");
+      box(7,103,87,1,race.color);
+      for(const [x,w] of [[10,13],[31,39],[77,13]]){
+        box(x,97,w,3,"#95abbf");
+        box(x+2,96,w-4,5,"#95abbf");
+      }
       // Keep the enlarged preview facing forward. Show the field scale
       // beside it so details on the back and profile can be checked too.
-      g.drawImage(CharacterArt.figure(draft),52,55,96,144);
+      g.drawImage(CharacterArt.figure(draft),53,54,96,144);
       g.drawImage(CharacterArt.figure(draft,2),17,148,32,48);
       g.drawImage(CharacterArt.figure(draft,1),152,148,32,48);
       label(race.home,50,115,aqua,8,"center",85);

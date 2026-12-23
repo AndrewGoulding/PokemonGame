@@ -41,5 +41,27 @@ const root=path.resolve(__dirname,"../..");
       return frames;
     },sheets);
     console.log(checked+" custom walk and run frames passed.");
+    for(const file of ["game/mining.js","game/berry-picking.js","ui/berry-picking.js"])
+      await page.addScriptTag({path:path.join(root,file)});
+    await page.evaluate(async source=>{
+      window.CHARACTER_SOURCES={[source.spritePath]:source.src};
+      const player={look:"custom",race:"human",body:"female",appearance:{hair:"blue",skin:"tan"}};
+      const root=document.createElement("div");
+      for(const [facing,t,step] of [["up",0,0],["left",8,1],["right",24,-1]]){
+        // Freeze the round on a specific stride and compare the pixels below the basket.
+        const game=Object.assign(BerryPicking.create(Math.random,1),{over:true,facing,t});
+        await BerryPickingScreen.run(root,game,0,player);
+        const board=root.querySelector("canvas").getContext("2d");
+        const actual=board.getImageData(game.x-8,BerryPicking.CATCH_Y,16,24).data;
+        const expected=CharacterArt.figure(player,facing==="up"?1:2,step)
+          .getContext("2d").getImageData(0,0,16,24).data;
+        for(let y=7;y<24;y++)for(let x=0;x<16;x++){
+          const i=4*(16*y+x),j=4*(16*y+(facing==="right"?15-x:x));
+          if(expected[i+3]&&!expected.slice(i,i+4).every((v,k)=>actual[j+k]===v))
+            throw Error("Berry picker differs from the field sprite facing "+facing+" at "+x+","+y);
+        }
+      }
+    },sheets[0]);
+    console.log("Berry picking uses the customized field sprite in all three directions.");
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
