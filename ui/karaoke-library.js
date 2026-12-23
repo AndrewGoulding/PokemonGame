@@ -5,6 +5,8 @@ window.KaraokeLibrary=(()=>{
     ["Judgement kiryu vocal","judgement-kiryu"],
     ["Judgement nishiki vocal","judgement-nishiki"],
     ["Judgement instrumental","judgement-band"],
+    ["1 2 Sunshine vocal","sunshine-voice"],
+    ["1 2 Sunshine instrumental","sunshine-band"],
     ["Heartbreak Mermaid vocal","mermaid-voice"],
     ["Heartbreak Mermaid instrumental","mermaid-band"],
     ["24 hr cinderella - vocal - no backing","cinderella-voice"],
@@ -13,6 +15,7 @@ window.KaraokeLibrary=(()=>{
   // All takes share the band's beat grid. Stop prompting before the fade.
   const grids={
     judgement:{spb:60/157,offset:0,end:99.5},
+    sunshine:{spb:60/155,offset:.03,end:85.7},
     mermaid:{spb:60/130,offset:0,end:98.8},
     cinderella:{spb:.4,offset:1.6,end:104.8}
   };

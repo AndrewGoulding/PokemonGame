@@ -22,6 +22,7 @@ const path=require("node:path");
       ["judgement-kiryu",157,104.725,1.91],
       ["judgement-nishiki",157,104.725,1.91],
       ["cinderella-solo",150,110.016,1.6],
+      ["sunshine",155,98.112,1.58],
       ["mermaid",130,106.176,1.85]
     ];
     assert.deepEqual(await page.evaluate(()=>KaraokeLibrary.available().map(s=>s.id)),
