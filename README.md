@@ -9,7 +9,14 @@ no build step and no dependencies.
 After choosing your starter, walk west through the gap in Pallet Town’s
 trees. Follow the path south to the scientist’s clearing. Face the Time
 Machine from below, press A, and choose **Travel**. The machine also offers
-**Change Look** for hair, skin and eye colors.
+**Change Look** to reopen the character creator. Use Up and Down to select
+a feature and Left and Right to change it. Press A to review and A again
+to confirm. Press B to go back or cancel.
+
+Oak offers the same creator at the start of a new game. Race determines
+your Ultimax stats, resource and techniques. Body type and colors are
+cosmetic. Older saves without a race start as Human and keep their original
+trainer artwork until you confirm a new look.
 
 The hub uses the Pokémon overworld controls and Start menu. Stand below a
 doorway, face up and press A.
@@ -22,6 +29,16 @@ exchange any pair of Pokédollars, Duel Points and yen at a 1:1 rate. Use Left
 and Right to select a digit, then Up and Down to change it. You can also
 type the amount, use Backspace to delete a digit, or press Start for the
 maximum. Press A to review the exchange or B to cancel.
+
+Choose **Party** in the hub or Kamurocho to arrange your active fighters
+and reserves. Press Start there to spar. In Kamurocho and Duel Monsters,
+**Trainer Card** shows the local balance in yen or DP.
+
+### Kamurocho
+
+On Tenkaichi Street, face left at the marked door beside the red Serena
+sign and press A. Inside, face down at the exit mat and press A to leave.
+The Empty Lot is on the city map in the shopping lanes east of JCC.
 
 ### Duel Monsters
 

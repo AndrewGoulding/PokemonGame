@@ -57,7 +57,24 @@ assert.equal(win.over,"won");
 const player=Player.create("RED");
 player.party=Array.from({length:6},()=>Party.create("Bulbasaur",10));
 const roster=UltimaxScreen.roster(player);
-assert.equal(roster.length,8);
+assert.equal(roster.length,7);
+assert.equal(roster[0].race,"Human");
+assert(!roster.some(f=>f.key==="partner"));
+assert.equal(Object.keys(REALM_RACES).length,16);
+for(const [race,profile] of Object.entries(REALM_RACES)){
+  const saved=Player.load({...JSON.parse(Player.serialize(player)),race,body:"female",realms:{formation:["partner","player"]}}).player;
+  assert.equal(saved.body,"female");
+  assert.deepEqual(saved.realms.formation,["player"]);
+  const unit=U.hero(saved,25);
+  assert.equal(unit.race,profile.name);
+  assert.notEqual(unit.resource,"Heat");
+  for(const s of profile.abilities){
+    const battle=U.create([unit],[foe],{seed:5});
+    U.turn(battle,[{...skill(s.name),target:0}]);
+    assert.equal(battle.allies[0].mp,unit.maxMp-s.mp,s.name);
+    assert(battle.allies.concat(battle.foes).every(f=>Number.isFinite(f.hp)),s.name);
+  }
+}
 player.realms.formation=roster.map(f=>f.key).reverse();
 const restored=Player.load(JSON.parse(Player.serialize(player))).player;
 assert.deepEqual(UltimaxScreen.roster(restored).map(f=>f.key),player.realms.formation);

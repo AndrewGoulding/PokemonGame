@@ -25,7 +25,7 @@
   function paint(pixels,width,height,clothing,kind='front',tone) {
     const F=window.KalosFashion;if(!clothing||!F)return pixels;
     const parts=Object.fromEntries(Object.entries(clothing).filter(([k])=>k!=='underDress').map(([k,id])=>[k,F.item(id)]));
-    const fw=kind.startsWith('world:')?(/_(?:bike|surf|ride|fish|wheelie)/.test(kind)?32:16):64,fh=kind==='back'?64:kind.startsWith('world:')?32:height;
+    const fw=kind.startsWith('world:')?(/_(?:bike|surf|ride|fish|wheelie)/.test(kind)?32:16):64,fh=kind==='back'?64:kind.startsWith('world:')?Math.min(32,height):height;
     const original=new Uint8ClampedArray(pixels),px=(x,y)=>((y*width+x)*4);
     for(let fy=0;fy<height;fy+=fh)for(let fx=0;fx<width;fx+=fw){
       const at=(x,y)=>original.subarray(px(fx+x,fy+y),px(fx+x,fy+y)+4),solid=(x,y)=>x>=0&&y>=0&&x<fw&&y<fh&&fx+x<width&&fy+y<height&&original[px(fx+x,fy+y)+3]>0;

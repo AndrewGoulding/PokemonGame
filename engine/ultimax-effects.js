@@ -415,7 +415,8 @@ window.UltimaxEffects = ({ encounters, boost, inflict, canHave, stat, act, pokem
     if (s?.name === "Aura Wheel" && f.species === "Morpeko-Hangry") opts.moveType = "Dark";
     if (s?.name === "Multi-Attack" && has(f, "RKS System")) opts.moveType = f.types[0];
     if (!native) {
-      opts.moveType = "Neutral";
+      opts.moveType = ({Light:"Fairy",Earth:"Ground"})[s?.element] || s?.element || "Neutral";
+      if(s?.kind==="magic")opts.moveCategory="Special";
       opts.movePower = s?.power || 40;
     }
     if (f.electrified || (b.field["Ion Deluge"] && s?.type === "Normal")) opts.moveType = "Electric";

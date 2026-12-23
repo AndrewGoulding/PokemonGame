@@ -72,8 +72,14 @@
  }
  function render(img,p){
   if(!p||p.look!=='custom'||!img.complete||!img.naturalWidth||typeof document==='undefined')return img;
-  const a=appearance(p),key=JSON.stringify(a);if(plain(a))return img;
+  const a=appearance(p),custom=p.body && window.CharacterArt;
+  const key=JSON.stringify([p.race,p.body,a]);if(!custom&&plain(a))return img;
   let styles=cache.get(img);if(!styles){styles=new Map();cache.set(img,styles);}if(styles.has(key))return styles.get(key);
+  if(custom){
+   const art=CharacterArt.sheet(img,p);
+   if(styles.size>=8)styles.delete(styles.keys().next().value);
+   styles.set(key,art);return art;
+  }
   const A=window.KalosActivities,outfit=a.clothing?null:A?.outfits?.[a.outfit]?.rgb,hair=rgbOf(HAIR,'hair',a.hair),skin=rgbOf(SKIN,'skin',a.skin),eyes=EYES[a.eyes]?.rgb;
   const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const g=c.getContext('2d');g.drawImage(img,0,0);
   let d;try{d=g.getImageData(0,0,c.width,c.height);}catch{return img;}
@@ -89,5 +95,5 @@
   g.putImageData(d,0,0);c.complete=true;c.naturalWidth=c.width;c.naturalHeight=c.height;c.loaded=Promise.resolve();
   if(styles.size>=8)styles.delete(styles.keys().next().value);styles.set(key,c);return c;
  }
- async function url(src,p){if(p?.look!=='custom'||plain(appearance(p)))return src;let img=sources.get(src);if(!img){img=new Image();img.loaded=new Promise(resolve=>{img.onload=img.onerror=resolve;});img.spritePath=src;img.src=window.CHARACTER_SOURCES?.[src]||src;sources.set(src,img);}await img.loaded;const styled=render(img,p);return styled===img?src:styled.toDataURL();}
+ async function url(src,p){if(p?.look!=='custom'||(!p.body&&plain(appearance(p))))return src;let img=sources.get(src);if(!img){img=new Image();img.loaded=new Promise(resolve=>{img.onload=img.onerror=resolve;});img.spritePath=src;img.src=window.CHARACTER_SOURCES?.[src]||src;sources.set(src,img);}await img.loaded;const styled=render(img,p);return styled===img?src:styled.toDataURL();}
  window.CharacterStyle={HAIR,SKIN,EYES,appearance,render,url};})();

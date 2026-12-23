@@ -3,8 +3,8 @@ window.UltimaxScreen=(()=>{
   "use strict";
   const U=Ultimax;
   const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
-  const picture=f=>f.species?Screen.spriteUrl(f.species,f.form,false,f.shiny):
-    "assets/kamurocho/people/"+f.picture+".png";
+  const picture=f=>f.avatar || (f.species?Screen.spriteUrl(f.species,f.form,false,f.shiny):
+    "assets/kamurocho/people/"+f.picture+".png");
   const short=f=>f.resource==="Power Points"?"PP":f.resource;
   const bar=(value,max,kind)=>'<div class="um-bar '+kind+'"><i style="width:'+100*value/max+'%"></i></div>';
   const statNames={maxHp:"Health",str:"Strength",def:"Defense",int:"Intelligence",will:"Willpower",spd:"Speed"};
@@ -13,8 +13,7 @@ window.UltimaxScreen=(()=>{
     const mons=player.party.filter(Party.canFight).slice(0,6);
     const level=Math.max(5,...mons.map(m=>m.level));
     const team=[
-      {...U.yakuza(player.name,level,"grunt_white"),key:"player"},
-      {...U.yakuza("Partner",level,"grunt_purple"),key:"partner"},
+      {...U.hero(player,level),key:"player"},
       ...mons.map(m=>({...U.pokemon(m),key:"mon-"+m.personality}))
     ];
     const order=player.realms.formation||[];
@@ -24,6 +23,8 @@ window.UltimaxScreen=(()=>{
 
   async function practice(scene,player){
     const team=roster(player);
+    team.find(f=>f.key==="player").avatar=player.body ? CharacterArt.portrait(player).toDataURL() :
+      await CharacterStyle.url("assets/sprites/trainers/front/player_character.png",player);
     let cursor=0,held=-1;
     function draw(){
       const f=team[cursor];
@@ -33,10 +34,10 @@ window.UltimaxScreen=(()=>{
           '<div class="um-row '+(i===cursor?"chosen ":"")+(i===held?"held":"")+'">'+
           (m?'<b>'+esc(m.name)+'</b><span>Lv '+m.lv+'</span>':'—')+'</div>';
       }).join("");
-      scene.innerHTML='<div class="um um-team"><header>ULTIMAX <span>Practice party</span></header>'+
+      scene.innerHTML='<div class="um um-team"><header>PARTY <span>Formation</span></header>'+
         '<div class="um-list">'+rows+'</div><div class="um-details">'+
         '<img src="'+picture(f)+'"><h4>'+esc(f.name)+'</h4>'+
-        '<div>'+(f.species?"Trait · "+esc(f.trait):"Yakuza · +25 Heat per attack")+'</div>'+
+        '<div>'+(f.species?"Trait · "+esc(f.trait):esc(f.race))+'</div>'+
         '<section>'+Object.entries(statNames).map(([key,label])=>'<div>'+label+' <b>'+f[key]+'</b></div>').join("")+
         '</section><h4>'+f.resource+' · '+f.mp+'/'+f.maxMp+'</h4>'+
         Object.values(f.abilities).map(s=>'<div>'+esc(s.name)+' <b>'+s.mp+'</b></div>').join("")+

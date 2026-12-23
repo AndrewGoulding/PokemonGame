@@ -113,7 +113,7 @@ async function paint({city,below,plan,hubBase}){
     const x=X(b.x),y=b.y*16,w=(b.r-b.x+1)*16,h=(b.b-b.y+1)*16;
     const id=b.shops[0],title=titles[id]||["ホテル","居酒屋","喫茶店","小料理","スナック"][rand(5)];
     const style=([9,28,8,23].includes(id)?1:[22,13,10,14,18].includes(id)?0:[21,33,25].includes(id)?4:[5,11,35].includes(id)?3:(b.x+b.y)%5);
-    const [wall,base,light]=colors[style],end=y+h,door=b.door?X(b.door)+8:x+w/2;
+    const [wall,base,light]=colors[style],end=y+h,door=X(Math.floor((b.x+b.r)/2))+8;
     const roof=y+Math.max(3,Math.floor((h-51)*.4));
     frame(x,y,w,h,ink,wall);
     box(x+2,y+2,w-4,roof-y,"464863");
@@ -140,12 +140,14 @@ async function paint({city,below,plan,hubBase}){
       box(a,end-23,10,4,snow);box(a,end-13,10,2,wall);
       for(let t=0;t<3;t++)box(a+t*3,end-7-rand(3),2,5,base);
     }
-    frame(door-10,end-26,20,26,ink,"44425d");
-    for(const a of [door-8,door+1]){
-      frame(a,end-23,8,21,"9890a2","20213e");box(a+2,end-21,4,9,"46648b");
-      box(a+3,end-10,2,2,gold);
+    if(!b.side){
+      frame(door-10,end-26,20,26,ink,"44425d");
+      for(const a of [door-8,door+1]){
+        frame(a,end-23,8,21,"9890a2","20213e");box(a+2,end-21,4,9,"46648b");
+        box(a+3,end-10,2,2,gold);
+      }
+      box(door-10,end-2,20,2,"9691a0");
     }
-    box(door-10,end-2,20,2,"9691a0");
     const sy=end-47;
     frame(x+1,sy,w-2,22,ink,light);box(x+3,sy+2,w-6,18,base);
     for(let a=x+5;a<x+w-4;a+=6){
@@ -153,8 +155,6 @@ async function paint({city,below,plan,hubBase}){
       box(a-2,sy+22,5,3,a%4?base:light);
     }
     label(title,x+w/2,sy+10,15,snow,w-13);
-    if(b.side==="north")box(door-7,y,14,3,light);
-    if(b.side==="right"||b.side==="left")box(b.side==="right"?x+w-3:x,end-32,3,16,light);
     for(const dir of [0,1]){
       const edge=dir?x+w-10:x+9;
       if(h>90&&id!==3&&id!==1)blade(edge,end-89,id===22?"セレナ":id===23?"喫茶店":["酒場","焼肉","麻雀","寿司","酒処","珈琲","ホテル"][rand(7)],light,base);
@@ -195,7 +195,36 @@ async function paint({city,below,plan,hubBase}){
       for(let i=0;i<8;i++)for(let j=0;j<8;j++)if(["00111100","01111110","11011011","11111111","10111101","10011001","01000010","10100101"][j][i]==="1")box(cx-12+i*3,cy-12+j*3,3,3,ice);
     }
   }
-  for(const b of plan.blocks)facade(b);
+  for(const b of plan.blocks){
+    facade(b);
+    // Place the threshold on the same tile as the interaction, including side entrances.
+    if(!b.side)continue;
+    const north=b.side==="north",right=b.side==="right";
+    const cx=north?X(b.door)+8:X(right?b.r:b.x)+8,cy=north?b.y*16+8:b.b*16-8;
+    g.save();g.translate(cx,cy);g.rotate(north?Math.PI:right?-Math.PI/2:Math.PI/2);
+    frame(-9,-11,18,19,ink,"932747");frame(-7,-10,14,15,gold,"27172d");
+    box(-5,-8,10,6,"843954");box(3,0,2,2,snow);
+    box(-8,5,16,3,"e6b587");box(-6,8,12,6,"9b2345");
+    for(let i=0;i<3;i++)box(i-2,9+i,5-i*2,1,snow);
+    g.restore();
+  }
+  const streetSeed=seed;
+  const lot=plan.lot,lx=X(lot.x),ly=lot.y*16,lw=16*(lot.r-lot.x+1),lh=16*(lot.b-lot.y+1);
+  box(lx,ly,lw,lh,"826957");
+  for(let i=0;i<350;i++)box(lx+rand(lw-4),ly+rand(lh-2),1+rand(4),1,rand(2)?"58474a":"ae9172");
+  for(let i=0;i<6;i++){
+    frame(lx,ly+i*14,5,13,"382f3f","594654");
+    for(let j=0;j<2;j++)frame(lx+i*16,ly+j*(lh-5),16,5,"433443","74616a");
+  }
+  for(let i=0;i<8;i++){
+    const x=lx+rand(24),y=ly+rand(16)+52;
+    frame(x,y,9,5,"3d3441","a5967f");box(x+1,y+1,7,1,"e3c59d");
+  }
+  frame(lx-16,ly+28,21,18,ink,"c9aa82");label("空地",lx-6,ly+36,9,ink,19);
+  for(const y of [ly+6,ly+lh-19]){
+    frame(lx+lw-5,y,5,14,ink,"91818a");box(lx+lw-4,y+3,3,4,gold);
+  }
+  seed=streetSeed;
   for(const [a,b] of plan.benches){
     const x=X(a),y=b*16;
     box(x,y,32,15,ink);
@@ -205,7 +234,7 @@ async function paint({city,below,plan,hubBase}){
     box(x-1,y-28,6,8,snow);glow(x+2,y-24,35,gold);
   }
   // Shrine on the lane below Taihei Boulevard.
-  const shrine=X(128);
+  const shrine=X(128)-8;
   frame(shrine,1216,64,64,ink,"24404a");
   for(const dx of [5,53])box(shrine+dx,1222,6,55,"ec493b");
   for(let j=0;j<4;j++)box(shrine+8-j*2,1219+j*4,48+j*4,3,"638694");
@@ -316,14 +345,45 @@ async function paint({city,below,plan,hubBase}){
   for(let i=0;i<6;i++)box(114,5+i*7,13,2,snow);
   portal(120,157);
   save("KamurochoSewer");
+  // Serena. A brass rail, mirrored bottle shelves and a velvet banquette.
+  g=layer(32,32);box(0,0,32,32,ink);save("Serena-border");
+  g=layer(240,160);box(0,0,240,160,ink);
+  for(let j=0;j<9;j++)for(let i=1;i<14;i++)
+    frame(i*16,j*16,16,16,"521936",(i+j)%2?"762243":"70213e");
+  frame(14,1,212,54,"996045","31172a");
+  for(let i=0;i<4;i++){
+    const x=18+51*i;
+    frame(x,4,50,44,"844436","221c36");
+    for(const y of [22,42]){
+      box(x,y,50,3,"bd7353");
+      for(let j=0;j<7;j++){
+        const a=x+3+6*j,h=5+rand(6),c=["cd563d","4ca59b","b88855","8664a7"][rand(4)];
+        box(a,y-h,4,h,c);box(a+1,y-h-3,2,4,c);box(a,y-5,4,3,snow);
+      }
+    }
+  }
+  frame(80,5,80,21,gold,"631d3d");label("SERENA",120,15,14,snow);glow(120,16,36,pink);
+  for(const x of [26,150,212]){
+    box(x,0,2,23,gold);dot(x,24,7,gold);dot(x,25,5,snow);glow(x,25,24,gold);
+  }
+  frame(15,63,146,17,ink,"a85239");box(17,65,142,3,"e4a462");
+  for(let i=0;i<9;i++)frame(17+i*16,71,15,8,"612532","853835");
+  box(16,76,144,1,gold);
+  for(const x of [34,118,142]){box(x,60,6,4,snow);box(x+2,64,2,3,snow);box(x,67,6,1,gold);}
+  for(let i=0;i<5;i++)frame(191,48+i*16,32,16,"4a142e","a33154");
+  for(const y of [74,110]){dot(187,y,11,ink);dot(187,y,10,"c17b51");dot(187,y,8,"803830");dot(188,y-2,3,snow);}
+  for(const x of [12,224])box(x,4,4,140,"a46443");
+  frame(108,131,24,26,gold,"922242");
+  for(let i=0;i<5;i++)box(115+i,143+i,10-i*2,1,snow);
+  save("Serena");
   return images;
 }
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
   try{
     const page=await browser.newPage();
-    const {blocks,trees,benches}=KAMUROCHO;
-    const images=await page.evaluate(paint,{city:WORLD_MAPS.Kamurocho,below:WORLD_MAPS.KamurochoSewer,plan:{blocks,trees,benches},
+    const {blocks,trees,benches,lot}=KAMUROCHO;
+    const images=await page.evaluate(paint,{city:WORLD_MAPS.Kamurocho,below:WORLD_MAPS.KamurochoSewer,plan:{blocks,trees,benches,lot},
       hubBase:fs.readFileSync("assets/world/maps/RealmHub.png","base64")});
     for(const [name,data] of Object.entries(images))fs.writeFileSync("assets/world/maps/"+name+".png",Buffer.from(data,"base64"));
   }finally{await browser.close();}

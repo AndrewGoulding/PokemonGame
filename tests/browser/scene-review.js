@@ -54,15 +54,18 @@ fs.mkdirSync(out, {recursive:true});
           if (name === "oak") {
             Screen.yesNo = async () => true;
             Screen.prompt = async () => {};
-            const choices = ["Blue","Deep","Green"];
-            GbaMenus.multichoice = async (_, options) => {
-              const choice = options.items.indexOf(choices.shift());
-              options.onMove(choice);
-              for (let i=0; i<35; i++) await new Promise(r => requestAnimationFrame(r));
-              return choice;
+            const keys = GbaMenus.keys;
+            GbaMenus.keys = async handle => {
+              if (!document.querySelector("[data-creator]")) return keys(handle);
+              for (const key of ["right","down","right","down","right","down","right","down","right","a"]) handle(key);
+              return handle("a");
             };
             NamingScreen.create = () => ({start(){},step(){return true;},draw(){},done:Promise.resolve("MIA")});
-            return Intro.oakSpeech();
+            try {
+              const result=await Intro.oakSpeech();
+              if(result.race!=="hylian"||result.body!=="female")throw Error("Creator choices lost");
+              return result;
+            } finally { GbaMenus.keys=keys; }
           }
           return RayquazaScene.play(overlay,1,{});
         };

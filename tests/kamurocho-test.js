@@ -22,7 +22,7 @@ assert(!Realms.enter(p,"kamurocho"));
 assert(Realms.enter(p,"hub"));
 assert(Realms.enter(p,"kamurocho"));
 assert(!Realms.enter(p,"duel"));
-for(const loc of [KAMUROCHO.sewer,KAMUROCHO.street]){
+for(const loc of [KAMUROCHO.sewer,KAMUROCHO.street,KAMUROCHO.serena]){
   p.location={...loc};
   const restored=Player.load(JSON.parse(Player.serialize(p))).player;
   assert.deepEqual(restored.location,loc);
@@ -45,11 +45,11 @@ for(const loc of [KAMUROCHO.sewer,KAMUROCHO.street]){
 }
 for(const name of KAMUROCHO.names.slice(1))assert(WORLD_MAPS.Kamurocho.signs.some(s=>s.text===name),name);
 assert(Realms.enter(p,"hub"));
-console.log("Both Kamurocho maps, saves, walkable tiles and 38 landmarks passed.");
+console.log("All Kamurocho maps, saves, walkable tiles and 39 landmarks passed.");
 
 const streetAt=KAMUROCHO.streetAt;
 for(const [x,y,label] of [
-  [100,100,"Tenkaichi Street"],[100,89,"Tenkaichi Street"],[100,102,"Showa Street"],
+  [120,53,"The Empty Lot"],[100,100,"Tenkaichi Street"],[100,89,"Tenkaichi Street"],[100,102,"Showa Street"],
   [116,91,"Nakamichi Street"],[137,88,"Pink Street"],[151,85,"Senryo Avenue"],
   [116,68,"Taihei Boulevard"],[114,37,"Shichifuku Street"],[159,51,"Champion District"],
   [134,21,"West Park"],[99,100,null]

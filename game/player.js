@@ -102,6 +102,7 @@
   function create(name, look) {
     return {
       version: VERSION,
+      race: "human",
       name: String(name || "Red").slice(0, 12),
       look: lookOf(look),
       rival: RIVAL_NAME,
@@ -388,6 +389,10 @@
     if (data.version > VERSION) throw new Error("This save is from a newer version of the game.");
     const warnings = [];
     const player = create(data.name);
+    if (typeof data.race==="string" && Object.hasOwn(window.REALM_RACES||{},data.race)) player.race=data.race;
+    // Older saves keep their original trainer artwork until Change Look is used.
+    if (player.race!=="human" || ["male","female"].includes(data.body) || data.appearance?.body)
+      player.body=data.body==="female" || /_f$/.test(data.appearance?.body) ? "female" : "male";
     player.money = Math.max(0, Math.min(MAX_MONEY, data.money | 0));
     if (window.Realms) player.realms = Realms.load(data.realms || data.flags?.yugioh,
       data.flags?.bagRealm==="yugioh" ? data.bag : data.flags?.realmBags?.yugioh);
@@ -430,7 +435,7 @@
     player.flags = Object.assign({}, data.flags);
     // (Your hair, skin and eye colors from Oak's speech, game/character-style.js: only the known keys kept.)
     if (data.appearance && typeof data.appearance === "object") {
-      const S = window.CharacterStyle, pick = (table, k) => (typeof k === "string" && (!S || table[k]) ? k : "original");
+      const S = window.CharacterStyle, pick = (table, k) => (typeof k === "string" && (!S || Object.hasOwn(table,k)) ? k : "original");
       player.appearance = { hair: pick(S ? S.HAIR : {}, data.appearance.hair), skin: pick(S ? S.SKIN : {}, data.appearance.skin), eyes: pick(S ? S.EYES : {}, data.appearance.eyes) };
     }
     // (Nothing kept of the other realms the game once had: their bags, cards, stories and the Time Machine.)

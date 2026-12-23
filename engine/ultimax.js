@@ -156,6 +156,17 @@ window.Ultimax = (() => {
       hp:stats.hp,maxHp:stats.hp,str:stats.atk,def:stats.def,int:stats.spa,will:stats.spd,spd:stats.spe});
   }
 
+  function hero(player,lv){
+    const race=REALM_RACES[player.race] || REALM_RACES.human;
+    const stat=k=>Math.floor(race.base[k]+(lv-1)*race.growth[k]);
+    const abilities={};
+    for(const skill of race.abilities)if(skill.level<=lv)abilities[skill.name]={...skill};
+    const types=race.elements.map(t=>({Light:"Fairy",Earth:"Ground",Neutral:"Normal"})[t]||t);
+    return fighter({name:player.name,lv,race:race.name,types,elements:race.elements,abilities,
+      resource:race.home==="Dragon World"?"Ki":"MP",mp:stat("mp"),maxMp:stat("mp"),
+      hp:stat("hp"),maxHp:stat("hp"),str:stat("str"),def:stat("def"),int:stat("int"),will:stat("wis"),spd:stat("spd")});
+  }
+
   function yakuza(name,lv,picture){
     const hp=15+3*lv;
     return fighter({name,lv,picture,resource:"Heat",mp:0,maxMp:100,attackGain:25,
@@ -582,5 +593,5 @@ window.Ultimax = (() => {
     say(opener + "But nothing happened!");
   }
 
-  return {create,turn,pokemon,yakuza,tag,snap,up,cost:E.cost,blocked:E.blocked};
+  return {create,turn,pokemon,hero,yakuza,tag,snap,up,cost:E.cost,blocked:E.blocked};
 })();

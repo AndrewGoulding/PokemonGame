@@ -18,6 +18,14 @@ window.KAMUROCHO = (() => {
   for(let y=3;y<=8;y++)for(let x=2;x<=12;x++)
     if(x<4 || x>10 || Math.abs(x-7)<=1 || y===5 || y===6)below.collision[y*15+x]=0;
   below.signs.push({x:7,y:2,script:"Kamurocho_Ladder"},{x:7,y:9,script:"Kamurocho_Return"});
+  const serena={map:"Serena",x:7,y:8,facing:"up"};
+  const lounge=district(serena.map,"Serena",15,10,"mus_game_corner");
+  lounge.fixedCamera=true;
+  lounge.top=false;
+  for(let y=5;y<=8;y++)for(let x=1;x<=13;x++)
+    if(x<11 || y===8)lounge.collision[y*15+x]=0;
+  lounge.signs.push({x:7,y:9,script:"Kamurocho_LeaveSerena"});
+  for(let x=1;x<=9;x++)lounge.signs.push({x,y:4,script:"Kamurocho_Read",text:"Reina: Welcome to Serena!\nMake yourself at home."});
   const city=district(street.map,"Kamurocho",100,107,"mus_game_corner");
   const index=(x,y)=>y*city.width+x-72;
   for(let y=3;y<=103;y++){
@@ -70,7 +78,7 @@ window.KAMUROCHO = (() => {
     "Fuji Soba","Sugita Building","Poppo, Tenkaichi Street","Serena","Café Alps","Sushi Gin",
     "Kotobuki Drugs","Smile Burger","Shrine","SEGA HI-TECH LAND, Nakamichi Street",
     "Yoronotaki","Ebisu Pawn","Orchid Palace Mahjong","Don Quijote","Poppo, Showa Street",
-    "Tengokuken","Teltel Boys Club","Ringer Hut","Le Marche","Shoten"];
+    "Tengokuken","Teltel Boys Club","Ringer Hut","Le Marche","Shoten","The Empty Lot"];
   function sign(x,y,text,script="Kamurocho_Read"){
     city.signs.push({x:x-72,y,text,script});
   }
@@ -87,9 +95,14 @@ window.KAMUROCHO = (() => {
       }
       const west=!city.collision[index(b.x-1,b.b-1)];
       b.side=west?"left":"right";
-      sign(west?b.x:b.r,b.b-1,names[id]);
+      sign(west?b.x:b.r,b.b-1,names[id],id===22?"Kamurocho_Serena":undefined);
     }else sign(b.door,b.b,names[id]);
   }
+  const entrance=city.signs.find(s=>s.script==="Kamurocho_Serena");
+  const outside={map:street.map,x:entrance.x+1,y:entrance.y,facing:"right"};
+  // The vacant plot opens to the east, between JCC and the shopping lanes.
+  const lot={x:118,y:51,r:123,b:55};
+  sign(lot.x-1,53,names[39]);
   function prop(x,y,text,script){
     city.collision[index(x,y)]=1;
     sign(x,y,text,script);
@@ -145,8 +158,9 @@ window.KAMUROCHO = (() => {
       return "Shichifuku Street";
     if(x<=87)return "Theater Alley";
     if(x<=106)return "Theater Square";
+    if(x>=lot.x && x<=lot.r && y>=lot.y && y<=lot.b)return names[39];
     if(x<=129 && y<=55)return "Kamuro Shopping Area";
-    if(x<=126)return "The Empty Lot";
+    if(x<=126)return "Kamuro Shopping Area";
     if(x<=138)return "Pink Street";
     if(x<=153)return "Senryo Avenue";
     return "Champion District";
@@ -164,5 +178,7 @@ window.KAMUROCHO = (() => {
     if(window.WORLD_SPRITES) WORLD_SPRITES[look.sprite]=look;
     cast[picture]={look,picture};
   }
-  return {sewer,street,streetAt,blocks,trees,benches,names,cast};
+  lounge.people.push({id:1,localId:"SERENA_REINA",...cast.reina.look,x:5,y:4,offsetY:-13,
+    movement:"face_down",rangeX:0,rangeY:0,script:"Kamurocho_Read",flag:null,text:lounge.signs[1].text});
+  return {serena,outside,lot,sewer,street,streetAt,blocks,trees,benches,names,cast};
 })();

@@ -825,40 +825,18 @@
     await fadePic(0, 48);
     await wait(48);
 
-    // You're always the custom character (Red and Leaf are rivals in this
-    // game), so FireRed's "Are you a boy? Or are you a girl?" is skipped.
+    // Use the custom trainer slot for every body and race.
     const look = Player.PLAYER_LOOK;
     const playerPic = Player.LOOKS[look].speech;
     s.pic = playerPic; s.picX = 0; s.platform = true; s.platformX = 0;
     await fadePic(1, 24);
     await wait(32);
 
-    // Your look: hair, skin and eye colors (this game's own), your picture drawn in them as you choose
-    // (game/character-style.js; the clothes are the fashion boutiques' to change later).
-    const appearance = { hair: "original", skin: "original", eyes: "original" };
-    if (window.CharacterStyle && window.GbaMenus?.multichoice) {
-      const C = window.CharacterStyle, base = img(playerPic), me = { look: "custom", appearance };
-      const repaint = () => { const styled = C.render(base, me); if (styled !== base) styled.styleKey = JSON.stringify(appearance); s.pic = styled === base ? playerPic : styled; };
-      await say(["Let's take a good look at you.", "Tell me, what do you look like?"]);
-      const parts = [["hair", "What color is\nyour hair?", C.HAIR], ["skin", "And your skin\ntone?", C.SKIN], ["eyes", "And what color\nare your eyes?", C.EYES]];
-      s.preview = true;
-      for (let at = 0; at < parts.length;) {
-        const [part, question, table] = parts[at], keys = Object.keys(table);
-        // (The question written out in full before the colors come up beside it.)
-        if (window.Screen.prompt) await window.Screen.prompt(question); else show(question);
-        const frame = window.GameOptions ? window.GameOptions.get().frame : 0;
-        const index = await window.GbaMenus.multichoice(document.getElementById("overlay"), { left: 20, top: 1, width: 9, frame, shown: 7,
-          items: keys.map((k) => table[k].name), cursor: Math.max(0, keys.indexOf(appearance[part])),
-          onMove: (i) => { appearance[part] = keys[i]; repaint(); } });
-        window.Screen.clearMenu();
-        if (index < 0) { if (at > 0) at--; continue; }   // (B: back to the one before)
-        appearance[part] = keys[index]; repaint();
-        at++;
-        if (at === parts.length && !(await window.Screen.yesNo("Is this what you look like?"))) at = 0;
-      }
-      s.preview = false;
-      show("");
-    }
+    await say(["Let's take a good look at you.", "Tell me, what do you look like?"]);
+    show("");
+    const {race,body,appearance}=await CharacterCreator.choose();
+    s.pic=CharacterArt.portrait({race,body,appearance},96);
+    s.pic.styleKey=JSON.stringify([race,body,appearance]);
 
     // The player's name.
     const pickFrom = (list) => list[Math.floor(Math.random() * list.length)];
@@ -869,7 +847,7 @@
       show("");
       window.Screen.clearMenu();
       const src = "assets/world/sprites/" + overworld + ".png";
-      const icon = window.CharacterStyle ? await CharacterStyle.url(src, { look, appearance }) : src;
+      const icon = window.CharacterStyle ? await CharacterStyle.url(src, { look, race, body, appearance }) : src;
       await window.NamingScreen.preload(icon);
       const ns = window.NamingScreen.create({ title, maxChars: 7, fallback: suggestion, icon });
       s.naming = ns;
@@ -919,7 +897,7 @@
     await Promise.all([darken, whiten, shrink]);
     show("");
     await fadeTo("#000", 0, 16, 2);
-    return { name, look, appearance };
+    return { name, look, race, body, appearance };
   }
 
   async function oakSpeech() {

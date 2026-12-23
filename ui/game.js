@@ -1025,6 +1025,7 @@
     const r = await Intro.oakSpeech();
     player = old ? Player.newGamePlus(old, r.name, r.look) : Player.create(r.name, r.look);   // the rival is Gary (Player.RIVAL_NAME)
     // (Your hair, skin and eye colors from Oak's speech: game/character-style.js.)
+    player.race=r.race; player.body=r.body;
     if (r.appearance) player.appearance = Object.assign({}, r.appearance);
     await persist();
   }
@@ -3236,7 +3237,9 @@
         const id = "IDNo." + String(player.trainerId).padStart(5, "0");
         s.text(id, 140 + ((80 - s.textWidth(id)) >> 1), 17, DARK, LIGHT);
         s.text(player.name, x, K ? 36 : 41, DARK, LIGHT);
-        s.text("MONEY", x, 64 + y, DARK, LIGHT); right("¥" + player.money, r, 64 + y, DARK, LIGHT);
+        const wallet = player.realms.area==="duel" ? ["DP",player.realms.dp] :
+          player.realms.area==="kamurocho" ? ["YEN",player.realms.yen] : ["MONEY","¥"+player.money];
+        s.text(wallet[0], x, 64 + y, DARK, LIGHT); right(String(wallet[1]), r, 64 + y, DARK, LIGHT);
         s.text("POKéDEX", x, 80 + y, DARK, LIGHT); right(String(Player.dexCount(player, "caught", K && !Player.nationalDex(player))), r, 80 + y, DARK, LIGHT);
         s.text("TIME", x, 96 + y, DARK, LIGHT); right(time(player.playTimeMs), r, 96 + y, DARK, LIGHT);
       } else {
@@ -3413,18 +3416,10 @@
     else GbaMenus.se();
   }
   async function machineMirror() {
-    const original = player.appearance;
-    const appearance = player.appearance = {...original};
-    for (const part of ["hair", "skin", "eyes"]) {
-      const table = CharacterStyle[part.toUpperCase()], keys = Object.keys(table);
-      const index = await multichoice("Choose your " + part + " color.", 20, 1,
-        keys.map(k => table[k].name), { width: 9, shown: 7,
-          cursor: Math.max(0, keys.indexOf(appearance[part])),
-          onMove: i => { appearance[part] = keys[i]; } });
-      if (index < 0) { player.appearance = original; return; }
-      appearance[part] = keys[index];
-    }
-    if (!await confirm("Keep this look?")) player.appearance = original;
+    clearMenu();
+    Screen.say("");
+    const choice=await CharacterCreator.choose(player);
+    if (choice) Object.assign(player,choice);
   }
 
   async function timeMachine(script) {
@@ -3464,7 +3459,7 @@
     }
     player.location = {...to};
     await Overworld.teleport(player.location);
-    if (to.map === "Kamurocho") Overworld.showAreaName(to.map);
+    if (to.map === "Kamurocho" || to.map === "Serena") Overworld.showAreaName(to.map);
     music(WORLD_MAPS[to.map].music);
     await persist();
   }
@@ -3544,6 +3539,8 @@
       Realms.enter(player,"kamurocho");
       return realmWarp(KAMUROCHO.sewer);
     }
+    if (script === "Kamurocho_Serena") return realmWarp(KAMUROCHO.serena);
+    if (script === "Kamurocho_LeaveSerena") return realmWarp(KAMUROCHO.outside);
     if (script === "Kamurocho_Return") {
       if (!await confirm("Return to the Realm Hub?")) return;
       Realms.enter(player,"hub");
@@ -3649,7 +3646,7 @@
 
   async function kamurochoMap() {
     const city=WORLD_MAPS.Kamurocho;
-    const loc=player.location.map===city.name ? player.location : KAMUROCHO.street;
+    const loc=player.location.map===city.name ? player.location : player.location.map==="Serena" ? KAMUROCHO.outside : KAMUROCHO.street;
     const places=KAMUROCHO.names.slice(1).map(name=>city.signs.find(s=>s.text===name));
     const exit=city.signs.find(s=>s.script==="Kamurocho_Manhole");
     places.unshift({...exit,text:"Sewer entrance"});
@@ -3794,17 +3791,20 @@
       items.push({ key: "card", label: player.name, help: pass ? "Check your FRONTIER PASS: your Trainer Card,\nBattle Points, Symbols and recorded battle." : undefined });
       if (!safari && !contest) items.push({ key: "save", label: "Save" });
       items.push({ key: "option", label: "Option" }, { key: "exit", label: "Exit" });
+      const partyItem={key:"ultimax",label:"Party",help:"Arrange your party and practice fighting."};
+      const cardItem={key:"card",label:"Trainer Card",help:"View your Trainer Card and local balance."};
+      if (player.realms.area==="hub") items.splice(items.findIndex(i=>i.key==="card"),0,partyItem);
       if (player.realms.area==="kamurocho") {
         items.splice(0,items.length,
           {key:"kamurochoMap",label:"Map",help:"Find a street or landmark in Kamurocho."},
-          {key:"ultimax",label:"Ultimax",help:"Arrange your party and practice fighting."},
+          partyItem,cardItem,
           {key:"save",label:"Save"},{key:"option",label:"Option"},{key:"exit",label:"Exit"});
       }
       if (player.realms.area==="duel") {
         items.splice(0,items.length,
           {key:"trunk",label:"Trunk",help:"View your cards and edit your decks."},
           {key:"dominoMap",label:"Map",help:"View the Domino City map."},
-          {key:"catalog",label:"Card Catalog",help:"Browse the card collection."},
+          {key:"catalog",label:"Card Catalog",help:"Browse the card collection."},cardItem,
           {key:"save",label:"Save"},{key:"option",label:"Option"});
       }
       for (const it of items) it.help = it.help || START_HELP[it.key];
