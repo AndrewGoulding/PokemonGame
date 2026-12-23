@@ -76,3 +76,24 @@ for(const tile of paths.values()){
   const [dx,dy]=World.DIRS[tile.facing];
   assert.equal(paths.get((tile.x+dx)+","+(tile.y+dy)).distance,tile.distance-1);
 }
+
+// A stronger companion must not inflate the opening encounters, even
+// with the player in the last reserve position.
+const visitors=Array.from({length:7},()=>({lv:100,hp:200}));
+for(const [lv,size,level] of [[1,1,1],[4,1,2],[5,2,3],[9,2,7],[10,3,8],[50,3,42]]){
+  const foes=K.opponents([...visitors,{key:"player",lv,hp:30}],()=>.99);
+  assert.equal(foes.length,size);
+  assert(foes.every(f=>f.lv===level));
+}
+assert.equal(K.opponents([{key:"player",lv:12,hp:20},{lv:30,hp:0}],()=>.99).length,1);
+let worst=0;
+for(const race of Object.keys(REALM_RACES)){
+  const hero={...U.hero({race,name:"Starter"},1),key:"player"};
+  for(let seed=1;seed<=32;seed++){
+    const fight=U.create([hero],K.opponents([hero],()=>.99),{seed});
+    while(!fight.over&&fight.turnNo<12)U.turn(fight,[{act:"attack",target:0}]);
+    assert.equal(fight.over,"won",race+" seed "+seed);
+    worst=Math.max(worst,hero.hp-fight.allies[0].hp);
+  }
+}
+console.log("Level 1 solo fights passed for all races. Most HP lost:",worst);

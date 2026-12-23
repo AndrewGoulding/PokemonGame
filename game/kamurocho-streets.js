@@ -153,11 +153,23 @@ window.KamurochoStreets=(()=>{
   }
   function opponents(team,random=Math.random){
     const pool=["Punk","Biker","Thug"];
-    const count=Math.min(team.length,1+Math.floor(random()*3));
-    const level=Math.max(1,Math.floor(Math.max(...team.map(f=>f.lv))*.85));
+    // The player can be in reserve. A high-level visitor from another
+    // realm shouldn't set the difficulty of the player's first streets.
+    const lv=(team.find(f=>f.key==="player")||team[0]).lv;
+    const available=team.filter(f=>f.hp!==0).length;
+    const limit=lv<5?1:lv<10?2:3;
+    const count=Math.min(available,1+Math.floor(random()*limit));
+    const level=Math.max(1,Math.floor(lv*Math.min(.85,.45+.04*lv)));
     return Array.from({length:count},()=>{
       const name=pool.splice(Math.floor(random()*pool.length),1)[0];
-      return Ultimax.yakuza(name,level,name.toLowerCase());
+      const foe=Ultimax.yakuza(name,level,name.toLowerCase());
+      if(lv<5){
+        // Give a solo beginner time to act before the first Heavy Strike.
+        foe.hp=foe.maxHp=foe.maxHp-2*(5-lv);
+        foe.str-=5-lv;
+        foe.attackGain=10;
+      }
+      return foe;
     });
   }
   function reward(r,outcome,foes,random=Math.random){

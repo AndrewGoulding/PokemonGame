@@ -22,7 +22,8 @@ window.KAMUROCHO = (() => {
   const serena={map:"Serena",x:7,y:8,facing:"up"};
   const lounge=district(serena.map,"Serena",15,10,"mus_game_corner");
   lounge.fixedCamera=true;
-  lounge.top=false;
+  // Reina stands behind the counter. Guests on the floor draw in front.
+  lounge.overTop=lounge.collision.map((_,i)=>i>=5*lounge.width);
   for(let y=5;y<=8;y++)for(let x=1;x<=13;x++)
     if(x<11 || y===8)lounge.collision[y*15+x]=0;
   lounge.signs.push({x:7,y:9,script:"Kamurocho_Exit"});
@@ -184,7 +185,7 @@ window.KAMUROCHO = (() => {
     if(window.WORLD_SPRITES) WORLD_SPRITES[look.sprite]=look;
     cast[picture]={look,picture};
   }
-  lounge.people.push({id:1,localId:"SERENA_REINA",...cast.reina.look,x:5,y:4,offsetY:-13,
+  lounge.people.push({id:1,localId:"SERENA_REINA",...cast.reina.look,x:5,y:4,offsetY:-8,
     movement:"face_down",rangeX:0,rangeY:0,script:"Kamurocho_Read",flag:null,text:lounge.signs[1].text});
   return {venues,serena,outside,lot,inLot,sewer,street,streetAt,blocks,trees,benches,names,cast};
 })();

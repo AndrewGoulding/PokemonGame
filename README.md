@@ -97,6 +97,12 @@ Look for the exclamation marks. They pursue you until one reaches you,
 you outrun the group or you reach safety. The Empty Lot, venue doorsteps,
 interiors and sewer are safe.
 
+Street opponents scale with your own Ultimax level, even if a much
+stronger Pokémon joins the party. At levels 1–4 you face one opponent
+with reduced Health and Strength who builds Heat slowly. Groups of two
+can appear at level 5 and groups of three at level 10. The group never
+outnumbers your conscious fighters, including reserves.
+
 Winning earns ¥10,000–50,000. Each opponent adds ¥10,000, and the group
 earns one bonus of ¥250 per enemy level above 5. Item drops have a 35%
 chance per win. Running, losing and sparring pay nothing. Health, MP,

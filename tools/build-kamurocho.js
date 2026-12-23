@@ -408,6 +408,9 @@ async function paint({city,below,plan,dominoBase,hubBase}){
   frame(108,131,24,26,gold,"922242");
   for(let i=0;i<5;i++)box(115+i,143+i,10-i*2,1,snow);
   save("Serena");
+  const counter=layer(240,160);
+  counter.drawImage(g.canvas,15,63,146,17,15,63,146,17);
+  save("Serena-top",counter);
   return images;
 }
 (async()=>{
