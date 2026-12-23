@@ -27,8 +27,12 @@ species. The 14 separate chest and boss entries are listed below.
 
 ## Sprite sources
 
-**All 102 regular monsters and 5 of 14 special monsters have art.**
-Only nine boss sprites remain missing.
+**All 116 entries have art, including 102 regular monsters, two chests and 12 bosses.**
+
+The nine remaining boss images come from the supplied
+`DQ1_9_Bosses_DS_Style.zip` archive. They use the transparent
+`sprites_ds_128px` PNGs unchanged. Scripted IDs 105–107, 109–110,
+112 and 114–116 use these files. The two Dragonlord forms have separate images.
 
 Rows marked “Supplied” use the 32 transparent PNGs from the
 `sprites_ds_96px` directory of `DQ1_32_Missing_Monsters_DS_Style.zip`.
@@ -188,22 +192,17 @@ node tools/build-alefgard-monsters.js /path/to/DQ4/monsters /path/to/DQ5/monster
 
 These are outside the regular pools. The fights themselves are still pending.
 
-### Art available
-
 - #34 Cannibox — Quagmire Cave (chest)
 - #82 Mimic — Weeping Isle (chest)
-- #108 Green Dragon — Quagmire Cave (boss)
-- #111 Golem — Cantlin (boss)
-- #113 Goregoyle — Shrine of Rain (boss)
-
-### Missing art
-
 - #105 Robbin' 'Ood — Craggy Cave (boss)
 - #106 Robbin' 'Oodlum — Craggy Cave (boss)
 - #107 Sorcerer — Craggy Cave (boss)
+- #108 Green Dragon — Quagmire Cave (boss)
 - #109 Knight Aberrant — Damdara (boss)
 - #110 Mirage — Weirdwood (boss)
+- #111 Golem — Cantlin (boss)
 - #112 Spiketail — Kol (boss)
+- #113 Goregoyle — Shrine of Rain (boss)
 - #114 Armageddon — Shrine of the Spirit (boss)
 - #115 Dragonlord — Dragonlord’s Castle (boss)
 - #116 Dragonlord's True Form — Dragonlord’s Castle (boss)

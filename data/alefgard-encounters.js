@@ -5,9 +5,18 @@ window.ALEFGARD_ENCOUNTERS={
   scripted:{
     34:["Cannibox","Dark","cannibox"],
     82:["Mimic","Dark","mimic"],
+    105:["Robbin' 'Ood","Fighting","robbin-ood"],
+    106:["Robbin' 'Oodlum","Fighting","robbin-oodlum"],
+    107:["Sorcerer","Psychic","sorcerer"],
     108:["Green Dragon","Dragon","green-dragon"],
+    109:["Knight Aberrant","Steel","knight-aberrant"],
+    110:["Mirage","Ghost","mirage"],
     111:["Golem","Ground","golem"],
-    113:["Goregoyle","Flying","goregoyle"]
+    112:["Spiketail","Dragon","spiketail"],
+    113:["Goregoyle","Flying","goregoyle"],
+    114:["Armageddon","Dark","armageddon"],
+    115:["Dragonlord","Dark","dragonlord"],
+    116:["Dragonlord's True Form","Dragon","dragonlords-true-form"]
   },
   roster:{
     1:["Slime","Normal","slime"],

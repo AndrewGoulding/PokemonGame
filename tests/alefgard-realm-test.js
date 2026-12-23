@@ -60,6 +60,9 @@ assert(drill.allies[0].hp>1);
 assert.equal(drill.allies[1].mp,drill.allies[1].maxMp-3);
 const art=key=>require("node:fs").existsSync(require("node:path").join(__dirname,"../assets",key+".png"));
 assert(art("world/sprites/dq1hero")&&art("alefgard/hero"));
+assert.deepEqual(Object.keys(ALEFGARD_ENCOUNTERS.scripted).map(Number),
+  [34,82,105,106,107,108,109,110,111,112,113,114,115,116]);
+assert.notEqual(A.fighter(115,1).picture,A.fighter(116,1).picture);
 for(const [key,[name,,sprite]] of Object.entries(ALEFGARD_ENCOUNTERS.scripted)){
   assert(!A.monsters[key]);
   assert(art("alefgard/monsters/"+sprite));
