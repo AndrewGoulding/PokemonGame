@@ -157,7 +157,7 @@ window.KAMUROCHO = (() => {
   const cast={};
   for(const picture of [
     "kiryu","nishiki","majima","kuze","kashiwagi","awano","oda","shibusawa",
-    "tachibana","president","dojima","debtor","bacchus","kamoji","youda","reina","sera","sagawa","nishitani","lee"
+    "tachibana","president","dojima","debtor","bacchus","kamoji","youda","reina","sera","sagawa","nishitani","lee","kazama"
   ]){
     const look={sprite:"kmr_"+picture,width:16,height:32,frames:9};
     if(window.WORLD_SPRITES) WORLD_SPRITES[look.sprite]=look;

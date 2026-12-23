@@ -13,7 +13,8 @@ assert(KAMUROCHO.cast.sera);
 assert(KAMUROCHO.cast.sagawa);
 assert(KAMUROCHO.cast.nishitani);
 assert(KAMUROCHO.cast.lee);
-assert(Object.keys(KAMUROCHO.cast).length >= 20);
+assert(KAMUROCHO.cast.kazama);
+assert(Object.keys(KAMUROCHO.cast).length >= 21);
 for(const [id,{look,picture}] of Object.entries(KAMUROCHO.cast)){
   assert.equal(WORLD_SPRITES[look.sprite],look);
   assert.deepEqual(pngSize("world/sprites/"+look.sprite+".png"),[look.width*look.frames,look.height]);
