@@ -202,7 +202,32 @@ async function paint({city,below,plan,hubBase}){
     if(!b.side)continue;
     const north=b.side==="north",right=b.side==="right";
     const cx=north?X(b.door)+8:X(right?b.r:b.x)+8,cy=north?b.y*16+8:b.b*16-8;
-    g.save();g.translate(cx,cy);g.rotate(north?Math.PI:right?-Math.PI/2:Math.PI/2);
+    if(!north){
+      // Recess the doorway in the corner. Mirror only the architecture,
+      // keeping both doors upright and the runner on the approach tile.
+      const trim=right?"ffcd79":"92faff", wood=right?"782040":"154576";
+      const glass=right?"f08b69":"63badb", carpet=right?"c02c53":"21728e";
+      g.save();g.translate(cx+(right?8:-8),cy+8);
+      if(!right)g.scale(-1,1);
+      frame(-21,-30,21,37,ink,wood);
+      frame(-18,-25,16,29,trim,"23172f");
+      frame(-16,-23,12,25,wood,"332244");
+      box(-15,-22,10,13,glass);
+      box(-15,-21,10,3,"fff4ce");
+      for(let i=0;i<5;i++)box(-11+i,-15-i,2,1,snow);
+      box(-11,-22,1,13,wood);box(-15,-16,10,1,wood);
+      box(-7,-10,1,5,trim);box(-7,-10,1,1,snow);
+      frame(-23,-31,24,7,ink,carpet);
+      box(-22,-30,22,1,trim);
+      for(let x=-21;x<0;x+=4)box(x,-27,2,2,"fff4c0");
+      box(-19,3,19,2,"c68e80");box(-18,3,18,1,trim);
+      frame(-2,-13,13,12,ink,carpet);
+      for(const y of [-12,-3])box(-1,y,11,1,trim);
+      for(let i=0;i<4;i++)box(2+i,-8-i,2,2+i*2,snow);
+      g.restore();
+      continue;
+    }
+    g.save();g.translate(cx,cy);g.rotate(Math.PI);
     frame(-9,-11,18,19,ink,"932747");frame(-7,-10,14,15,gold,"27172d");
     box(-5,-8,10,6,"843954");box(3,0,2,2,snow);
     box(-8,5,16,3,"e6b587");box(-6,8,12,6,"9b2345");

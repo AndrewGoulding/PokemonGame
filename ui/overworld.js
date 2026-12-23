@@ -381,6 +381,50 @@
     return first;
   }
 
+  function spawnPatrol() {
+    if (people.some(p => p.def.gang)) return;
+    const K = KamurochoStreets;
+    const paths = K.routes(me.x, me.y, 5, (x,y) => personAt(x,y) || followerAt(x,y));
+    const spots = [...paths.values()].filter(t => t.distance >= 2 && Math.abs(t.y-me.y) <= 3);
+    const gang = K.opponents(UltimaxParty.roster(ctx.player)).slice(0, spots.length);
+    for (const [i, foe] of gang.entries()) {
+      const far = spots.filter(t => t.distance >= 4);
+      const visible = far.filter(t => Math.abs(t.x-me.x) >= 3);
+      const pool = visible.length ? visible : far.length ? far : spots;
+      const pos = pool[Math.floor(Math.random()*pool.length)];
+      spots.splice(spots.indexOf(pos), 1);
+      const sprite = "kmr_" + (foe.name === "Punk" ? "grunt_purple" : foe.name.toLowerCase());
+      spriteImage(sprite);
+      addObject("street-"+i, pos, {sprite, gang, width:16, height:32, frames:9, profileRight:true});
+      Object.assign(people.at(-1), {timer:30, emote:{mark:"!"}});
+    }
+  }
+  function endPatrol(fight) {
+    people = people.filter(p => !p.def.gang);
+    ctx.player.realms.streetGrace = KamurochoStreets.grace;
+    if (fight) finish({type:"street-fight", foes:fight});
+  }
+  function chase(p) {
+    const K = KamurochoStreets;
+    const distance = a => Math.abs(a.x-me.x)+Math.abs(a.y-me.y);
+    if (K.safeTile(me.x,me.y) || !people.some(a => a.def.gang && distance(a)<=12)) return endPatrol();
+    if (--p.timer > 0) return;
+    p.emote = null;
+    if (distance(p) === 1) {
+      if (!me.move) endPatrol(p.def.gang);
+      return;
+    }
+    const paths = K.routes(me.x, me.y, 16, (x,y) => {
+      const other = personAt(x,y);
+      return (other && other !== p) || followerAt(x,y) || (me.move && me.move.tx===x && me.move.ty===y);
+    });
+    const next = paths.get(p.x+","+p.y);
+    if (!next?.facing) { p.timer = 10; return; }
+    p.facing = next.facing;
+    const [dx,dy] = World.DIRS[p.facing];
+    p.move = {tx:p.x+dx, ty:p.y+dy, t:0, speed:1.25};
+  }
+
   function updatePerson(p) {
     if (p.move) {
       p.move.t += p.move.speed || WALK_SPEED;
@@ -411,6 +455,10 @@
     }
     // Nobody wanders or looks around while you're talking or a scene plays
     // (FireRed's lock), so whoever you talk to keeps facing you.
+    if (p.def.gang) {
+      if (!scene && !paused && resolveExplore && people.includes(p)) chase(p);
+      return;
+    }
     if (scene || paused || --p.timer > 0) return;
     // Trees, rocks and item balls never turn (FireRed's inanimate objects;
     // turning would show a cut tree's other frames).
@@ -720,6 +768,7 @@
     }
     // Each step (e.g. a Repel counting down) may have something to say.
     const said = ctx.onStep && ctx.onStep();
+    if (said?.type === "street-patrol") return spawnPatrol();
     if (said) return finish(said);
     const wild = World.stepEncounter(wildState, me.map, me.x, me.y, {
       allow: ctx.allowWild, adjust: ctx.adjustWild, repel: !!(ctx.player && ctx.player.repelSteps > 0), lure: !!(ctx.player && ctx.player.lureSteps > 0),
@@ -859,23 +908,37 @@
   // through it, and it steps past you). A facing it talks to it
   // ({ type: "follower" }); in a scene it keeps up with your steps.
   const pal = { def: null, x: 0, y: 0, facing: "down", move: null, parity: 0, hop: 0, away: false, hidden: false };
-  function followerLook() { pal.def = ctx && ctx.follower ? ctx.follower(me.map) : null; }
-  function tuckFollower() { pal.x = me.x; pal.y = me.y; pal.facing = me.facing; pal.move = null; }
-  const followerShown = () => !!pal.def && !pal.hidden && !pal.away && me.avatar === "walk" && !me.hidden && !fly && !me.lift &&
-    (!!pal.move || pal.x !== me.x || pal.y !== me.y);
-  const followerAt = (x, y) => followerShown() && ((pal.x === x && pal.y === y) || (pal.move && pal.move.fx === x && pal.move.fy === y));
-  // The player sets off from (me.x, me.y): it steps onto that tile, as fast
-  // as you go (two tiles: a hop, after you over a ledge).
-  function followerStep() {
-    if (!pal.def || me.avatar !== "walk") { pal.away = true; return; }
-    if (scene && pal.scripted) return;   // (a scene has it walking on its own)
-    const dx = me.x - pal.x, dy = me.y - pal.y, n = Math.abs(dx) + Math.abs(dy);
-    if (n === 0) return;
-    if (n > 2 || (dx && dy)) { tuckFollower(); return; }
-    pal.facing = dx > 0 ? "right" : dx < 0 ? "left" : dy > 0 ? "down" : "up";
-    const mv = me.move || { speed: WALK_SPEED, dist: TILE };
-    pal.move = { fx: pal.x, fy: pal.y, t: 0, dist: n * TILE, speed: mv.speed * (n * TILE) / (mv.dist || TILE), hop: n === 2 };
-    pal.x = me.x; pal.y = me.y; pal.parity ^= 1;
+  // Keep the lead follower object stable for scripted scenes. Extra
+  // companions use the same movement and rendering as the lead.
+  let trail=[pal];
+  function followerLook(){
+    const look=ctx?.follower?.(me.map);
+    const defs=Array.isArray(look)?look:[look];
+    pal.def=defs[0]||null;
+    trail=[pal,...defs.slice(1).map((def,i)=>({
+      ...(trail[i+1]||{x:me.x,y:me.y,facing:me.facing,move:null,parity:0,hop:0}),def
+    }))];
+  }
+  function tuckFollower(){
+    for(const f of trail)Object.assign(f,{x:me.x,y:me.y,facing:me.facing,move:null});
+  }
+  const followerShown = (f=pal) => !!f.def && !pal.hidden && !pal.away && me.avatar === "walk" && !me.hidden && !fly && !me.lift &&
+    (!!f.move || f.x !== me.x || f.y !== me.y);
+  const followerAt = (x,y) => trail.some(f=>followerShown(f)&&((f.x===x&&f.y===y)||(f.move&&f.move.fx===x&&f.move.fy===y)));
+  function followerStep(){
+    if(!pal.def||me.avatar!=="walk"){pal.away=true;return;}
+    if(scene&&pal.scripted)return;
+    const mv=me.move||{speed:WALK_SPEED,dist:TILE};
+    // Move tail first, so each member targets the preceding member's old tile.
+    for(let i=trail.length-1;i>=0;i--){
+      const f=trail[i],target=i?trail[i-1]:me;
+      const dx=target.x-f.x,dy=target.y-f.y,n=Math.abs(dx)+Math.abs(dy);
+      if(!n)continue;
+      if(n>2||(dx&&dy)){tuckFollower();return;}
+      f.facing=dx>0?"right":dx<0?"left":dy>0?"down":"up";
+      f.move={fx:f.x,fy:f.y,t:0,dist:n*TILE,speed:mv.speed*n*TILE/(mv.dist||TILE),hop:n===2};
+      f.x=target.x;f.y=target.y;f.parity^=1;
+    }
   }
   // Out of a door with you: it comes out beside you, on your left (or your
   // right, if that's blocked), not in the doorway. (Out of it diagonally, as
@@ -900,13 +963,13 @@
   }
   function updateFollower() {
     if (pal.hop > 0) pal.hop--;
-    if (pal.move && (pal.move.t += pal.move.speed) >= pal.move.dist) pal.move = null;
+    for(const f of trail)if(f.move&&(f.move.t+=f.move.speed)>=f.move.dist)f.move=null;
     // (Back on foot, standing still: it's out again, behind you.)
     if (!me.move && (me.avatar !== "walk" || pal.away)) { tuckFollower(); pal.away = me.avatar !== "walk"; }
   }
   const FOLLOWER_HOP = 16;
-  function followerSprite(camX, camY, shade) {
-    if (!followerShown()) return null;
+  function followerSprite(camX, camY, shade, pal) {
+    if (!followerShown(pal)) return null;
     let x = pal.x * TILE, y = pal.y * TILE, lift = pal.hop > 0 ? -JUMP_Y_LOW[FOLLOWER_HOP - pal.hop] : 0;
     if (pal.move) {
       const k = Math.min(1, pal.move.t / pal.move.dist);
@@ -927,9 +990,10 @@
   }
   // (A facing it: it turns to you.)
   function followerAhead(dx, dy) {
-    if (!followerShown() || pal.move || pal.x !== me.x + dx || pal.y !== me.y + dy) return false;
-    pal.facing = World.OPPOSITE[me.facing];
-    return true;
+    const f=trail.find(f=>followerShown(f)&&!f.move&&f.x===me.x+dx&&f.y===me.y+dy);
+    if(!f)return null;
+    f.facing=World.OPPOSITE[me.facing];
+    return f.def;
   }
   // For the game and HGSS's scripts (WaitFollowingPokemonMovement, GetPersonCoords on it).
   const followerApi = {
@@ -1144,13 +1208,15 @@
 
   function interact() {
     const [dx, dy] = World.DIRS[me.facing];
-    if (followerAhead(dx, dy)) return finish({ type: "follower", map: me.map });
+    const companion=followerAhead(dx,dy);
+    if(companion)return finish({type:"follower",map:me.map,look:companion});
     let tx = me.x + dx, ty = me.y + dy;
     // Talk across counters.
     if (World.blockAt(me.map, tx, ty).behavior === World.MB.COUNTER) { tx += dx; ty += dy; }
     const person = personAt(tx, ty);
     if (person && !person.move) {
       if (!person.def.inanimate) person.facing = World.OPPOSITE[me.facing];
+      if (person.def.gang) return endPatrol(person.def.gang);
       person.timer = 180;
       if (ctx.special && ctx.special(person.def.script)) return finish({ type: "talk", person: person.def, map: me.map });
       if (person.def.text) read(person.def.text);
@@ -2091,8 +2157,10 @@
       sprites.push({ y, over: !!OVER_TOP[World.blockAt(n.map, n.x, n.y).elevation], draw: () => drawSprite(n.def.sprite, n.def.width, n.def.height,
         n.def.frame != null ? n.def.frame : frameFor(n.facing, false, 0, n.def.frames), n.facing === "right" && n.def.frame == null, x - camX + spriteDx(n.def), y - camY) });
     }
-    const fol = followerSprite(camX, camY, shade);
-    if (fol) sprites.push(fol);   // (before you: behind you, level with you)
+    for(let i=trail.length-1;i>=0;i--){
+      const fol=followerSprite(camX,camY,shade,trail[i]);
+      if(fol)sprites.push(fol);
+    }
     if (me.emote) emotes.push([me.emote, px - camX, py - camY - 16]);
     const look = "player_" + (ctx.player.look || "custom");
     let sheet = look, frame;
@@ -2238,8 +2306,10 @@
     if (fade && !fadeDir) fadeDir = -1;
     // Re-check who's visible (a story event may have changed that), keeping
     // people where they were if we never left the map.
-    const before = new Map(people.map((p) => [p.def.id, p]));
+    const patrol = sameMap ? people.filter(p => p.def.gang) : [];
+    const before = new Map(people.filter(p => !p.def.gang).map((p) => [p.def.id, p]));
     loadPeople();
+    people.push(...patrol);
     // (The follower: who it is now, and still where it was if it's beside you.)
     followerLook();
     if (!sameMap || Math.abs(pal.x - me.x) + Math.abs(pal.y - me.y) > 1) tuckFollower();

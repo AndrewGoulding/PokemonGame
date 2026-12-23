@@ -59,18 +59,18 @@
       return mode === 2 || (mode === 1 && !has("tall", name));
     }
 
-    function look(map) {
-      const r = lead();
+    function look(map,member) {
+      const r = member || lead();
       const name = r && sheet(r);
-      if (!name || !allowed(map, name, r)) return null;
+      if (!name || (!member && !allowed(map, name, r))) return null;
       const size = has("big", name) ? 64 : 32;
       return { sprite: "follow/" + name, width: size, height: size, frames: 9, offsetX: (16 - size) / 2, species: r.species };
     }
 
     // ---------- Talking to it ----------
     const pick = (list) => list[Math.floor(Math.random() * list.length)];
-    async function talk() {
-      const r = lead();
+    async function talk(member) {
+      const r = member || lead();
       if (!r) return;
       const L = DATA().lines, p = env.player(), here = env.here();
       const name = window.Party ? window.Party.displayName(r) : r.species;

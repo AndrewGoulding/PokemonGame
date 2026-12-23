@@ -88,13 +88,27 @@ window.KamurochoStreets=(()=>{
     if(r.streetItems?.[raw?.gear]&&items[raw.gear]?.defense)r.gear=raw.gear;
     if(r.streetItems?.[raw?.weapon]&&items[raw.weapon]?.strength)r.weapon=raw.weapon;
   }
+  const safeTile=(x,y)=>KAMUROCHO.inLot(x,y)||safe.has(x+","+y);
+  // Flood out from the player. Each tile points one walkable step back.
+  function routes(x,y,range,blocked){
+    const paths=new Map([[x+","+y,{x,y,distance:0}]]);
+    for(const tile of paths.values()){
+      if(tile.distance>=range)break;
+      for(const [dir,[dx,dy]] of Object.entries(World.DIRS)){
+        const x=tile.x+dx,y=tile.y+dy,key=x+","+y;
+        if(paths.has(key)||World.blockAt("Kamurocho",x,y).collision||safeTile(x,y)||blocked(x,y))continue;
+        paths.set(key,{x,y,distance:tile.distance+1,facing:World.OPPOSITE[dir]});
+      }
+    }
+    return paths;
+  }
   function step(player,random=Math.random){
     const r=player.realms,{map,x,y}=player.location;
-    if(map!=="Kamurocho"||r.area!=="kamurocho"||KAMUROCHO.inLot(x,y)||safe.has(x+","+y))return;
+    if(map!=="Kamurocho"||r.area!=="kamurocho"||safeTile(x,y))return;
     if((r.streetGrace??=grace)>0){r.streetGrace--;return;}
     if(random()>=.03)return;
     r.streetGrace=grace;
-    return {type:"street-fight"};
+    return {type:"street-patrol"};
   }
   function opponents(team,random=Math.random){
     const pool=["Punk","Biker","Thug"];
@@ -129,5 +143,5 @@ window.KamurochoStreets=(()=>{
     if(r.weapon===name&&!r.streetItems[name])delete r.weapon;
     return true;
   }
-  return {shops,buy,restore,step,opponents,reward,items,describe,usable,use,equip,sell};
+  return {grace,safeTile,routes,shops,buy,restore,step,opponents,reward,items,describe,usable,use,equip,sell};
 })();

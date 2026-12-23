@@ -212,7 +212,22 @@ window.Ultimax = (() => {
     return {act:"attack",target};
   }
   const E=UltimaxEffects({encounters,boost,inflict,canHave,stat,act,pokemonAbility});
+  function vacancy(b){
+    if(b.over||!b.manualReserves||!up(b.reserve).length)return -1;
+    return b.allies.findIndex(f=>!f.hp);
+  }
+  function replace(b,choice){
+    const slot=vacancy(b);
+    if(slot<0||!Number.isInteger(choice)||!b.reserve[choice]?.hp)throw new Error("Invalid reserve");
+    const steps=[];
+    const say=(text,fx)=>steps.push({text,fx,snap:snap(b)});
+    E.switchIn(b,b.allies[slot],"",say,choice);
+    checkOver(b);
+    if(b.over==="lost")say("Everyone has fallen...");
+    return steps;
+  }
   function turn(b, choices) {
+    if(vacancy(b)>=0)throw new Error("Choose a reserve first");
 
     if(b.over)throw new Error("Fight already finished");
     if(!Array.isArray(choices))throw new Error("Choose an action for each active fighter");
@@ -323,6 +338,7 @@ window.Ultimax = (() => {
     E.refresh(b);
     if(!b.over){
       for(const [line,reserve] of [[b.allies,b.reserve],[b.foes,b.bench]]){
+        if(line===b.allies&&b.manualReserves)continue;
         for(let i=0;i<line.length;i++){
           while(!line[i].hp&&up(reserve).length){
             E.switchIn(b,line[i],"",say);
@@ -599,5 +615,5 @@ window.Ultimax = (() => {
     say(opener + "But nothing happened!");
   }
 
-  return {create,turn,pokemon,hero,yakuza,tag,snap,up,cost:E.cost,blocked:E.blocked};
+  return {create,turn,vacancy,replace,pokemon,hero,yakuza,tag,snap,up,cost:E.cost,blocked:E.blocked};
 })();

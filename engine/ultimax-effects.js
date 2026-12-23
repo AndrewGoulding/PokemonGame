@@ -215,9 +215,9 @@ window.UltimaxEffects = ({ encounters, boost, inflict, canHave, stat, act, pokem
         break;
     }
   }
-  function switchIn(b, out, mode, say) {
+  function switchIn(b, out, mode, say, choice) {
     const reserve = out.side === "ally" ? b.reserve : b.bench;
-    const i = reserve.findIndex((x) => x.hp > 0);
+    const i = choice ?? reserve.findIndex((x) => x.hp > 0);
     if (i < 0) return false;
     const incoming = reserve[i],
       line = team(b, out);
@@ -229,7 +229,7 @@ window.UltimaxEffects = ({ encounters, boost, inflict, canHave, stat, act, pokem
       incoming.status = null;
       if (mode === "Lunar Dance" && incoming.resource !== "Heat") incoming.mp = incoming.maxMp;
     }
-    if (has(out, "Regenerator")) heal(out, out.maxHp / 3);
+    if (out.hp && has(out, "Regenerator")) heal(out, out.maxHp / 3);
     if (has(out, "Natural Cure")) out.status = null;
     // Restore base form, moves and Trait, keeping only persistent combat resources.
     const { hp, mp, item, status: condition, base, side, entryUsed } = out;

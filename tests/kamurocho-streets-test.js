@@ -13,7 +13,7 @@ for(const location of [KAMUROCHO.sewer,KAMUROCHO.street,{map:"Kamurocho",x:47,y:
 p.location={...KAMUROCHO.street,y:101};
 for(let i=0;i<24;i++)assert.equal(K.step(p,always),undefined);
 assert.equal(K.step(p,()=>.1),undefined);
-assert.equal(K.step(p,always).type,"street-fight");
+assert.equal(K.step(p,always).type,"street-patrol");
 assert.equal(K.step(p,always),undefined);
 const team=[U.hero(p,10),U.yakuza("Kiryu",10,"kiryu")];
 assert.equal(K.opponents(team,()=>.99).length,2);
@@ -65,3 +65,14 @@ for(const [id,fee] of Object.entries(G.fees)){
   r.yen=fee;assert(G.pay(r,id));assert.equal(r.yen,0);
 }
 console.log("Street encounters, drops, item use, weapons, pawn sales, fees and save round trip passed.");
+const paths=K.routes(28,101,10,(x,y)=>x===29&&y===101);
+assert(paths.size>10);
+assert(!paths.has("29,101"));
+assert(!paths.has("28,100"));
+for(const tile of paths.values()){
+  assert(!World.blockAt("Kamurocho",tile.x,tile.y).collision);
+  assert(!K.safeTile(tile.x,tile.y));
+  if(!tile.distance)continue;
+  const [dx,dy]=World.DIRS[tile.facing];
+  assert.equal(paths.get((tile.x+dx)+","+(tile.y+dy)).distance,tile.distance-1);
+}

@@ -9,22 +9,7 @@ window.UltimaxScreen=(()=>{
   const bar=(value,max,kind)=>'<div class="um-bar '+kind+'"><i style="width:'+100*value/max+'%"></i></div>';
   const statNames={maxHp:"Health",str:"Strength",def:"Defense",int:"Intelligence",will:"Willpower",spd:"Speed"};
   const delta={up:-1,left:-1,down:1,right:1};
-  function roster(player){
-    const mons=player.party.filter(Party.canFight).slice(0,6);
-    const level=Math.max(5,...mons.map(m=>m.level));
-    const team=[
-      {...U.hero(player,level),key:"player"},
-      ...mons.map(m=>({...U.pokemon(m),key:"mon-"+m.personality}))
-    ];
-    const order=[...(player.realms.formation||[])];
-    if(player.realms.debtCollected && ["hub","kamurocho"].includes(player.realms.area)){
-      team.splice(1,0,{...U.yakuza("Kiryu",level,"kiryu"),key:"kiryu"});
-      if(!order.includes("kiryu") && order.includes("player"))order.splice(order.indexOf("player")+1,0,"kiryu");
-    }
-    const rank=f=>order.includes(f.key)?order.indexOf(f.key):8;
-    return team.sort((a,b)=>rank(a)-rank(b));
-  }
-
+  const roster=UltimaxParty.roster;
   async function party(player){
     const team=roster(player);
     team.find(f=>f.key==="player").avatar=player.body ? CharacterArt.portrait(player).toDataURL() :
@@ -32,13 +17,15 @@ window.UltimaxScreen=(()=>{
     if(player.realms.area==="kamurocho")KamurochoStreets.equip(player.realms,team.find(f=>f.key==="player"));
     return team;
   }
-  async function street(scene,player){
+  async function street(scene,player,opponents){
     const team=await party(player),K=KamurochoStreets,r=player.realms;
-    const foes=K.opponents(team);
+    const foes=opponents||K.opponents(team);
     const b=U.create(team,foes);
     b.useItem=(who,name)=>K.use(r,who,name);
     const result=await battle(scene,b,r);
-    return K.reward(r,result,foes);
+    const loot=K.reward(r,result,foes);
+    if(loot)Object.assign(loot,UltimaxParty.award(player,team,foes));
+    return loot;
   }
   async function practice(scene,player){
     const team=await party(player);
@@ -51,7 +38,7 @@ window.UltimaxScreen=(()=>{
           '<div class="um-row '+(i===cursor?"chosen ":"")+(i===held?"held":"")+'">'+
           (m?'<b>'+esc(m.name)+'</b><span>Lv '+m.lv+'</span>':'—')+'</div>';
       }).join("");
-      scene.innerHTML='<div class="um um-team"><header>PARTY <span>Formation</span></header>'+
+      scene.innerHTML='<div class="um um-team"><header>PARTY <span>EXP '+f.exp+' · '+(f.nextExp?f.nextExp+' to next':'MAX')+'</span></header>'+
         '<div class="um-list">'+rows+'</div><div class="um-details">'+
         '<img src="'+picture(f)+'"><h4>'+esc(f.name)+'</h4>'+
         '<div>'+(f.species?"Trait · "+esc(f.trait):esc(f.race || "Yakuza · +25 Heat per attack"))+'</div>'+
@@ -171,7 +158,22 @@ window.UltimaxScreen=(()=>{
         if(target!==null)return {...cmd,target};
       }
     }
+    b.manualReserves=true;
+    async function play(steps){
+      for(const step of steps){
+        paint(step.snap,-1,-1,step.fx);
+        panel.textContent=step.text;
+        await new Promise(resolve=>setTimeout(resolve,Math.min(1650,520+step.text.length*15)));
+      }
+    }
     while(!b.over){
+      const slot=U.vacancy(b);
+      if(slot>=0){
+        const options=b.reserve.flatMap((f,i)=>f.hp?[{label:f.name+" "+f.hp+"/"+f.maxHp,value:i}]:[]);
+        const choice=await pick("Replace "+b.allies[slot].name+" · HP",options,slot);
+        if(choice!==null)await play(U.replace(b,choice));
+        continue;
+      }
       const choices=[];
       const alive=b.allies.flatMap((f,i)=>f.hp?[i]:[]);
       for(let n=0;n<alive.length;){
@@ -181,11 +183,7 @@ window.UltimaxScreen=(()=>{
         if(cmd.act==="run")break;
         n++;
       }
-      for(const step of U.turn(b,choices)){
-        paint(step.snap,-1,-1,step.fx);
-        panel.textContent=step.text;
-        await new Promise(resolve=>setTimeout(resolve,Math.min(1650,520+step.text.length*15)));
-      }
+      await play(U.turn(b,choices));
     }
     panel.textContent+="   A  Continue";
     await GbaMenus.keys(k=>k==="a"||k==="b"?true:undefined);

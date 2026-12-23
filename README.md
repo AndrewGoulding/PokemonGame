@@ -33,7 +33,12 @@ type the amount, use Backspace to delete a digit, or press Start for the
 maximum. Press A to review the exchange or B to cancel.
 
 Choose **Party** in the hub or Kamurocho to arrange your active fighters
-and reserves. Press Start there to spar. In Kamurocho and Duel Monsters,
+and reserves. The first four slots form the active party and walk together
+in formation order. Your avatar appears once, even if you move yourself
+to reserve. When someone falls, choose a healthy reserve to take their
+place for that battle. Press Start in Party to spar.
+
+In Kamurocho and Duel Monsters,
 **Trainer Card** shows the local balance in yen or DP.
 
 ### Kamurocho
@@ -70,13 +75,21 @@ are available without crafting or racing unlocks.
 
 Punks, bikers and thugs can challenge you on Kamurocho streets. The first
 24 eligible steps after arriving for the first time or finishing an encounter
-are safe. Each eligible step after that has a 3% encounter chance. The Empty
-Lot, venue doorsteps, interiors and sewer are safe.
+are safe. Each eligible step after that has a 3% chance to attract a group.
+Look for the exclamation marks. They pursue you until one reaches you,
+you outrun the group or you reach safety. The Empty Lot, venue doorsteps,
+interiors and sewer are safe.
 
 Winning earns ¥10,000–50,000. Each opponent adds ¥10,000, and the group
 earns one bonus of ¥250 per enemy level above 5. Item drops have a 35%
 chance per win. Running, losing and sparring pay nothing. Fights start with fresh
-Ultimax stats. Pokémon HP and the Pokémon bag are unchanged.
+Ultimax stats. Battle damage stays in Ultimax.
+
+You and Kiryu each start at level 1 and keep separate EXP totals. Street wins
+give every fighter, including fallen members and reserves, 20 EXP plus
+5 per enemy level for each opponent. You and Kiryu need 50 times your
+current level to reach the next one. Pokémon follow their usual growth
+curves, level caps and Shadow Pokémon rules.
 
 * Open **Items** to equip a wooden bat, iron pipe or brass knuckles for a
   Strength bonus in Kamurocho.

@@ -3564,15 +3564,22 @@
     }
   }
 
-  async function streetFight(){
+  async function streetFight(foes){
     clearMenu();Screen.say("");show("scene");
     let loot;
-    try {loot=await UltimaxScreen.street(scene,player);}
+    try {loot=await UltimaxScreen.street(scene,player,foes);}
     finally {scene.replaceChildren();show("world");await Overworld.resume();}
     if(loot){
-      const pages=["You earned "+loot.yen+" yen!"];
+      const pages=["You earned "+loot.yen+" yen!\nParty and reserves: +"+loot.exp+" EXP"];
       if(loot.item)pages.push("Found "+loot.item+"! Check Items or sell it at Ebisu Pawn.");
       await say(pages);
+      for(const {name,level,record,moves} of loot.levels){
+        await say(name+" grew to Lv. "+level+"!");
+        if(!record)continue;
+        for(const move of moves)await learnMove(record,move);
+        const evo=Evolution.find(record,{trigger:"level",party:player.party,map:player.location.map});
+        if(evo)await evolve(record,evo,true);
+      }
     }
     return persist();
   }
@@ -14104,7 +14111,12 @@
         trainerWaiting: (person) => trainerWaiting(person) && !(person.trainer.double && !canDouble()),
         hiddenItem: (h) => !player.flags[h.flag], patches: mapPatches, metatiles: hoennOverlay, decor: (map) => SinnohUnderground.owns(map)?SinnohUnderground.overlay(player,map).tiles:hoennDecor.overlay(map).tiles, extraPeople,
         // (HGSS's: the Pokémon walking behind you, and Johto's Headbutt trees.)
-        follower: (map) => KamurochoStory.companion(player,map) || follower.look(map), headbuttTree: (map, x, y) => johtoField.headbuttTree(map, x, y),
+        follower: (map) => {
+          if(!["hub","kamurocho"].includes(WORLD_MAPS[map]?.realm))return follower.look(map);
+          return UltimaxParty.roster(player).slice(0,4).filter(f=>f.key!=="player").map(f=>
+            f.key==="kiryu"?KAMUROCHO.cast.kiryu.look:{...follower.look(map,f.record),member:f.record}
+          ).filter(d=>d.sprite);
+        }, headbuttTree: (map, x, y) => johtoField.headbuttTree(map, x, y),
         diveHere: (avatar) => diveHere(avatar),
         canSurf: () => !!FieldMoves.user(player, "Surf"), strength: () => strengthOn, boulderPushed: (map, def) => window.UnovaRecords?.boulder(player, map, def.localId || def.id),
         // (Johto's Gyms: Ecruteak's darkness, Violet's lift.)
@@ -14183,7 +14195,7 @@
           await act();
         }
       }
-      else if (ev.type === "street-fight") await streetFight();
+      else if (ev.type === "street-fight") await streetFight(ev.foes);
       else if (ev.type === "dexnav") await registeredSearch();
       else if (ev.type === "select" && player.realms.area==="duel") await duelActivity("trunk");
       else if (ev.type === "select" && player.realms.area!=="kamurocho") await useRegistered();
@@ -14192,8 +14204,8 @@
       else if (ev.type === "waterfall") await waterfall();
       else if (ev.type === "whirlpool") await whirlpool();
       else if (ev.type === "rockclimb") await rockClimb();
-      else if (ev.type === "follower" && KamurochoStory.companion(player,player.location.map)) await KamurochoStory.talk(say);
-      else if (ev.type === "follower") {if(SinnohLeisure.active(player))await sinnohStory.run("pt:leisure-amity-companion");else await follower.talk();}
+      else if (ev.type === "follower" && ev.look?.sprite===KAMUROCHO.cast.kiryu.look.sprite) await KamurochoStory.talk(say);
+      else if (ev.type === "follower") {if(SinnohLeisure.active(player))await sinnohStory.run("pt:leisure-amity-companion");else await follower.talk(ev.look?.member);}
       else if (ev.type === "headbutt") await johtoField.headbutt(ev.map, ev.x, ev.y);
       else if (ev.type === "safari-object") await johtoSafari.fieldObject(ev.x, ev.y);
       else if (ev.type === "repel-ended" || ev.type === "lure-ended") await repelWoreOff(ev.type === "lure-ended");
