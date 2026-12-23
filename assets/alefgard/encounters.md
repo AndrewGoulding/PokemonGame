@@ -39,9 +39,8 @@ Seven local palette variants use Slime for She-Slime and Metal Slime,
 Fat Rat for Ratscal, Dracky for Drackolyte and Drackyma, and Healslime
 for Cureslime and Man O' War.
 
-The DQVI pass adds 23 regular sprites and three scripted sprites.
-41 of 102 regular monsters and 3 of 14 special monsters have art.
-72 sprites remain unverified or unavailable.
+The first DQVI pass adds 23 regular sprites and three scripted sprites.
+
 
 * DQVI m012, m046 and m119 supply the cloud family. m014 and m137
   supply the two bubbling slimes. m031 supplies Shade and the adapted
@@ -53,8 +52,28 @@ The DQVI pass adds 23 regular sprites and three scripted sprites.
 * DQV m039 supplies Bag O' Laughs. m048 supplies Funghoul and its
   Morphean Mushroom variant. m140 and m118 supply the assembled Golem,
   Gold Golem and Stone Golem with adapted colors.
-* To rebuild these 26 PNGs, run `node tools/build-alefgard-monsters.js
-  /path/to/DQ5/monsters /path/to/DQ6/monsters` with @napi-rs/canvas.
+The DQIV and DQV recheck added 29 regular sprites and two boss sprites.
+**70 of 102 regular monsters and 5 of 14 special monsters have art.**
+41 sprites remain unverified or unavailable.
+
+* DQIV m019 and m043 supply the scorpion bodies and tails. m076 and
+  m108 supply the skeleton family. The multi-blade poses adapt the
+  DS single-sword pose. Vis Mager uses m132.
+* The three winged dragons use DQIV m141. Dragon Zombie and Skelegon
+  use DQV m160. The dragon poses and silhouettes differ from HD-2D.
+* DQV m006 supplies the caterpillars and m025 supplies Ghost and its
+  variants. Spirit and Mean Spirit share the hat-wearing Ghost design.
+  DQV m018 and m057 supply Prestidigitator and Legerdeman. The three
+  Lump variants use the raised-arm robe pose in place of a staff pose.
+* DQV m037 and m063 provide the reoriented Eyelasher and Heyedra.
+  Gargoyle uses m151 wing, body, face, limb and weapon pieces.
+  Goregoyle uses a palette variant of this assembled pose.
+* To rebuild both passes with @napi-rs/canvas, use the extracted directories
+  in game order. The script reads only from the supplied PNGs.
+
+```
+node tools/build-alefgard-monsters.js /path/to/DQ4/monsters /path/to/DQ5/monsters /path/to/DQ6/monsters
+```
 
 ## Regular encounters
 
@@ -64,31 +83,31 @@ The DQVI pass adds 23 regular sprites and three scripted sprites.
 | 2 | She-Slime | Palette | Tantegel, Erdrick's Hollow | Erdrick's Hollow |
 | 3 | Dracky | DS | Tantegel, Erdrick's Hollow, Eastern Tantegel | Erdrick's Hollow |
 | 4 | Batterfly | Missing | Tantegel, Erdrick's Hollow | — |
-| 5 | Prestidigitator | Missing | Tantegel, Erdrick's Hollow | — |
-| 6 | Ghost | Missing | Tantegel, Erdrick's Hollow | Erdrick's Hollow |
+| 5 | Prestidigitator | Palette | Tantegel, Erdrick's Hollow | — |
+| 6 | Ghost | DS | Tantegel, Erdrick's Hollow | Erdrick's Hollow |
 | 7 | Ratscal | Palette | Erdrick's Hollow, Galenholm | — |
 | 8 | Bubble Slime | Assembled | Galenholm | Erdrick's Hollow |
 | 9 | Lunatick | Missing | Quagmire Cave | Erdrick's Hollow, Quagmire Cave |
 | 10 | Toxic Toad | Missing | Galenholm | — |
 | 11 | Cumaulus | DS | Galenholm | — |
-| 12 | Spirit | Missing | Galenholm, Eastern Tantegel, Southern Kol, Quagmire Cave | Erdrick's Hollow |
+| 12 | Spirit | Adapted | Galenholm, Eastern Tantegel, Southern Kol, Quagmire Cave | Erdrick's Hollow |
 | 13 | Healslime | DS | Eastern Tantegel, Craggy Cave | Craggy Cave |
 | 14 | Funghoul | DS | Eastern Tantegel | — |
 | 15 | Putrefido | Missing | Eastern Tantegel, Southern Kol, Quagmire Cave | — |
 | 16 | Bag O' Laughs | DS | Kol, Southern Kol, Quagmire Cave | Quagmire Cave |
 | 17 | Dragonfry | Missing | Kol, Southern Kol, Quagmire Cave | — |
-| 18 | Scorpion | Missing | Kol, Southern Kol, Quagmire Cave | — |
+| 18 | Scorpion | Assembled | Kol, Southern Kol, Quagmire Cave | — |
 | 19 | Corpse Corporal | Assembled | Kol, Southern Kol | — |
-| 20 | Illerpillar | Missing | Kol, Southern Kol | — |
+| 20 | Illerpillar | Palette | Kol, Southern Kol | — |
 | 21 | Crabid | Missing | Kol | — |
 | 22 | Drackolyte | Palette | Kol | — |
 | 23 | Shade | DS | Craggy Cave, Rimuldar, Western Rimuldar | Galen's Grave |
 | 24 | Antgobbler | Missing | Craggy Cave | — |
 | 25 | Betterfly | Missing | Craggy Cave | — |
-| 26 | Legerdeman | Missing | Craggy Cave | Galen's Grave, Craggy Cave |
-| 27 | Skeleton | Missing | Craggy Cave | Galen's Grave, Craggy Cave |
+| 26 | Legerdeman | Palette | Craggy Cave | Galen's Grave, Craggy Cave |
+| 27 | Skeleton | Palette | Craggy Cave | Galen's Grave, Craggy Cave |
 | 28 | Drohl Drone | Missing | — | Galen's Grave, Craggy Cave |
-| 29 | Fightgeist | Missing | — | Galen's Grave, Craggy Cave |
+| 29 | Fightgeist | Palette | — | Galen's Grave, Craggy Cave |
 | 30 | Morphean Mushroom | Palette | — | Galen's Grave, Craggy Cave |
 | 31 | Drackyma | Palette | — | Craggy Cave |
 | 32 | Vladdy | Missing | — | Galen's Grave, Quagmire Cave |
@@ -96,26 +115,26 @@ The DQVI pass adds 23 regular sprites and three scripted sprites.
 | 35 | Bullmustiff | Missing | Rimuldar, Cave of the Dwarves | — |
 | 36 | Imp | DS | Rimuldar, Western Rimuldar | — |
 | 37 | Bewarewolf | Missing | Rimuldar, Western Rimuldar | — |
-| 38 | Skeleton Scrapper | Missing | Rimuldar, Cave of the Dwarves | — |
+| 38 | Skeleton Scrapper | Palette | Rimuldar, Cave of the Dwarves | — |
 | 39 | Restless Armour | DS | Rimuldar, Western Rimuldar, Cave of the Dwarves | — |
-| 40 | Lump Wizard | Missing | Western Rimuldar | Cave of the Dwarves |
-| 41 | Skeleton Soldier | Missing | Western Rimuldar | Quagmire Cave, Cave of the Dwarves |
+| 40 | Lump Wizard | Adapted | Western Rimuldar | Cave of the Dwarves |
+| 41 | Skeleton Soldier | Palette | Western Rimuldar | Quagmire Cave, Cave of the Dwarves |
 | 42 | Madusa | Missing | Cave of the Dwarves | Quagmire Cave, Cave of the Dwarves |
 | 43 | Chimaera | DS | Cave of the Dwarves | — |
 | 44 | Scarewolf | Missing | Cave of the Dwarves | Cave of the Dwarves |
-| 45 | Iron Scorpion | Missing | Cave of the Dwarves | Cave of the Dwarves |
+| 45 | Iron Scorpion | Assembled | Cave of the Dwarves | Cave of the Dwarves |
 | 46 | Antguzzler | Missing | — | Cave of the Dwarves |
 | 47 | Rumble Bee | Missing | Northern Damdara | — |
 | 48 | Hell Niño | DS | Northern Damdara, Damdara | — |
 | 49 | Walking Corpse | Assembled | Northern Damdara, Damdara | — |
 | 50 | Knight Errant | Missing | Northern Damdara, Damdara | Damdara |
-| 51 | Dark Skeleton | Missing | Northern Damdara, Damdara | Damdara |
-| 52 | Mean Spirit | Missing | Northern Damdara, Damdara | — |
+| 51 | Dark Skeleton | Palette | Northern Damdara, Damdara | Damdara |
+| 52 | Mean Spirit | Adapted | Northern Damdara, Damdara | — |
 | 53 | Muddy Hand | DS | — | Quagmire Cave |
 | 54 | Drohl Diabolist | Missing | — | Quagmire Cave |
 | 55 | Raving Lunatick | Missing | — | Quagmire Cave |
-| 56 | Grillerpillar | Missing | Damdara | — |
-| 57 | Death Scorpion | Missing | Damdara, Southern Damdara | Damdara |
+| 56 | Grillerpillar | Palette | Damdara | — |
+| 57 | Death Scorpion | Palette | Damdara, Southern Damdara | Damdara |
 | 58 | Goodybag | DS | Sanctum | Damdara |
 | 59 | Rottenweiler | Missing | Eastern Damdara | Damdara |
 | 60 | Shell Slime | DS | Eastern Damdara | — |
@@ -123,7 +142,7 @@ The DQVI pass adds 23 regular sprites and three scripted sprites.
 | 62 | Ram Raider | Missing | Southern Damdara, Eastern Damdara | — |
 | 63 | Shadow | Palette | Southern Damdara, Eastern Damdara | — |
 | 64 | Metal Slime | Palette | Southern Damdara, Weeping Isle | — |
-| 65 | Lump Mage | Missing | Southern Damdara, Weirdwood | — |
+| 65 | Lump Mage | Adapted | Southern Damdara, Weirdwood | — |
 | 66 | Goregon | Missing | Weirdwood | — |
 | 67 | Treeface | Missing | Weirdwood, Cantlin | — |
 | 68 | Dread Admiral | Missing | Cantlin | — |
@@ -132,36 +151,36 @@ The DQVI pass adds 23 regular sprites and three scripted sprites.
 | 71 | Deadnaut | Missing | Weeping Isle, Cantlin | — |
 | 72 | Gold Golem | Palette | Weeping Isle, Cantlin, Sanctum | — |
 | 73 | Rampage | Missing | Weeping Isle | — |
-| 74 | Lump Shaman | Missing | Weeping Isle | — |
+| 74 | Lump Shaman | Adapted | Weeping Isle | — |
 | 75 | Dragonfly | Missing | Weeping Isle | Weeping Isle |
 | 76 | Handsome Crab | Missing | — | Weeping Isle |
 | 77 | Man O' War | Palette | — | Weeping Isle |
 | 78 | Minidemon | DS | — | Weeping Isle |
-| 79 | Heyedra | Missing | — | Weeping Isle |
-| 80 | Vis Mager | Missing | — | Weeping Isle |
-| 81 | Gargoyle | Missing | — | Weeping Isle |
-| 83 | Skeleton Swordsman | Missing | — | Galen's Grave |
-| 84 | Spitegeist | Missing | — | Galen's Grave |
+| 79 | Heyedra | Reoriented | — | Weeping Isle |
+| 80 | Vis Mager | DS | — | Weeping Isle |
+| 81 | Gargoyle | Assembled | — | Weeping Isle |
+| 83 | Skeleton Swordsman | Adapted | — | Galen's Grave |
+| 84 | Spitegeist | Palette | — | Galen's Grave |
 | 85 | Ghoul | Palette | — | Galen's Grave |
 | 86 | Silhouette | Palette | Shrine of the Spirit | Galen's Grave |
-| 87 | Dragon Zombie | Missing | Tantegel, Erdrick's Hollow, Western Rimuldar | Dragonlord's Castle |
+| 87 | Dragon Zombie | Palette | Tantegel, Erdrick's Hollow, Western Rimuldar | Dragonlord's Castle |
 | 88 | Umbra | Palette | Tantegel, Erdrick's Hollow, Rimuldar | Galen's Grave |
-| 89 | Skelegon | Missing | — | Galen's Grave, Shrine of Rain |
+| 89 | Skelegon | Adapted | — | Galen's Grave, Shrine of Rain |
 | 90 | Freezing Fog | DS | — | Shrine of Rain |
 | 91 | Stone Golem | Palette | — | Shrine of Rain |
 | 92 | Cosmic Chimaera | DS | Sanctum | Shrine of Rain |
 | 93 | Bloody Hand | DS | Shrine of the Spirit | — |
 | 94 | Troll | Assembled | Shrine of the Spirit | — |
-| 95 | Blue Dragon | Missing | Shrine of the Spirit | Dragonlord's Castle |
+| 95 | Blue Dragon | Adapted | Shrine of the Spirit | Dragonlord's Castle |
 | 96 | Chasmonaut | Missing | Sanctum, Dragonlord's Castle | — |
 | 97 | Treevil | Missing | Sanctum, Dragonlord's Castle | — |
 | 98 | Tearwolf | Missing | Dragonlord's Castle | Dragonlord's Castle |
 | 99 | Great Troll | Palette | Dragonlord's Castle | Dragonlord's Castle |
-| 100 | One-Man Army | Missing | — | Dragonlord's Castle |
+| 100 | One-Man Army | Adapted | — | Dragonlord's Castle |
 | 101 | Liquid Metal Slime | Assembled | — | Dragonlord's Castle |
-| 102 | Eyelasher | Missing | — | Dragonlord's Castle |
+| 102 | Eyelasher | Reoriented | — | Dragonlord's Castle |
 | 103 | Knight Abhorrent | Missing | — | Dragonlord's Castle |
-| 104 | Dread Dragon | Missing | — | Dragonlord's Castle |
+| 104 | Dread Dragon | Adapted | — | Dragonlord's Castle |
 
 ## Special encounters
 
@@ -171,18 +190,18 @@ These are outside the regular pools. The fights themselves are still pending.
 
 - #34 Cannibox — Quagmire Cave (chest)
 - #82 Mimic — Weeping Isle (chest)
+- #108 Green Dragon — Quagmire Cave (boss)
 - #111 Golem — Cantlin (boss)
+- #113 Goregoyle — Shrine of Rain (boss)
 
 ### Missing art
 
 - #105 Robbin' 'Ood — Craggy Cave (boss)
 - #106 Robbin' 'Oodlum — Craggy Cave (boss)
 - #107 Sorcerer — Craggy Cave (boss)
-- #108 Green Dragon — Quagmire Cave (boss)
 - #109 Knight Aberrant — Damdara (boss)
 - #110 Mirage — Weirdwood (boss)
 - #112 Spiketail — Kol (boss)
-- #113 Goregoyle — Shrine of Rain (boss)
 - #114 Armageddon — Shrine of the Spirit (boss)
 - #115 Dragonlord — Dragonlord’s Castle (boss)
 - #116 Dragonlord's True Form — Dragonlord’s Castle (boss)
