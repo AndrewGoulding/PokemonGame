@@ -347,6 +347,7 @@
       if (opts && opts.faint) { a.preservesPitch = false; a.mozPreservesPitch = false; a.playbackRate = 0.75; }
       a.play().catch(() => {});
     },
+    output: () => enabled && ctx?.state==="running" ? {ctx,master} : null,
     enabled: () => enabled,
     setMono(on) { mono = !!on; setChannels(); },
     setVolume(v) {

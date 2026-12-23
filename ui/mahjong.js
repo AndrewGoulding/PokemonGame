@@ -32,7 +32,7 @@
 
   function run(root, g, opts) {
     opts = opts || {};
-    const pics = opts.pics || [];
+    const portraits = opts.portraits || (opts.pics || []).map(pic => pic && "assets/sprites/trainers/front/" + pic + ".png");
     const se = (id) => { if (window.GameAudio) window.GameAudio.se(id); };
     let items = [], cursor = 0, pick = null, message = "", riichiMode = false, detail = null;
 
@@ -45,7 +45,7 @@
       // (The others' hands only when they're shown, after a hand: a winner's, or those ready at a draw.)
       const hidden = i === 0 || !showHand ? "" : '<div class="mj-hidden">' + p.hand.map((t) => tile(t, { small: true })).join("") + "</div>";
       return '<div class="mj-player p' + i + (g.turn === i && g.phase !== "end" ? " turn" : "") + '">' +
-        '<div class="mj-head">' + (pics[i] ? '<img class="pk-portrait" alt="" src="assets/sprites/trainers/front/' + esc(pics[i]) + '.png">' : "") +
+        '<div class="mj-head">' + (portraits[i] ? '<img class="pk-portrait" alt="" src="' + esc(portraits[i]) + '">' : "") +
           '<div class="pk-info"><div class="pk-name">' + esc(p.name) + "</div>" +
           '<div class="pk-chips"><span class="mj-wind' + (wind === "E" ? " dealer" : "") + '">' + { E: "East", S: "South", W: "West", N: "North" }[wind] + "</span> " +
             p.points.toLocaleString("en-US") + (p.riichi ? ' <span class="mj-stick">Riichi</span>' : "") + "</div></div></div>" +

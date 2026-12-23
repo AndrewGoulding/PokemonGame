@@ -72,6 +72,13 @@
   }
 
   let tick = 0, on = false;
+  // Repaint on the next frame when menus open or close. Otherwise the previous
+  // scene's top strip can remain visible for two frames, even over a battle.
+  const changed = () => { tick = EVERY - 1; };
+  const observer = new MutationObserver(records => {
+    if (records.some(r => !r.target.closest("#field, #textbox, #menu"))) changed();
+  });
+  observer.observe(gba, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
   function frame() {
     requestAnimationFrame(frame);
     if (++tick % EVERY) return;
@@ -162,5 +169,12 @@
     else if (on) { band.classList.remove("on"); on = false; }
   }
   requestAnimationFrame(frame);
-  window.ScreenBand = { refresh: () => { tick = EVERY - 1; } };
+  // Full-motion overlays have no dialogue anchored to the bottom. Center them
+  // with equal margins so the moving top scanline never fills the extra 32 rows.
+  async function cinematic(canvas, play) {
+    canvas.classList.add("cinematic");
+    try { return await play(); }
+    finally { canvas.classList.remove("cinematic"); changed(); }
+  }
+  window.ScreenBand = { refresh: changed, cinematic };
 })();

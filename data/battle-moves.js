@@ -153,6 +153,8 @@
   const swapItems = (b, user, target) => {
     if (user.item === target.item && !user.item) return false;
     const a = user.item, c = target.item;
+    const locked = window.Damage.lockedMask;
+    if (locked(user) || locked(target) || locked(user, c) || locked(target, a)) return false;
     user.item = c; target.item = a;
     delete user.volatiles.choicelock; delete target.volatiles.choicelock;
     b.add("-activate", user, "move: Trick", "[of] " + target.ident);
@@ -318,11 +320,8 @@
     return "done";
   };
   status.aromaticmist = (b, user, target) => !!(b.doubles && target && target !== user && target.side === user.side);
-  // Acupressure (doubles): +2 to a random stat (not one already at +6) of
-  // the user or its ally (fails on an ally behind a substitute). In singles
-  // it still fails, as it always has here, to keep singles unchanged.
+  // In singles the only valid target is the user.
   status.acupressure = (b, user, target) => {
-    if (!b.doubles) return false;
     if (!target || target.fainted || (target !== user && target.volatiles.substitute)) return false;
     const stats = Object.keys(target.boosts).filter((k) => target.boosts[k] < 6);
     if (!stats.length) return false;
@@ -754,6 +753,7 @@
     if (b.field.pseudo.gravity) return;
     b.field.pseudo.gravity = { turns: 5 };
     b.add("-fieldstart", "gravity");
+    b.groundAirborne();
   };
   afterHitSelf.gmaxsweetness = (b, user) => { for (const m of user.side.pokemon) if (!m.fainted && m.status) { m.status = ""; m.statusState = {}; } b.add("-activate", user, "move: Aromatherapy"); };
   afterHitSelf.gmaxfinale = (b, user, t, move) => { for (const a of sideOf(b, user)) b.heal(a, Math.floor(a.maxhp / 6), user, maxEff(move.id, move.name)); };

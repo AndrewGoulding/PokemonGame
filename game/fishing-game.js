@@ -13,7 +13,13 @@
 //   FishingGame.step(g, { reel: aHeld })   // a frame (60 a second); g.events: what happened
 //   g.over: "landed" | "escaped" | "quit"; FishingGame.result(g) -> { landed, perfect, treasure, xpBonus }
 (function () {
-  const TREASURE = ["pearl", "big-pearl", "heart-scale", "star-piece", "stardust", "nugget", "tiny-mushroom", "big-mushroom"];
+  // Sorted by value. Slide a three-item range up the list as fishing skill rises.
+  const TREASURE = ["heart-scale", "tiny-mushroom", "pearl", "stardust", "big-mushroom", "big-pearl", "star-piece", "nugget"];
+  function treasureForLevel(level, roll) {
+    const progress = (Math.max(1, Math.min(100, Number(level) || 1)) - 1) / 99;
+    return TREASURE[Math.floor(progress * (TREASURE.length - 3) + roll * 3)];
+  }
+
   const TIME = 60 * 45;   // (45 seconds, at the most)
 
   function create(rng, o) {
@@ -26,11 +32,11 @@
       rng, fight, frame: 0, over: null, events: [],
       // (your zone starts round the fish)
       zone: { y: Math.max(0, 0.3 - size / 2), v: 0, size },
-      fish: { y: 0.3, target: 0.5, speed: 0.004 + fight * 0.0022, wait: 30 },
+      fish: { y: 0.3, target: 0.5, speed: fight === 5 ? 0.011 : 0.004 + fight * 0.0022, wait: 30 },
       meter: 0.3, perfect: true,
-      // (the treasure: comes after a while, for a while, on one fish in three)
+      // (the treasure: comes after a while, for a while, on 40% of bites)
       treasure: rng() < 0.4 ? { at: 120 + Math.floor(rng() * 600), y: 0.2 + rng() * 0.6, shown: false, progress: 0, got: false, gone: false, life: 60 * 8,
-        item: TREASURE[Math.floor(rng() * TREASURE.length)] } : null
+        item: treasureForLevel(o.level, rng()) } : null
     };
   }
 
@@ -58,14 +64,35 @@
     // (the fish: swims for a spot, waits there a little, then makes for another; the harder it fights, the further
     // and faster, and now and then it darts)
     const f = g.fish;
-    if (--f.wait <= 0 && Math.abs(f.target - f.y) < 0.01) {
-      const reach = 0.2 + g.fight * 0.12;
-      f.target = Math.max(0.02, Math.min(0.98, f.y + (g.rng() * 2 - 1) * reach));
-      f.wait = Math.floor(20 + g.rng() * (90 - g.fight * 12));
-      f.dart = g.rng() < 0.08 * g.fight;
+    if (g.fight === 5) {
+      // Let the reel catch up. Rest starts on arrival, and even a burst stays
+      // below the reel's top speed. Ease into and out of each run.
+      if (f.y === f.target && --f.wait <= 0) {
+        const direction = f.y < 0.2 ? 1 : f.y > 0.8 ? -1 : g.rng() < 0.5 ? -1 : 1;
+        f.target = Math.max(0.04, Math.min(0.96, f.y + direction * (0.16 + g.rng() * 0.34)));
+        f.wait = 24 + Math.floor(g.rng() * 20);
+        f.dart = g.rng() < 0.24;
+      }
+      const distance = f.target - f.y;
+      const speed = Math.min(f.speed * (f.dart ? 1.4 : 1), (f.velocity || 0) + 0.001, Math.abs(distance) * 0.22);
+      if (Math.abs(distance) < 0.004) {
+        f.y = f.target;
+        f.velocity = 0;
+        f.dart = false;
+      } else {
+        f.velocity = speed;
+        f.y += Math.sign(distance) * speed;
+      }
+    } else {
+      if (--f.wait <= 0 && Math.abs(f.target - f.y) < 0.01) {
+        const reach = 0.2 + g.fight * 0.12;
+        f.target = Math.max(0.02, Math.min(0.98, f.y + (g.rng() * 2 - 1) * reach));
+        f.wait = Math.floor(20 + g.rng() * (90 - g.fight * 12));
+        f.dart = g.rng() < 0.08 * g.fight;
+      }
+      const sp = f.speed * (f.dart ? 2.2 : 1);
+      f.y += Math.max(-sp, Math.min(sp, f.target - f.y));
     }
-    const sp = f.speed * (f.dart ? 2.2 : 1);
-    f.y += Math.max(-sp, Math.min(sp, f.target - f.y));
     // (the catch meter)
     const hooked = inZone(g, f.y);
     if (hooked) g.meter += 0.0042;

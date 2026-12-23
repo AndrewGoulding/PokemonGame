@@ -9,7 +9,14 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 const http = require("http");
-const { chromium } = require(process.env.PLAYWRIGHT_PATH || "/opt/node22/lib/node_modules/playwright");
+// Prefer locally installed Playwright for CI and portable development; retain the legacy
+// system path for machines that already use a global browser test installation.
+let playwrightPath = process.env.PLAYWRIGHT_PATH;
+if (!playwrightPath) {
+  try { playwrightPath = require.resolve("playwright"); }
+  catch (_) { playwrightPath = "/opt/node22/lib/node_modules/playwright"; }
+}
+const { chromium } = require(playwrightPath);
 
 const root = path.join(__dirname, "../..");
 let loaded = false;
@@ -38,13 +45,13 @@ function makeSave(edit, location) {
   return Player.serialize(p);
 }
 
-const TYPES = { ".js": "text/javascript", ".html": "text/html", ".css": "text/css", ".png": "image/png", ".wav": "audio/wav", ".json": "application/json", ".ttf": "font/ttf", ".woff2": "font/woff2" };
-function serve() {
+const TYPES = { ".js": "text/javascript", ".html": "text/html", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".wav": "audio/wav", ".json": "application/json", ".ttf": "font/ttf", ".woff2": "font/woff2" };
+function serve(onMissing) {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
       const file = path.join(root, decodeURIComponent(req.url.split("?")[0]).replace(/^\/$/, "/index.html"));
       fs.readFile(file, (err, data) => {
-        if (err) { res.writeHead(404); res.end(); return; }
+        if (err) { if (onMissing) onMissing(req.url); res.writeHead(404); res.end(); return; }
         res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
         res.end(data);
       });
@@ -59,7 +66,7 @@ function serve() {
 async function start(edit, location, opts) {
   opts = opts || {};
   const save = opts.save || makeSave(edit, location);
-  const server = await serve();
+  const server = await serve(opts.onMissing);
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
   const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
   const errors = [];
@@ -93,4 +100,46 @@ async function start(edit, location, opts) {
   return s;
 }
 
-module.exports = { start, makeSave, loadHeadless };
+// A clothes shop served on FireRed's Mart screen (ui/game.js's fashionMart, ui/boutique-mart.js), driven with keys:
+//   const M = T.mart(s);  await M.open({ coupon }); await M.buy(id); await M.leave(true /* wear */); await M.bye();
+function mart(s) {
+  const wait = (fn, arg) => s.page.waitForFunction(fn, arg, { timeout: 20000 });
+  const M = {
+    // (Buy / Wardrobe / See ya!, up.)
+    async menu() { await wait(() => !!GbaMenus.showing && !ShopScreen.showing); await s.wait(500); },
+    // Buy. coupon: true or false to answer "Use your Discount Coupon?" (asked only with one in the Bag).
+    async open(opts) {
+      await M.menu(); await s.press("z");
+      if (opts && opts.coupon !== undefined) { await wait(() => document.body.innerText.includes("Discount Coupon?")); await s.wait(700); await s.press(opts.coupon ? "z" : "x"); }
+      await wait(() => ShopScreen.showing && !ShopScreen.state.message); await s.wait(600);
+    },
+    async to(id) {
+      for (let i = 0; i < 120 && (await s.eval(() => ShopScreen.state.item)) !== id; i++) await s.press("ArrowDown");
+      if ((await s.eval(() => ShopScreen.state.item)) !== id) throw new Error("Not on the Mart screen: " + id);
+      await s.wait(200);
+    },
+    async buy(id) {
+      await M.to(id); await s.press("z");
+      await wait(() => /Okay\?$/.test(ShopScreen.state.message || "") && ShopScreen.state.printed); await s.wait(500); await s.press("z");
+      await wait(() => /^Here you are!/.test(ShopScreen.state.message || "") && ShopScreen.state.printed); await s.wait(500); await s.press("z");
+      await wait(() => !ShopScreen.state.message);
+    },
+    // Off the screen. wear: true or false to answer "Would you like to wear ...?" (asked only having bought).
+    async leave(wear) {
+      await s.press("x"); await wait(() => !ShopScreen.showing);
+      if (wear !== undefined) {
+        await wait(() => /Would you like to wear/.test(document.body.innerText)); await s.wait(700); await s.press(wear ? "z" : "x");
+        if (wear) { await wait(() => document.body.innerText.includes("It suits you!")); await s.wait(700); await s.press("z"); }
+      }
+      await M.menu();
+    },
+    async bye() {
+      await M.menu(); await s.press("ArrowDown"); await s.press("ArrowDown"); await s.press("z");
+      await wait(() => document.body.innerText.includes("Please come again")); await s.wait(700); await s.press("z");
+      await wait(() => Overworld.idle());
+    }
+  };
+  return M;
+}
+
+module.exports = { start, makeSave, loadHeadless, mart };

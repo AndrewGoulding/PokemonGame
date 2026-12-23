@@ -838,7 +838,14 @@ for (const share of [false, true]) {
     assert.deepStrictEqual(Mining.TREASURES.find((t) => t[0] === "metal-coat"), ["metal-coat", 3, ["xx", "xx", "xx"], 25]);
     const oldBalls = gJs0.slice(gJs0.indexOf("const OLD_GAME_BALLS = ["), gJs0.indexOf("].map((b, i) => Object.assign({ id: 1100"));
     const ob = [...oldBalls.matchAll(/\{ map: "(\w+)", x: (\d+), y: (\d+), item: "([\w-]+)" \}/g)].map((m) => ({ map: m[1], x: +m[2], y: +m[3], item: m[4] }));
-    assert.strictEqual(ob.length, 33, "32 TMs and a Metal Coat");
+    assert.strictEqual(ob.length, 31, "30 TMs and a Metal Coat");
+    assert(!ob.some((b) => b.item === "tm26"), "no Earthquake ball: Giovanni gives TM26");
+    // Hoenn's map joins the Fly screen only once you've been to Hoenn: Emerald's list of place names holds Kanto's too.
+    assert(/const beenToHoenn = \(\) => \(player\.flags\.visitedSections \|\| \[\]\)\.some\(\(sec\) => hoennOnly\.has\(sec\)\);/.test(gJs0), "Hoenn's own sections only");
+    { const elsewhere = new Set(Object.values(TOWN_MAP.mapSections).concat(Object.keys((window.JOHTO_TOWN_MAP || {}).names || {}))), own = Object.keys(HOENN_TOWN_MAP.names).filter((x) => !elsewhere.has(x));
+      assert(own.includes("LITTLEROOT_TOWN") && own.includes("ROUTE_101") && !own.includes("PALLET_TOWN") && !own.includes("ONE_ISLAND") && "PALLET_TOWN" in HOENN_TOWN_MAP.names); }
+    // Red brings no Lapras to a raid.
+    assert(/teams\.Red = \(\) => \[championTeam\(false\), championTeam\(true\), team\("HGSS_TRAINER_PKMN_TRAINER_RED_RED"\)\.filter\(\(m\) => m\.species !== "Lapras"\), mega\("red"\)\];/.test(gJs0));
     assert(ob.some((b) => b.map === "RockTunnel_B1F" && b.item === "metal-coat") && ob.some((b) => b.map === "MtMoon_1F" && Bag.machineMove(b.item) === "Water Gun"));
     // (Johto's at HGSS's tiles, on its maps as they are now, Heart & Soul's: ui/johto-coords.js, as ui/game.js places them.)
     if (!window.JohtoCoords) vm.runInThisContext(fs.readFileSync(path.join(root, "ui/johto-coords.js"), "utf8"));
@@ -957,7 +964,7 @@ for (const share of [false, true]) {
     const city = WORLD_MAPS.CeladonCity, farm = WORLD_MAPS.CeladonCity_BerryFarm, gd = RaidDens.DENS.find((d) => d.type === "Grass");
     assert(farm && city.connections.some((c) => c.map === farm.name && c.direction === "down") && farm.connections.some((c) => c.map === "CeladonCity" && c.direction === "up"));
     assert(city.patches.farmpath && city.patches.farmpath.collision.every(([, , c]) => c === 0) && !city.patches.berryfarm && !city.signs.some((sg) => /BerryFarm/.test(sg.script)));
-    assert(/CeladonCity"\) return \["farmpath"\]/.test(readGameSource()));
+    assert(/CeladonCity"\) return \["farmpath", "boutique"\]/.test(readGameSource()));
     // (The way through: open from Celadon's lawn down into the farm.)
     assert([10, 11].every((x) => !farm.collision[x] && !farm.collision[farm.width + x]));
     assert(gd.map === farm.name && !farm.collision[gd.y * farm.width + gd.x]);
@@ -1848,7 +1855,8 @@ for (const share of [false, true]) {
     });
     return out;
   };
-  assert.deepStrictEqual(rates("Route22"), { Rattata: 40, Mankey: 40, Spearow: 20 });
+  assert.deepStrictEqual(rates("Route22"), { Meowth: 40, Mankey: 40, Spearow: 20 });
+  assert(WORLD_MAPS.Route22.wild.slots.filter(s => s.species === "Meowth").every(s => s.min === 2 && s.max === 5));
   assert.deepStrictEqual(rates("ViridianForest"), { Caterpie: 30, Weedle: 30, Metapod: 12.5, Kakuna: 12.5, Pikachu: 10, Bulbasaur: 5 });
   assert(WORLD_MAPS.ViridianForest.wild.slots.filter((s) => s.species === "Bulbasaur").every((s) => s.min === 5 && s.max === 5));
   // Both versions: Route 4's Ekans slots also give LeafGreen's Sandshrew.
@@ -1972,7 +1980,12 @@ for (const share of [false, true]) {
   // (FireRed gives the Underground Path, the S.S. Anne, the Rocket Hideout, Silph Co., the Pokémon League,
   // the Ember Spa, the Dunsparce Tunnel (Three Isle Path), the Rocket Warehouse, Trainer Tower's inside, the Tanoby Key and the Tanoby chambers no square of their own.)
   for (const name of Object.keys(WORLD_MAPS)) {
-    if (["johto", "emerald", "orre", "hoenn", "sinnoh", "unova", "kalos"].includes(WORLD_MAPS[name].region)) continue;   // (Johto, Hoenn, Faraway Island, Orre, Sinnoh and Unova aren't on Kanto's Town Map)
+    if (["johto", "emerald", "orre", "hoenn", "sinnoh", "unova", "kalos", "alola", "galar", "paldea"].includes(WORLD_MAPS[name].region)) continue;   // (Johto, Hoenn, Faraway Island, Orre, Sinnoh and Unova aren't on Kanto's Town Map)
+    if (WORLD_MAPS[name].realm === "yugioh") continue; // Covered by the Duel Monsters map audit.
+    if (WORLD_MAPS[name].realm === "kamurocho") {
+      assert([KAMUROCHO.street.map, KAMUROCHO.sewer.map].includes(name) || KAMUROCHO.venues[name]?.outside.map === KAMUROCHO.street.map, name + " has a Kamurocho map entry");
+      continue;
+    }
     if (window.JOHTO_TOWN_MAP && window.JOHTO_TOWN_MAP.at[name]) continue;   // (nor Johto's maps east of New Bark Town, which are Kanto's for Badges but on Johto's)
     // (Saffron's Magnet Train station, HGSS's: its townMapSection, which ui/magnet-train.js adds.)
     if (WORLD_MAPS[name].townMapSection) { assert(onMap(WORLD_MAPS[name].townMapSection), name + " is on the Town Map"); continue; }
@@ -2085,7 +2098,7 @@ if (WORLD_MAPS.CherrygroveCity && WORLD_MAPS.CherrygroveCity.region === "johto")
 {
   assert(ITEMS["gs-ball"] && ITEMS["gs-ball"].category === "key-items" && Bag.name("gs-ball") === "GS Ball" && Bag.sprite("gs-ball"), "the GS Ball, a Key Item with its picture");
   const gJs = readGameSource();
-  assert(/else if \(f\.gameClear && !f\.gotGsBall\) await oakGsBall\(\);/.test(gJs), "Oak gives it after the Hall of Fame");
+  assert(/else if \(f\.johtoLeagueClear && !f\.gotGsBall\) await oakGsBall\(\);/.test(gJs), "Oak gives it after Johto's League");
   assert(/script === "hgss:D36R0101:scr_seq_D36R0101_012" && Player\.itemCount\(player, "gs-ball"\) > 0/.test(gJs) && /Party\.create\("Celebi", 50\)/.test(gJs), "the shrine: a Lv. 50 Celebi");
   assert(Object.keys(WORLD_MAPS).filter((n) => /PokemonCenter/.test(n)).every((n) => !WORLD_MAPS[n].cycling), "no cycling in Pokémon Centers");
   assert(Object.values(WORLD_MAPS).some((m) => m.region === "johto" && m.people.some((p) => p.sprite === "hgss_gsman3")), "HGSS's own Ace Trainers");
@@ -2164,7 +2177,19 @@ if (WORLD_MAPS.CherrygroveCity && WORLD_MAPS.CherrygroveCity.region === "johto")
   assert.strictEqual(E.PICKUP.length, 10);
   for (const row of E.PICKUP) { assert.strictEqual(row.reduce((a, [, p]) => a + p, 0), 100); for (const [it] of row) assert(ITEMS[it], it); }
   assert.strictEqual(E.pickupItem(1, () => 0), "potion");
-  assert.strictEqual(E.pickupItem(100, () => 0), "full-restore");
+  assert.strictEqual(E.pickupItem(100, () => 0), "max-potion");
+  // Count every 1% slot at every level, including both sides of each threshold.
+  for (let level = 1; level <= 100; level++) {
+    const counts = {};
+    for (let i = 0; i < 100; i++) {
+      const item = E.pickupItem(level, () => (i + 0.5) / 100);
+      counts[item] = (counts[item] || 0) + 1;
+    }
+    assert.deepStrictEqual(counts, Object.fromEntries(E.PICKUP[Math.floor((level - 1) / 10)]));
+    assert.strictEqual(counts["bottle-cap"] || 0, level >= 71 ? 1 : 0);
+    assert.strictEqual(counts["sun-stone"] || 0, [0,3,3,5,5,7,7,7,10,12][Math.floor((level - 1) / 10)]);
+    assert.strictEqual(counts["moon-stone"], counts["sun-stone"]);
+  }
   const z = Party.create("Zigzagoon", 12); z.ability = "Pickup"; z.item = "";
   assert.deepStrictEqual(E.pickup([z], () => 0.5), []);
   assert.strictEqual(E.pickup([z], () => 0.05).length, 1);
@@ -2574,6 +2599,15 @@ if (window.JOHTO_TOWN_MAP) {
     assert(WORLD_TRAINERS[r.trainer] && WORLD_TRAINERS[r.rematch] && r.intro && r.after && r.look && fs.existsSync(path.join(root, "assets/world/sprites", r.look.sprite + ".png")), r.trainer);
   }
   assert.deepStrictEqual(JOHTO_LEAGUE.map((r) => WORLD_TRAINERS[r.trainer].name), ["Will", "Koga", "Bruno", "Karen", "Lance"]);
+  // (Bruno: a Steelix for HGSS's Onix, at its level, tools/lib/johto-changes.js; no Onix in his rematch either.)
+  {
+    const bruno = WORLD_TRAINERS[JOHTO_LEAGUE[2].trainer].party, again = WORLD_TRAINERS[JOHTO_LEAGUE[2].rematch].party;
+    assert.deepStrictEqual(bruno.map((m) => m.species + " " + m.level), ["Hitmontop 42", "Hitmonlee 42", "Hitmonchan 42", "Steelix 43", "Machamp 46"]);
+    assert.deepStrictEqual(again.map((m) => m.species + " " + m.level), ["Hitmontop 62", "Hitmonlee 61", "Hitmonchan 61", "Hariyama 62", "Machamp 64", "Lucario 64"]);
+    assert.deepStrictEqual(bruno[3], { species: "Steelix", level: 43, iv: 250 }, "as the Onix was: no item, its moves by its level");
+    assert(RandomTeam.levelUpMoves("Steelix", 43).length === 4 && RandomTeam.levelUpMoves("Steelix", 43).every((m) => MOVES[m]));
+    assert(/species === "Onix" \? Object\.assign\(\{\}, m, \{ species: "Steelix" \}\)/.test(fs.readFileSync(path.join(root, "tools/lib/johto-changes.js"), "utf8")), "the generator makes the same change");
+  }
   // The S.S. Aqua: off at Vermilion's dock once it's arrived there, and its sailor back to Olivine.
   assert(/function ssAquaExit\(\)/.test(readGameSource()) && /^SSAqua_OlivinePort/.test(WORLD_MAPS.SSAqua_1F.warps[0].map));
   // The Magnet Train (tools/build-magnet-train.js, ui/magnet-train.js): Saffron's station, Kanto's, and
@@ -2586,7 +2620,11 @@ if (window.JOHTO_TOWN_MAP) {
     assert(st && st.region === "kanto" && platform("SaffronCity_MagnetTrainStation_2F") && platform("SaffronCity_MagnetTrainStation_2F_Empty"), "Saffron's station");
     const door = saffron.warps.find((w) => w.map === st.name);
     assert(door && st.warps[0].map === "SaffronCity" && saffron.warps[st.warps[0].warp] === door && saffron.patches.magnettrain, "its door");
-    assert(fs.existsSync(path.join(root, "assets/world/maps/SaffronCity-patch-magnettrain.png")));
+    // (The station itself, Goldenrod's building in the row's north-west house's place: its roof's top over people, solid but for nothing, its door in it.)
+    for (const part of ["", "-top"]) assert(fs.existsSync(path.join(root, "assets/world/maps/SaffronCity-patch-magnettrain" + part + ".png")));
+    const pt = saffron.patches.magnettrain;
+    assert(pt.top && door.x >= pt.x && door.x < pt.x + pt.w && door.y === pt.y + pt.h - 1 && pt.collision.every((c) => c[2] === 1), "the station's building");
+    assert(!saffron.people.some((p) => pt.collision.some((c) => c[0] === p.x && c[1] === p.y)) && saffron.collision[(door.y + 1) * saffron.width + door.x] === 0);
     for (const z of ["T25R0501", "T11R0601"]) assert(!JOHTO_SCRIPTS.zones[z].cmds.some((c) => c[0] === "HasItem"), "no Pass: " + z);
     assert(!JOHTO_SCRIPTS.zones.T25R0501.cmds.some((c) => c.includes("FLAG_RESTORED_POWER")) && JOHTO_SCRIPTS.zones.T11R0601.cmds.some((c) => c.includes("FLAG_RESTORED_POWER")));
     assert(/Champion/.test(JOHTO_SCRIPTS.messages.msg_0535_T11R0601_00000.join(" ")));
@@ -3977,21 +4015,35 @@ for (const m of Object.values(window.WORLD_MAPS)) for (const p of m.people) {
   assert.deepStrictEqual(Mining.available(1).map((t) => t[0]).sort(),
     ["blue-shard", "green-shard", "heart-scale", "red-shard", "yellow-shard"]);
   assert.deepStrictEqual(["everstone", "hard-stone"].map((i) => Mining.TREASURES.find((t) => t[0] === i)[3]), [5, 5]);
-  // Vitamins from level 15, Bottle Caps from 40 and Gold Bottle Caps from 80.
-  assert.deepStrictEqual(["hp-up", "protein", "iron", "calcium", "zinc", "carbos", "bottle-cap", "gold-bottle-cap"].map(unlock),
-    [15, 15, 15, 15, 15, 15, 40, 80]);
+  // Vitamins from level 15, PP Ups from 30, Ability Capsules from 55, Bottle Caps from 60, Ability Patches from 70
+  // and Gold Bottle Caps only at the top level.
+  assert.deepStrictEqual(["hp-up", "protein", "iron", "calcium", "zinc", "carbos", "pp-up", "ability-capsule", "bottle-cap", "ability-patch", "gold-bottle-cap"].map(unlock),
+    [15, 15, 15, 15, 15, 15, 30, 55, 60, 70, 100]);
+  assert(!Mining.available(99).some((t) => t[0] === "gold-bottle-cap") && Mining.available(100).some((t) => t[0] === "gold-bottle-cap"));
+  for (const id of ["pp-up", "ability-capsule", "ability-patch", "gold-bottle-cap"]) assert(ITEMS[id] && ITEM_SPRITES[id], id + " is a real item with a picture");
   // At the top level everything turns up, but fossils only in their own caves.
-  assert.strictEqual(Mining.available(Mining.MAX_LEVEL, "MtMoon_1F").length, Mining.TREASURES.length - 4, "all but Sinnoh's fossils in Mt. Moon");
+  assert.deepStrictEqual(Mining.TREASURES.filter(t => !Mining.available(Mining.MAX_LEVEL, "MtMoon_1F").includes(t)).map(t=>t[0]).sort(),
+    ["armor-fossil", "claw-fossil", "odd-keystone", "root-fossil", "skull-fossil"]);
   for (let lv = 1; lv <= Mining.MAX_LEVEL; lv++) assert(Mining.available(lv).length > 0);
   const low = mulberry32(11);
   for (let n = 0; n < 100; n++) {
     for (const t of Mining.create(low, 1).treasures) assert(Mining.available(1).some((a) => a[0] === t.item), t.item + " at level 1");
   }
+  // A machine teaches whatever a move tutor could: Gen 6's tutors (Abra's Knock Off) and FireRed's (Absol's Counter).
+  {
+    const tmOf = (move) => Object.keys(window.ITEMS).some((id) => /^(tm|hm)\d+$/.test(id) && window.ITEMS[id].effect.startsWith("Teaches " + move + " to a compatible"));
+    for (const [species, move] of [["Abra", "Knock Off"], ["Absol", "Counter"]]) {
+      assert(tmOf(move) && !(window.LEARNSETS_GEN6[species].tm || []).includes(move), move + " is a machine, not in " + species + "'s own list");
+      assert(Party.canLearnMachine(Party.create(species, 20), move), species + " learns " + move + " from its machine");
+    }
+    assert(!Party.canLearnMachine(Party.create("Magikarp", 20), "Knock Off"));
+  }
   const r = mulberry32(7);
   for (let n = 0; n < 50; n++) {
     const dig = Mining.create(r, 1 + (n % Mining.MAX_LEVEL));
     const lvl = 1 + (n % Mining.MAX_LEVEL);
-    assert(dig.treasures.length >= 1 && dig.treasures.length <= (lvl <= 10 ? 2 : lvl <= 20 ? 3 : 4));
+    assert(dig.treasures.length >= 1 && dig.treasures.length <= Mining.maxTreasures(lvl));
+    assert.deepStrictEqual([1, 10, 11, 20, 21, 39, 40, 59, 60, 79, 80, 99, 100].map(Mining.maxTreasures), [2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8]);
     assert(dig.rock.every((l) => l >= 2 && l <= 6));
     // Treasures and bedrock never overlap.
     const seen = new Set();
@@ -4048,6 +4100,20 @@ for (const m of Object.values(window.WORLD_MAPS)) for (const p of m.people) {
   assert.strictEqual(sv.energy, e1 - Mining.ENERGY_COST.survey);
 }
 
+// A full stack must not consume a gift or queue a receipt for a partial award.
+{
+  const p = { name: "Mia", bag: { pearl: 998 } };
+  Player.beginReceipts(p);
+  assert(!Player.receiveItem(p, "pearl", 2));
+  assert.equal(p.bag.pearl, 998);
+  assert.deepEqual(Player.takeReceipts(p), []);
+  assert(Player.receiveItem(p, "pearl"));
+  assert.deepEqual(Player.takeReceipts(p), [["pearl", 1]]);
+  assert.deepEqual(Player.takeReceipts(p, true), []);
+  assert.equal(Bag.acquisition("oran-berry", 2), "2 Oran Berries");
+  assert.equal(Bag.acquisition("antidote"), "an Antidote");
+}
+
 // ---------- Double battles ----------
 
 // A doubles battle: teams, then per-turn choices { p1: [...], p2: [...], p1b: ... }.
@@ -4068,6 +4134,74 @@ const mv = (move, target) => (target ? { type: "move", move, target } : { type: 
 const damageTo = (evs, ident) => evs.filter((e) => e[0] === "-damage" && e[1] === ident && !e[3]);
 const hpLost = (mon) => mon.maxhp - mon.hp;
 const armored = (species, moves, level) => ({ species, level: level || 50, ability: "Shell Armor", moves: moves || ["Splash"] });
+{
+  const single = (move, other = "Splash") => doubles({ team: [armored("Mew", [move])] },
+    { team: [armored("Snorlax", [other]), armored("Blissey")] }, { format: "singles" });
+  const b = single("Acupressure");
+  play(b, {p1:mv(0),p2:mv(0)});
+  assert.equal(Object.values(b.sides.p1.active.boosts).filter(n => n === 2).length, 1);
+  const p = single("Pursuit"), leaving = p.sides.p2.active;
+  const ev = play(p, {p1:mv(0),p2:{type:"switch",index:1}});
+  assert(hpLost(leaving) > 0 && hpLost(p.sides.p2.active) === 0 && leaving !== p.sides.p2.active);
+  assert.equal(ev.filter(e=>e[0]==="move" && e[2]==="Pursuit").length,1);
+  for (const move of ["Fly", "Bounce"]) {
+    const g = single(move, "Gravity");
+    play(g,{p1:mv(0),p2:mv(0)});
+    assert(g.field.pseudo.gravity && !g.sides.p1.active.volatiles.twoturnmove);
+    assert(g.getRequest("p1").active.moves[0].disabled && !hpLost(g.sides.p2.active));
+    const fast = doubles({team:[armored("Snorlax",[move])]}, {team:[armored("Mew",["Gravity"])]}, {format:"singles"});
+    play(fast,{p1:mv(0),p2:mv(0)});
+    assert(!fast.sides.p1.active.volatiles.twoturnmove);
+
+  }
+  const c = doubles({team:[{species:"Cherrim",ability:"Flower Gift",level:50,moves:["Sunny Day"]}]},
+    {team:[armored("Snorlax")]},{format:"singles"});
+  play(c,{p1:mv(0),p2:mv(0)});
+  assert.equal(c.sides.p1.active.species,"Cherrim-Sunshine");
+  c.clearWeather();
+  assert.equal(c.sides.p1.active.species,"Cherrim");
+}
+
+// Forecast follows effective weather without changing the party species.
+{
+  const b = doubles({team:[{species:"Castform", ability:"Forecast", level:50, moves:["Sunny Day"]}, armored("Mew")]},
+    {team:[armored("Snorlax")]}, {format:"singles"});
+  const m = b.sides.p1.active, foe = b.sides.p2.active;
+  const check = (form, type) => {
+    assert.equal(m.species, form ? "Castform-" + form : "Castform");
+    assert.deepEqual(m.types, [type]);
+    assert.equal(m.baseSpecies, "Castform");
+  };
+  play(b, {p1:mv(0), p2:mv(0)});
+  check("Sunny", "Fire");
+  for (const [weather, form, type] of [
+    ["RainDance","Rainy","Water"], ["Hail","Snowy","Ice"], ["Sandstorm","","Normal"],
+    ["Snow","Snowy","Ice"], ["DesolateLand","Sunny","Fire"], ["PrimordialSea","Rainy","Water"]
+  ]) {
+    b.setWeather(weather, m);
+    check(form, type);
+  }
+  for (const ability of ["Cloud Nine", "Air Lock"]) {
+    foe.ability = ability;
+    b.runUpdates();
+    check("", "Normal");
+    foe.ability = "Shell Armor";
+    b.runUpdates();
+    check("Rainy", "Water");
+  }
+  m.volatiles.gastroacid = {};
+  b.runUpdates();
+  check("", "Normal");
+  delete m.volatiles.gastroacid;
+  b.runUpdates();
+  check("Rainy", "Water");
+  b.switchIn(b.sides.p1, 1, {});
+  check("", "Normal");
+  b.switchIn(b.sides.p1, 0, {});
+  check("Rainy", "Water");
+  b.clearWeather();
+  check("", "Normal");
+}
 
 // Format: singles stays the default; doubles leads with two of each team,
 // and events name the slots p1a/p1b/p2a/p2b.
@@ -4189,6 +4323,20 @@ const armored = (species, moves, level) => ({ species, level: level || 50, abili
   assert(b.events.some((e) => e[0] === "switch" && e[1] === "p2a: Pidgey"));
   assert.strictEqual(b.getRequest("p1").phase, "move");
 }
+
+// Both foes down before a move: "But there was no target…" right after it, and the battle screen plays no
+// animation for it (ui/battle-screen.js's moveLands).
+{
+  const b = doubles({ team: [{ species: "Kyogre", level: 100, moves: ["Rock Slide"] }, { species: "Snorlax", level: 100, moves: ["Tackle"] }] },
+    { team: [armored("Caterpie", ["Splash"], 2), armored("Weedle", ["Splash"], 2), armored("Pidgey", ["Splash"], 2)] });
+  const evs = play(b, { p1: [mv(0), mv(0, 1)], p2: [mv(0), mv(0)] });
+  const i = evs.findIndex((e) => e[0] === "-notarget");
+  assert(i > 0 && evs[i - 1][0] === "move" && evs[i - 1][1] === "p1b: Snorlax", "no target, right after the move");
+  assert(/next\[0\] === "-immune" \|\| next\[0\] === "-notarget"\) return false;/.test(fs.readFileSync(path.join(root, "ui/battle-screen.js"), "utf8")), "no animation for it");
+}
+// King's Rock and Metal Coat sell to a Mart (₽1,000 each).
+assert.strictEqual(Bag.sellPrice("kings-rock"), 1000);
+assert.strictEqual(Bag.sellPrice("metal-coat"), 1000);
 
 // Aimed at an ally that fainted earlier in the turn, a move goes to the foe
 // opposite the user instead (FireRed's HandleAction_UseMove).
@@ -4608,8 +4756,7 @@ for (let seed = 1; seed <= DOUBLES; seed++) {
 }
 
 // Horde battles (X and Y's: your one against five wild Pokémon, all out at
-// once): random ones finish; spread moves hit all five at 0.75x; no Ball while
-// more than one is left; a fainted foe isn't replaced.
+// once): random ones finish; spread moves hit all five at 0.75x; targeted captures; a fainted foe isn't replaced.
 const HORDES = 60;
 let hordeTurns = 0;
 for (let seed = 1; seed <= HORDES; seed++) {
@@ -4667,12 +4814,22 @@ for (let seed = 1; seed <= HORDES; seed++) {
   one.choose("p1", { type: "move", move: 0 }); one.choose("p2", { type: "move", move: 0 });
   const single = one.sides.p2.pokemon[0].maxhp - one.sides.p2.pokemon[0].hp;
   assert(hurt.every((h) => h > 0 && h < single) || single === one.sides.p2.pokemon[0].maxhp, "each hit for less than alone (" + hurt + " vs " + single + ")");
-  // A Ball: refused while more than one is left, X and Y's words.
+  // A horde can be caught slot by slot.
   b = horde({ species: "Raichu", level: 30, moves: ["Thunderbolt"] });
   req = b.getRequest("p1");
-  assert(!req.actives[0].canCatch, "no Ball with five out");
-  let r = b.choose("p1", [{ type: "ball", ball: "poke-ball" }]);
-  assert(!r.ok && r.error === Battle.MANY_TO_AIM, r.error);
+  assert.deepStrictEqual(req.actives[0].ballTargets,[1,2,3,4,5]);
+  const ball = target => ({type:"ball", ball:"master-ball", target});
+  assert(!b.choose("p1", [ball(6)]).ok);
+  const targets = [4,1,5,3,2];
+  for (const target of targets) {
+    assert(b.choose("p1", [ball(target)]).ok);
+    b.choose("p2", b.sides.p2.actives.map(m => m && !m.fainted ? mv(0) : null));
+    if (!b.ended) assert(!b.choose("p1", [ball(target)]).ok);
+  }
+  assert(b.ended && b.caught.teamIndex===1);
+  assert.deepStrictEqual(b.earlierCatches.map(c => c.mon.teamIndex),[3,0,4,2]);
+  assert(b.earlierCatches.every(c=>c.mon.hp>0 && !c.mon.fainted && c.ball==="master-ball"));
+  b = horde({ species: "Raichu", level: 30, moves: ["Thunderbolt"] });
   // Knock out four (aimed one at a time); the last may be caught; none replaced.
   for (let t = 1; t <= 4; t++) {
     b.sides.p2.actives[t].hp = 1;
@@ -4705,7 +4862,7 @@ for (let seed = 1; seed <= HORDES; seed++) {
 }
 // Two wild Pokémon at once (game/hordes.js; ui/game.js's wildDoubleBattle, a Lure's every time): one land
 // encounter in ten; a Max Lure's horde from a map's own table where it has no hordes; and the battle itself,
-// engine/battle.js's wild doubles: no Ball while both stand, then the one left is caught.
+// engine/battle.js's wild doubles: one Ball per turn, with a choice of target.
 {
   assert(Hordes.rollDouble(() => 0.05) && !Hordes.rollDouble(() => 0.5), "one in ten");
   const route1 = WORLD_MAPS.Route1, five = Hordes.fromTable((rng) => World.pickWild(route1, rng, route1.wild), 5, mulberry32(3));
@@ -4717,7 +4874,27 @@ for (let seed = 1; seed <= HORDES; seed++) {
   b.start();
   assert.strictEqual(b.sides.p2.actives.filter(Boolean).length, 2, "both out at once");
   const r = b.choose("p1", [{ type: "ball", ball: "poke-ball" }, { type: "move", move: 0 }]);
-  assert(!r.ok && /aim/.test(r.error), "no Ball while two stand");
+  assert(!r.ok && /aim/.test(r.error), "choose a target with both standing");
+  const ball = target => ({type:"ball", ball:"master-ball", target});
+  assert(!b.choose("p1", [ball(1), ball(2)]).ok);
+  assert(b.choose("p1", [ball(2), mv(0)]).ok);
+  b.choose("p2", [mv(0,1),mv(0,1)]);
+  assert.equal(b.earlierCatches[0].mon.species,"Rattata");
+  assert(!b.ended);
+  assert(b.choose("p1", [ball(1), mv(0)]).ok);
+  b.choose("p2", [mv(0,1),null]);
+  assert.equal(b.caught.species,"Pidgey");
+}
+{
+  assert.equal(Party.metMemo({caughtDay:3},null),"");
+  assert.equal(Party.metMemo({level:5},null),"\nMet at {LV}5.");
+  assert.equal(Party.metMemo({}, "Route 1"),"\nMet in Route 1.");
+  assert.equal(Party.metMemo({level:5}, "Route 1"),"\nMet in Route 1 at {LV}5.");
+  assert.equal(Party.metMemo({traded:true}, null),"\nMet in a trade.");
+  const b = new Battle({ seed: 4, debug: true, format: "doubles", wild: true,
+    p1: { name: "A", team: [{ species: "Raichu", level: 40, moves: ["Thunderbolt"] }, { species: "Snorlax", level: 40, moves: ["Splash"] }] },
+    p2: { name: "Wild", team: [{ species: "Pidgey", level: 3, moves: ["Tackle"] }, { species: "Rattata", level: 3, moves: ["Tackle"] }] } });
+  b.start();
   assert(b.choose("p1", [{ type: "move", move: 0, target: 1 }, { type: "move", move: 0 }]).ok);
   b.choose("p2", b.sides.p2.actives.map((m) => (m && !m.fainted ? { type: "move", move: 0, target: 1 } : null)));
   assert(b.sides.p2.pokemon[0].fainted && !b.sides.p2.pokemon[1].fainted, "Thunderbolt knocked out the Pidgey");
@@ -5480,6 +5657,7 @@ for (let seed = 1; seed <= GEN8; seed++) {
       assert.deepStrictEqual(swapped("TRAINER_ELITE_FOUR_LANCE" + r).map((m) => m.species), ["Gyarados", "Kingdra", "Charizard", "Aerodactyl", "Dragonite"]);
       assert.strictEqual(swapped("TRAINER_ELITE_FOUR_LANCE" + r)[4].teraType, "Flying");
       assert.strictEqual(swapped("TRAINER_ELITE_FOUR_BRUNO" + r)[3].species, "Hitmontop");
+      assert.strictEqual(swapped("TRAINER_ELITE_FOUR_BRUNO" + r)[0].species, "Steelix", "Bruno leads with Steelix, first battle and rematch");
     }
     assert.deepStrictEqual(swapped("TRAINER_LEADER_GIOVANNI").map((m) => m.species), ["Rhydon", "Persian", "Nidoqueen", "Nidoking", "Kangaskhan"]);
     assert.strictEqual(swapped("TRAINER_LEADER_SABRINA")[0].species, "Jynx");
@@ -5590,6 +5768,24 @@ for (let seed = 1; seed <= GEN8; seed++) {
     const st = tera("Terapagos-Stellar", "Stellar");
     assert.strictEqual(Damage.calc(st, target, "Tera Starstorm", {}, { moveType: "Stellar" }).typeEffectiveness, 2, "Stellar: 2x at a Terastallized Pokémon");
     assert.strictEqual(Damage.calc(st, d, "Tera Starstorm", {}, { moveType: "Stellar" }).typeEffectiveness, 1); }
+  const og = Party.create("Ogerpon", 50);
+  for (const [mask, type, ability, stat] of [
+    ["Wellspring","Water","Water Absorb","spd"], ["Hearthflame","Fire","Mold Breaker","atk"],
+    ["Cornerstone","Rock","Sturdy","def"], ["Teal","Grass","Defiant","spe"]
+  ]) {
+    const item = mask === "Teal" ? "" : mask.toLowerCase() + "-mask";
+    const species = item ? "Ogerpon-" + mask : "Ogerpon";
+    if (item) Bag.give(og, item); else Bag.take(og);
+    assert.deepStrictEqual([og.species, og.ability, Party.teraType(og)], [species, ability, type]);
+    const b = doubles({team:[g9("Ogerpon", ["Splash"], {item, ability:"Defiant"})], tera:true},
+      {team:[armored("Snorlax")]}, {format:"singles"});
+    const o = b.sides.p1.active;
+    assert.deepStrictEqual([o.species, o.ability, o.teraType, o.types],
+      [species, ability, type, item ? ["Grass",type] : ["Grass"]]);
+    assert.equal(b.takeItem(o), null);
+    play(b, {p1:{type:"move",move:0,tera:true}, p2:mv(0)});
+    assert.deepStrictEqual([o.species, o.types, o.boosts[stat]], ["Ogerpon-"+mask+"-Tera", [type], 1]);
+  }
   // Ogerpon's masks: its Tera Type, its Tera form, Embody Aspect. Terapagos turns Stellar: Teraform Zero.
   { const b = new Battle({ seed: 1, debug: true, p1: { name: "A", team: [g9("Ogerpon-Wellspring", ["Splash"], { item: "wellspring-mask", teraType: "Fire" })], tera: true },
       p2: { name: "B", team: [g9("Pelipper", ["Splash"], { ability: "Drizzle" })] } });
@@ -6357,6 +6553,13 @@ assert.deepStrictEqual([WORLD_MAPS.RockTunnel_1F.floor, WORLD_MAPS.RockTunnel_B1
     const megas = t.events.filter((e) => e[0] === "-mega").map((e) => e[1].replace(/:.*/, ""));
     assert.deepStrictEqual(megas.sort(), ["p1b", "p2a"], "the partner's and the foe's Mega Evolution: " + megas);
   }
+  // Red's three fight at Giovanni's level there: the average of Giovanni's six (Lv. 42 after Kanto's raise, not 36).
+  {
+    const rocketSrc = fs.readFileSync(path.join(root, "ui/kanto-rocket.js"), "utf8");
+    assert(/const redLevel = Math\.round\(team\.reduce\(\(n, m\) => n \+ m\.level, 0\) \/ team\.length\);/.test(rocketSrc) && /Party\.create\(sp, redLevel\)/.test(rocketSrc), "Red at Giovanni's level");
+    const g = WORLD_TRAINERS.TRAINER_BOSS_GIOVANNI_2.party.map((m) => m.level), six = g.slice(0, -1).concat([42, 43], g.slice(-1));
+    assert.strictEqual(Math.round(six.reduce((n, l) => n + l, 0) / six.length), 42);
+  }
   const before = JSON.stringify(party[2]);
   const synced = D.syncBack(party, chosen, b.sides.p1.pokemon, (r, mon) => Party.syncFromBattle(r, mon));
   assert.deepStrictEqual(synced.map((r) => r.species), ["Bulbasaur", "Pikachu", "Squirtle"]);
@@ -6786,6 +6989,18 @@ for (const p of WORLD_MAPS.Route21_North.people.filter((q) => /_(Lil|Ian)$/.test
   // The Dojo: every trainer of FireRed's Dojo, fully evolved, levels 48-52,
   // FireRed's species lines.
   const dojo = /const DOJO_REMATCH = \{([\s\S]*?)\n  \};/.exec(gameJs)[1];
+  // The Karate Master brings all three Hitmons to the rematch.
+  assert(/\[DOJO_MASTER\]: \{\s*team: \[\["Hitmonlee", 52\], \["Hitmonchan", 52\], \["Hitmontop", 52\]\],/.test(dojo));
+  // The GS Ball: only from Oak, only once Johto's League is beaten, and ahead of his talk about Orre; the shrine
+  // ignores one before then.
+  { const ev = fs.readFileSync(path.join(__dirname, "../ui/story-events.js"), "utf8");
+    const gs = ev.indexOf("else if (f.johtoLeagueClear && !f.gotGsBall) await env.oakGsBall();"), orre = ev.indexOf("else if (f.orreStory >= 1) await env.oakOrre();");
+    assert(gs > 0 && orre > gs, "Oak offers the GS Ball before talking about Orre");
+    assert(/itemCount\(env\.player, "gs-ball"\) > 0 && env\.player\.flags\.johtoLeagueClear/.test(ev));
+    assert(/async function oakGsBall\(\) \{\s*const f = player\.flags;\s*if \(!f\.johtoLeagueClear \|\| f\.gotGsBall\) return;/.test(gameJs));
+    assert.equal((gameJs.match(/addItem\(player, "gs-ball"\)/g) || []).length, 1, "one place gives the GS Ball"); }
+  // Mt. Moon: once you are Champion, Miguel hands over the fossil he took, once.
+  { const ev = fs.readFileSync(path.join(__dirname, "../ui/story-events.js"), "utf8"); assert(/f\.mtMoonFossil && f\.gameClear && !f\.mtMoonSecondFossil/.test(ev) && /f\.mtMoonSecondFossil = true;/.test(ev)); }
   const ids = WORLD_MAPS.SaffronCity_Dojo.people.filter((p) => p.trainer).map((p) => p.trainer.id);
   assert.strictEqual(ids.length, 5);
   for (const id of ids) {
@@ -7308,6 +7523,9 @@ console.log("ok: Gen 9, " + GEN9 + " random battles finished (" + gen9Turns + " 
     }
   }
   // (A ball that opens again, and the doll in a move's way: Tackle on a Pokémon behind one, Substitute itself, Transform's hook.)
+  const capture = { anim: "special", id: "BALL_THROW", attacker: 0, target: 1, boxes, mons, seed: 7, ball: "poke-ball", ballCase: 4 };
+  const full = BA.run(capture), held = BA.run({ ...capture, hold: {} });
+  assert(full.finished && held.finished && held.frames > 95 && full.frames >= held.frames + 220, "hold the ball at the catch cue before fade-out");
   for (const c of [0, 2, 3]) assert(BA.run({ anim: "special", id: "BALL_THROW", attacker: 0, target: 1, boxes, mons, seed: 7, ball: "poke-ball", ballCase: c }).finished, "the ball opens (" + c + " shakes)");
   assert(BA.run({ move: "Tackle", attacker: 0, target: 1, boxes, mons, seed: 7, substitute: [false, true] }).finished, "a hit on the doll");
   let hooked = 0;
@@ -7790,11 +8008,46 @@ console.log("ok: Gen 9, " + GEN9 + " random battles finished (" + gen9Turns + " 
   }
   // Secret Bases and decorations: the catalogue, its pictures, the spots and the rooms.
   {
-    assert.strictEqual(HS.decor.length, 120);
+    // (Emerald's 120, then Omega Ruby and Alpha Sapphire's own: data/oras-decor.js, on a tile sheet of their own from 4096.)
+    assert.strictEqual(HS.decor.filter((d) => !d.oras).length, 120);
+    assert.strictEqual(HS.decor.filter((d) => d.oras).length, 52);
+    assert(HS.decor.every((d, i) => d.id === i + 1) && new Set(HS.decor.map((d) => d.key)).size === HS.decor.length, "ids in order, no key twice");
+    // (ORAS's English names, on the keys the list first had: saves hold decorations by key. See docs/decorations.md.)
+    {
+      const named = (key) => HS.decor.find((d) => d.key === key).name;
+      assert.strictEqual(new Set(HS.decor.map((d) => d.name)).size, HS.decor.length, "no name twice");
+      assert.deepStrictEqual(["OLD_LAMP", "RETURN_MAT", "GREEN_PUSH_PANEL", "GREEN_WARP_PANEL", "COMFY_BED", "PLEASANT_BALL", "LUMIOSE_MODEL", "PILLAR_PIECE", "STAR_TROPHY", "ROLY_POLY_TOY", "SANDBAG"].map(named),
+        ["Worn-Out Light", "Square-One Mat", "Yellow Spin Panel", "Yellow Warp Panel", "Comfortable Bed", "Confetti Ball", "Mini Lumiose", "Standing Stone", "Star Light", "Boppoyama", "Makiwara"]);
+      assert.deepStrictEqual(["DAYDREAM", "SHORTCUT", "ENDLESS_LOOP", "VISITOR_MAT", "TURTWIG_MAT", "PLAIN_MAT", "GROUDON_PAINTING", "NATIONAL_DIPLOMA", "TIME_TRAVEL_AWARD", "MIMIC_DOLL", "SUBSTITUTE_DOLL"].map(named),
+        ["Meditative Seat", "Heterarchical Loop", "Paradoxical Popper", "Welcome Mat", "Green Mat", "Flat Mat", "Red Scroll", "National Award", "Time Travel Award", "Invisible Doll", "Substitute Doll"]);
+    }
+    const orasSheet = require("../tools/lib/png").readPng(path.join(root, "assets/world/maps/_decor_oras-mt.png"));
     for (const d of HS.decor) {
-      assert(d.name && d.price >= 0 && d.cat >= 0 && d.cat < 8 && d.w * d.h >= 1, d.key + " is in the catalogue");
+      assert(d.name && d.price >= 0 && d.cat >= 0 && d.cat < 8 && d.w * d.h >= 1 && d.desc.length, d.key + " is in the catalogue");
       if (d.perm === "sprite") assert(d.tiles[0] && fs.existsSync(path.join(root, "assets/world/sprites/" + d.tiles[0].sprite + ".png")), d.key + "'s picture");
-      else assert(d.tiles.length === d.w * d.h && d.tiles.every((t) => t >= 512 && t <= 0x340), d.key + "'s tiles");
+      else if (!d.oras) assert(d.tiles.length === d.w * d.h && d.tiles.every((t) => t >= 512 && t <= 0x340), d.key + "'s tiles");
+      else {
+        assert(d.tiles.length === d.w * d.h, d.key + "'s tiles");
+        // (each of its tiles is on the sheet, and something is drawn on the decoration)
+        let drawn = 0;
+        for (const t of d.tiles) { const k = t - 512 - 4096, tx = (k % 16) * 16, ty = Math.floor(k / 16) * 16; assert(k >= 0 && ty + 16 <= orasSheet.height, d.key + " tile " + t); for (let i = 0; i < 256; i++) if (orasSheet.rgba[((ty + (i >> 4)) * orasSheet.width + tx + (i & 15)) * 4 + 3]) drawn++; }
+        assert(drawn > 40, d.key + " has a picture");
+      }
+    }
+    // Every decoration can be got: a shop's counter sells it, or a script gives it.
+    {
+      const scripts = JSON.stringify(HS.s), sold = new Set(Object.values(HS.tb).flat().map((r) => r[0]));
+      const counters = new Set([...scripts.matchAll(/\["pokemartdecoration2?","(\w+)"/g)].map((m) => m[1]));
+      const onSale = new Set([...counters].flatMap((k) => (HS.tb[k] || []).map((r) => r[0])));
+      for (const k of counters) assert(HS.tb[k] && HS.tb[k].length, k + " has stock");
+      const none = HS.decor.filter((d) => !onSale.has("DECOR_" + d.key) && !new RegExp("DECOR_" + d.key + "\\b").test(scripts)).map((d) => d.key);
+      assert.deepStrictEqual(none, [], "decorations nothing sells or gives");
+      for (const k of sold) if (/^DECOR_/.test(k)) assert(HS.decor.some((d) => "DECOR_" + d.key === k), k + " is in the catalogue");
+      // (And the Poké Marts' own lists, which the same fault had emptied.)
+      const marts = new Set([...scripts.matchAll(/\["pokemart","(\w+)"/g)].map((m) => m[1]));
+      assert(marts.size >= 20);
+      for (const k of marts) assert(HS.tb[k] && HS.tb[k].length >= 2, k + " has stock");
+      assert.deepStrictEqual(HS.tb.OldaleTown_Mart_Pokemart_Basic.map((r) => r[0]), ["ITEM_POTION", "ITEM_ANTIDOTE", "ITEM_PARALYZE_HEAL", "ITEM_AWAKENING"]);
     }
     for (const t of ["RedCave", "BrownCave", "BlueCave", "YellowCave", "Tree", "Shrub"]) assert(fs.existsSync(path.join(root, "assets/world/maps/_decor_" + t + "-mt.png")), t + "'s decoration tiles");
     const bases = Object.values(WORLD_MAPS).filter((m) => /^SecretBase_/.test(m.name));
@@ -7847,6 +8100,17 @@ console.log("ok: Curse, a Ghost's and anyone else's");
   for (let i = 0; i < 60 * 60 && !h.over; i++) { h.fish.y = h.fish.target = 0.95; FG.step(h, { reel: false }); }
   assert(h.over === "escaped" && !FG.result(h).landed, "out of your zone, it got away");
   assert(h.fight > g.fight && h.zone.size < g.zone.size, "a hard fight's harder");
+  const treasureAt = (level, roll) => {
+    const rolls = [0, 0, 0, roll];
+    return FG.create(() => rolls.shift(), { level }).treasure.item;
+  };
+  const samples = level => [0, 0.5, 0.999].map(roll => treasureAt(level, roll));
+  assert.deepStrictEqual(samples(1), ["heart-scale", "tiny-mushroom", "pearl"]);
+  assert.deepStrictEqual(samples(100), ["big-pearl", "star-piece", "nugget"]);
+  for (let level = 2; level <= 100; level++) {
+    const prior = samples(level - 1);
+    samples(level).forEach((id, i) => assert(FG.TREASURE.indexOf(id) >= FG.TREASURE.indexOf(prior[i])));
+  }
   assert(FG.TREASURE.every((id) => window.ITEMS[id]), "its treasures are items");
   // (your zone: a little wider each level, a bigger step at each 5th, and as it was at level 1)
   for (let lv = 2; lv <= 100; lv++) {

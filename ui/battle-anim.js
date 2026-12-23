@@ -964,6 +964,7 @@
         hp: m.hp == null ? 1 : m.hp, maxHP: m.maxHP || 1, shiny: !!m.shiny, ball: ballIdOf(m.ball) };
     });
     inst = { doubles: !!opts.doubles, mons, boxes: opts.boxes || [], measuredBase: opts.measuredBase || null, frame: 0, seUntil: 0, cryUntil: 0,
+      holdCapture: !!opts.hold && opts.anim === "special" && opts.id === "BALL_THROW" && opts.ballCase === 4,
       sound: opts.sound, cry: opts.cry, hideBoxes: opts.hideBoxes || (() => {}),
       moveType: D.types["TYPE_" + String(opts.type || "").toUpperCase()] || 0, physical: opts.category === "Physical",
       moveTarget: 0, battlerTiles: [], pictures: [], picture: opts.picture, itemPicture: opts.itemPicture,
@@ -1143,7 +1144,8 @@
     C.TransferPlttBuffer();
     C.ScanlineEffect_InitHBlankDmaTransfer();
   }
-  const done = () => !E.gAnimScriptActive;
+  // Freeze the successful throw at the catch cue, before the script fades the ball out.
+  const done = () => !E.gAnimScriptActive || (inst.holdCapture && !E.gDoingBattleAnim);
 
   // Run a move's animation without a screen: { frames, error }.
   function run(opts) {
@@ -1272,16 +1274,23 @@
     function drawBg(bg, L, mask, brightLines) {
       const mode = L[0] & 7;
       const affine = (mode === 1 && bg === 2) || (mode === 2 && bg >= 2);
-      for (let y = 0; y < H; y++) {
+      // Move backdrops occupy all 144 rows. Extend only the upper portion,
+      // keeping the lower scene and sprite anchors at their original coordinates.
+      const extend = bg === 3 && moveBg;
+      for (let screenY = extend ? -TOPX : 0; screenY < H; screenY++) {
+        const y = extend && screenY < TOPX ? (screenY + TOPX) >> 1 : screenY;
+        const target = screenY < 0 ? bandPx : px;
+        if (screenY < 0) bandUsed = true;
         const bright = brightLines ? brightLines[y] : 0;
         const R = y * LINE_REGS, cnt = L[R + 4 + bg], cb = ((cnt >> 2) & 3) * 0x4000, sb = ((cnt >> 8) & 31) * 0x800;
-        const row = y * W;
+        const row = (screenY < 0 ? screenY + TOPX : screenY) * W;
+        const maskRow = Math.max(0, screenY) * W;
         if (!affine) {
           const size = cnt >> 14, BW = size & 1 ? 512 : 256, BH = size & 2 ? 512 : 256, c256 = cnt & 0x80;
           const hofs = L[R + 8 + bg * 2] & 0x1FF, vofs = L[R + 9 + bg * 2] & 0x1FF;
           const by = (y + vofs) & (BH - 1), blockRow = (by >> 8) * (BW >> 8), ty = (by & 255) >> 3;
           for (let x = 0; x < W; x++) {
-            if (mask && !(mask[row + x] & (1 << bg))) continue;
+            if (mask && !(mask[maskRow + x] & (1 << bg))) continue;
             const bx = (x + hofs) & (BW - 1);
             const se = vram16[((sb + (blockRow + (bx >> 8)) * 0x800) >> 1) + ty * 32 + ((bx & 255) >> 3)];
             let tx = bx & 7, tyy = by & 7;
@@ -1297,7 +1306,7 @@
               if (!i) continue;
               c = pal[(se >> 12) * 16 + i];
             }
-            px[row + x] = bright ? brighten(c, bright) : c;
+            target[row + x] = bright ? brighten(c, bright) : c;
           }
         } else {
           const size = 128 << (cnt >> 14), wrap = cnt & 0x2000, base = bg === 2 ? 0x10 : 0x18;
@@ -1305,13 +1314,13 @@
           const refX = ((L[R + base + 4] | (L[R + base + 5] << 16)) << 4) >> 4, refY = ((L[R + base + 6] | (L[R + base + 7] << 16)) << 4) >> 4;
           let X = refX + pb * y, Y = refY + pd * y;
           for (let x = 0; x < W; x++, X += pa, Y += pc) {
-            if (mask && !(mask[row + x] & (1 << bg))) continue;
+            if (mask && !(mask[maskRow + x] & (1 << bg))) continue;
             let tx = X >> 8, ty = Y >> 8;
             if (wrap) { tx &= size - 1; ty &= size - 1; } else if (tx < 0 || ty < 0 || tx >= size || ty >= size) continue;
             const t = vram8[sb + (ty >> 3) * (size >> 3) + (tx >> 3)];
             const i = vram8[cb + t * 64 + (ty & 7) * 8 + (tx & 7)];
             if (!i) continue;
-            px[row + x] = bright ? brighten(pal[i], bright) : pal[i];
+            target[row + x] = bright ? brighten(pal[i], bright) : pal[i];
           }
         }
       }
@@ -1425,7 +1434,7 @@
         for (let x = 0; x <= W; x++) {
           const on = x < W && mask[y * W + x] & bit;
           if (on && x0 < 0) x0 = x;
-          else if (!on && x0 >= 0) { path.rect(x0 * K, y * K, (x - x0) * K, K); x0 = -1; any = true; }
+          else if (!on && x0 >= 0) { path.rect(x0 * K, y ? y * K : -OY, (x - x0) * K, y ? K : OY + K); x0 = -1; any = true; }
         }
       }
       return any ? path : new Path2D();
@@ -1468,7 +1477,7 @@
       ctx.globalCompositeOperation = comp;
       if (strips) {
         // (a background scrolled line by line: a strip of the picture a line)
-        const ih = im.naturalHeight, iw = im.naturalWidth;
+        const ih = im.naturalHeight || im.height, iw = im.naturalWidth || im.width;
         for (const [y, scx, scy] of strips) {
           const top = scy - S / 2, row = (y - top) / S;
           if (row < 0 || row >= 1) continue;
@@ -1598,8 +1607,8 @@
           if (bb && inst.boxes[bb.battler]) {
             flush();
             const strips = [];
-            for (let y = 0; y < H; y++) {
-              const R = y * LINE_REGS, hofs = L[R + 8 + bg * 2] & 0x1FF, vofs = L[R + 9 + bg * 2] & 0x1FF;
+            for (let y = -TOPX; y < H; y++) {
+              const R = Math.max(0, y) * LINE_REGS, hofs = L[R + 8 + bg * 2] & 0x1FF, vofs = L[R + 9 + bg * 2] & 0x1FF;
               strips.push([y, wrapPos(bb.x + 32 - hofs), wrapPos(bb.y + 32 - vofs)]);
             }
             const same = strips.every((s) => s[1] === strips[0][1] && s[2] === strips[0][2]);
@@ -1655,7 +1664,9 @@
   let playing = null;
   function play(o) {
     if (playing) playing.cancel();
-    const fr = o.field.getBoundingClientRect(), k = W / fr.width;
+    const fr = o.field.getBoundingClientRect();
+    if (!fr.width || !fr.height) return Promise.resolve(false);
+    const k = W / fr.width;
     o.boxes = o.sprites.map((im, b) => {
       if (!im) return null;
       const r = im.getBoundingClientRect();
@@ -1675,10 +1686,8 @@
     o.hidden = o.sprites.map((im, b) => (o.substitute && o.substitute[b] || o.shown && o.shown[b] ? false
       : !im || getComputedStyle(im).opacity === "0" || getComputedStyle(im).visibility === "hidden" || getComputedStyle(im).display === "none"));
     try { setup(o); } catch (e) { console.error(e); return Promise.resolve(false); }
-    const vis = o.sprites.map((im) => im && im.style.visibility);
-    o.sprites.forEach((im) => { if (im) im.style.visibility = "hidden"; });
     const rd = makeRenderer(o);
-    try { frame(); } catch (e) { console.error(e); }
+    o.sprites.forEach(im => im?.classList.add("animating-battler"));
     return new Promise((resolve) => {
       let last = performance.now(), acc = 0, n = 0, stopped = false;
       const FRAME = 1000 / 60, MAX = 60 * 30;
@@ -1687,7 +1696,7 @@
         stopped = true;
         // (o.hold: the last frame stays up until o.hold.release(), for what's to take its place to be drawn first.)
         if (o.hold && ok) o.hold.release = () => rd.destroy(); else rd.destroy();
-        o.sprites.forEach((im, b) => { if (im) im.style.visibility = vis[b] || ""; });
+        o.sprites.forEach(im => im?.classList.remove("animating-battler"));
         if (o.hideBoxes) o.hideBoxes(false);
         playing = null;
         resolve(ok);
@@ -1700,9 +1709,9 @@
           while (acc >= FRAME && !done() && n < MAX) { frame(); acc -= FRAME; n++; }
           rd.render();
         } catch (e) { console.error(e); finish(false); return; }
-        if (done() || n >= MAX) finish(true); else requestAnimationFrame(tick);
+        if (done() || n >= MAX) finish(done()); else requestAnimationFrame(tick);
       };
-      try { rd.render(); } catch (e) { console.error(e); }
+      try { frame(); rd.render(); } catch (e) { console.error(e); finish(false); return; }
       requestAnimationFrame(tick);
     });
   }

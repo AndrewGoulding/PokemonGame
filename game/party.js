@@ -125,7 +125,7 @@
   // Unown's letters ("b" ... "z", "exclamation", "question": 201-b.png ...),
   // and Alcremie's cream and Sweet ("ruby-cream-strawberry-sweet": 869-...;
   // the vanilla cream with a Strawberry Sweet is its own picture).
-  const form = (record) => (["Deerling","Sawsbuck"].includes(record.species)&&["summer","autumn","winter"].includes(record.seasonForm)?record.seasonForm:["Shellos","Gastrodon"].includes(record.species)&&record.eastSea?"east":record.species === "Arceus" && record.arceusType ? record.arceusType.toLowerCase() : record.cloak && record.cloak !== "plant" ? record.cloak
+  const form = (record) => (record.species === "Furfrou" && record.kalosTrim && (!window.Game?.player || Player.gameTime(Game.player).day-record.kalosTrim.day<5) ? record.kalosTrim.form || "" : ["Deerling","Sawsbuck"].includes(record.species)&&["summer","autumn","winter"].includes(record.seasonForm)?record.seasonForm:["Shellos","Gastrodon"].includes(record.species)&&record.eastSea?"east":record.species === "Arceus" && record.arceusType ? record.arceusType.toLowerCase() : record.cloak && record.cloak !== "plant" ? record.cloak
     : record.species === "Unown" && record.unown ? record.unown
     : record.species === "Alcremie" && record.alcremie && record.alcremie !== "vanilla-cream-strawberry-sweet" ? record.alcremie : "");
   // Alcremie's cream, as Sword and Shield decide it when Milcery spins:
@@ -198,6 +198,8 @@
       // (Gen 8 evolutions' running totals: Basculin's recoil, Hisuian
       // Qwilfish's Barb Barrages.)
       recoil: record.recoil || 0,
+      // (Pokérus, infected or cured: its EV gains are doubled.)
+      pokerus: !!(record.pokerus && record.pokerus.strain),
       moveUses: Object.assign({}, record.moveUses),
       koSpecies: Object.assign({}, record.koSpecies),
       // (Dynamax: its level, raised by Dynamax Candy, and the G-Max Factor.)
@@ -310,7 +312,13 @@
   function canLearnMachine(record, move) {
     const learnset = window.LEARNSETS_GEN6[record.species];
     if (learnset && (learnset.tm || []).includes(move)) return true;
-    return ((window.MACHINE_LEARNERS || {})[move] || []).includes(record.species);
+    if (((window.MACHINE_LEARNERS || {})[move] || []).includes(record.species)) return true;
+    // (This game's own: whatever a move tutor can teach it, a machine of that move can too: Gen 6's tutors,
+    // FireRed's (window.TUTOR_LEARNERS) and Pokémon XD's purification moves, as ui/game.js's tutors offer them.)
+    const tutored = learnset || window.LEARNSETS_GEN6[String(record.species).split("-")[0]];
+    if (tutored && (tutored.tutor || []).includes(move)) return true;
+    if (((window.TUTOR_LEARNERS || {})[move] || []).includes(record.species)) return true;
+    return (((window.XD_PURIFICATION_MOVES || {})[speciesName(record.species)]) || []).includes(move);
   }
   const knowsMove = (record, move) => record.moves.some((m) => m.name === move);
 
@@ -332,7 +340,20 @@
     return E.progress(E.growthRate(record.species), record.level, record.exp);
   }
 
-  window.Party = { SHINY_ODDS,
+  function syncMask(record) {
+    if (!/^Ogerpon(?:-|$)/.test(record.species) || record.egg) return;
+    record.species = window.Damage.maskSpecies(record.species, record.item);
+    record.ability = window.DEX[record.species].abilities[0];
+  }
+  // Older captures may only have caughtDay. Don't invent their original level.
+  function metMemo(met, place) {
+    if (!met) return "";
+    if (met.traded) return "\nMet in a trade.";
+    const where = place ? " in " + place : "";
+    const when = Number.isInteger(met.level) && met.level > 0 ? " at {LV}" + met.level : "";
+    return where || when ? "\nMet" + where + when + "." : "";
+  }
+  window.Party = { SHINY_ODDS, metMemo, syncMask,
     CLOAKS, STAT_KEYS, types, create, maxPp, trainedIvs, stats, maxHp, speciesName, displayName, form, alcremieCream, teraType, isFainted, isEgg, canFight, displayNameOrEgg, toBattleSet, friendshipOpts, adjustFriendship,
     syncFromBattle, caught, heal, teachMove, canLearnMachine, knowsMove, movesLearnedAt, expProgress
   };

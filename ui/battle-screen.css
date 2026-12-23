@@ -29,8 +29,7 @@ body {
 }
 
 .game {
-  /* The whole UI is one fixed size for its width: a 3:2 screen (the map's
-     240x160), the text box and menu under it, then the buttons. */
+  /* The map fills 240x192. Menus use the lower 240x160. */
   container-type: inline-size;
   width: 100%;
   max-width: 720px;
@@ -112,6 +111,9 @@ body {
   transform: translate(-50%, -50%);
 }
 .throw-ball.hidden { display: none; }
+/* Decoding a new form also changes inline visibility. Animation cleanup must
+   leave the decoder's state alone. */
+.animating-battler { visibility: hidden !important; }
 .sprite.hidden { opacity: 0; }
 .sprite.fainted { opacity: 0; transform: translateY(30%); }
 .sprite.hit { animation: blink 0.5s steps(2) 1; }
@@ -139,6 +141,14 @@ body {
   image-rendering: pixelated;
   transform-origin: 50% 90%;
 }
+.safari-projectile {
+  position: absolute; z-index: 5; width: 4%; aspect-ratio: 1; pointer-events: none;
+  background: linear-gradient(135deg, #bcbcac 42%, #736858 42%);
+  clip-path: polygon(25% 0, 82% 10%, 100% 65%, 70% 100%, 7% 85%, 0 40%);
+}
+.safari-projectile.bait { background: linear-gradient(135deg, #ffcd75 42%, #be603a 42%); border-radius: 50%; }
+.safari-projectile.mud { background: linear-gradient(135deg, #ab7045 42%, #653727 42%); }
+.safari-projectile.block { background: linear-gradient(135deg, #ff9292 42%, #bc4364 42%); clip-path: none; }
 .ball.hidden { display: none; }
 .ball.shake { animation: wobble 0.7s ease-in-out 1; }
 .ball.caught { filter: brightness(0.7); }
@@ -350,8 +360,14 @@ body {
   text-shadow: 0 0 4px #ffd400, 0 0 8px #fff; transform: translate(-50%, -50%) scale(0); animation: shiny-spark 0.9s ease-out forwards; }
 @keyframes shiny-spark { 30% { transform: translate(-50%, -50%) scale(1.3); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(0.2) rotate(90deg); opacity: 0; } }
 
+/* The initial growth uses pokeemerald-expansion's DYNAMAX_GROWTH script.
+   This lasting styling remains active until the engine ends Dynamax. */
 /* Dynamax (Sword and Shield): the Pokémon grows, lit red. */
 .sprite.dynamax { scale: 1.35; filter: drop-shadow(0 0 3px #ff2050) drop-shadow(0 0 6px #ff2050); }
+/* Gigantamax uses its own Pokémon sprite (the DEX -Gmax id), not a scaled
+   ordinary form. Keep an extra magenta glow after the expansion animation. */
+.sprite.dynamax.gigantamax { filter: drop-shadow(0 0 4px #f52b64) drop-shadow(0 0 8px #df205f); }
+
 
 /* Fly: the Pokémon is up in the air (FireRed hides its picture); Transform's mosaic over the picture. */
 .sprite.flying, .sprite.mosaic-hidden { opacity: 0 !important; transition: none !important; }

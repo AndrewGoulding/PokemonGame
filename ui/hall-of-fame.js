@@ -31,6 +31,13 @@
     }
     return images[src];
   }
+  // Trainers in the records and the credits use the same saved look as the field.
+  async function trainerArt(src, player) {
+    const file = window.CHARACTER_SOURCES?.[src] || src;
+    const img = await image(file).loaded;
+    img.spritePath = src;
+    return window.CharacterStyle ? CharacterStyle.render(img, player) : img;
+  }
   const ok = (img) => img && img.complete && img.naturalWidth > 0;
 
   // A 240x160 picture to draw into, then onto the canvas with text in FireRed's font.
@@ -175,14 +182,23 @@
   async function show(canvas, entry, opts) {
     const team = entry.team.filter(Boolean), keys = input();
     const pics = team.map(monPic), player = opts.player || {};
-    const playerPic = image("assets/sprites/trainers/front/" + (player.pic || "player_character") + ".png");
-    await Promise.all(pics.map((p) => p.loaded).concat([playerPic.loaded, image("assets/credits/confetti.png").loaded]));
+    const playerPic = await trainerArt("assets/sprites/trainers/front/" + (player.pic || "player_character") + ".png", window.Game?.player || player);
+    await Promise.all(pics.map((p) => p.loaded).concat([image("assets/credits/confetti.png").loaded]));
     canvas.classList.remove("hidden");
     const L = Layer(), places = team.length > 3 ? FULL : HALF;
     const mons = team.map((m, i) => ({ m, pic: pics[i], faded: tinted(pics[i], 12), x: places[i][0], y: places[i][1], tx: places[i][2], ty: places[i][3], on: false, dim: false }));
     let info = null, welcome = false, playerAt = null, showPlayer = false;
     const fx = confetti();
+    // Extend the dark stripes without stretching falling confetti into vertical lines.
+    let dark = 0;
+    canvas.bandPaint = g => {
+      for (let y = 0; y < 32; y++) {
+        g.fillStyle = "rgb(" + STRIPES[y & 1].map(v => Math.round(v * 7/16 * (1-dark))).join(",") + ")";
+        g.fillRect(0,y,W,1);
+      }
+    };
     const draw = (fade) => {
+      dark = (fade || 0) / 16;
       background(L.g, true);
       // (The ones already shown behind, faded toward the background; the new one in front.)
       for (const o of mons) if (o.on && o.dim) drawCentered(L.g, o.faded, o.x, o.y);
@@ -405,7 +421,7 @@
     // What's on screen: a map scene (its camera, panning a pixel every other
     // frame) with the darkened band and text, or nothing.
     let scene = null, text = null, textFade = 16, runner = null, frame = 0;
-    const playerRun = image("assets/world/sprites/player_" + ((opts.player && opts.player.look) || "custom") + "_run.png");
+    const playerRun = await trainerArt("assets/world/sprites/player_" + (opts.player?.look || "custom") + "_run.png", window.Game?.player || opts.player);
     const rivalRun = image("assets/credits/rival.png");
     const draw = (fade) => {
       frame++;
@@ -886,5 +902,14 @@
     g.fillStyle = "#000"; g.fillRect(0, 0, canvas.width, canvas.height);
   }
 
-  window.HallOfFame = { recordFlash, show, pc, credits, hoennCredits, emeraldSlides, CREDITS, SCRIPT, EMERALD_PAGES };
+  window.HallOfFame = {
+    recordFlash, pc, emeraldSlides, CREDITS, SCRIPT, EMERALD_PAGES,
+    async show(canvas, entry, opts) {
+      const previous = canvas.bandPaint;
+      try { await show(canvas, entry, opts); }
+      finally { canvas.bandPaint = previous; }
+    },
+    credits: (canvas, opts) => ScreenBand.cinematic(canvas, () => credits(canvas, opts)),
+    hoennCredits: (canvas, opts) => ScreenBand.cinematic(canvas, () => hoennCredits(canvas, opts))
+  };
 })();

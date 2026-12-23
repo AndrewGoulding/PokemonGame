@@ -1,0 +1,317 @@
+"use strict";
+const assert=require("node:assert/strict");
+require("./browser/lib").loadHeadless();
+const lane="PalletTown_TimeMachine";
+for (const y of [12,13]) {
+  const west=World.step({map:"PalletTown",x:0,y},"left");
+  assert(west.ok && west.map===lane && west.x===13 && west.y===y);
+  const east=World.step(west,"right");
+  assert(east.ok && east.map==="PalletTown" && east.x===0 && east.y===y);
+}
+const machineSave=Player.create("LANA");
+machineSave.location={map:lane,x:3,y:17,facing:"down"};
+machineSave.realms.visited=true;
+Realms.enter(machineSave,"hub");
+const restored=Player.load(JSON.parse(Player.serialize(machineSave))).player;
+assert.deepEqual(restored.location,TIME_MACHINE.hub);
+assert(restored.realms.visited);
+assert.equal(restored.realms.area,"hub");
+const old=Player.create("TEST");
+delete old.realms;
+const p=Player.load(old).player,r=p.realms;
+assert.equal(r.area,"pokemon");
+assert.equal(r.dp,0);
+assert(!Realms.enter(p,"duel"));
+assert(Realms.enter(p,"hub"));
+p.money=500;
+assert(!Realms.exchange(p,true,10));
+p.location={map:"RealmHub",x:16,y:5,facing:"up"};
+for(const bad of [-1,0,NaN,1.5,501,"2"])assert(!Realms.exchange(p,true,bad));
+assert(Realms.exchange(p,true,400));
+assert(Realms.exchange(p,false,100));
+assert.deepEqual([p.money,r.dp],[200,300]);
+p.money=Player.MAX_MONEY;
+assert(!Realms.exchange(p,false,1));
+p.money=200;
+assert.equal(r.yen,0);
+assert.equal(Realms.load({dp:99}).dp,99);
+assert.equal(Realms.load({dp:99}).yen,0);
+assert.equal(Realms.load({yen:-10}).yen,0);
+assert.equal(Realms.load({yen:Realms.MAX_YEN+1}).yen,Realms.MAX_YEN);
+assert(!Realms.convert(p,"money","money",1));
+assert(!Realms.convert(p,"money","trunk",1));
+assert(!Realms.convert(p,"yen","dp",1));
+for(const bad of [-1,0,NaN,1.5,201,"2"])assert(!Realms.convert(p,"money","yen",bad));
+assert(Realms.convert(p,"money","yen",50));
+assert(Realms.convert(p,"dp","yen",20));
+const saved=Player.load(JSON.parse(Player.serialize(p))).player;
+assert.deepEqual([saved.money,saved.realms.dp,saved.realms.yen],[150,280,7000]);
+r.yen+=57;
+assert.equal(Realms.exchangeLimit(p,"yen","money"),7000);
+assert(!Realms.convert(p,"yen","money",157));
+assert(Realms.convert(p,"yen","money",5000));
+assert(Realms.convert(p,"yen","dp",2000));
+assert.deepEqual([p.money,r.dp,r.yen],[200,300,57]);
+saved.realms.yen=Realms.MAX_YEN-100;
+assert.equal(Realms.exchangeLimit(saved,"dp","yen"),1);
+assert(!Realms.convert(saved,"dp","yen",2));
+saved.location.x=15;
+assert(!Realms.convert(saved,"dp","yen",1));
+assert.deepEqual([saved.realms.dp,saved.realms.yen],[280,Realms.MAX_YEN-100]);
+const bag=structuredClone(p.bag);
+assert(Realms.enter(p,"duel"));
+p.location={...TIME_MACHINE.under};
+assert.deepEqual(r.trunk,{});
+DuelClub.prepare(r);
+assert.deepEqual(r.trunk,{});
+assert(r.decks.every(d=>!d.main.length && !d.side.length));
+assert.equal(QuickDuel.start(r),null);
+assert(Realms.enter(p,"hub") && Realms.enter(p,"duel"));
+assert.deepEqual(r.trunk,{});
+assert.deepEqual(Player.load(JSON.parse(Player.serialize(p))).player.realms,r);
+// Only the practice test owns these monsters.
+DuelClub.gain(r,[3,5,8,10,22,34,43,46,55]);
+assert(QuickDuel.buy(r,20));
+assert(!QuickDuel.buy(r,20));
+const d=QuickDuel.start(r);
+d.hand[0]=20;d.foes=[3,3];d.rival=500;
+QuickDuel.play(r,d,0,false);
+assert.equal(d.result,"Victory");
+assert.equal(r.dp,250);
+QuickDuel.play(r,d,0,false);
+assert.equal(r.dp,250);
+const block=QuickDuel.start(r);
+block.hand[0]=3;block.foes=[20];
+QuickDuel.play(r,block,0,true);
+assert.equal(block.result,"Draw");
+assert.deepEqual(p.bag,bag);
+const resumed=Player.load(JSON.parse(Player.serialize(p))).player;
+assert.deepEqual(resumed.realms,r);
+assert(Realms.enter(resumed,"hub"));
+assert(Realms.enter(resumed,"pokemon"));
+assert.deepEqual(resumed.location,TIME_MACHINE.under);
+console.log("Realm saves, exchange, inventories, duel rewards and return passed.");
+
+// Every card the old engine enabled has a pack and a slot on an artwork sheet.
+const fs=require("node:fs"),path=require("node:path");
+const C=YUGIOH_CARDS,club=DuelClub,DM=DuelMonsters;
+assert.equal(C.cards.filter(Boolean).length,2165);
+const enabled=C.cards.map((c,i)=>c&&DM.playable(i)?i:0).filter(Boolean);
+assert.equal(enabled.length,2096);
+const packIds=[];
+for(const key of club.packs){
+  for(const k of ["common","rare","super","ultra","secret"])
+    for(const name of YUGIOH_SETS[key][k])packIds.push(DM.numberOf(name));
+}
+assert.deepEqual(packIds.sort((a,b)=>a-b),enabled);
+for(let i=0;i<Math.ceil(C.cards.length/C.perSheet);i++){
+  const sheet=fs.readFileSync(path.join(__dirname,"../assets/yugioh/cards",String(i).padStart(2,"0")+".png"));
+  assert.equal(sheet.readUInt32BE(16),800);
+  assert(sheet.readUInt32BE(20)>=Math.ceil(Math.min(C.perSheet,C.cards.length-i*C.perSheet)/10)*80);
+}
+club.prepare(r);
+assert.equal(r.decks.length,20);
+assert.equal(club.mainCount(r.decks[0].main),0);
+const shop=KameGame;
+for (const [from,cost] of Object.entries({c:25,r:3,s:1,u:1,x:1})) {
+  const wallet = {area:"duel", tokens:{[from]:cost*2}, dp:300, packTokens:1};
+  assert(shop.exchangeTokens(wallet,from,2,true));
+  assert.deepEqual(wallet,{area:"duel",tokens:{[from]:0},dp:300,packTokens:3});
+}
+for (const [from,to,cost] of [["c","r",50],["r","s",15],["s","u",10],["u","x",5]]) {
+  const wallet = {area:"duel", tokens:{[from]:cost+1,[to]:1}};
+  assert(shop.exchangeTokens(wallet,from,1));
+  assert.deepEqual(wallet.tokens,{[from]:1,[to]:2});
+}
+{
+  const wallet = {area:"duel",tokens:{c:49,x:1},packTokens:1};
+  for (const args of [["c",1],["x",1],["c",2,true],["c",0,true],["c",-1,true],["c",0.5,true],["bad",1,true]]) {
+    assert(!shop.exchangeTokens(wallet,...args));
+  }
+  assert(!shop.exchangeTokens({...wallet,area:"hub"},"c",1,true));
+  assert.deepEqual(wallet,{area:"duel",tokens:{c:49,x:1},packTokens:1});
+  assert(shop.exchangeTokens(wallet,"c",1,true));
+  const saved = Realms.load(wallet);
+  assert.equal(saved.packTokens,2);
+  assert.deepEqual(saved.tokens,{c:24,x:1});
+}
+const legacyBag={"dark-hole-pack":1,"metal-raiders-pack":2};
+const imported=Realms.load({area:"duel",trunk:{}},legacyBag);
+assert.equal(imported.packTokens,2);
+assert.equal(shop.open(imported,"darkhole",1).length,9);
+assert.deepEqual(Realms.load(imported,legacyBag),imported);
+for(let i=0;i<12;i++)assert.equal(club.mainCount(shop.classmate("DominoHigh_Person"+i).nos),40);
+const basket=[{key:"darkhole",n:1}];
+assert.deepEqual(shop.packsSold(r),["darkhole","spellbinding","redeyes"]);
+assert(!shop.buy(r,basket));
+assert(shop.welcome(r));
+assert(!shop.welcome(r));
+assert.equal(r.packTokens,10);
+assert(!shop.buy(r,[...basket,{key:"jinzo",n:1}],true));
+assert(!shop.buy(r,[{key:"darkhole",n:11}],true));
+assert.equal(r.packTokens,10);
+assert(!r.packs);
+assert(shop.buy(r,basket,true));
+assert.equal(r.packTokens,9);
+assert.equal(r.dp,250);
+assert.deepEqual(Player.load(JSON.parse(Player.serialize(p))).player.realms,r);
+assert.deepEqual(shop.open(r,"darkhole",2),[]);
+assert.equal(shop.open(r,"darkhole",1).length,9);
+assert.deepEqual(shop.open(r,"darkhole",1),[]);
+assert.deepEqual(shop.duelistLevel({exp:49}),{lv:1,into:49,next:50});
+assert.deepEqual(shop.duelistLevel({exp:50}),{lv:2,into:0,next:60});
+assert.equal(shop.award(r,{winner:1}).exp,25);
+assert.equal(shop.award(r,{winner:0},true).exp,60);
+assert.equal(shop.award(r,{winner:0}).exp,100);
+r.exp=259;
+assert.deepEqual(shop.award(r,{winner:1}).opened,["darkmagician"]);
+for(const [lv,size] of [[5,4],[10,5],[15,7],[20,8],[25,9],[30,10],[35,11]]) {
+  r.exp=(lv-1)*(50+5*(lv-2));
+  assert.equal(shop.duelistLevel(r).lv,lv);
+  assert.equal(shop.packsSold(r).length,size);
+}
+assert.equal(shop.duelistLevel({exp:9999999}).lv,99);
+r.dp=3300;
+for(const key of club.packs) {
+  assert(shop.buy(r,[{key,n:1}]));
+  const cards=shop.open(r,key,1,()=>.01);
+  assert.equal(cards.length,9);
+  assert(cards.every(c=>shop.packOf(c.no)===key));
+}
+assert.equal(r.dp,0);
+assert.equal(p.money,200);
+assert.deepEqual(p.bag,bag);
+r.decks[0].main=shop.classmate("DominoHigh_Person7").nos;
+club.gain(r,r.decks[0].main);
+r.deckSlot=2;
+r.decks[2].main=[3];
+const reload=Player.load(JSON.parse(Player.serialize(p))).player;
+assert.deepEqual(reload.realms,r);
+const legacy=Player.load({...old,flags:{...old.flags,yugioh:{trunk:r.trunk,decks:r.decks,deckSlot:2}}}).player;
+assert.deepEqual(legacy.realms.decks,r.decks);
+(async()=>{
+  let seed=53;
+  const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  for(const foe of club.rivals) {
+    const deck=club.duelDeck(foe.deck);
+    assert.equal(club.mainCount(deck),40);
+    const match=DM.create({decks:[r.decks[0].main.slice(),deck],controllers:[DM.ai(),DM.ai()],rng});
+    const result=await match.run();
+    assert(result.reason);
+    console.log(foe.name,result.reason);
+  }
+})().catch(e=>{console.error(e);process.exitCode=1;});
+
+const maps=Object.values(WORLD_MAPS).filter(m=>m.realm==="yugioh");
+assert.equal(maps.length,123);
+require("../ui/follower");
+const trainer=Player.create("TEST");
+trainer.party=[Party.create("Pikachu",10)];
+const follower=Follower.create({player:()=>trainer});
+assert(follower.look("PalletTown"));
+for(const m of maps)assert.equal(follower.look(m.name),null,m.name);
+assert(follower.look("RealmHub"));
+assert(follower.look("PalletTown"));
+for (const m of maps.concat(WORLD_MAPS.RealmHub)) {
+  for (const suffix of ["","-border",...(m.top?["-top"]:[])]) {
+    assert(fs.existsSync(path.join(__dirname,"../assets/world/maps",m.name+suffix+".png")),m.name+suffix);
+  }
+  for (const w of m.warps) if(w.map) assert(WORLD_MAPS[w.map]?.warps[w.warp],m.name);
+  for (const npc of m.people) assert(fs.existsSync(path.join(__dirname,"../assets/world/sprites",npc.sprite+".png")),npc.sprite);
+}
+for(const dest of [...SACRED_CARDS.areas,...RESHEF.areas,TIME_MACHINE.under,TIME_MACHINE.street,TIME_MACHINE.hub])
+  assert(!World.blockAt(dest.map,dest.x,dest.y).collision,dest.map);
+const reachable=new Set([TIME_MACHINE.under.map,TIME_MACHINE.street.map,SACRED_CARDS.arrive.map,
+  ...SACRED_CARDS.areas.map(a=>a.map),...RESHEF.areas.map(a=>a.map)]);
+for(const name of reachable)for(const w of WORLD_MAPS[name].warps)if(w.map)reachable.add(w.map);
+assert.deepEqual(maps.filter(m=>!reachable.has(m.name)).map(m=>m.name),[]);
+console.log("All 123 Duel Monsters maps have assets and routes in the travel and warp data.");
+
+// Trace walking and warp routes backwards from travel points. A view-only
+// Start map means every arrival and every reachable step must have a way out.
+{
+  const key = p => [p.map,p.x,p.y].join("/");
+  const exits = new Set(), incoming = new Map();
+  const travel = /^(Domino_WorldMap|SacredCards_(Fountain|BackToTown)|Domino_Manhole)$/;
+  for (const m of maps) {
+    for (let x=0;x<m.width;x++) for (let y=0;y<m.height;y++) {
+      if (m.collision[y*m.width+x]) continue;
+      const pos = {map:m.name,x,y}, from = key(pos);
+      if (m.triggers.some(t=>travel.test(t.script) && t.x===x && t.y===y) ||
+          m.signs.some(t=>travel.test(t.script) && Math.abs(t.x-x)+Math.abs(t.y-y)===1))
+        exits.add(from);
+      for (const dir of Object.keys(World.DIRS)) {
+        const step = World.step(pos,dir);
+        if (!step.ok && !step.warp) continue;
+        const to = key(step.warp || step);
+        if (!incoming.has(to)) incoming.set(to,[]);
+        incoming.get(to).push(from);
+      }
+    }
+  }
+  for (const to of exits) for (const from of incoming.get(to)||[]) exits.add(from);
+  for (const dest of [...SACRED_CARDS.areas,...RESHEF.areas,SACRED_CARDS.arrive,TIME_MACHINE.street])
+    assert(exits.has(key(dest)),key(dest));
+  for (const [to,from] of incoming)
+    assert(exits.has(to) || !from.some(k=>exits.has(k)), "No way back from "+to);
+}
+
+// Leaving the cabin must put the player on stairs with a clear path down.
+const cabin=World.step({map:"SC_23",x:9,y:2},"up").warp;
+assert.equal(cabin.map,"SC_41");
+const exit=World.step(cabin,"down").warp;
+assert.equal(exit.map,"SC_23");
+for (const start of [exit,{map:"SC_23",x:8,y:0},{map:"SC_23",x:9,y:0}]) {
+  const saved=Player.load({...old,location:{...start,facing:"down"}}).player;
+  assert.deepEqual(saved.location,{map:"SC_23",x:9,y:1,facing:"down"});
+  let pos=saved.location;
+  for(let y=2;y<=6;y++){
+    pos=World.step(pos,"down");
+    assert(pos.ok && !pos.warp && pos.y===y);
+  }
+}
+
+// Only the first win over each of the four friends counts, in any order.
+for (const last of ["yugi","tea","tristan","joey"]) {
+  const p=Player.create("LANA");
+  for (const key of ["yugi","tea","tristan","joey"].filter(k=>k!==last)) {
+    assert(!Realms.schoolResult(p.flags,key,{winner:0}));
+    assert(!Realms.schoolResult(p.flags,key,{winner:0}));
+  }
+  const f=Player.load(JSON.parse(JSON.stringify(p))).player.flags;
+  for(const result of [undefined,{winner:1},{winner:null},{winner:-1}])
+    assert(!Realms.schoolResult(f,last,result));
+  assert(!Realms.schoolResult(f,"classmate",{winner:0}));
+  assert(!f.duelInvited);
+  assert(Realms.schoolResult(f,last,{winner:0}));
+  assert(f.duelInvited && !f.duelKaibaCorp);
+  assert(!Realms.schoolResult(f,last,{winner:0}));
+}
+
+for(const winner of [-1,0,1]) {
+  const f={duelSolomonTaken:true};
+  assert(Realms.clerkOnDuty(f));
+  assert(!Realms.finishKaibaDuel(f,{winner}));
+  f.duelSolomonHome=true;
+  assert(!Realms.clerkOnDuty(f));
+  assert(!Realms.finishKaibaDuel(f));
+  assert(!Realms.finishKaibaDuel(f,{winner:1,reason:"conceded"}));
+  assert(!f.duelTournament);
+  assert(Realms.finishKaibaDuel(f,{winner,reason:"lp"}));
+  assert(f.duelTournament);
+  assert(!Realms.finishKaibaDuel(f,{winner,reason:"lp"}));
+}
+
+// A save made after the finals in the previous release already qualifies.
+{
+  const p=Player.create("LANA");
+  Object.assign(p.flags,{duelSolomonTaken:true,duelSolomonHome:true});
+  assert(!Realms.tapePending(p.flags));
+  p.flags.duelFinalsSeen=true;
+  const f=Player.load(JSON.parse(JSON.stringify(p))).player.flags;
+  assert(Realms.tapePending(f));
+  assert(!Realms.clerkOnDuty(f));
+  f.duelSolomonSoulTaken=true;
+  assert(!Realms.tapePending(f));
+  assert(Realms.clerkOnDuty(f));
+}

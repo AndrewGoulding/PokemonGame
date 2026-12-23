@@ -34,8 +34,35 @@ function stairs(c, x, y, w, h, palette = C.stone) { c.rect(x - 2, y, w + 4, h, p
 function bridge(c, x, y, w, h, vertical = true) { c.rect(x + 3, y + 4, w, h, [0, 0, 0, 70]); c.rect(x, y, w, h, C.wood[0]); for (let i = 0; i < (vertical ? h : w); i += 5) c.rect(x + (vertical ? 0 : i), y + (vertical ? i : 0), vertical ? w : 4, vertical ? 4 : h, C.wood[(i / 5 | 0) % 2 + 1]); if (vertical) for (const dx of [0, w - 3]) { c.rect(x + dx, y - 4, 3, h + 4, C.wood[0]); c.rect(x + dx, y - 4, 1, h + 4, C.wood[3]); } else for (const dy of [0, h - 3]) c.rect(x, y + dy, w, 3, C.wood[0]); }
 function door(c, x, y, w = 12, color = C.blue[0]) { c.box(x - w / 2, y - 23, w, 24, C.dark, C.stone[3]); c.rect(x - w / 2 + 2, y - 21, w - 4, 20, color); c.rect(x + 2, y - 10, 2, 2, C.gold); c.rect(x - w / 2 - 2, y, w + 4, 3, C.stone[1]); }
 function palm(c, x, y) { c.ellipse(x + 6, y + 2, 18, 5, [46, 48, 31, 70]); c.line(x + 4, y - 35, x, y, [101, 88, 49], 5); c.line(x + 2, y - 33, x - 1, y - 1, [159, 136, 72], 2); for (const [dx, dy] of [[-24, -8], [23, -8], [-17, -23], [15, -22], [-27, 1], [25, 2]]) { c.line(x + 4, y - 35, x + 4 + dx, y - 35 + dy, C.grass[0], 7); c.line(x + 4, y - 37, x + 4 + dx, y - 36 + dy, C.grass[2], 3); } }
-function cylinder(c, x, y, w, h, pal = C.stone, trim = C.blue[0]) { c.ellipse(x + w / 2 + 3, y + h + 4, w / 2 + 4, 6, [0, 0, 0, 65]); c.rect(x, y + 8, w, h - 8, pal[2]); for (let i = 1; i < w - 1; i++) { const t = i / w; c.line(x + i, y + 7, x + i, y + h - 5, t < .15 || t > .85 ? pal[2] : t < .5 ? pal[0] : pal[1]); } c.ellipse(x + w / 2, y + h - 5, w / 2, 7, pal[1]); c.ellipse(x + w / 2, y + 6, w / 2, 10, pal[2]); c.ellipse(x + w / 2, y + 4, w / 2 - 2, 8, pal[0]); c.rect(x + 3, y + h - 15, w - 6, 3, trim); }
-function hut(c, x, y, w, h, type = 'tin') { const pal = type === 'root' ? C.stone : C.rust; c.rect(x + 4, y + h, w, 4, [0, 0, 0, 60]); c.box(x, y + h - 27, w, 27, pal[1], pal[3]); c.poly([[x - 3, y + h - 27], [x + 5, y], [x + w - 7, y - 3], [x + w + 3, y + h - 27]], pal[2]); for (let i = 3; i < w - 3; i += type === 'root' ? 14 : 5) c.line(x + i, y + 3, x + i + 2, y + h - 29, pal[0]); if (type !== 'root') for (let i = 0; i < w * h / 70; i++) { const rx = hash(i, 2) * w | 0, ry = hash(i, 3) * (h - 30) | 0; c.rect(x + rx, y + ry, 2, 2, pal[i % pal.length]); } c.box(x + 8, y + h - 20, 14, 10, C.dark); }
+function cylinder(c, x, y, w, h, pal = C.stone, trim = C.blue[0]) { c.ellipse(x + w / 2 + 3, y + h + 4, w / 2 + 4, 6, [0, 0, 0, 65]); c.rect(x, y + 8, w, h - 8, pal[2]); for (let i = 1; i < w - 1; i++) { const t = i / w; c.line(x + i, y + 7, x + i, y + h - 5, t < .15 || t > .85 ? pal[2] : t < .5 ? pal[0] : pal[1]); } c.ellipse(x + w / 2, y + h - 5, w / 2, 7, pal[1]); c.ellipse(x + w / 2, y + 6, w / 2, 10, pal[2]); c.ellipse(x + w / 2, y + 4, w / 2 - 2, 8, pal[0]); c.rect(x + 3, y + h - 15, w - 6, 3, trim);
+  if (w < 60 || h < 44) return;
+  // Recessed paired windows under the lip of the roof. Leave the entrance clear.
+  c.ellipse(x+w/2, y+5, w/2-6, 5, trim, 2);
+  for (const side of [-1,1]) {
+    const u = x + w/2 + side * Math.floor(w*.315);
+    for (let v = y+19; v < y+h-23; v+=21) {
+      c.box(u-7,v,15,12,C.blue[0],pal[3]);
+      c.rect(u-5,v+2,11,7,C.blue[1]);
+      c.line(u-5,v+7,u,v+2,C.blue[3],2);
+      c.rect(u,v+1,1,10,pal[0]);
+      c.rect(u-9,v+12,18,2,trim);
+      c.rect(u-8,v+14,16,1,C.gold);
+    }
+    c.rect(u-4,y+h-9,9,3,pal[3]);
+    for(let j=-3;j<5;j+=2)c.rect(u+j,y+h-9,1,3,pal[1]);
+  }
+}
+function hut(c, x, y, w, h, type = 'tin') { const pal = type === 'root' ? C.stone : C.rust; c.rect(x + 4, y + h, w, 4, [0, 0, 0, 60]); c.box(x, y + h - 27, w, 27, pal[1], pal[3]); c.poly([[x - 3, y + h - 27], [x + 5, y], [x + w - 7, y - 3], [x + w + 3, y + h - 27]], pal[2]); for (let i = 3; i < w - 3; i += type === 'root' ? 14 : 5) c.line(x + i, y + 3, x + i + 2, y + h - 29, pal[0]); if (type !== 'root') for (let i = 0; i < w * h / 70; i++) { const rx = hash(i, 2) * w | 0, ry = hash(i, 3) * (h - 30) | 0; c.rect(x + rx, y + ry, 2, 2, pal[i % pal.length]); } c.box(x + 8, y + h - 20, 14, 10, C.dark);
+  if (w >= 48 && h >= 44) {
+    c.rect(x+10,y+h-18,10,6,C.blue[1]);
+    c.rect(x+15,y+h-18,1,6,C.metal[0]);
+    c.rect(x+5,y+h-23,20,3,C.wood[0]);
+    c.box(x+w-21,y+h-20,15,11,C.metal[1],C.metal[0]);
+    for(let row=0;row<3;row++)c.rect(x+w-19,y+h-18+row*3,11,1,C.dark);
+    c.line(x+w-15,y+h-9,x+w-15,y+h-1,C.metal[0],3);
+    c.rect(x+2,y+h-28,w-4,2,C.gold);
+  }
+}
 function rockface(c, x, y, w, h, pal = C.rock) { texture(c, [x, y, w, h], pal, 4, 3); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if ((i + Math.floor(Math.sin(j * .3) * 4)) % 17 === 0 || (j + (i >> 4) * 3) % 11 === 0) c.p(x + i, y + j, pal[2]); c.rect(x, y, w, 2, pal[0]); c.rect(x, y + h - 3, w, 3, pal[3]); }
 function tree(c, x, y, size = 1) { c.ellipse(x + 3, y + 1, 18 * size, 5 * size, [0, 0, 0, 70]); c.line(x, y - 25 * size, x, y, C.wood[0], 10 * size); c.line(x - 1, y - 24 * size, x - 2, y, C.wood[2], 3 * size); for (const [dx, dy, r] of [[0, -40, 20], [-13, -32, 14], [14, -32, 14], [-5, -50, 15]]) { c.ellipse(x + dx * size, y + dy * size, r * size, r * size * .7, C.grass[0]); c.ellipse(x + (dx - 2) * size, y + (dy - 2) * size, (r - 3) * size, (r - 3) * size * .7, C.grass[1]); c.ellipse(x + (dx - 5) * size, y + (dy - 5) * size, (r - 8) * size, (r - 8) * size * .7, C.grass[2]); } }
 const FONT = { A:"010101111101101",B:"110101110101110",C:"011100100100011",D:"110101101101110",E:"111100110100111",F:"111100110100100",G:"011100101101011",H:"101101111101101",I:"111010010010111",J:"001001001101010",K:"101101110101101",L:"100100100100111",M:"101111111101101",N:"101111111111101",O:"010101101101010",P:"110101110100100",Q:"010101101111011",R:"110101110101101",S:"011100010001110",T:"111010010010010",U:"101101101101111",V:"101101101101010",W:"101101111111101",X:"101101010101101",Y:"101101010010010",Z:"111001010100111",0:"111101101101111",1:"010110010010111",2:"110001010100111",3:"110001010001110",4:"101101111001001",5:"111100110001110",6:"011100110101010",7:"111001010010010",8:"010101010101010",9:"010101011001110" };

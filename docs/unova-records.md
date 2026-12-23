@@ -36,8 +36,8 @@ source `type_species.json`. Historical Hall of Fame entries have no Egg flag
 and use the saved team as recorded. Unsupported medals explicitly say they
 are not tracked; they remain unawarded. In particular, local Funfest starts
 never count as 10/30 simultaneous players, and single-player battles do not
-count as Link Battles. Online-only conditions, several field-event counters,
-and remaining field/multiplayer conditions remain on the completion checklist.
+count as Link Battles. Field and facility conditions, and those that stay
+unawarded, are listed below.
 
 Validation: `tests/unova-records-test.js` covers milestone boundaries, no
 zero-threshold collection awards, independent facility records, full Funfest
@@ -62,3 +62,73 @@ ordering for every entry size, exclusions and IVs, type-win deduplication,
 earned-BP spending, actual engine move events, replay/NPC guards, daily EXP and
 sports boundaries and save persistence. The rental browser test enters a Mixed
 Rotation tournament through native menus and verifies exact party restoration.
+
+## Field, facility and remaining conditions
+
+These follow `PokemonCenter_CheckMedals` and its special checks in
+`src/ov065/scrcmd_pokemon_center.c`, the field scripts' `RecordAdd`/`MedalGive`
+commands and `global_10735.s` for Unova's Challenge. Action counters still
+begin with the Medal Box; places found are kept from any time, as the source's
+event flags are.
+
+- First Step: given with the Medal Box (and recognized for any save that holds it).
+- Capturing Spree: best number of catches in one saved game day (records
+  0x53/0x54), counted once per completed native battle that ends in a catch.
+- Naming Champ: nicknames typed for a newly hatched Pokémon (record 30). Unova
+  has no Name Rater and catching offers no naming screen, so hatching is the
+  region's naming point.
+- Sweet Home: resting with Mom in the Aspertia home (record 72).
+- Day-Care Faithful: Pokémon left with the Unova Day-Care lady (record 24).
+- Archeology Lover: fossils restored at the Nacrene Museum (record 89).
+- Hidden Grotto Adept: all 20 grottoes entered once Bianca has introduced
+  them (flags 0xa50–0xa63); a grotto entered before that is not counted.
+- Pure Youth: one of N’s released Pokémon in the party, boxes or Day-Care.
+- Ruins Raider: reaching the Abyssal Ruins’ deepest floor (4F).
+- Bridge Enthusiast: Skyarrow, Tubeline and Marvelous Bridges visited (flags
+  0x9bd–0x9bf).
+- 20/50/100/1,000 Victories: every Black Tower/White Treehollow trainer, area
+  boss and Benga beaten (record 49).
+- Undefeated, Pinpoint and Quick Clear: judged when Areas 2–5 (easy) or 6–10
+  (hard) are cleared: every floor trainer beaten; no more than three (easy) or
+  five (hard) floor-trainer battles; no more than 100 or 1,000 steps since
+  entering the area. The adapted floors hold three trainers each, so every
+  easy clear (one floor) also meets the easy Pinpoint limit. Runs
+  started before this tracking existed are not judged.
+- Blockbuster Star: a released film scoring 1,000 or more (record 0x33 keeps
+  the best single score; unreleased takes do not count).
+- Scored 1,000: a cleared Funfest mission total of 1,000 points, alongside
+  the existing 100-point Medal.
+
+- Television Kid, Trash Master, Vending Virtuoso and Lucky Drink: the TVs,
+  trash cans and vending machines of the source houses and gatehouses
+  (records 23, 43 and 125; see `docs/unova-houses.md`). A TV counts each
+  programme watched, a trash can each look inside, a vending machine each drink
+  bought, and Lucky Drink is the 1-in-32 bonus drink, given only while the Bag
+  has room for it, as in `global_10400`.
+
+- Signboard Starter/Savvy, Graffiti Gazer, Hustle Muscle, Wailord Watcher,
+  Face Board Memorial, Heavy Machinery Pro, Diamond Dust and Ferris Wheel Fan:
+  the outdoor landmarks in `docs/unova-landmarks.md`.
+
+- Pokérus Discoverer: Pokérus now exists. After each Unova battle there is a
+  3-in-65,536 chance that one party Pokémon catches a strain (1–15). It lasts
+  (strain % 4) + 1 days while in the party, then stays cured, and spreads to a
+  party neighbour one time in three while active. Infected or cured, it doubles
+  EV gains in any battle. Any Pokémon with it, in the party, boxes or Day-Care,
+  earns the medal.
+- Around Unova: the 24 places of `PokemonCenter_HasVisitedAllTowns`, counted
+  from visited maps. Unity Tower, which the source reaches by Castelia's pier
+  ferry with the wireless Unity Pass, is now a lobby and top floor through the
+  pier (`docs/unova-houses.md`).
+- Pen Pal (record 29): giving any Mail to a Pokémon asks for a message; each
+  written Mail counts.
+Link- and online-only medals (passersby, Link Battles, other-version trades,
+the Pal Pad, Spin Trade, Feeling Check, Xtransceiver minigames, 10/30-player
+Funfest and Game Sync) use the single-player stand-ins in `docs/unova-link.md`.
+Every Medal Rally medal can now be earned.
+
+`tests/unova-records-test.js` covers each new counter, its Medal Box gate, day
+rollover, duplicate-battle guard, grotto/bridge/ruins places, N’s Pokémon in
+the Day-Care, film release, Funfest score, all six Tower area outcomes and
+save/reload. `tests/browser/unova-records-field.js` rests at home through the
+native Mom conversation and checks Sweet Home after reload.

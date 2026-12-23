@@ -24,6 +24,7 @@
   const SPECIAL_NAMES = {
     "poke-ball": "Poké Ball", "kings-rock": "King's Rock", "up-grade": "Up-Grade", "hp-up": "HP Up",
     "lab-card-key": "Card Key", "down-st-key": "Down St. Key", "data-rom": "Data ROM", "dna-sample": "DNA Sample",   // (Orre's Shadow Pokémon Lab)
+    "id-card": "ID Card", "poke-snack": "Poké Snack", "miror-radar": "Miror Radar", "mayors-note": "Mayor's Note",   // (Pokémon XD's)
     "pp-up": "PP Up", "pp-max": "PP Max", "never-melt-ice": "Never-Melt Ice", "exp-share": "Exp. Share", "oaks-parcel": "Oak's Parcel", "ss-ticket": "S.S. Ticket", "gs-ball": "GS Ball", "vs-seeker": "VS Seeker", "poke-flute": "Poké Flute", "guard-spec": "Guard Spec.",
     "x-accuracy": "X Accuracy", "x-attack": "X Attack", "x-defense": "X Defense", "x-speed": "X Speed",
     "x-sp-atk": "X Sp. Atk", "x-sp-def": "X Sp. Def", "poke-doll": "Poké Doll", "oddish-ball": "Oddish Ball",
@@ -55,11 +56,13 @@
     "fire-stone": 2100, "water-stone": 2100, "thunder-stone": 2100, "leaf-stone": 2100,
     "moon-stone": 2100, "sun-stone": 2100, "shiny-stone": 2100, "dusk-stone": 2100,
     "dawn-stone": 2100, "ice-stone": 2100, "everstone": 3000, "lucky-egg": 10000,
+    // (Trade-evolution items no Mart stocks; priced so a Mart buys them, for ₽1,000 each: this game's own.)
+    "kings-rock": 2000, "metal-coat": 2000,
     "pp-up": 9800, "pp-max": 29400,
     // (FireRed's: without a price an item can't be bought, so a Mart that
     // stocks it leaves it out.)
     "guard-spec": 700, "dire-hit": 650,
-    "repel": 350, "super-repel": 500, "max-repel": 700, "lure": 400, "super-lure": 700, "max-lure": 900, "escape-rope": 550, "poke-doll": 1000, "lava-cookie": 200,
+    "poke-snack": 300, "repel": 350, "super-repel": 500, "max-repel": 700, "lure": 400, "super-lure": 700, "max-lure": 900, "escape-rope": 550, "poke-doll": 1000, "lava-cookie": 200,
     // Treasures from digging (they sell for half, as in Gen 6).
     "star-piece": 9800, "rare-bone": 10000, "heart-scale": 200, "red-shard": 400, "blue-shard": 400,
     "yellow-shard": 400, "green-shard": 400, "hard-stone": 200, "oval-stone": 2100,
@@ -141,7 +144,10 @@
     "excite-scent": "A Scent that\npleases Pok\u00e9mon.", "vivid-scent": "A Scent that\ngreatly pleases\nPok\u00e9mon.",
     "powerup-part": "A part to be\ndelivered to\nNett from Perr.",
     "machine-part": "A rare part for\nthe Purify Chamber.\nFor Lily at the Lab.",
-    "id-card": "An ID card that\nopens a locked door\nin the Cipher Lab."
+    "id-card": "An ID card that\nopens a locked door\nin the Cipher Lab.",
+    "elevator-key": "The key to the\nPre Gym's elevator\nin Phenac City.",
+    "poke-snack": "Laid out at a\nPoké Spot, it brings\nwild Pokémon.", "miror-radar": "Miror B.'s posse's\nradar, for finding\nwhere he is.", "system-lever": "The lever for the\nKey Lair's Control\nMachine.",
+    "mayors-note": "Phenac's Mayor's\nletter to Justy,\nwarning of Cipher."
   };
   const description = (item) => ((window.ITEMS[item] || {}).category === "evolution" ? EVOLUTION_ITEM_TEXT : "") ||
     ORRE_ITEM_TEXT[item] || (window.ITEM_DESCRIPTIONS && window.ITEM_DESCRIPTIONS[item]) ||
@@ -172,6 +178,19 @@
     "z-crystals", "memories"];
   const isPowerUp = (item) => POWER_UP.includes((window.ITEMS[item] || {}).category) || /bottle-cap$/.test(item) || item === "ability-capsule" || item === "ability-patch";
 
+  function itemLabel(item, count = 1) {
+    let label = name(item);
+    if (count > 1 && !/s$/i.test(label))
+      label = /[^aeiou]y$/i.test(label) ? label.slice(0, -1) + "ies" : label + "s";
+    return label;
+  }
+  function acquisition(item, count = 1) {
+    const label = itemLabel(item, count);
+    return (count > 1 ? count + " " : isKeyItem(item) ? "the " : /^[aeiou]/i.test(label) ? "an " : "a ") + label;
+  }
+  function receipt(player, item, count = 1) {
+    return player.name + " put the " + itemLabel(item, count) + " in the Bag's " + pocket(item) + " Pocket.";
+  }
   function pocket(item) {
     if (isKeyItem(item)) return "Key Items";
     if (isBall(item)) return "Poké Balls";
@@ -370,18 +389,20 @@
   function give(record, item) {
     const old = record.item || "";
     record.item = item;
+    window.Party.syncMask(record);
     if(window.SinnohLegends)SinnohLegends.heldForm(record);
     return old;
   }
   function take(record) {
-    const old = record.item || "";
-    record.item = "";
-    if(window.SinnohLegends)SinnohLegends.heldForm(record);
-    return old;
+    return give(record, "");
   }
 
+  // The Exp. Candies' prices at the battle facilities' Battle Point shops (this game's own: Trainer Tower's, the
+  // Battle Frontiers', Unova's exchange, the Battle Maison's).
+  const BP_CANDIES = [["exp-candy-xs", 1], ["exp-candy-s", 2], ["exp-candy-m", 4], ["exp-candy-l", 8], ["exp-candy-xl", 16]];
   window.Bag = {
-    POCKETS, get BATTLE_POCKETS() { return BATTLE_POCKETS(); }, PRICES, name, description, sprite, price, sellPrice, pocket, isBall, isStone, isKeyItem,
+    BP_CANDIES,
+    POCKETS, get BATTLE_POCKETS() { return BATTLE_POCKETS(); }, PRICES, name, description, sprite, price, sellPrice, pocket, receipt, acquisition, isBall, isStone, isKeyItem,
     isMachine, machineMove, machines, mintNature, capsuleAbility, patchAbility, trainableStats, lowerableStats, HYPER_TRAINING_LEVEL, zygardeCube,
     martStock, canUseOn, useOn, levelUp, expCandy, give, take, teraShardType, TERA_SHARDS_NEEDED
   };

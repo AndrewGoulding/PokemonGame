@@ -412,5 +412,5 @@
     out.save(); out.setTransform(1, 0, 0, 1, 0, 0); out.fillStyle = "#000"; out.fillRect(0, 0, canvas.width, canvas.height); out.restore();
   }
 
-  window.RayquazaScene = { play };
+  window.RayquazaScene = { play: (canvas, mode, env) => ScreenBand.cinematic(canvas, () => play(canvas, mode, env)) };
 })();

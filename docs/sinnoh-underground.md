@@ -8,8 +8,7 @@ Sinnoh retain their rules.
 Six connected 2D tunnel sectors provide mining walls, traders, 32 local explorer
 contacts and access to your Secret Base. The sector layouts are authored for the
 browser game, rather than copied DS matrices. The source Underground's wireless
-players are represented by explicitly offline explorer quests: contacts restore
-the Hallowed Tower, and repeatable daily route-memory challenges award returned
+players are represented by offline explorer quests. Daily route-memory challenges award returned
 flags. This implementation does not provide DS wireless, record mixing or live
 player bases.
 
@@ -17,8 +16,10 @@ player bases.
 
 The importer reads all 70 obtainable mining object variants, their shapes and
 four weight columns from `src/underground/mining.c`: odd/even Trainer ID, before
-and after the National Dex. Skull/Armor Fossil exclusivity, post-Dex fossils,
-plates, shards, Heart Scales, evolution stones and Odd Keystones follow those
+and after the National Dex. Both Skull and Armor Fossils are available on every save.
+Odd IDs favor Skull Fossils and even IDs favor Armor Fossils. Their combined
+weight stays the same. Other post-Dex fossils,
+plates, shards, Heart Scales, and evolution stones follow those
 weights. Ten small/large Sphere variants retain their five types. The wall uses
 the existing 13×10 digging interface, with bedrock enabled, Pickaxe/Hammer from
 the beginning, two to four objects, and a fixed energy budget. Rock depth,
@@ -62,10 +63,12 @@ accessible escape interface.
 
 The Eterna mentor's nine stages reward the source traps, Spheres, Digger Drill,
 four starter furnishings, starter doll and four gems. Source flag challenges
-use the local explorers described above. The Route 208 gift provides an Odd
-Keystone; inserting it into Route 209's Hallowed Tower and meeting 32 local
-explorers permits the source level-25 Spiritomb fight. Losses/fleeing retain the
-attempt; a win/capture resets the stone and contacts for another restoration.
+use the local explorers described above. At Mining level 50 or higher, use the
+Explorer Kit inside Mt. Coronet in Sinnoh to dig for an Odd Keystone.
+The Underground walls do not drop it. Insert the stone at Hallowed Tower on
+Route 209, then interact again to battle level 25 Spiritomb. No explorer
+contacts are required. Losing or fleeing leaves the stone in place. Winning
+or catching Spiritomb clears the stone for another restoration.
 
 Validation covers source weight columns, fossil parity, bedrock and tools,
 separate inventory limits, growth/merging, atomic trading, cash decorations,

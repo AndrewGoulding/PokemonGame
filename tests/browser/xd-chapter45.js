@@ -25,7 +25,9 @@ const OUT = process.env.OUT || "/tmp/pk-xd45";
   const idle = () => s.eval(() => Overworld.idle());
   const where = async () => (await s.player()).location;
   const go = async (map, x, y, facing) => { await s.eval((to) => Overworld.teleport(to), { map, x, y, facing: facing || "up" }); await s.wait(350); };
-  const heal = () => s.eval(() => Game.player.party.forEach(Party.heal));
+  // (Healed, and anything snagged put away in the PC: the party stays the two the battles are mashed through with.)
+  const heal = () => s.eval(() => { const P = Game.player; P.party.forEach(Party.heal);
+    for (const r of P.party.splice(2)) { const b = P.boxes.find((x) => x.includes(null)); b[b.indexOf(null)] = r; } });
   const box = async () => { const t = await s.eval(() => (document.getElementById("field").classList.contains("hidden") && (document.getElementById("textbox") || {}).innerText) || ""); if (t) said.push(t); for (const l of t.split("\n")) if (l.length > 37) long.add(l); return t; };
   async function finish(predicate, label, limit = 600, arg) {
     for (let i = 0; i < limit; i++) {
@@ -56,12 +58,19 @@ const OUT = process.env.OUT || "/tmp/pk-xd45";
     // (In battle: a Master Ball from the Bag at a Shadow Pokémon that's out, else the first move.)
     await s.eval(() => {
       const G = window.GbaMenus, act = G.battleAction, bagOpen = window.BagScreen.open;
-      let thrown = -1, ball = false;
-      G.battleAction = (c, o) => { const b = BattleScreen._test.battle; if (b && o.name && b.snag && thrown !== b.turn && [].concat(b.sides.p2.actives || b.sides.p2.active).some((m) => m && !m.fainted && b.snaggable(m))) { thrown = b.turn; ball = true; return Promise.resolve({ action: "bag", cursor: 1 }); } return act(c, o); };
+      let thrown = -1, thrownIn = null, ball = false;   // (the turn a ball was last thrown, and in which battle: a new battle starts its turns over)
+      G.battleAction = (c, o) => { const b = BattleScreen._test.battle; if (b && o.name && b.snag && !(thrownIn === b && thrown === b.turn) && [].concat(b.sides.p2.actives || b.sides.p2.active).some((m) => m && !m.fainted && b.snaggable(m))) { thrown = b.turn; thrownIn = b; ball = true; return Promise.resolve({ action: "bag", cursor: 1 }); } return act(c, o); };
       window.BagScreen.open = (o) => (ball ? (ball = false, Promise.resolve({ pocket: "Poké Balls", id: "master-ball" })) : bagOpen(o));
       // (The first move with PP left.)
       const mv = G.battleMoves;
-      G.battleMoves = (c, o) => { const i = o.moves.findIndex((m) => m.pp > 0 && !m.disabled); return i >= 0 ? Promise.resolve({ index: i, cursor: i }) : mv(c, o); };
+      // (The move with PP left that hits the first foe hardest by type.)
+      G.battleMoves = (c, o) => {
+        const b = BattleScreen._test.battle, foe = b && [].concat(b.sides.p2.actives || b.sides.p2.active).find((m) => m && !m.fainted);
+        const types = foe ? (foe.getTypes ? foe.getTypes() : foe.types) : [];
+        const score = (m) => (window.MOVES[m.name] || {}).cat === "Status" ? -1 : types.reduce((n, t) => n * ((window.TYPE_CHART[m.type] || {})[t] ?? 1), 1);
+        const ranked = o.moves.map((m, i) => ({ m, i })).filter(({ m }) => m.pp > 0 && !m.disabled).sort((a, z) => score(z.m) - score(a.m));
+        return ranked.length ? Promise.resolve({ index: ranked[0].i, cursor: ranked[0].i }) : mv(c, o);
+      };
     });
     // ---- Agate's villagers: Clerr and Belish. ----
     for (const k of ["CLERR", "BELISH"]) {
@@ -102,7 +111,7 @@ const OUT = process.env.OUT || "/tmp/pk-xd45";
     console.log("ok: browser XD Krane home at the HQ Lab");
     assert.deepEqual(errors, []);
     assert.deepEqual([...missing], []);
-    assert.deepEqual([...long], [], "every line fits the box");
+    assert.deepEqual([...long], [], "every line fits the box: " + JSON.stringify([...long]));
   } catch (error) { await s.shot("xd45-failure"); throw error; }
   finally { await s.close(); }
 })().catch((error) => { console.error(error); process.exitCode = 1; });

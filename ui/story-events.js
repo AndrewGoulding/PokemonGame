@@ -5,6 +5,12 @@
 
   function create(env) {
     function visible(person, map) {
+      if (person.script==="KameGame_Grandpa" && Realms.clerkOnDuty(env.player.flags))
+        return {sprite:"rd_person_080"};
+      const team=window.TeamFashion?.visible(person,env.player);if(team!==undefined)return team;
+      const paldea=env.paldeaStory?.visible(person);if(paldea!==undefined)return paldea;
+      const galar=env.galarStory?.visible(person);if(galar!==undefined)return galar;
+      const ultra=env.alolaStory?.visible(person);if(ultra!==undefined)return ultra;
       const xy=env.kalosStory?.visible(person);if(xy!==undefined)return xy;
       const bw=env.unovaStory?.visible(person);if(bw!==undefined)return bw;
       const platinum = env.sinnohStory.visible(person);
@@ -39,6 +45,8 @@
       if (person.flag && env.tempFlags.has((map || env.player.location.map) + ":" + person.flag)) return false;   // (a tree you've cut)
       const spot = person.trainer && f.trainerSpots && f.trainerSpots[person.trainer.id];
       if (spot) return { x: spot.x, y: spot.y, movement: "face_" + spot.facing };
+      // (Prof. Birch waits in Slateport's ferry terminal only when you first land in Hoenn: ui/game.js's birchWelcome.)
+      if (person.localId === "LOCALID_SLATEPORT_HARBOR_BIRCH") return !!f.hoennArriving;
       // Miguel stays by the fossil he took (FireRed's copyobjectxytoperm).
       if (person.script === "MtMoon_B2F_EventScript_Miguel" && f.mtMoonFossil) return { x: f.mtMoonFossil === "dome-fossil" ? 14 : 13, y: 8, movement: "face_up" };
       // Daisy sits at the table, before and after giving you the Town Map.
@@ -277,21 +285,24 @@
       if (ev.type === "hidden") {
         const h = ev.hidden;
         if (h.item === "coins") { await env.hiddenCoins(h); return; }
-        const before = Player.itemCount(env.player,h.item), quantity = h.quantity || 1;
-        Player.addItem(env.player, h.item, quantity);
-        if (Player.itemCount(env.player,h.item) !== before + quantity) {
-          if (Player.itemCount(env.player,h.item) > before) Player.removeItem(env.player,h.item,Player.itemCount(env.player,h.item)-before);
-          await env.say("Your Bag is full."); return;
-        }
+        const quantity = h.quantity || 1;
+        if (!Player.receiveItem(env.player, h.item, quantity)) { await env.say("Your Bag is full."); return; }
         env.player.flags[h.flag] = true;
         if(window.UnovaRecords)UnovaRecords.record(env.player,"hidden");
-        await env.sayWithJingle(env.itemJingle(h.item), "{PLAYER} found " + (h.quantity > 1 ? h.quantity + " " : "a ") + Bag.name(h.item) + "!");
+        await env.sayWithJingle(env.itemJingle(h.item), "{PLAYER} found " + Bag.acquisition(h.item, quantity) + "!");
         return;
       }
       const script = (ev.person || ev.sign || ev.trigger).script;
+      if (script==="enter:RD_07") return env.realmEvent(script,ev);
+      if (/^(RealmHub_|Kamurocho_|Domino_|DominoHigh_|SacredCards_|KameGame_)/.test(script)) return env.realmEvent(script,ev);
+      if (script?.startsWith("TimeMachine_EventScript_")) return env.timeMachine(script);
       const f = env.player.flags;
       // (Orre: an e-mail due as you come in, Colosseum's: special() below found it, game/orre-mail.js.)
       if (ev.trigger && /^(arrive|enter):/.test(script || "") && env.orreMailWaiting) { await env.orreMail(); return; }
+      if(window.TeamFashion?.byScript(script)){await env.teamClothing(script);return;}
+      if (env.paldeaStory && await env.paldeaStory.run(script)) return;
+      if (env.galarStory && await env.galarStory.run(script)) return;
+      if (env.alolaStory && await env.alolaStory.run(script)) return;
       if (env.kalosStory && await env.kalosStory.run(script)) return;
       if (env.unovaStory && await env.unovaStory.run(script)) return;
       if (await env.sinnohStory.run(script)) return;
@@ -329,7 +340,8 @@
       // Johto's scripts (ui/johto-script.js), and its Apricorn trees.
       if (/^(enter|arrive):/.test(script)) { const due = env.johto.frameScript(script.replace(/^\w+:/, "")); if (due) { await env.outOfDoorway(); await env.runJohto(due, null); return; } }
       // (Ilex Forest's shrine, with the GS Ball: Crystal's Celebi.)
-      if (script === "hgss:D36R0101:scr_seq_D36R0101_012" && Player.itemCount(env.player, "gs-ball") > 0 && !env.player.flags.gsBallCelebi) { await env.ilexShrineCelebi(); return; }
+      // (A GS Ball from an older save does nothing here before Johto's League.)
+      if (script === "hgss:D36R0101:scr_seq_D36R0101_012" && Player.itemCount(env.player, "gs-ball") > 0 && env.player.flags.johtoLeagueClear && !env.player.flags.gsBallCelebi) { await env.ilexShrineCelebi(); return; }
       // (Ilex Forest's Headbutt tutor: ui/johto-field.js.)
       if (script === "hgss:D36R0101:scr_seq_D36R0101_002") { await env.johtoField.headbuttTutor(); return; }
       { const js = env.johto.scriptOf(ev.person || ev.sign || ev.trigger); if (js) { await env.runJohto(js, ev.person); return; } }
@@ -402,13 +414,10 @@
 
       if (ev.person && ev.person.item) {
         const item = ev.person.item;
-        const before = Player.itemCount(env.player,item);
-        Player.addItem(env.player, item);
-        if (Player.itemCount(env.player,item) === before) { await env.say("Your Bag is full."); return; }
+        if (!Player.receiveItem(env.player, item)) { await env.say("Your Bag is full."); return; }
         f[ev.person.flag] = true;
         Overworld.removePerson(ev.person);   // (just the ball: everyone else stays where they are)
-        await env.sayWithJingle(env.itemJingle(item), /^Game_EventScript_MegaStone_/.test(ev.person.script || "") ? "{PLAYER} found " + env.article(Bag.name(item)) + "!"
-          : "{PLAYER} found " + env.article(Bag.name(item)) + "!");
+        await env.sayWithJingle(env.itemJingle(item), "{PLAYER} found " + Bag.acquisition(item) + "!");
         return;
       }
 
@@ -454,7 +463,9 @@
 
       if (Orre.FILLERS[script]) { await env.orreTrainer(script); return; }
       if (Orre.SHADOW_TRAINERS[script]) { await env.shadowTrainer(script); return; }
-      if (Orre.XD && Orre.XD.SCRIPTS.includes(script)) { await env.xdScene(script, ev); return; }
+      // (A room's or map's scene as you come in that both stories have, Phenac's and Pyrite's, goes to XD's only when
+      // XD's is the one due: Colosseum's own otherwise.)
+      if (Orre.XD && Orre.XD.SCRIPTS.includes(script) && (!/^(?:enter|arrive):/.test(script) || Orre.XD.sceneDue(script, f))) { await env.xdScene(script, ev); return; }
       if (Orre.PYRITE_SCRIPTS.includes(script)) { await env.pyriteExtra(script, ev); return; }
       if (Orre.COLO_TRAINERS[script]) { await env.coloTrainer(script); return; }
       if (script === OrreDayCare.SCRIPT) { await env.dayCareLady(); return; }
@@ -566,8 +577,10 @@
 
         case "PalletTown_ProfessorOaksLab_EventScript_ProfOak":
           if (!f.starter) await env.say(ev.person.text);
+          // (The GS Ball first, once Johto's League is beaten and not before: his call about Orre comes on your
+          // very next step outdoors, and would otherwise always be what he talks about.)
+          else if (f.johtoLeagueClear && !f.gotGsBall) await env.oakGsBall();
           else if (f.orreStory >= 1) await env.oakOrre();
-          else if (f.gameClear && !f.gotGsBall) await env.oakGsBall();
           else if (f.oaksParcel && !f.parcelDelivered) await env.pokedexScene();
           else if (f.parcelDelivered) await env.say(env.T("PalletTown_ProfessorOaksLab_Text_OakMonsAroundWorldWait"));
           else if (!f.rivalLabBattle) await env.say(env.T("PalletTown_ProfessorOaksLab_Text_OakCanReachNextTownWithMon"));
@@ -1143,6 +1156,8 @@
           Screen.say("");
           return;
         }
+        case "CeladonCity_Restaurant_EventScript_Chef":
+          return env.restaurant(ev.person.text);
         case "CeladonCity_Restaurant_EventScript_CoinCaseMan":
           if (f.gotCoinCase) { await env.say(env.T("CeladonCity_Restaurant_Text_ThoughtIdWinItBack")); return; }
           await env.say(env.T("CeladonCity_Restaurant_Text_TakeThisImBusted"));
@@ -1208,8 +1223,8 @@
         case "RocketHideout_B4F_EventScript_LiftKey":
         case "RocketHideout_B4F_EventScript_SilphScope": {
           const item = script.endsWith("LiftKey") ? "lift-key" : "silph-scope";
+          if (!Player.receiveItem(env.player, item)) { await env.say("Your Bag is full."); return; }
           Overworld.removePerson(ev.person);
-          Player.addItem(env.player, item);
           f[item === "lift-key" ? "gotLiftKey" : "gotSilphScope"] = true;
           await env.sayWithJingle("mus_obtain_key_item", "{PLAYER} found " + env.article(Bag.name(item)) + "!");
           return;
@@ -1256,7 +1271,7 @@
           const tm = env.machineFor("Psychic");
           if (!f.gotTM29) {
             await env.say(env.T("SaffronCity_MrPsychicsHouse_Text_YouWantedThis"));
-            Player.addItem(env.player, tm);
+            if (!Player.receiveItem(env.player, tm)) { await env.say("Your Bag is full."); return; }
             f.gotTM29 = true;
             await env.sayWithJingle(env.itemJingle(tm), env.tmText(env.T("SaffronCity_MrPsychicsHouse_Text_ReceivedTM29FromMrPsychic"), 29, tm));
             await env.say(env.tmText(env.T("SaffronCity_MrPsychicsHouse_Text_ExplainTM29"), 29, tm));
@@ -1344,7 +1359,7 @@
           if (f.gotMasterBall) { await env.say(env.T("SilphCo_11F_Text_ThatsOurSecretPrototype")); return; }
           const girl = !!(Player.LOOKS[env.player.look] && Player.LOOKS[env.player.look].girl);
           await env.say(env.T(girl ? "SilphCo_11F_Text_ThanksForSavingMeDearGirl" : "SilphCo_11F_Text_ThanksForSavingMeDearBoy"));
-          Player.addItem(env.player, "master-ball");
+          if (!Player.receiveItem(env.player, "master-ball")) { await env.say("Your Bag is full."); return; }
           f.gotMasterBall = true;
           await env.sayWithJingle("mus_obtain_key_item", env.T("SilphCo_11F_Text_ObtainedMasterBallFromPresident"));
           await env.say(env.T("SilphCo_11F_Text_ThatsOurSecretPrototype"));
@@ -1360,7 +1375,7 @@
           const tm = env.machineFor("Return"), L = (k) => env.T("Route12_NorthEntrance_2F_Text_" + k);
           if (!f.gotTM27) {
             await env.say(L(env.isGirl() ? "TakeTMDontNeedAnymoreFemale" : "TakeTMDontNeedAnymoreMale"));
-            Player.addItem(env.player, tm);
+            if (!Player.receiveItem(env.player, tm)) { await env.say("Your Bag is full."); return; }
             f.gotTM27 = true;
             await env.sayWithJingle(env.itemJingle(tm), env.tmText(L("ReceivedTM27FromLittleGirl"), 27, tm));
           }
@@ -1483,7 +1498,7 @@
           const E = (k) => env.T("OneIsland_KindleRoad_EmberSpa_Text_" + k), hm = FieldMoves.hmFor("Rock Smash");
           if (!f.gotHM06) {
             await env.say(E("UsedThisToMakeEmberSpa"));
-            Player.addItem(env.player, hm);
+            if (!Player.receiveItem(env.player, hm)) { await env.say("Your Bag is full."); return; }
             f.gotHM06 = true;
             await env.sayWithJingle(env.itemJingle(hm), "{PLAYER} received " + Bag.name(hm) + "!");
           }
@@ -1630,7 +1645,7 @@
             return;
           }
           await env.say(D("StruckGoldThisIsForYou"));
-          Player.addItem(env.player, "nugget");
+          if (!Player.receiveItem(env.player, "nugget")) { await env.say("Your Bag is full."); return; }
           f.gotNuggetFromProspector = true;
           await env.sayWithJingle("mus_obtain_item", "{PLAYER} received a " + Bag.name("nugget") + "!");
           await env.say(D("ThatsANugget"));
@@ -2029,7 +2044,15 @@
           await env.miguelBattle();
           return;
         case "MtMoon_B2F_EventScript_Miguel":
-          if (f.mtMoonFossil) await env.say(env.T("MtMoon_B2F_Text_LabOnCinnabarRegeneratesFossils"));
+          // (This game's own: once you're Champion, he lets you have the fossil he took.)
+          if (f.mtMoonFossil && f.gameClear && !f.mtMoonSecondFossil) {
+            const other = f.mtMoonFossil === "dome-fossil" ? "helix-fossil" : "dome-fossil", name = other === "dome-fossil" ? "Dome" : "Helix";
+            await env.say(["Hey, it's you! The Champion!", "I never did get this fossil\nregenerated. It's just been sitting\nin my bag all this time.", "You'll put it to better use than me.\nGo on, take it!"]);
+            Player.addItem(env.player, other);
+            f.mtMoonSecondFossil = true;
+            await env.say(env.T("MtMoon_B2F_Text_Obtained" + name + "Fossil"));
+          }
+          else if (f.mtMoonFossil) await env.say(env.T("MtMoon_B2F_Text_LabOnCinnabarRegeneratesFossils"));
           else if (f.TRAINER_SUPER_NERD_MIGUEL) await env.say(env.T("MtMoon_B2F_Text_WellEachTakeAFossil"));
           else await env.miguelBattle();
           return;
@@ -2065,7 +2088,7 @@
           const count = Player.dexCount(env.player, "caught", true);   // (Kanto's: GetPokedexCount)
           if (count < NEEDED) { await env.say(env.T("Aide_Text_HaventCaughtEnoughMonsForItem"), [NEEDED, label, count]); return; }
           await env.say(A("GreatHereYouGo"), [NEEDED, label, count]);
-          Player.addItem(env.player, item);
+          if (!Player.receiveItem(env.player, item)) { await env.say("Your Bag is full."); return; }
           f.gotItemfinder = true;
           await env.sayWithJingle("mus_obtain_key_item", A("ReceivedItemfinderFromAide").map((p) => env.fill(p, [NEEDED, label])));
           await env.say(A("ExplainItemfinder"), [NEEDED, label]);
@@ -2084,7 +2107,7 @@
           const count = Player.dexCount(env.player, "caught", true);   // (Kanto's: GetPokedexCount)
           if (count < NEEDED) { await env.say(env.T("Aide_Text_HaventCaughtEnoughMonsForItem"), [NEEDED, label, count]); return; }
           await env.say(env.T("Route2_EastBuilding_Text_GreatHereYouGo"), [NEEDED, label, count]);
-          Player.addItem(env.player, item);
+          if (!Player.receiveItem(env.player, item)) { await env.say("Your Bag is full."); return; }
           f.gotFlash = true;
           await env.say(env.T("Route2_EastBuilding_Text_ReceivedHM05FromAide"));
           await env.say(env.T("Route2_EastBuilding_Text_ExplainHM05"));
@@ -2094,9 +2117,9 @@
         case "Route1_EventScript_MartClerk":
           if (f.route1Potion) { await env.say("Please come see us if you need\nPoké Balls."); return; }
           await env.say(ev.person.text);
-          Player.addItem(env.player, "potion");
+          if (!Player.receiveItem(env.player, "potion")) { await env.say("Your Bag is full."); return; }
           f.route1Potion = true;
-          await env.say("{PLAYER} received a Potion.");
+          await env.sayWithJingle(env.itemJingle("potion"), "{PLAYER} received " + Bag.acquisition("potion") + "!");
           return;
       }
     }
@@ -2104,6 +2127,19 @@
     // ---------- Exploring ----------
 
     function special(script) {
+      if (script==="Kamurocho_Drinks") return KamurochoStory.headingForDrinks(env.player.realms);
+      if (script==="Kamurocho_Nishiki") return KamurochoStory.searching(env.player.realms);
+      if (script==="Kamurocho_Collection") return !env.player.realms.debtCollected;
+      if (script==="Domino_Kaiba") return true;
+      if (script==="enter:RD_07") {
+        const f=env.player.flags;
+        return Realms.tapePending(f) || (!!f.duelInvited && !f.duelSolomonTaken);
+      }
+      // Every Paldea story NPC uses sv: scripts. Without registering this
+      // prefix here, the overworld's interaction layer treats the character as
+      // non-scripted and never dispatches the dialogue, Gym or DLC scenes.
+      if (typeof script === "string" && script.startsWith("sv:")) return true;
+      if(window.TeamFashion?.byScript(script))return true;
       if (env.deltaDue(script)) return true;   // (the Delta Episode's scenes as you come in)
       // (Orre: up the road from the Air Strip to the Outskirt Stand the first time, Folly and Trudly come out.)
       if ((script === "arrive:OutskirtStand" || script === "enter:OutskirtStand") && (!(env.player.flags.orre | 0) || ((env.player.flags.orreStory | 0) === 18 && !env.player.flags.orreStandFT))) return true;

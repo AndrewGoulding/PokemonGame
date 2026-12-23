@@ -988,6 +988,13 @@ MAPS.forEach((m, i) => {
     // (Its animated water and flowers, as Kanto's: <Map>-anim.png.)
     anim, patches
   };
+  // Slots 6 and 7 are duplicates here. Replace the entire 5% slot so
+  // time-of-day and version alternates don't dilute the starter encounter.
+  const starter = { IlexForest: "Chikorita", Route32: "Totodile", BurnedTower_B1F: "Cyndaquil" }[m.name];
+  if (starter) {
+    const slots = out[m.name].wild.slots;
+    slots[6] = { species: starter, min: slots[6].min, max: slots[6].max };
+  }
   console.log(m.name, r.width + "x" + r.height, "people", people.length, "signs", out[m.name].signs.length, "warps", out[m.name].warps.length);
 });
 if (ONLY.length && OUT) process.exit(0);

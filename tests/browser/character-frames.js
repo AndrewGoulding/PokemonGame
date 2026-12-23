@@ -1,0 +1,67 @@
+"use strict";
+const {chromium}=require("playwright");
+const path=require("node:path"),fs=require("node:fs");
+const root=path.resolve(__dirname,"../..");
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined});
+  try{
+    const page=await browser.newPage();
+    for(const file of ["data/realm-races.js","game/character-style.js","game/character-art.js"])
+      await page.addScriptTag({path:path.join(root,file)});
+    const sheets=["player_custom","player_custom_run"].map(name=>{
+      const spritePath="assets/world/sprites/"+name+".png";
+      return {spritePath,src:"data:image/png;base64,"+fs.readFileSync(path.join(root,spritePath),"base64")};
+    });
+    const checked=await page.evaluate(async sources=>{
+      // The pose indices are the ones requested by ui/overworld.js.
+      // Each row lists idle, first stride and second stride for a facing.
+      const poses=[[[0,3,4],[1,5,6],[2,7,8]],[[0,1,2],[3,4,5],[6,7,8]]];
+      let frames=0;
+      for(const [mode,src] of sources.entries()){
+        const img=Object.assign(new Image(),src);
+        await img.decode();
+        for(const race of Object.keys(REALM_RACES))for(const body of ["male","female"]){
+          const p={look:"custom",race,body};
+          const g=CharacterStyle.render(img,p).getContext("2d",{willReadFrequently:true});
+          for(const [dir,indices] of poses[mode].entries()){
+            const distinct=new Set();
+            for(const [pose,index] of indices.entries()){
+              const expected=CharacterArt.figure(p,dir,[0,1,-1][pose],0,mode===1)
+                .getContext("2d").getImageData(0,0,16,24).data;
+              const actual=g.getImageData(index*16,7,16,24).data;
+              if(!actual.every((value,i)=>value===expected[i]))
+                throw Error([race,body,src.spritePath,"incorrect facing or stride",index].join(" "));
+              distinct.add(actual.join(","));
+              frames++;
+            }
+            if(distinct.size!==3)throw Error([race,body,dir,mode,"missing stride"].join(" "));
+          }
+        }
+      }
+      return frames;
+    },sheets);
+    console.log(checked+" custom walk and run frames passed.");
+    for(const file of ["game/mining.js","game/berry-picking.js","ui/berry-picking.js"])
+      await page.addScriptTag({path:path.join(root,file)});
+    await page.evaluate(async source=>{
+      window.CHARACTER_SOURCES={[source.spritePath]:source.src};
+      const player={look:"custom",race:"human",body:"female",appearance:{hair:"blue",skin:"tan"}};
+      const root=document.createElement("div");
+      for(const [facing,t,step] of [["up",0,0],["left",8,1],["right",24,-1]]){
+        // Freeze the round on a specific stride and compare the pixels below the basket.
+        const game=Object.assign(BerryPicking.create(Math.random,1),{over:true,facing,t});
+        await BerryPickingScreen.run(root,game,0,player);
+        const board=root.querySelector("canvas").getContext("2d");
+        const actual=board.getImageData(game.x-8,BerryPicking.CATCH_Y,16,24).data;
+        const expected=CharacterArt.figure(player,facing==="up"?1:2,step)
+          .getContext("2d").getImageData(0,0,16,24).data;
+        for(let y=7;y<24;y++)for(let x=0;x<16;x++){
+          const i=4*(16*y+x),j=4*(16*y+(facing==="right"?15-x:x));
+          if(expected[i+3]&&!expected.slice(i,i+4).every((v,k)=>actual[j+k]===v))
+            throw Error("Berry picker differs from the field sprite facing "+facing+" at "+x+","+y);
+        }
+      }
+    },sheets[0]);
+    console.log("Berry picking uses the customized field sprite in all three directions.");
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

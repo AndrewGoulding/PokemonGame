@@ -149,11 +149,13 @@
     wanderingspirit: "{who} swapped Abilities with its target!", iceface: null, gulpmissile: null
   };
   const PREPARE = {
-    solarbeam: "{who} absorbed light!", dig: "{who} burrowed its way under the ground!", electroshot: "{who} absorbed electricity!",
+    solarbeam: "{who} absorbed light!", solarblade: "{who} absorbed light!", dig: "{who} burrowed its way under the ground!", electroshot: "{who} absorbed electricity!",
     fly: "{who} flew up high!", bounce: "{who} sprang up!", dive: "{who} hid underwater!",
     phantomforce: "{who} vanished instantly!", shadowforce: "{who} vanished instantly!",
     skullbash: "{who} tucked in its head!", skyattack: "{who} became cloaked in a harsh light!",
     razorwind: "{who} whipped up a whirlwind!", geomancy: "{who} is absorbing power!",
+    freezeshock: "{who} became cloaked in a freezing light!", iceburn: "{who} became cloaked in freezing air!",
+    meteorbeam: "{who} is overflowing with space power!",
     skydrop: "{who} took its target into the sky!"
   };
   const ABILITY = {
@@ -511,7 +513,7 @@
     g.fillStyle = HP_BORDER; g.fillRect(P.x, P.y, P.w, h);
     g.fillStyle = HP_CREAM; g.fillRect(P.x + 1, P.y + 1, P.w - 2, h - 2);
     // (The words: drawn again only when they change.)
-    const key = rows.map((k) => [k, view[k].name, hb[k].data.gender, view[k].fainted, hordeTarget === k].join(":")).join("|");
+    const key = rows.map((k) => [k, view[k].name, hb[k].data.gender, view[k].fainted, view[k].caught, hordeTarget === k].join(":")).join("|");
     if (key !== hordeTextKey) {
       hordeTextKey = key;
       const surf = window.GbaMenus.Surface();
@@ -522,7 +524,7 @@
         const w = surf.text(v.name, P.x + 10, ry, ink, HB_SHADOW, "small");
         const gd = hb[k].data.gender;
         if (gd === "M" || gd === "F") surf.text(gd === "M" ? "♂" : "♀", P.x + 10 + w, ry, gd === "M" ? HB_MALE : HB_FEMALE, HB_SHADOW, "small");
-        if (v.fainted) surf.text("Fainted", P.x + P.w - 46, ry, ink, HB_SHADOW, "small");
+        if (v.fainted) surf.text(v.caught ? "Caught" : "Fainted", P.x + P.w - 46, ry, ink, HB_SHADOW, "small");
       });
       hordeText = surf.canvas();
     }
@@ -778,8 +780,7 @@
   };
   const { message, ask, say, clearMenu } = window.Screen;
   // (A wait A can't cut short: the battle's animations, a trainer sending
-  // out a Pokémon, a thrown ball dropping and shaking, play out in full.
-  // Screen.wait would end early on A; here every wait is a pause.)
+  // out a Pokémon, a thrown ball dropping and shaking, play out in full.)
   const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const wait = pause;
 
@@ -835,7 +836,7 @@
     const M = window.SPRITE_METRICS, dex = window.DEX[v.species];
     if (!M || !dex) return;
     const table = back ? M.back : M.front;
-    const key = dex.id + (v.form ? "-" + v.form : "");
+    const key = window.Screen.spriteKey(v.species, v.form);
     const of = (t) => (t[key] != null ? t[key] : t[dex.id]) || 0;
     let pct = of(table) / 96 * 100;
     if (back && M.backTop && !(battle && (battle.doubles || battle.rotation))) {
@@ -873,7 +874,8 @@
   const subSwapped = {};
   function placeDoll(id) {
     const v = view[id], { sprite, doll } = el.sides[id];
-    const on = !!(v && v.species && v.substitute && !subSwapped[id] && !v.fainted && !v.inBall && !v.commanding);
+    // (Not while it's out of sight for a two-turn move: under the ground, up in the air.)
+    const on = !!(v && v.species && v.substitute && !subSwapped[id] && !v.fainted && !v.inBall && !v.commanding && !sprite.classList.contains("flying"));
     doll.classList.toggle("hidden", !on);
     sprite.classList.toggle("behind-sub", on);
     if (!on) return;
@@ -896,7 +898,7 @@
   function monMetrics(p) {
     const M = window.SPRITE_METRICS || {}, v = view[p], dex = v && window.DEX && window.DEX[v.species];
     if (!dex) return null;
-    const key = dex.id + (v.form ? "-" + v.form : ""), back = sideOf(p) === "p1";
+    const key = window.Screen.spriteKey(v.species, v.form), back = sideOf(p) === "p1";
     const of = (t) => (t ? (t[key] != null ? t[key] : t[dex.id]) || 0 : 0);
     return { top: back ? of(M.backTop) : 0, bottom: of(back ? M.back : M.front) };
   }
@@ -989,12 +991,23 @@
   }
   // `side` is the user's position; `targets`, in a double battle, the
   // positions it aims at (the Pokémon opposite otherwise, as in singles).
-  async function animateMove(side, name, targets) {
+  // setUp: a two-turn move's first turn (its charging animation, not its strike).
+  // Two-turn moves whose user is out of sight between its turns (Fly has its own scene).
+  const GOES_AWAY = new Set(["Dig", "Dive", "Bounce", "Phantom Force", "Shadow Force", "Sky Drop"]);
+  // Out of sight (its Substitute's doll too), or back.
+  function outOfSight(pos, on) {
+    const sprite = el.sides[pos] && el.sides[pos].sprite;
+    if (!sprite || sprite.classList.contains("flying") === on) return;
+    sprite.classList.toggle("flying", on);
+    placeDoll(pos);
+  }
+  async function animateMove(side, name, targets, setUp) {
     const data = window.MOVES && window.MOVES[name];
     if (!data || !sceneOn()) return;
     const foeSide = opposite(side);
     const aims = targets && targets.length ? targets : [battle.doubles ? foeSide : (side === "p1" ? "p2" : "p1")];
-    if (await expansionAnim(side, name, data, aims)) return;
+    if (await expansionAnim(side, name, data, aims, setUp)) return;
+    if (setUp) return;
     const user = el.sides[side].sprite;
     const color = TYPE_COLOR[data.type] || "#fff";
     const self = data.cat === "Status" && /^(self|allySide|allies|adjacentAllyOrSelf|all)$/.test(data.target);
@@ -1046,16 +1059,18 @@
   // The move's own animation, pokeemerald-expansion's (ui/battle-anim.js:
   // its script and C, run as the GBA runs them over the field); false if
   // there's none to play (the one above, then).
-  function expansionAnim(side, name, data, aims) {
+  function expansionAnim(side, name, data, aims, setUp) {
     const BA = window.BattleAnim;
     if (!BA || !BA.has(name)) return Promise.resolve(false);
-    const target = aims.find((a) => a !== side) || aims[0];
+    // (A move used on itself, Roost's feathers: the GBA's target is then the user, not the Pokémon opposite.)
+    const target = data.cat === "Status" && data.target === "self" ? side : aims.find((a) => a !== side) || aims[0];
     // (A Shadow move: first the user's dark aura flares, as in Pokémon XD.)
     if (data.type === "Shadow") return shadowAura(side).then(() => playAnim(Object.assign(animOpts(side, target), {
       move: name, type: data.type, category: data.cat, turn: 0, power: data.power || 0, damage: 40, itemPicture: null })));
     const o = Object.assign(animOpts(side, target), {
       move: name, type: data.type, category: data.cat,
-      turn: data.flags && data.flags.charge ? 1 : 0, power: data.power || 0, damage: 40,
+      // (A two-turn move: the GBA's script has an animation for each turn, charging (0) and striking (1).)
+      turn: data.flags && data.flags.charge && !setUp ? 1 : 0, power: data.power || 0, damage: 40,
       itemPicture: heldItemPicture(name === "Poltergeist" ? target : side)
     });
     // (A horde's spread move: the GBA's script has the target and one more; what it draws round the target
@@ -1114,6 +1129,10 @@
   }
   // Plays one (the dolls out of the way: the animation draws them itself).
   async function playAnim(opts) {
+    // A freshly changed form may still be decoding. Do not snapshot its temporary
+    // hidden state and restore that after the image has already become ready.
+    const loading = opts.sprites.filter(im => im?.dataset.wanted && im.style.visibility === "hidden");
+    if (loading.length) await Promise.all(loading.map(spriteReady));
     for (const p of POSITIONS) el.sides[p].doll.classList.add("hidden");
     try { return await window.BattleAnim.play(opts); } finally { for (const p of POSITIONS) placeDoll(p); }
   }
@@ -1377,8 +1396,7 @@
   // target (gBasicHitSplatSpriteTemplate, 8 frames, at 12/16), the target
   // shakes (6 pixels, 8 times, every other frame) and SE_M_RAZOR_WIND.
   async function flyUp(pos) {
-    const sprite = el.sides[pos].sprite;
-    sprite.classList.add("flying");
+    outOfSight(pos, true);
     if (!sceneOn()) return;
     sfx("se_m_fly");
     const [x, y0] = gbaCenter(pos);
@@ -1396,7 +1414,7 @@
   }
   async function flyAttack(pos, aim, lands) {
     const sprite = el.sides[pos].sprite;
-    if (!sceneOn() || !lands) { sprite.classList.remove("flying"); return; }
+    if (!sceneOn() || !lands) { outOfSight(pos, false); return; }
     sfx("se_m_double_team");
     const mine = sideOf(pos) === "p1";
     const [x0, y0] = mine ? [-32, -32] : [272, -32];
@@ -1419,7 +1437,7 @@
     ball.remove();
     // (Back at once, no fade.)
     sprite.style.transition = "none";
-    sprite.classList.remove("flying");
+    outOfSight(pos, false);
     void sprite.offsetWidth;
     sprite.style.transition = "";
     await Promise.all(hits);
@@ -1538,7 +1556,13 @@
     while (events[i] && events[i][0] === "-magnitude") i++;
     const next = events[i];
     if (!next) return true;
-    if (next[0] === "-miss" || next[0] === "-fail" || next[0] === "-immune") return false;
+    // (A double battle's move with no one left to hit: "But there was no target…", and no animation.)
+    if (next[0] === "-statlimit") {
+      // A spread move can still affect the other opponent.
+      while (events[i]?.[0] === "-statlimit") i++;
+      return events[i]?.[0] === "-boost" || events[i]?.[0] === "-unboost";
+    }
+    if (next[0] === "-miss" || next[0] === "-fail" || next[0] === "-immune" || next[0] === "-notarget") return false;
     if (next[0] === "-activate" && /Protect|Quick Guard/.test(String(next[2]))) return false;
     return true;
   }
@@ -1557,9 +1581,11 @@
     const pos = posOf(a);
     const v = view[pos];
     // (Dynamax ends when it faints or leaves the field: the picture goes back to size.)
-    if ((type === "switch" || type === "drag" || type === "faint") && el.sides[pos]) el.sides[pos].sprite.classList.remove("dynamax");
-    // (Up in the air from Fly until it comes down: back when it can't move, faints or leaves.)
-    if ((type === "switch" || type === "drag" || type === "faint" || type === "cant") && el.sides[pos]) el.sides[pos].sprite.classList.remove("flying");
+    if ((type === "switch" || type === "drag" || type === "faint") && el.sides[pos]) el.sides[pos].sprite.classList.remove("dynamax", "gigantamax");
+    // (Up in the air from Fly, under the ground from Dig...: back when it can't move (hurting itself in its
+    // confusion too), faints or leaves, and when the Pokémon that took it up with Sky Drop lets go of it.)
+    if ((type === "switch" || type === "drag" || type === "faint" || type === "cant" || (type === "-damage" && c === "[from] confusion")
+        || (type === "-end" && effectId(b) === "skydrop")) && el.sides[pos]) outOfSight(pos, false);
 
     switch (type) {
       case "switch":
@@ -1624,9 +1650,13 @@
         return battle.sides.p2.name + " sent out " + nameOf(a) + "!";
       }
       case "detailschange":
+        // The engine sends a distinct species ID (e.g. Charizard-Gmax)
+        // immediately after its Dynamax growth event. Screen.setSprite
+        // resolves that ID to the dedicated front/back G-Max PNG.
         v.species = b;
         v.form = "";
         renderSide(pos);
+        if (el.sides[pos]) el.sides[pos].sprite.classList.toggle("gigantamax", /-Gmax$/.test(b));
         return null;
       case "move": {
         hitNotes = []; hitSound = null; heldAfterHit = [];
@@ -1642,14 +1672,25 @@
         if (b === "Fly") {
           const setUp = battle.events[cursor] && battle.events[cursor][0] === "-prepare" && battle.events[cursor][1] === a;
           const aim = (aims && aims[0]) || opposite(pos);
-          return async () => { await message(text, 400); if (setUp) await flyUp(pos); else await flyAttack(pos, battle.doubles ? aim : otherSide(side), lands); };
+          return async () => { await message(text); if (setUp) await flyUp(pos); else await flyAttack(pos, battle.doubles ? aim : otherSide(side), lands); };
         }
-        if (b === "Transform") return async () => { el.sides[pos].sprite.classList.remove("flying"); await message(text, 400); };
-        el.sides[pos].sprite.classList.remove("flying");
+        if (b === "Transform") return async () => { outOfSight(pos, false); await message(text); };
+        // (Dig, Dive and the like: the first turn's animation takes the user out of sight, and it stays
+        // out of sight until it strikes; the strike's animation brings it back.)
+        const charging = !!(battle.events[cursor] && battle.events[cursor][0] === "-prepare" && battle.events[cursor][1] === a);
+        // (Sky Drop: the Pokémon it takes up, "-prepare"'s, is out of sight with it, and comes down with it.)
+        const taken = b === "Sky Drop" ? posOf(charging ? battle.events[cursor][3] : ev[3]) : null;
         if (b === "Substitute" && lands) madeSub = pos;
         return async () => {
-          await message(text, 400);
+          await message(text);
+          outOfSight(pos, false);
+          if (taken && !charging) outOfSight(taken, false);
           if (b === "Magnitude" || !lands) return;
+          if (charging) {
+            await animateMove(pos, b, taken ? [taken] : aims, true);
+            if (GOES_AWAY.has(b)) { outOfSight(pos, true); if (taken) outOfSight(taken, true); }
+            return;
+          }
           // (Behind a Substitute: it comes out for its move and goes back
           // behind the doll after, as in FireRed.)
           const behind = v.substitute && !subSwapped[pos];
@@ -1664,7 +1705,7 @@
       }
       case "-magnitude": {
         const lands = moveLands(), aims = lastAims;
-        return async () => { await message("Magnitude " + b + "!", 400); if (lands) await animateMove(pos, "Magnitude", aims); };
+        return async () => { await message("Magnitude " + b + "!"); if (lands) await animateMove(pos, "Magnitude", aims); };
       }
       case "-notarget": return "But there was no target…";
       case "-withdraw": return null;   // (the switch that follows calls it back)
@@ -1783,6 +1824,7 @@
         v.status = "";
         renderSide(pos);
         return fill(lookup(STATUS_CURE, b, "{who} was cured!"), a);
+      case "-statlimit": return fill("{who}'s " + (STAT_NAMES[b] || b) + " can't go any " + c + "!", a);
       case "-boost":
       case "-unboost": {
         const stat = STAT_NAMES[b] || b;
@@ -1870,6 +1912,10 @@
         return text;
       }
       case "-activate":
+        if (effectId(b) === "gravity") {
+          outOfSight(pos, false);
+          return nameOf(a) + " was pulled down by gravity!";
+        }
         if (effectId(b) === "naturepower") return "Nature Power turned into " + c + "!";
         // (Commander: Tatsugiri disappears into Dondozo's mouth.)
         if (effectId(b) === "commander" && view[pos]) {
@@ -1940,19 +1986,55 @@
           await message(fill("{who} terastallized into the " + b + " type!", a));
         };
       }
-      // Dynamax (Sword and Shield): the picture grows, red-lit, for three turns.
+      // pokeemerald-expansion: gBattleAnimGeneral_DynamaxGrowth
+      // (B_ANIM_DYNAMAX_GROWTH in its general animation table).
+      // Use the imported GBA animation script/tiles/palette/sound renderer
+      // rather than substituting a generic Mega Evolution effect.
       case "-dynamax": {
         const verb = b === "Gmax" ? "Gigantamaxed" : b === "Eternamax" ? "Eternamaxed" : "Dynamaxed";
         return async () => {
+          const sprite = el.sides[pos].sprite;
+          // Prime the distinct G-Max sprite in the browser cache before the
+          // expansion animation finishes. The following detailschange event
+          // swaps the actual image without a base-form flash.
+          const change = battle.events.slice(cursor).find(e => e[0] === "detailschange" && e[1] === a);
+          const species = change && change[2];
+          if (species && /-Gmax$/.test(species)) {
+            const art = new Image();
+            art.src = window.Screen.spriteUrl(species, "", side === "p1", !!v.shiny);
+            if (art.decode) art.decode().catch(() => {});
+          }
           await message(fill("{who} " + verb + "!", a));
-          el.sides[pos].sprite.classList.add("dynamax");
+          // The script handles the expansion's growth visuals while the
+          // CSS class maintains the enlarged, red-lit battle sprite afterward.
+          const played = await tableAnim("general", "DYNAMAX_GROWTH", pos);
+          if (played === false && sceneOn()) {
+            // Old exports can omit this general script: retain readable
+            // growth motion without breaking the battle in that case.
+            await sprite.animate([
+              { transform: "scale(1)", filter: "brightness(1)" },
+              { transform: "scale(1.18)", filter: "brightness(1.5) sepia(1) saturate(5) hue-rotate(310deg)" },
+              { transform: "scale(1)", filter: "brightness(1)" }
+            ], { duration: 500, easing: "ease-out" }).finished;
+          }
+          sprite.classList.add("dynamax");
         };
       }
       case "-dynamaxhp": setHp(a, b); return null;
       case "-dynamaxend":
-        el.sides[pos].sprite.classList.remove("dynamax");
-        setHp(a, b);
-        return fill("{who} returned to its normal size!", a);
+        return async () => {
+          const sprite = el.sides[pos].sprite;
+          if (sceneOn() && sprite.classList.contains("dynamax")) {
+            await sprite.animate([
+              { transform: "scale(1)", opacity: 1 },
+              { transform: "scale(0.86)", opacity: 0.75 },
+              { transform: "scale(1)", opacity: 1 }
+            ], { duration: 300, easing: "ease-in-out" }).finished;
+          }
+          sprite.classList.remove("dynamax", "gigantamax");
+          setHp(a, b);
+          await message(fill("{who} returned to its normal size!", a));
+        };
       // Z-Moves (Sun and Moon).
       case "-zpower": return fill("{who} surrounded itself with its Z-Power!", a);
       case "-zbroken": return fill("{who} couldn't fully protect itself and got hurt!", a);
@@ -2107,7 +2189,7 @@
       case "-ghostgetout": return "Ghost: Get out…… Get out……";
       case "-ghostdodge":   // [side, ball]
         return async () => {
-          await message("You threw " + an(ballName(b)) + "!", 700);
+          await message("You threw " + an(ballName(b)) + "!");
           if (!await ballThrow("p2", b, 0, false, 6)) sfx("se_ball_throw");
           await message("It dodged the thrown Ball!\nThis Pokémon can't be caught!");
         };
@@ -2116,22 +2198,21 @@
       case "-ball":   // [side, ball, target, shakes, "caught"|"", (Safari Balls left)]
         return async () => {
           if (ev[6] != null) showSafariBox(+ev[6]);
-          // (The old man throws his: frames 1, 2, 3, back to 0, 24/9/24/9 frames.)
           if (config.oldMan || config.wally) {
-            await message((config.wally ? "Wally" : "The old man") + " used\n" + ballName(b) + "!", 700);
-            const t = trainerEl();
-            (async () => { for (const [f, n] of [[1, 24], [2, 9], [3, 24], [0, 9]]) { t.style.backgroundPositionY = (f * 100 / 3) + "%"; await wait(n * 1000 / 60); } })();
-          } else await message("You threw " + an(ballName(b)) + "!", 700);
+            await message((config.wally ? "Wally" : "The old man") + " used\n" + ballName(b) + "!");
+          } else await message("You threw " + an(ballName(b)) + "!");
+          if (config.oldMan || config.wally || battle.safari) await windUpThrow();
           // (At the foe it's thrown at: a snag in a double battle may be the second.)
-          if (!config.oldMan && !config.wally && await ballThrow(/^p2[b-e]/.test(c || "") ? posOf(c) : "p2", b, +ev[4], ev[5] === "caught")) {
+          const aimed = posOf(c || "p2");
+          if (await ballThrow(aimed, b, +ev[4], ev[5] === "caught")) {
             if (ev[5] !== "caught") await message(BREAK_FREE[+ev[4]] || BREAK_FREE[0]);
             return;
           }
           sfx("se_ball_throw");
           el.ball.src = "assets/sprites/items/ball/" + b.replace(/-ball$/, "") + ".png";
           el.ball.classList.remove("hidden", "shake", "caught");
-          view.p2.inBall = true;
-          renderSide("p2");
+          view[aimed].inBall = true;
+          renderSide(aimed);
           // In it goes (FireRed: SE_BALL_TRADE), then the ball drops and bounces.
           setTimeout(() => sfx("se_ball_trade"), 150);
           setTimeout(() => sfx("se_ball_bounce_1"), 380);
@@ -2146,16 +2227,18 @@
           if (ev[5] === "caught") { el.ball.classList.add("caught"); return; }
           sfx("se_ball_trade");
           el.ball.classList.add("hidden");
-          view.p2.inBall = false;
-          renderSide("p2");
+          view[aimed].inBall = false;
+          renderSide(aimed);
           await message(BREAK_FREE[+ev[4]] || BREAK_FREE[0]);
         };
       case "caught":   // FireRed's catch jingle, then the caught theme
         // (Snagged from its trainer: the jingle, and it's gone from the field; the battle goes on.)
-        if (c === "snag") return async () => {
+        if (c === "snag" || c === "continue") return async () => {
           const jingle = window.GameAudio ? window.GameAudio.fanfare("mus_caught_intro") : null;
-          await message("Gotcha! " + nameOf(a) + " was snagged!");
+          await message("Gotcha! " + nameOf(a) + (c === "snag" ? " was snagged!" : " was caught!"));
+          v.caught = true;
           await jingle;
+          clearCapture();
           el.ball.classList.add("hidden");
           el.ball.classList.remove("caught", "shake");
           v.inBall = false; v.fainted = true; v.hp = 0; v.substitute = false;
@@ -2189,24 +2272,24 @@
       // ----- The Safari Zone (FireRed's battle_message.c) -----
       case "-safaribait":
         // (HGSS's: and how it takes it, src/battle's SafariThrowBait script.)
-        if (b) return async () => {
+        return async () => {
           await message(battle.sides.p1.name + " threw some Bait\nat the " + nameOf(a) + "!");
-          await message(nameOf(a) + (b === "busy" ? " is busy eating!" : " is eating!"));
+          await safariThrow("bait");
+          if (b) await message(nameOf(a) + (b === "busy" ? " is busy eating!" : " is eating!"));
         };
-        return battle.sides.p1.name + " threw some Bait\nat the " + nameOf(a) + "!";
       // (HGSS's Mud, in the Rock's place: angry, or beside itself with anger.)
       case "-safarimud":
         return async () => {
-          await message(battle.sides.p1.name + " threw Mud\nat the " + nameOf(a) + "!", 400);
-          sfx("se_m_rock_throw");
+          await message(battle.sides.p1.name + " threw Mud\nat the " + nameOf(a) + "!");
+          await safariThrow("mud");
           flash("p2");
           await wait(300);
           await message(nameOf(a) + (b === "furious" ? " is beside itself\nwith anger!" : " is angry!"));
         };
       case "-safarirock":
         return async () => {
-          await message(battle.sides.p1.name + " threw a Rock\nat the " + nameOf(a) + "!", 400);
-          sfx("se_m_rock_throw");
+          await message(battle.sides.p1.name + " threw a Rock\nat the " + nameOf(a) + "!");
+          await safariThrow("rock");
           flash("p2");
           await wait(300);
         };
@@ -2217,6 +2300,7 @@
       case "-safaripokeblock":
         return async () => {
           await message(battle.sides.p1.name + " threw a POKéBLOCK\nat the " + nameOf(a) + "!");
+          await safariThrow("block");
           await message(nameOf(a) + (b === "enthralled" ? " is enthralled by\nthe " : b === "ignored" ? " completely ignored\nthe " : " is curious about\nthe ") + (c || "POKéBLOCK") + "!");
         };
       case "-safarinear": return b === "closer" ? battle.sides.p1.name + " crept closer to\n" + nameOf(a) + "!" : battle.sides.p1.name + " can't get any closer!";
@@ -2557,10 +2641,15 @@
         // Ultra Burst or a Z-Move (with the Z-Ring), or Dynamax (with the
         // Dynamax Band); a Z-Move or Dynamax shows the moves it makes.
         const toggled = () => { if (trigger) Object.assign(trigger, { on: mega.on, altOn: !!(mega.alt && mega.alt.on), focus: mega.focus || 0 }); };
-        const kind = active.canMega && config.megaRing && !(dbl && dbl.megaTaken) ? "mega"
+        // In Galar, START should offer Dynamax before Mega Evolution or Z-Moves.
+        // Both mechanics already exist in the battle engine, but the former
+        // ordering hid Dynamax when a Pokémon held an eligible Mega Stone.
+        const canMax = active.canDynamax && config.dynamaxBand && !(dbl && dbl.dynamaxTaken);
+        const kind = config.galarDynamax && canMax ? "dynamax"
+          : active.canMega && config.megaRing && !(dbl && dbl.megaTaken) ? "mega"
           : active.canUltraBurst && config.zRing ? "ultra"
           : active.zMoves && config.zRing && !(dbl && dbl.zTaken) ? "zmove"
-          : active.canDynamax && config.dynamaxBand && !(dbl && dbl.dynamaxTaken) ? "dynamax"
+          : canMax ? "dynamax"
           : active.canTera && config.teraOrb && !(dbl && dbl.teraTaken) ? "tera" : null;
         const shown = kind === "zmove" ? active.zMoves : kind === "dynamax" ? active.maxMoves : null;
         // (This game's own: Mega Evolve and Terastallize, the same turn if you like: two triggers.)
@@ -2616,7 +2705,16 @@
       }
       if (a.action === "bag") {
         if (!config.bag) { await message("Items can't be used now."); continue; }
-        const c = await chooseBag(dbl ? active.teamIndex : undefined); if (c) return c; continue;
+        const c = await chooseBag(dbl ? active.teamIndex : undefined);
+        if (!c) continue;
+        if (dbl && c.type === "ball") {
+          if (dbl.ballTaken) { await message("Only one Poké Ball per turn!"); continue; }
+          if (!active.canCatch) { await message("You can't catch this Pokémon."); continue; }
+          if (active.ballTargets.length > 1) say("Which Pokémon will you catch?");
+          c.target = await chooseTarget(pos, {targets:active.ballTargets});
+          if (c.target == null) continue;
+        }
+        return c;
       }
       if (a.action === "pokemon") {
         if (!req.switches.length) { await message("There's no one else to switch in!"); continue; }
@@ -2857,7 +2955,7 @@
       const canBack = k > 0 && !req.actives[slots[k - 1]].forced && !(prev && prev.type === "item");
       const taken = earlier.filter((c) => c && c.type === "switch").map((c) => c.index);
       const sub = { active: a, slot, team: req.team, switches: (a.switches || []).filter((i) => !taken.includes(i)),
-        doubles: { back: canBack, megaTaken: earlier.some((c) => c && c.mega), zTaken: earlier.some((c) => c && c.zmove),
+        doubles: { back: canBack, ballTaken: earlier.some(c => c?.type === "ball"), megaTaken: earlier.some((c) => c && c.mega), zTaken: earlier.some((c) => c && c.zmove),
           dynamaxTaken: earlier.some((c) => c && c.dynamax), teraTaken: earlier.some((c) => c && c.tera), taken } };
       const c = await chooseAction(sub);
       if (c === "back") { k--; returnItem(choices[slots[k]]); choices[slots[k]] = null; continue; }
@@ -2960,7 +3058,8 @@
     const foeTerrain = el.field.querySelector(".terrain.foe"), playerTerrain = el.field.querySelector(".terrain.player");
     const movers = [];
     if (cfg.trainer) {
-      trainer.style.backgroundImage = "url(assets/sprites/trainers/back/" + cfg.trainer + ".png)";
+      const trainerSrc="assets/sprites/trainers/back/" + cfg.trainer + ".png";
+      trainer.style.backgroundImage = "url("+(cfg.trainer==="player_character"&&window.CharacterStyle?await CharacterStyle.url(trainerSrc,window.Game?.player):trainerSrc)+")";
       trainer.style.backgroundPositionY = "0%";
       trainer.classList.toggle("four", !!cfg.oldMan || !!cfg.wally);   // (his picture has 4 frames, not 5; Wally's too)
       trainer.classList.remove("hidden", "leaving");
@@ -3048,8 +3147,7 @@
       sparkle("p2");
       await pause(350);
       el.sides.p2.info.classList.remove("hidden");
-      // (The old man's: "Wild … appeared!{PAUSE 127}", on by itself.)
-      if (cfg.oldMan) await message("Wild " + mon.name + " appeared!", 127 * 1000 / 60);
+      if (cfg.oldMan) await message("Wild " + mon.name + " appeared!");
       // (A Tera Raid, this game's own: its stars.)
       else if (cfg.raid) await message("The " + cfg.raid + "-star Tera Raid Pokémon,\n" + mon.name + ", appeared!");
       else await message("A wild " + mon.name + " appeared!");
@@ -3169,6 +3267,38 @@
     b.classList.add("hidden");
   }
 
+  // Keep the trainer on the field after releasing the projectile.
+  async function windUpThrow() {
+    const trainer = trainerEl();
+    if (!sceneOn() || trainer.classList.contains("hidden")) return;
+    const four = trainer.classList.contains("four");
+    const poses = four ? [1, 2, 3, 0] : [1, 2, 3, 4, 0];
+    const step = four ? 100 / 3 : 25;
+    trainer.animate(poses.map(f => ({ backgroundPositionY: f * step + "%" })),
+      { duration: four ? 880 : 550, easing: "steps(" + (poses.length - 1) + ", end)" });
+    await wait(four ? 440 : 275);
+  }
+
+  async function safariThrow(kind) {
+    const target = monBox("p2");
+    if (sceneOn() && target) {
+      await windUpThrow();
+      const item = document.createElement("span");
+      item.className = "safari-projectile " + kind;
+      el.field.appendChild(item);
+      const path = Array.from({ length: 25 }, (_, i) => {
+        const t = i / 24;
+        return { left: (32 + (target.cx - 32) * t) / 2.4 + "%",
+          top: (80 + (target.cy - 80) * t - 136 * t * (1 - t)) / 1.12 + "%",
+          transform: "translate(-50%, -50%) rotate(" + 540 * t + "deg)" };
+      });
+      sfx("se_ball_throw");
+      try { await item.animate(path, { duration: 450 }).finished; }
+      finally { item.remove(); }
+    }
+    if (kind === "rock" || kind === "mud") sfx("se_m_rock_throw");
+  }
+
   // A ball thrown at the wild Pokémon, pokeemerald-expansion's animation
   // (ui/battle-anim.js, BallThrow): it flies in an arc, the Pokémon shrinks
   // into it in the ball's colour, it drops and bounces, shakes `shakes`
@@ -3177,19 +3307,18 @@
   // no animation to play (the DOM one below, then).
   // (Once the browser has drawn what's on the page now.)
   const nextPaint = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  let heldCapture = null;
+  function clearCapture() {
+    if (heldCapture) heldCapture.release();
+    heldCapture = null;
+  }
   async function ballThrow(pos, ball, shakes, caught, ballCase) {
     const BA = window.BattleAnim;
     if (!sceneOn() || !BA || !BA.hasAnim("special", "BALL_THROW") || !view[pos] || !view[pos].species) return false;
     const box = monBox(pos);
     if (!box) return false;
     const foe = view[pos];
-    // (The ball that stays once it's caught, loaded before the throw: else the throw's ball goes, and this one only
-    // shows once its picture has come.)
-    if (caught) {
-      el.ball.classList.add("hidden");
-      el.ball.src = ballUrl(ball);
-      try { await el.ball.decode(); } catch (e) { /* (shown when it comes) */ }
-    }
+    clearCapture();
     foe.inBall = true;
     renderSide(pos);
     const o = Object.assign(animOpts("p1", pos), { anim: "special", id: "BALL_THROW", ball, ballCase: ballCase != null ? ballCase : caught ? 4 : Math.min(3, shakes),
@@ -3197,24 +3326,14 @@
     // (A horde's foe: the ball opens 16 over its base line and drops 40 to rest 24 under it, so a base line
     // 22 over the foe's feet has it come to rest just in front of them, as the GBA's does.)
     if (battle.horde && HORDE_LAYOUT[pos]) o.measuredBase = animOrder.map((p) => (p === pos ? HORDE_LAYOUT[pos][1] - HORDE_BALL_BASE : !!(p && HORDE_LAYOUT[p])));
-    await playAnim(o);
-    // (Caught: the ball that stays is drawn, and the screen shows it, before the animation's last frame goes: no gap.)
-    const release = async () => { await nextPaint(); if (o.hold && o.hold.release) o.hold.release(); };
-    if (caught) {
-      // The ball stays shut where it came to rest (the GBA's: 24 under its target's base line).
-      el.ball.style.left = ((box.cx - 8) / 240 * 100).toFixed(2) + "%";
-      el.ball.style.right = "auto";
-      // (A horde's: just in front of where it stood.)
-      const rest = battle.horde && HORDE_LAYOUT[pos] ? HORDE_LAYOUT[pos][1] - HORDE_BALL_BASE + 24 : BA.ballRest(POSITIONS.indexOf(pos), !!battle.doubles);
-      el.ball.style.top = ((rest - 8) / 112 * 100).toFixed(2) + "%";
-      el.ball.classList.remove("hidden", "shake");
-      el.ball.classList.add("caught");
-      await release();
+    const played = await playAnim(o);
+    if (caught && played) {
+      heldCapture = o.hold;
       return true;
     }
     foe.inBall = false;
     renderSide(pos);
-    return true;
+    return played;
   }
 
   // ---------- Recalling ----------
@@ -3356,7 +3475,7 @@
   // caught, but it's not his to keep. Nothing here needs a key.
   // cfg: { mon: { name, species, level, hp, maxhp }, terrain, bagFemale }
   async function oldManTutorial(cfg) {
-    config = Object.assign({ oldMan: true, wild: true }, cfg);
+    config = Object.assign({ oldMan: true, wild: true, p2: { team: [cfg.mon] } }, cfg);
     partyOrder = null;
     const mon = cfg.mon;
     battle = { wild: true, doubles: false, events: [], sides: { p1: { tag: false, pokemon: [] }, p2: { pokemon: [mon] } } };
@@ -3401,6 +3520,7 @@
     await jingle;
     await wait(500);
     hbStop();
+    clearCapture();
     el.ball.classList.add("hidden");
     trainerEl().classList.remove("four");
     config = null;
@@ -3467,6 +3587,8 @@
     }
     if (boss) {
       for (let i = 0; i < config.raid; i++) drawStar(g, P.x + P.w - 10 - 9 * i, P.y + 3);
+      // (Its kind caught before: the healthbox's Poké Ball, left of the stars, as a wild Pokémon's box shows it.)
+      if (d.caught && hbBar.complete) hbTile(g, hbBar, 70, P.x + P.w - 10 - 9 * config.raid - 10, P.y + 3);
       raidBar(g, P.x + 6, P.y + 17, P.w - 12, Math.max(0, b.hp / (b.maxhp || 1)));
     }
     (raidAllies || []).forEach((m, i) => {
@@ -3636,6 +3758,7 @@
     else if (battle.winner === "p2") outcome = "lost";
     else outcome = "draw";
     hbStop();
+    clearCapture();
     raidAlliesPanel(null);
     const record = recording;
     recording = null;

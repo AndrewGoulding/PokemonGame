@@ -1,0 +1,170 @@
+// Lead vocals transcribed from the bundled takes. Times are absolute seconds
+// on the recording, including its intro. Each space or | starts a timed part.
+// The last time is the end of the sustained sound, before the next breath.
+window.KARAOKE_LYRICS=(()=>{
+  "use strict";
+  function lines(rows){
+    return rows.map(([text,...times])=>{
+      const parts=text.match(/[^ |]+ ?/g);
+      if(parts.length+1!==times.length)throw Error("Check lyric timing for "+text);
+      return {start:times[0],end:times.at(-1),text:parts.join(""),
+        words:parts.map((text,i)=>({text,t:times[i],end:times[i+1]}))};
+    });
+  }
+  const baka=lines([
+    ["Baka mi|tai",13.26,13.74,14.08,14.56],
+    ["Kodomo na no ne",15.78,16.66,16.99,17.36,17.8],
+    ["Yume wo",19.74,20.32,20.74],
+    ["Otte kizu|tsuite",21.46,22.56,23.31,24.3],
+    ["Uso ga",26.28,26.79,27.46],
+    ["Heta na kuse ni",28.72,29.53,30.02,31.03,31.64],
+    ["Wara|enai",32.78,33.26,33.94],
+    ["Egao mi|seta",34.4,36.02,36.46,37.28],
+    ["I love you mo",39.7,40.12,40.52,41.02,41.5],
+    ["Roku ni iwa|nai",42.04,42.87,43.73,44.29,44.78],
+    ["Kuchi|beta de",46.2,46.78,47.41,47.76],
+    ["Honma ni bukiyou",47.76,48.64,49.03,50.28],
+    ["Na no ni",52.56,53.08,53.45,53.9],
+    ["Na no ni dou|shite",54.58,54.94,55.35,55.82,56.98,57.78],
+    ["Sayo|nara wa",58.74,59.3,59.83,60.24],
+    ["I|eta no",61.18,61.96,62.76,64.12],
+    ["Dame da ne",64.68,65.27,65.69,66.18],
+    ["Dame yo dame na no yo",66.78,67.53,68.11,68.67,69.07,69.45,69.94],
+    ["Anta ga",71.26,71.98,72.56],
+    ["Suki de suki sugi|te",73.22,73.84,74.48,75.27,75.92,76.62],
+    ["Dore dake",77.7,78.27,79.04],
+    ["Tsuyoi osake demo",79.84,81.1,82.45,83.92],
+    ["Yuga|manai",84.66,85.14,85.98],
+    ["Omoide ga",87.9,88.82,89.26],
+    ["Baka mitai",90.62,91.04,91.74]
+  ]);
+  const rouge=lines([
+    ["Sou",33.04,34.06],
+    ["Yasu|mono yo",35.1,35.91,36.96,37.78],
+    ["Plastic sei no",39.36,40.66,41.16,41.56],
+    ["Mo|roi onna",41.92,42.66,43.59,45.06],
+    ["Fake de",46.3,47.23,47.88],
+    ["Ki|kaza|tta",49.06,49.89,50.68,51.98],
+    ["Cosmetic dayo|ri no",53.2,54.56,55.84,56.36,56.86],
+    ["Baby face",56.86,57.88,59.28],
+    ["Otoko mo",59.94,61.5,62.46],
+    ["Koi mo kako mo",62.96,63.83,64.3,65.28,66.16],
+    ["Chiri|gami no you ni",67.32,67.95,68.64,69.06,69.62,70.02],
+    ["Sute|te yaru",70.44,71.29,71.82,73.02],
+    ["Obie|teru",73.9,75.2,76.6],
+    ["Kuchi|biru wo",77.36,78.18,79.26,80.22],
+    ["Akai rouge de kaku|shita",81.24,82.72,83.88,84.48,85.35,86.8],
+    ["Yoku no neon ni",88.88,89.36,89.75,90.9,91.72],
+    ["Yogoreteku my heart",92.34,93.42,93.86,95.18],
+    ["You|shokugyo no you ni",95.56,96.18,97.18,97.54,98.12,98.76],
+    ["Yami wo oyogu wa",99.02,99.94,100.27,101.4,102.36],
+    ["Niai haji|meta",102.76,103.56,104.19,105.96],
+    ["Hari|bote no ishou",106.17,106.88,107.52,107.91,109.16],
+    ["Kinu|zureta hada ni",109.74,110.26,110.89,111.73,112.64],
+    ["Shimiru rouge of love",112.9,113.91,114.45,114.79,116.74]
+  ]);
+  const cinderella=lines([
+    ["Sunao ni I love you",5.82,6.54,6.8,7.21,7.62,8.04],
+    ["Todoke|you kitto you love me",8.16,8.93,9.44,10.02,10.42,10.8,11.22],
+    ["Tsutawaru sa kimi ni niau",11.36,12.19,12.5,13.04,13.38,14.53],
+    ["Garasu no kutsu wo saga|sou",14.53,15.34,16.1,16.73,17.03,17.66,18.5],
+    ["Futari de step and go",18.58,19.29,19.58,19.99,20.43,20.94],
+    ["Itsu made mo",21,21.49,21.98,22.32],
+    ["Shin'ya juu|niji wo sugi|tatte",22.32,23.02,23.39,23.87,24.16,24.75,25.25],
+    ["Bokura no love magic wa",25.25,26.01,26.5,27.26,28.08,28.62],
+    ["Toke wa shi|nai",28.96,29.75,30.17,30.83,32.24],
+    ["Oide meshi|mase ohime|sama",32.78,33.89,34.57,35.38,36.58,37.5],
+    ["Doku no ringo wo",37.9,38.76,39.14,40.12,40.7],
+    ["Tabete nemu|tchai sou na",41.14,42.1,42.88,43.56,44.38,45.16],
+    ["Sunao sugiru kimi ga",45.58,46.82,47.78,48.41,49.12],
+    ["Totemo ito|shii",49.58,50.78,51.5,53.02],
+    ["Atari|mae equal",54.78,55.96,56.78,57.6],
+    ["Takara|mono sa",57.96,59.08,60.16,60.74],
+    ["Chikyuu wa mawa|ri",61.14,62.41,62.94,63.55,63.94],
+    ["Hi wa nobo|ri",64.32,64.79,65.14,66.01,66.46],
+    ["Kimi wa ho|ho|e|mu",66.56,67.64,68.28,69.08,69.85,70.69,72.06],
+    ["Sunao ni I love you",72.92,73.7,74,74.4,74.79,75.22],
+    ["Todoke|you kitto you love me",75.36,76.13,76.64,77.22,77.62,78,78.4],
+    ["Tsutawaru sa kimi ni niau",78.54,79.39,79.76,80.22,80.58,81.73],
+    ["Garasu no kutsu wo saga|sou",81.73,82.54,83.34,83.93,84.23,84.86,85.52],
+    ["Futari de step and go",85.78,86.49,86.78,87.19,87.63,88.3],
+    ["Itsu made mo",88.38,88.72,89.18,89.52],
+    ["Shin'ya juu|niji wo sugi|tatte",89.52,90.22,90.59,91.07,91.4,91.95,92.42],
+    ["Kimi wa boku no itoshii",92.42,92.99,93.35,94.08,94.56,95.8],
+    ["Nijuu|yo|jikan Cin|de|rel|la",96.14,96.79,97.1,98.3,98.74,99.13,99.55,102.34],
+    ["Hey! Hey! Hey!",102.76,103.34,103.94,104.62]
+  ]);
+  const mermaid=lines([
+    ["Darling, oki|niiri no",19.48,20.94,21.48,22.55,23],
+    ["Seventeen's love song",23.54,24.68,25.84,26.9],
+    ["So sweet, phrase ga heart wo",27.22,27.64,28.36,29.18,29.48,30.24,30.66],
+    ["Iji|meru no",30.92,31.59,32.34,33.4],
+    ["Mimi ni naji|nde kita",34.54,35.37,35.94,36.7,37.12,37.96],
+    ["Itsumo no rusu|den de",38.3,39.01,39.31,40.41,40.86,41.28],
+    ["Telephone card mo ai mo",42,43.17,43.99,44.42,44.96,45.42],
+    ["Kezu|rareru wa",45.68,46.28,47.07,48.46],
+    ["Pocket bell ni",49.38,50.48,51.26,52.46],
+    ["Ano hi kure|ta",53.08,53.72,54.39,54.92,56.08],
+    ["One four one zero six",56.7,57.22,57.86,58.21,58.78,59.88],
+    ["Ai|shite|ru",59.96,60.53,61.13,62.82],
+    ["Anata nashi ja nore|nai no",64.84,65.44,66.01,67.08,67.68,68.25,69.02],
+    ["Sama ni nara|nai no",69.22,69.96,70.78,71.46,71.96,72.7],
+    ["Mou inai, lonely night",72.84,73.68,74.66,75.52,75.99],
+    ["Joke ni sura nara|nai no",76,76.65,77.05,78.16,78.9,79.47,80.06],
+    ["Nido to nara|nai no",80.24,80.84,81.86,82.47,83.03,83.64],
+    ["Futari wo tsunagu oto",84,85.25,85.66,86.86,87.6],
+    ["Cry, cry, setsuna no umi",87.61,88.08,88.62,89.36,89.81,91.1],
+    ["Cry, cry, oyogu you ni odore",91.36,91.8,92.28,93,93.37,93.76,94.82],
+    ["Heart|break Mer|maid",94.96,95.5,95.96,96.42,96.96]
+  ]);
+  const sunshine=lines([
+    ["Manatsu no tsuyoi hizashi ni",16.58,17.43,17.77,18.93,19.94,20.98],
+    ["Makezu oto|ranai",22.78,23.82,24.61,25.38],
+    ["Atsui mana|zashi de",25.94,26.91,27.47,28.08,28.62],
+    ["Heart ga hiyake suru",29.02,29.81,30.17,31.12,31.64],
+    ["Kono hi, kono natsu",31.74,32.52,33.19,33.92,34.78],
+    ["Every one memory ni watashi remember",35.24,35.86,36.17,37.54,37.79,38.56,39.94],
+    ["Ai bikini",41.06,41.79,43.44],
+    ["Koi boogie woogie",44.1,44.73,45.49,46.26],
+    ["Shy na boys datte",47.08,47.87,48.3,49.39,50.23],
+    ["Hashagu you na",50.23,51.21,51.75,53.1],
+    ["Love sur|fin'",53.4,54.18,54.98,56.7],
+    ["Ichi, ni, sun|shine!",58.08,58.56,59.02,59.52,60.62],
+    ["Shine, shine, sun|shine!",61.02,61.68,62.14,62.68,63.74],
+    ["Beach ni kaga|yaku",64.66,65.35,65.74,66.4,67.06],
+    ["Taiyou ni nari|tai",67.18,68.48,68.88,69.52,70.26],
+    ["Ichi, ni, sun|shine!",70.48,70.96,71.42,71.92,73.02],
+    ["Whoa, shine, shine, sun|shine!",73.04,73.51,74.07,74.57,75.07,76.04],
+    ["Tokimeki toma|ranai natsu",76.16,77.35,78.04,79.08,81.42]
+  ]);
+  // Same lead, different phrasing. Each row pairs Kiryu's and Nishiki's cues.
+  const judgement=[
+    ["Rail kara hazu|re|ta",[13.26,14.39,15.16,15.99,16.56,18.44],[13.26,14.34,15.12,15.97,16.53,18.92]],
+    ["Furyou|hin no",[19.44,20.56,21.51,22.04],[19.36,20.59,21.47,22.01]],
+    ["Nora|inu sa",[22.04,23.08,24.22,25.06],[22.01,23.04,24.26,25.18]],
+    ["Dakedo kan|tan ni wa",[25.58,26.78,27.53,28.3,28.88,30.18],[25.58,26.71,27.51,28.29,28.87,30.52]],
+    ["Tail wa fura|nai ze",[30.88,32.38,32.93,33.68,34.38,35.86],[30.94,32.42,32.84,33.61,34.34,36.18]],
+    ["Yes man ni",[38.8,39.54,40.27,41.18],[38.72,39.44,40.24,41.48]],
+    ["Nari|sobi|reta",[41.74,42.38,43.08,44.36],[41.66,42.42,43.05,44.33]],
+    ["Whoa, whoa, whoa!",[44.36,45.51,47.26,48.82],[44.33,45.47,47.22,48.78]],
+    ["We are bad boys",[48.82,49.16,49.57,50.44,51.4],[48.78,49.12,49.53,50.4,51.36]],
+    ["Waru ni noko|sa|reta",[51.4,52.05,52.46,53.58,54.46,55.56],[51.36,52.09,52.48,53.55,54.44,55.62]],
+    ["No to iu na no",[55.74,56.86,57.35,58.13,59.02,59.94],[55.73,56.82,57.34,58.1,59.04,60.06]],
+    ["Justice wo",[60.1,61.44,61.92],[60.14,61.44,61.89]],
+    ["Break|ing the law",[61.92,62.42,63,63.43,64.54],[61.89,62.43,63.02,63.45,64.6]],
+    ["Break|ing the world",[64.84,65.52,66.07,66.54,67.79],[64.79,65.46,66.02,66.5,67.74]],
+    ["Kowa|se!",[67.79,68.64,71.34],[67.74,68.6,71.29]],
+    ["Kiri|sake tender|ness wo",[71.34,71.86,72.38,73.28,73.76,74.16],[71.29,71.8,72.34,73.23,73.71,74.09]],
+    ["Break|ing the rule",[74.16,74.75,75.27,75.71,77.14],[74.09,74.65,75.23,75.68,77.18]],
+    ["Roppou zen|sho ja",[77.32,78.62,79.36,79.96,80.31],[77.26,78.58,79.33,79.94,80.29]],
+    ["Shiba|re|nai",[80.31,81.06,81.61,83.4],[80.29,81.04,81.59,83.39]],
+    ["Han|ran bunshi sa",[83.46,84.02,84.55,85.56,86.3],[83.41,83.97,84.56,85.53,86.34]],
+    ["Furi|age|ta",[86.68,87.51,88.34,89.28],[86.64,87.47,88.29,89.46]],
+    ["Nigiri kobushi ga",[89.5,90.9,91.92,92.34],[89.56,90.92,91.9,92.29]],
+    ["Ore|tachi no",[92.34,93.04,93.83,94.32],[92.29,93.02,93.79,94.32]],
+    ["Judge|ment!",[94.72,95.46,96.86],[94.74,95.43,96.7]]
+  ];
+  return {baka,rouge,mermaid,sunshine,"cinderella-solo":cinderella,
+    "judgement-kiryu":lines(judgement.map(([text,t])=>[text,...t])),
+    "judgement-nishiki":lines(judgement.map(([text,,t])=>[text,...t]))};
+})();

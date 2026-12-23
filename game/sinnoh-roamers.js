@@ -1,7 +1,7 @@
 // Source route graph; old roaming identities/HP/status stay in their existing records.
 (function(){
  'use strict';
- const graph=()=>PLATINUM_DATA.roaming,active=p=>{const q=(p.flags.sinnoh||{}).sidequests||{};return[...(q.mespritRoaming&&!q.mespritCaught?['Mesprit']:[]),...SinnohLegends.activeSpecies(p)];},state=p=>{const s=Sinnoh.state(p);return s.tracker||(s.tracker={locations:{}});},pick=(xs,rng)=>xs[Math.floor(rng()*xs.length)];
+ const graph=()=>PLATINUM_DATA.roaming,active=p=>SinnohLegends.activeSpecies(p),state=p=>{const s=Sinnoh.state(p);return s.tracker||(s.tracker={locations:{}});},pick=(xs,rng)=>xs[Math.floor(rng()*xs.length)];
  function ensure(p){const list=active(p);if(!list.length&&!p.flags.sinnoh?.tracker)return null;const s=state(p),keys=Object.keys(graph());s.locations=s.locations||{};for(const sp of list)if(!graph()[s.locations[sp]]){const seed=((p.trainerId>>>0)+[...sp].reduce((n,c)=>n+c.charCodeAt(0),0)*7919)>>>0;s.locations[sp]=keys[seed%keys.length];}for(const sp of Object.keys(s.locations))if(!list.includes(sp))delete s.locations[sp];return s;}
  function eligible(map){return Object.values(graph()).some(n=>n.map===map);}
  function move(p,sp,rng=Math.random,random=false,avoidMap=null){const s=ensure(p);if(!s||!s.locations[sp])return;const old=s.locations[sp],node=graph()[old],all=Object.keys(graph()),near=node.nearby;let candidates=(random||rng()<1/16?all:near).filter(k=>k!==old&&graph()[k].map!==s.previousMap&&graph()[k].map!==avoidMap);if(!candidates.length)candidates=all.filter(k=>k!==old);s.locations[sp]=pick(candidates,rng);}

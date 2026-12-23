@@ -303,27 +303,48 @@
   // A Pokémon from the map's slots (and its level): the grass's, or `table`'s
   // (the water's, the rocks').
   // (A table can have its own slot weights: Johto's Rock Smash, 90 and 10.)
+  function landTable(m, player = window.Game?.player) {
+    const at = player?.location;
+    const zone = m.platinumWildZones && at && at.map === m.name && m.platinumWildZones.find(z => (z.minX==null||at.x>=z.minX)&&(z.maxX==null||at.x<=z.maxX)&&(z.minY==null||at.y>=z.minY)&&(z.maxY==null||at.y<=z.maxY));
+    const adapted = m.region === "sinnoh" && player && window.SinnohCompletion ? SinnohCompletion.turnback(player,m.name) : m.region==="unova"&&player&&window.Unova?Unova.landTable(player,m.name):null;
+    return adapted || (zone && zone.wild) || m.wild;
+  }
   function pickWild(m, rng, table) {
-    const at = window.Game && window.Game.player && window.Game.player.location;
-    const zone = !table && m.platinumWildZones && at && at.map === m.name && m.platinumWildZones.find(z => (z.minX==null||at.x>=z.minX)&&(z.maxX==null||at.x<=z.maxX)&&(z.minY==null||at.y>=z.minY)&&(z.maxY==null||at.y<=z.maxY));
-    const adapted = !table && m.region === "sinnoh" && window.Game && Game.player && window.SinnohCompletion ? SinnohCompletion.turnback(Game.player,m.name) : !table&&m.region==="unova"&&window.Game&&Game.player&&window.Unova?Unova.landTable(Game.player,m.name):null;
-    const t = table || adapted || (zone && zone.wild) || m.wild, weights = t.weights || (table ? WATER_SLOT_WEIGHTS : LAND_SLOT_WEIGHTS);
+    const t = table || landTable(m), weights = t.weights || (table ? WATER_SLOT_WEIGHTS : LAND_SLOT_WEIGHTS);
     let roll = Math.floor(rng() * 100), slot = 0;
     while (slot < weights.length - 1 && roll >= weights[slot]) roll -= weights[slot++];
+    const species = slotSpecies(m, t, slot, !!table, rng);
+    if (!species) return null;
+    const s = slotLevels(t.slots[slot], species);
+    return { species, level: s.min + Math.floor(rng() * (s.max - s.min + 1)), slot, ...(t.unovaDark?{unovaDark:true}:{}) };
+  }
+
+  // Route 41 stores separate level ranges for the two Johto versions.
+  function slotLevels(slot, species) {
+    const version = species === slot.alt ? "SOULSILVER" : "HEARTGOLD";
+    return {min:slot.min?.[version] ?? slot.min, max:slot.max?.[version] ?? slot.max};
+  }
+
+  // Without a random source, list every possible species for the detector.
+  function slotSpecies(m, t, slot, water, rng) {
     const s = t.slots[slot];
-    if (!s || !s.species) return null;
+    if (!s || !s.species) return rng ? null : [];
     // A slot where LeafGreen differs from FireRed (or, in Johto, SoulSilver from
     // HeartGold): either version's Pokémon, as likely as each other.
     // (Johto's slots that HGSS fills by the time of day: any of its morning's,
     // day's and night's Pokémon, this game having no clock for encounters.)
-    const alt = s.alt && rng() < 0.5;
-    const kinds = (alt ? [s.alt, s.altMorning, s.altNight] : [s.species, s.morning, s.night]).filter((k, i, all) => k && all.indexOf(k) === i);
+    const alt = s.alt && rng && rng() < 0.5;
+    const pool = alt ? [s.alt, s.altMorning, s.altNight] : [s.species, s.morning, s.night];
+    if (!rng && s.alt) pool.push(s.alt, s.altMorning, s.altNight);
+    const kinds = [...new Set(pool.filter(Boolean))];
     const time = m.region === "sinnoh" && window.Player ? Player.gameTime().timeOfDay : null;
-    let species = time ? (time === "morning" ? s.morning : time === "night" ? s.night : s.species) || s.species : kinds.length > 1 ? kinds[Math.floor(rng() * kinds.length)] : kinds[0];
-    if (m.region==="sinnoh" && window.Game && window.Game.player && window.SinnohServices && (!table || t.slots.length===12)) species=SinnohServices.swarmFor(window.Game.player,m.name,slot)||species;
-    if(m.region==="sinnoh"&&window.Game&&window.Game.player&&window.SinnohOptional&&(!table||t.slots.length===12))species=SinnohOptional.dualSlot(window.Game.player,m.name,slot)||species;
-    // (`slot`: which one, for Tanoby's Unown, whose letter goes by it.)
-    return { species, level: s.min + Math.floor(rng() * (s.max - s.min + 1)), slot, ...(t.unovaDark?{unovaDark:true}:{}) };
+    const timed = (time === "morning" ? s.morning : time === "night" ? s.night : s.species) || s.species;
+    const pick = time ? timed : rng && kinds.length > 1 ? kinds[Math.floor(rng() * kinds.length)] : kinds[0];
+    if (m.region === "sinnoh" && window.Game?.player && (!water || t.slots.length === 12)) {
+      const special = window.SinnohOptional?.dualSlot(Game.player,m.name,slot) || window.SinnohServices?.swarmFor(Game.player,m.name,slot);
+      if (special) return rng ? special : [special];
+    }
+    return rng ? pick : time ? [timed] : kinds;
   }
 
   // Fishing (FireRed's ChooseWildMonIndex_Fishing): the Old Rod's slots 0-1
@@ -337,26 +358,27 @@
   // (Johto's maps, from HeartGold and SoulSilver, have Gen 4's rods instead:
   // `rods`, five slots each, 40/40/15/4/1.)
   const GEN4_ROD_WEIGHTS = [40, 40, 15, 4, 1];
-  // `weights` (optional) replaces the rod's slot percentages, in order.
-  function fishingEncounter(mapName, rodId, rng, weights) {
-    rng = rng || Math.random;
-    const t = map(mapName).fishing;
-    const slots = ROD_SLOTS[rodId] && (weights ? ROD_SLOTS[rodId].map(([slot], i) => [slot, weights[i]]) : ROD_SLOTS[rodId]);
-    if (t && t.rods) {
-      const r = t.rods[rodId], w = weights || (r && r.weights) || GEN4_ROD_WEIGHTS;
-      if (!r) return null;
-      let roll = Math.floor(rng() * 100), k = 0;
-      while (k < w.length - 1 && roll >= w[k]) roll -= w[k++];
-      const s = r.slots[k];
-      return s && s.species ? { species: s.alt && rng() < 0.5 ? s.alt : s.species, level: s.min + Math.floor(rng() * (s.max - s.min + 1)), slot: k } : null;
+  function fishingSlots(t, rod, weights) {
+    if (!t || !ROD_SLOTS[rod]) return [];
+    if (t.rods) {
+      const r = t.rods[rod];
+      return (r?.slots || []).map((entry, slot) => ({
+        entry, slot, weight: weights?.[slot] ?? r.weights?.[slot] ?? entry.chance ?? GEN4_ROD_WEIGHTS[slot] ?? 1
+      })).filter(s => s.entry.species);
     }
-    if (!t || !slots) return null;
-    let roll = Math.floor(rng() * 100), k = 0;
-    while (k < slots.length - 1 && roll >= slots[k][1]) roll -= slots[k++][1];
-    const slot = slots[k][0], s = t.slots[slot];
-    if (!s || !s.species) return null;
-    const species = s.alt && rng() < 0.5 ? s.alt : s.species;
-    return { species, level: s.min + Math.floor(rng() * (s.max - s.min + 1)), slot };
+    return ROD_SLOTS[rod].map(([slot, weight], i) => ({
+      entry: t.slots[slot], slot, weight: weights?.[i] ?? weight
+    })).filter(s => s.entry?.species);
+  }
+  function fishingEncounter(mapName, rodId, rng = Math.random, weights) {
+    const slots = fishingSlots(map(mapName).fishing, rodId, weights);
+    if (!slots.length) return null;
+    let roll = rng() * slots.reduce((n, s) => n + s.weight, 0), k = 0;
+    while (k < slots.length - 1 && roll >= slots[k].weight) roll -= slots[k++].weight;
+    const {entry, slot} = slots[k];
+    const species = entry.alt && rng() < 0.5 ? entry.alt : entry.species;
+    const {min, max} = slotLevels(entry, species);
+    return {species, level: min + Math.floor(rng() * (max - min + 1)), slot};
   }
 
   // FireRed's check for a step (src/wild_encounter.c TryStandardWildEncounter),
@@ -410,15 +432,15 @@
   // steps (a breadth-first search over step(): no ledges, warps or other
   // maps; `occupied(map, x, y)` for tiles people stand on). -> a Map of
   // "x,y" -> { x, y, dist, prev ("x,y" of the tile before, or null) }.
-  function walkable(pos, occupied, maxDist) {
+  function walkable(pos, occupied, maxDist, opts) {
     const seen = new Map([[pos.x + "," + pos.y, { x: pos.x, y: pos.y, dist: 0, prev: null }]]);
     const queue = [seen.get(pos.x + "," + pos.y)];
     while (queue.length) {
       const t = queue.shift();
       if (t.dist >= maxDist) continue;
       for (const dir of ["up", "down", "left", "right"]) {
-        const r = step({ map: pos.map, x: t.x, y: t.y }, dir, occupied);
-        if (!r.ok || r.jump || r.warp || r.map !== pos.map) continue;
+        const r = step({ map: pos.map, x: t.x, y: t.y }, dir, occupied, opts);
+        if (!r.ok || r.jump || r.warp || r.dismount || r.map !== pos.map) continue;
         const key = r.x + "," + r.y;
         if (seen.has(key)) continue;
         const n = { x: r.x, y: r.y, dist: t.dist + 1, prev: t.x + "," + t.y };
@@ -441,7 +463,7 @@
   window.World = {
     walkable, pathBack,
     DIRS, OPPOSITE, MB, map, connectionOrigin, blockAt, warpAt, warpTarget, setDynamicWarp, step, facingWater, isSurfable, climbable,
-    isPullDown, slopeMove, currentDir, currentStep, CURRENT_SPEED, signAt, triggersAt, isGrass, wildEncounter, stepEncounter, pickWild, LAND_SLOT_WEIGHTS, WATER_SLOT_WEIGHTS,
-    canFish, fishingEncounter, ROD_SLOTS
+    isPullDown, slopeMove, currentDir, currentStep, CURRENT_SPEED, signAt, triggersAt, isGrass, wildEncounter, stepEncounter, pickWild, landTable, slotSpecies, slotLevels, LAND_SLOT_WEIGHTS, WATER_SLOT_WEIGHTS,
+    canFish, fishingSlots, fishingEncounter, ROD_SLOTS
   };
 })();

@@ -2,15 +2,26 @@
 (function(){
  "use strict";
  const D=()=>PLATINUM_DATA.legends;
- function state(p){const s=Sinnoh.state(p);return s.legends||(s.legends={});}
+ function state(p){
+   const s=Sinnoh.state(p),ls=s.legends||(s.legends={});
+   // Older saves stored Fullmoon Island progress in the roaming record.
+   const old=ls.roamers?.Cresselia;
+   if(old){
+     const encounters=ls.encounters||(ls.encounters={});
+     encounters.Cresselia ||= {caught:!!old.caught,defeated:!!old.defeated};
+     if(old.released){ls.nightmare=true;ls.lunarWingReady=true;}
+     delete ls.roamers.Cresselia;
+   }
+   return ls;
+ }
  function peek(p){return(p.flags.sinnoh||{}).legends||{};}
  function nationalSeen(p){const seen=new Set(p.pokedex.seen.map(Party.speciesName));return D().regionalDex.filter(sp=>seen.has(Party.speciesName(sp))).length;}
- function activeSpecies(p){return Object.entries(peek(p).roamers||{}).filter(([,r])=>r.active&&!r.caught).map(([sp])=>sp);}
+ function activeSpecies(p){return Object.entries(peek(p).roamers||{}).filter(([sp,r])=>r.active&&!r.caught&&!["Articuno","Zapdos","Moltres","Cresselia","Mesprit"].includes(sp)).map(([sp])=>sp);}
  function release(p,sp){const s=state(p),rs=s.roamers||(s.roamers={});if(rs[sp]&&rs[sp].released)return false;const d=D().encounters[sp];rs[sp]={released:true,active:true,record:Party.create(d.species,d.level,{moves:d.moves})};Player.markSeen(p,sp);return true;}
  const route=p=>{const m=WORLD_MAPS[p.location.map];return m&&m.region==='sinnoh'&&SinnohRoamers.eligible(p.location.map);};
- function roamerRecord(p,record){const r=(peek(p).roamers||{})[record.species];if(!r||!r.active||!route(p))return record;if(!r.record){const d=D().encounters[record.species];r.record=Party.create(d.species,d.level,{moves:d.moves});}return JSON.parse(JSON.stringify(r.record));}
+ function roamerRecord(p,record){if(!activeSpecies(p).includes(record.species))return record;const r=(peek(p).roamers||{})[record.species];if(!r||!r.active||!route(p))return record;if(!r.record){const d=D().encounters[record.species];r.record=Party.create(d.species,d.level,{moves:d.moves});}return JSON.parse(JSON.stringify(r.record));}
  function finishRoamer(p,mon,outcome){const r=mon&&(peek(p).roamers||{})[mon.species];if(!r||!r.active||!route(p))return;if(r.record)Party.syncFromBattle(r.record,mon);if(outcome==='caught'){r.caught=true;r.active=false;delete r.record;}else if(mon.fainted||mon.hp<=0){r.defeated=true;r.active=false;}}
- function revive(p){const s=peek(p);for(const r of Object.values(s.roamers||{}))if(r.defeated&&!r.caught){r.active=true;r.defeated=false;delete r.record;}for(const r of Object.values(s.encounters||{}))if(r.defeated&&!r.caught)r.defeated=false;}
+ function revive(p){const s=state(p);for(const r of Object.values(s.roamers||{}))if(r.defeated&&!r.caught){r.active=true;r.defeated=false;delete r.record;}for(const r of Object.values(s.encounters||{}))if(r.defeated&&!r.caught)r.defeated=false;}
  function encounter(p,sp){const s=state(p),rs=s.encounters||(s.encounters={});return rs[sp]||(rs[sp]={});}
  function battleground(p){const s=peek(p),q=Sinnoh.quests(p),main=Sinnoh.state(p);if(!p.flags.sinnohLeagueClear||!q.charonArrested)return[];const badges={roark:'coal',gardenia:'forest',fantina:'relic',maylene:'cobble',wake:'fen',byron:'mine',candice:'icicle',volkner:'beacon'};const eligible=D().roster.filter(r=>badges[r.require]?p.badges.includes(badges[r.require]):r.require==='cheryl'?main.cherylDone:r.require==='riley'?q.ironCleared:r.require==='buck'?q.charonArrested:!!s[r.require+'Escorted']);const day=Player.gameTime(p).day,offset=((p.trainerId>>>0)+day*5)%Math.max(1,eligible.length);return Array.from({length:Math.min(4,eligible.length)},(_,i)=>eligible[(offset+i)%eligible.length]);}
  function canGracidea(record,p){return!!record&&!record.egg&&record.species==='Shaymin-Land'&&record.status!=='frz'&&Player.gameTime(p).timeOfDay!=='night';}

@@ -1,0 +1,78 @@
+"use strict";
+const T=require("./lib"),assert=require("node:assert/strict");
+(async()=>{
+  const s=await T.start(p=>{
+    Realms.enter(p,"hub");Realms.enter(p,"duel");
+    Object.assign(p.flags,{duelInvited:true,duelSolomonTaken:true,duelKaibaCorp:true});
+    DuelClub.prepare(p.realms);
+    KameGame.welcome(p.realms);
+    const deck=KameGame.classmate("DominoHigh_Person7").nos;
+    DuelClub.gain(p.realms,deck);
+    p.realms.decks[0].main=deck;
+  },{map:"RD_06",x:13,y:6,facing:"right"},{out:"/tmp/finals"});
+  const until=async fn=>{
+    for(let i=0;i<130;i++){
+      if(s.errors.some(e=>e.includes("Error:"))) throw Error(s.errors.join("\n"));
+      if(await s.eval(fn))return;
+      await s.press("z",70);
+    }
+    throw Error(JSON.stringify(await s.eval(()=>[Overworld.position(),document.body.innerText,Overworld.debugPeople().people])));
+  };
+  const map=()=>s.page.waitForSelector(".domino-map",{timeout:10000});
+  const idle=()=>s.page.waitForFunction(()=>Overworld.idle(),null,{timeout:10000});
+  try {
+    await s.boot();
+    await s.eval(()=>Screen.setCharDelay(1));
+    await s.walk("right",1);await map();await s.press("ArrowRight");await s.press("z");
+    await s.page.waitForFunction(()=>Overworld.position().map==="SC_22");
+    await until(()=>document.querySelector(".duel-bubble")?.textContent.includes("obliterate"));
+    await s.wait(550);await s.shot("exodia");
+    await until(()=>Game.player.flags.duelSolomonHome && Overworld.idle());
+    assert(!(await s.player()).flags.duelTournament);
+    await s.eval(()=>{
+      DuelScreen.open=async({foe})=>{window.kaiba=foe;return {winner:1,reason:"lp"};};
+      return Overworld.teleport({map:"SC_22",x:9,y:6,facing:"up"});
+    });
+    await s.press("z");
+    await until(()=>Game.player.flags.duelTournament && Overworld.idle());
+    assert.equal(await s.eval(()=>DuelClub.mainCount(kaiba.deck)),40);
+    assert.equal(await s.eval(()=>kaiba.name),"Seto Kaiba");
+    await s.eval(()=>Overworld.teleport({map:"SC_22",x:7,y:8,facing:"down"}));
+    await s.walk("down",1);await map();await s.press("ArrowUp");await s.wait(400);await s.shot("arena-map");
+    assert.equal(await s.eval(()=>document.querySelector(".dm-name").textContent),"Tournament Arena");
+    await s.press("z");
+    await s.page.waitForFunction(()=>Overworld.position().map==="SC_57");
+    await until(()=>document.querySelector(".duel-bubble")?.textContent.includes("Great Moth"));
+    await s.wait(500);await s.shot("final");
+    await until(()=>document.querySelector("#textbox").textContent.includes("come back to Kame Game"));
+    await s.eval(()=>Screen.printed());await s.shot("invitation");
+    await until(()=>Game.player.flags.duelFinalsSeen && Overworld.idle());
+    assert(await s.eval(()=>Save.write(Game.player).ok));
+    await s.page.reload();await s.boot();
+    await s.walk("down",1);await map();await s.press("ArrowRight");await s.press("z");
+    await s.page.waitForFunction(()=>Overworld.position().map==="SC_22" && Overworld.idle());
+    assert(await s.eval(()=>Overworld.debugPeople().people.some(p=>p[3]==="rd_kaiba")));
+    await s.eval(()=>Overworld.teleport({map:"RD_07",x:5,y:5,facing:"up"}));await idle();
+    assert(await s.eval(()=>Overworld.debugPeople().people.some(p=>p[3]==="rd_grandpa")));
+    const enterShop=async()=>{
+      await s.eval(()=>Overworld.teleport({map:"RD_06",x:8,y:5,facing:"up"}));
+      await s.walk("up",1);
+      await s.page.waitForFunction(()=>Overworld.position().map==="RD_07");
+    };
+    await s.eval(()=>Screen.setCharDelay(1));
+    await enterShop();
+    await until(()=>document.querySelector(".duel-tape")?.textContent.includes("Summoned Skull, attack"));
+    await s.wait(450);await s.shot("videotape");
+    await until(()=>document.querySelector(".duel-tape")?.textContent.includes("You lose"));
+    await until(()=>!!document.querySelector(".tape-soul"));
+    await s.wait(450);await s.shot("soul");
+    await until(()=>Game.player.flags.duelSolomonSoulTaken && Overworld.idle());
+    assert(await s.eval(()=>Save.write(Game.player).ok));
+    await s.page.reload();await s.boot();
+    await enterShop();await idle();
+    assert((await s.player()).flags.duelSolomonSoulTaken);
+    assert.deepEqual(await s.eval(()=>Overworld.debugPeople().people.map(p=>p[3])),["rd_person_080"]);
+    console.log("Kaiba, finals, invitation, Pegasus duel and saved shop state passed");
+  }catch(e){await s.shot("failure");console.error(s.errors,e);process.exitCode=1;}
+  finally {await s.close();}
+})();

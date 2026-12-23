@@ -76,7 +76,7 @@
 // slot that may take one and open the default (slot a first): choose
 // [null, { type: "switch", index }] to fill slot b instead; the rest stay
 // empty. Wild doubles (wild: true with two wild Pokémon):
-// a ball only while one wild Pokémon is left (canCatch), run as usual.
+// one ball per turn at a live wild target (canCatch), run as usual.
 //
 // Targeting follows moves.js `target`: normal/any/adjacentFoe (chosen; a
 // fainted foe is replaced by the other foe, a fainted ally by the foe opposite
@@ -118,10 +118,8 @@
 // (allAdjacentFoes / allAdjacent) hits all of them still standing, 0.75x
 // each. The wild ones have no allies (allyOf is null for everyone): Helping
 // Hand and the like fail. A fainted wild one isn't replaced (no bench); yours
-// is, as in a wild battle. Run as from any wild battle. No Ball while more
-// than one is left: choose refuses it with Battle.MANY_TO_AIM ("You can't
-// aim when there's more than one Pokémon!"); with one left, as usual. Exp.
-// for each one knocked out, as it faints.
+// is, as in a wild battle. Run as from any wild battle. One Ball per turn,
+// with a one-based target slot. A catch removes that foe and awards Exp.
 //
 // Tag battles (doubles only): a side may be two trainers, each with up to 3
 // Pokémon:  p1: { name: "Red", team: [...], partner: { name: "Leaf", team: [...] } }
@@ -139,6 +137,23 @@
 (function () {
   "use strict";
 
+  // A battle-only form with identical stats. Keep it out of the species lists.
+  if (window.DEX?.Cherrim && !window.DEX["Cherrim-Sunshine"])
+    Object.defineProperty(window.DEX, "Cherrim-Sunshine", { value: window.DEX.Cherrim });
+  // Forecast changes typing and art only. Keep these out of encounter lists.
+  const forecastForms = {
+    SunnyDay: "Sunny", DesolateLand: "Sunny",
+    RainDance: "Rainy", PrimordialSea: "Rainy",
+    Hail: "Snowy", Snow: "Snowy"
+  };
+  if (window.DEX?.Castform) {
+    for (const [name, type] of Object.entries({ Sunny: "Fire", Rainy: "Water", Snowy: "Ice" })) {
+      const key = "Castform-" + name;
+      if (!window.DEX[key]) Object.defineProperty(window.DEX, key, {
+        value: { ...window.DEX.Castform, types: [type], spriteForm: name.toLowerCase() }
+      });
+    }
+  }
   const PLATE_TYPES = window.Damage.PLATE_TYPES;
   const tr = Math.trunc;
   // A Tera Raid's Pokémon's extra actions, by stars (Battle.raidCheck): the
@@ -161,12 +176,11 @@
   const RAID_ALLY_IDENT = /^p1r\d: /;   // (a Tera Raid ally's name in the log: Battle.raidAllyLine)
   // (The moves a Tera Raid's Pokémon aims at one of you: raidTarget.)
   const RAID_AIMED = new Set(["normal", "any", "adjacentFoe", "randomNormal", "allAdjacentFoes", "allAdjacent"]);   // (the turns a Tera Raid loses each time your Pokémon faints)
+  const STAT = { atk: "Attack", def: "Defense", spa: "Sp. Atk", spd: "Sp. Def", spe: "Speed", accuracy: "accuracy", evasion: "evasiveness" };
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   // (The letters of a side's active slots in the log: "p1a", "p2b", ...; a horde's five are p2a to p2e.)
   const SLOT_LETTERS = "abcde";
   const HORDE_SIZE = 5;
-  // (Throwing a Ball at a horde, or at two wild Pokémon, with more than one of them left.)
-  const MANY_TO_AIM = "You can't aim when there's more than one Pokémon!";
   const toID = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const normItem = (s) => String(s || "").toLowerCase().replace(/[\s_']+/g, "-");
   const E = (effectType, id, name) => ({ effectType, id, name: name || id });
@@ -255,7 +269,7 @@
   class Pokemon {
     constructor(battle, side, set, index) {
       buildIndexes();
-      const speciesKey = DEX_INDEX[toID(set.species)];
+      const speciesKey = window.Damage.maskSpecies(DEX_INDEX[toID(set.species)], set.item);
       if (!speciesKey) throw new Error("Unknown species: " + set.species);
       const dex = window.DEX[speciesKey];
       this.battle = battle;
@@ -280,9 +294,10 @@
       this.types = dex.types.slice();
       this.baseTypes = dex.types.slice();
       this.weight = set.weight != null ? set.weight : dex.weight;
-      this.ability = set.ability && window.ABILITIES[set.ability] ? set.ability : (dex.abilities && dex.abilities[0]) || "";
+      this.ability = !/^Ogerpon/.test(speciesKey) && set.ability && window.ABILITIES[set.ability] ? set.ability : (dex.abilities && dex.abilities[0]) || "";
       this.baseAbility = this.ability;
       this.item = normItem(set.item);
+      this.pokerus = !!set.pokerus;
       this.lastItem = "";
       this.boosts = { atk: 0, def: 0, spa: 0, spd: 0, spe: 0, accuracy: 0, evasion: 0 };
       this.status = "";
@@ -530,8 +545,7 @@
     // Terapagos Stellar, any other one of its own types (by its personality
     // if it has one, so a caught Pokémon keeps it).
     static defaultTeraType(species, personality) {
-      const ogerpon = { Ogerpon: "Grass", "Ogerpon-Wellspring": "Water", "Ogerpon-Hearthflame": "Fire", "Ogerpon-Cornerstone": "Rock" }[species];
-      if (ogerpon) return ogerpon;
+      if (/^Ogerpon/.test(species)) return window.Damage.maskType(species);
       if (/^Terapagos/.test(species)) return "Stellar";
       const d = window.DEX[species], types = (d && d.types) || ["Normal"];
       return types[personality != null ? (personality >>> 0) % types.length : 0];
@@ -579,7 +593,8 @@
       this.snagged = [];
       this.catchContext = opts.catchContext || {};
       this.runAttempts = 0;
-      this.caught = null;
+      this.caught = null; // The catch that ends the encounter.
+      this.earlierCatches = [];
       this.escaped = false;
       // "singles" (default), "doubles" (two active Pokémon a side) or "horde"
       // (X and Y's horde battles: your one against up to five wild Pokémon,
@@ -662,12 +677,12 @@
       const [t, a, b, c] = ev, ally = (x) => RAID_ALLY_IDENT.test(String(x || "")), nm = (x) => String(x || "").replace(/^p\d[a-z]?\d?: /, "");
       const foe = (x) => (this.wild ? "The wild " : "The opposing ") + nm(x);
       const who = ally(a) ? nm(a) : /^p2/.test(String(a)) ? foe(a) : nm(a);
-      const STAT = { atk: "Attack", def: "Defense", spa: "Sp. Atk", spd: "Sp. Def", spe: "Speed", accuracy: "accuracy", evasion: "evasiveness" };
       const STATUS = { psn: "was poisoned", tox: "was badly poisoned", par: "is paralyzed! It may be unable to move", slp: "fell asleep", brn: "was burned", frz: "was frozen solid" };
       let text = null;
       switch (t) {
         case "move": text = who + " used " + b + (ally(c) && c !== a ? " on " + nm(c) : "") + "!"; break;
         case "-heal": text = who + " regained health!"; break;
+        case "-statlimit": text = who + "'s " + (STAT[b] || b) + " can't go any " + c + "!"; break;
         case "-boost": text = who + "'s " + (STAT[b] || b) + ((+c || 1) > 1 ? " rose sharply!" : " rose!"); break;
         case "-unboost": text = who + "'s " + (STAT[b] || b) + ((+c || 1) > 1 ? " harshly fell!" : " fell!"); break;
         case "-status": text = who + " " + (STATUS[b] || "was hurt") + "!"; break;
@@ -712,6 +727,7 @@
         case "-fail": return "  But it failed!";
         case "-status": return "  " + nm(a) + " got " + b + "!";
         case "-curestatus": return "  " + nm(a) + " was cured of " + b + "!";
+        case "-statlimit": return "  " + nm(a) + "'s " + (STAT[b] || b) + " can't go any " + c + "!";
         case "-boost": return "  " + nm(a) + "'s " + b + " rose" + (c > 1 ? " sharply" : "") + "!";
         case "-unboost": return "  " + nm(a) + "'s " + b + " fell" + (c > 1 ? " harshly" : "") + "!";
         case "-weather": return "  Weather: " + a + (b ? " " + b : "");
@@ -1013,12 +1029,14 @@
       f.weather = name; f.weatherTurns = dur; f.weatherSource = source || null;
       const from = effect && effect.effectType === "Ability" ? "[from] ability: " + effect.name + " [of] " + (source ? source.ident : "") : "";
       this.add("-weather", name, from);
+      this.updateWeatherForms();
       return true;
     }
     clearWeather() {
       if (!this.field.weather) return false;
       this.add("-weather", "none");
       this.field.weather = ""; this.field.weatherTurns = 0; this.field.weatherSource = null;
+      this.updateWeatherForms();
       return true;
     }
     setTerrain(name, source, effect) {
@@ -1188,6 +1206,18 @@
       }
     }
 
+    groundAirborne() {
+      for (const m of this.getActives()) {
+        const tt = m.volatiles.twoturnmove;
+        for (const id of ["magnetrise", "telekinesis"]) if (m.volatiles[id]) this.removeVolatile(m, id);
+        if (tt?.invuln !== "fly") continue;
+        this.add("-activate", m, "move: Gravity");
+        this.endSkyDrop(m);
+        delete m.volatiles.twoturnmove;
+        this.queue = this.queue.filter(q => q.mon !== m || !q.forced?.secondTurn);
+      }
+    }
+
     // ---------- Status / volatiles / boosts ----------
     cureStatus(mon, silent) {
       if (!mon.status) return false;
@@ -1289,19 +1319,26 @@
       if (this.runEvent("onTryBoost", mon, o) === false) return false;
       // (Flower Veil: Grass types on the holder's side.)
       if (this.runAllyHooks("TryBoost", mon, Object.assign({}, o, { breakAbility: this._breakFor(mon, effect) })) === false) return false;
+      const limits = [];
       let changed = false;
       for (const k of Object.keys(boosts)) {
         const delta = boosts[k];
         if (!delta) continue;
         const cur = mon.boosts[k] || 0;
         const nv = clamp(cur + delta, -6, 6);
-        if (nv === cur) { this.add(delta > 0 ? "-boost" : "-unboost", mon, k, 0); continue; }
+        if (nv === cur) {
+          limits.push([k, delta > 0 ? "higher" : "lower"]);
+          delete boosts[k];
+          continue;
+        }
         mon.boosts[k] = nv;
         changed = true;
         // (For Burning Jealousy and Lash Out.)
         if (nv > cur) mon.statsRaisedThisTurn = true; else mon.statsLoweredThisTurn = true;
         this.add(delta > 0 ? "-boost" : "-unboost", mon, k, Math.abs(nv - cur));
       }
+      // Report real changes first so a partially effective move still animates.
+      for (const [stat, direction] of limits) this.add("-statlimit", mon, stat, direction);
       if (changed) this.runEvent("onAfterEachBoost", mon, { source, effect, relay: boosts, args: [effect], only: "ability" });
       // (Gen 9's Opportunist: a foe's stat rises, copied.)
       const ups = {};
@@ -1318,7 +1355,7 @@
     }
 
     takeItem(mon) {
-      if (!mon.item) return null;
+      if (!mon.item || window.Damage.lockedMask(mon)) return null;
       const it = mon.item;
       mon.item = ""; mon.lastItem = it; mon.usedItemThisTurn = true;
       delete mon.volatiles.choicelock;
@@ -1436,6 +1473,7 @@
         this.endSkyDrop(old);
         this.undynamax(old, true);
         this.runEvent("onSwitchOut", old, { only: "ability" });
+        if (old.species === "Cherrim-Sunshine" && !old.transformed) old.species = "Cherrim";
         this.runEvent("onEnd", old, { only: "ability" });
         if (o.copy) carried = { boosts: Object.assign({}, old.boosts), volatiles: {} };
         if (carried) {
@@ -1444,6 +1482,8 @@
           }
         }
         this.restoreForme(old);
+        if (old.baseSpecies === "Castform" && old.species !== "Castform")
+          this.abilityForme(old, "Castform", null, true);
         old.volatiles = {};
         old.boosts = { atk: 0, def: 0, spa: 0, spd: 0, spe: 0, accuracy: 0, evasion: 0 };
         old.isActive = false;
@@ -1515,9 +1555,6 @@
       }
       const origin = { Dialga: "adamant-crystal", Palkia: "lustrous-globe" }[mon.baseSpecies];
       if (origin && mon.item === origin && mon.species === mon.baseSpecies && !mon.transformed) this.abilityForme(mon, mon.baseSpecies + "-Origin");
-      // (Gen 9: Ogerpon wearing a mask takes its form.)
-      const mask = { "wellspring-mask": "Ogerpon-Wellspring", "hearthflame-mask": "Ogerpon-Hearthflame", "cornerstone-mask": "Ogerpon-Cornerstone" }[mon.item];
-      if (mask && mon.species === "Ogerpon" && !mon.transformed) this.abilityForme(mon, mask);
       // (Gen 8: Zacian with the Rusted Sword, Zamazenta with the Rusted Shield.)
       // (Its Iron Head is Behemoth Blade / Bash in battle, as a Mimic'd move is.)
       const crown = { Zacian: ["rusted-sword", "Behemoth Blade"], Zamazenta: ["rusted-shield", "Behemoth Bash"] }[mon.baseSpecies];
@@ -1811,6 +1848,7 @@
       const slots = mon.moves.map((m, i) => {
         const data = window.MOVES[m.name];
         let disabled = m.pp <= 0 || !!m.sealed;
+        if (this.field.pseudo.gravity && data.flags?.gravity) disabled = true;
         if (!disabled && mon.volatiles.disable && mon.volatiles.disable.moveId === m.id) disabled = true;
         if (!disabled && mon.volatiles.taunt && data.cat === "Status") disabled = true;
         if (!disabled && mon.volatiles.throatchop && data.flags && data.flags.sound) disabled = true;
@@ -2212,8 +2250,9 @@
         if (forced) return r;
         r.trapped = this.isTrapped(mon);
         r.switches = r.trapped ? [] : side.bench(slot);
-        // (A ball only while one wild Pokémon is left, as in Gen 5+.)
-        r.canCatch = side.id === "p1" && ((this.wild && this.foesOf(mon).length === 1) || this.foesOf(mon).some((f) => this.snaggable(f)));
+        r.ballTargets = side.id === "p1" ? this.foesOf(mon)
+          .filter(f => this.wild || this.snaggable(f)).map(f => f.slot + 1) : [];
+        r.canCatch = r.ballTargets.length > 0 && !side.partial.some(c => c?.type === "ball");
         r.canCall = side.id === "p1" && !!mon.shadow;
         r.canRun = this.wild && side.id === "p1" && (!r.trapped || mon.item === "smoke-ball" || mon.hasAbility("Run Away"));
         return r;
@@ -2262,11 +2301,12 @@
           used.add(c.index);
           partial[slot] = { type: "switch", index: c.index };
         } else if (c.type === "ball") {
-          // (A horde, or wild doubles, with more than one left: no aiming at one of them.)
-          if (!a.canCatch && this.wild && this.foesOf(mon).length > 1) return { ok: false, error: MANY_TO_AIM };
-          if (!a.canCatch || ball) return err("You can't catch this Pokémon");
+          if (ball) return err("Only one Poké Ball per turn!");
+          if (!a.canCatch) return err("You can't catch this Pokémon");
+          const target = c.target ?? (a.ballTargets.length === 1 || !this.wild ? a.ballTargets[0] : null);
+          if (!a.ballTargets.includes(target)) return err("Choose a Pokémon to aim at.");
           ball = true;
-          partial[slot] = { type: "ball", ball: c.ball || "poke-ball" };
+          partial[slot] = { type: "ball", ball: c.ball || "poke-ball", target };
         } else if (c.type === "item") {
           const t = side.pokemon[c.target];
           // (Not the partner's Pokémon, nor one lying fainted in a slot.)
@@ -2676,7 +2716,28 @@
       this.beginTurn();
     }
 
+    updateWeatherForms() {
+      for (const m of this.getActives()) {
+        if (m.fainted || m.transformed) continue;
+        if (m.baseSpecies === "Castform") {
+          const name = m.hasAbility("Forecast") && forecastForms[this.getWeather()];
+          const form = name ? "Castform-" + name : "Castform";
+          if (m.species !== form) this.abilityForme(m, form, name
+            ? "{who} transformed into " + name + " Form!"
+            : "{who} returned to its normal form!");
+          continue;
+        }
+        if (!["Cherrim", "Cherrim-Sunshine"].includes(m.species)) continue;
+        const sunny = m.hasAbility("Flower Gift") && ["SunnyDay", "DesolateLand"].includes(this.getWeather());
+        const form = sunny ? "Cherrim-Sunshine" : "Cherrim";
+        if (m.species === form) continue;
+        m.species = form;
+        this.add("detailschange", m, form);
+        this.add("-formechange", m, sunny ? "{who} transformed into Sunshine Form!" : "{who} returned to Overcast Form!");
+      }
+    }
     runUpdates() {
+      this.updateWeatherForms();
       for (const m of this.sortBySpeed(this.getActives())) {
         this.runEvent("onUpdate", m, {});
       }
@@ -2728,6 +2789,7 @@
       // each gets the full amount and the rest of the party half.
       const give = (mon, divisor, share) => {
         E.addEvs(mon.evs, foe.baseSpecies);
+        if (mon.pokerus) E.addEvs(mon.evs, foe.baseSpecies);   // (Pokérus doubles EV gains.)
         const amount = E.gain({ species: foe.baseSpecies, level: foe.level, trainer: !this.wild,
           participants: divisor, multiplier: this.expMultiplier, luckyEgg: mon.item === "lucky-egg" });
         if (mon.level >= E.MAX_LEVEL) { unused += amount; return; }
@@ -2750,13 +2812,14 @@
       }
       // (The rest shared out: again while any is left and someone can still take some.)
       for (let pass = 0; pass < 6 && unused > 0; pass++) {
-        const able = this.sides.p1.pokemon.filter((m) => !m.fainted && m.owner === 0 && m.level < cap);
+        // (A Shadow Pokémon that's keeping its Exp. Points keeps what's passed on to it, too; one that isn't gets none.)
+        const able = this.sides.p1.pokemon.filter((m) => !m.fainted && m.owner === 0 && (m.shadow ? m.bankExp : m.level < cap));
         if (!able.length) break;
         const each = Math.floor(unused / able.length);
         if (!each) break;
         unused -= each * able.length;
         if (!this.passedOn) { this.passedOn = true; this.add("-text", "p1", "The Exp. Share passed on the Exp. Points\nthat couldn't be gained!"); }
-        for (const mon of able) unused += each - this.gainExp(mon, each, true);
+        for (const mon of able) { if (mon.shadow) mon.storedExp = (mon.storedExp || 0) + each; else unused += each - this.gainExp(mon, each, true); }
       }
     }
 
@@ -2880,11 +2943,10 @@
         && (mon.shadow || !mon.side.pokemon.some((p) => p.shadow)));
     }
 
-    throwBall(mon, ball) {
+    throwBall(mon, ball, slot) {
       const snagging = this.snag && !this.wild;
-      const target = snagging ? (this.doubles ? this.foesOf(mon) : [mon.side.foe.active]).find((f) => this.snaggable(f))
-        : this.doubles ? this.foesOf(mon)[0] : mon.side.foe.active;
-      if (!target || target.fainted) return;
+      const target = this.doubles ? mon.side.foe.actives[slot - 1] : mon.side.foe.active;
+      if (!target || target.fainted || (snagging && !this.snaggable(target))) return;
       if (this.ghost || this.noCatch) { this.add("-ghostdodge", mon.side.id, ball); return; }
       const ctx = this.catchContext;
       const result = window.Catching.attempt(
@@ -2895,12 +2957,19 @@
         () => this.random());
       this.add("-ball", mon.side.id, ball, target, result.shakes, result.caught ? "caught" : "");
       if (!result.caught) return;
-      if (snagging) {
-        // Snagged: out of its trainer's team (as if fainted, but no faint), and the battle goes on.
-        this.add("caught", target, ball, "snag");
+      if (snagging || (this.doubles && target.side.remaining > 1)) {
+        this.add("caught", target, ball, snagging ? "snag" : "continue");
         if (this.expEnabled) this.awardExp(target);
-        this.snagged.push(target);
-        target.hp = 0; target.fainted = true; target.snaggedAway = true; target.side.faintedThisTurn = true;
+        if (snagging) {
+          this.snagged.push(target);
+          target.snaggedAway = true;
+          target.side.faintedThisTurn = true;
+        } else {
+          // Preserve HP and status for the party before retiring this slot.
+          this.earlierCatches.push({ mon: { ...target }, ball });
+          target.caughtAway = true;
+        }
+        target.hp = 0; target.fainted = true;
         target.volatiles = {};
         this.queue = this.queue.filter((q) => q.mon !== target);
         this.checkWin();
@@ -2979,7 +3048,8 @@
             break;
           }
           if (a.mon.fainted || a.side.active !== a.mon) return;
-          this.switchIn(a.side, a.index);
+          this.runPursuit(a.mon);
+          if (!a.mon.fainted && !this.ended) this.switchIn(a.side, a.index);
           break;
         }
         case "mega": {
@@ -3010,7 +3080,7 @@
         case "raidally": this.raidAllyMove(a.mon); break;
         case "residual": this.residual(); break;
         case "run": this.tryRun(a.mon); break;
-        case "ball": this.throwBall(a.mon, a.ball); break;
+        case "ball": this.throwBall(a.mon, a.ball, a.target); break;
         case "item": this.useItem(a.side, a.item, a.target, a.move); break;
         case "call": this.callMon(a.mon); break;
         default: break;
@@ -3081,10 +3151,8 @@
       // (Sky Drop's second turn: it drops the Pokémon it carried.)
       const tt = mon.volatiles.twoturnmove;
       if (o.secondTurn && tt && tt.skyDrop) o.target = tt.skyDrop;
-      if (this.doubles) {
-        o.targetLoc = a.targetLoc;
-        if (a.pursuitTarget) { o.target = a.pursuitTarget; o.pursuitSwitch = true; }
-      }
+      if (this.doubles) o.targetLoc = a.targetLoc;
+      if (a.pursuitTarget) { o.target = a.pursuitTarget; o.pursuitSwitch = true; move.acc = true; }
       // (The Arena: a move it obeys counts for Mind as it's used (BattleArena_AddMindPoints), and for Skill by how it went (AddSkillPoints).)
       const at = this.events.length;
       if (this.arena && mon.arena) mon.arena.mind += arenaMindRating(move);
@@ -3183,7 +3251,7 @@
       return false;
     }
 
-    // Doubles: a foe's Pursuit aimed at a Pokémon about to switch out hits it
+    // A foe's Pursuit aimed at a Pokémon about to switch out hits it
     // first, at double power.
     runPursuit(mon) {
       for (const q of this.queue.slice()) {
@@ -3229,6 +3297,10 @@
       // (Glaive Rush's exposure lasts until the user moves again.)
       if (user.volatiles.glaiverush && user.volatiles.glaiverush.turn < this.turn) delete user.volatiles.glaiverush;
       if(move.id==="judgment"){move.type=PLATE_TYPES[user.item]||"Normal";move.typeOverride=true;}
+      if (move.id === "ivycudgel" && /^Ogerpon/.test(user.species)) {
+        move.type = window.Damage.maskType(user.species);
+        move.typeOverride = true;
+      }
       // Attacker ability tweaks the move
       const ab = window.ABILITIES[user.ability];
       if (ab && !user.volatiles.gastroacid) {
@@ -3307,6 +3379,10 @@
         return;
       }
 
+      if (this.field.pseudo.gravity && move.flags.gravity) {
+        this.add("-fail", user);
+        return;
+      }
       // Sky Drop's first turn: it carries the target up (see skyDropLift).
       if (move.id === "skydrop" && !o.secondTurn) { this.skyDropLift(user, target, move); return; }
 
@@ -3315,12 +3391,14 @@
         const w = this.getWeather();
         const sunSkip = ((move.id === "solarbeam" || move.id === "solarblade") && (w === "SunnyDay" || w === "DesolateLand" || user.hasAbility("Mega Sol")))
           || (move.id === "electroshot" && (w === "RainDance" || w === "PrimordialSea"));
-        if (sunSkip && move.id === "electroshot") this.boost(user, { spa: 1 }, user, E("Move", "electroshot", "Electro Shot"));
+        // (What charging it raises: with a Power Herb, or Electro Shot in the rain, too.)
+        const rise = move.id === "skullbash" ? { def: 1 } : move.id === "meteorbeam" || move.id === "electroshot" ? { spa: 1 } : null;
+        if (rise && (sunSkip || user.item === "power-herb")) this.boost(user, rise, user, E("Move", move.id, move.name));
         if (sunSkip) { /* fires immediately */ }
         else if (user.item === "power-herb") { this.consumeItem(user); this.add("-enditem", user, "Power Herb"); }
         else {
           this.add("-prepare", user, move.name);
-          if (move.id === "meteorbeam" || move.id === "electroshot") this.boost(user, { spa: 1 }, user, E("Move", move.id, move.name));
+          if (rise) this.boost(user, rise, user, E("Move", move.id, move.name));
           user.volatiles.twoturnmove = { id: "twoturnmove", move: move.name, invuln: INVULN[move.id] || null };
           // (Doubles: it strikes the same position next turn.)
           if (this.doubles && target && target !== user) user.volatiles.twoturnmove.targetLoc = this.locOf(target, user);
@@ -3510,7 +3588,7 @@
       // (Carried up by Sky Drop: in the air, like Fly.)
       const invuln = tt && tt.invuln || (target.volatiles.skydrop ? "fly" : null);
       if (!invuln) return false;
-      if (move.target === "self") return false;
+      if (move.target === "self" || move.target === "all") return false;
       for (const m of this.getActives()) {
         const r = this.callAbility(m, "onAnyInvulnerability", { source: m }, move);
         if (r === 0) return false;
@@ -3941,10 +4019,15 @@
     statusMove(user, target, move) {
       const moveEffect = Object.assign(E("Move", move.id, move.name), { ignoreAbility: move.ignoreAbility, status: move.status });
       const sp = window.BATTLE_MOVE_EFFECTS && window.BATTLE_MOVE_EFFECTS.status[move.id];
+      const start = this.events.length;
+      const failed = () => {
+        if (!this.events.slice(start).some(e => e[0] === "-statlimit")) this.add("-fail", user);
+        return false;
+      };
       let did = false;
       if (sp) {
         const r = sp(this, user, target, move);
-        if (r === false) { this.add("-fail", user); return false; }
+        if (r === false) return failed();
         if (r === "done") return true;
         did = true;
       }
@@ -3952,7 +4035,7 @@
       if (move.boosts) {
         const tgt = isSelf || move.target === "self" ? user : target;
         const changed = this.boost(tgt, move.boosts, user, moveEffect);
-        if (!changed && !move.volatileStatus && !move.status && !sp) { return this.fail(user); }
+        if (!changed && !move.volatileStatus && !move.status && !sp) return failed();
         did = true;
       }
       if (move.status) {
@@ -4015,12 +4098,7 @@
         }
         this.field.pseudo[id] = { turns: id === "trickroom" ? 5 : id === "gravity" ? 5 : 5 };
         this.add("-fieldstart", id);
-        // (Gravity brings down a Sky Drop and the Pokémon it carries.)
-        if (id === "gravity") {
-          for (const m of this.getActives()) {
-            if (m.volatiles.twoturnmove && m.volatiles.twoturnmove.skyDrop) { this.add("-activate", m, "move: Gravity"); this.endSkyDrop(m); }
-          }
-        }
+        if (id === "gravity") this.groundAirborne();
         did = true;
       }
       // Healing Wish / Lunar Dance: the user faints and whoever comes in next
@@ -4069,7 +4147,7 @@
       if (f.weather) {
         if (f.weatherTurns !== Infinity) {
           f.weatherTurns--;
-          if (f.weatherTurns <= 0) { this.add("-weather", "none"); f.weather = ""; f.weatherSource = null; }
+          if (f.weatherTurns <= 0) this.clearWeather();
         }
       }
       const actives = this.sortBySpeed(this.getActives());
@@ -4259,7 +4337,6 @@
 
   Battle.PLATE_TYPES = PLATE_TYPES;
   Battle.Pokemon = Pokemon;
-  Battle.MANY_TO_AIM = MANY_TO_AIM;
   Battle.MEGA_MAP = () => { buildIndexes(); return MEGA_MAP; };
   window.Battle = Battle;
 })();

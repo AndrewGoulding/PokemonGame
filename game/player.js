@@ -102,11 +102,13 @@
   function create(name, look) {
     return {
       version: VERSION,
+      race: "human",
       name: String(name || "Red").slice(0, 12),
       look: lookOf(look),
       rival: RIVAL_NAME,
       location: Object.assign({}, NEW_GAME_LOCATION),
       money: STARTING_MONEY,
+      realms: {area:"pokemon",x:7,y:5,dp:0,yen:0,trunk:{}},
       party: [],
       boxes: Array.from({ length: BOX_COUNT }, emptyBox),
       boxNames: Array.from({ length: BOX_COUNT }, (_, i) => "BOX" + (i + 1)),
@@ -246,8 +248,44 @@
 
   const itemCount = (player, item) => player.bag[item] || 0;
 
+  // Field scripts can award items deep inside regional helpers. Track only
+  // successful additions during an interaction, never in the saved record.
+  const pendingReceipts = new WeakMap();
+  function beginReceipts(player) { pendingReceipts.set(player, new Map()); }
+  function takeReceipts(player, finish = false) {
+    const pending = pendingReceipts.get(player);
+    if (!pending) return [];
+    const result = [];
+    for (const [id, { bag, before }] of pending) {
+      const count = itemCount(player, id) - before;
+      if (bag === player.bag && count > 0) result.push([id, count]);
+    }
+    pending.clear();
+    if (finish) pendingReceipts.delete(player);
+    return result;
+  }
+  // Transfers and screens with their own receipt use storeItem directly.
+  function storeItem(player, item, n = 1) {
+    const before = itemCount(player, item);
+    player.bag[item] = Math.min(MAX_ITEM_COUNT, before + (n ?? 1));
+    return player.bag[item] - before;
+  }
   function addItem(player, item, n) {
-    player.bag[item] = Math.min(MAX_ITEM_COUNT, itemCount(player, item) + (n == null ? 1 : n));
+    const before = itemCount(player, item);
+    const added = storeItem(player, item, n);
+    const pending = pendingReceipts.get(player);
+    if (pending && added > 0 && !pending.has(item))
+      pending.set(item, { bag: player.bag, before });
+  }
+
+  // A scripted gift or pickup must fit in full before its source is consumed.
+  function canReceiveItem(player, item, n = 1) {
+    return Number.isInteger(n) && n > 0 && itemCount(player, item) + n <= MAX_ITEM_COUNT;
+  }
+  function receiveItem(player, item, n = 1) {
+    if (!canReceiveItem(player, item, n)) return false;
+    addItem(player, item, n);
+    return true;
   }
 
   function removeItem(player, item, n) {
@@ -269,7 +307,7 @@
     if ((player.pcItems[item] || 0) < n) return false;
     player.pcItems[item] -= n;
     if (player.pcItems[item] <= 0) delete player.pcItems[item];
-    addItem(player, item, n);
+    storeItem(player, item, n);
     return true;
   }
 
@@ -322,6 +360,7 @@
     r.ivs = Object.assign({}, fresh.ivs, raw.ivs);
     r.hp = Math.max(0, Math.min(window.Party.maxHp(r), r.hp | 0));
     if (r.item && !window.ITEMS[r.item]) r.item = "";
+    window.Party.syncMask(r);
     // Saves from before mints replaced the nature kept it separately.
     if (r.mint) {
       if (window.NATURES[r.mint]) r.nature = r.mint;
@@ -350,7 +389,13 @@
     if (data.version > VERSION) throw new Error("This save is from a newer version of the game.");
     const warnings = [];
     const player = create(data.name);
+    if (typeof data.race==="string" && Object.hasOwn(window.REALM_RACES||{},data.race)) player.race=data.race;
+    // Older saves keep their original trainer artwork until Change Look is used.
+    if (player.race!=="human" || ["male","female"].includes(data.body) || data.appearance?.body)
+      player.body=data.body==="female" || /_f$/.test(data.appearance?.body) ? "female" : "male";
     player.money = Math.max(0, Math.min(MAX_MONEY, data.money | 0));
+    if (window.Realms) player.realms = Realms.load(data.realms || data.flags?.yugioh,
+      data.flags?.bagRealm==="yugioh" ? data.bag : data.flags?.realmBags?.yugioh);
     player.party = data.party.map((r) => cleanRecord(r, warnings)).filter(Boolean).slice(0, PARTY_SIZE);
     // (Saves before version 3 had 8 boxes, packed from the start.)
     player.boxes = player.boxes.map((_, i) => {
@@ -388,6 +433,15 @@
     for (const s of dex.caught || []) markCaught(player, s);
     player.badges = Array.isArray(data.badges) ? data.badges.slice() : [];
     player.flags = Object.assign({}, data.flags);
+    // Saved DexNav group 2 was the old Hidden row. Its species now use Land.
+    if (player.flags.dexNavRegistered?.group === 2) {
+      player.flags.dexNavRegistered = {...player.flags.dexNavRegistered, group:1};
+    }
+    // (Your hair, skin and eye colors from Oak's speech, game/character-style.js: only the known keys kept.)
+    if (data.appearance && typeof data.appearance === "object") {
+      const S = window.CharacterStyle, pick = (table, k) => (typeof k === "string" && (!S || Object.hasOwn(table,k)) ? k : "original");
+      player.appearance = { hair: pick(S ? S.HAIR : {}, data.appearance.hair), skin: pick(S ? S.SKIN : {}, data.appearance.skin), eyes: pick(S ? S.EYES : {}, data.appearance.eyes) };
+    }
     // (Nothing kept of the other realms the game once had: their bags, cards, stories and the Time Machine.)
     for (const k of Object.keys(player.flags)) if (/^(realm|bagRealm|yugioh|kamurocho|kmr|timeMachine|ultimax)/i.test(k)) delete player.flags[k];
     if (RENAMED[player.flags.registered]) player.flags.registered = RENAMED[player.flags.registered];
@@ -452,6 +506,7 @@
         player.flags.rivalLabBattle = true;
       }
     }
+    if(window.Realms && window.TIME_MACHINE) Realms.resume(player);
     player.repelSteps = Math.max(0, data.repelSteps | 0);
     player.lureSteps = Math.max(0, data.lureSteps | 0);
     player.playTimeMs = Math.max(0, +data.playTimeMs || 0);
@@ -493,6 +548,9 @@
   const ORRE_LEVEL_CAP = 26;
   const XD_LEVEL_CAP = 15;   // (XD's opening: Krane's Eevee is Lv. 10, Naps's Teddiursa Lv. 11)
   function levelCap(player, map) {
+    if(window.Paldea?.owns(map||player.location?.map))return Paldea.cap(player);
+    if(window.Galar?.owns(map||player.location?.map))return Galar.cap(player);
+    if(window.Alola?.owns(map||player.location?.map))return Alola.cap(player);
     if(window.UnovaBW?.owns(map||player.location?.map))return UnovaBW.cap(player);
     if (regionOf(map || (player.location && player.location.map)) === "orre") {
       // (Pokémon XD's campaign, from Oak's flight till it's over, has its own: player.flags.xdLevelCap.)
@@ -548,6 +606,7 @@
     p.pcItems = Object.assign({}, old.pcItems || {});
     for (const id of Object.keys(p.pcItems)) if (storyItem(id)) delete p.pcItems[id];
     p.money = old.money | 0;
+    if (window.Realms) p.realms = Realms.load({...old.realms,area:"pokemon"});
     for (const k of ["miningXp", "fishingXp", "farmingXp"]) if (old.flags && old.flags[k] != null) p.flags[k] = old.flags[k];
     // (Your Battle Points: Kanto's, and the Battle Frontier's in Hoenn.)
     if (old.flags && old.flags.bp) p.flags.bp = old.flags.bp;
@@ -571,8 +630,8 @@
     newGamePlus, KEPT_KEY_ITEMS,
     STEPS_PER_HOUR, STEPS_PER_DAY, gameTime, advanceClock,
     REGION_BADGES, LEVEL_CAPS, levelCap,
-    VERSION, LOOKS, PLAYER_LOOK, RIVAL_NAME, PARTY_SIZE, BOX_COUNT, BOX_SIZE, STARTING_MONEY, STARTING_BAG, STARTING_PC_ITEMS, NEW_GAME_LOCATION, HOME, CENTERS,
+    MAX_MONEY, VERSION, LOOKS, PLAYER_LOOK, RIVAL_NAME, PARTY_SIZE, BOX_COUNT, BOX_SIZE, STARTING_MONEY, STARTING_BAG, STARTING_PC_ITEMS, NEW_GAME_LOCATION, HOME, CENTERS,
     create, markSeen, markCaught, hasCaught, nationalDex, KANTO_DEX_COUNT, dexNumber, dexCount, dexRating, hasAllMons, receive, deposit, withdraw, swapWithBox, healBoxes, release, boxCount, firstEmpty, boxed,
-    itemCount, addItem, removeItem, depositItem, withdrawItem, addMoney, prizeMoney, blackoutLoss, serialize, load
+    itemCount, addItem, canReceiveItem, receiveItem, storeItem, beginReceipts, takeReceipts, removeItem, depositItem, withdrawItem, addMoney, prizeMoney, blackoutLoss, serialize, load
   };
 })();

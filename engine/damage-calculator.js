@@ -32,6 +32,7 @@
 //            flowerGiftAtk / flowerGiftSpD (1.5x Attack / Sp. Def: Flower Gift
 //            in the sun on that side), unnerved (the defender can't eat its
 //            resist Berry), battery (1.3x special power: an ally with Battery),
+//            effectiveness and stab (optional functions for other battle systems),
 //            moveType (the move's type as the battle settled it),
 //            lastMoveFailed (Stomping Tantrum), statsLowered (Lash Out),
 //            hitIndex (Triple Axel's hit, from 0), powerSpot, steelySpirit,
@@ -110,6 +111,22 @@
   // ---------------------------------------------------------------
   // Battle view of a Pokemon (what ability hooks see as ctx.pokemon etc.)
   // ---------------------------------------------------------------
+  const masks = new Map([
+    ["wellspring-mask", "Ogerpon-Wellspring"],
+    ["hearthflame-mask", "Ogerpon-Hearthflame"],
+    ["cornerstone-mask", "Ogerpon-Cornerstone"]
+  ]);
+  function maskSpecies(species, item) {
+    if (!/^Ogerpon(?:-|$)/.test(species)) return species;
+    return masks.get(normItem(item)) || "Ogerpon";
+  }
+  function lockedMask(mon, item = mon.item) {
+    return /^Ogerpon(?:-|$)/.test(mon.species) && masks.has(item);
+  }
+  function maskType(species) {
+    return window.DEX[species]?.types[1] || "Grass";
+  }
+
   function makeView(p) {
     const dex = window.DEX[p.species] || {};
     const v = Object.assign({}, p);
@@ -215,7 +232,13 @@
     move.id = toID(name);
     move.category = raw.cat;
     move.flags = Object.assign({}, raw.flags);
-    if (!move.secondaries && move.secondary) move.secondaries = [move.secondary];
+    // Ability hooks can modify secondary chances (Serene Grace), append a
+    // flinch (Stench), or change immunities. Never mutate the shared move.
+    if (raw.secondary) move.secondary = { ...raw.secondary };
+    if (raw.secondaries) move.secondaries = raw.secondaries.map(s => ({ ...s }));
+    else if (move.secondary) move.secondaries = [move.secondary];
+    if (raw.self) move.self = { ...raw.self };
+    if (raw.ignoreImmunity && typeof raw.ignoreImmunity === "object") move.ignoreImmunity = { ...raw.ignoreImmunity };
 
     // Moves whose type depends on state
     if (move.id === "weatherball") {
@@ -256,9 +279,8 @@
       if (phys > spec) { move.category = "Physical"; move.flags.contact = 1; }
     }
     // (Gen 9: Ogerpon's Ivy Cudgel takes its mask's type, Paldean Tauros's Raging Bull its breed's.)
-    const CUDGEL = { "Ogerpon-Wellspring": "Water", "Ogerpon-Hearthflame": "Fire", "Ogerpon-Cornerstone": "Rock" };
     const BULL = { "Tauros-Paldea-Combat": "Fighting", "Tauros-Paldea-Blaze": "Fire", "Tauros-Paldea-Aqua": "Water" };
-    if (move.id === "ivycudgel" && CUDGEL[A.species]) move.type = CUDGEL[A.species];
+    if (move.id === "ivycudgel" && /^Ogerpon/.test(A.species)) move.type = maskType(A.species);
     if (move.id === "ragingbull" && BULL[A.species]) move.type = BULL[A.species];
     // Photon Geyser is physical when the user's Attack is higher.
     if ((move.id === "photongeyser" || move.id === "lightthatburnsthesky") && applyStage(A.stats.atk, A.boosts.atk) > applyStage(A.stats.spa, A.boosts.spa)) move.category = "Physical";
@@ -346,7 +368,7 @@
       case "wakeupslap": if (D.status === "slp" || D.ability === "Comatose") bp *= 2; break;
       case "smellingsalts": if (D.status === "par") bp *= 2; break;
       case "acrobatics": if (!A.item) bp *= 2; break;
-      case "knockoff": if (D.item) bp = tr(bp * 1.5); break;
+      case "knockoff": if (D.item && !lockedMask(D)) bp = tr(bp * 1.5); break;
       case "assurance": if (opts.targetDamagedThisTurn) bp *= 2; break;
       case "avalanche": case "revenge": if (opts.hitByTarget) bp *= 2; break;
       case "payback": if (opts.movesAfterTarget) bp *= 2; break;
@@ -409,6 +431,59 @@
   // ---------------------------------------------------------------
   // Main calculation
   // ---------------------------------------------------------------
+  function pokemonEffectiveness(move, A, D, field, weather) {
+    let eff;
+    if (move.id === "flyingpress") {
+      eff = typeEffectiveness("Fighting", D.types) * typeEffectiveness("Flying", D.types);
+    } else {
+      eff = typeEffectiveness(move.type, D.types);
+    }
+    // Scrappy: Normal/Fighting hit Ghost
+    if ((A.ability === "Scrappy" || A.ability === "Mind's Eye") && D.hasType("Ghost") && (move.type === "Normal" || move.type === "Fighting")) {
+      const others = D.types.filter((t) => t !== "Ghost");
+      eff = typeEffectiveness(move.type, others);
+    }
+    // Ground moves hit Flying types when grounded by Gravity / Iron Ball
+    if (move.type === "Ground" && D.hasType("Flying") && isGrounded(D, field)) {
+      const others = D.types.filter((t) => t !== "Flying");
+      eff = typeEffectiveness("Ground", others);
+    }
+    // Delta Stream removes Flying weaknesses
+    if (weather === "DeltaStream" && D.hasType("Flying")) {
+      const row = window.TYPE_CHART[move.type] || {};
+      if ((row.Flying != null ? row.Flying : 1) > 1) {
+        eff = eff / row.Flying;
+      }
+    }
+    // Tar Shot: Fire hits twice as hard.
+    if (D.volatiles && D.volatiles.tarshot && move.type === "Fire") eff *= 2;
+    // (Gen 9: a Stellar move is super effective on a Terastallized Pokémon, neutral otherwise.)
+    if (move.type === "Stellar") eff = D.terastallized ? 2 : 1;
+    // (Pokémon XD's Shadow moves: super effective on anything but a Shadow Pokémon, whatever its types; not very
+    // effective on one.)
+    if (move.type === "Shadow") eff = D.shadow ? 0.5 : 2;
+    return eff;
+  }
+
+  function pokemonStab(A, move) {
+    let stab = 1;
+    // (Terastallized: its Tera Type and its own types both count; Protean and
+    // Libero no longer change its type. A Tera Type it already had: 2x. Stellar:
+    // 2x for its own types, 1.2x for the rest.)
+    const ownTypes = A.terastallized ? A.teraBaseTypes || [] : [];
+    if (move.forceSTAB || A.hasType(move.type) || ownTypes.includes(move.type) || (!A.terastallized && (A.ability === "Protean" || A.ability === "Libero"))) stab = 1.5;
+    if (A.terastallized === "Stellar") stab = stab === 1.5 ? 2 : 4915 / 4096;
+    else if (A.terastallized === move.type && ownTypes.includes(move.type)) stab = 2;
+    const aab = window.ABILITIES[A.ability];
+    if (A.terastallized !== "Stellar" && aab && typeof aab.onModifySTAB === "function") {
+      try {
+        const s = aab.onModifySTAB({ pokemon: A }, stab, move);
+        if (typeof s === "number") stab = s;
+      } catch (e) { /* ignore */ }
+    }
+    return stab;
+  }
+
   function calc(attackerIn, defenderIn, moveName, field, opts) {
     field = field || {};
     opts = opts || {};
@@ -445,36 +520,9 @@
     const defAbilityActive = !(ignoreAbility && abilityIsBreakable(D.ability));
 
     // ---- Type effectiveness ----
-    let eff;
-    if (move.id === "flyingpress") {
-      eff = typeEffectiveness("Fighting", D.types) * typeEffectiveness("Flying", D.types);
-    } else {
-      eff = typeEffectiveness(move.type, D.types);
-    }
-    // Scrappy: Normal/Fighting hit Ghost
-    if ((A.ability === "Scrappy" || A.ability === "Mind's Eye") && D.hasType("Ghost") && (move.type === "Normal" || move.type === "Fighting")) {
-      const others = D.types.filter((t) => t !== "Ghost");
-      eff = typeEffectiveness(move.type, others);
-    }
-    // Ground moves hit Flying types when grounded by Gravity / Iron Ball
-    if (move.type === "Ground" && D.hasType("Flying") && isGrounded(D, field)) {
-      const others = D.types.filter((t) => t !== "Flying");
-      eff = typeEffectiveness("Ground", others);
-    }
-    // Delta Stream removes Flying weaknesses
-    if (weather === "DeltaStream" && D.hasType("Flying")) {
-      const row = window.TYPE_CHART[move.type] || {};
-      if ((row.Flying != null ? row.Flying : 1) > 1) {
-        eff = eff / row.Flying;
-      }
-    }
-    // Tar Shot: Fire hits twice as hard.
-    if (D.volatiles && D.volatiles.tarshot && move.type === "Fire") eff *= 2;
-    // (Gen 9: a Stellar move is super effective on a Terastallized Pokémon, neutral otherwise.)
-    if (move.type === "Stellar") eff = D.terastallized ? 2 : 1;
-    // (Pokémon XD's Shadow moves: super effective on anything but a Shadow Pokémon, whatever its types; not very
-    // effective on one.)
-    if (move.type === "Shadow") eff = D.shadow ? 0.5 : 2;
+    // Use the resolved move type, including effects like Weather Ball and Electrify.
+    const eff = opts.effectiveness ? opts.effectiveness(move.type, D.types)
+      : pokemonEffectiveness(move, A, D, field, weather);
     result.typeEffectiveness = eff;
     env.eff = eff;   // (Tera Shell)
 
@@ -699,21 +747,7 @@
     const spreadTargets = opts.targets != null ? opts.targets
       : (["allAdjacentFoes", "allAdjacent"].includes(move.target) && field.isDoubles ? 2 : 1);
 
-    let stab = 1;
-    // (Terastallized: its Tera Type and its own types both count; Protean and
-    // Libero no longer change its type. A Tera Type it already had: 2x. Stellar:
-    // 2x for its own types, 1.2x for the rest.)
-    const ownTypes = A.terastallized ? A.teraBaseTypes || [] : [];
-    if (move.forceSTAB || A.hasType(move.type) || ownTypes.includes(move.type) || (!A.terastallized && (A.ability === "Protean" || A.ability === "Libero"))) stab = 1.5;
-    if (A.terastallized === "Stellar") stab = stab === 1.5 ? 2 : 4915 / 4096;
-    else if (A.terastallized === move.type && ownTypes.includes(move.type)) stab = 2;
-    const aab = window.ABILITIES[A.ability];
-    if (A.terastallized !== "Stellar" && aab && typeof aab.onModifySTAB === "function") {
-      try {
-        const s = aab.onModifySTAB({ pokemon: A }, stab, move);
-        if (typeof s === "number") stab = s;
-      } catch (e) { /* ignore */ }
-    }
+    const stab = opts.stab ? opts.stab(move.type) : pokemonStab(A, move);
 
     let weatherMult = 1;
     // (Legends: Z-A's Mega Sol: its moves as in the sun.)
@@ -736,10 +770,15 @@
       if (weatherMult !== 1) dmg = modify(dmg, weatherMult);
       if (crit) dmg = tr(dmg * 1.5);
       dmg = tr((dmg * (85 + i)) / 100);
-      if (stab !== 1) dmg = modify(dmg, stab);
-      let t = eff;
-      while (t >= 2) { dmg *= 2; t /= 2; }
-      while (t <= 0.5 && t > 0) { dmg = tr(dmg / 2); t *= 2; }
+      if (opts.effectiveness) {
+        // Ultimax uses fractional multipliers. Round once after both bonuses.
+        dmg = Math.round(dmg * stab * eff);
+      } else {
+        if (stab !== 1) dmg = modify(dmg, stab);
+        let t = eff;
+        while (t >= 2) { dmg *= 2; t /= 2; }
+        while (t <= 0.5 && t > 0) { dmg = tr(dmg / 2); t *= 2; }
+      }
       if (burned) dmg = modify(dmg, 0.5);
       dmg = applyChain(dmg, finalChain);
       rolls.push(Math.max(1, dmg));
@@ -861,7 +900,7 @@
   }
 
   window.Damage = {
-    PLATE_TYPES,
+    PLATE_TYPES, maskSpecies, lockedMask, maskType,
     calc,
     roll,
     critChance,

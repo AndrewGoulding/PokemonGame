@@ -197,7 +197,8 @@
 .world {
   display: block;
   width: 100%;
-  aspect-ratio: 240 / 192;
+  /* Use the canvas dimensions. Maps are 240x192, scenes inside .gba are 240x160. */
+  aspect-ratio: auto;
   image-rendering: pixelated;
   background: #000;
 }
@@ -297,6 +298,11 @@
 /* The top 32 lines over a full-screen menu: its top carried on up (ui/screen-band.js; 240 columns, 1 line, stretched). */
 .screen-band { display: none; position: absolute; left: 0; top: 0; width: 100%; height: 16.6667%; z-index: 8; image-rendering: pixelated; pointer-events: none; }
 .screen-band.on { display: block; }
+.overlay.cinematic {
+  top: -10%; bottom: auto; z-index: 10;
+  box-shadow: 0 0 0 100cqw #000;
+}
+.screen:has(.overlay.cinematic:not(.hidden)) .screen-band { display: none; }
 #intro.hidden { display: none; }
 .intro-name { display: flex; min-width: calc(var(--p) * 120); }
 .intro-name input { flex: 1; min-width: 0; font: inherit; font-size: inherit; color: #404040; padding: calc(var(--p) * 1) calc(var(--p) * 2);
@@ -535,3 +541,57 @@
 
 /* FireRed's naming screen over a menu (a PC box's name: ui/naming-screen.js's NamingScreen.run). */
 .naming-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 7; image-rendering: pixelated; }
+.domino-map { container-type: size; }
+.dm-marker, .dm-cursor { position: absolute; width: 6.6667%; height: 10%; pointer-events: none; }
+.dm-cursor { transition: left 0.12s, top 0.12s; animation: dm-bob 0.8s steps(2) infinite; }
+@keyframes dm-bob { 50% { transform: translateY(-6.25%); } }
+.dm-inset { position: absolute; left: 0; top: 70%; width: 33.3333%; height: 30%; pointer-events: none; }
+.dm-pic { position: absolute; left: 2.5%; top: 4.1667%; width: 95%; height: 91.6667%; }
+.dm-frame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.dm-name { position: absolute; left: 34%; right: 0; bottom: 0.5%; height: 12.5%; display: flex; align-items: center; pointer-events: none;
+  color: #f0f0f0; font-size: 8.75cqh; white-space: nowrap; letter-spacing: 0.02em;
+  text-shadow: 1px 0 0 #302818, -1px 0 0 #302818, 0 1px 0 #302818, 0 -1px 0 #302818, 1px 1px 0 #302818, -1px -1px 0 #302818, 1px -1px 0 #302818, -1px 1px 0 #302818; }
+
+/* Dialogue above the speakers on the two fixed-camera duel maps. */
+.duel-speech {
+  position:absolute; inset:0; z-index:10; pointer-events:none; container-type:inline-size;
+  display:flex; align-items:flex-end; justify-content:center; gap:1.2%; padding-bottom:2%;
+}
+.duel-bubble {
+  position:absolute; left:10%; right:10%; padding:1.5% 3%; background:#fffef5;
+  border:.75cqw solid #192943; border-radius:2.8cqw; color:#162547;
+  font:bold 3.25cqw/1.15 sans-serif; box-shadow:0 .8cqw #0005;
+}
+.duel-bubble strong { display:block; color:#873319; }
+.duel-bubble::before { content:""; position:absolute; top:100%; left:var(--speaker);
+  border:2.3cqw solid transparent; border-top-color:#192943; transform:translateX(-50%); }
+.duel-bubble::after { content:"▼"; position:absolute; right:1%; bottom:3%; color:#b43030; font-size:2.3cqw; }
+.duel-speech canvas { width:15%; height:auto; image-rendering:pixelated; border:.9cqw solid #dfad57;
+  box-shadow:0 0 0 .6cqw #21162e,0 0 3cqw #ffe99e; }
+
+/* The videotape clock advances with the script, so players can read at their own pace. */
+.duel-tape { background:radial-gradient(ellipse at center,#313955,#10132a 75%); }
+.duel-tape .duel-bubble { bottom:6% !important; left:6%; right:6%; padding:2.5% 4%; }
+.duel-tape .duel-bubble::before { display:none; }
+.tape-tv { position:absolute; inset:5% 8% 38%; overflow:hidden; border-radius:4cqw;
+  background:radial-gradient(ellipse,#4b69a1,#101436 72%); border:1cqw solid #080d1d;
+  box-shadow:0 0 0 .75cqw #718099,0 0 0 2cqw #24293a; }
+.tape-tv img { position:absolute; height:85%; top:7.5%; left:50%; transform:translateX(-50%); image-rendering:pixelated; }
+.tape-tv::before,.tape-tv span { position:absolute; top:9%; text-shadow:.4cqw .4cqw #000; font:bold 3.6cqw monospace; }
+.tape-tv::before { content:"▶ PLAY"; left:4%; color:#97ffd4; }
+.tape-tv span { right:4%; color:#fff; }
+.tape-tv span:last-child { font-variant-numeric:tabular-nums; }
+.tape-tv::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(#0000 0 2px,#0002 2px 3px); }
+.duel-tape canvas { position:absolute; left:12%; top:26%; width:16%; }
+.tape-soul .tape-tv { background:radial-gradient(ellipse,#b294ff,#220a49 70%); }
+.tape-soul img { filter:grayscale(1) drop-shadow(0 0 2cqw #efdfff); }
+
+.scene:has(> .km-map) { background:#131729; padding:0; display:grid; align-items:center; }
+.scene.hidden:has(> .km-map) { display:none; }
+.km-map { display:flex; container-type:size; background:#1f243b; color:#fff1ce; }
+.km-map canvas { flex:0 0 62.5%; width:62.5%; height:100%; image-rendering:pixelated; touch-action:none; cursor:crosshair; }
+.km-map > div { flex:1; min-width:0; overflow-wrap:anywhere; padding:5cqh 3cqh; font-size:7cqh; line-height:1.1; display:flex; flex-direction:column; }
+.km-map strong, .km-map span { display:block; color:#ff7690; }
+.km-map p { font-size:6cqh; margin:6cqh 0 2cqh; flex:1; }
+.km-map small { color:#5bffff; }
+.km-map footer { margin-top:5cqh; font-size:5.5cqh; line-height:1.3; color:#cbd2e7; }

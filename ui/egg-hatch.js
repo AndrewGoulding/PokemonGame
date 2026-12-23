@@ -42,7 +42,21 @@
     g.imageSmoothingEnabled = false;
 
     const st = { fade: 1, fadeColour: "#000", egg: { shown: true, frame: 0, x2: 0 }, mon: { shown: false, dy: 0 }, shards: [], next: 0 };
+    function drawShards(ctx, offset) {
+      if (shard) for (const s of st.shards)
+        ctx.drawImage(shard, s.frame * 8, 0, 8, 8, 116 + Math.trunc(s.x / 256), offset + 56 + Math.trunc(s.y / 256), 8, 8);
+    }
+    canvas.bandPaint = ctx => {
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0,0,W,32);
+      drawShards(ctx, 32);
+      ctx.globalAlpha = st.fade;
+      ctx.fillStyle = st.fadeColour;
+      ctx.fillRect(0,0,W,32);
+      ctx.globalAlpha = 1;
+    };
     function draw() {
+      window.ScreenBand?.refresh();
       g.setTransform(2, 0, 0, 2, 0, 0);
       g.fillStyle = "#000";
       g.fillRect(0, 0, W, H);
@@ -50,7 +64,7 @@
       // (The Pokémon centred on (120, 70); the Egg's 32x32 sprite on (120, 75).)
       if (st.mon.shown && mon) g.drawImage(mon, Math.round(120 - mon.width / 2), Math.round(70 - mon.height / 2 + st.mon.dy));
       if (st.egg.shown && egg) g.drawImage(egg, 0, st.egg.frame * 32, 32, 32, 104 + st.egg.x2, 59, 32, 32);
-      if (shard) for (const s of st.shards) g.drawImage(shard, s.frame * 8, 0, 8, 8, 116 + Math.trunc(s.x / 256), 56 + Math.trunc(s.y / 256), 8, 8);
+      drawShards(g, 0);
       if (st.fade) { g.globalAlpha = st.fade; g.fillStyle = st.fadeColour; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
     }
     // CreateRandomEggShardSprite: the next velocity from the table, a random piece.

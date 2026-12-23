@@ -94,6 +94,7 @@
     get SILPH_RIVAL_TEAM() { return SILPH_RIVAL_TEAM; },
     get SILPH_WORKERS() { return SILPH_WORKERS; },
     get SPECIAL() { return SPECIAL; },
+    timeMachine, realmEvent, restaurant,
     get STAGE_TWO() { return STAGE_TWO; },
     get STARTER_BALLS() { return STARTER_BALLS; },
     get STARTER_LEVEL() { return STARTER_LEVEL; },
@@ -450,6 +451,10 @@
     get sinnohBerries() { return sinnohBerries; },
     get sinnohStory() { return sinnohStory; },
     get kalosStory() { return kalosStory; },
+    get alolaStory() { return alolaStory; },
+    get galarStory() { return galarStory; },
+    get paldeaStory() { return paldeaStory; },
+    get teamClothing() { return teamClothing; },
     get unovaStory() { return unovaStory; },
     get sinnohFerry() { return sinnohFerry; },
     get sinnohSailor() { return sinnohSailor; },
@@ -780,8 +785,6 @@
     await j;
   }
   const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
-  // (More than one of an item: "Berries", not "Berrys"; a name already ending in "s" as it is.)
-  const itemPlural = (name) => (/s$/i.test(name) ? name : /[^aeiou]y$/i.test(name) ? name.slice(0, -1) + "ies" : name + "s");
   const back = (label) => ({ label: label || "Back", value: "back", className: "action", wide: true });
 
   function playTime(ms) {
@@ -829,7 +832,7 @@
   // Pokémon's Compound Eyes helps). (Not the legendaries waiting on the map.)
   // (Your lead Pokémon: Compound Eyes for what it holds, Synchronize for its nature, Cute Charm for its gender.)
   const leadMon = () => player.party.find((r) => !r.egg && r.hp > 0);
-  const wildMon = (record) => {if(window.UnovaFunfest)UnovaFunfest.shiny(player,record);return Kalos.sourceWild(player,Unova.sourceWild(player,Encounters.leadRecord(Encounters.withHeldItem(window.UnovaPost?UnovaPost.charmWild(player,record):record, leadMon()), leadMon())));};
+  const wildMon = (record) => {if(window.UnovaFunfest)UnovaFunfest.shiny(player,record);return Paldea.sourceWild(player,Galar.sourceWild(player,Alola.sourceWild(player,Kalos.sourceWild(player,Unova.sourceWild(player,Encounters.leadRecord(Encounters.withHeldItem(window.UnovaPost?UnovaPost.charmWild(player,record):record, leadMon()), leadMon()))))));};
   let continued = false;   // (just continued a saved game: the area's name shows)
   const sfx = (name) => { if (window.GameAudio && window.GameAudio.se) window.GameAudio.se(name); };
 
@@ -838,6 +841,7 @@
   function tick() {
     const now = Date.now();
     if (player) player.playTimeMs += now - lastTick;
+    if (player) CeladonRestaurant.pay(player);
     // (Trainer Tower's clock, while a challenge is on.)
     if (player) TrainerTower.tick(player.flags, now - lastTick);
     lastTick = now;
@@ -1015,13 +1019,15 @@
     return null;
   }
 
-  // A new game starts with FireRed's intro: the controls guide, then Prof. Oak
-  // asks whether you're a boy or a girl and names you and your rival.
+  // New games start with Oak, followed by appearance and naming.
   // (New Game +: from `old`, what Player.newGamePlus keeps.)
   async function newGame(old) {
     show("intro");
     const r = await Intro.oakSpeech();
     player = old ? Player.newGamePlus(old, r.name, r.look) : Player.create(r.name, r.look);   // the rival is Gary (Player.RIVAL_NAME)
+    // (Your hair, skin and eye colors from Oak's speech: game/character-style.js.)
+    player.race=r.race; player.body=r.body;
+    if (r.appearance) player.appearance = Object.assign({}, r.appearance);
     await persist();
   }
 
@@ -1097,8 +1103,10 @@
     if(!opts.format&&opts.trainerId&&window.Unova?.data().trainers[opts.trainerId]?.format)opts={...opts,format:Unova.data().trainers[opts.trainerId].format};
     SinnohLegends.syncForms(player);
     if (WORLD_MAPS[player.location.map]?.unovaSandstorm && !opts.weather) opts = {...opts,weather:"sandstorm"};
+    if (Galar.owns(player.location.map)&&!opts.weather&&window.GalarWild) opts={...opts,weather:GalarWild.battleWeather(player,player.location.map)};
+    const galarStadium=!opts.noGimmicks&&Galar.owns(player.location.map)&&/^SWSH_(GYM_|CUP_|CHAMPION_LEON)/.test(opts.trainerId||'');
     battleCount++;
-    const wild = kind === "wild";
+    const wild = kind === "wild", encounterMap = player.location.map;
     const cheryl = Sinnoh.forestPartner(player);
     if (cheryl) {
       if (wild && !opts.foe) opts = { ...opts, foe: { name: "Wild", team: [wildMon(Encounters.wild(partyLevel()))] } };
@@ -1123,7 +1131,7 @@
     // or Pokémon Tower's unidentified Ghost.)
     // (A horde, opts.horde: X and Y's horde battle, the wild team all out at once.)
     const horde = wild && !!opts.horde && foe.team.length > 1;
-    const wildTera = wild && !opts.noGimmicks && !horde && !wildDouble && !opts.safari && !opts.raid && !opts.ghost && Math.random() < WILD_TERA_CHANCE
+    const wildTera = wild && !opts.noGimmicks && !horde && !wildDouble && !opts.safari && !opts.raid && !opts.galarRaid && !opts.ghost && Math.random() < WILD_TERA_CHANCE
       ? TYPES18[Math.floor(Math.random() * TYPES18.length)] : null;
     if (wildTera) Object.assign(foe.team[0], { teraType: wildTera, teraAce: true });
     // (Only some of your party: a tag battle's three you choose; a Tera Raid's one, opts.chosen.)
@@ -1153,7 +1161,9 @@
     // recharges itself after every battle.)
     const teraOrb = !opts.noGimmicks && !opts.megaOnly && Player.itemCount(player, "tera-orb") > 0;
     // (A Tera Raid's Pokémon: more HP the more stars, RaidDens.HP, and already Terastallized.)
-    const foeSets = (f) => f.team.map((r) => Object.assign(Party.toBattleSet(r), opts.ghost ? { name: "Ghost" } : {},
+    const foeSets = (f) => f.team.map((r,i) => Object.assign(Party.toBattleSet(r),
+      (galarStadium||opts.galarRaid)&&i===f.team.length-1 ? { gmax: !!window.DEX[r.species+'-Gmax'] } : {},
+      opts.galarRaid ? { raidHp: opts.galarRaidHp||3 } : {}, opts.ghost ? { name: "Ghost" } : {},
       opts.raid ? { raidHp: RaidDens.HP[opts.raid] * (opts.raidAllies && opts.raidAllies.length ? RaidDens.ALLY_HP : 1), teraStart: true } : {},
       wildTera ? { teraStart: true } : {}));
     const result = await BattleScreen.run({
@@ -1161,7 +1171,7 @@
       p1: Object.assign({ name: player.name, team: own.map((r) => Party.toBattleSet(r, here)), dynamax: !opts.noGimmicks && !opts.megaOnly && Player.itemCount(player, "dynamax-band") > 0, tera: teraOrb },
         opts.partner ? { partner: { name: opts.partner.name, team: opts.partner.team.map((r) => Party.toBattleSet(r)) } } : {}),
       // (Pokémon Tower's unidentified Ghost goes by "Ghost".)
-      p2: Object.assign({ name: foe.name, team: foeSets(foe), tera: !!foe.tera || !!wildTera }, foe2 ? { partner: { name: foe2.name, team: foeSets(foe2) } } : {}),
+      p2: Object.assign({ name: foe.name, team: foeSets(foe), tera: !!foe.tera || !!wildTera, dynamax: !!(galarStadium||opts.galarRaid) }, foe2 ? { partner: { name: foe2.name, team: foeSets(foe2) } } : {}),
       format: ["triples","rotation"].includes(opts.format) ? opts.format : double ? "doubles" : horde ? "horde" : undefined,
       partnerTrainer: opts.partner && opts.partner.pic,
       foeTrainer2: foe2 && foe2.pic, defeatText2: foe2 && foe2.defeatText && foe2.defeatText.map((p) => fill(p)),
@@ -1173,6 +1183,8 @@
       megaRing: !opts.noGimmicks && Player.itemCount(player, "mega-ring") > 0,
       zRing: !opts.noGimmicks && !opts.megaOnly && Player.itemCount(player, "z-ring") > 0,
       dynamaxBand: !opts.noGimmicks && !opts.megaOnly && Player.itemCount(player, "dynamax-band") > 0,
+      // Prefer Galar's own battle gimmick where Dynamax is available.
+      galarDynamax: !opts.noGimmicks && Galar.owns(player.location.map),
       teraOrb,
       safari: opts.safari ? Object.assign({ balls: player.flags.safari.balls,park:!!player.flags.safari.park, hgss: !!(player.flags.safari.hgss || player.flags.safari.sinnoh), ...(player.flags.safari.sinnoh ? { fleeRate: PLATINUM_DATA.daily.flee[foe.team[0].species] || 0 } : {}) },
         player.flags.safari.hoenn ? { hoenn: true, pokeblocks: () => hoennPokeblock.blocks().map(HoennPokeblock.name), usePokeblock: (i) => hoennPokeblock.blocks().splice(i, 1)[0] } : {}) : undefined,
@@ -1209,7 +1221,7 @@
       }
     });
     const b = result.battle;
-    if(result.outcome!=="cancelled"&&!opts.safari)UnovaRecords.battle(player,b);
+    if(result.outcome!=="cancelled"&&!opts.safari)UnovaRecords.battle(player,b,{caught:result.outcome==="caught"});
     if(opts.onResult)opts.onResult({turns:b.turn,outcome:result.outcome,megaUsed:!!(b.sides.p1.megaUsed||b.sides.p1.megaUsedBy?.some(Boolean))});
     if(wild&&foe.team.length===1)Sinnoh.finishRoamer(player,b.sides.p2.pokemon[0],result.outcome);
     lastRecord = result.record || null;
@@ -1262,22 +1274,20 @@
     const dropped = wild && result.outcome === "won" && b.sides.p2.pokemon[0];
     // (A horde: each one knocked out drops its own.)
     for (const d of wild && (result.outcome === "won" || result.outcome === "caught") ? (horde || wildDouble ? b.sides.p2.pokemon : [dropped]) : []) {
-      if (!d || !d.fainted || !d.item || !window.ITEMS[d.item]) continue;
+      if (!d || d.caughtAway || !d.fainted || !d.item || !window.ITEMS[d.item]) continue;
       const item = d.item, name = Bag.name(item);
-      Player.addItem(player, item);
+      const added = Player.storeItem(player, item);
       await message("The wild " + d.name + " dropped\n" + article(name) + "!");
-      await message(player.name + " put the " + name + "\nin the Bag.");
+      await message(added ? Bag.receipt(player, item) : "Your Bag is full.");
     }
-    // (Pickup, after any battle but a Safari Game's: Encounters.pickup. The
-    // games say nothing; this one does.)
-    if (!opts.safari && result.outcome !== "lost") {
-      for (const [r, item] of Encounters.pickup(player.party)) await message(Party.displayName(r) + " picked up\n" + article(Bag.name(item)) + "!");
-    }
+    // Pickup silently equips the item on the Pokémon that found it.
+    if (!opts.safari && result.outcome !== "lost") Encounters.pickup(player.party);
     // (A wild Tera Pokémon knocked out, or caught: its Tera Type's Tera Shards.)
     if (wildTera && ((dropped && dropped.fainted) || result.outcome === "caught")) {
       const shard = wildTera.toLowerCase() + "-tera-shard", n = WILD_TERA_SHARDS;
-      Player.addItem(player, shard, n);
-      await message(player.name + " got " + n + " " + Bag.name(shard) + "s!");
+      const added = Player.storeItem(player, shard, n);
+      if (added) await message(Bag.receipt(player, shard, added));
+      else await message("Your Bag is full.");
     }
     if (opts.safari && player.flags.safari) player.flags.safari.balls = b.safari.balls;
     // (Snagged from a trainer with the Snag Machine, opts.snag: yours, unless you lost; opts.snagged says which.)
@@ -1295,12 +1305,15 @@
         await addCaught(record, opts.keepCaught);
       }
     }
-    if (result.outcome === "caught") {
-      if (player.flags.johtoRoamers) delete player.flags.johtoRoamers[foe.team[0].species];   // (a roaming beast caught: it roams no more)
-      if (player.flags.hoennRoamer === foe.team[0].species) delete player.flags.hoennRoamer;   // (and Hoenn's Latias or Latios)
-      // (A horde's: the last one left, whichever of them it is.)
-      const record = Party.caught(foe.team[(horde || wildDouble) && b.caught ? b.caught.teamIndex : 0] || foe.team[0], b.caught, ballUsed(b));
-      record.met = { ...record.met, caughtDay: Player.gameTime(player).day };
+    const captures = b.earlierCatches.slice();
+    if (result.outcome === "caught") captures.push({mon:b.caught, ball:ballUsed(b)});
+    for (const {mon, ball} of captures) {
+      const source = foe.team[mon.teamIndex] || foe.team[0];
+      if (player.flags.johtoRoamers) delete player.flags.johtoRoamers[source.species];   // (a roaming beast caught: it roams no more)
+      if (player.flags.hoennRoamer === source.species) delete player.flags.hoennRoamer;   // (and Hoenn's Latias or Latios)
+      const record = Party.caught(source, mon, ball);
+      record.met = { ...record.met, map: record.met?.map || encounterMap,
+        level: record.met?.level ?? mon.level, caughtDay: Player.gameTime(player).day };
       delete record.teraAce;   // (a Tera Pokémon keeps its Tera Type)
       await addCaught(record, opts.keepCaught);
     }
@@ -1324,6 +1337,10 @@
       }
     }
     if ((cheryl||unovaPartner) && result.outcome !== "lost") player.party.forEach(Party.heal);
+    if (wild && !opts.dexNav && !opts.ghost && !opts.noDex && result.outcome !== "cancelled") {
+      for (const mon of foe.team) DexNav.record(player,mon.species);
+    }
+    DexNav.finish(player,result.outcome,opts.dexNav);
     SinnohRadar.finish(player,result.outcome,!!opts.radar);
     await persist();
     SinnohLegends.syncForms(player);
@@ -1380,7 +1397,7 @@
   }
 
   function ballUsed(b) {
-    const ev = b.events.find((e) => e[0] === "caught");
+    const ev = b.events.find((e) => e[0] === "caught" && !e[3]);
     return ev ? ev[2] : "poke-ball";
   }
 
@@ -1429,7 +1446,7 @@
     // (In Sinnoh: its last Pokémon Center, or Sandgem Town's.)
     const sinnoh = (map) => (window.WORLD_MAPS[map] || {}).region === "sinnoh", inSinnohNow = sinnoh(player.location.map);
     const inBWNow=window.UnovaBW?.owns(player.location.map),inUnovaNow=Unova.owns(player.location.map);
-    const center = Kalos.owns(player.location.map)?centerOf(Kalos.owns(player.flags.lastCenter)?player.flags.lastCenter:Kalos.peek(player).lastCenter||"KalosHome"):inBWNow?centerOf(UnovaBW.owns(player.flags.lastCenter)?player.flags.lastCenter:"BW1Home"):inUnovaNow ? centerOf(Unova.owns(player.flags.lastCenter)?player.flags.lastCenter:"UnovaAspertiaCity_PokemonCenter_1F") : inSinnohNow ? centerOf(sinnoh(player.flags.lastCenter) ? player.flags.lastCenter : "SandgemTown_PokemonCenter_1F")
+    const center = Paldea.owns(player.location.map)?centerOf(Paldea.owns(player.flags.lastCenter)?player.flags.lastCenter:Paldea.peek(player).lastCenter||"PaldeaHome"):Galar.owns(player.location.map)?centerOf(Galar.owns(player.flags.lastCenter)?player.flags.lastCenter:Galar.peek(player).lastCenter||"GalarHome"):Alola.owns(player.location.map)?centerOf(Alola.owns(player.flags.lastCenter)?player.flags.lastCenter:Alola.peek(player).lastCenter||"AlolaHome"):Kalos.owns(player.location.map)?centerOf(Kalos.owns(player.flags.lastCenter)?player.flags.lastCenter:Kalos.peek(player).lastCenter||"KalosHome"):inBWNow?centerOf(UnovaBW.owns(player.flags.lastCenter)?player.flags.lastCenter:"BW1Home"):inUnovaNow ? centerOf(Unova.owns(player.flags.lastCenter)?player.flags.lastCenter:"UnovaAspertiaCity_PokemonCenter_1F") : inSinnohNow ? centerOf(sinnoh(player.flags.lastCenter) ? player.flags.lastCenter : "SandgemTown_PokemonCenter_1F")
       : player.flags.lastCenter && (!inHoennNow || isHoenn(player.flags.lastCenter)) && centerOf(player.flags.lastCenter);
     const hoennHome = inHoennNow && !center ? (player.flags.hoennRespawn || hoennBedroom()) : null;
     const to = Object.assign({}, center || hoennHome || Player.HOME);
@@ -1485,8 +1502,7 @@
     try {
       music(null);
       await evoScene.fadeIn();
-      Screen.say("What? " + name + " is evolving!");
-      await Screen.printed();
+      await message("What? " + name + " is evolving!");
       cry(record.species);
       await sleep(1000);
       const intro = GA && GA.se("mus_evolution_intro");
@@ -1522,6 +1538,18 @@
 
   async function learnMove(record, move) {
     const name = Party.displayName(record);
+    if(["hub","kamurocho"].includes(player.realms.area)){
+      const known=player.realms.ultimaxVitals?.["mon-"+record.personality]?.learned;
+      if(!known||known.includes(move))return;
+      let forget;
+      if(known.length>=Ultimax.abilityLimit){
+        const options=known.filter(n=>!record.moves.some(slot=>slot.name===n));
+        const i=await multichoice("Learn "+move+"? Replace an Ultimax ability.",0,0,[...options,"Skip"],{shown:6});
+        forget=options[i];
+      }
+      if(UltimaxParty.learn(player.realms,record,move,forget))await message(name+" learned "+move+"!");
+      return;
+    }
     if (Party.teachMove(record, move)) {
       await message(name + " learned " + move + "!");
       return;
@@ -1717,10 +1745,19 @@
     Player.removeItem(player, item);
     const old = Bag.give(record, item);
     if (old) {
-      Player.addItem(player, old);
+      Player.storeItem(player, old);
       await message("Swapped " + Party.displayName(record) + "'s " + Bag.name(old) + " for the " + Bag.name(item) + ".");
     } else {
       await message(Party.displayName(record) + " is now holding the " + Bag.name(item) + ".");
+    }
+    // (Mail: write a message for it to carry. Unova's Medal Rally counts each one, record 29.)
+    if (window.ITEMS[item] && window.ITEMS[item].category === "mail") {
+      const text = await enterText("Write your Mail", (record.mail && record.mail.text) || "", 24);
+      if (text && text.trim()) {
+        record.mail = { item, text: text.trim(), from: player.name };
+        if (window.UnovaRecords) UnovaRecords.record(player, "mail");
+        await message(Party.displayName(record) + " is holding your Mail.");
+      }
     }
   }
 
@@ -1775,14 +1812,14 @@
     if(item==="kalos-holo-caster"){fieldAction=async()=>{Screen.say("");show("world");await Overworld.resume();await kalosStory.run("xy:holocaster");};return "escaped";}
     if(item==="kalos-roller-skates"){fieldAction=async()=>{Screen.say("");show("world");await Overworld.resume();await kalosStory.run("xy:skates");};return "escaped";}
     if(item==="bw1-cgear"){fieldAction=async()=>{Screen.say("");show("world");await Overworld.resume();await unovaStory.run('bw1:guide');};return "escaped";}
-    if(item==="unova-cgear"||item==="unova-medal-box"||item==="town-map"&&Unova.owns(player.location.map)){fieldAction=async()=>{Screen.say("");show("scene");clearMenu();let action;try{action=await UnovaDevice.open(scene,player,item==="unova-medal-box"?"medals":item==="town-map"?"map":"gear");}finally{tick();Save.write(player);show("world");await Overworld.resume();}if(action==='receiver-call')await unovaStory.run('bw:receiver-call');if(action==='memory-archive')await unovaStory.run('bw:memory-archive');if(action==='field-journal')await unovaStory.run('bw:field-journal');if(action==='difficulty-settings')await unovaStory.run('bw:difficulty-settings');if(action==='entralink'||action==='pass-powers')await unovaStory.run('bw:'+ (action==='entralink'?'enter-entralink':action));};return "escaped";}
+    if(item==="unova-cgear"||item==="unova-medal-box"||item==="town-map"&&Unova.owns(player.location.map)){fieldAction=async()=>{Screen.say("");show("scene");clearMenu();let action;try{action=await UnovaDevice.open(scene,player,item==="unova-medal-box"?"medals":item==="town-map"?"map":"gear");}finally{tick();Save.write(player);show("world");await Overworld.resume();}if(action==='receiver-call')await unovaStory.run('bw:receiver-call');if(action==='memory-archive')await unovaStory.run('bw:memory-archive');if(action==='field-journal')await unovaStory.run('bw:field-journal');if(action==='difficulty-settings')await unovaStory.run('bw:difficulty-settings');if(action==='entralink'||action==='pass-powers')await unovaStory.run('bw:'+ (action==='entralink'?'enter-entralink':action));if(typeof action==='string'&&action.startsWith('link-'))await unovaStory.run('bw:'+action);};return "escaped";}
     if(item==="dropped-item"){fieldAction=async()=>{Screen.say("");show("world");await Overworld.resume();await unovaStory.run("bw:receiver-call");};return "escaped";}
     if(item==="dna-splicers"||item==="reveal-glass"){fieldAction=async()=>{Screen.say("");show("world");await Overworld.resume();await unovaStory.run(item==="dna-splicers"?"bw:use-splicers":"bw:use-reveal-glass");};return "escaped";}
     if(item==="white-flute"||item==="black-flute"){if(SinnohCompletion.flute(player,item)){await message("The "+Bag.name(item)+" sounded.\nWild Pokémon will appear "+(item==="white-flute"?"more":"less")+" often here.");}return;}
     if(item==="vs-recorder"){fieldAction=async()=>{Screen.say("");show("world");await Overworld.resume();const rec=(Unova.owns(player.location.map)&&player.flags.unova?.subwayRecord)||player.flags.sinnoh?.frontier?.lastRecord||player.flags.hoennBattleRecord;if(rec)await playRecord(rec);else await say("No local battle has been recorded yet.");};return "escaped";}
     if(item==="poffin-case"){fieldAction=async()=>{Screen.say("");show("scene");clearMenu();try{await SinnohPoffinDevice.openCase(scene,player);}finally{show("world");await Overworld.resume();await persist();}};return "escaped";}
     if(item==="seal-case"){fieldAction=async()=>{show("scene");clearMenu();try{await SinnohCapsules.open(scene,{player});}finally{show("world");await Overworld.resume();await persist();}};return "escaped";}
-    if(item==="poke-radar"){fieldAction=async()=>{show("world");await Overworld.resume();const text=SinnohRadar.use(player,Overworld.avatar());sfx("se_m_reflect");await say(text);};return "escaped";}
+    if(item==="poke-radar"){fieldAction=async()=>{show("world");await Overworld.resume();const text=SinnohRadar.use(player,Overworld.avatar());if(SinnohRadar.suppresses(player))DexNav.reset(player);sfx("se_m_reflect");await say(text);};return "escaped";}
     if(item==="poketch"){fieldAction=async()=>{show("scene");clearMenu();try{await SinnohPoketch.open(scene,{player,sfx});}finally{show("world");await Overworld.resume();await persist();}};return "escaped";}
     if(item==="gracidea"){const mon=await choosePartyFor("Use on which {PKMN}?",item);if(mon)await useItemOn(mon,item);return;}
     if (item === "explorer-kit") return (await explorerKit()) ? "escaped" : null;
@@ -1838,12 +1875,11 @@
     const under = hidden.find((h) => h.x === at.x && h.y === at.y);
     if (under) {
       await say(["Oh!\nThe "+label+"'s shaking wildly!", "There's an item buried underfoot!", "‥ ‥ ‥ ‥ ‥ ‥"]);
-      const before=Player.itemCount(player,under.item),quantity=under.quantity||1;
-      Player.addItem(player, under.item, quantity);
-      if(Player.itemCount(player,under.item)!==before+quantity){if(Player.itemCount(player,under.item)>before)Player.removeItem(player,under.item,Player.itemCount(player,under.item)-before);await say("Your Bag is full.");return;}
+      const quantity = under.quantity || 1;
+      if (!Player.receiveItem(player, under.item, quantity)) { await say("Your Bag is full."); return; }
       player.flags[under.flag] = true;
       UnovaRecords.record(player,"hidden");
-      await sayWithJingle(itemJingle(under.item), "{PLAYER} found " + (under.quantity > 1 ? under.quantity + " " : "a ") + Bag.name(under.item) + "!");
+      await sayWithJingle(itemJingle(under.item), "{PLAYER} found " + Bag.acquisition(under.item, quantity) + "!");
       return;
     }
     let best = null;
@@ -1895,7 +1931,14 @@
     T.fly = Object.assign({}, T.fly, HOENN_MAP.fly);
   }
   // (Have you been to Hoenn: any of its sections visited.)
-  const beenToHoenn = () => !!HOENN_MAP && (player.flags.visitedSections || []).some((sec) => sec in HOENN_MAP.names);
+  // (Emerald's list of names holds Kanto's and the Sevii Islands' places too, FireRed's being the same list: those
+  // don't count, or Hoenn's map would turn up on the Fly screen from Pallet Town on.)
+  const hoennOnly = (() => {
+    if (!HOENN_MAP) return new Set();
+    const elsewhere = new Set(Object.values((window.TOWN_MAP || {}).mapSections || {}).concat(Object.keys((JOHTO_MAP || {}).names || {})));
+    return new Set(Object.keys(HOENN_MAP.names).filter((sec) => !elsewhere.has(sec)));
+  })();
+  const beenToHoenn = () => (player.flags.visitedSections || []).some((sec) => hoennOnly.has(sec));
   // (And Kanto's Victory Road, once you've been inside: outside its entrance
   // on Route 23. This game's own; FireRed has no Fly to caves.)
   if (window.TOWN_MAP && window.TOWN_MAP.fly && !window.TOWN_MAP.fly.KANTO_VICTORY_ROAD)
@@ -1945,6 +1988,22 @@
     if(unovaMap&&(Unova.owns(map)||Unova.peek(player).visited?.length)){
       if(Unova.owns(map))regions.unshift(unovaMap);else regions.push(unovaMap);
     }
+    // One unified Ultra Sun/Ultra Moon regional map, shared across both islands.
+    const alolaMap=window.TOWN_MAP.alola;
+    if(Alola.owns(map))Alola.visit(player,map);
+    if(alolaMap&&(Alola.owns(map)||Alola.peek(player).visited?.length)){
+      if(Alola.owns(map))regions.unshift(alolaMap);else regions.push(alolaMap);
+    }
+    const paldeaMap=window.TOWN_MAP.paldea;
+    if(Paldea.owns(map))Paldea.visit(player,map);
+    if(paldeaMap&&(Paldea.owns(map)||Paldea.peek(player).visited?.length)){
+      if(Paldea.owns(map))regions.unshift(paldeaMap);else regions.push(paldeaMap);
+    }
+    const galarMap=window.TOWN_MAP.galar;
+    if(Galar.owns(map))Galar.visit(player,map);
+    if(galarMap&&(Galar.owns(map)||Galar.peek(player).visited?.length)){
+      if(Galar.owns(map))regions.unshift(galarMap);else regions.push(galarMap);
+    }
     const sprite = (R, x, y) => "left:" + pct(R.x0 - 4 + 8 * x, 240) + ";top:" + pct(R.y0 - 4 + 8 * y, 160);
     const cellIn = (R, sec) => {
       if (!sec) return null;
@@ -1955,6 +2014,9 @@
     // (In Johto, the square you're on: HGSS's world matrix has a square every
     // 32 tiles of a map outdoors; inside, where the building or cave is.)
     const johtoAt = (name, x, y) => {
+      if(paldeaMap?.at[name]&&regions.includes(paldeaMap))return{region:regions.indexOf(paldeaMap),cell:paldeaMap.at[name].slice(0,2)};
+      if(galarMap?.at[name]&&regions.includes(galarMap))return{region:regions.indexOf(galarMap),cell:galarMap.at[name].slice(0,2)};
+      if(alolaMap?.at[name]&&regions.includes(alolaMap))return{region:regions.indexOf(alolaMap),cell:alolaMap.at[name].slice(0,2)};
       if(bwMap?.at[name]&&regions.includes(bwMap))return{region:regions.indexOf(bwMap),cell:bwMap.at[name].slice(0,2)};
       if(unovaMap?.at[name]&&regions.includes(unovaMap))return{region:regions.indexOf(unovaMap),cell:unovaMap.at[name].slice(0,2)};
       // (Hoenn's: the square of its section, or, for a cave with none, of the place it's by.)
@@ -1977,6 +2039,9 @@
     // Fly's places: visited, with somewhere to land.
     const flyTo = (sec) => {
       if(!flying||!sec)return null;
+      if(paldeaMap&&sec in paldeaMap.names){const spot=paldeaMap.fly[sec];return spot&&Paldea.peek(player).visited?.includes(spot.map)?spot:null;}
+      if(galarMap&&sec in galarMap.names){const spot=galarMap.fly[sec];return spot&&Galar.peek(player).visited?.includes(spot.map)?spot:null;}
+      if(alolaMap&&sec in alolaMap.names){const spot=alolaMap.fly[sec];return spot&&Alola.peek(player).visited?.includes(spot.map)?spot:null;}
       if(kalosMap&&sec in kalosMap.names){const spot=kalosMap.fly[sec];return spot&&Kalos.peek(player).visited?.includes(spot.map)?spot:null;}
       if(bwMap&&sec in bwMap.names){const spot=bwMap.fly[sec];return spot&&UnovaBW.flySpots(player).some(a=>a.map===spot.map)?spot:null;}
       if(unovaMap&&sec in unovaMap.names){const spot=unovaMap.fly[sec];return spot&&Unova.flySpots(player).some(a=>a.map===spot.map)?spot:null;}
@@ -2101,13 +2166,14 @@
     f.miningXp = xp + dig.xp;
     // (In the dig's text box, under the screen.)
     for (const id of found) {
-      Player.addItem(player, id);
-      await MiningScreen.message(player.name + " obtained " + article(Bag.name(id)) + "!");
+      const added = Player.storeItem(player, id);
+      await MiningScreen.message(added ? Bag.receipt(player, id) : "Your Bag is full.");
     }
     if (!found.length) await MiningScreen.message("Nothing was dug up…");
     await MiningScreen.message("Gained " + dig.xp + " mining XP.");
     const after = Mining.level(f.miningXp);
     if (after > before) await MiningScreen.message("Your mining level rose to " + after + "! You have more energy, and rarer treasures may turn up now.");
+    if (Mining.maxTreasures(after) > Mining.maxTreasures(before)) await MiningScreen.message("Walls can hold up to " + Mining.maxTreasures(after) + " treasures now!");
     // (A new tool: the Hammer at 5, the Bomb at 10, the Survey Kit at 20.)
     for (const t of Mining.TOOLS) if (t.level > before && t.level <= after) await MiningScreen.message("You can use the " + t.name + " now! SELECT changes tools.");
     MiningScreen.clear();
@@ -2136,7 +2202,7 @@
     show("scene");
     clearMenu();
     const f = player.flags, xp = farmingXp(), before = BerryPicking.level(xp);
-    const game = await BerryPickingScreen.run(scene, BerryPicking.create(Math.random, before), xp, player.look || "custom");
+    const game = await BerryPickingScreen.run(scene, BerryPicking.create(Math.random, before), xp, player);
     const r = BerryPicking.result(game);
     const berries = tree ? Array(Math.max(tree.n, r.berries + Math.floor(r.berries * Math.min(before, 100) / 100))).fill(tree.berry)
       .concat(Array.from({ length: r.gold }, () => BerryPicking.pickBerry(before, Math.random, true))) : BerryPicking.rewards(r, before);
@@ -2148,8 +2214,8 @@
     const counts = {};
     for (const id of berries) counts[id] = (counts[id] || 0) + 1;
     for (const [id, n] of Object.entries(counts)) {
-      Player.addItem(player, id, n);
-      await BerryPickingScreen.message(player.name + " put " + (n > 1 ? n + " " + Bag.name(id).replace(/y$/, "ies") : article(Bag.name(id))) + " in the Berry Pouch!");
+      const added = Player.storeItem(player, id, n);
+      await BerryPickingScreen.message(added ? Bag.receipt(player, id, added) : "Your Bag is full.");
     }
     await BerryPickingScreen.message("Gained " + r.xp + " farming XP.");
     const after = BerryPicking.level(f.farmingXp);
@@ -2167,6 +2233,7 @@
   // the step clock, faster the higher your farming level; planting and
   // picking earn farming XP.
   const berryEnv = {
+    jingleShowsPocket: true,
     choose: (title,list)=>ask(title,list.map(label=>({label,value:label})).concat([{label:"Cancel",value:null}])),
     player: () => player, say: (pages) => say(pages), confirm: (q) => confirm(q), jingle: (song, pages) => sayWithJingle(song, pages),
     farmingLevel: () => BerryPicking.level(farmingXp()),
@@ -2202,7 +2269,8 @@
   // Hoenn's decorations (ui/hoenn-decor.js): the ones you own, and those out in your Secret Base and your room.
   const hoennDecor = HoennDecor.create({
     player: () => player, say: (p) => say(p), confirm: (q) => confirm(q), sfx,
-    choose: async (q, texts) => { const i = await multichoice(q, 0, 0, texts); Screen.say(""); return i; },
+    // (A long list, a shop's counter or a full category, scrolls six at a time.)
+    choose: async (q, texts) => { const i = await multichoice(q, 0, 0, texts, texts.length > 7 ? { shown: 6 } : undefined); Screen.say(""); return i; },
     canvas: () => overlayCanvas(), baseMap: () => (player.flags.secretBase || {}).map || null,
     // (Someone else's base, while you're in it: its decorations, not yours.)
     visitMap: () => { const v = hoennVisiting(); return v && player.location.map === v.room ? v.room : null; }, visitPlaced: () => (hoennVisiting() || {}).placed || [],
@@ -2332,7 +2400,7 @@
   // the place (Route 1, Viridian Forest, ..., and Johto's: Route 29, ...).
   const placeName = (map) => {
     const T = window.TOWN_MAP, sec = T && T.mapSections[map];
-    return (sec && T.names[sec]) || null;
+    return (sec && T.names[sec]) || window.WORLD_MAPS[map]?.title?.split(" · ")[0] || null;
   };
   function summaryView(r) {
     if (r.egg) {
@@ -2347,8 +2415,7 @@
     const met = r.met || null, place = met && placeName(met.map);
     // (Colosseum's: a Shadow Pokémon's nature isn't known till under three bars of its heart are left.)
     const natureShown = OrreHeart.natureShown(r);
-    const memo = (natureShown ? r.nature : "?????") + " nature." + (met && met.traded ? "\nMet in a trade." :
-      met ? "\nMet in " + (place || "a faraway place") + " at {LV}" + met.level + "." : "");
+    const memo = (natureShown ? r.nature : "?????") + " nature." + Party.metMemo(met, place);
     const ability = (window.ABILITIES[r.ability] || {}).name || r.ability;
     return {
       name: Party.displayName(r), species: Party.speciesName(r.species), dexNo: (DEX[Party.speciesName(r.species)] || dex).id,
@@ -2732,7 +2799,7 @@
       },
       toBag: (id) => {
         if (Player.itemCount(player, id) >= 999) return false;
-        Player.addItem(player, id);
+        Player.storeItem(player, id);
         return true;
       },
       // (FireRed's naming screen, "BOX NAME?", with the box's name to start with: ui/naming-screen.js.)
@@ -2881,7 +2948,7 @@
         { label: "Tag battle", value: "tag", className: "action" },
         { label: "Go to the last Pokémon Center", value: "center", className: "action" },
         { label: "Visit Johto (New Bark Town)", value: "johto", className: "action" },
-        { label: "Visit Hoenn (the moving truck)", value: "hoenn", className: "action" },
+        ...(player.flags.johtoLeagueClear ? [{ label: "Visit Hoenn (the moving truck)", value: "hoenn", className: "action" }] : []),   // (not before Johto's League)
         { label: "Visit Sinnoh (Twinleaf Town)", value: "sinnoh", className: "action" },
         { label: Orre.inOrre(player.location) ? "Leave Orre" : "Visit Orre (the Air Strip)", value: "orre", className: "action" },
         back()]);
@@ -3120,7 +3187,7 @@
     if (!cardImages[src]) {
       const img = new Image();
       img.loaded = new Promise((r) => { img.onload = img.onerror = () => r(img); });
-      img.src = src;
+      img.src = window.CHARACTER_SOURCES?.[src] || src;
       cardImages[src] = img;
     }
     return cardImages[src];
@@ -3136,6 +3203,9 @@
   }
   async function trainerCard() {
     tick();
+    if(Paldea.owns(player.location.map)){await paldeaStory.guide();return null;}
+    if(Galar.owns(player.location.map)){await galarStory.guide();return null;}
+    if(Alola.owns(player.location.map)){await alolaStory.guide();return null;}
     if(Kalos.owns(player.location.map)){await kalosStory.guide();return null;}
     if(window.UnovaBW?.owns(player.location.map)){await say('Black/White campaign · '+UnovaBW.peek(player).version+'\nBadges: '+UnovaBW.badgeCount(player)+'/8\nStory cleared: '+(UnovaBW.peek(player).clear?'Yes':'No')+'\nChampion: '+(UnovaBW.peek(player).champion?'Yes':'No'));return null;}
     if(Unova.owns(player.location.map)){Screen.say("");show("scene");clearMenu();let action;try{action=await UnovaDevice.open(scene,player,"card");}finally{tick();Save.write(player);show("world");await Overworld.resume();}return null;}
@@ -3148,6 +3218,7 @@
       badges: cardImage(dir + "-badges.png"), star: cardImage(dir + "-star.png"),
       me: cardImage("assets/sprites/trainers/front/" + Player.LOOKS[player.look].front + ".png") };
     await Promise.all(Object.values(pics).map((p) => p.loaded));
+    if(player.look==="custom"&&window.CharacterStyle)pics.me=CharacterStyle.render(pics.me,player);
     const ok = (img) => img.complete && img.naturalWidth > 0;
     const BADGES = { kanto: ["boulder", "cascade", "thunder", "rainbow", "soul", "marsh", "volcano", "earth"],
       hoenn: ["stone", "knuckle", "dynamo", "heat", "balance", "feather", "mind", "rain"] }[region];
@@ -3178,7 +3249,9 @@
         const id = "IDNo." + String(player.trainerId).padStart(5, "0");
         s.text(id, 140 + ((80 - s.textWidth(id)) >> 1), 17, DARK, LIGHT);
         s.text(player.name, x, K ? 36 : 41, DARK, LIGHT);
-        s.text("MONEY", x, 64 + y, DARK, LIGHT); right("¥" + player.money, r, 64 + y, DARK, LIGHT);
+        const wallet = player.realms.area==="duel" ? ["DP",player.realms.dp] :
+          player.realms.area==="kamurocho" ? ["YEN",player.realms.yen] : ["MONEY","¥"+player.money];
+        s.text(wallet[0], x, 64 + y, DARK, LIGHT); right(String(wallet[1]), r, 64 + y, DARK, LIGHT);
         s.text("POKéDEX", x, 80 + y, DARK, LIGHT); right(String(Player.dexCount(player, "caught", K && !Player.nationalDex(player))), r, 80 + y, DARK, LIGHT);
         s.text("TIME", x, 96 + y, DARK, LIGHT); right(time(player.playTimeMs), r, 96 + y, DARK, LIGHT);
       } else {
@@ -3270,9 +3343,11 @@
       }
       if (r.action === "take") {
         if (!mon.item) { await message(Party.displayName(mon) + " isn't holding anything."); continue; }
+        if (Player.itemCount(player, mon.item) >= 999) { await message("Your Bag is full."); continue; }
         const old = Bag.take(mon);
-        Player.addItem(player, old);
+        Player.storeItem(player, old);
         await message("Received the " + Bag.name(old) + " from " + Party.displayName(mon) + ".");
+        await message(Bag.receipt(player, old));
         continue;
       }
       if (r.action === "give") {
@@ -3331,6 +3406,616 @@
     show("world");
     await Overworld.resume();
   }
+  function dexNavBlock() {
+    const map = player.location.map;
+    return !canBattle() ? "No Pokémon can battle." :
+      SinnohRadar.suppresses(player) ? "Finish your Radar search first." :
+      towerGhost() || SinnohPark.suppresses(player) || map === "BattleFrontier_BattlePikeRoomWildMons" ||
+      Sevii.tanobyLocked(player.flags,map) || JohtoAlph.locked(map,alphSolved()) ? "No signal here." : null;
+  }
+  async function registeredSearch() {
+    const saved = player.flags.dexNavRegistered;
+    if (!saved || !player.flags.pokedex || player.flags.safari || bugContest.here(player.location.map) || player.location.map === PYRAMID_FLOOR) return;
+    if (DexNav.session(player).target) {
+      DexNav.reset(player);
+      return;
+    }
+    const water = saved.group === 0;
+    const list = saved.group === DexNav.FISHING ? DexNav.fishing(player) : DexNav.scan(player,water);
+    const entry = list.find(e=>e.species === saved.species);
+    const reason = dexNavBlock() || (!entry ? "That Pokémon isn't found here." :
+      DexNavScreen.search(player,entry,water));
+    if (reason) await say(reason);
+    else {
+      GbaMenus.se();
+      if (saved.group === DexNav.FISHING) await fish(entry);
+    }
+  }
+  async function machineMirror() {
+    clearMenu();
+    Screen.say("");
+    const choice=await CharacterCreator.choose(player);
+    if (choice) Object.assign(player,choice);
+  }
+
+  async function timeMachine(script) {
+    const ready = player.flags.starter || player.realms.visited;
+    if (script === "TimeMachine_EventScript_Sign") return say("TIME MACHINE\nTravel beyond the Pokémon realm!");
+    if (script === "TimeMachine_EventScript_Scientist") {
+      if (player.realms.visited) return say(["Scientist: Welcome back! How was\nthe Realm Hub?", "The golden portal there leads to\nthe Duel Monsters realm!"]);
+      return say(["Scientist: Ah, a visitor! This is my\nTime Machine.",
+        "Every Pokémon and every region you\nknow lies in one realm: the\nPokémon realm.",
+        "But there are other realms out\nthere, worlds all their own!",
+        "My machine travels beyond time\nto the Realm Hub, the place\nbetween them all."].concat(ready ?
+          ["Step inside whenever you like!", "From the Realm Hub, the red portal\nbrings you back here."] :
+          ["It's no place to go alone, though.\nCome back with a Pokémon partner!"]));
+    }
+    if (!ready) return say(["It's a strange machine with a clock\non its dome.", "Its door won't open."]);
+    await say("It's the Time Machine!\nIts door glows with a strange light.");
+    const choice = await multichoice("What will you do?", 17, 6, ["Travel", "Change Look", "Leave"]);
+    if (choice === 1) return machineMirror();
+    if (choice !== 0 || !await confirm("Step inside and travel beyond\nthe Pokémon realm?")) return;
+    Screen.say("");
+    Realms.enter(player,"hub");
+    player.realms.visited = true;
+    await realmWarp(TIME_MACHINE.hub, ["The Time Machine whirs to life…", "The years spin past in a blur\nof light…", "Beyond time itself, the machine\ncomes to rest."]);
+    await say("You've arrived at the Realm Hub,\nthe place between the realms!");
+  }
+
+  async function realmWarp(to, lines = []) {
+    Screen.say("");
+    clearMenu();
+    Overworld.setAvatar("walk");
+    await Overworld.fadeToBlack();
+    if (lines.length) {
+      music(null);
+      sfx("se_warp_in");
+      for (const line of lines) await GbaMenus.blackScreen($("#overlay"), line);
+      $("#overlay").classList.add("hidden");
+    }
+    player.location = {...to};
+    await Overworld.teleport(player.location);
+    if (to.map === "Kamurocho" || KAMUROCHO.venues[to.map]) Overworld.showAreaName(to.map);
+    music(WORLD_MAPS[to.map].music);
+    await persist();
+  }
+
+  async function exchangeCounter() {
+    const r = player.realms;
+    const labels = {money:"Pokédollars",dp:"DP",yen:"Yen"};
+    const routes = [["money","dp"],["dp","money"],["money","yen"],["yen","money"],["dp","yen"],["yen","dp"]];
+    const balances = () => "Cash "+player.money+"  DP "+r.dp+"\nYen "+r.yen+"    100 yen = 1 DP";
+    const choice = await multichoice(balances(), 11, 0,
+      routes.map(([from,to]) => labels[from]+" to "+labels[to]));
+    if (!routes[choice]) return;
+    const [from,to] = routes[choice], max = Realms.exchangeLimit(player,from,to);
+    if (from==="yen" && r.yen<Realms.YEN_RATE) return say("Exchange at least 100 yen at a time.");
+    if (!max) return say("No funds available or wallet full.");
+    Screen.say("100 yen = 1 DP = 1 Pokédollar\n"+(from==="yen"?"Enter the number of 100 yen units.":"Use the D-pad or type an amount."));
+    clearMenu();
+    const unit=from==="yen"?Realms.YEN_RATE:1;
+    const n=unit*await GbaMenus.exchangeAmount($("#overlay"), {
+      max:max/unit,unit:unit===1?labels[from]:"Yen x100",frame:GameOptions.get().frame
+    });
+    const received=Realms.proceeds(from,to,n);
+    if (!n || !await confirm("Exchange "+n+" "+labels[from]+"\nfor "+received+" "+labels[to]+"?")) return;
+    if (Realms.convert(player,from,to,n)) await say(balances());
+  }
+
+  async function kameVisit() {
+    const f = player.flags;
+    if (Realms.tapePending(f)) {
+      await DominoStory.videotape(f,say);
+      await persist();
+      return;
+    }
+    if (!f.duelInvited || f.duelSolomonTaken) return;
+    const guest = (name,x,y,facing) => Overworld.addObject(name,{x,y,facing},
+      {sprite:"rd_"+name,width:32,height:32,frames:9});
+    const move = (who,...moves) => Overworld.act([{who,moves}]);
+    guest("yugi",5,5,"down");
+    await move("player","walk_up","walk_up","walk_left","face_up");
+    await say("Yugi: You made it! Grandpa, can we show {PLAYER} the card in the wooden case?");
+    await move("yugi","face_up");
+    await say(["Solomon: Hold it by the edges, now. This is my Blue-Eyes White Dragon.",
+      "Yugi: See the crease on the sleeve? Grandpa's changed the case three times, but he keeps that sleeve."]);
+    guest("kaiba",7,9,"up");
+    await move("kaiba","walk_up","walk_up","walk_up","walk_up","face_left");
+    await move("yugi","face_right");
+    await say(["Kaiba: So the fourth Blue-Eyes has been here all along.",
+      "Kaiba: I'll buy it. Write whatever price you want on this check.",
+      "Solomon: A friend handed me that card when we thought we'd never see each other again.",
+      "Solomon: He wrote his address on the sleeve. That's how I found him. The card stays with me.",
+      "Kaiba: Then bring it to Kaiba Corporation. We'll settle this with a duel.",
+      "Solomon: I didn't agree to a duel, either."]);
+    await move("kaiba","walk_down","walk_down","walk_down","walk_down");
+    Overworld.removeObject("kaiba");
+    await say("Solomon: I'll put this back in the safe. Yugi, mind the counter for a minute.");
+    await Overworld.fadeToBlack();
+    Overworld.removeObject("LOCALID_KAME_GAME_GRANDPA");
+    Overworld.removeObject("yugi");
+    guest("yugi",5,4,"down");
+    await Overworld.fadeFromBlack();
+    await say(["A door slams in the alley. Tires squeal.",
+      "Yugi: Grandpa? His glasses are on the ground! Where did he go?",
+      "Twenty minutes later, the shop phone rings.",
+      "Yugi: Grandpa? Where are you?",
+      "Solomon: Yugi! Kaiba's men forced me into a car. We're at the tower. Don't let him...",
+      "Kaiba: Your grandfather is at Kaiba Corporation. Bring your deck.",
+      "The line goes dead.",
+      "Yugi: {PLAYER}, we have to get Grandpa back! I'll mark Kaiba Corporation on your map."]);
+    f.duelSolomonTaken = f.duelKaibaCorp = true;
+    Overworld.refreshPeople();
+    await say("Kaiba Corporation is now on the Domino City map!");
+    await persist();
+  }
+
+  async function streetInventory(selling=false){
+    const r=player.realms,K=KamurochoStreets;
+    for(;;){
+      const names=Object.keys(r.streetItems||{});
+      if(!names.length){
+        if(!selling)await say("Your pockets are empty. Win street fights to find items.");
+        return;
+      }
+      const labels=names.map(name=>(name===r.weapon||name===r.gear?"* ":"")+name+" x"+r.streetItems[name]);
+      const choice=await multichoice(selling?"Ebisu Pawn: What are you selling?":"Items   (* equipped)",0,0,
+        [...labels,"Cancel"],{shown:Math.min(6,labels.length+1)});
+      const name=names[choice];
+      if(!name)return;
+      const item=K.items[name];
+      if(selling){
+        if(await confirm("Sell one "+name+" for "+item.value+" yen?")){
+          if(!K.sell(r,name))await say("You can't carry any more yen.");
+          else await say("Sold "+name+". You have "+r.yen+" yen.");
+        }
+      }else if(item.strength||item.defense){
+        const slot=item.strength?"weapon":"gear";
+        const remove=r[slot]===name;
+        if(await confirm(K.describe(name)+". "+(remove?"Unequip":"Equip")+" "+name+"?")){
+          if(remove)delete r[slot];
+          else r[slot]=name;
+        }
+      }else if(item.hp||item.mp){
+        const team=UltimaxParty.roster(player);
+        const choices=team.map(f=>f.name+" "+(item.hp?f.hp+"/"+f.maxHp+" HP":f.mp+"/"+f.maxMp+" "+f.resource));
+        const target=await multichoice(K.describe(name),0,0,[...choices,"Cancel"],{shown:Math.min(6,choices.length+1)});
+        const f=team[target];
+        if(f)await say(K.useOutside(player,f,name)?"Used "+name+" on "+f.name+".":"It would have no effect.");
+      }else await say(K.describe(name));
+    }
+  }
+
+  async function streetFight(foes,options){
+    clearMenu();Screen.say("");show("scene");
+    let loot;
+    try {loot=await UltimaxScreen.street(scene,player,foes,options);}
+    finally {scene.replaceChildren();show("world");await Overworld.resume();}
+    if(loot){
+      const pages=["You earned "+loot.yen+" yen!\nParty and reserves: +"+loot.exp+" EXP"];
+      if(loot.item)pages.push("Found "+loot.item+"! Check Items or sell it at Ebisu Pawn.");
+      await say(pages);
+      await ultimaxLevels(loot.levels);
+    }
+    if(options?.joining)return !!loot;
+    return persist();
+  }
+
+  async function ultimaxLevels(levels){
+    for(const {name,level,record,moves} of levels){
+      await say(name+" grew to Lv. "+level+"!");
+      if(!record){
+        for(const move of moves)await say(name+" learned "+move+"!");
+        continue;
+      }
+      for(const move of moves)await learnMove(record,move);
+      const evo=Evolution.find(record,{trigger:"level",party:player.party,map:player.location.map});
+      if(evo)await evolve(record,evo,true);
+    }
+  }
+
+  async function orchidPalace(){
+    const G=KamurochoGames,r=player.realms;
+    const fee=G.fees.mahjong.toLocaleString("en-US");
+    if(r.yen<G.fees.mahjong)return say("You need ¥"+fee+" to play Riichi Mahjong.");
+    if(!await confirm("Play an East round for ¥"+fee+"?\nStart with 25,000 points."))return;
+    await say(["Leave between hands to collect\n¥1 for every "+G.pointsPerYen+" points.",
+      "SELECT lets you quit mid-hand,\nbut you forfeit your buy-in."]);
+    const game=Mahjong.create({names:[player.name,"Mori","Arai","Endo"],points:G.mahjongPoints});
+    const portrait=player.body?CharacterArt.portrait(player).toDataURL():
+      await CharacterStyle.url("assets/sprites/trainers/front/player_character.png",player);
+    const portraits=[portrait,...["grunt_white","biker","grunt_purple"].map(id=>"assets/kamurocho/people/"+id+".png")];
+    if(!G.pay(r,"mahjong"))return;
+    clearMenu();Screen.say("");show("scene");
+    let points;
+    try{
+      points=await MahjongScreen.run(scene,game,{portraits});
+    }finally{
+      scene.replaceChildren();show("world");await Overworld.resume();
+    }
+    const paid=G.cashOutMahjong(r,points);
+    await say(points==null?"You forfeited your buy-in.":points.toLocaleString("en-US")+" points. You cashed out ¥"+paid.toLocaleString("en-US")+".");
+    return persist();
+  }
+
+  async function realmEvent(script, ev) {
+    if (script==="enter:RD_07") return kameVisit();
+    const r = player.realms;
+    if(script==="Kamurocho_Leisure" || (ev.person&&["Kamurocho_Play","Kamurocho_Read"].includes(script)&&KAMUROCHO.venues[player.location.map]?.activities)){
+      const venue=KAMUROCHO.venues[player.location.map];
+      const ids=venue.activities.slice();
+      if(ev.person&&KamurochoStreets.shops[venue.id])ids.unshift("shop");
+      if(ev.person&&venue.activity==="ufo")ids.unshift("ufo");
+      const choices=ids.map(id=>id==="shop"?"Shop":id==="ufo"?"UFO Catcher":KamurochoLeisure.catalog[id][0]);
+      const at=await multichoice(venue.title,0,0,[...choices,"Leave"],{shown:Math.min(6,choices.length+1)});
+      if(!ids[at])return;
+      if(ids[at]!=="shop"&&ids[at]!=="ufo"){
+        await KamurochoNight.play(ids[at],{player,scene,show,clearMenu,say,confirm,ultimaxLevels});
+        return persist();
+      }
+    }
+    if (script === "Kamurocho_Read" && ev.person) {
+      const venue=KAMUROCHO.venues[player.location.map];
+      if(venue && KamurochoStreets.shops[venue.id]){
+        if(venue.kind==="pawn"){
+          const choice=await multichoice("Welcome to Ebisu Pawn!",0,0,["Buy","Sell","Leave"]);
+          if(choice===1){await streetInventory(true);return persist();}
+          if(choice!==0)return;
+        }
+        clearMenu();Screen.say("");
+        await KamurochoShop.open($("#overlay-full"),player,venue);
+        return persist();
+      }
+    }
+    if (script === "Kamurocho_Play") {
+      const venue=KAMUROCHO.venues[player.location.map];
+      if(venue.activity==="mahjong")return orchidPalace();
+      if(ev.person?.text)await say(ev.person.text);
+      clearMenu();Screen.say("");
+      const rhythm=["karaoke","disco"].includes(venue.activity);
+      if(rhythm)music(null);
+      try { await KamurochoArcade.play($("#overlay-full"),player,venue.activity); }
+      finally { if(rhythm)music(WORLD_MAPS[player.location.map].music); }
+      return persist();
+    }
+    if (script === "Kamurocho_Drinks") {
+      await KamurochoStory.pinkStreet(player,say);
+      return persist();
+    }
+    if (script === "Kamurocho_Nishiki") {
+      await KamurochoStory.findNishiki(player,say,(foes,joining)=>streetFight(foes,{joining}));
+      return persist();
+    }
+    if (script === "Kamurocho_Collection") {
+      await KamurochoStory.collect(player,say);
+      return persist();
+    }
+    if (script === "RealmHub_Kamurocho") {
+      if (!await confirm("Enter Kamurocho, 1988?")) return;
+      Realms.enter(player,"kamurocho");
+      return realmWarp(KAMUROCHO.sewer);
+    }
+    if (script === "Kamurocho_Enter") {
+      const venue=KAMUROCHO.venues[ev.sign.destination];
+      return KamurochoStory.enter(player,venue,say,realmWarp,sfx,async()=>{
+        clearMenu();Screen.say("");music(null);
+        try{return await KamurochoArcade.play($("#overlay-full"),player,"karaoke",true);}
+        finally{music(WORLD_MAPS[player.location.map].music);}
+      });
+    }
+    if (script === "Kamurocho_Payphone") {
+      return say(KamurochoStory.needsPhone(r) ? "Kiryu: (I’ve got to call Dojima Family HQ.)" : "A public payphone.");
+    }
+    if (script === "Kamurocho_Exit") return realmWarp(KAMUROCHO.venues[player.location.map].outside);
+    if (script === "Kamurocho_Return") {
+      if (!await confirm("Take the Time Machine to the Realm Hub?")) return;
+      Realms.enter(player,"hub");
+      return realmWarp(TIME_MACHINE.hub);
+    }
+    if (script === "Kamurocho_Ladder" || script === "Kamurocho_Manhole") {
+      const up = script === "Kamurocho_Ladder";
+      if (await confirm(up ? "Climb up to Tenkaichi Street?" : "Climb down to the sewer?"))
+        await realmWarp(up ? KAMUROCHO.street : {...KAMUROCHO.sewer,y:3,facing:"down"});
+      return;
+    }
+    if (script === "RealmHub_PC") {
+      clearMenu();Screen.say("");show("scene");
+      try { await UltimaxScreen.pc(scene,player); }
+      finally { scene.replaceChildren();show("world");await Overworld.resume(); }
+      return persist();
+    }
+    if (script === "RealmHub_Exchange") return exchangeCounter();
+    if (script === "RealmHub_EventScript_Portal_pokemon") {
+      if (!await confirm("Return to the Pokémon realm?")) return;
+      Realms.enter(player,"pokemon");
+      const to = r.returnTo || TIME_MACHINE.lane;
+      delete r.returnTo;
+      await realmWarp(to, ["You step into the red light…", "Time and space twist around you…", "…and settle back into place."]);
+      return;
+    }
+    if (script === "RealmHub_EventScript_Portal_yugioh") {
+      if (!await confirm("Enter the Duel Monsters realm?")) return;
+      Realms.enter(player,"duel");
+      await realmWarp(TIME_MACHINE.under, ["You step into the golden light…", "The world turns inside out…"]);
+      return;
+    }
+    if (script === "Domino_TimeMachine") return returnToHub();
+    if (script === "Domino_Manhole" || script === "Domino_ManholeUp") {
+      const down = script === "Domino_Manhole";
+      if (await confirm(down ? "Climb down the ladder?" : "Climb back up to the street?"))
+        await realmWarp(down ? TIME_MACHINE.under : TIME_MACHINE.street);
+      return;
+    }
+    if (script === "Domino_Kaiba" && player.flags.duelSolomonHome) {
+      if (!await confirm("Duel Seto Kaiba?")) return;
+      const result=await duelActivity("match",YUGIOH_DUELISTS.kaiba);
+      if (Realms.finishKaibaDuel(player.flags,result)) {
+        await say(["Chapter 2: The Tournament Finals",
+          "Joey: {PLAYER}! The finals are starting! Meet us at the Tournament Arena!",
+          "Tournament Arena is now on your Domino City map."]);
+        await persist();
+      }
+      return;
+    }
+    if (script === "Domino_WorldMap") return dominoMap();
+    if (script === "SacredCards_Fountain" || script === "SacredCards_BackToTown") return duelDestinations();
+    if (script === "KameGame_Grandpa") return duelActivity("kame");
+    if (/^DominoHigh_Person([0-9]|1[01])$/.test(script)) {
+      if (ev.person?.text) await say(ev.person.text);
+      const student=KameGame.classmate(script);
+      if (await confirm(student.ask)) await duelActivity("match",student);
+      return;
+    }
+    const key = {DominoHigh_Person12:"yugi",DominoHigh_Person13:"tea",DominoHigh_Person14:"joey",DominoHigh_Person15:"tristan"}[script];
+    if (key) {
+      const rival = YUGIOH_DUELISTS[key];
+      if (await confirm("Duel "+rival.name+"?")) {
+        const result = await duelActivity("match",rival);
+        if (Realms.schoolResult(player.flags,key,result)) {
+          await say(["Yugi: You beat all four of us! I want you to meet someone.",
+            "Yugi: Come over to Kame Game after school. My grandpa has a card you have to see!"]);
+          await persist();
+        }
+      }
+    } else if (ev.person?.text || ev.sign?.text) await say(ev.person?.text || ev.sign.text);
+  }
+
+  async function returnToHub() {
+    if (!await confirm("Travel back to the Realm Hub?")) return;
+    Realms.enter(player,"hub");
+    await realmWarp(TIME_MACHINE.hub, ["The Time Machine whirs to life…","…and you come out in the Realm Hub."]);
+  }
+
+  async function duelActivity(mode,rival) {
+    Screen.say(""); clearMenu();
+    let result;
+    try {
+      if (mode==="kame") await KameScreen.shop(player);
+      else if (mode==="trunk") await KameScreen.trunk(player.realms);
+      else result = await RealmScreen.open($("#overlay-full"), player, mode, rival);
+    } finally {
+      CardShop.close();
+      TrunkScreen.close();
+    }
+    await persist();
+    return result;
+  }
+
+  async function duelDestinations() {
+    const choices = ["Domino City map"];
+    if (player.flags.duelBattleCity) choices.push("Battle City");
+    if (player.flags.duelOtherDestinations) choices.push("Other destinations");
+    if (choices.length===1) return dominoMap();
+    choices.push("Time Machine","Cancel");
+    const choice = choices[await multichoice("Where would you like to go?",10,2,choices)];
+    if (choice==="Domino City map") return dominoMap();
+    if (choice==="Time Machine") return realmWarp(TIME_MACHINE.under);
+    if (!choice || choice==="Cancel") return;
+    const areas = choice==="Battle City" ? [ {title:"Domino Square",...SACRED_CARDS.arrive}, ...SACRED_CARDS.areas ] : RESHEF.areas;
+    const a = areas[await multichoice("Choose a destination.",6,1,areas.map(a=>a.title),{shown:7})];
+    if (a) await realmWarp({map:a.map,x:a.x,y:a.y,facing:a.facing || "down"});
+  }
+
+  async function restaurant(greeting){
+    const R=CeladonRestaurant;
+    tick();
+    if(!player.flags.gameClear){
+      await say(greeting);
+      return say("I’d sell this place to the Kanto Champion someday!");
+    }
+    if(!player.flags.celadonRestaurant){
+      await say("Interested in owning the restaurant? We’ll deposit "+money(R.income)+" every 10 minutes of play. Work a shift for extra tips!");
+      if(player.money<R.price)return say("The price is "+money(R.price)+". You have "+money(player.money)+".");
+      if(!await confirm("Buy the restaurant for "+money(R.price)+"?\nYou have "+money(player.money)+"."))return;
+      tick();
+      if(!R.buy(player))return;
+      await say("You own the Celadon restaurant! Talk to me anytime to work a shift.");
+    }
+    const shop=player.flags.celadonRestaurant;
+    const minutes=Math.ceil((R.interval-player.playTimeMs+shop.paidThrough)/60000);
+    await say("Restaurant income: "+money(shop.profits)+"\nNext deposit in "+minutes+" min.\nBest shift: "+shop.best+" orders.");
+    if(!await confirm("Work a 60-second shift?"))return;
+    await say(["Use the D-pad to move. Press A at the counter to pick up food, then A at a matching table. You can also tap a dish or table.",
+      "Serve before the bar runs out! Each order earns "+money(400)+" to "+money(800)+" in a streak. B ends your shift and keeps your tips."]);
+    Screen.say("");clearMenu();show("scene");
+    let shift;
+    try{shift=await RestaurantScreen.run(scene);}
+    finally{scene.replaceChildren();show("world");await Overworld.resume();}
+    shop.best=Math.max(shop.best,shift.served);
+    const before=player.money;
+    Player.addMoney(player,shift.tips);
+    await say("Served "+shift.served+" orders. Missed "+shift.missed+".\nTips received: "+money(player.money-before)+".");
+  }
+
+  async function kamurochoMap() {
+    const city=WORLD_MAPS.Kamurocho;
+    const loc=player.location.map===city.name ? player.location : KAMUROCHO.venues[player.location.map]?.outside || KAMUROCHO.street;
+    const {landmarks,landmarkAt,streetAt,shakedown,inAlley}=KAMUROCHO;
+    const objective=KamurochoStory.searching(player.realms)
+      ? {point:shakedown,contains:inAlley,title:"Help the student"}
+      : KamurochoStory.headingForDrinks(player.realms)
+        ? {point:KAMUROCHO.drinks,contains:KAMUROCHO.onPinkStreetRoute,title:"Drinks on Pink Street"}
+        : KamurochoStory.nightObjective(player.realms);
+    clearMenu();
+    Screen.say("");
+    show("scene");
+    scene.innerHTML='<div class="town-map km-map"><canvas aria-label="Kamurocho street map"></canvas>'+
+      '<div><strong>KAMUROCHO</strong><span>1988</span><p></p><small>● You are here</small>'+
+      '<footer>D-pad Move<br>A Center<br>B Back</footer></div></div>';
+    const canvas=scene.querySelector("canvas"),label=scene.querySelector("p");
+    const scale=3,base=document.createElement("canvas");
+    canvas.width=base.width=city.width*scale;
+    canvas.height=base.height=city.height*scale;
+    const g=canvas.getContext("2d"),bg=base.getContext("2d");
+    bg.fillStyle="#131729";bg.fillRect(0,0,base.width,base.height);
+    city.collision.forEach((blocked,i)=>{
+      if(blocked)return;
+      const x=i%city.width,y=Math.floor(i/city.width);
+      bg.fillStyle=streetAt(x,y)==="West Park"?"#416d60":"#79839a";
+      bg.fillRect(x*scale,y*scale,scale,scale);
+    });
+    function footprint(ctx,b,color){
+      ctx.fillStyle=color;
+      ctx.fillRect(b.left*scale,b.top*scale,(b.right-b.left+1)*scale,(b.bottom-b.top+1)*scale);
+    }
+    for(const p of landmarks)if(p.bounds)footprint(bg,p.bounds,"#303652");
+    function mark(p,r,color){
+      g.fillStyle=color;
+      g.fillRect(p.x*scale+1-r,p.y*scale+1-r,r*2+1,r*2+1);
+    }
+    let x,y;
+    function inspect(tx,ty){
+      const nx=Math.max(0,Math.min(city.width-1,tx)),ny=Math.max(0,Math.min(city.height-1,ty));
+      if(nx===x&&ny===y)return;
+      x=nx;y=ny;
+      const place=landmarkAt(x,y);
+      label.textContent=objective?.contains(x,y)?objective.title:place?.name||streetAt(x,y)||"Kamurocho";
+      g.drawImage(base,0,0);
+      if(place?.bounds)footprint(g,place.bounds,"#963956");
+      for(const p of landmarks)mark(p,2,"#ffbb69");
+      if(place)mark(place,3,"#fff1c7");
+      if(objective){
+        const {point}=objective;
+        mark(point,5,"#12182a");mark(point,4,"#ff5278");
+        g.fillStyle="#fff";g.fillRect(point.x*scale,point.y*scale-2,3,4);
+        g.fillRect(point.x*scale,point.y*scale+3,3,2);
+      }
+      mark(loc,4,"#12182a");mark(loc,3,"#5bffff");
+      // A hollow reticle keeps the player and door markers visible underneath.
+      const cx=x*scale+1,cy=y*scale+1;
+      for(const [width,color] of [[4,"#131729"],[2,"#ff5278"]]){
+        g.lineWidth=width;g.strokeStyle=color;g.strokeRect(cx-7,cy-7,14,14);
+      }
+      if(x!==loc.x||y!==loc.y)mark({x,y},1,"#fff1c7");
+    }
+    inspect(loc.x,loc.y);
+    const point=e=>{
+      const rect=canvas.getBoundingClientRect();
+      inspect(Math.floor((e.clientX-rect.left)*city.width/rect.width),
+        Math.floor((e.clientY-rect.top)*city.height/rect.height));
+    };
+    canvas.onpointerdown=canvas.onpointermove=point;
+    // Use the same repeat speed on a keyboard and the on-screen D-pad.
+    let timer,held;
+    function stop(){clearTimeout(timer);held=null;}
+    const release=e=>{if(e.key===held)stop();};
+    document.addEventListener("keyup",release,true);
+    window.addEventListener("blur",stop);
+    try{
+      await GbaMenus.keys((k,e)=>{
+        if(k==="b"||k==="start")return -1;
+        if(e.repeat)return;
+        stop();
+        if(k==="a"){inspect(loc.x,loc.y);return;}
+        if(!World.DIRS[k])return;
+        const [dx,dy]=World.DIRS[k];
+        held=e.key;
+        const move=()=>inspect(x+dx,y+dy);
+        move();
+        timer=setTimeout(function repeat(){move();timer=setTimeout(repeat,32);},180);
+      });
+    }finally{
+      stop();
+      document.removeEventListener("keyup",release,true);
+      window.removeEventListener("blur",stop);
+      canvas.onpointerdown=canvas.onpointermove=null;
+    }
+    show("world");await Overworld.resume();
+  }
+
+  function nearestPlace(places, at, d) {
+    const cur = places[at];
+    let best = -1, bestScore = Infinity;
+    places.forEach((p, k) => {
+      const dx = p.x - cur.x, dy = p.y - cur.y, along = dx * d[0] + dy * d[1];
+      if (k === at || along <= 0) return;
+      const score = along + 2 * Math.abs(dx * d[1] + dy * d[0]);
+      if (score < bestScore) { bestScore = score; best = k; }
+    });
+    return best;
+  }
+  const DOMINO_PLACES = [
+    { map: "DH_00", name: "Domino High School", x: 44, y: 57, arrive: { x: 7, y: 8, facing: "up" }, maps: /^DH_/ },
+    { map: "RD_06", name: "Kame Game Shop", x: 106, y: 69, arrive: { x: 13, y: 6, facing: "left" }, maps: /^RD_0[67]$/ },
+    { map: "SC_22", unlock: "duelKaibaCorp", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 7, y: 8, facing: "up" }, maps: /^SC_(22|23|40|41)$/ },
+    { map: "SC_57", unlock: "duelTournament", name: "Tournament Arena", x: 106, y: 18, arrive: {x:7,y:6,facing:"up"}, maps: /^SC_57$/, preview:"assets/world/maps/SC_57.png" },
+    { map: "RD_24", unlock: "duelSolomonSoulTaken", name: "Domino Docks", x: 145, y: 100, arrive: {x:6,y:8,facing:"up"}, maps: /^RD_(24|40|41|42)$/, preview:"assets/world/maps/RD_24.png" }
+  ];
+  async function dominoMap({viewOnly=false}={}) {
+    const loc = player.location, PLACES = DOMINO_PLACES.filter(p=>!p.unlock || player.flags[p.unlock]);
+    const here = PLACES.findIndex(p=>p.maps.test(loc.map));
+    let at = loc.map === TIME_MACHINE.under.map ? 1 : Math.max(0,here);
+    const spot = (x,y) => "left:"+(x/2.4)+"%;top:"+(y/1.6)+"%";
+    show("scene");
+    clearMenu();
+    Screen.say("");
+    scene.innerHTML = '<div class="town-map domino-map"><img class="tm-map" src="assets/town-map/domino.png" alt="Map of Domino City">' +
+      PLACES.map((p) => '<img class="dm-marker" src="assets/town-map/domino-marker.png" alt="" style="' + spot(p.x, p.y) + '">').join("") +
+      '<img class="dm-cursor" src="assets/town-map/domino-cursor.png" alt="">' +
+      '<div class="dm-inset"><img class="dm-pic" alt=""><img class="dm-frame" src="assets/town-map/domino-frame.png" alt=""></div>' +
+      '<div class="dm-name"></div></div>';
+    const draw = () => {
+      const p = PLACES[at];
+      scene.querySelector(".dm-cursor").setAttribute("style", spot(p.x, p.y - 10));
+      scene.querySelector(".dm-pic").src = p.preview || "assets/town-map/domino-" + p.map + ".png";
+      scene.querySelector(".dm-name").textContent = p.name;
+    };
+    draw();
+    const selected = await GbaMenus.keys(k=>{
+      if (k==="b" || (viewOnly && k==="start")) return -1;
+      if (k==="a") return at;
+      if (!World.DIRS[k]) return;
+      const next = nearestPlace(PLACES,at,World.DIRS[k]);
+      if (next>=0) {at=next;sfx("se_select");draw();}
+    });
+    show("world"); await Overworld.resume();
+    if (viewOnly) return;
+    if (selected < 0 || selected === here) {
+      if (WORLD_MAPS[loc.map].triggers.some(t=>t.x===loc.x && t.y===loc.y && (t.script==="Domino_WorldMap" || (["RD_06","RD_40"].includes(loc.map) && t.script==="SacredCards_BackToTown")))) {
+        const dir=loc.y===0?"down":loc.y===9 || loc.map==="SC_57"?"up":loc.x===0?"right":"left";
+        await Overworld.act([{who:"player",moves:["walk_"+dir]}]);
+      }
+      return;
+    }
+    const to=PLACES[selected];
+    const f=player.flags;
+    if (to.map==="RD_24") {
+      if (!f.duelKingdomArrived) await DominoStory.voyage(say,realmWarp,to);
+      await realmWarp({map:"RD_40",x:7,y:8,facing:"up"});
+      if (!f.duelKingdomArrived) {
+        await say("Yugi: We've made it to Duelist Kingdom, {PLAYER}. Hang on, Grandpa!");
+        f.duelKingdomArrived=true;
+        await persist();
+      }
+      return;
+    }
+    await realmWarp({map:to.map,...to.arrive});
+    if (to.map==="SC_22" && !f.duelSolomonHome) await DominoStory.tower(f,say);
+    else if (to.map==="SC_57" && !f.duelFinalsSeen) await DominoStory.finals(f,say);
+    else return;
+    await persist();
+  }
+
   async function startMenu() {
     player.flags.openedMenu = true;   // (FireRed's FLAG_OPENED_START_MENU: the Sign Lady's scene)
     for (;;) {
@@ -3348,6 +4033,8 @@
       if (safari) items.push({ key: "retire", label: "Retire" });
       if (contest) items.push({ key: "retire", label: "Retire", help: "Finish the Bug-Catching Contest now and\nwait for the judging." });
       if (player.flags.pokedex) items.push({ key: "dex", label: "Pokédex" });
+      if (player.flags.pokedex && !contest && !safari && !pyramid)
+        items.push({key:"dexnav", label:"DexNav", help:"Track nearby Pokémon or fish for\na species you’ve seen."});
       if (player.party.length) items.push({ key: "party", label: "Pokémon" });
       if (!contest) items.push({ key: "bag", label: "Bag" });
       if (gear.has()) items.push({ key: "gear", label: hasPokenav() ? "PokéNav" : "Pokégear" });   // (HGSS's, once you have it: ui/pokegear.js)
@@ -3359,12 +4046,53 @@
       items.push({ key: "card", label: player.name, help: pass ? "Check your FRONTIER PASS: your Trainer Card,\nBattle Points, Symbols and recorded battle." : undefined });
       if (!safari && !contest) items.push({ key: "save", label: "Save" });
       items.push({ key: "option", label: "Option" }, { key: "exit", label: "Exit" });
+      const partyItem={key:"ultimax",label:"Party",help:"Arrange your party and practice fighting."};
+      const cardItem={key:"card",label:"Trainer Card",help:"View your Trainer Card and local balance."};
+      if (player.realms.area==="hub") items.splice(items.findIndex(i=>i.key==="card"),0,partyItem);
+      if (player.realms.area==="kamurocho") {
+        items.splice(0,items.length,
+          {key:"kamurochoMap",label:"Map",help:"Find a street or landmark in Kamurocho."},
+          partyItem,{key:"streetItems",label:"Items",help:"View items and equip weapons or gear."},cardItem,
+          {key:"save",label:"Save"},{key:"option",label:"Option"},{key:"exit",label:"Exit"});
+      }
+      if (player.realms.area==="duel") {
+        items.splice(0,items.length,
+          {key:"trunk",label:"Trunk",help:"View your cards and edit your decks."},
+          {key:"dominoMap",label:"Map",help:"View the Domino City map."},
+          {key:"catalog",label:"Card Catalog",help:"Browse the card collection."},
+          {key:"skills",label:"Duel Skills",help:"Equip a skill on your current deck."},cardItem,
+          {key:"save",label:"Save"},{key:"option",label:"Option"});
+      }
       for (const it of items) it.help = it.help || START_HELP[it.key];
-      const stats = safari ? (safari.park?["Found  "+SinnohPark.count(player)+"/6"]:safari.hgss ? [] : [String(safari.steps).padStart(3, " ") + "/" + (safari.hoenn || safari.sinnoh ? 500 : Safari.STEPS)]).concat("Balls  " + String(safari.balls).padStart(2, " ")) : bugContest.menuStats();
-      const r = await GbaMenus.startMenu($("#overlay"), { items, cursor: startCursor, frame: GameOptions.get().frame, stats });
+      const stats = player.realms.area==="kamurocho" ? ["Yen",player.realms.yen.toLocaleString("en-US")] :
+        safari ? (safari.park?["Found  "+SinnohPark.count(player)+"/6"]:safari.hgss ? [] : [String(safari.steps).padStart(3, " ") + "/" + (safari.hoenn || safari.sinnoh ? 500 : Safari.STEPS)]).concat("Balls  " + String(safari.balls).padStart(2, " ")) : bugContest.menuStats();
+      const r = await GbaMenus.startMenu($("#overlay-full"), { items, cursor: startCursor, frame: GameOptions.get().frame, stats });
       startCursor = r.cursor;
       const v = r.key;
       if (v === "exit") return;
+      if (v === "streetItems") {await streetInventory();return persist();}
+      if (v === "ultimax") {
+        clearMenu();
+        Screen.say("");
+        show("scene");
+        try {
+          await UltimaxScreen.practice(scene,player);
+        } finally {
+          scene.replaceChildren();
+          show("world");
+          await Overworld.resume();
+        }
+        return persist();
+      }
+      if (v === "kamurochoMap") return kamurochoMap();
+      if (v === "dominoMap") return dominoMap({viewOnly:true});
+      if (v==="trunk" || v==="catalog" || v==="skills") return duelActivity(v);
+      if (v === "dexnav") {
+        const result = await DexNavScreen.open($("#overlay"), player, dexNavBlock());
+        if (result?.group === DexNav.FISHING) fieldAction = () => fish(result);
+        if (result) return;
+        continue;
+      }
       if (v === "retire" && contest) { await runJohto(johtoStd("std_bug_contest_retire"), null); return; }
       // (gText_BattlePyramidConfirmRetire, then BattlePyramid_Retire: the challenge lost, back to the lobby.)
       if (v === "retirePyramid") {
@@ -3544,7 +4272,7 @@
     "CeladonCity_GameCorner_EventScript_Scientist", "CeladonCity_GameCorner_EventScript_Woman1", "CeladonCity_GameCorner_EventScript_Woman2",
     "CeladonCity_GameCorner_PrizeRoom_EventScript_PrizeClerkItems", "CeladonCity_GameCorner_PrizeRoom_EventScript_PrizeClerkMons",
     "CeladonCity_GameCorner_PrizeRoom_EventScript_PrizeClerkTMs", "CeladonCity_Gym_EventScript_GymStatue",
-    "CeladonCity_PokemonCenter_1F_EventScript_Nurse", "CeladonCity_Restaurant_EventScript_CoinCaseMan", "RocketHideout_B4F_EventScript_Giovanni",
+    "CeladonCity_PokemonCenter_1F_EventScript_Nurse", "CeladonCity_Restaurant_EventScript_Chef", "CeladonCity_Restaurant_EventScript_CoinCaseMan", "RocketHideout_B4F_EventScript_Giovanni",
     "RocketHideout_B4F_EventScript_LiftKey", "RocketHideout_B4F_EventScript_SilphScope", "RocketHideout_Elevator_EventScript_FloorSelect",
     "Route7_EastEntrance_EventScript_GuardTriggerBottom", "Route7_EastEntrance_EventScript_GuardTriggerMid",
     "Route7_EastEntrance_EventScript_GuardTriggerTop", "CeladonCity_Gym_EventScript_Erika",
@@ -3672,6 +4400,9 @@
       "PhenacCity_PokemonCenter_1F_EventScript_Nurse"
     ]).concat(Object.keys(BRAILLE_SIGNS)).concat(League.ROOMS.map((r) => "enter:" + r.map), ["enter:" + League.HALL_OF_FAME]).concat(ROUTE23_BADGES.slice(1).flatMap((b) => ["", "Trigger"].map((t) => "Route23_EventScript_" + b + "BadgeGuard" + t))).concat([1, 2, 3, 4, 5, 6].flatMap((n) => ["Left", "Right"].map((s) => "CinnabarIsland_Gym_EventScript_Quiz" + n + s))).concat(CYCLING_ROAD_GATES.flatMap((g) => ["Top", "MidTop", "Mid", "MidBottom", "Bottom"].map((k) => g + "_EventScript_NeedBikeTrigger" + k))));
 
+  for (const map of Object.values(WORLD_MAPS)) if (["hub","yugioh","kamurocho"].includes(map.realm))
+    for (const obj of [...map.signs,...map.triggers,...map.people]) if (obj.script) SPECIAL.add(obj.script);
+  for (const id of ["Machine","Sign","Scientist"]) SPECIAL.add("TimeMachine_EventScript_"+id);
   for (const d of RaidDens.DENS) SPECIAL.add(d.script);
   // (Realgam Tower's Admins, Orre's: realgamAdmin(); the door on to its Colosseum, realgamDoor().)
   for (const a of Orre.REALGAM_ADMINS) SPECIAL.add(a.script);
@@ -3691,8 +4422,10 @@
   for (const m of Object.values(window.WORLD_MAPS)) if (m.region === "sinnoh") for (const p of m.people) if (p.ferry || /_EventScript_FossilScientist$/.test(p.script || "")) SPECIAL.add(p.script);
   SPECIAL.add("SlateportCity_Harbor_EventScript_Sailor"); SPECIAL.add("Route117_PokemonDayCare_EventScript_DaycareWoman");
   SPECIAL.add("LilycoveCity_MoveDeletersHouse_EventScript_MoveDeleter"); SPECIAL.add("FallarborTown_MoveRelearnersHouse_EventScript_MoveRelearner");
+  // (And Ultra Alola's people, ui/alola-story.js: the ferries between the islands, the trials, the kahunas; and
+  // Galar's, ui/galar-story.js. Paldea's sv: scripts are taken in ui/story-events.js's special().)
   for (const m of Object.values(window.WORLD_MAPS)) {
-    for (const p of [...m.people, ...(m.signs || [])]) if ((p.script || "").startsWith("pt:")) SPECIAL.add(p.script);
+    for (const p of [...m.people, ...(m.signs || [])]) if (/^(?:pt|usum|swsh):/.test(p.script || "")) SPECIAL.add(p.script);
   }
   const TRAINER_SCRIPTS = new Set();
   for (const m of Object.values(window.WORLD_MAPS)) for (const p of m.people) if (p.trainer && p.trainer.id) TRAINER_SCRIPTS.add(p.script);
@@ -3712,7 +4445,21 @@
   // (The PokéNav: Mr. Stone's, in Devon's office, Emerald's FLAG_SYS_POKENAV_GET. It's your Pokégear made over, and
   // does all it does: ui/pokegear.js, in its own colours.)
   const hasPokenav = () => !!(player && player.flags && player.flags.hoenn && player.flags.hoenn.f && player.flags.hoenn.f.FLAG_SYS_POKENAV_GET);
-  async function say(pages, vars) { for (const p of [].concat(pages)) await window.Screen.read(fill(p, vars)); }
+  async function giveReward(id, count = 1, verb) {
+    if (!window.ITEMS[id]) return false;
+    if (!Player.receiveItem(player, id, count)) { if (verb) await say("Your Bag is full."); return false; }
+    // Silent script commands supply their own dialogue. say() drains the pending receipt once.
+    if (verb) await sayWithJingle(itemJingle(id), "{PLAYER} " + verb + " " + Bag.acquisition(id, count) + "!");
+    return true;
+  }
+  async function showReceipts(finish = false) {
+    for (const [item, count] of Player.takeReceipts(player, finish))
+      await window.Screen.read(Bag.receipt(player, item, count));
+  }
+  async function say(pages, vars) {
+    for (const p of [].concat(pages)) await window.Screen.read(fill(p, vars));
+    await showReceipts();
+  }
 
   // (A scene as you come out of a building: out of its doorway first, as HGSS's and Emerald's step you out
   // before their scenes run; the overworld's own step out waits for the scene, so you'd be left in the door.)
@@ -4024,8 +4771,7 @@
     const pic = (r) => ({ url: Screen.spriteUrl(r.species, Party.form(r), false, r.shiny), species: r.species, name: Party.displayName(r) });
     const t = await TradeScene.open(scene, {
       send: pic(mine), receive: pic(theirs), partner,
-      say: (text) => Screen.say(fill(text)), cry: (sp) => cry(sp), music, fanfare,
-      waitA: () => Screen.printed().then(() => Screen.waitForA())
+      say: (text) => text ? Screen.read(fill(text)) : Screen.say(""), cry: (sp) => cry(sp), music, fanfare
     });
     try { await t.run(); } finally { t.close(); }
     Screen.say("");
@@ -4276,7 +5022,6 @@
     { map: "SSAnne_1F_Room2", x: 5, y: 6, item: "tm119" },   // (Body Slam)
     { map: "SafariZone_East", x: 30, y: 18, item: "tm137" },   // (Egg Bomb)
     { map: "SafariZone_North", x: 27, y: 9, item: "tm139" },   // (Skull Bash)
-    { map: "SilphCo_10F", x: 2, y: 13, item: "tm26" },   // (Earthquake)
     { map: "SilphCo_5F", x: 0, y: 18, item: "tm120" },   // (Take Down)
     { map: "SilphCo_7F", x: 30, y: 10, item: "tm74" },   // (Swords Dance)
     { map: "VictoryRoad_1F", x: 17, y: 1, item: "tm141" },   // (Sky Attack)
@@ -4293,7 +5038,6 @@
     { map: "Route27", x: 88, y: 23, item: "tm22" },   // (Solar Beam)
     { map: "Route35", x: 28, y: 60, item: "tm147" },   // (Rollout)
     { map: "UnionCave_B1F", x: 12, y: 42, item: "tm138" },   // (Swift)
-    { map: "VictoryRoad_3F", x: 38, y: 9, item: "tm26" },   // (Earthquake)
     { map: "RockTunnel_B1F", x: 24, y: 19, item: "metal-coat" },   // (Metal Coat)
   // (Johto's are at HGSS's tiles: on its maps as they are now, Heart & Soul's, ui/johto-coords.js. Their scripts and
   // flags keep the HGSS map's name, so one picked up stays picked up.)
@@ -4391,10 +5135,13 @@
   }
 
   function extraPeople(map) {
+    if (map==="SC_22" && player.flags.duelSolomonHome) return [DominoStory.kaiba];
     const out = megaStoneBalls(map).concat(OLD_GAME_BALLS.filter((b) => b.map === map), isHoenn(map) ? hoennDecor.overlay(map).people : [], map === PYRAMID_FLOOR ? pyramidPeople() : []);
-    // The Tradeback Guy, upstairs in every Pokémon Center.
-    if (/_PokemonCenter_2F$/.test(map)) {
-      out.push(Object.assign({ id: 901, localId: "LOCALID_TRADEBACK_GUY", script: "Game_EventScript_TradebackGuy", x: 12, y: 5,
+    if(window.TeamFashion&&TeamFashion.vendors.some(v=>v.map===map&&TeamFashion.unlocked(player,v.id))){const present=(WORLD_MAPS[map]?.people||[]).flatMap(a=>{const v=visible(a,map);return v?[v===true?a:{...a,...v}]:[];});out.push(...TeamFashion.people(map,player,out,present));}
+    // Sinnoh's Centers are single-floor, so Jubilife hosts him by the lobby.
+    const jubilifeTrade = map === "JubilifeCity_PokemonCenter_1F";
+    if (jubilifeTrade || /_PokemonCenter_2F$/.test(map)) {
+      out.push(Object.assign({ id: 901, localId: "LOCALID_TRADEBACK_GUY", script: "Game_EventScript_TradebackGuy", x: jubilifeTrade ? 19 : 12, y: jubilifeTrade ? 11 : 5,
         movement: "face_down", text: null }, window.WORLD_SPRITES.tradeback));
     }
     // The S.S. Aqua's sailor on Vermilion's dock, once the S.S. Anne's gone and you've been to Johto.
@@ -5015,7 +5762,7 @@
     return spots;
   }
   if (window.HOENN_DEBUG) window.HoennDebug = Object.assign(window.HoennDebug || {}, { feebasSpots: () => [...feebasSpots()] });
-  async function fish() {
+  async function fish(entry) {
     // (No fishing without a Pokémon to fight what bites.)
     if (!player.party.some((m) => !m.egg)) { await say("You don't have any POKéMON to fish\nwith!"); Screen.say(""); return; }
     const at = player.location;
@@ -5049,8 +5796,11 @@
     Overworld.emote(null);
     Overworld.rod(null);
     const spot = Overworld.ahead(), before = Fishing.level(fishingXp());
-    const mon = at.map === "Route119" && feebasSpots().has(spot.x + "," + spot.y) && Math.random() < 0.5
-      ? { species: "Feebas", level: 20 + Math.floor(Math.random() * 6), xp: Fishing.XP[Fishing.pickRod(before)] } : Fishing.encounter(at.map, before);
+    let mon;
+    if (entry) mon = DexNav.cast(player,entry);
+    else if (at.map === "Route119" && feebasSpots().has(spot.x + "," + spot.y) && Math.random() < 0.5) {
+      mon = { species: "Feebas", level: 20 + Math.floor(Math.random() * 6), xp: Fishing.XP[Fishing.pickRod(before, Math.random, at.map)] };
+    } else mon = Fishing.encounter(at.map, before);
     if (!mon) return;
     // (Reeling it in: the reeling game, game/fishing-game.js. Landed, it's yours to fight; else it got away. A treasure
     // brought up with it is yours either way.)
@@ -5058,12 +5808,21 @@
     const reel = await FishingGameScreen.run(scene, FishingGame.create(Math.random, { level: before, rod: mon.rod, slot: mon.slot }),
       { species: mon.species, level: before });
     const r = FishingGame.result(reel);
-    if (r.treasure) Player.addItem(player, r.treasure);
+    const stored = r.treasure && Player.receiveItem(player, r.treasure);
     FishingGameScreen.clear();
     show("world"); await Overworld.resume();
     // (A treasure brought up with it: told in the text box, with the item jingle, whether or not the Pokémon was landed.)
-    if (r.treasure) { await sayWithJingle(itemJingle(r.treasure), "{PLAYER} fished up " + article(Bag.name(r.treasure)) + "!"); Screen.say(""); }
-    if (!r.landed) { if (reel.over !== "quit") await say("It got away‥"); else await say("You let it go."); Screen.say(""); return; }
+    if (r.treasure) {
+      if (stored) await sayWithJingle(itemJingle(r.treasure), "{PLAYER} fished up " + Bag.acquisition(r.treasure) + "!");
+      else await say("Your Bag is full.");
+      Screen.say("");
+    }
+    if (!r.landed) {
+      if (entry) DexNav.reset(player);
+      await say(reel.over !== "quit" ? "It got away‥" : "You let it go.");
+      Screen.say("");
+      return;
+    }
     player.flags.fishingCaptures = (player.flags.fishingCaptures | 0) + 1;
     await gainFishingXp(mon.xp + r.xpBonus, r.perfect ? "(a perfect catch!)" : null);
     Screen.say("");
@@ -5072,7 +5831,8 @@
     const terrain = ahead.behavior === 0x10 ? "pond" : "water";
     if (safariOn()) { await safariBattle(mon.species, mon.level, terrain); return; }
     if (!canBattle()) return;
-    const outcome = await battle("wild", { foe: { name: "Wild", team: [wildMon(Party.create(mon.species, mon.level))] }, terrain, fishing: true });
+    const record = entry ? DexNav.land(player,mon) : Party.create(mon.species,mon.level);
+    const outcome = await battle("wild", { foe: { name: "Wild", team: [wildMon(record)] }, terrain, fishing: true, dexNav: !!entry });
     // (This game's own: more fishing XP for landing it, catching it (as much again as the bite) or beating it (half).)
     if (outcome === "caught") UnovaRecords.record(player,"fish");
     const bonus = outcome === "caught" ? mon.xp : outcome === "won" ? Math.ceil(mon.xp / 2) : 0;
@@ -5089,7 +5849,8 @@
     player.flags.fishingXp = fishingXp() + n;
     const after = Fishing.level(player.flags.fishingXp);
     await say("Gained " + n + " fishing XP" + (why ? " " + why : "") + ".");
-    const rarer = Fishing.TIERS.some(([from]) => from > before && from <= after);
+    const stage = Fishing.progression(player.location.map);
+    const rarer = [stage.good, stage.super, 50, 75].some(from => from > before && from <= after);
     if (after > before) await say("Your fishing level rose to " + after + "!" + (rarer ? "\nRarer Pokémon may bite now." : ""));
   }
 
@@ -5240,7 +6001,8 @@
   // (This game's own.) Once you're Champion (flags.gameClear), the Dojo has
   // trained hard: each of its Black Belts and the Karate Master battles you
   // once more, their Pokémon fully evolved (FireRed's teams' species lines:
-  // Machop and Machoke are Machamps now, Mankey and Primeape Annihilapes) at levels 48-52.
+  // Machop and Machoke are Machamps now, Mankey and Primeape Annihilapes) at levels 48-52;
+  // the Karate Master adds a Hitmontop to his Hitmonlee and Hitmonchan.
   // Beat the Karate Master again and he gives you the Hitmon you didn't
   // take the first time, at Lv. 50. Each battles you again only once
   // (flags.dojoRematch[trainer id]: won).
@@ -5272,7 +6034,7 @@
       after: ["I'm still a small fry next to our\nMaster. Next time, I'll be bigger!"]
     },
     [DOJO_MASTER]: {
-      team: [["Hitmonlee", 52], ["Hitmonchan", 52]],
+      team: [["Hitmonlee", 52], ["Hitmonchan", 52], ["Hitmontop", 52]],
       intro: ["Grunt!", "The Champion of the Pokémon League\nreturns to my Dojo!", "Since the day you beat us, we have\ntrained from dawn till dusk!",
         "Show me the fighting spirit of a\nChampion! I hold nothing back!", "Fwaaa!"],
       defeat: ["Hwa!\nArrgh! Beaten once more!"],
@@ -5307,7 +6069,8 @@
   // Silph Co. and from Saffron; and Red goes back the way he came.
   const SILPH_RED = "LOCALID_SILPH_CO_RED";
   // Red's Pokémon now: those he had at the top of Pokémon Tower, all fully
-  // evolved, and a Snorlax, all at Lv. 36 (your partner); for the tag battle he picks three.
+  // evolved, and a Snorlax; for the tag battle he picks three, at Giovanni's level (the
+  // average of Giovanni's six, ui/kanto-rocket.js), not the Lv. 36 listed here.
   const RED_SILPH_ROSTER = [["Pikachu", 36], ["Charizard", 36, "charizardite-x"], ["Blastoise", 36], ["Venusaur", 36], ["Espeon", 36], ["Snorlax", 36]];
   const RED_SILPH_PICK = ["Charizard", "Snorlax", "Pikachu"];
   // FireRed's team for him (Nidorino, Kangaskhan, Rhyhorn, Nidoqueen), with
@@ -5695,7 +6458,7 @@
 
   // ---------- The GS Ball (Pokémon Crystal's) ----------
   //
-  // This game's way to it: once you've been through the Hall of Fame, Prof.
+  // This game's way to it: once you've beaten Johto's Pokémon League, Prof.
   // Oak in his lab gives you the GS Ball (Crystal's came from Goldenrod's
   // Pokémon Center, and Kurt looked it over first). Put it in Ilex Forest's
   // shrine (Crystal's IlexForestShrineScript, its words) and Celebi appears,
@@ -5703,6 +6466,7 @@
   // run, or knock it out, and the Ball is still yours to try again.
   async function oakGsBall() {
     const f = player.flags;
+    if (!f.johtoLeagueClear || f.gotGsBall) return;   // (never before Johto's League, and only once)
     await say(["Oak: Ah, {PLAYER}! Our new\nChampion! Ho ho!", "I have something for you.",
       "A friend sent me this mysterious\nPoké Ball. It's called the GS Ball.", "I've studied it for months, but I\ncan't make heads or tails of it!",
       "Kurt, the Ball maker in Johto's\nAzalea Town, says there's a shrine\nin Ilex Forest…", "Perhaps the GS Ball has something\nto do with it. Will you take it\nthere for me?"]);
@@ -5893,8 +6657,8 @@
     TRAINER_LEADER_GIOVANNI: [[0, "Rhydon"], [1, "Persian"], [4, "Kangaskhan", { item: "kangaskhanite", teraType: "Fighting", teraAce: true }]],
     // Sabrina (Saffron Gym): Jynx in Kadabra's place.
     TRAINER_LEADER_SABRINA: [[0, "Jynx"]],
-    // Bruno: Hitmontop in his second Onix's (Steelix's) place.
-    TRAINER_ELITE_FOUR_BRUNO: [[3, "Hitmontop"]], TRAINER_ELITE_FOUR_BRUNO_2: [[3, "Hitmontop"]],
+    // Bruno: Steelix for his first Onix (his rematch team has it already), Hitmontop in his second Onix's (Steelix's) place.
+    TRAINER_ELITE_FOUR_BRUNO: [[0, "Steelix"], [3, "Hitmontop"]], TRAINER_ELITE_FOUR_BRUNO_2: [[3, "Hitmontop"]],
     // Agatha: Hisuian Typhlosion, Cursola, Alolan Marowak, Mismagius and her ace, Mega Gengar (Tera Dark).
     TRAINER_ELITE_FOUR_AGATHA: [[0, "Typhlosion-Hisui"], [1, "Cursola"], [2, "Marowak-Alola"], [3, "Mismagius"], [4, null, { item: "gengarite", teraType: "Dark", teraAce: true }]],
     TRAINER_ELITE_FOUR_AGATHA_2: [[0, "Typhlosion-Hisui"], [1, "Cursola"], [2, "Marowak-Alola"], [3, "Mismagius"], [4, null, { item: "gengarite", teraType: "Dark", teraAce: true }]],
@@ -5918,16 +6682,36 @@
 
   // ---------- Hoenn: by Seagallop from Vermilion (this game's own) ----------
   //
-  // The first time, the Seagallop takes you, and a moving truck, to Hoenn: the truck's inside, as Emerald
-  // begins (data/emerald-maps.js; ui/hoenn-script.js plays Emerald's scripts from there). After that, the
-  // Seagallop lands at Slateport's harbor, whose sailor sails you back to Vermilion.
+  // The Seagallop lands at Slateport's harbor, whose sailor sails you back to Vermilion. The first time, Prof.
+  // Birch is waiting in the terminal: he knows Johto's Champion on sight, and has a moving truck ready to take
+  // you to Littleroot Town, where Emerald begins (the truck's inside: data/emerald-maps.js; ui/hoenn-script.js
+  // plays Emerald's scripts from there). flags.hoennArriving: he is in the terminal (ui/story-events.js).
   const hoennStarted = () => hoenn.getVar("VAR_LITTLEROOT_INTRO_STATE") > 0;
   async function sailToHoenn(aqua) {
+    // (No voyage to Hoenn before Johto's Pokémon League is beaten, whoever asks.)
+    if (!player.flags.johtoLeagueClear) { await say(["I'm sorry, but we only sail to Hoenn\nfor Trainers who have beaten the", "Pokémon League in Johto."]); return; }
     const ship = aqua ? "the S.S. Aqua" : "SEAGALLOP HI-SPEED 9";
-    await say(hoennStarted() ? ["All aboard " + ship + "!", "Next stop, Slateport City in Hoenn!"]
-      : ["All aboard " + ship + "!", "It's a long way to Hoenn. You can\nride in the moving truck we're taking."]);
-    if (hoennStarted()) await ferry({ map: "SlateportCity_Harbor", x: 6, y: 11, facing: "down" }, false);
-    else await ferry({ map: "InsideOfTruck", x: 2, y: 2, facing: "right" }, false);
+    await say(["All aboard " + ship + "!", "Next stop, Slateport City in Hoenn!"]);
+    if (hoennStarted()) { await ferry({ map: "SlateportCity_Harbor", x: 6, y: 11, facing: "down" }, false); return; }
+    player.flags.hoennArriving = true;
+    await ferry({ map: "SlateportCity_Harbor", x: 6, y: 11, facing: "down" }, false);
+    await birchWelcome();
+  }
+  // Prof. Birch in Slateport's ferry terminal, the first time you land in Hoenn.
+  async function birchWelcome() {
+    const BIRCH = "LOCALID_SLATEPORT_HARBOR_BIRCH";
+    await Overworld.act([{ who: BIRCH, moves: ["emote_exclamation_mark", "delay_16", "delay_16", "walk_left", "walk_left", "walk_left", "walk_in_place_faster_up"] }]);
+    await say([fill("Prof. Birch: Oh! Hello there!\nYou must be {PLAYER}!"), "Welcome to Hoenn! I'm Birch.\nI'm the Pokémon Professor here.",
+      "I'd know you anywhere. You're the\nChampion of Johto!", "I watched your battles at the Pokémon\nLeague. What a Trainer!",
+      "When I heard you were sailing here,\nI came down to meet your ship.", "I've arranged a moving truck to take\nyou to Littleroot Town.",
+      "My Pokémon Lab is there. It's the\nperfect place to start a journey\nacross Hoenn!", "The truck's waiting outside.\nHop in the back, and I'll see you in\nLittleroot Town!"]);
+    Screen.say("");
+    await sleep(333);
+    await Overworld.fadeToBlack();
+    delete player.flags.hoennArriving;
+    await Overworld.teleport({ map: "InsideOfTruck", x: 2, y: 2, facing: "right" });
+    music((window.WORLD_MAPS.InsideOfTruck || {}).music);
+    await persist();
   }
   async function slateportSailor() {
     // (Olivine too, by the S.S. Aqua, once you've beaten Johto's League.)
@@ -6027,17 +6811,61 @@
     const st=Unova.state(player),original=player.party;let temporary=false,wins=0,turns=0;
     try{
       if(spec.rentals){st.pwtBackup=original;st.facilityPending={key:spec.key,kind:spec.kind};Save.write(player);player.party=JSON.parse(JSON.stringify(spec.rentals));temporary=true;}
-      const chosen=await chooseBattleTeam(spec.count,{check:(party,selected,i)=>UnovaFacilities.entry(party,selected,i)||(spec.type&&!DEX[party[i].species].types.includes(spec.type)?'Enter Pokémon of the chosen type.':null)});if(!chosen)return{outcome:'cancelled',wins:0};
+      const chosen=await chooseBattleTeam(spec.count,{check:(party,selected,i)=>(spec.regulation?UnovaDownloads.entry(spec.regulation,party,selected,i):UnovaFacilities.entry(party,selected,i))||(spec.type&&!DEX[party[i].species].types.includes(spec.type)?'Enter Pokémon of the chosen type.':null)});if(!chosen)return{outcome:'cancelled',wins:0};
       if(!temporary){st.pwtBackup=original;st.facilityPending={key:spec.key,kind:spec.kind};Save.write(player);}
-      player.party=chosen.map(i=>{const r=JSON.parse(JSON.stringify(player.party[i]));r.level=50;r.exp=Experience.expForLevel(Experience.growthRate(r.species),50);Party.heal(r);return r;});temporary=true;
+      player.party=chosen.map(i=>{const r=JSON.parse(JSON.stringify(player.party[i]));r.level=spec.regulation?UnovaDownloads.level(spec.regulation,r.level):50;r.exp=Experience.expForLevel(Experience.growthRate(r.species),r.level);Party.heal(r);return r;});temporary=true;
       const partner=spec.multi?UnovaFacilities.partnerFor(player,spec.partnerName,spec.partnerStyle,player.party):null;if(spec.multi&&!partner){await say('No compatible partner team is available.');return{outcome:'cancelled',wins:0};}
-      for(const planned of spec.opponents){const foe=spec.rentals?{...planned,team:UnovaFacilities.rentalTeam(player,spec.count,spec.name.endsWith('Master'),player.party,planned.rentalIv,spec.rentalMode)}:planned;let count=0;const outcome=await battle('trainer',{foe:JSON.parse(JSON.stringify(foe)),foe2:foe.foe2?JSON.parse(JSON.stringify(foe.foe2)):undefined,partner,chosen:partner?[0,1]:undefined,format:spec.format,double:spec.double,noExp:true,noPrize:true,noBlackout:true,noBag:true,noGimmicks:true,record:true,onResult:r=>{count=r.turns||0;}});turns+=count;if(outcome!=='won'&&spec.kind!=='institute')return{outcome,wins,turns};if(outcome==='won')wins++;player.party.forEach(Party.heal);
+      for(const planned of spec.opponents){const foe=spec.rentals?{...planned,team:UnovaFacilities.rentalTeam(player,spec.count,spec.name.endsWith('Master'),player.party,planned.rentalIv,spec.rentalMode)}:planned;let count=0;if(planned.intro)await say(planned.intro);const outcome=await battle('trainer',{foe:JSON.parse(JSON.stringify(foe)),foe2:foe.foe2?JSON.parse(JSON.stringify(foe.foe2)):undefined,partner,chosen:partner?[0,1]:undefined,format:spec.format,double:spec.double,noExp:true,noPrize:true,noBlackout:true,noBag:true,noGimmicks:true,record:true,onResult:r=>{count=r.turns||0;}});turns+=count;if(outcome!=='won'&&spec.kind!=='institute')return{outcome,wins,turns};if(outcome==='won')wins++;player.party.forEach(Party.heal);
         if(spec.mix&&wins<spec.rounds&&await confirm('Exchange one temporary Pokémon\nwith the previous opponent?')){const own=await choosePartyFor('Choose a Pokémon to exchange');if(own){const labels=foe.team.map((m,i)=>({label:Party.displayName(m)+' Lv50',value:i})).concat([{label:'Cancel',value:null}]),slot=await ask('Choose the incoming Pokémon',labels);if(slot!=null){const at=player.party.indexOf(own),incoming=foe.team[slot],others=player.party.map((_,i)=>i).filter(i=>i!==at),candidate=player.party.slice();candidate[at]=incoming;const err=UnovaFacilities.entry(candidate,others,at);if(err)await say(err);else{player.party[at]=JSON.parse(JSON.stringify(incoming));Party.heal(player.party[at]);}}}}
       }return{outcome:'won',wins,turns};
     }finally{if(temporary||st.pwtBackup){player.party=original;delete st.pwtBackup;delete st.facilityPending;if(lastRecord){UnovaFacilities.state(player).lastRecord=lastRecord;lastRecord=null;}Save.write(player);}show('world');await Overworld.resume();}
   }
 
-  const kalosStory = KalosStory.create({choosePokemon:choosePartyFor,chooseMaisonTeam:async(list,n,title)=>{Screen.say("");show("scene");clearMenu();try{return await SinnohFrontierDevice.select(scene,list,n,title);}finally{show("world");await Overworld.resume();}},silhouette:async(species,pages)=>{showPicture(species);const img=$("#world-pic img");img.style.filter="brightness(0)";img.alt="Pokémon silhouette";try{await say(pages);}finally{img.style.filter="";hidePicture();}},skiddoJump:dir=>Overworld.act([{who:"player",moves:["jump_2_"+dir]}]),walkAvatar:()=>Overworld.setAvatar("walk"),wildEncounter:async(record,opts={})=>{const result=await battle("wild",{...opts,foe:{name:"Wild",team:[wildMon(record)]}});show("world");await Overworld.resume();return result;},refreshPeople:()=>Overworld.refreshPeople(),fireworks:async()=>{Screen.say("");show("scene");clearMenu();try{await KalosFireworks.show(scene,player);}finally{show("world");await Overworld.resume();}},player:()=>player,say,confirm,battle,mart,canBattle,showWorld:()=>show("world"),resume:()=>Overworld.resume(),saveCheckpoint:async()=>{tick();Save.write(player);},teleport:loc=>Overworld.teleport({...loc}),choose:(prompt,options)=>ask(prompt,options.map(label=>({label,value:label})).concat([{label:"Cancel",value:null}]))});
+  // A clothes shop: a regional boutique (the Celadon Boutique in its own shop, the others' clerks where they stand), a
+  // team outfitter, or one of Kalos's boutiques. Served as a Poké Mart is (mart, above): "Buy" FireRed's buy screen
+  // with its clothes on it (ui/boutique-mart.js: one of each, you in the piece the cursor's on), "Wardrobe" the
+  // shared wardrobe; what you've bought, put on as you leave the screen, if you like. A Discount Coupon (Kalos's):
+  // handed over as you start to buy, everything that visit at half price.
+  async function fashionMart(shop,text){
+    for(;;){
+      Screen.say(fill(text));await Screen.printed();clearMenu();
+      const {index}=await pcMenu(["Buy","Wardrobe","See ya!"],{left:2,top:1,width:12});
+      if(index===0){
+        const coupon=!TeamFashion.vendor(shop)&&Player.itemCount(player,"discount-coupon")>0&&await confirm("Use your Discount Coupon?\nAll you buy now is half price.");
+        Screen.say("");await BoutiqueMart.ready();
+        const at=Overworld.position(),[dx,dy]=({up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]})[at.facing]||[0,-1];
+        const offers=BoutiqueMart.offers(player,shop,{coupon});
+        if(!offers.items.length){await say("We've nothing for your collection.\nPlease come again!");}
+        else{
+          await ShopScreen.open(Object.assign(offers,{frame:GameOptions.get().frame,map:{canvas:$("#world"),x:112+16*dx,y:96+16*dy}}));
+          if(offers.bought.length){
+            offers.bought.forEach(()=>UnovaRecords.record(player,"purchases"));
+            if(await confirm(offers.bought.length>1?"Would you like to wear your\nnew clothes now?":"Would you like to wear it now?")){offers.bought.forEach(id=>KalosFashion.equip(player,id));await say("It suits you!");}
+          }
+        }
+      }else if(index===1){
+        Screen.say("");show("scene");clearMenu();
+        try{await KalosFashionDevice.open(scene,player,null);}
+        finally{show("world");await Overworld.resume();}
+      }else{await say("Please come again!");return;}
+      tick();Save.write(player);
+      text="Is there anything else I can do?";
+    }
+  }
+
+  async function teamClothing(script){
+    const vendor=TeamFashion.byScript(script);if(!vendor)return;
+    const error=TeamFashion.shopError(player,vendor.id);if(error){await say(error);return;}
+    if(vendor.boutique)return fashionMart(vendor.shop,"Welcome to "+vendor.name+"!\n"+vendor.greeting);
+    await say(vendor.name+"\nThe old operation is finished.");
+    return fashionMart(vendor.shop,"These uniforms are just clothing\nnow. Care to see them?");
+  }
+
+  // (Kalos's boutiques, a city's: the Mart screen too; no city, the wardrobe at home.)
+  const kalosStory = KalosStory.create({fashion:async city=>{if(city!=null)return fashionMart(city,"Welcome to "+(city==="lumiose"?"Boutique Couture":"the "+KalosFashion.shopName(city)+" boutique")+"!\nPlease, look around.");Screen.say("");show("scene");clearMenu();try{return await KalosFashionDevice.open(scene,player,city);}finally{tick();Save.write(player);show("world");await Overworld.resume();}},choosePokemon:choosePartyFor,chooseMaisonTeam:async(list,n,title)=>{Screen.say("");show("scene");clearMenu();try{return await SinnohFrontierDevice.select(scene,list,n,title);}finally{show("world");await Overworld.resume();}},silhouette:async(species,pages)=>{showPicture(species);const img=$("#world-pic img");img.style.filter="brightness(0)";img.alt="Pokémon silhouette";try{await say(pages);}finally{img.style.filter="";hidePicture();}},skiddoJump:dir=>Overworld.act([{who:"player",moves:["jump_2_"+dir]}]),walkAvatar:()=>Overworld.setAvatar("walk"),wildEncounter:async(record,opts={})=>{const result=await battle("wild",{...opts,foe:{name:"Wild",team:[wildMon(record)]}});show("world");await Overworld.resume();return result;},refreshPeople:()=>Overworld.refreshPeople(),fireworks:async()=>{Screen.say("");show("scene");clearMenu();try{await KalosFireworks.show(scene,player);}finally{show("world");await Overworld.resume();}},player:()=>player,say,confirm,battle,mart,canBattle,showWorld:()=>show("world"),resume:()=>Overworld.resume(),saveCheckpoint:async()=>{tick();Save.write(player);},teleport:loc=>Overworld.teleport({...loc}),choose:(prompt,options)=>ask(prompt,options.map(label=>({label,value:label})).concat([{label:"Cancel",value:null}]))});
+  const alolaStory = AlolaStory.create({wildEncounter:async(mon,opts={})=>{const result=await battle('wild',{...opts,foe:{name:'Wild',team:[wildMon(mon)]}});show('world');await Overworld.resume();return result;},player:()=>player,say,confirm,battle,mart,canBattle,showWorld:()=>show("world"),resume:()=>Overworld.resume(),saveCheckpoint:async()=>{tick();Save.write(player);},teleport:loc=>Overworld.teleport({...loc}),choose:(prompt,options)=>ask(prompt,options.map(label=>({label,value:label})).concat([{label:"Cancel",value:null}]))});
+  const paldeaStory = PaldeaStory.create({showPicture,hidePicture,wildEncounter:async(mon,opts={})=>{const result=await battle("wild",{...opts,foe:{name:"Wild",team:[wildMon(mon)]}});show("world");await Overworld.resume();return result;},player:()=>player,say,confirm,battle,mart,canBattle,showWorld:()=>show("world"),resume:()=>Overworld.resume(),saveCheckpoint:async()=>{tick();Save.write(player);},teleport:loc=>Overworld.teleport({...loc}),choose:(prompt,options)=>ask(prompt,options.map(label=>({label,value:label})).concat([{label:"Cancel",value:null}]))});
+  const galarStory = GalarStory.create({galarDoubleBattle:async(id,name,team)=>{const result=await battle('trainer',{foe:{name,team:team.map(([species,level])=>Party.create(species,level))},trainerId:'SWSH_'+id,double:true,noBlackout:true});show('world');await Overworld.resume();return result;},galarRaid:async(mon,opts={})=>{const result=await battle('wild',{...opts,foe:{name:'Wild',team:[wildMon(mon)]}});show('world');await Overworld.resume();return result;},wildEncounter:async(mon,opts={})=>{const result=await battle('wild',{...opts,foe:{name:'Wild',team:[wildMon(mon)]}});show('world');await Overworld.resume();return result;},player:()=>player,say,confirm,battle,mart,canBattle,showWorld:()=>show("world"),resume:()=>Overworld.resume(),saveCheckpoint:async()=>{tick();Save.write(player);},teleport:loc=>Overworld.teleport({...loc}),choose:(prompt,options)=>ask(prompt,options.map(label=>({label,value:label})).concat([{label:"Cancel",value:null}]))});
   const unovaStory = UnovaStory.create({frigatePreview:async(species,pages)=>{showPicture(species);await say(pages);hidePicture();},frigatePassword:()=>enterText("Plasma Frigate password?","",10),nameAvenue:value=>enterText("Avenue name?",value,20),memoryDevice:async()=>{Screen.say("");clearMenu();show("scene");try{return await UnovaMemoryDevice.open(scene,player,async()=>{tick();Save.write(player);});}finally{tick();Save.write(player);show("world");await Overworld.resume();}},musical:async(mode,a,b)=>{Screen.say("");clearMenu();show("scene");try{return await (mode==='dress'?UnovaMusicalDevice.dress(scene,player,a,b):mode==='photo'?UnovaMusicalDevice.photo(scene,player,a):UnovaMusicalDevice.perform(scene,player));}finally{tick();Save.write(player);show("world");await Overworld.resume();}},moveReminder:moveRelearner,moveDeleter,teachMove:async(mon,move)=>{if(Party.knowsMove(mon,move))return false;await learnMove(mon,move);return Party.knowsMove(mon,move);},hatchEgg:eggHatches,trainLevels:async(mon,count)=>{for(let i=0;i<count&&mon.level<Player.levelCap(player);i++){const moves=Bag.levelUp(mon,{here:player.location.map});await say(Party.displayName(mon)+' grew to Lv. '+mon.level+'!');for(const move of moves)await learnMove(mon,move);const evo=Evolution.find(mon,{trigger:'level',party:player.party,map:player.location.map});if(evo)await evolve(mon,evo,true);}},facility:unovaFacility,chooseParty:choosePartyFor,daycareLady:()=>fourIslandDayCareLady("unova"),daycareMan:()=>fourIslandDayCareMan("unova"),tournament:unovaTournament,recorded:()=>lastRecord,dashing:()=>Overworld.lastStepRunning(),player:()=>player,say,confirm,battle,mart,replay:async rec=>{await playRecord(rec);music(WORLD_MAPS[player.location.map].music);},movie:async(id=0,opts={})=>{Screen.say("");clearMenu();show("field");music("mus_vs_trainer");try{return await UnovaMovie.shoot(player,id,{...opts,say,choose:(q,labels)=>ask(q,labels.map(label=>({label,value:label})))});}finally{music(WORLD_MAPS[player.location.map].music);}},canBattle,showWorld:()=>show("world"),resume:()=>Overworld.resume(),refreshPeople:()=>Overworld.refreshPeople(),saveCheckpoint:async()=>{tick();Save.write(player);},teleport:async loc=>{await Overworld.teleport({...loc});},choose:(prompt,options)=>ask(prompt,options.map(label=>({label,value:label})).concat([{label:"Cancel",value:null}])),wildEncounter:async(record,opts={})=>{const outcome=await battle("wild",{...opts,foe:{name:"Wild",team:[wildMon(record)]}});show("world");await Overworld.resume();return outcome;}});
   const sinnohStory = SinnohStory.create({
     player: () => player, avatar:()=>Overworld.avatar(), wildMon, say,
@@ -6280,7 +7108,10 @@
         await eagunsHouseScene();   // (Colosseum's)
         return;
       case "AgateVillage_EaguansHouse_EventScript_Eagun":
-        if (story >= 15) { await say(["Eagun: Fine! If I hear of anything, I\nwill make certain to get in touch\nwith you."]); return; }
+        if (story >= 15) {
+          if (f.xdClear) { await say(L.orreColosseumHi); await xdRematch(222, ["Eagun: Oh! I knew it, but bravo! I\nrepeat, bravo!"]); return; }   // (XD's #23104)
+          await say(["Eagun: Fine! If I hear of anything, I\nwill make certain to get in touch\nwith you."]); return;
+        }
         await eagunsHouse(script);   // (Colosseum's)
         return;
       case "AgateVillage_EaguansHouse_EventScript_Beluh":
@@ -6311,6 +7142,7 @@
       case "RelicForest_EventScript_XD_EAGUN": await xdShrine(); return;
       // ---- Mt. Battle (XD's chapter 4): reception, Vander and his trainee Bardo. ----
       case "XD_EventScript_Reception":
+        if (story >= 20) { await say(L.mtWelcome); await mtBattleChallenge(true); return; }
         if (story === 15) { await say(L.reception); f.xdStory = 16; Overworld.refreshPeople(); await persist(); return; }
         await say(story >= 17 ? L.receptionLater : L.receptionAfter);
         return;
@@ -6338,7 +7170,118 @@
         return;
       case "enter:CipherLab_B1": await xdLovrina(); return;
       case "XD_EventScript_KraneLab": await say(L.kraneOut); return;
-      case "XD_EventScript_KraneHome": await say(L.kraneTough.slice(0, 3)); return;
+      case "XD_EventScript_KraneHome":
+        if (f.xdClear) Orre.unlock(f, Orre.XD.ORRE_COLOSSEUM.map);
+        await say(story >= 40 ? L.lugiaPurified : story >= 38 ? L.kraneCitadark : story >= 34 ? L.kraneSnagem : story >= 33 ? L.kraneLibra : story >= 29 ? L.kraneFree : story >= 25 ? L.kranePhenac : story >= 21 ? L.kraneOnbsAgain : L.kraneTough.slice(0, 3));
+        return;
+      // ---- The Data ROM to ONBS in Pyrite (XD's chapter 6). ----
+      case "XD_EventScript_Datan":
+        if (story === 20) { await xdDatan(); return; }
+        await say(L.datanSorry);
+        return;
+      case "XD_EventScript_Megg": await say(story >= 25 ? L.meggSafe : story === 21 ? L.meggWelcome.concat(L.meggNett) : L.meggNett); return;
+      case "XD_EventScript_Secc":
+        if (story === 26) {
+          if (!f.xdNote) { for (const page of L.seccNote) await say(page); f.xdNote = true; await persist(); }
+          else await say(L.seccNoteLater);
+          return;
+        }
+        if (story === 34) { for (const page of L.seccSnagem) await say(page); f.xdStory = 35; await persist(); return; }
+        if (story === 35) { await say(L.seccHordel); return; }
+        if (story === 21) {
+          await say(L.secc); await say(L.seccTold); await say(L.seccRom);
+          f.xdStory = 22;
+          await persist();
+          return;
+        }
+        await say(story === 24 ? L.seccHurt : L.seccLater);
+        return;
+      case "XD_EventScript_Bitt": await say(story >= 25 ? L.nettPhenac : L.bitt); return;
+      case "XD_EventScript_Nett":
+        if (story === 26 && f.xdNote) { for (const page of L.nettNote) await say(page); return; }
+        if (story === 29) { for (const page of L.nettDesert) await say(page); f.xdStory = 30; await persist(); return; }
+        if (story === 30) { await say(L.nettPerr); return; }
+        if (story >= 34 && story < 37) { for (const page of L.nettSnagem) await say(page); return; }
+        if (story === 22) { await xdNett(); return; }
+        await say(story === 21 ? L.bitt : story >= 29 ? L.nettPhenacDone : story >= 25 ? L.nettPhenac : L.nettLater);
+        return;
+      case "enter:PyriteTown": case "arrive:PyriteTown":
+        if (story === 23) { f.xdOnbsOut = true; await persist(); }
+        return;
+      case "enter:PyriteTown_PyriteBuilding_1F":
+        // Back at ONBS: Cipher's raid (XD's #37155-#37161).
+        for (const page of L.raid) await say(page);
+        f.xdStory = 24;
+        Overworld.refreshPeople();
+        await persist();
+        return;
+      case "enter:PyriteTown_PyriteBuilding_4F": await xdExol(); return;
+      // ---- Phenac City (XD's chapter 7). ----
+      case "XD_EventScript_Letter": await xdLetter(); return;
+      case "XD_EventScript_Fostin": await xdFakeJusty(); return;
+      case "enter:PhenacCity": case "arrive:PhenacCity": await xdJustyGang(); return;
+      case "enter:PhenacCity_Stadium": await xdSnattle(); return;
+      case "enter:PhenacCity_PreGym": await xdPreGymB1(); return;
+      case "XD_EventScript_TrestHome": await say(L.trestHome); return;
+      case "XD_EventScript_Trest": case "XD_EventScript_Held": await say(L.trestThanks.slice(0, 1)); return;
+      case "XD_EventScript_Snattle": return;
+      // ---- The S.S. Libra (XD's chapter 8). ----
+      case "enter:SSLibra_Deck": await xdLibraDeck(); return;
+      case "enter:SSLibra": case "arrive:SSLibra": await xdAmbush(); return;
+      case "XD_EventScript_Hermit": await say(L.hermit); return;
+      // ---- Hordel, Team Snagem (XD's chapter 9). ----
+      case "XD_EventScript_Hordel": await xdHordel(); return;
+      case "XD_EventScript_Gonzap": await xdGonzap(); return;
+      case "XD_EventScript_Wakin": await say(L.wakin); return;
+      // ---- The Key Lair (XD's chapter 10); Citadark Isle (XD's chapter 11). ----
+      case "XD_EventScript_Gorigan": await xdGorigan(); return;
+      case "enter:CitadarkIsle_Dome": await xdDome(); return;
+      case "XD_EventScript_Greevil": return;
+      case "XD_EventScript_Cry_azumarill": case "XD_EventScript_Cry_castform": case "XD_EventScript_Cry_linoone": case "XD_EventScript_Cry_seedot":
+      case "XD_EventScript_Cry_shroomish": await xdCryQuiz(script.replace("XD_EventScript_Cry_", "")); return;
+      // ---- The extras: Bonsly, the Key Lair's System Lever, Team Snagem's door, Duking and the Poké Spots. ----
+      case "XD_EventScript_BonslyOwners": await xdBonslyOwners(); return;
+      case "XD_EventScript_Bonsly": await xdBonsly(); return;
+      case "XD_EventScript_Researcher": await xdResearcher(); return;
+      case "XD_EventScript_Lever":
+        Player.addItem(player, "system-lever", 1);
+        f.xdLever = 2;
+        Overworld.refreshPeople();
+        await sayWithJingle("mus_obtain_key_item", "{PLAYER} found the System Lever!");   // (this game's own: XD's desk)
+        await persist();
+        return;
+      case "XD_EventScript_ControlMachine": await xdControlMachine(); return;
+      case "enter:SnagemHideout_1F":
+        await say(["It's locked."]);   // (XD's #43067)
+        player.location = { map: "SnagemHideout", x: 12, y: 6, facing: "down" };
+        await Overworld.teleport(player.location);
+        return;
+      case "XD_EventScript_Duking": await xdDuking(); return;
+      case "XD_EventScript_PokeSpot": await xdPokeSpot(); return;
+      // ---- Miror B., Willie, Chobin; the post-game's desks; the cry quizzes. ----
+      case "XD_EventScript_MirorCave": await xdMirorCave(); return;
+      case "XD_EventScript_MirorStand": await xdMirorStand(); return;
+      case "XD_EventScript_MirorTower": await xdMirorTower(); return;
+      case "XD_EventScript_Willie": await xdWillie(); return;
+      case "XD_EventScript_ChobinRG":
+        await say(L.chobin);
+        if (!(await confirm("Battle Chobin's Robo Groudon?"))) { await say(L.chobinNo); return; }   // (this game's own prompt)
+        await say(L.chobinFight);
+        await xdRematch(f.xdChobinRG ? 167 : 166, ["Chobin: Chobin lost! Chobin, no!"], { asked: true });   // (XD's #23508)
+        f.xdChobinRG = true;
+        await say(L.chobinAfter);
+        await persist();
+        return;
+      case "XD_EventScript_OrreColosseum": await xdOrreColosseum(); return;
+      case "XD_EventScript_OrreColosseumEagun": await say((f.xdColosseumWins || []).length ? L.orreColosseumTitle.slice(0, 1) : L.orreColosseumHi); return;
+      case "XD_EventScript_BattleSim": await xdBattleSim(); return;
+      case "XD_EventScript_CouponExchange": await xdCouponExchange(); return;
+      case "XD_EventScript_MoveTeacher": await xdMoveTeacher(); return;
+      case "XD_EventScript_Bingo": await xdBingo(); return;
+      case "XD_EventScript_RealgamCup": await xdCup("Realgam Colosseum", 25, 40, [5, 6, 7, 8]); return;
+      case "XD_EventScript_PyriteCup": await xdCup("Pyrite Colosseum", 9, 24, [1, 2, 3, 4]); return;
+      case "enter:RockPokeSpot": case "arrive:RockPokeSpot": case "enter:OasisPokeSpot": case "arrive:OasisPokeSpot":
+      case "enter:CavePokeSpot": case "arrive:CavePokeSpot": await xdSpotVisitor(); return;
       case "PokemonHQLab_1F_EventScript_Jovi":
         await say(f.xdChamber ? ["Jovi: That Machine Part Jovi carried\nis on that big machine. They put it\non the middle part with the ring.", "Jovi: It went right in the middle. It\nmust be the most important part!"]
           : ["Jovi: Jovi can do it!"]);
@@ -6369,6 +7312,7 @@
           "Rotating Bridges, so I'm supposed to\nmind the shop until then."]);
         return;
       case "GateonPort_PartsShop_EventScript_Perr":
+        if (story >= 29) { await xdPerr(); return; }
         if (story === 10) {
           await say(["Perr: Sorry we were out. A Machine\nPart, you said, right?"]);
           await say(["Perr: Here it is, here it is. This is\nit. Here you go!"]);
@@ -6397,6 +7341,13 @@
         await say(["Dr. Kaminko: I… I… I'm in the middle\nof highly important research. I'm\nquite busy. Now, if you'll excuse me,", "I ask that you refrain from\ndisturbing me."]);
         return;
       case "KaminkosHouse_1F_EventScript_Makan":
+        if (story === 30) {
+          await say(L.makanScooter);
+          f.xdStory = 31;
+          Overworld.refreshPeople();
+          await persist();
+          return;
+        }
         if (story === 9) {
           await say(["Jovi: Wrong! Today, we are going to\nGateon Port on a very important job.\n{PLAYER} is Jovi's assistant!"]);
           await say("{PLAYER} explained what had been\nhappening to Makan.");   // (#44134)
@@ -6774,7 +7725,7 @@
   // One of XD's Agate villagers (game/xd.js's VILLAGERS): a battle, once, if you like; their after-words then.
   async function xdVillager(key) {
     const f = player.flags, v = Orre.XD.VILLAGERS[key], beaten = (f.xdBeaten = f.xdBeaten || []);
-    if (beaten.includes(key)) { await say(v.after); return; }
+    if (beaten.includes(key)) { await say(v.after); if (v.rematch && f.xdClear) await xdRematch(v.rematch, v.defeat); return; }
     if (v.ask.length > 1) await say(v.ask.slice(0, -1));
     if (!(await confirm(v.ask[v.ask.length - 1]))) { await say(v.no); return; }
     await say(v.yes);
@@ -6791,7 +7742,7 @@
   // those who ask); beaten, their after-words. A Trainer whose Shadow Pokémon wasn't snagged battles you again.
   async function xdTrainer(key) {
     const f = player.flags, t = Orre.XD.TRAINERS[key], beaten = (f.xdBeaten = f.xdBeaten || []);
-    if (beaten.includes(key)) { await say(t.after); return; }
+    if (beaten.includes(key)) { await say(t.after); if (t.rematch && f.xdClear) await xdRematch(t.rematch, t.defeat); return; }
     await say(t.intro);
     if (t.ask) {
       if (!(await confirm(t.ask))) { await say(t.no); return; }
@@ -6799,7 +7750,7 @@
     }
     const d = Orre.XD.trainer(t.index, f.xdShadowSnagged, t.defeat);
     const opts = { foe: { name: d.name, team: d.team, pic: d.pic }, double: d.team.length > 1, prizeClass: "Team Rocket", noBlackout: true,
-      snag: d.team.filter((r) => r.shadow).map((r) => r.species), defeatText: d.defeat };
+      snag: Player.itemCount(player, "snag-machine") ? d.team.filter((r) => r.shadow).map((r) => r.species) : [], defeatText: d.defeat };
     const outcome = await storyBattle(opts);
     const snagged = opts.snagged || [];
     const got = d.shadows.filter((id) => snagged.includes(window.XD_DECKS.shadow[id].species));
@@ -6908,6 +7859,775 @@
     Overworld.removeObject(K);
     f.xdStory = 20;
     Overworld.refreshPeople();
+    await persist();
+  }
+  // A battle of XD's story with a Trainer of its decks (`index`), their Shadow Pokémon to snag (game/xd.js's trainer):
+  // the outcome; anything snagged is recorded (player.flags.xdShadowSnagged).
+  async function xdFight(index, defeat, { pic, prize = "Team Rocket" } = {}) {
+    const f = player.flags, t = Orre.XD.trainer(index, f.xdShadowSnagged, defeat);
+    const opts = { foe: { name: t.name, team: t.team, pic: pic || t.pic }, double: t.team.length > 1, prizeClass: prize, noBlackout: true,
+      snag: Player.itemCount(player, "snag-machine") ? t.team.filter((r) => r.shadow).map((r) => r.species) : [], defeatText: t.defeat };
+    const outcome = await storyBattle(opts);
+    const got = t.shadows.filter((id) => (opts.snagged || []).includes(window.XD_DECKS.shadow[id].species));
+    if (got.length) (f.xdShadowSnagged = f.xdShadowSnagged || []).push(...got);
+    return outcome;
+  }
+  // Datan outside the HQ Lab: he can't crack the Data ROM; Prof. Krane sends you with it to Nett at ONBS in Pyrite
+  // (XD's #40314-#40322; xdStory 20 -> 21).
+  async function xdDatan() {
+    const f = player.flags, L = Orre.XD.LINES, K = ORRE_XD("KRANE_OUT");
+    await say(L.datan);
+    Overworld.addObject(K, { x: 14, y: 9, facing: "down" });
+    for (const page of L.datanKrane) await say(page);
+    Player.addItem(player, "data-rom", 1);
+    await sayWithJingle("mus_obtain_key_item", L.gotRom);
+    await say(L.kraneOnbs);
+    Overworld.removeObject(K);
+    Orre.unlock(f, "PyriteTown");
+    f.xdStory = 21;
+    Overworld.refreshPeople();
+    await persist();
+  }
+  // Nett on ONBS's top floor: the Data ROM's his to decipher, and your P★DA number (XD's #37132-#37145; 22 -> 23).
+  async function xdNett() {
+    const f = player.flags, L = Orre.XD.LINES;
+    for (const page of L.nett) await say(page);
+    Player.removeItem(player, "data-rom", 1);
+    await say(L.gaveRom);
+    for (const page of L.nettWait) await say(page);
+    await say(L.gavePda);
+    await say(L.nettThanks);
+    await say(L.nettSpot);
+    await say(L.nettSpotWhere);
+    Orre.unlock(f, "RockPokeSpot");
+    await say("The Rock Poké Spot was marked on\nthe Orre Map!");   // (this game's own, as Orre's other places are)
+    f.xdStory = 23;
+    delete f.xdOnbsOut;
+    await persist();
+  }
+  // ONBS's top floor while Cipher holds it: Exol with Megg, the Data ROM taken back and ONBS's data wiped; his battle;
+  // Nett's word of what he did read: the S.S. Libra, and Cipher's attack on Phenac (XD's #37195-#37217; 24 -> 25).
+  async function xdExol() {
+    const f = player.flags, L = Orre.XD.LINES, E = ORRE_XD("EXOL"), M = ORRE_XD("MEGG_4F"), P = ORRE_XD("CAPTAIN_PEON");
+    if ((f.xdStory | 0) !== 24) return;
+    xdCap(24);
+    Overworld.addObject(E, { x: 13, y: 5, facing: "up" });
+    Overworld.addObject(M, { x: 12, y: 5, facing: "up" });
+    if (!f.xdExolScene) {
+      Overworld.addObject(P, { x: 11, y: 6, facing: "up" });
+      for (const page of L.exolScene) await say(page);
+      Overworld.removeObject(P);
+      f.xdExolScene = true;
+    }
+    await say(L.exolSees);
+    const outcome = await xdFight(87, L.exolDefeat, { prize: "Leader" });
+    if (outcome !== "won") { Overworld.removeObject(E); Overworld.removeObject(M); await persist(); return; }
+    await say(L.exolAfter);
+    Screen.say("");
+    await Overworld.act([{ who: E, moves: ["walk_fast_left", "walk_fast_left", "set_invisible"] }]);
+    Overworld.removeObject(E);
+    for (const page of L.meggFree) await say(page);
+    Overworld.removeObject(M);
+    for (const page of L.nettAfter) await say(page);
+    Orre.unlock(f, "PhenacCity");
+    f.xdStory = 25;
+    Overworld.refreshPeople();
+    await persist();
+  }
+  // The Mayor's house: his letter to Justy, and Ezin, who finds you reading it (XD's #36041-#36048; 25 -> 26).
+  async function xdLetter() {
+    const f = player.flags, L = Orre.XD.LINES, E = ORRE_XD("EZIN");
+    if ((f.xdStory | 0) !== 25) return;
+    xdCap(28);
+    for (const page of L.letter) await say(page);
+    Overworld.addObject(E, { x: 15, y: 3, facing: "right" });
+    for (const page of L.ezinCaught) await say(page);
+    const outcome = await xdFight(101, L.ezinDefeat);
+    if (outcome !== "won") { Overworld.removeObject(E); await persist(); return; }
+    await say(L.ezinAfter);
+    Overworld.removeObject(E);
+    Player.addItem(player, "mayors-note", 1);
+    await sayWithJingle("mus_obtain_key_item", "{PLAYER} took the Mayor's letter.");   // (this game's own: XD's "MAYOR'S NOTE")
+    f.xdStory = 26;
+    Overworld.refreshPeople();
+    await persist();
+  }
+  // The fake Justy in the Pre Gym: laughing you off (25); with the Mayor's letter, his battle (XD's #36084-#36086;
+  // 26 -> 27), and he's off to the Stadium.
+  async function xdFakeJusty() {
+    const f = player.flags, L = Orre.XD.LINES, J = ORRE_XD("FOSTIN");
+    if ((f.xdStory | 0) === 25 || ((f.xdStory | 0) === 26 && !f.xdNote)) { await say(L.fakeJustyBefore); return; }
+    if ((f.xdStory | 0) !== 26) return;
+    await say(L.fostinIntro);
+    Player.removeItem(player, "mayors-note", 1);
+    const outcome = await xdFight(100, L.fostinDefeat);
+    if (outcome !== "won") return;
+    await say(L.fostinAfter);
+    Screen.say("");
+    await Overworld.act([{ who: J, moves: ["walk_fast_down", "walk_fast_down", "walk_fast_down", "set_invisible"] }]);
+    f.xdStory = 27;
+    Overworld.refreshPeople();
+    await persist();
+  }
+  // Out of the Pre Gym: the Justy Gang, the Hexagon Brothers in Justy's clothes, counting off (XD's #36144-#36155).
+  async function xdJustyGang() {
+    const f = player.flags, L = Orre.XD.LINES;
+    if ((f.xdStory | 0) !== 27 || f.xdJustyGang) return;
+    for (const page of L.gangCount) await say(page);
+    for (const page of L.gangSees) await say(page);
+    f.xdJustyGang = true;
+    await persist();
+  }
+  // The Stadium: Snattle and his Peon Egrog with ONBS's Marcia and Cameran, held for their tapes; Egrog's battle, then
+  // Snattle's; Marcia's thanks, and what Snattle dropped: the Elevator Key (XD's #36096-#36119; 27 -> 28).
+  async function xdSnattle() {
+    const f = player.flags, L = Orre.XD.LINES;
+    if ((f.xdStory | 0) !== 27) return;
+    const S = ORRE_XD("SNATTLE"), E = ORRE_XD("EGROG"), M = ORRE_XD("MARCIA"), C = ORRE_XD("CAMERAN");
+    Overworld.addObject(S, { x: 11, y: 11, facing: "down" });
+    Overworld.addObject(M, { x: 10, y: 12, facing: "right" });
+    Overworld.addObject(C, { x: 12, y: 12, facing: "left" });
+    const gone = () => { for (const k of [S, E, M, C]) Overworld.removeObject(k); };
+    if (!f.xdEgrog) {
+      Overworld.addObject(E, { x: 11, y: 13, facing: "down" });
+      if (f.xdStadiumScene) await say(L.egrogAgain);
+      else { for (const page of L.stadium) await say(page); f.xdStadiumScene = true; }
+      const outcome = await xdFight(103, L.egrogDefeat);
+      if (outcome !== "won") { gone(); await persist(); return; }
+      f.xdEgrog = true;
+      Overworld.removeObject(E);
+      for (const page of L.stadium2) await say(page);
+    } else await say(L.snattleAgain);
+    const outcome = await xdFight(104, L.snattleDefeat, { pic: "gentleman", prize: "Leader" });
+    if (outcome !== "won") { gone(); await persist(); return; }
+    await say(L.snattleAfter);
+    Screen.say("");
+    await Overworld.act([{ who: S, moves: ["walk_fast_down", "walk_fast_down", "set_invisible"] }]);
+    Overworld.removeObject(S);
+    for (const page of L.marcia) await say(page);
+    Screen.say("");
+    await Overworld.act([{ who: M, moves: ["walk_fast_down", "walk_fast_down", "set_invisible"] }, { who: C, moves: ["walk_fast_down", "walk_fast_down", "set_invisible"] }]);
+    gone();
+    await say(L.floor);
+    Player.addItem(player, "elevator-key", 1);
+    await sayWithJingle("mus_obtain_key_item", "{PLAYER} found the Elevator Key!");   // (this game's own: XD's item on the floor)
+    f.xdStory = 28;
+    await persist();
+  }
+  // The Pre Gym with the Elevator Key: down to its basement, where Cipher held the Mayor, Justy and the townspeople;
+  // the Mayor's thanks, Justy's P★DA number (XD's #36121-#36131, #36335-#36336; 28 -> 29). Phenac is free.
+  async function xdPreGymB1() {
+    const f = player.flags, L = Orre.XD.LINES;
+    if ((f.xdStory | 0) !== 28) return;
+    await say(L.key);
+    await say(L.turnKey);
+    await Overworld.fadeToBlack();
+    player.location = { map: "PhenacCity_PreGym_B1", x: 6, y: 6, facing: "up" };
+    await Overworld.teleport(player.location);
+    await Overworld.fadeFromBlack();
+    for (const page of L.trest) await say(page);
+    await say(L.trestThanks);
+    await say(L.justy);
+    await say(L.gaveJusty);
+    await say(L.justyAfter);
+    Player.removeItem(player, "elevator-key", 1);
+    await Overworld.fadeToBlack();
+    f.xdStory = 29;
+    player.location = { map: "PhenacCity_PreGym", x: 7, y: 9, facing: "up" };
+    await Overworld.teleport(player.location);
+    await Overworld.fadeFromBlack();
+    await persist();
+  }
+  // The Parts Shop after Phenac: Perr sends you to Makan at Kaminko's for your scooter (29, 30); it's converted (31 ->
+  // 32: the S.S. Libra on Orre's map); the Robo Kyogre ready for Citadark Isle (38 -> 39) (XD's #41214-#41287).
+  async function xdPerr() {
+    const f = player.flags, L = Orre.XD.LINES, story = f.xdStory | 0;
+    if (story === 29 || story === 30) { await say(L.perrScooter); return; }
+    if (story === 31) {
+      await say(L.perrDone);
+      xdCap(30);
+      Orre.unlock(f, Orre.XD.SS_LIBRA.map);
+      f.xdStory = 32;
+      await say("The S.S. Libra was marked on the\nOrre Map!");   // (this game's own, as Orre's other places are)
+      await persist();
+      return;
+    }
+    if (story === 38) {
+      for (const page of L.kyogre) await say(page);
+      await say(L.kyogreReady);
+      xdCap(50);
+      Orre.unlock(f, Orre.XD.CITADARK.map);
+      f.xdStory = 39;
+      await say("Citadark Isle was marked on the\nOrre Map!");   // (this game's own)
+      await persist();
+      return;
+    }
+    await say(story >= 39 ? L.perrCitadark : L.perrLater);
+  }
+  // The S.S. Libra's deck: Gorigan, Snidle and their Peon Smarton, who's left to deal with you (XD's #32002-#32017;
+  // 32 -> 33).
+  async function xdLibraDeck() {
+    const f = player.flags, L = Orre.XD.LINES, G = ORRE_XD("GORIGAN_SS"), N = ORRE_XD("SNIDLE_SS"), M = ORRE_XD("SMARTON_SS");
+    if ((f.xdStory | 0) !== 32) return;
+    Overworld.addObject(M, { x: 10, y: 5, facing: "down" });
+    if (!f.xdLibraScene) {
+      Overworld.addObject(G, { x: 8, y: 4, facing: "down" });
+      Overworld.addObject(N, { x: 9, y: 4, facing: "down" });
+      for (const page of L.libraDeck) await say(page);
+      Screen.say("");
+      await Overworld.act([{ who: G, moves: ["walk_fast_left", "walk_fast_left", "set_invisible"] }, { who: N, moves: ["walk_fast_left", "walk_fast_left", "walk_fast_left", "set_invisible"] }]);
+      Overworld.removeObject(G); Overworld.removeObject(N);
+      f.xdLibraScene = true;
+    }
+    for (const page of L.libraSmarton) await say(page);
+    const outcome = await xdFight(128, L.smartonDefeat);
+    Overworld.removeObject(M);
+    if (outcome !== "won") { await persist(); return; }
+    f.xdStory = 33;
+    await persist();
+  }
+  // Off the ship: Team Snagem's Wakin and Biden, Gloom's Sleep Powder, and the Snag Machine gone; you wake on the deck,
+  // the hermit who lives there looking after you (XD's #32021-#32036; 33 -> 34).
+  async function xdAmbush() {
+    const f = player.flags, L = Orre.XD.LINES, W2 = ORRE_XD("WAKIN_SS"), B = ORRE_XD("BIDEN_SS");
+    if ((f.xdStory | 0) !== 33) return;
+    Overworld.addObject(W2, { x: player.location.x - 1, y: player.location.y + 2, facing: "up" });
+    Overworld.addObject(B, { x: player.location.x + 1, y: player.location.y + 2, facing: "up" });
+    for (const page of L.ambush) await say(page);
+    Player.removeItem(player, "snag-machine", Player.itemCount(player, "snag-machine"));
+    f.xdNoSnag = true;
+    await Overworld.fadeToBlack();
+    Overworld.removeObject(W2); Overworld.removeObject(B);
+    f.xdStory = 34;
+    player.location = { map: "SSLibra_Deck", x: 5, y: 9, facing: "left" };
+    await Overworld.teleport(player.location);
+    await Overworld.fadeFromBlack();
+    for (const page of L.wake) await say(page);
+    await persist();
+  }
+  // Hordel at the Outskirt Stand: the Key Lair he fled, his Shadow Togepi for you to purify, and where Team Snagem's
+  // hideout is (XD's #42029-#42057; 35 -> 36).
+  async function xdHordel() {
+    const f = player.flags, L = Orre.XD.LINES;
+    if ((f.xdStory | 0) < 35) return;
+    if ((f.xdStory | 0) === 35) for (const page of L.hordel) await say(page);
+    if (!f.xdTogepi) {
+      if (L.hordelAsk.length > 1) await say(L.hordelAsk.slice(0, -1));
+      if (!(await confirm(L.hordelAsk[L.hordelAsk.length - 1]))) await say(L.hordelNo);
+      else if (player.party.length >= Player.PARTY_SIZE) await say(L.hordelFull);
+      else {
+        await say(L.hordelYes);
+        const r = Orre.XD.shadowRecord(81);
+        OrreHeart.snagged(r);
+        player.party.push(r);
+        (f.xdShadowSnagged = f.xdShadowSnagged || []).push(81);
+        f.xdTogepi = true;
+        await sayWithJingle("mus_obtain_key_item", L.hordelGot);
+        await say(L.hordelThen);
+      }
+    }
+    if ((f.xdStory | 0) === 35) {
+      for (const page of L.hordelSnagem) await say(page);
+      xdCap(33);
+      Orre.unlock(f, "SnagemHideout");
+      f.xdStory = 36;
+      Overworld.refreshPeople();
+      await persist();
+      return;
+    }
+    if (f.xdTogepi) await say(L.hordelLater);
+    await persist();
+  }
+  // Team Snagem's hideout: Gonzap with your Snag Machine, his offer, his battle; he gives it back, and tells you where
+  // Cipher's factory is (XD's #43021-#43040; 36 -> 37: the Key Lair on Orre's map).
+  async function xdGonzap() {
+    const f = player.flags, L = Orre.XD.LINES;
+    if ((f.xdStory | 0) !== 36) { await say(L.gonzapLater); return; }
+    if (!f.xdGonzapScene) {
+      for (const page of L.gonzap) await say(page);
+      await say(L.gonzapAsk.slice(0, -1));
+      await say(await confirm(L.gonzapAsk[L.gonzapAsk.length - 1]) ? L.gonzapYes : L.gonzapNo);
+      f.xdGonzapScene = true;
+    } else await say(L.gonzapAgain);
+    const outcome = await xdFight(145, L.gonzapDefeat, { prize: "Leader" });
+    if (outcome !== "won") { await persist(); return; }
+    for (const page of L.gonzapAfter) await say(page);
+    Player.addItem(player, "snag-machine", 1);
+    delete f.xdNoSnag;
+    await sayWithJingle("mus_obtain_key_item", L.gotMachine);
+    for (const page of L.gonzapLair) await say(page);
+    xdCap(37);
+    Orre.unlock(f, Orre.XD.KEY_LAIR.map);
+    f.xdStory = 37;
+    await say("The Cipher Key Lair was marked on\nthe Orre Map!");   // (this game's own)
+    await persist();
+  }
+  // The Key Lair's floor: Gorigan, his battle; Greevil, once Mr. Verich, comes to call him off, and sets out for
+  // Citadark Isle (XD's #34066-#34074; 37 -> 38).
+  async function xdGorigan() {
+    const f = player.flags, L = Orre.XD.LINES, G = ORRE_XD("GORIGAN"), V = ORRE_XD("GREEVIL_KL");
+    if ((f.xdStory | 0) !== 37) return;
+    await say(f.xdGoriganTried ? L.goriganAgain : L.gorigan);
+    f.xdGoriganTried = true;
+    const outcome = await xdFight(165, L.goriganDefeat, { prize: "Leader" });
+    if (outcome !== "won") { await persist(); return; }
+    Overworld.addObject(V, { x: 20, y: 4, facing: "left" });
+    for (const page of L.greevil) await say(page);
+    Screen.say("");
+    await Overworld.act([{ who: V, moves: ["walk_fast_right", "set_invisible"] }, { who: G, moves: ["walk_fast_right", "walk_fast_right", "set_invisible"] }]);
+    Overworld.removeObject(V);
+    f.xdStory = 38;
+    Overworld.refreshPeople();
+    await persist();
+  }
+  // Citadark's dome, once its admins are beaten (else its elevator won't open): Greevil and Eldes, Eldes's battle;
+  // XD001, Shadow Lugia; then Greevil himself and his Shadow Pokémon; his sons Ardos and Eldes, and the end of Cipher
+  // (XD's #35053-#35103; 39 -> 40: xdClear, XD's level cap lifted).
+  async function xdDome() {
+    const f = player.flags, L = Orre.XD.LINES, V = ORRE_XD("GREEVIL"), E = ORRE_XD("ELDES"), A = ORRE_XD("ARDOS_DOME");
+    if ((f.xdStory | 0) !== 39) return;
+    const beaten = f.xdBeaten || [];
+    if (!["LOVRINA2", "SNATTLE2", "GORIGAN2", "ARDOS"].every((k) => beaten.includes(k))) {
+      await say(L.sealed);
+      player.location = { map: "CitadarkIsle_Fort", x: 31, y: 4, facing: "down" };
+      await Overworld.teleport(player.location);
+      return;
+    }
+    Overworld.addObject(V, { x: 11, y: 6, facing: "down" });
+    const gone = () => { for (const k of [V, E, A]) Overworld.removeObject(k); };
+    if (!f.xdEldes) {
+      Overworld.addObject(E, { x: 11, y: 12, facing: "down" });
+      if (f.xdDomeScene) await say(L.eldesAgain);
+      else { for (const page of L.dome) await say(page); f.xdDomeScene = true; }
+      const outcome = await xdFight(196, L.eldesDefeat, { pic: "cooltrainer_m", prize: "Leader" });
+      if (outcome !== "won") { gone(); await persist(); return; }
+      await say(L.eldesAfter);
+      f.xdEldes = true;
+      Overworld.removeObject(E);
+      await persist();
+    }
+    if (!f.xdLugia) {
+      if (f.xdLugiaTried) await say(L.lugiaAgain);
+      else { for (const page of L.xd001) await say(page); f.xdLugiaTried = true; }
+      const before = (f.xdShadowSnagged || []).includes(73);
+      const outcome = await xdFight(199, L.lugiaDefeat, { pic: "gentleman", prize: "Champion" });
+      const snagged = !before && (f.xdShadowSnagged || []).includes(73);
+      if (outcome !== "won" && !snagged) { gone(); await persist(); return; }
+      await say(snagged ? L.lugiaSnagged : L.lugiaBeaten);
+      f.xdLugia = true;
+      await persist();
+    }
+    await say(L.greevilLast);
+    const outcome = await xdFight(200, L.greevilDefeat, { pic: "gentleman", prize: "Champion" });
+    if (outcome !== "won") { gone(); await persist(); return; }
+    Overworld.addObject(E, { x: 13, y: 7, facing: "left" });
+    Overworld.addObject(A, { x: 9, y: 6, facing: "right" });
+    for (const page of L.ending) await say(page);
+    await Overworld.fadeToBlack();
+    gone();
+    f.xdStory = 40;
+    f.xdClear = true;
+    Orre.unlock(f, Orre.XD.ORRE_COLOSSEUM.map);
+    player.location = { map: "PokemonHQLab_2F", x: 4, y: 5, facing: "up" };
+    await Overworld.teleport(player.location);
+    await Overworld.fadeFromBlack();
+    // (This game's own: XD's ending is told without words.)
+    await say(["Prof. Krane: {PLAYER}! You're back!\nONBS has been reporting it all day.", "Prof. Krane: Cipher's finished, and\nGreevil's turned himself in. Orre is\nsafe again, thanks to you.",
+      "Prof. Krane: There are still Shadow\nPokémon out there to save. Keep\nopening their hearts, {PLAYER}."]);
+    await persist();
+  }
+  // Bonsly's owners at ONBS: an old man and his granddaughter, its Bonsly lost with the S.S. Libra (XD's #37307-#37310);
+  // gone back for it (#37519); home (#37381-#37385).
+  async function xdBonslyOwners() {
+    const f = player.flags, L = Orre.XD.LINES, n = f.xdBonsly | 0;
+    if (n === 0) { for (const page of L.bonslyAsk) await say(page); f.xdBonsly = 1; Overworld.refreshPeople(); await persist(); return; }
+    if (n === 1) { await say(L.bonslyPhoto); await say(L.bonslyWait); return; }
+    if (n === 2) { await say(L.bonslyAgain); return; }
+    if (n === 3) {
+      for (const page of L.bonslyBack) await say(page);
+      f.xdBonsly = 4;
+      Overworld.refreshPeople();
+      await persist();
+    }
+  }
+  // Bonsly in the S.S. Libra's hold: the first time, startled off by your P★DA's mail (XD's #32019-#32020); then,
+  // crept up on without a sound, as the old man said, caught.
+  async function xdBonsly() {
+    const f = player.flags, L = Orre.XD.LINES, n = f.xdBonsly | 0;
+    if (n === 1) {
+      await say(L.bonslyCry);
+      await say(L.bonslyFled);
+      f.xdBonsly = 2;
+      await persist();
+      return;
+    }
+    if (n !== 2) return;
+    await say(L.bonslyCry);
+    // (This game's own: XD's is caught by sneaking up on it.)
+    await sayWithJingle("mus_obtain_key_item", "{PLAYER} crept up without a sound…\nand caught Bonsly!");
+    f.xdBonsly = 3;
+    Overworld.refreshPeople();
+    await persist();
+  }
+  // The Key Lair's researcher by the Control Machine, his System Lever left on his desk downstairs (XD's #34052-#34057):
+  // fetched, he sees who you are, and battles you.
+  async function xdResearcher() {
+    const f = player.flags, L = Orre.XD.LINES, n = f.xdLever | 0;
+    if ((f.xdStory | 0) !== 37) { await say(L.leverAfter); return; }
+    if (n === 0) { for (const page of L.leverAsk) await say(page); f.xdLever = 1; Overworld.refreshPeople(); await persist(); return; }
+    if (n === 1) { await say(L.leverAsk[L.leverAsk.length - 1]); return; }
+    if (n === 2) {
+      await say(f.xdLeverTried ? L.leverAgain : L.leverMine);
+      f.xdLeverTried = true;
+      const outcome = await xdFight(163, ["Researcher: I can't believe it!"]);   // (this game's own: his line on losing)
+      if (outcome !== "won") { await persist(); return; }
+      f.xdLever = 3;
+      await persist();
+      return;
+    }
+    await say(L.leverAfter);
+  }
+  // The Control Machine (XD's #34058-#34064): the System Lever; lowered, nothing; raised, the machine goes wild, and the
+  // production line's stopped: Gorigan comes out.
+  async function xdControlMachine() {
+    const f = player.flags, L = Orre.XD.LINES, n = f.xdLever | 0;
+    if (n < 3) { await say(L.machine[0]); return; }
+    if (n >= 4) { await say("The Control Machine has stopped."); return; }   // (this game's own)
+    await say(L.machine.slice(0, -1));
+    if (!(await confirm("Raise the voltage?"))) { await say(L.machineLower); return; }
+    for (const page of L.machineRaise) await say(page);
+    Player.removeItem(player, "system-lever", 1);
+    f.xdLever = 4;
+    Overworld.refreshPeople();
+    await persist();
+  }
+  // Duking at the Rock Poké Spot: his Poké Snacks, how a Poké Spot works, and the other two (XD's #45014-#45026).
+  async function xdDuking() {
+    const f = player.flags, L = Orre.XD.LINES;
+    if (f.xdDuking) { await say(L.dukingLater); return; }
+    await say(L.duking[0]);
+    Player.addItem(player, "poke-snack", 10);
+    await sayWithJingle("mus_obtain_item", L.duking[1]);
+    for (const page of L.duking.slice(2)) await say(page);
+    f.xdDuking = true;
+    for (const p of Orre.XD.SPOTS) Orre.unlock(f, p.map);
+    await say("The Oasis and Cave Poké Spots were\nmarked on the Orre Map!");   // (this game's own)
+    await persist();
+  }
+  // A Poké Spot's plate: Poké Snacks laid out (up to ten), for a wild Pokémon to come to while you're away.
+  async function xdPokeSpot() {
+    const f = player.flags, map = player.location.map, spots = (f.xdSpots = f.xdSpots || {});
+    if (spots[map]) { await say("Poké Snacks are laid out on the\nplate."); return; }   // (this game's own)
+    const have = Player.itemCount(player, "poke-snack");
+    if (!have) { await say("It's a plate for Poké Snacks."); return; }   // (this game's own)
+    if (!(await confirm("Place Poké Snacks on the plate?"))) return;
+    const n = Math.min(10, have);
+    Player.removeItem(player, "poke-snack", n);
+    spots[map] = { n, at: player.playTimeMs | 0 };
+    await say("{PLAYER} placed " + n + "\nPoké Snacks on the Poké Spot.");   // (XD's #45017)
+    await persist();
+  }
+  // Back at a Poké Spot after a while away (a minute or more of play): a wild Pokémon at the snacks, Munchlax now and
+  // then (likelier the more were laid out).
+  async function xdSpotVisitor() {
+    const f = player.flags, map = player.location.map, spot = f.xdSpots && f.xdSpots[map];
+    if (!spot || (player.playTimeMs | 0) - spot.at < 60000 || !canBattle()) return;
+    delete f.xdSpots[map];
+    const pool = Orre.XD.SPOT_WILD[map];
+    const species = Math.random() < (spot.n >= 10 ? 0.1 : 0.03) ? "Munchlax" : pool[Math.floor(Math.random() * pool.length)];
+    const level = 10 + Math.floor(Math.random() * 14);
+    await say("A wild " + species + " came to the\nPoké Snacks!");   // (this game's own)
+    await battle("wild", { foe: { name: "Wild", team: [wildMon(Party.create(species, level))] } });
+    await persist();
+  }
+  // A Lv. 50 rematch (XD's decks #203-#230, or any story deck) once XD's story's over: asked first, unless `asked`.
+  async function xdRematch(index, defeat, { asked } = {}) {
+    if (!asked && !(await confirm("Battle again?"))) return "declined";   // (this game's own prompt)
+    const t = Orre.XD.trainer(index, player.flags.xdShadowSnagged, defeat);
+    const opts = { foe: { name: t.name, team: t.team, pic: t.pic }, double: t.team.length > 1, prizeClass: "Cooltrainer", noBlackout: true,
+      snag: Player.itemCount(player, "snag-machine") ? t.team.filter((r) => r.shadow).map((r) => r.species) : [], defeatText: t.defeat };
+    const outcome = await storyBattle(opts);
+    const got = t.shadows.filter((id) => (opts.snagged || []).includes(window.XD_DECKS.shadow[id].species));
+    if (got.length) (player.flags.xdShadowSnagged = player.flags.xdShadowSnagged || []).push(...got);
+    await persist();
+    return outcome;
+  }
+  // Miror B. at the Cave Poké Spot with Folly and Trudly: his offer, and his battle (XD's #45701-#45717, deck #72, his
+  // Shadow Voltorb); beaten, he leaves the Miror Radar behind.
+  async function xdMirorCave() {
+    const f = player.flags, L = Orre.XD.LINES, M = ORRE_XD("MIROR_C");
+    if ((f.xdMiror | 0) !== 0) return;
+    Overworld.addObject(M, { x: 9, y: 9, facing: "left" });
+    if (!f.xdMirorMet) {
+      for (const page of L.mirorCave) await say(page);
+      await say(L.mirorAsk.slice(0, -1));
+      if (await confirm(L.mirorAsk[L.mirorAsk.length - 1])) await say(L.mirorYes);
+      f.xdMirorMet = true;
+    }
+    await say(L.mirorFight);
+    const outcome = await xdFight(72, ["Miror B.: Humph! I may have lost at\nbattling, but on the dance floor I\nhave you beat! Fuhohoho!"]);   // (XD's #23207)
+    Overworld.removeObject(M);
+    if (outcome !== "won") { await say(L.mirorWon); await persist(); return; }
+    for (const page of L.mirorLost) await say(page);
+    await say(L.radarFound);
+    Player.addItem(player, "miror-radar", 1);
+    await sayWithJingle("mus_obtain_key_item", "{PLAYER} found the Miror Radar!");   // (this game's own)
+    f.xdMiror = 1;
+    Overworld.refreshPeople();
+    await persist();
+  }
+  // Miror B. at the Outskirt Stand, after his meal (XD's #42001-#42012, deck #134, his Shadow Nosepass).
+  async function xdMirorStand() {
+    const f = player.flags, L = Orre.XD.LINES;
+    if ((f.xdMiror | 0) !== 1) return;
+    if (!f.xdMirorStandMet) { for (const page of L.mirorStand) await say(page); f.xdMirorStandMet = true; }
+    await say(L.mirorStandFight);
+    const outcome = await xdFight(134, ["Miror B.: I shouldn't have done\nsomething this strenuous right after\neating…"]);   // (XD's #23301)
+    if (outcome !== "won") { await say(L.mirorStandAgain); await persist(); return; }
+    await say(L.mirorStandLost);
+    f.xdMiror = 2;
+    Overworld.refreshPeople();
+    await persist();
+  }
+  // Miror B. dancing on Gateon's lighthouse once XD's story's over, Cipher's last Shadow Pokémon with him (XD's #41321-#41339,
+  // deck #221, his Shadow Dragonite).
+  async function xdMirorTower() {
+    const f = player.flags, L = Orre.XD.LINES;
+    if ((f.xdMiror | 0) !== 2) return;
+    if (!f.xdMirorTowerMet) { for (const page of L.mirorTower) await say(page); f.xdMirorTowerMet = true; } else await say(L.mirorTowerAgain);
+    const outcome = await xdFight(221, ["Miror B.: Battling with you, I can't\nfind the right groove at all."]);   // (XD's #23206)
+    if (outcome !== "won") { await persist(); return; }
+    for (const page of L.mirorTowerLost) await say(page);
+    f.xdMiror = 3;
+    Overworld.refreshPeople();
+    await say(L.mirorTowerAfter);
+    await persist();
+  }
+  // Willie at the Outskirt Stand (XD's #42019-#42028, deck #135; his Lv. 50 rematch, #226, once XD's story's over).
+  async function xdWillie() {
+    const f = player.flags, L = Orre.XD.LINES;
+    if (f.xdWillie) { await say(L.willieAfter.slice(-1)); if (f.xdClear) { await say(L.willieAgain); await xdRematch(226, ["Willie: Tch… I get handed the loss. I\nstill need seasoning."], { asked: true }); } return; }
+    for (const page of L.willie) await say(page);
+    if (!(await confirm(L.willieAsk[L.willieAsk.length - 1]))) { await say(L.willieNo); return; }
+    for (const page of L.willieYes) await say(page);
+    const outcome = await xdFight(135, ["Willie: Tch… I get handed the loss. I\nstill need seasoning."]);   // (XD's #23302)
+    if (outcome !== "won") return;
+    await say(L.willieAfter);
+    f.xdWillie = true;
+    await persist();
+  }
+  // The Pyrite and Realgam Colosseums' Colosseum Battles (XD's colosseum decks #9-#24 and #25-#40, Miror B. now and
+  // then in the last round, #1-#8): four double battles in a row, healed between.
+  async function xdCup(name, lo, hi, mirors) {
+    const f = player.flags, wins = (f.xdCups = f.xdCups || {});
+    await say(["Welcome to the " + name + "'s\nColosseum Battles!", "Four double battles in a row. Win\nthem all and you're the day's\nchampion!"]);   // (this game's own)
+    if (player.party.filter((r) => !r.egg).length < 2) { await say(["You'll need at least two Pokémon to\nenter."]); return; }
+    if (!(await confirm("Enter the Colosseum Battles?"))) return;
+    const pool = []; for (let i = lo; i <= hi; i++) pool.push(i);
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const draw = pool.slice(0, 4);
+    if (Math.random() < 0.25) draw[3] = mirors[Math.floor(Math.random() * mirors.length)];
+    const heal = () => player.party.forEach(Party.heal);
+    heal();
+    for (let round = 0; round < 4; round++) {
+      const t = Orre.XD.deckTrainer("colosseum", draw[round]);
+      await say([(round === 3 ? "The final! " : "Round " + (round + 1) + "! ") + "Your opponent:\n" + t.name + "!"]);
+      Screen.say("");
+      const outcome = await storyBattle({ foe: { name: t.name, team: t.team, pic: t.pic }, double: t.team.length > 1, prizeClass: t.cls, noBlackout: true,
+        defeatText: ["Well fought!"] });
+      heal();
+      if (outcome !== "won") { await say(["Oh, what a shame! Please try again!"]); await persist(); return; }
+    }
+    wins[name] = (wins[name] | 0) + 1;
+    await sayWithJingle("mus_obtain_badge", ["Congratulations! You're today's\n" + name + " champion!"]);
+    await xdGiveCoupons(lo < 25 ? 300 : 600);
+    await persist();
+  }
+  // The Orre Colosseum, once XD's story's over (XD's #35501-#35574): seven sets of four double battles, each ending
+  // with one of its admins (colosseum decks #41-#68), and, once all seven are won, the "?????" set, the seven admins in a
+  // row; no Shadow Pokémon. Each set's first win, Eagun's title for it (#35560-#35566) and a Rare Candy.
+  async function xdOrreColosseum() {
+    const f = player.flags, L = Orre.XD.LINES, won = (f.xdColosseumWins = f.xdColosseumWins || []);
+    const SETS = [["Lovrina", 41, "Lovrina Fan Club Member No. 1"], ["Snattle", 45, "Orre Governor's Secretary Candidate"], ["Gorigan", 49, "Hexagonal Bolt of Friendship Holder"],
+      ["Chobin & Robo Groudon", 53, "Defeater of Chobin"], ["Gonzap", 57, "Honorary Team Snagem Member"], ["Ardos", 61, "Cipher's Biggest Enemy"], ["Eldes", 65, "Eldes's Top Rival"]];
+    await say(L.orreColosseumWelcome);
+    if (player.party.some((r) => r.shadow)) { await say(["There is at least one Shadow\nPokémon in your party. Shadow", "Pokémon are prohibited. Please store\nyour Shadow Pokémon in the PC."]); return; }   // (XD's #35539)
+    if (player.party.filter((r) => !r.egg).length < 2) { await say(["You'll need at least two Pokémon to\nenter."]); return; }
+    const all = won.length >= 7;
+    const labels = SETS.map((st) => st[0] + (won.includes(st[0]) ? " ✓" : "")).concat(all ? ["?????"] : [], ["Cancel"]);
+    const pick = await multichoice("Which set would you like to\nchallenge?", 0, 0, labels);   // (XD's #35523)
+    if (pick < 0 || pick >= SETS.length + (all ? 1 : 0)) { await say(L.orreColosseumRules.slice(-1)); return; }
+    const secret = pick === SETS.length, set = secret ? null : SETS[pick];
+    const rounds = secret ? [44, 48, 52, 56, 60, 64, 68] : [set[1], set[1] + 1, set[1] + 2, set[1] + 3];
+    await say(L.orreColosseumGo);
+    const heal = () => player.party.forEach(Party.heal);
+    heal();
+    for (let i = 0; i < rounds.length; i++) {
+      const t = Orre.XD.deckTrainer("colosseum", rounds[i]);
+      await say([(i === rounds.length - 1 ? "This is it! The final battle!\n" : "Next! ") + t.name + "!"]);   // (XD's #35572-#35574, near enough)
+      Screen.say("");
+      const outcome = await storyBattle({ foe: { name: t.name, team: t.team, pic: t.pic }, double: true, prizeClass: "Leader", noBlackout: true, defeatText: ["Well fought!"] });
+      heal();
+      if (outcome !== "won") { await say(L.orreColosseumLost); await persist(); return; }
+    }
+    await say(L.orreColosseumWon);
+    await xdGiveCoupons(secret ? 5000 : 1000);
+    const key = secret ? "?????" : set[0];
+    if (!won.includes(key)) {
+      won.push(key);
+      await say(L.orreColosseumEagun);
+      await say(["Eagun: Congratulations! My hat's off\nto you for a most splendid victory!"]);
+      await sayWithJingle("mus_obtain_badge", "{PLAYER} received the title\n\u201c" + (secret ? "Orre Colosseum Champion" : set[2]) + "\u201d\nfrom Eagun!");   // (XD's #35504)
+    }
+    await persist();
+  }
+  // Realgam Tower's Battle Sim (XD's #33028): its Battle CDs, each a battle with a team lent to you against another
+  // (data/xd-decks.js's virtual decks, in pairs: yours, then theirs); your own Pokémon are untouched.
+  async function xdBattleSim() {
+    const f = player.flags, L = Orre.XD.LINES, V = window.XD_DECKS.virtual, cleared = (f.xdCDs = f.xdCDs || []);
+    await say(L.sim);
+    const count = Math.floor(Object.keys(V).length / 2), page = (f.xdSimPage | 0) % Math.ceil(count / 10);
+    const ids = []; for (let n = page * 10 + 1; n <= Math.min(count, page * 10 + 10); n++) ids.push(n);
+    const labels = ids.map((n) => "Battle CD " + String(n).padStart(2, "0") + (cleared.includes(n) ? " ✓" : "")).concat(["More…", "Cancel"]);
+    const pick = await multichoice("Which Battle CD?", 0, 0, labels);
+    if (pick === ids.length) { f.xdSimPage = page + 1; await persist(); return xdBattleSim(); }
+    if (pick < 0 || pick > ids.length) return;
+    const n = ids[pick], mine = V[n * 2 - 1], theirs = V[n * 2];
+    const make = (t) => t.party.map((p) => { const r = Party.create(p.species, p.level, { moves: p.moves }); if (p.item) r.item = p.item; return r; });
+    const own = player.party;
+    player.party = make(mine);
+    let outcome;
+    try {
+      outcome = await battle("trainer", { foe: { name: theirs.name || "Opponent", team: make(theirs), pic: "cooltrainer_m" }, double: theirs.party.length > 1 && mine.party.length > 1,
+        noExp: true, noPrize: true, noBlackout: true, noBag: true, defeatText: ["Battle Sim complete!"] });
+    } finally { player.party = own; }
+    show("world"); await Overworld.resume();
+    if (outcome === "won") {
+      const first = !cleared.includes(n);
+      if (first) cleared.push(n);
+      await say(["Congratulations! You cleared Battle\nCD " + String(n).padStart(2, "0") + "!"]);
+      if (first) await xdGiveCoupons(200);
+      if (first && cleared.length === count) { await say(L.simAll.slice(0, -1)); await xdGiveCoupons(15000); }   // (XD's #58090)
+    }
+    else await say(["Too bad! Please try that Battle CD\nagain."]);
+    await persist();
+  }
+  // Battle Bingo (XD's #56008-#56120), as near as this game can: a card of 16 panels, each a Pokémon to beat with the
+  // one Pokémon the card lends you (the bingo deck's six, Lv. 15); each one beaten turns its panel over and joins you
+  // for the rest of the card. Lines of panels turned over are Bingos; the card's over when you lose.
+  async function xdBingo() {
+    const f = player.flags, L = Orre.XD.LINES, B = Object.values(window.XD_DECKS.bingo)[0], H = window.XD_DECKS.hundred;
+    await say(L.bingo);
+    const card = await multichoice("Which card?", 0, 0, ["Novice", "Easy", "Normal", "Hard", "Extra", "Rules", "Cancel"]);
+    if (card === 5) { for (const page of L.bingoRules) await say(page); return; }
+    if (card < 0 || card > 4) return;
+    if (!(await confirm("Play with this Bingo card?"))) return;   // (XD's #56030)
+    // (The card's panels: sixteen of Mt. Battle's Pokémon, by the card, at Lv. 15.)
+    const species = [];
+    for (const t of Object.values(H)) for (const p of t.party) if (!species.includes(p.species)) species.push(p.species);
+    const panels = Array.from({ length: 16 }, (_, i) => species[(card * 37 + i * 11) % species.length]);
+    const lent = B.party[card % B.party.length];
+    const team = [Party.create(lent.species, 15, { moves: lent.moves })];
+    const flipped = new Set(), lines = () => {
+      const L4 = []; for (let i = 0; i < 4; i++) { L4.push([0, 1, 2, 3].map((k) => i * 4 + k)); L4.push([0, 1, 2, 3].map((k) => k * 4 + i)); }
+      L4.push([0, 5, 10, 15], [3, 6, 9, 12]);
+      return L4.filter((l) => l.every((p) => flipped.has(p))).length;
+    };
+    const own = player.party;
+    try {
+      while (flipped.size < 16) {
+        const open = panels.map((sp, i) => ({ sp, i })).filter((p) => !flipped.has(p.i));
+        const pick = await multichoice("Which panel next? (" + flipped.size + "/16)", 0, 0, open.slice(0, 8).map((p) => "Panel " + (p.i + 1) + ": " + p.sp).concat(["Quit"]));
+        if (pick < 0 || pick >= Math.min(8, open.length)) break;
+        const target = open[pick];
+        player.party = team;
+        team.forEach(Party.heal);
+        const outcome = await battle("trainer", { foe: { name: "Bingo", team: [Party.create(target.sp, 15)], pic: "cooltrainer_m" }, noExp: true, noPrize: true, noBlackout: true, noBag: true,
+          defeatText: ["The panel turns over!"] });
+        player.party = own;
+        show("world"); await Overworld.resume();
+        if (outcome !== "won") break;
+        const before = lines();
+        flipped.add(target.i);
+        if (team.length < 6) team.push(Party.create(target.sp, 15));
+        if (lines() > before) await say(L.bingoLine.concat(["That made " + lines() + " Bingo line(s)!"]));   // (XD's #56053, #56054)
+      }
+    } finally { player.party = own; }
+    const n = lines(), best = (f.xdBingo = f.xdBingo || {});
+    best[card] = Math.max(best[card] | 0, n);
+    await say(["Thank you for playing. You completed\n" + n + " Bingo line(s)!"]);   // (XD's #56062, near enough)
+    if (n) await xdGiveCoupons(n * 100 + (flipped.size === 16 ? 1000 : 0));   // (XD's #56060-#56062: so many a line, more for a whole card)
+    else await say(L.bingoNone);
+    await persist();
+  }
+  // The Pokémon that won't cry (XD's #36339-#36394, #37508-#37516): the Cry Analyzer's question about it, and, answered,
+  // its Pokémon Translator comes off and it cries again. (Megg's Shroomish needs no question.)
+  async function xdCryQuiz(key) {
+    const f = player.flags, L = Orre.XD.LINES, done = (f.xdCries = f.xdCries || []);
+    const Q = { azumarill: ["Azumarill", ["Marill", "Azurill"], 0], castform: ["Castform", ["Carefree Pokémon", "Weather Pokémon", "Shadow Pokémon"], 1],
+      linoone: ["Linoone", ["No. 1", "No. 2"], 0], seedot: ["Seedot", ["Nuzleaf", "Seedot", "Shiftry"], 1], shroomish: ["Shroomish", null, 0] }[key];
+    if (done.includes(key)) { await say(L[key + "After"] || L.shroomishOk.slice(-1)); return; }
+    if (key === "shroomish" && (f.xdStory | 0) < 29) return;
+    await say(L[key]);
+    if (Q[1]) {
+      await say(L.analyzer);
+      if (key === "linoone") { cry("Linoone"); await say(["The cries of two Pokémon will now be\nplayed."]); cry("Zigzagoon"); }
+      else await say(L[key + "Q"].slice(0, -1));
+      const pick = await multichoice(L[key + "Q"][L[key + "Q"].length - 1], 0, 0, Q[1].concat(["Cancel"]));
+      if (pick !== Q[2]) { await say(L.noReaction); return; }
+    }
+    cry(Q[0]);
+    for (const page of L[key + "Ok"]) await say(page);
+    done.push(key);
+    await persist();
+  }
+  // Poké Coupons given (XD's #35547), and what you have now.
+  async function xdGiveCoupons(n, pages) {
+    if (pages && pages[0]) await say(pages);
+    Orre.XD.addCoupons(player.flags, n);
+    await sayWithJingle("mus_obtain_item", "{PLAYER} received\n" + n.toLocaleString("en-US") + " Poké Coupons!");
+    await persist();
+  }
+  const couponsText = () => "(You have " + Orre.XD.coupons(player.flags).toLocaleString("en-US") + " Poké Coupons.)";
+  // Mt. Battle's Coupon Exchange (XD's #50615-#50626): its prizes for Poké Coupons.
+  async function xdCouponExchange() {
+    const f = player.flags, L = Orre.XD.LINES, P = Orre.XD.COUPON_PRIZES;
+    await say(L.exchange.concat([couponsText()]));
+    for (;;) {
+      const at = await multichoice(L.exchangeWhat[L.exchangeWhat.length - 1], 0, 0,
+        P.map(([id, c]) => Bag.name(id) + " " + c.toLocaleString("en-US")).concat(["Info", "Cancel"]));
+      if (at === P.length) { await say(L.exchangeInfo); continue; }
+      if (at < 0 || at > P.length) return;
+      const [id, cost] = P[at];
+      if (Orre.XD.coupons(f) < cost) { await say(L.exchangePrizeShort); continue; }
+      if (!(await confirm("Exchange " + cost.toLocaleString("en-US") + " Poké Coupons for\n" + article(Bag.name(id)) + "?"))) continue;
+      Orre.XD.addCoupons(f, -cost);
+      Player.addItem(player, id, 1);
+      await sayWithJingle(itemJingle(id), "{PLAYER} received " + article(Bag.name(id)) + "!");
+      await persist();
+      if (!(await confirm(L.exchangeMore[L.exchangeMore.length - 1]))) return;
+    }
+  }
+  // Mt. Battle's Move Teacher (XD's #50901-#50908): a move for Poké Coupons.
+  async function xdMoveTeacher() {
+    const f = player.flags, L = Orre.XD.LINES, M = Orre.XD.MOVE_TEACHER, cost = Orre.XD.MOVE_TEACHER_PRICE;
+    await say(L.teacher.slice(0, -1).concat([couponsText()]));
+    if (!(await confirm(L.teacher[L.teacher.length - 1]))) return;
+    const at = await multichoice("Which move? (" + cost.toLocaleString("en-US") + " Poké\nCoupons each)", 0, 0, M.concat(["Cancel"]));
+    if (at < 0 || at >= M.length) return;
+    const move = M[at];
+    if (Orre.XD.coupons(f) < cost) { await say(L.teacherShort); return; }
+    const notes = player.party.map((r) => (r.egg || !tutorCanLearn(r, move) ? "NOT ABLE" : Party.knowsMove(r, move) ? "LEARNED" : "ABLE"));
+    const record = await choosePartyFor("Teach which {PKMN}?", null, notes);
+    show("world");
+    if (!record || record.egg) return;
+    const name = Party.displayName(record);
+    if (Party.knowsMove(record, move)) { await say(name + " already knows " + move + "."); return; }
+    if (!tutorCanLearn(record, move)) { await say(name + " can't learn " + move + "."); return; }
+    await learnMove(record, move);
+    if (!Party.knowsMove(record, move)) return;
+    Orre.XD.addCoupons(f, -cost);
+    await say("{PLAYER} handed over " + cost.toLocaleString("en-US") + "\nPoké Coupons.");
     await persist();
   }
   // Supertrainer Aferd, out on the plaza (XD's #40060-#40063, his line on losing #23101): a battle when you like.
@@ -8065,7 +9785,11 @@
   // Purified at the Relic Stone, or by Celebi: Colosseum's words for it (M3_shrine_1F_rl #15120, #15115, #17614, #15116,
   // #15117).
   async function purifyWithWords(r) {
+    // (XD001, Shadow Lugia, that Cipher said could never be purified: XD's #53587, and the HQ Lab's word of it, #40117.)
+    const lugia = r.xdShadow === 73;
+    if (lugia) await say(Orre.XD.LINES.lugiaChanged);
     const name = Party.displayName(r), got = purify(r);
+    if (lugia) { player.flags.xdLugiaPurified = true; await say(Orre.XD.LINES.lugiaLab); }
     await sayWithJingle("mus_heal", [name + " opened the door to its\nheart!"].concat(got.move ? [name + " regained the move\n" + got.move + "!"] : []));
     if (got.exp) await say(name + " regained " + got.exp + "\nEXP Points!");
     if (got.level) await say(name + " was elevated to Lv. " + got.level + ".");
@@ -8143,8 +9867,11 @@
   // healed only between areas, where you may stop. player.flags.orreMtBattle: { best (the furthest area cleared),
   // cleared (areas whose first-clear prize you've had), hooh (Ho-Oh given) }.
   async function mtBattleChallenge() {
-    const f = player.flags, M = Orre.MT_BATTLE, rec = (f.orreMtBattle = f.orreMtBattle || { best: 0, cleared: [] });
-    if ((f.orreStory | 0) < M.from) { await say(["The challenge is closed while those\npurple crooks are on the mountain.", "Sorry, kid. Come back once they're\ngone."]); return; }
+    // (xd: Pokémon XD's own hundred, its Area Leaders every tenth (data/xd-decks.js's hundred), its own record
+    // player.flags.xdMtBattle and its Ho-Oh once XD's story's over: XD's #31044-#31081.)
+    const xd = arguments[0] === true;
+    const f = player.flags, M = Orre.MT_BATTLE, rec = xd ? (f.xdMtBattle = f.xdMtBattle || { best: 0, cleared: [] }) : (f.orreMtBattle = f.orreMtBattle || { best: 0, cleared: [] });
+    if (!xd && (f.orreStory | 0) < M.from) { await say(["The challenge is closed while those\npurple crooks are on the mountain.", "Sorry, kid. Come back once they're\ngone."]); return; }
     await say(["Welcome to Mt. Battle's challenge!", "Ten areas, ten Trainers each, all\ndouble battles. The tenth in each\narea is its Area Leader.",
       "Your Pokémon are only healed between\nareas, and you can stop there.", "Beat all 100 in one go and, they say,\nsomething wonderful happens!"]);
     if (player.party.filter((r) => !r.egg).length < 2) { await say(["You'll need at least two Pokémon.\nThey're double battles!"]); return; }
@@ -8155,13 +9882,14 @@
     heal();
     await say(["Your Pokémon have been restored to\nfull health. Good luck!"]);
     for (let area = from; area <= 10; area++) {
-      const foes = Orre.mtBattleArea(area, Player.levelCap(player));
+      const foes = xd ? Array.from({ length: 10 }, (_, k) => { const t = Orre.XD.deckTrainer("hundred", (area - 1) * 10 + k + 1); return { name: t.name, team: t.team, pic: t.pic, cls: t.cls, leader: k === 9, xd: true }; })
+        : Orre.mtBattleArea(area, Player.levelCap(player));
       await say(["Area " + area + "! Ten Trainers stand\nbetween you and the next area."]);
       for (let k = 0; k < 10; k++) {
         const e = foes[k];
         await say([e.leader ? "Area " + area + "'s Area Leader steps up:\n" + e.name + "!" : "Battle " + ((area - 1) * 10 + k + 1) + ": " + e.name + "!"]);
         Screen.say("");
-        const outcome = await storyBattle({ foe: { name: e.name, team: teamOf(e.team), pic: e.pic }, prizeClass: e.leader ? "Leader" : e.cls, noBlackout: true,
+        const outcome = await storyBattle({ foe: { name: e.name, team: e.xd ? e.team : teamOf(e.team), pic: e.pic }, double: e.xd ? e.team.length > 1 : true, prizeClass: e.leader ? "Leader" : e.cls, noBlackout: true,
           defeatText: [e.leader ? "You've earned the next area. Go on!" : pickOne(["Whoa! You're strong!", "Hmph. Good luck up there.", "My training wasn't enough…"])] });
         if (outcome !== "won") {
           heal();
@@ -8173,6 +9901,7 @@
       rec.best = Math.max(rec.best, area);
       heal();
       await sayWithJingle("mus_obtain_badge", ["You've cleared Area " + area + "!"]);
+      if (xd) await xdGiveCoupons(area * 200, ["You've cleared Area " + area + "! Here\nyou go! Accept your Poké Coupons!"]);   // (XD's #31072-#31081)
       if (!rec.cleared.includes(area)) {
         rec.cleared.push(area);
         Player.addMoney(player, M.money(area));
@@ -8187,8 +9916,9 @@
     await say(["Incredible! You've beaten all of Mt.\nBattle's Trainers!"]);
     // (As in Colosseum: all 100 in one go, once all 48 Shadow Pokémon have been purified. Its Ho-Oh, Lv. 70, knows
     // Recover, Fire Blast, Sunny Day and Swift: Serebii's Colosseum Ho-Oh page.)
+    if (xd && from === 1) await say(Orre.XD.LINES.mtHundred);
     const allPurified = Orre.SHADOW.every((s) => (f.orrePurified || []).includes(s.species));
-    if (from === 1 && !rec.hooh && (f.orreStory | 0) >= 44 && allPurified) {
+    if (from === 1 && !rec.hooh && (xd ? !!f.xdClear && !(f.orreMtBattle || {}).hooh : (f.orreStory | 0) >= 44 && allPurified)) {
       await say(["…Huh? Look at the sky!", "A rainbow… and something's flying out\nof it!"]);
       await Overworld.flash();
       cry("Ho-Oh");
@@ -9832,7 +11562,7 @@
   // tag battle: this game's own; FireRed's is you against one); beaten, he won't say where
   // they've taken the Pokémon until her Lapras makes him, then they run off:
   // the Rocket Warehouse on Five Island.
-  const ICEFALL_LORELEI = [["Dewgong", 40], ["Jynx", 40], ["Lapras", 42]];
+  const ICEFALL_LORELEI = [["Dewgong", 52], ["Jynx", 54], ["Lapras", 54]];   // (her Elite Four levels)
   const ICEFALL_GRUNT2 = [["Sneasel", 38], ["Koffing", 38], ["Golbat", 39]];
 
   // The Memorial Pillar: a man scrubbing his Onix's grave. Leave a Lemonade
@@ -9892,7 +11622,7 @@
       await jingle;
       if (await confirm("Would you like to nickname the newly\nhatched " + name + "?")) {
         const typed = await enterText(name + "'s nickname?", name, 10);
-        if (typed && typed !== name) egg.nickname = typed;
+        if (typed && typed !== name) { egg.nickname = typed; UnovaRecords.record(player,"nicknames"); }
       } else await s.fadeOut();
     } finally {
       s.close();
@@ -10506,6 +12236,7 @@
   const BP_SHOP = [["bottle-cap", 25], ["gold-bottle-cap", 75], ["tin-bottle-cap", 10]]
     .concat(Object.keys(window.ITEMS).filter((id) => Bag.mintNature(id)).sort().map((id) => [id, 25]))
     .concat(["hp-up", "protein", "iron", "calcium", "zinc", "carbos"].map((id) => [id, 2]))
+    .concat(Bag.BP_CANDIES)
     .concat(BP_HELD);
   async function bpShop() {
     const f = player.flags, at = Overworld.position(), [dx, dy] = (World.DIRS || {})[at.facing] || [1, 0];
@@ -10604,6 +12335,18 @@
     SPECIAL.add(PEWTER_FOSSIL_SCIENTIST);
   }
 
+  // (This game's own: a second clerk behind the counter of Saffron City's Poké Mart, who sells the special
+  // Poké Balls.)
+  const SAFFRON_BALL_STOCK = ["ultra-ball", "timer-ball", "quick-ball", "dusk-ball", "repeat-ball", "net-ball", "nest-ball", "dive-ball",
+    "heal-ball", "luxury-ball", "premier-ball"];
+  {
+    const m = window.WORLD_MAPS.SaffronCity_Mart;
+    if (m && !m.people.some((p) => p.localId === "LOCALID_SAFFRON_BALL_CLERK")) {
+      m.people.push({ id: 953, x: 2, y: 2, movement: "face_right", rangeX: 0, rangeY: 0, script: "SaffronCity_Mart_EventScript_Clerk", flag: null,
+        text: ["Hi, there!\nMay I help you?"], mart: SAFFRON_BALL_STOCK, localId: "LOCALID_SAFFRON_BALL_CLERK", sprite: "clerk", width: 16, height: 32, frames: 9 });
+    }
+  }
+
   // ---------- The Safari Game ----------
   //
   // FireRed's (src/safari_zone.c, FuchsiaCity_SafariZone_Entrance's scripts):
@@ -10649,6 +12392,8 @@
   let gymCans = null, ticketChecked = false;
   // Which of a map's patches (WORLD_MAPS[..].patches) are on now.
   function mapPatches(map) {
+    if (map === "PalletTown") return ["timegap"];
+    if (map === "RD_06") return ["manhole"];
     const f = player.flags;
     const sinnoh = Sinnoh.patches(map, player); if (sinnoh) return sinnoh;
     if (map === GOLDENROD_SWITCHES) return goldenrodSw.open.map((n) => "open" + n);
@@ -10665,7 +12410,7 @@
     if (map === "SaffronCity_Dojo") return f.TRAINER_BLACK_BELT_KOICHI && f.dojoDenDoor ? ["denroom"] : [];
     // (Mr. Psychic's back room, once he's given you his TM; the way to Celadon's Berry Farm, always: the same file.)
     if (map === "SaffronCity_MrPsychicsHouse") return f.gotTM29 ? ["denroom"] : [];
-    if (map === "CeladonCity") return ["farmpath"];
+    if (map === "CeladonCity") return ["farmpath", "boutique"];   // (and the Celadon Boutique's building: tools/build-celadon-boutique.js)
     // (Route 40's Battle Tower: no stairs.)
     if (map === "BattleTower_Lobby") return ["nostairs"];
     // (The League gate's ways west and east, to Johto's Routes 26 and 28: data/johto-maps.js.)
@@ -10725,6 +12470,11 @@
   }
   // Sets a map's collision and behaviours for the patches on now (the rest as built).
   const baseCollision = {}, baseBehavior = {};
+  // The maps joined to this one's edges get their patches too: a way opened at a neighbour's edge (Celadon's gap in
+  // the trees down to its Berry Farm) is open from this side as well, since a step over the edge checks its tiles.
+  function applyNeighbourPatches(map) {
+    for (const c of ((window.WORLD_MAPS[map] || {}).connections || [])) if (c.map !== map) applyPatches(c.map);
+  }
   function applyPatches(map) {
     const m = window.WORLD_MAPS[map];
     if(m&&map===SinnohUnderground.data().base){const base=baseCollision[map]||(baseCollision[map]=m.collision.slice());m.collision=base.slice();for(const[x,y]of SinnohUnderground.overlay(player,map).solid)m.collision[y*m.width+x]=1;}
@@ -11080,13 +12830,11 @@
     // (253: HGSS's follower Pokémon, obj_partner_poke.)
     personAt: (id) => (id === "player" ? Overworld.position() : id === 253 ? Overworld.follower.position() : Overworld.personPosition(id)),
     origin: (zone) => window.JOHTO_SCRIPTS.origins[zone],
+    canReceiveItem: (id, n) => Player.canReceiveItem(player, id, n),
     giveItem: async (id, n, verb) => {
-      if (!window.ITEMS[id]) return false;   // (one the game hasn't got)
-      Player.addItem(player, id, n);
-      if (id === "coin-case") player.flags.gotCoinCase = true;   // (Mr. Game's: Kanto's Game Corner takes it too)
-      if (!verb) return true;   // (GiveItem: the script says so itself)
-      const name = Bag.name(id);
-      await sayWithJingle(itemJingle(id), "{PLAYER} " + verb + " " + (n > 1 ? n + " " + itemPlural(name) : Bag.isKeyItem(id) ? "the " + name : article(name)) + "!");
+      const given = await giveReward(id, n, verb);
+      if (given && id === "coin-case") player.flags.gotCoinCase = true;
+      return given;
     },
     hasItem: (id, n) => Player.itemCount(player, id) >= n,
     takeItem: (id, n) => Player.removeItem(player, id, n),
@@ -11284,13 +13032,8 @@
     },
     personAt: (id) => (id === "player" ? Overworld.position() : Overworld.personPosition(id)),
     moveTo: (x, y) => Overworld.moveTo(x, y),
-    giveItem: async (id, n, verb) => {
-      if (!window.ITEMS[id]) return false;
-      Player.addItem(player, id, n);
-      if (!verb) return true;
-      const name = Bag.name(id);
-      await sayWithJingle(itemJingle(id), "{PLAYER} " + (verb === "found" ? "found " : "obtained ") + (n > 1 ? n + " " + itemPlural(name) : Bag.isKeyItem(id) ? "the " + name : article(name)) + "!");
-    },
+    canReceiveItem: (id, n) => Player.canReceiveItem(player, id, n),
+    giveItem: (id, n, verb) => giveReward(id, n, verb && (verb === "found" ? "found" : "obtained")),
     beaten: (id) => !!player.flags[id],
     // (The PokéNav's Match Call: the Hoenn trainers registered, in Emerald's state: ui/pokegear.js.)
     registerMatchCall: (id) => { const s = hoenn.state(), mc = s.mc || (s.mc = []); if (mc.includes(id)) return false; mc.push(id); return true; },
@@ -11333,6 +13076,7 @@
       await Overworld.resume();
     },
     showPicture: (species) => showPicture(species), hidePicture: () => hidePicture(),
+    weatherExit: setDynamicWarp,
     setMetatile: (map, x, y, id, impassable) => hoennMetatile(map, x, y, id, impassable),
     braille: (s) => braille(s),
     setDynamicWarp: (mapConst, x, y) => { const name = window.HOENN_SCRIPTS.consts[mapConst]; if (name) setDynamicWarp({ map: name, x, y }); },
@@ -11346,7 +13090,7 @@
     createMon: (species, level, o) => Party.create(species, level, o),
     say: (t) => say(t), caught: (sp) => Player.hasCaught(player, sp), itemName: (id) => Bag.name(id),
     itemConst: (id) => "ITEM_" + String(id).toUpperCase().replace(/-/g, "_"),
-    giveItem: async (id) => { if (!window.ITEMS[id]) return false; Player.addItem(player, id, 1); return true; },
+    giveItem: id => giveReward(id, 1),
     chooseParty: async ({ max, check, party }) => {
       // (Choosing among some of them: those stand in for your party while you choose.)
       const real = player.party;
@@ -11554,7 +13298,15 @@
     const base = baseCollision[map] || (baseCollision[map] = m.collision.slice()), baseB = baseBehavior[map] || (baseBehavior[map] = m.behavior.slice());
     void base; void baseB;
     m.collision[i] = impassable ? 1 : 0;
-    if (t) {
+    // These shared event tiles are absent from the per-route sprite sheets.
+    if (!t && /^Route1(05|14|15|16|18|25|27|29)$/.test(map) && /CaveEntrance_|Rough(Deep)?Water/.test(label)) {
+      m.behavior[i] = label.endsWith("_Bottom") ? 0x60 : label.endsWith("_Top") ? 0 : label.includes("Deep") ? 0x11 : 0x10;
+      (metatileSet[map] ||= {})[i] = label;
+    } else if (!t && typeof metatileSet[map]?.[i] === "string") {
+      delete metatileSet[map][i];
+      m.behavior[i] = baseB[i];
+      m.collision[i] = base[i];
+    } else if (t) {
       m.behavior[i] = t[1]; (metatileSet[map] = metatileSet[map] || {})[i] = t[0];
       if (m.blocks) (metatileNow[map] = metatileNow[map] || m.blocks.slice())[i] = t[2];
     }
@@ -12113,7 +13865,7 @@
   const follower = Follower.create({
     player: () => player, say: (pages) => say(pages), confirm: (q) => confirm(q), cry: (species) => cry(species),
     hop: () => Overworld.follower.hop(),
-    giveItem: async (id) => { Player.addItem(player, id); await sayWithJingle(itemJingle(id), "{PLAYER} received " + article(Bag.name(id)) + "!"); },
+    giveItem: id => giveReward(id, 1, "received"),
     here: () => {
       const at = Overworld.position(), ahead = Overworld.ahead();
       return { map: at.map, grass: World.isGrass(World.blockAt(at.map, at.x, at.y)), water: !!ahead.water };
@@ -12155,12 +13907,7 @@
     townMap: () => townMap(), say: (pages) => say(pages), confirm: (q) => confirm(q),
     choose: async (texts, question) => { const i = await multichoice(question || null, 0, 0, texts); Screen.say(""); return i; },
     amount: async (text, max, o) => { Screen.say(text); clearMenu(); const n = await Pokegear.amount($("#overlay"), Object.assign({ max, frame: GameOptions.get().frame }, o)); Screen.say(""); return n; },
-    giveItem: async (id, n) => {
-      if (!window.ITEMS[id]) return;
-      Player.addItem(player, id, n || 1);
-      const name = Bag.name(id);
-      await sayWithJingle(itemJingle(id), "{PLAYER} received " + (n > 1 ? n + " " + itemPlural(name) : article(name)) + "!");
-    },
+    giveItem: (id, n) => giveReward(id, n, "received"),
     hasItem: (id) => Player.itemCount(player, id) > 0,
     money: () => player.money, addMoney: (n) => Player.addMoney(player, n), removePerson: (person) => Overworld.removePerson(person),
     gameClear: () => !!player.flags.johtoLeagueClear || johto.flag("FLAG_GAME_CLEAR"),
@@ -12299,8 +14046,8 @@
     if (picked[tree] === today) { await say(["There's nothing on this Apricorn\ntree right now.", "It should bear fruit again tomorrow."]); return; }
     const item = colour + "-apricorn";
     await say("It's an Apricorn tree, bearing\n" + article(Bag.name(item)) + "!");
+    if (!Player.receiveItem(player, item)) { await say("Your Bag is full."); return; }
     picked[tree] = today;
-    Player.addItem(player, item);
     await sayWithJingle("mus_obtain_item", "{PLAYER} found " + article(Bag.name(item)) + "!");
     await persist();
   }
@@ -12334,7 +14081,8 @@
       teams[o.name] = () => o.ids.filter((id) => /^TRAINER_/.test(id)).map(team).concat(johto(o.name), o.name === "Lance" ? ["HGSS_TRAINER_CHAMPION_LANCE", "HGSS_TRAINER_CHAMPION_LANCE_2"].map(team) : []);
     const mega = (key) => listed(MEGA_RIVALS.find((r) => r.key === key).team());
     teams.Blue = () => [listed(VICTORY_ROAD_RIVAL_TEAM), mega("gary")];
-    teams.Red = () => [championTeam(false), championTeam(true), team("HGSS_TRAINER_PKMN_TRAINER_RED_RED"), mega("red")];
+    // (HeartGold's Red has a Lapras; this game's Red has none, so he brings none to a raid.)
+    teams.Red = () => [championTeam(false), championTeam(true), team("HGSS_TRAINER_PKMN_TRAINER_RED_RED").filter((m) => m.species !== "Lapras"), mega("red")];
     teams.Leaf = () => [route22LeafTeam(), mega("leaf")];
     RaidDens.setTeams(teams, { Blue: () => player.rival });
   }
@@ -12518,6 +14266,12 @@
   async function explore() {
     Kalos.recover(player);
     Kalos.visit(player,player.location.map);
+    Alola.recover(player);
+    Alola.visit(player,player.location.map);
+    Galar.recover(player);
+    Galar.visit(player,player.location.map);
+    Paldea.recover(player);
+    Paldea.visit(player,player.location.map);
     Unova.recover(player);
     Unova.visit(player,player.location.map);
     SinnohDaily.correctLocation(player);
@@ -12532,8 +14286,9 @@
       // (Continuing a save, the area's name shows: FieldCB_ShowMapNameOnContinue.)
       if (continued) {
         continued = false;
-        if ((window.WORLD_MAPS[player.location.map] || {}).showName) Overworld.showAreaName(player.location.map);
+        if ((window.WORLD_MAPS[player.location.map] || {}).showName) Overworld.showAreaName(player.location.map, player.location);
       }
+      if (!WORLD_MAPS[player.location.map].realm) player.realms.area="pokemon";
       const ev = await Overworld.explore({
         player, rivalName: player.rival, visible,
         special,
@@ -12543,12 +14298,17 @@
         trainerWaiting: (person) => trainerWaiting(person) && !(person.trainer.double && !canDouble()),
         hiddenItem: (h) => !player.flags[h.flag], patches: mapPatches, metatiles: hoennOverlay, decor: (map) => SinnohUnderground.owns(map)?SinnohUnderground.overlay(player,map).tiles:hoennDecor.overlay(map).tiles, extraPeople,
         // (HGSS's: the Pokémon walking behind you, and Johto's Headbutt trees.)
-        follower: (map) => follower.look(map), headbuttTree: (map, x, y) => johtoField.headbuttTree(map, x, y),
+        follower: (map) => {
+          if(!["hub","kamurocho"].includes(WORLD_MAPS[map]?.realm))return follower.look(map);
+          return UltimaxParty.roster(player).slice(0,4).filter(f=>f.key!=="player").map(f=>
+            f.record?{...follower.look(map,f.record),member:f.record}:UltimaxParty.look(f.key)
+          ).filter(d=>d?.sprite);
+        }, headbuttTree: (map, x, y) => johtoField.headbuttTree(map, x, y),
         diveHere: (avatar) => diveHere(avatar),
-        canSurf: () => !!FieldMoves.user(player, "Surf"), strength: () => strengthOn,
+        canSurf: () => !!FieldMoves.user(player, "Surf"), strength: () => strengthOn, boulderPushed: (map, def) => window.UnovaRecords?.boulder(player, map, def.localId || def.id),
         // (Johto's Gyms: Ecruteak's darkness, Violet's lift.)
         iceBlockStopped: def => { if (Sinnoh.snowballStopped(player, def, Overworld.personPosition(def.localId))) { applyPatches(player.location.map); Overworld.removePerson(def); } },
-        darkness: (map) => Sinnoh.darkness(map) || (map === PYRAMID_FLOOR ? hoennFrontier.pyramidDark() : gymmicks.darkness(map)), drawMap: (g, map, x, y) => { gymmicks.drawMap(g, map, x, y); johtoSafari.drawMap(g, map, x, y); SinnohRadar.draw(g,map,x,y,player); Unova.draw(g,map,x,y,player); },
+        darkness: (map) => Sinnoh.darkness(map) || (map === PYRAMID_FLOOR ? hoennFrontier.pyramidDark() : gymmicks.darkness(map)), drawMap: (g, map, x, y) => { if(map==="RealmHub")UltimaxScreen.drawPc(g,x,y); if (map==="RD_24") DominoStory.drawDeck(g,x,y); gymmicks.drawMap(g, map, x, y); johtoSafari.drawMap(g, map, x, y); SinnohRadar.draw(g,map,x,y,player); Unova.draw(g,map,x,y,player); if(window.CivicMapArt)CivicMapArt.draw(g,map,x,y); if(window.RegionAmbience)RegionAmbience.render(g,map,x,y); if(window.GalarArt)GalarArt.draw(g,map,x,y); if(window.AlolaArt)AlolaArt.draw(g,map,x,y); if(window.PaldeaArt)PaldeaArt.draw(g,map,x,y); if(window.RegionTerrainDetail)RegionTerrainDetail.draw(g,map,x,y); if(window.RegionInteriorTiles)RegionInteriorTiles.draw(g,map,x,y); if(window.AuthoredRegionArt)AuthoredRegionArt.draw(g,map,x,y); },
         faced: (map, x, y, surfing) => johtoSafari.faced(map, x, y, surfing),
         boulderFell: (def) => {
           // (3F's boulder through the hole: it's on 2F now.)
@@ -12557,28 +14317,34 @@
         },
         boulderSwitch: (map, x, y) => Sinnoh.distortionSwitch(player, map, x, y) || tanobySwitch(map, x, y) || victoryRoadSwitch(map, x, y),
         // (The Tanoby Ruins' chambers are dark until the Tanoby Key's solved: EventScript_TryDarkenRuins.)
-        weather: (map) => (WORLD_MAPS[map]?.unovaSandstorm ? "sandstorm" : Sinnoh.fog(map, player) ? "fog_horizontal" : isHoenn(map) ? hoennWeatherNow() : Sevii.tanobyLocked(player.flags, map) ? "shade" : null),
+        weather: (map) => (window.GalarWild?.weather(player,map) || (WORLD_MAPS[map]?.unovaSandstorm ? "sandstorm" : Sinnoh.fog(map, player) ? "fog_horizontal" : isHoenn(map) ? hoennWeatherNow() : Sevii.tanobyLocked(player.flags, map) ? "shade" : null)),
         // (Off the water: on foot, or back on the Bicycle on Cycling Road, where you can't walk.)
         skate: () => Kalos.skating(player)||!!Kalos.mount(player),
         mount: () => Kalos.mount(player),
         landAvatar: () => (onCyclingRoad() ? "bike" : "walk"),
         onAvatar: (mode) => {if(mode!=="walk"&&Kalos.owns(player.location.map)){Kalos.state(player).riding=false;Kalos.state(player).skiddoRiding=false;Kalos.state(player).mamoswineRiding=false;}if(mode!=="walk")SinnohRadar.clear(player);music(avatarMusic(mode) || (window.WORLD_MAPS[player.location.map] || {}).music);},
+        drawTracker: (g,x,y,cast) => DexNavScreen.draw(g,player,x,y,cast),
         onStep: () => {
           Player.advanceClock(player);   // (the game's clock: Player.gameTime)
           leftPallet(player.location.map); DayCare.step(player.flags.dayCare); DayCare.step(player.flags.dayCare2); DayCare.step(player.flags.johtoDayCare); DayCare.step(player.flags.sinnohDayCare); DayCare.step(player.flags.unovaDayCare); friendshipStep();
           Sevii.resortStep(player.flags.resortRequest);   // (Selphy waiting to see a Pokémon)
           farawayStep();
           johtoSafari.tick();   // (the Safari Zone's days, Baoba's calls)
+          const weatherEnd = isHoenn(player.location.map) && hoenn.weatherStep(player.location.map);
+          if (weatherEnd) return { type: "hoenn-script", label: weatherEnd };
           hoennWeatherStep(); hoennAshStep(); berryFarm.step(); hoennBerries.step(); sinnohBerries.step();     // (the berry trees growing: Celadon's Berry Farm's, Hoenn's)
           SinnohLegends.syncForms(player);
-          return kalosStory.step() || unovaStory.step() || sinnohStory.step() || orreCallStep() || xdCallStep() || heartStep() || viridianStopStep() || hoennRegiceStep() || hoennCrackedStep() || hoennCruiseStep() || icefallStep() || redForestStep() || leafVermilionStep() || jessieJamesStep() || laterJessieJamesStep() || safariStep() || bugContest.step() || cinnabarBillStep() || eggStep() || repelStep() || gear.step() || saveReminderStep();
+          return paldeaStory.step() || galarStory.step() || alolaStory.step() || kalosStory.step() || unovaStory.step() || sinnohStory.step() || orreCallStep() || xdCallStep() || heartStep() || viridianStopStep() || hoennRegiceStep() || hoennCrackedStep() || hoennCruiseStep() || icefallStep() || redForestStep() || leafVermilionStep() || jessieJamesStep() || laterJessieJamesStep() || safariStep() || bugContest.step() || cinnabarBillStep() || eggStep() || repelStep() || gear.step() || DexNav.step(player) || KamurochoStreets.step(player) || saveReminderStep();
         }, encounterScale: () => gear.encounterRate() * Encounters.leadRateScale(leadMon()) * SinnohCompletion.rate(player)*UnovaFunfest.scale(player,"ENCOUNTER"),
-        adjustWild: (mon, table) => { SinnohDaily.apply(player); const m = roamerWild(Encounters.leadWild(mon, leadMon(), table), table); return !m ? m : player.location.map === "BattleFrontier_BattlePikeRoomWildMons" ? hoennFrontier.pikeWild(m) : player.location.map === PYRAMID_FLOOR ? hoennFrontier.pyramidWild(m) : m; }, allowWild: (mon) => !SinnohPark.suppresses(player) && !SinnohRadar.suppresses(player) && !Sevii.tanobyLocked(player.flags, player.location.map) &&
+        adjustWild: (mon, table) => { SinnohDaily.apply(player); const m = roamerWild(Encounters.leadWild(mon, leadMon(), table), table); return !m ? m : player.location.map === "BattleFrontier_BattlePikeRoomWildMons" ? hoennFrontier.pikeWild(m) : player.location.map === PYRAMID_FLOOR ? hoennFrontier.pyramidWild(m) : m; }, allowWild: (mon) => !DexNav.active(player) && !SinnohPark.suppresses(player) && !SinnohRadar.suppresses(player) && !Sevii.tanobyLocked(player.flags, player.location.map) &&
           !JohtoAlph.locked(player.location.map, alphSolved()) && repelAllows(mon),
         onMap: (m) => {
           Kalos.visit(player,m);
+          Alola.visit(player,m);
+          Galar.visit(player,m);
+          Paldea.visit(player,m);
           Unova.visit(player,m);
-          SinnohRoamers.onMap(player,m); SinnohRadar.onMap(player,m);
+          DexNav.onMap(player,m); SinnohRoamers.onMap(player,m); SinnohRadar.onMap(player,m);
           if (m !== tempFlagsMap && m === "VermilionCity_Gym") hideVermilionSwitches();
           if (m !== "VermilionCity") ticketChecked = false;
           if (m !== tempFlagsMap) strengthOn = false;
@@ -12601,21 +14367,32 @@
           if (m !== tempFlagsMap && m === GOLDENROD_SWITCHES) goldenrodSwitchesEnter();
           if (m !== tempFlagsMap) { hoennCameFrom = hoennLastType; magnetTrain.enter(m); johto.transition(m); gymmicks.enter(m); johtoSafari.arrive(m); if (isHoenn(m)) { restoreMetatiles(m); hoennWeatherEnter(m); hoennDecorApply(m); hoennSpotOpen(m); hoennEntering = m; hoenn.transition(m).then(() => { if (hoennEntering === m) hoennEntering = null; }); } hoennLastType = (window.WORLD_MAPS[m] || {}).type; }
           if (m === "SSAqua_1F") ssAquaExit();
-          forgetTrainerSpots(m); clearTempFlags(m); applyPatches(m); visitSection(m);
+          forgetTrainerSpots(m); clearTempFlags(m); applyPatches(m); applyNeighbourPatches(m); visitSection(m);
           if (Sinnoh.cyclingRequired({ ...Overworld.position(), map: m }) && Sinnoh.cyclingAllowed(player)) Overworld.setAvatar("bike");
           if (!gear.radioOn(m)) music(avatarMusic(Overworld.avatar()) || (window.WORLD_MAPS[m] || {}).music); }   // (the Pokégear's radio plays on)
       });
+      // Do not announce inventory management, loading saves or debug grants.
+      if (ev.type !== "menu") Player.beginReceipts(player);
       if (ev.type === "menu") {
         await startMenu();
-        if (fieldAction) { const act = fieldAction; fieldAction = null; await act(); }
+        if (fieldAction) {
+          const act = fieldAction;
+          fieldAction = null;
+          Player.beginReceipts(player);
+          await act();
+        }
       }
-      else if (ev.type === "select") await useRegistered();
+      else if (ev.type === "street-fight") await streetFight(ev.foes);
+      else if (ev.type === "dexnav") await registeredSearch();
+      else if (ev.type === "select" && player.realms.area==="duel") await duelActivity("trunk");
+      else if (ev.type === "select" && player.realms.area!=="kamurocho") await useRegistered();
       else if (ev.type === "water") await surfPrompt();
       else if (ev.type === "dive") await dive();
       else if (ev.type === "waterfall") await waterfall();
       else if (ev.type === "whirlpool") await whirlpool();
       else if (ev.type === "rockclimb") await rockClimb();
-      else if (ev.type === "follower") {if(SinnohLeisure.active(player))await sinnohStory.run("pt:leisure-amity-companion");else await follower.talk();}
+      else if (ev.type === "follower" && [KAMUROCHO.cast.kiryu.look.sprite,KAMUROCHO.cast.nishiki.look.sprite].includes(ev.look?.sprite)) await KamurochoStory.talk(say,player.realms);
+      else if (ev.type === "follower") {if(SinnohLeisure.active(player))await sinnohStory.run("pt:leisure-amity-companion");else await follower.talk(ev.look?.member);}
       else if (ev.type === "headbutt") await johtoField.headbutt(ev.map, ev.x, ev.y);
       else if (ev.type === "safari-object") await johtoSafari.fieldObject(ev.x, ev.y);
       else if (ev.type === "repel-ended" || ev.type === "lure-ended") await repelWoreOff(ev.type === "lure-ended");
@@ -12642,7 +14419,13 @@
         const at = player.location, b = World.blockAt(at.map, at.x, at.y).behavior;
         const terrain = Overworld.avatar() === "surf" ? (b === 0x10 ? "pond" : "water")
           : here && ["route", "town", "city"].includes(here.type) ? "grass" : undefined;
-        if (safariOn()) await safariBattle(ev.species, ev.level, terrain, player.flags.safari.hoenn ? hoennSafari.nature() : null);
+        if (ev.dexNav) {
+          const unown = SinnohLeisure.unownLetter(at.map) || Sevii.unownLetter(at.map, ev.slot) || JohtoAlph.unownLetter(at.map, alphSolved());
+          if (ev.species === "Unown" && unown && unown !== "a") ev.mon.unown = unown;
+          const mon = wildMon(ev.mon);
+          await battle("wild", {dexNav:true, terrain, foe:{name:"Wild", team:[mon]}});
+        }
+        else if (safariOn()) await safariBattle(ev.species, ev.level, terrain, player.flags.safari.hoenn ? hoennSafari.nature() : null);
         // (The Bug-Catching Contest's own wild Pokémon, in its park.)
         else if (bugContest.here(at.map)) await bugContest.battle(terrain);
         // (The Tanoby Ruins' Unown: each slot's letter, sUnownLetterSlots; the
@@ -12667,6 +14450,8 @@
         // (A voyage a script set off, once it's done: the S.S. Tidal to Sinnoh, from Lilycove's harbor.)
         if (afterScript) { const act = afterScript; afterScript = null; await act(); }
       }
+      // Some rewards use their own UI instead of the field dialogue.
+      await showReceipts(true);
       await persist();
     }
   }
@@ -12689,7 +14474,7 @@
   }
 
 
-  window.Game = { get player() { return player; }, get pokegear() { return gear; }, get hoenn() { return hoenn; }, runHoenn: (label) => runHoenn(label),
+  window.Game = { get player() { return player; }, get pokegear() { return gear; }, get hoenn() { return hoenn; }, runHoenn: (label) => runHoenn(label), sailToHoenn: (aqua) => sailToHoenn(aqua),
     // (for the browser tests: a wild battle with this species, then back to the map)
     // (opts.terrain: a backdrop, assets/battle/<terrain>.png.)
     wildBattle: async (species, level, opts) => { await battle("wild", { terrain: opts && opts.terrain, foe: { name: "Wild", team: [wildMon(Party.create(species, level))] } }); show("world"); await Overworld.resume(); },

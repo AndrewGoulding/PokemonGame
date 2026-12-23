@@ -45,19 +45,19 @@ feature. See [opening scope and provenance](unova-opening.md) and [the Castelia 
 - [x] Native Triple Battles, adjacency/Shift and six-member PWT tournaments ([scope](unova-facilities.md))
 - [x] Source rental pools, distinct Type Expert wins and native battle Medal counters ([scope](unova-facilities.md))
 - [x] Native Rotation Battles, four-member PWT tournaments and versioned Charles lessons ([scope](unova-facilities.md))
-- [ ] Online/download facilities
+- [x] Offline download facilities: PWT Download Tournaments, Wi-Fi Train ranks/rooms and special Battle Tests; live online play is out of scope ([scope](unova-facilities.md))
 - [x] Offline Pokémon Musical, source four shows/100 props, saved finales ([scope](unova-activities.md))
 - [x] Offline Pokéstar catalog, all 41 casts/goals, scripts, premieres and records ([scope](unova-movies.md))
 - [x] Offline Funfest/Entralink, Pass Powers and forest/dream research ([scope](unova-funfest.md))
 - [x] Stadium/court source trainer catalogs, daily sports rosters and rematches ([scope](unova-activities.md))
 - [x] Five source Trainer Card milestones, saved signature and expanded Medal Rally tracking ([scope](unova-records.md))
-- [ ] Remaining Medal Rally field, multiplayer and format-specific conditions
+- [x] Every Medal Rally medal: house fixtures, outdoor landmarks, Pokérus, Around Unova, Mail and link stand-ins ([scope](unova-records.md), [landmarks](unova-landmarks.md), [link](unova-link.md))
 - [x] Mapped-area source pickups, native Dowsing Machine and field journal ([scope](unova-field.md))
 - [x] Royal Unova cabin search, daily source crews, cruise timer and weekday prizes ([scope](unova-cruise.md))
 - [x] Optional interiors and garden, Game Freak battles, Castelia Boss, market services, Rotom appliances and TM collection ([scope](unova-interiors.md))
 - [x] Source dungeon-floor alignment, 28 additional rooms, active indoor encounters and five field healers ([scope](unova-dungeons.md))
 - [x] Abyssal Ruins source treasure quantities and legacy reward migration ([scope](unova-ruins.md))
-- [ ] Remaining field-item banks, gifts, optional houses and encounter audit
+- [x] Remaining field-item banks, house gifts, optional houses and gatehouses ([scope](unova-houses.md), [Pass Orbs](unova-field.md)); the encounter audit is still open
 - [x] Source Easy/Challenge levels and alternate teams, saved keys and local sharing ([scope](unova-modes.md))
 - [x] Versioned Reversal Mountain rooms and phased Giant Chasm forest ([scope](unova-versioned.md))
 - [ ] Remaining version-specific geometry and campaign-event audit
@@ -67,3 +67,5 @@ feature. See [opening scope and provenance](unova-opening.md) and [the Castelia 
 - [x] Shared Black/White music, seasonal/version arrangements and native battle/jingle routing ([scope](unova-audio.md))
 - [x] Village Bridge/Accumula interactive musicians, pianist cry quest and four city proximity layers ([scope](unova-music-layers.md))
 - [ ] BW2-exclusive music coverage, remaining interactive sound events, final source audit and browser campaign validation
+
+Paired Black/White and Black 2/White 2 encounters are unified on regional entry. BW and BW2 remain distinct story campaigns. See [merged versions](merged-versions.md).

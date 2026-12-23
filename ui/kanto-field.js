@@ -59,12 +59,15 @@
     // The Fishing Guru and his brothers on how your fishing is going.
     function fishingLevelTalk(who) {
       const lv = Fishing.level(env.fishingXp());
-      const next = Fishing.TIERS.find(([from]) => from > lv);
+      const stage = Fishing.progression(who === "Route12" ? who : who + "City");
       const said = ["Your fishing level is " + lv + "!"];
       if (lv >= Fishing.MAX_LEVEL) said.push("There's nothing left for me to teach\nyou. You're a true Fishing Guru!");
-      else if (lv < 10) said.push("Keep at it! Better Pokémon bite\nonce you reach level 10.");
-      else if (lv < 25) said.push("Not bad! Reach level 25 and the\nrarest Pokémon start biting.");
-      else said.push(next ? "Splendid! Rare Pokémon bite even\nmore often from level " + next[0] + "." : "Splendid! You land the rare ones\nas often as anyone can.");
+      else {
+        said.push("Different waters need different\nfishing levels.");
+        if (lv < stage.good) said.push("More Pokémon bite here at level " + stage.good + "!");
+        if (lv < stage.super) said.push("The rarest here start biting\nat level " + stage.super + "!");
+        else said.push("Every kind here can bite now!");
+      }
       if (who === "Vermilion") said.push("Fishing is a way of life!");
       return said;
     }

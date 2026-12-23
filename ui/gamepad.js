@@ -77,11 +77,11 @@
   }
 
   // On a keyboard, Enter is Start and Backspace is Select (as on an emulator),
-  // except while typing a name or a password, where they're themselves.
+  // except while typing a name, password or exchange amount, where they're themselves.
   const KEYBOARD = { Enter: "Start", Backspace: "Select" };
   for (const type of ["keydown", "keyup"]) {
     document.addEventListener(type, (e) => {
-      if (!e.isTrusted || !KEYBOARD[e.key] || typing(e.target)) return;
+      if (!e.isTrusted || !KEYBOARD[e.key] || typing(e.target) || window.GbaMenus?.showing === "exchange") return;
       e.preventDefault();
       e.stopImmediatePropagation();
       e.target.dispatchEvent(new KeyboardEvent(type, { key: KEYBOARD[e.key], repeat: e.repeat, bubbles: true, cancelable: true }));

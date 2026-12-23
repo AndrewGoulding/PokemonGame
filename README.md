@@ -4,6 +4,351 @@ A browser Pokémon game built on a Gen 6 battle engine (single, double and tag
 battles). Plain JavaScript,
 no build step and no dependencies.
 
+## Realm Hub
+
+After choosing your starter, walk west through the gap in Pallet Town’s
+trees. Follow the path south to the scientist’s clearing. Face the Time
+Machine from below, press A, and choose **Travel**. The machine also offers
+**Change Look** to reopen the character creator. Use Up and Down to select
+a feature and Left and Right to change it. Press A to review and A again
+to confirm. Press B to go back or cancel.
+
+Oak offers the same creator at the start of a new game. Race determines
+your Ultimax stats, resource and techniques. Body type and colors are
+cosmetic. Older saves without a race start as Human and keep their original
+trainer artwork until you confirm a new look.
+
+The creator offers two Namekian clans. **Warrior Clan Namekians** use Grass
+and favor physical combat. **Dragon Clan Namekians** use Light and specialize
+in magic and healing. Existing Namekian saves start in the Warrior Clan.
+Use **Change Look** at the Time Machine to switch clans.
+
+The hub uses the Pokémon overworld controls and Start menu. Stand below a
+doorway, face up and press A.
+The left portal returns you to the Time Machine beside Pallet Town.
+The center portal leads to Duel Monsters. The blue portal takes you to
+the sewer beneath Kamurocho. Use the clock-topped Time Machine in
+either sewer to return to the hub. Press Start in Kamurocho to see your
+yen balance.
+
+At the striped stall on the right, face the counter and press A. You can
+exchange **100 yen for 1 DP or 1 Pokédollar**. DP and Pokédollars still
+exchange 1:1. When spending yen, enter the number of 100-yen units. Smaller
+remainders stay in your wallet. The yen limit is ¥999,999,999. Use Left
+and Right to select a digit, then Up and Down to change it. You can also
+type the amount, use Backspace to delete a digit, or press Start for the
+maximum. Press A to review the exchange or B to cancel.
+
+Use the **Realm PC** between the purple portal and the exchange stall to
+choose Pokémon for Ultimax. Face its screen and press **A**. Left and Right
+switch between your party, nonempty boxes and the **Allies** tab once
+you recruit companions. Up and Down select a member, **A** adds or removes
+them, and **B** closes the PC. Pokémon join only when you select them.
+They keep their original party or box positions and earn EXP on the same
+records. Benched companions keep their progress and injuries.
+
+The eight slots include your character, so you can bring up to seven
+Pokémon. Before the student rescue fight, choose two to send back if
+you brought seven, or one if you brought six. With five or fewer, Kiryu
+and Nishiki fit without a prompt. Press **A** to mark or unmark members,
+then confirm. Press **B** to revise at confirmation or cancel from the
+list. Your changes take effect only if you win. You can bring members
+back at the Realm PC when you have space.
+
+Choose **Party** in the hub or Kamurocho to arrange your active fighters
+and reserves. The first four slots form the active party and walk together
+in formation order. Your avatar appears once, even if you move yourself
+to reserve. When someone falls, choose a healthy reserve to take their
+place for that battle. Press Start in Party to spar.
+
+Each fighter can learn up to 20 Ultimax abilities. In **Party**, use Up
+and Down to choose a fighter and Left and Right to browse their abilities.
+In battle, press Start in the ability list to advance four at a time.
+You, Kiryu and Nishiki learn martial techniques starting at level 10. Pokémon
+keep their native moves and fill extra slots from their level-up lists.
+At the limit, you can replace an extra ability or skip the new one.
+The four moves used in the Pokémon realm stay separate.
+
+In Kamurocho and Duel Monsters, **Trainer Card** shows the local balance in yen or DP.
+
+### Ultimax elements
+
+The **Party** screen shows each fighter’s elements. In battle, highlight an
+ability to see its element. The damage message shows the matchup multiplier
+when it differs from 1×. Moves that change type use their type at impact.
+
+| Attacking element | Pokémon types | Deals 1.5× to | Deals ⅔× to |
+| --- | --- | --- | --- |
+| Neutral | Normal, Fighting | — | — |
+| Fire | Fire | Grass, Steel | Fire, Water, Air |
+| Water | Water | Fire, Earth | Water, Grass, Electric |
+| Grass | Grass, Bug | Water, Earth | Grass, Fire, Ice |
+| Electric | Electric | Water, Air | Electric, Earth, Psychic |
+| Ice | Ice | Grass, Air | Ice, Psychic, Light |
+| Venom | Poison | Light, Psychic | Venom, Air, Dark |
+| Earth | Ground, Rock | Electric, Steel | Earth, Water, Grass |
+| Air | Flying, Dragon | Venom, Fire | Air, Electric, Ice |
+| Psychic | Psychic | Electric, Ice | Psychic, Venom, Dark |
+| Steel | Steel | Light, Dark | Steel, Fire, Earth |
+| Light | Fairy | Dark, Ice | Light, Venom, Steel |
+| Dark | Ghost, Dark | Psychic, Venom | Dark, Steel, Light |
+
+All other matchups deal 1× damage, including Neutral against itself.
+A damaging attack matching either of the user’s elements earns a single
+**1.25× same-type attack bonus (STAB)**. This includes Neutral attacks by
+Neutral fighters. Adaptability doubles the bonus to 1.5×. Matching a weakness
+with STAB gives 1.875× damage before rounding.
+
+Distinct defending elements multiply. Water hits Fire/Earth for 2.25×,
+Water hits Grass/Electric for 4/9×,
+while Fire hits Grass/Water for 1×. Dragonite’s Dragon and Flying both
+become Air, so Electric hits it for 1.5× only once. Traits, items and other
+battle effects still apply separately. Pokémon realm battles keep the original
+Pokémon type chart.
+
+### Kamurocho
+
+Open **Map** and move the cursor with the D-pad or arrow keys. Tap for
+one tile or hold to cross town. You can also point or drag on the map.
+The panel names the street, building or landmark under the cursor.
+Gold dots mark entrances and landmarks. The cyan dot stays at your
+position. Press **A** to recenter or **B** to close.
+
+Explore freely until you want to start the story. Open **Map** and find
+**The Empty Lot** in the shopping lanes east of JCC. Enter the dirt plot
+from the east to witness Kiryu’s collection. Press **A** to advance the
+cutscene through the encounter with the students, the handoff to the
+loan shark and Kiryu’s pager message. Kiryu leaves to find Nishiki.
+
+**Help the student** — Walk east from the handoff to the red marker near
+Pink Street. You step between the student and Yocchan. Kiryu and Nishiki
+come to your aid in an Ultimax battle against Yocchan and Kenji-kun.
+If you lose or run, return to the alley to try again. Winning earns the
+usual street rewards and unlocks both allies in Kamurocho and the Realm
+Hub. Saves that already finished the meeting with Nishiki have both allies.
+
+**Drinks on Pink Street** — After the rescue, head south across Taihei
+Boulevard to the red marker. Two drunk men block the way to the bar.
+Kiryu handles the fight in a one-time scene. Follow the next marker to
+Heroine. The story performance is free. Press **A** to sing or **B** to
+skip. Any score lets you continue to Tengokuken.
+
+**Karaoke recordings** — Kiryu performs Judgement in the story.
+In regular play, choose Kiryu or Nishiki for Judgement, or sing Heartbreak
+Mermaid, 24-hour Cinderella, 1 2 Sunshine, Rouge of Love, or the Kiwami
+version of Baka Mitai. Instrumentals play only as backing tracks.
+All seven bundled performances show Japanese lyrics in romaji and English
+phrases as sung. Follow the gold highlight as you sing and look below
+for the next line.
+
+Press **Up** in the karaoke lobby to select additional MP3s. Keep the
+original filenames so the game can match takes and backing tracks.
+The browser stores imported audio locally when storage is available.
+Your game save carries the scores.
+
+Face the street door of any of the 37 named venues and press A to go
+inside. For example, on Tenkaichi Street, face left at the door beside
+the red Serena sign. Talk to the staff with A. To leave, stand on the
+exit mat facing down and press A.
+
+#### Shopping and dining
+
+Talk to the staff to shop in yen. Left and Right change categories, Up and
+Down select items, and Start skips a page. Press A to review, adjust the
+quantity with Left and Right (Up and Down change it by ten), then press A
+to buy. B cancels. At Ebisu Pawn you can also choose Sell.
+
+The 23 counters use the [shop](https://dswiipspwikips3.jp/yakuza0/kamurochou-shop.html)
+and [restaurant](https://dswiipspwikips3.jp/yakuza0/kamurochou-restaurant.html)
+price lists with English names. Shoten shares Tengokuken's ramen menu
+because a separate listing was unavailable. Menus are adapted for Ultimax.
+
+Restaurants, cafés and bars serve orders immediately to the entire party,
+including reserves. Check the recovery percentage before ordering. Drinks
+also replenish energy. If nobody benefits, you pay nothing. Convenience
+stores and other retailers sell portable goods. Select food or medicine
+in **Items** to use it on one party member, or save it for a street fight.
+Meals and portable healing items can revive fallen fighters outside battle.
+
+Equip one weapon
+and one piece of defensive gear. You can resell luxury goods, fishing supplies and circuit
+parts, or fit parts in the stadium garage. Dragon & Tiger stock and circuit parts
+are available without crafting or racing unlocks.
+
+#### Street fights and items
+
+Punks, bikers and thugs can challenge you on Kamurocho streets. The first
+24 eligible steps after arriving for the first time or finishing an encounter
+are safe. Each eligible step after that has a 3% chance to attract a group.
+Look for the exclamation marks. They pursue you until one reaches you,
+you outrun the group or you reach safety. The Empty Lot, venue doorsteps,
+interiors and sewer are safe.
+
+Street opponents scale with your own Ultimax level, even if a much
+stronger Pokémon joins the party. At levels 1–4 you face one opponent
+with reduced Health and Strength who builds Heat slowly. Groups of two
+can appear at level 5 and groups of three at level 10. The group never
+outnumbers your conscious fighters, including reserves.
+
+Winning earns ¥10,000–50,000. Each opponent adds ¥10,000, and the group
+earns one bonus of ¥250 per enemy level above 5. Item drops have a 35%
+chance per win. Running, losing and sparring pay nothing. Health, MP,
+Ki and Power Points carry over after combat, including practice. Heat
+starts at zero each fight. If everyone falls, the player gets back up with
+1 HP. Temporary battle effects clear. Pokémon realm HP and PP stay separate.
+
+Ultimax doubles Pokémon health calculated without IVs or natures, then
+adds 10 HP. One-HP species keep their special rule. Kiryu and Nishiki each start with
+28 HP and gain 5 per level.
+
+You, Kiryu and Nishiki each start at level 1 and keep separate EXP totals. Street wins
+give every fighter, including fallen members and reserves, 20 EXP plus
+5 per enemy level for each opponent. You, Kiryu and Nishiki need 50 times your
+current level to reach the next one. Pokémon follow their usual growth
+curves, level caps and Shadow Pokémon rules.
+
+* Open **Items** to equip a wooden bat, iron pipe or brass knuckles for a
+  Strength bonus in Kamurocho.
+* Press **Start** when choosing a street battle action to spend that fighter's
+  turn on recovery. Food and Toughness restore Health. Tauriner restores
+  Heat, MP or Power Points. Staminan restores both.
+* Sell spare weapons, pocket tissues, plates and other finds to the clerk
+  at Ebisu Pawn. Selling your last equipped weapon removes its bonus.
+
+#### Kamurocho minigames
+
+Talk to the host or face the equipment and press **A**. Each start or replay
+costs the displayed fee. Opening a lobby and resuming are free. In arcade games, use **Start** to pause or resume and **B** to leave. Save normally
+to keep personal bests and your collection of plush toys.
+
+| Venue | Fee | How to play |
+| --- | ---: | --- |
+| Both SEGA arcades | ¥100 | Face the claw machine on the right. Tap A to lock the horizontal position, then A to set the depth. Both locations share a six-toy collection. |
+| Mach Bowl | ¥300 | Use left/right to aim and up/down for hook. Press A to start the power meter and A again to roll. Play ten frames with strike and spare bonuses. |
+| Heroine Karaoke | ¥500 | Choose a song with left/right. Press Up to import MP3s. Press the indicated direction or A when the note reaches the ring. |
+| Maharaja | ¥500 | Choose a song with Left/Right and difficulty with Up/Down. Move to the gold tile and tap A on the beat as the squares meet. |
+| Orchid Palace Mahjong | ¥2,500 | Play a Riichi East round with 25,000 points. Use Left and Right to choose a tile and A to discard. Press B between hands to cash out at ¥1 per 10 points. Quitting with Select forfeits the buy-in. |
+| Yoshida Batting Center | ¥200 | Swing with A as each of ten pitches crosses the plate. |
+| Pocket Circuit Stadium | ¥300 | Fit owned parts or use the stock car. Win a three-lap race for ¥1,500. |
+| Vincent | ¥200 / ¥500 | In darts, lock each axis with A to reach exactly zero from 301. In nine-ball, aim with left/right, adjust power with up/down and shoot with A. |
+| SEGA Theater Square | ¥100 | Dodge traffic in Coast Highway or fly through rings and shoot drones in Sky Patrol. |
+| SEGA Nakamichi | ¥100 | Lean into corners in Midnight Pass or collect upgrades and blast nests in Star Orchard. |
+| Shellac | ¥2,000 / ¥500 | Hold’em and blackjack start with 200 chips worth ¥10 each. Roulette and baccarat take a single ¥500 stake. |
+| Yoronotaki | ¥500 | Try Cho-han, Cee-lo, Oicho-kabu or Koi-koi. In Koi-koi, match months to collect brights, ribbons, animals and plains. Press A to bank a set or right to continue. |
+| Shrine | ¥200 | Play shogi. A selects and places a piece. Select opens the captured pieces for drops. |
+| Sushi Gin | ¥200 / ¥400 | Pick river or sea fishing. Hold A to raise the catch zone and release to lower it. A successful catch pays yen. |
+| JCC | ¥1,000 / ¥500 | Pick a fighter and counter the opponent’s likely move in the tournament, or enter three Ultimax coliseum fights with your party. Damage carries over. |
+| Teltel Boys Club | ¥500 | Aim at a moving reply with the direction buttons and press A before time runs out. |
+| Earth Angel | ¥1,000 | Match guests to hostesses for a 12-guest cabaret shift. Switch staff to restore stamina. Four matches in a row double tips. |
+| Sugita Building | ¥1,000 | Buy and improve properties over five days. Move your manager to protect rent from raids. |
+| Dragon & Tiger | ¥1,000 | Hire a scout, choose a destination and time your searches to bring an item back to your inventory. |
+
+**Maharaja Disco** — Choose Friday Night, I Wanna Take You Home, Queen of the
+Passion, I'm Gonna Make Her Mine or Koi no Disco Queen. Easy, Normal and
+Hard keep separate records for each song. Every ten consecutive hits trigger
+four beats of Fever dancing. Keep following the gold tile during Fever.
+
+**Driving Pocket Circuit** — Face the track and press A. In the garage, use
+up/down to select a part category and left/right to fit a part. Press A to
+start. Drive the mint car clockwise. Hold **Up** to accelerate, **Down** to
+brake and **Left/Right** to steer. Tap **A** while moving for one of three
+boosts. Hitting a rail cancels the boost and slows you down. The red car is
+your rival. Parts improve top speed or turning and stay in your inventory.
+
+The four arcade cabinets are original games. The business challenges and
+table games use short sessions, with activities from other districts hosted
+at the Kamurocho venues above.
+
+### Duel Monsters
+
+The middle portal leads to the underground Time Machine. Take the ladder
+to the street outside Kame Game. Walk east or take the north road west
+of the shop to open the Domino City map. Use the arrows and A to travel
+between Kame Game and Domino High School. Return to the hub through the
+manhole outside Kame Game and the underground Time Machine.
+
+Defeat Yugi, Téa, Tristan and Joey at Domino High in any order. Yugi
+invites you to Kame Game after the fourth distinct win. Walk into the
+shop to see Kaiba make his offer for the Blue-Eyes White Dragon. After
+Solomon is abducted, a clerk covers the counter and Kaiba Corporation
+opens on the map. Visit it to watch Yugi challenge Kaiba. Solomon returns
+to the shop after Yugi wins. Talk to Kaiba at the right of the entrance
+to duel him whenever you like.
+
+Finish a duel against Kaiba to open the Tournament Arena. Wins, losses
+and draws count. Conceding does not. Watch Weevil and Rex in the finals,
+then walk down the center stairs to return to the map. Battle City stays locked.
+Yugi invites you back to Kame Game after the finals. Enter the shop to
+watch his videotape duel with Pegasus. The countdown advances with the
+dialogue. After Pegasus takes Solomon’s soul, the clerk runs the shop again.
+Domino Docks then opens on the city map. Select it to board with Yugi and
+his friends. After Weevil throws Exodia overboard, the ship arrives at
+Duelist Kingdom. Walk south from the landing to return to the city map.
+Later trips from the docks skip the voyage scene.
+
+School duels are repeatable. Save from the Start menu to keep your progress.
+
+Start → Map lets you browse Domino City with the arrows. Press A, B or
+Start to close the map and stay where you are.
+
+The 123 maps from revision `850f1773` include 58 Sacred Cards maps, 61
+Reshef maps, three school maps and the underground room. Saves from the
+former plaza resume beside the underground ladder.
+
+The Duel Monsters Start menu contains Trunk, Map, Card Catalog, Duel Skills, Save and
+Option. Press B or Start to close it. Pokémon followers stay out of this
+realm. Your follower setting still applies when you leave.
+
+Talk to Yugi, Joey, Téa or Tristan at school for an
+8,000 LP duel. You start with an empty Trunk and empty deck slots.
+Visit Solomon for your first packs and build a main deck of at least 40 cards.
+Use the arrows to move, A to act, B to inspect a field card, and Start to
+change phases or concede. A win earns three cards from the opponent's deck,
+plus 2,000 DP and 100 EXP against those four rivals or 800 DP and 60 EXP
+against other student duelists. A loss, concession or draw earns 25 EXP.
+
+On the duel field, press A over either Graveyard to browse it. Use Up and
+Down to select a card, then A or Start to open its details. Up and Down
+scroll the card text. B returns to the same list position, and B again
+returns to the field.
+
+Talk to Solomon at Kame Game to buy booster packs. He gives you
+10 Pack Tokens on your first visit. Each nine-card pack costs 300 DP or
+one Pack Token. Choose a set with Up or Down, adjust quantities with Left
+or Right, then press A to confirm the basket. Solomon also lets you
+dismantle spare cards and trade rarity tokens for cards from unlocked sets.
+
+In Start → Trunk, press A and choose Inventory to see your Duelist Level,
+EXP, packs and tokens. Select a pack and choose how many to open. Press
+A to speed up the animation or B to skip to the results. Start shows the
+highlighted card. Unopened packs stay in the Trunk, separate from the
+Pokémon Bag.
+
+Dark Hole, Spellbinding Circle and Red-Eyes Black Dragon are available at
+Level 1. Dark Magician unlocks at 5, Tri-Horned Dragon at 10, Raigeki and
+Trap Hole at 15, Blue-Eyes White Dragon at 20, Dark Necrofear at 25,
+Summoned Skull at 30 and Jinzo at 35. Duelist Level caps at 99.
+
+In the Trunk, the keyboard A and S keys remove and add copies.
+Choose DECKS to switch slots or EXIT to return. Use Save before quitting.
+
+Defeat a named duelist to learn their regular skills. Open Start → Duel Skills
+and press A to equip or remove one skill on your active deck. Locked entries
+show who teaches them. Some teachers have yet to appear in the story.
+During a duel, use Start in your Main Phase for manual skills. Other skills
+apply automatically or prompt you when their conditions are met.
+
+Use left or right on the skill screen to see who holds each Millennium Item.
+Only the current holder can use its ability. Winning a duel never transfers
+an item. The Puzzle replaces one normal draw at 6,000 LP or below.
+
+The hub map, card database, sheets, deck editor, duel engine, AI and field
+come from revision `850f1773`. Its database contains 2,165 entries. The
+original availability flags exclude 69 entries from play. The 11 pack sets
+cover all 2,096 enabled cards. Deck edits and the active slot persist in
+`player.realms` alongside the Trunk and DP. Duels run to completion or
+concession before saving.
+
 ## Regional progress
 
 Sinnoh’s Platinum campaign, optional quests and offline postgame feature groups
@@ -16,8 +361,10 @@ Area. See [Unova’s opening](docs/unova-opening.md) for content, rebuilding and
 [eight-family Join Avenue](docs/unova-avenue.md), and [N’s Pokémon, swarms, tutors, trades and Abyssal Ruins](docs/unova-services.md).
 
 Kalos’s X/Y campaign reaches Diantha and AZ’s ending, with Kiloude, the Looker
-case, Zygarde and all five Normal/Super Maison formats after the League. Start with the Kalos
+case, Zygarde and all five Normal/Super Maison formats after the League. Battle Chateau,
+Lumiose restaurants/jobs/shops, the full 307-piece X/Y clothing catalogue and expanded route exploration are also playable. Start with the Kalos
 researcher in Fight Area; see [Kalos’s campaign](docs/kalos.md) for content and limits.
+[Regional team outfitters](docs/team-fashion.md) sell 90 additional uniform pieces after their storylines, with shared wardrobe access.
 
 ## Running it
 
@@ -30,16 +377,15 @@ Pokédex and badges), NEW GAME, NEW GAME + beside it once there's a game saved (
 Oak's intro, that keeps your Bag but for the story's key items and the HMs, the PC's items, your money, your mining,
 fishing and farming levels, your Battle Points (Kanto's and the Battle Frontier's), your Pokédex's seen and caught (shown again once Oak gives you the Pokédex), your PC boxes with your party put in them, and your Trainer ID; your Pokémon still obey by
 your Badges, so high levels wait on them; `Player.newGamePlus`) and OPTION (B goes back to the title). The
-Option screen is FireRed's too: TEXT SPEED (how long battle messages stay up),
+Option screen is FireRed's too: TEXT SPEED (how fast letters appear),
 BATTLE SCENE (OFF leaves out the hit animation), BATTLE STYLE (SHIFT: when a
 trainer is about to send out their next Pokémon you may switch first; SET: no
 switching), SOUND (mono, stereo or off), VOLUME (0 to 10: music, sound effects and cries), GEAR CALLS (OFF: the Pokégear's phone doesn't ring with chatter),
 FRAME (the menus' windows: FireRed's ten window frames; the text box is always
 FireRed's message box, as in FireRed) and, from the main
 menu, SAVE FILE to load a downloaded save; it's also in the Start menu. Start a
-**NEW GAME** and you get FireRed's new-game intro (without its controls
-guide): the Pikachu pages (A turns the page, B goes back), then Prof. Oak, who shows you a Nidoran♀ and has you name
-yourself on FireRed's naming screen (up to 7 letters on its UPPER / lower / OTHERS keyboard: the D-pad
+**NEW GAME** to go directly to Prof. Oak. He shows you a Nidoran♀ and lets you
+choose your hair, skin and eye colors with a close-up preview. Then name yourself on FireRed's naming screen (up to 7 letters on its UPPER / lower / OTHERS keyboard: the D-pad
 moves, A types, B deletes, Select changes the page, Start jumps to OK; OK with nothing typed picks a name
 for you) before you shrink away into Pallet Town, just outside Red's house. Try
 to leave town through the tall grass to the north and Prof. Oak stops you and
@@ -122,8 +468,9 @@ is the expansion's mosaic, the picture changing at its coarsest. Hits,
 fainting and running animate too (BATTLE SCENE: OFF
 on the Option screen turns them off); a move that misses, fails or is blocked
 has no animation, as in FireRed. Text is
-written out a letter at a time at your TEXT SPEED (A finishes it), and FireRed's
-▼ shows when it's waiting for you.
+written out a letter at a time at your TEXT SPEED. In every realm, press
+A or B to finish printing, then press again to advance. The ▼ in the
+text box means the game is waiting for you.
 
 Start opens FireRed's **menu**, a window over the map with a help bar along
 the bottom (as is the text box, which is only on screen while someone's
@@ -187,6 +534,41 @@ or 2), as their descriptions now say; with no EVs in that stat, "It would have
 no effect." Berries sell to any Poké Mart by their tier (the Berry Pouch's
 nine, below): ₽50 for the Basic ones, then 100, 150, 200, 250, 300, 350, 425
 and ₽500 for the Enigma Berry; Tera Shards for ₽500 each.
+**DexNav** unlocks with the Pokédex. The menu graphics and layout come from [ghoulslash’s DexNav](https://github.com/rh-hideout/pokeemerald-expansion/pull/4818)
+in [RHH (Rom Hacking Hideout)'s pokeemerald-expansion](https://github.com/rh-hideout/pokeemerald-expansion/blob/09791b20c122568468be72f64865b2510847aee4/src/dexnav.c).
+Run `node tools/build-dexnav.js` to rebuild the sheet from the supplied tiles, tilemap,
+palette and icons in `assets/dexnav/source`. The lower panel is adapted for Fishing.
+Open Start → DexNav to see Water (Surf), Land and Fishing encounters.
+Left and Right cycle through all entries, including additional pages.
+Sinnoh Pokémon previously exclusive to the Poké Radar in an area now appear
+in the Land rows. Each has a 2% chance per normal land encounter there.
+Unseen species appear as silhouettes. Catch one to reveal its Hidden Ability
+in the reader.
+
+Use the arrows to select a seen species. Press A to track it on foot or
+while surfing in its habitat. Press R or Select in DexNav to register it.
+R in the field starts a registered search or cancels an active one.
+You can also cancel with A in DexNav. Follow the yellow arrow to shaking grass, rising cave dust or bubbling water
+at any speed. There is no step limit or distance limit. Leaving the map pauses
+the search until you return. The tracker shows direction, distance, level,
+chain, ability, first move and a star count for perfect IVs. Safari and
+contest encounters stay separate.
+
+**Fishing** works from shore or while surfing. Face any water where you can
+cast, choose a seen Pokémon in the Fishing row and press A. DexNav takes
+out your Fishing Rod automatically. Reel in the selected Pokémon as usual.
+Bubbles appear where the line lands. Register a fish and press R facing water to
+cast again. Local fishing level requirements still apply. A landed fish
+earns fishing XP and one Search Level, while losing or releasing the bite
+ends the chain. Once you've seen Feebas, DexNav can target it anywhere
+fishable on Route 119. Ordinary casts still use the six special spots.
+
+Each wild encounter raises that species’ saved Search Level up to 999.
+Defeat or catch consecutive tracked Pokémon of the same species to build a
+chain. Higher ranks and chains improve chances for perfect IVs, Egg Moves,
+Hidden Abilities and shiny rolls. Chains end on fleeing, canceling a search,
+another battle, changing maps or species, or reloading the game.
+
 After the Bag come FireRed's Pokédex, the **National
 Pokédex** from the moment Oak hands it over (Pokémon from beyond Kanto turn
 up in the campaign; FireRed's IsNationalPokedexEnabled is `Player.nationalDex`:
@@ -282,23 +664,41 @@ the Good Rod's three (60/20/20) and the Super Rod's five (40/40/15/4/1),
 each version's Pokémon where FireRed and LeafGreen differ (Johto's maps,
 HeartGold and SoulSilver's three rods). (This game's own: Pallet Town's, Viridian City's and Route 22's waters
 have only Lv. 3-5 Pokémon and nothing evolved: no Gyarados, Seadra, Kingler or Poliwhirl, `tools/build-maps.js`'s
-FISHING_CHANGES.) Which rod's slots a bite comes from
-goes by your **fishing level** (`game/fishing.js`): every Pokémon hooked
-earns fishing XP (10 for an Old Rod Pokémon, 15 for a Good Rod one, 20 for a
-Super Rod one), and more for landing it: as much again for catching it, half as much again for beating it; levels take 20 XP each up to level 20, then 40, 60, 80
-and 100 (level 100 at 5,980 XP). Up to level 9 only the Old Rod's
-Pokémon bite; from 10 the Good Rod's too (60/40); from 25 the Super Rod's
-(30/40/30); from 50, 15/35/50, and from 75, 5/25/70. From level 50 the Super
-Rod's rarer slots come up more often too (35/35/20/7/3, and 30/30/25/10/5
-from 75). **Reeling it in** (this game's own, `game/fishing-game.js`, `ui/fishing-game.js`): after "on the hook!"
+FISHING_CHANGES.) Across mainland Kanto, fishing levels follow the local land encounters.
+Towns and open water without land encounters use nearby routes or caves.
+Route 4 has level 6–12 fish, with Krabby and Horsea replacing Gyarados.
+Fishing unlocks follow each campaign's area progression (`game/fishing.js`).
+
+| Area | Good Rod species | Super Rod species | Base minimum per species |
+| --- | ---: | ---: | ---: |
+| Starting towns and routes | 4 | 10 | 5% |
+| Early routes | 7 | 17 | 4% |
+| Midgame | 10 | 25 | 3% |
+| Late game | 15 | 35 | 2% |
+| Postgame | 20 | 45 | 1% |
+
+The game combines duplicate slots and version alternatives before boosting rare species.
+The minimum grows after the local Super Rod unlock, with at most 90% of the ordinary
+pool distributed equally. The remaining share keeps the original encounter weights
+in play. Rod selection also favors Super Rod slots at levels 50 and 75. Unova's
+single rod offers ordinary fishing from level 1 and adds rippling-water Pokémon at
+the local Super Rod level. Special rolls for Squirtle and Feebas stay separate.
+
+Landing a Pokémon earns 10, 15 or 20 fishing XP for Old, Good or Super Rod slots,
+plus reeling bonuses. Catching it adds the base XP again and defeating it adds half,
+rounded up. Levels take 20 XP each up to level 20, then 40, 60, 80 and 100
+(level 100 at 5,980 XP).
+
+**Reeling it in** (this game's own, `game/fishing-game.js`, `ui/fishing-game.js`): after "on the hook!"
 you have to land it. Down the side is the reel bar: your green catch zone rises while you hold A and sinks when you
 let go, and the fish darts up and down it. While the fish is in your zone the catch meter fills; out of it, it
 drains. Fill it and it's landed (and the battle's on); empty, or after 45 seconds, it got away (B lets it go). How
 hard it fights (one to five stars) goes by the rod its bite came from and how rare its slot was; your fishing level
 widens your zone, a little each level and a bigger step every 5 levels (about a quarter of the bar at level 1,
 nearly half at 50 and two thirds at 100, less for a harder fight: `FishingGame.zoneSize`). Now and then a treasure
-chest drifts into the bar: keep it in your zone about a second and you bring it up too (a Pearl, Big Pearl, Heart
-Scale, Star Piece, Stardust, Nugget or a mushroom), even if the fish gets away; the bar names it ("Got a Pearl!")
+chest drifts into the bar: keep it in your zone about a second and you bring it up too, even if the fish gets away.
+Treasure improves with fishing level. At level 1 you can find a Heart Scale, Tiny Mushroom or Pearl.
+By level 100 you can find a Big Pearl, Star Piece or Nugget. The bar names your find ("Got a Pearl!")
 and, back on the map, the text box tells you what you fished up, with the item jingle.
 Never letting the fish out of your zone is a perfect catch: 10 more fishing XP, and 2 more for each star past the
 first. The XP and any new level are told once it's landed, and the
@@ -416,6 +816,19 @@ on the screen in your frame, one a line with FireRed's ▶, just over the text
 box at the right as FireRed's multichoice is (a long list scrolls in it; the
 D-pad and A, B for Cancel, or tap one); a name you type goes in a window there
 too, and mining's messages in the text box.
+## Celadon restaurant
+
+After becoming Kanto Champion, talk to the chef in the Celadon City restaurant
+to buy it for ₽100,000. Every 10 minutes of play earns ₽2,500 automatically,
+up to the wallet limit. Saving preserves progress toward the next deposit.
+The chef also shows your total deposits and best shift.
+
+Work a 60-second shift for tips. Use the D-pad and A or tap the kitchen
+counter for a cookie, lemonade or ice cream. Deliver it to a matching table
+before the patience bar empties. Tips start at ₽400 and rise by ₽100 per
+consecutive correct order up to ₽800. A wrong or expired order breaks the
+streak. Press B to finish early and keep earned tips.
+
 ## Overworld maps
 
 The maps are FireRed's, converted from the [pret/pokefirered](https://github.com/pret/pokefirered)
@@ -1063,9 +1476,31 @@ arguments, the Balls' ids and each battle environment's Secret Power; the
 doll's pictures go to `assets/battle-anims/`. `ui/battle-anim.js` plays a
 move (`play({ move, ... })`) or one of the tables' animations (`play({ anim:
 "general" | "status" | "special", id, arg, ball, ballCase, substitute })`).
-Not played: the Safari Zone's and the catching tutorial's throws (a trainer's
-sprite), the Pokéblock throw and the Silph Scope's ghost (tilemaps this
-runtime hasn't), and the level-up flash (the healthboxes are this game's).
+The catching tutorials and Safari battles use the normal ball animation with
+a separate trainer throw. Bait, rocks, mud and Pokéblocks follow an arc to
+the target's position. These replace the trainer-dependent animation scripts.
+The Silph Scope ghost tilemap and original level-up flash are still unsupported.
+
+Run `CHROMIUM=/usr/bin/chromium node tests/browser/render-audit.js` to check
+battle rendering, screen dimensions and character palettes. It samples
+animations at 250 ms intervals, verifies that each move draws both battlers
+during playback and checks that the animation layer is removed afterward.
+It checks shared menu and cutscene layouts at three viewport widths.
+This does not test every frame, dialogue page or story branch.
+Set `REVIEW_DIR` to save three contact sheets showing the early, middle
+and late samples. Read each sheet left to right, 32 animations per row,
+in the order listed in `labels.txt`. The sheets use a neutral backdrop to
+show the animation layer. They omit the battle HUD and terrain.
+
+Run `CHROMIUM=/usr/bin/chromium node tests/browser/scene-review.js` to
+sample the opening, title, Oak's speech, hatching, evolution, trading,
+Hall of Fame, Sootopolis sequence and both credit rolls. The test scripts
+the prompts and saves contact sheets in `/tmp/scene-review` or `REVIEW_DIR`.
+Pass individual scene names after the command to review a subset.
+
+Run `CHROMIUM=/usr/bin/chromium node tests/browser/capture-throws.js` for
+the Viridian lesson and regional Safari throws with scripted outcomes.
+
 It needs clang with Python's libclang, binutils-arm-none-eabi, pyelftools and
 Pillow:
 
@@ -1331,7 +1766,7 @@ catching up with you at the north end of Viridian Forest (with the starter
 that beats yours and Pikachu), the League gate guard, Pewter's Gym guide
 and Museum guide walking you over, the Museum's ₽50 ticket, the Old Amber (and, in its room, this game's own fossil doctor, who revives fossils as Cinnabar's does: one left with either is ready from either once you've left and come back),
 the Seismic Toss tutor, Brock (Zubat, Geodude, Vulpix and Onix) with the Boulder Badge and TM39, Leaf waiting outside the Gym
-afterwards (she waits a few steps from the door, sees you and walks over) for a battle (Butterfree, which Terastallizes into a pure Flying type, her starter and a Jigglypuff; beat her and she gives you TM54 False Swipe), the Mega Punch and Mega Kick tutors (who teach
+afterwards (she waits a few steps from the door, sees you and walks over) for a battle with Lv. 12 Butterfree (Flying Tera Type), Lv. 13 Jigglypuff and her Lv. 14 starter (beat her and she gives you TM54 False Swipe), the Mega Punch and Mega Kick tutors (who teach
 again and again, for ₽10,000 each time), the
 Magikarp salesman, Super Nerd Miguel and the Mt. Moon fossils, Jessie & James
 climbing down the last ladder in Mt. Moon as in Yellow (a double battle; they're back,
@@ -1388,8 +1823,17 @@ lines come from `window.WORLD_TEXT`, and cutscenes play FireRed's movement scrip
 `window.WORLD_MOVEMENTS`; the converter writes both alongside the maps. Running
 uses the frames from `assets/sprites/overworld/player_character_surf_run.png`.
 You play as a custom character (Red and Leaf aren't playable: they're rivals
-in this game), and your rival is always Gary. Oak's speech asks only your
-name, and doesn't introduce your rival. At the start, Leaf is in Oak's lab
+in this game), and your rival is always Gary. Oak's speech asks what you look
+like, then your name, and doesn't introduce your rival: your hair color (twelve,
+silver the sprite's own), skin tone (six) and eye color (nine), your picture
+redrawn in them as you scroll (B goes back a question; `player.appearance`,
+kept in the save). `game/character-style.js` repaints every picture of you, the
+speech portrait, the battle front and back and the overworld sheets, each from
+its own palette's shades of hair and skin; the eyes, the same near-black as the
+outline, are found by where they sit (beside the hair, by an eye-white or between
+skin). It sits under the fashion systems: Kalos's outfits and 307 X/Y clothing
+pieces dress you over it, and its salon's hair colors, the fitting room's skin
+tones and its new eye colors (the same lists) change it later. At the start, Leaf is in Oak's lab
 instead of Gary: she takes the starter that beats yours and battles you on
 the way out, with Gary's FireRed lines in her name ("Prof. Oak" for his
 "Gramps"). Gary turns up later, from the Pokédex scene on. The character's pictures: `assets/sprites/trainers/back/player_character.png`,
@@ -1483,10 +1927,9 @@ Pokémon blinking; A picks, B goes back. Every one of the five is next to your
 Pokémon, so a spread move (Discharge, Surf, Earthquake) hits all of them still
 standing, at 0.75x each, their bars going down together. They choose their
 own moves, as wild Pokémon do. One knocked out isn't replaced; Exp. comes for
-each as it faints. You can run, as from any wild battle. A Ball while more
-than one is left: "You can't aim when there's more than one Pokémon!" (this
-game's own words: X and Y's weren't to hand), and you choose again; with one
-left, throw away. The moves' animations play on the Pokémon they're about,
+each as it faints. You can run, as from any wild battle. Choose a Ball and aim at any remaining wild Pokémon with the arrows.
+Press A to confirm or B to cancel. A successful catch removes that Pokémon
+from the field. You keep it even if you run from the others. The moves' animations play on the Pokémon they're about,
 wherever it stands (ui/battle-anim.js is given yours, that one and another of
 the five as its four battlers: `hordeAnimSlots`). Each one knocked out drops
 what it was holding. For trying them out, `Game.hordeBattle("Zubat", 12, 5)`
@@ -1500,8 +1943,7 @@ in the Safari Zone, the Bug-Catching Contest or the Battle Pike), and with a
 **Lure** on every encounter is, on the water too. It's a double battle
 (`engine/battle.js`'s wild doubles): the two slide in together and light up,
 "Wild Pidgey and Rattata appeared!", then you send out your first two at once;
-no Ball while both are standing ("You can't aim when there's more than one
-Pokémon!"), and you catch the one left. Each knocked out drops what it held.
+either partner can throw a Ball at either foe, once per turn across both partners. Each knocked out drops what it held.
 `Game.wildDoubleBattle(["Pidgey", "Rattata"], 4)` starts one.
 
 ### Prof. Oak's Mega Evolution test
@@ -1578,7 +2020,7 @@ Take Down and Swords Dance (Silph Co. 10F, 5F, 7F), Sky Attack, Submission, Mega
 Kick and Explosion (Victory Road). Gold, Silver and Crystal's: Endure (Burned
 Tower B1F), Snore (Dark Cave), Rest (Ice Path B2F), Detect (Lake of Rage), Defense
 Curl (Mt. Mortar 2F), Steel Wing (Rock Tunnel 1F), Solar Beam (Route 27), Rollout
-(Route 35), Swift (Union Cave B1F) and Earthquake (Victory Road 3F). Each is on
+(Route 35) and Swift (Union Cave B1F). Earthquake comes only from Giovanni. Each is on
 open floor you can reach, blocking no way through, ladder or door, no boulder's
 path and no spinner's or ice's slide. And a Metal Coat lies in Rock Tunnel (B1F).
 Johto's own item balls give HeartGold's TM by its move (its TM82 is Sleep Talk,
@@ -2164,6 +2606,17 @@ through the smoke, its descent through the clouds in a ray of light revealed lin
 streaks and orbs flying past, and Rayquaza floating over the pair, roaring (the rings of its voice), as Groudon
 backs off and Kyogre sinks away; before Rayquaza's awakening, the shorter telling of the fight alone.
 
+After the Hoenn League, speak to the scientist upstairs at the **Weather Institute** on Route 119.
+A drought points to Terra Cave on Route 114, 115, 116 or 118. Heavy rain points to a Dive spot
+on Route 105, 125, 127 or 129. Follow the underwater passage and surface inside Marine Cave.
+Groudon and Kyogre are both level 70. Return to the scientist for the other report or if the
+weather clears. Save before battling, since knocking one out ends its event.
+
+Treecko appears in Petalburg Woods, Mudkip in the grass on Route 104, and Torchic in Fiery Path.
+Chikorita appears in Ilex Forest, Totodile in the grass on Route 32, and Cyndaquil in Burned Tower B1F.
+Each has a 5% encounter rate. Orre retains its Shadow Pokémon and Mt. Battle rewards. Run `node tests/dex-386-test.js`
+to check collection data, or append an output filename to write a Markdown checklist.
+
 Other people's secret bases (switched off for now, `NPC_BASES_ON`: the only base is the one you make. When on: this game's own, since Emerald only has them through record mixing; `hoennNpcBases` in
 `ui/game.js`): a dozen of Hoenn's spots are taken (none on Route 116), each by an owner of one of Emerald's ten kinds (its
 `sSecretBaseOwnerGfxIds` and `sSecretBaseFacilityClasses`: five boys, five girls), named after one of the Frontier's
@@ -2604,7 +3057,7 @@ blocks slide along it when you walk into them, stopping at a wall (to be
 pushed again) or setting fast against someone, or frozen together against
 another block for good.
 
-**The GS Ball** (Pokémon Crystal's event): once you've been through the Hall of Fame, Prof.
+**The GS Ball** (Pokémon Crystal's event): once you've beaten Johto's Pokémon League, Prof.
 Oak in his lab in Pallet Town gives you the GS Ball (a Key Item; Crystal's came from Goldenrod's
 Pokémon Center and Kurt looked it over first). Check Ilex Forest's shrine with it and you're asked
 (Crystal's words) whether to put it in; yes, and a wild **Celebi** appears at Lv. 50 (Crystal's was
@@ -3193,9 +3646,55 @@ floors inside): the Hexagon Brothers counting off out front, one short (18), eac
 Peons and researchers (XD's lines don't say which of a floor's Trainers says which: matched by floor), Cabol by the
 chest with the ID Card, which opens the way down; on B2 Lovrina pressing Prof. Krane to help with XD001 and Naps
 taking the blame, then Naps's battle, and Krane with you (19); making for the way out, Lovrina's battle and her Shadow
-Delcatty, the Data ROM she drops, and Krane home at the HQ Lab (20) (`tests/browser/xd-chapter45.js`). A Trainer whose
-Shadow Pokémon isn't snagged battles you again, as Colosseum's do. Orre's level cap in XD's story rises with it: 20
-at Mt. Battle, 22 at the Cipher Lab. XD's text: `assets/text/xd.json`, XD's
+Delcatty, the Data ROM she drops, and Krane home at the HQ Lab (20) (`tests/browser/xd-chapter45.js`). Its sixth,
+**ONBS** (Colosseum's Pyrite Building, five years on): Datan can't crack the Data ROM, so Krane sends you with it to
+Nett at ONBS (21); Secc sends you up (22); Nett takes it and your P★DA number (23); out and back in, Cipher holds the
+building (24), its Peons on every floor, and on the top floor Commander Exol, holding Megg, takes the Data ROM back and
+wipes ONBS's data; beaten, and Nett tells you what he did read: the S.S. Libra, and Cipher's attack on Phenac (25). Its
+seventh, **Phenac City**: Cipher's Peons in its citizens' places; the Mayor's letter to Justy, and Ezin (26); the fake
+Justy in the Pre Gym (27); out front, the "Justy Gang", the Hexagon Brothers in Justy's clothes, counting off; in the
+Stadium, Snattle and Egrog holding ONBS's Marcia and Cameran, and the Elevator Key Snattle drops (28); the Pre Gym's
+basement, where the Mayor, Justy and the townspeople were held (29) (`tests/browser/xd-chapter67.js`). (XD's side trip
+back to Secc with the Mayor's note, and its Poké Spots, are left out.) Then the **northern desert**: Nett sends you to Perr, Makan
+converts your scooter at Kaminko's (32); the **S.S. Libra**, beached in the sand: Gorigan and Snidle leave their Peon
+Smarton to deal with you (33); off the ship, Team Snagem's Wakin and Biden put you to sleep and take the Snag Machine
+(34), and you wake on its deck with the hermit who lives there. Secc sends you to **Hordel** at the Outskirt Stand
+(35), who gives you his Shadow Togepi to purify and tells you where Team Snagem's hideout is (36); at the **Snagem
+Hideout**, its members and Gonzap, who gives the Snag Machine back and points you to Cipher's factory (37). The
+**Cipher Key Lair**: Zook outside, its Peons on the production floor, Gorigan, and Greevil, once Mr. Verich, calling
+him off and leaving for Citadark Isle (38). Makan's **Robo Kyogre** (39) takes you to **Citadark Isle**: its sailors
+and Peons, Lovrina in its fort, Snattle, Gorigan and Ardos outside the dome (all four beaten before its elevator
+opens); in the dome, Eldes, then XD001, Shadow Lugia, then Greevil's own Shadow Pokémon, and his sons talking him into
+giving up (40: `xdClear`, XD's level cap lifted) (`tests/browser/xd-chapter811.js`). Also XD's own:
+the **Poké Spots** (Rock, east of Pyrite, from Nett's word; Oasis and Cave from Duking's), where Duking's Poké
+Snacks (Gateon Port's Mart sells them) laid out on the plate bring a wild Pokémon by the time you're back
+(Sandshrew, Gligar, Trapinch; Hoppip, Phanpy, Surskit; Zubat, Aron, Wooper; now and then Munchlax); the trip back to
+Secc with the Mayor's letter before the fake Justy will take it; **Bonsly**, lost with the S.S. Libra, its owners at
+ONBS, startled off in the ship's hold the first time, caught the second and taken home; Team Snagem's **three-floor
+building** behind its hideout's grounds (the Abandoned Ship's rooms), Gonzap on its second floor; and the Key Lair's
+**System Lever**, fetched from a researcher's desk on its ground floor, the researcher battled, the Control Machine on
+its production floor raised till it goes wild and Gorigan comes out. **Miror B.**, XD's: with Folly and Trudly at the Cave Poké
+Spot (his Shadow Voltorb; beaten, he leaves the Miror Radar), at the Outskirt Stand after his meal (Shadow Nosepass),
+and, once the story's over, dancing on Gateon Port's lighthouse with Cipher's last Shadow Pokémon (Dragonite) and his
+recruits Cyle and Kilen (Shadow Ledyba and Poochyena): all 83 of XD's Shadow Pokémon can be snagged. Its optional
+Trainers: Pyrite's Duel Square, Willie at the Outskirt Stand, Phenac's Eroll and Equin, and each with XD's Lv. 50
+rematch once the story's over (as have the Hexagon Brothers, Agate's villagers, Eagun at home and Chobin's rebuilt
+Robo Groudon outside Kaminko's). Its post-game: the **Orre Colosseum** (Eagun's, out west: seven sets of four double
+battles, each ending with an admin, then the "?????" set of all seven; no Shadow Pokémon; Eagun's titles), Mt.
+Battle's challenge with XD's own hundred Trainers (and Ho-Oh for all 100 in one go), Realgam Tower's **Battle Sim**
+(XD's Battle CDs: a lent team against another, your own untouched), **Battle Bingo** (as near as this game can: XD's
+cards aren't in its extracted data, so each card's sixteen panels are Mt. Battle's Pokémon, beaten one by one with the
+card's lent Pokémon, each beaten one joining you, Bingos counted by lines), and Colosseum Battles at the Pyrite and
+Realgam Colosseums (XD's decks, Miror B. now and then in the final). Shadow Lugia's purification has XD's words for it.
+Its side quests: the Pokémon that won't cry (Phenac's four, the Cry Analyzer's questions; Megg's Shroomish), and XD's
+seventeen e-mails, in Orre's E-mail, each arriving at its point in the story. **Poké Coupons** (`player.flags.xdCoupons`), XD's
+prize money: from Mt. Battle's areas (200 an area, times the area), Pyrite's and Realgam's Colosseum Battles (300,
+600), the Orre Colosseum's sets (1,000; the ????? set 5,000), Battle Bingo (100 a line, 1,000 more for a whole card)
+and each Battle CD's first clear (200; 15,000 for all of them, as XD's clerk says); spent at Mt. Battle's Coupon
+Exchange (battle items, vitamins, PP Ups, Rare Candies, a few TMs) and on its Move Teacher (XD's tutor moves, 1,000
+each, the same move as often as you like). XD's own prices aren't in its extracted text, so these are this game's. A Trainer whose Shadow Pokémon isn't snagged
+battles you again, as Colosseum's do. Orre's level cap in XD's story rises with it: 20 at Mt. Battle, 22 at the Cipher
+Lab, 24 at ONBS, 28 at Phenac, 30 at the S.S. Libra, 33 at the Snagem Hideout, 37 at the Key Lair, 50 on Citadark Isle. XD's text: `assets/text/xd.json`, XD's
 English message tables (19,323 strings), extracted from your own copy of the disc by
 `node tools/build-colosseum-text.js --out xd.json <the disc's files folder>` (as Colosseum's are, into
 `assets/text/colosseum.json`; a European disc's other-language archives are left out). Its Trainers and Shadow
@@ -3680,13 +4179,20 @@ is the project's own: none had to be borrowed from Kanto, Johto or Hoenn, or dra
   rooms retain source trainer/actor positions and reciprocal stair connections in newly
   drawn 2D interiors; the DS room models and exact partition layouts are not imported.
   The existing Cycle Shop map ID is preserved for saves. TMs remain reusable, as elsewhere in this game.
+- **Sinnoh starters** each have a 5% grass encounter. Look for Turtwig on Route 204,
+  Chimchar on Route 207 and Piplup on the Floaroma side of Route 205.
+  Feebas bites in Mt. Coronet at any fishing level. Both Sinnoh fossils can be mined
+  underground on every save. The Tradeback Guy handles trade evolutions in Jubilife
+  City's Pokémon Center.
+  Run `node tests/sinnoh-dex-test.js` with an optional Markdown output path to check
+  sources for National Pokédex entries 387–493 within Sinnoh.
 - **Optional quests and postgame**: Riley’s Iron Island escort and Riolu Egg, the Old Chateau’s
-  nighttime Rotom encounter, the lake trio (including Mesprit’s saved roaming state), and
+  nighttime Rotom encounter, the lake trio in their caverns, and
   Buck’s Stark Mountain expedition through Charon’s arrest and Heatran are playable.
   Snowpoint’s postgame ferry and Buck’s guided Battle Zone travel connect the expedition.
   See [Sinnoh side quests](docs/sinnoh-sidequests.md) for locations, retries and adaptations.
 - **Legendary and event expeditions**: National Dex certification, Cresselia’s Lunar Wing
-  story, the roaming birds, Darkrai, Shaymin, Arceus, the Regi sanctuaries, Dialga/Palkia,
+  story on Fullmoon Island, Darkrai, Shaymin, Arceus, the Regi sanctuaries, Dialga/Palkia,
   Turnback Cave and the Griseous Orb are playable. Offline event parcels provide access.
   Rotom’s appliances, Gracidea, Plates, Battleground guests, weekend Barry and the stronger
   League teams are supported. See [legendary stories](docs/sinnoh-legends.md) and the
@@ -3772,13 +4278,16 @@ node tools/build-sinnoh.js <path to the Essentials project>
   (all of its share, or what's over the cap) goes, shared out evenly, to the
   party's Pokémon that can still gain Exp. Points ("The Exp. Share passed on the
   Exp. Points that couldn't be gained!"); with the Exp. Share off it's lost.
+  XD's Shadow Pokémon keep every Exp. Point they earn from the moment they're snagged,
+  passed-on ones included, and get them all when purified (Colosseum's keep theirs only
+  once under three bars of the heart gauge).
 - **Kanto's Trainers are stronger than FireRed's** (this game's own, `game/kanto-trainer-levels.js`): every Trainer
   from Brock on has their Pokémon's levels raised, by how far into the game they stand: +1 on Route 3, in Mt. Moon,
   on Route 4, in Cerulean and on Routes 24 and 25 (Misty); +2 on Routes 6, 9 and 11, in Vermilion and on the S.S.
   Anne (Lt. Surge); +3 on Route 10, in Rock Tunnel, Pokémon Tower, on Routes 7 and 8, in Celadon and the Rocket
   Hideout (Erika); +4 in Saffron and Silph Co. and on Routes 12 to 18 (Koga, Sabrina); +5 from Route 19 on, in
   Cinnabar, Giovanni's Gym, Victory Road and the Sevii Islands. Brock, Viridian Forest, the rival's first two
-  battles, and the Elite Four and the Champion (and their rematches) keep their levels. This game's own Kanto battles are raised the same way (Leaf in Pewter and
+  battles, and the Elite Four and the Champion (and their rematches) keep their levels. This game's own Kanto battles are raised the same way (Leaf in
   Vermilion, Red on the S.S. Anne, Jessie and James, Oak's Mega Evolution test, Silph Co.'s and Victory Road's
   Gary, Leaf on Route 22). Kanto's level caps are the raised aces': 14, 22, 26, 32, 47, 47, 52, 55.
 - **Level caps** (this game's own: the adventure goes region by region,
@@ -3823,12 +4332,11 @@ node tools/build-sinnoh.js <path to the Essentials project>
   Stench, White Smoke, Quick Feet and Infiltrator halve how often wild Pokémon
   appear, Illuminate, Arena Trap and No Guard double it. (Sticky Hold and
   Suction Cups would make fish bite more often, but every cast here bites.)
-  **Pickup**: after a battle, each of your Pokémon with Pickup that holds
-  nothing has a one-in-ten chance of picking up an item, by its level, from
-  this game's rendering of Scarlet and Violet's table (only its Lv. 1-10
-  row is checked against Serebii's; the rest are still to be checked) (Potions, Full Heals
-  and mushrooms low down; Nuggets, Max Elixirs, PP Ups and Rare Candies high
-  up: `Encounters.PICKUP`); it holds the item, and the game says so. Thief and
+  **Pickup** gives each empty-handed party Pokémon with the ability a 10%
+  chance to find and silently hold an item after a non-Safari battle you
+  didn't lose. The item depends on the Pokémon's level and follows
+  [Serebii's Scarlet and Violet Pickup table](https://www.serebii.net/scarletviolet/pickup.shtml)
+  for levels 1–100. Thief and
   Covet can take it, a Berry gets eaten, and caught, it keeps what it still
   holds. Knock one out and it drops what it was still holding, which goes in
   your Bag (this game's own: "The wild … dropped a …!"). The legendaries
@@ -3854,7 +4362,7 @@ node tools/build-sinnoh.js <path to the Essentials project>
   tiles (the D-pad and A, or tap / click them; B or tapping the tool switches
   it) with the Pickaxe (1 energy) or the wider Hammer (2 energy) to clear
   the rock (1-6 layers; no bedrock here: every tile can be dug) and uncover buried
-  treasures (2 up to mining level 10, 3 up to 20, then 4). The dig ends when every treasure is out (they go in your bag) or
+  treasures (2 up to mining level 10, 3 up to 20, 4 up to 39, then one more at each of levels 40, 60, 80 and 100: 8 at the top). The dig ends when every treasure is out (they go in your bag) or
   your energy runs out (40 at mining level 1, and 2 more each level: 238 at
   level 100). What a hit dug up is told under the board until the next hit.
   Every hit earns 1 mining XP and every treasure 10 more; the top of the
@@ -3866,9 +4374,9 @@ node tools/build-sinnoh.js <path to the Essentials project>
   Metal Coats, King's Rocks and Ice Stones at 25 (the Ice Stone at 20),
   Revives, Star Pieces and Oval Stones at 10, the vitamins (HP Up, Protein,
   Iron, Calcium, Zinc, Carbos) at 15, the evolution stones at 20,
-  every fossil at 30, some held items at 38 and 51, Bottle Caps at 40, Max
-  Revives and Rare Bones at 63, the Ability Patch at 70, Gold Bottle Caps at
-  80 and the plates at 100. Each fossil is only found in its own caves:
+  every fossil and PP Ups at 30, some held items at 38 and 51, the Ability
+  Capsule at 55, Bottle Caps at 60, Max Revives and Rare Bones at 63, the
+  Ability Patch at 70, and Gold Bottle Caps and the plates at 100. Each fossil is only found in its own caves:
   Kanto's (Helix, Dome, Old Amber) in Mt. Moon; later regions' fossils will
   Tools (SELECT, or B, changes tool): the Pickaxe; the Hammer from mining
   level 5 (the eight tiles round it too, 2 energy); the Bomb from level 10
@@ -4242,7 +4750,7 @@ wild Pokémon in p2's team puts them all out at once (`side.actives[0..4]`,
 does (`battle.doubles` and `battle.horde` are both true; requests have `format:
 "horde"`); targets are `1` to `5`, spread moves hit all five still standing
 (0.75x), no one has an ally, and the wild ones aren't replaced when they faint.
-A Ball with more than one left is refused with `Battle.MANY_TO_AIM`.
+Ball choices use the same one-based target slots as moves. A lone target is automatic.
 
 In the game, `BattleScreen.run({ format: "doubles", ... })` shows a double
 battle (the header of `ui/battle-screen.js` has the options for a tag partner
@@ -4268,8 +4776,7 @@ per targeted foe, Shadow Tag / Arena Trap / Magnet Pull from either foe, Friend
 Guard, Plus / Minus, Telepathy, Healer, Pursuit hitting a switching foe first at
 double power, Beat Up hitting once per healthy party member, Leech Seed healing
 whoever stands in the seeder's slot, Perish Song on everyone, Wish healing its
-slot, screens at 2/3 in doubles, wild doubles (a ball only once one wild
-Pokémon is left), and experience for every p1 Pokémon that was out while the
+slot, screens at 2/3 in doubles, wild doubles (one Ball per turn), and experience for every p1 Pokémon that was out while the
 fainted foe was.
 
 Doubles moves: Mat Block (on the user's first turn out its side is safe from
@@ -4306,11 +4813,14 @@ side picks the slot: the request's `forceSwitch` marks both, `switchCount` is
 1 and `open` names the default (slot a); `[null, { type: "switch", index }]`
 fills slot b.
 
-Not implemented (or approximated) in doubles: triple / rotation battles; a
-doubles Shift; Wide Guard, Pursuit-on-switch, Beat Up's party count and
-Acupressure in singles (left as they were, to keep singles unchanged:
-Acupressure still fails there); Gravity cancelling Fly / Bounce (only Sky Drop);
-Cherrim's Sunshine Form (Flower Gift's boost works, the forme doesn't change).
+Acupressure can raise one eligible stat of the user in singles. Pursuit
+intercepts a chosen switch at double power in both singles and doubles.
+Gravity grounds Pokémon using Fly, Bounce or Sky Drop and prevents new
+airborne attacks. Flower Gift changes Cherrim into Sunshine Form during
+effective sunlight. The battle screen uses separate normal and shiny front
+and back sprites for Sunshine Form and returns to Overcast when sunlight ends.
+
+Doubles Shift, Wide Guard in singles and Beat Up's party count remain incomplete.
 The spread multiplier counts the targets when the move starts (a protected or
 missed target still counts). Speed order is fixed at the start of the turn (Gen
 6).

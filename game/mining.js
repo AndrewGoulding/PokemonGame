@@ -1,7 +1,7 @@
 // Digging in a cave wall: Diamond and Pearl's Underground mining game.
 //
-// The wall is 13 x 10 tiles of rock, each 1-6 layers deep. Two to four
-// treasures are buried in it (Diamond and Pearl's bedrock, which can't be
+// The wall is 13 x 10 tiles of rock, each 1-6 layers deep. Two to eight
+// treasures are buried in it, more the higher your mining level (Diamond and Pearl's bedrock, which can't be
 // dug, is left out here). Each hit
 // takes layers off: the pickaxe 2 from the tile hit and 1 from the four
 // beside it; the hammer (from mining level 5) 2 from the tile and 1 from all
@@ -68,6 +68,7 @@
     ["heat-rock", 2, ["xxxx", "xxxx", "xxxx"], 51],
     ["icy-rock", 2, [".xx.", ".xxx", "xxxx", "xxxx"], 51],
     ["smooth-rock", 2, ["..xx", "xxxx", "xxxx", ".xxx"], 38],
+    ["odd-keystone", 2, ["xxxx", "xxxx", "xxxx", "xxxx"], 50],
     ["helix-fossil", 1, ["xxxx", "xxxx", "xxxx", "xxx."], 30],
     ["dome-fossil", 1, [".xxxx", "xxxxx", "xxxxx"], 30],
     ["old-amber", 1, [".xxx", "xxxx", "xxxx", "xxx."], 30],
@@ -75,8 +76,10 @@
     ["claw-fossil", 1, ["xxxxx", "xxxxx", "xxxxx", "xxxx."], 30],
     ["skull-fossil", 1, ["xxxx", "xxxx", "xxxx", "xxxx"], 30],
     ["armor-fossil", 1, ["xxxxx", "xxxxx", "xxxxx", "xxxxx"], 30],
-    ["bottle-cap", 2, ["xxx", "xxx", "xxx"], 40],
-    ["gold-bottle-cap", 0.5, ["xxx", "xxx", "xxx"], 80],
+    ["bottle-cap", 2, ["xxx", "xxx", "xxx"], 60],
+    ["gold-bottle-cap", 0.5, ["xxx", "xxx", "xxx"], 100],
+    ["pp-up", 2, ["xx", "xx", "xx"], 30],
+    ["ability-capsule", 1, ["xxxx", "xxxx"], 55],
     ["ability-patch", 0.5, ["xxxx", "xxxx"], 70]
   ].concat(["hp-up", "protein", "iron", "calcium", "zinc", "carbos"].map((v) => [v, 2, ["xx", "xx", "xx"], 15])).concat(["flame", "splash", "zap", "meadow", "icicle", "fist", "toxic", "earth", "sky", "mind", "insect",
     "stone", "spooky", "draco", "dread", "iron"].map((p) => [p + "-plate", 0.5, ["xxxx", "xxxx", "xxxx"], 100]));
@@ -106,7 +109,11 @@
   };
   const inCave = (map, caves) => caves.some((c) => String(map || "").startsWith(c + "_"));
   // What can be buried at level `lv` in map `map`.
-  const available = (lv, map) => TREASURES.filter((t) => t[3] <= lv && (!FOSSIL_CAVES[t[0]] || inCave(map, FOSSIL_CAVES[t[0]])));
+  // Only these Sinnoh floors support cave mining. MtCoronet_6 is outdoors.
+  const coronetFloors = new Set(["MtCoronet", "MtCoronet_2", "MtCoronet_3", "MtCoronet_4", "MtCoronet_5", "MtCoronet_7"]);
+  const available = (lv, map) => TREASURES.filter((t) => t[3] <= lv &&
+    (t[0] !== "odd-keystone" || coronetFloors.has(map)) &&
+    (!FOSSIL_CAVES[t[0]] || inCave(map, FOSSIL_CAVES[t[0]])));
 
   // Bedrock: shapes that can't be dug.
   const BEDROCK = [["xx", "xx"], ["xxx"], ["x", "x", "x"], ["xxx", ".x."], ["xx.", ".xx"], ["xxxx"]];
@@ -138,6 +145,9 @@
     return null;
   }
 
+  // How many treasures a wall holds: 2 up to mining level 10, 3 up to 20, 4 up to 39, then one more at each
+  // of levels 40, 60, 80 and 100 (8 at the top).
+  const maxTreasures = (lv) => { lv = lv || 1; return lv <= 10 ? 2 : lv <= 20 ? 3 : lv < 40 ? 4 : Math.min(8, 3 + Math.floor(lv / 20)); };
   // A wall to dig at mining level `lv` (1 if left out), in map `map`.
   function create(rng, lv, map, opts) {
     opts = opts || {};
@@ -153,7 +163,7 @@
     }
     const taken = [];
     const treasures = [];
-    const count = opts.count != null ? opts.count : (lv || 1) <= 10 ? 2 : (lv || 1) <= 20 ? 3 : 4;   // more to find as you level up
+    const count = opts.count != null ? opts.count : maxTreasures(lv);   // more to find as you level up
     for (let i = 0; i < count; i++) {
       const [item, , shape] = pickTreasure(rng, lv, map, opts.pool);
       const at = place(shape, taken, rng);
@@ -217,5 +227,5 @@
   const found = (dig) => dig.treasures.filter((t) => t.found).map((t) => t.item);
 
   window.Mining = { WIDTH, HEIGHT, ENERGY_COST, TOOLS, XP_PER_HIT, XP_PER_TREASURE, TREASURES, LEVELS, MAX_LEVEL, FOSSIL_CAVES,
-    maxEnergy, level, toNext, progress, available, create, hit, survey, tools, found };
+    maxEnergy, maxTreasures, level, toNext, progress, available, create, hit, survey, tools, found };
 })();

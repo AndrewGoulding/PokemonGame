@@ -9,7 +9,7 @@
 //   F.look(map)    // { sprite, width, height, frames, offsetX } for Overworld's ctx.follower, or null
 //   await F.talk() // A facing it: its cry and a line for its mood (and sometimes an item it found)
 //
-// Where: everywhere, Kanto too (this game's), unless the Option screen's
+// Followers stay out of Duel Monsters. Elsewhere they follow unless the
 // FOLLOWER is OFF (GameOptions' follower: 0 ON, 1 OFF). Johto's maps have
 // HGSS's follow modes (src/data/map_headers.h: none, not the tall ones, or
 // all; the tall ones, Lugia, Steelix and the like, don't follow you indoors);
@@ -50,7 +50,7 @@
     // May it come along on `map`?
     function allowed(map, name, r) {
       const m = window.WORLD_MAPS[map];
-      if (!m) return false;
+      if (!m || m.realm === "yugioh" || m.realm === "kamurocho") return false;
       if(window.SinnohLeisure && SinnohLeisure.lead(env.player()) && map===SinnohLeisure.data().amity.map)return true;
       const opt = window.GameOptions ? window.GameOptions.get().follower | 0 : 0;
       if (opt === 1) return false;
@@ -59,18 +59,18 @@
       return mode === 2 || (mode === 1 && !has("tall", name));
     }
 
-    function look(map) {
-      const r = lead();
+    function look(map,member) {
+      const r = member || lead();
       const name = r && sheet(r);
-      if (!name || !allowed(map, name, r)) return null;
+      if (!name || (!member && !allowed(map, name, r))) return null;
       const size = has("big", name) ? 64 : 32;
       return { sprite: "follow/" + name, width: size, height: size, frames: 9, offsetX: (16 - size) / 2, species: r.species };
     }
 
     // ---------- Talking to it ----------
     const pick = (list) => list[Math.floor(Math.random() * list.length)];
-    async function talk() {
-      const r = lead();
+    async function talk(member) {
+      const r = member || lead();
       if (!r) return;
       const L = DATA().lines, p = env.player(), here = env.here();
       const name = window.Party ? window.Party.displayName(r) : r.species;

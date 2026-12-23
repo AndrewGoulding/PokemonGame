@@ -1,0 +1,28 @@
+// Stable IDs keep scores in saves even on devices without the corresponding audio.
+window.KARAOKE_RECORDINGS = [
+  ["judgement-kiryu","Judgement · Kiryu","Judgement kiryu vocal"],
+  ["judgement-nishiki","Judgement · Nishiki","Judgement nishiki vocal"],
+  ["judgement-band","Judgement · Instrumental","Judgement instrumental"],
+  ["judgement-preview","Judgement · Preview","Judgement preview vocal"],
+  ["baka","Baka Mitai · Kiwami","Bakamitai vocal only","Bakamitai kiwami Instrumental"],
+  ["baka-band","Baka Mitai · Instrumental","Bakamitai kiwami Instrumental"],
+  ["baka-preview","Baka Mitai · Preview","Bakamitai kiwami preview"],
+  ["cinderella","24-hour Cinderella · Backing vocals","24 hr cinderalla - vocal - backing vo","24 hr cinderella instumental"],
+  ["cinderella-solo","24-hour Cinderella","24 hr cinderella - vocal - no backing","24 hr cinderella instumental"],
+  ["cinderella-band","24-hour Cinderella · Instrumental","24 hr cinderella instumental"],
+  ["cinderella-preview","24-hour Cinderella · Preview","24 hr cinderella preview"],
+  ["sunshine","1 2 Sunshine","1 2 Sunshine vocal"],
+  ["sunshine-2","1 2 Sunshine · Take 2","1 2 Sunshine vocal 2"],
+  ["sunshine-3","1 2 Sunshine · Take 3","1 2 Sunshine vocal 3"],
+  ["sunshine-band","1 2 Sunshine · Instrumental","1 2 Sunshine instrumental"],
+  ["sunshine-preview","1 2 Sunshine · Preview","1 2 Sunshine preview"],
+  ["mermaid","Heartbreak Mermaid","Heartbreak Mermaid vocal"],
+  ["mermaid-band","Heartbreak Mermaid · Instrumental","Heartbreak Mermaid instrumental"],
+  ["mermaid-preview","Heartbreak Mermaid · Preview","Heartbreak Mermaid preview"],
+  ["rouge","Rouge of Love","Rouge of love vocal"],
+  ["rouge-band","Rouge of Love · Instrumental","Rouge of love instrumental"],
+  ["rouge-preview","Rouge of Love · Preview","Rouge of love preview"],
+  ["bgm152","BGM 152","bgm_00000152"],
+  ["bgm153","BGM 153","bgm_00000153"],
+  ["untitled","Untitled · null.mp3","null"]
+].map(([id,title,...files])=>({id,title,files}));

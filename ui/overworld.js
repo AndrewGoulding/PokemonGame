@@ -31,6 +31,7 @@
 //        hiddenItem(hidden) -> bool (not found yet), canRun() -> bool,
 //        onWarp(from, to) when you go through a door, cave or stairs,
 //        canSurf() -> bool, strength() -> bool (boulders can be pushed),
+//        boulderPushed(map, def) (a boulder was pushed: the Medal Rally counts Unova's),
 //        boulderFell(def) (pushed into a hole), boulderSwitch(map, x, y) (pushed onto a floor switch;
 //        may return an event to finish with, once you're standing still), weather(map) (overrides the map's),
 //        onAvatar(mode) when you get on or off the Bicycle or the water,
@@ -85,7 +86,8 @@
       const img = new Image();
       // Settles once, loaded or not, however many maps wait on it.
       img.loaded = new Promise((r) => { img.onload = img.onerror = r; });
-      img.src = src;
+      img.src = window.CHARACTER_SOURCES?.[src] || src;
+      img.spritePath = src;
       images[src] = img;
     }
     return images[src];
@@ -94,7 +96,7 @@
   // (A map made from another's pictures, the Battle Tower from the Trainer
   // Tower's lobby: WORLD_MAPS[..].image names whose to draw.)
   const mapImage = (name, part) => { const m = World.map(name); return image("assets/world/maps/" + ((m && m.image) || name) + (part ? "-" + part : "") + ".png"); };
-  const spriteImage = (name) => image("assets/world/sprites/" + name + ".png");
+  const spriteImage = (name) => {const pic=image("assets/world/sprites/" + name + (name.startsWith("paldea/") ? ".svg" : ".png"));return name.startsWith("player_custom")&&window.CharacterStyle?CharacterStyle.render(pic,ctx?.player):pic;};
 
   // FireRed's tile animations (TilesetAnim_General): a counter of frames
   // (60 a second) going round 640; the sand's water edge takes its next frame
@@ -167,14 +169,34 @@
   function drawMetatiles(name, x0, y0, top) {
     const list = ctx && ctx.metatiles ? ctx.metatiles(name) : null;
     if (list && list.length) {
-      const img = mapImage(name, top ? "mt-top" : "mt");
-      if (ready(img)) for (const [x, y, n] of list) g.drawImage(img, (n % 16) * 16, Math.floor(n / 16) * 16, 16, 16, x0 + x * TILE, y0 + y * TILE, 16, 16);
+      // Weather events share the existing Meteor Falls entrance artwork.
+      if (!top) for (const [x,y,label] of list) {
+        if (typeof label !== "string") continue;
+        const dx = x0+x*TILE, dy = y0+y*TILE;
+        if (label.includes("CaveEntrance")) {
+          const cave = mapImage("Route114");
+          if (ready(cave)) g.drawImage(cave,8*TILE,(label.endsWith("_Top") ? 62 : 63)*TILE,TILE,TILE,dx,dy,TILE,TILE);
+        } else {
+          g.save();
+          g.fillStyle = label.includes("Deep") ? "#103578dc" : "#1467b050";
+          g.fillRect(dx,dy,TILE,TILE);
+          g.fillStyle = "#b5faff";
+          for (let i=0;i<3;i++) g.fillRect(dx+(i*5+Math.floor(performance.now()/180))%12,dy+2+i*5,4,1);
+          g.restore();
+        }
+      }
+      const img = list.some(t => typeof t[2] === "number") && mapImage(name, top ? "mt-top" : "mt");
+      if (img && ready(img)) for (const [x, y, n] of list) if (typeof n === "number") g.drawImage(img, (n % 16) * 16, Math.floor(n / 16) * 16, 16, 16, x0 + x * TILE, y0 + y * TILE, 16, 16);
     }
     // (Decorations put out in a secret base: the base's kind's tiles, a sheet each: ctx.decor(map) -> [[x, y, n]].)
     const m = World.map(name), deco = ctx && ctx.decor && m && m.decorSheet ? ctx.decor(name) : null;
     if (deco && deco.length) {
-      const img = mapImage("_decor_" + m.decorSheet, top ? "mt-top" : "mt");
-      if (ready(img)) for (const [x, y, n] of deco) g.drawImage(img, (n % 16) * 16, Math.floor(n / 16) * 16, 16, 16, x0 + x * TILE, y0 + y * TILE, 16, 16);
+      // (Omega Ruby and Alpha Sapphire's own, n from 4096: one sheet for every kind of base, drawn below the people.)
+      const img = mapImage("_decor_" + m.decorSheet, top ? "mt-top" : "mt"), oras = top ? null : mapImage("_decor_oras", "mt");
+      for (const [x, y, n] of deco) {
+        const from = n >= 4096 ? oras : img, k = n >= 4096 ? n - 4096 : n;
+        if (from && ready(from)) g.drawImage(from, (k % 16) * 16, Math.floor(k / 16) * 16, 16, 16, x0 + x * TILE, y0 + y * TILE, 16, 16);
+      }
     }
   }
 
@@ -184,7 +206,7 @@
     if (m.top) list.push(mapImage(name, "top"));
     if (m.anim) list.push(mapImage(name, "anim"));
     if (m.mt) list.push(mapImage(name, "mt"), mapImage(name, "mt-top"));
-    if (m.decorSheet) list.push(mapImage("_decor_" + m.decorSheet, "mt"), mapImage("_decor_" + m.decorSheet, "mt-top"));
+    if (m.decorSheet) list.push(mapImage("_decor_" + m.decorSheet, "mt"), mapImage("_decor_" + m.decorSheet, "mt-top"), mapImage("_decor_oras", "mt"));
     for (const p of Object.keys(m.patches || {})) list.push(mapImage(name, "patch-" + p), ...(m.patches[p].anim ? [mapImage(name, "patch-" + p + "-anim")] : []));
     for (const c of m.connections) if (c.map && World.map(c.map)) list.push(mapImage(c.map), ...(World.map(c.map).top ? [mapImage(c.map, "top")] : []));
     for (const p of m.people) { list.push(spriteImage(p.sprite)); if (p.alt) list.push(spriteImage(p.alt.sprite)); }
@@ -210,7 +232,7 @@
   let runOn = false;
   // FireRed's encounter state from step to step (World.stepEncounter).
   const wildState = { steps: 0, buff: 0, prev: null };
-  let pressedA = false, pressedMenu = false, pressedSelect = false;
+  let pressedA = false, pressedMenu = false, pressedSelect = false, pressedNav = false;
   let ignoreInputUntil = 0;
 
   const KEY_DIRS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
@@ -222,6 +244,7 @@
     if (performance.now() < ignoreInputUntil || e.repeat) return;
     if (["z", "Z", " ", "Enter"].includes(e.key)) { pressedA = true; e.preventDefault(); }
     if (["Escape", "m", "M", "Start"].includes(e.key)) { pressedMenu = true; e.preventDefault(); }
+    if ((e.key === "r" || e.key === "R") && ctx.player.flags.dexNavRegistered) { pressedNav = true; e.preventDefault(); }
     if (e.key === "Select") { pressedSelect = true; e.preventDefault(); }
   });
   document.addEventListener("keyup", (e) => { if (KEY_DIRS[e.key]) held.delete(KEY_DIRS[e.key]); });
@@ -275,7 +298,9 @@
     }).filter(Boolean).map((def) => ({
       def, x: def.x, y: def.y, ox: def.x, oy: def.y, move: null,
       facing: (/^face_(up|down|left|right)/.exec(def.movement || "") || [, "down"])[1],
-      timer: 60 + Math.floor(Math.random() * 120)
+      // (Those who roam, the Three Island biker riding up and down and the like, set off as you arrive, a few at a
+      // time; those who stand and look about wait a moment first.)
+      timer: /^(wander_|walk_)/.test(def.movement || "") ? 1 + Math.floor(Math.random() * 12) : 60 + Math.floor(Math.random() * 120)
     }));
     // The people on the maps joined to this one, standing where they are (a
     // cut tree at the edge of the next route is there before you cross):
@@ -308,6 +333,7 @@
     (!p.move && p.y === y && Math.abs(p.x - x) === 1 && WIDE_BLOCKERS.has(p.def.sprite)) ||
     (!p.move && TRUCKS.has(p.def.sprite) && Math.abs(p.x - x) <= 1 && y <= p.y && y >= p.y - 2));
   // A sprite wider than a tile is centred on its tile, as FireRed's are.
+  const flipProfile = (def, facing) => facing === (def.profileRight ? "left" : "right");
   const spriteDx = (def) => (def.offsetX != null ? def.offsetX : def.width > 16 ? (16 - def.width) / 2 : 0);
   const occupiedForPlayer = (mapName, x, y) => (mapName === me.map ? !!personAt(x, y)
     : neighbours.some((n) => n.map === mapName && n.x === x && n.y === y));
@@ -355,6 +381,50 @@
     return first;
   }
 
+  function spawnPatrol() {
+    if (people.some(p => p.def.gang)) return;
+    const K = KamurochoStreets;
+    const paths = K.routes(me.x, me.y, 5, (x,y) => personAt(x,y) || followerAt(x,y));
+    const spots = [...paths.values()].filter(t => t.distance >= 2 && Math.abs(t.y-me.y) <= 3);
+    const gang = K.opponents(UltimaxParty.roster(ctx.player)).slice(0, spots.length);
+    for (const [i, foe] of gang.entries()) {
+      const far = spots.filter(t => t.distance >= 4);
+      const visible = far.filter(t => Math.abs(t.x-me.x) >= 3);
+      const pool = visible.length ? visible : far.length ? far : spots;
+      const pos = pool[Math.floor(Math.random()*pool.length)];
+      spots.splice(spots.indexOf(pos), 1);
+      const sprite = "kmr_" + (foe.name === "Punk" ? "grunt_purple" : foe.name.toLowerCase());
+      spriteImage(sprite);
+      addObject("street-"+i, pos, {sprite, gang, width:16, height:32, frames:9, profileRight:true});
+      Object.assign(people.at(-1), {timer:30, emote:{mark:"!"}});
+    }
+  }
+  function endPatrol(fight) {
+    people = people.filter(p => !p.def.gang);
+    ctx.player.realms.streetGrace = KamurochoStreets.grace;
+    if (fight) finish({type:"street-fight", foes:fight});
+  }
+  function chase(p) {
+    const K = KamurochoStreets;
+    const distance = a => Math.abs(a.x-me.x)+Math.abs(a.y-me.y);
+    if (K.safeTile(me.x,me.y) || !people.some(a => a.def.gang && distance(a)<=12)) return endPatrol();
+    if (--p.timer > 0) return;
+    p.emote = null;
+    if (distance(p) === 1) {
+      if (!me.move) endPatrol(p.def.gang);
+      return;
+    }
+    const paths = K.routes(me.x, me.y, 16, (x,y) => {
+      const other = personAt(x,y);
+      return (other && other !== p) || followerAt(x,y) || (me.move && me.move.tx===x && me.move.ty===y);
+    });
+    const next = paths.get(p.x+","+p.y);
+    if (!next?.facing) { p.timer = 10; return; }
+    p.facing = next.facing;
+    const [dx,dy] = World.DIRS[p.facing];
+    p.move = {tx:p.x+dx, ty:p.y+dy, t:0, speed:1.25};
+  }
+
   function updatePerson(p) {
     if (p.move) {
       p.move.t += p.move.speed || WALK_SPEED;
@@ -385,6 +455,10 @@
     }
     // Nobody wanders or looks around while you're talking or a scene plays
     // (FireRed's lock), so whoever you talk to keeps facing you.
+    if (p.def.gang) {
+      if (!scene && !paused && resolveExplore && people.includes(p)) chase(p);
+      return;
+    }
     if (scene || paused || --p.timer > 0) return;
     // Trees, rocks and item balls never turn (FireRed's inanimate objects;
     // turning would show a cut tree's other frames).
@@ -548,6 +622,7 @@
     b.move = { tx: r.x, ty: r.y, t: 0, speed: WALK_SPEED };
     b.facing = dir;
     if (window.GameAudio) window.GameAudio.se("se_m_strength");
+    if (ctx.boulderPushed) ctx.boulderPushed(me.map, b.def);
     return true;
   }
 
@@ -650,6 +725,7 @@
     if (mv.inPlace) return finishHopInPlace();
     if (mv.dismount) setAvatar((ctx.landAvatar && ctx.landAvatar()) || "walk");
     const changedMap = mv.tmap !== me.map, from = me.map;
+    const previousStreet = streetName(me);
     leaveTracks(from, me.x, me.y, mv);
     me.map = mv.tmap; me.x = mv.tx; me.y = mv.ty;
     if (changedMap) {
@@ -657,6 +733,8 @@
       checkAvatar(); checkLight();
       loadPeople(); preloadMap(me.map); hint();
       if (!mv.warp && areaOf(from) !== areaOf(me.map)) showAreaName(me.map);
+    } else if (!mv.warp && previousStreet && streetName(me) !== previousStreet) {
+      showAreaName(me.map);
     }
     savePosition();
     if (mv.warp) { me.spinDir = null; warpTo(mv.warp); return; }
@@ -690,6 +768,7 @@
     }
     // Each step (e.g. a Repel counting down) may have something to say.
     const said = ctx.onStep && ctx.onStep();
+    if (said?.type === "street-patrol") return spawnPatrol();
     if (said) return finish(said);
     const wild = World.stepEncounter(wildState, me.map, me.x, me.y, {
       allow: ctx.allowWild, adjust: ctx.adjustWild, repel: !!(ctx.player && ctx.player.repelSteps > 0), lure: !!(ctx.player && ctx.player.lureSteps > 0),
@@ -829,23 +908,37 @@
   // through it, and it steps past you). A facing it talks to it
   // ({ type: "follower" }); in a scene it keeps up with your steps.
   const pal = { def: null, x: 0, y: 0, facing: "down", move: null, parity: 0, hop: 0, away: false, hidden: false };
-  function followerLook() { pal.def = ctx && ctx.follower ? ctx.follower(me.map) : null; }
-  function tuckFollower() { pal.x = me.x; pal.y = me.y; pal.facing = me.facing; pal.move = null; }
-  const followerShown = () => !!pal.def && !pal.hidden && !pal.away && me.avatar === "walk" && !me.hidden && !fly && !me.lift &&
-    (!!pal.move || pal.x !== me.x || pal.y !== me.y);
-  const followerAt = (x, y) => followerShown() && ((pal.x === x && pal.y === y) || (pal.move && pal.move.fx === x && pal.move.fy === y));
-  // The player sets off from (me.x, me.y): it steps onto that tile, as fast
-  // as you go (two tiles: a hop, after you over a ledge).
-  function followerStep() {
-    if (!pal.def || me.avatar !== "walk") { pal.away = true; return; }
-    if (scene && pal.scripted) return;   // (a scene has it walking on its own)
-    const dx = me.x - pal.x, dy = me.y - pal.y, n = Math.abs(dx) + Math.abs(dy);
-    if (n === 0) return;
-    if (n > 2 || (dx && dy)) { tuckFollower(); return; }
-    pal.facing = dx > 0 ? "right" : dx < 0 ? "left" : dy > 0 ? "down" : "up";
-    const mv = me.move || { speed: WALK_SPEED, dist: TILE };
-    pal.move = { fx: pal.x, fy: pal.y, t: 0, dist: n * TILE, speed: mv.speed * (n * TILE) / (mv.dist || TILE), hop: n === 2 };
-    pal.x = me.x; pal.y = me.y; pal.parity ^= 1;
+  // Keep the lead follower object stable for scripted scenes. Extra
+  // companions use the same movement and rendering as the lead.
+  let trail=[pal];
+  function followerLook(){
+    const look=ctx?.follower?.(me.map);
+    const defs=Array.isArray(look)?look:[look];
+    pal.def=defs[0]||null;
+    trail=[pal,...defs.slice(1).map((def,i)=>({
+      ...(trail[i+1]||{x:me.x,y:me.y,facing:me.facing,move:null,parity:0,hop:0}),def
+    }))];
+  }
+  function tuckFollower(){
+    for(const f of trail)Object.assign(f,{x:me.x,y:me.y,facing:me.facing,move:null});
+  }
+  const followerShown = (f=pal) => !!f.def && !pal.hidden && !pal.away && me.avatar === "walk" && !me.hidden && !fly && !me.lift &&
+    (!!f.move || f.x !== me.x || f.y !== me.y);
+  const followerAt = (x,y) => trail.some(f=>followerShown(f)&&((f.x===x&&f.y===y)||(f.move&&f.move.fx===x&&f.move.fy===y)));
+  function followerStep(){
+    if(!pal.def||me.avatar!=="walk"){pal.away=true;return;}
+    if(scene&&pal.scripted)return;
+    const mv=me.move||{speed:WALK_SPEED,dist:TILE};
+    // Move tail first, so each member targets the preceding member's old tile.
+    for(let i=trail.length-1;i>=0;i--){
+      const f=trail[i],target=i?trail[i-1]:me;
+      const dx=target.x-f.x,dy=target.y-f.y,n=Math.abs(dx)+Math.abs(dy);
+      if(!n)continue;
+      if(n>2||(dx&&dy)){tuckFollower();return;}
+      f.facing=dx>0?"right":dx<0?"left":dy>0?"down":"up";
+      f.move={fx:f.x,fy:f.y,t:0,dist:n*TILE,speed:mv.speed*n*TILE/(mv.dist||TILE),hop:n===2};
+      f.x=target.x;f.y=target.y;f.parity^=1;
+    }
   }
   // Out of a door with you: it comes out beside you, on your left (or your
   // right, if that's blocked), not in the doorway. (Out of it diagonally, as
@@ -870,13 +963,13 @@
   }
   function updateFollower() {
     if (pal.hop > 0) pal.hop--;
-    if (pal.move && (pal.move.t += pal.move.speed) >= pal.move.dist) pal.move = null;
+    for(const f of trail)if(f.move&&(f.move.t+=f.move.speed)>=f.move.dist)f.move=null;
     // (Back on foot, standing still: it's out again, behind you.)
     if (!me.move && (me.avatar !== "walk" || pal.away)) { tuckFollower(); pal.away = me.avatar !== "walk"; }
   }
   const FOLLOWER_HOP = 16;
-  function followerSprite(camX, camY, shade) {
-    if (!followerShown()) return null;
+  function followerSprite(camX, camY, shade, pal) {
+    if (!followerShown(pal)) return null;
     let x = pal.x * TILE, y = pal.y * TILE, lift = pal.hop > 0 ? -JUMP_Y_LOW[FOLLOWER_HOP - pal.hop] : 0;
     if (pal.move) {
       const k = Math.min(1, pal.move.t / pal.move.dist);
@@ -891,15 +984,16 @@
     const sunk = !pal.move && !lift ? sunkAt(me.map, pal.x, pal.y) : 0;
     const ff = frameFor(pal.facing, walking, pal.parity, d.frames);
     return { y, over, draw: () => { if (shade) g.filter = SHADE; drawSprite(d.sprite, d.width, d.height, ff,
-      pal.facing === "right", x - camX + spriteDx(d), y - camY - lift, sunk); g.filter = "none"; },
-      refl: () => !lift && drawReflection(d.sprite, d.width, d.height, ff, pal.facing === "right", x - camX + spriteDx(d), y - camY,
+      flipProfile(d,pal.facing), x - camX + spriteDx(d), y - camY - lift, sunk); g.filter = "none"; },
+      refl: () => !lift && drawReflection(d.sprite, d.width, d.height, ff, flipProfile(d,pal.facing), x - camX + spriteDx(d), y - camY,
         [[pal.x, pal.y]].concat(pal.move ? [[pal.move.fx, pal.move.fy]] : []), camX, camY) };
   }
   // (A facing it: it turns to you.)
   function followerAhead(dx, dy) {
-    if (!followerShown() || pal.move || pal.x !== me.x + dx || pal.y !== me.y + dy) return false;
-    pal.facing = World.OPPOSITE[me.facing];
-    return true;
+    const f=trail.find(f=>followerShown(f)&&!f.move&&f.x===me.x+dx&&f.y===me.y+dy);
+    if(!f)return null;
+    f.facing=World.OPPOSITE[me.facing];
+    return f.def;
   }
   // For the game and HGSS's scripts (WaitFollowingPokemonMovement, GetPersonCoords on it).
   const followerApi = {
@@ -1114,13 +1208,15 @@
 
   function interact() {
     const [dx, dy] = World.DIRS[me.facing];
-    if (followerAhead(dx, dy)) return finish({ type: "follower", map: me.map });
+    const companion=followerAhead(dx,dy);
+    if(companion)return finish({type:"follower",map:me.map,look:companion});
     let tx = me.x + dx, ty = me.y + dy;
     // Talk across counters.
     if (World.blockAt(me.map, tx, ty).behavior === World.MB.COUNTER) { tx += dx; ty += dy; }
     const person = personAt(tx, ty);
     if (person && !person.move) {
       if (!person.def.inanimate) person.facing = World.OPPOSITE[me.facing];
+      if (person.def.gang) return endPatrol(person.def.gang);
       person.timer = 180;
       if (ctx.special && ctx.special(person.def.script)) return finish({ type: "talk", person: person.def, map: me.map });
       if (person.def.text) read(person.def.text);
@@ -1636,6 +1732,7 @@
     if (paused || !resolveExplore) return;
     if (pendingEvent) { const ev = pendingEvent; pendingEvent = null; return finish(ev); }
     if (pressedMenu) { pressedMenu = false; return finish({ type: "menu" }); }
+    if (pressedNav) return finish({ type:"dexnav" });
     if (pressedSelect) { pressedSelect = false; return finish({ type: "select" }); }
     if (pressedA) { pressedA = false; return interact(); }
     const dir = heldDir();
@@ -1697,6 +1794,8 @@
   // and 15, a bridge, leaves it as it was).
   const OVER_TOP = [0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0];
   function overTop(a, map, x, y, tmap, tx, ty) {
+    const dest = World.map(tmap);
+    if (dest?.overTop) return !!dest.overTop[ty * dest.width + tx];
     if (a.elev == null) a.elev = 3;
     const prev = World.blockAt(map, x, y).elevation, cur = World.blockAt(tmap, tx, ty).elevation;
     if (cur !== 15 && prev !== 15 && cur !== 0) a.elev = cur;
@@ -1931,6 +2030,7 @@
   let popup = null;   // { canvas, pos 0-24, state "in" | "hold" | "out", t, next }
   function areaName(mapName) {
     const T = window.TOWN_MAP || {}, m = World.map(mapName) || {};
+    if (m.realm === "hub" || m.realm === "yugioh" || m.realm === "kamurocho") return m.title;
     const sec = (T.mapSections || {})[mapName];
     // (The S.S. Anne: "S.S. Anne Exterior" on the dock, "S.S. Anne" in every room.)
     if (sec === "S_S_ANNE") return mapName === "SSAnne_Exterior" ? "S.S. Anne Exterior" : "S.S. Anne";
@@ -1944,17 +2044,21 @@
   const areaOf = (mapName) => ((window.TOWN_MAP || {}).mapSections || {})[mapName] || areaName(mapName);
   function popupCanvas(name, mapName) {
     const m = World.map(mapName) || {};
-    const W = !m.floor ? 112 : m.floor !== 127 ? 152 : 176;
     const s = window.GbaMenus.Surface(), pal = window.GBA_MENUS.palettes.std3;
+    const tw = s.textWidth(name);
+    const W = m.realm === "kamurocho" ? Math.min(224, Math.max(112, Math.ceil((tw + 8) / 8) * 8))
+      : !m.floor ? 112 : m.floor !== 127 ? 152 : 176;
     s.frame("std", pal, 1, 1, W / 8, 2);
     s.fill(8, 8, W, 16, [255, 255, 255]);
-    const tw = s.textWidth(name);
     s.text(name, 8 + Math.floor((W - tw) / 2), 10, [98, 98, 98], [213, 213, 205]);
     return s.canvas();
   }
-  function showAreaName(mapName) {
+  function streetName(loc) {
+    return loc.map === "Kamurocho" ? KAMUROCHO.streetAt(loc.x, loc.y) : null;
+  }
+  function showAreaName(mapName, loc = me) {
     mapName = mapName || me.map;
-    const name = areaName(mapName);
+    const name = (mapName === loc.map && streetName(loc)) || areaName(mapName);
     if (popup) { popup.next = [name, mapName]; popup.state = "out"; return; }
     popup = { canvas: popupCanvas(name, mapName), pos: 0, state: "in", t: 0, next: null };
   }
@@ -1991,7 +2095,8 @@
       if (me.move.bikeHop) hop = -JUMP_Y_LOW[Math.min(15, Math.floor(t))];
       else if (me.move.jump || me.move.dismount || me.move.hop) hop = Math.sin((t / me.move.dist) * Math.PI) * (me.move.jump ? 10 : 6);
     }
-    const camX = px - PLAYER_X + panX, camY = py - PLAYER_Y + panY;
+    const camX = (m.fixedCamera ? (m.width * TILE - VIEW_W) / 2 : px - PLAYER_X) + panX;
+    const camY = (m.fixedCamera ? (m.height * TILE - VIEW_H) / 2 : py - PLAYER_Y) + panY;
 
     g.fillStyle = "#000";
     g.fillRect(0, 0, VIEW_W, VIEW_H);
@@ -2040,7 +2145,15 @@
       const over = overTop(p, me.map, p.x, p.y, me.map, p.move ? p.move.tx : p.x, p.move ? p.move.ty : p.y);
       const sunk = !p.move && !p.def.inanimate ? sunkAt(me.map, p.x, p.y) : 0;
       // (Something on the floor, as the Ruins of Alph's stone panels: under everyone, offsetY down.)
-      const pf = p.def.frame != null ? p.def.frame : frameFor(p.facing, walking, (p.x + p.y) & 1, p.def.frames), pflip = p.facing === "right" && p.def.frame == null;
+      // A prone actor lies along the ground at the same tile anchor.
+      if (p.def.prone) return { y, over, draw: () => {
+        g.save();
+        g.translate(Math.round(x - camX + TILE / 2), Math.round(y - camY + TILE / 2));
+        g.rotate(-Math.PI / 2);
+        drawSprite(p.def.sprite, p.def.width, p.def.height, 0, false, -p.def.width / 2, p.def.height / 2 - TILE);
+        g.restore();
+      }};
+      const pf = p.def.frame != null ? p.def.frame : frameFor(p.facing, walking, (p.x + p.y) & 1, p.def.frames), pflip = flipProfile(p.def,p.facing) && p.def.frame == null;
       return { y: p.def.underfoot ? -Infinity : y, over, draw: () => { if (shade) g.filter = SHADE; drawSprite(p.def.sprite, p.def.width, p.def.height,
         pf, pflip, x - camX + spriteDx(p.def), y - camY + (p.def.offsetY || 0), sunk); g.filter = "none"; },
         refl: () => drawReflection(p.def.sprite, p.def.width, p.def.height, pf, pflip, x - camX + spriteDx(p.def), y - camY + (p.def.offsetY || 0),
@@ -2052,8 +2165,10 @@
       sprites.push({ y, over: !!OVER_TOP[World.blockAt(n.map, n.x, n.y).elevation], draw: () => drawSprite(n.def.sprite, n.def.width, n.def.height,
         n.def.frame != null ? n.def.frame : frameFor(n.facing, false, 0, n.def.frames), n.facing === "right" && n.def.frame == null, x - camX + spriteDx(n.def), y - camY) });
     }
-    const fol = followerSprite(camX, camY, shade);
-    if (fol) sprites.push(fol);   // (before you: behind you, level with you)
+    for(let i=trail.length-1;i>=0;i--){
+      const fol=followerSprite(camX,camY,shade,trail[i]);
+      if(fol)sprites.push(fol);
+    }
     if (me.emote) emotes.push([me.emote, px - camX, py - camY - 16]);
     const look = "player_" + (ctx.player.look || "custom");
     let sheet = look, frame;
@@ -2140,6 +2255,15 @@
     sprites.filter((s) => s.over).forEach((s) => s.draw());
     drawDarkness(px - camX, py - camY, camX, camY);
     if (WX) WX.draw(weatherKind);
+    if (ctx.drawTracker) {
+      const casting=rod && (rod.loop || (rod.hold && rod.anim===ROD_ANIMS.out));
+      let cast=null;
+      if(casting){
+        const [dx,dy]=World.DIRS[me.facing];
+        cast={x:me.x+dx,y:me.y+dy};
+      }
+      ctx.drawTracker(g, camX, camY, cast);
+    }
     if (fly) drawFly();
     // "!", "!!", "?" and "×" bubbles over someone's head.
     for (const [e, x, y] of emotes) {
@@ -2177,7 +2301,7 @@
     resolveExplore = null;
     paused = true;
     held.clear();
-    pressedA = pressedMenu = pressedSelect = false;
+    pressedA = pressedMenu = pressedSelect = pressedNav = false;
     if (r) r(event);
   }
 
@@ -2198,8 +2322,10 @@
     if (fade && !fadeDir) fadeDir = -1;
     // Re-check who's visible (a story event may have changed that), keeping
     // people where they were if we never left the map.
-    const before = new Map(people.map((p) => [p.def.id, p]));
+    const patrol = sameMap ? people.filter(p => p.def.gang) : [];
+    const before = new Map(people.filter(p => !p.def.gang).map((p) => [p.def.id, p]));
     loadPeople();
+    people.push(...patrol);
     // (The follower: who it is now, and still where it was if it's beside you.)
     followerLook();
     if (!sameMap || Math.abs(pal.x - me.x) + Math.abs(pal.y - me.y) > 1) tuckFollower();
@@ -2244,6 +2370,8 @@
   }
 
   window.Overworld = {
+    occupiedForPlayer,
+    clearPatrol: () => { if (people.some(p=>p.def.gang)) endPatrol(); },
     explore, hide, read: (pages) => read(pages), showAreaName, forceStep, refreshPeople: () => loadPeople(),
     act, addObject, removeObject, unbury: (def) => { for (const p of people) if (p.def.id === def.id && p.def.script === def.script) p.unburied = true; }, removePerson, teleport, battleTransition, resume, pokecenterHeal, flyOut, flyIn, escapeRopeOut, escapeRopeIn,
     fadeToBlack: fadeOut, fadeFromBlack: fadeIn, shake,

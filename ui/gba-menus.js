@@ -46,10 +46,10 @@
   // (F9 06) and the narrow PKMN (two characters, 53 54).
   const EXTRA = { LV: [0x105], PP: [0x106], PKMN: [0x53, 0x54], NO: [0x108], PLUS: [0x104] };
 
-  function Surface() {
-    const px = new Uint8ClampedArray(W * H * 4);
+  function Surface(height = H) {
+    const px = new Uint8ClampedArray(W * height * 4);
     const put = (x, y, c) => {
-      if (x < 0 || y < 0 || x >= W || y >= H) return;
+      if (x < 0 || y < 0 || x >= W || y >= height) return;
       const i = (y * W + x) * 4;
       px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; px[i + 3] = 255;
     };
@@ -126,7 +126,7 @@
     // (BLDY of 16 toward black) or lighten (toward white), as the GBA does in
     // 5-bit colour. `only` limits it to some pixels (a layer).
     function effect(win, kind, amount, only) {
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      for (let y = 0; y < height; y++) for (let x = 0; x < W; x++) {
         if (x >= win[0] && x < win[1] && y >= win[2] && y < win[3]) continue;
         if (only && !only(x, y)) continue;
         const i = (y * W + x) * 4;
@@ -140,13 +140,13 @@
     // Onto the canvas, with a fade to `fadeColor` (0..16 of the way).
     function show(canvas, fadeColor, fade) {
       const g = canvas.getContext("2d");
-      const img = new ImageData(new Uint8ClampedArray(px), W, H);
+      const img = new ImageData(new Uint8ClampedArray(px), W, height);
       if (fade) {
         const d = img.data;
         for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) d[i + k] += ((fadeColor[k] - d[i + k]) * fade) >> 4;
       }
       const off = Surface.canvas || (Surface.canvas = document.createElement("canvas"));
-      off.width = W; off.height = H;
+      off.width = W; off.height = height;
       off.getContext("2d").putImageData(img, 0, 0);
       g.save();
       g.setTransform(1, 0, 0, 1, 0, 0);   // (the intro leaves its own scale set)
@@ -155,12 +155,12 @@
       // (A taller canvas, the 240x192 screen's (#intro): the picture in its middle, and above and below it the
       // colour at its top and bottom edges (the backdrop, or the Option screen's header bar); not its edge rows
       // repeated, which would stack the windows' frames.)
-      const k = canvas.width / W, h = Math.round(H * k);
+      const k = canvas.width / W, h = Math.round(height * k);
       if (canvas.height > h + 1) {
         const top = Math.round((canvas.height - h) / 2), d = img.data;
         const at = (y) => "rgb(" + d[y * W * 4] + "," + d[y * W * 4 + 1] + "," + d[y * W * 4 + 2] + ")";
         g.fillStyle = at(0); g.fillRect(0, 0, canvas.width, top);
-        g.fillStyle = at(H - 1); g.fillRect(0, top + h, canvas.width, canvas.height - top - h);
+        g.fillStyle = at(height - 1); g.fillRect(0, top + h, canvas.width, canvas.height - top - h);
         g.drawImage(off, 0, top, canvas.width, h);
       } else g.drawImage(off, 0, 0, canvas.width, canvas.height);
       g.restore();
@@ -168,8 +168,8 @@
     // As a 240x160 canvas of its own (to draw onto another canvas).
     function canvas() {
       const c = document.createElement("canvas");
-      c.width = W; c.height = H;
-      c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(px), W, H), 0, 0);
+      c.width = W; c.height = height;
+      c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(px), W, height), 0, 0);
       return c;
     }
     return { px, put, fill, text, textWidth, frame, effect, show, canvas };
@@ -184,9 +184,12 @@
   }
   // Calls onKey("up" | "down" | "left" | "right" | "a" | "b") until it returns
   // something other than undefined; resolves with that.
-  function keys(onKey) {
+  function keys(onKey, opts) {
     const KEY = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
       z: "a", Z: "a", " ": "a", Enter: "a", x: "b", X: "b", Escape: "b", Start: "start", m: "start", M: "start", Select: "select" };
+    if (opts?.numeric) for (const key of [..."0123456789", "Backspace"]) KEY[key] = key;
+    if (opts?.shoulders) Object.assign(KEY, { a:"l", A:"l", s:"r", S:"r" });
+    if (window.GbaMenus.showing === "dexnav") KEY.r = KEY.R = "register";
     return new Promise((resolve) => {
       const handler = (e) => {
         const k = KEY[e.key];
@@ -194,7 +197,7 @@
         e.preventDefault(); e.stopImmediatePropagation();
         if (autopilot && !e.autopilot) return;   // (only the scripted presses)
         if (e.repeat && (k === "a" || k === "b")) return;
-        const r = onKey(k);
+        const r = onKey(k, e);
         if (r !== undefined) { document.removeEventListener("keydown", handler, true); resolve(r); }
       };
       document.addEventListener("keydown", handler, true);
@@ -347,23 +350,26 @@
     const frame = "type" + ((opts.frame || 0) + 1);
     let cursor = Math.min(opts.cursor || 0, items.length - 1);
     const draw = () => {
-      const s = Surface();
-      // (Eight entries, with the Pokégear: closer together, the window
-      // ending at the help bar; FireRed's seven are 15 pixels apart.)
-      const pitch = items.length > 7 ? 14 : 15, h = items.length > 7 ? 14 : items.length * 2 - 1;
-      s.frame(frame, G().frames[frame].palette, 22, 1, 7, h);
-      s.fill(176, 8, 56, h * 8, std[1]);
-      items.forEach((it, i) => s.text(it.label, 176 + 8, 8 + i * pitch, std[2], std[3]));
-      s.text("▶", 176, 8 + cursor * pitch, std[2], std[3]);
-      // The help bar: rows 15-19, tile 0 on top, 5 in the middle, 14 at the bottom.
+      // Use the whole field, including the 32 pixels above the battle viewport.
+      const s = Surface(192), helpY = 152;
+      const count = Math.min(items.length, 10), pitch = count === 10 ? 14 : 15;
+      const h = Math.ceil(count * pitch / 8);
+      const first = Math.max(0, Math.min(cursor - 8, items.length - count));
+      const width = Math.max(7, ...items.map(it => Math.ceil((s.textWidth(it.label) + 10) / 8)));
+      const left = 29 - width, x = left * 8;
+      s.frame(frame, G().frames[frame].palette, left, 1, width, h);
+      s.fill(x, 8, width * 8, h * 8, std[1]);
+      items.slice(first, first + count).forEach((it, i) => s.text(it.label, x + 8, 8 + i * pitch, std[2], std[3]));
+      s.text("▶", x, 8 + (cursor - first) * pitch, std[2], std[3]);
+      // The help strip stays anchored to the bottom of the full screen.
       for (let row = 0; row < 5; row++) {
         const t = row === 0 ? 0 : row === 4 ? 14 : 5, tx = (t % (help.width / 8)) * 8, ty = Math.floor(t / (help.width / 8)) * 8;
         for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
           const c = help.palette[parseInt(help.px[(ty + y) * help.width + tx + x], 16)];
-          for (let col = 0; col < 30; col++) s.put(col * 8 + x, 120 + row * 8 + y, c);
+          for (let col = 0; col < 30; col++) s.put(col * 8 + x, helpY + row * 8 + y, c);
         }
       }
-      String(items[cursor].help || "").split("\n").forEach((line, i) => s.text(line, 2, 120 + 5 + i * 14, std[10], std[2]));
+      String(items[cursor].help || "").split("\n").forEach((line, i) => s.text(line, 2, helpY + 5 + i * 14, std[10], std[2]));
       // In the Safari Zone, your steps and Safari Balls in a window at the
       // top left (DrawSafariZoneStatsWindow: tiles 1, 1, 10 x 4).
       if (opts.stats) {
@@ -431,6 +437,7 @@
   // ("{FONT_SMALL}", "{CLEAR_TO 72}"), as FireRed's prices do.
   // opts.shown: a scrolling list of that many rows instead (the ListMenu
   // special, Silph Co.'s floors: 14 pixels a row, arrows when there's more).
+  // opts.onMove(cursor): called as the cursor moves (Oak's speech's look, drawn as you choose).
   // -> the index chosen, or -1 (B, unless opts.ignoreB)
   const MC_HEIGHT = [1, 2, 4, 6, 7, 9, 11, 13, 14];
   function richParts(str) {
@@ -490,7 +497,7 @@
       const to = k === "up" ? cursor - 1 : k === "down" ? cursor + 1 : null;
       if (to != null) {
         const c = wrap ? (to + n) % n : to;
-        if (c >= 0 && c < n && c !== cursor) { cursor = c; if (opts.shown) se(); draw(); }
+        if (c >= 0 && c < n && c !== cursor) { cursor = c; if (opts.shown) se(); draw(); if (opts.onMove) opts.onMove(cursor); }
       } else if (k === "a") { se(); return cursor; }
       else if (k === "b" && !opts.ignoreB) { se(); return -1; }
       return undefined;
@@ -648,6 +655,71 @@
     });
     canvas.classList.add("hidden");
     return r;
+  }
+
+  // The hub handles up to seven digits. Allow temporarily invalid amounts
+  // while editing so a change in one column never changes another column.
+  async function exchangeAmount(canvas, { max, unit, frame = 0 }) {
+    const std = G().palettes.std2, border = "type" + (frame + 1);
+    const width = String(max).length, blue = [40, 88, 168], red = [184, 48, 48];
+    let amount = 1, column = width - 1, typing = false;
+    const valid = () => amount > 0 && amount <= max;
+    function draw() {
+      const s = Surface();
+      s.frame(border, G().frames[border].palette, 4, 4, 22, 8);
+      s.fill(32, 32, 176, 64, std[1]);
+      s.text(unit, 37, 33, std[2], std[3]);
+      const limit = "Max " + max.toLocaleString("en-US");
+      s.text(limit, 203 - s.textWidth(limit), 33, std[2], std[3]);
+      const digits = String(amount).padStart(width, "0");
+      for (let i = 0; i < width; i++) {
+        const x = 120 + (i - (width - 1) / 2) * 18;
+        const selected = i === column, color = valid() ? blue : red;
+        if (selected) {
+          s.fill(x - 7, 56, 15, 17, color);
+          for (let r = 0; r < 4; r++) {
+            s.fill(x - r, 50 + r, 2 * r + 1, 1, color);
+            s.fill(x - r, 78 - r, 2 * r + 1, 1, color);
+          }
+        }
+        s.text(digits[i], x - Math.floor(s.textWidth(digits[i]) / 2), 57,
+          selected ? std[1] : std[2], selected ? color : std[3]);
+      }
+      const hint = !amount ? "Enter at least 1" : amount > max ? "Over the limit" : "A: OK  B: Cancel  START: Max";
+      s.text(hint, 120 - Math.floor(s.textWidth(hint) / 2), 80, valid() ? std[2] : red, std[3]);
+      s.show(canvas);
+    }
+    canvas.classList.remove("hidden");
+    draw();
+    try {
+      return await keys(k => {
+        if (k === "b") { se(); return 0; }
+        if (k === "a") {
+          if (!valid()) { window.GameAudio?.se?.("se_failure"); return; }
+          se(); return amount;
+        }
+        if (/^[0-9]$/.test(k)) {
+          const next = (typing ? amount * 10 : 0) + Number(k);
+          if (next >= 10 ** width) { window.GameAudio?.se?.("se_failure"); return; }
+          amount = next;
+          column = width - 1;
+          typing = true;
+        } else if (k === "Backspace") {
+          amount = Math.floor(amount / 10);
+          column = width - 1;
+          typing = true;
+        } else {
+          typing = false;
+          if (k === "start") amount = max;
+          if (k === "left" || k === "right") column = (column + (k === "left" ? -1 : 1) + width) % width;
+          if (k === "up" || k === "down") {
+            const place = 10 ** (width - 1 - column), digit = Math.floor(amount / place) % 10;
+            amount += ((digit + (k === "up" ? 1 : 9)) % 10 - digit) * place;
+          }
+        }
+        draw();
+      }, { numeric: true });
+    } finally { canvas.classList.add("hidden"); }
   }
 
   // ---------- YES / NO (src/menu.c, CreateYesNoMenu) ----------
@@ -899,6 +971,7 @@
     battleAction: (canvas, ...a) => during("battle", battleAction(canvas, ...a)),
     battleMoves: (canvas, ...a) => during("moves", battleMoves(canvas, ...a)),
     battleYesNo: (canvas, ...a) => during("battleyesno", battleYesNo(canvas, ...a)),
+    exchangeAmount: (canvas, opts) => during("exchange", exchangeAmount(canvas, opts)),
     quantity: (canvas, ...a) => during("quantity", quantity(canvas, ...a)),
     listMenu: (canvas, ...a) => during("list", listMenu(canvas, ...a)),
     multichoice: (canvas, ...a) => during("multichoice", multichoice(canvas, ...a)),

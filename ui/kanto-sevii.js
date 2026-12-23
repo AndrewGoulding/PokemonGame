@@ -80,7 +80,8 @@
           f.shownOldSeaMap = true;
           await env.say(["Oh! That's an Old Sea Map!\nNow that is rare.", "We'll be happy to take you to\nFaraway Island anytime."]);
         }
-        const dests = ["Sevii Islands", "Stadium Island"].concat(oldMap ? ["Faraway Island"] : [], ["Hoenn", "Exit"]);
+        // (Hoenn only once you have beaten Johto's Pokémon League.)
+        const dests = ["Sevii Islands", "Stadium Island"].concat(oldMap ? ["Faraway Island"] : [], f.johtoLeagueClear ? ["Hoenn"] : [], ["Exit"]);
         const i = await env.multichoice(env.T("VermilionCity_Text_BoardSeagallopFerry")[0], 17, dests.length >= 5 ? 2 : dests.length === 4 ? 4 : 6, dests);
         const pick = i < 0 ? "Exit" : dests[i];
         if (pick === "Sevii Islands") { await env.say(q.slice(0, -1)); await seagallopMenu("VERMILION_CITY", q, back); return; }
@@ -923,6 +924,7 @@
           if (!env.player.party.some((r) => r !== mine && Party.canFight(r))) { await env.say(env.DC("WhatWillYouBattleWith")); return; }
           env.player.party.splice(env.player.party.indexOf(mine), 1);
           list.push(DayCare.deposit(mine));
+          if (where === "unova" && window.UnovaRecords) UnovaRecords.record(env.player, "daycare");   // (Day-Care Faithful: source global_2200's record 24)
           env.cry(mine.species);
           await env.say(env.DC("WellRaiseYourMon"), [Party.displayName(mine)]);
           if (list.length !== 1) return;

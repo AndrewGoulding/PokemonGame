@@ -1,7 +1,8 @@
 // This game's own changes to Hoenn's story (Emerald's scripts and maps, data/emerald-maps.js), made as the page
 // loads, before ui/game.js sets Emerald's scripts going (HoennScript.create):
-//   - you come to Hoenn as Johto's Champion, in the moving truck (by the S.S. Aqua or the Seagallop), and hop
-//     down from it: no Mom to take you in (she's Brendan's, or May's; nor later, with Running Shoes), no May (or
+//   - you come to Hoenn as Johto's Champion (by the S.S. Aqua or the Seagallop) and land at Slateport's ferry
+//     terminal, where Prof. Birch is waiting (ui/game.js's birchWelcome): he has a moving truck take you to
+//     Littleroot Town, and you hop down from it: no Mom to take you in (she's Brendan's, or May's; nor later, with Running Shoes), no May (or
 //     Brendan) at home to meet, and Littleroot's twin isn't there to stop you going north without a Pokémon: it's
 //     straight up to Route 101, where Prof. Birch is being chased by a Zigzagoon and calls for help;
 //   - Birch knows you, Johto's Champion, and gives you the Pokémon you saved him with: the one you chose from
@@ -17,6 +18,26 @@
   const H = window.HOENN_SCRIPTS, W = window.WORLD_MAPS;
   if (!H || !H.s || !W || !W.LittlerootTown) return;
   const S = H.s;
+
+  // The Battle Frontier's Exchange Service Corner: the vitamin clerk has the Exp. Candies too (Bag.BP_CANDIES),
+  // in her list before Exit and bought as her vitamins are.
+  {
+    const menu = (H.scrollMulti || [])[(H.numConsts || {}).SCROLL_MULTI_BF_EXCHANGE_CORNER_VITAMIN_VENDOR], pre = "BattleFrontier_ExchangeServiceCorner_";
+    const choose = S[pre + "EventScript_ChooseVitamin"], candies = window.Bag.BP_CANDIES.filter(([id]) => window.ITEMS[id]);
+    if (menu && choose && !S[pre + "EventScript_Candy0"]) {
+      const exit = menu.indexOf("Exit"), at = choose.findIndex((c) => c[0] === "case" && c[1] === exit);
+      if (exit >= 0 && at >= 0) {
+        menu.splice(exit, 0, ...candies.map(([id, bp]) => window.Bag.name(id) + "{CLEAR_TO 100}" + bp + "BP"));
+        choose[at][1] = exit + candies.length;
+        choose.splice(at, 0, ...candies.map((c, i) => ["case", exit + i, pre + "EventScript_Candy" + i]));
+        candies.forEach(([id, bp], i) => {
+          H.t[pre + "Text_ConfirmCandy" + i] = ["You've chosen the " + window.Bag.name(id) + ".\nIs that correct?"];
+          S[pre + "EventScript_Candy" + i] = [["msgbox", pre + "Text_ConfirmCandy" + i, "MSGBOX_YESNO"], ["goto_if_eq", "VAR_RESULT", "NO", pre + "EventScript_ChooseVitamin"],
+            ["setvar", "VAR_0x8008", bp], ["setvar", "VAR_0x8009", "ITEM_" + id.toUpperCase().replace(/-/g, "_")], ["goto", pre + "EventScript_TryPurchasePrize"], ["end"]];
+        });
+      }
+    }
+  }
 
   // Off the truck (Emerald's StepOffTruck, its hop and no more): the Moms' and the houses' scenes over, and the
   // rival met.
@@ -39,10 +60,21 @@
   town.people = town.people.filter((p) => p.localId !== "LOCALID_LITTLEROOT_TWIN");
   town.triggers = town.triggers.filter((t) => !/_EventScript_(NeedPokemonTrigger|GoSaveBirchTrigger)/.test(t.script || ""));
 
+  // Route 101: the rescue starts as you step onto the route, as in Emerald. (Its frame script, which arms the
+  // step triggers on the route's first tiles, runs after you are already standing on one; so it starts the
+  // rescue itself when you came in from Littleroot.)
+  if (S.Route101_EventScript_HideMapNamePopup && S.Route101_EventScript_StartBirchRescue)
+    S.Route101_EventScript_HideMapNamePopup = [["setflag", "FLAG_HIDE_MAP_NAME_POPUP"], ["setvar", "VAR_ROUTE101_STATE", 1],
+      ["getplayerxy", "VAR_TEMP_0", "VAR_TEMP_1"], ["goto_if_ge", "VAR_TEMP_1", 18, "Route101_EventScript_StartBirchRescue"], ["end"]];
+  // Prof. Birch in Slateport's ferry terminal (shown only as you first land: ui/story-events.js).
+  if (W.SlateportCity_Harbor && !W.SlateportCity_Harbor.people.some((p) => p.localId === "LOCALID_SLATEPORT_HARBOR_BIRCH"))
+    W.SlateportCity_Harbor.people.push({ id: 90, x: 9, y: 12, movement: "face_left", rangeX: 0, rangeY: 0, script: "0x0", flag: null, text: null,
+      localId: "LOCALID_SLATEPORT_HARBOR_BIRCH", sprite: "em_prof_birch", width: 16, height: 32, frames: 9 });
+
   // Birch: the Champion of Johto, and the Pokémon you chose.
   Object.assign(H.t, {
     Route101_Text_YouSavedMe: ["Prof. Birch: Whew…", "I was in the tall grass studying wild\nPokémon when I was jumped.", "You saved me.\nThanks a lot!", "Oh?",
-      "Wait… Aren't you {PLAYER}?\nThe Champion of Johto!", "This is not the place to chat, so come\nby my Pokémon Lab later, okay?"],
+      "Why, it's you, {PLAYER}!\nSaved by the Champion of Johto!", "This is not the place to chat, so come\nby my Pokémon Lab later, okay?"],
     LittlerootTown_ProfessorBirchsLab_Text_LikeYouToHavePokemon: ["Prof. Birch: So, {PLAYER}.", "The Champion of Johto, right here\nin Littleroot Town!",
       "I watched your battles at the Pokémon\nLeague. What a Trainer!", "Hoenn has Pokémon you won't find\nin Johto or Kanto.",
       "And the way you battled earlier,\nyou pulled it off with aplomb!", "As thanks for rescuing me, I'd like\nyou to have the Pokémon you used\nearlier.",

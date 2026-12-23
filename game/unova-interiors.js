@@ -33,5 +33,33 @@
  function schoolAdvice(p,choice){const stage=schoolStage(p);if(stage>=3)return{done:true,stage};if(!Number.isInteger(choice)||choice<0||choice>=D.quiz.school.advice[stage].options.length)return{invalid:true};const v=state(p);(v.schoolAnswers||=[])[stage]=choice;v.schoolAdvice=stage+1;return{stage:stage+1,response:D.quiz.school.advice[stage].responses[choice]};}
  function schoolWon(p){if(schoolStage(p)<3||!p.flags[D.quiz.school.trainer])return false;state(p).schoolAdvice=4;return true;}
  function schoolQuiz(p,first,second){if(F.peek(p).gifts?.['striaton-school-persim'])return{done:true};const v=state(p);if(!v.schoolQuizPassed){if(!Number.isInteger(first)||!Number.isInteger(second)||first<0||first>2||second<0||second>2)return{invalid:true};if(first!==D.quiz.school.quiz[0].correct||second!==D.quiz.school.quiz[1].correct)return{wrong:true};v.schoolQuizPassed=true;}return F.gift(p,'striaton-school-persim',D.quiz.school.quizReward.item,D.quiz.school.quizReward.quantity);}
- window.UnovaInteriors={data:()=>D,pepState,pepBirthday,pepPlan,pepAnswer,schoolStage,schoolAdvice,schoolWon,schoolQuiz,giftMon,anville,anvilleTrain,anvilleWeekend,anvilleTrade,anvilleSubway,anvilleLost,anvillePansage,anvilleHeard,draw,village,villageHoney,villageSecret,villageFishing,villageFish,state,peek,freak,freakWon,crew,crewWon,buy,rotom,tmProgress,tmReward,diplomas};
+  // Source houses and gatehouses (tools/lib/unova-houses.js): one-time gifts keyed by their source flag, daily ones by the day, and the resting houses' healers.
+ const H=D.houses||{npcs:{},customItems:{}};for(const[id,v]of Object.entries(H.customItems)){ITEMS[id]={...v};Bag.PRICES[id]=v.price;if(window.ITEM_SPRITES&&v.sprite)ITEM_SPRITES[id]=v.sprite;}
+ function houseKey(p,g){return g.daily?g.key+':'+Player.gameTime(p).day:g.key;}
+ function houseGift(p,key){const g=H.npcs[key]?.gift;if(!g)return{invalid:true};const k=houseKey(p,g),id=g.versions?g.versions[F.peek(p).version||'black2']:g.item;if(F.peek(p).gifts?.[k])return{done:true,item:id};if(g.badge!=null&&!p.badges.includes(F.badges[g.badge]))return{blocked:true,badge:F.badges[g.badge]};return F.gift(p,k,id,g.quantity);}
+ function houseHeal(p,key){if(!H.npcs[key]?.heal)return false;p.party.forEach(Party.heal);return true;}
+ // House fixtures (tools/lib/unova-houses.js): a TV programme per viewing (global_10530, record 23), an empty trash can
+ // (global_2500, record 43), and the vending machine's drinks (global_10400, record 125, with its 1-in-32 bonus drink
+ // and the Lucky Drink Medal when the Bag has room for it).
+ const fixture=key=>H.npcs[key]?.fixture||null,pick=(rng,n)=>Math.min(n-1,Math.max(0,Math.floor(rng()*n)));
+ function tvProgram(p,channel,rng=Math.random){if(![0,1,2].includes(channel))return{invalid:true};let id;if(channel===0){const r=pick(rng,36);if(r<22)id=r;else{let v=r-22;if(v===11)v=10;if(v===13)v=12;id=(Player.LOOKS[p.look]?.girl?22:36)+v;}}else id=channel===1?50+pick(rng,50):100+pick(rng,80);
+  const lead=p.party.find(m=>!m.egg),text=H.tv.messages[id].replaceAll('{LEAD}',lead?Party.speciesName(lead.species):'Cinccino');window.UnovaRecords?.record(p,'tv');return{id,text};}
+ function tvCommercial(rare,rng=Math.random){return rng()*100<(rare?10:20)?H.tv.messages[180+pick(rng,8)]:null;}
+ function trash(p){window.UnovaRecords?.record(p,'trash');return H.trash;}
+ function vend(p,index,rng=Math.random){const d=H.vending?.drinks[index];if(!d)return{invalid:true};const space=n=>Player.itemCount(p,d.item)+n<=999;if(!space(1))return{full:true,item:d.item};if(p.money<d.price)return{poor:true};p.money-=d.price;Player.addItem(p,d.item,1);window.UnovaRecords?.record(p,'vending');
+  let bonus=false;if(space(1)&&pick(rng,32)===0){Player.addItem(p,d.item,1);window.UnovaRecords?.record(p,'luckyDrink');bonus=true;}return{item:d.item,price:d.price,bonus};}
+ // Outdoor landmarks (tools/lib/unova-landmarks.js). Like the source's event flags these are kept from any time;
+ // the Medal Rally awards them once the Medal Box is held.
+ const L=D.landmarks||{tips:{}},marks=p=>state(p).landmarks||(state(p).landmarks={tips:[],seasons:[]}),seenMarks=p=>peek(p).landmarks||{};
+ function tip(p,key){const a=L.tips[key];if(!a)return null;const v=marks(p);if(!v.tips.includes(a.flag))v.tips.push(a.flag);return a.text;}
+ // (Route 2: PlayerGetDir is down, so the player is reading the board from behind.)
+ function graffiti(p,facing){if(facing!=='down')return{text:L.graffiti.text};marks(p).graffiti=true;return{text:L.graffiti.back,graffiti:true};}
+ function faceBoard(p,rng=Math.random){const v=marks(p),day=Player.gameTime(p).day;if(!UnovaPost.unlocked(p)||v.faceBoardDay===day)return{plain:true};v.faceBoardDay=day;v.faceBoard=true;return{line:L.faceBoard.lines[pick(rng,4)]};}
+ function truckQuiz(p){const v=seenMarks(p),day=Player.gameTime(p).day;return{stage:v.truckStage||0,met:!!v.truckMet,done:(v.truckStage||0)>=5,today:v.truckDay===day};}
+ function truckMeet(p){marks(p).truckMet=true;}
+ function truckAnswer(p,choice){const v=marks(p),a=truckQuiz(p);if(a.done||a.today)return{closed:true};if(!Number.isInteger(choice)||choice<0||choice>3)return{invalid:true};v.truckDay=Player.gameTime(p).day;if(choice!==L.truckQuiz.answers[a.stage])return{wrong:true};v.truckStage=a.stage+1;return{right:true,stage:v.truckStage,done:v.truckStage>=5};}
+ // The season's Ferris wheel rider after the League: sSeasonTrainers[season × 2 + sex].
+ function ferrisRider(p){if(!UnovaPost.unlocked(p))return null;const season=F.season(p),i=['spring','summer','autumn','winter'].indexOf(season);return{season,id:L.ferris.trainers[i*2+(Player.LOOKS[p.look]?.girl?1:0)],ridden:(seenMarks(p).seasons||[]).includes(season)};}
+ function ferrisRide(p){const a=ferrisRider(p);if(!a||!p.flags[a.id])return false;const v=marks(p);if(!v.seasons.includes(a.season))v.seasons.push(a.season);return true;}
+ window.UnovaInteriors={data:()=>D,houseGift,houseHeal,tip,graffiti,faceBoard,truckQuiz,truckMeet,truckAnswer,ferrisRider,ferrisRide,fixture,tvProgram,tvCommercial,trash,vend,pepState,pepBirthday,pepPlan,pepAnswer,schoolStage,schoolAdvice,schoolWon,schoolQuiz,giftMon,anville,anvilleTrain,anvilleWeekend,anvilleTrade,anvilleSubway,anvilleLost,anvillePansage,anvilleHeard,draw,village,villageHoney,villageSecret,villageFishing,villageFish,state,peek,freak,freakWon,crew,crewWon,buy,rotom,tmProgress,tmReward,diplomas};
 })();

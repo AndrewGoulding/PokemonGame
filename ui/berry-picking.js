@@ -1,6 +1,6 @@
 // The berry tree you shake with the Berry Pouch (game/berry-picking.js has the rules).
 //
-//   const result = await BerryPickingScreen.run(sceneElement, BerryPicking.create(...), xpBefore);
+//   const result = await BerryPickingScreen.run(sceneElement, BerryPicking.create(...), xpBefore, player);
 //
 // A shakes the tree (time it to the meter's sweet spot); left and right move
 // you and your basket along the bottom. Along the top: your farming level
@@ -18,7 +18,7 @@
   };
   const SHAKE_SE = { perfect: "se_m_cut", good: "se_m_cut", bad: "se_m_cut", over: "se_failure" };
 
-  function run(root, game, xpBefore, look) {
+  async function run(root, game, xpBefore, player) {
     xpBefore = xpBefore | 0;
     const { W, H } = B();
     root.innerHTML = '<div class="dig berry-pick">' +
@@ -33,8 +33,14 @@
     "</div>";
     const canvas = root.querySelector(".berry-board"), g = canvas.getContext("2d");
     g.imageSmoothingEnabled = false;
-    const sprite = new Image();
-    sprite.src = "assets/world/sprites/player_" + (look || "custom") + ".png";
+    // Resolve the field sheet before the timer starts, including local-file
+    // play where the source PNG is embedded for palette changes.
+    const look = player?.look || "custom";
+    const sheet = new Image();
+    sheet.spritePath = "assets/world/sprites/player_" + look + ".png";
+    sheet.src = window.CHARACTER_SOURCES?.[sheet.spritePath] || sheet.spritePath;
+    await sheet.decode().catch(() => {}); // A missing sheet shouldn't block play.
+    const sprite = CharacterStyle.render(sheet, player);
     // A few berries left hanging in the crown, for the look of it.
     const hanging = [];
     for (let i = 0; i < 14; i++) hanging.push([B().CANOPY.x0 + 8 + Math.random() * (B().CANOPY.x1 - B().CANOPY.x0 - 16),
@@ -88,7 +94,7 @@
         // (Facing the tree; walking left or right, a stride every 8 frames: the walking sheet's frames.)
         const f = game.facing === "up" ? 1 : Math.floor(game.t / 8) % 2 ? 7 + (Math.floor(game.t / 16) % 2) : 2;
         g.save();
-        // (The sprite's head starts 11 rows down: the basket sits on it.)
+        // Keep the feet aligned with the body hitbox under the basket.
         const y = B().CATCH_Y - 7;
         if (game.facing === "right") { g.translate(x + 8, 0); g.scale(-1, 1); g.drawImage(sprite, f * 16, 0, 16, 32, 0, y, 16, 32); }
         else g.drawImage(sprite, f * 16, 0, 16, 32, x - 8, y, 16, 32);
