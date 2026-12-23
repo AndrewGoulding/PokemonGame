@@ -29,6 +29,7 @@ window.Realms = (() => {
     if(raw?.arcade)result.arcade=KamurochoGames.restore(raw.arcade);
     KamurochoStreets.restore(result,raw);
     UltimaxParty.restore(result,raw);
+    AlefgardStory.restore(result,raw);
     if(Number.isInteger(raw?.pearls) && raw.pearls>0 && raw.pearls<=7)result.pearls=raw.pearls;
     if(result.pearls===7 && raw.beaconLit===true)result.beaconLit=true;
     if(Number.isInteger(raw?.shinySpots) && raw.shinySpots>0 && raw.shinySpots<32)result.shinySpots=raw.shinySpots;

@@ -222,6 +222,10 @@ window.UltimaxScreen=(()=>{
       '<section class="um-party"></section><section class="um-actions"></section></div>';
     const node=q=>scene.querySelector(q);
     if(b.foes.some(f=>f.picture?.startsWith("dq-")))node(".um-stage").classList.add("alefgard");
+    if(b.alefgardRoom){
+      const stage=node(".um-stage");
+      stage.style.background='linear-gradient(#0c142044,#080b1988),url("assets/alefgard/rooms/'+b.alefgardRoom+'.png") center / cover';
+    }
     if(b.foes.some(f=>BikiniBottom.residents[f.picture]))node(".um-stage").classList.add("bikini");
     const panel=node(".um-actions");
     function paint(state,active=-1,target=-1,fx=null){

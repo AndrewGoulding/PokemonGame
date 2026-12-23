@@ -3482,7 +3482,7 @@
     }
     player.location = {...to};
     await Overworld.teleport(player.location);
-    if (to.map==="Alefgard" || WORLD_MAPS[to.map].realm === "bikini" || to.map === "Kamurocho" || KAMUROCHO.venues[to.map]) Overworld.showAreaName(to.map);
+    if (WORLD_MAPS[to.map].realm==="alefgard" || WORLD_MAPS[to.map].realm === "bikini" || to.map === "Kamurocho" || KAMUROCHO.venues[to.map]) Overworld.showAreaName(to.map);
     music(WORLD_MAPS[to.map].music);
     await persist();
   }
@@ -3596,17 +3596,21 @@
     }
   }
 
-  async function alefgardFight(landmark){
+  async function alefgardFight(landmark,id){
     clearMenu(); Screen.say("");
     const team=await UltimaxScreen.party(player);
-    const foes=Alefgard.opponents(team,player.location,false,Math.random,landmark);
-    const battle=Ultimax.create(team,foes);
+    const scripted=id&&AlefgardStory.battle(team,id);
+    const foes=scripted?.foes||Alefgard.opponents(team,player.location,false,Math.random,landmark);
+    const battle=scripted?.battle||Ultimax.create(team,foes);
+    const room=AlefgardInteriors.rooms[player.location.map];
+    if(room)battle.alefgardRoom=room.name;
     show("scene");
     let result;
     try { result=await UltimaxScreen.battle(scene,battle); }
     finally { scene.replaceChildren(); show("world"); await Overworld.resume(); }
     UltimaxParty.finish(player,team,battle);
     if(result==="won"){
+      if(id&&AlefgardStory.complete(player,id,result))await say(AlefgardStory.events[id].win);
       const {exp,levels}=UltimaxParty.award(player,team,foes);
       await say("Party and reserves gained "+exp+" EXP!");
       await ultimaxLevels(levels);
@@ -3616,6 +3620,31 @@
       await say("You awaken in Tantegel. Your party is fully rested.");
     }
     return persist();
+  }
+
+  async function alefgardTravel(to){
+    await realmWarp(to);
+    const sign=AlefgardStory.arrival(player);
+    if(sign)await alefgardInterior(sign);
+  }
+
+  async function alefgardInterior(sign){
+    if(sign.to){
+      if(sign.to.map==="Alefgard")return realmWarp(sign.to);
+      return alefgardTravel(sign.to);
+    }
+    if(sign.kind==="rune")return say(sign.text);
+    if(sign.kind==="spring"){
+      Alefgard.rest(player);
+      await say("The spring restores your Ultimax party.");
+      return persist();
+    }
+    const id=AlefgardStory.pending(player,sign);
+    if(!id)return say(sign.kind==="chest"?"The chest is empty.":"The area is quiet.");
+    const event=AlefgardStory.events[id];
+    if(event.requires&&!AlefgardStory.cleared(player,event.requires))return say("The bandits upstairs are guarding this passage.");
+    await say(event.intro);
+    return alefgardFight(null,id);
   }
 
   async function alefgardSite({name,kind}){
@@ -3631,6 +3660,7 @@
     }
     if(Alefgard.challenge(name))actions.push({label:"Challenge monsters",run:()=>alefgardFight(name)});
     if(name==="Tantegel")actions.push({label:"Realm Hub",run:returnToHub});
+    actions.push({label:"Enter",run:()=>alefgardTravel(AlefgardInteriors.entrances[name])});
     const i=await multichoice(name,0,0,[...actions.map(a=>a.label),"Leave"]);
     if(actions[i])await actions[i].run();
   }
@@ -3755,6 +3785,7 @@
         "The Hero joined your Ultimax party! Press A at the castle to rest."]);
       return;
     }
+    if (script === "Alefgard_Interior") return alefgardInterior(ev.sign);
     if (script === "Alefgard_Site") return alefgardSite(ev.sign);
     if (script === "RealmHub_BikiniBottom") {
       if (!await confirm("Dive to Bikini Bottom?")) return;
@@ -14429,7 +14460,7 @@
         canSurf: () => !!FieldMoves.user(player, "Surf"), strength: () => strengthOn, boulderPushed: (map, def) => window.UnovaRecords?.boulder(player, map, def.localId || def.id),
         // (Johto's Gyms: Ecruteak's darkness, Violet's lift.)
         iceBlockStopped: def => { if (Sinnoh.snowballStopped(player, def, Overworld.personPosition(def.localId))) { applyPatches(player.location.map); Overworld.removePerson(def); } },
-        darkness: (map) => Sinnoh.darkness(map) || (map === PYRAMID_FLOOR ? hoennFrontier.pyramidDark() : gymmicks.darkness(map)), drawMap: (g, map, x, y) => { AlefgardScreen.draw(g,map,x,y); BikiniBottom.draw(g,map,x,y,player.realms); if(map==="RealmHub")UltimaxScreen.drawPc(g,x,y); if (map==="RD_24") DominoStory.drawDeck(g,x,y); gymmicks.drawMap(g, map, x, y); johtoSafari.drawMap(g, map, x, y); SinnohRadar.draw(g,map,x,y,player); Unova.draw(g,map,x,y,player); if(window.CivicMapArt)CivicMapArt.draw(g,map,x,y); if(window.RegionAmbience)RegionAmbience.render(g,map,x,y); if(window.GalarArt)GalarArt.draw(g,map,x,y); if(window.AlolaArt)AlolaArt.draw(g,map,x,y); if(window.PaldeaArt)PaldeaArt.draw(g,map,x,y); if(window.RegionTerrainDetail)RegionTerrainDetail.draw(g,map,x,y); if(window.RegionInteriorTiles)RegionInteriorTiles.draw(g,map,x,y); if(window.AuthoredRegionArt)AuthoredRegionArt.draw(g,map,x,y); },
+        darkness: (map) => Sinnoh.darkness(map) || (map === PYRAMID_FLOOR ? hoennFrontier.pyramidDark() : gymmicks.darkness(map)), drawMap: (g, map, x, y) => { AlefgardScreen.draw(g,map,x,y,player); BikiniBottom.draw(g,map,x,y,player.realms); if(map==="RealmHub")UltimaxScreen.drawPc(g,x,y); if (map==="RD_24") DominoStory.drawDeck(g,x,y); gymmicks.drawMap(g, map, x, y); johtoSafari.drawMap(g, map, x, y); SinnohRadar.draw(g,map,x,y,player); Unova.draw(g,map,x,y,player); if(window.CivicMapArt)CivicMapArt.draw(g,map,x,y); if(window.RegionAmbience)RegionAmbience.render(g,map,x,y); if(window.GalarArt)GalarArt.draw(g,map,x,y); if(window.AlolaArt)AlolaArt.draw(g,map,x,y); if(window.PaldeaArt)PaldeaArt.draw(g,map,x,y); if(window.RegionTerrainDetail)RegionTerrainDetail.draw(g,map,x,y); if(window.RegionInteriorTiles)RegionInteriorTiles.draw(g,map,x,y); if(window.AuthoredRegionArt)AuthoredRegionArt.draw(g,map,x,y); },
         faced: (map, x, y, surfing) => johtoSafari.faced(map, x, y, surfing),
         boulderFell: (def) => {
           // (3F's boulder through the hole: it's on 2F now.)
@@ -14448,6 +14479,7 @@
         onStep: () => {
           Player.advanceClock(player);   // (the game's clock: Player.gameTime)
           if(player.location.map==="Alefgard")return Alefgard.step(player);
+          if(AlefgardInteriors.rooms[player.location.map])return AlefgardStory.step(player);
           leftPallet(player.location.map); DayCare.step(player.flags.dayCare); DayCare.step(player.flags.dayCare2); DayCare.step(player.flags.johtoDayCare); DayCare.step(player.flags.sinnohDayCare); DayCare.step(player.flags.unovaDayCare); friendshipStep();
           Sevii.resortStep(player.flags.resortRequest);   // (Selphy waiting to see a Pokémon)
           farawayStep();
@@ -14504,7 +14536,8 @@
           await act();
         }
       }
-      else if (ev.type === "alefgard-fight") await alefgardFight();
+      else if (ev.type === "alefgard-fight") await alefgardFight(ev.landmark);
+      else if (ev.type === "alefgard-room") await alefgardInterior(ev.sign);
       else if (ev.type === "street-fight") await streetFight(ev.foes);
       else if (ev.type === "dexnav") await registeredSearch();
       else if (ev.type === "select" && player.realms.area==="duel") await duelActivity("trunk");
@@ -14515,7 +14548,7 @@
       else if (ev.type === "whirlpool") await whirlpool();
       else if (ev.type === "rockclimb") await rockClimb();
       else if (ev.type === "follower" && ev.look?.sprite==="dq1hero")
-        await say(player.location.map==="Alefgard"?"Hero: Quagmire Cave leads to Rimuldar. Look for the entrance on the northeast coast.":"Hero: Wherever we go, you can count on my sword.");
+        await say(AlefgardInteriors.rooms[player.location.map]?"Hero: Follow the gold arrows to explore. Blue arrows lead back. Press A at tablets, springs and chests.":player.location.map==="Alefgard"?"Hero: Quagmire Cave leads to Rimuldar. Look for the entrance on the northeast coast.":"Hero: Wherever we go, you can count on my sword.");
       else if (ev.type === "follower" && [KAMUROCHO.cast.kiryu.look.sprite,KAMUROCHO.cast.nishiki.look.sprite].includes(ev.look?.sprite)) await KamurochoStory.talk(say,player.realms);
       else if (ev.type === "follower") {if(SinnohLeisure.active(player))await sinnohStory.run("pt:leisure-amity-companion");else await follower.talk(ev.look?.member);}
       else if (ev.type === "headbutt") await johtoField.headbutt(ev.map, ev.x, ev.y);

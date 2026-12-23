@@ -147,8 +147,9 @@ window.ALEFGARD_ENCOUNTERS={
     "Sanctum":{starts:["Sanctum"],ids:[58,72,92,96,97]},
     "Dragonlord's Castle":{starts:["Dragonlord's Castle"],ids:[96,97,98,99]}
   },
-  // Landmark challenges combine dungeon floors until interiors exist.
+  // Landmark challenges and their interiors share one pool per site.
   challenges:{
+    "Weirdwood":[61,65,66,67],
     "Erdrick's Hollow":[1,2,3,6,8,9,12],
     "Galen's Grave":[23,26,27,28,29,30,32,83,84,85,86,88,89],
     "Craggy Cave":[13,26,27,28,29,30,31],

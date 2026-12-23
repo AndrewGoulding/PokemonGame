@@ -1210,7 +1210,7 @@
   }
 
   function interact() {
-    if(me.map==="Alefgard"){
+    if(World.map(me.map).realm==="alefgard"){
       const sign=World.signAt(me.map,me.x,me.y);
       if(sign)return finish({type:"sign",sign,map:me.map});
     }

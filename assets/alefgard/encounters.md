@@ -17,8 +17,8 @@ species. The 14 separate chest and boss entries are listed below.
   more common than in the remake.
 * The 21 overworld regions follow walking distance from map landmarks and
   selected coordinates. Their borders approximate the guide areas. Galenholm
-  uses Galen's Grave as its anchor. Nine landmark challenges combine the
-  interior floors at each site. Both ends of Quagmire Cave share one pool.
+  uses Galen's Grave as its anchor. Ten landmark challenges share pools with
+  the floors at each site. Weirdwood uses the surrounding region’s pool. Both ends of Quagmire Cave share one pool.
 * [Dragon Zombie](https://gamewith.jp/dq1-2/527899) and
   [Umbra](https://gamewith.jp/dq1-2/527900) have additional field
   sightings in GameWith. They can appear from the start here, including
@@ -190,7 +190,31 @@ node tools/build-alefgard-monsters.js /path/to/DQ4/monsters /path/to/DQ5/monster
 
 ## Special encounters
 
-These are outside the regular pools. The fights themselves are still pending.
+The [GameWith boss guide](https://gamewith.jp/dq1-2/478901) and linked
+location guides inform these 13 scripted battles. Two additional chests
+trigger fights when inspected. Victories persist in the save. Escaping or
+losing leaves the encounter available. Defeat returns the party to Tantegel.
+
+| Location | Trigger and opponents |
+| --- | --- |
+| Craggy Cave | Enter B1F for Robbin' 'Ood and two Oodlums. Defeat them before challenging the Sorcerer on B2F. |
+| Faerie Village | Enter for Knight Errant and four Dark Skeletons. Return after defeating the Weeping Isle swarm for two Dragon Zombies. |
+| Quagmire Cave | Approach the Green Dragon in southeast B1F. Inspect the chest on B2F for Cannibox. |
+| Weirdwood | Approach the three Mirages in the Mist Glade. |
+| Cantlin | Enter for Golem. |
+| Weeping Isle | Inspect the 2F chest for Mimic. Follow the cliffs to the South Chamber for six Dragonflies. |
+| Kol | Approach Spiketail, who calls two Dragonflies on turns 4 and 11 if space permits. |
+| Shrine of Rain | Enter 5F for Goregoyle. |
+| Shrine of the Spirit | Enter for Armageddon. |
+| Damdara | Approach Knight Aberrant in the northeast ruins. |
+| Dragonlord’s Castle | Challenge the Dragonlord on B6F. His true form follows in the same fight. |
+
+Ultimax fields up to four enemies at once, with extra enemies in reserve.
+Locations follow the guide at the landmark level. Room geometry, exact
+trigger tiles, dialogue and combat balance are original. The overworld
+remains open, without the remake’s full item and quest progression.
+
+### Special bestiary entries
 
 - #34 Cannibox — Quagmire Cave (chest)
 - #82 Mimic — Weeping Isle (chest)

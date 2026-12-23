@@ -1,6 +1,59 @@
 window.AlefgardScreen=(()=>{
   "use strict";
-  function draw(g,map,x,y){
+  const sprites=new Map();
+  function drawRoom(g,room,x,y,player){
+    const bob=Math.round(Math.sin(performance.now()/250));
+    g.save();
+    g.translate(Math.round(x)+8,Math.round(y)+8);
+    g.imageSmoothingEnabled=false;
+    for(const s of room.signs){
+      const u=s.x*16,v=s.y*16;
+      const rect=(dx,dy,w,h,color)=>{g.fillStyle=color;g.fillRect(u+dx,v+dy,w,h);};
+      const ink="#231e34",gold="#ffe681";
+      if(s.to){
+        const back=s.kind==="back"||s.kind==="exit";
+        for(let i=-5;i<=5;i++){
+          const dy=(back?1:-1)*(4-Math.abs(i))+bob;
+          rect(i,dy-2,1,6,ink);rect(i,dy,1,3,back?"#79edff":gold);
+        }
+      }else if(s.kind==="chest"){
+        const shut=AlefgardStory.pending(player,s);
+        rect(-8,-8,16,14,ink);rect(-7,-7,14,12,gold);
+        rect(-5,-6,10,10,"#9c3828");rect(-7,-3,14,shut?2:6,ink);
+        if(shut)rect(-2,-4,4,5,gold);
+      }else if(s.kind==="boss"){
+        const id=AlefgardStory.pending(player,s);
+        if(!id)continue;
+        const key=AlefgardStory.events[id].ids[0];
+        if(!sprites.has(key)){
+          const img=new Image();
+          img.src="assets/alefgard/monsters/"+(Alefgard.monsters[key]||ALEFGARD_ENCOUNTERS.scripted[key])[2]+".png";
+          sprites.set(key,img);
+        }
+        const img=sprites.get(key);
+        if(img.naturalWidth){
+          const scale=36/Math.max(img.width,img.height);
+          const w=Math.round(img.width*scale),h=Math.round(img.height*scale);
+          g.drawImage(img,u-Math.floor(w/2),v+4-h+bob,w,h);
+        }
+        rect(10,-30+bob,7,13,ink);rect(12,-29+bob,3,7,gold);rect(12,-21+bob,3,2,gold);
+      }else{
+        rect(-1,-16+bob,2,6,gold);rect(-3,-14+bob,6,2,"#fffde7");
+      }
+      if(Math.abs(player.location.x-s.x)+Math.abs(player.location.y-s.y)===1&&s.kind!=="boss"){
+        const label=s.to?(s.kind==="exit"?"Outside":WORLD_MAPS[s.to.map].title.split(" · ").pop()):"A";
+        g.font="bold 9px sans-serif";
+        const width=Math.ceil(g.measureText(label).width)+8;
+        const top=s.y>player.location.y?13:-32;
+        rect(-Math.floor(width/2),top,width,13,ink);
+        g.fillStyle=gold;g.textAlign="center";g.fillText(label,u,v+top+10);
+      }
+    }
+    g.restore();
+  }
+  function draw(g,map,x,y,player){
+    const room=AlefgardInteriors.rooms[map];
+    if(room)return drawRoom(g,room,x,y,player);
     if(map!=="RealmHub"&&map!=="Alefgard")return;
     g.save();
     g.translate(Math.round(x)+8,Math.round(y)+8);
@@ -24,6 +77,8 @@ window.AlefgardScreen=(()=>{
     g.restore();
   }
   async function atlas(canvas,loc){
+    const room=AlefgardInteriors.rooms[loc.map];
+    if(room)loc=Alefgard.destination(room.site);
     const img=new Image();
     img.src="assets/alefgard/Alefgard.png";
     await img.decode();

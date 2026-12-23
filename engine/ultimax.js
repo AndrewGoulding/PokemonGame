@@ -226,6 +226,8 @@ window.Ultimax = (() => {
     const b={allies:party.slice(0,4),reserve:party.slice(4),foes,turnNo:0,over:null,
       field:{},weather:"",terrain:"",sides:{ally:{},foe:{}},opening:[],bench:(opts.bench||[]).map(f=>fresh(f,"foe")),
       rand:rng(opts.seed ?? Date.now()),practice:!!opts.practice};
+    // Scheduled reinforcements only join while their summoner is standing.
+    if(opts.summons)b.summons=opts.summons.map(({turn,units})=>({turn,units:units.map(f=>fresh(f,"foe"))}));
     for(const f of [...party,...foes,...b.bench])encounters.set(f,b);
     E.refresh(b);
     for(const f of E.all(b).sort((x,y)=>y.spd-x.spd))E.entry(b,f,text=>b.opening.push(text));
@@ -283,6 +285,20 @@ window.Ultimax = (() => {
     const down = (f) => say(f.side === "ally" ? f.name + " collapsed!" : f.name + " is beaten!", { kind: "down", side: f.side, i: ix(f) });
     for(const text of b.opening.splice(0))say(text);
     b.turnNo++;
+    const wave=b.summons?.find(w=>w.turn===b.turnNo);
+    if(wave&&b.foes[0].hp){
+      for(const unit of wave.units){
+        const free=b.foes.findIndex(f=>!f.hp);
+        if(free<0&&b.foes.length===4)break;
+        unit.entered=b.turnNo;
+        encounters.set(unit,b);
+        if(free<0)b.foes.push(unit);
+        else b.foes[free]=unit;
+        E.refresh(b);
+        say(b.foes[0].name+" called a "+unit.name+"!");
+        E.entry(b,unit,say);
+      }
+    }
     b.guards = { ally: {}, foe: {} };
     for (const f of b.allies.concat(b.foes)) { f.defending = false; f.protected = null; f.enduring = false; f.flinched = false; f.moved = false; f.taken=0; }
     let order;

@@ -12,7 +12,20 @@ The Quagmire Cave passage connects the mainland to the east. The rainbow
 bridge is shown completed. Western Isle and Weeping Isle require separate
 travel. The game loads the same grid through data/alefgard-map.js.
 The map and the west Realm Hub portal are registered by data/alefgard.js.
-Landmarks offer field interactions without loading separate interiors.
+Press A at any of the 26 landmark markers and choose Enter. Gold arrows
+lead farther in, blue arrows lead back. Walk onto them or face them and
+press A. Use A on tablets, springs and chests. The atlas shows the parent
+landmark when opened inside a room.
+
+The 57 playable maps are original layouts. Both Quagmire Cave entrances
+connect to the same first floor. The supplied DS field textures (DQIV
+field.png, DQV evil.png and DQVI stage_fieldm.png) are layered with custom
+walls, furniture, buildings and lighting. The floor plans and collision
+grid live in data/alefgard-interiors.js. Rebuild the room and border PNGs
+with the same canvas dependency as the overworld.
+
+    node tools/build-alefgard-rooms.js
+    node tests/alefgard-interiors-test.js
 
 The monster images use the supplied DS graphics. Slime, Healslime,
 Golden Imp and Fire Spirit use DQIV sheets m000, m012, m006 and m011.
