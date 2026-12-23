@@ -68,7 +68,9 @@ window.KaraokeLibrary=(()=>{
   }
   let loading;
   const load=()=>loading??=store().catch(()=>{}); // Private browsing may only allow session play.
-  const available=()=>KARAOKE_RECORDINGS.filter(song=>song.files.every(f=>files.has(f)||bundled.has(f)));
+  // Backing tracks stay in the library for mixing, never in the song selector.
+  const ready=song=>song.files.every(f=>files.has(f)||bundled.has(f));
+  const available=()=>KARAOKE_RECORDINGS.filter(song=>!song.id.endsWith("-band")&&ready(song));
   async function importFiles(input){
     const entries=new Map();
     for(const file of input){
@@ -99,7 +101,7 @@ window.KaraokeLibrary=(()=>{
     const buffers=await Promise.all(song.files.map(async name=>
       ctx.decodeAudioData(await audio(name))));
     if(buffers.length===1&&/vocal/i.test(song.files[0])&&!song.id.endsWith("preview")){
-      const band=available().find(s=>s.id===song.id.split("-")[0]+"-band");
+      const band=KARAOKE_RECORDINGS.find(s=>s.id===song.id.split("-")[0]+"-band"&&ready(s));
       if(band){
         const backing=await ctx.decodeAudioData(await audio(band.files[0]));
         if(separate(buffers[0],backing))buffers.push(backing);

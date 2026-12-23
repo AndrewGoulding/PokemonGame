@@ -21,12 +21,11 @@ const path=require("node:path");
     const versions=[
       ["judgement-kiryu",157,104.725,1.91],
       ["judgement-nishiki",157,104.725,1.91],
-      ["judgement-band",157,104.725,1.91],
-      ["mermaid",130,106.176,1.85],
-      ["mermaid-band",130,106.176,1.85],
       ["cinderella-solo",150,110.016,1.6],
-      ["cinderella-band",150,110.016,1.6]
+      ["mermaid",130,106.176,1.85]
     ];
+    assert.deepEqual(await page.evaluate(()=>KaraokeLibrary.available().map(s=>s.id)),
+      versions.map(([id])=>id));
     const charts=new Map(),voices=new Map();
     for(const [id,bpm,duration,first] of versions){
       const result=await page.evaluate(async id=>{
@@ -44,7 +43,7 @@ const path=require("node:path");
           times:chart.prompts.map(p=>p.t),score:round.score,done:round.done,
           energy:mix.reduce((sum,v)=>sum+v*v,0)};
       },id);
-      assert.equal(result.durations.length,id.endsWith("-band")?1:2);
+      assert.equal(result.durations.length,2);
       for(const d of result.durations)assert(Math.abs(d-duration)<.05);
       assert.equal(result.bpm,bpm);
       assert(Math.abs(result.times[0]-first)<.05);
@@ -70,7 +69,8 @@ const path=require("node:path");
       await KaraokeLibrary.load();
       return KaraokeLibrary.available().map(song=>song.id);
     });
-    for(const id of ["rouge","baka","baka-band"])assert(songs.includes(id));
+    for(const id of ["rouge","baka"])assert(songs.includes(id));
+    assert(!songs.some(id=>id.endsWith("-band")));
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

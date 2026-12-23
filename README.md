@@ -134,8 +134,8 @@ Heroine. The story performance is free. Press **A** to sing or **B** to
 skip. Any score lets you continue to Tengokuken.
 
 **Karaoke recordings** — Kiryu performs Judgement in the story.
-In regular play, choose Kiryu or Nishiki for Judgement, sing Heartbreak
-Mermaid or 24-hour Cinderella, or play any of the three instrumentals.
+In regular play, choose Kiryu or Nishiki for Judgement, or sing Heartbreak
+Mermaid or 24-hour Cinderella. Instrumentals play only as backing tracks.
 
 Press **Up** in the karaoke lobby to select additional MP3s. Keep the
 original filenames so the game can match takes and backing tracks.
