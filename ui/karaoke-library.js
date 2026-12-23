@@ -120,6 +120,7 @@ window.KaraokeLibrary=(()=>{
     const grid=song.id.endsWith("preview")?null:grids[song.id.split("-")[0]];
     const chart=KamurochoGames.recordingChart(backing.getChannelData(0),backing.sampleRate,grid);
     chart.length=Math.max(...buffers.map(b=>b.duration));
+    chart.lines=KARAOKE_LYRICS[song.id]||[];
     return {buffers,chart};
   }
   function start(out,buffers,time){

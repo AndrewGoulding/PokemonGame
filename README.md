@@ -137,6 +137,9 @@ skip. Any score lets you continue to Tengokuken.
 In regular play, choose Kiryu or Nishiki for Judgement, or sing Heartbreak
 Mermaid, 24-hour Cinderella, 1 2 Sunshine, Rouge of Love, or the Kiwami
 version of Baka Mitai. Instrumentals play only as backing tracks.
+All seven bundled performances show Japanese lyrics in romaji and English
+phrases as sung. Follow the gold highlight as you sing and look below
+for the next line.
 
 Press **Up** in the karaoke lobby to select additional MP3s. Keep the
 original filenames so the game can match takes and backing tracks.

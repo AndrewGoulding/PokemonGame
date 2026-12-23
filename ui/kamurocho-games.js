@@ -294,6 +294,47 @@ window.KamurochoArcade=(()=>{
       label("PITCH  "+s.pitch+" / 10",120,38,gold,11);
       label(s.message||"A   Swing",120,169,aqua,10);
     }
+    function lyrics(c,beat){
+      const index=c.lines.findIndex(line=>line.end>time);
+      const line=c.lines[index],next=c.lines[index+1];
+      if(!line||line.start-time>2){
+        const stamp=sec=>Math.floor(sec/60)+":"+String(Math.floor(sec%60)).padStart(2,"0");
+        label(Math.round(60/c.spb)+" BPM",12,114,aqua,9,"left");
+        label(stamp(time)+" / "+stamp(c.length),228,114,white,9,"right");
+        for(let i=0;i<4;i++){
+          const x=87+16*i,active=i===Math.floor(beat)%4;
+          box(x,107,12,7,active?gold:"#65538f");
+        }
+        return;
+      }
+      const preview=next&&next.start-line.end<3;
+      const y=preview?105:112;
+      if(preview)label(next.text,120,122,"#c4b4ef",10);
+      // Paint the same run of text twice, clipping the gold layer to the
+      // vocalist's progress. Scaling both layers together preserves kerning.
+      g.save();
+      g.font="bold 14px sans-serif";
+      const width=g.measureText(line.text).width;
+      g.translate(120,0);
+      g.scale(Math.min(1,224/width),1);
+      g.textAlign="center";
+      g.fillStyle=ink;g.fillText(line.text,0,y+1);
+      g.fillStyle=white;g.fillText(line.text,0,y);
+      if(time>=line.start){
+        let prefix="";
+        for(const word of line.words){
+          if(time<word.end){
+            const left=g.measureText(prefix).width,right=g.measureText(prefix+word.text.trimEnd()).width;
+            const edge=left+(right-left)*clamp((time-word.t)/(word.end-word.t));
+            g.beginPath();g.rect(-width/2-1,y-16,edge+1,21);g.clip();
+            g.fillStyle=gold;g.fillText(line.text,0,y);
+            break;
+          }
+          prefix+=word.text;
+        }
+      }
+      g.restore();
+    }
     function rhythm(){
       const c=s.chart,beat=time/c.spb,step=[0,1,2,1][Math.floor(beat*2)%4];
       const cue=c.prompts[s.index],feedback=time-s.feedback<.55?s.message:"";
@@ -320,28 +361,8 @@ window.KamurochoArcade=(()=>{
         g.drawImage(figures[step],100,30,40,60);
         box(137,55,2,36,white);dot(138,54,4,aqua);
         label(feedback,55,60,gold,11);label(s.combo+" combo",192,60,aqua);
-        box(0,94,240,34,violet);
-        const line=c.lines.find(l=>l.end>time);
-        if(s.song.files){
-          const stamp=sec=>Math.floor(sec/60)+":"+String(Math.floor(sec%60)).padStart(2,"0");
-          label(Math.round(60/c.spb)+" BPM",12,114,aqua,9,"left");
-          label(stamp(time)+" / "+stamp(c.length),228,114,white,9,"right");
-          for(let i=0;i<4;i++){
-            const x=87+16*i,active=i===Math.floor(beat)%4;
-            box(x,107,12,7,active?gold:"#65538f");
-          }
-        }
-        if(line){
-          g.font="bold 11px sans-serif";
-          const w=g.measureText(line.words.map(v=>v.text).join("")).width;
-          g.save();g.translate(120,0);g.scale(Math.min(1,222/w),1);
-          let x=-w/2;
-          for(const v of line.words){
-            label(v.text,x,115,time<v.t?white:time<v.end?gold:aqua,11,"left");
-            x+=g.measureText(v.text).width;
-          }
-          g.restore();
-        }
+        box(0,90,240,39,violet);
+        lyrics(c,beat);
         box(0,131,240,38,ink);box(0,149,240,2,violet);
         dot(34,150,14,gold);dot(34,150,12,ink);
         for(const p of c.prompts){

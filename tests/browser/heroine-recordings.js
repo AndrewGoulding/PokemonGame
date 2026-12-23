@@ -16,7 +16,7 @@ const path=require("node:path");
       return route.fulfill({path:path.join(__dirname,"../..",name)});
     });
     await page.goto("http://heroine.test/");
-    for(const file of ["data/karaoke-songs","game/kamurocho-games","ui/karaoke-library"])
+    for(const file of ["data/karaoke-songs","data/karaoke-lyrics","game/kamurocho-games","ui/karaoke-library"])
       await page.addScriptTag({path:path.resolve(__dirname,"../../"+file+".js")});
     const versions=[
       ["judgement-kiryu",157,104.725,1.91],
@@ -35,6 +35,16 @@ const path=require("node:path");
         await KaraokeLibrary.load();
         const song=KaraokeLibrary.available().find(s=>s.id===id);
         const {buffers,chart}=await KaraokeLibrary.decode(song);
+        if(!chart.lines.length)throw Error(id+" missing lyrics");
+        let end=0;
+        for(const line of chart.lines){
+          if(line.start<end||line.end>chart.length||line.words.map(w=>w.text).join("")!==line.text)
+            throw Error(id+" invalid lyric line: "+line.text);
+          for(const word of line.words){
+            if(word.t<end||word.t>=word.end)throw Error(id+" invalid timing: "+word.text);
+            end=word.end;
+          }
+        }
         const round=KamurochoGames.rhythm(song,chart);
         for(const p of chart.prompts)round.update(p.t,p.button);
         round.update(chart.length);
@@ -59,6 +69,50 @@ const path=require("node:path");
       console.log(id,bpm,"BPM,",result.times.length,"prompts");
     }
     assert.notEqual(voices.get("judgement-kiryu"),voices.get("judgement-nishiki"));
+    // Run the lobby and renderer against a controllable audio clock. Sample
+    // the gold text inside the lyric panel, away from the notes and HUD.
+    await page.addScriptTag({path:path.resolve(__dirname,"../../ui/kamurocho-games.js")});
+    const sweep=await page.evaluate(async()=>{
+      const canvas=document.createElement("canvas");
+      canvas.width=480;canvas.height=384;document.body.append(canvas);
+      const g=canvas.getContext("2d",{willReadFrequently:true});
+      const ctx=new OfflineAudioContext(2,44100,44100);
+      let now=0;
+      Object.defineProperty(ctx,"currentTime",{get:()=>now});
+      window.GameAudio={output:()=>({ctx,master:ctx.destination})};
+      window.CharacterArt={figure:()=>document.createElement("canvas")};
+      const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+      const counts=[];
+      window.GbaMenus={keys:async handle=>{
+        const key=k=>handle(k,{repeat:false});
+        key("a");
+        while(canvas.dataset.phase!=="play"){
+          await frame();
+          if(canvas.dataset.phase==="lobby")throw Error("Song did not load");
+        }
+        async function sample(t){
+          now=t;await frame();
+          const pixels=g.getImageData(0,180,480,78).data;
+          let count=0;
+          for(let i=0;i<pixels.length;i+=4)
+            if(pixels[i]>225&&pixels[i+1]>175&&pixels[i+2]<150)count++;
+          counts.push(count);
+        }
+        await sample(12.8);
+        await sample(14);
+        await sample(17.8);
+        key("start");now+=10;key("start");
+        await sample(27.8);
+        await sample(29.3);
+        return key("b");
+      }};
+      await KamurochoArcade.play(canvas,{realms:{yen:500}},"karaoke");
+      return counts;
+    });
+    assert.equal(sweep[0],0);
+    assert(sweep[1]>0&&sweep[2]>sweep[1]);
+    assert.equal(sweep[3],sweep[2]);
+    assert.equal(sweep[4],0);
     // Exercise multi-select and reload without including any more music.
     const status=await page.evaluate(async()=>{
       const tracks=["1 2 Sunshine vocal 2.mp3","1 2 Sunshine vocal 3.mp3","Bakamitai kiwami Instrumental.mp3"];
