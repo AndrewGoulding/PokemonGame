@@ -14,11 +14,13 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.eval(()=>{
       const {step,opponents}=Alefgard;
       Alefgard.step=p=>step(p,()=>0);
-      Alefgard.opponents=(team,loc)=>opponents(team,loc,false,()=>0);
+      Alefgard.opponents=(team,loc)=>opponents(team,loc,false,()=>0.4);
     });
     for(let i=0;i<12&&(await s.player()).location.x<51;i++)await s.walk("right",1);
     await s.page.waitForSelector(".um-stage.alefgard",{timeout:6000});
     await s.wait(450);await s.shot("field");
+    assert.match(await s.page.locator(".um-foe").first().textContent(),/Batterfly/);
+    assert(await s.eval(()=>document.querySelector(".um-foe img[alt='Sprite pending']")?.naturalWidth>0));
     assert.equal((await s.player()).location.x,51);
     for(let n=0;n<40;n++){
       if(await s.eval(()=>Game.player.realms.ultimaxExp?.player>0))break;

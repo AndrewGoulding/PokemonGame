@@ -33,3 +33,7 @@ archive. Each 128-pixel block holds three 24 × 32 poses. The follower
 sheet uses the middle pose for standing and the outside poses for walking.
 Frames 9–11 preserve the separate right-facing art. The front standing
 pose doubles as the party portrait.
+
+See the [encounter and sprite audit](encounters.md) for the active roster,
+regional pools, missing sprites and guide coverage. The earlier Fire Spirit,
+Golden Imp, Hammerhood, Yeti and Toadstool files are unused by this roster.

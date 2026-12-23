@@ -1,0 +1,168 @@
+# Alefgard encounter and sprite audit
+
+The [Gamer Guides bestiary](https://www.gamerguides.com/dragon-quest-i-and-ii-hd-2d-remake/database/dragon-quest-i/monsters)
+provides English names, primary habitats and boss flags. [GameWith](https://gamewith.jp/dq1-2/478902)
+adds regional and dungeon floor sightings. The table combines their listings.
+Numbers follow English bestiary order. The playable roster covers 102 regular
+species. The 14 separate chest and boss entries are listed below.
+
+## Limits of the match
+
+* Neither source provides random encounter probabilities or formation weights.
+  Alefgard keeps its 7.5% battle roll starting on eligible step ten after a
+  battle. Bridges and the three-tile landmark margin do not count.
+  Each enemy slot currently draws uniformly and independently from its pool.
+  For example, Metal Slime has one slot in a six-species Southern Damdara
+  pool, including the Citadel of the Medals area. Rare encounters may be
+  more common than in the remake.
+* The 21 overworld regions follow walking distance from map landmarks and
+  selected coordinates. Their borders approximate the guide areas. Galenholm
+  uses Galen's Grave as its anchor. Nine landmark challenges combine the
+  interior floors at each site. Both ends of Quagmire Cave share one pool.
+* [Dragon Zombie](https://gamewith.jp/dq1-2/527899) and
+  [Umbra](https://gamewith.jp/dq1-2/527900) have additional field
+  sightings in GameWith. They can appear from the start here, including
+  near Tantegel. Story conditions could not be verified. Combat uses
+  local Ultimax scaling, elements and skills.
+* Missing means no verified usable battle frame was identified in the
+  supplied sheets. Some sheets contain disconnected animation parts.
+  The game shows a question mark with “Sprite pending” and the species name.
+
+## Sprite sources
+
+The 11 existing or extracted DS frames use DQIV Slime and Healslime,
+DQV Dracky, Fat Rat (m010), Imp (m049), Chimaera (m094), Minidemon (m119),
+Hocus Chimaera (m121), Restless Armour (m128), Infernal Armour (m150) and
+Cosmic Chimaera (m165). Colors and poses can differ from HD-2D.
+
+Seven local palette variants use Slime for She-Slime and Metal Slime,
+Fat Rat for Ratscal, Dracky for Drackolyte and Drackyma, and Healslime
+for Cureslime and Man O' War.
+
+## Regular encounters
+
+| ID | Monster | Sprite | Overworld regions | Landmark challenges |
+|---:|---|---|---|---|
+| 1 | Slime | DS | Tantegel, Erdrick's Hollow | Erdrick's Hollow |
+| 2 | She-Slime | Palette | Tantegel, Erdrick's Hollow | Erdrick's Hollow |
+| 3 | Dracky | DS | Tantegel, Erdrick's Hollow, Eastern Tantegel | Erdrick's Hollow |
+| 4 | Batterfly | Missing | Tantegel, Erdrick's Hollow | — |
+| 5 | Prestidigitator | Missing | Tantegel, Erdrick's Hollow | — |
+| 6 | Ghost | Missing | Tantegel, Erdrick's Hollow | Erdrick's Hollow |
+| 7 | Ratscal | Palette | Erdrick's Hollow, Galenholm | — |
+| 8 | Bubble Slime | Missing | Galenholm | Erdrick's Hollow |
+| 9 | Lunatick | Missing | Quagmire Cave | Erdrick's Hollow, Quagmire Cave |
+| 10 | Toxic Toad | Missing | Galenholm | — |
+| 11 | Cumaulus | Missing | Galenholm | — |
+| 12 | Spirit | Missing | Galenholm, Eastern Tantegel, Southern Kol, Quagmire Cave | Erdrick's Hollow |
+| 13 | Healslime | DS | Eastern Tantegel, Craggy Cave | Craggy Cave |
+| 14 | Funghoul | Missing | Eastern Tantegel | — |
+| 15 | Putrefido | Missing | Eastern Tantegel, Southern Kol, Quagmire Cave | — |
+| 16 | Bag O' Laughs | Missing | Kol, Southern Kol, Quagmire Cave | Quagmire Cave |
+| 17 | Dragonfry | Missing | Kol, Southern Kol, Quagmire Cave | — |
+| 18 | Scorpion | Missing | Kol, Southern Kol, Quagmire Cave | — |
+| 19 | Corpse Corporal | Missing | Kol, Southern Kol | — |
+| 20 | Illerpillar | Missing | Kol, Southern Kol | — |
+| 21 | Crabid | Missing | Kol | — |
+| 22 | Drackolyte | Palette | Kol | — |
+| 23 | Shade | Missing | Craggy Cave, Rimuldar, Western Rimuldar | Galen's Grave |
+| 24 | Antgobbler | Missing | Craggy Cave | — |
+| 25 | Betterfly | Missing | Craggy Cave | — |
+| 26 | Legerdeman | Missing | Craggy Cave | Galen's Grave, Craggy Cave |
+| 27 | Skeleton | Missing | Craggy Cave | Galen's Grave, Craggy Cave |
+| 28 | Drohl Drone | Missing | — | Galen's Grave, Craggy Cave |
+| 29 | Fightgeist | Missing | — | Galen's Grave, Craggy Cave |
+| 30 | Morphean Mushroom | Missing | — | Galen's Grave, Craggy Cave |
+| 31 | Drackyma | Palette | — | Craggy Cave |
+| 32 | Vladdy | Missing | — | Galen's Grave, Quagmire Cave |
+| 33 | Fat Rat | DS | Rimuldar | Quagmire Cave |
+| 35 | Bullmustiff | Missing | Rimuldar, Cave of the Dwarves | — |
+| 36 | Imp | DS | Rimuldar, Western Rimuldar | — |
+| 37 | Bewarewolf | Missing | Rimuldar, Western Rimuldar | — |
+| 38 | Skeleton Scrapper | Missing | Rimuldar, Cave of the Dwarves | — |
+| 39 | Restless Armour | DS | Rimuldar, Western Rimuldar, Cave of the Dwarves | — |
+| 40 | Lump Wizard | Missing | Western Rimuldar | Cave of the Dwarves |
+| 41 | Skeleton Soldier | Missing | Western Rimuldar | Quagmire Cave, Cave of the Dwarves |
+| 42 | Madusa | Missing | Cave of the Dwarves | Quagmire Cave, Cave of the Dwarves |
+| 43 | Chimaera | DS | Cave of the Dwarves | — |
+| 44 | Scarewolf | Missing | Cave of the Dwarves | Cave of the Dwarves |
+| 45 | Iron Scorpion | Missing | Cave of the Dwarves | Cave of the Dwarves |
+| 46 | Antguzzler | Missing | — | Cave of the Dwarves |
+| 47 | Rumble Bee | Missing | Northern Damdara | — |
+| 48 | Hell Niño | Missing | Northern Damdara, Damdara | — |
+| 49 | Walking Corpse | Missing | Northern Damdara, Damdara | — |
+| 50 | Knight Errant | Missing | Northern Damdara, Damdara | Damdara |
+| 51 | Dark Skeleton | Missing | Northern Damdara, Damdara | Damdara |
+| 52 | Mean Spirit | Missing | Northern Damdara, Damdara | — |
+| 53 | Muddy Hand | Missing | — | Quagmire Cave |
+| 54 | Drohl Diabolist | Missing | — | Quagmire Cave |
+| 55 | Raving Lunatick | Missing | — | Quagmire Cave |
+| 56 | Grillerpillar | Missing | Damdara | — |
+| 57 | Death Scorpion | Missing | Damdara, Southern Damdara | Damdara |
+| 58 | Goodybag | Missing | Sanctum | Damdara |
+| 59 | Rottenweiler | Missing | Eastern Damdara | Damdara |
+| 60 | Shell Slime | Missing | Eastern Damdara | — |
+| 61 | Hocus Chimaera | DS | Southern Damdara, Eastern Damdara, Weirdwood | — |
+| 62 | Ram Raider | Missing | Southern Damdara, Eastern Damdara | — |
+| 63 | Shadow | Missing | Southern Damdara, Eastern Damdara | — |
+| 64 | Metal Slime | Palette | Southern Damdara, Weeping Isle | — |
+| 65 | Lump Mage | Missing | Southern Damdara, Weirdwood | — |
+| 66 | Goregon | Missing | Weirdwood | — |
+| 67 | Treeface | Missing | Weirdwood, Cantlin | — |
+| 68 | Dread Admiral | Missing | Cantlin | — |
+| 69 | Cureslime | Palette | Cantlin | — |
+| 70 | Infernal Armour | DS | Weeping Isle, Cantlin, Shrine of the Spirit | — |
+| 71 | Deadnaut | Missing | Weeping Isle, Cantlin | — |
+| 72 | Gold Golem | Missing | Weeping Isle, Cantlin, Sanctum | — |
+| 73 | Rampage | Missing | Weeping Isle | — |
+| 74 | Lump Shaman | Missing | Weeping Isle | — |
+| 75 | Dragonfly | Missing | Weeping Isle | Weeping Isle |
+| 76 | Handsome Crab | Missing | — | Weeping Isle |
+| 77 | Man O' War | Palette | — | Weeping Isle |
+| 78 | Minidemon | DS | — | Weeping Isle |
+| 79 | Heyedra | Missing | — | Weeping Isle |
+| 80 | Vis Mager | Missing | — | Weeping Isle |
+| 81 | Gargoyle | Missing | — | Weeping Isle |
+| 83 | Skeleton Swordsman | Missing | — | Galen's Grave |
+| 84 | Spitegeist | Missing | — | Galen's Grave |
+| 85 | Ghoul | Missing | — | Galen's Grave |
+| 86 | Silhouette | Missing | Shrine of the Spirit | Galen's Grave |
+| 87 | Dragon Zombie | Missing | Tantegel, Erdrick's Hollow, Western Rimuldar | Dragonlord's Castle |
+| 88 | Umbra | Missing | Tantegel, Erdrick's Hollow, Rimuldar | Galen's Grave |
+| 89 | Skelegon | Missing | — | Galen's Grave, Shrine of Rain |
+| 90 | Freezing Fog | Missing | — | Shrine of Rain |
+| 91 | Stone Golem | Missing | — | Shrine of Rain |
+| 92 | Cosmic Chimaera | DS | Sanctum | Shrine of Rain |
+| 93 | Bloody Hand | Missing | Shrine of the Spirit | — |
+| 94 | Troll | Missing | Shrine of the Spirit | — |
+| 95 | Blue Dragon | Missing | Shrine of the Spirit | Dragonlord's Castle |
+| 96 | Chasmonaut | Missing | Sanctum, Dragonlord's Castle | — |
+| 97 | Treevil | Missing | Sanctum, Dragonlord's Castle | — |
+| 98 | Tearwolf | Missing | Dragonlord's Castle | Dragonlord's Castle |
+| 99 | Great Troll | Missing | Dragonlord's Castle | Dragonlord's Castle |
+| 100 | One-Man Army | Missing | — | Dragonlord's Castle |
+| 101 | Liquid Metal Slime | Missing | — | Dragonlord's Castle |
+| 102 | Eyelasher | Missing | — | Dragonlord's Castle |
+| 103 | Knight Abhorrent | Missing | — | Dragonlord's Castle |
+| 104 | Dread Dragon | Missing | — | Dragonlord's Castle |
+
+## Special encounters without verified sprites
+
+These are outside the regular pools. Separate scripted fights are still missing.
+
+- #34 Cannibox — Quagmire Cave (chest)
+- #82 Mimic — Weeping Isle (chest)
+- #105 Robbin' 'Ood — Craggy Cave (boss)
+- #106 Robbin' 'Oodlum — Craggy Cave (boss)
+- #107 Sorcerer — Craggy Cave (boss)
+- #108 Green Dragon — Quagmire Cave (boss)
+- #109 Knight Aberrant — Damdara (boss)
+- #110 Mirage — Weirdwood (boss)
+- #111 Golem — Cantlin (boss)
+- #112 Spiketail — Kol (boss)
+- #113 Goregoyle — Shrine of Rain (boss)
+- #114 Armageddon — Shrine of the Spirit (boss)
+- #115 Dragonlord — Dragonlord’s Castle (boss)
+- #116 Dragonlord's True Form — Dragonlord’s Castle (boss)
+
+GameWith also lists special fights involving Knight Errant and Dark Skeleton together, Dragon Zombie, and Dragonfly. These reuse names already counted in the regular roster.

@@ -3596,10 +3596,10 @@
     }
   }
 
-  async function alefgardFight(){
+  async function alefgardFight(landmark){
     clearMenu(); Screen.say("");
     const team=await UltimaxScreen.party(player);
-    const foes=Alefgard.opponents(team,player.location);
+    const foes=Alefgard.opponents(team,player.location,false,Math.random,landmark);
     const battle=Ultimax.create(team,foes);
     show("scene");
     let result;
@@ -3628,7 +3628,8 @@
         await say("Your Ultimax party is fully rested!");
         await persist();
       }});
-    }else if(!to)actions.push({label:"Challenge monsters",run:alefgardFight});
+    }
+    if(Alefgard.challenge(name))actions.push({label:"Challenge monsters",run:()=>alefgardFight(name)});
     if(name==="Tantegel")actions.push({label:"Realm Hub",run:returnToHub});
     const i=await multichoice(name,0,0,[...actions.map(a=>a.label),"Leave"]);
     if(actions[i])await actions[i].run();

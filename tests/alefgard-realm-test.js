@@ -32,7 +32,28 @@ p.location={map:"Alefgard",x:51,y:53,facing:"down"};
 for(let i=0;i<9;i++)assert(!A.step(p,()=>0));
 assert.equal(A.step(p,()=>0).type,"alefgard-fight");
 const team=P.roster(p);
-const drill=Ultimax.create(team,[A.fighter("slime",1)],{seed:13});
+const {regions,challenges}=ALEFGARD_ENCOUNTERS;
+const seen=new Set();
+for(const [name,{ids,starts}] of Object.entries(regions)){
+  const loc=Array.isArray(starts[0])?{x:starts[0][0],y:starts[0][1]}:A.destination(starts[0]);
+  assert.equal(A.regionAt(loc),name);
+  ids.forEach((id,i)=>{
+    seen.add(id);
+    assert.equal(A.opponents(team,loc,false,()=>i/ids.length+0.001)[0].name,A.monsters[id][0]);
+  });
+}
+for(const [name,ids] of Object.entries(challenges)){
+  const loc=A.destination(name);
+  ids.forEach((id,i)=>{
+    seen.add(id);
+    assert.equal(A.opponents(team,loc,false,()=>(i+0.5)/ids.length,name)[0].name,A.monsters[id][0]);
+  });
+}
+assert.equal(A.challenge("Quagmire Cave · South"),A.challenge("Quagmire Cave"));
+assert.deepEqual(seen,new Set(Array.from({length:104},(_,i)=>i+1).filter(i=>i!==34&&i!==82)));
+assert.equal(A.regionAt(A.spawn),"Tantegel");
+assert.equal(A.regionAt(A.destination("Dragonlord's Castle")),"Dragonlord's Castle");
+const drill=Ultimax.create(team,[A.fighter(1,1)],{seed:13});
 drill.allies[0].hp=1;
 Ultimax.turn(drill,[{act:"defend"},{act:"ability",ability:"Heal",target:0}]);
 assert(drill.allies[0].hp>1);
@@ -40,10 +61,13 @@ assert.equal(drill.allies[1].mp,drill.allies[1].maxMp-3);
 const art=key=>require("node:fs").existsSync(require("node:path").join(__dirname,"../assets",key+".png"));
 assert(art("world/sprites/dq1hero")&&art("alefgard/hero"));
 for(const key of Object.keys(A.monsters)){
-  assert(art("alefgard/monsters/"+key));
+  const sprite=A.monsters[key][2];
+  if(sprite)assert(art("alefgard/monsters/"+sprite));
+  else assert.equal(A.fighter(key,1).picture,"dq-unknown");
   const b=Ultimax.create(team,[A.fighter(key,1)],{seed:23});
   for(let i=0;i<20&&!b.over;i++)Ultimax.turn(b,[{act:"attack"},{act:"attack"}]);
   assert.equal(b.over,"won");
+  if(+key>8)continue; // Preserve the eight-fight progression fixture.
   P.finish(p,team,b);
   P.award(p,P.roster(p),b.foes);
 }

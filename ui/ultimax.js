@@ -209,6 +209,7 @@ window.UltimaxScreen=(()=>{
   }
 
   function opponentArt(f){
+    if(f.picture==="dq-unknown")return '<img src="assets/alefgard/monsters/unknown.svg" alt="Sprite pending">';
     if(f.picture?.startsWith("dq-"))return '<img src="assets/alefgard/monsters/'+esc(f.picture.slice(3))+'.png">';
     const crop=BikiniBottom.residents[f.picture]?.portrait;
     if(!crop)return '<img src="'+picture(f)+'">';
