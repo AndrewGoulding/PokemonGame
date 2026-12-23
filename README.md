@@ -13,6 +13,26 @@ Machine from below, press A, and choose **Travel**. The machine also offers
 a feature and Left and Right to change it. Press A to review and A again
 to confirm. Press B to go back or cancel.
 
+For **Bikini Bottom**, face right at the turquoise portal on the east edge
+of the Realm Hub and press A. On your first dive, watch SpongeBob and Patrick
+play cowboys and robots. After you arrive, head east to the pineapple and
+walk up into the door to start the story. Use A to inspect the sparkling couch.
+Your save records the opening, the search and your first Golden Spatula.
+
+Along Conch Street, from west to east, visit
+Patrick’s rock, Squidward’s house, SpongeBob’s pineapple, the Krusty Krab
+and Sandy’s treedome. Face a front door (the center of the rock for Patrick)
+and press A to enter. Face the red arrow and press A to leave.
+
+Check the flower-shaped collectibles for five Shiny Objects each. Mr. Krabs
+charges five for a meal that restores your Ultimax party. Search the three
+pink shells and bring their glow pearls to the striped beacon southeast of
+the portal. The turquoise portal south of Squidward’s returns you to the hub.
+Your active Ultimax party follows you in
+diving helmets. Open Party and press Start to spar with SpongeBob, Patrick,
+Mr. Krabs (Water), and Sandy (Earth/Grass). Smaller groups rotate through
+the four opponents on successive rounds of practice.
+
 Oak offers the same creator at the start of a new game. Race determines
 your Ultimax stats, resource and techniques. Body type and colors are
 cosmetic. Older saves without a race start as Human and keep their original
@@ -32,8 +52,9 @@ either sewer to return to the hub. Press Start in Kamurocho to see your
 yen balance.
 
 At the striped stall on the right, face the counter and press A. You can
-exchange **100 yen for 1 DP or 1 Pokédollar**. DP and Pokédollars still
-exchange 1:1. When spending yen, enter the number of 100-yen units. Smaller
+exchange **1 Shiny Object = 1 DP = 1 Pokédollar = 100 yen** in either direction.
+Bikini Bottom shows your Shiny Objects in the Start menu and on your Trainer Card.
+Existing Clams convert one for one. You can hold up to 9,999,999 Shiny Objects. When spending yen, enter the number of 100-yen units. Smaller
 remainders stay in your wallet. The yen limit is ¥999,999,999. Use Left
 and Right to select a digit, then Up and Down to change it. You can also
 type the amount, use Backspace to delete a digit, or press Start for the
@@ -548,7 +569,7 @@ in the reader.
 Use the arrows to select a seen species. Press A to track it on foot or
 while surfing in its habitat. Press R or Select in DexNav to register it.
 R in the field starts a registered search or cancels an active one.
-You can also cancel with A in DexNav. Follow the yellow arrow to shaking grass, rising cave dust or bubbling water
+You can also cancel with A in DexNav. Look for shaking grass, rising cave dust or bubbling water
 at any speed. There is no step limit or distance limit. Leaving the map pauses
 the search until you return. The tracker shows direction, distance, level,
 chain, ability, first move and a star count for perfect IVs. Safari and

@@ -452,5 +452,5 @@
     }
   }
 
-  window.SummaryScreen = { open, chooseMove };
+  window.SummaryScreen = { open, chooseMove, typeIcon };
 })();

@@ -1538,7 +1538,7 @@
 
   async function learnMove(record, move) {
     const name = Party.displayName(record);
-    if(["hub","kamurocho"].includes(player.realms.area)){
+    if(["hub","kamurocho","bikini"].includes(player.realms.area)){
       const known=player.realms.ultimaxVitals?.["mon-"+record.personality]?.learned;
       if(!known||known.includes(move))return;
       let forget;
@@ -3249,7 +3249,8 @@
         const id = "IDNo." + String(player.trainerId).padStart(5, "0");
         s.text(id, 140 + ((80 - s.textWidth(id)) >> 1), 17, DARK, LIGHT);
         s.text(player.name, x, K ? 36 : 41, DARK, LIGHT);
-        const wallet = player.realms.area==="duel" ? ["DP",player.realms.dp] :
+        const wallet = player.realms.area==="bikini" ? ["SHINY OBJ.",player.realms.shinyObjects] :
+          player.realms.area==="duel" ? ["DP",player.realms.dp] :
           player.realms.area==="kamurocho" ? ["YEN",player.realms.yen] : ["MONEY","¥"+player.money];
         s.text(wallet[0], x, 64 + y, DARK, LIGHT); right(String(wallet[1]), r, 64 + y, DARK, LIGHT);
         s.text("POKéDEX", x, 80 + y, DARK, LIGHT); right(String(Player.dexCount(player, "caught", K && !Player.nationalDex(player))), r, 80 + y, DARK, LIGHT);
@@ -3467,6 +3468,12 @@
     clearMenu();
     Overworld.setAvatar("walk");
     await Overworld.fadeToBlack();
+    // Older saves can already be on Conch Street when the story is installed.
+    if ((to.map===BikiniBottom.spawn.map && player.location.map==="RealmHub" || to.map==="BBPineapple") && !player.realms.bikiniStory) {
+      music("em_underwater");
+      await BikiniStory.wish(say);
+      player.realms.bikiniStory="wish";
+    }
     if (lines.length) {
       music(null);
       sfx("se_warp_in");
@@ -3475,27 +3482,30 @@
     }
     player.location = {...to};
     await Overworld.teleport(player.location);
-    if (to.map === "Kamurocho" || KAMUROCHO.venues[to.map]) Overworld.showAreaName(to.map);
+    if (WORLD_MAPS[to.map].realm === "bikini" || to.map === "Kamurocho" || KAMUROCHO.venues[to.map]) Overworld.showAreaName(to.map);
     music(WORLD_MAPS[to.map].music);
     await persist();
   }
 
   async function exchangeCounter() {
     const r = player.realms;
-    const labels = {money:"Pokédollars",dp:"DP",yen:"Yen"};
-    const routes = [["money","dp"],["dp","money"],["money","yen"],["yen","money"],["dp","yen"],["yen","dp"]];
-    const balances = () => "Cash "+player.money+"  DP "+r.dp+"\nYen "+r.yen+"    100 yen = 1 DP";
+    const labels = {money:"Pokédollars",dp:"DP",yen:"Yen",shinyObjects:"Shiny Objects"};
+    const routes = [["money","dp"],["dp","money"],["money","yen"],["yen","money"],["dp","yen"],["yen","dp"],
+      ["money","shinyObjects"],["shinyObjects","money"],["dp","shinyObjects"],["shinyObjects","dp"],["yen","shinyObjects"],["shinyObjects","yen"]];
+    const balances = () => "Cash "+player.money+"  DP "+r.dp+"\nYen "+r.yen+"  Shiny Obj. "+r.shinyObjects;
+    const menuLabels={...labels,money:"Cash"};
     const choice = await multichoice(balances(), 11, 0,
-      routes.map(([from,to]) => labels[from]+" to "+labels[to]));
+      routes.map(([from,to]) => menuLabels[from]+" to "+menuLabels[to]),{shown:6});
     if (!routes[choice]) return;
     const [from,to] = routes[choice], max = Realms.exchangeLimit(player,from,to);
     if (from==="yen" && r.yen<Realms.YEN_RATE) return say("Exchange at least 100 yen at a time.");
     if (!max) return say("No funds available or wallet full.");
-    Screen.say("100 yen = 1 DP = 1 Pokédollar\n"+(from==="yen"?"Enter the number of 100 yen units.":"Use the D-pad or type an amount."));
+    const rate={money:"1 Pokédollar",dp:"1 DP",shinyObjects:"1 Shiny Object",yen:"100 yen"};
+    Screen.say(rate[from]+" = "+rate[to]+"\n"+(from==="yen"?"Enter the number of 100 yen units.":"Use the D-pad or type an amount."));
     clearMenu();
     const unit=from==="yen"?Realms.YEN_RATE:1;
     const n=unit*await GbaMenus.exchangeAmount($("#overlay"), {
-      max:max/unit,unit:unit===1?labels[from]:"Yen x100",frame:GameOptions.get().frame
+      max:max/unit,unit:from==="shinyObjects"?"Shiny Obj.":unit===1?labels[from]:"Yen x100",frame:GameOptions.get().frame
     });
     const received=Realms.proceeds(from,to,n);
     if (!n || !await confirm("Exchange "+n+" "+labels[from]+"\nfor "+received+" "+labels[to]+"?")) return;
@@ -3688,6 +3698,48 @@
     }
     if (script === "Kamurocho_Collection") {
       await KamurochoStory.collect(player,say);
+      return persist();
+    }
+    if (script === "RealmHub_BikiniBottom") {
+      if (!await confirm("Dive to Bikini Bottom?")) return;
+      if (Realms.enter(player,"bikini")) {
+        await realmWarp(BikiniBottom.spawn);
+        if(r.bikiniStory==="wish")await say("CRASH! The noise came from the pineapple to the east.");
+      }
+      return;
+    }
+    if (script === "BikiniBottom_Door") {
+      await realmWarp(ev.sign.to);
+      if(ev.sign.to.map==="BBPineapple"){
+        await BikiniStory.pineapple(r,say);
+        await persist();
+      }
+      return;
+    }
+    if (script === "BikiniBottom_Couch") {
+      if(r.bikiniStory!=="search")return say("Just a few crumbs under the cushions.");
+      await say(["You found your first Golden Spatula!", "SpongeBob: You got it! Now we can find out where those robots came from."]);
+      r.bikiniStory="spatula";
+      return persist();
+    }
+    if (script === "BikiniBottom_Shiny") {
+      await say(BikiniBottom.collect(r,ev.sign.id));
+      return persist();
+    }
+    if (script === "BikiniBottom_Host") {
+      const home=BikiniBottom.homes[ev.sign.id];
+      if(home.map==="BBPineapple" && r.bikiniStory==="search")
+        return say("SpongeBob: Check under the red couch by the left window!");
+      await say(home.line);
+      if(home.map==="BBKrustyKrab" && await confirm("Restore your Ultimax party for 5 Shiny Objects?")){
+        await say(BikiniBottom.meal(player));
+        await persist();
+      }
+      return;
+    }
+    if (script === "BikiniBottom_Exit") return returnToHub();
+    if (script === "BikiniBottom_Shell" || script === "BikiniBottom_Beacon") {
+      await say(BikiniBottom.inspect(r,ev.sign));
       return persist();
     }
     if (script === "RealmHub_Kamurocho") {
@@ -4049,6 +4101,10 @@
       const partyItem={key:"ultimax",label:"Party",help:"Arrange your party and practice fighting."};
       const cardItem={key:"card",label:"Trainer Card",help:"View your Trainer Card and local balance."};
       if (player.realms.area==="hub") items.splice(items.findIndex(i=>i.key==="card"),0,partyItem);
+      if (player.realms.area==="bikini") {
+        items.splice(0,items.length,partyItem,cardItem,{key:"save",label:"Save"},
+          {key:"option",label:"Option"},{key:"exit",label:"Exit"});
+      }
       if (player.realms.area==="kamurocho") {
         items.splice(0,items.length,
           {key:"kamurochoMap",label:"Map",help:"Find a street or landmark in Kamurocho."},
@@ -4064,7 +4120,8 @@
           {key:"save",label:"Save"},{key:"option",label:"Option"});
       }
       for (const it of items) it.help = it.help || START_HELP[it.key];
-      const stats = player.realms.area==="kamurocho" ? ["Yen",player.realms.yen.toLocaleString("en-US")] :
+      const stats = player.realms.area==="bikini" ? ["Shiny Objects",player.realms.shinyObjects.toLocaleString("en-US")] :
+        player.realms.area==="kamurocho" ? ["Yen",player.realms.yen.toLocaleString("en-US")] :
         safari ? (safari.park?["Found  "+SinnohPark.count(player)+"/6"]:safari.hgss ? [] : [String(safari.steps).padStart(3, " ") + "/" + (safari.hoenn || safari.sinnoh ? 500 : Safari.STEPS)]).concat("Balls  " + String(safari.balls).padStart(2, " ")) : bugContest.menuStats();
       const r = await GbaMenus.startMenu($("#overlay-full"), { items, cursor: startCursor, frame: GameOptions.get().frame, stats });
       startCursor = r.cursor;
@@ -4400,7 +4457,7 @@
       "PhenacCity_PokemonCenter_1F_EventScript_Nurse"
     ]).concat(Object.keys(BRAILLE_SIGNS)).concat(League.ROOMS.map((r) => "enter:" + r.map), ["enter:" + League.HALL_OF_FAME]).concat(ROUTE23_BADGES.slice(1).flatMap((b) => ["", "Trigger"].map((t) => "Route23_EventScript_" + b + "BadgeGuard" + t))).concat([1, 2, 3, 4, 5, 6].flatMap((n) => ["Left", "Right"].map((s) => "CinnabarIsland_Gym_EventScript_Quiz" + n + s))).concat(CYCLING_ROAD_GATES.flatMap((g) => ["Top", "MidTop", "Mid", "MidBottom", "Bottom"].map((k) => g + "_EventScript_NeedBikeTrigger" + k))));
 
-  for (const map of Object.values(WORLD_MAPS)) if (["hub","yugioh","kamurocho"].includes(map.realm))
+  for (const map of Object.values(WORLD_MAPS)) if (["hub","yugioh","kamurocho","bikini"].includes(map.realm))
     for (const obj of [...map.signs,...map.triggers,...map.people]) if (obj.script) SPECIAL.add(obj.script);
   for (const id of ["Machine","Sign","Scientist"]) SPECIAL.add("TimeMachine_EventScript_"+id);
   for (const d of RaidDens.DENS) SPECIAL.add(d.script);
@@ -14299,7 +14356,7 @@
         hiddenItem: (h) => !player.flags[h.flag], patches: mapPatches, metatiles: hoennOverlay, decor: (map) => SinnohUnderground.owns(map)?SinnohUnderground.overlay(player,map).tiles:hoennDecor.overlay(map).tiles, extraPeople,
         // (HGSS's: the Pokémon walking behind you, and Johto's Headbutt trees.)
         follower: (map) => {
-          if(!["hub","kamurocho"].includes(WORLD_MAPS[map]?.realm))return follower.look(map);
+          if(!["hub","kamurocho","bikini"].includes(WORLD_MAPS[map]?.realm))return follower.look(map);
           return UltimaxParty.roster(player).slice(0,4).filter(f=>f.key!=="player").map(f=>
             f.record?{...follower.look(map,f.record),member:f.record}:UltimaxParty.look(f.key)
           ).filter(d=>d?.sprite);
@@ -14308,7 +14365,7 @@
         canSurf: () => !!FieldMoves.user(player, "Surf"), strength: () => strengthOn, boulderPushed: (map, def) => window.UnovaRecords?.boulder(player, map, def.localId || def.id),
         // (Johto's Gyms: Ecruteak's darkness, Violet's lift.)
         iceBlockStopped: def => { if (Sinnoh.snowballStopped(player, def, Overworld.personPosition(def.localId))) { applyPatches(player.location.map); Overworld.removePerson(def); } },
-        darkness: (map) => Sinnoh.darkness(map) || (map === PYRAMID_FLOOR ? hoennFrontier.pyramidDark() : gymmicks.darkness(map)), drawMap: (g, map, x, y) => { if(map==="RealmHub")UltimaxScreen.drawPc(g,x,y); if (map==="RD_24") DominoStory.drawDeck(g,x,y); gymmicks.drawMap(g, map, x, y); johtoSafari.drawMap(g, map, x, y); SinnohRadar.draw(g,map,x,y,player); Unova.draw(g,map,x,y,player); if(window.CivicMapArt)CivicMapArt.draw(g,map,x,y); if(window.RegionAmbience)RegionAmbience.render(g,map,x,y); if(window.GalarArt)GalarArt.draw(g,map,x,y); if(window.AlolaArt)AlolaArt.draw(g,map,x,y); if(window.PaldeaArt)PaldeaArt.draw(g,map,x,y); if(window.RegionTerrainDetail)RegionTerrainDetail.draw(g,map,x,y); if(window.RegionInteriorTiles)RegionInteriorTiles.draw(g,map,x,y); if(window.AuthoredRegionArt)AuthoredRegionArt.draw(g,map,x,y); },
+        darkness: (map) => Sinnoh.darkness(map) || (map === PYRAMID_FLOOR ? hoennFrontier.pyramidDark() : gymmicks.darkness(map)), drawMap: (g, map, x, y) => { BikiniBottom.draw(g,map,x,y,player.realms); if(map==="RealmHub")UltimaxScreen.drawPc(g,x,y); if (map==="RD_24") DominoStory.drawDeck(g,x,y); gymmicks.drawMap(g, map, x, y); johtoSafari.drawMap(g, map, x, y); SinnohRadar.draw(g,map,x,y,player); Unova.draw(g,map,x,y,player); if(window.CivicMapArt)CivicMapArt.draw(g,map,x,y); if(window.RegionAmbience)RegionAmbience.render(g,map,x,y); if(window.GalarArt)GalarArt.draw(g,map,x,y); if(window.AlolaArt)AlolaArt.draw(g,map,x,y); if(window.PaldeaArt)PaldeaArt.draw(g,map,x,y); if(window.RegionTerrainDetail)RegionTerrainDetail.draw(g,map,x,y); if(window.RegionInteriorTiles)RegionInteriorTiles.draw(g,map,x,y); if(window.AuthoredRegionArt)AuthoredRegionArt.draw(g,map,x,y); },
         faced: (map, x, y, surfing) => johtoSafari.faced(map, x, y, surfing),
         boulderFell: (def) => {
           // (3F's boulder through the hole: it's on 2F now.)
@@ -14385,7 +14442,7 @@
       else if (ev.type === "street-fight") await streetFight(ev.foes);
       else if (ev.type === "dexnav") await registeredSearch();
       else if (ev.type === "select" && player.realms.area==="duel") await duelActivity("trunk");
-      else if (ev.type === "select" && player.realms.area!=="kamurocho") await useRegistered();
+      else if (ev.type === "select" && !["kamurocho","bikini"].includes(player.realms.area)) await useRegistered();
       else if (ev.type === "water") await surfPrompt();
       else if (ev.type === "dive") await dive();
       else if (ev.type === "waterfall") await waterfall();

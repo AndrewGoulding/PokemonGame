@@ -984,7 +984,7 @@
     const sunk = !pal.move && !lift ? sunkAt(me.map, pal.x, pal.y) : 0;
     const ff = frameFor(pal.facing, walking, pal.parity, d.frames);
     return { y, over, draw: () => { if (shade) g.filter = SHADE; drawSprite(d.sprite, d.width, d.height, ff,
-      flipProfile(d,pal.facing), x - camX + spriteDx(d), y - camY - lift, sunk); g.filter = "none"; },
+      flipProfile(d,pal.facing), x - camX + spriteDx(d), y - camY - lift, sunk, true); g.filter = "none"; },
       refl: () => !lift && drawReflection(d.sprite, d.width, d.height, ff, flipProfile(d,pal.facing), x - camX + spriteDx(d), y - camY,
         [[pal.x, pal.y]].concat(pal.move ? [[pal.move.fx, pal.move.fy]] : []), camX, camY) };
   }
@@ -1752,6 +1752,10 @@
     if (r.ok) { startStep(r, dir); return; }
     me.bikeDir = null;   // (a bump stops the Bicycle)
     if (tryPushBoulder(dir) || tryPushIceBlock(dir)) { me.turnTimer = TILE; return; }
+    if (me.map==="BikiniBottom" && dir==="up") {
+      const sign=World.signAt(me.map,me.x,me.y-1);
+      if(sign?.script==="BikiniBottom_Door")return finish({type:"sign",sign,map:me.map});
+    }
     // A door that leads nowhere yet (a locked Gym): its sign says why.
     if (r.door && performance.now() - bumpMessageAt > 3000) {
       const [dx, dy] = World.DIRS[dir];
@@ -1939,7 +1943,7 @@
   }
 
   // (`sunk`: pixels of its feet under the water of a hot spring, cut off.)
-  function drawSprite(name, w, h, frame, flip, px, py, sunk) {
+  function drawSprite(name, w, h, frame, flip, px, py, sunk, partyMember=false) {
     const img = spriteImage(name);
     if (!ready(img)) return;
     const x = Math.round(px), y = Math.round(py + TILE - h), sh = h - (sunk || 0);
@@ -1952,6 +1956,8 @@
     } else {
       g.drawImage(img, frame * w, 0, w, sh, x, y, w, sh);
     }
+    if (partyMember && WORLD_MAPS[me.map]?.realm==="bikini")
+      DivingHelmet.draw(g,img,w,h,frame,flip,x,y);
     if (sunk) drawHotSpring(x + w / 2, y + sh);
   }
   // ---------- Reflections (Emerald's: src/field_effect_helpers.c SetUpReflection) ----------
@@ -2030,7 +2036,7 @@
   let popup = null;   // { canvas, pos 0-24, state "in" | "hold" | "out", t, next }
   function areaName(mapName) {
     const T = window.TOWN_MAP || {}, m = World.map(mapName) || {};
-    if (m.realm === "hub" || m.realm === "yugioh" || m.realm === "kamurocho") return m.title;
+    if (m.realm === "hub" || m.realm === "yugioh" || m.realm === "kamurocho" || m.realm === "bikini") return m.title;
     const sec = (T.mapSections || {})[mapName];
     // (The S.S. Anne: "S.S. Anne Exterior" on the dock, "S.S. Anne" in every room.)
     if (sec === "S_S_ANNE") return mapName === "SSAnne_Exterior" ? "S.S. Anne Exterior" : "S.S. Anne";
@@ -2096,7 +2102,9 @@
       else if (me.move.jump || me.move.dismount || me.move.hop) hop = Math.sin((t / me.move.dist) * Math.PI) * (me.move.jump ? 10 : 6);
     }
     const camX = (m.fixedCamera ? (m.width * TILE - VIEW_W) / 2 : px - PLAYER_X) + panX;
-    const camY = (m.fixedCamera ? (m.height * TILE - VIEW_H) / 2 : py - PLAYER_Y) + panY;
+    // Look up toward the roofs along Conch Street, easing back to center south of it.
+    const lookUp = me.map==="BikiniBottom" ? Math.max(0,Math.min(32,Math.round((224-py)/3))) : 0;
+    const camY = (m.fixedCamera ? (m.height * TILE - VIEW_H) / 2 : py - PLAYER_Y - lookUp) + panY;
 
     g.fillStyle = "#000";
     g.fillRect(0, 0, VIEW_W, VIEW_H);
@@ -2216,7 +2224,7 @@
     // (Up in the air on an Escape Rope: over everything once a tile up.)
     const lift = me.lift || 0;
     const meSunk = !me.move && me.avatar === "walk" && !lift ? sunkAt(me.map, me.x, me.y) : 0;
-    if (!me.hidden && !(fly && fly.player !== undefined)) sprites.push({ y: py, over: meOver || lift >= 16, draw: () => drawSprite(sheet, w, 32, frame, me.facing === "right", px - camX + dx, py - camY - hop + bob + dy - lift, meSunk),
+    if (!me.hidden && !(fly && fly.player !== undefined)) sprites.push({ y: py, over: meOver || lift >= 16, draw: () => drawSprite(sheet, w, 32, frame, me.facing === "right", px - camX + dx, py - camY - hop + bob + dy - lift, meSunk, true),
       refl: () => !lift && drawReflection(sheet, w, 32, frame, me.facing === "right", px - camX + dx, py - camY - hop + bob + dy,
         [[me.x, me.y]].concat(me.move && (me.move.tmap || me.map) === me.map ? [[me.move.tx, me.move.ty]] : []), camX, camY) });
     if (heal) drawHeal(camX, camY);   // the healing machine's balls and screen, under people

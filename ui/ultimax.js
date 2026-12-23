@@ -14,6 +14,9 @@ window.UltimaxScreen=(()=>{
     const team=roster(player,options);
     team.find(f=>f.key==="player").avatar=player.body ? CharacterArt.portrait(player).toDataURL() :
       await CharacterStyle.url("assets/sprites/trainers/front/player_character.png",player);
+    if(player.realms.area==="bikini")await Promise.all(team.map(async f=>{
+      f.avatar=await DivingHelmet.portrait(picture(f),!f.species);
+    }));
     if(player.realms.area==="kamurocho")KamurochoStreets.equip(player.realms,team.find(f=>f.key==="player"));
     return team;
   }
@@ -149,7 +152,7 @@ window.UltimaxScreen=(()=>{
   }
   async function practice(scene,player){
     let team=await party(player);
-    let cursor=0,held=-1,page=0;
+    let cursor=0,held=-1,page=0,rotation=0;
     function draw(){
       const f=team[cursor],skills=Object.values(f.abilities),pages=Math.ceil(skills.length/4);
       const rows=Array.from({length:8},(_,i)=>{
@@ -193,7 +196,10 @@ window.UltimaxScreen=(()=>{
       });
       if(action==="exit")return;
       const level=Math.max(...team.map(f=>f.lv));
-      const foes=["Punk","Biker","Thug"].slice(0,Math.min(3,team.length)).map(name=>U.yakuza(name,level,name.toLowerCase()));
+      const locals=Object.keys(BikiniBottom.residents);
+      const foes=player.realms.area==="bikini" ?
+        team.slice(0,4).map(()=>BikiniBottom.fighter(locals[rotation++%locals.length],level)) :
+        ["Punk","Biker","Thug"].slice(0,Math.min(3,team.length)).map(name=>U.yakuza(name,level,name.toLowerCase()));
       const b=U.create(team,foes,{practice:true});
       await battle(scene,b);
       UltimaxParty.finish(player,team,b);
@@ -201,10 +207,18 @@ window.UltimaxScreen=(()=>{
     }
   }
 
+  function opponentArt(f){
+    const crop=BikiniBottom.residents[f.picture]?.portrait;
+    if(!crop)return '<img src="'+picture(f)+'">';
+    const [scene,x,y,w,h]=crop;
+    return '<svg viewBox="'+[x,y,w,h].join(" ")+'" width="'+w+'" height="'+h+'">'+
+      '<image href="assets/bikini-bottom/scene-'+scene+'.png" width="240" height="160"/></svg>';
+  }
   async function battle(scene,b,inventory){
     scene.innerHTML='<div class="um um-fight"><header></header><section class="um-stage"></section>'+
       '<section class="um-party"></section><section class="um-actions"></section></div>';
     const node=q=>scene.querySelector(q);
+    if(b.foes.some(f=>BikiniBottom.residents[f.picture]))node(".um-stage").classList.add("bikini");
     const panel=node(".um-actions");
     function paint(state,active=-1,target=-1,fx=null){
       const weather=state.weather.replace(/([a-z])([A-Z])/g,"$1 $2");
@@ -213,7 +227,7 @@ window.UltimaxScreen=(()=>{
       const hit=(side,i)=>fx?.kind==="hit"&&fx.side===side&&fx.i===i?" hit":"";
       node(".um-stage").innerHTML=state.foes.map((f,i)=>f.hp?
         '<div class="um-foe '+(i===target?"chosen":"")+hit("foe",i)+'"><div>'+esc(f.name)+' '+U.tag(f)+
-        bar(f.hp,f.maxHp,"life")+'</div><img src="'+picture(f)+'"></div>':'').join("");
+        bar(f.hp,f.maxHp,"life")+'</div>'+opponentArt(f)+'</div>':'').join("");
       node(".um-party").innerHTML=state.allies.map((f,i)=>
         '<div class="um-card '+(i===active?"chosen":"")+hit("ally",i)+'"><b>'+esc(f.name)+' '+U.tag(f)+'</b>'+
         'Health '+f.hp+'/'+f.maxHp+bar(f.hp,f.maxHp,"life")+short(f)+' '+f.mp+'/'+f.maxMp+

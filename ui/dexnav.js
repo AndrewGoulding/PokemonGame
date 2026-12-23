@@ -12,12 +12,6 @@
     {group:DexNav.FISHING,cols:5,rows:1,x:30,y:138,labelY:116}
   ];
   const rows=habitats.flatMap(h=>Array(h.rows).fill(h));
-  const typeColors={
-    Water:"#3286dd",Grass:"#469854",Bug:"#829e30",Poison:"#9858b8",Normal:"#888578",
-    Fairy:"#df649f",Flying:"#7784d4",Fire:"#d45239",Ground:"#b57740",Rock:"#a18a4b",
-    Ice:"#3ba9bd",Electric:"#c88b12",Dark:"#554958",Ghost:"#6f5d9d",Fighting:"#b34040",
-    Psychic:"#da4677",Steel:"#657f97",Dragon:"#6455d9"
-  };
   const icons = new Map();
   function icon(name) {
     if (!icons.has(name)) {
@@ -133,14 +127,13 @@
           if(c.caught)g.drawImage(sheet,64,160,8,8,x+4,y+6,8,8);
         }
       }
+      if (known) {
+        const types=[...new Set(dex.types)];
+        types.forEach((type,i)=>SummaryScreen.typeIcon(s,type,types.length===1?184:166+36*i,71));
+      } else {
+        info("--------",69);
+      }
       g.drawImage(s.canvas(),0,0);
-      g.font="bold 8px sans-serif";g.textAlign="center";g.textBaseline="middle";
-      const types=known?dex.types:["???"];
-      types.forEach((type,i)=>{
-        const x=types.length===1?200:181+37*i;
-        g.fillStyle=typeColors[type]||"#516989";g.fillRect(x-17,71,35,12);
-        g.fillStyle="#fff";g.fillText(type,x,77,33);
-      });
       g.restore();
       window.ScreenBand?.refresh();
     }
@@ -242,11 +235,6 @@
     g.save();
     if(t.surf)bubbles(g,x,y,frame);
     else rustle(g,x,y,frame,World.map(s.map).type==="underground");
-    const top=y-13+Math.round(2*Math.sin(frame*.5));
-    for(let i=0;i<6;i++){
-      g.fillStyle="#493248";g.fillRect(x+2+i,top+i,12-i*2,2);
-      g.fillStyle="#ffdf4d";g.fillRect(x+3+i,top+i,10-i*2,1);
-    }
     if (y<49) g.translate(0,154);
     g.fillStyle="#892934";g.fillRect(2,2,236,34);
     g.fillStyle="#fffbed";g.fillRect(4,4,232,30);

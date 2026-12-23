@@ -43,7 +43,7 @@ const T = require("./lib"), assert=require("node:assert/strict");
     const state=await s.eval(()=>DexNav.session(Game.player));
 
     assert(state.target);
-    // Compare only the tile so the bobbing arrow and HUD cannot satisfy the test.
+    // Check the tile animation and the clear space above it separately.
     assert(await s.eval(async()=>{
       const p=Game.player,t=DexNav.session(p).target;
       const canvas=document.createElement("canvas");
@@ -55,6 +55,8 @@ const T = require("./lib"), assert=require("node:assert/strict");
           t.surf=surf;
           g.clearRect(0,0,240,192);
           DexNavScreen.draw(g,p,t.x*16-80,t.y*16-80);
+          if(g.getImageData(80,64,16,10).data.some(value=>value))
+            throw Error("Unexpected marker above the shaking tile");
           return Array.from(g.getImageData(80,80,16,16).data).join(",");
         } finally {t.surf=original;}
       }

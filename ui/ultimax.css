@@ -52,3 +52,5 @@
 .um-pc aside h4 { color:#77f1e7; margin:2cqh 0; }
 .um-pc footer { font-size:4.2cqh; justify-content:center; }
 .um-returns section { grid-template-rows:repeat(8,1fr); }
+.um-stage.bikini { background:linear-gradient(#06364b44,#06364baa),url("../assets/world/maps/BikiniBottom.png") center 24%/cover; }
+.um-foe svg { display:block; height:27cqh; width:auto; max-width:21cqw; margin:auto; border:.5cqh solid #89e5ed; border-radius:1cqh; overflow:hidden; }

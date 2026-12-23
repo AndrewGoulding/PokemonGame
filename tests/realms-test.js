@@ -8,6 +8,109 @@ for (const y of [12,13]) {
   const east=World.step(west,"right");
   assert(east.ok && east.map==="PalletTown" && east.x===0 && east.y===y);
 }
+// Walk from both arrivals to every new interaction, including the return gate.
+{
+  const visitor=Player.create("PEARL");
+  for(const key of ["spongebob","patrick","krabs","sandy"]){
+    const local=BikiniBottom.fighter(key,5);
+    assert.deepEqual(local.elements,key==="sandy"?["Earth","Grass"]:["Water"]);
+    assert.equal(Ultimax.create([Ultimax.hero(visitor,5)],[local]).foes[0].picture,key);
+  }
+  assert(!Realms.enter(visitor,"bikini"));
+  assert(Realms.enter(visitor,"hub"));
+  assert(Realms.enter(visitor,"bikini"));
+  visitor.location={...BikiniBottom.spawn};
+  const entrances=WORLD_MAPS.BikiniBottom.signs.filter(s=>s.script==="BikiniBottom_Door");
+  assert.equal(entrances.length,5);
+  for(const start of [TIME_MACHINE.hub,visitor.location,...entrances.map(s=>s.to)]){
+    assert(!World.blockAt(start.map,start.x,start.y).collision);
+    const queue=[start], seen=new Set(), found=new Set();
+    for(const pos of queue){
+      const key=pos.x+","+pos.y;
+      if(seen.has(key))continue;
+      seen.add(key);
+      for(const [dir,dx,dy] of [["left",-1,0],["right",1,0],["up",0,-1],["down",0,1]]){
+        const sign=World.signAt(pos.map,pos.x+dx,pos.y+dy);
+        if(sign)found.add(sign);
+        const next=World.step(pos,dir);
+        if(next.ok)queue.push(next);
+      }
+    }
+    const targets=WORLD_MAPS[start.map].signs.filter(s=>s.script.includes("BikiniBottom"));
+    assert.equal(targets.length,start.map==="RealmHub"?1:start.map==="BikiniBottom"?15:start.map==="BBPineapple"?3:2);
+    for(const sign of targets)assert(found.has(sign),sign.script);
+  }
+  const signs=WORLD_MAPS.BikiniBottom.signs;
+  const shells=signs.filter(s=>s.script==="BikiniBottom_Shell");
+  const beacon=signs.find(s=>s.script==="BikiniBottom_Beacon");
+  const reload=p=>Player.load(JSON.parse(Player.serialize(p))).player;
+  for(const stage of ["wish","search","spatula","unknown"]){
+    visitor.realms.bikiniStory=stage;
+    assert.equal(reload(visitor).realms.bikiniStory,stage==="unknown"?undefined:stage);
+  }
+  delete visitor.realms.bikiniStory;
+  for(const {x,y,to} of entrances){
+    const home=reload({...visitor,location:to});
+    assert.equal(home.location.map,to.map);
+    const leave=World.signAt(to.map,7,9);
+    assert.deepEqual(leave.to,{map:"BikiniBottom",x,y:y+1,facing:"down"});
+    assert(!World.blockAt(leave.to.map,x,y+1).collision);
+  }
+  const oldSpot=reload({...visitor,location:{map:"BikiniBottom",x:10,y:6,facing:"down"}});
+  assert.deepEqual(oldSpot.location,BikiniBottom.spawn);
+  BikiniBottom.collect(visitor.realms,0);
+  const paid=reload(visitor);
+  BikiniBottom.collect(paid.realms,0);
+  assert.equal(paid.realms.shinyObjects,5);
+  paid.realms.ultimaxVitals={player:{damage:3,spent:1}};
+  BikiniBottom.meal(paid);
+  assert.equal(paid.realms.shinyObjects,0);
+  assert.equal(paid.realms.ultimaxVitals.player.damage,0);
+  for(let i=0;i<2;i++)BikiniBottom.inspect(visitor.realms,shells[0]);
+  const resumed=reload(visitor);
+  assert.equal(resumed.realms.area,"bikini");
+  assert.equal(resumed.realms.pearls,1);
+  assert.equal(resumed.location.map,"BikiniBottom");
+  BikiniBottom.inspect(resumed.realms,beacon);
+  assert(!resumed.realms.beaconLit);
+  for(const shell of shells.slice(1))BikiniBottom.inspect(resumed.realms,shell);
+  BikiniBottom.inspect(resumed.realms,beacon);
+  assert(reload(resumed).realms.beaconLit);
+  assert(Realms.enter(resumed,"hub"));
+}
+{
+  const p=Player.create("SHINY"),r=p.realms;
+  assert.equal(r.shinyObjects,0);
+  assert(Realms.enter(p,"hub"));
+  p.location={map:"RealmHub",x:16,y:5,facing:"up"};
+  delete r.shinyObjects;
+  const reload=()=>Player.load(JSON.parse(Player.serialize(p))).player.realms.shinyObjects;
+  assert.equal(reload(),0);
+  r.clams=321;
+  assert.equal(reload(),321);
+  r.shinyObjects=0;
+  assert.equal(reload(),0);
+  delete r.clams;
+  for(const [key,unit] of [["money",1],["dp",1],["yen",100]]){
+    const source=key==="money"?p:r;
+    source[key]=5*unit+unit-1;
+    assert.equal(Realms.exchangeLimit(p,key,"shinyObjects"),5*unit);
+    if(key==="yen")assert(!Realms.convert(p,key,"shinyObjects",101));
+    assert(Realms.convert(p,key,"shinyObjects",5*unit));
+    assert.equal(source[key],unit-1);
+    assert.equal(reload(),5);
+    assert(!Realms.convert(p,"shinyObjects",key,6));
+    assert(Realms.convert(p,"shinyObjects",key,5));
+    assert.equal(source[key],6*unit-1);
+    assert.equal(r.shinyObjects,0);
+  }
+  r.shinyObjects=Player.MAX_MONEY;
+  assert(!Realms.convert(p,"yen","shinyObjects",100));
+  r.yen=Realms.MAX_YEN-99;
+  assert(!Realms.convert(p,"shinyObjects","yen",1));
+  assert.equal(Realms.load({shinyObjects:-1}).shinyObjects,0);
+  assert.equal(Realms.load({shinyObjects:1.5}).shinyObjects,0);
+}
 const machineSave=Player.create("LANA");
 machineSave.location={map:lane,x:3,y:17,facing:"down"};
 machineSave.realms.visited=true;

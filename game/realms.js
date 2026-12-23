@@ -11,14 +11,14 @@ window.Realms = (() => {
   const cap=key=>key==="yen"?MAX_YEN:Player.MAX_MONEY;
   const balance=(n,key)=>Number.isSafeInteger(n) && n>=0 ? Math.min(cap(key),n) : 0;
   function load(raw,oldBag) {
-    const area = ["hub","duel","kamurocho"].includes(raw?.area) ? raw.area : "pokemon";
+    const area = ["hub","duel","kamurocho","bikini"].includes(raw?.area) ? raw.area : "pokemon";
     const valid = area!=="pokemon" && walkable(area,raw.x,raw.y);
     const trunk = {};
     for (const [id,count] of Object.entries(raw?.trunk || {})) {
       if (/^[1-9]\d*$/.test(id) && Number.isSafeInteger(count) && count>0) trunk[id]=count;
     }
     const result={area,x:valid?raw.x:spawn(area).x,y:valid?raw.y:spawn(area).y,trunk,
-      dp:balance(raw?.dp),yen:balance(raw?.yen,"yen")};
+      dp:balance(raw?.dp),shinyObjects:balance(raw?.shinyObjects ?? raw?.clams),yen:balance(raw?.yen,"yen")};
     if(Array.isArray(raw?.formation))result.formation=[...new Set(raw.formation.filter(k=>typeof k==="string" && k!=="partner" && k.length<=48))].slice(0,8);
     if(raw?.debtCollected===true)result.debtCollected=true;
     if(result.debtCollected&&raw.metNishiki===true)result.metNishiki=true;
@@ -29,6 +29,10 @@ window.Realms = (() => {
     if(raw?.arcade)result.arcade=KamurochoGames.restore(raw.arcade);
     KamurochoStreets.restore(result,raw);
     UltimaxParty.restore(result,raw);
+    if(Number.isInteger(raw?.pearls) && raw.pearls>0 && raw.pearls<=7)result.pearls=raw.pearls;
+    if(result.pearls===7 && raw.beaconLit===true)result.beaconLit=true;
+    if(Number.isInteger(raw?.shinySpots) && raw.shinySpots>0 && raw.shinySpots<32)result.shinySpots=raw.shinySpots;
+    if(["wish","search","spatula"].includes(raw?.bikiniStory))result.bikiniStory=raw.bikiniStory;
     if(raw?.visited)result.visited=true;
     if(raw?.returnTo && WORLD_MAPS[raw.returnTo.map] && !WORLD_MAPS[raw.returnTo.map].realm)
       result.returnTo={map:raw.returnTo.map,x:raw.returnTo.x|0,y:raw.returnTo.y|0,facing:raw.returnTo.facing};
@@ -38,15 +42,18 @@ window.Realms = (() => {
   }
   function enter(p,area) {
     const r=p.realms;
-    if (area==="hub" ? !["pokemon","duel","kamurocho"].includes(r.area) :
-        r.area!=="hub" || !["pokemon","duel","kamurocho"].includes(area)) return false;
+    if (area==="hub" ? !["pokemon","duel","kamurocho","bikini"].includes(r.area) :
+        r.area!=="hub" || !["pokemon","duel","kamurocho","bikini"].includes(area)) return false;
     const {x,y}=spawn(area);
     Object.assign(r,{area,x,y});
     return true;
   }
   function resume(p) {
     const r=p.realms, realm=WORLD_MAPS[p.location.map]?.realm;
-    if(realm==="kamurocho"){
+    if(realm==="kamurocho" || realm==="bikini"){
+      // The first Tide Square layout had walkable tiles under the new homes.
+      if(realm==="bikini" && World.blockAt(p.location.map,p.location.x,p.location.y).collision)
+        p.location={...BikiniBottom.spawn};
       r.area=realm;
       return;
     }
@@ -61,9 +68,10 @@ window.Realms = (() => {
     if(r.area==="pokemon")return;
     if(p.location.map!==TIME_MACHINE.lane.map)r.returnTo={...p.location};
     p.location=r.area==="hub"?{map:"RealmHub",x:r.x,y:r.y,facing:"down"}:
+      r.area==="bikini"?{...BikiniBottom.spawn}:
       r.area==="kamurocho"?{...KAMUROCHO.sewer}:{...TIME_MACHINE.under};
   }
-  const currencies=["money","dp","yen"];
+  const currencies=["money","dp","yen","shinyObjects"];
   const wallet=(p,key)=>key==="money"?p:p.realms;
   function exchangeLimit(p,from,to) {
     if(from===to || !currencies.includes(from) || !currencies.includes(to))return 0;

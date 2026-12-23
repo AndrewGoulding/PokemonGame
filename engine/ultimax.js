@@ -651,5 +651,5 @@ window.Ultimax = (() => {
     say(opener + "But nothing happened!");
   }
 
-  return {elements,elementOf,effectiveness,abilityLimit,create,turn,vacancy,replace,pokemon,hero,yakuza,tag,snap,up,cost:E.cost,blocked:E.blocked};
+  return {fighter,elements,elementOf,effectiveness,abilityLimit,create,turn,vacancy,replace,pokemon,hero,yakuza,tag,snap,up,cost:E.cost,blocked:E.blocked};
 })();
