@@ -333,6 +333,7 @@
     (!p.move && p.y === y && Math.abs(p.x - x) === 1 && WIDE_BLOCKERS.has(p.def.sprite)) ||
     (!p.move && TRUCKS.has(p.def.sprite) && Math.abs(p.x - x) <= 1 && y <= p.y && y >= p.y - 2));
   // A sprite wider than a tile is centred on its tile, as FireRed's are.
+  const flipProfile = (def, facing) => facing === (def.profileRight ? "left" : "right");
   const spriteDx = (def) => (def.offsetX != null ? def.offsetX : def.width > 16 ? (16 - def.width) / 2 : 0);
   const occupiedForPlayer = (mapName, x, y) => (mapName === me.map ? !!personAt(x, y)
     : neighbours.some((n) => n.map === mapName && n.x === x && n.y === y));
@@ -920,8 +921,8 @@
     const sunk = !pal.move && !lift ? sunkAt(me.map, pal.x, pal.y) : 0;
     const ff = frameFor(pal.facing, walking, pal.parity, d.frames);
     return { y, over, draw: () => { if (shade) g.filter = SHADE; drawSprite(d.sprite, d.width, d.height, ff,
-      pal.facing === "right", x - camX + spriteDx(d), y - camY - lift, sunk); g.filter = "none"; },
-      refl: () => !lift && drawReflection(d.sprite, d.width, d.height, ff, pal.facing === "right", x - camX + spriteDx(d), y - camY,
+      flipProfile(d,pal.facing), x - camX + spriteDx(d), y - camY - lift, sunk); g.filter = "none"; },
+      refl: () => !lift && drawReflection(d.sprite, d.width, d.height, ff, flipProfile(d,pal.facing), x - camX + spriteDx(d), y - camY,
         [[pal.x, pal.y]].concat(pal.move ? [[pal.move.fx, pal.move.fy]] : []), camX, camY) };
   }
   // (A facing it: it turns to you.)
@@ -1979,7 +1980,7 @@
     const m = World.map(mapName) || {};
     const s = window.GbaMenus.Surface(), pal = window.GBA_MENUS.palettes.std3;
     const tw = s.textWidth(name);
-    const W = mapName === "Kamurocho" ? Math.max(112, Math.ceil((tw + 8) / 8) * 8)
+    const W = m.realm === "kamurocho" ? Math.min(224, Math.max(112, Math.ceil((tw + 8) / 8) * 8))
       : !m.floor ? 112 : m.floor !== 127 ? 152 : 176;
     s.frame("std", pal, 1, 1, W / 8, 2);
     s.fill(8, 8, W, 16, [255, 255, 255]);
@@ -2078,7 +2079,7 @@
       const over = overTop(p, me.map, p.x, p.y, me.map, p.move ? p.move.tx : p.x, p.move ? p.move.ty : p.y);
       const sunk = !p.move && !p.def.inanimate ? sunkAt(me.map, p.x, p.y) : 0;
       // (Something on the floor, as the Ruins of Alph's stone panels: under everyone, offsetY down.)
-      const pf = p.def.frame != null ? p.def.frame : frameFor(p.facing, walking, (p.x + p.y) & 1, p.def.frames), pflip = p.facing === "right" && p.def.frame == null;
+      const pf = p.def.frame != null ? p.def.frame : frameFor(p.facing, walking, (p.x + p.y) & 1, p.def.frames), pflip = flipProfile(p.def,p.facing) && p.def.frame == null;
       return { y: p.def.underfoot ? -Infinity : y, over, draw: () => { if (shade) g.filter = SHADE; drawSprite(p.def.sprite, p.def.width, p.def.height,
         pf, pflip, x - camX + spriteDx(p.def), y - camY + (p.def.offsetY || 0), sunk); g.filter = "none"; },
         refl: () => drawReflection(p.def.sprite, p.def.width, p.def.height, pf, pflip, x - camX + spriteDx(p.def), y - camY + (p.def.offsetY || 0),

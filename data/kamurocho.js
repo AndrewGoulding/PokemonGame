@@ -24,7 +24,7 @@ window.KAMUROCHO = (() => {
   lounge.top=false;
   for(let y=5;y<=8;y++)for(let x=1;x<=13;x++)
     if(x<11 || y===8)lounge.collision[y*15+x]=0;
-  lounge.signs.push({x:7,y:9,script:"Kamurocho_LeaveSerena"});
+  lounge.signs.push({x:7,y:9,script:"Kamurocho_Exit"});
   for(let x=1;x<=9;x++)lounge.signs.push({x,y:4,script:"Kamurocho_Read",text:"Reina: Welcome to Serena!\nMake yourself at home."});
   const city=district(street.map,"Kamurocho",100,107,"mus_game_corner");
   const index=(x,y)=>y*city.width+x-72;
@@ -95,13 +95,16 @@ window.KAMUROCHO = (() => {
       }
       const west=!city.collision[index(b.x-1,b.b-1)];
       b.side=west?"left":"right";
-      sign(west?b.x:b.r,b.b-1,names[id],id===22?"Kamurocho_Serena":undefined);
+      sign(west?b.x:b.r,b.b-1,names[id]);
     }else sign(b.door,b.b,names[id]);
   }
-  const entrance=city.signs.find(s=>s.script==="Kamurocho_Serena");
-  const outside={map:street.map,x:entrance.x+1,y:entrance.y,facing:"right"};
+  const venues=KamurochoVenues({city,blocks,names,district,serena});
+  const outside=venues.Serena.outside;
   // The vacant plot opens to the east, between JCC and the shopping lanes.
   const lot={x:118,y:51,r:123,b:55};
+  const inLot=(x,y)=>x+72>=lot.x && x+72<=lot.r && y>=lot.y && y<=lot.b;
+  for(let y=lot.y;y<=lot.b;y++)for(let x=lot.x;x<=lot.r;x++)
+    city.triggers.push({x:x-72,y,script:"Kamurocho_Collection"});
   sign(lot.x-1,53,names[39]);
   function prop(x,y,text,script){
     city.collision[index(x,y)]=1;
@@ -158,7 +161,7 @@ window.KAMUROCHO = (() => {
       return "Shichifuku Street";
     if(x<=87)return "Theater Alley";
     if(x<=106)return "Theater Square";
-    if(x>=lot.x && x<=lot.r && y>=lot.y && y<=lot.b)return names[39];
+    if(inLot(tileX,y))return names[39];
     if(x<=129 && y<=55)return "Kamuro Shopping Area";
     if(x<=126)return "Kamuro Shopping Area";
     if(x<=138)return "Pink Street";
@@ -175,10 +178,12 @@ window.KAMUROCHO = (() => {
     "youda","reina","sera","sagawa","nishitani","lee","kazama","makoto"
   ]){
     const look={sprite:"kmr_"+picture,width:16,height:32,frames:9};
+    // These two archived sheets use a right-facing profile.
+    if(picture==="kiryu" || picture==="debtor")look.profileRight=true;
     if(window.WORLD_SPRITES) WORLD_SPRITES[look.sprite]=look;
     cast[picture]={look,picture};
   }
   lounge.people.push({id:1,localId:"SERENA_REINA",...cast.reina.look,x:5,y:4,offsetY:-13,
     movement:"face_down",rangeX:0,rangeY:0,script:"Kamurocho_Read",flag:null,text:lounge.signs[1].text});
-  return {serena,outside,lot,sewer,street,streetAt,blocks,trees,benches,names,cast};
+  return {venues,serena,outside,lot,inLot,sewer,street,streetAt,blocks,trees,benches,names,cast};
 })();

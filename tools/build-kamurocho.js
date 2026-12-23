@@ -4,6 +4,7 @@ const fs=require("node:fs");
 const {chromium}=require("playwright");
 global.window=global;
 global.WORLD_MAPS={RealmHub:{signs:[]}};
+require("../data/kamurocho-venues");
 require("../data/kamurocho");
 
 async function paint({city,below,plan,hubBase}){
@@ -385,6 +386,7 @@ async function paint({city,below,plan,hubBase}){
     const {blocks,trees,benches,lot}=KAMUROCHO;
     const images=await page.evaluate(paint,{city:WORLD_MAPS.Kamurocho,below:WORLD_MAPS.KamurochoSewer,plan:{blocks,trees,benches,lot},
       hubBase:fs.readFileSync("assets/world/maps/RealmHub.png","base64")});
+    Object.assign(images,await page.evaluate(require("./paint-kamurocho-rooms"),KAMUROCHO.venues));
     for(const [name,data] of Object.entries(images))fs.writeFileSync("assets/world/maps/"+name+".png",Buffer.from(data,"base64"));
   }finally{await browser.close();}
 })();

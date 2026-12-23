@@ -38,7 +38,40 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await visit("Kamurocho",27,92,"left","kamurocho");
     await s.shot("serena-door");await press("z");await at("Serena");await s.shot("serena-bar");
     await press("ArrowDown","z");await at("Kamurocho");
-    await visit("Kamurocho",52,53,"left","kamurocho");await s.walk("left",1);await s.wait(400);await s.shot("empty-lot");
+    async function venue(id){
+      const {inside,outside}=await s.eval(id=>Object.values(KAMUROCHO.venues).find(v=>v.id===id),id);
+      const face={left:"right",right:"left",up:"down",down:"up"}[outside.facing];
+      await visit("Kamurocho",outside.x,outside.y,face,"kamurocho");
+      await press("z");await at(inside.map);await s.shot("venue-"+id);
+      await press("ArrowDown","z");await at(outside.map);
+      assert.deepEqual(await s.eval(()=>Overworld.position()),outside);
+    }
+    await venue(9);
+    await visit("Kamurocho",52,53,"left","kamurocho");
+    assert(!(await s.player()).realms.debtCollected);
+    await s.walk("left",1);
+    await s.page.waitForSelector("#textbox.more",{timeout:8000});
+    await s.shot("empty-lot");
+    for(let i=0;i<120 && !(await s.player()).realms.debtCollected;i++){
+      if(await s.eval(()=>GbaMenus.showing==="multichoice"))await s.shot("lot-choice");
+      await s.press("z");
+    }
+    await s.wait(1300);
+    const joined=await s.player();
+    assert(joined.realms.debtCollected);
+    assert.equal(joined.realms.yen,12890);
+    assert(await s.eval(()=>Overworld.follower.shown()));
+    await s.shot("lot-joined");
+    assert(await s.eval(()=>Save.write(Game.player).ok));
+    await s.page.reload();await s.boot();
+    assert((await s.player()).realms.debtCollected);
+    await s.walk("left",1);await s.walk("left",1);
+    assert.equal((await s.player()).location.x,49);
+    await s.shot("lot-follow");
+    await s.press("ArrowRight",35);await press("z");
+    await s.page.waitForSelector("#textbox.more",{timeout:6000});
+    await s.shot("lot-talk");await press("z");await s.page.waitForSelector("#textbox.empty",{state:"attached",timeout:5000});await s.wait(500);
+    await venue(21);
     await s.eval(()=>{
       const start=GbaMenus.startMenu;
       GbaMenus.startMenu=(canvas,opts)=>{
@@ -76,6 +109,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     for(let i=0;i<partyMoves;i++)await press("ArrowDown");
     await press("z");await s.page.waitForSelector(".um-team",{timeout:8000});
     assert.match(await s.page.locator(".um-team").innerText(),/Zora/);
+    assert.match(await s.page.locator(".um-team").innerText(),/Kiryu/);
     await press("x");
     assert.deepEqual(missing,[]);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);

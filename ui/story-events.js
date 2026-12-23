@@ -2125,6 +2125,7 @@
     // ---------- Exploring ----------
 
     function special(script) {
+      if (script==="Kamurocho_Collection") return !env.player.realms.debtCollected;
       if (script==="Domino_Kaiba") return true;
       if (script==="enter:RD_07") {
         const f=env.player.flags;

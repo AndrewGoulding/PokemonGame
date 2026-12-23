@@ -16,7 +16,11 @@ window.UltimaxScreen=(()=>{
       {...U.hero(player,level),key:"player"},
       ...mons.map(m=>({...U.pokemon(m),key:"mon-"+m.personality}))
     ];
-    const order=player.realms.formation||[];
+    const order=[...(player.realms.formation||[])];
+    if(player.realms.debtCollected && ["hub","kamurocho"].includes(player.realms.area)){
+      team.splice(1,0,{...U.yakuza("Kiryu",level,"kiryu"),key:"kiryu"});
+      if(!order.includes("kiryu") && order.includes("player"))order.splice(order.indexOf("player")+1,0,"kiryu");
+    }
     const rank=f=>order.includes(f.key)?order.indexOf(f.key):8;
     return team.sort((a,b)=>rank(a)-rank(b));
   }
@@ -37,7 +41,7 @@ window.UltimaxScreen=(()=>{
       scene.innerHTML='<div class="um um-team"><header>PARTY <span>Formation</span></header>'+
         '<div class="um-list">'+rows+'</div><div class="um-details">'+
         '<img src="'+picture(f)+'"><h4>'+esc(f.name)+'</h4>'+
-        '<div>'+(f.species?"Trait · "+esc(f.trait):esc(f.race))+'</div>'+
+        '<div>'+(f.species?"Trait · "+esc(f.trait):esc(f.race || "Yakuza · +25 Heat per attack"))+'</div>'+
         '<section>'+Object.entries(statNames).map(([key,label])=>'<div>'+label+' <b>'+f[key]+'</b></div>').join("")+
         '</section><h4>'+f.resource+' · '+f.mp+'/'+f.maxMp+'</h4>'+
         Object.values(f.abilities).map(s=>'<div>'+esc(s.name)+' <b>'+s.mp+'</b></div>').join("")+

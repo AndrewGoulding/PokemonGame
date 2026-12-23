@@ -22,7 +22,22 @@ assert(!Realms.enter(p,"kamurocho"));
 assert(Realms.enter(p,"hub"));
 assert(Realms.enter(p,"kamurocho"));
 assert(!Realms.enter(p,"duel"));
-for(const loc of [KAMUROCHO.sewer,KAMUROCHO.street,KAMUROCHO.serena]){
+const venues=Object.values(KAMUROCHO.venues);
+assert.equal(venues.length,37);
+for(const {id,inside,outside} of venues){
+  const [dx,dy]=World.DIRS[outside.facing];
+  const door=World.signAt(outside.map,outside.x-dx,outside.y-dy);
+  assert.equal(door.destination,inside.map);
+  assert.equal(door.text,KAMUROCHO.names[id]);
+  assert.equal(door.script,"Kamurocho_Enter");
+  assert.equal(World.signAt(inside.map,inside.x,inside.y+1).script,"Kamurocho_Exit");
+  assert(!World.blockAt(outside.map,outside.x,outside.y).collision);
+  assert(!WORLD_MAPS.Kamurocho.people.some(n=>n.x===outside.x&&n.y===outside.y));
+  assert.deepEqual(pngSize("world/maps/"+inside.map+".png"),[240,160]);
+  assert.deepEqual(pngSize("world/maps/"+inside.map+"-border.png"),[32,32]);
+  for(const n of WORLD_MAPS[inside.map].people)pngSize("world/sprites/"+n.sprite+".png");
+}
+for(const loc of [KAMUROCHO.sewer,KAMUROCHO.street,...venues.map(v=>v.inside)]){
   p.location={...loc};
   const restored=Player.load(JSON.parse(Player.serialize(p))).player;
   assert.deepEqual(restored.location,loc);
@@ -58,3 +73,54 @@ const city=WORLD_MAPS.Kamurocho;
 for(const [i,blocked] of city.collision.entries()){
   if(!blocked)assert(streetAt(i%city.width,Math.floor(i/city.width)),"Unlabelled street at "+i);
 }
+
+const triggers=city.triggers.filter(t=>t.script==="Kamurocho_Collection");
+assert.equal(triggers.length,30);
+for(const t of triggers)assert.equal(streetAt(t.x,t.y),"The Empty Lot");
+require("../ui/ultimax");
+require("../ui/kamurocho-story");
+p.realms.area="kamurocho";
+assert(!KamurochoStory.companion(p,"Kamurocho"));
+assert(!UltimaxScreen.roster(p).some(f=>f.key==="kiryu"));
+p.realms.debtCollected=true;
+p.location={...KAMUROCHO.street};
+p.party=Array.from({length:6},()=>Party.create("Eevee",15));
+const restored=Player.load(JSON.parse(Player.serialize(p))).player;
+assert(restored.realms.debtCollected);
+assert.equal(UltimaxScreen.roster(restored).length,8);
+assert.equal(UltimaxScreen.roster(restored)[1].resource,"Heat");
+assert.equal(KamurochoStory.companion(restored,"Serena").sprite,"kmr_kiryu");
+assert(!KamurochoStory.companion(restored,"RealmHub"));
+assert(!KamurochoStory.companion(restored,"PalletTown"));
+
+// Replay movement from every possible first step, including saves inside the lot.
+(async()=>{
+  for(const tile of triggers){
+    const player={location:{map:city.name,x:tile.x,y:tile.y},realms:{yen:350}};
+    const actors={player:player.location};
+    global.Overworld={
+      position:()=>player.location,
+      addObject:(id,pos)=>actors[id]=pos,
+      removeObject:id=>delete actors[id],
+      showAreaName:()=>{},follower:{refresh(){}},
+      act(tracks){
+        for(const {who,moves} of tracks)for(const move of moves){
+          if(!move.startsWith("walk_"))continue;
+          const [dx,dy]=World.DIRS[move.split("_").at(-1)],pos=actors[who];
+          pos.x+=dx;pos.y+=dy;
+          assert(!city.collision[pos.y*city.width+pos.x],who+" walked through a wall");
+        }
+      }
+    };
+    const lines=[];
+    const run=()=>KamurochoStory.collect(player,pages=>lines.push(...[].concat(pages)),()=>tile.y%2);
+    await run();
+    assert(player.realms.debtCollected);
+    assert.equal(player.realms.yen,350);
+    assert.deepEqual(Object.keys(actors),["player"]);
+    const count=lines.length;
+    await run();
+    assert.equal(lines.length,count);
+  }
+  console.log("All 30 Empty Lot starting positions, both choices and replay guards passed.");
+})().catch(error=>{console.error(error);process.exitCode=1;});

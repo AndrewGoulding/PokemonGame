@@ -36,9 +36,18 @@ and reserves. Press Start there to spar. In Kamurocho and Duel Monsters,
 
 ### Kamurocho
 
-On Tenkaichi Street, face left at the marked door beside the red Serena
-sign and press A. Inside, face down at the exit mat and press A to leave.
-The Empty Lot is on the city map in the shopping lanes east of JCC.
+Explore freely until you want to start the story. Open **Map** and find
+**The Empty Lot** in the shopping lanes east of JCC. Enter the dirt plot
+from the east to meet Kiryu during a collection for Toko Credit. After the
+scene, Kiryu follows you in Kamurocho and joins **Party** in both Kamurocho
+and the Realm Hub. Face him and press A to talk. Save normally to keep
+your progress. This installment ends before the handoff to Toko Credit.
+
+Face the street door of any of the 37 named venues and press A to go
+inside. For example, on Tenkaichi Street, face left at the door beside
+the red Serena sign. Talk to the staff with A. To leave, stand on the
+exit mat facing down and press A. The venues are open for exploration
+and conversation. Purchases and minigames are not implemented yet.
 
 ### Duel Monsters
 

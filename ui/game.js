@@ -3459,7 +3459,7 @@
     }
     player.location = {...to};
     await Overworld.teleport(player.location);
-    if (to.map === "Kamurocho" || to.map === "Serena") Overworld.showAreaName(to.map);
+    if (to.map === "Kamurocho" || KAMUROCHO.venues[to.map]) Overworld.showAreaName(to.map);
     music(WORLD_MAPS[to.map].music);
     await persist();
   }
@@ -3534,13 +3534,17 @@
   async function realmEvent(script, ev) {
     if (script==="enter:RD_07") return kameVisit();
     const r = player.realms;
+    if (script === "Kamurocho_Collection") {
+      await KamurochoStory.collect(player,say,multichoice);
+      return persist();
+    }
     if (script === "RealmHub_Kamurocho") {
       if (!await confirm("Enter Kamurocho, 1988?")) return;
       Realms.enter(player,"kamurocho");
       return realmWarp(KAMUROCHO.sewer);
     }
-    if (script === "Kamurocho_Serena") return realmWarp(KAMUROCHO.serena);
-    if (script === "Kamurocho_LeaveSerena") return realmWarp(KAMUROCHO.outside);
+    if (script === "Kamurocho_Enter") return realmWarp(KAMUROCHO.venues[ev.sign.destination].inside);
+    if (script === "Kamurocho_Exit") return realmWarp(KAMUROCHO.venues[player.location.map].outside);
     if (script === "Kamurocho_Return") {
       if (!await confirm("Return to the Realm Hub?")) return;
       Realms.enter(player,"hub");
@@ -3646,7 +3650,7 @@
 
   async function kamurochoMap() {
     const city=WORLD_MAPS.Kamurocho;
-    const loc=player.location.map===city.name ? player.location : player.location.map==="Serena" ? KAMUROCHO.outside : KAMUROCHO.street;
+    const loc=player.location.map===city.name ? player.location : KAMUROCHO.venues[player.location.map]?.outside || KAMUROCHO.street;
     const places=KAMUROCHO.names.slice(1).map(name=>city.signs.find(s=>s.text===name));
     const exit=city.signs.find(s=>s.script==="Kamurocho_Manhole");
     places.unshift({...exit,text:"Sewer entrance"});
@@ -14030,7 +14034,7 @@
         trainerWaiting: (person) => trainerWaiting(person) && !(person.trainer.double && !canDouble()),
         hiddenItem: (h) => !player.flags[h.flag], patches: mapPatches, metatiles: hoennOverlay, decor: (map) => SinnohUnderground.owns(map)?SinnohUnderground.overlay(player,map).tiles:hoennDecor.overlay(map).tiles, extraPeople,
         // (HGSS's: the Pokémon walking behind you, and Johto's Headbutt trees.)
-        follower: (map) => follower.look(map), headbuttTree: (map, x, y) => johtoField.headbuttTree(map, x, y),
+        follower: (map) => KamurochoStory.companion(player,map) || follower.look(map), headbuttTree: (map, x, y) => johtoField.headbuttTree(map, x, y),
         diveHere: (avatar) => diveHere(avatar),
         canSurf: () => !!FieldMoves.user(player, "Surf"), strength: () => strengthOn, boulderPushed: (map, def) => window.UnovaRecords?.boulder(player, map, def.localId || def.id),
         // (Johto's Gyms: Ecruteak's darkness, Violet's lift.)
@@ -14117,6 +14121,7 @@
       else if (ev.type === "waterfall") await waterfall();
       else if (ev.type === "whirlpool") await whirlpool();
       else if (ev.type === "rockclimb") await rockClimb();
+      else if (ev.type === "follower" && KamurochoStory.companion(player,player.location.map)) await KamurochoStory.talk(say);
       else if (ev.type === "follower") {if(SinnohLeisure.active(player))await sinnohStory.run("pt:leisure-amity-companion");else await follower.talk();}
       else if (ev.type === "headbutt") await johtoField.headbutt(ev.map, ev.x, ev.y);
       else if (ev.type === "safari-object") await johtoSafari.fieldObject(ev.x, ev.y);
