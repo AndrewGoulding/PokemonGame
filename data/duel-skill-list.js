@@ -13,15 +13,15 @@ window.DuelSkills = (() => {
   function add(id, owner, name, effect, item=false) {
     list.push({id, owner, name, effect, item});
   }
-  add("dark","yugi","Power of Dark","All Spellcasters on both fields gain 400 ATK.");
+  add("dark","yugi","Power of Dark","Your Spellcasters gain 400 ATK.");
   add("grave","ishizu","Gravekeeper's Lot","Once per duel, replace your normal draw with a revealed Gravekeeper's card from your deck.");
-  add("peak","kaiba","Peak Performance","All Dragons on both fields gain 400 ATK.");
+  add("peak","kaiba","Peak Performance","Your Dragons gain 400 ATK.");
   add("caller","kaiba","Dragon Caller","Once, Normal Summon Lord of D. to find the Flute, or reveal the Flute to find Lord of D. Search deck or graveyard.");
-  add("grit","joey","Grit","All Warriors and Beast-Warriors on both fields gain 400 ATK.");
+  add("grit","joey","Grit","Your Warriors and Beast-Warriors gain 400 ATK.");
   add("pal","joey","Pal-O’Mine-zation!","Once, reveal a Normal Monster in hand. It can replace one named Fusion material this turn. The rest must match.");
   add("aroma","mai","Aroma Strategy","Inspect the top card of your deck at any time.");
   add("harpie","mai","Flight of the Harpies","Once per duel, replace your normal draw with a revealed Harpie card from your deck.");
-  add("zombie","bonz","Straight to the Grave","All Zombies on both fields gain 400 ATK and DEF.");
+  add("zombie","bonz","Straight to the Grave","Your Zombies gain 400 ATK and DEF.");
   add("haunted","bonz","Call of the Haunted","Once, Special Summon a Zombie from your graveyard in Attack Position.");
   add("depths","mako","Mystic Depths","Start with Umi added to your hand from your deck.");
   add("catch","mako","Catch of the Day","With The Legendary Fisherman, activate Umi from deck or grave once. His battle wins or damage can recruit a small WATER monster in defense once per turn.");

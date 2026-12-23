@@ -89,11 +89,9 @@ window.DuelAbilities = function (d, context) {
   }
   function boost(p,s) {
     const type=YUGIOH_CARDS.types[s.type];
-    for (const q of [0,1]) {
-      if ((has(q,"dark") && type==="Spellcaster") || (has(q,"peak") && type==="Dragon") ||
-          (has(q,"grit") && ["Warrior","Beast-Warrior"].includes(type))) s.atk+=400;
-      if (has(q,"zombie") && type==="Zombie") { s.atk+=400; s.def+=400; }
-    }
+    if ((has(p,"dark") && type==="Spellcaster") || (has(p,"peak") && type==="Dragon") ||
+        (has(p,"grit") && ["Warrior","Beast-Warrior"].includes(type))) s.atk+=400;
+    if (has(p,"zombie") && type==="Zombie") { s.atk+=400; s.def+=400; }
     if (has(p,"defense")) s.def+=500;
     if (has(p,"united") && s.level<=3) s.atk+=500;
     if (has(p,"dino") && type==="Dinosaur") { s.atk+=400; s.def+=400; }

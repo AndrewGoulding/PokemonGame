@@ -78,6 +78,12 @@ async function test(){
     const d=duel(id),z=await field(d,n);
     assert.equal(d.atkOf(z),D.card.atk(N(n))+atk,id);
     assert.equal(d.defOf(z),D.card.def(N(n))+def,id);
+    const enemy=await field(d,n,1);
+    assert.equal(d.atkOf(enemy),D.card.atk(N(n)),id);
+    assert.equal(d.defOf(enemy),D.card.def(N(n)),id);
+    assert(await d.takeControl(z,1));
+    assert.equal(d.atkOf(z),D.card.atk(N(n)),id);
+    assert.equal(d.defOf(z),D.card.def(N(n)),id);
   }
   for(const [id,n] of [["harpie","Harpie Lady"],["grave","Gravekeeper's Spy"]]){
     const d=duel(id);
