@@ -58,3 +58,56 @@ for(const name of ["Delinquent Duo","Painful Choice","Sixth Sense","Yata-Garasu"
   assert(DM.effectOf(id) && ["u","x"].includes(KameGame.rarityOf(id)),name);
 }
 console.log("All pack sizes, rarity lookups, pull bands and premium Normal Monster checks passed.");
+
+// Compare the actual unlock order. Weight all eight Commons and the ninth
+// slot, then check practical attackers separately from high-cost bosses.
+// This uses printed stats; it doesn't attempt to score combos or effects.
+const monsters=[];
+for(let lv=1;lv<=99;lv++){
+  const exp=(lv-1)*(50+5*(lv-2));
+  for(const key of KameGame.packsSold({exp})){
+    if(!monsters.includes(key) && DM.card.isMonster(DM.numberOf(YUGIOH_SETS[key].cover)))monsters.push(key);
+  }
+}
+assert.equal(monsters.length,7);
+function profile(key){
+  const set=YUGIOH_SETS[key];
+  const duel=DM.create({decks:[[],[]],controllers:[{},{}]});
+  duel.phase="main1";
+  // Ask the engine for legal Normal Summons without tributes, a Field
+  // Spell or any other board setup. Avoid bonuses for an otherwise empty hand.
+  const filler=DM.newCard(DM.numberOf("Kuriboh"),0);
+  let attack=0,defense=0,ready=0,readyAttack=0,attackers=0;
+  for(const [i,tier] of tiers.entries()){
+    const weight=[8,54/72,12/72,5/72,1/72][i]/set[tier].length;
+    for(const name of set[tier]){
+      const id=DM.numberOf(name),card=DM.newCard(id,0);
+      const atk=Math.max(0,cards[id][6]);
+      attack+=weight*atk;
+      defense+=weight*Math.max(0,cards[id][7]);
+      duel.players[0].hand=[card,filler];
+      if(duel.mainActions(0).some(a=>a.act==="summon" && a.card===card)){
+        ready+=weight;
+        readyAttack+=weight*atk;
+        if(atk>=1600)attackers+=weight;
+      }
+    }
+  }
+  return {attack:attack/9,defense:defense/9,readyAttack:readyAttack/ready,attackers};
+}
+let previous;
+for(const key of monsters){
+  const stats=profile(key);
+  if(previous)for(const metric of Object.keys(stats)){
+    assert(stats[metric]>previous[metric],key+" regressed on "+metric);
+  }
+  previous=stats;
+  console.log(key,Object.entries(stats).map(([k,v])=>k+"="+v.toFixed(2)).join(" "));
+}
+// Preserve starter answers while reserving draw denial and hand control
+// for later levels. Spell and Trap cards have no ATK/DEF to compare.
+for(const [name,key] of [
+  ["Kuriboh","redeyes"],["Satellite Cannon","necrofear"],["Yata-Garasu","necrofear"],
+  ["Terraforming","darkhole"],["The Forceful Sentry","raigeki"],
+  ["Jar of Greed","spellbinding"],["Drop Off","traphole"]
+])assert.equal(KameGame.packOf(DM.numberOf(name)),key,name);
