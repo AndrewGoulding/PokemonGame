@@ -3422,11 +3422,15 @@
       return;
     }
     const water = saved.group === 0;
-    const entry = DexNav.scan(player,water,saved.group === 2).find(e=>e.species === saved.species);
+    const list = saved.group === DexNav.FISHING ? DexNav.fishing(player) : DexNav.scan(player,water,saved.group === 2);
+    const entry = list.find(e=>e.species === saved.species);
     const reason = dexNavBlock() || (!entry ? "That Pokémon isn't found here." :
       DexNavScreen.search(player,entry,water));
     if (reason) await say(reason);
-    else GbaMenus.se();
+    else {
+      GbaMenus.se();
+      if (saved.group === DexNav.FISHING) await fish(entry);
+    }
   }
   async function machineMirror() {
     clearMenu();
@@ -4021,7 +4025,7 @@
       if (contest) items.push({ key: "retire", label: "Retire", help: "Finish the Bug-Catching Contest now and\nwait for the judging." });
       if (player.flags.pokedex) items.push({ key: "dex", label: "Pokédex" });
       if (player.flags.pokedex && !contest && !safari && !pyramid)
-        items.push({key:"dexnav", label:"DexNav", help:"Check local Pokémon and register\na favorite. Follow the marker."});
+        items.push({key:"dexnav", label:"DexNav", help:"Track nearby Pokémon or fish for\na species you’ve seen."});
       if (player.party.length) items.push({ key: "party", label: "Pokémon" });
       if (!contest) items.push({ key: "bag", label: "Bag" });
       if (gear.has()) items.push({ key: "gear", label: hasPokenav() ? "PokéNav" : "Pokégear" });   // (HGSS's, once you have it: ui/pokegear.js)
@@ -4074,7 +4078,9 @@
       if (v === "dominoMap") return dominoMap({viewOnly:true});
       if (v==="trunk" || v==="catalog") return duelActivity(v);
       if (v === "dexnav") {
-        if (await DexNavScreen.open($("#overlay"), player, dexNavBlock())) return;
+        const result = await DexNavScreen.open($("#overlay"), player, dexNavBlock());
+        if (result?.group === DexNav.FISHING) fieldAction = () => fish(result);
+        if (result) return;
         continue;
       }
       if (v === "retire" && contest) { await runJohto(johtoStd("std_bug_contest_retire"), null); return; }
@@ -5747,7 +5753,7 @@
     return spots;
   }
   if (window.HOENN_DEBUG) window.HoennDebug = Object.assign(window.HoennDebug || {}, { feebasSpots: () => [...feebasSpots()] });
-  async function fish() {
+  async function fish(entry) {
     // (No fishing without a Pokémon to fight what bites.)
     if (!player.party.some((m) => !m.egg)) { await say("You don't have any POKéMON to fish\nwith!"); Screen.say(""); return; }
     const at = player.location;
@@ -5781,8 +5787,11 @@
     Overworld.emote(null);
     Overworld.rod(null);
     const spot = Overworld.ahead(), before = Fishing.level(fishingXp());
-    const mon = at.map === "Route119" && feebasSpots().has(spot.x + "," + spot.y) && Math.random() < 0.5
-      ? { species: "Feebas", level: 20 + Math.floor(Math.random() * 6), xp: Fishing.XP[Fishing.pickRod(before, Math.random, at.map)] } : Fishing.encounter(at.map, before);
+    let mon;
+    if (entry) mon = DexNav.cast(player,entry);
+    else if (at.map === "Route119" && feebasSpots().has(spot.x + "," + spot.y) && Math.random() < 0.5) {
+      mon = { species: "Feebas", level: 20 + Math.floor(Math.random() * 6), xp: Fishing.XP[Fishing.pickRod(before, Math.random, at.map)] };
+    } else mon = Fishing.encounter(at.map, before);
     if (!mon) return;
     // (Reeling it in: the reeling game, game/fishing-game.js. Landed, it's yours to fight; else it got away. A treasure
     // brought up with it is yours either way.)
@@ -5799,7 +5808,12 @@
       else await say("Your Bag is full.");
       Screen.say("");
     }
-    if (!r.landed) { if (reel.over !== "quit") await say("It got away‥"); else await say("You let it go."); Screen.say(""); return; }
+    if (!r.landed) {
+      if (entry) DexNav.reset(player);
+      await say(reel.over !== "quit" ? "It got away‥" : "You let it go.");
+      Screen.say("");
+      return;
+    }
     player.flags.fishingCaptures = (player.flags.fishingCaptures | 0) + 1;
     await gainFishingXp(mon.xp + r.xpBonus, r.perfect ? "(a perfect catch!)" : null);
     Screen.say("");
@@ -5808,7 +5822,8 @@
     const terrain = ahead.behavior === 0x10 ? "pond" : "water";
     if (safariOn()) { await safariBattle(mon.species, mon.level, terrain); return; }
     if (!canBattle()) return;
-    const outcome = await battle("wild", { foe: { name: "Wild", team: [wildMon(Party.create(mon.species, mon.level))] }, terrain, fishing: true });
+    const record = entry ? DexNav.land(player,mon) : Party.create(mon.species,mon.level);
+    const outcome = await battle("wild", { foe: { name: "Wild", team: [wildMon(record)] }, terrain, fishing: true, dexNav: !!entry });
     // (This game's own: more fishing XP for landing it, catching it (as much again as the bite) or beating it (half).)
     if (outcome === "caught") UnovaRecords.record(player,"fish");
     const bonus = outcome === "caught" ? mon.xp : outcome === "won" ? Math.ceil(mon.xp / 2) : 0;

@@ -500,7 +500,7 @@ nine, below): ₽50 for the Basic ones, then 100, 150, 200, 250, 300, 350, 425
 and ₽500 for the Enigma Berry; Tera Shards for ₽500 each.
 **DexNav** unlocks with the Pokédex. The interface adapts the layout and
 controls from [RHH (Rom Hacking Hideout)'s pokeemerald-expansion](https://github.com/rh-hideout/pokeemerald-expansion/blob/09791b20c122568468be72f64865b2510847aee4/src/dexnav.c)
-to this game's renderer. Open Start → DexNav to see water and land encounters.
+to this game's renderer. Open Start → DexNav to see Surf, Fishing and Land encounters.
 The Hidden row uses Sinnoh's radar-exclusive encounters once you have the
 Poké Radar. Unseen species appear as silhouettes. Catch one to reveal its
 Hidden Ability in the reader.
@@ -511,8 +511,17 @@ R in the field starts a registered search or cancels an active one.
 You can also cancel with A in DexNav. Follow the yellow marker at any
 speed. There is no step limit or distance limit. Leaving the map pauses
 the search until you return. The tracker shows direction, distance, level,
-chain, ability, first move and a star count for perfect IVs. Searches are
-separate from fishing, Safari and contest encounters.
+chain, ability, first move and a star count for perfect IVs. Safari and
+contest encounters stay separate.
+
+**Fishing** works from shore or while surfing. Face any water where you can
+cast, choose a seen Pokémon in the Fishing row and press A. DexNav takes
+out your Fishing Rod automatically. Reel in the selected Pokémon as usual.
+There is no marker to follow. Register a fish and press R facing water to
+cast again. Local fishing level requirements still apply. A landed fish
+earns fishing XP and one Search Level, while losing or releasing the bite
+ends the chain. Once you've seen Feebas, DexNav can target it anywhere
+fishable on Route 119. Ordinary casts still use the six special spots.
 
 Each wild encounter raises that species’ saved Search Level up to 999.
 Defeat or catch consecutive tracked Pokémon of the same species to build a

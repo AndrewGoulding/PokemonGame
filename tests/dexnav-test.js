@@ -64,6 +64,54 @@ assert(DexNav.scan(p,false,true).some(e=>e.species==="Stantler"));
 const johto = WORLD_MAPS.Route41.water.slots[1];
 assert.deepEqual(World.slotLevels(johto,"Tentacool"),{min:10,max:20});
 assert.deepEqual(World.slotLevels(johto,"Tentacruel"),{min:15,max:25});
+// Fishing uses the local rod tables and never arms a walking target.
+p.location={map:"PalletTown",x:8,y:16};
+const fishEntry = species => DexNav.fishing(p).find(e=>e.species===species);
+const unseenFish = fishEntry("Magikarp");
+assert.equal(DexNav.cast(p,unseenFish),null);
+Player.markSeen(p,"Slowpoke");
+assert.equal(fishEntry("Slowpoke").required,10);
+assert.equal(DexNav.cast(p,fishEntry("Slowpoke")),null);
+p.flags.fishingXp=Fishing.LEVELS[9];
+const chosen=fishEntry("Slowpoke");
+assert.equal(chosen.group,DexNav.FISHING);
+const bite=DexNav.cast(p,chosen,()=>0);
+assert.equal(bite.rod,"super-rod");
+assert.equal(bite.xp,20);
+assert(!DexNav.session(p).target);
+assert.equal(DexNav.level(p,"Slowpoke"),0);
+for(let i=0;i<6;i++){
+  const caught=DexNav.land(p,bite,()=>0);
+  assert.equal(caught.species,"Slowpoke");
+  assert.equal(caught.level,bite.min+Math.floor(i/5));
+  assert.equal(DexNav.level(p,"Slowpoke"),i+1);
+  DexNav.finish(p,i%2?"caught":"won",true);
+  assert.equal(DexNav.session(p).chain,i+1);
+}
+p.flags.dexNavRegistered={group:DexNav.FISHING,species:"Slowpoke"};
+const savedFish=Player.load(JSON.parse(Player.serialize(p))).player;
+assert.deepEqual(savedFish.flags.dexNavRegistered,p.flags.dexNavRegistered);
+assert.equal(DexNav.level(savedFish,"Slowpoke"),6);
+assert(!DexNav.active(savedFish));
+DexNav.reset(p);
+p.flags.fishingXp=0;
+for (const [map,species] of [["Route24","Squirtle"],["Route119","Feebas"],["MtCoronet","Feebas"]]) {
+  p.location.map=map;
+  Player.markSeen(p,species);
+  const special=DexNav.cast(p,fishEntry(species));
+  assert.equal(special.species,species);
+  assert.equal(special.xp,10);
+}
+for(const [name,area] of Object.entries(WORLD_MAPS)){
+  if(!area.fishing)continue;
+  p.location.map=name;
+  const entries=DexNav.fishing(p);
+  assert.equal(entries.length,new Set(entries.map(e=>e.species)).size,name);
+  for(const row of Fishing.pool(name,100)){
+    assert(entries.some(e=>e.species===row.species),name+" "+row.species);
+  }
+}
+console.log("DexNav rod unlocks, special encounters, tracking and fishing chains passed");
 const sea = WORLD_MAPS.Route21_North || WORLD_MAPS.Route19;
 assert(sea?.water);
 for (let y=1;y<sea.height;y++) {

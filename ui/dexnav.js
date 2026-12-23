@@ -5,12 +5,18 @@
   "use strict";
   const ink=[32,56,72], white=[255,255,248], red=[209,54,60], shadow=[132,36,48];
   const blue=[24,112,168], green=[56,128,76], violet=[99,83,144];
+  // Group IDs are saved in registrations. Display the rod next to Surf
+  // without renumbering the land and radar groups.
   const rows = [
-    {x:30,y:35,count:5,shade:[155,220,244],edge:blue},
-    {x:20,y:72,count:6,shade:[190,229,155],edge:green},
-    {x:20,y:100,count:6,shade:[190,229,155],edge:green},
-    {x:52,y:138,count:3,shade:[217,205,236],edge:violet}
+    {group:0,label:"SURF",shade:[155,220,244],edge:blue},
+    {group:DexNav.FISHING,label:"FISHING",shade:[150,225,216],edge:[22,117,115]},
+    {group:1,label:"LAND",shade:[190,229,155],edge:green},
+    {group:1,label:"LAND",shade:[190,229,155],edge:green},
+    {group:2,label:"HIDDEN",shade:[217,205,236],edge:violet}
   ];
+  const columns = 5;
+  const cellX = col => 16 + 22*col;
+  const cellY = row => 31 + 28*row;
   const icons = new Map();
   function icon(name) {
     if (!icons.has(name)) {
@@ -34,6 +40,13 @@
     g.fillRect(x-11,y-9,22,19);
   }
   function search(p,entry,water) {
+    if (entry.group === DexNav.FISHING) {
+      if (!entry.seen) return "See this Pokémon first.";
+      if (entry.required) return "Needs fishing level "+entry.required+".";
+      if (!Player.itemCount(p,"fishing-rod")) return "You need a Fishing Rod.";
+      if (!Overworld.ahead().fishable) return "Face fishable water first.";
+      return null;
+    }
     const mode = Overworld.avatar();
     if (water && mode !== "surf") return "Use Surf to search here.";
     if (!water && mode !== "walk") return "Search on foot here.";
@@ -41,21 +54,23 @@
   }
   async function open(canvas,p,blocked) {
     const mode=Overworld.avatar(), state=DexNav.session(p);
-    const groups=[DexNav.scan(p,true),DexNav.scan(p,false),DexNav.scan(p,false,true)];
-    const pages=Math.max(1,...groups.map((a,i)=>Math.ceil(a.length/[5,12,3][i])));
     const cells=[];
-    groups.forEach((list,group)=>list.forEach((entry,i)=>{
-      const size=[5,12,3][group], index=i%size;
-      const row=group===0 ? 0 : group===2 ? 3 : index<6 ? 1 : 2;
-      const col=index%rows[row].count;
-      cells.push({...entry,group,row,col,page:Math.floor(i/size),x:rows[row].x+24*col,y:rows[row].y});
-    }));
+    for (const [group,list] of [[0,DexNav.scan(p,true)], [DexNav.FISHING,DexNav.fishing(p)],
+      [1,DexNav.scan(p,false)], [2,DexNav.scan(p,false,true)]]) {
+      const first=rows.findIndex(r=>r.group===group);
+      const size=columns*rows.filter(r=>r.group===group).length;
+      list.forEach((entry,i)=>{
+        const row=first+Math.floor((i%size)/columns), col=i%columns;
+        cells.push({...entry,group,row,col,page:Math.floor(i/size),x:cellX(col),y:cellY(row)});
+      });
+    }
+    const pages=1+Math.max(0,...cells.map(c=>c.page));
     await Promise.all(cells.map(c=>icon(c.species).decode().catch(()=>null)));
     const saved=p.flags.dexNavRegistered;
-    const preferred=mode==="surf" ? 0 : 1;
+    const preferred=mode==="surf" ? 0 : Overworld.ahead().fishable ? DexNav.FISHING : 1;
     let current=cells.find(c=>c.group===saved?.group && c.species===saved.species)
       || cells.find(c=>c.group===preferred && c.species===state.species)
-      || cells.find(c=>c.group===preferred) || cells[0];
+      || cells.find(c=>c.group===preferred) || cells.find(c=>c.group===1) || cells[0];
     let notice="";
     const previous=canvas.bandPaint;
     function draw() {
@@ -66,22 +81,23 @@
       header.fill(0,0,240,32,shadow);
       header.fill(0,2,240,28,red);
       header.text("DexNav",8,8,white,shadow);
-      text(header,notice || (state.target ? "A Cancel   B Return" : "A Search   R Register   B Exit"),69,9,white,shadow,166);
+      const action=current?.required ? "Fish Lv "+current.required : current?.group===DexNav.FISHING ? "A Fish" : "A Search";
+      text(header,notice || (state.target ? "A Cancel   B Return" : action+"   R Register   B Exit"),69,9,white,shadow,166);
       const banner=header.canvas();
       canvas.bandPaint=g=>g.drawImage(banner,0,0,240,32,0,0,240,32);
       s.fill(0,0,240,160,shadow);
       s.fill(0,0,240,16,red);
       text(s,registered ? "R  "+registered.species : "R  TO REGISTER",6,1,white,shadow,116);
-      text(s,title,125,1,white,shadow,110);
+      text(s,(pages>1 ? (page+1)+"/"+pages+"  " : "")+title,125,1,white,shadow,110);
       for (const [i,r] of rows.entries()) {
-        const y=[17,54,84,118][i], height=[36,30,33,40][i];
+        const y=cellY(i)-14, height=28;
         s.fill(3,y,155,height,r.edge);
         s.fill(5,y+1,151,height-2,r.shade);
-        for(let col=0;col<r.count;col++){
-          const x=r.x+24*col;
-          s.fill(x-10,r.y-8,20,17,r.edge);
-          s.fill(x-9,r.y-7,18,15,r.shade);
-          s.fill(x-4,r.y,8,2,r.edge);
+        for(let col=0;col<columns;col++){
+          const x=cellX(col);
+          s.fill(x-10,cellY(i)-8,20,17,r.edge);
+          s.fill(x-9,cellY(i)-7,18,15,r.shade);
+          s.fill(x-4,cellY(i),8,2,r.edge);
         }
       }
       const visible=cells.filter(c=>c.page===page);
@@ -106,17 +122,14 @@
         g.fillStyle=color; g.fillRect(x,y,w,10);
         g.fillStyle="#fff"; g.fillText(str,x+w/2,y+5,w-2);
       }
-      tag("WATER",117,18,39,"#166299");
-      tag("LAND",123,55,33,"#287545");
-      tag("HIDDEN",6,119,39,"#655090");
+      rows.forEach((r,i)=>tag(r.label,116,cellY(i)-5,40,"rgb("+r.edge.join(",")+")"));
       tag(known ? dex.types.join("/") : "???",162,34,74,"#425875");
       g.fillStyle="#21354a";g.font="bold 10px sans-serif";
       g.fillText(known ? current.species : "--------",199,26,74);
       if (!cells.length) tag("NO SIGNAL",51,81,60,"#287545");
-      if (pages>1) tag((page+1)+"/"+pages,121,143,32,"#655090");
       for (const c of visible) {
         const {x,y}=c, img=icon(c.species);
-        g.fillStyle=["#c5edff","#dcf5c3","#ede4ff"][c.group];
+        g.fillStyle=["#c5edff","#dcf5c3","#ede4ff","#c7faf3"][c.group];
         g.fillRect(x-10,y-8,20,17);
         if (c===current) cursor(g,x,y);
         if (img.naturalWidth) {
@@ -137,8 +150,8 @@
       const n=cells.length, i=cells.indexOf(current);
       if (k==="left" || k==="right") current=cells[(i+(k==="right"?1:-1)+n)%n];
       else {
-        for (let j=1;j<=4;j++) {
-          const next=(current.row+(k==="down"?j:-j)+4)%4;
+        for (let j=1;j<=rows.length;j++) {
+          const next=(current.row+(k==="down"?j:-j)+rows.length)%rows.length;
           const options=cells.filter(c=>c.page===current.page && c.row===next);
           if (options.length) { current=options[Math.min(current.col,options.length-1)]; break; }
         }
@@ -162,7 +175,7 @@
         } else if (k==="a") {
           const water=current.group===0;
           notice=blocked || search(p,current,water);
-          if (!notice) { GbaMenus.se(); return true; }
+          if (!notice) { GbaMenus.se(); return current.group===DexNav.FISHING ? current : true; }
         } else move(k);
         GbaMenus.se();
         draw();
