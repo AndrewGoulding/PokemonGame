@@ -715,6 +715,19 @@ on the screen in your frame, one a line with FireRed's ▶, just over the text
 box at the right as FireRed's multichoice is (a long list scrolls in it; the
 D-pad and A, B for Cancel, or tap one); a name you type goes in a window there
 too, and mining's messages in the text box.
+## Celadon restaurant
+
+After becoming Kanto Champion, talk to the chef in the Celadon City restaurant
+to buy it for ₽100,000. Every 10 minutes of play earns ₽2,500 automatically,
+up to the wallet limit. Saving preserves progress toward the next deposit.
+The chef also shows your total deposits and best shift.
+
+Work a 60-second shift for tips. Use the D-pad and A or tap the kitchen
+counter for a cookie, lemonade or ice cream. Deliver it to a matching table
+before the patience bar empties. Tips start at ₽400 and rise by ₽100 per
+consecutive correct order up to ₽800. A wrong or expired order breaks the
+streak. Press B to finish early and keep earned tips.
+
 ## Overworld maps
 
 The maps are FireRed's, converted from the [pret/pokefirered](https://github.com/pret/pokefirered)

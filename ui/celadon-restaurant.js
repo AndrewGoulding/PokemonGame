@@ -1,0 +1,129 @@
+window.RestaurantScreen=(()=>{
+  "use strict";
+  const dishes=["Cookie","Lemonade","Ice cream"];
+  function picture(path){
+    const image=new Image();
+    image.src="assets/"+path+".png";
+    return image;
+  }
+  function run(root){
+    const R=CeladonRestaurant,s=R.open();
+    const food=["lava-cookie","lemonade","casteliacone"].map(id=>picture("sprites/items/medicine/"+id));
+    const people=["boy","beauty","man","worker_m","woman_1","cooltrainer_m","chef"].map(id=>picture("world/sprites/"+id));
+    root.innerHTML='<div class="dig" style="padding:0"><canvas class="dig-top" width="480" height="384" aria-label="Celadon restaurant shift" style="display:block;width:100%;image-rendering:pixelated;touch-action:none"></canvas></div>';
+    const canvas=root.firstChild.firstChild,g=canvas.getContext("2d");
+    g.imageSmoothingEnabled=false;
+    g.translate(0,64);
+    const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+    function label(text,x,y,c="#422738",size=15){
+      g.font="bold "+size+"px monospace";
+      g.textAlign="center";g.fillStyle=c;g.fillText(text,x,y);
+    }
+    function person(i,x,y){
+      const p=people[i];
+      if(p.naturalWidth)g.drawImage(p,0,0,16,32,x,y,32,64);
+    }
+    function plate(i,x,y){
+      box(x+4,y+5,36,36,"#d7aea0");box(x,y+4,44,28,"#fff");
+      box(x+4,y,36,36,"#fff");
+      if(food[i].naturalWidth)g.drawImage(food[i],x,y-4,44,44);
+    }
+    let cursor=7,feedback="",until=s.time;
+    function draw(){
+      box(0,-64,480,384,"#233b40");
+      box(0,-64,480,58,"#14675f");
+      box(0,-9,480,3,"#f0b95b");
+      label("CELADON",81,-38,"#ffdf84",24);
+      label("RESTAURANT",81,-19,"white",15);
+      label("STREAK",247,-42,"#bcefe2",14);
+      label("×"+s.streak,247,-17,"white",23);
+      label("NEXT ORDER",390,-42,"#bcefe2",14);
+      label("₽"+R.nextTip(s),390,-17,"#ffdf84",23);
+      label("Time",49,22,"#ffdf84",18);
+      label(Math.ceil(s.time/1000)+"s",145,22,s.time<10000?"#ff907c":"white",19);
+      label("Served "+s.served,242,22,"white");
+      label("Tips ₽"+s.tips,390,22,"#ffdf84");
+      for(let i=0;i<24;i++){
+        box(i*20,31,20,10,i%2?"#fff2cf":"#db5551");
+        box(i*20+2,41,16,3,i%2?"#e8c997":"#b83e43");
+      }
+      for(let y=44;y<204;y+=20)for(let x=0;x<480;x+=20)
+        box(x,y,20,20,(x+y-44)%40?"#e6b67b":"#f4cc95");
+      box(0,204,480,78,"#875040");
+      for(let i=0;i<9;i++){
+        const x=i%3*160+6,y=48+80*Math.floor(i/3),t=s.tables[i];
+        const selected=cursor===i;
+        box(x,y+4,148,68,"#733e37");
+        box(x,y,148,68,selected?"#14494d":"#b37452");
+        box(x+4,y+4,140,60,selected?"#ffdf68":t?"#fff1d0":"#c9eee0");
+        if(t){
+          if(t.wait>0){
+            person(i,x+8,y-10);
+            plate(t.dish,x+45,y+9);
+            label("#"+(i+1),x+118,y+33);
+            box(x+12,y+52,124,7,"#e2c3a8");
+            box(x+12,y+52,Math.ceil(124*Math.min(1,t.wait/18000)),7,t.wait<4500?"#ce4246":"#25977d");
+          }else label("Table "+(i+1),x+74,y+39,"#997566");
+        }else{
+          plate(i-6,x+9,y+16);
+          label(dishes[i-6],x+99,y+40);
+        }
+        if(selected){
+          box(x+5,y+5,14,14,"#14494d");
+          label("▶",x+12,y+17,"white",12);
+        }
+      }
+      person(6,4,250);
+      label("Tray: "+(s.tray===null?"Empty":dishes[s.tray]),113,306,"#fff");
+      label(s.time>until?feedback:"A Pick / serve",293,306,"#ffdf84");
+      label("B End",440,306,"#fff");
+    }
+    return new Promise(resolve=>{
+      let last=performance.now(),frame;
+      function finish(){
+        cancelAnimationFrame(frame);
+        document.removeEventListener("keydown",key,true);
+        canvas.removeEventListener("pointerdown",tap);
+        resolve(s);
+      }
+      function update(now){
+        R.advance(s,Math.min(250,now-last));
+        last=now;
+        if(!s.time)return finish();
+        draw();
+        frame=requestAnimationFrame(update);
+      }
+      function action(){
+        feedback=R.serve(s,cursor);
+        until=s.time-1100;
+        window.GameAudio?.se(feedback.startsWith("+")?"se_pin":feedback==="Wrong order!"?"se_failure":"se_select");
+        draw();
+      }
+      function key(e){
+        const delta={ArrowUp:-3,ArrowDown:3,ArrowLeft:-1,ArrowRight:1}[e.key];
+        const a=["z","Z"," ","Enter"].includes(e.key);
+        if(!delta&&!a&&!["x","X","Escape","Backspace"].includes(e.key))return;
+        e.preventDefault();e.stopImmediatePropagation();
+        if(e.repeat)return;
+        if(delta){
+          if(Math.abs(delta)===3)cursor=(cursor+delta+9)%9;
+          else cursor=cursor-cursor%3+(cursor%3+delta+3)%3;
+          draw();
+        }else if(a)action();
+        else finish();
+      }
+      function tap(e){
+        e.preventDefault();
+        const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*480/r.width,y=(e.clientY-r.top)*384/r.height-64;
+        if(y>=282&&x>=400)return finish();
+        if(y<44||y>=282)return;
+        cursor=Math.floor((y-44)/80)*3+Math.min(2,Math.floor(x/160));
+        action();
+      }
+      document.addEventListener("keydown",key,true);
+      canvas.addEventListener("pointerdown",tap);
+      frame=requestAnimationFrame(update);
+    });
+  }
+  return {run};
+})();

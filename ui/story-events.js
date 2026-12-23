@@ -1156,6 +1156,8 @@
           Screen.say("");
           return;
         }
+        case "CeladonCity_Restaurant_EventScript_Chef":
+          return env.restaurant(ev.person.text);
         case "CeladonCity_Restaurant_EventScript_CoinCaseMan":
           if (f.gotCoinCase) { await env.say(env.T("CeladonCity_Restaurant_Text_ThoughtIdWinItBack")); return; }
           await env.say(env.T("CeladonCity_Restaurant_Text_TakeThisImBusted"));

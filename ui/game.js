@@ -94,7 +94,7 @@
     get SILPH_RIVAL_TEAM() { return SILPH_RIVAL_TEAM; },
     get SILPH_WORKERS() { return SILPH_WORKERS; },
     get SPECIAL() { return SPECIAL; },
-    timeMachine, realmEvent,
+    timeMachine, realmEvent, restaurant,
     get STAGE_TWO() { return STAGE_TWO; },
     get STARTER_BALLS() { return STARTER_BALLS; },
     get STARTER_LEVEL() { return STARTER_LEVEL; },
@@ -841,6 +841,7 @@
   function tick() {
     const now = Date.now();
     if (player) player.playTimeMs += now - lastTick;
+    if (player) CeladonRestaurant.pay(player);
     // (Trainer Tower's clock, while a challenge is on.)
     if (player) TrainerTower.tick(player.flags, now - lastTick);
     lastTick = now;
@@ -3802,6 +3803,37 @@
     if (a) await realmWarp({map:a.map,x:a.x,y:a.y,facing:a.facing || "down"});
   }
 
+  async function restaurant(greeting){
+    const R=CeladonRestaurant;
+    tick();
+    if(!player.flags.gameClear){
+      await say(greeting);
+      return say("I’d sell this place to the Kanto Champion someday!");
+    }
+    if(!player.flags.celadonRestaurant){
+      await say("Interested in owning the restaurant? We’ll deposit "+money(R.income)+" every 10 minutes of play. Work a shift for extra tips!");
+      if(player.money<R.price)return say("The price is "+money(R.price)+". You have "+money(player.money)+".");
+      if(!await confirm("Buy the restaurant for "+money(R.price)+"?\nYou have "+money(player.money)+"."))return;
+      tick();
+      if(!R.buy(player))return;
+      await say("You own the Celadon restaurant! Talk to me anytime to work a shift.");
+    }
+    const shop=player.flags.celadonRestaurant;
+    const minutes=Math.ceil((R.interval-player.playTimeMs+shop.paidThrough)/60000);
+    await say("Restaurant income: "+money(shop.profits)+"\nNext deposit in "+minutes+" min.\nBest shift: "+shop.best+" orders.");
+    if(!await confirm("Work a 60-second shift?"))return;
+    await say(["Use the D-pad to move. Press A at the counter to pick up food, then A at a matching table. You can also tap a dish or table.",
+      "Serve before the bar runs out! Each order earns "+money(400)+" to "+money(800)+" in a streak. B ends your shift and keeps your tips."]);
+    Screen.say("");clearMenu();show("scene");
+    let shift;
+    try{shift=await RestaurantScreen.run(scene);}
+    finally{scene.replaceChildren();show("world");await Overworld.resume();}
+    shop.best=Math.max(shop.best,shift.served);
+    const before=player.money;
+    Player.addMoney(player,shift.tips);
+    await say("Served "+shift.served+" orders. Missed "+shift.missed+".\nTips received: "+money(player.money-before)+".");
+  }
+
   async function kamurochoMap() {
     const city=WORLD_MAPS.Kamurocho;
     const loc=player.location.map===city.name ? player.location : KAMUROCHO.venues[player.location.map]?.outside || KAMUROCHO.street;
@@ -4224,7 +4256,7 @@
     "CeladonCity_GameCorner_EventScript_Scientist", "CeladonCity_GameCorner_EventScript_Woman1", "CeladonCity_GameCorner_EventScript_Woman2",
     "CeladonCity_GameCorner_PrizeRoom_EventScript_PrizeClerkItems", "CeladonCity_GameCorner_PrizeRoom_EventScript_PrizeClerkMons",
     "CeladonCity_GameCorner_PrizeRoom_EventScript_PrizeClerkTMs", "CeladonCity_Gym_EventScript_GymStatue",
-    "CeladonCity_PokemonCenter_1F_EventScript_Nurse", "CeladonCity_Restaurant_EventScript_CoinCaseMan", "RocketHideout_B4F_EventScript_Giovanni",
+    "CeladonCity_PokemonCenter_1F_EventScript_Nurse", "CeladonCity_Restaurant_EventScript_Chef", "CeladonCity_Restaurant_EventScript_CoinCaseMan", "RocketHideout_B4F_EventScript_Giovanni",
     "RocketHideout_B4F_EventScript_LiftKey", "RocketHideout_B4F_EventScript_SilphScope", "RocketHideout_Elevator_EventScript_FloorSelect",
     "Route7_EastEntrance_EventScript_GuardTriggerBottom", "Route7_EastEntrance_EventScript_GuardTriggerMid",
     "Route7_EastEntrance_EventScript_GuardTriggerTop", "CeladonCity_Gym_EventScript_Erika",
