@@ -2,9 +2,20 @@
 window.KaraokeLibrary=(()=>{
   "use strict";
   const bundled=new Map([
+    ["Judgement kiryu vocal","judgement-kiryu"],
+    ["Judgement nishiki vocal","judgement-nishiki"],
+    ["Judgement instrumental","judgement-band"],
+    ["Heartbreak Mermaid vocal","mermaid-voice"],
+    ["Heartbreak Mermaid instrumental","mermaid-band"],
     ["24 hr cinderella - vocal - no backing","cinderella-voice"],
     ["24 hr cinderella instumental","cinderella-band"]
   ]);
+  // All takes share the band's beat grid. Stop prompting before the fade.
+  const grids={
+    judgement:{spb:60/157,offset:0,end:99.5},
+    mermaid:{spb:60/130,offset:0,end:98.8},
+    cinderella:{spb:.4,offset:1.6,end:104.8}
+  };
   const files=new Map();
   function audio(name){
     if(files.has(name))return files.get(name).arrayBuffer();
@@ -96,8 +107,8 @@ window.KaraokeLibrary=(()=>{
     }
     // The last stem is the accompaniment, which carries the beat.
     const backing=buffers.at(-1);
-    const chart=KamurochoGames.recordingChart(backing.getChannelData(0),backing.sampleRate,
-      song.id.startsWith("cinderella")&&!song.id.endsWith("preview")?{spb:.4,offset:1.6,end:104.8}:null);
+    const grid=song.id.endsWith("preview")?null:grids[song.id.split("-")[0]];
+    const chart=KamurochoGames.recordingChart(backing.getChannelData(0),backing.sampleRate,grid);
     chart.length=Math.max(...buffers.map(b=>b.duration));
     return {buffers,chart};
   }

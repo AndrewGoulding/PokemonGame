@@ -133,15 +133,14 @@ Kiryu handles the fight in a one-time scene. Follow the next marker to
 Heroine. The story performance is free. Press **A** to sing or **B** to
 skip. Any score lets you continue to Tengokuken.
 
-**Karaoke recordings** — Heroine includes the vocal and instrumental
-versions of 24-hour Cinderella. Press **Up** in the karaoke lobby to
-select one or more local MP3s. Keep the original filenames so the game
-can match takes and backing tracks. The browser stores imported audio
-locally when storage is available. Your game save carries the scores.
+**Karaoke recordings** — Kiryu performs Judgement in the story.
+In regular play, choose Kiryu or Nishiki for Judgement, sing Heartbreak
+Mermaid or 24-hour Cinderella, or play any of the three instrumentals.
 
-Import `Judgement kiryu vocal.mp3` and `Judgement instrumental.mp3`
-before singing to use Kiryu’s Judgement in the story. Without the vocal
-file, the story offers 24-hour Cinderella. For Baka Mitai, select both
+Press **Up** in the karaoke lobby to select additional MP3s. Keep the
+original filenames so the game can match takes and backing tracks.
+The browser stores imported audio locally when storage is available.
+Your game save carries the scores. For Baka Mitai, select both
 `Bakamitai vocal only.mp3` and `Bakamitai kiwami Instrumental.mp3`.
 
 Face the street door of any of the 37 named venues and press A to go

@@ -67,8 +67,7 @@ window.KamurochoArcade=(()=>{
     function songbook(){
       if(!karaoke)return kind==="disco"?[G.disco]:[];
       const local=KaraokeLibrary.available();
-      // A missing recording must never prevent an old save from progressing.
-      return story?[local.find(song=>song.id==="judgement-kiryu")||local.find(song=>song.id==="cinderella-solo")]:
+      return story?[local.find(song=>song.id==="judgement-kiryu")]:
         [...local,...KARAOKE_SONGS];
     }
     let songs=songbook(),notice="",buffers,closed=false;
@@ -211,7 +210,7 @@ window.KamurochoArcade=(()=>{
       }
       box(0,110,240,58,violet);box(0,110,240,1,pink);
       label(line1,120,126);label(line2,120,139);
-      label(notice||(story&&song.id!=="judgement-kiryu"?"↑  Add Judgement kiryu vocal.mp3":"PERSONAL BEST   "+best),120,158,gold);
+      label(notice||"PERSONAL BEST   "+best,120,158,gold);
     }
     function crane(){
       box(7,25,226,119,"#245175");outline(5,23,230,123,aqua);

@@ -16,8 +16,13 @@ const T=require("./lib"),assert=require("node:assert/strict");
     const waitFor=fn=>s.page.waitForFunction(fn,null,{timeout:60000});
     await s.press("z");
     await waitFor(()=>document.querySelector('[data-activity="karaoke"][data-phase="lobby"]'));
+    await s.eval(()=>{
+      const decode=KaraokeLibrary.decode;
+      KaraokeLibrary.decode=song=>{window.storySong=song.id;return decode(song);};
+    });
     await s.press("z");
     await waitFor(()=>document.querySelector('[data-phase="play"]'));
+    assert.equal(await s.eval(()=>window.storySong),"judgement-kiryu");
     await s.press("m");
     await waitFor(()=>document.querySelector('[data-phase="paused"]'));
     await s.press("m");await s.press("x");

@@ -18,29 +18,48 @@ const path=require("node:path");
     await page.goto("http://heroine.test/");
     for(const file of ["data/karaoke-songs","game/kamurocho-games","ui/karaoke-library"])
       await page.addScriptTag({path:path.resolve(__dirname,"../../"+file+".js")});
-    const result=await page.evaluate(async()=>{
-      await KaraokeLibrary.load();
-      const song=KaraokeLibrary.available().find(s=>s.id==="cinderella-solo");
-      const {buffers,chart}=await KaraokeLibrary.decode(song);
-      const round=KamurochoGames.rhythm(song,chart);
-      const first=chart.prompts[0].t;
-      for(const p of chart.prompts)round.update(p.t,p.button);
-      round.update(chart.length);
-      const ctx=new OfflineAudioContext(2,44100,44100);
-      KaraokeLibrary.start({ctx,master:ctx.destination},buffers,12);
-      const mix=(await ctx.startRendering()).getChannelData(0);
-      return {duration:buffers.map(b=>b.duration),first,count:chart.prompts.length,
-        score:round.score,done:round.done,sound:mix.some(v=>Math.abs(v)>.1)};
-    });
-    assert.equal(result.duration.length,2);
-    assert.equal(result.duration[0],result.duration[1]);
-    assert(Math.abs(result.duration[0]-110)<.1);
-    assert(Math.abs(result.first-1.6)<.05);
-    assert(result.count>240&&result.sound&&result.done);
-    assert.equal(result.score,100);
+    const versions=[
+      ["judgement-kiryu",157,104.725,1.91],
+      ["judgement-nishiki",157,104.725,1.91],
+      ["judgement-band",157,104.725,1.91],
+      ["mermaid",130,106.176,1.85],
+      ["mermaid-band",130,106.176,1.85],
+      ["cinderella-solo",150,110.016,1.6],
+      ["cinderella-band",150,110.016,1.6]
+    ];
+    const charts=new Map(),voices=new Map();
+    for(const [id,bpm,duration,first] of versions){
+      const result=await page.evaluate(async id=>{
+        await KaraokeLibrary.load();
+        const song=KaraokeLibrary.available().find(s=>s.id===id);
+        const {buffers,chart}=await KaraokeLibrary.decode(song);
+        const round=KamurochoGames.rhythm(song,chart);
+        for(const p of chart.prompts)round.update(p.t,p.button);
+        round.update(chart.length);
+        // Render a section after all three songs' vocal intros.
+        const ctx=new OfflineAudioContext(2,44100,44100);
+        KaraokeLibrary.start({ctx,master:ctx.destination},buffers,24);
+        const mix=(await ctx.startRendering()).getChannelData(0);
+        return {durations:buffers.map(b=>b.duration),bpm:Math.round(60/chart.spb),
+          times:chart.prompts.map(p=>p.t),score:round.score,done:round.done,
+          energy:mix.reduce((sum,v)=>sum+v*v,0)};
+      },id);
+      assert.equal(result.durations.length,id.endsWith("-band")?1:2);
+      for(const d of result.durations)assert(Math.abs(d-duration)<.05);
+      assert.equal(result.bpm,bpm);
+      assert(Math.abs(result.times[0]-first)<.05);
+      assert(result.times.length>200&&result.energy>1&&result.done);
+      assert.equal(result.score,100);
+      const title=id.split("-")[0];
+      if(charts.has(title))assert.deepEqual(result.times,charts.get(title));
+      charts.set(title,result.times);
+      voices.set(id,result.energy);
+      console.log(id,bpm,"BPM,",result.times.length,"prompts");
+    }
+    assert.notEqual(voices.get("judgement-kiryu"),voices.get("judgement-nishiki"));
     // Exercise multi-select and reload without including any more music.
     const status=await page.evaluate(async()=>{
-      const tracks=["Judgement kiryu vocal.mp3","Bakamitai vocal only.mp3","Bakamitai kiwami Instrumental.mp3"];
+      const tracks=["Rouge of love vocal.mp3","Bakamitai vocal only.mp3","Bakamitai kiwami Instrumental.mp3"];
       return KaraokeLibrary.importFiles(tracks.map(name=>new File(["fixture"],name)));
     });
     assert.match(status,/3 files added/);
@@ -51,8 +70,7 @@ const path=require("node:path");
       await KaraokeLibrary.load();
       return KaraokeLibrary.available().map(song=>song.id);
     });
-    assert.deepEqual(songs.slice(0,3),["judgement-kiryu","baka","baka-band"]);
+    for(const id of ["rouge","baka","baka-band"])assert(songs.includes(id));
     assert.deepEqual(errors,[]);
-    console.log("24-hour Cinderella",result);
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
