@@ -8,6 +8,29 @@ const root=path.resolve(__dirname,"../..");
     const page=await browser.newPage();
     for(const file of ["data/realm-races.js","game/character-style.js","game/character-art.js"])
       await page.addScriptTag({path:path.join(root,file)});
+    const offline={location:{protocol:"file:"}};
+    require("node:vm").runInNewContext(fs.readFileSync(path.join(root,"data/character-sources.js"),"utf8"),{window:offline});
+    await page.evaluate(images=>{window.CHARACTER_SOURCES=images;},offline.CHARACTER_SOURCES);
+    await page.addScriptTag({path:path.join(root,"game/race-portraits.js")});
+    await page.evaluate(async()=>{
+      await RacePortraits.ready;
+      for(const race of Object.keys(REALM_RACES))for(const height of [64,96]){
+        const img=new Image();
+        img.src=CHARACTER_SOURCES["assets/characters/portraits_64x"+height+"/"+race+".png"];
+        await img.decode();
+        const ref=document.createElement("canvas");
+        ref.width=64;ref.height=height;
+        ref.getContext("2d").drawImage(img,0,0);
+        const p={race,body:"male"};
+        const preview=CharacterArt.portrait(p,height).toDataURL();
+        if(preview!==ref.toDataURL())throw Error(race+" portrait "+height);
+        for(const appearance of [{hair:"blue"},{skin:"deep"},{eyes:"green"}]){
+          if(CharacterArt.portrait({...p,appearance},height).toDataURL()===preview)
+            throw Error(race+" unchanged "+JSON.stringify(appearance));
+        }
+      }
+    });
+    console.log("All 34 race portraits match the uploaded pixels and support color changes.");
     const sheets=["player_custom","player_custom_run"].map(name=>{
       const spritePath="assets/world/sprites/"+name+".png";
       return {spritePath,src:"data:image/png;base64,"+fs.readFileSync(path.join(root,spritePath),"base64")};

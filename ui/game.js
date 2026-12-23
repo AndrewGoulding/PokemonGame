@@ -14623,6 +14623,7 @@
       for (;;) {
         if ((await Intro.titleScreen()) !== "start") continue play;
         Intro.stop();
+        await RacePortraits.ready;
         if ((await title()) !== "back") break play;
         show("intro");
       }

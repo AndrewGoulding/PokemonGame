@@ -33,7 +33,8 @@ window.CharacterArt=(()=>{
   const mix=(base,target,t)=>"rgb("+base.map((n,i)=>Math.round(n+(target[i]-n)*t)).join(",")+")";
   const rgb=hex=>hex.match(/../g).map(v=>parseInt(v,16));
   function figure(p,dir=0,step=0,throwFrame=0,running=false){
-    const c=draw(p,dir,step,throwFrame,running);
+    const front=dir===0&&!throwFrame&&window.RacePortraits?.forward(p,step,running,canvas,draw);
+    const c=front||draw(p,dir,step,throwFrame,running);
     const a=CharacterStyle.appearance(p);
     if(a.clothing && window.KalosFashionArt){
       const g=c.getContext("2d"),d=g.getImageData(0,0,16,24);
@@ -226,6 +227,8 @@ window.CharacterArt=(()=>{
     return c;
   }
   function portrait(p,height=64){
+    const front=window.RacePortraits?.portrait(p,height,canvas);
+    if(front)return front;
     const c=canvas(64,height),g=c.getContext("2d"),scale=height===96?4:2;
     g.imageSmoothingEnabled=false;
     g.drawImage(figure(p),32-8*scale,height-24*scale,16*scale,24*scale);

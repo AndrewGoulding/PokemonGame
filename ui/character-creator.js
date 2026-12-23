@@ -38,7 +38,7 @@ window.CharacterCreator=(()=>{
       }
       // Keep the enlarged preview facing forward. Show the field scale
       // beside it so details on the back and profile can be checked too.
-      g.drawImage(CharacterArt.figure(draft),53,54,96,144);
+      g.drawImage(CharacterArt.portrait(draft,96),53,54,96,144);
       g.drawImage(CharacterArt.figure(draft,2),17,148,32,48);
       g.drawImage(CharacterArt.figure(draft,1),152,148,32,48);
       label(race.home,50,115,aqua,8,"center",85);
