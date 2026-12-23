@@ -25,10 +25,23 @@ window.UltimaxScreen=(()=>{
     return team.sort((a,b)=>rank(a)-rank(b));
   }
 
-  async function practice(scene,player){
+  async function party(player){
     const team=roster(player);
     team.find(f=>f.key==="player").avatar=player.body ? CharacterArt.portrait(player).toDataURL() :
       await CharacterStyle.url("assets/sprites/trainers/front/player_character.png",player);
+    if(player.realms.area==="kamurocho")KamurochoStreets.equip(player.realms,team.find(f=>f.key==="player"));
+    return team;
+  }
+  async function street(scene,player){
+    const team=await party(player),K=KamurochoStreets,r=player.realms;
+    const foes=K.opponents(team);
+    const b=U.create(team,foes);
+    b.useItem=(who,name)=>K.use(r,who,name);
+    const result=await battle(scene,b,r);
+    return K.reward(r,result,foes.length);
+  }
+  async function practice(scene,player){
+    const team=await party(player);
     let cursor=0,held=-1;
     function draw(){
       const f=team[cursor];
@@ -72,7 +85,7 @@ window.UltimaxScreen=(()=>{
     }
   }
 
-  async function battle(scene,b){
+  async function battle(scene,b,inventory){
     scene.innerHTML='<div class="um um-fight"><header></header><section class="um-stage"></section>'+
       '<section class="um-party"></section><section class="um-actions"></section></div>';
     const node=q=>scene.querySelector(q);
@@ -90,16 +103,18 @@ window.UltimaxScreen=(()=>{
         'Health '+f.hp+'/'+f.maxHp+bar(f.hp,f.maxHp,"life")+short(f)+' '+f.mp+'/'+f.maxMp+
         bar(f.mp,f.maxMp,f.resource==="Heat"?"heat":"points")+'</div>').join("");
     }
-    async function pick(title,options,active,targets=false){
+    async function pick(title,options,active,targets=false,items=false){
       let at=0;
       const draw=()=>{
         const opt=options[at];
         paint(U.snap(b),active,targets?opt.value:-1);
-        panel.innerHTML='<div>'+esc(opt.hint||title)+'</div><div class="um-grid">'+options.map((o,i)=>
-          '<div class="'+(at===i?"chosen ":"")+(o.disabled?"disabled":"")+'">'+esc(o.label)+'</div>').join("")+'</div>';
+        const start=Math.floor(at/4)*4;
+        panel.innerHTML='<div>'+esc(opt.hint||title)+'</div><div class="um-grid">'+options.slice(start,start+4).map((o,i)=>
+          '<div class="'+(at===i+start?"chosen ":"")+(o.disabled?"disabled":"")+'">'+esc(o.label)+'</div>').join("")+'</div>';
       };
       draw();
       return GbaMenus.keys(k=>{
+        if(items&&k==="start")return "items";
         if(k==="b")return null;
         if(k==="a"&&!options[at].disabled)return options[at].value;
         if(!delta[k])return;
@@ -108,11 +123,28 @@ window.UltimaxScreen=(()=>{
         GbaMenus.se();draw();
       });
     }
-    async function command(i){
+    async function command(i,choices){
       const f=b.allies[i];
       for(;;){
-        const act=await pick(f.name+" · Choose an action",["Attack","Abilities","Defend","Run"].map(label=>({label,value:label.toLowerCase()})),i);
+        const act=await pick(f.name+(inventory?" · START Items":" · Choose an action"),["Attack","Abilities","Defend","Run"].map(label=>({label,value:label.toLowerCase()})),i,false,!!inventory);
         if(!act)return null;
+        if(act==="items"){
+          const K=KamurochoStreets,options=[];
+          for(const [name,n] of Object.entries(inventory.streetItems||{})){
+            if(!K.items[name].hp&&!K.items[name].mp)continue;
+            const left=n-choices.slice(0,i).filter(c=>c?.item===name).length;
+            if(left>0)options.push({label:name+" ×"+left,value:name,disabled:!K.usable(f,name),
+              hint:K.usable(f,name)?K.describe(name):"No effect on "+f.name});
+          }
+          if(!options.length){
+            panel.textContent="No recovery items available. B  Back";
+            await GbaMenus.keys(k=>["a","b"].includes(k)?true:undefined);
+            continue;
+          }
+          const item=await pick("Use on "+f.name,options,i);
+          if(item)return {act:"item",item};
+          continue;
+        }
         if(act==="run"||act==="defend")return {act};
         let ability;
         if(act==="abilities"){
@@ -143,7 +175,7 @@ window.UltimaxScreen=(()=>{
       const choices=[];
       const alive=b.allies.flatMap((f,i)=>f.hp?[i]:[]);
       for(let n=0;n<alive.length;){
-        const i=alive[n],cmd=await command(i);
+        const i=alive[n],cmd=await command(i,choices);
         if(!cmd){n=Math.max(0,n-1);continue;}
         choices[i]=cmd;
         if(cmd.act==="run")break;
@@ -159,5 +191,5 @@ window.UltimaxScreen=(()=>{
     await GbaMenus.keys(k=>k==="a"||k==="b"?true:undefined);
     return b.over;
   }
-  return {practice,battle,roster};
+  return {practice,battle,roster,street};
 })();

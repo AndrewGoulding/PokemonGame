@@ -206,5 +206,12 @@ window.KamurochoGames=(()=>{
     if(id==="batting")return batting(random);
     return rhythm(id==="disco"?disco:KARAOKE_SONGS.find(song=>song.id===id));
   }
-  return {restore,create,tally,prizes,disco};
+  const fees={ufo:100,bowling:300,batting:200,karaoke:500,disco:500};
+  function pay(r,kind){
+    const fee=fees[kind];
+    if(!Number.isInteger(fee)||!(r.yen>=fee))return false;
+    r.yen-=fee;
+    return true;
+  }
+  return {restore,create,tally,prizes,disco,fees,pay};
 })();

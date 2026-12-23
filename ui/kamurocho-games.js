@@ -60,6 +60,7 @@ window.KamurochoArcade=(()=>{
 
   async function play(canvas,player,kind){
     const G=KamurochoGames,g=canvas.getContext("2d"),[title,line1,line2]=games[kind];
+    const fee=G.fees[kind];
     const records=player.realms.arcade||G.restore();
     const songs=kind==="karaoke"?KARAOKE_SONGS:kind==="disco"?[G.disco]:[];
     const figures=[-1,0,1].map(step=>CharacterArt.figure(player,0,step));
@@ -105,6 +106,7 @@ window.KamurochoArcade=(()=>{
         selection=(selection+(k==="left"?-1:1)+songs.length)%songs.length;phase="lobby";
       }
       if(k==="a"){
+        if(!G.pay(player.realms,kind))return;
         id=songs[selection]?.id||kind;
         s=G.create(id);time=0;record=false;begin();
       }
@@ -309,7 +311,7 @@ window.KamurochoArcade=(()=>{
       }
       box(0,0,240,19,ink);box(0,18,240,1,pink);
       label(phase==="lobby"?"KAMUROCHO   /   1988":s.song?.title||title,7,13,aqua,9,"left",164);
-      label(phase==="lobby"?"FREE PLAY":"SCORE  "+s.score,233,13,gold,9,"right");
+      label(phase==="lobby"||phase==="done"?"¥"+player.realms.yen.toLocaleString():"SCORE  "+s.score,233,13,gold,9,"right");
       if(phase==="paused"||phase==="done"){
         const paused=phase==="paused";
         box(20,57,200,76,ink);outline(20,57,200,76,aqua);
@@ -318,7 +320,9 @@ window.KamurochoArcade=(()=>{
         label(paused?"A   Resume":s.song?"Longest streak   "+s.longest:kind==="ufo"?s.score+" toys won":kind==="batting"?s.score+" hits in 10 pitches":"10 frames complete",120,119,aqua);
       }
       box(0,175,240,17,ink);
-      label(({lobby:"A   Play",play:"START   Pause",paused:"A   Resume",done:"A   Replay"+(songs.length>1?"     ◀ ▶   Songs":"")})[phase]+"       B   Leave",120,187);
+      const action=phase==="play"?"START   Pause":phase==="paused"?"A   Resume":
+        player.realms.yen<fee?"Need ¥"+fee+" to play":(phase==="done"?"A   Replay":"A   Play")+"   ¥"+fee;
+      label(action+"       B   Leave",120,187);
       frame=requestAnimationFrame(render);
     }
     canvas.classList.remove("hidden");canvas.dataset.activity=kind;

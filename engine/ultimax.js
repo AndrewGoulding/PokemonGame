@@ -220,6 +220,7 @@ window.Ultimax = (() => {
     else b.allies.forEach((f,i)=>{
       if(!f.hp)return;
       const c=choices[i];
+      if(c?.act==="item"&&b.useItem) return;
       if(!["attack","ability","defend"].includes(c?.act))throw new Error("Missing or invalid action");
       if(c.act==="ability"){
         const s=abilityOf(f,c.ability);
@@ -278,6 +279,11 @@ window.Ultimax = (() => {
             continue;
           }
         }
+      }
+      if(c.act==="item"){
+        who.protectChain=0;
+        say(b.useItem(who,c.item)?who.name+" used "+c.item+"!":"That item could not be used.");
+        continue;
       }
       act(b,who,c,say);
       if(who.last)b.previous=who.last;

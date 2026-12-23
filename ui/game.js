@@ -3531,9 +3531,56 @@
     await persist();
   }
 
+  async function streetInventory(selling=false){
+    const r=player.realms,K=KamurochoStreets;
+    for(;;){
+      const names=Object.keys(r.streetItems||{});
+      if(!names.length){
+        if(!selling)await say("Your pockets are empty. Win street fights to find items.");
+        return;
+      }
+      const labels=names.map(name=>(name===r.weapon?"* ":"")+name+" x"+r.streetItems[name]);
+      const choice=await multichoice(selling?"Ebisu Pawn: What are you selling?":"Items   (* equipped)",0,0,
+        [...labels,"Cancel"],{shown:Math.min(6,labels.length+1)});
+      const name=names[choice];
+      if(!name)return;
+      const item=K.items[name];
+      if(selling){
+        if(await confirm("Sell one "+name+" for "+item.value+" yen?")){
+          if(!K.sell(r,name))await say("You can't carry any more yen.");
+          else await say("Sold "+name+". You have "+r.yen+" yen.");
+        }
+      }else if(item.strength){
+        const remove=r.weapon===name;
+        if(await confirm(K.describe(name)+". "+(remove?"Unequip":"Equip")+" "+name+"?")){
+          if(remove)delete r.weapon;
+          else r.weapon=name;
+        }
+      }else await say(K.describe(name)+(item.hp||item.mp?". Press START in a street fight to use it.":""));
+    }
+  }
+
+  async function streetFight(){
+    clearMenu();Screen.say("");show("scene");
+    let loot;
+    try {loot=await UltimaxScreen.street(scene,player);}
+    finally {scene.replaceChildren();show("world");await Overworld.resume();}
+    if(loot){
+      const pages=["You earned "+loot.yen+" yen!"];
+      if(loot.item)pages.push("Found "+loot.item+"! Check Items or sell it at Ebisu Pawn.");
+      await say(pages);
+    }
+    return persist();
+  }
+
   async function realmEvent(script, ev) {
     if (script==="enter:RD_07") return kameVisit();
     const r = player.realms;
+    if (script === "Kamurocho_Read" && ev.person && KAMUROCHO.venues[player.location.map]?.kind==="pawn") {
+      await say(ev.person.text);
+      await streetInventory(true);
+      return persist();
+    }
     if (script === "Kamurocho_Play") {
       const venue=KAMUROCHO.venues[player.location.map];
       if(ev.person?.text)await say(ev.person.text);
@@ -3811,7 +3858,7 @@
       if (player.realms.area==="kamurocho") {
         items.splice(0,items.length,
           {key:"kamurochoMap",label:"Map",help:"Find a street or landmark in Kamurocho."},
-          partyItem,cardItem,
+          partyItem,{key:"streetItems",label:"Items",help:"View items and equip a weapon."},cardItem,
           {key:"save",label:"Save"},{key:"option",label:"Option"},{key:"exit",label:"Exit"});
       }
       if (player.realms.area==="duel") {
@@ -3828,6 +3875,7 @@
       startCursor = r.cursor;
       const v = r.key;
       if (v === "exit") return;
+      if (v === "streetItems") {await streetInventory();return persist();}
       if (v === "ultimax") {
         clearMenu();
         Screen.say("");
@@ -14075,7 +14123,7 @@
           if (weatherEnd) return { type: "hoenn-script", label: weatherEnd };
           hoennWeatherStep(); hoennAshStep(); berryFarm.step(); hoennBerries.step(); sinnohBerries.step();     // (the berry trees growing: Celadon's Berry Farm's, Hoenn's)
           SinnohLegends.syncForms(player);
-          return paldeaStory.step() || galarStory.step() || alolaStory.step() || kalosStory.step() || unovaStory.step() || sinnohStory.step() || orreCallStep() || xdCallStep() || heartStep() || viridianStopStep() || hoennRegiceStep() || hoennCrackedStep() || hoennCruiseStep() || icefallStep() || redForestStep() || leafVermilionStep() || jessieJamesStep() || laterJessieJamesStep() || safariStep() || bugContest.step() || cinnabarBillStep() || eggStep() || repelStep() || gear.step() || DexNav.step(player) || saveReminderStep();
+          return paldeaStory.step() || galarStory.step() || alolaStory.step() || kalosStory.step() || unovaStory.step() || sinnohStory.step() || orreCallStep() || xdCallStep() || heartStep() || viridianStopStep() || hoennRegiceStep() || hoennCrackedStep() || hoennCruiseStep() || icefallStep() || redForestStep() || leafVermilionStep() || jessieJamesStep() || laterJessieJamesStep() || safariStep() || bugContest.step() || cinnabarBillStep() || eggStep() || repelStep() || gear.step() || DexNav.step(player) || KamurochoStreets.step(player) || saveReminderStep();
         }, encounterScale: () => gear.encounterRate() * Encounters.leadRateScale(leadMon()) * SinnohCompletion.rate(player)*UnovaFunfest.scale(player,"ENCOUNTER"),
         adjustWild: (mon, table) => { SinnohDaily.apply(player); const m = roamerWild(Encounters.leadWild(mon, leadMon(), table), table); return !m ? m : player.location.map === "BattleFrontier_BattlePikeRoomWildMons" ? hoennFrontier.pikeWild(m) : player.location.map === PYRAMID_FLOOR ? hoennFrontier.pyramidWild(m) : m; }, allowWild: (mon) => !DexNav.active(player) && !SinnohPark.suppresses(player) && !SinnohRadar.suppresses(player) && !Sevii.tanobyLocked(player.flags, player.location.map) &&
           !JohtoAlph.locked(player.location.map, alphSolved()) && repelAllows(mon),
@@ -14123,6 +14171,7 @@
           await act();
         }
       }
+      else if (ev.type === "street-fight") await streetFight();
       else if (ev.type === "dexnav") await registeredSearch();
       else if (ev.type === "select" && player.realms.area==="duel") await duelActivity("trunk");
       else if (ev.type === "select" && player.realms.area!=="kamurocho") await useRegistered();

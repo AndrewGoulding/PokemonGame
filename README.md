@@ -46,21 +46,40 @@ your progress. This installment ends before the handoff to Toko Credit.
 Face the street door of any of the 37 named venues and press A to go
 inside. For example, on Tenkaichi Street, face left at the door beside
 the red Serena sign. Talk to the staff with A. To leave, stand on the
-exit mat facing down and press A. Purchases are not implemented yet.
+exit mat facing down and press A.
+
+#### Street fights and items
+
+Punks, bikers and thugs can challenge you on Kamurocho streets. The first
+24 eligible steps after arriving for the first time or finishing an encounter
+are safe. Each eligible step after that has a 3% encounter chance. The Empty
+Lot, venue doorsteps, interiors and sewer are safe.
+
+Winning earns ¥400–1,000 depending on group size, with a 35% chance of an
+item. Running, losing and sparring pay nothing. Fights start with fresh
+Ultimax stats. Pokémon HP and the Pokémon bag are unchanged.
+
+* Open **Items** to equip a wooden bat, iron pipe or brass knuckles for a
+  Strength bonus in Kamurocho.
+* Press **Start** when choosing a street battle action to spend that fighter's
+  turn on recovery. Food and Toughness restore Health. Tauriner restores
+  Heat, MP or Power Points. Staminan restores both.
+* Sell spare weapons, pocket tissues, plates and other finds to the clerk
+  at Ebisu Pawn. Selling your last equipped weapon removes its bonus.
 
 #### Kamurocho minigames
 
-Talk to the host or face the equipment and press **A**. All five games
-are free. Use **Start** to pause or resume and **B** to leave. Save normally
+Talk to the host or face the equipment and press **A**. Each start or replay
+costs the displayed fee. Opening a lobby and resuming are free. Use **Start** to pause or resume and **B** to leave. Save normally
 to keep personal bests and your collection of plush toys.
 
-| Venue | How to play |
-| --- | --- |
-| Both SEGA arcades | Face the claw machine on the right. Tap A to lock the horizontal position, then A to set the depth. Both locations share a six-toy collection. |
-| Mach Bowl | Use left/right to aim and up/down for hook. Press A to start the power meter and A again to roll. Play ten frames with strike and spare bonuses. |
-| Heroine Karaoke | Choose one of three songs with left/right. Press the indicated direction or A when the note reaches the ring. |
-| Maharaja | Move onto the gold tile with the direction buttons and tap A on the beat as the two squares meet. |
-| Yoshida Batting Center | Swing with A as each of ten pitches crosses the plate. |
+| Venue | Fee | How to play |
+| --- | ---: | --- |
+| Both SEGA arcades | ¥100 | Face the claw machine on the right. Tap A to lock the horizontal position, then A to set the depth. Both locations share a six-toy collection. |
+| Mach Bowl | ¥300 | Use left/right to aim and up/down for hook. Press A to start the power meter and A again to roll. Play ten frames with strike and spare bonuses. |
+| Heroine Karaoke | ¥500 | Choose one of three songs with left/right. Press the indicated direction or A when the note reaches the ring. |
+| Maharaja | ¥500 | Move onto the gold tile with the direction buttons and tap A on the beat as the two squares meet. |
+| Yoshida Batting Center | ¥200 | Swing with A as each of ten pitches crosses the plate. |
 
 ### Duel Monsters
 
