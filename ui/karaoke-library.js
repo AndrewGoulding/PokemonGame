@@ -5,6 +5,10 @@ window.KaraokeLibrary=(()=>{
     ["Judgement kiryu vocal","judgement-kiryu"],
     ["Judgement nishiki vocal","judgement-nishiki"],
     ["Judgement instrumental","judgement-band"],
+    ["Bakamitai vocal only","baka-voice"],
+    ["Bakamitai kiwami Instrumental","baka-band"],
+    ["Rouge of love vocal","rouge-voice"],
+    ["Rouge of love instrumental","rouge-band"],
     ["1 2 Sunshine vocal","sunshine-voice"],
     ["1 2 Sunshine instrumental","sunshine-band"],
     ["Heartbreak Mermaid vocal","mermaid-voice"],
@@ -15,6 +19,9 @@ window.KaraokeLibrary=(()=>{
   // All takes share the band's beat grid. Stop prompting before the fade.
   const grids={
     judgement:{spb:60/157,offset:0,end:99.5},
+    // Follow eighth notes on the 74 BPM ballad.
+    baka:{spb:60/148,offset:0,end:105.5},
+    rouge:{spb:60/138,offset:0,end:130.5},
     sunshine:{spb:60/155,offset:.03,end:85.7},
     mermaid:{spb:60/130,offset:0,end:98.8},
     cinderella:{spb:.4,offset:1.6,end:104.8}
@@ -84,8 +91,6 @@ window.KaraokeLibrary=(()=>{
     for(const [key,file] of entries)files.set(key,file);
     try{await store(entries);}
     catch{return "Storage unavailable. Songs loaded for this session.";}
-    if(files.has("Bakamitai vocal only")&&!files.has("Bakamitai kiwami Instrumental"))
-      return "Baka Mitai also needs the Kiwami instrumental.";
     return entries.size+" files added to this browser.";
   }
   // Some vocal files contain the whole mix. Only add a matching-length

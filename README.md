@@ -135,14 +135,13 @@ skip. Any score lets you continue to Tengokuken.
 
 **Karaoke recordings** — Kiryu performs Judgement in the story.
 In regular play, choose Kiryu or Nishiki for Judgement, or sing Heartbreak
-Mermaid, 24-hour Cinderella, or 1 2 Sunshine. Instrumentals play only as
-backing tracks.
+Mermaid, 24-hour Cinderella, 1 2 Sunshine, Rouge of Love, or the Kiwami
+version of Baka Mitai. Instrumentals play only as backing tracks.
 
 Press **Up** in the karaoke lobby to select additional MP3s. Keep the
 original filenames so the game can match takes and backing tracks.
 The browser stores imported audio locally when storage is available.
-Your game save carries the scores. For Baka Mitai, select both
-`Bakamitai vocal only.mp3` and `Bakamitai kiwami Instrumental.mp3`.
+Your game save carries the scores.
 
 Face the street door of any of the 37 named venues and press A to go
 inside. For example, on Tenkaichi Street, face left at the door beside
