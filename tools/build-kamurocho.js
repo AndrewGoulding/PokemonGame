@@ -7,7 +7,7 @@ global.WORLD_MAPS={RealmHub:{signs:[]}};
 require("../data/kamurocho-venues");
 require("../data/kamurocho");
 
-async function paint({city,below,plan,hubBase}){
+async function paint({city,below,plan,dominoBase,hubBase}){
   const images={};
   let seed=1988;
   const rand=n=>Math.floor((seed=seed*16807%2147483647)/2147483647*n);
@@ -354,8 +354,8 @@ async function paint({city,below,plan,hubBase}){
     frame(x,67-j*2,6,3,timber,gold);box(x+1,67-j*2,4,1,snow);
   }
   save("RealmHub-top");
-  g=layer(240,160);box(0,0,240,160,ink);
-  for(let y=0;y<10;y++)for(let x=0;x<15;x++){
+  g=layer(240,below.height*16);box(0,0,240,below.height*16,ink);
+  for(let y=0;y<below.height;y++)for(let x=0;x<15;x++){
     if(!below.collision[y*15+x])walk(x*16,y*16);
     else if(y>=3&&y<=8)water(x*16,y*16);
     else for(let i=0;i<2;i++)frame(x*16,y*16+i*8,16,8,"171e32","3d485b");
@@ -369,8 +369,14 @@ async function paint({city,below,plan,hubBase}){
   }
   for(const x of [113,125])frame(x,2,4,46,ink,gold);
   for(let i=0;i<6;i++)box(114,5+i*7,13,2,snow);
-  portal(120,157);
+  // Same clock, sliding door and hazard stripes as Domino's underground.
+  const domino=new Image();
+  domino.src="data:image/png;base64,"+dominoBase;
+  await domino.decode();
+  g.drawImage(domino,144,32,48,48,96,144,48,48);
   save("KamurochoSewer");
+  // Keep the original bottle layout after removing six random portal sparks.
+  for(let i=0;i<12;i++)rand(1);
   // Serena. A brass rail, mirrored bottle shelves and a velvet banquette.
   g=layer(32,32);box(0,0,32,32,ink);save("Serena-border");
   g=layer(240,160);box(0,0,240,160,ink);
@@ -410,6 +416,7 @@ async function paint({city,below,plan,hubBase}){
     const page=await browser.newPage();
     const {blocks,trees,benches,lot}=KAMUROCHO;
     const images=await page.evaluate(paint,{city:WORLD_MAPS.Kamurocho,below:WORLD_MAPS.KamurochoSewer,plan:{blocks,trees,benches,lot},
+      dominoBase:fs.readFileSync("assets/world/maps/KameGame_Underground.png","base64"),
       hubBase:fs.readFileSync("assets/world/maps/RealmHub.png","base64")});
     Object.assign(images,await page.evaluate(require("./paint-kamurocho-rooms"),KAMUROCHO.venues));
     for(const [name,data] of Object.entries(images))fs.writeFileSync("assets/world/maps/"+name+".png",Buffer.from(data,"base64"));

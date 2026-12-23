@@ -40,7 +40,50 @@ window.KamurochoStreets=(()=>{
       }
     }
   }
+  // Restaurants, cafés and bars serve the order at the table. Retailers
+  // can sell the same item as a portable good at a different price.
+  const dineIn=id=>[6,10,14,16,17,18,19,23,24,26,29,34,36,38].includes(Number(id));
+  function meal(id,name){
+    const offer=shops[id]?.get(name);
+    if(!offer||!dineIn(id))return;
+    const boost=effect(offer.group,name,offer.price);
+    return {hp:boost.hp||Math.ceil(boost.mp/2),mp:boost.mp||0};
+  }
+  function recover(f,{hp=0,mp=0},count=1){
+    const health=Math.min(f.maxHp-f.hp,count*Math.ceil(f.maxHp*hp/100));
+    const energy=Math.min(f.maxMp-f.mp,count*Math.ceil(f.maxMp*mp/100));
+    f.hp+=health;f.mp+=energy;
+    return {health,energy};
+  }
+  function eat(player,id,name,count=1){
+    const food=meal(id,name),r=player.realms;
+    if(!food||!Number.isSafeInteger(count)||count<1||count>99)return;
+    const cost=shops[id].get(name).price*count;
+    if(!Number.isSafeInteger(r.yen)||r.yen<cost)return;
+    const party=UltimaxParty.roster(player);
+    const total={health:0,energy:0};
+    for(const f of party){
+      const gain=recover(f,{...food,mp:f.resource==="Heat"?0:food.mp},count);
+      total.health+=gain.health;
+      total.energy+=gain.energy;
+    }
+    if(total.health||total.energy){
+      r.yen-=cost;
+      UltimaxParty.saveVitals(r,party);
+    }
+    return total;
+  }
+  function useOutside(player,f,name){
+    const r=player.realms,item=items[name];
+    if(!r.streetItems?.[name]||!item)return false;
+    const {health,energy}=recover(f,{...item,mp:f.resource==="Heat"?0:item.mp});
+    if(!health&&!energy)return false;
+    UltimaxParty.saveVitals(r,[f]);
+    if(!--r.streetItems[name])delete r.streetItems[name];
+    return true;
+  }
   function buy(r,id,name,count=1){
+    if(dineIn(id))return false;
     const offer=shops[id]?.get(name);
     if(!offer||!Number.isSafeInteger(count)||count<1||count>99)return false;
     const cost=offer.price*count,held=r.streetItems?.[name]||0;
@@ -66,9 +109,7 @@ window.KamurochoStreets=(()=>{
   }
   function use(r,f,name){
     if(!r.streetItems?.[name]||!usable(f,name))return false;
-    const {hp=0,mp=0}=items[name];
-    f.hp=Math.min(f.maxHp,f.hp+Math.ceil(f.maxHp*hp/100));
-    f.mp=Math.min(f.maxMp,f.mp+Math.ceil(f.maxMp*mp/100));
+    recover(f,items[name]);
     if(!--r.streetItems[name])delete r.streetItems[name];
     return true;
   }
@@ -143,5 +184,5 @@ window.KamurochoStreets=(()=>{
     if(r.weapon===name&&!r.streetItems[name])delete r.weapon;
     return true;
   }
-  return {grace,safeTile,routes,shops,buy,restore,step,opponents,reward,items,describe,usable,use,equip,sell};
+  return {meal,eat,dineIn,useOutside,grace,safeTile,routes,shops,buy,restore,step,opponents,reward,items,describe,usable,use,equip,sell};
 })();

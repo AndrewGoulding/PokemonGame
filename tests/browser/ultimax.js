@@ -3,6 +3,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
 (async()=>{
   const missing=[];
   const s=await T.start(p=>{
+    p.realms.ultimaxExp={player:15000}; // Match the level 25 sparring partners.
     p.race="saiyan";p.body="male";
     p.party=["Bulbasaur","Charizard","Politoed","Squirtle","Eevee","Abra"].map(name=>Party.create(name,25));
     p.party[2].ability="Drizzle";
@@ -18,13 +19,17 @@ const T=require("./lib"),assert=require("node:assert/strict");
     const partyText=await s.page.locator(".um-team").innerText();
     assert.match(partyText,/Saiyan/);assert.doesNotMatch(partyText,/Partner|Yakuza/);
     await press("ArrowDown");await s.shot("ultimax-trait");
+    await press("ArrowRight");
+    assert.match(await s.page.locator(".um-pages").innerText(),/2 \/ /);
     await press("z","ArrowDown","ArrowDown","z","m");
     await wait(".um-fight");
     await s.wait(500);await s.shot("ultimax-fight");
     assert.match(await s.page.locator(".um-fight header").innerText(),/Rain Dance/);
     await press("ArrowRight","z");await s.shot("ultimax-ki");
     assert.match(await s.page.locator(".um-actions").innerText(),/Ki Blast/);
-    await press("z","z");
+    await press("m");
+    assert.match(await s.page.locator(".um-actions").innerText(),/Guard Break/);
+    await press("m","z","z");
     await press("ArrowRight","z","z","z","z","z","z");
     await s.page.waitForFunction(()=>document.querySelector(".um-actions")?.textContent.includes("RED ·"),null,{timeout:25000});
     await s.shot("ultimax-round");
@@ -34,6 +39,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.page.waitForFunction(()=>document.querySelector(".um-actions")?.textContent.includes("Continue"));
     await press("z","x");await s.wait(500);
     assert.deepEqual((await s.player()).party,before);
+    assert.equal((await s.player()).realms.ultimaxVitals.player.spent,2);
     assert.deepEqual(missing,[]);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
     console.log("Ultimax practice, reserves, Ki and safe return passed");

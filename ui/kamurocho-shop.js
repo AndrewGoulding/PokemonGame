@@ -11,7 +11,8 @@ window.KamurochoShop=(()=>{
   };
   const yen=n=>"¥"+n.toLocaleString("en-US");
   const ink="#14132b",purple="#322950",gold="#ffda78",aqua="#6bf5df",white="#fff9ec",red="#ff869b";
-  async function open(canvas,r,venue){
+  async function open(canvas,player,venue){
+    const r=player.realms,dining=KamurochoStreets.dineIn(venue.id);
     const K=KamurochoStreets,offers=K.shops[venue.id],g=canvas.getContext("2d");
     const groups=Object.entries(KAMUROCHO_STOCK[venue.id]),art={};
     for(const name of offers.keys()){
@@ -46,8 +47,10 @@ window.KamurochoShop=(()=>{
       box(0,139,240,35,purple);
       const img=art[icons[name]],x=img?.naturalWidth?39:8;
       if(x===39)g.drawImage(img,7,144,24,24);
-      text(notice||K.describe(name),x,152,9,notice?gold:white,"left",234-x);
-      text("Owned   "+(r.streetItems?.[name]||0),x,166,8,aqua);
+      const food=K.meal(venue.id,name);
+      const detail=food?"Party health +"+food.hp+"%"+(food.mp?" · Energy +"+food.mp+"%":""):K.describe(name);
+      text(notice||detail,x,152,9,notice?gold:white,"left",234-x);
+      text(dining?"Eat here · Entire party":"Owned   "+(r.streetItems?.[name]||0),x,166,8,aqua);
       text(price>r.yen?"Not enough yen":"After one   "+yen(r.yen-price),232,166,8,price>r.yen?red:white,"right");
       if(quantity){
         box(9,55,222,71,gold);box(11,57,218,67,ink);
@@ -55,7 +58,7 @@ window.KamurochoShop=(()=>{
         text("◀   "+quantity+"   ▶       "+yen(quantity*price),120,94,12,gold,"center");
         text("Balance after purchase   "+yen(r.yen-quantity*price),120,113,9,aqua,"center");
       }
-      text(quantity?"← → Quantity     A Buy     B Cancel":
+      text(quantity?"← → Quantity     A "+(dining?"Eat":"Buy")+"     B Cancel":
         "↑ ↓ Browse    "+(rows.length>pageSize?"START Page    ":"")+"A Select    B Leave",120,187,8,white,"center");
     }
     canvas.dataset.shop=String(venue.id);
@@ -67,13 +70,18 @@ window.KamurochoShop=(()=>{
       await GbaMenus.keys((key,e)=>{
         if(e.repeat&&key==="start")return;
         const rows=groups[tab][1],name=rows[row][0],price=offers.get(name).price;
-        const max=Math.min(99,Math.floor(r.yen/price),Player.MAX_MONEY-(r.streetItems?.[name]||0));
+        const max=Math.min(99,Math.floor(r.yen/price),dining?99:Player.MAX_MONEY-(r.streetItems?.[name]||0));
         notice="";
         if(quantity){
           if(key==="b")quantity=0;
           else if(key==="a"){
-            const bought=K.buy(r,venue.id,name,quantity);
-            notice=bought?"Bought "+quantity+" × "+name:"Purchase declined";
+            if(dining){
+              const gain=K.eat(player,venue.id,name,quantity);
+              notice=!gain?"Order declined":gain.health||gain.energy?
+                "Party +"+gain.health+" HP"+(gain.energy?" · +"+gain.energy+" energy":""):"No effect · No charge";
+            }else{
+              notice=K.buy(r,venue.id,name,quantity)?"Bought "+quantity+" × "+name:"Purchase declined";
+            }
             quantity=0;
           }else{
             const step=({left:-1,right:1,up:10,down:-10})[key]||0;

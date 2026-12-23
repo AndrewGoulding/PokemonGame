@@ -1,5 +1,5 @@
 // Race identities and growth from the last pre-828f0f65 creator.
-// Each has four techniques suited to the four-slot Ultimax ability menu.
+// Each race starts with its own progression before shared martial training.
 window.REALM_RACES = {
   human: {name:"Human", home:"Universal", color:"#d07830", elements:["Neutral"],
     base:{"hp":28,"mp":14,"str":13,"def":10,"int":12,"wis":11,"spd":13}, growth:{"hp":4.8,"mp":2.4,"str":1.9,"def":1.5,"int":1.6,"wis":1.6,"spd":1.8},

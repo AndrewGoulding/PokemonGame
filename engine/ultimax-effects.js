@@ -1,6 +1,6 @@
 "use strict";
 // Encounter state shared by moves and Traits. Native Pokémon records never enter this module.
-window.UltimaxEffects = ({ encounters, boost, inflict, canHave, stat, act, pokemonAbility }) => {
+window.UltimaxEffects = ({ encounters, boost, inflict, canHave, stat, act, pokemonAbility, pokemonStats }) => {
   const all = (b) => [...b.allies, ...b.foes].filter((f) => f.hp > 0);
   const team = (b, f) => (f.side === "ally" ? b.allies : b.foes);
   const friends = (b, f) => team(b, f).filter((x) => x !== f && x.hp);
@@ -84,8 +84,7 @@ window.UltimaxEffects = ({ encounters, boost, inflict, canHave, stat, act, pokem
   // Form changes use the same zero-IV formula as initial party translation.
   function form(f, species) {
     if (!DEX[species] || f.transformed || f.species === species || !f.hp) return;
-    const ivs = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
-    const stats = Stats.calcAllStats(species, { level: f.lv, evs: f.evs, ivs });
+    const stats = pokemonStats(species, f.lv, f.evs);
     Object.assign(f, {
       species,
       types: [...DEX[species].types],

@@ -13,11 +13,12 @@ window.KAMUROCHO = (() => {
       collision:blank().fill(1),elevation:blank(),behavior:blank(),encounter:blank(),
       connections:[],warps:[],signs:[],triggers:[],hidden:[],people:[],wild:null};
   }
-  const below=district(sewer.map,"Kamurocho Sewers",15,10,"dp_spear_pillar");
+  const below=district(sewer.map,"Kamurocho Sewers",15,12,"dp_spear_pillar");
   below.fixedCamera=true;below.top=false;
   for(let y=3;y<=8;y++)for(let x=2;x<=12;x++)
     if(x<4 || x>10 || Math.abs(x-7)<=1 || y===5 || y===6)below.collision[y*15+x]=0;
-  below.signs.push({x:7,y:2,script:"Kamurocho_Ladder"},{x:7,y:9,script:"Kamurocho_Return"});
+  below.signs.push({x:7,y:2,script:"Kamurocho_Ladder"});
+  for(const x of [6,7,8])below.signs.push({x,y:9,script:"Kamurocho_Return"});
   const serena={map:"Serena",x:7,y:8,facing:"up"};
   const lounge=district(serena.map,"Serena",15,10,"mus_game_corner");
   lounge.fixedCamera=true;

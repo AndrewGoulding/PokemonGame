@@ -1538,6 +1538,18 @@
 
   async function learnMove(record, move) {
     const name = Party.displayName(record);
+    if(["hub","kamurocho"].includes(player.realms.area)){
+      const known=player.realms.ultimaxVitals?.["mon-"+record.personality]?.learned;
+      if(!known||known.includes(move))return;
+      let forget;
+      if(known.length>=Ultimax.abilityLimit){
+        const options=known.filter(n=>!record.moves.some(slot=>slot.name===n));
+        const i=await multichoice("Learn "+move+"? Replace an Ultimax ability.",0,0,[...options,"Skip"],{shown:6});
+        forget=options[i];
+      }
+      if(UltimaxParty.learn(player.realms,record,move,forget))await message(name+" learned "+move+"!");
+      return;
+    }
     if (Party.teachMove(record, move)) {
       await message(name + " learned " + move + "!");
       return;
@@ -3560,7 +3572,13 @@
           if(remove)delete r[slot];
           else r[slot]=name;
         }
-      }else await say(K.describe(name)+(item.hp||item.mp?". Press START in a street fight to use it.":""));
+      }else if(item.hp||item.mp){
+        const team=UltimaxParty.roster(player);
+        const choices=team.map(f=>f.name+" "+(item.hp?f.hp+"/"+f.maxHp+" HP":f.mp+"/"+f.maxMp+" "+f.resource));
+        const target=await multichoice(K.describe(name),0,0,[...choices,"Cancel"],{shown:Math.min(6,choices.length+1)});
+        const f=team[target];
+        if(f)await say(K.useOutside(player,f,name)?"Used "+name+" on "+f.name+".":"It would have no effect.");
+      }else await say(K.describe(name));
     }
   }
 
@@ -3575,7 +3593,10 @@
       await say(pages);
       for(const {name,level,record,moves} of loot.levels){
         await say(name+" grew to Lv. "+level+"!");
-        if(!record)continue;
+        if(!record){
+          for(const move of moves)await say(name+" learned "+move+"!");
+          continue;
+        }
         for(const move of moves)await learnMove(record,move);
         const evo=Evolution.find(record,{trigger:"level",party:player.party,map:player.location.map});
         if(evo)await evolve(record,evo,true);
@@ -3596,7 +3617,7 @@
           if(choice!==0)return;
         }
         clearMenu();Screen.say("");
-        await KamurochoShop.open($("#overlay-full"),r,venue);
+        await KamurochoShop.open($("#overlay-full"),player,venue);
         return persist();
       }
     }
@@ -3622,7 +3643,7 @@
     if (script === "Kamurocho_Enter") return realmWarp(KAMUROCHO.venues[ev.sign.destination].inside);
     if (script === "Kamurocho_Exit") return realmWarp(KAMUROCHO.venues[player.location.map].outside);
     if (script === "Kamurocho_Return") {
-      if (!await confirm("Return to the Realm Hub?")) return;
+      if (!await confirm("Take the Time Machine to the Realm Hub?")) return;
       Realms.enter(player,"hub");
       return realmWarp(TIME_MACHINE.hub);
     }
@@ -3906,7 +3927,7 @@
           show("world");
           await Overworld.resume();
         }
-        return;
+        return persist();
       }
       if (v === "kamurochoMap") return kamurochoMap();
       if (v === "dominoMap") return dominoMap({viewOnly:true});

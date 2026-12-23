@@ -23,15 +23,16 @@ window.UltimaxScreen=(()=>{
     const b=U.create(team,foes);
     b.useItem=(who,name)=>K.use(r,who,name);
     const result=await battle(scene,b,r);
+    UltimaxParty.finish(player,team,b);
     const loot=K.reward(r,result,foes);
     if(loot)Object.assign(loot,UltimaxParty.award(player,team,foes));
     return loot;
   }
   async function practice(scene,player){
-    const team=await party(player);
-    let cursor=0,held=-1;
+    let team=await party(player);
+    let cursor=0,held=-1,page=0;
     function draw(){
-      const f=team[cursor];
+      const f=team[cursor],skills=Object.values(f.abilities),pages=Math.ceil(skills.length/4);
       const rows=Array.from({length:8},(_,i)=>{
         const m=team[i];
         return (i%4===0?'<h4>'+(i?"Reserve":"Active")+'</h4>':'')+
@@ -42,19 +43,24 @@ window.UltimaxScreen=(()=>{
         '<div class="um-list">'+rows+'</div><div class="um-details">'+
         '<img src="'+picture(f)+'"><h4>'+esc(f.name)+'</h4>'+
         '<div>'+(f.species?"Trait · "+esc(f.trait):esc(f.race || "Yakuza · +25 Heat per attack"))+'</div>'+
-        '<section>'+Object.entries(statNames).map(([key,label])=>'<div>'+label+' <b>'+f[key]+'</b></div>').join("")+
+        '<section>'+Object.entries(statNames).map(([key,label])=>'<div>'+label+' <b>'+(key==='maxHp'?f.hp+'/':'')+f[key]+'</b></div>').join("")+
         '</section><h4>'+f.resource+' · '+f.mp+'/'+f.maxMp+'</h4>'+
-        Object.values(f.abilities).map(s=>'<div>'+esc(s.name)+' <b>'+s.mp+'</b></div>').join("")+
+        (pages>1?'<div class="um-pages">Abilities · Left / Right <b>'+(page+1)+' / '+pages+'</b></div>':'')+
+        skills.slice(page*4,page*4+4).map(s=>'<div>'+esc(s.name)+' <b>'+s.mp+'</b></div>').join("")+
         '</div><footer>'+(held<0?'A  Move  &nbsp; B  Back <strong>START  Spar</strong>':'A  Place here &nbsp; B  Cancel')+'</footer></div>';
     }
     for(;;){
       draw();
       const action=await GbaMenus.keys(k=>{
-        if(delta[k])cursor=(cursor+team.length+delta[k])%team.length;
+        if((k==="left"||k==="right")&&held<0&&Object.keys(team[cursor].abilities).length>4){
+          const pages=Math.ceil(Object.keys(team[cursor].abilities).length/4);
+          page=(page+pages+delta[k])%pages;
+        }else if(delta[k]){cursor=(cursor+team.length+delta[k])%team.length;page=0;}
         else if(k==="b"){
           if(held<0)return "exit";
           held=-1;
         }else if(k==="a"){
+          page=0;
           if(held<0)held=cursor;
           else{
             [team[cursor],team[held]]=[team[held],team[cursor]];
@@ -68,7 +74,10 @@ window.UltimaxScreen=(()=>{
       if(action==="exit")return;
       const level=Math.max(...team.map(f=>f.lv));
       const foes=["Punk","Biker","Thug"].slice(0,Math.min(3,team.length)).map(name=>U.yakuza(name,level,name.toLowerCase()));
-      await battle(scene,U.create(team,foes,{practice:true}));
+      const b=U.create(team,foes,{practice:true});
+      await battle(scene,b);
+      UltimaxParty.finish(player,team,b);
+      team=await party(player);
     }
   }
 
@@ -96,12 +105,17 @@ window.UltimaxScreen=(()=>{
         const opt=options[at];
         paint(U.snap(b),active,targets?opt.value:-1);
         const start=Math.floor(at/4)*4;
-        panel.innerHTML='<div>'+esc(opt.hint||title)+'</div><div class="um-grid">'+options.slice(start,start+4).map((o,i)=>
+        panel.innerHTML='<div>'+esc(opt.hint||title)+(options.length>4?' · START '+(1+Math.floor(at/4))+'/'+Math.ceil(options.length/4):'')+'</div><div class="um-grid">'+options.slice(start,start+4).map((o,i)=>
           '<div class="'+(at===i+start?"chosen ":"")+(o.disabled?"disabled":"")+'">'+esc(o.label)+'</div>').join("")+'</div>';
       };
       draw();
       return GbaMenus.keys(k=>{
         if(items&&k==="start")return "items";
+        if(k==="start"&&options.length>4){
+          const next=(Math.floor(at/4)+1)*4;
+          at=next<options.length?next:0;
+          GbaMenus.se();draw();return;
+        }
         if(k==="b")return null;
         if(k==="a"&&!options[at].disabled)return options[at].value;
         if(!delta[k])return;

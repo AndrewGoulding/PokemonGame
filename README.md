@@ -22,7 +22,9 @@ The hub uses the Pokémon overworld controls and Start menu. Stand below a
 doorway, face up and press A.
 The left portal returns you to the Time Machine beside Pallet Town.
 The center portal leads to Duel Monsters. The blue portal takes you to
-the sewer beneath Kamurocho. Press Start in Kamurocho to see your yen balance.
+the sewer beneath Kamurocho. Use the clock-topped Time Machine in
+either sewer to return to the hub. Press Start in Kamurocho to see your
+yen balance.
 
 At the striped stall on the right, face the counter and press A. You can
 exchange **100 yen for 1 DP or 1 Pokédollar**. DP and Pokédollars still
@@ -38,8 +40,15 @@ in formation order. Your avatar appears once, even if you move yourself
 to reserve. When someone falls, choose a healthy reserve to take their
 place for that battle. Press Start in Party to spar.
 
-In Kamurocho and Duel Monsters,
-**Trainer Card** shows the local balance in yen or DP.
+Each fighter can learn up to 20 Ultimax abilities. In **Party**, use Up
+and Down to choose a fighter and Left and Right to browse their abilities.
+In battle, press Start in the ability list to advance four at a time.
+You and Kiryu learn martial techniques starting at level 10. Pokémon
+keep their native moves and fill extra slots from their level-up lists.
+At the limit, you can replace an extra ability or skip the new one.
+The four moves used in the Pokémon realm stay separate.
+
+In Kamurocho and Duel Monsters, **Trainer Card** shows the local balance in yen or DP.
 
 ### Kamurocho
 
@@ -66,7 +75,15 @@ The 23 counters use the [shop](https://dswiipspwikips3.jp/yakuza0/kamurochou-sho
 and [restaurant](https://dswiipspwikips3.jp/yakuza0/kamurochou-restaurant.html)
 price lists with English names. Shoten shares Tengokuken's ramen menu
 because a separate listing was unavailable. Menus are adapted for Ultimax.
-Food and drinks go into Items for use during street fights. Equip one weapon
+
+Restaurants, cafés and bars serve orders immediately to the entire party,
+including reserves. Check the recovery percentage before ordering. Drinks
+also replenish energy. If nobody benefits, you pay nothing. Convenience
+stores and other retailers sell portable goods. Select food or medicine
+in **Items** to use it on one party member, or save it for a street fight.
+Meals and portable healing items can revive fallen fighters outside battle.
+
+Equip one weapon
 and one piece of defensive gear. Luxury goods, fishing supplies and circuit
 parts are collectibles you can resell. Dragon & Tiger stock and circuit parts
 are available without crafting or racing unlocks.
@@ -82,8 +99,14 @@ interiors and sewer are safe.
 
 Winning earns ¥10,000–50,000. Each opponent adds ¥10,000, and the group
 earns one bonus of ¥250 per enemy level above 5. Item drops have a 35%
-chance per win. Running, losing and sparring pay nothing. Fights start with fresh
-Ultimax stats. Battle damage stays in Ultimax.
+chance per win. Running, losing and sparring pay nothing. Health, MP,
+Ki and Power Points carry over after combat, including practice. Heat
+starts at zero each fight. If everyone falls, the player gets back up with
+1 HP. Temporary battle effects clear. Pokémon realm HP and PP stay separate.
+
+Ultimax doubles Pokémon health calculated without IVs or natures, then
+adds 10 HP. One-HP species keep their special rule. Kiryu starts with
+28 HP and gains 5 per level.
 
 You and Kiryu each start at level 1 and keep separate EXP totals. Street wins
 give every fighter, including fallen members and reserves, 20 EXP plus

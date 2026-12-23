@@ -18,6 +18,7 @@
 .um-details b { float:right; font-weight:normal; color:#ffce79; }
 .um-details section { clear:both; display:grid; grid-template-columns:1fr 1fr; gap:1cqh 3cqw; padding:2cqh 0; border-block:.45cqh solid #414563; margin-bottom:1.7cqh; }
 .um-details > div { line-height:1.2; }
+.um-details .um-pages { color:#ffce79; font-size:3.6cqh; margin-bottom:1cqh; }
 .um footer { border:0; font-size:4.7cqh; color:#eee; }
 .um footer strong { color:#76f5ed; }
 .um-fight { grid-template-rows:9% 40% 24% 27%; }

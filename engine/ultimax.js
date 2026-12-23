@@ -139,13 +139,20 @@ window.Ultimax = (() => {
     return Object.assign(base, { kind: "heal", power: [Math.round(maxHp * 0.45), Math.round(maxHp * 0.55)], target: "self", acc: null });
   }
 
-  function pokemon(record) {
-    const {species,level,evs}=record;
+  // Keep the species spread and EVs, on the same health scale as the races.
+  function pokemonStats(species,level,evs){
     // Omitting IVs would give every stat 31. Pass zeroes and a neutral multiplier.
     const ivs={hp:0,atk:0,def:0,spa:0,spd:0,spe:0};
     const stats=Stats.calcAllStats(species,{level,evs,ivs});
+    if(stats.hp>1)stats.hp=2*stats.hp+10;
+    return stats;
+  }
+  const abilityLimit=20;
+  function pokemon(record,names=record.moves.map(m=>m.name)) {
+    const {species,level,evs}=record;
+    const stats=pokemonStats(species,level,evs);
     const abilities={};
-    for(const {name} of record.moves){
+    for(const name of [...new Set(names)].slice(0,abilityLimit)){
       abilities[name]=pokemonAbility(name,stats.hp);
     }
     const maxMp=monMp(species,level);
@@ -160,7 +167,7 @@ window.Ultimax = (() => {
     const race=REALM_RACES[player.race] || REALM_RACES.human;
     const stat=k=>Math.floor(race.base[k]+(lv-1)*race.growth[k]);
     const abilities={};
-    for(const skill of race.abilities)if(skill.level<=lv)abilities[skill.name]={...skill};
+    for(const skill of race.abilities.filter(s=>s.level<=lv).slice(0,abilityLimit))abilities[skill.name]={...skill};
     const types=race.elements.map(t=>({Light:"Fairy",Earth:"Ground",Neutral:"Normal"})[t]||t);
     return fighter({name:player.name,lv,race:race.name,types,elements:race.elements,abilities,
       resource:race.home==="Dragon World"?"Ki":"MP",mp:stat("mp"),maxMp:stat("mp"),
@@ -211,7 +218,7 @@ window.Ultimax = (() => {
     if(ready.length && b.rand()<0.5)return {act:"ability",ability:ready[0].name,target};
     return {act:"attack",target};
   }
-  const E=UltimaxEffects({encounters,boost,inflict,canHave,stat,act,pokemonAbility});
+  const E=UltimaxEffects({encounters,boost,inflict,canHave,stat,act,pokemonAbility,pokemonStats});
   function vacancy(b){
     if(b.over||!b.manualReserves||!up(b.reserve).length)return -1;
     return b.allies.findIndex(f=>!f.hp);
@@ -615,5 +622,5 @@ window.Ultimax = (() => {
     say(opener + "But nothing happened!");
   }
 
-  return {create,turn,vacancy,replace,pokemon,hero,yakuza,tag,snap,up,cost:E.cost,blocked:E.blocked};
+  return {abilityLimit,create,turn,vacancy,replace,pokemon,hero,yakuza,tag,snap,up,cost:E.cost,blocked:E.blocked};
 })();
