@@ -676,6 +676,7 @@
     if (mv.inPlace) return finishHopInPlace();
     if (mv.dismount) setAvatar((ctx.landAvatar && ctx.landAvatar()) || "walk");
     const changedMap = mv.tmap !== me.map, from = me.map;
+    const previousStreet = streetName(me);
     leaveTracks(from, me.x, me.y, mv);
     me.map = mv.tmap; me.x = mv.tx; me.y = mv.ty;
     if (changedMap) {
@@ -683,6 +684,8 @@
       checkAvatar(); checkLight();
       loadPeople(); preloadMap(me.map); hint();
       if (!mv.warp && areaOf(from) !== areaOf(me.map)) showAreaName(me.map);
+    } else if (!mv.warp && previousStreet && streetName(me) !== previousStreet) {
+      showAreaName(me.map);
     }
     savePosition();
     if (mv.warp) { me.spinDir = null; warpTo(mv.warp); return; }
@@ -1974,17 +1977,21 @@
   const areaOf = (mapName) => ((window.TOWN_MAP || {}).mapSections || {})[mapName] || areaName(mapName);
   function popupCanvas(name, mapName) {
     const m = World.map(mapName) || {};
-    const W = !m.floor ? 112 : m.floor !== 127 ? 152 : 176;
     const s = window.GbaMenus.Surface(), pal = window.GBA_MENUS.palettes.std3;
+    const tw = s.textWidth(name);
+    const W = mapName === "Kamurocho" ? Math.max(112, Math.ceil((tw + 8) / 8) * 8)
+      : !m.floor ? 112 : m.floor !== 127 ? 152 : 176;
     s.frame("std", pal, 1, 1, W / 8, 2);
     s.fill(8, 8, W, 16, [255, 255, 255]);
-    const tw = s.textWidth(name);
     s.text(name, 8 + Math.floor((W - tw) / 2), 10, [98, 98, 98], [213, 213, 205]);
     return s.canvas();
   }
-  function showAreaName(mapName) {
+  function streetName(loc) {
+    return loc.map === "Kamurocho" ? KAMUROCHO.streetAt(loc.x, loc.y) : null;
+  }
+  function showAreaName(mapName, loc = me) {
     mapName = mapName || me.map;
-    const name = areaName(mapName);
+    const name = (mapName === loc.map && streetName(loc)) || areaName(mapName);
     if (popup) { popup.next = [name, mapName]; popup.state = "out"; return; }
     popup = { canvas: popupCanvas(name, mapName), pos: 0, state: "in", t: 0, next: null };
   }

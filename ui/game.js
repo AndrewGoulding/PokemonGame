@@ -3464,6 +3464,7 @@
     }
     player.location = {...to};
     await Overworld.teleport(player.location);
+    if (to.map === "Kamurocho") Overworld.showAreaName(to.map);
     music(WORLD_MAPS[to.map].music);
     await persist();
   }
@@ -14013,7 +14014,7 @@
       // (Continuing a save, the area's name shows: FieldCB_ShowMapNameOnContinue.)
       if (continued) {
         continued = false;
-        if ((window.WORLD_MAPS[player.location.map] || {}).showName) Overworld.showAreaName(player.location.map);
+        if ((window.WORLD_MAPS[player.location.map] || {}).showName) Overworld.showAreaName(player.location.map, player.location);
       }
       if (!WORLD_MAPS[player.location.map].realm) player.realms.area="pokemon";
       const ev = await Overworld.explore({

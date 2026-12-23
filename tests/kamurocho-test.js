@@ -11,7 +11,8 @@ assert(KAMUROCHO.cast.youda);
 assert(KAMUROCHO.cast.reina);
 assert(KAMUROCHO.cast.sera);
 assert(KAMUROCHO.cast.sagawa);
-assert(Object.keys(KAMUROCHO.cast).length >= 18);
+assert(KAMUROCHO.cast.nishitani);
+assert(Object.keys(KAMUROCHO.cast).length >= 19);
 for(const [id,{look,picture}] of Object.entries(KAMUROCHO.cast)){
   assert.equal(WORLD_SPRITES[look.sprite],look);
   assert.deepEqual(pngSize("world/sprites/"+look.sprite+".png"),[look.width*look.frames,look.height]);
@@ -48,3 +49,15 @@ for(const loc of [KAMUROCHO.sewer,KAMUROCHO.street]){
 for(const name of KAMUROCHO.names.slice(1))assert(WORLD_MAPS.Kamurocho.signs.some(s=>s.text===name),name);
 assert(Realms.enter(p,"hub"));
 console.log("Both Kamurocho maps, saves, walkable tiles and 38 landmarks passed.");
+
+const streetAt=KAMUROCHO.streetAt;
+for(const [x,y,label] of [
+  [100,100,"Tenkaichi Street"],[100,89,"Tenkaichi Street"],[100,102,"Showa Street"],
+  [116,91,"Nakamichi Street"],[137,88,"Pink Street"],[151,85,"Senryo Avenue"],
+  [116,68,"Taihei Boulevard"],[114,37,"Shichifuku Street"],[159,51,"Champion District"],
+  [134,21,"West Park"],[99,100,null]
+])assert.equal(streetAt(x-72,y),label);
+const city=WORLD_MAPS.Kamurocho;
+for(const [i,blocked] of city.collision.entries()){
+  if(!blocked)assert(streetAt(i%city.width,Math.floor(i/city.width)),"Unlabelled street at "+i);
+}

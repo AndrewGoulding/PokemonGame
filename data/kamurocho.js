@@ -117,16 +117,51 @@ window.KAMUROCHO = (() => {
     [137,91,"man","I pawned my watch yesterday.\nGot the time?"]
   ])city.people.push({id:city.people.length+1,localId:"KMR_"+x,sprite,width:16,height:32,frames:9,
     x:x-72,y,movement:"face_down",rangeX:0,rangeY:0,script:"Kamurocho_Read",text,flag:null});
+  // Street boundaries use the same survey grid as the blocks above. Give the
+  // through roads priority over side lanes so passing a turn keeps one label.
+  function streetAt(tileX,y){
+    const x=tileX+72;
+    if(city.collision[index(x,y)]!==0 || tileX<0 || tileX>=city.width)return null;
+    if(y>=101)return "Showa Street";
+    if((y>=67 && y<=69) || (y>=65 && y<=66 && x>=103 && x<=126))
+      return "Taihei Boulevard";
+    if(y>=70){
+      if(x<=98)return "Tenkaichi Alley";
+      if(x<=101)return "Tenkaichi Street";
+      if(x<=113)return "Nakamichi Alley";
+      if(x<=117)return "Nakamichi Street";
+      if(x<=135)return "Nakamichi Alley";
+      if(x<=138)return "Pink Street";
+      if(x<=148)return "Pink Alley";
+      if(x<=152 || y>=93)return "Senryo Avenue";
+      return "Senryo Alley";
+    }
+    if(x>=115 && (y<=20 || x>=128 && y<=28))return "West Park";
+    if(x>=128 && y<=31)return "Park Boulevard";
+    if(x>=159 && y<=42)return "Park Alley";
+    if(y<=33 && x<115)return "Hotel District";
+    if(y<=35 && x>=115 && x<128)return "Park Boulevard";
+    if(y<=38 || (x>=126 && y<=44 && (x<=147 || y>=43)))
+      return "Shichifuku Street";
+    if(x<=87)return "Theater Alley";
+    if(x<=106)return "Theater Square";
+    if(x<=129 && y<=55)return "Kamuro Shopping Area";
+    if(x<=126)return "The Empty Lot";
+    if(x<=138)return "Pink Street";
+    if(x<=153)return "Senryo Avenue";
+    return "Champion District";
+  }
+
   // The first 14 actors use archived sprites from 850f1773.
   // Share each actor's overworld look and Ultimax picture without spawning story NPCs.
   const cast={};
   for(const picture of [
     "kiryu","nishiki","majima","kuze","kashiwagi","awano","oda","shibusawa",
-    "tachibana","president","dojima","debtor","bacchus","kamoji","youda","reina","sera","sagawa"
+    "tachibana","president","dojima","debtor","bacchus","kamoji","youda","reina","sera","sagawa","nishitani"
   ]){
     const look={sprite:"kmr_"+picture,width:16,height:32,frames:9};
     if(window.WORLD_SPRITES) WORLD_SPRITES[look.sprite]=look;
     cast[picture]={look,picture};
   }
-  return {sewer,street,blocks,trees,benches,names,cast};
+  return {sewer,street,streetAt,blocks,trees,benches,names,cast};
 })();

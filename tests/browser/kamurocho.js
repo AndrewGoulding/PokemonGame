@@ -24,8 +24,27 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await travel("KamurochoSewer");
     await s.shot("sewer");
     await go("up",3);
+    // Observe text drawn by the regular area popup while crossing a street and returning.
+    await s.eval(()=>{
+      const surface=GbaMenus.Surface;
+      window.streetLabels=[];
+      GbaMenus.Surface=(...args)=>{
+        const layer=surface(...args),draw=layer.text;
+        layer.text=(label,...params)=>{
+          if(label==="Tenkaichi Street" || label==="Showa Street")streetLabels.push(label);
+          return draw(label,...params);
+        };
+        return layer;
+      };
+    });
     await travel("Kamurocho");
     await s.shot("tenkaichi");
+    await go("down",102);
+    await s.wait(500);
+    await s.shot("showa-street");
+    await go("up",100);
+    await s.wait(500);
+    assert.deepEqual(await s.eval(()=>window.streetLabels),["Tenkaichi Street","Showa Street","Tenkaichi Street"]);
     await s.press("m");await s.wait(600);await s.press("z");
     await s.page.waitForSelector(".km-map");
     await s.press("ArrowDown",55);
