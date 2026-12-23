@@ -24,11 +24,15 @@ species. The 14 separate chest and boss entries are listed below.
   sightings in GameWith. They can appear from the start here, including
   near Tantegel. Story conditions could not be verified. Combat uses
   local Ultimax scaling, elements and skills.
-* Missing means no verified usable battle frame was identified in the
-  supplied sheets. Some sheets contain disconnected animation parts.
-  The game shows a question mark with “Sprite pending” and the species name.
 
 ## Sprite sources
+
+**All 102 regular monsters and 5 of 14 special monsters have art.**
+Only nine boss sprites remain missing.
+
+Rows marked “Supplied” use the 32 transparent PNGs from the
+`sprites_ds_96px` directory of `DQ1_32_Missing_Monsters_DS_Style.zip`.
+The PNGs are unchanged. Filenames use lowercase and hyphens to match the roster.
 
 The 11 existing or extracted DS frames use DQIV Slime and Healslime,
 DQV Dracky, Fat Rat (m010), Imp (m049), Chimaera (m094), Minidemon (m119),
@@ -53,8 +57,6 @@ The first DQVI pass adds 23 regular sprites and three scripted sprites.
   Morphean Mushroom variant. m140 and m118 supply the assembled Golem,
   Gold Golem and Stone Golem with adapted colors.
 The DQIV and DQV recheck added 29 regular sprites and two boss sprites.
-**70 of 102 regular monsters and 5 of 14 special monsters have art.**
-41 sprites remain unverified or unavailable.
 
 * DQIV m019 and m043 supply the scorpion bodies and tails. m076 and
   m108 supply the skeleton family. The multi-blade poses adapt the
@@ -82,78 +84,78 @@ node tools/build-alefgard-monsters.js /path/to/DQ4/monsters /path/to/DQ5/monster
 | 1 | Slime | DS | Tantegel, Erdrick's Hollow | Erdrick's Hollow |
 | 2 | She-Slime | Palette | Tantegel, Erdrick's Hollow | Erdrick's Hollow |
 | 3 | Dracky | DS | Tantegel, Erdrick's Hollow, Eastern Tantegel | Erdrick's Hollow |
-| 4 | Batterfly | Missing | Tantegel, Erdrick's Hollow | — |
+| 4 | Batterfly | Supplied | Tantegel, Erdrick's Hollow | — |
 | 5 | Prestidigitator | Palette | Tantegel, Erdrick's Hollow | — |
 | 6 | Ghost | DS | Tantegel, Erdrick's Hollow | Erdrick's Hollow |
 | 7 | Ratscal | Palette | Erdrick's Hollow, Galenholm | — |
 | 8 | Bubble Slime | Assembled | Galenholm | Erdrick's Hollow |
-| 9 | Lunatick | Missing | Quagmire Cave | Erdrick's Hollow, Quagmire Cave |
-| 10 | Toxic Toad | Missing | Galenholm | — |
+| 9 | Lunatick | Supplied | Quagmire Cave | Erdrick's Hollow, Quagmire Cave |
+| 10 | Toxic Toad | Supplied | Galenholm | — |
 | 11 | Cumaulus | DS | Galenholm | — |
 | 12 | Spirit | Adapted | Galenholm, Eastern Tantegel, Southern Kol, Quagmire Cave | Erdrick's Hollow |
 | 13 | Healslime | DS | Eastern Tantegel, Craggy Cave | Craggy Cave |
 | 14 | Funghoul | DS | Eastern Tantegel | — |
-| 15 | Putrefido | Missing | Eastern Tantegel, Southern Kol, Quagmire Cave | — |
+| 15 | Putrefido | Supplied | Eastern Tantegel, Southern Kol, Quagmire Cave | — |
 | 16 | Bag O' Laughs | DS | Kol, Southern Kol, Quagmire Cave | Quagmire Cave |
-| 17 | Dragonfry | Missing | Kol, Southern Kol, Quagmire Cave | — |
+| 17 | Dragonfry | Supplied | Kol, Southern Kol, Quagmire Cave | — |
 | 18 | Scorpion | Assembled | Kol, Southern Kol, Quagmire Cave | — |
 | 19 | Corpse Corporal | Assembled | Kol, Southern Kol | — |
 | 20 | Illerpillar | Palette | Kol, Southern Kol | — |
-| 21 | Crabid | Missing | Kol | — |
+| 21 | Crabid | Supplied | Kol | — |
 | 22 | Drackolyte | Palette | Kol | — |
 | 23 | Shade | DS | Craggy Cave, Rimuldar, Western Rimuldar | Galen's Grave |
-| 24 | Antgobbler | Missing | Craggy Cave | — |
-| 25 | Betterfly | Missing | Craggy Cave | — |
+| 24 | Antgobbler | Supplied | Craggy Cave | — |
+| 25 | Betterfly | Supplied | Craggy Cave | — |
 | 26 | Legerdeman | Palette | Craggy Cave | Galen's Grave, Craggy Cave |
 | 27 | Skeleton | Palette | Craggy Cave | Galen's Grave, Craggy Cave |
-| 28 | Drohl Drone | Missing | — | Galen's Grave, Craggy Cave |
+| 28 | Drohl Drone | Supplied | — | Galen's Grave, Craggy Cave |
 | 29 | Fightgeist | Palette | — | Galen's Grave, Craggy Cave |
 | 30 | Morphean Mushroom | Palette | — | Galen's Grave, Craggy Cave |
 | 31 | Drackyma | Palette | — | Craggy Cave |
-| 32 | Vladdy | Missing | — | Galen's Grave, Quagmire Cave |
+| 32 | Vladdy | Supplied | — | Galen's Grave, Quagmire Cave |
 | 33 | Fat Rat | DS | Rimuldar | Quagmire Cave |
-| 35 | Bullmustiff | Missing | Rimuldar, Cave of the Dwarves | — |
+| 35 | Bullmustiff | Supplied | Rimuldar, Cave of the Dwarves | — |
 | 36 | Imp | DS | Rimuldar, Western Rimuldar | — |
-| 37 | Bewarewolf | Missing | Rimuldar, Western Rimuldar | — |
+| 37 | Bewarewolf | Supplied | Rimuldar, Western Rimuldar | — |
 | 38 | Skeleton Scrapper | Palette | Rimuldar, Cave of the Dwarves | — |
 | 39 | Restless Armour | DS | Rimuldar, Western Rimuldar, Cave of the Dwarves | — |
 | 40 | Lump Wizard | Adapted | Western Rimuldar | Cave of the Dwarves |
 | 41 | Skeleton Soldier | Palette | Western Rimuldar | Quagmire Cave, Cave of the Dwarves |
-| 42 | Madusa | Missing | Cave of the Dwarves | Quagmire Cave, Cave of the Dwarves |
+| 42 | Madusa | Supplied | Cave of the Dwarves | Quagmire Cave, Cave of the Dwarves |
 | 43 | Chimaera | DS | Cave of the Dwarves | — |
-| 44 | Scarewolf | Missing | Cave of the Dwarves | Cave of the Dwarves |
+| 44 | Scarewolf | Supplied | Cave of the Dwarves | Cave of the Dwarves |
 | 45 | Iron Scorpion | Assembled | Cave of the Dwarves | Cave of the Dwarves |
-| 46 | Antguzzler | Missing | — | Cave of the Dwarves |
-| 47 | Rumble Bee | Missing | Northern Damdara | — |
+| 46 | Antguzzler | Supplied | — | Cave of the Dwarves |
+| 47 | Rumble Bee | Supplied | Northern Damdara | — |
 | 48 | Hell Niño | DS | Northern Damdara, Damdara | — |
 | 49 | Walking Corpse | Assembled | Northern Damdara, Damdara | — |
-| 50 | Knight Errant | Missing | Northern Damdara, Damdara | Damdara |
+| 50 | Knight Errant | Supplied | Northern Damdara, Damdara | Damdara |
 | 51 | Dark Skeleton | Palette | Northern Damdara, Damdara | Damdara |
 | 52 | Mean Spirit | Adapted | Northern Damdara, Damdara | — |
 | 53 | Muddy Hand | DS | — | Quagmire Cave |
-| 54 | Drohl Diabolist | Missing | — | Quagmire Cave |
-| 55 | Raving Lunatick | Missing | — | Quagmire Cave |
+| 54 | Drohl Diabolist | Supplied | — | Quagmire Cave |
+| 55 | Raving Lunatick | Supplied | — | Quagmire Cave |
 | 56 | Grillerpillar | Palette | Damdara | — |
 | 57 | Death Scorpion | Palette | Damdara, Southern Damdara | Damdara |
 | 58 | Goodybag | DS | Sanctum | Damdara |
-| 59 | Rottenweiler | Missing | Eastern Damdara | Damdara |
+| 59 | Rottenweiler | Supplied | Eastern Damdara | Damdara |
 | 60 | Shell Slime | DS | Eastern Damdara | — |
 | 61 | Hocus Chimaera | DS | Southern Damdara, Eastern Damdara, Weirdwood | — |
-| 62 | Ram Raider | Missing | Southern Damdara, Eastern Damdara | — |
+| 62 | Ram Raider | Supplied | Southern Damdara, Eastern Damdara | — |
 | 63 | Shadow | Palette | Southern Damdara, Eastern Damdara | — |
 | 64 | Metal Slime | Palette | Southern Damdara, Weeping Isle | — |
 | 65 | Lump Mage | Adapted | Southern Damdara, Weirdwood | — |
-| 66 | Goregon | Missing | Weirdwood | — |
-| 67 | Treeface | Missing | Weirdwood, Cantlin | — |
-| 68 | Dread Admiral | Missing | Cantlin | — |
+| 66 | Goregon | Supplied | Weirdwood | — |
+| 67 | Treeface | Supplied | Weirdwood, Cantlin | — |
+| 68 | Dread Admiral | Supplied | Cantlin | — |
 | 69 | Cureslime | Palette | Cantlin | — |
 | 70 | Infernal Armour | DS | Weeping Isle, Cantlin, Shrine of the Spirit | — |
-| 71 | Deadnaut | Missing | Weeping Isle, Cantlin | — |
+| 71 | Deadnaut | Supplied | Weeping Isle, Cantlin | — |
 | 72 | Gold Golem | Palette | Weeping Isle, Cantlin, Sanctum | — |
-| 73 | Rampage | Missing | Weeping Isle | — |
+| 73 | Rampage | Supplied | Weeping Isle | — |
 | 74 | Lump Shaman | Adapted | Weeping Isle | — |
-| 75 | Dragonfly | Missing | Weeping Isle | Weeping Isle |
-| 76 | Handsome Crab | Missing | — | Weeping Isle |
+| 75 | Dragonfly | Supplied | Weeping Isle | Weeping Isle |
+| 76 | Handsome Crab | Supplied | — | Weeping Isle |
 | 77 | Man O' War | Palette | — | Weeping Isle |
 | 78 | Minidemon | DS | — | Weeping Isle |
 | 79 | Heyedra | Reoriented | — | Weeping Isle |
@@ -172,14 +174,14 @@ node tools/build-alefgard-monsters.js /path/to/DQ4/monsters /path/to/DQ5/monster
 | 93 | Bloody Hand | DS | Shrine of the Spirit | — |
 | 94 | Troll | Assembled | Shrine of the Spirit | — |
 | 95 | Blue Dragon | Adapted | Shrine of the Spirit | Dragonlord's Castle |
-| 96 | Chasmonaut | Missing | Sanctum, Dragonlord's Castle | — |
-| 97 | Treevil | Missing | Sanctum, Dragonlord's Castle | — |
-| 98 | Tearwolf | Missing | Dragonlord's Castle | Dragonlord's Castle |
+| 96 | Chasmonaut | Supplied | Sanctum, Dragonlord's Castle | — |
+| 97 | Treevil | Supplied | Sanctum, Dragonlord's Castle | — |
+| 98 | Tearwolf | Supplied | Dragonlord's Castle | Dragonlord's Castle |
 | 99 | Great Troll | Palette | Dragonlord's Castle | Dragonlord's Castle |
 | 100 | One-Man Army | Adapted | — | Dragonlord's Castle |
 | 101 | Liquid Metal Slime | Assembled | — | Dragonlord's Castle |
 | 102 | Eyelasher | Reoriented | — | Dragonlord's Castle |
-| 103 | Knight Abhorrent | Missing | — | Dragonlord's Castle |
+| 103 | Knight Abhorrent | Supplied | — | Dragonlord's Castle |
 | 104 | Dread Dragon | Adapted | — | Dragonlord's Castle |
 
 ## Special encounters

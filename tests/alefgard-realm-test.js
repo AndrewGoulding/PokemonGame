@@ -68,11 +68,9 @@ for(const [key,[name,,sprite]] of Object.entries(ALEFGARD_ENCOUNTERS.scripted)){
 }
 for(const key of Object.keys(A.monsters)){
   const sprite=A.monsters[key][2];
-  if(sprite){
-    assert(art("alefgard/monsters/"+sprite));
-    assert.equal(A.fighter(key,1).picture,"dq-"+sprite);
-  }
-  else assert.equal(A.fighter(key,1).picture,"dq-unknown");
+  assert(sprite,"Missing sprite for "+A.monsters[key][0]);
+  assert(art("alefgard/monsters/"+sprite));
+  assert.equal(A.fighter(key,1).picture,"dq-"+sprite);
   const b=Ultimax.create(team,[A.fighter(key,1)],{seed:23});
   for(let i=0;i<20&&!b.over;i++)Ultimax.turn(b,[{act:"attack"},{act:"attack"}]);
   assert.equal(b.over,"won");
