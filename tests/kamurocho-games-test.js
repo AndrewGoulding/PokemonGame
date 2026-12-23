@@ -77,3 +77,12 @@ assert.deepEqual([first.hit,second.hit,third.hit],[1,0,0]);assert.equal(singing.
 const save=restore({best:{bowling:300,nights:90,batting:12,unknown:5},shelf:{Mochi:5,Pip:-1}});
 assert.deepEqual(save.best,{bowling:300,nights:90});assert.equal(save.shelf.Mochi,5);assert.equal(save.shelf.Pip,0);
 console.log("All five minigames, song charts, scoring and record validation passed.");
+
+// A regular two-beat-per-second click track with leading silence.
+const samples=new Float32Array(12000);
+for(let i=1000;i<samples.length;i+=500)samples.fill(.7,i,i+40);
+const chart=KamurochoGames.recordingChart(samples,1000);
+assert.equal(chart.spb,.5);
+assert(chart.prompts.every(p=>Math.abs(p.t*2-Math.round(p.t*2))<.01));
+assert.throws(()=>KamurochoGames.recordingChart(new Float32Array(4000),1000));
+assert.equal(restore({best:{"judgement-kiryu":89}}).best["judgement-kiryu"],89);

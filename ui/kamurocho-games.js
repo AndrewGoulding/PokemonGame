@@ -58,18 +58,37 @@ window.KamurochoArcade=(()=>{
   const colors=[pink,aqua,gold,"#ff935f","#7cd995","#bc96ff"];
   const clamp=n=>Math.max(0,Math.min(1,n));
 
-  async function play(canvas,player,kind){
+  async function play(canvas,player,kind,story=false){
     const G=KamurochoGames,g=canvas.getContext("2d"),[title,line1,line2]=games[kind];
-    const fee=G.fees[kind];
+    const fee=story?0:G.fees[kind];
     const records=player.realms.arcade||G.restore();
-    const songs=kind==="karaoke"?KARAOKE_SONGS:kind==="disco"?[G.disco]:[];
+    const karaoke=kind==="karaoke";
+    if(karaoke)await KaraokeLibrary.load();
+    function songbook(){
+      if(!karaoke)return kind==="disco"?[G.disco]:[];
+      const local=KaraokeLibrary.available();
+      // A missing recording must never prevent an old save from progressing.
+      return story?[local.find(song=>song.id==="judgement-kiryu")||local.find(song=>song.id==="cinderella-solo")]:
+        [...local,...KARAOKE_SONGS];
+    }
+    let songs=songbook(),notice="",buffers,closed=false;
     const figures=[-1,0,1].map(step=>CharacterArt.figure(player,0,step));
+    if(story){
+      const actor=new Image();
+      actor.src="assets/world/sprites/"+KAMUROCHO.cast.kiryu.look.sprite+".png";
+      await actor.decode().catch(()=>{});
+      if(actor.naturalWidth)for(const [i,frame] of [3,0,4].entries()){
+        const ctx=figures[i].getContext("2d");
+        ctx.clearRect(0,0,16,24);
+        ctx.drawImage(actor,frame*16,8,16,24,0,0,16,24);
+      }
+    }
     let selection=0,phase="lobby",s,id,time=0,origin,frame,out,stop,record;
     const clock=()=>out?out.ctx.currentTime:performance.now()/1000;
     function begin(){
       out=s.song&&GameAudio.output();
       origin=clock()-time;
-      if(out)stop=schedule(out,s.song,s.chart,origin);
+      if(out)stop=buffers?KaraokeLibrary.start(out,buffers,time):schedule(out,s.song,s.chart,origin);
       phase="play";
     }
     function pause(){
@@ -94,22 +113,52 @@ window.KamurochoArcade=(()=>{
         player.realms.arcade=records;
       }
     }
+    function pickFiles(){
+      const input=document.createElement("input");
+      input.type="file";input.multiple=true;input.accept=".mp3,audio/mpeg";
+      input.onchange=async()=>{
+        if(closed||!input.files.length)return;
+        phase="loading";notice="Adding recordings…";
+        notice=await KaraokeLibrary.importFiles(input.files);
+        songs=songbook();selection=0;phase="lobby";
+      };
+      input.click();
+    }
+    async function launch(){
+      const song=songs[selection];
+      if(player.realms.yen<fee)return;
+      buffers=null;
+      if(song?.files){
+        phase="loading";notice="Preparing the song…";
+        try{
+          const recording=await KaraokeLibrary.decode(song);
+          if(closed)return;
+          buffers=recording.buffers;
+          s=G.rhythm(song,recording.chart);
+        }catch{
+          phase="lobby";notice="Could not play this recording. Try another MP3.";return;
+        }
+      }else s=G.create(song?.id||kind);
+      if(!story&&!G.pay(player.realms,kind)){phase="lobby";return;}
+      id=song?.id||kind;
+      time=0;record=false;notice="";begin();
+      if(document.hidden)pause();
+    }
     function key(k,e){
-      if(k==="b")return true;
+      if(k==="b")return story?(phase==="done"?s.score:null):true;
+      if(phase==="loading")return;
+      if(story&&phase==="done"&&k==="a")return s.score;
       if(e.repeat&&!(kind==="bowling"&&s?.stage==="aim"))return;
       if(phase==="paused"){if(k==="start"||k==="a")begin();return;}
       if(phase==="play"){
         if(k==="start")pause();else update(k);
         return;
       }
+      if(karaoke&&k==="up"){pickFiles();return;}
       if(songs.length>1&&(k==="left"||k==="right")){
-        selection=(selection+(k==="left"?-1:1)+songs.length)%songs.length;phase="lobby";
+        notice="";selection=(selection+(k==="left"?-1:1)+songs.length)%songs.length;phase="lobby";
       }
-      if(k==="a"){
-        if(!G.pay(player.realms,kind))return;
-        id=songs[selection]?.id||kind;
-        s=G.create(id);time=0;record=false;begin();
-      }
+      if(k==="a")launch();
     }
 
     function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
@@ -157,12 +206,12 @@ window.KamurochoArcade=(()=>{
       }else{
         const step=Math.floor(t*4)%4;
         g.drawImage(figures[step===3?1:step],104,44,32,48);
-        if(song)label((songs.length>1?"◀   ":"")+song.title+"  /  "+song.bpm+" BPM"+(songs.length>1?"   ▶":""),120,104,aqua,10);
+        if(song)label((songs.length>1?"◀   ":"")+song.title+(song.bpm?"  /  "+song.bpm+" BPM":"")+(songs.length>1?"   ▶":""),120,104,aqua,10);
         else for(const d of [-1,1])ball(120+d*49,72+4*Math.sin(t*3),12,kind==="batting");
       }
       box(0,110,240,58,violet);box(0,110,240,1,pink);
       label(line1,120,126);label(line2,120,139);
-      label("PERSONAL BEST   "+best,120,158,gold);
+      label(notice||(story&&song.id!=="judgement-kiryu"?"↑  Add Judgement kiryu vocal.mp3":"PERSONAL BEST   "+best),120,158,gold);
     }
     function crane(){
       box(7,25,226,119,"#245175");outline(5,23,230,123,aqua);
@@ -275,6 +324,15 @@ window.KamurochoArcade=(()=>{
         label(feedback,55,60,gold,11);label(s.combo+" combo",192,60,aqua);
         box(0,94,240,34,violet);
         const line=c.lines.find(l=>l.end>time);
+        if(s.song.files){
+          const stamp=sec=>Math.floor(sec/60)+":"+String(Math.floor(sec%60)).padStart(2,"0");
+          label(Math.round(60/c.spb)+" BPM",12,114,aqua,9,"left");
+          label(stamp(time)+" / "+stamp(c.length),228,114,white,9,"right");
+          for(let i=0;i<4;i++){
+            const x=87+16*i,active=i===Math.floor(beat)%4;
+            box(x,107,12,7,active?gold:"#65538f");
+          }
+        }
         if(line){
           g.font="bold 11px sans-serif";
           const w=g.measureText(line.words.map(v=>v.text).join("")).width;
@@ -292,7 +350,13 @@ window.KamurochoArcade=(()=>{
           const x=34+(p.t-time)*89;
           if(p.hit!=null||x>252)continue;
           dot(x,150,10,{a:pink,up:aqua,left:"#ae80f7",right:gold}[p.button]);
-          label({a:"A",up:"▲",left:"◀",right:"▶"}[p.button],x,154,ink,11);
+          if(p.button==="a")label("A",x,154,ink,11);
+          else{
+            g.save();g.translate(x,150);
+            g.rotate(({up:0,left:-1,right:1})[p.button]*Math.PI/2);
+            g.fillStyle=ink;g.beginPath();g.moveTo(0,-6);g.lineTo(6,4);g.lineTo(-6,4);g.fill();
+            g.restore();
+          }
         }
         if(cue&&cue.t-time>2.6)label("Ready in "+Math.ceil(cue.t-time),120,154);
       }
@@ -301,7 +365,8 @@ window.KamurochoArcade=(()=>{
     function render(){
       update();
       canvas.dataset.phase=phase;
-      if(phase==="lobby")lobby(performance.now()/1000);
+      const waiting=phase==="lobby"||phase==="loading";
+      if(waiting)lobby(performance.now()/1000);
       else{
         box(0,0,240,192,ink);
         if(kind==="ufo")crane();
@@ -310,8 +375,8 @@ window.KamurochoArcade=(()=>{
         else rhythm();
       }
       box(0,0,240,19,ink);box(0,18,240,1,pink);
-      label(phase==="lobby"?"KAMUROCHO   /   1988":s.song?.title||title,7,13,aqua,9,"left",164);
-      label(phase==="lobby"||phase==="done"?"¥"+player.realms.yen.toLocaleString():"SCORE  "+s.score,233,13,gold,9,"right");
+      label(waiting?(story?"KIRYU   /   STORY":"KAMUROCHO   /   1988"):s.song?.title||title,7,13,aqua,9,"left",164);
+      label(waiting||phase==="done"?(story?"FREE":"¥"+player.realms.yen.toLocaleString()):"SCORE  "+s.score,233,13,gold,9,"right");
       if(phase==="paused"||phase==="done"){
         const paused=phase==="paused";
         box(20,57,200,76,ink);outline(20,57,200,76,aqua);
@@ -322,15 +387,18 @@ window.KamurochoArcade=(()=>{
       box(0,175,240,17,ink);
       const action=phase==="play"?"START   Pause":phase==="paused"?"A   Resume":
         player.realms.yen<fee?"Need ¥"+fee+" to play":(phase==="done"?"A   Replay":"A   Play")+"   ¥"+fee;
-      label(action+"       B   Leave",120,187);
+      const controls=phase==="loading"?"B   Cancel":story&&phase==="done"?"A   Continue":
+        story&&waiting?"A   Sing      ↑   Import MP3s      B   Skip":
+        action+(karaoke&&(waiting||phase==="done")?"    ↑   Import MP3s":"")+(story?"    B   Skip":"    B   Leave");
+      label(controls,120,187);
       frame=requestAnimationFrame(render);
     }
     canvas.classList.remove("hidden");canvas.dataset.activity=kind;
     g.save();g.setTransform(2,0,0,2,0,0);g.imageSmoothingEnabled=false;
     document.addEventListener("visibilitychange",visibility);
-    try {render();await GbaMenus.keys(key);}
+    try {render();return await GbaMenus.keys(key);}
     finally {
-      cancelAnimationFrame(frame);stop?.();document.removeEventListener("visibilitychange",visibility);
+      closed=true;cancelAnimationFrame(frame);stop?.();document.removeEventListener("visibilitychange",visibility);
       g.restore();delete canvas.dataset.activity;delete canvas.dataset.phase;canvas.classList.add("hidden");
     }
   }

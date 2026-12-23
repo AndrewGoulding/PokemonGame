@@ -3698,7 +3698,11 @@
     }
     if (script === "Kamurocho_Enter") {
       const venue=KAMUROCHO.venues[ev.sign.destination];
-      return KamurochoStory.enter(player,venue,say,realmWarp,sfx);
+      return KamurochoStory.enter(player,venue,say,realmWarp,sfx,async()=>{
+        clearMenu();Screen.say("");music(null);
+        try{return await KamurochoArcade.play($("#overlay-full"),player,"karaoke",true);}
+        finally{music(WORLD_MAPS[player.location.map].music);}
+      });
     }
     if (script === "Kamurocho_Payphone") {
       return say(KamurochoStory.needsPhone(r) ? "Kiryu: (I’ve got to call Dojima Family HQ.)" : "A public payphone.");

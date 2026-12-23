@@ -129,7 +129,20 @@ Hub. Saves that already finished the meeting with Nishiki have both allies.
 
 **Drinks on Pink Street** — After the rescue, head south across Taihei
 Boulevard to the red marker. Two drunk men block the way to the bar.
-Kiryu handles the fight in a one-time scene.
+Kiryu handles the fight in a one-time scene. Follow the next marker to
+Heroine. The story performance is free. Press **A** to sing or **B** to
+skip. Any score lets you continue to Tengokuken.
+
+**Karaoke recordings** — Heroine includes the vocal and instrumental
+versions of 24-hour Cinderella. Press **Up** in the karaoke lobby to
+select one or more local MP3s. Keep the original filenames so the game
+can match takes and backing tracks. The browser stores imported audio
+locally when storage is available. Your game save carries the scores.
+
+Import `Judgement kiryu vocal.mp3` and `Judgement instrumental.mp3`
+before singing to use Kiryu’s Judgement in the story. Without the vocal
+file, the story offers 24-hour Cinderella. For Baka Mitai, select both
+`Bakamitai vocal only.mp3` and `Bakamitai kiwami Instrumental.mp3`.
 
 Face the street door of any of the 37 named venues and press A to go
 inside. For example, on Tenkaichi Street, face left at the door beside
@@ -210,7 +223,7 @@ to keep personal bests and your collection of plush toys.
 | --- | ---: | --- |
 | Both SEGA arcades | ¥100 | Face the claw machine on the right. Tap A to lock the horizontal position, then A to set the depth. Both locations share a six-toy collection. |
 | Mach Bowl | ¥300 | Use left/right to aim and up/down for hook. Press A to start the power meter and A again to roll. Play ten frames with strike and spare bonuses. |
-| Heroine Karaoke | ¥500 | Choose one of three songs with left/right. Press the indicated direction or A when the note reaches the ring. |
+| Heroine Karaoke | ¥500 | Choose a song with left/right. Press Up to import MP3s. Press the indicated direction or A when the note reaches the ring. |
 | Maharaja | ¥500 | Move onto the gold tile with the direction buttons and tap A on the beat as the two squares meet. |
 | Orchid Palace Mahjong | ¥2,500 | Play a Riichi East round with 25,000 points. Use Left and Right to choose a tile and A to discard. Press B between hands to cash out at ¥1 per 10 points. Quitting with Select forfeits the buy-in. |
 | Yoshida Batting Center | ¥200 | Swing with A as each of ten pitches crosses the plate. |

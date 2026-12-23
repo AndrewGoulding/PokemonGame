@@ -320,7 +320,7 @@ window.KamurochoStory=(()=>{
     const point=venue?KAMUROCHO.landmarks[venue.id-1]:KAMUROCHO.payphone;
     return {point,title:venue?point.name:"Find A Payphone",contains:(x,y)=>x===point.x&&y===point.y};
   }
-  async function enter(player,venue,say,warp,sfx){
+  async function enter(player,venue,say,warp,sfx,sing){
     if(player.location.map!=="Kamurocho"||venue!==destination(player.realms))return warp(venue.inside);
     const {kiryu,nishiki}=KAMUROCHO.cast;
     const {x,y}=venue.outside;
@@ -397,12 +397,11 @@ window.KamurochoStory=(()=>{
           "Kiryu: Heh. Yeah, okay. I did sign up for anything tonight."]);
         await move("kiryu","walk_right","walk_up","face_up");
         await move("nishiki","face_left");
-        for(const dir of ["left","right","up"]){
-          sfx("se_pin");
-          await move("kiryu","walk_in_place_"+dir);
+        const score=await sing();
+        if(score!==null){
+          await move("nishiki",score>=80?"emote_double_excl_mark":"emote_exclamation_mark");
+          await say("Kiryu finishes his song. Score: "+score+" / 100.");
         }
-        await move("nishiki","emote_double_excl_mark");
-        await say("Kiryu finishes his song. A high score flashes on the screen!");
         await move("kiryu","walk_down","face_right");
         await say(["Nishikiyama: Ha. I never knew you took karaoke so seriously.",
           "Kiryu: Hey, you’re the one who said to get crazy. I was just trying to humor you.",
