@@ -45,7 +45,7 @@ window.DuelSkills = (() => {
   add("blue","kaiba","Blue-Eyes Supremacy","Once, Normal Summon Blue-Eyes White Dragon with one tribute.");
   add("trap","odion","Trap Master","Once, activate a Normal Trap on the turn you set it.");
   add("psychic","espa","Psychic Awakening","Once, tribute a Machine to Special Summon Jinzo from hand or deck.");
-  add("scorpion","keith","Dark Scorpion Gang","Once, with Don Zaloog, discard one card to summon two different Dark Scorpions from your deck.");
+  add("scorpion",null,"Dark Scorpion Gang","Once, with Don Zaloog, discard one card to summon two different Dark Scorpions from your deck.");
   add("heart","yugi","Heart of the Underdog","Once per turn, reveal a Normal Monster drawn for your normal draw to draw another card.");
   add("united","tea","United We Stand","Your Level 3 and lower monsters gain 500 ATK.");
   add("defense","tristan","Master of Defense","Your monsters gain 500 DEF.");
@@ -67,7 +67,7 @@ window.DuelSkills = (() => {
   const byId = new Map(list.map(s=>[s.id,s]));
   const regular = list.filter(s=>!s.item), items = list.filter(s=>s.item);
   function holder(r,id) { return r.itemHolders?.[id] ?? byId.get(id).owner; }
-  function won(r,s) { return !s.item && !!r.skillWins?.includes(s.owner); }
+  function won(r,s) { return !s.item && s.owner!=null && !!r.skillWins?.includes(s.owner); }
   function win(r,id) {
     if (!id || !regular.some(s=>s.owner===id) || r.skillWins?.includes(id)) return [];
     (r.skillWins ||= []).push(id);
@@ -84,7 +84,7 @@ window.DuelSkills = (() => {
     }
   }
   function loadout(r,id,skill) {
-    const regularSkill=id==="player" ? regular.find(s=>s.id===skill && won(r,s)) : regular.find(s=>s.owner===id);
+    const regularSkill=id==="player" ? regular.find(s=>s.id===skill && won(r,s)) : regular.find(s=>s.owner!=null && s.owner===id);
     return [regularSkill,...items.filter(s=>holder(r,s.id)===id)].filter(Boolean).map(s=>s.id);
   }
   return {list,regular,items,owners,byId,holder,won,win,migrate,restore,loadout};

@@ -50,7 +50,7 @@ window.RealmScreen = (() => {
         });
         panel(3,104,234,70,mint);
         const owner=tab?S.holder(r,active.id):active.owner;
-        text((tab?"Holder  •  ":S.won(r,active)?"Learned from  •  ":"Defeat  •  ")+(owner==="player"?"You":S.owners[owner]),120,116,gold,8);
+        text(owner==null?"Currently unavailable":(tab?"Holder  •  ":S.won(r,active)?"Learned from  •  ":"Defeat  •  ")+(owner==="player"?"You":S.owners[owner]),120,116,gold,8);
         const lines=[""];
         for (const word of active.effect.split(" ")) {
           const line=lines[lines.length-1];

@@ -117,7 +117,18 @@ async function test(){
     assert.equal(d.monsters(0)[0].card.no,N(n));
   }
   {
+    const skill=S.byId.get("scorpion"), realm={};
+    assert.equal(skill.owner,null);
+    assert.deepEqual(S.win(realm,"keith").map(s=>s.id),["machine"]);
+    assert.deepEqual(S.loadout(realm,"player","scorpion"),[]);
+    assert.deepEqual(S.loadout(realm,null),[]);
+    const restored={trunk:{}};
+    DuelClub.restore(restored,{...realm,decks:[{skill:"scorpion"}]});
+    assert.equal(restored.decks[0].skill,undefined);
+    // Exercise the effect with a temporary test-only teacher.
+    skill.owner="test";
     const d=duel("scorpion");
+    skill.owner=null;
     await field(d,"Don Zaloog");
     give(d,"deck","Dark Scorpion - Cliff the Trap Remover","Dark Scorpion - Meanae the Thorn");
     give(d,"hand","Kuriboh");
