@@ -86,7 +86,9 @@ window.KamurochoGames=(()=>{
   function restore(raw){
     const best={},shelf={};
     const caps={ufo:3,bowling:300,batting:10,disco:100};
-    for(const song of [...KARAOKE_SONGS,...KARAOKE_RECORDINGS])caps[song.id]=100;
+    // Preserve personal bests for retired songs in older saves.
+    for(const id of ["nights","champion","blues"])caps[id]=100;
+    for(const song of KARAOKE_RECORDINGS)caps[song.id]=100;
     for(const [id,max] of Object.entries(caps)){
       const n=raw?.best?.[id];
       if(Number.isInteger(n)&&n>=0&&n<=max)best[id]=n;
@@ -254,7 +256,8 @@ window.KamurochoGames=(()=>{
     if(id==="ufo")return crane(random);
     if(id==="bowling")return bowling();
     if(id==="batting")return batting(random);
-    return rhythm(id==="disco"?disco:KARAOKE_SONGS.find(song=>song.id===id));
+    if(id==="disco")return rhythm(disco);
+    throw new Error("Unknown arcade game: "+id);
   }
   const mahjongPoints=25000,pointsPerYen=10;
   function cashOutMahjong(r,points){

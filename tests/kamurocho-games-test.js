@@ -54,29 +54,22 @@ for(let i=0;i<10;i++){
   bat.update(bat.plate-(i%2)*.25,"a");bat.update(bat.plate+1.1);
 }
 assert(bat.done);assert.equal(bat.score,5);
-for(const id of [...KARAOKE_SONGS.map(s=>s.id),"disco"]){
-  const round=create(id);
-  for(const p of round.chart.prompts){
-    if(id==="disco"){
-      const dx=p.tile%3-round.tile%3,dy=Math.floor(p.tile/3)-Math.floor(round.tile/3);
-      assert(Math.abs(dx)+Math.abs(dy)<=2);
-      for(let i=0;i<Math.abs(dx);i++)round.update(p.t-.5,dx>0?"right":"left");
-      for(let i=0;i<Math.abs(dy);i++)round.update(p.t-.3,dy>0?"down":"up");
-    }
-    round.update(p.t,p.button);
-  }
-  round.update(round.chart.length);
-  assert(round.done);assert.equal(round.score,100);
-  const silent=create(id);silent.update(100);assert.equal(silent.score,0);assert(silent.done);
+const round=create("disco");
+for(const p of round.chart.prompts){
+  const dx=p.tile%3-round.tile%3,dy=Math.floor(p.tile/3)-Math.floor(round.tile/3);
+  assert(Math.abs(dx)+Math.abs(dy)<=2);
+  for(let i=0;i<Math.abs(dx);i++)round.update(p.t-.5,dx>0?"right":"left");
+  for(let i=0;i<Math.abs(dy);i++)round.update(p.t-.3,dy>0?"down":"up");
+  round.update(p.t,p.button);
 }
-const singing=create("nights"),[first,second,third]=singing.chart.prompts;
-singing.update(first.t+.15,first.button);
-singing.update(second.t,second.button==="a"?"up":"a");
-singing.update(third.t+.3);
-assert.deepEqual([first.hit,second.hit,third.hit],[1,0,0]);assert.equal(singing.combo,0);
-const save=restore({best:{bowling:300,nights:90,batting:12,unknown:5},shelf:{Mochi:5,Pip:-1}});
-assert.deepEqual(save.best,{bowling:300,nights:90});assert.equal(save.shelf.Mochi,5);assert.equal(save.shelf.Pip,0);
-console.log("All five minigames, song charts, scoring and record validation passed.");
+round.update(round.chart.length);
+assert(round.done);assert.equal(round.score,100);
+const silent=create("disco");silent.update(100);assert.equal(silent.score,0);assert(silent.done);
+
+for(const id of ["nights","champion","blues"]){
+  assert.throws(()=>create(id),/Unknown arcade game/);
+  assert.equal(restore({best:{[id]:90}}).best[id],90);
+}
 
 // A regular two-beat-per-second click track with leading silence.
 const samples=new Float32Array(12000);
@@ -84,5 +77,14 @@ for(let i=1000;i<samples.length;i+=500)samples.fill(.7,i,i+40);
 const chart=KamurochoGames.recordingChart(samples,1000);
 assert.equal(chart.spb,.5);
 assert(chart.prompts.every(p=>Math.abs(p.t*2-Math.round(p.t*2))<.01));
+const singing=KamurochoGames.rhythm(KARAOKE_RECORDINGS.find(s=>s.id==="judgement-kiryu"),chart);
+const [first,second,third]=chart.prompts;
+singing.update(first.t+.15,first.button);
+singing.update(second.t,second.button==="a"?"up":"a");
+singing.update(third.t+.3);
+assert.deepEqual([first.hit,second.hit,third.hit],[1,0,0]);assert.equal(singing.combo,0);
+const save=restore({best:{bowling:300,nights:90,batting:12,unknown:5},shelf:{Mochi:5,Pip:-1}});
+assert.deepEqual(save.best,{bowling:300,nights:90});assert.equal(save.shelf.Mochi,5);assert.equal(save.shelf.Pip,0);
 assert.throws(()=>KamurochoGames.recordingChart(new Float32Array(4000),1000));
 assert.equal(restore({best:{"judgement-kiryu":89}}).best["judgement-kiryu"],89);
+console.log("All five minigames, song charts, scoring and record validation passed.");

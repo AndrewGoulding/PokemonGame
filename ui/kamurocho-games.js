@@ -67,8 +67,7 @@ window.KamurochoArcade=(()=>{
     function songbook(){
       if(!karaoke)return kind==="disco"?[G.disco]:[];
       const local=KaraokeLibrary.available();
-      return story?[local.find(song=>song.id==="judgement-kiryu")]:
-        [...local,...KARAOKE_SONGS];
+      return story?[local.find(song=>song.id==="judgement-kiryu")]:local;
     }
     let songs=songbook(),notice="",buffers,closed=false;
     const figures=[-1,0,1].map(step=>CharacterArt.figure(player,0,step));
