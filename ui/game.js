@@ -3791,7 +3791,10 @@
       if (!safari && !contest) items.push({ key: "save", label: "Save" });
       items.push({ key: "option", label: "Option" }, { key: "exit", label: "Exit" });
       if (player.realms.area==="kamurocho") {
-        items.splice(0,items.length,{key:"kamurochoMap",label:"Map",help:"Find a street or landmark in Kamurocho."},{key:"save",label:"Save"},{key:"option",label:"Option"},{key:"exit",label:"Exit"});
+        items.splice(0,items.length,
+          {key:"kamurochoMap",label:"Map",help:"Find a street or landmark in Kamurocho."},
+          {key:"ultimax",label:"Ultimax",help:"Arrange your party and practice fighting."},
+          {key:"save",label:"Save"},{key:"option",label:"Option"},{key:"exit",label:"Exit"});
       }
       if (player.realms.area==="duel") {
         items.splice(0,items.length,
@@ -3806,6 +3809,19 @@
       startCursor = r.cursor;
       const v = r.key;
       if (v === "exit") return;
+      if (v === "ultimax") {
+        clearMenu();
+        Screen.say("");
+        show("scene");
+        try {
+          await UltimaxScreen.practice(scene,player);
+        } finally {
+          scene.replaceChildren();
+          show("world");
+          await Overworld.resume();
+        }
+        return;
+      }
       if (v === "kamurochoMap") return kamurochoMap();
       if (v === "dominoMap") return dominoMap({viewOnly:true});
       if (v==="trunk" || v==="catalog") return duelActivity(v);

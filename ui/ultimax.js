@@ -1,0 +1,150 @@
+// A realm supplies its roster and opponents. The command screen only consumes Ultimax units.
+window.UltimaxScreen=(()=>{
+  "use strict";
+  const U=Ultimax;
+  const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+  const picture=f=>f.species?Screen.spriteUrl(f.species,f.form,false,f.shiny):
+    "assets/kamurocho/people/"+f.picture+".png";
+  const short=f=>f.resource==="Power Points"?"PP":f.resource;
+  const bar=(value,max,kind)=>'<div class="um-bar '+kind+'"><i style="width:'+100*value/max+'%"></i></div>';
+  const statNames={maxHp:"Health",str:"Strength",def:"Defense",int:"Intelligence",will:"Willpower",spd:"Speed"};
+  const delta={up:-1,left:-1,down:1,right:1};
+  function roster(player){
+    const mons=player.party.filter(Party.canFight).slice(0,6);
+    const level=Math.max(5,...mons.map(m=>m.level));
+    const team=[
+      {...U.yakuza(player.name,level,"grunt_white"),key:"player"},
+      {...U.yakuza("Partner",level,"grunt_purple"),key:"partner"},
+      ...mons.map(m=>({...U.pokemon(m),key:"mon-"+m.personality}))
+    ];
+    const order=player.realms.formation||[];
+    const rank=f=>order.includes(f.key)?order.indexOf(f.key):8;
+    return team.sort((a,b)=>rank(a)-rank(b));
+  }
+
+  async function practice(scene,player){
+    const team=roster(player);
+    let cursor=0,held=-1;
+    function draw(){
+      const f=team[cursor];
+      const rows=Array.from({length:8},(_,i)=>{
+        const m=team[i];
+        return (i%4===0?'<h4>'+(i?"Reserve":"Active")+'</h4>':'')+
+          '<div class="um-row '+(i===cursor?"chosen ":"")+(i===held?"held":"")+'">'+
+          (m?'<b>'+esc(m.name)+'</b><span>Lv '+m.lv+'</span>':'—')+'</div>';
+      }).join("");
+      scene.innerHTML='<div class="um um-team"><header>ULTIMAX <span>Practice party</span></header>'+
+        '<div class="um-list">'+rows+'</div><div class="um-details">'+
+        '<img src="'+picture(f)+'"><h4>'+esc(f.name)+'</h4>'+
+        '<div>'+(f.species?"Trait · "+esc(f.trait):"Yakuza · +25 Heat per attack")+'</div>'+
+        '<section>'+Object.entries(statNames).map(([key,label])=>'<div>'+label+' <b>'+f[key]+'</b></div>').join("")+
+        '</section><h4>'+f.resource+' · '+f.mp+'/'+f.maxMp+'</h4>'+
+        Object.values(f.abilities).map(s=>'<div>'+esc(s.name)+' <b>'+s.mp+'</b></div>').join("")+
+        '</div><footer>'+(held<0?'A  Move  &nbsp; B  Back <strong>START  Spar</strong>':'A  Place here &nbsp; B  Cancel')+'</footer></div>';
+    }
+    for(;;){
+      draw();
+      const action=await GbaMenus.keys(k=>{
+        if(delta[k])cursor=(cursor+team.length+delta[k])%team.length;
+        else if(k==="b"){
+          if(held<0)return "exit";
+          held=-1;
+        }else if(k==="a"){
+          if(held<0)held=cursor;
+          else{
+            [team[cursor],team[held]]=[team[held],team[cursor]];
+            held=-1;
+            player.realms.formation=team.map(f=>f.key);
+          }
+        }else if(k==="start"&&held<0)return "spar";
+        else return;
+        GbaMenus.se();draw();
+      });
+      if(action==="exit")return;
+      const level=Math.max(...team.map(f=>f.lv));
+      const foes=["Punk","Biker","Thug"].slice(0,Math.min(3,team.length)).map(name=>U.yakuza(name,level,name.toLowerCase()));
+      await battle(scene,U.create(team,foes,{practice:true}));
+    }
+  }
+
+  async function battle(scene,b){
+    scene.innerHTML='<div class="um um-fight"><header></header><section class="um-stage"></section>'+
+      '<section class="um-party"></section><section class="um-actions"></section></div>';
+    const node=q=>scene.querySelector(q);
+    const panel=node(".um-actions");
+    function paint(state,active=-1,target=-1,fx=null){
+      node("header").innerHTML='ULTIMAX <span>Round '+Math.max(1,b.turnNo+(active>=0?1:0))+' · Reserve '+state.reserve+'</span>';
+      const hit=(side,i)=>fx?.kind==="hit"&&fx.side===side&&fx.i===i?" hit":"";
+      node(".um-stage").innerHTML=state.foes.map((f,i)=>f.hp?
+        '<div class="um-foe '+(i===target?"chosen":"")+hit("foe",i)+'"><div>'+esc(f.name)+' '+U.tag(f)+
+        bar(f.hp,f.maxHp,"life")+'</div><img src="'+picture(f)+'"></div>':'').join("");
+      node(".um-party").innerHTML=state.allies.map((f,i)=>
+        '<div class="um-card '+(i===active?"chosen":"")+hit("ally",i)+'"><b>'+esc(f.name)+' '+U.tag(f)+'</b>'+
+        'Health '+f.hp+'/'+f.maxHp+bar(f.hp,f.maxHp,"life")+short(f)+' '+f.mp+'/'+f.maxMp+
+        bar(f.mp,f.maxMp,f.resource==="Heat"?"heat":"points")+'</div>').join("");
+    }
+    async function pick(title,options,active,targets=false){
+      let at=0;
+      const draw=()=>{
+        const opt=options[at];
+        paint(U.snap(b),active,targets?opt.value:-1);
+        panel.innerHTML='<div>'+esc(opt.hint||title)+'</div><div class="um-grid">'+options.map((o,i)=>
+          '<div class="'+(at===i?"chosen ":"")+(o.disabled?"disabled":"")+'">'+esc(o.label)+'</div>').join("")+'</div>';
+      };
+      draw();
+      return GbaMenus.keys(k=>{
+        if(k==="b")return null;
+        if(k==="a"&&!options[at].disabled)return options[at].value;
+        if(!delta[k])return;
+        const step=options.length===4&&(k==="up"||k==="down")?2:1;
+        at=(at+options.length+delta[k]*step)%options.length;
+        GbaMenus.se();draw();
+      });
+    }
+    async function command(i){
+      const f=b.allies[i];
+      for(;;){
+        const act=await pick(f.name+" · Choose an action",["Attack","Abilities","Defend","Run"].map(label=>({label,value:label.toLowerCase()})),i);
+        if(!act)return null;
+        if(act==="run"||act==="defend")return {act};
+        let ability;
+        if(act==="abilities"){
+          const skills=Object.values(f.abilities);
+          if(!skills.length)continue;
+          ability=await pick(f.resource+" · "+f.mp+" available",skills.map(s=>({
+            label:s.name+"  "+s.mp, value:s, disabled:s.mp>f.mp,
+            hint:s.mp>f.mp?"Need "+s.mp+" "+f.resource:s.adapted?"Raises Defense and Willpower":null
+          })),i);
+          if(!ability)continue;
+        }
+        const cmd=ability?{act:"ability",ability:ability.name}:{act};
+        if(ability&&!["one","ally"].includes(ability.target))return cmd;
+        const ally=ability?.target==="ally";
+        const units=ally?b.allies:b.foes;
+        const options=units.flatMap((u,n)=>u.hp?[{label:u.name,value:n}]:[]);
+        const target=options.length===1?options[0].value:await pick("Choose a target",options,i,!ally);
+        if(target!==null)return {...cmd,target};
+      }
+    }
+    while(!b.over){
+      const choices=[];
+      const alive=b.allies.flatMap((f,i)=>f.hp?[i]:[]);
+      for(let n=0;n<alive.length;){
+        const i=alive[n],cmd=await command(i);
+        if(!cmd){n=Math.max(0,n-1);continue;}
+        choices[i]=cmd;
+        if(cmd.act==="run")break;
+        n++;
+      }
+      for(const step of U.turn(b,choices)){
+        paint(step.snap,-1,-1,step.fx);
+        panel.textContent=step.text;
+        await new Promise(resolve=>setTimeout(resolve,Math.min(1650,520+step.text.length*15)));
+      }
+    }
+    panel.textContent+="   A  Continue";
+    await GbaMenus.keys(k=>k==="a"||k==="b"?true:undefined);
+    return b.over;
+  }
+  return {practice,battle,roster};
+})();
