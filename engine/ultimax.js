@@ -200,11 +200,13 @@ window.Ultimax = (() => {
       hp:stat("hp"),maxHp:stat("hp"),str:stat("str"),def:stat("def"),int:stat("int"),will:stat("wis"),spd:stat("spd")});
   }
 
+  const yakuzaElements = {kiryu:"Fire", majima:"Dark", nishiki:"Neutral"};
   function yakuza(name,lv,picture){
+    const element=yakuzaElements[picture || name.toLowerCase()] || "Neutral";
     const hp=15+3*lv;
     return fighter({name,lv,picture,resource:"Heat",mp:0,maxMp:100,attackGain:25,
       hp,maxHp:hp,str:6+2*lv,def:5+Math.floor(1.6*lv),int:5+lv,will:5+lv,spd:5+lv,
-      types:[],abilities:{
+      types:element==="Neutral" ? [] : [element],abilities:{
         "Heavy Strike":{name:"Heavy Strike",kind:"phys",power:105,target:"one",element:"Neutral",mp:25},
         "Roundhouse":{name:"Roundhouse",kind:"phys",power:90,target:"all",element:"Neutral",mp:50}
       }});

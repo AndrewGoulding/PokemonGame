@@ -15,6 +15,13 @@ p.realms.metNishiki=true;
 assert.equal(P.capacity(p.realms),5);
 const team=P.roster(p),before=p.party.map(m=>m.exp);
 assert.equal(team.length,8);
+assert.deepEqual(P.companions(p.realms),["kiryu","nishiki"]);
+for(const [key,element] of [["kiryu","Fire"],["majima","Dark"],["nishiki","Neutral"]]){
+  const fighter=P.character(p,key);
+  assert.deepEqual(fighter.elements,[element]);
+  assert.deepEqual(U.create([fighter],[U.yakuza(key,5,key)]).foes[0].elements,[element]);
+}
+assert.deepEqual(U.yakuza("Thug",6,"thug").elements,["Neutral"]);
 const foes=[U.yakuza("Thug",6,"thug")];
 const battle=U.create(team,foes);
 battle.manualReserves=true;

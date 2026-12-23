@@ -104,9 +104,9 @@ window.UltimaxParty=(()=>{
       throw new Error("Invalid or duplicate Ultimax companion: "+key);
     cast.set(key,spec);
   }
-  for(const [key,name] of [["kiryu","Kiryu"],["nishiki","Nishiki"]]){
+  for(const [key,name] of [["kiryu","Kiryu"],["nishiki","Nishiki"],["majima","Majima"]]){
     register(key,{
-      legacy:r=>r.metNishiki,
+      legacy:r=>(key==="kiryu"||key==="nishiki")&&r.metNishiki,
       absent:r=>key==="nishiki"&&r.nishikiLeft,
       get look(){return KAMUROCHO.cast[key].look;},
       create(p,lv){
