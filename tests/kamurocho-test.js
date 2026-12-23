@@ -2,6 +2,19 @@
 const assert=require("node:assert/strict");
 require("./browser/lib").loadHeadless();
 
+const fs=require("node:fs"),path=require("node:path");
+function pngSize(file){
+  const png=fs.readFileSync(path.join(__dirname,"../assets",file));
+  return [png.readUInt32BE(16),png.readUInt32BE(20)];
+}
+assert.equal(Object.keys(KAMUROCHO.cast).length,14);
+for(const [id,{look,picture}] of Object.entries(KAMUROCHO.cast)){
+  assert.equal(WORLD_SPRITES[look.sprite],look);
+  assert.deepEqual(pngSize("world/sprites/"+look.sprite+".png"),[look.width*look.frames,look.height]);
+  const fighter=Ultimax.yakuza(id,5,picture);
+  assert.equal(pngSize("kamurocho/people/"+fighter.picture+".png")[1],84);
+}
+
 const p=Player.create("RED");
 assert(!Realms.enter(p,"kamurocho"));
 assert(Realms.enter(p,"hub"));
