@@ -34,6 +34,17 @@ and Right to select a digit, then Up and Down to change it. You can also
 type the amount, use Backspace to delete a digit, or press Start for the
 maximum. Press A to review the exchange or B to cancel.
 
+Use the **Realm PC** between the purple portal and the exchange stall to
+choose Pokémon for Ultimax. Face its screen and press **A**. Left and Right
+switch between your party and nonempty boxes. Up and Down select a Pokémon,
+**A** adds or removes it, and **B** closes the PC. No Pokémon come along
+until you select them, including on older saves. They keep their original
+party or box positions and earn EXP on the same records.
+
+You can select six Pokémon. While Kiryu and Nishiki are both with you,
+five fit in Ultimax and a sixth selection waits for a slot. You can remove
+a selection to change who travels with you.
+
 Choose **Party** in the hub or Kamurocho to arrange your active fighters
 and reserves. The first four slots form the active party and walk together
 in formation order. Your avatar appears once, even if you move yourself
@@ -43,7 +54,7 @@ place for that battle. Press Start in Party to spar.
 Each fighter can learn up to 20 Ultimax abilities. In **Party**, use Up
 and Down to choose a fighter and Left and Right to browse their abilities.
 In battle, press Start in the ability list to advance four at a time.
-You and Kiryu learn martial techniques starting at level 10. Pokémon
+You, Kiryu and Nishiki learn martial techniques starting at level 10. Pokémon
 keep their native moves and fill extra slots from their level-up lists.
 At the limit, you can replace an extra ability or skip the new one.
 The four moves used in the Pokémon realm stay separate.
@@ -62,15 +73,14 @@ Explore freely until you want to start the story. Open **Map** and find
 **The Empty Lot** in the shopping lanes east of JCC. Enter the dirt plot
 from the east to witness Kiryu’s collection. Press **A** to advance the
 cutscene through the encounter with the students, the handoff to the
-loan shark and Kiryu’s pager message. Kiryu then follows you in Kamurocho
-and joins **Party** in both Kamurocho and the Realm Hub. Face him and
-press **A** to see the next objective. Save normally to keep your progress.
+loan shark and Kiryu’s pager message. Kiryu leaves to find Nishiki.
 
-**Find Nishikiyama** — Walk east from the handoff to the red marker in
-the alley near Pink Street. You can explore first. Entering the marked
-alley after the pager message starts the shakedown and meeting with
-Nishiki. Press **A** to advance. The scene ends on Pink Street and
-doesn’t change your party or wallet.
+**Help the student** — Walk east from the handoff to the red marker near
+Pink Street. You step between the student and Yocchan. Kiryu and Nishiki
+come to your aid in an Ultimax battle against Yocchan and Kenji-kun.
+If you lose or run, return to the alley to try again. Winning earns the
+usual street rewards and unlocks both allies in Kamurocho and the Realm
+Hub. Saves that already finished the meeting with Nishiki have both allies.
 
 Face the street door of any of the 37 named venues and press A to go
 inside. For example, on Tenkaichi Street, face left at the door beside
@@ -124,12 +134,12 @@ starts at zero each fight. If everyone falls, the player gets back up with
 1 HP. Temporary battle effects clear. Pokémon realm HP and PP stay separate.
 
 Ultimax doubles Pokémon health calculated without IVs or natures, then
-adds 10 HP. One-HP species keep their special rule. Kiryu starts with
-28 HP and gains 5 per level.
+adds 10 HP. One-HP species keep their special rule. Kiryu and Nishiki each start with
+28 HP and gain 5 per level.
 
-You and Kiryu each start at level 1 and keep separate EXP totals. Street wins
+You, Kiryu and Nishiki each start at level 1 and keep separate EXP totals. Street wins
 give every fighter, including fallen members and reserves, 20 EXP plus
-5 per enemy level for each opponent. You and Kiryu need 50 times your
+5 per enemy level for each opponent. You, Kiryu and Nishiki need 50 times your
 current level to reach the next one. Pokémon follow their usual growth
 curves, level caps and Shadow Pokémon rules.
 

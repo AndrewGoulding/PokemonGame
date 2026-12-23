@@ -42,3 +42,12 @@
 .um-grid .disabled { opacity:.55; }
 .um .hit { animation:um-hit .25s steps(3); }
 @keyframes um-hit { 30% { transform:translateX(-5%); filter:brightness(2); } 65% { transform:translateX(5%); } }
+.um-pc { grid-template-columns:53% 47%; grid-template-rows:12% 76% 12%; }
+.um-pc section { padding:1.5cqh 1.5cqw; background:#20233f; display:grid; grid-template-rows:repeat(7,1fr); }
+.um-pc h4 { align-self:center; padding:0 1cqw; }
+.um-pc section span { float:right; color:#abaec8; }
+.um-pc .chosen span { color:#161833; }
+.um-pc aside { text-align:center; padding:2cqh 2cqw; font-size:4cqh; line-height:1.2; overflow-wrap:anywhere; }
+.um-pc aside img { height:28cqh; width:100%; image-rendering:pixelated; object-fit:contain; }
+.um-pc aside h4 { color:#77f1e7; margin:2cqh 0; }
+.um-pc footer { font-size:4.2cqh; justify-content:center; }

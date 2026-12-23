@@ -56,6 +56,7 @@ U.turn(win,[attack]);
 assert.equal(win.over,"won");
 const player=Player.create("RED");
 player.party=Array.from({length:6},()=>Party.create("Bulbasaur",10));
+for(const m of player.party)assert(UltimaxParty.toggle(player,m));
 const roster=UltimaxScreen.roster(player);
 assert.equal(roster.length,7);
 assert.equal(roster[0].race,"Human");

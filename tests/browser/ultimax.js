@@ -6,6 +6,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     p.realms.ultimaxExp={player:15000}; // Match the level 25 sparring partners.
     p.race="saiyan";p.body="male";
     p.party=["Bulbasaur","Charizard","Politoed","Squirtle","Eevee","Abra"].map(name=>Party.create(name,25));
+    p.realms.ultimaxPokemon=p.party.map(m=>m.personality);
     p.party[2].ability="Drizzle";
     p.party[2].moves=[{name:"Sunny Day",pp:5}];
   },{map:"Kamurocho",x:28,y:100,facing:"up"},{onMissing:path=>{if(path!=="/favicon.ico")missing.push(path);}});

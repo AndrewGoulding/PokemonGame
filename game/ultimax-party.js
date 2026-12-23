@@ -4,13 +4,16 @@ window.UltimaxParty=(()=>{
   "use strict";
   const threshold=lv=>25*lv*(lv-1);
   function restore(r,raw){
+    if(Array.isArray(raw?.ultimaxPokemon)){
+      r.ultimaxPokemon=[...new Set(raw.ultimaxPokemon.filter(id=>Number.isInteger(id)&&id>=0&&id<=0xffffffff))].slice(0,6);
+    }
     for(const [key,v] of Object.entries(raw?.ultimaxVitals||{})){
-      if(!/^(player|kiryu|mon--?\d+)$/.test(key)||!v)continue;
+      if(!/^(player|kiryu|nishiki|mon--?\d+)$/.test(key)||!v)continue;
       const points=n=>Number.isSafeInteger(n)&&n>0?n:0;
       (r.ultimaxVitals??={})[key]={damage:points(v.damage),spent:points(v.spent),down:v.down===true,
         learned:Array.isArray(v.learned)?v.learned.filter(n=>typeof n==="string"&&Object.hasOwn(MOVES,n)).slice(0,Ultimax.abilityLimit):[]};
     }
-    for(const key of ["player","kiryu"]){
+    for(const key of ["player","kiryu","nishiki"]){
       const n=raw?.ultimaxExp?.[key];
       if(Number.isSafeInteger(n)&&n>0)(r.ultimaxExp??={})[key]=Math.min(n,threshold(100));
     }
@@ -74,19 +77,47 @@ window.UltimaxParty=(()=>{
     const exp=p.realms.ultimaxExp?.[key]||0;
     let lv=1;
     while(lv<100&&exp>=threshold(lv+1))lv++;
-    const unit=key==="player"?Ultimax.hero(p,lv):Ultimax.yakuza("Kiryu",lv,"kiryu");
-    if(key==="kiryu")unit.hp=unit.maxHp=28+5*(lv-1);
+    const unit=key==="player"?Ultimax.hero(p,lv):Ultimax.yakuza(key==="kiryu"?"Kiryu":"Nishiki",lv,key);
+    if(key!=="player")unit.hp=unit.maxHp=28+5*(lv-1);
     techniques(unit);
     return {...unit,key,exp,nextExp:lv===100?0:threshold(lv+1)-exp};
   }
-  function roster(p){
+  // Use the same identity as vitals and formation, never a mutable box slot.
+  function selected(p){
+    const ids=p.realms.ultimaxPokemon;
+    if(!ids?.length)return [];
+    const owned=new Map();
+    for(const m of [...p.party,...Player.boxed(p)])if(!m.egg)owned.set(m.personality,m);
+    return ids.map(id=>owned.get(id)).filter(Boolean);
+  }
+  const capacity=r=>r.metNishiki&&!r.nishikiLeft?5:6;
+  function toggle(p,m){
+    const ids=selected(p).map(record=>record.personality);
+    const at=ids.indexOf(m.personality);
+    if(at>=0)ids.splice(at,1);
+    else{
+      if(!Party.canFight(m)||!Number.isInteger(m.personality))return false;
+      if(ids.length>=capacity(p.realms)||(!p.party.includes(m)&&!p.boxes.some(box=>box.includes(m))))return false;
+      ids.push(m.personality);
+    }
+    p.realms.ultimaxPokemon=ids;
+    return true;
+  }
+  function roster(p,{rescue=false}={}){
     const team=[character(p,"player")];
     const order=[...(p.realms.formation||[])];
-    if(p.realms.debtCollected&&["hub","kamurocho"].includes(p.realms.area)){
-      team.push(character(p,"kiryu"));
-      if(!order.includes("kiryu")&&order.includes("player"))order.splice(order.indexOf("player")+1,0,"kiryu");
+    const allies=["player"];
+    if(rescue||(p.realms.metNishiki&&["hub","kamurocho"].includes(p.realms.area))){
+      allies.push("kiryu");
+      if(rescue||!p.realms.nishikiLeft)allies.push("nishiki");
+      for(let i=1;i<allies.length;i++){
+        const key=allies[i],after=order.indexOf(allies[i-1]);
+        team.push(character(p,key));
+        if(after>=0&&!order.includes(key))order.splice(after+1,0,key);
+      }
     }
-    for(const m of p.party.filter(Party.canFight).slice(0,6)){
+    // A sixth selection waits while both story allies occupy slots.
+    for(const m of selected(p).slice(0,8-team.length).filter(Party.canFight)){
       const next=Experience.expForLevel(Experience.growthRate(m.species),m.level+1);
       const key="mon-"+m.personality;
       // Always retain the four native slots. Fill the rest with recent
@@ -102,8 +133,12 @@ window.UltimaxParty=(()=>{
       if(f.resource!=="Heat")f.mp=Math.max(0,f.maxMp-v.spent);
     }
     // A wiped party must still be able to flee and reach a restaurant.
-    if(!team.some(f=>f.hp))team[0].hp=1;
-    const rank=f=>order.includes(f.key)?order.indexOf(f.key):8;
+    const standing=team.some(f=>f.hp&&(!rescue||f.key==="player"||f.record));
+    if(!standing)team[0].hp=1;
+    // Guest fighters stand with the player for the rescue, even if the
+    // player normally occupies a reserve slot. Keep the saved order intact.
+    const rank=f=>rescue&&allies.includes(f.key)?allies.indexOf(f.key)-3:
+      order.includes(f.key)?order.indexOf(f.key):order.length;
     return team.sort((a,b)=>rank(a)-rank(b));
   }
   function award(p,team,foes){
@@ -135,5 +170,5 @@ window.UltimaxParty=(()=>{
     }
     return {exp,levels};
   }
-  return {restore,roster,award,saveVitals,finish,learn};
+  return {restore,selected,capacity,toggle,roster,award,saveVitals,finish,learn};
 })();

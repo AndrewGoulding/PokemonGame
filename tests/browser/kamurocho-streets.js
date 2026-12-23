@@ -3,7 +3,8 @@ const T=require("./lib"),assert=require("node:assert/strict");
 (async()=>{
   const s=await T.start(p=>{
     p.party.push(...["Pikachu","Bulbasaur","Squirtle"].map(name=>Party.create(name,5)));
-    Object.assign(p.realms,{area:"kamurocho",streetGrace:4,ultimaxExp:{player:61250,kiryu:61250},streetItems:{"Iron Pipe":1,Tauriner:2},debtCollected:true});
+    p.realms.ultimaxPokemon=p.party.map(m=>m.personality);
+    Object.assign(p.realms,{area:"kamurocho",streetGrace:4,ultimaxExp:{player:61250,kiryu:61250},streetItems:{"Iron Pipe":1,Tauriner:2},debtCollected:true,metNishiki:true,nishikiLeft:true});
   },{map:"Kamurocho",x:23,y:102,facing:"right"});
   const menu=name=>s.page.waitForFunction(n=>GbaMenus.showing===n,name,{timeout:7000});
   const press=async(...keys)=>{for(const key of keys)await s.press(key,60);};

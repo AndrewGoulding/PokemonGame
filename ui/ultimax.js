@@ -10,23 +10,80 @@ window.UltimaxScreen=(()=>{
   const statNames={maxHp:"Health",str:"Strength",def:"Defense",int:"Intelligence",will:"Willpower",spd:"Speed"};
   const delta={up:-1,left:-1,down:1,right:1};
   const roster=UltimaxParty.roster;
-  async function party(player){
-    const team=roster(player);
+  async function party(player,options){
+    const team=roster(player,options);
     team.find(f=>f.key==="player").avatar=player.body ? CharacterArt.portrait(player).toDataURL() :
       await CharacterStyle.url("assets/sprites/trainers/front/player_character.png",player);
     if(player.realms.area==="kamurocho")KamurochoStreets.equip(player.realms,team.find(f=>f.key==="player"));
     return team;
   }
-  async function street(scene,player,opponents){
-    const team=await party(player),K=KamurochoStreets,r=player.realms;
+  async function street(scene,player,opponents,options){
+    const team=await party(player,options),K=KamurochoStreets,r=player.realms;
     const foes=opponents||K.opponents(team);
     const b=U.create(team,foes);
     b.useItem=(who,name)=>K.use(r,who,name);
     const result=await battle(scene,b,r);
-    UltimaxParty.finish(player,team,b);
+    // Until they join, the two guests cannot be revived at a restaurant.
+    // A failed attempt only carries injuries over for the regular party.
+    if(options?.rescue&&result!=="won"){
+      const regular=f=>f.key==="player"||f.record;
+      UltimaxParty.finish(player,team.filter(regular),{allies:b.allies.filter(regular),reserve:b.reserve.filter(regular)});
+    }else UltimaxParty.finish(player,team,b);
     const loot=K.reward(r,result,foes);
     if(loot)Object.assign(loot,UltimaxParty.award(player,team,foes));
     return loot;
+  }
+  // Two tiles on the back wall, between the Domino gate and exchange.
+  function drawPc(g,x,y){
+    const {pc}=KAMUROCHO;
+    g.save();g.translate(Math.round(x)+16*pc.x,Math.round(y)+16*pc.y-12);
+    const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+    const dark="#141630",edge="#697499",light="#e9ecff";
+    box(3,1,26,26,dark);box(4,2,24,24,edge);box(4,2,23,17,light);
+    box(6,4,19,14,dark);box(7,5,17,12,"#2167a6");box(8,6,15,2,"#309dda");
+    // Lit PC lettering and keyboard.
+    for(const [dx,glyph] of [[10,["11111","10001","11111","10000","10000"]],[17,["11111","10000","10000","10000","11111"]]]){
+      glyph.forEach((row,j)=>[...row].forEach((bit,i)=>{if(bit==="1")box(dx+i,j+9,1,1,"#92ffff");}));
+    }
+    box(1,20,30,6,dark);box(2,21,28,3,light);
+    for(let i=4;i<21;i+=3)box(i,22,2,1,edge);
+    box(25,22,3,1,"#00be92");box(6,25,18,1,"#44496b");
+    g.restore();
+  }
+  function pc(scene,p){
+    const P=UltimaxParty,limit=P.capacity(p.realms);
+    const sources=[{name:"Party",list:p.party},...p.boxes.map((box,i)=>({name:p.boxNames[i],list:box.filter(Boolean)})).filter(s=>s.list.length)];
+    let source=0,at=0;
+    function draw(note){
+      const chosen=P.selected(p),{name,list}=sources[source],m=list[at];
+      const start=Math.floor(at/6)*6;
+      const rows=list.slice(start,start+6).map((record,i)=>{
+        const n=chosen.indexOf(record);
+        return '<div class="um-row '+(at===start+i?"chosen":"")+'"><b>'+
+          (n<0?"":n>=limit?"○ ":"✓ ")+esc(Party.displayNameOrEgg(record))+'</b><span>'+
+          (record.egg?"":"Lv "+record.level)+'</span></div>';
+      }).join("");
+      const slot=chosen.indexOf(m);
+      const status=slot>=limit?"Waiting for a slot":slot>=0?"Selected":!m?"No Pokémon":!Party.canFight(m)?"Unavailable":chosen.length>=limit?"Team full":"Available";
+      const preview=m&&!m.egg?'<img src="'+esc(Screen.spriteUrl(m.species,m.form,false,m.shiny))+'" alt="">':"";
+      scene.innerHTML='<div class="um um-pc"><header>REALM PC<span>Pokémon '+Math.min(limit,chosen.length)+' / '+limit+'</span></header>'+
+        '<section><h4>◀ '+esc(name)+' ▶ <span>'+ (m?at+1:0)+'/'+list.length+'</span></h4>'+rows+'</section>'+
+        '<aside>'+preview+'<h4>'+esc(note||status)+'</h4><div>'+ (chosen.map((mon,i)=>esc(Party.displayName(mon))+(i>=limit?" (waiting)":"")).join(" · ")||"No Pokémon selected")+'</div></aside>'+
+        '<footer>← → Source　↑ ↓ Pick　A '+(slot<0?"Add":"Remove")+'　B Done</footer></div>';
+    }
+    draw();
+    return GbaMenus.keys(k=>{
+      const list=sources[source].list;
+      let note;
+      if(k==="b")return true;
+      if(k==="left"||k==="right"){
+        source=(source+delta[k]+sources.length)%sources.length;at=0;
+      }else if((k==="up"||k==="down")&&list.length)at=(at+delta[k]+list.length)%list.length;
+      else if(k==="a"&&list.length){
+        if(!P.toggle(p,list[at]))note=Party.canFight(list[at])?"Remove one first":"Cannot add";
+      }else return;
+      GbaMenus.se();draw(note);
+    });
   }
   async function practice(scene,player){
     let team=await party(player);
@@ -203,5 +260,5 @@ window.UltimaxScreen=(()=>{
     await GbaMenus.keys(k=>k==="a"||k==="b"?true:undefined);
     return b.over;
   }
-  return {practice,battle,roster,street,party};
+  return {practice,battle,roster,street,party,pc,drawPc};
 })();

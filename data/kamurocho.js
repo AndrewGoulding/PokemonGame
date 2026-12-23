@@ -5,6 +5,8 @@ window.KAMUROCHO = (() => {
   const sewer={map:"KamurochoSewer",x:7,y:7,facing:"up"};
   const hub=WORLD_MAPS.RealmHub;
   hub.top=true;
+  const pc={x:13,y:3};
+  for(const x of [pc.x,pc.x+1])hub.signs.push({x,y:pc.y,script:"RealmHub_PC"});
   for(const x of [7,8]) hub.signs.push({x,y:3,script:"RealmHub_Kamurocho"});
   function district(name,title,width,height,music) {
     const blank=()=>Array(width*height).fill(0);
@@ -211,5 +213,5 @@ window.KAMUROCHO = (() => {
   }
   lounge.people.push({id:1,localId:"SERENA_REINA",...cast.reina.look,x:5,y:4,offsetY:-8,
     movement:"face_down",rangeX:0,rangeY:0,script:"Kamurocho_Read",flag:null,text:lounge.signs[1].text});
-  return {landmarks,landmarkAt,venues,serena,outside,lot,inLot,shakedown,inAlley,sewer,street,streetAt,blocks,trees,benches,names,cast};
+  return {pc,landmarks,landmarkAt,venues,serena,outside,lot,inLot,shakedown,inAlley,sewer,street,streetAt,blocks,trees,benches,names,cast};
 })();

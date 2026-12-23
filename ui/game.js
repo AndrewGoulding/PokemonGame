@@ -3582,10 +3582,10 @@
     }
   }
 
-  async function streetFight(foes){
+  async function streetFight(foes,options){
     clearMenu();Screen.say("");show("scene");
     let loot;
-    try {loot=await UltimaxScreen.street(scene,player,foes);}
+    try {loot=await UltimaxScreen.street(scene,player,foes,options);}
     finally {scene.replaceChildren();show("world");await Overworld.resume();}
     if(loot){
       const pages=["You earned "+loot.yen+" yen!\nParty and reserves: +"+loot.exp+" EXP"];
@@ -3593,6 +3593,7 @@
       await say(pages);
       await ultimaxLevels(loot.levels);
     }
+    if(options?.rescue)return !!loot;
     return persist();
   }
 
@@ -3674,7 +3675,7 @@
       return persist();
     }
     if (script === "Kamurocho_Nishiki") {
-      await KamurochoStory.findNishiki(player,say);
+      await KamurochoStory.findNishiki(player,say,foes=>streetFight(foes,{rescue:true}));
       return persist();
     }
     if (script === "Kamurocho_Collection") {
@@ -3698,6 +3699,12 @@
       if (await confirm(up ? "Climb up to Tenkaichi Street?" : "Climb down to the sewer?"))
         await realmWarp(up ? KAMUROCHO.street : {...KAMUROCHO.sewer,y:3,facing:"down"});
       return;
+    }
+    if (script === "RealmHub_PC") {
+      clearMenu();Screen.say("");show("scene");
+      try { await UltimaxScreen.pc(scene,player); }
+      finally { scene.replaceChildren();show("world");await Overworld.resume(); }
+      return persist();
     }
     if (script === "RealmHub_Exchange") return exchangeCounter();
     if (script === "RealmHub_EventScript_Portal_pokemon") {
@@ -3829,7 +3836,7 @@
       if(nx===x&&ny===y)return;
       x=nx;y=ny;
       const place=landmarkAt(x,y);
-      label.textContent=searching&&inAlley(x,y)?"Find Nishikiyama":place?.name||streetAt(x,y)||"Kamurocho";
+      label.textContent=searching&&inAlley(x,y)?"Help the student":place?.name||streetAt(x,y)||"Kamurocho";
       g.drawImage(base,0,0);
       if(place?.bounds)footprint(g,place.bounds,"#963956");
       for(const p of landmarks)mark(p,2,"#ffbb69");
@@ -14228,14 +14235,14 @@
         follower: (map) => {
           if(!["hub","kamurocho"].includes(WORLD_MAPS[map]?.realm))return follower.look(map);
           return UltimaxParty.roster(player).slice(0,4).filter(f=>f.key!=="player").map(f=>
-            f.key==="kiryu"?KAMUROCHO.cast.kiryu.look:{...follower.look(map,f.record),member:f.record}
+            KAMUROCHO.cast[f.key]?.look??{...follower.look(map,f.record),member:f.record}
           ).filter(d=>d.sprite);
         }, headbuttTree: (map, x, y) => johtoField.headbuttTree(map, x, y),
         diveHere: (avatar) => diveHere(avatar),
         canSurf: () => !!FieldMoves.user(player, "Surf"), strength: () => strengthOn, boulderPushed: (map, def) => window.UnovaRecords?.boulder(player, map, def.localId || def.id),
         // (Johto's Gyms: Ecruteak's darkness, Violet's lift.)
         iceBlockStopped: def => { if (Sinnoh.snowballStopped(player, def, Overworld.personPosition(def.localId))) { applyPatches(player.location.map); Overworld.removePerson(def); } },
-        darkness: (map) => Sinnoh.darkness(map) || (map === PYRAMID_FLOOR ? hoennFrontier.pyramidDark() : gymmicks.darkness(map)), drawMap: (g, map, x, y) => { if (map==="RD_24") DominoStory.drawDeck(g,x,y); gymmicks.drawMap(g, map, x, y); johtoSafari.drawMap(g, map, x, y); SinnohRadar.draw(g,map,x,y,player); Unova.draw(g,map,x,y,player); if(window.CivicMapArt)CivicMapArt.draw(g,map,x,y); if(window.RegionAmbience)RegionAmbience.render(g,map,x,y); if(window.GalarArt)GalarArt.draw(g,map,x,y); if(window.AlolaArt)AlolaArt.draw(g,map,x,y); if(window.PaldeaArt)PaldeaArt.draw(g,map,x,y); if(window.RegionTerrainDetail)RegionTerrainDetail.draw(g,map,x,y); if(window.RegionInteriorTiles)RegionInteriorTiles.draw(g,map,x,y); if(window.AuthoredRegionArt)AuthoredRegionArt.draw(g,map,x,y); },
+        darkness: (map) => Sinnoh.darkness(map) || (map === PYRAMID_FLOOR ? hoennFrontier.pyramidDark() : gymmicks.darkness(map)), drawMap: (g, map, x, y) => { if(map==="RealmHub")UltimaxScreen.drawPc(g,x,y); if (map==="RD_24") DominoStory.drawDeck(g,x,y); gymmicks.drawMap(g, map, x, y); johtoSafari.drawMap(g, map, x, y); SinnohRadar.draw(g,map,x,y,player); Unova.draw(g,map,x,y,player); if(window.CivicMapArt)CivicMapArt.draw(g,map,x,y); if(window.RegionAmbience)RegionAmbience.render(g,map,x,y); if(window.GalarArt)GalarArt.draw(g,map,x,y); if(window.AlolaArt)AlolaArt.draw(g,map,x,y); if(window.PaldeaArt)PaldeaArt.draw(g,map,x,y); if(window.RegionTerrainDetail)RegionTerrainDetail.draw(g,map,x,y); if(window.RegionInteriorTiles)RegionInteriorTiles.draw(g,map,x,y); if(window.AuthoredRegionArt)AuthoredRegionArt.draw(g,map,x,y); },
         faced: (map, x, y, surfing) => johtoSafari.faced(map, x, y, surfing),
         boulderFell: (def) => {
           // (3F's boulder through the hole: it's on 2F now.)
@@ -14318,7 +14325,7 @@
       else if (ev.type === "waterfall") await waterfall();
       else if (ev.type === "whirlpool") await whirlpool();
       else if (ev.type === "rockclimb") await rockClimb();
-      else if (ev.type === "follower" && ev.look?.sprite===KAMUROCHO.cast.kiryu.look.sprite) await KamurochoStory.talk(say,player.realms);
+      else if (ev.type === "follower" && [KAMUROCHO.cast.kiryu.look.sprite,KAMUROCHO.cast.nishiki.look.sprite].includes(ev.look?.sprite)) await KamurochoStory.talk(say,player.realms);
       else if (ev.type === "follower") {if(SinnohLeisure.active(player))await sinnohStory.run("pt:leisure-amity-companion");else await follower.talk(ev.look?.member);}
       else if (ev.type === "headbutt") await johtoField.headbutt(ev.map, ev.x, ev.y);
       else if (ev.type === "safari-object") await johtoSafari.fieldObject(ev.x, ev.y);

@@ -102,8 +102,12 @@ assert(!UltimaxScreen.roster(p).some(f=>f.key==="kiryu"));
 p.realms.debtCollected=true;
 p.location={...KAMUROCHO.street};
 p.party=Array.from({length:6},()=>Party.create("Eevee",15));
+for(const m of p.party)assert(UltimaxParty.toggle(p,m));
 const restored=Player.load(JSON.parse(Player.serialize(p))).player;
 assert(restored.realms.debtCollected);
+assert.equal(UltimaxScreen.roster(restored).length,7);
+assert(!KamurochoStory.companion(restored,"Kamurocho"));
+restored.realms.metNishiki=true;
 assert.equal(UltimaxScreen.roster(restored).length,8);
 assert.equal(UltimaxScreen.roster(restored)[1].resource,"Heat");
 assert.equal(KamurochoStory.companion(restored,"Serena").sprite,"kmr_kiryu");
@@ -146,6 +150,7 @@ assert(!KamurochoStory.companion(restored,"PalletTown"));
     };
     const lines=[];
     const play=meeting?KamurochoStory.findNishiki:KamurochoStory.collect;
+    let won=false;
     const run=()=>play(player,pages=>{
       assert(hidden);
       for(const page of [].concat(pages)){
@@ -160,9 +165,25 @@ assert(!KamurochoStory.companion(restored,"PalletTown"));
           assert(actors.nishiki&&!actors.kenji&&!actors.yocchan);
           assert(!player.realms.metNishiki);
         }
+        if(page.startsWith("Kenji-kun: Hey"))assert(!actors.kiryu&&!actors.nishiki);
+        if(page.startsWith("Meek Student: Um"))assert(won&&actors.player.x===actors.student.x-1);
         lines.push(page);
       }
+    },foes=>{
+      assert(actors.kiryu&&actors.nishiki);
+      assert(actors.yocchan.x<actors.player.x&&actors.player.x<actors.student.x);
+      assert.deepEqual(foes.map(f=>f.name),["Yocchan","Kenji-kun"]);
+      return won;
     });
+    if(meeting){
+      await run();
+      assert(KamurochoStory.searching(player.realms));
+      assert.deepEqual(Object.keys(actors),["player"]);
+      assert(!KAMUROCHO.inAlley(player.location.x,player.location.y));
+      Object.assign(player.location,{x:tile.x,y:tile.y});
+      lines.length=0;
+      won=true;
+    }
     await run();
     assert(player.realms.debtCollected);
     assert.equal(player.realms.yen,350);
@@ -172,7 +193,7 @@ assert(!KamurochoStory.companion(restored,"PalletTown"));
       assert(!KamurochoStory.searching(player.realms));
       assert.equal(streetAt(player.location.x,player.location.y),"Pink Street");
       assert.match(lines.join(" "),/Yocchan:.*Meek Student:.*Kenji-kun:.*AKIRA NISHIKIYAMA.*Kazama-san.*Pink Street/);
-      assert.equal(lines.length,45);
+      assert(lines.includes("Kiryu and Nishiki joined your party!"));
       const save=Player.create("RED");
       Object.assign(save.realms,player.realms);
       assert(Player.load(JSON.parse(Player.serialize(save))).player.realms.metNishiki);

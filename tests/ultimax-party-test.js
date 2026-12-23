@@ -4,8 +4,15 @@ require("./browser/lib").loadHeadless();
 const p=Player.create("RED"),U=Ultimax,P=UltimaxParty;
 Object.assign(p.realms,{area:"kamurocho",debtCollected:true});
 p.party=[Party.create("Bulbasaur",22)];
-assert.deepEqual(P.roster(p).map(f=>f.lv),[1,1,22]);
+assert.deepEqual(P.roster(p).map(f=>f.lv),[1]);
+assert(P.toggle(p,p.party[0]));
+assert.deepEqual(P.roster(p).map(f=>f.lv),[1,22]);
+assert.deepEqual(P.roster(p,{rescue:true}).map(f=>f.lv),[1,1,1,22]);
+
 p.party=Array.from({length:6},()=>Party.create("Bulbasaur",5));
+for(const m of p.party)assert(P.toggle(p,m));
+p.realms.metNishiki=true;
+assert.equal(P.capacity(p.realms),5);
 const team=P.roster(p),before=p.party.map(m=>m.exp);
 assert.equal(team.length,8);
 const foes=[U.yakuza("Thug",6,"thug")];
@@ -28,16 +35,24 @@ for(const i of [3,1,2,0]){
 assert.equal(U.vacancy(battle),-1);
 const loot=P.award(p,team,foes);
 assert.equal(loot.exp,50);
-assert.deepEqual(p.party.map((m,i)=>m.exp-before[i]),Array(6).fill(50));
+assert.deepEqual(p.party.map((m,i)=>m.exp-before[i]),[50,50,50,50,50,0]);
 p.realms=Realms.load(JSON.parse(JSON.stringify(p.realms)));
-assert.deepEqual(P.roster(p).slice(0,2).map(f=>f.lv),[2,2]);
+assert.deepEqual(P.roster(p).slice(0,3).map(f=>f.lv),[2,2,2]);
 console.log("Independent levels, shared EXP, save reload and multiple reserve choices passed.");
+
+p.realms.nishikiLeft=true;
+p.realms=Realms.load(p.realms);
+assert.deepEqual(P.roster(p).slice(0,2).map(f=>f.key),["player","kiryu"]);
+assert.equal(P.roster(p).at(-1).record,p.party[5]);
+assert.equal(P.roster(p).length,8);
+assert.equal(p.realms.ultimaxExp.nishiki,50);
 
 const guest=Player.create("RED"),K=KamurochoStreets;
 guest.race="majin";
-Object.assign(guest.realms,{area:"kamurocho",debtCollected:true,yen:50000,
+Object.assign(guest.realms,{area:"kamurocho",debtCollected:true,metNishiki:true,nishikiLeft:true,yen:50000,
   ultimaxExp:{player:11550,kiryu:11550}});
 guest.party=["Wartortle","Pikachu","Bulbasaur","Charizard"].map(s=>Party.create(s,22));
+for(const m of guest.party)assert(P.toggle(guest,m));
 const native=JSON.stringify(guest.party);
 const lineup=P.roster(guest);
 assert.equal(lineup[0].maxHp,189);
@@ -111,3 +126,29 @@ for(const f of wiped)f.hp=0;
 P.saveVitals(copied.realms,wiped);
 assert.deepEqual(P.roster(copied).map(f=>f.hp),[1,0,0,0,0,0]);
 console.log("Ability replacement, native moves and defeat recovery passed.");
+
+const pc=Player.create("RED");
+pc.realms.area="hub";
+pc.party=[Party.create("Squirtle",10),Party.create("Abra",10)];
+pc.boxes[7][4]=Party.create("Pikachu",8);
+const pikachu=pc.boxes[7][4];
+assert(!P.toggle(pc,Party.create("Mew",10)));
+assert(P.toggle(pc,pikachu));
+assert.equal(P.roster(pc)[1].record,pikachu);
+const fighter=P.roster(pc)[1];
+fighter.hp-=4;
+P.saveVitals(pc.realms,[fighter]);
+assert(P.toggle(pc,pikachu));
+assert.equal(P.roster(pc).length,1);
+assert(P.toggle(pc,pikachu));
+assert.equal(Player.withdraw(pc,7,4),null);
+assert.equal(P.roster(pc)[1].hp,fighter.hp);
+assert.equal(P.roster(pc)[1].record,pc.party[2]);
+assert.equal(Player.deposit(pc,2,4,9),null);
+assert.equal(P.roster(pc)[1].record,pc.boxes[4][9]);
+const reloaded=Player.load(JSON.parse(Player.serialize(pc))).player;
+assert.equal(P.roster(reloaded)[1].record,reloaded.boxes[4][9]);
+reloaded.boxes[4][9]=null;
+assert.equal(P.roster(reloaded).length,1);
+assert.deepEqual(Realms.load({ultimaxPokemon:[12,12,null,{},-1,0,2**32]}).ultimaxPokemon,[12,0]);
+console.log("Opt-in PC, boxed records, withdrawal, re-deposit, release and saved vitals passed.");

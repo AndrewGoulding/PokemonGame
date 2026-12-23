@@ -111,18 +111,18 @@ window.KamurochoStory=(()=>{
       await say("Kiryu: What an asshole… Waste of my time.");
       await move("kiryu","walk_up","emote_exclamation_mark");
       await say(pager);
+      await move("kiryu",...steps(3,"down"),...steps(7,"right"));
       player.realms.debtCollected=true;
     });
     await move("player","walk_right");
   }
-  async function findNishiki(player,say){
+  async function findNishiki(player,say,fight){
     if(player.location.map!=="Kamurocho"||!searching(player.realms))return;
     const {x,y}=Overworld.position();
     if(!KAMUROCHO.inAlley(x,y))return;
     const {cast}=KAMUROCHO;
     await stage(async(add,remove)=>{
       await move("player",...steps(58-y,"down"),"face_right");
-      add("kiryu",58,57,"right",cast.kiryu.look);
       add("student",62,57,"left",local("boy"));
       add("yocchan",61,57,"right",{...local("kmr_grunt_purple"),profileRight:true});
       add("kenji",62,56,"left",{...local("kmr_biker"),profileRight:true});
@@ -130,36 +130,52 @@ window.KamurochoStory=(()=>{
         "Meek Student: B-But you won’t! Please, just leave me alone.",
         "Yocchan: Quit your whining, nerd! Just fork over your wallet!"]);
       await move("student","lock_facing_direction","walk_fast_right","unlock_facing_direction","emote_exclamation_mark");
-      await say(["Meek Student: Please… Somebody help me!",
-        "Kiryu: (Running shakedowns on our turf? Somebody needs to set them straight before they try anything really stupid.)"]);
-      await move("kiryu","walk_right");
-      await move("kenji","face_left");
+      await say("Meek Student: Please… Somebody help me!");
+
+      // Step between the student and Yocchan before either ally intervenes.
+      await move("player",...steps(3,"fast_right"));
+      await move("kenji","face_down");
       await say("Kenji-kun: Hey, somebody’s coming.");
-      await move("yocchan","face_left");
-      await say(["Yocchan: What do you want? This ain’t a show!",
-        "Kenji-kun: Wait, are you sure he’s not yakuza?",
-        "Yocchan: So what if he is? He’s our age. If he’s yakuza, he’s probably just an errand boy."]);
-      await move("kiryu","walk_right");
-      await say(["Kiryu: You guys new in town?",
+      await move("yocchan","face_down");
+      await say("Yocchan: What do you want? This ain’t a show!");
+      await move("player","walk_right","walk_up","face_left");
+      await move("yocchan","face_right","emote_exclamation_mark");
+      add("kiryu",56,57,"right",cast.kiryu.look);
+      add("nishiki",55,57,"right",cast.nishiki.look);
+      await Overworld.act([
+        {who:"kiryu",moves:["walk_right","emote_exclamation_mark"]},
+        {who:"nishiki",moves:["walk_right","face_right"]}
+      ]);
+      await say("Kiryu: (Running shakedowns on our turf? Somebody needs to set them straight before they try anything really stupid.)");
+      await Overworld.act([
+        {who:"kiryu",moves:steps(3,"fast_right")},
+        {who:"nishiki",moves:steps(3,"fast_right")},
+        {who:"kenji",moves:["face_left"]},
+        {who:"yocchan",moves:["face_left"]}
+      ]);
+      await say(["Kenji-kun: Wait, are you sure he’s not yakuza?",
+        "Yocchan: So what if he is? He’s our age. If he’s yakuza, he’s probably just an errand boy.",
+        "Kiryu: You guys new in town?",
         "Yocchan: And what if we are?",
         "Kiryu: My family runs this part of Kamurocho. If you were regulars, you’d know better than to do anything stupid here.",
         "Yocchan: Excuse you!? Where’s a piece of yakuza trash get off lecturing us!?"]);
-
-      // Resolve the confrontation on the map, without taking battle input.
-      await Overworld.act([
-        {who:"yocchan",moves:["lock_facing_direction","walk_faster_right","unlock_facing_direction","emote_double_excl_mark"]},
-        {who:"kiryu",moves:["walk_fast_right"]},
-        {who:"kenji",moves:["emote_exclamation_mark"]}
-      ]);
+      const foes=[Ultimax.yakuza("Yocchan",1,"grunt_purple"),Ultimax.yakuza("Kenji-kun",1,"biker")];
+      if(!await fight(foes)){
+        await move("player","walk_down",...steps(5,"fast_left"),"face_right");
+        return;
+      }
       await Overworld.act([
         {who:"kenji",moves:[...steps(4,"fast_right"),...steps(6,"fast_up")]},
-        {who:"yocchan",moves:["delay_16","walk_fast_up",...steps(3,"fast_right"),...steps(6,"fast_up")]}
+        {who:"yocchan",moves:["delay_16","walk_fast_up",...steps(4,"fast_right"),...steps(6,"fast_up")]}
       ]);
       remove("kenji");remove("yocchan");
+      await move("player","face_right");
+      await say("Meek Student: Um… Thank you very much!");
+      await move("student","walk_up","face_down");
+      await move("player","walk_down",...steps(4,"left"),"face_right");
+      await move("kiryu","walk_right","face_left");
+      await move("nishiki","walk_right");
       await say("???: Well, well… I see it’s still all or nothing with you.");
-      await move("kiryu","face_left");
-      add("nishiki",54,57,"right",cast.nishiki.look);
-      await move("nishiki",...steps(6,"right"));
       await say(["Kiryu: Nishiki.",
         "Nishikiyama: You kept me waiting so long I was beginning to think I’d been stood up.",
         "AKIRA NISHIKIYAMA of the Dojima Family.",
@@ -168,13 +184,9 @@ window.KamurochoStory=(()=>{
         "Kiryu: I’m not interested.",
         "Nishikiyama: Uptight’s what you are. Let’s get to the drinking then. We’re going all night tonight, right?",
         "Kiryu: Sure."]);
-      await move("student","walk_left");
-      await say("Meek Student: Um… Thank you very much!");
-      await move("kiryu","face_right");
-      await say(["Nishikiyama: Huh?",
-        "Meek Student: Er, no, I mean… I wanted to say… Thanks for, uh, coming…",
+      await say(["Meek Student: Er, no, I mean… I wanted to say… Thanks for, uh, coming…",
         "Kiryu: Let’s go, Nishiki."]);
-      await move("student","walk_up","face_down");
+      await say("Kiryu and Nishiki joined your party!");
       await Overworld.act([
         {who:"kiryu",moves:[...steps(4,"right"),"face_left"]},
         {who:"nishiki",moves:steps(4,"right")},
@@ -212,13 +224,13 @@ window.KamurochoStory=(()=>{
       ]);
       player.realms.metNishiki=true;
     });
-    await move("player","walk_down");
+    if(player.realms.metNishiki)await move("player","walk_down","walk_down");
   }
   function companion(player,map){
-    return player.realms.debtCollected && WORLD_MAPS[map]?.realm==="kamurocho" ? KAMUROCHO.cast.kiryu.look : null;
+    return player.realms.metNishiki && WORLD_MAPS[map]?.realm==="kamurocho" ? KAMUROCHO.cast.kiryu.look : null;
   }
   function talk(say,r){
-    return say(searching(r)?"Find Nishikiyama\nCheck the red marker on the map.":"Pink Street");
+    return say(searching(r)?"Help the student\nCheck the red marker on the map.":"Pink Street");
   }
   return {collect,companion,talk,searching,findNishiki};
 })();
