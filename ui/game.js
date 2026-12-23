@@ -3605,6 +3605,30 @@
     return persist();
   }
 
+  async function orchidPalace(){
+    const G=KamurochoGames,r=player.realms;
+    const fee=G.fees.mahjong.toLocaleString("en-US");
+    if(r.yen<G.fees.mahjong)return say("You need ¥"+fee+" to play Riichi Mahjong.");
+    if(!await confirm("Play an East round for ¥"+fee+"?\nStart with 25,000 points."))return;
+    await say(["Leave between hands to collect\n¥1 for every "+G.pointsPerYen+" points.",
+      "SELECT lets you quit mid-hand,\nbut you forfeit your buy-in."]);
+    const game=Mahjong.create({names:[player.name,"Mori","Arai","Endo"],points:G.mahjongPoints});
+    const portrait=player.body?CharacterArt.portrait(player).toDataURL():
+      await CharacterStyle.url("assets/sprites/trainers/front/player_character.png",player);
+    const portraits=[portrait,...["grunt_white","biker","grunt_purple"].map(id=>"assets/kamurocho/people/"+id+".png")];
+    if(!G.pay(r,"mahjong"))return;
+    clearMenu();Screen.say("");show("scene");
+    let points;
+    try{
+      points=await MahjongScreen.run(scene,game,{portraits});
+    }finally{
+      scene.replaceChildren();show("world");await Overworld.resume();
+    }
+    const paid=G.cashOutMahjong(r,points);
+    await say(points==null?"You forfeited your buy-in.":points.toLocaleString("en-US")+" points. You cashed out ¥"+paid.toLocaleString("en-US")+".");
+    return persist();
+  }
+
   async function realmEvent(script, ev) {
     if (script==="enter:RD_07") return kameVisit();
     const r = player.realms;
@@ -3623,6 +3647,7 @@
     }
     if (script === "Kamurocho_Play") {
       const venue=KAMUROCHO.venues[player.location.map];
+      if(venue.activity==="mahjong")return orchidPalace();
       if(ev.person?.text)await say(ev.person.text);
       clearMenu();Screen.say("");
       const rhythm=["karaoke","disco"].includes(venue.activity);
@@ -3748,44 +3773,85 @@
   async function kamurochoMap() {
     const city=WORLD_MAPS.Kamurocho;
     const loc=player.location.map===city.name ? player.location : KAMUROCHO.venues[player.location.map]?.outside || KAMUROCHO.street;
-    const places=KAMUROCHO.names.slice(1).map(name=>city.signs.find(s=>s.text===name));
-    const exit=city.signs.find(s=>s.script==="Kamurocho_Manhole");
-    places.unshift({...exit,text:"Sewer entrance"});
-    const distance=p=>Math.abs(p.x-loc.x)+Math.abs(p.y-loc.y);
-    let at=places.reduce((best,p,i)=>distance(p)<distance(places[best])?i:best,0);
+    const {landmarks,landmarkAt,streetAt}=KAMUROCHO;
     clearMenu();
     Screen.say("");
     show("scene");
-    scene.innerHTML='<div class="town-map km-map"><canvas width="300" height="320"></canvas>'+
+    scene.innerHTML='<div class="town-map km-map"><canvas aria-label="Kamurocho street map"></canvas>'+
       '<div><strong>KAMUROCHO</strong><span>1988</span><p></p><small>● You are here</small>'+
-      '<footer>↑ ↓ Choose<br>B Back</footer></div></div>';
-    const g=scene.querySelector("canvas").getContext("2d");
-    const draw=()=>{
-      g.fillStyle="#131729";g.fillRect(0,0,300,320);
-      city.collision.forEach((blocked,i)=>{
-        const x=i%city.width,y=Math.floor(i/city.width);
-        if(!blocked){
-          g.fillStyle=y<29&&x>=44?"#416d60":"#79839a";
-          g.fillRect(x*3,y*3,3,3);
-        }
-      });
-      function mark(p,r,color){
-        g.fillStyle=color;
-        g.fillRect(p.x*3+1-r,p.y*3+1-r,r*2+1,r*2+1);
-      }
-      for(const p of places)mark(p,2,"#ffbb69");
-      const p=places[at];
-      mark(p,9,"#ff456b");mark(p,6,"#131729");mark(p,3,"#fff1c7");
-      mark(loc,4,"#12182a");mark(loc,3,"#5bffff");
-      scene.querySelector("p").textContent=p.text;
-    };
-    draw();
-    await GbaMenus.keys(k=>{
-      if(k==="b"||k==="start"||k==="a")return -1;
-      if(!World.DIRS[k])return;
-      at=(at+places.length+(k==="up"||k==="left"?-1:1))%places.length;
-      sfx("se_select");draw();
+      '<footer>D-pad Move<br>A Center<br>B Back</footer></div></div>';
+    const canvas=scene.querySelector("canvas"),label=scene.querySelector("p");
+    const scale=3,base=document.createElement("canvas");
+    canvas.width=base.width=city.width*scale;
+    canvas.height=base.height=city.height*scale;
+    const g=canvas.getContext("2d"),bg=base.getContext("2d");
+    bg.fillStyle="#131729";bg.fillRect(0,0,base.width,base.height);
+    city.collision.forEach((blocked,i)=>{
+      if(blocked)return;
+      const x=i%city.width,y=Math.floor(i/city.width);
+      bg.fillStyle=streetAt(x,y)==="West Park"?"#416d60":"#79839a";
+      bg.fillRect(x*scale,y*scale,scale,scale);
     });
+    function footprint(ctx,b,color){
+      ctx.fillStyle=color;
+      ctx.fillRect(b.left*scale,b.top*scale,(b.right-b.left+1)*scale,(b.bottom-b.top+1)*scale);
+    }
+    for(const p of landmarks)if(p.bounds)footprint(bg,p.bounds,"#303652");
+    function mark(p,r,color){
+      g.fillStyle=color;
+      g.fillRect(p.x*scale+1-r,p.y*scale+1-r,r*2+1,r*2+1);
+    }
+    let x,y;
+    function inspect(tx,ty){
+      const nx=Math.max(0,Math.min(city.width-1,tx)),ny=Math.max(0,Math.min(city.height-1,ty));
+      if(nx===x&&ny===y)return;
+      x=nx;y=ny;
+      const place=landmarkAt(x,y);
+      label.textContent=place?.name||streetAt(x,y)||"Kamurocho";
+      g.drawImage(base,0,0);
+      if(place?.bounds)footprint(g,place.bounds,"#963956");
+      for(const p of landmarks)mark(p,2,"#ffbb69");
+      if(place)mark(place,3,"#fff1c7");
+      mark(loc,4,"#12182a");mark(loc,3,"#5bffff");
+      // A hollow reticle keeps the player and door markers visible underneath.
+      const cx=x*scale+1,cy=y*scale+1;
+      for(const [width,color] of [[4,"#131729"],[2,"#ff5278"]]){
+        g.lineWidth=width;g.strokeStyle=color;g.strokeRect(cx-7,cy-7,14,14);
+      }
+      if(x!==loc.x||y!==loc.y)mark({x,y},1,"#fff1c7");
+    }
+    inspect(loc.x,loc.y);
+    const point=e=>{
+      const rect=canvas.getBoundingClientRect();
+      inspect(Math.floor((e.clientX-rect.left)*city.width/rect.width),
+        Math.floor((e.clientY-rect.top)*city.height/rect.height));
+    };
+    canvas.onpointerdown=canvas.onpointermove=point;
+    // Use the same repeat speed on a keyboard and the on-screen D-pad.
+    let timer,held;
+    function stop(){clearTimeout(timer);held=null;}
+    const release=e=>{if(e.key===held)stop();};
+    document.addEventListener("keyup",release,true);
+    window.addEventListener("blur",stop);
+    try{
+      await GbaMenus.keys((k,e)=>{
+        if(k==="b"||k==="start")return -1;
+        if(e.repeat)return;
+        stop();
+        if(k==="a"){inspect(loc.x,loc.y);return;}
+        if(!World.DIRS[k])return;
+        const [dx,dy]=World.DIRS[k];
+        held=e.key;
+        const move=()=>inspect(x+dx,y+dy);
+        move();
+        timer=setTimeout(function repeat(){move();timer=setTimeout(repeat,32);},180);
+      });
+    }finally{
+      stop();
+      document.removeEventListener("keyup",release,true);
+      window.removeEventListener("blur",stop);
+      canvas.onpointerdown=canvas.onpointermove=null;
+    }
     show("world");await Overworld.resume();
   }
 

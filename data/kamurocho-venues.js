@@ -59,7 +59,7 @@ window.KamurochoVenues=({city,blocks,names,district,serena})=>{
     28:["arcade","SEGA • NAKAMICHI","7941cf","woman_1","Aim for the middle of the toy. We have six different ones to collect."],
     29:["pub","YORONOTAKI","bd5d2a","man","The regulars leave their names on the bottles behind the counter."],
     30:["pawn","EBISU","267a83","clerk","People bring in watches at the end of the month and buy them back on payday."],
-    31:["mahjong","ORCHID PALACE","9b4679","gentleman","We just finished the south round. Time to shuffle the tiles."],
+    31:["mahjong","ORCHID PALACE","9b4679","gentleman","We play East rounds here. Take a seat!"],
     32:["department","DON QUIJOTE","255bc2","clerk","Mind the boxes. A whole shipment came in just before closing."],
     33:["market","POPPO • SHOWA","379763","woman_1","Taxi drivers stop here for coffee before the night shift."],
     34:["grill","TENGOKUKEN","b03f30","chef","We keep the charcoal going all night."],
@@ -82,7 +82,7 @@ window.KamurochoVenues=({city,blocks,names,district,serena})=>{
     if(id===22)continue;
     const [kind,title,accent,sprite,text]=guide[id];
     const layout=plans[kind];
-    const activity=({arcade:"ufo",lanes:"bowling",dance:"disco",karaoke:"karaoke",cages:"batting"})[kind];
+    const activity=({arcade:"ufo",lanes:"bowling",dance:"disco",karaoke:"karaoke",cages:"batting",mahjong:"mahjong"})[kind];
     Object.assign(venue,{kind,title,accent,layout,activity});
     const m=district(inside.map,names[id],15,10,["arcade","dance","karaoke","circuit"].includes(kind)?"mus_game_corner":"mus_celadon");
     m.fixedCamera=true;m.top=false;
@@ -94,7 +94,7 @@ window.KamurochoVenues=({city,blocks,names,district,serena})=>{
     m.people.push({id:1,localId:"HOST_"+id,sprite,width:16,height:32,frames:9,x,y,
       movement:"face_down",rangeX:0,rangeY:0,script:activity?"Kamurocho_Play":"Kamurocho_Read",text,flag:null});
     if(activity)for(const [a,b,w,h,item] of layout){
-      if(!["crane","lane","decks","tv","cage"].includes(item))continue;
+      if(!["crane","lane","decks","tv","cage","tiles"].includes(item))continue;
       for(let j=b;j<b+h;j++)for(let i=a;i<a+w;i++){
         if([-15,15,-1,1].some(d=>!m.collision[j*15+i+d] && j*15+i+d!==y*15+x))
           m.signs.push({x:i,y:j,script:"Kamurocho_Play"});

@@ -59,8 +59,27 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert.deepEqual(await s.eval(()=>window.streetLabels),["Tenkaichi Street","Showa Street","Tenkaichi Street"]);
     await s.press("m");await s.wait(600);await s.shot("kamurocho-yen");await s.press("z");
     await s.page.waitForSelector(".km-map");
-    await s.press("ArrowDown",55);
-    assert.equal(await s.eval(()=>document.querySelector(".km-map p").textContent),"Pocket Circuit Stadium");
+    const label=()=>s.page.locator(".km-map p").textContent();
+    const here=await at();
+    assert.equal(await label(),"Tenkaichi Street");
+    for(const [dir,name] of [["Left","Sewer entrance"],["Right","Tenkaichi Street"],
+      ["Down","Showa Street"],["Up","Tenkaichi Street"]]){
+      await s.press("Arrow"+dir,55);assert.equal(await label(),name);
+    }
+    const canvas=s.page.locator(".km-map canvas"),rect=await canvas.boundingBox();
+    const point=(x,y)=>s.page.mouse.move(rect.x+(x+.5)*rect.width/100,rect.y+(y+.5)*rect.height/107);
+    for(const p of await s.eval(()=>KAMUROCHO.landmarks)){
+      await point(p.x,p.y);assert.equal(await label(),p.name);
+    }
+    await point(12,27);
+    assert.equal(await label(),"Pocket Circuit Stadium");
+    await s.shot("kamurocho-map");
+    await point(24,90);
+    assert.equal(await label(),"Serena");
+    await s.press("ArrowRight",480);
+    assert.notEqual(await label(),"Serena");
+    await s.press("z");assert.equal(await label(),"Tenkaichi Street");
+    assert.deepEqual(await at(),here);
     await s.press("x");await s.wait(500);
     assert(await s.eval(()=>Save.write(Game.player).ok));
     await s.page.reload();await s.boot();

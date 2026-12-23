@@ -52,6 +52,12 @@ In Kamurocho and Duel Monsters, **Trainer Card** shows the local balance in yen 
 
 ### Kamurocho
 
+Open **Map** and move the cursor with the D-pad or arrow keys. Tap for
+one tile or hold to cross town. You can also point or drag on the map.
+The panel names the street, building or landmark under the cursor.
+Gold dots mark entrances and landmarks. The cyan dot stays at your
+position. Press **A** to recenter or **B** to close.
+
 Explore freely until you want to start the story. Open **Map** and find
 **The Empty Lot** in the shopping lanes east of JCC. Enter the dirt plot
 from the east to meet Kiryu during a collection for Toko Credit. After the
@@ -131,7 +137,7 @@ curves, level caps and Shadow Pokémon rules.
 #### Kamurocho minigames
 
 Talk to the host or face the equipment and press **A**. Each start or replay
-costs the displayed fee. Opening a lobby and resuming are free. Use **Start** to pause or resume and **B** to leave. Save normally
+costs the displayed fee. Opening a lobby and resuming are free. In arcade games, use **Start** to pause or resume and **B** to leave. Save normally
 to keep personal bests and your collection of plush toys.
 
 | Venue | Fee | How to play |
@@ -140,6 +146,7 @@ to keep personal bests and your collection of plush toys.
 | Mach Bowl | ¥300 | Use left/right to aim and up/down for hook. Press A to start the power meter and A again to roll. Play ten frames with strike and spare bonuses. |
 | Heroine Karaoke | ¥500 | Choose one of three songs with left/right. Press the indicated direction or A when the note reaches the ring. |
 | Maharaja | ¥500 | Move onto the gold tile with the direction buttons and tap A on the beat as the two squares meet. |
+| Orchid Palace Mahjong | ¥2,500 | Play a Riichi East round with 25,000 points. Use Left and Right to choose a tile and A to discard. Press B between hands to cash out at ¥1 per 10 points. Quitting with Select forfeits the buy-in. |
 | Yoshida Batting Center | ¥200 | Swing with A as each of ten pitches crosses the plate. |
 
 ### Duel Monsters

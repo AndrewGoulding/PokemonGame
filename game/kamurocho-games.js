@@ -206,12 +206,19 @@ window.KamurochoGames=(()=>{
     if(id==="batting")return batting(random);
     return rhythm(id==="disco"?disco:KARAOKE_SONGS.find(song=>song.id===id));
   }
-  const fees={ufo:100,bowling:300,batting:200,karaoke:500,disco:500};
+  const mahjongPoints=25000,pointsPerYen=10;
+  function cashOutMahjong(r,points){
+    if(!Number.isSafeInteger(points)||points<=0)return 0;
+    const paid=Math.min(Realms.MAX_YEN-r.yen,Math.floor(points/pointsPerYen));
+    r.yen+=paid;
+    return paid;
+  }
+  const fees={mahjong:mahjongPoints/pointsPerYen,ufo:100,bowling:300,batting:200,karaoke:500,disco:500};
   function pay(r,kind){
     const fee=fees[kind];
     if(!Number.isInteger(fee)||!(r.yen>=fee))return false;
     r.yen-=fee;
     return true;
   }
-  return {restore,create,tally,prizes,disco,fees,pay};
+  return {restore,create,tally,prizes,disco,fees,pay,mahjongPoints,pointsPerYen,cashOutMahjong};
 })();

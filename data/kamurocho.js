@@ -36,8 +36,9 @@ window.KAMUROCHO = (() => {
     for(let x=left;x<=right;x++)city.collision[index(x,y)]=0;
   }
   // West Park, its south entrance and the northeast taxi rank.
+  const inPark=(x,y)=>y>=3 && x>=115 && x<=159+Math.floor(y/6) && (y<=20 || x>=128 && y<=28);
   for(let y=3;y<=31;y++)for(let x=115;x<=159+Math.floor(y/6);x++)
-    if(y<=20 || (x>=128 && y<=28) || x>=160)city.collision[index(x,y)]=0;
+    if(inPark(x,y) || x>=160)city.collision[index(x,y)]=0;
   const blocks=[];
   function block(x,y,r,b,...shops) {
     blocks.push({x,y,r,b,shops});
@@ -154,7 +155,7 @@ window.KAMUROCHO = (() => {
       if(x<=152 || y>=93)return "Senryo Avenue";
       return "Senryo Alley";
     }
-    if(x>=115 && (y<=20 || x>=128 && y<=28))return "West Park";
+    if(inPark(x,y))return names[4];
     if(x>=128 && y<=31)return "Park Boulevard";
     if(x>=159 && y<=42)return "Park Alley";
     if(y<=33 && x<115)return "Hotel District";
@@ -169,6 +170,24 @@ window.KAMUROCHO = (() => {
     if(x<=138)return "Pink Street";
     if(x<=153)return "Senryo Avenue";
     return "Champion District";
+  }
+
+  // Convert the building survey to the city's zero-based tile coordinates.
+  const landmarks=names.slice(1).map((name,i)=>{
+    const sign=city.signs.find(s=>s.text===name);
+    const block=i+1===39?lot:blocks.find(b=>b.shops.includes(i+1));
+    const bounds=block&&{left:block.x-72,right:block.r-72,top:block.y,bottom:block.b};
+    return {name,x:sign.x,y:sign.y,bounds};
+  });
+  const manhole=city.signs.find(s=>s.script==="Kamurocho_Manhole");
+  landmarks.push({name:"Sewer entrance",x:manhole.x,y:manhole.y});
+  function landmarkAt(x,y){
+    // An entrance sign can sit on the neighbouring building (the Empty Lot).
+    const marker=landmarks.find(p=>p.x===x&&p.y===y);
+    if(marker)return marker;
+    const building=landmarks.find(({bounds:b})=>b&&x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom);
+    if(building)return building;
+    if(inPark(x+72,y))return landmarks[3];
   }
 
   // The first 14 actors use archived sprites from 850f1773.
@@ -187,5 +206,5 @@ window.KAMUROCHO = (() => {
   }
   lounge.people.push({id:1,localId:"SERENA_REINA",...cast.reina.look,x:5,y:4,offsetY:-8,
     movement:"face_down",rangeX:0,rangeY:0,script:"Kamurocho_Read",flag:null,text:lounge.signs[1].text});
-  return {venues,serena,outside,lot,inLot,sewer,street,streetAt,blocks,trees,benches,names,cast};
+  return {landmarks,landmarkAt,venues,serena,outside,lot,inLot,sewer,street,streetAt,blocks,trees,benches,names,cast};
 })();

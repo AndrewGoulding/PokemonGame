@@ -589,9 +589,9 @@
 .scene:has(> .km-map) { background:#131729; padding:0; display:grid; align-items:center; }
 .scene.hidden:has(> .km-map) { display:none; }
 .km-map { display:flex; container-type:size; background:#1f243b; color:#fff1ce; }
-.km-map canvas { width:62.5%; height:100%; image-rendering:pixelated; }
-.km-map > div { min-width:0; overflow-wrap:anywhere; padding:6cqh 3cqh; font-size:7cqh; line-height:1.1; }
+.km-map canvas { flex:0 0 62.5%; width:62.5%; height:100%; image-rendering:pixelated; touch-action:none; cursor:crosshair; }
+.km-map > div { flex:1; min-width:0; overflow-wrap:anywhere; padding:5cqh 3cqh; font-size:7cqh; line-height:1.1; display:flex; flex-direction:column; }
 .km-map strong, .km-map span { display:block; color:#ff7690; }
-.km-map p { font-size:6.4cqh; margin:6cqh 0 2cqh; min-height:32cqh; }
+.km-map p { font-size:6cqh; margin:6cqh 0 2cqh; flex:1; }
 .km-map small { color:#5bffff; }
-.km-map footer { margin-top:6cqh; font-size:6cqh; color:#cbd2e7; }
+.km-map footer { margin-top:5cqh; font-size:5.5cqh; line-height:1.3; color:#cbd2e7; }

@@ -70,7 +70,16 @@ for(const name of KAMUROCHO.names.slice(1))assert(WORLD_MAPS.Kamurocho.signs.som
 assert(Realms.enter(p,"hub"));
 console.log("All Kamurocho maps, saves, walkable tiles and 39 landmarks passed.");
 
-const streetAt=KAMUROCHO.streetAt;
+const {streetAt,landmarks,landmarkAt}=KAMUROCHO;
+assert.equal(landmarks.length,40);
+for(const place of landmarks){
+  assert.equal(landmarkAt(place.x,place.y),place,place.name);
+  if(!place.bounds)continue;
+  const {left,top,right,bottom}=place.bounds;
+  assert.equal(landmarkAt(Math.floor((left+right)/2),Math.floor((top+bottom)/2)),place,place.name);
+}
+for(const [x,y] of [...KAMUROCHO.trees,...KAMUROCHO.benches])assert.equal(landmarkAt(x-72,y)?.name,"West Park");
+assert.equal(landmarkAt(28,100),undefined);
 for(const [x,y,label] of [
   [120,53,"The Empty Lot"],[100,100,"Tenkaichi Street"],[100,89,"Tenkaichi Street"],[100,102,"Showa Street"],
   [116,91,"Nakamichi Street"],[137,88,"Pink Street"],[151,85,"Senryo Avenue"],
@@ -132,3 +141,24 @@ assert(!KamurochoStory.companion(restored,"PalletTown"));
   }
   console.log("All 30 Empty Lot starting positions, both choices and replay guards passed.");
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+// Every Orchid Palace table offers a seat. Yen settles independently of Kanto Coins.
+const palace=KAMUROCHO.venues.KamurochoVenue31;
+assert.equal(palace.activity,"mahjong");
+const tables=palace.layout.filter(t=>t[4]==="tiles");
+assert.equal(tables.length,4);
+for(const [x,y,w,h] of tables)assert(WORLD_MAPS[palace.inside.map].signs.some(s=>
+  s.script==="Kamurocho_Play"&&s.x>=x&&s.x<x+w&&s.y>=y&&s.y<y+h));
+const wallet={yen:2499},games=KamurochoGames;
+assert(!games.pay(wallet,"mahjong"));assert.equal(wallet.yen,2499);
+wallet.yen++;
+assert(games.pay(wallet,"mahjong"));assert.equal(wallet.yen,0);
+assert.equal(games.cashOutMahjong(wallet,null),0);
+assert.equal(games.cashOutMahjong(wallet,-100),0);
+assert.equal(games.cashOutMahjong(wallet,25000),2500);
+assert.equal(games.cashOutMahjong(wallet,32200),3220);
+assert.equal(wallet.yen,5720);
+wallet.yen=Realms.MAX_YEN-1;
+assert.equal(games.cashOutMahjong(wallet,25000),1);
+assert.equal(wallet.yen,Realms.MAX_YEN);
+console.log("Orchid Palace seats and yen settlement passed.");
