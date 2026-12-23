@@ -31,6 +31,18 @@ window.KameScreen = (() => {
       else await CardShop.say("Couldn't complete the trade.");
     }
   }
+  async function dismantleExtras(y) {
+    const {total,earned}=KameGame.dismantleExtras(y);
+    if (!total) return CardShop.say("You have no cards with more\nthan three copies.");
+    const summary=Object.entries(earned).map(([r,n])=>n+" "+RARITY_NAME[r]);
+    await CardShop.say("Keep three copies of each card.\nTrade all extras for one token\neach, matching the card's rarity.");
+    const answer=await CardShop.choose("Dismantle "+total+" extra "+(total===1?"copy?":"copies?"),["Cancel", "Dismantle extras"]);
+    if (answer!==1) return;
+    KameGame.dismantleExtras(y,true);
+    const lines=[];
+    for (let i=0;i<summary.length;i+=2) lines.push(summary.slice(i,i+2).join(", "));
+    await CardShop.say("Tokens received\n"+lines.join("\n"));
+  }
   async function shop(player) {
     const y=player.realms, C=YUGIOH_CARDS.cards;
     DuelClub.prepare(y);
@@ -70,6 +82,9 @@ window.KameScreen = (() => {
         });
         setup();
       } else if (i === 1) {
+        const mode=await CardShop.choose("Dismantle cards", ["Choose individual cards", "Dismantle extras (keep 3)"]);
+        if (mode<0) continue;
+        if (mode===1) { await dismantleExtras(y); continue; }
         await CardShop.say(keeper+": Dismantle the cards you\ndon't need, and you'll get a token\nof the card's rarity for each.");
         await CardShop.say("(SELECT sorts your cards.)");
         CardShop.close();
@@ -113,8 +128,6 @@ window.KameScreen = (() => {
         .concat(PACK_SETS.map((k) => ({ label: S[k].name + " Pack", count: y.packs?.[k] || 0, pack: k })))
         .concat([{label:"Duel Points", count:y.dp}, {label:"Pack Tokens", count:y.packTokens||0}])
         .concat(["c", "r", "s", "u", "x"].map((r) => ({ label: RARITY_NAME[r] + " Tokens", count: (y.tokens || {})[r] || 0, token: r }))),
-      // (a rarity's tokens for one of the next's: 50 Common for a Rare, 15 Rare for a Super Rare, 10 Super Rare for an
-      // Ultra Rare, 5 Ultra Rare for a Secret Rare)
       tokenCost: TOKEN_UP,
       tradeTokens: (r, n) => {
         const next = nextRarity(r);

@@ -353,6 +353,14 @@ one Pack Token. Choose a set with Up or Down, adjust quantities with Left
 or Right, then press A to confirm the basket. Solomon also lets you
 dismantle spare cards and trade rarity tokens for cards from unlocked sets.
 
+Choose Dismantle cards → Dismantle extras (keep 3) to convert all copies
+above three into one matching rarity token each. Confirm the total to run
+it once. New duplicates stay in the Trunk until you dismantle them.
+
+Three tokens of the same rarity buy one card of that rarity. Upgrading to
+the next rarity costs 20 Common, 8 Rare, 5 Super Rare or 3 Ultra Rare tokens.
+One Pack Token costs 20 Common, 3 Rare or 1 Super Rare, Ultra Rare or Secret Rare.
+
 In Start → Trunk, press A and choose Inventory to see your Duelist Level,
 EXP, packs and tokens. Select a pack and choose how many to open. Press
 A to speed up the animation or B to skip to the results. Start shows the

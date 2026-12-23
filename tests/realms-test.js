@@ -216,27 +216,27 @@ club.prepare(r);
 assert.equal(r.decks.length,20);
 assert.equal(club.mainCount(r.decks[0].main),0);
 const shop=KameGame;
-for (const [from,cost] of Object.entries({c:25,r:3,s:1,u:1,x:1})) {
+for (const [from,cost] of Object.entries({c:20,r:3,s:1,u:1,x:1})) {
   const wallet = {area:"duel", tokens:{[from]:cost*2}, dp:300, packTokens:1};
   assert(shop.exchangeTokens(wallet,from,2,true));
   assert.deepEqual(wallet,{area:"duel",tokens:{[from]:0},dp:300,packTokens:3});
 }
-for (const [from,to,cost] of [["c","r",50],["r","s",15],["s","u",10],["u","x",5]]) {
+for (const [from,to,cost] of [["c","r",20],["r","s",8],["s","u",5],["u","x",3]]) {
   const wallet = {area:"duel", tokens:{[from]:cost+1,[to]:1}};
   assert(shop.exchangeTokens(wallet,from,1));
   assert.deepEqual(wallet.tokens,{[from]:1,[to]:2});
 }
 {
-  const wallet = {area:"duel",tokens:{c:49,x:1},packTokens:1};
-  for (const args of [["c",1],["x",1],["c",2,true],["c",0,true],["c",-1,true],["c",0.5,true],["bad",1,true]]) {
+  const wallet = {area:"duel",tokens:{c:39,x:1},packTokens:1};
+  for (const args of [["c",2],["x",1],["c",2,true],["c",0,true],["c",-1,true],["c",0.5,true],["bad",1,true]]) {
     assert(!shop.exchangeTokens(wallet,...args));
   }
   assert(!shop.exchangeTokens({...wallet,area:"hub"},"c",1,true));
-  assert.deepEqual(wallet,{area:"duel",tokens:{c:49,x:1},packTokens:1});
+  assert.deepEqual(wallet,{area:"duel",tokens:{c:39,x:1},packTokens:1});
   assert(shop.exchangeTokens(wallet,"c",1,true));
   const saved = Realms.load(wallet);
   assert.equal(saved.packTokens,2);
-  assert.deepEqual(saved.tokens,{c:24,x:1});
+  assert.deepEqual(saved.tokens,{c:19,x:1});
 }
 const legacyBag={"dark-hole-pack":1,"metal-raiders-pack":2};
 const imported=Realms.load({area:"duel",trunk:{}},legacyBag);
@@ -293,6 +293,35 @@ assert.deepEqual(reload.realms,r);
 const legacy=Player.load({...old,flags:{...old.flags,yugioh:{trunk:r.trunk,decks:r.decks,deckSlot:2}}}).player;
 assert.deepEqual(legacy.realms.decks,r.decks);
 (async()=>{
+  // Drive the shop through cancellation, confirmation and an empty repeat.
+  require("../ui/kame-game");
+  const [a,b,c,d]=Object.keys(YUGIOH_RARITY).filter(id=>YUGIOH_RARITY[id]==="c").map(Number);
+  const rare=Number(Object.keys(YUGIOH_RARITY).find(id=>YUGIOH_RARITY[id]==="r"));
+  const inventory=Realms.load({area:"duel",gotPackTokens:true,tokens:{c:2},
+    trunk:{[a]:6,[b]:3,[c]:2,[d]:4,[rare]:5},decks:[{main:[a,a],side:[a]},{main:[a,a,a]}]});
+  const before=JSON.stringify(inventory);
+  async function visit(answer) {
+    const choices=[1,1,...(answer==null?[]:[answer]),-1], messages=[];
+    global.CardShop={setup(){},say(text){messages.push(text);},choose(question,options){
+      if (question==="Dismantle cards") assert.equal(options[1],"Dismantle extras (keep 3)");
+      if (options[0]==="Cancel") assert.equal(question,"Dismantle 6 extra copies?");
+      assert(choices.length);
+      return choices.shift();
+    }};
+    await KameScreen.shop({realms:inventory,flags:{}});
+    assert.equal(choices.length,0);
+    return messages;
+  }
+  await visit(0);
+  assert.equal(JSON.stringify(inventory),before);
+  await visit(1);
+  assert.deepEqual(inventory.trunk,{[a]:3,[b]:3,[c]:2,[d]:3,[rare]:3});
+  assert.deepEqual(inventory.tokens,{c:6,r:2});
+  assert.deepEqual(Realms.load(inventory).decks,Realms.load(JSON.parse(before)).decks);
+  assert((await visit(null)).some(m=>String(m).includes("no cards")));
+  club.gain(inventory,[a]);
+  assert.equal(inventory.trunk[a],4);
+  assert.deepEqual(inventory.tokens,{c:6,r:2});
   let seed=53;
   const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   for(const foe of club.rivals) {

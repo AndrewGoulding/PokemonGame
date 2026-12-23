@@ -3,7 +3,7 @@ window.KameGame = (() => {
   "use strict";
   const PRICE = 300;
   const PACK_SETS = ["darkhole", "spellbinding", "redeyes", "darkmagician", "trihorned", "blueeyes", "raigeki", "traphole", "necrofear", "skull", "jinzo"],
-    PACK_CARDS = 9, TOKENS_PER_CARD = 3, TOKEN_UP = { c: 50, r: 15, s: 10, u: 5 };
+    PACK_CARDS = 9, TOKENS_PER_CARD = 3, TOKEN_UP = { c: 20, r: 8, s: 5, u: 3 };
   // (the duelist level each pack's sold from: the weaker Spells', Traps' and monsters' from the start; the rest as you
   // rise, the stronger Spells and Traps with Blue-Eyes White Dragon's)
   const PACK_LEVEL = { darkhole: 1, spellbinding: 1, redeyes: 1, darkmagician: 5, trihorned: 10, raigeki: 15, traphole: 15, blueeyes: 20, necrofear: 25, skull: 30, jinzo: 35 };
@@ -15,7 +15,7 @@ window.KameGame = (() => {
   }
   const packsSold = (y) => PACK_SETS.filter((k) => duelistLevel(y).lv >= PACK_LEVEL[k]);
   const RARITY_NAME = { c: "Common", r: "Rare", s: "Super Rare", u: "Ultra Rare", x: "Secret Rare" };
-  const TOKEN_PACK = { c: 25, r: 3, s: 1, u: 1, x: 1 };
+  const TOKEN_PACK = { c: 20, r: 3, s: 1, u: 1, x: 1 };
   const rarities = Object.keys(RARITY_NAME);
   const nextRarity = r => Object.hasOwn(TOKEN_UP, r) ? rarities[rarities.indexOf(r) + 1] : undefined;
   const rarityRank = no => -rarities.indexOf(rarityOf(no));
@@ -90,6 +90,24 @@ window.KameGame = (() => {
     r.packTokens=(r.packTokens||0)+10;
     return true;
   }
+  // Decks share the Trunk and each uses at most three copies across main and side.
+  function dismantleExtras(r, confirm=false) {
+    const extras=[], earned={};
+    let total=0;
+    for (const [no, owned] of Object.entries(r.trunk)) {
+      const rarity=YUGIOH_RARITY[no];
+      if (!Object.hasOwn(RARITY_NAME,rarity) || !count(owned) || owned<=3) continue;
+      extras.push(no);
+      earned[rarity]=(earned[rarity]||0)+owned-3;
+      total+=owned-3;
+    }
+    if (confirm && total) {
+      r.tokens ||= {};
+      for (const no of extras) r.trunk[no]=3;
+      for (const [rarity,n] of Object.entries(earned)) r.tokens[rarity]=(r.tokens[rarity]||0)+n;
+    }
+    return {total,earned};
+  }
   function exchangeTokens(r, from, n, pack=false) {
     const rates = pack ? TOKEN_PACK : TOKEN_UP;
     if (r.area !== "duel" || !Object.hasOwn(rates, from) || !count(n)) return false;
@@ -138,5 +156,5 @@ window.KameGame = (() => {
     return {exp,was,lv,opened:PACK_SETS.filter(k=>PACK_LEVEL[k]>was && PACK_LEVEL[k]<=lv)};
   }
   return {PRICE,PACK_SETS,PACK_CARDS,TOKENS_PER_CARD,TOKEN_UP,duelistLevel,packsSold,
-    TOKEN_PACK,nextRarity,rarityRank,exchangeTokens, RARITY_NAME,rarityOf,packOf,classmate,DUEL_DROP,restore,welcome,buy,open,award};
+    TOKEN_PACK,nextRarity,rarityRank,exchangeTokens, RARITY_NAME,rarityOf,packOf,dismantleExtras,classmate,DUEL_DROP,restore,welcome,buy,open,award};
 })();
