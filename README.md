@@ -367,17 +367,45 @@ A to speed up the animation or B to skip to the results. Start shows the
 highlighted card. Unopened packs stay in the Trunk, separate from the
 Pokémon Bag.
 
-Dark Hole, Spellbinding Circle and Red-Eyes Black Dragon are available at
-Level 1. Dark Magician unlocks at 5, Tri-Horned Dragon at 10, Raigeki and
-Trap Hole at 15, Blue-Eyes White Dragon at 20, Dark Necrofear at 25,
-Summoned Skull at 30 and Jinzo at 35. Duelist Level caps at 99.
+Each of the 24 themed sets contains 82 distinct cards. There are 45 Commons,
+20 Rares, 10 Super Rares, 5 Ultra Rares and 2 Secret Rares per set. Each
+booster draws eight Commons and one Rare or better. Press Start in the
+shop to read the theme or Select to browse the full card list.
+
+| Duelist Level | New packs |
+| --- | --- |
+| 1 | Dark Hole, Spellbinding Circle, Red-Eyes Black Dragon |
+| 5 | Dark Magician |
+| 6 | Insect Queen |
+| 8 | Harpie Lady |
+| 10 | Tri-Horned Dragon |
+| 11 | A Legendary Ocean |
+| 13 | Polymerization |
+| 15 | Raigeki, Trap Hole |
+| 16 | Gate Guardian |
+| 18 | Sanctuary in the Sky |
+| 20 | Blue-Eyes White Dragon |
+| 22 | Toon World |
+| 24 | Vampire Lord |
+| 25 | Dark Necrofear |
+| 27 | Buster Blader |
+| 30 | Summoned Skull |
+| 32 | Necrovalley |
+| 35 | Jinzo |
+| 38 | Exodia |
+| 41 | Chaos Emperor Dragon |
+| 45 | Slifer the Sky Dragon |
+
+Duelist Level caps at 99. Token trades for individual cards unlock with
+the set containing the card. Previously purchased packs keep their names
+and quantities and draw from the new lists.
 
 In the Trunk, the keyboard A and S keys remove and add copies.
 Choose DECKS to switch slots or EXIT to return. Use Save before quitting.
 
 The hub map, card database, sheets, deck editor, duel engine, AI and field
 come from revision `850f1773`. Its database contains 2,165 entries. The
-original availability flags exclude 69 entries from play. The 11 current boosters and token trades
+original availability flags exclude 69 entries from play. The 24 boosters and token trades
 offer 1,968 of the 2,096 enabled cards. They include cards first released
 in the OCG or TCG by September 29, 2004 and later printings of cards from
 the original Duel Monsters anime. Existing collections and decks retain

@@ -1,7 +1,7 @@
 // The original Kame Game menus and Trunk inventory, backed by the realm wallet.
 window.KameScreen = (() => {
   "use strict";
-  const {PRICE, PACK_SETS, PACK_CARDS, TOKEN_UP, TOKENS_PER_CARD, RARITY_NAME,
+  const {PRICE, PACK_CARDS, TOKEN_UP, TOKENS_PER_CARD, RARITY_NAME,
     TOKEN_PACK, nextRarity, rarityRank, rarityOf, packOf, duelistLevel, packsSold} = KameGame;
   function completion(y,key) {
     const set = window.YUGIOH_SETS[key], DM = window.DuelMonsters;
@@ -125,7 +125,7 @@ window.KameScreen = (() => {
     const S = window.YUGIOH_SETS;
     await TrunkScreen.open({ cards: window.YUGIOH_CARDS, trunk: y.trunk, decks: y.decks, slot: y.deckSlot, selectDeck: (i) => { y.deckSlot = i; },
       inventory: () => [(() => { const L = duelistLevel(y); return { label: "Duelist Level " + L.lv, count: L.lv===99 ? "MAX" : L.into + "/" + L.next + " EXP" }; })()]
-        .concat(PACK_SETS.map((k) => ({ label: S[k].name + " Pack", count: y.packs?.[k] || 0, pack: k })))
+        .concat(packsSold(y).map(k => ({ label: S[k].name + " Pack", count: y.packs?.[k] || 0, pack: k })))
         .concat([{label:"Duel Points", count:y.dp}, {label:"Pack Tokens", count:y.packTokens||0}])
         .concat(["c", "r", "s", "u", "x"].map((r) => ({ label: RARITY_NAME[r] + " Tokens", count: (y.tokens || {})[r] || 0, token: r }))),
       tokenCost: TOKEN_UP,

@@ -276,13 +276,13 @@ assert.equal(shop.award(r,{winner:0},true).exp,60);
 assert.equal(shop.award(r,{winner:0}).exp,100);
 r.exp=259;
 assert.deepEqual(shop.award(r,{winner:1}).opened,["darkmagician"]);
-for(const [lv,size] of [[5,4],[10,5],[15,7],[20,8],[25,9],[30,10],[35,11]]) {
+for(const [lv,size] of [[5,4],[6,5],[10,7],[15,11],[20,14],[25,17],[30,19],[35,21],[45,24]]) {
   r.exp=(lv-1)*(50+5*(lv-2));
   assert.equal(shop.duelistLevel(r).lv,lv);
   assert.equal(shop.packsSold(r).length,size);
 }
 assert.equal(shop.duelistLevel({exp:9999999}).lv,99);
-r.dp=3300;
+r.dp=7200;
 for(const key of club.packs) {
   assert(shop.buy(r,[{key,n:1}]));
   const cards=shop.open(r,key,1,()=>.01);

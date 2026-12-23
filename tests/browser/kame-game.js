@@ -4,16 +4,16 @@ const T = require("./lib"), assert = require("node:assert/strict");
   const s = await T.start(p => {
     Realms.enter(p, "hub");
     Realms.enter(p, "duel");
-    Object.assign(p.realms, {gotPackTokens:true, dp:300, tokens:{c:100, x:3}});
+    Object.assign(p.realms, {gotPackTokens:true, dp:300, tokens:{c:60, x:3}});
   }, {map:"RD_07", x:5, y:5, facing:"up"});
   const press = async (...keys) => { for (const k of keys) await s.press(k); };
   const wallet = async () => (await s.player()).realms;
   try {
     await s.boot();
     await press("z", "z", "ArrowUp", "z", "ArrowDown", "z", "z", "ArrowRight", "x");
-    assert.equal((await wallet()).tokens.c, 100);
+    assert.equal((await wallet()).tokens.c, 60);
     await press("z", "z", "z", "x");
-    assert.deepEqual((await wallet()).tokens, {c:50, r:1, x:3});
+    assert.deepEqual((await wallet()).tokens, {c:40, r:1, x:3});
     await press("ArrowUp", "z", "ArrowUp", "z", "z", "ArrowRight");
     await s.shot("token-quantity");
     await press("z", "z", "x");

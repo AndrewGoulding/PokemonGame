@@ -41,12 +41,6 @@
   const TR = (n) => image("assets/yugioh/trunk/" + n + ".png");
   const WHITE = [255, 255, 255], SHADE = [40, 40, 48], YELLOW = [248, 216, 48], ORANGE = [248, 152, 56], GREY = [72, 72, 80];
   const KIND_COLOUR = { normal: "#e8d040", effect: "#e89830", fusion: "#b048b8", ritual: "#5890e8", spell: "#30c070", trap: "#d83890" };
-  // (each set's colours, its pack item's: the pack's panel and its stripes)
-  const PACK_COLOUR = { darkhole: ["#2c2840", "#5c4c80"], spellbinding: ["#782868", "#a85098"], redeyes: ["#c02828", "#e05050"], darkmagician: ["#5030a0", "#7858c8"], trihorned: ["#a83828", "#d06048"], blueeyes: ["#3878d0", "#68a0e8"],
-    necrofear: ["#4a2c68", "#7a58a0"], skull: ["#484048", "#787078"], jinzo: ["#287048", "#50a070"], raigeki: ["#283c78", "#5070b0"], traphole: ["#a01c38", "#c84860"] };
-  // (and the short name on its pack)
-  const PACK_LABEL = { darkhole: "DH", spellbinding: "SBC", redeyes: "REBD", darkmagician: "DM", trihorned: "THD", blueeyes: "BEWD",
-    necrofear: "DNF", skull: "SKULL", jinzo: "JINZO", raigeki: "RGK", traphole: "TH" };
   const RARITY = { c: "Common", r: "Rare", s: "Super Rare", u: "Ultra Rare", x: "Secret Rare" };
   let st = {};
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -75,7 +69,7 @@
   // A pack's picture, as GX frames one: its border (red for the pack you're on), the card's picture in its window,
   // and the set's panel with its name below.
   function pack(g, key, x, y, on, scale) {
-    const set = st.sets[key], col = PACK_COLOUR[key] || ["#38a858", "#58c878"];
+    const set = st.sets[key], col = set.colors;
     const pw = 52, ph = 88;
     const off = pack.c || (pack.c = Object.assign(document.createElement("canvas"), { width: pw, height: ph }));
     const p = off.getContext("2d");
@@ -93,7 +87,7 @@
     const bars = ["#e83030", "#f0d020", "#3050e8"];
     bars.forEach((b, i) => { p.fillStyle = b; p.fillRect(5 + 5 * i, 80, 3, 3); });
     const s = window.GbaMenus.Surface();
-    const label = PACK_LABEL[key] || key.toUpperCase();
+    const label = set.label;
     s.text(label, Math.round(pw / 2 - s.textWidth(label) / 2), 62, WHITE, SHADE);
     p.drawImage(s.canvas(), 0, 0, pw, ph, 0, 0, pw, ph);
     const k = scale || 1;
