@@ -29,9 +29,12 @@ window.KaraokeLibrary=(()=>{
   const files=new Map();
   function audio(name){
     if(files.has(name))return files.get(name).arrayBuffer();
+    return bundledAudio("karaoke/"+bundled.get(name));
+  }
+  function bundledAudio(path){
     return new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="assets/audio/karaoke/"+bundled.get(name)+".js";
+      script.src="assets/audio/"+path+".js";
       script.onload=()=>{
         script.remove();
         try{
@@ -104,8 +107,12 @@ window.KaraokeLibrary=(()=>{
     }
     return Math.abs(ab)<.25*Math.sqrt(aa*bb);
   }
-  async function decode(song){
+  async function decode(song,level){
     const ctx=new OfflineAudioContext(2,1,44100);
+    if(KamurochoGames.disco.includes(song)){
+      const track=await ctx.decodeAudioData(await bundledAudio("disco/"+song.id));
+      return {buffers:[track],chart:KamurochoGames.danceChart(song,level,track.duration)};
+    }
     const buffers=await Promise.all(song.files.map(async name=>
       ctx.decodeAudioData(await audio(name))));
     if(buffers.length===1&&/vocal/i.test(song.files[0])&&!song.id.endsWith("preview")){

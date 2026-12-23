@@ -2,27 +2,6 @@
 window.KamurochoGames=(()=>{
   "use strict";
   const BUTTONS=["a","up","left","right"];
-  function chart(song) {
-    const spb = 60 / song.bpm, notes = [], lines = [];
-    let k = 0;
-    for (const [start, syl] of song.lines) {
-      let b = start;
-      const line = { start: start * spb, words: [] };
-      for (const [text, midi, len] of syl) {
-        const t = b * spb, w = { text, t, end: (b + len) * spb, midi };
-        line.words.push(w);
-        notes.push({ t, midi, len: len * spb });
-        // (a prompt on every syllable sung on the beat; which button, by turns as the tune goes up, down or holds)
-        if (Math.abs(b - Math.round(b)) < 1e-6) w.prompt = { t, button: BUTTONS[(midi + k++ * 3) % 4], hit: null };
-        b += len;
-      }
-      line.end = b * spb;
-      lines.push(line);
-    }
-    const length = song.chords.length * 4 * spb;
-    return { spb, notes, lines, length, prompts: lines.flatMap((l) => l.words.map((w) => w.prompt).filter(Boolean)) };
-  }
-
   // Estimate the pulse from increases in energy in 10 ms windows. Anchor the
   // grid to the strongest recurring attacks and follow nearby drum hits.
   function recordingChart(samples,rate,grid){
@@ -73,21 +52,42 @@ window.KamurochoGames=(()=>{
     return {spb,offset};
   }
 
-  const disco={id:"disco",title:"Mirrorball Express",bpm:112,drums:"dance",
-    // A syncopated lead over the dance beat. The floor chart below uses the downbeats.
-    lines:[4,20,36].flatMap(start=>[
-      [start,[["",69,.75],["",72,.75],["",74,1],["",77,.5],["",74,1]]],
-      [start+4,[["",71,1.5],["",74,.5],["",77,.75],["",76,1]]],
-      [start+8,[["",72,.5],["",76,.5],["",79,1.5],["",81,.5],["",79,1]]],
-      [start+12,[["",77,1.5],["",76,.5],["",72,1],["",69,.5]]]
-    ]),
-    chords:Array.from({length:14},(_,i)=>[[50,"min"],[55,"7"],[48,"maj"],[53,"maj"]][i%4])};
+  // Seconds from the start of each MP3 to a beat, and the end of its danceable section.
+  const disco=[
+    {id:"friday-night",title:"Friday Night",bpm:125.8,offset:.08,end:92},
+    {id:"take-you-home",title:"I Wanna Take You Home",bpm:114,offset:.05,end:99},
+    {id:"queen-of-the-passion",title:"Queen of the Passion",bpm:125.66,offset:.25,end:89},
+    {id:"make-her-mine",title:"I'm Gonna Make Her Mine",bpm:142.62,offset:.23,end:93},
+    {id:"disco-queen",title:"Koi no Disco Queen",bpm:132,offset:.11,end:119}
+  ];
+  const difficulties=["Easy","Normal","Hard"];
+  function danceChart(song,level,length){
+    const spb=60/song.bpm,prompts=[];
+    // Hard alternates two-beat moves with pairs of quick single steps.
+    const pattern=[[4],[2],[2,1,1]][level];
+    let tile=4,beat=4,seed=disco.indexOf(song)+1;
+    while(true){
+      const t=song.offset+beat*spb;
+      if(t>Math.min(song.end,length-.25))break;
+      const choices=[];
+      for(let i=0;i<9;i++){
+        const distance=Math.abs(i%3-tile%3)+Math.abs(Math.floor(i/3)-Math.floor(tile/3));
+        if(distance&&distance<=Math.min(2,beat-(prompts.at(-1)?.beat??0)))choices.push(i);
+      }
+      seed=seed*16807%2147483647;
+      tile=choices[seed%choices.length];
+      prompts.push({t,tile,button:"a",beat});
+      beat+=pattern[(prompts.length-1)%pattern.length];
+    }
+    return {spb,length,prompts,offset:song.offset};
+  }
   const prizes=["Mochi","Pip","Orbit","Peach","Mint","Nova"];
   function restore(raw){
     const best={},shelf={};
     const caps={ufo:3,bowling:300,batting:10,disco:100};
     // Preserve personal bests for retired songs in older saves.
     for(const id of ["nights","champion","blues"])caps[id]=100;
+    for(const song of disco)for(const level of difficulties)caps[song.id+"-"+level]=100;
     for(const song of KARAOKE_RECORDINGS)caps[song.id]=100;
     for(const [id,max] of Object.entries(caps)){
       const n=raw?.best?.[id];
@@ -221,11 +221,8 @@ window.KamurochoGames=(()=>{
     };
     return s;
   }
-  function rhythm(song,c=chart(song)){
-    const dance=song===disco;
-    // Each dance cue is two beats long, with at most two steps between tiles.
-    if(dance)c.prompts=[1,2,5,7,6,3,4,8,5,1,0,4,2,1,3,7,8,4,6,0,2,4,7,5,3,4]
-      .map((tile,i)=>({tile,button:"a",t:(4+2*i)*c.spb}));
+  function rhythm(song,c){
+    const dance=disco.includes(song);
     const s={song,chart:c,score:0,index:0,tile:4,combo:0,longest:0};
     let points=0;
     s.update=(t,k)=>{
@@ -244,6 +241,7 @@ window.KamurochoGames=(()=>{
         }else p.hit=0;
         points+=p.hit;
         s.combo=p.hit?s.combo+1:0;
+        if(dance&&s.combo&&s.combo%10===0)s.feverUntil=p.t+4*c.spb;
         s.longest=Math.max(s.longest,s.combo);
         s.message=["Miss","Good","Perfect!"][p.hit];s.feedback=t;
         s.score=Math.round(50*points/c.prompts.length);s.index++;
@@ -256,7 +254,6 @@ window.KamurochoGames=(()=>{
     if(id==="ufo")return crane(random);
     if(id==="bowling")return bowling();
     if(id==="batting")return batting(random);
-    if(id==="disco")return rhythm(disco);
     throw new Error("Unknown arcade game: "+id);
   }
   const mahjongPoints=25000,pointsPerYen=10;
@@ -273,5 +270,5 @@ window.KamurochoGames=(()=>{
     r.yen-=fee;
     return true;
   }
-  return {restore,create,rhythm,recordingChart,tally,prizes,disco,fees,pay,mahjongPoints,pointsPerYen,cashOutMahjong};
+  return {restore,create,rhythm,recordingChart,tally,prizes,disco,difficulties,danceChart,fees,pay,mahjongPoints,pointsPerYen,cashOutMahjong};
 })();

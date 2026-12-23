@@ -1,52 +1,5 @@
 window.KamurochoArcade=(()=>{
   "use strict";
-  const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  function schedule(out, song, C, t0) {
-    const { ctx, master } = out, nodes = [];
-    const pulse = ctx.createPeriodicWave(...(() => {
-      // (a 25% pulse, the GBA's square channel's)
-      const n = 32, re = new Float32Array(n), im = new Float32Array(n);
-      for (let i = 1; i < n; i++) im[i] = (2 / (i * Math.PI)) * Math.sin(i * Math.PI * 0.25);
-      return [re, im];
-    })());
-    const tone = (type, f, at, dur, vol, glide) => {
-      if(at<ctx.currentTime-.01)return;
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      if (type === "pulse") o.setPeriodicWave(pulse); else o.type = type;
-      o.frequency.setValueAtTime(f, at);
-      if (glide) o.frequency.exponentialRampToValueAtTime(glide, at + dur);
-      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.008);
-      g.gain.setValueAtTime(vol, at + Math.max(0.01, dur - 0.04)); g.gain.linearRampToValueAtTime(0, at + dur);
-      o.connect(g); g.connect(master); o.start(at); o.stop(at + dur + 0.02); nodes.push(o);
-    };
-    const noise = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate);
-    { const d = noise.getChannelData(0); let s = 1; for (let i = 0; i < d.length; i++) { s = (s * 16807) % 2147483647; d[i] = s / 1073741823.5 - 1; } }
-    const hit = (at, dur, vol, hp) => {
-      if(at<ctx.currentTime-.01)return;
-      const src = ctx.createBufferSource(), g = ctx.createGain(), f = ctx.createBiquadFilter();
-      src.buffer = noise; f.type = "highpass"; f.frequency.value = hp;
-      g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.001, at + dur);
-      src.connect(f); f.connect(g); g.connect(master); src.start(at); src.stop(at + dur); nodes.push(src);
-    };
-    const spb = C.spb;
-    // the tune
-    for (const n of C.notes) tone("pulse", hz(n.midi), t0 + n.t, Math.max(0.08, n.len * 0.92), 0.11);
-    // a bar each: the bass on the root, the chord's notes in turn, the drums
-    const Q = { maj: [0, 4, 7], min: [0, 3, 7], "7": [0, 4, 7, 10] };
-    song.chords.forEach(([root, q], bar) => {
-      const at = t0 + bar * 4 * spb, notes = Q[q];
-      for (let b = 0; b < 4; b++) {
-        const bt = at + b * spb;
-        tone("triangle", hz(root - 12 + (song.drums === "shuffle" && b % 2 ? 7 : 0)), bt, spb * 0.8, 0.2);
-        for (let e = 0; e < 2; e++) tone("square", hz(root + 12 + notes[(b * 2 + e) % notes.length]), bt + e * spb / 2, spb * 0.3, 0.025);
-        if (song.drums === "dance") { tone("sine", 140, bt, 0.12, 0.5, 40); hit(bt + spb / 2, 0.04, 0.12, 7000); if (b % 2) hit(bt, 0.12, 0.25, 1500); }
-        else if (song.drums === "shuffle") { if (b % 2 === 0) tone("sine", 120, bt, 0.12, 0.45, 40); else hit(bt, 0.12, 0.22, 1500); hit(bt + spb * 2 / 3, 0.04, 0.1, 7000); }
-        else { if (b === 0) tone("sine", 110, bt, 0.15, 0.4, 40); if (b === 2) hit(bt, 0.15, 0.18, 1500); hit(bt, 0.03, 0.06, 8000); }
-      }
-    });
-    return () => { for (const n of nodes) try { n.stop(); } catch (e) { /* already stopped */ } };
-  }
-
   const games={
     ufo:["UFO CATCHER","A stops the claw left to right,","then front to back. Grab three toys!"],
     bowling:["MACH BOWL","← → aim    ↑ ↓ hook right / left","A starts the meter. A again to bowl."],
@@ -65,7 +18,7 @@ window.KamurochoArcade=(()=>{
     const karaoke=kind==="karaoke";
     if(karaoke)await KaraokeLibrary.load();
     function songbook(){
-      if(!karaoke)return kind==="disco"?[G.disco]:[];
+      if(!karaoke)return kind==="disco"?G.disco:[];
       const local=KaraokeLibrary.available();
       return story?[local.find(song=>song.id==="judgement-kiryu")]:local;
     }
@@ -81,12 +34,14 @@ window.KamurochoArcade=(()=>{
         ctx.drawImage(actor,frame*16,8,16,24,0,0,16,24);
       }
     }
+    let level=1;
+    const scoreKey=song=>kind==="disco"?song.id+"-"+G.difficulties[level]:song?.id||kind;
     let selection=0,phase="lobby",s,id,time=0,origin,frame,out,stop,record;
     const clock=()=>out?out.ctx.currentTime:performance.now()/1000;
     function begin(){
       out=s.song&&GameAudio.output();
       origin=clock()-time;
-      if(out)stop=buffers?KaraokeLibrary.start(out,buffers,time):schedule(out,s.song,s.chart,origin);
+      if(out)stop=KaraokeLibrary.start(out,buffers,time);
       phase="play";
     }
     function pause(){
@@ -126,19 +81,19 @@ window.KamurochoArcade=(()=>{
       const song=songs[selection];
       if(player.realms.yen<fee)return;
       buffers=null;
-      if(song?.files){
+      if(song){
         phase="loading";notice="Preparing the song…";
         try{
-          const recording=await KaraokeLibrary.decode(song);
+          const recording=await KaraokeLibrary.decode(song,level);
           if(closed)return;
           buffers=recording.buffers;
           s=G.rhythm(song,recording.chart);
         }catch{
           phase="lobby";notice="Could not play this recording. Try another MP3.";return;
         }
-      }else s=G.create(song?.id||kind);
+      }else s=G.create(kind);
       if(!story&&!G.pay(player.realms,kind)){phase="lobby";return;}
-      id=song?.id||kind;
+      id=scoreKey(song);
       time=0;record=false;notice="";begin();
       if(document.hidden)pause();
     }
@@ -153,6 +108,10 @@ window.KamurochoArcade=(()=>{
         return;
       }
       if(karaoke&&k==="up"){pickFiles();return;}
+      if(kind==="disco"&&(k==="up"||k==="down")){
+        level=(level+(k==="up"?-1:1)+G.difficulties.length)%G.difficulties.length;
+        notice="";phase="lobby";
+      }
       if(songs.length>1&&(k==="left"||k==="right")){
         notice="";selection=(selection+(k==="left"?-1:1)+songs.length)%songs.length;phase="lobby";
       }
@@ -193,7 +152,7 @@ window.KamurochoArcade=(()=>{
     }
     function lobby(t){
       sky(t);
-      const song=songs[selection],best=records.best[song?.id||kind]??0;
+      const song=songs[selection],best=records.best[scoreKey(song)]??0;
       label(title,120,40,gold,17);
       if(kind==="ufo"){
         G.prizes.forEach((p,i)=>{
@@ -204,7 +163,11 @@ window.KamurochoArcade=(()=>{
       }else{
         const step=Math.floor(t*4)%4;
         g.drawImage(figures[step===3?1:step],104,44,32,48);
-        if(song)label((songs.length>1?"◀   ":"")+song.title+(song.bpm?"  /  "+song.bpm+" BPM":"")+(songs.length>1?"   ▶":""),120,104,aqua,10);
+        if(kind==="disco"){
+          label((selection+1)+" / "+songs.length,51,70,gold,10);
+          label("↑ "+G.difficulties[level]+" ↓",189,70,white,10);
+        }
+        if(song)label((songs.length>1?"◀   ":"")+song.title+(song.bpm?"  /  "+Math.round(song.bpm)+" BPM":"")+(songs.length>1?"   ▶":""),120,104,aqua,10);
         else for(const d of [-1,1])ball(120+d*49,72+4*Math.sin(t*3),12,kind==="batting");
       }
       box(0,110,240,58,violet);box(0,110,240,1,pink);
@@ -336,23 +299,29 @@ window.KamurochoArcade=(()=>{
       g.restore();
     }
     function rhythm(){
-      const c=s.chart,beat=time/c.spb,step=[0,1,2,1][Math.floor(beat*2)%4];
+      const c=s.chart,beat=Math.max(0,time-(c.offset||0))/c.spb,step=[0,1,2,1][Math.floor(beat*2)%4];
       const cue=c.prompts[s.index],feedback=time-s.feedback<.55?s.message:"";
       sky(time);
       if(kind==="disco"){
+        const fever=time<s.feverUntil;
+        if(fever)label("FEVER!",120,29,gold,10);
         for(const side of [0,184])for(let j=0;j<7;j++){
           const bars=2+Math.floor(6*Math.abs(Math.sin(beat*2+j*.8)));
           for(let n=0;n<bars;n++)box(side+5+j*7,148-n*5,5,3,n<5?aqua:pink);
         }
         for(let i=0;i<9;i++){
           const x=60+i%3*40,y=32+Math.floor(i/3)*40;
-          box(x,y,38,38,violet);outline(x,y,38,38,colors[(i+Math.floor(beat))%6]);
+          box(x,y,38,38,fever?colors[(i+Math.floor(beat*2))%6]:violet);outline(x,y,38,38,colors[(i+Math.floor(beat))%6]);
           if(cue?.tile===i){
             const r=13+Math.round(11*clamp((cue.t-time)/(2*c.spb)));
             box(x+6,y+6,26,26,gold);outline(x+19-r,y+19-r,2*r,2*r,white);
             if(s.tile!==i)label("A",x+19,y+24,pink,14);
           }
-          if(s.tile===i)g.drawImage(figures[step],x+7,y+1,24,36);
+          if(s.tile===i){
+            const spin=fever?Math.sin(beat*Math.PI*2):0;
+            g.save();g.translate(x+19,y+19-Math.abs(spin)*4);g.rotate(spin*.35);
+            g.drawImage(figures[step],-12,-18,24,36);g.restore();
+          }
         }
         label("COMBO",30,78,aqua,8);label(s.combo,30,97,white,15);
         label(feedback,210,95,gold,10);

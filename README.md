@@ -226,7 +226,7 @@ to keep personal bests and your collection of plush toys.
 | Both SEGA arcades | ¥100 | Face the claw machine on the right. Tap A to lock the horizontal position, then A to set the depth. Both locations share a six-toy collection. |
 | Mach Bowl | ¥300 | Use left/right to aim and up/down for hook. Press A to start the power meter and A again to roll. Play ten frames with strike and spare bonuses. |
 | Heroine Karaoke | ¥500 | Choose a song with left/right. Press Up to import MP3s. Press the indicated direction or A when the note reaches the ring. |
-| Maharaja | ¥500 | Move onto the gold tile with the direction buttons and tap A on the beat as the two squares meet. |
+| Maharaja | ¥500 | Choose a song with Left/Right and difficulty with Up/Down. Move to the gold tile and tap A on the beat as the squares meet. |
 | Orchid Palace Mahjong | ¥2,500 | Play a Riichi East round with 25,000 points. Use Left and Right to choose a tile and A to discard. Press B between hands to cash out at ¥1 per 10 points. Quitting with Select forfeits the buy-in. |
 | Yoshida Batting Center | ¥200 | Swing with A as each of ten pitches crosses the plate. |
 | Pocket Circuit Stadium | ¥300 | Fit owned parts or use the stock car. Win a three-lap race for ¥1,500. |
@@ -242,6 +242,11 @@ to keep personal bests and your collection of plush toys.
 | Earth Angel | ¥1,000 | Match guests to hostesses for a 12-guest cabaret shift. Switch staff to restore stamina. Four matches in a row double tips. |
 | Sugita Building | ¥1,000 | Buy and improve properties over five days. Move your manager to protect rent from raids. |
 | Dragon & Tiger | ¥1,000 | Hire a scout, choose a destination and time your searches to bring an item back to your inventory. |
+
+**Maharaja Disco** — Choose Friday Night, I Wanna Take You Home, Queen of the
+Passion, I'm Gonna Make Her Mine or Koi no Disco Queen. Easy, Normal and
+Hard keep separate records for each song. Every ten consecutive hits trigger
+four beats of Fever dancing. Keep following the gold tile during Fever.
 
 **Driving Pocket Circuit** — Face the track and press A. In the garage, use
 up/down to select a part category and left/right to fit a part. Press A to

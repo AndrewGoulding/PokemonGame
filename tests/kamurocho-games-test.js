@@ -54,18 +54,33 @@ for(let i=0;i<10;i++){
   bat.update(bat.plate-(i%2)*.25,"a");bat.update(bat.plate+1.1);
 }
 assert(bat.done);assert.equal(bat.score,5);
-const round=create("disco");
-for(const p of round.chart.prompts){
-  const dx=p.tile%3-round.tile%3,dy=Math.floor(p.tile/3)-Math.floor(round.tile/3);
-  assert(Math.abs(dx)+Math.abs(dy)<=2);
-  for(let i=0;i<Math.abs(dx);i++)round.update(p.t-.5,dx>0?"right":"left");
-  for(let i=0;i<Math.abs(dy);i++)round.update(p.t-.3,dy>0?"down":"up");
-  round.update(p.t,p.button);
+const {disco,difficulties,danceChart,rhythm}=KamurochoGames;
+assert.equal(disco.length,5);
+for(const song of disco){
+  let count=0;
+  for(const [level,name] of difficulties.entries()){
+    const chart=danceChart(song,level,song.end+5);
+    assert(chart.prompts.length>count);
+    count=chart.prompts.length;
+    const round=rhythm(song,chart);
+    let last=0;
+    for(const p of chart.prompts){
+      const dx=p.tile%3-round.tile%3,dy=Math.floor(p.tile/3)-Math.floor(round.tile/3);
+      assert(Math.abs(dx)+Math.abs(dy)<=Math.min(2,p.beat-last));
+      last=p.beat;
+      for(let i=0;i<Math.abs(dx);i++)round.update(p.t-.3,dx>0?"right":"left");
+      for(let i=0;i<Math.abs(dy);i++)round.update(p.t-.2,dy>0?"down":"up");
+      round.update(p.t,p.button);
+    }
+    round.update(chart.length);
+    assert(round.done);assert.equal(round.score,100);assert(round.feverUntil>0);
+    const key=song.id+"-"+name;
+    assert.equal(restore({best:{[key]:90}}).best[key],90);
+    const silent=rhythm(song,danceChart(song,level,chart.length));
+    silent.update(chart.length);assert.equal(silent.score,0);assert(silent.done);
+  }
 }
-round.update(round.chart.length);
-assert(round.done);assert.equal(round.score,100);
-const silent=create("disco");silent.update(100);assert.equal(silent.score,0);assert(silent.done);
-
+assert.equal(restore({best:{disco:83}}).best.disco,83);
 for(const id of ["nights","champion","blues"]){
   assert.throws(()=>create(id),/Unknown arcade game/);
   assert.equal(restore({best:{[id]:90}}).best[id],90);
