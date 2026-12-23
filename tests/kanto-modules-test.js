@@ -40,6 +40,16 @@ function fixture(outcome = "won") {
 }
 async function main() {
   let scenarios = 0;
+  for (const side of ["Left", "Right"]) {
+    const f = fixture();
+    await KantoTowns.create(f.env).ssAnneRed(side);
+    const { team } = f.calls[0].foe;
+    assert.deepEqual(team.map(m => m.species), ["Pikachu", "Charmeleon", "Wartortle", "Ivysaur"]);
+    assert(team.every(m => m.level === 24));
+    assert(team[0].moves.some(m => m.name === "Surf"));
+    assert.equal(team[0].teraType, "Water");
+    scenarios++;
+  }
   const leaders = [
     ["brock", "boulder", "gotTM39"], ["misty", "cascade", "gotTM03"],
     ["ltSurge", "thunder", "gotTM34"], ["erika", "rainbow", "gotTM19"],

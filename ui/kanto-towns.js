@@ -887,7 +887,8 @@
       if (side === "Left") await Overworld.act([{ who: "player", moves: env.M("Common_Movement_WalkInPlaceFasterUp") }]);
       await env.say("…");
       // (His Pikachu knows Surf, and Terastallizes into a Water type.)
-      const team = [surfingPikachu(26), Party.create("Charmeleon", 27), Party.create("Wartortle", 27), Party.create("Ivysaur", 27)];
+      const level = 24; // Two below the S.S. Anne cap.
+      const team = [surfingPikachu(level), Party.create("Charmeleon", level), Party.create("Wartortle", level), Party.create("Ivysaur", level)];
       const outcome = await env.battle("trainer", { foe: { name: "Pokémon Trainer Red", team, pic: "red", tera: true }, defeatText: ["…"] });
       if (outcome !== "won") return;
       f.ssAnneRed = true;
