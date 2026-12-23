@@ -1,20 +1,58 @@
-// Browser adaptation of RHH's DexNav row layout, registration and reader.
+// Original panels and field effects based on ghoulslash’s DexNav for RHH (Rom Hacking Hideout).
 // https://github.com/rh-hideout/pokeemerald-expansion/blob/09791b20c122568468be72f64865b2510847aee4/src/dexnav.c
-// Icon coordinates from include/dexnav.h. Panels drawn with the game's menu renderer.
+// https://github.com/rh-hideout/pokeemerald-expansion/pull/4818
 (function () {
   "use strict";
-  const ink=[32,56,72], white=[255,255,248], red=[209,54,60], shadow=[132,36,48];
-  const blue=[24,112,168], green=[56,128,76];
-  // Preserve saved registration IDs while giving Fishing and Land two rows each.
-  const fishing = {group:DexNav.FISHING,label:"FISHING",shade:[150,225,216],edge:[22,117,115],fill:"#c7faf3"};
-  const land = {group:1,label:"LAND",shade:[190,229,155],edge:green,fill:"#dcf5c3"};
-  const rows = [
-    {group:0,label:"SURF",shade:[155,220,244],edge:blue,fill:"#c5edff"},
-    fishing, fishing, land, land
+  const ink=[28,48,73], white=[255,255,248], red=[225,60,67], shadow=[125,32,54];
+  const pale=[205,223,229], yellow=[255,220,85];
+  // The bottom habitat is fishing in this game. Keep the saved group IDs.
+  const habitats=[
+    {group:0,label:"SURF",cols:5,y:2,rows:1,edge:[32,107,175],fill:[144,213,248],light:[202,244,255]},
+    {group:1,label:"LAND",cols:6,y:34,rows:2,edge:[33,124,87],fill:[157,222,131],light:[222,249,172]},
+    {group:DexNav.FISHING,label:"FISHING",cols:5,y:90,rows:2,edge:[19,127,146],fill:[107,212,206],light:[180,247,228]}
   ];
-  const columns = 5;
-  const cellX = col => 16 + 22*col;
-  const cellY = row => 31 + 28*row;
+  const rows=habitats.flatMap(h=>Array(h.rows).fill(h));
+  const typeColors={
+    Water:"#3286dd",Grass:"#469854",Bug:"#829e30",Poison:"#9858b8",Normal:"#888578",
+    Fairy:"#df649f",Flying:"#7784d4",Fire:"#d45239",Ground:"#b57740",Rock:"#a18a4b",
+    Ice:"#3ba9bd",Electric:"#c88b12",Dark:"#554958",Ghost:"#6f5d9d",Fighting:"#b34040",
+    Psychic:"#da4677",Steel:"#657f97",Dragon:"#6455d9"
+  };
+  function plate(s,x,y,w,h,color) {
+    s.fill(x+2,y,w-4,h,color);
+    s.fill(x,y+2,w,h-4,color);
+    s.fill(x+1,y+1,w-2,h-2,color);
+  }
+  function center(s,label,x,y,fg,bg,width) {
+    const w=Math.min(width,s.textWidth(String(label),"small"));
+    text(s,label,x-Math.floor(w/2),y,fg,bg,width);
+  }
+  function habitat(s,h,entries) {
+    const height=h.rows===1?31:55;
+    plate(s,3,h.y,151,height,h.edge);
+    plate(s,5,h.y+2,147,height-4,h.fill);
+    // Alternating bands of wave crests or grass along the habitat floor.
+    for(let x=6;x<147;x+=8){
+      const y=h.y+height-5;
+      s.fill(x,y,4,1,h.light);
+      s.fill(x+4,y-1,3,1,h.light);
+      if(h.group===1)s.fill(x+2,y-2,2,2,h.light);
+    }
+    for(let i=0;i<h.cols*h.rows;i++){
+      const x=slotX(h,i%h.cols),y=slotY(h,Math.floor(i/h.cols));
+      plate(s,x-10,y-8,21,17,h.light);
+      s.fill(x-3,y,7,2,h.fill);
+    }
+    plate(s,5,h.y,46,11,h.edge);
+    center(s,h.label,28,h.y-2,white,ink,44);
+    if(entries.length){
+      const caught=entries.filter(c=>c.caught).length;
+      plate(s,119,h.y,33,11,h.edge);
+      center(s,caught+"/"+entries.length,135,h.y-2,caught===entries.length?yellow:white,ink,32);
+    }
+  }
+  const slotX=(h,col)=>Math.round(78+(col-(h.cols-1)/2)*(h.cols===5?28:24));
+  const slotY=(h,i)=>h.y+19+i*22;
   const icons = new Map();
   function icon(name) {
     if (!icons.has(name)) {
@@ -36,6 +74,12 @@
     g.fillStyle="#253649"; g.fillRect(x-12,y-10,24,21);
     g.fillStyle="#ffd74d";
     g.fillRect(x-11,y-9,22,19);
+    g.fillStyle="#fff3ad";g.fillRect(x-9,y-7,18,15);
+    g.fillStyle="#e83e39";
+    for(const i of [-1,1])for(const j of [-1,1]){
+      g.fillRect(x+i*12,y+j*10,-i*7,-j*2);
+      g.fillRect(x+i*12,y+j*10,-i*2,-j*6);
+    }
   }
   function search(p,entry,water) {
     if (entry.group === DexNav.FISHING) {
@@ -53,13 +97,13 @@
   async function open(canvas,p,blocked) {
     const mode=Overworld.avatar(), state=DexNav.session(p);
     const cells=[];
-    for (const [group,list] of [[0,DexNav.scan(p,true)], [DexNav.FISHING,DexNav.fishing(p)],
-      [1,DexNav.scan(p,false)]]) {
+    for (const [group,list] of [[0,DexNav.scan(p,true)], [1,DexNav.scan(p,false)],
+      [DexNav.FISHING,DexNav.fishing(p)]]) {
       const first=rows.findIndex(r=>r.group===group);
-      const size=columns*rows.filter(r=>r.group===group).length;
+      const h=rows[first],columns=h.cols,size=columns*h.rows;
       list.forEach((entry,i)=>{
         const row=first+Math.floor((i%size)/columns), col=i%columns;
-        cells.push({...entry,group,row,col,page:Math.floor(i/size),x:cellX(col),y:cellY(row)});
+        cells.push({...entry,group,row,col,page:Math.floor(i/size),x:slotX(h,col),y:slotY(h,row-first)});
       });
     }
     const pages=1+Math.max(0,...cells.map(c=>c.page));
@@ -75,70 +119,71 @@
       const s=GbaMenus.Surface(), page=current?.page || 0;
       const registered=p.flags.dexNavRegistered;
       const title=String(World.map(p.location.map).title || p.location.map).split(" · ")[0];
-      const header=GbaMenus.Surface();
+      const header=GbaMenus.Surface(32);
       header.fill(0,0,240,32,shadow);
-      header.fill(0,2,240,28,red);
-      header.text("DexNav",8,8,white,shadow);
-      const action=current?.required ? "Fish Lv "+current.required : current?.group===DexNav.FISHING ? "A Fish" : "A Search";
-      text(header,notice || (state.target ? "A Cancel   B Return" : action+"   R Register   B Exit"),69,9,white,shadow,166);
+      header.fill(0,1,240,28,red);
+      header.fill(0,2,240,2,[255,130,117]);
+      for(let i=0;i<13;i++)header.fill(93-i,5+i,4,2,shadow);
+      plate(header,6,6,20,20,shadow);
+      plate(header,8,8,16,16,ink);
+      plate(header,10,10,12,12,[53,181,194]);
+      header.fill(12,11,5,3,white);
+      header.fill(17,17,3,3,[128,247,245]);
+      header.text("DexNav",31,8,white,shadow);
+      text(header,title,103,9,white,shadow,pages>1?100:132);
+      if(pages>1)text(header,(page+1)+"/"+pages,209,9,yellow,shadow,30);
       const banner=header.canvas();
-      canvas.bandPaint=g=>g.drawImage(banner,0,0,240,32,0,0,240,32);
-      s.fill(0,0,240,160,shadow);
-      s.fill(0,0,240,16,red);
-      text(s,registered ? "R  "+registered.species : "R  TO REGISTER",6,1,white,shadow,116);
-      text(s,(pages>1 ? (page+1)+"/"+pages+"  " : "")+title,125,1,white,shadow,110);
-      for (const [i,r] of rows.entries()) {
-        const y=cellY(i)-14, height=28;
-        s.fill(3,y,155,height,r.edge);
-        s.fill(5,y+1,151,height-2,r.shade);
-        for(let col=0;col<columns;col++){
-          const x=cellX(col);
-          s.fill(x-10,cellY(i)-8,20,17,r.edge);
-          s.fill(x-9,cellY(i)-7,18,15,r.shade);
-          s.fill(x-4,cellY(i),8,2,r.edge);
-        }
+      canvas.bandPaint=g=>g.drawImage(banner,0,0);
+      s.fill(0,0,240,160,ink);
+      for(const h of habitats)habitat(s,h,cells.filter(c=>c.group===h.group));
+      const known=current?.seen,dex=known&&DEX[current.species];
+      const slots=current?.slots||[];
+      const range=known&&slots.length ? [Math.min(...slots.map(a=>a.min)),Math.max(...slots.map(a=>a.max))] : null;
+      const levels=range ? "Lv "+[...new Set(range)].join("-") : current?.required?"Fish Lv "+current.required:"-----";
+      plate(s,156,2,81,143,shadow);
+      plate(s,157,3,79,141,red);
+      function panel(y,heading,value) {
+        center(s,heading,196,y,white,shadow,76);
+        plate(s,159,y+14,75,15,white);
+        center(s,value,196,y+14,ink,pale,73);
       }
-      const visible=cells.filter(c=>c.page===page);
-      const known=current?.seen, dex=known && DEX[current.species];
-      const panel=(y,heading,value)=>{
-        s.fill(160,y,78,15,red);
-        text(s,heading,164,y,white,shadow,71);
-        s.fill(160,y+15,78,19,white);
-        text(s,value,164,y+17,ink,[208,215,220],70);
-      };
-      s.fill(160,18,78,34,white);
-      panel(53,"SEARCH LEVEL",known ? DexNav.level(p,current.species) : "--------");
-      panel(88,"HIDDEN ABILITY",current?.caught ? dex?.hiddenAbility || "None" : known ? "Catch first!" : "--------");
-      panel(123,"CHAIN",state.chain);
+      plate(s,159,5,75,43,white);
+      center(s,known?current.species:"?????",196,5,ink,pale,74);
+      center(s,levels,196,33,ink,pale,74);
+      panel(48,"SEARCH LEVEL",known?DexNav.level(p,current.species):"---");
+      panel(79,"HIDDEN ABILITY",current?.caught?dex?.hiddenAbility||"None":known?"Catch first!":"---");
+      panel(110,"CHAIN",state.chain);
+      const action=current?.group===DexNav.FISHING?"A Fish":"A Search";
+      text(s,notice||(state.target?"A Cancel    B Return":action+"   R Register   B Exit"),5,145,white,ink,notice?230:153);
+      if(!notice&&registered)text(s,"R "+registered.species,161,145,yellow,ink,77);
       s.show(canvas);
       const g=canvas.getContext("2d");
       g.save();
       g.setTransform(canvas.width/240,0,0,canvas.height/160,0,0);
       g.imageSmoothingEnabled=false;
       g.font="bold 8px sans-serif"; g.textAlign="center"; g.textBaseline="middle";
-      function tag(str,x,y,w,color) {
-        g.fillStyle=color; g.fillRect(x,y,w,10);
-        g.fillStyle="#fff"; g.fillText(str,x+w/2,y+5,w-2);
+      const types=known?dex.types:["???"];
+      types.forEach((type,i)=>{
+        const x=types.length===1?196:178+36*i;
+        g.fillStyle=typeColors[type]||"#516989";g.fillRect(x-17,20,35,12);
+        g.fillStyle="#fff";g.fillText(type,x,26,33);
+      });
+      if(!cells.length){
+        g.fillStyle="#203449";g.fillRect(37,61,82,16);
+        g.fillStyle="#fff";g.fillText("NO SIGNAL",78,69);
       }
-      rows.forEach((r,i)=>tag(r.label,116,cellY(i)-5,40,"rgb("+r.edge.join(",")+")"));
-      tag(known ? dex.types.join("/") : "???",162,34,74,"#425875");
-      g.fillStyle="#21354a";g.font="bold 10px sans-serif";
-      g.fillText(known ? current.species : "--------",199,26,74);
-      if (!cells.length) tag("NO SIGNAL",51,81,60,"#287545");
-      for (const c of visible) {
+      for (const c of cells.filter(c=>c.page===page)) {
         const {x,y}=c, img=icon(c.species);
-        g.fillStyle=rows[c.row].fill;
-        g.fillRect(x-10,y-8,20,17);
-        if (c===current) cursor(g,x,y);
+        if(c===current)cursor(g,x,y);
         if (img.naturalWidth) {
           g.filter=c.seen ? "none" : "brightness(0)";
-          g.drawImage(img,0,0,32,32,x-14,y-16,28,28);
+          g.drawImage(img,0,0,32,32,x-13,y-15,26,26);
           g.filter="none";
         }
         if (c.caught) {
-          g.fillStyle="#253649";g.fillRect(x+4,y+4,7,7);
-          g.fillStyle="#db3941";g.fillRect(x+5,y+5,5,2);
-          g.fillStyle="#fff";g.fillRect(x+5,y+8,5,2);
+          g.fillStyle="#253649";g.fillRect(x+4,y+3,7,7);
+          g.fillStyle="#db3941";g.fillRect(x+5,y+4,5,2);
+          g.fillStyle="#fff";g.fillRect(x+5,y+7,5,2);
         }
       }
       g.restore();
@@ -186,19 +231,67 @@
     }
   }
 
-  function draw(g,p,camX,camY) {
-    if (!DexNav.active(p)) return;
+  // Pixel effects anchored to the map tile, independent of player movement.
+  function bubbles(g,x,y,frame) {
+    const radius=3+frame%6;
+    g.fillStyle="#b8fbff";
+    for(const side of [-1,1]){
+      g.fillRect(x+8-radius,y+10+side*2,2*radius,1);
+      g.fillRect(x+8+side*radius,y+9,1,3);
+    }
+    for(let i=0;i<3;i++){
+      const age=(frame+4*i)%12;
+      const bx=x+2+5*i+(age%4<2?1:0),by=y+10-age;
+      if(age>9){
+        g.fillStyle="#fff";g.fillRect(bx-1,by,1,1);g.fillRect(bx+4,by-1,1,1);
+        continue;
+      }
+      g.fillStyle="#1666a4";g.fillRect(bx,by,4,4);
+      g.fillStyle="#79eaff";g.fillRect(bx+1,by+1,2,2);
+      g.fillStyle="#fff";g.fillRect(bx,by,3,1);g.fillRect(bx,by+1,1,2);
+    }
+  }
+  function rustle(g,x,y,frame,cave) {
+    const lean=[0,-2,2,-2,1,0,0,0][frame%8];
+    if(!cave){
+      // Sway the upper blades farther than their roots.
+      for(let i=0;i<3;i++){
+        const shift=Math.round(lean*(3-i)/3);
+        if(shift)g.drawImage(g.canvas,x,y+i*5,16,5,x+shift,y+i*5,16,5);
+      }
+    }
+    for(let i=0;i<5;i++){
+      const age=(frame+i*3)%10,side=i%2?1:-1;
+      const left=x+6+side*Math.floor(age*.9)+lean,top=y+7-Math.round(11*Math.sin(age*.35))+i;
+      g.fillStyle=cave?"#936448":"#146949";
+      g.fillRect(left,top+1,4,2);g.fillRect(left+side,top,3,1);
+      g.fillStyle=cave?"#ffe3ac":"#c1fc59";
+      g.fillRect(left+side,top,3,1);g.fillRect(left,top+1,2,1);
+    }
+  }
+  function draw(g,p,camX,camY,cast) {
+    const active=DexNav.active(p);
+    if(!cast&&!active)return;
+    const frame=Math.floor(performance.now()/90);
+    if(cast){
+      g.save();
+      bubbles(g,Math.round(cast.x*16-camX),Math.round(cast.y*16-camY),frame);
+      g.restore();
+    }
+    if (!active) return;
     const s=DexNav.session(p), t=s.target, mon=t.mon;
     const x=Math.round(t.x*16-camX), y=Math.round(t.y*16-camY);
     const dx=t.x-p.location.x, dy=t.y-p.location.y;
     const direction=(dy<0?"↑":dy>0?"↓":"")+(dx<0?"←":dx>0?"→":"");
     const perfect=Object.values(mon.ivs).filter(n=>n===31).length;
     g.save();
-    g.fillStyle="#ffdf4d";
-    g.fillRect(x-1,y-1,18,2); g.fillRect(x-1,y+15,18,2);
-    g.fillRect(x-1,y,2,16); g.fillRect(x+15,y,2,16);
-    const top=y-9+Math.round(2*Math.sin(Date.now()/120));
-    for(let i=0;i<5;i++) g.fillRect(x+3+i,top+i,10-i*2,1);
+    if(t.surf)bubbles(g,x,y,frame);
+    else rustle(g,x,y,frame,World.map(s.map).type==="underground");
+    const top=y-13+Math.round(2*Math.sin(frame*.5));
+    for(let i=0;i<6;i++){
+      g.fillStyle="#493248";g.fillRect(x+2+i,top+i,12-i*2,2);
+      g.fillStyle="#ffdf4d";g.fillRect(x+3+i,top+i,10-i*2,1);
+    }
     if (y<49) g.translate(0,154);
     g.fillStyle="#892934";g.fillRect(2,2,236,34);
     g.fillStyle="#fffbed";g.fillRect(4,4,232,30);

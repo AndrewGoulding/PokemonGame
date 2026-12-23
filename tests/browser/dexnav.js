@@ -38,6 +38,25 @@ const T = require("./lib"), assert=require("node:assert/strict");
     const state=await s.eval(()=>DexNav.session(Game.player));
 
     assert(state.target);
+    // Compare only the tile so the bobbing arrow and HUD cannot satisfy the test.
+    assert(await s.eval(async()=>{
+      const p=Game.player,t=DexNav.session(p).target;
+      const canvas=document.createElement("canvas");
+      canvas.width=240;canvas.height=192;
+      const g=canvas.getContext("2d");
+      function sample(surf) {
+        const original=t.surf;
+        try {
+          t.surf=surf;
+          g.clearRect(0,0,240,192);
+          DexNavScreen.draw(g,p,t.x*16-80,t.y*16-80);
+          return Array.from(g.getImageData(80,80,16,16).data).join(",");
+        } finally {t.surf=original;}
+      }
+      const grass=sample(false),water=sample(true);
+      await new Promise(resolve=>setTimeout(resolve,220));
+      return grass!==water&&grass!==sample(false)&&water!==sample(true);
+    }),"Grass and bubbling water should animate independently");
     const path = await s.eval(() => {
       const p=Game.player, t=DexNav.session(p).target;
       const back=World.pathBack(World.walkable(p.location,Overworld.occupiedForPlayer,6),t.x+","+t.y);

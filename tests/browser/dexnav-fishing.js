@@ -32,6 +32,11 @@ const T = require("./lib"), assert = require("node:assert/strict");
     await s.shot("registered-fish");
     await s.eval(()=>{
       window.casts=[];
+      const draw=DexNavScreen.draw;
+      DexNavScreen.draw=(g,p,x,y,cast)=>{
+        if(cast)window.bubbleTile=cast;
+        draw(g,p,x,y,cast);
+      };
       Screen.read=async()=>{};
       FishingGameScreen.run=async (scene,g,info)=>{
         casts.push(info.species);
@@ -41,6 +46,7 @@ const T = require("./lib"), assert = require("node:assert/strict");
     });
     await s.press("z");
     await s.page.waitForFunction(()=>casts.length===1 && Overworld.idle());
+    assert.deepEqual(await s.eval(()=>window.bubbleTile),{x:8,y:17});
     assert.equal(await s.eval(()=>DexNav.level(Game.player,"Slowpoke")),0);
     assert(!await s.eval(()=>DexNav.active(Game.player)));
     await s.wait(500);

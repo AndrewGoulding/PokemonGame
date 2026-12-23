@@ -2255,7 +2255,15 @@
     sprites.filter((s) => s.over).forEach((s) => s.draw());
     drawDarkness(px - camX, py - camY, camX, camY);
     if (WX) WX.draw(weatherKind);
-    if (ctx.drawTracker) ctx.drawTracker(g, camX, camY);
+    if (ctx.drawTracker) {
+      const casting=rod && (rod.loop || (rod.hold && rod.anim===ROD_ANIMS.out));
+      let cast=null;
+      if(casting){
+        const [dx,dy]=World.DIRS[me.facing];
+        cast={x:me.x+dx,y:me.y+dy};
+      }
+      ctx.drawTracker(g, camX, camY, cast);
+    }
     if (fly) drawFly();
     // "!", "!!", "?" and "×" bubbles over someone's head.
     for (const [e, x, y] of emotes) {

@@ -534,9 +534,10 @@ or 2), as their descriptions now say; with no EVs in that stat, "It would have
 no effect." Berries sell to any Poké Mart by their tier (the Berry Pouch's
 nine, below): ₽50 for the Basic ones, then 100, 150, 200, 250, 300, 350, 425
 and ₽500 for the Enigma Berry; Tera Shards for ₽500 each.
-**DexNav** unlocks with the Pokédex. The interface adapts the layout and
-controls from [RHH (Rom Hacking Hideout)'s pokeemerald-expansion](https://github.com/rh-hideout/pokeemerald-expansion/blob/09791b20c122568468be72f64865b2510847aee4/src/dexnav.c)
-to this game's renderer. Open Start → DexNav to see Surf, Fishing and Land encounters.
+**DexNav** unlocks with the Pokédex. The original panels and field effects in this game follow the layout and
+controls of [ghoulslash’s DexNav](https://github.com/rh-hideout/pokeemerald-expansion/pull/4818)
+in [RHH (Rom Hacking Hideout)'s pokeemerald-expansion](https://github.com/rh-hideout/pokeemerald-expansion/blob/09791b20c122568468be72f64865b2510847aee4/src/dexnav.c).
+Open Start → DexNav to see Surf, Land and Fishing encounters.
 Sinnoh Pokémon previously exclusive to the Poké Radar in an area now appear
 in the Land rows. Each has a 2% chance per normal land encounter there.
 Unseen species appear as silhouettes. Catch one to reveal its Hidden Ability
@@ -545,8 +546,8 @@ in the reader.
 Use the arrows to select a seen species. Press A to track it on foot or
 while surfing in its habitat. Press R or Select in DexNav to register it.
 R in the field starts a registered search or cancels an active one.
-You can also cancel with A in DexNav. Follow the yellow marker at any
-speed. There is no step limit or distance limit. Leaving the map pauses
+You can also cancel with A in DexNav. Follow the yellow arrow to shaking grass, rising cave dust or bubbling water
+at any speed. There is no step limit or distance limit. Leaving the map pauses
 the search until you return. The tracker shows direction, distance, level,
 chain, ability, first move and a star count for perfect IVs. Safari and
 contest encounters stay separate.
@@ -554,7 +555,7 @@ contest encounters stay separate.
 **Fishing** works from shore or while surfing. Face any water where you can
 cast, choose a seen Pokémon in the Fishing row and press A. DexNav takes
 out your Fishing Rod automatically. Reel in the selected Pokémon as usual.
-There is no marker to follow. Register a fish and press R facing water to
+Bubbles appear where the line lands. Register a fish and press R facing water to
 cast again. Local fishing level requirements still apply. A landed fish
 earns fishing XP and one Search Level, while losing or releasing the bite
 ends the chain. Once you've seen Feebas, DexNav can target it anywhere
@@ -661,7 +662,10 @@ the Good Rod's three (60/20/20) and the Super Rod's five (40/40/15/4/1),
 each version's Pokémon where FireRed and LeafGreen differ (Johto's maps,
 HeartGold and SoulSilver's three rods). (This game's own: Pallet Town's, Viridian City's and Route 22's waters
 have only Lv. 3-5 Pokémon and nothing evolved: no Gyarados, Seadra, Kingler or Poliwhirl, `tools/build-maps.js`'s
-FISHING_CHANGES.) Fishing unlocks follow each campaign's area progression (`game/fishing.js`).
+FISHING_CHANGES.) Across mainland Kanto, fishing levels follow the local land encounters.
+Towns and open water without land encounters use nearby routes or caves.
+Route 4 has level 6–12 fish, with Krabby and Horsea replacing Gyarados.
+Fishing unlocks follow each campaign's area progression (`game/fishing.js`).
 
 | Area | Good Rod species | Super Rod species | Base minimum per species |
 | --- | ---: | ---: | ---: |

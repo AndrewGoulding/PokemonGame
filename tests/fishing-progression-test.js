@@ -89,3 +89,25 @@ for (const [name, map] of Object.entries(WORLD_MAPS)) {
 }
 for (const name of ["BW1Route1", "UnovaAspertiaCity", "KalosCyllageCity"]) assert(maps.has(name), name);
 console.log("Fishing progression passed on", maps.size, "maps across", checked, "tables");
+
+// Mainland Kanto rod levels follow land encounters, including targeted casts.
+const nearby = {PalletTown:"Route1",ViridianCity:"Route2",CeruleanCity:"Route24",
+  VermilionCity:"Route11",SSAnne_Exterior:"Route11",CeladonCity:"Route7",FuchsiaCity:"Route15",
+  Route19:"SeafoamIslands_B3F",Route20:"SeafoamIslands_B3F",CinnabarIsland:"PokemonMansion_1F"};
+const mainland = [...Object.keys(nearby), ...[4,6,10,11,12,13,22,23,24,25].map(i=>"Route"+i),
+  "Route21_North","Route21_South","SafariZone_Center","SafariZone_East","SafariZone_North",
+  "SafariZone_West","SeafoamIslands_B3F","SeafoamIslands_B4F","CeruleanCave_1F","CeruleanCave_B1F"];
+const angler=Player.create("RED");
+angler.flags.fishingXp=Fishing.LEVELS[99];
+for(const name of mainland){
+  const land=WORLD_MAPS[nearby[name]||name].wild.slots;
+  const low=Math.min(...land.map(s=>s.min)),high=Math.max(...land.map(s=>s.max));
+  angler.location.map=name;
+  const entries=DexNav.fishing(angler);
+  for(const row of [...Fishing.pool(name,100),...entries.flatMap(e=>e.slots)]){
+    assert(row.min>=low&&row.max<=high,name+" "+JSON.stringify(row));
+  }
+  if(name==="Route4")assert.deepEqual(new Set(entries.map(e=>e.species)),
+    new Set(["Magikarp","Horsea","Krabby","Slowpoke","Psyduck"]));
+}
+console.log("Kanto fishing and DexNav levels verified on",mainland.length,"maps");
