@@ -60,9 +60,18 @@ assert(drill.allies[0].hp>1);
 assert.equal(drill.allies[1].mp,drill.allies[1].maxMp-3);
 const art=key=>require("node:fs").existsSync(require("node:path").join(__dirname,"../assets",key+".png"));
 assert(art("world/sprites/dq1hero")&&art("alefgard/hero"));
+for(const [key,[name,,sprite]] of Object.entries(ALEFGARD_ENCOUNTERS.scripted)){
+  assert(!A.monsters[key]);
+  assert(art("alefgard/monsters/"+sprite));
+  assert.equal(A.fighter(key,1).name,name);
+  assert.equal(A.fighter(key,1).picture,"dq-"+sprite);
+}
 for(const key of Object.keys(A.monsters)){
   const sprite=A.monsters[key][2];
-  if(sprite)assert(art("alefgard/monsters/"+sprite));
+  if(sprite){
+    assert(art("alefgard/monsters/"+sprite));
+    assert.equal(A.fighter(key,1).picture,"dq-"+sprite);
+  }
   else assert.equal(A.fighter(key,1).picture,"dq-unknown");
   const b=Ultimax.create(team,[A.fighter(key,1)],{seed:23});
   for(let i=0;i<20&&!b.over;i++)Ultimax.turn(b,[{act:"attack"},{act:"attack"}]);

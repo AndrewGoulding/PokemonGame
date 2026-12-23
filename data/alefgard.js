@@ -49,7 +49,7 @@ window.Alefgard=(()=>{
   const regionAt=({x,y})=>zones[y*width+x];
   const challenge=name=>challenges[name==="Quagmire Cave · South"?"Quagmire Cave":name];
   function fighter(key,lv){
-    const [name,type,art]=monsters[key];
+    const [name,type,art]=monsters[key]||ALEFGARD_ENCOUNTERS.scripted[key];
     const skill=({1:"Slime Slam",3:"Wing Slash",13:"Tentacle Tap"})[key]||"Strike";
     const hp=(name==="Slime"?7:12)+3*lv,mp=5+lv;
     return Ultimax.fighter({name,lv,race:"Alefgard",picture:"dq-"+(art||"unknown"),types:[type],
