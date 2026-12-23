@@ -1960,7 +1960,7 @@
   let popup = null;   // { canvas, pos 0-24, state "in" | "hold" | "out", t, next }
   function areaName(mapName) {
     const T = window.TOWN_MAP || {}, m = World.map(mapName) || {};
-    if (m.realm === "hub" || m.realm === "yugioh") return m.title;
+    if (m.realm === "hub" || m.realm === "yugioh" || m.realm === "kamurocho") return m.title;
     const sec = (T.mapSections || {})[mapName];
     // (The S.S. Anne: "S.S. Anne Exterior" on the dock, "S.S. Anne" in every room.)
     if (sec === "S_S_ANNE") return mapName === "SSAnne_Exterior" ? "S.S. Anne Exterior" : "S.S. Anne";

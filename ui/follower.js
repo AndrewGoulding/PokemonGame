@@ -50,7 +50,7 @@
     // May it come along on `map`?
     function allowed(map, name, r) {
       const m = window.WORLD_MAPS[map];
-      if (!m || m.realm === "yugioh") return false;
+      if (!m || m.realm === "yugioh" || m.realm === "kamurocho") return false;
       if(window.SinnohLeisure && SinnohLeisure.lead(env.player()) && map===SinnohLeisure.data().amity.map)return true;
       const opt = window.GameOptions ? window.GameOptions.get().follower | 0 : 0;
       if (opt === 1) return false;

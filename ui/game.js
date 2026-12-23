@@ -3535,6 +3535,22 @@
   async function realmEvent(script, ev) {
     if (script==="enter:RD_07") return kameVisit();
     const r = player.realms;
+    if (script === "RealmHub_Kamurocho") {
+      if (!await confirm("Enter Kamurocho, 1988?")) return;
+      Realms.enter(player,"kamurocho");
+      return realmWarp(KAMUROCHO.sewer);
+    }
+    if (script === "Kamurocho_Return") {
+      if (!await confirm("Return to the Realm Hub?")) return;
+      Realms.enter(player,"hub");
+      return realmWarp(TIME_MACHINE.hub);
+    }
+    if (script === "Kamurocho_Ladder" || script === "Kamurocho_Manhole") {
+      const up = script === "Kamurocho_Ladder";
+      if (await confirm(up ? "Climb up to Tenkaichi Street?" : "Climb down to the sewer?"))
+        await realmWarp(up ? KAMUROCHO.street : {...KAMUROCHO.sewer,y:3,facing:"down"});
+      return;
+    }
     if (script === "RealmHub_Exchange") return exchangeCounter();
     if (script === "RealmHub_EventScript_Portal_pokemon") {
       if (!await confirm("Return to the Pokémon realm?")) return;
@@ -3625,6 +3641,50 @@
     const areas = choice==="Battle City" ? [ {title:"Domino Square",...SACRED_CARDS.arrive}, ...SACRED_CARDS.areas ] : RESHEF.areas;
     const a = areas[await multichoice("Choose a destination.",6,1,areas.map(a=>a.title),{shown:7})];
     if (a) await realmWarp({map:a.map,x:a.x,y:a.y,facing:a.facing || "down"});
+  }
+
+  async function kamurochoMap() {
+    const city=WORLD_MAPS.Kamurocho;
+    const loc=player.location.map===city.name ? player.location : KAMUROCHO.street;
+    const places=KAMUROCHO.names.slice(1).map(name=>city.signs.find(s=>s.text===name));
+    const exit=city.signs.find(s=>s.script==="Kamurocho_Manhole");
+    places.unshift({...exit,text:"Sewer entrance"});
+    const distance=p=>Math.abs(p.x-loc.x)+Math.abs(p.y-loc.y);
+    let at=places.reduce((best,p,i)=>distance(p)<distance(places[best])?i:best,0);
+    clearMenu();
+    Screen.say("");
+    show("scene");
+    scene.innerHTML='<div class="town-map km-map"><canvas width="300" height="320"></canvas>'+
+      '<div><strong>KAMUROCHO</strong><span>1988</span><p></p><small>● You are here</small>'+
+      '<footer>↑ ↓ Choose<br>B Back</footer></div></div>';
+    const g=scene.querySelector("canvas").getContext("2d");
+    const draw=()=>{
+      g.fillStyle="#131729";g.fillRect(0,0,300,320);
+      city.collision.forEach((blocked,i)=>{
+        const x=i%city.width,y=Math.floor(i/city.width);
+        if(!blocked){
+          g.fillStyle=y<29&&x>=44?"#416d60":"#79839a";
+          g.fillRect(x*3,y*3,3,3);
+        }
+      });
+      function mark(p,r,color){
+        g.fillStyle=color;
+        g.fillRect(p.x*3+1-r,p.y*3+1-r,r*2+1,r*2+1);
+      }
+      for(const p of places)mark(p,2,"#ffbb69");
+      const p=places[at];
+      mark(p,9,"#ff456b");mark(p,6,"#131729");mark(p,3,"#fff1c7");
+      mark(loc,4,"#12182a");mark(loc,3,"#5bffff");
+      scene.querySelector("p").textContent=p.text;
+    };
+    draw();
+    await GbaMenus.keys(k=>{
+      if(k==="b"||k==="start"||k==="a")return -1;
+      if(!World.DIRS[k])return;
+      at=(at+places.length+(k==="up"||k==="left"?-1:1))%places.length;
+      sfx("se_select");draw();
+    });
+    show("world");await Overworld.resume();
   }
 
   function nearestPlace(places, at, d) {
@@ -3730,6 +3790,9 @@
       items.push({ key: "card", label: player.name, help: pass ? "Check your FRONTIER PASS: your Trainer Card,\nBattle Points, Symbols and recorded battle." : undefined });
       if (!safari && !contest) items.push({ key: "save", label: "Save" });
       items.push({ key: "option", label: "Option" }, { key: "exit", label: "Exit" });
+      if (player.realms.area==="kamurocho") {
+        items.splice(0,items.length,{key:"kamurochoMap",label:"Map",help:"Find a street or landmark in Kamurocho."},{key:"save",label:"Save"},{key:"option",label:"Option"},{key:"exit",label:"Exit"});
+      }
       if (player.realms.area==="duel") {
         items.splice(0,items.length,
           {key:"trunk",label:"Trunk",help:"View your cards and edit your decks."},
@@ -3743,6 +3806,7 @@
       startCursor = r.cursor;
       const v = r.key;
       if (v === "exit") return;
+      if (v === "kamurochoMap") return kamurochoMap();
       if (v === "dominoMap") return dominoMap({viewOnly:true});
       if (v==="trunk" || v==="catalog") return duelActivity(v);
       if (v === "dexnav") {
@@ -4056,7 +4120,7 @@
       "PhenacCity_PokemonCenter_1F_EventScript_Nurse"
     ]).concat(Object.keys(BRAILLE_SIGNS)).concat(League.ROOMS.map((r) => "enter:" + r.map), ["enter:" + League.HALL_OF_FAME]).concat(ROUTE23_BADGES.slice(1).flatMap((b) => ["", "Trigger"].map((t) => "Route23_EventScript_" + b + "BadgeGuard" + t))).concat([1, 2, 3, 4, 5, 6].flatMap((n) => ["Left", "Right"].map((s) => "CinnabarIsland_Gym_EventScript_Quiz" + n + s))).concat(CYCLING_ROAD_GATES.flatMap((g) => ["Top", "MidTop", "Mid", "MidBottom", "Bottom"].map((k) => g + "_EventScript_NeedBikeTrigger" + k))));
 
-  for (const map of Object.values(WORLD_MAPS)) if (["hub","yugioh"].includes(map.realm))
+  for (const map of Object.values(WORLD_MAPS)) if (["hub","yugioh","kamurocho"].includes(map.realm))
     for (const obj of [...map.signs,...map.triggers,...map.people]) if (obj.script) SPECIAL.add(obj.script);
   for (const id of ["Machine","Sign","Scientist"]) SPECIAL.add("TimeMachine_EventScript_"+id);
   for (const d of RaidDens.DENS) SPECIAL.add(d.script);
@@ -14026,7 +14090,7 @@
       }
       else if (ev.type === "dexnav") await registeredSearch();
       else if (ev.type === "select" && player.realms.area==="duel") await duelActivity("trunk");
-      else if (ev.type === "select") await useRegistered();
+      else if (ev.type === "select" && player.realms.area!=="kamurocho") await useRegistered();
       else if (ev.type === "water") await surfPrompt();
       else if (ev.type === "dive") await dive();
       else if (ev.type === "waterfall") await waterfall();

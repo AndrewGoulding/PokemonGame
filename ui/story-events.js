@@ -294,7 +294,7 @@
       }
       const script = (ev.person || ev.sign || ev.trigger).script;
       if (script==="enter:RD_07") return env.realmEvent(script,ev);
-      if (/^(RealmHub_|Domino_|DominoHigh_|SacredCards_|KameGame_)/.test(script)) return env.realmEvent(script,ev);
+      if (/^(RealmHub_|Kamurocho_|Domino_|DominoHigh_|SacredCards_|KameGame_)/.test(script)) return env.realmEvent(script,ev);
       if (script?.startsWith("TimeMachine_EventScript_")) return env.timeMachine(script);
       const f = env.player.flags;
       // (Orre: an e-mail due as you come in, Colosseum's: special() below found it, game/orre-mail.js.)

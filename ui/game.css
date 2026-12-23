@@ -585,3 +585,13 @@
 .duel-tape canvas { position:absolute; left:12%; top:26%; width:16%; }
 .tape-soul .tape-tv { background:radial-gradient(ellipse,#b294ff,#220a49 70%); }
 .tape-soul img { filter:grayscale(1) drop-shadow(0 0 2cqw #efdfff); }
+
+.scene:has(> .km-map) { background:#131729; padding:0; display:grid; align-items:center; }
+.scene.hidden:has(> .km-map) { display:none; }
+.km-map { display:flex; container-type:size; background:#1f243b; color:#fff1ce; }
+.km-map canvas { width:62.5%; height:100%; image-rendering:pixelated; }
+.km-map > div { min-width:0; overflow-wrap:anywhere; padding:6cqh 3cqh; font-size:7cqh; line-height:1.1; }
+.km-map strong, .km-map span { display:block; color:#ff7690; }
+.km-map p { font-size:6.4cqh; margin:6cqh 0 2cqh; min-height:32cqh; }
+.km-map small { color:#5bffff; }
+.km-map footer { margin-top:6cqh; font-size:6cqh; color:#cbd2e7; }

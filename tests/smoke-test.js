@@ -1982,6 +1982,10 @@ for (const share of [false, true]) {
   for (const name of Object.keys(WORLD_MAPS)) {
     if (["johto", "emerald", "orre", "hoenn", "sinnoh", "unova", "kalos", "alola", "galar", "paldea"].includes(WORLD_MAPS[name].region)) continue;   // (Johto, Hoenn, Faraway Island, Orre, Sinnoh and Unova aren't on Kanto's Town Map)
     if (WORLD_MAPS[name].realm === "yugioh") continue; // Covered by the Duel Monsters map audit.
+    if (WORLD_MAPS[name].realm === "kamurocho") {
+      assert([KAMUROCHO.street.map, KAMUROCHO.sewer.map].includes(name), name + " has a Kamurocho map entry");
+      continue;
+    }
     if (window.JOHTO_TOWN_MAP && window.JOHTO_TOWN_MAP.at[name]) continue;   // (nor Johto's maps east of New Bark Town, which are Kanto's for Badges but on Johto's)
     // (Saffron's Magnet Train station, HGSS's: its townMapSection, which ui/magnet-train.js adds.)
     if (WORLD_MAPS[name].townMapSection) { assert(onMap(WORLD_MAPS[name].townMapSection), name + " is on the Town Map"); continue; }

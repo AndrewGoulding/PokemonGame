@@ -8,7 +8,7 @@ window.Realms = (() => {
   }
   const spawn=area=>area==="hub"?TIME_MACHINE.hub:{x:7,y:5};
   function load(raw,oldBag) {
-    const area = ["hub","duel"].includes(raw?.area) ? raw.area : "pokemon";
+    const area = ["hub","duel","kamurocho"].includes(raw?.area) ? raw.area : "pokemon";
     const valid = area!=="pokemon" && walkable(area,raw.x,raw.y);
     const trunk = {};
     for (const [id,count] of Object.entries(raw?.trunk || {})) {
@@ -25,14 +25,18 @@ window.Realms = (() => {
   }
   function enter(p,area) {
     const r=p.realms;
-    if (area==="hub" ? !["pokemon","duel"].includes(r.area) :
-        r.area!=="hub" || !["pokemon","duel"].includes(area)) return false;
+    if (area==="hub" ? !["pokemon","duel","kamurocho"].includes(r.area) :
+        r.area!=="hub" || !["pokemon","duel","kamurocho"].includes(area)) return false;
     const {x,y}=spawn(area);
     Object.assign(r,{area,x,y});
     return true;
   }
   function resume(p) {
     const r=p.realms, realm=WORLD_MAPS[p.location.map]?.realm;
+    if(realm==="kamurocho"){
+      r.area=realm;
+      return;
+    }
     if(realm==="hub" || realm==="yugioh") {
       r.area=realm==="hub"?"hub":"duel";
       // Previous blimp exits stranded saves above the boarding stairs.
@@ -43,7 +47,8 @@ window.Realms = (() => {
     // Older visits used an overlay and left the saved location in Pokémon.
     if(r.area==="pokemon")return;
     if(p.location.map!==TIME_MACHINE.lane.map)r.returnTo={...p.location};
-    p.location=r.area==="hub"?{map:"RealmHub",x:r.x,y:r.y,facing:"down"}:{...TIME_MACHINE.under};
+    p.location=r.area==="hub"?{map:"RealmHub",x:r.x,y:r.y,facing:"down"}:
+      r.area==="kamurocho"?{...KAMUROCHO.sewer}:{...TIME_MACHINE.under};
   }
   function limit(p,toDP) {
     const {money,realms:{dp}}=p;

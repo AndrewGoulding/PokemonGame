@@ -1,0 +1,51 @@
+"use strict";
+const T=require("./lib"),assert=require("node:assert/strict");
+(async()=>{
+  const missing=[];
+  const s=await T.start(p=>{p.realms.dp=100;p.money=300;},{map:"RealmHub",x:8,y:5,facing:"up"},{onMissing:url=>{if(url!=="/favicon.ico")missing.push(url);}});
+  try{
+    await s.boot();
+    const at=()=>s.eval(()=>Overworld.position());
+    const check=async map=>assert.equal((await at()).map,map);
+    async function go(dir,y){
+      for(let n=0;n<18 && (await at()).y!==y;n++)await s.walk(dir,1);
+      assert.equal((await at()).y,y);
+    }
+    async function travel(map){
+      await s.press("z");
+      await s.page.waitForFunction(()=>GbaMenus.showing==="yesno",null,{timeout:5000});
+      await s.press("z");
+      await s.page.waitForFunction(m=>Overworld.position().map===m,map,{timeout:6000});
+      await s.wait(1200);
+      await check(map);
+    }
+    await s.shot("kamurocho-hub");
+    await go("up",4);
+    await travel("KamurochoSewer");
+    await s.shot("sewer");
+    await go("up",3);
+    await travel("Kamurocho");
+    await s.shot("tenkaichi");
+    await s.press("m");await s.wait(600);await s.press("z");
+    await s.page.waitForSelector(".km-map");
+    await s.press("ArrowDown",55);
+    assert.equal(await s.eval(()=>document.querySelector(".km-map p").textContent),"Pocket Circuit Stadium");
+    await s.press("x");await s.wait(500);
+    assert(await s.eval(()=>Save.write(Game.player).ok));
+    await s.page.reload();await s.boot();
+    await check("Kamurocho");
+    assert.equal((await s.player()).realms.area,"kamurocho");
+    await go("up",89);await s.shot("serena");
+    await go("down",100);await s.press("ArrowLeft");
+    await travel("KamurochoSewer");
+    await go("down",8);
+    await travel("RealmHub");
+    const p=await s.player();
+    assert.equal(p.realms.area,"hub");
+    assert.equal(p.money,300);assert.equal(p.realms.dp,100);
+    assert.deepEqual(missing,[]);
+    assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
+    console.log("Kamurocho round trip and save passed");
+  }catch(e){console.error(missing,await s.eval(()=>Overworld.position()),s.errors);await s.shot("kamurocho-error");throw e;}
+  finally{await s.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
