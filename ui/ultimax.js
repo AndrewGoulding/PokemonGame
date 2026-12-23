@@ -203,5 +203,5 @@ window.UltimaxScreen=(()=>{
     await GbaMenus.keys(k=>k==="a"||k==="b"?true:undefined);
     return b.over;
   }
-  return {practice,battle,roster,street};
+  return {practice,battle,roster,street,party};
 })();

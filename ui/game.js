@@ -3591,18 +3591,22 @@
       const pages=["You earned "+loot.yen+" yen!\nParty and reserves: +"+loot.exp+" EXP"];
       if(loot.item)pages.push("Found "+loot.item+"! Check Items or sell it at Ebisu Pawn.");
       await say(pages);
-      for(const {name,level,record,moves} of loot.levels){
-        await say(name+" grew to Lv. "+level+"!");
-        if(!record){
-          for(const move of moves)await say(name+" learned "+move+"!");
-          continue;
-        }
-        for(const move of moves)await learnMove(record,move);
-        const evo=Evolution.find(record,{trigger:"level",party:player.party,map:player.location.map});
-        if(evo)await evolve(record,evo,true);
-      }
+      await ultimaxLevels(loot.levels);
     }
     return persist();
+  }
+
+  async function ultimaxLevels(levels){
+    for(const {name,level,record,moves} of levels){
+      await say(name+" grew to Lv. "+level+"!");
+      if(!record){
+        for(const move of moves)await say(name+" learned "+move+"!");
+        continue;
+      }
+      for(const move of moves)await learnMove(record,move);
+      const evo=Evolution.find(record,{trigger:"level",party:player.party,map:player.location.map});
+      if(evo)await evolve(record,evo,true);
+    }
   }
 
   async function orchidPalace(){
@@ -3632,6 +3636,19 @@
   async function realmEvent(script, ev) {
     if (script==="enter:RD_07") return kameVisit();
     const r = player.realms;
+    if(script==="Kamurocho_Leisure" || (ev.person&&["Kamurocho_Play","Kamurocho_Read"].includes(script)&&KAMUROCHO.venues[player.location.map]?.activities)){
+      const venue=KAMUROCHO.venues[player.location.map];
+      const ids=venue.activities.slice();
+      if(ev.person&&KamurochoStreets.shops[venue.id])ids.unshift("shop");
+      if(ev.person&&venue.activity==="ufo")ids.unshift("ufo");
+      const choices=ids.map(id=>id==="shop"?"Shop":id==="ufo"?"UFO Catcher":KamurochoLeisure.catalog[id][0]);
+      const at=await multichoice(venue.title,0,0,[...choices,"Leave"],{shown:Math.min(6,choices.length+1)});
+      if(!ids[at])return;
+      if(ids[at]!=="shop"&&ids[at]!=="ufo"){
+        await KamurochoNight.play(ids[at],{player,scene,show,clearMenu,say,confirm,ultimaxLevels});
+        return persist();
+      }
+    }
     if (script === "Kamurocho_Read" && ev.person) {
       const venue=KAMUROCHO.venues[player.location.map];
       if(venue && KamurochoStreets.shops[venue.id]){

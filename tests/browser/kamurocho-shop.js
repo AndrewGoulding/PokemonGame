@@ -9,7 +9,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
   const open=async id=>{
     if(id!==25){await s.eval(pos=>Overworld.teleport(pos),loc(id));await s.wait(700);}
     await press("z");
-    if(id===30){
+    if(id===30||id===12){
       await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice",null,{timeout:6000});
       await press("z");
     }

@@ -90,8 +90,8 @@ in **Items** to use it on one party member, or save it for a street fight.
 Meals and portable healing items can revive fallen fighters outside battle.
 
 Equip one weapon
-and one piece of defensive gear. Luxury goods, fishing supplies and circuit
-parts are collectibles you can resell. Dragon & Tiger stock and circuit parts
+and one piece of defensive gear. You can resell luxury goods, fishing supplies and circuit
+parts, or fit parts in the stadium garage. Dragon & Tiger stock and circuit parts
 are available without crafting or racing unlocks.
 
 #### Street fights and items
@@ -148,6 +148,30 @@ to keep personal bests and your collection of plush toys.
 | Maharaja | ¥500 | Move onto the gold tile with the direction buttons and tap A on the beat as the two squares meet. |
 | Orchid Palace Mahjong | ¥2,500 | Play a Riichi East round with 25,000 points. Use Left and Right to choose a tile and A to discard. Press B between hands to cash out at ¥1 per 10 points. Quitting with Select forfeits the buy-in. |
 | Yoshida Batting Center | ¥200 | Swing with A as each of ten pitches crosses the plate. |
+| Pocket Circuit Stadium | ¥300 | Fit owned parts or use the stock car. Win a three-lap race for ¥1,500. |
+| Vincent | ¥200 / ¥500 | In darts, lock each axis with A to reach exactly zero from 301. In nine-ball, aim with left/right, adjust power with up/down and shoot with A. |
+| SEGA Theater Square | ¥100 | Dodge traffic in Coast Highway or fly through rings and shoot drones in Sky Patrol. |
+| SEGA Nakamichi | ¥100 | Lean into corners in Midnight Pass or collect upgrades and blast nests in Star Orchard. |
+| Shellac | ¥2,000 / ¥500 | Hold’em and blackjack start with 200 chips worth ¥10 each. Roulette and baccarat take a single ¥500 stake. |
+| Yoronotaki | ¥500 | Try Cho-han, Cee-lo, Oicho-kabu or Koi-koi. In Koi-koi, match months to collect brights, ribbons, animals and plains. Press A to bank a set or right to continue. |
+| Shrine | ¥200 | Play shogi. A selects and places a piece. Select opens the captured pieces for drops. |
+| Sushi Gin | ¥200 / ¥400 | Pick river or sea fishing. Hold A to raise the catch zone and release to lower it. A successful catch pays yen. |
+| JCC | ¥1,000 / ¥500 | Pick a fighter and counter the opponent’s likely move in the tournament, or enter three Ultimax coliseum fights with your party. Damage carries over. |
+| Teltel Boys Club | ¥500 | Aim at a moving reply with the direction buttons and press A before time runs out. |
+| Earth Angel | ¥1,000 | Match guests to hostesses for a 12-guest cabaret shift. Switch staff to restore stamina. Four matches in a row double tips. |
+| Sugita Building | ¥1,000 | Buy and improve properties over five days. Move your manager to protect rent from raids. |
+| Dragon & Tiger | ¥1,000 | Hire a scout, choose a destination and time your searches to bring an item back to your inventory. |
+
+**Driving Pocket Circuit** — Face the track and press A. In the garage, use
+up/down to select a part category and left/right to fit a part. Press A to
+start. Drive the mint car clockwise. Hold **Up** to accelerate, **Down** to
+brake and **Left/Right** to steer. Tap **A** while moving for one of three
+boosts. Hitting a rail cancels the boost and slows you down. The red car is
+your rival. Parts improve top speed or turning and stay in your inventory.
+
+The four arcade cabinets are original games. The business challenges and
+table games use short sessions, with activities from other districts hosted
+at the Kamurocho venues above.
 
 ### Duel Monsters
 

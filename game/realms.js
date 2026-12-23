@@ -21,6 +21,7 @@ window.Realms = (() => {
       dp:balance(raw?.dp),yen:balance(raw?.yen,"yen")};
     if(Array.isArray(raw?.formation))result.formation=[...new Set(raw.formation.filter(k=>typeof k==="string" && k!=="partner" && k.length<=48))].slice(0,8);
     if(raw?.debtCollected===true)result.debtCollected=true;
+    if(raw?.leisure)result.leisure=KamurochoLeisure.restore(raw.leisure);
     if(raw?.arcade)result.arcade=KamurochoGames.restore(raw.arcade);
     KamurochoStreets.restore(result,raw);
     UltimaxParty.restore(result,raw);

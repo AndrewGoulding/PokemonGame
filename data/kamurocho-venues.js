@@ -30,8 +30,13 @@ window.KamurochoVenues=({city,blocks,names,district,serena})=>{
     luxury:[[1,3,4,1,"case"],[10,3,4,1,"case"],[2,6,2,1,"bag"],[11,6,2,1,"bag"],[7,3,1,1,"plant"]]
   };
   // Venue layout, marquee, accent, host and a local detail.
+  const activities={
+    1:["circuit"],7:["pool","darts"],9:["road","flight"],28:["moto","wings"],
+    11:["ring","arena"],12:["search"],16:["club"],17:["poker","blackjack","roulette","baccarat"],
+    20:["office"],24:["river","sea"],27:["shogi"],29:["chohan","ceelo","koi","kabu"],35:["phone"]
+  };
   const guide={
-    1:["circuit","POCKET CIRCUIT","e94143","man","See that banked turn? A lighter car can fly right off the outside rail."],
+    1:["circuit","POCKET CIRCUIT","e94143","man","Brake before the bends and save your boosts for the straights."],
     2:["market","M STORE","24b59a","clerk","Today's papers are by the register. Half the front page is real estate."],
     3:["cages","YOSHIDA","2981b8","man","Watch the curve. Swing when the ball reaches the plate."],
     5:["dance","MAHARAJA","dc429b","beauty","The DJ saves the best records for the last train crowd."],
@@ -83,7 +88,7 @@ window.KamurochoVenues=({city,blocks,names,district,serena})=>{
     const [kind,title,accent,sprite,text]=guide[id];
     const layout=plans[kind];
     const activity=({arcade:"ufo",lanes:"bowling",dance:"disco",karaoke:"karaoke",cages:"batting",mahjong:"mahjong"})[kind];
-    Object.assign(venue,{kind,title,accent,layout,activity});
+    Object.assign(venue,{kind,title,accent,layout,activity,activities:activities[id]});
     const m=district(inside.map,names[id],15,10,["arcade","dance","karaoke","circuit"].includes(kind)?"mus_game_corner":"mus_celadon");
     m.fixedCamera=true;m.top=false;
     for(let y=3;y<=8;y++)for(let x=1;x<=13;x++)m.collision[y*15+x]=0;
@@ -93,11 +98,12 @@ window.KamurochoVenues=({city,blocks,names,district,serena})=>{
       sushi:[6,4],noodles:[5,4],pub:[5,4],department:[3,7]})[kind]||[4,4];
     m.people.push({id:1,localId:"HOST_"+id,sprite,width:16,height:32,frames:9,x,y,
       movement:"face_down",rangeX:0,rangeY:0,script:activity?"Kamurocho_Play":"Kamurocho_Read",text,flag:null});
-    if(activity)for(const [a,b,w,h,item] of layout){
-      if(!["crane","lane","decks","tv","cage","tiles"].includes(item))continue;
+    if(activity||venue.activities)for(const [a,b,w,h,item] of layout){
+      const extra=venue.activities&&["circuit","pool","games","ring","fire","table","desk","altar","phones","sofa","sushi"].includes(item);
+      if(!extra&&(!activity||!["crane","lane","decks","tv","cage","tiles"].includes(item)))continue;
       for(let j=b;j<b+h;j++)for(let i=a;i<a+w;i++){
         if([-15,15,-1,1].some(d=>!m.collision[j*15+i+d] && j*15+i+d!==y*15+x))
-          m.signs.push({x:i,y:j,script:"Kamurocho_Play"});
+          m.signs.push({x:i,y:j,script:extra?"Kamurocho_Leisure":"Kamurocho_Play"});
       }
     }
   }
