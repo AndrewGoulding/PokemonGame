@@ -16,7 +16,13 @@ function duel(id,opponent) {
   const s=S.byId.get(id), realm={};
   if (s.item) realm.itemHolders={[id]:"player"};
   else S.win(realm,s.owner);
-  const d=D.create({decks:[[],[]],controllers:[choose,choose],rng:()=>0.75,skillContext:{realm,opponent,skill:id}});
+  // Exercise archived effects in isolation without enabling them in real matches.
+  const loadout=S.loadout;
+  let d;
+  try {
+    if (!s.item) S.loadout=(r,p)=>p==="player"?[id]:loadout(r,p);
+    d=D.create({decks:[[],[]],controllers:[choose,choose],rng:()=>0.75,skillContext:{realm,opponent,skill:id}});
+  } finally { S.loadout=loadout; }
   d.phase="main1";
   assert(d.skills.has(0,id));
   return d;
@@ -38,10 +44,10 @@ async function test(){
   const r={trunk:{}};
   DuelClub.prepare(r);
   assert.deepEqual(S.loadout(r,"player","dark"),[]);
-  S.migrate(r,{duelSchoolWins:{yugi:true}});
+  r.skillWins=["yugi"];
   assert.deepEqual(S.win(r,"yugi"),[]);
   assert.deepEqual(S.loadout(r,"player","puzzle"),[]);
-  assert.deepEqual(S.loadout(r,"yugi"),["dark","puzzle"]);
+  assert.deepEqual(S.loadout(r,"yugi"),["puzzle"]);
   r.decks[0].skill="dark";
   r.decks[1].skill="puzzle";
   r.decks[2].skill="grit";
@@ -51,8 +57,14 @@ async function test(){
   assert.equal(saved.decks[0].skill,"dark");
   assert.equal(saved.decks[1].skill,undefined);
   assert.equal(saved.decks[2].skill,undefined);
-  assert.deepEqual(S.loadout(saved,"player","dark"),["dark","puzzle"]);
-  assert.deepEqual(S.loadout(saved,"yugi"),["dark"]);
+  assert.deepEqual(S.loadout(saved,"player","dark"),["puzzle"]);
+  assert.deepEqual(S.loadout(saved,"yugi"),[]);
+  const live=D.create({decks:[[],[]],controllers:[choose,choose],skillContext:{realm:saved,opponent:"yugi",skill:"dark"}});
+  assert(live.skills.has(0,"puzzle"));
+  for (const skill of S.regular) {
+    assert(!live.skills.has(0,skill.id));
+    assert(!live.skills.has(1,skill.id));
+  }
   for(const lp of [6001,6000,5999]) {
     const d=duel("puzzle","yugi");
     d.players[0].lp=lp;
@@ -271,6 +283,14 @@ async function test(){
     DuelClub.prepare(p.realms);
     p.realms.decks[0].main=DuelClub.duelDeck(YUGIOH_DUELISTS.joey.deck);
     const canvas={classList:{add(){},remove(){}},getContext:()=>({save(){},setTransform(){},restore(){}})};
+    const labels=[], keys=["down","up","b"];
+    Object.assign(canvas,{getContext:()=>({save(){},setTransform(){},restore(){},scale(){},fillRect(){},fillText:t=>labels.push(t)})});
+    global.GbaMenus={keys:select=>select(keys.shift())};
+    await RealmScreen.open(canvas,p,"millennium");
+    assert(labels.includes("Holder  •  Yugi") && labels.includes("Holder  •  Pegasus"));
+    assert(!labels.includes("Duel Skills"));
+    const count=()=>Object.values(p.realms.trunk).reduce((n,v)=>n+v,0);
+    const before=count();
     const messages=[];
     global.Player={MAX_MONEY:999999};
     global.CardShop={results(){},close(){}};
@@ -282,10 +302,13 @@ async function test(){
         return {winner,reason:"lp"};
       },close(){}};
       await RealmScreen.open(canvas,p,"match",YUGIOH_DUELISTS.yugi);
-      assert.deepEqual(p.realms.skillWins||[],winner===0?["yugi"]:[]);
+      assert.deepEqual(p.realms.skillWins||[],[]);
       assert.equal(S.holder(p.realms,"puzzle"),"yugi");
     }
-    assert.equal(messages.filter(m=>m.startsWith("Learned")).length,4);
+    assert.equal(count()-before,6);
+    assert.equal(p.realms.dp,4000);
+    assert.equal(p.realms.exp,250);
+    assert.equal(messages.filter(m=>m.startsWith("Learned")).length,0);
   }
   console.log("Duel skill ownership, persistence, draws, summons and item effects passed.");
 }

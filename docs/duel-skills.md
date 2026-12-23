@@ -1,10 +1,8 @@
 # Duel skills
 
-The game loads 48 entries from [the live skill list](../data/duel-skill-list.js). The separate [draft list](../data/duel-skills.js) is excluded.
+Regular duel skills are disabled for players and NPCs. Saved unlocks and deck selections are retained. [Millennium Item abilities](#seven-millennium-item-abilities) remain active.
 
-## 40 skills learned by winning
-
-Defeat a duelist to learn all their regular skills. You can equip one at a time. Each duelist uses the first skill listed for them.
+## Archived regular skills
 
 ### Arkana
 
@@ -114,7 +112,7 @@ This skill has no duelist assigned, so you cannot learn it by winning a duel.
 
 ## Seven Millennium Item abilities
 
-These abilities follow the items and apply alongside the equipped skill. The table shows each initial holder.
+These abilities follow the items. The table shows each initial holder.
 
 | Item | Initial holder | Effect |
 | --- | --- | --- |

@@ -1,5 +1,4 @@
-// Live skills. The first regular skill for each duelist is their default in battle.
-// A win teaches their regular skills. Item abilities follow possession instead.
+// Regular skills are shelved. Keep their IDs for existing saves.
 window.DuelSkills = (() => {
   "use strict";
   const owners = {
@@ -73,9 +72,6 @@ window.DuelSkills = (() => {
     (r.skillWins ||= []).push(id);
     return regular.filter(s=>s.owner===id);
   }
-  function migrate(r,flags) {
-    for (const id of ["yugi","joey","tristan","tea"]) if (flags?.duelSchoolWins?.[id] || flags?.duelInvited) win(r,id);
-  }
   function restore(r,raw) {
     if (Array.isArray(raw?.skillWins)) for (const id of raw.skillWins) win(r,id);
     for (const s of items) {
@@ -83,9 +79,8 @@ window.DuelSkills = (() => {
       if (id==="player" || Object.hasOwn(owners,id)) (r.itemHolders ||= {})[s.id]=id;
     }
   }
-  function loadout(r,id,skill) {
-    const regularSkill=id==="player" ? regular.find(s=>s.id===skill && won(r,s)) : regular.find(s=>s.owner!=null && s.owner===id);
-    return [regularSkill,...items.filter(s=>holder(r,s.id)===id)].filter(Boolean).map(s=>s.id);
+  function loadout(r,id) {
+    return items.filter(s=>holder(r,s.id)===id).map(s=>s.id);
   }
-  return {list,regular,items,owners,byId,holder,won,win,migrate,restore,loadout};
+  return {list,regular,items,owners,byId,holder,won,win,restore,loadout};
 })();

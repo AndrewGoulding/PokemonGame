@@ -25,32 +25,24 @@ window.RealmScreen = (() => {
       text(hint,120,y+h-8,mint);
     }
     const club=DuelClub;
-    DuelSkills.migrate(r,p.flags);
-    async function skills() {
-      club.prepare(r);
-      const deck=r.decks[r.deckSlot], S=DuelSkills;
-      const unlocked=S.regular.filter(s=>S.won(r,s));
-      const pages=[unlocked.concat(S.regular.filter(s=>!S.won(r,s))), S.items];
-      const at=[Math.max(0,unlocked.findIndex(s=>s.id===deck.skill)),0];
-      let tab=0;
+    async function millenniumItems() {
+      const S=DuelSkills, rows=S.items;
+      let i=0;
       for (;;) {
-        const rows=pages[tab], i=at[tab], active=rows[i];
+        const active=rows[i];
         const top=Math.max(0,Math.min(i-2,rows.length-5));
         rect(0,0,240,192,ink);
         panel(3,3,234,99);
-        text(tab?"◀   Millennium Items   ▶":"◀   Duel Skills   "+unlocked.length+"/"+rows.length+"   ▶",120,16,gold,9);
-        text(deck.name+"   •   "+(S.byId.get(deck.skill)?.name || "No skill equipped"),120,29,mint,8);
+        text("Millennium Items",120,21,gold,9);
         rows.slice(top,top+5).forEach((s,j)=>{
           const y=33+13*j, selected=s===active;
           if (selected) rect(7,y,226,13,"#355478");
           text(s.name,11,y+10,selected?gold:white,8,"left",154);
-          const status=tab ? (S.holder(r,s.id)==="player"?"Held":"Item") :
-            deck.skill===s.id ? "Equipped" : S.won(r,s)?"Ready":"Locked";
-          text(status,228,y+10,status==="Locked"?"#b2b8ce":mint,7,"right",54);
+          text(S.holder(r,s.id)==="player"?"Held":"",228,y+10,mint,7,"right",54);
         });
         panel(3,104,234,70,mint);
-        const owner=tab?S.holder(r,active.id):active.owner;
-        text(owner==null?"Currently unavailable":(tab?"Holder  •  ":S.won(r,active)?"Learned from  •  ":"Defeat  •  ")+(owner==="player"?"You":S.owners[owner]),120,116,gold,8);
+        const owner=S.holder(r,active.id);
+        text("Holder  •  "+(owner==="player"?"You":S.owners[owner]),120,116,gold,8);
         const lines=[""];
         for (const word of active.effect.split(" ")) {
           const line=lines[lines.length-1];
@@ -58,12 +50,10 @@ window.RealmScreen = (() => {
           else lines[lines.length-1]=(line+" "+word).trim();
         }
         lines.forEach((l,j)=>text(l,11,129+j*10,white,8,"left",218));
-        text(tab?"Items follow their holder    B  Back":"↑↓  Select    A  Equip / remove    B  Back",120,186,mint,8);
-        const key=await GbaMenus.keys(k=>["up","down","left","right","a","b"].includes(k)?k:undefined);
+        text("↑↓  Select    B  Back",120,186,mint,8);
+        const key=await GbaMenus.keys(k=>["up","down","b"].includes(k)?k:undefined);
         if(key==="b")return;
-        if(key==="left"||key==="right")tab=1-tab;
-        if(key==="up"||key==="down")at[tab]=(i+rows.length+(key==="up"?-1:1))%rows.length;
-        if(key==="a" && S.won(r,active))deck.skill=deck.skill===active.id?undefined:active.id;
+        i=(i+rows.length+(key==="up"?-1:1))%rows.length;
       }
     }
     const opponents=club.rivals.map(f=>f.name).concat("Practice duel","Leave");
@@ -80,12 +70,11 @@ window.RealmScreen = (() => {
         if(club.mainCount(deck.main)<40){notice=r.gotPackTokens ? "Build a 40-card main deck in your Trunk." : "Visit Solomon at Kame Game for 10 Pack Tokens.";return;}
         const foe={name:opponent.name,deck:opponent.nos || club.duelDeck(opponent.deck)};
         const id=Object.keys(YUGIOH_DUELISTS).find(k=>YUGIOH_DUELISTS[k]===opponent);
-        const skillContext={realm:r,opponent:id,skill:deck.skill};
+        const skillContext={realm:r,opponent:id};
         const result=await DuelScreen.open({cards,deck:deck.main.slice(),foe,you:p.name,skillContext});
         const student=!!opponent.nos;
         const progress=KameGame.award(r,result,student);
         if(result.winner===0){
-          const learned=DuelSkills.win(r,id);
           const reward=Math.min(student?800:2000,Player.MAX_MONEY-r.dp);
           r.dp+=reward;
           const weighted=foe.deck.map(no=>[no,KameGame.DUEL_DROP[KameGame.rarityOf(no)]]);
@@ -101,7 +90,6 @@ window.RealmScreen = (() => {
           await CardShop.results({title:foe.name+"'s cards",cards:[...prizes.values()]});
           CardShop.close();
           await Screen.read("You got "+reward+" DP!");
-          for(const s of learned)await Screen.read("Learned a Duel Skill!\n"+s.name);
         }
         await Screen.read("You got "+progress.exp+" Duelist EXP!");
         if(progress.lv>progress.was)await Screen.read("Your Duelist Level went up to "+progress.lv+"!");
@@ -180,7 +168,7 @@ window.RealmScreen = (() => {
     g.save();g.setTransform(2,0,0,2,0,0);
     try {
       for (;;) {
-        if (mode==="skills") return await skills();
+        if (mode==="millennium") return await millenniumItems();
         if (["match","catalog"].includes(mode)) {
           canvas.classList.add("hidden");
           let result;
