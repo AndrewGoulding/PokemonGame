@@ -7,14 +7,9 @@ function pngSize(file){
   const png=fs.readFileSync(path.join(__dirname,"../assets",file));
   return [png.readUInt32BE(16),png.readUInt32BE(20)];
 }
-assert(KAMUROCHO.cast.youda);
-assert(KAMUROCHO.cast.reina);
-assert(KAMUROCHO.cast.sera);
-assert(KAMUROCHO.cast.sagawa);
-assert(KAMUROCHO.cast.nishitani);
-assert(KAMUROCHO.cast.lee);
-assert(KAMUROCHO.cast.kazama);
-assert(Object.keys(KAMUROCHO.cast).length >= 21);
+for(const id of ["youda","reina","sera","sagawa","nishitani","lee","kazama","makoto"])
+  assert(KAMUROCHO.cast[id],"Missing cast member "+id);
+assert(Object.keys(KAMUROCHO.cast).length >= 22);
 for(const [id,{look,picture}] of Object.entries(KAMUROCHO.cast)){
   assert.equal(WORLD_SPRITES[look.sprite],look);
   assert.deepEqual(pngSize("world/sprites/"+look.sprite+".png"),[look.width*look.frames,look.height]);
