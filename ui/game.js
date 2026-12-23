@@ -5782,7 +5782,7 @@
     Overworld.rod(null);
     const spot = Overworld.ahead(), before = Fishing.level(fishingXp());
     const mon = at.map === "Route119" && feebasSpots().has(spot.x + "," + spot.y) && Math.random() < 0.5
-      ? { species: "Feebas", level: 20 + Math.floor(Math.random() * 6), xp: Fishing.XP[Fishing.pickRod(before)] } : Fishing.encounter(at.map, before);
+      ? { species: "Feebas", level: 20 + Math.floor(Math.random() * 6), xp: Fishing.XP[Fishing.pickRod(before, Math.random, at.map)] } : Fishing.encounter(at.map, before);
     if (!mon) return;
     // (Reeling it in: the reeling game, game/fishing-game.js. Landed, it's yours to fight; else it got away. A treasure
     // brought up with it is yours either way.)
@@ -5825,7 +5825,8 @@
     player.flags.fishingXp = fishingXp() + n;
     const after = Fishing.level(player.flags.fishingXp);
     await say("Gained " + n + " fishing XP" + (why ? " " + why : "") + ".");
-    const rarer = Fishing.TIERS.some(([from]) => from > before && from <= after);
+    const stage = Fishing.progression(player.location.map);
+    const rarer = [stage.good, stage.super, 50, 75].some(from => from > before && from <= after);
     if (after > before) await say("Your fishing level rose to " + after + "!" + (rarer ? "\nRarer Pokémon may bite now." : ""));
   }
 

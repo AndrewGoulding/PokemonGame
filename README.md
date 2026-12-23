@@ -580,15 +580,29 @@ the Good Rod's three (60/20/20) and the Super Rod's five (40/40/15/4/1),
 each version's Pokémon where FireRed and LeafGreen differ (Johto's maps,
 HeartGold and SoulSilver's three rods). (This game's own: Pallet Town's, Viridian City's and Route 22's waters
 have only Lv. 3-5 Pokémon and nothing evolved: no Gyarados, Seadra, Kingler or Poliwhirl, `tools/build-maps.js`'s
-FISHING_CHANGES.) Which rod's slots a bite comes from
-goes by your **fishing level** (`game/fishing.js`): every Pokémon hooked
-earns fishing XP (10 for an Old Rod Pokémon, 15 for a Good Rod one, 20 for a
-Super Rod one), and more for landing it: as much again for catching it, half as much again for beating it; levels take 20 XP each up to level 20, then 40, 60, 80
-and 100 (level 100 at 5,980 XP). Up to level 9 only the Old Rod's
-Pokémon bite; from 10 the Good Rod's too (60/40); from 25 the Super Rod's
-(30/40/30); from 50, 15/35/50, and from 75, 5/25/70. From level 50 the Super
-Rod's rarer slots come up more often too (35/35/20/7/3, and 30/30/25/10/5
-from 75). **Reeling it in** (this game's own, `game/fishing-game.js`, `ui/fishing-game.js`): after "on the hook!"
+FISHING_CHANGES.) Fishing unlocks follow each campaign's area progression (`game/fishing.js`).
+
+| Area | Good Rod species | Super Rod species | Base minimum per species |
+| --- | ---: | ---: | ---: |
+| Starting towns and routes | 4 | 10 | 5% |
+| Early routes | 7 | 17 | 4% |
+| Midgame | 10 | 25 | 3% |
+| Late game | 15 | 35 | 2% |
+| Postgame | 20 | 45 | 1% |
+
+The game combines duplicate slots and version alternatives before boosting rare species.
+The minimum grows after the local Super Rod unlock, with at most 90% of the ordinary
+pool distributed equally. The remaining share keeps the original encounter weights
+in play. Rod selection also favors Super Rod slots at levels 50 and 75. Unova's
+single rod offers ordinary fishing from level 1 and adds rippling-water Pokémon at
+the local Super Rod level. Special rolls for Squirtle and Feebas stay separate.
+
+Landing a Pokémon earns 10, 15 or 20 fishing XP for Old, Good or Super Rod slots,
+plus reeling bonuses. Catching it adds the base XP again and defeating it adds half,
+rounded up. Levels take 20 XP each up to level 20, then 40, 60, 80 and 100
+(level 100 at 5,980 XP).
+
+**Reeling it in** (this game's own, `game/fishing-game.js`, `ui/fishing-game.js`): after "on the hook!"
 you have to land it. Down the side is the reel bar: your green catch zone rises while you hold A and sinks when you
 let go, and the fish darts up and down it. While the fish is in your zone the catch meter fills; out of it, it
 drains. Fill it and it's landed (and the battle's on); empty, or after 45 seconds, it got away (B lets it go). How
