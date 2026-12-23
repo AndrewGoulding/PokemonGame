@@ -2,7 +2,7 @@
 const T=require("./lib"),assert=require("node:assert/strict");
 (async()=>{
   const missing=[];
-  const s=await T.start(p=>{p.realms.dp=100;p.money=300;},{map:"RealmHub",x:8,y:5,facing:"up"},{onMissing:url=>{if(url!=="/favicon.ico")missing.push(url);}});
+  const s=await T.start(p=>{p.realms.dp=100;p.money=300;},{map:"RealmHub",x:17,y:5,facing:"up"},{onMissing:url=>{if(url!=="/favicon.ico")missing.push(url);}});
   try{
     await s.boot();
     const at=()=>s.eval(()=>Overworld.position());
@@ -19,6 +19,18 @@ const T=require("./lib"),assert=require("node:assert/strict");
       await s.wait(1200);
       await check(map);
     }
+    await s.shot("exchange-stall");
+    const waitMenu=name=>s.page.waitForFunction(n=>GbaMenus.showing===n,name,{timeout:8000});
+    await s.press("z");await waitMenu("multichoice");
+    await s.shot("currency-menu");
+    for(let i=0;i<4;i++)await s.press("ArrowDown");
+    await s.press("z");await waitMenu("exchange");
+    for(const key of ["5","0","z"])await s.press(key);
+    await waitMenu("yesno");await s.press("z");
+    await s.page.waitForSelector("#textbox.more",{timeout:8000});
+    await s.press("z");await s.wait(350);
+    assert.equal((await s.player()).realms.yen,50);
+    for(let i=0;i<9;i++)await s.walk("left",1);
     await s.shot("kamurocho-hub");
     await go("up",4);
     await travel("KamurochoSewer");
@@ -45,7 +57,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await go("up",100);
     await s.wait(500);
     assert.deepEqual(await s.eval(()=>window.streetLabels),["Tenkaichi Street","Showa Street","Tenkaichi Street"]);
-    await s.press("m");await s.wait(600);await s.press("z");
+    await s.press("m");await s.wait(600);await s.shot("kamurocho-yen");await s.press("z");
     await s.page.waitForSelector(".km-map");
     await s.press("ArrowDown",55);
     assert.equal(await s.eval(()=>document.querySelector(".km-map p").textContent),"Pocket Circuit Stadium");
@@ -61,7 +73,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await travel("RealmHub");
     const p=await s.player();
     assert.equal(p.realms.area,"hub");
-    assert.equal(p.money,300);assert.equal(p.realms.dp,100);
+    assert.equal(p.money,300);assert.equal(p.realms.dp,50);assert.equal(p.realms.yen,50);
     assert.deepEqual(missing,[]);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
     console.log("Kamurocho round trip and save passed");

@@ -7,6 +7,7 @@ window.Realms = (() => {
       x>=0 && x<map.width && y>=0 && y<map.height && !map.collision[y*map.width+x];
   }
   const spawn=area=>area==="hub"?TIME_MACHINE.hub:{x:7,y:5};
+  const balance=n=>Number.isSafeInteger(n) && n>=0 ? Math.min(Player.MAX_MONEY,n) : 0;
   function load(raw,oldBag) {
     const area = ["hub","duel","kamurocho"].includes(raw?.area) ? raw.area : "pokemon";
     const valid = area!=="pokemon" && walkable(area,raw.x,raw.y);
@@ -15,7 +16,7 @@ window.Realms = (() => {
       if (/^[1-9]\d*$/.test(id) && Number.isSafeInteger(count) && count>0) trunk[id]=count;
     }
     const result={area,x:valid?raw.x:spawn(area).x,y:valid?raw.y:spawn(area).y,trunk,
-      dp:Number.isSafeInteger(raw?.dp) && raw.dp>=0 ? Math.min(Player.MAX_MONEY,raw.dp) : 0};
+      dp:balance(raw?.dp),yen:balance(raw?.yen)};
     if(Array.isArray(raw?.formation))result.formation=[...new Set(raw.formation.filter(k=>typeof k==="string" && k.length<=48))].slice(0,8);
     if(raw?.visited)result.visited=true;
     if(raw?.returnTo && WORLD_MAPS[raw.returnTo.map] && !WORLD_MAPS[raw.returnTo.map].realm)
@@ -51,19 +52,25 @@ window.Realms = (() => {
     p.location=r.area==="hub"?{map:"RealmHub",x:r.x,y:r.y,facing:"down"}:
       r.area==="kamurocho"?{...KAMUROCHO.sewer}:{...TIME_MACHINE.under};
   }
-  function limit(p,toDP) {
-    const {money,realms:{dp}}=p;
-    return toDP ? Math.min(money,Player.MAX_MONEY-dp) : Math.min(dp,Player.MAX_MONEY-money);
+  const currencies=["money","dp","yen"];
+  const wallet=(p,key)=>key==="money"?p:p.realms;
+  function exchangeLimit(p,from,to) {
+    if(from===to || !currencies.includes(from) || !currencies.includes(to))return 0;
+    const funds=wallet(p,from)[from], held=wallet(p,to)[to];
+    if(balance(funds)!==funds || balance(held)!==held)return 0;
+    return Math.min(funds,Player.MAX_MONEY-held);
   }
-  function exchange(p,toDP,n) {
+  function convert(p,from,to,n) {
     const at=p.location;
     if (p.realms.area!=="hub" || at.map!=="RealmHub" || at.y!==5 || ![16,17].includes(at.x) ||
-        typeof toDP!=="boolean" || !Number.isSafeInteger(n) || n<1 || n>limit(p,toDP)) return false;
-    const delta=toDP?n:-n;
-    p.money-=delta;
-    p.realms.dp+=delta;
+        !Number.isSafeInteger(n) || n<1 || n>exchangeLimit(p,from,to)) return false;
+    wallet(p,from)[from]-=n;
+    wallet(p,to)[to]+=n;
     return true;
   }
+  // Keep the original two-way counter API for existing callers.
+  const limit=(p,toDP)=>exchangeLimit(p,toDP?"money":"dp",toDP?"dp":"money");
+  const exchange=(p,toDP,n)=>typeof toDP==="boolean" && convert(p,toDP?"money":"dp",toDP?"dp":"money",n);
   const schoolRivals = ["yugi","tea","tristan","joey"];
   function schoolResult(flags,key,result) {
     if (flags.duelInvited || !schoolRivals.includes(key) || result?.winner!==0) return false;
@@ -80,5 +87,5 @@ window.Realms = (() => {
     f.duelTournament = true;
     return true;
   }
-  return {resume,load,enter,limit,exchange,schoolResult,tapePending,clerkOnDuty,finishKaibaDuel};
+  return {resume,load,enter,limit,exchange,exchangeLimit,convert,schoolResult,tapePending,clerkOnDuty,finishKaibaDuel};
 })();

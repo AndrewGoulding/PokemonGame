@@ -190,7 +190,7 @@ window.TIME_MACHINE = {"lane":{"map":"PalletTown_TimeMachine","x":3,"y":17,"faci
 {
   const hub = WORLD_MAPS.RealmHub;
   for (const sign of hub.signs) if (sign.x >= 16) sign.script = "RealmHub_Exchange";
-  hub.people.push({id:1,localId:"HUB_CLERK",sprite:"clerk",width:16,height:32,frames:9,
+  hub.people.push({id:1,localId:"HUB_CLERK",sprite:"clerk",offsetY:-11,width:16,height:32,frames:9,
     x:16,y:4,movement:"face_down",rangeX:0,rangeY:0,script:"RealmHub_Exchange",flag:null});
 }
 

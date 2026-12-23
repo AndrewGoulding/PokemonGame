@@ -3471,18 +3471,21 @@
 
   async function exchangeCounter() {
     const r = player.realms;
-    const choice = await multichoice("You have ¥"+player.money+" and "+r.dp+" DP.\nExchange at one for one?", 11, 5,
-      ["Pokédollars to DP","DP to Pokédollars","Leave"]);
-    if (choice !== 0 && choice !== 1) return;
-    const toDP = choice === 0, max = Realms.limit(player,toDP);
+    const labels = {money:"Pokédollars",dp:"DP",yen:"Yen"};
+    const routes = [["money","dp"],["dp","money"],["money","yen"],["yen","money"],["dp","yen"],["yen","dp"]];
+    const balances = () => "Pokédollars "+player.money+"    DP "+r.dp+"\nYen "+r.yen+"    Rate 1:1";
+    const choice = await multichoice(balances(), 11, 0,
+      routes.map(([from,to]) => labels[from]+" to "+labels[to]));
+    if (!routes[choice]) return;
+    const [from,to] = routes[choice], max = Realms.exchangeLimit(player,from,to);
     if (!max) return say("No funds available or wallet full.");
     Screen.say("Left/Right: Pick a digit.\nUp/Down: Edit, or type an amount.");
     clearMenu();
     const n = await GbaMenus.exchangeAmount($("#overlay"), {
-      max, unit: toDP ? "Pokédollars" : "Duel Points", frame: GameOptions.get().frame
+      max, unit: labels[from], frame: GameOptions.get().frame
     });
-    if (!n || !await confirm(toDP ? "Exchange ¥"+n+" for "+n+" DP?" : "Exchange "+n+" DP for ¥"+n+"?")) return;
-    if (Realms.exchange(player,toDP,n)) await say("You now have ¥"+player.money+"\nand "+r.dp+" DP.");
+    if (!n || !await confirm("Exchange "+n+" "+labels[from]+"\nfor "+n+" "+labels[to]+"?")) return;
+    if (Realms.convert(player,from,to,n)) await say(balances());
   }
 
   async function kameVisit() {
@@ -3805,7 +3808,8 @@
           {key:"save",label:"Save"},{key:"option",label:"Option"});
       }
       for (const it of items) it.help = it.help || START_HELP[it.key];
-      const stats = safari ? (safari.park?["Found  "+SinnohPark.count(player)+"/6"]:safari.hgss ? [] : [String(safari.steps).padStart(3, " ") + "/" + (safari.hoenn || safari.sinnoh ? 500 : Safari.STEPS)]).concat("Balls  " + String(safari.balls).padStart(2, " ")) : bugContest.menuStats();
+      const stats = player.realms.area==="kamurocho" ? ["Yen",player.realms.yen.toLocaleString("en-US")] :
+        safari ? (safari.park?["Found  "+SinnohPark.count(player)+"/6"]:safari.hgss ? [] : [String(safari.steps).padStart(3, " ") + "/" + (safari.hoenn || safari.sinnoh ? 500 : Safari.STEPS)]).concat("Balls  " + String(safari.balls).padStart(2, " ")) : bugContest.menuStats();
       const r = await GbaMenus.startMenu($("#overlay-full"), { items, cursor: startCursor, frame: GameOptions.get().frame, stats });
       startCursor = r.cursor;
       const v = r.key;

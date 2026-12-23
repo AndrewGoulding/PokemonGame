@@ -6,7 +6,7 @@ global.window=global;
 global.WORLD_MAPS={RealmHub:{signs:[]}};
 require("../data/kamurocho");
 
-function paint({city,below,plan}){
+async function paint({city,below,plan,hubBase}){
   const images={};
   let seed=1988;
   const rand=n=>Math.floor((seed=seed*16807%2147483647)/2147483647*n);
@@ -245,7 +245,60 @@ function paint({city,below,plan}){
   for(const x of [center-34,center+34]){dot(x,gate-74,6,"c51c38");dot(x,gate-75,4,snow);glow(x,gate-74,18,pink);}
   save("Kamurocho-top");
   g=layer(32,32);box(0,0,32,32,ink);save("Kamurocho-border");save("KamurochoSewer-border");
-  g=layer(352,288);for(let i=0;i<3;i++)frame(112,55+i*3,32,3,"343759","737da4");portal(127,55);save("RealmHub-top");
+  // The exchange booth occupies the old east doorway. Paint behind the
+  // clerk here, then draw the counter over his feet on the foreground layer.
+  const hub=new Image();
+  hub.src="data:image/png;base64,"+hubBase;
+  await hub.decode();
+  g=layer(hub.width,hub.height);
+  g.drawImage(hub,0,0);
+  const timber="53273b",oak="b05c39",sun="ffcb76",teal="11647a";
+  frame(248,39,48,41,ink,timber);
+  frame(252,44,40,26,"803d32","342036");
+  for(const x of [248,290]){
+    frame(x,43,6,34,ink,oak);
+    box(x+1,44,1,28,sun);
+    frame(x-1,53,8,4,timber,gold);
+  }
+  // Shelves with coin rolls and ledgers.
+  for(const y of [54,64]){
+    box(254,y,36,2,oak);box(254,y,36,1,sun);
+    for(let j=0;j<4;j++){
+      const h=3+(j+y)%4;
+      frame(272+j*4,y-h,4,h,ink,[ice,pink,gold,"52c7ab"][j]);
+    }
+  }
+  // Scalloped canvas awning with alternating sunlit stripes.
+  for(let row=0;row<13;row++){
+    const span=6+Math.floor(row/4),left=272-4*span;
+    box(left-1,26+row,span*8+2,1,ink);
+    for(let i=0;i<8;i++)
+      box(left+i*span,26+row,span,1,row===0?ink:i%2?snow:"20bcae");
+  }
+  frame(244,24,56,4,ink,teal);
+  box(237,38,70,2,ink);
+  for(let i=0;i<8;i++){
+    const x=240+8*i;
+    dot(x+3,42,4,ink);box(x,39,8,4,ink);
+    dot(x+3,42,3,i%2?"e79a54":teal);
+    box(x,39,7,4,i%2?snow:"22c6b8");
+  }
+  // Gold coin crest.
+  for(const [radius,c] of [[8,ink],[7,gold],[6,"b25e29"],[5,"ffdc66"]])dot(272,30,radius,c);
+  box(270,27,4,7,"bd6427");box(271,27,1,6,snow);
+  save("RealmHub");
+  g=layer(hub.width,hub.height);
+  for(let i=0;i<3;i++)frame(112,55+i*3,32,3,"343759","737da4");
+  portal(127,55);
+  frame(248,70,48,10,ink,oak);
+  for(let x=250;x<294;x+=5)box(x,72,1,7,timber);
+  frame(246,68,52,6,ink,"cd7542");box(247,69,50,2,sun);
+  frame(255,74,34,6,timber,teal);
+  for(let i=0;i<3;i++)box(265,75+i,14,1,i===1?teal:snow);
+  for(const [x,n] of [[275,2],[281,3],[287,1]])for(let j=0;j<n;j++){
+    frame(x,67-j*2,6,3,timber,gold);box(x+1,67-j*2,4,1,snow);
+  }
+  save("RealmHub-top");
   g=layer(240,160);box(0,0,240,160,ink);
   for(let y=0;y<10;y++)for(let x=0;x<15;x++){
     if(!below.collision[y*15+x])walk(x*16,y*16);
@@ -269,7 +322,9 @@ function paint({city,below,plan}){
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
   try{
     const page=await browser.newPage();
-    const images=await page.evaluate(paint,{city:WORLD_MAPS.Kamurocho,below:WORLD_MAPS.KamurochoSewer,plan:KAMUROCHO});
+    const {blocks,trees,benches}=KAMUROCHO;
+    const images=await page.evaluate(paint,{city:WORLD_MAPS.Kamurocho,below:WORLD_MAPS.KamurochoSewer,plan:{blocks,trees,benches},
+      hubBase:fs.readFileSync("assets/world/maps/RealmHub.png","base64")});
     for(const [name,data] of Object.entries(images))fs.writeFileSync("assets/world/maps/"+name+".png",Buffer.from(data,"base64"));
   }finally{await browser.close();}
 })();

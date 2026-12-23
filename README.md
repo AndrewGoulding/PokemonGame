@@ -14,8 +14,11 @@ Machine from below, press A, and choose **Travel**. The machine also offers
 The hub uses the Pokémon overworld controls and Start menu. Stand below a
 doorway, face up and press A.
 The left portal returns you to the Time Machine beside Pallet Town.
-The center portal leads to Duel Monsters. The shopkeeper at the right doorway
-exchanges Pokédollars and Duel Points in either direction at 1 to 1. Use Left
+The center portal leads to Duel Monsters. The blue portal takes you to
+the sewer beneath Kamurocho. Press Start in Kamurocho to see your yen balance.
+
+At the striped stall on the right, face the counter and press A. You can
+exchange any pair of Pokédollars, Duel Points and yen at a 1:1 rate. Use Left
 and Right to select a digit, then Up and Down to change it. You can also
 type the amount, use Backspace to delete a digit, or press Start for the
 maximum. Press A to review the exchange or B to cancel.
