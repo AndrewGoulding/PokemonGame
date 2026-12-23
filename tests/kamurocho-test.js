@@ -9,7 +9,8 @@ function pngSize(file){
 }
 assert(KAMUROCHO.cast.youda);
 assert(KAMUROCHO.cast.reina);
-assert(Object.keys(KAMUROCHO.cast).length >= 16);
+assert(KAMUROCHO.cast.sera);
+assert(Object.keys(KAMUROCHO.cast).length >= 17);
 for(const [id,{look,picture}] of Object.entries(KAMUROCHO.cast)){
   assert.equal(WORLD_SPRITES[look.sprite],look);
   assert.deepEqual(pngSize("world/sprites/"+look.sprite+".png"),[look.width*look.frames,look.height]);
