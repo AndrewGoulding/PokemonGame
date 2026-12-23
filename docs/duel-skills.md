@@ -13,7 +13,7 @@ Defeat a duelist to learn all their regular skills. You can equip one at a time.
 ### Bakura
 
 - **Master of Darkness** — Your Fiends gain 400 ATK.
-- **Destiny Board** — Start with Destiny Board added from your deck. Prevent its destruction once.
+- **Destiny Board** — Add Destiny Board from your deck to your opening hand if available. The opening search currently consumes the same use as the one-time destruction protection.
 - **Spirit Realm** — Once per turn, keep a Spirit on the field instead of returning it to hand.
 
 ### Bandit Keith
@@ -58,7 +58,7 @@ Defeat a duelist to learn all their regular skills. You can equip one at a time.
 ### Mako
 
 - **Mystic Depths** — Start with Umi added to your hand from your deck.
-- **Catch of the Day** — With The Legendary Fisherman, activate Umi from deck or grave once. His battle wins or damage can recruit a small WATER monster in defense once per turn.
+- **Catch of the Day** — With The Legendary Fisherman, activate Umi from deck or grave once. Once per turn, when he destroys a monster in battle or deals battle damage, Special Summon a Level 4 or lower WATER monster from your deck or graveyard in Defense Position.
 
 ### Odion
 
@@ -82,7 +82,7 @@ Defeat a duelist to learn all their regular skills. You can equip one at a time.
 
 - **Peak Performance** — Your Dragons gain 400 ATK.
 - **Dragon Caller** — Once, Normal Summon Lord of D. to find the Flute, or reveal the Flute to find Lord of D. Search deck or graveyard.
-- **Union Combination** — Once, Special Summon a Level 4 LIGHT Machine Union monster from your deck.
+- **Union Combination** — Once, Special Summon Y-Dragon Head or Z-Metal Tank from your deck.
 - **Blue-Eyes Supremacy** — Once, Normal Summon Blue-Eyes White Dragon with one tribute.
 - **Tribute Master** — Once, Normal Summon a Level 7 or higher monster with one fewer tribute.
 
