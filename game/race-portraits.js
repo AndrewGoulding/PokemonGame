@@ -15,12 +15,12 @@ window.RacePortraits=(()=>{
   // Eye centres on the 64x96 art and the bottom of the face. The shorter
   // Goomba and Pianta have extra transparent space above the head.
   const faces={
-    android:[25,38,30,41],arcosian:[21,35,29,40],dragonNamekian:[25,38,28,40],
+    android:[25,38,30,41],arcosian:[19,29,29,40],dragonNamekian:[25,38,28,40],
     gerudo:[25,37,30,41],goomba:[25,38,47,69],human:[25,37,30,41],
     hylian:[26,37,31,42],kai:[25,37,30,41],kokiri:[25,38,33,45],
     koopa:[19,32,24,46],majin:[26,38,32,43],namekian:[25,38,28,40],
-    pianta:[26,38,40,53],saiyan:[26,38,32,43],sheikah:[25,37,28,40],
-    toad:[26,38,41,53],zora:[21,33,30,41]
+    pianta:[26,38,40,53],saiyan:[23,32,32,43],sheikah:[25,37,28,40],
+    toad:[26,38,41,53],zora:[20,31,30,41]
   };
   // Eye position in the left profile, then the horizontal crop of each
   // head (left and width for back, then profile). Tails shift some centres.
@@ -35,6 +35,90 @@ window.RacePortraits=(()=>{
     sheikah:[23,28,9,46,10,44],toad:[20,41,3,58,4,56],
     zora:[15,30,4,46,3,48]
   };
+  // Typical midtone luminance of the original crest and skin. A dark lock
+  // and a pale lock need different exposure to reach the same chosen colour.
+  const midtones={
+    human:[86,212],android:[142,200],hylian:[150,220],kokiri:[100,195],
+    saiyan:[65,160],gerudo:[90,137],sheikah:[216,207],kai:[230,176],
+    namekian:[104,160],dragonNamekian:[104,160],arcosian:[221,221],
+    majin:[180,180],toad:[127,188],pianta:[103,177],koopa:[89,202],
+    goomba:[65,143],zora:[117,196]
+  };
+  // Select by the source material as well as position. In particular the
+  // Kokiri cap, Toad spots, Zora fins and Koopa shell share rows with hair.
+  function material(race,x,y,eye,chin,r,g,b,l,back){
+    const head=y<=chin,outer=Math.abs(x-32)>11;
+    const warm=r>g+9&&g>b+4;
+    switch(race){
+      case "human": case "saiyan": case "android": case "sheikah":
+        if(head&&y<eye+6&&!warm&&(b>=g||race==="android"&&b>r))return "hair";
+        if(warm&&(head||y<46||outer&&y>59&&y<74))return "skin";
+        break;
+      case "hylian": case "kokiri":
+        if(!warm||race==="kokiri"&&y<eye-6&&g-b>50&&g>130)break;
+        if(head&&(y<eye-6||y<eye+8&&l<151&&(back||Math.abs(x-32)>11&&race==="hylian"||y<eye-2)))return "hair";
+        if(l>129&&(head||outer&&y<71||race==="hylian"&&y>77&&y<85))return "skin";
+        break;
+      case "gerudo":
+        if(r>g+17&&b>=g-6&&(head||x>42&&y<56))return "hair";
+        if(warm&&y<73&&(head||outer||y<47))return "skin";
+        break;
+      case "kai":
+        if(head&&y<eye+2&&r>=b&&l>105)return "hair";
+        if(b>g+12&&r>g+9&&y<71)return "skin";
+        break;
+      case "namekian": case "dragonNamekian":
+        // The antennae and brow ridges are the darker greens on the head.
+        if(g>r&&g>b)return head&&y>11&&y<eye-3&&l<119&&Math.abs(x-32)<14?"hair":"skin";
+        break;
+      case "majin":
+        if(r>g+24&&b>g+8&&r>b+6)return y<18?"hair":"skin";
+        break;
+      case "arcosian":
+        if(b>g+4&&l>96&&Math.abs(r-g)<32&&(head||outer||x>39&&y>54))
+          return y<25&&Math.abs(x-29)<12&&y+Math.abs(x-29)*.8<26?"hair":"skin";
+        break;
+      case "pianta":
+        if(g>r&&g>b&&y<28)return "hair";
+        if(b>r+20&&g>r+13)return "skin";
+        break;
+      case "toad":
+        if(g>r+8&&b>r&&y<42)return "hair";
+        if(warm&&b<g-12&&y>34&&y<75&&l>115&&(head||outer))return "skin";
+        break;
+      case "koopa":
+        if(b>r&&g>r&&y<34)return "hair";
+        if(warm&&g-b>31&&g>94&&y<85&&(head||outer||y>75||y<51)&&(r-g<85||head))return "skin";
+        break;
+      case "goomba":
+        if(head&&y<eye-2&&b>=g-5&&r>g)return "hair";
+        if(head&&warm)return "skin";
+        break;
+      case "zora":
+        if(b>g+17&&b>r+24&&(head||y<60&&x>43||y>=70&&x>40))return "hair";
+        if(g>r+10&&g>=b-17)return "skin";
+        break;
+    }
+    if(y>chin&&y<70)return "coat";
+  }
+  // Preserve local contrast, including on near-black hair and white crests.
+  // Shadows lean plum, highlights warm ivory. Keep a little source detail
+  // at the darkest contours instead of lifting them to the chosen colour.
+  function shade(d,i,color,light,mid,skin=false){
+    // Light dyes need deeper shadows and dark dyes need a wider shine band.
+    const brightness=(color[0]+2*color[1]+color[2])/1020;
+    mid+=(brightness-.5)*(skin?18:34);
+    const bright=light>mid;
+    const amount=bright?Math.min(1,(light-mid)/Math.max(skin?100:58,(255-mid)*.75)):
+      1-Math.pow(light/mid,skin?1.6:2);
+    const edge=bright?[255,251,239]:[32,22,45];
+    const weight=Math.min(1,Math.max(0,(light-30)/33));
+    for(let j=0;j<3;j++){
+      const base=color[j]*.91+[128,101,117][j]*.09;
+      const target=base+(edge[j]-base)*amount;
+      d[i+j]+=(target-d[i+j])*weight;
+    }
+  }
   const cache=new Map();
   function portrait(p,height,canvas,field=false,dir=0){
     const race=p.race||"human",a=CharacterStyle.appearance(p);
@@ -44,55 +128,56 @@ window.RacePortraits=(()=>{
     const coat=window.KalosActivities?.outfits?.[a.outfit]?.rgb;
     const tint=hair||skin||eyes||coat;
     const battle=height===320;
-    const img=images.get(race+(battle?"throw":dir?"field":tint?96:height));
+    const img=images.get(race+(battle?"throw":dir?"field":height));
     if(!img)return null;
     const key=JSON.stringify([race,height,dir,a,field&&!!a.clothing]);
     if(cache.has(key))return cache.get(key);
     const c=canvas(64,height),g=c.getContext("2d");
     const offset=dir===2?64:0;
-    if(!tint)g.drawImage(img,-offset,0);
-    else{
-      const src=canvas(64,battle?320:96),ctx=src.getContext("2d");
-      ctx.drawImage(img,-offset,0);
-      const frame=ctx.getImageData(0,0,64,src.height),d=frame.data;
+    g.drawImage(img,-offset,0);
+    if(tint){
+      const frame=g.getImageData(0,0,64,height),d=frame.data;
       const [left,right,eye,chin]=faces[race];
       const [profileX,profileY]=profiles[race];
+      const [hairMid,skinMid]=midtones[race];
+      const back=battle||dir===1;
       for(let i=0;i<d.length;i+=4){
         if(!d[i+3])continue;
         const x=(i/4)%64,row=Math.floor(i/256);
-        const y=battle?(row%64)*1.5:row;
+        // Map each native image into the 96px portrait's coordinate space.
+        const y=battle?(row%64)*1.5:height===96?row:
+          race==="goomba"?21+row*75/64:race==="pianta"?11+row*85/64:row*1.5;
         const r=d[i],green=d[i+1],b=d[i+2];
-        const value=Math.max(r,green,b);
-        // Keep the ball and the white highlights on the throw sheets intact.
-        if(battle&&((r>155&&green<80&&b<80&&y<55)||Math.min(r,green,b)>240))continue;
-        const iris=dir===2?Math.abs(x-profileX)<=2&&Math.abs(y-profileY)<=2:
-          !battle&&!dir&&Math.min(Math.abs(x-left),Math.abs(x-right))<=2&&Math.abs(y-eye)<=2;
-        const warm=r>green*1.1&&green>b*1.05;
-        const flesh=race==="majin"?r>green*1.2&&b>green*1.1:
-          race==="kai"?b>r&&r>green*1.12:
-          race==="zora"||race==="pianta"?green>r*1.15&&green>b*.8:
-          race==="arcosian"?b>=r&&green>r*.8:
-          (race==="namekian"||race==="dragonNamekian")?green>r&&green>b:warm;
-        const face=y<=chin&&y>=eye-7&&(dir===2?x<=profileX+6:!battle&&!dir&&x>=left-8&&x<=right+8);
-        const hands=y>chin&&y<71&&Math.abs(x-32)>12;
-        let color,shade;
-        if(iris&&value<145){color=eyes;shade=.6+value/230;}
-        else if(value>68){
-          if(flesh&&(face||hands||race==="goomba"&&y<=chin)){
-            color=skin;shade=value/218;
-          }else if(y<=((battle||dir===1)?chin:eye-3)||(y<=chin&&race==="gerudo"&&r>b)){
-            color=hair;shade=.45+value/260;
-          }else if(y>chin&&y<70){
-            color=coat;shade=.3+value/240;
+        const l=.28*r+.56*green+.16*b;
+        if(battle&&r>155&&green<80&&b<80&&y<55)continue;
+        const dx=dir===2?Math.abs(x-profileX):Math.min(Math.abs(x-left),Math.abs(x-right));
+        const dy=y-(dir===2?profileY:eye);
+        if(!back&&dx<=2&&dy>=-2&&dy<=2&&l<135){
+          // Retain the dark upper lid, pupil and the original catchlight.
+          if(eyes){
+            const strength=(dy<-.5 ? .30 : .78)*(dx>1 ? .42 : 1);
+            for(let j=0;j<3;j++)d[i+j]+=(eyes[j]*(.45+l/195)-d[i+j])*strength;
           }
+          continue;
         }
-        if(color)for(let j=0;j<3;j++)d[i+j]=color[j]*shade;
+        const nearEye=!back&&dx<5&&Math.abs(dy)<4;
+        const white=l>204&&Math.max(r,green,b)-Math.min(r,green,b)<32;
+        if(l<30||Math.min(r,green,b)>242)continue;
+        if(nearEye&&(race==="goomba"?l>164:race!=="arcosian"&&white))continue;
+        // Keep the outer ink dark, with a hint of the new colour.
+        const alpha=i+3;
+        const outline=l<145&&(!d[alpha-4]||!d[alpha+4]||!d[alpha-256]||!d[alpha+256]);
+        const part=material(race,x,y,eye,chin,r,green,b,l,back);
+        const color=part==="hair"?hair:part==="skin"?skin:part==="coat"?coat:null;
+        if(!color)continue;
+        if(outline){
+          for(let j=0;j<3;j++)d[i+j]=l*.36+color[j]*.18+[13,8,21][j];
+        }else{
+          const mid=part==="hair"?hairMid:part==="skin"?skinMid:115;
+          shade(d,i,color,l,mid,part==="skin");
+        }
       }
-      ctx.putImageData(frame,0,0);
-      if(height===96||battle)g.drawImage(src,0,0);
-      else if(race==="goomba")g.drawImage(src,0,21,64,75,5,0,54,64);
-      else if(race==="pianta")g.drawImage(src,0,11,64,85,8,0,48,64);
-      else g.drawImage(src,10,0,44,96);
+      g.putImageData(frame,0,0);
     }
     if(!field&&a.clothing&&window.KalosFashionArt){
       const frame=g.getImageData(0,0,64,height);

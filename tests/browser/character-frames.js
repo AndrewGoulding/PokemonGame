@@ -25,9 +25,31 @@ const root=path.resolve(__dirname,"../..");
         const preview=CharacterArt.portrait(p,height).toDataURL();
         if(preview!==ref.toDataURL())throw Error(race+" portrait "+height);
         for(const appearance of [{hair:"blue"},{skin:"deep"},{eyes:"green"}]){
-          if(CharacterArt.portrait({...p,appearance},height).toDataURL()===preview)
-            throw Error(race+" unchanged "+JSON.stringify(appearance));
+          const tinted=CharacterArt.portrait({...p,appearance},height);
+          if(tinted.toDataURL()===preview)throw Error(race+" unchanged "+JSON.stringify(appearance));
+          const pixels=c=>c.getContext("2d").getImageData(0,0,64,height).data;
+          const before=pixels(ref),after=pixels(tinted);
+          let changed=0;
+          for(let i=0;i<before.length;i+=4){
+            if(before[i+3]!==after[i+3])throw Error(race+" tint changed silhouette");
+            if(before[i]!==after[i]||before[i+1]!==after[i+1]||before[i+2]!==after[i+2])changed++;
+          }
+          if(appearance.eyes&&changed>50)throw Error(race+" eye tint escaped the irises");
         }
+      }
+    });
+    await page.evaluate(()=>{
+      // Sample the cap, mushroom spot, skin, jacket and face in the source art.
+      for(const [race,appearance,x,y] of [
+        ["kokiri",{hair:"red"},34,12],["toad",{hair:"black"},32,20],
+        ["human",{hair:"blue"},32,34],["human",{skin:"deep"},38,52],
+        ["zora",{hair:"white"},26,34],["gerudo",{hair:"blue"},30,48]
+      ]){
+        const pixel=appearance=>CharacterArt.portrait({race,body:"male",appearance},96)
+          .getContext("2d").getImageData(x,y,1,1).data;
+        const original=pixel({}),tinted=pixel(appearance);
+        if(!original[3]||!original.every((v,i)=>v===tinted[i]))
+          throw Error(race+" recoloured unrelated detail at "+x+","+y);
       }
     });
     console.log("All 34 race portraits match the uploaded pixels and support color changes.");
