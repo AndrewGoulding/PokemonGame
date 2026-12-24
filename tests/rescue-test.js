@@ -9,11 +9,19 @@ function reach(start,width,tiles){
   return seen;
 }
 const square=WORLD_MAPS.MysteryDungeon;
-const town=reach(Rescue.spawn.y*29+Rescue.spawn.x,29,square.collision.map(t=>1-t));
+const town=reach(Rescue.spawn.y*square.width+Rescue.spawn.x,square.width,square.collision.map(t=>1-t));
 for(const sign of square.signs){
-  const k=sign.y*29+sign.x;
-  assert(square.collision[k]&&[1,-1,29,-29].some(d=>town.has(k+d)),sign.script);
+  const k=sign.y*square.width+sign.x;
+  assert(square.collision[k]&&[1,-1,square.width,-square.width].some(d=>town.has(k+d)),sign.script);
 }
+assert.equal(town.size,square.collision.filter(t=>!t).length);
+for(let x=7;x<=52;x++)assert(town.has(20*square.width+x),"bridge and east road");
+for(let y=15;y<=33;y++)assert(town.has(y*square.width+32),"woods to hub");
+for(const [x,y] of [[9,22],[9,18],[26,23],[30,26],[20,26]])assert(World.blockAt(Rescue.town,x,y).collision);
+const visitor=Player.create("ASH");
+visitor.realms.area="hub";
+visitor.location={map:Rescue.town,x:9,y:20,facing:"right"};
+assert.deepEqual(Player.load(JSON.parse(Player.serialize(visitor))).player.location,visitor.location);
 const layouts=new Set();
 for(let seed=0;seed<300;seed++)for(let depth=1;depth<=3;depth++){
   const f=Rescue.generate(seed,depth);

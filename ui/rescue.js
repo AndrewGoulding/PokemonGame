@@ -74,8 +74,14 @@ window.RescueScreen=(()=>{
   function draw(g,map,x,y,p){
     if(map===town){
       for(const [tx,ty,name] of stalls)actor(g,name,x+tx*16,y+ty*16);
-      actor(g,"Butterfree",x+224,y+96);
-      actor(g,"Pelipper",x+272,y+208);
+      g.save();
+      g.font="bold 9px monospace";g.textAlign="center";g.textBaseline="middle";
+      for(const [label,cx,cy,w] of [["TINY WOODS",520,201,66],["HUB",528,552,34]]){
+        g.fillStyle="#573323";g.fillRect(x+cx-w/2,y+cy-7,w,15);
+        g.fillStyle="#ffd588";g.fillRect(x+cx-w/2+1,y+cy-6,w-2,13);
+        g.fillStyle="#573323";g.fillText(label,x+cx,y+cy+1);
+      }
+      g.restore();
       return;
     }
     const f=Rescue.floor,run=p.realms.rescue.run;

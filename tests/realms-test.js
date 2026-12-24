@@ -125,12 +125,13 @@ for (const map of ["PokemonHub","MysteryDungeon"]) {
   const home={map:"PalletTown",x:3,y:12,facing:"left"};
   traveler.realms.returnTo=home;
   traveler.realms.area="hub";
+  delete traveler.realms.rescue.squareVersion;
   traveler.location={map,x:10,y:9,facing:"up"};
   const loaded=Player.load(JSON.parse(Player.serialize(traveler))).player;
-  assert.deepEqual(loaded.location,traveler.location);
+  assert.deepEqual(loaded.location,map==="MysteryDungeon"?Rescue.spawn:traveler.location);
   assert.equal(loaded.realms.area,"hub");
   assert.deepEqual(loaded.realms.returnTo,home);
-  assert(!World.blockAt(map,10,9).collision);
+  assert(!World.blockAt(map,loaded.location.x,loaded.location.y).collision);
 }
 const old=Player.create("TEST");
 delete old.realms;

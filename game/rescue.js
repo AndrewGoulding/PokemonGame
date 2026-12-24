@@ -2,12 +2,13 @@
 window.Rescue = (() => {
   "use strict";
   const town="MysteryDungeon", woods="TinyWoods", width=56, height=32;
-  const spawn={map:town,x:14,y:10,facing:"up"};
+  const spawn={map:town,x:32,y:20,facing:"up"};
   const cast=["Bulbasaur","Butterfree","Kecleon","Persian","Kangaskhan","Wigglytuff","Gulpin","Makuhita","Caterpie","Pidgey","Sunkern","Wurmple","Exeggcute","Pelipper"];
+  // Counter centre, actor and number of interactive tiles on each side.
   const stalls=[
-    [7,6,"Kecleon","MARKET"],[21,6,"Persian","BANK"],
-    [7,12,"Kangaskhan","STORAGE"],[21,12,"Wigglytuff","CLUB"],
-    [7,18,"Gulpin","LINK"],[21,18,"Makuhita","DOJO"]
+    [18,16,"Kecleon",1],[41,17,"Gulpin",1],[48,17,"Kangaskhan",1],
+    [20,31,"Persian",1],[41,31,"Wigglytuff",1],[34,32,"Makuhita",0],
+    [32,14,"Butterfree",1],[36,19,"Pelipper",0]
   ];
   function register(name,title,w,h) {
     const blank=()=>Array(w*h).fill(0);
@@ -16,22 +17,40 @@ window.Rescue = (() => {
       borderWidth:2,borderHeight:2,collision:Array(w*h).fill(1),elevation:blank(),
       behavior:blank(),encounter:blank(),connections:[],warps:[],signs:[],triggers:[],hidden:[],people:[],wild:null};
   }
-  const square=register(town,"Pokémon Square",29,23);
+  // Pokémon Square RTRB, 960x720 at 16 pixels per movement tile.
+  // https://archives.bulbagarden.net/media/upload/3/3c/Pok%C3%A9mon_Square_RTRB.png
+  const square=register(town,"Pokémon Square",60,45);
   const dungeon=register(woods,"Tiny Woods",width,height);
   dungeon.image=town; // The procedural terrain covers the base layer.
   function sign(x,y,action){
-    square.collision[y*29+x]=1;
+    square.collision[y*square.width+x]=1;
     square.signs.push({x,y,script:"RealmHub_"+action});
   }
-  for(let y=5;y<=19;y++) square.collision.fill(0,y*29+3,y*29+26);
-  for(const [x,y,name] of stalls){
-    for(let j=y-3;j<=y;j++) square.collision.fill(1,j*29+x-2,j*29+x+3);
-    for(let i=x-2;i<=x+2;i++) sign(i,y,name);
+  // Inclusive spans follow the roads, courtyards and bridge. Leave the
+  // outer scenery solid so the camera stays within the supplied map.
+  function path(left,right,top,bottom){
+    for(let y=top;y<=bottom;y++)
+      square.collision.fill(0,y*square.width+left,y*square.width+right+1);
   }
-  for(let x=10;x<=18;x++)for(let y=5;y<=6;y++) square.collision[y*29+x]=1;
-  for(let x=13;x<=15;x++){sign(x,6,"Butterfree");sign(x,18,"PokemonHub");}
-  square.collision.fill(1,19*29+13,19*29+16);
-  sign(17,13,"Pelipper");
+  path(7,52,20,20);                    // west bridge to east road
+  path(13,51,19,19);
+  path(16,21,17,17);path(18,19,18,18); // market
+  path(22,25,17,17);
+  path(28,35,16,18);path(30,34,15,15);
+  path(37,50,18,18);                  // northern counters
+  path(28,36,21,23);                  // mosaic
+  path(25,25,21,32);path(26,27,30,31);
+  path(18,24,32,32);path(18,23,33,33);
+  path(24,24,30,31);                  // bank courtyard
+  path(28,34,30,31);path(32,34,24,29);
+  path(36,37,23,32);path(35,35,31,32);
+  path(32,33,32,33);                  // southern trail
+  path(38,43,32,32);path(44,47,31,31);
+  path(44,45,32,32);path(47,47,30,30);
+  for(const [x,y,name,radius] of stalls){
+    for(let dx=-radius;dx<=radius;dx++)sign(x+dx,y,name);
+  }
+  for(const x of [32,33])sign(x,34,"PokemonHub");
 
   // HP and attack from pokemon_data_fixed.json. Keep dungeon stats separate from the trainer.
   const stats={Pidgey:[10,4],Sunkern:[12,5],Wurmple:[10,4],Exeggcute:[12,6]};
@@ -105,9 +124,9 @@ window.Rescue = (() => {
     return {tiles,objects,start,goal};
   }
 
-  function load(raw={}){
+  function load(raw={squareVersion:1}){
     const count=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,999999):0;
-    const s={};
+    const s={squareVersion:raw?.squareVersion===1?1:0};
     if(RescueQuiz.names.includes(raw?.hero))s.hero=raw.hero;
     for(const key of ["money","bank","berries","stored","rescues","training","link"])s[key]=count(raw?.[key]);
     const r=raw?.run;
@@ -134,8 +153,9 @@ window.Rescue = (() => {
       if(World.blockAt(woods,at.x,at.y).collision)p.location=entry;
     }else{
       delete s.run;
-      if(at.map===woods || (at.map===town&&World.blockAt(town,at.x,at.y).collision))p.location={...spawn};
+      if(at.map===woods || (at.map===town&&(!s.squareVersion||World.blockAt(town,at.x,at.y).collision)))p.location={...spawn};
     }
+    s.squareVersion=1;
   }
   // All starters share the same two move power values. A linked move
   // follows Tackle immediately, before the foe has a chance to respond.

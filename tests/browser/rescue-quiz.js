@@ -20,7 +20,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert(await s.eval(()=>Save.write(Game.player).ok));
     await s.page.reload();await s.boot();
     assert.equal((await s.player()).realms.rescue.hero,"Chikorita");
-    for(let i=0;i<3;i++)await s.walk("up",1);
+    for(let i=0;i<5;i++)await s.walk("up",1);
     await until(()=>Overworld.position().map==="TinyWoods");
     assert.equal((await s.player()).realms.rescue.run.hp,23);
     await s.wait(3500);await s.shot("woods");

@@ -2,7 +2,7 @@
 const T=require("./lib"),assert=require("node:assert/strict");
 (async()=>{
   const missing=new Set();
-  const s=await T.start(p=>{p.realms.area="hub";},{map:"MysteryDungeon",x:14,y:10,facing:"up"},{out:"/tmp/square",onMissing:path=>{if(path!=="/favicon.ico")missing.add(path); }});
+  const s=await T.start(p=>{p.realms.area="hub";},{map:"MysteryDungeon",x:32,y:20,facing:"up"},{out:"/tmp/square",onMissing:path=>{if(path!=="/favicon.ico")missing.add(path); }});
   const at=()=>s.eval(()=>Overworld.position());
   const until=async fn=>{
     for(let i=0;i<80;i++){if(await s.eval(fn))return;await s.press("z");}
@@ -18,7 +18,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.walk(dir,1);
   }
   async function enter(){
-    for(let i=0;i<6&&(await at()).y>7;i++)await s.walk("up",1);
+    for(let i=0;i<6&&(await at()).y>15;i++)await s.walk("up",1);
     await until(()=>Overworld.position().map==="TinyWoods");
     await s.wait(3600);
   }
