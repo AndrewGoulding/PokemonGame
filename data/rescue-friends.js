@@ -2867,7 +2867,7 @@ window.RescueFriends=(()=>{
     members(s).some(n=>home(n)===a);
   const residents=(s,a)=>members(s).filter(n=>home(n)===a&&n!==RescueQuiz.hero(s)&&n!==s.partner);
   const leader=s=>s.leader||RescueQuiz.hero(s);
-  const level=(s,name=leader(s))=>s.levels?.[name]||1;
+  const level=(s,name=leader(s))=>RescueProgress.level(s,name);
   const party=s=>[...new Set([leader(s),RescueQuiz.hero(s),s.partner,...s.team,...(s.run?.pending||[])])];
   const fits=(s,n)=>party(s).length<4&&party(s).reduce((sum,v)=>sum+size(v),size(n))<=6;
   function join(s,n){
@@ -2884,6 +2884,7 @@ window.RescueFriends=(()=>{
     standBy(s,n);
     if(s.bowHolder===n)delete s.bowHolder;
     delete s.levels[n];
+    delete s.exp[n];
     s.recruits=s.recruits.filter(v=>v!==n);
     return true;
   }
@@ -2916,30 +2917,24 @@ window.RescueFriends=(()=>{
       if(Object.values(bosses).includes(n))RescueStory.give(s,n);
       else s.recruits.push(n);
       s.levels[n]=s.run.levels[n];
+      if(s.run.exp?.[n])s.exp[n]=s.run.exp[n];
     }
-  }
-  // The short rescue battle system has no ROM experience curve.
-  function victory(s){
-    const n=leader(s);
-    s.wins[n]=(s.wins[n]||0)+1;
-    if(s.wins[n]%5===0&&level(s)<100)s.levels[n]=level(s)+1;
   }
   function load(s,raw){
-    s.team=[];s.levels={};s.wins={};
+    s.team=[];s.levels={};s.exp={};
     const known=members(s);
-    for(const n of known){
-      if(raw?.levels?.[n]>0)s.levels[n]=Math.max(1,Math.min(100,raw.levels[n]|0));
-      if(raw?.wins?.[n]>0)s.wins[n]=Math.max(0,raw.wins[n]|0);
-    }
+    for(const n of known)RescueProgress.restore(s,raw,n);
     for(const n of Array.isArray(raw?.team)?raw.team:[raw?.companion])join(s,n);
     if(s.cleared.includes(17)&&s.team.includes(raw?.leader))s.leader=raw.leader;
     if(raw?.hasBow)s.hasBow=true;
     if(s.hasBow&&known.includes(raw?.bowHolder))s.bowHolder=raw.bowHolder;
     if(s.run&&Array.isArray(raw.run.pending))for(const n of raw.run.pending){
-      if(typeof n==="string"&&home(n)&&!members(s).includes(n)&&!party(s).includes(n)&&fits(s,n))
+      if(typeof n==="string"&&home(n)&&!members(s).includes(n)&&!party(s).includes(n)&&fits(s,n)){
         accept(s,n,Math.max(1,Math.min(100,raw.run.levels?.[n]|0)));
+        RescueProgress.restore(s.run,raw.run,n);
+      }
     }
   }
   return {areas,maps,home,owned,residents,size,leader,level,party,join,standBy,farewell,bonus,rate,eligible,offer,
-    accept,settle,victory,load,species:Object.keys(roster)};
+    accept,settle,load,species:Object.keys(roster)};
 })();

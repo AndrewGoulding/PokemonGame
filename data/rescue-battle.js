@@ -413,7 +413,10 @@ window.RescueBattle={
     "Jirachi":{"types":["Steel","Psychic"],"abilities":["Serene Grace"],"hp":65,"atk":15,"def":15,"spAtk":15,"spDef":15},
     "Deoxys":{"types":["Psychic"],"abilities":["Pressure"],"hp":85,"atk":21,"def":22,"spAtk":22,"spDef":21},
     "Unown !":{"types":["Psychic"],"abilities":["Levitate"],"hp":30,"atk":8,"def":8,"spAtk":8,"spDef":8},
-    "Unown ?":{"types":["Psychic"],"abilities":["Levitate"],"hp":30,"atk":8,"def":8,"spAtk":8,"spDef":8}
+    "Unown ?":{"types":["Psychic"],"abilities":["Levitate"],"hp":30,"atk":8,"def":8,"spAtk":8,"spDef":8},
+    "Deoxys A":{"types":["Psychic"],"abilities":["Pressure"],"hp":85,"atk":21,"def":22,"spAtk":22,"spDef":21},
+    "Deoxys D":{"types":["Psychic"],"abilities":["Pressure"],"hp":85,"atk":21,"def":22,"spAtk":22,"spDef":21},
+    "Deoxys S":{"types":["Psychic"],"abilities":["Pressure"],"hp":85,"atk":21,"def":22,"spAtk":22,"spDef":21}
   },
   moves:{
     "iron tail":{"pp":10,"type":"Steel","category":"Physical","power":20},

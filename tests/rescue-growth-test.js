@@ -1,0 +1,45 @@
+"use strict";
+const assert=require("node:assert/strict");
+require("./browser/lib").loadHeadless();
+const G=RescueProgress,F=RescueFriends;
+for(const [name] of Object.values(RescueData.species))assert(G.reward(name,1,false)>=0,name);
+for(const name of F.species){
+  const [,curve,rows]=RescueGrowth[name];
+  const state={levels:{},exp:{}};
+  const expected={...RescueBattle.profiles[name]};
+  for(let i=0;i<100;i++){
+    if(i){
+      assert(curve[i]>curve[i-1]);
+      assert.equal(G.gain(state,name,curve[i]-curve[i-1]),1);
+    }
+    assert.equal(G.level(state,name),i+1);
+    assert.equal(G.total(state,name),curve[i]);
+    ["hp","atk","spAtk","def","spDef"].forEach((key,j)=>expected[key]+=rows[i][j]);
+    assert.deepEqual(G.stats(name,i+1),expected);
+  }
+  assert.equal(G.gain(state,name,10000),0);
+  assert.equal(G.total(state,name),curve[99]);
+}
+const s=Rescue.load({hero:"Bulbasaur",partner:"Pikachu",wins:{Bulbasaur:2}});
+assert.equal(G.total(s,"Bulbasaur"),4);
+Rescue.begin(s,1);
+s.run.hp-=3;
+assert.equal(G.gain(s,"Bulbasaur",375),6);
+assert.equal(F.level(s),7);
+assert.equal(G.gain(s,"Bulbasaur",1),1);
+assert.equal(F.level(s),8);
+assert.equal(s.run.hp,Rescue.leaderStats(s)[0]-3);
+assert.equal(G.total(s,"Bulbasaur"),380);
+const target=RescueGrowth.Bulbasaur[1][29];
+const rate=F.rate(s,"Rattata");
+G.gain(s,"Bulbasaur",target-380);
+assert.equal(F.rate(s,"Rattata"),rate+50);
+F.accept(s,"Rattata",6);
+G.gain(s,"Rattata",31);
+const loaded=Rescue.load(JSON.parse(JSON.stringify(s)));
+assert.deepEqual(loaded.run,s.run);
+assert.equal(F.level(loaded),30);
+const xp=G.total(loaded,"Rattata");
+F.settle(loaded);delete loaded.run;
+assert.equal(G.total(Rescue.load(loaded),"Rattata"),xp);
+console.log("All playable growth curves, stat gains, EXP thresholds, partial wins and recruitment passed.");

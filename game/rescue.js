@@ -313,10 +313,13 @@ window.Rescue = (() => {
   }
 
   function leaderStats(s){
-    if(!s.leader)return RescueQuiz.stats(s);
-    if(RescueQuiz.names.includes(s.leader))return RescueQuiz.stats({hero:s.leader});
-    // No learnsets for non-starter leaders yet. Retain the generic second action.
-    const {hp,atk}=RescueBattle.profiles[s.leader];
+    const name=RescueFriends.leader(s);
+    const {hp,atk}=RescueProgress.stats(name,RescueFriends.level(s));
+    if(RescueQuiz.names.includes(name)){
+      const [,,move,pp]=RescueQuiz.stats({hero:name});
+      return [hp,atk,move,pp];
+    }
+    // Non-starter leaders still use the generic second action.
     return [hp,atk,"Linked attack",15];
   }
   function load(raw={squareVersion:1}){

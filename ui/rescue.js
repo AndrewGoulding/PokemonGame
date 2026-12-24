@@ -393,9 +393,10 @@ window.RescueScreen=(()=>{
       }
     }
     async function fight(foe,level,boss=false){
-      const before=r.hp;
+      const before=r.hp,linked=!!s.link,participants=F.party(s);
+      const [maxHP]=Rescue.leaderStats(s);
       // Scale the source base stats to the short, two-move rescue battle system.
-      let hp=Math.min(Rescue.stats[foe][0],(boss?24:12)+Math.floor(level/4));
+      let hp=Math.min(RescueGrowth[foe]?RescueProgress.stats(foe,level).hp:Rescue.stats[foe][0],(boss?24:12)+Math.floor(level/4));
       while(hp>0&&r.hp>0){
         const moves=["Tackle"];
         if(r.pp)moves.push(moveName+" "+r.pp);
@@ -419,10 +420,12 @@ window.RescueScreen=(()=>{
         window.Overworld?.follower.refresh();
         await say(foe+" joined! Finish the rescue to bring your new friend home.");
       }
-      const oldLevel=F.level(s);
-      F.victory(s);
-      if(oldLevel!==F.level(s))await say(F.leader(s)+" reached level "+F.level(s)+"!");
-      await say("Defeated "+foe+"! Earned 10 Poké.\nHP "+before+" to "+r.hp+".");
+      const xp=RescueProgress.reward(foe,level,linked);
+      const messages=[];
+      for(const member of participants){
+        if(RescueProgress.gain(s,member,xp))messages.push(member+" reached level "+F.level(s,member)+"!");
+      }
+      await say(["Defeated "+foe+"! +"+xp+" EXP, +10 Poké.\nHP "+before+" to "+r.hp+".",...messages]);
       return true;
     }
     if(name.startsWith("resident:")){
@@ -445,11 +448,12 @@ window.RescueScreen=(()=>{
           break;
         case "Restore Leader":delete s.leader;break;
         case "Check":{
-          const profile=RescueBattle.profiles[friend];
+          const profile=RescueProgress.stats(friend,F.level(s,friend));
           return say([
             friend+" Lv. "+F.level(s,friend)+"   Size "+F.size(friend)+"/6\n"+profile.types.join(" / "),
             "Abilities\n"+profile.abilities.join(" / "),
-            "Base HP "+profile.hp+"   Atk "+profile.atk+"   Def "+profile.def+"\nSp. Atk "+profile.spAtk+"   Sp. Def "+profile.spDef,
+            RescueProgress.summary(s,friend),
+            "HP "+profile.hp+"   Atk "+profile.atk+"   Def "+profile.def+"\nSp. Atk "+profile.spAtk+"   Sp. Def "+profile.spDef,
             s.bowHolder===friend?"Holding a Friend Bow.":"No held item."
           ]);
         }
@@ -558,7 +562,7 @@ window.RescueScreen=(()=>{
             return;
           }
         }
-        if(!r)return say([F.leader(s)+" Lv. "+F.level(s)+" • "+s.rescues+" rescues","Poké: "+s.money+"   Oran Berries: "+s.berries]);
+        if(!r)return say([F.leader(s)+" Lv. "+F.level(s)+" • "+s.rescues+" rescues",RescueProgress.summary(s,F.leader(s)),"Poké: "+s.money+"   Oran Berries: "+s.berries]);
         if(!s.berries||r.hp===maxHP)return say("HP "+r.hp+"/"+maxHP+". Oran Berries: "+s.berries+".");
         if(await confirm("Eat an Oran Berry to restore 10 HP?")){
           s.berries--;r.hp=Math.min(maxHP,r.hp+10);return say("HP restored to "+r.hp+"/"+maxHP+".");

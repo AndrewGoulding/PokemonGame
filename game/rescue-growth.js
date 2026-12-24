@@ -1,0 +1,54 @@
+// Species growth is independent of the short battle system's EXP awards.
+window.RescueProgress=(()=>{
+  "use strict";
+  const table=name=>RescueGrowth[name][1];
+  const record=(s,name)=>s.run?.pending?.includes(name)?s.run:s;
+  const level=(s,name)=>record(s,name).levels?.[name]||1;
+  function stats(name,lv){
+    const p={...RescueBattle.profiles[name]},rows=RescueGrowth[name][2];
+    for(let i=0;i<lv;i++){
+      const [hp,atk,spAtk,def,spDef]=rows[i];
+      p.hp+=hp;p.atk+=atk;p.spAtk+=spAtk;p.def+=def;p.spDef+=spDef;
+    }
+    return p;
+  }
+  function total(s,name){
+    return record(s,name).exp?.[name]??table(name)[level(s,name)-1];
+  }
+  function summary(s,name){
+    const xp=total(s,name),lv=level(s,name);
+    return "EXP "+xp+(lv===100?"   MAX":"   Next "+(table(name)[lv]-xp));
+  }
+  function restore(dest,raw,name){
+    const curve=table(name);
+    const lv=Math.max(1,Math.min(100,raw?.levels?.[name]|0));
+    const floor=curve[lv-1],next=curve[lv]??floor;
+    const saved=raw?.exp?.[name];
+    // Older saves advanced every five wins. Preserve their partial progress.
+    const partial=Math.max(0,raw?.wins?.[name]|0)%5;
+    const xp=Number.isSafeInteger(saved)?saved:floor+Math.floor((next-floor)*partial/5);
+    if(lv>1)dest.levels[name]=lv;
+    if(xp>floor&&lv<100)(dest.exp??={})[name]=Math.min(next-1,xp);
+  }
+  function gain(s,name,amount){
+    const dest=record(s,name),curve=table(name),old=level(s,name);
+    if(old===100||!Number.isSafeInteger(amount)||amount<=0)return 0;
+    const xp=Math.min(curve[99],total(s,name)+amount);
+    let lv=old;
+    while(lv<100&&xp>=curve[lv])lv++;
+    if(xp>curve[lv-1])(dest.exp??={})[name]=xp;
+    else if(dest.exp)delete dest.exp[name];
+    if(lv===old)return 0;
+    dest.levels[name]=lv;
+    if(s.run&&name===RescueFriends.leader(s)){
+      s.run.hp+=stats(name,lv).hp-stats(name,old).hp;
+    }
+    return lv-old;
+  }
+  function reward(foe,lv,linked){
+    // Provisional until the dungeon reward routine is available.
+    const base=RescueGrowth[foe]?.[0]??0;
+    return Math.floor(base*(lv+9)*(linked?3:2)/20);
+  }
+  return {level,stats,total,summary,restore,gain,reward};
+})();
