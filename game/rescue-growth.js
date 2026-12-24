@@ -46,9 +46,10 @@ window.RescueProgress=(()=>{
     return lv-old;
   }
   function reward(foe,lv,usage="regular_attack_only"){
-    // The export specifies a final floor, but not intermediate level rounding.
+    // Red Rescue Team 0x0808dd18 truncates the level bonus before move modifiers.
     const base=RescueGrowth[foe][0];
-    return Math.floor(base*(lv+9)*RescueBattle.expMultipliers[usage]/10);
+    const scaled=base+Math.trunc(base*(lv-1)/10);
+    return Math.floor(scaled*RescueBattle.expMultipliers[usage]);
   }
   function encounter(s,foe,lv){
     // Snapshot before recruiting the defeated enemy. Existing recruits participate.

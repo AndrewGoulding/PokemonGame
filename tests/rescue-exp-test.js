@@ -4,6 +4,19 @@ require("./browser/lib").loadHeadless();
 global.Image=class {};
 require("../ui/rescue");
 const G=RescueProgress,F=RescueFriends;
+// Reference values from the supplied ROM export.
+for(const [lv,xp] of [[1,18],[5,25],[10,34],[20,52],[50,106]])
+  assert.equal(G.reward("Bulbasaur",lv,"single_move"),xp);
+// Level 2 gives 19 before the linked bonus. Rounding only at the end would give 29.
+assert.equal(G.reward("Bulbasaur",2,"linked_move"),28);
+for(const name of Object.keys(RescueGrowth)){
+  const base=BigInt(RescueGrowth[name][0]);
+  for(let lv=1;lv<=100;lv++){
+    const scaled=base+base*BigInt(lv-1)/10n;
+    for(const [usage,halves] of [["regular_attack_only",1n],["single_move",2n],["linked_move",3n],["indirect_environment_ko",0n]])
+      assert.equal(G.reward(name,lv,usage),Number(scaled*halves/2n));
+  }
+}
 function team(){
   const s=Rescue.load({hero:"Bulbasaur",partner:"Pikachu",story:["friends"],recruits:["Pidgey"],training:2});
   Rescue.begin(s,1);
