@@ -536,11 +536,17 @@ written out a letter at a time at your TEXT SPEED. In every realm, press
 A or B to finish printing, then press again to advance. The ▼ in the
 text box means the game is waiting for you.
 
+After a successful catch, choose **Yes** to give the Pokémon a nickname of
+up to 10 characters. **No** is selected by default. To change a name later,
+open **Start → Pokémon**, select your Pokémon and choose **Rename**.
+Enter the species name to remove the nickname. Eggs and traded Pokémon
+do not have the Rename option.
+
 Start opens FireRed's **menu**, a window over the map with a help bar along
 the bottom (as is the text box, which is only on screen while someone's
 talking). It has your Pokémon, on FireRed's party screen (each box with its
 icon, which hops when chosen and moves faster the more HP it has, held item,
-status, level and HP bar; A on one opens SUMMARY / SWITCH / ITEM / CANCEL:
+status, level and HP bar; A on one opens SUMMARY / SWITCH / ITEM / RENAME / CANCEL:
 SUMMARY is FireRed's Summary screen: POKéMON INFO (number, type, OT, ID
 No., held item and the Trainer Memo: its nature and where it was met),
 POKéMON SKILLS (HP and EXP bars, stats, ability), KNOWN MOVES, whose

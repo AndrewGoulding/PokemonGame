@@ -34,14 +34,27 @@ const T = require("./lib");
     await s.wait(2000);
     assert.equal(await text.textContent(),first);
     assert(await s.eval(()=>document.querySelector("#textbox").classList.contains("more")));
-    let done=false;
+    let done=false, prompts=0;
     battle.then(()=>{done=true;},()=>{done=true;});
     for(let i=0;i<300&&!done;i++){
-      if(await s.eval(()=>!!document.querySelector("#textbox.more")))await s.press("z",50);
+      if(await s.eval(()=>document.querySelector("#textbox").textContent.includes("nickname") &&
+          !document.querySelector("#overlay").classList.contains("hidden"))){
+        prompts++;
+        if(prompts===1){
+          await s.press("ArrowUp");
+          await s.press("z");
+          await s.page.locator("#enter-text").fill("Squeak");
+          await s.press("Enter");
+        }else await s.press("z");
+      }else if(await s.eval(()=>!!document.querySelector("#textbox.more")))await s.press("z",50);
       else await s.wait(100);
     }
     assert(done,"Battle did not finish after advancing the text");
     const result=await battle;
+    assert.equal(prompts,2);
+    const party=(await s.player()).party;
+    assert.equal(party[1].nickname,"Squeak");
+    assert(!party[2].nickname);
     console.log(result);
     assert.deepEqual(result,{team:["Rattata","Pidgey"].map(n=>[n,"master-ball",true,"Route1",5]),balls:0,selected:true});
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);

@@ -184,9 +184,9 @@
       if (!s) return;
       const w = encounter(set(), random);
       const bag = { "sport-ball": s.balls };
-      let got = null;
+      let got = null, offerNickname;
       const outcome = await env.battle({ foe: { name: "Wild", team: [env.wildMon(env.party.create(w.species, w.level))] }, terrain, bag,
-        keepCaught: async (record) => { got = record; } });
+        keepCaught: async (record, offer) => { got = record; offerNickname = offer; } });
       if (!state()) return;   // (blacked out: it's off)
       s.balls = bag["sport-ball"] | 0;
       if (outcome === "lost") return;
@@ -200,6 +200,7 @@
           s.caught = got;
           await env.say(["You're holding " + name + " now."]);
         } else await env.say(["You let " + name + " go."]);
+        if (s.caught === got) await offerNickname?.(got);
       }
       if (s.balls > 0) return;
       // (BugContest_WarpToJudging: to the park, where the judging starts.)

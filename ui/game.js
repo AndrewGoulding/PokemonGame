@@ -1455,6 +1455,28 @@
     return ev ? ev[2] : "poke-ball";
   }
 
+  function tradedPokemon(r) {
+    return r.met?.traded || (r.ot && (r.ot.id !== player.trainerId || r.ot.name !== player.name));
+  }
+
+  async function renamePokemon(record) {
+    const species = Party.speciesName(record.species), current = Party.displayName(record);
+    // Allow the full species name for a reset, even when it exceeds ten letters.
+    const typed = await enterText(species + "'s nickname?", current, 10, species);
+    if (!typed || typed === current) return false;
+    if (typed === species) delete record.nickname;
+    else {
+      record.nickname = typed;
+      UnovaRecords.record(player, "nicknames");
+    }
+    return true;
+  }
+
+  async function offerNickname(record) {
+    if (await Screen.yesNo("Give a nickname to the caught\n" + Party.speciesName(record.species) + "?", true))
+      await renamePokemon(record);
+  }
+
   async function addCaught(record, keep) {
     JohtoAlph.recordCaught(player.flags, record);   // (an Unown's letter, for the Unown Report)
     // A new kind: "…'s data was added to the Pokédex." and its page (once you have one).
@@ -1464,8 +1486,10 @@
       Screen.say("");
       await PokedexScreen.open(dexOptions({ register: record.species }));
     }
-    if (keep) { await keep(record); return; }   // (not yours yet: the Bug-Catching Contest's)
+    // Special catches may use a different record (Pal Park) or be released.
+    if (keep) { await keep(record, offerNickname); return; }
     const where = Player.receive(player, record);
+    if (where) await offerNickname(record);
     const name = Party.displayName(record);
     if (where === "party") await message(name + " was added to your party!");
     else if (where) await message(name + " was sent to " + where.replace("box", "Box") + " on the PC.");
@@ -2867,13 +2891,14 @@
   }
 
   // A line of text typed in the text box (Enter: done, Esc: never mind).
-  function enterText(prompt, value, max) {
+  function enterText(prompt, value, max, resetName = "") {
     Screen.say(prompt, prompt.length);
     const menu = $("#menu");
     // (In a window on the screen, over the text box, in your frame.)
     Screen.frameMenu();
     menu.innerHTML = '<div class="intro-name"><input id="enter-text" maxlength="' + max + '" autocomplete="off" aria-label="' + escapeHtml(prompt) + '"></div>';
     const input = $("#enter-text");
+    if (resetName.length > max) input.maxLength = resetName.length;
     input.value = value || "";
     input.focus(); input.select();
     return new Promise((resolve) => {
@@ -2881,9 +2906,14 @@
         if (e.key !== "Enter" && e.key !== "Escape") return;
         e.preventDefault(); e.stopPropagation();
         const v = input.value.trim();
+        if (e.key === "Enter" && v.length > max && resetName && v !== resetName) {
+          Screen.say("Use up to " + max + " characters, or enter\n" + resetName + " to reset.");
+          input.select();
+          return;
+        }
         menu.innerHTML = "";
         Screen.say("");
-        resolve(e.key === "Enter" && v ? v.slice(0, max) : null);
+        resolve(e.key === "Enter" && v ? (v === resetName ? v : v.slice(0, max)) : null);
       });
     });
   }
@@ -3369,11 +3399,19 @@
         .concat(canEvolve(player.party[slot]) ? [{ label: "Evolve", value: "evolve" }] : [])
         .concat(FieldMoves.forMon(player.party[slot]).map((m) =>
           ({ label: m, value: "field:" + m, field: true, desc: FieldMoves.info(m).desc })))
-        .concat([{ label: "Switch", value: "switch" }].concat(player.party[slot].egg ? [] : [{ label: "Item", value: "item" }]), [{ label: "Cancel", value: "cancel" }]) });
+        .concat([{ label: "Switch", value: "switch" }])
+        .concat(player.party[slot].egg ? [] : [{ label: "Item", value: "item" }])
+        .concat(player.party[slot].egg || tradedPokemon(player.party[slot]) ? [] : [{ label: "Rename", value: "rename" }])
+        .concat([{ label: "Cancel", value: "cancel" }]) });
       if (!r) { PartyMenu.close(); return; }
       cursor = r.cursor;
       const mon = player.party[r.slot];
       if (r.action === "summary") { PartyMenu.close(); await summary(r.slot); continue; }
+      if (r.action === "rename") {
+        PartyMenu.close();
+        if (await renamePokemon(mon)) await persist();
+        continue;
+      }
       if (r.action === "evolve") {
         const evo = canEvolve(mon);
         PartyMenu.close();
@@ -5099,15 +5137,13 @@
     if (!r) { await say(N("ISeeComeVisitAgain")); return; }
     if (r.egg) { await say(N("ThatIsMerelyAnEgg")); return; }
     const name = Party.displayName(r);
-    const traded = (r.met && r.met.traded) || (r.ot && (r.ot.id !== player.trainerId || r.ot.name !== player.name));
-    if (traded) { await say(N("TrulyImpeccableName"), [name]); return; }
+    if (tradedPokemon(r)) { await say(N("TrulyImpeccableName"), [name]); return; }
     const g = N("GiveItANicerName");
     await say(g.slice(0, -1), [name]);
     if (!(await confirm(fill(g[g.length - 1], [name])))) { await say(N("ISeeComeVisitAgain")); return; }
     await say(N("WhatShallNewNicknameBe"));
-    const typed = await enterText(Party.speciesName(r.species) + "'s nickname?", name, 10);
-    const next = typed || name;
-    if (next === Party.speciesName(r.species)) delete r.nickname; else r.nickname = next;
+    await renamePokemon(r);
+    const next = Party.displayName(r);
     await say(N(next === name ? "FromNowOnShallBeKnownAsSameName" : "FromNowOnShallBeKnownAsName"), [next]);
   }
 
