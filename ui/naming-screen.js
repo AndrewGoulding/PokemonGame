@@ -11,6 +11,7 @@
 //     // order: frame 0 facing down, 3 and 4 walking down); fallback: the name
 //     // OK gives with nothing typed (FireRed keeps the one already there);
 //     // value: the name there to start with (a PC box's, as FireRed's box naming shows it);
+//     // pokemon: use a two-frame party icon and show gender beside the nickname
 //     // pc: the PC instead of a walking icon (naming a box: NamingScreen_CreatePCIcon)
 //   ns.step()       // one frame (60 a second): the screen's tasks and sprites
 //   ns.draw(g)      // onto a 2D context in GBA pixels (240x160)
@@ -300,9 +301,15 @@
 
     // The keys arrive as pressed and are read on the next frame (Task_HandleInput).
     // A on OK ends the screen, so that press is the last this one takes.
-    window.GbaMenus.keys((k) => {
+    window.GbaMenus.keys((k, event) => {
       if (ns.state === "done") return "done";
       if (!ns.inputEnabled || ns.state !== "handleInput" || pending) return undefined;
+      if (opts.pokemon && event?.key === "Escape") {
+        ns.inputEnabled = false;
+        ns.state = "done";
+        finish(opts.value || opts.fallback);
+        return "cancel";
+      }
       pending = k;
       return k === "a" && cursor.x === columnCount() && cursor.y === 2 ? "ok" : undefined;
     });
@@ -443,7 +450,14 @@
     // The title (WIN_TEXT_ENTRY_BOX at tiles 9, 4) and the name (WIN_TEXT_ENTRY
     // at 8, 6, a letter every 8 pixels from inputCharBaseXPos).
     const entryText = () => layer("entry", ns.text.join(""), (s) => {
-      s.text(title, 9 * 8 + 1, 4 * 8 + 1, DARK_GRAY, LIGHT_GRAY);
+      // Later generations have longer species names than FireRed's ten letters.
+      const font = opts.pokemon && s.textWidth(title) > 128 ? "small" : "normal";
+      s.text(title, 9 * 8 + 1, 4 * 8 + 1, DARK_GRAY, LIGHT_GRAY, font);
+      if (opts.pokemon && (opts.gender === "M" || opts.gender === "F")) {
+        const male = opts.gender === "M";
+        s.text(male ? "♂" : "♀", ns.inputCharBaseXPos + maxChars * 8 + 3, 49,
+          male ? [49, 131, 213] : [230, 65, 65], male ? [156, 197, 246] : [255, 172, 164]);
+      }
       ns.text.forEach((ch, i) => s.text(ch, ns.inputCharBaseXPos + i * 8, 6 * 8 + 1, DARK_GRAY, LIGHT_GRAY));
     });
     // The banner (WIN_BANNER, palette 11: the help bar's): "MOVE OK BACK", right-aligned.
@@ -478,7 +492,8 @@
       // Priority 3 sprites: who's being named (walking on the spot,
       // ANIM_STD_GO_SOUTH: frames 3, 0, 4, 0, 8 frames each) at (56, 37), the
       // arrow and the underscores.
-      if (ready(icon)) blit(icon, [3, 0, 4, 0][Math.floor(walkTime / 8) % 4] * 16, 0, 16, 32, 56 - 8, 37 - 16);
+      if (opts.pokemon && ready(icon)) blit(icon, 0, (Math.floor(walkTime / 8) % 2) * 32, 32, 32, 40, 24);
+      else if (ready(icon)) blit(icon, [3, 0, 4, 0][Math.floor(walkTime / 8) % 4] * 16, 0, 16, 32, 56 - 8, 37 - 16);
       // (Naming a box: the PC at (56, 41), its screen flickering, off and on every 2 frames: sAnim_PCIcon.)
       else if (opts.pc && ready(pic("pc-icon"))) blit("pc-icon", 0, (Math.floor(walkTime / 2) % 2) * 24, 16, 24, 56 - 8, 41 - 12);
       blit("input-arrow", 0, 0, 8, 8, ns.inputCharBaseXPos - 5 - 4 + arrow.x2, 56 - 4);
@@ -528,7 +543,7 @@
     const handle = {
       step, draw, start, done,
       // (For tests: where things stand.)
-      get state() { return { page: ["symbols", "upper", "lower"][ns.currentPage], cursor: [cursor.x, cursor.y], text: ns.text.join(""), mode: ns.state }; }
+      get state() { return { page: ["symbols", "upper", "lower"][ns.currentPage], cursor: [cursor.x, cursor.y], text: ns.text.join(""), mode: ns.state, ready: ns.inputEnabled }; }
     };
     // (NamingScreen.active: the one up, if any.)
     window.NamingScreen.active = handle;
@@ -542,6 +557,8 @@
     await preload(opts && opts.icon);
     const ns = create(opts);
     const g = canvas.getContext("2d");
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, canvas.width, canvas.height);
     let fade = 16, fading = -1, last = 0, acc = 0, running = true, name = null;
     const frame = (now) => {
       if (!running) return;
@@ -556,8 +573,13 @@
         if (fading > 0 && fade === 16) running = false;
       }
       g.save();
-      g.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+      // Keep the native 240×160 layout centred on taller game screens.
+      const scale = canvas.width / W, top = (canvas.height - H * scale) / 2;
+      g.setTransform(scale, 0, 0, scale, 0, top);
       g.imageSmoothingEnabled = false;
+      g.beginPath();
+      g.rect(0, 0, W, H);
+      g.clip();
       ns.draw(g);
       if (fade) { g.globalAlpha = fade / 16; g.fillStyle = "#000"; g.fillRect(0, 0, W, H); }
       g.restore();

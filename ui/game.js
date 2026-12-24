@@ -209,7 +209,7 @@
     get emberGrunt() { return emberGrunt; },
     get emberPassword() { return emberPassword; },
     get emberSpa() { return emberSpa; },
-    get enterText() { return enterText; },
+    get renamePokemon() { return renamePokemon; },
     get erika() { return erika; },
     get esCade() { return esCade; },
     get evolve() { return evolve; },
@@ -1461,10 +1461,23 @@
 
   async function renamePokemon(record) {
     const species = Party.speciesName(record.species), current = Party.displayName(record);
-    // Allow the full species name for a reset, even when it exceeds ten letters.
-    const typed = await enterText(species + "'s nickname?", current, 10, species);
+    Screen.say("");
+    clearMenu();
+    const canvas = Object.assign(document.createElement("canvas"), {
+      width: 480, height: 384, className: "overlay-full pokemon-naming"
+    });
+    $(".screen").appendChild(canvas);
+    let typed;
+    try {
+      typed = (await NamingScreen.run(canvas, {
+        pokemon: true, icon: iconOf(record), gender: record.gender, maxChars: 10,
+        title: species.toUpperCase() + "'s nickname?", value: record.nickname || "", fallback: species
+      })).trim();
+    } finally {
+      canvas.remove();
+    }
     if (!typed || typed === current) return false;
-    if (typed === species) delete record.nickname;
+    if (typed.toUpperCase() === species.toUpperCase()) delete record.nickname;
     else {
       record.nickname = typed;
       UnovaRecords.record(player, "nicknames");
@@ -2890,14 +2903,13 @@
   }
 
   // A line of text typed in the text box (Enter: done, Esc: never mind).
-  function enterText(prompt, value, max, resetName = "") {
+  function enterText(prompt, value, max) {
     Screen.say(prompt, prompt.length);
     const menu = $("#menu");
     // (In a window on the screen, over the text box, in your frame.)
     Screen.frameMenu();
     menu.innerHTML = '<div class="intro-name"><input id="enter-text" maxlength="' + max + '" autocomplete="off" aria-label="' + escapeHtml(prompt) + '"></div>';
     const input = $("#enter-text");
-    if (resetName.length > max) input.maxLength = resetName.length;
     input.value = value || "";
     input.focus(); input.select();
     return new Promise((resolve) => {
@@ -2905,14 +2917,9 @@
         if (e.key !== "Enter" && e.key !== "Escape") return;
         e.preventDefault(); e.stopPropagation();
         const v = input.value.trim();
-        if (e.key === "Enter" && v.length > max && resetName && v !== resetName) {
-          Screen.say("Use up to " + max + " characters, or enter\n" + resetName + " to reset.");
-          input.select();
-          return;
-        }
         menu.innerHTML = "";
         Screen.say("");
-        resolve(e.key === "Enter" && v ? (v === resetName ? v : v.slice(0, max)) : null);
+        resolve(e.key === "Enter" && v ? v.slice(0, max) : null);
       });
     });
   }
@@ -7124,7 +7131,7 @@
     decorateUnderground: async()=>{Screen.say("");show("scene");clearMenu();try{await SinnohUndergroundDevice.decorate(scene,player);}finally{show("world");await Overworld.resume();}},
     escapeUndergroundTrap: async id=>{Screen.say("");show("scene");clearMenu();try{await SinnohUndergroundDevice.escapeTrap(scene,id);}finally{show("world");await Overworld.resume();}}, confirm, showPicture, hidePicture, canBattle, battle, sfx, forgetMove: chooseMoveToForget,
     openPC: async()=>{await pc();show("world");await Overworld.resume();},
-    chooseParty: choosePartyFor, learnMove, enterText, tradeFor, daycareLady: () => fourIslandDayCareLady("sinnoh"), daycareMan: () => fourIslandDayCareMan("sinnoh"),
+    chooseParty: choosePartyFor, learnMove, renamePokemon, tradeFor, daycareLady: () => fourIslandDayCareLady("sinnoh"), daycareMan: () => fourIslandDayCareMan("sinnoh"),
     choose: (prompt, species) => ask(prompt, species.map((name) => ({ label: name, value: name })).concat([{label:"Cancel",value:null}])),
     playCasinoSlots: async id=>{Screen.say("");const value=await window.SlotMachine.play({machineId:id,coins:SinnohServices.coins(player),maxCoins:50000,sfx,fanfare,onWin:()=>{SinnohCompletion.state(player).casinoWins++;}});SinnohServices.setCoins(player,value);tick();Save.write(player);show("world");await Overworld.resume();},
     showWorld: () => show("world"), resume: () => Overworld.resume(),
@@ -10035,8 +10042,7 @@
     if (got.level) await say(name + " was elevated to Lv. " + got.level + ".");
     await say(name + " obtained a RIBBON!");
     if (!r.nickname && await confirm("Would you like to give a nickname\nto " + name + "?")) {
-      const typed = await enterText(name + "'s nickname?", name, 10);
-      if (typed && typed !== name) r.nickname = typed;
+      await renamePokemon(r);
     }
   }
   // Purified: no longer a Shadow Pokémon. It regains its moves (Colosseum's four, its first back in Shadow Rush's place;
@@ -11861,8 +11867,7 @@
       await message(name + " hatched from the Egg!");
       await jingle;
       if (await confirm("Would you like to nickname the newly\nhatched " + name + "?")) {
-        const typed = await enterText(name + "'s nickname?", name, 10);
-        if (typed && typed !== name) { egg.nickname = typed; UnovaRecords.record(player,"nicknames"); }
+        await renamePokemon(egg);
       } else await s.fadeOut();
     } finally {
       s.close();
@@ -13125,8 +13130,7 @@
     nickname: async (i) => {
       const r = typeof i === "object" ? i : player.party[i];   // (or a Pokémon not in your party: the contest's bug)
       if (!r) return;
-      const typed = await enterText(Party.speciesName(r.species) + "'s nickname?", Party.displayName(r), 10);
-      if (typed && typed !== Party.speciesName(r.species)) r.nickname = typed;
+      await renamePokemon(r);
     },
     nameRival: async (name) => (await enterText("His name?", name, 7)) || name,
     healParty: () => player.party.forEach(Party.heal),
@@ -13853,11 +13857,7 @@
       case "ChangePokemonNickname": {
         await api.flush();
         const r = player.party[+api.getVar("VAR_0x8004")];
-        if (r) {
-          const typed = await enterText(Party.speciesName(r.species) + "'s nickname?", Party.displayName(r), 10);
-          if (typed && typed !== Party.speciesName(r.species)) r.nickname = typed;
-          else if (typed === Party.speciesName(r.species)) delete r.nickname;
-        }
+        if (r) await renamePokemon(r);
         show("world");
         return true;
       }

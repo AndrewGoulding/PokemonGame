@@ -806,8 +806,7 @@
       await env.sayWithJingle("mus_level_up", [].concat(obtained).map((p) => env.fill(p, vars)));
       const name = Party.speciesName(species);
       if (await env.confirm(env.fill(env.T("Text_GiveNicknameToThisMon")[0], [name]))) {
-        const typed = await env.enterText(name + "'s nickname?", name, 10);
-        if (typed && typed !== name) record.nickname = typed;
+        await env.renamePokemon(record);
         env.show("world");
       }
       if (where !== "party") await env.say(Party.displayName(record) + " was transferred to " + where.replace("box", "Box") + " on the PC.");

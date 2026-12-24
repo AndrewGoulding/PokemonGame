@@ -539,7 +539,10 @@ text box means the game is waiting for you.
 After a successful catch, choose **Yes** to give the Pokémon a nickname of
 up to 10 characters. **No** is selected by default. To change a name later,
 open **Start → Pokémon**, select your Pokémon and choose **Rename**.
-Enter the species name to remove the nickname. Eggs and traded Pokémon
+On the naming screen, use the D-pad to move, A to enter a character,
+B to delete, Select to change pages and Start to jump to OK. Press A on OK
+to confirm. Clear the name and confirm to restore the species name.
+Eggs and traded Pokémon
 do not have the Rename option.
 
 Start opens FireRed's **menu**, a window over the map with a help bar along

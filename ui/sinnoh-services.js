@@ -21,7 +21,7 @@
     case'coin-case':if(!s().coinCase){if(!Player.itemCount(p(),'coin-case'))Player.addItem(p(),'coin-case');p().flags.gotCoinCase=true;s().coinCase=true;await say('{PLAYER} received the Coin Case!');}else await say('Try the Veilstone Game Corner.');break;
     case'hidden-power':{const m=await mon('Check whose Hidden Power?');if(m)await say(Party.displayName(m)+'’s Hidden Power\nis '+Damage.hiddenPowerType(m.ivs)+' type.');break;}
     case'deleter':{const m=await mon('Which Pokémon should forget a move?');if(!m)break;if(m.moves.length<2){await say('It must keep at least one move.');break;}const labels=m.moves.map(a=>a.name),choice=await env.choose('Forget which move?',labels),i=labels.indexOf(choice);if(i>=0&&await env.confirm('Forget '+labels[i]+'?')){m.moves.splice(i,1);await say('The move was forgotten.');}break;}
-    case'name-rater':{const m=await mon('Whose nickname should we rate?');if(!m)break;if(m.ot?(m.ot.id!==p().trainerId||m.ot.name&&m.ot.name!==p().name):m.met?.traded){await say('A Pokémon received in a trade\nkeeps its original nickname.');break;}const name=await env.enterText('A new nickname?',Party.displayName(m),10);if(name!=null){m.nickname=name&&name!==Party.speciesName(m.species)?name:null;await say('What a fine nickname!');}break;}
+    case'name-rater':{const m=await mon('Whose nickname should we rate?');if(!m)break;if(m.ot?(m.ot.id!==p().trainerId||m.ot.name&&m.ot.name!==p().name):m.met?.traded){await say('A Pokémon received in a trade\nkeeps its original nickname.');break;}if(await env.renamePokemon(m)){await say('What a fine nickname!');}break;}
     default:throw Error('Unknown Sinnoh service '+key);
    }return true;
   }
