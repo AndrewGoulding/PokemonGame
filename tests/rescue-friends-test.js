@@ -55,10 +55,36 @@ s.recruits=species.slice(0,11);
 assert(!F.eligible(s,species[11],hit));
 assert.equal(F.species.length,413);
 const full={...s,recruits:F.species};
+let slots=0,relocated=0,exitTiles=0;
 for(const a of F.areas){
   const png=fs.readFileSync("assets/world/rescue/friends/"+a.id+".png");
   const m=WORLD_MAPS[a.map];
   assert.equal(m.width*8,png.readUInt32BE(16));assert.equal(m.height*8,png.readUInt32BE(20));
+  assert.equal(a.spawns.length,a.capacity);
+  assert(a.pin[0]>=0&&a.pin[0]<480&&a.pin[1]>=0&&a.pin[1]<320);
+  // Fill every slot, including areas with fewer distinct species than beds.
+  const species=F.species.find(n=>F.home(n)===a);
+  const packed={...Rescue.load(),recruits:a.spawns.map((_,i)=>species+" #"+(i+2))};
+  const start=Rescue.visit(packed,a);
+  assert.deepEqual([start.x,start.y],a.entry);
+  assert.equal(m.signs.length,a.capacity,a.name);
+  assert(!World.blockAt(a.map,start.x,start.y-1).collision,a.name);
+  assert(!Rescue.travel({...start,y:start.y-1}));
+  for(const k of a.exits){
+    const x=k%m.width,y=Math.floor(k/m.width);
+    assert.equal(m.collision[k],0,a.name);
+    assert.equal(Rescue.travel({map:a.map,x,y}).map,Rescue.base);
+  }
+  exitTiles+=a.columns.length;
+  const positions=()=>m.signs.map(n=>[n.x,n.y]);
+  const first=positions();
+  for(const [i,[x,y]] of first.entries()){
+    slots++;
+    assert(a.reachable.has(y*m.width+x)&&!a.exits.has(y*m.width+x));
+    if(x!==a.spawns[i][0]||y!==a.spawns[i][1])relocated++;
+  }
+  Rescue.visit(packed,a);
+  assert.deepEqual(positions(),first);
   const entry=Rescue.visit(full,a);
   assert.equal(m.signs.length,F.residents(full,a).length,a.name);
   for(let i=0;i<4;i++){
@@ -75,11 +101,19 @@ for(const a of F.areas){
   }
   assert.equal(Rescue.travel({map:a.map,x:a.exit[0],y:a.exit[1]}).map,Rescue.base);
 }
+assert.equal(slots,413);
+assert.equal(exitTiles,1316);
+console.log(relocated,"of",slots,"spawn tiles needed a safe fallback.");
 console.log("All 57 maps, resident movement, recruitment thresholds, team limits and save recovery passed.");
 
 // Exercise the actual collision-to-combat handoff, including a declined offer.
 global.Image=class {};
 require("../ui/rescue");
+const camera=RescueScreen.camera;
+assert.equal(camera(3,480,240),0);
+assert.equal(camera(234,480,240),-114);
+assert.equal(camera(475,480,240),-240);
+assert.equal(camera(80,160,192),16);
 (async()=>{
   const player=Player.create("BLUE"),state=player.realms.rescue;
   Object.assign(state,{hero:"Bulbasaur",partner:"Charmander",story:["friends"],training:2});

@@ -140,13 +140,20 @@ window.Rescue = (() => {
     places.push(a.map);
     m.collision=Array.from(a.rows.join(""),c=>+(c==="#"));
     a.ground=m.collision.slice();
-    a.reachable=reachable(m,a.entry[1]*m.width+a.entry[0]);
+    a.exits=new Set(a.columns.map(x=>a.entry[1]*m.width+x));
+    // Rub-a-Dub River's bottom row is a disconnected strip. Use the
+    // closest shore in the main component with a clear step north.
+    if(a.id===26)a.entry=[26,30];
+    a.exit=a.entry;
+    const k=a.exit[1]*m.width+a.exit[0];
+    a.exits.add(k);
+    a.reachable=reachable(m,k);
   }
   const delay=()=>1500+Math.random()*2500;
   function safe(m,a,x,y,npc,players){
     const k=y*m.width+x;
     if(x<0||x>=m.width||m.collision[k]!==0||!a.reachable.has(k)||
-       (x===a.exit[0]&&y===a.exit[1])||players.some(p=>x===p.x&&y===p.y))return false;
+       a.exits.has(k)||(x===a.entry[0]&&y===a.entry[1]-1)||players.some(p=>x===p.x&&y===p.y))return false;
     for(const other of m.signs){
       if(other===npc)continue;
       const gap=Math.max(2,RescueFriends.size(npc.name),RescueFriends.size(other.name));
@@ -164,14 +171,16 @@ window.Rescue = (() => {
     const spawn={map:a.map,x:a.entry[0],y:a.entry[1],facing:"up"};
     if(at&&at.x>=0&&at.x<m.width&&a.reachable.has(at.y*m.width+at.x)&&!travel(at))Object.assign(spawn,at);
     const cells=[...a.reachable];
-    for(let i=cells.length-1;i>0;i--){
-      const j=Math.floor(Math.random()*(i+1));
-      [cells[i],cells[j]]=[cells[j],cells[i]];
-    }
+    // Keep each resident's slot stable. Project isolated, occupied or
+    // path-blocking points onto the closest safe tile in this component.
+    let slot=0;
     for(const name of RescueFriends.residents(s,a)){
-      const npc={name,dir:"down",next:performance.now()+delay()};
-      const near=(spawn.y-1)*m.width+spawn.x;
-      const k=[near,...cells].find(k=>safe(m,a,k%m.width,Math.floor(k/m.width),npc,[spawn]));
+      const npc={name,dir:"down",next:performance.now()+5000+delay()};
+      const [x,y]=a.spawns[slot++]||a.exit;
+      const valid=k=>safe(m,a,k%m.width,Math.floor(k/m.width),npc,[spawn]);
+      const distance=k=>(k%m.width-x)**2+(Math.floor(k/m.width)-y)**2;
+      let k=y*m.width+x;
+      if(!valid(k))k=cells.slice().sort((u,v)=>distance(u)-distance(v)||u-v).find(valid);
       if(k===undefined)continue;
       sign(k%m.width,Math.floor(k/m.width),"resident:"+name,m);
       Object.assign(m.signs.at(-1),npc);
@@ -203,8 +212,8 @@ window.Rescue = (() => {
     [town,32,33,36,36,dojo,22,6,"down"],[dojo,22,23,5,5,town,32,35,"up"]
   ];
   function travel({map,x,y}){
-    const exit=RescueFriends.maps[map]?.exit;
-    if(exit&&x===exit[0]&&y===exit[1])return {map:base,x:8,y:22,facing:"right"};
+    const a=RescueFriends.maps[map];
+    if(a&&a.exits.has(y*WORLD_MAPS[map].width+x))return {map:base,x:8,y:22,facing:"right"};
     const route=exits.find(([from,l,r,t,b])=>map===from&&x>=l&&x<=r&&y>=t&&y<=b);
     if(route)return {map:route[5],x:route[6],y:route[7],facing:route[8]};
   }

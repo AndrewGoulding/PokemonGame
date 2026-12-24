@@ -145,25 +145,31 @@ window.RescueScreen=(()=>{
     }
     return areaImages.get(id);
   }
+  // Keep the focus centered until the viewport reaches a map edge.
+  function camera(focus,size,view){
+    return size<view?Math.floor((view-size)/2):Math.min(0,Math.max(view-size,Math.round(view/2-focus)));
+  }
   async function atlas(areas,s){
     const map=artwork("map");
     await map.decode();
     const c=document.createElement("canvas");
     c.width=240;c.height=160;
     const ctx=c.getContext("2d");
-    ctx.drawImage(map,0,0,240,160);
-    const pixels=ctx.getImageData(0,0,240,160).data;
+
     const ink=[23,35,57],gold=[255,211,81],white=[255,255,235];
     return (screen,index)=>{
-      screen.px.set(pixels);
       const a=areas[index];
+      const dx=camera(a.pin[0],map.naturalWidth,240),dy=camera(a.pin[1],map.naturalHeight,160);
+      ctx.drawImage(map,dx,dy);
+      screen.px.set(ctx.getImageData(0,0,240,160).data);
       for(const place of [...areas,a]){
-        const [x,y]=place.pin;
+        const x=place.pin[0]+dx,y=place.pin[1]+dy;
+        if(x<2||x>237||y<2||y>157)continue;
         screen.fill(x-2,y-2,5,5,ink);
         screen.fill(x-1,y-1,3,3,place===a?gold:white);
       }
-      const [x,y]=a.pin;
-      for(let i=0;i<5;i++)screen.fill(x-i,y-5-i,1+2*i,1,gold);
+      const x=a.pin[0]+dx,y=a.pin[1]+dy;
+      for(let i=0;i<5;i++)screen.fill(x-i,y+(y<10?1:-1)*(5+i),1+2*i,1,gold);
       const top=160;
       screen.fill(0,top,240,32,ink);
       screen.fill(4,top+1,232,1,gold);
@@ -175,8 +181,7 @@ window.RescueScreen=(()=>{
   }
   function drawArea(g,a,px,py,s,me,w,h){
     const img=artwork(a.id),m=WORLD_MAPS[a.map],now=performance.now();
-    const x=-Math.max(0,Math.min(m.width*8-w,px+4-w/2));
-    const y=-Math.max(0,Math.min(m.height*8-h,py+4-h/2));
+    const x=camera(px+4,m.width*8,w),y=camera(py+4,m.height*8,h);
     g.save();
     g.fillStyle="#101627";g.fillRect(0,0,w,h);
     if(img.naturalWidth)g.drawImage(img,x,y);
@@ -194,12 +199,13 @@ window.RescueScreen=(()=>{
       }
       actor(g,v.name,x+v.x-4,y+v.y-8,v.dir,v.moving);
     }
-    const ex=x+a.exit[0]*8+4,ey=y+a.exit[1]*8+4;
-    const left=Math.min(w-34,Math.max(0,ex-17)),top=Math.min(h-13,Math.max(0,ey-23));
-    g.fillStyle="#192039de";g.fillRect(left,top,34,12);
-    g.font="bold 9px monospace";g.textAlign="center";g.textBaseline="top";
-    g.fillStyle="#ffe4a2";g.fillText("EXIT",left+17,top+1);
-    for(let i=0;i<4;i++)g.fillRect(left+14+i,top+10+i,7-i*2,1);
+    // Mark reachable exit tiles without drawing a label over the player.
+    for(const k of a.exits){
+      if(!a.reachable.has(k))continue;
+      const ex=x+(k%m.width)*8,ey=y+Math.floor(k/m.width)*8;
+      g.fillStyle="#192039de";g.fillRect(ex,ey+5,8,3);
+      g.fillStyle="#ffe4a2";g.fillRect(ex+1,ey+6,6,1);
+    }
     g.restore();
   }
   function draw(g,map,x,y,p){
@@ -702,5 +708,5 @@ window.RescueScreen=(()=>{
       default:if(Rescue.stats[name])return fight(name,level);
     }
   }
-  return {owns,draw,drawArea,hero,quiz,hud,event};
+  return {owns,draw,camera,drawArea,hero,quiz,hud,event};
 })();

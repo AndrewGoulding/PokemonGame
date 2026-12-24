@@ -13,11 +13,24 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.press("z");await s.wait(600);await menu("multichoice");await s.shot("areas");
     await s.press("ArrowDown");await s.press("ArrowDown");await s.press("z");
     await arrive("FriendArea41");await s.wait(250);await s.shot("power-plant");
+    // Hold the resident at its supplied station while testing the walking route.
+    assert.deepEqual(await s.page.evaluate(()=>{
+      const npc=WORLD_MAPS.FriendArea41.signs[0];
+      npc.next=Infinity;
+      return [npc.x,npc.y,Overworld.position().y];
+    }),[30,28,41]);
+    await s.page.keyboard.down("ArrowUp");
+    await s.page.waitForFunction(()=>Overworld.position().y===29);
+    await s.page.keyboard.up("ArrowUp");
+    await s.page.waitForFunction(()=>Overworld.idle());
     await s.press("z");await menu("multichoice");await s.press("z");
     await s.page.waitForFunction(()=>Game.player.realms.rescue.team[0]==="Magnemite");
     await s.page.waitForFunction(()=>Overworld.idle());
     await s.wait(2400);await s.shot("resident");
-    await s.walk("down",13);await menu("multichoice");await s.press("x");
+    await s.page.keyboard.down("ArrowDown");
+    await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice");
+    await s.page.keyboard.up("ArrowDown");
+    await s.press("x");
     await arrive("RescueBase");
     assert.equal((await s.player()).realms.rescue.team[0],"Magnemite");
     console.log("West path, area selection, resident invitation and return passed.");
