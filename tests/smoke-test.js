@@ -541,9 +541,16 @@ for (const share of [false, true]) {
   assert.strictEqual(evo("Pichu", 10, (r) => { r.happiness = 219; }), null);
   // (Eevee learns Baby-Doll Eyes, a Fairy move, at level 9, so set moves explicitly.)
   const eevee = (moves) => (r) => { r.happiness = 220; r.moves = moves.map((name) => ({ name, pp: 10 })); };
-  assert.strictEqual(evo("Eevee", 10, eevee(["Tackle"]), { time: "day" }), "Espeon");
-  assert.strictEqual(evo("Eevee", 10, eevee(["Tackle"]), { time: "night" }), "Umbreon");
-  assert.strictEqual(evo("Eevee", 10, eevee(["Tackle", "Baby-Doll Eyes"]), { time: "day" }), "Sylveon");
+  for (const time of ["day", "night"]) {
+    assert.strictEqual(evo("Eevee", 10, eevee(["Tackle"]), { time }), null);
+    assert.strictEqual(evo("Eevee", 10, eevee(["Baby-Doll Eyes"]), { time }), "Sylveon");
+    for (const [item, into] of [["sun-stone", "Espeon"], ["moon-stone", "Umbreon"]]) {
+      const r = Party.create("Eevee", 10, { moves: ["Baby-Doll Eyes"], rng });
+      r.happiness = 0;
+      assert(Bag.canUseOn(r, item));
+      assert.strictEqual(Evolution.find(r, { trigger: "item", item, time }).into, into);
+    }
+  }
   assert.strictEqual(evo("Wurmple", 7, (r) => { r.personality = 0; }), "Silcoon");
   assert.strictEqual(evo("Wurmple", 7, (r) => { r.personality = 7 << 16; }), "Cascoon");
   assert.strictEqual(evo("Kirlia", 30, (r) => { r.gender = "M"; }), "Gardevoir");

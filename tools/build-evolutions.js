@@ -36,6 +36,9 @@ function ourName(name) {
 // Conditions that need things this game doesn't have yet are swapped for the
 // closest playable rule, and the original is kept in `note`.
 function method(s) {
+  // Eevee's Sun and Moon Stones work at any hour and friendship level.
+  if (s.name === "Espeon") return { method: "item", item: "sun-stone" };
+  if (s.name === "Umbreon") return { method: "item", item: "moon-stone" };
   const cond = s.evoCondition || "";
   const e = {};
   if (s.gender === "M" || s.gender === "F") e.gender = s.gender;

@@ -4539,8 +4539,9 @@ node tools/build-sinnoh.js <path to the Essentials project>
 - **Evolution**: `data/evolutions.js`, generated from Pokémon Showdown's Gen 6
   data by `npm run build:evolutions` (needs `npm install` first). Level,
   friendship (220+), time of day, held item, known move, gender, party and
-  stat conditions all work. Stone and trade evolutions are in the data but
-  need the bag and trading, which come later. A few conditions this game can't
+  stat conditions all work. Use a Sun Stone on Eevee for Espeon or a Moon
+  Stone for Umbreon at any time and friendship level. Sylveon still requires
+  220 friendship and a Fairy-type move. A few conditions this game can't
   model yet (Moss Rock, magnetic fields, rain, an upside-down console) are
   swapped for the nearest playable rule; each has a `note` explaining it.
 
