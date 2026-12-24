@@ -49,7 +49,7 @@ const assert = require("node:assert/strict"), T = require("./lib");
     await go("EternaCity_Gym", 11, 4);
     await finish(() => !!Game.player.flags.sinnoh.gardeniaTM, "Forest Badge and Grass Knot");
     const p = await s.player(); assert(p.badges.includes("forest"));
-    assert.equal(await s.eval(() => Player.levelCap(Game.player)), 26);
+    assert.equal(await s.eval(() => Player.levelCap(Game.player)), 28);
     await go("EternaCity_Gym", 11, 26, "down"); await s.walk("down", 2); await s.wait(500);
     assert.equal((await s.player()).location.map, "EternaCity");
     assert.deepEqual(errors, []);

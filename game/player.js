@@ -518,12 +518,8 @@
     return { player, warnings };
   }
 
-  // Level caps (this game's own: the adventure goes region by region, Kanto,
-  // then Johto, ...). In a region, your Pokémon grow no further than its cap
-  // for the Badges you have of that region's eight: 15 with none, then 25, 30,
-  // 35, 40, 45, 50 and 55; with all eight, no cap. Kanto's side places (the
-  // Sevii Islands, ...) go by Kanto's Badges; Orre has its own (ORRE_LEVEL_CAP). At the cap a Pokémon gains
-  // no Exp. Points, and Rare Candies and Exp. Candies don't work on it.
+  // The next Gym sets the regional limit for battle Exp., candies and Day Care.
+  // Side areas follow Kanto unless they have their own story caps below.
   const REGION_BADGES = {
     kanto: ["boulder", "cascade", "thunder", "rainbow", "soul", "marsh", "volcano", "earth"],
     johto: ["zephyr", "hive", "plain", "fog", "storm", "mineral", "glacier", "rising"],
@@ -532,16 +528,25 @@
     kalos: ["kalos-bug", "kalos-cliff", "kalos-rumble", "kalos-plant", "kalos-voltage", "kalos-fairy", "kalos-psychic", "kalos-iceberg"],
     unova: ["basic", "toxic", "insect", "bolt", "quake", "jet", "legend", "wave"]
   };
-  // Each region's caps by its Badges held: the level of the next Gym Leader's ace (their highest-levelled
-  // Pokémon, as this game battles them first: FireRed's, HGSS's, Emerald's and Platinum's), never lower than the cap before.
-  const LEVEL_CAPS = {
+  // First battles in badge order, including Kanto's trainer level increases.
+  // Keep the previous limit when a later ace is weaker (Pryce after Jasmine).
+  const gymCap = ace => Math.min(100, ace + 2);
+  const GYM_ACES = {
     kanto: [14, 22, 26, 32, 47, 47, 52, 55],   // Brock, Misty, Lt. Surge, Erika, Koga, Sabrina, Blaine, Giovanni (raised: game/kanto-trainer-levels.js)
-    johto: [13, 17, 19, 25, 31, 35, 35, 41],   // Falkner, Bugsy, Whitney, Morty, Chuck, Jasmine, Pryce (34), Clair
+    johto: [13, 17, 19, 25, 31, 35, 34, 41],   // Falkner, Bugsy, Whitney, Morty, Chuck, Jasmine, Pryce (34), Clair
     kalos: [12, 25, 32, 34, 37, 42, 48, 59],
     unova: [13, 18, 24, 30, 33, 39, 48, 51],
     sinnoh: [14, 22, 26, 32, 37, 41, 44, 50], // Platinum Gym order
     hoenn: [15, 19, 24, 29, 31, 33, 42, 46]    // Roxanne, Brawly, Wattson, Flannery, Norman, Winona, Tate & Liza, Juan
   };
+  const LEVEL_CAPS = {};
+  for (const [region, aces] of Object.entries(GYM_ACES)) {
+    let cap = 0;
+    LEVEL_CAPS[region] = aces.map(ace => {
+      cap = Math.max(cap, gymCap(ace));
+      return cap;
+    });
+  }
   const regionOf = (map) => ((window.WORLD_MAPS && window.WORLD_MAPS[map]) || {}).region || "kanto";
   // (Orre's, this game's own: one cap for the whole prologue, while you're with Team Snagem, 26;
   // player.flags.orreLevelCap raises it, for Colosseum's story proper.)
@@ -629,7 +634,7 @@
   window.Player = {
     newGamePlus, KEPT_KEY_ITEMS,
     STEPS_PER_HOUR, STEPS_PER_DAY, gameTime, advanceClock,
-    REGION_BADGES, LEVEL_CAPS, levelCap,
+    REGION_BADGES, LEVEL_CAPS, gymCap, levelCap,
     MAX_MONEY, VERSION, LOOKS, PLAYER_LOOK, RIVAL_NAME, PARTY_SIZE, BOX_COUNT, BOX_SIZE, STARTING_MONEY, STARTING_BAG, STARTING_PC_ITEMS, NEW_GAME_LOCATION, HOME, CENTERS,
     create, markSeen, markCaught, hasCaught, nationalDex, KANTO_DEX_COUNT, dexNumber, dexCount, dexRating, hasAllMons, receive, deposit, withdraw, swapWithBox, healBoxes, release, boxCount, firstEmpty, boxed,
     itemCount, addItem, canReceiveItem, receiveItem, storeItem, beginReceipts, takeReceipts, removeItem, depositItem, withdrawItem, addMoney, prizeMoney, blackoutLoss, serialize, load

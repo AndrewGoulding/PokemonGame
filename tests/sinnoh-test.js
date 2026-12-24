@@ -75,14 +75,14 @@ async function main() {
     f.p.location = { map: "OreburghCity_Gym", x: 5, y: 4, facing: "up" };
     // Kanto badges must neither raise Sinnoh's cap nor unlock its Rock Smash.
     f.p.badges.push(...Player.REGION_BADGES.kanto);
-    assert.equal(Player.levelCap(f.p), 14);
+    assert.equal(Player.levelCap(f.p), 16);
     const mon = Party.create("Geodude", 10, { moves: ["Rock Smash"] });
     assert.equal(FieldMoves.check(f.p, mon, "Rock Smash"), "badge");
     f.outcome("lost"); await f.story.run("pt:roark");
     assert(!f.p.badges.includes("coal")); assert(!Sinnoh.state(f.p).roarkTM);
     f.outcome("won"); await f.story.run("pt:roark");
     assert(f.p.badges.includes("coal")); assert(Sinnoh.state(f.p).roarkTM);
-    assert.equal(Player.levelCap(f.p), 22);
+    assert.equal(Player.levelCap(f.p), 24);
     assert.equal(FieldMoves.check(f.p, mon, "Rock Smash"), null);
     const bag = JSON.stringify(f.p.bag), battles = f.calls.length;
     f.reload();
@@ -155,7 +155,7 @@ async function main() {
     f.reload(); assert.equal(Sinnoh.state(f.p).gardeniaClock, 3);
     f.outcome("lost"); await f.story.run("pt:gardenia"); assert(!f.p.badges.includes("forest"));
     f.outcome("won"); await f.story.run("pt:gardenia"); assert(f.p.badges.includes("forest"));
-    assert.equal(Player.levelCap(f.p), 26); assert.equal(FieldMoves.check(f.p, cutter, "Cut"), null);
+    assert.equal(Player.levelCap(f.p), 28); assert.equal(FieldMoves.check(f.p, cutter, "Cut"), null);
     assert.equal(f.calls.at(-1).foe.team[2].item, "sitrus-berry");
     const bag = JSON.stringify(f.p.bag), won = f.calls.length;
     f.reload(); await f.story.run("pt:gardenia"); await f.story.run("pt:cynthia-cut");

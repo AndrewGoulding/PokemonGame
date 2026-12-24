@@ -5847,9 +5847,9 @@ for (let seed = 1; seed <= GEN9; seed++) {
 {
   const p = Player.create("RED", 0);
   p.location = { map: "PalletTown", x: 5, y: 5 };
-  assert.strictEqual(Player.levelCap(p), 14, "Brock's Onix");
+  assert.strictEqual(Player.levelCap(p), 16, "Brock's Onix");
   p.badges = ["boulder", "cascade", "thunder"];
-  assert.strictEqual(Player.levelCap(p), 32, "Erika's Vileplume (FireRed's 29, and Celadon's 3 more: game/kanto-trainer-levels.js)");
+  assert.strictEqual(Player.levelCap(p), 34, "Erika's Vileplume (FireRed's 29, and Celadon's 3 more: game/kanto-trainer-levels.js)");
   // Kanto's Trainers raised by area: none at Brock, +1 past him, up to +5 at the end and on the Sevii Islands.
   const R = window.KANTO_TRAINER_RAISE;
   for (const [id, n] of [["TRAINER_LEADER_BROCK", undefined], ["TRAINER_BUG_CATCHER_RICK", undefined], ["TRAINER_RIVAL_ROUTE22_EARLY_SQUIRTLE", undefined],
@@ -5861,11 +5861,11 @@ for (let seed = 1; seed <= GEN9; seed++) {
   assert(raised.size > 400, "most of Kanto's Trainers raised: " + raised.size);
   p.badges = Player.REGION_BADGES.kanto.slice();
   assert.strictEqual(Player.levelCap(p), 100);
-  assert.strictEqual(Player.levelCap(p, "Route29"), 13, "Johto goes by Johto's Badges: Falkner's Pidgeotto");
-  assert.strictEqual(Player.levelCap(p, "Route101"), 15, "Hoenn by Hoenn's: Roxanne's Nosepass");
-  // (Each the next Leader's ace, as the game's teams have them.)
+  assert.strictEqual(Player.levelCap(p, "Route29"), 15, "Johto goes by Johto's Badges: Falkner's Pidgeotto");
+  assert.strictEqual(Player.levelCap(p, "Route101"), 17, "Hoenn by Hoenn's: Roxanne's Nosepass");
+  // (Two levels above each Leader’s actual ace.)
   const ace = (id) => Math.max(...WORLD_TRAINERS[id].party.map((m) => m.level));
-  assert.deepStrictEqual(["BROCK", "MISTY", "LT_SURGE", "ERIKA", "KOGA", "SABRINA", "BLAINE", "GIOVANNI"].map((n) => ace("TRAINER_LEADER_" + n)), Player.LEVEL_CAPS.kanto);
+  assert.deepStrictEqual(["BROCK", "MISTY", "LT_SURGE", "ERIKA", "KOGA", "SABRINA", "BLAINE", "GIOVANNI"].map((n) => ace("TRAINER_LEADER_" + n) + 2), Player.LEVEL_CAPS.kanto);
   const b = new Battle({ seed: 3, exp: true, wild: true, levelCap: 15,
     p1: { name: "A", team: [Party.toBattleSet(Party.create("Charmander", 15), "PalletTown")] },
     p2: { name: "B", team: [{ species: "Caterpie", level: 2, moves: ["Tackle"] }] } });

@@ -42,7 +42,7 @@ const assert=require("node:assert/strict"),T=require("./lib");
   await s.eval(()=>Game.player.party.forEach(Party.heal));await enter("PastoriaCity",13,30,"PastoriaCity_Gym");
   for(const [n,x,y]of [[0,11,39],[1,7,28],[2,21,18]]){await go("PastoriaCity_Gym",x,y);await finish(new Function("return (Game.player.flags.sinnoh.wakeWater|0)>"+n),"water basin "+(n+1));}
   await actor("PastoriaCity_Gym","pt:wake");await finish(()=>!!Game.player.flags.sinnoh.wakeTM,"Crasher Wake and Fen Badge");await s.shot("fen-badge");
-  assert.deepEqual((await s.player()).badges,["coal","forest","relic","cobble","fen"]);assert.equal(await s.eval(()=>Player.levelCap(Game.player)),41);
+  assert.deepEqual((await s.player()).badges,["coal","forest","relic","cobble","fen"]);assert.equal(await s.eval(()=>Player.levelCap(Game.player)),43);
   await enter("PastoriaCity",24,18,"PastoriaCity_PokemonCenter_1F");await s.shot("pastoria-center");
   assert.deepEqual(errors,[]);assert.deepEqual([...missing].filter(u=>/pt_|HearthomeGym|HearthomeCity_Gym|Veilstone|Pastoria/.test(u)),[]);
   console.log("ok: browser continuous three-Gym campaign, dark symbol doors, bags, water switches, rivals, tag battle, Fly HM, restored road and new Centers; no script errors or missing chapter assets");

@@ -2,7 +2,7 @@
 // levels raised, more the further into the game they stand, from +1 just past Brock to +5 at the end, and the
 // Sevii Islands at +5. Set as the data loads, on FireRed's parties (data/world-maps.js, from pokefirered), so the
 // levels are the Trainers' own wherever they're battled (ui/game.js's trainerTeam); Player.LEVEL_CAPS.kanto,
-// the next Leader's ace, follows. (This game's own Kanto battles, written in ui/game.js, are raised there.)
+// two levels above the next Leader's ace, follows. (This game's own Kanto battles, written in ui/game.js, are raised there.)
 //
 //   +0  Viridian Forest, Brock; the rival in Oak's lab and on Route 22 the first time
 //   +1  Route 3, Mt. Moon, Route 4, Cerulean City, Routes 24 and 25, Misty

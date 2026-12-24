@@ -4205,7 +4205,7 @@ is the project's own: none had to be borrowed from Kanto, Johto or Hoenn, or dra
   Beat Barry on Route 203, find Roark in the mine, then challenge his Gym: Geodude Lv. 12,
   Onix Lv. 12 and Cranidos Lv. 14, with Platinum's authored moves. Victory gives the Coal Badge
   and the game's Stealth Rock TM, once, and enables Rock Smash in Sinnoh. The Gate's hiker
-  gives the Rock Smash HM. Sinnoh has its own badge-based level cap (14 before Roark, 22 after),
+  gives the Rock Smash HM. Sinnoh has its own badge-based level cap (16 before Roark, 24 after),
   independent of badges earned elsewhere. Existing parties and other regions' progress are preserved.
 - **Platinum progression continues through the Forest Badge**: return to northern Jubilife
   after Roark for Dawn's tag battle against Team Galactic. Route 204, both sides of Route 205
@@ -4218,7 +4218,7 @@ is the project's own: none had to be borrowed from Kanto, Johto or Hoenn, or dra
   gives a Soothe Bell once. Cynthia gives Cut in Eterna City. Gardenia's adapted clock Gym
   advances through Caroline, Jenna and Angela before opening the way to Gardenia's Turtwig,
   Cherrim and Roserade (Lv. 20, 20, 22). Victory gives the Forest Badge and reusable Grass Knot
-  TM, enables Cut in Sinnoh and raises the regional level cap to 26.
+  TM, enables Cut in Sinnoh and raises the regional level cap to 28.
 - **Eterna's Galactic rescue and Cycling Road are playable**: use Cut at the Galactic
   building west of the Mart, climb its four floors, and battle Jupiter's Zubat Lv. 21 and
   Skuntank Lv. 23. The imported grunts and scientist leave after her defeat. Rad Rickshaw
@@ -4365,14 +4365,15 @@ node tools/build-sinnoh.js <path to the Essentials project>
   Cinnabar, Giovanni's Gym, Victory Road and the Sevii Islands. Brock, Viridian Forest, the rival's first two
   battles, and the Elite Four and the Champion (and their rematches) keep their levels. This game's own Kanto battles are raised the same way (Leaf in
   Vermilion, Red on the S.S. Anne, Jessie and James, Oak's Mega Evolution test, Silph Co.'s and Victory Road's
-  Gary, Leaf on Route 22). Kanto's level caps are the raised aces': 14, 22, 26, 32, 47, 47, 52, 55.
-- **Level caps** (this game's own: the adventure goes region by region,
-  Kanto, then Johto, then the rest): in a region, your Pokémon grow no further
-  than its cap for the Badges you have of that region's eight: the level of the
-  next Gym Leader's ace (in Kanto Lv. 14 with none, Brock's Onix, then 22, 26, 32,
-  47, 47, 52 and 55, the Leaders raised as above; in Johto 13, 17, 19, 25, 31, 35, 35 and 41, Pryce's 34 under
-  Jasmine's 35; in Hoenn 15, 19, 24, 29, 31, 33, 42 and 46), and no cap with all
-  eight (`Player.levelCap`). Kanto's side places (the Sevii Islands, Stadium Island, Orre, Faraway
+  Gary, Leaf on Route 22).
+- **Level caps** in Kanto, Johto, Hoenn, Sinnoh, Kalos and both Unova campaigns
+  are two levels above the next Gym Leader’s strongest Pokémon. The limit
+  never falls when earning a badge, so Johto stays at 37 for Pryce after
+  Jasmine. Unova’s Challenge Mode adjustments still apply. Kanto’s caps
+  are 16, 24, 28, 34, 49, 49, 54 and 57. Johto’s are 15, 19, 21, 27, 33, 37,
+  37 and 43. Hoenn’s are 17, 21, 26, 31, 33, 35, 44 and 48. After all eight
+  badges, the region’s League or postgame rules apply (`Player.levelCap`).
+  Kanto's side places (the Sevii Islands, Stadium Island, Faraway
   Island, and everything east of New Bark Town: Route 27, Tohjo Falls, Route 26,
   Route 28 and Mt. Silver, so the way home can be walked without your Pokémon
   turning disobedient) go by Kanto's Badges, Johto's maps by Johto's. A Pokémon at the cap

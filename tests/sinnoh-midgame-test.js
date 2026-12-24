@@ -21,7 +21,7 @@ async function main(){
    f.p.location={map,x:8,y:4};f.reload();assert.equal(Sinnoh.hauntShape(f.p,n),shape);
    await f.story.run("pt:haunt-door-"+n+"-"+shape);assert(f.state()["haunt"+n]);assert.equal(f.p.location.map,n===1?"HearthomeGym_Room2":"HearthomeGym_Leader");
   }
-  for(const [key,badge,cap]of [["fantina","relic",32],["maylene","cobble",37],["wake","fen",41]]){
+  for(const [key,badge,cap]of [["fantina","relic",34],["maylene","cobble",39],["wake","fen",43]]){
    if(key==="maylene"){
     f.p.location={map:"Route209_Gate",x:7,y:7};assert.equal(f.story.step().trigger.script,"pt:barry209");
     f.outcome("lost");await f.story.run("pt:barry209");assert(!f.state().rival209);
