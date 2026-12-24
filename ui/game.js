@@ -95,6 +95,7 @@
     get SILPH_WORKERS() { return SILPH_WORKERS; },
     get SPECIAL() { return SPECIAL; },
     timeMachine, realmEvent, restaurant,
+    get FINAL_STAGE() { return FINAL_STAGE; },
     get STAGE_TWO() { return STAGE_TWO; },
     get STARTER_BALLS() { return STARTER_BALLS; },
     get STARTER_LEVEL() { return STARTER_LEVEL; },
@@ -284,7 +285,6 @@
     get labDoorShut() { return labDoorShut; },
     get realgamTournament() { return realgamTournament; },
     get leaderRematch() { return leaderRematch; },
-    get leafMegaTeam() { return leafMegaTeam; },
     get leafPewter() { return leafPewter; },
     get leafPewterDue() { return leafPewterDue; },
     get leafT() { return leafT; },
@@ -5422,7 +5422,8 @@
     }
     return out;
   }
-  // The second-stage starter her lab Pokémon has become by Vermilion.
+  // Leaf’s starter reaches its second stage by Vermilion and its final stage by Rocket Hideout.
+  const FINAL_STAGE = { Bulbasaur: "Venusaur", Charmander: "Charizard", Squirtle: "Blastoise" };
   const STAGE_TWO = { Bulbasaur: "Ivysaur", Charmander: "Charmeleon", Squirtle: "Wartortle" };
 
   // ---------- Move Relearner and Move Deleter (each Poké Mart's 2F) ----------
@@ -5626,11 +5627,11 @@
   // Where you and the one you're battling stand, apart from the others: down
   // the floor, face to face.
   const MEGA_ARENA = { you: { x: 11, y: 11 }, them: { x: 11, y: 9 } };
-  // Leaf's team: her lab starter (second stage) and the Pokémon that covers its weakness.
+  // Leaf's team: her fully evolved lab starter and the Pokémon that covers its weakness.
   const LEAF_FOURTH = { Bulbasaur: "Vulpix", Squirtle: "Gloom", Charmander: "Poliwhirl" };
   const leafMegaTeam = () => {
     const starter = RIVAL_PICK[player.flags.starter] || "Bulbasaur";
-    return [["Butterfree", 30], ["Wigglytuff", 31], ["Nidorina", 32], [LEAF_FOURTH[starter], 33], [STAGE_TWO[starter], 34]];
+    return [["Butterfree", 34], ["Wigglytuff", 35], ["Nidorina", 36], [LEAF_FOURTH[starter], 37], [FINAL_STAGE[starter], 38]];
   };
   // In the order you battle them. Each one's ace Terastallizes, as it has
   // before (`tera`): Leaf's Butterfree into a Flying type, Gary's Eevee, now
@@ -5643,12 +5644,12 @@
       defeat: ["Leaf: Aww! You're amazing,\n{PLAYER}!"],
       after: ["Leaf: That was so much fun!\nI can't wait to see what Mega\nEvolution is!"] },
     { key: "gary", name: () => "Rival " + player.rival, pic: "rival_late", music: "mus_encounter_rival",
-      team: () => [["Pidgeotto", 30], ["Growlithe", 31], ["Gyarados", 32], ["Exeggutor", 33], ["Umbreon", 34]], tera: ["Umbreon", "Ghost"],
+      team: () => [["Pidgeotto", 35], ["Growlithe", 36], ["Gyarados", 37], ["Exeggutor", 38], ["Umbreon", 39]], tera: ["Umbreon", "Ghost"],
       intro: ["{RIVAL}: Heh! Gramps called you too,\nhuh, {PLAYER}?", "Doesn't matter. I'll pass his test\nby beating you first! Let's go!"],
       defeat: ["{RIVAL}: What!? Not again!"],
       after: ["{RIVAL}: Tch… Fine. You passed.\nBut I'm not done getting stronger!"] },
     { key: "red", name: () => "Pokémon Trainer Red", pic: "red", music: "mus_encounter_rival",
-      team: () => [["Pikachu", 30], ["Charmeleon", 31], ["Wartortle", 32], ["Ivysaur", 33], ["Espeon", 34]], tera: ["Pikachu", "Water"],
+      team: () => [["Pikachu", 36], ["Charizard", 37], ["Blastoise", 38], ["Venusaur", 39], ["Espeon", 40]], tera: ["Pikachu", "Water"],
       intro: ["Red: …", "Red stepped forward, ready to battle!"],
       defeat: ["…"],
       after: ["Red: …", "Red gave a small nod."] }
@@ -6811,7 +6812,6 @@
   // way to the League. Butterfree, Wigglytuff, Nidoqueen, Politoed, her
   // starter (fully evolved) and her ace, Dragonite, holding its Dragoninite:
   // it Mega Evolves and Terastallizes into a Flying type (she has a Tera Orb).
-  const FINAL_STAGE = { Bulbasaur: "Venusaur", Charmander: "Charizard", Squirtle: "Blastoise" };
   const route22LeafTeam = () => {
     const starter = FINAL_STAGE[RIVAL_PICK[player.flags.starter] || "Bulbasaur"];
     return [Party.create("Butterfree", 52, { ivs: 20 }), Party.create("Wigglytuff", 52, { ivs: 20 }), Party.create("Nidoqueen", 53, { ivs: 20 }),

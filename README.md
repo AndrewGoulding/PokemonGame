@@ -1054,7 +1054,7 @@ Lift Key a Rocket drops on B4F, which works the elevator; and Giovanni: as you
 speak to him Leaf comes running in from the elevator's side, investigating Team
 Rocket since she heard about the Game Corner, and the two of you take him on in
 a tag battle. You bring three Pokémon. Leaf brings Butterfree (Lv. 32),
-Wigglytuff (Lv. 33) and her starter (Lv. 36). Giovanni has FireRed's Onix, Rhyhorn and
+Wigglytuff (Lv. 33) and her fully evolved starter (Lv. 36). Giovanni has FireRed's Onix, Rhyhorn and
 Kangaskhan and, against two, a Dugtrio, Nidorino and Persian too. Beaten, he
 leaves the Silph Scope behind, which lets you finish Pokémon Tower, and Leaf
 heads back out).
@@ -2039,9 +2039,9 @@ up the middle to stand before Oak, and everyone faces him as he explains: he
 has been studying Mega Evolution and tests everyone. One at a time, you and the
 next one step away from the others, down the floor, to battle face to face, then
 they go back to their place: Leaf (Butterfree, Wigglytuff, Nidorina, then Vulpix, Gloom or Poliwhirl
-by her starter, then her starter's second stage; Lv. 30-34), Gary (Pidgeotto,
-Growlithe, Gyarados, Exeggutor, Umbreon) and Red (Pikachu, Charmeleon,
-Wartortle, Ivysaur, Espeon). Each one's ace Terastallizes as before: Leaf's
+based on her starter, then her fully evolved starter, Lv. 34–38), Gary (Pidgeotto,
+Growlithe, Gyarados, Exeggutor, Umbreon, Lv. 35–39) and Red (Pikachu, Charizard,
+Blastoise, Venusaur, Espeon, Lv. 36–40). Each one's ace Terastallizes as before: Leaf's
 Butterfree into a Flying type, Gary's Umbreon into a Ghost type and Red's Pikachu,
 knowing Surf, into a Water type. Your Pokémon goes back in its Ball before it
 all starts (it's crowded up there) and stays there till the end. Oak heals your
