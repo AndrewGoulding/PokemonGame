@@ -261,7 +261,7 @@
   // CSS's percentages too); the scene can draw into the TOP lines over it.
   const FOE_UP = 16, TOP = 32;
   const HORDE_BALL_BASE = 22;   // (a thrown ball's base line over a horde foe's feet: ballThrow)
-  const HORDE_LAYOUT = { p2: [142, 52 - FOE_UP, 2], p2b: [180, 50 - FOE_UP, 2], p2c: [218, 52 - FOE_UP, 2], p2d: [160, 65 - FOE_UP, 3], p2e: [200, 65 - FOE_UP, 3] };
+  const HORDE_LAYOUT = { p2: [148, 52 - FOE_UP, 2], p2b: [183, 50 - FOE_UP, 2], p2c: [218, 52 - FOE_UP, 2], p2d: [165, 65 - FOE_UP, 3], p2e: [200, 65 - FOE_UP, 3] };
   function layoutHorde(on) {
     el.field.classList.toggle("horde", !!on);
     for (const [pos, [cx, feet, z]] of Object.entries(HORDE_LAYOUT)) {
@@ -382,8 +382,8 @@
   }
   hbReset();
   // The pixels of HP bar the HP fills (CalcBarFilledPixels).
-  function hpPixels(hp, max) {
-    const px = Math.floor(hp * 48 / Math.max(1, max));
+  function hpPixels(hp, max, width = 48) {
+    const px = Math.floor(hp * width / Math.max(1, max));
     return px === 0 && hp > 0 ? 1 : px;
   }
   // An 8x8 tile of a 40-tile-wide sheet.
@@ -484,7 +484,7 @@
   //
   // The five wild Pokémon's boxes, as one of FireRed's boxes (its colours:
   // the border, the cream, the shadow) with a row each: name and gender in
-  // the small font, then the 48-pixel HP bar (healthbar.png's tiles, moving
+  // the small font, then the 40-pixel HP bar (healthbar.png's tiles, moving
   // as the boxes' bars do); a fainted one's row greyed, "Fainted". It stands
   // at the top left of the screen, over the 32 lines above the battle scene
   // and the scene's top (the screen's 240x192, not the field's 240x112), clear
@@ -497,7 +497,7 @@
     if (gbaEl) gbaEl.parentNode.insertBefore(hordePanel, gbaEl);
   }
   const HP_BORDER = "rgb(32,57,0)", HP_CREAM = "rgb(255,255,222)", HP_SHADOW = "rgb(82,106,98)", HP_LIT = "rgb(222,213,180)";
-  const HORDE_PANEL = { x: 4, y: 3, w: 128, row: 13 };
+  const HORDE_PANEL = { x: 3, y: 3, w: 118, row: 13, barWidth: 40 };
   let hordeTarget = null;   // (the row lit while you aim: its position)
   let hordeText = null, hordeTextKey = null;
   function drawHordePanel() {
@@ -509,6 +509,7 @@
     g.imageSmoothingEnabled = false;
     const rows = Object.keys(HORDE_LAYOUT).filter((k) => view[k] && view[k].species);
     const P = HORDE_PANEL, h = rows.length * P.row + 4;
+    const bx = P.x + P.w - P.barWidth - 5, nameX = P.x + 12;
     g.fillStyle = HP_SHADOW; g.fillRect(P.x + 2, P.y + 2, P.w, h);
     g.fillStyle = HP_BORDER; g.fillRect(P.x, P.y, P.w, h);
     g.fillStyle = HP_CREAM; g.fillRect(P.x + 1, P.y + 1, P.w - 2, h - 2);
@@ -518,13 +519,19 @@
       hordeTextKey = key;
       const surf = window.GbaMenus.Surface();
       rows.forEach((k, i) => {
-        const v = view[k], ry = P.y + 4 + i * P.row, lit = hordeTarget === k;
+        const v = view[k], ry = P.y + 2 + i * P.row;
         const ink = v.fainted ? [170, 170, 160] : HB_TEXT;
-        if (lit) surf.text("▶", P.x + 3, ry, HB_TEXT, HB_SHADOW, "small");
-        const w = surf.text(v.name, P.x + 10, ry, ink, HB_SHADOW, "small");
-        const gd = hb[k].data.gender;
-        if (gd === "M" || gd === "F") surf.text(gd === "M" ? "♂" : "♀", P.x + 10 + w, ry, gd === "M" ? HB_MALE : HB_FEMALE, HB_SHADOW, "small");
-        if (v.fainted) surf.text(v.caught ? "Caught" : "Fainted", P.x + P.w - 46, ry, ink, HB_SHADOW, "small");
+        if (hordeTarget === k) surf.text("▶", P.x + 4, ry, HB_TEXT, HB_SHADOW, "small");
+        const gd = hb[k].data.gender, symbol = gd === "M" ? "♂" : gd === "F" ? "♀" : "";
+        const available = bx - 2 - nameX - surf.textWidth(symbol, "small");
+        let name = v.name;
+        const spacing = surf.textWidth(name, "small") > available ? -1 : 0;
+        while (name.length > 1 && surf.textWidth(name, "small") + spacing * name.length > available) {
+          name = name.replace(/…$/, "").slice(0, -1) + "…";
+        }
+        const w = surf.text(name, nameX, ry, ink, HB_SHADOW, "small", null, spacing);
+        if (symbol) surf.text(symbol, nameX + w, ry, gd === "M" ? HB_MALE : HB_FEMALE, HB_SHADOW, "small");
+        if (v.fainted) surf.text(v.caught ? "Caught" : "Fainted", bx, ry, ink, HB_SHADOW, "small");
       });
       hordeText = surf.canvas();
     }
@@ -532,13 +539,15 @@
       const ry = P.y + 4 + i * P.row;
       if (hordeTarget === k) { g.fillStyle = HP_LIT; g.fillRect(P.x + 2, ry - 1, P.w - 4, P.row - 1); }
       if (view[k].fainted || !hbBar.complete) return;
-      // (The bar's own tiles, with a line of the border for its left end.)
-      const b = hb[k], bx = P.x + P.w - 54, by = ry + 2;
-      // (Its kind caught before: the healthbox's Poké Ball, left of the bar, as a wild Pokémon's box shows it.)
-      if (b.data && b.data.caught) hbTile(g, hbBar, 70, bx - 11, by);
-      g.fillStyle = HP_BORDER; g.fillRect(bx - 1, by + 1, 1, 6);
-      const px = hpPixels(b.hp, b.maxhp), base = px > 24 ? 3 : px > 9 ? 47 : 56;
-      for (let j = 0; j < 6; j++) hbTile(g, hbBar, base + Math.max(0, Math.min(8, px - 8 * j)), bx + 8 * j, by);
+      const b = hb[k], by = ry + 1;
+      // The target arrow takes the caught marker's place while aiming.
+      if (b.data.caught && hordeTarget !== k) hbTile(g, hbBar, 70, P.x + 3, by);
+      // Close both ends in the same colour as the tiles' top and bottom edges.
+      g.fillStyle = "rgb(82,106,90)";
+      g.fillRect(bx - 1, by + 1, 1, 7);
+      g.fillRect(bx + P.barWidth, by + 1, 1, 7);
+      const px = hpPixels(b.hp, b.maxhp, P.barWidth), base = px > P.barWidth / 2 ? 3 : px > P.barWidth / 5 ? 47 : 56;
+      for (let x = 0; x < P.barWidth; x += 8) hbTile(g, hbBar, base + Math.max(0, Math.min(8, px - x)), bx + x, by);
     });
     if (hordeText) g.drawImage(hordeText, 0, 0);
   }
@@ -839,7 +848,7 @@
     const key = window.Screen.spriteKey(v.species, v.form);
     const of = (t) => (t[key] != null ? t[key] : t[dex.id]) || 0;
     let pct = of(table) / 96 * 100;
-    if (back && M.backTop && !(battle && (battle.doubles || battle.rotation))) {
+    if (back && M.backTop && !(battle && (battle.doubles || battle.rotation || battle.horde))) {
       const top = PLAYER_SPRITE_TOP + of(table) + of(M.backTop);
       if (top < FOE_BOX_BOTTOM) pct += (FOE_BOX_BOTTOM - top) / 96 * 100;
     }
