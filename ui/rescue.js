@@ -71,6 +71,24 @@ window.RescueScreen=(()=>{
     g.drawImage(sprites,frame*w,cast.indexOf(name)*32,w,32,-cx,6-feet,w,32);
     g.restore();
   }
+  const terrain=new Image(),enemySheets=new Map();
+  terrain.src="assets/world/rescue/terrain.png";
+  // Atlas rows assembled from the supplied dungeon cell maps and palettes.
+  const terrainIds=[1,2,3,4,5,6,7,8,9,10,11,12,13,18,19,21,23,24,25,41,42];
+  const substitutes={22:9,26:13,73:19,74:19};
+  function monster(g,name,x,y){
+    if(cast.includes(name))return actor(g,name,x,y);
+    const sheet=Rescue.stats[name][2];
+    if(!enemySheets.has(sheet)){
+      const img=new Image();
+      img.src="assets/world/sprites/follow/"+sheet+".png";
+      enemySheets.set(sheet,img);
+    }
+    const img=enemySheets.get(sheet),size=img.naturalHeight;
+    if(!size){g.fillStyle="#ff714c";g.fillRect(x+4,y+4,8,8);return;}
+    const side=size>32?36:26;
+    g.drawImage(img,0,0,size,size,x+8-side/2,y+17-side,side,side);
+  }
   function draw(g,map,x,y,p){
     if(map===town){
       for(const [tx,ty,name] of stalls)actor(g,name,x+tx*16,y+ty*16);
@@ -87,15 +105,20 @@ window.RescueScreen=(()=>{
     const f=Rescue.floor,run=p.realms.rescue.run;
     if(!f||!run)return;
     g.save();g.imageSmoothingEnabled=false;
+    const biome=terrainIds.indexOf(substitutes[f.theme]??f.theme);
     const left=Math.floor(-x/16),top=Math.floor(-y/16);
     for(let j=top;j<=top+12;j++)for(let i=left;i<=left+15;i++){
       const k=j*56+i,t=i<0||i>=56?0:f.tiles[k]||0;
       const a=x+i*16,b=y+j*16;
       const hash=(Math.imul(k,2654435761)^run.seed)>>>0;
       const n=t===3?89:t===0?[2,3,4,20,21,22][hash%6]:t===2?1:[40,41,55,56,57][hash%5];
-      if(forest.naturalWidth)g.drawImage(forest,n%20*24,Math.floor(n/20)*24,24,24,a,b,16,16);
+      if(f.theme!==1&&biome>=0&&terrain.naturalWidth){
+        const cell=t===3?7:t===0?hash%4:t===2?4:4+hash%3;
+        g.drawImage(terrain,cell*24,biome*24,24,24,a,b,16,16);
+        if(t===3){g.fillStyle="#00639170";g.fillRect(a,b,16,16);}
+      }else if(forest.naturalWidth)g.drawImage(forest,n%20*24,Math.floor(n/20)*24,24,24,a,b,16,16);
       else {g.fillStyle=t===1||t===2?"#edd29e":"#1c6045";g.fillRect(a,b,16,16);}
-      if(!t){g.fillStyle="#003b2945";g.fillRect(a,b,16,16);}
+      if(!t){g.fillStyle=f.theme===1?"#003b2945":"#10132488";g.fillRect(a,b,16,16);}
       if(t===1||t===2){
         if(!f.tiles[k-56]){g.fillStyle="#43213159";g.fillRect(a,b,16,3);}
         if(t===2){g.fillStyle="#d9ae73";g.fillRect(a+hash%12,b+9,3,1);}
@@ -109,10 +132,10 @@ window.RescueScreen=(()=>{
         g.fillStyle=berry?"#4957ce":"#ffbc27";g.fillRect(a+4,b+6,8,6);g.fillRect(a+6,b+4,4,10);
         g.fillStyle="#ffffb8";g.fillRect(a+6,b+6,2,3);
         if(berry){g.fillStyle="#287343";g.fillRect(a+8,b+2,5,3);}
-      }else actor(g,kind,a,b);
+      }else monster(g,kind,a,b);
     }
     const a=x+f.goal%56*16,b=y+Math.floor(f.goal/56)*16;
-    if(run.depth===3)actor(g,"Caterpie",a,b);
+    if(f.target)monster(g,f.target,a,b);
     else {
       g.fillStyle="#362941";g.fillRect(a,b,16,16);
       g.fillStyle="#fff2c2";
@@ -126,7 +149,7 @@ window.RescueScreen=(()=>{
     g.save();
     g.fillStyle="#141c32dc";g.fillRect(2,2,160,15);g.fillRect(179,2,60,36);
     g.fillStyle="#fff2b3";g.font="bold 9px monospace";g.textBaseline="top";g.textAlign="left";
-    g.fillText("B"+r.depth+"F  HP "+r.hp+"/"+RescueQuiz.stats(s)[0]+"   "+s.money+"P   Oran "+s.berries,6,5);
+    g.fillText(Rescue.label(r)+"  HP "+r.hp+"/"+RescueQuiz.stats(s)[0]+"   "+s.money+"P   Oran "+s.berries,6,5);
     f.tiles.forEach((t,k)=>{
       if(t!==1&&t!==2)return;
       g.fillStyle=k===f.goal?"#ffde47":"#93bfbd";
@@ -137,7 +160,7 @@ window.RescueScreen=(()=>{
     g.restore();
   }
 
-  async function event(p,name,{say,confirm,warp,choose}){
+  async function event(p,name,{say,confirm,warp,choose},level=1){
     const s=p.realms.rescue,r=s.run;
     const [maxHP,,moveName]=RescueQuiz.stats(s);
     async function leave(){
@@ -151,13 +174,54 @@ window.RescueScreen=(()=>{
       s[to]+=s[from];s[from]=0;
       await say("Carrying "+s[key]+" "+unit+". Stored "+s[stored]+".");
     }
+    async function destination(onlyDojo=false){
+      const {zones,groups}=Rescue;
+      for(;;){
+        const group=onlyDojo?groups.at(-1):groups[await choose("Where would you like to go?",0,0,groups.map(a=>a[0]),{shown:6})];
+        if(!group)return;
+        const [title,ids]=group;
+        const names=ids.map(i=>zones[i].name+(s.cleared.includes(i)?" *":""));
+        const index=await choose(title+"   * Cleared",0,0,names,{shown:6});
+        if(index<0){if(onlyDojo)return;continue;}
+        const id=ids[index];
+        if(id===0)return event(p,"Butterfree",{say,confirm,warp,choose});
+        const count=Rescue.floorCount(id);
+        if(await confirm("Enter "+zones[id].name+"?\n"+count+" floors. START to heal or leave."))return warp(Rescue.begin(s,id));
+      }
+    }
+    async function fight(foe,level,boss=false){
+      const before=r.hp;
+      // Scale the source base stats to the short, two-move rescue battle system.
+      let hp=Math.min(Rescue.stats[foe][0],(boss?24:12)+Math.floor(level/4));
+      while(hp>0&&r.hp>0){
+        const moves=["Tackle"];
+        if(r.pp)moves.push(moveName+" "+r.pp);
+        if(s.berries&&r.hp<maxHP)moves.push("Oran Berry");
+        const move=await choose(foe+" Lv."+level+" HP "+hp+"\nYour HP "+r.hp+"/"+maxHP,0,0,moves);
+        if(moves[move]==="Oran Berry"){
+          s.berries--;r.hp=Math.min(maxHP,r.hp+10);
+        }else hp=Rescue.strike(s,foe,hp,move===1,level);
+      }
+      if(!r.hp){
+        s.money=Math.floor(s.money/2);
+        await say("You fainted and lost half your carried Poké. Your savings are safe.");
+        await leave();
+        return false;
+      }
+      s.money+=10;
+      await say("Defeated "+foe+"! Earned 10 Poké.\nHP "+before+" to "+r.hp+".");
+      return true;
+    }
     switch(name){
+      case "dungeons":return destination();
       case "Butterfree":
         if(!s.rescues)await say(["Butterfree: My Caterpie fell into a cavern!","He's too young to crawl out by himself!"]);
         if(!await confirm("Enter Tiny Woods to rescue Caterpie?"))return;
         if(!s.rescues)await say(["Follow the yellow mark to the stairs. You're the pink dot.","Step onto berries to collect them. Use START to heal or leave."]);
         return warp(Rescue.begin(s));
-      case "Pelipper":return say(["Pelipper: Welcome to Pokémon Square! Head north for Tiny Woods or south for the hub.","Rescues completed: "+s.rescues+"."]);
+      case "Pelipper":
+        await say("Pelipper: Head north for Tiny Woods or south for the hub. Press START to choose a dungeon!");
+        return destination();
       case "Kecleon":
         if(!await confirm("Buy an Oran Berry for 25P? You have "+s.money+"P."))return;
         if(s.money<25)return say("Kecleon: Look for coins in Tiny Woods!");
@@ -170,13 +234,17 @@ window.RescueScreen=(()=>{
         if(!await confirm("Link two attacks for 25P? Skip the next counterattack."))return;
         if(s.money<25)return say("Gulpin: Come back with 25P.");
         s.money-=25;s.link=1;return say("Gulpin: Your next attack is linked!");
-      case "Makuhita":
+      case "Makuhita":{
+        const option=await choose("Makuhita: Ready to train?",0,0,["Dojo mazes","Guard training","Leave"]);
+        if(option===0)return destination(true);
+        if(option!==1)return;
         if(s.training>=2)return say("Makuhita: You've mastered both lessons!");
         if(!await confirm("Train for 50P to take 1 less damage per hit?"))return;
         if(s.money<50)return say("Makuhita: You'll need 50P to train.");
         s.money-=50;s.training++;return say("Makuhita: Your guard improved!");
+      }
       case "leave":
-        if(await confirm("Leave Tiny Woods and end this run?"))return leave();
+        if(await confirm("Leave "+Rescue.zones[r.zone].name+" and end this run?"))return leave();
         return;
       case "bag":
         if(!r)return say([RescueQuiz.hero(s)+" • "+s.rescues+" rescues","Poké: "+s.money+"   Oran Berries: "+s.berries]);
@@ -187,35 +255,17 @@ window.RescueScreen=(()=>{
         return;
       case "Money":return say("Picked up 25 Poké!");
       case "Berry":return say("Found an Oran Berry!");
-      case "goal":
-        if(r.depth===3){
-          s.rescues++;s.money+=100;
-          await say("Caterpie: Mommy...!");
-          await leave();
-          return say(["Butterfree: My baby's safe! Thank you!","Rescue complete! You received 100 Poké."]);
-        }
-        r.depth++;r.taken=[];
-        return warp(Rescue.install(r));
-      default:{
-        const stats=Rescue.stats[name];
-        if(!stats)return;
-        const before=r.hp;
-        let hp=stats[0];
-        while(hp>0&&r.hp>0){
-          const moves=["Tackle"];
-          if(r.pp)moves.push(moveName+" "+r.pp);
-          const move=await choose(name+" HP "+hp+"   Your HP "+r.hp,0,0,moves);
-          hp=Rescue.strike(s,name,hp,move===1);
-        }
-        const damage=before-r.hp;
-        if(!r.hp){
-          s.money=Math.floor(s.money/2);
-          await say("You fainted and lost half your carried Poké. Your savings are safe.");
-          return leave();
-        }
-        s.money+=10;
-        return say("Defeated "+name+"! Lost "+damage+" HP and earned 10 Poké.");
+      case "goal":{
+        const {guards,target}=Rescue.floor;
+        for(const [foe,lv] of guards)if(!await fight(foe,lv,true))return;
+        if(target&&!guards.length)await say(target==="Caterpie"?"Caterpie: Mommy...!":"You found "+target+"!");
+        const destination=Rescue.advance(s);
+        if(destination)return warp(destination);
+        await warp(spawn);
+        if(r.zone===0)await say("Butterfree: My baby's safe! Thank you!");
+        return say(Rescue.zones[r.zone].name+" cleared!\nYou received 100 Poké.");
       }
+      default:if(Rescue.stats[name])return fight(name,level);
     }
   }
   return {owns,draw,hero,quiz,hud,event};

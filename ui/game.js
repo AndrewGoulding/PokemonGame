@@ -3828,8 +3828,8 @@
     return persist();
   }
 
-  function rescueEvent(name) {
-    return RescueScreen.event(player,name,{say,confirm,warp:realmWarp,choose:multichoice});
+  function rescueEvent(name,level) {
+    return RescueScreen.event(player,name,{say,confirm,warp:realmWarp,choose:multichoice},level);
   }
   async function realmEvent(script, ev) {
     if (script==="enter:RD_07") return kameVisit();
@@ -4351,7 +4351,7 @@
       if(RescueScreen.owns(player.location.map)){
         items.splice(0,items.length,{key:"rescueBag",label:"Rescue Bag",help:"Check supplies and eat Oran Berries."},
           {key:"save",label:"Save"},{key:"option",label:"Option"},{key:"exit",label:"Exit"});
-        if(player.location.map===Rescue.town)items.splice(1,0,{key:"rescueQuiz",label:"Quiz",help:"Retake the quiz and choose a Pokémon."});
+        if(player.location.map===Rescue.town)items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Choose a dungeon or dojo maze."},{key:"rescueQuiz",label:"Quiz",help:"Retake the quiz and choose a Pokémon."});
         if(player.location.map===Rescue.woods)items.splice(1,0,{key:"rescueLeave",label:"Leave",help:"Return to Pokémon Square."});
       }
       for (const it of items) it.help = it.help || START_HELP[it.key];
@@ -4362,6 +4362,7 @@
       startCursor = r.cursor;
       const v = r.key;
       if (v === "exit") return;
+      if (v==="dungeons")return rescueEvent("dungeons");
       if (v==="rescueQuiz")return RescueScreen.quiz(player.realms.rescue,multichoice);
       if (v==="rescueBag" || v==="rescueLeave")return rescueEvent(v==="rescueBag"?"bag":"leave");
       if (v === "streetItems") {await streetInventory();return persist();}
@@ -14676,7 +14677,7 @@
           await act();
         }
       }
-      else if (ev.type === "rescue") await rescueEvent(ev.kind);
+      else if (ev.type === "rescue") await rescueEvent(ev.kind,ev.level);
       else if (ev.type==="select" && RescueScreen.owns(player.location.map)) await rescueEvent("bag");
       else if (ev.type === "alefgard-fight") await alefgardFight(ev.landmark);
       else if (ev.type === "alefgard-room") await alefgardInterior(ev.sign);

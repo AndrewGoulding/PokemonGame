@@ -52,10 +52,34 @@ window.Rescue = (() => {
   }
   for(const x of [32,33])sign(x,34,"PokemonHub");
 
-  // HP and attack from pokemon_data_fixed.json. Keep dungeon stats separate from the trainer.
-  const stats={Pidgey:[10,4],Sunkern:[12,5],Wurmple:[10,4],Exeggcute:[12,6]};
-  function generate(seed,depth){
-    let state=(seed+Math.imul(depth,0x9e3779b9))>>>0;
+  const {zones,pools,species}=RescueData;
+  // Continue directly into the summit, grotto or pit after the main section.
+  const next={5:6,9:10,11:12,13:14,15:16,17:18};
+  const entrances=Object.keys(zones).map(Number).filter(id=>!Object.values(next).includes(id));
+  const groups=[
+    ["Main story",entrances.filter(id=>id<=18)],
+    ["Side paths",[47,48]],
+    ["After the story",entrances.filter(id=>id>18&&id<43)],
+    ["More destinations",entrances.filter(id=>id>=53&&id<75)],
+    ["Wonder Mail",[43,44,45,46]],
+    ["Makuhita Dojo",entrances.filter(id=>id>=75)]
+  ];
+  const stats=Object.fromEntries(Object.values(species).map(([name,hp,attack,sheet])=>[name,[hp,attack,sheet]]));
+  const label=r=>(zones[r.zone].up?"":"B")+r.depth+"F";
+  const floorCount=id=>zones[id].floors.length+(next[id]?zones[next[id]].floors.length:0);
+  function pickEnemy(pool,roll){
+    let ticket=roll*pool.reduce((total,r)=>total+r[2],0);
+    for(const row of pool){
+      ticket-=row[2];
+      if(ticket<0)return row;
+    }
+    return pool.at(-1);
+  }
+  function generate(seed,depth,zone=0){
+    const [theme,pool,bosses=[],guest]=zones[zone].floors[depth-1];
+    const enemies=pools[pool],levels={},guards=bosses.map(([id,level])=>[species[id][0],level]);
+    const target=zone===0&&depth===3?"Caterpie":guest?species[guest][0]:guards[0]?.[0];
+    let state=(seed+Math.imul(depth,0x9e3779b9)+Math.imul(zone,0x85ebca6b))>>>0;
     function rand(n){
       state=(Math.imul(state,1664525)+1013904223)>>>0;
       return Math.floor(state/4294967296*n);
@@ -116,12 +140,18 @@ window.Rescue = (() => {
     const far=rooms.filter(r=>r!==first).sort((a,b)=>distance(b[0])-distance(a[0]));
     const goal=pick(far[0]),free=rooms.flat().filter(k=>k!==goal&&distance(k)>2);
     const objects={};
-    for(const kind of ["Berry","Berry","Berry","Money","Money","Money",...Array(5+depth).fill("enemy")]){
+    // Keep the Tiny Woods RNG sequence stable for pre-expansion saves.
+    const count=enemies?(zone===0?5+depth:zone===21?1:Math.min(10,5+Math.ceil(depth/5))):0;
+    for(const kind of ["Berry","Berry","Berry","Money","Money","Money",...Array(count).fill("enemy")]){
       if(!free.length)break;
       const k=free.splice(rand(free.length),1)[0];
-      objects[k]=kind==="enemy"?pick(["Pidgey","Sunkern","Wurmple","Exeggcute"]):kind;
+      if(kind==="enemy"){
+        const [id,level]=pickEnemy(enemies,rand(4294967296)/4294967296);
+        objects[k]=species[id][0];
+        levels[k]=level;
+      }else objects[k]=kind;
     }
-    return {tiles,objects,start,goal};
+    return {tiles,objects,start,goal,theme,guards,target,levels};
   }
 
   function load(raw={squareVersion:1}){
@@ -129,22 +159,38 @@ window.Rescue = (() => {
     const s={squareVersion:raw?.squareVersion===1?1:0};
     if(RescueQuiz.names.includes(raw?.hero))s.hero=raw.hero;
     for(const key of ["money","bank","berries","stored","rescues","training","link"])s[key]=count(raw?.[key]);
-    const r=raw?.run;
-    if(r&&Number.isInteger(r.seed)&&[1,2,3].includes(r.depth)&&count(r.hp)>0)
-      s.run={seed:r.seed>>>0,depth:r.depth,hp:Math.min(RescueQuiz.stats(s)[0],r.hp),pp:Math.min(15,count(r.pp)),taken:Array.isArray(r.taken)?r.taken.filter(Number.isInteger).slice(0,20):[]};
+    s.cleared=entrances.filter(id=>Array.isArray(raw?.cleared)&&raw.cleared.includes(id));
+    const r=raw?.run,zone=r?.zone??0;
+    if(r&&Number.isInteger(r.seed)&&Number.isInteger(zone)&&Number.isInteger(r.depth)&&zones[zone]?.floors[r.depth-1]&&count(r.hp)>0)
+      s.run={zone,seed:r.seed>>>0,depth:r.depth,hp:Math.min(RescueQuiz.stats(s)[0],r.hp),pp:Math.min(15,count(r.pp)),taken:Array.isArray(r.taken)?r.taken.filter(Number.isInteger).slice(0,20):[]};
     return s;
   }
   let floor;
   function install(run){
-    floor=generate(run.seed,run.depth);
+    floor=generate(run.seed,run.depth,run.zone);
     for(const k of run.taken)delete floor.objects[k];
-    dungeon.title="Tiny Woods B"+run.depth+"F";
+    dungeon.title=zones[run.zone].name+" "+label(run);
     dungeon.collision=floor.tiles.map(t=>+(t===0||t===3));
     return {map:woods,x:floor.start%width,y:Math.floor(floor.start/width),facing:"down"};
   }
-  function begin(s){
-    s.run={seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,hp:RescueQuiz.stats(s)[0],pp:15,taken:[]};
+  function begin(s,zone=0){
+    s.run={zone,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,hp:RescueQuiz.stats(s)[0],pp:15,taken:[]};
     return install(s.run);
+  }
+  function advance(s){
+    const r=s.run;
+    if(r.depth<zones[r.zone].floors.length)r.depth++;
+    else if(next[r.zone]){r.zone=next[r.zone];r.depth=1;}
+    else {
+      const id=Number(Object.keys(next).find(k=>next[k]===r.zone)??r.zone);
+      if(!s.cleared.includes(id))s.cleared.push(id);
+      s.rescues++;
+      s.money+=100;
+      delete s.run;
+      return null;
+    }
+    r.taken=[];
+    return install(r);
   }
   function resume(p){
     const s=p.realms.rescue,at=p.location;
@@ -159,13 +205,13 @@ window.Rescue = (() => {
   }
   // All starters share the same two move power values. A linked move
   // follows Tackle immediately, before the foe has a chance to respond.
-  function strike(s,name,hp,special){
+  function strike(s,name,hp,special,level=1){
     const r=s.run;
     const power=special && r.pp>0 ? 8 : 7;
     if(power===8)r.pp--;
     let remaining=hp-power-RescueQuiz.stats(s)[1];
     if(s.link){remaining-=8+RescueQuiz.stats(s)[1];s.link=0;}
-    const damage=remaining>0?Math.max(1,stats[name][1]-s.training):0;
+    const damage=remaining>0?Math.max(1,Math.min(6,stats[name][1])+Math.floor(level/25)-s.training):0;
     r.hp=Math.max(0,r.hp-damage);
     return Math.max(0,remaining);
   }
@@ -178,7 +224,7 @@ window.Rescue = (() => {
     delete floor.objects[k];s.run.taken.push(k);
     if(kind==="Berry")s.berries++;
     else if(kind==="Money")s.money+=25;
-    return {type:"rescue",kind};
+    return {type:"rescue",kind,level:floor.levels[k]};
   }
-  return {town,woods,cast,stalls,spawn,stats,generate,begin,install,load,resume,step,strike,get floor(){return floor;}};
+  return {town,woods,cast,stalls,spawn,stats,zones,groups,label,floorCount,pickEnemy,advance,generate,begin,install,load,resume,step,strike,get floor(){return floor;}};
 })();
