@@ -51,7 +51,7 @@
       const team = own.slice(0, 2).concat(extra, own.slice(2));
       const starter = env.RIVAL_PICK[f.starter] || "Bulbasaur";
       const leafTeam = env.leafMegaTeam().filter(([sp]) => sp === "Butterfree" || sp === "Wigglytuff" || sp === env.STAGE_TWO[starter])
-        .map(([sp, lv]) => Party.create(sp, lv));
+        .map(([sp, lv]) => Party.create(sp, lv + 2));
       const outcome = await env.battle("trainer", { foe: { name: "Boss Giovanni", team, pic: "leader_giovanni" },
         defeatText: env.T("RocketHideout_B4F_Text_GiovanniDefeat"), trainerId: ID, prizeClass: "Boss",
         prize: Player.prizeMoney("Boss Giovanni", team, "Boss"),

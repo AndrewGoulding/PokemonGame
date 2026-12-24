@@ -1053,9 +1053,9 @@ spinning arrow floors; FireRed's TM49 Snatch, TM107 here; the barriers that open
 Lift Key a Rocket drops on B4F, which works the elevator; and Giovanni: as you
 speak to him Leaf comes running in from the elevator's side, investigating Team
 Rocket since she heard about the Game Corner, and the two of you take him on in
-a tag battle (she brings her Butterfree, Wigglytuff and starter from the top of
-Pokémon Tower, you three of yours; Giovanni has FireRed's Onix, Rhyhorn and
-Kangaskhan and, against two, a Dugtrio, Nidorino and Persian too). Beaten, he
+a tag battle. You bring three Pokémon. Leaf brings Butterfree (Lv. 32),
+Wigglytuff (Lv. 33) and her starter (Lv. 36). Giovanni has FireRed's Onix, Rhyhorn and
+Kangaskhan and, against two, a Dugtrio, Nidorino and Persian too. Beaten, he
 leaves the Silph Scope behind, which lets you finish Pokémon Tower, and Leaf
 heads back out).
 Through any of the four gates you reach Saffron City, Team Rocket's town until
