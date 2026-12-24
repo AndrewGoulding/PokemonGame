@@ -22,7 +22,7 @@ s.hasBow=true;s.bowHolder="Squirtle";assert(!offer(335));
 s.bowHolder="Pikachu";assert(offer(434));assert(!offer(435));
 assert.equal(F.rate(s,"Kecleon"),1);
 F.accept(s,"Rattata",7);
-assert(!offer(0));assert(!s.recruits.includes("Rattata"));
+assert(offer(0));assert(!s.recruits.includes("Rattata"));
 assert.deepEqual(Rescue.load(s).run,s.run);
 s.run.depth=Rescue.zones[1].floors.length;
 Rescue.advance(s);

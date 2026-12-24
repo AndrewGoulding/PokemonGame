@@ -1,10 +1,16 @@
 // Species growth is independent of the short battle system's EXP awards.
 window.RescueProgress=(()=>{
   "use strict";
-  const table=name=>RescueGrowth[name][1];
+  const table=name=>RescueGrowth[RescueFriends.speciesName(name)][1];
   const record=(s,name)=>s.run?.pending?.includes(name)?s.run:(s.run?.temporary??s);
-  const level=(s,name)=>record(s,name).levels?.[name]||1;
+  // Saves predating the level-5 start may still have level-1 starters.
+  const initial=(s,name)=>s.starterLevel===5&&(name===RescueQuiz.hero(s)||name===s.partner)?5:1;
+  function level(s,name){
+    const dest=record(s,name);
+    return dest.levels?.[name]||initial(dest,name);
+  }
   function stats(name,lv){
+    name=RescueFriends.speciesName(name);
     const p={...RescueBattle.profiles[name]},rows=RescueGrowth[name][2];
     for(let i=0;i<lv;i++){
       const [hp,atk,spAtk,def,spDef]=rows[i];
@@ -21,13 +27,13 @@ window.RescueProgress=(()=>{
   }
   function restore(dest,raw,name){
     const curve=table(name);
-    const lv=Math.max(1,Math.min(100,raw?.levels?.[name]|0));
+    const lv=Math.max(1,Math.min(100,(raw?.levels?.[name]|0)||initial(dest,name)));
     const floor=curve[lv-1],next=curve[lv]??floor;
     const saved=raw?.exp?.[name];
     // Older saves advanced every five wins. Preserve their partial progress.
     const partial=Math.max(0,raw?.wins?.[name]|0)%5;
     const xp=Number.isSafeInteger(saved)?saved:floor+Math.floor((next-floor)*partial/5);
-    if(lv>1)dest.levels[name]=lv;
+    if(raw?.levels?.[name])dest.levels[name]=lv;
     if(xp>floor&&lv<100)(dest.exp??={})[name]=Math.min(next-1,xp);
   }
   function gain(s,name,amount){
@@ -40,6 +46,7 @@ window.RescueProgress=(()=>{
     else if(dest.exp)delete dest.exp[name];
     if(lv===old)return 0;
     dest.levels[name]=lv;
+    if(s.run?.pending?.includes(name))s.run.recruitHP[name]+=stats(name,lv).hp-stats(name,old).hp;
     if(s.run&&name===RescueFriends.leader(s)){
       s.run.hp+=stats(name,lv).hp-stats(name,old).hp;
     }
@@ -63,7 +70,8 @@ window.RescueProgress=(()=>{
     }
     function finish(cause="party"){
       const xp=reward(foe,lv,cause==="environment"?"indirect_environment_ko":usage);
-      const promoted=members.filter(name=>gain(s,name,xp)>0);
+      const active=RescueFriends.party(s);
+      const promoted=members.filter(name=>active.includes(name)&&gain(s,name,xp)>0);
       return {xp,promoted};
     }
     return {record,finish};

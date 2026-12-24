@@ -74,11 +74,11 @@ console.log("All storefronts reachable, 900 unique connected floors and save rec
 const s=saved.realms.rescue;
 assert.equal(Rescue.strike(s,"Pidgey",10,true),0);
 assert.equal(s.run.pp,14);
-assert.equal(s.run.hp,20);
-assert.equal(Rescue.strike(s,"Exeggcute",12,false),3);
-assert.equal(s.run.hp,14);
+assert.equal(s.run.hp,30);
+assert.equal(Rescue.strike(s,"Exeggcute",20,false),3);
+assert.equal(s.run.hp,24);
 s.link=1;
-assert.equal(Rescue.strike(s,"Exeggcute",12,false),0);
-assert.equal(s.run.hp,14);
+assert.equal(Rescue.strike(s,"Exeggcute",20,false),0);
+assert.equal(s.run.hp,24);
 assert.equal(s.link,0);
 console.log("Move PP, enemy damage and linked attacks passed.");

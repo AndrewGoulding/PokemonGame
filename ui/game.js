@@ -14601,7 +14601,8 @@
           if(RescueScreen.owns(map)){
             if(RescueFriends.maps[map])return [];
             const party=RescueFriends.party(player.realms.rescue).slice(1);
-            return party.map(species=>{
+            return party.map(key=>{
+              const species=RescueFriends.speciesName(key);
               if(!species.startsWith("Unown "))return follower.look(map,{species});
               return {...follower.look(map,{species:"Unown"}),sprite:"follow/"+Rescue.stats[species][2],species};
             }).filter(Boolean);

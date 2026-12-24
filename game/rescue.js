@@ -236,7 +236,8 @@ window.Rescue = (() => {
     const [theme,pool,bosses=[],guest]=zones[zone].floors[depth-1];
     const enemies=zone===27&&!run.musicBox?pools[pool]?.filter(([id])=>species[id][0]!=="Mew"):pools[pool];
     const scripted=run.revisit&&[2,3,29,42].includes(zone);
-    const levels={},guards=scripted?[]:bosses.map(([id,level])=>[species[id][0],level]);
+    const levels={},guards=scripted?[]:bosses.map(([id,level])=>[species[id][0],level])
+      .filter(([name])=>!run.recruitedLegends?.includes(name));
     const rescueTarget={0:"Caterpie",1:"Magnemite",4:"Jumpluff",7:"Xatu",28:"Latias"};
     const target=guest?species[guest][0]:guards[0]?.[0]||(depth===zones[zone].floors.length?rescueTarget[zone]:undefined);
     let state=(seed+Math.imul(depth,0x9e3779b9)+Math.imul(zone,0x85ebca6b))>>>0;
@@ -315,7 +316,7 @@ window.Rescue = (() => {
   }
 
   function leaderStats(s){
-    const name=RescueFriends.leader(s);
+    const name=RescueFriends.speciesName(RescueFriends.leader(s));
     const {hp,atk}=RescueProgress.stats(name,RescueFriends.level(s));
     if(RescueQuiz.names.includes(name)){
       const [,,move,pp]=RescueQuiz.stats({hero:name});
@@ -331,8 +332,9 @@ window.Rescue = (() => {
     const boss=floor.guards.length>0;
     return {...d,boss,rescues:boss?0:Math.max(0,d.rescues),orbs:!boss,warpSeeds:!boss};
   }
+  const supplies=["escapeOrbs","reviverSeeds","berries","joySeeds"];
   function itemCount(s){
-    return s.berries+s.joySeeds+Number(!!s.hasBow&&!s.run?.stash?.bow);
+    return supplies.reduce((count,key)=>count+s[key],0)+Number(!!s.hasBow&&!s.run?.stash?.bow);
   }
   function restrictions(s,raw){
     const r=s.run,d=rules(r.zone);
@@ -340,7 +342,10 @@ window.Rescue = (() => {
     if(!d)return;
     r.partyLimit=rules(entrance(r.zone)).party;
     if(s.cleared.includes(entrance(r.zone)))r.revisit=true;
-    if(r.zone===27)r.musicBox=s.story.includes("Music Box");
+    const legends=[...RescueFriends.legendary].filter(n=>s.story.includes(n)||s.recruits.includes(n)||s.departedLegends?.includes(n));
+    if(legends.length)r.recruitedLegends=legends;
+    if(raw?.counterIndex>0)r.counterIndex=raw.counterIndex>>>0;
+    if(r.zone===27)r.musicBox=s.story.includes("Music Box")&&!r.recruitedLegends?.includes("Mew");
     if(d.reset){
       r.temporary={levels:{},exp:{}};
       for(const n of RescueFriends.party(s)){
@@ -358,7 +363,7 @@ window.Rescue = (() => {
       if(!room||raw?.stash?.bow||(s.bowHolder&&!RescueFriends.party(s).includes(s.bowHolder)))stash.bow=true;
       else room--;
     }
-    for(const k of ["berries","joySeeds"]){
+    for(const k of supplies){
       const overflow=raw?.stash?0:Math.max(0,s[k]-room);
       if(overflow||stored(k))stash[k]=stored(k)+overflow;
       s[k]-=overflow;
@@ -368,7 +373,7 @@ window.Rescue = (() => {
     r.stash=stash;
   }
   function endRun(s){
-    for(const k of ["money","berries","joySeeds"])s[k]+=s.run?.stash?.[k]||0;
+    for(const k of ["money",...supplies])s[k]+=s.run?.stash?.[k]||0;
     delete s.run;
   }
   function spendTurn(s){
@@ -382,10 +387,9 @@ window.Rescue = (() => {
     if(RescueQuiz.names.includes(raw?.hero))s.hero=raw.hero;
     const partners=RescueQuiz.partners(RescueQuiz.hero(s));
     s.partner=partners.includes(raw?.partner)?raw.partner:partners[0];
-    for(const key of ["money","bank","berries","joySeeds","stored","rescues","training","link"])s[key]=count(raw?.[key]);
+    for(const key of ["money","bank",...supplies,"stored","rescues","training","link"])s[key]=count(raw?.[key]);
     s.cleared=Array.isArray(raw?.cleared)?[...new Set(raw.cleared.filter(id=>entrances.includes(id)))]:[];
     RescueStory.load(s,raw);
-    s.recruits=Array.isArray(raw?.recruits)?[...new Set(raw.recruits.filter(n=>typeof n==="string"&&RescueFriends.home(n)))]:[];
 
     const r=raw?.run,zone=r?.zone??0;
     if(r&&Number.isInteger(r.seed)&&Number.isInteger(zone)&&Number.isInteger(r.depth)&&zones[zone]?.floors[r.depth-1]&&count(r.hp)>0)
@@ -393,6 +397,7 @@ window.Rescue = (() => {
     if(s.run&&RescueStory.jobs(s).includes(r.job)&&r.zone<=2&&r.depth<=2)s.run.job=r.job;
     if(s.run&&rules(zone))s.run.partyLimit=rules(entrance(zone)).party;
     RescueFriends.load(s,raw);
+    if(!arguments.length)RescueFriends.initialize(s);
     if(s.run){
       restrictions(s,r);
       const [hp,,,pp]=leaderStats(s);
@@ -423,7 +428,10 @@ window.Rescue = (() => {
   function advance(s){
     const r=s.run;
     if(r.depth<zones[r.zone].floors.length)r.depth++;
-    else if(next[r.zone]){r.zone=next[r.zone];r.depth=1;}
+    else if(next[r.zone]){
+      RescueFriends.settle(s,true);
+      r.zone=next[r.zone];r.depth=1;
+    }
     else {
       const id=entrance(r.zone);
       if(!s.cleared.includes(id))s.cleared.push(id);
@@ -434,7 +442,7 @@ window.Rescue = (() => {
       return null;
     }
     r.taken=[];r.turns=0;
-    if(r.zone===27)r.musicBox=s.story.includes("Music Box");
+    if(r.zone===27)r.musicBox=s.story.includes("Music Box")&&!r.recruitedLegends?.includes("Mew");
     return install(r);
   }
   function resume(p){
@@ -460,16 +468,46 @@ window.Rescue = (() => {
     }
     s.squareVersion=1;
   }
+  function escape(s){
+    if(!s.run||!s.escapeOrbs||floorRules(s.run)?.orbs===false)return false;
+    s.escapeOrbs--;
+    RescueFriends.settle(s);
+    endRun(s);
+    return true;
+  }
+  function takeDamage(s,key,amount){
+    const r=s.run,leader=key===RescueFriends.leader(s);
+    if(!leader&&!r.pending?.includes(key))return;
+    const hp=leader?r.hp:r.recruitHP[key];
+    let remaining=Math.max(0,hp-amount),result;
+    if(!remaining){
+      if(s.reviverSeeds){
+        s.reviverSeeds--;
+        remaining=RescueProgress.stats(key,RescueFriends.level(s,key)).hp;
+        result="revived";
+      }else if(!leader){
+        RescueFriends.dismiss(s,key);
+        return "lost";
+      }else result="failed";
+    }
+    if(leader)r.hp=remaining;
+    else r.recruitHP[key]=remaining;
+    return result;
+  }
   // All starters share the same two move power values. A linked move
   // follows Tackle immediately, before the foe has a chance to respond.
-  function strike(s,name,hp,special,level=1,regular=false){
+  function strike(s,name,hp,special,level=1,regular=false,counter){
     const r=s.run;
     const power=regular?1:special&&r.pp>0?8:7;
     if(power===8)r.pp--;
     let remaining=hp-power-leaderStats(s)[1]-(s.team?.some(n=>RescueFriends.party(s).includes(n))?2:0);
     if(s.link&&!regular){remaining-=8+leaderStats(s)[1];s.link=0;}
     const damage=remaining>0?Math.max(1,Math.min(6,stats[name][1])+Math.floor(level/25)-s.training):0;
-    r.hp=Math.max(0,r.hp-damage);
+    if(damage){
+      const target=counter?.target||RescueFriends.leader(s);
+      const result=takeDamage(s,target,damage);
+      if(counter)Object.assign(counter,{target,result,damage});
+    }
     return Math.max(0,remaining);
   }
   function step(p,origin){
@@ -491,5 +529,5 @@ window.Rescue = (() => {
     else if(kind==="Money")s.money+=25;
     return {type:"rescue",kind,level:floor.levels[k],offset};
   }
-  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,spendTurn,rules,floorRules,install,load,resume,step,strike,get floor(){return floor;}};
+  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,escape,takeDamage,itemCount,spendTurn,rules,floorRules,install,load,resume,step,strike,get floor(){return floor;}};
 })();

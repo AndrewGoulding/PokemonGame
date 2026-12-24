@@ -780,5 +780,7 @@ window.RescueBattle={
   },
   expMultipliers:{"regular_attack_only":0.5,"single_move":1,"linked_move":1.5,"indirect_environment_ko":0},
   joySeedPrice:3000,
+  reviverPrice:800,
+  escapePrice:300,
   bowDescription:"When held by the team leader, this hold item makes it easier to recruit defeated Pokémon into the rescue team."
 };

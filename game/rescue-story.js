@@ -249,7 +249,11 @@ window.RescueStory=(()=>{
     }
     const gift=({40:"Gardevoir",53:"Smeargle",62:"Celebi"})[id];
     if(gift)give(s,gift);
-    if(id===29)give(s,"Latios");
+    if(id===29&&!has(s,"Latios")){
+      give(s,"Latios");
+      const encounter=RescueData.zones[id].floors.at(-1)[2].find(([k])=>RescueData.species[k][0]==="Latios");
+      s.levels.Latios=encounter[1];
+    }
     if(id===28){give(s,"Latias");give(s,"Latios");}
     return lines;
   }

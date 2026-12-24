@@ -2849,8 +2849,12 @@ window.RescueFriends=(()=>{
     id:index+1,map:"FriendArea"+(index+1),name,method,price,capacity,pin,entry,exit,rows
   }));
   const maps=Object.fromEntries(areas.map(a=>[a.map,a]));
-  const home=name=>areas[roster[name]?.[0]-1];
-  const size=name=>roster[name]?.[2]||1;
+  // Preserve legacy species keys for the first individual. Copies keep their
+  // own stable keys, even when an earlier copy leaves the team.
+  const speciesName=key=>key?.replace(/ #([2-9]|[1-9]\d+)$/,"");
+  const home=key=>areas[roster[speciesName(key)]?.[0]-1];
+  const size=key=>roster[speciesName(key)]?.[2]||1;
+  const legendary=new Set(["Articuno", "Zapdos", "Moltres", "Mewtwo", "Mew", "Raikou", "Entei", "Suicune", "Lugia", "Ho-Oh", "Celebi", "Regirock", "Regice", "Registeel", "Latias", "Latios", "Kyogre", "Groudon", "Rayquaza", "Jirachi", "Deoxys"]);
   const gifts=["Gardevoir","Smeargle","Celebi","Latias","Latios","Marill","Absol","Magnemite"];
   const {bosses,dungeons}=RescueRules;
   const bossRecruits=Object.keys(bosses).filter(n=>bosses[n].cutscene&&!gifts.includes(n));
@@ -2871,7 +2875,7 @@ window.RescueFriends=(()=>{
   // Departure limits do not prevent a solo leader from recruiting the final boss.
   function party(s){
     const initial=rosterParty(s).slice(0,s.run?.partyLimit??dungeons[s.run?.zone]?.party??4);
-    return [...initial,...(s.run?.pending||[])];
+    return [...initial,...(s.run?.secured||[]),...(s.run?.pending||[])];
   }
   const fits=(s,n)=>party(s).length<4&&party(s).reduce((sum,v)=>sum+size(v),size(n))<=6;
   function join(s,n){
@@ -2886,21 +2890,29 @@ window.RescueFriends=(()=>{
   }
   function farewell(s,n){
     if(!s.recruits.includes(n)||protectedNames.includes(n)||[s.partner,RescueQuiz.hero(s)].includes(n))return false;
+    if(legendary.has(n))(s.departedLegends??=[]).push(n);
     standBy(s,n);
     if(s.bowHolder===n)delete s.bowHolder;
     delete s.levels[n];
     delete s.exp[n];
+    delete s.moves[n];
     s.recruits=s.recruits.filter(v=>v!==n);
     return true;
   }
   const bonus=l=>l>=90?240:l>=30?50+25*(Math.floor(l/10)-3):0;
   function rate(s,n){
-    return roster[n][1]+bonus(level(s))+(s.hasBow&&s.bowHolder===leader(s)&&!s.run?.stash?.bow?100:0);
+    return roster[speciesName(n)][1]+bonus(level(s))+(s.hasBow&&s.bowHolder===leader(s)&&!s.run?.stash?.bow?100:0);
+  }
+  function available(s,n){
+    const a=home(n),all=[...members(s),...(s.run?.pending||[])];
+    if(!a||s.departedLegends?.includes(n))return false;
+    if((legendary.has(n)||gifts.includes(n))&&all.some(key=>speciesName(key)===n))return false;
+    return all.filter(key=>home(key)===a).length<a.capacity;
   }
   function eligible(s,n,hit){
     const a=home(n),r=s.run;
     if(!r||!a||!s.story.includes("friends")||!dungeons[r.zone]?.recruit||RescueStory.fleeing(s)||
-       hit.locked||hit.status||hit.attacker!==leader(s)||!fits(s,n)||members(s).includes(n)||party(s).includes(n))return false;
+       hit.locked||hit.status||hit.attacker!==leader(s)||!fits(s,n)||!available(s,n))return false;
     const rule=bosses[n],adjacent=Math.max(Math.abs(hit.dx),Math.abs(hit.dy))===1;
     if(hit.boss){
       if(!rule||rule.zone!==r.zone||rule.from!==r.depth||gifts.includes(n)||n==="Mew")return false;
@@ -2913,39 +2925,96 @@ window.RescueFriends=(()=>{
       if(n==="Mew"&&(r.zone!==rule.zone||r.depth<rule.from||r.depth>rule.to||!s.story.includes("Music Box")))return false;
     }
     if(!owned(s,a)&&!(hit.boss&&(rule.grant||a.method==="A")))return false;
-    return [...members(s),...(r.pending||[])].filter(v=>home(v)===a).length<a.capacity;
+    return true;
   }
   function offer(s,n,hit,roll=Math.floor(Math.random()*1000)){
     return eligible(s,n,hit)&&roll>=0&&roll<1000&&roll<rate(s,n);
   }
-  function accept(s,n,lv){
-    (s.run.pending??=[]).push(n);
-    (s.run.levels??={})[n]=lv;
+  function uniqueKey(s,n){
+    const used=new Set([...members(s),...(s.run?.pending||[])]);
+    let key=n;
+    for(let i=2;used.has(key);i++)key=n+" #"+i;
+    return key;
   }
-  function settle(s){
-    for(const n of s.run.pending||[]){
+  function copyMoves(dest,source,key){
+    if(Array.isArray(source))(dest.moves??={})[key]=source.filter(v=>typeof v==="string").slice(0,4);
+  }
+  function accept(s,n,lv,moves,key=uniqueKey(s,n)){
+    const r=s.run;
+    if(!available(s,n)||!fits(s,n)||speciesName(key)!==n||members(s).includes(key)||r.pending?.includes(key))return;
+    (r.pending??=[]).push(key);
+    const start=Math.max(1,Math.min(100,lv|0));
+    (r.levels??={})[key]=start;
+    (r.recruitHP??={})[key]=RescueProgress.stats(n,start).hp;
+    copyMoves(r,moves,key);
+    return key;
+  }
+  function dismiss(s,key){
+    const r=s.run;
+    if(!r?.pending?.includes(key)||key===leader(s))return false;
+    r.pending=r.pending.filter(n=>n!==key);
+    for(const data of [r.levels,r.exp,r.moves,r.recruitHP])if(data)delete data[key];
+    if(!r.pending.length)for(const field of ["pending","levels","exp","moves","recruitHP"])delete r[field];
+    if(s.bowHolder===key)delete s.bowHolder;
+    return true;
+  }
+  function settle(s,checkpoint=false){
+    const r=s.run;
+    for(const n of r.pending||[]){
       if(bossRecruits.includes(n))RescueStory.give(s,n);
       else s.recruits.push(n);
       if(bosses[n]?.grant)RescueStory.give(s,home(n).name);
-      s.levels[n]=s.run.levels[n];
-      if(s.run.exp?.[n])s.exp[n]=s.run.exp[n];
+      s.levels[n]=r.levels[n];
+      if(r.exp?.[n])s.exp[n]=r.exp[n];
+      copyMoves(s,r.moves?.[n],n);
+      if(checkpoint)(r.secured??=[]).push(n);
     }
+    for(const key of ["pending","levels","exp","moves","recruitHP"])delete r[key];
+  }
+  function initialize(s){
+    s.starterLevel=5;
+  }
+  function encounterMoves(name){
+    // The current two-action combat system has no floor-specific learnset table.
+    return RescueQuiz.names.includes(name)?["Tackle",RescueQuiz.stats({hero:name})[2]]:undefined;
   }
   function load(s,raw){
-    s.team=[];s.levels={};s.exp={};
+    if(raw?.starterLevel===5)initialize(s);
+    if(Array.isArray(raw?.departedLegends)){
+      const departed=[...legendary].filter(n=>raw.departedLegends.includes(n));
+      if(departed.length)s.departedLegends=departed;
+    }
+    s.team=[];s.levels={};s.exp={};s.moves={};s.recruits=[];
+    for(const key of Array.isArray(raw?.recruits)?raw.recruits:[]){
+      if(typeof key!=="string"||!home(key)||members(s).includes(key))continue;
+      const n=speciesName(key);
+      if((gifts.includes(n)||legendary.has(n))&&key!==n)continue;
+      if(available(s,n))s.recruits.push(key);
+    }
     const known=members(s);
-    for(const n of known)RescueProgress.restore(s,raw,n);
+    for(const n of known){
+      RescueProgress.restore(s,raw,n);
+      copyMoves(s,raw?.moves?.[n],n);
+    }
     for(const n of Array.isArray(raw?.team)?raw.team:[raw?.companion])join(s,n);
     if(s.cleared.includes(17)&&s.team.includes(raw?.leader))s.leader=raw.leader;
     if(raw?.hasBow)s.hasBow=true;
     if(s.hasBow&&known.includes(raw?.bowHolder))s.bowHolder=raw.bowHolder;
-    if(s.run&&Array.isArray(raw.run.pending))for(const n of raw.run.pending){
-      if(typeof n==="string"&&home(n)&&!members(s).includes(n)&&!party(s).includes(n)&&fits(s,n)){
-        accept(s,n,Math.max(1,Math.min(100,raw.run.levels?.[n]|0)));
-        RescueProgress.restore(s.run,raw.run,n);
+    if(!s.run)return;
+    for(const key of Array.isArray(raw.run.secured)?raw.run.secured:[]){
+      if(known.includes(key)&&!party(s).includes(key)&&fits(s,key))(s.run.secured??=[]).push(key);
+    }
+    for(const key of Array.isArray(raw.run.pending)?raw.run.pending:[]){
+      if(typeof key!=="string"||!home(key))continue;
+      const n=speciesName(key);
+      if((gifts.includes(n)||legendary.has(n))&&key!==n)continue;
+      if(accept(s,n,raw.run.levels?.[key],raw.run.moves?.[key],key)){
+        RescueProgress.restore(s.run,raw.run,key);
+        const hp=raw.run.recruitHP?.[key];
+        if(Number.isInteger(hp)&&hp>0)s.run.recruitHP[key]=Math.min(hp,s.run.recruitHP[key]);
       }
     }
   }
   return {areas,maps,home,owned,residents,size,leader,level,rosterParty,party,join,standBy,farewell,bonus,rate,eligible,offer,
-    accept,settle,load,species:Object.keys(roster)};
+    accept,settle,dismiss,initialize,encounterMoves,speciesName,legendary,load,species:Object.keys(roster)};
 })();
