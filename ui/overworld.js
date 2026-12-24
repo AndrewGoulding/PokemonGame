@@ -2403,6 +2403,7 @@
     },
     position: () => ({ map: me.map, x: me.x, y: me.y, facing: me.facing }),
     // (Walking about, waiting for you: nothing on screen, no step under way. For the browser tests.)
+    inControl: () => !!resolveExplore && !paused && !fade,
     idle: () => !!resolveExplore && !paused && !me.move && !fade,
     // Everyone on the map now, where they stand (the VS Seeker looks around).
     people: () => people.filter((p) => !p.hidden).map((p) => ({ def: p.def, x: p.x, y: p.y, facing: p.facing })),

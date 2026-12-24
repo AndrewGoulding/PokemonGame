@@ -838,8 +838,62 @@
 
   // ---------- Saving ----------
 
+  // Mobile browsers can discard a hidden page without another callback.
+  // Keep the temporary copy tab-local, except for standalone apps where
+  // reopening from the Home screen can start an entirely new session.
+  const standalone = navigator.standalone || window.matchMedia?.("(display-mode: standalone)").matches;
+  const mobile = standalone || navigator.maxTouchPoints > 0;
+  const resumeKey = Save.KEY + "-suspended";
+  const resumeStore = () => standalone ? localStorage : sessionStorage;
+  let safeState = null, hiddenAt = null, leaving = false;
+
+  function rememberField() {
+    if (!mobile || player.flags.safari || bugContest.here(player.location.map)) return;
+    try {
+      safeState = { text: Player.serialize(player), savedAt: player.savedAt };
+    } catch { safeState = null; }
+  }
+
+  function background() {
+    if (leaving || hiddenAt !== null || !player) return;
+    hiddenAt = Date.now();
+    if (Overworld.inControl()) rememberField();
+    // A scripted save may have superseded the pre-event snapshot.
+    if (!safeState || safeState.savedAt !== player.savedAt) return;
+    try {
+      resumeStore().setItem(resumeKey, safeState.text);
+    } catch { /* Storage may be disabled or full. Leave the manual save alone. */ }
+  }
+
+  function foreground() {
+    leaving = false;
+    if (hiddenAt === null) return;
+    lastTick += Date.now() - Math.max(lastTick, hiddenAt);
+    hiddenAt = null;
+    try { resumeStore().removeItem(resumeKey); } catch { /* storage unavailable */ }
+  }
+
+  function recoverField() {
+    if (!mobile) return null;
+    try {
+      const store = resumeStore(), text = store.getItem(resumeKey);
+      if (!text) return null;
+      store.removeItem(resumeKey);
+      const restored = Save.fromFile(text);
+      if (!WORLD_MAPS[restored.player.location.map]) return null;
+      return restored;
+    } catch { return null; }
+  }
+
+  if (mobile) {
+    document.addEventListener("visibilitychange", () => document.hidden ? background() : foreground());
+    // A normal reload or navigation fires pagehide before visibilitychange.
+    window.addEventListener("pagehide", () => { leaving = true; });
+    window.addEventListener("pageshow", () => { if (!document.hidden) foreground(); });
+  }
+
   function tick() {
-    const now = Date.now();
+    const now = hiddenAt ?? Date.now();
     if (player) player.playTimeMs += now - lastTick;
     if (player) CeladonRestaurant.pay(player);
     // (Trainer Tower's clock, while a challenge is on.)
@@ -14440,6 +14494,7 @@
         if ((window.WORLD_MAPS[player.location.map] || {}).showName) Overworld.showAreaName(player.location.map, player.location);
       }
       if (!WORLD_MAPS[player.location.map].realm) player.realms.area="pokemon";
+      rememberField();
       const ev = await Overworld.explore({
         player, rivalName: player.rival, visible,
         special,
@@ -14524,6 +14579,8 @@
           if (Sinnoh.cyclingRequired({ ...Overworld.position(), map: m }) && Sinnoh.cyclingAllowed(player)) Overworld.setAvatar("bike");
           if (!gear.radioOn(m)) music(avatarMusic(Overworld.avatar()) || (window.WORLD_MAPS[m] || {}).music); }   // (the Pokégear's radio plays on)
       });
+      // Freeze the last field state before a menu, script or battle can change the party.
+      rememberField();
       // Do not announce inventory management, loading saves or debug grants.
       if (ev.type !== "menu") Player.beginReceipts(player);
       if (ev.type === "menu") {
@@ -14617,7 +14674,14 @@
     // FireRed's opening movie and title screen; left alone, the title goes back to the movie.
     // B on the main menu goes back to the title screen.
     show("intro");
-    play: for (;;) {
+    const restored = recoverField();
+    if (restored) {
+      await RacePortraits.ready;
+      player = restored.player;
+      continued = true;
+      for (const w of restored.warnings) await message(w);
+    }
+    play: while (!restored) {
       await Intro.movie();
       for (;;) {
         if ((await Intro.titleScreen()) !== "start") continue play;

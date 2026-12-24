@@ -826,6 +826,12 @@ you outside your house in Pallet Town. Browser storage can be wiped (private win
 download a save file from the Option screen (**DOWNLOAD SAVE**) as a backup, or to move a game to
 another browser.
 
+**Returning on mobile.** When you press Home or switch apps, the game keeps a
+temporary recovery copy separate from your manual save. If your phone unloads
+the page, reopening the same tab or standalone app can restore the last safe
+map position. An interrupted battle, menu or story scene may need to be
+replayed. Save normally before closing a tab or clearing browser data.
+
 To run the tests (needs Node.js):
 
 ```sh

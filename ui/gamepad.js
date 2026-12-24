@@ -70,6 +70,7 @@
         }, REPEAT_DELAY);
       }
     });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) release(); });
     b.addEventListener("pointerup", release);
     b.addEventListener("pointercancel", release);
     b.addEventListener("lostpointercapture", release);
