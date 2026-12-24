@@ -2592,13 +2592,21 @@
     const order = (id) => (Bag.isMachine(id) ? Bag.machines().indexOf(id)
       : tiers && /-berry$/.test(id) ? (tiers.includes(id) ? tiers.indexOf(id) : tiers.length) : 0);
     // (A pocket you've rearranged (SELECT in the Bag: bagReorder) keeps its
-    // order, new items after; sorting the Berries forgets theirs.)
+    // order, new items after; START sorting clears that pocket's manual order.)
+    const compare = (p, a, b) => {
+      if (p === "TMs & HMs" && player.flags.tmSort === "name") {
+        // Compare the moves without their TM/HM prefixes, breaking ties by number.
+        const byMove = Bag.machineMove(a).localeCompare(Bag.machineMove(b));
+        if (byMove) return byMove;
+      }
+      return order(a) - order(b) || Bag.name(a).localeCompare(Bag.name(b));
+    };
     const kept = (bag === player.bag && player.flags.bagOrder) || {};
     const at = (p, id) => (kept[p] ? (kept[p].indexOf(id) + 1 || kept[p].length + 1) : 0);
     return Bag.POCKETS.map((p) => ({
       name: p,
       items: Object.keys(bag).filter((id) => Bag.pocket(id) === p)
-        .sort((a, b) => at(p, a) - at(p, b) || order(a) - order(b) || Bag.name(a).localeCompare(Bag.name(b)))
+        .sort((a, b) => at(p, a) - at(p, b) || compare(p, a, b))
         .map((id) => ({
           id, name: Bag.name(id), icon: Bag.sprite(id),
           qty: Bag.isMachine(id) || Bag.isKeyItem(id) ? null : bag[id],
@@ -2616,6 +2624,10 @@
       clearMenu();
       const r = await BagScreen.open({
         pockets: bagPockets, pocketName: bagPocket, reorder: bagReorder,
+        sortMachines: (mode) => {
+          player.flags.tmSort = mode;
+          if (player.flags.bagOrder) delete player.flags.bagOrder["TMs & HMs"];
+        },
         // (START in the Berries pocket: by their tiers or by name, as A's "Sort" does: flags.berrySort.)
         sortBerries: (mode) => { player.flags.berrySort = mode; if (player.flags.bagOrder) delete player.flags.bagOrder.Berries; },
         female: !!(Player.LOOKS[player.look] && Player.LOOKS[player.look].girl),

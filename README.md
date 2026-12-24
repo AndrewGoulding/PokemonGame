@@ -580,7 +580,9 @@ many and throws them away right there. Select (Backspace) picks an item up to
 move it, as in FireRed ("Where should the … be placed?", the item in red as it
 goes along with the ▶); A or Select puts it down there, B puts it back. A
 pocket you've rearranged keeps its order (`player.flags.bagOrder`), new items
-after the rest; sorting the Berries forgets theirs. The Ability Capsule switches a
+after the rest. In **TMs & HMs**, press **Start** (M) to sort by move name
+or TM number. Number order places HMs after TMs. Sorting this pocket or
+Berries replaces its manual order and saves your preference. The Ability Capsule switches a
 Pokémon between its species' two ordinary Abilities (it asks first; not a
 Hidden Ability, nor a species with one). The Ability Patch (as in Scarlet and
 Violet; dig it up with the Explorer Kit) switches an ordinary Ability to the
