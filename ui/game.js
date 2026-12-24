@@ -3828,8 +3828,8 @@
     return persist();
   }
 
-  function rescueEvent(name,level) {
-    return RescueScreen.event(player,name,{say,confirm,warp:realmWarp,choose:multichoice,saveGame},level);
+  function rescueEvent(name,level,offset) {
+    return RescueScreen.event(player,name,{say,confirm,warp:realmWarp,choose:multichoice,saveGame},level,offset);
   }
   async function realmEvent(script, ev) {
     if (script==="enter:RD_07") return kameVisit();
@@ -14594,9 +14594,8 @@
         // (HGSS's: the Pokémon walking behind you, and Johto's Headbutt trees.)
         follower: (map) => {
           if(RescueScreen.owns(map)){
-            const {partner,companion}=player.realms.rescue;
-            const party=[partner];
-            if(companion&&!RescueFriends.maps[map])party.push(companion);
+            if(RescueFriends.maps[map])return [];
+            const party=RescueFriends.party(player.realms.rescue).slice(1);
             return party.map(species=>{
               if(!species.startsWith("Unown "))return follower.look(map,{species});
               return {...follower.look(map,{species:"Unown"}),sprite:"follow/"+Rescue.stats[species][2],species};
@@ -14627,8 +14626,8 @@
         landAvatar: () => (onCyclingRoad() ? "bike" : "walk"),
         onAvatar: (mode) => {if(mode!=="walk"&&Kalos.owns(player.location.map)){Kalos.state(player).riding=false;Kalos.state(player).skiddoRiding=false;Kalos.state(player).mamoswineRiding=false;}if(mode!=="walk")SinnohRadar.clear(player);music(avatarMusic(mode) || (window.WORLD_MAPS[player.location.map] || {}).music);},
         drawTracker: (g,x,y,cast) => DexNavScreen.draw(g,player,x,y,cast),
-        onStep: () => {
-          if(player.location.map===Rescue.woods)return Rescue.step(player);
+        onStep: origin => {
+          if(player.location.map===Rescue.woods)return Rescue.step(player,origin);
           if(player.location.map===Rescue.base&&player.location.x===8&&player.location.facing==="left")
             return {type:"rescue",kind:"west"};
           if(Rescue.places.includes(player.location.map))return Rescue.travel(player.location)?{type:"rescue",kind:"travel"}:undefined;
@@ -14694,7 +14693,7 @@
           await act();
         }
       }
-      else if (ev.type === "rescue") await rescueEvent(ev.kind,ev.level);
+      else if (ev.type === "rescue") await rescueEvent(ev.kind,ev.level,ev.offset);
       else if (ev.type==="select" && RescueScreen.owns(player.location.map)) await rescueEvent("bag");
       else if (ev.type === "alefgard-fight") await alefgardFight(ev.landmark);
       else if (ev.type === "alefgard-room") await alefgardInterior(ev.sign);

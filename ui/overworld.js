@@ -726,6 +726,7 @@
     if (mv.dismount) setAvatar((ctx.landAvatar && ctx.landAvatar()) || "walk");
     const changedMap = mv.tmap !== me.map, from = me.map;
     const previousStreet = streetName(me);
+    const origin={x:me.x,y:me.y};
     leaveTracks(from, me.x, me.y, mv);
     me.map = mv.tmap; me.x = mv.tx; me.y = mv.ty;
     if (changedMap) {
@@ -767,7 +768,7 @@
       if (ctx.special && ctx.special(t.script)) return finish({ type: "trigger", trigger: t, map: me.map });
     }
     // Each step (e.g. a Repel counting down) may have something to say.
-    const said = ctx.onStep && ctx.onStep();
+    const said = ctx.onStep && ctx.onStep(origin);
     if (said?.type === "street-patrol") return spawnPatrol();
     if (said) return finish(said);
     const wild = World.stepEncounter(wildState, me.map, me.x, me.y, {
@@ -2109,6 +2110,12 @@
       if (me.move.bikeHop) hop = -JUMP_Y_LOW[Math.min(15, Math.floor(t))];
       else if (me.move.jump || me.move.dismount || me.move.hop) hop = Math.sin((t / me.move.dist) * Math.PI) * (me.move.jump ? 10 : 6);
     }
+    const area=window.RescueFriends?.maps[me.map];
+    if(area){
+      RescueScreen.drawArea(g,area,Math.round(px/2),Math.round(py/2),ctx.player.realms.rescue,me,VIEW_W,VIEW_H);
+      drawOverlays();
+      return;
+    }
     const camX = (m.fixedCamera ? (m.width * TILE - VIEW_W) / 2 : px - PLAYER_X) + panX;
     // Ease the camera toward the roof when approaching the team base or Conch Street.
     const lookUp = me.map==="RescueBase" ? Math.max(0,Math.min(56,Math.round((352-py)/2))) :
@@ -2294,6 +2301,9 @@
       g.font = "bold 10px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
       g.fillText(e.mark, x + 8.5, y - 7);
     }
+    drawOverlays();
+  }
+  function drawOverlays(){
     drawPopup();
     if (transition) drawTransition();
     else if (blackedOut) { g.fillStyle = "#000"; g.fillRect(0, 0, VIEW_W, VIEW_H); }

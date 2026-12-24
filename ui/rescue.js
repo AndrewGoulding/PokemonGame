@@ -7,7 +7,7 @@ window.RescueScreen=(()=>{
   const portraits=new Image();
   portraits.src="assets/world/rescue/portraits.png";
   function hero(g,s,x,y,dir,moving){
-    actor(g,RescueQuiz.hero(s),x,y,dir,moving);
+    actor(g,RescueFriends.leader(s),x,y,dir,moving);
   }
   function preview(name,s){
     const [hp,atk,move]=RescueQuiz.stats({hero:name});
@@ -55,7 +55,7 @@ window.RescueScreen=(()=>{
       const partners=RescueQuiz.partners(hero);
       const partner=partners[await pick("Choose your partner.",partners)];
       if(partner){
-        if(s.companion===hero||s.companion===partner)delete s.companion;
+        for(const n of [hero,partner])if(s.team)RescueFriends.standBy(s,n);
         Object.assign(s,{hero,partner});
         return true;
       }
@@ -169,21 +169,36 @@ window.RescueScreen=(()=>{
       screen.text("Friends: "+RescueFriends.residents(s,a).length,174,top+15,white,ink);
     };
   }
-  function drawArea(g,a,x,y){
-    const img=artwork(a.id);
+  function drawArea(g,a,px,py,s,me,w,h){
+    const img=artwork(a.id),m=WORLD_MAPS[a.map],now=performance.now();
+    const x=-Math.max(0,Math.min(m.width*8-w,px+4-w/2));
+    const y=-Math.max(0,Math.min(m.height*8-h,py+4-h/2));
     g.save();
-    g.fillStyle="#101627";g.fillRect(x,y,464,304);
-    if(img.naturalWidth)g.drawImage(img,x+232-a.cx,y+152-a.cy);
-    for(const npc of WORLD_MAPS[a.map].signs)
-      actor(g,npc.script.split(":")[1],x+npc.x*16,y+npc.y*16);
-    const right=x+(15+a.rx)*16;
-    g.fillStyle="#192039de";g.fillRect(right,y+145,39,13);
-    g.font="bold 9px monospace";g.textAlign="left";g.textBaseline="top";
-    g.fillStyle="#ffe4a2";g.fillText("BASE >",right+3,y+147);
+    g.fillStyle="#101627";g.fillRect(0,0,w,h);
+    if(img.naturalWidth)g.drawImage(img,x,y);
+    if(Overworld.idle())Rescue.wander(a,me,now);
+    const actors=[{name:RescueQuiz.hero(s),x:px,y:py,dir:me.facing,moving:!!me.move}];
+    for(const npc of m.signs){
+      const t=npc.from?Math.max(0,1-(now-npc.from.time)/250):0;
+      actors.push({name:npc.name,dir:npc.dir,moving:t>0,
+        x:8*npc.x+Math.round(t?8*t*(npc.from.x-npc.x):0),
+        y:8*npc.y+Math.round(t?8*t*(npc.from.y-npc.y):0)});
+    }
+    for(const v of actors.sort((a,b)=>a.y-b.y)){
+      if(s.team.includes(v.name)){
+        g.fillStyle="#ffdc4a";g.fillRect(x+v.x,y+v.y+6,8,2);
+      }
+      actor(g,v.name,x+v.x-4,y+v.y-8,v.dir,v.moving);
+    }
+    const ex=x+a.exit[0]*8+4,ey=y+a.exit[1]*8+4;
+    const left=Math.min(w-34,Math.max(0,ex-17)),top=Math.min(h-13,Math.max(0,ey-23));
+    g.fillStyle="#192039de";g.fillRect(left,top,34,12);
+    g.font="bold 9px monospace";g.textAlign="center";g.textBaseline="top";
+    g.fillStyle="#ffe4a2";g.fillText("EXIT",left+17,top+1);
+    for(let i=0;i<4;i++)g.fillRect(left+14+i,top+10+i,7-i*2,1);
     g.restore();
   }
   function draw(g,map,x,y,p){
-    if(RescueFriends.maps[map])return drawArea(g,RescueFriends.maps[map],x,y);
     if(map===Rescue.base||map===Rescue.room)return drawBase(g,x,y,p.realms.rescue,map===Rescue.room);
     if(map===Rescue.office)return actor(g,"Pelipper",x+24*16,y+16*16);
     if(map===Rescue.dojo)return actor(g,"Makuhita",x+17*16,y+14*16);
@@ -262,7 +277,7 @@ window.RescueScreen=(()=>{
     g.save();
     g.fillStyle="#141c32dc";g.fillRect(2,2,160,15);g.fillRect(179,2,60,36);
     g.fillStyle="#fff2b3";g.font="bold 9px monospace";g.textBaseline="top";g.textAlign="left";
-    g.fillText(Rescue.label(r)+"  HP "+r.hp+"/"+RescueQuiz.stats(s)[0]+"   "+s.money+"P   Oran "+s.berries,6,5);
+    g.fillText(Rescue.label(r)+"  HP "+r.hp+"/"+Rescue.leaderStats(s)[0]+"   "+s.money+"P   Oran "+s.berries,6,5);
     f.tiles.forEach((t,k)=>{
       if(t!==1&&t!==2)return;
       g.fillStyle=k===f.goal?"#ffde47":"#93bfbd";
@@ -273,9 +288,9 @@ window.RescueScreen=(()=>{
     g.restore();
   }
 
-  async function event(p,name,{say,confirm,warp,choose,saveGame},level=1){
+  async function event(p,name,{say,confirm,warp,choose,saveGame},level=1,offset){
     const s=p.realms.rescue,r=s.run;
-    const [maxHP,,moveName]=RescueQuiz.stats(s);
+    const [maxHP,,moveName]=Rescue.leaderStats(s);
     async function leave(){
       delete s.run;
       await warp(Rescue.home(s));
@@ -287,7 +302,7 @@ window.RescueScreen=(()=>{
       s[to]+=s[from];s[from]=0;
       await say("Carrying "+s[key]+" "+unit+". Stored "+s[stored]+".");
     }
-    const story=RescueStory;
+    const story=RescueStory,F=RescueFriends;
     async function read(entry){
       await say(entry.lines);
       story.give(s,entry.key);
@@ -301,7 +316,7 @@ window.RescueScreen=(()=>{
         const welcome=story.events(s).find(e=>e.key==="friends");
         return welcome?read(welcome):say("Wigglytuff: Come see me after rescuing Diglett at Mt. Steel!");
       }
-      const names=RescueFriends.areas.filter(a=>a.price&&(a.method==="S"||s.cleared.includes(17))&&
+      const names=RescueFriends.areas.filter(a=>story.shop[a.name]&&(a.method==="S"||s.cleared.includes(17))&&
         !RescueFriends.owned(s,a)).map(a=>a.name).sort();
       if(!names.length)return say("All Friend Areas in stock have been purchased!");
       const area=names[await choose("Wigglytuff: Choose a Friend Area! "+s.money+"P",0,0,names,{shown:6})];
@@ -397,26 +412,65 @@ window.RescueScreen=(()=>{
         return false;
       }
       s.money+=10;
-      const home=!boss&&r.zone<75&&RescueFriends.recruit(s,foe,Math.random());
-      if(home)await say(foe+" joined your team! Visit "+home.name+" west of the base.");
+      // Encounters start when stepping into the adjacent enemy's cell.
+      const hit={boss,attacker:F.leader(s),...offset};
+      if(F.offer(s,foe,hit)&&await confirm(foe+" wants to join your rescue team. Accept?")){
+        F.accept(s,foe,level);
+        window.Overworld?.follower.refresh();
+        await say(foe+" joined! Finish the rescue to bring your new friend home.");
+      }
+      const oldLevel=F.level(s);
+      F.victory(s);
+      if(oldLevel!==F.level(s))await say(F.leader(s)+" reached level "+F.level(s)+"!");
       await say("Defeated "+foe+"! Earned 10 Poké.\nHP "+before+" to "+r.hp+".");
       return true;
     }
     if(name.startsWith("resident:")){
-      const friend=name.slice(9);
-      const active=s.companion===friend;
-      if(await confirm(active?friend+": Should I stay here?":friend+": Take me along? I'll add 2 damage to each attack.")){
-        if(active)delete s.companion;
-        else s.companion=friend;
-        Overworld.follower.refresh();
+      const friend=name.slice(9),a=F.maps[p.location.map];
+      const npc=WORLD_MAPS[a.map].signs.find(v=>v.name===friend);
+      if(!npc)return;
+      npc.dir=World.OPPOSITE[p.location.facing];
+      const active=s.team.includes(friend);
+      const choices=[active?"Stand By":"Join Team","Check"];
+      if(s.cleared.includes(17))choices.push(s.leader===friend?"Restore Leader":"Make Leader");
+      if(s.hasBow)choices.push(s.bowHolder===friend?"Take Item":"Give Item");
+      choices.push("Say Farewell");
+      const action=choices[await choose(friend+": "+(active?"Ready to go!":"Good to see you!"),0,0,choices)];
+      switch(action){
+        case "Stand By":F.standBy(s,friend);break;
+        case "Join Team":
+        case "Make Leader":
+          if(!active&&!F.join(s,friend))return say("Your team can have up to four Pokémon and six body-size stars.");
+          if(action==="Make Leader")s.leader=friend;
+          break;
+        case "Restore Leader":delete s.leader;break;
+        case "Check":{
+          const [hp,atk]=Rescue.stats[friend]||[];
+          return say([friend+" Lv. "+F.level(s,friend)+"   Size: "+F.size(friend)+" / 6",
+            (hp?"Base HP "+hp+"   Attack "+atk+"   ":"")+(s.bowHolder===friend?"Friend Bow":"No held item")]);
+        }
+        case "Give Item":
+          if(await confirm("Give the Friend Bow to "+friend+"?"))s.bowHolder=friend;
+          break;
+        case "Take Item":delete s.bowHolder;break;
+        case "Say Farewell":
+          if(!await confirm("Permanently release "+friend+"?"))return;
+          if(!F.farewell(s,friend))return say(friend+" is a protected team member.");
+          Rescue.visit(s,a,p.location);
+          break;
+        default:return;
       }
+      Overworld.follower.refresh();
       return;
     }
     switch(name){
-      case "west":{
+      case "west":
+      case "areaList":{
+        const returning=name==="areaList";
+
         const open=story.has(s,"friends");
         const options=open?["Friend Areas","Pokémon Hub"]:["Pokémon Hub","Friend Areas"];
-        const route=options[await choose("West of the rescue base",0,0,options)];
+        const route=returning?"Friend Areas":options[await choose("West of the rescue base",0,0,options)];
         if(!route)return;
         if(route==="Pokémon Hub")return warp({map:"PokemonHub",x:13,y:5,facing:"down"});
         if(!open)return say("Visit Wigglytuff in Pokémon Square after rescuing Diglett at Mt. Steel!");
@@ -425,6 +479,7 @@ window.RescueScreen=(()=>{
         const labels=areas.map(a=>a.name);
         const a=areas[await choose(null,0,0,labels,{fullHeight:true,render:await atlas(areas,s)})];
         if(a)return warp(Rescue.visit(s,a));
+        if(returning)return warp(Rescue.travel(p.location));
         return;
       }
       case "intro":
@@ -448,7 +503,7 @@ window.RescueScreen=(()=>{
         if(s.request)return say("Accepted rescue: "+Rescue.zones[s.request.zone].name+", floor 2. Take the south trail to depart.");
         return say(["No new mail. The Pelipper Post Office board is east of Pokémon Square.",story.objective(s)]);
       }
-      case "travel":return warp(Rescue.travel(p.location));
+      case "travel":return F.maps[p.location.map]?event(p,"areaList",{say,confirm,warp,choose,saveGame}):warp(Rescue.travel(p.location));
       case "visitor":case "Whiscash":case "pondVisitor":{
         const entry=story.at(s,name)[0];
         if(entry)return read(entry);
@@ -489,7 +544,16 @@ window.RescueScreen=(()=>{
         if(await confirm("Leave "+Rescue.zones[r.zone].name+" and end this run?"))return leave();
         return;
       case "bag":
-        if(!r)return say([RescueQuiz.hero(s)+" • "+s.rescues+" rescues","Poké: "+s.money+"   Oran Berries: "+s.berries]);
+        if(s.hasBow){
+          const action=await choose("Friend Bow: "+(s.bowHolder||"In bag"),0,0,["Supplies",s.bowHolder===F.leader(s)?"Take Friend Bow":"Equip Friend Bow"]);
+          if(action<0)return;
+          if(action===1){
+            if(s.bowHolder===F.leader(s))delete s.bowHolder;
+            else s.bowHolder=F.leader(s);
+            return;
+          }
+        }
+        if(!r)return say([F.leader(s)+" Lv. "+F.level(s)+" • "+s.rescues+" rescues","Poké: "+s.money+"   Oran Berries: "+s.berries]);
         if(!s.berries||r.hp===maxHP)return say("HP "+r.hp+"/"+maxHP+". Oran Berries: "+s.berries+".");
         if(await confirm("Eat an Oran Berry to restore 10 HP?")){
           s.berries--;r.hp=Math.min(maxHP,r.hp+10);return say("HP restored to "+r.hp+"/"+maxHP+".");
@@ -498,6 +562,10 @@ window.RescueScreen=(()=>{
       case "Money":return say("Picked up 25 Poké!");
       case "Berry":return say("Found an Oran Berry!");
       case "goal":{
+        if(r.zone===60&&r.depth===30&&!s.hasBow){
+          s.hasBow=true;
+          await say("Found a Friend Bow! Equip it from the Rescue Bag.");
+        }
         const {guards,target}=Rescue.floor;
         for(const [foe,lv] of guards)if(!await fight(foe,lv,true))return;
         if(target&&!guards.length)await say(target==="Caterpie"?"Caterpie: Mommy...!":"You found "+target+"!");
@@ -519,5 +587,5 @@ window.RescueScreen=(()=>{
       default:if(Rescue.stats[name])return fight(name,level);
     }
   }
-  return {owns,draw,hero,quiz,hud,event};
+  return {owns,draw,drawArea,hero,quiz,hud,event};
 })();

@@ -24,8 +24,12 @@ for(let y=15;y<=33;y++)assert(town.has(y*square.width+32),"woods to hub");
 for(const [x,y] of [[9,22],[9,18],[26,23],[30,26],[20,26]])assert(World.blockAt(Rescue.town,x,y).collision);
 for(const map of Rescue.places){
   const m=WORLD_MAPS[map],walkable=m.collision.map(t=>1-t);
-  const seen=reach(walkable.indexOf(1),m.width,walkable);
-  assert.equal(seen.size,walkable.filter(Boolean).length,map);
+  const area=RescueFriends.maps[map];
+  const seen=reach(area?area.entry[1]*m.width+area.entry[0]:walkable.indexOf(1),m.width,walkable);
+  if(area){
+    assert(seen.has(area.exit[1]*m.width+area.exit[0]),map);
+    assert.deepEqual(m.collision,Array.from(area.rows.join(""),v=>+(v==="#")));
+  }else assert.equal(seen.size,walkable.filter(Boolean).length,map);
   for(const sign of m.signs){
     const k=sign.y*m.width+sign.x;
     assert(!walkable[k]&&[1,-1,m.width,-m.width].some(d=>seen.has(k+d)),sign.script);

@@ -2,7 +2,7 @@
 window.RescueStory=(()=>{
   "use strict";
   const route=[0,1,2,3,4,5,7,8,9,11,13,42,15,17];
-  const shop=Object.fromEntries(RescueFriends.areas.filter(a=>a.price).map(a=>[a.name,a.price]));
+  const shop=Object.fromEntries(RescueFriends.areas.filter(a=>["S","P"].includes(a.method)).map(a=>[a.name,a.price]));
   const rewards=["Sky Blue Plains","Boulder Cave","Dragon Cave","Mt. Moonview"];
   const birds={5:"Zapdos",9:"Moltres",11:"Articuno"};
   const done=(s,id)=>s.cleared.includes(id);
@@ -179,6 +179,7 @@ window.RescueStory=(()=>{
     if(reward!=="Poké")give(s,reward);
     s.money+=reward==="Poké"?500:100;
     s.rescues++;
+    if(s.run)RescueFriends.settle(s);
     delete s.request;
     delete s.run;
     return [reward==="Poké"?"Job complete! Earned 500 Poké.":reward==="Marill"?
@@ -237,12 +238,8 @@ window.RescueStory=(()=>{
     if(id===13&&has(s,"Escort")&&!has(s,"9-Tail Crest")){
       give(s,"9-Tail Crest");lines.push("Ninetales: Gengar, you were the human who fled. Even I cannot lift the curse now. Take this 9-Tail Crest into Murky Cave.");
     }
-    const recruit=({19:"Kyogre",21:"Deoxys",20:"Lugia",40:"Gardevoir",53:"Smeargle",62:"Celebi"})[id]||
-      (!first&&done(s,17)&&(birds[id]||({15:"Groudon",17:"Rayquaza"})[id]||(id===60?"Ho-Oh":null)));
-    if(recruit&&!has(s,recruit)){
-      give(s,recruit);
-      if(![40,53,62].includes(id))lines.push(recruit+" joined your team!");
-    }
+    const gift=({40:"Gardevoir",53:"Smeargle",62:"Celebi"})[id];
+    if(gift)give(s,gift);
     if(id===28){give(s,"Latias");give(s,"Latios");}
     return lines;
   }

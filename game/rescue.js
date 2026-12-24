@@ -122,25 +122,78 @@ window.Rescue = (() => {
   path(10,10,15,15,inside);
   for(const x of [9,10,11])sign(x,6,"bed",inside);
   const places=[town,office,dojo,pond,base,room];
+  // Keep disconnected scenery in the bitmap, but spawn only in the entry component.
+  function reachable(m,start){
+    const queue=[start],seen=new Set(queue);
+    for(const k of queue){
+      for(const d of [-1,1,m.width,-m.width]){
+        const v=k+d;
+        if(m.collision[v]!==0||Math.abs(v%m.width-k%m.width)>1||seen.has(v))continue;
+        seen.add(v);queue.push(v);
+      }
+    }
+    return seen;
+  }
   for(const a of RescueFriends.areas){
-    const m=register(a.map,a.name,29,19);
+    const m=register(a.map,a.name,a.rows[0].length,a.rows.length);
     m.image=town;
     places.push(a.map);
-    path(14-a.rx,14+a.rx,9-a.ry,9+a.ry,m);
-    path(15+a.rx,15+a.rx,9,9,m);
+    m.collision=Array.from(a.rows.join(""),c=>+(c==="#"));
+    a.ground=m.collision.slice();
+    a.reachable=reachable(m,a.entry[1]*m.width+a.entry[0]);
   }
-  function visit(s,a){
-    const m=WORLD_MAPS[a.map];
-    path(14-a.rx,14+a.rx,9-a.ry,9+a.ry,m);
-    m.signs.length=0;
-    const slots=[];
-    for(const dy of [-1,1,-3,3])for(const dx of [0,-2,2,-4,4,-6,6]){
-      if(Math.abs(dx)<=a.rx&&Math.abs(dy)<=a.ry)slots.push([14+dx,9+dy]);
+  const delay=()=>1500+Math.random()*2500;
+  function safe(m,a,x,y,npc,players){
+    const k=y*m.width+x;
+    if(x<0||x>=m.width||m.collision[k]!==0||!a.reachable.has(k)||
+       (x===a.exit[0]&&y===a.exit[1])||players.some(p=>x===p.x&&y===p.y))return false;
+    for(const other of m.signs){
+      if(other===npc)continue;
+      const gap=Math.max(2,RescueFriends.size(npc.name),RescueFriends.size(other.name));
+      if(Math.max(Math.abs(x-other.x),Math.abs(y-other.y))<gap)return false;
     }
-    RescueFriends.residents(s,a).forEach((name,i)=>{
-      sign(...slots[i],"resident:"+name,m);
-    });
-    return {map:a.map,x:14,y:9,facing:"up"};
+    // An occupied choke point must never trap the player or another resident.
+    m.collision[k]=1;
+    const open=reachable(m,players[0].y*m.width+players[0].x);
+    m.collision[k]=0;
+    return open.size===a.reachable.size-m.signs.length-(m.signs.includes(npc)?0:1);
+  }
+  function visit(s,a,at){
+    const m=WORLD_MAPS[a.map];
+    m.collision=a.ground.slice();m.signs.length=0;
+    const spawn={map:a.map,x:a.entry[0],y:a.entry[1],facing:"up"};
+    if(at&&at.x>=0&&at.x<m.width&&a.reachable.has(at.y*m.width+at.x)&&!travel(at))Object.assign(spawn,at);
+    const cells=[...a.reachable];
+    for(let i=cells.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [cells[i],cells[j]]=[cells[j],cells[i]];
+    }
+    for(const name of RescueFriends.residents(s,a)){
+      const npc={name,dir:"down",next:performance.now()+delay()};
+      const near=(spawn.y-1)*m.width+spawn.x;
+      const k=[near,...cells].find(k=>safe(m,a,k%m.width,Math.floor(k/m.width),npc,[spawn]));
+      if(k===undefined)continue;
+      sign(k%m.width,Math.floor(k/m.width),"resident:"+name,m);
+      Object.assign(m.signs.at(-1),npc);
+    }
+    return spawn;
+  }
+  function wander(a,player,now){
+    const m=WORLD_MAPS[a.map];
+    for(const npc of m.signs){
+      if(now<npc.next)continue;
+      npc.next=now+delay();
+      const dir=["up","down","left","right"][Math.floor(Math.random()*4)];
+      npc.dir=dir;
+      const [dx,dy]=World.DIRS[dir],x=npc.x+dx,y=npc.y+dy;
+      const k=npc.y*m.width+npc.x;
+      m.collision[k]=0;
+      if(safe(m,a,x,y,npc,[player])){
+        npc.from={x:npc.x,y:npc.y,time:now};
+        npc.x=x;npc.y=y;
+      }
+      m.collision[npc.y*m.width+npc.x]=1;
+    }
   }
   const exits=[
     [town,7,7,20,20,base,25,22,"left"],[base,26,26,22,23,town,8,20,"right"],
@@ -150,7 +203,8 @@ window.Rescue = (() => {
     [town,32,33,36,36,dojo,22,6,"down"],[dojo,22,23,5,5,town,32,35,"up"]
   ];
   function travel({map,x,y}){
-    if(RescueFriends.maps[map]&&x===15+RescueFriends.maps[map].rx&&y===9)return {map:base,x:8,y:22,facing:"right"};
+    const exit=RescueFriends.maps[map]?.exit;
+    if(exit&&x===exit[0]&&y===exit[1])return {map:base,x:8,y:22,facing:"right"};
     const route=exits.find(([from,l,r,t,b])=>map===from&&x>=l&&x<=r&&y>=t&&y<=b);
     if(route)return {map:route[5],x:route[6],y:route[7],facing:route[8]};
   }
@@ -258,6 +312,11 @@ window.Rescue = (() => {
     return {tiles,objects,start,goal,theme,guards,target,levels};
   }
 
+  function leaderStats(s){
+    if(!s.leader)return RescueQuiz.stats(s);
+    const [hp,attack]=stats[s.leader]||RescueQuiz.stats(s);
+    return [hp,attack,"Linked attack"];
+  }
   function load(raw={squareVersion:1}){
     const count=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,999999):0;
     const s={squareVersion:raw?.squareVersion===1?1:0};
@@ -268,11 +327,13 @@ window.Rescue = (() => {
     s.cleared=Array.isArray(raw?.cleared)?[...new Set(raw.cleared.filter(id=>entrances.includes(id)))]:[];
     RescueStory.load(s,raw);
     s.recruits=Array.isArray(raw?.recruits)?[...new Set(raw.recruits.filter(n=>typeof n==="string"&&RescueFriends.home(n)))]:[];
-    if(RescueFriends.areas.some(a=>RescueFriends.residents(s,a).includes(raw?.companion)))s.companion=raw.companion;
+
     const r=raw?.run,zone=r?.zone??0;
     if(r&&Number.isInteger(r.seed)&&Number.isInteger(zone)&&Number.isInteger(r.depth)&&zones[zone]?.floors[r.depth-1]&&count(r.hp)>0)
-      s.run={zone,seed:r.seed>>>0,depth:r.depth,hp:Math.min(RescueQuiz.stats(s)[0],r.hp),pp:Math.min(15,count(r.pp)),taken:Array.isArray(r.taken)?r.taken.filter(Number.isInteger).slice(0,20):[]};
+      s.run={zone,seed:r.seed>>>0,depth:r.depth,hp:r.hp,pp:Math.min(15,count(r.pp)),taken:Array.isArray(r.taken)?r.taken.filter(Number.isInteger).slice(0,20):[]};
     if(s.run&&RescueStory.jobs(s).includes(r.job)&&r.zone<=2&&r.depth<=2)s.run.job=r.job;
+    RescueFriends.load(s,raw);
+    if(s.run)s.run.hp=Math.min(leaderStats(s)[0],s.run.hp);
     return s;
   }
   let floor;
@@ -285,7 +346,7 @@ window.Rescue = (() => {
     return {map:woods,x:floor.start%width,y:Math.floor(floor.start/width),facing:"down"};
   }
   function begin(s,zone=0){
-    s.run={zone,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,hp:RescueQuiz.stats(s)[0],pp:15,taken:[]};
+    s.run={zone,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,hp:leaderStats(s)[0],pp:15,taken:[]};
     if(s.request?.zone===zone)s.run.job=s.request.reward;
     return install(s.run);
   }
@@ -297,6 +358,7 @@ window.Rescue = (() => {
     else {
       const id=entrance(r.zone);
       if(!s.cleared.includes(id))s.cleared.push(id);
+      RescueFriends.settle(s);
       s.rescues++;
       s.money+=100;
       delete s.run;
@@ -316,10 +378,11 @@ window.Rescue = (() => {
       else if(places.includes(at.map)||at.map===camp){
         const a=RescueFriends.maps[at.map];
         if(a){
-          const entry=visit(s,a);
+          const entry=visit(s,a,at);
           if(!s.story.includes("friends")||!RescueFriends.owned(s,a))p.location={...home(s)};
-          else if(World.blockAt(at.map,at.x,at.y).collision)p.location=entry;
-          if(p.location!==at)return;
+          else p.location=entry;
+          if(RescueStory.fleeing(s))p.location={...home(s)};
+          s.squareVersion=1;return;
         }
         const wrongArea=(at.map===camp)!==RescueStory.fleeing(s);
         if(wrongArea||!s.squareVersion||World.blockAt(at.map,at.x,at.y).collision)p.location={...home(s)};
@@ -333,13 +396,13 @@ window.Rescue = (() => {
     const r=s.run;
     const power=special && r.pp>0 ? 8 : 7;
     if(power===8)r.pp--;
-    let remaining=hp-power-RescueQuiz.stats(s)[1]-(s.companion?2:0);
-    if(s.link){remaining-=8+RescueQuiz.stats(s)[1];s.link=0;}
+    let remaining=hp-power-leaderStats(s)[1]-(s.team?.length?2:0);
+    if(s.link){remaining-=8+leaderStats(s)[1];s.link=0;}
     const damage=remaining>0?Math.max(1,Math.min(6,stats[name][1])+Math.floor(level/25)-s.training):0;
     r.hp=Math.max(0,r.hp-damage);
     return Math.max(0,remaining);
   }
-  function step(p){
+  function step(p,origin){
     const k=p.location.y*width+p.location.x;
     if(k===floor.goal)return {type:"rescue",kind:"goal"};
     const kind=floor.objects[k];
@@ -348,7 +411,8 @@ window.Rescue = (() => {
     delete floor.objects[k];s.run.taken.push(k);
     if(kind==="Berry")s.berries++;
     else if(kind==="Money")s.money+=25;
-    return {type:"rescue",kind,level:floor.levels[k]};
+    const offset=origin&&{dx:p.location.x-origin.x,dy:p.location.y-origin.y};
+    return {type:"rescue",kind,level:floor.levels[k],offset};
   }
-  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,install,load,resume,step,strike,get floor(){return floor;}};
+  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,install,load,resume,step,strike,get floor(){return floor;}};
 })();
