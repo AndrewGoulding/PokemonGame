@@ -1,6 +1,32 @@
 // Native overworld locations drive movement. Keep old overlay coordinates for save migration.
 window.Realms = (() => {
   "use strict";
+  // Both stops retain the original Pokémon return point until the Regions gate is used.
+  function pokemonStop(name,title,left,top,right,bottom) {
+    const width=21,height=16, size=width*height;
+    const blank=()=>Array(size).fill(0);
+    const map=WORLD_MAPS[name]={
+      name,title,width,height,type:"hub",realm:"hub",music:WORLD_MAPS.RealmHub.music,
+      townMapSection:"PALLET_TOWN",cycling:false,showName:true,top:false,borderWidth:2,borderHeight:2,
+      collision:Array(size).fill(1),elevation:blank(),behavior:blank(),encounter:blank(),
+      connections:[],warps:[],signs:[],triggers:[],hidden:[],people:[],wild:null
+    };
+    for(let y=top;y<=bottom;y++) map.collision.fill(0,y*width+left,y*width+right+1);
+    return (x,y,action)=>{
+      map.collision[y*width+x]=1;
+      map.signs.push({x,y,script:"RealmHub_"+action,text:null});
+    };
+  }
+  const gate=pokemonStop("PokemonHub","Pokémon Hub",5,5,15,11);
+  const clearing=pokemonStop("MysteryDungeon","Rescue Clearing",4,4,15,11);
+  for(const x of [6,7]) gate(x,4,"Regions");
+  for(const x of [12,13]) gate(x,4,"MysteryDungeon");
+  for(const x of [9,10,11]){
+    gate(x,12,"Back");
+    clearing(x,12,"PokemonHub");
+  }
+  clearing(10,6,"RescueGuide");
+
   function walkable(area,x,y) {
     const map=WORLD_MAPS.RealmHub;
     return area==="hub" && Number.isInteger(x) && Number.isInteger(y) &&

@@ -119,6 +119,19 @@ const restored=Player.load(JSON.parse(Player.serialize(machineSave))).player;
 assert.deepEqual(restored.location,TIME_MACHINE.hub);
 assert(restored.realms.visited);
 assert.equal(restored.realms.area,"hub");
+// Saving at either stop must preserve a non-default return point from an older save.
+for (const map of ["PokemonHub","MysteryDungeon"]) {
+  const traveler=Player.create("MAY");
+  const home={map:"PalletTown",x:3,y:12,facing:"left"};
+  traveler.realms.returnTo=home;
+  traveler.realms.area="hub";
+  traveler.location={map,x:10,y:9,facing:"up"};
+  const loaded=Player.load(JSON.parse(Player.serialize(traveler))).player;
+  assert.deepEqual(loaded.location,traveler.location);
+  assert.equal(loaded.realms.area,"hub");
+  assert.deepEqual(loaded.realms.returnTo,home);
+  assert(!World.blockAt(map,10,9).collision);
+}
 const old=Player.create("TEST");
 delete old.realms;
 const p=Player.load(old).player,r=p.realms;
@@ -352,7 +365,7 @@ assert(follower.look("PalletTown"));
 for(const m of maps)assert.equal(follower.look(m.name),null,m.name);
 assert(follower.look("RealmHub"));
 assert(follower.look("PalletTown"));
-for (const m of maps.concat(WORLD_MAPS.RealmHub)) {
+for (const m of maps.concat(WORLD_MAPS.RealmHub,WORLD_MAPS.PokemonHub,WORLD_MAPS.MysteryDungeon)) {
   for (const suffix of ["","-border",...(m.top?["-top"]:[])]) {
     assert(fs.existsSync(path.join(__dirname,"../assets/world/maps",m.name+suffix+".png")),m.name+suffix);
   }

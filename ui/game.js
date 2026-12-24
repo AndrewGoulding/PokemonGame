@@ -3559,7 +3559,7 @@
         "Every Pokémon and every region you\nknow lies in one realm: the\nPokémon realm.",
         "But there are other realms out\nthere, worlds all their own!",
         "My machine travels beyond time\nto the Realm Hub, the place\nbetween them all."].concat(ready ?
-          ["Step inside whenever you like!", "From the Realm Hub, the red portal\nbrings you back here."] :
+          ["Step inside whenever you like!", "Take the red portal to Pokémon Hub,\nthen choose REGIONS to come back."] :
           ["It's no place to go alone, though.\nCome back with a Pokémon partner!"]));
     }
     if (!ready) return say(["It's a strange machine with a clock\non its dome.", "Its door won't open."]);
@@ -3593,7 +3593,7 @@
     }
     player.location = {...to};
     await Overworld.teleport(player.location);
-    if (WORLD_MAPS[to.map].realm==="alefgard" || WORLD_MAPS[to.map].realm === "bikini" || to.map === "Kamurocho" || KAMUROCHO.venues[to.map]) Overworld.showAreaName(to.map);
+    if (to.map==="MysteryDungeon" || WORLD_MAPS[to.map].realm==="alefgard" || WORLD_MAPS[to.map].realm === "bikini" || to.map === "Kamurocho" || KAMUROCHO.venues[to.map]) Overworld.showAreaName(to.map);
     music(WORLD_MAPS[to.map].music);
     await persist();
   }
@@ -3976,7 +3976,30 @@
     }
     if (script === "RealmHub_Exchange") return exchangeCounter();
     if (script === "RealmHub_EventScript_Portal_pokemon") {
-      if (!await confirm("Return to the Pokémon realm?")) return;
+      if (await confirm("Enter the Pokémon Hub?"))
+        await realmWarp({map:"PokemonHub",x:10,y:7,facing:"up"});
+      return;
+    }
+    if (script === "RealmHub_Back") {
+      if (await confirm("Return to the Realm Hub?"))
+        await realmWarp({map:"RealmHub",x:5,y:5,facing:"down"});
+      return;
+    }
+    if (script === "RealmHub_MysteryDungeon") {
+      if (await confirm("Enter the Mystery Dungeon world?"))
+        await realmWarp({map:"MysteryDungeon",x:10,y:10,facing:"up"});
+      return;
+    }
+    if (script === "RealmHub_RescueGuide") {
+      return say(["Pikachu: Welcome to Rescue Clearing!", "The dungeon trails are closed for now.\nHead south to return to the hub."]);
+    }
+    if (script === "RealmHub_PokemonHub") {
+      if (await confirm("Return to the Pokémon Hub?"))
+        await realmWarp({map:"PokemonHub",x:13,y:5,facing:"down"});
+      return;
+    }
+    if (script === "RealmHub_Regions") {
+      if (!await confirm("Return to the regular Pokémon world?")) return;
       Realms.enter(player,"pokemon");
       const to = r.returnTo || TIME_MACHINE.lane;
       delete r.returnTo;
