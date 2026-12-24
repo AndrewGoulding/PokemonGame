@@ -2110,8 +2110,9 @@
       else if (me.move.jump || me.move.dismount || me.move.hop) hop = Math.sin((t / me.move.dist) * Math.PI) * (me.move.jump ? 10 : 6);
     }
     const camX = (m.fixedCamera ? (m.width * TILE - VIEW_W) / 2 : px - PLAYER_X) + panX;
-    // Look up toward the roofs along Conch Street, easing back to center south of it.
-    const lookUp = me.map==="BikiniBottom" ? Math.max(0,Math.min(32,Math.round((224-py)/3))) : 0;
+    // Ease the camera toward the roof when approaching the team base or Conch Street.
+    const lookUp = me.map==="RescueBase" ? Math.max(0,Math.min(56,Math.round((352-py)/2))) :
+      me.map==="BikiniBottom" ? Math.max(0,Math.min(32,Math.round((224-py)/3))) : 0;
     const camY = (m.fixedCamera ? (m.height * TILE - VIEW_H) / 2 : py - PLAYER_Y - lookUp) + panY;
 
     g.fillStyle = "#000";

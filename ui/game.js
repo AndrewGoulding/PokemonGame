@@ -3829,7 +3829,7 @@
   }
 
   function rescueEvent(name,level) {
-    return RescueScreen.event(player,name,{say,confirm,warp:realmWarp,choose:multichoice},level);
+    return RescueScreen.event(player,name,{say,confirm,warp:realmWarp,choose:multichoice,saveGame},level);
   }
   async function realmEvent(script, ev) {
     if (script==="enter:RD_07") return kameVisit();
@@ -4355,7 +4355,7 @@
         if(player.location.map===Rescue.town)items.splice(1,0,{key:"rescueQuiz",label:"Quiz",help:"Retake the quiz and choose a Pokémon."});
         if(Rescue.places.includes(player.location.map))items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Choose your destination."});
         if(player.location.map===Rescue.camp)items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Continue along the mountain trail."});
-        if(player.location.map===Rescue.woods)items.splice(1,0,{key:"rescueLeave",label:"Leave",help:"Return to Pokémon Square."});
+        if(player.location.map===Rescue.woods)items.splice(1,0,{key:"rescueLeave",label:"Leave",help:"End the current dungeon run."});
       }
       for (const it of items) it.help = it.help || START_HELP[it.key];
       const stats = player.realms.area==="bikini" ? ["Shiny Objects",player.realms.shinyObjects.toLocaleString("en-US")] :

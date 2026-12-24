@@ -22,7 +22,12 @@ window.Rescue = (() => {
   // Between Lapis Cave and Mt. Freeze the team must camp outside the square.
   const camp="RescueCamp",clearing=register(camp,"Fugitive Camp",width,height);
   clearing.image=town;
-  const home=s=>RescueStory.fleeing(s)?{map:camp,x:28,y:16,facing:"up"}:spawn;
+  const base="RescueBase",room="RescueBaseRoom";
+  const doorstep={map:base,x:17,y:14,facing:"down"};
+  function home(s){
+    if(RescueStory.fleeing(s))return {map:camp,x:28,y:16,facing:"up"};
+    return s.cleared.includes(0)?doorstep:spawn;
+  }
   for(let y=13;y<=19;y++)for(let x=23;x<=33;x++){
     if(Math.abs(x-28)+Math.abs(y-16)<8)clearing.collision[y*width+x]=0;
   }
@@ -62,7 +67,6 @@ window.Rescue = (() => {
     for(let dx=-radius;dx<=radius;dx++)sign(x+dx,y,name);
   }
   sign(35,15,"visitor");
-  sign(6,20,"PokemonHub");
 
   // Bulbagarden Archives, original sizes of the supplied RTRB maps.
   // /media/upload/{6/69/Pelipper_Post_Office,3/37/Makuhita_Dojo,d/dc/Whiscash_Pond}_RTRB.png
@@ -92,8 +96,35 @@ window.Rescue = (() => {
   path(12,15,12,12,pool);
   sign(14,11,"Whiscash",pool);
   sign(9,19,"pondVisitor",pool);
-  const places=[town,office,dojo,pond];
+  // Supplied Team_Base_N[_interior]_RTRB maps use the numbering from
+  // https://bulbapedia.bulbagarden.net/wiki/Team_Base#Gallery
+  const styles=[["Bulbasaur","Chikorita","Treecko"],["Charmander","Cyndaquil","Torchic"],
+    ["Squirtle","Totodile","Mudkip","Psyduck"],["Pikachu","Meowth","Eevee","Skitty"],["Machop","Cubone"]];
+  const baseStyle=s=>1+styles.findIndex(group=>group.includes(RescueQuiz.hero(s)));
+  const yard=register(base,"Rescue Team Base",34,32);
+  const inside=register(room,"Team Room",21,17);
+  inside.image=base; // The hero's room is drawn over the shared background.
+  path(8,26,22,23,yard);
+  path(12,25,20,21,yard);
+  path(17,17,14,19,yard);
+  path(16,16,16,19,yard);
+  path(17,17,24,26,yard);
+  path(16,16,24,25,yard);
+  path(15,15,17,18,yard);
+  for(const y of [22,23])sign(7,y,"PokemonHub",yard);
+  sign(17,13,"frontDoor",yard);
+  sign(15,16,"mailbox",yard);
+  sign(19,20,"builder",yard);
+  sign(17,27,"dungeons",yard);
+  path(8,12,7,12,inside);
+  path(7,13,8,10,inside);
+  path(9,11,13,14,inside);
+  path(10,10,15,15,inside);
+  for(const x of [9,10,11])sign(x,6,"bed",inside);
+  const places=[town,office,dojo,pond,base,room];
   const exits=[
+    [town,7,7,20,20,base,25,22,"left"],[base,26,26,22,23,town,8,20,"right"],
+    [room,10,10,15,15,base,17,14,"down"],
     [town,52,52,19,20,office,8,20,"right"],[office,7,7,19,20,town,51,20,"left"],
     [town,31,33,8,8,pond,14,32,"up"],[pond,13,14,33,33,town,32,9,"down"],
     [town,32,33,36,36,dojo,22,6,"down"],[dojo,22,23,5,5,town,32,35,"up"]
@@ -289,5 +320,5 @@ window.Rescue = (() => {
     else if(kind==="Money")s.money+=25;
     return {type:"rescue",kind,level:floor.levels[k]};
   }
-  return {town,office,dojo,pond,places,travel,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,install,load,resume,step,strike,get floor(){return floor;}};
+  return {town,base,room,baseStyle,office,dojo,pond,places,travel,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,install,load,resume,step,strike,get floor(){return floor;}};
 })();

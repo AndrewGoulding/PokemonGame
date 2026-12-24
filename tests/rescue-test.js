@@ -8,6 +8,10 @@ function reach(start,width,tiles){
   }
   return seen;
 }
+const styles=RescueQuiz.names.map(hero=>Rescue.baseStyle({hero}));
+assert.deepEqual(styles,[1,2,3,4,4,3,5,5,4,1,2,3,1,2,3,4]);
+assert.equal(Rescue.home(Rescue.load()).map,Rescue.town);
+assert.equal(Rescue.home(Rescue.load({cleared:[0]})).map,Rescue.base);
 const square=WORLD_MAPS.MysteryDungeon;
 const town=reach(Rescue.spawn.y*square.width+Rescue.spawn.x,square.width,square.collision.map(t=>1-t));
 for(const sign of square.signs){

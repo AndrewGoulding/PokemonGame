@@ -82,14 +82,57 @@ window.RescueScreen=(()=>{
   function visitor(s){
     const entry=RescueStory.at(s,"visitor")[0];
     const actors={Dugtrio:"Dugtrio","Team Meanies":"Gengar",Caterpie:"Caterpie",
-      Fugitives:"Gengar",base:"Mankey","Rescue party":"Shiftry",
+      Fugitives:"Gengar","Rescue party":"Shiftry",
       Underground:"Blastoise",Medicham:"Medicham",Lombre:"Lombre",
       "Clear Wing":"Spinda",Shiftry:"Shiftry","Kecleon robbery":"Kecleon",Alakazam:"Alakazam",
       "Legendary Island":"Zapdos","Meteor report":"Blastoise","Western expedition":"Charizard",
       "Gengar missing":"Medicham",Escort:"Gengar",Farewell:"Spinda"};
     return actors[entry?.key]||"Pidgey";
   }
+  // The supplied Pikachu yard includes the entire forest and crossroads.
+  // The other four exterior images cover the house, mailbox and garden only.
+  const baseImages=new Map();
+  function drawBase(g,x,y,s,inside){
+    const style=Rescue.baseStyle(s);
+    const key=(inside?"room-":"yard-")+style;
+    if(inside||style!==4){
+      if(!baseImages.has(key)){
+        const img=new Image();
+        img.src="assets/world/rescue/base/"+key+".png";
+        baseImages.set(key,img);
+      }
+      const img=baseImages.get(key);
+      if(inside){
+        g.fillStyle="black";g.fillRect(x-240,y-160,816,592);
+        if(img.naturalWidth)g.drawImage(img,x+168-Math.floor(img.naturalWidth/2),y+264-img.naturalHeight);
+        return;
+      }
+      if(img.naturalWidth)g.drawImage(img,x+276-Math.floor(img.naturalWidth/2),y+312-img.naturalHeight);
+    }
+    const complete=RescueStory.has(s,"base");
+    if(s.cleared.includes(42)&&!complete)actor(g,"Mankey",x+304,y+320);
+    else{
+      g.fillStyle="#724532";g.fillRect(x+311,y+326,3,9);g.fillRect(x+304,y+320,17,10);
+      g.fillStyle="#ffd777";g.fillRect(x+305,y+321,15,8);
+      g.fillStyle="#915939";g.fillRect(x+308,y+323,9,1);g.fillRect(x+308,y+326,6,1);
+    }
+    if(complete&&portraits.naturalWidth){
+      // A team pennant on the existing flagpole until the remodeled maps are available.
+      const [px,py]=[[0,0],[204,111],[202,111],[199,104],[200,113],[202,111]][style];
+      g.fillStyle="#593730";g.fillRect(x+px,y+py,22,21);
+      g.fillStyle="#ffdf73";g.fillRect(x+px+1,y+py+1,20,19);
+      g.drawImage(portraits,0,40*RescueQuiz.names.indexOf(RescueQuiz.hero(s)),40,40,x+px+3,y+py+2,16,16);
+    }
+    g.save();
+    g.font="bold 9px monospace";g.textAlign="center";g.textBaseline="middle";
+    for(const [label,cx,cy,w] of [["HUB",120,350,30],["SQUARE",416,327,46],["DUNGEONS",280,439,60]]){
+      g.fillStyle="#573323";g.fillRect(x+cx-w/2,y+cy-7,w,15);
+      g.fillStyle="#ffd588";g.fillText(label,x+cx,y+cy+1);
+    }
+    g.restore();
+  }
   function draw(g,map,x,y,p){
+    if(map===Rescue.base||map===Rescue.room)return drawBase(g,x,y,p.realms.rescue,map===Rescue.room);
     if(map===Rescue.office)return actor(g,"Pelipper",x+24*16,y+16*16);
     if(map===Rescue.dojo)return actor(g,"Makuhita",x+17*16,y+14*16);
     if(map===Rescue.pond){
@@ -103,7 +146,7 @@ window.RescueScreen=(()=>{
       for(const [tx,ty,name] of stalls)actor(g,name,x+tx*16,y+ty*16);
       g.save();
       g.font="bold 9px monospace";g.textAlign="center";g.textBaseline="middle";
-      for(const [label,cx,cy,w] of [["POND",520,162,32],["DOJO",528,552,34],["HUB",105,326,30],["POST OFFICE",810,296,70]]){
+      for(const [label,cx,cy,w] of [["POND",520,162,32],["DOJO",528,552,34],["BASE",105,326,36],["POST OFFICE",810,296,70]]){
         g.fillStyle="#573323";g.fillRect(x+cx-w/2,y+cy-7,w,15);
         g.fillStyle="#ffd588";g.fillRect(x+cx-w/2+1,y+cy-6,w-2,13);
         g.fillStyle="#573323";g.fillText(label,x+cx,y+cy+1);
@@ -178,7 +221,7 @@ window.RescueScreen=(()=>{
     g.restore();
   }
 
-  async function event(p,name,{say,confirm,warp,choose},level=1){
+  async function event(p,name,{say,confirm,warp,choose,saveGame},level=1){
     const s=p.realms.rescue,r=s.run;
     const [maxHP,,moveName]=RescueQuiz.stats(s);
     async function leave(){
@@ -246,8 +289,7 @@ window.RescueScreen=(()=>{
       return warp(Rescue.begin(s,zone));
     }
     async function mail(){
-      const news=story.at(s,"Pelipper")[0];
-      if(news)return read(news);
+
       if(!s.cleared.includes(1))return say("Pelipper: Check the board on the left for rescue work after Thunderwave Cave!");
       const ids=Rescue.groups.find(([title])=>title==="Wonder Mail")[1].filter(id=>!story.has(s,"mail"+id));
       if(!ids.length)return say("Pelipper: No new mail. Look for jobs on the board to the left!");
@@ -310,13 +352,29 @@ window.RescueScreen=(()=>{
       case "intro":
         if(story.has(s,"awake"))return;
         await say([s.partner+": Hey! Wake up! Are you OK?",s.partner+": You're human? But you look like a perfectly normal "+s.hero+"!",
-          "Butterfree: Help! My baby's fallen into a cavern!",s.partner+": Let's go north to Butterfree. The road east leads to the Post Office. Cross the bridge west to return to the hub."]);
+          "Butterfree: Help! My baby's fallen into a cavern!",s.partner+": Let's go north to Butterfree. The road east leads to the Post Office. Our base is across the west bridge. The hub is just beyond it."]);
         story.give(s,"awake");return;
+      case "frontDoor":return warp({map:Rescue.room,x:10,y:14,facing:"up"});
+      case "bed":
+        if(await confirm("Rest and save your adventure?"))await saveGame();
+        return;
+      case "builder":{
+        const construction=story.at(s,"builder")[0];
+        if(construction)return read(construction);
+        if(s.cleared.includes(42)&&!story.has(s,"base"))return say("Mankey: Bring us two Chestnuts from Uproar Forest B9F!");
+        return say("Rescue Team Base • "+RescueQuiz.hero(s)+" and "+s.partner+"\nRescues: "+s.rescues);
+      }
+      case "mailbox":{
+        const letter=story.at(s,"mailbox")[0];
+        if(letter)return read(letter);
+        if(s.request)return say("Accepted rescue: "+Rescue.zones[s.request.zone].name+", floor 2. Take the south trail to depart.");
+        return say(["No new mail. The Pelipper Post Office board is east of Pokémon Square.",story.objective(s)]);
+      }
       case "travel":return warp(Rescue.travel(p.location));
       case "visitor":case "Whiscash":case "pondVisitor":{
         const entry=story.at(s,name)[0];
         if(entry)return read(entry);
-        const speaker={visitor:"Pidgey",pondVisitor:"Poliwag"}[name];
+        const speaker={visitor:"Pidgey",Whiscash:"Whiscash",pondVisitor:"Poliwag"}[name];
         return say(speaker+": "+story.objective(s));
       }
       case "bulletin":return board();

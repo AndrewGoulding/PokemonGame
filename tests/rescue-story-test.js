@@ -79,7 +79,7 @@ async function clear(id){
   assert.equal(Player.load(JSON.parse(Player.serialize(p))).player.location.map,Rescue.camp);
   locked(0);await clear(8);await clear(47);await clear(9);locked(47);
   await clear(48);await clear(11);await clear(13);locked(48);open(75);
-  assert.equal(p.location.map,Rescue.town);
+  assert.equal(p.location.map,Rescue.base);
   await jobs(3);await talk("Punish bad Mankey");await clear(42);locked(15);
   await clear(42);await talk("base");await talk("Smeargle");open(53);
   await jobs(4);await talk("Rescue party");locked(15);await jobs(2);await talk("Underground");

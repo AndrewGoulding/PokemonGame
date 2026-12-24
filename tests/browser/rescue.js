@@ -45,7 +45,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       await until(()=>Overworld.idle());
       await s.wait(1300);
     }
-    assert.equal((await at()).map,"MysteryDungeon");
+    assert.equal((await at()).map,"RescueBase");
     assert.equal(await s.eval(()=>Game.player.realms.rescue.rescues),1);
     assert.deepEqual([...missing],[]);
     console.log("Town, Tiny Woods, reload, retreat, fresh seed and rescue passed");

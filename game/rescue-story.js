@@ -26,7 +26,8 @@ window.RescueStory=(()=>{
     if(["Punish bad Mankey","Smeargle","Save Medicham"].includes(key))return "bulletin";
     if(["Whiscash","Dive"].includes(key))return "Whiscash";
     if(["Pond","Ekans"].includes(key))return "pondVisitor";
-    if(key==="Relic mail")return "Pelipper";
+    if(key==="base")return "builder";
+    if(key==="Relic mail")return "mailbox";
     if(key==="friends")return "Wigglytuff";
     return "visitor";
   }
@@ -39,7 +40,7 @@ window.RescueStory=(()=>{
     if(has(s,key))return "";
     const hint={bulletin:"Check the bulletin board at the Pelipper Post Office.",
       Whiscash:"Visit Whiscash at the pond north of the square.",pondVisitor:"Visit the west bank of Whiscash Pond.",
-      Wigglytuff:"Talk to Wigglytuff about Friend Areas.",Pelipper:"Check your mail with Pelipper."};
+      Wigglytuff:"Talk to Wigglytuff about Friend Areas.",mailbox:"Check your mailbox at the base.",builder:"Talk to Mankey at the base west of Pokémon Square."};
     return hint[site(key)]||"Talk to the visitor beside Butterfree in Pokémon Square.";
   }
   const clear=(s,id)=>done(s,id)?"":"Clear "+Rescue.zones[id].name+" first.";
@@ -87,7 +88,7 @@ window.RescueStory=(()=>{
       case 21:return clear(s,20)||need(s,"Meteor report");
       case 23:return clear(s,60)||need(s,"Ho-Oh")||need(s,"Western expedition")||surf(s);
       case 26:return plains(s)||surf(s)||need(s,"Save Medicham");
-      case 27:return clear(s,19)||need(s,"Shiftry");
+      case 27:return clear(s,19)||need(s,"Relic mail")||need(s,"Shiftry");
       case 28:return clear(s,29);
       case 29:return surf(s)||area(s,"Southern Island")||need(s,"Kecleon robbery");
       case 31:return area(s,"Furnace Desert");
@@ -195,7 +196,7 @@ window.RescueStory=(()=>{
       return "Found "+item+"!";
     }
     if(zone===42&&depth===9&&done(s,42)&&!has(s,"Chestnuts")){
-      give(s,"Chestnuts");return "You gathered two Chestnuts! Give them to the Mankey in the square.";
+      give(s,"Chestnuts");return "You gathered two Chestnuts! Give them to the Mankey at your base.";
     }
     if(zone===26&&depth===20&&!has(s,"Wish Stone")){
       give(s,"Wish Stone");return "Medicham: You saved me! Take this Wish Stone. See you in the square!";
@@ -217,7 +218,7 @@ window.RescueStory=(()=>{
     42:["Wynaut offers a peeled Chestnut. The Mankey agree to help remodel the base.","Mankey: No more work until we get two more! Look on B9F of Uproar Forest."],
     15:["Alakazam: You saved us! Groudon has gone back to sleep.","Xatu: A falling star is hurtling toward us. Only Rayquaza can destroy it.","Gardevoir: You came to this world to save it. When you succeed, we must say goodbye.","Xatu and Alakazam send a Teleport Gem. Take it to Sky Tower!"],
     17:["Rayquaza looks up. The star fills the sky!","A Hyper Beam splits the meteor. Gengar drags you out of the darkness.","Gardevoir: Your work is done. It's time to return to the human world.","As your friends celebrate at the Hill of the Ancients, you fade into light.","A familiar voice calls out. You wish to stay with your partner... and return to the team!","The Teleport Gem has shattered. Find Fly to return here. New stories await in Pokémon Square."],
-    19:["The sea calms as Kyogre retreats. Pelipper has news of an ancient ruin."],
+    19:["The sea calms as Kyogre retreats. Check the mailbox at your base for news of an ancient ruin."],
     29:["Latios: I stole those TMs to save my sister. She fell into Pitfall Valley. Please help Latias!"],
     28:["Latias: You came for me!","Kecleon forgives Latios. Both Latias and Latios join the team on Southern Island."],
     34:["Entei's flames turn the Clear Wing into the Red Wing. Seek Raikou in Lightning Field."],

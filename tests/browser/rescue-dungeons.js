@@ -30,7 +30,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       for(let n=0;n<40&&!await s.eval(()=>Overworld.idle());n++)await press("z");
       if(depth<5)assert.equal((await run()).depth,depth+1);
     }
-    assert.equal(await s.eval(()=>Overworld.position().map),"MysteryDungeon");
+    assert.equal(await s.eval(()=>Overworld.position().map),"RescueBase");
     assert.deepEqual((await s.player()).realms.rescue.cleared,[0,1]);
     assert.deepEqual([...missing],[]);
     console.log("Thunderwave Cave selection, save, all five exits and return passed.");
