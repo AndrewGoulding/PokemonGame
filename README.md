@@ -2675,7 +2675,7 @@ no wild Pokémon on a beach's sand or Mt. Chimney's top (only where Emerald has 
 water), the cracked floors of Granite Cave, Sky Pillar and the Mirage Tower (they give way under you, down to the floor below,
 unless the Bicycle's going flat out: then they give way behind you, holes till you come back),
 Feebas (six of Route 119's fishing spots, your own six by your Trainer ID, where half the bites are Feebas, Lv. 20 to 25),
-Shoal Cave's tides (choose high or low tide on entry),
+Shoal Cave's tides (high and low alternate every 300 steps taken anywhere, with the tide fixed for each visit on entry from outside),
 Prof. Birch's Pokédex rating (on the Hoenn Pokédex, Emerald's order of 202, then nationwide) and the Game Designer's diploma,
 Mr. Briney's voyages (you're aboard out of sight, your Pokémon back in its Ball, and land on his boat where you're bound: past the seas on screen the screen goes dark), Norman's and the Gym Leaders' PokéNav calls, Fly with no Badge needed, to any of Hoenn's towns you've been to and between Hoenn, Kanto and Johto, after the Hall of Fame Norman's S.S. Ticket and the news flash at his family's house (your room in Littleroot is his
 family's: Brendan's house, or May's for a girl), and the Pokémon it tells of roaming Hoenn's routes till caught (Latias for
@@ -4523,7 +4523,7 @@ node tools/build-sinnoh.js <path to the Essentials project>
 - **Catching**: the Gen 6 formula (HP, catch rate, ball and status bonuses,
   four shake checks); this game's own catch rate for Bulbasaur, Charmander
   and Squirtle is 120 (45 in the games). Poké, Great, Ultra, Master, Net, Nest, Repeat, Timer,
-  Quick and Dusk Balls have their bonuses. No critical captures yet.
+  Quick Balls have their bonus. Dusk Balls give 3.5× in caves and underground areas and 1× elsewhere. No critical captures yet.
 - **The Safari Zone** (`engine/safari.js`, FireRed's): a species' catch factor
   is its catch rate × 100 / 1275 and its escape factor its Safari flee rate ×
   100 / 1275 (at least 2). Bait halves the catch factor (at least 3) and makes

@@ -599,6 +599,10 @@
     const day = Math.floor(steps / STEPS_PER_DAY);
     return { steps, day, weekday: (day + 1) % 7, today: "day" + day };
   }
+  // Measure from the initial save offset so the first high tide lasts a full 300 steps.
+  function shoalHighTide(player) {
+    return Math.floor((gameTime(player).steps - CLOCK_START) / 300) % 2 === 0;
+  }
   function advanceClock(player, n) { player.clockSteps = (player.clockSteps != null ? player.clockSteps : CLOCK_START) + (n == null ? 1 : n); }
 
   // New Game + (this game's own): a new game, as `name` and `look`, that keeps from `old` the Bag (but the story's
@@ -643,7 +647,7 @@
 
   window.Player = {
     newGamePlus, KEPT_KEY_ITEMS,
-    STEPS_PER_HOUR, STEPS_PER_DAY, playedMs, gameTime, advanceClock,
+    STEPS_PER_HOUR, STEPS_PER_DAY, playedMs, gameTime, advanceClock, shoalHighTide,
     REGION_BADGES, LEVEL_CAPS, gymCap, levelCap,
     MAX_MONEY, VERSION, LOOKS, PLAYER_LOOK, RIVAL_NAME, PARTY_SIZE, BOX_COUNT, BOX_SIZE, STARTING_MONEY, STARTING_BAG, STARTING_PC_ITEMS, NEW_GAME_LOCATION, HOME, CENTERS,
     create, markSeen, markCaught, hasCaught, nationalDex, KANTO_DEX_COUNT, dexNumber, dexCount, dexRating, hasAllMons, receive, deposit, withdraw, swapWithBox, healBoxes, release, boxCount, firstEmpty, boxed,

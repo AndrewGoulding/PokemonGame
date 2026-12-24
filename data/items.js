@@ -94,7 +94,7 @@ window.ITEMS = {
   "dread-plate": { name: "dread-plate", category: "plates", effect: "Held: Dark-Type moves from holder do 20% more damage. Changes Arceus's and Judgment's type to Dark." },
   "dubious-disc": { name: "dubious-disc", category: "evolution", effect: "Traded on a Porygon2: Holder evolves into Porygon-Z." },
   "durin-berry": { name: "durin-berry", category: "baking-only", effect: "A Berry for making Pokéblocks (Hoenn's sweets). It has no use here." },
-  "dusk-ball": { name: "dusk-ball", category: "special-balls", effect: "Tries to catch a wild Pokémon. Success rate is 3.5×." },
+  "dusk-ball": { name: "dusk-ball", category: "special-balls", effect: "Tries to catch a wild Pokémon. The catch multiplier is 3.5× in caves and underground areas, and 1× elsewhere." },
   "dusk-stone": { name: "dusk-stone", category: "evolution", effect: "Evolves a Lampent into Chandelure, a Misdreavus into Mismagius, or a Murkrow into Honchkrow. Evolves Rockruff at Lv. 25+ into Dusk Lycanroc." },
   "earth-plate": { name: "earth-plate", category: "plates", effect: "Held: Ground-Type moves from holder do 20% more damage. Changes Arceus's and Judgment's type to Ground." },
   "eject-button": { name: "eject-button", category: "held-items", effect: "Held: When the holder takes damage from a move, it switches out for a party Pokémon of the Trainer's choice." },

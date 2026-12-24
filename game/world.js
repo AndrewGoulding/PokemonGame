@@ -66,6 +66,15 @@
   const isSurfable = (b) => SURFABLE.has(b);
 
   const map = (name) => window.WORLD_MAPS[name];
+  // These underground locations use city, indoor or route movement rules.
+  const undergroundMaps = new Set([
+    "TheUnder", "GalarRoute9Tunnel", "GalarTunnelTop", "RuinsOfAlph_UndergroundHall",
+    "RuinsOfAlph_UndergroundHallSinjohEvent", "RuinsOfAlph_UndergroundHallSinjohEvent2"
+  ]);
+  function isUnderground(name) {
+    const type = map(name)?.type;
+    return type === "underground" || type === "cave" || undergroundMaps.has(name);
+  }
   // (A Rock Climb wall goes one way: up and down, or across.)
   const climbable = (b, dir) => (b === MB.ROCK_CLIMB_NS && (dir === "up" || dir === "down")) || (b === MB.ROCK_CLIMB_EW && (dir === "left" || dir === "right"));
 
@@ -459,7 +468,7 @@
   }
 
   window.World = {
-    walkable, pathBack,
+    walkable, pathBack, isUnderground,
     DIRS, OPPOSITE, MB, map, connectionOrigin, blockAt, warpAt, warpTarget, setDynamicWarp, step, facingWater, isSurfable, climbable,
     isPullDown, slopeMove, currentDir, currentStep, CURRENT_SPEED, signAt, triggersAt, isGrass, wildEncounter, stepEncounter, pickWild, landTable, slotSpecies, slotLevels, LAND_SLOT_WEIGHTS, WATER_SLOT_WEIGHTS,
     canFish, fishingSlots, fishingEncounter, ROD_SLOTS

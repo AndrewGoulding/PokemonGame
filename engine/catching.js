@@ -24,7 +24,7 @@
     return Math.max(1, rate + add) / rate;
   }
 
-  // Ball bonuses. ctx: { target, turn, caughtBefore, underwater,
+  // Ball bonuses. ctx: { target, turn, caughtBefore, underground, underwater,
   // fishing, user: { species, level, gender } (yours, for the Level and Love Balls) }
   const BALLS = {
     "poke-ball": () => 1,
@@ -43,7 +43,7 @@
     "repeat-ball": (ctx) => (ctx.caughtBefore ? 3 : 1),
     "timer-ball": (ctx) => Math.min(4, 1 + ((ctx.turn - 1) * 1229) / 4096),
     "quick-ball": (ctx) => (ctx.turn <= 1 ? 5 : 1),
-    "dusk-ball": () => 3.5,
+    "dusk-ball": (ctx) => ctx?.underground ? 3.5 : 1,
     "dive-ball": (ctx) => (ctx.underwater ? 3.5 : 1),
     "level-ball": (ctx) => {
       const mine = ctx.user ? ctx.user.level : 0, theirs = ctx.target.level;

@@ -1257,7 +1257,8 @@
       // (The Bag screen: its pockets, and the bag's colours.)
       // (Another bag: only its Poké Balls pocket, and the others it has anything in.)
       bagPockets: opts.bag ? () => bagPockets(opts.bag).filter((p) => p.items.length || p.name === "Poké Balls") : bagPockets, bagFemale: !!(Player.LOOKS[player.look] && Player.LOOKS[player.look].girl),
-      catchContext: { caughtBefore: (s) => Player.hasCaught(player, s), fishing: !!opts.fishing,rateMultiplier:opts.catchMultiplier||UnovaFunfest.scale(player,"CAPTURE") },
+      catchContext: { underground: World.isUnderground(player.location.map),
+        caughtBefore: (s) => Player.hasCaught(player, s), fishing: !!opts.fishing,rateMultiplier:opts.catchMultiplier||UnovaFunfest.scale(player,"CAPTURE") },
       // (A Tera Raid's Pokémon, or a wild Tera Pokémon, battles as a trainer's does, and Terastallizes.)
       opponent: opts.roamer ? (b) => OpponentAI.choose(b,"p2") : horde || wildDouble ? (b) => b.randomChoice("p2") : wild && !opts.raid && !wildTera ? randomMove : trainerItems?trainerItems.choose:(b) => OpponentAI.choose(b, "p2"),
       // A new move with four known: the Summary screen picks the one to forget
@@ -13743,6 +13744,11 @@
   }
   // Specials of Route 119 and 123's transitions: the cycle, unless you walked in from another route.
   function hoennSyncSpecial(name, api) {
+    // Keep the layout stable across interior warps and saves inside the cave.
+    if (name === "UpdateShoalTideFlag") {
+      if (hoennOutdoors(hoennCameFrom)) hoenn.setFlag("FLAG_SYS_SHOAL_TIDE", Player.shoalHighTide(player));
+      return true;
+    }
     if (name === "SetRoute119Weather" || name === "SetRoute123Weather") {
       if (!hoennOutdoors(hoennCameFrom)) hoennSaved = name === "SetRoute119Weather" ? "route119_cycle" : "route123_cycle";
       return true;
@@ -13861,13 +13867,6 @@
         return true;
       }
       case "IsMonOTIDNotPlayers": { const r = player.party[+api.getVar("VAR_0x8004")]; api.set(r && r.ot && (r.ot.id !== player.trainerId || r.ot.name !== player.name) ? 1 : 0); return true; }
-      case "UpdateShoalTideFlag": {
-        if (hoennOutdoors(hoennCameFrom)) {
-          const tide = await multichoice("Explore Shoal Cave at which tide?", 0, 0, ["High tide", "Low tide"]);
-          hoenn.setFlag("FLAG_SYS_SHOAL_TIDE", tide === 0);
-        }
-        return true;
-      }
       // Birch's Pokédex rating (src/birch_pc.c): the Hoenn Pokédex's seen and caught (VAR_0x8004 0), or the National's
       // (1, and yours is), and what he makes of the Hoenn count; and the Game Designer's diploma (all of the Hoenn
       // Pokédex but Jirachi and Deoxys).
