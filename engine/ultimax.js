@@ -225,7 +225,7 @@ window.Ultimax = (() => {
     const foes=enemies.map(f=>fresh(f,"foe"));
     const b={allies:party.slice(0,4),reserve:party.slice(4),foes,turnNo:0,over:null,
       field:{},weather:"",terrain:"",sides:{ally:{},foe:{}},opening:[],bench:(opts.bench||[]).map(f=>fresh(f,"foe")),
-      rand:rng(opts.seed ?? Date.now()),practice:!!opts.practice};
+      rand:rng(opts.seed ?? Math.floor(Math.random()*4294967296)),practice:!!opts.practice};
     // Scheduled reinforcements only join while their summoner is standing.
     if(opts.summons)b.summons=opts.summons.map(({turn,units})=>({turn,units:units.map(f=>fresh(f,"foe"))}));
     for(const f of [...party,...foes,...b.bench])encounters.set(f,b);

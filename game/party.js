@@ -128,15 +128,9 @@
   const form = (record) => (record.species === "Furfrou" && record.kalosTrim && (!window.Game?.player || Player.gameTime(Game.player).day-record.kalosTrim.day<5) ? record.kalosTrim.form || "" : ["Deerling","Sawsbuck"].includes(record.species)&&["summer","autumn","winter"].includes(record.seasonForm)?record.seasonForm:["Shellos","Gastrodon"].includes(record.species)&&record.eastSea?"east":record.species === "Arceus" && record.arceusType ? record.arceusType.toLowerCase() : record.cloak && record.cloak !== "plant" ? record.cloak
     : record.species === "Unown" && record.unown ? record.unown
     : record.species === "Alcremie" && record.alcremie && record.alcremie !== "vanilla-cream-strawberry-sweet" ? record.alcremie : "");
-  // Alcremie's cream, as Sword and Shield decide it when Milcery spins:
-  // which way, for how long, and the time of day (a long spin the other way
-  // from 7pm to 8pm, the Rainbow Swirl).
-  function alcremieCream(clockwise, long, hour) {
-    const night = hour >= 20 || hour < 4;
-    if (!clockwise && long && hour === 19) return "rainbow-swirl";
-    if (night) return clockwise ? (long ? "lemon-cream" : "matcha-cream") : (long ? "mint-cream" : "salted-cream");
-    return clockwise ? (long ? "caramel-swirl" : "vanilla-cream") : (long ? "ruby-swirl" : "ruby-cream");
-  }
+  // Every cream is selectable when Milcery uses a Sweet.
+  const ALCREMIE_CREAMS = ["vanilla-cream", "ruby-cream", "matcha-cream", "mint-cream",
+    "lemon-cream", "salted-cream", "ruby-swirl", "caramel-swirl", "rainbow-swirl"];
   const types = record => record.species === "Arceus" && window.Battle ? [Battle.PLATE_TYPES[record.item] || "Normal"] : window.DEX[record.species].types.slice();
   const displayName = (record) => record.nickname || speciesName(record.species);
   const isFainted = (record) => record.hp <= 0;
@@ -354,7 +348,7 @@
     return where || when ? "\nMet" + where + when + "." : "";
   }
   window.Party = { SHINY_ODDS, metMemo, syncMask,
-    CLOAKS, STAT_KEYS, types, create, maxPp, trainedIvs, stats, maxHp, speciesName, displayName, form, alcremieCream, teraType, isFainted, isEgg, canFight, displayNameOrEgg, toBattleSet, friendshipOpts, adjustFriendship,
+    CLOAKS, STAT_KEYS, types, create, maxPp, trainedIvs, stats, maxHp, speciesName, displayName, form, ALCREMIE_CREAMS, teraType, isFainted, isEgg, canFight, displayNameOrEgg, toBattleSet, friendshipOpts, adjustFriendship,
     syncFromBattle, caught, heal, teachMove, canLearnMachine, knowsMove, movesLearnedAt, expProgress
   };
 })();

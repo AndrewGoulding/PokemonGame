@@ -1,7 +1,7 @@
 // HeartGold's Pokégear (src/application/pokegear), drawn in FireRed's look:
 // FireRed's font and window frames at 240x160, its cards along the top (the
 // Phone; the Map, once Cherrygrove's Guide Gent has shown you round; the
-// Radio, once you've its card from the Radio Tower), the day and time at the
+// Radio, once you've its card from the Radio Tower), the event day at the
 // top right. The phone's people, their calls and the radio's shows are HGSS's
 // (window.JOHTO_PHONE, tools/build-johto-phone.js).
 //
@@ -38,8 +38,7 @@
 //   gameClear() (Johto's League won), frame() (the Option screen's FRAME), baobaCall(script)
 //   (Baoba calling: the Safari Zone's side of it; his words, or null for the script's).
 //
-// There's no real-time clock: the time and the day are the step clock's
-// (Player.gameTime: 100 steps an hour), and calls come by steps walked.
+// Calls and repeat rewards advance with steps. All broadcasts are available together.
 //
 // What you've got lives in player.flags.johto (HGSS's flags), as `phone`
 // (the numbers you have, as RegisterGearNumber gives them) and `gear`
@@ -86,7 +85,6 @@
   const KANTO_LEADERS = { BROCK: "PewterCity_Gym_EventScript_Brock", MISTY: "CeruleanCity_Gym_EventScript_Misty", LT__SURGE: "VermilionCity_Gym_EventScript_LtSurge",
     ERIKA: "CeladonCity_Gym_EventScript_Erika", SABRINA: "SaffronCity_Gym_EventScript_Sabrina", BLAINE: "CinnabarIsland_Gym_EventScript_Blaine" };
   const DOJO = "SaffronCity_Dojo", DOJO_MAX = 5;
-  const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   // HGSS's Gen 4 Berries (ITEM_CHERI_BERRY on: a gift "berry" is one of the ten) and
   // Balls (ITEM_POKE_BALL's gift: an Ultra, Great or Poké Ball).
   const BERRIES = ["cheri-berry", "chesto-berry", "pecha-berry", "rawst-berry", "aspear-berry", "leppa-berry", "oran-berry", "persim-berry", "lum-berry", "sitrus-berry"];
@@ -129,15 +127,13 @@
       return sec ? { sec, name: (JT && JT.names[sec]) || (KT && KT.names && KT.names[sec]) || "" } : { sec: null, name: "" };
     }
     const inJohto = () => (window.WORLD_MAPS[env.map()] || {}).region === "johto";
-    // The step clock (Player.gameTime), and HGSS's times of day for calls:
-    // morning 4-10, day 10-20, night 20-4.
+    // Reward refreshes are independent of the selected Johto event schedule.
     function clock() {
       if (window.Player && window.Player.gameTime) return window.Player.gameTime(env.player());
-      const steps = env.player().clockSteps != null ? env.player().clockSteps : 1000, day = Math.floor(steps / 2400), hour = Math.floor((steps % 2400) / 100);
-      return { steps, day, weekday: (day + 1) % 7, hour, minute: Math.floor((steps % 100) * 0.6), timeOfDay: hour >= 4 && hour < 10 ? "morning" : hour >= 10 && hour < 20 ? "day" : "night", today: "day" + day };
+      const steps = env.player().clockSteps != null ? env.player().clockSteps : 1000, day = Math.floor(steps / 2400);
+      return { steps, day, weekday: (day + 1) % 7, today: "day" + day };
     }
-    const timeOfDay = () => ({ morning: 0, day: 1, night: 2 })[clock().timeOfDay];
-    const weekday = () => clock().weekday;
+    const weekday = () => state().schedule ?? clock().weekday;
     const takeover = () => { const v = +J().getVar("VAR_SCENE_ROCKET_TAKEOVER"); return v >= 2 && v <= 4; };
     const afterRadioTower = () => J().flag("FLAG_BEAT_RADIO_TOWER_ROCKETS");
     const isHere = (c) => !!c.map && hgssMap(env.map()) === c.map;
@@ -150,13 +146,13 @@
       const party = data && data.party.length ? data.party : null;
       return { 0: env.player().name, 1: c.name, 2: section(env.map()).name, 3: c.where, 10: party ? party[rnd(party.length)].species : "Rattata", 11: wildThere(c) };
     }
-    // (getRandomEncounterSlot: a Fisherman's from the water, anyone else's from the grass, by the time of day.)
+    // Pick from the full encounter pool for this contact.
     function wildThere(c) {
       const m = window.WORLD_MAPS[mapOfConst(c.map)];
       const t = m && (c.trainerClass === "FISHERMAN" && m.water ? m.water : m.wild);
       if (!t || !t.slots || !t.slots.length) return "Rattata";
-      const s = t.slots[rnd(t.slots.length)], tod = timeOfDay();
-      return (tod === 2 && s.night) || (tod === 0 && s.morning) || s.species;
+      const s = t.slots[rnd(t.slots.length)], pool = [s.species, s.morning, s.night].filter(Boolean);
+      return pool[rnd(pool.length)];
     }
     const fill = (pages, b) => (pages || []).map((p) => p.replace(/\{BUF(\d+)\}/g, (m, n) => (b[n] != null ? b[n] : "")));
     const girl = () => (env.isGirl() ? 1 : 0);
@@ -180,7 +176,7 @@
       if (!def) return [];
       const b = buffers(i);
       sideEffect(i, def, b);
-      const greet = c.greet != null ? P().greetings[c.greet][timeOfDay() * 2 + (incoming ? 6 : 0) + girl()] : [];
+      const greet = c.greet != null ? P().greetings[c.greet][2 + (incoming ? 6 : 0) + girl()] : [];
       let msg = def[girl()];
       if (handler === 2) { const r = rnd(11); msg = def[0] === def[1] ? def[0] + r : girl() ? def[1] + 2 * r + 1 : def[0] + 2 * r; }
       return fill(greet, b).concat(fill(c.msgs[msg], b));
@@ -197,10 +193,10 @@
         last = h;
         let ok;
         if (type === G.FIGHT_POST_ROCKETS) ok = !g.seeking[i] && !g.gifts[i] && (afterRadioTower() || handler !== 0 || P().scripts[script][2] !== S_REMATCH) && roll(chance);
-        else if (type === G.POST_ROCKET_WEEK_TIME) ok = afterRadioTower() && weekday() === c.day && timeOfDay() === c.time && roll(chance);
+        else if (type === G.POST_ROCKET_WEEK_TIME) ok = afterRadioTower() && roll(chance);
         else if (type === G.FIGHT_POST_ROCKETS_NOT_CONTEST) ok = afterRadioTower() && !!g.seeking[i] && roll(chance);
         else if (type === G.GIFT_NOT_CONTEST) ok = !!g.gifts[i] && roll(chance);
-        else if (type === G.BUG_CONTEST_DAYS) ok = [2, 4, 6].includes(weekday()) && roll(chance);
+        else if (type === G.BUG_CONTEST_DAYS) ok = roll(chance);
         else if (type === G.DURING_ROCKETS) ok = takeover() && roll(chance);
         else ok = roll(chance);
         if (ok) return scripted(i, script, incoming, handler);
@@ -226,7 +222,7 @@
     // game has: no Pokédex ratings, PC Box names or Kurt's Balls by phone).
     function whatTheySay(i, incoming, script) {
       if (Array.isArray(script)) return script;   // (a story call's own words: navStoryCall)
-      const c = P().contacts[i], tod = timeOfDay(), local = !incoming && isHere(c);
+      const c = P().contacts[i], tod = 1, local = !incoming && isHere(c);
       switch (c.type) {
         case T.GENERIC: return script != null ? scripted(i, script, incoming, 0) : generic(i, incoming);
         case T.ELM: return elm(incoming, script);
@@ -272,7 +268,7 @@
 
     // A Gym Leader (GearPhoneCall_GymLeader_Outgoing): at the Dojo, they're
     // right here; until you've all sixteen Badges, not yet; waiting for you
-    // already; not their day and time (the phone book's), not now; else a
+    // already, or ready to arrange a
     // rematch? Yes, and they'll be at the Fighting Dojo (unless five are
     // already). Calling you: hello, then they're waiting, or their chatter.
     function leaderCall(i, incoming) {
@@ -283,7 +279,6 @@
         await talk(said(i, 2));
         if (env.badges().all < 16) return talk(said(i, 3));
         if (g.seeking[i]) return talk(said(i, 9));
-        if (weekday() !== c.day || timeOfDay() !== c.time) return talk(said(i, 4));
         if (!(await ask(said(i, 5)))) return talk(said(i, 7));
         if (Object.keys(P().leaders).filter((k) => g.seeking[k]).length >= DOJO_MAX) return talk(said(i, 8));
         g.seeking[i] = true;
@@ -332,7 +327,7 @@
       s.fill(0, 0, W, H, L.base);
       for (let y = 18; y < H; y += 8) s.fill(0, y, W, 1, L.light);
       s.fill(0, 0, W, 17, L.dark);
-      // The cards you have, the one you're on lit; the day and time.
+      // Show the selected Johto schedule next to the cards.
       let x = 4;
       for (const n of cards()) {
         const on = n === ui.card && ui.call == null, w = s.textWidth(CARDS[n]) + 12;
@@ -340,7 +335,7 @@
         s.text(CARDS[n], x + 6, 2, on ? DARK : WHITE, on ? LIGHT : L.dark);
         x += w + 3;
       }
-      const t = clock(), time = DAYS[t.weekday] + " " + t.hour + ":" + String(t.minute).padStart(2, "0");
+      const time = DAYS[weekday()];
       s.text(time, W - 6 - s.textWidth(time), 2, WHITE, L.dark);
       // The card's window (your frame), and the message box under it.
       s.frame(frame, fp, 1, 3, 28, 10);
@@ -405,7 +400,7 @@
     function help() {
       if (ui.call != null) return "";
       if (ui.card === 0) return list().length ? "Whom do you want to call?" : "No phone numbers are registered.";
-      if (ui.card === 1) return "Press A to look at the Town Map.";
+      if (ui.card === 1) return "A: Map    Up/Down: Event day";
       return radio.station ? "" : radioStations().length ? "Choose a station to listen to." : "There's no signal here...";
     }
     const arrow = (s, ax, ay, up) => { for (let r = 0; r < 4; r++) s.fill(ax + r, ay + (up ? 3 - r : r), 7 - 2 * r, 1, DARK); };
@@ -485,7 +480,7 @@
       });
       ui.cursor = Math.max(0, Math.min(ui.cursor, st.length));
       st.concat(["off"]).forEach((k, i) => {
-        const y = 44 + 12 * i, name = k === "off" ? "Turn off" : SHOWS[k].title();
+        const y = 42 + 10 * i, name = k === "off" ? "Turn off" : SHOWS[k].title();
         s.text(name, 22, y, DARK, LIGHT, "small");
         if (ui.cursor === i) s.text("▶", 12, y - 1, DARK, LIGHT, "small");
       });
@@ -612,8 +607,7 @@
       if (!inGroup.length) return null;
       const g = state(), done = g.called[group] || (g.called[group] = []);
       if (inGroup.every((i) => done.includes(i))) done.length = 0;
-      const h = clock().hour;
-      const can = inGroup.filter((i) => !isHere(P().contacts[i]) && !done.includes(i) && !(P().contacts[i].type === T.BUENA && (h % 3 === 2 || takeover())));
+      const can = inGroup.filter((i) => !isHere(P().contacts[i]) && !done.includes(i) && !(P().contacts[i].type === T.BUENA && takeover()));
       if (!can.length) return null;
       const who = can[rnd(can.length)];
       done.push(who);
@@ -636,7 +630,6 @@
     function rematch(i) {
       const c = P() && P().contacts[i];
       if (!c || !state().seeking[i]) return 0;
-      if (i === KENJI && timeOfDay() !== 1) return 0;
       const set = P().rematch[c.trainer];
       if (!set) return 0;
       let n = set.length - 1;
@@ -728,7 +721,7 @@
           if (card) J().setFlag("FLAG_DAILY_HEARD_BUENAS_PASSWORD", true);
           return R().buena[2].concat(fill(card ? R().buena[4] : R().buena[5], { 0: password() }), R().buena[3]);
         } },
-      // (The Variety Channel's other hours: the Search Party and the Silver Drama, just their openings here.)
+      // (Variety shows: the Search Party and the Silver Drama, just their openings here.)
       search: { title: () => R().search[0], host: () => R().search[1], song: () => null, lines: () => R().search[2] },
       drama: { title: () => R().drama[0], host: () => R().drama[1], song: () => null, lines: () => R().drama[2] },
       rocket: { title: () => R().rocket[0], host: () => R().rocket[1], song: () => "gs_senkyo_r", lines: () => R().rocket[2] },
@@ -749,10 +742,6 @@
       return g.password.set;
     }
     const password = () => R().passwords[passwordSet()];
-    // (The Variety Channel, RadioShow_TranslateStationID's station 3: the hour
-    // as the step clock has it, by threes: the Search Party, the Silver Drama,
-    // then Buena's Password, on air at 2, 5, 8, 11 ... as HGSS has it.)
-    const variety = () => ["search", "drama", "buena"][clock().hour % 3];
     // Pokémon Talk (RadioShow_PokemonTalk): five places in the region with
     // wild Pokémon, one of the Pokémon there (one you haven't caught, mostly),
     // and Mary's two phrases about it.
@@ -782,7 +771,7 @@
       if (!inJohto()) return ["music", "talk", "flute"];
       if (c && R().mahogany.includes(c) && !J().flag("FLAG_ROCKET_HIDEOUT_CLEARED")) return ["signal"];
       if (takeover()) return ["rocket"];
-      return ["music", "talk", variety()];
+      return ["music", "talk", "search", "drama", "buena"];
     }
     function tune(k) {
       clearInterval(radio.timer);
@@ -831,9 +820,9 @@
     const syncDeliveryman = () => { const hide = !momState().queue.length; if (J().flag("FLAG_HIDE_MOM_GIFT_DELIVERYMAN") !== hide) J().setFlag("FLAG_HIDE_MOM_GIFT_DELIVERYMAN", hide); };
     // The deliveryman (scr_seq_0144_002): good morning, day or evening (ScrCmd_379), a package from your mom.
     async function deliveryman() {
-      const D = P().mom.delivery, b = { 0: env.player().name }, m = momState(), h = clock().hour;
+      const D = P().mom.delivery, b = { 0: env.player().name }, m = momState();
       if (!m.queue.length) { await env.say(fill(D[30], b)); return; }
-      await env.say(fill(D[h >= 4 && h < 10 ? 27 : h >= 10 && h < 17 ? 28 : 29], b));
+      await env.say(fill(D[28], b));
       const [item, n] = m.queue.shift();
       await env.giveItem(item, n);
       trigger(12, false);
@@ -851,7 +840,7 @@
     // Once Johto's League is won (FLAG_GAME_CLEAR), each Gym Leader this game
     // has gives you their number in their own Gym (HGSS has them give it in
     // places of their own, after the League: their words from there, where
-    // they're their own). Called on their day and time, they'll battle you at
+    // they're their own). Once called, they'll battle you at
     // Saffron's Fighting Dojo (scr_seq_T11R0101): they're there, and battle
     // with their rematch team (TRAINER_LEADER_*_2), until you've won.
     const leaderOf = (person, map) => {
@@ -868,11 +857,11 @@
     // jingle and their number; when to call, by the phone book.)
     function leaderWords(i) {
       const c = P().contacts[i], n = P().leaders[i].number || {}, nm = c.name, own = (p) => !!p && p[0] && p[0].startsWith(nm + ":");
-      const when = [nm + ": Give me a call on " + WEEKDAYS[c.day] + "\n" + ["mornings", "afternoons", "nights"][c.time] + " for a battle!"];
+      const when = [nm + ": Call me anytime for a battle!"];
       const asks = n.ask || [], k = asks.map((p) => /number/i.test(p)).lastIndexOf(true);
       const ask = own(asks) && k >= 0 ? [k === 0 ? asks[0] : nm + ": " + asks[k]] : [nm + ": Do you want to exchange\nphone numbers?"];
       const yesReg = (n.yes || []).some((p) => /registered/.test(p));
-      return { ask, yes: yesReg ? n.yes : n.after || [], after: yesReg && own(n.after) ? n.after : when, no: own(n.no) ? n.no : [nm + ": Oh, that's too bad..."] };
+      return { ask, yes: yesReg ? n.yes : n.after || [], after: when, no: own(n.no) ? n.no : [nm + ": Oh, that's too bad..."] };
     }
     async function leaderNumber(i) {
       const w = leaderWords(i), b = buffers(i), q = fill(w.ask, b);
@@ -1338,7 +1327,6 @@
       if (ui.card === 2) ui.cursor = Math.max(0, radioStations().indexOf(radio.station));
       showCanvas(true);
       env.sfx("se_win_open");
-      const clock = setInterval(paint, 15000);
       try {
         for (;;) {
           if (ui.card !== 2 || !radio.station) ui.msg = null;
@@ -1350,6 +1338,11 @@
               const to = C[(at + (k === "left" ? C.length - 1 : 1)) % C.length];
               if (to !== ui.card) { ui.card = to; ui.cursor = ui.card === 2 ? Math.max(0, radioStations().indexOf(radio.station)) : 0; ui.top = 0; env.sfx("se_select"); return "redraw"; }
               return undefined;
+            }
+            if (ui.card === 1 && (k === "up" || k === "down")) {
+              state().schedule = (weekday() + (k === "up" ? 6 : 1)) % 7;
+              env.sfx("se_select");
+              return "redraw";
             }
             const n = ui.card === 0 ? list().length : ui.card === 2 ? radioStations().length + (radioStations().length ? 1 : 0) : 0;
             if ((k === "up" || k === "down") && n) {
@@ -1370,7 +1363,6 @@
           else if (act === "tune") { env.sfx("se_select"); const st = radioStations(); tune(ui.cursor < st.length ? st[ui.cursor] : null); }
         }
       } finally {
-        clearInterval(clock);
         open.last = ui.card;
         ui = null;
         showCanvas(false);
@@ -1378,7 +1370,7 @@
     }
 
     return { has, open, call, registerCard, rematch, rematchFor, rematchIntroOf, setTrigger: trigger, step, ring, wantsNumber, beatTrainer, talkTrainer, encounterRate,
-      registered, contactOf, radioOn, storyCall: (pages) => navStoryCall(pages), timeOfDay, passwordSet, savePrize, momHome, talkPerson, visible, deliveryman, radioStations,
+      registered, contactOf, radioOn, storyCall: (pages) => navStoryCall(pages), passwordSet, savePrize, momHome, talkPerson, visible, deliveryman, radioStations,
       // (For tests: a call due on the next step; what someone says on a call.)
       callDue: () => { walked = CALL_STEPS; }, callLines: (i, incoming) => whatTheySay(i, !!incoming, null) };
   }

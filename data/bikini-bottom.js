@@ -98,7 +98,7 @@ window.BikiniBottom = (() => {
         oval(a*16,b*16+2,7,4,"#dbad66");
         oval(a*16,b*16+1,5,2,"#ffe6b6");
         if(r.shinySpots&(1<<i))return;
-        const u=a*16,v=b*16-3+Math.round(Math.sin(Date.now()/240+i)*2);
+        const u=a*16,v=b*16-3+Math.round(Math.sin(performance.now()/240+i)*2);
         for(let j=0;j<5;j++){
           const t=j*Math.PI*2/5-Math.PI/2;
           oval(u+4*Math.cos(t),v+4*Math.sin(t),2.8,2.8,"#ec395f");
@@ -122,7 +122,7 @@ window.BikiniBottom = (() => {
         oval(u,v,27,26,"#fff98955");oval(u,v,10,9,"#ffe46e");oval(u,v,6,6,"#fffde6");
       }
     }
-    const tick=Math.floor(Date.now()/85);
+    const tick=Math.floor(performance.now()/85);
     for(let i=0;i<(map==="RealmHub"?4:36);i++){
       const h=map==="RealmHub"?36:352;
       const a=(map==="RealmHub"?px-8+i*5:(i*107)%592)+Math.round(2*Math.sin(tick/6+i));

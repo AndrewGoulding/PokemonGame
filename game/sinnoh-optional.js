@@ -6,7 +6,7 @@
  function give(p,item,n=1){const before=Player.itemCount(p,item);Player.addItem(p,item,n);if(Player.itemCount(p,item)===before+n)return true;if(Player.itemCount(p,item)>before)Player.removeItem(p,item,Player.itemCount(p,item)-before);return false;}
  function pickup(p,key){const s=state(p),a=data().items[key];if(!a||s.items[key])return false;if(!give(p,a.item))return false;s.items[key]=true;return true;}
  function restaurant(p){const s=state(p);if(s.restaurant?.day!==day(p)){const a=Array.from({length:data().restaurant.pairs.length},(_,i)=>i);let n=seed(p,17);for(let i=a.length-1;i>0;i--){n=(Math.imul(n,1664525)+1013904223)>>>0;const j=n%(i+1);[a[i],a[j]]=[a[j],a[i]];}s.restaurant={day:day(p),pairs:a.slice(0,5),won:[]};}return s.restaurant;}
- const restaurantOpen=p=>{const h=Player.gameTime(p).hour;return h>=9&&h<23;};
+ const restaurantOpen=()=>true;
  function maids(p){const s=state(p);if(s.maids?.day!==day(p))s.maids={day:day(p),target:5+seed(p,29)%5,boss:seed(p,30)%2,stage:0,turns:0,active:false,done:false};return s.maids;}
  function beginMaids(p){const m=maids(p);if(m.done||m.inBattle)return false;m.active=true;return true;}
  function maidResult(p,result,turns){const m=maids(p);if(!m.active||!m.inBattle)return null;delete m.inBattle;if(result!=='won'){m.done=true;m.active=false;return{lost:true};}if(m.stage<5)m.turns+=Math.max(1,Math.floor(turns||1));m.stage++;if(m.stage===5&&m.turns!==m.target){m.done=true;m.active=false;return{failed:true,target:m.target,turns:m.turns};}if(m.stage>=6){m.done=true;m.active=false;state(p).maidWins=(state(p).maidWins||0)+1;return{complete:true};}return{stage:m.stage,boss:m.stage===5};}

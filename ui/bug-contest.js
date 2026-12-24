@@ -114,7 +114,7 @@
     const P = () => env.player();
     const state = () => P().flags.bugContest || null;
     const random = () => (env.random ? env.random() : Math.random());
-    const now = () => (env.now ? env.now() : Date.now());
+    const now = () => (env.now ? env.now() : Player.playedMs(P()));
     const here = (map) => !!state() && map === PARK;
     const set = () => { const s = state(); return s ? encounterSet(s.national, s.day) : []; };
     function msLeft() {

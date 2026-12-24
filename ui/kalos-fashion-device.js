@@ -16,10 +16,10 @@
     const wardrobeActions=el(root,'div');wardrobeActions.className='fashion-actions';wardrobeActions.style.maxHeight='85px';wardrobeActions.style.overflow='auto';
     const footer=el(root,'footer','Arrows navigate · A select · B / Esc close · Previewing never spends money or changes your outfit.');
     let line=F.collection(p),category='hat',view=shop?'today':'owned',selected=null,basket=[],coupon=false,preview=null,previewToken=0,done,closing=false;
-    const collectionLabels={male:'Calem collection',female:'Serena collection'},dayNames=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const collectionLabels={male:'Calem collection',female:'Serena collection'};
     const image=new Image();image.loaded=new Promise(r=>{image.onload=image.onerror=r;});image.src='assets/sprites/trainers/front/player_character.png';
     const save=()=>{if(window.Save?.write)Save.write(p);};
-    function describe(a){if(!a)return '';const locations=a.shops.map(s=>F.shopName(s.city)+' · '+s.days.map(d=>dayNames[d]).join('/')).join('\n');return a.name+' · '+a.color+'\n'+(a.tag?('Tag: '+a.tag+'\n'):'')+(a.price!=null?'Price: ¥'+a.price.toLocaleString():a.default?'Starting wardrobe':a.gift)+'\n'+locations;}
+    function describe(a){if(!a)return '';const locations=a.shops.map(s=>F.shopName(s.city)).join('\n');return a.name+' · '+a.color+'\n'+(a.tag?('Tag: '+a.tag+'\n'):'')+(a.price!=null?'Price: ¥'+a.price.toLocaleString():a.default?'Starting wardrobe':a.gift)+'\n'+locations;}
     async function draw() {
       const token=++previewToken;await image.loaded;if(token!==previewToken||closing)return;
       const a=preview||KalosActivities.state(p).appearance,proxy={...p,flags:{...p.flags,kalos:{...p.flags.kalos,activities:{...KalosActivities.state(p),appearance:a}}}},img=CharacterStyle.render(image,proxy),g=canvas.getContext('2d');g.clearRect(0,0,64,64);g.imageSmoothingEnabled=false;if(img.naturalWidth)g.drawImage(img,0,0,64,64);
@@ -42,11 +42,11 @@
     function refresh() {
       const active=document.activeElement,focusKey=active?.dataset?.item||active?.dataset?.category||active?.dataset?.collection,focusText=active?.textContent;
       collections.replaceChildren();for(const sex of ['male','female']){const b=button(collections,collectionLabels[sex],()=>{line=sex;if(category==='dress'&&sex==='male')category='hat';selected=null;preview=null;refresh();});b.dataset.collection=sex;b.setAttribute('aria-pressed',String(line===sex));}
-      filters.replaceChildren();const modes=shop?{today:'Today’s stock',all:'Full catalogue',owned:'Owned'}:{owned:'Owned',all:'Full catalogue'};
+      filters.replaceChildren();const modes=shop?{today:'Shop stock',all:'Full catalogue',owned:'Owned'}:{owned:'Owned',all:'Full catalogue'};
       for(const [key,label]of Object.entries(modes)){const b=button(filters,label,()=>{view=key;selected=null;preview=null;refresh();});b.setAttribute('aria-pressed',String(view===key));}
       if(!shop)button(filters,'Wear collection defaults',()=>{F.selectCollection(p,line);F.reset(p);preview=null;save();refresh();});
       categories.replaceChildren();for(const [key,label]of Object.entries(F.categories)){if(key==='dress'&&line==='male')continue;const b=button(categories,label,()=>{category=key;selected=null;preview=null;refresh();});b.dataset.category=key;b.setAttribute('aria-pressed',String(category===key));}
-      list.replaceChildren();const catalogue=shop&&view!=='owned'?(window.TeamFashion?.vendor(city)?TeamFashion.items.filter(a=>a.faction===TeamFashion.vendor(city).faction):F.items()):F.allItems();const candidates=catalogue.filter(a=>a.collection===line&&a.category===category&&(view!=='owned'||F.owned(p,a.id))&&(view!=='today'||a.shops.some(s=>s.city===city&&s.days.includes(Player.gameTime(p).weekday))));
+      list.replaceChildren();const catalogue=shop&&view!=='owned'?(window.TeamFashion?.vendor(city)?TeamFashion.items.filter(a=>a.faction===TeamFashion.vendor(city).faction):F.items()):F.allItems();const candidates=catalogue.filter(a=>a.collection===line&&a.category===category&&(view!=='owned'||F.owned(p,a.id))&&(view!=='today'||a.shops.some(s=>s.city===city)));
       for(const a of candidates){const b=button(list,'',()=>{selected=a.id;preview=F.preview(p,a.id);status.textContent='Preview · '+a.name+' · '+a.color;refreshActions();draw();});b.dataset.item=a.id;b.setAttribute('aria-pressed',String(selected===a.id));const swatch=el(b,'span');swatch.className='fashion-swatch';swatch.style.background='rgb('+KalosFashionArt.colors[a.color].join(',')+')';el(b,'span',a.name+'\n'+a.color+' · '+(F.owned(p,a.id)?'Owned':a.price!=null?'¥'+a.price.toLocaleString():'Gift/default'));}
       if(!candidates.length)el(list,'p','No pieces in this selection.');
       wardrobeActions.replaceChildren();

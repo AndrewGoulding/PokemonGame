@@ -2952,7 +2952,7 @@
       const result = window.Catching.attempt(
         { species: target.baseSpecies, level: target.level, hp: target.hp, maxhp: target.maxhp, status: target.status, types: target.types, gender: target.gender },
         ball,
-        { turn: this.turn, night: !!ctx.night, caughtBefore: !!(ctx.caughtBefore && ctx.caughtBefore(target.baseSpecies)),
+        { turn: this.turn, caughtBefore: !!(ctx.caughtBefore && ctx.caughtBefore(target.baseSpecies)),
           fishing: !!ctx.fishing, rateMultiplier: ctx.rateMultiplier || 1, user: { species: mon.baseSpecies, level: mon.level, gender: mon.gender } },
         () => this.random());
       this.add("-ball", mon.side.id, ball, target, result.shakes, result.caught ? "caught" : "");

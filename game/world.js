@@ -331,20 +331,18 @@
     if (!s || !s.species) return rng ? null : [];
     // A slot where LeafGreen differs from FireRed (or, in Johto, SoulSilver from
     // HeartGold): either version's Pokémon, as likely as each other.
-    // (Johto's slots that HGSS fills by the time of day: any of its morning's,
+    // (Johto and Sinnoh slots filled by the time of day: any of its morning's,
     // day's and night's Pokémon, this game having no clock for encounters.)
     const alt = s.alt && rng && rng() < 0.5;
     const pool = alt ? [s.alt, s.altMorning, s.altNight] : [s.species, s.morning, s.night];
     if (!rng && s.alt) pool.push(s.alt, s.altMorning, s.altNight);
     const kinds = [...new Set(pool.filter(Boolean))];
-    const time = m.region === "sinnoh" && window.Player ? Player.gameTime().timeOfDay : null;
-    const timed = (time === "morning" ? s.morning : time === "night" ? s.night : s.species) || s.species;
-    const pick = time ? timed : rng && kinds.length > 1 ? kinds[Math.floor(rng() * kinds.length)] : kinds[0];
+    const pick = rng && kinds.length > 1 ? kinds[Math.floor(rng() * kinds.length)] : kinds[0];
     if (m.region === "sinnoh" && window.Game?.player && (!water || t.slots.length === 12)) {
       const special = window.SinnohOptional?.dualSlot(Game.player,m.name,slot) || window.SinnohServices?.swarmFor(Game.player,m.name,slot);
       if (special) return rng ? special : [special];
     }
-    return rng ? pick : time ? [timed] : kinds;
+    return rng ? pick : kinds;
   }
 
   // Fishing (FireRed's ChooseWildMonIndex_Fishing): the Old Rod's slots 0-1

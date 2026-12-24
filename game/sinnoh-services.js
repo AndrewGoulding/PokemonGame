@@ -10,10 +10,10 @@
  function ribbonName(id){if(id==='champ-sinnoh')return'Sinnoh Champion';const m=/^(hoenn|super)-(\w+)-(\d)$/.exec(id);if(m)return(m[1]==='hoenn'?'Hoenn ':'Super Contest ')+m[2]+' '+['','Normal','Great','Ultra','Master'][+m[3]];return id.split('-').map(s=>s[0].toUpperCase()+s.slice(1)).join(' ');}
  function giveRibbon(m,id){if(m.egg)return false;if(!Array.isArray(m.ribbons))m.ribbons=[];if(m.ribbons.includes(id))return false;m.ribbons.push(id);return true;}
  function qualifies(p){return new Set(p.party.filter(m=>!m.egg).flatMap(listRibbons)).size>=10;}
- function julia(p,m){const s=state(p),id=data().dailyRibbons[Player.gameTime(p).weekday];if(!m||m.egg||s.juliaDay===day(p)||listRibbons(m).includes(id))return null;giveRibbon(m,id);s.juliaDay=day(p);return id;}
+ function julia(p,m,id=data().dailyRibbons[Player.gameTime(p).weekday]){const s=state(p);if(!data().dailyRibbons.includes(id)||!m||m.egg||s.juliaDay===day(p)||listRibbons(m).includes(id))return null;giveRibbon(m,id);s.juliaDay=day(p);return id;}
  function massage(p,m,rng=Math.random,spa=false){const s=state(p),key=spa?'spaDay':'massageDay';if(!m||m.egg||s[key]===day(p)||spa&&!s.membership)return null;const roll=rng(),boost=spa?(roll<.05?30:roll<.3?10:5):3;m.happiness=Math.min(255,(m.happiness||0)+boost);s[key]=day(p);let accessory=null;if(!spa){const box=s.accessories||(s.accessories={}),pool=data().accessories.filter(a=>(box[a.id]||0)<9);if(pool.length){accessory=pool[Math.floor(rng()*pool.length)];box[accessory.id]=(box[accessory.id]||0)+1;}}return{boost,accessory};}
  function migrate(p){const s=state(p);if(s.ribbonMigration)return;const old=(p.flags.hallOfFame||[]).filter(e=>e.region==='sinnoh').flatMap(e=>e.team||[]);for(const m of [...p.party,...p.boxes.flat()])if(m&&!m.egg&&old.some(r=>r.personality!=null&&r.personality===m.personality&&(r.ot?.id??p.trainerId)===(m.ot?.id??p.trainerId)))giveRibbon(m,'champ-sinnoh');s.ribbonMigration=true;}
  const coins=p=>Math.max(0,Math.min(50000,Math.floor(+peek(p).coins||0))),setCoins=(p,n)=>state(p).coins=Math.max(0,Math.min(50000,Math.floor(n)));
- const trainerActive=(p,id)=>!/^PT_TRAINER_(?:POLICEMAN|JOGGER)_/.test(id)||(/^PT_TRAINER_POLICEMAN_/.test(id)?Player.gameTime(p).timeOfDay==='night':Player.gameTime(p).timeOfDay==='morning');
+ const trainerActive=()=>true;
  window.SinnohServices={trainerActive,data,peek,state,day,currentSwarm,swarmFor,suffix,ticket,lottery,listRibbons,ribbonName,giveRibbon,qualifies,julia,massage,migrate,coins,setCoins};
 })();

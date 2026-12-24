@@ -530,8 +530,7 @@
     Random: () => (rng() * 0x10000) & 0xFFFF,
     Random2: () => (rng() * 0x10000) & 0xFFFF,
     RtcCalcLocalTime: () => {
-      const d = new Date();
-      Object.assign(E.gLocalTime, { days: 0, hours: d.getHours(), minutes: d.getMinutes(), seconds: d.getSeconds() });
+      Object.assign(E.gLocalTime, { days: 0, hours: 12, minutes: 0, seconds: 0 });
     },
     CB2_Overworld: function CB2_Overworld() {},
     GetNumberOfActiveOWEs: () => 0,

@@ -5256,13 +5256,10 @@ assert.deepStrictEqual(["hp", "atk", "def", "spa", "spd", "spe"].map((k) => DEX.
   assert.deepStrictEqual([d.sides.p1.active.species, d.sides.p2.active.species], ["Dialga-Origin", "Palkia-Origin"]);
 }
 
-// Alcremie's flavours: the cream from how Milcery spins and when, the Sweet
-// on top; every one of the 63 has its pictures and party icon.
+// All nine creams are available with every Sweet.
 {
-  assert.strictEqual(Party.alcremieCream(true, false, 12), "vanilla-cream");
-  assert.strictEqual(Party.alcremieCream(false, false, 12), "ruby-cream");
-  assert.strictEqual(Party.alcremieCream(false, true, 19), "rainbow-swirl");
-  assert.strictEqual(Party.alcremieCream(true, false, 22), "matcha-cream");
+  assert.strictEqual(new Set(Party.ALCREMIE_CREAMS).size, 9);
+  for (const cream of Party.ALCREMIE_CREAMS) assert(ALCREMIE_FORMS.includes(cream + "-strawberry-sweet"));
   const a = Party.create("Alcremie", 30);
   assert.strictEqual(Party.form(a), "", "plain Alcremie: vanilla cream, Strawberry Sweet");
   a.alcremie = "ruby-swirl-clover-sweet";
@@ -7484,14 +7481,12 @@ console.log("ok: Gen 9, " + GEN9 + " random battles finished (" + gen9Turns + " 
   assert.strictEqual(Catching.ballBonus("poke-ball", { target: tgt, fishing: true, user: { level: 99 } }), 1);
 }
 
-// The game's clock (Player.gameTime: no real-time clock): an hour each 100 steps, a day each 2,400,
-// a new game on a Monday at 10:00; day and night evolutions go by it; and Johto's encounters
-// that HGSS has by the time of day are any of their morning's, day's and night's.
+// Steps still refresh daily rewards. Encounter pools have no time restrictions.
 {
   const p = Player.create("RED", 0), t = Player.gameTime(p);
-  assert.deepStrictEqual([t.day, t.weekday, t.hour, t.timeOfDay], [0, 1, 10, "day"]);
+  assert.deepStrictEqual(t, { steps: 1000, day: 0, weekday: 1, today: "day0" });
   Player.advanceClock(p, 1400);
-  assert.deepStrictEqual([Player.gameTime(p).day, Player.gameTime(p).hour, Player.gameTime(p).timeOfDay], [1, 0, "night"]);
+  assert.strictEqual(Player.gameTime(p).day, 1);
   assert(Player.load(JSON.parse(Player.serialize(p))).player.clockSteps === 2400, "the clock's in the save");
   const slot = { species: "Pidgey", morning: "Ledyba", night: "Hoothoot", min: 2, max: 2 }, seen = new Set();
   for (let i = 0; i < 60; i++) seen.add(World.pickWild({ wild: { rate: 20, slots: Array(12).fill(slot) } }, Math.random).species);

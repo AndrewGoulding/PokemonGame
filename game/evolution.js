@@ -1,7 +1,7 @@
 // Evolution checks and evolving
 // Depends on: window.EVOLUTIONS, window.DEX, window.MOVES, window.Party
 //
-//   const evo = Evolution.find(record, { trigger: "level", party, time: "day" });
+//   const evo = Evolution.find(record, { trigger: "level", party });
 //   if (evo) Evolution.evolve(record, evo.into);
 //
 // Triggers: "level" (after levelling up), "item" (with ctx.item), "trade" and
@@ -15,21 +15,10 @@
   const FRIENDSHIP_TO_EVOLVE = 220;
   const LEVEL_METHODS = ["level", "friendship", "level-hold", "move", "shed"];
 
-  // Day and night as in X and Y: night is 8pm to 4am, by the game's clock
-  // (Player.gameTime: no real-time clock).
-  const clockHour = () => window.Player.gameTime().hour;
-  function timeOfDay(hour) {
-    const h = hour != null ? hour : clockHour();
-    return h >= 20 || h < 4 ? "night" : "day";
-  }
-
   function meetsConditions(record, e, ctx) {
     const party = ctx.party || [];
     if(e.beauty&&(record.contest?.beauty||0)<e.beauty)return false;
     if (e.gender && record.gender !== e.gender) return false;
-    // ("dusk": 5pm to 6pm, Ultra Sun and Moon's evening, Dusk Lycanroc's.)
-    if (e.time === "dusk") { if (ctx.time ? ctx.time !== "dusk" : clockHour() !== 17) return false; }
-    else if (e.time && (ctx.time || timeOfDay()) !== e.time) return false;
     if (e.stats) {
       const s = window.Party.stats(record);
       if (e.stats === "atk>def" && !(s.atk > s.def)) return false;
@@ -62,10 +51,10 @@
   }
 
   function methodMatches(record, e, ctx) {
+    if (e.level && record.level < e.level) return false;
     switch (ctx.trigger) {
       case "level":
         if (!LEVEL_METHODS.includes(e.method) || e.method === "shed") return false;
-        if (e.level && record.level < e.level) return false;
         if (e.method === "friendship" && record.happiness < FRIENDSHIP_TO_EVOLVE) return false;
         if (e.method === "level-hold" && record.item !== e.item) return false;
         if (e.method === "move" && !record.moves.some((m) => m.name === e.move)) return false;
@@ -85,7 +74,7 @@
     }
   }
 
-  // The evolution `record` can go through right now, or null.
+  // The first eligible evolution, most specific first.
   function find(record, ctx) {
     ctx = ctx || {};
     if (window.Party.isFainted(record) && ctx.trigger === "level") return null;
@@ -93,7 +82,7 @@
     if ((record.item === "everstone" || record.item === "eviolite") && ctx.trigger !== "item") return null;
     // Location-specific evolutions take priority over move and friendship rules.
     const specificity = (e) => (e.location ? 4 : 0) + (e.moveType ? 2 : 0) +
-      ["partySpecies", "partyType", "item", "move", "time", "stats", "natures"].filter((k) => e[k]).length;
+      ["partySpecies", "partyType", "item", "move", "stats", "natures"].filter((k) => e[k]).length;
     const options = (window.EVOLUTIONS[record.species] || []).concat(window.SinnohCompletion ? SinnohCompletion.evolutions(record,ctx) : []).concat(window.UnovaPost ? UnovaPost.evolutions(record,ctx) : [])
       .sort((a, b) => specificity(b) - specificity(a));
     return options.find((e) => methodMatches(record, e, ctx) && meetsConditions(record, e, ctx)) || null;
@@ -138,5 +127,5 @@
     return copy;
   }
 
-  window.Evolution = { FRIENDSHIP_TO_EVOLVE, timeOfDay, find, evolve, shedinja };
+  window.Evolution = { FRIENDSHIP_TO_EVOLVE, find, evolve, shedinja };
 })();

@@ -58,7 +58,7 @@
   const TYPES = ["Normal", "Fighting", "Flying", "Poison", "Ground", "Rock", "Bug", "Ghost", "Steel", "???", "Fire", "Water",
     "Grass", "Electric", "Psychic", "Ice", "Dragon", "Dark"];
   // The game's clock (Player.gameTime: it goes by steps, no real-time clock).
-  const gameTime = () => (window.Player && window.Player.gameTime ? window.Player.gameTime() : { day: 0, weekday: 1, hour: 10, today: "day0" });
+  const gameTime = () => (window.Player && window.Player.gameTime ? window.Player.gameTime() : { day: 0, weekday: 1, today: "day0" });
   // The Bug-Catching Contest (this game's rule): on offer once each time
   // you've beaten the Elite Four, not by the weekday. Where its scripts ask
   // the weekday (the park's gatehouses, the park, its std scripts: those that
@@ -69,8 +69,15 @@
   const CONTEST_ZONES = /^(R35R0201|R36R0201|D22R0101|BUG_CONTEST)$/, CONTEST_FLAG = "FLAG_DAILY_DID_BUG_CONTEST";
   const contestWeekday = (zone, cmds, i, s) => (CONTEST_ZONES.test(zone) && cmds.slice(i, i + 16).some((c) => c[0] === "Compare" && c[2] === 4)
     ? (s.f[CONTEST_FLAG] ? 1 : [2, 4, 6][(s.contestRound || 0) % 3]) : null);
-  // (HGSS's time of day, ScrCmd_379: morning from 4, day from 10, evening from 17, night from 20, late night from 0.)
-  const timeOfDay = () => { const h = gameTime().hour; return h < 4 ? 4 : h < 10 ? 0 : h < 17 ? 1 : h < 20 ? 2 : 3; };
+  // Imported scripts test a specific visiting hour immediately after ScrCmd_522.
+  // Match visiting events but never send the Gym Leader away from their Gym.
+  function visitValue(cmds, pc) {
+    const check = cmds[pc], action = cmds[pc + 2];
+    if (action?.[0] === "SetFlag" && /_GYM_/.test(action[1])) return -1;
+    return check?.[0] === "Compare" ? check[2] : 0;
+  }
+  // The nocturnal visitor uses the opposite visibility check to the other maps.
+  const visitPeriod = (cmds, pc) => cmds[pc + 2]?.[0] === "GoToIfEq" && cmds[pc]?.[2] === 0 ? 3 : 1;
   // A move by HGSS's name (MOVE_DOUBLE_EDGE): this game's (Double-Edge).
   const toID = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
   let moveIDs = null;
@@ -465,7 +472,7 @@
           case "CreateRoamer": if (env.createRoamer) env.createRoamer(+getVar(a[0])); break;
           case "TakeItemNoCheck": itemVars(a[0], a[1]); setVar("VAR_SPECIAL_RESULT", env.takeItem(getVar(a[0]), +getVar(a[1]) || 1) ? 1 : 0); break;
           case "GetPlayerGender": setVar(a[0], env.isGirl() ? 1 : 0); break;
-          case "GetWeekday": { const d = contestWeekday(zone, C, pc, state()); setVar(a[0], d != null ? d : gameTime().weekday); break; }
+          case "GetWeekday": { const d = contestWeekday(zone, C, pc, state()); setVar(a[0], d ?? state().gear?.schedule ?? gameTime().weekday); break; }
           case "PlayerOnBikeCheck": setVar(a[0], env.onBike() ? 1 : 0); break;
           case "PhotoAlbumIsFull": case "CheckDaycareEgg": setVar(a[0], 0); break;
           case "FollowerPokeIsEventTrigger": setVar(a[2], 0); break;
@@ -601,8 +608,8 @@
             break;
           case "MoveRelearnerGetResult": setVar(a[0], picked); break;
           // (The hour, for who's about: ScrCmd_522.)
-          case "ScrCmd_522": setVar(a[0], gameTime().hour); break;
-          case "ScrCmd_379": setVar(a[0], timeOfDay()); break;
+          case "ScrCmd_522": setVar(a[0], visitValue(C, pc)); break;
+          case "ScrCmd_379": setVar(a[0], visitPeriod(C, pc)); break;
           case "CountPCEmptySpace": setVar(a[0], env.pcSpace()); break;
           // (The pocket an item went in, by its name: BufferPocketName's.)
           case "GetItemPocket": setVar(a[1], env.itemPocket(getVar(a[0]))); break;
@@ -772,11 +779,12 @@
         else if (op === "SetVar") setVar(a[0], a[1]);
         else if (op === "CopyVar" || op === "SetOrCopyVar") setVar(a[0], getVar(a[1]));
         else if (op === "AddVar") setVar(a[0], (+getVar(a[0]) || 0) + (+getVar(a[1]) || 0));
-        else if (op === "GetWeekday") { const d = contestWeekday(zone, z.cmds, pc, state()); setVar(a[0], d != null ? d : gameTime().weekday); }
+        else if (op === "GetWeekday") { const d = contestWeekday(zone, z.cmds, pc, state()); setVar(a[0], d ?? state().gear?.schedule ?? gameTime().weekday); }
         else if (op === "IsBugContestantRegistered") setVar(a[1], env.bugContest && env.bugContest.registered(+getVar(a[0])) ? 1 : 0);
         else if (op === "CheckBadge") setVar(a[1], env.hasBadge(+getVar(a[0])) ? 1 : 0);
         else if (op === "GetGameVersion") setVar(a[0], DATA().version || 7);
-        else if (op === "ScrCmd_379") setVar(a[0], timeOfDay());
+        else if (op === "ScrCmd_379") setVar(a[0], visitPeriod(z.cmds, pc));
+        else if (op === "ScrCmd_522") setVar(a[0], visitValue(z.cmds, pc));
         // (One of the map's warps put elsewhere: Route 47's to the Embedded Tower, HeartGold's room.)
         else if (op === "MoveWarp") {
           const o = env.origin(zone) || { x: 0, y: 0 };

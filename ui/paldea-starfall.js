@@ -64,7 +64,7 @@ function create(env,{fight}){
   if(Object.values(CREWS).every(x=>wins.includes(x.label)))s().starfallAllClear=true;
   await save();
   await say('Cassiopeia: '+c.label+' Squad defeated! Starfall Street: '+wins.length+'/5 bases.');
-  if(s().starfallAllClear)await say('Cassiopeia: All five crews are defeated. Return to the academy courtyard at night!');
+  if(s().starfallAllClear)await say('Cassiopeia: All five crews are defeated. Return to the academy courtyard!');
  }
  async function finale(key){
   if(!s().starfallAllClear){await say('Cassiopeia: Defeat all five Team Star bases before the academy finale.');return;}

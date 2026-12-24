@@ -50,7 +50,7 @@
     default:return false;
    }return true;
   }
-  function visible(a){if(a.script==='bw:crustle')return!s().colress;if(a.script?.startsWith('bw:weekly-')){const species=a.script.endsWith('mandibuzz')?'Mandibuzz':'Braviary',t=Player.gameTime(p());return(species==='Mandibuzz'?s().version!=='white2'&&t.weekday===4:s().version==='white2'&&t.weekday===1)&&s().weeklyBirds?.[species]!==t.day;}return undefined;}
+  function visible(a){if(a.script==='bw:crustle')return!s().colress;if(a.script?.startsWith('bw:weekly-')){const species=a.script.endsWith('mandibuzz')?'Mandibuzz':'Braviary',t=Player.gameTime(p());return(species==='Mandibuzz'?s().version!=='white2':s().version==='white2')&&s().weeklyBirds?.[species]!==t.day;}return undefined;}
   function step(){const a=p().location,m=WORLD_MAPS[a.map],trigger=k=>({type:'trigger',map:a.map,trigger:{script:'bw:'+k}});if(!F.owns(a.map))return null;const newer=district(a.map)||['UnovaRoute4Gate','UnovaRoute4','UnovaRoute4Ruins','UnovaDesertEntrance','UnovaDesertResort','UnovaRelicCastle','UnovaRelicCastleB1'].includes(a.map);if(newer&&!s().burgh)return trigger('route4-locked');if((district(a.map)||a.map==='UnovaRoute4'&&a.y<=17)&&!s().colress)return trigger('colress-gate');if(a.map==='UnovaNimbasaGym'){if(!s().coasterDone)return trigger('elesa-locked');if(d().models.some((id,i)=>a.y<=28-i*10&&!p().flags[id]))return trigger('runway-stop');}if(a.map==='UnovaNimbasaCoaster'&&(a.y<=18&&!s().coasterRides?.[0]||a.y<=8&&!s().coasterRides?.[1]))return trigger('coaster-stop');const q=m?.unovaQuicksand;if(q&&a.x>=q.x&&a.x<q.x+q.w&&a.y>=q.y&&a.y<q.y+q.h&&(env.dashing?.()||Math.abs(a.x-q.cx)<1&&Math.abs(a.y-q.cy)<1))return trigger('quicksand');return null;}
   return{run,visible,step};
  }

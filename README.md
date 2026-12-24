@@ -656,7 +656,7 @@ this game's Area mode: Kanto, under the Pokémon list: every place with wild Pok
 there) with how many of its Pokémon you've caught, a brown crown once you've
 caught all its Grass Pokémon and a gold crown once you've caught them all, and A on one lists them FireRed-style under the titles Grass
 (and caves), Fishing and Surfing; Area mode: Johto and Area mode: Hoenn the same for their regions' places (Johto's
-by day and night, and Routes 26 to 28 and Mt. Silver in Kanto's, as HGSS's maps have them), each with its Town Map as its picture; each entry's category,
+combined encounter pools, and Routes 26 to 28 and Mt. Silver in Kanto's, as HGSS's maps have them), each with its Town Map as its picture; each entry's category,
 height and weight in feet and pounds, footprint, picture and description, with
 Up / Down to the next one and Start for its cry; and the Area / Size page:
 where it lives on the map of Kanto and how big it is next to you. Catching a
@@ -2122,7 +2122,7 @@ Iron Bash from Let's Go). `tools/fetch-gen7-sprites.js` brings their sprites
 from PokeAPI's repository (the same 96x96 pictures as the others: front,
 back, shiny, shiny back), and the party icons, evolutions (Ice Stone for
 Crabrawler and the Alolan Sandshrew and Vulpix, Thunder Stone for Charjabug,
-Lycanroc by day, night or at dusk, 5pm to 6pm), Egg Groups and machine
+Rockruff and Cosmoem with stones at Lv. 25 and 53 respectively), Egg Groups and machine
 compatibility (any generation's, for Gen 7's Pokémon) are built by the tools
 that build everyone else's. Gen 7's TMs are here (Brutal Swing,
 Smart Strike, ...: TM166 on, below). Metronome, a Gen 6 move here,
@@ -2219,7 +2219,7 @@ Amped or Low Key Toxtricity by its nature; Kubfu reads a scroll; Alcremie
 comes from any Sweet; Basculin (White-Striped) becomes Basculegion after
 taking 294 recoil damage in all, Hisuian Qwilfish becomes Overqwil after 20
 Barb Barrages (both counted on the Pokémon, across battles); Ursaring uses
-the Peat Block at night; Stantler becomes Wyrdeer at Lv. 30 (it can't learn
+the Peat Block; Stantler becomes Wyrdeer at Lv. 30 (it can't learn
 Psyshield Bash here). **Dynamax and Gigantamax**: with the Dynamax Band (a key item), START on
 the move menu Dynamaxes a Pokémon for three turns, once a battle: the
 picture grows, lit red; its HP goes up by its Dynamax Level (×1.5, and 5%
@@ -2414,8 +2414,7 @@ with berries, which stay on the tree until you pick them. Each stage lasts
 that berry's own time (Emerald's `stageDuration`: Cheri 3 hours a stage,
 Sitrus 6, Lum 12, Spelon 18, Liechi 24; berries since Emerald grow as one of
 its trees, the type-resisting ones 18 hours a stage and the rest 24, as in
-Diamond and Pearl) on the game's step clock (100 steps an hour, wherever you
-walk). Water it once in each of its first four stages for more berries
+Diamond and Pearl). Each original hour of growth takes 100 steps. Water it once in each of its first four stages for more berries
 (Emerald's yield, from the berry's fewest to its most); as in X and Y you can
 see which want water (a pale mound of dry soil round the tree) and which have
 had it this stage (dark, wet soil). This game's own: the higher your farming
@@ -2428,10 +2427,23 @@ Hoenn and Sinnoh use the same growth stages, watering, Farming bonuses
 and XP. In Sinnoh, use the Sprayduck or Wailmer Pail once per stage.
 Ripe berries stay until picked. Mulch and soil moisture no longer affect crops.
 
-Alcremie comes in all 63 flavours: a Sweet used on Milcery asks which
-way it spins and for how long, and that with the time of day gives its cream
-as in Sword and Shield (clockwise and short by day: Vanilla Cream; the other
-way and long from 7pm to 8pm: Rainbow Swirl; ...), the Sweet sitting on top
+**Encounters and evolutions** use no day or night cycle. Walking still grows
+berries and refreshes daily rewards every 2,400 steps. Challenges and timers
+count active play, so closing the game pauses them. Use Up or Down on the
+Pokégear Map card to select a Johto event day. Tap the season on Unova’s
+C-Gear to switch seasons or return to automatic seasonal changes.
+
+Use a stone from the Bag when the Pokémon meets its level requirement.
+Leveling up alone does not trigger these evolutions.
+
+| Pokémon | Minimum level | Sun Stone | Moon Stone | Dusk Stone |
+| --- | --- | --- | --- | --- |
+| Eevee | Any | Espeon | Umbreon | — |
+| Rockruff | 25 | Midday Lycanroc | Midnight Lycanroc | Dusk Lycanroc |
+| Cosmoem | 53 | Solgaleo | Lunala | — |
+
+Alcremie comes in all 63 flavours. Use a Sweet on Milcery to choose
+one of nine creams. The Sweet determines the decoration
 (PokeAPI's pictures for each; pokeemerald-expansion gives one party icon to
 all creams). Galar's and Hisui's evolutions of other regions'
 Pokémon (Koffing into Galarian Weezing, Quilava into Hisuian Typhlosion)
@@ -2663,7 +2675,7 @@ no wild Pokémon on a beach's sand or Mt. Chimney's top (only where Emerald has 
 water), the cracked floors of Granite Cave, Sky Pillar and the Mirage Tower (they give way under you, down to the floor below,
 unless the Bicycle's going flat out: then they give way behind you, holes till you come back),
 Feebas (six of Route 119's fishing spots, your own six by your Trainer ID, where half the bites are Feebas, Lv. 20 to 25),
-Shoal Cave's tides (high from 9:00 to 14:59 and from 21:00 to 2:59 by the game's clock, low between, as you come in from outside),
+Shoal Cave's tides (choose high or low tide on entry),
 Prof. Birch's Pokédex rating (on the Hoenn Pokédex, Emerald's order of 202, then nationwide) and the Game Designer's diploma,
 Mr. Briney's voyages (you're aboard out of sight, your Pokémon back in its Ball, and land on his boat where you're bound: past the seas on screen the screen goes dark), Norman's and the Gym Leaders' PokéNav calls, Fly with no Badge needed, to any of Hoenn's towns you've been to and between Hoenn, Kanto and Johto, after the Hall of Fame Norman's S.S. Ticket and the news flash at his family's house (your room in Littleroot is his
 family's: Brendan's house, or May's for a girl), and the Pokémon it tells of roaming Hoenn's routes till caught (Latias for
@@ -3302,9 +3314,9 @@ and 10 percent) work as Kanto's, and each Apricorn tree bears an Apricorn of
 its colour (`src/apricorn_tree_sys.c`) once a day: this game adds the seven
 Apricorns (pictures from `assets/sprites/items/apricorn`), the Apricorn Box,
 the Squirtbottle, the Berry Pots and the VS Recorder, which the scripts give
-or ask for. Wild Pokémon are HeartGold's by the time of day, as HGSS has
-them: morning (4-10), day and night (20-4), e.g. Route 29's Pidgey and
-Sentret, and Hoothoot at night; then Surf's, Gen 4's fishing (five slots a
+or ask for. Wild encounters combine every time slot. For example,
+Route 29 offers Pidgey, Sentret and Hoothoot together. The game also uses
+Gen 4's fishing (five slots a
 rod, 40/40/15/4/1) and Rock Smash's. Everything goes into
 `data/johto-maps.js`, which adds the maps to `WORLD_MAPS` (and the gate's mat,
 warp and guard). Not here yet: the Battle Frontier, which comes with Sinnoh's;
@@ -3379,7 +3391,7 @@ not the tall ones, Lugia, Steelix and the like, in rooms); people walking
 about go round it, and you can walk back through it. Talk to it (A facing
 it) and it turns to you with its cry and a line from HGSS's follower
 messages for how it is (poisoned, burned, its HP low), where you are (tall
-grass, a cave, indoors, by the water, morning or night) or how it feels
+grass, a cave, indoors or by the water) or how it feels
 about you (its friendship: "Pikachu is so happy, it started dancing!",
 "...looks a little downhearted..."); now and then (once a day) it's found
 something and holds it out to you: a Potion, a Berry, a Great Ball, more as
@@ -3504,7 +3516,7 @@ all five Medals, and the Friendship room once each event's best is past
 HGSS's mark (30 seconds of Hurdle Dash, 35 pennants, 80 blocks, 12 laps, ...).
 The records' rooms and the Pokéathlon data person show them (the data, as in
 HGSS, "???" where a Data Card hasn't unlocked it). The **Athlete Shop** sells HGSS's prizes
-of the day of the week (the game clock's; `sPokeathlonPrizeExchangePriceOverrides`: Apricorns, Moomoo Milk,
+from every weekday together (Apricorns, Moomoo Milk,
 evolution stones, the Shiny Stone, Rare Candy, PP Up, Heart Scales and so on,
 more with the National Pokédex), each once a day, paid in points; the
 vending machine takes money or points. Not here: the Supreme Cup's own
@@ -3542,7 +3554,7 @@ Safari Zone Gate (HGSS's Baoba phones three hours later), he shows you the
 and Swap in any of the twelve Areas (one already in the layout trades places)
 or change their Order; then a Sandshrew from the Desert makes you the Owner.
 **Object Arrangement** is HGSS's too: once you're the Owner and have the
-National Pokédex, Baoba phones (three hours of the game clock after his last
+National Pokédex, Baoba phones (300 steps after his last
 call; without a Pokégear, he tells you at the Gate) to give you HGSS's 24
 objects in four groups of six (Plains, Forest, Peak, Waterside), a group at
 a time, in the order your Trainer ID picks. In the Safari Game press A facing
@@ -3585,9 +3597,9 @@ frame by their name (this game's own): the story's people by their overworld
 sprite (Mom, Elm, Oak, Lyra or Ethan, Kurt, Bill, Buena, the Day-Care couple,
 the Bike Shop, Baoba), a trainer by theirs where they stand, or else their
 trainer picture made small (the Gym Leaders). What they say is HGSS's call table (`src/application/pokegear/phone`):
-a trainer's greeting for the time of day (msg_0640), then the first of their
+a trainer's greeting (msg_0640), then the first of their
 call scripts whose test passes (`sGenericPhoneCallHeaders`: by chance, on
-their day and time, after the Radio Tower, during Team Rocket's takeover...):
+story progress, after the Radio Tower, during Team Rocket's takeover...):
 one of their Pokémon or one in the wild where they are, wanting a rematch
 ("Let's get together and battle! ... Route 30's where I'll be."), or a gift
 waiting for you; nearby, "What's with the phone call? Come talk to me!".
@@ -3598,9 +3610,7 @@ seen and caught). The scripts' story calls (`PhoneCall`: Elm's panic call
 on Route 30 after Mr. Pokémon, his Egg call in Violet City, the radio, and
 Oak's and Baoba's) ring through it, and **calls come while you walk** as in
 HGSS (`GearPhoneRingManager`; the Option screen's **GEAR CALLS**: OFF stops
-the chatter, the story's calls still come): once 300 steps have gone by (three times HGSS's ten
-minutes; there's no real-time clock, so the Pokégear's day and time are the
-game's step clock), the next step
+the chatter, the story's calls still come): after 300 steps, the next step
 has a one in three chance of a call from someone whose number you have (half the
 time one of the first group, then 30 and 20 percent), each in turn, never
 from the map you're on; Elm calls when his Mystery Egg hatches. A
@@ -3617,18 +3627,16 @@ she's Ethan's mother here, not yours; in New Bark Town she only says hello). An
 older save's savings with her go back into your wallet, and anything she'd
 already bought is still with the deliveryman in Johto's Poké Marts. **Gym Leaders' rematches**: once you've won Johto's League, each of the
 sixteen Gym Leaders gives you their number when you talk to them in their Gym.
-Call them on their day and time (HGSS's phone book: Whitney on Saturday
-afternoons, Falkner on Saturday mornings, and so on) once you've all sixteen
+Call them anytime once you have all sixteen
 Badges, and they'll wait for you at Saffron's Fighting Dojo (five at most at
 once) to battle with HGSS's rematch teams (`TRAINER_LEADER_*_2`). The Map card shows the region's Town Map small with where you are, A
 the Town Map itself. The Radio tunes to HGSS's stations (`Radio_GetAvailableChannels`):
 **Pokémon Music** (DJ Ben: the Pokémon March on Mondays, Wednesdays, Fridays
 and Sundays, the Lullaby on Tuesdays, Thursdays and Saturdays), **Pokémon
 Talk** (Mary and Prof. Oak on five places in the region and a Pokémon there,
-mostly one you haven't caught) and the Variety Channel, which goes by the hour
-as HGSS's does (`RadioShow_TranslateStationID`: the hour's remainder by
-three): the Pokémon Search Party, the Serial Radio Drama, then **Buena's
-Password** (at 2:00, 5:00, 8:00 and so on). Her password is one of HGSS's
+mostly one you haven't caught), the Pokémon Search Party, the Serial Radio
+Drama and **Buena's Password**. All three variety shows are available together.
+Her password is one of HGSS's
 thirty (`msg_0066_D23R0102`), a new one at random each day, never the same
 twice running. With a Blue Card you hear it, and Buena at the Radio Tower
 asks for it that day; only the Unown's mysterious transmission in the Ruins of
@@ -4270,14 +4278,14 @@ is the project's own: none had to be borrowed from Kanto, Johto or Hoenn, or dra
   Run `node tests/sinnoh-dex-test.js` with an optional Markdown output path to check
   sources for National Pokédex entries 387–493 within Sinnoh.
 - **Optional quests and postgame**: Riley’s Iron Island escort and Riolu Egg, the Old Chateau’s
-  nighttime Rotom encounter, the lake trio in their caverns, and
+  Rotom encounter, the lake trio in their caverns, and
   Buck’s Stark Mountain expedition through Charon’s arrest and Heatran are playable.
   Snowpoint’s postgame ferry and Buck’s guided Battle Zone travel connect the expedition.
   See [Sinnoh side quests](docs/sinnoh-sidequests.md) for locations, retries and adaptations.
 - **Legendary and event expeditions**: National Dex certification, Cresselia’s Lunar Wing
   story on Fullmoon Island, Darkrai, Shaymin, Arceus, the Regi sanctuaries, Dialga/Palkia,
   Turnback Cave and the Griseous Orb are playable. Offline event parcels provide access.
-  Rotom’s appliances, Gracidea, Plates, Battleground guests, weekend Barry and the stronger
+  Rotom’s appliances, Gracidea, Plates, Battleground guests, Barry and the stronger
   League teams are supported. See [legendary stories](docs/sinnoh-legends.md) and the
   [completion checklist](docs/sinnoh-completion.md) for the feature inventory.
 - **Offline feature pass complete**: all five Frontier facilities, Super Contests,
@@ -4538,7 +4546,7 @@ node tools/build-sinnoh.js <path to the Essentials project>
   one more in the area where it was met.
 - **Evolution**: `data/evolutions.js`, generated from Pokémon Showdown's Gen 6
   data by `npm run build:evolutions` (needs `npm install` first). Level,
-  friendship (220+), time of day, held item, known move, gender, party and
+  friendship (220+), held item, known move, gender, party and
   stat conditions all work. Use a Sun Stone on Eevee for Espeon or a Moon
   Stone for Umbreon at any time and friendship level. Sylveon still requires
   220 friendship and a Fairy-type move. A few conditions this game can't

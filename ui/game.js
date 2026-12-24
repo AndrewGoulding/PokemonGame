@@ -750,7 +750,7 @@
   const field = $("#field"), scene = $("#scene"), world = $("#world"), fileInput = $("#file-input");
 
   let player = null;
-  let lastTick = Date.now();
+  let lastTick = performance.now();
   let saveProblem = null;   // set when saving fails, so it's reported once
 
   // ---------- Helpers ----------
@@ -856,7 +856,8 @@
 
   function background() {
     if (leaving || hiddenAt !== null || !player) return;
-    hiddenAt = Date.now();
+    hiddenAt = performance.now();
+    if (!mobile) return;
     if (Overworld.inControl()) rememberField();
     // A scripted save may have superseded the pre-event snapshot.
     if (!safeState || safeState.savedAt !== player.savedAt) return;
@@ -868,8 +869,9 @@
   function foreground() {
     leaving = false;
     if (hiddenAt === null) return;
-    lastTick += Date.now() - Math.max(lastTick, hiddenAt);
+    lastTick += performance.now() - Math.max(lastTick, hiddenAt);
     hiddenAt = null;
+    if (!mobile) return;
     try { resumeStore().removeItem(resumeKey); } catch { /* storage unavailable */ }
   }
 
@@ -885,15 +887,15 @@
     } catch { return null; }
   }
 
+  document.addEventListener("visibilitychange", () => document.hidden ? background() : foreground());
   if (mobile) {
-    document.addEventListener("visibilitychange", () => document.hidden ? background() : foreground());
     // A normal reload or navigation fires pagehide before visibilitychange.
     window.addEventListener("pagehide", () => { leaving = true; });
     window.addEventListener("pageshow", () => { if (!document.hidden) foreground(); });
   }
 
   function tick() {
-    const now = hiddenAt ?? Date.now();
+    const now = hiddenAt ?? performance.now();
     if (player) player.playTimeMs += now - lastTick;
     if (player) CeladonRestaurant.pay(player);
     // (Trainer Tower's clock, while a challenge is on.)
@@ -1255,7 +1257,7 @@
       // (The Bag screen: its pockets, and the bag's colours.)
       // (Another bag: only its Poké Balls pocket, and the others it has anything in.)
       bagPockets: opts.bag ? () => bagPockets(opts.bag).filter((p) => p.items.length || p.name === "Poké Balls") : bagPockets, bagFemale: !!(Player.LOOKS[player.look] && Player.LOOKS[player.look].girl),
-      catchContext: { night: Evolution.timeOfDay() === "night", caughtBefore: (s) => Player.hasCaught(player, s), fishing: !!opts.fishing,rateMultiplier:opts.catchMultiplier||UnovaFunfest.scale(player,"CAPTURE") },
+      catchContext: { caughtBefore: (s) => Player.hasCaught(player, s), fishing: !!opts.fishing,rateMultiplier:opts.catchMultiplier||UnovaFunfest.scale(player,"CAPTURE") },
       // (A Tera Raid's Pokémon, or a wild Tera Pokémon, battles as a trainer's does, and Terastallizes.)
       opponent: opts.roamer ? (b) => OpponentAI.choose(b,"p2") : horde || wildDouble ? (b) => b.randomChoice("p2") : wild && !opts.raid && !wildTera ? randomMove : trainerItems?trainerItems.choose:(b) => OpponentAI.choose(b, "p2"),
       // A new move with four known: the Summary screen picks the one to forget
@@ -1676,14 +1678,12 @@
     if (Bag.isStone(item)) {
       const evo = Evolution.find(record, { trigger: "item", item, party: player.party });
       if (!evo) { await message("It won't have any effect."); return; }
-      // (Milcery: it spins with the Sweet, this way or that, a little or a
-      // lot; that and the time of day make Alcremie's cream.)
       if (evo.into === "Alcremie") {
-        const way = await multichoice("Which way will " + name + " spin?", 0, 0, ["Clockwise", "Counterclockwise", "Cancel"]);
-        if (way !== 0 && way !== 1) return;
-        const long = await multichoice("For how long?", 0, 0, ["A little", "A lot", "Cancel"]);
-        if (long !== 0 && long !== 1) return;
-        record.alcremie = Party.alcremieCream(way === 0, long === 1, Player.gameTime().hour) + "-" + item;
+        const cream = await ask("Which cream?", Party.ALCREMIE_CREAMS.map(value => ({
+          label: value.split("-").map(word => word[0].toUpperCase() + word.slice(1)).join(" "), value
+        })).concat([{ label: "Cancel", value: null }]));
+        if (!cream) return;
+        record.alcremie = cream + "-" + item;
       }
       Player.removeItem(player, item);
       await evolve(record, evo, false);
@@ -2445,7 +2445,7 @@
   const hoennNpcBaseAt = (map, spotId) => hoennNpcBases().find((b) => b.map === map && b.id === spotId) || null;
   // The base you came in to (player.flags.hoennVisit: its spot's id), until you go in to your own.
   const hoennVisiting = () => { const v = player.flags.hoennVisit; return v ? hoennNpcBases().find((b) => b.id === v) || null : null; };
-  const dayKey = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+  const dayKey = () => Player.gameTime(player).today;
   const npcBaseClass = (type) => NPC_BASE_CLASSES[type].replace(/_[mf]$/, "").split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
   // The owner's battle (DoSpecialTrainerBattle, SPECIAL_BATTLE_SECRET_BASE): their party, their class's picture, Emerald's words
   // for the loss; no money, and no blacking out, as CB2_EndTrainerBattle has it. VAR_RESULT: 1 won, 2 lost, 3 drew.
@@ -4768,7 +4768,6 @@
   // they don't come after you.
   async function trainerBattle(person, approach, facing) {
     if (person.pyramid != null) return pyramidFight(person, approach, facing);
-    if(!SinnohServices.trainerActive(player,person.trainer.id)){await say(/POLICEMAN/.test(person.trainer.id)?"I’m off duty. Come back at night.":"I train in the morning. Come back then.");return;}
     const t = person.trainer, data = window.WORLD_TRAINERS[t.id];
     const who = "#" + person.id;
     if (t.double && approach == null && !canDouble()) {
@@ -4876,7 +4875,7 @@
   // What `species` would be by `level`, as a Trainer's Pokémon (`seed`: which of several evolutions).
   function grownSpecies(species, level, seed) {
     const ok = (e) => DEX[e.into] && !e.note && (e.method === "level" ? level >= e.level
-      : e.method === "item" ? level >= 32 && !e.time : e.method === "trade" ? level >= 38 : e.method === "friendship" ? level >= 35 && !e.time && !e.moveType : false);
+      : e.method === "item" ? level >= (e.level || 32) : e.method === "trade" ? level >= 38 : e.method === "friendship" ? level >= 35 && !e.moveType : false);
     for (let n = 0; n < 3; n++) {
       const ways = ((window.EVOLUTIONS || {})[species] || []).filter(ok);
       if (!ways.length) break;
@@ -13862,9 +13861,11 @@
         return true;
       }
       case "IsMonOTIDNotPlayers": { const r = player.party[+api.getVar("VAR_0x8004")]; api.set(r && r.ot && (r.ot.id !== player.trainerId || r.ot.name !== player.name) ? 1 : 0); return true; }
-      // (Shoal Cave's tide, by the clock, as you come in from outside: high from 21:00 to 2:59 and 9:00 to 14:59.)
       case "UpdateShoalTideFlag": {
-        if (hoennOutdoors(hoennCameFrom)) { const h = Player.gameTime(player).hour; hoenn.setFlag("FLAG_SYS_SHOAL_TIDE", h < 3 || (h >= 9 && h < 15) || h >= 21); }
+        if (hoennOutdoors(hoennCameFrom)) {
+          const tide = await multichoice("Explore Shoal Cave at which tide?", 0, 0, ["High tide", "Low tide"]);
+          hoenn.setFlag("FLAG_SYS_SHOAL_TIDE", tide === 0);
+        }
         return true;
       }
       // Birch's Pokédex rating (src/birch_pc.c): the Hoenn Pokédex's seen and caught (VAR_0x8004 0), or the National's
@@ -14726,12 +14727,12 @@
         show("intro");
       }
     }
-    lastTick = Date.now();
+    lastTick = performance.now();
     await explore();
   }
 
 
-  window.Game = { get player() { return player; }, get pokegear() { return gear; }, get hoenn() { return hoenn; }, runHoenn: (label) => runHoenn(label), sailToHoenn: (aqua) => sailToHoenn(aqua),
+  window.Game = { get pendingPlayMs() { return Math.max(0, (hiddenAt ?? performance.now()) - lastTick); }, get player() { return player; }, get pokegear() { return gear; }, get hoenn() { return hoenn; }, runHoenn: (label) => runHoenn(label), sailToHoenn: (aqua) => sailToHoenn(aqua),
     // (for the browser tests: a wild battle with this species, then back to the map)
     // (opts.terrain: a backdrop, assets/battle/<terrain>.png.)
     wildBattle: async (species, level, opts) => { await battle("wild", { terrain: opts && opts.terrain, foe: { name: "Wild", team: [wildMon(Party.create(species, level))] } }); show("world"); await Overworld.resume(); },

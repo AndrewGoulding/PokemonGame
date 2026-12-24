@@ -100,7 +100,7 @@
       m.collision.length !== m.width * m.height) return 0;
     const kind = theme(m);
     if (!kind) return 0;
-    const now = tick ?? Date.now(), t = Math.floor(now / 90);
+    const now = tick ?? performance.now(), t = Math.floor(now / 90);
     const palette = paints[kind], frame = Math.floor(now / 220);
     const W = g.canvas?.width || 240, H = g.canvas?.height || 192;
     const left = Math.max(0, Math.floor(-offsetX / TILE) - 1);

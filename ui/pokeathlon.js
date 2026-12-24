@@ -130,9 +130,10 @@
   // The Athlete Shop's prizes today (ScrCmd_771: the day of the week's list,
   // a longer one with the National Pokédex), each once a day.
   function prizesToday(weekday) {
-    weekday = weekday == null ? clock().weekday : weekday;
     const nat = G && G.nationalDex ? G.nationalDex() : false;
-    return DATA().prizes[weekday + (nat ? 7 : 0)] || [];
+    if (weekday != null) return DATA().prizes[weekday + (nat ? 7 : 0)] || [];
+    const all = Array.from({ length: 7 }, (_, d) => prizesToday(d)).flat();
+    return [...new Map(all.map(row => [row[0], row])).values()];
   }
   function shopToday() {
     const s = save(), today = clock().today;

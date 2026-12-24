@@ -5,7 +5,7 @@
  const records=p=>[...p.party,...p.boxes.flat(),...["dayCare","dayCare2","johtoDayCare","sinnohDayCare"].flatMap(k=>[].concat(p.flags[k]||[]).map(d=>d.mon)),p.flags.orreDayCare?.record,...(p.flags.sinnoh?.frontier?.backup||[]),...(p.flags.sinnoh?.park?.reserve||[]).filter(r=>!r.returned).map(r=>r.mon)].filter(Boolean),capsule=(p,i)=>valid(i)?state(p).capsules[i]:null;
  function total(p,id){return(state(p).inventory[id]||0)+state(p).capsules.flat().filter(s=>s.id===+id).length;}
  function grant(p,id,n){if(!info(id)||!Number.isInteger(n)||n<=0)return 0;const count=Math.min(n,99-total(p,id));if(count>0)state(p).inventory[id]=(state(p).inventory[id]||0)+count;return Math.max(0,count);}
- function buy(p,id,n=1){const s=info(id);if(!s||!Number.isInteger(n)||n<1||!data().shops[Player.gameTime(p).weekday].includes(+id))return false;if(p.money<s.price*n||total(p,id)+n>99)return false;Player.addMoney(p,-s.price*n);grant(p,+id,n);return true;}
+ function buy(p,id,n=1){const s=info(id);if(!s||!Number.isInteger(n)||n<1||!Object.values(data().shops).flat().includes(+id))return false;if(p.money<s.price*n||total(p,id)+n>99)return false;Player.addMoney(p,-s.price*n);grant(p,+id,n);return true;}
  const coord=n=>Math.max(0,Math.min(1,Number.isFinite(+n)?+n:.5));
  function add(p,i,id,x=.5,y=.5){const c=capsule(p,i),b=state(p);if(!c||c.length>=8||!info(id)||!(b.inventory[id]>0))return false;b.inventory[id]--;c.push({id:+id,x:coord(x),y:coord(y)});return true;}
  function remove(p,i,index){const c=capsule(p,i);if(!c||!Number.isInteger(index)||!c[index])return false;const [s]=c.splice(index,1);state(p).inventory[s.id]=(state(p).inventory[s.id]||0)+1;return true;}

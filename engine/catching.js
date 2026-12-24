@@ -2,7 +2,7 @@
 // Depends on: window.DEX (dex.js)
 //
 //   Catching.attempt({ species, level, hp, maxhp, status, types }, "great-ball",
-//                    { turn: 1, night: false, caughtBefore: false }, Math.random)
+//                    { turn: 1, caughtBefore: false }, Math.random)
 //   // -> { caught: true|false, shakes: 0..3 }
 //
 // a = (3 x maxHP - 2 x HP) x catch rate x ball bonus / (3 x maxHP) x status bonus.
@@ -24,7 +24,7 @@
     return Math.max(1, rate + add) / rate;
   }
 
-  // Ball bonuses. ctx: { target, turn, night, caughtBefore, underwater,
+  // Ball bonuses. ctx: { target, turn, caughtBefore, underwater,
   // fishing, user: { species, level, gender } (yours, for the Level and Love Balls) }
   const BALLS = {
     "poke-ball": () => 1,
@@ -43,7 +43,7 @@
     "repeat-ball": (ctx) => (ctx.caughtBefore ? 3 : 1),
     "timer-ball": (ctx) => Math.min(4, 1 + ((ctx.turn - 1) * 1229) / 4096),
     "quick-ball": (ctx) => (ctx.turn <= 1 ? 5 : 1),
-    "dusk-ball": (ctx) => (ctx.night ? 3.5 : 1),
+    "dusk-ball": () => 3.5,
     "dive-ball": (ctx) => (ctx.underwater ? 3.5 : 1),
     "level-ball": (ctx) => {
       const mine = ctx.user ? ctx.user.level : 0, theirs = ctx.target.level;

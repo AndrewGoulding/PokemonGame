@@ -1093,7 +1093,7 @@
     }
     const appQuestionNum = (app) => app.answered - 3;   // (CURRENT_QUESTION_NUM)
     const appText = (s, kind, text) => String(text || "").replace(/\{STR_VAR_(\d)\}/g, (m, n) => (s.appBuf || {})[n] || "").replace(/\{PLAYER\}/g, P().name);
-    const todayKey = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+    const todayKey = () => Player.gameTime(P()).today;
     async function apprentice(name, a, api) {
       const s = S();
       if (!s.app) appReset(s);

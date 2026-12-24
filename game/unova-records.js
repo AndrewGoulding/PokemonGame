@@ -15,7 +15,7 @@
  function boulder(p,map,id){if(!/^Unova/.test(map||''))return;const s=F.state(p),list=s.boulders||(s.boulders=[]),key=map+':'+id;if(!list.includes(key))list.push(key);}
  // The Marine Tube's Wailord swims past from 15:00 to 16:59 (its HiddenHollowSetPeriod hour check); Icirrus's diamond
  // dust falls on the calendar's last day (source 31 December; Unova's months here have 30 days).
- function sights(p,map){const s=F.state(p),t=Player.gameTime(p);if(map==='UnovaMarineTube'&&t.hour>=15&&t.hour<=16)s.wailord=true;if(map==='UnovaIcirrusCity'&&t.day%360===359)s.diamondDust=true;}
+ function sights(p,map){const s=F.state(p);if(map==='UnovaMarineTube')s.wailord=true;if(map==='UnovaIcirrusCity')s.diamondDust=true;}
  function visit(p,map=p.location.map){sights(p,map);const g=WORLD_MAPS[map]?.unovaGrotto,s=F.peek(p);if(g==null||!s.grottoIntro)return;const found=F.state(p).grottosFound||(F.state(p).grottosFound=[]);if(!found.includes(g))found.push(g);}
  const bridges=['UnovaSkyarrowBridge','UnovaTubelineBridge','UnovaMarvelousBridge'];
  function nPokemon(p){return p.party.concat((p.boxes||[]).flat(),(p.flags.unovaDayCare||[]).map(d=>d?.mon)).some(a=>a&&!a.egg&&a.unovaNIndex!=null);}

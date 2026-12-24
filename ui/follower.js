@@ -94,12 +94,11 @@
       if (r.status === "brn") kinds.push("burned");
       if (r.hp * 4 < maxhp) kinds.push("weak");
       if (!kinds.length && Math.random() < 0.4) {
-        const m = window.WORLD_MAPS[here.map] || {}, hour = window.Player.gameTime(p).hour;
+        const m = window.WORLD_MAPS[here.map] || {};
         if (here.grass) kinds.push("grass");
         if (here.water) kinds.push("water");
         if (m.type === "underground") kinds.push("cave");
         if (m.type === "indoor") kinds.push("indoor");
-        if (m.type !== "indoor" && m.type !== "underground") { if (hour >= 20 || hour < 4) kinds.push("night"); else if (hour >= 4 && hour < 10) kinds.push("morning"); }
       }
       const h = r.happiness | 0;
       const mood = h >= 200 ? "best" : h >= 150 ? "good" : h >= 70 ? "fair" : "low";
