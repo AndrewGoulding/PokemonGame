@@ -314,8 +314,10 @@ window.Rescue = (() => {
 
   function leaderStats(s){
     if(!s.leader)return RescueQuiz.stats(s);
-    const [hp,attack]=stats[s.leader]||RescueQuiz.stats(s);
-    return [hp,attack,"Linked attack"];
+    if(RescueQuiz.names.includes(s.leader))return RescueQuiz.stats({hero:s.leader});
+    // No learnsets for non-starter leaders yet. Retain the generic second action.
+    const {hp,atk}=RescueBattle.profiles[s.leader];
+    return [hp,atk,"Linked attack",15];
   }
   function load(raw={squareVersion:1}){
     const count=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,999999):0;
@@ -330,10 +332,14 @@ window.Rescue = (() => {
 
     const r=raw?.run,zone=r?.zone??0;
     if(r&&Number.isInteger(r.seed)&&Number.isInteger(zone)&&Number.isInteger(r.depth)&&zones[zone]?.floors[r.depth-1]&&count(r.hp)>0)
-      s.run={zone,seed:r.seed>>>0,depth:r.depth,hp:r.hp,pp:Math.min(15,count(r.pp)),taken:Array.isArray(r.taken)?r.taken.filter(Number.isInteger).slice(0,20):[]};
+      s.run={zone,seed:r.seed>>>0,depth:r.depth,hp:r.hp,pp:count(r.pp),taken:Array.isArray(r.taken)?r.taken.filter(Number.isInteger).slice(0,20):[]};
     if(s.run&&RescueStory.jobs(s).includes(r.job)&&r.zone<=2&&r.depth<=2)s.run.job=r.job;
     RescueFriends.load(s,raw);
-    if(s.run)s.run.hp=Math.min(leaderStats(s)[0],s.run.hp);
+    if(s.run){
+      const [hp,,,pp]=leaderStats(s);
+      s.run.hp=Math.min(hp,s.run.hp);
+      s.run.pp=Math.min(pp,s.run.pp);
+    }
     return s;
   }
   let floor;
@@ -346,7 +352,8 @@ window.Rescue = (() => {
     return {map:woods,x:floor.start%width,y:Math.floor(floor.start/width),facing:"down"};
   }
   function begin(s,zone=0){
-    s.run={zone,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,hp:leaderStats(s)[0],pp:15,taken:[]};
+    const [hp,,,pp]=leaderStats(s);
+    s.run={zone,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,hp,pp,taken:[]};
     if(s.request?.zone===zone)s.run.job=s.request.reward;
     return install(s.run);
   }

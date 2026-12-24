@@ -10,7 +10,7 @@ window.RescueScreen=(()=>{
     actor(g,RescueFriends.leader(s),x,y,dir,moving);
   }
   function preview(name,s){
-    const [hp,atk,move]=RescueQuiz.stats({hero:name});
+    const [hp,atk,move,pp]=RescueQuiz.stats({hero:name});
     const ink=[30,39,68],gold=[255,200,91],white=[255,252,230];
     s.fill(117,5,118,95,ink);
     s.fill(119,7,114,91,gold);
@@ -24,7 +24,7 @@ window.RescueScreen=(()=>{
     s.text("HP "+hp,172,16,white,ink);
     s.text("ATK "+atk,172,32,white,ink);
     s.text(name,125,55,gold,ink);
-    const label=move+"  15 PP";
+    const label=move+"  "+pp+" PP";
     s.text(label,125,73,white,ink,s.textWidth(label)>104?"small":"normal");
   }
   async function quiz(s,choose,say=async()=>{}){
@@ -445,9 +445,13 @@ window.RescueScreen=(()=>{
           break;
         case "Restore Leader":delete s.leader;break;
         case "Check":{
-          const [hp,atk]=Rescue.stats[friend]||[];
-          return say([friend+" Lv. "+F.level(s,friend)+"   Size: "+F.size(friend)+" / 6",
-            (hp?"Base HP "+hp+"   Attack "+atk+"   ":"")+(s.bowHolder===friend?"Friend Bow":"No held item")]);
+          const profile=RescueBattle.profiles[friend];
+          return say([
+            friend+" Lv. "+F.level(s,friend)+"   Size "+F.size(friend)+"/6\n"+profile.types.join(" / "),
+            "Abilities\n"+profile.abilities.join(" / "),
+            "Base HP "+profile.hp+"   Atk "+profile.atk+"   Def "+profile.def+"\nSp. Atk "+profile.spAtk+"   Sp. Def "+profile.spDef,
+            s.bowHolder===friend?"Holding a Friend Bow.":"No held item."
+          ]);
         }
         case "Give Item":
           if(await confirm("Give the Friend Bow to "+friend+"?"))s.bowHolder=friend;
@@ -545,7 +549,8 @@ window.RescueScreen=(()=>{
         return;
       case "bag":
         if(s.hasBow){
-          const action=await choose("Friend Bow: "+(s.bowHolder||"In bag"),0,0,["Supplies",s.bowHolder===F.leader(s)?"Take Friend Bow":"Equip Friend Bow"]);
+          const action=await choose("Friend Bow: "+(s.bowHolder||"In bag"),0,0,["Supplies",s.bowHolder===F.leader(s)?"Take Friend Bow":"Equip Friend Bow","About Friend Bow"]);
+          if(action===2)return say(RescueBattle.bowDescription);
           if(action<0)return;
           if(action===1){
             if(s.bowHolder===F.leader(s))delete s.bowHolder;

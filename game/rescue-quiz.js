@@ -1,16 +1,19 @@
 window.RescueQuiz=(()=>{
   "use strict";
-  // Atlas order. Base HP and attack come from pokemon_data_fixed.json.
+  // Starter moves in portrait atlas order.
   const heroes={
-    Bulbasaur:[20,2,"Vine Whip"],Charmander:[18,3,"Ember"],Squirtle:[20,3,"Bubble"],
-    Pikachu:[13,1,"ThunderShock"],Meowth:[18,2,"Scratch"],Psyduck:[12,4,"Water Gun"],
-    Machop:[18,2,"Karate Chop"],Cubone:[13,4,"Bone Club"],Eevee:[18,1,"Quick Attack"],
-    Chikorita:[23,3,"Razor Leaf"],Cyndaquil:[22,2,"Ember"],Totodile:[18,2,"Water Gun"],
-    Treecko:[18,1,"Absorb"],Torchic:[18,1,"Ember"],Mudkip:[18,4,"Water Gun"],Skitty:[19,2,"DoubleSlap"]
+    Bulbasaur:"Vine Whip",Charmander:"Ember",Squirtle:"Bubble",
+    Pikachu:"ThunderShock",Meowth:"Scratch",Psyduck:"Water Gun",
+    Machop:"Karate Chop",Cubone:"Bone Club",Eevee:"Quick Attack",
+    Chikorita:"Razor Leaf",Cyndaquil:"Ember",Totodile:"Water Gun",
+    Treecko:"Absorb",Torchic:"Ember",Mudkip:"Water Gun",Skitty:"DoubleSlap"
   };
   const names=Object.keys(heroes);
   const hero=s=>names.includes(s.hero)?s.hero:"Bulbasaur";
-  const stats=s=>heroes[hero(s)];
+  function stats(s){
+    const name=hero(s),move=heroes[name],p=RescueBattle.profiles[name];
+    return [p.hp,p.atk,move,RescueBattle.moves[move.toLowerCase()].pp];
+  }
   const matches={
     Hardy:["Charmander","Pikachu"],Docile:["Bulbasaur","Chikorita"],Brave:["Machop","Charmander"],
     Jolly:["Squirtle","Totodile"],Impish:["Pikachu","Cubone"],Naive:["Totodile","Eevee"],
