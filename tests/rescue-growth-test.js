@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict");
 require("./browser/lib").loadHeadless();
 const G=RescueProgress,F=RescueFriends;
-for(const [name] of Object.values(RescueData.species))assert(G.reward(name,1,false)>=0,name);
+for(const [name] of Object.values(RescueData.species))assert(G.reward(name,1)>=0,name);
 for(const name of F.species){
   const [,curve,rows]=RescueGrowth[name];
   const state={levels:{},exp:{}};

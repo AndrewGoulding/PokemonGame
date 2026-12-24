@@ -393,18 +393,25 @@ window.RescueScreen=(()=>{
       }
     }
     async function fight(foe,level,boss=false){
-      const before=r.hp,linked=!!s.link,participants=F.party(s);
+      const before=r.hp,exp=RescueProgress.encounter(s,foe,level);
       const [maxHP]=Rescue.leaderStats(s);
       // Scale the source base stats to the short, two-move rescue battle system.
       let hp=Math.min(RescueGrowth[foe]?RescueProgress.stats(foe,level).hp:Rescue.stats[foe][0],(boss?24:12)+Math.floor(level/4));
       while(hp>0&&r.hp>0){
         const moves=["Tackle"];
         if(r.pp)moves.push(moveName+" "+r.pp);
+        moves.push("Regular attack");
         if(s.berries&&r.hp<maxHP)moves.push("Oran Berry");
         const move=await choose(foe+" Lv."+level+" HP "+hp+"\nYour HP "+r.hp+"/"+maxHP,0,0,moves);
+        if(move<0)continue;
         if(moves[move]==="Oran Berry"){
           s.berries--;r.hp=Math.min(maxHP,r.hp+10);
-        }else hp=Rescue.strike(s,foe,hp,move===1,level);
+          continue;
+        }
+        const regular=moves[move]==="Regular attack",previous=hp;
+        const kind=regular?"attack":s.link?"linked":"move";
+        hp=Rescue.strike(s,foe,hp,move===1,level,regular);
+        exp.record({kind,damage:previous-hp});
       }
       if(!r.hp){
         s.money=Math.floor(s.money/2);
@@ -420,11 +427,8 @@ window.RescueScreen=(()=>{
         window.Overworld?.follower.refresh();
         await say(foe+" joined! Finish the rescue to bring your new friend home.");
       }
-      const xp=RescueProgress.reward(foe,level,linked);
-      const messages=[];
-      for(const member of participants){
-        if(RescueProgress.gain(s,member,xp))messages.push(member+" reached level "+F.level(s,member)+"!");
-      }
+      const {xp,promoted}=exp.finish();
+      const messages=promoted.map(member=>member+" reached level "+F.level(s,member)+"!");
       await say(["Defeated "+foe+"! +"+xp+" EXP, +10 Poké.\nHP "+before+" to "+r.hp+".",...messages]);
       return true;
     }
@@ -527,10 +531,15 @@ window.RescueScreen=(()=>{
         if(!await confirm(s.request?.zone===0?"Depart for your Tiny Woods rescue job?":"Enter Tiny Woods to rescue Caterpie?"))return;
         if(!s.cleared.includes(0))await say(["Follow the yellow mark to the stairs. You're the pink dot.","Step onto berries to collect them. Use START to heal or leave."]);
         return warp(Rescue.begin(s));
-      case "Kecleon":
-        if(!await confirm("Buy an Oran Berry for 25P? You have "+s.money+"P."))return;
-        if(s.money<25)return say("Kecleon: Look for coins in Tiny Woods!");
-        s.money-=25;s.berries++;return say("Kecleon: One Oran Berry for you!");
+      case "Kecleon":{
+        const items=[["Oran Berry",25,"berries"],["Joy Seed",RescueBattle.joySeedPrice,"joySeeds"]];
+        const item=items[await choose("Kecleon: What would you like? "+s.money+"P",0,0,items.map(([label,price])=>label+"  "+price+"P"))];
+        if(!item)return;
+        const [label,price,key]=item;
+        if(s.money<price)return say("Kecleon: You need "+(price-s.money)+" more Poké.");
+        if(!await confirm("Buy "+label+" for "+price+"P?"))return;
+        s.money-=price;s[key]++;return say("Kecleon: One "+label+" for you!");
+      }
       case "Kangaskhan":return store("berries","stored","Oran Berries");
       case "Persian":return store("money","bank","Poké");
       case "Wigglytuff":return areas();
@@ -552,6 +561,19 @@ window.RescueScreen=(()=>{
         if(await confirm("Leave "+Rescue.zones[r.zone].name+" and end this run?"))return leave();
         return;
       case "bag":
+        if(s.joySeeds){
+          const choice=await choose("Rescue Bag",0,0,["Supplies","Joy Seed x"+s.joySeeds]);
+          if(choice<0)return;
+          if(choice===1){
+            const party=F.party(s);
+            const member=party[await choose("Raise whose level?",0,0,party.map(n=>n+" Lv. "+F.level(s,n)))];
+            if(!member)return;
+            if(F.level(s,member)===100)return say(member+" is already at level 100.");
+            if(!await confirm("Use a Joy Seed on "+member+"?"))return;
+            if(RescueProgress.joySeed(s,member))return say(member+" reached level "+F.level(s,member)+"!");
+            return;
+          }
+        }
         if(s.hasBow){
           const action=await choose("Friend Bow: "+(s.bowHolder||"In bag"),0,0,["Supplies",s.bowHolder===F.leader(s)?"Take Friend Bow":"Equip Friend Bow","About Friend Bow"]);
           if(action===2)return say(RescueBattle.bowDescription);

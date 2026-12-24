@@ -328,7 +328,7 @@ window.Rescue = (() => {
     if(RescueQuiz.names.includes(raw?.hero))s.hero=raw.hero;
     const partners=RescueQuiz.partners(RescueQuiz.hero(s));
     s.partner=partners.includes(raw?.partner)?raw.partner:partners[0];
-    for(const key of ["money","bank","berries","stored","rescues","training","link"])s[key]=count(raw?.[key]);
+    for(const key of ["money","bank","berries","joySeeds","stored","rescues","training","link"])s[key]=count(raw?.[key]);
     s.cleared=Array.isArray(raw?.cleared)?[...new Set(raw.cleared.filter(id=>entrances.includes(id)))]:[];
     RescueStory.load(s,raw);
     s.recruits=Array.isArray(raw?.recruits)?[...new Set(raw.recruits.filter(n=>typeof n==="string"&&RescueFriends.home(n)))]:[];
@@ -402,12 +402,12 @@ window.Rescue = (() => {
   }
   // All starters share the same two move power values. A linked move
   // follows Tackle immediately, before the foe has a chance to respond.
-  function strike(s,name,hp,special,level=1){
+  function strike(s,name,hp,special,level=1,regular=false){
     const r=s.run;
-    const power=special && r.pp>0 ? 8 : 7;
+    const power=regular?1:special&&r.pp>0?8:7;
     if(power===8)r.pp--;
     let remaining=hp-power-leaderStats(s)[1]-(s.team?.length?2:0);
-    if(s.link){remaining-=8+leaderStats(s)[1];s.link=0;}
+    if(s.link&&!regular){remaining-=8+leaderStats(s)[1];s.link=0;}
     const damage=remaining>0?Math.max(1,Math.min(6,stats[name][1])+Math.floor(level/25)-s.training):0;
     r.hp=Math.max(0,r.hp-damage);
     return Math.max(0,remaining);

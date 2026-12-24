@@ -45,10 +45,35 @@ window.RescueProgress=(()=>{
     }
     return lv-old;
   }
-  function reward(foe,lv,linked){
-    // Provisional until the dungeon reward routine is available.
-    const base=RescueGrowth[foe]?.[0]??0;
-    return Math.floor(base*(lv+9)*(linked?3:2)/20);
+  function reward(foe,lv,usage="regular_attack_only"){
+    // The export specifies a final floor, but not intermediate level rounding.
+    const base=RescueGrowth[foe][0];
+    return Math.floor(base*(lv+9)*RescueBattle.expMultipliers[usage]/10);
   }
-  return {level,stats,total,summary,restore,gain,reward};
+  function encounter(s,foe,lv){
+    // Snapshot before recruiting the defeated enemy. Existing recruits participate.
+    const members=RescueFriends.party(s);
+    let usage="regular_attack_only";
+    function record({kind,damage=0,missed=false,affected=false}){
+      if(missed||usage==="linked_move")return;
+      if(kind==="self"&&affected)usage="single_move";
+      if(damage>0&&(kind==="move"||kind==="linked"))
+        usage=kind==="linked"?"linked_move":"single_move";
+    }
+    function finish(cause="party"){
+      const xp=reward(foe,lv,cause==="environment"?"indirect_environment_ko":usage);
+      const promoted=members.filter(name=>gain(s,name,xp)>0);
+      return {xp,promoted};
+    }
+    return {record,finish};
+  }
+  function joySeed(s,name){
+    if(!s.joySeeds||!RescueFriends.party(s).includes(name))return false;
+    const lv=level(s,name);
+    if(lv>=100)return false;
+    gain(s,name,table(name)[lv]-total(s,name));
+    s.joySeeds--;
+    return true;
+  }
+  return {level,stats,total,summary,restore,gain,reward,encounter,joySeed};
 })();
