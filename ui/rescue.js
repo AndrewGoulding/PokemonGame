@@ -90,12 +90,14 @@ window.RescueScreen=(()=>{
     return actors[entry?.key]||"Pidgey";
   }
   // The supplied Pikachu yard includes the entire forest and crossroads.
-  // The other four exterior images cover the house, mailbox and garden only.
+  // Other yards, including every construction stage, overlay just the garden.
   const baseImages=new Map();
   function drawBase(g,x,y,s,inside){
     const style=Rescue.baseStyle(s);
-    const key=(inside?"room-":"yard-")+style;
-    if(inside||style!==4){
+    const complete=RescueStory.has(s,"base");
+    const building=s.cleared.includes(42)&&!complete;
+    const key=(building?"build-":"")+(inside?"room-":"yard-")+style;
+    if(inside||building||style!==4){
       if(!baseImages.has(key)){
         const img=new Image();
         img.src="assets/world/rescue/base/"+key+".png";
@@ -109,8 +111,7 @@ window.RescueScreen=(()=>{
       }
       if(img.naturalWidth)g.drawImage(img,x+276-Math.floor(img.naturalWidth/2),y+312-img.naturalHeight);
     }
-    const complete=RescueStory.has(s,"base");
-    if(s.cleared.includes(42)&&!complete)actor(g,"Mankey",x+304,y+320);
+    if(building)actor(g,"Mankey",x+304,y+320);
     else{
       g.fillStyle="#724532";g.fillRect(x+311,y+326,3,9);g.fillRect(x+304,y+320,17,10);
       g.fillStyle="#ffd777";g.fillRect(x+305,y+321,15,8);
