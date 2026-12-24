@@ -2399,9 +2399,9 @@ or changed type is gone.
 **Celadon's Berry Farm** is through a gap in the trees south of Celadon's
 Gym: a field of its own (`tools/build-berry-farm.js`, from a pret/pokeemerald
 checkout), ringed by FireRed's trees as Celadon is, the field in Emerald's
-tiles, laid out as X and Y's Berry Fields on Route 7: inside a fence, three
-beds of Emerald's soft soil with a row of grass between them, 10 places to
-plant in each (30 in all). Its caretaker by the gate gives you the
+tiles. A fence surrounds all 30 plots on the compact 20×18 map. Enter
+through the north gate to reach three beds of 10 plots each. The Grass
+Tera Raid den sits outside the east fence. The caretaker gives you the
 **Wailmer Pail**. Berry growing is Emerald's (`ui/berry-farm.js`, after
 `src/berry.c` and its berry tree scripts): talk to the soft, loamy soil to
 plant any Berry from your Berries pocket (the Bag opens on it, on the Berry
@@ -2420,6 +2420,10 @@ level, the faster everything grows, 1 + level / 50 times as fast (twice at
 level 50, three times at 100), and the more you pick, 1 + level / 100 times
 as many (twice at 100); the caretaker tells you both. Planting earns 1
 farming XP and picking 2 for each berry.
+
+Hoenn and Sinnoh use the same growth stages, watering, Farming bonuses
+and XP. In Sinnoh, use the Sprayduck or Wailmer Pail once per stage.
+Ripe berries stay until picked. Mulch and soil moisture no longer affect crops.
 
 Alcremie comes in all 63 flavours: a Sweet used on Milcery asks which
 way it spins and for how long, and that with the time of day gives its cream
@@ -2644,7 +2648,7 @@ the ground bobbing under you; between the rides, on Prof. Birch's grass, 71 slid
 you caught (a random order, your starter last, each sliding out onto its coloured square); then
 you both ride off, the long dark, and THE END, drawn from its letter tiles. Start or B skips it.
 
-Also: berry trees (Hoenn's own growth stages and mulch; picked as the Berry Farm's are, straight into the Bag, for
+Also: berry trees (the same Farming bonuses as Celadon; picked as the Berry Farm's are, straight into the Bag, for
 farming XP, and the Berry Pouch works in Petalburg Woods: the farming level counts there too), weather, your own secret base with its decorations,
 the volcanic ash on Route 113's and Jagged Pass's grass (walk through it and it falls off till you come back; with
 the Soot Sack it's gathered, for the Glass Workshop's flutes and glass furniture at Emerald's prices),
@@ -4275,7 +4279,7 @@ is the project's own: none had to be borrowed from Kanto, Johto or Hoenn, or dra
   [completion checklist](docs/sinnoh-completion.md) for the feature inventory.
 - **Offline feature pass complete**: all five Frontier facilities, Super Contests,
   Poffins, Underground, Pal Park, Pokétch/Radar, optional dungeons and daily
-  challenges, source field items, Berry growth/mulches, collection rewards and
+  challenges, source field items, Berry farming, collection rewards and
   regional travel are implemented. The opening is adapted for a visitor from
   another region, with optional Twinleaf parcel/Trainer School quests. Maps,
   minigames and unavailable network/device features use documented 2D or local

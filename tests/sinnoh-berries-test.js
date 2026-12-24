@@ -1,10 +1,53 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm'),path=require('path');global.window=global;global.localStorage={getItem:()=>null,setItem(){},removeItem(){}};for(const[,f]of fs.readFileSync(path.join(__dirname,'../index.html'),'utf8').matchAll(/<script src="([^"]+)"><\/script>/g))if(!f.startsWith('ui/')||f==='ui/berry-farm.js')vm.runInThisContext(fs.readFileSync(path.join(__dirname,'..',f),'utf8'),{filename:f});
-(async()=>{const F=SinnohBerries,p=Player.create('TEST');assert.equal(Object.keys(F.data()).length,64);assert.deepEqual(PLATINUM_DATA.completion.berryGifts.master.length,26);assert.equal(PLATINUM_DATA.completion.berryGifts.florist.length,5);assert.equal(PLATINUM_DATA.completion.berryGifts.pastoria.length,17);for(const pool of Object.values(PLATINUM_DATA.completion.berryGifts))assert(pool.every(id=>F.data()[id]));assert.equal(F.duration(F.plant('cheri-berry')),180);assert.equal(F.duration(F.plant('cheri-berry','growth-mulch')),135);assert.equal(F.duration(F.plant('cheri-berry','damp-mulch')),270);assert.equal(F.harvest(F.plant('cheri-berry','stable-mulch')),6);assert.equal(F.cycles(F.plant('cheri-berry','gooey-mulch')),15);
- const dry=F.plant('cheri-berry');F.advance(dry,60*8);assert.equal(dry.moisture,0);assert.equal(dry.rating,4);const wet=F.plant('cheri-berry');for(let h=0;h<12;h++){F.advance(wet,60);F.water(wet);}assert.equal(wet.stage,5);assert.equal(wet.yield,5);F.advance(wet,720);assert.equal(wet.stage,2);assert.equal(wet.replants,1);assert.equal(wet.rating,5);const dead=F.plant('cheri-berry');assert.equal(F.advance(dead,100000),false);assert.equal(dead.stage,0);const ticks=F.plant('cheri-berry');for(let i=0;i<100;i++)F.advance(ticks,.6);assert.equal(ticks.left,120);assert.equal(ticks.moisture,85);const grown=F.plant('cheri-berry','growth-mulch');F.advance(grown,60);assert.equal(grown.moisture,78);const damp=F.plant('cheri-berry','damp-mulch');F.advance(damp,60);assert.equal(damp.moisture,93);
- p.money=400;assert(F.buy(p,'growth-mulch'));assert.equal(p.money,200);assert(F.apply(p,1,'growth-mulch'));assert(!F.apply(p,1,'damp-mulch'));assert.equal(Player.itemCount(p,'growth-mulch'),0);assert.equal(F.state(p).soil[1],'growth-mulch');assert.equal(F.state(p).trees[1],undefined);p.flags.sinnohBerries={trees:{4:{berry:'oran-berry',stage:5,yield:7,watered:[true,true,true,true],left:0}},pail:true};const migrated=F.state(p);assert.equal(migrated.trees[4].yield,7);assert.equal(migrated.trees[4].left,F.duration(migrated.trees[4])*4);assert.equal(migrated.pail,true);const saved=Player.load(JSON.parse(Player.serialize(p))).player;assert.deepEqual(F.state(saved),migrated);
+(async()=>{const F=PLATINUM_DATA.completion.berryGrowth,p=Player.create('TEST');assert.equal(Object.keys(F).length,64);assert.deepEqual(PLATINUM_DATA.completion.berryGifts.master.length,26);assert.equal(PLATINUM_DATA.completion.berryGifts.florist.length,5);assert.equal(PLATINUM_DATA.completion.berryGifts.pastoria.length,17);for(const pool of Object.values(PLATINUM_DATA.completion.berryGifts))assert(pool.every(id=>F[id]));
  const e=Party.create('Eevee',30,{moves:['Charm']});e.happiness=255;assert.equal(Evolution.find(e,{trigger:'level',location:'EternaForest_2'}).into,'Leafeon');assert.equal(Evolution.find(e,{trigger:'level',location:'Route217'}).into,'Glaceon');assert.equal(Evolution.find(e,{trigger:'level',location:'PalletTown'}).into,'Sylveon');e.item='everstone';assert.equal(Evolution.find(e,{trigger:'level',location:'EternaForest_2'}),null);for(const name of ['MtCoronet','PlatinumCoronetTunnel','PlatinumCoronetSnowNorth'])for(const[sp,to]of [['Magneton','Magnezone'],['Nosepass','Probopass']])assert.equal(Evolution.find(Party.create(sp,30),{trigger:'level',location:name}).into,to);assert.equal(Evolution.find(Party.create('Magneton',30),{trigger:'item',item:'thunder-stone',location:'PalletTown'}).into,'Magnezone');p.party=[Party.create('Pikachu',40)];assert(SinnohCompletion.effort(p).blocked);p.party[0].evs={hp:252,atk:252,spe:6};assert(SinnohCompletion.effort(p).ribbon);assert(SinnohCompletion.effort(p).done);assert(SinnohCompletion.dailyBerry(p,'master').item);assert(SinnohCompletion.dailyBerry(p,'master').done);
- // Source farming is selected only for Sinnoh; existing farms retain their growth rate.
- const env={player:()=>p,here:()=> 'PalletTown',farmingLevel:()=>50,refresh(){}};assert.equal(BerryFarm.create(env).rate(),2);assert.equal(BerryFarm.create(env,{platinum:true}).rate(),1);
- p.bag['oran-berry']=999;const harvestEnv={...env,say:async()=>{},confirm:async()=>true,jingle:async()=>{},addFarmingXp:async()=>{}};const farm=BerryFarm.create(harvestEnv,{key:'sinnohBerries',platinum:true});await farm.talk({script:'BerryFarm_Tree_4'});assert(F.state(p).trees[4]);assert.equal(Player.itemCount(p,'oran-berry'),999);delete p.bag['oran-berry'];await farm.talk({script:'BerryFarm_Tree_4'});assert(!F.state(p).trees[4]);assert.equal(Player.itemCount(p,'oran-berry'),7);
- console.log('ok: 64 source Berry growth records, three source daily Berry pools, four source mulch effects/moisture/yields/regrowth/wither, capacity/migration, Effort Ribbon, four location evolutions and preserved other-region farming/stone methods');})().catch(e=>{console.error(e);process.exitCode=1;});
+ const spot = id => ({script:'SinnohBerry_Tree_'+id});
+ let level=50, xp=0, prompts=0;
+ const env={
+   player:()=>p, here:()=> 'Route208', farmingLevel:()=>level, refresh(){},
+   say:async()=>{}, confirm:async()=>{prompts++;return true;}, jingle:async()=>{},
+   chooseBerry:async()=>'cheri-berry', addFarmingXp:async n=>{xp+=n;}
+ };
+ const farm=BerryFarm.create(env,{key:'sinnohBerries',platinum:true,spotRe:/^SinnohBerry_Tree_(\d+)$/});
+ const trees=()=>p.flags.sinnohBerries.trees;
+ p.flags.sinnohBerries={platinum:true,soil:{},pail:true,trees:{
+   3:{platinum:true,berry:'cheri-berry',stage:2,mulch:'growth-mulch',left:67.5,moisture:40,watered:[true,false,false,false],yield:0},
+   4:{platinum:true,berry:'oran-berry',stage:5,yield:7,watered:[true,true,true,true],left:10}
+ }};
+ farm.step();
+ assert.deepEqual(trees()[3],{berry:'cheri-berry',stage:2,left:148,watered:[true,false,false,false],yield:0});
+ assert.equal(trees()[4].yield,7);
+ assert(!p.flags.sinnohBerries.soil);
+ assert.deepEqual(Player.load(JSON.parse(Player.serialize(p))).player.flags.sinnohBerries,p.flags.sinnohBerries);
+ p.bag['oran-berry']=999;
+ await farm.talk(spot(4));
+ assert(trees()[4]);
+ assert.equal(Player.itemCount(p,'oran-berry'),999);
+ delete p.bag['oran-berry'];
+ await farm.talk(spot(4));
+ assert(!trees()[4]);
+ assert.equal(Player.itemCount(p,'oran-berry'),11);
+ p.bag={'cheri-berry':1,'sprayduck':1,'growth-mulch':1};
+ xp=prompts=0;
+ await farm.talk(spot(1));
+ assert.equal(prompts,1);
+ assert.equal(farm.rate(),2);
+ for(let stage=1;stage<=4;stage++){
+   await farm.talk(spot(1));
+   await farm.talk(spot(1));
+   assert.equal(prompts,stage+1,'only one watering prompt per stage');
+   for(let i=0;i<149;i++)farm.step();
+   assert.equal(trees()[1].stage,stage);
+   farm.step();
+   assert.equal(trees()[1].stage,stage+1);
+ }
+ for(let i=0;i<10000;i++)farm.step();
+ assert.equal(trees()[1].yield,3);
+ level=100;
+ assert.equal(farm.rate(),3);
+ await farm.talk(spot(1));
+ assert.equal(Player.itemCount(p,'cheri-berry'),6);
+ assert.equal(xp,13);
+ console.log('ok: Sinnoh farming speed, yield, watering, XP, migration, capacity, gifts and evolution checks');
+})().catch(e=>{console.error(e);process.exitCode=1;});

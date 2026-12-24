@@ -1,6 +1,6 @@
 // Celadon's Berry Farm, this game's own: through the gap in the trees south of
 // Celadon's Gym, a field of soft soil laid out as X and Y's Berry Fields on
-// Route 7 (rows of soft soil: here four of Emerald's beds, 17 long, inside a
+// Route 7 (rows of soft soil: here three of Emerald’s beds, 10 long, inside a
 // fence), drawn in Emerald's tiles (the General tileset and Lilycove's, as
 // Route 123 is; its forest FireRed's, as Celadon's), with Emerald's berry
 // trees growing in it (ui/berry-farm.js grows them, as Emerald's
@@ -52,16 +52,16 @@ const MT = { grass: 1, flowers: 4,
 // on it); the left and right columns, and their sides on grass; a trunk on
 // grass below.
 const FR = { tip: [0x0e, 0x0f], crown: [0x1c, 0x1d], crownBare: [0x1e, 0x1f], trunk: [0x14, 0x15], trunkBare: [0x16, 0x17], trunkEnd: [0x24, 0x25] };
-const W = 30, H = 24;
+const W = 20, H = 18;
 const ENTRANCE = [10, 11];                          // (under Celadon's gap, rows 38-39 there)
-const GARDEN = { x0: 4, y0: 5, x1: 26, y1: 19 };    // the fence
+const GARDEN = { x0: 3, y0: 4, x1: 16, y1: 14 };    // the fence
 const GATE = [10, 11];                              // (in its top)
-// Four beds, 17 places to plant in each (their rounded ends aside), a row of
+// Three beds, 10 places to plant in each (their rounded ends aside), a row of
 // grass between them, as X and Y's Berry Fields have their rows.
-const BED_X = 6, BED_LEN = 19, BED_Y = [7, 10, 13, 16];
-const CARETAKER = { x: 12, y: 4 };   // (and the Grass Tera Raid den at (27, 10), in the lane east of the garden: game/raid-dens.js)
+const BED_X = 4, BED_LEN = 12, BED_Y = [6, 9, 12];
+const CARETAKER = { x: 12, y: 3 };   // (and the Grass Tera Raid den at (17, 14), in the lane east of the garden: game/raid-dens.js)
 // (Flower beds either side of the way in: Emerald's swaying flowers.)
-const FLOWERS = [[3, 2, 4, 2], [16, 2, 5, 2]];
+const FLOWERS = [[2, 2, 4, 2], [13, 2, 5, 2]];
 
 const blocks = new Array(W * H).fill(MT.grass), solid = new Array(W * H).fill(0), frBlocks = new Array(W * H).fill(0);
 const set = (x, y, mt, s) => { blocks[y * W + x] = mt; solid[y * W + x] = s ? 1 : 0; };

@@ -496,6 +496,14 @@
       const door = window.WORLD_MAPS[mart1F].warps[0];
       loc = { map: mart1F, x: door.x, y: door.y - 1, facing: "up" };
     }
+    // The smaller Celadon farm may put an old save outside the map or
+    // on a fence, plot, caretaker or den. Return those players to the gate.
+    if (loc && loc.map === "CeladonCity_BerryFarm" && window.WORLD_MAPS?.[loc.map]) {
+      const farm = WORLD_MAPS[loc.map];
+      if (loc.x < 0 || loc.x >= farm.width || loc.y < 0 || loc.y >= farm.height ||
+          farm.collision[loc.y * farm.width + loc.x] || farm.people.some(a => a.x === loc.x && a.y === loc.y))
+        loc = { map: loc.map, x: 10, y: 3, facing: "down" };
+    }
     if (loc && known(loc.map)) {
       player.location = { map: loc.map, x: loc.x | 0, y: loc.y | 0, facing: loc.facing || "down" };
     } else {

@@ -2312,7 +2312,6 @@
   // picking earn farming XP.
   const berryEnv = {
     jingleShowsPocket: true,
-    choose: (title,list)=>ask(title,list.map(label=>({label,value:label})).concat([{label:"Cancel",value:null}])),
     player: () => player, say: (pages) => say(pages), confirm: (q) => confirm(q), jingle: (song, pages) => sayWithJingle(song, pages),
     farmingLevel: () => BerryPicking.level(farmingXp()),
     addFarmingXp: async (n) => {

@@ -958,7 +958,7 @@ for (const share of [false, true]) {
   assert(house.collision[pdoor.y * house.width + pdoor.x] && proom.warps.every((w) => !proom.collision[w.y * proom.width + w.x]));
   assert(/MrPsychicsHouse"\) return f\.gotTM29 \? \["denroom"\]/.test(readGameSource()));
   // Celadon's Berry Farm (tools/build-berry-farm.js): its own map, through a gap in the trees
-  // south of Celadon's Gym (the "farmpath" patch, always on), no sign; four beds of 17 in its garden;
+  // south of Celadon's Gym (the "farmpath" patch, always on), no sign; three beds of 10 in its garden;
   // the Grass den on its lawn.
   {
     const city = WORLD_MAPS.CeladonCity, farm = WORLD_MAPS.CeladonCity_BerryFarm, gd = RaidDens.DENS.find((d) => d.type === "Grass");
@@ -970,11 +970,26 @@ for (const share of [false, true]) {
     assert(gd.map === farm.name && !farm.collision[gd.y * farm.width + gd.x]);
     const B = window.BERRY_FARM;
     assert(B.spots.length === 30 && farm.people.filter((pp) => /^BerryFarm_Tree_\d+$/.test(pp.script)).length === 30 && farm.people.some((pp) => pp.script === "BerryFarm_Caretaker"));
+    // The fence is continuous except at the north gate. Treat every plot
+    // as occupied and check interaction access from the Celadon entrance.
+    const tile = (x, y) => y * farm.width + x;
+    for (let x = 3; x <= 16; x++) {
+      assert.equal(farm.collision[tile(x, 4)], x === 10 || x === 11 ? 0 : 1);
+      assert(farm.collision[tile(x, 14)]);
+    }
+    for (let y = 4; y <= 14; y++) assert(farm.collision[tile(3, y)] && farm.collision[tile(16, y)]);
+    const occupied = new Set(farm.people.map(a => tile(a.x, a.y)));
+    const reachable = new Set([tile(10, 0)]);
+    const adjacent = i => [i - 1, i + 1, i - farm.width, i + farm.width];
+    for (const i of reachable) for (const j of adjacent(i)) {
+      if (farm.collision[j] === 0 && !occupied.has(j)) reachable.add(j);
+    }
+    for (const a of farm.people) assert(adjacent(tile(a.x, a.y)).some(j => reachable.has(j)), a.script);
     assert(Object.keys(window.ITEMS).filter((id) => /-berry$/.test(id)).every((id) => B.berries[id] && fs.existsSync(path.join(root, "assets/world/sprites/berry_tree_" + B.berries[id].tree + ".png"))), "every berry grows as one of Emerald's trees");
     assert.deepStrictEqual([B.berries["cheri-berry"].hours, B.berries["lum-berry"].hours, B.berries["liechi-berry"].hours, B.berries["razz-berry"].max], [3, 12, 24, 6], "Emerald's gBerries");
     assert(window.ITEMS["wailmer-pail"] && fs.existsSync(path.join(root, "assets/sprites/items/key-item/wailmer-pail.png")));
     // Growing (ui/berry-farm.js): Emerald's stages, each the berry's hours (100 steps an hour),
-    // 1 + level / 50 times as fast; berries four stages long, then it sprouts again.
+    // 1 + level / 50 times as fast; ripe berries stay until picked.
     const box = { window: { BERRY_FARM: B, Player: { STEPS_PER_HOUR: 100, removeItem: () => {}, addItem: (p, id, n) => { p.bag[id] = (p.bag[id] || 0) + (n || 1); }, itemCount: (p, id) => p.bag[id] | 0 }, Bag: { name: (id) => Bag.name(id) } } };
     vm.runInNewContext(fs.readFileSync(path.join(root, "ui/berry-farm.js"), "utf8"), box);
     let level = 1;
