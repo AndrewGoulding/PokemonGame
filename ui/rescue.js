@@ -5,6 +5,57 @@ window.RescueScreen=(()=>{
   const sprites=new Image(),forest=new Image();
   sprites.src="assets/world/rescue/cast.png";
   forest.src="assets/world/rescue/forest.png";
+  const starters=new Image(),portraits=new Image();
+  starters.src="assets/world/rescue/starters.png";
+  portraits.src="assets/world/rescue/portraits.png";
+  function hero(g,s,x,y,dir,moving){
+    if(!starters.naturalWidth)return;
+    const frame=({down:0,left:3,right:3,up:6})[dir]+(moving?Math.floor(performance.now()/110)%3:0);
+    g.save();g.translate(x+8,y+8);
+    if(dir==="right")g.scale(-1,1);
+    g.fillStyle="#44302b50";g.fillRect(-6,4,12,3);
+    g.drawImage(starters,frame*32,RescueQuiz.names.indexOf(RescueQuiz.hero(s))*32,32,32,-16,-21,32,32);
+    g.restore();
+  }
+  function preview(name,s){
+    const [hp,atk,move]=RescueQuiz.stats({hero:name});
+    const ink=[30,39,68],gold=[255,200,91],white=[255,252,230];
+    s.fill(117,5,118,95,ink);
+    s.fill(119,7,114,91,gold);
+    s.fill(120,8,112,89,ink);
+    if(portraits.naturalWidth){
+      const c=document.createElement("canvas").getContext("2d");
+      c.drawImage(portraits,0,40*RescueQuiz.names.indexOf(name),40,40,0,0,40,40);
+      const pixels=c.getImageData(0,0,40,40).data;
+      for(let i=0;i<40;i++)s.px.set(pixels.subarray(i*160,i*160+160),((13+i)*240+125)*4);
+    }
+    s.text("HP "+hp,172,16,white,ink);
+    s.text("ATK "+atk,172,32,white,ink);
+    s.text(name,125,55,gold,ink);
+    const label=move+"  15 PP";
+    s.text(label,125,73,white,ink,s.textWidth(label)>104?"small":"normal");
+  }
+  async function quiz(s,choose){
+    const answers=[],questions=RescueQuiz.sample();
+    for(const [text,...options] of questions){
+      const answer=await choose((answers.length+1)+"/8  "+text,0,0,options.map(a=>a[0]));
+      if(answer<0)return false;
+      answers.push(options[answer]);
+    }
+    const gender=await choose("Are you a boy or a girl?",0,0,["Boy","Girl"]);
+    if(gender<0)return false;
+    const {nature,name}=RescueQuiz.result(answers,gender);
+    for(;;){
+      const answer=await choose("You seem to be the "+nature+" type!\nYour match is "+name+".",0,0,
+        ["Keep "+name,"Pick another"],{under:surface=>preview(name,surface)});
+      if(answer<0)return false;
+      if(answer===0){s.hero=name;return true;}
+      const names=RescueQuiz.names;
+      const index=await choose("Choose your playable Pokémon.",0,0,names,
+        {shown:6,under:(surface,cursor)=>preview(names[cursor],surface)});
+      if(index>=0){s.hero=names[index];return true;}
+    }
+  }
   function actor(g,name,x,y,dir="down",moving=false){
     if(!sprites.naturalWidth)return;
     const frame=({down:0,left:6,right:6,up:11})[dir]+(dir==="up"?0:moving?Math.floor(performance.now()/110)%3:0);
@@ -69,7 +120,7 @@ window.RescueScreen=(()=>{
     g.save();
     g.fillStyle="#141c32dc";g.fillRect(2,2,160,15);g.fillRect(179,2,60,36);
     g.fillStyle="#fff2b3";g.font="bold 9px monospace";g.textBaseline="top";g.textAlign="left";
-    g.fillText("B"+r.depth+"F  HP "+r.hp+"/20   "+s.money+"P   Oran "+s.berries,6,5);
+    g.fillText("B"+r.depth+"F  HP "+r.hp+"/"+RescueQuiz.stats(s)[0]+"   "+s.money+"P   Oran "+s.berries,6,5);
     f.tiles.forEach((t,k)=>{
       if(t!==1&&t!==2)return;
       g.fillStyle=k===f.goal?"#ffde47":"#93bfbd";
@@ -82,6 +133,7 @@ window.RescueScreen=(()=>{
 
   async function event(p,name,{say,confirm,warp,choose}){
     const s=p.realms.rescue,r=s.run;
+    const [maxHP,,moveName]=RescueQuiz.stats(s);
     async function leave(){
       delete s.run;
       await warp(spawn);
@@ -121,10 +173,10 @@ window.RescueScreen=(()=>{
         if(await confirm("Leave Tiny Woods and end this run?"))return leave();
         return;
       case "bag":
-        if(!r)return say(["Bulbasaur • "+s.rescues+" rescues","Poké: "+s.money+"   Oran Berries: "+s.berries]);
-        if(!s.berries||r.hp===20)return say("HP "+r.hp+"/20. Oran Berries: "+s.berries+".");
+        if(!r)return say([RescueQuiz.hero(s)+" • "+s.rescues+" rescues","Poké: "+s.money+"   Oran Berries: "+s.berries]);
+        if(!s.berries||r.hp===maxHP)return say("HP "+r.hp+"/"+maxHP+". Oran Berries: "+s.berries+".");
         if(await confirm("Eat an Oran Berry to restore 10 HP?")){
-          s.berries--;r.hp=Math.min(20,r.hp+10);return say("HP restored to "+r.hp+"/20.");
+          s.berries--;r.hp=Math.min(maxHP,r.hp+10);return say("HP restored to "+r.hp+"/"+maxHP+".");
         }
         return;
       case "Money":return say("Picked up 25 Poké!");
@@ -145,7 +197,7 @@ window.RescueScreen=(()=>{
         let hp=stats[0];
         while(hp>0&&r.hp>0){
           const moves=["Tackle"];
-          if(r.pp)moves.push("Vine Whip "+r.pp);
+          if(r.pp)moves.push(moveName+" "+r.pp);
           const move=await choose(name+" HP "+hp+"   Your HP "+r.hp,0,0,moves);
           hp=Rescue.strike(s,name,hp,move===1);
         }
@@ -160,5 +212,5 @@ window.RescueScreen=(()=>{
       }
     }
   }
-  return {owns,draw,actor,hud,event};
+  return {owns,draw,hero,quiz,hud,event};
 })();

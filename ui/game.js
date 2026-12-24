@@ -3989,8 +3989,9 @@
       return;
     }
     if (script === "RealmHub_MysteryDungeon") {
-      if (await confirm("Enter the Mystery Dungeon world?"))
-        await realmWarp(Rescue.spawn);
+      if (!await confirm("Enter the Mystery Dungeon world?"))return;
+      if (!r.rescue.hero && !await RescueScreen.quiz(r.rescue,multichoice))return;
+      await realmWarp(Rescue.spawn);
       return;
     }
     if (player.location.map===Rescue.town && script!=="RealmHub_PokemonHub")
@@ -4350,6 +4351,7 @@
       if(RescueScreen.owns(player.location.map)){
         items.splice(0,items.length,{key:"rescueBag",label:"Rescue Bag",help:"Check supplies and eat Oran Berries."},
           {key:"save",label:"Save"},{key:"option",label:"Option"},{key:"exit",label:"Exit"});
+        if(player.location.map===Rescue.town)items.splice(1,0,{key:"rescueQuiz",label:"Quiz",help:"Retake the quiz and choose a Pokémon."});
         if(player.location.map===Rescue.woods)items.splice(1,0,{key:"rescueLeave",label:"Leave",help:"Return to Pokémon Square."});
       }
       for (const it of items) it.help = it.help || START_HELP[it.key];
@@ -4360,6 +4362,7 @@
       startCursor = r.cursor;
       const v = r.key;
       if (v === "exit") return;
+      if (v==="rescueQuiz")return RescueScreen.quiz(player.realms.rescue,multichoice);
       if (v==="rescueBag" || v==="rescueLeave")return rescueEvent(v==="rescueBag"?"bag":"leave");
       if (v === "streetItems") {await streetInventory();return persist();}
       if (v === "ultimax") {

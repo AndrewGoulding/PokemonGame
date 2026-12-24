@@ -476,7 +476,7 @@
     const wrap = !opts.shown && n > 3;
     const draw = () => {
       const s = Surface(), x = left * 8, y = wtop * 8;
-      if (opts.under) opts.under(s);
+      if (opts.under) opts.under(s, cursor);
       s.frame(frame, G().frames[frame].palette, left, wtop, width, height);
       s.fill(x, y, width * 8, height * 8, std[1]);
       top = Math.max(0, Math.min(top, cursor), cursor - shown + 1);

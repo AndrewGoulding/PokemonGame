@@ -34,7 +34,7 @@ window.Rescue = (() => {
   sign(17,13,"Pelipper");
 
   // HP and attack from pokemon_data_fixed.json. Keep dungeon stats separate from the trainer.
-  const stats={Bulbasaur:[20,2],Pidgey:[10,4],Sunkern:[12,5],Wurmple:[10,4],Exeggcute:[12,6]};
+  const stats={Pidgey:[10,4],Sunkern:[12,5],Wurmple:[10,4],Exeggcute:[12,6]};
   function generate(seed,depth){
     let state=(seed+Math.imul(depth,0x9e3779b9))>>>0;
     function rand(n){
@@ -108,10 +108,11 @@ window.Rescue = (() => {
   function load(raw={}){
     const count=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,999999):0;
     const s={};
+    if(RescueQuiz.names.includes(raw?.hero))s.hero=raw.hero;
     for(const key of ["money","bank","berries","stored","rescues","training","link"])s[key]=count(raw?.[key]);
     const r=raw?.run;
     if(r&&Number.isInteger(r.seed)&&[1,2,3].includes(r.depth)&&count(r.hp)>0)
-      s.run={seed:r.seed>>>0,depth:r.depth,hp:Math.min(20,r.hp),pp:Math.min(15,count(r.pp)),taken:Array.isArray(r.taken)?r.taken.filter(Number.isInteger).slice(0,20):[]};
+      s.run={seed:r.seed>>>0,depth:r.depth,hp:Math.min(RescueQuiz.stats(s)[0],r.hp),pp:Math.min(15,count(r.pp)),taken:Array.isArray(r.taken)?r.taken.filter(Number.isInteger).slice(0,20):[]};
     return s;
   }
   let floor;
@@ -123,7 +124,7 @@ window.Rescue = (() => {
     return {map:woods,x:floor.start%width,y:Math.floor(floor.start/width),facing:"down"};
   }
   function begin(s){
-    s.run={seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,hp:stats.Bulbasaur[0],pp:15,taken:[]};
+    s.run={seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,hp:RescueQuiz.stats(s)[0],pp:15,taken:[]};
     return install(s.run);
   }
   function resume(p){
@@ -136,14 +137,14 @@ window.Rescue = (() => {
       if(at.map===woods || (at.map===town&&World.blockAt(town,at.x,at.y).collision))p.location={...spawn};
     }
   }
-  // Tackle and Vine Whip use the uploaded power values. A linked move
+  // All starters share the same two move power values. A linked move
   // follows Tackle immediately, before the foe has a chance to respond.
-  function strike(s,name,hp,vine){
+  function strike(s,name,hp,special){
     const r=s.run;
-    const power=vine && r.pp>0 ? 8 : 7;
+    const power=special && r.pp>0 ? 8 : 7;
     if(power===8)r.pp--;
-    let remaining=hp-power-stats.Bulbasaur[1];
-    if(s.link){remaining-=8+stats.Bulbasaur[1];s.link=0;}
+    let remaining=hp-power-RescueQuiz.stats(s)[1];
+    if(s.link){remaining-=8+RescueQuiz.stats(s)[1];s.link=0;}
     const damage=remaining>0?Math.max(1,stats[name][1]-s.training):0;
     r.hp=Math.max(0,r.hp-damage);
     return Math.max(0,remaining);

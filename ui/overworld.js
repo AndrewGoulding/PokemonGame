@@ -2234,7 +2234,7 @@
     const lift = me.lift || 0;
     const meSunk = !me.move && me.avatar === "walk" && !lift ? sunkAt(me.map, me.x, me.y) : 0;
     if (!me.hidden && window.RescueScreen?.owns(me.map))
-      sprites.push({y:py,over:false,draw:()=>RescueScreen.actor(g,"Bulbasaur",px-camX,py-camY,me.facing,!!me.move)});
+      sprites.push({y:py,over:false,draw:()=>RescueScreen.hero(g,ctx.player.realms.rescue,px-camX,py-camY,me.facing,!!me.move)});
     else if (!me.hidden && !(fly && fly.player !== undefined)) sprites.push({ y: py, over: meOver || lift >= 16, draw: () => drawSprite(sheet, w, 32, frame, me.facing === "right", px - camX + dx, py - camY - hop + bob + dy - lift, meSunk, true),
       refl: () => !lift && drawReflection(sheet, w, 32, frame, me.facing === "right", px - camX + dx, py - camY - hop + bob + dy,
         [[me.x, me.y]].concat(me.move && (me.move.tmap || me.map) === me.map ? [[me.move.tx, me.move.ty]] : []), camX, camY) });
