@@ -3593,7 +3593,7 @@
     }
     player.location = {...to};
     await Overworld.teleport(player.location);
-    if (to.map==="MysteryDungeon" || WORLD_MAPS[to.map].realm==="alefgard" || WORLD_MAPS[to.map].realm === "bikini" || to.map === "Kamurocho" || KAMUROCHO.venues[to.map]) Overworld.showAreaName(to.map);
+    if (RescueScreen.owns(to.map) || WORLD_MAPS[to.map].realm==="alefgard" || WORLD_MAPS[to.map].realm === "bikini" || to.map === "Kamurocho" || KAMUROCHO.venues[to.map]) Overworld.showAreaName(to.map);
     music(WORLD_MAPS[to.map].music);
     await persist();
   }
@@ -3828,6 +3828,9 @@
     return persist();
   }
 
+  function rescueEvent(name) {
+    return RescueScreen.event(player,name,{say,confirm,warp:realmWarp,choose:multichoice});
+  }
   async function realmEvent(script, ev) {
     if (script==="enter:RD_07") return kameVisit();
     const r = player.realms;
@@ -3987,12 +3990,11 @@
     }
     if (script === "RealmHub_MysteryDungeon") {
       if (await confirm("Enter the Mystery Dungeon world?"))
-        await realmWarp({map:"MysteryDungeon",x:10,y:10,facing:"up"});
+        await realmWarp(Rescue.spawn);
       return;
     }
-    if (script === "RealmHub_RescueGuide") {
-      return say(["Pikachu: Welcome to Rescue Clearing!", "The dungeon trails are closed for now.\nHead south to return to the hub."]);
-    }
+    if (player.location.map===Rescue.town && script!=="RealmHub_PokemonHub")
+      return rescueEvent(script.slice("RealmHub_".length));
     if (script === "RealmHub_PokemonHub") {
       if (await confirm("Return to the Pokémon Hub?"))
         await realmWarp({map:"PokemonHub",x:13,y:5,facing:"down"});
@@ -4345,6 +4347,11 @@
           {key:"catalog",label:"Card Catalog",help:"Browse the card collection."},cardItem,
           {key:"save",label:"Save"},{key:"option",label:"Option"});
       }
+      if(RescueScreen.owns(player.location.map)){
+        items.splice(0,items.length,{key:"rescueBag",label:"Rescue Bag",help:"Check supplies and eat Oran Berries."},
+          {key:"save",label:"Save"},{key:"option",label:"Option"},{key:"exit",label:"Exit"});
+        if(player.location.map===Rescue.woods)items.splice(1,0,{key:"rescueLeave",label:"Leave",help:"Return to Pokémon Square."});
+      }
       for (const it of items) it.help = it.help || START_HELP[it.key];
       const stats = player.realms.area==="bikini" ? ["Shiny Objects",player.realms.shinyObjects.toLocaleString("en-US")] :
         player.realms.area==="kamurocho" ? ["Yen",player.realms.yen.toLocaleString("en-US")] :
@@ -4353,6 +4360,7 @@
       startCursor = r.cursor;
       const v = r.key;
       if (v === "exit") return;
+      if (v==="rescueBag" || v==="rescueLeave")return rescueEvent(v==="rescueBag"?"bag":"leave");
       if (v === "streetItems") {await streetInventory();return persist();}
       if (v === "ultimax") {
         clearMenu();
@@ -14575,6 +14583,7 @@
         hiddenItem: (h) => !player.flags[h.flag], patches: mapPatches, metatiles: hoennOverlay, decor: (map) => SinnohUnderground.owns(map)?SinnohUnderground.overlay(player,map).tiles:hoennDecor.overlay(map).tiles, extraPeople,
         // (HGSS's: the Pokémon walking behind you, and Johto's Headbutt trees.)
         follower: (map) => {
+          if(RescueScreen.owns(map))return null;
           if(!["hub","kamurocho","bikini","alefgard"].includes(WORLD_MAPS[map]?.realm))return follower.look(map);
           return UltimaxParty.roster(player).slice(0,4).filter(f=>f.key!=="player").map(f=>
             f.record?{...follower.look(map,f.record),member:f.record}:UltimaxParty.look(f.key)
@@ -14601,6 +14610,8 @@
         onAvatar: (mode) => {if(mode!=="walk"&&Kalos.owns(player.location.map)){Kalos.state(player).riding=false;Kalos.state(player).skiddoRiding=false;Kalos.state(player).mamoswineRiding=false;}if(mode!=="walk")SinnohRadar.clear(player);music(avatarMusic(mode) || (window.WORLD_MAPS[player.location.map] || {}).music);},
         drawTracker: (g,x,y,cast) => DexNavScreen.draw(g,player,x,y,cast),
         onStep: () => {
+          if(player.location.map===Rescue.woods)return Rescue.step(player);
+          if(player.location.map===Rescue.town)return;
           Player.advanceClock(player);   // (the game's clock: Player.gameTime)
           if(player.location.map==="Alefgard")return Alefgard.step(player);
           if(AlefgardInteriors.rooms[player.location.map])return AlefgardStory.step(player);
@@ -14662,6 +14673,8 @@
           await act();
         }
       }
+      else if (ev.type === "rescue") await rescueEvent(ev.kind);
+      else if (ev.type==="select" && RescueScreen.owns(player.location.map)) await rescueEvent("bag");
       else if (ev.type === "alefgard-fight") await alefgardFight(ev.landmark);
       else if (ev.type === "alefgard-room") await alefgardInterior(ev.sign);
       else if (ev.type === "street-fight") await streetFight(ev.foes);

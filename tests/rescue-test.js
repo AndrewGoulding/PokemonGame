@@ -1,0 +1,53 @@
+"use strict";
+const assert=require("node:assert/strict");
+require("./browser/lib").loadHeadless();
+function reach(start,width,tiles){
+  const queue=[start],seen=new Set(queue);
+  for(const k of queue)for(const n of [k-1,k+1,k-width,k+width]){
+    if(!seen.has(n)&&(tiles[n]===1||tiles[n]===2)){seen.add(n);queue.push(n);}
+  }
+  return seen;
+}
+const square=WORLD_MAPS.MysteryDungeon;
+const town=reach(Rescue.spawn.y*29+Rescue.spawn.x,29,square.collision.map(t=>1-t));
+for(const sign of square.signs){
+  const k=sign.y*29+sign.x;
+  assert(square.collision[k]&&[1,-1,29,-29].some(d=>town.has(k+d)),sign.script);
+}
+const layouts=new Set();
+for(let seed=0;seed<300;seed++)for(let depth=1;depth<=3;depth++){
+  const f=Rescue.generate(seed,depth);
+  const reachable=reach(f.start,56,f.tiles);
+  assert(reachable.has(f.goal));
+  assert.equal(reachable.size,f.tiles.filter(t=>t===1||t===2).length);
+  assert.notEqual(f.start,f.goal);
+  for(const k of Object.keys(f.objects)){
+    assert(reachable.has(+k)&&+k!==f.start&&+k!==f.goal);
+  }
+  layouts.add(f.tiles.join(""));
+}
+assert.equal(layouts.size,900);
+const p=Player.create("RED");
+p.realms.area="hub";
+p.location=Rescue.begin(p.realms.rescue);
+const f=Rescue.floor;
+const k=+Object.keys(f.objects).find(k=>f.objects[k]==="Berry");
+p.location.x=k%56;p.location.y=Math.floor(k/56);
+assert.equal(Rescue.step(p).kind,"Berry");
+const saved=Player.load(JSON.parse(Player.serialize(p))).player;
+assert.deepEqual(saved.location,p.location);
+assert.deepEqual(Rescue.floor,f);
+assert.equal(saved.realms.rescue.berries,1);
+assert.equal(Rescue.step(saved),undefined);
+console.log("All storefronts reachable, 900 unique connected floors and save recovery passed.");
+const s=saved.realms.rescue;
+assert.equal(Rescue.strike(s,"Pidgey",10,true),0);
+assert.equal(s.run.pp,14);
+assert.equal(s.run.hp,20);
+assert.equal(Rescue.strike(s,"Exeggcute",12,false),3);
+assert.equal(s.run.hp,14);
+s.link=1;
+assert.equal(Rescue.strike(s,"Exeggcute",12,false),0);
+assert.equal(s.run.hp,14);
+assert.equal(s.link,0);
+console.log("Move PP, enemy damage and linked attacks passed.");

@@ -18,14 +18,11 @@ window.Realms = (() => {
     };
   }
   const gate=pokemonStop("PokemonHub","Pokémon Hub",5,5,15,11);
-  const clearing=pokemonStop("MysteryDungeon","Rescue Clearing",4,4,15,11);
   for(const x of [6,7]) gate(x,4,"Regions");
   for(const x of [12,13]) gate(x,4,"MysteryDungeon");
   for(const x of [9,10,11]){
     gate(x,12,"Back");
-    clearing(x,12,"PokemonHub");
   }
-  clearing(10,6,"RescueGuide");
 
   function walkable(area,x,y) {
     const map=WORLD_MAPS.RealmHub;
@@ -43,7 +40,8 @@ window.Realms = (() => {
     for (const [id,count] of Object.entries(raw?.trunk || {})) {
       if (/^[1-9]\d*$/.test(id) && Number.isSafeInteger(count) && count>0) trunk[id]=count;
     }
-    const result={area,x:valid?raw.x:spawn(area).x,y:valid?raw.y:spawn(area).y,trunk,
+    const rescue=Rescue.load(raw?.rescue);
+    const result={area,rescue,x:valid?raw.x:spawn(area).x,y:valid?raw.y:spawn(area).y,trunk,
       dp:balance(raw?.dp),shinyObjects:balance(raw?.shinyObjects ?? raw?.clams),yen:balance(raw?.yen,"yen")};
     if(Array.isArray(raw?.formation))result.formation=[...new Set(raw.formation.filter(k=>typeof k==="string" && k!=="partner" && k.length<=48))].slice(0,8);
     if(raw?.debtCollected===true)result.debtCollected=true;
@@ -76,6 +74,7 @@ window.Realms = (() => {
     return true;
   }
   function resume(p) {
+    Rescue.resume(p);
     const r=p.realms, realm=WORLD_MAPS[p.location.map]?.realm;
     if(realm==="alefgard"){
       r.area=realm;

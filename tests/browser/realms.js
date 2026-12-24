@@ -96,7 +96,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await arrive("PokemonHub");
     await go("right","x",13);await go("up","y",5);
     await arrive("MysteryDungeon");
-    await go("down","y",11);
+    await go("down","y",17);
     await arrive("PokemonHub");
     await go("left","x",10);await go("down","y",11);
     await arrive("RealmHub");

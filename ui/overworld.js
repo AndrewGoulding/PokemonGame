@@ -2140,7 +2140,8 @@
       drawPatches(name, ox - camX, oy - camY, "");
       drawMetatiles(name, ox - camX, oy - camY, false);
       drawTracks(name, ox - camX, oy - camY);
-      if (ctx.drawMap) ctx.drawMap(g, name, ox - camX, oy - camY);
+      if (window.RescueScreen?.owns(name)) RescueScreen.draw(g,name,ox-camX,oy-camY,ctx.player);
+      else if (ctx.drawMap) ctx.drawMap(g, name, ox - camX, oy - camY);
     }
     g.filter = "none";
     drawFog(camX, camY);
@@ -2232,7 +2233,9 @@
     // (Up in the air on an Escape Rope: over everything once a tile up.)
     const lift = me.lift || 0;
     const meSunk = !me.move && me.avatar === "walk" && !lift ? sunkAt(me.map, me.x, me.y) : 0;
-    if (!me.hidden && !(fly && fly.player !== undefined)) sprites.push({ y: py, over: meOver || lift >= 16, draw: () => drawSprite(sheet, w, 32, frame, me.facing === "right", px - camX + dx, py - camY - hop + bob + dy - lift, meSunk, true),
+    if (!me.hidden && window.RescueScreen?.owns(me.map))
+      sprites.push({y:py,over:false,draw:()=>RescueScreen.actor(g,"Bulbasaur",px-camX,py-camY,me.facing,!!me.move)});
+    else if (!me.hidden && !(fly && fly.player !== undefined)) sprites.push({ y: py, over: meOver || lift >= 16, draw: () => drawSprite(sheet, w, 32, frame, me.facing === "right", px - camX + dx, py - camY - hop + bob + dy - lift, meSunk, true),
       refl: () => !lift && drawReflection(sheet, w, 32, frame, me.facing === "right", px - camX + dx, py - camY - hop + bob + dy,
         [[me.x, me.y]].concat(me.move && (me.move.tmap || me.map) === me.map ? [[me.move.tx, me.move.ty]] : []), camX, camY) });
     if (heal) drawHeal(camX, camY);   // the healing machine's balls and screen, under people
@@ -2271,7 +2274,8 @@
     sprites.filter((s) => s.over).forEach((s) => s.draw());
     drawDarkness(px - camX, py - camY, camX, camY);
     if (WX) WX.draw(weatherKind);
-    if (ctx.drawTracker) {
+    if (me.map==="TinyWoods") RescueScreen.hud(g,ctx.player);
+    else if (ctx.drawTracker) {
       const casting=rod && (rod.loop || (rod.hold && rod.anim===ROD_ANIMS.out));
       let cast=null;
       if(casting){
