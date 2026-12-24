@@ -1,7 +1,7 @@
 window.RescueScreen=(()=>{
   "use strict";
   const {town,camp,woods,stalls}=Rescue;
-  const owns=map=>map===town||map===camp||map===woods;
+  const owns=map=>Rescue.places.includes(map)||map===camp||map===woods;
   const forest=new Image();
   forest.src="assets/world/rescue/forest.png";
   const portraits=new Image();
@@ -80,22 +80,30 @@ window.RescueScreen=(()=>{
     g.restore();
   }
   function visitor(s){
-    const entry=RescueStory.events(s)[0];
-    const actors={Dugtrio:"Dugtrio",friends:"Wigglytuff","Team Meanies":"Gengar",Caterpie:"Caterpie",
-      Whiscash:"Whiscash",Fugitives:"Gengar","Punish bad Mankey":"Wynaut",base:"Mankey","Rescue party":"Shiftry",
-      Underground:"Blastoise",Smeargle:"Smeargle",Medicham:"Medicham",Lombre:"Lombre",Dive:"Whiscash",
+    const entry=RescueStory.at(s,"visitor")[0];
+    const actors={Dugtrio:"Dugtrio","Team Meanies":"Gengar",Caterpie:"Caterpie",
+      Fugitives:"Gengar",base:"Mankey","Rescue party":"Shiftry",
+      Underground:"Blastoise",Medicham:"Medicham",Lombre:"Lombre",
       "Clear Wing":"Spinda",Shiftry:"Shiftry","Kecleon robbery":"Kecleon",Alakazam:"Alakazam",
-      "Legendary Island":"Zapdos","Meteor report":"Blastoise","Western expedition":"Charizard",Pond:"Medicham",
-      Ekans:"Ekans","Gengar missing":"Medicham",Escort:"Gengar",Farewell:"Spinda"};
+      "Legendary Island":"Zapdos","Meteor report":"Blastoise","Western expedition":"Charizard",
+      "Gengar missing":"Medicham",Escort:"Gengar",Farewell:"Spinda"};
     return actors[entry?.key]||"Pidgey";
   }
   function draw(g,map,x,y,p){
+    if(map===Rescue.office)return actor(g,"Pelipper",x+24*16,y+16*16);
+    if(map===Rescue.dojo)return actor(g,"Makuhita",x+17*16,y+14*16);
+    if(map===Rescue.pond){
+      actor(g,"Whiscash",x+14*16,y+11*16);
+      const guest=RescueStory.at(p.realms.rescue,"pondVisitor")[0];
+      actor(g,guest?(guest.key==="Pond"?"Medicham":"Ekans"):"Poliwag",x+9*16,y+19*16);
+      return;
+    }
     if(map===town){
       actor(g,visitor(p.realms.rescue),x+35*16,y+15*16);
       for(const [tx,ty,name] of stalls)actor(g,name,x+tx*16,y+ty*16);
       g.save();
       g.font="bold 9px monospace";g.textAlign="center";g.textBaseline="middle";
-      for(const [label,cx,cy,w] of [["TINY WOODS",520,201,66],["HUB",528,552,34]]){
+      for(const [label,cx,cy,w] of [["POND",520,162,32],["DOJO",528,552,34],["HUB",105,326,30],["POST OFFICE",810,296,70]]){
         g.fillStyle="#573323";g.fillRect(x+cx-w/2,y+cy-7,w,15);
         g.fillStyle="#ffd588";g.fillRect(x+cx-w/2+1,y+cy-6,w-2,13);
         g.fillStyle="#573323";g.fillText(label,x+cx,y+cy+1);
@@ -209,38 +217,44 @@ window.RescueScreen=(()=>{
       s.money-=price;story.give(s,area);
       return say("You now own "+area+"!");
     }
-    async function job(){
-      const rewards=story.jobs(s);
-      if(!rewards.length)return say("Pelipper: Rescue the Magnemite in Thunderwave Cave first!");
-      const reward=rewards[await choose("Choose a rescue job by reward.",0,0,rewards.map(k=>k==="Poké"?"500 Poké":k),{shown:5})];
-      if(!reward)return;
-      const zones=[0,1,2].filter(i=>s.cleared.includes(i));
-      const zone=zones[Math.floor(Math.random()*zones.length)];
-      if(!await confirm("Rescue a stranded Pokémon on the second floor of "+Rescue.zones[zone].name+"?"))return;
-      const entry=Rescue.begin(s,zone);
-      s.run.job=reward;
-      return warp(entry);
-    }
     async function board(){
-      const events=story.events(s);
-      const labels=[...events.map(e=>e.label),"Rescue jobs","Friend Areas","Dungeons"];
-      if(s.cleared.includes(1))labels.push("Wonder Mail");
-      const i=await choose(story.objective(s),0,0,labels,{shown:6});
+      const notices=story.at(s,"bulletin");
+      const jobs=story.jobs(s);
+      if(!jobs.length)return say("The board is empty. Rescue the Magnemite in Thunderwave Cave first!");
+      const zones=[0,1,2].filter(i=>s.cleared.includes(i));
+      const offers=s.request?[s.request]:jobs.map((reward,i)=>({reward,zone:zones[(s.rescues+i)%zones.length]}));
+      const labels=notices.map(e=>e.label).concat(offers.map(({reward,zone})=>
+        Rescue.zones[zone].name+" · "+(reward==="Poké"?"500P":reward)));
+      const i=await choose("Bulletin Board — Rescue requests",0,0,labels,{shown:6});
       if(i<0)return;
-      if(events[i])return read(events[i]);
-      switch(labels[i]){
-        case "Rescue jobs":return job();
-        case "Friend Areas":return areas();
-        case "Dungeons":return destination();
-        case "Wonder Mail":{
-          const ids=Rescue.groups.find(([title])=>title==="Wonder Mail")[1].filter(id=>!story.has(s,"mail"+id));
-          if(!ids.length)return say("All four event letters have been opened.");
-          const id=ids[await choose("Open a special dungeon invitation.",0,0,ids.map(id=>Rescue.zones[id].name))];
-          if(!id)return;
-          story.give(s,"mail"+id);
-          return say("Wonder Mail received! You can now explore "+Rescue.zones[id].name+".");
-        }
+      if(notices[i]){
+        if(await confirm("Accept "+notices[i].label+"?"))await read(notices[i]);
+        return;
       }
+      const request=offers[i-notices.length],{zone,reward}=request;
+      const where=Rescue.zones[zone].name+" "+(Rescue.zones[zone].up?"2F":"B2F");
+      const task="Rescue "+(reward==="Marill"?"Marill":"a stranded Pokémon")+" in "+where+".";
+      if(s.request){
+        const action=await choose(task,0,0,["Depart","Cancel job","Back"]);
+        if(action===1&&await confirm("Return this request to the board?"))delete s.request;
+        if(action!==0)return;
+      }else{
+        if(!await confirm(task+" Reward: "+(reward==="Poké"?"500 Poké":reward+" and 100 Poké")+". Accept?"))return;
+        s.request=request;
+        if(!await confirm("Depart now? You can also leave later from START > Dungeons."))return;
+      }
+      return warp(Rescue.begin(s,zone));
+    }
+    async function mail(){
+      const news=story.at(s,"Pelipper")[0];
+      if(news)return read(news);
+      if(!s.cleared.includes(1))return say("Pelipper: Check the board on the left for rescue work after Thunderwave Cave!");
+      const ids=Rescue.groups.find(([title])=>title==="Wonder Mail")[1].filter(id=>!story.has(s,"mail"+id));
+      if(!ids.length)return say("Pelipper: No new mail. Look for jobs on the board to the left!");
+      const id=ids[await choose("Pelipper: Open a Wonder Mail invitation.",0,0,ids.map(id=>Rescue.zones[id].name))];
+      if(!id)return;
+      story.give(s,"mail"+id);
+      return say("Wonder Mail received! You can now explore "+Rescue.zones[id].name+".");
     }
     async function destination(onlyDojo=false){
       const {zones,groups}=Rescue;
@@ -251,15 +265,19 @@ window.RescueScreen=(()=>{
           if(id!==undefined&&await confirm("Enter "+zones[id].name+"?"))return warp(Rescue.begin(s,id));
           return;
         }
-        const group=onlyDojo?groups.at(-1):groups[await choose("Where would you like to go?",0,0,groups.map(a=>a[0]),{shown:6})];
+        const group=onlyDojo?groups.at(-1):groups[await choose("Where would you like to go?",0,0,groups.slice(0,-1).map(a=>a[0]),{shown:6})];
         if(!group)return;
         const [title,ids]=group;
-        const names=ids.map(i=>(story.lock(s,i)?"- ":"")+zones[i].name+(s.cleared.includes(i)?" *":""));
+        const names=ids.map(i=>(story.lock(s,i)?"- ":"")+zones[i].name+(s.request?.zone===i?" [Job]":s.cleared.includes(i)?" *":""));
         const index=await choose(title+"   - Locked   * Cleared",0,0,names,{shown:6});
         if(index<0){if(onlyDojo)return;continue;}
         const id=ids[index];
         const reason=story.lock(s,id);
         if(reason)return say(reason);
+        if(s.request?.zone===id){
+          if(await confirm("Depart for the rescue job in "+zones[id].name+"?"))return warp(Rescue.begin(s,id));
+          return;
+        }
         if(id===0)return event(p,"Butterfree",{say,confirm,warp,choose});
         const count=Rescue.floorCount(id);
         if(await confirm("Enter "+zones[id].name+"?\n"+count+" floors. START to heal or leave."))return warp(Rescue.begin(s,id));
@@ -292,19 +310,23 @@ window.RescueScreen=(()=>{
       case "intro":
         if(story.has(s,"awake"))return;
         await say([s.partner+": Hey! Wake up! Are you OK?",s.partner+": You're human? But you look like a perfectly normal "+s.hero+"!",
-          "Butterfree: Help! My baby's fallen into a cavern!",s.partner+": Let's go north to Butterfree. Check START > Story for our next goal."]);
+          "Butterfree: Help! My baby's fallen into a cavern!",s.partner+": Let's go north to Butterfree. The road east leads to the Post Office. Cross the bridge west to return to the hub."]);
         story.give(s,"awake");return;
-      case "visitor":{
-        const entry=story.events(s)[0];
-        return entry?read(entry):say("Pidgey: "+story.objective(s));
+      case "travel":return warp(Rescue.travel(p.location));
+      case "visitor":case "Whiscash":case "pondVisitor":{
+        const entry=story.at(s,name)[0];
+        if(entry)return read(entry);
+        const speaker={visitor:"Pidgey",pondVisitor:"Poliwag"}[name];
+        return say(speaker+": "+story.objective(s));
       }
-      case "story":case "Pelipper":return board();
+      case "bulletin":return board();
+      case "Pelipper":return mail();
       case "dungeons":return destination();
       case "Butterfree":
         if(story.fleeing(s))return say(story.lock(s,0));
-        if(!s.rescues)await say(["Butterfree: My Caterpie fell into a cavern!","He's too young to crawl out by himself!"]);
-        if(!await confirm("Enter Tiny Woods to rescue Caterpie?"))return;
-        if(!s.rescues)await say(["Follow the yellow mark to the stairs. You're the pink dot.","Step onto berries to collect them. Use START to heal or leave."]);
+        if(!s.cleared.includes(0))await say(["Butterfree: My Caterpie fell into a cavern!","He's too young to crawl out by himself!"]);
+        if(!await confirm(s.request?.zone===0?"Depart for your Tiny Woods rescue job?":"Enter Tiny Woods to rescue Caterpie?"))return;
+        if(!s.cleared.includes(0))await say(["Follow the yellow mark to the stairs. You're the pink dot.","Step onto berries to collect them. Use START to heal or leave."]);
         return warp(Rescue.begin(s));
       case "Kecleon":
         if(!await confirm("Buy an Oran Berry for 25P? You have "+s.money+"P."))return;

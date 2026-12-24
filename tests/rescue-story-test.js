@@ -15,7 +15,7 @@ async function act(name,...choices){
     choose:async(q,x,y,items)=>{
       if(items.includes("Tackle"))return s.run.hp<10&&items.includes("Oran Berry")?items.indexOf("Oran Berry"):0;
       const label=choices.shift();
-      const i=items.indexOf(label);
+      const i=items.findIndex(item=>item===label||item.endsWith(" · "+label));
       assert(i>=0,label+" missing from "+items);
       return i;
     }
@@ -25,12 +25,14 @@ async function act(name,...choices){
 async function talk(key){
   const entry=story.events(s).find(e=>e.key===key);
   assert(entry,key+" missing");
-  await act("story",entry.label);
+  const site=story.site(key);
+  if(site==="bulletin")await act(site,entry.label);
+  else await act(site);
   assert(story.has(s,key));
 }
 async function jobs(count,reward="500 Poké"){
   while(count--){
-    await act("story","Rescue jobs",reward);
+    await act("bulletin",reward==="500 Poké"?"500P":reward);
     await act("goal");
     assert.deepEqual(Rescue.load(s).run,s.run);
     await act("goal");
@@ -45,6 +47,23 @@ async function clear(id){
   assert.equal(p.location.map,Rescue.home(s).map);
 }
 (async()=>{
+  // A posted job may be accepted now and started after saving in the office.
+  const team=Player.create("BLUE");
+  team.realms.area="hub";
+  team.location={map:Rescue.office,x:18,y:19,facing:"up"};
+  const state=team.realms.rescue;
+  state.cleared=[0,1];
+  let prompts=0;
+  await RescueScreen.event(team,"bulletin",{choose:async()=>0,confirm:async()=>++prompts===1});
+  assert(!state.run);
+  assert.deepEqual(state.request,{zone:0,reward:"Poké"});
+  const restored=Player.load(JSON.parse(Player.serialize(team))).player;
+  assert.deepEqual(restored.location,team.location);
+  const saved=restored.realms.rescue;
+  Rescue.begin(saved,0);
+  assert.equal(saved.run.job,"Poké");
+  story.finishJob(saved,saved.run.job);
+  assert(!saved.request);
   await act("intro");
   for(const id of Rescue.groups.flatMap(g=>g[1]))if(id)locked(id);
   await act("dungeons","Main story","- Mt. Steel");
@@ -68,7 +87,7 @@ async function clear(id){
   locked(19);await talk("Medicham");await talk("Lombre");await talk("Dive");
   await clear(19);await talk("Relic mail");await talk("Shiftry");open(27);
   for(const name of Object.keys(story.shop))await act("Wigglytuff",name);
-  locked(29);await clear(36);open(56);
+  locked(29);await clear(36);open(56);await talk("Clear Wing");
   for(const k of ["Boulder Cave","Dragon Cave","Marill"])await jobs(1,k);
   await clear(33);open(17);
   await talk("Kecleon robbery");await clear(29);await clear(28);
@@ -80,10 +99,10 @@ async function clear(id){
   locked(20);
   for(const id of [5,9,11])await clear(id);
   await talk("Alakazam");await talk("Legendary Island");await clear(20);await talk("Meteor report");
-  await talk("Clear Wing");await clear(7);
+  await clear(7);
   for(const id of [34,37,35,60])await clear(id);
   locked(23);await clear(60);await talk("Western expedition");
-  for(const id of [43,44,45,46])await act("story","Wonder Mail",Rescue.zones[id].name);
+  for(const id of [43,44,45,46])await act("Pelipper",Rescue.zones[id].name);
   for(const id of Rescue.groups.flatMap(g=>g[1]))if(![47,48].includes(id))open(id);
   assert.deepEqual(Rescue.load(s),s);
   console.log("Story, jobs, fugitive camp, postgame quest chains and every dungeon gate passed.");

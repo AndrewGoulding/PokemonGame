@@ -18,15 +18,36 @@ window.RescueStory=(()=>{
     if(s.cleared.length)give(s,"awake");
     if(done(s,3)){give(s,"friends");give(s,"Team Meanies");}
     if(done(s,15))give(s,"base");
+    const request=raw?.request;
+    if(request&&[0,1,2].includes(request.zone)&&done(s,request.zone)&&jobs(s).includes(request.reward))
+      s.request={zone:request.zone,reward:request.reward};
   }
-  const pending=(s,id,n)=>s.jobs[id]<n?"Complete "+(n-s.jobs[id])+" more rescue job(s) from START > Story.":"";
-  const need=(s,key)=>has(s,key)?"":"Open START > Story for "+key+".";
+  function site(key){
+    if(["Punish bad Mankey","Smeargle","Save Medicham"].includes(key))return "bulletin";
+    if(["Whiscash","Dive"].includes(key))return "Whiscash";
+    if(["Pond","Ekans"].includes(key))return "pondVisitor";
+    if(key==="Relic mail")return "Pelipper";
+    if(key==="friends")return "Wigglytuff";
+    return "visitor";
+  }
+  const at=(s,place)=>events(s).filter(entry=>site(entry.key)===place);
+  function pending(s,id,n){
+    const left=n-s.jobs[id];
+    return left>0?"Complete "+left+" more "+(left===1?"job":"jobs")+" from the Post Office board east of the square.":"";
+  }
+  function need(s,key){
+    if(has(s,key))return "";
+    const hint={bulletin:"Check the bulletin board at the Pelipper Post Office.",
+      Whiscash:"Visit Whiscash at the pond north of the square.",pondVisitor:"Visit the west bank of Whiscash Pond.",
+      Wigglytuff:"Talk to Wigglytuff about Friend Areas.",Pelipper:"Check your mail with Pelipper."};
+    return hint[site(key)]||"Talk to the visitor beside Butterfree in Pokémon Square.";
+  }
   const clear=(s,id)=>done(s,id)?"":"Clear "+Rescue.zones[id].name+" first.";
   const area=(s,key)=>has(s,key)?"":rewards.includes(key)?"Earn "+key+" from a rescue job.":
     "Buy "+key+" from Wigglytuff.";
   const plains=s=>clear(s,28)||area(s,"Sky Blue Plains");
   const water=s=>need(s,"Dive")||(["Squirtle","Totodile","Mudkip","Psyduck"].some(n=>[s.hero,s.partner].includes(n))||
-    has(s,"Marill")?"":"Rescue Marill through Story or bring a Water Pokémon.");
+    has(s,"Marill")?"":"Rescue Marill at the Post Office or bring a Water Pokémon.");
   const surf=s=>has(s,"Surf")?"":"Find Surf on Solar Cave B20F.";
   const fleeing=s=>has(s,"Fugitives")&&!done(s,13);
   function lock(s,id){
@@ -38,7 +59,7 @@ window.RescueStory=(()=>{
     if(done(s,id))return "";
     if(id===47)return clear(s,8);
     if(id===48)return clear(s,9);
-    if(id>=43&&id<=46)return has(s,"mail"+id)?"":"Open its Wonder Mail invitation through Story after Thunderwave Cave.";
+    if(id>=43&&id<=46)return has(s,"mail"+id)?"":"Open its Wonder Mail invitation at the Post Office after Thunderwave Cave.";
     if(id>=75){
       if(id>=92||id===88)return clear(s,17);
       if([78,79,83,81,90,91].includes(id))return need(s,"friends");
@@ -72,7 +93,7 @@ window.RescueStory=(()=>{
       case 31:return area(s,"Furnace Desert");
       case 32:return area(s,"Boulder Cave");
       case 33:return area(s,"Dragon Cave");
-      case 34:return surf(s)||(has(s,"Red Hill")?"":"Meet Spinda through Story and revisit Xatu in Great Canyon.");
+      case 34:return surf(s)||(has(s,"Red Hill")?"":"Meet Spinda in the square and revisit Xatu in Great Canyon.");
       case 37:return clear(s,34)||surf(s);
       case 35:return clear(s,37)||surf(s);
       case 60:return clear(s,35)||surf(s);
@@ -158,6 +179,7 @@ window.RescueStory=(()=>{
     if(reward!=="Poké")give(s,reward);
     s.money+=reward==="Poké"?500:100;
     s.rescues++;
+    delete s.request;
     delete s.run;
     return [reward==="Poké"?"Job complete! Earned 500 Poké.":reward==="Marill"?
       "Marill joined your team! You can now explore deep water.":"Received the Friend Area "+reward+"!",objective(s)];
@@ -173,7 +195,7 @@ window.RescueStory=(()=>{
       return "Found "+item+"!";
     }
     if(zone===42&&depth===9&&done(s,42)&&!has(s,"Chestnuts")){
-      give(s,"Chestnuts");return "You gathered two Chestnuts! Give them to the Mankey through Story.";
+      give(s,"Chestnuts");return "You gathered two Chestnuts! Give them to the Mankey in the square.";
     }
     if(zone===26&&depth===20&&!has(s,"Wish Stone")){
       give(s,"Wish Stone");return "Medicham: You saved me! Take this Wish Stone. See you in the square!";
@@ -182,7 +204,7 @@ window.RescueStory=(()=>{
   }
   const scenes={
     0:["Butterfree: My baby's safe! Thank you!","Caterpie: You're my hero!","Let's form a rescue team! With all these disasters, so many Pokémon need our help.","Pelipper delivers a rescue badge, a toolbox and a letter.","Magnemite: Two of our friends are stuck together in Thunderwave Cave!"],
-    1:["Magnemite: Our friends are free! Thank you!","Pelipper: The mailbox is empty. Check START > Story for rescue jobs from the bulletin board."],
+    1:["Magnemite: Our friends are free! Thank you!","Pelipper: The mailbox is empty. Head east from the square to the Post Office. Take rescue jobs from the board outside!"],
     2:["Diglett: I'm too scared to move...","Magnemite flies Diglett across the ravine.","Magnemite: Could we join you? We'll need a place to live.","Visit Wigglytuff for Friend Areas."],
     3:["Metapod: Caterpie came looking for me? Thank you!","Jumpluff: Shiftry went to save my friend in Silent Chasm. Neither has come back!"],
     4:["Jumpluff: Shiftry's fan stirred up a terrible storm!","Zapdos: Who dares disturb my sleep? If you want Shiftry back, come to Mt. Thunder!"],
@@ -224,5 +246,5 @@ window.RescueStory=(()=>{
     if(id===28){give(s,"Latias");give(s,"Latios");}
     return lines;
   }
-  return {load,has,give,fleeing,shop,events,jobs,finishJob,objective,lock,floorEvent,finish};
+  return {load,has,give,at,site,fleeing,shop,events,jobs,finishJob,objective,lock,floorEvent,finish};
 })();

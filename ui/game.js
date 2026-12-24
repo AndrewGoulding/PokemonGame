@@ -3995,7 +3995,7 @@
       await rescueEvent("intro");
       return;
     }
-    if ([Rescue.town,Rescue.camp].includes(player.location.map) && script!=="RealmHub_PokemonHub")
+    if (RescueScreen.owns(player.location.map) && script!=="RealmHub_PokemonHub")
       return rescueEvent(script.slice("RealmHub_".length));
     if (script === "RealmHub_PokemonHub") {
       if (await confirm("Return to the Pokémon Hub?"))
@@ -4352,7 +4352,8 @@
       if(RescueScreen.owns(player.location.map)){
         items.splice(0,items.length,{key:"rescueBag",label:"Rescue Bag",help:"Check supplies and eat Oran Berries."},
           {key:"save",label:"Save"},{key:"option",label:"Option"},{key:"exit",label:"Exit"});
-        if(player.location.map===Rescue.town)items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Choose a dungeon or dojo maze."},{key:"story",label:"Story",help:"Read mail, meet friends and take rescue jobs."},{key:"rescueQuiz",label:"Quiz",help:"Retake the quiz and choose a Pokémon."});
+        if(player.location.map===Rescue.town)items.splice(1,0,{key:"rescueQuiz",label:"Quiz",help:"Retake the quiz and choose a Pokémon."});
+        if(Rescue.places.includes(player.location.map))items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Choose your destination."});
         if(player.location.map===Rescue.camp)items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Continue along the mountain trail."});
         if(player.location.map===Rescue.woods)items.splice(1,0,{key:"rescueLeave",label:"Leave",help:"Return to Pokémon Square."});
       }
@@ -4364,7 +4365,7 @@
       startCursor = r.cursor;
       const v = r.key;
       if (v === "exit") return;
-      if (v==="dungeons"||v==="story")return rescueEvent(v);
+      if (v==="dungeons")return rescueEvent(v);
       if (v==="rescueQuiz"){
         if(await RescueScreen.quiz(player.realms.rescue,multichoice,say))Overworld.follower.refresh();
         return;
@@ -14620,7 +14621,8 @@
         drawTracker: (g,x,y,cast) => DexNavScreen.draw(g,player,x,y,cast),
         onStep: () => {
           if(player.location.map===Rescue.woods)return Rescue.step(player);
-          if(player.location.map===Rescue.town||player.location.map===Rescue.camp)return;
+          if(Rescue.places.includes(player.location.map))return Rescue.travel(player.location)?{type:"rescue",kind:"travel"}:undefined;
+          if(player.location.map===Rescue.camp)return;
           Player.advanceClock(player);   // (the game's clock: Player.gameTime)
           if(player.location.map==="Alefgard")return Alefgard.step(player);
           if(AlefgardInteriors.rooms[player.location.map])return AlefgardStory.step(player);

@@ -6,8 +6,8 @@ window.Rescue = (() => {
   // Counter centre, actor and number of interactive tiles on each side.
   const stalls=[
     [18,16,"Kecleon",1],[41,17,"Gulpin",1],[48,17,"Kangaskhan",1],
-    [20,31,"Persian",1],[41,31,"Wigglytuff",1],[34,32,"Makuhita",0],
-    [32,14,"Butterfree",1],[36,19,"Pelipper",0]
+    [20,31,"Persian",1],[41,31,"Wigglytuff",1],
+    [32,14,"Butterfree",0]
   ];
   function register(name,title,w,h) {
     const blank=()=>Array(w*h).fill(0);
@@ -33,15 +33,13 @@ window.Rescue = (() => {
   const campsite={theme:1,tiles:clearing.collision.map(t=>t?0:1)};
   const dungeon=register(woods,"Tiny Woods",width,height);
   dungeon.image=town; // The procedural terrain covers the base layer.
-  function sign(x,y,action){
-    square.collision[y*square.width+x]=1;
-    square.signs.push({x,y,script:"RealmHub_"+action});
+  function sign(x,y,action,map=square){
+    map.collision[y*map.width+x]=1;
+    map.signs.push({x,y,script:"RealmHub_"+action});
   }
-  // Inclusive spans follow the roads, courtyards and bridge. Leave the
-  // outer scenery solid so the camera stays within the supplied map.
-  function path(left,right,top,bottom){
+  function path(left,right,top,bottom,map=square){
     for(let y=top;y<=bottom;y++)
-      square.collision.fill(0,y*square.width+left,y*square.width+right+1);
+      map.collision.fill(0,y*map.width+left,y*map.width+right+1);
   }
   path(7,52,20,20);                    // west bridge to east road
   path(13,51,19,19);
@@ -58,11 +56,52 @@ window.Rescue = (() => {
   path(32,33,32,33);                  // southern trail
   path(38,43,32,32);path(44,47,31,31);
   path(44,45,32,32);path(47,47,30,30);
+  path(31,33,8,14);
+  path(32,33,34,36);
   for(const [x,y,name,radius] of stalls){
     for(let dx=-radius;dx<=radius;dx++)sign(x+dx,y,name);
   }
   sign(35,15,"visitor");
-  for(const x of [32,33])sign(x,34,"PokemonHub");
+  sign(6,20,"PokemonHub");
+
+  // Bulbagarden Archives, original sizes of the supplied RTRB maps.
+  // /media/upload/{6/69/Pelipper_Post_Office,3/37/Makuhita_Dojo,d/dc/Whiscash_Pond}_RTRB.png
+  const office="PelipperPostOffice",dojo="MakuhitaDojo",pond="WhiscashPond";
+  const post=register(office,"Pelipper Post Office",45,33);
+  path(7,25,19,20,post);path(11,16,17,18,post);
+  path(11,16,16,16,post);path(13,19,15,15,post);
+  path(8,19,21,22,post);path(13,16,23,24,post);
+  path(23,26,17,18,post);path(26,28,18,19,post);
+  path(27,29,15,17,post);
+  sign(24,16,"Pelipper",post);
+  for(let x=17;x<=19;x++){
+    sign(x,18,"bulletin",post);
+    post.collision[17*post.width+x]=1;
+  }
+  const gym=register(dojo,"Makuhita Dojo",40,24);
+  path(22,23,5,16,gym);path(21,21,8,16,gym);
+  path(11,20,15,16,gym);path(14,19,14,14,gym);
+  sign(17,14,"Makuhita",gym);
+  const pool=register(pond,"Whiscash Pond",28,39);
+  path(13,14,19,33,pool);
+  path(10,17,20,24,pool);path(11,16,19,19,pool);
+  path(7,10,20,22,pool);path(17,20,20,22,pool);
+  path(12,15,25,25,pool);
+  // A single file across the three stepping stones opens onto the island.
+  path(14,14,13,18,pool);
+  path(12,15,12,12,pool);
+  sign(14,11,"Whiscash",pool);
+  sign(9,19,"pondVisitor",pool);
+  const places=[town,office,dojo,pond];
+  const exits=[
+    [town,52,52,19,20,office,8,20,"right"],[office,7,7,19,20,town,51,20,"left"],
+    [town,31,33,8,8,pond,14,32,"up"],[pond,13,14,33,33,town,32,9,"down"],
+    [town,32,33,36,36,dojo,22,6,"down"],[dojo,22,23,5,5,town,32,35,"up"]
+  ];
+  function travel({map,x,y}){
+    const route=exits.find(([from,l,r,t,b])=>map===from&&x>=l&&x<=r&&y>=t&&y<=b);
+    if(route)return {map:route[5],x:route[6],y:route[7],facing:route[8]};
+  }
 
   const {zones,pools,species}=RescueData;
   // Continue directly into the summit, grotto or pit after the main section.
@@ -193,6 +232,7 @@ window.Rescue = (() => {
   }
   function begin(s,zone=0){
     s.run={zone,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,hp:RescueQuiz.stats(s)[0],pp:15,taken:[]};
+    if(s.request?.zone===zone)s.run.job=s.request.reward;
     return install(s.run);
   }
   const entrance=zone=>Number(Object.keys(next).find(k=>next[k]===zone)??zone);
@@ -218,8 +258,11 @@ window.Rescue = (() => {
       if(World.blockAt(woods,at.x,at.y).collision)p.location=entry;
     }else{
       delete s.run;
-      if(at.map===woods||([town,camp].includes(at.map)&&
-        (at.map!==home(s).map||!s.squareVersion||World.blockAt(at.map,at.x,at.y).collision)))p.location={...home(s)};
+      if(at.map===woods)p.location={...home(s)};
+      else if(places.includes(at.map)||at.map===camp){
+        const wrongArea=(at.map===camp)!==RescueStory.fleeing(s);
+        if(wrongArea||!s.squareVersion||World.blockAt(at.map,at.x,at.y).collision)p.location={...home(s)};
+      }
     }
     s.squareVersion=1;
   }
@@ -246,5 +289,5 @@ window.Rescue = (() => {
     else if(kind==="Money")s.money+=25;
     return {type:"rescue",kind,level:floor.levels[k]};
   }
-  return {town,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,install,load,resume,step,strike,get floor(){return floor;}};
+  return {town,office,dojo,pond,places,travel,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,install,load,resume,step,strike,get floor(){return floor;}};
 })();
