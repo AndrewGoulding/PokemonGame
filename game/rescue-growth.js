@@ -2,7 +2,7 @@
 window.RescueProgress=(()=>{
   "use strict";
   const table=name=>RescueGrowth[name][1];
-  const record=(s,name)=>s.run?.pending?.includes(name)?s.run:s;
+  const record=(s,name)=>s.run?.pending?.includes(name)?s.run:(s.run?.temporary??s);
   const level=(s,name)=>record(s,name).levels?.[name]||1;
   function stats(name,lv){
     const p={...RescueBattle.profiles[name]},rows=RescueGrowth[name][2];

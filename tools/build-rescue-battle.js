@@ -5,6 +5,7 @@ const read=name=>JSON.parse(fs.readFileSync(path.join(process.argv[2],name+".jso
 global.window=global;
 require("../data/rescue-dungeons");
 require("../game/rescue-growth");
+require("../data/rescue-rules");
 require("../data/rescue-friends");
 const pokemon=read("pokemon"),profiles={},moves={},curves={};
 const expData=file=>JSON.parse(fs.readFileSync(path.join(process.argv[4],file+".json"),"utf8"));

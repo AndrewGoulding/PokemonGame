@@ -4355,7 +4355,11 @@
         if(player.location.map===Rescue.town)items.splice(1,0,{key:"rescueQuiz",label:"Quiz",help:"Retake the quiz and choose a Pokémon."});
         if(Rescue.places.includes(player.location.map))items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Choose your destination."});
         if(player.location.map===Rescue.camp)items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Continue along the mountain trail."});
-        if(player.location.map===Rescue.woods)items.splice(1,0,{key:"rescueLeave",label:"Leave",help:"End the current dungeon run."});
+        if(player.location.map===Rescue.woods){
+          items.splice(1,0,{key:"rescueLeave",label:"Leave",help:"End the current dungeon run."});
+          if(Rescue.rules(player.realms.rescue.run.zone))
+            items.splice(2,0,{key:"rescueRules",label:"Rules",help:"Check this floor’s limits and recruitment rules."});
+        }
       }
       for (const it of items) it.help = it.help || START_HELP[it.key];
       const stats = player.realms.area==="bikini" ? ["Shiny Objects",player.realms.shinyObjects.toLocaleString("en-US")] :
@@ -4370,6 +4374,7 @@
         if(await RescueScreen.quiz(player.realms.rescue,multichoice,say))Overworld.follower.refresh();
         return;
       }
+      if (v==="rescueRules")return rescueEvent("rules");
       if (v==="rescueBag" || v==="rescueLeave")return rescueEvent(v==="rescueBag"?"bag":"leave");
       if (v === "streetItems") {await streetInventory();return persist();}
       if (v === "ultimax") {

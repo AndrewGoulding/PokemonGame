@@ -211,7 +211,7 @@ window.Rescue = (() => {
 
   const {zones,pools,species}=RescueData;
   // Continue directly into the summit, grotto or pit after the main section.
-  const next={5:6,9:10,11:12,13:14,15:16,17:18};
+  const next=Object.fromEntries(RescueRules.dungeons.flatMap((d,id)=>d.twoPart?[[id,id+1]]:[]));
   const entrances=Object.keys(zones).map(Number).filter(id=>!Object.values(next).includes(id));
   const groups=[
     ["Main story",[...entrances.filter(id=>id<=13),42,15,17]],
@@ -232,9 +232,11 @@ window.Rescue = (() => {
     }
     return pool.at(-1);
   }
-  function generate(seed,depth,zone=0){
+  function generate(seed,depth,zone=0,run={}){
     const [theme,pool,bosses=[],guest]=zones[zone].floors[depth-1];
-    const enemies=pools[pool],levels={},guards=bosses.map(([id,level])=>[species[id][0],level]);
+    const enemies=zone===27&&!run.musicBox?pools[pool]?.filter(([id])=>species[id][0]!=="Mew"):pools[pool];
+    const scripted=run.revisit&&[2,3,29,42].includes(zone);
+    const levels={},guards=scripted?[]:bosses.map(([id,level])=>[species[id][0],level]);
     const rescueTarget={0:"Caterpie",1:"Magnemite",4:"Jumpluff",7:"Xatu",28:"Latias"};
     const target=guest?species[guest][0]:guards[0]?.[0]||(depth===zones[zone].floors.length?rescueTarget[zone]:undefined);
     let state=(seed+Math.imul(depth,0x9e3779b9)+Math.imul(zone,0x85ebca6b))>>>0;
@@ -322,6 +324,58 @@ window.Rescue = (() => {
     // Non-starter leaders still use the generic second action.
     return [hp,atk,"Linked attack",15];
   }
+  const rules=zone=>RescueRules.dungeons[zone];
+  function floorRules(run){
+    const d=rules(run.zone);
+    if(!d)return;
+    const boss=floor.guards.length>0;
+    return {...d,boss,rescues:boss?0:Math.max(0,d.rescues),orbs:!boss,warpSeeds:!boss};
+  }
+  function itemCount(s){
+    return s.berries+s.joySeeds+Number(!!s.hasBow&&!s.run?.stash?.bow);
+  }
+  function restrictions(s,raw){
+    const r=s.run,d=rules(r.zone);
+    r.turns=Math.max(0,raw?.turns|0);
+    if(!d)return;
+    r.partyLimit=rules(entrance(r.zone)).party;
+    if(s.cleared.includes(entrance(r.zone)))r.revisit=true;
+    if(r.zone===27)r.musicBox=s.story.includes("Music Box");
+    if(d.reset){
+      r.temporary={levels:{},exp:{}};
+      for(const n of RescueFriends.party(s)){
+        if(!r.pending?.includes(n))RescueProgress.restore(r.temporary,raw?.temporary,n);
+      }
+    }
+    // Only the carried portion is exposed to purchases, pickups and defeat penalties.
+    const stash={},stored=k=>Math.min(999999,Math.max(0,raw?.stash?.[k]|0));
+    if(!d.money){
+      stash.money=raw?.stash?stored("money"):s.money;
+      if(!raw?.stash)s.money=0;
+    }
+    let room=d.items;
+    if(s.hasBow){
+      if(!room||raw?.stash?.bow||(s.bowHolder&&!RescueFriends.party(s).includes(s.bowHolder)))stash.bow=true;
+      else room--;
+    }
+    for(const k of ["berries","joySeeds"]){
+      const overflow=raw?.stash?0:Math.max(0,s[k]-room);
+      if(overflow||stored(k))stash[k]=stored(k)+overflow;
+      s[k]-=overflow;
+      room=Math.max(0,room-s[k]);
+    }
+    // Pickups in a limited dungeon are retained on reload, even if entry allowed none.
+    r.stash=stash;
+  }
+  function endRun(s){
+    for(const k of ["money","berries","joySeeds"])s[k]+=s.run?.stash?.[k]||0;
+    delete s.run;
+  }
+  function spendTurn(s){
+    const d=rules(s.run.zone);
+    s.run.turns++;
+    return !!d&&s.run.turns>=d.turns;
+  }
   function load(raw={squareVersion:1}){
     const count=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,999999):0;
     const s={squareVersion:raw?.squareVersion===1?1:0};
@@ -337,8 +391,10 @@ window.Rescue = (() => {
     if(r&&Number.isInteger(r.seed)&&Number.isInteger(zone)&&Number.isInteger(r.depth)&&zones[zone]?.floors[r.depth-1]&&count(r.hp)>0)
       s.run={zone,seed:r.seed>>>0,depth:r.depth,hp:r.hp,pp:count(r.pp),taken:Array.isArray(r.taken)?r.taken.filter(Number.isInteger).slice(0,20):[]};
     if(s.run&&RescueStory.jobs(s).includes(r.job)&&r.zone<=2&&r.depth<=2)s.run.job=r.job;
+    if(s.run&&rules(zone))s.run.partyLimit=rules(entrance(zone)).party;
     RescueFriends.load(s,raw);
     if(s.run){
+      restrictions(s,r);
       const [hp,,,pp]=leaderStats(s);
       s.run.hp=Math.min(hp,s.run.hp);
       s.run.pp=Math.min(pp,s.run.pp);
@@ -347,7 +403,7 @@ window.Rescue = (() => {
   }
   let floor;
   function install(run){
-    floor=generate(run.seed,run.depth,run.zone);
+    floor=generate(run.seed,run.depth,run.zone,run);
     if(run.job&&run.depth===2)floor.target=run.job==="Marill"?"Marill":["Pidgey","Sunkern","Wurmple"][run.seed%3];
     for(const k of run.taken)delete floor.objects[k];
     dungeon.title=zones[run.zone].name+" "+label(run);
@@ -355,8 +411,11 @@ window.Rescue = (() => {
     return {map:woods,x:floor.start%width,y:Math.floor(floor.start/width),facing:"down"};
   }
   function begin(s,zone=0){
+    if(s.run)endRun(s);
+    s.run={zone,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,taken:[]};
+    restrictions(s);
     const [hp,,,pp]=leaderStats(s);
-    s.run={zone,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,hp,pp,taken:[]};
+    Object.assign(s.run,{hp,pp});
     if(s.request?.zone===zone)s.run.job=s.request.reward;
     return install(s.run);
   }
@@ -371,10 +430,11 @@ window.Rescue = (() => {
       RescueFriends.settle(s);
       s.rescues++;
       s.money+=100;
-      delete s.run;
+      endRun(s);
       return null;
     }
-    r.taken=[];
+    r.taken=[];r.turns=0;
+    if(r.zone===27)r.musicBox=s.story.includes("Music Box");
     return install(r);
   }
   function resume(p){
@@ -383,7 +443,7 @@ window.Rescue = (() => {
       const entry=install(s.run);
       if(World.blockAt(woods,at.x,at.y).collision)p.location=entry;
     }else{
-      delete s.run;
+      endRun(s);
       if(at.map===woods)p.location={...home(s)};
       else if(places.includes(at.map)||at.map===camp){
         const a=RescueFriends.maps[at.map];
@@ -406,23 +466,30 @@ window.Rescue = (() => {
     const r=s.run;
     const power=regular?1:special&&r.pp>0?8:7;
     if(power===8)r.pp--;
-    let remaining=hp-power-leaderStats(s)[1]-(s.team?.length?2:0);
+    let remaining=hp-power-leaderStats(s)[1]-(s.team?.some(n=>RescueFriends.party(s).includes(n))?2:0);
     if(s.link&&!regular){remaining-=8+leaderStats(s)[1];s.link=0;}
     const damage=remaining>0?Math.max(1,Math.min(6,stats[name][1])+Math.floor(level/25)-s.training):0;
     r.hp=Math.max(0,r.hp-damage);
     return Math.max(0,remaining);
   }
   function step(p,origin){
+    if(spendTurn(p.realms.rescue))return {type:"rescue",kind:"timeout"};
     const k=p.location.y*width+p.location.x;
-    if(k===floor.goal)return {type:"rescue",kind:"goal"};
+    const offset=origin&&{dx:p.location.x-origin.x,dy:p.location.y-origin.y};
+    if(k===floor.goal){
+      if(p.realms.rescue.run.zone===21&&Object.values(floor.objects).some(n=>n.startsWith("Deoxys ")))
+        return {type:"rescue",kind:"illusion"};
+      return {type:"rescue",kind:"goal",offset};
+    }
     const kind=floor.objects[k];
     if(!kind)return;
     const s=p.realms.rescue;
+    if(kind==="Berry"&&itemCount(s)>=(rules(s.run.zone)?.items||20))
+      return {type:"rescue",kind:"bagFull"};
     delete floor.objects[k];s.run.taken.push(k);
     if(kind==="Berry")s.berries++;
     else if(kind==="Money")s.money+=25;
-    const offset=origin&&{dx:p.location.x-origin.x,dy:p.location.y-origin.y};
     return {type:"rescue",kind,level:floor.levels[k],offset};
   }
-  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,install,load,resume,step,strike,get floor(){return floor;}};
+  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,spendTurn,rules,floorRules,install,load,resume,step,strike,get floor(){return floor;}};
 })();

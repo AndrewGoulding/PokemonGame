@@ -55,6 +55,11 @@ window.RescueStory=(()=>{
     if(id===47&&done(s,9))return "Rock Path was a detour before Mt. Blaze.";
     if(id===48&&done(s,13))return "Snow Path was a detour before Mt. Freeze.";
     if(id===17&&done(s,17)&&!has(s,"Fly"))return "Find Fly on Wyvern Hill 30F.";
+    const bits=RescueRules.dungeons[id]?.requires||0;
+    if((bits&16)&&!done(s,17))return clear(s,17);
+    if((bits&2)&&!has(s,"Dive"))return need(s,"Dive");
+    if((bits&4)&&!has(s,"Waterfall"))return "Find Waterfall on Solar Cave B15F.";
+    if((bits&8)&&!has(s,"Surf"))return surf(s);
     // Preserve destinations already cleared on saves from before the campaign.
     if(done(s,id))return "";
     if(id===47)return clear(s,8);
@@ -181,15 +186,19 @@ window.RescueStory=(()=>{
     s.rescues++;
     if(s.run)RescueFriends.settle(s);
     delete s.request;
-    delete s.run;
+    Rescue.endRun(s);
     return [reward==="Poké"?"Job complete! Earned 500 Poké.":reward==="Marill"?
       "Marill joined your team! You can now explore deep water.":"Received the Friend Area "+reward+"!",objective(s)];
   }
   function floorEvent(s,{zone,depth}){
     const item=({36:{15:"Waterfall",20:"Surf"},33:{30:"Fly"},27:{15:"Rock Part",25:"Ice Part",35:"Steel Part"}})[zone]?.[depth];
+    if(zone===27&&item){
+      const guard=Object.keys(RescueRules.bosses).find(n=>RescueRules.bosses[n].zone===zone&&RescueRules.bosses[n].from===depth);
+      if(s.run?.pending?.includes(guard))return;
+    }
     if(item&&!has(s,item)){
       give(s,item);
-      if(item==="Steel Part"&&has(s,"Rock Part")&&has(s,"Ice Part")){
+      if(zone===27&&["Rock Part","Ice Part","Steel Part"].every(n=>has(s,n))){
         give(s,"Music Box");
         return "The three parts click together into a Music Box!";
       }
@@ -219,8 +228,8 @@ window.RescueStory=(()=>{
     15:["Alakazam: You saved us! Groudon has gone back to sleep.","Xatu: A falling star is hurtling toward us. Only Rayquaza can destroy it.","Gardevoir: You came to this world to save it. When you succeed, we must say goodbye.","Xatu and Alakazam send a Teleport Gem. Take it to Sky Tower!"],
     17:["Rayquaza looks up. The star fills the sky!","A Hyper Beam splits the meteor. Gengar drags you out of the darkness.","Gardevoir: Your work is done. It's time to return to the human world.","As your friends celebrate at the Hill of the Ancients, you fade into light.","A familiar voice calls out. You wish to stay with your partner... and return to the team!","The Teleport Gem has shattered. Find Fly to return here. New stories await in Pokémon Square."],
     19:["The sea calms as Kyogre retreats. Check the mailbox at your base for news of an ancient ruin."],
-    29:["Latios: I stole those TMs to save my sister. She fell into Pitfall Valley. Please help Latias!"],
-    28:["Latias: You came for me!","Kecleon forgives Latios. Both Latias and Latios join the team on Southern Island."],
+    29:["Latios: I stole those TMs to save my sister. She fell into Pitfall Valley. Please help Latias!","Latios joined the team."],
+    28:["Latias: You came for me!","Kecleon forgives Latios. Latias joins Latios on Southern Island."],
     34:["Entei's flames turn the Clear Wing into the Red Wing. Seek Raikou in Lightning Field."],
     37:["Raikou charges the Red Wing. Take the Sunset Wing to Suicune in Northwind Field."],
     35:["Suicune transforms the Sunset Wing into the Rainbow Wing. Ho-Oh awaits on Mt. Faraway."],
@@ -240,6 +249,7 @@ window.RescueStory=(()=>{
     }
     const gift=({40:"Gardevoir",53:"Smeargle",62:"Celebi"})[id];
     if(gift)give(s,gift);
+    if(id===29)give(s,"Latios");
     if(id===28){give(s,"Latias");give(s,"Latios");}
     return lines;
   }

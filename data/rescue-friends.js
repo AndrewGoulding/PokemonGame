@@ -2852,10 +2852,9 @@ window.RescueFriends=(()=>{
   const home=name=>areas[roster[name]?.[0]-1];
   const size=name=>roster[name]?.[2]||1;
   const gifts=["Gardevoir","Smeargle","Celebi","Latias","Latios","Marill","Absol","Magnemite"];
-  const bosses={5:"Zapdos",9:"Moltres",11:"Articuno",15:"Groudon",17:"Rayquaza",19:"Kyogre",
-    20:"Lugia",21:"Deoxys",23:"Mewtwo",26:"Jirachi",34:"Entei",35:"Suicune",37:"Raikou",60:"Ho-Oh"};
-  const relicBoss={15:"Regirock",25:"Regice",35:"Registeel"};
-  const protectedNames=[...gifts,...Object.values(bosses)];
+  const {bosses,dungeons}=RescueRules;
+  const bossRecruits=Object.keys(bosses).filter(n=>bosses[n].cutscene&&!gifts.includes(n));
+  const protectedNames=[...gifts,...bossRecruits];
   function members(s){
     const names=new Set([RescueQuiz.hero(s),s.partner,...(s.recruits||[])]);
     for(const name of protectedNames)if(s.story.includes(name))names.add(name);
@@ -2868,10 +2867,16 @@ window.RescueFriends=(()=>{
   const residents=(s,a)=>members(s).filter(n=>home(n)===a&&n!==RescueQuiz.hero(s)&&n!==s.partner);
   const leader=s=>s.leader||RescueQuiz.hero(s);
   const level=(s,name=leader(s))=>RescueProgress.level(s,name);
-  const party=s=>[...new Set([leader(s),RescueQuiz.hero(s),s.partner,...s.team,...(s.run?.pending||[])])];
+  const rosterParty=s=>[...new Set([leader(s),RescueQuiz.hero(s),s.partner,...s.team])];
+  // Departure limits do not prevent a solo leader from recruiting the final boss.
+  function party(s){
+    const initial=rosterParty(s).slice(0,s.run?.partyLimit??dungeons[s.run?.zone]?.party??4);
+    return [...initial,...(s.run?.pending||[])];
+  }
   const fits=(s,n)=>party(s).length<4&&party(s).reduce((sum,v)=>sum+size(v),size(n))<=6;
   function join(s,n){
-    if(!members(s).includes(n)||party(s).includes(n)||!fits(s,n))return false;
+    const team=[...rosterParty(s),...(s.run?.pending||[])];
+    if(!members(s).includes(n)||team.includes(n)||team.length>=4||team.reduce((v,t)=>v+size(t),size(n))>6)return false;
     s.team.push(n);
     return true;
   }
@@ -2890,19 +2895,24 @@ window.RescueFriends=(()=>{
   }
   const bonus=l=>l>=90?240:l>=30?50+25*(Math.floor(l/10)-3):0;
   function rate(s,n){
-    return roster[n][1]+bonus(level(s))+(s.hasBow&&s.bowHolder===leader(s)?100:0);
+    return roster[n][1]+bonus(level(s))+(s.hasBow&&s.bowHolder===leader(s)&&!s.run?.stash?.bow?100:0);
   }
   function eligible(s,n,hit){
     const a=home(n),r=s.run;
-    if(!r||!a||!s.story.includes("friends")||r.zone>=75||RescueStory.fleeing(s)||hit.locked||hit.status||
-        hit.attacker!==leader(s)||!fits(s,n)||members(s).includes(n)||party(s).includes(n))return false;
+    if(!r||!a||!s.story.includes("friends")||!dungeons[r.zone]?.recruit||RescueStory.fleeing(s)||
+       hit.locked||hit.status||hit.attacker!==leader(s)||!fits(s,n)||members(s).includes(n)||party(s).includes(n))return false;
+    const rule=bosses[n],adjacent=Math.max(Math.abs(hit.dx),Math.abs(hit.dy))===1;
     if(hit.boss){
+      if(!rule||rule.zone!==r.zone||rule.from!==r.depth||gifts.includes(n)||n==="Mew")return false;
       const id=Rescue.entrance(r.zone);
-      const guard=id===27?relicBoss[r.depth]:bosses[id];
-      if(guard!==n||([5,9,11,15,17,23,34,35,37,60].includes(id)&&!s.cleared.includes(id)))return false;
+      if(!(s.cleared.includes(id)?rule.revisit:rule.first))return false;
       if(id<=17&&!s.cleared.includes(17))return false;
-    }else if(Math.max(Math.abs(hit.dx),Math.abs(hit.dy))!==1||Object.values(bosses).includes(n)||Object.values(relicBoss).includes(n))return false;
-    if(!owned(s,a)&&!(a.method==="A"&&hit.boss))return false;
+      if(!rule.cutscene&&!adjacent)return false;
+    }else{
+      if(!adjacent||bossRecruits.includes(n)||n.startsWith("Deoxys ")||["Regirock","Regice","Registeel"].includes(n))return false;
+      if(n==="Mew"&&(r.zone!==rule.zone||r.depth<rule.from||r.depth>rule.to||!s.story.includes("Music Box")))return false;
+    }
+    if(!owned(s,a)&&!(hit.boss&&(rule.grant||a.method==="A")))return false;
     return [...members(s),...(r.pending||[])].filter(v=>home(v)===a).length<a.capacity;
   }
   function offer(s,n,hit,roll=Math.floor(Math.random()*1000)){
@@ -2914,8 +2924,9 @@ window.RescueFriends=(()=>{
   }
   function settle(s){
     for(const n of s.run.pending||[]){
-      if(Object.values(bosses).includes(n))RescueStory.give(s,n);
+      if(bossRecruits.includes(n))RescueStory.give(s,n);
       else s.recruits.push(n);
+      if(bosses[n]?.grant)RescueStory.give(s,home(n).name);
       s.levels[n]=s.run.levels[n];
       if(s.run.exp?.[n])s.exp[n]=s.run.exp[n];
     }
@@ -2935,6 +2946,6 @@ window.RescueFriends=(()=>{
       }
     }
   }
-  return {areas,maps,home,owned,residents,size,leader,level,party,join,standBy,farewell,bonus,rate,eligible,offer,
+  return {areas,maps,home,owned,residents,size,leader,level,rosterParty,party,join,standBy,farewell,bonus,rate,eligible,offer,
     accept,settle,load,species:Object.keys(roster)};
 })();

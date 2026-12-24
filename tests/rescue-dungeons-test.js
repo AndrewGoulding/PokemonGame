@@ -53,7 +53,7 @@ for(const id of entrances){
       assert(pools[table]?.some(([i,l])=>species[i][0]===kind&&f.levels[k]===l),key+" "+kind);
     }
     assert.deepEqual(Rescue.load(s).run,s.run);
-    assert.deepEqual(Rescue.generate(s.run.seed,depth,zone),f);
+    assert.deepEqual(Rescue.generate(s.run.seed,depth,zone,s.run),f);
     length++;
   }while(Rescue.advance(s));
   assert.equal(length,Rescue.floorCount(id));

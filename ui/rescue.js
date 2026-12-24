@@ -278,6 +278,11 @@ window.RescueScreen=(()=>{
     g.fillStyle="#141c32dc";g.fillRect(2,2,160,15);g.fillRect(179,2,60,36);
     g.fillStyle="#fff2b3";g.font="bold 9px monospace";g.textBaseline="top";g.textAlign="left";
     g.fillText(Rescue.label(r)+"  HP "+r.hp+"/"+Rescue.leaderStats(s)[0]+"   "+s.money+"P   Oran "+s.berries,6,5);
+    const limit=Rescue.rules(r.zone)?.turns;
+    if(limit&&limit-r.turns<=100){
+      g.fillStyle="#141c32dc";g.fillRect(2,17,100,14);
+      g.fillStyle="#ffcf5c";g.fillText((limit-r.turns)+" turns left",6,20);
+    }
     f.tiles.forEach((t,k)=>{
       if(t!==1&&t!==2)return;
       g.fillStyle=k===f.goal?"#ffde47":"#93bfbd";
@@ -292,8 +297,26 @@ window.RescueScreen=(()=>{
     const s=p.realms.rescue,r=s.run;
     const [maxHP,,moveName]=Rescue.leaderStats(s);
     async function leave(){
-      delete s.run;
+      Rescue.endRun(s);
       await warp(Rescue.home(s));
+    }
+    async function timeout(){
+      await say("A powerful wind blows your team out of the dungeon!");
+      await leave();
+    }
+    async function depart(zone){
+      const d=Rescue.rules(zone);
+      if(d){
+        const warnings=[];
+        if(F.rosterParty(s).length>d.party)warnings.push(d.party===1?"Leader only.":"First "+d.party+" team members only.");
+        if(d.reset)warnings.push("Start at Lv. 1 for this trip.");
+        if(!d.money)warnings.push("Money stays behind.");
+        if(!d.items)warnings.push("Leave all items behind.");
+        else if(d.items<20||s.berries+s.joySeeds+Number(!!s.hasBow)>d.items)
+          warnings.push("Bring up to "+d.items+" items. Extras stay home.");
+        if(warnings.length&&!await confirm(warnings.join(" ")+" Depart?"))return;
+      }
+      return warp(Rescue.begin(s,zone));
     }
     async function store(key,stored,unit){
       const choice=await choose("Carrying "+s[key]+" "+unit+". Stored "+s[stored]+".",0,0,["Store all","Take all","Cancel"]);
@@ -353,7 +376,7 @@ window.RescueScreen=(()=>{
         s.request=request;
         if(!await confirm("Depart now? You can also leave later from START > Dungeons."))return;
       }
-      return warp(Rescue.begin(s,zone));
+      return depart(zone);
     }
     async function mail(){
 
@@ -371,7 +394,7 @@ window.RescueScreen=(()=>{
         if(story.fleeing(s)){
           const ids=[8,47,9,48,11,13].filter(i=>!story.lock(s,i)&&(!s.cleared.includes(i)||i===47||i===48));
           const id=ids[await choose(story.objective(s),0,0,ids.map(i=>zones[i].name))];
-          if(id!==undefined&&await confirm("Enter "+zones[id].name+"?"))return warp(Rescue.begin(s,id));
+          if(id!==undefined&&await confirm("Enter "+zones[id].name+"?"))return depart(id);
           return;
         }
         const group=onlyDojo?groups.at(-1):groups[await choose("Where would you like to go?",0,0,groups.slice(0,-1).map(a=>a[0]),{shown:6})];
@@ -384,12 +407,12 @@ window.RescueScreen=(()=>{
         const reason=story.lock(s,id);
         if(reason)return say(reason);
         if(s.request?.zone===id){
-          if(await confirm("Depart for the rescue job in "+zones[id].name+"?"))return warp(Rescue.begin(s,id));
+          if(await confirm("Depart for the rescue job in "+zones[id].name+"?"))return depart(id);
           return;
         }
         if(id===0)return event(p,"Butterfree",{say,confirm,warp,choose});
         const count=Rescue.floorCount(id);
-        if(await confirm("Enter "+zones[id].name+"?\n"+count+" floors. START to heal or leave."))return warp(Rescue.begin(s,id));
+        if(await confirm("Enter "+zones[id].name+"?\n"+count+" floors. START to heal or leave."))return depart(id);
       }
     }
     async function fight(foe,level,boss=false){
@@ -404,6 +427,7 @@ window.RescueScreen=(()=>{
         if(s.berries&&r.hp<maxHP)moves.push("Oran Berry");
         const move=await choose(foe+" Lv."+level+" HP "+hp+"\nYour HP "+r.hp+"/"+maxHP,0,0,moves);
         if(move<0)continue;
+        if(Rescue.spendTurn(s)){await timeout();return false;}
         if(moves[move]==="Oran Berry"){
           s.berries--;r.hp=Math.min(maxHP,r.hp+10);
           continue;
@@ -426,6 +450,11 @@ window.RescueScreen=(()=>{
         F.accept(s,foe,level);
         window.Overworld?.follower.refresh();
         await say(foe+" joined! Finish the rescue to bring your new friend home.");
+      }
+      if(boss&&foe==="Jirachi"&&!r.pending?.includes(foe)&&!story.has(s,foe)&&story.has(s,"Wish Stone")){
+        const wish=await choose("Jirachi: Make a wish!",0,0,["10,000 Poké","3 Joy Seeds","No wish"]);
+        if(wish===0){s.money+=10000;await say("Jirachi granted you 10,000 Poké!");}
+        if(wish===1){s.joySeeds+=3;await say("Jirachi granted you three Joy Seeds!");}
       }
       const {xp,promoted}=exp.finish();
       const messages=promoted.map(member=>member+" reached level "+F.level(s,member)+"!");
@@ -530,7 +559,7 @@ window.RescueScreen=(()=>{
         if(!s.cleared.includes(0))await say(["Butterfree: My Caterpie fell into a cavern!","He's too young to crawl out by himself!"]);
         if(!await confirm(s.request?.zone===0?"Depart for your Tiny Woods rescue job?":"Enter Tiny Woods to rescue Caterpie?"))return;
         if(!s.cleared.includes(0))await say(["Follow the yellow mark to the stairs. You're the pink dot.","Step onto berries to collect them. Use START to heal or leave."]);
-        return warp(Rescue.begin(s));
+        return depart(0);
       case "Kecleon":{
         const items=[["Oran Berry",25,"berries"],["Joy Seed",RescueBattle.joySeedPrice,"joySeeds"]];
         const item=items[await choose("Kecleon: What would you like? "+s.money+"P",0,0,items.map(([label,price])=>label+"  "+price+"P"))];
@@ -560,6 +589,17 @@ window.RescueScreen=(()=>{
       case "leave":
         if(await confirm("Leave "+Rescue.zones[r.zone].name+" and end this run?"))return leave();
         return;
+      case "rules":{
+        const d=Rescue.floorRules(r);
+        const lines=[d.name+" "+Rescue.label(r)+"\n"+(d.turns-r.turns)+" turns left",
+          "Entry limits: "+r.partyLimit+" Pokémon, "+d.items+" items.\n"+(d.reset?"Start at Lv. 1. ":"")+(d.money?"Keep money.":"No starting money."),
+          (d.recruit?"Recruitment enabled.":"No wild recruits.")+"\nRescue limit: "+d.rescues];
+        if(d.boss)lines.push("Boss floor. Wonder Orbs and Warp Seeds cannot be used.");
+        return say(lines);
+      }
+      case "timeout":return timeout();
+      case "bagFull":return say("Your bag is full.");
+      case "illusion":return say("Defeat the Deoxys illusion before taking the stairs!");
       case "bag":
         if(s.joySeeds){
           const choice=await choose("Rescue Bag",0,0,["Supplies","Joy Seed x"+s.joySeeds]);
@@ -574,7 +614,7 @@ window.RescueScreen=(()=>{
             return;
           }
         }
-        if(s.hasBow){
+        if(s.hasBow&&!r?.stash?.bow){
           const action=await choose("Friend Bow: "+(s.bowHolder||"In bag"),0,0,["Supplies",s.bowHolder===F.leader(s)?"Take Friend Bow":"Equip Friend Bow","About Friend Bow"]);
           if(action===2)return say(RescueBattle.bowDescription);
           if(action<0)return;

@@ -36,7 +36,7 @@ assert.deepEqual(save.location,p.location);
 assert.deepEqual(save.realms.rescue.team,["Rattata"]);
 assert(WORLD_MAPS[p.location.map].signs.some(v=>v.name==="Rattata"));
 const boss={...hit,boss:true,dx:8};
-Rescue.begin(s,6);
+Rescue.begin(s,6);s.run.depth=3;
 assert(!F.offer(s,"Zapdos",boss,0));
 s.cleared.push(5,17);
 assert(!F.offer(s,"Zapdos",boss,0)); // seven stars
@@ -46,7 +46,7 @@ F.accept(s,"Zapdos",20);assert(!F.join(s,"Rattata"));
 delete s.run;
 assert(!F.owned(s,F.home("Zapdos")));
 assert(F.join(s,"Rattata"));assert(F.join(s,"Magnemite"));
-Rescue.begin(s,1);assert(!F.offer(s,"Poochyena",hit,0));
+Rescue.begin(s,1);assert.equal(F.party(s).length,3);F.accept(s,"Pidgey",1);assert(!F.offer(s,"Poochyena",hit,0));
 assert(!F.farewell(s,"Magnemite"));assert(F.farewell(s,"Rattata"));
 const meadow=F.areas[39];
 assert.equal(meadow.capacity,11);

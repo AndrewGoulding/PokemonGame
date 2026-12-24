@@ -1,0 +1,112 @@
+"use strict";
+const assert=require("node:assert/strict");
+require("./browser/lib").loadHeadless();
+global.Image=class {};
+require("../ui/rescue");
+const F=RescueFriends,G=RescueProgress,R=Rescue,S=RescueStory;
+const hit={attacker:"Bulbasaur",dx:1,dy:0};
+const team=()=>R.load({hero:"Bulbasaur",partner:"Pikachu",story:["awake","friends"],levels:{Bulbasaur:90}});
+assert.equal(RescueRules.dungeons.length,64);
+assert.equal(Object.keys(RescueRules.bosses).length,26);
+for(const [name,b] of Object.entries(RescueRules.bosses)){
+  assert.equal(R.zones[b.zone].name,R.rules(b.zone).name);
+  const id=R.entrance(b.zone);
+  for(const revisit of [false,true]){
+    const s=team();
+    if(revisit)s.cleared.push(id,17);
+    S.give(s,F.home(name).name);
+    R.begin(s,b.zone);
+    s.run.depth=b.from;
+    const boss={...hit,boss:true};
+    if(["Celebi","Latias","Latios"].includes(name)){
+      assert(!F.eligible(s,name,boss));
+      S.finish(s,id,!revisit);
+      assert(S.has(s,name));
+    }else if(name==="Mew"){
+      assert(!F.eligible(s,name,hit));
+      S.give(s,"Music Box");
+      for(const floor of [35,36,98,99]){
+        s.run.depth=floor;
+        assert.equal(F.eligible(s,name,hit),floor>=36&&floor<=98);
+      }
+    }else{
+      const expected=revisit?b.revisit:b.first;
+      assert.equal(F.eligible(s,name,boss),expected,name);
+      assert.equal(F.eligible(s,name,{...boss,dx:4}),expected&&b.cutscene,name);
+      s.run.depth--;
+      assert(!F.eligible(s,name,boss));
+    }
+  }
+}
+for(const zone of [0,47,48,62,75,1,2,58]){
+  const s=team();R.begin(s,zone);
+  assert.equal(F.eligible(s,"Rattata",hit),[1,2,58].includes(zone));
+}
+for(const zone of [26,58,62]){
+  let s=team();
+  Object.assign(s,{berries:26,joySeeds:4,money:900,hasBow:true,bowHolder:"Bulbasaur"});
+  const before=G.total(s,"Bulbasaur");
+  R.begin(s,zone);
+  assert.equal(F.level(s),1);
+  assert.equal(s.money,0);
+  assert.equal(s.berries,zone===62?0:19);
+  assert.equal(F.rate(s,"Rattata"),zone===62?95:195);
+  assert.equal(F.party(s).length,zone===62?1:2);
+  G.gain(s,"Bulbasaur",23);s.money+=25;
+  const restored=R.load(s);
+  assert.equal(G.total(restored,"Bulbasaur"),23);
+  assert.deepEqual(restored.run,s.run);
+  R.endRun(restored);
+  assert.equal(G.total(restored,"Bulbasaur"),before);
+  assert.deepEqual([restored.money,restored.berries,restored.joySeeds],[925,26,4]);
+}
+for(const [zone,name] of [[19,"Kyogre"],[20,"Lugia"],[21,"Deoxys"]]){
+  const s=team();s.berries=6;
+  R.begin(s,zone);
+  if(zone===21){
+    assert.equal(s.berries,3);assert.deepEqual(F.party(s),["Bulbasaur"]);
+    const goal=R.floor.goal;
+    const p={location:{x:goal%56,y:Math.floor(goal/56)},realms:{rescue:s}};
+    assert.equal(R.step(p).kind,"illusion");
+    const k=+Object.keys(R.floor.objects).find(k=>R.floor.objects[k].startsWith("Deoxys "));
+    p.location={x:k%56,y:Math.floor(k/56)};
+    assert(R.step(p).kind.startsWith("Deoxys "));
+    p.location={x:goal%56,y:Math.floor(goal/56)};
+    assert.equal(R.step(p).kind,"goal");
+  }
+  s.run.depth=R.zones[zone].floors.length;
+  assert(F.offer(s,name,{...hit,boss:true,dx:7},0));
+  F.accept(s,name,40);
+  R.advance(s);
+  assert(S.has(s,F.home(name).name));
+  assert.equal(s.berries,6);
+}
+const s=team();
+R.begin(s,27);s.run.depth=15;
+F.accept(s,"Regirock",18);
+assert(!S.floorEvent(s,s.run));assert(!S.has(s,"Rock Part"));
+R.endRun(s);R.begin(s,27);
+for(const depth of [25,35,15]){s.run.depth=depth;S.floorEvent(s,s.run);}
+assert(S.has(s,"Music Box"));R.advance(s);assert(s.run.musicBox);
+R.endRun(s);s.cleared.push(2);R.begin(s,2);s.run.depth=9;R.install(s.run);
+assert.equal(R.floor.guards.length,0);
+R.begin(s,5);s.run.depth=R.zones[5].floors.length;s.run.turns=999;R.advance(s);
+assert.equal(s.run.turns,0);assert.equal(s.run.zone,6);
+s.run.turns=799;
+assert(R.spendTurn(R.load(s)));
+console.log("Boss flags, floor gates, recruitment, temporary stats, supplies, timers and return passed.");
+assert.equal(R.floorRules(s.run).rescues,0);
+s.run.depth=3;R.install(s.run);
+assert(!R.floorRules(s.run).orbs&&!R.floorRules(s.run).warpSeeds);
+(async()=>{
+  const state=team();
+  state.money=50;state.berries=30;
+  const p={realms:{rescue:state},location:R.begin(state,62)};
+  state.run.turns=1999;
+  assert.equal(R.step(p).kind,"timeout");
+  await RescueScreen.event(p,"timeout",{say:async()=>{},warp:async to=>{p.location=to;}});
+  assert(!state.run);
+  assert.equal(state.money,50);assert.equal(state.berries,30);
+  assert.equal(F.level(state),90);
+  console.log("Boss floor policy and timed exit restored the team.");
+})();
