@@ -475,7 +475,8 @@
     const height = opts.shown ? Math.ceil((shown * 14 + 2) / 8) : MC_HEIGHT[Math.min(n, 8)];   // (Silph Co.'s: 12 tiles)
     const wrap = !opts.shown && n > 3;
     const draw = () => {
-      const s = Surface(), x = left * 8, y = wtop * 8;
+      const s = Surface(opts.fullHeight ? 192 : H), x = left * 8, y = wtop * 8;
+      if (opts.render) { opts.render(s, cursor); s.show(canvas); return; }
       if (opts.under) opts.under(s, cursor);
       s.frame(frame, G().frames[frame].palette, left, wtop, width, height);
       s.fill(x, y, width * 8, height * 8, std[1]);

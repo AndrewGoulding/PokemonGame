@@ -111,7 +111,7 @@ window.Rescue = (() => {
   path(17,17,24,26,yard);
   path(16,16,24,25,yard);
   path(15,15,17,18,yard);
-  for(const y of [22,23])sign(7,y,"PokemonHub",yard);
+  for(const y of [22,23])sign(7,y,"west",yard);
   sign(17,13,"frontDoor",yard);
   sign(15,16,"mailbox",yard);
   sign(19,20,"builder",yard);
@@ -122,6 +122,26 @@ window.Rescue = (() => {
   path(10,10,15,15,inside);
   for(const x of [9,10,11])sign(x,6,"bed",inside);
   const places=[town,office,dojo,pond,base,room];
+  for(const a of RescueFriends.areas){
+    const m=register(a.map,a.name,29,19);
+    m.image=town;
+    places.push(a.map);
+    path(14-a.rx,14+a.rx,9-a.ry,9+a.ry,m);
+    path(15+a.rx,15+a.rx,9,9,m);
+  }
+  function visit(s,a){
+    const m=WORLD_MAPS[a.map];
+    path(14-a.rx,14+a.rx,9-a.ry,9+a.ry,m);
+    m.signs.length=0;
+    const slots=[];
+    for(const dy of [-1,1,-3,3])for(const dx of [0,-2,2,-4,4,-6,6]){
+      if(Math.abs(dx)<=a.rx&&Math.abs(dy)<=a.ry)slots.push([14+dx,9+dy]);
+    }
+    RescueFriends.residents(s,a).forEach((name,i)=>{
+      sign(...slots[i],"resident:"+name,m);
+    });
+    return {map:a.map,x:14,y:9,facing:"up"};
+  }
   const exits=[
     [town,7,7,20,20,base,25,22,"left"],[base,26,26,22,23,town,8,20,"right"],
     [room,10,10,15,15,base,17,14,"down"],
@@ -130,6 +150,7 @@ window.Rescue = (() => {
     [town,32,33,36,36,dojo,22,6,"down"],[dojo,22,23,5,5,town,32,35,"up"]
   ];
   function travel({map,x,y}){
+    if(RescueFriends.maps[map]&&x===15+RescueFriends.maps[map].rx&&y===9)return {map:base,x:8,y:22,facing:"right"};
     const route=exits.find(([from,l,r,t,b])=>map===from&&x>=l&&x<=r&&y>=t&&y<=b);
     if(route)return {map:route[5],x:route[6],y:route[7],facing:route[8]};
   }
@@ -246,6 +267,8 @@ window.Rescue = (() => {
     for(const key of ["money","bank","berries","stored","rescues","training","link"])s[key]=count(raw?.[key]);
     s.cleared=Array.isArray(raw?.cleared)?[...new Set(raw.cleared.filter(id=>entrances.includes(id)))]:[];
     RescueStory.load(s,raw);
+    s.recruits=Array.isArray(raw?.recruits)?[...new Set(raw.recruits.filter(n=>typeof n==="string"&&RescueFriends.home(n)))]:[];
+    if(RescueFriends.areas.some(a=>RescueFriends.residents(s,a).includes(raw?.companion)))s.companion=raw.companion;
     const r=raw?.run,zone=r?.zone??0;
     if(r&&Number.isInteger(r.seed)&&Number.isInteger(zone)&&Number.isInteger(r.depth)&&zones[zone]?.floors[r.depth-1]&&count(r.hp)>0)
       s.run={zone,seed:r.seed>>>0,depth:r.depth,hp:Math.min(RescueQuiz.stats(s)[0],r.hp),pp:Math.min(15,count(r.pp)),taken:Array.isArray(r.taken)?r.taken.filter(Number.isInteger).slice(0,20):[]};
@@ -291,6 +314,13 @@ window.Rescue = (() => {
       delete s.run;
       if(at.map===woods)p.location={...home(s)};
       else if(places.includes(at.map)||at.map===camp){
+        const a=RescueFriends.maps[at.map];
+        if(a){
+          const entry=visit(s,a);
+          if(!s.story.includes("friends")||!RescueFriends.owned(s,a))p.location={...home(s)};
+          else if(World.blockAt(at.map,at.x,at.y).collision)p.location=entry;
+          if(p.location!==at)return;
+        }
         const wrongArea=(at.map===camp)!==RescueStory.fleeing(s);
         if(wrongArea||!s.squareVersion||World.blockAt(at.map,at.x,at.y).collision)p.location={...home(s)};
       }
@@ -303,7 +333,7 @@ window.Rescue = (() => {
     const r=s.run;
     const power=special && r.pp>0 ? 8 : 7;
     if(power===8)r.pp--;
-    let remaining=hp-power-RescueQuiz.stats(s)[1];
+    let remaining=hp-power-RescueQuiz.stats(s)[1]-(s.companion?2:0);
     if(s.link){remaining-=8+RescueQuiz.stats(s)[1];s.link=0;}
     const damage=remaining>0?Math.max(1,Math.min(6,stats[name][1])+Math.floor(level/25)-s.training):0;
     r.hp=Math.max(0,r.hp-damage);
@@ -320,5 +350,5 @@ window.Rescue = (() => {
     else if(kind==="Money")s.money+=25;
     return {type:"rescue",kind,level:floor.levels[k]};
   }
-  return {town,base,room,baseStyle,office,dojo,pond,places,travel,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,install,load,resume,step,strike,get floor(){return floor;}};
+  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,install,load,resume,step,strike,get floor(){return floor;}};
 })();

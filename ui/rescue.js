@@ -54,7 +54,11 @@ window.RescueScreen=(()=>{
       if(!hero)continue;
       const partners=RescueQuiz.partners(hero);
       const partner=partners[await pick("Choose your partner.",partners)];
-      if(partner){Object.assign(s,{hero,partner});return true;}
+      if(partner){
+        if(s.companion===hero||s.companion===partner)delete s.companion;
+        Object.assign(s,{hero,partner});
+        return true;
+      }
     }
   }
   const terrain=new Image(),sheets=new Map();
@@ -122,13 +126,64 @@ window.RescueScreen=(()=>{
     }
     g.save();
     g.font="bold 9px monospace";g.textAlign="center";g.textBaseline="middle";
-    for(const [label,cx,cy,w] of [["HUB",120,350,30],["SQUARE",416,327,46],["DUNGEONS",280,439,60]]){
+    for(const [label,cx,cy,w] of [["FRIENDS / HUB",124,350,80],["SQUARE",416,327,46],["DUNGEONS",280,439,60]]){
       g.fillStyle="#573323";g.fillRect(x+cx-w/2,y+cy-7,w,15);
       g.fillStyle="#ffd588";g.fillText(label,x+cx,y+cy+1);
     }
     g.restore();
   }
+  const areaImages=new Map();
+  function artwork(id){
+    if(!areaImages.has(id)){
+      const img=new Image();
+      img.src="assets/world/rescue/friends/"+id+".png";
+      areaImages.set(id,img);
+    }
+    return areaImages.get(id);
+  }
+  async function atlas(areas,s){
+    const map=artwork("map");
+    await map.decode();
+    const c=document.createElement("canvas");
+    c.width=240;c.height=160;
+    const ctx=c.getContext("2d");
+    ctx.drawImage(map,0,0,240,160);
+    const pixels=ctx.getImageData(0,0,240,160).data;
+    const ink=[23,35,57],gold=[255,211,81],white=[255,255,235];
+    return (screen,index)=>{
+      screen.px.set(pixels);
+      const a=areas[index];
+      for(const place of [...areas,a]){
+        const [x,y]=place.pin;
+        screen.fill(x-2,y-2,5,5,ink);
+        screen.fill(x-1,y-1,3,3,place===a?gold:white);
+      }
+      const [x,y]=a.pin;
+      for(let i=0;i<5;i++)screen.fill(x-i,y-5-i,1+2*i,1,gold);
+      const top=160;
+      screen.fill(0,top,240,32,ink);
+      screen.fill(4,top+1,232,1,gold);
+      screen.text(a.name,10,top+2,white,ink);
+      screen.text((index+1)+" / "+areas.length,188,top+2,gold,ink);
+      screen.text("Up/Down   A Visit   B Back",10,top+15,gold,ink);
+      screen.text("Friends: "+RescueFriends.residents(s,a).length,174,top+15,white,ink);
+    };
+  }
+  function drawArea(g,a,x,y){
+    const img=artwork(a.id);
+    g.save();
+    g.fillStyle="#101627";g.fillRect(x,y,464,304);
+    if(img.naturalWidth)g.drawImage(img,x+232-a.cx,y+152-a.cy);
+    for(const npc of WORLD_MAPS[a.map].signs)
+      actor(g,npc.script.split(":")[1],x+npc.x*16,y+npc.y*16);
+    const right=x+(15+a.rx)*16;
+    g.fillStyle="#192039de";g.fillRect(right,y+145,39,13);
+    g.font="bold 9px monospace";g.textAlign="left";g.textBaseline="top";
+    g.fillStyle="#ffe4a2";g.fillText("BASE >",right+3,y+147);
+    g.restore();
+  }
   function draw(g,map,x,y,p){
+    if(RescueFriends.maps[map])return drawArea(g,RescueFriends.maps[map],x,y);
     if(map===Rescue.base||map===Rescue.room)return drawBase(g,x,y,p.realms.rescue,map===Rescue.room);
     if(map===Rescue.office)return actor(g,"Pelipper",x+24*16,y+16*16);
     if(map===Rescue.dojo)return actor(g,"Makuhita",x+17*16,y+14*16);
@@ -246,8 +301,8 @@ window.RescueScreen=(()=>{
         const welcome=story.events(s).find(e=>e.key==="friends");
         return welcome?read(welcome):say("Wigglytuff: Come see me after rescuing Diglett at Mt. Steel!");
       }
-      if(!s.cleared.includes(17))return say("Wigglytuff: Look for Friend Area rewards on the job board. More areas will open after Sky Tower!");
-      const names=Object.keys(story.shop).filter(n=>!story.has(s,n));
+      const names=RescueFriends.areas.filter(a=>a.price&&(a.method==="S"||s.cleared.includes(17))&&
+        !RescueFriends.owned(s,a)).map(a=>a.name).sort();
       if(!names.length)return say("All Friend Areas in stock have been purchased!");
       const area=names[await choose("Wigglytuff: Choose a Friend Area! "+s.money+"P",0,0,names,{shown:6})];
       if(!area)return;
@@ -342,10 +397,36 @@ window.RescueScreen=(()=>{
         return false;
       }
       s.money+=10;
+      const home=!boss&&r.zone<75&&RescueFriends.recruit(s,foe,Math.random());
+      if(home)await say(foe+" joined your team! Visit "+home.name+" west of the base.");
       await say("Defeated "+foe+"! Earned 10 Poké.\nHP "+before+" to "+r.hp+".");
       return true;
     }
+    if(name.startsWith("resident:")){
+      const friend=name.slice(9);
+      const active=s.companion===friend;
+      if(await confirm(active?friend+": Should I stay here?":friend+": Take me along? I'll add 2 damage to each attack.")){
+        if(active)delete s.companion;
+        else s.companion=friend;
+        Overworld.follower.refresh();
+      }
+      return;
+    }
     switch(name){
+      case "west":{
+        const open=story.has(s,"friends");
+        const options=open?["Friend Areas","Pokémon Hub"]:["Pokémon Hub","Friend Areas"];
+        const route=options[await choose("West of the rescue base",0,0,options)];
+        if(!route)return;
+        if(route==="Pokémon Hub")return warp({map:"PokemonHub",x:13,y:5,facing:"down"});
+        if(!open)return say("Visit Wigglytuff in Pokémon Square after rescuing Diglett at Mt. Steel!");
+        const areas=RescueFriends.areas.filter(a=>RescueFriends.owned(s,a))
+          .sort((a,b)=>a.name.localeCompare(b.name));
+        const labels=areas.map(a=>a.name);
+        const a=areas[await choose(null,0,0,labels,{fullHeight:true,render:await atlas(areas,s)})];
+        if(a)return warp(Rescue.visit(s,a));
+        return;
+      }
       case "intro":
         if(story.has(s,"awake"))return;
         await say([s.partner+": Hey! Wake up! Are you OK?",s.partner+": You're human? But you look like a perfectly normal "+s.hero+"!",

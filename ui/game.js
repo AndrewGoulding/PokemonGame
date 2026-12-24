@@ -2810,7 +2810,7 @@
   async function multichoice(question, left, top, items, opts) {
     if (question != null) await Screen.prompt(fill(question));
     clearMenu();
-    return GbaMenus.multichoice(overlayCanvas(), Object.assign({ left, top, items, frame: GameOptions.get().frame }, opts));
+    return GbaMenus.multichoice(opts?.fullHeight?$("#overlay-full"):overlayCanvas(), Object.assign({ left, top, items, frame: GameOptions.get().frame }, opts));
   }
   // The money box and coins box (showmoneybox / showcoinsbox x, y; null takes it down).
   const moneyBox = (x, y) => GbaMenus.fieldWindow("money", x == null ? null : { x, y, amount: player.money });
@@ -14593,7 +14593,15 @@
         hiddenItem: (h) => !player.flags[h.flag], patches: mapPatches, metatiles: hoennOverlay, decor: (map) => SinnohUnderground.owns(map)?SinnohUnderground.overlay(player,map).tiles:hoennDecor.overlay(map).tiles, extraPeople,
         // (HGSS's: the Pokémon walking behind you, and Johto's Headbutt trees.)
         follower: (map) => {
-          if(RescueScreen.owns(map))return follower.look(map,{species:player.realms.rescue.partner});
+          if(RescueScreen.owns(map)){
+            const {partner,companion}=player.realms.rescue;
+            const party=[partner];
+            if(companion&&!RescueFriends.maps[map])party.push(companion);
+            return party.map(species=>{
+              if(!species.startsWith("Unown "))return follower.look(map,{species});
+              return {...follower.look(map,{species:"Unown"}),sprite:"follow/"+Rescue.stats[species][2],species};
+            }).filter(Boolean);
+          }
           if(!["hub","kamurocho","bikini","alefgard"].includes(WORLD_MAPS[map]?.realm))return follower.look(map);
           return UltimaxParty.roster(player).slice(0,4).filter(f=>f.key!=="player").map(f=>
             f.record?{...follower.look(map,f.record),member:f.record}:UltimaxParty.look(f.key)
@@ -14621,6 +14629,8 @@
         drawTracker: (g,x,y,cast) => DexNavScreen.draw(g,player,x,y,cast),
         onStep: () => {
           if(player.location.map===Rescue.woods)return Rescue.step(player);
+          if(player.location.map===Rescue.base&&player.location.x===8&&player.location.facing==="left")
+            return {type:"rescue",kind:"west"};
           if(Rescue.places.includes(player.location.map))return Rescue.travel(player.location)?{type:"rescue",kind:"travel"}:undefined;
           if(player.location.map===Rescue.camp)return;
           Player.advanceClock(player);   // (the game's clock: Player.gameTime)
@@ -14697,7 +14707,7 @@
       else if (ev.type === "waterfall") await waterfall();
       else if (ev.type === "whirlpool") await whirlpool();
       else if (ev.type === "rockclimb") await rockClimb();
-      else if(ev.type==="follower" && RescueScreen.owns(player.location.map))await say(player.realms.rescue.partner+": We can do this together!");
+      else if(ev.type==="follower" && RescueScreen.owns(player.location.map))await say((ev.look?.species||player.realms.rescue.partner)+": We can do this together!");
       else if (ev.type === "follower" && ev.look?.sprite==="dq1hero")
         await say(AlefgardInteriors.rooms[player.location.map]?"Hero: Follow the gold arrows to explore. Blue arrows lead back. Press A at tablets, springs and chests.":player.location.map==="Alefgard"?"Hero: Quagmire Cave leads to Rimuldar. Look for the entrance on the northeast coast.":"Hero: Wherever we go, you can count on my sword.");
       else if (ev.type === "follower" && [KAMUROCHO.cast.kiryu.look.sprite,KAMUROCHO.cast.nishiki.look.sprite].includes(ev.look?.sprite)) await KamurochoStory.talk(say,player.realms);

@@ -4,7 +4,7 @@ require("./browser/lib").loadHeadless();
 global.Image=class {};
 require("../ui/rescue");
 const story=RescueStory,p=Player.create("RED"),s=p.realms.rescue;
-Object.assign(s,{hero:"Chikorita",partner:"Charmander",training:2,berries:500,money:50000});
+Object.assign(s,{hero:"Chikorita",partner:"Charmander",training:2,berries:500,money:300000});
 p.realms.area="hub";
 p.location=Rescue.spawn;
 const open=id=>assert.equal(story.lock(s,id),"",Rescue.zones[id].name+" "+story.lock(s,id));
@@ -86,7 +86,7 @@ async function clear(id){
   await clear(15);locked(88);await clear(17);open(88);open(95);locked(17);
   locked(19);await talk("Medicham");await talk("Lombre");await talk("Dive");
   await clear(19);await talk("Relic mail");await talk("Shiftry");open(27);
-  for(const name of Object.keys(story.shop))await act("Wigglytuff",name);
+  for(const a of RescueFriends.areas)if(a.price&&!RescueFriends.owned(s,a))await act("Wigglytuff",a.name);
   locked(29);await clear(36);open(56);await talk("Clear Wing");
   for(const k of ["Boulder Cave","Dragon Cave","Marill"])await jobs(1,k);
   await clear(33);open(17);
