@@ -893,16 +893,28 @@
       // B_WIN_MOVE_NAME_1-4 (tiles 2 / 11, rows 15 / 17), small font.
       for (let i = 0; i < 4; i++) {
         const x = (i & 1 ? 11 : 2) * 8, y = (i & 2 ? 17 : 15) * 8 + 1;
-        // (A Z-Move or Dynamax switched on: the moves they make, "-" for none,
-        // shortened to fit the column: "G-Max Wildfire" as "G-Wildfire", then cut.)
         const z = opts.mega && opts.mega.on && opts.mega.names;
         let label = moves[i] ? (z ? z(moves[i]) || "-" : moves[i].name) : "-";
-        if (z && s.textWidth(label, "small") > 64) {
-          label = label.replace(/^G-Max /, "G-");
-          while (label.length > 3 && s.textWidth(label + ".", "small") > 64) label = label.slice(0, -1);
-          if (s.textWidth(label, "small") > 64 || label !== (z(moves[i]) || "").replace(/^G-Max /, "G-")) label = label.trimEnd() + ".";
+        // Each name has eight tiles before the next cursor or the PP frame.
+        // Tighten the gaps first so names like Baby-Doll Eyes stay complete.
+        const width = (name) => s.textWidth(name, "small");
+        if (width(label) > 64) label = label.replace(/^G-Max /, "G-");
+        const fits = (name) => width(name) - (name.length - 1) <= 64;
+        if (!fits(label)) {
+          while (label && !fits(label + ".")) label = label.slice(0, -1);
+          label = label.trimEnd() + ".";
         }
-        s.text(label, x, y, P5.fg, P5.shadow, "small");
+        const excess = width(label) - 64;
+        if (excess <= 0) {
+          s.text(label, x, y, P5.fg, P5.shadow, "small");
+        } else {
+          // Spread the reduction across the gaps, at most one pixel per gap.
+          let offset = 0;
+          for (let j = 0; j < label.length; j++) {
+            const shift = Math.round(j * excess / (label.length - 1));
+            offset += s.text(label[j], x + offset - shift, y, P5.fg, P5.shadow, "small");
+          }
+        }
       }
       if (swapping != null) {
         if (swapping !== cursor) battleCursor(s, frame, ...at(swapping), 29);
