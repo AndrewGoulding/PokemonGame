@@ -2,7 +2,7 @@
 const T=require("./lib"),assert=require("node:assert/strict");
 (async()=>{
   const missing=new Set();
-  const s=await T.start(p=>{p.realms.area="hub";p.realms.rescue.hero="Pikachu";},
+  const s=await T.start(p=>{p.realms.area="hub";p.realms.rescue.hero="Pikachu";p.realms.rescue.cleared=[0];},
     {map:"MysteryDungeon",x:32,y:20,facing:"up"},{out:"/tmp/new-dungeons",onMissing:path=>{if(path!=="/favicon.ico")missing.add(path);}});
   const waitMenu=async name=>s.page.waitForFunction(n=>GbaMenus.showing===n,name,{timeout:10000});
   const run=()=>s.eval(()=>Game.player.realms.rescue.run);
@@ -31,7 +31,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       if(depth<5)assert.equal((await run()).depth,depth+1);
     }
     assert.equal(await s.eval(()=>Overworld.position().map),"MysteryDungeon");
-    assert.deepEqual((await s.player()).realms.rescue.cleared,[1]);
+    assert.deepEqual((await s.player()).realms.rescue.cleared,[0,1]);
     assert.deepEqual([...missing],[]);
     console.log("Thunderwave Cave selection, save, all five exits and return passed.");
   }finally{await s.shot("last");await s.close();assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);}

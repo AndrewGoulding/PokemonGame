@@ -1,7 +1,7 @@
 "use strict";
 const T=require("./lib"),assert=require("node:assert/strict");
 (async()=>{
-  const s=await T.start(p=>{p.money=500;p.flags.starter="Charmander";},{map:"PalletTown",x:3,y:12,facing:"left"},{out:"/tmp/realms",onMissing:path=>console.log("Missing",path)});
+  const s=await T.start(p=>{p.realms.rescue.hero="Pikachu";p.realms.rescue.story=["awake"];p.money=500;p.flags.starter="Charmander";},{map:"PalletTown",x:3,y:12,facing:"left"},{out:"/tmp/realms",onMissing:path=>console.log("Missing",path)});
   try{
     await s.boot();
     const before=await s.player();

@@ -3,7 +3,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
 (async()=>{
   const s=await T.start(p=>{p.realms.area="hub";},{map:"PokemonHub",x:13,y:5,facing:"up"},{out:"/tmp/quiz"});
   const until=async fn=>{
-    for(let i=0;i<100;i++){if(await s.eval(fn))return;await s.press("z");}
+    for(let i=0;i<300;i++){if(await s.eval(fn))return;await s.press("z");}
     throw Error(await s.text());
   };
   try{
@@ -14,6 +14,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice"&&document.getElementById("textbox").textContent.includes("playable"));
     for(let i=0;i<9;i++)await s.press("ArrowDown");
     await s.shot("picker");await s.press("z");
+    await until(()=>Overworld.position().map==="MysteryDungeon"&&Overworld.idle());
     await s.page.waitForFunction(()=>Overworld.position().map==="MysteryDungeon"&&Overworld.idle());
     assert.equal((await s.player()).realms.rescue.hero,"Chikorita");
     await s.shot("town");

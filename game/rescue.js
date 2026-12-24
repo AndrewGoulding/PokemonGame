@@ -3,7 +3,6 @@ window.Rescue = (() => {
   "use strict";
   const town="MysteryDungeon", woods="TinyWoods", width=56, height=32;
   const spawn={map:town,x:32,y:20,facing:"up"};
-  const cast=["Bulbasaur","Butterfree","Kecleon","Persian","Kangaskhan","Wigglytuff","Gulpin","Makuhita","Caterpie","Pidgey","Sunkern","Wurmple","Exeggcute","Pelipper"];
   // Counter centre, actor and number of interactive tiles on each side.
   const stalls=[
     [18,16,"Kecleon",1],[41,17,"Gulpin",1],[48,17,"Kangaskhan",1],
@@ -20,6 +19,18 @@ window.Rescue = (() => {
   // Pokémon Square RTRB, 960x720 at 16 pixels per movement tile.
   // https://archives.bulbagarden.net/media/upload/3/3c/Pok%C3%A9mon_Square_RTRB.png
   const square=register(town,"Pokémon Square",60,45);
+  // Between Lapis Cave and Mt. Freeze the team must camp outside the square.
+  const camp="RescueCamp",clearing=register(camp,"Fugitive Camp",width,height);
+  clearing.image=town;
+  const home=s=>RescueStory.fleeing(s)?{map:camp,x:28,y:16,facing:"up"}:spawn;
+  for(let y=13;y<=19;y++)for(let x=23;x<=33;x++){
+    if(Math.abs(x-28)+Math.abs(y-16)<8)clearing.collision[y*width+x]=0;
+  }
+  for(const [x,y,action] of [[28,12,"dungeons"],[28,20,"PokemonHub"],[23,14,"Kangaskhan"]]){
+    clearing.collision[y*width+x]=1;
+    clearing.signs.push({x,y,script:"RealmHub_"+action});
+  }
+  const campsite={theme:1,tiles:clearing.collision.map(t=>t?0:1)};
   const dungeon=register(woods,"Tiny Woods",width,height);
   dungeon.image=town; // The procedural terrain covers the base layer.
   function sign(x,y,action){
@@ -50,6 +61,7 @@ window.Rescue = (() => {
   for(const [x,y,name,radius] of stalls){
     for(let dx=-radius;dx<=radius;dx++)sign(x+dx,y,name);
   }
+  sign(35,15,"visitor");
   for(const x of [32,33])sign(x,34,"PokemonHub");
 
   const {zones,pools,species}=RescueData;
@@ -57,9 +69,9 @@ window.Rescue = (() => {
   const next={5:6,9:10,11:12,13:14,15:16,17:18};
   const entrances=Object.keys(zones).map(Number).filter(id=>!Object.values(next).includes(id));
   const groups=[
-    ["Main story",entrances.filter(id=>id<=18)],
+    ["Main story",[...entrances.filter(id=>id<=13),42,15,17]],
     ["Side paths",[47,48]],
-    ["After the story",entrances.filter(id=>id>18&&id<43)],
+    ["After the story",entrances.filter(id=>id>18&&id<42)],
     ["More destinations",entrances.filter(id=>id>=53&&id<75)],
     ["Wonder Mail",[43,44,45,46]],
     ["Makuhita Dojo",entrances.filter(id=>id>=75)]
@@ -78,7 +90,8 @@ window.Rescue = (() => {
   function generate(seed,depth,zone=0){
     const [theme,pool,bosses=[],guest]=zones[zone].floors[depth-1];
     const enemies=pools[pool],levels={},guards=bosses.map(([id,level])=>[species[id][0],level]);
-    const target=zone===0&&depth===3?"Caterpie":guest?species[guest][0]:guards[0]?.[0];
+    const rescueTarget={0:"Caterpie",1:"Magnemite",4:"Jumpluff",7:"Xatu",28:"Latias"};
+    const target=guest?species[guest][0]:guards[0]?.[0]||(depth===zones[zone].floors.length?rescueTarget[zone]:undefined);
     let state=(seed+Math.imul(depth,0x9e3779b9)+Math.imul(zone,0x85ebca6b))>>>0;
     function rand(n){
       state=(Math.imul(state,1664525)+1013904223)>>>0;
@@ -158,16 +171,21 @@ window.Rescue = (() => {
     const count=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,999999):0;
     const s={squareVersion:raw?.squareVersion===1?1:0};
     if(RescueQuiz.names.includes(raw?.hero))s.hero=raw.hero;
+    const partners=RescueQuiz.partners(RescueQuiz.hero(s));
+    s.partner=partners.includes(raw?.partner)?raw.partner:partners[0];
     for(const key of ["money","bank","berries","stored","rescues","training","link"])s[key]=count(raw?.[key]);
-    s.cleared=entrances.filter(id=>Array.isArray(raw?.cleared)&&raw.cleared.includes(id));
+    s.cleared=Array.isArray(raw?.cleared)?[...new Set(raw.cleared.filter(id=>entrances.includes(id)))]:[];
+    RescueStory.load(s,raw);
     const r=raw?.run,zone=r?.zone??0;
     if(r&&Number.isInteger(r.seed)&&Number.isInteger(zone)&&Number.isInteger(r.depth)&&zones[zone]?.floors[r.depth-1]&&count(r.hp)>0)
       s.run={zone,seed:r.seed>>>0,depth:r.depth,hp:Math.min(RescueQuiz.stats(s)[0],r.hp),pp:Math.min(15,count(r.pp)),taken:Array.isArray(r.taken)?r.taken.filter(Number.isInteger).slice(0,20):[]};
+    if(s.run&&RescueStory.jobs(s).includes(r.job)&&r.zone<=2&&r.depth<=2)s.run.job=r.job;
     return s;
   }
   let floor;
   function install(run){
     floor=generate(run.seed,run.depth,run.zone);
+    if(run.job&&run.depth===2)floor.target=run.job==="Marill"?"Marill":["Pidgey","Sunkern","Wurmple"][run.seed%3];
     for(const k of run.taken)delete floor.objects[k];
     dungeon.title=zones[run.zone].name+" "+label(run);
     dungeon.collision=floor.tiles.map(t=>+(t===0||t===3));
@@ -177,12 +195,13 @@ window.Rescue = (() => {
     s.run={zone,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,hp:RescueQuiz.stats(s)[0],pp:15,taken:[]};
     return install(s.run);
   }
+  const entrance=zone=>Number(Object.keys(next).find(k=>next[k]===zone)??zone);
   function advance(s){
     const r=s.run;
     if(r.depth<zones[r.zone].floors.length)r.depth++;
     else if(next[r.zone]){r.zone=next[r.zone];r.depth=1;}
     else {
-      const id=Number(Object.keys(next).find(k=>next[k]===r.zone)??r.zone);
+      const id=entrance(r.zone);
       if(!s.cleared.includes(id))s.cleared.push(id);
       s.rescues++;
       s.money+=100;
@@ -199,7 +218,8 @@ window.Rescue = (() => {
       if(World.blockAt(woods,at.x,at.y).collision)p.location=entry;
     }else{
       delete s.run;
-      if(at.map===woods || (at.map===town&&(!s.squareVersion||World.blockAt(town,at.x,at.y).collision)))p.location={...spawn};
+      if(at.map===woods||([town,camp].includes(at.map)&&
+        (at.map!==home(s).map||!s.squareVersion||World.blockAt(at.map,at.x,at.y).collision)))p.location={...home(s)};
     }
     s.squareVersion=1;
   }
@@ -226,5 +246,5 @@ window.Rescue = (() => {
     else if(kind==="Money")s.money+=25;
     return {type:"rescue",kind,level:floor.levels[k]};
   }
-  return {town,woods,cast,stalls,spawn,stats,zones,groups,label,floorCount,pickEnemy,advance,generate,begin,install,load,resume,step,strike,get floor(){return floor;}};
+  return {town,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,install,load,resume,step,strike,get floor(){return floor;}};
 })();

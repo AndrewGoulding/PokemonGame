@@ -1,0 +1,90 @@
+"use strict";
+const assert=require("node:assert/strict");
+require("./browser/lib").loadHeadless();
+global.Image=class {};
+require("../ui/rescue");
+const story=RescueStory,p=Player.create("RED"),s=p.realms.rescue;
+Object.assign(s,{hero:"Chikorita",partner:"Charmander",training:2,berries:500,money:50000});
+p.realms.area="hub";
+p.location=Rescue.spawn;
+const open=id=>assert.equal(story.lock(s,id),"",Rescue.zones[id].name+" "+story.lock(s,id));
+const locked=id=>assert(story.lock(s,id),Rescue.zones[id].name);
+async function act(name,...choices){
+  await RescueScreen.event(p,name,{
+    say:async()=>{},confirm:async()=>true,warp:async to=>{p.location=to;},
+    choose:async(q,x,y,items)=>{
+      if(items.includes("Tackle"))return s.run.hp<10&&items.includes("Oran Berry")?items.indexOf("Oran Berry"):0;
+      const label=choices.shift();
+      const i=items.indexOf(label);
+      assert(i>=0,label+" missing from "+items);
+      return i;
+    }
+  });
+  assert.equal(choices.length,0);
+}
+async function talk(key){
+  const entry=story.events(s).find(e=>e.key===key);
+  assert(entry,key+" missing");
+  await act("story",entry.label);
+  assert(story.has(s,key));
+}
+async function jobs(count,reward="500 Poké"){
+  while(count--){
+    await act("story","Rescue jobs",reward);
+    await act("goal");
+    assert.deepEqual(Rescue.load(s).run,s.run);
+    await act("goal");
+    assert(!s.run);
+  }
+}
+async function clear(id){
+  open(id);
+  p.location=Rescue.begin(s,id);
+  while(s.run)await act("goal");
+  assert(s.cleared.includes(id),Rescue.zones[id].name);
+  assert.equal(p.location.map,Rescue.home(s).map);
+}
+(async()=>{
+  await act("intro");
+  for(const id of Rescue.groups.flatMap(g=>g[1]))if(id)locked(id);
+  await act("dungeons","Main story","- Mt. Steel");
+  assert(!s.run);
+  await clear(0);await clear(1);
+  await jobs(1);locked(2);await jobs(1);await talk("Dugtrio");await clear(2);
+  locked(78);await act("Wigglytuff");open(78);locked(77);
+  await jobs(1,"Sky Blue Plains");await jobs(1);await talk("Team Meanies");open(77);
+  await jobs(3);await talk("Caterpie");
+  for(const i of [3,4,5,7])await clear(i);
+  locked(8);await talk("Whiscash");await talk("Fugitives");
+  assert.equal(p.location.map,Rescue.camp);
+  assert.equal(Player.load(JSON.parse(Player.serialize(p))).player.location.map,Rescue.camp);
+  locked(0);await clear(8);await clear(47);await clear(9);locked(47);
+  await clear(48);await clear(11);await clear(13);locked(48);open(75);
+  assert.equal(p.location.map,Rescue.town);
+  await jobs(3);await talk("Punish bad Mankey");await clear(42);locked(15);
+  await clear(42);await talk("base");await talk("Smeargle");open(53);
+  await jobs(4);await talk("Rescue party");locked(15);await jobs(2);await talk("Underground");
+  await clear(15);locked(88);await clear(17);open(88);open(95);locked(17);
+  locked(19);await talk("Medicham");await talk("Lombre");await talk("Dive");
+  await clear(19);await talk("Relic mail");await talk("Shiftry");open(27);
+  for(const name of Object.keys(story.shop))await act("Wigglytuff",name);
+  locked(29);await clear(36);open(56);
+  for(const k of ["Boulder Cave","Dragon Cave","Marill"])await jobs(1,k);
+  await clear(33);open(17);
+  await talk("Kecleon robbery");await clear(29);await clear(28);
+  await talk("Pond");await jobs(1);await talk("Ekans");await jobs(1);await talk("Save Medicham");
+  p.location=Rescue.begin(s,26);
+  while(s.run)await act("goal");
+  assert(story.has(s,"Wish Stone")&&!s.cleared.includes(26));
+  await talk("Gengar missing");await talk("Escort");await clear(13);await clear(40);
+  locked(20);
+  for(const id of [5,9,11])await clear(id);
+  await talk("Alakazam");await talk("Legendary Island");await clear(20);await talk("Meteor report");
+  await talk("Clear Wing");await clear(7);
+  for(const id of [34,37,35,60])await clear(id);
+  locked(23);await clear(60);await talk("Western expedition");
+  for(const id of [43,44,45,46])await act("story","Wonder Mail",Rescue.zones[id].name);
+  for(const id of Rescue.groups.flatMap(g=>g[1]))if(![47,48].includes(id))open(id);
+  assert.deepEqual(Rescue.load(s),s);
+  console.log("Story, jobs, fugitive camp, postgame quest chains and every dungeon gate passed.");
+})();

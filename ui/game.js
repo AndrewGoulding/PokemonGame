@@ -3990,11 +3990,12 @@
     }
     if (script === "RealmHub_MysteryDungeon") {
       if (!await confirm("Enter the Mystery Dungeon world?"))return;
-      if (!r.rescue.hero && !await RescueScreen.quiz(r.rescue,multichoice))return;
-      await realmWarp(Rescue.spawn);
+      if (!r.rescue.hero && !await RescueScreen.quiz(r.rescue,multichoice,say))return;
+      await realmWarp(Rescue.home(r.rescue));
+      await rescueEvent("intro");
       return;
     }
-    if (player.location.map===Rescue.town && script!=="RealmHub_PokemonHub")
+    if ([Rescue.town,Rescue.camp].includes(player.location.map) && script!=="RealmHub_PokemonHub")
       return rescueEvent(script.slice("RealmHub_".length));
     if (script === "RealmHub_PokemonHub") {
       if (await confirm("Return to the Pokémon Hub?"))
@@ -4351,7 +4352,8 @@
       if(RescueScreen.owns(player.location.map)){
         items.splice(0,items.length,{key:"rescueBag",label:"Rescue Bag",help:"Check supplies and eat Oran Berries."},
           {key:"save",label:"Save"},{key:"option",label:"Option"},{key:"exit",label:"Exit"});
-        if(player.location.map===Rescue.town)items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Choose a dungeon or dojo maze."},{key:"rescueQuiz",label:"Quiz",help:"Retake the quiz and choose a Pokémon."});
+        if(player.location.map===Rescue.town)items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Choose a dungeon or dojo maze."},{key:"story",label:"Story",help:"Read mail, meet friends and take rescue jobs."},{key:"rescueQuiz",label:"Quiz",help:"Retake the quiz and choose a Pokémon."});
+        if(player.location.map===Rescue.camp)items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Continue along the mountain trail."});
         if(player.location.map===Rescue.woods)items.splice(1,0,{key:"rescueLeave",label:"Leave",help:"Return to Pokémon Square."});
       }
       for (const it of items) it.help = it.help || START_HELP[it.key];
@@ -4362,8 +4364,11 @@
       startCursor = r.cursor;
       const v = r.key;
       if (v === "exit") return;
-      if (v==="dungeons")return rescueEvent("dungeons");
-      if (v==="rescueQuiz")return RescueScreen.quiz(player.realms.rescue,multichoice);
+      if (v==="dungeons"||v==="story")return rescueEvent(v);
+      if (v==="rescueQuiz"){
+        if(await RescueScreen.quiz(player.realms.rescue,multichoice,say))Overworld.follower.refresh();
+        return;
+      }
       if (v==="rescueBag" || v==="rescueLeave")return rescueEvent(v==="rescueBag"?"bag":"leave");
       if (v === "streetItems") {await streetInventory();return persist();}
       if (v === "ultimax") {
@@ -14587,7 +14592,7 @@
         hiddenItem: (h) => !player.flags[h.flag], patches: mapPatches, metatiles: hoennOverlay, decor: (map) => SinnohUnderground.owns(map)?SinnohUnderground.overlay(player,map).tiles:hoennDecor.overlay(map).tiles, extraPeople,
         // (HGSS's: the Pokémon walking behind you, and Johto's Headbutt trees.)
         follower: (map) => {
-          if(RescueScreen.owns(map))return null;
+          if(RescueScreen.owns(map))return follower.look(map,{species:player.realms.rescue.partner});
           if(!["hub","kamurocho","bikini","alefgard"].includes(WORLD_MAPS[map]?.realm))return follower.look(map);
           return UltimaxParty.roster(player).slice(0,4).filter(f=>f.key!=="player").map(f=>
             f.record?{...follower.look(map,f.record),member:f.record}:UltimaxParty.look(f.key)
@@ -14615,7 +14620,7 @@
         drawTracker: (g,x,y,cast) => DexNavScreen.draw(g,player,x,y,cast),
         onStep: () => {
           if(player.location.map===Rescue.woods)return Rescue.step(player);
-          if(player.location.map===Rescue.town)return;
+          if(player.location.map===Rescue.town||player.location.map===Rescue.camp)return;
           Player.advanceClock(player);   // (the game's clock: Player.gameTime)
           if(player.location.map==="Alefgard")return Alefgard.step(player);
           if(AlefgardInteriors.rooms[player.location.map])return AlefgardStory.step(player);
@@ -14690,6 +14695,7 @@
       else if (ev.type === "waterfall") await waterfall();
       else if (ev.type === "whirlpool") await whirlpool();
       else if (ev.type === "rockclimb") await rockClimb();
+      else if(ev.type==="follower" && RescueScreen.owns(player.location.map))await say(player.realms.rescue.partner+": We can do this together!");
       else if (ev.type === "follower" && ev.look?.sprite==="dq1hero")
         await say(AlefgardInteriors.rooms[player.location.map]?"Hero: Follow the gold arrows to explore. Blue arrows lead back. Press A at tablets, springs and chests.":player.location.map==="Alefgard"?"Hero: Quagmire Cave leads to Rimuldar. Look for the entrance on the northeast coast.":"Hero: Wherever we go, you can count on my sword.");
       else if (ev.type === "follower" && [KAMUROCHO.cast.kiryu.look.sprite,KAMUROCHO.cast.nishiki.look.sprite].includes(ev.look?.sprite)) await KamurochoStory.talk(say,player.realms);
