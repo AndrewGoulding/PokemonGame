@@ -96,8 +96,11 @@ window.RescueScreen=(()=>{
     const style=Rescue.baseStyle(s);
     const complete=RescueStory.has(s,"base");
     const building=s.cleared.includes(42)&&!complete;
-    const key=(building?"build-":"")+(inside?"room-":"yard-")+style;
-    if(inside||building||style!==4){
+    // Completed exteriors have individual flags and mailboxes for each hero.
+    const stage=complete?"finished-":building?"build-":"";
+    const yard=complete?RescueQuiz.hero(s):"yard-"+style;
+    const key=stage+(inside?"room-"+style:yard);
+    if(key!=="yard-4"){
       if(!baseImages.has(key)){
         const img=new Image();
         img.src="assets/world/rescue/base/"+key+".png";
@@ -116,13 +119,6 @@ window.RescueScreen=(()=>{
       g.fillStyle="#724532";g.fillRect(x+311,y+326,3,9);g.fillRect(x+304,y+320,17,10);
       g.fillStyle="#ffd777";g.fillRect(x+305,y+321,15,8);
       g.fillStyle="#915939";g.fillRect(x+308,y+323,9,1);g.fillRect(x+308,y+326,6,1);
-    }
-    if(complete&&portraits.naturalWidth){
-      // A team pennant on the existing flagpole until the remodeled maps are available.
-      const [px,py]=[[0,0],[204,111],[202,111],[199,104],[200,113],[202,111]][style];
-      g.fillStyle="#593730";g.fillRect(x+px,y+py,22,21);
-      g.fillStyle="#ffdf73";g.fillRect(x+px+1,y+py+1,20,19);
-      g.drawImage(portraits,0,40*RescueQuiz.names.indexOf(RescueQuiz.hero(s)),40,40,x+px+3,y+py+2,16,16);
     }
     g.save();
     g.font="bold 9px monospace";g.textAlign="center";g.textBaseline="middle";
