@@ -52,17 +52,27 @@ window.RescueItems=(()=>{
       else continue;
       delete f.objects[tile];r.taken.push(+tile);count++;
     }
+    for(const k of Object.keys(f.loot||{}))if(f.tiles[k]&&RescueFloor.collect(s,f,+k))count++;
     return count;
   }
   function useOrb(p,id){
     const s=p.realms.rescue,r=s.run,f=Rescue.floor;
     if(!r||!s[key(id)]||!C.orbIDs.includes(id)||Rescue.floorRules(r)?.orbs===false)return false;
+    if(id===213){
+      if(r.openRoom)return false;
+      r.openRoom=true;RescueFloor.open(f);Rescue.updateTerrain(s);s.item213--;return true;
+    }
     if(![187,189,190,192,193,196,197,198].includes(id))return C.orb(s,id);
     if(id===193){
       if(!r.sticky?.length)return false;
       delete r.sticky;
     }else if(id===192){
-      if(!trawl(s,f))return false;
+      let count=trawl(s,f);
+      if(f.shop&&!r.thief){
+        for(const tile of Object.keys(f.shop.goods))if(RescueFloor.trade(s,f,+tile,"take"))count++;
+        if(r.basket?.length)RescueFloor.steal(p,f);
+      }
+      if(!count)return false;
     }else{
       const ctx=A.scene(s,f,p.location),{list,hero}=ctx;
       const foes=A.targets(f,list,hero,null,{target:0x30});

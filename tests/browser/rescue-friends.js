@@ -24,6 +24,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.page.keyboard.up("ArrowUp");
     await s.page.waitForFunction(()=>Overworld.idle());
     await s.press("z");await menu("multichoice");await s.press("z");
+    await menu("yesno");await s.press("z");
     await s.page.waitForFunction(()=>Game.player.realms.rescue.team[0]==="Magnemite");
     await s.page.waitForFunction(()=>Overworld.idle());
     await s.wait(2400);await s.shot("resident");

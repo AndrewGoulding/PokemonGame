@@ -11,10 +11,10 @@ window.RescueProgress=(()=>{
       if(name===s.partner)return levels.Partner;
     }
     if(!s.story)return 1;
-    if(name==="Magnemite"&&s.story.includes("friends"))return levels.Magnemite;
+    if(name==="Magnemite"&&(s.story.includes("friends")||s.cleared.includes(1)))return levels.Magnemite;
     if(name==="Absol"&&s.cleared.includes(11))return levels.Absol;
     if(name==="Smeargle")return s.cleared.includes(53)||s.story.includes("Smeargle rescued")?levels.Smeargle:1;
-    return s.story.includes(name)?levels[name]??1:1;
+    return s.story.includes(name)?RescueFollowups.recruits[name]?.level??levels[name]??1:1;
   }
   function level(s,name){
     const dest=record(s,name);

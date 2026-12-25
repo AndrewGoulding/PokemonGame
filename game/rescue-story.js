@@ -18,7 +18,7 @@ window.RescueStory=(()=>{
     if(done(s,3)){give(s,"friends");give(s,"Team Meanies");}
     if(done(s,15))give(s,"base");
     const request=raw?.request;
-    if(request&&[0,1,2].includes(request.zone)&&done(s,request.zone)&&jobs(s).includes(request.reward))
+    if(request&&[0,1,2].includes(request.zone)&&done(s,request.zone)&&(request.reward==="Marill"||jobs(s).includes(request.reward)))
       s.request={zone:request.zone,reward:request.reward};
   }
   function site(key){
@@ -46,8 +46,8 @@ window.RescueStory=(()=>{
   const area=(s,key)=>has(s,key)?"":rewards.includes(key)?"Earn "+key+" from a rescue job.":
     "Buy "+key+" from Wigglytuff.";
   const plains=s=>clear(s,28)||area(s,"Sky Blue Plains");
-  const water=s=>need(s,"Dive")||(["Squirtle","Totodile","Mudkip","Psyduck"].some(n=>[s.hero,s.partner].includes(n))||
-    has(s,"Marill")?"":"Rescue Marill at the Post Office or bring a Water Pokémon.");
+  const water=s=>need(s,"Dive")||(RescueFriends.members(s).some(n=>
+    RescueBattle.profiles[RescueFriends.speciesName(n)]?.types.includes("Water"))?"":"Recruit a Water Pokémon.");
   const surf=s=>has(s,"Surf")?"":"Find Surf on Solar Cave B20F.";
   const fleeing=s=>has(s,"Fugitives")&&!done(s,13);
   function lock(s,id){
@@ -121,7 +121,7 @@ window.RescueStory=(()=>{
     }
     if(c(1)&&s.jobs[1]>=2&&!c(2))offer("Dugtrio","Dugtrio","Dugtrio: An earthquake struck last night. Skarmory carried our son Diglett to Mt. Steel! Please save him!");
     if(c(2)){
-      offer("friends","Wigglytuff","Wigglytuff: Friends are treasures! Here's Wild Plains and Mist-Rise Forest!","Magnemite: We want to join too!","Wigglytuff: Power Plant it is! Friend Areas and the first dojo mazes are open.");
+      offer("friends","Wigglytuff","Wigglytuff: Friends are treasures! Here's Wild Plains and Mist-Rise Forest!","Magnemite: Where can I stay?","Wigglytuff: Power Plant it is! Friend Areas and the first dojo mazes are open.");
       if(h("friends")&&s.jobs[2]>=2&&!c(3))offer("Team Meanies","Missing mail","Gengar: We're Team Meanies! Ekans, Medicham, take every last rescue request!","Pelipper brings a fresh delivery. More dojo mazes are open.");
       if(h("Team Meanies")&&s.jobs[2]>=5&&!c(3))offer("Caterpie","Caterpie","Caterpie: Metapod is lost in Sinister Woods! Team Meanies said I'd have to join them if they get there first!");
     }
@@ -173,7 +173,6 @@ window.RescueStory=(()=>{
     if(!done(s,1))return [];
     const options=["Poké"];
     if(has(s,"friends"))options.push(...rewards.filter(k=>!has(s,k)&&(k===rewards[0]||done(s,17))));
-    if(done(s,17)&&!has(s,"Marill"))options.push("Marill");
     return options;
   }
   function finishJob(s,reward){
@@ -181,14 +180,14 @@ window.RescueStory=(()=>{
     if(stage!==undefined)s.jobs[stage]++;
     if(has(s,"Ekans"))give(s,"Ekans day");
     else if(has(s,"Pond"))give(s,"Pond day");
-    if(reward!=="Poké")give(s,reward);
+    if(reward!=="Poké"&&reward!=="Marill")give(s,reward);
     s.money+=reward==="Poké"?500:100;
     s.rescues++;
     if(s.run)RescueFriends.settle(s);
     delete s.request;
     Rescue.endRun(s);
     return [reward==="Poké"?"Job complete! Earned 500 Poké.":reward==="Marill"?
-      "Marill joined your team! You can now explore deep water.":"Received the Friend Area "+reward+"!",objective(s)];
+      "Marill made it home safely!":"Received the Friend Area "+reward+"!",objective(s)];
   }
   function floorEvent(s,{zone,depth}){
     const item=({36:{15:"Waterfall",20:"Surf"},33:{30:"Fly"},27:{15:"Rock Part",25:"Ice Part",35:"Steel Part"}})[zone]?.[depth];
@@ -214,8 +213,8 @@ window.RescueStory=(()=>{
   }
   const scenes={
     0:["Butterfree: My baby's safe! Thank you!","Caterpie: You're my hero!","Let's form a rescue team! With all these disasters, so many Pokémon need our help.","Pelipper delivers a rescue badge, a toolbox and a letter.","Magnemite: Two of our friends are stuck together in Thunderwave Cave!"],
-    1:["Magnemite: Our friends are free! Thank you!","Pelipper: The mailbox is empty. Head east from the square to the Post Office. Take rescue jobs from the board outside!"],
-    2:["Diglett: I'm too scared to move...","Magnemite flies Diglett across the ravine.","Magnemite: Could we join you? We'll need a place to live.","Visit Wigglytuff for Friend Areas."],
+    1:["Magnemite: Our friends are free! I want to help your team.","Pelipper: The mailbox is empty. Head east from the square to the Post Office. Take rescue jobs from the board outside!"],
+    2:["Diglett: I'm too scared to move...","Magnemite flies Diglett across the ravine.","Magnemite: I need a place to live.","Visit Wigglytuff for Friend Areas."],
     3:["Metapod: Caterpie came looking for me? Thank you!","Jumpluff: Shiftry went to save my friend in Silent Chasm. Neither has come back!"],
     4:["Jumpluff: Shiftry's fan stirred up a terrible storm!","Zapdos: Who dares disturb my sleep? If you want Shiftry back, come to Mt. Thunder!"],
     5:["Zapdos releases Shiftry as Team ACT arrives.","Alakazam: You were human once? Xatu at the Hill of the Ancients can see the past and future. Cross Great Canyon."],

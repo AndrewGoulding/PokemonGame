@@ -270,7 +270,7 @@ window.Rescue = (() => {
     }
     return pool.at(-1);
   }
-  function generate(seed,depth,zone=0,run={}){
+  function generate(seed,depth,zone=0,run={modern:true}){
     const [theme,pool,bosses=[],guest]=zones[zone].floors[depth-1];
     const enemies=zone===27&&!run.musicBox?pools[pool]?.filter(([id])=>species[id][0]!=="Mew"):pools[pool];
     const scripted=run.revisit&&[2,3,29,42].includes(zone);
@@ -329,19 +329,26 @@ window.Rescue = (() => {
         }
       });
     }while(changed);
+    // Legacy runs replay their original stream. Tiny Woods stays a tutorial.
+    const modern=run.modern&&zone>0&&zone!==21;
+    const layout=modern?(guards.length?"beetle":(["giant","ring","crossroads"][rand(12)]||"grid")):"grid";
+    RescueFloor.template(tiles,rooms,layout,rand);
+    const overlay=modern&&[9,10,15,16,34].includes(zone)?4:modern&&[17,18].includes(zone)?5:3;
     let river=6+rand(width-12);
     for(let y=0;y<height;y++){
-      for(let x=river;x<=river+1;x++) tiles[index(x,y)] ||= 3;
+      for(let x=river;x<=river+1;x++) tiles[index(x,y)] ||= overlay;
       river=Math.max(2,Math.min(width-3,river+rand(3)-1));
     }
     const first=pick(rooms),start=pick(first);
     const distance=k=>Math.abs(k%width-start%width)+Math.abs(Math.floor(k/width)-Math.floor(start/width));
     const far=rooms.filter(r=>r!==first).sort((a,b)=>distance(b[0])-distance(a[0]));
-    const goal=pick(far[0]),free=rooms.flat().filter(k=>k!==goal&&distance(k)>2);
+    const goal=pick(far[0]||first.filter(k=>distance(k)>20)),free=rooms.flat().filter(k=>k!==goal&&distance(k)>2);
     const objects={},spawns=[];
     // Keep the Tiny Woods RNG sequence stable for pre-expansion saves.
     const count=enemies?(zone===0?5+depth:zone===21?1:Math.min(10,5+Math.ceil(depth/5))):0;
-    for(const kind of ["Berry","Berry","Berry","Money","Money","Money",...Array(count).fill("enemy")]){
+    const events=modern&&enemies?.length&&!guards.length&&!target;
+    const supplies=events?[]:["Berry","Berry","Berry","Money","Money","Money"];
+    for(const kind of [...supplies,...Array(count).fill("enemy")]){
       if(!free.length)break;
       const k=free.splice(rand(free.length),1)[0];
       if(kind==="enemy"){
@@ -350,7 +357,8 @@ window.Rescue = (() => {
         levels[k]=level;spawns.push(k);
       }else objects[k]=kind;
     }
-    return RescueAI.layout({tiles,objects,start,goal,theme,guards,target,levels,spawns},width,height,rooms);
+    const f=RescueAI.layout({tiles,objects,start,goal,theme,guards,target,levels,spawns,layout},width,height,rooms);
+    return events?RescueFloor.populate(f,rooms,rand):f;
   }
 
   function leaderStats(s){
@@ -440,14 +448,15 @@ window.Rescue = (() => {
 
     const r=raw?.run,zone=r?.zone??0;
     if(r&&Number.isInteger(r.seed)&&Number.isInteger(zone)&&Number.isInteger(r.depth)&&zones[zone]?.floors[r.depth-1]&&count(r.hp)>0)
-      s.run={zone,seed:r.seed>>>0,depth:r.depth,hp:r.hp,pp:count(r.pp),taken:Array.isArray(r.taken)?r.taken.filter(Number.isInteger).slice(0,20):[]};
-    if(s.run&&RescueStory.jobs(s).includes(r.job)&&r.zone<=2&&r.depth<=2)s.run.job=r.job;
+      s.run={zone,seed:r.seed>>>0,depth:r.depth,hp:r.hp,pp:count(r.pp),taken:Array.isArray(r.taken)?r.taken.filter(Number.isInteger).slice(0,128):[]};
+    if(s.run&&(r.job==="Marill"||RescueStory.jobs(s).includes(r.job))&&r.zone<=2&&r.depth<=2)s.run.job=r.job;
     if(s.run&&rules(zone))s.run.partyLimit=rules(entrance(zone)).party;
     RescueFriends.load(s,raw);
     if(!arguments.length)RescueFriends.initialize(s);
     if(s.run){
       restrictions(s,r);
       RescueAI.restore(s,r);
+      RescueFloor.restore(s.run,r);
       if(Array.isArray(r.dug))s.run.dug=[...new Set(r.dug.filter(interior))];
       const [hp,,,pp]=leaderStats(s);
       s.run.hp=Math.min(hp,s.run.hp);
@@ -472,6 +481,7 @@ window.Rescue = (() => {
     if(run.job&&run.depth===2)floor.target=run.job==="Marill"?"Marill":["Pidgey","Sunkern","Wurmple"][run.seed%3];
     for(const k of run.taken){delete floor.objects[k];delete floor.levels[k];}
     for(const k of run.dug||[])if(interior(k)&&!floor.tiles[k])floor.tiles[k]=2;
+    RescueFloor.install(floor,run);
     RescueAI.install(run,floor);
     dungeon.title=zones[run.zone].name+" "+label(run);
     updateTerrain(s);
@@ -479,7 +489,7 @@ window.Rescue = (() => {
   }
   function begin(s,zone=0){
     if(s.run)endRun(s);
-    s.run={zone,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,taken:[]};
+    s.run={zone,modern:true,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,taken:[]};
     delete s.movePP;
     restrictions(s);
     const [hp,,,pp]=leaderStats(s);
@@ -505,6 +515,8 @@ window.Rescue = (() => {
       endRun(s);
       return null;
     }
+    for(const key of ["revealed","spent","basket","ambush","thief","openRoom"])delete r[key];
+    r.modern=true;
     r.taken=[];r.turns=0;delete r.board;delete r.phase;delete r.dug;
     delete r.weather;delete r.vision;delete r.allyFx;
     r.fx=r.fx.status?{status:r.fx.status,...(r.fx.sleep?{sleep:r.fx.sleep}:{})}:{};
@@ -536,7 +548,7 @@ window.Rescue = (() => {
     s.squareVersion=1;
   }
   function escape(s){
-    if(!s.run||!s.escapeOrbs||floorRules(s.run)?.orbs===false)return false;
+    if(!s.run||s.run.basket?.length||!s.escapeOrbs||floorRules(s.run)?.orbs===false)return false;
     s.escapeOrbs--;
     RescueFriends.settle(s);
     endRun(s);
@@ -579,13 +591,20 @@ window.Rescue = (() => {
     if(!r.hp)return {type:"rescue",kind:"exhausted"};
     if(held)return {type:"rescue",kind:"held",offset:{...origin,report}};
     const offset=origin&&{dx:p.location.x-origin.x,dy:p.location.y-origin.y};
+    if(r.basket?.length&&floor.shop&&!floor.shop.carpet.includes(k)){
+      RescueFloor.steal(p,floor);
+      if(offset)offset.theft=true;
+    }
     if(k===floor.goal){
       if(p.realms.rescue.run.zone===21&&Object.values(floor.objects).some(n=>n.startsWith("Deoxys ")))
         return {type:"rescue",kind:"illusion"};
       return {type:"rescue",kind:"goal",offset};
     }
     if(!kind){
-      if(origin&&RescueCombat.gear(s)===22&&Math.random()<0.05){
+      const event=RescueFloor.enter(p,floor,k,report);
+      if(event){if(offset?.theft)event.offset.theft=true;return event;}
+      if(offset?.theft)return {type:"rescue",kind:"floorEvent",offset:{theft:true,report}};
+      if(origin&&!r.basket?.length&&RescueCombat.gear(s)===22&&Math.random()<0.05){
         const to=RescueItems.destination(p);
         if(to)return {type:"rescue",kind:"scarf",offset:{to,report}};
       }

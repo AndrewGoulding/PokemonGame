@@ -2,17 +2,17 @@
 window.RescueDialogue=(()=>{
   "use strict";
   const F=RescueFriends;
-  // Species assignments are provisional. Prefer explicit story roles.
+  // Preserve ROM order for forms and resolve the two player roles at runtime.
+  const assigned=new Map();
+  RescueLearnsets.species.forEach(([name],id)=>{
+    if(!assigned.has(name))assigned.set(name,RescueFollowups.voices[id]);
+  });
   function voice(s,key){
-    const n=F.speciesName(key);
     if(key===RescueQuiz.hero(s))return "starter_hero";
     if(key===s.partner)return "partner";
-    if(F.legendary.has(n)||F.profile(n)?.dialogue==="legendary_unique"||RescueRules.bosses[n])return "legendary_story_boss";
-    const types=RescueBattle.profiles[n]?.types||[];
-    if(types.includes("Psychic")||types.includes("Steel"))return "calm_or_wise_species";
-    if(F.size(n)>1||types.some(t=>["Fighting","Dragon","Dark"].includes(t)))return "tough_or_fierce_species";
-    if(RescueBattle.profiles[n]?.hp<=15)return "cute_small_species";
-    return "generic_recruit";
+    const bucket=assigned.get(F.speciesName(key));
+    if(bucket==="starter_hero_or_partner")return "partner";
+    return lines[bucket]?bucket:"generic_recruit";
   }
   // Each voice has a greeting, joining, standby, leadership, farewell, check
   // and four Gummi responses (favorite, liked, neutral, disliked).

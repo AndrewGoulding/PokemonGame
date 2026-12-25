@@ -343,13 +343,13 @@ window.RescueCombat=(()=>{
     out.missed=!out.hits;
     return out;
   }
-  const gearIDs=[17,18,19,20,21,22,23,30,31,33,34,45];
-  const orbIDs=[131,135,142,161,187,188,189,190,192,193,196,197,198,201,202,221];
-  const foodIDs=[53,63,66,67,69,70,75,77,82,83,85,...Array.from({length:17},(_,i)=>86+i)];
+  const gearIDs=[17,18,19,20,21,22,23,26,30,31,33,34,45];
+  const orbIDs=[131,135,142,161,187,188,189,190,192,193,196,197,198,201,202,213,221];
+  const foodIDs=[53,63,66,67,69,70,75,77,82,83,84,85,...Array.from({length:17},(_,i)=>86+i)];
   const projectiles=[1,2,3,4,5,6,7,8];
   const stock=[...foodIDs,...gearIDs,...orbIDs,...projectiles,71,72];
   const key=id=>"item"+id;
-  const gear=s=>s[key(s.gear)]&&s.bowHolder!==RescueFriends.leader(s)?s.gear:0;
+  const gear=s=>s[key(s.gear)]&&!s.run?.sticky?.includes(s.gear)&&s.bowHolder!==RescueFriends.leader(s)?s.gear:0;
   function equip(s,id){
     if(!gearIDs.includes(id)||!s[key(id)])return false;
     if(s.gear===id)delete s.gear;
@@ -372,7 +372,7 @@ window.RescueCombat=(()=>{
   }
   function eat(s,id,n=RescueFriends.leader(s)){
     const r=s.run,k=id===55?"berries":key(id),gummi=id>=86&&id<=102;
-    if(!s[k]||(!r&&!gummi)||(!foodIDs.includes(id)&&id!==55))return false;
+    if(r?.sticky?.includes(id)||!s[k]||(!r&&!gummi)||(!foodIDs.includes(id)&&id!==55))return false;
     if(gummi)return !!RescueIQ.feed(s,n,id);
     if(r){
       const heal={53:ailments,63:["Burned"],66:["Poisoned","Badly poisoned"],67:["Paralyzed"]};
@@ -386,6 +386,11 @@ window.RescueCombat=(()=>{
       if(id===77){
         const dest=r.temporary||s;
         if(dest.movePP)delete dest.movePP[n];
+      }
+      if(id===84){
+        r.belly=Math.max(0,r.belly-10);
+        inflict(unit(n,RescueFriends.level(s,n),r.hp,r.fx,gear(s),s),"Poisoned");
+        s[k]--;return true;
       }
       const apples={82:50,83:100,85:200};
       if(apples[id]&&r.belly===r.maxBelly)r.maxBelly=Math.min(200,r.maxBelly+(id===85?10:5));

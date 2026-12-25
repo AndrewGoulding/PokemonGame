@@ -79,6 +79,11 @@ window.RescueAI=(()=>{
     return dirs.map(([dx,dy])=>({x:u.x+dx,y:u.y+dy})).filter(p=>{
       if(u.skills?.includes(13)&&(p.x<=0||p.y<=0||p.x>=f.width-1||p.y>=f.height-1))return false;
       if(list[0].contact===index(f,p)||!passes(u,terrain(f,p.x,p.y))||occupied(list,p)||list[0].destination===index(f,p))return false;
+      const k=index(f,p);
+      if(f.shop&&!list[0].thief&&k===f.shop.keeper)return false;
+      if(u.side&&(f.loot?.[k]!=null||f.shop?.goods[k]))return false;
+      if(u.skills?.includes(15)&&f.house&&f.rooms[k]===f.house.room&&!list[0].ambush)return false;
+      if(u.skills?.includes(14)&&list[0].revealed?.includes(k))return false;
       if(u.side===1&&(index(f,p)===f.goal||["Berry","Money"].includes(f.objects?.[index(f,p)])))return false;
       return p.x===u.x||p.y===u.y||passes(u,terrain(f,u.x,p.y))&&passes(u,terrain(f,p.x,u.y));
     });
@@ -207,12 +212,13 @@ window.RescueAI=(()=>{
     if(raw.board&&Array.isArray(raw.board.foes)&&Array.isArray(raw.board.allies)){
       const valid=v=>v&&Number.isInteger(v.k)&&v.k>=0&&v.k<56*32;
       const allies=raw.board.allies.filter(v=>valid(v)&&F.party(s).slice(1).includes(v.name)).slice(0,3);
-      const foes=raw.board.foes.filter(v=>valid(v)&&Number.isInteger(v.id)).slice(0,10);
+      const foes=raw.board.foes.filter(v=>valid(v)&&Number.isInteger(v.id)).slice(0,RescueFloor.cap);
       r.board={allies,foes};
     }
   }
   function install(r,f){
     if(!r.board)return;
+    const extra=r.board.foes.filter(v=>v.id<0);
     const origins=f.spawns.filter(k=>f.levels[k]).map(k=>[k,f.objects[k],f.levels[k]]);
     const used=new Set(),restored=[];
     for(const [id,name,lv] of origins){
@@ -239,11 +245,18 @@ window.RescueAI=(()=>{
       const k=restored[i].k;
       f.objects[k]=name;f.levels[k]=lv;
     });
+    for(const v of extra){
+      if(!Object.hasOwn(RescueGrowth,v.name)||f.objects[v.k]||used.has(v.k)||f.spawns.includes(v.id)||
+        !Number.isInteger(v.level)||v.level<1||v.level>100||v.k===f.goal||
+        !passes(v,terrain(f,v.k%f.width,Math.floor(v.k/f.width))))continue;
+      f.spawns.push(v.id);f.objects[v.k]=v.name;f.levels[v.k]=v.level;
+      restored.push({...v,fx:C.restore(v.fx)});
+    }
   }
   function scene(s,f,location,primary,pp,offset){
     const r=s.run,here=location?.map===Rescue.woods?location:pos(f,f.start);
     const lead=F.leader(s),hero=C.unit(lead,F.level(s,lead),r.hp,r.fx,C.gear(s),s);
-    Object.assign(hero,{x:here.x,y:here.y,leader:true,side:0});
+    Object.assign(hero,{x:here.x,y:here.y,leader:true,side:0,ambush:r.ambush,thief:r.thief,revealed:r.revealed});
     hero.emptyPP=m=>M.emptyPP(s,lead,m);
     const list=[hero],saved=r.board;
     if(primary){
@@ -311,6 +324,7 @@ window.RescueAI=(()=>{
       if(u.door!=null)spot.door=u.door;
       if(!u.side){allies.push({...spot,name:u.name});continue;}
       f.objects[spot.k]=u.name;f.levels[spot.k]=u.level;
+      if(u.id<0)Object.assign(spot,{name:u.name,level:u.level});
       foes.push({...spot,id:u.id,hp:u.hp,fx:u.fx,pp:u.pp});
     }
     r.board={allies,foes};

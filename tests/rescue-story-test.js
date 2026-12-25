@@ -96,7 +96,7 @@ async function clear(id){
   await clear(19);await talk("Relic mail");await talk("Shiftry");open(27);
   for(const a of RescueFriends.areas)if(story.shop[a.name]&&!RescueFriends.owned(s,a))await act("Wigglytuff",a.name);
   locked(29);await clear(36);open(56);await talk("Clear Wing");
-  for(const k of ["Boulder Cave","Dragon Cave","Marill"])await jobs(1,k);
+  for(const k of ["Boulder Cave","Dragon Cave"])await jobs(1,k);
   await clear(33);open(17);
   await talk("Kecleon robbery");await clear(29);await clear(28);
   await talk("Pond");await jobs(1);await talk("Ekans");await jobs(1);await talk("Save Medicham");

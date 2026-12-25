@@ -247,6 +247,10 @@ window.RescueScreen=(()=>{
         if(t===3){g.fillStyle="#00639170";g.fillRect(a,b,16,16);}
       }else if(forest.naturalWidth)g.drawImage(forest,n%20*24,Math.floor(n/20)*24,24,24,a,b,16,16);
       else {g.fillStyle=t===1||t===2?"#edd29e":"#1c6045";g.fillRect(a,b,16,16);}
+      if(t===4||t===5){
+        g.fillStyle=t===4?"#b83b16":"#17132c";g.fillRect(a,b,16,16);
+        g.fillStyle=t===4?"#ffba37":"#474264";g.fillRect(a+hash%9,b+hash%14,7,2);
+      }
       if(!t){g.fillStyle=f.theme===1?"#003b2945":"#10132488";g.fillRect(a,b,16,16);}
       if(t===1||t===2){
         if(!f.tiles[k-56]){g.fillStyle="#43213159";g.fillRect(a,b,16,3);}
@@ -261,6 +265,30 @@ window.RescueScreen=(()=>{
         g.fillStyle="#ffd588";g.fillText(label,x+28*16+8,y+row*16+10);
       }
       g.restore();return;
+    }
+    if(f.shop){
+      for(const k of f.shop.carpet){
+        const a=x+k%56*16,b=y+Math.floor(k/56)*16;
+        g.fillStyle="#a63341ce";g.fillRect(a,b,16,16);
+        g.fillStyle="#edaa69";g.fillRect(a+7,b+6,2,4);g.fillRect(a+6,b+7,4,2);
+      }
+      const k=f.shop.keeper;
+      if(!run.thief)actor(g,"Kecleon",x+k%56*16,y+Math.floor(k/56)*16);
+    }
+    for(const [tile,id] of Object.entries(f.traps||{})){
+      const k=+tile;
+      if(id!==18&&!run.revealed?.includes(k)&&C.gear(p.realms.rescue)!==26)continue;
+      const a=x+k%56*16,b=y+Math.floor(k/56)*16;
+      g.fillStyle="#392842";g.fillRect(a+2,b+4,12,10);
+      g.fillStyle=id===18?"#54ffd2":"#ff744c";g.fillRect(a+3,b+5,10,8);
+      g.fillStyle="#392842";g.fillRect(a+7,b+5,2,4);g.fillRect(a+7,b+10,2,2);
+    }
+    for(const [tile,id] of Object.entries({...f.loot,...f.shop?.goods})){
+      const k=+tile;if(!f.tiles[k]||run.basket?.includes(k))continue;
+      const a=x+k%56*16,b=y+Math.floor(k/56)*16;
+      g.fillStyle="#352736";g.fillRect(a+3,b+5,10,9);g.fillRect(a+5,b+3,6,3);
+      g.fillStyle=id?"#65d5de":"#ffd357";g.fillRect(a+4,b+6,8,7);g.fillRect(a+6,b+4,4,2);
+      g.fillStyle="#ffffff";g.fillRect(a+5,b+7,3,2);
     }
     for(const [k,kind] of Object.entries(f.objects)){
       const a=x+k%56*16,b=y+Math.floor(k/56)*16;
@@ -309,6 +337,14 @@ window.RescueScreen=(()=>{
       if(!(vision&(item?1:2)))continue;
       g.fillStyle=item?"#55f7ff":"#ff763b";
       g.fillRect(181+k%56,4+Math.floor(k/56),2,2);
+    }
+    if(vision&1)for(const k of Object.keys(f.loot||{})){
+      if(f.tiles[k]){g.fillStyle="#55f7ff";g.fillRect(181+k%56,4+Math.floor(k/56),2,2);}
+    }
+    const warning=r.thief?"THIEF!":r.basket?.length?"Owe "+RescueFloor.price(f,r)+"P":
+      r.ambush&&f.house&&f.house.tiles.includes(p.location.y*56+p.location.x)&&r.board?.foes.some(v=>f.house.tiles.includes(v.k))?"Monster House!":"";
+    if(warning){
+      g.fillStyle="#542032";g.fillRect(2,34,98,14);g.fillStyle="#ffe287";g.fillText(warning,6,37);
     }
     g.fillStyle="#ffdc4a";
     if(r.vision&4)g.strokeRect(178+f.goal%56,1+Math.floor(f.goal/56),7,7);
@@ -638,6 +674,7 @@ window.RescueScreen=(()=>{
       return true;
     }
     if(offset?.report)await reportActions(offset.report);
+    if(offset?.theft)await say("Kecleon: THIEF! Guard the stairs!");
     if(name.startsWith("resident:")){
       const friend=name.slice(9),a=F.maps[p.location.map];
       const npc=WORLD_MAPS[a.map].signs.find(v=>v.name===friend);
@@ -833,6 +870,36 @@ window.RescueScreen=(()=>{
         if(d.boss)lines.push("Boss floor. Wonder Orbs and Warp Seeds cannot be used.");
         return say(lines);
       }
+      case "scan":{
+        const found=RescueFloor.scan(p,Rescue.floor);
+        const report=RescueAI.walk(s,Rescue.floor,p.location,p.location);
+        if(report.timeout)return timeout();
+        if(!r.hp)return event(p,"exhausted",{say,warp});
+        await reportActions(report);
+        return say(found?"You uncovered a trap!":"No trap ahead.");
+      }
+      case "floorEvent":{
+        if(offset.message)await say(offset.message);
+        if(!r.hp)return event(p,"exhausted",{say,warp});
+        if(offset.pit){
+          if(r.depth===Rescue.zones[r.zone].floors.length)return leave();
+          return warp(Rescue.advance(s));
+        }
+        if(offset.to)return warp(offset.to);
+        if(offset.shop==null)return;
+        const f=Rescue.floor,k=offset.shop,id=f.shop.goods[k];
+        const offer=id&&!r.basket?.includes(k);
+        const options=offer?["Buy now","Carry unpaid"]: [];
+        if(r.basket?.length)options.push("Pay bill","Return goods");
+        if(!options.length)return say("Kecleon: Step onto an item to see its price. Pay before leaving the red carpet!");
+        const action=await pick((offer?I.label(id)+" "+C.items[id].price+"P":"Kecleon")+"   Bill "+RescueFloor.price(f,r)+"P",options);
+        if(!action)return;
+        if(action==="Return goods"){RescueFloor.trade(s,f,k,"return");return say("Returned the goods.");}
+        if(action==="Buy now"&&s.money<RescueFloor.price(f,r)+C.items[id].price)return say("You need more Poké.");
+        if(offer&&action!=="Pay bill"&&!RescueFloor.trade(s,f,k,"take"))return say("Your bag is full.");
+        if(action==="Carry unpaid")return say("Pay at Kecleon before leaving the carpet or the shop will turn hostile.");
+        return say(RescueFloor.trade(s,f,k,"pay")?"Kecleon: Thank you!":"You need more Poké.");
+      }
       case "scarf":return warp(offset.to);
       case "held":return warp({map:Rescue.woods,x:offset.x,y:offset.y,facing:p.location.facing});
       case "exhausted":
@@ -853,6 +920,10 @@ window.RescueScreen=(()=>{
             if(id===71){
               const to=I.warpSeed(p);
               if(!to)return say("You cannot warp here.");
+              if(r.basket?.length&&!Rescue.floor.shop.carpet.includes(to.y*56+to.x)){
+                RescueFloor.steal(p,Rescue.floor);
+                await say("Kecleon: THIEF!");
+              }
               return warp(to);
             }
             if(id===72)return say("Use the Blast Seed from Items while facing an opponent in battle.");
@@ -863,7 +934,10 @@ window.RescueScreen=(()=>{
             }
             if(C.orbIDs.includes(id)){
               if(!r||Rescue.floorRules(r)?.orbs===false)return say("Orbs can only be used on non-boss dungeon floors.");
+              const theft=id===192&&Rescue.floor.shop&&!r.thief&&Object.keys(Rescue.floor.shop.goods).length;
+              if(theft&&!await confirm("Trawling shop goods will anger Kecleon. Continue?"))return;
               if(!I.useOrb(p,id))return say(id===193?"None of your items are sticky.":"No suitable target in range.");
+              if(theft&&r.thief)return say("Kecleon: THIEF! Guard the stairs!");
               return say("Used "+C.items[id].name+".");
             }
             const gummi=id>=86&&id<=102;
@@ -891,6 +965,7 @@ window.RescueScreen=(()=>{
           const action=options[await choose("Escape Orbs: "+s.escapeOrbs+"   Reviver Seeds: "+s.reviverSeeds,0,0,options)];
           if(!action)return;
           if(action==="Escape Orb"){
+            if(r.basket?.length)return say("Pay or return the goods first.");
             if(Rescue.floorRules(r)?.orbs===false)return say("Orbs cannot be used on this boss floor.");
             if(await confirm("Use an Escape Orb to leave with your new recruits?")){
               if(Rescue.escape(s))return warp(Rescue.home(s));

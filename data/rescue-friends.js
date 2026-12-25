@@ -2851,6 +2851,7 @@ window.RescueFriends=(()=>{
     ]],
   ].map(([name,marker,entry,columns,spawns,rows],index)=>{
     const area=RescueScripted.areas[index];
+    marker=RescueFollowups.pins[index]??marker;
     if(name!==area.name||rows.length*8!==area.height||rows[0].length*8!==area.width)
       throw Error("Friend Area layout mismatch for "+name);
     const free=["Wild Plains","Mist-Rise Forest","Power Plant"].includes(name);
@@ -2864,7 +2865,7 @@ window.RescueFriends=(()=>{
   const home=key=>areas[roster[speciesName(key)]?.[0]-1];
   const size=key=>roster[speciesName(key)]?.[2]||1;
   const legendary=new Set(["Articuno", "Zapdos", "Moltres", "Mewtwo", "Mew", "Raikou", "Entei", "Suicune", "Lugia", "Ho-Oh", "Celebi", "Regirock", "Regice", "Registeel", "Latias", "Latios", "Kyogre", "Groudon", "Rayquaza", "Jirachi", "Deoxys"]);
-  const gifts=["Gardevoir","Smeargle","Celebi","Latias","Latios","Marill","Absol","Magnemite"];
+  const gifts=["Gardevoir","Smeargle","Celebi","Latias","Latios","Absol","Magnemite"];
   const {bosses,dungeons}=RescueRules;
   const bossRecruits=Object.keys(bosses).filter(n=>bosses[n].cutscene&&!gifts.includes(n));
   const protectedNames=[...gifts,...bossRecruits];
@@ -2873,7 +2874,7 @@ window.RescueFriends=(()=>{
     // The bulletin flag for Smeargle is set before Howling Forest opens.
     for(const name of protectedNames)if(name!=="Smeargle"&&s.story.includes(name))names.add(name);
     if(s.cleared.includes(53)||s.story.includes("Smeargle rescued"))names.add("Smeargle");
-    if(s.story.includes("friends"))names.add("Magnemite");
+    if(s.story.includes("friends")||s.cleared.includes(1))names.add("Magnemite");
     if(s.cleared.includes(11))names.add("Absol");
     return [...names];
   }
@@ -2899,6 +2900,7 @@ window.RescueFriends=(()=>{
     if(s.leader===n)delete s.leader;
     s.team=s.team.filter(v=>v!==n);
   }
+  const unique=n=>legendary.has(n)||gifts.includes(n)&&!RescueFollowups.recruits[n]?.wild;
   const canRelease=(s,n)=>s.recruits.includes(n)&&!protectedNames.includes(n)&&![s.partner,RescueQuiz.hero(s)].includes(n);
   function farewell(s,n){
     if(!canRelease(s,n))return false;
@@ -2918,7 +2920,7 @@ window.RescueFriends=(()=>{
   function available(s,n){
     const a=home(n),all=[...members(s),...(s.run?.pending||[])];
     if(!a||s.departedLegends?.includes(n))return false;
-    if((legendary.has(n)||gifts.includes(n))&&all.some(key=>speciesName(key)===n))return false;
+    if(unique(n)&&all.some(key=>speciesName(key)===n))return false;
     return all.filter(key=>home(key)===a).length<a.capacity;
   }
   function eligible(s,n,hit){
@@ -2933,6 +2935,7 @@ window.RescueFriends=(()=>{
       if(id<=17&&!s.cleared.includes(17))return false;
       if(!rule.cutscene&&!adjacent)return false;
     }else{
+      if(RescueFollowups.recruits[n]?.wild===false)return false;
       if(!adjacent||bossRecruits.includes(n)||n.startsWith("Deoxys ")||["Regirock","Regice","Registeel"].includes(n))return false;
       if(n==="Mew"&&(r.zone!==rule.zone||r.depth<rule.from||r.depth>rule.to||!s.story.includes("Music Box")))return false;
     }
@@ -2999,10 +3002,14 @@ window.RescueFriends=(()=>{
       if(departed.length)s.departedLegends=departed;
     }
     s.team=[];s.levels={};s.exp={};s.moves={};s.recruits=[];
+    if(s.story.includes("Marill")){
+      s.story=s.story.filter(v=>v!=="Marill");
+      s.recruits.push("Marill");
+    }
     for(const key of Array.isArray(raw?.recruits)?raw.recruits:[]){
       if(typeof key!=="string"||!home(key)||members(s).includes(key))continue;
       const n=speciesName(key);
-      if((gifts.includes(n)||legendary.has(n))&&key!==n)continue;
+      if(unique(n)&&key!==n)continue;
       if(available(s,n))s.recruits.push(key);
     }
     const known=members(s);
@@ -3021,7 +3028,7 @@ window.RescueFriends=(()=>{
     for(const key of Array.isArray(raw.run.pending)?raw.run.pending:[]){
       if(typeof key!=="string"||!home(key))continue;
       const n=speciesName(key);
-      if((gifts.includes(n)||legendary.has(n))&&key!==n)continue;
+      if(unique(n)&&key!==n)continue;
       if(accept(s,n,raw.run.levels?.[key],raw.run.moves?.[key],key)){
         RescueProgress.restore(s.run,raw.run,key);
         RescueMoves.restore(s.run,raw.run,key,s.run.levels[key]);
@@ -3035,6 +3042,6 @@ window.RescueFriends=(()=>{
     if(!profiles.has(name))profiles.set(name,RescueResidents.profiles[id]);
   });
   const profile=n=>profiles.get(speciesName(n));
-  return {profile,canRelease,fits,areas,maps,home,owned,residents,size,leader,level,rosterParty,party,join,standBy,farewell,bonus,rate,eligible,offer,
+  return {members,profile,canRelease,fits,areas,maps,home,owned,residents,size,leader,level,rosterParty,party,join,standBy,farewell,bonus,rate,eligible,offer,
     joinLevel,accept,settle,dismiss,initialize,encounterMoves:RescueMoves.wild,speciesName,legendary,load,species:Object.keys(roster)};
 })();

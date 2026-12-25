@@ -4357,6 +4357,7 @@
         if(player.location.map===Rescue.camp)items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Continue along the mountain trail."});
         if(player.location.map===Rescue.woods){
           items.splice(1,0,{key:"rescueLeave",label:"Leave",help:"End the current dungeon run."});
+          if(Rescue.floor?.traps)items.splice(2,0,{key:"rescueScan",label:"Swing",help:"Check the tile ahead for a trap."});
           items.splice(2,0,{key:"rescueTactics",label:"Tactics",help:"Set IQ skills, tactics and moves."});
           if(Rescue.rules(player.realms.rescue.run.zone))
             items.splice(2,0,{key:"rescueRules",label:"Rules",help:"Check this floor’s limits and recruitment rules."});
@@ -4375,6 +4376,7 @@
         if(await RescueScreen.quiz(player.realms.rescue,multichoice,say))Overworld.follower.refresh();
         return;
       }
+      if (v==="rescueScan")return rescueEvent("scan");
       if (v==="rescueTactics")return rescueEvent("tactics");
       if (v==="rescueRules")return rescueEvent("rules");
       if (v==="rescueBag" || v==="rescueLeave")return rescueEvent(v==="rescueBag"?"bag":"leave");
