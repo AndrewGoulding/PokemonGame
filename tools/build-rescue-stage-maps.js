@@ -1,0 +1,84 @@
+// Extract the first frame of each scripted ground map from the US B24E cartridge.
+// node tools/build-rescue-stage-maps.js B24E.gba
+"use strict";
+const fs=require("node:fs"),assert=require("node:assert/strict"),{writePng,readPng}=require("./lib/png");
+const rom=fs.readFileSync(process.argv[2]);
+assert.equal(require("node:crypto").createHash("sha256").update(rom).digest("hex"),
+  "ad316814c77ed083734d816ebcde2ece390efae8d15bcb6c66d7c2862d82eb68");
+global.window={};
+require("../data/rescue-scenes");
+const dir=__dirname+"/../assets/world/rescue/scenes";
+fs.mkdirSync(dir,{recursive:true});
+const ptr=i=>rom.readUInt32LE(i)-0x8000000,u=i=>rom.readUInt16LE(i);
+const name=i=>rom.toString("ascii",ptr(i),ptr(i)+8).split("\0")[0];
+const files=new Map();
+for(let i=0x1890018;i<=0x1891538;i+=8)files.set(name(i),ptr(i+4));
+
+// Dungeon stages with a floor mask use the game terrain atlas for the
+// surrounding walls. Keep the cutscene's original grid and floor tiles.
+const terrain=readPng(dir+"/../terrain.png");
+const biomes={179:0,183:2,185:3,187:4,190:5,197:8,200:9,203:10,206:11,209:12,212:14,213:15,214:16};
+function extract(id){
+  const entry=0x1188f0+28*u(0x11baf4+12*id+4);
+  const [pal,c,m,...animations]=Array.from({length:7},(_,i)=>files.get(name(entry+i*4)));
+  const [w,h,cw,ch,cols,rows]=rom.subarray(m,m+6);
+  assert.equal(cw,u(c));assert.equal(ch,u(c+2));
+  const tiles=[null];
+  for(let i=1;i<u(c+4);i++)tiles.push(c+16+(i-1)*32);
+  const chunks=c+16+(tiles.length-1)*32;
+  animations.forEach((p,i)=>{
+    const count=u(c+6+i*2);
+    if(!count)return;
+    assert.equal(count,u(p));
+    for(let j=0;j<count;j++)tiles.push(p+4+4*u(p+2)+j*32);
+  });
+  // BMA encodes pairs of 12-bit chunk differences, padded to even width.
+  let pos=m+12;
+  const pair=()=>{const v=rom.readUIntLE(pos,3);pos+=3;return v;};
+  const layers=[];
+  for(let l=0;l<u(m+6);l++){
+    const grid=[];
+    for(let y=0;y<rows;y++){
+      const row=[];
+      while(row.length<cols){
+        const cmd=rom[pos++],literal=cmd>=192;
+        const value=!literal&&cmd>=128?pair():0;
+        for(let i=0;i<=(cmd&(cmd<128?127:63));i++){
+          const v=literal?pair():value;
+          row.push(v&4095,v>>12);
+        }
+      }
+      assert.equal(row.length,cols+(cols%2));
+      grid.push(row.map((v,x)=>v^(grid[y-1]?.[x]||0)));
+    }
+    layers.push(grid);
+  }
+  const pixels=new Uint8Array(w*h*64*4);
+  for(const grid of layers.reverse())for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const chunk=grid[Math.floor(y/ch)][Math.floor(x/cw)];
+    if(!chunk)continue;
+    assert(chunk<u(c+14));
+    const code=u(chunks+2*((chunk-1)*cw*ch+y%ch*cw+x%cw)),tile=tiles[code&1023];
+    if(!tile)continue;
+    for(let j=0;j<8;j++)for(let i=0;i<8;i++){
+      const k=(code&2048?7-j:j)*8+(code&1024?7-i:i);
+      const idx=(rom[tile+(k>>1)]>>(4*(k%2)))&15;
+      if(!idx)continue;
+      const rgb=pal+4*((code>>12)*15+idx),out=4*((y*8+j)*w*8+x*8+i);
+      pixels.set(rom.subarray(rgb,rgb+3),out);pixels[out+3]=255;
+    }
+  }
+  if(id in biomes){
+    for(let y=0;y<h*8;y++)for(let x=0;x<w*8;x++){
+      const out=4*(y*w*8+x);
+      if(pixels[out+3])continue;
+      const variant=(Math.floor(y/24)*3+Math.floor(x/24))%4;
+      const at=4*((biomes[id]*24+y%24)*terrain.width+variant*24+x%24);
+      pixels.set(terrain.rgba.subarray(at,at+4),out);
+    }
+  }
+  writePng(dir+"/"+id+".png",w*8,h*8,pixels);
+}
+for(const id of new Set(Object.keys(window.RescueDirection.sets).map(k=>+k.split("/")[0]))){
+  if(id!==101&&id!==104)extract(id); // Team base depends on the hero and renovation stage.
+}

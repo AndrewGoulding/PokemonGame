@@ -2183,6 +2183,7 @@
       if (me.move.bikeHop) hop = -JUMP_Y_LOW[Math.min(15, Math.floor(t))];
       else if (me.move.jump || me.move.dismount || me.move.hop) hop = Math.sin((t / me.move.dist) * Math.PI) * (me.move.jump ? 10 : 6);
     }
+    if(window.RescueScreen?.drawScene?.(g)){drawOverlays();return;}
     if(window.RescueScreen?.inCave){
       RescueScreen.drawCave(g,ctx.player.realms.rescue);
       drawOverlays();

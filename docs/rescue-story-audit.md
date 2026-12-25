@@ -14,8 +14,16 @@ The reference is the supplied US/Australia B24E image with SHA-256 `ad316814c77e
 | Stormy Sea, Buried Relic, Solar Cave | Follow Medicham to Lombre and Whiscash. After Kyogre, read the news, hear Lombre's rumor and ask Shiftry for directions. The three guardians announce their encounters before the part drops. |
 | Northern Range through Meteor Cave | The theft, Latios's explanation, the siblings' reunion, the three birds, Vortex Stone and Blastoise's report use cartridge messages. Existing Surf, Southern Island, recruitment and party checks apply. |
 | Fiery Field through Western Cave | Spinda's request leads back to Xatu. Entei, Raikou and Suicune transform the wing in sequence. The three transformations persist as story milestones. Ho-Oh recruitment opens the Western Cave report. |
-| Wish Cave and Murky Cave | The pond visitors discuss their plan before Ekans returns alone. Rescue Medicham at B20F, then speak with Gengar. Gengar occupies a guest slot on Mt. Freeze and again after his second request. The judge asks about Gengar's motives. The team receives a Mobile Scarf and can invite Gardevoir in the Square. Declining leaves the invitation available. |
+| Wish Cave and Murky Cave | The pond visitors discuss their plan before Ekans returns alone. Rescue Medicham at B20F, check the bulletin board, then speak to Medicham or Ekans in the Square the following day. Gengar appears another day later. Gengar occupies a guest slot on Mt. Freeze and again after his second request. The judge asks about Gengar's motives. The team receives a Mobile Scarf and can invite Gardevoir in the Square. Declining leaves the invitation available. |
 | Other destinations | Smeargle explains the paw print custom. The forest clearing introduces Celebi. Existing optional Friend Area, HM, postgame, training and single-player invitation gates remain in the dungeon list. |
+
+## Scene playback and clocks
+
+The B24E extractor binds 1,883 of 2,013 selected message entries to 94 ground scene setups. It reads the partner table at 0xB6994 and 161 speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
+
+The six CLEAR_COUNT comparisons in the generator control the waits for Dugtrio (2), Team Meanies (3 after Wigglytuff), Caterpie (another 2), the Mankey job (3), the rescue party meeting (4) and the underground rescue (another 2). Excess requests cannot skip the next stage. The five next-day transitions for the pond and Gengar use the end of an expedition, including a return without a completed request. Existing Escort saves retain their progress.
+
+The stage map importer reads ground map and file tables at 0x11BAF4 and 0x1188F0, then decodes palettes, tiles, chunks and XOR-compressed map rows from the ground archive. It generates 27 static backgrounds. Two more locations use the existing hero-specific base art. The director steps through supported actions at approximately 59.73 frames per second and pauses for player input.
 
 ## Reproduction
 
@@ -23,11 +31,14 @@ Run these from the repository root with the extracted image as the last path arg
 
 ```sh
 python3 tools/build-rescue-scenes.py /path/to/B24E.gba --check
+node tools/build-rescue-stage-maps.js /path/to/B24E.gba
 node tools/check-rescue-rom.js /path/to/B24E.gba
 node tools/check-rescue-progression.js /path/to/B24E.gba
 node tools/audit-rescue-rom.js /path/to/B24E.gba
 node tests/rescue-scenes-test.js
 node tests/rescue-story-test.js
+node tests/rescue-direction-test.js
+node tests/browser/rescue-direction.js
 node tests/browser/rescue-scenes.js
 ```
 
@@ -37,6 +48,8 @@ The walkthrough uses the game's event handlers with scripted choices, accelerate
 
 ## Remaining differences
 
-The message selection follows one partner voice and selected dialogue branches. Some speaker assignments are inferred from the conversation. The team name uses the two starter names. The judge has a shortened choice tree. Optional repeated NPC remarks, alternate answers, failed expeditions and boss rematches have incomplete coverage. Some transitions and the reunion still use brief narration. The game displays the conversations through its existing dialogue system without reproducing actor choreography or exact scene timing.
+The extractor selects message runs rather than executing every event script. Some speakers are inferred. Optional NPC remarks, repeated visits, failed expeditions, boss rematches and some alternate responses remain incomplete. The team name uses the two starter names. Some transitions and the reunion still use narration.
 
-The project still uses its own job counters and shared visitor positions. Exact day thresholds, every dungeon prerequisite and all scene flags have not been independently verified against the cartridge's script interpreter. Dive and the Wish Stone remain quest flags. Existing generic clear pay and the Chestnut collection shortcut remain. Passwords and multiplayer are outside the requested scope.
+The director supports actor placement, a subset of movement, turn, camera, pose and cue commands, and frame waits. It uses four-direction follower sprites, approximates reaction animations and frames groups when no camera track is available. Actor scheduling, scene changes, text pacing, palette effects and camera paths can differ from the cartridge. Dungeon stages with floor masks use the project's terrain atlas for surrounding walls. The tests exercise the selected cues and dialogue graph and sample browser playback. They do not compare every frame against a cartridge recording.
+
+Shared visitor positions, quest flags for Dive and the Wish Stone, generic clear pay and the Chestnut collection shortcut remain. The full set of scenario flags, day transitions and dungeon prerequisites has not been independently verified. Passwords and multiplayer remain outside scope.

@@ -9,7 +9,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
   const place=async(x,y,facing="up")=>s.eval(async pos=>Overworld.teleport({...pos,map:Overworld.position().map}),{x,y,facing});
   const arrive=async map=>s.page.waitForFunction(m=>Overworld.position().map===m&&Overworld.idle(),map,{timeout:12000});
   const until=async fn=>{
-    for(let i=0;i<60;i++){if(await s.eval(fn))return;await s.press("z");}
+    for(let i=0;i<190;i++){if(await s.eval(fn))return;await s.press("z");}
     throw Error(await s.text());
   };
   const loaded=key=>s.page.waitForFunction(k=>performance.getEntriesByType("resource").some(e=>

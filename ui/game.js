@@ -3835,7 +3835,7 @@
   }
 
   function rescueEvent(name,level,offset) {
-    return RescueScreen.event(player,name,{say,confirm,warp:realmWarp,choose:multichoice,saveGame,music},level,offset);
+    return RescueScreen.event(player,name,{staged:true,say,confirm,warp:realmWarp,choose:multichoice,saveGame,music},level,offset);
   }
   async function realmEvent(script, ev) {
     if (script.startsWith("RealmHub_Kart")) return KartScreen.event(script.slice("RealmHub_Kart".length), player,

@@ -119,7 +119,7 @@ window.RescueScreen=(()=>{
       Underground:"Blastoise",Medicham:"Medicham",Lombre:"Lombre",
       "Clear Wing":"Spinda",Shiftry:"Shiftry","Kecleon robbery":"Kecleon",Alakazam:"Alakazam",
       "Legendary Island":"Zapdos","Meteor report":"Blastoise","Western expedition":"Charizard",
-      "Gengar missing":"Medicham",Escort:"Gengar","Murky escort":"Gengar","Relic rumor":"Lombre",Gardevoir:"Gardevoir",Farewell:"Spinda"};
+      "Freeze rumor":"Medicham",Escort:"Gengar","Murky escort":"Gengar","Relic rumor":"Lombre",Gardevoir:"Gardevoir",Farewell:"Spinda"};
     return actors[entry?.key]||(RescueRecords.hungry(s)||RescueRecords.droppedApple(s)?"Munchlax":"Pidgey");
   }
   // The supplied Pikachu yard includes the entire forest and crossroads.
@@ -422,8 +422,12 @@ window.RescueScreen=(()=>{
     g.restore();
   }
 
-  async function event(p,name,{say,confirm,warp,choose,saveGame,music},level=1,offset){
+  async function event(p,name,{staged=false,say:readText,confirm,warp,choose,saveGame,music},level=1,offset){
     const s=p.realms.rescue,r=s.run;
+    const say=pages=>staged&&Array.isArray(pages)&&pages.some(page=>page?.beat)
+      ?RescueDirector.play(s,pages,readText,choose)
+      :readText(staged&&Array.isArray(pages)?pages.map(v=>v?.text??v):pages);
+    const scene=key=>RescueStory.scene(s,key,staged);
     const line=(key,trigger,id)=>RescueDialogue.line(s,key,trigger,id);
     const [maxHP]=Rescue.leaderStats(s);
     async function leave(){
@@ -441,7 +445,7 @@ window.RescueScreen=(()=>{
     const timeout=()=>failure("A powerful wind blows your team out of the dungeon!");
     async function nextFloor(destination){
       await warp(destination);
-      const lines=story.encounter(s);
+      const lines=story.encounter(s,staged);
       if(lines.length)await say(lines);
     }
     async function depart(zone){
@@ -504,10 +508,10 @@ window.RescueScreen=(()=>{
       const play=id=>music?.("rescue_"+id);
       try{
         play(41);
-        await say([...story.scene(s,17),"A Hyper Beam splits the meteor.",...story.scene(s,"limbo"),
-          ...story.scene(s,"saved")]);
+        await say([...scene(17),"A Hyper Beam splits the meteor.",...scene("limbo"),
+          ...scene("saved")]);
         play(42);
-        await say([...story.scene(s,"farewell"),...story.scene(s,"loss")]);
+        await say([...scene("farewell"),...scene("loss")]);
         await say(book.wishBack);
         play(44);
         await pages("Staff Credits",book.credits,true);
@@ -760,27 +764,31 @@ window.RescueScreen=(()=>{
       })]);
     }
     async function trial(){
-      await say([...story.scene(s,"dais"),...story.scene(s,"trial")]);
-      async function ask(key,first,second){
-        const [prompt,...answers]=story.scene(s,key);
-        await say("Judge: "+prompt);
-        const reply=await choose(null,0,0,answers);
-        await say(story.scene(s,reply===1?second:first));
-        return reply===1;
+      await say([...scene("dais"),...scene("trial")]);
+      let label=2;
+      while(label!==undefined){
+        const node=RescueDirection.trial[label];
+        if(RescueScenes[node.key])await say(scene(node.key));
+        if(node.choices){
+          await say("Judge: "+node.prompt);
+          const reply=await choose(null,0,0,node.choices.map(([text])=>text),{ignoreB:true});
+          label=node.choices[reply][1];
+        }else label=node.jump;
       }
-      if(await ask("motive","curse","understand"))await ask("feelings","caring","hatred");
-      else await ask("sacrifice","protect","abandon");
-      await say(story.scene(s,"verdict"));
     }
     async function read(entry){
       if(entry.key==="Gardevoir"){
         const area=F.home("Gardevoir");
         if(F.members(s).filter(n=>F.home(n)===area).length>=area.capacity)
-          return say(story.scene(s,"noRoom"));
+          return say(scene("noRoom"));
         if(!await confirm("Let Gardevoir join the rescue team?"))return;
       }
-      await say(entry.lines);
-      story.give(s,entry.key);
+      if(entry.key==="Freeze rumor"){
+        const who=await choose("Talk to whom?",0,0,["Medicham","Ekans"]);
+        if(who<0)return;
+        await say(who===1?scene("Ninetales rumor"):entry.lines);
+      }else await say(entry.lines);
+      story.advance(s,entry.key);
       if(entry.key==="Fugitives"){
         await warp(Rescue.home(s));
         await say(s.partner+": Take the north trail or use START > Dungeons. The south trail leads to the hub.");
@@ -788,7 +796,7 @@ window.RescueScreen=(()=>{
     }
     async function areas(){
       if(!story.has(s,"friends")){
-        const welcome=story.events(s).find(e=>e.key==="friends");
+        const welcome=story.events(s,staged).find(e=>e.key==="friends");
         return welcome?read(welcome):say("Wigglytuff: Come see me after rescuing Diglett at Mt. Steel!");
       }
       const names=RescueFriends.areas.filter(a=>story.shop[a.name]&&(a.method==="S"||s.cleared.includes(17))&&
@@ -822,7 +830,7 @@ window.RescueScreen=(()=>{
       if(action===(j.active?2:1)&&await confirm("Delete this job?"))m.list.splice(m.list.indexOf(j),1);
     }
     async function board(source="board"){
-      const m=J.refresh(s),notices=source==="board"?story.at(s,"bulletin"):[];
+      const m=J.refresh(s),notices=source==="board"?story.at(s,"bulletin",staged):[];
       if(!s.cleared.includes(1))return say("Rescue the Magnemite in Thunderwave Cave first!");
       // Existing saves can still depart on their previously accepted request.
       if(s.request){
@@ -839,7 +847,7 @@ window.RescueScreen=(()=>{
       if(i<0)return;
       if(labels[i]==="Pokémon News")return news();
       if(notices[i]){
-        if(await confirm("Accept "+notices[i].label+"?"))await read(notices[i]);
+        if(notices[i].key==="Gengar missing"||await confirm("Accept "+notices[i].label+"?"))await read(notices[i]);
         return;
       }
       const j=group[i-notices.length];
@@ -864,13 +872,13 @@ window.RescueScreen=(()=>{
     }
     async function discovery(){
       if(!s.cleared.includes(17)||RescueEvolution.unlocked(s))return;
-      await say([...story.scene(s,"evolution"),
+      await say([...scene("evolution"),
         "Whiscash: The entrance is just to my left. Only one Pokémon can fit at a time."]);
       story.give(s,"Luminous Cave");
     }
     async function formation(){
       if(!RescueEvolution.unlocked(s)||F.flexible(s)||s.run)return;
-      await say([...story.scene(s,"formation"),
+      await say([...scene("formation"),
         "Visit a teammate in its Friend Area and choose Make Leader. You can also travel alone.",
         "Use START → Team to send members home or change leaders."]);
       F.unlockTeam(s);
@@ -1161,20 +1169,20 @@ window.RescueScreen=(()=>{
       }
       case "intro":
         if(story.has(s,"awake"))return;
-        await say([...story.scene(s,"awake"),s.partner+": Let's go north to Butterfree. The road east leads to the Post Office. Our base is across the west bridge. The hub is just beyond it."]);
+        await say([...scene("awake"),s.partner+": Let's go north to Butterfree. The road east leads to the Post Office. Our base is across the west bridge. The hub is just beyond it."]);
         story.give(s,"awake");return;
       case "frontDoor":return warp({map:Rescue.room,x:10,y:14,facing:"up"});
       case "bed":
         if(await confirm("Rest and save your adventure?"))await saveGame();
         return;
       case "builder":{
-        const construction=story.at(s,"builder")[0];
+        const construction=story.at(s,"builder",staged)[0];
         if(construction)return read(construction);
         if(s.cleared.includes(42)&&!story.has(s,"base"))return say("Mankey: Bring us two Chestnuts from Uproar Forest B9F!");
         return say("Rescue Team Base • "+F.identity(s,RescueQuiz.hero(s))+" and "+F.identity(s,s.partner)+"\nRescues: "+s.rescues);
       }
       case "mailbox":{
-        const letter=story.at(s,"mailbox")[0];
+        const letter=story.at(s,"mailbox",staged)[0];
         if(letter)return read(letter);
         if(J.refresh(s).mail.length)return board("mail");
         if(s.request)return say("Accepted rescue: "+Rescue.zones[s.request.zone].name+", floor 2. Take the south trail to depart.");
@@ -1191,7 +1199,7 @@ window.RescueScreen=(()=>{
       }
       case "visitor":case "Whiscash":case "pondVisitor":{
         if(name==="Whiscash")await discovery();
-        const entry=story.at(s,name)[0];
+        const entry=story.at(s,name,staged)[0];
         if(entry)return read(entry);
         if(name==="visitor"&&records.hungry(s)){
           if(!await confirm("Munchlax: "+book.munch[0]))return say(records.feed(s,null));
@@ -1509,7 +1517,7 @@ window.RescueScreen=(()=>{
         if(r.zone===26&&r.depth===20&&line){
           const receipt=J.settle(s);
           F.settle(s);await leave();
-          await say(story.scene(s,"Wish Stone"));
+          await say(scene("Wish Stone"));
           await rewards(receipt);
           return;
         }
@@ -1518,7 +1526,7 @@ window.RescueScreen=(()=>{
           await say("Checkpoint reached! Your new recruits are now permanent team members.");
         const destination=Rescue.advance(s);
         if(destination)return nextFloor(destination);
-        const lines=story.finish(s,id,first,r);
+        const lines=story.finish(s,id,first,r,staged);
         if(r.wish===4)lines.push(records.surprise(s));
         await warp(Rescue.home(s));
         if(first&&id===17)await ending();
@@ -1528,5 +1536,5 @@ window.RescueScreen=(()=>{
       default:if(Rescue.stats[name])return fight(name,level,!!offset?.boss);
     }
   }
-  return {owns,track,draw,camera,drawArea,hero,quiz,hud,event,drawCave,get inCave(){return inCave;}};
+  return {drawScene:g=>window.RescueDirector?.draw(g,actor),owns,track,draw,camera,drawArea,hero,quiz,hud,event,drawCave,get inCave(){return inCave;}};
 })();

@@ -16,6 +16,161 @@ if hashlib.sha256(rom).hexdigest() != 'ad316814c77ed083734d816ebcde2ece390efae8d
 scenes = {}
 
 
+import struct
+from bisect import bisect_right
+
+
+def word(i):
+    return struct.unpack_from('<I', rom, i)[0]
+
+
+def ptr(i):
+    return word(i) - 0x8000000
+
+
+def point(i):
+    return [None if rom[i+j+2] & 4 else rom[i+j]*8 + (rom[i+j+2] & 2)*2 for j in (0, 1)]
+
+
+# GroundScriptHeader -> groups -> sectors -> GroundLivesData / station script.
+# Keep each actor's own script address so cues can run concurrently.
+sources = {}
+for map_id in range(229):
+    header = ptr(0x11e258 + map_id*4)
+    if header < 0:
+        continue
+    assert word(header) < 256
+    for group in range(word(header)):
+        g = ptr(header+4) + group*8
+        players, stations = [], []
+        for sector in range(word(g)):
+            row = ptr(g+4) + sector*40
+            for j in range(word(row)):
+                a = ptr(row+4) + j*24
+                kind = rom[a]
+                species = word(0x11e63c+12*kind) >> 16
+                if kind in (0, 1, 3, 6, 8, 33, 35):
+                    species = -1
+                elif kind in (2, 7, 34):
+                    species = -2
+                players.append([species, rom[a+1], *point(a+4), ptr(a+8), sector])
+                for slot in range(4):
+                    script = ptr(a+8+slot*4)
+                    if script > 0:
+                        stations.append((script, len(players)-1))
+            if word(row+32):
+                stations.append((ptr(ptr(ptr(row+36))+8), -1))
+        for script, index in stations:
+            sources[script] = (map_id, group, players, index, ptr(header+8))
+
+starts = sorted(sources)
+sets = {}
+beats = {}
+voices = {}
+# Two pairs of species share a style, so don't key the table by style.
+talk = {species: style for style, species in struct.iter_unpack('<II', rom[0xb6994:0xb69bc])}
+assert talk == {7:1, 158:1, 280:3, 152:3, 0:2}
+
+
+def command(i):
+    return struct.unpack_from('<BBhii', rom, i)
+
+
+def movement(i, links):
+    op, speed, arg, x, y = command(i)
+    if op == 0xdb and 0 < arg < 900:
+        return ['wait', arg]
+    if 0x98 <= op <= 0xa3:
+        # Groups of three select a moving actor, fixed point, or leader.
+        return ['camera', (op-0x98)%3, (op-0x98)//3, arg]
+    if op == 0x91 and 0 <= x < 8:
+        return ['turn', x, speed, arg]
+    if op == 0x8b:
+        return ['face', arg, speed]
+    if op in (0x6b, 0x7a, 0x5b) and links > 0 and 0 <= x < 256:
+        return ['to', *point(links+x*8), 0 if op == 0x5b else arg]
+    if op == 0x6a and arg > 0:
+        return ['walk', x, y, arg]
+    if op == 0x70 and arg > 0:
+        return ['height', x, arg]
+    if op == 0x54:
+        return ['pose', arg]
+    if op == 0xe8 and arg in (32, 37, 38, 40, 41, 42, 53):
+        return ['call', arg]
+    if op == 0xe4:
+        return ['cue', arg]
+
+
+def actor_actions(start, links):
+    # Cue handlers start at AWAIT_CUE. Stop at the next wait for a cue,
+    # return, or another script, never interpret arbitrary following data.
+    cues = {}
+    actions = None
+    if start <= 0:
+        return cues
+    for i in range(start+16, min(start+8192, len(rom)-16), 16):
+        op, _, arg, _, _ = command(i)
+        if op in (0xf6, 0xf0, 0xf1, 0xee, 0xef) or op == 0:
+            break
+        if op == 0xe3:
+            actions = []
+            cues.setdefault(arg, []).append(actions)
+        elif actions is not None:
+            step = movement(i, links)
+            if step and step[0] != 'cue':
+                actions.append(step)
+    return cues
+
+
+def variants(at, actors):
+    if rom[at] != 0xd0:
+        return
+    first = at
+    while rom[first-16] in (0xd0, 0xd1):
+        first -= 16
+    op, _, var, speaker, other = command(first-16)
+    if not ((op == 0xcf and var == 38) or (op == 0xd8 and other == 38)) or speaker != 1:
+        return
+    rows = {}
+    i = first
+    while rom[i] in (0xd0, 0xd1):
+        style = command(i)[2]
+        p = ptr(i+12)
+        msg = rom[p:rom.index(0,p)].decode('latin1')
+        rows.setdefault(style, []).append(clean(msg, actors))
+        i += 16
+    return first, rows
+
+
+def clean(msg, actors):
+    msg = re.sub(r'~([0-9a-fA-F]{2})', lambda m: bytes.fromhex(m[1]).decode('cp1252'), msg)
+    msg = re.sub(r'#C.|#(?:R|\+|W|P)', '', msg)
+    msg = re.sub(r'\$[mn](\d)', lambda m: '@species' if m[0]=='$m0' else actors[int(m[1])], msg)
+    return ' '.join(msg.replace('$t','@team').split())
+
+
+def stage(key, n, at, prev, actors):
+    start = starts[bisect_right(starts, at)-1]
+    map_id, group, players, index, links = sources[start]
+    if (at-start)%16 or not players:
+        return
+    ident = str(map_id)+'/'+str(group)
+    if ident not in sets:
+        sets[ident] = [[*a[:4], a[5], actor_actions(a[4], links)] for a in players if a[0]]
+    # Preserve the original waits and turns between consecutive messages.
+    actions = []
+    begin = prev+16 if prev is not None and prev >= start else start
+    for i in range(begin, at, 16):
+        if rom[i] in (0x32,0x33,0x34,0x35,0xd0,0xd1):
+            actions.clear()
+        else:
+            step = movement(i, links)
+            if step:
+                actions.append(step)
+    owner = sum(1 for a in players[:index] if a[0]) if index >= 0 and players[index][0] else -1
+    beats.setdefault(str(key), {})[n] = [ident, owner, actions]
+
+
 def messages(start):
     for i in range(start, start + 60000, 16):
         op, high, actor = rom[i-12:i-9]
@@ -26,14 +181,14 @@ def messages(start):
             continue
         msg = rom[p:rom.index(0, p)].decode('latin1').strip().replace('\n', ' ')
         if len(msg) > 1 and msg.isprintable():
-            yield op, actor, msg
+            yield op, actor, msg, i-12
 
 
 def add(key, offset, ranges, names='', unknown=''):
     actors = ['@hero', '@partner', *names.split()]
     actors[1] = {'Whiscash':'Whiscash', 'Medicham':'Medicham', 'Lombre':'Lombre',
                  'Dive':'Whiscash', 'Legendary Island':'Moltres',
-                 'Shiftry':'Shiftry', 'Relic rumor':'Lombre', 'Alakazam':'Alakazam',
+                 'Freeze rumor':'Medicham', 'Ninetales rumor':'Ekans', 'Shiftry':'Shiftry', 'Relic rumor':'Lombre', 'Alakazam':'Alakazam',
                  'Save Medicham':'Ekans', 'Gardevoir':'Gardevoir', 'noRoom':'Gardevoir', 'beforeMagma':'Gardevoir'}.get(key, actors[1])
     commands = messages(offset)
     lines = scenes.setdefault(str(key), [])
@@ -41,17 +196,21 @@ def add(key, offset, ranges, names='', unknown=''):
     for part in ranges.split():
         a, *z = map(int, part.split('-'))
         indices.extend(range(a, (z or [a])[0]+1))
-    for j, (op, actor, msg) in enumerate(commands):
+    prev = None
+    for j, (op, actor, msg, at) in enumerate(commands):
         if j in indices:
             who = {0x33: '@hero', 0xd0: '@partner'}.get(op, '')
             if op == 0x33 and offset in (0x26ac5c, 0x2169d0, 0x26c2f4):
                 who = 'Judge'
             if op == 0x34:
                 who = unknown if actor == 255 else actors[actor]
-            msg = re.sub(r'~([0-9a-fA-F]{2})', lambda m: bytes.fromhex(m[1]).decode('cp1252'), msg)
-            msg = re.sub(r'#C.|#(?:R|\+|W|P)', '', msg)
-            msg = re.sub(r'\$[mn](\d)', lambda m: '@species' if m[0]=='$m0' else actors[int(m[1])], msg)
-            msg = msg.replace('$t', '@team')
+            msg = clean(msg, actors)
+            choice = variants(at, actors)
+            if choice and choice[0] == at:
+                first, rows = choice
+                voices.setdefault(str(key), {})[len(lines)] = rows
+            stage(key, len(lines), at, prev, actors)
+            prev = at
             assert who != '-', (key, j, msg)
             line = ' '.join(((who + ': ' if who else '') + msg).split())
             assert not re.search(r'[~#$]', line), (key, j, line)
@@ -64,7 +223,10 @@ def add(key, offset, ranges, names='', unknown=''):
 add('awake', 0x22c690, '0-2 4 8-9 12-14 22 24-25 27-29 34', 'Butterfree Caterpie', 'Butterfree')
 add(0, 0x22fe8c, '0-4', 'Caterpie')
 add(0, 0x22eab4, '0-4 6-19', 'Butterfree Caterpie')
-add(0, 0x1a0628, '0-3 12-18 34-35 42-43', 'Caterpie')
+add(0, 0x1a0628, '0-3 12-18 26', 'Caterpie')
+invite = len(scenes['0'])-1
+add('refuse', 0x1a0628, '28 30 32', 'Caterpie')
+add(0, 0x1a0628, '34-35 42-43', 'Caterpie')
 add(0, 0x1a24b8, '10-17')
 add(0, 0x1a49a4, '1-8')
 add(1, 0x2310fc, '0-4', 'Magnemite Magnemite Magnemite Magnemite')
@@ -83,7 +245,11 @@ add(3, 0x1b0d24, '0-12 15-19', 'Caterpie Metapod')
 add(3, 0x1b25dc, '3-6 9-19 21 23-25', 'Jumpluff Shiftry')
 add(4, 0x237db8, '1-21', 'Jumpluff Shiftry - - Zapdos', 'Zapdos')
 add(5, 0x23ac94, '4-13 18-29 32-42 49-53', 'Zapdos Alakazam Charizard Tyranitar Shiftry')
-add(7, 0x23f004, '37-40 44-64 66-78', 'Xatu Gengar', 'Xatu')
+add(7, 0x23f004, '0-11', 'Xatu Gengar', 'Xatu')
+wake = len(scenes['7'])-1
+add('tickle', 0x23f004, '12-27', 'Xatu Gengar', 'Xatu')
+add('attack', 0x23f004, '28-33 35-36', 'Xatu Gengar', 'Xatu')
+add(7, 0x23f004, '37-64 66-78', 'Xatu Gengar', 'Xatu')
 add('Whiscash', 0x182fc4, '0-12 15-24', 'Ninetales @partner Gardevoir')
 add('Whiscash', 0x210d24, '0-17', 'Gardevoir', 'Gardevoir')
 add('Whiscash', 0x1ea150, '0-9', 'Gardevoir Whiscash')
@@ -144,27 +310,43 @@ add('Ekans', 0x181368, '0-7', 'Ekans')
 add('Save Medicham', 0x18e110, '0-9')
 add('Wish Stone', 0x1daa74, '0-9', 'Medicham Ekans')
 add('Gengar missing', 0x18ec28, '3-11', 'Medicham Ekans')
+add('Freeze rumor', 0x178b54, '0-1')
+add('Ninetales rumor', 0x178c5c, '0-1')
 add('Escort', 0x1dbc70, '2-7 12-13', 'Gengar')
 add('9-Tail Crest', 0x2567b4, '0-18 22-37 40-42', 'Gengar Ninetales')
 add('Murky escort', 0x1dc8b4, '1-5 8-12', 'Gengar')
 add('dais', 0x26ac5c, '0-4 14-42', 'Gengar Gardevoir')
 add('trial', 0x2169d0, '0-6', 'Gengar Gardevoir')
-add('protect', 0x2169d0, '12-13', 'Gengar Gardevoir')
-add('abandon', 0x2169d0, '16-18', 'Gengar Gardevoir')
-add('curse', 0x2169d0, '14-15', 'Gengar Gardevoir')
-add('understand', 0x2169d0, '29-30', 'Gengar Gardevoir')
-add('caring', 0x2169d0, '31-36', 'Gengar Gardevoir')
-add('hatred', 0x2169d0, '41-44', 'Gengar Gardevoir')
-add('verdict', 0x2169d0, '55', 'Gengar Gardevoir')
-# Menu prompts and answer strings are separate from message commands.
-for name, offsets in {
-    'motive': [0x217c5c, 0x217c44, 0x217c2c],
-    'sacrifice': [0x217bb8, 0x217ba0, 0x217b80],
-    'feelings': [0x217860, 0x217850, 0x217840],
-}.items():
-    scenes[name] = [' '.join(rom[i:rom.index(0, i)].decode('latin1').replace('#+', '')
-                    .replace('~27', "'").replace('$n2', 'Gengar').replace('$n3', 'Gardevoir').split())
-                    for i in offsets]
+# Compile the judge's label, question, choice and jump commands. Keep
+# backward edges so the judge can challenge an answer or repeat a question.
+trial = {}
+trial_names = {4:'protect', 12:'curse', 13:'understand', 15:'abandon',
+               24:'caring', 25:'hatred', 10:'verdict'}
+line = 7
+for i in range(0x216ab4, 0x217600, 16):
+    op, _, label, _, _ = command(i)
+    if op == 0xf4:
+        if trial and not node.get('choices') and 'jump' not in node:
+            node['jump'] = label
+        node = trial[label] = {'key': trial_names.get(label, 'judge'+str(label))}
+    elif op == 0x33:
+        add(node['key'], 0x2169d0, str(line), 'Gengar Gardevoir')
+        line += 1
+        if line == 56:
+            break
+    elif op in (0xd4,0xd9):
+        p = ptr(i+12)
+        text = clean(rom[p:rom.index(0,p)].decode('latin1'), ['@hero','@partner','Gengar','Gardevoir'])
+        if op == 0xd4:
+            node['prompt'] = text
+            node['choices'] = []
+        else:
+            node['choices'].append([text, label])
+    elif op == 0xe7:
+        node['jump'] = label
+    else:
+        raise ValueError(hex(i))
+assert line == 56 and sum('choices' in n for n in trial.values()) == 12
 add(40, 0x26c2f4, '0-36', 'Gengar Gardevoir @hero Ninetales')
 add(40, 0x1dd47c, '0-13', 'Gengar Gardevoir')
 
@@ -230,6 +412,27 @@ for zone, commands in {
 out = Path(__file__).resolve().parents[1] / 'data/rescue-scenes.js'
 data = '// Generated by tools/build-rescue-scenes.py from B24E.\nwindow.RescueScenes=' + json.dumps(scenes, ensure_ascii=False, indent=2) + ';\n'
 data += 'window.RescueSceneRewards=' + json.dumps(rewards) + ';\n'
+# Script comparisons in EVENT_DIVIDE_FIRST and next-day transitions.
+checks = {}
+for key, pos in zip(['Dugtrio','Team Meanies','Caterpie','Punish bad Mankey','Rescue party','Underground'],
+                    [0x123278,0x123478,0x1234c8,0x123f88,0x123fd8,0x124038]):
+    op, judge, _, var, value = command(pos)
+    assert (op,judge,var)==(0xb4,5,25)
+    checks[key] = value
+days = {}
+for key,pos in zip(['Pond','Pond plan','Ekans','Gengar missing','Freeze rumor'],
+                   [0x12291c,0x12292c,0x12293c,0x122a0c,0x122a1c]):
+    op,label,var,episode,phase = command(pos)
+    assert op == 0xb9
+    branch = next(i for i in range(pos+16,pos+256,16) if command(i)[:3]==(0xf4,0,label))
+    assert command(branch+16)==(0xa9,0,var,episode,phase+1)
+    days[key] = [episode,phase,phase+1]
+options = []
+for i in (0x1a0b28, 0x1a0b38, 0x23f494, 0x23f4a4):
+    assert rom[i-12]==0xd9
+    options.append(rom[ptr(i):rom.index(0,ptr(i))].decode('latin1'))
+data += 'window.RescueDirection=' + json.dumps(dict(trial=trial, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:
         sys.exit('Scene data differs from ROM extraction')

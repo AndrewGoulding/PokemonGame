@@ -13,7 +13,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.page.waitForFunction(m=>Overworld.position().map===m&&Overworld.idle(),map,{timeout:10000});
   };
   const until=async fn=>{
-    for(let i=0;i<60;i++){if(await s.eval(fn))return;await s.press("z");}
+    for(let i=0;i<190;i++){if(await s.eval(fn))return;await s.press("z");}
     throw Error(await s.text());
   };
   try{

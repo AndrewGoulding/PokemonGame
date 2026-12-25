@@ -17,10 +17,31 @@ window.RescueStory=(()=>{
     }
     if(key==="Gardevoir"&&s.records)RescueRecords.join(s);
   }
-  function scene(s,key){
-    const hero=RescueQuiz.hero(s);
+  const D=RescueDirection,checks=D.checks;
+  function talkKind(s){
+    const id=RescueLearnsets.species.findIndex(row=>row?.[0]===s.partner);
+    return D.talk[id]??D.talk[0];
+  }
+  // Keep the cartridge message index for movement and prompts even when
+  // an alternate partner has a different number of lines in a speech.
+  function scene(s,key,staged=false){
+    const hero=RescueQuiz.hero(s),kind=talkKind(s);
     const names={hero,partner:s.partner,species:hero,team:hero+" & "+s.partner};
-    return (RescueScenes[key]||[]).map(line=>line.replace(/@(hero|partner|species|team)\b/g,(_,k)=>names[k]));
+    const lines=RescueScenes[key]||[],result=[];
+    function emit(line,i,first=true){
+      const text=line.replace(/@(hero|partner|species|team)\b/g,(_,k)=>names[k]);
+      result.push(staged?{text,key,index:i,beat:first?D.beats[key]?.[i]:null}:text);
+    }
+    for(let i=0;i<lines.length;i++){
+      const group=D.voices[key]?.[i];
+      if(!group){emit(lines[i],i);continue;}
+      let consumed=0;
+      while(consumed<group[1].length&&lines[i+consumed]==="@partner: "+group[1][consumed])consumed++;
+      if(!consumed)throw Error("Unmatched voice at "+key+"/"+i);
+      (group[kind]||group[0]).forEach((line,j)=>emit("@partner: "+line,i,!j));
+      i+=consumed-1;
+    }
+    return result;
   }
   const wings={34:"Red Wing",37:"Sunset Wing",35:"Rainbow Wing"};
   function load(s,raw){
@@ -35,6 +56,7 @@ window.RescueStory=(()=>{
     if(has(s,"Legendary Island"))give(s,"Vortex Stone");
     if(has(s,"Shiftry"))give(s,"Relic rumor");
     if(has(s,"Ekans"))give(s,"Pond plan");
+    if(has(s,"Escort"))for(const k of ["Gengar day","Freeze rumor","Freeze day"])give(s,k);
     if(done(s,40))give(s,"Murky escort");
     RescueMissions.load(s,raw?.missions);
     const request=raw?.request;
@@ -42,7 +64,7 @@ window.RescueStory=(()=>{
       s.request={zone:request.zone,reward:request.reward};
   }
   function site(key){
-    if(["Punish bad Mankey","Smeargle","Save Medicham"].includes(key))return "bulletin";
+    if(["Gengar missing","Punish bad Mankey","Smeargle","Save Medicham"].includes(key))return "bulletin";
     if(["Whiscash","Dive"].includes(key))return "Whiscash";
     if(["Pond","Pond plan","Ekans"].includes(key))return "pondVisitor";
     if(key==="base")return "builder";
@@ -50,7 +72,7 @@ window.RescueStory=(()=>{
     if(key==="friends")return "Wigglytuff";
     return "visitor";
   }
-  const at=(s,place)=>events(s).filter(entry=>site(entry.key)===place);
+  const at=(s,place,staged=false)=>events(s,staged).filter(entry=>site(entry.key)===place);
   function pending(s,id,n){
     const left=n-s.jobs[id];
     return left>0?"Complete "+left+" more "+(left===1?"job":"jobs")+" from the Post Office board east of the square.":"";
@@ -95,11 +117,11 @@ window.RescueStory=(()=>{
     if(index>=0){
       if(index&& !done(s,route[index-1]))return clear(s,route[index-1]);
       switch(id){
-        case 2:return pending(s,1,2)||need(s,"Dugtrio");
-        case 3:return need(s,"friends")||pending(s,2,5)||need(s,"Team Meanies")||need(s,"Caterpie");
+        case 2:return pending(s,1,checks.Dugtrio)||need(s,"Dugtrio");
+        case 3:return need(s,"friends")||pending(s,2,checks["Team Meanies"]+checks.Caterpie)||need(s,"Team Meanies")||need(s,"Caterpie");
         case 8:return need(s,"Whiscash")||need(s,"Fugitives");
-        case 42:return pending(s,13,3)||need(s,"Punish bad Mankey");
-        case 15:return pending(s,42,4)||need(s,"Rescue party")||pending(s,42,6)||need(s,"base")||need(s,"Underground");
+        case 42:return pending(s,13,checks["Punish bad Mankey"])||need(s,"Punish bad Mankey");
+        case 15:return pending(s,42,checks["Rescue party"])||need(s,"Rescue party")||pending(s,42,checks["Rescue party"]+checks.Underground)||need(s,"base")||need(s,"Underground");
         default:return "";
       }
     }
@@ -135,21 +157,21 @@ window.RescueStory=(()=>{
 
   // Play at floor entry, before either a scripted fight or a map battle.
   // Loading an existing floor never calls this hook.
-  function encounter(s){
+  function encounter(s,staged=false){
     const {zone,depth,revisit}=s.run;
     if(revisit)return [];
-    if(zone===62&&depth===99)return scene(s,"encounter62");
+    if(zone===62&&depth===99)return scene(s,"encounter62",staged);
     if(!Rescue.floor.guards.length)return [];
-    return scene(s,"encounter"+zone+(zone===27?"-"+depth:""));
+    return scene(s,"encounter"+zone+(zone===27?"-"+depth:""),staged);
   }
   function escort(s,id){
     if(id===13)return has(s,"Escort")&&!has(s,"9-Tail Crest");
     return id===40&&has(s,"Murky escort")&&!done(s,40);
   }
   // Each entry is a one-time conversation or a notice-board mission.
-  function events(s){
-    const hints={Pond:"Complete a job and return to the pond.","Pond plan":"Complete another job and return to the pond.",
-      Ekans:"Complete a job and check the bulletin board.","Save Medicham":"Reach Wish Cave B20F.",
+  function events(s,staged=false){
+    const hints={"Gengar missing":"Talk to Team Meanies in the Square tomorrow.","Freeze rumor":"Check for Gengar tomorrow.",Pond:"Return to the pond tomorrow.","Pond plan":"Return to the pond tomorrow.",
+      Ekans:"Check the bulletin board tomorrow.","Save Medicham":"Reach Wish Cave B20F.",
       "Relic mail":"Ask Lombre in Pokémon Square about the ruins.",friends:"Friend Areas and the first dojo mazes are open.",
       "Team Meanies":"More dojo mazes are open.",Dive:"You received HM Dive. Stormy Sea and Solar Cave are open.",
       Underground:"Go to Magma Cavern to rescue Alakazam's team.",Escort:"Take Gengar to the peak of Mt. Freeze."};
@@ -157,26 +179,26 @@ window.RescueStory=(()=>{
     function offer(key,label){
       if(h(key))return;
       list.push({key,label,get lines(){
-        if(key==="Underground")return [...scene(s,key),...scene(s,"beforeMagma"),hints[key]];
-        if(key==="Fugitives")return [...scene(s,key),...scene(s,"departure"),s.partner+": Let’s leave through Lapis Cave."];
-        return [...scene(s,key),...(hints[key]?[hints[key]]:[])];
+        if(key==="Underground")return [...scene(s,key,staged),...scene(s,"beforeMagma",staged),hints[key]];
+        if(key==="Fugitives")return [...scene(s,key,staged),...scene(s,"departure",staged),s.partner+": Let’s leave through Lapis Cave."];
+        return [...scene(s,key,staged),...(hints[key]?[hints[key]]:[])];
       }});
     }
-    if(c(1)&&s.jobs[1]>=2&&!c(2))offer("Dugtrio","Dugtrio");
+    if(c(1)&&s.jobs[1]>=checks.Dugtrio&&!c(2))offer("Dugtrio","Dugtrio");
     if(c(2)){
       offer("friends","Wigglytuff");
-      if(h("friends")&&s.jobs[2]>=2&&!c(3))offer("Team Meanies","Missing mail");
-      if(h("Team Meanies")&&s.jobs[2]>=5&&!c(3))offer("Caterpie","Caterpie");
+      if(h("friends")&&s.jobs[2]>=checks["Team Meanies"]&&!c(3))offer("Team Meanies","Missing mail");
+      if(h("Team Meanies")&&s.jobs[2]>=checks["Team Meanies"]+checks.Caterpie&&!c(3))offer("Caterpie","Caterpie");
     }
     if(c(7)&&!c(8)){
       offer("Whiscash","Whiscash Pond");
       if(h("Whiscash"))offer("Fugitives","Gengar's claim");
     }
-    if(c(13)&&!c(42)&&s.jobs[13]>=3)offer("Punish bad Mankey","Wynaut's job");
+    if(c(13)&&!c(42)&&s.jobs[13]>=checks["Punish bad Mankey"])offer("Punish bad Mankey","Wynaut's job");
     if(c(42)&&!c(15)){
       if(!h("base")&&h("Chestnuts"))offer("base","Give Chestnuts");
-      if(s.jobs[42]>=4)offer("Rescue party","Square meeting");
-      if(h("Rescue party")&&s.jobs[42]>=6&&h("base"))offer("Underground","Rescue Team ACT");
+      if(s.jobs[42]>=checks["Rescue party"])offer("Rescue party","Square meeting");
+      if(h("Rescue party")&&s.jobs[42]>=checks["Rescue party"]+checks.Underground&&h("base"))offer("Underground","Rescue Team ACT");
     }
     if(h("base")&&h("Sky Blue Plains"))offer("Smeargle","Smeargle's plea");
     if(c(17)){
@@ -203,7 +225,8 @@ window.RescueStory=(()=>{
         if(h("Ekans day"))offer("Save Medicham","Medicham's SOS");
       }
       if(h("Wish Stone"))offer("Gengar missing","Team Meanies");
-      if(h("Gengar missing"))offer("Escort","Gengar");
+      if(h("Gengar day"))offer("Freeze rumor","Medicham & Ekans");
+      if(h("Freeze day"))offer("Escort","Gengar");
       if(h("9-Tail Crest")&&!c(40))offer("Murky escort","Gengar");
       if(c(40))offer("Gardevoir","Gardevoir");
       if(c(60))offer("Farewell","Spinda's farewell");
@@ -222,12 +245,25 @@ window.RescueStory=(()=>{
     if(has(s,"friends"))options.push(...rewards.filter(k=>!has(s,k)&&(k===rewards[0]||done(s,17))));
     return options;
   }
+  // CLEAR_COUNT restarts at phase changes. Retain cumulative save values
+  // while preventing excess jobs from skipping the next waiting period.
+  function advance(s,key){
+    if(has(s,key))return;
+    if(key==="friends")s.jobs[2]=0;
+    if(key==="Team Meanies")s.jobs[2]=checks[key];
+    if(key==="Rescue party")s.jobs[42]=checks[key];
+    give(s,key);
+  }
   function credit(s){
     const stage=[42,13,2,1].find(id=>done(s,id));
     if(stage!==undefined)s.jobs[stage]++;
-    if(has(s,"Ekans"))give(s,"Ekans day");
-    else if(has(s,"Pond plan"))give(s,"Plan day");
-    else if(has(s,"Pond"))give(s,"Pond day");
+  }
+  // These transitions are checked by EVENT_DIVIDE_NEXT_DAY, independently
+  // of the number of thank-you letters received during an outing.
+  const tomorrow={Pond:"Pond day","Pond plan":"Plan day",Ekans:"Ekans day",
+    "Gengar missing":"Gengar day","Freeze rumor":"Freeze day"};
+  function nextDay(s){
+    for(const key of Object.keys(D.days))if(has(s,key))give(s,tomorrow[key]);
   }
   // Preserve a request already accepted on a pre-mission save.
   function finishJob(s,reward){
@@ -277,7 +313,7 @@ window.RescueStory=(()=>{
     40:"Meet Gardevoir in Pokémon Square.",
     62:"Celebi joins your rescue team in the forest clearing."
   };
-  function finish(s,id,first,run){
+  function finish(s,id,first,run,staged=false){
     const loot=[];
     if(first)for(const item of RescueSceneRewards[id]||[]){
       const result=RescueBag.reward(s,item,1);
@@ -286,20 +322,20 @@ window.RescueStory=(()=>{
         else loot.push("No room for "+RescueItems.label(item)+"!");
       }else loot.push("Received "+RescueItems.label(item)+(result==="storage"?" (sent to storage)":"")+"!");
     }
-    const lines=first&&id!==17?scene(s,id):[];
+    const lines=first&&id!==17?scene(s,id,staged):[];
     if(first&&guidance[id])lines.push(guidance[id]);
     if(first&&wings[id])give(s,wings[id]);
     if(first&&id===40)give(s,"Murky escort");
     if(first&&id===15){
       give(s,"Teleport Gem");
-      lines.push(...scene(s,"star"),...scene(s,"dream"),...scene(s,"gem"),"Take the Teleport Gem to Sky Tower!");
+      lines.push(...scene(s,"star",staged),...scene(s,"dream",staged),...scene(s,"gem",staged),"Take the Teleport Gem to Sky Tower!");
     }
     if(id===47||id===48)lines.push(s.partner+": A dead end! Let's go back and try the other path.");
     if(id===7&&has(s,"Clear Wing")&&!has(s,"Red Hill")){
-      give(s,"Red Hill");lines.push(...scene(s,"Red Hill"));
+      give(s,"Red Hill");lines.push(...scene(s,"Red Hill",staged));
     }
     if(id===13&&has(s,"Escort")&&!has(s,"9-Tail Crest")){
-      give(s,"9-Tail Crest");lines.push(...scene(s,"9-Tail Crest"));
+      give(s,"9-Tail Crest");lines.push(...scene(s,"9-Tail Crest",staged));
     }
     const gift=({53:"Smeargle rescued",62:"Celebi"})[id];
     for(const name of ({62:["Celebi"],28:["Latias","Latios"]})[id]||[])
@@ -308,5 +344,5 @@ window.RescueStory=(()=>{
     if(id===28){give(s,"Latias");give(s,"Latios");}
     return [...lines,...loot];
   }
-  return {encounter,escort,scene,load,has,give,at,site,fleeing,shop,events,jobs,credit,finishJob,objective,lock,floorEvent,finish};
+  return {advance,talkKind,nextDay,encounter,escort,scene,load,has,give,at,site,fleeing,shop,events,jobs,credit,finishJob,objective,lock,floorEvent,finish};
 })();

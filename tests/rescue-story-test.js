@@ -19,6 +19,8 @@ async function act(name,...choices){
     say:async v=>{for(const line of [v].flat())seen.add(line);},confirm:async()=>true,warp:async to=>{p.location=to;},
     choose:async(q,x,y,items)=>{
       if(q==="Jirachi: Make a wish!")return 4;
+      if(q==="Talk to whom?")return 0;
+      if(items[0]==="To help Gardevoir."||items[0]==="Yes.")return 0;
       if(items[0]==="For taking the curse.")return 1;
       if(items[0]==="Caring for Gengar.")return 0;
       if(q?.includes("wants to learn"))return -1;
@@ -123,8 +125,9 @@ async function clear(id){
   await jobs(1);locked(2);await jobs(1);await talk("Dugtrio");await clear(2);
   locked(78);await act("Wigglytuff");open(78);locked(77);
   assert(RescueFriends.members(s).includes("Magnemite"));
-  await jobs(2);await talk("Team Meanies");open(77);
-  await jobs(3);await talk("Caterpie");
+  await jobs(2);assert(!story.has(s,"Team Meanies")&&!story.events(s).some(e=>e.key==="Team Meanies"));
+  await jobs(1);await talk("Team Meanies");open(77);
+  await jobs(2);await talk("Caterpie");
   for(const i of [3,4,5,7])await clear(i);
   locked(8);await talk("Whiscash");await talk("Fugitives");
   assert.equal(p.location.map,Rescue.camp);
@@ -147,7 +150,7 @@ async function clear(id){
   p.location=Rescue.begin(s,26);
   while(s.run)await act("goal");
   assert(story.has(s,"Wish Stone")&&!s.cleared.includes(26));
-  await talk("Gengar missing");await talk("Escort");await clear(13);locked(40);
+  await talk("Gengar missing");await jobs(1);await talk("Freeze rumor");await jobs(1);await talk("Escort");await clear(13);locked(40);
   await talk("Murky escort");await clear(40);
   assert(!RescueFriends.members(s).includes("Gardevoir"));
   await talk("Gardevoir");assert(RescueFriends.members(s).includes("Gardevoir"));

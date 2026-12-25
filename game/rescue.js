@@ -448,7 +448,7 @@ window.Rescue = (() => {
     if(s.run?.stash?.tms)s.tms.push(...s.run.stash.tms);
     for(const k of ["money",...supplies])s[k]+=s.run?.stash?.[k]||0;
     if(s.run){
-      s.marketDay++;RescueItems.refreshMarket(s);
+      s.marketDay++;RescueStory.nextDay(s);RescueItems.refreshMarket(s);
       RescueRecords.remember(s);RescueRecords.deliver(s);
     }
     delete s.run;

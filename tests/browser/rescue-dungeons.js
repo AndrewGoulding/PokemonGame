@@ -27,7 +27,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
         return dir;
       });
       await s.walk(dir,1);
-      for(let n=0;n<40&&!await s.eval(()=>Overworld.idle());n++)await press("z");
+      for(let n=0;n<150&&!await s.eval(()=>Overworld.idle());n++)await press("z");
       if(depth<5)assert.equal((await run()).depth,depth+1);
     }
     assert.equal(await s.eval(()=>Overworld.position().map),"RescueBase");
