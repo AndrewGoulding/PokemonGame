@@ -181,7 +181,7 @@ window.RacePortraits=(()=>{
     }
     if(!field&&a.clothing&&window.KalosFashionArt){
       const frame=g.getImageData(0,0,64,height);
-      KalosFashionArt.paint(frame.data,64,height,a.clothing,battle?"back":"front",skin);
+      KalosFashionArt.paint(frame.data,64,height,a.clothing,battle?"back":dir===1?"rider":"front",skin,race);
       g.putImageData(frame,0,0);
     }
     if(cache.size>=48)cache.delete(cache.keys().next().value);
@@ -240,5 +240,29 @@ window.RacePortraits=(()=>{
     ctx.drawImage(c,0,0,16,hem,0,step?-1:0,16,hem+(step?1:0));
     return pose;
   }
-  return {ready:Promise.all(pending),portrait,fieldPose};
+  // Width and height seated above the chassis, then the last visible row
+  // of the original 96px pose. Leave the feet behind the engine.
+  const seats={
+    human:[28,31,67],hylian:[30,32,67],kokiri:[32,28,68],zora:[34,34,68],
+    gerudo:[31,34,67],sheikah:[30,31,67],majin:[30,32,66],saiyan:[32,34,68],
+    namekian:[33,33,69],dragonNamekian:[34,34,73],android:[30,31,66],
+    arcosian:[34,33,69],kai:[32,31,67],toad:[34,26,73],pianta:[38,34,79],
+    goomba:[36,24,83],koopa:[32,32,75]
+  };
+  function rider(p){
+    const race=p.race||"human",[width,height,hem]=seats[race];
+    function pose(dir){
+      const src=portrait(p,96,make,false,dir);
+      if(!src)return CharacterArt.figure(p,dir);
+      const top=Math.max(0,crops[race][1]-4),c=make(64,hem-top);
+      c.getContext("2d").drawImage(src,0,-top);
+      return c;
+    }
+    function make(w,h){
+      const c=document.createElement("canvas");
+      c.width=w;c.height=h;return c;
+    }
+    return {width,height,face:pose(0),back:pose(1),color:REALM_RACES[race].color};
+  }
+  return {ready:Promise.all(pending),portrait,fieldPose,rider};
 })();

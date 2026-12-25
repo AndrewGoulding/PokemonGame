@@ -38,7 +38,7 @@ window.CharacterArt=(()=>{
     const a=CharacterStyle.appearance(p);
     if(a.clothing && window.KalosFashionArt){
       const g=c.getContext("2d"),d=g.getImageData(0,0,16,24);
-      KalosFashionArt.paint(d.data,16,24,a.clothing,"world:player_custom.png",CharacterStyle.SKIN[a.skin]?.rgb);
+      KalosFashionArt.paint(d.data,16,24,a.clothing,"world:player_custom.png",CharacterStyle.SKIN[a.skin]?.rgb,p.race||"human",dir);
       g.putImageData(d,0,0);
     }
     return c;

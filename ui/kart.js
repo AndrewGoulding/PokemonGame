@@ -22,16 +22,16 @@ window.KartScreen = (() => {
     rect(g,-15,3,30,7,"#12494b");rect(g,-14,4,28,4,"#35d65f");rect(g,-11,4,5,4,"#d0ff67");
     g.restore();
   }
-  async function texture(id) {
+  async function texture({id,size}) {
     const img=new Image();
-    img.src="assets/kart/track_"+id+"_1024x1024.png";
+    img.src="assets/kart/track_"+id+"_"+size+"x"+size+".png";
     await img.decode();
     const layer=document.createElement("canvas");
-    layer.width=layer.height=1024;
+    layer.width=layer.height=size;
     const g=layer.getContext("2d");
     g.drawImage(img,0,0);
-    const base=new Uint32Array(g.getImageData(0,0,1024,1024).data.buffer);
-    // The texture at the Pipe Gardens crossing shows the lower road.
+    const base=new Uint32Array(g.getImageData(0,0,size,size).data.buffer);
+    // The texture at the Mario Circuit crossing shows the lower road.
     // Lay the upper deck over the horizontal span.
     if(id==="04"){
       for(let x=512;x<668;x+=8){
@@ -40,7 +40,7 @@ window.KartScreen = (() => {
         rect(g,x,666,2,76,"#ffe19e");
         for(const y of [664,740])rect(g,x,y,8,4,x%16?"#fff8cc":"#ef3438");
       }
-      return {base,bridge:new Uint32Array(g.getImageData(0,0,1024,1024).data.buffer)};
+      return {base,bridge:new Uint32Array(g.getImageData(0,0,size,size).data.buffer)};
     }
     return {base};
   }
@@ -51,37 +51,55 @@ window.KartScreen = (() => {
     g.fillStyle=color;g.fillText(s,x,y);
   }
   const ink="#201c3a", white="#fff9dd";
-  function kart(g,id,lean,boost,frame){
-    const c=drivers[id][1];
-    const b=(x,y,w,h,color)=>rect(g,x,y,w,h,color);
-    g.fillStyle="#26203480";g.beginPath();g.ellipse(0,0,22,4,0,0,7);g.fill();
-    for(const i of [-1,1]){
-      const x=i*15-5;
-      b(x,-13,10,14,ink);b(x+1,-15,8,3,ink);
-      b(x+2,-13,6,12,"#4b465d");
-      for(let y=-12+(frame%3);y<0;y+=4)b(x+1,y,8,2,"#282638");
-      if(boost){
-        b(i*8-3,-2,6,6+frame%5,"#ff681f");
-        b(i*8-2,-3,4,6,"#ffeb56");
+  async function garage(player){
+    const sheet=new Image();
+    sheet.src="assets/kart/drivers.png";
+    await Promise.all([sheet.decode(), RacePortraits.ready]);
+    const rider=RacePortraits.rider(player);
+    function kart(g,id,lean,boost,frame,front=false){
+      g.save();
+      g.fillStyle="#26203480";g.beginPath();g.ellipse(0,0,19,4,0,0,7);g.fill();
+      if(lean<0&&id<8)g.scale(-1,1);
+      if(id<8){
+        const pose=front?3:lean?Math.ceil(Math.abs(lean)*2):0;
+        g.drawImage(sheet,pose*64,id*64,64,64,-32,-52,64,64);
+      }else{
+        // Seat the clothed directional pose behind the engine and rear wheels.
+        const {width,height,back,face,color}=rider;
+        g.drawImage(front?face:back,-width/2+lean*2,-height-8,width,height);
+        for(const x of [-17,10]){
+          rect(g,x,-12,8,13,ink);
+          for(let y=-11+frame%3;y<0;y+=3)rect(g,x+1,y,6,1,"#55506c");
+        }
+        rect(g,-13,-11,26,10,ink);rect(g,-12,-10,24,6,color);
+        rect(g,-7,-10,14,7,ink);
+        for(let y=-9;y<-3;y+=2)rect(g,-6,y,12,1,"#adbed3");
+        for(const x of [-11,8])rect(g,x,-9,3,3,"#ffcf42");
       }
+      if(boost)for(const x of [-8,8]){
+        rect(g,x-3,-2,6,6+frame%5,"#ff681f");
+        rect(g,x-2,-3,4,6,"#ffeb56");
+      }
+      g.restore();
     }
-    b(-15,-18,30,14,ink);b(-14,-17,28,9,c);b(-15,-9,30,3,"#969bb5");
-    b(-11,-6,22,4,ink);b(-9,-5,18,2,"#4e536d");
-    b(-8,-14,16,8,ink);b(-6,-12,12,1,"#b9ccdc");b(-6,-9,12,1,"#b9ccdc");
-    for(const x of [-13,9]){b(x,-13,4,3,"#ffcf42");b(x,-10,4,2,"#fa3729");}
-    g.save();g.translate(Math.round(lean*3),0);
-    for(const [x,y,w,h,col] of [[-11,-32,22,15,ink],[-8,-35,16,20,ink],[-6,-36,12,2,ink],
-      [-10,-31,20,11,c],[-7,-34,14,17,c],[-8,-28,16,9,c],[-10,-22,20,3,"#37184480"],
-      [-2,-34,4,16,white],[-7,-31,4,2,"#ffffffad"],[-8,-29,2,2,white],
-      [-8,-18,16,2,ink]])b(x,y,w,h,col);
-    g.restore();
+    function preview(surface,id){
+      const c=surface.canvas(),g=c.getContext("2d");
+      g.imageSmoothingEnabled=false;
+      rect(g,121,9,110,96,ink);rect(g,123,11,106,92,"#28528b");
+      rect(g,123,71,106,32,"#16335c");
+      g.save();g.translate(176,80);g.scale(1.5,1.5);
+      kart(g,id,0,false,0,true);g.restore();
+      text(g,id===8?"My Racer":drivers[id][0],176,96,10,"center");
+      surface.px.set(g.getImageData(0,0,c.width,c.height).data);
+    }
+    return {kart,preview};
   }
-  function renderer(canvas,r,textures){
+  function renderer(canvas,r,textures,kart){
     const g=canvas.getContext("2d");
     const ground=document.createElement("canvas");
     ground.width=240;ground.height=138;
     const floor=ground.getContext("2d"),image=floor.createImageData(240,138),pixels=new Uint32Array(image.data.buffer);
-    const t=r.track,theme=sky[t.index],h=54,f=113;
+    const t=r.track,theme=sky[t.index%sky.length],h=54,f=113;
     const gradient=g.createLinearGradient(0,0,0,h);
     gradient.addColorStop(0,theme[0]);gradient.addColorStop(1,theme[1]);
     const hills=Array.from({length:26},(_,i)=>[i*39,10+Math.round(13*(1+Math.sin(i*8))),i%2]);
@@ -91,7 +109,7 @@ window.KartScreen = (() => {
     }
     function mini(){
       rect(g,188,27,48,48,"#171433ac");
-      const mark=(p,s,c)=>rect(g,190+p.x*.17-s/2,29+p.y*.17-s/2,s,s,c);
+      const mark=(p,s,c)=>rect(g,190+p.x*176/t.size-s/2,29+p.y*176/t.size-s/2,s,s,c);
       for(let i=0;i<t.path.length;i+=3)mark(t.path[i],3,"#c5d0e9");
       mark(t.at(0),4,ink);
       r.bots.forEach(b=>mark(t.at(b.d),3,drivers[b.id][1]));
@@ -122,7 +140,7 @@ window.KartScreen = (() => {
         const depth=550/(j+4),scale=depth/f;
         let u=(x+cx*depth+120*cy*scale)*4,v=(y+cy*depth-120*cx*scale)*4;
         for(let i=0;i<240;i++,u-=cy*scale*4,v+=cx*scale*4){
-          pixels[k++]=u<0||v<0||u>=1024||v>=1024?0xff48a864:tex[(v|0)*1024+(u|0)];
+          pixels[k++]=u<0||v<0||u>=t.size||v>=t.size?tex[0]:tex[(v|0)*t.size+(u|0)];
         }
       }
       floor.putImageData(image,0,0);
@@ -154,7 +172,7 @@ window.KartScreen = (() => {
       }
       for(const b of r.bots){
         if(wrap(b.d-r.d+8,t.length)>97)continue;
-        project(t.at(b.d,b.lane),()=>kart(g,b.id,0,false,frame));
+        project(t.at(b.d,b.lane),()=>kart(g,b.id,Math.sign(Math.cos(b.d*.028+b.id*2))*.5,false,frame));
       }
       if(wrap(8-r.d,t.length)<98){
         project(t.at(0),()=>{
@@ -174,7 +192,7 @@ window.KartScreen = (() => {
       g.save();g.translate(120,145);kart(g,r.driver,(+!!keys.right-+!!keys.left),r.boost,frame);g.restore();
       mini();
       rect(g,4,4,232,19,"#1a1936e8");
-      text(g,r.trial?"TRIAL":r.rank+["","st","nd","rd","th"][r.rank],10,18,13,"left","#ffde51");
+      text(g,r.trial?"TRIAL":r.rank+(["","st","nd","rd"][r.rank]||"th"),10,18,13,"left","#ffde51");
       text(g,"LAP "+r.lap+"/3",114,17,10,"center");text(g,time(r.clock),231,17,10,"right");
       rect(g,4,167,232,21,"#191831e8");
       text(g,Math.round(r.speed*2.7)+" km/h",10,181);
@@ -187,8 +205,8 @@ window.KartScreen = (() => {
       }
     };
   }
-  async function race(canvas,r,sfx){
-    const draw=renderer(canvas,r,await texture(r.track.id));
+  async function race(canvas,r,sfx,kart){
+    const draw=renderer(canvas,r,await texture(r.track),kart);
     const keys={},bind={arrowleft:"left",arrowright:"right",arrowup:"use",arrowdown:"brake",z:"a",x:"b",
       a:"left",d:"right",w:"use",s:"brake",start:"pause",enter:"pause",m:"pause",escape:"pause"};
     let paused=false,quit=false,count=3;
@@ -233,6 +251,24 @@ window.KartScreen = (() => {
       canvas.classList.add("hidden");delete canvas.dataset.kart;
     }
   }
+  // The same guide drives the preview, race and HUD. Keep the forty
+  // full-size textures unloaded until a race starts.
+  function coursePreview(surface,index,x,y,side){
+    const [,id,line]=routes[index];
+    const scale=(side-6)/(+id>=24?512:256);
+    const c=surface.canvas(),g=c.getContext("2d");
+    rect(g,x,y,side,side,ink);
+    g.translate(x+3,y+3);
+    g.beginPath();
+    for(const [a,b] of line)g.lineTo(a*scale,b*scale);
+    g.closePath();
+    g.lineJoin="round";
+    g.lineWidth=side>60?3:2;
+    g.strokeStyle="#84e4f9";
+    g.stroke();
+    rect(g,line[0][0]*scale-2,line[0][1]*scale-2,4,4,"#ffcd33");
+    surface.px.set(g.getImageData(0,0,c.width,c.height).data);
+  }
   async function event(name,player,{say,choose,confirm,warp,sfx,canvas}){
     const flags=player.flags;
     const best=i=>flags["kartTime"+i];
@@ -245,39 +281,56 @@ window.KartScreen = (() => {
       if(await confirm("Return to the Realm Hub?"))await warp({...TIME_MACHINE.hub,x:11,y:15,facing:"up"});
       return;
     }
-    if(name==="Records")return say(["Crown Cup wins: "+(flags.kartWins||0)+"\nBest score: "+(flags.kartScore||0)+"/36",
-      ...routes.map(([n],i)=>n+"\nTime Trial: "+record(i))]);
     const trial=name==="Trial";
-    const choice=await choose(trial?"Time Trial":"Crown Cup • 4 races",0,0,["Race","How to drive","Leave"]);
-    if(choice===1)return say(["Hold A to accelerate. Steer left and right. Down brakes. The kart follows the course, but turns push you wide.",
-      "Hold B while steering. When the meter turns gold, release B for a boost.",
-      "Pick up blue boxes. Press Up to boost in the Cup. Trial boosts are automatic.",
-      "Three laps per race. The Cup awards 9, 6, 3 or 1 points. START pauses, then B quits."]);
-    if(choice!==0)return;
-    const first=trial?await choose("Choose a course",0,0,routes.map(t=>t[0])):0;
-    if(first<0)return;
-    const driver=await choose("Choose your kart",0,0,["Ruby • Balanced","Azure • Speed","Mint • Handling","Honey • Sport"]);
+    if(name!=="Records"){
+      const choice=await choose(trial?"Time Trial":"Grand Prix",0,0,["Race","How to drive","Leave"]);
+      if(choice===1)return say(["Hold A to accelerate. Steer left and right. Down brakes. The kart follows the course, but turns push you wide.",
+        "Hold B while steering. When the meter turns gold, release B for a boost.",
+        "Pick up blue boxes. Press Up to boost in the Cup. Trial boosts are automatic.",
+        "Three laps per race. The top four earn 9, 6, 3 or 1 points. START pauses, then B quits."]);
+      if(choice!==0)return;
+    }
+    const group=await choose("Choose a series",0,0,["Super Circuit","SNES Extra","Crown Cup"]);
+    if(group<0)return;
+    const series=Kart.cups.slice(group*5,group*5+5);
+    const cup=group===2?0:await choose("Choose a cup",0,0,series.map(c=>c.name+" Cup"),{
+      under:(surface,row)=>series[row].indices.forEach((index,j)=>
+        coursePreview(surface,index,128+52*(j%2),6+52*Math.floor(j/2),50))
+    });
+    if(cup<0)return;
+    const {name:title,indices}=series[cup];
+    const suffix=group===2?"":String(group*5+cup+1);
+    const wins="kartWins"+suffix,high="kartScore"+suffix;
+    if(name==="Records")return say([title+" Cup wins: "+(flags[wins]||0)+"\nBest score: "+(flags[high]||0)+"/36",
+      ...indices.map(i=>routes[i][0]+"\nTime Trial: "+record(i))]);
+    const pick=trial?await choose("Choose a course",0,0,indices.map(i=>routes[i][0]),{
+      under:(surface,row)=>coursePreview(surface,indices[row],132,8,98)
+    }):0;
+    if(pick<0)return;
+    const {kart,preview}=await garage(player);
+    const driver=await choose("Choose your driver",0,0,drivers.map(d=>d[0]),{shown:6,under:preview});
     if(driver<0)return;
     await say("Hold A for gas. Steer with Left and Right. B drifts, Down brakes. START pauses."+(trial?"":" Up uses a boost."));
     const score=drivers.map(()=>0);
-    for(let i=first;i<routes.length;i++){
+    for(const i of trial?[indices[pick]]:indices){
       Screen.say("");Screen.clearMenu();
       const r=Kart.start(i,driver,trial);
-      if(!await race(canvas,r,sfx))return;
+      if(!await race(canvas,r,sfx,kart))return;
       if(trial){
         const won=!best(i)||r.clock<best(i);
         if(won)flags["kartTime"+i]=r.clock;
         return say([r.track.name+"  "+time(r.clock),won?"New Time Trial record!":"Best: "+record(i)]);
       }
       const order=[...r.bots,{id:driver,d:r.d}].sort((a,b)=>b.d-a.d);
-      order.forEach(({id},place)=>score[id]+=[9,6,3,1][place]);
-      await say([r.track.name+" • Place "+r.rank+"/4\n"+time(r.clock),
-        drivers.map(([n],j)=>n+" "+score[j]).join("  ")]);
+      order.forEach(({id},place)=>score[id]+=Kart.points[place]);
+      const podium=order.map(b=>b.id).sort((a,b)=>score[b]-score[a]);
+      await say([r.track.name+" • Place "+r.rank+"/8\n"+time(r.clock),
+        "Cup leader: "+drivers[podium[0]][0]+" "+score[podium[0]]+" pts\nYour score: "+score[driver]+" pts"]);
     }
     const won=score[driver]===Math.max(...score);
-    if(won)flags.kartWins=(flags.kartWins||0)+1;
-    flags.kartScore=Math.max(flags.kartScore||0,score[driver]);
-    await say(won?"You won the Crown Cup!":"Cup complete! You scored "+score[driver]+" points.");
+    if(won)flags[wins]=(flags[wins]||0)+1;
+    flags[high]=Math.max(flags[high]||0,score[driver]);
+    await say(won?"You won the "+title+" Cup!":"Cup complete! You scored "+score[driver]+" points.");
   }
   return {gate,event};
 })();

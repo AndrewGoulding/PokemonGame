@@ -1,4 +1,4 @@
-// The course guides are in quarter-size map coordinates. Distance along the
+// The course guides use four texture pixels per unit. Distance along the
 // guide orders racers and checkpoints, independent of the camera projection.
 window.Kart = (() => {
   "use strict";
@@ -21,12 +21,28 @@ window.Kart = (() => {
     connections:[],warps:[],people:[],triggers:[],hidden:[],wild:null,top:false,showName:true,
     townMapSection:"PALLET_TOWN",borderWidth:2,borderHeight:2,cycling:false,music:WORLD_MAPS.RealmHub.music
   };
-  const routes = [
-    ["Peach Parkway","00",[[234,165],[234,116],[228,101],[210,90],[65,19],[46,17],[27,28],[20,50],[20,160],[23,177],[37,182],[114,146],[130,146],[140,153],[173,216],[185,226],[209,229],[226,222],[234,209]]],
-    ["Pipe Gardens","04",[[230,129],[228,98],[217,78],[200,72],[165,71],[153,64],[151,38],[143,25],[128,20],[41,20],[25,27],[20,45],[20,108],[25,124],[38,134],[71,131],[113,114],[134,110],[146,116],[154,131],[154,201],[146,220],[129,226],[49,227],[31,231],[22,222],[24,207],[49,180],[62,176],[138,176],[170,176],[208,174],[226,164]]],
-    ["Ribbon Run","09",[[20,146],[20,53],[26,30],[42,19],[65,20],[78,32],[96,66],[110,76],[143,76],[156,69],[170,31],[184,19],[209,20],[229,35],[238,60],[235,88],[220,102],[106,130],[92,142],[96,157],[113,159],[207,158],[228,166],[237,181],[237,204],[230,222],[216,229],[173,230],[160,227],[151,207],[142,202],[120,203],[88,237],[59,246],[36,240],[22,216]]],
-    ["Crown Circuit","14",[[233,163],[233,54],[223,31],[203,20],[181,25],[171,44],[158,99],[150,115],[125,118],[95,118],[77,109],[76,84],[85,65],[107,42],[110,29],[99,20],[44,20],[27,26],[21,42],[21,126],[26,138],[39,143],[170,143],[191,146],[199,156],[198,170],[185,180],[161,180],[111,169],[73,169],[55,176],[28,207],[24,222],[32,234],[54,234],[102,215],[127,202],[143,201],[197,229],[221,227],[233,211]]]
-  ];
+  // Keep the original four save indices, even when a cup lists them in another order.
+  const courses = {
+    "00":"Peach Circuit", "01":"Riverside Park", "02":"Boo Lake", "03":"Bowser Castle 1",
+    "04":"Mario Circuit", "05":"Cheese Land", "06":"Broken Pier", "07":"Lakeside Park",
+    "08":"Bowser Castle 3", "09":"Luigi Circuit", "10":"Shy Guy Beach", "11":"Yoshi Desert",
+    "12":"Snow Land", "13":"Bowser Castle 2", "14":"Ribbon Road", "15":"Sky Garden",
+    "16":"Cheep Cheep Island", "17":"Bowser Castle 4", "18":"Sunset Wilds", "19":"Rainbow Road",
+    "24":"Mario Circuit 1", "25":"Koopa Beach 1", "26":"Choco Island 2", "27":"Bowser Castle 1",
+    "28":"Donut Plains 1", "29":"Donut Plains 2", "30":"Choco Island 1", "31":"Bowser Castle 2",
+    "32":"Mario Circuit 2", "33":"Koopa Beach 2", "34":"Mario Circuit 4", "35":"Bowser Castle 3",
+    "36":"Vanilla Lake 1", "37":"Ghost Valley 1", "38":"Mario Circuit 3", "39":"Rainbow Road",
+    "40":"Vanilla Lake 2", "41":"Ghost Valley 2", "42":"Ghost Valley 3", "43":"Donut Plains 3"
+  };
+  const ids=["00","04","09","14",...Object.keys(courses).filter(id=>!["00","04","09","14"].includes(id)).sort()];
+  const routes=ids.map(id=>[courses[id],id,KART_LINES[id]]);
+  const cups=[
+    ["Mushroom",[0,10,1,3]], ["Flower",[4,2,5,13]], ["Lightning",[9,15,16,18]],
+    ["Star",[12,14,11,8]], ["Special",[7,6,17,19]],
+    ["Extra Mushroom",[24,28,37,27]], ["Extra Flower",[32,30,41,29]],
+    ["Extra Lightning",[31,38,25,26]], ["Extra Star",[36,35,34,43]],
+    ["Extra Special",[33,42,40,39]], ["Crown",[0,4,9,14]]
+  ].map(([name,list])=>({name,indices:list.map(id=>ids.indexOf(String(id).padStart(2,"0")))}));
   const wrap = (v,n) => (v%n+n)%n;
   const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
   function course(index) {
@@ -61,16 +77,20 @@ window.Kart = (() => {
       const angle=Math.atan2(b.y-a.y,b.x-a.x);
       return {x:p.x-lane*Math.sin(angle),y:p.y+lane*Math.cos(angle),angle};
     }
-    return {id,name,index,path,length,at};
+    return {id,name,index,path,length,at,size:+id>=24?2048:1024};
   }
   const drivers = [
-    ["Ruby","#ef3939",47,22],["Azure","#2684ed",49,19],
-    ["Mint","#16bc83",45,26],["Honey","#ffac17",48,21]
+    ["Mario","#ef3939",47,22],["Luigi","#3cca63",47,22],
+    ["Bowser","#ef8522",50,18],["Peach","#ff87bc",45,26],
+    ["Donkey Kong","#995231",49,19],["Wario","#ffcc1b",49,19],
+    ["Toad","#4381ef",45,26],["Yoshi","#94da2b",46,24],
+    ["My Racer","#fffadc",47,22]
   ];
+  const points=[9,6,3,1,0,0,0,0];
   function start(index,driver,trial) {
     const track=course(index);
-    const bots=trial?[]:drivers.map((_,i)=>i).filter(i=>i!==driver).map((id,i)=>({
-      id,d:-4-i*4,lane:[-5,5,0][i],pace:[42,39,36][i]
+    const bots=trial?[]:drivers.slice(0,8).map((_,i)=>i).filter(i=>i!==driver).slice(0,7).map((id,i)=>({
+      id,d:-4-i*4,lane:i%2?5:-5,pace:40-i*1.6
     }));
     const boxes=Array.from({length:10},(_,i)=>({d:(i+.5)*track.length/10,lane:[0,4,-4,0,-3][i%5],lap:-1}));
     return {track,trial,driver,bots,boxes,d:0,lane:0,speed:0,slide:0,clock:0,boost:0,charge:0,item:false,rank:1,lap:1,hit:0};
@@ -121,5 +141,5 @@ window.Kart = (() => {
     r.done=r.d>=t.length*3;
   }
   const time = s => Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0")+"."+String(Math.floor(s*100)%100).padStart(2,"0");
-  return {routes,drivers,gate,spawn,start,tick,time,wrap};
+  return {routes,cups,points,drivers,gate,spawn,start,tick,time,wrap};
 })();

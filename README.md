@@ -15,8 +15,9 @@ to confirm. Press B to go back or cancel.
 
 For **Mushroom Kingdom**, walk south from the Realm Hub arrival point.
 Face the green checkered portal and press A. The red **CUP** desk starts
-four three-lap races against three CPU karts. The blue **TRIAL** desk
-offers individual courses. Check the trophy between them for your wins,
+four three-lap races against seven CPU karts. Choose Super Circuit or
+SNES Extra for five cups each. Crown Cup keeps the original four-course
+playlist. The blue **TRIAL** desk offers individual courses. Check the trophy between them for your wins,
 best cup score and time records. Save normally to keep them. Take the
 green pipe at the south end of the plaza to leave.
 
@@ -25,8 +26,16 @@ to counter the pull of corners, and press Down to brake. Hold **B** (X)
 while steering and release it when the meter turns gold for a drift boost.
 Blue boxes give boosts. Use Up in the Cup, or drive through them for an
 instant boost in Trials. Press Start to pause, then Start to resume or B
-to retire. The four road textures come from the supplied Super Circuit
-track pack. The plaza, drivers, routes and handling are custom.
+to retire. Choose one of the eight Super Circuit drivers or scroll down
+to **My Racer** to drive as your current character. All 17 races have a
+seated pose. Shop clothes use race-specific fits and share ownership when
+you change race. The kart hides the lower half of the outfit.
+
+The 40 course textures, driving guides and original driver sprites come
+from the supplied US game. Run `python tools/import-super-circuit.py`
+with Pillow and NumPy to regenerate them. The game runs from the exported
+assets. Cup assignments and course labels are maintained in `game/kart.js`.
+The plaza, assisted handling, pickups and scoring logic are custom.
 
 For **Alefgard**, face left at the gold portal on the west edge of the
 Realm Hub and press A. You arrive at Tantegel Castle. The Hero joins your

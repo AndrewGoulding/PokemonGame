@@ -22,7 +22,18 @@
   // from the collar to the belt, trousers from where the jeans start, a skirt across the legs as wide as they stand.
   const neutral=(r,g,b)=>Math.abs(r-g)<14&&Math.abs(g-b)<14&&Math.abs(r-b)<14,grey=(r,g,b)=>neutral(r,g,b)&&r+g+b>=84&&r+g+b<=300;
   const jeans=(r,g,b)=>g>90&&b>g+20&&r<g,red=(r,g,b)=>r>150&&g<90&&b<90;
-  function paint(pixels,width,height,clothing,kind='front',tone) {
+  // Neck, belt, shoe line, torso half-width and hat half-width in the
+  // 64x96 source art. Shop IDs and ownership stay independent of the fit.
+  const fits={
+    android:[42,64,85,13,15],arcosian:[41,61,85,10,13],dragonNamekian:[41,69,84,15,13],
+    gerudo:[42,62,84,12,13],goomba:[70,78,83,13,17],human:[42,65,85,13,15],
+    hylian:[42,64,85,12,15],kai:[42,65,85,14,16],kokiri:[45,66,84,13,16],
+    koopa:[46,73,83,14,15],majin:[44,64,84,11,11],namekian:[41,64,85,13,13],
+    pianta:[54,72,85,18,14],saiyan:[43,65,85,13,16],sheikah:[41,64,85,13,14],
+    toad:[54,73,85,12,21],zora:[44,65,84,11,13]
+  };
+  function paint(pixels,width,height,clothing,kind='front',tone,race,dir=0) {
+    const fit=fits[race],rear=kind==="rider"||kind==="back"||dir===1;
     const F=window.KalosFashion;if(!clothing||!F)return pixels;
     const parts=Object.fromEntries(Object.entries(clothing).filter(([k])=>k!=='underDress').map(([k,id])=>[k,F.item(id)]));
     const fw=kind.startsWith('world:')?(/_(?:bike|surf|ride|fish|wheelie)/.test(kind)?32:16):64,fh=kind==='back'?64:kind.startsWith('world:')?Math.min(32,height):height;
@@ -38,27 +49,57 @@
       for(let y=0;y<fh;y++)if(rows[y]>=(fw===64?3:2)){coatTop=y;break;}
       const world=kind.startsWith('world:'),back=kind==='back',h=bottom-top+1,scale=world?1:2;
       // (The body's middle: the shirt's, wherever the arms are.)
-      const cx=redN?Math.round(redX/redN):Math.round((left+right)/2);
-      const bodyTop=back&&coatTop<fh?Math.max(top,coatTop-1):Math.min(coatTop,top+Math.floor(h*(back?.51:.52)));
+      const cx=fit?Math.floor(fw/2):redN?Math.round(redX/redN):Math.round((left+right)/2);
+      let bodyTop=back&&coatTop<fh?Math.max(top,coatTop-1):Math.min(coatTop,top+Math.floor(h*(back?.51:.52)));
       // (The legs: from the first row of jeans; none in the back picture, cut off at the waist.)
       let legTop=back?bottom+1:top+Math.floor(h*.76);
       if(!back)for(let y=bodyTop;y<=bottom;y++){let n=0;for(let x=left;x<=right;x++)if(solid(x,y)&&jeans(...at(x,y)))n++;if(n>=2){legTop=y;break;}}
-      const shoeTop=back?bottom+1:Math.max(legTop+1,bottom-Math.max(1,Math.floor(h*.1)));
+      let shoeTop=back?bottom+1:Math.max(legTop+1,bottom-Math.max(1,Math.floor(h*.1)));
+      let reach=fw;
+      if(fit){
+        const [neck,belt,boots,half]=fit;
+        const offset=fh===64&&!back?(race==="goomba"?21:race==="pianta"?11:0):0;
+        const line=y=>Math.round((y-offset)*fh/(96-offset));
+        bodyTop=world?(race==="goomba"?18:15):line(neck);
+        legTop=world?(race==="goomba"?20:19):line(belt);
+        shoeTop=world?22:line(boots);
+        reach=world?Math.ceil(half/3):half;
+      }
       const legPiece=parts.dress||parts.pants,skirt=parts.dress||(/Skirt|Kilt/i.test(parts.pants?.name||'')?parts.pants:null),bare=!!legPiece&&(!!skirt||/Short/i.test(legPiece.name));
       const hem=Math.min(shoeTop-1,legTop+Math.max(1,Math.floor((shoeTop-legTop)*(skirt?.45:.3))));
       const put=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(!c||x<0||x>=fw||y<0||y>=fh||fx+x>=width||fy+y>=height)return;const i=px(fx+x,fy+y);pixels.set([...c,255],i);};
-      const lit=(c,r,g,b)=>{const lum=(r+g+b)/3;return shade(c,lum<35?.55:lum<52?.72:lum<70?.86:1);};
+      const lit=(c,r,g,b)=>{const lum=(r+g+b)/3;if(fit)return shade(c,.35+Math.min(.9,lum/187));return shade(c,lum<35?.55:lum<52?.72:lum<70?.86:1);};
       const skinColor=tone||[222,148,115];
       // The cap: the dark greys of the head; the backpack: those of the body.
       const capEnd=Math.min(bodyTop,top+Math.floor(h*(back?.34:world?.37:.2))),cap=[],pack=[];
       for(let y=top;y<(back?bottom+1:legTop);y++)for(let x=left;x<=right;x++){
-        if(!solid(x,y)||(world&&fw===32&&Math.abs(x-cx)>6))continue;const [r,g,b]=at(x,y);if(!grey(r,g,b))continue;
+        if(!solid(x,y)||(world&&fw===32&&Math.abs(x-cx)>6))continue;const [r,g,b]=at(x,y);if(fit||!grey(r,g,b))continue;
         if(y<capEnd)cap.push([x,y]);else if(y>=bodyTop)pack.push([x,y]);
       }
-      const isPack=new Set(pack.map(([x,y])=>y*fw+x));
+      if(fit){
+        const radius=world?Math.ceil(fit[4]/3):fit[4];
+        // Seat the brim on the head below a leaf tuft or antenna.
+        const drop=race==="pianta"?12:race==="majin"?5:0;
+        const end=Math.min(bodyTop-2,top+(world?2:Math.round(fh*.1))+Math.round(drop*fh/96));
+        const axis=cx+(world?0:race==="arcosian"?-8:race==="koopa"&&!rear?-6:0);
+        const start=Math.max(0,end-(world?3:Math.round(fh*.12)));
+        for(let y=start;y<=end;y++){
+          const t=(end-y)/Math.max(1,end-start);
+          const extent=Math.round(radius*Math.sqrt(1-.86*t*t));
+          for(let x=axis-extent;x<=axis+extent;x++)cap.push([x,y]);
+        }
+        // The rear view carries a full pack. Other poses show the strap.
+        const half=world?2:Math.floor(reach*.55);
+        for(let y=bodyTop+1;y<legTop;y++)for(let x=cx-reach;x<=cx+reach;x++){
+          if(solid(x,y)&&(rear?Math.abs(x-cx)<=half:Math.abs(x-(cx-half))<scale))pack.push([x,y]);
+        }
+      }
+      const isPack=new Set(fit&&!parts.bag?[]:pack.map(([x,y])=>y*fw+x));
       for(let y=bodyTop;y<=bottom;y++)for(let x=left;x<=right;x++){
         if(!solid(x,y))continue;const [r,g,b]=at(x,y),skin=r>100&&r>g*1.15&&g>b*1.15&&Math.abs(r-g)<120;
-        if(skin||r<12&&g<12&&b<12||isPack.has(y*fw+x))continue;
+        if(fit&&(y<shoeTop&&Math.abs(x-cx)>reach||r+g+b<118||
+          rear&&race==="koopa"&&y<legTop&&Math.abs(x-cx)<reach-1))continue;
+        if((!fit&&skin)||(r<12&&g<12&&b<12)||isPack.has(y*fw+x))continue;
         const a=y<legTop?(parts.dress||parts.shirt):y<shoeTop?legPiece:parts.shoes;
         if(!a)continue;
         // Keep bicycle/Surf props outside the rider's torso untouched.
@@ -73,18 +114,26 @@
       }
       // Dresses and skirts: across the legs, from the belt to the hem, a little wider as they fall.
       if(skirt&&!back&&(!world||fw===16)){
-        const reach=Math.max(4,Math.floor(h*.24));
+        const span=Math.min(reach,Math.max(4,Math.floor(h*.24)));
         for(let y=legTop;y<=hem;y++){
-          let a=fw,b=-1;for(let x=Math.max(left,cx-reach);x<=Math.min(right,cx+reach);x++)if(solid(x,y)){a=Math.min(a,x);b=Math.max(b,x);}
+          let a=fw,b=-1;for(let x=Math.max(left,cx-span);x<=Math.min(right,cx+span);x++)if(solid(x,y)){a=Math.min(a,x);b=Math.max(b,x);}
           if(b<0)continue;const flare=world?(y===hem?1:0):Math.round((y-legTop)/Math.max(1,hem-legTop));
           for(let x=a-flare;x<=b+flare;x++)put(x,y,x===a-flare||x===b+flare?shade(pattern(skirt,x-left,y-top,scale),.6):pattern(skirt,x-left,y-top,scale));
         }
       }
       // The hat: the cap itself, in the hat's colours; its kind in its trim.
-      if(parts.hat&&cap.length){
-        const a=parts.hat,c=rgb(a),xs=cap.map(v=>v[0]),ys=cap.map(v=>v[1]),cl=Math.min(...xs),cr=Math.max(...xs),ct=Math.min(...ys),cb=Math.max(...ys),hx=Math.round((cl+cr)/2);
+      if((parts.hat||fit&&parts.accessory)&&cap.length){
+        const a=parts.hat||parts.accessory,c=rgb(a),xs=cap.map(v=>v[0]),ys=cap.map(v=>v[1]),cl=Math.min(...xs),cr=Math.max(...xs),ct=Math.min(...ys),cb=Math.max(...ys),hx=Math.round((cl+cr)/2);
         const band=/Fedora|Felt|Boater|Bamboo/.test(a.name)?ct+Math.round((cb-ct)*.6):-1;
-        for(const [x,y]of cap){const [r,g,b]=at(x,y);put(x,y,y===band?shade(c,.5):lit(pattern(a,x-cl,y-ct,scale),r,g,b));}
+        if(parts.hat)for(const [x,y]of cap){
+          const [r,g,b]=at(x,y),cloth=pattern(a,x-cl,y-ct,scale);
+          const dome=1.16-.32*Math.abs(x-hx)/Math.max(1,cr-hx);
+          put(x,y,y===band||fit&&y===cb?shade(c,.5):fit?shade(cloth,dome):lit(cloth,r,g,b));
+        }
+        if(fit&&parts.hat&&!rear&&/Cap/.test(a.name)){
+          const x0=dir===2?cl-scale:cl+scale;
+          for(let x=x0;x<=cr-scale;x++)put(x,cb+1,shade(c,.76));
+        }
         // (A brimmed hat's brim: a pixel or two past the cap each side, where there's nothing of the character.)
         if(band>=0)for(let d=1;d<=scale;d++)for(const x of [cl-d,cr+d])if(!solid(x,cb))put(x,cb,shade(c,.65));
         if(/Knit/.test(a.name)&&ct>0)for(let x=-1;x<=1;x++)if(!solid(hx+x,ct-1))put(hx+x,ct-1,shade(c,1.2));
