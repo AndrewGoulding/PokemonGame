@@ -1,4 +1,14 @@
-# Red Rescue Team data still needed after Item 3
+# Red Rescue Team data still needed after Item 4
+
+## Item 4 coverage and limits
+
+Run `node tools/build-rescue-items.js ITEM_4_DIRECTORY` to rebuild the item data. The importer verifies prices, categories and descriptions for all 240 item IDs and checks the 64 dungeon restriction records against the earlier tables. It preserves the sprite IDs, action types, effect groups and raw dungeon restriction bytes. Use numeric item IDs for behavior. The exported category labels put Link Box (232) under used TMs.
+
+Kecleon Market uses all 30 general entries and 12 of the 15 listed Orb examples. Please confirm the Red Rescue Team IDs for Foe-Hold Orb, Foe-Fear Orb and All-Protect Orb, or whether to omit them. None matches a name in the 240-item table. The existing Joy Seed, TM and extra supplies menus remain available separately. The shop sells from fixed lists. Selling one item pays the supplied sell price.
+
+The archive has no per-floor spawn weights, dungeon shop lists or stock rotation algorithm. Floor pickups remain Oran Berries and Poké. For the next item export, include floor ranges, item ID weights, quantity ranges, shop spawn odds, inventory sizes, story gates, rotation rules and dungeon shop theft behavior. A few worked examples with starting and ending inventory, HP, Belly and status would help verify individual effects.
+
+The current Warp Scarf uses a 5% chance on an empty step, Blast Seed deals 45 damage, Chesto Berry grants five turns of sleeplessness and Quick Orb uses the existing six-turn speed timer. These are provisional. Trawl directly collects available pickups within bag limits. Cleanse supports recorded sticky items, but the trap that makes them sticky is still missing. Reviver Seeds turn into Plain Seeds. Held-only revival and the Item Master requirement still need IQ rules.
 
 ## AI, targeting and turn order
 
@@ -28,12 +38,10 @@ The game evaluates the documented logarithm in floating point and rounds once af
 
 ## 2. Items, hunger and IQ
 
-- Item handlers keyed by item ID, including exact HP and Belly restoration, projectile damage and range, held-item modifiers, Orb scope and duration, throwing and consumption rules. Please include the category ID definitions. For example, item 19 is a Power Band even though the supplied category summary labels its group as food.
-- Dungeon and floor item pools, weights, shop stock and placement rules. Include the Friend Bow room, key requirements and acquisition script, along with the other HM and locked-room conditions.
+- Item handlers keyed by item ID, including exact HP and Belly restoration, projectile damage and range, held-item modifiers, Orb scope and duration, throwing and consumption rules. Please confirm the category ID definitions where labels conflict with item names.
+- The Friend Bow room, key requirements and acquisition script, along with the other HM and locked-room conditions.
 - Initial and maximum Belly, drain and regeneration modifiers, fractional counters and revival behavior. The current default is 100 Belly. The normal 10-turn drain, 6-turn recovery and 1 HP per empty turn use Step 7. Slower drain, food amounts and revival refill still need verification.
 - Starting IQ, Gummi points and Belly gain by type combination and location, individual skill unlock thresholds, default toggles, effects and reset rules. Star thresholds and conflicting toggle groups are already available.
-
-The shop currently offers a selection of usable items to exercise their effects. The full 240-item catalog is imported. The available equipment, food, projectiles and Orbs cover only part of it. Shop availability, stat bonuses, Gummi gains and several healing amounts are provisional.
 
 ## 3. Recruits, Friend Areas and dialogue
 
@@ -43,7 +51,5 @@ The shop currently offers a selection of usable items to exercise their effects.
 - Dialogue text keyed to the Step 5 profiles and slots, with selection conditions. The project currently uses original placeholder lines. Diagonal sprite frames and timing would allow eight-direction facing to match the movement vectors.
 
 ## Suggested next delivery
-
-**Item 4 — Item effects and availability.** Please send the item ID and category definitions, effect formulas, consumption rules, floor drop weights, shop inventories and locked-room requirements. Keep the original numeric IDs and units. A few worked examples with before and after HP, Belly, inventory and status would help verify the handlers.
 
 **Item 5 — IQ skills and Gummis.** Please include unlock thresholds, default toggles, gain tables and any restrictions on tactics. The existing item names, prices, move profiles and tactic descriptions are already available.

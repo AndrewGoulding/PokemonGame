@@ -537,7 +537,7 @@ window.Rescue = (() => {
     let remaining=Math.max(0,hp-amount),result;
     if(!remaining){
       if(s.reviverSeeds){
-        s.reviverSeeds--;
+        s.reviverSeeds--;s.item70++;
         remaining=RescueProgress.stats(key,RescueFriends.level(s,key)).hp;
         if(leader){RescueCombat.cure(r.fx);r.belly=r.maxBelly;}
         else if(r.allyFx)delete r.allyFx[key];
@@ -572,6 +572,10 @@ window.Rescue = (() => {
       return {type:"rescue",kind:"goal",offset};
     }
     if(!kind){
+      if(origin&&RescueCombat.gear(s)===22&&Math.random()<0.05){
+        const to=RescueItems.destination(p);
+        if(to)return {type:"rescue",kind:"scarf",offset:{to,report}};
+      }
       if(report?.xp||report?.result)return {type:"rescue",kind:"ai",offset:report};
       return;
     }

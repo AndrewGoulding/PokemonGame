@@ -339,11 +339,11 @@ window.RescueCombat=(()=>{
     out.missed=!out.hits;
     return out;
   }
-  const gearIDs=[17,18,19,20,21,23,30,31,33,34,45];
-  const orbIDs=[131,135,142,161,188,201,202,221];
-  const foodIDs=[53,63,66,67,77,82,83,85,...Array.from({length:17},(_,i)=>86+i)];
+  const gearIDs=[17,18,19,20,21,22,23,30,31,33,34,45];
+  const orbIDs=[131,135,142,161,187,188,189,190,192,193,196,197,198,201,202,221];
+  const foodIDs=[53,63,66,67,69,70,75,77,82,83,85,...Array.from({length:17},(_,i)=>86+i)];
   const projectiles=[1,2,3,4,5,6,7,8];
-  const stock=[...foodIDs,...gearIDs,...orbIDs,...projectiles];
+  const stock=[...foodIDs,...gearIDs,...orbIDs,...projectiles,71,72];
   const key=id=>"item"+id;
   const gear=s=>s[key(s.gear)]&&s.bowHolder!==RescueFriends.leader(s)?s.gear:0;
   function equip(s,id){
@@ -363,6 +363,7 @@ window.RescueCombat=(()=>{
     r.fx=restore(raw?.fx);
     for(const n of r.pending||[])if(raw?.allyFx?.[n])(r.allyFx??={})[n]=restore(raw.allyFx[n]);
     if(Object.values(weather).includes(raw?.weather))r.weather=raw.weather;
+    if(Array.isArray(raw?.sticky))r.sticky=raw.sticky.filter(i=>stock.includes(i)&&i!==193);
     if(raw?.vision)r.vision=raw.vision&7;
   }
   function eat(s,id,n=RescueFriends.leader(s)){
@@ -377,6 +378,11 @@ window.RescueCombat=(()=>{
     if(r){
       const heal={53:ailments,63:["Burned"],66:["Poisoned","Badly poisoned"],67:["Paralyzed"]};
       if(heal[id]?.includes(r.fx.status))cure(r.fx);
+      if(id===75){
+        if(r.fx.status==="Sleep")cure(r.fx);
+        r.fx.sleepless=5;
+      }
+      if(id===69)inflict(unit(n,RescueFriends.level(s,n),r.hp,r.fx,gear(s)),"Sleep");
       if(id===55)r.hp=Math.min(Rescue.leaderStats(s)[0],r.hp+100);
       if(id===77){
         const dest=r.temporary||s;
@@ -392,6 +398,7 @@ window.RescueCombat=(()=>{
   function orb(s,id){
     const r=s.run;
     if(!r||!orbIDs.includes(id)||!s[key(id)]||Rescue.floorRules(r)?.orbs===false)return false;
+    if(![131,135,142,161,188,201,202,221].includes(id))return false;
     const w=weather[RescueLearnsets.moves[items[id].move][0]];
     if(w)r.weather=w;
     else r.vision=(r.vision||0)|({188:7,201:1,202:2,221:4})[id];
@@ -400,7 +407,14 @@ window.RescueCombat=(()=>{
     return true;
   }
   function throwItem(s,id,enemy,dx,dy,obstructed=false){
-    if(!s.run||!projectiles.includes(id)||!s[key(id)])return false;
+    if(!s.run||!s[key(id)])return false;
+    if(id===72){
+      if(obstructed||Math.max(Math.abs(dx),Math.abs(dy))!==1)return false;
+      s.item72--;s.run.belly=Math.min(s.run.maxBelly,s.run.belly+5);
+      enemy.hp=Math.max(0,enemy.hp-45);
+      return true;
+    }
+    if(!projectiles.includes(id))return false;
     const distance=Math.max(Math.abs(dx),Math.abs(dy)),arc=id===7||id===8;
     if(!distance||distance>10||!arc&&(obstructed||dx&&dy&&Math.abs(dx)!==Math.abs(dy)))return false;
     s[key(id)]--;

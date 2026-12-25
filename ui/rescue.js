@@ -365,7 +365,7 @@ window.RescueScreen=(()=>{
       s[to]+=s[from];s[from]=0;
       await say("Carrying "+s[key]+" "+unit+". Stored "+s[stored]+".");
     }
-    const story=RescueStory,F=RescueFriends;
+    const story=RescueStory,F=RescueFriends,I=RescueItems;
     const M=RescueMoves;
     async function pick(title,list,format=v=>v){
       if(!list.length)return;
@@ -567,7 +567,7 @@ window.RescueScreen=(()=>{
         });
         moves.push(C.allowed(r.fx,null)?"Regular attack":"Wait");
         if(s.berries&&r.hp<maxHP)moves.push("Oran Berry");
-        const supplies=[...C.foodIDs,...C.projectiles].filter(i=>s[C.key(i)]);
+        const supplies=[...C.foodIDs,...C.projectiles,72].filter(i=>s[C.key(i)]&&!r.sticky?.includes(i));
         if(supplies.length)moves.push("Items");
         const release=r.fx.charging;
         const move=release?0:await choose(foe+" Lv."+level+" HP "+opponent.hp+" "+C.statusText(opponent.fx)+"\nHP "+r.hp+"/"+maxHP+" "+(C.statusText(r.fx)||last),0,0,moves);
@@ -582,7 +582,7 @@ window.RescueScreen=(()=>{
           item=55;
         }
         if(item){
-          if(C.projectiles.includes(item)){
+          if(C.projectiles.includes(item)||item===72){
             if(!C.throwItem(s,item,opponent,offset?.dx??1,offset?.dy??0))await say("No clear shot.");
           }else C.eat(s,item);
         }
@@ -747,32 +747,22 @@ window.RescueScreen=(()=>{
         if(!s.cleared.includes(0))await say(["Follow the yellow mark to the stairs. You're the pink dot.","Step onto berries to collect them. Use START to heal or leave."]);
         return depart(0);
       case "Kecleon":{
-        const items=[["Oran Berry",C.items[55].price,"berries"],["Joy Seed",RescueBattle.joySeedPrice,"joySeeds"],
-          ["Escape Orb",RescueBattle.escapePrice,"escapeOrbs"],["Reviver Seed",RescueBattle.reviverPrice,"reviverSeeds"],
-          ["Link Box",RescueLearnsets.boxPrice,"linkBoxes"],["TMs",0,"tms"],["More items",0,"catalog"]];
-        const item=items[await choose("Kecleon: What would you like? "+s.money+"P",0,0,items.map(([label,price])=>!price?label:label+"  "+price+"P"))];
-        if(!item)return;
-        const [label,price,key]=item;
-        if(key==="catalog"){
-          const id=await pick("Choose supplies.",C.stock,i=>C.items[i].name+" "+C.items[i].price+"P");
-          if(!id)return;
-          const product=C.items[id];
-          if(s.money<product.price)return say("You need more Poké.");
-          if(await confirm("Buy "+product.name+" for "+product.price+"P?")){
-            s.money-=product.price;s[C.key(id)]++;
-          }
-          return;
-        }
-        if(key==="tms"){
-          const tm=await pick("Choose a TM.",M.machines.filter(m=>!m.hm),m=>m.name+" "+m.price+"P");
-          if(!tm)return;
-          if(s.money<tm.price)return say("You need more Poké.");
-          if(await confirm("Buy "+tm.name+" for "+tm.price+"P?")){s.money-=tm.price;s.tms.push(tm.id);}
-          return;
-        }
-        if(s.money<price)return say("Kecleon: You need "+(price-s.money)+" more Poké.");
-        if(!await confirm("Buy "+label+" for "+price+"P?"))return;
-        s.money-=price;s[key]++;return say("Kecleon: One "+label+" for you!");
+        const menus=["General stock","Joy Seed  "+C.items[74].price+"P","Orbs","TMs","More supplies","Sell"];
+        const choice=await pick("Kecleon Market   "+s.money+"P",menus);
+        if(!choice)return;
+        const sell=choice==="Sell";
+        const pool=sell?I.catalog.filter(i=>I.quantity(s,i)&&C.items[i].sell>0):
+          choice==="TMs"?I.machines:choice==="Orbs"?I.orbs:choice==="General stock"?I.general:I.extras;
+        if(!pool.length)return say("You have nothing to sell.");
+        const price=i=>sell?C.items[i].sell:C.items[i].price;
+        const id=choice===menus[1]?74:await pick(choice+"   "+s.money+"P",pool,
+          i=>I.label(i)+(sell?" x"+I.quantity(s,i):"")+"  "+price(i)+"P");
+        if(!id)return;
+        if(!sell&&s.money<price(id))return say("Kecleon: You need "+(price(id)-s.money)+" more Poké.");
+        const prompt=(sell?"Sell ":"Buy ")+I.label(id)+" for "+price(id)+"P?";
+        if(!await confirm(prompt))return;
+        if(!I.trade(s,id,sell))return say("That trade is unavailable.");
+        return say("Kecleon: Thank you! You have "+s.money+" Poké.");
       }
       case "Kangaskhan":return store("berries","stored","Oran Berries");
       case "Persian":return store("money","bank","Poké");
@@ -823,6 +813,7 @@ window.RescueScreen=(()=>{
         if(d.boss)lines.push("Boss floor. Wonder Orbs and Warp Seeds cannot be used.");
         return say(lines);
       }
+      case "scarf":return warp(offset.to);
       case "held":return warp({map:Rescue.woods,x:offset.x,y:offset.y,facing:p.location.facing});
       case "exhausted":
         s.money=Math.floor(s.money/2);
@@ -838,12 +829,23 @@ window.RescueScreen=(()=>{
             i=>i?(C.gear(s)===i?"* ":"")+C.items[i].name+" x"+s[C.key(i)]:"Other supplies");
           if(id===undefined)return;
           if(id){
+            if(r?.sticky?.includes(id))return say("This item is sticky. Use a Cleanse Orb first.");
+            if(id===71){
+              const to=I.warpSeed(p);
+              if(!to)return say("You cannot warp here.");
+              return warp(to);
+            }
+            if(id===72)return say("Use the Blast Seed from Items while facing an opponent in battle.");
             if(C.projectiles.includes(id))return say("Select Items during a battle to throw "+C.items[id].name+".");
             if(C.gearIDs.includes(id)){
               C.equip(s,id);
               return say(C.items[id].name+(C.gear(s)===id?" equipped.":" removed."));
             }
-            if(C.orbIDs.includes(id))return say(C.orb(s,id)?"Used "+C.items[id].name+".":"Orbs can only be used on non-boss dungeon floors.");
+            if(C.orbIDs.includes(id)){
+              if(!r||Rescue.floorRules(r)?.orbs===false)return say("Orbs can only be used on non-boss dungeon floors.");
+              if(!I.useOrb(p,id))return say(id===193?"None of your items are sticky.":"No suitable target in range.");
+              return say("Used "+C.items[id].name+".");
+            }
             const gummi=id>=86&&id<=102;
             const member=gummi?await pick("Give to whom?",F.party(s)):F.leader(s);
             if(!member)return;

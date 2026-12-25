@@ -452,5 +452,5 @@ window.RescueAI=(()=>{
     }
     return report;
   }
-  return {tactics,moves,passes,schedule,geometry,targets,decide,layout,restore,install,scene,walk,battle};
+  return {tactics,moves,passes,schedule,geometry,targets,decide,layout,restore,install,scene,store,walk,battle};
 })();
