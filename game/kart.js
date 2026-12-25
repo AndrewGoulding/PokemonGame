@@ -130,23 +130,34 @@ window.Kart = (() => {
     k.motion.heading=Math.round((p.angle+Math.PI/2)*65536/(2*Math.PI))&65535;
     k.angle=p.angle;
   }
-  function start(index,driver,trial,engine=1,seed=Math.floor(Math.random()*4294967296)){
+  function start(index,driver,trial,engine=1,seed=Math.floor(Math.random()*4294967296),score=[]){
     const track=course(index),raw=track.raw;
     function racer(id,slot){
       const [,x,y]=raw.grid.find(([kind])=>kind===129+slot);
       const k={id,motion:KartMotion.setup(id,engine),coins:trial?0:2+(slot>>1),boost:0,hit:0,star:0,ghost:0,
         shrink:0,item:null,uses:0,speed:0,air:0,charge:0};
       place(k,{x:x*2+1,y:y*2+1,angle:-Math.PI/2});
+      k.priority=4;
       k.line=raw.plan[slot*5];
       k.slot=track.locate(k.x,k.y,0,200);
       k.d=wrap(track.path[k.slot].d+track.length/2,track.length)-track.length/2;
       return k;
     }
     const bots=trial?[]:drivers.slice(0,8).map((_,i)=>i).filter(i=>i!==driver).slice(0,7).map(racer);
+    // 42f2e. Reassign rival priorities as the cup standings change.
+    bots.slice().sort((a,b)=>(score[b.id]||0)-(score[a.id]||0)).forEach((b,i)=>{
+      b.priority=Math.max(0,8-2*i);
+    });
     const spawn=rows=>rows.map(([kind,x,y,gate])=>({kind,x,y,gate,cool:0}));
     const r={...racer(driver,trial?0:7),track,driver,trial,bots,engine,lap:1,rank:trial?1:8,
       clock:0,frames:0,boxes:trial?[]:spawn(raw.boxes),money:trial?[]:spawn(raw.coins),
       seed:seed>>>0,hazards:spawn(raw.objects).map(h=>hazard(h,raw.codes[h.kind])),shots:[],history:[]};
+    // 59ebc. Give Broken Pier its own phase draws without advancing items.
+    let phase=r.seed;
+    for(const h of r.hazards)if((h.code>>>16)===0xa3){
+      phase=(Math.imul(phase,KART_ROM.rng[0])+KART_ROM.rng[1])>>>0;
+      h.phase=phase>>>26;
+    }
     r.safe={x:r.x,y:r.y,angle:r.angle,d:r.d,slot:r.slot};
     r.history.push(r.safe);
     if(trial){r.item=7;r.uses=3;}
@@ -222,6 +233,29 @@ window.Kart = (() => {
         angle:k.angle,target,life:kind===5?1200:300});
     }
   }
+  // 3fa30–3fbd2. Resolve an immovable object in its local frame.
+  // Halve tangential speed and enforce a minimum outward speed.
+  function solid(k,h,player){
+    if(k.hit||k.invulnerable||k.star||k.bump)return;
+    const distance=Math.hypot(k.x-h.x,k.y-h.y);
+    const nx=distance?(k.x-h.x)/distance:-Math.cos(k.angle);
+    const ny=distance?(k.y-h.y)/distance:-Math.sin(k.angle);
+    const speed=k.motion.velocity>>16;
+    const vx=speed*Math.cos(k.angle),vy=speed*Math.sin(k.angle);
+    const outward=Math.max(256,Math.trunc(-(vx*nx+vy*ny)/2));
+    const tangent=Math.trunc((vy*nx-vx*ny)/2);
+    const x=clamp(Math.trunc(nx*outward-ny*tangent),-1024,1024);
+    const y=clamp(Math.trunc(ny*outward+nx*tangent),-1024,1024);
+    k.hit=KART_ROM.contact.cool;
+    k.boost=k.dash=0;
+    if(k===player){
+      place(k,{x:k.x,y:k.y,angle:Math.atan2(y,x)});
+      k.motion.velocity=Math.trunc(Math.hypot(x,y))*65536;
+    }else{
+      k.bump=k.hit;k.pushX=x/1024;k.pushY=y/1024;
+      k.motion.velocity=0;
+    }
+  }
   function objects(r,pack){
     for(const b of [...r.money,...r.boxes]){
       if(b.cool){b.cool--;continue;}
@@ -245,8 +279,28 @@ window.Kart = (() => {
     r.shots=r.shots.filter(s=>--s.life>0);
     for(const h of r.hazards){
       moveHazard(h,r.frames);
-      if(h.hidden||h.height>16)continue;
-      for(const k of pack)if(close(k,h,h.radius??2.6))hit(k);
+      if((h.hidden&&h.type!=="plant")||h.toss!==undefined)continue;
+      for(const k of pack){
+        if(k.ghost||!close(k,h,h.radius??2.6))continue;
+        if(h.type==="plant"){
+          if(!h.hidden||k.air)continue;
+          // 57228. Contact wakes the plant, which cannot bite twice.
+          if(k.star){h.toss=32;h.hidden=false;break;}
+          h.hidden=false;h.stage=0;h.bite=KART_ROM.bite[0];hit(k);break;
+        }
+        if(h.height>16||k.air)continue;
+        if(k.star&&["penguin","walker","fish","flier"].includes(h.type)){
+          h.toss=32;break;
+        }
+        if(h.type==="fish"){
+          // 40224. Contact starts the object's jump without spinning the kart.
+          if(!h.leap)h.leap=1;
+          continue;
+        }
+        if(h.solid){solid(k,h,r);continue;}
+        if(h.type==="star"&&!h.live)continue;
+        hit(k);
+      }
     }
   }
   // AMKE 53dc4. The same local object ID can refer to completely
@@ -256,12 +310,13 @@ window.Kart = (() => {
     0x80:"crab",0x81:"thwomp",0x82:"lava",0x84:"bomb",0x86:"pool",
     0x87:"fish",0x8a:"plant",0x8d:"boo",0x8e:"mouse",0x8f:"star",
     0x92:"snowman",0x97:"spark",0x98:"block",0x9c:"penguin",
-    0xa0:"thwomp",0xa1:"thwomp",0xa2:"boulder",0xa3:"boo"
+    0xa0:"flier",0xa1:"walker",0xa2:"boulder",0xa3:"boo"
   };
   function hazard(h,code){
     const family=code>>>16,variant=code&65535;
     const type=family===12&&variant===3?"pipe":actors[family];
-    return {...h,code,type,variant,ox:h.x,oy:h.y,height:0,hidden:["lava","bomb","boulder"].includes(type)};
+    const solid=["tree","pipe","rock","post","cactus"].includes(type);
+    return {...h,code,type,variant,solid,ox:h.x,oy:h.y,height:0,hidden:["lava","bomb","boulder","plant"].includes(type)};
   }
   // 59938–59dea. Keep z in 16.16 pixels until rendering. The first
   // impact pauses the rock, the second reverses half its vertical speed.
@@ -304,10 +359,66 @@ window.Kart = (() => {
     }
     h.height=(h.z||0)/65536;
   }
+  // The moving variants (54888, 54d50, 551d0, 5563c) have nine
+  // states per leg. Initial leg and delay are independent.
+  function patrol(h){
+    const cfg=KART_ROM.patrol[h.variant];
+    if(h.phase===undefined){
+      h.phase=0;h.leg=cfg.start;h.left=Math.max(1,cfg.delay);
+    }
+    const {shake,move,rise,drop}=KART_ROM.crusher;
+    switch(h.phase){
+      case 1:case 6:case 8:
+        h.height=(h.phase===6?32:0)+shake[36-h.left]/2;break;
+      case 2:h.height=(rise+1-h.left)/2;break;
+      case 4:{
+        const dir=cfg.path[h.leg];
+        h[dir[1]]+=cfg.step*(dir[0]==="+"?1:-1);
+        break;
+      }
+      case 7:h.height=(h.left-1)*4;break;
+    }
+    if(!--h.left){
+      h.phase=(h.phase+1)%9;
+      if(!h.phase)h.leg=(h.leg+1)%cfg.path.length;
+      h.left=[16,36,rise,16,move,cfg.hold,36,drop,36][h.phase];
+    }
+  }
   function moveHazard(h,frame){
     const v=h.variant;
     if(h.type==="boulder")return boulder(h);
-    if(h.type==="crab"){
+    if(h.toss!==undefined){
+      // 58878 and 598b8. The defeated actor leaves play after its arc.
+      if(h.toss<0)return;
+      h.height=48*KART_ROM.sine[h.toss*16]/65536;
+      if(--h.toss<0)h.hidden=true;
+    }else if(h.type==="walker"){
+      // 59710, 5982c. Move for 96 frames and pause for 80 on each side.
+      const {period,turn,move}=KART_ROM.walker,t=(frame-1)%period+1;
+      h.x=h.ox+(v?-1:1)*clamp(Math.min(t,turn+move-t),0,move)/8;
+    }else if(h.type==="flier"){
+      // 59398–59670. Accelerate after each movement, reversing on
+      // a shorter first leg. The vertical phase also advances on setup.
+      const {first,leg,accel,limit}=KART_ROM.flier;
+      if(frame===1)h.vx=0;
+      else{
+        h.x+=h.vx/262144;
+        const right=frame<=first+1||Math.floor((frame-first-2)/leg)%2===1;
+        h.vx=clamp(h.vx+(right?accel:-accel),-limit*accel,limit*accel);
+      }
+      h.height=12+3*KART_ROM.sine[(frame*16)&1023]/65536;
+    }else if(h.type==="fish"&&h.leap){
+      // 5748c–574f6. Four phase steps and a held frame per pose.
+      const n=h.leap++;
+      h.height=20*KART_ROM.sine[16*(4*Math.floor(n/5)+n%5)]/65536;
+      if(n>=40)h.leap=0;
+    }else if(h.type==="plant"){
+      if(h.bite&&!--h.bite){
+        h.stage++;
+        h.bite=KART_ROM.bite[h.stage];
+        if(!h.bite)h.hidden=true;
+      }
+    }else if(h.type==="crab"){
       // 5619c / 5631c. 150 half-pixel steps, pause and return.
       const t=(frame-1)%380+1;
       h[v&1?"y":"x"]=(v&1?h.oy:h.ox)+clamp(Math.min(t,340-t),0,150)/8;
@@ -328,9 +439,10 @@ window.Kart = (() => {
       h.hidden=elapsed<0||t>=64;
       h.height=h.hidden?0:KART_ROM.sine[(63-t)*8]*48/65536;
     }else if(h.type==="thwomp"){
+      if(KART_ROM.patrol[v])return patrol(h);
       // 540a0. Rise, hold, warning, drop, impact, rest.
       const t=frame-(KART_ROM.thwomp[v]??1)-36;
-      const phase=t%204;
+      const phase=t%208;
       h.height=t<0?0:Math.max(0,Math.min(phase/2,32,(140-phase)*4));
     }else if(h.type==="mouse"){
       // 58408, 58530, 5868c. One variant hops in place.
@@ -344,8 +456,14 @@ window.Kart = (() => {
       }
     }else if(h.type==="boo"){
       // 56f82 and 59f24. Broken Pier starts at a variable phase.
-      const phase=(h.code>>>16)===0xa3?h.gate:0;
+      const phase=h.phase||0;
       h.height=8+3*KART_ROM.sine[((frame-1+phase)*16)&1023]/65536;
+    }else if(h.type==="star"){
+      // 57836, 57994, 5792c. Only the final pose enables contact.
+      const t=(frame-34)%242;
+      h.height=4;
+      h.live=t>=234;
+      h.flash=t>=226||t>=60&&t<64||t>=94&&t<98||t>=158&&t<162||t>=166&&t<170;
     }else if(h.type==="spark"){
       // 57be0. Fall along a parabola, bounce, then wait off screen.
       const t=(frame-1)%(65+41+1+KART_ROM.sparkWait[v]);
@@ -400,8 +518,8 @@ window.Kart = (() => {
       if(next===0x84||next===0x82)t.breakWall(x,y);
       if(tile>=128){recover(r);return;}
       // Reflect the heading at the contacted wall, leaving room to steer away.
-      m.heading=(t.tile(x,r.y)>=128?-m.heading:32768-m.heading)&65535;
-      m.velocity>>=1;
+      KartMotion.rebound(m,dx,dy,t.tile(x,r.y)>=128);
+      r.angle=m.heading*Math.PI/32768-Math.PI/2;
     }else{
       r.x=x;r.y=y;
       if(!r.air){
@@ -425,12 +543,86 @@ window.Kart = (() => {
     }
     r.speed=Math.hypot(dx,dy)*hz;
   }
+  // 41a10–41ffe. Compare unwrapped gates, including across the finish.
+  // Cup score and grid order approximate the original rival ordering.
+  function paceFor(r,order,i){
+    const b=order[i],front=order[i-1],back=order[i+1];
+    if(b.shrink)return 3;
+    if(b.star)return b.d<r.d?4:back&&back.gate===b.gate?0:2;
+    if(back===r){
+      if(r.star)return 2;
+      if(b.priority>6)return 1;
+    }
+    if(!front){
+      if(b.d<r.track.length)return b.priority>2?1:0;
+      const [fast,normal,slow]=KART_ROM.cpu[r.engine].lead[Math.min(2,Math.max(0,r.rank-1))];
+      return b.priority>=fast?1:b.priority>=normal?0:b.priority>=slow?2:3;
+    }
+    const gap=front.gate-b.gate;
+    if(front===r&&b.priority>3)return i===1&&gap>=KART_ROM.cpu[r.engine].chase?4:1;
+    if(b.priority>front.priority)return 1;
+    if(!back){
+      if(gap<=1)return 2;
+      const limit=KART_ROM.cpu[r.engine].last[Math.max(0,Math.floor(b.d/r.track.length)+1)];
+      const behind=order[0].gate-b.gate;
+      return behind>=limit?1:behind>=(limit>>1)?0:2;
+    }
+    if(back.priority-b.priority>=4)return 2;
+    const rear=b.gate-back.gate;
+    if(gap+(gap>>1)>=rear)return 1;
+    if(gap*2<=rear)return 3;
+    return b.priority-back.priority>1?1:0;
+  }
+  // 3e424, 3f0e8–3f42a. Resolve the two velocities along the contact
+  // normal, keeping tangential motion. Only the player gets coin mass.
+  function collide(a,b,player){
+    const cfg=KART_ROM.contact;
+    if(a.bump||b.bump||a.hit||b.hit||a.ghost||b.ghost||
+       a.air>=cfg.height||b.air>=cfg.height||!close(a,b,2.8))return;
+    if(a.star||b.star){
+      if(!a.star)hit(a);
+      if(!b.star)hit(b);
+      return;
+    }
+    if(!!a.shrink!==!!b.shrink){hit(a.shrink?a:b);return;}
+    const weight=k=>k.shrink?1:k.motion.spec.mass+(k===player?12*k.coins:0);
+    if(weight(a)<weight(b))[a,b]=[b,a];
+    const ma=weight(a),mb=weight(b),dist=Math.hypot(a.x-b.x,a.y-b.y);
+    const nx=dist?(a.x-b.x)/dist:1,ny=dist?(a.y-b.y)/dist:0;
+    const normal=k=>Math.trunc((k.motion.velocity>>16)*(nx*Math.cos(k.angle)+ny*Math.sin(k.angle)));
+    const u=normal(a),v=normal(b);
+    let x=Math.trunc(((ma-mb)*u+2*mb*v)/(ma+mb));
+    let y=Math.trunc(((mb-ma)*v+2*ma*u)/(ma+mb));
+    if(x-y<=cfg.split){
+      if(a.motion.spec.mass!==b.motion.spec.mass)y=x-cfg.split;
+      else{
+        x=y+Math.trunc((x-y)/2)+cfg.split/2;
+        y+=Math.trunc((x-y)/2)-cfg.split/2;
+      }
+    }
+    function apply(k,impulse){
+      const speed=k.motion.velocity>>16;
+      const vx=clamp(Math.trunc(speed*Math.cos(k.angle)+impulse*nx),-cfg.cap,cfg.cap);
+      const vy=clamp(Math.trunc(speed*Math.sin(k.angle)+impulse*ny),-cfg.cap,cfg.cap);
+      k.bump=cfg.cool;
+      if(k===player){
+        k.coins=Math.max(0,k.coins-1);
+        if(vx||vy)place(k,{x:k.x,y:k.y,angle:Math.atan2(vy,vx)});
+        k.motion.velocity=Math.trunc(Math.hypot(vx,vy))*65536;
+      }else{
+        // The guide owns forward progress, so keep lateral recoil separate.
+        k.motion.velocity=Math.max(0,Math.trunc(vx*Math.cos(k.angle)+vy*Math.sin(k.angle)))*65536;
+        k.pushX=impulse*nx/1024;k.pushY=impulse*ny/1024;
+      }
+    }
+    apply(a,x-u);apply(b,y-v);
+  }
   function tick(r,k){
     if(r.done)return;
     const t=r.track,pack=[r,...r.bots];
     r.clock=++r.frames/hz;
     for(const o of pack){
-      for(const timer of ["boost","dash","hit","invulnerable","ghost","star","shrink"])if(o[timer])o[timer]--;
+      for(const timer of ["boost","dash","hit","invulnerable","ghost","star","shrink","bump"])if(o[timer])o[timer]--;
     }
     if(k.use)use(r,r,pack);
     for(const o of pack){
@@ -438,8 +630,10 @@ window.Kart = (() => {
       if(o.wait)spin(r,o,pack,k.use);
     }
     drive(r,k);
+    const order=pack.slice().sort((a,b)=>b.d-a.d);
+    for(const o of order)o.gate=Math.floor(o.d/t.length)*t.gates+Math.floor(t.slotAt(o.d)/40);
     for(const b of r.bots){
-      if(b.d>=3*t.length)continue;
+      if(b.finish)continue;
       // Wait for an open straight to boost and a nearby opponent
       // for aimed shots. Don't hold a blocked item for an entire lap.
       if(b.item!==null){
@@ -454,18 +648,23 @@ window.Kart = (() => {
       }else b.hold=0;
       const line=t.lines[b.line];
       const distance=b.d*line.length/t.length;
-      const bend=Math.abs(Math.sin(line.at(distance+15).angle-b.angle));
-      const target=(b.motion.limit+KartMotion.coinBonus(b.coins))*(1-.38*bend);
-      const gas=!b.hit&&(b.motion.velocity>>16)<target;
+      const waypoint=t.raw.lines[b.line][Math.floor(line.slotAt(distance)/40)][2];
+      b.pace=paceFor(r,order,order.indexOf(b));
       const tile=t.tile(b.x,b.y);
       if(!b.air){
         if(tile===0x16)b.boost=b.dash=KART_ROM.timers.pad;
         if(tile===0x10||tile===0x12)KartMotion.launch(b,tile,t.raw.theme);
       }
-      const {dy}=KartMotion.step(b.motion,{a:gas},tile,b.coins,b.dash?"dash":b.boost||b.star,0,b.air,b.shrink);
+      const dy=KartMotion.cpuStep(b.motion,r.engine,b.id,b.pace,waypoint,b.coins,b.hit,
+        b.dash?"dash":b.boost,b.air,b.shrink,tile);
       const lap=Math.floor(b.d/t.length);
-      b.d+=Math.abs(dy)*t.length/line.length;
+      // Project speed onto the line while the CPU turns toward it.
+      const aim=line.at(distance+4);
+      b.angle=KartMotion.cpuTurn(b.motion,r.engine,b.pace,Math.atan2(aim.y-b.y,aim.x-b.x));
+      const forward=dy*Math.max(0,Math.cos(aim.angle-b.angle));
+      b.d+=forward*t.length/line.length;
       const nextLap=Math.floor(b.d/t.length);
+      if(nextLap>=3)b.finish=r.frames;
       if(nextLap>lap&&nextLap>0&&nextLap<3){
         const rank=pack.filter(o=>o.d>b.d).length;
         b.line=t.raw.plan[5*rank+nextLap];
@@ -473,21 +672,15 @@ window.Kart = (() => {
       const route=t.lines[b.line];
       const pos=route.at(b.d*route.length/t.length);
       // Ease the starting grid and line changes into the new guide.
+      b.x+=dy*Math.cos(b.angle);b.y+=dy*Math.sin(b.angle);
       const step=Math.hypot(pos.x-b.x,pos.y-b.y);
-      const fraction=step?Math.min(1,(Math.abs(dy)+.18)/step):1;
+      const fraction=step?Math.min(1,.18/step):1;
       b.x+=(pos.x-b.x)*fraction;b.y+=(pos.y-b.y)*fraction;
-      b.angle=pos.angle;
-      if(!b.ghost&&!r.ghost&&!r.air&&!b.air&&close(b,r,2.8)){
-        if(r.star)hit(b);
-        else if(b.star)hit(r);
-        else if(!r.bump){
-          r.motion.velocity=Math.trunc(r.motion.velocity*.85);
-          r.coins=Math.max(0,r.coins-1);r.bump=25;
-        }
-      }
+      if(b.bump){b.x+=b.pushX*b.bump/KART_ROM.contact.cool;b.y+=b.pushY*b.bump/KART_ROM.contact.cool;}
     }
-    if(r.bump)r.bump--;
-    objects(r,pack.filter(o=>o.d<3*t.length));
+    const active=pack.filter(o=>o.d<3*t.length);
+    for(let i=0;i<active.length;i++)for(let j=0;j<i;j++)collide(active[j],active[i],r);
+    objects(r,active);
     r.rank=1+r.bots.filter(b=>b.d>r.d).length;
     r.lap=clamp(1+Math.floor(r.d/t.length),1,3);
     r.done=r.d>=t.length*3;

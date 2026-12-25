@@ -97,5 +97,36 @@ window.KartMotion=(()=>{
     k.air=Math.max(0,k.air+k.vz);
     if(!k.air)k.vz=0;
   }
-  return {setup,step,slide,hz,coinBonus,launch,fall};
+  // AMKE 3bd68–3be34. The low two bits of each waypoint select a
+  // target in the current pace row. CPU throttle has 16 bands per driver.
+  function cpuStep(m,engine,driver,pace,waypoint,coins,hit,boost,air,shrink,tile){
+    if(hit||boost){
+      step(m,{a:!hit},tile,coins,boost,0,air,shrink);
+      return (m.velocity>>16)/1024;
+    }
+    const table=rom.cpu[engine],v=m.velocity>>16;
+    const target=table.speed[driver*20+pace*4+(waypoint&3)]*16+2*Math.min(coins,16);
+    const excess=v-target;
+    m.accel=excess>0?(m.accel&65535)+Q*rom.cpuBrake[Math.min(excess,511)>>6]:
+      table.gas[driver*16+Math.min(v>>6,15)]*4096;
+    m.velocity=Math.max(0,m.velocity+m.accel);
+    return (m.velocity>>16)/1024;
+  }
+  // 3bb4c. Aim in 1/256 turns and wrap the error as a signed halfword.
+  function cpuTurn(m,engine,pace,angle){
+    const target=Math.round((angle+Math.PI/2)*32768/Math.PI)&0xff00;
+    const delta=((target-m.heading+32768)&65535)-32768;
+    const rate=rom.cpu[engine].turn[pace*8+7]*16;
+    m.heading=(m.heading+(delta>=512?rate:delta< -512?-rate:delta))&65535;
+    return m.heading*Math.PI/32768-Math.PI/2;
+  }
+  // 3b5bc–3b694. Preserve the component along the wall on glancing hits.
+  function rebound(m,dx,dy,vertical){
+    const component=(v,axis)=>Math.trunc(v*1024*rom.wall[axis][vertical?0:2]/256);
+    const x=component(dx,0)*(vertical?-1:1),y=component(dy,1)*(vertical?1:-1);
+    if(!x&&!y){m.velocity=0;return;}
+    m.heading=Math.round(Math.atan2(x,-y)*32768/Math.PI)&65535;
+    m.velocity=Math.trunc(Math.hypot(x,y))*Q;
+  }
+  return {setup,step,cpuStep,cpuTurn,rebound,slide,hz,coinBonus,launch,fall};
 })();

@@ -115,7 +115,41 @@ for variant in range(13):
     else:
         lava.append([rom[pc],rom[pc if pc == 0x55dfc else pc+4]])
 
+# Each group of nine states has a single movement handler at index 4.
+# Decode its axis and sign, including the negative initial velocities.
+def patrol(table, legs, start, wait, velocity, hold):
+    path = []
+    for i in range(legs):
+        pc = word(table+4*(9*i+4))-0x8000000
+        axis = "y" if read(pc,1,"H")[0] & 64 else "x"
+        subtract = bool(read(pc+4,1,"H")[0] & 512)
+        path.append(("-" if subtract != (velocity[axis]<0) else "+")+axis)
+    return dict(path=path,start=start,delay=wait,step=abs(velocity["x"])/262144,hold=rom[hold])
+
+
+left = read(0x54014,1,"i")[0]
+assert left == -131072
+diagonal = dict(x=left,y=-left)
+horizontal = dict(x=read(0x54090,1,"i")[0],y=0)
+assert horizontal["x"] == -109226
 data = dict(
+    contact=dict(height=(word(0x3f4a4+4*rom[0x3f4a2])+1)//256,cool=rom[0x3f11e],
+                 split=rom[0x3f306]*4,cap=rom[0x3f3e4]*8),
+    patrol={6:patrol(0x548a8,6,0,rom[0x53fd8],diagonal,0x54ab6),
+            7:patrol(0x54d70,4,rom[0x53ffc]//9,rom[0x53ff0],diagonal,0x54f36),
+            9:patrol(0x548a8,6,rom[0x5403c]//9,rom[0x54030],dict(x=-left,y=left),0x54ab6),
+            10:patrol(0x551f0,4,rom[0x54064]//9,0,horizontal,0x553a2),
+            11:patrol(0x5565c,6,rom[0x5407c]//9,0,horizontal,0x5584c)},
+    crusher=dict(shake=[int(word(0x5499c+4*i)==0x8054a2c) for i in range(36)],
+                 rise=rom[0x54a5a]+1,move=rom[0x54a7c],drop=rom[0x54b90]),
+    bite=[rom[a]+1 for a in (0x5711c,0x5718a,0x57198,0x571a4,0x571b0)],
+    flier=dict(first=rom[0x593b2],leg=rom[0x593fc],accel=rom[0x59308]*16,limit=rom[0x59316]),
+    walker=dict(move=rom[0x59860],turn=rom[0x5983c]+1,period=word(0x598b4)+1),
+    cpu=[dict(gas=read(0xec300+328*i,128,"B"),speed=read(0xec380+328*i,160,"B"),
+              turn=read(0xec420+328*i,40,"B"),chase=rom[0xecce4+i],
+              last=read(0xeccd8+4*i,4,"B"),
+              lead=[read(0xecca8+12*i+4*j,4,"B") for j in range(3)]) for i in range(3)],
+    cpuBrake=read(0xec7b0,8),wall=[read(0xec780,4),read(0xec788,4)],
     spin=read(0xeda04,27,"I"), icons=roulette(0xecdf0),
     cpuItems=[[n-4096 if n else None for n in read(0xed0a8+256*i,64,"I")] for i in range(9)],
     reduced=[rom[0xec38f+328*i]*16 for i in range(3)],
@@ -128,7 +162,7 @@ data = dict(
     bombWait=[rom[i] for i in (0x56438,0x5642c,0x56430,0x56434)],
     sparkWait=[rom[word(0x57b78+4*i)-0x8000000+4] for i in range(6)],
     thwomp=[rom[0x54094],rom[0x53f78],rom[0x53f7c],rom[0x53f80]],
-    drivers=[dict(limit=word(0xebf58+i*4), gas=read(0xebf78+i*32,16),
+    drivers=[dict(mass=word(0xec8b4+8*(word(0xec6dc+4*i)&7)),limit=word(0xebf58+i*4), gas=read(0xebf78+i*32,16),
                   coast=read(0xebec8+i*16,8), surface=read(0xec078+i*12,6),
                   steering=[read(0xec0d8+i*32+j*8,4) for j in range(4)]) for i in range(8)],
     engine=read(0xec7c0,3), brake=read(0xebea8,8), both=read(0xebeb8,8),

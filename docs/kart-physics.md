@@ -16,6 +16,7 @@ python tools/import-kart-physics.py
 for driver in 0 1 2 3 4 5 6 7 8; do
   node tests/kart-test.js --gp --driver=$driver || exit 1
 done
+node tests/kart-test.js --cpu
 node tests/browser/kart.js
 node tests/browser/kart-drivers.js
 node tests/browser/kart-riders.js
@@ -24,6 +25,12 @@ node tests/browser/kart-riders.js
 The browser test needs Playwright and Chromium. The two generated JS
 files contain numeric tables, coordinates and run-length encoded tile
 attributes. Only the texture importer writes PNGs.
+
+The nine driver runs cover 360 Time Trials and 1,080 Grand Prix races.
+The separate `--cpu` sweep parks My Racer on the grid and requires all
+seven opponents to finish each of the 120 course and class combinations
+within 16,000 frames. This catches a stalled opponent even if the player
+would normally cross the line first.
 
 ## US file offsets
 
@@ -40,6 +47,15 @@ attributes. Only the texture importer writes PNGs.
 | 0x3a2cc, 0x3886e, 0xec38f | Boost pads and Lightning speed limits |
 | 0x43de8, 0x44248, 0x43e48, 0x43ec0, 0x43f58, 0xed0a8 | CPU item selection and nine item tables |
 | 0x44384, 0x440c4, 0xeda04, 0xecdf0 | Item roulette timing |
+| 0x3bb4c, 0x3bd68, 0xec300, 0xec7b0 | CPU turn, throttle, waypoint target speed and excess speed braking |
+| 0x41a10–0x41ffe, 0xecca8–0xecce6 | Rank, spacing and catch-up decisions |
+| 0x3b5bc, 0xec780, 0xec788 | Axis-dependent wall damping |
+| 0x3c3b0, 0x3e424, 0xec6dc, 0xec8b4 | Driver mass classes and player coin adjustment |
+| 0x3f0e8, 0x3f450, 0x3fa30 | Kart separation, height eligibility and solid object rebound |
+| 0x53fd8–0x54094, 0x54888–0x55ada | Moving Thwomp start states, routes and timing |
+| 0x570b8, 0x57228, 0x5748c | Yoshi Desert plant trigger and Cheep-Cheep Island jump |
+| 0x57836, 0x5792c, 0x57994 | Rainbow Road contact window |
+| 0x58878, 0x59398, 0x5982c, 0x59ebc | Snow Land, Castle 3 and 4 movement and Broken Pier phases |
 | 0x59938–0x59dea | Lakeside Park boulder drops and rebounds |
 | 0xebf58, 0xebf78, 0xec078, 0xec0d8, 0xec7c0 | Driver speed, throttle bands, surface limits, steering and class adjustments |
 | 0xebea8 through 0xebf48 | Brake, combined input, coasting and excess speed deceleration |
@@ -73,10 +89,20 @@ and bananas. A fixed seed can be passed as the fifth argument to
 `Kart.start` for repeatable tests.
 
 CPU drivers select a racing line at the start and reassess it at lap
-boundaries using their position. They use terrain, coins, boosts and
-ramps. Their item draws use course, engine class, racing line, driver
+boundaries using their position. Each engine class has a 328-byte CPU
+profile with 16 acceleration bands per driver, five pace rows per driver
+and five steering rows. The low two bits of the route waypoint select
+a speed within the row. Rank, gaps between karts in gates, rival order
+and power-ups affect the pace row. A finished CPU keeps its finish frame
+for cup scoring. Item draws use course, engine class, racing line, driver
 and position. The CPU waits 31 frames for an item. The player can stop
 the roulette after three icon changes.
+
+Contacts are resolved once per pair, including pairs of CPU karts.
+The response uses the velocities projected onto the line between
+the karts, mass, separation speed and a per-axis cap. Wall rebounds
+damp the two axes separately. Solid objects have a minimum outward
+speed. Star hits can send several kinds of actors off the track.
 
 The importer resolves each of the 389 placed objects through the US
 course dispatch table. Tests check coordinates, gate, packed actor code
@@ -87,12 +113,17 @@ and still use their terrain data.
 
 ### Remaining differences
 
-The browser uses its own guide for gate crossings and CPU navigation.
-CPU cornering speed, item tactics, skid activation, impact response, recovery, item release,
-projectile targeting and the timing of random calls still differ from
-the cartridge. Several actors use static contact behavior, including
-desert plants. Special Thwomp variants
-share the standard vertical cycle. Floating Boos use deterministic
-starting phases. Collision height and width are simplified. The test
-suite checks selected motion and timer values and complete races. It
-does not establish frame-by-frame equivalence.
+The browser measures gate crossings on smoothed guides. The CPU steers
+toward a point ahead on its line and uses a small position correction.
+It can cut through terrain on tight bends. Cup scores and initial grid
+order approximate rival priority. Leader pace uses the player's place
+as a proxy for race difficulty. CPU item tactics and recovery still
+differ from the cartridge.
+
+The browser approximates contact geometry, lateral recoil, low-speed
+and boosted wall impacts, spinouts and some actor damage responses.
+Star knockouts share an animation. Broken Pier uses a separate seeded
+stream for starting phases. Skid activation, projectile targeting and
+the order of random draws can also differ. Static ROM comparisons
+verify selected tables and calculations. Race completion tests do
+not establish frame-by-frame equivalence.

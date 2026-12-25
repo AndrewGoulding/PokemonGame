@@ -86,7 +86,8 @@ assert.notEqual(gp.item,null);
 const hazard=gp.hazards[0];
 hazard.x=gp.x;hazard.y=gp.y;
 Kart.tick(gp,{});
-assert(gp.hit>0);
+assert.equal(gp.hit,8);
+assert(gp.motion.velocity>0);
 const r=Kart.start(peach,8,true);
 for(let i=0;i<90;i++)Kart.tick(r,{a:true});
 Kart.tick(r,{a:true,use:true});
@@ -314,6 +315,85 @@ advance(park,60);
 assert(rock.x>rock.ox&&rock.y>rock.oy&&rock.height>0);
 console.log("CPU lines, item tables, roulette, launch vectors and falling boulders passed.");
 
+for(let cc=0;cc<3;cc++){
+  const base=0xec300+328*cc;
+  const table=KART_ROM.cpu[cc];
+  assert.deepEqual(table.gas,[...rom.subarray(base,base+128)]);
+  assert.deepEqual(table.speed,[...rom.subarray(base+128,base+288)]);
+  assert.deepEqual(table.turn,[...rom.subarray(base+288,base+328)]);
+  for(let i=0;i<8;i++){
+    const m=KartMotion.setup(i,cc);
+    assert.equal(m.spec.mass,read32(0xec8b4+8*(read32(0xec6dc+4*i)&7)));
+    KartMotion.cpuStep(m,cc,i,1,3,0);
+    assert.equal(m.velocity,rom[base+16*i]*4096);
+    m.velocity=1100*65536;m.accel=0;
+    KartMotion.cpuStep(m,cc,i,3,0,0);
+    assert.equal(m.velocity,(1100-80)*65536);
+    KartMotion.cpuTurn(m,cc,1,0);
+    assert.equal(m.heading,16*rom[base+303]);
+  }
+}
+const wall=KartMotion.setup(0,1);
+KartMotion.rebound(wall,.25,-.5,true);
+assert.equal(wall.velocity,Math.trunc(Math.hypot(128,480))*65536);
+assert(wall.heading>49152);
+const contactRace=Kart.start(peach,8,false,1,42,[0,0,9]);
+assert.equal(contactRace.bots[2].priority,8);
+const rival=contactRace.bots[0];
+rival.x=contactRace.x+1;rival.y=contactRace.y;
+const coinsBefore=contactRace.coins;
+advance(contactRace,1);
+assert.equal(contactRace.bump,8);
+assert.equal(rival.bump,8);
+assert.equal(contactRace.coins,coinsBefore-1);
+advance(contactRace,1);
+assert.equal(contactRace.coins,coinsBefore-1);
+const fortress=trial(42);
+const moving=v=>fortress.hazards.find(h=>h.code===0x810000+v);
+const walker=fortress.hazards.find(h=>h.code===0xa10001);
+advance(fortress,96);
+assert.equal(walker.x,walker.ox-12);
+advance(fortress,100);
+assert.equal(moving(6).x,moving(6).ox-24);
+assert.equal(moving(7).y,moving(7).oy+12);
+assert.equal(moving(9).y,moving(9).oy);
+advance(fortress,156);
+assert.equal(walker.x,walker.ox);
+assert(moving(10).x<moving(10).ox&&moving(11).x>moving(11).ox);
+const fort3=trial(35),flier=fort3.hazards.find(h=>h.type==="flier");
+advance(fort3,65);
+assert.equal(flier.x,flier.ox+(64-8.5)/8);
+const desert=trial(30),plant=desert.hazards.find(h=>h.type==="plant");
+assert(plant.hidden);
+plant.x=desert.x;plant.y=desert.y;
+advance(desert,1);
+assert(desert.hit&&!plant.hidden);
+plant.x=plant.ox;
+advance(desert,24);
+assert(plant.hidden);
+const ice=trial(36),penguin=ice.hazards.find(h=>h.type==="penguin");
+ice.star=50;penguin.x=ice.x;penguin.y=ice.y;
+advance(ice,18);
+assert.equal(penguin.height,24);
+advance(ice,16);
+assert(penguin.hidden&&!ice.hit);
+const coast=trial(33),fish=coast.hazards.find(h=>h.type==="fish");
+fish.x=coast.x;fish.y=coast.y;
+advance(coast,11);
+assert(fish.height>0&&!coast.hit);
+const lights=trial(39),star=lights.hazards.find(h=>h.type==="star");
+advance(lights,267);
+assert(!star.live);
+advance(lights,1);
+assert(star.live);
+advance(lights,8);
+assert(!star.live);
+const pier=seed=>Kart.start(Kart.routes.findIndex(t=>+t[1]===41),driver,true,1,seed)
+  .hazards.filter(h=>h.type==="boo").map(h=>h.phase);
+assert.deepEqual(pier(123),pier(123));
+assert.notDeepEqual(pier(123),pier(789));
+console.log("CPU profiles, two-kart impacts, walls, patrols, plants and Star collisions passed.");
+
 // Optional longer pass. Replay the same item draws on every run.
 if(process.argv.includes("--gp")){
   const random=Math.random;
@@ -324,9 +404,24 @@ if(process.argv.includes("--gp")){
       for(let i=0;i<40;i++){
         const race=Kart.start(i,driver,false,cc);
         drive(race);
+        for(const b of race.bots){
+          assert(Number.isFinite(b.x+b.y+b.angle+b.d+b.motion.velocity));
+          assert(b.d>0,race.track.name+" CPU "+b.id);
+        }
         assert(race.done,race.track.name+" class "+cc);
       }
     }
   }finally{Math.random=random;}
   console.log(Kart.drivers[driver][0]+" completed all 120 GP course and engine class combinations.");
+}
+
+
+// Exercise every CPU through the finish, even when the player stays on the grid.
+if(process.argv.includes("--cpu")){
+  for(let cc=0;cc<3;cc++)for(let i=0;i<40;i++){
+    const race=Kart.start(i,driver,false,cc,923);
+    while(race.frames<16000&&!race.bots.every(b=>b.finish))Kart.tick(race,{});
+    for(const bot of race.bots)assert(bot.finish,race.track.name+" class "+cc+" CPU "+bot.id);
+  }
+  console.log("All 840 CPU finishes passed.");
 }

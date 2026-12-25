@@ -131,6 +131,27 @@ window.KartScreen = (() => {
         rect(g,-10,-3,20,3,"#281c3444");
       }
       g.translate(0,-Math.round(b.height));
+      if(type==="star"){
+        const color=b.live?"#ff5830":b.flash?white:"#ffdc38";
+        for(const x of [-1,1]){
+          rect(g,x*6-2,-18,5,15,color);
+          rect(g,x*9-2,-15,4,5,color);
+        }
+        rect(g,-4,-23,8,18,color);rect(g,-9,-16,18,9,color);
+        for(const x of [-4,2])rect(g,x,-14,2,6,ink);
+        return;
+      }
+      if(type==="plant"){
+        const size=[3,7,16,12,5][b.stage]||6;
+        rect(g,-3,-size,6,size,"#208943");
+        rect(g,-9,-size-8,18,10,ink);rect(g,-8,-size-7,16,8,"#ee3830");
+        for(const x of [-6,2])rect(g,x,-size-6,3,3,white);
+        rect(g,-7,-size,14,2,white);return;
+      }
+      if(type==="flier"||type==="fish"){
+        const flap=b.leap?Math.floor(b.leap/5)%2:b.vx>0;
+        for(const x of [-15,8])rect(g,x,flap?-16:-10,7,5,white);
+      }
       if(type==="boulder"){
         const hot=b.stage==="impact";
         rect(g,-7,-17,14,17,ink);rect(g,-10,-14,20,11,ink);
@@ -152,7 +173,7 @@ window.KartScreen = (() => {
         rect(g,-7,-16,14,16,"#137032");rect(g,-9,-19,18,6,"#31bf45");
         rect(g,-5,-13,3,13,"#70de45");return;
       }
-      const color=({lava:"#ff610c",fish:"#ff6352",plant:"#c42337",
+      const color=({flier:"#5a61cc",walker:"#4cbd56",lava:"#ff610c",fish:"#ff6352",plant:"#c42337",
         star:"#ffd539",penguin:"#365abb",pool:"#57beed",tent:"#c56b34",thwomp:"#90849e",snowman:white,boo:white,crab:"#f34432",mouse:"#5e5c9b",
         spark:"#ffdf28",cactus:"#24a540",block:"#e75127"})[type]||"#95604f";
       if(type==="crab")for(const x of [-14,9])rect(g,x,-15,6,7,color);
@@ -227,7 +248,7 @@ window.KartScreen = (() => {
         });
       }
       for(const b of r.bots){
-        if(wrap(b.d-r.d+8,t.length)>97)continue;
+        if(b.finish||wrap(b.d-r.d+8,t.length)>97)continue;
         project(b,()=>{
           effects(b);
           const route=t.lines[b.line],ahead=route.at(b.d*route.length/t.length+10);
@@ -397,7 +418,7 @@ window.KartScreen = (() => {
     const score=drivers.map(()=>0);
     for(const i of trial?[indices[pick]]:indices){
       Screen.say("");Screen.clearMenu();
-      const r=Kart.start(i,driver,trial,engine);
+      const r=Kart.start(i,driver,trial,engine,undefined,score);
       let textures;
       try{textures=await texture(r.track);}
       catch(error){
@@ -410,7 +431,7 @@ window.KartScreen = (() => {
         if(won)flags["kartTime"+i]=r.clock;
         return say([r.track.name+"  "+time(r.clock),won?"New Time Trial record!":"Best: "+record(i)]);
       }
-      const order=[...r.bots,{id:driver,d:r.d}].sort((a,b)=>b.d-a.d);
+      const order=[...r.bots,{id:driver,d:r.d}].sort((a,b)=>(a.finish??Infinity)-(b.finish??Infinity)||b.d-a.d);
       order.forEach(({id},place)=>score[id]+=Kart.points[place]);
       const podium=order.map(b=>b.id).sort((a,b)=>score[b]-score[a]);
       await say([r.track.name+" • Place "+r.rank+"/8\n"+time(r.clock),
