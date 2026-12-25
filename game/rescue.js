@@ -270,7 +270,7 @@ window.Rescue = (() => {
     }
     return pool.at(-1);
   }
-  function generate(seed,depth,zone=0,run={modern:true,mapparam:2,sharedRng:true},generator={}){
+  function generate(seed,depth,zone=0,run={modern:true,mapparam:2,sharedRng:true,romLayout:RescueLayout.available},generator={}){
     const [theme,pool,bosses=[],guest]=zones[zone].floors[depth-1];
     const enemies=zone===27&&!run.musicBox?pools[pool]?.filter(([id])=>species[id][0]!=="Mew"):pools[pool];
     const scripted=run.revisit&&[2,3,29,42].includes(zone);
@@ -290,6 +290,10 @@ window.Rescue = (() => {
     const tiles=Array(width*height).fill(0), cells=[], rooms=[];
     const params=[1,2].includes(run.mapparam)&&RescueFloor.params(zone,depth);
     const procedural=params&&zone!==21&&!params.fixed_room_id&&!guards.length;
+    if(params&&shared&&run.romLayout&&RescueLayout.available){
+      const result=RescueLayout.floor(generator,params,zone,depth,enemies,{theme,guards,target});
+      if(result)return result;
+    }
     const cols=procedural?Math.min(5,Math.max(3,Math.ceil(Math.sqrt(params.room_density*1.6)))):3+rand(3);
     const rows=procedural?Math.max(2,Math.ceil(params.room_density/cols)):2+rand(2);
     const roomChance=procedural?100*params.room_density/(cols*rows):78;
@@ -468,6 +472,7 @@ window.Rescue = (() => {
     RescueFriends.load(s,raw);
     if(!arguments.length)RescueFriends.initialize(s);
     if(s.run){
+      if(r.romLayout===true)s.run.romLayout=true;
       if(r.sharedRng===true)s.run.sharedRng=true;
       if(Number.isInteger(r.floorOffset)&&r.floorOffset>0&&r.floorOffset<1000)s.run.floorOffset=r.floorOffset;
       const rng=r.rng??r.guardSeed;
@@ -510,7 +515,7 @@ window.Rescue = (() => {
   }
   function begin(s,zone=0){
     if(s.run)endRun(s);
-    s.run={zone,modern:true,sharedRng:true,mapparam:2,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,taken:[]};
+    s.run={zone,modern:true,sharedRng:true,...(RescueLayout.available?{romLayout:true}:{}),mapparam:2,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,taken:[]};
     delete s.movePP;
     restrictions(s);
     const [hp,,,pp]=leaderStats(s);
@@ -538,6 +543,7 @@ window.Rescue = (() => {
       return null;
     }
     for(const key of ["revealed","spent","basket","ambush","thief","openRoom"])delete r[key];
+    if(RescueLayout.available)r.romLayout=true;
     r.modern=true;r.mapparam=2;delete r.guardTurn;delete r.guardChecked;delete r.rng;r.sharedRng=true;delete r.drops;
     r.taken=[];r.turns=0;delete r.board;delete r.phase;delete r.dug;
     delete r.weather;delete r.vision;delete r.allyFx;

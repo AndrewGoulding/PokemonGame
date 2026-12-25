@@ -53,7 +53,9 @@ for(let seed=1;seed<600;seed+=2)for(let depth=1;depth<=3;depth++){
   const reachable=reach(f.start,56,f.tiles);
   assert(reachable.has(f.goal));
   assert.equal(reachable.size,f.tiles.filter(t=>t===1||t===2).length);
-  assert.notEqual(f.start,f.goal);
+  // SpawnNonEnemies excludes objects, but permits starting on the stairs.
+  if(f.layout!=="b24e")assert.notEqual(f.start,f.goal);
+  else assert.equal(f.tiles[f.start],1);
   for(const k of Object.keys(f.objects)){
     assert(reachable.has(+k)&&+k!==f.start&&+k!==f.goal);
   }

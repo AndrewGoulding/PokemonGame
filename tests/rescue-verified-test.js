@@ -28,16 +28,25 @@ assert.equal(E.rollItem(0,()=>0),0);
 assert.equal(E.rollItem(1,()=>0,true),55);
 assert.equal(E.rollItem(1,()=>4000,true),82);
 for(let i=0;i<30;i++){
-  assert(R.generate(i,29,26).house);
+  const monster=R.generate(i,29,26);
+  assert.equal(!!monster.house,monster.layout!=="b24e"||![24,25,28,29].includes(i));
   const f=R.generate(i,1,1);
   assert(!f.shop&&!f.house);
-  assert.deepEqual(Object.values(f.traps),[18,18,18]);
+  const traps=Object.values(f.traps);
+  if(f.layout==="b24e")assert(traps.length>=1&&traps.length<=2&&traps.every(t=>t===18));
+  else assert.deepEqual(traps,[18,18,18]);
   assert.equal(f.params.music_id,2);
 }
 const s=R.load(),stock=I.market(s);
 R.begin(s,0);
-assert.deepEqual(Object.values(R.floor.loot),[0,0]);
-assert.equal(R.floor.spawns.length,4);
+if(R.floor.layout==="b24e"){
+  const loot=Object.values(R.floor.loot);
+  assert(loot.length>=1&&loot.length<=3&&loot.every(id=>id===0));
+  assert([2,3].includes(R.floor.spawns.length));
+}else{
+  assert.deepEqual(Object.values(R.floor.loot),[0,0]);
+  assert.equal(R.floor.spawns.length,4);
+}
 const key=+Object.keys(R.floor.loot)[0];
 assert(E.collect(s,R.floor,key));
 R.install(reload(s).run);

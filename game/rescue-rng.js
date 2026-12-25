@@ -14,8 +14,15 @@ window.RescueRng=(()=>{
     r.rng=next(r.rng??((r.seed|1)>>>0));
     return r.rng>>>16;
   }
-  const int=(r,n)=>(Math.imul(word(r),n)>>>16);
+  function int(r,n){
+    if(r.trace)r.trace.push([n,r.rng]);
+    return Math.imul(word(r),n)>>>16;
+  }
   const range=(r,a,b)=>a===b?a:Math.min(a,b)+int(r,Math.abs(a-b));
-  const stream=r=>()=>word(r)/65536;
+  function stream(r){
+    const draw=()=>word(r)/65536;
+    draw.int=n=>int(r,n);
+    return draw;
+  }
   return {floorSeed,word,int,range,stream};
 })();

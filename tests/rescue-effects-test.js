@@ -26,7 +26,7 @@ assert(D.moves.every(m=>Number.isInteger(m.target)&&Number.isInteger(m.range)&&N
   assert.equal(hit(a,b,"Double Kick").hits,2);
   assert.equal(hit(a,b,"Fury Swipes").hits,4);
   assert.equal(hit(a,b,"Rollout").hits,5);
-  const rolls=[0.4,0.4,0.4,0.99];
+  const rolls=[...Array(9).fill(0.4),0.99];
   assert.equal(C.hit(a,b,"Double Kick",{},()=>rolls.shift()).hits,1);
   assert(hit(a,b,"Dig").charging);
   assert(hit(b,a,"Tackle").missed);

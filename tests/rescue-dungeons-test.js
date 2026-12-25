@@ -74,6 +74,8 @@ state.moves.Bulbasaur=["Tackle","Vine Whip"];
 Rescue.begin(state,23);
 state.run.depth=99;
 p.location=Rescue.install(state.run);
+// Scripted boss rooms have no loose berries. Place one to exercise save removal.
+if(Rescue.floor.layout==="b24e")Rescue.floor.objects[Rescue.floor.start]="Berry";
 const berry=Number(Object.keys(Rescue.floor.objects).find(k=>Rescue.floor.objects[k]==="Berry"));
 p.location.x=berry%56;p.location.y=Math.floor(berry/56);
 assert.equal(Rescue.step(p).kind,"Berry");

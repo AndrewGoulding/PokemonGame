@@ -26,7 +26,15 @@ Floor layout, loot, encounters, combat, AI, trap activation rolls, warp destinat
 
 Kecleon uses the room boundary plus one tile for sight, checks both paths at distance two in corridors, follows up to four previous positions and remembers a room exit. On a blocked approach it tries +45° and then −45°. At corridor junctions it avoids reversing. Natural exits are inferred from terrain and ordered by column as in `0x4EB48`. Spawn initialization chooses an objective before the sleep check.
 
-Run `node tests/rescue-rng-test.js` to replay vectors from the B24E ROM. The 1,176 direction and RNG comparisons use the Thumb routines at `0x7B920` and `0x7B2D8` with synthetic room IDs, movement masks, junctions and action recording. The tests cover ordinary pursuit, roaming, random movement and the ten-draw retry at a single exit. They do not emulate a complete dungeon. Generation, attack selection, special statuses and normal enemy spawning can consume different draws from the cartridge. A full playthrough with the same initial seed can therefore diverge.
+Run `node tests/rescue-rng-test.js` to replay vectors from the B24E ROM. The 1,176 direction and RNG comparisons use the Thumb routines at `0x7B920` and `0x7B2D8` with synthetic room IDs, movement masks, junctions and action recording. The tests cover ordinary pursuit, roaming, random movement and the ten-draw retry at a single exit. They do not emulate a complete dungeon. Attack selection, special statuses and normal enemy spawning can consume different draws from the cartridge. A full playthrough with the same initial seed can therefore diverge.
+
+### Local B24E layout module and combat traces
+
+Run `node tools/build-rescue-floor-core.js /path/to/B24E.gba` to create the local `data/rescue-floor-core.js` file. The builder validates the dump hash before extracting the layout routine and tables. Keep this file installed when loading saves created with it. Without it the game uses the earlier generator, which can put walls, enemies and items in different locations.
+
+The bounded Thumb runner starts at `0x4AFAC`. It handles retries, shuffles, fixed layouts, shops, terrain and spawn flags. The test harness supplies synthetic dungeon memory and replaces archive and entity callbacks. Run `RESCUE_FULL_TRACE=1 node tests/rescue-rom-trace-test.js` to compare all 1,764 layout records at seed 1 against the Unicorn reference. The comparison includes ordered draw bounds and incoming RNG states, ending RNG state, tile bytes, start, stairs and shopkeeper. The later conversion of flags into live enemies, items and traps is outside this comparison.
+
+Combat fixtures exercise the two accuracy checks around damage calculation, including the power, critical and variance draws. The reference cases use neutral stages and optional armor. Additional tests check draw counts for fixed damage, support and multi-hit moves. Special move effects, ability interactions and full turn sequences still need comparison.
 
 ### Pokémon Square
 
@@ -36,7 +44,7 @@ The game saves a shop seed, tier and sold-slot mask. Ending an expedition refres
 
 ## Other remaining work
 
-1. **Floor generation and shops.** Structure and weather definitions, fixed-room layouts, density calculations, and dungeon shop sizes still need verification. For traps, remaining gaps include forced movement, ally equipment, status durations and Grimy Trap quantities.
+1. **Floor generation and shops.** Weather, fixed-room events, enemy initialization and the contents of dungeon shops still need end-to-end verification. For traps, remaining gaps include forced movement, ally equipment, status durations and Grimy Trap quantities.
 
 ## ROM research pack
 

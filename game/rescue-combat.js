@@ -264,13 +264,21 @@ window.RescueCombat=(()=>{
     if(b.hp&&has(b,"Color Change")&&move.type!=="None")b.types=[b.fx.color=move.type];
     if(b.hp&&has(b,"Trace")&&a.abilities.length)b.abilities=[b.fx.trace=a.abilities[0]];
     if(has(b,"Rough Skin"))a.hp=Math.max(0,a.hp-Math.max(1,Math.floor(a.max/8)));
-    if(has(b,"Shadow Tag")||has(b,"Magnet Pull")&&a.types.includes("Steel")||
-       has(b,"Arena Trap")&&!a.types.includes("Flying")&&!has(a,"Levitate"))a.fx.bound=4;
-    for(const [ability,status] of [["Static","Paralyzed"],["Flame Body","Burned"],["Poison Point","Poisoned"],
-      ["Cute Charm","Infatuated"],["Stench","Terrified"]]){
-      if(has(b,ability)&&random()<0.3)inflict(a,status,b);
-    }
-    if(has(b,"Effect Spore")&&random()<0.3)inflict(a,["Poisoned","Paralyzed","Sleep"][Math.floor(random()*3)],b);
+  }
+  // The defender's contact hooks run before the move's secondary effect.
+  function contact(a,b,physical,roll,position){
+    const dx=position?.dx??(a.x-b.x),dy=position?.dy??(a.y-b.y);
+    if(a===b||!a.hp||!b.hp||Math.max(Math.abs(dx),Math.abs(dy))>1)return;
+    const active=ability=>has(b,ability)&&roll(100)<12;
+    if(!a.types.includes("Flying")&&!has(a,"Levitate")&&active("Arena Trap"))a.fx.bound=4;
+    if(active("Shadow Tag"))a.fx.bound=4;
+    if(a.types.includes("Steel")&&active("Magnet Pull"))a.fx.bound=4;
+    if(physical&&active("Static"))inflict(a,"Paralyzed",b);
+    if(active("Poison Point"))inflict(a,"Poisoned",b);
+    if(physical&&active("Effect Spore"))inflict(a,["Poisoned","Paralyzed","Sleep"][roll(3)],b);
+    if(active("Flame Body"))inflict(a,"Burned",b);
+    if(physical&&active("Cute Charm"))inflict(a,"Infatuated",b);
+    if(active("Stench"))inflict(a,"Terrified",b);
   }
   function hit(a,b,name,field={},random=RescueRng.stream(field),position){
     const regular=!name,move=moves.get(name||"attack");
@@ -300,26 +308,47 @@ window.RescueCombat=(()=>{
     if(a.fx.sure)delete a.fx.sure;
     const accuracy=move.accuracy*(b.skills?.includes(5)?0.9:1)*stage(a,"accuracy")/stage(b,"evasion")*(has(a,"Compoundeyes")?1.3:1)*
       (has(a,"Hustle")&&!special?0.8:1)*(has(b,"Sand Veil")&&climate==="sand"?0.8:1)*(a.fx.whiff?0.1:1);
-    if(!sure&&move.first<100&&random()*100>=move.first)return {...out,missed:true};
+    const roll=random.int??(n=>Math.floor(random()*n));
+    const fixed=ohko.includes(name)||["Seismic Toss","Night Shade","Sonicboom","Dragon Rage","Super Fang"].includes(name);
     const critBoost=a.skills?.includes(1)&&effectiveness(type,b.types)>1?2:1;
-    const repetitions=move.strikes||(/two to five/i.test(move.description)?2+Math.floor(random()*4):1);
-    const [lo,hi]=mod.random_variance_range;
+    const repetitions=move.strikes||(/two to five/i.test(move.description)?2+roll(4):1);
+    const stopOnMiss=["Rollout","Ice Ball","Triple Kick"].includes(name);
+    if(b.fx.protect&&a!==b)return out;
     for(let i=0;i<repetitions&&a.hp&&b.hp;i++){
-      if(!sure&&random()*100>=accuracy){
-        if(["Rollout","Ice Ball","Triple Kick"].includes(name))break;
+      // AccuracyCalc draws even on a guaranteed hit (0x56b58).
+      const first=roll(100);
+      if(!sure&&first>=move.first){
+        if(stopOnMiss)break;
         continue;
       }
       const effect=support(a,b,name,field);
       if(effect!==undefined)return {...out,affected:effect};
+      let critical=false,amount=0;
+      if(!fixed){
+        if(regular&&has(b,"Wonder Guard"))amount=1;
+        else{
+          // CalcDamage draws for power regardless of ability. Armor bypasses
+          // the critical draw, but zero critical odds still consume it.
+          const power=roll(100);
+          const boost=!special&&(has(a,"Pure Power")||has(a,"Huge Power"))&&power<33;
+          const odds=a.fx.focus?999:a.side||regular?0:move.crit*critBoost;
+          critical=!has(b,"Shell Armor")&&!has(b,"Battle Armor")&&roll(100)<odds;
+          const variance=(0xe000+roll(0x4000))/65536;
+          amount=damage(a,b,boost?{...move,powerBoost:true}:move,critical,climate,variance);
+        }
+        // TryHitTarget runs the second check after calculating damage.
+        const second=roll(100);
+        if(!sure&&second>=accuracy){
+          if(stopOnMiss)break;
+          continue;
+        }
+      }
       if(type==="Fire"&&has(b,"Flash Fire")){b.fx.flash=99;return out;}
-      if(b.fx.protect||type==="Ground"&&has(b,"Levitate")||has(b,"Wonder Guard")&&effectiveness(type,b.types)<=1)return out;
+      if(type==="Ground"&&has(b,"Levitate")||!regular&&has(b,"Wonder Guard")&&effectiveness(type,b.types)<=1)return out;
       if(type==="Water"&&has(b,"Water Absorb")||type==="Electric"&&has(b,"Volt Absorb")){
         b.hp=Math.min(b.max,b.hp+Math.ceil(b.max/4));return out;
       }
       if(ohko.includes(name)&&(has(b,"Sturdy")||name==="Fissure"&&b.types.includes("Flying")))return out;
-      const critical=!regular&&!has(b,"Shell Armor")&&!has(b,"Battle Armor")&&random()*100<move.crit*critBoost*(a.fx.focus?2:1);
-      const boost=!special&&(has(a,"Pure Power")||has(a,"Huge Power"))&&random()<1/3;
-      let amount=damage(a,b,boost?{...move,powerBoost:true}:move,critical,climate,lo+random()*(hi-lo));
       if(["Rollout","Ice Ball","Triple Kick"].includes(name))amount*=i+1;
       if(name==="Spit Up"){amount*=a.fx.stockpile;delete a.fx.stockpile;}
       if(ohko.includes(name))amount=b.hp;
@@ -337,6 +366,7 @@ window.RescueCombat=(()=>{
         a.hp=Math.max(0,a.hp-Math.ceil(dealt/4));
       if(special?b.fx.mirror:b.fx.counter)a.hp=Math.max(0,a.hp-Math.ceil(dealt*(special?1:0.5)));
       if(!b.hp&&b.fx.destiny)a.hp=0;
+      contact(a,b,!special,roll,position);
       afterHit(a,b,name,move,random);
     }
     if(out.hits&&["Outrage","Petal Dance"].includes(name))inflict(a,"Confused");

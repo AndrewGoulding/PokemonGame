@@ -29,6 +29,7 @@ function loadHeadless() {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   for (const [, src] of html.matchAll(/<script src="([^"]+)"><\/script>/g)) {
     if (src.startsWith("ui/")) continue;
+    if(src==="data/rescue-floor-core.js"&&!fs.existsSync(path.join(root,src)))continue;
     vm.runInThisContext(fs.readFileSync(path.join(root, src), "utf8"), { filename: src });
   }
 }
