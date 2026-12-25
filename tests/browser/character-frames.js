@@ -56,13 +56,14 @@ const root=path.resolve(__dirname,"../..");
     await page.evaluate(async()=>{
       const path="assets/sprites/trainers/back/player_character.png";
       for(const race of Object.keys(REALM_RACES)){
-        const reference=new Image();
-        reference.src=CHARACTER_SOURCES["assets/characters/throws/"+race+".png"];
-        await reference.decode();
-        const strip=document.createElement("canvas");
-        strip.width=64;strip.height=320;
-        strip.getContext("2d").drawImage(reference,0,0);
         for(const body of ["male","female"]){
+          const source=race==="human"?"human-"+body:race;
+          const reference=new Image();
+          reference.src=CHARACTER_SOURCES["assets/characters/throws/"+source+".png"];
+          await reference.decode();
+          const strip=document.createElement("canvas");
+          strip.width=64;strip.height=320;
+          strip.getContext("2d").drawImage(reference,0,0);
           const p={look:"custom",race,body};
           if(await CharacterStyle.url(path,p)!==strip.toDataURL())
             throw Error(race+" "+body+" does not use the supplied battle strip");

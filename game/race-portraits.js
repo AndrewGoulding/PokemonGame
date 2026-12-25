@@ -2,8 +2,9 @@
 window.RacePortraits=(()=>{
   "use strict";
   const images=new Map(),pending=[];
-  if(typeof Image!=="undefined")for(const race of Object.keys(REALM_RACES)){
+  if(typeof Image!=="undefined")for(const race of [...Object.keys(REALM_RACES),"human-male","human-female"]){
     for(const [view,folder] of [[64,"portraits_64x64"],[96,"portraits_64x96"],["field","directions"],["throw","throws"]]){
+      if(race.startsWith("human-")&&view!=="throw")continue;
       const path="assets/characters/"+folder+"/"+race+".png";
       const image=new Image();
       image.src=window.CHARACTER_SOURCES?.[path]||path;
@@ -119,6 +120,48 @@ window.RacePortraits=(()=>{
       d[i+j]+=(target-d[i+j])*weight;
     }
   }
+  // [head centre, shirt centre, collar, waistband, end of shorts, shoe line].
+  // Hand and head positions move independently during the wind-up.
+  const humanPoses={
+    male:[[28,29,25,39,48,55],[30,31,25,40,47,55],[29,27,25,40,48,54],
+      [30,28,26,40,48,54],[29,29,26,40,48,55]],
+    female:[[28,29,25,38,44,55],[31,31,25,38,44,55],[29,28,25,38,45,54],
+      [30,28,26,38,45,54],[29,29,26,38,45,55]]
+  };
+  function humanStrip(frame,body,hair,skin,coat,clothing){
+    const poses=humanPoses[body],female=body==="female",d=frame.data;
+    // Classify the untinted pixels once. A dyed sleeve and an exposed arm
+    // can have the same colour after the salon and wardrobe are applied.
+    const fabric=new Uint8Array(d.length/4);
+    for(let i=0;i<d.length;i+=4){
+      if(!d[i+3])continue;
+      const pixel=i/4,x=pixel%64,y=Math.floor(pixel/64)%64,f=Math.floor(pixel/4096);
+      const [head,cx,neck,belt,hem,shoe]=poses[f];
+      const r=d[i],g=d[i+1],b=d[i+2],l=(r+2*g+b)/4;
+      // Protect the ball without masking the fingers wrapped around it.
+      if(f===0&&x>=39&&x<=41&&y<=27)continue;
+      if(f===1&&(female?x>=42&&x<=44&&y<=20:x>=40&&x<=42&&y<=18))continue;
+      const warm=r-g>17;
+      const inHair=y<neck+(female?4:0)&&x<=head+6&&x>=head-(female?10:6)
+        && (female?warm&&r<203&&g<145:l<118&&!warm);
+      if(inHair){
+        if(hair)shade(d,i,hair,l,female?117:77);
+        continue;
+      }
+      if(y<neck&&Math.abs(x-head)<8&&!warm)continue;
+      if(y>=shoe&&!warm){
+        fabric[pixel]=3;
+      }else if(y>=belt&&(!warm||y>=hem)){
+        fabric[pixel]=2;
+      }else if(y>=neck&&y<belt&&!warm&&Math.abs(x-cx)<=10){
+        fabric[pixel]=1;
+        if(coat)shade(d,i,coat,l,202);
+      }
+      if(warm&&skin)shade(d,i,skin,l,196,true);
+    }
+    if(clothing&&window.KalosFashionArt)
+      KalosFashionArt.paint(d,64,320,clothing,"back",skin,"human",0,{poses,fabric});
+  }
   const cache=new Map();
   function portrait(p,height,canvas,field=false,dir=0){
     const race=p.race||"human",a=CharacterStyle.appearance(p);
@@ -128,14 +171,20 @@ window.RacePortraits=(()=>{
     const coat=window.KalosActivities?.outfits?.[a.outfit]?.rgb;
     const tint=hair||skin||eyes||coat;
     const battle=height===320;
-    const img=images.get(race+(battle?"throw":dir?"field":height));
+    const human=battle&&race==="human"&&humanPoses[p.body];
+    const source=human?"human-"+p.body:race;
+    const img=images.get(source+(battle?"throw":dir?"field":height));
     if(!img)return null;
-    const key=JSON.stringify([race,height,dir,a,field&&!!a.clothing]);
+    const key=JSON.stringify([source,height,dir,a,field&&!!a.clothing]);
     if(cache.has(key))return cache.get(key);
     const c=canvas(64,height),g=c.getContext("2d");
     const offset=dir===2?64:0;
     g.drawImage(img,-offset,0);
-    if(tint){
+    if(human){
+      const frame=g.getImageData(0,0,64,height);
+      humanStrip(frame,p.body,hair,skin,coat,a.clothing);
+      g.putImageData(frame,0,0);
+    }else if(tint){
       const frame=g.getImageData(0,0,64,height),d=frame.data;
       const [left,right,eye,chin]=faces[race];
       const [profileX,profileY]=profiles[race];
@@ -179,7 +228,7 @@ window.RacePortraits=(()=>{
       }
       g.putImageData(frame,0,0);
     }
-    if(!field&&a.clothing&&window.KalosFashionArt){
+    if(!human&&!field&&a.clothing&&window.KalosFashionArt){
       const frame=g.getImageData(0,0,64,height);
       KalosFashionArt.paint(frame.data,64,height,a.clothing,battle?"back":dir===1?"rider":"front",skin,race);
       g.putImageData(frame,0,0);

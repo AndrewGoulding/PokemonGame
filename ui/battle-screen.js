@@ -1634,7 +1634,7 @@
         if (side === "p1" && trainerOut) {
           trainerOut = false;
           return async () => {
-            await Promise.all([throwOut(), sendOut(pos, THROW_FROM_HAND, ball, 210)]);
+            await playerThrow([{pos,ball}]);
             await message("Go! " + nameOf(a) + "!");
             if (battle.raidAllies.length) await sendRaidAllies();
           };
@@ -3001,6 +3001,7 @@
   // up and appears; then your trainer throws and slides away as your Pokémon
   // comes out.
 
+  let humanHand = null;
   let trainerOut = false, foeAnnounced = false, foeTrainerOut = false;
   let playedEarly = new Set();   // events played ahead of their turn (the foe's first send-out)
   let doublesOpening = false;    // a double battle's first send-outs still to come
@@ -3058,6 +3059,7 @@
   const fieldSky = () => document.getElementById("field-sky");
 
   async function intro(cfg) {
+    humanHand = null;
     trainerOut = false; foeAnnounced = false; foeTrainerOut = false; foeHpAtSwitchIn = null; lastMove = {};
     foeHpAt = {}; lastAims = null;
     playedEarly = new Set();
@@ -3073,6 +3075,13 @@
     const foeTerrain = el.field.querySelector(".terrain.foe"), playerTerrain = el.field.querySelector(".terrain.player");
     const movers = [];
     if (cfg.trainer) {
+      const player=window.Game?.player;
+      if(cfg.trainer==="player_character" && player?.look==="custom" &&
+          (player.race||"human")==="human" && player.body){
+        // Fingertips in the third 64px cell. Tag trainers stand 48px farther left.
+        const left=battle.sides.p1.tag?0:48;
+        humanHand=[(left+(player.body==="female"?48:49))/2.4, (48+23)/1.12];
+      }
       const trainerSrc="assets/sprites/trainers/back/" + cfg.trainer + ".png";
       trainer.style.backgroundImage = "url("+(cfg.trainer==="player_character"&&window.CharacterStyle?await CharacterStyle.url(trainerSrc,window.Game?.player):trainerSrc)+")";
       trainer.style.backgroundPositionY = "0%";
@@ -3216,11 +3225,9 @@
     const own = mine.filter((f) => !tag || f.pos === "p1"), theirs = mine.filter((f) => tag && f.pos === "p1b");
     const text = (theirs.length ? theirs[0].sender + " sent out " + theirs[0].name + "!\n" : "") +
       (own.length ? "Go! " + own.map((f) => f.name).join(" and ") + "!" : "");
-    const from = (f) => (tag ? (f.pos === "p1b" ? THROW_FROM_PARTNER : THROW_FROM_TAG) : THROW_FROM_HAND);
     if (trainerOut) {
       trainerOut = false;
-      const throws = [throwOut()].concat(tag && config.partnerTrainer ? [throwOut(trainerEl(true))] : []);
-      await Promise.all(throws.concat(mine.map((f) => sendOut(f.pos, from(f), f.ball, 210))));
+      await playerThrow(mine,tag);
       await message(text);
     } else {
       await Promise.all([message(text)].concat(mine.map((f) => sendOut(f.pos, THROW_FROM_LEFT, f.ball))));
@@ -3469,6 +3476,18 @@
     const seals=setOf(sideOf(side),view[side].teamIndex).ballSeals;
     await Promise.all([grow.finished,sceneOn() && window.SinnohCapsules ? SinnohCapsules.burst(el.field,seals,sprite) : null]);
     el.sides[side].info.classList.toggle("hidden", view[side].fainted);
+  }
+
+  async function playerThrow(mine,tag=false) {
+    const own=mine.filter(f=>!tag||f.pos!=="p1b");
+    const launch=()=>Promise.all(own.map(f=>sendOut(f.pos,humanHand,f.ball)));
+    const actions=humanHand ? [throwOut(null,2,launch)] :
+      [throwOut(),...own.map(f=>sendOut(f.pos,tag?THROW_FROM_TAG:THROW_FROM_HAND,f.ball,210))];
+    if(tag){
+      if(config.partnerTrainer)actions.push(throwOut(trainerEl(true)));
+      for(const f of mine)if(f.pos==="p1b")actions.push(sendOut(f.pos,THROW_FROM_PARTNER,f.ball,210));
+    }
+    await Promise.all(actions);
   }
 
   // Your trainer's throw (frames 1-4 of the back sprite), then off to the left.
