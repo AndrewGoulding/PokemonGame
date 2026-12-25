@@ -20,6 +20,22 @@ const T=require("./lib"),assert=require("node:assert/strict");
       await s.eval(async()=>{advanceScene();await sceneTest;window.sceneLine=null;});
       assert(!await s.eval(()=>RescueDirector.active));
     }
-    console.log("Opening, pond and postgame scene playback passed.");
+    // Exercise the event handler and the director together with scripted menu input.
+    const delivery=await s.eval(async()=>{
+      const p=Game.player,team=p.realms.rescue,lines=[],menus=[];
+      team.cleared.push(42);
+      RescueItems.receive(team,104);
+      await RescueScreen.event(p,"builder",{
+        staged:true,say:async line=>lines.push(line),
+        choose:async(q,x,y,options)=>{menus.push(options);return 1;}
+      });
+      return {menus,attacked:lines.some(line=>line.includes("suddenly attacked")),
+        amount:RescueBag.amount(team,104),story:team.story};
+    });
+    assert.deepEqual(delivery.menus,[["Give.","Don't give."]]);
+    assert(delivery.attacked);
+    assert.equal(delivery.amount,0);
+    assert(delivery.story.includes("first Chestnut")&&!delivery.story.includes("base"));
+    console.log("Opening, pond, Chestnut refusal and postgame scene playback passed.");
   }finally{await s.close();}
 })();

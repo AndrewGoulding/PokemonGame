@@ -186,7 +186,7 @@ def messages(start):
 
 def add(key, offset, ranges, names='', unknown=''):
     actors = ['@hero', '@partner', *names.split()]
-    actors[1] = {'Whiscash':'Whiscash', 'Medicham':'Medicham', 'Lombre':'Lombre',
+    actors[1] = {'noChestnut':'Mankey', 'Whiscash':'Whiscash', 'Medicham':'Medicham', 'Lombre':'Lombre',
                  'Dive':'Whiscash', 'Legendary Island':'Moltres',
                  'Freeze rumor':'Medicham', 'Ninetales rumor':'Ekans', 'Shiftry':'Shiftry', 'Relic rumor':'Lombre', 'Alakazam':'Alakazam',
                  'Save Medicham':'Ekans', 'Gardevoir':'Gardevoir', 'noRoom':'Gardevoir', 'beforeMagma':'Gardevoir'}.get(key, actors[1])
@@ -220,6 +220,44 @@ def add(key, offset, ranges, names='', unknown=''):
     raise ValueError(key)
 
 
+# Some scripts share earlier strings. Follow their operands directly.
+questions, cards = {}, {}
+def operand(at, actors):
+    p = ptr(at)
+    assert 0 <= p < len(rom)
+    return clean(rom[p:rom.index(0, p)].decode('latin1'), actors)
+
+
+def raw(key, at, speaker='', actors=('@hero','@partner','Gengar')):
+    lines = scenes.setdefault(str(key), [])
+    if rom[at-12] == 0x39:
+        # Preserve the preceding WAIT instruction between narration cards.
+        prev = command(at-28)
+        cards.setdefault(str(key), {})[len(lines)] = prev[2] if prev[0] == 0xdb else 0
+    else:
+        stage(key, len(lines), at-12, None, actors)
+    lines.append((speaker + ': ' if speaker else '') + operand(at, actors))
+
+
+def narrate(key, at, count, actors=('@hero','@partner','Mankey','Wobbuffet','Mankey')):
+    for i in range(at, at+count*16, 16):
+        assert rom[i-12] == 0x39, hex(i)
+        raw(key, i, actors=actors)
+
+
+def menu(key, at, refusal=None, accept=None):
+    assert rom[at-12] == rom[at+4] == 0xd9
+    choices = [operand(i, []) for i in (at, at+16)]
+    questions.setdefault(str(key), {})[len(scenes[str(key)])-1] = [choices, [accept, refusal]]
+
+
+def question(key, at, refusal, speaker, accept=None):
+    assert rom[at-12] == 0xd5
+    raw(key, at, speaker, ('@hero','@partner','Gengar','Wobbuffet','Mankey','Caterpie','Townsfolk','Golem','Alakazam'))
+    menu(key, at+16, refusal, accept)
+
+
+narrate('awake', 0x22c33c, 5)
 add('awake', 0x22c690, '0-2 4 8-9 12-14 22 24-25 27-29 34', 'Butterfree Caterpie', 'Butterfree')
 add(0, 0x22fe8c, '0-4', 'Caterpie')
 add(0, 0x22eab4, '0-4 6-19', 'Butterfree Caterpie')
@@ -253,35 +291,90 @@ add(7, 0x23f004, '37-64 66-78', 'Xatu Gengar', 'Xatu')
 add('Whiscash', 0x182fc4, '0-12 15-24', 'Ninetales @partner Gardevoir')
 add('Whiscash', 0x210d24, '0-17', 'Gardevoir', 'Gardevoir')
 add('Whiscash', 0x1ea150, '0-9', 'Gardevoir Whiscash')
-add('Fugitives', 0x1485a0, '14-32 34-50 53-61', 'Gengar Lombre Bellsprout Snubbull Townsfolk Xatu Gardevoir')
-add('Fugitives', 0x1bb7a8, '29-49 52-55 65-72 75-77', 'Alakazam - - Caterpie')
+crowd = 'Gengar Lombre Bellsprout Snubbull Townsfolk Xatu Gardevoir'
+add('Fugitives', 0x1485a0, '14-32 34-50', crowd)
+question('Fugitives', 0x1495e0, None, 'Townsfolk')
+add('Fugitives', 0x1485a0, '51-61', crowd)
+add('Fugitives', 0x1bb7a8, '29-49 52-55 61 63-70', 'Alakazam - - Caterpie')
+question('Fugitives', 0x1bc898, None, '@partner')
+add('Fugitives', 0x1bb7a8, '71-72 75-77', 'Alakazam - - Caterpie')
 add('departure', 0x1c0378, '0-8 12-20 23-27', 'Caterpie - Diglett - Magnemite','Caterpie')
+narrate('departure', 0x218224, 3)
+narrate('departure', 0x218674, 1)
+narrate('departure', 0x218714, 2)
 add(8, 0x24625c, '0-4')
 add(9, 0x24991c, '2-3 6-10 27-29 32-36 41-43 47-55', 'Moltres')
+narrate(9, 0x219914, 7)
 add(11, 0x24fd30, '12-17 29-46 48-51 53-62', 'Articuno Absol', 'Absol')
 add(11, 0x21eee0, '0-12', 'Gardevoir')
+add(11, 0x2525e4, '0-8', 'Gardevoir Ninetales')
+menu(11, 0x252804)
+add(11, 0x2525e4, '9-13', 'Gardevoir Ninetales')
+question(11, 0x252934, None, '@partner')
+add(11, 0x2525e4, '14-20 26 28-29', 'Gardevoir Ninetales')
 add(13, 0x2596e4, '0-28 35-37 40-49 56-57 61-77 79-85', 'Alakazam Charizard Tyranitar Ninetales Gardevoir','Ninetales')
+narrate(13, 0x14da68, 1)
 add(13, 0x14dca0, '31-32 38-41 44-53 58-60 70 74-82 84-92', 'Gengar Diglett Lombre Bellsprout Caterpie - - Pelipper')
 add(13, 0x21195c, '0-42', 'Gardevoir')
 add('Punish bad Mankey', 0x18c82c, '5-13', 'Wynaut Wobbuffet')
-add(42, 0x1cb9b0, '2-9 21-28 34-41 49-58 61-64 67-78', 'Wynaut Wobbuffet Mankey - - Caterpie')
+builders = 'Wynaut Wobbuffet Mankey - - Caterpie'
+add(42, 0x1cb9b0, '2-11 14 16-28 34-42', builders, 'Mankey')
+question(42, 0x1cc7e0, 'refuseDeal', '@partner')
+add('refuseDeal', 0x1cb9b0, '43-45', builders)
+narrate('refuseDeal', 0x1cca80, 3)
+add('refuseDeal', 0x1cb9b0, '46-52', builders)
+question('refuseDeal', 0x1cce50, 'refuseDeal', '@partner')
+add(42, 0x1cb9b0, '53-58 61-80', builders)
+narrate(42, 0x1d01e8, 4)
 add(42, 0x1d0518, '0-16', 'Wynaut Wobbuffet Mankey - - Caterpie')
-add('base', 0x1d20d8, '1-8', 'Mankey')
-add('base', 0x1d3dd0, '0-2 5-9', 'Wynaut Wobbuffet Mankey - - Caterpie')
+take, threshold = command(0x1d2b5c), command(0x1d2b6c)
+assert take[0] == 0x41 and threshold[:4] == (0xb8,7,4,30)
+construction = dict(item=take[2], deliveries=threshold[4])
+add('noChestnut', 0x1d1c50, '0-4')
+add('handover', 0x1d20d8, '1-2', 'Mankey')
+question('handover', 0x1d2538, 'keepChestnut', 'Mankey')
+for at in (0x1d25d8, 0x1d2628, 0x1d2678):
+    raw('keepChestnut', at, 'Mankey')
+narrate('keepChestnut', 0x1d26f8, 3)
+for at in (0x1d27b8, 0x1d27c8):
+    raw('keepChestnut', at, 'Mankey')
+add('handover', 0x1d20d8, '3-8', 'Mankey')
+narrate('progress', 0x1d2be8, 5)
+narrate('base', 0x1d37d0, 5, ['Mankey'])
+add('base', 0x1d3dd0, '0-2 5-19', builders)
+narrate('base', 0x1d38d0, 6, ['Mankey','@partner','Wynaut','Wobbuffet','Mankey'])
 add('Rescue party', 0x154890, '4-13 21-27 34-41 47 52-59', 'Lombre Shiftry Blastoise Octillery Golem - Alakazam Groudon')
-add('Underground', 0x15a85c, '6-19 26-36 40-44 55 57-59 63-64 67-70 79-86 95-100', 'Lombre Shiftry Gengar Blastoise Octillery Golem Alakazam Groudon')
+rescuers = 'Lombre Shiftry Gengar Blastoise Octillery Golem Alakazam Groudon'
+add('Underground', 0x15a85c, '6-36', rescuers)
+question('Underground', 0x15b85c, 'refuseRescue', '@partner')
+add('refuseRescue', 0x15a85c, '40', rescuers)
+question('refuseRescue', 0x15b85c, 'refuseRescue', '@partner')
+add('Underground', 0x15a85c, '41-44 46-55 57-59 63-64 67-100', rescuers)
 add('beforeMagma', 0x2130e8, '0-9 18-31')
 add(15, 0x25ed34, '1-11', 'Groudon Alakazam Charizard Tyranitar')
 add('star', 0x166cdc, '0-4 6-14 18-19 22-24', '- - - - - Rayquaza Alakazam Xatu')
 add('dream', 0x2145c8, '0-43', 'Gardevoir')
 add('gem', 0x22018c, '3-18', 'Alakazam Xatu')
 add(17, 0x262fe8, '0-3 5-13', 'Rayquaza')
-add('limbo', 0x22a2d4, '3-9 12-29', '- - Gengar')
-add('saved', 0x221f6c, '7-9 13-16 21-23', '- Xatu')
-add('farewell', 0x223dfc, '10-19 21-23 26-30 33-40 42 47', '- - - Gardevoir', 'Gardevoir')
-add('loss', 0x228000, '12-14 17-25', 'Alakazam')
+add('limbo', 0x22a2d4, '0-29', '- - Gengar')
+summit = 'Alakazam Xatu Lombre Gardevoir Caterpie Snubbull Octillery'
+add('saved', 0x221f6c, '0-16', summit)
+add('oneSafe', 0x221f6c, '17-18', 'Alakazam Xatu - - - - @first')
+add('bothSafe', 0x221f6c, '19-20', 'Alakazam Xatu - - - - @first @second')
+add('peace', 0x221f6c, '21-23', summit)
+# The speaker in slot 9 changes whenever the script rebinds it with 0x2D.
+for selection, guest in [('0-1','Charizard'), ('2-3','Blastoise'), ('4-6','Shiftry'),
+                         ('7-9','Charizard'), ('10-25','Bellsprout'), ('26-40 42','Tyranitar'),
+                         ('43','Jumpluff'), ('44','Charizard'), ('45-47','Bellsprout')]:
+    add('farewell', 0x223dfc, selection, summit+' '+guest, 'Gardevoir' if selection=='10-25' else '')
+add('loss', 0x228000, '0-1', summit+' Charizard')
+add('loss', 0x228000, '2-14 17-25', summit+' Shiftry')
 add('evolution', 0x186068, '2-24 27-32 36 38-39', 'Caterpie Metapod Whiscash Granbull Lombre')
-add('formation', 0x1c8dfc, '0-7 25-28')
+add('formation', 0x1c8dfc, '0-7 16')
+menu('formation', 0x1c8fdc, 'formationNo')
+add('formationNo', 0x1c8dfc, '18-19 22')
+menu('formationNo', 0x1c916c, 'formationNo')
+add('formation', 0x1c8dfc, '24-32')
 add('Smeargle', 0x18d824, '0-12', 'Smeargle')
 add(53, 0x1d5d8c, '0-22 24-29', 'Smeargle Smeargle')
 add('Medicham', 0x1d8308, '2-5')
@@ -309,12 +402,34 @@ add('Pond plan', 0x180710, '0-8', 'Medicham Ekans')
 add('Ekans', 0x181368, '0-7', 'Ekans')
 add('Save Medicham', 0x18e110, '0-9')
 add('Wish Stone', 0x1daa74, '0-9', 'Medicham Ekans')
-add('Gengar missing', 0x18ec28, '3-11', 'Medicham Ekans')
+question('Gengar missing', 0x18eb98, 'notSeen', 'Medicham', 'joking')
+add('joking', 0x18ec28, '0-1', 'Medicham Ekans')
+add('notSeen', 0x18ec28, '2', 'Medicham Ekans')
+add('Gengar missing', 0x18ec28, '3-13', 'Medicham Ekans')
 add('Freeze rumor', 0x178b54, '0-1')
 add('Ninetales rumor', 0x178c5c, '0-1')
-add('Escort', 0x1dbc70, '2-7 12-13', 'Gengar')
+add('Escort', 0x1dbc70, '0-7', 'Gengar')
+question('Escort', 0x1dbd10, 'refuseFreeze', 'Gengar')
+add('refuseFreeze', 0x1dbc70, '9-13', 'Gengar')
+question('refuseFreeze', 0x1dbea0, 'refuseFreeze', 'Gengar')
+add('Escort', 0x1dbc70, '8 14-17', 'Gengar')
 add('9-Tail Crest', 0x2567b4, '0-18 22-37 40-42', 'Gengar Ninetales')
-add('Murky escort', 0x1dc8b4, '1-5 8-12', 'Gengar')
+raw('Murky escort', 0x1dcaa4, 'Gengar')
+question('Murky escort', 0x1dcab4, 'refuseMurky', 'Gengar')
+add('refuseMurky', 0x1dc8b4, '6-10', 'Gengar')
+question('refuseMurky', 0x1dccd4, 'refuseMurky', 'Gengar')
+add('Murky escort', 0x1dc8b4, '1-5', 'Gengar')
+raw('Murky escort', 0x1dcd44)
+for at in (0x1dcda4, 0x1dcdb4, 0x1dcdc4):
+    raw('Murky escort', at, 'Gengar')
+add('spirit', 0x22b160, '0-6')
+for at in range(0x22bbcc, 0x22bc50, 32):
+    narrate('voices', at, 1)
+for at in range(0x22b46c, 0x22b4d0, 32):
+    narrate('wishBack', at, 1)
+narrate('epilogue', 0x22bf5c, 5)
+narrate('postgame', 0x1ec2e8, 8)
+add('postgame', 0x1ec638, '0-4')
 add('dais', 0x26ac5c, '0-4 14-42', 'Gengar Gardevoir')
 add('trial', 0x2169d0, '0-6', 'Gengar Gardevoir')
 # Compile the judge's label, question, choice and jump commands. Keep
@@ -431,7 +546,7 @@ options = []
 for i in (0x1a0b28, 0x1a0b38, 0x23f494, 0x23f4a4):
     assert rom[i-12]==0xd9
     options.append(rom[ptr(i):rom.index(0,ptr(i))].decode('latin1'))
-data += 'window.RescueDirection=' + json.dumps(dict(trial=trial, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(questions=questions, cards=cards, construction=construction, trial=trial, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:

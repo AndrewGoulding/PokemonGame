@@ -4,16 +4,16 @@ window.RescueDirector=(()=>{
   "use strict";
   const images=new Map(),dirs=["down","right","right","right","up","left","left","left"];
   let current;
-  function background(s,id){
+  function background(s,id,set){
     if(id!==101&&id!==104)return "rescue/scenes/"+id;
-    const style=Rescue.baseStyle(s),finished=s.story.includes("base");
+    const style=Rescue.baseStyle(s),finished=set==="101/78"||s.story.includes("base");
     const state=finished?"finished-":s.cleared.includes(42)?"build-":"";
     const yard=finished?RescueQuiz.hero(s):"yard-"+style;
     const key=state+(id===104?"room-"+style:yard);
     return key==="yard-4"?"maps/RescueBase":"rescue/base/"+key;
   }
   function setup(s,set){
-    const map=+set.split("/")[0],src=background(s,map);
+    const map=+set.split("/")[0],src=background(s,map,set);
     if(src&&!images.has(src)){
       const img=new Image();
       img.src="assets/world/"+src+".png";
@@ -120,6 +120,10 @@ window.RescueDirector=(()=>{
           current=null;await say(entry);continue;
         }
         const {text,beat,key,index}=entry;
+        if(entry.card!=null||key==="spirit"){
+          current={actors:[],card:true};
+          if(entry.card)await animate(perform(current,null,[["wait",entry.card]]));
+        }
         if(beat){
           const [set,owner,steps]=beat;
           if(current?.set!==set)current=setup(s,set);
@@ -133,6 +137,11 @@ window.RescueDirector=(()=>{
           if(speaker){speaker.active=true;current.focus=speaker;}
         }
         await say(text);
+        if(entry.question){
+          const [options,branches]=entry.question;
+          const branch=branches[await choose(null,0,0,options,{ignoreB:true})];
+          if(branch)queue.unshift(...RescueStory.scene(s,branch,true));
+        }
         if(+key===7&&index===RescueDirection.wake){
           const answer=await choose(null,0,0,RescueDirection.wakeOptions,{ignoreB:true});
           queue.unshift(...RescueStory.scene(s,answer===0?"tickle":"attack",true));
@@ -153,7 +162,7 @@ window.RescueDirector=(()=>{
     const {actors,image,camera,focus}=current;
     g.save();
     g.imageSmoothingEnabled=false;
-    g.fillStyle="#11132d";g.fillRect(0,0,240,160);
+    g.fillStyle=current.card?"#080918":"#11132d";g.fillRect(0,0,240,160);
     const visible=actors.filter(a=>a.active&&a.name);
     const lead=focus||visible[0];
     const nearby=lead?visible.filter(a=>Math.abs(a.x-lead.x)<106&&Math.abs(a.y-lead.y)<68):[];

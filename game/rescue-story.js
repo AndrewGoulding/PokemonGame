@@ -24,13 +24,13 @@ window.RescueStory=(()=>{
   }
   // Keep the cartridge message index for movement and prompts even when
   // an alternate partner has a different number of lines in a speech.
-  function scene(s,key,staged=false){
+  function scene(s,key,staged=false,guests=[]){
     const hero=RescueQuiz.hero(s),kind=talkKind(s);
-    const names={hero,partner:s.partner,species:hero,team:hero+" & "+s.partner};
+    const names={first:guests[0]||"teammate",second:guests[1]||"teammate",hero,partner:s.partner,species:hero,team:hero+" & "+s.partner};
     const lines=RescueScenes[key]||[],result=[];
     function emit(line,i,first=true){
-      const text=line.replace(/@(hero|partner|species|team)\b/g,(_,k)=>names[k]);
-      result.push(staged?{text,key,index:i,beat:first?D.beats[key]?.[i]:null}:text);
+      const text=line.replace(/@(hero|partner|species|team|first|second)\b/g,(_,k)=>names[k]);
+      result.push(staged?{text,key,index:i,card:D.cards[key]?.[i],question:D.questions[key]?.[i],beat:first?D.beats[key]?.[i]:null}:text);
     }
     for(let i=0;i<lines.length;i++){
       const group=D.voices[key]?.[i];
@@ -196,7 +196,7 @@ window.RescueStory=(()=>{
     }
     if(c(13)&&!c(42)&&s.jobs[13]>=checks["Punish bad Mankey"])offer("Punish bad Mankey","Wynaut's job");
     if(c(42)&&!c(15)){
-      if(!h("base")&&h("Chestnuts"))offer("base","Give Chestnuts");
+      if(!h("base")&&(h("Chestnuts")||RescueBag.amount(s,D.construction.item)))offer("base","Give Chestnut");
       if(s.jobs[42]>=checks["Rescue party"])offer("Rescue party","Square meeting");
       if(h("Rescue party")&&s.jobs[42]>=checks["Rescue party"]+checks.Underground&&h("base"))offer("Underground","Rescue Team ACT");
     }
@@ -236,7 +236,10 @@ window.RescueStory=(()=>{
   function objective(s){
     const id=route.find(i=>!done(s,i));
     if(id===undefined)return "Check the board for new leads or select a locked dungeon for a hint.";
-    if(id===15&&!has(s,"Chestnuts"))return "Find two Chestnuts on Uproar Forest B9F for the Mankey.";
+    if(id===15&&!has(s,"base")){
+      if(has(s,"Chestnuts")||RescueBag.amount(s,D.construction.item))return "Give Mankey a Chestnut at the base.";
+      return "Find "+(has(s,"first Chestnut")?"one more Chestnut":"two Chestnuts")+" on Uproar Forest B9F for the Mankey.";
+    }
     return lock(s,id)||"Next stop: "+Rescue.zones[id].name+".";
   }
   function jobs(s){
@@ -290,9 +293,6 @@ window.RescueStory=(()=>{
         return "The three parts click together into a Music Box!";
       }
       return "Found "+item+"!";
-    }
-    if(zone===42&&depth===9&&done(s,42)&&!has(s,"Chestnuts")){
-      give(s,"Chestnuts");return "You gathered two Chestnuts! Give them to the Mankey at your base.";
     }
     if(zone===26&&depth===20&&!has(s,"Wish Stone")){
       give(s,"Wish Stone");return "Medicham: You saved me! Take this Wish Stone. See you in the square!";

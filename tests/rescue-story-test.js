@@ -70,6 +70,11 @@ async function clear(id){
   }
   while(s.run){
     const f=Rescue.floor;
+    if(id===42&&s.run.depth===9){
+      const tile=Object.keys(f.loot).find(k=>f.loot[k]===104&&f.tiles[k]);
+      assert(tile,"Chestnut on B9F");
+      assert(RescueFloor.collect(s,f,+tile));
+    }
     if(s.run.temporary)s.run.temporary.levels.Chikorita=90;
     if(f.guardSpawns)await require("./rescue-party-helper")(p,{
       say:async()=>{},confirm:async()=>true,warp:async to=>{p.location=to;},choose:async q=>q.includes("wants to learn")?-1:0
@@ -136,7 +141,13 @@ async function clear(id){
   await clear(48);await clear(11);await clear(13);locked(48);open(75);
   assert.equal(p.location.map,Rescue.base);
   await jobs(1,"Sky Blue Plains");await jobs(2);await talk("Punish bad Mankey");await clear(42);locked(15);
-  await clear(42);await talk("base");await talk("Smeargle");open(53);
+  assert(!story.has(s,"Chestnuts"));
+  assert.equal(RescueBag.amount(s,104),1);
+  await act("builder");
+  assert.equal(RescueBag.amount(s,104),0);
+  assert(story.has(Rescue.load(JSON.parse(JSON.stringify(s))),"first Chestnut"));
+  await act("builder");assert(!story.has(s,"base"));
+  await clear(42);await talk("base");assert.equal(RescueBag.amount(s,104),0);await talk("Smeargle");open(53);
   await jobs(4);await talk("Rescue party");locked(15);await jobs(2);await talk("Underground");
   await clear(15);locked(88);await clear(17);open(88);open(95);locked(17);
   locked(19);await talk("Medicham");await talk("Lombre");await talk("Dive");
@@ -168,7 +179,7 @@ async function clear(id){
     const opening=story.scene(s,key)[0];
     assert(seen.has(opening),key+" missing its opening message");
   }
-  for(const key of ["friends","Fugitives","departure","dream","limbo","loss","dais","caring","Gardevoir"])
+  for(const key of ["friends","Fugitives","departure","dream","limbo","peace","spirit","loss","voices","wishBack","epilogue","postgame","handover","progress","noChestnut","dais","caring","Gardevoir"])
     assert(seen.has(story.scene(s,key)[0]),key);
   for(const id of [43,44,45,46])await act("Pelipper",Rescue.zones[id].name);
   for(const id of Rescue.groups.flatMap(g=>g[1]))if(![47,48].includes(id))open(id);

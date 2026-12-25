@@ -19,11 +19,18 @@ The reference is the supplied US/Australia B24E image with SHA-256 `ad316814c77e
 
 ## Scene playback and clocks
 
-The B24E extractor binds 1,883 of 2,013 selected message entries to 94 ground scene setups. It reads the partner table at 0xB6994 and 161 speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
+The B24E extractor binds 2,079 of 2,283 selected message entries to 96 ground scene setups. It reads the partner table at 0xB6994 and 180 speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
 
 The six CLEAR_COUNT comparisons in the generator control the waits for Dugtrio (2), Team Meanies (3 after Wigglytuff), Caterpie (another 2), the Mankey job (3), the rescue party meeting (4) and the underground rescue (another 2). Excess requests cannot skip the next stage. The five next-day transitions for the pond and Gengar use the end of an expedition, including a return without a completed request. Existing Escort saves retain their progress.
 
-The stage map importer reads ground map and file tables at 0x11BAF4 and 0x1188F0, then decodes palettes, tiles, chunks and XOR-compressed map rows from the ground archive. It generates 27 static backgrounds. Two more locations use the existing hero-specific base art. The director steps through supported actions at approximately 59.73 frames per second and pauses for player input.
+The stage map importer reads ground map and file tables at 0x11BAF4 and 0x1188F0, then decodes palettes, tiles, chunks and XOR-compressed map rows from the ground archive. It generates 28 static backgrounds. Two more locations use the existing hero-specific base art. The director steps through supported actions at approximately 59.73 frames per second and pauses for player input.
+
+### Additional B24E scene and branch checks
+
+- Narration cards use command 0x39 and the preceding 0xDB wait where present. They cover waking up, the flight north, returning to the Square, construction, the ending and the first postgame morning. Players still advance text manually.
+- The director reads the two menu labels from 0xD9 operands. The accusation, Caterpie’s encouragement and the conversation before Mt. Freeze have choices that rejoin the same conversation. Saying no to rescuing Alakazam, the Mankey deal, changing leaders or either Gengar escort leads to a response and another prompt. Medicham reacts differently to each answer about Gengar.
+- Uproar Forest B9F uses the existing floor loot table. Collect the Chestnut and speak to Mankey. Command 0x41 at 0x1D2B5C takes item 104. Command 0xB8 at 0x1D2B6C checks for two deliveries. Refusing the handover plays the attack and defeat sequence before the common handover. One delivery persists across saves. Older saves with the Chestnuts flag retain credit for both.
+- Sky Tower uses the active party before leaving the dungeon for the one or two additional teammate responses. The ending includes the celebration, farewell, spirit, the gathered Pokémon’s reactions and the wish to return. Records replay omits the postgame morning and uses the core pair.
 
 ## Reproduction
 
@@ -52,4 +59,4 @@ The extractor selects message runs rather than executing every event script. Som
 
 The director supports actor placement, a subset of movement, turn, camera, pose and cue commands, and frame waits. It uses four-direction follower sprites, approximates reaction animations and frames groups when no camera track is available. Actor scheduling, scene changes, text pacing, palette effects and camera paths can differ from the cartridge. Dungeon stages with floor masks use the project's terrain atlas for surrounding walls. The tests exercise the selected cues and dialogue graph and sample browser playback. They do not compare every frame against a cartridge recording.
 
-Shared visitor positions, quest flags for Dive and the Wish Stone, generic clear pay and the Chestnut collection shortcut remain. The full set of scenario flags, day transitions and dungeon prerequisites has not been independently verified. Passwords and multiplayer remain outside scope.
+Shared visitor positions, quest flags for Dive and the Wish Stone, and generic clear pay remain. The full set of scenario flags, day transitions and dungeon prerequisites has not been independently verified. Passwords and multiplayer remain outside scope.

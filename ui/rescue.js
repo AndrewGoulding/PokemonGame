@@ -424,7 +424,7 @@ window.RescueScreen=(()=>{
 
   async function event(p,name,{staged=false,say:readText,confirm,warp,choose,saveGame,music},level=1,offset){
     const s=p.realms.rescue,r=s.run;
-    const say=pages=>staged&&Array.isArray(pages)&&pages.some(page=>page?.beat)
+    const say=pages=>staged&&Array.isArray(pages)&&pages.some(page=>page?.beat||page?.card!=null||page?.question)
       ?RescueDirector.play(s,pages,readText,choose)
       :readText(staged&&Array.isArray(pages)?pages.map(v=>v?.text??v):pages);
     const scene=key=>RescueStory.scene(s,key,staged);
@@ -503,21 +503,23 @@ window.RescueScreen=(()=>{
       const id=await pick("Pokémon News",ids,i=>(s.records.read.includes(i)?"":"* ")+book.news[i][0]);
       if(id!=null)await say(records.article(s,id));
     }
-    async function ending(){
+    async function ending(guests=[]){
       const hero=RescueQuiz.hero(s),partner=s.partner;
       const play=id=>music?.("rescue_"+id);
       try{
         play(41);
         await say([...scene(17),"A Hyper Beam splits the meteor.",...scene("limbo"),
-          ...scene("saved")]);
+          ...scene("saved"),
+          ...(guests.length?story.scene(s,guests.length===1?"oneSafe":"bothSafe",staged,guests):[]),
+          ...scene("peace")]);
         play(42);
-        await say([...scene("farewell"),...scene("loss")]);
-        await say(book.wishBack);
+        await say([...scene("farewell"),...scene("spirit"),...scene("loss"),...scene("voices")]);
+        await say(scene("wishBack"));
         play(44);
         await pages("Staff Credits",book.credits,true);
         play(45);
         await say([partner+": "+hero+"...?",partner+": You're back!","The two of you return to the rescue team base.",
-          "The Teleport Gem has shattered. Find Fly to return to Sky Tower. Visit Whiscash Pond north of Pokémon Square."]);
+          ...scene("epilogue"),"The Teleport Gem has shattered. Find Fly to return to Sky Tower. Visit Whiscash Pond north of Pokémon Square."]);
       }finally{music?.(track(p));}
     }
     async function journal(){
@@ -1177,8 +1179,21 @@ window.RescueScreen=(()=>{
         return;
       case "builder":{
         const construction=story.at(s,"builder",staged)[0];
-        if(construction)return read(construction);
-        if(s.cleared.includes(42)&&!story.has(s,"base"))return say("Mankey: Bring us two Chestnuts from Uproar Forest B9F!");
+        if(construction){
+          // Legacy saves already earned both deliveries at the stairs.
+          if(!story.has(s,"Chestnuts")){
+            const {item,deliveries}=RescueDirection.construction;
+            await say(scene("handover"));
+            if(!I.consume(s,item))return;
+            const count=story.has(s,"first Chestnut")?2:1;
+            if(count<deliveries){
+              story.give(s,"first Chestnut");
+              return say(scene("progress"));
+            }
+          }
+          return read(construction);
+        }
+        if(s.cleared.includes(42)&&!story.has(s,"base"))return say(scene("noChestnut"));
         return say("Rescue Team Base • "+F.identity(s,RescueQuiz.hero(s))+" and "+F.identity(s,s.partner)+"\nRescues: "+s.rescues);
       }
       case "mailbox":{
@@ -1524,12 +1539,13 @@ window.RescueScreen=(()=>{
         const id=Rescue.entrance(r.zone),first=!s.cleared.includes(id);
         if(r.pending?.length&&Rescue.rules(r.zone)?.twoPart&&r.depth===Rescue.zones[r.zone].floors.length)
           await say("Checkpoint reached! Your new recruits are now permanent team members.");
+        const guests=first&&id===17?F.party(s).slice(2,4).map(n=>F.identity(s,n).split(" #")[0]):[];
         const destination=Rescue.advance(s);
         if(destination)return nextFloor(destination);
         const lines=story.finish(s,id,first,r,staged);
         if(r.wish===4)lines.push(records.surprise(s));
         await warp(Rescue.home(s));
-        if(first&&id===17)await ending();
+        if(first&&id===17){await ending(guests);await say(scene("postgame"));}
         if(first&&id===40)await trial();
         return rewards([...lines,Rescue.zones[id].name+" cleared!"+(r.completed?"":"\nYou received 100 Poké."),...(r.receipt||[])]);
       }

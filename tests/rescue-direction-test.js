@@ -14,6 +14,10 @@ for(const [name,style] of Object.entries({Squirtle:1,Totodile:1,Charmander:2,Tor
     for(const line of lines)assert(!/[@#$~]|undefined/.test(line.text),key+" "+line.text);
   }
 }
+assert.match(S.scene(s,"oneSafe",false,["Absol"])[0],/Absol/);
+assert.match(S.scene(s,"bothSafe",false,["Absol","Magnemite"])[0],/Absol and Magnemite/);
+assert.deepEqual(S.scene(s,"voices",true).map(v=>v.card),[60,80,80,80,80]);
+assert.match(R.setup(s,"101/78").image.src,/finished-Pikachu/);
 const visited=new Set();
 for(const [key,beats] of Object.entries(D.beats)){
   let stage,frames=0;
@@ -63,14 +67,20 @@ S.credit(s);S.credit(s);
 assert(S.events(s).some(e=>e.key==="Caterpie"));
 global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
 (async()=>{
-  for(const [key,answers,expected] of [[0,[1,0],"refuse"],[7,[0],"tickle"],[7,[1],"attack"]]){
+  for(const [key,answers,expected] of [[0,[1,0],"refuse"],[7,[0],"tickle"],[7,[1],"attack"],
+    ["Gengar missing",[0],"joking"],["Gengar missing",[1],"notSeen"],
+    ["Underground",[1,0],"refuseRescue"],["Underground",[0],null],
+    ["Fugitives",[1,0],null],[11,[0,1],null],
+    ["formation",[1,0],"formationNo"],[42,[1,1,0],"refuseDeal"],["handover",[1],"keepChestnut"],
+    ["Escort",[1,0],"refuseFreeze"],["Murky escort",[1,0],"refuseMurky"]]){
     const spoken=[];
     await R.play(s,S.scene(s,key,true),async text=>spoken.push(text),async()=>{
       assert(answers.length);
       return answers.shift();
     });
     assert.equal(answers.length,0);
-    for(const line of S.scene(s,expected))assert(spoken.includes(line),line);
+    if(key==="Underground"&&!expected)assert(!spoken.includes(S.scene(s,"refuseRescue")[0]));
+    if(expected)for(const line of S.scene(s,expected))assert(spoken.includes(line),line);
     assert(!R.active);
   }
   console.log("Scene cues, partner voices, trial graph, dialogue choices and story clocks passed.");
