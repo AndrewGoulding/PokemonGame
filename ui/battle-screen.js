@@ -3473,12 +3473,18 @@
 
   // Your trainer's throw (frames 1-4 of the back sprite), then off to the left.
   // (`t`: a tag partner's picture instead.)
-  async function throwOut(t) {
+  async function throwOut(t, release, launch) {
     t = t || trainerEl();
-    for (const f of [1, 2, 3, 4]) { t.style.backgroundPositionY = (f * 25) + "%"; await wait(70); }
+    let flight;
+    for (const f of [1, 2, 3, 4]) {
+      t.style.backgroundPositionY = (f * 25) + "%";
+      if (f === release) flight = launch();
+      await wait(70);
+    }
     t.classList.add("leaving");
     await wait(350);
     t.classList.add("hidden");
+    await flight;
   }
 
   // FireRed's catching demo in Viridian City (StartOldManTutorialBattle and
@@ -3573,13 +3579,14 @@
       await img.decode();
       el.sides.p1.sprite.classList.add("hidden");
       el.sides.p1.info.classList.add("hidden");
+      el.sides.p1.sprite.classList.add("in-ball");
       await focusRaid(snapshot, true);
       trainer.style.backgroundImage = "url(" + img.src + ")";
       trainer.style.backgroundPositionY = "0%";
       trainer.classList.remove("hidden", "leaving");
       await wait(550);
       await Promise.all([message(snapshot.trainer + " sent out\n" + name + "!"),
-        throwOut(trainer), sendOut("p1", pose.origin, set.ball, pose.delay)]);
+        throwOut(trainer, pose.release, () => sendOut("p1", pose.origin, set.ball))]);
     }
     await focusRaid(raidPlayer);
   }

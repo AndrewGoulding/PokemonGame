@@ -1,12 +1,12 @@
-// Sheet and throwing hand position in the 64px release frame. Wes-based
-// poses extend an arm one frame sooner than FireRed's player.
+// Texture, zero-based release frame and throwing hand in 64px frame coordinates.
 window.RaidTrainers = (() => {
   const guests = new Map(Object.entries({
-    Red:"red", Leaf:"leaf", Lorelei:"lorelei",
-    Brock:"raid_brock", Misty:"raid_misty", "Lt. Surge":"raid_surge",
-    Erika:"raid_erika", Koga:"raid_koga", Sabrina:"raid_sabrina",
-    Blaine:"raid_blaine", Bruno:"raid_bruno", Agatha:"raid_agatha",
-    Lance:"raid_lance", Blue:"raid_blue"
+    Red:["red",2,51,33], Leaf:["leaf",2,49,29], Blue:["blue",2,49,27],
+    Brock:["brock",2,50,25], Misty:["misty",2,47,39], "Lt. Surge":["surge",3,51,22],
+    Erika:["erika",2,54,25], Koga:["koga",3,50,23], Sabrina:["sabrina",3,49,24],
+    Blaine:["blaine",3,54,25], Giovanni:["giovanni",2,47,39],
+    Lorelei:["lorelei",2,48,19], Bruno:["bruno",2,53,22],
+    Agatha:["agatha",2,54,26], Lance:["lance",3,52,24]
   }));
   function local(name) {
     if (/girl|lady|lass|beauty|sister|picnicker|aroma|kimono|madame|idol|cowgirl|waitress|nurse/i.test(name)) return "raid_may";
@@ -14,12 +14,11 @@ window.RaidTrainers = (() => {
     return "raid_brendan";
   }
   function pose(name) {
-    const key=guests.get(name)||local(name);
-    const early=["wes","raid_koga","raid_surge","raid_lance","raid_bruno"].includes(key);
-    const high=["lorelei","raid_misty","raid_erika","raid_sabrina"].includes(key);
-    const [x,y]=early?[55,26]:high?[60,28]:[58,41];
-    return {sheet:"assets/sprites/trainers/back/"+key+".png",
-      origin:[(48+x)*100/240,(48+y)*100/112],delay:early?85:155};
+    const guest=guests.get(name);
+    const key=guest ? "raid/"+guest[0] : local(name);
+    const [,release,x,y]=guest || (key==="wes" ? [key,2,55,26] : [key,3,58,41]);
+    return {sheet:"assets/sprites/trainers/back/"+key+".png", release,
+      origin:[(48+x)*100/240,(48+y)*100/112]};
   }
   return {pose};
 })();
