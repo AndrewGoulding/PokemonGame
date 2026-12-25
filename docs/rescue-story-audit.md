@@ -19,11 +19,11 @@ The reference is the supplied US/Australia B24E image with SHA-256 `ad316814c77e
 
 ## Scene playback and clocks
 
-The B24E extractor binds 2,344 of 2,942 selected message entries to 113 ground scene setups. It reads the partner table at 0xB6994 and 231 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
+The B24E extractor binds 2,356 of 3,141 selected message entries to 116 ground scene setups. It reads the partner table at 0xB6994 and 232 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
 
 The six CLEAR_COUNT comparisons in the generator control the waits for Dugtrio (2), Team Meanies (3 after Wigglytuff), Caterpie (another 2), the Mankey job (3), the rescue party meeting (4) and the underground rescue (another 2). Excess requests cannot skip the next stage. The five next-day transitions for the pond and Gengar use the end of an expedition, including a return without a completed request. Existing Escort saves retain their progress.
 
-The stage map importer reads ground map and file tables at 0x11BAF4 and 0x1188F0, then decodes palettes, tiles, chunks and XOR-compressed map rows from the ground archive. It generates 28 static backgrounds. Two more locations use the existing hero-specific base art. The director steps through supported actions at approximately 59.73 frames per second and pauses for player input.
+The stage map importer reads ground map and file tables at 0x11BAF4 and 0x1188F0, then decodes palettes, tiles, chunks and XOR-compressed map rows from the ground archive. It generates 33 map backgrounds, including six with animated tiles. Two more locations use the existing hero-specific base art. The director steps through supported actions at approximately 59.73 frames per second and pauses for player input.
 
 ### Additional B24E scene and branch checks
 
@@ -34,7 +34,7 @@ The stage map importer reads ground map and file tables at 0x11BAF4 and 0x1188F0
 
 ### Optional dialogue, return visits and actor timing
 
-The current selection contains 357 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
+The current selection contains 431 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
 
 - The Shiftry briefing at 0x1B3E6C has three opportunities to feign a stomachache. The next morning after Great Canyon uses the conversation at 0x1B7BEC, including the joke about flying into space, Pelipper's refusal and both opportunities to take back the answer.
 - Whiscash uses separate first and repeat prompts at 0x182AFC and 0x183DB0. Declining leaves the story gate closed. Retelling the legend skips the dream and awards nothing. Pond visitors use the closest available browser milestones for the earthquakes, rescue party, Magma Cavern, Sky Tower and evolution.
@@ -49,6 +49,14 @@ The current selection contains 357 event and branch keys. These are excerpts fro
 - The departure question at 0x167E78 lets the player speak to the gathered Pokémon before the dream and Teleport Gem sequence. Back returns to the partner. The browser handles this as a conversation menu during the clear sequence, without free movement or saving between those conversations.
 - Dungeon message records contribute 42 alternate lines. The tests check all ten starter partners against the extracted overrides and default messages. Ground and dungeon selection use separate tables.
 - The director now distinguishes timed glides from speed-based movement, clamps axes independently, preserves facing for side steps, and turns toward actors and map coordinates. The tests check intermediate positions in the Butterfree and Ninetales rumor scenes, plus the full departure choice sequence.
+
+### Camera tracks, effects and local dialogue
+
+The ground sector table stores effects at offsets 16 and 20. Kind 0 provides a camera with a position, an entry script and cue handlers. The generator reads 96 camera tracks and 92 station transition sequences. It also extracts the shared turn, jump and reaction scripts from entries 33 through 49 in the function table at 0x12F1F8. The director distinguishes tracking an actor from holding the camera at a fixed point. It applies speed caps to each axis and uses 24.8 fixed-point increments for timed pans.
+
+The director plays black fades, RGB flashes and camera shake on the scene clock. The browser reduced-motion preference suppresses shaking, short flashes and animated background tiles. The map builder reads tile banks and their delay records, including the water and sky animations. Each frame occupies one full map height in the PNG. The ending uses the imported cloud tower, meteor, stars and end card. The browser test exercises the Post Office question, checks the tower view and renders the ending with accelerated animation frames.
+
+Diglett and Snubbull offer different replies at the Post Office. Other conversations change after rescues, before the Sky Tower departure, after an unsuccessful climb and during the postgame. The pond includes Caterpie and Metapod's play, Whiscash’s Buried Relic hint and Dive advice. The base uses its existing interaction point for visitors. The departure now includes Diglett's arrival and the farewell calls from Caterpie and Jumpluff.
 
 ## Reproduction
 
@@ -66,6 +74,7 @@ node tests/rescue-direction-test.js
 node tests/browser/rescue-direction.js
 node tests/browser/rescue-scenes.js
 node tests/browser/rescue-townsfolk.js
+node tests/browser/rescue-panorama.js
 ```
 
 The scene generator records each selected script operand and message index range, the local speaker bindings, and the separate dungeon dialogue ranges. It reads item grants from command 3C/2C at 0x22EE38, 0x231310, 0x1A8630 and 0x1DD5A0 and adjacent commands. Run without `--check` to regenerate. The comparison verifies that the checked-in text matches that selection. It cannot prove the selection covers every branch.
@@ -74,7 +83,7 @@ The walkthrough uses the game's event handlers with scripted choices, accelerate
 
 ## Remaining differences
 
-The extractor selects message runs rather than executing every event script. Some speakers are inferred. Unverified cases include incidental conversations outside the selected Square and pond groups, failed expeditions and scene triggers that depend on additional scenario variables. Where no separate rematch script has been identified, a returning guard uses its regular introduction. The team name uses the two starter names. Some transitions and the reunion still use narration.
+The extractor selects message runs rather than executing every event script. Some speakers are inferred. Unverified cases include incidental conversations outside the selected Square, pond, base and Post Office groups, failed expeditions and scene triggers that depend on additional scenario variables. Where no separate rematch script has been identified, a returning guard uses its regular introduction. The team name uses the two starter names. Some transitions and the reunion still use narration.
 
 The director supports actor placement, a subset of movement, turn, camera, pose and cue commands, and frame waits. It uses four-direction follower sprites, approximates reaction animations and frames groups when no camera track is available. Actor scheduling, scene changes, text pacing, palette effects and camera paths can differ from the cartridge. Dungeon stages with floor masks use the project's terrain atlas for surrounding walls. The tests exercise the selected cues and dialogue graph and sample browser playback. They do not compare every frame against a cartridge recording.
 

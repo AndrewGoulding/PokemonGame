@@ -35,6 +35,7 @@ def point(i):
 # GroundScriptHeader -> groups -> sectors -> GroundLivesData / station script.
 # Keep each actor's own script address so cues can run concurrently.
 sources = {}
+tracks = {}
 for map_id in range(229):
     header = ptr(0x11e258 + map_id*4)
     if header < 0:
@@ -58,6 +59,16 @@ for map_id in range(229):
                     script = ptr(a+8+slot*4)
                     if script > 0:
                         stations.append((script, len(players)-1))
+            # Invisible camera controllers have their own position, movement
+            # script and cue handlers, independent of the speaking actors.
+            for j in range(word(row+16)):
+                effect = ptr(row+20)+12*j
+                if rom[effect]==0:
+                    script=ptr(effect+8)
+                    if script<0:
+                        script=ptr(0x12f200+58*12)  # NORMAL_CAMERA
+                    tracks.setdefault(f'{map_id}/{group}',[]).append(
+                        [*point(effect+4),sector,script,ptr(header+8)])
             if word(row+32):
                 stations.append((ptr(ptr(ptr(row+36))+8), -1))
         for script, index in stations:
@@ -66,6 +77,7 @@ for map_id in range(229):
 starts = sorted(sources)
 sets = {}
 beats = {}
+exits = {}
 voices = {}
 # Two pairs of species share a style, so don't key the table by style.
 talk = {species: style for style, species in struct.iter_unpack('<II', rom[0xb6994:0xb69bc])}
@@ -82,7 +94,13 @@ def movement(i, links):
         return ['enter', speed]
     if op == 0xdb and 0 < arg < 900:
         return ['wait', arg]
-    if 0x98 <= op <= 0xa3:
+    if op in (0x22,0x23) and speed in (0,1) and -1 <= arg <= 600:
+        return ['fade', 30 if arg < 0 else arg, op == 0x22, 0, speed]
+    if op in (0x27,0x28) and arg in (1,5) and speed in (0,1) and -1 <= x <= 600:
+        return ['fade', 30 if x < 0 else x, op == 0x27, y & 0xffffff, speed]
+    if op == 0x97 and arg in (0,1,2):
+        return ['shake', arg, x, y]
+    if 0x98 <= op <= 0xa3 and not speed and (op <= 0x9a or arg > 0):
         # Groups of three select a moving actor, fixed point, or leader.
         return ['camera', (op-0x98)%3, (op-0x98)//3, arg]
     if op == 0x91 and 0 <= x < 8:
@@ -95,6 +113,10 @@ def movement(i, links):
         return ['lookAt', point(links+x*8), speed, arg, op == 0x90]
     if op == 0x8b:
         return ['face', arg, speed]
+    if op == 0x88 and arg>0:
+        return ['track',x,arg]
+    if op == 0x6c and links>0 and 0<=x<256 and arg>0:
+        return ['to',*point(links+x*8),arg,False,speed]
     if op == 0x89 and 0 <= x < 8 and 0 < arg <= 4096:
         return ['stride', x, speed, arg]
     if op == 0x58:
@@ -118,7 +140,11 @@ def movement(i, links):
         return ['height', x, arg]
     if op == 0x54:
         return ['pose', arg]
-    if op == 0xe8 and arg in (32, 37, 38, 40, 41, 42, 53):
+    if op == 0x56 and (x==0 or 88<=x<=94):
+        return ['reaction',x]
+    if op == 0xde:
+        return ['endReaction']
+    if op == 0xe8 and (32<=arg<=49 or arg==53):
         return ['call', arg]
     if op == 0xe3:
         return ['await', arg]
@@ -142,7 +168,7 @@ def actor_actions(start, links, sector):
         op, _, arg, _, _ = command(i)
         if op in (0xf6, 0xf0, 0xf1, 0xee, 0xef) or op == 0:
             break
-        if op == 0xe3:
+        if op in (0xe3,0xe5):
             actions = []
             cues.setdefault(arg, []).append(actions)
         elif actions is not None:
@@ -150,6 +176,16 @@ def actor_actions(start, links, sector):
             if step:
                 actions.append(['signal', arg] if op == 0xe4 else step)
     return cues
+
+
+# Shared ground functions for turns, jumps and reactions. Each row of the
+# function table contains its script pointer at +8.
+functions = {}
+for index in range(33,50):
+    script = ptr(0x12f200+index*12)
+    end = ptr(0x12f200+(index+1)*12)
+    assert rom[end-16]==0xee
+    functions[index] = [step for i in range(script+16,end-16,16) if (step:=movement(i,0))]
 
 
 def variants(at, actors):
@@ -173,6 +209,7 @@ def variants(at, actors):
 
 
 def clean(msg, actors):
+    msg = msg.replace('\x81\x60\x81\xf4', '♪')
     msg = re.sub(r'~([0-9a-fA-F]{2})', lambda m: bytes.fromhex(m[1]).decode('cp1252'), msg)
     msg = re.sub(r'#C.|#(?:R|\+|W|P)', '', msg)
     msg = re.sub(r'\$[mn](\d)', lambda m: '@species' if m[0]=='$m0' else actors[int(m[1])], msg)
@@ -199,6 +236,19 @@ def stage(key, n, at, prev, actors):
                 actions.append(step)
     owner = sum(1 for a in players[:index] if a[0]) if index >= 0 and players[index][0] else -1
     beats.setdefault(str(key), {})[n] = [ident, owner, actions]
+    # Capture the outgoing transition after the last line. Stop before a
+    # choice, jump, another message, or a different actor script.
+    tail = []
+    for i in range(at+16, at+16*65, 16):
+        op = rom[i]
+        if i in sources or op == 0 or 0x32 <= op <= 0x39 or 0xb9 <= op <= 0xda or op >= 0xee:
+            break
+        step = movement(i, links)
+        if step and step[0] in ('wait','fade','shake','camera'):
+            tail.append(step)
+        if step and step[0]=='fade' and not step[2]:
+            exits.setdefault(str(key),{})[n] = tail
+            break
 
 
 def messages(start):
@@ -407,7 +457,10 @@ add('Fugitives', 0x1485a0, '51-61', crowd)
 add('Fugitives', 0x1bb7a8, '29-49 52-55 61 63-70', 'Alakazam - - Caterpie')
 question('Fugitives', 0x1bc898, None, '@partner')
 add('Fugitives', 0x1bb7a8, '71-72 75-77', 'Alakazam - - Caterpie')
-add('departure', 0x1c0378, '0-8 12-20 23-27', 'Caterpie - Diglett - Magnemite','Caterpie')
+sendoff = 'Caterpie Metapod Diglett Jumpluff Jumpluff'
+add('departure', 0x1c0378, '0-8', sendoff, 'Caterpie')
+add('departure', 0x1c0378, '9-24', sendoff, 'Diglett')
+add('departure', 0x1c0378, '25-27', sendoff)
 narrate('departure', 0x218224, 3)
 narrate('departure', 0x218674, 1)
 narrate('departure', 0x218714, 2)
@@ -471,6 +524,9 @@ add('skyWait', 0x167e18, '1-2')
 add('skyGo', 0x167e18, '3-6')
 add('dream', 0x2145c8, '0-43', 'Gardevoir')
 add('gem', 0x22018c, '3-18', 'Alakazam Xatu')
+raw('towerView',0x2299c8,'@partner')
+add('towerFarewell',0x221468,'0-3','Alakazam Xatu')
+raw('impact',0x263b08,'@partner')
 add(17, 0x262fe8, '0-3 5-13', 'Rayquaza')
 add('limbo', 0x22a2d4, '0-29', '- - Gengar')
 summit = 'Alakazam Xatu Lombre Gardevoir Caterpie Snubbull Octillery'
@@ -602,28 +658,50 @@ for key, addresses in [
 # T01P01 talk scripts. Read the actor bindings in each conversation
 # separately because a single interaction can have several speakers.
 square = {}
-locals_by_id = {10:'Caterpie',300:'Shiftry',296:'Lombre',235:'Granbull',6:'Charizard',273:'Tyranitar',
+locals_by_id = {11:'Metapod',12:'Butterfree',365:'Whiscash',50:'Diglett',51:'Dugtrio',
+    333:'Medicham',23:'Ekans',94:'Gengar',388:'Wynaut',227:'Wobbuffet',10:'Caterpie',300:'Shiftry',296:'Lombre',235:'Granbull',6:'Charizard',273:'Tyranitar',
     65:'Alakazam',81:'Magnemite',69:'Bellsprout',234:'Snubbull',189:'Jumpluff',
     380:'Kecleon',53:'Persian',341:'Gulpin',115:'Kangaskhan',40:'Wigglytuff',
     9:'Blastoise',249:'Octillery',76:'Golem',352:'Spinda'}
+# P01 (Square), P03 (pond), P04 (post office), and the rescue base.
+# Only compile linear interactions here. Questions and conditional runs
+# are split into separate responses below.
+local_groups = {
+    1:(1,7,8,11,12,13,14,15,18,24,25,27,29,30,34,35,36,38,42,44,50),
+    3:(1,4,10,11,12,13,14,15,16,20,25,26,27,30),
+    4:(1,6,10,16,23,24,25,26,28),
+    101:(32,37,53,77,84,87,88,90)
+}
 for start,(map_id,group,players,index,links) in sorted(sources.items()):
-    if map_id != 1 or index < 0 or group not in (1,7,8,11,12,13,14,15,18,24,25,27,29,30,34,35,36,38,42,44,50):
+    if index < 0 or group not in local_groups.get(map_id,()):
         continue
-    # Lombre and Shiftry deliver the actionable relic hints through story events.
-    if group == 50 and index in (0,3):
+    if map_id==1 and group==50 and index in (0,3):
+        continue
+    if map_id==3 and ((group==16 and index not in (1,2)) or
+                      (group==20 and index!=0) or (group==25 and index!=1) or
+                      (group==26 and index!=0) or (group==27 and index==0) or
+                      (group==30 and index not in (2,3))):
+        continue
+    if map_id==3 and (group,index) in ((1,1),(15,2)):
+        continue  # Same conversation from either participant.
+    if map_id==4 and group==1 and index not in (1,2,9,10):
+        continue
+    if map_id==101 and group==77 and index<3:
         continue
     species = players[index][0]
     if species not in locals_by_id or start == 0x144938:
         continue
     name = locals_by_id[species]
-    actors = ['@hero',name,None,None,None,None]
-    if group == 12:
+    actors = ['@hero',name]+[None]*7
+    if map_id==1 and group == 12:
         actors[:2] = ['Jumpluff','Shiftry']
     lines = []
     for i in range(start+16,start+4096,16):
         op,mode,arg,x,y = command(i)
         if op in (0,0xf6,0xf0,0xf1,0xef,0xee):
             break
+        if op == 0x2d and mode == 7 and map_id==101 and group==53 and 0 < arg < len(actors):
+            actors[arg] = name
         if op == 0x2d and mode == 9:
             actors[arg] = '@partner' if x == 34 else locals_by_id[word(0x11e63c+12*x)>>16]
         if op == 0x34:
@@ -631,6 +709,9 @@ for start,(map_id,group,players,index,links) in sorted(sources.items()):
             assert actors[arg] and not re.search(r'[~#$]',line), (hex(i),line)
             lines.append(actors[arg]+': '+line)
     if not lines:
+        continue
+    if map_id!=1:
+        scenes['local%d-%d-%d'%(map_id,group,index)] = lines
         continue
     entries = square.setdefault(group,[])
     if any(scenes[key]==lines for _,key in entries):
@@ -646,6 +727,31 @@ for at in (0x1449d4,0x1449e4,0x1449f4):
     raw('humble',at,'Snubbull')
 for at in (0x144a24,0x144a34):
     raw('claimGold',at,'Snubbull')
+
+# Post Office questions and conditional rumors. Read the explicit
+# operands so that backwards string references stay in script order.
+def remarks(key, speaker, start, count):
+    scenes[key] = []
+    for at in range(start,start+16*count,16):
+        assert rom[at-12]==0x34
+        scenes[key].append(speaker+': '+operand(at,['@hero',speaker]))
+
+remarks('swim','Diglett',0x1919d4,2)
+question('swim',0x191a14,'cannotSwim','Diglett','canSwim')
+remarks('canSwim','Diglett',0x191a54,2)
+remarks('cannotSwim','Diglett',0x191ab4,3)
+remarks('jobTip','Snubbull',0x191d68,1)
+question('jobTip',0x191d78,'explainJobs','Snubbull','knowJobs')
+remarks('knowJobs','Snubbull',0x191db8,1)
+remarks('explainJobs','Snubbull',0x191de8,7)
+remarks('skyBlueHint','Octillery',0x18ab68,5)
+remarks('constrictor','Octillery',0x18abd8,2)
+remarks('rareChansey','Bellsprout',0x18af58,4)
+remarks('metChansey','Bellsprout',0x18afb8,4)
+remarks('isChansey','Bellsprout',0x18b088,3)
+remarks('happyChansey','Bellsprout',0x18b0e8,2)
+remarks('lostDive','Whiscash',0x17eb90,7)
+remarks('young','Whiscash',0x17ec30,2)
 
 dungeonVoices = {}
 # Dungeon encounters use a different table. Each message header has
@@ -781,7 +887,53 @@ options = []
 for i in (0x1a0b28, 0x1a0b38, 0x23f494, 0x23f4a4):
     assert rom[i-12]==0xd9
     options.append(rom[ptr(i):rom.index(0,ptr(i))].decode('latin1'))
-data += 'window.RescueDirection=' + json.dumps(dict(square=square, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+# The map station runs independently of each actor. AWAIT_CUE(3)
+# separates the opening from the exit. Preserve card boundaries so that
+# a narration interlude is not replayed as part of the next fade.
+panoramas = ['172/1','173/1','173/2','173/3','175/1','175/2','176/1','177/1']
+transitions = {}
+for start,(m,g,players,index,links) in sources.items():
+    key=f'{m}/{g}'
+    if index!=-1 or (key not in sets and key not in panoramas):
+        continue
+    sections=[[]]
+    for i in range(start+16,start+4096,16):
+        op,mode,arg,x,y=command(i)
+        if i in sources or op in (0,0xee,0xef,0xf0,0xf1,0xf6,0xe9):
+            break
+        if op==0x34 and key=='172/1':
+            sections.append([])
+        if op==0x39:
+            if len(sections)>1 or key=='177/1':
+                break
+            sections[0].clear()
+        if op==0xe3 and arg==3:
+            sections.append([])
+            continue
+        step=movement(i,links)
+        if step and step[0] in ('fade','wait','shake','await','cue'):
+            sections[-1].append(step)
+    if any(step[0]=='fade' for group in sections for step in group):
+        transitions[key]=sections
+cameras = {key:[[x,y,sector,actor_actions(script,links,True)] for x,y,sector,script,links in rows]
+           for key,rows in tracks.items() if key in sets or key in panoramas}
+# Animated tile banks have a four-byte delay record per frame.
+def filename(i):
+    return rom[ptr(i):ptr(i)+8].split(b'\0')[0]
+
+files = {filename(i):ptr(i+4) for i in range(0x1890018,0x1891539,8)}
+cycles = {}
+for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
+    entry = 0x1188f0+28*(word(0x11baf4+12*m+4)&65535)
+    chunks = files[filename(entry+4)]
+    for bank in range(4):
+        count = word(chunks+6+bank*2)&65535
+        if count:
+            pos = files[filename(entry+12+4*bank)]
+            assert word(pos)&65535 == count and m not in cycles
+            cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
+            assert all(0 < delay < 256 for delay in cycles[m])
+data += 'window.RescueDirection=' + json.dumps(dict(cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:

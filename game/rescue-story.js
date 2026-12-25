@@ -204,18 +204,57 @@ window.RescueStory=(()=>{
     if(h("Clear Wing")&&!h("Farewell"))entries.push(...D.square[44]);
     return entries;
   }
+  function officeTalk(s){
+    const c=id=>done(s,id),h=k=>has(s,k);
+    if(c(17)){
+      if(!h("Luminous Cave"))return [0,1,2,3,4].map(i=>"local4-28-"+i);
+      const entries=["local4-1-9","local4-1-10","local4-1-1","local4-1-2",
+        h("Sky Blue Plains")?"constrictor":"skyBlueHint"];
+      const leader=RescueFriends.leader(s).split(" #")[0];
+      entries.push(leader==="Chansey"?(h("Chansey greeting")?"happyChansey":"isChansey"):
+        RescueFriends.members(s).some(n=>n.split(" #")[0]==="Chansey")?"metChansey":"rareChansey");
+      if(h("Save Medicham")&&!h("Wish Stone"))entries.push("local4-6-0");
+      if(h("Gengar missing")&&!h("Escort"))entries.push("local4-10-0","local4-10-1");
+      return entries;
+    }
+    if(c(15))return [0,1,2].map(i=>"local4-"+(h("faced 18")?26:25)+"-"+i);
+    if(h("Underground"))return ["local4-23-0"];
+    return c(2)?["swim","jobTip"]:["local4-16-0"];
+  }
+  function baseTalk(s){
+    const h=k=>has(s,k),c=id=>done(s,id);
+    if(h("Murky escort")&&!c(40))return ["local101-90-0"];
+    if(h("9-Tail Crest")&&!h("Murky escort"))return ["local101-88-1"];
+    if(h("Escort")&&!h("9-Tail Crest"))return ["local101-87-0"];
+    if(h("Wish Stone")&&!h("Gengar missing"))return ["local101-84-1","local101-84-2"];
+    if(c(42)&&!h("base"))return ["local101-77-3","local101-77-4"];
+    if(c(3)&&!c(4))return ["local101-37-0"];
+    if(h("Caterpie")&&!c(3))return ["local101-32-0"];
+    return [];
+  }
   function pondTalk(s,site){
     if(site!=="Whiscash"&&site!=="pondVisitor")return;
     const elder=site==="Whiscash";
+    if(!done(s,7)){
+      const group=done(s,4)?15:done(s,3)?14:has(s,"Caterpie")?13:done(s,2)?12:done(s,1)?11:10;
+      if(elder||[12,14,15].includes(group))return "local3-"+group+"-"+(elder?0:1);
+    }
+    if(done(s,7)&&!done(s,13)&&!elder)return "local3-16-1";
     if(done(s,13)&&!done(s,15)){
       if(has(s,"Underground"))return elder?"united":"cavernNews";
       if(has(s,"Rescue party"))return elder?"resolve":"takeCare";
       if(done(s,42))return elder?"quake":"scared";
       if(has(s,"Punish bad Mankey"))return elder?"quake":"silk";
-      return elder?"quake":"cleared";
+      return elder?"local3-20-0":"cleared";
     }
-    if(done(s,15)&&!done(s,17))return elder?(has(s,"faced 18")?"clouds":"starWarning"):"skySupport";
+    if(done(s,15)&&!done(s,17))return elder?(has(s,"faced 18")?"clouds":"starWarning"):has(s,"faced 18")?"local3-27-1":"skySupport";
     if(has(s,"Luminous Cave")&&!has(s,"Team formation"))return elder?"evolveAdvice":"evolveFriends";
+    if(done(s,17)&&has(s,"Team formation")){
+      if(!elder)return "local3-1-0";
+      if(has(s,"Relic mail")&&!done(s,27))return "local3-4-0";
+      if(has(s,"Dive")&&!done(s,19))return "lostDive";
+      return done(s,19)?"young":"local3-1-2";
+    }
     if(elder&&has(s,"Whiscash"))return "retell";
   }
   function escort(s,id){
@@ -234,7 +273,14 @@ window.RescueStory=(()=>{
       if(h(key))return;
       list.push({key,label,get lines(){
         if(key==="Underground")return [...scene(s,key,staged),...scene(s,"beforeMagma",staged),hints[key]];
-        if(key==="Fugitives")return [...scene(s,key,staged),...scene(s,"departure",staged),s.partner+": Let’s leave through Lapis Cave."];
+        if(key==="Fugitives"){
+          const farewell=scene(s,"departure",staged);
+          const replies=["local101-53-2","local101-53-5"].flatMap(k=>scene(s,k,staged));
+          // Both friends call out before the partner's final reply.
+          const at=staged?farewell.findIndex(line=>line.index===25):25;
+          farewell.splice(at,0,...replies);
+          return [...scene(s,key,staged),...farewell,s.partner+": Let’s leave through Lapis Cave."];
+        }
         return [...scene(s,key,staged),...(hints[key]?[hints[key]]:[])];
       }});
     }
@@ -397,5 +443,5 @@ window.RescueStory=(()=>{
     if(id===28){give(s,"Latias");give(s,"Latios");}
     return [...lines,...loot];
   }
-  return {advance,squareTalk,pondTalk,talkKind,nextDay,encounter,escort,scene,load,has,give,at,site,fleeing,shop,events,jobs,credit,finishJob,objective,lock,floorEvent,finish};
+  return {advance,squareTalk,officeTalk,baseTalk,pondTalk,talkKind,nextDay,encounter,escort,scene,load,has,give,at,site,fleeing,shop,events,jobs,credit,finishJob,objective,lock,floorEvent,finish};
 })();

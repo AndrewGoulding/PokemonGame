@@ -247,7 +247,11 @@ window.RescueScreen=(()=>{
   }
   function draw(g,map,x,y,p){
     if(map===Rescue.base||map===Rescue.room)return drawBase(g,x,y,p.realms.rescue,map===Rescue.room);
-    if(map===Rescue.office)return actor(g,"Pelipper",x+24*16,y+16*16);
+    if(map===Rescue.office){
+      actor(g,"Pelipper",x+24*16,y+16*16);
+      const key=RescueStory.officeTalk(p.realms.rescue)[0];
+      return actor(g,RescueScenes[key][0].split(":")[0],x+21*16,y+18*16);
+    }
     if(map===Rescue.dojo)return actor(g,"Makuhita",x+17*16,y+14*16);
     if(map===Rescue.pond){
       if(RescueEvolution.unlocked(p.realms.rescue)){
@@ -259,7 +263,8 @@ window.RescueScreen=(()=>{
       }
       actor(g,"Whiscash",x+14*16,y+11*16);
       const guest=RescueStory.at(p.realms.rescue,"pondVisitor")[0];
-      actor(g,guest?(guest.key==="Pond"?"Medicham":"Ekans"):"Poliwag",x+9*16,y+19*16);
+      const local=RescueStory.pondTalk(p.realms.rescue,"pondVisitor");
+      actor(g,guest?(guest.key==="Pond"?"Medicham":"Ekans"):local?RescueScenes[local][0].split(":")[0]:"Poliwag",x+9*16,y+19*16);
       return;
     }
     if(map===town){
@@ -425,7 +430,7 @@ window.RescueScreen=(()=>{
 
   async function event(p,name,{staged=false,say:readText,confirm,warp,choose,saveGame,music},level=1,offset){
     const s=p.realms.rescue,r=s.run;
-    const say=pages=>staged&&Array.isArray(pages)&&pages.some(page=>page?.beat||page?.card!=null||page?.question)
+    const say=pages=>staged&&Array.isArray(pages)&&pages.some(page=>page?.panorama||page?.beat||page?.card!=null||page?.question)
       ?RescueDirector.play(s,pages,readText,choose)
       :readText(staged&&Array.isArray(pages)?pages.map(v=>v?.text??v):pages);
     const scene=key=>RescueStory.scene(s,key,staged);
@@ -475,6 +480,10 @@ window.RescueScreen=(()=>{
         if(warnings.length&&!await confirm(warnings.join(" ")+" Depart?"))return;
       }
       if(jobs.length)await say(jobs.map(j=>J.place(j)+" — "+J.task(j)));
+      if(zone===17&&!s.cleared.includes(17)&&!story.has(s,"towerView")){
+        await say([...scene("towerView"),...scene("towerFarewell")]);
+        story.give(s,"towerView");
+      }
       return warp(Rescue.begin(s,zone));
     }
     const story=RescueStory,F=RescueFriends,I=RescueItems,B=RescueBag;
@@ -509,7 +518,8 @@ window.RescueScreen=(()=>{
       const play=id=>music?.("rescue_"+id);
       try{
         play(41);
-        await say([...scene(17),"A Hyper Beam splits the meteor.",...scene("limbo"),
+        const shot=panorama=>staged?[{panorama}]:[];
+        await say([...shot("173/2"),...scene(17),...shot("173/3"),...scene("impact"),...scene("limbo"),
           ...scene("saved"),
           ...(guests.length?story.scene(s,guests.length===1?"oneSafe":"bothSafe",staged,guests):[]),
           ...scene("peace")]);
@@ -519,7 +529,7 @@ window.RescueScreen=(()=>{
         play(44);
         await pages("Staff Credits",book.credits,true);
         play(45);
-        await say([partner+": "+hero+"...?",partner+": You're back!","The two of you return to the rescue team base.",
+        await say([...shot("177/1"),partner+": "+hero+"...?",partner+": You're back!","The two of you return to the rescue team base.",
           ...scene("epilogue"),"The Teleport Gem has shattered. Find Fly to return to Sky Tower. Visit Whiscash Pond north of Pokémon Square."]);
       }finally{music?.(track(p));}
     }
@@ -628,14 +638,18 @@ window.RescueScreen=(()=>{
     }
     const slotLabel=([id,qty,stuck])=>I.label(id)+(qty>1?" ×"+qty:"")+(stuck?" (sticky)":"");
     const M=RescueMoves,J=RescueMissions;
-    async function townsfolk(entries){
+    async function locals(keys,place){
+      if(keys.length===1)return say(scene(keys[0]));
+      return townsfolk(keys.map(k=>[RescueScenes[k][0].split(":")[0],k]),place);
+    }
+    async function townsfolk(entries,place="Pokémon Square"){
       const counts=new Map();
       const labels=entries.map(([name])=>{
         const n=(counts.get(name)||0)+1;
         counts.set(name,n);
         return n===1?name:name+" ("+n+")";
       });
-      const index=await choose("Pokémon Square • Talk to whom?",0,0,labels,{shown:6});
+      const index=await choose(place+" • Talk to whom?",0,0,labels,{shown:6});
       if(!entries[index])return false;
       await say(scene(entries[index][1]));
       return true;
@@ -1210,7 +1224,9 @@ window.RescueScreen=(()=>{
           }
           return read(construction);
         }
-        if(s.cleared.includes(42)&&!story.has(s,"base"))return say(scene("noChestnut"));
+        const visitors=story.baseTalk(s);
+        if(s.cleared.includes(42)&&!story.has(s,"base"))return say(["noChestnut",...visitors].flatMap(scene));
+        if(visitors.length)return locals(visitors,"Rescue Team Base");
         return say("Rescue Team Base • "+F.identity(s,RescueQuiz.hero(s))+" and "+F.identity(s,s.partner)+"\nRescues: "+s.rescues);
       }
       case "mailbox":{
@@ -1229,6 +1245,7 @@ window.RescueScreen=(()=>{
         if(to.map===Rescue.base)await formation();
         return;
       }
+      case "postVisitors":return locals(story.officeTalk(s),"Post Office");
       case "townsfolk":return townsfolk(story.squareTalk(s));
       case "visitor":case "Whiscash":case "pondVisitor":{
         const entry=story.at(s,name,staged)[0];
@@ -1249,7 +1266,11 @@ window.RescueScreen=(()=>{
           }
           if(reply!=="legendYes")return;
         }
-        if(optional)return say(scene(optional));
+        if(optional){
+          const extra={"local3-14-1":["local3-14-2"],"local3-16-1":["local3-16-2"],
+            "local3-27-1":["local3-27-2","local3-27-3"],evolveFriends:["local3-30-2","local3-30-3"]};
+          return say([optional,...(extra[optional]||[])].flatMap(scene));
+        }
         if(entry)return read(entry);
         if(name==="visitor"&&records.hungry(s)){
           if(!await confirm("Munchlax: "+book.munch[0]))return say(records.feed(s,null));
@@ -1582,10 +1603,15 @@ window.RescueScreen=(()=>{
         await warp(Rescue.home(s));
         if(first&&id===15&&staged){
           // The Square send-off comes between Xatu's warning and the dream.
+          const warning=lines.findIndex(line=>line.key==="star");
+          lines.splice(warning,0,{panorama:"173/1"});
           const dream=lines.findIndex(line=>line.key==="dream");
           await say(lines.splice(0,dream));
+          const sendoff=[...RescueDirection.square[34],
+            ...["local3-25-1","local3-26-0","local4-24-0","local4-24-1","local4-24-2"]
+              .map(k=>[RescueScenes[k][0].split(":")[0],k])];
           while(await say(scene("skyReady"))==="skyWait"){
-            while(await townsfolk(RescueDirection.square[34])){ /* B returns to the partner. */ }
+            while(await townsfolk(sendoff)){ /* B returns to the partner. */ }
           }
         }
         if(first&&id===17){await ending(guests);await say(scene("postgame"));}

@@ -19,19 +19,44 @@ window.RescueDirector=(()=>{
       img.src="assets/world/"+src+".png";
       images.set(src,img);
     }
-    const actors=RescueDirection.sets[set].map(([id,dir,x,y,sector,cues,kind])=>({kind,
+    const actors=(RescueDirection.sets[set]||[]).map(([id,dir,x,y,sector,cues,kind])=>({kind,
       name:id===-1?RescueQuiz.hero(s):id===-2?s.partner:RescueLearnsets.species[id]?.[0],
       leader:id===-1,partner:id===-2,x,y,dir,sector,cues,next:{},pose:2,height:0,active:!sector
     }));
-    return {set,map,actors,image:images.get(src)};
+    const controllers=(RescueDirection.cameras[set]||[]).map(([x,y,sector,cues])=>({
+      x,y,sector,cues,next:{},dir:0,active:!sector
+    }));
+    return {set,map,actors,controllers,image:images.get(src),startedAt:performance.now()};
   }
   // A release starts a handler on the same frame as the owning script.
   // Only an explicit AWAIT_CUE blocks the owner. Drain unfinished movement
   // before handing control to the text box, which pauses the scene clock.
   function* perform(stage,owner,steps){
+    for(const frame of schedule(stage,owner,steps)){
+      advanceEffects(stage);
+      yield frame;
+    }
+    // Text boxes suspend the script clock. Finish non-blocking fades
+    // which outlasted the other commands in this beat.
+    while(stage.fade?.remaining){advanceEffects(stage);yield;}
+  }
+  function advanceEffects(stage){
+    const f=stage.fade,q=stage.shake;
+    if(f?.remaining){
+      const left=Math.floor(--f.remaining*256/f.frames);
+      f.alpha=(f.reveal?left:256-left)/256;
+    }
+    if(q&&--q.remaining<=0){
+      q.remaining=q.period;
+      const offset=()=>(Math.floor(Math.random()*4)-2)*q.scale;
+      q.x=offset();q.y=offset();
+    }
+  }
+  function* schedule(stage,owner,steps){
     const pending=[],signals=new Set();
     function launch(id,sector){
-      for(const actor of stage.actors){
+      for(const actor of [...stage.actors,...(stage.controllers||[])]){
+        if(id!=="entry"&&!actor.active&&actor.sector)continue;
         if(id==="entry"&&actor.sector!==sector)continue;
         if(actor===owner||!actor.cues[id])continue;
         const i=actor.next[id]||0,actions=actor.cues[id][i];
@@ -44,6 +69,10 @@ window.RescueDirector=(()=>{
     function tick(){
       for(let i=pending.length-1;i>=0;i--)
         if(pending[i].next().done)pending.splice(i,1);
+    }
+    if(stage.controllers&&!stage.started){
+      stage.started=true;
+      launch("entry",0);
     }
     for(const step of steps){
       const [op,id]=step;
@@ -78,20 +107,43 @@ window.RescueDirector=(()=>{
     }
   }
   function* motion(stage,a,steps,signals){
-    for(const [op,x,y,z,flag] of steps){
+    for(const [op,x,y,z,flag,limit] of steps){
       if(op==="signal"){signals.add(x);continue;}
       if(op==="wait"){for(let t=0;t<x;t++)yield;continue;}
+      if(op==="fade"){
+        const fade=stage.fade={frames:x,remaining:x,reveal:y,color:z,alpha:x?+y:+!y};
+        if(flag)while(stage.fade===fade&&fade.remaining)yield;
+        continue;
+      }
+      if(op==="shake"){
+        stage.shake=x?{remaining:0,scale:x===1?4:y,period:x===1?4:z,x:0,y:0}:null;
+        continue;
+      }
       if(op==="camera"){
-        const target=x===2?stage.actors.find(v=>v.leader):a;
-        if(!target)continue;
+        const actor=x===2?stage.actors.find(v=>v.leader):a;
+        if(!actor)continue;
+        const target=x===1?{x:actor.x,y:actor.y}:actor;
         const from=stage.camera||stage.focus||target;
-        const dx=target.x-from.x,dy=target.y-from.y,distance=Math.hypot(dx,dy);
-        const frames=y===2?z:y&&z>0?Math.max(1,Math.floor(distance*256/z)+(y===1?1:0)):0;
-        for(let i=1;i<=frames;i++){
-          stage.camera={x:from.x+dx*i/frames,y:from.y+dy*i/frames};
-          yield;
+        const pos={x:from.x,y:from.y};
+        stage.camera=pos;
+        // B24E camera modes 1/2/3 use a speed cap, a frame count,
+        // or a frame count calculated from whole-pixel distance.
+        if(y===1&&z>0){
+          while(pos.x!==target.x||pos.y!==target.y){
+            for(const axis of ["x","y"])
+              pos[axis]+=Math.max(-z/256,Math.min(z/256,target[axis]-pos[axis]));
+            yield;
+          }
+        }else if(y>=2&&z>0){
+          const length=Math.floor(Math.hypot(Math.trunc(target.x-pos.x),Math.trunc(target.y-pos.y)));
+          const frames=y===2?z:Math.max(1,Math.floor(length*256/z));
+          for(let left=frames;left>0;left--){
+            for(const axis of ["x","y"])
+              pos[axis]+=Math.trunc((target[axis]-pos[axis])*256/left)/256;
+            yield;
+          }
         }
-        stage.camera=x===1?{x:target.x,y:target.y}:target;
+        stage.camera=target;
         continue;
       }
       if(!a)continue;
@@ -118,6 +170,10 @@ window.RescueDirector=(()=>{
         else {a.x=x??a.x;a.y=y??a.y;}
         for(let t=0;t<(op==="elevate"?y:z);t++)yield;
       }
+      if(op==="track"){
+        const target=stage.actors.find(v=>v.kind===x);
+        if(target)yield* motion(stage,a,[["glide",target.x,target.y,y,true]],signals);
+      }
       if(op==="stride"){
         a.dir=x;a.moving=true;
         // The script moves once more when the countdown reaches zero.
@@ -140,27 +196,28 @@ window.RescueDirector=(()=>{
         const keepFacing=op!=="glide"&&flag;
         a.moving=true;
         for(let t=1;t<=frames;t++){
+          if(limit!=null&&t>limit+1)break;
           const step=delta=>timed?Math.trunc(delta*t*256/frames)/256:
             Math.sign(delta)*Math.min(Math.abs(delta),t*z/256);
           const nx=fromX+step(dx),ny=fromY+step(dy);
           if(!keepFacing)a.dir=direction(nx-a.x,ny-a.y,a.dir);
-          a.x=nx;a.y=ny;yield;
+          a.x=nx;a.y=ny;if(limit==null||t<=limit)yield;
         }
-        a.x=fromX+dx;a.y=fromY+dy;a.moving=false;
+        a.moving=false;
       }
       if(op==="height"){
         const from=a.height,n=Math.ceil(Math.abs(x-from)*256/y);
         for(let i=1;i<=n;i++){a.height=from+(x-from)*i/n;yield;}
       }
+      if(op==="reaction")a.mark=({88:"!",89:"?",91:"!!",92:"💧",93:"♪",94:"✸"})[x];
+      if(op==="endReaction"&&a.mark){
+        for(let t=0;t<24;t++)yield;
+        a.mark=null;
+      }
       if(op==="call"){
-        if(x===37||x===38)yield* perform(stage,a,[["height",10,512],["wait",1],["height",0,512]]);
         if(x===53)a.sleep=true;
-        if(x===32)a.sleep=false;
-        if(x>=40&&x<=42){
-          a.mark=["!","?","…"][x-40];
-          for(let t=0;t<24;t++)yield;
-          a.mark=null;
-        }
+        else if(x===32)a.sleep=false;
+        else yield* motion(stage,a,RescueDirection.functions[x],signals);
       }
     }
   }
@@ -181,6 +238,31 @@ window.RescueDirector=(()=>{
       tick(start);
     });
   }
+  async function transition(s,set){
+    if(current?.set===set)return;
+    const table=RescueDirection.transitions;
+    const outgoing=table[current?.set];
+    if(outgoing?.length>1){
+      await animate(perform(current,null,outgoing.at(-1)));
+    }
+    if(!set){current=null;return;}
+    const stage=setup(s,set);
+    // Start the station clock only once the new background is available.
+    if(stage.image.decode)await stage.image.decode();
+    stage.startedAt=performance.now();
+    current=stage;
+    const sections=table[set];
+    if(!sections)return;
+    if(set==="1/20"){
+      // Two empty views across the Square precede the party entrance.
+      const group=stage.actors;
+      stage.actors=[];
+      await animate(perform(stage,null,sections[0]));
+      await animate(perform(stage,null,[["cue",3],...sections[1]]));
+      stage.actors=group;
+      await animate(perform(stage,null,[["cue",3],...sections[2]]));
+    }else await animate(perform(stage,null,sections[0]));
+  }
   async function play(s,pages,say,choose){
     const queue=pages.slice();
     let response;
@@ -188,16 +270,25 @@ window.RescueDirector=(()=>{
       while(queue.length){
         const entry=queue.shift();
         if(typeof entry==="string"){
-          current=null;await say(entry);continue;
+          await transition(s,null);await say(entry);continue;
         }
         const {text,beat,key,index}=entry;
-        if(entry.card!=null||key==="spirit"){
-          current={actors:[],card:true};
+        if(entry.panorama){
+          await transition(s,entry.panorama);
+          continue;
+        }
+        const picture=({towerView:"172/1",spirit:"175/1",voices:"176/1",wishBack:"175/2"})[key];
+        if(picture||entry.card!=null){
+          if(picture)await transition(s,picture);
+          else{
+            await transition(s,null);
+            current={actors:[],card:true};
+          }
           if(entry.card)await animate(perform(current,null,[["wait",entry.card]]));
         }
         if(beat){
           const [set,owner,steps]=beat;
-          if(current?.set!==set)current=setup(s,set);
+          await transition(s,set);
           const a=current.actors[owner];
           if(a)a.active=true;
           current.focus=a||current.actors.find(v=>v.active);
@@ -211,6 +302,9 @@ window.RescueDirector=(()=>{
           }
         }
         await say(text);
+        const exit=RescueDirection.exits[key]?.[index];
+        if(exit&&beat&&!entry.question&&queue[0]?.beat?.[0]!==beat[0]&&queue[0]?.key!==key)
+          await animate(perform(current,current.actors[beat[1]],exit));
         if(entry.question){
           const [options,branches]=entry.question;
           const branch=branches[await choose(null,0,0,options,{ignoreB:true})];
@@ -230,6 +324,7 @@ window.RescueDirector=(()=>{
           }
         }
       }
+      await transition(s,null);
       return response;
     }finally{current=null;}
   }
@@ -243,11 +338,23 @@ window.RescueDirector=(()=>{
     const lead=focus||visible[0];
     const nearby=lead?visible.filter(a=>Math.abs(a.x-lead.x)<106&&Math.abs(a.y-lead.y)<68):[];
     const mid=axis=>nearby.length?(Math.min(...nearby.map(a=>a[axis]))+Math.max(...nearby.map(a=>a[axis])))/2:lead?.[axis]||0;
-    let x=Math.round((camera?.x??mid("x"))-120),y=Math.round(camera?camera.y-80:mid("y")-65);
+    const reduce=globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const shake=reduce?null:current.shake;
+    // Script camera origins use a half-pixel bias and the actor foot position.
+    let x=(camera?Math.trunc(camera.x-121.5):Math.round(mid("x")-120))+(shake?.x||0);
+    let y=(camera?Math.trunc(camera.y-91.5):Math.round(mid("y")-65))+(shake?.y||0);
     if(image?.naturalWidth){
       x=Math.min(image.naturalWidth-240,Math.max(0,x));
-      y=Math.min(image.naturalHeight-160,Math.max(0,y));
-      g.drawImage(image,-x,-y);
+      const delays=RescueDirection.cycles[current.map];
+      const height=image.naturalHeight/(delays?.length||1);
+      let frame=0;
+      if(delays&&!reduce){
+        const elapsed=Math.floor((performance.now()-current.startedAt)*59.7275/1000);
+        let time=elapsed%delays.reduce((sum,n)=>sum+n,0);
+        while(time>=delays[frame])time-=delays[frame++];
+      }
+      y=Math.min(height-160,Math.max(0,y));
+      g.drawImage(image,x,y+frame*height,240,160,0,0,240,160);
     }
     const seen=new Set();
     for(const a of visible.sort((a,b)=>a.y-b.y)){
@@ -261,6 +368,12 @@ window.RescueDirector=(()=>{
         const icon=a.mark||"z";
         g.strokeText(icon,left-4,top-31);g.fillText(icon,left-4,top-31);
       }
+    }
+    const fade=current.fade;
+    if(fade?.alpha&&!(reduce&&fade.frames<15)){
+      g.globalAlpha=fade.alpha;
+      g.fillStyle="#"+fade.color.toString(16).padStart(6,"0");
+      g.fillRect(0,0,240,160);
     }
     g.restore();
     return true;

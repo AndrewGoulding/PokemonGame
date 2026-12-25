@@ -1,4 +1,4 @@
-// Extract the first frame of each scripted ground map from the US B24E cartridge.
+// Extract every tile-animation frame of each scripted ground map from the US B24E cartridge.
 // node tools/build-rescue-stage-maps.js B24E.gba
 "use strict";
 const fs=require("node:fs"),assert=require("node:assert/strict"),{writePng,readPng}=require("./lib/png");
@@ -18,7 +18,7 @@ for(let i=0x1890018;i<=0x1891538;i+=8)files.set(name(i),ptr(i+4));
 // surrounding walls. Keep the cutscene's original grid and floor tiles.
 const terrain=readPng(dir+"/../terrain.png");
 const biomes={179:0,183:2,185:3,187:4,190:5,197:8,200:9,203:10,206:11,209:12,212:14,213:15,214:16};
-function extract(id){
+function extract(id,frame){
   const entry=0x1188f0+28*u(0x11baf4+12*id+4);
   const [pal,c,m,...animations]=Array.from({length:7},(_,i)=>files.get(name(entry+i*4)));
   const [w,h,cw,ch,cols,rows]=rom.subarray(m,m+6);
@@ -30,7 +30,8 @@ function extract(id){
     const count=u(c+6+i*2);
     if(!count)return;
     assert.equal(count,u(p));
-    for(let j=0;j<count;j++)tiles.push(p+4+4*u(p+2)+j*32);
+    assert.equal(u(p+2),window.RescueDirection.cycles[id].length);
+    for(let j=0;j<count;j++)tiles.push(p+4+4*u(p+2)+(frame*count+j)*32);
   });
   // BMA encodes pairs of 12-bit chunk differences, padded to even width.
   let pos=m+12;
@@ -77,8 +78,14 @@ function extract(id){
       pixels.set(terrain.rgba.subarray(at,at+4),out);
     }
   }
-  writePng(dir+"/"+id+".png",w*8,h*8,pixels);
+  return {w:w*8,h:h*8,pixels};
 }
-for(const id of new Set(Object.keys(window.RescueDirection.sets).map(k=>+k.split("/")[0]))){
-  if(id!==101&&id!==104)extract(id); // Team base depends on the hero and renovation stage.
+for(const id of new Set(Object.keys(window.RescueDirection.sets).concat(window.RescueDirection.panoramas).map(k=>+k.split("/")[0]))){
+  if(id===101||id===104)continue; // Hero-specific team base.
+  const count=window.RescueDirection.cycles[id]?.length||1;
+  const {w,h,pixels}=extract(id,0);
+  const sheet=new Uint8Array(pixels.length*count);
+  sheet.set(pixels);
+  for(let i=1;i<count;i++)sheet.set(extract(id,i).pixels,pixels.length*i);
+  writePng(dir+"/"+id+".png",w,h*count,sheet);
 }

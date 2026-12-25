@@ -78,6 +78,8 @@ global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
     [4,[1],"stomach"],[4,[0,1],"stomach"],[4,[0,0,1],"stomach"],[4,[0,0,0],"brave"],
     [7,[0,0,0,0,0,0,1],"carryUs"],[7,[0,1,0,0,0,1],"guts"],
     [7,[0,1,0,1],"takeBack"],[7,[0,0,0,0,1],"takeBack"],
+    ["swim",[0],"canSwim"],["swim",[1],"cannotSwim"],
+    ["jobTip",[0],"knowJobs"],["jobTip",[1],"explainJobs"],
     ["skyReady",[1],"skyWait"],["skyReady",[0],"skyGo"],
     ["rankTalk",[0],"humble"],["rankTalk",[1],"claimGold"],["Alakazam",[1,0],"declineIsland"],
     ["legend",[1],"legendNo"],["retell",[0],"retellYes"],["retell",[1],"retellNo"],
@@ -103,6 +105,10 @@ global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
 // the partner's return signal. Both 16-frame turns share the same clock.
 {
   const stage=R.setup(s,"101/78"),[hero,partner]=stage.actors;
+  // The station starts the camera before either turn.
+  const camera=[];
+  for(const frame of R.perform(stage,null,[]))camera.push(stage.camera.y);
+  assert.deepEqual(camera,Array.from({length:32},(_,i)=>387-i));
   hero.dir=4;partner.dir=4;partner.next[6]=1;
   const steps=D.beats.base[6][2];
   assert.deepEqual(steps,[["wait",10],["cue",6],["turn",2,8,1],["await",5]]);
@@ -159,4 +165,30 @@ global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
   const facing=hero.dir;
   Array.from(R.perform(stage,hero,[["walk",-12,0,256,true]]));
   assert.deepEqual([hero.x,hero.y,hero.dir],[472,308,facing]);
+}
+
+// Ground station transitions and the independent camera share one clock.
+{
+  const stage=R.setup(s,"172/1"),path=[];
+  for(const frame of R.perform(stage,null,D.transitions["172/1"][0]))
+    path.push([stage.camera.y,stage.fade.alpha]);
+  assert.equal(path.length,254);
+  assert.equal(path[29][1],0);
+  assert.equal(path.at(-1)[0],156-225*76/256);
+  const flash=R.setup(s,"1/32"),samples=[];
+  for(const frame of R.perform(flash,flash.actors[0],D.beats.star[2][2]))
+    samples.push(flash.fade?.alpha||0);
+  assert.equal(samples.length,70);
+  assert.equal(samples[24],1);
+  assert.equal(samples[39],0);
+  assert.equal(flash.fade.color,0xffffff);
+  for(const key of D.panoramas){
+    const stage=R.setup(s,key);
+    assert(fs.existsSync(stage.image.src),key);
+    for(const section of D.transitions[key]){
+      let elapsed=0;
+      for(const frame of R.perform(stage,null,section))assert(++elapsed<5000,key);
+      assert(Number.isFinite(stage.camera.x+stage.camera.y));
+    }
+  }
 }

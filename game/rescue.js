@@ -79,6 +79,7 @@ window.Rescue = (() => {
   path(23,26,17,18,post);path(26,28,18,19,post);
   path(27,29,15,17,post);
   sign(24,16,"Pelipper",post);
+  sign(21,18,"postVisitors",post);
   for(let x=17;x<=19;x++){
     sign(x,18,"bulletin",post);
     post.collision[17*post.width+x]=1;
