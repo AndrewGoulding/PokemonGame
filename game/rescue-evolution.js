@@ -72,20 +72,21 @@ window.RescueEvolution=(()=>{
       const role=[RescueQuiz.hero(s),s.partner,"Magnemite"].find(k=>F.identity(s,k)===n);
       (s.identities??={})[role]=key;
     }
-    if(shed)s.recruits.push(shed);
+    if(shed){s.recruits.push(shed);RescueRecords.join(s);}
     RescueMissions.seen(s,F.speciesName(n));
     RescueMissions.seen(s,to);
     if(shed)RescueMissions.seen(s,"Shedinja");
     RescueStory.give(s,oldHome.name);
     s.leader=key;
-    s.numEvolved=(s.numEvolved||0)+1;
+    s.numEvolved=Math.min(99999,(s.numEvolved||0)+1);
+    RescueRecords.remember(s);
     return {target:key,shed};
   }
   // History is per individual. Derive the old stats from that species'
   // growth up to each change, then use the new gains from that point on.
   function restore(s,raw){
     if(!unlocked(s))return;
-    if(raw.numEvolved>0)s.numEvolved=Math.min(999999,raw.numEvolved|0);
+    if(raw.numEvolved>0)s.numEvolved=Math.min(99999,raw.numEvolved|0);
     for(const [key,path] of Object.entries(raw.evolution||{})){
       if(!F.home(key)||!Array.isArray(path)||!path.length||path.length>2)continue;
       let prev=0;

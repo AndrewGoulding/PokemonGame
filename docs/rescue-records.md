@@ -1,0 +1,29 @@
+# Step 6 · Scenes, records and rewards
+
+In a Rescue town, open **START → Records**. Use Left and Right to turn pages and B to leave. The menu includes the Adventure Log, Pokémon News and base decorations. Clearing Sky Tower unlocks ending replay. Replaying the ending leaves dungeon rewards and story progression alone.
+
+## Cartridge data
+
+Run `python3 tools/build-rescue-records.py /path/to/B24E.gba` to reproduce the checked-in data from the US/Australia cartridge. The tool verifies SHA-256 before decoding. Addresses below are file offsets. Text control codes for colors, buttons and page breaks are converted for the game UI.
+
+| Source | Data |
+| --- | --- |
+| 0x10B04C | 32 Adventure Log entries in four pages |
+| 0xEBA18 | 56 news titles and articles |
+| 0xE591C | 27 staff credit pages |
+| 0x224E90–0x22533C and 0x22B510–0x22B564 | Farewell and wish to return |
+| 0x13B59C–0x13B7B0 | Hungry Munchlax dialogue |
+| 0x10579C, 0x1074FC, 0xF4468, 0x10A3F0 | Five Jirachi options, strength items, drop offsets and money amounts |
+
+## What to check in play
+
+- Entering a floor advances the floor counter once. Reloading it leaves the counter alone. The log tracks leaders, moves, recruits, evolutions, successful thefts and story milestones. Older saves recover available roster and progress data. Missing historical counts cannot be recovered.
+- The mailbox and Records share a news archive. Opening an issue marks it as read. Story mail has priority. Numbered issues and special deliveries use the game's existing story flags and day counter.
+- Speak to Makuhita after all 17 type mazes for the Bonsly Doll and Ginseng. The base also supports the Lucario Statue. A hungry Munchlax can accept food for a Munch Belt.
+- Decline Jirachi with the Wish Stone at Wish Cave B99F. Money, items and strength wishes scatter collectibles. Pick them up before stepping back onto the exit. Saving preserves remaining drops. A Friend Area wish grants an eligible area. Something good resolves at base with a recruit, rank promotion or money.
+
+## Verification and remaining differences
+
+The ROM audit independently checks the log, wish choices, prize pool, offsets and money table. Regenerating the data produced identical bytes. The records test checks all five wishes, reloads, reward guards, news and ending playback. The Chromium test navigates the log and opens a news issue. The story test starts fresh and follows progression through postgame gates with boosted resources, controlled combat and shortened dungeon traversal. An unassisted playthrough is still outstanding.
+
+The ending uses extracted dialogue alongside summarized scenes and manually paged credits. Earlier story scenes, actor movement, transitions, audio cue timing and the reunion still need comparison against emulator playback. The news schedule, legacy news recovery, visitor timing and some log milestones use project-specific rules. Munchlax uses an estimated one-to-five-day postgame delay and only the hungry encounter is implemented. The Wish Stone remains a story flag. Exact wish random draws, placement, recruit exclusions and fallback order need verification. Friend Rescue networking and password rewards including the Weavile and Mime Jr. figures remain separate work.

@@ -230,7 +230,6 @@ window.RescueStory=(()=>{
     13:["Team ACT catches up at the peak.","Ninetales: Stop! The human in the legend is someone else. You did not cause these disasters!","A quake shakes the mountain. Groudon has awakened! Team ACT heads underground.","Back home, Pelipper delivers proof of your innocence. Rescue jobs are waiting."],
     42:["Wynaut offers a peeled Chestnut. The Mankey agree to help remodel the base.","Mankey: No more work until we get two more! Look on B9F of Uproar Forest."],
     15:["Alakazam: You saved us! Groudon has gone back to sleep.","Xatu: A falling star is hurtling toward us. Only Rayquaza can destroy it.","Gardevoir: You came to this world to save it. When you succeed, we must say goodbye.","Xatu and Alakazam send a Teleport Gem. Take it to Sky Tower!"],
-    17:["Rayquaza looks up. The star fills the sky!","A Hyper Beam splits the meteor. Gengar drags you out of the darkness.","Gardevoir: Your work is done. It's time to return to the human world.","As your friends celebrate at the Hill of the Ancients, you fade into light.","A familiar voice calls out. You wish to stay with your partner... and return to the team!","The Teleport Gem has shattered. Find Fly to return here. Visit Whiscash Pond north of Pokémon Square."],
     19:["The sea calms as Kyogre retreats. Check the mailbox at your base for news of an ancient ruin."],
     29:["Latios: I stole those TMs to save my sister. She fell into Pitfall Valley. Please help Latias!"],
     28:["Latias: You came for me!","Kecleon forgives Latios. Latias and Latios join your team on Southern Island."],
@@ -252,6 +251,8 @@ window.RescueStory=(()=>{
       give(s,"9-Tail Crest");lines.push("Ninetales: Gengar, you were the human who fled. Even I cannot lift the curse now. Take this 9-Tail Crest into Murky Cave.");
     }
     const gift=({40:"Gardevoir",53:"Smeargle rescued",62:"Celebi"})[id];
+    for(const name of ({40:["Gardevoir"],62:["Celebi"],28:["Latias","Latios"]})[id]||[])
+      if(!has(s,name))RescueRecords.join(s);
     if(gift)give(s,gift);
     if(id===28){give(s,"Latias");give(s,"Latios");}
     return lines;

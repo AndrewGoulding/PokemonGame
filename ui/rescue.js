@@ -120,7 +120,7 @@ window.RescueScreen=(()=>{
       "Clear Wing":"Spinda",Shiftry:"Shiftry","Kecleon robbery":"Kecleon",Alakazam:"Alakazam",
       "Legendary Island":"Zapdos","Meteor report":"Blastoise","Western expedition":"Charizard",
       "Gengar missing":"Medicham",Escort:"Gengar",Farewell:"Spinda"};
-    return actors[entry?.key]||"Pidgey";
+    return actors[entry?.key]||(RescueRecords.hungry(s)?"Munchlax":"Pidgey");
   }
   // The supplied Pikachu yard includes the entire forest and crossroads.
   // Other yards, including every construction stage, overlay just the garden.
@@ -146,6 +146,10 @@ window.RescueScreen=(()=>{
         return;
       }
       if(img.naturalWidth)g.drawImage(img,x+276-Math.floor(img.naturalWidth/2),y+312-img.naturalHeight);
+    }
+    if(s.story.includes("Bonsly Doll")){
+      g.fillStyle="#827765";g.fillRect(x+172,y+317,24,5);
+      actor(g,"Bonsly",x+176,y+301);
     }
     if(s.story.includes("Lucario Statue")){
       g.save();g.fillStyle="#827765";g.fillRect(x+204,y+317,24,5);
@@ -358,7 +362,7 @@ window.RescueScreen=(()=>{
       g.fillStyle="#ffdc44";g.fillRect(cx+7,cy-13,3,6);g.fillRect(cx+7,cy-5,3,2);
     }
     const a=x+f.goal%56*16,b=y+Math.floor(f.goal/56)*16;
-    if(f.target&&!f.guardSpawns)actor(g,f.target,a,b);
+    if(f.target&&!f.guardSpawns&&run.wish==null)actor(g,f.target,a,b);
     else {
       g.fillStyle="#362941";g.fillRect(a,b,16,16);
       g.fillStyle="#fff2c2";
@@ -414,7 +418,7 @@ window.RescueScreen=(()=>{
     g.restore();
   }
 
-  async function event(p,name,{say,confirm,warp,choose,saveGame},level=1,offset){
+  async function event(p,name,{say,confirm,warp,choose,saveGame,music},level=1,offset){
     const s=p.realms.rescue,r=s.run;
     const line=(key,trigger,id)=>RescueDialogue.line(s,key,trigger,id);
     const [maxHP]=Rescue.leaderStats(s);
@@ -454,6 +458,69 @@ window.RescueScreen=(()=>{
       return warp(Rescue.begin(s,zone));
     }
     const story=RescueStory,F=RescueFriends,I=RescueItems,B=RescueBag;
+    const records=RescueRecords,book=RescueRecordData;
+    async function pages(title,rows,credits=false){
+      const pages=rows.map((_,i)=>String(i+1));
+      return choose(null,0,0,pages,{fullHeight:true,horizontal:true,render:(screen,i)=>{
+        const ink=[15,29,49],gold=[255,215,106],light=[246,251,243];
+        screen.fill(0,0,240,192,ink);
+        screen.fill(4,4,232,184,[77,131,152]);
+        screen.fill(6,6,228,180,ink);
+        screen.text(title,12,10,gold,ink);
+        screen.text((i+1)+" / "+pages.length,184,10,light,ink,"small");
+        const lines=rows[i];
+        const step=Math.min(17,Math.floor(135/lines.length));
+        lines.forEach((v,j)=>{
+          const pos=credits?Math.max(8,(240-screen.textWidth(v,"small"))>>1):13;
+          if(!credits&&j%2===0)screen.fill(9,29+j*step,222,step,[26,49,71]);
+          screen.text(v,pos,30+j*step,credits&&!j?gold:light,ink,"small");
+        });
+        screen.text("Left / Right   Page       B   Back",18,169,gold,ink,"small");
+      }});
+    }
+    async function news(){
+      const ids=records.issues(s);
+      if(!ids.length)return say("No Pokémon News yet.");
+      const id=await pick("Pokémon News",ids,i=>(s.records.read.includes(i)?"":"* ")+book.news[i][0]);
+      if(id!=null)await say(records.article(s,id));
+    }
+    async function ending(){
+      const hero=RescueQuiz.hero(s),partner=s.partner;
+      const play=id=>music?.("rescue_"+id);
+      try{
+        play(41);
+        await say(["Rayquaza looks up. The star fills the sky!","A Hyper Beam splits the meteor. Gengar drags you out of the darkness.",
+          "At the Hill of the Ancients, the rescue teams celebrate."]);
+        play(42);
+        await say(book.farewell.map((v,i)=>{
+          const speaker=i<5?"Gardevoir":[6,10,11,12,15,16,18,20].includes(i)?partner:hero;
+          return speaker+": "+v.replaceAll("$n0",hero).replaceAll("$n1",partner);
+        }));
+        await say(book.wishBack);
+        play(44);
+        await pages("Staff Credits",book.credits,true);
+        play(45);
+        await say([partner+": "+hero+"...?",partner+": You're back!","The two of you return to the rescue team base.",
+          "The Teleport Gem has shattered. Find Fly to return to Sky Tower. Visit Whiscash Pond north of Pokémon Square."]);
+      }finally{music?.(track(p));}
+    }
+    async function journal(){
+      const unread=records.issues(s).filter(i=>!s.records.read.includes(i)).length;
+      const options=["Adventure Log","Pokémon News"+(unread?" ("+unread+" new)":""),"Base decorations"];
+      if(s.cleared.includes(17))options.push("Replay ending");
+      switch(await choose("Rescue team records",0,0,options)){
+        case 0:{
+          const lines=records.lines(s);
+          return pages("Adventure Log",[0,8,16,24].map(i=>lines.slice(i,i+8)));
+        }
+        case 1:return news();
+        case 2:{
+          const trophies=["Bonsly Doll","Lucario Statue","Weavile Fig","Mime Jr. Fig"].filter(t=>story.has(s,t));
+          return say(trophies.length?trophies:["Complete all 17 type mazes or reach Lucario Rank to earn a decoration."]);
+        }
+        case 3:return ending();
+      }
+    }
     async function quantity(limit){
       if(limit===1)return 1;
       const choice=await pick("How many?",["All ("+limit+")","One","Enter amount"]);
@@ -735,9 +802,11 @@ window.RescueScreen=(()=>{
       }
       const group=m[source];
       const labels=notices.map(e=>e.label).concat(group.map(label),["Job List ("+m.list.length+"/8)"]);
+      if(source==="mail")labels.push("Pokémon News");
       const title=source==="board"?"Bulletin Board":"Mailbox";
       const i=await choose(title+" • "+J.ranks[J.rank(m.points)]+" Rank",0,0,labels,{shown:6});
       if(i<0)return;
+      if(labels[i]==="Pokémon News")return news();
       if(notices[i]){
         if(await confirm("Accept "+notices[i].label+"?"))await read(notices[i]);
         return;
@@ -945,11 +1014,11 @@ window.RescueScreen=(()=>{
         }
       }
       if(boss&&foe==="Jirachi"&&!r.pending?.includes(foe)&&!story.has(s,foe)&&story.has(s,"Wish Stone")){
-        const wish=await choose("Jirachi: Make a wish!",0,0,["10,000 Poké","3 Joy Seeds","No wish"]);
-        if(wish===0){B.credit(s,10000);await say("Jirachi granted you 10,000 Poké!");}
-        if(wish===1){
-          const dest=B.reward(s,74,3);
-          await say(dest==="bag"?"Jirachi granted you three Joy Seeds!":dest==="storage"?"Three Joy Seeds went to storage.":"There was no room for the Joy Seeds.");
+        for(;;){
+          const i=await choose("Jirachi: Make a wish!",0,0,RescueRecordData.wishes,{ignoreB:true});
+          const result=records.wish(s,Rescue.floor,i);
+          if(result)await say(result.message);
+          if(!result?.retry)break;
         }
       }
       const messages=promoted.map(member=>member+" Lv. "+F.level(s,member)+": "+line(member,"dungeon_level_up"));
@@ -1081,6 +1150,7 @@ window.RescueScreen=(()=>{
         if(letter)return read(letter);
         if(J.refresh(s).mail.length)return board("mail");
         if(s.request)return say("Accepted rescue: "+Rescue.zones[s.request.zone].name+", floor 2. Take the south trail to depart.");
+        if(records.issues(s).length)return news();
         return say(["No new mail. The Pelipper Post Office board is east of Pokémon Square.",story.objective(s)]);
       }
       case "travel":{
@@ -1095,9 +1165,14 @@ window.RescueScreen=(()=>{
         if(name==="Whiscash")await discovery();
         const entry=story.at(s,name)[0];
         if(entry)return read(entry);
+        if(name==="visitor"&&records.hungry(s)){
+          const row=await confirm("Munchlax: "+book.munch[0])?await pick("Give Munchlax food.",B.slots(s).filter(row=>C.foodIDs.includes(row[0])&&!row[2]),slotLabel):null;
+          return say(records.feed(s,row));
+        }
         const speaker={visitor:"Pidgey",Whiscash:"Whiscash",pondVisitor:"Poliwag"}[name];
         return say(speaker+": "+story.objective(s));
       }
+      case "records":return journal();
       case "jobs":return jobList();
       case "keyDoor":{
         if(!s.item123)return say("The door is locked. Bring a Key.");
@@ -1159,6 +1234,8 @@ window.RescueScreen=(()=>{
         return;
       }
       case "Makuhita":{
+        const prize=records.dojo(s);
+        if(prize.length)return say(prize);
         const option=await choose("Makuhita: Ready to train?",0,0,["Dojo mazes","Guard training","Leave"]);
         if(option===0)return destination(true);
         if(option!==1)return;
@@ -1378,7 +1455,10 @@ window.RescueScreen=(()=>{
       case "goal":{
         const {guards,target}=Rescue.floor;
         if(Rescue.floor.guardSpawns?.some(id=>!r.taken.includes(id)))return say("Defeat the opposing team first!");
-        if(!Rescue.floor.guardSpawns)for(const [foe,lv] of guards)if(!await fight(foe,lv,true))return;
+        if(!Rescue.floor.guardSpawns&&r.wish==null){
+          for(const [foe,lv] of guards)if(!await fight(foe,lv,true))return;
+          if(r.wishDrops&&Object.keys(r.wishDrops).length)return;
+        }
         if(target&&!guards.length)await say(target==="Caterpie"?"Caterpie: Mommy...!":"You found "+target+"!");
         if(r.job&&r.depth===2){
           const lines=story.finishJob(s,r.job);
@@ -1399,7 +1479,9 @@ window.RescueScreen=(()=>{
         const destination=Rescue.advance(s);
         if(destination)return warp(destination);
         const lines=story.finish(s,id,first);
+        if(r.wish===4)lines.push(records.surprise(s));
         await warp(Rescue.home(s));
+        if(first&&id===17)await ending();
         return rewards([...lines,Rescue.zones[id].name+" cleared!"+(r.completed?"":"\nYou received 100 Poké."),...(r.receipt||[])]);
       }
       default:if(Rescue.stats[name])return fight(name,level,!!offset?.boss);

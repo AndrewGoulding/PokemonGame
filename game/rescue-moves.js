@@ -92,6 +92,7 @@ window.RescueMoves=(()=>{
       list[slot]=m;
     }else list.push(m);
     (dest.moves??={})[n]=list;
+    if(dest===s)RescueRecords.remember(s);
     return true;
   }
   function advance(s,n,old,lv,prompts){

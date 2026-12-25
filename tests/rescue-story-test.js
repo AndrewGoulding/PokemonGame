@@ -18,6 +18,7 @@ async function act(name,...choices){
     say:async()=>{},confirm:async()=>true,warp:async to=>{p.location=to;},
     choose:async(q,x,y,items)=>{
       if(q?.includes("wants to learn"))return -1;
+      if(q===null&&items.length===27)return -1; // Dismiss the credits viewer.
       if(items.includes("Regular attack"))return s.run.hp<10&&items.includes("Oran Berry")?items.indexOf("Oran Berry"):0;
       const label=choices.shift();
       const i=items.findIndex(item=>item===label||item.endsWith(" · "+label));

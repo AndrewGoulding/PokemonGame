@@ -11,6 +11,17 @@ assert.equal(crypto.createHash("sha256").update(rom).digest("hex"),
 require("../tests/browser/lib").loadHeadless();
 const word = i => rom.readUInt16LE(i);
 const addr = i => rom.readUInt32LE(i) - 0x08000000;
+const records = RescueRecordData;
+function recordString(ref) {
+  const start = addr(ref);
+  return rom.toString("latin1", start, rom.indexOf(0, start)).replaceAll("~27", "'");
+}
+assert.deepEqual(records.log, Array.from({length:32}, (_,i)=>recordString(0x10b04c+4*i)));
+assert.deepEqual(records.wishes, Array.from({length:5}, (_,i)=>recordString(0x10579c+8*i)));
+assert.deepEqual(records.strength, [...rom.subarray(0x1074fc,0x107504)]);
+assert.deepEqual(records.money, Array.from({length:100}, (_,i)=>rom.readUInt32LE(0x10a3f0+4*i)));
+assert.deepEqual(records.offsets, Array.from({length:25}, (_,i)=>[rom.readInt16LE(0xf4468+4*i),rom.readInt16LE(0xf446a+4*i)]));
+console.log("Adventure Log and wish tables matched.");
 const D = RescueVerified;
 const root = 0x4cb834;
 const [zones, layouts, loot, wild, traps] = [0, 4, 8, 12, 16].map(offset => addr(root + offset));

@@ -2919,6 +2919,7 @@ window.RescueFriends=(()=>{
   const canRelease=(s,n)=>n!==leader(s)&&s.recruits.includes(n)&&!protectedNames.includes(n)&&![identity(s,s.partner),identity(s,RescueQuiz.hero(s))].includes(n);
   function farewell(s,n){
     if(!canRelease(s,n)||RescueBag.held(s,n)&&!RescueBag.take(s,n,true))return false;
+    RescueRecords.remember(s);
     if(legendary.has(n))(s.departedLegends??=[]).push(n);
     standBy(s,n);
     if(s.bowHolder===n)delete s.bowHolder;
@@ -2978,6 +2979,7 @@ window.RescueFriends=(()=>{
     const key=savedKey??uniqueKey(s,n);
     const r=s.run;
     if(!available(s,n)||!fits(s,n)||speciesName(key)!==n||members(s).includes(key)||r.pending?.includes(key))return;
+    if(!savedKey)RescueRecords.join(s);
     (r.pending??=[]).push(key);
     const start=Math.max(1,Math.min(100,(savedKey?lv:joinLevel(r,n,lv))|0));
     if(!savedKey&&start!==lv)moves=undefined;

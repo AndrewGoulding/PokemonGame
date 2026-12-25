@@ -142,6 +142,7 @@ window.RescueFloor=(()=>{
   }
   function restore(r,raw){
     if(!raw.modern)return;
+    RescueRecords.restoreWish(r,raw);
     r.modern=true;
     for(const [tile,id] of Object.entries(raw.drops||{})){
       if(Number.isInteger(+tile)&&+tile>=0&&+tile<W*H&&I.catalog.includes(id)){
@@ -174,11 +175,16 @@ window.RescueFloor=(()=>{
     for(const k of r.clearedTraps||[])if(f.traps)delete f.traps[k];
     for(const [k,v] of Object.entries(r.placedTraps||{}))if(f.traps)f.traps[k]=Math.abs(v);
     if(!f.loot)return;
+    for(const [tile,[id,sticky]] of Object.entries(r.wishDrops||{})){
+      f.loot[tile]=id;
+      if(id&&sticky)f.sticky.push(+tile);
+    }
     for(const k of r.spent||[]){delete f.loot[k];if(f.traps[k]===19)delete f.traps[k];if(f.shop)delete f.shop.goods[k];}
     for(const [tile,id] of Object.entries(r.drops||{}))if(f.tiles[tile])f.loot[tile]=id;
     if(r.basket)r.basket=r.basket.filter(k=>f.shop?.goods[k]);
   }
   function spend(f,r,k){
+    if(r.wishDrops)delete r.wishDrops[k];
     if(r.dropQty)delete r.dropQty[k];
     if(r.drops?.[k])delete r.drops[k];
     else (r.spent??=[]).push(k);
@@ -195,7 +201,8 @@ window.RescueFloor=(()=>{
     const id=f.loot[k],qty=s.run.dropQty?.[k]||1;
     const stuck=!!f.sticky?.includes(k);
     if(f.traps[k]===19||id==null||id&&!RescueBag.fits(s,id,qty,stuck))return false;
-    for(let i=0;i<qty;i++)grant(s,id,stuck);
+    if(!id&&s.run.wishDrops?.[k])RescueBag.credit(s,s.run.wishDrops[k][1]);
+    else for(let i=0;i<qty;i++)grant(s,id,stuck);
     spend(f,s.run,k);return true;
   }
   function price(f,r){
@@ -518,8 +525,8 @@ window.RescueFloor=(()=>{
       if(count)return event({message:"Monster House! "+count+" foes dropped in!"});
     }
     if(f.loot[k]!=null&&f.traps[k]!==19){
-      const id=f.loot[k];
-      return event({message:collect(s,f,k)?"Picked up "+(id?I.label(id):"25 Poké")+"!":"Your bag is full."});
+      const id=f.loot[k],money=r.wishDrops?.[k]?.[1]??25;
+      return event({message:collect(s,f,k)?"Picked up "+(id?I.label(id):money+" Poké")+"!":"Your bag is full."});
     }
     const id=f.traps[k];
     if(!id||r.placedTraps?.[k]>0)return;

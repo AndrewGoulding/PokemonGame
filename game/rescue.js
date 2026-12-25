@@ -447,7 +447,10 @@ window.Rescue = (() => {
   function endRun(s){
     if(s.run?.stash?.tms)s.tms.push(...s.run.stash.tms);
     for(const k of ["money",...supplies])s[k]+=s.run?.stash?.[k]||0;
-    if(s.run){s.marketDay++;RescueItems.refreshMarket(s);}
+    if(s.run){
+      s.marketDay++;RescueItems.refreshMarket(s);
+      RescueRecords.remember(s);RescueRecords.deliver(s);
+    }
     delete s.run;
     RescueBag.slots(s);
     if(s.missions)RescueMissions.refresh(s);
@@ -498,6 +501,7 @@ window.Rescue = (() => {
       s.run.hp=Math.min(hp,s.run.hp);
       s.run.pp=Math.min(pp,s.run.pp);
     }
+    RescueRecords.load(s,raw?.records);
     return s;
   }
   let floor;
@@ -549,11 +553,13 @@ window.Rescue = (() => {
     RescueCombat.climate(RescueProgress.stats(RescueFriends.leader(s),1),s.run);
     if(s.request?.zone===zone)s.run.job=s.request.reward;
     else RescueMissions.start(s);
+    RescueRecords.remember(s);RescueRecords.floor(s);
     return install(s.run,s);
   }
   const entrance=zone=>Number(Object.keys(next).find(k=>next[k]===zone)??zone);
   function advance(s){
     const r=s.run;
+    RescueRecords.success(s);
     if(r.depth<zones[r.zone].floors.length)r.depth++;
     else if(next[r.zone]){
       RescueFriends.settle(s,true);
@@ -562,13 +568,17 @@ window.Rescue = (() => {
     }
     else {
       const id=entrance(r.zone);
-      if(!s.cleared.includes(id))s.cleared.push(id);
+      if(!s.cleared.includes(id)){
+        s.cleared.push(id);
+        if([1,11,53].includes(id))RescueRecords.join(s);
+      }
       RescueFriends.settle(s);
       if(!r.completed){s.rescues++;RescueBag.credit(s,100);}
       else r.receipt=RescueMissions.settle(s);
       endRun(s);
       return null;
     }
+    RescueRecords.floor(s);
     for(const key of ["revealed","spent","basket","ambush","thief","openRoom"])delete r[key];
     if(RescueLayout.available)r.enemyRng=r.romLayout=true;
     r.modern=true;r.mapparam=2;delete r.guardTurn;delete r.guardChecked;delete r.rng;r.sharedRng=true;delete r.drops;delete r.dropQty;
@@ -607,6 +617,7 @@ window.Rescue = (() => {
   function escape(s){
     if(!s.run||s.run.basket?.length||!s.escapeOrbs||RescueBag.blocked(s,200)||floorRules(s.run)?.orbs===false)return false;
     RescueItems.consume(s,200);
+    RescueRecords.success(s);
     if(s.run.completed)s.run.receipt=RescueMissions.settle(s);
     RescueFriends.settle(s);
     endRun(s);

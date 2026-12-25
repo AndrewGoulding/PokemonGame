@@ -1,5 +1,7 @@
 # Red Rescue Team completion audit
 
+**Step 6 update** — See [Scenes, records and rewards](rescue-records.md) for the ROM tables, player controls, verification and remaining differences.
+
 **Step 5 update** — See [Dungeon effects and floor integration](rescue-floor-effects.md) for the new behavior, ROM comparison results and outstanding verification.
 
 **Step 4 update** — See [Dungeon controls and action timing](rescue-actions.md) for keyboard controls, on-map actions, B24E checks and remaining differences.

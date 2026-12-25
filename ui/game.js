@@ -3835,7 +3835,7 @@
   }
 
   function rescueEvent(name,level,offset) {
-    return RescueScreen.event(player,name,{say,confirm,warp:realmWarp,choose:multichoice,saveGame},level,offset);
+    return RescueScreen.event(player,name,{say,confirm,warp:realmWarp,choose:multichoice,saveGame,music},level,offset);
   }
   async function realmEvent(script, ev) {
     if (script==="enter:RD_07") return kameVisit();
@@ -4358,6 +4358,7 @@
       if(RescueScreen.owns(player.location.map)){
         items.splice(0,items.length,{key:"rescueBag",label:"Rescue Bag",help:"Check supplies and eat Oran Berries."},
           {key:"save",label:"Save"},{key:"option",label:"Option"},{key:"exit",label:"Exit"});
+        if(!player.realms.rescue.run)items.splice(-1,0,{key:"rescueRecords",label:"Records",help:"Read the Adventure Log and Pokémon News."});
         if(player.realms.rescue.cleared.includes(1))
           items.splice(1,0,{key:"rescueJobs",label:"Job List",help:"Manage accepted jobs and check team rank."});
         if(RescueEvolution.unlocked(player.realms.rescue)&&!player.realms.rescue.run&&!RescueFriends.maps[player.location.map])
@@ -4388,6 +4389,7 @@
       }
       if (v==="rescueActions")return rescueEvent("actions");
       if (v==="rescueTeam")return rescueEvent("team");
+      if (v==="rescueRecords")return rescueEvent("records");
       if (v==="rescueJobs")return rescueEvent("jobs");
       if (v==="rescueTactics")return rescueEvent("tactics");
       if (v==="rescueRules")return rescueEvent("rules");
