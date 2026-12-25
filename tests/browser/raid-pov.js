@@ -10,14 +10,18 @@ const T = require("./lib"), assert = require("node:assert/strict");
     await s.boot();
     await s.eval(() => {
       const run = BattleScreen.run, play = BattleAnim.play;
-      window.trace = {sent:[], attacks:[]};
+      window.trace = {sent:[], attacks:[], forms:[]};
       const sprite = document.getElementById("sprite-player");
       new MutationObserver(() => {
         if (sprite.classList.contains("in-ball") && sprite.alt && trace.sent.at(-1) !== sprite.alt)
           trace.sent.push(sprite.alt);
       }).observe(sprite, {attributes:true, attributeFilter:["class", "alt"]});
       BattleAnim.play = function(o) {
-        if (o.move) trace.attacks.push([o.move, sprite.alt, BattleScreen._test.view.p1.teamIndex]);
+        if (o.move) {
+          const v = BattleScreen._test.view.p1;
+          trace.attacks.push([o.move, sprite.alt, v.teamIndex]);
+          trace.forms.push([v.species, v.tera, v.trainer]);
+        }
         return play.call(this, o);
       };
       BattleScreen.run = cfg => {
@@ -39,12 +43,12 @@ const T = require("./lib"), assert = require("node:assert/strict");
     for (const start = Date.now(); ; ) {
       const state = await s.eval(() => ({menu:!!GbaMenus.showing, n:trace.attacks.length,
         mon:BattleScreen._test.view?.p1?.species, text:document.getElementById("textbox").innerText}));
-      assert(Date.now()-start < 100000, JSON.stringify([state,await s.eval(()=>trace),s.errors.slice(-2)]));
+      assert(Date.now()-start < 160000, JSON.stringify([state,await s.eval(()=>trace),s.errors.slice(-2)]));
       if (state.menu && state.n >= 10) break;
-      if (!shot && state.mon === "Starmie" && state.n >= 3) {await s.shot("defender");shot=true;}
+      if (!shot && state.mon === "Starmie-Mega" && state.n >= 3) {await s.shot("defender");shot=true;}
       await s.press("z",80);
     }
-    const {sent, attacks, events, current, hp, expected} = await s.eval(() => {
+    const {sent, attacks, forms, events, current, hp, expected} = await s.eval(() => {
       const {battle,view} = BattleScreen._test;
       return {...trace, events:battle.events.filter(e=>e[0]==="move"), current:view.p1.species,
         hp:view.p1.hp,expected:battle.sides.p1.active.hp};
@@ -54,6 +58,12 @@ const T = require("./lib"), assert = require("node:assert/strict");
     assert.deepEqual(attacks,events.map(([,who,move,target])=>[move,...slots[(who.startsWith("p2")?target:who).split(":")[0]]]));
     assert(attacks.some(([move,name])=>move==="Water Gun" && name==="Starmie"));
     assert(attacks.some(([move,name])=>move==="Water Gun" && name==="Mew"));
+    for (const [i, [, name, slot]] of attacks.entries()) {
+      const [species, tera, trainer] = forms[i];
+      assert.equal(species, name === "Starmie" ? "Starmie-Mega" : name);
+      assert.equal(!!tera, slot !== 0);
+      if (slot === 101) assert.equal(trainer, "Misty");
+    }
     assert.equal(current,"Mew");
     assert.equal(hp,expected);
     assert.deepEqual(s.errors.filter(e=>!e.startsWith("Failed to load resource:")),[]);

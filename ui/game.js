@@ -14404,7 +14404,7 @@
   // (Each brings a Pokémon from their highest-levelled team as this game battles them: RaidDens.setTeams.)
   {
     const team = (id) => (window.WORLD_TRAINERS[id] ? swappedTeam(id) : []);
-    const listed = (list) => list.map(([sp, lv]) => ({ species: sp, level: lv }));
+    const listed = (list) => list.map(([species, level, item]) => ({ species, level, item }));
     const johto = (name) => (window.JOHTO_LEAGUE || []).flatMap((J) => [J.trainer, J.rematch])
       .filter((id) => id && window.WORLD_TRAINERS[id] && window.WORLD_TRAINERS[id].name === name).map(team);
     const teams = {};
@@ -14490,7 +14490,7 @@
     await say(RaidDens.joinedText(allies.map((a) => a.trainer)));
     const boss = RaidDens.boss(den, raid);
     const ro = { foe: { name: "Wild", team: [boss], tera: true }, raid: raid.stars, noCatch: true, noBlackout: true,
-      music: RAID_MUSIC[raid.stars], chosen, raidAllies: allies.map((a) => ({ set: Party.toBattleSet(a.record), trainer: a.trainer })) };
+      music: RAID_MUSIC[raid.stars], chosen, raidAllies: allies.map((a) => ({ set: Party.toBattleSet(a.record), trainer: a.trainer, leader: !!a.leader })) };
     const outcome = await battle("wild", ro);
     if (outcome !== "won") {
       show("world");
@@ -14874,7 +14874,7 @@
     raidBattle: async (species, level, stars, allies) => {
       const boss = Object.assign(wildMon(Party.create(species, level)), { teraType: "Fire", teraAce: true });
       await battle("wild", { foe: { name: "Wild", team: [boss], tera: true }, raid: stars || 3, noCatch: true, noBlackout: true, chosen: [0],
-        raidAllies: (allies || []).map((sp, i) => ({ set: Party.toBattleSet(Party.create(sp, level)), trainer: ["Brock", "Misty", "Erika"][i] || "Ace" })) });
+        raidAllies: (allies || []).map((sp, i) => ({ set: Party.toBattleSet(Party.create(sp, level)), leader: true, trainer: ["Brock", "Misty", "Erika"][i] || "Ace" })) });
       show("world"); await Overworld.resume();
     }, sailToHoenn: () => sailToHoenn(), slateportSailor: () => slateportSailor() };
   main();

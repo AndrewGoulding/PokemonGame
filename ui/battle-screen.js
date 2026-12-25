@@ -1969,7 +1969,7 @@
         // Mega Evolution its stone names).
         const into = /into (Mega [^.]+)\./.exec(((window.ITEMS || {})[c] || {}).effect || "");
         const change = battle.events.slice(cursor).find((e) => e[0] === "detailschange" && e[1] === a);
-        const trainer = battle.sides[side].name;
+        const trainer = v.trainer || battle.sides[side].name;
         // (Rayquaza's, with no stone: Omega Ruby and Alpha Sapphire's words for it.)
         const ray = change && change[2] === "Rayquaza-Mega";
         return async () => {
@@ -3563,7 +3563,7 @@
       const set = config.raidAllies[raidViews.size].set;
       const { name, species, level, hp, maxhp, status, teamIndex } = mon;
       const snapshot = { name, species, level, hp, maxhp, status, teamIndex,
-        form: set.form || "", shiny: !!set.shiny, item: set.item, fainted: false,
+        form: set.form || "", shiny: !!set.shiny, item: mon.item, fainted: false,
         trainer: mon.raidAlly.trainer || "Ally" };
       raidViews.set(teamIndex, { mon, set, snapshot });
       await focusRaid(snapshot, true);

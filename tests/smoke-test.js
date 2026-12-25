@@ -927,7 +927,7 @@ for (const share of [false, true]) {
       assert(WORLD_TRAINERS[Object.keys(WORLD_TRAINERS).find((id) => /^TRAINER_/.test(id) && (WORLD_TRAINERS[id].className + " " + WORLD_TRAINERS[id].name) === al[2].trainer)], "a real trainer of Kanto's: " + al[2].trainer);
       const ab = new Battle({ p1: { name: "P", team: [Party.toBattleSet(Party.create("Mewtwo", 100, { rng }))] },
         p2: { name: "Wild", tera: true, team: [Object.assign(Party.toBattleSet(boss), { raidHp: RaidDens.HP[5] * RaidDens.ALLY_HP })] }, wild: true, seed: 9, raid: 5,
-        raidAllies: al.map((a) => ({ set: Party.toBattleSet(a.record), trainer: a.trainer })) });
+        raidAllies: al.map((a) => ({ set: Party.toBattleSet(a.record), trainer: a.trainer, leader: !!a.leader })) });
       ab.start();
       for (let t = 0; t < 4 && !ab.ended; t++) { ab.choose("p1", { type: "move", move: 0 }); ab.choose("p2", ab.randomChoice("p2")); }
       assert(ab.raidAllies.length === 3 && ab.raidAllies.every(m => ab.events.some(e => e[0] === "move" && e[1] === m.ident)), "each ally has an animated move event");

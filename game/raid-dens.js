@@ -219,7 +219,7 @@
   const fromIds = (ids) => (ids || []).map((id) => ((window.WORLD_TRAINERS || {})[id] || {}).party).filter((p) => p && p.length)
     .map((p) => p.map((m) => ({ species: m.species, level: m.level })));
   function teamsOf(L) {
-    if (TEAMS[L.name]) return TEAMS[L.name]().map((t) => t.map((r) => ({ species: r.species, level: r.level })));
+    if (TEAMS[L.name]) return TEAMS[L.name]();
     return fromIds(L.ids).concat(L.team ? [L.team.map(([species, level]) => ({ species, level }))] : []);
   }
   // The highest-levelled of them (its top level; then its levels in all).
@@ -248,9 +248,15 @@
     for (const name of invited || []) {
       const L = LEADERS.find((x) => x.name === name) || OTHERS.find((x) => x.name === name);
       if (!L || out.length >= 3) continue;
-      const sp = best(teamOf(L), type);
+      const team = highest(teamsOf(L));
+      const sp = best(team.map(r => r.species), type);
       const level = lv();
-      if (sp) out.push({ trainer: label(L.name), leader: true, record: window.Party.create(sp, level, { ivs: 31, moves: movesetFor(sp, level, { stars: raid.stars, against: type }) }) });
+      if (!sp) continue;
+      const source = team.find(r => r.species === sp);
+      const record = window.Party.create(sp, level, { ivs: 31, moves: movesetFor(sp, level, { stars: raid.stars, against: type }) });
+      if (window.ITEMS[source.item]?.category === "mega-stones") record.item = source.item;
+      if (source.teraAce && source.teraType) record.teraType = source.teraType;
+      out.push({ trainer: label(L.name), leader: true, record });
     }
     const region = ((window.WORLD_MAPS || {})[den.map] || {}).region === "johto" ? "johto" : "kanto";
     const T = window.WORLD_TRAINERS || {}, seen = new Set(out.map((a) => a.trainer));

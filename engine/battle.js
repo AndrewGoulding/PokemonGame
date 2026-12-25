@@ -621,7 +621,13 @@
         const m = new Pokemon(this, this.sides.p1, a.set, 100 + i);
         const label = (a.trainer ? a.trainer + "'s " : "") + m.name;
         Object.defineProperty(m, "ident", { get: () => "p1r" + i + ": " + label });
-        Object.assign(m, { isActive: true, raidAlly: { trainer: a.trainer || "", label } });
+        Object.assign(m, { isActive: true, raidAlly: { trainer: a.trainer || "", label, leader: !!a.leader } });
+        // Invited trainers can bring a stone even for a non-ace. Prefer
+        // their own variant, then the first compatible stone in the dex.
+        if (a.leader && !this.megaForme(m)) {
+          const stone = Object.keys(MEGA_MAP).find(id => this.megaForme(m, id));
+          if (stone) m.item = stone;
+        }
         return m;
       }) : [];
       // The Safari Zone (FireRed's BATTLE_TYPE_SAFARI, engine/safari.js): your
@@ -1654,12 +1660,12 @@
     // The Mega Evolution a held Mega Stone allows, if it's that species'
     // stone: Zygardite only from the Complete Forme (Legends: Z-A), and
     // Legends: Z-A's others by their megaStone map.
-    megaForme(mon) {
+    megaForme(mon, item = mon.item) {
       // (Rayquaza's needs no stone: knowing Dragon Ascent, and not holding a Z-Crystal, as from Omega Ruby and Alpha
       // Sapphire on.)
       if (!mon.transformed && (mon.species === "Rayquaza" || mon.baseSpecies === "Rayquaza") && mon.moves.some((m) => m.name === "Dragon Ascent") &&
-        !(window.Z_MOVES && window.Z_MOVES.crystals && window.Z_MOVES.crystals[mon.item])) return "Rayquaza-Mega";
-      const forme = MEGA_MAP[mon.item];
+        !(window.Z_MOVES && window.Z_MOVES.crystals && window.Z_MOVES.crystals[item])) return "Rayquaza-Mega";
+      const forme = MEGA_MAP[item];
       if (!forme || mon.transformed) return null;
       // (A stone for several: by species, a female Meowstic's by gender.)
       if (typeof forme === "object") return (mon.gender === "F" && forme[mon.species + "-F"]) || forme[mon.species] || null;
@@ -1721,9 +1727,9 @@
     // Dynamaxed or holding a Z-Crystal. (This game's own: a Mega Evolved
     // Pokémon can, and one can Mega Evolve and Terastallize in the same turn,
     // the Mega Evolution first.)
-    teraUsedFor(side, mon) { return side.tag ? !!side.teraUsedBy[mon.owner] : side.teraUsed; }
+    teraUsedFor(side, mon) { return mon.raidAlly ? !!mon.terastallized : side.tag ? !!side.teraUsedBy[mon.owner] : side.teraUsed; }
     canTera(mon) {
-      return !!mon.side.teraAllowed && !this.teraUsedFor(mon.side, mon) && !mon.terastallized && !mon.dynamaxed
+      return (mon.raidAlly ? mon.raidAlly.leader : !!mon.side.teraAllowed) && !this.teraUsedFor(mon.side, mon) && !mon.terastallized && !mon.dynamaxed
         && !(window.Z_MOVES && window.Z_MOVES.crystals[mon.item]) && !!mon.teraType;
     }
     // Its types become its Tera Type (a Stellar Pokémon keeps its own), for
@@ -1732,7 +1738,9 @@
     // Stellar, Teraform Zero clearing the weather and terrain.
     terastallize(mon) {
       const side = mon.side, type = mon.teraType;
-      if (side.tag) side.teraUsedBy[mon.owner] = true; else side.teraUsed = true;
+      if (!mon.raidAlly) {
+        if (side.tag) side.teraUsedBy[mon.owner] = true; else side.teraUsed = true;
+      }
       mon.terastallized = type;
       const own = window.DEX[mon.species];
       mon.teraBaseTypes = (own ? own.types : mon.types).slice();
@@ -2159,7 +2167,7 @@
       return side.switchCount != null ? Math.min(side.switchCount, n) : n;
     }
 
-    megaUsedFor(side, mon) { return side.tag ? !!side.megaUsedBy[mon.owner] : side.megaUsed; }
+    megaUsedFor(side, mon) { return mon.raidAlly ? !!mon.mega : side.tag ? !!side.megaUsedBy[mon.owner] : side.megaUsed; }
 
     getRequestDoubles(id) {
       const ctl = this.controller(id);
@@ -2513,8 +2521,16 @@
           }
         }
       }
-      // (A Tera Raid's allies: each moves too, in speed order.)
-      for (const m of this.raidAllies) if (!m.fainted) actions.push({ order: 3, type: "raidally", mon: m, side: this.sides.p1, priority: 0, frac: 0, speed: this.getSpeed(m) });
+      // Raid allies share the player's side for targeting, but each invited
+      // trainer owns their transformations. Use the normal pre-move phases.
+      for (const mon of this.raidAllies) {
+        if (mon.fainted) continue;
+        const action = { mon, side: mon.side, priority: 0, frac: 0, speed: this.getSpeed(mon) };
+        if (mon.raidAlly.leader && !mon.mega && this.megaForme(mon))
+          actions.push({ ...action, order: 2, type: "mega" });
+        if (this.canTera(mon)) actions.push({ ...action, order: 2.5, type: "tera" });
+        actions.push({ ...action, order: 3, type: "raidally" });
+      }
       const tr_ = !!this.field.pseudo.trickroom;
       for (const a of actions) a.rand = this.random();
       actions.sort((a, b) => {
@@ -3023,8 +3039,10 @@
           if (a.mon.fainted || this.megaUsedFor(a.side, a.mon)) return;
           const forme = this.megaForme(a.mon);
           if (!forme) return;
-          if (a.side.tag) a.side.megaUsedBy[a.mon.owner] = true;
-          else a.side.megaUsed = true;
+          if (!a.mon.raidAlly) {
+            if (a.side.tag) a.side.megaUsedBy[a.mon.owner] = true;
+            else a.side.megaUsed = true;
+          }
           this.add("-mega", a.mon, a.mon.species, a.mon.item);
           this.formeChange(a.mon, forme);
           this.runEvent("onStart", a.mon, { only: "ability" });

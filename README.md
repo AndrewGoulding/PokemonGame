@@ -2361,7 +2361,14 @@ rematches' too) that hits it hardest, as it is (not evolved past it), with a mov
 effective moves first, then its own types'. They battle alongside yours (`game/raid-dens.js`
 `RaidDens.allies`, and the engine's `raidAllies`): each turn each uses its
 strongest move against the Tera Raid Pokémon (a super effective one before a stronger neutral one), which aims at any of the four
-of you. Trainers send out their Pokémon one at a time. Each attack follows
+of you. Invited Gym Leaders, Elite Four members and rivals Mega Evolve
+any compatible pick, including a non-ace, then Terastallize on their first
+turn. Pokémon without a Mega form still Terastallize. Each trainer has
+their own uses. A trainer keeps their usual stone and ace Tera type when
+available. Other picks use the first compatible stone and their raid Tera
+type. Local trainers who fill empty places use neither transformation.
+
+Trainers send out their Pokémon one at a time. Each attack follows
 the acting trainer, or the targeted defender when the boss attacks. Your
 view returns for commands and catching. In `ui/battle-screen.js` the Tera
 Raid Pokémon stands half as big again on its platform (a tall one, such as
