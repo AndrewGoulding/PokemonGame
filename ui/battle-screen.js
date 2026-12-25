@@ -748,7 +748,7 @@
   let teraShown = {};   // ("p1:2": the Tera Type that Pokémon has Terastallized into)
 
   const sideOf = (ident) => String(ident).slice(0, 2);
-  const nameOf = (ident) => String(ident).replace(/^p\d[a-e]?: /, "");
+  const nameOf = (ident) => String(ident).replace(/^p\d(?:[a-e]|r\d)?: /, "");
   const otherSide = (side) => (side === "p1" ? "p2" : "p1");
   // The screen position an engine identity stands in: "p1" / "p2" for slot a
   // (all of singles), "p1b" / "p2b" for slot b.
@@ -785,7 +785,7 @@
   // The team set behind a team index (a tag side: the trainer's 3, then the partner's).
   const setOf = (side, teamIndex) => {
     const c = config[side], all = c.partner && battle.sides[side].tag ? (c.team || []).slice(0, 3).concat((c.partner.team || []).slice(0, 3)) : c.team;
-    return all[teamIndex] || {};
+    return raidViews?.get(teamIndex)?.set || all[teamIndex] || {};
   };
   const { message, ask, say, clearMenu } = window.Screen;
   // (A wait A can't cut short: the battle's animations, a trainer sending
@@ -938,7 +938,7 @@
 
     // The box: a new Pokémon's shows its HP and EXP at once; after that the
     // bars move to what changed.
-    const b = hb[id], mon = battle.sides[side].pokemon[v.teamIndex] || {};
+    const b = hb[id], mon = raidViews?.get(v.teamIndex)?.mon || battle.sides[side].pokemon[v.teamIndex] || {};
     // (A Shadow Pokémon, Orre's: its black aura, always.)
     sprite.classList.toggle("shadow-mon", !!mon.shadow);
     const key = v.teamIndex + ":" + v.species;
@@ -1633,7 +1633,11 @@
         // The first Pokémon out: your trainer throws its Ball.
         if (side === "p1" && trainerOut) {
           trainerOut = false;
-          return async () => { await Promise.all([throwOut(), sendOut(pos, THROW_FROM_HAND, ball, 210)]); await message("Go! " + nameOf(a) + "!"); };
+          return async () => {
+            await Promise.all([throwOut(), sendOut(pos, THROW_FROM_HAND, ball, 210)]);
+            await message("Go! " + nameOf(a) + "!");
+            if (battle.raidAllies.length) await sendRaidAllies();
+          };
         }
         if (type === "drag") { renderSide(pos); return fill("{who} was dragged out!", a); }
         // Later switch-ins: thrown in from off-screen, as in FireRed. (A tag
@@ -2346,6 +2350,7 @@
       for (const n of notes) await message(n);
       for (const h of held) await playOut(applyEvent(h));
     }
+    if (raidViews) await followRaidEvent(ev);
     await playOut(applyEvent(ev));
   }
   async function playOut(out) {
@@ -2367,6 +2372,7 @@
       cursor++;
       await playEvent(ev);
     }
+    if (raidViews) await focusRaid(raidPlayer);
   }
 
   // ---------- Menus ----------
@@ -3535,12 +3541,49 @@
     config = null;
   }
 
-  // A Tera Raid (this game's own, after Scarlet and Violet's) on this game's taller screen: the Tera Raid Pokémon
-  // half as big again (.field.raid), its box a bar along the screen's top (its name, level, Tera Type and stars, and
-  // its HP across the screen: drawRaidPanel), and your three allies (the engine's raidAllies) standing on your side
-  // of the field, behind your Pokémon, each with their trainer's name and an HP bar over them; one that faints
-  // fades away. null takes them away.
-  const RAID_ALLY_X = [24, 60, 96], RAID_ALLY_FEET = 62, RAID_ALLY_W = 48;
+  // Raids share a single foreground slot. Each trainer keeps a playback
+  // snapshot because the engine resolves the entire turn before we draw it.
+  let raidViews = null, raidPlayer = null;
+  async function focusRaid(next, throwing = false) {
+    if (!next || next === view.p1) return;
+    const sprite = el.sides.p1.sprite;
+    for (const cls of ["flying", "dynamax", "gigantamax"]) {
+      view.p1[cls] = sprite.classList.contains(cls);
+      sprite.classList.toggle(cls, !!next[cls]);
+    }
+    view.p1 = next;
+    if (throwing) return; // sendOut renders it inside the ball
+    renderSide("p1");
+    await spriteReady(sprite);
+  }
+  async function sendRaidAllies() {
+    raidPlayer = view.p1;
+    raidViews = new Map();
+    for (const mon of battle.raidAllies) {
+      const set = config.raidAllies[raidViews.size].set;
+      const { name, species, level, hp, maxhp, status, teamIndex } = mon;
+      const snapshot = { name, species, level, hp, maxhp, status, teamIndex,
+        form: set.form || "", shiny: !!set.shiny, item: set.item, fainted: false,
+        trainer: mon.raidAlly.trainer || "Ally" };
+      raidViews.set(teamIndex, { mon, set, snapshot });
+      await focusRaid(snapshot, true);
+      await Promise.all([message(snapshot.trainer + " sent out\n" + name + "!"),
+        sendOut("p1", THROW_FROM_LEFT, set.ball)]);
+    }
+    await focusRaid(raidPlayer);
+  }
+  async function followRaidEvent([type, actor, , target]) {
+    // Read the resolved target even for misses and bonus moves. A boss-only
+    // follow-up (e.g. a recoil message) leaves the last POV in place.
+    const ident = type === "move" && sideOf(actor) === "p2" ? target : actor;
+    const ally = /^p1r(\d): /.exec(ident);
+    if (ally) {
+      const mon = battle.raidAllies[+ally[1]];
+      await focusRaid(raidViews.get(mon.teamIndex)?.snapshot);
+    } else if (/^p1a?: /.test(ident) || type === "move" || type === "turn") {
+      await focusRaid(raidPlayer);
+    }
+  }
   const raidPanel = document.createElement("canvas");
   raidPanel.width = 240; raidPanel.height = 192;
   raidPanel.className = "horde-panel raid-panel hidden";
@@ -3548,10 +3591,7 @@
     const gbaEl = document.querySelector(".gba");
     if (gbaEl) gbaEl.parentNode.insertBefore(raidPanel, gbaEl);
   }
-  let raidAllies = null, allySprites = [], alliesTimer = 0, raidText = null, raidTextKey = null;
-  // (Each ally's HP bar's line on the field: 37 over its feet, or higher for a tall Pokémon, just over its
-  // head, its name over that; never into the Tera Raid Pokémon's bar, which ends at line -3.)
-  let allyBarY = [];
+  let raidText = null, raidTextKey = null;
   // FireRed's HP bar colours (green, yellow under half, red under a fifth): [fill, shade].
   const HP_COLOURS = [["rgb(112,248,168)", "rgb(88,208,128)"], ["rgb(248,224,56)", "rgb(200,168,8)"], ["rgb(248,88,56)", "rgb(168,64,72)"]];
   function raidBar(g, x, y, w, f) {
@@ -3564,80 +3604,38 @@
   function drawRaidPanel() {
     const b = hb.p2, d = b && b.data;
     const boss = !!(battle && config && config.raid && b.shown && d && d.name);
-    const on = boss || !!raidAllies;
-    raidPanel.classList.toggle("hidden", !on);
-    if (!on) return;
+    raidPanel.classList.toggle("hidden", !boss);
+    if (!boss) return;
     const g = raidPanel.getContext("2d");
     g.clearRect(0, 0, 240, 192);
     g.imageSmoothingEnabled = false;
     const P = { x: 4, y: 2, w: 232, h: 25 };
-    if (boss) {
-      g.fillStyle = HP_SHADOW; g.fillRect(P.x + 2, P.y + 2, P.w, P.h);
-      g.fillStyle = HP_BORDER; g.fillRect(P.x, P.y, P.w, P.h);
-      g.fillStyle = HP_CREAM; g.fillRect(P.x + 1, P.y + 1, P.w - 2, P.h - 2);
-    }
+    g.fillStyle = HP_SHADOW; g.fillRect(P.x + 2, P.y + 2, P.w, P.h);
+    g.fillStyle = HP_BORDER; g.fillRect(P.x, P.y, P.w, P.h);
+    g.fillStyle = HP_CREAM; g.fillRect(P.x + 1, P.y + 1, P.w - 2, P.h - 2);
     // (The words: drawn again only when they change.)
-    const key = [boss && d.name, boss && d.gender, boss && d.level, boss && d.tera, ...(raidAllies || []).map((m) => m.raidAlly.trainer + (m.fainted ? "-" : ""))].join("|");
+    const trainer = raidViews && view.p1.trainer;
+    const key = [d.name, d.gender, d.level, d.tera, trainer].join("|");
     if (key !== raidTextKey) {
       raidTextKey = key;
       const surf = window.GbaMenus.Surface();
-      if (boss) {
-        const w = surf.text(d.name, P.x + 6, P.y + 2, HB_TEXT, HB_SHADOW);
-        let x = P.x + 6 + w;
-        if (d.gender === "M" || d.gender === "F") x += surf.text(d.gender === "M" ? "♂" : "♀", x, P.y + 2, d.gender === "M" ? HB_MALE : HB_FEMALE, HB_SHADOW);
-        x += surf.text(" Lv" + d.level, x + 2, P.y + 2, HB_TEXT, HB_SHADOW, "small") + 6;
-        if (d.tera) surf.text("Tera " + d.tera, x, P.y + 2, HB_TEXT, HB_SHADOW, "small");
+      const w = surf.text(d.name, P.x + 6, P.y + 2, HB_TEXT, HB_SHADOW);
+      let x = P.x + 6 + w;
+      if (d.gender === "M" || d.gender === "F") x += surf.text(d.gender === "M" ? "♂" : "♀", x, P.y + 2, d.gender === "M" ? HB_MALE : HB_FEMALE, HB_SHADOW);
+      x += surf.text(" Lv" + d.level, x + 2, P.y + 2, HB_TEXT, HB_SHADOW, "small") + 6;
+      if (d.tera) surf.text("Tera " + d.tera, x, P.y + 2, HB_TEXT, HB_SHADOW, "small");
+      if (trainer) {
+        surf.fill(4, 30, surf.textWidth(trainer, "small") + 9, 14, [40, 56, 72]);
+        surf.text(trainer, 8, 30, [255, 255, 255], [16, 24, 40], "small");
       }
-      (raidAllies || []).forEach((m, i) => {
-        const name = m.raidAlly.trainer, cx = RAID_ALLY_X[i], tw = surf.textWidth ? surf.textWidth(name, "small") : name.length * 5;
-        surf.text(name, Math.round(cx - tw / 2), TOP + allyBarY[i] - 10, m.fainted ? [170, 170, 160] : [255, 255, 255], [64, 64, 64], "small");
-      });
       raidText = surf.canvas();
     }
-    if (boss) {
-      for (let i = 0; i < config.raid; i++) drawStar(g, P.x + P.w - 10 - 9 * i, P.y + 3);
-      // (Its kind caught before: the healthbox's Poké Ball, left of the stars, as a wild Pokémon's box shows it.)
-      if (d.caught && hbBar.complete) hbTile(g, hbBar, 70, P.x + P.w - 10 - 9 * config.raid - 10, P.y + 3);
-      raidBar(g, P.x + 6, P.y + 17, P.w - 12, Math.max(0, b.hp / (b.maxhp || 1)));
-    }
-    (raidAllies || []).forEach((m, i) => {
-      if (m.fainted || m.hp <= 0) return;
-      raidBar(g, RAID_ALLY_X[i] - 14, TOP + allyBarY[i], 28, Math.max(0, m.hp / m.maxhp));
-    });
+    for (let i = 0; i < config.raid; i++) drawStar(g, P.x + P.w - 10 - 9 * i, P.y + 3);
+    // (Its kind caught before: the healthbox's Poké Ball, left of the stars, as a wild Pokémon's box shows it.)
+    if (d.caught && hbBar.complete) hbTile(g, hbBar, 70, P.x + P.w - 10 - 9 * config.raid - 10, P.y + 3);
+    raidBar(g, P.x + 6, P.y + 17, P.w - 12, Math.max(0, b.hp / (b.maxhp || 1)));
     if (raidText) g.drawImage(raidText, 0, 0);
   }
-  function raidAlliesPanel(allies) {
-    clearInterval(alliesTimer);
-    allySprites.forEach((im) => im.remove());
-    allySprites = [];
-    raidAllies = allies && allies.length ? allies : null;
-    raidTextKey = null;
-    if (!raidAllies) { drawRaidPanel(); return; }
-    const M = window.SPRITE_METRICS || {};
-    allySprites = raidAllies.map((m, i) => {
-      const im = Object.assign(document.createElement("img"), { className: "sprite raid-ally", alt: m.name });
-      im.src = window.Screen.spriteUrl(m.species, m.form || "", true, !!m.shiny);
-      im.style.width = (RAID_ALLY_W / 240 * 100) + "%";
-      im.style.left = ((RAID_ALLY_X[i] - RAID_ALLY_W / 2) / 240 * 100) + "%";
-      im.style.bottom = ((112 - RAID_ALLY_FEET) / 112 * 100) + "%";
-      // (Its feet on the line: moved down by the picture's empty rows, as placeSprite does.)
-      const dex = window.DEX[m.species], empty = dex && M.back ? M.back[dex.id] || 0 : 0;
-      im.style.translate = "0 " + (empty / 96 * 100).toFixed(2) + "%";
-      const above = dex && M.backTop ? M.backTop[dex.id] || 0 : 0;
-      const head = RAID_ALLY_FEET - (96 - empty - above) * RAID_ALLY_W / 96;
-      allyBarY[i] = Math.max(8, Math.min(RAID_ALLY_FEET - 37, Math.floor(head) - 4));
-      const ref = el.sides.p1.sprite;
-      ref.parentNode.insertBefore(im, ref);   // (behind your Pokémon)
-      return im;
-    });
-    const update = () => {
-      raidAllies.forEach((m, i) => allySprites[i] && allySprites[i].classList.toggle("fainted", !!m.fainted || m.hp <= 0));
-      drawRaidPanel();
-    };
-    update();
-    alliesTimer = setInterval(update, 150);
-  }
-
   // The Battle Arena's judgment (BattleArena_ShowJudgmentWindow): the referee's words in the text box, and a
   // window over the field with the two Pokémon's names, the three categories, a mark for each as it's judged
   // (a circle for the better, a triangle for a tie, a cross for the worse) and the totals under a line.
@@ -3707,7 +3705,7 @@
     el.field.classList.toggle("raid", !!cfg.raid);
     view = Object.fromEntries(POSITIONS.map((k) => [k, { species: null }]));
     teraShown = {};
-    raidAlliesPanel(battle.raidAllies);
+    raidViews = raidPlayer = raidTextKey = null;
     // (A Tera Raid's Pokémon comes out already Terastallized: no animation, just its look.
     // A wild Tera Pokémon Terastallizes once you're both out: wildTera below.)
     const wildTera = cfg.wild && !cfg.raid ? battle.sides.p2.pokemon.filter((m) => m.teraStart && battle.canTera(m)) : [];
@@ -3768,7 +3766,7 @@
     else outcome = "draw";
     hbStop();
     clearCapture();
-    raidAlliesPanel(null);
+    raidViews = raidPlayer = null;
     const record = recording;
     recording = null;
     return { outcome, battle, raidBall, record };

@@ -1,0 +1,62 @@
+"use strict";
+const T = require("./lib"), assert = require("node:assert/strict");
+
+(async () => {
+  const s = await T.start(p => {
+    p.party = [Party.create("Mew", 40, {moves:["Tackle"]})];
+  }, {map:"PalletTown", x:10, y:10}, {out:"/tmp/raid-pov",
+    storage: {"pokemon-options":JSON.stringify({textSpeed:2, battleScene:0, sound:2})}});
+  try {
+    await s.boot();
+    await s.eval(() => {
+      const run = BattleScreen.run, play = BattleAnim.play;
+      window.trace = {sent:[], attacks:[]};
+      const sprite = document.getElementById("sprite-player");
+      new MutationObserver(() => {
+        if (sprite.classList.contains("in-ball") && sprite.alt && trace.sent.at(-1) !== sprite.alt)
+          trace.sent.push(sprite.alt);
+      }).observe(sprite, {attributes:true, attributeFilter:["class", "alt"]});
+      BattleAnim.play = function(o) {
+        if (o.move) trace.attacks.push([o.move, sprite.alt, BattleScreen._test.view.p1.teamIndex]);
+        return play.call(this, o);
+      };
+      BattleScreen.run = cfg => {
+        cfg.seed = 42;
+        cfg.levelCap = 100;
+        cfg.p1.team[0].moves = ["Tackle"];
+        cfg.p2.team[0].moves = ["Water Gun"];
+        cfg.p2.team[0].raidHp = 50;
+        for (const a of cfg.raidAllies) a.set.moves = ["Tackle"];
+        cfg.opponent = b => {
+          b.raidTarget = () => b.turn === 1 ? b.raidAllies[1] : b.sides.p1.active;
+          return {type:"move",move:0};
+        };
+        return run(cfg);
+      };
+      Game.raidBattle("Shuckle", 40, 5, ["Onix","Starmie","Vileplume"]);
+    });
+    let shot = false;
+    for (const start = Date.now(); ; ) {
+      const state = await s.eval(() => ({menu:!!GbaMenus.showing, n:trace.attacks.length,
+        mon:BattleScreen._test.view?.p1?.species, text:document.getElementById("textbox").innerText}));
+      assert(Date.now()-start < 100000, JSON.stringify([state,await s.eval(()=>trace),s.errors.slice(-2)]));
+      if (state.menu && state.n >= 10) break;
+      if (!shot && state.mon === "Starmie" && state.n >= 3) {await s.shot("defender");shot=true;}
+      await s.press("z",80);
+    }
+    const {sent, attacks, events, current, hp, expected} = await s.eval(() => {
+      const {battle,view} = BattleScreen._test;
+      return {...trace, events:battle.events.filter(e=>e[0]==="move"), current:view.p1.species,
+        hp:view.p1.hp,expected:battle.sides.p1.active.hp};
+    });
+    assert.deepEqual(sent,["Mew","Onix","Starmie","Vileplume"]);
+    const slots = {"p1a":["Mew",0],p1r0:["Onix",100],p1r1:["Starmie",101],p1r2:["Vileplume",102]};
+    assert.deepEqual(attacks,events.map(([,who,move,target])=>[move,...slots[(who.startsWith("p2")?target:who).split(":")[0]]]));
+    assert(attacks.some(([move,name])=>move==="Water Gun" && name==="Starmie"));
+    assert(attacks.some(([move,name])=>move==="Water Gun" && name==="Mew"));
+    assert.equal(current,"Mew");
+    assert.equal(hp,expected);
+    assert.deepEqual(s.errors.filter(e=>!e.startsWith("Failed to load resource:")),[]);
+    console.log("Sequential throws, attacking and defending views, and command restoration passed.",attacks);
+  } finally {await s.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

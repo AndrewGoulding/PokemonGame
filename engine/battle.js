@@ -173,7 +173,7 @@
   const RAID_THRESHOLDS = [[], [], [0.5], [0.5], [0.66, 0.33], [0.75, 0.5, 0.25]];
   const RAID_EVERY = [0, 0, 0, 5, 4, 3];
   const RAID_FAINT_TURNS = 2;
-  const RAID_ALLY_IDENT = /^p1r\d: /;   // (a Tera Raid ally's name in the log: Battle.raidAllyLine)
+
   // (The moves a Tera Raid's Pokémon aims at one of you: raidTarget.)
   const RAID_AIMED = new Set(["normal", "any", "adjacentFoe", "randomNormal", "allAdjacentFoes", "allAdjacent"]);   // (the turns a Tera Raid loses each time your Pokémon faints)
   const STAT = { atk: "Attack", def: "Defense", spa: "Sp. Atk", spd: "Sp. Def", spe: "Speed", accuracy: "accuracy", evasion: "evasiveness" };
@@ -615,9 +615,8 @@
       // Each is a Pokémon of yours in all but standing on the field: it moves
       // each turn in speed order (raidAllyMove: its best move against the
       // Tera Raid Pokémon), the Tera Raid Pokémon may aim at it, and it gets
-      // back up when it faints as yours does. The screen only knows your
-      // Pokémon and the foe, so what happens to an ally is told in words
-      // ("Brock's Onix used Rock Slide!": add() rewrites its lines).
+      // back up when it faints as yours does. Keep the slot identity on
+      // every event so the screen can follow the attacker or defender.
       this.raidAllies = this.raid ? (opts.raidAllies || []).slice(0, 3).map((a, i) => {
         const m = new Pokemon(this, this.sides.p1, a.set, 100 + i);
         const label = (a.trainer ? a.trainer + "'s " : "") + m.name;
@@ -667,47 +666,14 @@
         else if (a && typeof a === "object" && !Array.isArray(a) && a.name !== undefined) out.push(a.name);
         else out.push(a);
       }
-      if (this.raidAllies && this.raidAllies.length && out.some((x) => typeof x === "string" && RAID_ALLY_IDENT.test(x))) out = this.raidAllyLine(out);
-      if (!out) return;
       this.events.push(out);
       if (this.onEvent) this.onEvent(out);
-    }
-    // A line about a Tera Raid ally, as words the screen can show ("-text" on
-    // your side), or nothing (its HP: the screen's raid panel shows it).
-    raidAllyLine(ev) {
-      const [t, a, b, c] = ev, ally = (x) => RAID_ALLY_IDENT.test(String(x || "")), nm = (x) => String(x || "").replace(/^p\d[a-z]?\d?: /, "");
-      const foe = (x) => (this.wild ? "The wild " : "The opposing ") + nm(x);
-      const who = ally(a) ? nm(a) : /^p2/.test(String(a)) ? foe(a) : nm(a);
-      const STATUS = { psn: "was poisoned", tox: "was badly poisoned", par: "is paralyzed! It may be unable to move", slp: "fell asleep", brn: "was burned", frz: "was frozen solid" };
-      let text = null;
-      switch (t) {
-        case "move": text = who + " used " + b + (ally(c) && c !== a ? " on " + nm(c) : "") + "!"; break;
-        case "-heal": text = who + " regained health!"; break;
-        case "-statlimit": text = who + "'s " + (STAT[b] || b) + " can't go any " + c + "!"; break;
-        case "-boost": text = who + "'s " + (STAT[b] || b) + ((+c || 1) > 1 ? " rose sharply!" : " rose!"); break;
-        case "-unboost": text = who + "'s " + (STAT[b] || b) + ((+c || 1) > 1 ? " harshly fell!" : " fell!"); break;
-        case "-status": text = who + " " + (STATUS[b] || "was hurt") + "!"; break;
-        case "-curestatus": text = who + " was cured!"; break;
-        case "-supereffective": text = "It's super effective!"; break;
-        case "-resisted": text = "It's not very effective…"; break;
-        case "-crit": text = "A critical hit!"; break;
-        case "-miss": text = who + "'s attack missed!"; break;
-        case "-immune": text = "It doesn't affect " + who + "…"; break;
-        case "-fail": text = "But it failed!"; break;
-        case "-text": text = String(b || "").replace(/\{who\}/g, who); break;
-        default: {
-          // (Anything else about the Tera Raid Pokémon itself stands, the ally named in words.)
-          if (ally(a)) return null;
-          return ev.map((x) => (ally(x) ? nm(x) : x));
-        }
-      }
-      return ["-text", "p1", text];
     }
     hpStr(mon) { return mon.hp + "/" + mon.maxhp + (mon.status ? " " + mon.status : ""); }
 
     static formatEvent(ev) {
       const [t, a, b, c, d] = ev;
-      const nm = (s) => String(s || "").replace(/^p\d[a-e]?: /, "");
+      const nm = (s) => String(s || "").replace(/^p\d(?:[a-e]|r\d)?: /, "");
       switch (t) {
         case "turn": return "=== Turn " + a + " ===";
         case "switch": return nm(a) + " was sent out!  (" + b + ")";

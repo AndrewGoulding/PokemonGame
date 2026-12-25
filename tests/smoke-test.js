@@ -763,8 +763,12 @@ for (const share of [false, true]) {
     assert(/const TUTOR_PRICE = 10000;/.test(gameJs));
     assert(/LOCALID_VICTORY_ROAD_RIVAL";\n.*\n    await Overworld\.act\(\[\{ who: "player", moves: \["walk_down"\] \}\]\);/.test(gameJs), "a step out first");
     assert(/FLAG_HIDE_VIRIDIAN_GIOVANNI": return !f\.giovanniLeft;/.test(gameJs) && !/ViridianCity_Gym_EventScript_Giovanni: \{ id:/.test(gameJs), "no rematch for Giovanni");
-    const ids = [...gameJs.matchAll(/team: \(\) => leaderTeam\("(\w+)"/g)].map((m) => m[1]);
-    assert(ids.length === 7 && ids.every((id) => WORLD_TRAINERS[id] && WORLD_TRAINERS[id].party.length === 6), "the rematch teams: " + ids);
+    const rematches = [...gameJs.matchAll(/team: \(\) => leaderTeam\((\[[\s\S]*?\]), "/g)].map(m => JSON.parse(m[1]));
+    assert.strictEqual(rematches.length, 7);
+    for (const team of rematches) {
+      assert.strictEqual(team.length, 6);
+      for (const [name] of team) assert(DEX[name], "rematch species " + name);
+    }
     assert.strictEqual([...gameJs.matchAll(/_EventScript_\w+: \{ id: "TRAINER_LEADER_/g)].length, 7, "Kanto's Gym Leaders but Giovanni");
   }
   // (No Master Ball for a raid's catch; Lostelle's dad stays where he is until your next visit;
@@ -831,7 +835,7 @@ for (const share of [false, true]) {
     // "… BP in total."; Koga's rematch Beedrill Tera Ground too; the PC's
     // "/species" without its form; every form's species name plain.
     assert(/BP!\\n\(" \+ f\.bp \+ " BP in total\.\)"/.test(gJs0) && !/BP in all/.test(gJs0), "BP in total");
-    assert(/\["Skuntank", "Beedrill", \{ item: "beedrillite", teraType: "Ground" \}\]/.test(gJs0), "Koga's rematch: Tera Ground");
+    assert(/\["Beedrill", \d+, "beedrillite", 31\]\s*\], "Ground", 30\)/.test(gJs0), "Koga's rematch: Tera Ground");
     assert(/species: Party\.speciesName\(r\.species\), level: r\.level/.test(gJs0), "PC: plain species");
     assert.deepStrictEqual(["Darmanitan-Galar", "Darmanitan-Galar-Zen", "Maushold-Four", "Raichu-Alola", "Ho-Oh", "Porygon-Z", "Kommo-o"].map(Party.speciesName),
       ["Darmanitan", "Darmanitan", "Maushold", "Raichu", "Ho-Oh", "Porygon-Z", "Kommo-o"]);
@@ -910,7 +914,7 @@ for (const share of [false, true]) {
     assert(/stronger|again/.test(texts()[texts().length - 1]), "every 3 turns: " + texts().join(" | "));
     assert.strictEqual(rb.raidThresholdsLeft.length, 1, "25% still to come");
     // Four on one (raidAllies): the Gym Leaders you invite, then the region's trainers, each
-    // with what hits the Tera Raid Pokémon hardest, at about its level; what they do told in words.
+    // with what hits the Tera Raid Pokémon hardest, at about its level, with distinct event identities.
     {
       const grass = RaidDens.DENS.find((d) => d.type === "Grass"), r5 = { stars: 5, level: 76, species: "Venusaur" };
       assert.deepStrictEqual(RaidDens.leaders({ TRAINER_LEADER_MISTY: true, TRAINER_LEADER_BLAINE: true }).map((L) => L.name), ["Misty", "Blaine"]);
@@ -926,13 +930,12 @@ for (const share of [false, true]) {
         raidAllies: al.map((a) => ({ set: Party.toBattleSet(a.record), trainer: a.trainer })) });
       ab.start();
       for (let t = 0; t < 4 && !ab.ended; t++) { ab.choose("p1", { type: "move", move: 0 }); ab.choose("p2", ab.randomChoice("p2")); }
-      assert(ab.raidAllies.length === 3 && ab.events.some((e) => e[0] === "-text" && /^Blaine's \w+ used /.test(e[2])), "the allies move");
-      assert(!ab.events.some((e) => e.some((x) => /^p1r\d: /.test(String(x)))), "the screen never sees an ally's name in the log");
+      assert(ab.raidAllies.length === 3 && ab.raidAllies.every(m => ab.events.some(e => e[0] === "move" && e[1] === m.ident)), "each ally has an animated move event");
       const ally = ab.raidAllies[0];
       ab.damage(ally, ally.hp);
-      assert(!ally.fainted && ally.hp === ally.maxhp && ab.events.some((e) => e[0] === "-text" && /Blaine's \w+ got back up/.test(e[2])), "an ally gets back up too");
+      assert(!ally.fainted && ally.hp === ally.maxhp && ab.events.some((e) => e[0] === "-text" && e[1] === ally.ident && /got back up/.test(e[2])), "an ally gets back up too");
       const bsJs = fs.readFileSync(path.join(root, "ui/battle-screen.js"), "utf8"), gJs = readGameSource();
-      assert(/raidAlliesPanel\(battle\.raidAllies\)/.test(bsJs) && /RaidDens\.allies\(den, raid, await inviteLeaders\(\)\)/.test(gJs) && /RaidDens\.ALLY_HP/.test(gJs));
+      assert(/await sendRaidAllies\(\)/.test(bsJs) && /RaidDens\.allies\(den, raid, await inviteLeaders\(\)\)/.test(gJs) && /RaidDens\.ALLY_HP/.test(gJs));
     }
     // Fainting, as in Scarlet and Violet: back up at full HP, two turns off the limit.
     me.boosts.spe = 1;
@@ -2019,6 +2022,11 @@ for (const share of [false, true]) {
   for (const name of Object.keys(WORLD_MAPS)) {
     if (["johto", "emerald", "orre", "hoenn", "sinnoh", "unova", "kalos", "alola", "galar", "paldea"].includes(WORLD_MAPS[name].region)) continue;   // (Johto, Hoenn, Faraway Island, Orre, Sinnoh and Unova aren't on Kanto's Town Map)
     if (WORLD_MAPS[name].realm === "yugioh") continue; // Covered by the Duel Monsters map audit.
+    if (["hub", "bikini", "alefgard"].includes(WORLD_MAPS[name].realm)) {
+      const map = WORLD_MAPS[name];
+      assert(map.width > 0 && map.height > 0, name + " has a realm map outside Kanto");
+      continue;
+    }
     if (WORLD_MAPS[name].realm === "kamurocho") {
       assert([KAMUROCHO.street.map, KAMUROCHO.sewer.map].includes(name) || KAMUROCHO.venues[name]?.outside.map === KAMUROCHO.street.map, name + " has a Kamurocho map entry");
       continue;

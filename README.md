@@ -2361,16 +2361,15 @@ rematches' too) that hits it hardest, as it is (not evolved past it), with a mov
 effective moves first, then its own types'. They battle alongside yours (`game/raid-dens.js`
 `RaidDens.allies`, and the engine's `raidAllies`): each turn each uses its
 strongest move against the Tera Raid Pokémon (a super effective one before a stronger neutral one), which aims at any of the four
-of you; what they do is told in words ("Misty's Lapras used Ice Beam!"). On
-the screen (`ui/battle-screen.js`: `raidAlliesPanel`, `drawRaidPanel`) the Tera
+of you. Trainers send out their Pokémon one at a time. Each attack follows
+the acting trainer, or the targeted defender when the boss attacks. Your
+view returns for commands and catching. In `ui/battle-screen.js` the Tera
 Raid Pokémon stands half as big again on its platform (a tall one, such as
 Gyarados or Rayquaza, only as big as keeps its head under the bar, never
 smaller than usual, and lower if it must be: `placeSprite`, from the empty rows
 above each front sprite, `frontTop` in `data/sprite-metrics.js`), and its box is a bar
 along the screen's top: its name, level and Tera Type, its stars, and its HP
-across the screen. Your allies stand on your side, small, behind your
-Pokémon, each with their trainer's name and an HP bar just over their head (one that
-faints fades away). `Game.raidBattle("Gyarados", 30, 5, ["Geodude", "Starmie",
+across the screen. `Game.raidBattle("Gyarados", 30, 5, ["Geodude", "Starmie",
 "Venusaur"])` starts one, for trying it out. You have 10, 12, 15, 20 or 25 turns to win (as Scarlet and
 Violet's raids have a time limit): told at the start, then "3 turns left!",
 "2 turns left!" and "This is the last turn!"; out of turns, "The Tera Raid

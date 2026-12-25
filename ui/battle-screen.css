@@ -375,13 +375,9 @@ body {
 .sprite.flying, .sprite.mosaic-hidden { opacity: 0 !important; transition: none !important; }
 .mosaic-fx { position: absolute; image-rendering: pixelated; pointer-events: none; z-index: 3; }
 
-/* A Tera Raid (ui/battle-screen.js raidAlliesPanel, drawRaidPanel): the Tera Raid Pokémon half as big again (less for a
-   tall one, placeSprite's --raid-scale, to keep under the top bar), standing where it stands; your allies, small, on your side behind your Pokémon. */
+/* The raid boss fits below the HP bar. Each trainer uses the normal player slot. */
 .field.raid .sprite.foe { scale: var(--raid-scale, 1.5); }
 .field.raid .sprite.foe.dynamax { scale: var(--raid-dmax-scale, 1.8); }
-.sprite.raid-ally { transform-origin: 50% 90%; }
-.sprite.raid-ally.fainted { opacity: 0; transform: translateY(30%); }
-
 /* The Substitute doll (pokeemerald-expansion's, assets/battle-anims/): in place
    of a Pokémon behind a Substitute, 64 GBA pixels square where its picture stood. */
 .sprite-doll { position: absolute; width: 26.6667%; image-rendering: pixelated; pointer-events: none; }
