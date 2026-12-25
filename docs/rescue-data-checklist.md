@@ -30,7 +30,7 @@ Run `node tests/rescue-rng-test.js` to replay vectors from the B24E ROM. The 1,1
 
 ### Local B24E layout module and combat traces
 
-Run `node tools/build-rescue-floor-core.js /path/to/B24E.gba` to create the local `data/rescue-floor-core.js` file. The builder validates the dump hash before extracting the layout routine and tables. Keep this file installed when loading saves created with it. Without it the game uses the earlier generator, which can put walls, enemies and items in different locations.
+The project includes the floor module. Run `node tools/build-rescue-floor-core.js /path/to/B24E.gba` to rebuild the `data/rescue-floor-core.js` file. The builder validates the dump hash before extracting the layout routine and tables. Keep this file installed when loading saves created with it. Without it the game uses the earlier generator, which can put walls, enemies and items in different locations.
 
 The bounded Thumb runner starts at `0x4AFAC`. It handles retries, shuffles, fixed layouts, shops, terrain and spawn flags. The test harness supplies synthetic dungeon memory and replaces archive and entity callbacks. Run `RESCUE_FULL_TRACE=1 node tests/rescue-rom-trace-test.js` to compare all 1,764 layout records at seed 1 against the Unicorn reference. The comparison includes ordered draw bounds and incoming RNG states, ending RNG state, tile bytes, start, stairs and shopkeeper. The later conversion of flags into live enemies, items and traps is outside this comparison.
 
