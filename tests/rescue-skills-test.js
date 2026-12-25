@@ -107,13 +107,13 @@ for(const [i,t] of D.stars.entries()){
     const state=reload(shop);
     state.levels.Bulbasaur=level;
     R.begin(state,1);
-    const original=Math.random;
+    const original={...RescueRng};
     try{
-      Math.random=()=>0;
+      RescueRng.stream=()=>()=>0;RescueRng.int=()=>0;
       await RescueScreen.event({realms:{rescue:state}},"Rattata",{
         ...actions,choose:async(q,x,y,list)=>list.indexOf("Regular attack")
       },7,{dx:1,dy:0});
-    }finally{Math.random=original;}
+    }finally{Object.assign(RescueRng,original);}
     const recruited=reload(state),known=M.wild("Rattata",7);
     assert.deepEqual(recruited.run.pending,["Rattata"]);
     assert.deepEqual(M.known(recruited,"Rattata"),known);

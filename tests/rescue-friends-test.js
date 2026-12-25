@@ -118,10 +118,10 @@ assert.equal(camera(80,160,192),16);
   const player=Player.create("BLUE"),state=player.realms.rescue;
   Object.assign(state,{hero:"Bulbasaur",partner:"Charmander",story:["friends"],training:2});
   Rescue.begin(state,1);
-  const original=Math.random;
+  const original={...RescueRng};
   let prompts=0;
   try{
-    Math.random=()=>0;
+    RescueRng.stream=()=>()=>0;RescueRng.int=()=>0;
     for(const dx of [2,1,1]){
       const k=Rescue.floor.start;
       Rescue.floor.objects[k]="Rattata";
@@ -136,5 +136,5 @@ assert.equal(camera(80,160,192),16);
     assert.deepEqual(state.run.pending,["Rattata"]);
     assert(!state.recruits.includes("Rattata"));
     console.log("Combat range, decline and acceptance passed.");
-  }finally{Math.random=original;}
+  }finally{Object.assign(RescueRng,original);}
 })();

@@ -113,7 +113,7 @@ r.turns=4;E.reinforce(s,R.floor,p.location);
 assert.equal(r.board.foes.length,count);
 r.turns=5;E.reinforce(s,R.floor,p.location);
 assert.equal(r.board.foes.length,count+1);
-assert.equal(reload(s).run.guardSeed,r.guardSeed);
+assert.equal(reload(s).run.rng,r.rng);
 const spawned=r.board.foes.at(-1);
 assert.deepEqual([spawned.name,spawned.level,spawned.hp],["Kecleon",90,195]);
 const battle=RescueAI.scene(s,R.floor,p.location);

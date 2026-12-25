@@ -46,7 +46,9 @@ visitor.realms.area="hub";
 visitor.location={map:Rescue.town,x:9,y:20,facing:"right"};
 assert.deepEqual(Player.load(JSON.parse(Player.serialize(visitor))).player.location,visitor.location);
 const layouts=new Set();
-for(let seed=0;seed<300;seed++)for(let depth=1;depth<=3;depth++){
+// B24E forces bit zero on, so exercise 300 distinct odd preseeds.
+assert.deepEqual(Rescue.generate(0,1),Rescue.generate(1,1));
+for(let seed=1;seed<600;seed+=2)for(let depth=1;depth<=3;depth++){
   const f=Rescue.generate(seed,depth);
   const reachable=reach(f.start,56,f.tiles);
   assert(reachable.has(f.goal));

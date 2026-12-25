@@ -84,7 +84,7 @@ window.RescueItems=(()=>{
     return true;
   }
   // Choose a vacant walkable tile without overwriting stairs, actors or pickups.
-  function destination(p,random=Math.random){
+  function destination(p,random=RescueRng.stream(p.realms.rescue.run)){
     const f=Rescue.floor,r=p.realms.rescue.run,here=p.location.y*f.width+p.location.x;
     const taken=new Set([here,f.goal,...(r.board?.allies||[]).map(a=>a.k)]);
     const choices=[];

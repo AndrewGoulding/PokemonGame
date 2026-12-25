@@ -145,7 +145,6 @@ window.RescueFloor=(()=>{
       if(Number.isInteger(+tile)&&+tile>=0&&+tile<W*H&&C.gearIDs.includes(id))(r.drops??={})[tile]=id;
     }
     if([1,2].includes(raw.mapparam))r.mapparam=raw.mapparam;
-    if(Number.isInteger(raw.guardSeed))r.guardSeed=raw.guardSeed>>>0;
     if(raw.thief&&Number.isInteger(raw.guardTurn))r.guardTurn=raw.guardTurn;
     for(const field of ["revealed","spent","basket"]){
       if(Array.isArray(raw[field]))r[field]=[...new Set(raw[field].filter(k=>Number.isInteger(k)&&k>=0&&k<W*H))].slice(0,64);
@@ -204,16 +203,12 @@ window.RescueFloor=(()=>{
   }
   // B24E DungeonRandInt and 0x8083660. Each fallback draws a fresh origin.
   const wanderChance=[0, 0, 0, 0, 0, 50, 50, 70, 0, 0, 0, 50, 50, 50, 50, 50, 50, 0, 0, 50, 50, 0, 50, 50, 50, 50, 50, 40, 40, 50, 50, 50, 50, 50, 80, 80, 50, 80, 50, 50, 50, 50, 50, 50, 50, 50, 50, 0, 0, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 100, 50, 30, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50];
-  function guardRoll(r,n){
-    r.guardSeed=(Math.imul(r.guardSeed??((r.seed^r.depth)|1),0x5d588b65)+1)>>>0;
-    return ((r.guardSeed>>>16)*n)>>>16;
-  }
   function guardTile(f,r,location,primary){
     const leader=index(location),occupied=new Set([leader]);
     if(primary?.hp)occupied.add(index(primary));
     for(const side of [r.board.foes,r.board.allies])for(const v of side)occupied.add(v.k);
     for(let pass=0;pass<3;pass++){
-      const x=guardRoll(r,W),y=guardRoll(r,H),pool=[];
+      const x=RescueRng.int(r,W),y=RescueRng.int(r,H),pool=[];
       for(let i=0;i<W;i++)for(let j=0;j<H;j++){
         const k=(x+i)%W+W*((y+j)%H);
         if(f.tiles[k]!==1&&f.tiles[k]!==2)continue;
@@ -221,7 +216,7 @@ window.RescueFloor=(()=>{
         if(occupied.has(k)||f.objects[k]||f.loot[k]!=null||f.traps[k]!=null||f.shop?.goods[k]!=null)continue;
         pool.push(k);
       }
-      if(pool.length)return pool[guardRoll(r,pool.length)];
+      if(pool.length)return pool[RescueRng.int(r,pool.length)];
     }
     return -1;
   }
@@ -231,7 +226,7 @@ window.RescueFloor=(()=>{
     for(const v of r.board.foes)slots+=F.size(v.name||f.objects[v.k]);
     return slots<cap&&r.board.foes.length+Number(!!primary?.hp)<cap;
   }
-  function spawn(p,f,center,count,kind,random=Math.random,ctx){
+  function spawn(p,f,center,count,kind,random=RescueRng.stream(p.realms.rescue.run),ctx){
     const s=p.realms.rescue,r=s.run;
     const pool=RescueData.pools[RescueData.zones[r.zone].floors[r.depth-1][1]];
     if(!pool?.length&&kind!=="guard")return 0;
@@ -241,7 +236,7 @@ window.RescueFloor=(()=>{
     if(center===null){
       const k=guardTile(f,r,p.location,ctx?.primary);
       if(k<0)return 0;
-      moveRandomly=guardRoll(r,100)<wanderChance[r.zone];
+      moveRandomly=RescueRng.int(r,100)<wanderChance[r.zone];
       space.push(k);
     }else{
       f.tiles.forEach((t,k)=>{
@@ -260,9 +255,10 @@ window.RescueFloor=(()=>{
       const name=species===null?keeperName:RescueData.species[species][0];
       if(name==="Mew"&&!r.musicBox)continue;
       const fx={};
-      if(center===null)guardRoll(r,100); // Sleep check, zero chance for Kecleon.
+      const motion=center===null?RescueGuard.initialize(f,r,{...p.location,name:F.leader(s)},k,moveRandomly,ctx?.primary):{};
+      if(center===null)RescueRng.int(r,100); // Sleep check, zero chance for Kecleon.
       f.spawns.push(id);f.objects[k]=name;f.levels[k]=level;
-      board.foes.push({id,k,name,level,moveRandomly,hp:RescueProgress.stats(name,level).hp,fx,
+      board.foes.push({id,k,name,level,...motion,hp:RescueProgress.stats(name,level).hp,fx,
         pp:Object.fromEntries(RescueMoves.wild(name,level).map(m=>[m,RescueMoves.info.get(m).pp]))});
       added++;
     }
@@ -289,7 +285,7 @@ window.RescueFloor=(()=>{
     r.guardTurn??=r.turns+guardInterval;
     if(r.turns<r.guardTurn)return;
     r.guardTurn=r.turns+guardInterval;
-    spawn({realms:{rescue:s},location},f,null,1,"guard",Math.random,ctx);
+    spawn({realms:{rescue:s},location},f,null,1,"guard",undefined,ctx);
   }
   function reveal(r,k){
     if(!r.revealed?.includes(k))(r.revealed??=[]).push(k);
@@ -301,7 +297,7 @@ window.RescueFloor=(()=>{
     if(f.traps[k])reveal(r,k);
     return !!f.traps[k];
   }
-  function trap(p,f,k,id,random=Math.random,live,actor){
+  function trap(p,f,k,id,random=RescueRng.stream(p.realms.rescue.run),live,actor){
     const s=p.realms.rescue,r=s.run,n=actor?.name??F.leader(s);
     const fx=actor?.fx??r.fx,keys=["atk","def","spAtk","spDef","accuracy","evasion"];
     const result={message:D.rules[id-1].name_rom+"!"};
@@ -417,6 +413,7 @@ window.RescueFloor=(()=>{
       if(v.id>=0||ctx.list.some(a=>a.side&&a.id===v.id))continue;
       const u=C.unit(v.name,v.level,v.hp,v.fx);
       Object.assign(u,point(v.k),{id:v.id,side:1,skills:[],pp:v.pp,moveRandomly:v.moveRandomly,
+        facing:v.facing,door:v.door,pursuit:v.pursuit,
         guard:s.run.thief&&v.name===keeperName,emptyPP(m){if(m in v.pp)v.pp[m]=0;}});
       ctx.list.push(u);
     }
@@ -446,7 +443,7 @@ window.RescueFloor=(()=>{
     if(!id)return;
     const name=F.leader(s),seen=r.revealed?.includes(k)||C.gear(s)===26;
     reveal(r,k);
-    if(id!==18&&(!seen&&RescueIQ.has(s,name,19)||seen&&RescueIQ.has(s,name,14)&&Math.random()<0.8))
+    if(id!==18&&(!seen&&RescueIQ.has(s,name,19)||seen&&RescueIQ.has(s,name,14)&&RescueRng.int(r,100)<80))
       return event({message:"Avoided "+RescueFollowups.traps[id][0]+"!"});
     return event(trap(p,f,k,id));
   }

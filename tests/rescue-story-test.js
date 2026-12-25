@@ -6,7 +6,7 @@ require("../ui/rescue");
 // Always win eligible recruitment rolls during the story walkthrough.
 const offer=RescueFriends.offer;
 RescueFriends.offer=(s,n,hit)=>offer(s,n,hit,0);
-Math.random=()=>0.5;
+RescueRng.stream=()=>()=>0.5;
 const story=RescueStory,p=Player.create("RED"),s=p.realms.rescue;
 Object.assign(s,{hero:"Chikorita",partner:"Charmander",training:2,berries:500,money:300000});
 p.realms.area="hub";

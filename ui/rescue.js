@@ -644,9 +644,9 @@ window.RescueScreen=(()=>{
           }else if(item>=86&&item<=102)await feed(leader,item);
           else C.eat(s,item);
         }
-        const skip=item||C.blocked({fx:r.fx})||!release&&moves[move]==="Wait";
+        const skip=item||C.blocked({fx:r.fx},RescueRng.stream(r))||!release&&moves[move]==="Wait";
         const chain=skip?null:release?[release]:moves[move]==="Regular attack"?[]:M.use(s,leader,attacks[move]);
-        const counter=C.round(s,opponent,chain,enemyPP,exp,Math.random,ctx);
+        const counter=C.round(s,opponent,chain,enemyPP,exp,RescueRng.stream(r),ctx);
         if(counter.timeout){await timeout();return false;}
         if(counter.prompts.length)await lessons(counter.prompts);
         if(counter.finisher)attacker=counter.finisher;

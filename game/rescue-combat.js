@@ -65,7 +65,7 @@ window.RescueCombat=(()=>{
     return true;
   }
   function cure(fx){delete fx.status;delete fx.sleep;delete fx.yawn;}
-  function blocked(u,random=Math.random){
+  function blocked(u,random=RescueRng.stream(u)){
     const f=u.fx,status=f.status;
     if(f.sleep&&--f.sleep===0)cure(f);
     return !!(f.wrapped||f.paused||f.truant||["Sleep","Frozen","Cringing","Paralyzed","Infatuated","Terrified","Petrified"].includes(status)||
@@ -272,7 +272,7 @@ window.RescueCombat=(()=>{
     }
     if(has(b,"Effect Spore")&&random()<0.3)inflict(a,["Poisoned","Paralyzed","Sleep"][Math.floor(random()*3)],b);
   }
-  function hit(a,b,name,field={},random=Math.random,position){
+  function hit(a,b,name,field={},random=RescueRng.stream(field),position){
     const regular=!name,move=moves.get(name||"attack");
     const out={damage:0,affected:false,missed:false,hits:0,critical:false};
     if(!allowed(a.fx,name)||!inRange(move,position))return {...out,blocked:true};
@@ -439,7 +439,7 @@ window.RescueCombat=(()=>{
     if(damaging(fx)||fx.seeded)u.hp=Math.max(0,u.hp-(fx.status==="Badly poisoned"?4:2));
     else if(fx.rooted||has(u,"Rain Dish")&&field.weather==="rain")u.hp=Math.min(u.max,u.hp+1);
   }
-  function turn(s,enemy,random=Math.random){
+  function turn(s,enemy,random=RescueRng.stream(s.run)){
     const r=s.run,n=RescueFriends.leader(s),held=gear(s);
     const slow=held===31||RescueIQ.has(s,n,16);
     if(held!==23&&++r.hunger>=(slow?20:10)){

@@ -2940,8 +2940,10 @@ window.RescueFriends=(()=>{
     if(!owned(s,a)&&!(hit.boss&&(rule.grant||a.method==="A")))return false;
     return true;
   }
-  function offer(s,n,hit,roll=Math.floor(Math.random()*1000)){
-    return eligible(s,n,hit)&&roll>=0&&roll<1000&&roll<rate(s,n);
+  function offer(s,n,hit,roll){
+    if(!eligible(s,n,hit))return false;
+    roll??=RescueRng.int(s.run,1000);
+    return roll>=0&&roll<1000&&roll<rate(s,n);
   }
   function uniqueKey(s,n){
     const used=new Set([...members(s),...(s.run?.pending||[])]);

@@ -20,8 +20,8 @@ for(const [t,row] of cases.entries()){
     if(k%13===0)f.traps[k]=0;
   }
   for(const [i,seed] of [1,98765,123456789].entries()){
-    const r={guardSeed:seed,board:{allies:[],foes:[]}};
-    assert.deepEqual([E.guardTile(f,r,{x:10,y:10}),r.guardSeed],row[i]);
+    const r={rng:seed,board:{allies:[],foes:[]}};
+    assert.deepEqual([E.guardTile(f,r,{x:10,y:10}),r.rng],row[i]);
   }
 }
 const stats=RescueProgress.stats("Kecleon",90);

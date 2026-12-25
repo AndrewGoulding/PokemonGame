@@ -270,7 +270,7 @@ window.Rescue = (() => {
     }
     return pool.at(-1);
   }
-  function generate(seed,depth,zone=0,run={modern:true,mapparam:2}){
+  function generate(seed,depth,zone=0,run={modern:true,mapparam:2,sharedRng:true},generator={}){
     const [theme,pool,bosses=[],guest]=zones[zone].floors[depth-1];
     const enemies=zone===27&&!run.musicBox?pools[pool]?.filter(([id])=>species[id][0]!=="Mew"):pools[pool];
     const scripted=run.revisit&&[2,3,29,42].includes(zone);
@@ -279,7 +279,10 @@ window.Rescue = (() => {
     const rescueTarget={0:"Caterpie",1:"Magnemite",4:"Jumpluff",7:"Xatu",28:"Latias"};
     const target=guest?species[guest][0]:guards[0]?.[0]||(depth===zones[zone].floors.length?rescueTarget[zone]:undefined);
     let state=(seed+Math.imul(depth,0x9e3779b9)+Math.imul(zone,0x85ebca6b))>>>0;
+    const shared=run.sharedRng&&run.mapparam===2;
+    if(shared)generator.rng=RescueRng.floorSeed(seed,(run.floorOffset||0)+depth);
     function rand(n){
+      if(shared)return RescueRng.int(generator,n);
       state=(Math.imul(state,1664525)+1013904223)>>>0;
       return Math.floor(state/4294967296*n);
     }
@@ -360,7 +363,7 @@ window.Rescue = (() => {
       if(!free.length)break;
       const k=free.splice(rand(free.length),1)[0];
       if(kind==="enemy"){
-        const [id,level]=pickEnemy(enemies,rand(4294967296)/4294967296);
+        const [id,level]=pickEnemy(enemies,shared?RescueRng.word(generator)/65536:rand(4294967296)/4294967296);
         objects[k]=species[id][0];
         levels[k]=level;spawns.push(k);
       }else objects[k]=kind;
@@ -465,6 +468,10 @@ window.Rescue = (() => {
     RescueFriends.load(s,raw);
     if(!arguments.length)RescueFriends.initialize(s);
     if(s.run){
+      if(r.sharedRng===true)s.run.sharedRng=true;
+      if(Number.isInteger(r.floorOffset)&&r.floorOffset>0&&r.floorOffset<1000)s.run.floorOffset=r.floorOffset;
+      const rng=r.rng??r.guardSeed;
+      if(Number.isInteger(rng))s.run.rng=rng>>>0;
       restrictions(s,r);
       RescueAI.restore(s,r);
       RescueFloor.restore(s.run,r);
@@ -488,7 +495,10 @@ window.Rescue = (() => {
       t>=3&&!skills.includes(12)&&!skills.includes(13)));
   }
   function install(run,s){
-    floor=generate(run.seed,run.depth,run.zone,run);
+    // Reconstruct the layout on reload without consuming the live stream.
+    const generator={};
+    floor=generate(run.seed,run.depth,run.zone,run,generator);
+    run.rng??=generator.rng??((run.seed|1)>>>0);
     if(run.job&&run.depth===2)floor.target=run.job==="Marill"?"Marill":["Pidgey","Sunkern","Wurmple"][run.seed%3];
     for(const k of run.taken){delete floor.objects[k];delete floor.levels[k];}
     for(const k of run.dug||[])if(interior(k)&&!floor.tiles[k])floor.tiles[k]=2;
@@ -500,7 +510,7 @@ window.Rescue = (() => {
   }
   function begin(s,zone=0){
     if(s.run)endRun(s);
-    s.run={zone,modern:true,mapparam:2,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,taken:[]};
+    s.run={zone,modern:true,sharedRng:true,mapparam:2,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,taken:[]};
     delete s.movePP;
     restrictions(s);
     const [hp,,,pp]=leaderStats(s);
@@ -515,6 +525,7 @@ window.Rescue = (() => {
     if(r.depth<zones[r.zone].floors.length)r.depth++;
     else if(next[r.zone]){
       RescueFriends.settle(s,true);
+      r.floorOffset=(r.floorOffset||0)+r.depth;
       r.zone=next[r.zone];r.depth=1;
     }
     else {
@@ -527,7 +538,7 @@ window.Rescue = (() => {
       return null;
     }
     for(const key of ["revealed","spent","basket","ambush","thief","openRoom"])delete r[key];
-    r.modern=true;r.mapparam=2;delete r.guardTurn;delete r.guardChecked;delete r.guardSeed;delete r.drops;
+    r.modern=true;r.mapparam=2;delete r.guardTurn;delete r.guardChecked;delete r.rng;r.sharedRng=true;delete r.drops;
     r.taken=[];r.turns=0;delete r.board;delete r.phase;delete r.dug;
     delete r.weather;delete r.vision;delete r.allyFx;
     r.fx=r.fx.status?{status:r.fx.status,...(r.fx.sleep?{sleep:r.fx.sleep}:{})}:{};
@@ -591,7 +602,7 @@ window.Rescue = (() => {
   }
   function step(p,origin){
     const fx=p.realms.rescue.run.fx;
-    const held=origin&&(fx.bound||fx.rooted||fx.wrapped||fx.paused||fx.truant||RescueCombat.blocked({fx}));
+    const held=origin&&(fx.bound||fx.rooted||fx.wrapped||fx.paused||fx.truant||RescueCombat.blocked({fx},RescueRng.stream(p.realms.rescue.run)));
     const k=p.location?p.location.y*width+p.location.x:-1,s=p.realms.rescue,r=s.run;
     const kind=floor.objects[k],enemy=kind&&kind!=="Berry"&&kind!=="Money";
     let report;
@@ -618,7 +629,7 @@ window.Rescue = (() => {
       const event=RescueFloor.enter(p,floor,k,report);
       if(event){if(offset?.theft)event.offset.theft=true;return event;}
       if(offset?.theft)return {type:"rescue",kind:"floorEvent",offset:{theft:true,report}};
-      if(origin&&!r.basket?.length&&RescueCombat.gear(s)===22&&Math.random()<0.05){
+      if(origin&&!r.basket?.length&&RescueCombat.gear(s)===22&&RescueRng.int(r,100)<5){
         const to=RescueItems.destination(p);
         if(to)return {type:"rescue",kind:"scarf",offset:{to,report}};
       }

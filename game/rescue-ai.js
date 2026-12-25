@@ -125,12 +125,12 @@ window.RescueAI=(()=>{
     }
     if(!u.skills.includes(23)&&C.allowed(u.fx,null)&&geometry(f,list,u,v,moves.get("attack")))return null;
   }
-  function decide(f,list,u,random=Math.random){
+  function decide(f,list,u,random=RescueRng.stream(u)){
     const wait={kind:"wait"},mode=u.tactic??0,leader=list[0],low=u.hp*4<=u.max;
     const fear=u.fx.status==="Terrified";
     if(u.fx.bound||u.fx.wrapped||u.fx.paused||u.fx.truant||(!fear&&u.fx.status!=="Confused"&&C.blocked(u,random)))return wait;
     const others=list.filter(v=>v!==u&&v.hp>0).sort((a,b)=>distance(u,a)-distance(u,b));
-    const visible=others.filter(v=>sees(f,u,v));
+    const visible=others.filter(v=>u.guard?RescueGuard.sees(f,u,v):sees(f,u,v));
     const foes=visible.filter(v=>v.side!==u.side);
     // Stable sorting preserves nearest-first order for tied priorities.
     if(u.skills.includes(9)){
@@ -170,8 +170,12 @@ window.RescueAI=(()=>{
     if(follow&&!hold&&friend&&distance(u,friend)>1&&(u.skills.includes(21)||mode===4||mode===5))return toward(friend);
     if(enemy&&(mode!==3||distance(u,enemy)===1)){
       const move=selectMove(f,list,u,enemy,random);
-      if(move!==undefined)return {kind:"attack",target:enemy,move};
+      if(move!==undefined){
+        if(u.guard)u.facing=RescueGuard.direction(u,enemy);
+        return {kind:"attack",target:enemy,move};
+      }
     }
+    if(u.guard)return step(RescueGuard.move(f,list,u,enemy,random));
     if(hold)return wait;
     if(enemy&&(u.side||mode===2||mode===1))return toward(enemy);
     if(follow){
@@ -214,6 +218,8 @@ window.RescueAI=(()=>{
       const allies=raw.board.allies.filter(v=>valid(v)&&F.party(s).slice(1).includes(v.name)).slice(0,3);
       const foes=raw.board.foes.filter(v=>valid(v)&&Number.isInteger(v.id)).slice(0,20); // Preserve older saves with up to 20 enemies.
       r.board={allies,foes};
+      if(Array.isArray(raw.board.trail))r.board.trail=raw.board.trail.filter(k=>valid({k})).slice(0,4);
+      for(const a of allies)if(Array.isArray(a.trail))a.trail=a.trail.filter(k=>valid({k})).slice(0,4);
     }
   }
   function install(r,f){
@@ -261,6 +267,7 @@ window.RescueAI=(()=>{
     Object.assign(hero,{x:here.x,y:here.y,leader:true,side:0,ambush:r.ambush,thief:r.thief,revealed:r.revealed});
     hero.emptyPP=m=>M.emptyPP(s,lead,m);
     const list=[hero],saved=r.board;
+    hero.trail=saved?.trail;
     if(primary){
       const start=offset&&Math.max(Math.abs(offset.dx),Math.abs(offset.dy))===1?
         {x:here.x-offset.dx,y:here.y-offset.dy}:null;
@@ -280,7 +287,7 @@ window.RescueAI=(()=>{
       const spots=steps(f,list,{...hero,name,skills:ally.skills});
       const spot=old&&!occupied(list,old)&&passes(ally,terrain(f,old.x,old.y))?old:spots.find(p=>!f.objects[index(f,p)]);
       if(!spot)continue;
-      Object.assign(ally,spot,{side:0,tactic:r.tactics?.[name]??0,links:M.links(s,name),disabled:r.disabled?.[name],
+      Object.assign(ally,spot,{trail:state?.trail,side:0,tactic:r.tactics?.[name]??0,links:M.links(s,name),disabled:r.disabled?.[name],
         moveRandomly:state?.moveRandomly,previous:state?.previous,door:state?.door,pp:Object.fromEntries(M.known(s,name).map(m=>[m,M.pp(s,name,m)]))});
       ally.emptyPP=m=>{M.emptyPP(s,name,m);ally.pp[m]=0;};
       list.push(ally);
@@ -301,6 +308,8 @@ window.RescueAI=(()=>{
         pp[m]=Number.isInteger(state?.pp?.[m])?Math.min(max,Math.max(0,state.pp[m])):max;
       }
       Object.assign(foe,pos(f,k),{id,side:1,pp,skills:[],moveRandomly:state?.moveRandomly,previous:state?.previous,door:state?.door});
+      if(Number.isInteger(state?.facing))foe.facing=state.facing&7;
+      if(typeof state?.pursuit==="string")foe.pursuit=state.pursuit;
       foe.emptyPP=m=>{if(Object.hasOwn(pp,m))pp[m]=0;};
       list.push(foe);
     }
@@ -323,6 +332,9 @@ window.RescueAI=(()=>{
         continue;
       }
       const spot={k:index(f,u)};
+      if(u.trail)spot.trail=u.trail;
+      if(u.guard&&u.facing!=null)spot.facing=u.facing;
+      if(u.guard&&u.pursuit)spot.pursuit=u.pursuit;
       if(u.previous!=null)spot.previous=u.previous;
       if(u.door!=null)spot.door=u.door;
       if(!u.side){allies.push({...spot,name:u.name});continue;}
@@ -331,6 +343,7 @@ window.RescueAI=(()=>{
       foes.push({...spot,id:u.id,hp:u.hp,fx:u.fx,pp:u.pp});
     }
     r.board={allies,foes};
+    if(list[0].trail)r.board.trail=list[0].trail;
   }
   function sync(s,u,before,report){
     if(u.side)return;
@@ -395,6 +408,7 @@ window.RescueAI=(()=>{
     const {s,f,list}=ctx,action=decide(f,list,u,random);
     if(action.kind==="step"){
       if(u.primary)return;
+      if(!u.side)RescueGuard.remember(f,u);
       u.previous=index(f,u);Object.assign(u,action.to);
       if(f.traps)RescueFloor.actorStep(ctx,u,random);
       if(u.skills.includes(13)&&f===Rescue.floor)Rescue.dig(s,index(f,u));
@@ -457,18 +471,22 @@ window.RescueAI=(()=>{
     }
     return report;
   }
-  function walk(s,f,dest,origin,random=Math.random){
+  function walk(s,f,dest,origin,random=RescueRng.stream(s.run)){
     const ctx=scene(s,f,{...origin,map:Rescue.woods}),{hero,list}=ctx;
     hero.destination=index(f,dest);
     return cycle(ctx,()=>{
       delete hero.destination;
       const swap=occupied(list,dest);
-      if(swap&&swap!==hero)Object.assign(swap,{x:hero.x,y:hero.y,swapped:true});
+      if(swap&&swap!==hero){
+        if(!swap.side)RescueGuard.remember(f,swap);
+        Object.assign(swap,{x:hero.x,y:hero.y,swapped:true});
+      }
+      if(distance(hero,dest))RescueGuard.remember(f,hero);
       hero.x=dest.x;hero.y=dest.y;
       if(hero.skills.includes(13)&&f===Rescue.floor)Rescue.dig(s,index(f,hero));
     },random);
   }
-  function battle(s,enemy,chain,pp,exp,random=Math.random,ctx){
+  function battle(s,enemy,chain,pp,exp,random=RescueRng.stream(s.run),ctx){
     if(!ctx){
       const arena=layout({tiles:Array(25).fill(1),start:12,standalone:true,objects:{},levels:{}},5,5,[Array.from({length:25},(_,i)=>i)]);
       ctx=scene(s,arena,null,enemy,pp);
