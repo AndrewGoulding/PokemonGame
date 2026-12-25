@@ -18,6 +18,20 @@ function checkImage(name){
   return png;
 }
 checkImage("drivers.png");
+checkImage("hud.png");
+{
+  const wallet={kingdomCoins:10};
+  const race=Kart.start(0,driver,false);
+  race.coins+=4;
+  assert.equal(Kart.collect(race,wallet),0);
+  race.done=true;
+  assert.equal(Kart.collect(race,wallet),4);
+  assert.equal(Kart.collect(race,wallet),0);
+  assert.equal(Kart.collect({...race,paid:false,trial:true},wallet),0);
+  assert.equal(wallet.kingdomCoins,14);
+  wallet.kingdomCoins=Player.MAX_MONEY-1;
+  assert.equal(Kart.collect({...race,paid:false},wallet),1);
+}
 for(const [i,[,id]] of Kart.routes.entries()){
   const {size}=Kart.start(i,0,true).track;
   const png=checkImage("track_"+id+"_"+size+"x"+size+".png");

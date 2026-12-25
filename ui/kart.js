@@ -280,16 +280,47 @@ window.KartScreen = (() => {
       }
       g.save();g.translate(120,145);effects(r);kart(g,r.driver,(+!!keys.right-+!!keys.left),r.boost,frame);g.restore();
       mini();
-      rect(g,4,4,232,19,"#1a1936e8");
-      text(g,r.trial?"TRIAL":r.rank+(["","st","nd","rd"][r.rank]||"th"),10,18,13,"left","#ffde51");
-      text(g,"LAP "+r.lap+"/3",114,17,10,"center");text(g,time(r.clock),231,17,10,"right");
-      rect(g,4,167,232,21,"#191831e8");
-      text(g,Math.round(r.speed*2.7)+" km/h",10,181);
-      rect(g,67,175,34,5,"#565772");rect(g,67,175,Math.floor(34*r.charge),5,r.charge>=.75?"#ffca32":"#56dffa");
-      const label=r.wait?Kart.names[KART_ROM.icons[r.spin%KART_ROM.icons.length]]:r.item!==null?"↑ "+Kart.names[r.item].replace(/^3 /,"")+(r.uses>1?" ×"+r.uses:""):
-        r.star?"STAR":r.boost?"BOOST!":r.hit?"HIT!":r.speed<2?"A: GAS":"B: HOP";
-      text(g,label,230,181,10,"right",r.item!==null||r.boost?"#ffe653":white);
-      if(!r.trial)text(g,"● "+r.coins,10,37,11,"left","#ffe653");
+      // The supplied 080c5ef0 sheet has contiguous 8x8 letter tiles at 2..27.
+      function letters(label,x,y,scale=1){
+        for(const ch of label){
+          const tile=ch.charCodeAt(0)-63;
+          if(ch!==" ")g.drawImage(textures.hud,tile%16*8,(tile>>4)*8,8,8,x,y,8*scale,8*scale);
+          x+=8*scale;
+        }
+      }
+      // Each label stores its top three tiles followed by its bottom three.
+      function hudLabel(source,x){
+        g.drawImage(textures.hud,source,36,24,4,x,5,24,4);
+        g.drawImage(textures.hud,source+24,32,24,8,x,9,24,8);
+      }
+      hudLabel(32,79);
+      text(g,r.lap+"/3",106,17,12,"left","#fff075");
+      hudLabel(80,149);
+      text(g,time(r.clock),236,17,12,"right","#fff075");
+      if(!r.trial){
+        text(g,String(r.rank),6,181,36,"left","#ffda32");
+        letters(["","ST","ND","RD"][r.rank]||"TH",31,170);
+        rect(g,8,40,9,12,"#8a4719");rect(g,9,40,7,11,"#ffce23");rect(g,11,41,2,8,white);
+        text(g,"×"+r.coins,20,51,12);
+      }
+      const item=r.wait?KART_ROM.icons[r.spin%KART_ROM.icons.length]:r.item;
+      rect(g,5,5,30,30,ink);rect(g,6,6,28,28,white);rect(g,8,8,24,24,"#292453");
+      if(item!=null){
+        if(item<=4){
+          rect(g,11,22,18,4,white);rect(g,13,14,14,9,item===4?"#5585ff":item>=2?"#ff4231":"#35ce55");
+          rect(g,16,13,8,3,white);
+        }else if(item===7){
+          rect(g,15,20,10,8,"#ffdd99");rect(g,11,14,18,8,"#f53136");rect(g,14,11,12,4,"#f53136");
+          for(const x of [12,18,24])rect(g,x,15,4,5,white);
+          for(const x of [17,21])rect(g,x,23,1,3,ink);
+        }else text(g,({5:"🍌",10:"★",11:"👻",12:"ϟ"})[item]||"?",20,27,18,"center","#ffdf45");
+        if(!r.wait&&r.uses>1)text(g,"×"+r.uses,32,34,10,"right");
+        const label=Kart.names[item]?.replace(/^3 /,"").toUpperCase();
+        if(label)letters(label,38,25);
+      }
+      if(r.charge>0){
+        rect(g,103,174,34,5,ink);rect(g,103,174,Math.floor(34*r.charge),5,r.charge>=.75?"#ffca32":"#56dffa");
+      }
       if(wait>0||r.clock<.7||paused){
         rect(g,47,65,146,39,"#161730e8");
         text(g,paused?"PAUSED":wait>0?t.name:"GO!",120,81,13,"center","#ffe456");
@@ -375,7 +406,7 @@ window.KartScreen = (() => {
     }
     const trial=name==="Trial";
     if(name!=="Records"){
-      const choice=await choose(trial?"Time Trial":"Grand Prix",0,0,["Race","How to drive","Leave"]);
+      const choice=await choose((trial?"Time Trial":"Grand Prix")+"   Coins "+player.realms.kingdomCoins,0,0,["Race","How to drive","Leave"]);
       if(choice===1)return say(["Hold A to accelerate. Steer left and right. Down brakes. Select or R recovers.",
         "Hold B while steering. When the meter turns gold, release B for a boost.",
         "Press Up to stop the roulette, then Up again to use the item. Trials start with three mushrooms. Coins raise top speed.",
@@ -420,7 +451,7 @@ window.KartScreen = (() => {
       Screen.say("");Screen.clearMenu();
       const r=Kart.start(i,driver,trial,engine,undefined,score);
       let textures;
-      try{textures=await texture(r.track);}
+      try{textures=await texture(r.track);textures.hud=await kartImage("hud.png");}
       catch(error){
         console.error(error);
         return say("Could not load "+r.track.name+". Check the kart files and try again.");
@@ -431,10 +462,11 @@ window.KartScreen = (() => {
         if(won)flags["kartTime"+i]=r.clock;
         return say([r.track.name+"  "+time(r.clock),won?"New Time Trial record!":"Best: "+record(i)]);
       }
+      const earned=Kart.collect(r,player.realms);
       const order=[...r.bots,{id:driver,d:r.d}].sort((a,b)=>(a.finish??Infinity)-(b.finish??Infinity)||b.d-a.d);
       order.forEach(({id},place)=>score[id]+=Kart.points[place]);
       const podium=order.map(b=>b.id).sort((a,b)=>score[b]-score[a]);
-      await say([r.track.name+" • Place "+r.rank+"/8\n"+time(r.clock),
+      await say([r.track.name+" • Place "+r.rank+"/8\n"+time(r.clock)+"   Coins +"+earned,
         "Cup leader: "+drivers[podium[0]][0]+" "+score[podium[0]]+" pts\nYour score: "+score[driver]+" pts"]);
     }
     const won=score[driver]===Math.max(...score);

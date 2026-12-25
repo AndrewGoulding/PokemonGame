@@ -131,8 +131,8 @@ async function clear(id){
   assert(!saved.request);
   await act("intro");
   for(const id of Rescue.groups.flatMap(g=>g[1]))if(id)locked(id);
-  await act("dungeons","Main story","- Mt. Steel");
-  assert(!s.run);
+  assert.equal(s.run.zone,0);
+  assert.equal(p.location.map,Rescue.woods);
   await clear(0);await clear(1);
   assert(!RescueFriends.members(Rescue.load(s)).includes("Magnemite"));
   await jobs(1);locked(2);await jobs(1);await talk("Dugtrio");await clear(2);

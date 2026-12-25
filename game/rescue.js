@@ -5,8 +5,10 @@ window.Rescue = (() => {
   const spawn={map:town,x:32,y:20,facing:"up"};
   // Counter centre, actor and number of interactive tiles on each side.
   const stalls=[
-    [18,16,"Kecleon",1],[41,17,"Gulpin",1],[48,17,"Kangaskhan",1],
-    [20,31,"Persian",1],[41,31,"Wigglytuff",1],
+    // B24E Square station 0x8179334. Last two fields are foot anchors in pixels.
+    [18,16,"Kecleon",1,288,244],[20,16,"PurpleKecleon",0,312,244],
+    [41,17,"Persian",1,660,268],[48,17,"Wigglytuff",1,780,268],
+    [20,31,"Kangaskhan",1,332,492],[41,31,"Gulpin",1,660,484],
     [32,14,"Butterfree",0]
   ];
   function register(name,title,w,h) {
@@ -506,7 +508,7 @@ window.Rescue = (() => {
     RescueRecords.load(s,raw?.records);
     return s;
   }
-  let floor;
+  let floor,arrival;
   const interior=k=>Number.isInteger(k)&&k>width&&k<width*(height-1)&&k%width>0&&k%width<width-1;
   function dig(s,k){
     if(!interior(k)||floor.tiles[k]!==0||floor.treasure?.cells?.some(v=>v.k===k))return;
@@ -540,7 +542,14 @@ window.Rescue = (() => {
     if(s&&run.completed)RescueMissions.placeClient(s,floor);
     dungeon.title=zones[run.zone].name+" "+label(run);
     updateTerrain(s);
-    return {map:woods,x:floor.start%width,y:Math.floor(floor.start/width),facing:"down"};
+    const entry={map:woods,x:floor.start%width,y:Math.floor(floor.start/width),facing:"down"};
+    // Draw the formation immediately without committing a turn or a saved board.
+    arrival=undefined;
+    if(s&&!run.board){
+      const {list}=RescueAI.scene(s,floor,entry);
+      arrival=list.filter(a=>!a.side&&!a.leader).map(a=>({name:a.name,k:a.y*width+a.x,facing:a.facing}));
+    }
+    return entry;
   }
   function begin(s,zone=0){
     if(rules(zone)?.items&&itemCount(s)>rules(zone).items)return;
@@ -669,7 +678,7 @@ window.Rescue = (() => {
       if(spendTurn(s))return {type:"rescue",kind:"timeout"};
       if(p.location)RescueFloor.reinforce(s,floor,p.location);
     }
-    if(!r.hp)return {type:"rescue",kind:"exhausted"};
+    if(!r.hp)return {type:"rescue",kind:"exhausted",offset:{report}};
     if(held)return {type:"rescue",kind:"held",offset:{...origin,report}};
     const offset=origin&&{dx:p.location.x-origin.x,dy:p.location.y-origin.y};
     if(r.basket?.length&&floor.shop&&!floor.shop.carpet.includes(k)){
@@ -693,7 +702,7 @@ window.Rescue = (() => {
         const to=RescueItems.destination(p);
         if(to)return {type:"rescue",kind:"scarf",offset:{to,report}};
       }
-      if(report?.xp||report?.result||report?.wind)return {type:"rescue",kind:"ai",offset:report};
+      if(report?.animations?.length||report?.xp||report?.result||report?.wind)return {type:"rescue",kind:"ai",offset:report};
       return;
     }
     if(offset&&report)offset.report=report;
@@ -711,5 +720,5 @@ window.Rescue = (() => {
     else if(kind==="Money")RescueBag.credit(s,25);
     return {type:"rescue",kind,level,offset};
   }
-  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,fail,escape,takeDamage,itemCount,spendTurn,rules,floorRules,install,dig,updateTerrain,load,resume,step,get floor(){return floor;}};
+  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,fail,escape,takeDamage,itemCount,spendTurn,rules,floorRules,install,dig,updateTerrain,load,resume,step,get arrival(){return arrival;},get floor(){return floor;}};
 })();

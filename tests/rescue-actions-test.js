@@ -78,6 +78,8 @@ function arena(distance){
   const pp=M.pp(s,"Pikachu","Ice Beam");
   const report=A.act(s,p,"setMove");
   assert.equal(M.pp(s,"Pikachu","Ice Beam"),pp-1);
+  const hit=report.animations[0];
+  assert.deepEqual([hit.from.name,hit.to.name,hit.move,hit.fainted],["Pikachu","Rattata","Ice Beam",true]);
   assert.equal(report.defeated[0].dx,4);
   assert(report.xp>0);assert.equal(f.objects[574],undefined);
   assert.deepEqual(r.taken,[574]);assert.equal(r.windActions,1);

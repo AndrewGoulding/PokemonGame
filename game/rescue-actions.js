@@ -48,7 +48,7 @@ window.RescueActions=(()=>{
     if(action==="attack"&&!fx.charging&&!fx.yawn&&!fx.silence&&!fx.wrapped&&
       !["Petrified","Frozen","Confused","Sleep","Cringing","Terrified"].includes(fx.status)){
       const k=p.x+delta[0]+(p.y+delta[1])*56;
-      const ally=r.board?.allies.find(v=>v.k===k);
+      const ally=(r.board?.allies||Rescue.arrival)?.find(v=>v.k===k);
       if(ally)return {talk:ally.name};
     }
     const report=A.action(s,Rescue.floor,p,delta,action,move);

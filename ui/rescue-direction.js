@@ -295,7 +295,7 @@ window.RescueDirector=(()=>{
           await animate(perform(current,a,steps));
         }
         if(current){
-          const speaker=current.actors.find(a=>a.name&&text.startsWith(a.name+": "));
+          const speaker=current.actors.find(a=>a.name&&text.startsWith((a.leader&&s.playerName||a.name)+": "));
           // Offscreen calls can precede the actual entrance (e.g. Butterfree).
           if(speaker&&(speaker.active||!speaker.cues.entry?.[0].length)){
             speaker.active=true;current.focus=speaker;
@@ -333,7 +333,7 @@ window.RescueDirector=(()=>{
     const {actors,image,camera,focus}=current;
     g.save();
     g.imageSmoothingEnabled=false;
-    g.fillStyle=current.card?"#080918":"#11132d";g.fillRect(0,0,240,160);
+    g.fillStyle=current.card?"#080918":"#11132d";g.fillRect(0,0,240,192);
     const visible=actors.filter(a=>a.active&&a.name);
     const lead=focus||visible[0];
     const nearby=lead?visible.filter(a=>Math.abs(a.x-lead.x)<106&&Math.abs(a.y-lead.y)<68):[];

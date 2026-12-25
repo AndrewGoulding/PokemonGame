@@ -152,6 +152,7 @@ window.Kart = (() => {
     const r={...racer(driver,trial?0:7),track,driver,trial,bots,engine,lap:1,rank:trial?1:8,
       clock:0,frames:0,boxes:trial?[]:spawn(raw.boxes),money:trial?[]:spawn(raw.coins),
       seed:seed>>>0,hazards:spawn(raw.objects).map(h=>hazard(h,raw.codes[h.kind])),shots:[],history:[]};
+    r.gridCoins=r.coins;
     // 59ebc. Give Broken Pier its own phase draws without advancing items.
     let phase=r.seed;
     for(const h of r.hazards)if((h.code>>>16)===0xa3){
@@ -686,5 +687,13 @@ window.Kart = (() => {
     r.done=r.d>=t.length*3;
   }
   const time = s => Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0")+"."+String(Math.floor(s*100)%100).padStart(2,"0");
-  return {routes,cups,points,drivers,gate,spawn,start,tick,time,wrap,names,hz};
+  // Bank retained pickups once, excluding the starting grid allowance.
+  function collect(r,wallet){
+    if(!r.done||r.trial||r.paid)return 0;
+    r.paid=true;
+    const earned=Math.min(Player.MAX_MONEY-wallet.kingdomCoins,Math.max(0,r.coins-r.gridCoins));
+    wallet.kingdomCoins+=earned;
+    return earned;
+  }
+  return {routes,cups,points,drivers,gate,spawn,start,tick,time,wrap,names,hz,collect};
 })();

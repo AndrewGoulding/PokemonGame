@@ -33,14 +33,14 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice"&&document.getElementById("textbox").textContent.includes("playable"));
     for(let i=0;i<9;i++)await s.press("ArrowDown");
     await s.shot("picker");await s.press("z");
-    await until(()=>Overworld.position().map==="MysteryDungeon"&&Overworld.idle());
-    await s.page.waitForFunction(()=>Overworld.position().map==="MysteryDungeon"&&Overworld.idle());
+    await until(()=>Overworld.position().map==="TinyWoods"&&Overworld.idle());
+    await s.page.waitForFunction(()=>Overworld.position().map==="TinyWoods"&&Overworld.idle());
     assert.equal((await s.player()).realms.rescue.hero,"Chikorita");
-    await s.shot("town");
+    await s.shot("arrival");
     assert(await s.eval(()=>Save.write(Game.player).ok));
     await s.page.reload();await s.boot();
     assert.equal((await s.player()).realms.rescue.hero,"Chikorita");
-    for(let i=0;i<5;i++)await s.walk("up",1);
+
     await until(()=>Overworld.position().map==="TinyWoods");
     // B24E lvmp Chikorita gains 7 HP by the project's level-5 start.
     const entry=await s.eval(()=>{

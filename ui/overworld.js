@@ -2203,6 +2203,10 @@
 
     g.fillStyle = "#000";
     g.fillRect(0, 0, VIEW_W, VIEW_H);
+    // A dungeon cell is 24 pixels across. Keep HUD and menus at native scale.
+    if(me.map==="TinyWoods"){
+      g.save();g.translate(120,96);g.scale(1.5,1.5);g.translate(-120,-96);
+    }
     // The border pattern fills everything outside the maps.
     const weatherKind = weatherOf(me.map), weatherFilter = WX ? WX.filter(weatherKind) : "";
     const shade = weatherKind === "shade" || !!weatherFilter;
@@ -2361,7 +2365,7 @@
     sprites.filter((s) => s.over).forEach((s) => s.draw());
     drawDarkness(px - camX, py - camY, camX, camY);
     if (WX) WX.draw(weatherKind);
-    if (me.map==="TinyWoods") RescueScreen.hud(g,ctx.player);
+    if (me.map==="TinyWoods"){g.restore();RescueScreen.hud(g,ctx.player);}
     else if (ctx.drawTracker) {
       const casting=rod && (rod.loop || (rod.hold && rod.anim===ROD_ANIMS.out));
       let cast=null;

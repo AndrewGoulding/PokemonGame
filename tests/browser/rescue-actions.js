@@ -35,7 +35,8 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await key.up("ArrowDown");await key.up("r");await s.wait(550);
     const moved=await state();
     assert.deepEqual([moved.x,moved.y,moved.aim,moved.turn],[11,11,1,1]);
-    await s.press("v");await s.wait(250);
+    await s.press("v");await s.page.waitForFunction(()=>Overworld.idle());
+    await s.wait(250); // shared key debounce starts after the animation
     assert.equal((await state()).pp,turned.pp-1);
     await s.press(".");await s.wait(250);
     assert.equal((await state()).turn,3);

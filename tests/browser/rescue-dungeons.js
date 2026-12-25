@@ -10,7 +10,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
   try{
     await s.boot();await press("m");await waitMenu("start");
     await press("ArrowDown","z");await waitMenu("multichoice");
-    await s.shot("groups");await press("z");await waitMenu("multichoice");
+    await s.shot("atlas");
     await press("ArrowDown");await s.shot("list");await press("z");
     await waitMenu("yesno");await press("z");
     await s.page.waitForFunction(()=>Overworld.position().map==="TinyWoods"&&Overworld.idle());

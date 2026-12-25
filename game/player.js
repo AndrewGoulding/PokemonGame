@@ -108,7 +108,7 @@
       rival: RIVAL_NAME,
       location: Object.assign({}, NEW_GAME_LOCATION),
       money: STARTING_MONEY,
-      realms: {area:"pokemon",rescue:window.Rescue?.load(),x:7,y:5,dp:0,yen:0,shinyObjects:0,trunk:{}},
+      realms: {area:"pokemon",rescue:window.Rescue?.load(),x:7,y:5,dp:0,yen:0,kingdomCoins:0,shinyObjects:0,trunk:{}},
       party: [],
       boxes: Array.from({ length: BOX_COUNT }, emptyBox),
       boxNames: Array.from({ length: BOX_COUNT }, (_, i) => "BOX" + (i + 1)),

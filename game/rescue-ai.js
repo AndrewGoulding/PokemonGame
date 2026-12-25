@@ -284,6 +284,9 @@ window.RescueAI=(()=>{
     if(enemy&&(u.side||mode===2||mode===1))return toward(enemy);
     if(follow){
       const anchor=friend||leader;
+      // A walking team traces the leader's route through doorways and bends.
+      const trail=mode===0&&u.followTile;
+      if(trail&&options.some(p=>p.x===trail.x&&p.y===trail.y))return step(trail);
       return distance(u,anchor)>1?toward(anchor):wait;
     }
     return step(wander(f,u,options,random));
@@ -392,7 +395,7 @@ window.RescueAI=(()=>{
       const spots=steps(f,list,{...hero,name,skills:ally.skills});
       const spot=old&&!occupied(list,old)&&passes(ally,terrain(f,old.x,old.y))?old:spots.find(p=>!f.objects[index(f,p)]);
       if(!spot)continue;
-      Object.assign(ally,spot,{trail:state?.trail,side:0,tactic:r.tactics?.[name]??0,links:M.links(s,name),disabled:r.disabled?.[name],
+      Object.assign(ally,spot,{facing:state?.facing??RescueGuard.direction(spot,hero),trail:state?.trail,side:0,tactic:r.tactics?.[name]??0,links:M.links(s,name),disabled:r.disabled?.[name],
         moveRandomly:state?.moveRandomly,previous:state?.previous,door:state?.door,pp:Object.fromEntries(M.known(s,name).map(m=>[m,M.pp(s,name,m)]))});
       if(name===r.escort)ally.guest=true;
       ally.emptyPP=m=>{M.emptyPP(s,name,m);ally.pp[m]=0;};
@@ -435,9 +438,11 @@ window.RescueAI=(()=>{
         continue;
       }
       const spot={k:index(f,u)};
+      // Keep the AI's previous path node separate from this turn's visual step.
+      if(u.movedFrom!=null)Object.defineProperty(spot,"movedFrom",{value:u.movedFrom});
       if(u.trail)spot.trail=u.trail;
       if(u.side&&u.credit)spot.credit=u.credit;
-      if(u.side&&u.facing!=null)spot.facing=u.facing;
+      if(u.facing!=null)spot.facing=u.facing;
       if(u.side&&u.pursuit)spot.pursuit=u.pursuit;
       if(u.previous!=null)spot.previous=u.previous;
       if(u.door!=null)spot.door=u.door;
@@ -464,6 +469,14 @@ window.RescueAI=(()=>{
     }else if(u.leader&&!r.escortFailed&&!r.partnerFailed)r.hp=u.hp;
     else if(r.pending?.includes(n))r.recruitHP[n]=u.hp;
     else (r.allyHP??={})[n]=u.hp;
+  }
+  // Transient turn log. The board may have removed a KO by the time it is painted.
+  function record(report,u,target,move,before,result={}){
+    const point=a=>({name:a.name,x:a.x,y:a.y,leader:!!a.leader});
+    const amount=before-target.hp;
+    (report.animations??=[]).push({from:point(u),to:point(target),move:move||"Attack",
+      label:result.missed?"Miss":result.blocked?"Blocked":amount>0?"−"+amount:amount<0?"+"+(-amount):"",
+      fainted:!target.hp,hp:target.hp,max:target.max});
   }
   function execute(ctx,u,v,name,kind,random){
     const called=RescueEffects.called(ctx,u,v,name,random);
@@ -499,6 +512,7 @@ window.RescueAI=(()=>{
       // Self and allied support effects are applied to each recipient.
       const support=target.side===u.side&&[0x31,0x231,0x61,0x261,0x36].includes(m.target);
       const result=support?C.hit(target,u,name,r,random,undefined,ctx):C.hit(u,target,name,r,random,undefined,ctx);
+      record(report,u,target,name,before,result);
       if(r.thief&&target.hp<before&&target.abilities.includes("Illuminate"))r.guardTurn=r.turns+1;
       if(!target.side)sync(s,target,before,report);
       if(target!==u&&!u.side)sync(s,u,own,report);
@@ -554,7 +568,8 @@ window.RescueAI=(()=>{
     if(action.kind==="step"){
       if(u.primary)return;
       if(!u.side)RescueGuard.remember(f,u);
-      u.previous=index(f,u);Object.assign(u,action.to);
+      u.facing=RescueGuard.direction(u,action.to);
+      u.movedFrom=u.previous=index(f,u);Object.assign(u,action.to);
       if(f.traps)RescueFloor.actorStep(ctx,u,random);
       if(u.skills.includes(13)&&f===Rescue.floor)Rescue.dig(s,index(f,u));
       return;
@@ -660,6 +675,7 @@ window.RescueAI=(()=>{
           if(!unit.side&&unit!==hero){if(arc||pierce)continue;break;}
           const before=unit.hp;
           if(!C.throwItem(s,move,unit,dx*i,dy*i,false,thrown,range,random))break;
+          record(ctx.report,hero,unit,"Throw",before);
           thrown=true;
           ctx.report.notes.push(unit.name+" -"+(before-unit.hp));
           if(unit.leader)sync(s,unit,before,ctx.report);
@@ -688,8 +704,11 @@ window.RescueAI=(()=>{
           }
         }
         if(target)execute(ctx,hero,target,name,kind,random);
-        else if(!name)ctx.report.swing=true;
-        else ctx.report.notes.push("No target in range.");
+        else{
+          if(!name)ctx.report.swing=true;
+          else ctx.report.notes.push("No target in range.");
+          record(ctx.report,hero,{x:hero.x+dx,y:hero.y+dy,hp:1},name,1,{missed:true});
+        }
       }
     },random);
   }
@@ -701,9 +720,17 @@ window.RescueAI=(()=>{
       const swap=occupied(list,dest);
       if(swap&&swap!==hero){
         if(!swap.side)RescueGuard.remember(f,swap);
+        swap.movedFrom=index(f,swap);swap.facing=RescueGuard.direction(swap,hero);
         Object.assign(swap,{x:hero.x,y:hero.y,swapped:true});
       }
-      if(distance(hero,dest))RescueGuard.remember(f,hero);
+      if(distance(hero,dest)){
+        RescueGuard.remember(f,hero);
+        let previous=origin;
+        for(const ally of list.filter(a=>!a.side&&!a.leader)){
+          if(distance(ally,previous)===1)ally.followTile={x:previous.x,y:previous.y};
+          previous=ally;
+        }
+      }
       hero.x=dest.x;hero.y=dest.y;
       if(hero.skills.includes(13)&&f===Rescue.floor)Rescue.dig(s,index(f,hero));
     },random);

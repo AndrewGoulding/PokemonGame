@@ -25,8 +25,8 @@ window.RescueStory=(()=>{
   // Keep the cartridge message index for movement and prompts even when
   // an alternate partner has a different number of lines in a speech.
   function scene(s,key,staged=false,guests=[]){
-    const hero=RescueQuiz.hero(s),kind=talkKind(s);
-    const names={first:guests[0]||"teammate",second:guests[1]||"teammate",hero,partner:s.partner,species:hero,team:hero+" & "+s.partner};
+    const species=RescueQuiz.hero(s),hero=s.playerName||species,kind=talkKind(s);
+    const names={first:guests[0]||"teammate",second:guests[1]||"teammate",hero,partner:s.partner,species,team:hero+" & "+s.partner};
     const lines=RescueScenes[key]||[],result=[];
     function emit(line,i,first=true){
       const text=line.replace(/@(hero|partner|species|team|first|second)\b/g,(_,k)=>names[k]);

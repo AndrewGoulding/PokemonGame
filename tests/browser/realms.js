@@ -1,7 +1,7 @@
 "use strict";
 const T=require("./lib"),assert=require("node:assert/strict");
 (async()=>{
-  const s=await T.start(p=>{p.realms.rescue.hero="Pikachu";p.realms.rescue.story=["awake"];p.money=500;p.flags.starter="Charmander";},{map:"PalletTown",x:3,y:12,facing:"left"},{out:"/tmp/realms",onMissing:path=>console.log("Missing",path)});
+  const s=await T.start(p=>{p.realms.rescue.hero="Pikachu";p.realms.rescue.story=["awake"];p.realms.rescue.cleared=[0];p.money=500;p.flags.starter="Charmander";},{map:"PalletTown",x:3,y:12,facing:"left"},{out:"/tmp/realms",onMissing:path=>console.log("Missing",path)});
   try{
     await s.boot();
     const before=await s.player();
@@ -95,8 +95,9 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await go("left","x",5);await go("up","y",5);
     await arrive("PokemonHub");
     await go("right","x",13);await go("up","y",5);
+    await arrive("RescueBase");await go("down","y",22);await go("right","x",25);await s.walk("right",1);
     await arrive("MysteryDungeon");
-    await go("left","x",18);await go("left","x",8);await s.walk("left",1);
+    await go("right","x",18);await go("left","x",8);await s.walk("left",1);
     await arrive("RescueBase");await go("left","x",8);
     await arrive("PokemonHub");
     await go("left","x",10);await go("down","y",11);

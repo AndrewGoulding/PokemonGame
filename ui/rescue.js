@@ -13,8 +13,6 @@ window.RescueScreen=(()=>{
     else if(map===Rescue.pond)id=16;
     return "rescue_"+(id??7);
   }
-  const forest=new Image();
-  forest.src="assets/world/rescue/forest.png";
   // A file:// image can taint a canvas. Decode the bundled sheet once,
   // outside the synchronous menu renderer. The quiz also works text-only.
   async function readPortraits(){
@@ -34,9 +32,88 @@ window.RescueScreen=(()=>{
     }
   }
   let portraitSheet;
+  // Playback belongs to the current turn, never to saved dungeon state.
+  let strike;
+  const tracks=new WeakMap();
+  const direction=(dx,dy)=>Math.abs(dx)>Math.abs(dy)?dx>0?"right":"left":dy>0?"down":"up";
+  async function animate(report,player,staged){
+    if(!staged||player.location.map!==woods||!report.animations?.length)return;
+    const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    try{
+      for(const hit of report.animations){
+        const near=a=>Math.abs(a.x-player.location.x)<=5&&Math.abs(a.y-player.location.y)<=4;
+        if(!near(hit.from)&&!near(hit.to))continue;
+        const {from,to}=hit;
+        strike={...hit,dx:to.x-from.x,dy:to.y-from.y,t:0,reduced};
+        await new Promise(done=>{
+          const start=performance.now();
+          function frame(now){
+            strike.t=Math.min(1,(now-start)/(reduced?290:520));
+            if(strike.t<1)requestAnimationFrame(frame);else done();
+          }
+          requestAnimationFrame(frame);
+        });
+      }
+    }finally{strike=null;}
+  }
+  function fighter(g,name,x,y,state,leader=false,dir="down",moving=false){
+    if(state){
+      dir=RescueActions.facing(state.facing??0);
+      if(state.movedFrom!=null){
+        if(!tracks.has(state))tracks.set(state,performance.now());
+        const remaining=Math.max(0,1-(performance.now()-tracks.get(state))/150);
+        const dx=state.movedFrom%56-state.k%56,dy=Math.floor(state.movedFrom/56)-Math.floor(state.k/56);
+        if(remaining&&Math.max(Math.abs(dx),Math.abs(dy))===1){
+          x+=Math.round(dx*16*remaining);y+=Math.round(dy*16*remaining);moving=true;
+        }
+      }
+    }
+    if(strike){
+      const {from,to,t,dx,dy,reduced}=strike;
+      const matches=a=>leader?a.leader:state?.k===a.y*56+a.x;
+      if(matches(from)&&(dx||dy)){
+        dir=direction(dx,dy);
+        const lunge=reduced?0:Math.sin(Math.PI*Math.min(1,t*1.7))*6;
+        x+=Math.round(Math.sign(dx)*lunge);y+=Math.round(Math.sign(dy)*lunge);
+        moving=lunge>0;
+      }else if(matches(to)&&!reduced&&t>.36&&t<.7){
+        x+=Math.round(Math.sin(t*45)*2);
+      }
+    }
+    actor(g,name,x,y,dir,moving);
+  }
+  function impact(g,x,y){
+    const {to,dx,dy,t,label,fainted,hp,max,reduced}=strike;
+    const a=x+to.x*16+8,b=y+to.y*16+6;
+    g.save();
+    if(fainted&&to.name){
+      g.globalAlpha=Math.min(1,(1-t)*3);
+      actor(g,to.name,a-8,b-6,direction(-dx,-dy));g.globalAlpha=1;
+    }
+    if(!reduced&&t<.4){
+      const d=16*(1-t/.4);
+      g.fillStyle="#ff962c";g.beginPath();g.arc(a-d*dx,b-d*dy,3,0,Math.PI*2);g.fill();
+      g.fillStyle="#fffcd6";g.fillRect(a-d*dx-1,b-d*dy-1,3,3);
+    }else{
+      if(!reduced&&t<.72&&label.startsWith("−")){
+        g.translate(a,b);g.rotate(t*2);g.fillStyle="#ffeb79";g.beginPath();
+        for(let i=0;i<16;i++){g.rotate(Math.PI/8);g.lineTo(i%2?3:11,0);}
+        g.fill();g.rotate(-t*2);g.translate(-a,-b);
+      }
+      if(max){
+        g.fillStyle="#242038";g.fillRect(a-8,b+8,16,3);
+        g.fillStyle="#7bfa73";g.fillRect(a-7,b+9,14*Math.max(0,hp/max),1);
+      }
+      g.font="bold 8px monospace";g.textAlign="center";g.lineWidth=2;
+      g.strokeStyle="#291725";g.fillStyle="#fff7bd";
+      const top=b-10-(reduced?0:Math.round(t*8));
+      g.strokeText(label,a,top);g.fillText(label,a,top);
+    }
+    g.restore();
+  }
   function hero(g,s,x,y,dir,moving){
-    actor(g,s.run?.fx?.form||RescueFriends.leader(s),x,y,dir,moving);
-    if(s.run&&!moving){
+    fighter(g,s.run?.fx?.form||RescueFriends.leader(s),x,y,null,true,dir,moving);
+    if(s.run&&!moving&&!strike){
       const d=RescueActions.aim(s,{facing:dir});
       g.save();g.translate(x+8,y+8);g.rotate(-d*Math.PI/4);
       g.beginPath();g.moveTo(-3,9);g.lineTo(3,9);g.lineTo(0,13);g.closePath();
@@ -109,11 +186,24 @@ window.RescueScreen=(()=>{
     if(interior.naturalWidth)g.drawImage(interior,-85,-45);
     hero(g,s,112,113,"up",false);
   }
-  const terrain=new Image(),sheets=new Map();
-  terrain.src="assets/world/rescue/terrain.png";
-  // Atlas rows assembled from the supplied dungeon cell maps and palettes.
-  const terrainIds=[1,2,3,4,5,6,7,8,9,10,11,12,13,18,19,21,23,24,25,41,42];
-  const substitutes={22:9,26:13,73:19,74:19};
+  const sheets=new Map(),biomes=new Map(),items=new Image();
+  items.src="assets/world/rescue/items.png";
+  function drawItem(g,id,x,y){
+    const item=id||105; // The floor generator uses zero for loose Poké.
+    if(items.naturalWidth)g.drawImage(items,(item%16)*16,Math.floor(item/16)*16,16,16,x+3,y+3,10.67,10.67);
+  }
+  // LoadDungeonTilesetAssets and the B24E eight-neighbour cell index.
+  function cellIndex(f,i,j,t,hash,table){
+    const type=!t?0:t>=3?1:2;
+    let mask=0;
+    for(const [bit,[dx,dy]] of RescueResidents.directions.entries()){
+      const x=i+dx,y=j+dy;
+      const other=x>=0&&x<56&&y>=0&&y<32?f.tiles[y*56+x]:0;
+      if(type===0?!other:type===1?other===t:!!other)mask|=1<<bit;
+    }
+    const variant=hash>>>30;
+    return table[(type*256+mask)*3+(variant===3?0:variant)];
+  }
   function actor(g,name,x,y,dir="down",moving=false){
     name=RescueFriends.speciesName(name);
     const sheet=Rescue.stats[name]?.[2]??window.DEX[name].id;
@@ -185,19 +275,12 @@ window.RescueScreen=(()=>{
       g.fillStyle="#ffd777";g.fillRect(x+305,y+321,15,8);
       g.fillStyle="#915939";g.fillRect(x+308,y+323,9,1);g.fillRect(x+308,y+326,6,1);
     }
-    g.save();
-    g.font="bold 9px monospace";g.textAlign="center";g.textBaseline="middle";
-    for(const [label,cx,cy,w] of [["FRIENDS / HUB",124,350,80],["SQUARE",416,327,46],["DUNGEONS",280,439,60]]){
-      g.fillStyle="#573323";g.fillRect(x+cx-w/2,y+cy-7,w,15);
-      g.fillStyle="#ffd588";g.fillText(label,x+cx,y+cy+1);
-    }
-    g.restore();
   }
   const areaImages=new Map();
   function artwork(id){
     if(!areaImages.has(id)){
       const img=new Image();
-      img.src="assets/world/rescue/friends/"+id+".png";
+      img.src=id==="map"&&window.RESCUE_MAP||"assets/world/rescue/friends/"+id+".png";
       areaImages.set(id,img);
     }
     return areaImages.get(id);
@@ -213,13 +296,23 @@ window.RescueScreen=(()=>{
     c.width=240;c.height=160;
     const ctx=c.getContext("2d");
 
+    // Verify pixel access before opening the synchronous menu.
+    ctx.drawImage(map,0,0);
+    ctx.getImageData(0,0,1,1);
     const ink=[23,35,57],gold=[255,211,81],white=[255,255,235];
     return (screen,index)=>{
       const a=areas[index];
+      if(!a.pin){
+        screen.fill(0,0,240,192,ink);
+        screen.text(a.name,8,74,white,ink);
+        screen.text("Up/Down   A Visit   B Back",8,170,gold,ink);
+        return;
+      }
       const dx=camera(a.pin[0],map.naturalWidth,240),dy=camera(a.pin[1],map.naturalHeight,160);
       ctx.drawImage(map,dx,dy);
       screen.px.set(ctx.getImageData(0,0,240,160).data);
       for(const place of [...areas,a]){
+        if(!place.pin)continue;
         const x=place.pin[0]+dx,y=place.pin[1]+dy;
         if(x<2||x>237||y<2||y>157)continue;
         screen.fill(x-2,y-2,5,5,ink);
@@ -290,50 +383,41 @@ window.RescueScreen=(()=>{
     if(map===town){
       actor(g,RescueStory.squareTalk(p.realms.rescue)[0][0],x+27*16,y+22*16,"right");
       actor(g,visitor(p.realms.rescue),x+35*16,y+15*16);
-      for(const [tx,ty,name] of stalls)actor(g,name,x+tx*16,y+ty*16);
-      g.save();
-      g.font="bold 9px monospace";g.textAlign="center";g.textBaseline="middle";
-      for(const [label,cx,cy,w] of [["POND",520,162,32],["DOJO",528,552,34],["BASE",105,326,36],["POST OFFICE",810,296,70]]){
-        g.fillStyle="#573323";g.fillRect(x+cx-w/2,y+cy-7,w,15);
-        g.fillStyle="#ffd588";g.fillRect(x+cx-w/2+1,y+cy-6,w-2,13);
-        g.fillStyle="#573323";g.fillText(label,x+cx,y+cy+1);
+      for(const [tx,ty,name,,cx,cy] of stalls){
+        const purple=name==="PurpleKecleon";
+        g.save();
+        if(purple)g.filter="hue-rotate(175deg)";
+        actor(g,purple?"Kecleon":name,x+(cx==null?tx*16:cx-8),y+(cy==null?ty*16:cy-16));
+        g.restore();
       }
-      g.restore();
       return;
     }
     const f=map===camp?Rescue.campsite:Rescue.floor,run=map===camp?{seed:21}:p.realms.rescue.run;
     if(!f||!run)return;
     g.save();g.imageSmoothingEnabled=false;
-    const biome=terrainIds.indexOf(substitutes[f.theme]??f.theme);
+    // Fixed-room themes 73/74 have no procedural cell masks.
+    const theme=window.RescueCells?.[f.theme]?f.theme:19;
+    const table=window.RescueCells?.[theme];
+    if(!biomes.has(theme)){
+      const sheet=new Image();
+      sheet.src="assets/world/rescue/cells/"+theme+".png";
+      biomes.set(theme,sheet);
+    }
+    const sheet=biomes.get(theme);
     const left=Math.floor(-x/16),top=Math.floor(-y/16);
     for(let j=top;j<=top+12;j++)for(let i=left;i<=left+15;i++){
       const k=j*56+i,t=i<0||i>=56?0:f.tiles[k]||0;
       const a=x+i*16,b=y+j*16;
       const hash=(Math.imul(k,2654435761)^run.seed)>>>0;
-      const n=t===3?89:t===0?[2,3,4,20,21,22][hash%6]:t===2?1:[40,41,55,56,57][hash%5];
-      if(f.theme!==1&&biome>=0&&terrain.naturalWidth){
-        const cell=t===3?7:t===0?hash%4:t===2?4:4+hash%3;
-        g.drawImage(terrain,cell*24,biome*24,24,24,a,b,16,16);
-        if(t===3){g.fillStyle="#00639170";g.fillRect(a,b,16,16);}
-      }else if(forest.naturalWidth)g.drawImage(forest,n%20*24,Math.floor(n/20)*24,24,24,a,b,16,16);
-      else {g.fillStyle=t===1||t===2?"#edd29e":"#1c6045";g.fillRect(a,b,16,16);}
-      if(t===4||t===5){
-        g.fillStyle=t===4?"#b83b16":"#17132c";g.fillRect(a,b,16,16);
-        g.fillStyle=t===4?"#ffba37":"#474264";g.fillRect(a+hash%9,b+hash%14,7,2);
-      }
-      if(!t){g.fillStyle=f.theme===1?"#003b2945":"#10132488";g.fillRect(a,b,16,16);}
-      if(t===1||t===2){
-        if(!f.tiles[k-56]){g.fillStyle="#43213159";g.fillRect(a,b,16,3);}
-        if(t===2){g.fillStyle="#d9ae73";g.fillRect(a+hash%12,b+9,3,1);}
+      if(table&&sheet.naturalWidth){
+        const n=cellIndex(f,i,j,t,hash,table);
+        g.drawImage(sheet,n%20*24,Math.floor(n/20)*24,24,24,a,b,16,16);
+      }else{
+        g.fillStyle=!t?"#805234":t>=3?"#398ed4":"#78b850";g.fillRect(a,b,16,16);
       }
     }
     if(map===camp){
       actor(g,"Kangaskhan",x+23*16,y+14*16);
-      g.font="bold 9px monospace";g.textAlign="center";
-      for(const [label,row] of [["TRAIL",12],["HUB",20]]){
-        g.fillStyle="#573323";g.fillRect(x+28*16-11,y+row*16,38,14);
-        g.fillStyle="#ffd588";g.fillText(label,x+28*16+8,y+row*16+10);
-      }
       g.restore();return;
     }
     if(f.shop){
@@ -356,27 +440,22 @@ window.RescueScreen=(()=>{
     for(const [tile,id] of Object.entries({...f.loot,...f.shop?.goods})){
       const k=+tile;if(!f.tiles[k]||run.basket?.includes(k))continue;
       const a=x+k%56*16,b=y+Math.floor(k/56)*16;
-      g.fillStyle="#352736";g.fillRect(a+3,b+5,10,9);g.fillRect(a+5,b+3,6,3);
-      g.fillStyle=id?"#65d5de":"#ffd357";g.fillRect(a+4,b+6,8,7);g.fillRect(a+6,b+4,4,2);
-      g.fillStyle="#ffffff";g.fillRect(a+5,b+7,3,2);
+      drawItem(g,id,a,b);
     }
     for(const [k,kind] of Object.entries(f.objects)){
       const a=x+k%56*16,b=y+Math.floor(k/56)*16;
       if(kind==="Berry"||kind==="Money"){
-        const berry=kind==="Berry";
-        g.fillStyle="#422d33";g.fillRect(a+3,b+5,10,8);g.fillRect(a+5,b+3,6,12);
-        g.fillStyle=berry?"#4957ce":"#ffbc27";g.fillRect(a+4,b+6,8,6);g.fillRect(a+6,b+4,4,10);
-        g.fillStyle="#ffffb8";g.fillRect(a+6,b+6,2,3);
-        if(berry){g.fillStyle="#287343";g.fillRect(a+8,b+2,5,3);}
+        drawItem(g,kind==="Berry"?55:105,a,b);
       }else{
-        const fx=run.board?.foes.find(v=>v.k===+k)?.fx;
-        actor(g,fx?.form||kind,a,b);
+        const state=run.board?.foes.find(v=>v.k===+k)??f.initial?.[k],fx=state?.fx;
+        fighter(g,fx?.form||kind,a,b,state);
         if(run.identify&&fx?.held){g.fillStyle="#ffe18b";g.fillRect(a+11,b,4,4);}
       }
     }
-    for(const {k,name} of run.board?.allies||[]){
+    for(const state of run.board?.allies||Rescue.arrival||[]){
+      const {k,name}=state;
       const left=x+k%56*16,top=y+Math.floor(k/56)*16;
-      actor(g,run.allyFx?.[name]?.form||RescueFriends.speciesName(name),left,top);
+      fighter(g,run.allyFx?.[name]?.form||RescueFriends.speciesName(name),left,top,state);
       g.fillStyle="#ffdf67";g.fillRect(left+4,top+15,8,1);
     }
     if(f.treasure){
@@ -398,6 +477,7 @@ window.RescueScreen=(()=>{
       g.fillStyle="#fff2c2";
       for(let i=0;i<4;i++)g.fillRect(a+2,b+2+i*3,12-i*2,2);
     }
+    if(strike)impact(g,x,y);
     g.restore();
   }
   let feedback;
@@ -410,9 +490,9 @@ window.RescueScreen=(()=>{
     g.fillStyle="#fff2b3";g.font="bold 9px monospace";g.textBaseline="top";g.textAlign="left";
     g.fillText(Rescue.label(r)+"  HP "+r.hp+"/"+Rescue.leaderStats(s)[0]+"  Belly "+r.belly,6,5);
     if(r.weather){g.fillStyle="#141c32dc";g.fillRect(2,18,68,13);g.fillStyle="#fff2b3";g.fillText(RescueEffects.label(r),6,20);}
-    if(feedback?.run===r&&feedback.until>performance.now()){
+    if(strike||feedback?.run===r&&feedback.until>performance.now()){
       g.fillStyle="#141c32ed";g.fillRect(2,143,236,15);
-      g.fillStyle="#fff2b3";g.fillText(feedback.text,6,146,228);
+      g.fillStyle="#fff2b3";g.fillText(strike?strike.from.name+" used "+strike.move+(strike.to.name?" on "+strike.to.name:""):feedback.text,6,146,228);
     }
     const limit=Rescue.rules(r.zone)?.turns;
     if(limit&&limit-(r.windActions??r.turns)<=100){
@@ -450,6 +530,7 @@ window.RescueScreen=(()=>{
 
   async function event(p,name,{staged=false,say:readText,confirm,warp,choose,saveGame,music},level=1,offset){
     const s=p.realms.rescue,r=s.run;
+    if(p.name)Object.defineProperty(s,"playerName",{value:p.name,configurable:true});
     const say=pages=>staged&&Array.isArray(pages)&&pages.some(page=>page?.panorama||page?.beat||page?.card!=null||page?.question)
       ?RescueDirector.play(s,pages,readText,choose)
       :readText(staged&&Array.isArray(pages)?pages.map(v=>v?.text??v):pages);
@@ -504,7 +585,10 @@ window.RescueScreen=(()=>{
         await say([...scene("towerView"),...scene("towerFarewell")]);
         story.give(s,"towerView");
       }
-      return warp(Rescue.begin(s,zone));
+      const entry=Rescue.begin(s,zone);
+      if(zone===0&&!s.cleared.includes(0)&&staged)
+        feedback={run:s.run,until:performance.now()+7000,text:"Z Attack   C + direction Face   Start Moves"};
+      return warp(entry);
     }
     const story=RescueStory,F=RescueFriends,I=RescueItems,B=RescueBag;
     const records=RescueRecords,book=RescueRecordData;
@@ -686,6 +770,7 @@ window.RescueScreen=(()=>{
     }
     async function floorAction(action,move){
       const report=RescueActions.act(s,p.location,action,move);
+      await animate(report,p,staged);
       if(report.to)await warp({...p.location,...report.to});
       if(report.talk){
         const key=report.talk,hp=r.recruitHP?.[key]??r.allyHP?.[key],max=RescueProgress.stats(key,F.level(s,key),s).hp;
@@ -995,24 +1080,23 @@ window.RescueScreen=(()=>{
       await formation();
       const {zones,groups}=Rescue;
       for(;;){
-        if(story.fleeing(s)){
-          const ids=[8,47,9,48,11,13].filter(i=>!story.lock(s,i)&&(!s.cleared.includes(i)||i===47||i===48));
-          const id=ids[await choose(story.objective(s),0,0,ids.map(i=>zones[i].name))];
-          if(id!==undefined&&await confirm("Enter "+zones[id].name+"?"))return depart(id);
-          return;
-        }
-        const group=onlyDojo?groups.at(-1):groups[await choose("Where would you like to go?",0,0,groups.slice(0,-1).map(a=>a[0]),{shown:6})];
-        if(!group)return;
-        const [title,ids]=group;
+        const fleeing=story.fleeing(s);
+        const routes=fleeing?[8,47,9,48,11,13]:groups.slice(0,-1).flatMap(g=>g[1]);
+        const ids=onlyDojo?groups.at(-1)[1]:[...new Set(routes)].filter(i=>
+          !story.lock(s,i)&&(!fleeing||!s.cleared.includes(i)||i===47||i===48));
+        const title=onlyDojo?groups.at(-1)[0]:fleeing?story.objective(s):"Destinations";
         const names=ids.map(i=>(story.lock(s,i)?"- ":"")+zones[i].name+(s.request?.zone===i||J.active(s,i).length?" [Job]":s.cleared.includes(i)?" *":""));
         const options={shown:6};
-        if(ids.every(i=>RescueVerified.pins[i])&&typeof document!=="undefined"&&typeof Image.prototype.decode==="function"){
-          const places=ids.map((id,i)=>({name:names[i],pin:RescueVerified.pins[id]}));
-          options.render=await atlas(places,s);
-          options.fullHeight=true;
+        if(!ids.length)return say(story.objective(s));
+        if(!onlyDojo&&typeof document!=="undefined"&&typeof Image.prototype.decode==="function"){
+          const places=ids.map((id,i)=>({name:names[i],pin:RescueVerified.pins[id]||null}));
+          try{
+            options.render=await atlas(places,s);
+            options.fullHeight=true;
+          }catch(error){console.warn("Destination map unavailable",error);}
         }
-        const index=await choose(title+"   - Locked   * Cleared",0,0,names,options);
-        if(index<0){if(onlyDojo)return;continue;}
+        const index=await choose(options.render?null:title+"   - Locked   * Cleared",0,0,names,options);
+        if(index<0)return;
         const id=ids[index];
         const reason=story.lock(s,id);
         if(reason)return say(reason);
@@ -1020,7 +1104,6 @@ window.RescueScreen=(()=>{
           if(await confirm("Depart for the rescue job in "+zones[id].name+"?"))return depart(id);
           return;
         }
-        if(id===0)return event(p,"Butterfree",{say,confirm,warp,choose});
         const count=Rescue.floorCount(id);
         if(await confirm("Enter "+zones[id].name+"?\n"+count+" floors. START to heal or leave."))return depart(id);
       }
@@ -1071,6 +1154,7 @@ window.RescueScreen=(()=>{
         const skip=item||C.blocked({fx:r.fx},RescueRng.stream(r))||!release&&moves[move]==="Wait";
         const chain=skip?null:release?[release]:moves[move]==="Regular attack"?[]:M.use(s,leader,attacks[move]);
         const counter=C.round(s,opponent,chain,enemyPP,exp,RescueRng.stream(r),ctx);
+        await animate(counter,p,staged);
         if(counter.timeout){await timeout();return false;}
         if(counter.prompts.length)await lessons(counter.prompts);
         if(counter.finisher)attacker=counter.finisher;
@@ -1116,7 +1200,7 @@ window.RescueScreen=(()=>{
       await lessons(prompts);
       return true;
     }
-    if(offset?.report)await reportActions(offset.report);
+    if(offset?.report){await animate(offset.report,p,staged);await reportActions(offset.report);}
     if(offset?.theft)await say("Kecleon: THIEF! Guard the stairs!");
     if(name.startsWith("resident:")){
       const friend=name.slice(9),a=F.maps[p.location.map];
@@ -1221,9 +1305,12 @@ window.RescueScreen=(()=>{
         return;
       }
       case "intro":
-        if(story.has(s,"awake"))return;
-        await say([...scene("awake"),s.partner+": Let's go north to Butterfree. The road east leads to the Post Office. Our base is across the west bridge. The hub is just beyond it."]);
-        story.give(s,"awake");return;
+        if(s.cleared.includes(0))return;
+        if(!story.has(s,"awake")){
+          await say(scene("awake"));
+          story.give(s,"awake");
+        }
+        return depart(0);
       case "frontDoor":return warp({map:Rescue.room,x:10,y:14,facing:"up"});
       case "bed":
         if(await confirm("Rest and save your adventure?"))await saveGame();
@@ -1345,9 +1432,10 @@ window.RescueScreen=(()=>{
         if(!await confirm(s.request?.zone===0?"Depart for your Tiny Woods rescue job?":"Enter Tiny Woods to rescue Caterpie?"))return;
         if(!s.cleared.includes(0))await say(["Follow the yellow mark to the stairs. You're the pink dot.","Step onto berries to collect them. Use START to heal or leave."]);
         return depart(0);
+      case "PurpleKecleon":
       case "Kecleon":{
         const menus=["General stock","TMs and Orbs","Sell"];
-        const choice=await pick("Kecleon Market   "+s.money+"P",menus);
+        const choice=await pick("Kecleon Market   "+s.money+"P",name==="PurpleKecleon"?[menus[1],menus[2]]:menus);
         if(!choice)return;
         const sell=choice==="Sell";
         const pool=sell?I.catalog.filter(i=>B.amount(s,i)&&C.items[i].sell>0).map(id=>({id,quantity:1})):
@@ -1385,7 +1473,7 @@ window.RescueScreen=(()=>{
       case "leave":
         if(await confirm("Give up? Lose all carried Poké, held items, some bag items and temporary recruits."))return failure("You gave up.");
         return;
-      case "ai":return reportActions(offset);
+      case "ai":await animate(offset,p,staged);return reportActions(offset);
       case "tactics":{
         const team=F.party(s).slice(1).filter(n=>n!==r?.escort&&r.allyHP?.[n]!==0);
         const leader=F.leader(s);
@@ -1597,7 +1685,7 @@ window.RescueScreen=(()=>{
           for(const [foe,lv] of guards)if(!await fight(foe,lv,true))return;
           if(r.wishDrops&&Object.keys(r.wishDrops).length)return;
         }
-        if(target&&!guards.length)await say(target==="Caterpie"?"Caterpie: Mommy...!":"You found "+target+"!");
+        if(target&&target!=="Caterpie"&&!guards.length)await say("You found "+target+"!");
         if(r.job&&r.depth===2){
           const lines=story.finishJob(s,r.job);
           await warp(Rescue.home(s));
@@ -1620,6 +1708,7 @@ window.RescueScreen=(()=>{
         if(destination)return nextFloor(destination);
         const lines=story.finish(s,id,first,r,staged);
         if(r.wish===4)lines.push(records.surprise(s));
+        if(first&&id===0&&staged)await say(lines.splice(0));
         await warp(Rescue.home(s));
         if(first&&id===15&&staged){
           // The Square send-off comes between Xatu's warning and the dream.

@@ -3353,7 +3353,8 @@
         const id = "IDNo." + String(player.trainerId).padStart(5, "0");
         s.text(id, 140 + ((80 - s.textWidth(id)) >> 1), 17, DARK, LIGHT);
         s.text(player.name, x, K ? 36 : 41, DARK, LIGHT);
-        const wallet = player.realms.area==="bikini" ? ["SHINY OBJ.",player.realms.shinyObjects] :
+        const wallet = player.location.map==="MushroomKingdom"?["COINS",player.realms.kingdomCoins]:
+          player.realms.area==="bikini" ? ["SHINY OBJ.",player.realms.shinyObjects] :
           player.realms.area==="duel" ? ["DP",player.realms.dp] :
           player.realms.area==="kamurocho" ? ["YEN",player.realms.yen] : ["MONEY","¥"+player.money];
         s.text(wallet[0], x, 64 + y, DARK, LIGHT); right(String(wallet[1]), r, 64 + y, DARK, LIGHT);
@@ -3606,18 +3607,27 @@
 
   async function exchangeCounter() {
     const r = player.realms;
-    const labels = {money:"Pokédollars",dp:"DP",yen:"Yen",shinyObjects:"Shiny Objects"};
+    const labels = {money:"Pokédollars",dp:"DP",yen:"Yen",kingdomCoins:"Coins",poke:"Poké",shinyObjects:"Shiny Objects"};
     const routes = [["money","dp"],["dp","money"],["money","yen"],["yen","money"],["dp","yen"],["yen","dp"],
-      ["money","shinyObjects"],["shinyObjects","money"],["dp","shinyObjects"],["shinyObjects","dp"],["yen","shinyObjects"],["shinyObjects","yen"]];
-    const balances = () => "Cash "+player.money+"  DP "+r.dp+"\nYen "+r.yen+"  Shiny Obj. "+r.shinyObjects;
-    const menuLabels={...labels,money:"Cash"};
-    const choice = await multichoice(balances(), 11, 0,
-      routes.map(([from,to]) => menuLabels[from]+" to "+menuLabels[to]),{shown:6});
+      ["money","shinyObjects"],["shinyObjects","money"],["dp","shinyObjects"],["shinyObjects","dp"],["yen","shinyObjects"],["shinyObjects","yen"],
+      ["kingdomCoins","yen"],["yen","kingdomCoins"],["poke","yen"],["yen","poke"]];
+    const balance=k=>k==="money"?player.money:k==="poke"?r.rescue.money:r[k];
+    const menuLabels={...labels,money:"Cash",shinyObjects:"Shiny Obj."};
+    const choice = await multichoice("Choose a trade. 100 yen = 1 unit.", 12, 0,
+      routes.map(([from,to]) => menuLabels[from]+" to "+menuLabels[to]),{shown:6,under:surface=>{
+        const ink=[21,34,56],gold=[255,210,82],white=[255,255,240];
+        surface.fill(2,2,90,112,ink);
+        for(const [i,k] of Object.keys(labels).entries()){
+          surface.text(menuLabels[k],5,3+18*i,gold,ink);
+          const value=String(balance(k));
+          surface.text(value,Math.max(38,89-surface.textWidth(value)),3+18*i,white,ink);
+        }
+      }});
     if (!routes[choice]) return;
     const [from,to] = routes[choice], max = Realms.exchangeLimit(player,from,to);
     if (from==="yen" && r.yen<Realms.YEN_RATE) return say("Exchange at least 100 yen at a time.");
     if (!max) return say("No funds available or wallet full.");
-    const rate={money:"1 Pokédollar",dp:"1 DP",shinyObjects:"1 Shiny Object",yen:"100 yen"};
+    const rate={money:"1 Pokédollar",dp:"1 DP",kingdomCoins:"1 Coin",poke:"1 Poké",shinyObjects:"1 Shiny Object",yen:"100 yen"};
     Screen.say(rate[from]+" = "+rate[to]+"\n"+(from==="yen"?"Enter the number of 100 yen units.":"Use the D-pad or type an amount."));
     clearMenu();
     const unit=from==="yen"?Realms.YEN_RATE:1;
@@ -3626,7 +3636,7 @@
     });
     const received=Realms.proceeds(from,to,n);
     if (!n || !await confirm("Exchange "+n+" "+labels[from]+"\nfor "+received+" "+labels[to]+"?")) return;
-    if (Realms.convert(player,from,to,n)) await say(balances());
+    if (Realms.convert(player,from,to,n)) await say([from,to].map(k=>menuLabels[k]+" "+balance(k)).join("\n"));
   }
 
   async function kameVisit() {
@@ -3999,8 +4009,8 @@
     if (script === "RealmHub_MysteryDungeon") {
       if (!await confirm("Enter the Mystery Dungeon world?"))return;
       if (!r.rescue.hero && !await RescueScreen.quiz(r.rescue,multichoice,say))return;
-      await realmWarp(Rescue.home(r.rescue));
-      await rescueEvent("intro");
+      if(!r.rescue.cleared.includes(0))await rescueEvent("intro");
+      else await realmWarp(Rescue.home(r.rescue));
       return;
     }
     if (RescueScreen.owns(player.location.map) && script!=="RealmHub_PokemonHub")
@@ -4377,7 +4387,8 @@
         }
       }
       for (const it of items) it.help = it.help || START_HELP[it.key];
-      const stats = player.realms.area==="bikini" ? ["Shiny Objects",player.realms.shinyObjects.toLocaleString("en-US")] :
+      const stats = player.location.map==="MushroomKingdom"?["Coins",String(player.realms.kingdomCoins)]:
+        player.realms.area==="bikini" ? ["Shiny Objects",player.realms.shinyObjects.toLocaleString("en-US")] :
         player.realms.area==="kamurocho" ? ["Yen",player.realms.yen.toLocaleString("en-US")] :
         safari ? (safari.park?["Found  "+SinnohPark.count(player)+"/6"]:safari.hgss ? [] : [String(safari.steps).padStart(3, " ") + "/" + (safari.hoenn || safari.sinnoh ? 500 : Safari.STEPS)]).concat("Balls  " + String(safari.balls).padStart(2, " ")) : bugContest.menuStats();
       const r = await GbaMenus.startMenu($("#overlay-full"), { items, cursor: startCursor, frame: GameOptions.get().frame, stats });
@@ -14638,7 +14649,7 @@
         // (HGSS's: the Pokémon walking behind you, and Johto's Headbutt trees.)
         follower: (map) => {
           if(RescueScreen.owns(map)){
-            if(RescueFriends.maps[map]||map===Rescue.woods&&player.realms.rescue.run?.board)return [];
+            if(RescueFriends.maps[map]||map===Rescue.woods)return [];
             const party=RescueFriends.party(player.realms.rescue).slice(1);
             return party.map(key=>{
               const species=RescueFriends.speciesName(key);
@@ -14677,6 +14688,8 @@
             music(RescueScreen.track(player));
             return event;
           }
+          if(player.location.map===Rescue.base&&player.location.x===17&&player.location.y===26)
+            return {type:"rescue",kind:"dungeons"};
           if(player.location.map===Rescue.base&&player.location.x===8&&player.location.facing==="left")
             return {type:"rescue",kind:"west"};
           if(Rescue.places.includes(player.location.map))return Rescue.travel(player.location)?{type:"rescue",kind:"travel"}:undefined;

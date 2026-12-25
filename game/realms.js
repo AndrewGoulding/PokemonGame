@@ -31,7 +31,7 @@ window.Realms = (() => {
   }
   const spawn=area=>area==="hub"?TIME_MACHINE.hub:area==="alefgard"?Alefgard.spawn:{x:7,y:5};
   const MAX_YEN=999999999, YEN_RATE=100;
-  const cap=key=>key==="yen"?MAX_YEN:Player.MAX_MONEY;
+  const cap=key=>key==="yen"?MAX_YEN:key==="poke"?RescueBag.maxMoney:Player.MAX_MONEY;
   const balance=(n,key)=>Number.isSafeInteger(n) && n>=0 ? Math.min(cap(key),n) : 0;
   function load(raw,oldBag) {
     const area = ["hub","duel","kamurocho","bikini","alefgard"].includes(raw?.area) ? raw.area : "pokemon";
@@ -42,7 +42,7 @@ window.Realms = (() => {
     }
     const rescue=Rescue.load(raw?.rescue);
     const result={area,rescue,x:valid?raw.x:spawn(area).x,y:valid?raw.y:spawn(area).y,trunk,
-      dp:balance(raw?.dp),shinyObjects:balance(raw?.shinyObjects ?? raw?.clams),yen:balance(raw?.yen,"yen")};
+      kingdomCoins:balance(raw?.kingdomCoins),dp:balance(raw?.dp),shinyObjects:balance(raw?.shinyObjects ?? raw?.clams),yen:balance(raw?.yen,"yen")};
     if(Array.isArray(raw?.formation))result.formation=[...new Set(raw.formation.filter(k=>typeof k==="string" && k!=="partner" && k.length<=48))].slice(0,8);
     if(raw?.debtCollected===true)result.debtCollected=true;
     if(result.debtCollected&&raw.metNishiki===true)result.metNishiki=true;
@@ -103,11 +103,12 @@ window.Realms = (() => {
       r.area==="bikini"?{...BikiniBottom.spawn}:
       r.area==="kamurocho"?{...KAMUROCHO.sewer}:{...TIME_MACHINE.under};
   }
-  const currencies=["money","dp","yen","shinyObjects"];
-  const wallet=(p,key)=>key==="money"?p:p.realms;
+  const currencies=["money","dp","yen","shinyObjects","kingdomCoins","poke"];
+  const wallet=(p,key)=>key==="money"?p:key==="poke"?p.realms.rescue:p.realms;
+  const field=key=>key==="poke"?"money":key;
   function exchangeLimit(p,from,to) {
     if(from===to || !currencies.includes(from) || !currencies.includes(to))return 0;
-    const funds=wallet(p,from)[from], held=wallet(p,to)[to];
+    const funds=wallet(p,from)[field(from)], held=wallet(p,to)[field(to)];
     if(balance(funds,from)!==funds || balance(held,to)!==held)return 0;
     const unit=from==="yen"?YEN_RATE:1;
     return unit*Math.min(Math.floor(funds/unit),Math.floor((cap(to)-held)/(to==="yen"?YEN_RATE:1)));
@@ -121,8 +122,8 @@ window.Realms = (() => {
         !Number.isSafeInteger(n) || n<1 || n>exchangeLimit(p,from,to)) return false;
     const credit=proceeds(from,to,n);
     if(!Number.isSafeInteger(credit))return false;
-    wallet(p,from)[from]-=n;
-    wallet(p,to)[to]+=credit;
+    wallet(p,from)[field(from)]-=n;
+    wallet(p,to)[field(to)]+=credit;
     return true;
   }
   // Keep the original two-way counter API for existing callers.
