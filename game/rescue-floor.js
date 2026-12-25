@@ -259,7 +259,7 @@ window.RescueFloor=(()=>{
       if(center===null)RescueRng.int(r,100); // Sleep check, zero chance for Kecleon.
       f.spawns.push(id);f.objects[k]=name;f.levels[k]=level;
       board.foes.push({id,k,name,level,...motion,hp:RescueProgress.stats(name,level).hp,fx,
-        pp:Object.fromEntries(RescueMoves.wild(name,level).map(m=>[m,RescueMoves.info.get(m).pp]))});
+        pp:RescueMoves.enemyPP(f,name,level)});
       added++;
     }
     return added;

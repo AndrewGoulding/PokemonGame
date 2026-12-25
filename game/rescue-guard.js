@@ -46,7 +46,7 @@ window.RescueGuard=(()=>{
     u.trail=[index(f,u),...(u.trail||[])].slice(0,4);
   }
   function move(f,list,u,enemy,random,initial=false){
-    const at=index(f,u),room=f.rooms[at],roll=n=>Math.floor(random()*n);
+    const at=index(f,u),room=f.rooms[at],roll=n=>random.int?random.int(n):Math.floor(random()*n);
     const tiles=delta.map((_,d)=>adjacent(u,d));
     const floor=p=>inside(f,p)&&[1,2].includes(f.tiles[index(f,p)]);
     const legal=tiles.map((p,d)=>floor(p)&&(!(d&1)||floor(tiles[d-1])&&floor(tiles[(d+1)&7])));

@@ -13,6 +13,35 @@ window.RescueMoves=(()=>{
   }
   // Some evolved species repeat their starting moves later in the table.
   const wild=(n,lv)=>[...new Set(pool(n,lv).reverse())].slice(0,4).reverse();
+  // B24E 0x6ad3c runs 0x72ac8 once per file entry, including shopkeepers
+  // and zero-weight rows. Each learned move after slot four replaces one slot.
+  function preload(table,r){
+    return RescueSpawns.tables[table].map(([id,level])=>{
+      const slots=[0,0,0,0];
+      let count=0;
+      for(const [lv,move] of D.species[id][1]){
+        if(lv>level)break;
+        slots[count<4?count++:RescueRng.int(r,4)]=move;
+      }
+      if(!slots[0])slots[0]=368;
+      return slots;
+    });
+  }
+  function enemy(f,name,level){
+    const slots=f?.enemyMoves?.[name]?.[level];
+    return slots?slots.filter(Boolean).map(id=>D.moves[id][0]):wild(name,level);
+  }
+  // Repeated level-up moves occupy independent slots. Keep the first key
+  // compatible with existing saves and distinguish additional copies by slot.
+  function enemyPP(f,name,level,saved){
+    const result={};
+    enemy(f,name,level).forEach((move,i)=>{
+      const key=Object.hasOwn(result,move)?move+"#"+i:move;
+      const max=info.get(move).pp;
+      result[key]=Number.isInteger(saved?.[key])?Math.min(max,Math.max(0,saved[key])):max;
+    });
+    return result;
+  }
   const known=(s,n)=>record(s,n).moves?.[n]||wild(n,RescueProgress.level(s,n));
   const links=(s,n)=>record(s,n).links?.[n]||[];
   const pp=(s,n,m)=>record(s,n).movePP?.[n]?.[m]??info.get(m)?.pp??1;
@@ -112,5 +141,5 @@ window.RescueMoves=(()=>{
     }
     RescueIQ.restore(dest,raw,n);
   }
-  return {known,wild,info,links,link,unlink,emptyPP,spendPP,use,pp,learn,forget,advance,relearnable,machines,compatible,owned,teach,hm,stars,toggle,restore};
+  return {known,wild,preload,enemy,enemyPP,info,links,link,unlink,emptyPP,spendPP,use,pp,learn,forget,advance,relearnable,machines,compatible,owned,teach,hm,stars,toggle,restore};
 })();

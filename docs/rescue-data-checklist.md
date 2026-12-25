@@ -26,7 +26,7 @@ Floor layout, loot, encounters, combat, AI, trap activation rolls, warp destinat
 
 Kecleon uses the room boundary plus one tile for sight, checks both paths at distance two in corridors, follows up to four previous positions and remembers a room exit. On a blocked approach it tries +45° and then −45°. At corridor junctions it avoids reversing. Natural exits are inferred from terrain and ordered by column as in `0x4EB48`. Spawn initialization chooses an objective before the sleep check.
 
-Run `node tests/rescue-rng-test.js` to replay vectors from the B24E ROM. The 1,176 direction and RNG comparisons use the Thumb routines at `0x7B920` and `0x7B2D8` with synthetic room IDs, movement masks, junctions and action recording. The tests cover ordinary pursuit, roaming, random movement and the ten-draw retry at a single exit. They do not emulate a complete dungeon. Attack selection, special statuses and normal enemy spawning can consume different draws from the cartridge. A full playthrough with the same initial seed can therefore diverge.
+Run `node tests/rescue-rng-test.js` to replay vectors from the B24E ROM. The 1,176 direction and RNG comparisons use the Thumb routines at `0x7B920` and `0x7B2D8` with synthetic room IDs, movement masks, junctions and action recording. The tests cover ordinary pursuit, roaming, random movement and the ten-draw retry at a single exit. They do not emulate a complete dungeon. Multi-actor movement, special statuses and scripted spawns can still change which calls occur. A full playthrough with the same initial seed can therefore diverge.
 
 ### Local B24E layout module and combat traces
 
@@ -35,6 +35,21 @@ The project includes the floor module. Run `node tools/build-rescue-floor-core.j
 The bounded Thumb runner starts at `0x4AFAC`. It handles retries, shuffles, fixed layouts, shops, terrain and spawn flags. The test harness supplies synthetic dungeon memory and replaces archive and entity callbacks. Run `RESCUE_FULL_TRACE=1 node tests/rescue-rom-trace-test.js` to compare all 1,764 layout records at seed 1 against the Unicorn reference. The comparison includes ordered draw bounds and incoming RNG states, ending RNG state, tile bytes, start, stairs and shopkeeper. The later conversion of flags into live enemies, items and traps is outside this comparison.
 
 Combat fixtures exercise the two accuracy checks around damage calculation, including the power, critical and variance draws. The reference cases use neutral stages and optional armor. Additional tests check draw counts for fixed damage, support and multi-hit moves. Special move effects, ability interactions and full turn sequences still need comparison.
+
+### Enemy setup and attack selection
+
+The B24E builder also writes `data/rescue-spawns.js`. The tables retain species, levels and cumulative thresholds, including entries with zero spawn probability. The game picks moves for each row after the Deoxys form draw and before terrain generation. The first four learned moves fill slots in order. Every later move consumes one draw with bound four and replaces that slot. Wild monsters share the resulting moves for that species and level on the floor. Each monster tracks PP independently, including repeated copies of a move.
+
+New floors store the `enemyRng` flag. Older saves retain the layout of their current floor and switch on the next floor. Reloading a new floor reconstructs the move cache from its seed while preserving the live RNG state.
+
+Run `node tests/rescue-enemy-test.js` to compare ordered draw bounds, incoming RNG states and final states with B24E Thumb execution under Unicorn.
+
+- `0x72AC8` matched all four slots across 839 tables with initial state 1 per table.
+- `0x6B6C4` and `0x6B7F8` matched 40 scans with synthetic spawn flags, successful allocation and no movement draws. The fixtures check the species, position and initial sleep result of each spawn.
+- `0x7BB94` matched 1,416 cases with one move, one adjacent opponent, full HP, neutral stats and wild Status Checker and PP Checker. There are also 120 cases with varying move slots and zero to two adjacent targets. The fixtures supply external actor, visibility and movement checks. They test selection through the action decision, before damage resolution.
+- The selector includes a regular attack in the initial lottery. Its weight depends on the number of enabled slots. The first cumulative weight greater than or equal to the ticket wins. Choosing an eligible move consumes a target draw even with a single direction. The selector can fall back to a regular attack if the move cannot target anyone.
+
+These checks isolate individual routines. Full-turn comparisons still need to cover multiple party positions at spawn, scripted encounters, item use, special statuses, blocked lines of sight and rooms with mixed terrain.
 
 ### Pokémon Square
 
@@ -149,7 +164,7 @@ Item 3 supplied 12 tactic records, including one unused slot, 53 targeting profi
 
 In a dungeon, use **START → Tactics** to choose a teammate, set a tactic or toggle moves. Walking and combat use leader, party and wild spawn order. Slow actors skip alternate rounds. Faster actors receive extra actions before the normal slot. Hunger and status timers advance at the end of a full round. The save tracks roaming enemies by original spawn tile, along with their current position, HP, PP and effects.
 
-The supplied decision flow describes the runtime without the full routines. The encounter menu still focuses on one adjacent foe. Other actors can move and participate. Room and line targeting use generated floor geometry. Tactic unlock levels, exact tie breaks, low-HP thresholds, special targeting flags, move weights, weather expiry and enemy respawn timing still need confirmation. The generator now supports water, walls, magma and chasms.
+The supplied decision flow describes the runtime without the full routines. The encounter menu still focuses on one adjacent foe. Other actors can move and participate. Room and line targeting use generated floor geometry. Tactic unlock levels, exact tie breaks, low-HP thresholds, special targeting flags, weather expiry and enemy respawn timing still need confirmation. The generator now supports water, walls, magma and chasms.
 
 For closer parity, please include short turn traces with starting positions, terrain, speeds, tactics, visible targets, available moves, PP, chosen action and final positions. Particularly useful cases include equal-distance targets, a speed change mid-round, darkness, a blocked shot, a decoy and a teammate delivering the final hit.
 

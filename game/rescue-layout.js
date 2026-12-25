@@ -133,9 +133,19 @@ window.RescueLayout=(()=>{
     return {entities,start:pos(0xe218),goal:pos(0xe21c),keeper,bytes:ram.slice(tiles&0x3ffff,(tiles&0x3ffff)+1792*24)};
   }
   // Decode the x/y fields, terrain, room numbers and independent spawn flags.
-  function floor(r,params,zone,depth,enemies,info){
+  function floor(r,params,zone,depth,enemies,info,enemyRng){
     // RunDungeon draws a form before loading every map, even outside Meteor Cave.
     const form=RescueRng.int(r,4);
+    const table=params.pokemon_spawn_idx;
+    if(enemyRng){
+      info.enemyMoves={};
+      info.initial={};
+      RescueMoves.preload(table,r).forEach((slots,i)=>{
+        const [id,level]=RescueSpawns.tables[table][i];
+        const name=RescueData.species[id]?.[0]??RescueLearnsets.species[id][0];
+        (info.enemyMoves[name]??={})[level]=slots;
+      });
+    }
     const raw=generate(r,params.layout_idx,zone,depth);
     if(!raw)return;
     const {start,keeper,bytes}=raw,tiles=[],rooms=[],carpet=[],house=[],flags=[];
@@ -163,41 +173,14 @@ window.RescueLayout=(()=>{
     if(keeper>=0)f.shop={keeper,carpet,room:f.rooms[keeper],goods:{}};
     if(house.length)f.house={tiles:house,count:0,room:f.rooms[house[0]]};
     const roll=n=>RescueRng.int(r,n);
-    // Monster and item scans each draw an origin and advance before visiting.
-    function scan(flag,visit){
-      const x=roll(56),y=roll(32);
-      for(let j=1;j<=32;j++)for(let i=1;i<=56;i++){
-        const k=(y+j)%32*56+(x+i)%56;
-        if(flags[k]&flag)visit(k);
-      }
-    }
-    const board={foes:[],allies:[]};
-    let slots=f.shop?1:0;
-    scan(8,k=>{
-      const ticket=roll(10000);
-      if(!enemies?.length||k===start||k===goal||k===keeper)return;
-      if(zone===21&&board.foes.length)return;
-      const [id,level]=zone===21&&form&&enemies[form-1]?enemies[form-1]:
-        Rescue.pickEnemy(enemies,Math.max(0,ticket-1)/10000);
-      const name=RescueData.species[id][0],size=RescueFriends.size(name);
-      if(slots+size>16)return;
-      slots+=size;
-      // InitEntityFromSpawnInfo sets a target before checking sleep.
-      const hero={x:start%56,y:Math.floor(start/56),name:"leader"};
-      const state={board,rng:r.rng,trace:r.trace};
-      RescueGuard.initialize(f,state,hero,k,false);
-      r.rng=state.rng;
-      roll(100);
-      f.spawns.push(k);f.levels[k]=level;f.objects[k]=name;
-      board.foes.push({k,name});
-    });
+    spawnWild(f,r,flags,enemies,zone,form);
     for(let k=0;k<1792;k++)if(flags[k]&4){
       const ticket=flags[k]&64?null:roll(10000);
       const id=ticket==null?7:RescueVerified.traps[params.trap_spawn_idx].findIndex(w=>w&&w>=ticket)+1;
       if(id)f.traps[k]=id;
       if(id===19)f.loot[k]=55;
     }
-    scan(2,k=>{
+    scan(r,flags,2,k=>{
       if(k===goal)return;
       const shop=f.shop&&carpet.includes(k);
       const table=shop?params.shop_item_idx:tiles[k]===0?params.buried_item_idx:
@@ -210,5 +193,42 @@ window.RescueLayout=(()=>{
     });
     return f;
   }
-  return {generate,floor,available:!!layouts};
+  // Monster and item scans each draw an origin and advance before visiting.
+  function scan(r,flags,flag,visit){
+    const roll=n=>RescueRng.int(r,n);
+    const x=roll(56),y=roll(32);
+    for(let j=1;j<=32;j++)for(let i=1;i<=56;i++){
+      const k=(y+j)%32*56+(x+i)%56;
+      if(flags[k]&flag)visit(k);
+    }
+  }
+  function spawnWild(f,r,flags,enemies,zone,form){
+    const {start,goal}=f,keeper=f.shop?.keeper,enemyRng=!!f.initial;
+    const table=f.params.pokemon_spawn_idx,roll=n=>RescueRng.int(r,n);
+    const board={foes:[],allies:[]};
+    let slots=f.shop?1:0;
+    scan(r,flags,8,k=>{
+      const ticket=roll(10000);
+      if(!enemies?.length||k===start||k===goal||k===keeper)return;
+      if(zone===21&&board.foes.length)return;
+      const entry=enemyRng&&RescueSpawns.tables[table].find(([,,limit])=>limit&&ticket<=limit);
+      if(entry&&!enemies.some(([id])=>id===entry[0]))return;
+      const [id,level]=zone===21&&form&&enemies[form-1]?enemies[form-1]:
+        entry||Rescue.pickEnemy(enemies,Math.max(0,ticket-1)/10000);
+      const name=RescueData.species[id][0],size=RescueFriends.size(name);
+      if(slots+size>16||enemyRng&&name==="Mew"&&board.foes.some(v=>v.name===name))return;
+      slots+=size;
+      // InitEntityFromSpawnInfo sets a target before checking sleep.
+      const hero={x:start%56,y:Math.floor(start/56),name:"leader"};
+      const state={board,rng:r.rng,trace:r.trace};
+      const motion=RescueGuard.initialize(f,state,hero,k,false);
+      r.rng=state.rng;
+      const asleep=roll(100)<RescueSpawns.sleep[id];
+      if(enemyRng)f.initial[k]={...motion,fx:asleep?{status:"Sleep",sleep:127}:{}};
+
+      f.spawns.push(k);f.levels[k]=level;f.objects[k]=name;
+      board.foes.push({k,name});
+    });
+  }
+  return {generate,floor,spawnWild,available:!!layouts};
 })();

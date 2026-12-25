@@ -28,8 +28,9 @@ assert.equal(E.rollItem(0,()=>0),0);
 assert.equal(E.rollItem(1,()=>0,true),55);
 assert.equal(E.rollItem(1,()=>4000,true),82);
 for(let i=0;i<30;i++){
+  // B24E floor 29, spawn table 231 preloaded before layout 508.
   const monster=R.generate(i,29,26);
-  assert.equal(!!monster.house,monster.layout!=="b24e"||![24,25,28,29].includes(i));
+  assert.equal(!!monster.house,monster.layout!=="b24e"||![0,1,2,3,6,7,10,11,20,21].includes(i));
   const f=R.generate(i,1,1);
   assert(!f.shop&&!f.house);
   const traps=Object.values(f.traps);

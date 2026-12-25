@@ -270,7 +270,7 @@ window.Rescue = (() => {
     }
     return pool.at(-1);
   }
-  function generate(seed,depth,zone=0,run={modern:true,mapparam:2,sharedRng:true,romLayout:RescueLayout.available},generator={}){
+  function generate(seed,depth,zone=0,run={modern:true,mapparam:2,sharedRng:true,enemyRng:true,romLayout:RescueLayout.available},generator={}){
     const [theme,pool,bosses=[],guest]=zones[zone].floors[depth-1];
     const enemies=zone===27&&!run.musicBox?pools[pool]?.filter(([id])=>species[id][0]!=="Mew"):pools[pool];
     const scripted=run.revisit&&[2,3,29,42].includes(zone);
@@ -291,7 +291,7 @@ window.Rescue = (() => {
     const params=[1,2].includes(run.mapparam)&&RescueFloor.params(zone,depth);
     const procedural=params&&zone!==21&&!params.fixed_room_id&&!guards.length;
     if(params&&shared&&run.romLayout&&RescueLayout.available){
-      const result=RescueLayout.floor(generator,params,zone,depth,enemies,{theme,guards,target});
+      const result=RescueLayout.floor(generator,params,zone,depth,enemies,{theme,guards,target},run.enemyRng);
       if(result)return result;
     }
     const cols=procedural?Math.min(5,Math.max(3,Math.ceil(Math.sqrt(params.room_density*1.6)))):3+rand(3);
@@ -472,6 +472,7 @@ window.Rescue = (() => {
     RescueFriends.load(s,raw);
     if(!arguments.length)RescueFriends.initialize(s);
     if(s.run){
+      if(r.enemyRng===true)s.run.enemyRng=true;
       if(r.romLayout===true)s.run.romLayout=true;
       if(r.sharedRng===true)s.run.sharedRng=true;
       if(Number.isInteger(r.floorOffset)&&r.floorOffset>0&&r.floorOffset<1000)s.run.floorOffset=r.floorOffset;
@@ -515,7 +516,7 @@ window.Rescue = (() => {
   }
   function begin(s,zone=0){
     if(s.run)endRun(s);
-    s.run={zone,modern:true,sharedRng:true,...(RescueLayout.available?{romLayout:true}:{}),mapparam:2,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,taken:[]};
+    s.run={zone,modern:true,sharedRng:true,...(RescueLayout.available?{romLayout:true,enemyRng:true}:{}),mapparam:2,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,taken:[]};
     delete s.movePP;
     restrictions(s);
     const [hp,,,pp]=leaderStats(s);
@@ -543,7 +544,7 @@ window.Rescue = (() => {
       return null;
     }
     for(const key of ["revealed","spent","basket","ambush","thief","openRoom"])delete r[key];
-    if(RescueLayout.available)r.romLayout=true;
+    if(RescueLayout.available)r.enemyRng=r.romLayout=true;
     r.modern=true;r.mapparam=2;delete r.guardTurn;delete r.guardChecked;delete r.rng;r.sharedRng=true;delete r.drops;
     r.taken=[];r.turns=0;delete r.board;delete r.phase;delete r.dug;
     delete r.weather;delete r.vision;delete r.allyFx;
@@ -645,10 +646,10 @@ window.Rescue = (() => {
     if(offset&&report)offset.report=report;
     if(kind==="Berry"&&itemCount(s)>=(rules(s.run.zone)?.items||20))
       return {type:"rescue",kind:"bagFull",offset};
-    const level=floor.levels[k],state=enemy&&r.board?.foes.find(v=>v.k===k);
+    const level=floor.levels[k],state=enemy&&(r.board?.foes.find(v=>v.k===k)??(floor.initial?.[k]&&{id:k,...floor.initial[k]}));
     if(enemy&&offset&&!state)offset.state={id:k};
     if(state){
-      r.board.foes=r.board.foes.filter(v=>v!==state);
+      if(r.board)r.board.foes=r.board.foes.filter(v=>v!==state);
       if(offset)offset.state=state;
     }
     delete floor.objects[k];delete floor.levels[k];r.taken.push(state?.id??k);

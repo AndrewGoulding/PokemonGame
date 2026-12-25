@@ -36,7 +36,7 @@ window.RescueCombat=(()=>{
     const fx={};
     if(ailments.includes(raw?.status)){
       fx.status=raw.status;
-      if(raw.sleep>0)fx.sleep=clamp(raw.sleep|0,1,99);
+      if(raw.sleep>0)fx.sleep=raw.sleep===127?127:clamp(raw.sleep|0,1,99);
     }
     for(const k of stages)if(raw?.[k])fx[k]=clamp(raw[k]|0,-6,6);
     for(const k of timers)if(raw?.[k]>0)fx[k]=clamp(raw[k]|0,1,99);
@@ -67,7 +67,7 @@ window.RescueCombat=(()=>{
   function cure(fx){delete fx.status;delete fx.sleep;delete fx.yawn;}
   function blocked(u,random=RescueRng.stream(u)){
     const f=u.fx,status=f.status;
-    if(f.sleep&&--f.sleep===0)cure(f);
+    if(f.sleep&&f.sleep!==127&&--f.sleep===0)cure(f);
     return !!(f.wrapped||f.paused||f.truant||["Sleep","Frozen","Cringing","Paralyzed","Infatuated","Terrified","Petrified"].includes(status)||
       status==="Confused"&&random()<0.25);
   }
@@ -343,6 +343,7 @@ window.RescueCombat=(()=>{
           continue;
         }
       }
+      if(b.fx.sleep===127)cure(b.fx);
       if(type==="Fire"&&has(b,"Flash Fire")){b.fx.flash=99;return out;}
       if(type==="Ground"&&has(b,"Levitate")||!regular&&has(b,"Wonder Guard")&&effectiveness(type,b.types)<=1)return out;
       if(type==="Water"&&has(b,"Water Absorb")||type==="Electric"&&has(b,"Volt Absorb")){

@@ -605,13 +605,12 @@ window.RescueScreen=(()=>{
     async function fight(foe,level,boss=false){
       const before=r.hp,exp=RescueProgress.encounter(s,foe,level);
       const [maxHP]=Rescue.leaderStats(s);
-      const leader=F.leader(s),enemy=M.wild(foe,level);
-      const enemyPP=Object.fromEntries(enemy.map(m=>[m,M.info.get(m).pp]));
+      const leader=F.leader(s),enemy=M.enemy(Rescue.floor,foe,level);
       const state=!boss&&offset?.state;
+      const enemyPP=M.enemyPP(Rescue.floor,foe,level,state?.pp);
       const opponent=C.unit(foe,level,undefined,C.restore(state?.fx));
       if(state?.hp>0){
         opponent.hp=Math.min(opponent.hp,state.hp);
-        for(const m of enemy)enemyPP[m]=Math.min(enemyPP[m],state.pp?.[m]??enemyPP[m]);
       }
       const ctx=offset&&p.location?.map===Rescue.woods&&Rescue.floor?
         RescueAI.scene(s,Rescue.floor,p.location,opponent,enemyPP,offset):undefined;

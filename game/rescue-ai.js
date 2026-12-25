@@ -103,6 +103,98 @@ window.RescueAI=(()=>{
     const pool=forward.length?forward:options;
     return pool[Math.floor(random()*pool.length)];
   }
+  // Status Checker runs after slot choice and before the direction lottery.
+  function canConsider(f,live,u,t,name,m){
+    if(t.fx.status==="Frozen"&&!m.frozenAI||C.statusMove(name,t.fx))return false;
+    switch(name){
+      case "Ingrain":return !u.fx.rooted&&u.hp*2<=u.max;
+      case "Swallow":return u.fx.stockpile&&u.hp<u.max;
+      case "Spit Up":return u.fx.stockpile;
+      case "Stockpile":return !(u.fx.stockpile>=3);
+      case "Rest":return u.hp*4<=u.max||u.fx.status;
+      case "Encore":return t.fx.last&&!t.fx.encore;
+      case "Torment":return t.fx.last&&!t.fx.disabled;
+      case "Sketch":case "Mimic":return t.fx.last;
+      case "Pain Split":case "Endeavor":return t.hp>u.hp;
+      case "Trick":return u.gear&&t.gear;
+      case "Knock Off":return t.gear;
+      case "Role Play":return u.abilities.some((a,i)=>a!==t.abilities[i])||u.abilities.length!==t.abilities.length;
+      case "Psych Up":return ["atk","def","spAtk","spDef","evasion","accuracy"].some(k=>(u.fx[k]||0)<(t.fx[k]||0));
+      case "Odor Sleuth":case "Foresight":return t.types.includes("Ghost")&&!t.fx.identified||t.fx.evasion>0;
+      case "Helping Hand":return live.some(v=>v!==u&&v.side===u.side&&RescueGuard.sees(f,u,v));
+      case "Haze":return ["atk","def","spAtk","spDef","accuracy","evasion"].some(k=>t.fx[k]<0);
+      case "Wish":return false;
+      case "Dive":return [0,49,32,33,54].includes(f.params?.tileset)||terrain(f,u.x,u.y)==="water";
+      case "Dig":return ![0,49,32,33,54].includes(f.params?.tileset)&&terrain(f,u.x,u.y)==="floor";
+      case "Yawn":return !t.fx.yawn&&t.fx.status!=="Sleep";
+      default:return true;
+    }
+  }
+  // Wild monsters have PP Checker and Status Checker. ChooseAIMove (0x7bb94)
+  // rolls over enabled slots before it knows whether the chosen move can reach.
+  function chooseEnemy(f,list,u,random){
+    const roll=n=>random.int?random.int(n):Math.floor(random()*n);
+    if(u.fx.status==="Confused"&&roll(100)<70)return;
+    const facing=u.facing??0,dir=t=>RescueGuard.direction(u,t);
+    const live=list.filter(t=>t.hp>0);
+    const adjacent=live.filter(t=>t!==u&&distance(u,t)===1).sort((a,b)=>dir(a)-dir(b));
+    const slots=Object.entries(u.pp).map(([key,pp])=>[key.split("#")[0],pp,key])
+      .filter(([name])=>!u.disabled?.includes(name)).slice(0,4);
+    const action=(target,move)=>({kind:"attack",target,move});
+    if(u.fx.charging){
+      const front=adjacent.find(t=>dir(t)===facing);
+      if(front)return action(front,u.fx.charging);
+      delete u.fx.charging;
+      return {kind:"wait"};
+    }
+    const struggle=Object.keys(u.pp).length>0&&!Object.values(u.pp).some(pp=>pp>0);
+    let name="Struggle",slot;
+    if(!struggle){
+      const options=slots.filter(([n,pp])=>pp>0&&moves.has(n)&&C.allowed(u.fx,n))
+        .map(([n,,key])=>{
+          const m=moves.get(n);
+          const weight=!u.fx.charge?m.weight:n==="Charge"?0:m.type==="Electric"?m.weight:1;
+          return [n,weight,key];
+        });
+      if(!u.fx.charge)options.push([null,[100,20,30,40,50][slots.length]]);
+      const total=options.reduce((sum,[,w])=>sum+w,0);
+      if(!total)return;
+      let ticket=roll(total);
+      // The cartridge uses cumulative >= ticket, including ticket zero.
+      for(const [n,w,key] of options)if(w&&(ticket-=w)<=0){name=n;slot=key;break;}
+    }
+    if(name){
+      const m=moves.get(name),flags=m.aiTarget,mode=flags&15,range=flags&240,condition=flags&0xf00;
+      const seen=new Set(),valid=[];
+      const near=range===0||range===16||range===32;
+      const candidates=range===112?[u]:near?adjacent:range===64?
+        live.filter(t=>t!==u&&distance(u,t)<=2).sort((a,b)=>dir(a)-dir(b)||distance(u,a)-distance(u,b)):live;
+      for(const t of candidates){
+        const d=[48,96,112].includes(range)||u===t?facing:dir(t);
+        if(seen.has(d))continue;
+        if(mode===0&&t.side===u.side&&!t.fx.decoy||mode===1&&t.side!==u.side||
+          mode===5&&u===t||mode===6&&(u===t||t.side!==u.side)||mode>6)continue;
+        if(range===48&&!RescueGuard.sees(f,u,t))continue;
+        if([0,64,80,128].includes(range)){
+          if((range===80||range===128)&&!RescueGuard.sees(f,u,t))continue;
+          if(!geometry(f,list,u,t,{...m,target:range===128?0:range},range===64))continue;
+        }
+        if(!canConsider(f,live,u,t,name,m))continue;
+        const low=t.hp*4<=t.max;
+        if(condition===256&&roll(100)>=m.aiChance||condition===512&&!low||
+          condition===768&&!t.fx.status||condition===1024&&t.fx.status!=="Sleep"||
+          condition===1280&&!low&&!t.fx.status)continue;
+        seen.add(d);valid.push(t);
+      }
+      // AIConsiderMove (0x7c452) draws even when there is one direction.
+      if(valid.length)return {...action(valid[roll(valid.length)],name),slot};
+      if(struggle)return;
+    }
+    const normal=adjacent.filter(t=>t.side!==u.side&&!["Frozen","Petrified"].includes(t.fx.status)&&
+      geometry(f,list,u,t,moves.get("attack")));
+    const target=normal.find(t=>dir(t)>=facing)||normal[0];
+    if(target)return action(target,null);
+  }
   function selectMove(f,list,u,v,random){
     if(u.fx.charging)return u.fx.charging;
     const possible=[];
@@ -130,7 +222,7 @@ window.RescueAI=(()=>{
     const fear=u.fx.status==="Terrified";
     if(u.fx.bound||u.fx.wrapped||u.fx.paused||u.fx.truant||(!fear&&u.fx.status!=="Confused"&&C.blocked(u,random)))return wait;
     const others=list.filter(v=>v!==u&&v.hp>0).sort((a,b)=>distance(u,a)-distance(u,b));
-    const visible=others.filter(v=>u.guard?RescueGuard.sees(f,u,v):sees(f,u,v));
+    const visible=others.filter(v=>u.side?RescueGuard.sees(f,u,v):sees(f,u,v));
     const foes=visible.filter(v=>v.side!==u.side);
     // Stable sorting preserves nearest-first order for tied priorities.
     if(u.skills.includes(9)){
@@ -150,6 +242,11 @@ window.RescueAI=(()=>{
     if(mode===10)return others.length?flee(others[0]):wait;
     if(fear||u.fx.status==="Confused"){
       const confused=!fear;
+      if(confused&&u.side){
+        const choice=chooseEnemy(f,list,u,random);
+        if(u.fx.sleep&&!--u.fx.sleep)C.cure(u.fx);
+        return choice||wait;
+      }
       if(u.fx.sleep&&!--u.fx.sleep)C.cure(u.fx);
       if(!confused&&enemy)return flee(enemy);
       if(confused){
@@ -168,14 +265,19 @@ window.RescueAI=(()=>{
       mode===4?others.find(t=>!t.side):leader;
     const hold=mode===9||mode===7&&low;
     if(follow&&!hold&&friend&&distance(u,friend)>1&&(u.skills.includes(21)||mode===4||mode===5))return toward(friend);
-    if(enemy&&(mode!==3||distance(u,enemy)===1)){
+    if(u.side){
+      const choice=chooseEnemy(f,list,u,random);
+      if(choice){
+        if(choice.target&&choice.target!==u)u.facing=RescueGuard.direction(u,choice.target);
+        return choice;
+      }
+    }else if(enemy&&(mode!==3||distance(u,enemy)===1)){
       const move=selectMove(f,list,u,enemy,random);
       if(move!==undefined){
-        if(u.guard)u.facing=RescueGuard.direction(u,enemy);
         return {kind:"attack",target:enemy,move};
       }
     }
-    if(u.guard)return step(RescueGuard.move(f,list,u,enemy,random));
+    if(u.guard||u.side&&f.initial)return step(RescueGuard.move(f,list,u,enemy,random));
     if(hold)return wait;
     if(enemy&&(u.side||mode===2||mode===1))return toward(enemy);
     if(follow){
@@ -228,21 +330,18 @@ window.RescueAI=(()=>{
     const origins=f.spawns.filter(k=>f.levels[k]).map(k=>[k,f.objects[k],f.levels[k]]);
     const used=new Set(),restored=[];
     for(const [id,name,lv] of origins){
-      const saved=r.board.foes.find(v=>v.id===id);
+      const saved=r.board.foes.find(v=>v.id===id)??f.initial?.[id];
       const k=saved?.k??id;
       if(used.has(k)||k===f.goal||(f.objects[k]&&!f.levels[k])||!passes({name},terrain(f,k%f.width,Math.floor(k/f.width)))){
         delete r.board;
         return;
       }
       used.add(k);
-      const foe=C.unit(name,lv),pp={};
-      for(const m of M.wild(name,lv)){
-        const max=M.info.get(m).pp;
-        pp[m]=Number.isInteger(saved?.pp?.[m])?Math.min(max,Math.max(0,saved.pp[m])):max;
-      }
+      const foe=C.unit(name,lv),pp=M.enemyPP(f,name,lv,saved?.pp);
       const hp=Number.isInteger(saved?.hp)?Math.max(1,Math.min(foe.max,saved.hp)):foe.max;
       const state={id,k,hp,pp,fx:C.restore(saved?.fx)};
-      for(const key of ["previous","door"])if(Number.isInteger(saved?.[key]))state[key]=saved[key];
+      for(const key of ["previous","door","facing"])if(Number.isInteger(saved?.[key]))state[key]=saved[key];
+      if(typeof saved?.pursuit==="string")state.pursuit=saved.pursuit;
       restored.push(state);
     }
     r.board.foes=restored;
@@ -274,7 +373,7 @@ window.RescueAI=(()=>{
       if(start&&passes(hero,terrain(f,start.x,start.y)))Object.assign(hero,start);
       const spot=distance(hero,here)?here:steps(f,list,hero)[0]||{x:hero.x+1,y:hero.y};
       hero.contact=index(f,here);
-      Object.assign(primary,{x:spot.x,y:spot.y,side:1,pp,skills:[],primary:true});
+      Object.assign(primary,{x:spot.x,y:spot.y,side:1,pp,skills:[],primary:true,facing:offset?.state?.facing??0});
       primary.emptyPP=m=>{if(Object.hasOwn(pp,m))pp[m]=0;};
       list.push(primary);
     }
@@ -297,19 +396,15 @@ window.RescueAI=(()=>{
     for(const id of f.spawns){
       if(primary&&offset?.state?.id===id){list.push(primary);continue;}
       if(r.taken.includes(id))continue;
-      const state=saved?.foes.find(v=>v.id===id),k=state?.k??id;
+      const state=saved?.foes.find(v=>v.id===id)??f.initial?.[id],k=state?.k??id;
       const name=f.objects[k],lv=f.levels[k];
       if(!lv||!name||!RescueGrowth[name])continue;
       const foe=C.unit(name,lv,undefined,C.restore(state?.fx));
       if(state?.hp>0)foe.hp=Math.min(foe.max,state.hp);
-      const pp={};
-      for(const m of M.wild(name,lv)){
-        const max=M.info.get(m).pp;
-        pp[m]=Number.isInteger(state?.pp?.[m])?Math.min(max,Math.max(0,state.pp[m])):max;
-      }
+      const pp=M.enemyPP(f,name,lv,state?.pp);
       Object.assign(foe,pos(f,k),{id,side:1,pp,skills:[],moveRandomly:state?.moveRandomly,previous:state?.previous,door:state?.door});
       if(Number.isInteger(state?.facing))foe.facing=state.facing&7;
-      if(typeof state?.pursuit==="string")foe.pursuit=state.pursuit;
+      if(typeof state?.pursuit==="string")foe.pursuit=state.pursuit==="leader"?hero.name:state.pursuit;
       foe.emptyPP=m=>{if(Object.hasOwn(pp,m))pp[m]=0;};
       list.push(foe);
     }
@@ -333,8 +428,8 @@ window.RescueAI=(()=>{
       }
       const spot={k:index(f,u)};
       if(u.trail)spot.trail=u.trail;
-      if(u.guard&&u.facing!=null)spot.facing=u.facing;
-      if(u.guard&&u.pursuit)spot.pursuit=u.pursuit;
+      if(u.side&&u.facing!=null)spot.facing=u.facing;
+      if(u.side&&u.pursuit)spot.pursuit=u.pursuit;
       if(u.previous!=null)spot.previous=u.previous;
       if(u.door!=null)spot.door=u.door;
       if(!u.side){allies.push({...spot,name:u.name});continue;}
@@ -400,7 +495,10 @@ window.RescueAI=(()=>{
       }
     }
     if(!repeat&&name&&pressure){
-      if(u.side)u.pp[name]=Math.max(0,u.pp[name]-1);
+      if(u.side){
+        const slot=u.activeSlot??name;
+        if(u.pp[slot]>0)u.pp[slot]--;
+      }
       else M.spendPP(s,u.name,name);
     }
   }
@@ -418,13 +516,17 @@ window.RescueAI=(()=>{
     const {move,target}=action;
     let chain=[move];
     if(move&&!u.fx.charging){
-      if(u.side)u.pp[move]--;
+      if(u.side){
+        u.activeSlot=action.slot??move;
+        if(u.pp[u.activeSlot]>0)u.pp[u.activeSlot]--;
+      }
       else chain=M.use(s,u.name,move,u.fx);
     }
     for(const m of chain){
       if(!target.hp||!u.hp)break;
       execute(ctx,u,target,m,chain.length>1?"linked":m?"move":"attack",random);
     }
+    delete u.activeSlot;
     if(!u.side)for(const m in u.pp)u.pp[m]=M.pp(s,u.name,m);
   }
   function cycle(ctx,act,random){
@@ -511,5 +613,5 @@ window.RescueAI=(()=>{
     }
     return report;
   }
-  return {tactics,moves,passes,schedule,geometry,targets,decide,layout,restore,install,scene,store,walk,battle};
+  return {tactics,moves,passes,schedule,geometry,targets,chooseEnemy,decide,layout,restore,install,scene,store,walk,battle};
 })();
