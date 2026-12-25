@@ -14,7 +14,7 @@ window.RaidTrainers = (() => {
     return "raid_brendan";
   }
   // The player and guests share the same bottom-aligned 240x112 field.
-  const left = 50, size = 76;
+  const size = 86, left = (240 - size) / 2;
   const origin = (x,y) => [(left+x*size/64)/2.4, (112-size+y*size/64)/1.12];
   function layout(field) {
     field.style.setProperty("--raid-trainer-left", left/2.4+"%");

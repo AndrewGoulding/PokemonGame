@@ -11,6 +11,12 @@ const T = require("./lib"), assert = require("node:assert/strict");
     await s.eval(async () => {
       const trainers=["Red","Leaf","Lorelei","Brock","Misty","Lt. Surge","Erika","Koga",
         "Sabrina","Blaine","Bruno","Agatha","Lance","Blue","Giovanni","Lass","Youngster","Hiker"];
+      const field=document.createElement("div");
+      RaidTrainers.layout(field);
+      const left=parseFloat(field.style.getPropertyValue("--raid-trainer-left"));
+      const width=parseFloat(field.style.getPropertyValue("--raid-trainer-width"));
+      if(Math.abs(left+width/2-50)>0.01||width*2.4<=76)throw Error("Raid trainer placement");
+      const height=width*240/112;
       const urls=new Set();
       for(const trainer of trainers){
         const img=new Image();
@@ -30,7 +36,7 @@ const T = require("./lib"), assert = require("node:assert/strict");
         const ctx=canvas.getContext("2d");
         ctx.drawImage(img,0,0);
         const [x,y]=pose.origin;
-        const hand=ctx.getImageData(Math.round((x*2.4-50)*64/76)-3,pose.release*64+Math.round((y*1.12-36)*64/76)-3,7,7);
+        const hand=ctx.getImageData(Math.round((x-left)*64/width)-3,pose.release*64+Math.round((y-100+height)*64/height)-3,7,7);
         if(!hand.data.some((v,i)=>i%4===3 && v)) throw Error("Missing throwing hand for "+trainer);
         for(let f=0;f<5;f++){
           const frame=ctx.getImageData(0,f*64,64,64).data;

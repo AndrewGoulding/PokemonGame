@@ -377,6 +377,10 @@ body {
 
 /* Keep the raid trainers aligned with their throw origins. */
 .field.raid .trainer-back { left: var(--raid-trainer-left); width: var(--raid-trainer-width); }
+/* Move the near platform from x64 to x120 for the trainer introduction.
+   Slide it back beneath the Pokémon as the trainer exits. */
+.field.raid:has(.trainer-back:not(.hidden):not(.leaving)) .terrain.player { transform: translateX(23.3333%); }
+.field.raid:has(.trainer-back.leaving:not(.hidden)) .terrain.player { transition: transform 0.35s ease-in; }
 .field.raid .sprite.foe { scale: var(--raid-scale, 1.5); }
 .field.raid .sprite.foe.dynamax { scale: var(--raid-dmax-scale, 1.8); }
 /* The Substitute doll (pokeemerald-expansion's, assets/battle-anims/): in place
