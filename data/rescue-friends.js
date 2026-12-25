@@ -2956,8 +2956,8 @@ window.RescueFriends=(()=>{
     const r=s.run;
     if(!r?.pending?.includes(key)||key===leader(s))return false;
     r.pending=r.pending.filter(n=>n!==key);
-    for(const data of [r.levels,r.exp,r.moves,r.links,r.movePP,r.skills,r.iq,r.recruitHP])if(data)delete data[key];
-    if(!r.pending.length)for(const field of ["pending","levels","exp","moves","links","movePP","skills","iq","recruitHP"])delete r[field];
+    for(const data of [r.levels,r.exp,r.moves,r.links,r.movePP,r.skills,r.iq,r.allyFx,r.recruitHP])if(data)delete data[key];
+    if(!r.pending.length)for(const field of ["pending","levels","exp","moves","links","movePP","skills","iq","allyFx","recruitHP"])delete r[field];
     if(s.bowHolder===key)delete s.bowHolder;
     return true;
   }
@@ -2972,7 +2972,7 @@ window.RescueFriends=(()=>{
       RescueMoves.restore(s,r,n,r.levels[n]);
       if(checkpoint)(r.secured??=[]).push(n);
     }
-    for(const key of ["pending","levels","exp","moves","links","movePP","skills","iq","recruitHP"])delete r[key];
+    for(const key of ["pending","levels","exp","moves","links","movePP","skills","iq","allyFx","recruitHP"])delete r[key];
   }
   function initialize(s){
     s.starterLevel=5;

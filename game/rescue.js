@@ -370,12 +370,13 @@ window.Rescue = (() => {
     const boss=floor.guards.length>0;
     return {...d,boss,rescues:boss?0:Math.max(0,d.rescues),orbs:!boss,warpSeeds:!boss};
   }
-  const supplies=["escapeOrbs","reviverSeeds","berries","joySeeds","linkBoxes","usedTMs"];
+  const supplies=["escapeOrbs","reviverSeeds","berries","joySeeds","linkBoxes","usedTMs",...RescueCombat.stock.map(RescueCombat.key)];
   function itemCount(s){
     return s.tms.length+supplies.reduce((count,key)=>count+s[key],0)+Number(!!s.hasBow&&!s.run?.stash?.bow);
   }
   function restrictions(s,raw){
     const r=s.run,d=rules(r.zone);
+    RescueCombat.restoreRun(r,raw);
     r.turns=Math.max(0,raw?.turns|0);
     if(!d)return;
     r.partyLimit=rules(entrance(r.zone)).party;
@@ -424,6 +425,7 @@ window.Rescue = (() => {
   function spendTurn(s){
     const d=rules(s.run.zone);
     s.run.turns++;
+    RescueCombat.turn(s);
     return !!d&&s.run.turns>=d.turns;
   }
   function load(raw={squareVersion:1}){
@@ -435,6 +437,7 @@ window.Rescue = (() => {
     for(const key of ["money","bank",...supplies,"stored","rescues","training","link"])s[key]=count(raw?.[key]);
     s.cleared=Array.isArray(raw?.cleared)?[...new Set(raw.cleared.filter(id=>entrances.includes(id)))]:[];
     RescueStory.load(s,raw);
+    if(RescueCombat.gearIDs.includes(raw?.gear))s.gear=raw.gear;
 
     const r=raw?.run,zone=r?.zone??0;
     if(r&&Number.isInteger(r.seed)&&Number.isInteger(zone)&&Number.isInteger(r.depth)&&zones[zone]?.floors[r.depth-1]&&count(r.hp)>0)
@@ -488,6 +491,8 @@ window.Rescue = (() => {
       return null;
     }
     r.taken=[];r.turns=0;
+    delete r.weather;delete r.vision;delete r.allyFx;
+    r.fx=r.fx.status?{status:r.fx.status,...(r.fx.sleep?{sleep:r.fx.sleep}:{})}:{};
     if(r.zone===27)r.musicBox=s.story.includes("Music Box")&&!r.recruitedLegends?.includes("Mew");
     return install(r);
   }
@@ -530,6 +535,7 @@ window.Rescue = (() => {
       if(s.reviverSeeds){
         s.reviverSeeds--;
         remaining=RescueProgress.stats(key,RescueFriends.level(s,key)).hp;
+        if(leader){RescueCombat.cure(r.fx);r.belly=r.maxBelly;}
         result="revived";
       }else if(!leader){
         RescueFriends.dismiss(s,key);
@@ -540,31 +546,9 @@ window.Rescue = (() => {
     else r.recruitHP[key]=remaining;
     return result;
   }
-  // Legacy boolean attacks are retained for older callers and one-use links.
-  function strike(s,name,hp,special,level=1,regular=false,counter){
-    const r=s.run;
-    const chain=Array.isArray(special)?special:null;
-    const atk=leaderStats(s)[1];
-    const support=s.team?.some(n=>RescueFriends.party(s).includes(n))?2:0;
-    let remaining=hp;
-    if(chain){
-      for(const m of chain)remaining-=RescueMoves.info.get(m).power+atk+support;
-    }else{
-      const power=regular?1:special&&r.pp>0?8:7;
-      if(power===8)r.pp--;
-      remaining-=power+atk+support;
-    }
-    if(s.link&&!regular){remaining-=8+atk;s.link=0;}
-    const damage=remaining>0?Math.max(1,Math.min(6,stats[name][1])+Math.floor(level/25)-s.training):0;
-    if(damage){
-      const target=counter?.target||RescueFriends.leader(s);
-      const result=takeDamage(s,target,damage);
-      if(counter)Object.assign(counter,{target,result,damage});
-    }
-    return Math.max(0,remaining);
-  }
   function step(p,origin){
     if(spendTurn(p.realms.rescue))return {type:"rescue",kind:"timeout"};
+    if(!p.realms.rescue.run.hp)return {type:"rescue",kind:"exhausted"};
     const k=p.location.y*width+p.location.x;
     const offset=origin&&{dx:p.location.x-origin.x,dy:p.location.y-origin.y};
     if(k===floor.goal){
@@ -582,5 +566,5 @@ window.Rescue = (() => {
     else if(kind==="Money")s.money+=25;
     return {type:"rescue",kind,level:floor.levels[k],offset};
   }
-  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,escape,takeDamage,itemCount,spendTurn,rules,floorRules,install,load,resume,step,strike,get floor(){return floor;}};
+  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,escape,takeDamage,itemCount,spendTurn,rules,floorRules,install,load,resume,step,get floor(){return floor;}};
 })();

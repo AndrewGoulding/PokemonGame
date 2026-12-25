@@ -1,6 +1,6 @@
 window.RescueScreen=(()=>{
   "use strict";
-  const {town,camp,woods,stalls}=Rescue;
+  const {town,camp,woods,stalls}=Rescue,C=RescueCombat;
   const owns=map=>Rescue.places.includes(map)||map===camp||map===woods;
   const forest=new Image();
   forest.src="assets/world/rescue/forest.png";
@@ -287,7 +287,7 @@ window.RescueScreen=(()=>{
     g.save();
     g.fillStyle="#141c32dc";g.fillRect(2,2,160,15);g.fillRect(179,2,60,36);
     g.fillStyle="#fff2b3";g.font="bold 9px monospace";g.textBaseline="top";g.textAlign="left";
-    g.fillText(Rescue.label(r)+"  HP "+r.hp+"/"+Rescue.leaderStats(s)[0]+"   "+s.money+"P   Oran "+s.berries,6,5);
+    g.fillText(Rescue.label(r)+"  HP "+r.hp+"/"+Rescue.leaderStats(s)[0]+"  Belly "+r.belly,6,5);
     const limit=Rescue.rules(r.zone)?.turns;
     if(limit&&limit-r.turns<=100){
       g.fillStyle="#141c32dc";g.fillRect(2,17,100,14);
@@ -298,6 +298,13 @@ window.RescueScreen=(()=>{
       g.fillStyle=k===f.goal?"#ffde47":"#93bfbd";
       g.fillRect(181+k%56,4+Math.floor(k/56),1,1);
     });
+    const vision=C.gear(s)===17?3:r.vision;
+    if(vision)for(const [k,kind] of Object.entries(f.objects)){
+      const item=kind==="Money"||kind==="Berry";
+      if(!(vision&(item?1:2)))continue;
+      g.fillStyle=item?"#55f7ff":"#ff763b";
+      g.fillRect(181+k%56,4+Math.floor(k/56),2,2);
+    }
     g.fillStyle="#ffdc4a";g.fillRect(180+f.goal%56,3+Math.floor(f.goal/56),3,3);
     g.fillStyle="#fd5281";g.fillRect(180+p.location.x,3+p.location.y,3,3);
     g.restore();
@@ -527,9 +534,9 @@ window.RescueScreen=(()=>{
       const [maxHP]=Rescue.leaderStats(s);
       const leader=F.leader(s),enemy=M.wild(foe,level);
       const enemyPP=Object.fromEntries(enemy.map(m=>[m,M.info.get(m).pp]));
-      // The compact encounter model uses a single adjacent target.
-      let hp=Math.min(RescueGrowth[foe]?RescueProgress.stats(foe,level).hp:Rescue.stats[foe][0],(boss?24:12)+Math.floor(level/4));
-      while(hp>0&&r.hp>0){
+      const opponent=C.unit(foe,level);
+      let indirect=false,last="";
+      while(opponent.hp>0&&r.hp>0){
         const attacks=M.known(s,leader).filter(m=>M.pp(s,leader,m)>0&&!M.links(s,leader).some(g=>g.slice(1).includes(m)));
         const moves=attacks.map(m=>{
           const chain=M.links(s,leader).find(g=>g[0]===m);
@@ -537,25 +544,29 @@ window.RescueScreen=(()=>{
         });
         moves.push("Regular attack");
         if(s.berries&&r.hp<maxHP)moves.push("Oran Berry");
-        const move=await choose(foe+" Lv."+level+" HP "+hp+"\nYour HP "+r.hp+"/"+maxHP,0,0,moves);
+        const supplies=[...C.foodIDs,...C.projectiles].filter(i=>s[C.key(i)]);
+        if(supplies.length)moves.push("Items");
+        const move=await choose(foe+" Lv."+level+" HP "+opponent.hp+" "+(opponent.fx.status||"")+"\nHP "+r.hp+"/"+maxHP+" "+(r.fx.status||last),0,0,moves);
         if(move<0)continue;
+        let item;
+        if(moves[move]==="Items"){
+          item=await pick("Choose an item.",supplies,i=>(C.projectiles.includes(i)?"Throw ":"")+C.items[i].name+" x"+s[C.key(i)]);
+          if(!item)continue;
+        }
         if(Rescue.spendTurn(s)){await timeout();return false;}
-        if(moves[move]==="Oran Berry"){
-          s.berries--;r.hp=Math.min(maxHP,r.hp+10);
-          continue;
+        if(!r.hp)break;
+        if(moves[move]==="Oran Berry"){C.eat(s,55);continue;}
+        if(item){
+          if(C.projectiles.includes(item)){
+            if(!C.throwItem(s,item,opponent,offset?.dx??1,offset?.dy??0))await say("No clear shot.");
+            if(!opponent.hp){indirect=true;break;}
+          }else C.eat(s,item);
         }
-        const regular=moves[move]==="Regular attack",previous=hp;
-        const chain=regular?[]:M.use(s,leader,attacks[move]);
-        const kind=regular?"attack":s.link||chain.length>1?"linked":"move";
-        // Short battles rotate counterattacks between the leader and new allies.
-        const targets=[F.leader(s),...(r.pending||[])];
-        const counter={target:targets[(r.counterIndex||0)%targets.length]};
-        hp=Rescue.strike(s,foe,hp,regular?false:chain,level,regular,counter);
-        if(counter.damage){
-          const reply=enemy.find(m=>enemyPP[m]>0);
-          if(reply)enemyPP[reply]--;
-        }
-        if(counter.damage&&targets.length>1)r.counterIndex=(r.counterIndex||0)+1;
+        const skip=item||C.blocked({fx:r.fx});
+        const chain=skip?null:moves[move]==="Regular attack"?[]:M.use(s,leader,attacks[move]);
+        const counter=C.round(s,opponent,chain,enemyPP,exp);
+        last=counter.notes.join(" ");
+        indirect=!!counter.indirect;
         if(counter.result==="revived")await say(counter.target+" was revived by a Reviver Seed!");
         if(counter.result==="lost"){
           window.Overworld?.follower.refresh();
@@ -563,7 +574,6 @@ window.RescueScreen=(()=>{
         }else if(counter.damage&&counter.target!==F.leader(s)&&!counter.result){
           await say(counter.target+" took "+counter.damage+" damage. HP left: "+r.recruitHP[counter.target]);
         }
-        exp.record({kind,damage:previous-hp});
       }
       if(!r.hp){
         s.money=Math.floor(s.money/2);
@@ -572,8 +582,10 @@ window.RescueScreen=(()=>{
         return false;
       }
       s.money+=10;
+      const prompts=[];
+      const {xp,promoted}=exp.finish(indirect?"environment":"party",prompts);
       // Encounters start when stepping into the adjacent enemy's cell.
-      const hit={boss,attacker:F.leader(s),...offset};
+      const hit={boss,status:indirect,attacker:F.leader(s),...offset};
       if(F.offer(s,foe,hit)&&await confirm(foe+" wants to join your rescue team. Accept?")){
         const key=F.accept(s,foe,level,enemy);
         if(key)(r.movePP??={})[key]=enemyPP;
@@ -585,8 +597,6 @@ window.RescueScreen=(()=>{
         if(wish===0){s.money+=10000;await say("Jirachi granted you 10,000 Poké!");}
         if(wish===1){s.joySeeds+=3;await say("Jirachi granted you three Joy Seeds!");}
       }
-      const prompts=[];
-      const {xp,promoted}=exp.finish("party",prompts);
       const messages=promoted.map(member=>member+" Lv. "+F.level(s,member)+": "+line(member,"dungeon_level_up"));
       await say(["Defeated "+foe+"! +"+xp+" EXP, +10 Poké.\nHP "+before+" to "+r.hp+".",...messages]);
       await lessons(prompts);
@@ -707,12 +717,22 @@ window.RescueScreen=(()=>{
         if(!s.cleared.includes(0))await say(["Follow the yellow mark to the stairs. You're the pink dot.","Step onto berries to collect them. Use START to heal or leave."]);
         return depart(0);
       case "Kecleon":{
-        const items=[["Oran Berry",25,"berries"],["Joy Seed",RescueBattle.joySeedPrice,"joySeeds"],
+        const items=[["Oran Berry",C.items[55].price,"berries"],["Joy Seed",RescueBattle.joySeedPrice,"joySeeds"],
           ["Escape Orb",RescueBattle.escapePrice,"escapeOrbs"],["Reviver Seed",RescueBattle.reviverPrice,"reviverSeeds"],
-          ["Link Box",RescueLearnsets.boxPrice,"linkBoxes"],["TMs",0,"tms"]];
+          ["Link Box",RescueLearnsets.boxPrice,"linkBoxes"],["TMs",0,"tms"],["More items",0,"catalog"]];
         const item=items[await choose("Kecleon: What would you like? "+s.money+"P",0,0,items.map(([label,price])=>!price?label:label+"  "+price+"P"))];
         if(!item)return;
         const [label,price,key]=item;
+        if(key==="catalog"){
+          const id=await pick("Choose supplies.",C.stock,i=>C.items[i].name+" "+C.items[i].price+"P");
+          if(!id)return;
+          const product=C.items[id];
+          if(s.money<product.price)return say("You need more Poké.");
+          if(await confirm("Buy "+product.name+" for "+product.price+"P?")){
+            s.money-=product.price;s[C.key(id)]++;
+          }
+          return;
+        }
         if(key==="tms"){
           const tm=await pick("Choose a TM.",M.machines.filter(m=>!m.hm),m=>m.name+" "+m.price+"P");
           if(!tm)return;
@@ -752,10 +772,33 @@ window.RescueScreen=(()=>{
         if(d.boss)lines.push("Boss floor. Wonder Orbs and Warp Seeds cannot be used.");
         return say(lines);
       }
+      case "exhausted":
+        s.money=Math.floor(s.money/2);
+        await say("You fainted and lost half your carried Poké.");
+        return leave();
       case "timeout":return timeout();
       case "bagFull":return say("Your bag is full.");
       case "illusion":return say("Defeat the Deoxys illusion before taking the stairs!");
       case "bag":
+        if(C.stock.some(i=>s[C.key(i)])){
+          const available=C.stock.filter(i=>s[C.key(i)]);
+          const id=await pick(r?"Belly "+r.belly+"/"+r.maxBelly:"Rescue Bag",[0,...available],
+            i=>i?(C.gear(s)===i?"* ":"")+C.items[i].name+" x"+s[C.key(i)]:"Other supplies");
+          if(id===undefined)return;
+          if(id){
+            if(C.projectiles.includes(id))return say("Select Items during a battle to throw "+C.items[id].name+".");
+            if(C.gearIDs.includes(id)){
+              C.equip(s,id);
+              return say(C.items[id].name+(C.gear(s)===id?" equipped.":" removed."));
+            }
+            if(C.orbIDs.includes(id))return say(C.orb(s,id)?"Used "+C.items[id].name+".":"Orbs can only be used on non-boss dungeon floors.");
+            const gummi=id>=86&&id<=102;
+            const member=gummi?await pick("Give to whom?",F.party(s)):F.leader(s);
+            if(!member)return;
+            if(!C.eat(s,id,member))return say("Use this in a dungeon.");
+            return say(member+" used "+C.items[id].name+"."+(gummi?" IQ "+s.iq[member]:" Belly "+r.belly));
+          }
+        }
         if((r&&s.linkBoxes)||s.tms.length||M.machines.some(m=>m.hm&&M.owned(s,m))){
           const options=["Supplies","TM / HM","Check moves"];
           if(r&&s.linkBoxes)options.push("Link Box");
@@ -801,6 +844,7 @@ window.RescueScreen=(()=>{
             if(!await confirm("Use a Joy Seed on "+member+"?"))return;
             const prompts=[];
             if(RescueProgress.joySeed(s,member,prompts)){
+              if(r)r.belly=Math.min(r.maxBelly,r.belly+5);
               await say(member+" reached level "+F.level(s,member)+"!");
               await lessons(prompts);
             }
@@ -813,14 +857,14 @@ window.RescueScreen=(()=>{
           if(action<0)return;
           if(action===1){
             if(s.bowHolder===F.leader(s))delete s.bowHolder;
-            else s.bowHolder=F.leader(s);
+            else {delete s.gear;s.bowHolder=F.leader(s);}
             return;
           }
         }
         if(!r)return say([F.leader(s)+" Lv. "+F.level(s)+" • "+s.rescues+" rescues",RescueProgress.summary(s,F.leader(s)),"Poké: "+s.money+"   Oran Berries: "+s.berries]);
         if(!s.berries||r.hp===maxHP)return say("HP "+r.hp+"/"+maxHP+". Oran Berries: "+s.berries+".");
-        if(await confirm("Eat an Oran Berry to restore 10 HP?")){
-          s.berries--;r.hp=Math.min(maxHP,r.hp+10);return say("HP restored to "+r.hp+"/"+maxHP+".");
+        if(await confirm("Eat an Oran Berry to restore HP?")){
+          C.eat(s,55);return say("HP restored to "+r.hp+"/"+maxHP+".");
         }
         return;
       case "Money":return say("Picked up 25 Poké!");

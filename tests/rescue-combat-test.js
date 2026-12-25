@@ -1,0 +1,86 @@
+"use strict";
+const assert=require("node:assert/strict");
+require("./browser/lib").loadHeadless();
+const C=RescueCombat,R=Rescue,D=RescueCombatData;
+const reload=s=>R.load(JSON.parse(JSON.stringify(s)));
+const roll=()=>0.5;
+assert.equal(D.items.length,240);
+assert.equal(D.abilities.length,77);
+assert.equal(D.statuses.length,80);
+assert.equal(D.items[55].price,50);
+assert.equal(D.moves.length,RescueLearnsets.moves.length);
+assert.equal(C.effectiveness("Normal",["Ghost"]),0.5);
+assert.equal(C.effectiveness("Ghost",["Steel"]),0.9);
+assert.equal(C.effectiveness("Water",["Rock","Ground"]),2.25);
+assert.equal(C.effectiveness("Fire",["Water","Dragon"]),0.81);
+{
+  const a=C.unit("Charmander",20),b=C.unit("Bulbasaur",20);
+  const fire={type:"Fire",power:10},normal={type:"Normal",power:10};
+  const calc=(m,critical=false,w)=>C.damage(a,b,m,critical,w,1);
+  const base=calc(fire),physical=calc(normal);
+  assert(calc(fire,true)>base&&calc(fire,false,"rain")<base&&calc(fire,false,"sun")>base);
+  a.fx.status="Burned";
+  assert(calc(normal)<physical);
+  assert.equal(calc(fire),base);
+  b.fx.screen=5;
+  assert.equal(calc(fire),Math.floor(base/2));
+  delete b.fx.screen;
+  b.abilities=["Thick Fat"];
+  assert.equal(calc(fire),Math.floor(base/2));
+  assert(C.hit(a,b,"Tackle",{},()=>0.999).missed);
+  assert(!C.hit(a,b,"Swift",{},()=>0.999).missed);
+  assert(!C.hit(a,b,null,{},()=>0).critical);
+  const before=b.hp;
+  assert(C.hit(a,b,"Growl",{},roll).affected);
+  assert.equal(b.hp,before);assert.equal(b.fx.atk,-1);
+  assert(C.hit(a,b,"Thunder Wave",{},roll).affected);
+  assert.equal(b.fx.status,"Paralyzed");
+  assert(!C.inflict(C.unit("Charmander",5),"Burned"));
+  const absorb=C.unit("Vaporeon",10,2);
+  assert.equal(C.hit(a,absorb,"Water Gun",{},roll).damage,0);
+  assert(absorb.hp>2);
+}
+function start(){
+  const s=R.load();
+  R.begin(s,1);
+  return s;
+}
+function turns(s,n){while(n--)R.spendTurn(s);}
+{
+  let s=start();s.run.hp=15;
+  turns(s,5);assert.equal(s.run.hp,15);
+  s=reload(s);turns(s,1);assert.equal(s.run.hp,16);
+  turns(s,4);assert.equal(s.run.belly,99);
+  s.run.fx.status="Poisoned";
+  turns(s,2);assert(s.run.hp<16);
+  s.item66=1;assert(C.eat(s,66));assert(!s.run.fx.status);
+  s.run.belly=0;s.run.hp=10;turns(s,6);assert.equal(s.run.hp,4);
+  s.reviverSeeds=1;turns(s,4);
+  assert.equal(s.reviverSeeds,0);assert.equal(s.run.hp,R.leaderStats(s)[0]);
+  assert.equal(s.run.belly,100);
+  s.run.hp=1;s.run.belly=0;
+  assert.equal(R.step({realms:{rescue:s}}).kind,"exhausted");
+}
+{
+  let s=start();
+  s.item31=1;assert(C.equip(s,31));turns(s,19);
+  assert.equal(s.run.belly,100);turns(s,1);assert.equal(s.run.belly,99);
+  s.item23=1;C.equip(s,23);turns(s,20);assert.equal(s.run.belly,99);
+  s.run.belly=10;s.item82=1;assert(C.eat(s,82));assert.equal(s.run.belly,60);
+  s.item89=1;s.item86=1;
+  C.eat(s,89);const match=s.iq.Bulbasaur;C.eat(s,86);
+  assert(match>s.iq.Bulbasaur-match);
+  s.item135=1;s.item201=1;assert(C.orb(s,135));assert(C.orb(s,201));
+  s=reload(s);assert.equal(s.run.weather,"sun");assert.equal(s.run.vision,1);
+  R.advance(s);assert(!s.run.weather&&!s.run.vision);
+  s.item1=1;s.item7=1;
+  const b=C.unit("Rattata",8);
+  assert(!C.throwItem(s,1,b,11,0)&&!C.throwItem(s,1,b,2,1)&&!C.throwItem(s,1,b,5,0,true));
+  assert(C.throwItem(s,1,b,10,0));assert.equal(s.item1,0);
+  assert(C.throwItem(s,7,b,2,1,true));
+  R.endRun(s);s.item202=1;R.begin(s,2);s.run.depth=9;R.install(s.run);
+  assert(!C.orb(s,202));assert.equal(s.item202,1);
+  R.endRun(s);R.begin(s,62);assert.equal(s.item23,0);
+  s=reload(s);R.endRun(s);assert.equal(s.item23,1);
+}
+console.log("Combat modifiers, abilities, status, hunger, revival, gear, throws and orbs passed.");

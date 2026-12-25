@@ -100,6 +100,7 @@ for(const [i,t] of D.stars.entries()){
   assert.equal(shop.money,50000-tm.price-25);
   assert.deepEqual(reload(shop).tms,[tm.id]);
   assert.deepEqual(M.links(reload(shop),hero),[["Tackle","Growl"]]);
+  shop.levels.Bulbasaur=10;
   R.begin(shop,1);
   const original=Math.random;
   try{

@@ -4,7 +4,9 @@ require("./browser/lib").loadHeadless();
 global.Image=class {};
 require("../ui/rescue");
 // Always win eligible recruitment rolls during the story walkthrough.
-Math.random=()=>0;
+const offer=RescueFriends.offer;
+RescueFriends.offer=(s,n,hit)=>offer(s,n,hit,0);
+Math.random=()=>0.5;
 const story=RescueStory,p=Player.create("RED"),s=p.realms.rescue;
 Object.assign(s,{hero:"Chikorita",partner:"Charmander",training:2,berries:500,money:300000});
 p.realms.area="hub";
@@ -44,6 +46,9 @@ async function jobs(count,reward="500 Poké"){
 }
 async function clear(id){
   open(id);
+  // The gate walkthrough skips all random encounters and their EXP.
+  s.levels.Chikorita=id<=4?20:id<=17&&!s.cleared.includes(17)?50:90;
+  s.moves.Chikorita=["Tackle","Razor Leaf"];
   p.location=Rescue.begin(s,id);
   while(s.run)await act("goal");
   assert(s.cleared.includes(id),Rescue.zones[id].name);

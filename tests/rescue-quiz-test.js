@@ -34,7 +34,10 @@ for(const name of names){
   const [hp,attack,move]=stats(s);
   assert.equal(s.run.hp,hp);
   assert(move);
-  assert.equal(Rescue.strike(s,"Exeggcute",12,false),12-7-attack);
+  const starter=RescueCombat.unit(name,1);
+  assert.equal(starter.atk,attack);
+  const target=RescueCombat.unit("Exeggcute",1);
+  assert(RescueCombat.hit(starter,target,null,{},()=>0.5).damage>=1);
   assert.deepEqual(Rescue.load(s),s);
 }
 // Drive the choices without drawing the browser menu.

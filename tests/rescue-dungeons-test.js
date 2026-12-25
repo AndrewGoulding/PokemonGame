@@ -68,6 +68,9 @@ console.log("All 66 routes and 1491 floors passed reachability, spawn, level, re
 const p=Player.create("RED");
 p.realms.area="hub";
 const state=p.realms.rescue;
+// This save jumps straight to a postgame boss without training on the way.
+state.levels.Bulbasaur=80;
+state.moves.Bulbasaur=["Tackle","Vine Whip"];
 Rescue.begin(state,23);
 state.run.depth=99;
 p.location=Rescue.install(state.run);
