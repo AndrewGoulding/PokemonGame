@@ -33,18 +33,18 @@ window.RescueAI=(()=>{
     return sameRoom(f,u,v)||distance(u,v)<=(f.dark?1:2);
   }
   // Actors are supplied in leader, party slot, then enemy creation order.
-  function cadence(actors,turn){
-    return actors.map(u=>{
-      const speed=(u.guard?1:0)+(u.fx.speed||0);
-      return speed<0?(turn%2?0:1):Math.min(4,1+speed);
-    });
-  }
+  // B24E 080F6860. Each bit marks an actor's eligible fractional
+  // turn. There are six normal turns per 24-phase cycle.
+  const phases=[0x808080,0x888888,0xaaaaaa,0xeeeeee,0xffffff];
   function schedule(actors,turn,phase=4){
-    const counts=cadence(actors,turn);
     const order=[];
-    for(let slot=phase;slot>=1;slot--)actors.forEach((u,i)=>{
-      if(counts[i]>=slot)order.push({actor:u,slot});
-    });
+    for(let slot=phase;slot>=1;slot--){
+      const bit=1<<((turn%6)*4+4-slot);
+      for(const actor of actors){
+        const stage=Math.max(0,Math.min(4,1+Number(!!actor.guard)+(actor.fx.speed||0)));
+        if(phases[stage]&bit)order.push({actor,slot});
+      }
+    }
     return order;
   }
   function geometry(f,actors,u,v,m,pierce=false){
@@ -344,6 +344,7 @@ window.RescueAI=(()=>{
       const state={id,k,hp,pp,fx:C.restore(saved?.fx)};
       for(const key of ["previous","door","facing"])if(Number.isInteger(saved?.[key]))state[key]=saved[key];
       if(typeof saved?.pursuit==="string")state.pursuit=saved.pursuit;
+      if(["move","linked"].includes(saved?.credit))state.credit=saved.credit;
       restored.push(state);
     }
     r.board.foes=restored;
@@ -406,6 +407,7 @@ window.RescueAI=(()=>{
       if(state?.hp>0)foe.hp=Math.min(foe.max,state.hp);
       const pp=M.enemyPP(f,name,lv,state?.pp);
       Object.assign(foe,pos(f,k),{id,side:1,pp,skills:[],moveRandomly:state?.moveRandomly,previous:state?.previous,door:state?.door});
+      if(state?.credit)foe.credit=state.credit;
       if(Number.isInteger(state?.facing))foe.facing=state.facing&7;
       if(typeof state?.pursuit==="string")foe.pursuit=state.pursuit==="leader"?hero.name:state.pursuit;
       foe.emptyPP=m=>{if(Object.hasOwn(pp,m))pp[m]=0;};
@@ -431,6 +433,7 @@ window.RescueAI=(()=>{
       }
       const spot={k:index(f,u)};
       if(u.trail)spot.trail=u.trail;
+      if(u.side&&u.credit)spot.credit=u.credit;
       if(u.side&&u.facing!=null)spot.facing=u.facing;
       if(u.side&&u.pursuit)spot.pursuit=u.pursuit;
       if(u.previous!=null)spot.previous=u.previous;
@@ -487,13 +490,12 @@ window.RescueAI=(()=>{
         else if(result.hits>1)report.notes.push(result.hits+" hits!");
         else if(result.critical)report.notes.push("Critical hit!");
       }else if(result.damage)report.notes.push((name||"Attack")+" -"+result.damage);
+      if(!u.side&&target.side&&result.damage&&kind!=="attack"&&target.credit!=="linked")target.credit=kind;
+      if(u.leader&&result.damage)report.notes.push(target.name+" -"+result.damage);
       if(!target.hp&&target.side){
         if(target===primary){report.finisher=u.name;report.indirect=!!u.side;}
         else if(!u.side){
-          const reward=RescueProgress.encounter(s,target.name,target.level);
-          reward.record({kind,...result});
-          const gain=reward.finish("party",report.prompts);
-          report.xp+=gain.xp;
+          defeat(ctx,u,target,kind,result);
         }
       }
     }
@@ -504,6 +506,14 @@ window.RescueAI=(()=>{
       }
       else M.spendPP(s,u.name,name);
     }
+  }
+  function defeat(ctx,u,target,kind,result){
+    const {s,hero,report}=ctx;
+    const reward=RescueProgress.encounter(s,target.name,target.level);
+    reward.record({kind:target.credit||kind,...result});
+    (report.defeated??=[]).push({name:target.name,level:target.level,pp:target.pp,
+      attacker:u.name,dx:target.x-hero.x,dy:target.y-hero.y});
+    report.xp+=reward.finish("party",report.prompts).xp;
   }
   function auto(ctx,u,random){
     const {s,f,list}=ctx,action=decide(f,list,u,random);
@@ -553,7 +563,12 @@ window.RescueAI=(()=>{
         }
         acted=true;
         if(!primary||primary.hp)act();
+        r.windActions=(r.windActions??r.turns)+1;
+        const left=Rescue.rules(r.zone)?.turns-r.windActions;
+        if(left<=0){report.timeout=true;break;}
+        if([249,149,49].includes(left))report.wind=left;
       }
+      if(report.timeout)break;
       delete r.phase;
       const alive=primary?.hp;
       if(C.turn(s,primary,random)==="revived")report.notes.push("Revived!");
@@ -568,7 +583,7 @@ window.RescueAI=(()=>{
         delete u.swapped;
       }
       r.turns++;
-      if(r.turns>=Rescue.rules(r.zone)?.turns){report.timeout=true;break;}
+
       if(primary&&!primary.hp)break;
     }
     if(!f.standalone){
@@ -576,6 +591,53 @@ window.RescueAI=(()=>{
       RescueFloor.flush(ctx);
     }
     return report;
+  }
+  // Run one command through the same speed phases as walking. Pick targets
+  // at the leader's actual input slot, after any faster actors have moved.
+  function action(s,f,p,[dx,dy],command,move,random=RescueRng.stream(s.run)){
+    const ctx=scene(s,f,p),{hero,list}=ctx;
+    return cycle(ctx,()=>{
+      if(command==="item"||C.blocked(hero,random)||command==="wait")return;
+      if(command==="throw"){
+        const arc=move===7||move===8;
+        for(let i=1;i<=(move===72?1:10);i++){
+          const at={x:hero.x+dx*i,y:hero.y+dy*i};
+          if(!arc&&terrain(f,at.x,at.y)==="wall")break;
+          const unit=occupied(list,at);
+          if(!unit)continue;
+          if(!unit.side){if(arc)continue;break;}
+          const before=unit.hp;
+          if(!C.throwItem(s,move,unit,dx*i,dy*i))break;
+          ctx.report.notes.push(unit.name+" -"+(before-unit.hp));
+          if(!unit.hp)defeat(ctx,hero,unit,"attack",{damage:before});
+          return;
+        }
+        ctx.report.notes.push("No clear shot.");
+        return;
+      }
+      const release=hero.fx.charging;
+      const chain=release?[release]:move?M.use(s,hero.name,move):[null];
+      const kind=chain.length>1?"linked":move||release?"move":"attack";
+      for(const name of chain){
+        if(!hero.hp)break;
+        const m=moves.get(name||"attack"),group=(m.target>>4)&15;
+        let target;
+        if([2,3,6].includes(group)||[0x73,0x273].includes(m.target))target=hero;
+        else {
+          for(let i=1;i<=(group===5?10:group===4?2:1);i++){
+            const at={x:hero.x+dx*i,y:hero.y+dy*i};
+            if(!terrain(f,at.x,at.y)||terrain(f,at.x,at.y)==="wall")break;
+            const unit=occupied(list,at);
+            if(!unit)continue;
+            if(unit.side&&geometry(f,list,hero,unit,m))target=unit;
+            break;
+          }
+        }
+        if(target)execute(ctx,hero,target,name,kind,random);
+        else if(!name)ctx.report.swing=true;
+        else ctx.report.notes.push("No target in range.");
+      }
+    },random);
   }
   function walk(s,f,dest,origin,random=RescueRng.stream(s.run)){
     const ctx=scene(s,f,{...origin,map:Rescue.woods}),{hero,list}=ctx;
@@ -617,5 +679,5 @@ window.RescueAI=(()=>{
     }
     return report;
   }
-  return {tactics,moves,passes,schedule,geometry,targets,chooseEnemy,decide,layout,restore,install,scene,store,walk,battle};
+  return {tactics,moves,passes,schedule,geometry,targets,chooseEnemy,decide,layout,restore,install,scene,store,action,walk,battle};
 })();

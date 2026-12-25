@@ -19,6 +19,12 @@ window.RescueScreen=(()=>{
   portraits.src="assets/world/rescue/portraits.png";
   function hero(g,s,x,y,dir,moving){
     actor(g,RescueFriends.leader(s),x,y,dir,moving);
+    if(s.run&&!moving){
+      const d=RescueActions.aim(s,{facing:dir});
+      g.save();g.translate(x+8,y+8);g.rotate(-d*Math.PI/4);
+      g.beginPath();g.moveTo(-3,9);g.lineTo(3,9);g.lineTo(0,13);g.closePath();
+      g.strokeStyle="#312724";g.lineWidth=2;g.stroke();g.fillStyle="#ffdd52";g.fill();g.restore();
+    }
   }
   function preview(name,s){
     const {hp,atk}=RescueProgress.stats(name,5);
@@ -356,6 +362,7 @@ window.RescueScreen=(()=>{
     }
     g.restore();
   }
+  let feedback;
   function hud(g,p){
     const s=p.realms.rescue,r=s.run,f=Rescue.floor;
     if(!r||!f)return;
@@ -363,10 +370,14 @@ window.RescueScreen=(()=>{
     g.fillStyle="#141c32dc";g.fillRect(2,2,160,15);g.fillRect(179,2,60,36);
     g.fillStyle="#fff2b3";g.font="bold 9px monospace";g.textBaseline="top";g.textAlign="left";
     g.fillText(Rescue.label(r)+"  HP "+r.hp+"/"+Rescue.leaderStats(s)[0]+"  Belly "+r.belly,6,5);
+    if(feedback?.run===r&&feedback.until>performance.now()){
+      g.fillStyle="#141c32ed";g.fillRect(2,143,236,15);
+      g.fillStyle="#fff2b3";g.fillText(feedback.text,6,146,228);
+    }
     const limit=Rescue.rules(r.zone)?.turns;
-    if(limit&&limit-r.turns<=100){
+    if(limit&&limit-(r.windActions??r.turns)<=100){
       g.fillStyle="#141c32dc";g.fillRect(2,17,100,14);
-      g.fillStyle="#ffcf5c";g.fillText((limit-r.turns)+" turns left",6,20);
+      g.fillStyle="#ffcf5c";g.fillText((limit-(r.windActions??r.turns))+" turns left",6,20);
     }
     f.tiles.forEach((t,k)=>{
       if(t!==1&&t!==2)return;
@@ -532,7 +543,36 @@ window.RescueScreen=(()=>{
       const options=list.map((v,i)=>({i,v})).filter(({v})=>shop||!M.hm.has(v));
       return (await pick(n+" wants to learn "+m+". Replace a move or press B to skip.",options,o=>o.v))?.i;
     }
+    async function floorAction(action,move){
+      const report=RescueActions.act(s,p.location,action,move);
+      if(report.talk){
+        const key=report.talk,hp=r.recruitHP?.[key]??r.allyHP?.[key],max=RescueProgress.stats(key,F.level(s,key),s).hp;
+        const fraction=(hp??max)/max;
+        const mood=line(key,fraction<=0.25?"dungeon_hp_low":fraction<=0.5?"dungeon_hp_half":"dungeon_hp_high");
+        return say(key+" • HP "+(hp??max)+"/"+max+"\n"+mood);
+      }
+      if(report.error)return say(report.error);
+      if(report.timeout)return timeout();
+      if(!r.hp)return failure();
+      if(action!=="item"||report.notes.length)feedback={run:r,until:performance.now()+1800,text:report.notes.join(" • ")||(action==="wait"?"Waited":"Swing")};
+      for(const foe of report.defeated||[]){
+        J.seen(s,foe.name);
+        if(F.offer(s,foe.name,foe)&&await confirm(foe.name+" wants to join. Accept?")){
+          const key=F.accept(s,foe.name,foe.level,M.enemy(Rescue.floor,foe.name,foe.level));
+          if(key){
+            if(r.levels[key]===foe.level)(r.movePP??={})[key]=foe.pp;
+            await say(key+" joined the team!");
+          }
+        }
+      }
+      return reportActions(report);
+    }
+    async function usedItem(message){
+      await say(message);
+      if(r)return floorAction("item");
+    }
     async function reportActions(report){
+      if(report.wind)await say("The wind is getting stronger! "+report.wind+" actions left.");
       if(report.result==="lost"||report.result==="fallen")await say(report.target+" fainted!");
       if(report.result==="revived")await say(report.target+" was revived!");
       if(report.xp)await say("Team gained "+report.xp+" EXP!");
@@ -1144,19 +1184,46 @@ window.RescueScreen=(()=>{
       }
       case "rules":{
         const d=Rescue.floorRules(r);
-        const lines=[d.name+" "+Rescue.label(r)+"\n"+(d.turns-r.turns)+" turns left",
+        const lines=[d.name+" "+Rescue.label(r)+"\n"+(d.turns-(r.windActions??r.turns))+" turns left",
           "Entry limits: "+r.partyLimit+" Pokémon, "+d.items+" items.\n"+(d.reset?"Start at Lv. 1. ":"")+(d.money?"Keep money.":"No starting money."),
           (d.recruit?"Recruitment enabled.":"No wild recruits.")+"\nRescue limit: "+d.rescues];
         if(d.boss)lines.push("Boss floor. Wonder Orbs and Warp Seeds cannot be used.");
         return say(lines);
       }
+      case "actions":
+      case "attack":
+      case "setMove":
+      case "wait":
       case "scan":{
-        const found=RescueFloor.scan(p,Rescue.floor);
-        const report=RescueAI.walk(s,Rescue.floor,p.location,p.location);
-        if(report.timeout)return timeout();
-        if(!r.hp)return event(p,"exhausted",{say,warp});
-        await reportActions(report);
-        return say(found?"You uncovered a trap!":"No trap ahead.");
+        const A=RescueActions,n=F.leader(s);
+        let action=name==="scan"?"attack":name,move;
+        if(action==="actions"){
+          const leaders=A.candidates(s);
+          const choice=await pick(n+" • "+(r.setMoves?.[n]||"No set move"),
+            ["Use move","Set move","Attack","Wait","Face",...(leaders.length?["Leader"]:[]),"Controls"]);
+          if(!choice)return;
+          if(choice==="Controls")return say(["Arrows or WASD to move. Hold R for diagonals only. Hold C to turn in place.",
+            "Z attacks or checks for a trap. V or L + Z uses the set move. Period or X + Z waits."]);
+          if(choice==="Leader"){
+            const who=await pick("Switch to whom?",leaders);
+            if(!who)return;
+            const to=A.change(s,p.location,who);
+            if(!to)return say("That teammate can't take the lead.");
+            return warp(to);
+          }
+          if(choice==="Face"){
+            const d=await pick("Face which direction?",[0,1,2,3,4,5,6,7],i=>["South","Southeast","East","Northeast","North","Northwest","West","Southwest"][i]);
+            if(d!=null){r.aim=d;p.location.facing=A.facing(d);}
+            return;
+          }
+          if(choice==="Use move"||choice==="Set move"){
+            move=await pick(choice,A.options(s),m=>(m===r.setMoves?.[n]?"* ":"")+m+"   "+M.pp(s,n,m)+" PP");
+            if(!move)return;
+            if(choice==="Set move"){A.set(s,move);return say(move+" set. Press V to use it.");}
+            action="move";
+          }else action=choice.toLowerCase();
+        }
+        return floorAction(action,move);
       }
       case "floorEvent":{
         if(offset.message)await say(offset.message);
@@ -1209,31 +1276,37 @@ window.RescueScreen=(()=>{
               RescueFloor.steal(p,Rescue.floor);
               await say("Kecleon: THIEF!");
             }
-            return warp(to);
+            await warp(to);
+            return floorAction("item");
           }
-          if(id===72)return say("Use the Blast Seed from Items while facing an opponent in battle.");
-          if(C.projectiles.includes(id))return say("Select Items during a battle to throw "+C.items[id].name+".");
+          if(id===72||C.projectiles.includes(id)){
+            if(!r)return say("Use this in a dungeon.");
+            if(await confirm("Use "+I.label(id)+" in the direction you're facing?"))return floorAction("throw",id);
+            return;
+          }
           if(C.gearIDs.includes(id)){
             if(!C.equip(s,id))return say("Make room for your current held item first.");
-            return say(C.items[id].name+(C.gear(s)===id?" equipped.":" removed."));
+            return usedItem(C.items[id].name+(C.gear(s)===id?" equipped.":" removed."));
           }
           if(C.orbIDs.includes(id)){
             if(!r||Rescue.floorRules(r)?.orbs===false)return say("Orbs can only be used on non-boss dungeon floors.");
             const theft=id===192&&Rescue.floor.shop&&!r.thief&&Object.keys(Rescue.floor.shop.goods).length;
             if(theft&&!await confirm("Trawling shop goods will anger Kecleon. Continue?"))return;
             if(!I.useOrb(p,id))return say(id===193?"None of your items are sticky.":"No suitable target in range.");
-            if(theft&&r.thief)return say("Kecleon: THIEF! Guard the stairs!");
-            return say("Used "+C.items[id].name+".");
+            return usedItem(theft&&r.thief?"Kecleon: THIEF! Guard the stairs!":"Used "+C.items[id].name+".");
           }
           const gummi=id>=86&&id<=102;
           const member=gummi?await pick("Give to whom?",F.party(s).filter(n=>n!==r?.escort)):F.leader(s);
           if(!member)return;
           if(gummi){
             const area=F.maps[p.location?.map];
-            return feed(member,id,area&&F.residents(s,area).includes(member)?area:undefined);
+            const before=B.amount(s,id);
+            await feed(member,id,area&&F.residents(s,area).includes(member)?area:undefined);
+            if(r&&B.amount(s,id)<before)return floorAction("item");
+            return;
           }
           if(!C.eat(s,id,member))return say("Use this in a dungeon.");
-          return say(member+" used "+C.items[id].name+"."+" Belly "+r.belly);
+          return usedItem(member+" used "+C.items[id].name+"."+" Belly "+r.belly);
         }
         if(id===200&&r){
           if(r.basket?.length)return say("Pay or return the goods first.");
@@ -1271,6 +1344,7 @@ window.RescueScreen=(()=>{
             if(r)r.belly=Math.min(r.maxBelly,r.belly+5);
             await say(member+" reached level "+F.level(s,member)+"!");
             await lessons(prompts);
+            if(r)return floorAction("item");
           }
           return;
         }
@@ -1278,7 +1352,7 @@ window.RescueScreen=(()=>{
         if(!r)return say([F.leader(s)+" Lv. "+F.level(s)+" • "+s.rescues+" rescues",RescueProgress.summary(s,F.leader(s)),"Poké: "+s.money+"   Oran Berries: "+s.berries]);
         if(!s.berries||r.hp===maxHP)return say("HP "+r.hp+"/"+maxHP+". Oran Berries: "+s.berries+".");
         if(await confirm("Eat an Oran Berry to restore HP?")){
-          C.eat(s,55);return say("HP restored to "+r.hp+"/"+maxHP+".");
+          C.eat(s,55);return usedItem("HP restored to "+r.hp+"/"+maxHP+".");
         }
         return;
       }

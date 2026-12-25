@@ -1,5 +1,7 @@
 # Red Rescue Team completion audit
 
+**Step 4 update** — See [Dungeon controls and action timing](rescue-actions.md) for keyboard controls, on-map actions, B24E checks and remaining differences.
+
 **Step 3 update** — See [Inventory, storage and dungeon failure](rescue-inventory.md) for the bag, bank, entry restrictions, loss rules and ROM comparisons.
 
 **Step 2 update** — See [Luminous Cave and the postgame team](rescue-evolution.md) for evolution rules, party controls, verification and remaining differences.

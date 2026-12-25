@@ -299,7 +299,7 @@ window.RescueFloor=(()=>{
   function scan(p,f){
     const s=p.realms.rescue,r=s.run;
     if(!f.traps||!r)return false;
-    const d=({up:-W,down:W,left:-1,right:1})[p.location.facing],k=index(p.location)+d;
+    const [dx,dy]=RescueResidents.directions[RescueActions.aim(s,p.location)],k=index(p.location)+dy*W+dx;
     if(f.traps[k])reveal(r,k);
     return !!f.traps[k];
   }

@@ -1,0 +1,139 @@
+"use strict";
+const assert=require("node:assert/strict");
+require("./browser/lib").loadHeadless();
+const R=Rescue,A=RescueActions,F=RescueFriends,M=RescueMoves,AI=RescueAI;
+// tools/trace-rescue-actions.py runs 0805DFCC and reads 080F6860 and 08109D30.
+const buttons=["right","left","up","down"];
+for(const [mask,expected] of [-1,2,6,-1,4,3,5,-1,0,1,7,-1,-1,-1,-1,-1].entries()){
+  const keys=new Set(buttons.filter((_,i)=>mask&(1<<i)));
+  assert.equal(A.direction(keys),expected);
+  assert.equal(A.direction(keys,true),expected&1?expected:-1);
+}
+assert.deepEqual(A.switchZones,[19,20,23,26,27,28,29,31,32,33,34,35,36,37,38,41,58,60]);
+const actors=[0,1,2,3,4].map(i=>({i,fx:{speed:i-1}}));
+for(let turn=0;turn<6;turn++){
+  const expected=[[4],[2,3,4],[3,4],turn%2?[0,1,2,3,4]:[1,2,3,4]];
+  const actual=AI.schedule(actors,turn);
+  expected.forEach((who,phase)=>assert.deepEqual(actual.filter(v=>v.slot===4-phase).map(v=>v.actor.i),who,
+    "B24E mismatch on turn "+turn+" phase "+phase));
+}
+function start(zone=19){
+  const s=R.load({hero:"Pikachu",leader:"Pikachu",partner:"Squirtle",cleared:[17],story:["Team formation"],
+    team:["Squirtle"],moves:{Pikachu:["Ice Beam","Quick Attack"]},levels:{Pikachu:50,Squirtle:15}});
+  R.begin(s,zone);
+  const r=s.run;
+  r.seed=45;r.rng=12;
+  const p=R.install(r,s);
+  return {s,r,p,f:R.floor};
+}
+{
+  const {s,r,p}=start(0);
+  assert(!A.candidates(s).length);
+  const before=structuredClone(r);
+  assert(A.act(s,p,"setMove").error);
+  assert.deepEqual(before,r);
+  const collision=WORLD_MAPS[R.woods].collision;
+  const q={x:8,y:8},k=8*56+8;
+  collision[k+57]=collision[k+56]=collision[k+1]=0;
+  delete R.floor.levels[k+57];
+  assert.deepEqual(A.step(s,q,1),{map:R.woods,x:9,y:9});
+  collision[k+1]=1;
+  assert(!A.step(s,q,1));
+  collision[k+1]=0;R.floor.levels[k+57]=1;
+  assert(!A.step(s,q,1));
+  assert.deepEqual(before,r);
+}
+{
+  const {s,r,p}=start();
+  r.hp=23;r.allyHP={Squirtle:14};r.aim=3;
+  assert(A.set(s,"Ice Beam"));
+  r.allyFx={Squirtle:{status:"Sleep"}};
+  assert(!A.candidates(s).length);
+  r.allyFx.Squirtle.status="Poisoned";
+  const dest=A.change(s,p,"Squirtle");
+  assert.equal(r.fx.status,"Poisoned");
+  assert(dest);
+  assert.equal(F.leader(s),"Squirtle");
+  assert.equal(r.hp,14);assert.equal(r.allyHP.Pikachu,23);
+  assert.equal(r.board.allies[0].k,p.y*56+p.x);
+  const t=R.load(JSON.parse(JSON.stringify(s)));
+  R.install(t.run,t);
+  assert.equal(t.run.aim,3);
+  assert.equal(t.run.setMoves.Pikachu,"Ice Beam");
+  assert.deepEqual(A.change(t,dest,"Pikachu"),p);
+  assert.equal(t.run.hp,23);
+}
+function arena(distance){
+  const state=start(),{s,r,f}=state;
+  s.team=[];
+  state.p={map:R.woods,x:10,y:10,facing:"right"};
+  const k=570+distance;
+  f.start=570;f.spawns=[k];f.tiles.fill(1);f.objects={[k]:"Rattata"};f.levels={[k]:1};
+  f.initial={};f.traps={};delete f.shop;delete f.house;
+  return state;
+}
+{
+  const {s,r,p,f}=arena(4);
+  assert(A.set(s,"Ice Beam"));
+  const pp=M.pp(s,"Pikachu","Ice Beam");
+  const report=A.act(s,p,"setMove");
+  assert.equal(M.pp(s,"Pikachu","Ice Beam"),pp-1);
+  assert.equal(report.defeated[0].dx,4);
+  assert(report.xp>0);assert.equal(f.objects[574],undefined);
+  assert.deepEqual(r.taken,[574]);assert.equal(r.windActions,1);
+}
+{
+  const {s,r,p,f}=arena(4);
+  f.tiles[572]=0;
+  const report=A.act(s,p,"move","Ice Beam");
+  assert(report.notes.includes("No target in range."));
+  assert.equal(r.board.foes.length,1);
+  assert.equal(r.turns,1);
+  r.fx.speed=1;
+  A.act(s,p,"wait");
+  assert.equal(r.turns,1);assert.equal(r.windActions,2);
+  r.windActions=R.rules(r.zone).turns-1;
+  assert(A.act(s,p,"wait").timeout);
+}
+{
+  const {s,p}=arena(1);
+  assert(A.act(s,p,"attack").defeated.length);
+}
+{
+  const {s,r,p}=arena(2);
+  s.item7=1;
+  A.act(s,p,"throw",7);
+  assert.equal(s.item7,0);
+  assert.equal(r.windActions,1);
+}
+{
+  const {s,r,p}=start();
+  r.aim=0;r.board={allies:[{name:"Squirtle",k:(p.y+1)*56+p.x}],foes:[]};
+  assert.equal(A.act(s,p,"attack").talk,"Squirtle");
+  assert.equal(r.turns,0);
+}
+// Neutral Tackle, no armor, no surviving target or other actor to draw
+// afterward. Compare every input's RNG endpoint with the native hit fixtures.
+for(const [seed,end] of [[1,1134826466],[43,487378260],[98765,1722166686],[123456789,2759103110]]){
+  const {s,r,p}=arena(1);
+  s.moves.Pikachu=["Tackle"];r.rng=seed;r.trace=[];
+  const report=A.act(s,p,"move","Tackle");
+  assert.equal(report.defeated?.length,1);
+  assert.deepEqual(r.trace.map(([cap])=>cap),[100,100,100,16384,100]);
+  assert.equal(r.rng,end,"Tackle RNG diverged at seed "+seed);
+}
+(async()=>{
+  global.Image=class {};
+  require("../ui/rescue");
+  const {s,r,p}=arena(6);
+  s.berries=1;r.hp-=10;
+  const player={location:p,realms:{rescue:s}};
+  const actions={choose:async()=>1,confirm:async()=>false,say:async()=>{}};
+  await RescueScreen.event(player,"bag",actions);
+  assert.equal(r.turns,0);
+  actions.confirm=async()=>true;
+  await RescueScreen.event(player,"bag",actions);
+  assert.equal(s.berries,0);
+  assert.equal(r.windActions,1);
+  console.log("B24E inputs, phases, leader changes, items, targeting and seeded attacks passed.");
+})();

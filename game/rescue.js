@@ -403,6 +403,7 @@ window.Rescue = (() => {
     const r=s.run,d=rules(r.zone);
     RescueCombat.restoreRun(r,raw);
     r.turns=Math.max(0,raw?.turns|0);
+    if(Number.isInteger(raw?.windActions))r.windActions=Math.max(0,raw.windActions);
     if(!d)return;
     r.partyLimit=rules(entrance(r.zone)).party;
     if(s.cleared.includes(entrance(r.zone)))r.revisit=true;
@@ -453,9 +454,10 @@ window.Rescue = (() => {
   }
   function spendTurn(s,battle=false){
     const d=rules(s.run.zone);
+    if(s.run.windActions!=null)s.run.windActions++;
     s.run.turns++;
     if(!battle)RescueCombat.turn(s);
-    return !!d&&s.run.turns>=d.turns;
+    return !!d&&(s.run.windActions??s.run.turns)>=d.turns;
   }
   function load(raw={squareVersion:1}){
     const count=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,999999):0;
@@ -487,6 +489,7 @@ window.Rescue = (() => {
       restrictions(s,r);
       RescueMissions.start(s,r);
       RescueAI.restore(s,r);
+      RescueActions.restore(s,r);
       RescueFloor.restore(s.run,r);
       if(Array.isArray(r.dug))s.run.dug=[...new Set(r.dug.filter(interior))];
       const [hp,,,pp]=leaderStats(s);
@@ -564,6 +567,7 @@ window.Rescue = (() => {
     if(RescueLayout.available)r.enemyRng=r.romLayout=true;
     r.modern=true;r.mapparam=2;delete r.guardTurn;delete r.guardChecked;delete r.rng;r.sharedRng=true;delete r.drops;delete r.dropQty;
     delete r.clientTile;
+    delete r.aim;delete r.windActions;
     r.taken=[];r.turns=0;delete r.board;delete r.phase;delete r.dug;
     delete r.weather;delete r.vision;delete r.allyFx;
     r.fx=r.fx.status?{status:r.fx.status,...(r.fx.sleep?{sleep:r.fx.sleep}:{})}:{};
@@ -667,7 +671,7 @@ window.Rescue = (() => {
         const to=RescueItems.destination(p);
         if(to)return {type:"rescue",kind:"scarf",offset:{to,report}};
       }
-      if(report?.xp||report?.result)return {type:"rescue",kind:"ai",offset:report};
+      if(report?.xp||report?.result||report?.wind)return {type:"rescue",kind:"ai",offset:report};
       return;
     }
     if(offset&&report)offset.report=report;

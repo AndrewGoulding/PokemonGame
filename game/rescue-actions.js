@@ -1,0 +1,84 @@
+// Dungeon inputs use the B24E direction order, independently of the
+// four-direction facing field shared with the other realms.
+window.RescueActions=(()=>{
+  "use strict";
+  const F=RescueFriends,M=RescueMoves,C=RescueCombat,A=RescueAI;
+  const dirs=RescueResidents.directions;
+  // 0805DFCC, indexed by the upper nibble of the GBA direction buttons.
+  const buttons=[-1,2,6,-1,4,3,5,-1,0,1,7,-1,-1,-1,-1,-1];
+  const direction=(held,diagonal=false)=>{
+    const d=buttons[+held.has("right")+2*held.has("left")+4*held.has("up")+8*held.has("down")];
+    return diagonal&&!(d&1)?-1:d;
+  };
+  const facing=d=>["down","right","right","right","up","left","left","left"][d];
+  const aim=(s,p)=>s.run.aim??({down:0,right:2,up:4,left:6}[p.facing]??0);
+  function step(s,p,d){
+    const [dx,dy]=dirs[d],x=p.x+dx,y=p.y+dy,f=Rescue.floor;
+    const open=(x,y)=>x>0&&x<55&&y>0&&y<31&&!WORLD_MAPS[Rescue.woods].collision[y*56+x];
+    if(!open(x,y)||dx&&dy&&(!open(x,p.y)||!open(p.x,y))||f.levels[y*56+x])return;
+    return {map:Rescue.woods,x,y};
+  }
+  const options=(s,n=F.leader(s))=>M.known(s,n).filter(m=>!M.links(s,n).some(g=>g.slice(1).includes(m)));
+  function set(s,m){
+    const n=F.leader(s);
+    if(!options(s).includes(m))return false;
+    (s.run.setMoves??={})[n]=m;
+    return true;
+  }
+  function restore(s,raw){
+    if(Number.isInteger(raw.aim)&&dirs[raw.aim])s.run.aim=raw.aim;
+    for(const n of F.party(s)){
+      const m=raw.setMoves?.[n];
+      if(m&&options(s,n).includes(m))(s.run.setMoves??={})[n]=m;
+    }
+  }
+  function act(s,p,action,move){
+    const r=s.run,n=F.leader(s);
+    if(action==="wait"&&!r.belly)return {error:"You're too hungry to wait."};
+    if(action==="throw"&&(![...C.projectiles,72].includes(move)||!RescueBag.amount(s,move)||RescueBag.blocked(s,move)))
+      return {error:"That item is unavailable."};
+    if(action==="setMove")move=r.setMoves?.[n];
+    if(action==="setMove"||action==="move"){
+      if(!options(s).includes(move))return {error:"Set a move from Actions first."};
+      const group=M.links(s,n).find(g=>g[0]===move)||[move];
+      if(!r.fx.charging&&!group.some(m=>M.pp(s,n,m)>0&&C.allowed(r.fx,m)))return {error:"That move is unavailable."};
+    }
+    const delta=dirs[aim(s,p)];
+    const fx=r.fx;
+    if(action==="attack"&&!fx.charging&&!fx.yawn&&!fx.silence&&!fx.wrapped&&
+      !["Petrified","Frozen","Confused","Sleep","Cringing","Terrified"].includes(fx.status)){
+      const k=p.x+delta[0]+(p.y+delta[1])*56;
+      const ally=r.board?.allies.find(v=>v.k===k);
+      if(ally)return {talk:ally.name};
+    }
+    const report=A.action(s,Rescue.floor,p,delta,action,move);
+    if(report.swing&&RescueFloor.scan({location:p,realms:{rescue:s}},Rescue.floor))report.notes.push("Trap revealed!");
+    return report;
+  }
+  // gDungeons[zone].leaderCanSwitch at 08109D30 + 16 * zone + 8.
+  const switchZones=[19,20,23,26,27,28,29,31,32,33,34,35,36,37,38,41,58,60];
+  function candidates(s){
+    const r=s.run;
+    if(!F.flexible(s)||!switchZones.includes(r.zone)||r.fx.charging)return [];
+    return F.party(s).slice(1).filter(n=>s.team.includes(n)&&n!==r.escort&&r.allyHP?.[n]!==0&&
+      !r.allyFx?.[n]?.paused&&!["Sleep","Infatuated","Petrified","Terrified"].includes(r.allyFx?.[n]?.status));
+  }
+  function change(s,p,n){
+    if(!candidates(s).includes(n))return;
+    const r=s.run,ctx=A.scene(s,Rescue.floor,p),next=ctx.list.find(u=>!u.side&&u.name===n);
+    if(!next)return;
+    const old=F.leader(s);
+    A.store(ctx);
+    const spot=r.board.allies.find(a=>a.name===n);
+    Object.assign(spot,{name:old,k:p.y*56+p.x});
+    (r.allyHP??={})[old]=r.hp;
+    (r.allyFx??={})[old]=r.fx;
+    r.hp=next.hp;r.fx=next.fx;
+    delete r.allyHP[n];delete r.allyFx[n];
+    s.team[s.team.indexOf(n)]=old;
+    s.leader=n;
+    Rescue.updateTerrain(s);
+    return {...p,x:next.x,y:next.y};
+  }
+  return {direction,facing,aim,step,options,set,restore,act,candidates,change,switchZones};
+})();

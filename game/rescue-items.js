@@ -152,7 +152,7 @@ window.RescueItems=(()=>{
           actor.fx.speedTurns=6;
         }
       }else if(id===190){
-        const [dx,dy]=({up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]})[p.location.facing]||[0,1];
+        const [dx,dy]=RescueResidents.directions[RescueActions.aim(s,p.location)];
         const target=list.find(v=>v.side&&v.x===hero.x+dx&&v.y===hero.y+dy);
         if(!target)return false;
         const x=f.goal%f.width,y=Math.floor(f.goal/f.width);

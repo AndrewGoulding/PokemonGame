@@ -235,11 +235,23 @@
   let pressedA = false, pressedMenu = false, pressedSelect = false, pressedNav = false;
   let ignoreInputUntil = 0;
 
+  const dungeonKeys=new Set();
+  let dungeonCommand;
+  const inDungeon=()=>me.map==="TinyWoods"&&ctx?.player.realms?.rescue?.run;
   const KEY_DIRS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
     w: "up", s: "down", a: "left", d: "right", W: "up", S: "down", A: "left", D: "right" };
 
   document.addEventListener("keydown", (e) => {
     if (!running || paused) return;
+    if(inDungeon()){
+      const key=e.key.toLowerCase();
+      if(["r","l","c"].includes(key)){dungeonKeys.add(key);e.preventDefault();return;}
+      if(!e.repeat&&performance.now()>=ignoreInputUntil){
+        if(key==="."||key==="v")dungeonCommand=key==="."?"wait":"setMove";
+        if(["z"," ","enter"].includes(key))dungeonCommand=bDown?"wait":dungeonKeys.has("l")?"setMove":"attack";
+        if(dungeonCommand){e.preventDefault();return;}
+      }
+    }
     if (KEY_DIRS[e.key]) { held.add(KEY_DIRS[e.key]); e.preventDefault(); }
     if (performance.now() < ignoreInputUntil || e.repeat) return;
     if (["z", "Z", " ", "Enter"].includes(e.key)) { pressedA = true; e.preventDefault(); }
@@ -247,8 +259,8 @@
     if ((e.key === "r" || e.key === "R") && ctx.player.flags.dexNavRegistered) { pressedNav = true; e.preventDefault(); }
     if (e.key === "Select") { pressedSelect = true; e.preventDefault(); }
   });
-  document.addEventListener("keyup", (e) => { if (KEY_DIRS[e.key]) held.delete(KEY_DIRS[e.key]); });
-  window.addEventListener("blur", () => held.clear());
+  document.addEventListener("keyup", (e) => { dungeonKeys.delete(e.key.toLowerCase()); if (KEY_DIRS[e.key]) held.delete(KEY_DIRS[e.key]); });
+  window.addEventListener("blur", () => {held.clear();dungeonKeys.clear();dungeonCommand=null;});
 
   // Running is a toggle: B (X or Shift on a keyboard) turns it on, and again
   // turns it off.
@@ -261,7 +273,7 @@
     if (B_KEYS.includes(e.key)) bDown = true;
     if (!running || paused || e.repeat || !B_KEYS.includes(e.key)) return;
     // (On the Bicycle, B is for hopping instead.)
-    if (me.avatar !== "bike") toggleRun();
+    if (me.avatar !== "bike"&&!inDungeon()) toggleRun();
     e.preventDefault();
   });
   document.addEventListener("keyup", (e) => { if (B_KEYS.includes(e.key)) bDown = false; });
@@ -1786,6 +1798,23 @@
     if (pressedMenu) { pressedMenu = false; return finish({ type: "menu" }); }
     if (pressedNav) return finish({ type:"dexnav" });
     if (pressedSelect) { pressedSelect = false; return finish({ type: "select" }); }
+    if(inDungeon()){
+      const s=ctx.player.realms.rescue;
+      const d=RescueActions.direction(held,dungeonKeys.has("r"));
+      if(d>=0){
+        s.run.aim=d;
+        me.facing=RescueActions.facing(d);
+        savePosition();
+      }
+      if(dungeonCommand)return finish({type:"rescue",kind:dungeonCommand});
+      if(d<0||dungeonKeys.has("c")){me.carry=0;return;}
+      const dest=RescueActions.step(s,me,d);
+      if(dest){
+        startStep(dest,me.facing,false,bDown&&s.run.belly?RUN_SPEED:WALK_SPEED);
+        me.move.delta=RescueResidents.directions[d];
+      }
+      return;
+    }
     if (pressedA) { pressedA = false; return interact(); }
     const dir = heldDir();
     if (me.avatar === "bike" && World.isPullDown(World.blockAt(me.map, me.x, me.y).behavior)) return slope(dir);
@@ -2144,7 +2173,7 @@
     let px = me.x * TILE, py = me.y * TILE, hop = 0;
     if (me.move && me.move.inPlace) hop = -JUMP_Y_LOW[Math.min(15, Math.floor(me.move.t))];
     else if (me.move) {
-      const [dx, dy] = World.DIRS[me.move.dir];
+      const [dx, dy] = me.move.delta||World.DIRS[me.move.dir];
       const t = Math.min(me.move.t, me.move.dist);
       // Mid-step the player is still in its old map's coordinates.
       const sx = me.move.tmap === me.map ? me.move.tx : me.x + dx * (me.move.jump ? 2 : 1);
@@ -2381,6 +2410,7 @@
     resolveExplore = null;
     paused = true;
     held.clear();
+    dungeonCommand=null;dungeonKeys.clear();
     pressedA = pressedMenu = pressedSelect = pressedNav = false;
     if (r) r(event);
   }
