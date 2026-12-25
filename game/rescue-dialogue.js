@@ -8,8 +8,8 @@ window.RescueDialogue=(()=>{
     if(!assigned.has(name))assigned.set(name,RescueFollowups.voices[id]);
   });
   function voice(s,key){
-    if(key===RescueQuiz.hero(s))return "starter_hero";
-    if(key===s.partner)return "partner";
+    if(key===F.identity(s,RescueQuiz.hero(s)))return "starter_hero";
+    if(key===F.identity(s,s.partner))return "partner";
     const bucket=assigned.get(F.speciesName(key));
     if(bucket==="starter_hero_or_partner")return "partner";
     return lines[bucket]?bucket:"generic_recruit";

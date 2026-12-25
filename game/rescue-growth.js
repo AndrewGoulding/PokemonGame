@@ -21,12 +21,18 @@ window.RescueProgress=(()=>{
     return dest.levels?.[name]||initial(dest,name);
   }
   function stats(name,lv,s){
-    const bonuses=s&&RescueIQ.record(s,name).gummiStats?.[name];
+    const record=s&&RescueIQ.record(s,name);
+    const bonuses=record?.gummiStats?.[name],history=record?.evolution?.[name];
     name=RescueFriends.speciesName(name);
     const p={...RescueBattle.profiles[name]},rows=RescueGrowth[name][2];
     for(let i=0;i<lv;i++){
       const [hp,atk,spAtk,def,spDef]=rows[i];
       p.hp+=hp;p.atk+=atk;p.spAtk+=spAtk;p.def+=def;p.spDef+=spDef;
+    }
+    for(let i=0;i<(history?.length||0);i++){
+      const [before,at]=history[i],next=history[i+1]?.[0]||name;
+      const old=stats(before,Math.min(lv,at)),after=stats(next,Math.min(lv,at));
+      for(const k of ["hp","atk","def","spAtk","spDef"])p[k]+=old[k]-after[k];
     }
     if(bonuses)for(const k of ["atk","def","spAtk","spDef"])if(bonuses[k])p[k]=Math.min(255,p[k]+bonuses[k]);
     return p;

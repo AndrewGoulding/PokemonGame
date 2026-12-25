@@ -1,0 +1,152 @@
+"use strict";
+const assert=require("node:assert/strict");
+require("./browser/lib").loadHeadless();
+global.Image=class {};
+require("../ui/rescue");
+const F=RescueFriends,E=RescueEvolution,G=RescueProgress,M=RescueMoves,I=RescueItems,R=Rescue;
+const reload=s=>R.load(JSON.parse(JSON.stringify(s)));
+const create=()=>R.load({hero:"Bulbasaur",partner:"Charmander",cleared:[1,3,17],story:["friends","Luminous Cave","Team formation"],leader:"Bulbasaur"});
+// Execute the same six inputs for each row as the B24E 0808F468 trace.
+// The trace provides an empty owned habitat and uses explicit item slots.
+{
+  const s=create(),targets=[],stats=G.stats;
+  s.story.push(...F.areas.map(a=>a.name));
+  for(const row of E.routes){
+    const {from,items}=row;
+    s.leader=from;
+    for(const [lv,iq,attack,offer,roll] of [[100,999,20,items,0],[100,999,21,items,1],
+      [100,999,19,items,0],[1,1,20,items,0],[100,999,20,[],0],[100,999,20,items.slice(0,1),0]]){
+      G.stats=()=>({atk:attack,def:20});
+      s.levels[from]=lv;s.iq={[from]:iq};
+      for(const id of items)s[I.key(id)]=1;
+      const target=E.result(s,offer,roll).target;
+      targets.push(target?RescueLearnsets.species.findIndex(([n])=>n===target):0);
+    }
+  }
+  G.stats=stats;
+  assert.equal(targets.length,1104);
+  assert.equal(require("node:crypto").createHash("sha256").update(JSON.stringify(targets)).digest("hex"),
+    "0adf298463cf22b6f081f6b219dbcb1dec467253de00916f6aeb65f7263328e2");
+}
+function recruit(n,lv){
+  const s=create();
+  s.recruits.push(n);s.leader=n;s.levels[n]=lv;
+  s.story.push(...F.areas.map(a=>a.name));
+  return s;
+}
+{
+  let s=create();
+  s.levels.Bulbasaur=15;
+  assert(E.evolve(s).error);
+  s.levels.Bulbasaur=16;s.exp.Bulbasaur=G.total(s,"Bulbasaur")+3;
+  s.iq={Bulbasaur:215};s.gummiStats={Bulbasaur:{atk:2}};
+  s.moves.Bulbasaur=["Tackle","Growl"];M.link(s,"Bulbasaur",s.moves.Bulbasaur);
+  s.hasBow=true;s.bowHolder="Bulbasaur";s.recruits.push("Ivysaur");
+  const stats=G.stats("Bulbasaur",16,s);
+  const n=E.evolve(s).target;
+  assert.equal(n,"Ivysaur #2");
+  s=reload(s);
+  assert.equal(F.leader(s),n);
+  assert(!F.members(s).includes("Bulbasaur"));
+  assert.deepEqual(F.party(s),[n]);
+  assert.equal(s.bowHolder,n);assert.equal(RescueIQ.points(s,n),215);
+  assert.deepEqual(M.known(s,n),["Tackle","Growl"]);assert.equal(M.links(s,n).length,1);
+  assert.equal(G.total(s,n),RescueGrowth.Ivysaur[1][15]);
+  for(const k of ["hp","atk","def","spAtk","spDef"])assert.equal(G.stats(n,16,s)[k],stats[k]);
+  s.levels[n]=32;
+  const before=G.stats(n,32,s);
+  assert.equal(E.evolve(s).target,"Venusaur");
+  s=reload(s);
+  assert.equal(F.leader(s),"Venusaur");
+  assert.equal(G.stats("Venusaur",32,s).hp,before.hp);
+  assert.equal(s.evolution.Venusaur.length,2);
+  assert(E.evolve(s).error);
+  assert(F.join(s,"Charmander"));assert(F.makeLeader(s,"Charmander"));
+  assert(F.standBy(s,"Venusaur"));assert(!F.standBy(s,"Charmander"));
+  assert(F.residents(s,F.home("Venusaur")).includes("Venusaur"));
+  s=reload(s);assert.deepEqual(F.party(s),["Charmander"]);
+  R.begin(s,1);assert(!F.makeLeader(s,"Venusaur"));assert(E.evolve(s).error);
+}
+{
+  const s=recruit("Scyther",30);
+  s.item115=1;s.item118=1;
+  s.gear=115;assert(E.evolve(s,[115,118]).error);delete s.gear;
+  assert(E.evolve(s,[115]).error);assert.equal(s.item115,1);
+  assert.equal(E.evolve(s,[118,115]).target,"Scizor");
+  assert.equal(s.item115+s.item118,0);
+  assert.equal(F.leader(reload(s)),"Scizor");
+}
+{
+  const s=recruit("Eevee",10);
+  s.item48=1;s.iq={Eevee:99};
+  assert(E.evolve(s,[48]).error);
+  s.iq.Eevee++;
+  const area=F.home("Espeon");
+  const owned=F.owned;F.owned=()=>false;
+  assert.match(E.evolve(s,[48]).error,/Friend Area/);
+  F.owned=owned;
+  const old=area.capacity;
+  area.capacity=0;assert.match(E.evolve(s,[48]).error,/full/);area.capacity=old;
+  assert.equal(E.evolve(s,[48]).target,"Espeon");
+  assert.equal(F.leader(reload(s)),"Espeon");assert.equal(s.item48,0);
+}
+{
+  const s=recruit("Nincada",20);
+  s.hasBow=true;s.bowHolder="Nincada";
+  assert.deepEqual(E.evolve(s),{target:"Ninjask",shed:"Shedinja"});
+  const saved=reload(s);
+  assert.deepEqual(F.party(saved),["Ninjask"]);
+  assert.equal(saved.bowHolder,"Ninjask");
+  assert(F.members(saved).includes("Shedinja"));
+  assert.equal(G.level(saved,"Shedinja"),20);
+}
+{
+  const s=recruit("Nincada",20);
+  const home=F.home("Nincada");
+  for(let i=2;i<=home.capacity;i++)s.recruits.push("Nincada #"+i);
+  assert.deepEqual(E.evolve(s),{target:"Ninjask",shed:null});
+  assert(!F.members(s).includes("Shedinja"));
+}
+{
+  const s=create();
+  assert(F.join(s,"Magnemite"));
+  assert(F.makeLeader(s,"Magnemite"));
+  F.standBy(s,"Bulbasaur");s.levels.Magnemite=30;
+  assert.equal(E.evolve(s).target,"Magneton");
+  const saved=reload(s);
+  assert(!F.members(saved).includes("Magnemite"));
+  assert.equal(F.leader(saved),"Magneton");
+  assert.deepEqual(F.party(saved),["Magneton"]);
+}
+for(const [zone,depth,item] of [[36,10,"Dive"],[33,20,48],[35,20,49],[23,59,47],[41,15,109],[41,25,110]]){
+  const s=create();s.item123=1;
+  R.begin(s,zone);s.run.depth=depth;R.install(s.run,s);
+  const f=R.floor;
+  assert.equal(f.treasure?.item,item);
+  if(f.treasure.locked){
+    const k=f.treasure.door+56;
+    assert.equal(R.step({realms:{rescue:s},location:{x:k%56,y:Math.floor(k/56)}}).kind,"keyDoor");
+    assert(E.unlock(s,f));
+    assert.equal(s.item123,0);
+    assert(!E.unlock(s,f));
+  }
+  const opened=reload(s);
+  R.install(opened.run,opened);
+  assert(!R.floor.treasure.locked);
+  if(item==="Dive")s.story.push(item);
+  assert.match(E.collect(s,f),/Found/);
+  assert.equal(I.quantity(s,item==="Dive"?118:item),1);
+  const saved=reload(s);R.install(saved.run,saved);
+  assert(!R.floor.treasure);
+}
+(async()=>{
+  const s=R.load({hero:"Bulbasaur",partner:"Charmander",levels:{Bulbasaur:16},cleared:[1,3]});
+  const p={location:{map:R.pond,x:12,y:12},realms:{rescue:s}};
+  const act=async(name,...choices)=>RescueScreen.event(p,name,{say:async()=>{},confirm:async q=>!q.startsWith("Offer"),choose:async()=>choices.shift()});
+  await act("cave");assert(!E.unlocked(s));
+  s.cleared.push(17);
+  await act("cave");assert(E.unlocked(s));assert(!E.solo(s));
+  await act("team",0,1);assert(E.solo(s));
+  await act("cave",0);assert.equal(F.leader(s),"Ivysaur");
+  console.log("1,104 ROM decisions, evolution saves, team formation, cave and treasure checks passed.");
+})();

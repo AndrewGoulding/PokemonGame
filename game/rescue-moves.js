@@ -112,7 +112,9 @@ window.RescueMoves=(()=>{
     return true;
   }
   function relearnable(s,n){
-    return [...new Set(pool(n,RescueProgress.level(s,n)))].filter(m=>!known(s,n).includes(m));
+    const learned=pool(n,RescueProgress.level(s,n));
+    for(const [prior,lv] of record(s,n).evolution||[])learned.push(...pool(prior,lv));
+    return [...new Set(learned)].filter(m=>!known(s,n).includes(m));
   }
   function compatible(n,m){return !!row(n)?.tm.includes(m.id);}
   function owned(s,m){return m.hm?s.story.includes(m.name):s.tms.includes(m.id);}

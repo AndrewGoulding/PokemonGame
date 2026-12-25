@@ -95,6 +95,7 @@ window.Rescue = (() => {
   path(14,14,13,18,pool);
   path(12,15,12,12,pool);
   sign(14,11,"Whiscash",pool);
+  sign(12,11,"cave",pool);
   sign(9,19,"pondVisitor",pool);
   // Supplied Team_Base_N[_interior]_RTRB maps use the numbering from
   // https://bulbapedia.bulbagarden.net/wiki/Team_Base#Gallery
@@ -493,14 +494,19 @@ window.Rescue = (() => {
   let floor;
   const interior=k=>Number.isInteger(k)&&k>width&&k<width*(height-1)&&k%width>0&&k%width<width-1;
   function dig(s,k){
-    if(!interior(k)||floor.tiles[k]!==0)return;
+    if(!interior(k)||floor.tiles[k]!==0||floor.treasure?.cells?.some(v=>v.k===k))return;
     floor.tiles[k]=2;dungeon.collision[k]=0;
     (s.run.dug??=[]).push(k);
   }
   function updateTerrain(s){
     const skills=s?RescueIQ.active(s,RescueFriends.leader(s)):[];
+    const wet=floor.treasure&&s&&RescueBattle.profiles[RescueFriends.speciesName(RescueFriends.leader(s))]?.types.some(t=>t==="Water"||t==="Flying");
     dungeon.collision=floor.tiles.map((t,k)=>+(t===0?!(skills.includes(13)&&interior(k)):
-      t>=3&&!skills.includes(12)&&!skills.includes(13)));
+      t>=3&&!(wet&&t===3)&&!skills.includes(12)&&!skills.includes(13)));
+    if(floor.treasure?.locked){
+      for(const {k} of floor.treasure.cells)if(!floor.tiles[k])dungeon.collision[k]=1;
+      dungeon.collision[floor.treasure.door]=1;
+    }
   }
   function install(run,s){
     // Reconstruct the layout on reload without consuming the live stream.
@@ -510,6 +516,7 @@ window.Rescue = (() => {
     if(run.job&&run.depth===2)floor.target=run.job==="Marill"?"Marill":["Pidgey","Sunkern","Wurmple"][run.seed%3];
     for(const k of run.taken){delete floor.objects[k];delete floor.levels[k];}
     for(const k of run.dug||[])if(interior(k)&&!floor.tiles[k])floor.tiles[k]=2;
+    RescueEvolution.restoreRoom(floor,run);
     RescueFloor.install(floor,run);
     RescueAI.install(run,floor);
     if(s&&run.completed)RescueMissions.placeClient(s,floor);
@@ -593,12 +600,12 @@ window.Rescue = (() => {
     const r=s.run,leader=key===RescueFriends.leader(s);
     if(!leader&&!RescueFriends.party(s).includes(key))return;
     const pending=r.pending?.includes(key);
-    const hp=leader?r.hp:pending?r.recruitHP[key]:r.allyHP?.[key]??RescueProgress.stats(key,RescueFriends.level(s,key)).hp;
+    const hp=leader?r.hp:pending?r.recruitHP[key]:r.allyHP?.[key]??RescueProgress.stats(key,RescueFriends.level(s,key),s).hp;
     let remaining=Math.max(0,hp-amount),result;
     if(!remaining){
       if(s.reviverSeeds&&RescueIQ.has(s,key,22)){
         s.reviverSeeds--;s.item70++;
-        remaining=RescueProgress.stats(key,RescueFriends.level(s,key)).hp;
+        remaining=RescueProgress.stats(key,RescueFriends.level(s,key),s).hp;
         if(leader){RescueCombat.cure(r.fx);r.belly=r.maxBelly;}
         else if(r.allyFx)delete r.allyFx[key];
         result="revived";
@@ -634,6 +641,8 @@ window.Rescue = (() => {
       RescueFloor.steal(p,floor);
       if(offset)offset.theft=true;
     }
+    if(floor.treasure?.locked&&k-56===floor.treasure.door&&!enemy)return {type:"rescue",kind:"keyDoor",offset:{report}};
+    if(k===floor.treasure?.k&&!floor.treasure.locked&&!enemy)return {type:"rescue",kind:"treasure",offset:{report}};
     if(k===floor.client&&!enemy)return {type:"rescue",kind:"mission",offset:{...offset,report}};
     if(k===floor.goal){
       if(p.realms.rescue.run.zone===21&&Object.values(floor.objects).some(n=>n.startsWith("Deoxys ")))

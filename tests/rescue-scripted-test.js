@@ -71,6 +71,7 @@ for(const [name,level] of Object.entries(D.levels)){
 }
 (async()=>{
   const s=R.load({story:["friends"],recruits:["Rattata"],cleared:[17]});
+  S.give(s,"Luminous Cave");F.unlockTeam(s);
   const n="Rattata",p={location:R.visit(s,F.home(n)),realms:{rescue:s}};
   const trigger=async(label,allow=true)=>{
     const messages=[];
@@ -85,6 +86,9 @@ for(const [name,level] of Object.entries(D.levels)){
   assert((await trigger("Join Team")).includes(V.line(s,n,"add_to_team_confirm")));
   assert((await trigger("Make Leader")).includes(V.line(s,n,"make_leader")));
   assert.equal(F.leader(s),n);
+  assert(!F.standBy(s,n));
+  assert(F.makeLeader(s,RescueQuiz.hero(s)));
+  p.location=R.visit(s,F.home(n));
   assert((await trigger("Stand By")).includes(V.line(s,n,"remove_from_team")));
   assert(!s.team.includes(n));
   assert((await trigger("Check")).includes(V.line(s,n,"summary_screen_quip")));

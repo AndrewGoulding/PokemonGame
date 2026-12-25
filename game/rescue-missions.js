@@ -194,22 +194,11 @@ window.RescueMissions=(()=>{
     const r=s.run;
     const open=new Set([f.start]);
     for(const k of open)for(const d of [1,-1,56,-56])if([1,2].includes(f.tiles[k+d]))open.add(k+d);
-    const slots=[...open].filter(k=>f.tiles[k]===1&&k!==f.start&&k!==f.goal&&k!==f.shop?.keeper&&
+    const slots=[...open].filter(k=>f.tiles[k]===1&&k!==f.start&&k!==f.goal&&k!==f.treasure?.k&&k!==f.treasure?.door&&k!==f.shop?.keeper&&
       !f.shop?.carpet.includes(k)&&!f.traps?.[k]&&f.loot?.[k]==null&&!f.objects[k]);
     if(!open.has(r.clientTile)||r.clientTile===f.start||r.clientTile===f.goal||f.objects[r.clientTile])
       r.clientTile=slots[j.seed%slots.length]??[...open].find(k=>k!==f.start&&k!==f.goal&&!f.objects[k]);
     f.client=r.clientTile;
-  }
-  function consume(s,id){
-    const I=RescueItems;
-    if(!I.quantity(s,id))return false;
-    if(I.machines.includes(id))s.tms.splice(s.tms.indexOf(RescueCombat.items[id].move),1);
-    else if(id===46&&!s[I.key(id)]){delete s.hasBow;delete s.bowHolder;}
-    else {
-      s[I.key(id)]--;
-      if(!s[I.key(id)]&&s.gear===id)delete s.gear;
-    }
-    return true;
   }
   function rescue(s,f){
     const j=objective(s),r=s.run;
@@ -222,7 +211,7 @@ window.RescueMissions=(()=>{
     }
     if(j.type===4){
       if(s.gear===j.item&&r.sticky?.includes(j.item)&&RescueItems.quantity(s,j.item)===1)return false;
-      if(!consume(s,j.item))return false;
+      if(!RescueItems.consume(s,j.item))return false;
     }
     r.completed.push(j.depth);
     delete r.clientTile;delete f.client;
@@ -270,12 +259,13 @@ window.RescueMissions=(()=>{
     if(!r?.completed)return lines;
     const m=s.missions;
     for(const j of active(s,Rescue.entrance(r.zone))){
-      if(j.type===3?!consume(s,j.item):!r.completed.includes(j.depth))continue;
+      if(j.type===3?!RescueItems.consume(s,j.item):!r.completed.includes(j.depth))continue;
       m.list.splice(m.list.indexOf(j),1);
       lines.push(...pay(s,j));
     }
     return lines;
   }
-  return {init,load,refresh,seen,rating,summary,rank,ranks,accept,conflict,active,details,task,place,
+  const townRoll=(s,max)=>random(init(s)).int(max);
+  return {townRoll,init,load,refresh,seen,rating,summary,rank,ranks,accept,conflict,active,details,task,place,
     rewardText,species,start,objective,placeClient,rescue,settle};
 })();

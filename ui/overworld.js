@@ -2154,6 +2154,11 @@
       if (me.move.bikeHop) hop = -JUMP_Y_LOW[Math.min(15, Math.floor(t))];
       else if (me.move.jump || me.move.dismount || me.move.hop) hop = Math.sin((t / me.move.dist) * Math.PI) * (me.move.jump ? 10 : 6);
     }
+    if(window.RescueScreen?.inCave){
+      RescueScreen.drawCave(g,ctx.player.realms.rescue);
+      drawOverlays();
+      return;
+    }
     const area=window.RescueFriends?.maps[me.map];
     if(area){
       RescueScreen.drawArea(g,area,Math.round(px/2),Math.round(py/2),ctx.player.realms.rescue,me,VIEW_W,VIEW_H);

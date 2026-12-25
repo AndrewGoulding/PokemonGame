@@ -2867,21 +2867,36 @@ window.RescueFriends=(()=>{
   const {bosses,dungeons}=RescueRules;
   const bossRecruits=Object.keys(bosses).filter(n=>bosses[n].cutscene&&!gifts.includes(n));
   const protectedNames=[...gifts,...bossRecruits];
+  const identity=(s,n)=>s.identities?.[n]||n;
+  const flexible=s=>s.cleared.includes(17)&&s.story.includes("Team formation");
   function members(s){
-    const names=new Set([RescueQuiz.hero(s),s.partner,...(s.recruits||[])]);
+    const names=new Set([identity(s,RescueQuiz.hero(s)),identity(s,s.partner),...(s.recruits||[])]);
     // The bulletin flag for Smeargle is set before Howling Forest opens.
-    for(const name of protectedNames)if(name!=="Smeargle"&&s.story.includes(name))names.add(name);
+    for(const name of protectedNames)if(name!=="Smeargle"&&s.story.includes(name))names.add(identity(s,name));
     if(s.cleared.includes(53)||s.story.includes("Smeargle rescued"))names.add("Smeargle");
-    if(s.story.includes("friends")||s.cleared.includes(1))names.add("Magnemite");
+    if(s.story.includes("friends")||s.cleared.includes(1))names.add(identity(s,"Magnemite"));
     if(s.cleared.includes(11))names.add("Absol");
     return [...names];
   }
   const owned=(s,a)=>s.story.includes(a.name)||(a.method==="W"&&s.story.includes("friends"))||
     members(s).some(n=>home(n)===a);
-  const residents=(s,a)=>members(s).filter(n=>home(n)===a&&n!==RescueQuiz.hero(s)&&n!==s.partner);
-  const leader=s=>s.leader||RescueQuiz.hero(s);
+  const residents=(s,a)=>members(s).filter(n=>home(n)===a&&n!==leader(s)&&(flexible(s)||n!==s.partner&&n!==RescueQuiz.hero(s)));
+  const leader=s=>s.leader||identity(s,RescueQuiz.hero(s));
   const level=(s,name=leader(s))=>RescueProgress.level(s,name);
-  const rosterParty=s=>[...new Set([leader(s),RescueQuiz.hero(s),s.partner,...s.team])];
+  const rosterParty=s=>[...new Set([leader(s),...(flexible(s)?[]:[RescueQuiz.hero(s),s.partner]),...s.team])];
+  function unlockTeam(s){
+    if(s.run||!RescueEvolution.unlocked(s)||flexible(s))return false;
+    const [first,...rest]=rosterParty(s);
+    RescueStory.give(s,"Team formation");
+    s.team=rest;s.leader=first;
+    return true;
+  }
+  function makeLeader(s,n){
+    if(!flexible(s)||s.run||!s.team.includes(n))return false;
+    s.team[s.team.indexOf(n)]=leader(s);
+    s.leader=n;
+    return true;
+  }
   // Departure limits do not prevent a solo leader from recruiting the final boss.
   function party(s){
     const initial=rosterParty(s).slice(0,s.run?.partyLimit??dungeons[s.run?.zone]?.party??4);
@@ -2896,11 +2911,12 @@ window.RescueFriends=(()=>{
     return true;
   }
   function standBy(s,n){
+    if(flexible(s)&&(n===leader(s)||s.run))return false;
     if(s.leader===n)delete s.leader;
-    s.team=s.team.filter(v=>v!==n);
+    s.team=s.team.filter(v=>v!==n);return true;
   }
   const unique=n=>legendary.has(n)||gifts.includes(n)&&!RescueFollowups.recruits[n]?.wild;
-  const canRelease=(s,n)=>s.recruits.includes(n)&&!protectedNames.includes(n)&&![s.partner,RescueQuiz.hero(s)].includes(n);
+  const canRelease=(s,n)=>n!==leader(s)&&s.recruits.includes(n)&&!protectedNames.includes(n)&&![identity(s,s.partner),identity(s,RescueQuiz.hero(s))].includes(n);
   function farewell(s,n){
     if(!canRelease(s,n))return false;
     if(legendary.has(n))(s.departedLegends??=[]).push(n);
@@ -2908,7 +2924,7 @@ window.RescueFriends=(()=>{
     if(s.bowHolder===n)delete s.bowHolder;
     delete s.levels[n];
     delete s.exp[n];
-    for(const field of ["moves","links","movePP","skills","iq","gummiStats"])if(s[field])delete s[field][n];
+    for(const field of ["moves","links","movePP","skills","iq","gummiStats","evolution"])if(s[field])delete s[field][n];
     s.recruits=s.recruits.filter(v=>v!==n);
     return true;
   }
@@ -3002,6 +3018,7 @@ window.RescueFriends=(()=>{
       const departed=[...legendary].filter(n=>raw.departedLegends.includes(n));
       if(departed.length)s.departedLegends=departed;
     }
+    RescueEvolution.restore(s,raw);
     s.team=[];s.levels={};s.exp={};s.moves={};s.recruits=[];
     if(s.story.includes("Marill")){
       s.story=s.story.filter(v=>v!=="Marill");
@@ -3018,8 +3035,9 @@ window.RescueFriends=(()=>{
       RescueProgress.restore(s,raw,n);
       RescueMoves.restore(s,raw,n,RescueProgress.level(s,n));
     }
+    if(flexible(s)&&known.includes(raw?.leader))s.leader=raw.leader;
     for(const n of Array.isArray(raw?.team)?raw.team:[raw?.companion])join(s,n);
-    if(s.cleared.includes(17)&&s.team.includes(raw?.leader))s.leader=raw.leader;
+    if(!flexible(s)&&s.cleared.includes(17)&&s.team.includes(raw?.leader))s.leader=raw.leader;
     if(raw?.hasBow)s.hasBow=true;
     if(s.hasBow&&known.includes(raw?.bowHolder))s.bowHolder=raw.bowHolder;
     if(!s.run)return;
@@ -3043,6 +3061,6 @@ window.RescueFriends=(()=>{
     if(!profiles.has(name))profiles.set(name,RescueResidents.profiles[id]);
   });
   const profile=n=>profiles.get(speciesName(n));
-  return {members,profile,canRelease,fits,areas,maps,home,owned,residents,size,leader,level,rosterParty,party,join,standBy,farewell,bonus,rate,eligible,offer,
+  return {identity,uniqueKey,flexible,unlockTeam,makeLeader,members,profile,canRelease,fits,areas,maps,home,owned,residents,size,leader,level,rosterParty,party,join,standBy,farewell,bonus,rate,eligible,offer,
     joinLevel,accept,settle,dismiss,initialize,encounterMoves:RescueMoves.wild,speciesName,legendary,load,species:Object.keys(roster)};
 })();

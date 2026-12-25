@@ -80,7 +80,7 @@ window.RescueAI=(()=>{
       if(u.skills?.includes(13)&&(p.x<=0||p.y<=0||p.x>=f.width-1||p.y>=f.height-1))return false;
       if(list[0].contact===index(f,p)||!passes(u,terrain(f,p.x,p.y))||occupied(list,p)||list[0].destination===index(f,p))return false;
       const k=index(f,p);
-      if(k===f.client)return false;
+      if(k===f.client||k===f.treasure?.k)return false;
       if(f.shop&&!list[0].thief&&k===f.shop.keeper)return false;
       if(u.side&&(f.loot?.[k]!=null||f.shop?.goods[k]))return false;
       if(u.skills?.includes(15)&&f.house&&f.rooms[k]===f.house.room&&!list[0].ambush)return false;
@@ -313,7 +313,7 @@ window.RescueAI=(()=>{
       const disabled=raw.disabled?.[n];
       if(Array.isArray(disabled))(r.disabled??={})[n]=M.known(s,n).filter(m=>disabled.includes(m));
       const hp=raw.allyHP?.[n];
-      if(Number.isInteger(hp)&&hp>=0)(r.allyHP??={})[n]=Math.min(hp,RescueProgress.stats(n,F.level(s,n)).hp);
+      if(Number.isInteger(hp)&&hp>=0)(r.allyHP??={})[n]=Math.min(hp,RescueProgress.stats(n,F.level(s,n),s).hp);
       if(raw.allyFx?.[n])(r.allyFx??={})[n]=C.restore(raw.allyFx[n]);
     }
     if(Number.isInteger(raw.phase)&&raw.phase>=1&&raw.phase<=3)r.phase=raw.phase;

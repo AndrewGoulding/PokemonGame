@@ -4362,7 +4362,9 @@
           {key:"save",label:"Save"},{key:"option",label:"Option"},{key:"exit",label:"Exit"});
         if(player.realms.rescue.cleared.includes(1))
           items.splice(1,0,{key:"rescueJobs",label:"Job List",help:"Manage accepted jobs and check team rank."});
-        if(player.location.map===Rescue.town)items.splice(1,0,{key:"rescueQuiz",label:"Quiz",help:"Retake the quiz and choose a Pokémon."});
+        if(RescueEvolution.unlocked(player.realms.rescue)&&!player.realms.rescue.run&&!RescueFriends.maps[player.location.map])
+          items.splice(1,0,{key:"rescueTeam",label:"Team",help:"Choose a leader or send teammates home."});
+        if(player.location.map===Rescue.town&&!RescueEvolution.unlocked(player.realms.rescue))items.splice(1,0,{key:"rescueQuiz",label:"Quiz",help:"Retake the quiz and choose a Pokémon."});
         if(Rescue.places.includes(player.location.map))items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Choose your destination."});
         if(player.location.map===Rescue.camp)items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Continue along the mountain trail."});
         if(player.location.map===Rescue.woods){
@@ -4387,6 +4389,7 @@
         return;
       }
       if (v==="rescueScan")return rescueEvent("scan");
+      if (v==="rescueTeam")return rescueEvent("team");
       if (v==="rescueJobs")return rescueEvent("jobs");
       if (v==="rescueTactics")return rescueEvent("tactics");
       if (v==="rescueRules")return rescueEvent("rules");

@@ -20,7 +20,7 @@ window.RescueLayout=(()=>{
   function generate(r,id,zone=0,depth=1){
     if(!layouts||id<0||id>=1764)return;
     const fixed=layouts[id*28+18],boss=fixed>0&&fixed<50;
-    const entities=[];
+    const entities=[],fixedItems=[];
     ram.fill(0);
     put16(D+0x3a14,fixed);
     put(0x203b418,D);
@@ -123,14 +123,25 @@ window.RescueLayout=(()=>{
           case 0x43d10:R[0]=Number(boss);break;
           case 0xa9ec:R[0]=base+0x49e904;break;
           case 0x51998:entities.push(y+R[2]*56);break;
-          case 0x49840:case 0x5193c:case 0x51a24:case 0xaa14:R[0]=0;break;
+          case 0x5193c:fixedItems.push({id:x,k:y+R[2]*56});R[0]=0;break;
+          case 0x49840:case 0x51a24:case 0xaa14:R[0]=0;break;
           case 0x6c330:keeper=x+y*56;break;
           default:R[14]=base+pc+1;pc=target;
         }
       }
     }
     const pos=p=>read16(D+p)+56*read16(D+p+2);
-    return {entities,start:pos(0xe218),goal:pos(0xe21c),keeper,bytes:ram.slice(tiles&0x3ffff,(tiles&0x3ffff)+1792*24)};
+    // Locked fixed rooms keep an x-major 8×8 copy of the open room.
+    // The action byte survives even when the tile has become a wall.
+    const chamber=[];
+    if([51,57,58,59].includes(fixed)){
+      const x=read(D+0xe250),y=read(D+0xe254);
+      for(let i=1;i<read(D+0xe258)-x-1;i++)for(let j=1;j<read(D+0xe25c)-y-1;j++){
+        const slot=i*8+j;
+        chamber.push({k:x+i+56*(y+j),action:read8(D+0xe87c+slot),terrain:read16(D+0xe27c+24*slot)&3});
+      }
+    }
+    return {entities,fixedItems,chamber,start:pos(0xe218),goal:pos(0xe21c),keeper,bytes:ram.slice(tiles&0x3ffff,(tiles&0x3ffff)+1792*24)};
   }
   // Decode the x/y fields, terrain, room numbers and independent spawn flags.
   function floor(r,params,zone,depth,enemies,info,enemyRng){
@@ -191,6 +202,7 @@ window.RescueLayout=(()=>{
       if(shop&&id&&RescueCombat.items[id]?.price)f.shop.goods[k]=id;
       else f.loot[k]=id;
     });
+    RescueEvolution.place(f,raw);
     return f;
   }
   // Monster and item scans each draw an origin and advance before visiting.

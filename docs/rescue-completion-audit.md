@@ -1,5 +1,7 @@
 # Red Rescue Team completion audit
 
+**Step 2 update** — See [Luminous Cave and the postgame team](rescue-evolution.md) for evolution rules, party controls, verification and remaining differences.
+
 **Step 1 update** — See [Rescue jobs](rescue-missions.md) for the new mission system, cartridge comparisons and remaining differences. The audit below describes the earlier revision.
 
 **Game revision** `9911656f` · **Reference** USA/Australia B24E, 32 MiB · **Scope** Mystery Dungeon within PokémonGame

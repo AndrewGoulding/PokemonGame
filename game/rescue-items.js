@@ -8,11 +8,21 @@ window.RescueItems=(()=>{
     C.items.findIndex(v=>v.move===m.id&&v.category===5&&v.name.startsWith("\x87N")&&v.price>0)).filter(id=>id>0);
   const legacyCatalog=[...new Set([...D.general,...D.orbs,74,...C.stock,...machines,124])];
   const lootIDs=RescueLoot.flatMap(t=>Object.values(t.choices).flatMap(rows=>rows.map(([id])=>id)));
-  const additional=[...new Set(lootIDs)].filter(id=>id!==105&&!legacyCatalog.includes(id));
+  const additional=[...new Set([...lootIDs,47,48,49,118])].filter(id=>id!==105&&!legacyCatalog.includes(id));
   const catalog=[...legacyCatalog,...additional];
   const extras=C.stock.filter(id=>!D.general.includes(id)&&!D.orbs.includes(id)&&id!==70);
   const label=id=>C.items[id].name.replace(/^\x87[NO]/,"");
   const quantity=(s,id)=>machines.includes(id)?s.tms.filter(m=>m===C.items[id].move).length:(s[key(id)]||0)+Number(id===46&&!!s.hasBow&&!s.run?.stash?.bow);
+  function consume(s,id){
+    if(!quantity(s,id))return false;
+    if(machines.includes(id))s.tms.splice(s.tms.indexOf(C.items[id].move),1);
+    else if(id===46&&!s[key(id)]){delete s.hasBow;delete s.bowHolder;}
+    else {
+      s[key(id)]--;
+      if(!s[key(id)]&&s.gear===id)delete s.gear;
+    }
+    return true;
+  }
   function receive(s,id){
     if(machines.includes(id))s.tms.push(C.items[id].move);
     else if(id===46&&!s.hasBow)s.hasBow=true;
@@ -163,5 +173,5 @@ window.RescueItems=(()=>{
     s[key(id)]--;
     return true;
   }
-  return {legacyCatalog,additional,receive,inventory,marketTier,market,restoreMarket,refreshMarket,purchase,general:D.general,orbs:D.orbs,extras,machines,catalog,label,key,quantity,trade,destination,warpSeed,useOrb};
+  return {legacyCatalog,additional,consume,receive,inventory,marketTier,market,restoreMarket,refreshMarket,purchase,general:D.general,orbs:D.orbs,extras,machines,catalog,label,key,quantity,trade,destination,warpSeed,useOrb};
 })();

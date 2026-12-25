@@ -75,6 +75,14 @@ window.RescueScreen=(()=>{
       }
     }
   }
+  let inCave=false;
+  const interior=new Image();
+  interior.src="assets/world/rescue/luminous-cave.png";
+  function drawCave(g,s){
+    g.fillStyle="#01012e";g.fillRect(0,0,240,192);
+    if(interior.naturalWidth)g.drawImage(interior,-85,-45);
+    hero(g,s,112,113,"up",false);
+  }
   const terrain=new Image(),sheets=new Map();
   terrain.src="assets/world/rescue/terrain.png";
   // Atlas rows assembled from the supplied dungeon cell maps and palettes.
@@ -201,7 +209,7 @@ window.RescueScreen=(()=>{
     g.fillStyle="#101627";g.fillRect(0,0,w,h);
     if(img.naturalWidth)g.drawImage(img,x,y);
     if(Overworld.idle())Rescue.wander(a,me,now);
-    const actors=[{name:RescueQuiz.hero(s),x:px,y:py,dir:me.facing,moving:!!me.move}];
+    const actors=[{name:RescueFriends.leader(s),x:px,y:py,dir:me.facing,moving:!!me.move}];
     for(const npc of m.signs){
       const t=npc.from?Math.max(0,1-(now-npc.from.time)/350):0;
       actors.push({name:npc.name,dir:npc.dir,moving:t>0,
@@ -228,6 +236,13 @@ window.RescueScreen=(()=>{
     if(map===Rescue.office)return actor(g,"Pelipper",x+24*16,y+16*16);
     if(map===Rescue.dojo)return actor(g,"Makuhita",x+17*16,y+14*16);
     if(map===Rescue.pond){
+      if(RescueEvolution.unlocked(p.realms.rescue)){
+        const a=x+12*16,b=y+11*16;
+        for(const [w,h,color] of [[18,10,"#857044"],[14,7,"#493733"],[10,5,"#201932"]]){
+          g.fillStyle=color;g.fillRect(a+10-w/2,b+14-h,w,h);
+        }
+        g.fillStyle="#ffef94";g.fillRect(a+9,b+6,2,2);
+      }
       actor(g,"Whiscash",x+14*16,y+11*16);
       const guest=RescueStory.at(p.realms.rescue,"pondVisitor")[0];
       actor(g,guest?(guest.key==="Pond"?"Medicham":"Ekans"):"Poliwag",x+9*16,y+19*16);
@@ -319,6 +334,13 @@ window.RescueScreen=(()=>{
       const left=x+k%56*16,top=y+Math.floor(k/56)*16;
       actor(g,RescueFriends.speciesName(name),left,top);
       g.fillStyle="#ffdf67";g.fillRect(left+4,top+15,8,1);
+    }
+    if(f.treasure){
+      const k=f.treasure.locked?f.treasure.door:f.treasure.k,a=x+k%56*16,b=y+Math.floor(k/56)*16;
+      g.fillStyle="#48221d";g.fillRect(a+1,b+3,14,11);
+      g.fillStyle="#ffbf3e";g.fillRect(a+2,b+4,12,3);g.fillRect(a+2,b+8,12,5);
+      g.fillStyle="#9f4727";g.fillRect(a+4,b+8,8,5);
+      g.fillStyle="#fff2ad";g.fillRect(a+6,b+6,4,4);
     }
     if(f.client!=null){
       const cx=x+f.client%56*16,cy=y+Math.floor(f.client/56)*16;
@@ -609,7 +631,78 @@ window.RescueScreen=(()=>{
       story.give(s,"mail"+id);
       return say("Wonder Mail received! You can now explore "+Rescue.zones[id].name+".");
     }
+    async function discovery(){
+      if(!s.cleared.includes(17)||RescueEvolution.unlocked(s))return;
+      await say(["A cave has opened on the island at Whiscash Pond.",
+        "Granbull: It's me, Snubbull! My appearance changed inside that cave.",
+        "Whiscash: You evolved! Pokémon can evolve here when they meet the right conditions.",
+        "Whiscash: The entrance is just to my left. Only one Pokémon can fit at a time."]);
+      story.give(s,"Luminous Cave");
+    }
+    async function formation(){
+      if(!RescueEvolution.unlocked(s)||F.flexible(s)||s.run)return;
+      await say([s.partner+": We could choose different leaders and team members for each rescue.",
+        "Visit a teammate in its Friend Area and choose Make Leader. You can also travel alone.",
+        "Use START → Team to send members home or change leaders."]);
+      F.unlockTeam(s);
+    }
+    async function teamMenu(){
+      await formation();
+      if(!F.flexible(s))return say("Visit Whiscash Pond to learn about evolution.");
+      const group=F.rosterParty(s);
+      const member=await pick("Rescue team • "+group.length+"/4",group,n=>(n===F.leader(s)?"★ ":"")+n+" Lv."+F.level(s,n));
+      if(!member)return;
+      const leader=member===F.leader(s);
+      const action=await pick(member,leader?["Check","Stand by all others"]:["Check","Make Leader","Stand By"]);
+      if(action==="Check"){
+        const stats=RescueProgress.stats(member,F.level(s,member),s);
+        const options=RescueEvolution.options(member);
+        const status=!options.length?"No further evolution":options.some(row=>
+          !RescueEvolution.check(s,member,row,row.items.filter(id=>RescueEvolution.available(s,id)>0),row.extra===12?1:0))?"Evolution possible":"Cannot evolve yet";
+        return say([member+" • "+F.home(member).name+"\n"+RescueProgress.summary(s,member),
+          "HP "+stats.hp+"   Atk "+stats.atk+"   Def "+stats.def+"\nIQ "+RescueIQ.points(s,member)+" • "+status,M.known(s,member).join(" / ")]);
+      }
+      if(action==="Stand by all others"&&await confirm("Send everyone except "+member+" home?")){
+        for(const n of group.slice(1))F.standBy(s,n);
+      }else if(action==="Make Leader")F.makeLeader(s,member);
+      else if(action==="Stand By")F.standBy(s,member);
+      window.Overworld?.follower.refresh();
+    }
+    async function cave(){
+      if(!s.cleared.includes(17))return say("The rock is solid.");
+      await discovery();
+      const E=RescueEvolution;
+      if(!E.solo(s))return say(["The entrance is too narrow. Come alone to enter!","Use START → Team to send your teammates home."]);
+      const n=F.leader(s);
+      if(!await confirm("Enter Luminous Cave alone as "+n+"?"))return;
+      inCave=true;
+      try{return await seekEvolution(n);}
+      finally{inCave=false;}
+    }
+    async function seekEvolution(n){
+      const action=await pick("Luminous Cave • "+n,["Evolve","Information","Leave"]);
+      if(action==="Information")return say(["Evolution changes your appearance, type or abilities. Your moves, IQ and stats carry over.",
+        "Some Pokémon need a higher level or IQ. Others need one or two items. Leave room in the new Friend Area.",
+        "All items offered are lost on success. EXP returns to the start of your current level."]);
+      if(action!=="Evolve")return;
+      const items=[];
+      for(let i=0;i<2;i++){
+        const bag=I.catalog.filter(id=>RescueEvolution.available(s,id)>items.filter(k=>k===id).length);
+        if(!bag.length||!await confirm(i?"Offer a second item?":"Offer an item for evolution?"))break;
+        const id=await pick("Which item?",bag,I.label);
+        if(id===undefined)return;
+        items.push(id);
+      }
+      if(!await confirm("Evolve "+n+"?"+(items.length?"\nThis will consume "+items.map(I.label).join(" and ")+".":"")))return;
+      const result=RescueEvolution.evolve(s,items);
+      if(result.error)return say(result.error);
+      window.Overworld?.follower.refresh();
+      const lines=[n+" evolved into "+result.target+"!",result.target+" now lives in "+F.home(result.target).name+"."];
+      if(result.shed)lines.push(result.shed+" also joined the rescue team!");
+      return say(lines);
+    }
     async function destination(onlyDojo=false){
+      await formation();
       const {zones,groups}=Rescue;
       for(;;){
         if(story.fleeing(s)){
@@ -751,7 +844,7 @@ window.RescueScreen=(()=>{
         choices.push("Check","IQ skills");
         const treats=C.foodIDs.filter(i=>i>=86&&i<=102&&s[C.key(i)]);
         if(treats.length)choices.push("Give Gummi");
-        if(active&&s.cleared.includes(17))choices.push(s.leader===friend?"Restore Leader":"Make Leader");
+        if(active&&F.flexible(s))choices.push("Make Leader");
         choices.push(s.bowHolder===friend?"Take Item":"Give Item");
         if(F.canRelease(s,friend))choices.push("Say Farewell");
         const action=choices[await choose(friend+": "+line(friend,"idle_greeting")+(active||fits?"":"\nThe team is full."),0,0,choices,{shown:6})];
@@ -771,9 +864,13 @@ window.RescueScreen=(()=>{
             F.join(s,friend);
             break;
           case "Make Leader":
-            if(await confirm(friend+": "+line(friend,"make_leader")+"\nMake "+friend+" the team leader?"))s.leader=friend;
+            if(await confirm(friend+": "+line(friend,"make_leader")+"\nMake "+friend+" the team leader?")){
+              F.makeLeader(s,friend);
+              Rescue.visit(s,a,p.location);
+              window.Overworld?.follower.refresh();
+            }
             break;
-          case "Restore Leader":delete s.leader;break;
+
           case "Check":{
             const profile=RescueProgress.stats(friend,F.level(s,friend),s);
             return say([
@@ -804,6 +901,8 @@ window.RescueScreen=(()=>{
       }
     }
     switch(name){
+      case "team":return teamMenu();
+      case "cave":return cave();
       case "west":
       case "areaList":{
         const returning=name==="areaList";
@@ -835,7 +934,7 @@ window.RescueScreen=(()=>{
         const construction=story.at(s,"builder")[0];
         if(construction)return read(construction);
         if(s.cleared.includes(42)&&!story.has(s,"base"))return say("Mankey: Bring us two Chestnuts from Uproar Forest B9F!");
-        return say("Rescue Team Base • "+RescueQuiz.hero(s)+" and "+s.partner+"\nRescues: "+s.rescues);
+        return say("Rescue Team Base • "+F.identity(s,RescueQuiz.hero(s))+" and "+F.identity(s,s.partner)+"\nRescues: "+s.rescues);
       }
       case "mailbox":{
         const letter=story.at(s,"mailbox")[0];
@@ -844,14 +943,32 @@ window.RescueScreen=(()=>{
         if(s.request)return say("Accepted rescue: "+Rescue.zones[s.request.zone].name+", floor 2. Take the south trail to depart.");
         return say(["No new mail. The Pelipper Post Office board is east of Pokémon Square.",story.objective(s)]);
       }
-      case "travel":return F.maps[p.location.map]?event(p,"areaList",{say,confirm,warp,choose,saveGame}):warp(Rescue.travel(p.location));
+      case "travel":{
+        if(F.maps[p.location.map])return event(p,"areaList",{say,confirm,warp,choose,saveGame});
+        const to=Rescue.travel(p.location);
+        await warp(to);
+        if(to.map===Rescue.pond)await discovery();
+        if(to.map===Rescue.base)await formation();
+        return;
+      }
       case "visitor":case "Whiscash":case "pondVisitor":{
+        if(name==="Whiscash")await discovery();
         const entry=story.at(s,name)[0];
         if(entry)return read(entry);
         const speaker={visitor:"Pidgey",Whiscash:"Whiscash",pondVisitor:"Poliwag"}[name];
         return say(speaker+": "+story.objective(s));
       }
       case "jobs":return jobList();
+      case "keyDoor":{
+        if(!s.item123)return say("The door is locked. Bring a Key.");
+        if(await confirm("Use a Key to open the lock?")&&RescueEvolution.unlock(s,Rescue.floor))return say("The door opened!");
+        return;
+      }
+      case "treasure":{
+        const f=Rescue.floor;
+        if(!f.treasure||f.treasure.k!==p.location.y*56+p.location.x)return;
+        return say(RescueEvolution.collect(s,f));
+      }
       case "mission":{
         const job=J.objective(s);
         if(!job||p.location.y*56+p.location.x!==Rescue.floor.client)return;
@@ -1134,5 +1251,5 @@ window.RescueScreen=(()=>{
       default:if(Rescue.stats[name])return fight(name,level);
     }
   }
-  return {owns,track,draw,camera,drawArea,hero,quiz,hud,event};
+  return {owns,track,draw,camera,drawArea,hero,quiz,hud,event,drawCave,get inCave(){return inCave;}};
 })();
