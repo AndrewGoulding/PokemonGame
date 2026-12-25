@@ -149,7 +149,17 @@ window.Rescue = (() => {
     a.exits.add(k);
     a.reachable=reachable(m,k);
   }
-  const delay=()=>1500+Math.random()*2500;
+  function idleResident(npc,now=performance.now(),random=Math.random){
+    npc.state="IDLE";
+    npc.next=now+1500+random()*2500;
+    delete npc.from;
+  }
+  function face(npc,heading){
+    npc.heading=heading;
+    // The existing sheets have four facing animations for eight headings.
+    const [dx,dy]=RescueResidents.directions[heading];
+    npc.dir=dx?(dx>0?"right":"left"):(dy>0?"down":"up");
+  }
   function safe(m,a,x,y,npc,players){
     const k=y*m.width+x;
     if(x<0||x>=m.width||m.collision[k]!==0||!a.reachable.has(k)||
@@ -175,7 +185,10 @@ window.Rescue = (() => {
     // path-blocking points onto the closest safe tile in this component.
     let slot=0;
     for(const name of RescueFriends.residents(s,a)){
-      const npc={name,dir:"down",next:performance.now()+5000+delay()};
+      const profile=RescueFriends.profile(name);
+      const npc={name,stationary:!profile.mobile||profile.size>=4};
+      face(npc,npc.stationary?0:Math.floor(Math.random()*8));
+      idleResident(npc);
       const [x,y]=a.spawns[slot++]||a.exit;
       const valid=k=>safe(m,a,k%m.width,Math.floor(k/m.width),npc,[spawn]);
       const distance=k=>(k%m.width-x)**2+(Math.floor(k/m.width)-y)**2;
@@ -183,24 +196,40 @@ window.Rescue = (() => {
       if(!valid(k))k=cells.slice().sort((u,v)=>distance(u)-distance(v)||u-v).find(valid);
       if(k===undefined)continue;
       sign(k%m.width,Math.floor(k/m.width),"resident:"+name,m);
-      Object.assign(m.signs.at(-1),npc);
+      Object.assign(m.signs.at(-1),npc,{origin:[k%m.width,Math.floor(k/m.width)]});
     }
     return spawn;
   }
-  function wander(a,player,now){
+  function wander(a,player,now,random=Math.random){
     const m=WORLD_MAPS[a.map];
     for(const npc of m.signs){
-      if(now<npc.next)continue;
-      npc.next=now+delay();
-      const dir=["up","down","left","right"][Math.floor(Math.random()*4)];
-      npc.dir=dir;
-      const [dx,dy]=World.DIRS[dir],x=npc.x+dx,y=npc.y+dy;
+      if(npc.state==="INTERACT"||now<npc.next)continue;
+      if(npc.state==="TURN"||(npc.state==="WANDER"&&!npc.steps)){
+        idleResident(npc,now,random);
+        continue;
+      }
+      if(npc.state==="IDLE"){
+        const roll=random();
+        if(roll>=0.9){idleResident(npc,now,random);continue;}
+        face(npc,Math.floor(random()*8));
+        if(roll<0.35||npc.stationary){
+          npc.state="TURN";
+          npc.next=now+400+random()*600;
+          continue;
+        }
+        npc.state="WANDER";
+        npc.steps=1+Math.floor(random()*3);
+      }
+      const [dx,dy]=RescueResidents.directions[npc.heading],x=npc.x+dx,y=npc.y+dy;
+      const [ox,oy]=npc.origin;
+      const blocked=(x,y)=>x<0||x>=m.width||m.collision[y*m.width+x]!==0||(x===player.x&&y===player.y);
       const k=npc.y*m.width+npc.x;
       m.collision[k]=0;
-      if(safe(m,a,x,y,npc,[player])){
+      if(Math.max(Math.abs(x-ox),Math.abs(y-oy))<=6&&
+         !(dx&&dy&&(blocked(x,npc.y)||blocked(npc.x,y)))&&safe(m,a,x,y,npc,[player])){
         npc.from={x:npc.x,y:npc.y,time:now};
-        npc.x=x;npc.y=y;
-      }
+        npc.x=x;npc.y=y;npc.steps--;npc.next=now+350;
+      }else idleResident(npc,now,random);
       m.collision[npc.y*m.width+npc.x]=1;
     }
   }
@@ -341,9 +370,9 @@ window.Rescue = (() => {
     const boss=floor.guards.length>0;
     return {...d,boss,rescues:boss?0:Math.max(0,d.rescues),orbs:!boss,warpSeeds:!boss};
   }
-  const supplies=["escapeOrbs","reviverSeeds","berries","joySeeds"];
+  const supplies=["escapeOrbs","reviverSeeds","berries","joySeeds","linkBoxes","usedTMs"];
   function itemCount(s){
-    return supplies.reduce((count,key)=>count+s[key],0)+Number(!!s.hasBow&&!s.run?.stash?.bow);
+    return s.tms.length+supplies.reduce((count,key)=>count+s[key],0)+Number(!!s.hasBow&&!s.run?.stash?.bow);
   }
   function restrictions(s,raw){
     const r=s.run,d=rules(r.zone);
@@ -358,7 +387,9 @@ window.Rescue = (() => {
     if(d.reset){
       r.temporary={levels:{},exp:{}};
       for(const n of RescueFriends.party(s)){
-        if(!r.pending?.includes(n))RescueProgress.restore(r.temporary,raw?.temporary,n);
+        if(r.pending?.includes(n))continue;
+        RescueProgress.restore(r.temporary,raw?.temporary,n);
+        RescueMoves.restore(r.temporary,raw?.temporary,n,r.temporary.levels[n]||1);
       }
     }
     // Only the carried portion is exposed to purchases, pickups and defeat penalties.
@@ -378,10 +409,15 @@ window.Rescue = (() => {
       s[k]-=overflow;
       room=Math.max(0,room-s[k]);
     }
+    const extra=raw?.stash?validTMs(raw.stash.tms):s.tms.splice(room);
+    if(extra.length)stash.tms=extra;
     // Pickups in a limited dungeon are retained on reload, even if entry allowed none.
     r.stash=stash;
   }
+  const tmIDs=new Set(RescueMoves.machines.filter(m=>!m.hm).map(m=>m.id));
+  const validTMs=ids=>Array.isArray(ids)?ids.filter(id=>tmIDs.has(id)):[];
   function endRun(s){
+    if(s.run?.stash?.tms)s.tms.push(...s.run.stash.tms);
     for(const k of ["money",...supplies])s[k]+=s.run?.stash?.[k]||0;
     delete s.run;
   }
@@ -392,7 +428,7 @@ window.Rescue = (() => {
   }
   function load(raw={squareVersion:1}){
     const count=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,999999):0;
-    const s={squareVersion:raw?.squareVersion===1?1:0};
+    const s={tms:validTMs(raw?.tms),squareVersion:raw?.squareVersion===1?1:0};
     if(RescueQuiz.names.includes(raw?.hero))s.hero=raw.hero;
     const partners=RescueQuiz.partners(RescueQuiz.hero(s));
     s.partner=partners.includes(raw?.partner)?raw.partner:partners[0];
@@ -427,6 +463,7 @@ window.Rescue = (() => {
   function begin(s,zone=0){
     if(s.run)endRun(s);
     s.run={zone,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,taken:[]};
+    delete s.movePP;
     restrictions(s);
     const [hp,,,pp]=leaderStats(s);
     Object.assign(s.run,{hp,pp});
@@ -503,14 +540,21 @@ window.Rescue = (() => {
     else r.recruitHP[key]=remaining;
     return result;
   }
-  // All starters share the same two move power values. A linked move
-  // follows Tackle immediately, before the foe has a chance to respond.
+  // Legacy boolean attacks are retained for older callers and one-use links.
   function strike(s,name,hp,special,level=1,regular=false,counter){
     const r=s.run;
-    const power=regular?1:special&&r.pp>0?8:7;
-    if(power===8)r.pp--;
-    let remaining=hp-power-leaderStats(s)[1]-(s.team?.some(n=>RescueFriends.party(s).includes(n))?2:0);
-    if(s.link&&!regular){remaining-=8+leaderStats(s)[1];s.link=0;}
+    const chain=Array.isArray(special)?special:null;
+    const atk=leaderStats(s)[1];
+    const support=s.team?.some(n=>RescueFriends.party(s).includes(n))?2:0;
+    let remaining=hp;
+    if(chain){
+      for(const m of chain)remaining-=RescueMoves.info.get(m).power+atk+support;
+    }else{
+      const power=regular?1:special&&r.pp>0?8:7;
+      if(power===8)r.pp--;
+      remaining-=power+atk+support;
+    }
+    if(s.link&&!regular){remaining-=8+atk;s.link=0;}
     const damage=remaining>0?Math.max(1,Math.min(6,stats[name][1])+Math.floor(level/25)-s.training):0;
     if(damage){
       const target=counter?.target||RescueFriends.leader(s);
@@ -538,5 +582,5 @@ window.Rescue = (() => {
     else if(kind==="Money")s.money+=25;
     return {type:"rescue",kind,level:floor.levels[k],offset};
   }
-  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,escape,takeDamage,itemCount,spendTurn,rules,floorRules,install,load,resume,step,strike,get floor(){return floor;}};
+  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,escape,takeDamage,itemCount,spendTurn,rules,floorRules,install,load,resume,step,strike,get floor(){return floor;}};
 })();

@@ -2892,14 +2892,15 @@ window.RescueFriends=(()=>{
     if(s.leader===n)delete s.leader;
     s.team=s.team.filter(v=>v!==n);
   }
+  const canRelease=(s,n)=>s.recruits.includes(n)&&!protectedNames.includes(n)&&![s.partner,RescueQuiz.hero(s)].includes(n);
   function farewell(s,n){
-    if(!s.recruits.includes(n)||protectedNames.includes(n)||[s.partner,RescueQuiz.hero(s)].includes(n))return false;
+    if(!canRelease(s,n))return false;
     if(legendary.has(n))(s.departedLegends??=[]).push(n);
     standBy(s,n);
     if(s.bowHolder===n)delete s.bowHolder;
     delete s.levels[n];
     delete s.exp[n];
-    delete s.moves[n];
+    for(const field of ["moves","links","movePP","skills","iq"])if(s[field])delete s[field][n];
     s.recruits=s.recruits.filter(v=>v!==n);
     return true;
   }
@@ -2940,9 +2941,6 @@ window.RescueFriends=(()=>{
     for(let i=2;used.has(key);i++)key=n+" #"+i;
     return key;
   }
-  function copyMoves(dest,source,key){
-    if(Array.isArray(source))(dest.moves??={})[key]=source.filter(v=>typeof v==="string").slice(0,4);
-  }
   function accept(s,n,lv,moves,key=uniqueKey(s,n)){
     const r=s.run;
     if(!available(s,n)||!fits(s,n)||speciesName(key)!==n||members(s).includes(key)||r.pending?.includes(key))return;
@@ -2950,15 +2948,16 @@ window.RescueFriends=(()=>{
     const start=Math.max(1,Math.min(100,lv|0));
     (r.levels??={})[key]=start;
     (r.recruitHP??={})[key]=RescueProgress.stats(n,start).hp;
-    copyMoves(r,moves,key);
+    (r.moves??={})[key]=RescueMoves.wild(n,start);
+    RescueMoves.restore(r,{moves:{[key]:moves}},key,start);
     return key;
   }
   function dismiss(s,key){
     const r=s.run;
     if(!r?.pending?.includes(key)||key===leader(s))return false;
     r.pending=r.pending.filter(n=>n!==key);
-    for(const data of [r.levels,r.exp,r.moves,r.recruitHP])if(data)delete data[key];
-    if(!r.pending.length)for(const field of ["pending","levels","exp","moves","recruitHP"])delete r[field];
+    for(const data of [r.levels,r.exp,r.moves,r.links,r.movePP,r.skills,r.iq,r.recruitHP])if(data)delete data[key];
+    if(!r.pending.length)for(const field of ["pending","levels","exp","moves","links","movePP","skills","iq","recruitHP"])delete r[field];
     if(s.bowHolder===key)delete s.bowHolder;
     return true;
   }
@@ -2970,17 +2969,13 @@ window.RescueFriends=(()=>{
       if(bosses[n]?.grant)RescueStory.give(s,home(n).name);
       s.levels[n]=r.levels[n];
       if(r.exp?.[n])s.exp[n]=r.exp[n];
-      copyMoves(s,r.moves?.[n],n);
+      RescueMoves.restore(s,r,n,r.levels[n]);
       if(checkpoint)(r.secured??=[]).push(n);
     }
-    for(const key of ["pending","levels","exp","moves","recruitHP"])delete r[key];
+    for(const key of ["pending","levels","exp","moves","links","movePP","skills","iq","recruitHP"])delete r[key];
   }
   function initialize(s){
     s.starterLevel=5;
-  }
-  function encounterMoves(name){
-    // The current two-action combat system has no floor-specific learnset table.
-    return RescueQuiz.names.includes(name)?["Tackle",RescueQuiz.stats({hero:name})[2]]:undefined;
   }
   function load(s,raw){
     if(raw?.starterLevel===5)initialize(s);
@@ -2998,7 +2993,7 @@ window.RescueFriends=(()=>{
     const known=members(s);
     for(const n of known){
       RescueProgress.restore(s,raw,n);
-      copyMoves(s,raw?.moves?.[n],n);
+      RescueMoves.restore(s,raw,n,RescueProgress.level(s,n));
     }
     for(const n of Array.isArray(raw?.team)?raw.team:[raw?.companion])join(s,n);
     if(s.cleared.includes(17)&&s.team.includes(raw?.leader))s.leader=raw.leader;
@@ -3014,11 +3009,17 @@ window.RescueFriends=(()=>{
       if((gifts.includes(n)||legendary.has(n))&&key!==n)continue;
       if(accept(s,n,raw.run.levels?.[key],raw.run.moves?.[key],key)){
         RescueProgress.restore(s.run,raw.run,key);
+        RescueMoves.restore(s.run,raw.run,key,s.run.levels[key]);
         const hp=raw.run.recruitHP?.[key];
         if(Number.isInteger(hp)&&hp>0)s.run.recruitHP[key]=Math.min(hp,s.run.recruitHP[key]);
       }
     }
   }
-  return {areas,maps,home,owned,residents,size,leader,level,rosterParty,party,join,standBy,farewell,bonus,rate,eligible,offer,
-    accept,settle,dismiss,initialize,encounterMoves,speciesName,legendary,load,species:Object.keys(roster)};
+  const profiles=new Map();
+  RescueLearnsets.species.forEach(([name],id)=>{
+    if(!profiles.has(name))profiles.set(name,RescueResidents.profiles[id]);
+  });
+  const profile=n=>profiles.get(speciesName(n));
+  return {profile,canRelease,fits,areas,maps,home,owned,residents,size,leader,level,rosterParty,party,join,standBy,farewell,bonus,rate,eligible,offer,
+    accept,settle,dismiss,initialize,encounterMoves:RescueMoves.wild,speciesName,legendary,load,species:Object.keys(roster)};
 })();

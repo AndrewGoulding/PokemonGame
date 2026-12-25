@@ -36,7 +36,7 @@ window.RescueProgress=(()=>{
     if(raw?.levels?.[name])dest.levels[name]=lv;
     if(xp>floor&&lv<100)(dest.exp??={})[name]=Math.min(next-1,xp);
   }
-  function gain(s,name,amount){
+  function gain(s,name,amount,prompts){
     const dest=record(s,name),curve=table(name),old=level(s,name);
     if(old===100||!Number.isSafeInteger(amount)||amount<=0)return 0;
     const xp=Math.min(curve[99],total(s,name)+amount);
@@ -45,6 +45,7 @@ window.RescueProgress=(()=>{
     if(xp>curve[lv-1])(dest.exp??={})[name]=xp;
     else if(dest.exp)delete dest.exp[name];
     if(lv===old)return 0;
+    RescueMoves.advance(s,name,old,lv,prompts);
     dest.levels[name]=lv;
     if(s.run?.pending?.includes(name))s.run.recruitHP[name]+=stats(name,lv).hp-stats(name,old).hp;
     if(s.run&&name===RescueFriends.leader(s)){
@@ -68,19 +69,19 @@ window.RescueProgress=(()=>{
       if(damage>0&&(kind==="move"||kind==="linked"))
         usage=kind==="linked"?"linked_move":"single_move";
     }
-    function finish(cause="party"){
+    function finish(cause="party",prompts){
       const xp=reward(foe,lv,cause==="environment"?"indirect_environment_ko":usage);
       const active=RescueFriends.party(s);
-      const promoted=members.filter(name=>active.includes(name)&&gain(s,name,xp)>0);
+      const promoted=members.filter(name=>active.includes(name)&&gain(s,name,xp,prompts)>0);
       return {xp,promoted};
     }
     return {record,finish};
   }
-  function joySeed(s,name){
+  function joySeed(s,name,prompts){
     if(!s.joySeeds||!RescueFriends.party(s).includes(name))return false;
     const lv=level(s,name);
     if(lv>=100)return false;
-    gain(s,name,table(name)[lv]-total(s,name));
+    gain(s,name,table(name)[lv]-total(s,name),prompts);
     s.joySeeds--;
     return true;
   }

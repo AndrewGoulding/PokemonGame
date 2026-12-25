@@ -65,7 +65,7 @@ assert(!G.joySeed(s,"Bulbasaur"));assert.equal(s.joySeeds,1);
   for(const [action,link,xp] of [["Regular attack",1,10],["Tackle",0,20],["Tackle",1,30]]){
     const state=team();state.link=link;
     const p={realms:{rescue:state}};
-    await RescueScreen.event(p,"Rattata",{choose:async(q,x,y,items)=>items.indexOf(action),
+    await RescueScreen.event(p,"Rattata",{choose:async(q,x,y,items)=>items.findIndex(m=>m===action||m.startsWith(action+"  ")),
       say:async()=>{},confirm:async()=>false},1,{dx:1,dy:0});
     assert.equal(G.total(state,"Bulbasaur"),xp);
     assert.equal(state.link,action==="Regular attack"?1:0);
