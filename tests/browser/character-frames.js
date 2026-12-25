@@ -57,7 +57,7 @@ const root=path.resolve(__dirname,"../..");
       const path="assets/sprites/trainers/back/player_character.png";
       for(const race of Object.keys(REALM_RACES)){
         for(const body of ["male","female"]){
-          const source=race==="kokiri"?race:race+"-"+body;
+          const source=race+"-"+body;
           const reference=new Image();
           reference.src=CHARACTER_SOURCES["assets/characters/throws/"+source+".png"];
           await reference.decode();
@@ -67,6 +67,26 @@ const root=path.resolve(__dirname,"../..");
           const p={look:"custom",race,body};
           if(await CharacterStyle.url(path,p)!==strip.toDataURL())
             throw Error(race+" "+body+" does not use the supplied battle strip");
+          if(race==="kokiri"||race==="hylian"){
+            const [x,y]=RacePortraits.release(p);
+            const pixels=strip.getContext("2d").getImageData(0,0,64,320).data;
+            if(!pixels[4*((128+y)*64+x)+3])throw Error(source+" releases off the hand");
+            const dyed=new Image();
+            dyed.src=await CharacterStyle.url(path,{...p,appearance:{skin:"deep",hair:"blue"}});
+            await dyed.decode();
+            strip.getContext("2d").drawImage(dyed,0,0);
+            const after=strip.getContext("2d").getImageData(0,0,64,320).data;
+            for(let f=0;f<2;f++){
+              let reds=0;
+              for(let i=f*16384;i<(f+1)*16384;i+=4){
+                if(pixels[i]<=150||pixels[i+1]>=90||pixels[i+2]>=90)continue;
+                reds++;
+                if(after[i]!==pixels[i]||after[i+1]!==pixels[i+1]||after[i+2]!==pixels[i+2])
+                  throw Error(source+" dyed the ball in frame "+f);
+              }
+              if(!reds)throw Error(source+" missing ball in frame "+f);
+            }
+          }
           for(const dir of [1,2]){
             const pose=CharacterArt.figure(p,dir).toDataURL();
             const art=window.RacePortraits;

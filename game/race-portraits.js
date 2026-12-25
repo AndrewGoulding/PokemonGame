@@ -2,10 +2,10 @@
 window.RacePortraits=(()=>{
   "use strict";
   // Neck, waistband, shorts hem and shoes, then release point in cell 3.
-  // Kokiri still uses the shared strip. Both Namekian clans have separate art.
   const throws={
     human:[[25,40,48,55,49,23],[25,38,45,55,48,23]],
-    hylian:[[26,41,50,56,51,23],[26,40,47,56,49,24]],
+    hylian:[[26,40,49,57,50,31],[26,38,44,58,49,27]],
+    kokiri:[[31,44,51,58,48,36],[29,41,46,58,49,31]],
     android:[[24,40,47,56,52,19],[24,39,45,56,49,20]],
     arcosian:[[25,39,46,56,55,20],[25,39,46,56,54,21]],
     dragonNamekian:[[24,39,46,56,52,21],[24,38,44,56,51,19]],
@@ -21,10 +21,22 @@ window.RacePortraits=(()=>{
     toad:[[38,47,51,56,48,39],[38,47,51,56,50,37]],
     zora:[[25,40,47,56,52,21],[25,39,45,56,52,24]]
   };
+  // Grounded and leaning poses need different hat, backpack and skirt anchors.
+  const hyrulePoses={
+    "hylian-female":[[31,31,26,38,44,58],[31,32,26,38,43,57],[31,29,26,38,43,56],
+      [31,29,26,38,43,56],[31,31,26,38,44,58]],
+    "hylian-male":[[31,30,26,40,49,57],[34,33,26,40,49,57],[33,29,25,38,49,56],
+      [34,29,25,38,49,56],[31,30,26,40,49,57]],
+    "kokiri-female":[[32,32,29,41,46,58],[32,33,29,40,45,57],[32,30,30,40,45,56],
+      [32,30,30,40,45,56],[32,32,29,41,46,58]],
+    "kokiri-male":[[31,31,31,44,51,58],[34,33,31,44,51,57],[33,30,31,42,50,56],
+      [34,29,31,42,50,56],[31,31,31,44,51,58]]
+  };
   const profile=p=>throws[p.race||"human"]?.[{male:0,female:1}[p.body]];
   const release=p=>profile(p)?.slice(4);
   const images=new Map(),pending=[];
-  if(typeof Image!=="undefined")for(const race of [...Object.keys(REALM_RACES),...Object.keys(throws).flatMap(r=>[r+"-male",r+"-female"])]){
+  const sources=Object.keys(REALM_RACES).flatMap(r=>[r,r+"-male",r+"-female"]);
+  if(typeof Image!=="undefined")for(const race of sources){
     for(const [view,folder] of [[64,"portraits_64x64"],[96,"portraits_64x96"],["field","directions"],["throw","throws"]]){
       if(race.includes("-")&&view!=="throw")continue;
       const path="assets/characters/"+folder+"/"+race+".png";
@@ -154,7 +166,9 @@ window.RacePortraits=(()=>{
     const race=p.race||"human",female=p.body==="female",d=frame.data;
     const [neck,belt,hem,shoe]=profile(p);
     // Most throws lean forward in cells 3 and 4. Goomba jumps instead.
-    const poses=race==="human"?humanPoses[p.body]:Array.from({length:5},(_,f)=>{
+    const key=race+"-"+p.body;
+    const custom=race==="human"?humanPoses[p.body]:hyrulePoses[key];
+    const poses=custom||Array.from({length:5},(_,f)=>{
       const lean=f===2||f===3;
       if(race==="goomba"){
         const offset=[0,3,-6,-2,0][f];
@@ -175,13 +189,19 @@ window.RacePortraits=(()=>{
       // Preserve the red dome and white button in either wind-up direction.
       if(race==="goomba"&&f<2&&y<(female?[30,34]:[30,33])[f])continue;
       if(f<2&&dx>=8&&y<waist&&
-          (r>g+45&&Math.abs(g-b)<21||neutral&&l>150&&(!torso||race==="goomba")))continue;
+          (r>g+45&&Math.abs(g-b)<(hyrulePoses[key]?30:21)||neutral&&l>150&&(!torso||race==="goomba")))continue;
       let crest=false,body=false,cloth=neutral;
       const crown=y<collar&&dx<=10;
       switch(race){
+        case "kokiri":
+          crest=y<=collar&&g>r+6&&g>b+4;
+          body=warm;break;
         case "human":case "android":case "sheikah":case "saiyan":case "hylian":case "gerudo":
           if(race==="gerudo")crest=y<collar+5&&r>g+34&&b>=g-12&&dx<15;
-          else if(race==="hylian")crest=crown&&warm&&b<143;
+          else if(race==="hylian"){
+            // Gold hair falls over the left shoulder. Preserve peach ears and fingers.
+            crest=y<waist&&x>=head-15&&x<head+8&&r>b+34&&g-b>28&&g-b>1.1*(r-g);
+          }
           else if(race==="human"&&female)crest=y<collar+4&&dx<=9&&warm&&r<203&&g<145;
           else crest=crown&&!warm;
           body=warm;break;
