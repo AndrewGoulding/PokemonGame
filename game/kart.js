@@ -64,14 +64,17 @@ window.Kart = (() => {
       }
     });
     append(path[0].x,path[0].y);
-    function point(dist) {
+    function slotAt(dist) {
       const s=wrap(dist,length);
       let lo=0,hi=path.length-1;
       while (hi-lo>1) {
         const mid=(lo+hi)>>1;
         if (path[mid].d>s) hi=mid; else lo=mid;
       }
-      const a=path[lo],b=path[hi],t=(s-a.d)/(b.d-a.d);
+      return lo;
+    }
+    function point(dist){
+      const lo=slotAt(dist),a=path[lo],b=path[lo+1],t=(wrap(dist,length)-a.d)/(b.d-a.d);
       return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};
     }
     function at(dist,lane=0) {
@@ -105,7 +108,7 @@ window.Kart = (() => {
       const i=(y>>1)*side+(x>>1);
       grid[i]=grid[i]===0x84?0x4e:0x20;
     }
-    return {id,name,index,path,length,at,size,raw,tile,breakWall,locate,gates:points.length};
+    return {id,name,index,path,length,at,size,raw,tile,slotAt,breakWall,locate,gates:points.length};
   }
   const drivers = [
     ["Mario","#ef3939"],["Luigi","#3cca63"],["Bowser","#ef8522"],["Peach","#ff87bc"],
@@ -121,7 +124,7 @@ window.Kart = (() => {
     k.motion.heading=Math.round((p.angle+Math.PI/2)*65536/(2*Math.PI))&65535;
     k.angle=p.angle;
   }
-  function start(index,driver,trial,engine=1){
+  function start(index,driver,trial,engine=1,seed=Math.floor(Math.random()*4294967296)){
     const track=course(index),raw=track.raw;
     function racer(id,slot){
       const [,x,y]=raw.grid.find(([kind])=>kind===129+slot);
@@ -136,7 +139,7 @@ window.Kart = (() => {
     const spawn=rows=>rows.map(([kind,x,y,gate])=>({kind,x,y,gate,cool:0}));
     const r={...racer(driver,trial?0:7),track,driver,trial,bots,engine,lap:1,rank:trial?1:8,
       clock:0,frames:0,boxes:trial?[]:spawn(raw.boxes),money:trial?[]:spawn(raw.coins),
-      hazards:spawn(raw.objects),shots:[],history:[]};
+      seed:seed>>>0,hazards:spawn(raw.objects).map(h=>hazard(h,raw.codes[h.kind])),shots:[],history:[]};
     r.safe={x:r.x,y:r.y,angle:r.angle,d:r.d,slot:r.slot};
     r.history.push(r.safe);
     if(trial){r.item=7;r.uses=3;}
@@ -149,13 +152,27 @@ window.Kart = (() => {
     k.hit=duration;k.coins=Math.max(0,k.coins-3);
     k.motion.velocity>>=2;k.boost=k.dash=0;k.charge=k.motion.skid=k.motion.slip=0;
   }
+  // AMKE 43840, 43c18, 44028. Keep the item stream local to this race.
+  function random15(r){
+    const [mult,add]=KART_ROM.rng;
+    r.seed=(Math.imul(r.seed,mult)+add)>>>0;
+    return (r.seed>>>16)&32767;
+  }
+  function itemCost(id){
+    return id===1||id===3?3:[0,2,4,5].includes(id)?1:0;
+  }
   function take(r,k,pack){
-    // AMKE 43c18: distance from first place in gates, not just rank.
-    const lead=Math.max(...pack.map(o=>o.d));
-    const gap=Math.max(0,Math.floor((lead-k.d)*r.track.gates/r.track.length));
-    const table=lead===k.d?r.frames%2:KART_ROM.gap[gap]??10;
+    const first=pack.reduce((a,b)=>a.d>=b.d?a:b);
+    // The guide has 40 samples per gate. Use the unwrapped gate index
+    // across the lap boundary, since consecutive gates vary in length.
+    const gate=o=>Math.floor(o.d/r.track.length)*r.track.gates+Math.floor(r.track.slotAt(o.d)/40);
+    const gap=gate(first)-gate(k);
+    const table=first===k?1-(random15(r)&1):KART_ROM.gap[gap]??10;
     const odds=KART_ROM.odds[table];
-    k.item=odds[Math.floor(Math.random()*odds.length)];
+    const draw=odds[random15(r)%odds.length];
+    // 44176 and 3d6ac: held and deployed shells/bananas share a budget.
+    const free=r.track.raw.capacity-r.shots.length-pack.reduce((n,o)=>n+(itemCost(o.item)?o.uses:0),0);
+    k.item=itemCost(draw)<=free?draw:odds.find(id=>itemCost(id)<=free)??7;
     k.uses=k.item===1||k.item===3?3:1;
   }
   function use(r,k,pack){
@@ -163,10 +180,10 @@ window.Kart = (() => {
     const kind=k.item;
     if(!--k.uses)k.item=null;
     const others=pack.filter(o=>o!==k&&!o.ghost).sort((a,b)=>b.d-a.d);
-    if(kind===7)k.boost=k.dash=50;
-    else if(kind===10){k.star=210;k.hit=k.shrink=0;}
+    if(kind===7)k.boost=k.dash=KART_ROM.timers.mushroom;
+    else if(kind===10){k.star=KART_ROM.timers.star;k.hit=k.shrink=k.ghost=0;}
     else if(kind===11){
-      k.ghost=240;
+      k.ghost=KART_ROM.timers.boo;
       const victim=others.find(o=>o.item!==null);
       if(victim){k.item=victim.item;k.uses=victim.uses;victim.item=null;victim.uses=0;}
     }else if(kind===12){
@@ -200,27 +217,85 @@ window.Kart = (() => {
     }
     r.shots=r.shots.filter(s=>--s.life>0);
     for(const h of r.hazards){
-      const phase=r.clock*2+h.gate;
-      h.type=hazardType(+r.track.id,h.kind);
-      h.offset=h.type==="crab"||h.type==="mouse"?Math.sin(phase)*4:0;
-      h.raised=h.type==="thwomp"&&Math.sin(phase)>.05;
-      if(!h.raised)for(const k of pack)if(close(k,{x:h.x+h.offset,y:h.y},2.6))hit(k);
+      moveHazard(h,r.frames);
+      if(h.hidden||h.height>16)continue;
+      for(const k of pack)if(close(k,h,h.radius??2.6))hit(k);
     }
   }
-  function hazardType(id,kind){
-    if([27,31,35,42].includes(id))return "thwomp";
-    if(id===25||id===33)return "crab";
-    if(id===38)return "mouse";
-    if(id===36)return "snowman";
-    if(id===37||id===41)return "boo";
-    if(id===39)return "spark";
-    if(id===30||id===26)return "cactus";
-    if(id===34)return "block";
-    return kind===2?"tree":"rock";
+  // AMKE 53dc4. The same local object ID can refer to completely
+  // different actors. Preserve both halves of the resolved descriptor.
+  const actors={
+    1:"post",3:"tent",6:"cactus",8:"rock",10:"rock",11:"rock",12:"tree",
+    0x80:"crab",0x81:"thwomp",0x82:"lava",0x84:"bomb",0x86:"pool",
+    0x87:"fish",0x8a:"plant",0x8d:"boo",0x8e:"mouse",0x8f:"star",
+    0x92:"snowman",0x97:"spark",0x98:"block",0x9c:"penguin",
+    0xa0:"thwomp",0xa1:"thwomp",0xa2:"boulder",0xa3:"boo"
+  };
+  function hazard(h,code){
+    const family=code>>>16,variant=code&65535;
+    const type=family===12&&variant===3?"pipe":actors[family];
+    return {...h,code,type,variant,ox:h.x,oy:h.y,height:0,hidden:type==="lava"||type==="bomb"};
+  }
+  function moveHazard(h,frame){
+    const v=h.variant;
+    if(h.type==="crab"){
+      // 5619c / 5631c. 150 half-pixel steps, pause and return.
+      const t=(frame-1)%380+1;
+      h[v&1?"y":"x"]=(v&1?h.oy:h.ox)+clamp(Math.min(t,340-t),0,150)/8;
+    }else if(h.type==="bomb"){
+      // Shy Guy Beach, 56440. Staggered drops from 40 pixels,
+      // accelerating by 0x800 in 16.16 each frame, then a 32-frame blast.
+      const elapsed=frame-1-KART_ROM.bombWait[v];
+      const t=elapsed%149;
+      h.hidden=elapsed<0||t>=84;
+      h.height=Math.max(0,40-t*(t+1)/64);
+      h.blast=t>=52;
+      h.radius=h.blast?5:1;
+    }else if(h.type==="lava"){
+      // 55e5c. Each variant waits its own delay, then a 64-frame arc.
+      const [initial,repeat]=KART_ROM.lava[v];
+      const elapsed=frame-Math.max(1,initial)-1;
+      const t=elapsed%(64+repeat);
+      h.hidden=elapsed<0||t>=64;
+      h.height=h.hidden?0:KART_ROM.sine[(63-t)*8]*48/65536;
+    }else if(h.type==="thwomp"){
+      // 540a0. Rise, hold, warning, drop, impact, rest.
+      const t=frame-(KART_ROM.thwomp[v]??1)-36;
+      const phase=t%204;
+      h.height=t<0?0:Math.max(0,Math.min(phase/2,32,(140-phase)*4));
+    }else if(h.type==="mouse"){
+      // 58408, 58530, 5868c. One variant hops in place.
+      if(v===0x8001){
+        const t=Math.max(0,(frame-1)%78-60);
+        h.height=2*t-t*(t-1)/8;
+      }else{
+        const t=(frame-1)%621;
+        const offset=(Math.min(t+1,151)-clamp(t-310,0,151))/8;
+        if(v)h.y=h.oy+offset;else h.x=h.ox+offset;
+      }
+    }else if(h.type==="boo"){
+      // 56f82 and 59f24. Broken Pier starts at a variable phase.
+      const phase=(h.code>>>16)===0xa3?h.gate:0;
+      h.height=8+3*KART_ROM.sine[((frame-1+phase)*16)&1023]/65536;
+    }else if(h.type==="spark"){
+      // 57be0. Fall along a parabola, bounce, then wait off screen.
+      const t=(frame-1)%(65+41+1+KART_ROM.sparkWait[v]);
+      const side=v&1?-1:1;
+      h.hidden=t>=106;
+      if(t<=64){
+        h.x=h.ox+side*10*(1-t*t/4096);
+        h.height=64-t*t/64;
+      }else if(!h.hidden){
+        const n=t-64;
+        h.x=h.ox-side*10*n/64;
+        h.height=Math.max(0,2.5*n-5*n*(n-1)/64);
+      }
+    }
   }
   function recover(r){
     // Leave a run-up before the ramp, even after a failed jump.
-    const repeat=r.frames-r.lastFall<240;
+    const repeat=r.frames-r.lastFall<240||r.safe===r.lastRescue;
+    r.lastRescue=r.safe;
     r.lastFall=r.frames;
     const retreat=repeat?65:r.frames-r.lastRamp<100?38:0;
     while(retreat&&r.history.length>1&&r.history.at(-1).d>r.d-retreat)r.history.pop();
@@ -243,7 +318,7 @@ window.Kart = (() => {
     if(k.b&&!r.held&&!r.air&&r.speed>8)r.air=13;
     r.held=k.b;
     const drift=k.b&&turn&&!r.hit&&m.velocity>=448*65536;
-    if(!k.b&&r.charge>=.75)r.boost=Math.max(r.boost,36);
+    if(!k.b&&r.charge>=.75)r.boost=Math.max(r.boost,KART_ROM.timers.skid);
     KartMotion.slide(m,drift?(k.right?1:-1):0,drift?7:tile===0x4e?6:0);
     if(!k.b)m.skid=0;
     r.charge=Math.min(1,Math.abs(m.skid)/0x7a00);

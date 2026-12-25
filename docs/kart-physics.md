@@ -13,8 +13,12 @@ handling importer only needs Python's standard library.
 ```sh
 python tools/import-super-circuit.py
 python tools/import-kart-physics.py
-node tests/kart-test.js --gp
+for driver in 0 1 2 3 4 5 6 7 8; do
+  node tests/kart-test.js --gp --driver=$driver || exit 1
+done
 node tests/browser/kart.js
+node tests/browser/kart-drivers.js
+node tests/browser/kart-riders.js
 ```
 
 The browser test needs Playwright and Chromium. The two generated JS
@@ -34,6 +38,10 @@ attributes. Only the texture importer writes PNGs.
 | 0xebea8 through 0xebf48 | Brake, combined input, coasting and excess speed deceleration |
 | 0xebe28, 0xec1d8, 0xec71c, 0xe645c | Skid response, steering drag, low-speed yaw and signed sine table |
 | 0x43c7c and 0xece1c through 0xed058 | Leader gap dispatch and weighted item lists |
+| 0x43840, 0x44028, 0x44194, 0x3d6ac | Item random number generator, weighted draw, course capacity and slot costs |
+| 0x4860c, 0x486b8, 0x3aabe, 0x397ca | Star, Boo, mushroom and skid boost timers |
+| 0x53dc4, 0x53de8, 0xf1054–0xf128b | Per-course object dispatch, actor families and variants |
+| 0x540a0, 0x55e5c, 0x5619c, 0x57be0, 0x58530 | Thwomp, lava, crab, Rainbow Road and mouse movement |
 
 ## Port coverage
 
@@ -46,10 +54,32 @@ from velocity and heading. The guide measures progress and steers the CPU
 drivers.
 
 `game/kart.js` connects these routines to RPG inputs and collision events.
-Jump duration, skid transitions, boost activation, contact response,
-recovery, opponent tactics, item targeting and hazard behavior are RPG
-adaptations. The roulette uses estimated gate differences and the RPG's
-random source. Object coordinates come from the course lists. The renderer
-groups object types by course theme and draws simplified sprites. Some
-original course events and individual object behaviors are missing. No
-frame-by-frame equivalence to cartridge gameplay has been established.
+Each of the eight drivers uses its own handling row. My Racer uses
+Mario’s row for every player appearance. It has no separate cartridge
+entry. All nine selections share the item and course logic.
+
+The item draw uses a race-local 32-bit seed, the cartridge multiplier
+and increment, and a 15-bit result modulo the total weight. First place
+uses an extra draw. Other drivers use the difference in guide gate
+indices across laps. The capacity check counts held and deployed shells
+and bananas. A fixed seed can be passed as the fifth argument to
+`Kart.start` for repeatable tests.
+
+The importer resolves each of the 389 placed objects through the US
+course dispatch table. Tests check coordinates, gate, packed actor code
+and all 40 item budgets directly against the ZIP. The packed IDs are
+authoritative. The descriptive names and simplified artwork are
+interpretations. The 20 Extra courses have empty placed-object lists
+and still use their terrain data.
+
+### Remaining differences
+
+The browser uses its own guide for gate crossings and CPU navigation.
+Jump duration, skid activation, impact response, recovery, item release,
+projectile targeting and the timing of random calls still differ from
+the cartridge. Several actors use static contact behavior, including
+desert plants and the Lakeside Park boulders. Special Thwomp variants
+share the standard vertical cycle. Floating Boos use deterministic
+starting phases. Collision height and width are simplified. The test
+suite checks selected motion and timer values and complete races. It
+does not establish frame-by-frame equivalence.

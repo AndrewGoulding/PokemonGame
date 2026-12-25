@@ -129,9 +129,23 @@ window.KartScreen = (() => {
       }
       if(type==="thwomp"){
         rect(g,-10,-3,20,3,"#281c3444");
-        if(b.raised)g.translate(0,-30);
       }
-      const color=({thwomp:"#90849e",snowman:white,boo:white,crab:"#f34432",mouse:"#5e5c9b",
+      g.translate(0,-Math.round(b.height));
+      if(type==="bomb"){
+        if(b.blast){
+          rect(g,-15,-17,30,12,"#ff5628");rect(g,-7,-25,14,25,"#ffb328");
+          rect(g,-9,-16,18,10,"#fff2a7");
+        }else{
+          rect(g,-4,-9,8,9,ink);rect(g,-2,-8,2,3,white);rect(g,0,-12,2,3,"#ff5628");
+        }
+        return;
+      }
+      if(type==="pipe"){
+        rect(g,-7,-16,14,16,"#137032");rect(g,-9,-19,18,6,"#31bf45");
+        rect(g,-5,-13,3,13,"#70de45");return;
+      }
+      const color=({lava:"#ff610c",fish:"#ff6352",plant:"#c42337",
+        star:"#ffd539",penguin:"#365abb",pool:"#57beed",tent:"#c56b34",thwomp:"#90849e",snowman:white,boo:white,crab:"#f34432",mouse:"#5e5c9b",
         spark:"#ffdf28",cactus:"#24a540",block:"#e75127"})[type]||"#95604f";
       if(type==="crab")for(const x of [-14,9])rect(g,x,-15,6,7,color);
       rect(g,-9,-17,18,17,ink);rect(g,-8,-16,16,15,color);
@@ -184,7 +198,7 @@ window.KartScreen = (() => {
         if(sx<-64||sx>304)return;
         objects.push({z,sx,draw});
       }
-      for(const b of r.hazards)project({x:b.x+(b.offset||0),y:b.y},()=>obstacle(b));
+      for(const b of r.hazards)if(!b.hidden)project(b,()=>obstacle(b));
       for(const c of r.money)if(!c.cool)project(c,()=>{
         rect(g,-5,-14,10,13,"#a45d13");rect(g,-4,-14,8,11,"#ffd528");rect(g,-2,-13,2,8,white);
       });

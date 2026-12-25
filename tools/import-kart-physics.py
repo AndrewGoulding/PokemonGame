@@ -61,7 +61,17 @@ def track(index):
         while n:
             runs.extend([min(255,n),value])
             n -= min(255,n)
-    return dict(terrain=base64.b64encode(runs).decode(), objects=objects(140),
+    # 53464 -> 53dc4 resolves local object IDs through course-specific
+    # tables. Each case loads a pointer from the literal after the branch.
+    codes = {}
+    capacity = rom[0x441f4]
+    if index >= 24:
+        case = word(0x53de8 + 4*(index-24)) - 0x8000000
+        assert read(case,1,"H")[0] == 0x4900
+        table = word(case+4) - 0x8000000
+        codes = {kind:word(table+kind*4) for kind,*_ in objects(140)}
+        capacity = rom[word(0x44194 + 4*(index-24)) - 0x8000000]
+    return dict(codes=codes,capacity=capacity,terrain=base64.b64encode(runs).decode(), objects=objects(140),
                 coins=objects(144), boxes=objects(148),
                 grid=[list(rom[j:j+4]) for j in range(section(152),section(152)+44,4)])
 
@@ -76,7 +86,21 @@ def roulette(offset):
     return items
 
 
+# 55d9a: initial and repeat delays for each jumping lava object.
+lava = []
+for variant in range(13):
+    pc = word(0x55dcc+4*(variant-1))-0x8000000 if variant else 0x55e52
+    if pc in (0x55e02,0x55e1e):
+        lava.append([0,rom[pc]])
+    else:
+        lava.append([rom[pc],rom[pc if pc == 0x55dfc else pc+4]])
+
 data = dict(
+    timers=dict(boo=rom[0x486b8]*2, star=rom[0x4860c], mushroom=rom[0x3aabe], skid=rom[0x397ca]),
+    rng=[word(0x43858),word(0x4385c)], lava=lava,
+    bombWait=[rom[i] for i in (0x56438,0x5642c,0x56430,0x56434)],
+    sparkWait=[rom[word(0x57b78+4*i)-0x8000000+4] for i in range(6)],
+    thwomp=[rom[0x54094],rom[0x53f78],rom[0x53f7c],rom[0x53f80]],
     drivers=[dict(limit=word(0xebf58+i*4), gas=read(0xebf78+i*32,16),
                   coast=read(0xebec8+i*16,8), surface=read(0xec078+i*12,6),
                   steering=[read(0xec0d8+i*32+j*8,4) for j in range(4)]) for i in range(8)],

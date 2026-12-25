@@ -12,7 +12,7 @@ window.KartMotion=(()=>{
   }
   function coinBonus(n){
     // 37fe6–3803a
-    n=Math.min(64,n);
+    if(n>64)return 0;
     return n<5?n/2:n<=20?2*n-10:n<=36?n+18:n/2+34;
   }
   // 3901c–391be and 39690. Slip changes travel direction relative to
@@ -53,7 +53,7 @@ window.KartMotion=(()=>{
       }else m.accel=8*Q+lower;
     }else if(input.brake)m.accel=(input.a?rom.both:rom.brake)[band]*Q+lower;
     else if(!input.a)m.accel=spec.coast[band]*Q+lower;
-    else if(!air&&v>cap)m.accel=rom.brake[band]*Q+lower;
+    else if(!air&&cap>=0&&v>cap)m.accel=rom.brake[band]*Q+lower;
     else if(m.velocity>=limit*Q){
       // 3db4c, eight bands above the coin-adjusted limit.
       m.accel=rom.excess[Math.min(511,(m.velocity-limit*Q)>>16)>>6]*Q+lower;
