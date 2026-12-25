@@ -4357,6 +4357,7 @@
         if(player.location.map===Rescue.camp)items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Continue along the mountain trail."});
         if(player.location.map===Rescue.woods){
           items.splice(1,0,{key:"rescueLeave",label:"Leave",help:"End the current dungeon run."});
+          items.splice(2,0,{key:"rescueTactics",label:"Tactics",help:"Set teammate tactics and moves."});
           if(Rescue.rules(player.realms.rescue.run.zone))
             items.splice(2,0,{key:"rescueRules",label:"Rules",help:"Check this floor’s limits and recruitment rules."});
         }
@@ -4374,6 +4375,7 @@
         if(await RescueScreen.quiz(player.realms.rescue,multichoice,say))Overworld.follower.refresh();
         return;
       }
+      if (v==="rescueTactics")return rescueEvent("tactics");
       if (v==="rescueRules")return rescueEvent("rules");
       if (v==="rescueBag" || v==="rescueLeave")return rescueEvent(v==="rescueBag"?"bag":"leave");
       if (v === "streetItems") {await streetInventory();return persist();}
@@ -14599,7 +14601,7 @@
         // (HGSS's: the Pokémon walking behind you, and Johto's Headbutt trees.)
         follower: (map) => {
           if(RescueScreen.owns(map)){
-            if(RescueFriends.maps[map])return [];
+            if(RescueFriends.maps[map]||map===Rescue.woods&&player.realms.rescue.run?.board)return [];
             const party=RescueFriends.party(player.realms.rescue).slice(1);
             return party.map(key=>{
               const species=RescueFriends.speciesName(key);

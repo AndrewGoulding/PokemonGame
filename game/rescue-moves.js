@@ -42,12 +42,12 @@ window.RescueMoves=(()=>{
     if(left<=1)emptyPP(s,n,m);
     else ((dest.movePP??={})[n]??={})[m]=left-1;
   }
-  function use(s,n,m){
+  function use(s,n,m,fx=s.run?.fx||{}){
     const group=links(s,n).find(g=>g.includes(m))||[m];
     const used=[];
     for(const move of group){
       const left=pp(s,n,move);
-      if(!known(s,n).includes(move)||!left||!RescueCombat.allowed(s.run?.fx||{},move))continue;
+      if(!known(s,n).includes(move)||!left||!RescueCombat.allowed(fx,move))continue;
       spendPP(s,n,move);
       used.push(move);
     }

@@ -1,0 +1,456 @@
+window.RescueAI=(()=>{
+  "use strict";
+  const D=RescueAIData,C=RescueCombat,M=RescueMoves,F=RescueFriends;
+  const movement=new Map(),moves=new Map();
+  RescueLearnsets.species.forEach(([name],id)=>{
+    if(!movement.has(name))movement.set(name,D.movement[id]);
+  });
+  for(const [i,name] of ["A","D","S"].entries())movement.set("Deoxys "+name,D.movement[417+i]);
+  const profiles=new Map(D.profiles.map(([a,b,r,g])=>[[a,b,r].join(),g]));
+  RescueLearnsets.moves.forEach(([name],i)=>{
+    const m=RescueCombatData.moves[i];
+    moves.set(name,{...m,geometry:profiles.get([m.target,m.aiTarget,m.range].join())});
+  });
+  const tactics=D.tactics.filter(t=>t.mode!=="unused_slot");
+  const dirs=RescueResidents.directions;
+  const distance=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
+  const pos=(f,k)=>({x:k%f.width,y:Math.floor(k/f.width)});
+  const index=(f,u)=>u.y*f.width+u.x;
+  const terrain=(f,x,y)=>x<0||y<0||x>=f.width||y>=f.height?null:
+    ["wall","floor","floor","water","magma","chasm"][f.tiles[y*f.width+x]];
+  const typeOf=u=>movement.get(F.speciesName(u.name))??0;
+  const passes=(u,t)=>D.terrain[typeOf(u)].includes(t);
+  const occupied=(list,p)=>list.find(v=>v.hp>0&&distance(v,p)===0);
+  function sameRoom(f,u,v){
+    const room=f.rooms[index(f,u)];
+    return room>0&&room===f.rooms[index(f,v)];
+  }
+  function sees(f,u,v){
+    return sameRoom(f,u,v)||distance(u,v)<=(f.dark?1:2);
+  }
+  // Actors are supplied in leader, party slot, then enemy creation order.
+  function cadence(actors,turn){
+    return actors.map(u=>{
+      const speed=u.fx.speed||0;
+      return speed<0?(turn%2?0:1):Math.min(4,1+speed);
+    });
+  }
+  function schedule(actors,turn,phase=4){
+    const counts=cadence(actors,turn);
+    const order=[];
+    for(let slot=phase;slot>=1;slot--)actors.forEach((u,i)=>{
+      if(counts[i]>=slot)order.push({actor:u,slot});
+    });
+    return order;
+  }
+  function geometry(f,actors,u,v,m,pierce=false){
+    const dx=v.x-u.x,dy=v.y-u.y,d=distance(u,v),sx=Math.sign(dx),sy=Math.sign(dy);
+    const group=(m.target>>4)&15;
+    if(group===7&&m.target!==0x74)return true;
+    if(group===6)return true;
+    if(group===3)return sameRoom(f,u,v)||(!f.rooms[index(f,u)]&&sees(f,u,v));
+    if(!d||d>(group===5?10:group===4?2:1))return false;
+    if(dx&&dy&&Math.abs(dx)!==Math.abs(dy))return false;
+    if(dx&&dy&&d===1){
+      const edges=[terrain(f,u.x+sx,u.y),terrain(f,u.x,u.y+sy)];
+      if(edges.includes("wall"))return false;
+      if(m.geometry!=="foe_in_front_cuts_corners"&&edges.some(t=>t!=="floor"))return false;
+    }
+    for(let i=1;i<d;i++){
+      const p={x:u.x+i*sx,y:u.y+i*sy};
+      if(terrain(f,p.x,p.y)==="wall"||!pierce&&occupied(actors,p))return false;
+    }
+    return true;
+  }
+  function targets(f,list,u,v,m){
+    if([0x73,0x273].includes(m.target))return [u];
+    const group=(m.target>>4)&15;
+    if(![2,3,6].includes(group))return v&&geometry(f,list,u,v,m)?[v]:[];
+    const mode=m.target&15;
+    return list.filter(t=>t.hp>0&&geometry(f,list,u,t,m)&&
+      (mode===1?t.side===u.side:mode===6?t!==u&&t.side===u.side:
+       mode===2||mode===5?t!==u:t.side!==u.side));
+  }
+  function steps(f,list,u){
+    return dirs.map(([dx,dy])=>({x:u.x+dx,y:u.y+dy})).filter(p=>{
+      if(list[0].contact===index(f,p)||!passes(u,terrain(f,p.x,p.y))||occupied(list,p)||list[0].destination===index(f,p))return false;
+      if(u.side===1&&(index(f,p)===f.goal||["Berry","Money"].includes(f.objects?.[index(f,p)])))return false;
+      return p.x===u.x||p.y===u.y||passes(u,terrain(f,u.x,p.y))&&passes(u,terrain(f,p.x,u.y));
+    });
+  }
+  const cost=(a,b)=>distance(a,b)*10+Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+  function wander(f,u,options,random){
+    const room=f.rooms[index(f,u)];
+    if(room){
+      const doors=f.doors[room]||[];
+      if(!doors.includes(u.door))u.door=doors[Math.floor(random()*doors.length)];
+      if(u.door!=null){
+        const goal=pos(f,u.door);
+        return options.sort((a,b)=>cost(a,goal)-cost(b,goal))[0];
+      }
+    }
+    const forward=options.filter(p=>index(f,p)!==u.previous);
+    const pool=forward.length?forward:options;
+    return pool[Math.floor(random()*pool.length)];
+  }
+  function selectMove(f,list,u,v,random){
+    if(u.fx.charging)return u.fx.charging;
+    const possible=[];
+    for(const [name,pp] of Object.entries(u.pp)){
+      const m=moves.get(name);
+      if(!m||!pp||u.disabled?.includes(name)||!C.allowed(u.fx,name)||m.aiTarget===255)continue;
+      if(v.fx.status==="Frozen"&&!m.frozenAI)continue;
+      if(!geometry(f,list,u,v,m))continue;
+      if(m.target===0x73&&m.aiTarget===0&&distance(u,v)>1)continue;
+      if(m.group==="heal_or_recover"&&u.hp*2>u.max&&!u.fx.status)continue;
+      if(u.skills.includes(8)&&v.fx.status&&C.statusMove(name))continue;
+      if(u.skills.includes(6)&&C.effectiveness(m.type,v.types)<1)continue;
+      if(u.skills.includes(3)&&targets(f,list,u,v,m).some(t=>t!==u&&t.side===u.side))continue;
+      if(random()*100>=m.aiChance)continue;
+      possible.push([name,Math.max(1,m.weight)]);
+    }
+    if(possible.length){
+      let roll=random()*possible.reduce((sum,[,weight])=>sum+weight,0);
+      for(const [name,w] of possible)if((roll-=w)<0)return name;
+    }
+    if(!u.skills.includes(23)&&C.allowed(u.fx,null)&&geometry(f,list,u,v,moves.get("attack")))return null;
+  }
+  function decide(f,list,u,random=Math.random){
+    const wait={kind:"wait"},mode=u.tactic??0,leader=list[0],low=u.hp*4<=u.max;
+    const fear=u.fx.status==="Terrified";
+    if(u.fx.bound||u.fx.wrapped||u.fx.paused||u.fx.truant||(!fear&&u.fx.status!=="Confused"&&C.blocked(u,random)))return wait;
+    const others=list.filter(v=>v!==u&&v.hp>0).sort((a,b)=>distance(u,a)-distance(u,b));
+    const visible=others.filter(v=>sees(f,u,v));
+    const enemy=visible.find(v=>v.fx.decoy)||visible.find(v=>v.side!==u.side);
+    const options=u.fx.rooted?[]:steps(f,list,u);
+    const step=p=>p?{kind:"step",to:p}:wait;
+    const toward=v=>step(options.filter(p=>cost(p,v)<cost(u,v)).sort((a,b)=>cost(a,v)-cost(b,v))[0]);
+    const flee=v=>step(options.filter(p=>cost(p,v)>cost(u,v)).sort((a,b)=>cost(b,v)-cost(a,v))[0]);
+    if(mode===10)return others.length?flee(others[0]):wait;
+    if(fear||u.fx.status==="Confused"){
+      const confused=!fear;
+      if(u.fx.sleep&&!--u.fx.sleep)C.cure(u.fx);
+      if(!confused&&enemy)return flee(enemy);
+      if(confused){
+        const choices=[...options,...visible.filter(t=>distance(t,u)===1)];
+        const pick=choices[Math.floor(random()*choices.length)];
+        return pick?.hp?{kind:"attack",target:pick,move:null}:step(pick);
+      }
+    }
+    if(mode===6&&low&&enemy)return flee(enemy);
+    if(mode===8&&enemy&&distance(u,enemy)<2){
+      const retreat=flee(enemy);
+      if(retreat.kind==="step")return retreat;
+    }
+    const follow=!u.side&&mode!==1&&mode!==2;
+    const friend=mode===5?others.find(t=>!t.side&&F.speciesName(t.name)===F.speciesName(u.name)):
+      mode===4?others.find(t=>!t.side):leader;
+    const hold=mode===9||mode===7&&low;
+    if(follow&&!hold&&friend&&distance(u,friend)>1&&(u.skills.includes(21)||mode===4||mode===5))return toward(friend);
+    if(enemy&&(mode!==3||distance(u,enemy)===1)){
+      const move=selectMove(f,list,u,enemy,random);
+      if(move!==undefined)return {kind:"attack",target:enemy,move};
+    }
+    if(hold)return wait;
+    if(enemy&&(u.side||mode===2||mode===1))return toward(enemy);
+    if(follow){
+      const anchor=friend||leader;
+      return distance(u,anchor)>1?toward(anchor):wait;
+    }
+    return step(wander(f,u,options,random));
+  }
+  // Floor snapshots store original spawn indices separately from current tiles.
+  // This keeps a moved enemy from respawning when the seed is replayed.
+  function layout(f,width,height,rectangles){
+    f.width=width;f.height=height;
+    f.rooms=Array(width*height).fill(0);f.doors={};
+    rectangles.forEach((room,i)=>{
+      const doors=new Set();
+      for(const k of room){
+        f.rooms[k]=i+1;
+        for(const d of [-1,1,width,-width])if(f.tiles[k+d]===2)doors.add(k+d);
+      }
+      f.doors[i+1]=[...doors];
+    });
+    f.spawns??=Object.keys(f.levels).map(Number);
+    return f;
+  }
+  function restore(s,raw){
+    const r=s.run;
+    if(!r)return;
+    for(const n of F.party(s)){
+      const id=raw.tactics?.[n];
+      if(Number.isInteger(id)&&tactics[id])(r.tactics??={})[n]=id;
+      const disabled=raw.disabled?.[n];
+      if(Array.isArray(disabled))(r.disabled??={})[n]=M.known(s,n).filter(m=>disabled.includes(m));
+      const hp=raw.allyHP?.[n];
+      if(Number.isInteger(hp)&&hp>=0)(r.allyHP??={})[n]=Math.min(hp,RescueProgress.stats(n,F.level(s,n)).hp);
+      if(raw.allyFx?.[n])(r.allyFx??={})[n]=C.restore(raw.allyFx[n]);
+    }
+    if(Number.isInteger(raw.phase)&&raw.phase>=1&&raw.phase<=3)r.phase=raw.phase;
+    if(raw.board&&Array.isArray(raw.board.foes)&&Array.isArray(raw.board.allies)){
+      const valid=v=>v&&Number.isInteger(v.k)&&v.k>=0&&v.k<56*32;
+      const allies=raw.board.allies.filter(v=>valid(v)&&F.party(s).slice(1).includes(v.name)).slice(0,3);
+      const foes=raw.board.foes.filter(v=>valid(v)&&Number.isInteger(v.id)).slice(0,10);
+      r.board={allies,foes};
+    }
+  }
+  function install(r,f){
+    if(!r.board)return;
+    const origins=f.spawns.filter(k=>f.levels[k]).map(k=>[k,f.objects[k],f.levels[k]]);
+    const used=new Set(),restored=[];
+    for(const [id,name,lv] of origins){
+      const saved=r.board.foes.find(v=>v.id===id);
+      const k=saved?.k??id;
+      if(used.has(k)||k===f.goal||(f.objects[k]&&!f.levels[k])||!passes({name},terrain(f,k%f.width,Math.floor(k/f.width)))){
+        delete r.board;
+        return;
+      }
+      used.add(k);
+      const foe=C.unit(name,lv),pp={};
+      for(const m of M.wild(name,lv)){
+        const max=M.info.get(m).pp;
+        pp[m]=Number.isInteger(saved?.pp?.[m])?Math.min(max,Math.max(0,saved.pp[m])):max;
+      }
+      const hp=Number.isInteger(saved?.hp)?Math.max(1,Math.min(foe.max,saved.hp)):foe.max;
+      const state={id,k,hp,pp,fx:C.restore(saved?.fx)};
+      for(const key of ["previous","door"])if(Number.isInteger(saved?.[key]))state[key]=saved[key];
+      restored.push(state);
+    }
+    r.board.foes=restored;
+    for(const [k] of origins){delete f.objects[k];delete f.levels[k];}
+    origins.forEach(([,name,lv],i)=>{
+      const k=restored[i].k;
+      f.objects[k]=name;f.levels[k]=lv;
+    });
+  }
+  function scene(s,f,location,primary,pp,offset){
+    const r=s.run,here=location?.map===Rescue.woods?location:pos(f,f.start);
+    const lead=F.leader(s),hero=C.unit(lead,F.level(s,lead),r.hp,r.fx,C.gear(s));
+    Object.assign(hero,{x:here.x,y:here.y,leader:true,side:0,skills:s.skills?.[lead]||[]});
+    hero.emptyPP=m=>M.emptyPP(s,lead,m);
+    const list=[hero],saved=r.board;
+    if(primary){
+      const start=offset&&Math.max(Math.abs(offset.dx),Math.abs(offset.dy))===1?
+        {x:here.x-offset.dx,y:here.y-offset.dy}:null;
+      if(start&&passes(hero,terrain(f,start.x,start.y)))Object.assign(hero,start);
+      const spot=distance(hero,here)?here:steps(f,list,hero)[0]||{x:hero.x+1,y:hero.y};
+      hero.contact=index(f,here);
+      Object.assign(primary,{x:spot.x,y:spot.y,side:1,pp,skills:[],primary:true});
+      primary.emptyPP=m=>{if(Object.hasOwn(pp,m))pp[m]=0;};
+      list.push(primary);
+    }
+    for(const name of f.standalone?[]:F.party(s).slice(1)){
+      const hp=r.recruitHP?.[name]??r.allyHP?.[name];
+      if(hp===0)continue;
+      const ally=C.unit(name,F.level(s,name),hp,(r.allyFx??={})[name]??={});
+      const state=saved?.allies.find(v=>v.name===name);
+      const old=state&&pos(f,state.k);
+      const spots=steps(f,list,{...hero,name});
+      const spot=old&&!occupied(list,old)&&passes(ally,terrain(f,old.x,old.y))?old:spots.find(p=>!f.objects[index(f,p)]);
+      if(!spot)continue;
+      Object.assign(ally,spot,{side:0,tactic:r.tactics?.[name]??0,skills:r.skills?.[name]||r.temporary?.skills?.[name]||s.skills?.[name]||[],disabled:r.disabled?.[name],
+        previous:state?.previous,door:state?.door,pp:Object.fromEntries(M.known(s,name).map(m=>[m,M.pp(s,name,m)]))});
+      ally.emptyPP=m=>{M.emptyPP(s,name,m);ally.pp[m]=0;};
+      list.push(ally);
+    }
+    if(primary)list.splice(1,1);
+    if(primary&&offset?.state?.id==null)list.push(primary);
+    for(const id of f.spawns){
+      if(primary&&offset?.state?.id===id){list.push(primary);continue;}
+      if(r.taken.includes(id))continue;
+      const state=saved?.foes.find(v=>v.id===id),k=state?.k??id;
+      const name=f.objects[k],lv=f.levels[k];
+      if(!lv||!name||!RescueGrowth[name])continue;
+      const foe=C.unit(name,lv,undefined,C.restore(state?.fx));
+      if(state?.hp>0)foe.hp=Math.min(foe.max,state.hp);
+      const pp={};
+      for(const m of M.wild(name,lv)){
+        const max=M.info.get(m).pp;
+        pp[m]=Number.isInteger(state?.pp?.[m])?Math.min(max,Math.max(0,state.pp[m])):max;
+      }
+      Object.assign(foe,pos(f,k),{id,side:1,pp,skills:[],previous:state?.previous,door:state?.door});
+      foe.emptyPP=m=>{if(Object.hasOwn(pp,m))pp[m]=0;};
+      list.push(foe);
+    }
+    if(primary&&!list.includes(primary))list.push(primary);
+    const allies=list.filter(u=>!u.side);
+    for(const u of allies){
+      const complement=u.abilities.includes("Plus")?"Minus":u.abilities.includes("Minus")?"Plus":null;
+      if(complement)u.partnerPower=allies.some(v=>v!==u&&v.abilities.includes(complement));
+    }
+    return {s,f,list,hero,primary};
+  }
+  function store({s,f,list}){
+    const r=s.run,allies=[],foes=[];
+    for(const k of Object.keys(f.levels)){delete f.objects[k];delete f.levels[k];}
+    for(const u of list){
+      if(u.leader||u.primary)continue;
+      if(!u.hp){
+        if(u.side&&!r.taken.includes(u.id))r.taken.push(u.id);
+        continue;
+      }
+      const spot={k:index(f,u)};
+      if(u.previous!=null)spot.previous=u.previous;
+      if(u.door!=null)spot.door=u.door;
+      if(!u.side){allies.push({...spot,name:u.name});continue;}
+      f.objects[spot.k]=u.name;f.levels[spot.k]=u.level;
+      foes.push({...spot,id:u.id,hp:u.hp,fx:u.fx,pp:u.pp});
+    }
+    r.board={allies,foes};
+  }
+  function sync(s,u,before,report){
+    if(u.side)return;
+    const r=s.run,n=u.name;
+    const delta=before-u.hp;
+    if(delta>0){
+      const damage=Math.max(1,delta-s.training);
+      const result=Rescue.takeDamage(s,n,damage);
+      if(result==="revived"&&!u.leader)u.fx=(r.allyFx??={})[n]={};
+      if(result==="lost"||result==="fallen"||result==="revived"||!report.result)
+        Object.assign(report,{damage,result,target:n});
+      u.hp=u.leader?r.hp:result==="lost"?0:r.recruitHP?.[n]??r.allyHP?.[n]??0;
+    }else if(u.leader)r.hp=u.hp;
+    else if(r.pending?.includes(n))r.recruitHP[n]=u.hp;
+    else (r.allyHP??={})[n]=u.hp;
+  }
+  function execute(ctx,u,v,name,kind,random){
+    resolve(ctx,u,v,name,kind,random,false);
+    if(name&&u.hp&&v.hp&&!C.charging(name)&&C.repeats(u,v,ctx.s.run))
+      resolve(ctx,u,v,name,kind,random,true);
+  }
+  function resolve(ctx,u,v,name,kind,random,repeat){
+    const {s,f,list,report,primary,exp}=ctx,r=s.run,m=moves.get(name||"attack");
+    const victims=targets(f,list,u,v,m);
+    if(!victims.length){report.notes.push("Out of range");return;}
+    let pressure=false;
+    for(const target of victims){
+      if(!u.hp)break;
+      const before=target.hp,own=u.hp;
+      // Self and allied support effects are applied to each recipient.
+      const support=target.side===u.side&&[0x31,0x231,0x61,0x261,0x36].includes(m.target);
+      const result=support?C.hit(target,u,name,r,random):C.hit(u,target,name,r,random);
+      if(!target.side)sync(s,target,before,report);
+      if(target!==u&&!u.side)sync(s,u,own,report);
+      if(result.hits&&target.abilities.includes("Pressure"))pressure=true;
+      if((!u.side&&target===primary)||(u.leader&&result.affected))
+        exp?.record({kind:result.affected&&kind!=="linked"?"self":kind,...result});
+      if(u.leader){
+        if(result.blocked)report.notes.push("Blocked!");
+        else if(result.missed)report.notes.push("Miss!");
+        else if(result.intercepted)report.notes.push("Intercepted!");
+        else if(result.hits>1)report.notes.push(result.hits+" hits!");
+        else if(result.critical)report.notes.push("Critical hit!");
+      }else if(result.damage)report.notes.push((name||"Attack")+" -"+result.damage);
+      if(!target.hp&&target.side){
+        if(target===primary){report.finisher=u.name;report.indirect=!!u.side;}
+        else if(!u.side){
+          const reward=RescueProgress.encounter(s,target.name,target.level);
+          reward.record({kind,...result});
+          const gain=reward.finish("party",report.prompts);
+          report.xp+=gain.xp;
+        }
+      }
+    }
+    if(!repeat&&name&&pressure){
+      if(u.side)u.pp[name]=Math.max(0,u.pp[name]-1);
+      else M.spendPP(s,u.name,name);
+    }
+  }
+  function auto(ctx,u,random){
+    const {s,f,list}=ctx,action=decide(f,list,u,random);
+    if(action.kind==="step"){
+      if(u.primary)return;
+      u.previous=index(f,u);Object.assign(u,action.to);return;
+    }
+    if(action.kind!=="attack")return;
+    const {move,target}=action;
+    let chain=[move];
+    if(move&&!u.fx.charging){
+      if(u.side)u.pp[move]--;
+      else chain=M.use(s,u.name,move,u.fx);
+    }
+    for(const m of chain){
+      if(!target.hp||!u.hp)break;
+      execute(ctx,u,target,m,chain.length>1?"linked":m?"move":"attack",random);
+    }
+    if(!u.side)for(const m in u.pp)u.pp[m]=M.pp(s,u.name,m);
+  }
+  function cycle(ctx,act,random){
+    const {s,list,hero,primary,f}=ctx,r=s.run;
+    const report=ctx.report={notes:[],xp:0,prompts:[]};
+    let acted=false;
+    while(!acted&&r.hp){
+      for(const {actor,slot} of schedule(list,r.turns,r.phase)){
+        if(!hero.hp||!actor.hp)continue;
+        if(actor!==hero){
+          if(!actor.swapped)auto(ctx,actor,random);
+          continue;
+        }
+        // Pause at the next leader input. Belly and effect timers tick only
+        // when every actor in the last sub-turn has had a chance to act.
+        if(acted){
+          r.phase=slot;
+          if(!f.standalone)store(ctx);
+          return report;
+        }
+        acted=true;
+        if(!primary||primary.hp)act();
+      }
+      delete r.phase;
+      const alive=primary?.hp;
+      if(C.turn(s,primary,random)==="revived")report.notes.push("Revived!");
+      if(alive&&!primary.hp)report.indirect=true;
+      for(const u of list){
+        if(u.side&&!u.primary&&u.hp)C.tick(u,r,random);
+        if(!u.side&&u.hp){
+          if(u.leader)u.hp=r.hp;
+          else if(!F.party(s).includes(u.name))u.hp=0;
+          else u.hp=r.recruitHP?.[u.name]??r.allyHP?.[u.name]??u.hp;
+        }
+        delete u.swapped;
+      }
+      r.turns++;
+      if(r.turns>=Rescue.rules(r.zone)?.turns){report.timeout=true;break;}
+      if(primary&&!primary.hp)break;
+    }
+    if(!f.standalone)store(ctx);
+    return report;
+  }
+  function walk(s,f,dest,origin,random=Math.random){
+    const ctx=scene(s,f,{...origin,map:Rescue.woods}),{hero,list}=ctx;
+    hero.destination=index(f,dest);
+    return cycle(ctx,()=>{
+      delete hero.destination;
+      const swap=occupied(list,dest);
+      if(swap&&swap!==hero)Object.assign(swap,{x:hero.x,y:hero.y,swapped:true});
+      hero.x=dest.x;hero.y=dest.y;
+    },random);
+  }
+  function battle(s,enemy,chain,pp,exp,random=Math.random,ctx){
+    if(!ctx){
+      const arena=layout({tiles:Array(25).fill(1),start:12,standalone:true,objects:{},levels:{}},5,5,[Array.from({length:25},(_,i)=>i)]);
+      ctx=scene(s,arena,null,enemy,pp);
+    }
+    const {hero}=ctx,r=s.run;
+    hero.hp=r.hp;hero.fx=r.fx;
+    ctx.exp=exp;
+    if(!enemy.entered){C.climate(enemy,r);enemy.entered=true;}
+    if(hero.abilities.some(a=>a==="Air Lock"||a==="Cloud Nine"))delete r.weather;
+    const report=cycle(ctx,()=>{
+      if(chain===null)return;
+      const kind=!chain.length?"attack":chain.length>1||s.link?"linked":"move";
+      if(s.link&&chain.length){chain=[...chain,chain[0]];s.link=0;}
+      for(const move of chain.length?chain:[null]){
+        if(!hero.hp||!enemy.hp)break;
+        execute(ctx,hero,enemy,move,kind,random);
+      }
+    },random);
+    if(!enemy.hp){
+      delete r.fx.charging;
+      if(!report.finisher)report.indirect=true;
+    }
+    return report;
+  }
+  return {tactics,moves,passes,schedule,geometry,targets,decide,layout,restore,install,scene,walk,battle};
+})();

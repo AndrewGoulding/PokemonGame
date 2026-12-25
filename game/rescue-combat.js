@@ -27,7 +27,7 @@ window.RescueCombat=(()=>{
   const ailments=["Burned","Poisoned","Badly poisoned","Paralyzed","Frozen","Cringing","Confused","Sleep","Terrified","Petrified","Infatuated"];
   const damaging=fx=>ailments.slice(0,3).includes(fx.status);
   const stages=["atk","def","spAtk","spDef","accuracy","evasion","speed"];
-  const timers=["reflect","screen","safeguard","protect","seeded","coat","snatch","taunt","encore",
+  const timers=["decoy","reflect","screen","safeguard","protect","seeded","coat","snatch","taunt","encore",
     "yawn","perish","paused","bound","rooted","wrapped","sleepless","endure","counter","mirror","mist",
     "focus","whiff","wish","truant","silence","sure","charge","flash","speedTurns","identified","destiny","rage","curse"];
   const charging=name=>moves.get(name)?.target===0x74;
@@ -437,12 +437,15 @@ window.RescueCombat=(()=>{
       if(reverse&&enemy.hp)enemy.hp=Math.min(enemy.max,enemy.hp+2);
       if(drain&&hero.hp&&r.belly)hero.hp=Math.min(hero.max,hero.hp+2);
     }
-    for(const key of [...(r.pending||[])]){
+    for(const key of RescueFriends.party(s).slice(1)){
       if(!r.allyFx?.[key])continue;
-      const ally=unit(key,RescueFriends.level(s,key),r.recruitHP[key],r.allyFx[key]);
+      const health=r.pending?.includes(key)?r.recruitHP:(r.allyHP??={});
+      if(health[key]===0)continue;
+      const ally=unit(key,RescueFriends.level(s,key),health[key],r.allyFx[key]);
+      const before=ally.hp;
       tick(ally,r,random);
-      if(ally.hp<r.recruitHP[key])Rescue.takeDamage(s,key,r.recruitHP[key]-ally.hp);
-      else r.recruitHP[key]=ally.hp;
+      if(ally.hp<before)Rescue.takeDamage(s,key,before-ally.hp);
+      else health[key]=ally.hp;
     }
     if(!r.hp)return;
     if(!r.belly)hero.hp=Math.max(0,Math.min(r.hp,hero.hp)-1);
@@ -457,75 +460,11 @@ window.RescueCombat=(()=>{
     else if(has(u,"Drought"))r.weather="sun";
   }
   function repeats(u,other,field){
-    if((u.fx.speed||0)>(other.fx.speed||0))return true;
     if([u,other].some(v=>has(v,"Air Lock")||has(v,"Cloud Nine")))return false;
     return field.weather==="sun"&&has(u,"Chlorophyll")||field.weather==="rain"&&has(u,"Swift Swim");
   }
-  function round(s,enemy,chain,enemyPP,exp,random=Math.random){
-    const r=s.run,n=RescueFriends.leader(s),level=RescueFriends.level(s,n);
-    const hero=unit(n,level,r.hp,r.fx,gear(s)),notes=[];
-    if(!enemy.entered){climate(enemy,r);enemy.entered=true;}
-    if(has(hero,"Air Lock")||has(hero,"Cloud Nine")||has(enemy,"Air Lock")||has(enemy,"Cloud Nine"))delete r.weather;
-    hero.leader=true;
-    if(has(hero,"Plus")||has(hero,"Minus")){
-      const complement=has(hero,"Plus")?"Minus":"Plus";
-      hero.partnerPower=RescueFriends.party(s).some(key=>key!==n&&
-        RescueBattle.profiles[RescueFriends.speciesName(key)].abilities.includes(complement));
-    }
-    hero.emptyPP=m=>RescueMoves.emptyPP(s,n,m);
-    enemy.emptyPP=m=>{if(Object.hasOwn(enemyPP,m))enemyPP[m]=0;};
-    const skip=chain===null;
-    if(skip)chain=[];
-    const kind=!chain.length?"attack":chain.length>1||s.link?"linked":"move";
-    if(s.link&&chain.length){chain=[...chain,chain[0]];s.link=0;}
-    const sequence=skip?[]:chain.length?chain:[null];
-    for(const move of sequence){
-      if(!enemy.hp||!hero.hp)break;
-      const count=move&&!charging(move)&&repeats(hero,enemy,r)?2:1;
-      for(let i=0;i<count&&enemy.hp&&hero.hp;i++){
-        const result=hit(hero,enemy,move,r,random);
-        if(move&&result.hits&&has(enemy,"Pressure")&&!i)RescueMoves.spendPP(s,n,move);
-        exp.record({kind:result.affected&&kind!=="linked"?"self":kind,...result});
-        if(result.missed)notes.push("Miss!");
-        else if(result.blocked)notes.push("Blocked!");
-        else if(result.intercepted)notes.push("Intercepted!");
-        else if(result.hits>1)notes.push(result.hits+" hits!");
-        else if(result.critical)notes.push("Critical hit!");
-      }
-    }
-    if(!hero.hp){Rescue.takeDamage(s,n,r.hp);hero.hp=r.hp;}
-    else r.hp=hero.hp;
-    const counter={notes};
-    if(enemy.hp&&r.hp&&!blocked(enemy,random)){
-      const targets=[n,...(r.pending||[])],target=targets[(r.counterIndex||0)%targets.length];
-      if(targets.length>1)r.counterIndex=(r.counterIndex||0)+1;
-      const defender=target===n?hero:unit(target,RescueFriends.level(s,target),r.recruitHP[target],
-        (r.allyFx??={})[target]??={});
-      if(target!==n)defender.emptyPP=m=>RescueMoves.emptyPP(s,target,m);
-      const options=Object.keys(enemyPP).filter(m=>enemyPP[m]>0&&allowed(enemy.fx,m));
-      const release=enemy.fx.charging;
-      const move=release||(options.length?options[enemy.actions%options.length]:null);
-      enemy.actions++;
-      if(move&&!release)enemyPP[move]--;
-      const count=move&&!charging(move)&&repeats(enemy,defender,r)?2:1;
-      const before=defender.hp;
-      let missed=true;
-      for(let i=0;i<count&&enemy.hp&&defender.hp;i++){
-        const result=hit(enemy,defender,move,r,random);
-        if(move&&result.hits&&has(defender,"Pressure")&&!i)enemyPP[move]=Math.max(0,enemyPP[move]-1);
-        if(!result.missed)missed=false;
-      }
-      const damage=before>defender.hp?Math.max(1,before-defender.hp-s.training):0;
-      if(target===n&&defender.hp>r.hp)r.hp=defender.hp;
-      if(target!==n&&defender.hp>r.recruitHP[target])r.recruitHP[target]=defender.hp;
-      Object.assign(counter,{target,damage,result:damage?Rescue.takeDamage(s,target,damage):undefined,indirect:!enemy.hp});
-      if(move)notes.push(move+(missed?" missed":damage?" -"+damage:""));
-    }
-    const alive=enemy.hp>0;
-    if(turn(s,enemy,random)==="revived")notes.push("Revived!");
-    if(!enemy.hp)delete r.fx.charging;
-    if(alive&&!enemy.hp)counter.indirect=true;
-    return counter;
+  function round(...args){
+    return RescueAI.battle(...args);
   }
   function statusText(fx){
     const flags={perish:79,taunt:17,encore:18,wrapped:8,bound:6,paused:15,coat:38,snatch:51,
@@ -535,5 +474,5 @@ window.RescueCombat=(()=>{
     const key=Object.keys(flags).find(k=>fx[k]);
     return key?D.statuses[flags[key]]:"";
   }
-  return {unit,statusText,allowed,charging,inRange,climate,baseDamage,beforeVariance,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,orb,projectiles,throwItem};
+  return {unit,restore,tick,repeats,statusMove:n=>!!conditions[n]||!!locks[n],statusText,allowed,charging,inRange,climate,baseDamage,beforeVariance,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,orb,projectiles,throwItem};
 })();

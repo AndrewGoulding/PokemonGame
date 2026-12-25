@@ -272,6 +272,11 @@ window.RescueScreen=(()=>{
         if(berry){g.fillStyle="#287343";g.fillRect(a+8,b+2,5,3);}
       }else actor(g,kind,a,b);
     }
+    for(const {k,name} of run.board?.allies||[]){
+      const left=x+k%56*16,top=y+Math.floor(k/56)*16;
+      actor(g,RescueFriends.speciesName(name),left,top);
+      g.fillStyle="#ffdf67";g.fillRect(left+4,top+15,8,1);
+    }
     const a=x+f.goal%56*16,b=y+Math.floor(f.goal/56)*16;
     if(f.target)actor(g,f.target,a,b);
     else {
@@ -371,6 +376,12 @@ window.RescueScreen=(()=>{
       if(list.length<4)return;
       const options=list.map((v,i)=>({i,v})).filter(({v})=>shop||!M.hm.has(v));
       return (await pick(n+" wants to learn "+m+". Replace a move or press B to skip.",options,o=>o.v))?.i;
+    }
+    async function reportActions(report){
+      if(report.result==="lost"||report.result==="fallen")await say(report.target+" fainted!");
+      if(report.result==="revived")await say(report.target+" was revived!");
+      if(report.xp)await say("Team gained "+report.xp+" EXP!");
+      await lessons(report.prompts);
     }
     async function lessons(prompts){
       for(const [n,m] of prompts){
@@ -539,8 +550,15 @@ window.RescueScreen=(()=>{
       const [maxHP]=Rescue.leaderStats(s);
       const leader=F.leader(s),enemy=M.wild(foe,level);
       const enemyPP=Object.fromEntries(enemy.map(m=>[m,M.info.get(m).pp]));
-      const opponent=C.unit(foe,level);
-      let indirect=false,last="";
+      const state=!boss&&offset?.state;
+      const opponent=C.unit(foe,level,undefined,C.restore(state?.fx));
+      if(state?.hp>0){
+        opponent.hp=Math.min(opponent.hp,state.hp);
+        for(const m of enemy)enemyPP[m]=Math.min(enemyPP[m],state.pp?.[m]??enemyPP[m]);
+      }
+      const ctx=offset&&p.location?.map===Rescue.woods&&Rescue.floor?
+        RescueAI.scene(s,Rescue.floor,p.location,opponent,enemyPP,offset):undefined;
+      let indirect=false,last="",attacker=leader;
       while(opponent.hp>0&&r.hp>0){
         const attacks=M.known(s,leader).filter(m=>C.allowed(r.fx,m)&&M.pp(s,leader,m)>0&&!M.links(s,leader).some(g=>g.slice(1).includes(m)));
         const moves=attacks.map(m=>{
@@ -559,30 +577,30 @@ window.RescueScreen=(()=>{
           item=await pick("Choose an item.",supplies,i=>(C.projectiles.includes(i)?"Throw ":"")+C.items[i].name+" x"+s[C.key(i)]);
           if(!item)continue;
         }
-        if(Rescue.spendTurn(s,true)){await timeout();return false;}
         if(!r.hp)break;
         if(!release&&moves[move]==="Oran Berry"){
-          C.eat(s,55);C.turn(s,opponent);
-          if(!opponent.hp)indirect=true;
-          continue;
+          item=55;
         }
         if(item){
           if(C.projectiles.includes(item)){
             if(!C.throwItem(s,item,opponent,offset?.dx??1,offset?.dy??0))await say("No clear shot.");
-            if(!opponent.hp){indirect=true;C.turn(s,opponent);break;}
           }else C.eat(s,item);
         }
         const skip=item||C.blocked({fx:r.fx})||!release&&moves[move]==="Wait";
         const chain=skip?null:release?[release]:moves[move]==="Regular attack"?[]:M.use(s,leader,attacks[move]);
-        const counter=C.round(s,opponent,chain,enemyPP,exp);
+        const counter=C.round(s,opponent,chain,enemyPP,exp,Math.random,ctx);
+        if(counter.timeout){await timeout();return false;}
+        if(counter.prompts.length)await lessons(counter.prompts);
+        if(counter.finisher)attacker=counter.finisher;
         last=counter.notes.join(" ");
         indirect=!!counter.indirect;
         if(counter.result==="revived")await say(counter.target+" was revived by a Reviver Seed!");
+        if(counter.result==="fallen")await say(counter.target+" fainted!");
         if(counter.result==="lost"){
           window.Overworld?.follower.refresh();
           await say(counter.target+" fainted and left the team.");
         }else if(counter.damage&&counter.target!==F.leader(s)&&!counter.result){
-          await say(counter.target+" took "+counter.damage+" damage. HP left: "+r.recruitHP[counter.target]);
+          await say(counter.target+" took "+counter.damage+" damage. HP left: "+(r.recruitHP?.[counter.target]??r.allyHP?.[counter.target]));
         }
       }
       if(!r.hp){
@@ -595,7 +613,7 @@ window.RescueScreen=(()=>{
       const prompts=[];
       const {xp,promoted}=exp.finish(indirect?"environment":"party",prompts);
       // Encounters start when stepping into the adjacent enemy's cell.
-      const hit={boss,status:indirect,attacker:F.leader(s),...offset};
+      const hit={boss,status:indirect,attacker,...offset};
       if(F.offer(s,foe,hit)&&await confirm(foe+" wants to join your rescue team. Accept?")){
         const key=F.accept(s,foe,level,enemy);
         if(key)(r.movePP??={})[key]=enemyPP;
@@ -612,6 +630,7 @@ window.RescueScreen=(()=>{
       await lessons(prompts);
       return true;
     }
+    if(offset?.report)await reportActions(offset.report);
     if(name.startsWith("resident:")){
       const friend=name.slice(9),a=F.maps[p.location.map];
       const npc=WORLD_MAPS[a.map].signs.find(v=>v.name===friend);
@@ -775,6 +794,27 @@ window.RescueScreen=(()=>{
       case "leave":
         if(await confirm(r.pending?.length?"Leave without saving your new recruits?":"Leave "+Rescue.zones[r.zone].name+" and end this run?"))return leave();
         return;
+      case "ai":return reportActions(offset);
+      case "tactics":{
+        const team=F.party(s).slice(1).filter(n=>r.allyHP?.[n]!==0);
+        if(!team.length)return say("No teammates on this floor.");
+        const n=await pick("Choose a teammate.",team);
+        if(!n)return;
+        const choices=RescueAI.tactics;
+        const id=await pick(n+" • "+choices[r.tactics?.[n]??0].name,[...choices.keys(),-1],i=>i<0?"Enable moves":choices[i].name);
+        if(id===undefined)return;
+        if(id===-1){
+          const disabled=(r.disabled??={})[n]??=[];
+          for(;;){
+            const m=await pick("Select to toggle. B to finish.",M.known(s,n),v=>(disabled.includes(v)?"Off ":"On ")+v);
+            if(!m)return;
+            if(disabled.includes(m))disabled.splice(disabled.indexOf(m),1);
+            else disabled.push(m);
+          }
+        }
+        if(await confirm(choices[id].description))(r.tactics??={})[n]=id;
+        return;
+      }
       case "rules":{
         const d=Rescue.floorRules(r);
         const lines=[d.name+" "+Rescue.label(r)+"\n"+(d.turns-r.turns)+" turns left",

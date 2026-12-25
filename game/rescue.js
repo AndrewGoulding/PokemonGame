@@ -338,7 +338,7 @@ window.Rescue = (() => {
     const distance=k=>Math.abs(k%width-start%width)+Math.abs(Math.floor(k/width)-Math.floor(start/width));
     const far=rooms.filter(r=>r!==first).sort((a,b)=>distance(b[0])-distance(a[0]));
     const goal=pick(far[0]),free=rooms.flat().filter(k=>k!==goal&&distance(k)>2);
-    const objects={};
+    const objects={},spawns=[];
     // Keep the Tiny Woods RNG sequence stable for pre-expansion saves.
     const count=enemies?(zone===0?5+depth:zone===21?1:Math.min(10,5+Math.ceil(depth/5))):0;
     for(const kind of ["Berry","Berry","Berry","Money","Money","Money",...Array(count).fill("enemy")]){
@@ -347,10 +347,10 @@ window.Rescue = (() => {
       if(kind==="enemy"){
         const [id,level]=pickEnemy(enemies,rand(4294967296)/4294967296);
         objects[k]=species[id][0];
-        levels[k]=level;
+        levels[k]=level;spawns.push(k);
       }else objects[k]=kind;
     }
-    return {tiles,objects,start,goal,theme,guards,target,levels};
+    return RescueAI.layout({tiles,objects,start,goal,theme,guards,target,levels,spawns},width,height,rooms);
   }
 
   function leaderStats(s){
@@ -383,7 +383,6 @@ window.Rescue = (() => {
     if(s.cleared.includes(entrance(r.zone)))r.revisit=true;
     const legends=[...RescueFriends.legendary].filter(n=>s.story.includes(n)||s.recruits.includes(n)||s.departedLegends?.includes(n));
     if(legends.length)r.recruitedLegends=legends;
-    if(raw?.counterIndex>0)r.counterIndex=raw.counterIndex>>>0;
     if(r.zone===27)r.musicBox=s.story.includes("Music Box")&&!r.recruitedLegends?.includes("Mew");
     if(d.reset){
       r.temporary={levels:{},exp:{}};
@@ -448,6 +447,7 @@ window.Rescue = (() => {
     if(!arguments.length)RescueFriends.initialize(s);
     if(s.run){
       restrictions(s,r);
+      RescueAI.restore(s,r);
       const [hp,,,pp]=leaderStats(s);
       s.run.hp=Math.min(hp,s.run.hp);
       s.run.pp=Math.min(pp,s.run.pp);
@@ -458,7 +458,8 @@ window.Rescue = (() => {
   function install(run){
     floor=generate(run.seed,run.depth,run.zone,run);
     if(run.job&&run.depth===2)floor.target=run.job==="Marill"?"Marill":["Pidgey","Sunkern","Wurmple"][run.seed%3];
-    for(const k of run.taken)delete floor.objects[k];
+    for(const k of run.taken){delete floor.objects[k];delete floor.levels[k];}
+    RescueAI.install(run,floor);
     dungeon.title=zones[run.zone].name+" "+label(run);
     dungeon.collision=floor.tiles.map(t=>+(t===0||t===3));
     return {map:woods,x:floor.start%width,y:Math.floor(floor.start/width),facing:"down"};
@@ -491,7 +492,7 @@ window.Rescue = (() => {
       endRun(s);
       return null;
     }
-    r.taken=[];r.turns=0;
+    r.taken=[];r.turns=0;delete r.board;delete r.phase;
     delete r.weather;delete r.vision;delete r.allyFx;
     r.fx=r.fx.status?{status:r.fx.status,...(r.fx.sleep?{sleep:r.fx.sleep}:{})}:{};
     RescueCombat.climate(RescueProgress.stats(RescueFriends.leader(s),1),r);
@@ -530,8 +531,9 @@ window.Rescue = (() => {
   }
   function takeDamage(s,key,amount){
     const r=s.run,leader=key===RescueFriends.leader(s);
-    if(!leader&&!r.pending?.includes(key))return;
-    const hp=leader?r.hp:r.recruitHP[key];
+    if(!leader&&!RescueFriends.party(s).includes(key))return;
+    const pending=r.pending?.includes(key);
+    const hp=leader?r.hp:pending?r.recruitHP[key]:r.allyHP?.[key]??RescueProgress.stats(key,RescueFriends.level(s,key)).hp;
     let remaining=Math.max(0,hp-amount),result;
     if(!remaining){
       if(s.reviverSeeds){
@@ -541,36 +543,51 @@ window.Rescue = (() => {
         else if(r.allyFx)delete r.allyFx[key];
         result="revived";
       }else if(!leader){
+        if(!pending){(r.allyHP??={})[key]=0;return "fallen";}
         RescueFriends.dismiss(s,key);
         return "lost";
       }else result="failed";
     }
     if(leader)r.hp=remaining;
-    else r.recruitHP[key]=remaining;
+    else if(pending)r.recruitHP[key]=remaining;
+    else (r.allyHP??={})[key]=remaining;
     return result;
   }
   function step(p,origin){
     const fx=p.realms.rescue.run.fx;
     const held=origin&&(fx.bound||fx.rooted||fx.wrapped||fx.paused||fx.truant||RescueCombat.blocked({fx}));
-    if(spendTurn(p.realms.rescue))return {type:"rescue",kind:"timeout"};
-    if(!p.realms.rescue.run.hp)return {type:"rescue",kind:"exhausted"};
-    if(held)return {type:"rescue",kind:"held",offset:origin};
-    const k=p.location.y*width+p.location.x;
+    const k=p.location?p.location.y*width+p.location.x:-1,s=p.realms.rescue,r=s.run;
+    const kind=floor.objects[k],enemy=kind&&kind!=="Berry"&&kind!=="Money";
+    let report;
+    if(origin&&(held||!enemy&&k!==floor.goal)){
+      report=RescueAI.walk(s,floor,held?origin:p.location,origin);
+      if(report.timeout)return {type:"rescue",kind:"timeout"};
+    }else if((!origin||!enemy)&&spendTurn(s))return {type:"rescue",kind:"timeout"};
+    if(!r.hp)return {type:"rescue",kind:"exhausted"};
+    if(held)return {type:"rescue",kind:"held",offset:{...origin,report}};
     const offset=origin&&{dx:p.location.x-origin.x,dy:p.location.y-origin.y};
     if(k===floor.goal){
       if(p.realms.rescue.run.zone===21&&Object.values(floor.objects).some(n=>n.startsWith("Deoxys ")))
         return {type:"rescue",kind:"illusion"};
       return {type:"rescue",kind:"goal",offset};
     }
-    const kind=floor.objects[k];
-    if(!kind)return;
-    const s=p.realms.rescue;
+    if(!kind){
+      if(report?.xp||report?.result)return {type:"rescue",kind:"ai",offset:report};
+      return;
+    }
+    if(offset&&report)offset.report=report;
     if(kind==="Berry"&&itemCount(s)>=(rules(s.run.zone)?.items||20))
-      return {type:"rescue",kind:"bagFull"};
-    delete floor.objects[k];s.run.taken.push(k);
+      return {type:"rescue",kind:"bagFull",offset};
+    const level=floor.levels[k],state=enemy&&r.board?.foes.find(v=>v.k===k);
+    if(enemy&&offset&&!state)offset.state={id:k};
+    if(state){
+      r.board.foes=r.board.foes.filter(v=>v!==state);
+      if(offset)offset.state=state;
+    }
+    delete floor.objects[k];delete floor.levels[k];r.taken.push(state?.id??k);
     if(kind==="Berry")s.berries++;
     else if(kind==="Money")s.money+=25;
-    return {type:"rescue",kind,level:floor.levels[k],offset};
+    return {type:"rescue",kind,level,offset};
   }
   return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,escape,takeDamage,itemCount,spendTurn,rules,floorRules,install,load,resume,step,get floor(){return floor;}};
 })();
