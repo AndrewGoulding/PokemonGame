@@ -658,6 +658,21 @@ for (const share of [false, true]) {
   assert(c.happiness > happy);
   assert.strictEqual(Evolution.find(c, { trigger: "level" }).into, "Charmeleon");
 
+  const fainted = Party.create("Charmander", 16, { rng });
+  fainted.hp = 0;
+  const beforeCandy = Party.maxHp(fainted);
+  assert(Bag.canUseOn(fainted, "rare-candy"));
+  assert(!Bag.canUseOn(fainted, "exp-candy-s"));
+  assert(!Bag.canUseOn(fainted, "potion"));
+  assert.deepStrictEqual(Bag.levelUp(fainted, { rareCandy: true }), ["Fire Fang"]);
+  assert.strictEqual(fainted.level, 17);
+  assert.strictEqual(fainted.hp, Party.maxHp(fainted) - beforeCandy);
+  fainted.hp = 0;
+  Bag.levelUp(fainted, { noFriendship: true });
+  assert.strictEqual(fainted.hp, 0);
+  fainted.level = 100;
+  assert(!Bag.canUseOn(fainted, "rare-candy"));
+
   // Stones only count as usable on Pokémon they evolve.
   assert(Bag.canUseOn(Party.create("Eevee", 5, { rng }), "thunder-stone"));
   assert(!Bag.canUseOn(Party.create("Pidgey", 5, { rng }), "thunder-stone"));
@@ -5677,7 +5692,11 @@ for (let seed = 1; seed <= GEN8; seed++) {
       assert.strictEqual(swapped("TRAINER_ELITE_FOUR_LANCE" + r)[4].teraType, "Flying");
       assert.deepStrictEqual(swapped("TRAINER_ELITE_FOUR_LANCE" + r).filter(m=>m.item).map(m=>m.item),["dragoninite"]);
       assert.strictEqual(swapped("TRAINER_ELITE_FOUR_BRUNO" + r)[3].species, "Hitmontop");
-      assert.strictEqual(swapped("TRAINER_ELITE_FOUR_BRUNO" + r)[0].species, "Steelix", "Bruno leads with Steelix, first battle and rematch");
+      const lead = swapped("TRAINER_ELITE_FOUR_BRUNO" + r)[0];
+      assert.deepStrictEqual(lead, { species: "Steelix", item: "steelixite" });
+      const battle = singles([g9(lead.species, ["Splash"], { item: lead.item })], [g9("Snorlax", ["Splash"])]);
+      play(battle, { p1: OpponentAI.choose(battle, "p1", () => 0.1), p2: mv(0) });
+      assert.strictEqual(battle.sides.p1.active.species, "Steelix-Mega");
     }
     assert.deepStrictEqual(swapped("TRAINER_LEADER_GIOVANNI").map((m) => m.species), ["Rhydon", "Persian", "Nidoqueen", "Nidoking", "Kangaskhan"]);
     assert.strictEqual(swapped("TRAINER_LEADER_SABRINA")[0].species, "Jynx");

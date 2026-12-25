@@ -105,8 +105,9 @@
     if (eff.boost) return !!opts.inBattle && !!target.isActive && !target.fainted && ((target.boosts || {})[eff.boost] || 0) < 6;
     if (eff.battleEffect) return !!opts.inBattle && !!target.isActive && !target.fainted && !(target.effects || {})[eff.battleEffect];
     if (eff.revive) return !!target.fainted;
+    if (eff.levelUp) return target.level < 100;
     if (target.fainted) return false;
-    if (eff.levelUp || eff.expCandy) return target.level < 100;
+    if (eff.expCandy) return target.level < 100;
     if (eff.ev) return (target.evs[eff.ev] || 0) < (eff.wing ? WING_CAP : VITAMIN_CAP) && evTotal(target.evs) < EV_TOTAL;
     if (eff.evDown) return (target.evs[eff.evDown] || 0) > 0;   // (only with EVs in its stat to lower)
     if (eff.ppUp) {

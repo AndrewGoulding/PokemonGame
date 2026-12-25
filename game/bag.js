@@ -361,7 +361,10 @@
     record.level = Math.min(E.MAX_LEVEL, record.level + 1);
     record.exp = Math.max(record.exp, E.expForLevel(E.growthRate(record.species), record.level));
     if (!opts.noFriendship) window.Party.adjustFriendship(record, "levelUp", opts.here);
-    if (record.hp > 0) record.hp = Math.min(window.Party.maxHp(record), record.hp + window.Party.maxHp(record) - oldMax);
+    // Only Rare Candy revives a fainted target. Other level sources preserve fainting.
+    const newMax = window.Party.maxHp(record);
+    if (record.hp > 0) record.hp = Math.min(newMax, record.hp + newMax - oldMax);
+    else if (opts.rareCandy) record.hp = Math.max(1, newMax - oldMax);
     return window.Party.movesLearnedAt(record, record.level, opts.here);
   }
 

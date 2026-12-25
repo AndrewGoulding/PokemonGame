@@ -1779,7 +1779,7 @@
     if (item === "rare-candy") {
       if (!Bag.canUseOn(record, item)) { await message("It won't have any effect."); return; }
       if (!player.flags.debugCandy) Player.removeItem(player, item);   // the debug menu makes them infinite
-      const newMoves = Bag.levelUp(record, { here: player.location && player.location.map });
+      const newMoves = Bag.levelUp(record, { rareCandy: true, here: player.location && player.location.map });
       await message(name + " grew to Lv. " + record.level + "!");
       for (const move of newMoves) await learnMove(record, move);
       const evo = Evolution.find(record, { trigger: "level", party: player.party, coins: coins() });
@@ -6982,7 +6982,8 @@
     // Sabrina (Saffron Gym): Jynx in Kadabra's place.
     TRAINER_LEADER_SABRINA: [[0, "Jynx"]],
     // Bruno: Steelix for his first Onix (his rematch team has it already), Hitmontop in his second Onix's (Steelix's) place.
-    TRAINER_ELITE_FOUR_BRUNO: [[0, "Steelix"], [3, "Hitmontop"]], TRAINER_ELITE_FOUR_BRUNO_2: [[3, "Hitmontop"]],
+    TRAINER_ELITE_FOUR_BRUNO: [[0, "Steelix", { item: "steelixite" }], [3, "Hitmontop"]],
+    TRAINER_ELITE_FOUR_BRUNO_2: [[0, null, { item: "steelixite" }], [3, "Hitmontop"]],
     // Agatha: Hisuian Typhlosion, Cursola, Alolan Marowak, Mismagius and her ace, Mega Gengar (Tera Dark).
     TRAINER_ELITE_FOUR_AGATHA: [[0, "Typhlosion-Hisui"], [1, "Cursola"], [2, "Marowak-Alola"], [3, "Mismagius"], [4, null, { item: "gengarite", teraType: "Dark", teraAce: true }]],
     TRAINER_ELITE_FOUR_AGATHA_2: [[0, "Typhlosion-Hisui"], [1, "Cursola"], [2, "Marowak-Alola"], [3, "Mismagius"], [4, null, { item: "gengarite", teraType: "Dark", teraAce: true }]],

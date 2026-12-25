@@ -1,0 +1,29 @@
+# Kanto Gym Leaders and Elite Four
+
+Teams appear in party order. Numbers are levels. **Bold** marks a Mega Evolution. The Tera column names the Pokémon and its Tera type. The first Pokémon leads, even when the ace is elsewhere in the party.
+
+## Gym Leaders
+
+After becoming Champion and receiving a leader’s TM, you can win one rematch per in-game day at that Gym. Giovanni leaves Viridian Gym and has no Gym rematch.
+
+| Leader | First battle | Rematch | Tera |
+|---|---|---|---|
+| Brock | Zubat 11, Geodude 12, Vulpix 13, Onix 14 | Golem 55, Relicanth 54, Omastar 56, Onix 61, Kabutops 55, Rampardos 57 | Onix • Dragon |
+| Misty | Psyduck 18, Togepi 19, Starmie 22 | Starmie 60, Quagsire 56, Lapras 56, Lanturn 54, Floatzel 54, Milotic 60 | Starmie • Psychic |
+| Lt. Surge | Voltorb 23, Pikachu 20, Raichu 26 | Raichu 60, Manectric 52, Magnezone 52, Electrode 52, Pachirisu 58, Electivire 56 | Raichu • Water |
+| Erika | Victreebel 32, Tangela 27, Vileplume 32 | Shiftry 54, Jumpluff 53, Victreebel 56, Bellossom 56, Tangrowth 60, Roserade 55 | Vileplume, then Tangrowth • Poison |
+| Koga | Weezing 47, Muk 43, Arbok 40, **Mega Beedrill 44** | Venomoth 63, Toxicroak 60, Muk 62, Crobat 64, Swalot 62, **Mega Beedrill 62** | Beedrill • Ground |
+| Sabrina | Jynx 42, Mr. Mime 41, Venomoth 42, **Mega Alakazam 47** | **Mega Alakazam 60**, Espeon 58, Mr. Mime 56, Jynx 54, Wobbuffet 53, Gallade 53 | Alakazam • Dark |
+| Blaine | Magmortar 43, Flareon 42, Rapidash 47, Arcanine 52, **Mega Charizard Y 48** | Torkoal 54, Camerupt 57, Rapidash 60, Magmortar 62, Flareon 59, **Mega Charizard Y 62** | Charizard • Fire |
+| Giovanni | Rhydon 50, Persian 47, Nidoqueen 49, Nidoking 50, **Mega Kangaskhan 55** | None | Kangaskhan • Fighting |
+
+## Elite Four
+
+The Kanto rematch teams unlock when the Network Machine on One Island can link with Hoenn. Once the player earns all eight Johto badges, the Johto League takes over these rooms.
+
+| Trainer | First battle | Rematch | Tera |
+|---|---|---|---|
+| Lorelei | Dewgong 52, Cloyster 51, Slowbro 52, Jynx 54, Lapras 54 | Dewgong 64, Cloyster 63, Piloswine 63, Jynx 66, Lapras 66 | None |
+| Bruno | **Mega Steelix 51**, Hitmonchan 53, Hitmonlee 53, Hitmontop 54, Machamp 56 | **Mega Steelix 65**, Hitmonchan 65, Hitmonlee 65, Hitmontop 66, Machamp 68 | None |
+| Agatha | Hisuian Typhlosion 54, Cursola 54, Alolan Marowak 53, Mismagius 56, **Mega Gengar 58** | Hisuian Typhlosion 66, Cursola 66, Alolan Marowak 65, Mismagius 68, **Mega Gengar 70** | Gengar • Dark |
+| Lance | Gyarados 56, Kingdra 54, Charizard 54, Aerodactyl 58, **Mega Dragonite 60** | Gyarados 68, Kingdra 66, Charizard 66, Aerodactyl 70, **Mega Dragonite 72** | Dragonite • Flying |
