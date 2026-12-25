@@ -6984,9 +6984,9 @@
     // Lorelei keeps Lapras and saves Mega Slowbro for last in both battles.
     TRAINER_ELITE_FOUR_LORELEI: [[2, "Lapras", { item: "sitrus-berry" }], [4, "Slowbro", { item: "slowbronite", saveForLast: true }]],
     TRAINER_ELITE_FOUR_LORELEI_2: [[2, "Lapras", { item: "cheri-berry" }], [4, "Slowbro", { item: "slowbronite", saveForLast: true }]],
-    // Bruno: Steelix for his first Onix (his rematch team has it already), Hitmontop in his second Onix's (Steelix's) place.
-    TRAINER_ELITE_FOUR_BRUNO: [[0, "Steelix", { item: "steelixite" }], [3, "Hitmontop"]],
-    TRAINER_ELITE_FOUR_BRUNO_2: [[0, null, { item: "steelixite" }], [3, "Hitmontop"]],
+    // Bruno leads with Machamp and saves Mega Steelix for last.
+    TRAINER_ELITE_FOUR_BRUNO: [[0, "Machamp", { item: "sitrus-berry" }], [3, "Hitmontop"], [4, "Steelix", { item: "steelixite", saveForLast: true }]],
+    TRAINER_ELITE_FOUR_BRUNO_2: [[0, "Machamp", { item: "persim-berry" }], [3, "Hitmontop"], [4, "Steelix", { item: "steelixite", saveForLast: true }]],
     // Agatha: Hisuian Typhlosion, Cursola, Alolan Marowak, Mismagius and her ace, Mega Gengar (Tera Dark).
     TRAINER_ELITE_FOUR_AGATHA: [[0, "Typhlosion-Hisui"], [1, "Cursola"], [2, "Marowak-Alola"], [3, "Mismagius"], [4, null, { item: "gengarite", teraType: "Dark", teraAce: true }]],
     TRAINER_ELITE_FOUR_AGATHA_2: [[0, "Typhlosion-Hisui"], [1, "Cursola"], [2, "Marowak-Alola"], [3, "Mismagius"], [4, null, { item: "gengarite", teraType: "Dark", teraAce: true }]],

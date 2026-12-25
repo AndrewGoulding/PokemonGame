@@ -24,6 +24,6 @@ The Kanto rematch teams unlock when the Network Machine on One Island can link w
 | Trainer | First battle | Rematch | Tera |
 |---|---|---|---|
 | Lorelei | Dewgong 52, Cloyster 51, Lapras 52, Jynx 54, **Mega Slowbro 54** | Dewgong 64, Cloyster 63, Lapras 63, Jynx 66, **Mega Slowbro 66** | None |
-| Bruno | **Mega Steelix 51**, Hitmonchan 53, Hitmonlee 53, Hitmontop 54, Machamp 56 | **Mega Steelix 65**, Hitmonchan 65, Hitmonlee 65, Hitmontop 66, Machamp 68 | None |
+| Bruno | Machamp 51, Hitmonchan 53, Hitmonlee 53, Hitmontop 54, **Mega Steelix 56** | Machamp 65, Hitmonchan 65, Hitmonlee 65, Hitmontop 66, **Mega Steelix 68** | None |
 | Agatha | Hisuian Typhlosion 54, Cursola 54, Alolan Marowak 53, Mismagius 56, **Mega Gengar 58** | Hisuian Typhlosion 66, Cursola 66, Alolan Marowak 65, Mismagius 68, **Mega Gengar 70** | Gengar • Dark |
 | Lance | Gyarados 56, Kingdra 54, Charizard 54, Aerodactyl 58, **Mega Dragonite 60** | Gyarados 68, Kingdra 66, Charizard 66, Aerodactyl 70, **Mega Dragonite 72** | Dragonite • Flying |

@@ -5692,9 +5692,9 @@ for (let seed = 1; seed <= GEN8; seed++) {
       assert.strictEqual(swapped("TRAINER_ELITE_FOUR_LANCE" + r)[4].teraType, "Flying");
       assert.deepStrictEqual(swapped("TRAINER_ELITE_FOUR_LANCE" + r).filter(m=>m.item).map(m=>m.item),["dragoninite"]);
       assert.strictEqual(swapped("TRAINER_ELITE_FOUR_BRUNO" + r)[3].species, "Hitmontop");
-      const lead = swapped("TRAINER_ELITE_FOUR_BRUNO" + r)[0];
-      assert.deepStrictEqual(lead, { species: "Steelix", item: "steelixite" });
-      const battle = singles([g9(lead.species, ["Splash"], { item: lead.item })], [g9("Snorlax", ["Splash"])]);
+      const ace = swapped("TRAINER_ELITE_FOUR_BRUNO" + r)[4];
+      assert.deepStrictEqual(ace, { species: "Steelix", item: "steelixite", saveForLast: true });
+      const battle = singles([g9(ace.species, ["Splash"], { item: ace.item })], [g9("Snorlax", ["Splash"])]);
       play(battle, { p1: OpponentAI.choose(battle, "p1", () => 0.1), p2: mv(0) });
       assert.strictEqual(battle.sides.p1.active.species, "Steelix-Mega");
     }
