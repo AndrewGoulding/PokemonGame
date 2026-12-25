@@ -1,0 +1,64 @@
+"use strict";
+const assert=require("node:assert/strict");
+require("./browser/lib").loadHeadless();
+global.Image=class {};
+require("../ui/rescue");
+const R=Rescue,S=RescueStory,F=RescueFriends,B=RescueBag;
+const clone=s=>R.load(JSON.parse(JSON.stringify(s)));
+const team=()=>R.load({hero:"Pikachu",partner:"Charmander"});
+const s=team();
+for(const key of Object.keys(RescueScenes)){
+  const lines=S.scene(s,key);
+  assert(lines.length,key);
+  for(const line of lines){
+    assert(line.trim(),key);
+    assert(!/[@#$~]|undefined|(?:^| )-[:.,!?]/.test(line),key+" "+line);
+  }
+}
+assert(S.scene(s,"awake").some(line=>line.includes("turned into a Pikachu")));
+assert(S.scene(s,"Whiscash").some(line=>line.startsWith("Whiscash:")&&line.includes("Ninetales")));
+assert(S.scene(s,"farewell").some(line=>line.startsWith("Charmander: Pikachu!!!")));
+assert.deepEqual(RescueSceneRewards,{0:[55,66,63],1:[58,63],2:[20,73],40:[9]});
+for(const [key,items] of Object.entries(RescueSceneRewards)){
+  const state=team();
+  S.finish(state,+key,true,{});
+  const loaded=clone(state);
+  S.finish(loaded,+key,false,{});
+  for(const id of items)assert.equal(B.amount(loaded,id),1,RescueItems.label(id));
+}
+const full=team();
+full.berries=B.size;
+S.finish(full,0,true,{});
+for(const item of RescueSceneRewards[0])assert.equal(full.storage[item],1);
+full.storage[9]=B.maxStorage;
+const run={};
+S.finish(full,40,true,run);
+assert.deepEqual(run.overflow,[[9,1]]);
+const legacy=R.load({cleared:[1,15,34,35,37,40],story:["Legendary Island","Gardevoir","Shiftry","Ekans"]});
+assert(F.members(legacy).includes("Magnemite"));
+for(const flag of ["Teleport Gem","Red Wing","Sunset Wing","Rainbow Wing","Murky escort","Vortex Stone","Relic rumor","Pond plan"])
+  assert(S.has(legacy,flag),flag);
+assert.deepEqual(clone(legacy),legacy);
+const waiting=R.load({cleared:[1,2],story:["Magnemite waiting"]});
+const count=waiting.records.joined;
+S.give(waiting,"friends");S.give(waiting,"friends");
+assert.equal(waiting.records.joined,count+1);
+assert.equal(F.level(clone(waiting),"Magnemite"),7);
+const escorted=R.load({cleared:[13,17],story:["Escort"]});
+R.begin(escorted,13);
+assert.equal(escorted.run.escort,"Gengar #9999");
+assert(!F.members(escorted).includes(escorted.run.escort));
+assert(!S.escort(escorted,7));
+assert(!S.escort(escorted,40));
+assert.equal(clone(escorted).run.escort,escorted.run.escort);
+R.endRun(escorted);
+assert(!S.has(escorted,"9-Tail Crest"));
+assert(S.escort(escorted,13));
+S.finish(escorted,13,false);
+assert(!S.escort(escorted,13));
+assert(S.lock(escorted,40));
+S.give(escorted,"Murky escort");
+assert.equal(S.lock(escorted,40),"");
+assert(S.escort(escorted,40));
+assert(!S.escort(R.load({cleared:[40]}),40));
+console.log("Scene bindings, first-clear grants, inventory overflow, escort retries and legacy saves passed.");

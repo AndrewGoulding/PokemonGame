@@ -13,10 +13,14 @@ p.realms.area="hub";
 p.location=Rescue.spawn;
 const open=id=>assert.equal(story.lock(s,id),"",Rescue.zones[id].name+" "+story.lock(s,id));
 const locked=id=>assert(story.lock(s,id),Rescue.zones[id].name);
+const seen=new Set();
 async function act(name,...choices){
   await RescueScreen.event(p,name,{
-    say:async()=>{},confirm:async()=>true,warp:async to=>{p.location=to;},
+    say:async v=>{for(const line of [v].flat())seen.add(line);},confirm:async()=>true,warp:async to=>{p.location=to;},
     choose:async(q,x,y,items)=>{
+      if(q==="Jirachi: Make a wish!")return 4;
+      if(items[0]==="For taking the curse.")return 1;
+      if(items[0]==="Caring for Gengar.")return 0;
       if(q?.includes("wants to learn"))return -1;
       if(q===null&&items.length===27)return -1; // Dismiss the credits viewer.
       if(items.includes("Regular attack"))return s.run.hp<10&&items.includes("Oran Berry")?items.indexOf("Oran Berry"):0;
@@ -58,8 +62,13 @@ async function clear(id){
   s.levels.Chikorita=id===3?50:id<=4?20:id<=17&&!s.cleared.includes(17)?50:90;
   s.moves.Chikorita=["Tackle","Razor Leaf"];
   p.location=Rescue.begin(s,id);
+  if(story.escort(s,id)){
+    assert.equal(s.run.escort,"Gengar #9999");
+    assert(RescueFriends.party(Rescue.load(JSON.parse(JSON.stringify(s)))).includes(s.run.escort));
+  }
   while(s.run){
     const f=Rescue.floor;
+    if(s.run.temporary)s.run.temporary.levels.Chikorita=90;
     if(f.guardSpawns)await require("./rescue-party-helper")(p,{
       say:async()=>{},confirm:async()=>true,warp:async to=>{p.location=to;},choose:async q=>q.includes("wants to learn")?-1:0
     });
@@ -110,8 +119,10 @@ async function clear(id){
   await act("dungeons","Main story","- Mt. Steel");
   assert(!s.run);
   await clear(0);await clear(1);
+  assert(!RescueFriends.members(Rescue.load(s)).includes("Magnemite"));
   await jobs(1);locked(2);await jobs(1);await talk("Dugtrio");await clear(2);
   locked(78);await act("Wigglytuff");open(78);locked(77);
+  assert(RescueFriends.members(s).includes("Magnemite"));
   await jobs(2);await talk("Team Meanies");open(77);
   await jobs(3);await talk("Caterpie");
   for(const i of [3,4,5,7])await clear(i);
@@ -126,23 +137,36 @@ async function clear(id){
   await jobs(4);await talk("Rescue party");locked(15);await jobs(2);await talk("Underground");
   await clear(15);locked(88);await clear(17);open(88);open(95);locked(17);
   locked(19);await talk("Medicham");await talk("Lombre");await talk("Dive");
-  await clear(19);await talk("Relic mail");await talk("Shiftry");open(27);
+  await clear(19);await talk("Relic mail");locked(27);await talk("Relic rumor");await talk("Shiftry");open(27);
   for(const a of RescueFriends.areas)if(story.shop[a.name]&&!RescueFriends.owned(s,a))await act("Wigglytuff",a.name);
   locked(29);await clear(36);open(56);await talk("Clear Wing");
   for(const k of ["Boulder Cave","Dragon Cave"])await jobs(1,k);
   await clear(33);open(17);
   await talk("Kecleon robbery");await clear(29);await clear(28);
-  await talk("Pond");await jobs(1);await talk("Ekans");await jobs(1);await talk("Save Medicham");
+  await talk("Pond");await jobs(1);await talk("Pond plan");await jobs(1);await talk("Ekans");await jobs(1);await talk("Save Medicham");
   p.location=Rescue.begin(s,26);
   while(s.run)await act("goal");
   assert(story.has(s,"Wish Stone")&&!s.cleared.includes(26));
-  await talk("Gengar missing");await talk("Escort");await clear(13);await clear(40);
+  await talk("Gengar missing");await talk("Escort");await clear(13);locked(40);
+  await talk("Murky escort");await clear(40);
+  assert(!RescueFriends.members(s).includes("Gardevoir"));
+  await talk("Gardevoir");assert(RescueFriends.members(s).includes("Gardevoir"));
   locked(20);
   for(const id of [5,9,11])await clear(id);
   await talk("Alakazam");await talk("Legendary Island");await clear(20);await talk("Meteor report");
-  await clear(7);
+  for(const [id,qty] of [...RescueBag.slots(s)])assert(RescueBag.store(s,id,qty),RescueItems.label(id));
+  assert(Rescue.itemCount(s)<=3,JSON.stringify(RescueBag.slots(s)));
+  await clear(21);await clear(7);
   for(const id of [34,37,35,60])await clear(id);
-  locked(23);await clear(60);await talk("Western expedition");
+  locked(23);await clear(60);await talk("Western expedition");await talk("Farewell");await clear(23);await clear(53);await clear(27);
+  await clear(26);await clear(62);
+  const encounters=Object.keys(RescueScenes).filter(k=>k.startsWith("encounter"));
+  for(const key of encounters){
+    const opening=story.scene(s,key)[0];
+    assert(seen.has(opening),key+" missing its opening message");
+  }
+  for(const key of ["friends","Fugitives","departure","dream","limbo","loss","dais","caring","Gardevoir"])
+    assert(seen.has(story.scene(s,key)[0]),key);
   for(const id of [43,44,45,46])await act("Pelipper",Rescue.zones[id].name);
   for(const id of Rescue.groups.flatMap(g=>g[1]))if(![47,48].includes(id))open(id);
   assert.deepEqual(Rescue.load(s),s);

@@ -570,7 +570,8 @@ window.Rescue = (() => {
       const id=entrance(r.zone);
       if(!s.cleared.includes(id)){
         s.cleared.push(id);
-        if([1,11,53].includes(id))RescueRecords.join(s);
+        if(id===1&&!s.story.includes("friends"))RescueStory.give(s,"Magnemite waiting");
+        if([11,53].includes(id))RescueRecords.join(s);
       }
       RescueFriends.settle(s);
       if(!r.completed){s.rescues++;RescueBag.credit(s,100);}

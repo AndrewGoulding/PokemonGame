@@ -87,7 +87,7 @@ Extract all four archives into one directory and run `node tools/build-rescue-fo
 
 The species file contains custom speaker groups. The player and partner take their current roles. Other starter candidates use the partner voice. The game keeps the earlier species type chart because the newer labels disagree with it, for example Gardevoir is labeled Bug. For recruitment rates, the event table selected duplicate Rayquaza and alternate Deoxys records. The base species IDs 412 and 414 both have a raw rate of −100 and remain in use.
 
-Gardevoir joins at level 25 after Murky Cave. Magnemite joins at level 7 after Thunderwave Cave. The west path still opens through Wigglytuff. Marill uses ordinary recruitment at a base rate of −19%. Older saves retain Marill and active rescue requests. Spinda remains a guest during the Clear Wing story. Deep-water entry checks the roster for a Water type so a third team member does not prevent recruiting Lugia.
+Gardevoir joins at level 25 after Murky Cave. Magnemite joins at level 7 when Wigglytuff opens the Power Plant after Mt. Steel. Older saves retain earlier recruits. The west path still opens through Wigglytuff. Marill uses ordinary recruitment at a base rate of −19%. Older saves retain Marill and active rescue requests. Spinda remains a guest during the Clear Wing story. Deep-water entry checks the roster for a Water type so a third team member does not prevent recruiting Lugia.
 
 ## Dungeon implementation and assumptions
 
@@ -105,7 +105,7 @@ Run `node tools/build-rescue-scripted.js ITEM_6_DIRECTORY` to rebuild the tables
 | Event | Starting level |
 | --- | ---: |
 | New player and partner | 5 |
-| Magnemite after Thunderwave Cave | 7 |
+| Magnemite at Wigglytuff’s shop | 7 |
 | Absol after Frosty Forest, Smeargle after Howling Forest | 20 |
 | Latias and Latios together after Pitfall Valley, Kyogre, Gardevoir | 25 |
 | Lugia | 30 |

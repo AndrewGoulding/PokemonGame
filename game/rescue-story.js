@@ -8,8 +8,21 @@ window.RescueStory=(()=>{
   const done=(s,id)=>s.cleared.includes(id);
   const has=(s,key)=>s.story.includes(key);
   function give(s,key){
-    if(!has(s,key))s.story.push(key);
+    if(has(s,key))return;
+    s.story.push(key);
+    if(key==="Legendary Island")give(s,"Vortex Stone");
+    if(key==="friends"&&has(s,"Magnemite waiting")){
+      s.story.splice(s.story.indexOf("Magnemite waiting"),1);
+      if(s.records)RescueRecords.join(s);
+    }
+    if(key==="Gardevoir"&&s.records)RescueRecords.join(s);
   }
+  function scene(s,key){
+    const hero=RescueQuiz.hero(s);
+    const names={hero,partner:s.partner,species:hero,team:hero+" & "+s.partner};
+    return (RescueScenes[key]||[]).map(line=>line.replace(/@(hero|partner|species|team)\b/g,(_,k)=>names[k]));
+  }
+  const wings={34:"Red Wing",37:"Sunset Wing",35:"Rainbow Wing"};
   function load(s,raw){
     s.story=Array.isArray(raw?.story)?[...new Set(raw.story.filter(k=>typeof k==="string"))]:[];
     for(const id of [234,235])if(has(s,RescueItems.label(id)))give(s,"figure"+id);
@@ -17,7 +30,12 @@ window.RescueStory=(()=>{
     for(const id of [1,2,13,42])s.jobs[id]=Math.max(0,raw?.jobs?.[id]|0);
     if(s.cleared.length)give(s,"awake");
     if(done(s,3)){give(s,"friends");give(s,"Team Meanies");}
-    if(done(s,15))give(s,"base");
+    if(done(s,15)){give(s,"base");give(s,"Teleport Gem");}
+    for(const [id,wing] of Object.entries(wings))if(done(s,+id))give(s,wing);
+    if(has(s,"Legendary Island"))give(s,"Vortex Stone");
+    if(has(s,"Shiftry"))give(s,"Relic rumor");
+    if(has(s,"Ekans"))give(s,"Pond plan");
+    if(done(s,40))give(s,"Murky escort");
     RescueMissions.load(s,raw?.missions);
     const request=raw?.request;
     if(request&&[0,1,2].includes(request.zone)&&done(s,request.zone)&&(request.reward==="Marill"||jobs(s).includes(request.reward)))
@@ -26,7 +44,7 @@ window.RescueStory=(()=>{
   function site(key){
     if(["Punish bad Mankey","Smeargle","Save Medicham"].includes(key))return "bulletin";
     if(["Whiscash","Dive"].includes(key))return "Whiscash";
-    if(["Pond","Ekans"].includes(key))return "pondVisitor";
+    if(["Pond","Pond plan","Ekans"].includes(key))return "pondVisitor";
     if(key==="base")return "builder";
     if(key==="Relic mail")return "mailbox";
     if(key==="friends")return "Wigglytuff";
@@ -94,7 +112,7 @@ window.RescueStory=(()=>{
       case 21:return clear(s,20)||need(s,"Meteor report");
       case 23:return clear(s,60)||need(s,"Ho-Oh")||need(s,"Western expedition")||surf(s);
       case 26:return plains(s)||surf(s)||need(s,"Save Medicham");
-      case 27:return clear(s,19)||need(s,"Relic mail")||need(s,"Shiftry");
+      case 27:return clear(s,19)||need(s,"Relic mail")||need(s,"Relic rumor")||need(s,"Shiftry");
       case 28:return clear(s,29);
       case 29:return surf(s)||area(s,"Southern Island")||need(s,"Kecleon robbery");
       case 31:return area(s,"Furnace Desert");
@@ -105,7 +123,7 @@ window.RescueStory=(()=>{
       case 35:return clear(s,37)||surf(s);
       case 60:return clear(s,35)||surf(s);
       case 38:return area(s,"Secretive Forest");
-      case 40:return has(s,"9-Tail Crest")?"":"Rescue Medicham on Wish Cave B20F, then escort Gengar up Mt. Freeze.";
+      case 40:return has(s,"9-Tail Crest")?need(s,"Murky escort"):"Rescue Medicham on Wish Cave B20F, then escort Gengar up Mt. Freeze.";
       case 41:return area(s,"Serene Sea")||need(s,"Dive");
       case 59:return area(s,"Serene Sea")||water(s);
       case 56:return has(s,"Waterfall")?"":"Find Waterfall on Solar Cave B15F.";
@@ -115,53 +133,80 @@ window.RescueStory=(()=>{
     }
   }
 
+  // Play at floor entry, before either a scripted fight or a map battle.
+  // Loading an existing floor never calls this hook.
+  function encounter(s){
+    const {zone,depth,revisit}=s.run;
+    if(revisit)return [];
+    if(zone===62&&depth===99)return scene(s,"encounter62");
+    if(!Rescue.floor.guards.length)return [];
+    return scene(s,"encounter"+zone+(zone===27?"-"+depth:""));
+  }
+  function escort(s,id){
+    if(id===13)return has(s,"Escort")&&!has(s,"9-Tail Crest");
+    return id===40&&has(s,"Murky escort")&&!done(s,40);
+  }
   // Each entry is a one-time conversation or a notice-board mission.
   function events(s){
+    const hints={Pond:"Complete a job and return to the pond.","Pond plan":"Complete another job and return to the pond.",
+      Ekans:"Complete a job and check the bulletin board.","Save Medicham":"Reach Wish Cave B20F.",
+      "Relic mail":"Ask Lombre in Pokémon Square about the ruins.",friends:"Friend Areas and the first dojo mazes are open.",
+      "Team Meanies":"More dojo mazes are open.",Dive:"You received HM Dive. Stormy Sea and Solar Cave are open.",
+      Underground:"Go to Magma Cavern to rescue Alakazam's team.",Escort:"Take Gengar to the peak of Mt. Freeze."};
     const list=[],h=k=>has(s,k),c=i=>done(s,i);
-    function offer(key,label,...lines){
-      if(!h(key))list.push({key,label,lines});
+    function offer(key,label){
+      if(h(key))return;
+      list.push({key,label,get lines(){
+        if(key==="Underground")return [...scene(s,key),...scene(s,"beforeMagma"),hints[key]];
+        if(key==="Fugitives")return [...scene(s,key),...scene(s,"departure"),s.partner+": Let’s leave through Lapis Cave."];
+        return [...scene(s,key),...(hints[key]?[hints[key]]:[])];
+      }});
     }
-    if(c(1)&&s.jobs[1]>=2&&!c(2))offer("Dugtrio","Dugtrio","Dugtrio: An earthquake struck last night. Skarmory carried our son Diglett to Mt. Steel! Please save him!");
+    if(c(1)&&s.jobs[1]>=2&&!c(2))offer("Dugtrio","Dugtrio");
     if(c(2)){
-      offer("friends","Wigglytuff","Wigglytuff: Friends are treasures! Here's Wild Plains and Mist-Rise Forest!","Magnemite: Where can I stay?","Wigglytuff: Power Plant it is! Friend Areas and the first dojo mazes are open.");
-      if(h("friends")&&s.jobs[2]>=2&&!c(3))offer("Team Meanies","Missing mail","Gengar: We're Team Meanies! Ekans, Medicham, take every last rescue request!","Pelipper brings a fresh delivery. More dojo mazes are open.");
-      if(h("Team Meanies")&&s.jobs[2]>=5&&!c(3))offer("Caterpie","Caterpie","Caterpie: Metapod is lost in Sinister Woods! Team Meanies said I'd have to join them if they get there first!");
+      offer("friends","Wigglytuff");
+      if(h("friends")&&s.jobs[2]>=2&&!c(3))offer("Team Meanies","Missing mail");
+      if(h("Team Meanies")&&s.jobs[2]>=5&&!c(3))offer("Caterpie","Caterpie");
     }
     if(c(7)&&!c(8)){
-      offer("Whiscash","Whiscash Pond","Whiscash: A human grabbed a tail of Ninetales. Gardevoir shielded the human from a curse.","The human fled. Legend says that human would become a Pokémon, upsetting nature's balance.");
-      if(h("Whiscash"))offer("Fugitives","Gengar's claim","Gengar: I heard Xatu! There's a human right here! Get rid of that human and the disasters will stop!","Alakazam: At dawn, all rescue teams will set out to catch you.",s.partner+": I believe in you. Let's leave through Lapis Cave and find Ninetales.");
+      offer("Whiscash","Whiscash Pond");
+      if(h("Whiscash"))offer("Fugitives","Gengar's claim");
     }
-    if(c(13)&&!c(42)&&s.jobs[13]>=3)offer("Punish bad Mankey","Wynaut's job","Wynaut: The Mankey gang is running wild in Uproar Forest! Will you stop them?","Wobbuffet: Wobbuffet!");
+    if(c(13)&&!c(42)&&s.jobs[13]>=3)offer("Punish bad Mankey","Wynaut's job");
     if(c(42)&&!c(15)){
-      if(!h("base")&&h("Chestnuts"))offer("base","Give Chestnuts","Mankey: Two peeled Chestnuts?! All right, we'll finish the work!","Caterpie: Look! Our rescue team base is finally finished!");
-      if(s.jobs[42]>=4)offer("Rescue party","Square meeting","Shiftry: Team ACT still hasn't returned from Magma Cavern!","Blastoise, Octillery and Golem volunteer to bring them back.");
-      if(h("Rescue party")&&s.jobs[42]>=6&&h("base"))offer("Underground","Rescue Team ACT","Blastoise: We couldn't get past the quakes...","Shiftry: Who else will go?",s.partner+": We will! Let's save Alakazam's team in Magma Cavern!");
+      if(!h("base")&&h("Chestnuts"))offer("base","Give Chestnuts");
+      if(s.jobs[42]>=4)offer("Rescue party","Square meeting");
+      if(h("Rescue party")&&s.jobs[42]>=6&&h("base"))offer("Underground","Rescue Team ACT");
     }
-    if(h("base")&&h("Sky Blue Plains"))offer("Smeargle","Smeargle's plea","Smeargle: They want me to wear a paw print on my back! I ran to Howling Forest and got lost. Help!");
+    if(h("base")&&h("Sky Blue Plains"))offer("Smeargle","Smeargle's plea");
     if(c(17)){
-      offer("Medicham","Medicham","Medicham: Lombre nearly drowned at sea. Ask him what happened!");
-      if(h("Medicham"))offer("Lombre","Lombre","Lombre: A wave swept me out to Stormy Sea! Whiscash knows how to get there.");
-      if(h("Lombre"))offer("Dive","Whiscash Pond","Whiscash: Take HM Dive. If you lose it, look in Solar Cave. You can now explore Stormy Sea and Solar Cave.");
-      if(h("Surf"))offer("Clear Wing","Spinda","Spinda collapses in the square.","Spinda: I was searching for the mirage Pokémon. Please take this Clear Wing to Xatu in Great Canyon.");
+      offer("Medicham","Medicham");
+      if(h("Medicham"))offer("Lombre","Lombre");
+      if(h("Lombre"))offer("Dive","Whiscash Pond");
+      if(h("Surf"))offer("Clear Wing","Spinda");
       if(c(19)){
-        offer("Relic mail","Pokémon News","Buried Relic discovered! Ancient ruins lie beneath the ground. Ask Shiftry for directions.");
-        if(h("Relic mail"))offer("Shiftry","Shiftry","Shiftry: Looking for treasure? Here, I'll mark Buried Relic on your map.");
+        offer("Relic mail","Pokémon News");
+        if(h("Relic mail"))offer("Relic rumor","Lombre's rumor");
+        if(h("Relic rumor"))offer("Shiftry","Shiftry");
       }
-      if(h("Surf")&&h("Southern Island"))offer("Kecleon robbery","Kecleon's alarm","A blue blur races past the base overnight.","Kecleon: Thief! Someone stole all my TMs! They headed for Northern Range!");
+      if(h("Surf")&&h("Southern Island"))offer("Kecleon robbery","Kecleon's alarm");
       if(c(28)&&c(19)&&Object.values(birds).every(h)){
-        offer("Alakazam","Alakazam","Alakazam: The three birds sense a disturbance. Meet them on Legendary Island.");
-        if(h("Alakazam"))offer("Legendary Island","Legendary Island","The birds combine their powers into a Vortex Stone. The path to Lugia in Silver Trench opens!");
+        offer("Alakazam","Alakazam");
+        if(h("Alakazam"))offer("Legendary Island","Legendary Island");
       }
-      if(h("Lugia"))offer("Meteor report","Blastoise & Xatu","Blastoise: I found a cave where a piece of the meteor fell! Something strange was inside.","Xatu: We shall call it Meteor Cave.");
-      if(h("Ho-Oh"))offer("Western expedition","Charizard returns","Charizard: Blastoise and I didn't even see what beat us in Western Cave...");
+      if(h("Lugia"))offer("Meteor report","Blastoise & Xatu");
+      if(h("Ho-Oh"))offer("Western expedition","Charizard returns");
       if(!plains(s)){
-        offer("Pond","Whiscash Pond","Medicham: Ekans, did you hear? There's a cave that grants wishes!","Complete a rescue job, then return to the pond.");
-        if(h("Pond day"))offer("Ekans","Whiscash Pond","Ekans: We went to Wish Cave, but I lost Medicham!","Complete another rescue job, then check the notice board.");
-        if(h("Ekans day"))offer("Save Medicham","Medicham's SOS","Medicham: I'm trapped on B20F of Wish Cave. Please rescue me!");
+        offer("Pond","Whiscash Pond");
+        if(h("Pond day"))offer("Pond plan","Medicham & Ekans");
+        if(h("Plan day"))offer("Ekans","Whiscash Pond");
+        if(h("Ekans day"))offer("Save Medicham","Medicham's SOS");
       }
-      if(h("Wish Stone"))offer("Gengar missing","Team Meanies","Medicham: Gengar keeps disappearing. He's been going to Mt. Freeze alone...");
-      if(h("Gengar missing"))offer("Escort","Gengar","Gengar: Take me to Ninetales at the peak of Mt. Freeze. Don't ask why.");
-      if(c(60))offer("Farewell","Spinda's farewell","Spinda: You really found the mirage Pokémon! I'll start my own journey again!");
+      if(h("Wish Stone"))offer("Gengar missing","Team Meanies");
+      if(h("Gengar missing"))offer("Escort","Gengar");
+      if(h("9-Tail Crest")&&!c(40))offer("Murky escort","Gengar");
+      if(c(40))offer("Gardevoir","Gardevoir");
+      if(c(60))offer("Farewell","Spinda's farewell");
     }
     return list;
   }
@@ -181,6 +226,7 @@ window.RescueStory=(()=>{
     const stage=[42,13,2,1].find(id=>done(s,id));
     if(stage!==undefined)s.jobs[stage]++;
     if(has(s,"Ekans"))give(s,"Ekans day");
+    else if(has(s,"Pond plan"))give(s,"Plan day");
     else if(has(s,"Pond"))give(s,"Pond day");
   }
   // Preserve a request already accepted on a pre-mission save.
@@ -217,46 +263,50 @@ window.RescueStory=(()=>{
     }
     if(zone===16&&depth===2&&!done(s,15))return "Charizard: Groudon knocked us out. Alakazam's still down there!";
   }
-  const scenes={
-    0:["Butterfree: My baby's safe! Thank you!","Caterpie: You're my hero!","Let's form a rescue team! With all these disasters, so many Pokémon need our help.","Pelipper delivers a rescue badge, a toolbox and a letter.","Magnemite: Two of our friends are stuck together in Thunderwave Cave!"],
-    1:["Magnemite: Our friends are free! I want to help your team.","Pelipper: The mailbox is empty. Head east from the square to the Post Office. Take rescue jobs from the board outside!"],
-    2:["Diglett: I'm too scared to move...","Magnemite flies Diglett across the ravine.","Magnemite: I need a place to live.","Visit Wigglytuff for Friend Areas."],
-    3:["Metapod: Caterpie came looking for me? Thank you!","Jumpluff: Shiftry went to save my friend in Silent Chasm. Neither has come back!"],
-    4:["Jumpluff: Shiftry's fan stirred up a terrible storm!","Zapdos: Who dares disturb my sleep? If you want Shiftry back, come to Mt. Thunder!"],
-    5:["Zapdos releases Shiftry as Team ACT arrives.","Alakazam: You were human once? Xatu at the Hill of the Ancients can see the past and future. Cross Great Canyon."],
-    7:["Xatu: The balance of the world is upset. Your transformation and the disasters are linked.","Gengar listens from behind a rock. Back in the square, Whiscash has a legend to tell."],
-    8:["The rescue teams are closing in. Beyond the cave lies a volcano.","We'll cross Mt. Blaze! We can train on Rock Path first."],
-    9:["Moltres: The volcano suffers from the disasters too! Promise to find the cause.","The air grows cold. Snow Path loops back to the entrance of Frosty Forest."],
-    11:["Absol: Wait, Articuno! The disasters started before they arrived. I will go with them.","Gardevoir appears in a dream. The truth awaits on Mt. Freeze."],
-    13:["Team ACT catches up at the peak.","Ninetales: Stop! The human in the legend is someone else. You did not cause these disasters!","A quake shakes the mountain. Groudon has awakened! Team ACT heads underground.","Back home, Pelipper delivers proof of your innocence. Rescue jobs are waiting."],
-    42:["Wynaut offers a peeled Chestnut. The Mankey agree to help remodel the base.","Mankey: No more work until we get two more! Look on B9F of Uproar Forest."],
-    15:["Alakazam: You saved us! Groudon has gone back to sleep.","Xatu: A falling star is hurtling toward us. Only Rayquaza can destroy it.","Gardevoir: You came to this world to save it. When you succeed, we must say goodbye.","Xatu and Alakazam send a Teleport Gem. Take it to Sky Tower!"],
-    19:["The sea calms as Kyogre retreats. Check the mailbox at your base for news of an ancient ruin."],
-    29:["Latios: I stole those TMs to save my sister. She fell into Pitfall Valley. Please help Latias!"],
-    28:["Latias: You came for me!","Kecleon forgives Latios. Latias and Latios join your team on Southern Island."],
-    34:["Entei's flames turn the Clear Wing into the Red Wing. Seek Raikou in Lightning Field."],
-    37:["Raikou charges the Red Wing. Take the Sunset Wing to Suicune in Northwind Field."],
-    35:["Suicune transforms the Sunset Wing into the Rainbow Wing. Ho-Oh awaits on Mt. Faraway."],
-    60:["The mirage Pokémon spreads its rainbow wings. Return to challenge Ho-Oh again to recruit it."],
-    40:["Gengar: I abandoned Gardevoir. I was afraid... I just want to make things right.","The 9-Tail Crest glows. Gardevoir awakens, free of the curse, with no memory of her trainer.","Gardevoir joins your rescue team."],
-    53:["Smeargle: You saved me! I'd love to paint your flag. Count me in!"],
-    62:["Celebi joins your rescue team in the forest clearing."]
+  const guidance={
+    1:"Head east from the square to the Post Office and take rescue jobs from the board outside.",
+    2:"Visit Wigglytuff for Friend Areas.",
+    7:"Whiscash has a legend to tell at the pond.",
+    8:"Beyond the cave lies Mt. Blaze. You can train on Rock Path first.",
+    9:"Snow Path loops back to the entrance of Frosty Forest.",
+    11:"The truth awaits on Mt. Freeze.",
+    13:"Rescue jobs are waiting at the Post Office.",
+    42:"Mankey: No more work until we get two more Chestnuts! Look on B9F of Uproar Forest.",
+    19:"The sea calms as Kyogre retreats. Check the mailbox at your base for news of an ancient ruin.",
+    60:"The mirage Pokémon spreads its rainbow wings. Return to challenge Ho-Oh again to recruit it.",
+    40:"Meet Gardevoir in Pokémon Square.",
+    62:"Celebi joins your rescue team in the forest clearing."
   };
-  function finish(s,id,first){
-    const lines=first?[...scenes[id]||[]]:[];
+  function finish(s,id,first,run){
+    const loot=[];
+    if(first)for(const item of RescueSceneRewards[id]||[]){
+      const result=RescueBag.reward(s,item,1);
+      if(result==="full"){
+        if(run)(run.overflow??=[]).push([item,1]);
+        else loot.push("No room for "+RescueItems.label(item)+"!");
+      }else loot.push("Received "+RescueItems.label(item)+(result==="storage"?" (sent to storage)":"")+"!");
+    }
+    const lines=first&&id!==17?scene(s,id):[];
+    if(first&&guidance[id])lines.push(guidance[id]);
+    if(first&&wings[id])give(s,wings[id]);
+    if(first&&id===40)give(s,"Murky escort");
+    if(first&&id===15){
+      give(s,"Teleport Gem");
+      lines.push(...scene(s,"star"),...scene(s,"dream"),...scene(s,"gem"),"Take the Teleport Gem to Sky Tower!");
+    }
     if(id===47||id===48)lines.push(s.partner+": A dead end! Let's go back and try the other path.");
     if(id===7&&has(s,"Clear Wing")&&!has(s,"Red Hill")){
-      give(s,"Red Hill");lines.push("Xatu: The Clear Wing belongs to the mirage Pokémon. Begin your search in Fiery Field.");
+      give(s,"Red Hill");lines.push(...scene(s,"Red Hill"));
     }
     if(id===13&&has(s,"Escort")&&!has(s,"9-Tail Crest")){
-      give(s,"9-Tail Crest");lines.push("Ninetales: Gengar, you were the human who fled. Even I cannot lift the curse now. Take this 9-Tail Crest into Murky Cave.");
+      give(s,"9-Tail Crest");lines.push(...scene(s,"9-Tail Crest"));
     }
-    const gift=({40:"Gardevoir",53:"Smeargle rescued",62:"Celebi"})[id];
-    for(const name of ({40:["Gardevoir"],62:["Celebi"],28:["Latias","Latios"]})[id]||[])
+    const gift=({53:"Smeargle rescued",62:"Celebi"})[id];
+    for(const name of ({62:["Celebi"],28:["Latias","Latios"]})[id]||[])
       if(!has(s,name))RescueRecords.join(s);
     if(gift)give(s,gift);
     if(id===28){give(s,"Latias");give(s,"Latios");}
-    return lines;
+    return [...lines,...loot];
   }
-  return {load,has,give,at,site,fleeing,shop,events,jobs,credit,finishJob,objective,lock,floorEvent,finish};
+  return {encounter,escort,scene,load,has,give,at,site,fleeing,shop,events,jobs,credit,finishJob,objective,lock,floorEvent,finish};
 })();

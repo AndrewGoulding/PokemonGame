@@ -125,9 +125,11 @@ assert.equal(createHash("sha256").update(JSON.stringify(results)).digest("hex"),
   await RescueScreen.event({realms:{rescue:full}},"goal",{
     choose:async()=>1,confirm:async()=>true,warp:async()=>{},say:async()=>{}
   });
-  assert.equal(full.storage[55],1);
-  assert.equal(full.reviverSeeds,1);
-  assert.equal(full.berries,19);
+  // One Reviver Seed from the job and another from the first story clear.
+  assert.equal(full.storage[55],2);
+  assert.equal(full.reviverSeeds,2);
+  assert.equal(full.storage[63],1);
+  assert.equal(full.berries,18);
   const s=team({money:1234,berries:10,held:{Bulbasaur:19,Pikachu:21,Magnemite:17}});
   const p={realms:{rescue:s}};
   const event=(kind,...choices)=>RescueScreen.event(p,kind,{choose:async()=>choices.shift(),

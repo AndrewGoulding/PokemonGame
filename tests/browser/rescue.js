@@ -5,7 +5,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
   const s=await T.start(p=>{p.realms.area="hub";},{map:"MysteryDungeon",x:32,y:20,facing:"up"},{out:"/tmp/square",onMissing:path=>{if(path!=="/favicon.ico")missing.add(path); }});
   const at=()=>s.eval(()=>Overworld.position());
   const until=async fn=>{
-    for(let i=0;i<80;i++){if(await s.eval(fn))return;await s.press("z");}
+    for(let i=0;i<220;i++){if(await s.eval(fn))return;await s.press("z");}
     throw Error(JSON.stringify(await at()));
   };
   async function stepOnto(target){

@@ -1,5 +1,7 @@
 # Red Rescue Team completion audit
 
+**Step 8 update** — [Story and postgame audit](rescue-story-audit.md) covers extracted scenes, dungeon encounters, escort quests, first-clear rewards and the remaining differences.
+
 **Step 7 update** — [Single-player rewards and starter progression](rescue-single-player.md) covers both Munchlax encounters, job figures, growth and quiz verification. Passwords and multiplayer are excluded by request.
 
 **Step 6 update** — See [Scenes, records and rewards](rescue-records.md) for the ROM tables, player controls, verification and remaining differences.

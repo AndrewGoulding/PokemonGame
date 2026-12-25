@@ -2874,7 +2874,7 @@ window.RescueFriends=(()=>{
     // The bulletin flag for Smeargle is set before Howling Forest opens.
     for(const name of protectedNames)if(name!=="Smeargle"&&s.story.includes(name))names.add(identity(s,name));
     if(s.cleared.includes(53)||s.story.includes("Smeargle rescued"))names.add("Smeargle");
-    if(s.story.includes("friends")||s.cleared.includes(1))names.add(identity(s,"Magnemite"));
+    if(s.story.includes("friends")||(s.cleared.includes(1)&&!s.story.includes("Magnemite waiting")))names.add(identity(s,"Magnemite"));
     if(s.cleared.includes(11))names.add("Absol");
     return [...names];
   }

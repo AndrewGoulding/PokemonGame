@@ -177,6 +177,12 @@ window.RescueMissions=(()=>{
   // same species. Never store the guest as a permanent recruit.
   function start(s,raw){
     const r=s.run,group=active(s,Rescue.entrance(r.zone));
+    // Reserve the guest slot on both legs of Gengar's story, including
+    // the Mt. Freeze checkpoint and restored floors.
+    if(RescueStory.escort(s,Rescue.entrance(r.zone))){
+      r.escort="Gengar #9999";
+      r.partyLimit=Math.min(r.partyLimit,3);
+    }
     if(!group.length)return;
     r.completed=group.filter(j=>j.type!==3&&Array.isArray(raw?.completed)&&raw.completed.includes(j.depth)&&
       (r.zone!==j.zone||r.depth>=j.depth)).map(j=>j.depth);

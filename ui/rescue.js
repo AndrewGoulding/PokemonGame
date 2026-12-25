@@ -119,7 +119,7 @@ window.RescueScreen=(()=>{
       Underground:"Blastoise",Medicham:"Medicham",Lombre:"Lombre",
       "Clear Wing":"Spinda",Shiftry:"Shiftry","Kecleon robbery":"Kecleon",Alakazam:"Alakazam",
       "Legendary Island":"Zapdos","Meteor report":"Blastoise","Western expedition":"Charizard",
-      "Gengar missing":"Medicham",Escort:"Gengar",Farewell:"Spinda"};
+      "Gengar missing":"Medicham",Escort:"Gengar","Murky escort":"Gengar","Relic rumor":"Lombre",Gardevoir:"Gardevoir",Farewell:"Spinda"};
     return actors[entry?.key]||(RescueRecords.hungry(s)||RescueRecords.droppedApple(s)?"Munchlax":"Pidgey");
   }
   // The supplied Pikachu yard includes the entire forest and crossroads.
@@ -439,11 +439,22 @@ window.RescueScreen=(()=>{
         ...(r.pending?.length?["Temporary recruits left the team."]:[])]);
     }
     const timeout=()=>failure("A powerful wind blows your team out of the dungeon!");
+    async function nextFloor(destination){
+      await warp(destination);
+      const lines=story.encounter(s);
+      if(lines.length)await say(lines);
+    }
     async function depart(zone){
       const reason=story.lock(s,zone);
       if(reason)return say(reason);
       const jobs=J.active(s,zone);
       const d=Rescue.rules(zone);
+      if(story.escort(s,zone)){
+        if(jobs.some(j=>j.type===2))return say("Suspend the other escort job before taking Gengar.");
+        if(F.rosterParty(s).slice(0,3).reduce((n,key)=>n+F.size(key),F.size("Gengar"))>6)
+          return say("Make room for Gengar first.");
+        await say("Gengar will travel with you. Keep him safe! Up to three team members can join him.");
+      }
       if(jobs.some(j=>j.type===2)){
         const size=F.rosterParty(s).slice(0,d.party).reduce((n,key)=>n+F.size(key),0);
         const guest=jobs.find(j=>j.type===2);
@@ -493,13 +504,10 @@ window.RescueScreen=(()=>{
       const play=id=>music?.("rescue_"+id);
       try{
         play(41);
-        await say(["Rayquaza looks up. The star fills the sky!","A Hyper Beam splits the meteor. Gengar drags you out of the darkness.",
-          "At the Hill of the Ancients, the rescue teams celebrate."]);
+        await say([...story.scene(s,17),"A Hyper Beam splits the meteor.",...story.scene(s,"limbo"),
+          ...story.scene(s,"saved")]);
         play(42);
-        await say(book.farewell.map((v,i)=>{
-          const speaker=i<5?"Gardevoir":[6,10,11,12,15,16,18,20].includes(i)?partner:hero;
-          return speaker+": "+v.replaceAll("$n0",hero).replaceAll("$n1",partner);
-        }));
+        await say([...story.scene(s,"farewell"),...story.scene(s,"loss")]);
         await say(book.wishBack);
         play(44);
         await pages("Staff Credits",book.credits,true);
@@ -751,7 +759,26 @@ window.RescueScreen=(()=>{
         return m+"   PP "+M.pp(s,n,m)+"/"+M.info.get(m).pp+"\n"+move.type+" / "+move.category+"\n"+move.description;
       })]);
     }
+    async function trial(){
+      await say([...story.scene(s,"dais"),...story.scene(s,"trial")]);
+      async function ask(key,first,second){
+        const [prompt,...answers]=story.scene(s,key);
+        await say("Judge: "+prompt);
+        const reply=await choose(null,0,0,answers);
+        await say(story.scene(s,reply===1?second:first));
+        return reply===1;
+      }
+      if(await ask("motive","curse","understand"))await ask("feelings","caring","hatred");
+      else await ask("sacrifice","protect","abandon");
+      await say(story.scene(s,"verdict"));
+    }
     async function read(entry){
+      if(entry.key==="Gardevoir"){
+        const area=F.home("Gardevoir");
+        if(F.members(s).filter(n=>F.home(n)===area).length>=area.capacity)
+          return say(story.scene(s,"noRoom"));
+        if(!await confirm("Let Gardevoir join the rescue team?"))return;
+      }
       await say(entry.lines);
       story.give(s,entry.key);
       if(entry.key==="Fugitives"){
@@ -837,15 +864,13 @@ window.RescueScreen=(()=>{
     }
     async function discovery(){
       if(!s.cleared.includes(17)||RescueEvolution.unlocked(s))return;
-      await say(["A cave has opened on the island at Whiscash Pond.",
-        "Granbull: It's me, Snubbull! My appearance changed inside that cave.",
-        "Whiscash: You evolved! Pokémon can evolve here when they meet the right conditions.",
+      await say([...story.scene(s,"evolution"),
         "Whiscash: The entrance is just to my left. Only one Pokémon can fit at a time."]);
       story.give(s,"Luminous Cave");
     }
     async function formation(){
       if(!RescueEvolution.unlocked(s)||F.flexible(s)||s.run)return;
-      await say([s.partner+": We could choose different leaders and team members for each rescue.",
+      await say([...story.scene(s,"formation"),
         "Visit a teammate in its Friend Area and choose Make Leader. You can also travel alone.",
         "Use START → Team to send members home or change leaders."]);
       F.unlockTeam(s);
@@ -1136,8 +1161,7 @@ window.RescueScreen=(()=>{
       }
       case "intro":
         if(story.has(s,"awake"))return;
-        await say([s.partner+": Hey! Wake up! Are you OK?",s.partner+": You're human? But you look like a perfectly normal "+s.hero+"!",
-          "Butterfree: Help! My baby's fallen into a cavern!",s.partner+": Let's go north to Butterfree. The road east leads to the Post Office. Our base is across the west bridge. The hub is just beyond it."]);
+        await say([...story.scene(s,"awake"),s.partner+": Let's go north to Butterfree. The road east leads to the Post Office. Our base is across the west bridge. The hub is just beyond it."]);
         story.give(s,"awake");return;
       case "frontDoor":return warp({map:Rescue.room,x:10,y:14,facing:"up"});
       case "bed":
@@ -1333,7 +1357,7 @@ window.RescueScreen=(()=>{
         if(!r.hp)return event(p,"exhausted",{say,warp});
         if(offset.pit){
           if(r.depth===Rescue.zones[r.zone].floors.length)return leave();
-          return warp(Rescue.advance(s));
+          return nextFloor(Rescue.advance(s));
         }
         if(offset.to)return warp(offset.to);
         if(offset.shop==null)return;
@@ -1485,6 +1509,7 @@ window.RescueScreen=(()=>{
         if(r.zone===26&&r.depth===20&&line){
           const receipt=J.settle(s);
           F.settle(s);await leave();
+          await say(story.scene(s,"Wish Stone"));
           await rewards(receipt);
           return;
         }
@@ -1492,11 +1517,12 @@ window.RescueScreen=(()=>{
         if(r.pending?.length&&Rescue.rules(r.zone)?.twoPart&&r.depth===Rescue.zones[r.zone].floors.length)
           await say("Checkpoint reached! Your new recruits are now permanent team members.");
         const destination=Rescue.advance(s);
-        if(destination)return warp(destination);
-        const lines=story.finish(s,id,first);
+        if(destination)return nextFloor(destination);
+        const lines=story.finish(s,id,first,r);
         if(r.wish===4)lines.push(records.surprise(s));
         await warp(Rescue.home(s));
         if(first&&id===17)await ending();
+        if(first&&id===40)await trial();
         return rewards([...lines,Rescue.zones[id].name+" cleared!"+(r.completed?"":"\nYou received 100 Poké."),...(r.receipt||[])]);
       }
       default:if(Rescue.stats[name])return fight(name,level,!!offset?.boss);
