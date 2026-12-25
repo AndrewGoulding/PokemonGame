@@ -15,15 +15,17 @@ function checkAce(name, roster, levels, stone, rematch) {
   assert.equal(team[4].item, stone);
   assert.equal(team[4].saveForLast, true);
   const battle = new Battle({ seed: 1, debug: true,
-    p1: { name: "Player", team: [{ species: "Zekrom", level: 100, moves: ["Thunderbolt", "Splash"] }] },
-    p2: { name, team: team.map(m => Party.toBattleSet(m)) }
+    p1: { name: "Player", team: [{ species: "Zekrom", level: 100, moves: [name === "Agatha" ? "Dark Pulse" : "Thunderbolt", "Shadow Ball", "Splash"] }] },
+    p2: { name, tera: team.some(m => m.teraAce), team: team.map(m => Party.toBattleSet(m)) }
   });
   battle.start();
   for (let turn = 0; turn < 24; turn++) {
     const ace = battle.sides.p2.active.species === roster[4];
     if (ace) assert.equal(battle.sides.p2.pokemon.filter(m => !m.fainted).length, 1);
     if (battle.getRequest("p1").phase === "move") {
-      assert(battle.choose("p1", { type: "move", move: ace ? 1 : 0 }).ok);
+      // Cursed Body can disable the first attack during Agatha’s battle.
+      const move = ace ? 2 : battle.getRequest("p1").active.moves.findIndex(m => !m.disabled);
+      assert(battle.choose("p1", { type: "move", move }).ok);
     }
     assert(battle.choose("p2", OpponentAI.choose(battle, "p2", () => 0.1)).ok);
     if (ace) break;
@@ -33,5 +35,7 @@ function checkAce(name, roster, levels, stone, rematch) {
 for (const rematch of [false, true]) {
   checkAce("Lorelei", ["Dewgong", "Cloyster", "Lapras", "Jynx", "Slowbro"], [54, 66], "slowbronite", rematch);
   checkAce("Bruno", ["Machamp", "Hitmonchan", "Hitmonlee", "Hitmontop", "Steelix"], [56, 68], "steelixite", rematch);
+  checkAce("Agatha", ["Typhlosion-Hisui", "Cursola", "Marowak-Alola", "Mismagius", "Gengar"], [58, 70], "gengarite", rematch);
+  checkAce("Lance", ["Gyarados", "Kingdra", "Charizard", "Aerodactyl", "Dragonite"], [60, 72], "dragoninite", rematch);
 }
-console.log("Lorelei and Bruno saved their Mega Evolutions for last in both Kanto battles.");
+console.log("All eight Kanto Elite Four battles ended with the intended Mega Evolution as the final opponent.");

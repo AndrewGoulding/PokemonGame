@@ -6988,11 +6988,11 @@
     TRAINER_ELITE_FOUR_BRUNO: [[0, "Machamp", { item: "sitrus-berry" }], [3, "Hitmontop"], [4, "Steelix", { item: "steelixite", saveForLast: true }]],
     TRAINER_ELITE_FOUR_BRUNO_2: [[0, "Machamp", { item: "persim-berry" }], [3, "Hitmontop"], [4, "Steelix", { item: "steelixite", saveForLast: true }]],
     // Agatha: Hisuian Typhlosion, Cursola, Alolan Marowak, Mismagius and her ace, Mega Gengar (Tera Dark).
-    TRAINER_ELITE_FOUR_AGATHA: [[0, "Typhlosion-Hisui"], [1, "Cursola"], [2, "Marowak-Alola"], [3, "Mismagius"], [4, null, { item: "gengarite", teraType: "Dark", teraAce: true }]],
-    TRAINER_ELITE_FOUR_AGATHA_2: [[0, "Typhlosion-Hisui"], [1, "Cursola"], [2, "Marowak-Alola"], [3, "Mismagius"], [4, null, { item: "gengarite", teraType: "Dark", teraAce: true }]],
+    TRAINER_ELITE_FOUR_AGATHA: [[0, "Typhlosion-Hisui"], [1, "Cursola"], [2, "Marowak-Alola"], [3, "Mismagius"], [4, null, { item: "gengarite", teraType: "Dark", teraAce: true, saveForLast: true }]],
+    TRAINER_ELITE_FOUR_AGATHA_2: [[0, "Typhlosion-Hisui"], [1, "Cursola"], [2, "Marowak-Alola"], [3, "Mismagius"], [4, null, { item: "gengarite", teraType: "Dark", teraAce: true, saveForLast: true }]],
     // Lance: Kingdra and Charizard in his Dragonairs' places, and his ace, Mega Dragonite (Tera Flying).
-    TRAINER_ELITE_FOUR_LANCE: [[1, "Kingdra"], [2, "Charizard"], [4, null, { item: "dragoninite", teraType: "Flying", teraAce: true }]],
-    TRAINER_ELITE_FOUR_LANCE_2: [[1, "Kingdra"], [2, "Charizard"], [4, null, { item: "dragoninite", teraType: "Flying", teraAce: true }]]
+    TRAINER_ELITE_FOUR_LANCE: [[1, "Kingdra"], [2, "Charizard"], [4, null, { item: "dragoninite", teraType: "Flying", teraAce: true, saveForLast: true }]],
+    TRAINER_ELITE_FOUR_LANCE_2: [[1, "Kingdra"], [2, "Charizard"], [4, null, { item: "dragoninite", teraType: "Flying", teraAce: true, saveForLast: true }]]
   };
   // Johto's League (this game's): once you've Johto's eight Badges, HGSS's
   // Elite Four, Will, Koga, Bruno and Karen, and Champion Lance take the

@@ -5687,7 +5687,7 @@ for (let seed = 1; seed <= GEN8; seed++) {
     const swapped = (id) => { const t = WORLD_TRAINERS[id].party.map((m) => ({ species: m.species })); for (const [i, sp, x] of SW[id] || []) { if (sp) t[i] = { species: sp }; Object.assign(t[i], x); } return t; };
     for (const r of ["", "_2"]) {
       assert.deepStrictEqual(swapped("TRAINER_ELITE_FOUR_AGATHA" + r).map((m) => m.species), ["Typhlosion-Hisui", "Cursola", "Marowak-Alola", "Mismagius", "Gengar"]);
-      assert.deepStrictEqual(swapped("TRAINER_ELITE_FOUR_AGATHA" + r)[4], { species: "Gengar", item: "gengarite", teraType: "Dark", teraAce: true });
+      assert.deepStrictEqual(swapped("TRAINER_ELITE_FOUR_AGATHA" + r)[4], { species: "Gengar", item: "gengarite", teraType: "Dark", teraAce: true, saveForLast: true });
       assert.deepStrictEqual(swapped("TRAINER_ELITE_FOUR_LANCE" + r).map((m) => m.species), ["Gyarados", "Kingdra", "Charizard", "Aerodactyl", "Dragonite"]);
       assert.strictEqual(swapped("TRAINER_ELITE_FOUR_LANCE" + r)[4].teraType, "Flying");
       assert.deepStrictEqual(swapped("TRAINER_ELITE_FOUR_LANCE" + r).filter(m=>m.item).map(m=>m.item),["dragoninite"]);
