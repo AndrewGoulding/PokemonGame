@@ -34,7 +34,7 @@ for(let i=0;i<30;i++){
   assert.deepEqual(Object.values(f.traps),[18,18,18]);
   assert.equal(f.params.music_id,2);
 }
-const s=R.load(),stock=I.market(s,I.general);
+const s=R.load(),stock=I.market(s);
 R.begin(s,0);
 assert.deepEqual(Object.values(R.floor.loot),[0,0]);
 assert.equal(R.floor.spawns.length,4);
@@ -43,8 +43,10 @@ assert(E.collect(s,R.floor,key));
 R.install(reload(s).run);
 assert(!Object.hasOwn(R.floor.loot,key));
 R.endRun(s);
-assert.notDeepEqual(I.market(s,I.general),stock);
-assert.deepEqual(I.market(reload(s),I.general),I.market(s,I.general));
+assert.equal(s.market.sold,0);
+assert.equal(stock.length,8);
+const refreshed=I.market(s);
+assert.deepEqual(I.market(reload(s)),refreshed);
 R.begin(s,31);
 const r=s.run;
 delete r.mapparam;
@@ -106,12 +108,12 @@ E.steal(p,R.floor);
 assert.equal(E.cue(R.floor,r,f.start),"kecleon_shop_thief");
 assert.deepEqual(E.musicInfo(R.floor,r,f.start),{state:"kecleon_shop_thief",floorID:f.params.music_id,candidate:null});
 const count=r.board.foes.length;
-assert.equal(reload(s).run.guardTurn,3);
-r.turns=2;E.reinforce(s,R.floor,p.location);
+assert.equal(reload(s).run.guardTurn,5);
+r.turns=4;E.reinforce(s,R.floor,p.location);
 assert.equal(r.board.foes.length,count);
-r.turns=3;E.reinforce(s,R.floor,p.location);
+r.turns=5;E.reinforce(s,R.floor,p.location);
 assert.equal(r.board.foes.length,count+1);
-for(let i=0;i<25;i++){r.turns+=3;E.reinforce(s,R.floor,p.location);}
+for(let i=0;i<25;i++){r.turns+=5;E.reinforce(s,R.floor,p.location);}
 assert.equal(r.board.foes.length,E.cap);
 const copy=reload(s);
 R.install(copy.run,copy);

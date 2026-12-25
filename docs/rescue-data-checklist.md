@@ -1,10 +1,29 @@
-# Red Rescue Team data checklist after the ROM research pack
+# Red Rescue Team data checklist after checking the B24E cartridge image
 
-## Highest priority for the next export
+## Friend Area and Kecleon findings
 
-1. **Friend Area selection.** The supplied 480×320 background now has 57 distinct estimated positions. To verify them, please send the original selector coordinates by Friend Area ID, or reference screenshots with identifiable landmarks. The dungeon pins and background are complete.
-2. **Floor generation and shops.** Please send the structure and weather code definitions, fixed-room layouts, density calculations, exceptions, stock sizes, Square tier tables, hostile Kecleon stats, spawn timer and enemy cap. For traps, the remaining gaps include forced movement, ally equipment, status durations and Grimy Trap quantities.
-3. **Optional sound.** Please confirm the mapping from floor music IDs to song indices, especially IDs 0, 53, 73 and 74. The event track IDs for the shop, theft, Monster House and boss states are still unknown. Playback also requires audio files.
+Run `node tools/build-rescue-square.js /path/to/B24E.gba` to regenerate the selector and stock data and [area coordinate CSV](rescue-area-pins.csv). The ROM stays outside the repository. The [pret/pmd-red decompilation](https://github.com/pret/pmd-red/tree/b75098a56b72cf6f9cfb5f544269ab2557170501) helped identify functions and structures. Offsets below are file offsets unless prefixed with the GBA address range.
+
+### Friend Areas
+
+The first set at `0xD3570` has 32-byte records. Each contains a name pointer, two pixel coordinates, eight area IDs padded with 63, and eight directional links. The first 27 regions cover IDs 1–57 exactly once. The next entry is a team location with ID 0. The game uses those shared regional coordinates and shows the region name while scrolling through owned areas. The alphabetical selection controls are retained. The separate 64-entry dungeon table is unchanged.
+
+### Theft and reinforcements
+
+The earlier research note misidentified the flag. The write at `0x731B6` is unrelated to the byte read by the spawn routine. At `0x7F33C`, the game reads the dungeon pointer from `0x0203B418` and sets bytes at offsets `0x66E` and `0x66F`. The first write is at `0x7F348`. The spawn check at `0x71B48` reads the first flag and the 16-bit counter at offset `0x662`. The call at `0x449B8` is gated by normal movement speed.
+
+The thresholds at `0xF4DAA` and `0xF4DAC` are 36 and 5. Theft preserves the existing counter, so the first reinforcement can be due on the next normal turn. Further attempts occur every five normal turns, subject to space and the 16 wild slots. The shopkeeper becomes hostile immediately. Additional spawns prefer vacant room tiles more than five tiles from the leader on at least one axis, then other vacant room tiles, then corridors. The implementation derives the pre-alert counter from elapsed turns. It does not simulate Illuminate counter overrides, all body-size checks or the original dungeon RNG stream. Level 90 remains an approximation.
+
+### Pokémon Square
+
+`0x98CC8` chooses a tier at main scenarios 11, 15 and 18. The campaign maps these to the fugitive sequence, clearing Mt. Freeze and the postgame. The routines at `0x91980` and `0x91BB4` fill eight general slots and four specialty slots. The set IDs at `0x1097E8` and `0x1097F8` select distributions 16–23 through the pointer table at `0x108E58`. Each slot draws category and item rolls from 0 through 9998. The first nonzero cumulative weight greater than or equal to the roll wins. Projectile quantities use a separate roll. Stock sorts by item order then decreasing bundle size.
+
+The game saves a shop seed, tier and sold-slot mask. Ending an expedition refreshes both inventories. The shop uses an independent seed because the project does not reproduce all other calls to the original shared RNG. In a Thumb emulator, 50 input seeds per tier matched all 12 item and quantity pairs in order for all 200 comparisons. Seed 1 fixtures are in `tests/rescue-square-test.js`.
+
+## Other remaining work
+
+1. **Floor generation and shops.** Structure and weather definitions, fixed-room layouts, density calculations, dungeon shop sizes, hostile Kecleon stats and exceptional spawns still need verification. For traps, remaining gaps include forced movement, ally equipment, status durations and Grimy Trap quantities.
+2. **Optional sound.** Please confirm the mapping from floor music IDs to song indices, especially IDs 0, 53, 73 and 74. The event track IDs for the shop, theft, Monster House and boss states are still unknown. Playback also requires audio files.
 
 ## ROM research pack
 
@@ -20,12 +39,6 @@ Run `node tools/build-rescue-research.js DIRECTORY` on the extracted research pa
 | 53 | 22 | Marked as a dummy entry |
 | 73 | 1 | Silver Trench 99F, beyond the supplied table |
 | 74 | 1 | Stormy Sea 40F, beyond the supplied table |
-
-### Friend Area and shop references
-
-The Friend Area table at `0x0810aa90` has references at offsets `0x923f0`, `0x92540`, `0x92554`, `0x925b4`, `0x926e0` and `0x92784`. The five UI asset pointers from `0xd4014` through `0xd4024` identify `wmp2font`, `wmp2mcc`, `wmp2cani`, `wmp2pal` and `wmp2fon1`. They confirm a separate selector. The 57 positions remain estimates.
-
-The shopkeeper and guards use species 380. The theft message at `0x080fe478` and dungeon global at `0x0202df98` appear in the supplied theft routine. The flag write at `0x080731b4–0x080731b6` agrees with the saved theft alert. It provides no reinforcement timer or daily stock probabilities.
 
 ## Verified imports
 
@@ -49,7 +62,7 @@ New expeditions and floor changes use the new parameters. Existing saves retain 
 
 - The source has 561 floors with positive shop odds and 886 with positive Monster House odds. The game rolls these chances on eligible floors with available rooms. It uses four shop items and 8–15 ambush enemies when space allows.
 - **START → Swing** checks the tile ahead. Goggle Specs show traps. Trap Seer reveals a hidden trap safely. Allies can trigger traps, and visible traps affect their routes. Wild Pokémon can use Wonder Tiles. The leader's visible Trap Avoider chance remains provisionally 80%. Dropped gear persists across saves. Damp suppresses blasts in the room.
-- Use **Buy now** or **Carry unpaid** and settle the bill before leaving. Theft calls up to four level 90 Kecleon with double speed. The current estimate adds one every three turns near the stairs, up to 20 active enemies. Square stock rotates after expeditions. The provisional tiers change after Mt. Thunder and Sky Tower.
+- Use **Buy now** or **Carry unpaid** and settle the bill before leaving. See the theft and reinforcement findings above.
 - The HUD uses floor, shop, theft and Monster House state. Fixed rooms select the boss cue. No audio files were supplied.
 
 ## Scripted recruits, resident dialogue and map markers
@@ -73,7 +86,7 @@ Run `node tools/build-rescue-scripted.js ITEM_6_DIRECTORY` to rebuild the tables
 
 Latias and Latios now join together after the rescue. Earlier saves keep Latios if already recruited. Smeargle's bulletin request no longer counts as a completed rescue.
 
-All 64 coordinates match the existing map. All 57 area names, capacities, prices and background dimensions also match. The shop treats unlock type 1 as postgame, including Turtleshell Pond. Wild Plains, Mist-Rise Forest and Power Plant retain their story grants. The exact pin assignments remain unverified.
+All 64 coordinates match the existing map. All 57 area names, capacities, prices and background dimensions also match. The shop treats unlock type 1 as postgame, including Turtleshell Pond. Wild Plains, Mist-Rise Forest and Power Plant retain their story grants. The regional pins are verified against B24E.
 
 The seven supplied dialogue triggers now use original lines across the seven speaker groups. The four follow-ups supply the speaker assignments. Gummi reactions use the best affinity for a dual-type resident. The archive did not include individual speaker assignments or reaction thresholds.
 
@@ -106,7 +119,7 @@ Type-Advantage Master currently doubles the critical chance on a super-effective
 
 Run `node tools/build-rescue-items.js ITEM_4_DIRECTORY` to rebuild the item data. The importer verifies prices, categories and descriptions for all 240 item IDs and checks the 64 dungeon restriction records against the earlier tables. It preserves the sprite IDs, action types, effect groups and raw dungeon restriction bytes. Use numeric item IDs for behavior. The exported category labels put Link Box (232) under used TMs.
 
-Kecleon Market uses all 30 general entries and 12 of the 15 listed Orb examples. Please confirm the Red Rescue Team IDs for Foe-Hold Orb, Foe-Fear Orb and All-Protect Orb, or whether to omit them. None matches a name in the 240-item table. The existing Joy Seed, TM and extra supplies menus remain available separately. The daily selection draws from these lists. Selling one item pays the supplied sell price.
+The Square now uses the eight B24E distributions described above. Selling an item pays the supplied sell price.
 
 Worked examples with starting and ending inventory, HP, Belly and status would help verify individual effects.
 

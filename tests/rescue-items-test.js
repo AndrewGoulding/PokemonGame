@@ -80,6 +80,7 @@ for(const id of [187,189,190,196,197,198]){
 (async()=>{
   const s=R.load(),p={realms:{rescue:s}};
   s.money=500;
+  s.market={seed:1,tier:1,sold:0};
   const steps=["General stock","Power Band","Sell","Power Band"];
   const actions={say:async()=>{},confirm:async()=>true,choose:async(q,x,y,rows)=>{
     const label=steps.shift(),i=rows.findIndex(row=>row.startsWith(label));

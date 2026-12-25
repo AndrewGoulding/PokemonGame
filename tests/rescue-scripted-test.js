@@ -8,9 +8,11 @@ const reload=s=>R.load(JSON.parse(JSON.stringify(s)));
 assert.equal(Object.keys(D.levels).length,20);
 assert.equal(D.markers.length,64);
 assert.equal(D.areas.length,57);
-assert.equal(new Set(F.areas.map(a=>a.pin.join())).size,57);
+assert.equal(new Set(F.areas.map(a=>a.pin.join())).size,27);
 for(const a of F.areas){
-  assert(!D.markers.includes(a.pin));
+  const region=RescueSquare.regions.find(r=>r.ids.includes(a.id));
+  assert.equal(a.region,region.name);
+  assert.deepEqual(a.pin,region.pin);
   assert.equal(a.width,a.rows[0].length*8);
   assert.equal(a.height,a.rows.length*8);
   assert.equal(a.capacity,a.spawns.length);

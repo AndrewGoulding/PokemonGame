@@ -88,8 +88,9 @@ for(const [i,t] of D.stars.entries()){
   await RescueScreen.event(p,"Gulpin",{choose:async(q,x,y,list)=>list.indexOf(answers.shift()),say:async()=>{}});
   assert(M.known(reload(s),hero).includes("Sleep Powder"));
   const shop=R.load({hero,levels:{Bulbasaur:5},money:50000,story:["friends"]});
-  const buy={realms:{rescue:shop}},tm=M.machines.find(m=>m.name==="Toxic");
-  const steps=["TMs","Toxic","Link moves",hero,"Link","Tackle","Growl"];
+  shop.market={seed:4,tier:0,sold:0};
+  const buy={realms:{rescue:shop}},tm=M.machines.find(m=>m.name==="Calm Mind");
+  const steps=["TMs","Calm Mind","Link moves",hero,"Link","Tackle","Growl"];
   const actions={say:async()=>{},confirm:async()=>true,choose:async(q,x,y,items)=>{
     const wanted=steps.shift();
     const index=items.findIndex(v=>v.startsWith(wanted));

@@ -1,0 +1,58 @@
+area_id,area,region,x,y
+1,Bountiful Sea,Northern Sea,208,22
+2,Treasure Sea,Southern Sea,178,269
+3,Serene Sea,Northern Sea,208,22
+4,Deep-Sea Floor,Southern Sea,178,269
+5,Deep-Sea Current,Northern Sea,208,22
+6,Seafloor Cave,Southern Sea,178,269
+7,Shallow Beach,Beach,129,66
+8,Mt. Deepgreen,Mountain Range,453,113
+9,Mt. Cleft,Mountain Range,453,113
+10,Mt. Moonview,Mountain Range,453,113
+11,Rainbow Peak,Mountain Range,453,113
+12,Wild Plains,South Plains,354,301
+13,Beau Plains,Plains,353,120
+14,Sky Blue Plains,Plains,353,120
+15,Safari,South Plains,354,301
+16,Scorched Plains,Volcano,263,203
+17,Sacred Field,Plains,353,120
+18,Mist-Rise Forest,Eastern Forest,455,157
+19,Flyaway Forest,Eastern Forest,455,157
+20,Overgrown Forest,Eastern Forest,455,157
+21,Energetic Forest,Eastern Forest,455,157
+22,Mushroom Forest,Western Forest,264,157
+23,Healing Forest,Western Forest,264,157
+24,Transform Forest,Western Forest,264,157
+25,Secretive Forest,Western Forest,264,157
+26,Rub-a-Dub River,River,407,160
+27,Tadpole Pond,Eastern Ponds,408,207
+28,Turtleshell Pond,Pond,307,121
+29,Mystic Lake,Northern Lakes,386,29
+30,Waterfall Lake,Eastern Lakes,454,208
+31,Peanut Swamp,Marsh,418,70
+32,Poison Swamp,Marsh,418,70
+33,Echo Cave,Cave,352,71
+34,Cryptic Cave,Cave,352,71
+35,Dragon Cave,Cave,352,71
+36,Boulder Cave,Cave,352,71
+37,Jungle,Jungle,355,260
+38,Decrepit Lab,Ruins,310,28
+39,Mt. Discipline,Mountain Range,453,113
+40,Thunder Meadow,Badlands,404,258
+41,Power Plant,Ruins,310,28
+42,Crater,Volcano,263,203
+43,Furnace Desert,Desert,452,301
+44,Aged Chamber AN,Relics,305,261
+45,Aged Chamber O?,Relics,305,261
+46,Ancient Relic,Relics,305,261
+47,Darkness Ridge,Mountain Range,453,113
+48,Frigid Cavern,Glacier,461,28
+49,Ice Floe Beach,Beach,129,66
+50,Volcanic Pit,Volcano,263,203
+51,Stratos Lookout,Sky,47,21
+52,Ravaged Field,Badlands,404,258
+53,Magnetic Quarry,Badlands,404,258
+54,Legendary Island,Northern Isles,263,71
+55,Southern Island,Southern Isles,93,268
+56,Enclosed Island,Southwest Isles,45,203
+57,Final Island,Western Isles,45,112

@@ -436,7 +436,7 @@ window.Rescue = (() => {
   function endRun(s){
     if(s.run?.stash?.tms)s.tms.push(...s.run.stash.tms);
     for(const k of ["money",...supplies])s[k]+=s.run?.stash?.[k]||0;
-    if(s.run)s.marketDay++;
+    if(s.run){s.marketDay++;RescueItems.refreshMarket(s);}
     delete s.run;
   }
   function spendTurn(s,battle=false){
@@ -454,6 +454,7 @@ window.Rescue = (() => {
     for(const key of ["money","bank",...supplies,"stored","marketDay","rescues","training","link"])s[key]=count(raw?.[key]);
     s.cleared=Array.isArray(raw?.cleared)?[...new Set(raw.cleared.filter(id=>entrances.includes(id)))]:[];
     RescueStory.load(s,raw);
+    RescueItems.restoreMarket(s,raw);
     if(RescueCombat.gearIDs.includes(raw?.gear))s.gear=raw.gear;
 
     const r=raw?.run,zone=r?.zone??0;

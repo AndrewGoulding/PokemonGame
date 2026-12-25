@@ -175,7 +175,7 @@ window.RescueScreen=(()=>{
       screen.fill(4,top+1,232,1,gold);
       screen.text(a.name,10,top+2,white,ink);
       screen.text((index+1)+" / "+areas.length,188,top+2,gold,ink);
-      screen.text("Up/Down   A Visit   B Back",10,top+15,gold,ink);
+      screen.text(a.region||"Up/Down   A Visit   B Back",10,top+15,gold,ink);
       if(a.capacity!=null)screen.text(RescueFriends.residents(s,a).length+" / "+a.capacity,184,top+15,white,ink);
     };
   }
@@ -809,21 +809,21 @@ window.RescueScreen=(()=>{
         if(!s.cleared.includes(0))await say(["Follow the yellow mark to the stairs. You're the pink dot.","Step onto berries to collect them. Use START to heal or leave."]);
         return depart(0);
       case "Kecleon":{
-        const menus=["General stock","Joy Seed  "+C.items[74].price+"P","Orbs","TMs","More supplies","Sell"];
+        const menus=["General stock","TMs and Orbs","Sell"];
         const choice=await pick("Kecleon Market   "+s.money+"P",menus);
         if(!choice)return;
         const sell=choice==="Sell";
-        const pool=sell?I.catalog.filter(i=>I.quantity(s,i)&&C.items[i].sell>0):
-          I.market(s,choice==="TMs"?I.machines:choice==="Orbs"?I.orbs:choice==="General stock"?I.general:I.extras);
-        if(!pool.length)return say("You have nothing to sell.");
-        const price=i=>sell?C.items[i].sell:C.items[i].price;
-        const id=choice===menus[1]?74:await pick(choice+"   "+s.money+"P",pool,
-          i=>I.label(i)+(sell?" x"+I.quantity(s,i):"")+"  "+price(i)+"P");
-        if(!id)return;
-        if(!sell&&s.money<price(id))return say("Kecleon: You need "+(price(id)-s.money)+" more Poké.");
-        const prompt=(sell?"Sell ":"Buy ")+I.label(id)+" for "+price(id)+"P?";
-        if(!await confirm(prompt))return;
-        if(!I.trade(s,id,sell))return say("That trade is unavailable.");
+        const pool=sell?I.catalog.filter(i=>I.quantity(s,i)&&C.items[i].sell>0).map(id=>({id,quantity:1})):
+          I.market(s,menus.indexOf(choice));
+        if(!pool.length)return say(sell?"You have nothing to sell.":"Sold out! Come back after your next expedition.");
+        const price=row=>sell?C.items[row.id].sell:C.items[row.id].price*row.quantity;
+        const label=row=>I.label(row.id)+(row.quantity>1?" x"+row.quantity:"");
+        const row=await pick(choice+"   "+s.money+"P",pool,
+          v=>label(v)+(sell?" x"+I.quantity(s,v.id):"")+"  "+price(v)+"P");
+        if(!row)return;
+        if(!sell&&s.money<price(row))return say("Kecleon: You need "+(price(row)-s.money)+" more Poké.");
+        if(!await confirm((sell?"Sell ":"Buy ")+label(row)+" for "+price(row)+"P?"))return;
+        if(!(sell?I.trade(s,row.id,true):I.purchase(s,row.slot)))return say("That trade is unavailable.");
         return say("Kecleon: Thank you! You have "+s.money+" Poké.");
       }
       case "Kangaskhan":return store("berries","stored","Oran Berries");

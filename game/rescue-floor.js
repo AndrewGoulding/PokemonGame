@@ -2,7 +2,8 @@
 window.RescueFloor=(()=>{
   "use strict";
   const I=RescueItems,C=RescueCombat,A=RescueAI,F=RescueFriends;
-  const W=56,H=32,cap=20;
+  const W=56,H=32,cap=16;
+  const [wildInterval,guardInterval]=RescueSquare.intervals;
   const index=p=>p.y*W+p.x,point=k=>({x:k%W,y:Math.floor(k/W)});
   const distance=(a,b)=>Math.max(Math.abs(a%W-b%W),Math.abs(Math.floor(a/W)-Math.floor(b/W)));
   const pick=(a,random)=>a[Math.floor(random()*a.length)];
@@ -208,13 +209,20 @@ window.RescueFloor=(()=>{
     if(!r.board)A.store(A.scene(s,f,p.location));
     const board=r.board,space=[];
     f.tiles.forEach((t,k)=>{
-      if(t!==1||k===index(p.location)||k===f.goal||f.objects[k]||f.loot[k]!=null||f.shop?.goods[k]||board.allies.some(a=>a.k===k))return;
+      if((t!==1&&(center!==null||t!==2))||k===index(p.location)||k===f.goal||f.objects[k]||f.loot[k]!=null||f.shop?.goods[k]||board.allies.some(a=>a.k===k))return;
       if(kind==="house"&&!f.house.tiles.includes(k))return;
       space.push(k);
     });
-    space.sort((a,b)=>distance(a,center)-distance(b,center));
+    if(center===null&&space.length){
+      // B24E 0x83660 tries remote empty room tiles, any room, then corridors.
+      const rooms=space.filter(k=>f.tiles[k]===1&&!f.traps[k]);
+      const remote=rooms.filter(k=>distance(k,index(p.location))>5);
+      const i=space.indexOf(pick(remote.length?remote:rooms.length?rooms:space,random));
+      [space[0],space[i]]=[space[i],space[0]];
+    }else space.sort((a,b)=>distance(a,center)-distance(b,center));
     let added=0;
-    while(space.length&&added<count&&board.foes.length<cap){
+    const limit=cap-Number(!!f.shop&&!r.thief);
+    while(space.length&&added<count&&board.foes.length<limit){
       const k=space.shift(),id=Math.min(0,...f.spawns,...r.taken)-1;
       const [species,level]=kind==="guard"?[null,90]:Rescue.pickEnemy(pool,random());
       const name=species===null?keeperName:RescueData.species[species][0];
@@ -231,16 +239,18 @@ window.RescueFloor=(()=>{
     const s=p.realms.rescue,r=s.run;
     if(r.thief||!f.shop)return;
     for(const k of r.basket||[]){grant(s,f.shop.goods[k]);spend(f,r,k);}
-    delete r.basket;r.thief=true;r.guardTurn=r.turns+3;
-    spawn(p,f,f.shop.keeper,1,"guard");spawn(p,f,f.goal,3,"guard");
+    delete r.basket;r.thief=true;
+    // The normal wild spawn counter carries over when the alert flag changes.
+    r.guardTurn=r.turns+Math.max(1,guardInterval-r.turns%wildInterval);
+    spawn(p,f,f.shop.keeper,1,"guard");
   }
   function reinforce(s,f,location){
     const r=s.run;
-    if(!r.thief||!f.shop||!r.board)return;
-    r.guardTurn??=r.turns+3;
+    if(!r.thief||!f.shop||!r.board||f.params?.initial_enemy_density===0)return;
+    r.guardTurn??=r.turns+guardInterval;
     if(r.turns<r.guardTurn)return;
-    r.guardTurn=r.turns+3;
-    spawn({realms:{rescue:s},location},f,f.goal,1,"guard");
+    r.guardTurn=r.turns+guardInterval;
+    spawn({realms:{rescue:s},location},f,null,1,"guard");
   }
   function reveal(r,k){
     if(!r.revealed?.includes(k))(r.revealed??=[]).push(k);

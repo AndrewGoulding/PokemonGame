@@ -71,7 +71,7 @@ for(const pay of [true,false]){
   else E.steal(p,f);
   const copy=reload(s);R.install(copy.run,copy);
   assert.equal(RescueItems.quantity(copy,id),1);assert(!R.floor.shop.goods[k]);
-  if(!pay)assert.equal(copy.run.board.foes.filter(v=>v.name==="Kecleon"&&v.fx.speed===1).length,4);
+  if(!pay)assert.equal(copy.run.board.foes.filter(v=>v.name==="Kecleon"&&v.fx.speed===1).length,1);
 }
 for(let id=1;id<=20;id++){
   const {s,p,r,f}=setup("traps");

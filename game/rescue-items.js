@@ -18,12 +18,54 @@ window.RescueItems=(()=>{
     else if(id===46&&!s.hasBow)s.hasBow=true;
     else s[key(id)]++;
   }
-  // Deterministic daily assortment. Tier sizes are provisional.
-  function market(s,pool){
-    const tier=s.cleared.includes(17)?2:s.cleared.includes(5)?1:0;
-    const n=Math.min(pool.length,Math.ceil(pool.length*(0.70+0.10*tier)));
-    const start=(s.marketDay+3*tier)%pool.length;
-    return Array.from({length:n},(_,i)=>pool[(start+i)%pool.length]);
+  // Translate this campaign's story milestones to B24E scenario boundaries.
+  function marketTier(s){
+    const chapter=s.cleared.includes(17)?18:s.cleared.some(id=>[13,42,15].includes(id))?15:
+      s.story.includes("Fugitives")||s.cleared.some(id=>[8,9,11].includes(id))?11:0;
+    return RescueSquare.thresholds.filter(t=>chapter>=t).length;
+  }
+  function inventory(seed,tier){
+    const next=()=>seed=(Math.imul(1566083941,seed)+1)>>>0;
+    function rand(limit){
+      next();
+      return Math.floor((next()>>>16)*limit/65536);
+    }
+    function draw(rows){
+      const ticket=rand(9999);
+      return rows.find(([,w])=>w>=ticket)[0];
+    }
+    return RescueSquare.tiers[tier].map(({categories,items},shop)=>{
+      const list=Array.from({length:shop?4:8},(_,i)=>{
+        const id=draw(items[draw(categories)]);
+        const [order,min,max]=RescueSquare.itemInfo[id];
+        return {id,order,quantity:min?min+rand(max-min):1,slot:i+shop*8};
+      });
+      return list.sort((a,b)=>a.order-b.order||b.quantity-a.quantity);
+    });
+  }
+  function refreshMarket(s){
+    s.market={seed:crypto.getRandomValues(new Uint32Array(1))[0],tier:marketTier(s),sold:0};
+  }
+  function restoreMarket(s,raw){
+    const m=raw?.market;
+    if(Number.isInteger(m?.seed)&&Number.isInteger(m.tier)&&m.tier>=0&&m.tier<4)
+      s.market={seed:m.seed>>>0,tier:m.tier,sold:m.sold&4095};
+    else refreshMarket(s);
+  }
+  function market(s,shop=0){
+    const m=s.market;
+    return inventory(m.seed,m.tier)[shop].filter(row=>!(m.sold&(1<<row.slot)));
+  }
+  function purchase(s,slot){
+    if(s.run||!Number.isInteger(slot)||slot<0||slot>=12)return false;
+    const row=market(s,slot>=8?1:0).find(a=>a.slot===slot);
+    if(!row)return false;
+    const cost=C.items[row.id].price*row.quantity;
+    if(s.money<cost)return false;
+    for(let i=0;i<row.quantity;i++)receive(s,row.id);
+    s.money-=cost;
+    s.market.sold|=1<<slot;
+    return true;
   }
   function trade(s,id,sell=false){
     if(s.run||!catalog.includes(id))return false;
@@ -121,5 +163,5 @@ window.RescueItems=(()=>{
     s[key(id)]--;
     return true;
   }
-  return {legacyCatalog,additional,receive,market,general:D.general,orbs:D.orbs,extras,machines,catalog,label,key,quantity,trade,destination,warpSeed,useOrb};
+  return {legacyCatalog,additional,receive,inventory,marketTier,market,restoreMarket,refreshMarket,purchase,general:D.general,orbs:D.orbs,extras,machines,catalog,label,key,quantity,trade,destination,warpSeed,useOrb};
 })();

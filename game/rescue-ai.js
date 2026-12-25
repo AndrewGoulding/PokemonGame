@@ -212,7 +212,7 @@ window.RescueAI=(()=>{
     if(raw.board&&Array.isArray(raw.board.foes)&&Array.isArray(raw.board.allies)){
       const valid=v=>v&&Number.isInteger(v.k)&&v.k>=0&&v.k<56*32;
       const allies=raw.board.allies.filter(v=>valid(v)&&F.party(s).slice(1).includes(v.name)).slice(0,3);
-      const foes=raw.board.foes.filter(v=>valid(v)&&Number.isInteger(v.id)).slice(0,RescueFloor.cap);
+      const foes=raw.board.foes.filter(v=>valid(v)&&Number.isInteger(v.id)).slice(0,20); // Preserve older saves with up to 20 enemies.
       r.board={allies,foes};
     }
   }
