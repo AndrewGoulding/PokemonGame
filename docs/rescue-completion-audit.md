@@ -1,5 +1,7 @@
 # Red Rescue Team completion audit
 
+**Step 1 update** — See [Rescue jobs](rescue-missions.md) for the new mission system, cartridge comparisons and remaining differences. The audit below describes the earlier revision.
+
 **Game revision** `9911656f` · **Reference** USA/Australia B24E, 32 MiB · **Scope** Mystery Dungeon within PokémonGame
 
 **Verdict — playable campaign, substantial work left for cartridge parity.** You can form a team, explore, recruit, remodel the base, reach Rayquaza and unlock major postgame expeditions. The strongest evidence is for the underlying tables and individual dungeon routines. The biggest differences a player will feel are how turns work, what jobs are available, what happens to items, and which goals remain after the credits. A single percentage would give a 99-floor dungeon more weight than the entire evolution system.

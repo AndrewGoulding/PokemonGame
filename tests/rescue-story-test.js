@@ -35,12 +35,18 @@ async function talk(key){
   else await act(site);
   assert(story.has(s,key));
 }
-async function jobs(count,reward="500 Poké"){
+async function jobs(count,area){
   while(count--){
-    await act("bulletin",reward==="500 Poké"?"500P":reward);
-    await act("goal");
+    const J=RescueMissions,m=J.init(s);
+    const j={zone:area?3:0,depth:area?7:2,type:0,client:16,target:16,item:55,prize:58,seed:123,reward:area?9:0};
+    m.day=s.marketDay;m.board=[];m.mail=[];
+    if(area){j.area=area;m.mail.push(j);}else m.board.push(j);
+    await act(area?"mailbox":"bulletin",J.rating(j).letter+" "+J.place(j));
+    while(s.run.depth<j.depth)await act("goal");
     assert.deepEqual(Rescue.load(s).run,s.run);
-    await act("goal");
+    const k=Rescue.floor.client;
+    Object.assign(p.location,{x:k%56,y:Math.floor(k/56)});
+    await act("mission");
     assert(!s.run);
   }
 }
@@ -62,12 +68,24 @@ async function clear(id){
   const state=team.realms.rescue;
   state.cleared=[0,1];
   let prompts=0;
-  await RescueScreen.event(team,"bulletin",{choose:async()=>0,confirm:async()=>++prompts===1});
+  await RescueScreen.event(team,"bulletin",{say:async()=>{},choose:async()=>0,confirm:async()=>++prompts===1});
   assert(!state.run);
-  assert.deepEqual(state.request,{zone:0,reward:"Poké"});
+  assert.equal(state.missions.list.length,1);
   const restored=Player.load(JSON.parse(Player.serialize(team))).player;
   assert.deepEqual(restored.location,team.location);
   const saved=restored.realms.rescue;
+  assert.deepEqual(saved.missions,state.missions);
+  async function manage(action){
+    const choices=[0,action];
+    await RescueScreen.event(restored,"jobs",{
+      choose:async()=>choices.shift(),say:async()=>{},confirm:async q=>q.startsWith("Delete")
+    });
+    assert.equal(choices.length,0);
+  }
+  await manage(0);assert(saved.missions.list[0].active);
+  await manage(1);assert(!saved.missions.list[0].active);
+  await manage(1);assert.equal(saved.missions.list.length,0);
+  saved.request={zone:0,reward:"Poké"};
   Rescue.begin(saved,0);
   assert.equal(saved.run.job,"Poké");
   story.finishJob(saved,saved.run.job);
@@ -79,7 +97,7 @@ async function clear(id){
   await clear(0);await clear(1);
   await jobs(1);locked(2);await jobs(1);await talk("Dugtrio");await clear(2);
   locked(78);await act("Wigglytuff");open(78);locked(77);
-  await jobs(1,"Sky Blue Plains");await jobs(1);await talk("Team Meanies");open(77);
+  await jobs(2);await talk("Team Meanies");open(77);
   await jobs(3);await talk("Caterpie");
   for(const i of [3,4,5,7])await clear(i);
   locked(8);await talk("Whiscash");await talk("Fugitives");
@@ -88,7 +106,7 @@ async function clear(id){
   locked(0);await clear(8);await clear(47);await clear(9);locked(47);
   await clear(48);await clear(11);await clear(13);locked(48);open(75);
   assert.equal(p.location.map,Rescue.base);
-  await jobs(3);await talk("Punish bad Mankey");await clear(42);locked(15);
+  await jobs(1,"Sky Blue Plains");await jobs(2);await talk("Punish bad Mankey");await clear(42);locked(15);
   await clear(42);await talk("base");await talk("Smeargle");open(53);
   await jobs(4);await talk("Rescue party");locked(15);await jobs(2);await talk("Underground");
   await clear(15);locked(88);await clear(17);open(88);open(95);locked(17);

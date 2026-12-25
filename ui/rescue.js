@@ -133,6 +133,10 @@ window.RescueScreen=(()=>{
       }
       if(img.naturalWidth)g.drawImage(img,x+276-Math.floor(img.naturalWidth/2),y+312-img.naturalHeight);
     }
+    if(s.story.includes("Lucario Statue")){
+      g.save();g.fillStyle="#827765";g.fillRect(x+204,y+317,24,5);
+      g.filter="grayscale(1)";actor(g,"Lucario",x+208,y+301);g.restore();
+    }
     if(building)actor(g,"Mankey",x+304,y+320);
     else{
       g.fillStyle="#724532";g.fillRect(x+311,y+326,3,9);g.fillRect(x+304,y+320,17,10);
@@ -316,6 +320,11 @@ window.RescueScreen=(()=>{
       actor(g,RescueFriends.speciesName(name),left,top);
       g.fillStyle="#ffdf67";g.fillRect(left+4,top+15,8,1);
     }
+    if(f.client!=null){
+      const cx=x+f.client%56*16,cy=y+Math.floor(f.client/56)*16;
+      actor(g,RescueMissions.species(RescueMissions.objective(p.realms.rescue).target),cx,cy);
+      g.fillStyle="#ffdc44";g.fillRect(cx+7,cy-13,3,6);g.fillRect(cx+7,cy-5,3,2);
+    }
     const a=x+f.goal%56*16,b=y+Math.floor(f.goal/56)*16;
     if(f.target)actor(g,f.target,a,b);
     else {
@@ -361,6 +370,7 @@ window.RescueScreen=(()=>{
     g.fillStyle="#ffdc4a";
     if(r.vision&4)g.strokeRect(178+f.goal%56,1+Math.floor(f.goal/56),7,7);
     g.fillRect(180+f.goal%56,3+Math.floor(f.goal/56),3,3);
+    if(f.client!=null){g.fillStyle="#76ff88";g.fillRect(180+f.client%56,3+Math.floor(f.client/56),3,3);}
     g.fillStyle="#fd5281";g.fillRect(180+p.location.x,3+p.location.y,3,3);
     g.restore();
   }
@@ -378,7 +388,15 @@ window.RescueScreen=(()=>{
       await leave();
     }
     async function depart(zone){
+      const reason=story.lock(s,zone);
+      if(reason)return say(reason);
+      const jobs=J.active(s,zone);
       const d=Rescue.rules(zone);
+      if(jobs.some(j=>j.type===2)){
+        const size=F.rosterParty(s).slice(0,d.party).reduce((n,key)=>n+F.size(key),0);
+        const guest=jobs.find(j=>j.type===2);
+        if(size+F.size(J.species(guest.client))>6)return say("Make room for the escort client first.");
+      }
       if(d){
         const warnings=[];
         if(F.rosterParty(s).length>d.party)warnings.push(d.party===1?"Leader only.":"First "+d.party+" team members only.");
@@ -389,6 +407,7 @@ window.RescueScreen=(()=>{
           warnings.push("Bring up to "+d.items+" items. Extras stay home.");
         if(warnings.length&&!await confirm(warnings.join(" ")+" Depart?"))return;
       }
+      if(jobs.length)await say(jobs.map(j=>J.place(j)+" — "+J.task(j)));
       return warp(Rescue.begin(s,zone));
     }
     async function store(key,stored,unit){
@@ -399,7 +418,7 @@ window.RescueScreen=(()=>{
       await say("Carrying "+s[key]+" "+unit+". Stored "+s[stored]+".");
     }
     const story=RescueStory,F=RescueFriends,I=RescueItems;
-    const M=RescueMoves;
+    const M=RescueMoves,J=RescueMissions;
     async function pick(title,list,format=v=>v){
       if(!list.length)return;
       return list[await choose(title,0,0,list.map(format),{shown:6})];
@@ -477,7 +496,7 @@ window.RescueScreen=(()=>{
       return say(messages);
     }
     async function tools(action){
-      const n=await pick("Which team member?",F.party(s));
+      const n=await pick("Which team member?",F.party(s).filter(n=>n!==r?.escort));
       if(!n)return;
       if(action==="IQ skills")return skills(n);
       if(action==="Link Box"||action==="Link moves")return linkMenu(n,action==="Link Box");
@@ -532,33 +551,53 @@ window.RescueScreen=(()=>{
       s.money-=price;story.give(s,area);
       return say("You now own "+area+"!");
     }
-    async function board(){
-      const notices=story.at(s,"bulletin");
-      const jobs=story.jobs(s);
-      if(!jobs.length)return say("The board is empty. Rescue the Magnemite in Thunderwave Cave first!");
-      const zones=[0,1,2].filter(i=>s.cleared.includes(i));
-      const offers=s.request?[s.request]:jobs.map((reward,i)=>({reward,zone:zones[(s.rescues+i)%zones.length]}));
-      const labels=notices.map(e=>e.label).concat(offers.map(({reward,zone})=>
-        Rescue.zones[zone].name+" · "+(reward==="Poké"?"500P":reward)));
-      const i=await choose("Bulletin Board — Rescue requests",0,0,labels,{shown:6});
+    const label=j=>J.rating(j).letter+" "+J.place(j);
+    async function takeJob(j){
+      if(J.conflict(s.missions.list,j))return say("Suspend the conflicting job first.");
+      j.active=true;
+      if(await confirm("Depart now for "+J.place(j)+"?"))return depart(j.zone);
+    }
+    async function jobList(){
+      const m=J.refresh(s);
+      if(!m.list.length)return say([J.summary(s),"No accepted jobs. Visit the bulletin board or your mailbox."]);
+      const j=await pick(J.summary(s),m.list,j=>(j.active?"GO ":"– ")+label(j));
+      if(!j)return;
+      await say(J.details(j));
+      if(r)return;
+      const action=await choose("Job List • "+m.list.length+"/8",0,0,
+        j.active?["Depart","Suspend","Delete","Back"]:["Take Job","Delete","Back"]);
+      if(action===0)return takeJob(j);
+      if(j.active&&action===1){delete j.active;return;}
+      if(action===(j.active?2:1)&&await confirm("Delete this job?"))m.list.splice(m.list.indexOf(j),1);
+    }
+    async function board(source="board"){
+      const m=J.refresh(s),notices=source==="board"?story.at(s,"bulletin"):[];
+      if(!s.cleared.includes(1))return say("Rescue the Magnemite in Thunderwave Cave first!");
+      // Existing saves can still depart on their previously accepted request.
+      if(s.request){
+        const i=await choose("Rescue • "+Rescue.zones[s.request.zone].name+" 2F",0,0,["Depart","Cancel job","Back"]);
+        if(i===0)return depart(s.request.zone);
+        if(i===1&&await confirm("Cancel your previous request?"))delete s.request;
+        return;
+      }
+      const group=m[source];
+      const labels=notices.map(e=>e.label).concat(group.map(label),["Job List ("+m.list.length+"/8)"]);
+      const title=source==="board"?"Bulletin Board":"Mailbox";
+      const i=await choose(title+" • "+J.ranks[J.rank(m.points)]+" Rank",0,0,labels,{shown:6});
       if(i<0)return;
       if(notices[i]){
         if(await confirm("Accept "+notices[i].label+"?"))await read(notices[i]);
         return;
       }
-      const request=offers[i-notices.length],{zone,reward}=request;
-      const where=Rescue.zones[zone].name+" "+(Rescue.zones[zone].up?"2F":"B2F");
-      const task="Rescue "+(reward==="Marill"?"Marill":"a stranded Pokémon")+" in "+where+".";
-      if(s.request){
-        const action=await choose(task,0,0,["Depart","Cancel job","Back"]);
-        if(action===1&&await confirm("Return this request to the board?"))delete s.request;
-        if(action!==0)return;
-      }else{
-        if(!await confirm(task+" Reward: "+(reward==="Poké"?"500 Poké":reward+" and 100 Poké")+". Accept?"))return;
-        s.request=request;
-        if(!await confirm("Depart now? You can also leave later from START > Dungeons."))return;
+      const j=group[i-notices.length];
+      if(!j)return jobList();
+      await say(J.details(j));
+      if(!await confirm("Accept this job?")){
+        if(source==="mail"&&await confirm("Discard this letter?"))group.splice(group.indexOf(j),1);
+        return;
       }
-      return depart(zone);
+      if(!J.accept(s,j))return say("Your Job List is full.");
+      if(await confirm("Take this job? You can suspend it in the Job List."))return takeJob(j);
     }
     async function mail(){
 
@@ -582,7 +621,7 @@ window.RescueScreen=(()=>{
         const group=onlyDojo?groups.at(-1):groups[await choose("Where would you like to go?",0,0,groups.slice(0,-1).map(a=>a[0]),{shown:6})];
         if(!group)return;
         const [title,ids]=group;
-        const names=ids.map(i=>(story.lock(s,i)?"- ":"")+zones[i].name+(s.request?.zone===i?" [Job]":s.cleared.includes(i)?" *":""));
+        const names=ids.map(i=>(story.lock(s,i)?"- ":"")+zones[i].name+(s.request?.zone===i||J.active(s,i).length?" [Job]":s.cleared.includes(i)?" *":""));
         const options={shown:6};
         if(ids.every(i=>RescueVerified.pins[i])&&typeof document!=="undefined"&&typeof Image.prototype.decode==="function"){
           const places=ids.map((id,i)=>({name:names[i],pin:RescueVerified.pins[id]}));
@@ -594,7 +633,7 @@ window.RescueScreen=(()=>{
         const id=ids[index];
         const reason=story.lock(s,id);
         if(reason)return say(reason);
-        if(s.request?.zone===id){
+        if(s.request?.zone===id||J.active(s,id).length){
           if(await confirm("Depart for the rescue job in "+zones[id].name+"?"))return depart(id);
           return;
         }
@@ -604,6 +643,7 @@ window.RescueScreen=(()=>{
       }
     }
     async function fight(foe,level,boss=false){
+      J.seen(s,foe);
       const before=r.hp,exp=RescueProgress.encounter(s,foe,level);
       const [maxHP]=Rescue.leaderStats(s);
       const leader=F.leader(s),enemy=M.enemy(Rescue.floor,foe,level);
@@ -663,7 +703,7 @@ window.RescueScreen=(()=>{
       }
       if(!r.hp){
         s.money=Math.floor(s.money/2);
-        await say("You fainted and lost half your carried Poké. Your savings are safe.");
+        await say(r.escortFailed?"Your escort client fainted. You lost half your carried Poké.":"You fainted and lost half your carried Poké. Your savings are safe.");
         await leave();
         return false;
       }
@@ -800,6 +840,7 @@ window.RescueScreen=(()=>{
       case "mailbox":{
         const letter=story.at(s,"mailbox")[0];
         if(letter)return read(letter);
+        if(J.refresh(s).mail.length)return board("mail");
         if(s.request)return say("Accepted rescue: "+Rescue.zones[s.request.zone].name+", floor 2. Take the south trail to depart.");
         return say(["No new mail. The Pelipper Post Office board is east of Pokémon Square.",story.objective(s)]);
       }
@@ -809,6 +850,21 @@ window.RescueScreen=(()=>{
         if(entry)return read(entry);
         const speaker={visitor:"Pidgey",Whiscash:"Whiscash",pondVisitor:"Poliwag"}[name];
         return say(speaker+": "+story.objective(s));
+      }
+      case "jobs":return jobList();
+      case "mission":{
+        const job=J.objective(s);
+        if(!job||p.location.y*56+p.location.x!==Rescue.floor.client)return;
+        if(!await confirm(J.task(job)+"?"))return;
+        if(!J.rescue(s,Rescue.floor))return say(job.type===2?"Bring the escort client within sight.":"You need "+I.label(job.item)+".");
+        await say("Job complete! "+J.species(job.target)+" is safe.");
+        if(await confirm("Leave the dungeon now?")){
+          const lines=J.settle(s);
+          F.settle(s);
+          await leave();
+          return say(lines);
+        }
+        return;
       }
       case "bulletin":return board();
       case "Pelipper":return mail();
@@ -859,7 +915,7 @@ window.RescueScreen=(()=>{
         return;
       case "ai":return reportActions(offset);
       case "tactics":{
-        const team=F.party(s).slice(1).filter(n=>r.allyHP?.[n]!==0);
+        const team=F.party(s).slice(1).filter(n=>n!==r?.escort&&r.allyHP?.[n]!==0);
         const leader=F.leader(s);
         const n=await pick("Choose a team member.",[...team,leader],v=>v===leader?v+" • IQ skills":v);
         if(n===leader)return skills(n);
@@ -922,7 +978,7 @@ window.RescueScreen=(()=>{
       case "held":return warp({map:Rescue.woods,x:offset.x,y:offset.y,facing:p.location.facing});
       case "exhausted":
         s.money=Math.floor(s.money/2);
-        await say("You fainted and lost half your carried Poké.");
+        await say(r.escortFailed?"Your escort client fainted. You lost half your carried Poké.":"You fainted and lost half your carried Poké.");
         return leave();
       case "timeout":return timeout();
       case "bagFull":return say("Your bag is full.");
@@ -960,7 +1016,7 @@ window.RescueScreen=(()=>{
               return say("Used "+C.items[id].name+".");
             }
             const gummi=id>=86&&id<=102;
-            const member=gummi?await pick("Give to whom?",F.party(s)):F.leader(s);
+            const member=gummi?await pick("Give to whom?",F.party(s).filter(n=>n!==r?.escort)):F.leader(s);
             if(!member)return;
             if(gummi){
               const area=F.maps[p.location?.map];
@@ -987,7 +1043,11 @@ window.RescueScreen=(()=>{
             if(r.basket?.length)return say("Pay or return the goods first.");
             if(Rescue.floorRules(r)?.orbs===false)return say("Orbs cannot be used on this boss floor.");
             if(await confirm("Use an Escape Orb to leave with your new recruits?")){
-              if(Rescue.escape(s))return warp(Rescue.home(s));
+              if(Rescue.escape(s)){
+                await warp(Rescue.home(s));
+                if(r.receipt?.length)await say(r.receipt);
+                return;
+              }
             }
             return;
           }
@@ -1009,7 +1069,7 @@ window.RescueScreen=(()=>{
           const choice=await choose("Rescue Bag",0,0,["Supplies","Joy Seed x"+s.joySeeds]);
           if(choice<0)return;
           if(choice===1){
-            const party=F.party(s);
+            const party=F.party(s).filter(n=>n!==r?.escort);
             const member=party[await choose("Raise whose level?",0,0,party.map(n=>n+" Lv. "+F.level(s,n)))];
             if(!member)return;
             if(F.level(s,member)===100)return say(member+" is already at level 100.");
@@ -1056,7 +1116,12 @@ window.RescueScreen=(()=>{
         }
         const line=story.floorEvent(s,r);
         if(line)await say(line);
-        if(r.zone===26&&r.depth===20&&line){F.settle(s);return leave();}
+        if(r.zone===26&&r.depth===20&&line){
+          const receipt=J.settle(s);
+          F.settle(s);await leave();
+          if(receipt.length)await say(receipt);
+          return;
+        }
         const id=Rescue.entrance(r.zone),first=!s.cleared.includes(id);
         if(r.pending?.length&&Rescue.rules(r.zone)?.twoPart&&r.depth===Rescue.zones[r.zone].floors.length)
           await say("Checkpoint reached! Your new recruits are now permanent team members.");
@@ -1064,7 +1129,7 @@ window.RescueScreen=(()=>{
         if(destination)return warp(destination);
         const lines=story.finish(s,id,first);
         await warp(Rescue.home(s));
-        return say([...lines,Rescue.zones[id].name+" cleared!\nYou received 100 Poké."]);
+        return say([...lines,Rescue.zones[id].name+" cleared!"+(r.completed?"":"\nYou received 100 Poké."),...(r.receipt||[])]);
       }
       default:if(Rescue.stats[name])return fight(name,level);
     }

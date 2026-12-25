@@ -4360,6 +4360,8 @@
       if(RescueScreen.owns(player.location.map)){
         items.splice(0,items.length,{key:"rescueBag",label:"Rescue Bag",help:"Check supplies and eat Oran Berries."},
           {key:"save",label:"Save"},{key:"option",label:"Option"},{key:"exit",label:"Exit"});
+        if(player.realms.rescue.cleared.includes(1))
+          items.splice(1,0,{key:"rescueJobs",label:"Job List",help:"Manage accepted jobs and check team rank."});
         if(player.location.map===Rescue.town)items.splice(1,0,{key:"rescueQuiz",label:"Quiz",help:"Retake the quiz and choose a Pokémon."});
         if(Rescue.places.includes(player.location.map))items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Choose your destination."});
         if(player.location.map===Rescue.camp)items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Continue along the mountain trail."});
@@ -4385,6 +4387,7 @@
         return;
       }
       if (v==="rescueScan")return rescueEvent("scan");
+      if (v==="rescueJobs")return rescueEvent("jobs");
       if (v==="rescueTactics")return rescueEvent("tactics");
       if (v==="rescueRules")return rescueEvent("rules");
       if (v==="rescueBag" || v==="rescueLeave")return rescueEvent(v==="rescueBag"?"bag":"leave");

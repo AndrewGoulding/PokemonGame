@@ -2885,6 +2885,7 @@ window.RescueFriends=(()=>{
   // Departure limits do not prevent a solo leader from recruiting the final boss.
   function party(s){
     const initial=rosterParty(s).slice(0,s.run?.partyLimit??dungeons[s.run?.zone]?.party??4);
+    if(s.run?.escort)initial.push(s.run.escort);
     return [...initial,...(s.run?.secured||[]),...(s.run?.pending||[])];
   }
   const fits=(s,n)=>party(s).length<4&&party(s).reduce((sum,v)=>sum+size(v),size(n))<=6;

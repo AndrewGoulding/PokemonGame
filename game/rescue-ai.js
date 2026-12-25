@@ -80,6 +80,7 @@ window.RescueAI=(()=>{
       if(u.skills?.includes(13)&&(p.x<=0||p.y<=0||p.x>=f.width-1||p.y>=f.height-1))return false;
       if(list[0].contact===index(f,p)||!passes(u,terrain(f,p.x,p.y))||occupied(list,p)||list[0].destination===index(f,p))return false;
       const k=index(f,p);
+      if(k===f.client)return false;
       if(f.shop&&!list[0].thief&&k===f.shop.keeper)return false;
       if(u.side&&(f.loot?.[k]!=null||f.shop?.goods[k]))return false;
       if(u.skills?.includes(15)&&f.house&&f.rooms[k]===f.house.room&&!list[0].ambush)return false;
@@ -239,6 +240,7 @@ window.RescueAI=(()=>{
     const step=p=>p?{kind:"step",to:p}:wait;
     const toward=v=>step(options.filter(p=>cost(p,v)<cost(u,v)).sort((a,b)=>cost(a,v)-cost(b,v))[0]);
     const flee=v=>step(options.filter(p=>cost(p,v)>cost(u,v)).sort((a,b)=>cost(b,v)-cost(a,v))[0]);
+    if(u.guest)return distance(u,leader)>1?toward(leader):wait;
     if(mode===10)return others.length?flee(others[0]):wait;
     if(fear||u.fx.status==="Confused"){
       const confused=!fear;
@@ -388,6 +390,7 @@ window.RescueAI=(()=>{
       if(!spot)continue;
       Object.assign(ally,spot,{trail:state?.trail,side:0,tactic:r.tactics?.[name]??0,links:M.links(s,name),disabled:r.disabled?.[name],
         moveRandomly:state?.moveRandomly,previous:state?.previous,door:state?.door,pp:Object.fromEntries(M.known(s,name).map(m=>[m,M.pp(s,name,m)]))});
+      if(name===r.escort)ally.guest=true;
       ally.emptyPP=m=>{M.emptyPP(s,name,m);ally.pp[m]=0;};
       list.push(ally);
     }
@@ -451,7 +454,7 @@ window.RescueAI=(()=>{
       if(result==="lost"||result==="fallen"||result==="revived"||!report.result)
         Object.assign(report,{damage,result,target:n});
       u.hp=u.leader?r.hp:result==="lost"?0:r.recruitHP?.[n]??r.allyHP?.[n]??0;
-    }else if(u.leader)r.hp=u.hp;
+    }else if(u.leader&&!r.escortFailed)r.hp=u.hp;
     else if(r.pending?.includes(n))r.recruitHP[n]=u.hp;
     else (r.allyHP??={})[n]=u.hp;
   }
@@ -535,6 +538,7 @@ window.RescueAI=(()=>{
     let acted=false;
     while(!acted&&r.hp){
       for(const {actor,slot} of schedule(list,r.turns,r.phase)){
+        if(r.escortFailed)break;
         if(!hero.hp||!actor.hp)continue;
         if(actor!==hero){
           if(!actor.swapped)auto(ctx,actor,random);

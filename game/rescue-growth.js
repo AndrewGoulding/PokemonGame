@@ -74,7 +74,7 @@ window.RescueProgress=(()=>{
   }
   function encounter(s,foe,lv){
     // Snapshot before recruiting the defeated enemy. Existing recruits participate.
-    const members=RescueFriends.party(s);
+    const members=RescueFriends.party(s).filter(n=>n!==s.run?.escort);
     let usage="regular_attack_only";
     function record({kind,damage=0,missed=false,affected=false}){
       if(missed||usage==="linked_move")return;

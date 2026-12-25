@@ -213,7 +213,7 @@ window.RescueFloor=(()=>{
         const k=(x+i)%W+W*((y+j)%H);
         if(f.tiles[k]!==1&&f.tiles[k]!==2)continue;
         if(pass<2&&!f.rooms[k]||!pass&&distance(k,leader)<=5)continue;
-        if(occupied.has(k)||f.objects[k]||f.loot[k]!=null||f.traps[k]!=null||f.shop?.goods[k]!=null)continue;
+        if(k===f.client||occupied.has(k)||f.objects[k]||f.loot[k]!=null||f.traps[k]!=null||f.shop?.goods[k]!=null)continue;
         pool.push(k);
       }
       if(pool.length)return pool[RescueRng.int(r,pool.length)];
@@ -240,7 +240,7 @@ window.RescueFloor=(()=>{
       space.push(k);
     }else{
       f.tiles.forEach((t,k)=>{
-        if(t!==1||k===index(p.location)||k===f.goal||f.objects[k]||f.loot[k]!=null||f.shop?.goods[k]!=null||board.allies.some(a=>a.k===k))return;
+        if(t!==1||k===index(p.location)||k===f.goal||k===f.client||f.objects[k]||f.loot[k]!=null||f.shop?.goods[k]!=null||board.allies.some(a=>a.k===k))return;
         if(kind==="house"&&!f.house.tiles.includes(k))return;
         space.push(k);
       });

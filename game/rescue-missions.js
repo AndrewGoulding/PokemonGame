@@ -1,0 +1,281 @@
+// Ordinary B24E jobs. Scripted notices and legacy requests stay in RescueStory.
+window.RescueMissions=(()=>{
+  "use strict";
+  const D=RescueMissionData;
+  const ranks=["Normal","Bronze","Silver","Gold","Platinum","Diamond","Lucario"];
+  const grades=["E","D","C","B","A","S","★"];
+  const names=["Rescue","Rescue","Escort","Find","Deliver"];
+  const areas=["Sky Blue Plains","Boulder Cave","Dragon Cave","Mt. Moonview"];
+  const species=id=>RescueLearnsets.species[id]?.[0];
+  const rank=points=>D.ranks.findIndex(n=>Math.min(99999999,points)<n);
+  function rating({zone,depth,type}){
+    const difficulty=Math.min(15,(D.floors[zone]?.list[depth]??1)+(type===2?2:0));
+    const grade=Math.min(6,difficulty>>1);
+    return {difficulty,grade,letter:grades[grade],points:D.points[difficulty]};
+  }
+  function summary(s){
+    const points=s.missions?.points||0,i=rank(points);
+    return ranks[i]+" Rank • "+points+" pts"+(i<6?"\n"+(D.ranks[i]-points)+" to "+ranks[i+1]:"");
+  }
+  const sort=(a,b)=>a.zone-b.zone||a.depth-b.depth;
+  const validItem=id=>RescueItems.catalog.includes(id)||id===234||id===235;
+  const validMon=id=>Number.isInteger(id)&&id>0&&id<=414&&Object.hasOwn(RescueGrowth,species(id));
+  function load(s,m){
+    if(!m)return;
+    const state=s.missions={points:Math.max(0,Math.min(99999999,m.points|0)),day:m.day|0,seed:m.seed>>>0,
+      seen:Array.isArray(m.seen)?[...new Set(m.seen.filter(validMon))]:[]};
+    const used=new Set();
+    for(const group of ["list","mail","board"]){
+      const out=state[group]=[];
+      if(!Array.isArray(m[group]))continue;
+      for(const j of m[group]){
+        if(!j||!Number.isInteger(j.zone)||!s.cleared.includes(j.zone)||!Number.isInteger(j.depth)||
+           !D.floors[j.zone]?.list[j.depth]||!names[j.type]||!Number.isInteger(j.type)||
+           !validMon(j.client)||!validMon(j.target)||!validItem(j.item)||!validItem(j.prize)||
+           ![0,1,2,3,5,6,7,8,9].includes(j.reward)||j.reward===9&&!areas.includes(j.area))continue;
+        const key=j.zone+"/"+j.depth;
+        if(used.has(key))continue;
+        used.add(key);
+        const {zone,depth,type,client,target,item,prize,reward}=j;
+        const job={zone,depth,type,client,target,item,prize,reward,seed:j.seed>>>0};
+        if(reward===9)job.area=j.area;
+        if(group==="list"&&j.active&&!conflict(out,job))job.active=true;
+        out.push(job);
+        if(out.length===(group==="mail"?4:8))break;
+      }
+    }
+  }
+  function init(s){
+    return s.missions??={points:0,day:-1,seed:crypto.getRandomValues(new Uint32Array(1))[0],seen:[],board:[],list:[],mail:[]};
+  }
+  // Town Rand32Bit sign-extends the low half. RandInt uses the low 16 bits.
+  function random(m){
+    const next=()=> (m.seed=(Math.imul(m.seed,1566083941)+1)>>>0)>>16;
+    const word=()=>next()<<16|next();
+    const int=n=>Math.floor((word()&65535)*n/65536);
+    return {word,int,pick:a=>a[int(a.length)]};
+  }
+  function rewardItem(s,d,rng,exclude=[]){
+    const {categories,items}=D.sets[d-1];
+    const draw=rows=>{
+      const ticket=rng.int(9999);
+      return rows.find(([,w])=>w>=ticket)?.[0]??70;
+    };
+    // 0x803C37C discards a complete category and item selection first.
+    const roll=()=>draw(items[draw(categories)]);
+    for(let tries=0;tries<256;tries++){
+      roll();
+      let id=roll();
+      while((id===234||id===235)&&s.story.includes("figure"+id))id=roll();
+      if(!exclude.includes(id))return id;
+    }
+    throw Error("No distinct reward in mission set "+d);
+  }
+  function seen(s,name){
+    const id=RescueLearnsets.species.findIndex(row=>row[0]===name);
+    if(validMon(id)&&!init(s).seen.includes(id))s.missions.seen.push(id);
+  }
+  function candidates(s){
+    const m=init(s);
+    for(const n of RescueFriends.members(s))seen(s,RescueFriends.speciesName(n));
+    const post=s.cleared.includes(17);
+    return m.seen.filter(i=>!D.never.includes(i)&&!(i>201&&i<=226)&&!(i>=377&&i<=379)&&
+      (post||!D.later.includes(i)&&![s.hero,s.partner].includes(species(i)))).sort((a,b)=>a-b);
+  }
+  function location(zones,occupied,rng){
+    const first=rng.int(zones.length);
+    for(let i=0;i<zones.length;i++){
+      const zone=zones[(first+i)%zones.length],rows=D.floors[zone].list;
+      const min=rows.length>>1,size=rows.length-min,start=rng.int(size);
+      for(let k=0;k<size;k++){
+        const depth=min+(start+k)%size;
+        if(rows[depth]&&!occupied.some(j=>j.zone===zone&&(j.type===2||j.depth===depth)))return {zone,depth};
+      }
+    }
+  }
+  function generate(s,source,mons,rng){
+    const m=s.missions,zones=Object.keys(D.floors).map(Number).filter(i=>s.cleared.includes(i));
+    const j=location(zones,[...m.list,...m.board,...m.mail],rng);
+    if(!j)return;
+    j.type=rng.pick(D.types);
+    if(j.type===2&&!rank(m.points))j.type=0;
+    j.seed=rng.word()&0xffffff;
+    j.client=mons.length?rng.pick(mons):16;
+    j.target=mons.length?rng.pick(mons):290;
+    if(![1,2].includes(j.type))j.target=j.client;
+    const possible=D.floors[j.zone].targets;
+    if(!possible.length){
+      j.type=0;j.target=j.client;j.item=rewardItem(s,rating(j).difficulty,rng);
+    }else j.item=rng.pick(possible);
+    if(j.type===4&&!Rescue.rules(j.zone).items)j.type=0;
+    const {difficulty,grade}=rating(j);
+    j.prize=rewardItem(s,difficulty,rng,[j.item]);
+    // Named family, friend, couple and item requests override generic pairs.
+    if(j.type===1||j.type===2){
+      const bits=rng.word()&(j.type===1?0x70:0x3000);
+      const pool=j.type===1?(bits===16?D.family:bits===48?D.friends:[]):bits===0x1000?D.lovers:[];
+      const pairs=pool.filter(([a,b])=>mons.includes(a)&&mons.includes(b));
+      if(pairs.length){
+        const [a,b]=rng.pick(pairs);
+        [j.client,j.target]=pool===D.family||rng.word()&16?[a,b]:[b,a];
+      }
+    }else if(j.type>=3){
+      const bits=rng.word()&0x700;
+      const pool=bits===0x300?D.favorites:[0x100,0x600].includes(bits)?D.requests:[];
+      const pairs=pool.filter(([a,b])=>mons.includes(a)&&possible.includes(b));
+      if(pairs.length){[j.client,j.item]=rng.pick(pairs);j.target=j.client;}
+    }
+    if(source==="mail"){
+      const options=[...m.list,...m.mail].some(v=>v.reward===9)?[]:
+        RescueFriends.areas.filter(a=>areas.includes(a.name)&&!RescueFriends.owned(s,a));
+      const area=options.length?rng.pick(options).name:null;
+      j.reward=5+rng.int(5);
+      if(j.reward===9){
+        if(area&&grade)j.area=area;
+        else j.reward=5;
+      }
+    }else j.reward=rng.int(4);
+    return j;
+  }
+  function refresh(s){
+    const m=init(s);
+    if(!s.cleared.includes(1)||m.day===s.marketDay||s.run)return m;
+    m.day=s.marketDay;m.board=[];
+    const rng=random(m),mons=candidates(s);
+    for(const key of ["board","mail"]){
+      const group=m[key];
+      const limit=key==="board"?5+rng.int(4)-RescueStory.at(s,"bulletin").length:
+        group.length===4?4:group.length+1+rng.int(4-group.length);
+      while(group.length<limit){
+        const job=generate(s,key,mons,rng);
+        if(!job)break;
+        group.push(job);
+      }
+      group.sort(sort);
+    }
+    return m;
+  }
+  const conflict=(list,j)=>list.some(v=>v.active&&v.zone===j.zone&&(v.depth===j.depth||v.type===2&&j.type===2));
+  function accept(s,j){
+    const m=s.missions,group=m.board.includes(j)?m.board:m.mail;
+    if(s.run||!group.includes(j)||m.list.length>=8)return false;
+    group.splice(group.indexOf(j),1);
+    m.list.push(j);m.list.sort(sort);
+    return true;
+  }
+  const active=(s,zone)=>s.missions?.list.filter(j=>j.active&&j.zone===zone)||[];
+  const cash=j=>[0,1,5,6].includes(j.reward)?(rating(j).grade+1)*(j.reward>=5?200:100):0;
+  function rewardText(j){
+    const primary=j.area|| (cash(j)?cash(j)+" Poké":RescueItems.label(j.prize));
+    return primary+([1,3,6,8].includes(j.reward)?" + ?":"");
+  }
+  const place=j=>Rescue.zones[j.zone].name+(j.type===3?"":" "+(Rescue.zones[j.zone].up?"":"B")+j.depth+"F");
+  const task=j=>j.type===2?"Escort "+species(j.client)+" to "+species(j.target):
+    names[j.type]+" "+(j.type<2?species(j.target):RescueItems.label(j.item));
+  const details=j=>[species(j.client)+" • "+place(j),task(j),rating(j).letter+" • "+rating(j).points+" pts • "+rewardText(j)];
+  // A client has a temporary party key, including when a teammate has the
+  // same species. Never store the guest as a permanent recruit.
+  function start(s,raw){
+    const r=s.run,group=active(s,Rescue.entrance(r.zone));
+    if(!group.length)return;
+    r.completed=group.filter(j=>j.type!==3&&Array.isArray(raw?.completed)&&raw.completed.includes(j.depth)&&
+      (r.zone!==j.zone||r.depth>=j.depth)).map(j=>j.depth);
+    const escort=group.find(j=>j.type===2&&!r.completed.includes(j.depth));
+    if(escort)r.escort=species(escort.client)+" #9999";
+    if(raw&&Number.isInteger(raw.clientTile))r.clientTile=raw.clientTile;
+  }
+  function objective(s){
+    const r=s.run;
+    return r&&active(s,r.zone).find(j=>j.type!==3&&j.depth===r.depth&&!r.completed?.includes(j.depth));
+  }
+  function placeClient(s,f){
+    const j=objective(s);
+    if(!j)return;
+    const r=s.run;
+    const open=new Set([f.start]);
+    for(const k of open)for(const d of [1,-1,56,-56])if([1,2].includes(f.tiles[k+d]))open.add(k+d);
+    const slots=[...open].filter(k=>f.tiles[k]===1&&k!==f.start&&k!==f.goal&&k!==f.shop?.keeper&&
+      !f.shop?.carpet.includes(k)&&!f.traps?.[k]&&f.loot?.[k]==null&&!f.objects[k]);
+    if(!open.has(r.clientTile)||r.clientTile===f.start||r.clientTile===f.goal||f.objects[r.clientTile])
+      r.clientTile=slots[j.seed%slots.length]??[...open].find(k=>k!==f.start&&k!==f.goal&&!f.objects[k]);
+    f.client=r.clientTile;
+  }
+  function consume(s,id){
+    const I=RescueItems;
+    if(!I.quantity(s,id))return false;
+    if(I.machines.includes(id))s.tms.splice(s.tms.indexOf(RescueCombat.items[id].move),1);
+    else if(id===46&&!s[I.key(id)]){delete s.hasBow;delete s.bowHolder;}
+    else {
+      s[I.key(id)]--;
+      if(!s[I.key(id)]&&s.gear===id)delete s.gear;
+    }
+    return true;
+  }
+  function rescue(s,f){
+    const j=objective(s),r=s.run;
+    if(!j)return false;
+    if(j.type===2){
+      const guest=r.board?.allies.find(a=>a.name===r.escort);
+      if(!guest||!RescueGuard.sees(f,{x:f.client%56,y:Math.floor(f.client/56)},{x:guest.k%56,y:Math.floor(guest.k/56)}))return false;
+      r.board.allies=r.board.allies.filter(a=>a!==guest);
+      delete r.escort;
+    }
+    if(j.type===4){
+      if(s.gear===j.item&&r.sticky?.includes(j.item)&&RescueItems.quantity(s,j.item)===1)return false;
+      if(!consume(s,j.item))return false;
+    }
+    r.completed.push(j.depth);
+    delete r.clientTile;delete f.client;
+    return true;
+  }
+  function pay(s,j){
+    const m=s.missions,old=rank(m.points),rng=random(m);
+    const {points,difficulty}=rating(j),money=cash(j),loot=[];
+    const lines=[species(j.client)+": Thank you!\n"+task(j)+" • "+place(j)];
+    // Include money left at home on restricted trips. Keep over-limit
+    // balances on older saves intact, but never add to them.
+    const award=amount=>{
+      s.money+=Math.max(0,Math.min(amount,99999-s.money-(s.run?.stash?.money||0)));
+      lines.push("Received "+amount+" Poké.");
+    };
+    if(money)award(money);
+    if(j.area&&RescueFriends.owned(s,RescueFriends.areas.find(a=>a.name===j.area)))award(1000);
+    else if(j.area){
+      RescueStory.give(s,j.area);
+      lines.push("Received the Friend Area "+j.area+"!");
+    }else if(j.reward!==0&&j.reward!==5){
+      loot.push(j.prize);
+      const count=j.reward===8?3:j.reward===3?2:1;
+      while(loot.length<count)loot.push(rewardItem(s,difficulty,rng,loot));
+      for(const id of loot){
+        const qty=RescueCombat.items[id].category<2?10:1;
+        if(id===234||id===235)RescueStory.give(s,"figure"+id);
+        else for(let n=0;n<qty;n++)RescueItems.receive(s,id);
+        lines.push("Received "+RescueItems.label(id)+(qty>1?" ×"+qty:"")+"!");
+      }
+    }
+    m.points=Math.min(D.ranks.at(-1)-1,m.points+points);
+    lines.push("Gained "+points+" rescue points!\n"+m.points+" points in total.");
+    const next=rank(m.points);
+    if(next!==old){
+      lines.push("Promoted from "+ranks[old]+" to "+ranks[next]+" Rank!");
+      if(next===6){RescueStory.give(s,"Lucario Statue");lines.push("Your team earned the Lucario Statue!");}
+    }
+    RescueStory.credit(s);
+    s.rescues++;
+    return lines;
+  }
+  function settle(s){
+    const r=s.run,lines=[];
+    if(!r?.completed)return lines;
+    const m=s.missions;
+    for(const j of active(s,Rescue.entrance(r.zone))){
+      if(j.type===3?!consume(s,j.item):!r.completed.includes(j.depth))continue;
+      m.list.splice(m.list.indexOf(j),1);
+      lines.push(...pay(s,j));
+    }
+    return lines;
+  }
+  return {init,load,refresh,seen,rating,summary,rank,ranks,accept,conflict,active,details,task,place,
+    rewardText,species,start,objective,placeClient,rescue,settle};
+})();

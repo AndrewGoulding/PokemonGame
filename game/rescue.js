@@ -445,6 +445,7 @@ window.Rescue = (() => {
     for(const k of ["money",...supplies])s[k]+=s.run?.stash?.[k]||0;
     if(s.run){s.marketDay++;RescueItems.refreshMarket(s);}
     delete s.run;
+    if(s.missions)RescueMissions.refresh(s);
   }
   function spendTurn(s,battle=false){
     const d=rules(s.run.zone);
@@ -479,6 +480,7 @@ window.Rescue = (() => {
       const rng=r.rng??r.guardSeed;
       if(Number.isInteger(rng))s.run.rng=rng>>>0;
       restrictions(s,r);
+      RescueMissions.start(s,r);
       RescueAI.restore(s,r);
       RescueFloor.restore(s.run,r);
       if(Array.isArray(r.dug))s.run.dug=[...new Set(r.dug.filter(interior))];
@@ -510,6 +512,7 @@ window.Rescue = (() => {
     for(const k of run.dug||[])if(interior(k)&&!floor.tiles[k])floor.tiles[k]=2;
     RescueFloor.install(floor,run);
     RescueAI.install(run,floor);
+    if(s&&run.completed)RescueMissions.placeClient(s,floor);
     dungeon.title=zones[run.zone].name+" "+label(run);
     updateTerrain(s);
     return {map:woods,x:floor.start%width,y:Math.floor(floor.start/width),facing:"down"};
@@ -523,6 +526,7 @@ window.Rescue = (() => {
     Object.assign(s.run,{hp,pp});
     RescueCombat.climate(RescueProgress.stats(RescueFriends.leader(s),1),s.run);
     if(s.request?.zone===zone)s.run.job=s.request.reward;
+    else RescueMissions.start(s);
     return install(s.run,s);
   }
   const entrance=zone=>Number(Object.keys(next).find(k=>next[k]===zone)??zone);
@@ -538,14 +542,15 @@ window.Rescue = (() => {
       const id=entrance(r.zone);
       if(!s.cleared.includes(id))s.cleared.push(id);
       RescueFriends.settle(s);
-      s.rescues++;
-      s.money+=100;
+      if(!r.completed){s.rescues++;s.money+=100;}
+      else r.receipt=RescueMissions.settle(s);
       endRun(s);
       return null;
     }
     for(const key of ["revealed","spent","basket","ambush","thief","openRoom"])delete r[key];
     if(RescueLayout.available)r.enemyRng=r.romLayout=true;
     r.modern=true;r.mapparam=2;delete r.guardTurn;delete r.guardChecked;delete r.rng;r.sharedRng=true;delete r.drops;
+    delete r.clientTile;
     r.taken=[];r.turns=0;delete r.board;delete r.phase;delete r.dug;
     delete r.weather;delete r.vision;delete r.allyFx;
     r.fx=r.fx.status?{status:r.fx.status,...(r.fx.sleep?{sleep:r.fx.sleep}:{})}:{};
@@ -579,6 +584,7 @@ window.Rescue = (() => {
   function escape(s){
     if(!s.run||s.run.basket?.length||!s.escapeOrbs||floorRules(s.run)?.orbs===false)return false;
     s.escapeOrbs--;
+    if(s.run.completed)s.run.receipt=RescueMissions.settle(s);
     RescueFriends.settle(s);
     endRun(s);
     return true;
@@ -597,6 +603,7 @@ window.Rescue = (() => {
         else if(r.allyFx)delete r.allyFx[key];
         result="revived";
       }else if(!leader){
+        if(key===r.escort){r.escortFailed=true;r.hp=0;return "failed";}
         if(!pending){(r.allyHP??={})[key]=0;return "fallen";}
         RescueFriends.dismiss(s,key);
         return "lost";
@@ -627,6 +634,7 @@ window.Rescue = (() => {
       RescueFloor.steal(p,floor);
       if(offset)offset.theft=true;
     }
+    if(k===floor.client&&!enemy)return {type:"rescue",kind:"mission",offset:{...offset,report}};
     if(k===floor.goal){
       if(p.realms.rescue.run.zone===21&&Object.values(floor.objects).some(n=>n.startsWith("Deoxys ")))
         return {type:"rescue",kind:"illusion"};

@@ -36,8 +36,9 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.page.reload();await s.boot();
     assert.equal((await s.player()).location.map,"PelipperPostOffice");
     await s.press("z");await until(()=>GbaMenus.showing==="multichoice");
-    await s.shot("board");await until(()=>Overworld.position().map==="TinyWoods");
-    assert.equal((await s.player()).realms.rescue.run.job,"Poké");
+    await s.shot("board");await until(()=>!!Game.player.realms.rescue.run);
+    const state=(await s.player()).realms.rescue;
+    assert(state.missions.list.some(j=>j.active&&j.zone===state.run.zone));
     assert.deepEqual([...missing],[]);
     console.log("All three round trips, Whiscash, dojo, office reload and bulletin board passed.");
   }finally{

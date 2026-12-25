@@ -17,6 +17,7 @@ window.RescueStory=(()=>{
     if(s.cleared.length)give(s,"awake");
     if(done(s,3)){give(s,"friends");give(s,"Team Meanies");}
     if(done(s,15))give(s,"base");
+    RescueMissions.load(s,raw?.missions);
     const request=raw?.request;
     if(request&&[0,1,2].includes(request.zone)&&done(s,request.zone)&&(request.reward==="Marill"||jobs(s).includes(request.reward)))
       s.request={zone:request.zone,reward:request.reward};
@@ -43,7 +44,7 @@ window.RescueStory=(()=>{
     return hint[site(key)]||"Talk to the visitor beside Butterfree in Pokémon Square.";
   }
   const clear=(s,id)=>done(s,id)?"":"Clear "+Rescue.zones[id].name+" first.";
-  const area=(s,key)=>has(s,key)?"":rewards.includes(key)?"Earn "+key+" from a rescue job.":
+  const area=(s,key)=>has(s,key)?"":rewards.includes(key)?"Check the base mailbox for a job rewarding "+key+".":
     "Buy "+key+" from Wigglytuff.";
   const plains=s=>clear(s,28)||area(s,"Sky Blue Plains");
   const water=s=>need(s,"Dive")||(RescueFriends.members(s).some(n=>
@@ -175,11 +176,15 @@ window.RescueStory=(()=>{
     if(has(s,"friends"))options.push(...rewards.filter(k=>!has(s,k)&&(k===rewards[0]||done(s,17))));
     return options;
   }
-  function finishJob(s,reward){
+  function credit(s){
     const stage=[42,13,2,1].find(id=>done(s,id));
     if(stage!==undefined)s.jobs[stage]++;
     if(has(s,"Ekans"))give(s,"Ekans day");
     else if(has(s,"Pond"))give(s,"Pond day");
+  }
+  // Preserve a request already accepted on a pre-mission save.
+  function finishJob(s,reward){
+    credit(s);
     if(reward!=="Poké"&&reward!=="Marill")give(s,reward);
     s.money+=reward==="Poké"?500:100;
     s.rescues++;
@@ -251,5 +256,5 @@ window.RescueStory=(()=>{
     if(id===28){give(s,"Latias");give(s,"Latios");}
     return lines;
   }
-  return {load,has,give,at,site,fleeing,shop,events,jobs,finishJob,objective,lock,floorEvent,finish};
+  return {load,has,give,at,site,fleeing,shop,events,jobs,credit,finishJob,objective,lock,floorEvent,finish};
 })();
