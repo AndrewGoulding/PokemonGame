@@ -35,7 +35,7 @@ window.RescueAI=(()=>{
   // Actors are supplied in leader, party slot, then enemy creation order.
   function cadence(actors,turn){
     return actors.map(u=>{
-      const speed=u.fx.speed||0;
+      const speed=u.guard?1:u.fx.speed||0;
       return speed<0?(turn%2?0:1):Math.min(4,1+speed);
     });
   }
@@ -83,7 +83,7 @@ window.RescueAI=(()=>{
       if(f.shop&&!list[0].thief&&k===f.shop.keeper)return false;
       if(u.side&&(f.loot?.[k]!=null||f.shop?.goods[k]))return false;
       if(u.skills?.includes(15)&&f.house&&f.rooms[k]===f.house.room&&!list[0].ambush)return false;
-      if(u.skills?.includes(14)&&list[0].revealed?.includes(k))return false;
+      if(u.skills?.includes(14)&&f.traps?.[k]!==18&&(list[0].revealed?.includes(k)||list[0].gear===26&&f.traps?.[k]))return false;
       if(u.side===1&&(index(f,p)===f.goal||["Berry","Money"].includes(f.objects?.[index(f,p)])))return false;
       return p.x===u.x||p.y===u.y||passes(u,terrain(f,u.x,p.y))&&passes(u,terrain(f,p.x,u.y));
     });
@@ -303,6 +303,7 @@ window.RescueAI=(()=>{
       list.push(foe);
     }
     if(primary&&!list.includes(primary))list.push(primary);
+    if(r.thief)for(const u of list)if(u.side&&u.name==="Kecleon")u.guard=true;
     const allies=list.filter(u=>!u.side);
     for(const u of allies){
       const complement=u.abilities.includes("Plus")?"Minus":u.abilities.includes("Minus")?"Plus":null;
@@ -392,6 +393,7 @@ window.RescueAI=(()=>{
     if(action.kind==="step"){
       if(u.primary)return;
       u.previous=index(f,u);Object.assign(u,action.to);
+      if(f.traps)RescueFloor.actorStep(ctx,u,random);
       if(u.skills.includes(13)&&f===Rescue.floor)Rescue.dig(s,index(f,u));
       return;
     }
@@ -423,7 +425,7 @@ window.RescueAI=(()=>{
         // when every actor in the last sub-turn has had a chance to act.
         if(acted){
           r.phase=slot;
-          if(!f.standalone)store(ctx);
+          if(!f.standalone){store(ctx);RescueFloor.flush(ctx);}
           return report;
         }
         acted=true;
@@ -446,7 +448,10 @@ window.RescueAI=(()=>{
       if(r.turns>=Rescue.rules(r.zone)?.turns){report.timeout=true;break;}
       if(primary&&!primary.hp)break;
     }
-    if(!f.standalone)store(ctx);
+    if(!f.standalone){
+      store(ctx);
+      RescueFloor.flush(ctx);
+    }
     return report;
   }
   function walk(s,f,dest,origin,random=Math.random){

@@ -176,7 +176,7 @@ window.RescueScreen=(()=>{
       screen.text(a.name,10,top+2,white,ink);
       screen.text((index+1)+" / "+areas.length,188,top+2,gold,ink);
       screen.text("Up/Down   A Visit   B Back",10,top+15,gold,ink);
-      screen.text(RescueFriends.residents(s,a).length+" / "+a.capacity,184,top+15,white,ink);
+      if(a.capacity!=null)screen.text(RescueFriends.residents(s,a).length+" / "+a.capacity,184,top+15,white,ink);
     };
   }
   function drawArea(g,a,px,py,s,me,w,h){
@@ -341,8 +341,9 @@ window.RescueScreen=(()=>{
     if(vision&1)for(const k of Object.keys(f.loot||{})){
       if(f.tiles[k]){g.fillStyle="#55f7ff";g.fillRect(181+k%56,4+Math.floor(k/56),2,2);}
     }
-    const warning=r.thief?"THIEF!":r.basket?.length?"Owe "+RescueFloor.price(f,r)+"P":
-      r.ambush&&f.house&&f.house.tiles.includes(p.location.y*56+p.location.x)&&r.board?.foes.some(v=>f.house.tiles.includes(v.k))?"Monster House!":"";
+    const cue=RescueFloor.cue(f,r,p.location.y*56+p.location.x);
+    const warning=cue==="kecleon_shop_thief"?"THIEF!":r.basket?.length?"Owe "+RescueFloor.price(f,r)+"P":
+      cue==="kecleon_shop_friendly"?"Kecleon Shop":cue==="monster_house"&&r.ambush&&r.board?.foes.some(v=>f.house.tiles.includes(v.k))?"Monster House!":"";
     if(warning){
       g.fillStyle="#542032";g.fillRect(2,34,98,14);g.fillStyle="#ffe287";g.fillText(warning,6,37);
     }
@@ -570,7 +571,13 @@ window.RescueScreen=(()=>{
         if(!group)return;
         const [title,ids]=group;
         const names=ids.map(i=>(story.lock(s,i)?"- ":"")+zones[i].name+(s.request?.zone===i?" [Job]":s.cleared.includes(i)?" *":""));
-        const index=await choose(title+"   - Locked   * Cleared",0,0,names,{shown:6});
+        const options={shown:6};
+        if(ids.every(i=>RescueVerified.pins[i])&&typeof document!=="undefined"&&typeof Image.prototype.decode==="function"){
+          const places=ids.map((id,i)=>({name:names[i],pin:RescueVerified.pins[id]}));
+          options.render=await atlas(places,s);
+          options.fullHeight=true;
+        }
+        const index=await choose(title+"   - Locked   * Cleared",0,0,names,options);
         if(index<0){if(onlyDojo)return;continue;}
         const id=ids[index];
         const reason=story.lock(s,id);
@@ -807,7 +814,7 @@ window.RescueScreen=(()=>{
         if(!choice)return;
         const sell=choice==="Sell";
         const pool=sell?I.catalog.filter(i=>I.quantity(s,i)&&C.items[i].sell>0):
-          choice==="TMs"?I.machines:choice==="Orbs"?I.orbs:choice==="General stock"?I.general:I.extras;
+          I.market(s,choice==="TMs"?I.machines:choice==="Orbs"?I.orbs:choice==="General stock"?I.general:I.extras);
         if(!pool.length)return say("You have nothing to sell.");
         const price=i=>sell?C.items[i].sell:C.items[i].price;
         const id=choice===menus[1]?74:await pick(choice+"   "+s.money+"P",pool,

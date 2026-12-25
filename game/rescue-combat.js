@@ -492,5 +492,5 @@ window.RescueCombat=(()=>{
     const key=Object.keys(flags).find(k=>fx[k]);
     return key?D.statuses[flags[key]]:"";
   }
-  return {unit,restore,tick,repeats,statusMove:(n,fx)=>!!conditions[n]&&conditions[n]===fx.status||!!fx[locks[n]],statusText,allowed,charging,inRange,climate,baseDamage,beforeVariance,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,orb,projectiles,throwItem};
+  return {change,unit,restore,tick,repeats,statusMove:(n,fx)=>!!conditions[n]&&conditions[n]===fx.status||!!fx[locks[n]],statusText,allowed,charging,inRange,climate,baseDamage,beforeVariance,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,orb,projectiles,throwItem};
 })();

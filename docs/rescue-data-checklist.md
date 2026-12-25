@@ -1,10 +1,17 @@
-# Red Rescue Team data still needed after the four Item 6 follow-ups
+# Red Rescue Team data checklist after verified exports 1–4
 
 ## Highest priority for the next export
 
-1. **Floor parameters.** Send the dungeon and floor IDs, layout, room bounds, terrain flags, category and item weights, buried item tables, trap IDs and weights, shop and Monster House chances, stock lists, entity limits and exceptions. A decoded sample of a single dungeon would help.
-2. **Map pins.** All 57 supplied `assigned_marker_index` values are null. A CSV with `friend_area_id,marker_index` would settle the mapping. A few confirmed pairs are useful too. The existing inferred pins are still in use. No need to resend the raw coordinates.
-3. **Trap and shop behavior.** Examples showing damage, immunity, durations, item counts, shopkeeper stats and reinforcement timing would help verify the effects. Please include any special rules for allies, forced movement and escaping without paying.
+1. **Complete item distributions.** Please send the raw item streams and pointer boundaries, or decoded category and item thresholds for tables 0–177. Include buried tables **3, 57, 62, 66, 81, 91, 109 and 155**. An example from Thunderwave Cave 1F showing a category roll and item roll would help verify the decoder.
+2. **Friend Area selection.** Please send the separate Friend Area menu or map data. If it uses a map, include the background and coordinates keyed by Friend Area ID. The 64 supplied pins are for dungeons. No further dungeon pins are needed.
+3. **Floor generation and shops.** Please send the structure and weather code definitions, fixed-room layouts, density calculations, exceptions, stock sizes, Square tier tables, hostile Kecleon stats, spawn timer and enemy cap. For traps, the remaining gaps include forced movement, ally equipment, status durations and Grimy Trap quantities.
+4. **Optional sound.** The game tracks floor music IDs and special states. Playback needs the audio files and the track IDs for the special states.
+
+## Verified imports
+
+Extract the four verified ZIPs into one folder and run `node tools/build-rescue-verified.js DIRECTORY`. The importer validates 64 dungeon identities and 1,767 floor records, including records outside playable routes. The game has 1,491 playable floors including Dojo routes outside the 64-record export. The new dungeon selector uses the supplied pins. Friend Area locations still use the previous estimates.
+
+The item JSON has 170 tables. It labels values such as 7000 as item IDs and 30005 as a cumulative weight. The importer reconstructs the word stream, interpreting 30000 plus a count as a skip across 12 categories followed by item slots. Under this interpretation 116 tables reach 10000 for every listed category. For example, table 1 yields category thresholds 3000, 7000 and 10000. The game uses recovered thresholds where supported, then falls back to available items in the category or a general pool. Buried items use provisional weights. The 148 trap tables have usable cumulative thresholds.
 
 ## What the follow-ups supplied
 
@@ -16,12 +23,12 @@ Gardevoir joins at level 25 after Murky Cave. Magnemite joins at level 7 after T
 
 ## Dungeon implementation and assumptions
 
-New runs use the expanded generator. Existing saves finish their current floor with its prior layout. Tiny Woods and Meteor Cave retain their special layouts. The new templates include grid, giant room, ring, crossroads and two-room boss maps. Terrain assignments and layout frequencies are provisional.
+New expeditions and floor changes use the new parameters. Existing saves retain the original generator for their current floor. Meteor Cave, scripted objectives and fixed encounters retain special handling. The grid uses room density, connectivity, extra hallways and terrain presence. Structure templates, water placement, density conversion, fixed rooms and climate remain approximate. Darkness affects enemy visibility. Raw tileset and weather values are preserved.
 
-- On eligible floors the generator draws 3–8 loose items from nine categories, adds a buried item and places 2–6 traps. Shop and Monster House placement each use a provisional 15% roll when eligible rooms exist. The active enemy limit is 20. These numbers are configurable implementation choices where the archive lacks exact data.
-- Use **START → Swing** to check the tile ahead. Goggle Specs show traps, Trap Seer reveals a hidden trap safely and Trap Avoider currently skips a visible trap 80% of the time. The game handles all 20 tile IDs for leader steps. Ally and enemy trap interactions remain incomplete.
-- On the red carpet, select **Buy now** or **Carry unpaid**. Settle the bill with Kecleon before leaving. Unpaid goods stay in a separate basket until paid for or stolen. Theft currently calls up to four fast level 90 Kecleon, including the shopkeeper. Dungeon stock uses the Square general list pending shop tables.
-- Monster Houses spawn 8–15 foes as room space and the cap permit. The HUD displays warnings for ambushes and theft. No special music cues were added.
+- The source has 561 floors with positive shop odds and 886 with positive Monster House odds. The game rolls these chances on eligible floors with available rooms. It uses four shop items and 8–15 ambush enemies when space allows.
+- **START → Swing** checks the tile ahead. Goggle Specs show traps. Trap Seer reveals a hidden trap safely. Allies can trigger traps, and visible traps affect their routes. Wild Pokémon can use Wonder Tiles. The leader's visible Trap Avoider chance remains provisionally 80%. Dropped gear persists across saves. Damp suppresses blasts in the room.
+- Use **Buy now** or **Carry unpaid** and settle the bill before leaving. Theft calls up to four level 90 Kecleon with double speed. The current estimate adds one every three turns near the stairs, up to 20 active enemies. Square stock rotates after expeditions. The provisional tiers change after Mt. Thunder and Sky Tower.
+- The HUD uses floor, shop, theft and Monster House state. Fixed rooms select the boss cue. No audio files were supplied.
 
 ## Scripted recruits, resident dialogue and map markers
 
@@ -77,9 +84,9 @@ Type-Advantage Master currently doubles the critical chance on a super-effective
 
 Run `node tools/build-rescue-items.js ITEM_4_DIRECTORY` to rebuild the item data. The importer verifies prices, categories and descriptions for all 240 item IDs and checks the 64 dungeon restriction records against the earlier tables. It preserves the sprite IDs, action types, effect groups and raw dungeon restriction bytes. Use numeric item IDs for behavior. The exported category labels put Link Box (232) under used TMs.
 
-Kecleon Market uses all 30 general entries and 12 of the 15 listed Orb examples. Please confirm the Red Rescue Team IDs for Foe-Hold Orb, Foe-Fear Orb and All-Protect Orb, or whether to omit them. None matches a name in the 240-item table. The existing Joy Seed, TM and extra supplies menus remain available separately. The shop sells from fixed lists. Selling one item pays the supplied sell price.
+Kecleon Market uses all 30 general entries and 12 of the 15 listed Orb examples. Please confirm the Red Rescue Team IDs for Foe-Hold Orb, Foe-Fear Orb and All-Protect Orb, or whether to omit them. None matches a name in the 240-item table. The existing Joy Seed, TM and extra supplies menus remain available separately. The daily selection draws from these lists. Selling one item pays the supplied sell price.
 
-The archive has no per-floor spawn weights, dungeon shop lists or stock rotation algorithm. For the next item export, include floor ranges, item ID weights, quantity ranges, shop spawn odds, inventory sizes, story gates, rotation rules and dungeon shop theft behavior. A few worked examples with starting and ending inventory, HP, Belly and status would help verify individual effects.
+Worked examples with starting and ending inventory, HP, Belly and status would help verify individual effects.
 
 The current Warp Scarf uses a 5% chance on an empty step, Blast Seed deals 45 damage, Chesto Berry grants five turns of sleeplessness and Quick Orb uses the existing six-turn speed timer. These are provisional. Trawl directly collects available pickups within bag limits. Cleanse clears Sticky Trap effects. Reviver Seeds turn into Plain Seeds. Held-only revival still needs verification.
 
@@ -117,7 +124,7 @@ The game evaluates the documented logarithm in floating point and rounds once af
 
 ## 3. Remaining recruit and Friend Area data
 
-- A table of Friend Area ID to world-map marker index, including shared markers. Please include the camera bounds, scrolling speed, timing and easing if known. The 64 coordinates and 57 area properties do not need to be resent.
+- For the Friend Area selector, include camera bounds, scrolling speed, timing and easing if applicable. The 57 area properties do not need to be resent.
 - For each recruit event, include the trigger flags, EXP, moves, PP, starting IQ, equipment and protection rules. The game uses the level's EXP minimum and normal learnset when the event has no override. Recruits whose level changes on joining receive the new level's moves and full PP.
 - Exceptions for forms and rules for choosing a Gummi reaction. No dialogue text is needed.
 - Original entrance, exit and station scripts. The collision-derived points required a reachable entrance at Rub-a-Dub River and 19 fallback resident positions in the full-capacity test. Include initial facing, footprint and collision exceptions if known. Diagonal sprite frames and timing would allow eight-direction facing to match the movement vectors.

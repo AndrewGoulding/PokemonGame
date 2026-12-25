@@ -1,5 +1,4 @@
-// Floor events use the dungeon seed. The export gives no per-floor rates.
-// Keep provisional choices here so replacing the tables won't alter old saves.
+// Seeded events. Floors without map parameters replay the previous generator.
 window.RescueFloor=(()=>{
   "use strict";
   const I=RescueItems,C=RescueCombat,A=RescueAI,F=RescueFriends;
@@ -15,6 +14,29 @@ window.RescueFloor=(()=>{
     const category=RescueFollowups.categories.find((_,i)=>(n-=weights[i])<0);
     const pool=pools[category];
     return pool[rand(pool.length)];
+  }
+  const D=RescueVerified;
+  function params(zone,depth){
+    const row=D.floors[zone]?.[depth-1];
+    return row&&Object.fromEntries(D.fields.map((field,i)=>[field,row[i]]));
+  }
+  function rollItem(table,rand,shop=false){
+    const t=D.items[table],roll=rand(10000);
+    const category=t?.categories.find(([,w])=>roll<w)?.[0];
+    const ticket=rand(10000);
+    const id=t?.choices[category]?.find(([,w])=>ticket<w)?.[0];
+    if(id===0&&!shop)return 0;
+    if(I.catalog.includes(id)&&(!shop||C.items[id].price))return id;
+    const candidates=I.catalog.filter(i=>C.items[i].category===category&&C.items[i].price);
+    if(candidates.length)return candidates[rand(candidates.length)];
+    return shop?I.general[rand(I.general.length)]:item(rand);
+  }
+  function cue(f,r,k){
+    if(r.thief)return D.cues[3];
+    if(f.params?.fixed_room_id)return D.cues[4];
+    if(f.shop?.carpet.includes(k))return D.cues[2];
+    if(f.house?.tiles.includes(k))return D.cues[1];
+    return D.cues[0];
   }
   function template(tiles,rooms,kind,rand){
     if(kind==="grid")return;
@@ -49,6 +71,12 @@ window.RescueFloor=(()=>{
     }
   }
   function populate(f,rooms,rand){
+    const d=f.params;
+    function trapID(){
+      if(!d)return 1+rand(20);
+      const ticket=rand(10000);
+      return D.traps[d.trap_spawn_idx].findIndex(w=>ticket<w)+1;
+    }
     const blocked=new Set([f.start,f.goal,...Object.keys(f.objects).map(Number)]);
     const free=room=>room.filter(k=>!blocked.has(k)&&distance(k,f.start)>2);
     const take=list=>{
@@ -58,31 +86,46 @@ window.RescueFloor=(()=>{
     const eligible=rooms.filter(room=>!room.includes(f.start)&&!room.includes(f.goal)&&free(room).length>=16);
     const choose=()=>eligible.splice(rand(eligible.length),1)[0];
     f.traps={};f.loot={};
-    if(eligible.length&&rand(100)<15){
+    const houseRoll=d&&rand(100)<d.monster_house_chance_pct;
+    if(houseRoll&&!eligible.length){
+      const fallback=rooms.filter(room=>!room.includes(f.start)&&free(room).length>=6);
+      if(fallback.length)eligible.push(fallback[rand(fallback.length)]);
+    }
+    if(eligible.length>(houseRoll?1:0)&&rand(100)<(d?.kecleon_shop_chance_pct??15)){
       const room=choose(),space=free(room);
       const shop=f.shop={carpet:room.slice(),room:f.rooms[room[0]],keeper:take(space),goods:{}};
-      for(let i=0;i<4;i++)shop.goods[take(space)]=I.general[rand(I.general.length)];
+      for(let i=0;i<4;i++)shop.goods[take(space)]=d?rollItem(d.shop_item_idx,rand,true):I.general[rand(I.general.length)];
     }
-    if(eligible.length&&rand(100)<15){
+    if(eligible.length&&(d?houseRoll:rand(100)<15)){
       const room=choose(),space=free(room);
       f.house={tiles:room.slice(),room:f.rooms[room[0]],count:8+rand(8)};
-      for(let i=0;i<3;i++)f.loot[take(space)]=item(rand);
-      for(let i=0;i<2;i++)f.traps[take(space)]=1+rand(20);
+      for(let i=0;i<3;i++)f.loot[take(space)]=d?rollItem(d.monster_house_item_idx,rand):item(rand);
+      for(let i=0;i<(d&&!d.trap_density?0:2);i++)f.traps[take(space)]=trapID();
     }
     const space=free(rooms.flat()).filter(k=>f.rooms[k]!==f.shop?.room);
-    const total=3+rand(6);
-    for(let i=0;i<total&&space.length;i++)f.loot[take(space)]=item(rand);
-    for(let i=0,n=2+rand(5);i<n&&space.length;i++)f.traps[take(space)]=1+rand(20);
+    const total=d?.item_density??(3+rand(6));
+    for(let i=0;i<total&&space.length;i++)f.loot[take(space)]=d?rollItem(d.item_spawn_idx,rand):item(rand);
+    for(let i=0,n=d?.trap_density??(2+rand(5));i<n&&space.length;i++)f.traps[take(space)]=trapID();
     const walls=[];
     f.tiles.forEach((t,k)=>{
       if(!t&&k>W&&k<W*(H-1)&&k%W>0&&k%W<W-1&&[1,-1,W,-W].some(d=>f.tiles[k+d]===1))walls.push(k);
     });
-    if(walls.length)f.loot[take(walls)]=item(rand);
+    for(let i=0;i<(d?.buried_item_density??1)&&walls.length;i++)f.loot[take(walls)]=item(rand);
+    if(d){
+      f.sticky=[];
+      for(const k in f.loot)if(C.stock.includes(f.loot[k])&&f.loot[k]!==193&&rand(100)<d.sticky_item_chance_pct)f.sticky.push(+k);
+    }
+    if(d)for(const [tile,id] of Object.entries(f.traps))if(id===19)f.loot[tile]=55;
     return f;
   }
   function restore(r,raw){
     if(!raw.modern)return;
     r.modern=true;
+    for(const [tile,id] of Object.entries(raw.drops||{})){
+      if(Number.isInteger(+tile)&&+tile>=0&&+tile<W*H&&C.gearIDs.includes(id))(r.drops??={})[tile]=id;
+    }
+    if(raw.mapparam===1)r.mapparam=1;
+    if(raw.thief&&Number.isInteger(raw.guardTurn))r.guardTurn=raw.guardTurn;
     for(const field of ["revealed","spent","basket"]){
       if(Array.isArray(raw[field]))r[field]=[...new Set(raw[field].filter(k=>Number.isInteger(k)&&k>=0&&k<W*H))].slice(0,64);
     }
@@ -100,12 +143,15 @@ window.RescueFloor=(()=>{
   function install(f,r){
     if(r.openRoom)open(f);
     if(!f.loot)return;
-    for(const k of r.spent||[]){delete f.loot[k];if(f.shop)delete f.shop.goods[k];}
+    for(const k of r.spent||[]){delete f.loot[k];if(f.traps[k]===19)delete f.traps[k];if(f.shop)delete f.shop.goods[k];}
+    for(const [tile,id] of Object.entries(r.drops||{}))if(f.tiles[tile])f.loot[tile]=id;
     if(r.basket)r.basket=r.basket.filter(k=>f.shop?.goods[k]);
   }
   function spend(f,r,k){
-    (r.spent??=[]).push(k);
+    if(r.drops?.[k])delete r.drops[k];
+    else (r.spent??=[]).push(k);
     delete f.loot[k];
+    if(f.traps[k]===19)delete f.traps[k];
     if(f.shop)delete f.shop.goods[k];
   }
   function grant(s,id){
@@ -116,7 +162,8 @@ window.RescueFloor=(()=>{
   const roomLeft=s=>Rescue.itemCount(s)+(s.run.basket?.length||0)<(Rescue.rules(s.run.zone)?.items||20);
   function collect(s,f,k){
     const id=f.loot[k];
-    if(id==null||id&&!roomLeft(s))return false;
+    if(f.traps[k]===19||id==null||id&&!roomLeft(s))return false;
+    if(f.sticky?.includes(k)&&!s.run.sticky?.includes(id))(s.run.sticky??=[]).push(id);
     grant(s,id);spend(f,s.run,k);return true;
   }
   function price(f,r){
@@ -142,7 +189,7 @@ window.RescueFloor=(()=>{
     if(!r.board)A.store(A.scene(s,f,p.location));
     const board=r.board,space=[];
     f.tiles.forEach((t,k)=>{
-      if(t!==1||k===index(p.location)||k===f.goal||f.objects[k]||f.loot[k]!=null||board.allies.some(a=>a.k===k))return;
+      if(t!==1||k===index(p.location)||k===f.goal||f.objects[k]||f.loot[k]!=null||f.shop?.goods[k]||board.allies.some(a=>a.k===k))return;
       if(kind==="house"&&!f.house.tiles.includes(k))return;
       space.push(k);
     });
@@ -165,8 +212,16 @@ window.RescueFloor=(()=>{
     const s=p.realms.rescue,r=s.run;
     if(r.thief||!f.shop)return;
     for(const k of r.basket||[]){grant(s,f.shop.goods[k]);spend(f,r,k);}
-    delete r.basket;r.thief=true;
+    delete r.basket;r.thief=true;r.guardTurn=r.turns+3;
     spawn(p,f,f.shop.keeper,1,"guard");spawn(p,f,f.goal,3,"guard");
+  }
+  function reinforce(s,f,location){
+    const r=s.run;
+    if(!r.thief||!f.shop||!r.board)return;
+    r.guardTurn??=r.turns+3;
+    if(r.turns<r.guardTurn)return;
+    r.guardTurn=r.turns+3;
+    spawn({realms:{rescue:s},location},f,f.goal,1,"guard");
   }
   function reveal(r,k){
     if(!r.revealed?.includes(k))(r.revealed??=[]).push(k);
@@ -178,20 +233,34 @@ window.RescueFloor=(()=>{
     if(f.traps[k])reveal(r,k);
     return !!f.traps[k];
   }
-  function trap(p,f,k,id,random=Math.random){
-    const s=p.realms.rescue,r=s.run,fx=r.fx,n=F.leader(s),keys=["atk","def","spAtk","spDef"];
-    const result={message:RescueFollowups.traps[id][0]+"!"};
-    const unit=C.unit(n,F.level(s,n),r.hp,fx,C.gear(s),s);
-    const hurt=amount=>Rescue.takeDamage(s,n,amount);
+  function trap(p,f,k,id,random=Math.random,live,actor){
+    const s=p.realms.rescue,r=s.run,n=actor?.name??F.leader(s);
+    const fx=actor?.fx??r.fx,keys=["atk","def","spAtk","spDef","accuracy","evasion"];
+    const result={message:D.rules[id-1].name_rom+"!"};
+    const unit=actor??C.unit(n,F.level(s,n),r.hp,fx,C.gear(s),s);
+    const hurt=amount=>{
+      const outcome=Rescue.takeDamage(s,n,amount);
+      if(actor)actor.hp=outcome==="lost"?0:r.recruitHP?.[n]??r.allyHP?.[n]??0;
+    };
     const choose=a=>pick(a,random);
-    const loot=()=>Object.keys(f.loot).map(Number).filter(i=>f.tiles[i]===1);
     const floating=unit.types.includes("Flying")||unit.abilities.includes("Levitate");
-    if(floating&&[6,20].includes(id))return {message:"You floated over the trap."};
+    if(id===6&&(floating||unit.types.includes("Ghost"))||id===8&&(floating||unit.abilities.includes("Suction Cups")))
+      return {message:result.message+" It had no effect."};
+    const occupied=i=>live?live.list.some(u=>u.hp&&index(u)===i):f.objects[i]||r.board?.allies.some(a=>a.k===i);
     switch(id){
-      case 1:hurt(5);break;
-      case 2:{const stat=choose(keys);fx[stat]=Math.max(-6,(fx[stat]||0)-1);break;}
+      case 1:{
+        if(!unit.gear)break;
+        const tile=RescueResidents.directions.map(([x,y])=>k+x+y*W)
+          .find(i=>[1,2].includes(f.tiles[i])&&i!==f.goal&&!occupied(i)&&f.loot[i]==null&&!f.traps[i]&&!f.shop?.carpet.includes(i));
+        if(tile!=null){
+          (r.drops??={})[tile]=f.loot[tile]=unit.gear;
+          s[I.key(unit.gear)]--;delete s.gear;
+        }
+        break;
+      }
+      case 2:C.change(unit,choose(keys),-1);break;
       case 3:{
-        const item=choose(C.stock.filter(i=>s[I.key(i)]&&i!==193&&!r.sticky?.includes(i)));
+        const item=choose(C.stock.filter(i=>s[I.key(i)]&&i!==193&&i!==s.gear&&!r.sticky?.includes(i)));
         if(item){(r.sticky??=[]).push(item);result.message+=" Sticky "+I.label(item)+"!";}
         break;
       }
@@ -200,15 +269,23 @@ window.RescueFloor=(()=>{
         if(item){s[I.key(item)]--;s.item84++;}
         break;
       }
-      case 5:spawn(p,f,k,3,"summon",random);break;
-      case 6:hurt(5);result.pit=true;break;
-      case 7:result.to=I.destination(p,random);break;
+      case 5:if(live)(live.summons??=[]).push(k);else spawn(p,f,k,3,"summon",random);break;
+      case 6:hurt(actor?actor.hp:5);result.pit=!actor;break;
+      case 7:{
+        if(!live)result.to=I.destination(p,random);
+        else{
+          const tiles=[];
+          f.tiles.forEach((t,i)=>{if(t===1&&i!==f.goal&&!occupied(i))tiles.push(i);});
+          if(tiles.length)result.to=point(choose(tiles));
+        }
+        break;
+      }
       case 8:{
         const [dx,dy]=choose(RescueResidents.directions);
         let dest=k;
-        for(let i=0;i<10;i++){
+        for(let i=0;i<W;i++){
           const next=dest+dx+dy*W;
-          if(![1,2].includes(f.tiles[next])||f.objects[next]||next===f.goal||r.board?.allies.some(a=>a.k===next)){hurt(5);break;}
+          if(![1,2].includes(f.tiles[next])||occupied(next)||next===f.goal){hurt(5);break;}
           dest=next;
         }
         if(dest!==k)result.to={...p.location,...point(dest)};
@@ -216,40 +293,57 @@ window.RescueFloor=(()=>{
       }
       case 9:C.inflict(unit,"Confused");break;
       case 10:if(!unit.skills.includes(17))C.inflict(unit,"Sleep");break;
-      case 11:fx.speed=-1;fx.speedTurns=6;break;
+      case 11:if(!fx.safeguard)C.change(unit,"speed",-1);break;
       case 12:fx.disabled=choose(RescueMoves.known(s,n));delete fx.charging;break;
       case 13:C.inflict(unit,"Poisoned");break;
       case 14:case 15:{
         const radius=id===14?1:2;
-        const ctx=A.scene(s,f,p.location);
+        const ctx=live??A.scene(s,f,p.location);
+        if(ctx.list.some(u=>u.hp&&u.abilities.includes("Damp")&&(index(u)===k||f.rooms[k]>0&&f.rooms[index(u)]===f.rooms[k])))
+          return {message:result.message+" Damp prevented the blast."};
         for(const u of ctx.list)if(distance(index(u),k)<=radius){
           const amount=Math.ceil(u.hp/2);
           if(u.side)u.hp-=amount;
-          else if(u.leader)hurt(amount);
+          else if(u.leader){Rescue.takeDamage(s,u.name,amount);u.hp=r.hp;}
           else{
             const outcome=Rescue.takeDamage(s,u.name,amount);
             u.hp=outcome==="lost"?0:r.recruitHP?.[u.name]??r.allyHP?.[u.name]??0;
           }
         }
-        A.store(ctx);
+        if(!live)A.store(ctx);
         for(let i=0;i<f.tiles.length;i++)if(distance(i,k)<=radius){
           if(f.loot[i]!=null)spend(f,r,i);
           if(["Berry","Money"].includes(f.objects[i])){delete f.objects[i];r.taken.push(i);}
-          if(id===15)Rescue.dig(s,i);
+          Rescue.dig(s,i);
         }
         break;
       }
       case 16:{const m=choose(RescueMoves.known(s,n));if(m)RescueMoves.emptyPP(s,n,m);break;}
       case 17:hurt(10);break;
-      case 18:for(const stat of [...keys,"accuracy","evasion","speed","speedTurns"])delete fx[stat];break;
+      case 18:for(const stat of [...keys,"speed","speedTurns","disabled"])delete fx[stat];break;
       case 19:{
-        const tile=choose(loot());
-        if(tile!=null){spend(f,r,tile);spawn(p,f,tile,1,"summon",random);}
+        spend(f,r,k);spawn(p,f,k,1,"summon",random);
         break;
       }
       case 20:hurt(20);break;
     }
     return result;
+  }
+  function actorStep(ctx,u,random){
+    const {s,f,hero}=ctx,k=index(u),id=f.traps?.[k];
+    if(!id||u.side&&id!==18||id===19)return;
+    const r=s.run,seen=r.revealed?.includes(k)||hero.gear===26;
+    reveal(r,k);
+    if(id!==18&&!seen&&u.skills.includes(19))return;
+    const p={realms:{rescue:s},location:point(index(hero))};
+    const result=trap(p,f,k,id,random,ctx,u);
+    if(result.to)Object.assign(u,point(index(result.to)));
+    ctx.report.notes.push(u.name+" "+result.message);
+  }
+  function flush(ctx){
+    const {s,f,hero}=ctx;
+    for(const k of ctx.summons||[])spawn({realms:{rescue:s},location:hero},f,k,3,"summon");
+    reinforce(s,f,hero);
   }
   function enter(p,f,k,report){
     const s=p.realms.rescue,r=s.run;
@@ -268,7 +362,7 @@ window.RescueFloor=(()=>{
       const count=spawn(p,f,k,f.house.count,"house");
       if(count)return event({message:"Monster House! "+count+" foes dropped in!"});
     }
-    if(f.loot[k]!=null){
+    if(f.loot[k]!=null&&f.traps[k]!==19){
       const id=f.loot[k];
       return event({message:collect(s,f,k)?"Picked up "+(id?I.label(id):"25 Poké")+"!":"Your bag is full."});
     }
@@ -280,5 +374,5 @@ window.RescueFloor=(()=>{
       return event({message:"Avoided "+RescueFollowups.traps[id][0]+"!"});
     return event(trap(p,f,k,id));
   }
-  return {template,populate,restore,install,collect,trade,price,steal,trap,scan,enter,open,cap};
+  return {actorStep,flush,reinforce,params,rollItem,cue,template,populate,restore,install,collect,trade,price,steal,trap,scan,enter,open,cap};
 })();

@@ -28,7 +28,7 @@ for(const id of new Set([...I.general,...I.orbs,...I.machines,...I.extras,74])){
   assert(!I.trade(saved,id,true));
 }
 function enter(zone=0){
-  const s=R.load();R.begin(s,zone);s.run.seed=45;
+  const s=R.load();R.begin(s,zone);s.run.seed=45;delete s.run.mapparam; // Legacy trawl and targeting fixture.
   const location=R.install(s.run);
   return {location,realms:{rescue:s}};
 }

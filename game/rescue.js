@@ -270,7 +270,7 @@ window.Rescue = (() => {
     }
     return pool.at(-1);
   }
-  function generate(seed,depth,zone=0,run={modern:true}){
+  function generate(seed,depth,zone=0,run={modern:true,mapparam:1}){
     const [theme,pool,bosses=[],guest]=zones[zone].floors[depth-1];
     const enemies=zone===27&&!run.musicBox?pools[pool]?.filter(([id])=>species[id][0]!=="Mew"):pools[pool];
     const scripted=run.revisit&&[2,3,29,42].includes(zone);
@@ -285,13 +285,17 @@ window.Rescue = (() => {
     }
     const pick=a=>a[rand(a.length)];
     const tiles=Array(width*height).fill(0), cells=[], rooms=[];
-    const cols=3+rand(3),rows=2+rand(2);
+    const params=run.mapparam===1&&RescueFloor.params(zone,depth);
+    const procedural=params&&zone!==21&&!params.fixed_room_id&&!guards.length;
+    const cols=procedural?Math.min(5,Math.max(3,Math.ceil(Math.sqrt(params.room_density*1.6)))):3+rand(3);
+    const rows=procedural?Math.max(2,Math.ceil(params.room_density/cols)):2+rand(2);
+    const roomChance=procedural?100*params.room_density/(cols*rows):78;
     const index=(x,y)=>y*width+x;
     for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
       const x0=Math.floor(i*width/cols),y0=Math.floor(j*height/rows);
       const w=Math.floor((i+1)*width/cols)-x0,h=Math.floor((j+1)*height/rows)-y0;
       let x=x0+(w>>1),y=y0+(h>>1);
-      if(rand(100)<78 || (i===0&&j===0) || (i===cols-1&&j===rows-1)){
+      if(rand(100)<roomChance || (i===0&&j===0) || (i===cols-1&&j===rows-1)){
         const rw=4+rand(Math.min(12,w-2)-3),rh=4+rand(Math.min(9,h-2)-3);
         const left=x0+1+rand(w-rw-1),top=y0+1+rand(h-rh-1),room=[];
         for(let b=top;b<top+rh;b++)for(let a=left;a<left+rw;a++){
@@ -316,7 +320,8 @@ window.Rescue = (() => {
       if(!b){stack.pop();continue;}
       connect(a,b);seen.add(b);stack.push(b);
     }
-    for(let i=0;i<Math.floor(cells.length/3);i++){
+    const links=procedural?Math.floor(cells.length*params.floor_connectivity/100)+params.extra_hallways:Math.floor(cells.length/3);
+    for(let i=0;i<links;i++){
       const a=pick(cells);connect(a,pick(near(a)));
     }
     // Prune dead-end corridor anchors. Only replace solid walls with river tiles.
@@ -328,14 +333,17 @@ window.Rescue = (() => {
           tiles[k]=0;changed=true;
         }
       });
-    }while(changed);
-    // Legacy runs replay their original stream. Tiny Woods stays a tutorial.
+    }while(changed&&!(procedural&&params.allow_dead_ends));
+    // Preserve the previous random stream on saved floors.
     const modern=run.modern&&zone>0&&zone!==21;
-    const layout=modern?(guards.length?"beetle":(["giant","ring","crossroads"][rand(12)]||"grid")):"grid";
+    let layout="grid";
+    if(modern&&guards.length)layout="beetle";
+    else if(modern&&!params)layout=["giant","ring","crossroads"][rand(12)]||"grid";
+    else if(procedural)layout=({2:"giant",3:"ring",4:"crossroads",8:"beetle"})[params.structure]||"grid";
     RescueFloor.template(tiles,rooms,layout,rand);
     const overlay=modern&&[9,10,15,16,34].includes(zone)?4:modern&&[17,18].includes(zone)?5:3;
     let river=6+rand(width-12);
-    for(let y=0;y<height;y++){
+    for(let y=0;y<height&&(!procedural||params.water_density);y++){
       for(let x=river;x<=river+1;x++) tiles[index(x,y)] ||= overlay;
       river=Math.max(2,Math.min(width-3,river+rand(3)-1));
     }
@@ -344,9 +352,9 @@ window.Rescue = (() => {
     const far=rooms.filter(r=>r!==first).sort((a,b)=>distance(b[0])-distance(a[0]));
     const goal=pick(far[0]||first.filter(k=>distance(k)>20)),free=rooms.flat().filter(k=>k!==goal&&distance(k)>2);
     const objects={},spawns=[];
-    // Keep the Tiny Woods RNG sequence stable for pre-expansion saves.
-    const count=enemies?(zone===0?5+depth:zone===21?1:Math.min(10,5+Math.ceil(depth/5))):0;
-    const events=modern&&enemies?.length&&!guards.length&&!target;
+    const density=procedural&&params.initial_enemy_density;
+    const count=procedural&&enemies?.length?(density===255?1:density):enemies?(zone===0?5+depth:zone===21?1:Math.min(10,5+Math.ceil(depth/5))):0;
+    const events=(procedural||modern&&!params)&&enemies?.length&&!guards.length&&(!target||zone===0);
     const supplies=events?[]:["Berry","Berry","Berry","Money","Money","Money"];
     for(const kind of [...supplies,...Array(count).fill("enemy")]){
       if(!free.length)break;
@@ -358,6 +366,7 @@ window.Rescue = (() => {
       }else objects[k]=kind;
     }
     const f=RescueAI.layout({tiles,objects,start,goal,theme,guards,target,levels,spawns,layout},width,height,rooms);
+    if(params){f.params=params;f.dark=params.darkness>0;}
     return events?RescueFloor.populate(f,rooms,rand):f;
   }
 
@@ -427,6 +436,7 @@ window.Rescue = (() => {
   function endRun(s){
     if(s.run?.stash?.tms)s.tms.push(...s.run.stash.tms);
     for(const k of ["money",...supplies])s[k]+=s.run?.stash?.[k]||0;
+    if(s.run)s.marketDay++;
     delete s.run;
   }
   function spendTurn(s,battle=false){
@@ -441,7 +451,7 @@ window.Rescue = (() => {
     if(RescueQuiz.names.includes(raw?.hero))s.hero=raw.hero;
     const partners=RescueQuiz.partners(RescueQuiz.hero(s));
     s.partner=partners.includes(raw?.partner)?raw.partner:partners[0];
-    for(const key of ["money","bank",...supplies,"stored","rescues","training","link"])s[key]=count(raw?.[key]);
+    for(const key of ["money","bank",...supplies,"stored","marketDay","rescues","training","link"])s[key]=count(raw?.[key]);
     s.cleared=Array.isArray(raw?.cleared)?[...new Set(raw.cleared.filter(id=>entrances.includes(id)))]:[];
     RescueStory.load(s,raw);
     if(RescueCombat.gearIDs.includes(raw?.gear))s.gear=raw.gear;
@@ -489,7 +499,7 @@ window.Rescue = (() => {
   }
   function begin(s,zone=0){
     if(s.run)endRun(s);
-    s.run={zone,modern:true,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,taken:[]};
+    s.run={zone,modern:true,mapparam:1,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,taken:[]};
     delete s.movePP;
     restrictions(s);
     const [hp,,,pp]=leaderStats(s);
@@ -516,7 +526,7 @@ window.Rescue = (() => {
       return null;
     }
     for(const key of ["revealed","spent","basket","ambush","thief","openRoom"])delete r[key];
-    r.modern=true;
+    r.modern=true;r.mapparam=1;delete r.guardTurn;delete r.drops;
     r.taken=[];r.turns=0;delete r.board;delete r.phase;delete r.dug;
     delete r.weather;delete r.vision;delete r.allyFx;
     r.fx=r.fx.status?{status:r.fx.status,...(r.fx.sleep?{sleep:r.fx.sleep}:{})}:{};
@@ -587,7 +597,10 @@ window.Rescue = (() => {
     if(origin&&(held||!enemy&&k!==floor.goal)){
       report=RescueAI.walk(s,floor,held?origin:p.location,origin);
       if(report.timeout)return {type:"rescue",kind:"timeout"};
-    }else if((!origin||!enemy)&&spendTurn(s))return {type:"rescue",kind:"timeout"};
+    }else if(!origin||!enemy){
+      if(spendTurn(s))return {type:"rescue",kind:"timeout"};
+      if(p.location)RescueFloor.reinforce(s,floor,p.location);
+    }
     if(!r.hp)return {type:"rescue",kind:"exhausted"};
     if(held)return {type:"rescue",kind:"held",offset:{...origin,report}};
     const offset=origin&&{dx:p.location.x-origin.x,dy:p.location.y-origin.y};

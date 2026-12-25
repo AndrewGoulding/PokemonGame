@@ -61,6 +61,9 @@ assert.equal(layouts.size,900);
 const p=Player.create("RED");
 p.realms.area="hub";
 p.location=Rescue.begin(p.realms.rescue);
+// Preserve a pre-mapparam tutorial pickup across a player save.
+delete p.realms.rescue.run.mapparam;
+p.location=Rescue.install(p.realms.rescue.run);
 const f=Rescue.floor;
 const k=+Object.keys(f.objects).find(k=>f.objects[k]==="Berry");
 p.location.x=k%56;p.location.y=Math.floor(k/56);

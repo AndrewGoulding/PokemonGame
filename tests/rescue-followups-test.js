@@ -43,7 +43,7 @@ for(let i=0;i<150;i++){
 assert.equal(layouts.size,4);
 assert.equal(R.generate(12,9,2,{modern:true}).layout,"beetle");
 function setup(key){
-  const s=R.load();R.begin(s,1);s.run.seed=seeds[key];
+  const s=R.load();R.begin(s,1);s.run.seed=seeds[key];delete s.run.mapparam; // Replay pre-mapparam saves.
   const location=R.install(s.run,s);
   return {s,f:R.floor,r:s.run,p:{realms:{rescue:s},location}};
 }

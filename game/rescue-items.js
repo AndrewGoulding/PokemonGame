@@ -10,6 +10,13 @@ window.RescueItems=(()=>{
   const extras=C.stock.filter(id=>!D.general.includes(id)&&!D.orbs.includes(id)&&id!==70);
   const label=id=>C.items[id].name.replace(/^\x87[NO]/,"");
   const quantity=(s,id)=>machines.includes(id)?s.tms.filter(m=>m===C.items[id].move).length:s[key(id)]||0;
+  // Deterministic daily assortment. Tier sizes are provisional.
+  function market(s,pool){
+    const tier=s.cleared.includes(17)?2:s.cleared.includes(5)?1:0;
+    const n=Math.min(pool.length,Math.ceil(pool.length*(0.70+0.10*tier)));
+    const start=(s.marketDay+3*tier)%pool.length;
+    return Array.from({length:n},(_,i)=>pool[(start+i)%pool.length]);
+  }
   function trade(s,id,sell=false){
     if(s.run||!catalog.includes(id))return false;
     const item=C.items[id],machine=machines.includes(id);
@@ -106,5 +113,5 @@ window.RescueItems=(()=>{
     s[key(id)]--;
     return true;
   }
-  return {general:D.general,orbs:D.orbs,extras,machines,catalog,label,key,quantity,trade,destination,warpSeed,useOrb};
+  return {market,general:D.general,orbs:D.orbs,extras,machines,catalog,label,key,quantity,trade,destination,warpSeed,useOrb};
 })();
