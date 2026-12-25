@@ -28,7 +28,7 @@ for(const name of ["Kakuna","Silcoon","Cascoon","Rayquaza"]){
   tick(0.5,0.15,0.95);
   assert.equal(npc.state,"WANDER");
   assert.deepEqual([npc.x,npc.y],[x+1,y+1]);
-  assert.equal(npc.next-npc.from.time,350);
+  assert.equal(npc.next,npc.from.time+350);
   tick();tick();tick();
   assert.deepEqual([npc.x,npc.y],[x+3,y+3]);
   assert.equal(npc.state,"IDLE");

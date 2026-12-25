@@ -25,21 +25,31 @@ window.RescueMoves=(()=>{
   }
   function link(s,n,moves){
     if(moves.length<2||moves.length>4||new Set(moves).size!==moves.length||
-       !moves.every(m=>known(s,n).includes(m)&&pp(s,n,m)>0))return false;
+       !moves.every(m=>!RescueCombat.charging(m)&&known(s,n).includes(m)&&pp(s,n,m)>0))return false;
     for(const m of moves)unlink(s,n,m);
     const dest=record(s,n);
     ((dest.links??={})[n]??=[]).push([...moves]);
     return true;
   }
+  function emptyPP(s,n,m){
+    if(!known(s,n).includes(m))return;
+    const dest=record(s,n);
+    ((dest.movePP??={})[n]??={})[m]=0;
+    unlink(s,n,m);
+  }
+  function spendPP(s,n,m){
+    const dest=record(s,n),left=pp(s,n,m);
+    if(left<=1)emptyPP(s,n,m);
+    else ((dest.movePP??={})[n]??={})[m]=left-1;
+  }
   function use(s,n,m){
-    const group=links(s,n).find(g=>g.includes(m))||[m],dest=record(s,n);
+    const group=links(s,n).find(g=>g.includes(m))||[m];
     const used=[];
     for(const move of group){
       const left=pp(s,n,move);
-      if(!known(s,n).includes(move)||!left)continue;
-      ((dest.movePP??={})[n]??={})[move]=left-1;
+      if(!known(s,n).includes(move)||!left||!RescueCombat.allowed(s.run?.fx||{},move))continue;
+      spendPP(s,n,move);
       used.push(move);
-      if(left===1)unlink(s,n,move);
     }
     return used;
   }
@@ -108,5 +118,5 @@ window.RescueMoves=(()=>{
     if(Number.isInteger(raw?.iq?.[n]))(dest.iq??={})[n]=Math.min(999,Math.max(0,raw.iq[n]));
     if(Array.isArray(raw?.skills?.[n]))for(const id of new Set(raw.skills[n]))toggle(dest,n,id);
   }
-  return {known,wild,info,links,link,unlink,use,pp,learn,forget,advance,relearnable,machines,compatible,owned,teach,hm,stars,toggle,restore};
+  return {known,wild,info,links,link,unlink,emptyPP,spendPP,use,pp,learn,forget,advance,relearnable,machines,compatible,owned,teach,hm,stars,toggle,restore};
 })();

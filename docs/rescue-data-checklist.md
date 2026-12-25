@@ -1,16 +1,23 @@
-# Red Rescue Team data still needed after the damage formula update
+# Red Rescue Team data still needed after the battle effects update
 
-The supplied logarithmic damage formula and five worked examples are now covered by automated tests. The next priority is the battle effect routines. Please keep the original numeric IDs, units, game version and rounding order. Only the missing information below is needed. The existing species, growth, EXP, learnset, area, ability-name, status-name and item tables are already in the project.
+The project has the five worked damage examples and the new records for 413 moves, 77 abilities and 82 statuses. The next priority is enemy and teammate decision-making. Keep the original numeric IDs, units, game version and rounding order. The existing names, descriptions, move flags and inferred classifications do not need to be sent again.
+
+## What the effects archive settled
+
+The importer checks move IDs, powers, PP, both accuracy fields and critical rates against the earlier battle tables. The latest type labels are shifted by one. For example, Tackle is labeled Fire. The importer uses the numeric ID and the earlier type table, where ID 1 is Normal. The two additional status names are Sped up attacks and Can locate stairs.
+
+The game uses the supplied strike counts, interception flags, type split and damage modifiers. It checks both accuracy fields, rolls successive hits independently, and tracks effects such as delayed sleep, trapping and Perish Song. It still simulates one opposing target at a time. Enemy moves cycle through available PP and return attacks rotate through the leader and temporary recruits.
 
 ## 1. Damage and turn resolution
 
 - For exact GBA rounding, the fixed-point logarithm table or routine, intermediate truncation order and damage caps. The documented equation is already implemented.
 - The stage tables for Attack, Defense, Sp. Atk, Sp. Def, accuracy and evasion. Include the rules for both accuracy fields, critical hits, sure hits, regular attacks, variance rolls and the order of random draws.
 - Additional in-game traces with the attacker and defender species, forms, levels, current HP, stats and stages, move ID, abilities, equipment, weather, screens, status, rolls and final HP. Useful examples include a regular attack, dual-type resistance, a screened hit, a miss, a linked move, a knockout with a Reviver Seed and a poison knockout.
-- Individual move, ability and status handlers keyed by ID. Include targets and range, triggering conditions, activation chances, conflicting effects, duration, tick timing, curing and floor transitions. Include recoil, draining, knockback, multi-hit and multi-turn moves.
+- For exact effect behavior, execution rules or recorded turn traces for individual moves, abilities and statuses. The archive gives inferred hook categories. It does not include the actual handler code, duration distributions or activation odds. Useful examples include a blocked or reflected move, an interrupted charge, Shield Dust, a variable strike count and a status ending across floor transitions.
+- A bitfield key for both player and AI targeting, range IDs, geometry, obstructions and room-wide effects. Include exceptions for positioning moves, ally effects, knockback, switching and terrain. Only part of the range behavior can currently be tested in the single-opponent battle screen.
 - Enemy and teammate action selection, target priorities, turn order, movement, attack ranges, partner participation and rules for spending PP when a target is no longer eligible. Include any floor-specific moveset overrides.
 
-The game uses the supplied type split, modifiers and turn intervals. It evaluates the documented logarithm in floating point and rounds once after variance to match the supplied examples. Stage ratios remain estimates. It uses the second accuracy field, a simplified selection of effects, and one opponent at a time. Enemy moves cycle through available PP and return attacks rotate through the leader and temporary recruits. The game uses its existing type chart with the older Steel resistances restored.
+The game evaluates the documented logarithm in floating point and rounds once after variance. Stage ratios, many effect chances and timers, the order of accuracy checks, the distribution of two-to-five strikes and the extra attacks used to approximate speed changes still need verification. Some abilities and special moves have data only.
 
 ## 2. Items, hunger and IQ
 
@@ -30,4 +37,4 @@ The shop currently offers a selection of usable items to exercise their effects.
 
 ## Suggested next delivery
 
-Move, ability and status handlers keyed by numeric ID would fill the largest remaining gap in combat. Small JSON or CSV samples with expected intermediate values are useful even before the remaining handlers are available.
+Enemy and teammate AI rules would be most useful next. Include examples of the starting tile positions, walls, known moves and PP, team tactics, turn order, target selection, action and resulting state. Small JSON or CSV traces are useful even when the underlying game routines are unavailable.

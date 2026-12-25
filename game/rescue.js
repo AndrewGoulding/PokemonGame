@@ -422,10 +422,10 @@ window.Rescue = (() => {
     for(const k of ["money",...supplies])s[k]+=s.run?.stash?.[k]||0;
     delete s.run;
   }
-  function spendTurn(s){
+  function spendTurn(s,battle=false){
     const d=rules(s.run.zone);
     s.run.turns++;
-    RescueCombat.turn(s);
+    if(!battle)RescueCombat.turn(s);
     return !!d&&s.run.turns>=d.turns;
   }
   function load(raw={squareVersion:1}){
@@ -470,6 +470,7 @@ window.Rescue = (() => {
     restrictions(s);
     const [hp,,,pp]=leaderStats(s);
     Object.assign(s.run,{hp,pp});
+    RescueCombat.climate(RescueProgress.stats(RescueFriends.leader(s),1),s.run);
     if(s.request?.zone===zone)s.run.job=s.request.reward;
     return install(s.run);
   }
@@ -493,6 +494,7 @@ window.Rescue = (() => {
     r.taken=[];r.turns=0;
     delete r.weather;delete r.vision;delete r.allyFx;
     r.fx=r.fx.status?{status:r.fx.status,...(r.fx.sleep?{sleep:r.fx.sleep}:{})}:{};
+    RescueCombat.climate(RescueProgress.stats(RescueFriends.leader(s),1),r);
     if(r.zone===27)r.musicBox=s.story.includes("Music Box")&&!r.recruitedLegends?.includes("Mew");
     return install(r);
   }
@@ -536,6 +538,7 @@ window.Rescue = (() => {
         s.reviverSeeds--;
         remaining=RescueProgress.stats(key,RescueFriends.level(s,key)).hp;
         if(leader){RescueCombat.cure(r.fx);r.belly=r.maxBelly;}
+        else if(r.allyFx)delete r.allyFx[key];
         result="revived";
       }else if(!leader){
         RescueFriends.dismiss(s,key);
@@ -547,8 +550,11 @@ window.Rescue = (() => {
     return result;
   }
   function step(p,origin){
+    const fx=p.realms.rescue.run.fx;
+    const held=origin&&(fx.bound||fx.rooted||fx.wrapped||fx.paused||fx.truant||RescueCombat.blocked({fx}));
     if(spendTurn(p.realms.rescue))return {type:"rescue",kind:"timeout"};
     if(!p.realms.rescue.run.hp)return {type:"rescue",kind:"exhausted"};
+    if(held)return {type:"rescue",kind:"held",offset:origin};
     const k=p.location.y*width+p.location.x;
     const offset=origin&&{dx:p.location.x-origin.x,dy:p.location.y-origin.y};
     if(k===floor.goal){

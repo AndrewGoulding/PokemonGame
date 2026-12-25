@@ -305,7 +305,9 @@ window.RescueScreen=(()=>{
       g.fillStyle=item?"#55f7ff":"#ff763b";
       g.fillRect(181+k%56,4+Math.floor(k/56),2,2);
     }
-    g.fillStyle="#ffdc4a";g.fillRect(180+f.goal%56,3+Math.floor(f.goal/56),3,3);
+    g.fillStyle="#ffdc4a";
+    if(r.vision&4)g.strokeRect(178+f.goal%56,1+Math.floor(f.goal/56),7,7);
+    g.fillRect(180+f.goal%56,3+Math.floor(f.goal/56),3,3);
     g.fillStyle="#fd5281";g.fillRect(180+p.location.x,3+p.location.y,3,3);
     g.restore();
   }
@@ -438,7 +440,10 @@ window.RescueScreen=(()=>{
         if(M.teach(s,n,m.id,await replace(n,m.name)))await say(n+" learned "+m.name+"!");
         return;
       }
-      return say(M.known(s,n).map(m=>m+"   PP "+M.pp(s,n,m)+"/"+M.info.get(m).pp));
+      return say(M.known(s,n).map(m=>{
+        const id=RescueLearnsets.moves.findIndex(([name])=>name===m);
+        return m+"   PP "+M.pp(s,n,m)+"/"+M.info.get(m).pp+"\n"+RescueCombatData.moves[id].description;
+      }));
     }
     async function read(entry){
       await say(entry.lines);
@@ -537,33 +542,38 @@ window.RescueScreen=(()=>{
       const opponent=C.unit(foe,level);
       let indirect=false,last="";
       while(opponent.hp>0&&r.hp>0){
-        const attacks=M.known(s,leader).filter(m=>M.pp(s,leader,m)>0&&!M.links(s,leader).some(g=>g.slice(1).includes(m)));
+        const attacks=M.known(s,leader).filter(m=>C.allowed(r.fx,m)&&M.pp(s,leader,m)>0&&!M.links(s,leader).some(g=>g.slice(1).includes(m)));
         const moves=attacks.map(m=>{
           const chain=M.links(s,leader).find(g=>g[0]===m);
           return m+(chain?" +"+(chain.length-1):"")+"  "+M.pp(s,leader,m);
         });
-        moves.push("Regular attack");
+        moves.push(C.allowed(r.fx,null)?"Regular attack":"Wait");
         if(s.berries&&r.hp<maxHP)moves.push("Oran Berry");
         const supplies=[...C.foodIDs,...C.projectiles].filter(i=>s[C.key(i)]);
         if(supplies.length)moves.push("Items");
-        const move=await choose(foe+" Lv."+level+" HP "+opponent.hp+" "+(opponent.fx.status||"")+"\nHP "+r.hp+"/"+maxHP+" "+(r.fx.status||last),0,0,moves);
+        const release=r.fx.charging;
+        const move=release?0:await choose(foe+" Lv."+level+" HP "+opponent.hp+" "+C.statusText(opponent.fx)+"\nHP "+r.hp+"/"+maxHP+" "+(C.statusText(r.fx)||last),0,0,moves);
         if(move<0)continue;
         let item;
-        if(moves[move]==="Items"){
+        if(!release&&moves[move]==="Items"){
           item=await pick("Choose an item.",supplies,i=>(C.projectiles.includes(i)?"Throw ":"")+C.items[i].name+" x"+s[C.key(i)]);
           if(!item)continue;
         }
-        if(Rescue.spendTurn(s)){await timeout();return false;}
+        if(Rescue.spendTurn(s,true)){await timeout();return false;}
         if(!r.hp)break;
-        if(moves[move]==="Oran Berry"){C.eat(s,55);continue;}
+        if(!release&&moves[move]==="Oran Berry"){
+          C.eat(s,55);C.turn(s,opponent);
+          if(!opponent.hp)indirect=true;
+          continue;
+        }
         if(item){
           if(C.projectiles.includes(item)){
             if(!C.throwItem(s,item,opponent,offset?.dx??1,offset?.dy??0))await say("No clear shot.");
-            if(!opponent.hp){indirect=true;break;}
+            if(!opponent.hp){indirect=true;C.turn(s,opponent);break;}
           }else C.eat(s,item);
         }
-        const skip=item||C.blocked({fx:r.fx});
-        const chain=skip?null:moves[move]==="Regular attack"?[]:M.use(s,leader,attacks[move]);
+        const skip=item||C.blocked({fx:r.fx})||!release&&moves[move]==="Wait";
+        const chain=skip?null:release?[release]:moves[move]==="Regular attack"?[]:M.use(s,leader,attacks[move]);
         const counter=C.round(s,opponent,chain,enemyPP,exp);
         last=counter.notes.join(" ");
         indirect=!!counter.indirect;
@@ -637,6 +647,7 @@ window.RescueScreen=(()=>{
             return say([
               friend+" Lv. "+F.level(s,friend)+"   Size "+F.size(friend)+"/6\n"+profile.types.join(" / "),
               "Abilities\n"+profile.abilities.join(" / "),
+              ...profile.abilities.map(v=>RescueCombatData.abilityHooks[RescueCombatData.abilities.indexOf(v)]?.description).filter(Boolean),
               RescueProgress.summary(s,friend),
               "HP "+profile.hp+"   Atk "+profile.atk+"   Def "+profile.def+"\nSp. Atk "+profile.spAtk+"   Sp. Def "+profile.spDef,
               M.known(s,friend).join(" / "),
@@ -772,6 +783,7 @@ window.RescueScreen=(()=>{
         if(d.boss)lines.push("Boss floor. Wonder Orbs and Warp Seeds cannot be used.");
         return say(lines);
       }
+      case "held":return warp({map:Rescue.woods,x:offset.x,y:offset.y,facing:p.location.facing});
       case "exhausted":
         s.money=Math.floor(s.money/2);
         await say("You fainted and lost half your carried Poké.");
