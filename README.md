@@ -2365,19 +2365,17 @@ on one as in Scarlet and Violet's raids: first you may invite others
 and for good: the League starting over doesn't take it back, and entering the
 Hall of Fame counts for all four), your rival (by the name you gave him) once
 you've beaten him at Victory Road or are Champion, Red once he's battled beside you at Silph Co. and Leaf once she has
-in Pokémon Tower, each bringing the one of their own Pokémon that hits the
-raid's Tera Type hardest, from their highest-levelled team in the game (of every
-team they battle with in it: the Gym Leaders' rematch teams, the Elite Four's
-rematch teams or, for Bruno and Lance, Johto's League's if higher, Red's at
-Mt. Silver, your rival's and Leaf's last) (up to three in all: A on a name invites them, B
-takes back the last one invited, "+" marks those coming; the list scrolls,
-six rows, clear of the text box), and the rest
-of the places fill with trainers from the den's region (FireRed's own,
-"Bug Catcher Garret", "Crush Girl Sharon": those with a Pokémon that hits the
-Tera Raid Pokémon's Tera Type hardest first). Each brings one Pokémon at about
-the raid's level: a trainer the Pokémon of their own highest-levelled team (their
-rematches' too) that hits it hardest, as it is (not evolved past it), with a moveset chosen against the raid's Tera Type: its strongest super
-effective moves first, then its own types'. They battle alongside yours (`game/raid-dens.js`
+in Pokémon Tower. Invite up to three trainers with A. B removes the last invite,
+and "+" marks those coming. Invited trainers draw from their highest-levelled
+team, including rematches. They bring their ace 65% of the time when they have
+a choice. Other picks favour good type matchups. Misty's Gyarados always
+uses Tera Water in raids.
+
+Trainers from the den's region fill the remaining places. Trainers with a
+super-effective option get priority and choose among those options when
+available. Each ally brings one Pokémon at about the raid's level, keeping
+its original evolution stage. Movesets prioritise super-effective attacks
+and moves of the Pokémon's own types. They battle alongside yours (`game/raid-dens.js`
 `RaidDens.allies`, and the engine's `raidAllies`): each turn each uses its
 strongest move against the Tera Raid Pokémon (a super effective one before a stronger neutral one), which aims at any of the four
 of you. Invited Gym Leaders, Elite Four members and rivals Mega Evolve

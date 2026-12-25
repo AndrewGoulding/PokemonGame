@@ -14876,7 +14876,10 @@
     raidBattle: async (species, level, stars, allies) => {
       const boss = Object.assign(wildMon(Party.create(species, level)), { teraType: "Fire", teraAce: true });
       await battle("wild", { foe: { name: "Wild", team: [boss], tera: true }, raid: stars || 3, noCatch: true, noBlackout: true, chosen: [0],
-        raidAllies: (allies || []).map((sp, i) => ({ set: Party.toBattleSet(Party.create(sp, level)), leader: true, trainer: ["Brock", "Misty", "Erika"][i] || "Ace" })) });
+        raidAllies: (allies || []).map((sp, i) => {
+          const trainer = ["Brock", "Misty", "Erika"][i] || "Ace";
+          return { set: Party.toBattleSet(RaidDens.allyRecord(trainer, Party.create(sp, level))), leader: true, trainer };
+        }) });
       show("world"); await Overworld.resume();
     }, sailToHoenn: () => sailToHoenn(), slateportSailor: () => slateportSailor() };
   main();

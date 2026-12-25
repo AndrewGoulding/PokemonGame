@@ -3080,7 +3080,7 @@
       if(cfg.trainer==="player_character"&&hand){
         // Release position in the third 64px cell. Tag trainers stand 48px farther left.
         const left=battle.sides.p1.tag?0:48;
-        releasePoint=[(left+hand[0])/2.4, (48+hand[1])/1.12];
+        releasePoint=cfg.raid ? RaidTrainers.origin(...hand) : [(left+hand[0])/2.4, (48+hand[1])/1.12];
       }
       const trainerSrc="assets/sprites/trainers/back/" + cfg.trainer + ".png";
       trainer.style.backgroundImage = "url("+(cfg.trainer==="player_character"&&window.CharacterStyle?await CharacterStyle.url(trainerSrc,window.Game?.player):trainerSrc)+")";
@@ -3482,7 +3482,7 @@
     const own=mine.filter(f=>!tag||f.pos!=="p1b");
     const launch=()=>Promise.all(own.map(f=>sendOut(f.pos,releasePoint,f.ball)));
     const actions=releasePoint ? [throwOut(null,2,launch)] :
-      [throwOut(),...own.map(f=>sendOut(f.pos,tag?THROW_FROM_TAG:THROW_FROM_HAND,f.ball,210))];
+      [throwOut(),...own.map(f=>sendOut(f.pos,tag?THROW_FROM_TAG:config.raid?RaidTrainers.origin(32,32):THROW_FROM_HAND,f.ball,210))];
     if(tag){
       if(config.partnerTrainer)actions.push(throwOut(trainerEl(true)));
       for(const f of mine)if(f.pos==="p1b")actions.push(sendOut(f.pos,THROW_FROM_PARTNER,f.ball,210));
@@ -3740,6 +3740,7 @@
     hordeTarget = null; hordeTextKey = null;
     el.field.classList.toggle("tag", !!battle.sides.p1.tag);
     el.field.classList.toggle("raid", !!cfg.raid);
+    if (cfg.raid) RaidTrainers.layout(el.field);
     view = Object.fromEntries(POSITIONS.map((k) => [k, { species: null }]));
     teraShown = {};
     raidViews = raidPlayer = raidTextKey = null;

@@ -30,7 +30,7 @@ const T = require("./lib"), assert = require("node:assert/strict");
         const ctx=canvas.getContext("2d");
         ctx.drawImage(img,0,0);
         const [x,y]=pose.origin;
-        const hand=ctx.getImageData(Math.round(x*2.4)-51,pose.release*64+Math.round(y*1.12)-51,7,7);
+        const hand=ctx.getImageData(Math.round((x*2.4-50)*64/76)-3,pose.release*64+Math.round((y*1.12-36)*64/76)-3,7,7);
         if(!hand.data.some((v,i)=>i%4===3 && v)) throw Error("Missing throwing hand for "+trainer);
         for(let f=0;f<5;f++){
           const frame=ctx.getImageData(0,f*64,64,64).data;

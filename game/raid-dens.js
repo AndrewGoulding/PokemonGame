@@ -172,17 +172,8 @@
     return raid && den && POOLS[den.type].some((pool) => pool.includes(raid.species)) ? raid : null;
   };
   // ---------- The other three on your side ----------
-  // A Tera Raid is four on one, as Scarlet and Violet's are (the engine's
-  // raidAllies): you, and three others. Those you invite (Kanto's Gym Leaders
-  // you've beaten, and others you've battled: below) each bring the one of
-  // their own Pokémon that hits the Tera Raid Pokémon's Tera Type hardest,
-  // from their highest-levelled team in the game (`teams`: every team they
-  // battle with, the one with the highest level counted); anyone else is one
-  // of the region's own trainers (WORLD_TRAINERS: FireRed's for Kanto,
-  // HeartGold and SoulSilver's for Johto), the ones with a Pokémon that hits
-  // it hardest first, bringing that Pokémon from their own highest-levelled
-  // team (their rematches' too). All of them at about the raid's level. (Not
-  // Giovanni: Kanto's seven.)
+  // Invited trainers favour their ace on their strongest available team.
+  // Regional trainers still prioritise matchups against the den's Tera type.
   const LEADERS = [["Brock", "TRAINER_LEADER_BROCK", "Rock", ["HGSS_TRAINER_LEADER_BROCK_BROCK_2"]],
     ["Misty", "TRAINER_LEADER_MISTY", "Water", ["HGSS_TRAINER_LEADER_MISTY_MISTY_2"]],
     ["Lt. Surge", "TRAINER_LEADER_LT_SURGE", "Electric", ["HGSS_TRAINER_LEADER_LT_SURGE_LT__SURGE_2"]],
@@ -230,10 +221,33 @@
   // (ui/game.js: { name: () => [team, ...] } for their teams as it battles them; and names shown: { Blue: () => your rival's }.)
   const setTeams = (teams, labels) => { TEAMS = teams || {}; LABELS = labels || {}; };
   const label = (name) => (LABELS[name] ? LABELS[name]() : name);
-  // How hard a Pokémon's own types hit `type` (its best), and its base stats in all.
+  // Best offensive type matchup against the den.
   const hits = (species, type) => Math.max(...(window.DEX[species].types || []).map((t) => window.Damage.typeEffectiveness(t, [type])));
-  const total = (species) => { const d = window.DEX[species]; return d.hp + d.atk + d.def + d.spa + d.spd + d.spe; };
-  const best = (list, type) => list.filter((sp) => window.DEX[sp]).sort((a, b) => hits(b, type) - hits(a, type) || total(b) - total(a))[0];
+  const signatures = { Red: "Pikachu", Blue: "Umbreon", Leaf: "Butterfree" };
+  function chooseMember(team, type, rng, name) {
+    const members = new Map();
+    for (const m of team) {
+      if (!window.DEX[m.species]) continue;
+      const prev = members.get(m.species);
+      if (!prev || m.teraAce || (!prev.teraAce && (m.saveForLast || m.level > prev.level))) members.set(m.species, m);
+    }
+    const roster = [...members.values()];
+    if (roster.length < 2) return roster[0];
+    const ace = roster.find(m => m.teraAce) || roster.find(m => m.saveForLast)
+      || roster.find(m => m.species === signatures[name])
+      || roster.reduce((a,b) => a.level > b.level ? a : b);
+    const roll = rng();
+    if (roll < 0.65) return ace;
+    // One ticket even for a resisted matchup, two for neutral, four for super effective.
+    const others = roster.filter(m => m !== ace);
+    const weights = others.map(m => Math.max(1, 2 * hits(m.species, type)));
+    let ticket = (roll - 0.65) / 0.35 * weights.reduce((a,b) => a+b, 0);
+    return others.find((m,i) => (ticket -= weights[i]) < 0) || others.at(-1);
+  }
+  function allyRecord(name, record) {
+    if (name === "Misty" && record.species === "Gyarados") record.teraType = "Water";
+    return record;
+  }
   const trainerName = (t) => (t.className ? t.className + " " : "") + t.name;
   const TRAINER_POOL = {
     kanto: (id) => /^TRAINER_/.test(id) && !/LEADER|ELITE|CHAMPION|RIVAL|BOSS|ADMIN|GRUNT|TEAM_ROCKET|TWINS|COUPLE|SIS_AND_BRO|OLD_COUPLE|CRUSH_KIN|PAINTER/.test(id),
@@ -249,14 +263,14 @@
       const L = LEADERS.find((x) => x.name === name) || OTHERS.find((x) => x.name === name);
       if (!L || out.length >= 3) continue;
       const team = highest(teamsOf(L));
-      const sp = best(team.map(r => r.species), type);
+      const source = chooseMember(team, type, rng, L.name);
+      if (!source) continue;
+      const sp = source.species;
       const level = lv();
-      if (!sp) continue;
-      const source = team.find(r => r.species === sp);
       const record = window.Party.create(sp, level, { ivs: 31, moves: movesetFor(sp, level, { stars: raid.stars, against: type }) });
       if (window.ITEMS[source.item]?.category === "mega-stones") record.item = source.item;
       if (source.teraAce && source.teraType) record.teraType = source.teraType;
-      out.push({ trainer: label(L.name), identity: L.name, leader: true, record });
+      out.push({ trainer: label(L.name), identity: L.name, leader: true, record: allyRecord(L.name, record) });
     }
     const region = ((window.WORLD_MAPS || {})[den.map] || {}).region === "johto" ? "johto" : "kanto";
     const T = window.WORLD_TRAINERS || {}, seen = new Set(out.map((a) => a.trainer));
@@ -267,16 +281,19 @@
       (groups[id.replace(/_\d+$/, "")] || (groups[id.replace(/_\d+$/, "")] = [])).push(id);
     }
     const picks = Object.keys(groups).map((base) => {
-      const ids = groups[base], party = highest(fromIds(ids)), sp = best(party.map((r) => r.species), type);
-      return { id: ids.find((id) => id === base) || ids[0], sp, score: sp ? hits(sp, type) : 0, r: rng() };
-    }).filter((x) => x.sp).sort((a, b) => b.score - a.score || a.r - b.r);
+      const ids = groups[base], party = highest(fromIds(ids)).filter(m => window.DEX[m.species]);
+      const score = Math.max(...party.map(m => hits(m.species, type)));
+      return { id: ids.find((id) => id === base) || ids[0], party, score, r: rng() };
+    }).filter((x) => x.party.length).sort((a, b) => b.score - a.score || a.r - b.r);
     for (const x of picks) {
       if (out.length >= 3) break;
       const name = trainerName(T[x.id]);
       if (seen.has(name)) continue;
       seen.add(name);
+      const candidates = x.score > 1 ? x.party.filter(m => hits(m.species, type) > 1) : x.party;
+      const {species} = chooseMember(candidates, type, rng);
       const level = lv();
-      out.push({ trainer: name, record: window.Party.create(x.sp, level, { ivs: 20, moves: movesetFor(x.sp, level, { stars: raid.stars, against: type }) }) });
+      out.push({ trainer: name, record: window.Party.create(species, level, { ivs: 20, moves: movesetFor(species, level, { stars: raid.stars, against: type }) }) });
     }
     return out;
   }
@@ -412,5 +429,5 @@
     return { money: R.money, items: Object.entries(got) };
   }
 
-  window.RaidDens = { LEADERS, OTHERS, leaders, allies, setTeams, teamOf, ALLY_HP: 2.5, DENS, byScript, active, maxStars, rollStars, start, finish, boss, movesetFor, joinedText, rewards, POOLS, isKanto, RAID_MOVES, BADGES, LEVELS, IVS, HP, TURNS, LURE_STARS, REWARDS, SHARDS };
+  window.RaidDens = { LEADERS, OTHERS, leaders, allies, allyRecord, setTeams, teamOf, ALLY_HP: 2.5, DENS, byScript, active, maxStars, rollStars, start, finish, boss, movesetFor, joinedText, rewards, POOLS, isKanto, RAID_MOVES, BADGES, LEVELS, IVS, HP, TURNS, LURE_STARS, REWARDS, SHARDS };
 })();

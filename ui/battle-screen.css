@@ -375,7 +375,8 @@ body {
 .sprite.flying, .sprite.mosaic-hidden { opacity: 0 !important; transition: none !important; }
 .mosaic-fx { position: absolute; image-rendering: pixelated; pointer-events: none; z-index: 3; }
 
-/* The raid boss fits below the HP bar. Each trainer uses the normal player slot. */
+/* Keep the raid trainers aligned with their throw origins. */
+.field.raid .trainer-back { left: var(--raid-trainer-left); width: var(--raid-trainer-width); }
 .field.raid .sprite.foe { scale: var(--raid-scale, 1.5); }
 .field.raid .sprite.foe.dynamax { scale: var(--raid-dmax-scale, 1.8); }
 /* The Substitute doll (pokeemerald-expansion's, assets/battle-anims/): in place

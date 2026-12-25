@@ -13,12 +13,19 @@ window.RaidTrainers = (() => {
     if (/hiker|black belt|sailor|biker|swimmer|juggler|roughneck|cue ball|officer/i.test(name)) return "wes";
     return "raid_brendan";
   }
+  // The player and guests share the same bottom-aligned 240x112 field.
+  const left = 50, size = 76;
+  const origin = (x,y) => [(left+x*size/64)/2.4, (112-size+y*size/64)/1.12];
+  function layout(field) {
+    field.style.setProperty("--raid-trainer-left", left/2.4+"%");
+    field.style.setProperty("--raid-trainer-width", size/2.4+"%");
+  }
   function pose(name) {
     const guest=guests.get(name);
     const key=guest ? "raid/"+guest[0] : local(name);
     const [,release,x,y]=guest || (key==="wes" ? [key,2,55,26] : [key,3,58,41]);
     return {sheet:"assets/sprites/trainers/back/"+key+".png", release,
-      origin:[(48+x)*100/240,(48+y)*100/112]};
+      origin:origin(x,y)};
   }
-  return {pose};
+  return {pose,layout,origin};
 })();

@@ -47,3 +47,25 @@ assert(picks.every(a=>a.leader));
 assert.equal(picks[0].record.item,"charizardite-y");
 assert.equal(picks[0].record.teraType,"Flying");
 console.log("Invited raid Megas, Tera, trainer independence, recovery and variant selection passed.");
+
+// An ace can be tied for level or weaker against the den. Alternatives
+// still belong to the rematch team and retain their own Tera settings.
+RaidDens.setTeams({Misty:()=>[
+  [{species:"Staryu",level:18}],
+  [{species:"Lapras",level:56},{species:"Gyarados",level:60,teraType:"Dragon"},
+    {species:"Starmie",level:60,teraAce:true,teraType:"Psychic",item:"starminite"}]
+]});
+const misty = roll => RaidDens.allies({type:"Grass"}, {stars:5,level:40}, ["Misty","Blue","Red"], ()=>roll)[0].record;
+const ace = misty(0.649);
+assert.equal(ace.species,"Starmie");
+assert.equal(ace.teraType,"Psychic");
+assert.equal(misty(0.65).species,"Lapras");
+const fish = misty(0.999);
+assert.equal(fish.species,"Gyarados");
+assert.equal(fish.teraType,"Water");
+const water = raid([{trainer:"Misty",leader:true,set:Party.toBattleSet(fish)}]);
+turn(water);
+assert.equal(water.raidAllies[0].species,"Gyarados-Mega");
+assert.equal(water.raidAllies[0].terastallized,"Water");
+assert.equal(RaidDens.allyRecord("Blue",{species:"Gyarados",teraType:"Dragon"}).teraType,"Dragon");
+console.log("Ace selection, alternatives and Misty's Water Tera Mega Gyarados passed.");
