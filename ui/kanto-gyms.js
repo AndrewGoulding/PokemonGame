@@ -4,6 +4,23 @@
   "use strict";
 
   function create(env) {
+    // The lead is sent out before the AI chooses replacements. Move the ace
+    // out of that slot and reserve it for the final switch.
+    function reserveAce(team) {
+      const index = team.findIndex(mon => mon.teraAce);
+      if (index >= 0) {
+        const [ace] = team.splice(index, 1);
+        ace.saveForLast = true;
+        team.push(ace);
+      }
+      return team;
+    }
+
+    function firstLeaderBattle(options) {
+      reserveAce(options.foe.team);
+      return env.battle("trainer", options);
+    }
+
     // ---------- Pewter City ----------
 
     // The boy who takes you to the Gym (FireRed's GymGuideTrigger, or talking to
@@ -48,7 +65,7 @@
       if (!f.TRAINER_LEADER_BROCK) {
         await env.say(person.trainer.intro);
         if (!env.canBattle()) return;
-        const outcome = await env.battle("trainer", { foe: { name: "Leader Brock", team: brockTeam(), pic: "leader_brock", tera: true },
+        const outcome = await firstLeaderBattle({ foe: { name: "Leader Brock", team: brockTeam(), pic: "leader_brock", tera: true },
           defeatText: person.trainer.defeat, trainerId: "TRAINER_LEADER_BROCK", terrain: "leader" });
         if (outcome !== "won") return;
         if (!env.hasBadge("boulder")) env.player.badges.push("boulder");
@@ -74,7 +91,7 @@
       if (!f.TRAINER_LEADER_MISTY) {
         await env.say(person.trainer.intro);
         if (!env.canBattle()) return;
-        const outcome = await env.battle("trainer", { foe: { name: "Leader Misty", team: mistyTeam(), pic: "leader_misty", tera: true },
+        const outcome = await firstLeaderBattle({ foe: { name: "Leader Misty", team: mistyTeam(), pic: "leader_misty", tera: true },
           defeatText: person.trainer.defeat, trainerId: "TRAINER_LEADER_MISTY", terrain: "leader" });
         if (outcome !== "won") return;
         if (!env.hasBadge("cascade")) env.player.badges.push("cascade");
@@ -106,7 +123,7 @@
       if (!f[ID]) {
         await env.say(person.trainer.intro);
         if (!env.canBattle()) return;
-        const outcome = await env.battle("trainer", { foe: { name: "Leader Lt. Surge", team: surgeTeam(), pic: "leader_lt_surge", tera: true },
+        const outcome = await firstLeaderBattle({ foe: { name: "Leader Lt. Surge", team: surgeTeam(), pic: "leader_lt_surge", tera: true },
           defeatText: person.trainer.defeat, trainerId: ID, terrain: "leader" });
         if (outcome !== "won") return;
         if (!env.hasBadge("thunder")) env.player.badges.push("thunder");
@@ -140,7 +157,7 @@
       if (!f[ID]) {
         await env.say(person.trainer.intro);
         if (!env.canBattle()) return;
-        const outcome = await env.battle("trainer", { foe: { name: "Leader Erika", team: erikaTeam(), pic: "leader_erika", tera: true },
+        const outcome = await firstLeaderBattle({ foe: { name: "Leader Erika", team: erikaTeam(), pic: "leader_erika", tera: true },
           defeatText: person.trainer.defeat, trainerId: ID, terrain: "leader" });
         if (outcome !== "won") return;
         if (!env.hasBadge("rainbow")) env.player.badges.push("rainbow");
@@ -171,7 +188,7 @@
         // (This game's: her Alakazam holds its Alakazite, Mega Evolves, then
         // Terastallizes into a Dark type.)
         const team = env.swappedTeam(ID).map((r) => (r.species === "Alakazam" ? Object.assign(r, { item: "alakazite", teraType: "Dark", teraAce: true }) : r));
-        const outcome = await env.battle("trainer", { foe: { name: "Leader Sabrina", team, pic: "leader_sabrina", tera: true },
+        const outcome = await firstLeaderBattle({ foe: { name: "Leader Sabrina", team, pic: "leader_sabrina", tera: true },
           defeatText: person.trainer.defeat, trainerId: ID, terrain: "leader" });
         if (outcome !== "won") return;
         if (!env.hasBadge("marsh")) env.player.badges.push("marsh");
@@ -200,7 +217,7 @@
       if (!f[ID]) {
         await env.say(person.trainer.intro);
         if (!env.canBattle()) return;
-        const outcome = await env.battle("trainer", { foe: { name: "Leader Koga", team: env.kogaTeam(), pic: "leader_koga", tera: true },
+        const outcome = await firstLeaderBattle({ foe: { name: "Leader Koga", team: env.kogaTeam(), pic: "leader_koga", tera: true },
           defeatText: person.trainer.defeat, trainerId: ID, terrain: "leader" });
         if (outcome !== "won") return;
         if (!env.hasBadge("soul")) env.player.badges.push("soul");
@@ -235,7 +252,7 @@
         env.music("mus_encounter_rocket");
         await env.say(intro.slice(-1));
         if (!env.canBattle()) return;
-        const outcome = await env.battle("trainer", { foe: { name: "Leader Giovanni", team: env.swappedTeam(ID), pic: "leader_giovanni", tera: true },
+        const outcome = await firstLeaderBattle({ foe: { name: "Leader Giovanni", team: env.swappedTeam(ID), pic: "leader_giovanni", tera: true },
           defeatText: person.trainer.defeat, trainerId: ID, terrain: "leader" });
         if (outcome !== "won") return;
         if (!env.hasBadge("earth")) env.player.badges.push("earth");
@@ -278,7 +295,7 @@
         if (level) Object.assign(r, Party.create(r.species, level, { ivs: 31 }), { item: r.item });
         Object.assign(r, rest, { teraAce: true });
       }
-      return team;
+      return reserveAce(team);
     }
 
     async function leaderRematch(L) {
@@ -319,7 +336,7 @@
       if (!f[ID]) {
         await env.say(person.trainer.intro);
         if (!env.canBattle()) return;
-        const outcome = await env.battle("trainer", { foe: { name: "Leader Blaine", team: blaineTeam(), pic: "leader_blaine", tera: true },
+        const outcome = await firstLeaderBattle({ foe: { name: "Leader Blaine", team: blaineTeam(), pic: "leader_blaine", tera: true },
           defeatText: person.trainer.defeat, trainerId: ID, terrain: "leader" });
         if (outcome !== "won") return;
         if (!env.hasBadge("volcano")) env.player.badges.push("volcano");
