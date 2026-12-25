@@ -19,6 +19,16 @@ const gyms = KantoGyms.create(env);
 const { leaderTeam } = gyms;
 const rematches = Object.values(eval("(" + /const KANTO_REMATCH = (\{[\s\S]*?\n  \});/.exec(source)[1] + ")"));
 
+const rosters = {
+  "Brock": ["Golem", "Omastar", "Kabutops", "Steelix", "Crobat", "Aerodactyl"],
+  "Misty": ["Golduck", "Lapras", "Vaporeon", "Togekiss", "Gyarados", "Starmie"],
+  "Lt. Surge": ["Jolteon", "Magnezone", "Golem-Alola", "Electivire", "Electrode-Hisui", "Raichu"],
+  "Erika": ["Vileplume", "Tangrowth", "Exeggutor", "Parasect", "Bellossom", "Victreebel"],
+  "Koga": ["Venomoth", "Arbok", "Muk", "Crobat", "Weezing", "Beedrill"],
+  "Sabrina": ["Espeon", "Mr. Mime", "Jynx", "Hypno", "Slowking", "Alakazam"],
+  "Blaine": ["Ninetales", "Marowak-Alola", "Rapidash", "Magmortar", "Flareon", "Charizard"],
+};
+
 function check(team, ace, stone = "") {
   assert.equal(team.at(-1).species, ace);
   assert.deepEqual(team.filter(m => m.saveForLast).map(m => m.species), [ace]);
@@ -61,6 +71,8 @@ function check(team, ace, stone = "") {
     env.player.flags = { gameClear: true, [leader.id]: true, [leader.tm]: true };
     captured = null;
     await gyms.leaderRematch(leader);
+    assert.deepEqual(captured.map(m => m.species), rosters[name], name);
+    assert(captured.every(m => m.moves.length && m.moves.every(move => MOVES[move.name])), name);
     check(captured, second, rematchStone);
   }
   console.log("Kanto Gym aces saved for last in 8 first battles and 7 rematches.");

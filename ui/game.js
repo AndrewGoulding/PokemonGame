@@ -6886,42 +6886,57 @@
 
   // ---------- Kanto's Gym Leaders' rematches ----------
   //
-  // This game's own: once you're the Champion (and each has given you their
-  // TM), Kanto's Gym Leaders battle you again in their Gyms, once a day (the
-  // game's clock: Player.gameTime), with stronger teams: HeartGold and
-  // SoulSilver's rematch teams where they have them (TRAINER_LEADER_*_2:
-  // Brock, Misty, Lt. Surge, Erika, Sabrina, Blaine) and Koga's from HGSS's
-  // Elite Four rematch (Giovanni's Gym has none). All seven rematch aces
-  // Mega Evolve and Terastallize. Lose, and they'll take you on again today.
+  // After becoming Champion and receiving the leader's TM, the player can
+  // win one rematch per Gym per day. Giovanni has no rematch.
+  // Each team's final member is its Mega and Tera ace.
   const KANTO_REMATCH = {
     PewterCity_Gym_EventScript_Brock: { id: "TRAINER_LEADER_BROCK", tm: "gotTM39", name: "Brock", pic: "leader_brock",
-      team: () => leaderTeam("HGSS_TRAINER_LEADER_BROCK_BROCK_2", "Aerodactyl", { item: "aerodactylite", teraType: "Dragon", level: 61 },
-        [["Rampardos", "Aerodactyl"]]),
+      team: () => leaderTeam([
+        ["Golem", 55], ["Omastar", 56], ["Kabutops", 55],
+        ["Steelix", 61, "sitrus-berry"], ["Crobat", 54, "lum-berry"], ["Aerodactyl", 61, "aerodactylite", 31]
+      ], "Dragon"),
       intro: ["Brock: You're the Champion now?", "My rock-hard will is stronger than\never. Let's see if you can crack it!"],
       defeat: ["Brock: Your strength is solid as a\nrock. Come back anytime!"] },
     CeruleanCity_Gym_EventScript_Misty: { id: "TRAINER_LEADER_MISTY", tm: "gotTM03", name: "Misty", pic: "leader_misty",
-      team: () => leaderTeam("HGSS_TRAINER_LEADER_MISTY_MISTY_2", "Starmie", { item: "starminite", teraType: "Psychic" }),
+      team: () => leaderTeam([
+        ["Golduck", 56], ["Lapras", 56], ["Vaporeon", 54],
+        ["Togekiss", 54], ["Gyarados", 60], ["Starmie", 60, "starminite"]
+      ], "Psychic"),
       intro: ["Misty: The Champion, back at my Gym!", "My water Pokémon have gotten tougher.\nReady to get soaked?"],
       defeat: ["Misty: Wow… You're still way too\nstrong. Come by again tomorrow!"] },
     VermilionCity_Gym_EventScript_LtSurge: { id: "TRAINER_LEADER_LT_SURGE", tm: "gotTM34", name: "Lt. Surge", pic: "leader_lt_surge",
-      team: () => leaderTeam("HGSS_TRAINER_LEADER_LT_SURGE_LT__SURGE_2", "Raichu", { item: "raichunite-x", teraType: "Water" }),
+      team: () => leaderTeam([
+        ["Jolteon", 52, "pinap-berry"], ["Magnezone", 52], ["Golem-Alola", 58],
+        ["Electivire", 56, "sitrus-berry"], ["Electrode-Hisui", 52], ["Raichu", 60, "raichunite-x"]
+      ], "Water"),
       intro: ["Lt. Surge: Hey, kid! The Champion!", "My electric soldiers have been drilling\nday and night! Let's battle!"],
       defeat: ["Lt. Surge: Whoa! You're the real deal,\nkid! Come back for another round!"] },
     CeladonCity_Gym_EventScript_Erika: { id: "TRAINER_LEADER_ERIKA", tm: "gotTM19", name: "Erika", pic: "leader_erika",
-      team: () => leaderTeam("HGSS_TRAINER_LEADER_ERIKA_ERIKA_2", "Victreebel", { item: "victreebelite", teraType: "Poison", level: 60 }),
+      team: () => leaderTeam([
+        ["Vileplume", 54], ["Tangrowth", 60], ["Exeggutor", 53],
+        ["Parasect", 55], ["Bellossom", 56], ["Victreebel", 60, "victreebelite", 31]
+      ], "Poison"),
       intro: ["Erika: Oh, the Champion… How lovely.", "My Pokémon have grown, as flowers do.\nShall we battle?"],
       defeat: ["Erika: Such splendid strength…\nPlease, visit again."] },
     FuchsiaCity_Gym_EventScript_Koga: { id: "TRAINER_LEADER_KOGA", tm: "gotTM06FromKoga", name: "Koga", pic: "leader_koga",
-      team: () => leaderTeam("HGSS_TRAINER_ELITE_FOUR_KOGA_KOGA_2", null, null, [["Skuntank", "Beedrill", { item: "beedrillite", teraType: "Ground" }]]),
+      team: () => leaderTeam([
+        ["Venomoth", 63], ["Arbok", 60], ["Muk", 62, "black-sludge"],
+        ["Crobat", 64], ["Weezing", 62, "leftovers"], ["Beedrill", 62, "beedrillite", 31]
+      ], "Ground", 30),
       intro: ["Koga: Fwahahaha! The Champion!", "My ninja techniques have only grown\nsharper. Witness them!"],
       defeat: ["Koga: Humph! Your skill is beyond\ndoubt. I shall train harder still."] },
     SaffronCity_Gym_EventScript_Sabrina: { id: "TRAINER_LEADER_SABRINA", tm: "gotTM04", name: "Sabrina", pic: "leader_sabrina",
-      team: () => leaderTeam("HGSS_TRAINER_LEADER_SABRINA_SABRINA_2", "Alakazam", { item: "alakazite", teraType: "Dark" }),
+      team: () => leaderTeam([
+        ["Espeon", 58], ["Mr. Mime", 56], ["Jynx", 54],
+        ["Hypno", 53], ["Slowking", 53, "sitrus-berry"], ["Alakazam", 60, "alakazite"]
+      ], "Dark"),
       intro: ["Sabrina: I knew you would come.", "I foresaw this battle… but not how\nit ends. Show me."],
       defeat: ["Sabrina: Even my visions could not\nforesee such power. Come again."] },
     CinnabarIsland_Gym_EventScript_Blaine: { id: "TRAINER_LEADER_BLAINE", tm: "gotTM38FromBlaine", name: "Blaine", pic: "leader_blaine",
-      team: () => leaderTeam("HGSS_TRAINER_LEADER_BLAINE_BLAINE_2", "Charizard", { item: "charizardite-y", teraType: "Fire", level: 62 },
-        [["Magcargo", "Flareon", { teraAce: false }], ["Houndoom", "Charizard"]]),
+      team: () => leaderTeam([
+        ["Ninetales", 54], ["Marowak-Alola", 57], ["Rapidash", 60],
+        ["Magmortar", 62], ["Flareon", 59, "", 31], ["Charizard", 62, "charizardite-y", 31]
+      ], "Fire"),
       intro: ["Blaine: Hah! The Champion returns!", "My fire burns hotter than ever!\nCan you stand the heat?"],
       defeat: ["Blaine: I've burned out! You're\na blazing talent. Come again!"] }
   };

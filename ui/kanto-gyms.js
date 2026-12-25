@@ -280,22 +280,16 @@
       await Overworld.fadeFromBlack();
     }
 
-    // A rematch team from a trainer's party: its ace (by species) given its
-    // Tera Type and anything else in `ace` (a level: raised to it); `swap`:
-    // [species, for species, extras], the new one the ace.
-    function leaderTeam(id, aceSpecies, ace, swap) {
-      const team = env.trainerTeam(id);
-      for (const [from, to, extra] of swap || []) {
-        const i = team.findIndex((r) => r.species === from);
-        if (i >= 0) team.push(Object.assign(Party.create(to, team.splice(i, 1)[0].level + 1, { ivs: 31 }), { teraAce: true }, extra || {}));   // (last: the ace)
-      }
-      const r = aceSpecies && team.find((m) => m.species === aceSpecies);
-      if (r) {
-        const { level, ...rest } = ace;
-        if (level) Object.assign(r, Party.create(r.species, level, { ivs: 31 }), { item: r.item });
-        Object.assign(r, rest, { teraAce: true });
-      }
-      return reserveAce(team);
+    // The rematches retain the original IVs (24 for Gym teams, 30 for
+    // Koga's League team), with per-member overrides for custom slots.
+    function leaderTeam(roster, teraType, defaultIVs = 24) {
+      const team = roster.map(([species, level, item, ivs = defaultIVs]) => {
+        const mon = Party.create(species, level, { ivs });
+        if (item) mon.item = item;
+        return mon;
+      });
+      Object.assign(team[team.length - 1], { teraType, teraAce: true, saveForLast: true });
+      return team;
     }
 
     async function leaderRematch(L) {
