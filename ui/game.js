@@ -6981,6 +6981,9 @@
     TRAINER_LEADER_GIOVANNI: [[0, "Rhydon"], [1, "Persian"], [4, "Kangaskhan", { item: "kangaskhanite", teraType: "Fighting", teraAce: true }]],
     // Sabrina (Saffron Gym): Jynx in Kadabra's place.
     TRAINER_LEADER_SABRINA: [[0, "Jynx"]],
+    // Lorelei keeps Lapras and saves Mega Slowbro for last in both battles.
+    TRAINER_ELITE_FOUR_LORELEI: [[2, "Lapras", { item: "sitrus-berry" }], [4, "Slowbro", { item: "slowbronite", saveForLast: true }]],
+    TRAINER_ELITE_FOUR_LORELEI_2: [[2, "Lapras", { item: "cheri-berry" }], [4, "Slowbro", { item: "slowbronite", saveForLast: true }]],
     // Bruno: Steelix for his first Onix (his rematch team has it already), Hitmontop in his second Onix's (Steelix's) place.
     TRAINER_ELITE_FOUR_BRUNO: [[0, "Steelix", { item: "steelixite" }], [3, "Hitmontop"]],
     TRAINER_ELITE_FOUR_BRUNO_2: [[0, null, { item: "steelixite" }], [3, "Hitmontop"]],

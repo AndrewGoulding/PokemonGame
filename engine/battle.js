@@ -376,6 +376,7 @@
       this.bankExp = set.bankExp !== false;   // (its Exp. Points kept for it yet: under three bars of its heart left)
       this.teraType = /^(Ogerpon|Terapagos)/.test(speciesKey) ? Battle.defaultTeraType(speciesKey) : set.teraType || Battle.defaultTeraType(speciesKey, set.personality);
       this.terastallized = null;
+      this.saveForLast = !!set.saveForLast;
       this.teraAce = !!set.teraAce;
       this.teraStart = !!set.teraStart;   // (a Tera Raid's Pokémon: Terastallized before the battle begins)
       if (set.status && !this.fainted) {

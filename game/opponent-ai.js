@@ -219,8 +219,10 @@
     if (req.phase === "revive") return chooseRevive(battle, req);
 
     if (req.phase === "switch") {
-      let best = req.switches[0], bestScore = -Infinity;
-      for (const i of req.switches) {
+      const regular = req.switches.filter(i => !side.pokemon[i].saveForLast);
+      const choices = regular.length ? regular : req.switches;
+      let best = choices[0], bestScore = -Infinity;
+      for (const i of choices) {
         const s = matchup(battle, side.pokemon[i], side.foe.active);
         if (s > bestScore) { best = i; bestScore = s; }
       }
