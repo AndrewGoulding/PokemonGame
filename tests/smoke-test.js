@@ -6823,18 +6823,19 @@ for (const p of WORLD_MAPS.Route21_North.people.filter((q) => /_(Lil|Ian)$/.test
     "SevenIsland_SevaultCanyon_House_Text_YoureAllChipperNow"]) assert(WORLD_TEXT[label], label);
   for (const m of ["SixIsland_PokemonCenter_1F_Movement_RivalApproach", "SixIsland_DottedHole_SapphireRoom_Movement_ThiefExitNorth",
     "SixIsland_DottedHole_SapphireRoom_Movement_ThiefGetSapphireFromBelow"]) assert(WORLD_MOVEMENTS[m], m);
-  // After the islands: the hook for Cerulean Cave's guard.
-  assert(Sevii.ceruleanCaveOpen({ gameClear: true, canLinkWithRS: true }) && !Sevii.ceruleanCaveOpen({ gameClear: true }));
 }
 
 // ---------- Cerulean Cave, the League's door, Lorelei's dolls (and no Navel Rock or Birth Island) ----------
 {
   const W = (m) => { assert(WORLD_MAPS[m], m + " is built"); return WORLD_MAPS[m]; };
   const gameJs = readGameSource();
-  // Cerulean Cave's guard stands in the way (just below the way in) until
-  // Celio has the Sapphire (FLAG_SYS_CAN_LINK_WITH_RS), Champion or not.
-  assert(!Sevii.ceruleanCaveOpen({}) && !Sevii.ceruleanCaveOpen({ gameClear: true }));
-  assert(Sevii.ceruleanCaveOpen({ canLinkWithRS: true }) && Sevii.ceruleanCaveOpen({ gameClear: true, canLinkWithRS: true }));
+  // The first Hall of Fame entry opens the cave without unlocking League rematches.
+  const flags = {};
+  assert(!Sevii.ceruleanCaveOpen(flags));
+  League.record(flags, [], { name: "Red", id: 1 });
+  assert(Sevii.ceruleanCaveOpen(flags) && Sevii.leagueClosed(flags));
+  assert(Sevii.ceruleanCaveOpen({ gameClear: true }));
+  assert(Sevii.ceruleanCaveOpen({ canLinkWithRS: true }));
   const guard = W("CeruleanCity").people.find((p) => p.flag === "FLAG_HIDE_CERULEAN_CAVE_GUARD");
   const caveDoor = W("CeruleanCity").warps.find((w) => w.map === "CeruleanCave_1F");
   assert(guard && caveDoor && guard.x === caveDoor.x && guard.y === caveDoor.y + 1, "the guard stands below the cave's way in");
@@ -6849,8 +6850,8 @@ for (const p of WORLD_MAPS.Route21_North.people.filter((q) => /_(Lil|Ian)$/.test
   const mewtwo = W("CeruleanCave_B1F").people.find((p) => p.script === "CeruleanCave_B1F_EventScript_Mewtwo");
   assert(mewtwo && mewtwo.flag === "FLAG_HIDE_MEWTWO" && WORLD_SPRITES && WORLD_TEXT.CeruleanCave_B1F_Text_Mew);
   assert(/legendaryBird\(ev\.person, "Mewtwo", "foughtMewtwo", \{ level: 70, text: T\("CeruleanCave_B1F_Text_Mew"\), music: "mus_vs_mewtwo" \}\)/.test(gameJs));
-  // The Town Map shows the cave once it's open (FLAG_SYS_CAN_LINK_WITH_RS).
-  assert(/sec === "CERULEAN_CAVE" && !f\.canLinkWithRS/.test(gameJs));
+  // The Town Map and entrance use the same unlock.
+  assert(/sec === "CERULEAN_CAVE" && !Sevii\.ceruleanCaveOpen\(f\)/.test(gameJs));
   // Indigo Plateau's door guard: closed once you're Champion until the Sapphire's in.
   assert(!Sevii.leagueClosed({}) && Sevii.leagueClosed({ gameClear: true }) && !Sevii.leagueClosed({ gameClear: true, canLinkWithRS: true }));
   const doorGuard = W("IndigoPlateau_PokemonCenter_1F").people.find((p) => p.localId === "LOCALID_LEAGUE_DOOR_GUARD");

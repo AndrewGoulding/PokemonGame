@@ -1323,10 +1323,8 @@ letters (FireRed's sUnownLetterSlots; the letters' pictures from FireRed's,
 `tools/build-unown.js`). Trainers, items, hidden items, wild Pokémon on land,
 on the water and under rocks, signs and the Town Map's Six and Seven Island
 page. Gideon's Sapphire goes to Celio, whose machine then links with Hoenn
-(FLAG_SYS_CAN_LINK_WITH_RS): the League's rematch teams, Lorelei back at the
-League, and (FireRed's FLAG_HIDE_CERULEAN_CAVE_GUARD, `Sevii.ceruleanCaveOpen`)
-Cerulean Cave's guard steps aside, Champion or not, as in FireRed. And (this
-game's) Celio gives you Bill's reward for all your help: Emerald's
+(FLAG_SYS_CAN_LINK_WITH_RS). Lorelei returns to the League and the Elite
+Four bring their rematch teams. Celio gives you Bill's reward for all your help: Emerald's
 **Old Sea Map** (see **Faraway Island** below). From Cinnabar,
 Route 21 runs north across the sea, its fishermen and swimmers, to Pallet Town.
 Off Route 10's waterway, the Power Plant (Surf along the river to its doors): its wild
@@ -1402,16 +1400,16 @@ home again until you use another Pokémon Center), and Red's Mom has heard the
 news. The League can be challenged again (the Elite Four's rematch words
 once you're Champion; FireRed's rematch teams, Lorelei's to Lance's from its
 data, and Red's at FireRed's rematch Champion levels, 72-75, once the Sevii Islands' story sets
-FLAG_SYS_CAN_LINK_WITH_RS, with the Sapphire). **Cerulean Cave**, once its
-guard has stepped aside: 1F, 2F and B1F, their ladders, water to Surf and Rock
+FLAG_SYS_CAN_LINK_WITH_RS, with the Sapphire). **Cerulean Cave** opens and appears
+on the Town Map as soon as you become Kanto Champion. You can explore
+1F, 2F and B1F, their ladders, water to Surf and Rock
 Smash rocks, FireRed's wild Pokémon (Ditto, Wobbuffet, Kadabra, Electrode and
 the rest; Psyduck and Golduck on the water, Geodude and Graveler under the
 rocks), its items (a Nugget, Full Restores, a Max Elixir, PP Up, Ultra Balls,
 a Max Revive, one hidden), and deep in B1F Mewtwo: "Mew!", its cry, and a wild
 Lv. 70 Mewtwo to its own battle music; caught or beaten it's gone, run from
 it flies away and is back the next time you come (FireRed's
-CeruleanCave_B1F_EventScript_Mewtwo). Its icon shows on the Town Map from then
-on. With that, **Kanto and the Sevii Islands are complete**. Left out
+CeruleanCave_B1F_EventScript_Mewtwo). With that, **Kanto and the Sevii Islands are complete**. Left out
 on purpose: the link rooms (the Pokémon Centers' Battle Colosseum, Trade
 Center, Record Corner and Union Room), FireRed's unused and prototype maps,
 e-Reader content

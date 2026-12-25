@@ -2130,7 +2130,7 @@
     visitSection(player.location && player.location.map);
     const visited = f.visitedSections || [];
     // Places not on the map yet (GetDungeonMapsecUnderCursor): Cerulean Cave until it's open.
-    const hiddenSection = (sec) => sec === "CERULEAN_CAVE" && !f.canLinkWithRS;
+    const hiddenSection = (sec) => sec === "CERULEAN_CAVE" && !Sevii.ceruleanCaveOpen(f);
     // Fly's places: visited, with somewhere to land.
     const flyTo = (sec) => {
       if(!flying||!sec)return null;
@@ -2148,9 +2148,7 @@
     const render = () => {
       const R = regions[region];
       // FireRed's small icons on the caves and forests (CreateDungeonIcons): lit
-      // once you've been there. Cerulean Cave's shows only once Celio has the
-      // Sapphire (FLAG_SYS_CAN_LINK_WITH_RS), as its entrance opens then. On a
-      // town's square the icon sits 2 pixels lower and to the right.
+      // once you've been there. Town icons sit 2 pixels lower and to the right.
       let icons = "";
       for (let y = 0; y < R.height; y++) for (let x = 0; x < R.width; x++) {
         const sec = R.dungeon[y][x];
@@ -4690,6 +4688,7 @@
       "TrainerTower_EventScript_DoublesTrainer2", "TrainerTower_EventScript_SingleBattleTrigger",
       "TrainerTower_EventScript_DoubleBattleTriggerTop", "TrainerTower_EventScript_DoubleBattleTriggerBottom",
       // Cerulean Cave.
+      "CeruleanCity_EventScript_CeruleanCaveGuard",
       "CeruleanCave_B1F_EventScript_Mewtwo",
       // Faraway Island (Emerald's; data/emerald-maps.js).
       "FarawayIsland_Entrance_EventScript_Sailor", "FarawayIsland_Interior_EventScript_Mew",

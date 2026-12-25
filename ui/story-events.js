@@ -212,7 +212,7 @@
           if (env.EMBER_GRUNTS.every((t) => f[t])) return false;
           return f.mtEmberScene === 2 ? { movement: "face_down" } : true;
         case "FLAG_HIDE_MOLTRES": return !f.foughtMoltres;
-        // After the islands: Cerulean Cave's guard steps aside; Mewtwo waits
+        // After the League: Cerulean Cave's guard steps aside; Mewtwo waits
         // deep inside until caught or beaten (CeruleanCave_B1F_OnTransition).
         case "FLAG_HIDE_CERULEAN_CAVE_GUARD": return !Sevii.ceruleanCaveOpen(f);
         case "FLAG_HIDE_MEWTWO": return !f.foughtMewtwo;
@@ -1511,7 +1511,9 @@
         case "MtEmber_Exterior_EventScript_Grunt1": await env.emberGrunt(1); return;
         case "MtEmber_Exterior_EventScript_Grunt2": await env.emberGrunt(2); return;
         case "MtEmber_Summit_EventScript_Moltres": await env.legendaryBird(ev.person, "Moltres", "foughtMoltres"); return;
-        // ---------- Cerulean Cave ----------
+        case "CeruleanCity_EventScript_CeruleanCaveGuard":
+          await env.say(["This is Cerulean Cave.", "Horribly strong Pokémon live inside\nthere.", "Come back when you're the\nPokémon League Champion."]);
+          return;
         // ---------- Faraway Island ----------
         // ---------- Orre ----------
         case "OutskirtStand_Diner_EventScript_Bartender": await env.orreBartender(); return;

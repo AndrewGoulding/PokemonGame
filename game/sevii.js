@@ -262,10 +262,9 @@
 
   // ---------- After the islands ----------
 
-  // FireRed's Cerulean Cave guard steps aside once Celio has the Sapphire
-  // (OneIsland_PokemonCenter_1F: FLAG_SYS_CAN_LINK_WITH_RS sets
-  // FLAG_HIDE_CERULEAN_CAVE_GUARD), whether or not you're Champion yet.
-  const ceruleanCaveOpen = (flags) => !!(flags && flags.canLinkWithRS);
+  // The first Hall of Fame entry opens the cave. Preserve the original
+  // Sapphire unlock for saves that already have the Hoenn link.
+  const ceruleanCaveOpen = (flags) => !!(flags && (flags.gameClear || flags.canLinkWithRS));
 
   // Indigo Plateau's door guard (IndigoPlateau_PokemonCenter_1F_EventScript_CheckBlockDoor):
   // with the National Pokédex and the Sapphire not yet in Celio's machine,
