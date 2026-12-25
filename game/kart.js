@@ -47,8 +47,8 @@ window.Kart = (() => {
   ].map(([name,list])=>({name,indices:list.map(id=>ids.indexOf(String(id).padStart(2,"0")))}));
   const wrap = (v,n) => (v%n+n)%n;
   const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
-  function course(index) {
-    const [name,id,points] = routes[index], path = [];
+  function guide(points) {
+    const path=[];
     let length = 0;
     // Round each corner through the midpoints of the two adjacent segments.
     function append(x,y) {
@@ -82,7 +82,13 @@ window.Kart = (() => {
       const angle=Math.atan2(b.y-a.y,b.x-a.x);
       return {x:p.x-lane*Math.sin(angle),y:p.y+lane*Math.cos(angle),angle};
     }
+    return {path,length,at,slotAt};
+  }
+  function course(index){
+    const [name,id,points]=routes[index],main=guide(points);
+    const {path,length,at,slotAt}=main;
     const raw=KART_ROM.tracks[id],size=+id>=24?2048:1024,side=size/8;
+    const lines=[main,...raw.lines.slice(1).map(guide)];
     const grid=new Uint8Array(side*side),runs=atob(raw.terrain);
     let cursor=0;
     for(let i=0;i<runs.length;i+=2){
@@ -108,7 +114,7 @@ window.Kart = (() => {
       const i=(y>>1)*side+(x>>1);
       grid[i]=grid[i]===0x84?0x4e:0x20;
     }
-    return {id,name,index,path,length,at,size,raw,tile,slotAt,breakWall,locate,gates:points.length};
+    return {id,name,index,path,length,at,size,raw,lines,tile,slotAt,breakWall,locate,gates:points.length};
   }
   const drivers = [
     ["Mario","#ef3939"],["Luigi","#3cca63"],["Bowser","#ef8522"],["Peach","#ff87bc"],
@@ -128,9 +134,10 @@ window.Kart = (() => {
     const track=course(index),raw=track.raw;
     function racer(id,slot){
       const [,x,y]=raw.grid.find(([kind])=>kind===129+slot);
-      const k={id,motion:KartMotion.setup(id,engine),coins:trial?0:5,boost:0,hit:0,star:0,ghost:0,
+      const k={id,motion:KartMotion.setup(id,engine),coins:trial?0:2+(slot>>1),boost:0,hit:0,star:0,ghost:0,
         shrink:0,item:null,uses:0,speed:0,air:0,charge:0};
       place(k,{x:x*2+1,y:y*2+1,angle:-Math.PI/2});
+      k.line=raw.plan[slot*5];
       k.slot=track.locate(k.x,k.y,0,200);
       k.d=wrap(track.path[k.slot].d+track.length/2,track.length)-track.length/2;
       return k;
@@ -161,7 +168,27 @@ window.Kart = (() => {
   function itemCost(id){
     return id===1||id===3?3:[0,2,4,5].includes(id)?1:0;
   }
-  function take(r,k,pack){
+  function freeSlots(r,pack){
+    return r.track.raw.capacity-r.shots.length-pack.reduce((n,o)=>n+(itemCost(o.item)?o.uses:0),0);
+  }
+  // 44384 starts separate player and CPU timers. 440c4 allows stopping
+  // the roulette once three icon changes have elapsed.
+  function spin(r,k,pack,stop){
+    if(--k.wait<=0){
+      if(k===r&&k.spin<KART_ROM.spin.length)k.wait=KART_ROM.spin[k.spin++];
+      else k.wait=0;
+    }
+    if(k.wait&&!(k===r&&stop&&k.spin>2))return;
+    k.wait=k.spin=0;
+    if(k!==r){
+      const bank=r.track.raw.banks[r.engine]+k.line;
+      const position=pack.filter(o=>o.d>k.d).length;
+      const item=KART_ROM.cpuItems[bank][8*k.id+position];
+      if(item!==null&&itemCost(item)<=freeSlots(r,pack)){
+        k.item=item;k.uses=1;
+      }
+      return;
+    }
     const first=pack.reduce((a,b)=>a.d>=b.d?a:b);
     // The guide has 40 samples per gate. Use the unwrapped gate index
     // across the lap boundary, since consecutive gates vary in length.
@@ -171,7 +198,7 @@ window.Kart = (() => {
     const odds=KART_ROM.odds[table];
     const draw=odds[random15(r)%odds.length];
     // 44176 and 3d6ac: held and deployed shells/bananas share a budget.
-    const free=r.track.raw.capacity-r.shots.length-pack.reduce((n,o)=>n+(itemCost(o.item)?o.uses:0),0);
+    const free=freeSlots(r,pack);
     k.item=itemCost(draw)<=free?draw:odds.find(id=>itemCost(id)<=free)??7;
     k.uses=k.item===1||k.item===3?3:1;
   }
@@ -179,7 +206,7 @@ window.Kart = (() => {
     if(k.item===null||k.hit)return;
     const kind=k.item;
     if(!--k.uses)k.item=null;
-    const others=pack.filter(o=>o!==k&&!o.ghost).sort((a,b)=>b.d-a.d);
+    const others=pack.filter(o=>o!==k&&!o.ghost&&o.d<3*r.track.length).sort((a,b)=>b.d-a.d);
     if(kind===7)k.boost=k.dash=KART_ROM.timers.mushroom;
     else if(kind===10){k.star=KART_ROM.timers.star;k.hit=k.shrink=k.ghost=0;}
     else if(kind===11){
@@ -198,9 +225,9 @@ window.Kart = (() => {
   function objects(r,pack){
     for(const b of [...r.money,...r.boxes]){
       if(b.cool){b.cool--;continue;}
-      const k=pack.find(o=>close(o,b,2.6)&&(b.kind!==1||o.item===null));
+      const k=pack.find(o=>close(o,b,2.6)&&(b.kind!==1||o.item===null&&!o.wait));
       if(!k)continue;
-      if(b.kind===1)take(r,k,pack);else k.coins=Math.min(99,k.coins+1);
+      if(b.kind===1){k.spin=0;k.wait=k===r?2:KART_ROM.timers.cpu+1;}else k.coins=Math.min(99,k.coins+1);
       b.cool=b.kind===1?120:600;
     }
     for(const s of r.shots){
@@ -234,10 +261,52 @@ window.Kart = (() => {
   function hazard(h,code){
     const family=code>>>16,variant=code&65535;
     const type=family===12&&variant===3?"pipe":actors[family];
-    return {...h,code,type,variant,ox:h.x,oy:h.y,height:0,hidden:type==="lava"||type==="bomb"};
+    return {...h,code,type,variant,ox:h.x,oy:h.y,height:0,hidden:["lava","bomb","boulder"].includes(type)};
+  }
+  // 59938–59dea. Keep z in 16.16 pixels until rendering. The first
+  // impact pauses the rock, the second reverses half its vertical speed.
+  function boulder(h){
+    const cfg=KART_ROM.boulder;
+    switch(h.stage){
+      case undefined:
+        h.x=h.ox;h.y=h.oy;h.hidden=true;
+        h.delay=cfg.wait[h.variant];h.stage="wait";
+        // fall through
+      case "wait":
+        if(--h.delay<=0)h.stage="drop";
+        break;
+      case "drop":
+        h.hidden=false;h.z=48*65536;h.vz=0;h.stage="fall";
+        // fall through
+      case "fall":
+        h.vz-=cfg.fall;
+        h.z=Math.max(0,h.z+h.vz);
+        if(!h.z){h.stage="impact";h.delay=cfg.impact;}
+        break;
+      case "impact":
+        if(--h.delay===0)h.stage="launch";
+        break;
+      case "launch":
+        h.vz=65536;h.stage="bounce";
+        // fall through
+      case "bounce":
+      case "rebound":
+        h.x+=1/16;h.y+=1/16;
+        h.z=Math.max(0,h.z+h.vz);
+        if(h.z)h.vz-=cfg.gravity;
+        else if(h.stage==="bounce")h.stage="reverse";
+        else {h.stage="rest";h.delay=cfg.rest;}
+        break;
+      case "reverse":
+        h.vz=-Math.trunc(h.vz/2);h.stage="rebound";break;
+      case "rest":
+        if(!--h.delay)h.stage=undefined;
+    }
+    h.height=(h.z||0)/65536;
   }
   function moveHazard(h,frame){
     const v=h.variant;
+    if(h.type==="boulder")return boulder(h);
     if(h.type==="crab"){
       // 5619c / 5631c. 150 half-pixel steps, pause and return.
       const t=(frame-1)%380+1;
@@ -315,7 +384,7 @@ window.Kart = (() => {
     const t=r.track,m=r.motion,tile=t.tile(r.x,r.y);
     if(k.reset){recover(r);return;}
     const turn=!!k.left!==!!k.right;
-    if(k.b&&!r.held&&!r.air&&r.speed>8)r.air=13;
+    if(k.b&&!r.held&&!r.air&&r.speed>8)KartMotion.launch(r);
     r.held=k.b;
     const drift=k.b&&turn&&!r.hit&&m.velocity>=448*65536;
     if(!k.b&&r.charge>=.75)r.boost=Math.max(r.boost,KART_ROM.timers.skid);
@@ -323,10 +392,9 @@ window.Kart = (() => {
     if(!k.b)m.skid=0;
     r.charge=Math.min(1,Math.abs(m.skid)/0x7a00);
     const grip=drift?2:tile===0x4e?1:0;
-    const {dx,dy}=KartMotion.step(m,r.hit?{}:k,tile,r.coins,r.dash?"dash":r.boost||r.star,grip,r.air);
+    const {dx,dy}=KartMotion.step(m,r.hit?{}:k,tile,r.coins,r.dash?"dash":r.boost||r.star,grip,r.air,r.shrink);
     r.angle=m.heading*Math.PI/32768-Math.PI/2;
-    const scale=r.shrink ? .55 : 1;
-    const x=r.x+dx*scale,y=r.y+dy*scale;
+    const x=r.x+dx,y=r.y+dy;
     const next=t.tile(x,y);
     if(next>=128&&!r.air){
       if(next===0x84||next===0x82)t.breakWall(x,y);
@@ -339,12 +407,10 @@ window.Kart = (() => {
       if(!r.air){
         if(next>=0x20&&next<=0x2a){recover(r);return;}
         if(next===0x10||next===0x12){
-          // Short ramps occur in succession. Boosted ramps can span a
-          // wider chasm or a lower road with barriers on either side.
           r.lastRamp=r.frames;
-          r.air=r.boost?64:r.engine===0?21:18;
+          KartMotion.launch(r,next,t.raw.theme);
         }
-        if(next===0x16)r.boost=55;
+        if(next===0x16)r.boost=r.dash=KART_ROM.timers.pad;
         if(next!==tile&&(next===0x14||next===0x1c))hit(r,25);
       }
     }
@@ -357,29 +423,61 @@ window.Kart = (() => {
       r.history.push(r.safe);
       if(r.history.length>64)r.history.shift();
     }
-    r.speed=Math.hypot(dx,dy)*scale*hz;
+    r.speed=Math.hypot(dx,dy)*hz;
   }
   function tick(r,k){
     if(r.done)return;
     const t=r.track,pack=[r,...r.bots];
     r.clock=++r.frames/hz;
     for(const o of pack){
-      for(const timer of ["boost","dash","hit","invulnerable","ghost","star","shrink","air"])if(o[timer])o[timer]--;
+      for(const timer of ["boost","dash","hit","invulnerable","ghost","star","shrink"])if(o[timer])o[timer]--;
     }
     if(k.use)use(r,r,pack);
+    for(const o of pack){
+      KartMotion.fall(o);
+      if(o.wait)spin(r,o,pack,k.use);
+    }
     drive(r,k);
     for(const b of r.bots){
       if(b.d>=3*t.length)continue;
-      if(b.item!==null&&(r.frames+17*b.id)%97===0)use(r,b,pack);
-      // CPU drivers lift before bends. Their engines still run the same
-      // throttle and coasting routines, including surface and coin effects.
-      const bend=Math.abs(Math.sin(t.at(b.d+15).angle-b.angle));
-      const target=b.motion.limit*(.92+.025*r.engine-.018*b.id-.38*bend);
+      // Wait for an open straight to boost and a nearby opponent
+      // for aimed shots. Don't hold a blocked item for an entire lap.
+      if(b.item!==null){
+        b.hold=(b.hold||0)+1;
+        const gap=b.item===5?-1:1;
+        const nearby=pack.some(o=>o!==b&&!o.ghost&&gap*(o.d-b.d)>0&&close(b,o,32));
+        const ready=b.item===7?Math.abs(Math.sin(t.at(b.d+22).angle-b.angle))<.25:
+          b.item===11?pack.some(o=>o!==b&&o.item!==null):b.item>=10||b.item===4||nearby;
+        if(!b.hit&&!b.air&&((ready&&b.hold>=12)||b.hold>=150)){
+          use(r,b,pack);b.hold=0;
+        }
+      }else b.hold=0;
+      const line=t.lines[b.line];
+      const distance=b.d*line.length/t.length;
+      const bend=Math.abs(Math.sin(line.at(distance+15).angle-b.angle));
+      const target=(b.motion.limit+KartMotion.coinBonus(b.coins))*(1-.38*bend);
       const gas=!b.hit&&(b.motion.velocity>>16)<target;
-      const {dy}=KartMotion.step(b.motion,{a:gas},t.tile(b.x,b.y),b.coins,b.dash?"dash":b.boost||b.star);
-      b.d+=Math.abs(dy)*(b.shrink ? .55 : 1);
-      Object.assign(b,t.at(b.d,3*Math.sin(b.d*.028+b.id*2)));
-      if(!b.ghost&&!r.ghost&&!r.air&&close(b,r,2.8)){
+      const tile=t.tile(b.x,b.y);
+      if(!b.air){
+        if(tile===0x16)b.boost=b.dash=KART_ROM.timers.pad;
+        if(tile===0x10||tile===0x12)KartMotion.launch(b,tile,t.raw.theme);
+      }
+      const {dy}=KartMotion.step(b.motion,{a:gas},tile,b.coins,b.dash?"dash":b.boost||b.star,0,b.air,b.shrink);
+      const lap=Math.floor(b.d/t.length);
+      b.d+=Math.abs(dy)*t.length/line.length;
+      const nextLap=Math.floor(b.d/t.length);
+      if(nextLap>lap&&nextLap>0&&nextLap<3){
+        const rank=pack.filter(o=>o.d>b.d).length;
+        b.line=t.raw.plan[5*rank+nextLap];
+      }
+      const route=t.lines[b.line];
+      const pos=route.at(b.d*route.length/t.length);
+      // Ease the starting grid and line changes into the new guide.
+      const step=Math.hypot(pos.x-b.x,pos.y-b.y);
+      const fraction=step?Math.min(1,(Math.abs(dy)+.18)/step):1;
+      b.x+=(pos.x-b.x)*fraction;b.y+=(pos.y-b.y)*fraction;
+      b.angle=pos.angle;
+      if(!b.ghost&&!r.ghost&&!r.air&&!b.air&&close(b,r,2.8)){
         if(r.star)hit(b);
         else if(b.star)hit(r);
         else if(!r.bump){

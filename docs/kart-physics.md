@@ -33,7 +33,14 @@ attributes. Only the texture importer writes PNGs.
 | 0x258000 | Map directory with relative offsets to each course |
 | Map +64 and +136 | Tile map and tile attributes, one surface per 8×8 pixels |
 | Map +140 through +152 | Object, coin, item box and starting grid lists |
-| Map +204 | Gates and CPU lines. The first line stays on one branch through forks |
+| Map +204 | Gates and three CPU lines per course |
+| 0x32ad0, 0x32c44, 0x3dca4, 0xe7fec | Course, rank and lap route plans |
+| 0x3c0e8 | Starting coins by grid position |
+| 0x39904, 0x39aa4, 0x3a1f2, 0x3a27e, 0x3a58c | Hop, ramp launch and gravity |
+| 0x3a2cc, 0x3886e, 0xec38f | Boost pads and Lightning speed limits |
+| 0x43de8, 0x44248, 0x43e48, 0x43ec0, 0x43f58, 0xed0a8 | CPU item selection and nine item tables |
+| 0x44384, 0x440c4, 0xeda04, 0xecdf0 | Item roulette timing |
+| 0x59938–0x59dea | Lakeside Park boulder drops and rebounds |
 | 0xebf58, 0xebf78, 0xec078, 0xec0d8, 0xec7c0 | Driver speed, throttle bands, surface limits, steering and class adjustments |
 | 0xebea8 through 0xebf48 | Brake, combined input, coasting and excess speed deceleration |
 | 0xebe28, 0xec1d8, 0xec71c, 0xe645c | Skid response, steering drag, low-speed yaw and signed sine table |
@@ -58,12 +65,18 @@ Each of the eight drivers uses its own handling row. My Racer uses
 Mario’s row for every player appearance. It has no separate cartridge
 entry. All nine selections share the item and course logic.
 
-The item draw uses a race-local 32-bit seed, the cartridge multiplier
+The player item draw uses a race-local 32-bit seed, the cartridge multiplier
 and increment, and a 15-bit result modulo the total weight. First place
-uses an extra draw. Other drivers use the difference in guide gate
+uses an extra draw. Lower positions use the difference in guide gate
 indices across laps. The capacity check counts held and deployed shells
 and bananas. A fixed seed can be passed as the fifth argument to
 `Kart.start` for repeatable tests.
+
+CPU drivers select a racing line at the start and reassess it at lap
+boundaries using their position. They use terrain, coins, boosts and
+ramps. Their item draws use course, engine class, racing line, driver
+and position. The CPU waits 31 frames for an item. The player can stop
+the roulette after three icon changes.
 
 The importer resolves each of the 389 placed objects through the US
 course dispatch table. Tests check coordinates, gate, packed actor code
@@ -75,10 +88,10 @@ and still use their terrain data.
 ### Remaining differences
 
 The browser uses its own guide for gate crossings and CPU navigation.
-Jump duration, skid activation, impact response, recovery, item release,
+CPU cornering speed, item tactics, skid activation, impact response, recovery, item release,
 projectile targeting and the timing of random calls still differ from
 the cartridge. Several actors use static contact behavior, including
-desert plants and the Lakeside Park boulders. Special Thwomp variants
+desert plants. Special Thwomp variants
 share the standard vertical cycle. Floating Boos use deterministic
 starting phases. Collision height and width are simplified. The test
 suite checks selected motion and timer values and complete races. It

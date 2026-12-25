@@ -31,11 +31,18 @@ for(const sign of map.signs){
 assert(!World.blockAt("RealmHub",Kart.gate.x,Kart.gate.y-1).collision);
 assert(World.blockAt("RealmHub",Kart.gate.x,Kart.gate.y).collision);
 function drive(r){
+  let best=r.d,lastProgress=0;
   for(let frame=0;frame<16000&&!r.done;frame++){
-    const target=r.track.at(r.d+Math.max(8,r.speed*.36));
+    if(r.d>best+20){best=r.d;lastProgress=frame;}
+    // If the test driver circles or keeps falling, approach more slowly.
+    if(frame-lastProgress>850){
+      Kart.tick(r,{reset:true});lastProgress=frame;continue;
+    }
+    const stuck=frame-lastProgress>420;
+    const target=r.track.at(r.d+(stuck?7:Math.max(8,r.speed*.36)));
     const a=Math.atan2(target.y-r.y,target.x-r.x)-r.angle;
     const error=Math.atan2(Math.sin(a),Math.cos(a))-r.motion.steer*.000082;
-    const slow=Math.abs(error)>.36&&r.speed>25;
+    const slow=stuck?r.speed>(Math.abs(error)>.55?7:22):Math.abs(error)>.36&&r.speed>25;
     Kart.tick(r,{use:!r.trial&&frame%30===1,a:!slow,brake:slow,left:error<-.055,right:error>.055});
   }
 }
@@ -74,6 +81,7 @@ for(const id of [0,1,2,3,4,5,7,10,11,12]){
 const gp=Kart.start(peach,8,false);
 gp.boxes[0].x=gp.x;gp.boxes[0].y=gp.y;
 Kart.tick(gp,{});
+assert(gp.wait&&gp.item===null);advance(gp,156);
 assert.notEqual(gp.item,null);
 const hazard=gp.hazards[0];
 hazard.x=gp.x;hazard.y=gp.y;
@@ -175,7 +183,7 @@ for(const [i,[,id]] of Kart.routes.entries()){
 }
 console.log(count+" course objects and 40 item budgets match AMKE.");
 const trial=id=>Kart.start(Kart.routes.findIndex(t=>+t[1]===id),driver,true);
-const advance=(r,n)=>{for(let j=0;j<n;j++)Kart.tick(r,{});};
+function advance(r,n){for(let j=0;j<n;j++)Kart.tick(r,{});}
 const castle=trial(27),lava=castle.hazards.find(h=>h.code===0x820000);
 const crusher=castle.hazards.find(h=>h.code===0x810000);
 advance(castle,33);
@@ -211,6 +219,7 @@ for(const seed of [0,1,23,0xffffffff]){
   r.bots=[];
   r.boxes=[{x:r.x,y:r.y,kind:1,cool:0}];
   Kart.tick(r,{});
+  advance(r,156);
   let state=BigInt(seed);
   function next(){
     state=(state*BigInt(read32(0x43858))+BigInt(read32(0x4385c)))&0xffffffffn;
@@ -230,10 +239,80 @@ full.bots=[];
 full.boxes=[{x:full.x,y:full.y,kind:1,cool:0}];
 full.shots=Array.from({length:full.track.raw.capacity},()=>({kind:5,x:0,y:0,life:90}));
 Kart.tick(full,{});
+advance(full,40);Kart.tick(full,{use:true});
 assert.equal(full.item,7);
 const later=trial(42);
 advance(later,37);
 assert(later.hazards.find(h=>h.code===0x820005).hidden);
+
+// CPU route coordinates, grid plan and item pools from the US cartridge.
+for(const [i,[,id]] of Kart.routes.entries()){
+  const map=0x258000+read32(0x258000+4*Number(id));
+  const menu=Number(id)+(Number(id)<20?32:-20);
+  const plan=ptr(ptr(0xe7fec+menu*4)+28);
+  const raw=KART_ROM.tracks[id];
+  assert.deepEqual(raw.plan,[...rom.subarray(plan,plan+40)]);
+  const header=map+read32(map+204),n=rom[header];
+  for(let lane=0;lane<3;lane++){
+    for(let j=0;j<n;j++){
+      const at=header+4+12*n+(lane*n+j)*8;
+      assert.deepEqual(raw.lines[lane][(j+1)%n],
+        [rom[at+1]*2+1,rom[at+3]*2+1,rom[at+5]]);
+    }
+  }
+  for(const [slot,bot] of Kart.start(i,driver,false).bots.entries()){
+    assert.equal(bot.line,rom[plan+slot*5]);
+    assert.equal(bot.coins,2+(slot>>1));
+  }
+}
+for(let bank=0;bank<9;bank++){
+  for(let i=0;i<64;i++){
+    const code=read32(0xed0a8+bank*256+i*4);
+    assert.equal(KART_ROM.cpuItems[bank][i],code?code-4096:null);
+  }
+}
+const spinRace=Kart.start(peach,driver,false);
+spinRace.boxes=[{x:spinRace.x,y:spinRace.y,kind:1}];
+advance(spinRace,20);
+assert.equal(spinRace.spin,2);
+Kart.tick(spinRace,{use:true});
+assert.equal(spinRace.spin,0);
+assert.notEqual(spinRace.item,null);
+const cpuRace=Kart.start(peach,8,false,0);
+const leader=cpuRace.bots[0];
+cpuRace.boxes=[{x:leader.x,y:leader.y,kind:1}];
+advance(cpuRace,31);
+assert.equal(leader.wait,1);
+const position=[cpuRace,...cpuRace.bots].filter(b=>b.d>leader.d).length;
+Kart.tick(cpuRace,{});
+assert.equal(leader.wait,0);
+const code=read32(0xed7a8+4*position);
+assert.equal(leader.item,code?code-4096:null);
+for(let cc=0;cc<3;cc++){
+  const motion=KartMotion.setup(driver,cc);
+  assert.equal(motion.reduced,rom[0xec38f+328*cc]*16);
+  motion.velocity=motion.reduced*65536;
+  KartMotion.step(motion,{a:true},64,0,false,0,false,true);
+  assert(motion.velocity<=motion.reduced*65536);
+  const kart={motion,air:0};
+  motion.velocity=1500*65536;
+  KartMotion.launch(kart,0x10,4);
+  assert.equal(kart.vz,Math.trunc(1500*rom.readInt32LE(0xe645c+56*4)/32768));
+  assert.equal(motion.velocity>>16,Math.trunc(1500*rom.readInt32LE(0xe645c+200*4)/32768));
+  const vz=kart.vz;
+  KartMotion.fall(kart);
+  assert.equal(kart.air,640+vz-26);
+  KartMotion.launch(kart,0x10,12);
+  assert.equal(motion.velocity>>16,Math.trunc(928*rom.readInt32LE(0xe645c+200*4)/32768));
+}
+const park=trial(43),rock=park.hazards.find(h=>h.type==="boulder"&&h.variant===0);
+advance(park,112);
+assert(rock.hidden);
+advance(park,1);
+assert.equal(rock.height,48-3072/65536);
+advance(park,60);
+assert(rock.x>rock.ox&&rock.y>rock.oy&&rock.height>0);
+console.log("CPU lines, item tables, roulette, launch vectors and falling boulders passed.");
 
 // Optional longer pass. Replay the same item draws on every run.
 if(process.argv.includes("--gp")){

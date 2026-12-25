@@ -71,7 +71,27 @@ def track(index):
         table = word(case+4) - 0x8000000
         codes = {kind:word(table+kind*4) for kind,*_ in objects(140)}
         capacity = rom[word(0x44194 + 4*(index-24)) - 0x8000000]
-    return dict(codes=codes,capacity=capacity,terrain=base64.b64encode(runs).decode(), objects=objects(140),
+    # 32ad0, 32c44, 3dca4. 3 lines per map and 5 lap slots per rank.
+    menu = index-20 if index >= 24 else index+32
+    info = word(0xe7fec+4*menu)-0x8000000
+    assert word(info) == index
+    plan = read(word(info+28)-0x8000000,40,"B")
+    base = section(204)
+    count = rom[base]
+    start = base + read(base+3,1,"H")[0]
+    lines = []
+    for line in range(3):
+        coords = []
+        for j in range(count):
+            offset = start+8*(count*line+j)
+            x,y = struct.unpack_from("<HH",rom,offset)
+            coords.append([2*x+1,2*y+1,rom[offset+4]])
+        lines.append(coords[-1:]+coords[:-1])
+    # 43de8: distinct dispatch tables for engine class and course.
+    pools = {0x8043f1c:6, 0x8043fb4:3}
+    banks = [pools.get(word(addr+4*(index-24)),0) if index>=24 else 0
+             for addr in (0x43e48,0x43ec0,0x43f58)]
+    return dict(theme=word(info+16),plan=plan,lines=lines,banks=banks,codes=codes,capacity=capacity,terrain=base64.b64encode(runs).decode(), objects=objects(140),
                 coins=objects(144), boxes=objects(148),
                 grid=[list(rom[j:j+4]) for j in range(section(152),section(152)+44,4)])
 
@@ -96,8 +116,15 @@ for variant in range(13):
         lava.append([rom[pc],rom[pc if pc == 0x55dfc else pc+4]])
 
 data = dict(
-    timers=dict(boo=rom[0x486b8]*2, star=rom[0x4860c], mushroom=rom[0x3aabe], skid=rom[0x397ca]),
+    spin=read(0xeda04,27,"I"), icons=roulette(0xecdf0),
+    cpuItems=[[n-4096 if n else None for n in read(0xed0a8+256*i,64,"I")] for i in range(9)],
+    reduced=[rom[0xec38f+328*i]*16 for i in range(3)],
+    jump=dict(hop=rom[0x39afe],gravity=rom[0x3a592],angles=[rom[0x3a1f2]*16,rom[0x3a27e]*16]),
+    timers=dict(pad=rom[0x3a2cc],cpu=rom[0x443c8],boo=rom[0x486b8]*2, star=rom[0x4860c], mushroom=rom[0x3aabe], skid=rom[0x397ca]),
     rng=[word(0x43858),word(0x4385c)], lava=lava,
+    boulder=dict(wait=[rom[i] for i in (0x599e4,0x599b4,0x599c8,0x599d6)],
+                 rest=rom[0x599de],impact=rom[0x59b98],
+                 fall=-read(0x59b8c,1,"i")[0],gravity=-read(0x59dc4,1,"i")[0]),
     bombWait=[rom[i] for i in (0x56438,0x5642c,0x56430,0x56434)],
     sparkWait=[rom[word(0x57b78+4*i)-0x8000000+4] for i in range(6)],
     thwomp=[rom[0x54094],rom[0x53f78],rom[0x53f7c],rom[0x53f80]],

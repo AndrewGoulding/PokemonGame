@@ -5,7 +5,7 @@ window.KartMotion=(()=>{
   function setup(driver,engine=1){
     const spec=rom.drivers[driver===8?0:driver];
     // 3c1d0–3c2ea. Class 2 scales the acceleration curve by 3/2.
-    return {spec,limit:spec.limit+rom.engine[engine],
+    return {spec,reduced:rom.reduced[engine],limit:spec.limit+rom.engine[engine],
       gas:spec.gas.map(n=>n*(engine===2?24:16)),
       surface:spec.surface.map(n=>16*n+rom.engine[engine]),
       velocity:0,accel:0,steer:0,heading:0,slip:0,skid:0};
@@ -29,7 +29,7 @@ window.KartMotion=(()=>{
       m.skid=Math.sign(m.skid)*Math.max(0,Math.abs(m.skid)-build-224);
     }
   }
-  function step(m,input,tile,coins,boost,grip=0,air=false){
+  function step(m,input,tile,coins,boost,grip=0,air=false,shrink=false){
     const {spec}=m,turn=+!!input.right-+!!input.left;
     let v=m.velocity>>16;
     const limit=m.limit+coinBonus(coins);
@@ -54,9 +54,9 @@ window.KartMotion=(()=>{
     }else if(input.brake)m.accel=(input.a?rom.both:rom.brake)[band]*Q+lower;
     else if(!input.a)m.accel=spec.coast[band]*Q+lower;
     else if(!air&&cap>=0&&v>cap)m.accel=rom.brake[band]*Q+lower;
-    else if(m.velocity>=limit*Q){
+    else if(m.velocity>=limit*Q||(shrink&&v>=m.reduced)){
       // 3db4c, eight bands above the coin-adjusted limit.
-      m.accel=rom.excess[Math.min(511,(m.velocity-limit*Q)>>16)>>6]*Q+lower;
+      m.accel=rom.excess[(Math.min(511,(m.velocity-limit*Q)>>16)>>6)&7]*Q+lower;
     }else{
       // 38640–38704
       const drag=rom.drag[Math.max(0,Math.min(7,(v-768)>>5))];
@@ -74,5 +74,28 @@ window.KartMotion=(()=>{
     return {dx:Math.trunc(v*rom.sine[a&1023]/32768)/1024,
       dy:Math.trunc(-v*rom.sine[(256-a)&1023]/32768)/1024};
   }
-  return {setup,step,slide,hz,coinBonus};
+  // 39aa4 (hop), 39904 (resolve the launch vector), 3a58c (gravity).
+  // Height and vertical speed are in 1/256 pixel units.
+  function launch(k,tile,theme){
+    const m=k.motion,{hop,angles}=rom.jump;
+    let v=m.velocity>>16;
+    if(tile===0x12&&v<384)return;
+    if(tile===0x10||tile===0x12){
+      if(tile===0x10)v=Math.min(theme===12?928:2016,Math.max(736,v));
+      const a=angles[(tile-16)/2]>>6;
+      k.vz=Math.trunc(v*rom.sine[a]/32768);
+      m.velocity=(Math.trunc(v*rom.sine[256-a]/32768)<<16)|(m.velocity&65535);
+      k.air=tile===0x10?640:1;
+    }else{
+      k.vz=hop;
+      k.air=1;
+    }
+  }
+  function fall(k){
+    if(!k.air)return;
+    k.vz-=rom.jump.gravity;
+    k.air=Math.max(0,k.air+k.vz);
+    if(!k.air)k.vz=0;
+  }
+  return {setup,step,slide,hz,coinBonus,launch,fall};
 })();

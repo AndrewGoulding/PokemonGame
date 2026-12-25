@@ -127,10 +127,18 @@ window.KartScreen = (() => {
         rect(g,-12,-31,24,19,"#145238");rect(g,-9,-35,18,17,"#38a945");
         rect(g,-6,-32,8,5,"#94df4b");return;
       }
-      if(type==="thwomp"){
+      if(type==="thwomp"||type==="boulder"){
         rect(g,-10,-3,20,3,"#281c3444");
       }
       g.translate(0,-Math.round(b.height));
+      if(type==="boulder"){
+        const hot=b.stage==="impact";
+        rect(g,-7,-17,14,17,ink);rect(g,-10,-14,20,11,ink);
+        rect(g,-6,-15,12,14,"#8d3c29");rect(g,-8,-12,16,8,"#cb5532");
+        rect(g,-5,-14,7,3,"#ffb14c");rect(g,1,-9,6,5,"#6c322f");
+        if(hot)for(const x of [-14,9])rect(g,x,-5,5,4,"#ffcb58");
+        return;
+      }
       if(type==="bomb"){
         if(b.blast){
           rect(g,-15,-17,30,12,"#ff5628");rect(g,-7,-25,14,25,"#ffb328");
@@ -222,7 +230,9 @@ window.KartScreen = (() => {
         if(wrap(b.d-r.d+8,t.length)>97)continue;
         project(b,()=>{
           effects(b);
-          kart(g,b.id,Math.sign(Math.cos(b.d*.028+b.id*2))*.5,b.boost,frame,Math.cos(b.angle-yaw)<0);
+          const route=t.lines[b.line],ahead=route.at(b.d*route.length/t.length+10);
+          const turn=Math.sin(ahead.angle-b.angle);
+          kart(g,b.id,Math.abs(turn)>.08?Math.sign(turn)*.5:0,b.boost,frame,Math.cos(b.angle-yaw)<0);
         });
       }
       if(wrap(8-r.d,t.length)<98){
@@ -245,7 +255,7 @@ window.KartScreen = (() => {
         if(k.shrink)g.scale(.6,.6);
         if(k.star&&r.frames%6<3)rect(g,-22,-5,44,6,"#ffed3b");
         if(k.hit)g.rotate(.24*Math.sin(k.hit*.55));
-        if(k.air)g.translate(0,-Math.min(22,k.air*2));
+        if(k.air)g.translate(0,-Math.min(42,k.air/128));
       }
       g.save();g.translate(120,145);effects(r);kart(g,r.driver,(+!!keys.right-+!!keys.left),r.boost,frame);g.restore();
       mini();
@@ -255,7 +265,7 @@ window.KartScreen = (() => {
       rect(g,4,167,232,21,"#191831e8");
       text(g,Math.round(r.speed*2.7)+" km/h",10,181);
       rect(g,67,175,34,5,"#565772");rect(g,67,175,Math.floor(34*r.charge),5,r.charge>=.75?"#ffca32":"#56dffa");
-      const label=r.item!==null?"↑ "+Kart.names[r.item].replace(/^3 /,"")+(r.uses>1?" ×"+r.uses:""):
+      const label=r.wait?Kart.names[KART_ROM.icons[r.spin%KART_ROM.icons.length]]:r.item!==null?"↑ "+Kart.names[r.item].replace(/^3 /,"")+(r.uses>1?" ×"+r.uses:""):
         r.star?"STAR":r.boost?"BOOST!":r.hit?"HIT!":r.speed<2?"A: GAS":"B: HOP";
       text(g,label,230,181,10,"right",r.item!==null||r.boost?"#ffe653":white);
       if(!r.trial)text(g,"● "+r.coins,10,37,11,"left","#ffe653");
@@ -347,7 +357,7 @@ window.KartScreen = (() => {
       const choice=await choose(trial?"Time Trial":"Grand Prix",0,0,["Race","How to drive","Leave"]);
       if(choice===1)return say(["Hold A to accelerate. Steer left and right. Down brakes. Select or R recovers.",
         "Hold B while steering. When the meter turns gold, release B for a boost.",
-        "Press Up to use your item. Trials start with three mushrooms. Coins raise top speed.",
+        "Press Up to stop the roulette, then Up again to use the item. Trials start with three mushrooms. Coins raise top speed.",
         "Three laps per race. The top four earn 9, 6, 3 or 1 points. START pauses, then B quits."]);
       if(choice!==0)return;
     }
