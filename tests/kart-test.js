@@ -6,9 +6,19 @@ assert.equal(Kart.routes.length,40);
 assert.equal(Kart.drivers.length,9);
 assert.deepEqual(Kart.cups.slice(0,10).flatMap(c=>c.indices).sort((a,b)=>a-b),Kart.routes.map((_,i)=>i));
 assert.deepEqual(Kart.cups.at(-1).indices,[0,1,2,3]);
+// Offline canvases must get the same pixels as the regular PNGs.
+function checkImage(name){
+  const path="assets/kart/"+name,fs=require("node:fs");
+  const png=fs.readFileSync(path);
+  const document={currentScript:{}};
+  require("node:vm").runInNewContext(fs.readFileSync(path+".js","utf8"),{document});
+  assert(document.currentScript.image==="data:image/png;base64,"+png.toString("base64"),name);
+  return png;
+}
+checkImage("drivers.png");
 for(const [i,[,id]] of Kart.routes.entries()){
   const {size}=Kart.start(i,0,true).track;
-  const png=require("node:fs").readFileSync("assets/kart/track_"+id+"_"+size+"x"+size+".png");
+  const png=checkImage("track_"+id+"_"+size+"x"+size+".png");
   assert.equal(png.readUInt32BE(16),size);
   assert.equal(png.readUInt32BE(20),size);
 }

@@ -22,10 +22,29 @@ window.KartScreen = (() => {
     rect(g,-15,3,30,7,"#12494b");rect(g,-14,4,28,4,"#35d65f");rect(g,-11,4,5,4,"#d0ff67");
     g.restore();
   }
-  async function texture({id,size}) {
+  // Both the menu surface and the perspective renderer read pixels back.
+  // Local files and cross-origin images cannot safely be drawn into either.
+  async function kartImage(name){
+    const path="assets/kart/"+name, url=new URL(path,document.baseURI);
     const img=new Image();
-    img.src="assets/kart/track_"+id+"_"+size+"x"+size+".png";
+    if(url.protocol==="file:"||url.origin!==location.origin){
+      img.src=await new Promise((resolve,reject)=>{
+        const script=document.createElement("script");
+        script.src=new URL(path+".js",location.href).href;
+        script.onload=()=>{
+          script.remove();
+          if(script.image)resolve(script.image);
+          else reject(Error("Invalid kart image: "+name));
+        };
+        script.onerror=()=>{script.remove();reject(Error("Missing kart image: "+name));};
+        document.head.append(script);
+      });
+    }else img.src=url.href;
     await img.decode();
+    return img;
+  }
+  async function texture({id,size}) {
+    const img=await kartImage("track_"+id+"_"+size+"x"+size+".png");
     const layer=document.createElement("canvas");
     layer.width=layer.height=size;
     const g=layer.getContext("2d");
@@ -52,9 +71,7 @@ window.KartScreen = (() => {
   }
   const ink="#201c3a", white="#fff9dd";
   async function garage(player){
-    const sheet=new Image();
-    sheet.src="assets/kart/drivers.png";
-    await Promise.all([sheet.decode(), RacePortraits.ready]);
+    const [sheet]=await Promise.all([kartImage("drivers.png"),RacePortraits.ready]);
     const rider=RacePortraits.rider(player);
     function kart(g,id,lean,boost,frame,front=false){
       g.save();
@@ -235,8 +252,8 @@ window.KartScreen = (() => {
       }
     };
   }
-  async function race(canvas,r,sfx,kart){
-    const draw=renderer(canvas,r,await texture(r.track),kart);
+  async function race(canvas,r,sfx,kart,textures){
+    const draw=renderer(canvas,r,textures,kart);
     const keys={},bind={arrowleft:"left",arrowright:"right",arrowup:"use",arrowdown:"brake",z:"a",x:"b",
       r:"reset",select:"reset",backspace:"reset",a:"left",d:"right",w:"use",s:"brake",start:"pause",enter:"pause",m:"pause",escape:"pause"};
     let paused=false,quit=false,count=3;
@@ -339,10 +356,16 @@ window.KartScreen = (() => {
     if(pick<0)return;
     const engine=trial?1:await choose("Engine class",0,0,["50cc","100cc","150cc"]);
     if(engine<0)return;
-    const {kart,preview}=await garage(player);
+    let garageArt;
+    try{garageArt=await garage(player);}
+    catch(error){
+      console.error(error);
+      return say("Could not load the driver artwork. Check the kart files and try again.");
+    }
+    const {kart,preview}=garageArt;
     const roster=[8,0,1,2,3,4,5,6,7];
     const row=await choose("Choose your driver",0,0,roster.map(id=>drivers[id][0]),{
-      shown:6,under:(surface,i)=>preview(surface,roster[i])
+      shown:6,horizontal:true,under:(surface,i)=>preview(surface,roster[i])
     });
     if(row<0)return;
     const driver=roster[row];
@@ -351,7 +374,13 @@ window.KartScreen = (() => {
     for(const i of trial?[indices[pick]]:indices){
       Screen.say("");Screen.clearMenu();
       const r=Kart.start(i,driver,trial,engine);
-      if(!await race(canvas,r,sfx,kart))return;
+      let textures;
+      try{textures=await texture(r.track);}
+      catch(error){
+        console.error(error);
+        return say("Could not load "+r.track.name+". Check the kart files and try again.");
+      }
+      if(!await race(canvas,r,sfx,kart,textures))return;
       if(trial){
         const won=!best(i)||r.clock<best(i);
         if(won)flags["kartTime"+i]=r.clock;

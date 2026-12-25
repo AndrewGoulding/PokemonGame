@@ -1,4 +1,5 @@
 """Run from the project root with the supplied US Super Circuit zip. Needs Pillow and NumPy."""
+import base64
 import struct
 import json
 from pathlib import Path
@@ -10,6 +11,16 @@ with ZipFile("Mario Kart_ Super Circuit.zip") as archive:
     rom = archive.read(next(n for n in archive.namelist() if n.endswith(".gba")))
 assert rom[172:176] == b"AMKE" and len(rom) == 4194304
 out = Path("assets/kart")
+
+
+# file:// PNGs can taint a canvas. Keep individually loadable data URLs
+# for the garage and the active track alongside the HTTP assets.
+def save_image(image, name):
+    path = out / name
+    image.save(path)
+    encoded = base64.b64encode(path.read_bytes()).decode('ascii')
+    path.with_suffix('.png.js').write_text(
+        'document.currentScript.image = "data:image/png;base64,' + encoded + '";\n')
 
 
 def word(p):
@@ -60,7 +71,7 @@ for row in range(8):
         img = Image.fromarray(colors[pixels])
         img.putalpha(Image.fromarray((pixels != 0).astype("uint8") * 255))
         sheet.paste(img, (col * 64, row * 64))
-sheet.save(out / "drivers.png")
+save_image(sheet, "drivers.png")
 
 # The four arenas in each set and the demo oval have no Grand Prix slot.
 table = 0x258000
@@ -75,7 +86,7 @@ for i in [*range(20), *range(24, 44)]:
     pixels = tiles[grid].transpose(0, 2, 1, 3).reshape(side * 8, side * 8)
     image = Image.fromarray(pixels % 64, "P")
     image.putpalette(palette(p + word(p + 132), 64).tobytes())
-    image.save(out / f"track_{i:02}_1024x1024.png" if side == 128 else out / f"track_{i:02}_2048x2048.png")
+    save_image(image, f"track_{i:02}_{image.width}x{image.height}.png")
     # Each gate has three CPU lines. Follow one continuous line so forks do not cut through gaps.
     base = p + word(p + 204)
     n = rom[base]
