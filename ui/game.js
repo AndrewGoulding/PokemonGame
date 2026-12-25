@@ -6891,24 +6891,24 @@
   // game's clock: Player.gameTime), with stronger teams: HeartGold and
   // SoulSilver's rematch teams where they have them (TRAINER_LEADER_*_2:
   // Brock, Misty, Lt. Surge, Erika, Sabrina, Blaine) and Koga's from HGSS's
-  // Elite Four rematch (Giovanni's Gym has none). Each one's ace Terastallizes
-  // as in your first battle, and Koga's Beedrill, Sabrina's Alakazam and
-  // Blaine's Charizard Mega Evolve again. Lose, and they'll take you on again today.
+  // Elite Four rematch (Giovanni's Gym has none). All seven rematch aces
+  // Mega Evolve and Terastallize. Lose, and they'll take you on again today.
   const KANTO_REMATCH = {
     PewterCity_Gym_EventScript_Brock: { id: "TRAINER_LEADER_BROCK", tm: "gotTM39", name: "Brock", pic: "leader_brock",
-      team: () => leaderTeam("HGSS_TRAINER_LEADER_BROCK_BROCK_2", "Onix", { teraType: "Dragon" }),
+      team: () => leaderTeam("HGSS_TRAINER_LEADER_BROCK_BROCK_2", "Aerodactyl", { item: "aerodactylite", teraType: "Dragon", level: 61 },
+        [["Rampardos", "Aerodactyl"]]),
       intro: ["Brock: You're the Champion now?", "My rock-hard will is stronger than\never. Let's see if you can crack it!"],
       defeat: ["Brock: Your strength is solid as a\nrock. Come back anytime!"] },
     CeruleanCity_Gym_EventScript_Misty: { id: "TRAINER_LEADER_MISTY", tm: "gotTM03", name: "Misty", pic: "leader_misty",
-      team: () => leaderTeam("HGSS_TRAINER_LEADER_MISTY_MISTY_2", "Starmie", { teraType: "Psychic" }),
+      team: () => leaderTeam("HGSS_TRAINER_LEADER_MISTY_MISTY_2", "Starmie", { item: "starminite", teraType: "Psychic" }),
       intro: ["Misty: The Champion, back at my Gym!", "My water Pokémon have gotten tougher.\nReady to get soaked?"],
       defeat: ["Misty: Wow… You're still way too\nstrong. Come by again tomorrow!"] },
     VermilionCity_Gym_EventScript_LtSurge: { id: "TRAINER_LEADER_LT_SURGE", tm: "gotTM34", name: "Lt. Surge", pic: "leader_lt_surge",
-      team: () => leaderTeam("HGSS_TRAINER_LEADER_LT_SURGE_LT__SURGE_2", "Raichu", { teraType: "Water" }),
+      team: () => leaderTeam("HGSS_TRAINER_LEADER_LT_SURGE_LT__SURGE_2", "Raichu", { item: "raichunite-x", teraType: "Water" }),
       intro: ["Lt. Surge: Hey, kid! The Champion!", "My electric soldiers have been drilling\nday and night! Let's battle!"],
       defeat: ["Lt. Surge: Whoa! You're the real deal,\nkid! Come back for another round!"] },
     CeladonCity_Gym_EventScript_Erika: { id: "TRAINER_LEADER_ERIKA", tm: "gotTM19", name: "Erika", pic: "leader_erika",
-      team: () => leaderTeam("HGSS_TRAINER_LEADER_ERIKA_ERIKA_2", "Tangrowth", { teraType: "Poison" }),
+      team: () => leaderTeam("HGSS_TRAINER_LEADER_ERIKA_ERIKA_2", "Victreebel", { item: "victreebelite", teraType: "Poison", level: 60 }),
       intro: ["Erika: Oh, the Champion… How lovely.", "My Pokémon have grown, as flowers do.\nShall we battle?"],
       defeat: ["Erika: Such splendid strength…\nPlease, visit again."] },
     FuchsiaCity_Gym_EventScript_Koga: { id: "TRAINER_LEADER_KOGA", tm: "gotTM06FromKoga", name: "Koga", pic: "leader_koga",

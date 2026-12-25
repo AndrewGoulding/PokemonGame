@@ -26,7 +26,7 @@ function check(team, ace, stone = "") {
   assert.deepEqual(team.filter(m => Battle.MEGA_MAP()[m.item]).map(m => m.item), stone ? [stone] : []);
   // Keep real species, items and AI matchups. Force quick knockouts to exercise each replacement.
   const battle = new Battle({ seed: 1, debug: true,
-    p1: { name: "Player", team: [{ species: "Mewtwo", level: 100, moves: ["Swift"] }] },
+    p1: { name: "Player", team: [{ species: "Mewtwo", level: 100, moves: ["Swift", "Splash"] }] },
     p2: { name: "Leader", tera: true, team: team.map(m => ({ ...Party.toBattleSet(m), hp: 1, moves: ["Splash"] })) }
   });
   battle.start();
@@ -37,16 +37,22 @@ function check(team, ace, stone = "") {
   }
   assert.equal(foe.active.species, ace);
   assert.equal(foe.pokemon.filter(m => !m.fainted).length, 1);
+  assert(battle.choose("p1", { type: "move", move: 1 }).ok);
+  assert(battle.choose("p2", OpponentAI.choose(battle, "p2", () => 0.1)).ok);
+  const form = { "raichunite-x": "Raichu-Mega-X", "charizardite-y": "Charizard-Mega-Y" }[stone];
+  assert.equal(foe.active.species, stone ? form || ace + "-Mega" : ace);
 }
 (async () => {
   const cases = [
-    ["brock", "Brock", "Onix"], ["misty", "Misty", "Starmie"],
-    ["ltSurge", "Lt. Surge", "Raichu"], ["erika", "Erika", "Vileplume", "", "Tangrowth"],
+    ["brock", "Brock", "Onix", "", "Aerodactyl", "aerodactylite"],
+    ["misty", "Misty", "Starmie", "", "Starmie", "starminite"],
+    ["ltSurge", "Lt. Surge", "Raichu", "", "Raichu", "raichunite-x"],
+    ["erika", "Erika", "Vileplume", "", "Victreebel", "victreebelite"],
     ["koga", "Koga", "Beedrill", "beedrillite"], ["sabrina", "Sabrina", "Alakazam", "alakazite"],
     ["blaine", "Blaine", "Charizard", "charizardite-y"], ["giovanniGym", "Giovanni", "Kangaskhan", "kangaskhanite"]
   ];
   assert.equal(rematches.length, 7);
-  for (const [scene, name, ace, stone, second = ace] of cases) {
+  for (const [scene, name, ace, stone, second = ace, rematchStone = stone] of cases) {
     captured = null;
     await gyms[scene]({ trainer: { intro: [] } });
     check(captured, ace, stone);
@@ -55,7 +61,7 @@ function check(team, ace, stone = "") {
     env.player.flags = { gameClear: true, [leader.id]: true, [leader.tm]: true };
     captured = null;
     await gyms.leaderRematch(leader);
-    check(captured, second, stone);
+    check(captured, second, rematchStone);
   }
   console.log("Kanto Gym aces saved for last in 8 first battles and 7 rematches.");
 })().catch(err => { console.error(err); process.exitCode = 1; });

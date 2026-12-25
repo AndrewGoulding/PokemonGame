@@ -8,10 +8,10 @@ After becoming Champion and receiving a leader’s TM, you can win one rematch p
 
 | Leader | First battle | Rematch | Tera |
 |---|---|---|---|
-| Brock | Zubat 11, Geodude 12, Vulpix 13, Onix 14 | Golem 55, Relicanth 54, Omastar 56, Kabutops 55, Rampardos 57, Onix 61 | Onix • Dragon |
-| Misty | Psyduck 18, Togepi 19, Starmie 22 | Quagsire 56, Lapras 56, Lanturn 54, Floatzel 54, Milotic 60, Starmie 60 | Starmie • Psychic |
-| Lt. Surge | Voltorb 23, Pikachu 20, Raichu 26 | Manectric 52, Magnezone 52, Electrode 52, Pachirisu 58, Electivire 56, Raichu 60 | Raichu • Water |
-| Erika | Victreebel 32, Tangela 27, Vileplume 32 | Shiftry 54, Jumpluff 53, Victreebel 56, Bellossom 56, Roserade 55, Tangrowth 60 | Vileplume, then Tangrowth • Poison |
+| Brock | Zubat 11, Geodude 12, Vulpix 13, Onix 14 | Golem 55, Relicanth 54, Omastar 56, Onix 61, Kabutops 55, **Mega Aerodactyl 61** | Onix, then Aerodactyl • Dragon |
+| Misty | Psyduck 18, Togepi 19, Starmie 22 | Quagsire 56, Lapras 56, Lanturn 54, Floatzel 54, Milotic 60, **Mega Starmie 60** | Starmie • Psychic |
+| Lt. Surge | Voltorb 23, Pikachu 20, Raichu 26 | Manectric 52, Magnezone 52, Electrode 52, Pachirisu 58, Electivire 56, **Mega Raichu X 60** | Raichu • Water |
+| Erika | Victreebel 32, Tangela 27, Vileplume 32 | Shiftry 54, Jumpluff 53, Bellossom 56, Tangrowth 60, Roserade 55, **Mega Victreebel 60** | Vileplume, then Victreebel • Poison |
 | Koga | Weezing 47, Muk 43, Arbok 40, **Mega Beedrill 44** | Venomoth 63, Toxicroak 60, Muk 62, Crobat 64, Swalot 62, **Mega Beedrill 62** | Beedrill • Ground |
 | Sabrina | Jynx 42, Mr. Mime 41, Venomoth 42, **Mega Alakazam 47** | Espeon 58, Mr. Mime 56, Jynx 54, Wobbuffet 53, Gallade 53, **Mega Alakazam 60** | Alakazam • Dark |
 | Blaine | Magmortar 43, Flareon 42, Rapidash 47, Arcanine 52, **Mega Charizard Y 48** | Torkoal 54, Camerupt 57, Rapidash 60, Magmortar 62, Flareon 59, **Mega Charizard Y 62** | Charizard • Fire |
