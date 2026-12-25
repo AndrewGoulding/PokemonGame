@@ -4357,7 +4357,7 @@
         if(player.location.map===Rescue.camp)items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Continue along the mountain trail."});
         if(player.location.map===Rescue.woods){
           items.splice(1,0,{key:"rescueLeave",label:"Leave",help:"End the current dungeon run."});
-          items.splice(2,0,{key:"rescueTactics",label:"Tactics",help:"Set teammate tactics and moves."});
+          items.splice(2,0,{key:"rescueTactics",label:"Tactics",help:"Set IQ skills, tactics and moves."});
           if(Rescue.rules(player.realms.rescue.run.zone))
             items.splice(2,0,{key:"rescueRules",label:"Rules",help:"Check this floor’s limits and recruitment rules."});
         }

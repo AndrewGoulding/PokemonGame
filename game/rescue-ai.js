@@ -19,7 +19,11 @@ window.RescueAI=(()=>{
   const terrain=(f,x,y)=>x<0||y<0||x>=f.width||y>=f.height?null:
     ["wall","floor","floor","water","magma","chasm"][f.tiles[y*f.width+x]];
   const typeOf=u=>movement.get(F.speciesName(u.name))??0;
-  const passes=(u,t)=>D.terrain[typeOf(u)].includes(t);
+  function passes(u,t){
+    if(!t||t==="magma"&&u.skills?.includes(20))return false;
+    if(u.skills?.includes(13)||u.skills?.includes(12)&&t!=="wall")return true;
+    return D.terrain[typeOf(u)].includes(t);
+  }
   const occupied=(list,p)=>list.find(v=>v.hp>0&&distance(v,p)===0);
   function sameRoom(f,u,v){
     const room=f.rooms[index(f,u)];
@@ -73,6 +77,7 @@ window.RescueAI=(()=>{
   }
   function steps(f,list,u){
     return dirs.map(([dx,dy])=>({x:u.x+dx,y:u.y+dy})).filter(p=>{
+      if(u.skills?.includes(13)&&(p.x<=0||p.y<=0||p.x>=f.width-1||p.y>=f.height-1))return false;
       if(list[0].contact===index(f,p)||!passes(u,terrain(f,p.x,p.y))||occupied(list,p)||list[0].destination===index(f,p))return false;
       if(u.side===1&&(index(f,p)===f.goal||["Berry","Money"].includes(f.objects?.[index(f,p)])))return false;
       return p.x===u.x||p.y===u.y||passes(u,terrain(f,u.x,p.y))&&passes(u,terrain(f,p.x,u.y));
@@ -103,9 +108,9 @@ window.RescueAI=(()=>{
       if(!geometry(f,list,u,v,m))continue;
       if(m.target===0x73&&m.aiTarget===0&&distance(u,v)>1)continue;
       if(m.group==="heal_or_recover"&&u.hp*2>u.max&&!u.fx.status)continue;
-      if(u.skills.includes(8)&&v.fx.status&&C.statusMove(name))continue;
-      if(u.skills.includes(6)&&C.effectiveness(m.type,v.types)<1)continue;
-      if(u.skills.includes(3)&&targets(f,list,u,v,m).some(t=>t!==u&&t.side===u.side))continue;
+      if(u.skills.includes(8)&&C.statusMove(name,v.fx))continue;
+      if(u.skills.includes(6)&&u.links?.some(g=>g.includes(name)&&g.some(n=>u.pp[n]<=1)))continue;
+      if(u.skills.includes(3)&&![1,6].includes(m.target&15)&&targets(f,list,u,v,m).some(t=>t!==u&&t.side===u.side))continue;
       if(random()*100>=m.aiChance)continue;
       possible.push([name,Math.max(1,m.weight)]);
     }
@@ -121,7 +126,18 @@ window.RescueAI=(()=>{
     if(u.fx.bound||u.fx.wrapped||u.fx.paused||u.fx.truant||(!fear&&u.fx.status!=="Confused"&&C.blocked(u,random)))return wait;
     const others=list.filter(v=>v!==u&&v.hp>0).sort((a,b)=>distance(u,a)-distance(u,b));
     const visible=others.filter(v=>sees(f,u,v));
-    const enemy=visible.find(v=>v.fx.decoy)||visible.find(v=>v.side!==u.side);
+    const foes=visible.filter(v=>v.side!==u.side);
+    // Stable sorting preserves nearest-first order for tied priorities.
+    if(u.skills.includes(9)){
+      const value=v=>RescueProgress.reward(F.speciesName(v.name),v.level);
+      foes.sort((a,b)=>value(b)-value(a));
+    }
+    if(u.skills.includes(10))foes.sort((a,b)=>a.hp-b.hp);
+    if(u.skills.includes(11)){
+      const advantage=v=>u.types.some(t=>C.effectiveness(t,v.types)>1);
+      foes.sort((a,b)=>advantage(b)-advantage(a));
+    }
+    const enemy=visible.find(v=>v.fx.decoy)||foes[0];
     const options=u.fx.rooted?[]:steps(f,list,u);
     const step=p=>p?{kind:"step",to:p}:wait;
     const toward=v=>step(options.filter(p=>cost(p,v)<cost(u,v)).sort((a,b)=>cost(a,v)-cost(b,v))[0]);
@@ -132,7 +148,7 @@ window.RescueAI=(()=>{
       if(u.fx.sleep&&!--u.fx.sleep)C.cure(u.fx);
       if(!confused&&enemy)return flee(enemy);
       if(confused){
-        const choices=[...options,...visible.filter(t=>distance(t,u)===1)];
+        const choices=[...options,...visible.filter(t=>distance(t,u)===1&&(!u.skills.includes(7)||u.side!==t.side))];
         const pick=choices[Math.floor(random()*choices.length)];
         return pick?.hp?{kind:"attack",target:pick,move:null}:step(pick);
       }
@@ -226,8 +242,8 @@ window.RescueAI=(()=>{
   }
   function scene(s,f,location,primary,pp,offset){
     const r=s.run,here=location?.map===Rescue.woods?location:pos(f,f.start);
-    const lead=F.leader(s),hero=C.unit(lead,F.level(s,lead),r.hp,r.fx,C.gear(s));
-    Object.assign(hero,{x:here.x,y:here.y,leader:true,side:0,skills:s.skills?.[lead]||[]});
+    const lead=F.leader(s),hero=C.unit(lead,F.level(s,lead),r.hp,r.fx,C.gear(s),s);
+    Object.assign(hero,{x:here.x,y:here.y,leader:true,side:0});
     hero.emptyPP=m=>M.emptyPP(s,lead,m);
     const list=[hero],saved=r.board;
     if(primary){
@@ -243,13 +259,13 @@ window.RescueAI=(()=>{
     for(const name of f.standalone?[]:F.party(s).slice(1)){
       const hp=r.recruitHP?.[name]??r.allyHP?.[name];
       if(hp===0)continue;
-      const ally=C.unit(name,F.level(s,name),hp,(r.allyFx??={})[name]??={});
+      const ally=C.unit(name,F.level(s,name),hp,(r.allyFx??={})[name]??={},0,s);
       const state=saved?.allies.find(v=>v.name===name);
       const old=state&&pos(f,state.k);
-      const spots=steps(f,list,{...hero,name});
+      const spots=steps(f,list,{...hero,name,skills:ally.skills});
       const spot=old&&!occupied(list,old)&&passes(ally,terrain(f,old.x,old.y))?old:spots.find(p=>!f.objects[index(f,p)]);
       if(!spot)continue;
-      Object.assign(ally,spot,{side:0,tactic:r.tactics?.[name]??0,skills:r.skills?.[name]||r.temporary?.skills?.[name]||s.skills?.[name]||[],disabled:r.disabled?.[name],
+      Object.assign(ally,spot,{side:0,tactic:r.tactics?.[name]??0,links:M.links(s,name),disabled:r.disabled?.[name],
         previous:state?.previous,door:state?.door,pp:Object.fromEntries(M.known(s,name).map(m=>[m,M.pp(s,name,m)]))});
       ally.emptyPP=m=>{M.emptyPP(s,name,m);ally.pp[m]=0;};
       list.push(ally);
@@ -361,7 +377,9 @@ window.RescueAI=(()=>{
     const {s,f,list}=ctx,action=decide(f,list,u,random);
     if(action.kind==="step"){
       if(u.primary)return;
-      u.previous=index(f,u);Object.assign(u,action.to);return;
+      u.previous=index(f,u);Object.assign(u,action.to);
+      if(u.skills.includes(13)&&f===Rescue.floor)Rescue.dig(s,index(f,u));
+      return;
     }
     if(action.kind!=="attack")return;
     const {move,target}=action;
@@ -425,6 +443,7 @@ window.RescueAI=(()=>{
       const swap=occupied(list,dest);
       if(swap&&swap!==hero)Object.assign(swap,{x:hero.x,y:hero.y,swapped:true});
       hero.x=dest.x;hero.y=dest.y;
+      if(hero.skills.includes(13)&&f===Rescue.floor)Rescue.dig(s,index(f,hero));
     },random);
   }
   function battle(s,enemy,chain,pp,exp,random=Math.random,ctx){

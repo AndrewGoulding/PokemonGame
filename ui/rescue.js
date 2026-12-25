@@ -420,10 +420,27 @@ window.RescueScreen=(()=>{
       await say(n+"'s links were updated.");
     }
     async function skills(n){
-      const iq=s.iq?.[n]||0;
-      const id=await pick(n+"   IQ "+iq+"   "+M.stars(iq)+" stars\nSkill preferences",RescueLearnsets.skills.map((_,i)=>i).slice(1),
-        id=>(s.skills?.[n]?.includes(id)?"On  ":"Off ")+RescueLearnsets.skills[id]);
-      if(id)M.toggle(s,n,id);
+      const Q=RescueIQ,iq=Q.points(s,n);
+      const id=await pick(n+"   IQ "+iq+"   "+M.stars(iq)+" stars",Q.ids,i=>{
+        const status=Q.unlocked(s,n,i)?(Q.has(s,n,i)?"On":"Off"):RescueIQData.skills[i].points;
+        return status+" "+RescueLearnsets.skills[i];
+      });
+      if(!id)return;
+      const skill=RescueIQData.skills[id],label=RescueLearnsets.skills[id];
+      await say(label+"\n"+skill.description);
+      if(!Q.unlocked(s,n,id))return say("Unlocks at "+skill.points+" IQ. "+(skill.points-iq)+" more needed.");
+      if(await confirm("Turn "+label+(Q.has(s,n,id)?" off?":" on?"))){
+        M.toggle(s,n,id);
+        if(r&&n===F.leader(s)&&[12,13,20].includes(id))Rescue.updateTerrain(s);
+      }
+    }
+    async function feed(n,id,area){
+      const result=RescueIQ.feed(s,n,id,area);
+      if(!result)return say("That Gummi cannot be used here.");
+      const messages=[n+" ate a "+C.items[id].name+"!\nIQ +"+result.gain+"   "+result.after+" IQ   "+M.stars(result.after)+" stars"];
+      if(result.boosted.length)messages.push(result.boosted.map(k=>({atk:"Atk",def:"Def",spAtk:"Sp. Atk",spDef:"Sp. Def"})[k]+" +1").join("  "));
+      for(const i of result.learned)messages.push(n+" learned "+RescueLearnsets.skills[i]+"!");
+      return say(messages);
     }
     async function tools(action){
       const n=await pick("Which team member?",F.party(s));
@@ -584,7 +601,8 @@ window.RescueScreen=(()=>{
         if(item){
           if(C.projectiles.includes(item)||item===72){
             if(!C.throwItem(s,item,opponent,offset?.dx??1,offset?.dy??0))await say("No clear shot.");
-          }else C.eat(s,item);
+          }else if(item>=86&&item<=102)await feed(leader,item);
+          else C.eat(s,item);
         }
         const skip=item||C.blocked({fx:r.fx})||!release&&moves[move]==="Wait";
         const chain=skip?null:release?[release]:moves[move]==="Regular attack"?[]:M.use(s,leader,attacks[move]);
@@ -647,13 +665,20 @@ window.RescueScreen=(()=>{
         const fits=F.fits(s,friend);
         const choices=active?["Stand By"]:fits?["Join Team"]:[];
         choices.push("Check","IQ skills");
+        const treats=C.foodIDs.filter(i=>i>=86&&i<=102&&s[C.key(i)]);
+        if(treats.length)choices.push("Give Gummi");
         if(active&&s.cleared.includes(17))choices.push(s.leader===friend?"Restore Leader":"Make Leader");
         choices.push(s.bowHolder===friend?"Take Item":"Give Item");
         if(F.canRelease(s,friend))choices.push("Say Farewell");
-        const action=choices[await choose(friend+": "+line(friend,active?"join_team_accept":fits?"friend_area_greeting":"join_team_party_full"),0,0,choices)];
+        const action=choices[await choose(friend+": "+line(friend,active?"join_team_accept":fits?"friend_area_greeting":"join_team_party_full"),0,0,choices,{shown:6})];
         switch(action){
           case "Stand By":F.standBy(s,friend);break;
           case "IQ skills":return skills(friend);
+          case "Give Gummi":{
+            const id=await pick("Give "+friend+" a Gummi?",treats,i=>C.items[i].name+" x"+s[C.key(i)]);
+            if(id)return feed(friend,id,a);
+            return;
+          }
           case "Join Team":
             F.join(s,friend);
             break;
@@ -662,7 +687,7 @@ window.RescueScreen=(()=>{
             break;
           case "Restore Leader":delete s.leader;break;
           case "Check":{
-            const profile=RescueProgress.stats(friend,F.level(s,friend));
+            const profile=RescueProgress.stats(friend,F.level(s,friend),s);
             return say([
               friend+" Lv. "+F.level(s,friend)+"   Size "+F.size(friend)+"/6\n"+profile.types.join(" / "),
               "Abilities\n"+profile.abilities.join(" / "),
@@ -670,7 +695,7 @@ window.RescueScreen=(()=>{
               RescueProgress.summary(s,friend),
               "HP "+profile.hp+"   Atk "+profile.atk+"   Def "+profile.def+"\nSp. Atk "+profile.spAtk+"   Sp. Def "+profile.spDef,
               M.known(s,friend).join(" / "),
-              line(friend,"summary_status_normal")+" IQ: "+M.stars(s.iq?.[friend]||0)+" stars",
+              line(friend,"summary_status_normal")+" IQ: "+M.stars(RescueIQ.points(s,friend))+" stars",
               s.bowHolder===friend?"Holding a Friend Bow.":"No held item."
             ]);
           }
@@ -787,12 +812,14 @@ window.RescueScreen=(()=>{
       case "ai":return reportActions(offset);
       case "tactics":{
         const team=F.party(s).slice(1).filter(n=>r.allyHP?.[n]!==0);
-        if(!team.length)return say("No teammates on this floor.");
-        const n=await pick("Choose a teammate.",team);
+        const leader=F.leader(s);
+        const n=await pick("Choose a team member.",[...team,leader],v=>v===leader?v+" • IQ skills":v);
+        if(n===leader)return skills(n);
         if(!n)return;
         const choices=RescueAI.tactics;
-        const id=await pick(n+" • "+choices[r.tactics?.[n]??0].name,[...choices.keys(),-1],i=>i<0?"Enable moves":choices[i].name);
+        const id=await pick(n+" • "+choices[r.tactics?.[n]??0].name,[...choices.keys(),-1,-2],i=>i===-2?"IQ skills":i<0?"Enable moves":choices[i].name);
         if(id===undefined)return;
+        if(id===-2)return skills(n);
         if(id===-1){
           const disabled=(r.disabled??={})[n]??=[];
           for(;;){
@@ -849,8 +876,12 @@ window.RescueScreen=(()=>{
             const gummi=id>=86&&id<=102;
             const member=gummi?await pick("Give to whom?",F.party(s)):F.leader(s);
             if(!member)return;
+            if(gummi){
+              const area=F.maps[p.location?.map];
+              return feed(member,id,area&&F.residents(s,area).includes(member)?area:undefined);
+            }
             if(!C.eat(s,id,member))return say("Use this in a dungeon.");
-            return say(member+" used "+C.items[id].name+"."+(gummi?" IQ "+s.iq[member]:" Belly "+r.belly));
+            return say(member+" used "+C.items[id].name+"."+" Belly "+r.belly);
           }
         }
         if((r&&s.linkBoxes)||s.tms.length||M.machines.some(m=>m.hm&&M.owned(s,m))){

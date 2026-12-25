@@ -10,8 +10,9 @@ window.RescueCombat=(()=>{
   const nonDamage=new Set(Object.keys(MOVES).filter(n=>MOVES[n].cat==="Status").map(normalize));
   const has=(u,name)=>u.abilities.includes(name);
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
-  function unit(name,level,hp,fx={},gear=0){
-    const profile=RescueProgress.stats(name,level);
+  function unit(name,level,hp,fx={},gear=0,s){
+    const profile=RescueProgress.stats(name,level,s);
+    if(s)profile.skills=RescueIQ.active(s,name);
     if(fx.trace)profile.abilities=[fx.trace];
     if(fx.color)profile.types=[fx.color];
     return {...profile,name,level,fx,gear,actions:0,max:profile.hp,hp:hp??profile.hp};
@@ -48,6 +49,7 @@ window.RescueCombat=(()=>{
     return fx;
   }
   function inflict(u,status,source){
+    if(status==="Sleep"&&source&&u.skills?.includes(17))return false;
     if(u.fx.safeguard||u.fx.status||!ailments.includes(status))return false;
     if(status==="Burned"&&(u.types.includes("Fire")||has(u,"Water Veil")))return false;
     if(["Poisoned","Badly poisoned"].includes(status)){
@@ -58,6 +60,7 @@ window.RescueCombat=(()=>{
        status==="Infatuated"&&has(u,"Oblivious")||status==="Sleep"&&(u.fx.sleepless||has(u,"Insomnia")||has(u,"Vital Spirit")||u.gear===21))return false;
     u.fx.status=status;
     if(!damaging(u.fx))u.fx.sleep=status==="Cringing"||status==="Sleep"&&has(u,"Early Bird")?1:3;
+    if(u.fx.sleep>1&&u.skills?.includes(18))u.fx.sleep=Math.ceil(u.fx.sleep/2);
     if(source&&has(u,"Synchronize"))inflict(source,status);
     return true;
   }
@@ -293,11 +296,12 @@ window.RescueCombat=(()=>{
     const clear=[a,b].some(u=>has(u,"Cloud Nine")||has(u,"Air Lock"));
     const climate=clear?undefined:field.weather;
     for(const actor of [a,b])if(has(actor,"Forecast"))actor.types=[({sun:"Fire",rain:"Water",hail:"Ice"})[climate]||"Normal"];
-    const sure=move.sure||!!a.fx.sure;
+    const sure=move.sure||!!a.fx.sure||regular&&a.skills?.includes(4);
     if(a.fx.sure)delete a.fx.sure;
-    const accuracy=move.accuracy*stage(a,"accuracy")/stage(b,"evasion")*(has(a,"Compoundeyes")?1.3:1)*
+    const accuracy=move.accuracy*(b.skills?.includes(5)?0.9:1)*stage(a,"accuracy")/stage(b,"evasion")*(has(a,"Compoundeyes")?1.3:1)*
       (has(a,"Hustle")&&!special?0.8:1)*(has(b,"Sand Veil")&&climate==="sand"?0.8:1)*(a.fx.whiff?0.1:1);
     if(!sure&&move.first<100&&random()*100>=move.first)return {...out,missed:true};
+    const critBoost=a.skills?.includes(1)&&effectiveness(type,b.types)>1?2:1;
     const repetitions=move.strikes||(/two to five/i.test(move.description)?2+Math.floor(random()*4):1);
     const [lo,hi]=mod.random_variance_range;
     for(let i=0;i<repetitions&&a.hp&&b.hp;i++){
@@ -313,7 +317,7 @@ window.RescueCombat=(()=>{
         b.hp=Math.min(b.max,b.hp+Math.ceil(b.max/4));return out;
       }
       if(ohko.includes(name)&&(has(b,"Sturdy")||name==="Fissure"&&b.types.includes("Flying")))return out;
-      const critical=!regular&&!has(b,"Shell Armor")&&!has(b,"Battle Armor")&&random()*100<move.crit*(a.fx.focus?2:1);
+      const critical=!regular&&!has(b,"Shell Armor")&&!has(b,"Battle Armor")&&random()*100<move.crit*critBoost*(a.fx.focus?2:1);
       const boost=!special&&(has(a,"Pure Power")||has(a,"Huge Power"))&&random()<1/3;
       let amount=damage(a,b,boost?{...move,powerBoost:true}:move,critical,climate,lo+random()*(hi-lo));
       if(["Rollout","Ice Ball","Triple Kick"].includes(name))amount*=i+1;
@@ -369,12 +373,7 @@ window.RescueCombat=(()=>{
   function eat(s,id,n=RescueFriends.leader(s)){
     const r=s.run,k=id===55?"berries":key(id),gummi=id>=86&&id<=102;
     if(!s[k]||(!r&&!gummi)||(!foodIDs.includes(id)&&id!==55))return false;
-    if(gummi){
-      if(!RescueFriends.party(s).includes(n))return false;
-      const type=items[id].description.match(/(\w+)-type/)[1];
-      const match=RescueBattle.profiles[RescueFriends.speciesName(n)].types.includes(type);
-      (s.iq??={})[n]=Math.min(999,(s.iq[n]||0)+(match?7:1));
-    }
+    if(gummi)return !!RescueIQ.feed(s,n,id);
     if(r){
       const heal={53:ailments,63:["Burned"],66:["Poisoned","Badly poisoned"],67:["Paralyzed"]};
       if(heal[id]?.includes(r.fx.status))cure(r.fx);
@@ -390,7 +389,7 @@ window.RescueCombat=(()=>{
       }
       const apples={82:50,83:100,85:200};
       if(apples[id]&&r.belly===r.maxBelly)r.maxBelly=Math.min(200,r.maxBelly+(id===85?10:5));
-      r.belly=Math.min(r.maxBelly,r.belly+(apples[id]||(gummi?20:5)));
+      r.belly=Math.min(r.maxBelly,r.belly+(apples[id]||5));
     }
     s[k]--;
     return true;
@@ -424,7 +423,7 @@ window.RescueCombat=(()=>{
   }
   function tick(u,field,random){
     const fx=u.fx;
-    if(fx.yawn===1)inflict(u,"Sleep");
+    if(fx.yawn===1&&!u.skills?.includes(17))inflict(u,"Sleep");
     if(fx.perish===1)u.hp=0;
     if(fx.curse&&!field.regen)u.hp=Math.max(0,u.hp-Math.ceil(u.max/8));
     if(fx.wish===1&&u.hp)u.hp=Math.min(u.max,u.hp+Math.ceil(u.max/2));
@@ -437,12 +436,12 @@ window.RescueCombat=(()=>{
   }
   function turn(s,enemy,random=Math.random){
     const r=s.run,n=RescueFriends.leader(s),held=gear(s);
-    const slow=held===31||s.skills?.[n]?.includes(16);
+    const slow=held===31||RescueIQ.has(s,n,16);
     if(held!==23&&++r.hunger>=(slow?20:10)){
       r.hunger=0;r.belly=Math.max(0,r.belly-1);
     }
     r.regen=(r.regen+1)%6;
-    const hero=unit(n,RescueFriends.level(s,n),r.hp,r.fx,held);
+    const hero=unit(n,RescueFriends.level(s,n),r.hp,r.fx,held,s);
     const hurt=damaging(r.fx)||r.fx.seeded;
     const drain=enemy?.fx.seeded&&!r.regen,reverse=r.fx.seeded&&!r.regen;
     tick(hero,r,random);
@@ -455,7 +454,7 @@ window.RescueCombat=(()=>{
       if(!r.allyFx?.[key])continue;
       const health=r.pending?.includes(key)?r.recruitHP:(r.allyHP??={});
       if(health[key]===0)continue;
-      const ally=unit(key,RescueFriends.level(s,key),health[key],r.allyFx[key]);
+      const ally=unit(key,RescueFriends.level(s,key),health[key],r.allyFx[key],0,s);
       const before=ally.hp;
       tick(ally,r,random);
       if(ally.hp<before)Rescue.takeDamage(s,key,before-ally.hp);
@@ -488,5 +487,5 @@ window.RescueCombat=(()=>{
     const key=Object.keys(flags).find(k=>fx[k]);
     return key?D.statuses[flags[key]]:"";
   }
-  return {unit,restore,tick,repeats,statusMove:n=>!!conditions[n]||!!locks[n],statusText,allowed,charging,inRange,climate,baseDamage,beforeVariance,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,orb,projectiles,throwItem};
+  return {unit,restore,tick,repeats,statusMove:(n,fx)=>!!conditions[n]&&conditions[n]===fx.status||!!fx[locks[n]],statusText,allowed,charging,inRange,climate,baseDamage,beforeVariance,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,orb,projectiles,throwItem};
 })();

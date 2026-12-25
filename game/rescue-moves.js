@@ -94,12 +94,7 @@ window.RescueMoves=(()=>{
     return true;
   }
   const stars=iq=>D.stars.filter(t=>t<=iq).length;
-  function toggle(s,n,id){
-    if(!Number.isInteger(id)||id<1||!D.skills[id])return;
-    const active=s.skills?.[n]||[],groups=D.groups.filter(g=>g.includes(id));
-    (s.skills??={})[n]=active.includes(id)?active.filter(i=>i!==id):
-      [...active.filter(i=>!groups.some(g=>g.includes(i))),id];
-  }
+  const toggle=RescueIQ.toggle;
   function restore(dest,raw,n,lv){
     const saved=raw?.moves?.[n];
     if(Array.isArray(saved)){
@@ -115,8 +110,7 @@ window.RescueMoves=(()=>{
     if(Array.isArray(groups))for(const group of groups.slice(0,2)){
       if(Array.isArray(group)&&group.every(m=>list.includes(m)))link(dest,n,group);
     }
-    if(Number.isInteger(raw?.iq?.[n]))(dest.iq??={})[n]=Math.min(999,Math.max(0,raw.iq[n]));
-    if(Array.isArray(raw?.skills?.[n]))for(const id of new Set(raw.skills[n]))toggle(dest,n,id);
+    RescueIQ.restore(dest,raw,n);
   }
   return {known,wild,info,links,link,unlink,emptyPP,spendPP,use,pp,learn,forget,advance,relearnable,machines,compatible,owned,teach,hm,stars,toggle,restore};
 })();

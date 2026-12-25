@@ -1,4 +1,29 @@
-# Red Rescue Team data still needed after Item 4
+# Red Rescue Team data still needed after Item 5
+
+## IQ skills and Gummis
+
+The Item 5 importer checks 24 skill records, including the unused ID 0, and all 17 Gummis against the earlier catalog. Run `node tools/build-rescue-iq.js ITEM_5_DIRECTORY` to rebuild the tables. The archive identifies point thresholds and affinities as documented values. The names and descriptions come from the ROM.
+
+Use **START → Tactics** in a dungeon, or choose **IQ skills** at Gulpin's shop or with a resident. Select **Give Gummi** at a resident's home to feed them without adding them to the team. IQ caps at 999. Favorite, weak, neutral, resistant and immune matchups give 7, 4, 3, 2 and 1 point per type.
+
+### Highest priority for verification
+
+- **Feeding examples.** Include species and form, both types, Gummi ID, location, starting and ending IQ, stars, Belly and all four combat stats. A Grass Gummi for Bulbasaur currently gives 9 points from 7 for Grass plus 2 for Poison. The export mentions adding, averaging and capping without a precise rule. A second example with two weaknesses would help confirm rounding and caps.
+- **Stat and Belly rules.** Favorite Gummis currently give a resident +1 to each combat stat in their Friend Area, up to 255. Please confirm the odds for a random stat versus all stats and any nonfavorite bonuses. The dungeon leader currently gains 20 Belly for a favorite or 15 otherwise. Feeding teammates leaves the leader's Belly unchanged.
+- **Starting IQ and resets.** New members start at 1 IQ with Item Catcher, Course Checker, Nontraitor, Dedicated Traveler and Item Master on. A level-reset run uses a temporary IQ record. Confirm those choices for starters, ordinary recruits, gifts and reset dungeons.
+- **Stars.** Unlocks use Item 5 point thresholds. The display uses the earlier 12-star table. Five entries disagree. The following table gives the stars at the unlock point.
+
+| Skill | IQ | Item 5 stars | Earlier table |
+| --- | ---: | ---: | ---: |
+| Status Checker | 40 | 2 | 1 |
+| Exp. Go-Getter | 70 | 3 | 2 |
+| Trap Avoider | 300 | 6 | 7 |
+| House Avoider | 400 | 8 | 9 |
+| Self-Curer | 600 | 11 | 10 |
+
+### Skill behavior still needed
+
+Type-Advantage Master currently doubles the critical chance on a super-effective move. Quick Dodger scales accuracy by 0.9 and Self-Curer halves timed status duration, rounding up. Please supply the original modifiers, trigger conditions, handling of persistent ailments, target priority ties and any additional mutually exclusive skill groups. Trap Avoider, Trap Seer and House Avoider need trap and monster house placement and activation data. Item Catcher and the full Item Master behavior need incoming projectile, held item and automatic use rules. The Item Master toggle already controls Reviver Seed use.
 
 ## Item 4 coverage and limits
 
@@ -8,7 +33,7 @@ Kecleon Market uses all 30 general entries and 12 of the 15 listed Orb examples.
 
 The archive has no per-floor spawn weights, dungeon shop lists or stock rotation algorithm. Floor pickups remain Oran Berries and Poké. For the next item export, include floor ranges, item ID weights, quantity ranges, shop spawn odds, inventory sizes, story gates, rotation rules and dungeon shop theft behavior. A few worked examples with starting and ending inventory, HP, Belly and status would help verify individual effects.
 
-The current Warp Scarf uses a 5% chance on an empty step, Blast Seed deals 45 damage, Chesto Berry grants five turns of sleeplessness and Quick Orb uses the existing six-turn speed timer. These are provisional. Trawl directly collects available pickups within bag limits. Cleanse supports recorded sticky items, but the trap that makes them sticky is still missing. Reviver Seeds turn into Plain Seeds. Held-only revival and the Item Master requirement still need IQ rules.
+The current Warp Scarf uses a 5% chance on an empty step, Blast Seed deals 45 damage, Chesto Berry grants five turns of sleeplessness and Quick Orb uses the existing six-turn speed timer. These are provisional. Trawl directly collects available pickups within bag limits. Cleanse supports recorded sticky items, but the trap that makes them sticky is still missing. Reviver Seeds turn into Plain Seeds. Held-only revival still needs verification.
 
 ## AI, targeting and turn order
 
@@ -41,7 +66,6 @@ The game evaluates the documented logarithm in floating point and rounds once af
 - Item handlers keyed by item ID, including exact HP and Belly restoration, projectile damage and range, held-item modifiers, Orb scope and duration, throwing and consumption rules. Please confirm the category ID definitions where labels conflict with item names.
 - The Friend Bow room, key requirements and acquisition script, along with the other HM and locked-room conditions.
 - Initial and maximum Belly, drain and regeneration modifiers, fractional counters and revival behavior. The current default is 100 Belly. The normal 10-turn drain, 6-turn recovery and 1 HP per empty turn use Step 7. Slower drain, food amounts and revival refill still need verification.
-- Starting IQ, Gummi points and Belly gain by type combination and location, individual skill unlock thresholds, default toggles, effects and reset rules. Star thresholds and conflicting toggle groups are already available.
 
 ## 3. Recruits, Friend Areas and dialogue
 
@@ -52,4 +76,4 @@ The game evaluates the documented logarithm in floating point and rounds once af
 
 ## Suggested next delivery
 
-**Item 5 — IQ skills and Gummis.** Please include unlock thresholds, default toggles, gain tables and any restrictions on tactics. The existing item names, prices, move profiles and tactic descriptions are already available.
+Please send the IQ and Gummi examples above first. For the next larger export, dungeon floor generation data would cover the most remaining gaps. Include item and shop tables, traps, monster houses, locked rooms and the Friend Bow acquisition script. Existing names, prices and skill descriptions do not need to be resent.

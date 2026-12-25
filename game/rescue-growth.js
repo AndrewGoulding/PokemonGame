@@ -9,13 +9,15 @@ window.RescueProgress=(()=>{
     const dest=record(s,name);
     return dest.levels?.[name]||initial(dest,name);
   }
-  function stats(name,lv){
+  function stats(name,lv,s){
+    const bonuses=s&&RescueIQ.record(s,name).gummiStats?.[name];
     name=RescueFriends.speciesName(name);
     const p={...RescueBattle.profiles[name]},rows=RescueGrowth[name][2];
     for(let i=0;i<lv;i++){
       const [hp,atk,spAtk,def,spDef]=rows[i];
       p.hp+=hp;p.atk+=atk;p.spAtk+=spAtk;p.def+=def;p.spDef+=spDef;
     }
+    if(bonuses)for(const k of ["atk","def","spAtk","spDef"])if(bonuses[k])p[k]=Math.min(255,p[k]+bonuses[k]);
     return p;
   }
   function total(s,name){

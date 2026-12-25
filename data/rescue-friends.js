@@ -2900,7 +2900,7 @@ window.RescueFriends=(()=>{
     if(s.bowHolder===n)delete s.bowHolder;
     delete s.levels[n];
     delete s.exp[n];
-    for(const field of ["moves","links","movePP","skills","iq"])if(s[field])delete s[field][n];
+    for(const field of ["moves","links","movePP","skills","iq","gummiStats"])if(s[field])delete s[field][n];
     s.recruits=s.recruits.filter(v=>v!==n);
     return true;
   }
