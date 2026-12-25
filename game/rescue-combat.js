@@ -1,5 +1,5 @@
 // Rescue Team combat. The supplied modifier order and timing are exact inputs.
-// Base curve, stage ratios and proc rates are estimates pending the battle routines.
+// Stage ratios and proc rates are estimates pending the battle routines.
 window.RescueCombat=(()=>{
   "use strict";
   const D=RescueCombatData,{mod,multipliers:mult,items}=D;
@@ -96,7 +96,14 @@ window.RescueCombat=(()=>{
     else return;
     return true;
   }
-  function damage(a,b,move,critical,weather,variance){
+  // Documented Rescue Team model. Keep fractional values until the final roll.
+  function baseDamage(attack,power,defense,level){
+    const argument=10*(level+(attack-defense)/8)+500;
+    // Extreme boosted defenses can put the logarithm outside its domain.
+    if(argument<=0)return 1;
+    return Math.max(1,153/256*(attack+power)-defense/2+50*Math.log(argument)-311);
+  }
+  function beforeVariance(a,b,move,critical,weather){
     const type=move.type,special=D.split.Special.includes(type),off=special?"spAtk":"atk",def=special?"spDef":"def";
     let attack=(a[off]+(a.gear===(special?33:19)?8:0))*stage(a,off);
     let defense=(b[def]+(b.gear===(special?34:30)?8:0))*stage(b,def);
@@ -105,8 +112,7 @@ window.RescueCombat=(()=>{
       if(has(a,"Pure Power")||has(a,"Huge Power"))attack*=2;
       if(has(b,"Marvel Scale")&&b.fx.status)defense*=1.5;
     }
-    // Approximation: preserve a logarithmic level contribution and a minimum hit.
-    let value=Math.max(1,(attack+move.power-defense*0.6)*0.72+2*Math.log1p(a.level));
+    let value=baseDamage(attack,move.power,defense,a.level);
     if(a.types.includes(type))value*=mod.stab;
     value*=effectiveness(type,b.types);
     if(critical)value*=mod.critical_hit;
@@ -119,7 +125,10 @@ window.RescueCombat=(()=>{
     if(b.fx[special?"screen":"reflect"])value*=mod.reflect_or_light_screen;
     if(has(b,"Thick Fat")&&["Ice","Fire"].includes(type))value*=0.5;
     if(a.hp*3<=a.max&&has(a,({Fire:"Blaze",Water:"Torrent",Grass:"Overgrow",Bug:"Swarm"})[type]))value*=1.5;
-    return Math.max(1,Math.floor(value*variance));
+    return value;
+  }
+  function damage(a,b,move,critical,weather,variance){
+    return Math.max(1,Math.round(beforeVariance(a,b,move,critical,weather)*variance));
   }
   function hit(a,b,name,field={},random=Math.random){
     const regular=!name,move=moves.get(name||"attack"),type=regular?"None":move.type;
@@ -274,5 +283,5 @@ window.RescueCombat=(()=>{
     if(move)notes.push(move+(result.missed?" missed":damage?" -"+damage:""));
     return {target,damage,result:outcome,notes};
   }
-  return {unit,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,orb,projectiles,throwItem};
+  return {unit,baseDamage,beforeVariance,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,orb,projectiles,throwItem};
 })();

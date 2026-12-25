@@ -100,16 +100,23 @@ for(const [i,t] of D.stars.entries()){
   assert.equal(shop.money,50000-tm.price-25);
   assert.deepEqual(reload(shop).tms,[tm.id]);
   assert.deepEqual(M.links(reload(shop),hero),[["Tackle","Growl"]]);
-  shop.levels.Bulbasaur=10;
-  R.begin(shop,1);
-  const original=Math.random;
-  try{
-    Math.random=()=>0;
-    await RescueScreen.event(buy,"Rattata",{...actions,choose:async(q,x,y,list)=>list.indexOf("Regular attack")},7,{dx:1,dy:0});
-  }finally{Math.random=original;}
-  const recruited=reload(shop),first=M.wild("Rattata",7)[0];
-  assert.deepEqual(recruited.run.pending,["Rattata"]);
-  assert.deepEqual(M.known(recruited,"Rattata"),M.wild("Rattata",7));
-  assert.equal(M.pp(recruited,"Rattata",first),M.info.get(first).pp-1);
+  // At minimum variance, level 8 allows one reply and level 10 KOs immediately.
+  for(const [level,replies] of [[8,1],[10,0]]){
+    const state=reload(shop);
+    state.levels.Bulbasaur=level;
+    R.begin(state,1);
+    const original=Math.random;
+    try{
+      Math.random=()=>0;
+      await RescueScreen.event({realms:{rescue:state}},"Rattata",{
+        ...actions,choose:async(q,x,y,list)=>list.indexOf("Regular attack")
+      },7,{dx:1,dy:0});
+    }finally{Math.random=original;}
+    const recruited=reload(state),known=M.wild("Rattata",7);
+    assert.deepEqual(recruited.run.pending,["Rattata"]);
+    assert.deepEqual(M.known(recruited,"Rattata"),known);
+    for(const [i,m] of known.entries())
+      assert.equal(M.pp(recruited,"Rattata",m),M.info.get(m).pp-(i===0?replies:0));
+  }
   console.log("Learnsets, PP, links, IQ groups, TM/HM rules and sequential learning passed.");
 })();

@@ -1,16 +1,16 @@
-# Red Rescue Team data still needed after Step 7
+# Red Rescue Team data still needed after the damage formula update
 
-The highest priority is a small set of reproducible damage calculations and the routines that produced them. Please keep the original numeric IDs, units, game version and rounding order. Only the missing information below is needed. The existing species, growth, EXP, learnset, area, ability-name, status-name and item tables are already in the project.
+The supplied logarithmic damage formula and five worked examples are now covered by automated tests. The next priority is the battle effect routines. Please keep the original numeric IDs, units, game version and rounding order. Only the missing information below is needed. The existing species, growth, EXP, learnset, area, ability-name, status-name and item tables are already in the project.
 
 ## 1. Damage and turn resolution
 
-- The exact base damage equation or routine, including the logarithm or lookup table, level scaling, minimums, caps, fixed-point precision and rounding after each operation.
+- For exact GBA rounding, the fixed-point logarithm table or routine, intermediate truncation order and damage caps. The documented equation is already implemented.
 - The stage tables for Attack, Defense, Sp. Atk, Sp. Def, accuracy and evasion. Include the rules for both accuracy fields, critical hits, sure hits, regular attacks, variance rolls and the order of random draws.
-- Worked examples with the attacker and defender species, forms, levels, current HP, stats and stages, move ID, abilities, equipment, weather, screens, status, rolls and final HP. Useful examples include a regular attack, dual-type resistance, a critical hit, a miss, a linked move, a knockout with a Reviver Seed and a poison knockout.
+- Additional in-game traces with the attacker and defender species, forms, levels, current HP, stats and stages, move ID, abilities, equipment, weather, screens, status, rolls and final HP. Useful examples include a regular attack, dual-type resistance, a screened hit, a miss, a linked move, a knockout with a Reviver Seed and a poison knockout.
 - Individual move, ability and status handlers keyed by ID. Include targets and range, triggering conditions, activation chances, conflicting effects, duration, tick timing, curing and floor transitions. Include recoil, draining, knockback, multi-hit and multi-turn moves.
 - Enemy and teammate action selection, target priorities, turn order, movement, attack ranges, partner participation and rules for spending PP when a target is no longer eligible. Include any floor-specific moveset overrides.
 
-The game uses the supplied type split, modifiers and turn intervals. Its logarithmic base curve and stage ratios are estimates. It uses the second accuracy field, a simplified selection of effects, and one opponent at a time. Enemy moves cycle through available PP and return attacks rotate through the leader and temporary recruits. The game uses its existing type chart with the older Steel resistances restored.
+The game uses the supplied type split, modifiers and turn intervals. It evaluates the documented logarithm in floating point and rounds once after variance to match the supplied examples. Stage ratios remain estimates. It uses the second accuracy field, a simplified selection of effects, and one opponent at a time. Enemy moves cycle through available PP and return attacks rotate through the leader and temporary recruits. The game uses its existing type chart with the older Steel resistances restored.
 
 ## 2. Items, hunger and IQ
 
@@ -28,6 +28,6 @@ The shop currently offers a selection of usable items to exercise their effects.
 - Original entrance, exit and station scripts. The collision-derived points required a reachable entrance at Rub-a-Dub River and 19 fallback resident positions in the full-capacity test. Include initial facing, footprint and collision exceptions if known.
 - Dialogue text keyed to the Step 5 profiles and slots, with selection conditions. The project currently uses original placeholder lines. Diagonal sprite frames and timing would allow eight-direction facing to match the movement vectors.
 
-## Useful first delivery
+## Suggested next delivery
 
-A damage routine and a few input/output traces from section 1 would resolve the largest source of uncertainty. Small JSON or CSV samples with expected intermediate values are useful even before the remaining handlers are available.
+Move, ability and status handlers keyed by numeric ID would fill the largest remaining gap in combat. Small JSON or CSV samples with expected intermediate values are useful even before the remaining handlers are available.

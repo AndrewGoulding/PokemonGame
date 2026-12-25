@@ -1,0 +1,262 @@
+[
+  {
+    "title": "Bulbasaur (Lv 10) Tackle vs. Pidgey (Lv 8) — Neutral Physical",
+    "attacker": {
+      "species_id": 1,
+      "name": "Bulbasaur",
+      "level": 10,
+      "hp": 42,
+      "atk": 20,
+      "spatk": 20,
+      "def": 19,
+      "spdef": 18
+    },
+    "defender": {
+      "species_id": 16,
+      "name": "Pidgey",
+      "level": 8,
+      "hp": 24,
+      "atk": 16,
+      "spatk": 14,
+      "def": 8,
+      "spdef": 9
+    },
+    "move": {
+      "id": 154,
+      "name": "Tackle",
+      "base_power": 7,
+      "type_id": 1,
+      "category": "Physical"
+    },
+    "inputs": {
+      "A": 20,
+      "P": 7,
+      "D": 8,
+      "L": 10
+    },
+    "modifiers": {
+      "stab": 1.0,
+      "type_mult": 1.0,
+      "crit": 1.0,
+      "weather": 1.0,
+      "burn": 1.0,
+      "screen": 1.0,
+      "combined_M": 1.0
+    },
+    "base_damage_log_formula": 22.22,
+    "base_damage_linear_approx": 21.92,
+    "final_damage_before_variance": 22.22,
+    "final_damage_range_with_variance": [
+      19,
+      22
+    ]
+  },
+  {
+    "title": "Bulbasaur (Lv 10) Vine Whip vs. Squirtle (Lv 10) — STAB + Super Effective",
+    "attacker": {
+      "species_id": 1,
+      "name": "Bulbasaur",
+      "level": 10,
+      "hp": 42,
+      "atk": 20,
+      "spatk": 20,
+      "def": 19,
+      "spdef": 18
+    },
+    "defender": {
+      "species_id": 7,
+      "name": "Squirtle",
+      "level": 10,
+      "hp": 43,
+      "atk": 17,
+      "spatk": 16,
+      "def": 17,
+      "spdef": 17
+    },
+    "move": {
+      "id": 182,
+      "name": "Vine Whip",
+      "base_power": 8,
+      "type_id": 4,
+      "category": "Special"
+    },
+    "inputs": {
+      "A": 20,
+      "P": 8,
+      "D": 17,
+      "L": 10
+    },
+    "modifiers": {
+      "stab": 1.5,
+      "type_mult": 1.5,
+      "crit": 1.0,
+      "weather": 1.0,
+      "burn": 1.0,
+      "screen": 1.0,
+      "combined_M": 2.25
+    },
+    "base_damage_log_formula": 17.39,
+    "base_damage_linear_approx": 17.48,
+    "final_damage_before_variance": 39.13,
+    "final_damage_range_with_variance": [
+      34,
+      39
+    ]
+  },
+  {
+    "title": "Charmander (Lv 12) Ember vs. Bulbasaur (Lv 12) — STAB + SE + Sunny Day",
+    "attacker": {
+      "species_id": 4,
+      "name": "Charmander",
+      "level": 12,
+      "hp": 49,
+      "atk": 22,
+      "spatk": 23,
+      "def": 19,
+      "spdef": 19
+    },
+    "defender": {
+      "species_id": 1,
+      "name": "Bulbasaur",
+      "level": 12,
+      "hp": 47,
+      "atk": 24,
+      "spatk": 24,
+      "def": 23,
+      "spdef": 22
+    },
+    "move": {
+      "id": 262,
+      "name": "Ember",
+      "base_power": 7,
+      "type_id": 2,
+      "category": "Special"
+    },
+    "inputs": {
+      "A": 23,
+      "P": 7,
+      "D": 22,
+      "L": 12
+    },
+    "modifiers": {
+      "stab": 1.5,
+      "type_mult": 1.5,
+      "crit": 1.0,
+      "weather": 1.5,
+      "burn": 1.0,
+      "screen": 1.0,
+      "combined_M": 3.375
+    },
+    "base_damage_log_formula": 17.52,
+    "base_damage_linear_approx": 17.06,
+    "final_damage_before_variance": 59.12,
+    "final_damage_range_with_variance": [
+      52,
+      59
+    ]
+  },
+  {
+    "title": "Pikachu (Lv 15) Thundershock vs. Squirtle (Lv 14) — STAB + SE + Critical Hit",
+    "attacker": {
+      "species_id": 25,
+      "name": "Pikachu",
+      "level": 15,
+      "hp": 55,
+      "atk": 27,
+      "spatk": 28,
+      "def": 26,
+      "spdef": 26
+    },
+    "defender": {
+      "species_id": 7,
+      "name": "Squirtle",
+      "level": 14,
+      "hp": 53,
+      "atk": 23,
+      "spatk": 21,
+      "def": 25,
+      "spdef": 25
+    },
+    "move": {
+      "id": 188,
+      "name": "Thundershock",
+      "base_power": 1,
+      "type_id": 5,
+      "category": "Special"
+    },
+    "inputs": {
+      "A": 28,
+      "P": 1,
+      "D": 25,
+      "L": 15
+    },
+    "modifiers": {
+      "stab": 1.5,
+      "type_mult": 1.5,
+      "crit": 1.5,
+      "weather": 1.0,
+      "burn": 1.0,
+      "screen": 1.0,
+      "combined_M": 3.375
+    },
+    "base_damage_log_formula": 17.97,
+    "base_damage_linear_approx": 16.58,
+    "final_damage_before_variance": 60.64,
+    "final_damage_range_with_variance": [
+      53,
+      61
+    ]
+  },
+  {
+    "title": "Charmander (Lv 10) Scratch vs. Gastly (Lv 10) — Burned + Ghost 'Immunity' (0.5x)",
+    "attacker": {
+      "species_id": 4,
+      "name": "Charmander",
+      "level": 10,
+      "hp": 43,
+      "atk": 19,
+      "spatk": 20,
+      "def": 17,
+      "spdef": 17
+    },
+    "defender": {
+      "species_id": 92,
+      "name": "Gastly",
+      "level": 10,
+      "hp": 34,
+      "atk": 17,
+      "spatk": 17,
+      "def": 16,
+      "spdef": 16
+    },
+    "move": {
+      "id": 260,
+      "name": "Scratch",
+      "base_power": 8,
+      "type_id": 1,
+      "category": "Physical"
+    },
+    "inputs": {
+      "A": 19,
+      "P": 8,
+      "D": 16,
+      "L": 10
+    },
+    "modifiers": {
+      "stab": 1.0,
+      "type_mult": 0.5,
+      "crit": 1.0,
+      "weather": 1.0,
+      "burn": 0.8,
+      "screen": 1.0,
+      "combined_M": 0.4
+    },
+    "base_damage_log_formula": 17.29,
+    "base_damage_linear_approx": 17.38,
+    "final_damage_before_variance": 6.92,
+    "final_damage_range_with_variance": [
+      6,
+      7
+    ]
+  }
+]
