@@ -15,8 +15,25 @@ window.RescueScreen=(()=>{
   }
   const forest=new Image();
   forest.src="assets/world/rescue/forest.png";
-  const portraits=new Image();
-  portraits.src="assets/world/rescue/portraits.png";
+  // A file:// image can taint a canvas. Decode the bundled sheet once,
+  // outside the synchronous menu renderer. The quiz also works text-only.
+  async function readPortraits(){
+    if(!window.RESCUE_PORTRAITS||!window.document)return null;
+    try{
+      const img=new Image();
+      img.src=window.RESCUE_PORTRAITS;
+      await img.decode();
+      const canvas=document.createElement("canvas");
+      canvas.width=40;canvas.height=40*RescueQuiz.names.length;
+      const ctx=canvas.getContext("2d");
+      ctx.drawImage(img,0,0);
+      return ctx.getImageData(0,0,40,canvas.height).data;
+    }catch(error){
+      console.warn("Rescue Team portraits unavailable",error);
+      return null;
+    }
+  }
+  let portraitSheet;
   function hero(g,s,x,y,dir,moving){
     actor(g,s.run?.fx?.form||RescueFriends.leader(s),x,y,dir,moving);
     if(s.run&&!moving){
@@ -26,18 +43,19 @@ window.RescueScreen=(()=>{
       g.strokeStyle="#312724";g.lineWidth=2;g.stroke();g.fillStyle="#ffdd52";g.fill();g.restore();
     }
   }
-  function preview(name,s){
+  function preview(name,s,sheet){
     const {hp,atk}=RescueProgress.stats(name,5);
     const move=RescueMoves.wild(name,5)[0],pp=RescueMoves.info.get(move).pp;
     const ink=[30,39,68],gold=[255,200,91],white=[255,252,230];
     s.fill(117,5,118,95,ink);
     s.fill(119,7,114,91,gold);
     s.fill(120,8,112,89,ink);
-    if(portraits.naturalWidth){
-      const c=document.createElement("canvas").getContext("2d");
-      c.drawImage(portraits,0,40*RescueQuiz.names.indexOf(name),40,40,0,0,40,40);
-      const pixels=c.getImageData(0,0,40,40).data;
-      for(let i=0;i<40;i++)s.px.set(pixels.subarray(i*160,i*160+160),((13+i)*240+125)*4);
+    if(sheet){
+      const start=RescueQuiz.names.indexOf(name)*40*160;
+      for(let i=0;i<40;i++){
+        const row=start+i*160;
+        s.px.set(sheet.subarray(row,row+160),((13+i)*240+125)*4);
+      }
     }
     s.text("HP "+hp,172,16,white,ink);
     s.text("ATK "+atk,172,32,white,ink);
@@ -46,6 +64,7 @@ window.RescueScreen=(()=>{
     s.text(label,125,73,white,ink,s.textWidth(label)>104?"small":"normal");
   }
   async function quiz(s,choose,say=async()=>{}){
+    portraitSheet??=readPortraits();
     const answers=[];
     for(const [i,q] of RescueQuiz.sample().entries()){
       const answer=await choose((i+1)+"/8  "+q.text,0,0,q.answers.map(a=>a[0]));
@@ -62,11 +81,12 @@ window.RescueScreen=(()=>{
     if(gender<0)return false;
     const {nature,name,description}=RescueQuiz.result(answers,1-gender);
     await say(description);
+    const sheet=await portraitSheet;
     const pick=(prompt,names)=>choose(prompt,0,0,names,
-      {shown:6,under:(surface,cursor)=>preview(names[cursor],surface)});
+      {shown:6,under:(surface,cursor)=>preview(names[cursor],surface,sheet)});
     for(;;){
       const answer=await choose("You seem to be the "+nature+" type!\nYour match is "+name+".",0,0,
-        ["Keep "+name,"Pick another"],{under:surface=>preview(name,surface)});
+        ["Keep "+name,"Pick another"],{under:surface=>preview(name,surface,sheet)});
       if(answer<0)return false;
       const hero=answer===0?name:RescueQuiz.names[await pick("Choose your playable Pokémon.",RescueQuiz.names)];
       if(!hero)continue;

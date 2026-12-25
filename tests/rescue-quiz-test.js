@@ -1,6 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
 require("./browser/lib").loadHeadless();
+assert.equal(RESCUE_PORTRAITS,"data:image/png;base64,"+require("node:fs").readFileSync("assets/world/rescue/portraits.png").toString("base64"));
 const {names,sample,result,stats,hero}=RescueQuiz;
 assert.equal(names.length,16);
 for(let i=0;i<100;i++){
