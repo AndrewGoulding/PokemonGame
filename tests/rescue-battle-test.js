@@ -26,6 +26,6 @@ for(const [i,hero] of RescueQuiz.names.entries()){
   await RescueScreen.event(player,"resident:Magnemite",{
     choose:async(q,x,y,options)=>options.indexOf("Check"),
     say:async pages=>{lines=pages.join(" ");}});
-  for(const part of ["Electric / Steel","Magnet Pull / Sturdy","HP 13","Sp. Def 4"])assert(lines.includes(part));
+  for(const part of ["Electric / Steel","Magnet Pull / Sturdy","Lv. 7","HP 43","Sp. Def 20"])assert(lines.includes(part));
   console.log("413 profiles, 16 starter PP limits, save recovery and resident summary passed.");
 })();

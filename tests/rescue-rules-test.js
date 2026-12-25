@@ -21,6 +21,10 @@ for(const [name,b] of Object.entries(RescueRules.bosses)){
     if(["Celebi","Latias","Latios"].includes(name)){
       assert(!F.eligible(s,name,boss));
       S.finish(s,id,!revisit);
+      if(name==="Latios"){
+        assert(!S.has(s,name));
+        S.finish(s,28,true);
+      }
       assert(S.has(s,name));
     }else if(name==="Mew"){
       assert(!F.eligible(s,name,hit));

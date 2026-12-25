@@ -4,7 +4,18 @@ window.RescueProgress=(()=>{
   const table=name=>RescueGrowth[RescueFriends.speciesName(name)][1];
   const record=(s,name)=>s.run?.pending?.includes(name)?s.run:(s.run?.temporary??s);
   // Saves predating the level-5 start may still have level-1 starters.
-  const initial=(s,name)=>s.starterLevel===5&&(name===RescueQuiz.hero(s)||name===s.partner)?5:1;
+  function initial(s,name){
+    const levels=RescueScripted.levels;
+    if(s.starterLevel===5){
+      if(name===RescueQuiz.hero(s))return levels["Starter (Player)"];
+      if(name===s.partner)return levels.Partner;
+    }
+    if(!s.story)return 1;
+    if(name==="Magnemite"&&s.story.includes("friends"))return levels.Magnemite;
+    if(name==="Absol"&&s.cleared.includes(11))return levels.Absol;
+    if(name==="Smeargle")return s.cleared.includes(53)||s.story.includes("Smeargle rescued")?levels.Smeargle:1;
+    return s.story.includes(name)?levels[name]??1:1;
+  }
   function level(s,name){
     const dest=record(s,name);
     return dest.levels?.[name]||initial(dest,name);

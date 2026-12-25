@@ -1,4 +1,29 @@
-# Red Rescue Team data still needed after Item 5
+# Red Rescue Team data still needed after Item 6
+
+## Scripted recruits, resident dialogue and map markers
+
+Run `node tools/build-rescue-scripted.js ITEM_6_DIRECTORY` to rebuild the tables. The 19 records cover 20 roles or species because Latias and Latios share one record. Existing saved levels take priority. Boss encounter levels and the EXP awarded for defeating them stay separate from the level a recruit joins at.
+
+| Event | Starting level |
+| --- | ---: |
+| New player and partner | 5 |
+| Magnemite when Friend Areas open | 7 |
+| Absol after Frosty Forest, Smeargle after Howling Forest | 20 |
+| Latias and Latios together after Pitfall Valley, Kyogre | 25 |
+| Lugia | 30 |
+| Deoxys | 35 |
+| Groudon | 37 |
+| Mew, Mewtwo, Jirachi | 40 |
+| Zapdos, Rayquaza, Celebi | 45 |
+| Ho-Oh | 50 |
+| Moltres | 52 |
+| Articuno | 53 |
+
+The archive identifies Magnemite with the Thunderwave Cave rescue. The game still opens its residence through Wigglytuff after Mt. Steel. Please confirm the precise event flags. Latias and Latios now join together after the rescue. Earlier saves keep Latios if already recruited. Smeargle's bulletin request no longer counts as a completed rescue.
+
+All 64 coordinates match the existing map. All 57 area names, capacities, prices and background dimensions also match. The shop treats unlock type 1 as postgame, including Turtleshell Pond. Wild Plains, Mist-Rise Forest and Power Plant retain their story grants. The exact pin assignments remain unverified.
+
+The seven supplied dialogue triggers now use original lines across the seven speaker groups. Story roles take priority, followed by estimates from species type, size and base HP. Gummi reactions use the best affinity for a dual-type resident. The archive did not include individual speaker assignments or reaction thresholds.
 
 ## IQ skills and Gummis
 
@@ -67,13 +92,13 @@ The game evaluates the documented logarithm in floating point and rounds once af
 - The Friend Bow room, key requirements and acquisition script, along with the other HM and locked-room conditions.
 - Initial and maximum Belly, drain and regeneration modifiers, fractional counters and revival behavior. The current default is 100 Belly. The normal 10-turn drain, 6-turn recovery and 1 HP per empty turn use Step 7. Slower drain, food amounts and revival refill still need verification.
 
-## 3. Recruits, Friend Areas and dialogue
+## 3. Remaining recruit and Friend Area data
 
-- Scripted join records for story gifts without an encounter, including level, EXP, moves, PP, IQ, starting equipment and protection flags. Examples include Latias, Celebi, Magnemite and Absol. Include any exceptions to using the last four distinct level-up moves.
-- The mapping from 57 Friend Area IDs to the 64 world-map point indices, plus original marker selection, camera bounds, scrolling speed, timing and easing. Current marker choices were inferred geographically.
-- Original entrance, exit and station scripts. The collision-derived points required a reachable entrance at Rub-a-Dub River and 19 fallback resident positions in the full-capacity test. Include initial facing, footprint and collision exceptions if known.
-- Dialogue text keyed to the Step 5 profiles and slots, with selection conditions. The project currently uses original placeholder lines. Diagonal sprite frames and timing would allow eight-direction facing to match the movement vectors.
+- A table of Friend Area ID to world-map marker index, including shared markers. Please include the camera bounds, scrolling speed, timing and easing if known. The 64 coordinates and 57 area properties do not need to be resent.
+- For each recruit event, include the trigger flags, EXP, moves, PP, starting IQ, equipment and protection rules. The game uses the level's EXP minimum and normal learnset when the event has no override. Recruits whose level changes on joining receive the new level's moves and full PP. Gardevoir and Marill still need starting levels.
+- Species ID to speaker group assignments, exceptions for forms, and rules for choosing a Gummi reaction. No dialogue text is needed.
+- Original entrance, exit and station scripts. The collision-derived points required a reachable entrance at Rub-a-Dub River and 19 fallback resident positions in the full-capacity test. Include initial facing, footprint and collision exceptions if known. Diagonal sprite frames and timing would allow eight-direction facing to match the movement vectors.
 
 ## Suggested next delivery
 
-Please send the IQ and Gummi examples above first. For the next larger export, dungeon floor generation data would cover the most remaining gaps. Include item and shop tables, traps, monster houses, locked rooms and the Friend Bow acquisition script. Existing names, prices and skill descriptions do not need to be resent.
+The most useful follow-up for Item 6 is a CSV with `friend_area_id,marker_index` and a second table with `species_id,speaker_archetype`. For dungeon work, the largest remaining gaps are floor item weights, shop inventories and rotations, traps, monster houses, locked rooms and the Friend Bow acquisition script.

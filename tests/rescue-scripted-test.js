@@ -1,0 +1,91 @@
+"use strict";
+const assert=require("node:assert/strict");
+require("./browser/lib").loadHeadless();
+global.Image=class {};
+require("../ui/rescue");
+const R=Rescue,F=RescueFriends,S=RescueStory,G=RescueProgress,D=RescueScripted,V=RescueDialogue;
+const reload=s=>R.load(JSON.parse(JSON.stringify(s)));
+assert.equal(Object.keys(D.levels).length,20);
+assert.equal(D.markers.length,64);
+assert.equal(D.areas.length,57);
+for(const a of F.areas){
+  assert.deepEqual(a.pin,D.markers[a.marker]);
+  assert.equal(a.width,a.rows[0].length*8);
+  assert.equal(a.height,a.rows.length*8);
+  assert.equal(a.capacity,a.spawns.length);
+  assert.equal(a.method==="W"?"S":a.method,["S","P","R","A"][a.unlock]);
+}
+assert.equal(F.areas.find(a=>a.name==="Turtleshell Pond").method,"P");
+{
+  const s=R.load();
+  assert.deepEqual(F.party(s).map(n=>G.level(s,n)),[5,5]);
+  const resident=n=>F.residents(s,F.home(n)).includes(n);
+  S.give(s,"friends");s.cleared.push(11);
+  assert(resident("Magnemite")&&resident("Absol"));
+  S.give(s,"Smeargle");
+  assert(!resident("Smeargle"));
+  assert(!F.join(s,"Smeargle"));
+  S.finish(s,53,true);assert(resident("Smeargle"));
+  S.finish(s,29,true);assert(!resident("Latios"));
+  S.finish(s,28,true);S.finish(s,62,true);
+  for(const [name,level] of Object.entries({Magnemite:7,Absol:20,Smeargle:20,Latias:25,Latios:25,Celebi:45})){
+    assert(resident(name),name);
+    const saved=reload(s);
+    assert.equal(G.level(saved,name),level);
+    assert.equal(G.total(saved,name),RescueGrowth[name][1][level-1]);
+    assert.deepEqual(RescueMoves.known(saved,name),RescueMoves.wild(name,level));
+    assert(!F.farewell(saved,name));
+  }
+  s.levels.Latios=30;s.levels.Magnemite=12;
+  S.finish(s,28,false);
+  assert.equal(G.level(reload(s),"Latios"),30);
+  assert.equal(G.level(reload(s),"Magnemite"),12);
+}
+for(const [name,level] of Object.entries(D.levels)){
+  const boss=RescueRules.bosses[name];
+  if(!boss||["Latios","Latias","Celebi"].includes(name))continue;
+  const s=R.load();
+  R.begin(s,boss.zone);s.run.depth=boss.from;
+  assert.equal(F.accept(s,name,2,["Tackle"]),name);
+  assert.equal(G.level(s,name),level);
+  assert.equal(s.run.recruitHP[name],G.stats(name,level).hp);
+  assert.deepEqual(RescueMoves.known(s,name),RescueMoves.wild(name,level));
+  G.gain(s,name,RescueGrowth[name][1][level]-G.total(s,name));
+  const saved=reload(s);
+  assert.equal(G.level(saved,name),level+1);
+  F.settle(saved);R.endRun(saved);
+  assert.equal(G.level(reload(saved),name),level+1);
+}
+{
+  const s=R.load();
+  const voices=new Set();
+  for(const n of F.species){
+    voices.add(V.voice(s,n));
+    for(const trigger of D.triggers)assert(V.line(s,n,trigger,86)?.length,n+" "+trigger);
+  }
+  assert.deepEqual(voices,new Set(D.voices));
+  assert.deepEqual([86,92,87,99].map(i=>V.reaction("Rattata",i)),["favorite","liked","neutral","disliked"]);
+}
+(async()=>{
+  const s=R.load({story:["friends"],recruits:["Rattata"],cleared:[17]});
+  const n="Rattata",p={location:R.visit(s,F.home(n)),realms:{rescue:s}};
+  const trigger=async(label,allow=true)=>{
+    const messages=[];
+    await RescueScreen.event(p,"resident:"+n,{
+      choose:async(q,x,y,list)=>{assert(q.includes(V.line(s,n,"idle_greeting")));assert(list.includes(label));return list.indexOf(label);},
+      confirm:async q=>{messages.push(q);return allow;},
+      say:async lines=>messages.push(...[lines].flat())
+    });
+    return messages.join(" ");
+  };
+  await trigger("Join Team",false);assert(!s.team.includes(n));
+  assert((await trigger("Join Team")).includes(V.line(s,n,"add_to_team_confirm")));
+  assert((await trigger("Make Leader")).includes(V.line(s,n,"make_leader")));
+  assert.equal(F.leader(s),n);
+  assert((await trigger("Stand By")).includes(V.line(s,n,"remove_from_team")));
+  assert(!s.team.includes(n));
+  assert((await trigger("Check")).includes(V.line(s,n,"summary_screen_quip")));
+  assert((await trigger("Say Farewell",false)).includes("Permanently release"));
+  assert(s.recruits.includes(n));
+  console.log("Scripted joins, level retention, area metadata, voice coverage and dialogue triggers passed.");
+})();

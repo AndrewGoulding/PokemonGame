@@ -176,7 +176,7 @@ window.RescueScreen=(()=>{
       screen.text(a.name,10,top+2,white,ink);
       screen.text((index+1)+" / "+areas.length,188,top+2,gold,ink);
       screen.text("Up/Down   A Visit   B Back",10,top+15,gold,ink);
-      screen.text("Friends: "+RescueFriends.residents(s,a).length,174,top+15,white,ink);
+      screen.text(RescueFriends.residents(s,a).length+" / "+a.capacity,184,top+15,white,ink);
     };
   }
   function drawArea(g,a,px,py,s,me,w,h){
@@ -317,24 +317,9 @@ window.RescueScreen=(()=>{
     g.restore();
   }
 
-  // Original fallback lines for the supplied dialogue slots.
-  function line(n,slot){
-    const unique=RescueFriends.profile(n)?.dialogue==="legendary_unique";
-    return {
-      friend_area_greeting:unique?"You have my attention.":"Good to see you!",
-      join_team_accept:unique?"I will accompany you.":"Ready to go!",
-      join_team_party_full:"There's no room on the team.",
-      say_farewell_confirm:"Permanently release "+n+"?",
-      make_leader_confirm:"Make "+n+" the team leader?",
-      summary_status_normal:"Feeling fine.",
-      dungeon_hp_high:"I'm doing well.",
-      dungeon_hp_half:"I'm getting tired.",
-      dungeon_hp_low:"I need help!",
-      dungeon_level_up:unique?"My strength grows.":"I leveled up!"
-    }[slot];
-  }
   async function event(p,name,{say,confirm,warp,choose,saveGame},level=1,offset){
     const s=p.realms.rescue,r=s.run;
+    const line=(key,trigger,id)=>RescueDialogue.line(s,key,trigger,id);
     const [maxHP]=Rescue.leaderStats(s);
     async function leave(){
       Rescue.endRun(s);
@@ -438,6 +423,7 @@ window.RescueScreen=(()=>{
       const result=RescueIQ.feed(s,n,id,area);
       if(!result)return say("That Gummi cannot be used here.");
       const messages=[n+" ate a "+C.items[id].name+"!\nIQ +"+result.gain+"   "+result.after+" IQ   "+M.stars(result.after)+" stars"];
+      if(area)messages.unshift(n+": "+line(n,"give_gummi",id));
       if(result.boosted.length)messages.push(result.boosted.map(k=>({atk:"Atk",def:"Def",spAtk:"Sp. Atk",spDef:"Sp. Def"})[k]+" +1").join("  "));
       for(const i of result.learned)messages.push(n+" learned "+RescueLearnsets.skills[i]+"!");
       return say(messages);
@@ -468,10 +454,10 @@ window.RescueScreen=(()=>{
         if(M.teach(s,n,m.id,await replace(n,m.name)))await say(n+" learned "+m.name+"!");
         return;
       }
-      return say(M.known(s,n).map(m=>{
+      return say([n+": "+line(n,"summary_screen_quip"),...M.known(s,n).map(m=>{
         const id=RescueLearnsets.moves.findIndex(([name])=>name===m);
         return m+"   PP "+M.pp(s,n,m)+"/"+M.info.get(m).pp+"\n"+RescueCombatData.moves[id].description;
-      }));
+      })]);
     }
     async function read(entry){
       await say(entry.lines);
@@ -634,9 +620,12 @@ window.RescueScreen=(()=>{
       const hit={boss,status:indirect,attacker,...offset};
       if(F.offer(s,foe,hit)&&await confirm(foe+" wants to join your rescue team. Accept?")){
         const key=F.accept(s,foe,level,enemy);
-        if(key)(r.movePP??={})[key]=enemyPP;
-        window.Overworld?.follower.refresh();
-        await say(key+" joined! Reach a checkpoint, clear the dungeon or use an Escape Orb to keep this recruit.");
+        if(key){
+          const joinedLevel=r.levels[key];
+          if(joinedLevel===level)(r.movePP??={})[key]=enemyPP;
+          window.Overworld?.follower.refresh();
+          await say(key+" joined at Lv. "+joinedLevel+"! Reach a checkpoint, clear the dungeon or use an Escape Orb to keep this recruit.");
+        }
       }
       if(boss&&foe==="Jirachi"&&!r.pending?.includes(foe)&&!story.has(s,foe)&&story.has(s,"Wish Stone")){
         const wish=await choose("Jirachi: Make a wish!",0,0,["10,000 Poké","3 Joy Seeds","No wish"]);
@@ -670,9 +659,12 @@ window.RescueScreen=(()=>{
         if(active&&s.cleared.includes(17))choices.push(s.leader===friend?"Restore Leader":"Make Leader");
         choices.push(s.bowHolder===friend?"Take Item":"Give Item");
         if(F.canRelease(s,friend))choices.push("Say Farewell");
-        const action=choices[await choose(friend+": "+line(friend,active?"join_team_accept":fits?"friend_area_greeting":"join_team_party_full"),0,0,choices,{shown:6})];
+        const action=choices[await choose(friend+": "+line(friend,"idle_greeting")+(active||fits?"":"\nThe team is full."),0,0,choices,{shown:6})];
         switch(action){
-          case "Stand By":F.standBy(s,friend);break;
+          case "Stand By":
+            F.standBy(s,friend);
+            await say(friend+": "+line(friend,"remove_from_team"));
+            break;
           case "IQ skills":return skills(friend);
           case "Give Gummi":{
             const id=await pick("Give "+friend+" a Gummi?",treats,i=>C.items[i].name+" x"+s[C.key(i)]);
@@ -680,10 +672,11 @@ window.RescueScreen=(()=>{
             return;
           }
           case "Join Team":
+            if(!await confirm(friend+": "+line(friend,"add_to_team_confirm")+"\nAdd "+friend+" to the team?"))return;
             F.join(s,friend);
             break;
           case "Make Leader":
-            if(await confirm(line(friend,"make_leader_confirm")))s.leader=friend;
+            if(await confirm(friend+": "+line(friend,"make_leader")+"\nMake "+friend+" the team leader?"))s.leader=friend;
             break;
           case "Restore Leader":delete s.leader;break;
           case "Check":{
@@ -695,7 +688,7 @@ window.RescueScreen=(()=>{
               RescueProgress.summary(s,friend),
               "HP "+profile.hp+"   Atk "+profile.atk+"   Def "+profile.def+"\nSp. Atk "+profile.spAtk+"   Sp. Def "+profile.spDef,
               M.known(s,friend).join(" / "),
-              line(friend,"summary_status_normal")+" IQ: "+M.stars(RescueIQ.points(s,friend))+" stars",
+              line(friend,"summary_screen_quip")+" IQ: "+M.stars(RescueIQ.points(s,friend))+" stars",
               s.bowHolder===friend?"Holding a Friend Bow.":"No held item."
             ]);
           }
@@ -705,7 +698,7 @@ window.RescueScreen=(()=>{
             break;
           case "Take Item":delete s.bowHolder;break;
           case "Say Farewell":
-            if(!await confirm(line(friend,"say_farewell_confirm")))return;
+            if(!await confirm(friend+": "+line(friend,"say_farewell")+"\nPermanently release "+friend+"?"))return;
             if(!F.farewell(s,friend))return say(friend+" is a protected team member.");
             Rescue.visit(s,a,p.location);
             break;
