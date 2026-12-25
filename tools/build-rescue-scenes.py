@@ -78,6 +78,8 @@ def command(i):
 
 def movement(i, links):
     op, speed, arg, x, y = command(i)
+    if op == 0x0d and arg == -1:
+        return ['enter', speed]
     if op == 0xdb and 0 < arg < 900:
         return ['wait', arg]
     if 0x98 <= op <= 0xa3:
@@ -97,17 +99,24 @@ def movement(i, links):
         return ['pose', arg]
     if op == 0xe8 and arg in (32, 37, 38, 40, 41, 42, 53):
         return ['call', arg]
+    if op == 0xe3:
+        return ['await', arg]
     if op == 0xe4:
         return ['cue', arg]
 
 
-def actor_actions(start, links):
+def actor_actions(start, links, sector):
     # Cue handlers start at AWAIT_CUE. Stop at the next wait for a cue,
     # return, or another script, never interpret arbitrary following data.
     cues = {}
     actions = None
     if start <= 0:
         return cues
+    if sector:
+        # A newly loaded sector executes the actor's entry path before
+        # its first AWAIT_CUE, including signals sent to the main script.
+        actions = []
+        cues['entry'] = [actions]
     for i in range(start+16, min(start+8192, len(rom)-16), 16):
         op, _, arg, _, _ = command(i)
         if op in (0xf6, 0xf0, 0xf1, 0xee, 0xef) or op == 0:
@@ -117,8 +126,8 @@ def actor_actions(start, links):
             cues.setdefault(arg, []).append(actions)
         elif actions is not None:
             step = movement(i, links)
-            if step and step[0] != 'cue':
-                actions.append(step)
+            if step:
+                actions.append(['signal', arg] if op == 0xe4 else step)
     return cues
 
 
@@ -156,7 +165,7 @@ def stage(key, n, at, prev, actors):
         return
     ident = str(map_id)+'/'+str(group)
     if ident not in sets:
-        sets[ident] = [[*a[:4], a[5], actor_actions(a[4], links)] for a in players if a[0]]
+        sets[ident] = [[*a[:4], a[5], actor_actions(a[4], links, a[5])] for a in players if a[0]]
     # Preserve the original waits and turns between consecutive messages.
     actions = []
     begin = prev+16 if prev is not None and prev >= start else start
@@ -186,7 +195,7 @@ def messages(start):
 
 def add(key, offset, ranges, names='', unknown=''):
     actors = ['@hero', '@partner', *names.split()]
-    actors[1] = {'noChestnut':'Mankey', 'Whiscash':'Whiscash', 'Medicham':'Medicham', 'Lombre':'Lombre',
+    actors[1] = {'retellYes':'Whiscash', 'noChestnut':'Mankey', 'Whiscash':'Whiscash', 'Medicham':'Medicham', 'Lombre':'Lombre',
                  'Dive':'Whiscash', 'Legendary Island':'Moltres',
                  'Freeze rumor':'Medicham', 'Ninetales rumor':'Ekans', 'Shiftry':'Shiftry', 'Relic rumor':'Lombre', 'Alakazam':'Alakazam',
                  'Save Medicham':'Ekans', 'Gardevoir':'Gardevoir', 'noRoom':'Gardevoir', 'beforeMagma':'Gardevoir'}.get(key, actors[1])
@@ -258,7 +267,7 @@ def question(key, at, refusal, speaker, accept=None):
 
 
 narrate('awake', 0x22c33c, 5)
-add('awake', 0x22c690, '0-2 4 8-9 12-14 22 24-25 27-29 34', 'Butterfree Caterpie', 'Butterfree')
+add('awake', 0x22c690, '0-2 4 6 8-9 12-18 20 22-34', 'Butterfree Caterpie', 'Butterfree')
 add(0, 0x22fe8c, '0-4', 'Caterpie')
 add(0, 0x22eab4, '0-4 6-19', 'Butterfree Caterpie')
 add(0, 0x1a0628, '0-3 12-18 26', 'Caterpie')
@@ -282,13 +291,79 @@ add(3, 0x234e30, '1-8', 'Metapod', 'Metapod')
 add(3, 0x1b0d24, '0-12 15-19', 'Caterpie Metapod')
 add(3, 0x1b25dc, '3-6 9-19 21 23-25', 'Jumpluff Shiftry')
 add(4, 0x237db8, '1-21', 'Jumpluff Shiftry - - Zapdos', 'Zapdos')
+# Shiftry rescue briefing. All three stomachache replies jump to label 16.
+briefing = 'Jumpluff Jumpluff Alakazam Tyranitar Charizard'
+add(4, 0x1b3e6c, '0-21 23-25 27', briefing, 'Alakazam')
+menu(4, 0x1b459c, 'stomach', 'electric')
+add('electric', 0x1b3e6c, '28', briefing)
+question('electric', 0x1b463c, 'stomach', 'Charizard', 'snack')
+add('snack', 0x1b3e6c, '29', briefing)
+question('snack', 0x1b46dc, 'stomach', 'Tyranitar', 'brave')
+add('brave', 0x1b3e6c, '30-31', briefing)
+add('stomach', 0x1b3e6c, '34-35 38-39', briefing)
+add(4, 0x1b3e6c, '42-49', briefing)
 add(5, 0x23ac94, '4-13 18-29 32-42 49-53', 'Zapdos Alakazam Charizard Tyranitar Shiftry')
 add(7, 0x23f004, '0-11', 'Xatu Gengar', 'Xatu')
 wake = len(scenes['7'])-1
 add('tickle', 0x23f004, '12-27', 'Xatu Gengar', 'Xatu')
 add('attack', 0x23f004, '28-33 35-36', 'Xatu Gengar', 'Xatu')
 add(7, 0x23f004, '37-64 66-78', 'Xatu Gengar', 'Xatu')
-add('Whiscash', 0x182fc4, '0-12 15-24', 'Ninetales @partner Gardevoir')
+# Morning after Great Canyon. The greeting reuses an earlier string.
+balance = 'Pelipper Xatu'
+raw(7, 0x1b7bec, '@partner')
+voices['7'][len(scenes['7'])-1] = variants(0x1b7be0, ['@hero','@partner','Pelipper','Xatu'])[1]
+add(7, 0x1b793c, '1-2', balance)
+menu(7, 0x1b7c7c, 'unconcerned', 'worried')
+add('worried', 0x1b793c, '3-6', balance)
+add('unconcerned', 0x1b793c, '7-14 19', balance)
+add(7, 0x1b793c, '20-21', balance)
+question(7, 0x1b80ac, 'unknownBalance', '@partner', 'knowBalance')
+add('knowBalance', 0x1b793c, '22-23', balance)
+menu('knowBalance', 0x1b81dc, 'takeBack', 'space')
+add('space', 0x1b793c, '24-26', balance)
+menu('space', 0x1b833c, 'takeBack', 'goThere')
+add('goThere', 0x1b793c, '27-28', balance)
+menu('goThere', 0x1b843c, 'guts', 'carryUs')
+add('carryUs', 0x1b793c, '29 31-32 35', balance)
+question('carryUs', 0x1b870c, None, '@partner')
+add('carryUs', 0x1b793c, '36-38', balance)
+add('guts', 0x1b793c, '39-41', balance)
+add('takeBack', 0x1b793c, '42-44', balance)
+add('unknownBalance', 0x1b793c, '45', balance)
+add(7, 0x1b793c, '46-49', balance)
+# Pond conversations, separate from the story cutscene and dream.
+for key, start, prompt, accept, decline in [
+    ('legend', 0x182acc, 0x182afc, 0x182b4c, 0x182b9c),
+    ('retell', 0x183d80, 0x183db0, 0x183df0, 0x183e30),
+]:
+    raw(key, start, 'Whiscash')
+    raw(key, prompt, 'Whiscash', ['@hero','Whiscash','Ninetales'])
+    raw(key+'Yes', accept, 'Whiscash')
+    for at in (decline, decline+16):
+        raw(key+'No', at, 'Whiscash')
+    menu(key, prompt+16, key+'No', key+'Yes')
+add('retellYes', 0x182fc4, '0-24', 'Ninetales @partner Gardevoir')
+for key, start, count, speaker in [
+    ('quake',0x1847a0,3,'Whiscash'), ('resolve',0x184e90,3,'Whiscash'),
+    ('united',0x185260,3,'Whiscash'), ('cavernNews',0x185438,5,'Caterpie'),
+    ('cavernNews',0x185604,1,'Metapod'), ('starWarning',0x185720,3,'Whiscash'),
+    ('clouds',0x185ddc,3,'Whiscash'), ('skySupport',0x185afc,3,'Caterpie'),
+    ('skySupport',0x185bf8,2,'Butterfree'), ('skySupport',0x185cf0,1,'Metapod'),
+    ('evolveAdvice',0x188514,2,'Whiscash'), ('evolveAdvice',0x188690,2,'Whiscash'),
+    ('evolveFriends',0x188400,1,'Caterpie'), ('evolveFriends',0x188488,1,'Metapod'),
+    ('silk',0x184938,2,'Caterpie'),
+    ('silk',0x184a2c,3,'Metapod'), ('scared',0x184ce8,1,'Caterpie'),
+    ('scared',0x184d74,1,'Metapod'), ('takeCare',0x185088,2,'Caterpie'),
+    ('takeCare',0x18514c,1,'Metapod'), ('cleared',0x1845b4,1,'Caterpie'),
+    ('cleared',0x184648,2,'Metapod'),
+]:
+    for at in range(start,start+16*count,16):
+        raw(key, at, speaker, ['@hero','@partner','@partner'])
+add('Whiscash', 0x182fc4, '0-24', 'Ninetales @partner Gardevoir')
+raw('Whiscash', 0x183344, 'Whiscash')
+raw('Whiscash', 0x183394, '@partner')
+for at in (0x1833c4,0x1833d4,0x1833e4,0x1833f4,0x183444):
+    raw('Whiscash', at, 'Whiscash')
 add('Whiscash', 0x210d24, '0-17', 'Gardevoir', 'Gardevoir')
 add('Whiscash', 0x1ea150, '0-9', 'Gardevoir Whiscash')
 crowd = 'Gengar Lombre Bellsprout Snubbull Townsfolk Xatu Gardevoir'
@@ -465,16 +540,41 @@ assert line == 56 and sum('choices' in n for n in trial.values()) == 12
 add(40, 0x26c2f4, '0-36', 'Gengar Gardevoir @hero Ninetales')
 add(40, 0x1dd47c, '0-13', 'Gengar Gardevoir')
 
-add('Gardevoir', 0x16b84c, '0-1')
-add('noRoom', 0x16b84c, '3-5')
+# Initial invitation and the separate script after a full Friend Area.
+for key, addresses in [
+    ('invitation', [0x178d58,0x178d68]),
+    ('joinPrompt', [0x178d78]),
+    ('declined', [0x179008]),
+    ('Gardevoir', [0x178de8,0x178e28]),
+    ('areaFull', [0x178f78,0x178f98,0x178fa8,0x178fb8]),
+    ('roomPrompt', [0x16b7ec]),
+    ('roomReady', [0x16b84c,0x16b86c]),
+    ('noRoom', [0x16b99c,0x16b9ac,0x16b9bc,0x16b9cc]),
+    ('stillFull', [0x16b9fc,0x16ba0c,0x16ba1c,0x16ba2c]),
+]:
+    for at in addresses:
+        raw(key, at, '' if rom[at-12]==0x32 else 'Gardevoir', ['@hero','Gardevoir'])
 # Dungeon encounters use a different table. Each message header has
 # the actor species ID at -8 and a ROM string pointer at -4.
+# Messages shared with another encounter can point backwards or fall
+# immediately outside the contiguous text range. Merge in operand order.
+shared = {
+    'rematch12': [0x102a20], 'rematch16': [0x1033a8,0x103484],
+    'retry18': [0x103900], 'retry42': [0x103d94,0x103e30],
+    'rematch23': [0x10404c], 'retry34': [0x1042b4], 'rematch37': [0x104774],
+    35: [0x10478c], 60: [0x104ce8],
+}
+
+
 def encounter(zone, boss, first, last, slots=None):
     names = ['@hero', '@partner', *(slots or [boss])]
-    lines = scenes.setdefault('encounter' + str(zone), [])
-    for i in range(first-4, last, 4):
+    lines = scenes.setdefault(zone if isinstance(zone, str) and zone[0].isalpha() else 'encounter' + str(zone), [])
+    extras = shared.get(zone, [])
+    for i in sorted(set(range(first-4, last, 4)).union(extras)):
         p = int.from_bytes(rom[i:i+4], 'little') - 0x8000000
-        if not (first <= p <= last and i < p < i+600 and p % 4 == 0) or rom[i-2]:
+        if i in extras:
+            assert 0x100000 <= p < 0x106450 and p % 4 == 0 and not rom[i-2]
+        elif not (first <= p <= last and i < p < i+600 and p % 4 == 0) or rom[i-2]:
             continue
         actor = int.from_bytes(rom[i-4:i-2], 'little')
         speaker = {426:'@partner', 50:'Diglett', 23:'Ekans', 65:'Alakazam',
@@ -487,7 +587,7 @@ def encounter(zone, boss, first, last, slots=None):
         assert not re.search(r'[~#$]', line), (zone, line)
         line = ' '.join(line.split())
         assert line.isprintable(), line
-        lines.append(line if zone == 62 else speaker + ': ' + line)
+        lines.append(line if zone == 62 or actor == 0 else speaker + ': ' + line)
     assert lines, zone
 
 
@@ -512,6 +612,31 @@ encounter(20, 'Lugia', 0x105e94, 0x105fe4)
 encounter(19, 'Kyogre', 0x1060c8, 0x106288, ['Kyogre', 'Groudon'])
 encounter(21, 'Deoxys', 0x1062c0, 0x10639c)
 encounter(62, 'Celebi', 0x1063dc, 0x106448)
+
+# Distinct dungeon scripts for previously faced, defeated and absent bosses.
+for zone, boss, retry, rematch, empty, names in [
+    (2, 'Skarmory', (0x100c9c,0x100ce8), None, 0x100d48, ['Diglett','Skarmory']),
+    (3, 'Gengar', (0x10117c,0x101414), None, 0x10144c, ['Metapod','Gengar','Caterpie']),
+    (6, 'Zapdos', (0x101808,0x101924), (0x101948,0x101a10), 0x101a44, ['Shiftry','Zapdos']),
+    (10, 'Moltres', (0x102164,0x102304), (0x102338,0x102460), 0x101a44, None),
+    (12, 'Articuno', (0x1028e0,0x102954), (0x102990,0x102a80), 0x102aa8, None),
+    (16, 'Groudon', (0x1031a0,0x103358), (0x1033b8,0x103448), 0x103494, ['Groudon','Alakazam']),
+    (18, 'Rayquaza', (0x103850,0x1038b4), (0x103910,0x103b3c), 0x103b64, None),
+    (42, 'Mankey', (0x103da4,0x103de4), None, 0x103e40, None),
+    (23, 'Mewtwo', None, (0x10405c,0x104120), 0x103e40, None),
+    (34, 'Entei', (0x10424c,0x1042c4), (0x10431c,0x1043cc), 0x1043e8, None),
+    (37, 'Raikou', (0x104604,0x1046ac), (0x1046d8,0x104750), 0x1043e8, None),
+    (35, 'Suicune', (0x10493c,0x1049a4), (0x1049e0,0x104aa8), 0x1043e8, None),
+    (60, 'Ho-Oh', None, (0x104cf8,0x104e18), 0x1043e8, None),
+    (29, 'Latios', (0x104f70,0x104f70), None, 0x100d48, None),
+]:
+    if retry:
+        encounter('retry'+str(zone), boss, *retry, names)
+    if rematch:
+        encounter('rematch'+str(zone), boss, *rematch, names)
+    encounter('empty'+str(zone), boss, empty, empty, names)
+for zone, at in [(19,0x1043e8),(20,0x1043e8),(21,0x103e40),(26,0x105e20)]:
+    encounter('empty'+str(zone), '', at, at)
 
 # 3C/2C grants a single item. Dive and Wish Stone are handled as quest
 # flags by the existing HM and wish systems, not duplicate bag items.

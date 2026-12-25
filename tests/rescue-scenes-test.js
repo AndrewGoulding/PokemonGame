@@ -62,3 +62,51 @@ assert.equal(S.lock(escorted,40),"");
 assert(S.escort(escorted,40));
 assert(!S.escort(R.load({cleared:[40]}),40));
 console.log("Scene bindings, first-clear grants, inventory overflow, escort retries and legacy saves passed.");
+
+// Reach each scripted boss floor without fighting through the approach.
+function arrive(state,zone){
+  R.begin(state,R.entrance(zone));
+  Object.assign(state.run,{zone,depth:R.zones[zone].floors.length});
+  R.install(state.run,state);
+  return S.encounter(state);
+}
+for(const zone of [2,3,6,10,12,16,18,23,29,34,35,37,42,60]){
+  const state=team(),id=R.entrance(zone);
+  assert.deepEqual(arrive(state,zone),S.scene(state,"encounter"+zone));
+  R.endRun(state);
+  const retry=clone(state);
+  if(RescueScenes["retry"+zone])
+    assert.deepEqual(arrive(retry,zone),S.scene(retry,"retry"+zone));
+  state.cleared.push(id);
+  if(RescueScenes["rematch"+zone]){
+    assert.deepEqual(arrive(state,zone),S.scene(state,"rematch"+zone));
+    const boss=R.floor.guards[0][0];
+    R.endRun(state);
+    S.give(state,boss);
+  }
+  assert.deepEqual(arrive(state,zone),S.scene(state,"empty"+zone));
+  assert.equal(R.floor.guards.length,0);
+}
+console.log("Boss retries, rematches and empty floors passed.");
+
+(async()=>{
+  const p=Player.create("RED"),state=p.realms.rescue,area=F.home("Gardevoir");
+  Object.assign(state,{hero:"Pikachu",partner:"Squirtle",cleared:[0,1,17,40],
+    story:["awake","Medicham","Lombre","Dive","Wish Stone","Gengar missing","Escort","9-Tail Crest"]});
+  const resident=F.species.find(n=>F.home(n)===area&&n!=="Gardevoir");
+  state.recruits=Array.from({length:area.capacity},(_,i)=>i?resident+" #"+(i+1):resident);
+  async function offer(yes,expected){
+    const lines=[];
+    await RescueScreen.event(p,"visitor",{confirm:async()=>yes,say:async v=>lines.push(...v)});
+    assert(lines.includes(S.scene(state,expected)[0]),expected);
+  }
+  await offer(true,"areaFull");
+  assert(S.has(clone(state),"Gardevoir waiting"));
+  await offer(false,"stillFull");
+  await offer(true,"noRoom");
+  assert(!F.members(state).includes("Gardevoir"));
+  state.recruits.pop();
+  await offer(true,"roomReady");
+  assert(F.members(state).includes("Gardevoir"));
+  console.log("Gardevoir's full-area, retry and eventual recruitment branches passed.");
+})();

@@ -780,12 +780,16 @@ window.RescueScreen=(()=>{
     }
     async function read(entry){
       if(entry.key==="Gardevoir"){
-        const area=F.home("Gardevoir");
-        if(F.members(s).filter(n=>F.home(n)===area).length>=area.capacity)
-          return say(scene("noRoom"));
-        if(!await confirm("Let Gardevoir join the rescue team?"))return;
-      }
-      if(entry.key==="Freeze rumor"){
+        const waiting=story.has(s,"Gardevoir waiting"),area=F.home("Gardevoir");
+        if(!waiting)await say(scene("invitation"));
+        const prompt=story.scene(s,waiting?"roomPrompt":"joinPrompt")[0];
+        if(!await confirm(prompt))return say(scene(waiting?"stillFull":"declined"));
+        if(F.members(s).filter(n=>F.home(n)===area).length>=area.capacity){
+          story.give(s,"Gardevoir waiting");
+          return say(scene(waiting?"noRoom":"areaFull"));
+        }
+        await say(waiting?scene("roomReady"):entry.lines);
+      }else if(entry.key==="Freeze rumor"){
         const who=await choose("Talk to whom?",0,0,["Medicham","Ekans"]);
         if(who<0)return;
         await say(who===1?scene("Ninetales rumor"):entry.lines);
@@ -1213,8 +1217,25 @@ window.RescueScreen=(()=>{
         return;
       }
       case "visitor":case "Whiscash":case "pondVisitor":{
-        if(name==="Whiscash")await discovery();
         const entry=story.at(s,name,staged)[0];
+        if(name==="Whiscash"&&s.cleared.includes(17)&&!RescueEvolution.unlocked(s)){
+          await discovery();
+          if(!entry)return;
+        }
+        const optional=entry?null:story.pondTalk(s,name);
+        if(entry?.key==="Whiscash"||optional==="retell"){
+          const key=optional||"legend";
+          let reply;
+          if(staged)reply=await say(scene(key));
+          else{
+            await say(scene(key));
+            const [options,branches]=RescueDirection.questions[key][1];
+            reply=branches[await choose(null,0,0,options,{ignoreB:true})];
+            if(reply)await say(scene(reply));
+          }
+          if(reply!=="legendYes")return;
+        }
+        if(optional)return say(scene(optional));
         if(entry)return read(entry);
         if(name==="visitor"&&records.hungry(s)){
           if(!await confirm("Munchlax: "+book.munch[0]))return say(records.feed(s,null));

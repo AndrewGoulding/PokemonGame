@@ -9,7 +9,11 @@ const T=require("./lib"),assert=require("node:assert/strict");
   const recruit=()=>s.eval(()=>RescueFriends.members(Game.player.realms.rescue).includes("Gardevoir"));
   async function talk(){
     await s.press("z");
-    await s.page.waitForFunction(()=>GbaMenus.showing==="yesno");
+    for(let i=0;i<60;i++){
+      if(await s.eval(()=>GbaMenus.showing==="yesno"))return;
+      await s.press("z");
+    }
+    throw Error("Gardevoir did not ask to join");
   }
   try{
     await s.boot();
@@ -17,6 +21,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await talk();
     await s.shot("invitation");
     await s.press("x");
+    for(let i=0;i<30&&!await s.eval(()=>Overworld.idle());i++)await s.press("z");
     await s.page.waitForFunction(()=>Overworld.idle());
     assert(!await recruit());
     await talk();

@@ -25,24 +25,44 @@ window.RescueDirector=(()=>{
     }));
     return {set,map,actors,image:images.get(src)};
   }
-  function* perform(stage,a,steps){
-    for(const [op,x,y,z] of steps){
-      if(op==="wait"){for(let t=0;t<x;t++)yield;continue;}
-      if(op==="cue"){
-        const parallel=[];
-        for(const other of stage.actors){
-          if(other===a||!other.cues[x])continue;
-          const i=other.next[x]||0,actions=other.cues[x][i];
-          if(!actions)continue;
-          other.active=true;other.next[x]=i+1;
-          parallel.push(perform(stage,other,actions));
-        }
-        while(parallel.length){
-          for(let j=parallel.length-1;j>=0;j--)if(parallel[j].next().done)parallel.splice(j,1);
-          if(parallel.length)yield;
-        }
-        continue;
+  // A release starts a handler on the same frame as the owning script.
+  // Only an explicit AWAIT_CUE blocks the owner. Drain unfinished movement
+  // before handing control to the text box, which pauses the scene clock.
+  function* perform(stage,owner,steps){
+    const pending=[],signals=new Set();
+    function launch(id,sector){
+      for(const actor of stage.actors){
+        if(id==="entry"&&actor.sector!==sector)continue;
+        if(actor===owner||!actor.cues[id])continue;
+        const i=actor.next[id]||0,actions=actor.cues[id][i];
+        if(!actions)continue;
+        actor.active=true;actor.next[id]=i+1;
+        const task=motion(stage,actor,actions,signals);
+        if(!task.next().done)pending.push(task);
       }
+    }
+    function tick(){
+      for(let i=pending.length-1;i>=0;i--)
+        if(pending[i].next().done)pending.splice(i,1);
+    }
+    for(const step of steps){
+      const [op,id]=step;
+      if(op==="enter")launch("entry",id);
+      else if(op==="cue")launch(id);
+      else if(op==="await"){
+        // A scene excerpt may begin after its sender has already run.
+        while(!signals.has(id)&&pending.length){yield;tick();}
+        signals.delete(id);
+      }else{
+        for(const frame of motion(stage,owner,[step],signals)){yield frame;tick();}
+      }
+    }
+    while(pending.length){yield;tick();}
+  }
+  function* motion(stage,a,steps,signals){
+    for(const [op,x,y,z] of steps){
+      if(op==="signal"){signals.add(x);continue;}
+      if(op==="wait"){for(let t=0;t<x;t++)yield;continue;}
       if(op==="camera"){
         const target=x===2?stage.actors.find(v=>v.leader):a;
         if(!target)continue;
@@ -113,6 +133,7 @@ window.RescueDirector=(()=>{
   }
   async function play(s,pages,say,choose){
     const queue=pages.slice();
+    let response;
     try{
       while(queue.length){
         const entry=queue.shift();
@@ -134,12 +155,16 @@ window.RescueDirector=(()=>{
         }
         if(current){
           const speaker=current.actors.find(a=>a.name&&text.startsWith(a.name+": "));
-          if(speaker){speaker.active=true;current.focus=speaker;}
+          // Offscreen calls can precede the actual entrance (e.g. Butterfree).
+          if(speaker&&(speaker.active||!speaker.cues.entry?.[0].length)){
+            speaker.active=true;current.focus=speaker;
+          }
         }
         await say(text);
         if(entry.question){
           const [options,branches]=entry.question;
           const branch=branches[await choose(null,0,0,options,{ignoreB:true})];
+          response=branch;
           if(branch)queue.unshift(...RescueStory.scene(s,branch,true));
         }
         if(+key===7&&index===RescueDirection.wake){
@@ -155,6 +180,7 @@ window.RescueDirector=(()=>{
           }
         }
       }
+      return response;
     }finally{current=null;}
   }
   function draw(g,actor){

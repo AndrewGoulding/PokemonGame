@@ -21,6 +21,16 @@ const T=require("./lib"),assert=require("node:assert/strict");
       assert(!await s.eval(()=>RescueDirector.active));
     }
     // Exercise the event handler and the director together with scripted menu input.
+    const refusal=await s.eval(async()=>{
+      const p=Game.player,team=p.realms.rescue,lines=[];
+      team.cleared.push(7);
+      await RescueScreen.event(p,"Whiscash",{
+        staged:true,say:async line=>lines.push(line),choose:async()=>1
+      });
+      return {lines,heard:RescueStory.has(team,"Whiscash"),available:RescueStory.at(team,"Whiscash").length};
+    });
+    assert(!refusal.heard&&refusal.available);
+    assert(refusal.lines.some(line=>line.includes("come see me anytime")));
     const delivery=await s.eval(async()=>{
       const p=Game.player,team=p.realms.rescue,lines=[],menus=[];
       team.cleared.push(42);

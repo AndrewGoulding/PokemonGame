@@ -67,7 +67,11 @@ S.credit(s);S.credit(s);
 assert(S.events(s).some(e=>e.key==="Caterpie"));
 global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
 (async()=>{
-  for(const [key,answers,expected] of [[0,[1,0],"refuse"],[7,[0],"tickle"],[7,[1],"attack"],
+  for(const [key,answers,expected] of [[0,[1,0],"refuse"],[7,[0,0,1],"tickle"],[7,[1,1,1],"attack"],
+    [4,[1],"stomach"],[4,[0,1],"stomach"],[4,[0,0,1],"stomach"],[4,[0,0,0],"brave"],
+    [7,[0,0,0,0,0,0,1],"carryUs"],[7,[0,1,0,0,0,1],"guts"],
+    [7,[0,1,0,1],"takeBack"],[7,[0,0,0,0,1],"takeBack"],
+    ["legend",[1],"legendNo"],["retell",[0],"retellYes"],["retell",[1],"retellNo"],
     ["Gengar missing",[0],"joking"],["Gengar missing",[1],"notSeen"],
     ["Underground",[1,0],"refuseRescue"],["Underground",[0],null],
     ["Fugitives",[1,0],null],[11,[0,1],null],
@@ -85,3 +89,28 @@ global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
   }
   console.log("Scene cues, partner voices, trial graph, dialogue choices and story clocks passed.");
 })();
+
+// Renovation group 78 releases the partner, turns the hero and waits for
+// the partner's return signal. Both 16-frame turns share the same clock.
+{
+  const stage=R.setup(s,"101/78"),[hero,partner]=stage.actors;
+  hero.dir=4;partner.dir=4;partner.next[6]=1;
+  const steps=D.beats.base[6][2];
+  assert.deepEqual(steps,[["wait",10],["cue",6],["turn",2,8,1],["await",5]]);
+  assert.equal([...R.perform(stage,hero,steps)].length,26);
+  assert.deepEqual([hero.dir,partner.dir],[2,6]);
+}
+
+// Sector 1 enters only after Butterfree calls out. Check every waypoint
+// of the B24E entrance, including the two segments after the first signal.
+{
+  const [set,owner,steps]=D.beats.awake[22],stage=R.setup(s,set);
+  const butterfly=stage.actors[2];
+  assert(!butterfly.active);
+  const route=[];
+  for(const frame of R.perform(stage,stage.actors[owner],steps))
+    route.push([butterfly.x,butterfly.y]);
+  assert(butterfly.active);
+  assert.deepEqual([28,44,60,76,100,112,128,144].map(i=>route[i-1]),
+    [[100,164],[116,164],[132,180],[148,180],[172,156],[184,156],[200,172],[216,172]]);
+}

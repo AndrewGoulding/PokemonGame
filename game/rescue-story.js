@@ -159,10 +159,31 @@ window.RescueStory=(()=>{
   // Loading an existing floor never calls this hook.
   function encounter(s,staged=false){
     const {zone,depth,revisit}=s.run;
-    if(revisit)return [];
-    if(zone===62&&depth===99)return scene(s,"encounter62",staged);
-    if(!Rescue.floor.guards.length)return [];
-    return scene(s,"encounter"+zone+(zone===27?"-"+depth:""),staged);
+    if(zone===62&&depth===99&&!revisit)return scene(s,"encounter62",staged);
+    const key=zone===27?"27-"+depth:String(zone);
+    if(!RescueScenes["encounter"+key])return [];
+    if(!Rescue.floor.guards.length){
+      if(!revisit||depth!==Rescue.zones[zone].floors.length)return [];
+      return scene(s,"empty"+key,staged);
+    }
+    const faced="faced "+key;
+    const variant=revisit?"rematch":has(s,faced)?"retry":"encounter";
+    if(!revisit&&RescueScenes["retry"+key])give(s,faced);
+    return scene(s,(RescueScenes[variant+key]?variant:"encounter")+key,staged);
+  }
+  function pondTalk(s,site){
+    if(site!=="Whiscash"&&site!=="pondVisitor")return;
+    const elder=site==="Whiscash";
+    if(done(s,13)&&!done(s,15)){
+      if(has(s,"Underground"))return elder?"united":"cavernNews";
+      if(has(s,"Rescue party"))return elder?"resolve":"takeCare";
+      if(done(s,42))return elder?"quake":"scared";
+      if(has(s,"Punish bad Mankey"))return elder?"quake":"silk";
+      return elder?"quake":"cleared";
+    }
+    if(done(s,15)&&!done(s,17))return elder?(has(s,"faced 18")?"clouds":"starWarning"):"skySupport";
+    if(has(s,"Luminous Cave")&&!has(s,"Team formation"))return elder?"evolveAdvice":"evolveFriends";
+    if(elder&&has(s,"Whiscash"))return "retell";
   }
   function escort(s,id){
     if(id===13)return has(s,"Escort")&&!has(s,"9-Tail Crest");
@@ -344,5 +365,5 @@ window.RescueStory=(()=>{
     if(id===28){give(s,"Latias");give(s,"Latios");}
     return [...lines,...loot];
   }
-  return {advance,talkKind,nextDay,encounter,escort,scene,load,has,give,at,site,fleeing,shop,events,jobs,credit,finishJob,objective,lock,floorEvent,finish};
+  return {advance,pondTalk,talkKind,nextDay,encounter,escort,scene,load,has,give,at,site,fleeing,shop,events,jobs,credit,finishJob,objective,lock,floorEvent,finish};
 })();
