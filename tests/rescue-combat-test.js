@@ -86,6 +86,6 @@ function turns(s,n){while(n--)R.spendTurn(s);}
   R.endRun(s);s.item202=1;R.begin(s,2);s.run.depth=9;R.install(s.run);
   assert(!C.orb(s,202));assert.equal(s.item202,1);
   R.endRun(s);R.begin(s,62);assert.equal(s.item23,0);
-  s=reload(s);R.endRun(s);assert.equal(s.item23,1);
+  s=reload(s);R.endRun(s);assert.equal(s.item23,0);assert.equal(C.gear(s),0);
 }
 console.log("Combat modifiers, abilities, status, hunger, revival, gear, throws and orbs passed.");

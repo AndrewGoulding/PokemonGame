@@ -1,0 +1,151 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {createHash}=require("node:crypto");
+require("./browser/lib").loadHeadless();
+global.Image=class {};
+require("../ui/rescue");
+const B=RescueBag,I=RescueItems,F=RescueFriends,R=Rescue;
+const team=extra=>R.load({hero:"Bulbasaur",partner:"Pikachu",story:["friends"],...extra});
+const reload=s=>R.load(JSON.parse(JSON.stringify(s)));
+
+// tools/trace-rescue-inventory.py executes 08001248 including native RNG and compaction.
+const results=[];
+for(let seed=0;seed<64;seed++)for(const size of [0,3,20]){
+  const s=team({money:8765,bank:543210,held:{Bulbasaur:17,Magnemite:18}});
+  RescueMissions.init(s).seed=seed;
+  s.run={zone:1};
+  for(const id of [55,19,1,123,58,200,74,232,83,82,71,72,21,22,23,30,31,33,34,45].slice(0,size)){
+    for(let n=0;n<(id===1?37:1);n++)I.receive(s,id);
+  }
+  B.lose(s);
+  results.push([B.slots(s),s.missions.seed,s.money,s.bank,B.held(s,"Bulbasaur"),B.held(s,"Magnemite")]);
+}
+assert.equal(createHash("sha256").update(JSON.stringify(results)).digest("hex"),
+  "940ea9ee823d1d130c70959577b25dd97b02d1ef639ac7d3950222f09180aeec");
+{
+  const s=team({stored:9,gear:19,item19:1,bank:9999990,money:50});
+  assert.equal(B.active(s,"Bulbasaur"),19);
+  assert.equal(B.count(s),0);
+  assert(!B.bank(s,true,10));
+  assert(B.bank(s,true,9));
+  assert(B.bank(s,false,99958));
+  assert(!B.bank(s,false,1));
+  assert.equal(B.credit(s,10),0);
+  assert(B.withdraw(s,55,9));
+  assert(!reload(s).storage[55]);
+  assert(B.take(s,"Bulbasaur"));
+  for(const id of [19,123,46,I.machines[0],55]){
+    if(!B.amount(s,id))I.receive(s,id);
+    assert(B.store(s,id,1));
+    assert(B.withdraw(s,id,1));
+  }
+  assert.deepEqual(B.slots(reload(s)),B.slots(s));
+  assert(!B.store(s,124,1));
+  assert(!B.store(s,55,-1));
+  assert(!B.withdraw(s,55,1.5));
+}
+{
+  const s=team({storage:{1:999},berries:19});
+  assert(B.withdraw(s,1,90));
+  assert(B.withdraw(s,1,9));
+  assert.equal(B.count(s),20);
+  assert(!B.withdraw(s,1,1));
+  assert.equal(B.reward(s,55,1),"storage");
+  assert(B.store(s,1,99));
+  assert.equal(s.storage[1],999);
+  I.receive(s,1);
+  assert(!B.store(s,1,1));
+  assert.equal(B.amount(s,1),1);
+  B.sort(s);
+  assert.deepEqual(B.slots(reload(s)),B.slots(s));
+}
+{
+  const s=team({money:300,berries:3,held:{Bulbasaur:17,Magnemite:18}});
+  R.begin(s,62);
+  assert.equal(B.count(s),0);
+  assert.equal(B.held(s,"Bulbasaur"),0);
+  assert.equal(B.held(s,"Magnemite"),18);
+  I.receive(s,123);
+  const t=reload(s);
+  assert.equal(B.amount(t,123),1);
+  assert(!B.store(t,123,1));
+  assert(!B.bank(t,false,1));
+  R.endRun(t);
+  assert.equal(t.money,0);
+  assert.equal(t.berries,0);
+}
+{
+  const s=team({escapeOrbs:1,money:120,held:{Pikachu:19}});
+  R.begin(s,1);
+  F.accept(s,"Rattata",7);
+  assert(R.escape(s));
+  assert(s.recruits.includes("Rattata"));
+  assert.equal(s.money,120);
+  assert.equal(B.held(s,"Pikachu"),19);
+}
+{
+  const s=team({item1:37,berries:19});
+  assert(B.give(s,"Magnemite",1));
+  const t=reload(s);
+  assert.equal(B.heldQty(t,"Magnemite"),37);
+  I.receive(t,55);
+  assert(!B.take(t,"Magnemite"));
+  assert.equal(B.take(t,"Magnemite",true),"storage");
+  assert.equal(t.storage[1],37);
+}
+{
+  const s=team();
+  R.begin(s,1);
+  I.receive(s,82,true);
+  I.receive(s,82);
+  const t=reload(s);
+  assert(!B.blocked(t,82));
+  assert(RescueCombat.eat(t,82));
+  assert(B.blocked(t,82));
+  assert(!RescueCombat.eat(t,82));
+  B.clean(t);
+  assert(RescueCombat.eat(t,82));
+}
+(async()=>{
+  for(const kind of ["leave","timeout"]){
+    const trip=team({money:456,bank:789,held:{Pikachu:20},storage:{55:14}});
+    R.begin(trip,1);
+    const p={realms:{rescue:trip}},actions={say:async()=>{},warp:async()=>{}};
+    await RescueScreen.event(p,"leave",{...actions,confirm:async()=>false});
+    assert(trip.run);
+    await RescueScreen.event(p,kind,{...actions,confirm:async()=>true});
+    assert(!trip.run);
+    assert.deepEqual([trip.money,trip.bank,trip.storage[55],B.held(trip,"Pikachu")],[0,789,14,0]);
+  }
+  const full=team({berries:20,storage:{58:999}});
+  RescueMissions.init(full).list=[{zone:1,depth:2,type:0,reward:2,prize:58,client:16,target:16,active:true}];
+  R.begin(full,1);
+  full.run.completed=[2];
+  full.run.depth=R.zones[1].floors.length;
+  await RescueScreen.event({realms:{rescue:full}},"goal",{
+    choose:async()=>1,confirm:async()=>true,warp:async()=>{},say:async()=>{}
+  });
+  assert.equal(full.storage[55],1);
+  assert.equal(full.reviverSeeds,1);
+  assert.equal(full.berries,19);
+  const s=team({money:1234,berries:10,held:{Bulbasaur:19,Pikachu:21,Magnemite:17}});
+  const p={realms:{rescue:s}};
+  const event=(kind,...choices)=>RescueScreen.event(p,kind,{choose:async()=>choices.shift(),
+    confirm:async()=>true,warp:async to=>{p.location=to;},say:async()=>{}});
+  await event("Kangaskhan",0,0,2,0,4);
+  assert.equal(s.storage[55],4);
+  await event("Kangaskhan",1,0,1);
+  assert.equal(s.berries,7);
+  await event("Persian",0,2,0,5,0,0);
+  assert.equal(s.bank,500);
+  R.begin(s,1);
+  F.accept(s,"Rattata",7);
+  assert.equal(R.takeDamage(s,s.partner,999),"failed");
+  assert(s.run.partnerFailed);
+  await event("exhausted");
+  assert(!s.run&&!s.recruits.includes("Rattata"));
+  assert.deepEqual(s.held,{Magnemite:17});
+  assert.deepEqual([s.money,s.bank,s.storage[55]],[0,500,3]);
+  assert.equal(R.fail(s),undefined);
+  console.log("192 B24E defeat traces, storage, equipment, entry, escape and partner failure passed.");
+})();

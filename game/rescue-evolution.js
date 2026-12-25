@@ -44,7 +44,7 @@ window.RescueEvolution=(()=>{
     }
     return target?{target}:{error};
   }
-  const fields=["levels","moves","links","movePP","skills","iq","gummiStats","evolution"];
+  const fields=["levels","moves","links","movePP","skills","iq","gummiStats","evolution","held","heldQty"];
   function evolve(s,items=[],roll=RescueMissions.townRoll(s,255)){
     const attempt=result(s,items,roll);
     if(attempt.error)return attempt;
@@ -61,7 +61,7 @@ window.RescueEvolution=(()=>{
       const data=s[field];
       if(data?.[n]===undefined)continue;
       data[key]=data[n];
-      if(shed)data[shed]=structuredClone(data[n]);
+      if(shed&&field!=="held"&&field!=="heldQty")data[shed]=structuredClone(data[n]);
       delete data[n];
     }
     delete s.exp[n];
@@ -125,8 +125,8 @@ window.RescueEvolution=(()=>{
   }
   function unlock(s,f){
     const t=f.treasure;
-    if(!t?.locked||!s.item123)return false;
-    s.item123--;
+    if(!t?.locked||!s.item123||RescueBag.blocked(s,123))return false;
+    I.consume(s,123);
     (s.run.spent??=[]).push(t.door);
     restoreRoom(f,s.run);
     Rescue.updateTerrain(s);
@@ -135,9 +135,9 @@ window.RescueEvolution=(()=>{
   function collect(s,f){
     if(!f.treasure||f.treasure.locked)return;
     const {k,item}=f.treasure;
-    const duplicate=item==="Dive"?s.story.includes(item):I.quantity(s,item)>0;
+    const duplicate=item==="Dive"?s.story.includes(item):I.quantity(s,item)>0||s.storage[item]>0||Object.values(s.held).includes(item);
     const prize=duplicate?118:item;
-    if(Rescue.itemCount(s)>=Rescue.rules(s.run.zone).items)return "Your bag is full.";
+    if(!RescueBag.fits(s,prize))return "Your bag is full.";
     if(prize==="Dive")RescueStory.give(s,prize);
     else I.receive(s,prize);
     (s.run.spent??=[]).push(k);

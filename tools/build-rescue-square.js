@@ -16,6 +16,10 @@ const regions=Array.from({length:27},(_,i)=>{
 });
 assert.deepEqual(regions.flatMap(a=>a.ids).sort((a,b)=>a-b),Array.from({length:57},(_,i)=>i+1));
 const itemInfo={};
+for(let id=0;id<240;id++){
+  const base=0x30cc28+32*id;
+  itemInfo[id]=[...rom.subarray(base+26,base+29)];
+}
 function distribution(set){
   let p=ptr(0x108e58+4*(set-1)),slot=0;
   const categories=[],items={};
@@ -27,7 +31,6 @@ function distribution(set){
     else if(w){
       const id=slot-12,base=0x30cc28+32*id,c=rom[base+12];
       assert.equal(RescueCombatData.items[id].category,c);
-      itemInfo[id]=[...rom.subarray(base+26,base+29)];
       (items[c]??=[]).push([id,w]);
     }
     slot++;

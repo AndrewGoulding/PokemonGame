@@ -405,10 +405,15 @@ window.RescueScreen=(()=>{
       Rescue.endRun(s);
       await warp(Rescue.home(s));
     }
-    async function timeout(){
-      await say("A powerful wind blows your team out of the dungeon!");
-      await leave();
+    async function failure(reason){
+      const loss=Rescue.fail(s);
+      if(!loss)return;
+      await warp(Rescue.home(s));
+      await say([reason||(r.escortFailed?"Your escort client fainted.":r.partnerFailed?s.partner+" fainted.":"You fainted."),
+        "Lost "+loss.money+" Poké, "+loss.lost.length+" bag slots and "+loss.equipment.length+" held items.",
+        ...(r.pending?.length?["Temporary recruits left the team."]:[])]);
     }
+    const timeout=()=>failure("A powerful wind blows your team out of the dungeon!");
     async function depart(zone){
       const reason=story.lock(s,zone);
       if(reason)return say(reason);
@@ -423,23 +428,99 @@ window.RescueScreen=(()=>{
         const warnings=[];
         if(F.rosterParty(s).length>d.party)warnings.push(d.party===1?"Leader only.":"First "+d.party+" team members only.");
         if(d.reset)warnings.push("Start at Lv. 1 for this trip.");
-        if(!d.money)warnings.push("Money stays behind.");
-        if(!d.items)warnings.push("Leave all items behind.");
-        else if(d.items<20||Rescue.itemCount(s)>d.items)
-          warnings.push("Bring up to "+d.items+" items. Extras stay home.");
+        if(!d.money&&s.money)warnings.push("You will lose all carried Poké!");
+        if(!d.items)warnings.push("You will lose all bag items and the entering team's held items!");
+        else if(Rescue.itemCount(s)>d.items)return say("Store items first. Only "+d.items+" bag slots are allowed.");
         if(warnings.length&&!await confirm(warnings.join(" ")+" Depart?"))return;
       }
       if(jobs.length)await say(jobs.map(j=>J.place(j)+" — "+J.task(j)));
       return warp(Rescue.begin(s,zone));
     }
-    async function store(key,stored,unit){
-      const choice=await choose("Carrying "+s[key]+" "+unit+". Stored "+s[stored]+".",0,0,["Store all","Take all","Cancel"]);
-      if(choice!==0&&choice!==1)return;
-      const [from,to]=choice===0?[key,stored]:[stored,key];
-      s[to]+=s[from];s[from]=0;
-      await say("Carrying "+s[key]+" "+unit+". Stored "+s[stored]+".");
+    const story=RescueStory,F=RescueFriends,I=RescueItems,B=RescueBag;
+    async function quantity(limit){
+      if(limit===1)return 1;
+      const choice=await pick("How many?",["All ("+limit+")","One","Enter amount"]);
+      if(!choice)return;
+      if(choice!=="Enter amount")return choice==="One"?1:limit;
+      let value=0;
+      for(let place=10**(String(limit).length-1);place>=1;place/=10){
+        const digits=Array.from({length:10},(_,i)=>i).filter(i=>value+i*place<=limit);
+        const digit=await pick("Up to "+limit+" • "+value+" + digit × "+place,digits,String);
+        if(digit==null)return;
+        value+=digit*place;
+      }
+      return value;
     }
-    const story=RescueStory,F=RescueFriends,I=RescueItems;
+    async function bank(){
+      const action=await pick("Carrying "+s.money+"P • Saved "+s.bank+"P",["Deposit","Withdraw"]);
+      if(!action)return;
+      const deposit=action==="Deposit";
+      const limit=deposit?Math.min(s.money,B.maxSavings-s.bank):Math.min(s.bank,B.maxMoney-s.money);
+      if(limit<=0)return say("No Poké can be transferred.");
+      const qty=await quantity(limit);
+      if(qty&&B.bank(s,deposit,qty))return say("Carrying "+s.money+"P • Saved "+s.bank+"P");
+    }
+    async function storage(){
+      const action=await pick("Kangaskhan Storage • Bag "+B.count(s)+"/20",["Store","Take"]);
+      if(!action)return;
+      const deposit=action==="Store",have=id=>deposit?B.amount(s,id):s.storage[id]||0;
+      const ids=I.catalog.filter(id=>B.storable(id)&&have(id)>0).sort(B.compare);
+      if(!ids.length)return say("There are no items to "+action.toLowerCase()+".");
+      const id=await pick(action+" which item?",ids,i=>I.label(i)+" ×"+have(i));
+      if(!id)return;
+      let limit=Math.min(have(id),deposit?B.maxStorage-(s.storage[id]||0):99);
+      if(!deposit)while(limit&&!B.fits(s,id,limit))limit--;
+      if(!limit)return say(deposit?"Storage is full for this item.":"Your bag is full.");
+      const qty=await quantity(limit);
+      if(qty&&(deposit?B.store:B.withdraw)(s,id,qty))
+        return say(I.label(id)+" • Bag "+B.amount(s,id)+" • Stored "+(s.storage[id]||0));
+    }
+    async function rewards(lines){
+      if(lines?.length)await say(lines);
+      for(const [id,qty] of r.overflow||[]){
+        const label=slotLabel([id,qty]);
+        while(B.reward(s,id,qty)==="full"){
+          const row=await pick("No room for "+label+". Replace which item?",[null,...B.slots(s)],
+            v=>v?slotLabel(v):"Decline reward");
+          if(!row){
+            if(await confirm("Discard the reward "+label+"?"))break;
+            continue;
+          }
+          const [old,num]=row;
+          const store=B.storable(old)&&(s.storage[old]||0)+num<=B.maxStorage;
+          if(!await confirm((store?"Store ":"Discard ")+slotLabel(row)+" to receive "+label+"?"))continue;
+          if(store)B.store(s,old,num);
+          else for(let i=0;i<num;i++)I.consume(s,old,row);
+        }
+      }
+      delete r.overflow;
+    }
+    async function manage(){
+      const action=await pick("Manage bag",["Give","Take","Trash","Info","Sort"]);
+      if(!action)return;
+      if(action==="Sort"){B.sort(s);return say("Sorted the bag.");}
+      const members=F.party(s).filter(n=>n!==r?.escort&&!r?.pending?.includes(n));
+      if(action==="Take"){
+        const held=members.filter(n=>B.held(s,n));
+        if(!held.length)return say("Nobody is holding an item.");
+        const n=await pick("Take from whom?",held,n=>n+" • "+I.label(B.held(s,n)));
+        if(n&&!B.take(s,n))return say("Your bag is full.");
+        return;
+      }
+      const rows=B.slots(s);
+      if(!rows.length)return say("Your bag is empty.");
+      const row=await pick(action,rows,slotLabel);
+      if(!row)return;
+      const [id,qty]=row;
+      if(action==="Info")return say(I.label(id)+" — "+C.items[id].description);
+      if(action==="Give"){
+        const n=await pick("Give to whom?",members,n=>n+(B.held(s,n)?" • "+I.label(B.held(s,n)):""));
+        if(n&&!B.give(s,n,id,row))return say("Take any held item first and check for sticky items.");
+      }else if(await confirm("Discard "+slotLabel(row)+"?")){
+        for(let i=0;i<qty;i++)I.consume(s,id,row);
+      }
+    }
+    const slotLabel=([id,qty,stuck])=>I.label(id)+(qty>1?" ×"+qty:"")+(stuck?" (sticky)":"");
     const M=RescueMoves,J=RescueMissions;
     async function pick(title,list,format=v=>v){
       if(!list.length)return;
@@ -490,7 +571,7 @@ window.RescueScreen=(()=>{
         if(!M.link(s,n,group))return;
         if(!box)s.money-=25;
       }
-      if(box)s.linkBoxes--;
+      if(box)I.consume(s,232);
       await say(n+"'s links were updated.");
     }
     async function skills(n){
@@ -517,7 +598,7 @@ window.RescueScreen=(()=>{
       for(const i of result.learned)messages.push(n+" learned "+RescueLearnsets.skills[i]+"!");
       return say(messages);
     }
-    async function tools(action){
+    async function tools(action,item){
       const n=await pick("Which team member?",F.party(s).filter(n=>n!==r?.escort));
       if(!n)return;
       if(action==="IQ skills")return skills(n);
@@ -536,7 +617,7 @@ window.RescueScreen=(()=>{
         return;
       }
       if(action==="TM / HM"){
-        const list=M.machines.filter(m=>M.owned(s,m)&&M.compatible(n,m)&&!M.known(s,n).includes(m.name));
+        const list=M.machines.filter(m=>(!item||m.id===C.items[item].move)&&M.owned(s,m)&&M.compatible(n,m)&&!M.known(s,n).includes(m.name));
         if(!list.length)return say("No compatible new moves in the bag.");
         const m=await pick("Teach which move?",list,m=>(m.hm?"HM ":"TM ")+m.name);
         if(!m||!await confirm("Teach "+m.name+" to "+n+"?"+(m.hm?"":" This uses one TM.")))return;
@@ -756,8 +837,8 @@ window.RescueScreen=(()=>{
           return m+(chain?" +"+(chain.length-1):"")+"  "+M.pp(s,leader,m);
         });
         moves.push(C.allowed(r.fx,null)?"Regular attack":"Wait");
-        if(s.berries&&r.hp<maxHP)moves.push("Oran Berry");
-        const supplies=[...C.foodIDs,...C.projectiles,72].filter(i=>s[C.key(i)]&&!r.sticky?.includes(i));
+        if(s.berries&&!B.blocked(s,55)&&r.hp<maxHP)moves.push("Oran Berry");
+        const supplies=[...C.foodIDs,...C.projectiles,72].filter(i=>s[C.key(i)]&&!B.blocked(s,i));
         if(supplies.length)moves.push("Items");
         const release=r.fx.charging;
         const move=release?0:await choose(foe+" Lv."+level+" HP "+opponent.hp+" "+C.statusText(opponent.fx)+"\nHP "+r.hp+"/"+maxHP+" "+(C.statusText(r.fx)||last),0,0,moves);
@@ -795,12 +876,10 @@ window.RescueScreen=(()=>{
         }
       }
       if(!r.hp){
-        s.money=Math.floor(s.money/2);
-        await say(r.escortFailed?"Your escort client fainted. You lost half your carried Poké.":"You fainted and lost half your carried Poké. Your savings are safe.");
-        await leave();
+        await failure();
         return false;
       }
-      s.money+=10;
+      B.credit(s,10);
       const prompts=[];
       const {xp,promoted}=exp.finish(indirect?"environment":"party",prompts);
       // Encounters start when stepping into the adjacent enemy's cell.
@@ -816,8 +895,11 @@ window.RescueScreen=(()=>{
       }
       if(boss&&foe==="Jirachi"&&!r.pending?.includes(foe)&&!story.has(s,foe)&&story.has(s,"Wish Stone")){
         const wish=await choose("Jirachi: Make a wish!",0,0,["10,000 Poké","3 Joy Seeds","No wish"]);
-        if(wish===0){s.money+=10000;await say("Jirachi granted you 10,000 Poké!");}
-        if(wish===1){s.joySeeds+=3;await say("Jirachi granted you three Joy Seeds!");}
+        if(wish===0){B.credit(s,10000);await say("Jirachi granted you 10,000 Poké!");}
+        if(wish===1){
+          const dest=B.reward(s,74,3);
+          await say(dest==="bag"?"Jirachi granted you three Joy Seeds!":dest==="storage"?"Three Joy Seeds went to storage.":"There was no room for the Joy Seeds.");
+        }
       }
       const messages=promoted.map(member=>member+" Lv. "+F.level(s,member)+": "+line(member,"dungeon_level_up"));
       await say(["Defeated "+foe+"! +"+xp+" EXP, +10 Poké.\nHP "+before+" to "+r.hp+".",...messages]);
@@ -845,7 +927,7 @@ window.RescueScreen=(()=>{
         const treats=C.foodIDs.filter(i=>i>=86&&i<=102&&s[C.key(i)]);
         if(treats.length)choices.push("Give Gummi");
         if(active&&F.flexible(s))choices.push("Make Leader");
-        choices.push(s.bowHolder===friend?"Take Item":"Give Item");
+        choices.push(B.held(s,friend)?"Take Item":"Give Item");
         if(F.canRelease(s,friend))choices.push("Say Farewell");
         const action=choices[await choose(friend+": "+line(friend,"idle_greeting")+(active||fits?"":"\nThe team is full."),0,0,choices,{shown:6})];
         switch(action){
@@ -881,14 +963,21 @@ window.RescueScreen=(()=>{
               "HP "+profile.hp+"   Atk "+profile.atk+"   Def "+profile.def+"\nSp. Atk "+profile.spAtk+"   Sp. Def "+profile.spDef,
               M.known(s,friend).join(" / "),
               line(friend,"summary_screen_quip")+" IQ: "+M.stars(RescueIQ.points(s,friend))+" stars",
-              s.bowHolder===friend?"Holding a Friend Bow.":"No held item."
+              B.held(s,friend)?"Holding "+I.label(B.held(s,friend))+".":"No held item."
             ]);
           }
-          case "Give Item":
-            if(!s.hasBow)return say("There is no Friend Bow in the bag.");
-            if(await confirm("Give the Friend Bow to "+friend+"?"))s.bowHolder=friend;
+          case "Give Item":{
+            if(!B.count(s))return say("Your bag is empty.");
+            const row=await pick("Give to "+friend+"?",B.slots(s),slotLabel);
+            if(row&&!B.give(s,friend,row[0],row))return say("This item cannot be given.");
             break;
-          case "Take Item":delete s.bowHolder;break;
+          }
+          case "Take Item":{
+            const dest=B.take(s,friend,true);
+            if(!dest)return say("There is no room in your bag or storage.");
+            if(dest==="storage")await say("The item went to Kangaskhan Storage.");
+            break;
+          }
           case "Say Farewell":
             if(!await confirm(friend+": "+line(friend,"say_farewell")+"\nPermanently release "+friend+"?"))return;
             if(!F.farewell(s,friend))return say(friend+" is a protected team member.");
@@ -979,7 +1068,7 @@ window.RescueScreen=(()=>{
           const lines=J.settle(s);
           F.settle(s);
           await leave();
-          return say(lines);
+          return rewards(lines);
         }
         return;
       }
@@ -997,21 +1086,21 @@ window.RescueScreen=(()=>{
         const choice=await pick("Kecleon Market   "+s.money+"P",menus);
         if(!choice)return;
         const sell=choice==="Sell";
-        const pool=sell?I.catalog.filter(i=>I.quantity(s,i)&&C.items[i].sell>0).map(id=>({id,quantity:1})):
+        const pool=sell?I.catalog.filter(i=>B.amount(s,i)&&C.items[i].sell>0).map(id=>({id,quantity:1})):
           I.market(s,menus.indexOf(choice));
         if(!pool.length)return say(sell?"You have nothing to sell.":"Sold out! Come back after your next expedition.");
         const price=row=>sell?C.items[row.id].sell:C.items[row.id].price*row.quantity;
         const label=row=>I.label(row.id)+(row.quantity>1?" x"+row.quantity:"");
         const row=await pick(choice+"   "+s.money+"P",pool,
-          v=>label(v)+(sell?" x"+I.quantity(s,v.id):"")+"  "+price(v)+"P");
+          v=>label(v)+(sell?" x"+B.amount(s,v.id):"")+"  "+price(v)+"P");
         if(!row)return;
         if(!sell&&s.money<price(row))return say("Kecleon: You need "+(price(row)-s.money)+" more Poké.");
         if(!await confirm((sell?"Sell ":"Buy ")+label(row)+" for "+price(row)+"P?"))return;
         if(!(sell?I.trade(s,row.id,true):I.purchase(s,row.slot)))return say("That trade is unavailable.");
         return say("Kecleon: Thank you! You have "+s.money+" Poké.");
       }
-      case "Kangaskhan":return store("berries","stored","Oran Berries");
-      case "Persian":return store("money","bank","Poké");
+      case "Kangaskhan":return storage();
+      case "Persian":return bank();
       case "Wigglytuff":return areas();
       case "Gulpin":{
         const action=await pick("Gulpin's Link Shop",["Link moves","Relearn","Forget","TM / HM","Check moves","IQ skills"]);
@@ -1028,7 +1117,7 @@ window.RescueScreen=(()=>{
         s.money-=50;s.training++;return say("Makuhita: Your guard improved!");
       }
       case "leave":
-        if(await confirm(r.pending?.length?"Leave without saving your new recruits?":"Leave "+Rescue.zones[r.zone].name+" and end this run?"))return leave();
+        if(await confirm("Give up? Lose all carried Poké, held items, some bag items and temporary recruits."))return failure("You gave up.");
         return;
       case "ai":return reportActions(offset);
       case "tactics":{
@@ -1093,134 +1182,111 @@ window.RescueScreen=(()=>{
       }
       case "scarf":return warp(offset.to);
       case "held":return warp({map:Rescue.woods,x:offset.x,y:offset.y,facing:p.location.facing});
-      case "exhausted":
-        s.money=Math.floor(s.money/2);
-        await say(r.escortFailed?"Your escort client fainted. You lost half your carried Poké.":"You fainted and lost half your carried Poké.");
-        return leave();
+      case "exhausted":return failure();
       case "timeout":return timeout();
       case "bagFull":return say("Your bag is full.");
       case "illusion":return say("Defeat the Deoxys illusion before taking the stairs!");
-      case "bag":
-        if([...C.stock,...I.additional].some(i=>s[C.key(i)])){
-          const available=[...C.stock,...I.additional].filter(i=>s[C.key(i)]);
-          const id=await pick(r?"Belly "+r.belly+"/"+r.maxBelly:"Rescue Bag",[0,...available],
-            i=>i?(C.gear(s)===i?"* ":"")+C.items[i].name+" x"+s[C.key(i)]:"Other supplies");
-          if(id===undefined)return;
-          if(id){
-            if(I.additional.includes(id))return say(I.label(id)+" — "+C.items[id].description);
-            if(r?.sticky?.includes(id))return say("This item is sticky. Use a Cleanse Orb first.");
-            if(id===71){
-              const to=I.warpSeed(p);
-              if(!to)return say("You cannot warp here.");
-              if(r.basket?.length&&!Rescue.floor.shop.carpet.includes(to.y*56+to.x)){
-                RescueFloor.steal(p,Rescue.floor);
-                await say("Kecleon: THIEF!");
-              }
-              return warp(to);
+      case "bag":{
+        const rows=B.slots(s);
+        const list=["Manage bag",...rows,"Check moves"];
+        if(M.machines.some(m=>m.hm&&M.owned(s,m)))list.push("TM / HM");
+        if(r?.pending?.length)list.push("New recruits");
+        const action=await pick("Bag "+B.count(s)+"/20 • "+s.money+"P"+(r?" • Belly "+r.belly:""),list,
+          v=>typeof v==="string"?v:slotLabel(v));
+        if(!action)return;
+        if(action==="Manage bag")return manage();
+        if(action==="Check moves"||action==="TM / HM")return tools(action);
+        const id=action[0];
+        if(action[2]===true)return say("This item is sticky. Use a Cleanse Orb first.");
+        if(I.machines.includes(id))return tools("TM / HM",id);
+        if(id===232&&r)return tools("Link Box");
+        if(C.stock.includes(id)||I.additional.includes(id)){
+          if(I.additional.includes(id))return say(I.label(id)+" — "+C.items[id].description);
+          if(id===71){
+            const to=I.warpSeed(p);
+            if(!to)return say("You cannot warp here.");
+            if(r.basket?.length&&!Rescue.floor.shop.carpet.includes(to.y*56+to.x)){
+              RescueFloor.steal(p,Rescue.floor);
+              await say("Kecleon: THIEF!");
             }
-            if(id===72)return say("Use the Blast Seed from Items while facing an opponent in battle.");
-            if(C.projectiles.includes(id))return say("Select Items during a battle to throw "+C.items[id].name+".");
-            if(C.gearIDs.includes(id)){
-              C.equip(s,id);
-              return say(C.items[id].name+(C.gear(s)===id?" equipped.":" removed."));
-            }
-            if(C.orbIDs.includes(id)){
-              if(!r||Rescue.floorRules(r)?.orbs===false)return say("Orbs can only be used on non-boss dungeon floors.");
-              const theft=id===192&&Rescue.floor.shop&&!r.thief&&Object.keys(Rescue.floor.shop.goods).length;
-              if(theft&&!await confirm("Trawling shop goods will anger Kecleon. Continue?"))return;
-              if(!I.useOrb(p,id))return say(id===193?"None of your items are sticky.":"No suitable target in range.");
-              if(theft&&r.thief)return say("Kecleon: THIEF! Guard the stairs!");
-              return say("Used "+C.items[id].name+".");
-            }
-            const gummi=id>=86&&id<=102;
-            const member=gummi?await pick("Give to whom?",F.party(s).filter(n=>n!==r?.escort)):F.leader(s);
-            if(!member)return;
-            if(gummi){
-              const area=F.maps[p.location?.map];
-              return feed(member,id,area&&F.residents(s,area).includes(member)?area:undefined);
-            }
-            if(!C.eat(s,id,member))return say("Use this in a dungeon.");
-            return say(member+" used "+C.items[id].name+"."+" Belly "+r.belly);
+            return warp(to);
           }
+          if(id===72)return say("Use the Blast Seed from Items while facing an opponent in battle.");
+          if(C.projectiles.includes(id))return say("Select Items during a battle to throw "+C.items[id].name+".");
+          if(C.gearIDs.includes(id)){
+            if(!C.equip(s,id))return say("Make room for your current held item first.");
+            return say(C.items[id].name+(C.gear(s)===id?" equipped.":" removed."));
+          }
+          if(C.orbIDs.includes(id)){
+            if(!r||Rescue.floorRules(r)?.orbs===false)return say("Orbs can only be used on non-boss dungeon floors.");
+            const theft=id===192&&Rescue.floor.shop&&!r.thief&&Object.keys(Rescue.floor.shop.goods).length;
+            if(theft&&!await confirm("Trawling shop goods will anger Kecleon. Continue?"))return;
+            if(!I.useOrb(p,id))return say(id===193?"None of your items are sticky.":"No suitable target in range.");
+            if(theft&&r.thief)return say("Kecleon: THIEF! Guard the stairs!");
+            return say("Used "+C.items[id].name+".");
+          }
+          const gummi=id>=86&&id<=102;
+          const member=gummi?await pick("Give to whom?",F.party(s).filter(n=>n!==r?.escort)):F.leader(s);
+          if(!member)return;
+          if(gummi){
+            const area=F.maps[p.location?.map];
+            return feed(member,id,area&&F.residents(s,area).includes(member)?area:undefined);
+          }
+          if(!C.eat(s,id,member))return say("Use this in a dungeon.");
+          return say(member+" used "+C.items[id].name+"."+" Belly "+r.belly);
         }
-        if((r&&s.linkBoxes)||s.tms.length||M.machines.some(m=>m.hm&&M.owned(s,m))){
-          const options=["Supplies","TM / HM","Check moves"];
-          if(r&&s.linkBoxes)options.push("Link Box");
-          const item=await pick("Bag   Used TMs: "+s.usedTMs,options);
-          if(!item)return;
-          if(item!=="Supplies")return tools(item);
-        }
-        if(r&&(s.escapeOrbs||s.reviverSeeds||r.pending?.length)){
-          const options=["Supplies"];
-          if(s.escapeOrbs)options.push("Escape Orb");
-          if(r.pending?.length)options.push("New recruits");
-          const action=options[await choose("Escape Orbs: "+s.escapeOrbs+"   Reviver Seeds: "+s.reviverSeeds,0,0,options)];
-          if(!action)return;
-          if(action==="Escape Orb"){
-            if(r.basket?.length)return say("Pay or return the goods first.");
-            if(Rescue.floorRules(r)?.orbs===false)return say("Orbs cannot be used on this boss floor.");
-            if(await confirm("Use an Escape Orb to leave with your new recruits?")){
-              if(Rescue.escape(s)){
-                await warp(Rescue.home(s));
-                if(r.receipt?.length)await say(r.receipt);
-                return;
-              }
+        if(id===200&&r){
+          if(r.basket?.length)return say("Pay or return the goods first.");
+          if(Rescue.floorRules(r)?.orbs===false)return say("Orbs cannot be used on this boss floor.");
+          if(await confirm("Use an Escape Orb to leave with your new recruits?")){
+            if(Rescue.escape(s)){
+              await warp(Rescue.home(s));
+              await rewards(r.receipt);
+              return;
             }
-            return;
           }
-          if(action==="New recruits"){
-            const key=r.pending[await choose("Check a temporary recruit.",0,0,r.pending.map(n=>n+" Lv. "+F.level(s,n)))];
-            if(!key)return;
-            const fraction=r.recruitHP[key]/RescueProgress.stats(key,F.level(s,key)).hp;
-            const mood=line(key,fraction<=0.25?"dungeon_hp_low":fraction<=0.5?"dungeon_hp_half":"dungeon_hp_high");
-            const selected=await choose(key+"   HP "+r.recruitHP[key]+" "+mood+"\n"+RescueProgress.summary(s,key),0,0,["Back","Dismiss"]);
-            if(selected===1&&await confirm("Permanently dismiss "+key+"?")){
-              if(!F.dismiss(s,key))return say("This team member is protected.");
-              Overworld.follower.refresh();
-              await say(key+" left the team.");
-            }
-            return;
-          }
+          return;
         }
-        if(s.joySeeds){
-          const choice=await choose("Rescue Bag",0,0,["Supplies","Joy Seed x"+s.joySeeds]);
-          if(choice<0)return;
-          if(choice===1){
-            const party=F.party(s).filter(n=>n!==r?.escort);
-            const member=party[await choose("Raise whose level?",0,0,party.map(n=>n+" Lv. "+F.level(s,n)))];
-            if(!member)return;
-            if(F.level(s,member)===100)return say(member+" is already at level 100.");
-            if(!await confirm("Use a Joy Seed on "+member+"?"))return;
-            const prompts=[];
-            if(RescueProgress.joySeed(s,member,prompts)){
-              if(r)r.belly=Math.min(r.maxBelly,r.belly+5);
-              await say(member+" reached level "+F.level(s,member)+"!");
-              await lessons(prompts);
-            }
-            return;
+        if(action==="New recruits"){
+          const key=r.pending[await choose("Check a temporary recruit.",0,0,r.pending.map(n=>n+" Lv. "+F.level(s,n)))];
+          if(!key)return;
+          const fraction=r.recruitHP[key]/RescueProgress.stats(key,F.level(s,key)).hp;
+          const mood=line(key,fraction<=0.25?"dungeon_hp_low":fraction<=0.5?"dungeon_hp_half":"dungeon_hp_high");
+          const selected=await choose(key+"   HP "+r.recruitHP[key]+" "+mood+"\n"+RescueProgress.summary(s,key),0,0,["Back","Dismiss"]);
+          if(selected===1&&await confirm("Permanently dismiss "+key+"?")){
+            if(!F.dismiss(s,key))return say("This team member is protected.");
+            Overworld.follower.refresh();
+            await say(key+" left the team.");
           }
+          return;
         }
-        if(s.hasBow&&!r?.stash?.bow){
-          const action=await choose("Friend Bow: "+(s.bowHolder||"In bag"),0,0,["Supplies",s.bowHolder===F.leader(s)?"Take Friend Bow":"Equip Friend Bow","About Friend Bow"]);
-          if(action===2)return say(RescueBattle.bowDescription);
-          if(action<0)return;
-          if(action===1){
-            if(s.bowHolder===F.leader(s))delete s.bowHolder;
-            else {delete s.gear;s.bowHolder=F.leader(s);}
-            return;
+        if(id===74){
+          const party=F.party(s).filter(n=>n!==r?.escort);
+          const member=party[await choose("Raise whose level?",0,0,party.map(n=>n+" Lv. "+F.level(s,n)))];
+          if(!member)return;
+          if(F.level(s,member)===100)return say(member+" is already at level 100.");
+          if(!await confirm("Use a Joy Seed on "+member+"?"))return;
+          const prompts=[];
+          if(RescueProgress.joySeed(s,member,prompts)){
+            if(r)r.belly=Math.min(r.maxBelly,r.belly+5);
+            await say(member+" reached level "+F.level(s,member)+"!");
+            await lessons(prompts);
           }
+          return;
         }
+        if(id!==55)return say(I.label(id)+" — "+C.items[id].description);
         if(!r)return say([F.leader(s)+" Lv. "+F.level(s)+" • "+s.rescues+" rescues",RescueProgress.summary(s,F.leader(s)),"Poké: "+s.money+"   Oran Berries: "+s.berries]);
         if(!s.berries||r.hp===maxHP)return say("HP "+r.hp+"/"+maxHP+". Oran Berries: "+s.berries+".");
         if(await confirm("Eat an Oran Berry to restore HP?")){
           C.eat(s,55);return say("HP restored to "+r.hp+"/"+maxHP+".");
         }
         return;
+      }
       case "Money":return say("Picked up 25 Poké!");
       case "Berry":return say("Found an Oran Berry!");
       case "goal":{
-        if(r.zone===60&&r.depth===30&&!s.hasBow){
-          s.hasBow=true;
+        if(r.zone===60&&r.depth===30&&!s.hasBow&&B.fits(s,46)){
+          I.receive(s,46);
           await say("Found a Friend Bow! Equip it from the Rescue Bag.");
         }
         const {guards,target}=Rescue.floor;
@@ -1236,7 +1302,7 @@ window.RescueScreen=(()=>{
         if(r.zone===26&&r.depth===20&&line){
           const receipt=J.settle(s);
           F.settle(s);await leave();
-          if(receipt.length)await say(receipt);
+          await rewards(receipt);
           return;
         }
         const id=Rescue.entrance(r.zone),first=!s.cleared.includes(id);
@@ -1246,7 +1312,7 @@ window.RescueScreen=(()=>{
         if(destination)return warp(destination);
         const lines=story.finish(s,id,first);
         await warp(Rescue.home(s));
-        return say([...lines,Rescue.zones[id].name+" cleared!"+(r.completed?"":"\nYou received 100 Poké."),...(r.receipt||[])]);
+        return rewards([...lines,Rescue.zones[id].name+" cleared!"+(r.completed?"":"\nYou received 100 Poké."),...(r.receipt||[])]);
       }
       default:if(Rescue.stats[name])return fight(name,level);
     }

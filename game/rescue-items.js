@@ -13,20 +13,26 @@ window.RescueItems=(()=>{
   const extras=C.stock.filter(id=>!D.general.includes(id)&&!D.orbs.includes(id)&&id!==70);
   const label=id=>C.items[id].name.replace(/^\x87[NO]/,"");
   const quantity=(s,id)=>machines.includes(id)?s.tms.filter(m=>m===C.items[id].move).length:(s[key(id)]||0)+Number(id===46&&!!s.hasBow&&!s.run?.stash?.bow);
-  function consume(s,id){
-    if(!quantity(s,id))return false;
+  function consume(s,id,slot){
+    if(!RescueBag.amount(s,id))return false;
     if(machines.includes(id))s.tms.splice(s.tms.indexOf(C.items[id].move),1);
     else if(id===46&&!s[key(id)]){delete s.hasBow;delete s.bowHolder;}
-    else {
-      s[key(id)]--;
-      if(!s[key(id)]&&s.gear===id)delete s.gear;
+    else s[key(id)]--;
+    const row=slot||s.bag?.find(v=>v[0]===id&&!v[2])||s.bag?.find(v=>v[0]===id);
+    if(row&&!--row[1]){
+      s.bag.splice(s.bag.indexOf(row),1);
+      if(row[2]&&s.run?.sticky&&!s.bag.some(v=>v[0]===id&&v[2])){
+        s.run.sticky=s.run.sticky.filter(i=>i!==id);
+        if(!s.run.sticky.length)delete s.run.sticky;
+      }
     }
     return true;
   }
-  function receive(s,id){
+  function receive(s,id,stuck=false){
     if(machines.includes(id))s.tms.push(C.items[id].move);
     else if(id===46&&!s.hasBow)s.hasBow=true;
     else s[key(id)]++;
+    RescueBag.record(s,id,stuck);
   }
   // Translate this campaign's story milestones to B24E scenario boundaries.
   function marketTier(s){
@@ -71,7 +77,7 @@ window.RescueItems=(()=>{
     const row=market(s,slot>=8?1:0).find(a=>a.slot===slot);
     if(!row)return false;
     const cost=C.items[row.id].price*row.quantity;
-    if(s.money<cost)return false;
+    if(s.money<cost||!RescueBag.fits(s,row.id,row.quantity))return false;
     for(let i=0;i<row.quantity;i++)receive(s,row.id);
     s.money-=cost;
     s.market.sold|=1<<slot;
@@ -79,15 +85,12 @@ window.RescueItems=(()=>{
   }
   function trade(s,id,sell=false){
     if(s.run||!catalog.includes(id))return false;
-    const item=C.items[id],machine=machines.includes(id);
+    const item=C.items[id];
     if(sell){
-      if(!quantity(s,id)||!item.sell)return false;
-      if(machine)s.tms.splice(s.tms.indexOf(item.move),1);
-      else if(id===46&&!s.item46){delete s.hasBow;delete s.bowHolder;}
-      else if(!--s[key(id)]&&s.gear===id)delete s.gear;
-      s.money+=item.sell;
+      if(!item.sell||!consume(s,id))return false;
+      RescueBag.credit(s,item.sell);
     }else{
-      if(!item.price||s.money<item.price||id===124||id===70)return false;
+      if(!item.price||s.money<item.price||id===124||id===70||!RescueBag.fits(s,id))return false;
       receive(s,id);
       s.money-=item.price;
     }
@@ -107,15 +110,15 @@ window.RescueItems=(()=>{
     const s=p.realms.rescue;
     if(!s.run||!s.item71||Rescue.floorRules(s.run)?.warpSeeds===false)return;
     const to=destination(p,random);
-    if(to){s.item71--;s.run.belly=Math.min(s.run.maxBelly,s.run.belly+5);}
+    if(to){consume(s,71);s.run.belly=Math.min(s.run.maxBelly,s.run.belly+5);}
     return to;
   }
   function trawl(s,f){
     const r=s.run;
     let count=0;
     for(const [tile,kind] of Object.entries(f.objects)){
-      if(kind==="Money")s.money+=25;
-      else if(kind==="Berry"&&Rescue.itemCount(s)<(Rescue.rules(r.zone)?.items??20))s.berries++;
+      if(kind==="Money")RescueBag.credit(s,25);
+      else if(kind==="Berry"&&RescueBag.fits(s,55))receive(s,55);
       else continue;
       delete f.objects[tile];r.taken.push(+tile);count++;
     }
@@ -127,12 +130,12 @@ window.RescueItems=(()=>{
     if(!r||!s[key(id)]||!C.orbIDs.includes(id)||Rescue.floorRules(r)?.orbs===false)return false;
     if(id===213){
       if(r.openRoom)return false;
-      r.openRoom=true;RescueFloor.open(f);Rescue.updateTerrain(s);s.item213--;return true;
+      r.openRoom=true;RescueFloor.open(f);Rescue.updateTerrain(s);consume(s,213);return true;
     }
     if(![187,189,190,192,193,196,197,198].includes(id))return C.orb(s,id);
     if(id===193){
       if(!r.sticky?.length)return false;
-      delete r.sticky;
+      RescueBag.clean(s);
     }else if(id===192){
       let count=trawl(s,f);
       if(f.shop&&!r.thief){
@@ -170,7 +173,7 @@ window.RescueItems=(()=>{
       A.store(ctx);
     }
     if(RescueProgress.stats(RescueFriends.leader(s),1).abilities.includes("Truant"))r.fx.truant=1;
-    s[key(id)]--;
+    consume(s,id);
     return true;
   }
   return {legacyCatalog,additional,consume,receive,inventory,marketTier,market,restoreMarket,refreshMarket,purchase,general:D.general,orbs:D.orbs,extras,machines,catalog,label,key,quantity,trade,destination,warpSeed,useOrb};

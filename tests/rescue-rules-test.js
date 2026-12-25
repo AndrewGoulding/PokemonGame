@@ -48,12 +48,12 @@ for(const zone of [0,47,48,62,75,1,2,58]){
 }
 for(const zone of [26,58,62]){
   let s=team();
-  Object.assign(s,{berries:26,joySeeds:4,money:900,hasBow:true,bowHolder:"Bulbasaur"});
+  Object.assign(s,{berries:20,joySeeds:0,money:900,hasBow:true,bowHolder:"Bulbasaur"});
   const before=G.total(s,"Bulbasaur");
   R.begin(s,zone);
   assert.equal(F.level(s),1);
   assert.equal(s.money,0);
-  assert.equal(s.berries,zone===62?0:19);
+  assert.equal(s.berries,zone===62?0:20);
   assert.equal(F.rate(s,"Rattata"),zone===62?95:195);
   assert.equal(F.party(s).length,zone===62?1:2);
   G.gain(s,"Bulbasaur",23);s.money+=25;
@@ -62,10 +62,11 @@ for(const zone of [26,58,62]){
   assert.deepEqual(restored.run,s.run);
   R.endRun(restored);
   assert.equal(G.total(restored,"Bulbasaur"),before);
-  assert.deepEqual([restored.money,restored.berries,restored.joySeeds],[925,26,4]);
+  assert.deepEqual([restored.money,restored.berries,restored.joySeeds],[25,zone===62?0:20,0]);
 }
 for(const [zone,name] of [[19,"Kyogre"],[20,"Lugia"],[21,"Deoxys"]]){
   const s=team();s.berries=6;
+  if(zone===21){assert.equal(R.begin(s,zone),undefined);assert(RescueBag.store(s,55,3));}
   R.begin(s,zone);
   if(zone===21){
     assert.equal(s.berries,3);assert.deepEqual(F.party(s),["Bulbasaur"]);
@@ -83,7 +84,7 @@ for(const [zone,name] of [[19,"Kyogre"],[20,"Lugia"],[21,"Deoxys"]]){
   F.accept(s,name,40);
   R.advance(s);
   assert(S.has(s,F.home(name).name));
-  assert.equal(s.berries,6);
+  assert.equal(s.berries+(s.storage[55]||0),6);
 }
 const s=team();
 R.begin(s,27);s.run.depth=15;
@@ -110,7 +111,7 @@ assert(!R.floorRules(s.run).orbs&&!R.floorRules(s.run).warpSeeds);
   assert.equal(R.step(p).kind,"timeout");
   await RescueScreen.event(p,"timeout",{say:async()=>{},warp:async to=>{p.location=to;}});
   assert(!state.run);
-  assert.equal(state.money,50);assert.equal(state.berries,30);
+  assert.equal(state.money,0);assert.equal(state.berries,0);
   assert.equal(F.level(state),90);
   console.log("Boss floor policy and timed exit restored the team.");
 })();

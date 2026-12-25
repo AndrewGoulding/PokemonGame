@@ -38,7 +38,7 @@ window.RescueIQ=(()=>{
   }
   function feed(s,n,id,area){
     const type=types[id-86],F=RescueFriends,k="item"+id;
-    if(!type||!s[k]||s.run?.sticky?.includes(id))return;
+    if(!type||!s[k]||RescueBag.blocked(s,id))return;
     if(area?(s.run||!F.residents(s,area).includes(n)):!F.party(s).includes(n))return;
     const dest=record(s,n),before=points(s,n),targets=RescueBattle.profiles[F.speciesName(n)].types;
     const favorite=targets.includes(type);
@@ -56,7 +56,7 @@ window.RescueIQ=(()=>{
         boosted.push(stat);
       }
     }
-    s[k]--;
+    RescueItems.consume(s,id);
     return {gain:after-before,after,boosted,learned:ids.filter(i=>skills[i].points>before&&skills[i].points<=after)};
   }
   return {ids,points,active,has,toggle,restore,affinity,feed,unlocked,record};

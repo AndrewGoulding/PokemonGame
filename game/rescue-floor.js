@@ -142,7 +142,11 @@ window.RescueFloor=(()=>{
     if(!raw.modern)return;
     r.modern=true;
     for(const [tile,id] of Object.entries(raw.drops||{})){
-      if(Number.isInteger(+tile)&&+tile>=0&&+tile<W*H&&C.gearIDs.includes(id))(r.drops??={})[tile]=id;
+      if(Number.isInteger(+tile)&&+tile>=0&&+tile<W*H&&I.catalog.includes(id)){
+        (r.drops??={})[tile]=id;
+        const qty=raw.dropQty?.[tile];
+        if(Number.isInteger(qty)&&qty>1&&qty<=RescueBag.stack(id))(r.dropQty??={})[tile]=qty;
+      }
     }
     if([1,2].includes(raw.mapparam))r.mapparam=raw.mapparam;
     if(raw.thief&&Number.isInteger(raw.guardTurn))r.guardTurn=raw.guardTurn;
@@ -168,22 +172,24 @@ window.RescueFloor=(()=>{
     if(r.basket)r.basket=r.basket.filter(k=>f.shop?.goods[k]);
   }
   function spend(f,r,k){
+    if(r.dropQty)delete r.dropQty[k];
     if(r.drops?.[k])delete r.drops[k];
     else (r.spent??=[]).push(k);
     delete f.loot[k];
     if(f.traps[k]===19)delete f.traps[k];
     if(f.shop)delete f.shop.goods[k];
   }
-  function grant(s,id){
-    if(id===0){s.money+=25;return;}
-    I.receive(s,id);
+  function grant(s,id,stuck=false){
+    if(id===0){RescueBag.credit(s,25);return;}
+    I.receive(s,id,stuck);
   }
-  const roomLeft=s=>Rescue.itemCount(s)+(s.run.basket?.length||0)<(Rescue.rules(s.run.zone)?.items||20);
+  const roomLeft=s=>Rescue.itemCount(s)+(s.run.basket?.length||0)<RescueBag.size;
   function collect(s,f,k){
-    const id=f.loot[k];
-    if(f.traps[k]===19||id==null||id&&!roomLeft(s))return false;
-    if(f.sticky?.includes(k)&&!s.run.sticky?.includes(id))(s.run.sticky??=[]).push(id);
-    grant(s,id);spend(f,s.run,k);return true;
+    const id=f.loot[k],qty=s.run.dropQty?.[k]||1;
+    const stuck=!!f.sticky?.includes(k);
+    if(f.traps[k]===19||id==null||id&&!RescueBag.fits(s,id,qty,stuck))return false;
+    for(let i=0;i<qty;i++)grant(s,id,stuck);
+    spend(f,s.run,k);return true;
   }
   function price(f,r){
     return (r.basket||[]).reduce((sum,k)=>sum+C.items[f.shop.goods[k]].price,0);
@@ -318,19 +324,21 @@ window.RescueFloor=(()=>{
           .find(i=>[1,2].includes(f.tiles[i])&&i!==f.goal&&!occupied(i)&&f.loot[i]==null&&!f.traps[i]&&!f.shop?.carpet.includes(i));
         if(tile!=null){
           (r.drops??={})[tile]=f.loot[tile]=unit.gear;
-          s[I.key(unit.gear)]--;delete s.gear;
+          const qty=RescueBag.heldQty(s,n);
+          if(qty>1)(r.dropQty??={})[tile]=qty;
+          RescueBag.remove(s,n);unit.gear=0;
         }
         break;
       }
       case 2:C.change(unit,choose(keys),-1);break;
       case 3:{
-        const item=choose(C.stock.filter(i=>s[I.key(i)]&&i!==193&&i!==s.gear&&!r.sticky?.includes(i)));
-        if(item){(r.sticky??=[]).push(item);result.message+=" Sticky "+I.label(item)+"!";}
+        const row=choose(RescueBag.slots(s).filter(([id,,stuck])=>id!==193&&!stuck));
+        if(row){RescueBag.sticky(s,row);result.message+=" Sticky "+I.label(row[0])+"!";}
         break;
       }
       case 4:{
         const item=choose([...C.foodIDs,55,58,74].filter(i=>s[I.key(i)]&&i!==84));
-        if(item){s[I.key(item)]--;s.item84++;}
+        if(item){I.consume(s,item);I.receive(s,84);}
         break;
       }
       case 5:if(live)(live.summons??=[]).push(k);else spawn(p,f,k,3,"summon",random);break;

@@ -97,7 +97,7 @@ require("../ui/rescue");
     }
   };
   const rescue=loaded.realms.rescue;
-  rescue.berries=100;
+  rescue.berries=15;
   rescue.training=2;
   const [,bossLevel]=Rescue.floor.guards[0];
   const bossExp=RescueProgress.reward("Mewtwo",bossLevel,"single_move");

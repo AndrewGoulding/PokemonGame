@@ -8,7 +8,7 @@ const offer=RescueFriends.offer;
 RescueFriends.offer=(s,n,hit)=>offer(s,n,hit,0);
 RescueRng.stream=()=>()=>0.5;
 const story=RescueStory,p=Player.create("RED"),s=p.realms.rescue;
-Object.assign(s,{hero:"Chikorita",partner:"Charmander",training:2,berries:500,money:300000});
+Object.assign(s,{hero:"Chikorita",partner:"Charmander",training:2,berries:5,money:300000});
 p.realms.area="hub";
 p.location=Rescue.spawn;
 const open=id=>assert.equal(story.lock(s,id),"",Rescue.zones[id].name+" "+story.lock(s,id));

@@ -2918,7 +2918,7 @@ window.RescueFriends=(()=>{
   const unique=n=>legendary.has(n)||gifts.includes(n)&&!RescueFollowups.recruits[n]?.wild;
   const canRelease=(s,n)=>n!==leader(s)&&s.recruits.includes(n)&&!protectedNames.includes(n)&&![identity(s,s.partner),identity(s,RescueQuiz.hero(s))].includes(n);
   function farewell(s,n){
-    if(!canRelease(s,n))return false;
+    if(!canRelease(s,n)||RescueBag.held(s,n)&&!RescueBag.take(s,n,true))return false;
     if(legendary.has(n))(s.departedLegends??=[]).push(n);
     standBy(s,n);
     if(s.bowHolder===n)delete s.bowHolder;

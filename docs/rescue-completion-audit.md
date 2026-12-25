@@ -1,5 +1,7 @@
 # Red Rescue Team completion audit
 
+**Step 3 update** — See [Inventory, storage and dungeon failure](rescue-inventory.md) for the bag, bank, entry restrictions, loss rules and ROM comparisons.
+
 **Step 2 update** — See [Luminous Cave and the postgame team](rescue-evolution.md) for evolution rules, party controls, verification and remaining differences.
 
 **Step 1 update** — See [Rescue jobs](rescue-missions.md) for the new mission system, cartridge comparisons and remaining differences. The audit below describes the earlier revision.

@@ -63,7 +63,7 @@ for(const [i,t] of D.stars.entries()){
   assert.equal(s.tms.length,0);
   const t=reload(s);
   R.endRun(t);
-  assert.deepEqual(t.tms,[tm.id]);
+  assert.deepEqual(t.tms,[]);
 }
 {
   const s=R.load();

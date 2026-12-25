@@ -121,7 +121,11 @@ window.RescueMoves=(()=>{
   function teach(s,n,id,slot){
     const m=machines.find(t=>t.id===id);
     if(!m||!compatible(n,m)||!owned(s,m)||!learn(s,n,m.name,slot))return false;
-    if(!m.hm){s.tms.splice(s.tms.indexOf(id),1);s.usedTMs++;}
+    if(!m.hm){
+      const item=RescueItems.machines.find(i=>RescueCombat.items[i].move===id);
+      RescueItems.consume(s,item);
+      RescueItems.receive(s,124);
+    }
     return true;
   }
   const stars=iq=>D.stars.filter(t=>t<=iq).length;

@@ -387,15 +387,13 @@ window.RescueCombat=(()=>{
   const projectiles=[1,2,3,4,5,6,7,8];
   const stock=[...foodIDs,...gearIDs,...orbIDs,...projectiles,71,72];
   const key=id=>"item"+id;
-  const gear=s=>s[key(s.gear)]&&!s.run?.sticky?.includes(s.gear)&&s.bowHolder!==RescueFriends.leader(s)?s.gear:0;
+  const gear=s=>RescueBag.active(s,RescueFriends.leader(s));
   function equip(s,id){
-    if(!gearIDs.includes(id)||!s[key(id)])return false;
-    if(s.gear===id)delete s.gear;
-    else{
-      if(s.bowHolder===RescueFriends.leader(s))delete s.bowHolder;
-      s.gear=id;
-    }
-    return true;
+    const n=RescueFriends.leader(s),current=gear(s);
+    if(!gearIDs.includes(id)||RescueBag.blocked(s,id))return false;
+    if(current===id)return RescueBag.take(s,n);
+    if(!s[key(id)]||current&&!RescueBag.take(s,n))return false;
+    return RescueBag.give(s,n,id);
   }
   function restoreRun(r,raw){
     r.maxBelly=clamp(raw?.maxBelly|0,100,200);
@@ -405,12 +403,12 @@ window.RescueCombat=(()=>{
     r.fx=restore(raw?.fx);
     for(const n of r.pending||[])if(raw?.allyFx?.[n])(r.allyFx??={})[n]=restore(raw.allyFx[n]);
     if(Object.values(weather).includes(raw?.weather))r.weather=raw.weather;
-    if(Array.isArray(raw?.sticky))r.sticky=raw.sticky.filter(i=>stock.includes(i)&&i!==193);
+    if(Array.isArray(raw?.sticky))r.sticky=raw.sticky.filter(i=>RescueItems.catalog.includes(i)&&i!==193);
     if(raw?.vision)r.vision=raw.vision&7;
   }
   function eat(s,id,n=RescueFriends.leader(s)){
     const r=s.run,k=id===55?"berries":key(id),gummi=id>=86&&id<=102;
-    if(r?.sticky?.includes(id)||!s[k]||(!r&&!gummi)||(!foodIDs.includes(id)&&id!==55))return false;
+    if(RescueBag.blocked(s,id)||!s[k]||(!r&&!gummi)||(!foodIDs.includes(id)&&id!==55))return false;
     if(gummi)return !!RescueIQ.feed(s,n,id);
     if(r){
       const heal={53:ailments,63:["Burned"],66:["Poisoned","Badly poisoned"],67:["Paralyzed"]};
@@ -428,13 +426,13 @@ window.RescueCombat=(()=>{
       if(id===84){
         r.belly=Math.max(0,r.belly-10);
         inflict(unit(n,RescueFriends.level(s,n),r.hp,r.fx,gear(s),s),"Poisoned");
-        s[k]--;return true;
+        RescueItems.consume(s,id);return true;
       }
       const apples={82:50,83:100,85:200};
       if(apples[id]&&r.belly===r.maxBelly)r.maxBelly=Math.min(200,r.maxBelly+(id===85?10:5));
       r.belly=Math.min(r.maxBelly,r.belly+(apples[id]||5));
     }
-    s[k]--;
+    RescueItems.consume(s,id);
     return true;
   }
   function orb(s,id){
@@ -445,21 +443,21 @@ window.RescueCombat=(()=>{
     if(w)r.weather=w;
     else r.vision=(r.vision||0)|({188:7,201:1,202:2,221:4})[id];
     if(RescueProgress.stats(RescueFriends.leader(s),1).abilities.includes("Truant"))r.fx.truant=1;
-    s[key(id)]--;
+    RescueItems.consume(s,id);
     return true;
   }
   function throwItem(s,id,enemy,dx,dy,obstructed=false){
     if(!s.run||!s[key(id)])return false;
     if(id===72){
       if(obstructed||Math.max(Math.abs(dx),Math.abs(dy))!==1)return false;
-      s.item72--;s.run.belly=Math.min(s.run.maxBelly,s.run.belly+5);
+      RescueItems.consume(s,id);s.run.belly=Math.min(s.run.maxBelly,s.run.belly+5);
       enemy.hp=Math.max(0,enemy.hp-45);
       return true;
     }
     if(!projectiles.includes(id))return false;
     const distance=Math.max(Math.abs(dx),Math.abs(dy)),arc=id===7||id===8;
     if(!distance||distance>10||!arc&&(obstructed||dx&&dy&&Math.abs(dx)!==Math.abs(dy)))return false;
-    s[key(id)]--;
+    RescueItems.consume(s,id);
     const amount=arc?(id===7?20:10):Math.max(1,Rescue.leaderStats(s)[1]+id*2-enemy.def);
     enemy.hp=Math.max(0,enemy.hp-amount);
     return true;

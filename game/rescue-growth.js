@@ -101,7 +101,7 @@ window.RescueProgress=(()=>{
     const lv=level(s,name);
     if(lv>=100)return false;
     gain(s,name,table(name)[lv]-total(s,name),prompts);
-    s.joySeeds--;
+    RescueItems.consume(s,74);
     return true;
   }
   return {level,stats,total,summary,restore,gain,reward,encounter,joySeed};

@@ -382,7 +382,7 @@ window.RescueAI=(()=>{
     for(const name of f.standalone?[]:F.party(s).slice(1)){
       const hp=r.recruitHP?.[name]??r.allyHP?.[name];
       if(hp===0)continue;
-      const ally=C.unit(name,F.level(s,name),hp,(r.allyFx??={})[name]??={},0,s);
+      const ally=C.unit(name,F.level(s,name),hp,(r.allyFx??={})[name]??={},RescueBag.active(s,name),s);
       const state=saved?.allies.find(v=>v.name===name);
       const old=state&&pos(f,state.k);
       const spots=steps(f,list,{...hero,name,skills:ally.skills});
@@ -454,7 +454,7 @@ window.RescueAI=(()=>{
       if(result==="lost"||result==="fallen"||result==="revived"||!report.result)
         Object.assign(report,{damage,result,target:n});
       u.hp=u.leader?r.hp:result==="lost"?0:r.recruitHP?.[n]??r.allyHP?.[n]??0;
-    }else if(u.leader&&!r.escortFailed)r.hp=u.hp;
+    }else if(u.leader&&!r.escortFailed&&!r.partnerFailed)r.hp=u.hp;
     else if(r.pending?.includes(n))r.recruitHP[n]=u.hp;
     else (r.allyHP??={})[n]=u.hp;
   }
@@ -538,7 +538,7 @@ window.RescueAI=(()=>{
     let acted=false;
     while(!acted&&r.hp){
       for(const {actor,slot} of schedule(list,r.turns,r.phase)){
-        if(r.escortFailed)break;
+        if(r.escortFailed||r.partnerFailed)break;
         if(!hero.hp||!actor.hp)continue;
         if(actor!==hero){
           if(!actor.swapped)auto(ctx,actor,random);

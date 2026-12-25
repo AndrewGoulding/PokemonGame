@@ -210,7 +210,7 @@ window.RescueMissions=(()=>{
       delete r.escort;
     }
     if(j.type===4){
-      if(s.gear===j.item&&r.sticky?.includes(j.item)&&RescueItems.quantity(s,j.item)===1)return false;
+      if(RescueBag.blocked(s,j.item))return false;
       if(!RescueItems.consume(s,j.item))return false;
     }
     r.completed.push(j.depth);
@@ -239,7 +239,17 @@ window.RescueMissions=(()=>{
       for(const id of loot){
         const qty=RescueCombat.items[id].category<2?10:1;
         if(id===234||id===235)RescueStory.give(s,"figure"+id);
-        else for(let n=0;n<qty;n++)RescueItems.receive(s,id);
+        else {
+          const dest=RescueBag.reward(s,id,qty);
+          if(dest==="full"){
+            (s.run.overflow??=[]).push([id,qty]);
+            continue;
+          }
+          if(dest==="storage"){
+            lines.push(RescueItems.label(id)+(qty>1?" ×"+qty:"")+" went to storage.");
+            continue;
+          }
+        }
         lines.push("Received "+RescueItems.label(id)+(qty>1?" ×"+qty:"")+"!");
       }
     }

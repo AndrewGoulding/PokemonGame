@@ -186,7 +186,7 @@ window.RescueStory=(()=>{
   function finishJob(s,reward){
     credit(s);
     if(reward!=="Poké"&&reward!=="Marill")give(s,reward);
-    s.money+=reward==="Poké"?500:100;
+    RescueBag.credit(s,reward==="Poké"?500:100);
     s.rescues++;
     if(s.run)RescueFriends.settle(s);
     delete s.request;

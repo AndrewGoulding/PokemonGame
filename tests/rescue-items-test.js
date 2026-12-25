@@ -20,7 +20,11 @@ for(const id of new Set([...I.general,...I.orbs,...I.machines,...I.extras,74])){
   const saved=reload(s);
   assert.equal(I.quantity(saved,id),1,v.name);
   assert.equal(R.itemCount(saved),1);
-  if(C.gearIDs.includes(id))assert(C.equip(saved,id));
+  if(C.gearIDs.includes(id)){
+    assert(C.equip(saved,id));
+    assert(!I.trade(saved,id,true));
+    assert(RescueBag.take(saved,RescueFriends.leader(saved)));
+  }
   assert(I.trade(saved,id,true),v.name);
   assert.equal(saved.money,v.sell);
   assert.equal(R.itemCount(saved),0);

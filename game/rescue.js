@@ -396,9 +396,9 @@ window.Rescue = (() => {
     return {...d,boss,rescues:boss?0:Math.max(0,d.rescues),orbs:!boss,warpSeeds:!boss};
   }
   const supplies=["escapeOrbs","reviverSeeds","berries","joySeeds","linkBoxes","usedTMs",...RescueCombat.stock.map(RescueCombat.key),...RescueItems.additional.map(RescueItems.key)];
-  function itemCount(s){
-    return s.tms.length+supplies.reduce((count,key)=>count+s[key],0)+Number(!!s.hasBow&&!s.run?.stash?.bow);
-  }
+  const itemCount=s=>RescueBag.count(s);
+  const tmIDs=new Set(RescueMoves.machines.filter(m=>!m.hm).map(m=>m.id));
+  const validTMs=ids=>Array.isArray(ids)?ids.filter(id=>tmIDs.has(id)):[];
   function restrictions(s,raw){
     const r=s.run,d=rules(r.zone);
     RescueCombat.restoreRun(r,raw);
@@ -417,35 +417,38 @@ window.Rescue = (() => {
         RescueMoves.restore(r.temporary,raw?.temporary,n,r.temporary.levels[n]||1);
       }
     }
-    // Only the carried portion is exposed to purchases, pickups and defeat penalties.
-    const stash={},stored=k=>Math.min(999999,Math.max(0,raw?.stash?.[k]|0));
-    if(!d.money){
-      stash.money=raw?.stash?stored("money"):s.money;
-      if(!raw?.stash)s.money=0;
+    // Older saves may already have property set aside at departure.
+    // Entry restrictions apply only once, never to newly collected items.
+    const stash=r.stash={};
+    if(raw){
+      for(const k of ["money",...supplies]){
+        const qty=Math.min(999999,raw.stash?.[k]|0);
+        if(qty>0)stash[k]=qty;
+      }
+      if(raw.stash?.bow)stash.bow=true;
+      if(raw.stash?.tms?.length)stash.tms=validTMs(raw.stash.tms);
+      return;
     }
-    let room=d.items;
-    if(s.hasBow){
-      if(!room||raw?.stash?.bow||(s.bowHolder&&!RescueFriends.party(s).includes(s.bowHolder)))stash.bow=true;
-      else room--;
+    if(!d.money)s.money=0;
+    if(!d.items){
+      RescueBag.clearEquipment(s);
+      if(!s.bowHolder)delete s.hasBow;
+      for(const k of supplies)s[k]=0;
+      s.bag=[];s.tms=[];
     }
-    for(const k of supplies){
-      const overflow=raw?.stash?0:Math.max(0,s[k]-room);
-      if(overflow||stored(k))stash[k]=stored(k)+overflow;
-      s[k]-=overflow;
-      room=Math.max(0,room-s[k]);
-    }
-    const extra=raw?.stash?validTMs(raw.stash.tms):s.tms.splice(room);
-    if(extra.length)stash.tms=extra;
-    // Pickups in a limited dungeon are retained on reload, even if entry allowed none.
-    r.stash=stash;
   }
-  const tmIDs=new Set(RescueMoves.machines.filter(m=>!m.hm).map(m=>m.id));
-  const validTMs=ids=>Array.isArray(ids)?ids.filter(id=>tmIDs.has(id)):[];
+  function fail(s){
+    if(!s.run)return;
+    const loss=RescueBag.lose(s);
+    endRun(s);
+    return loss;
+  }
   function endRun(s){
     if(s.run?.stash?.tms)s.tms.push(...s.run.stash.tms);
     for(const k of ["money",...supplies])s[k]+=s.run?.stash?.[k]||0;
     if(s.run){s.marketDay++;RescueItems.refreshMarket(s);}
     delete s.run;
+    RescueBag.slots(s);
     if(s.missions)RescueMissions.refresh(s);
   }
   function spendTurn(s,battle=false){
@@ -460,7 +463,7 @@ window.Rescue = (() => {
     if(RescueQuiz.names.includes(raw?.hero))s.hero=raw.hero;
     const partners=RescueQuiz.partners(RescueQuiz.hero(s));
     s.partner=partners.includes(raw?.partner)?raw.partner:partners[0];
-    for(const key of ["money","bank",...supplies,"stored","marketDay","rescues","training","link"])s[key]=count(raw?.[key]);
+    for(const key of ["money","bank",...supplies,"marketDay","rescues","training","link"])s[key]=count(raw?.[key]);
     s.cleared=Array.isArray(raw?.cleared)?[...new Set(raw.cleared.filter(id=>entrances.includes(id)))]:[];
     RescueStory.load(s,raw);
     RescueItems.restoreMarket(s,raw);
@@ -473,6 +476,7 @@ window.Rescue = (() => {
     if(s.run&&rules(zone))s.run.partyLimit=rules(entrance(zone)).party;
     RescueFriends.load(s,raw);
     if(!arguments.length)RescueFriends.initialize(s);
+    RescueBag.restore(s,raw);
     if(s.run){
       if(r.enemyRng===true)s.run.enemyRng=true;
       if(r.romLayout===true)s.run.romLayout=true;
@@ -525,9 +529,11 @@ window.Rescue = (() => {
     return {map:woods,x:floor.start%width,y:Math.floor(floor.start/width),facing:"down"};
   }
   function begin(s,zone=0){
+    if(rules(zone)?.items&&itemCount(s)>rules(zone).items)return;
     if(s.run)endRun(s);
     s.run={zone,modern:true,sharedRng:true,...(RescueLayout.available?{romLayout:true,enemyRng:true}:{}),mapparam:2,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,taken:[]};
     delete s.movePP;
+    RescueBag.slots(s);
     restrictions(s);
     const [hp,,,pp]=leaderStats(s);
     Object.assign(s.run,{hp,pp});
@@ -549,14 +555,14 @@ window.Rescue = (() => {
       const id=entrance(r.zone);
       if(!s.cleared.includes(id))s.cleared.push(id);
       RescueFriends.settle(s);
-      if(!r.completed){s.rescues++;s.money+=100;}
+      if(!r.completed){s.rescues++;RescueBag.credit(s,100);}
       else r.receipt=RescueMissions.settle(s);
       endRun(s);
       return null;
     }
     for(const key of ["revealed","spent","basket","ambush","thief","openRoom"])delete r[key];
     if(RescueLayout.available)r.enemyRng=r.romLayout=true;
-    r.modern=true;r.mapparam=2;delete r.guardTurn;delete r.guardChecked;delete r.rng;r.sharedRng=true;delete r.drops;
+    r.modern=true;r.mapparam=2;delete r.guardTurn;delete r.guardChecked;delete r.rng;r.sharedRng=true;delete r.drops;delete r.dropQty;
     delete r.clientTile;
     r.taken=[];r.turns=0;delete r.board;delete r.phase;delete r.dug;
     delete r.weather;delete r.vision;delete r.allyFx;
@@ -589,8 +595,8 @@ window.Rescue = (() => {
     s.squareVersion=1;
   }
   function escape(s){
-    if(!s.run||s.run.basket?.length||!s.escapeOrbs||floorRules(s.run)?.orbs===false)return false;
-    s.escapeOrbs--;
+    if(!s.run||s.run.basket?.length||!s.escapeOrbs||RescueBag.blocked(s,200)||floorRules(s.run)?.orbs===false)return false;
+    RescueItems.consume(s,200);
     if(s.run.completed)s.run.receipt=RescueMissions.settle(s);
     RescueFriends.settle(s);
     endRun(s);
@@ -603,14 +609,18 @@ window.Rescue = (() => {
     const hp=leader?r.hp:pending?r.recruitHP[key]:r.allyHP?.[key]??RescueProgress.stats(key,RescueFriends.level(s,key),s).hp;
     let remaining=Math.max(0,hp-amount),result;
     if(!remaining){
-      if(s.reviverSeeds&&RescueIQ.has(s,key,22)){
-        s.reviverSeeds--;s.item70++;
+      const heldSeed=RescueBag.active(s,key)===58;
+      if((heldSeed||s.reviverSeeds&&!RescueBag.blocked(s,58))&&RescueIQ.has(s,key,22)){
+        if(heldSeed)s.held[key]=70;
+        else {RescueItems.consume(s,58);RescueItems.receive(s,70);}
         remaining=RescueProgress.stats(key,RescueFriends.level(s,key),s).hp;
         if(leader){RescueCombat.cure(r.fx);r.belly=r.maxBelly;}
         else if(r.allyFx)delete r.allyFx[key];
         result="revived";
       }else if(!leader){
         if(key===r.escort){r.escortFailed=true;r.hp=0;return "failed";}
+        if(key===s.partner&&!RescueFriends.flexible(s)){r.partnerFailed=true;r.hp=0;return "failed";}
+        if(r.zone<75)RescueBag.remove(s,key);
         if(!pending){(r.allyHP??={})[key]=0;return "fallen";}
         RescueFriends.dismiss(s,key);
         return "lost";
@@ -661,7 +671,7 @@ window.Rescue = (() => {
       return;
     }
     if(offset&&report)offset.report=report;
-    if(kind==="Berry"&&itemCount(s)>=(rules(s.run.zone)?.items||20))
+    if(kind==="Berry"&&!RescueBag.fits(s,55))
       return {type:"rescue",kind:"bagFull",offset};
     const level=floor.levels[k],state=enemy&&(r.board?.foes.find(v=>v.k===k)??(floor.initial?.[k]&&{id:k,...floor.initial[k]}));
     if(enemy&&offset&&!state)offset.state={id:k};
@@ -670,9 +680,9 @@ window.Rescue = (() => {
       if(offset)offset.state=state;
     }
     delete floor.objects[k];delete floor.levels[k];r.taken.push(state?.id??k);
-    if(kind==="Berry")s.berries++;
-    else if(kind==="Money")s.money+=25;
+    if(kind==="Berry")RescueItems.receive(s,55);
+    else if(kind==="Money")RescueBag.credit(s,25);
     return {type:"rescue",kind,level,offset};
   }
-  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,escape,takeDamage,itemCount,spendTurn,rules,floorRules,install,dig,updateTerrain,load,resume,step,get floor(){return floor;}};
+  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,fail,escape,takeDamage,itemCount,spendTurn,rules,floorRules,install,dig,updateTerrain,load,resume,step,get floor(){return floor;}};
 })();

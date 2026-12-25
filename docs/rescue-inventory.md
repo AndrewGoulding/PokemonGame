@@ -1,0 +1,29 @@
+# Inventory, storage and dungeon failure
+
+## Player checks
+
+- Open Rescue Bag to see the ordered contents. Manage bag offers Give, Take, Trash, Info and Sort. Equipment and projectile stacks travel with the Pokémon holding them. A Key opens a supported locked room at its door.
+- At Kangaskhan, store or take an item type and select the quantity. Persian offers the same quantity controls for Poké. Enter amount accepts digits from left to right, including leading zeros. You can carry 99,999 Poké and save 9,999,999. Storage holds 999 of each eligible item. Used TMs cannot be deposited.
+- A positive entry limit applies to occupied slots at departure. A dungeon with a zero limit clears the bag and the entering team's held items after confirmation. A money ban clears carried cash. Deposit valuables first. The regular 20 slots are available for pickups during the trip.
+- Giving up, being blown out, losing the leader, losing a required partner or failing an escort ends the expedition. Unsecured recruits leave. The bank, storage and items held by teammates at home are safe. Clearing the dungeon, leaving after completing a job or using an Escape Orb avoids the defeat penalty.
+- When a job reward cannot fit, it goes to storage if possible. If both are full, choose an item to move or discard, or decline the reward.
+
+## Cartridge comparison
+
+The reference is the supplied B24E image with SHA-256 `ad316814c77ed083734d816ebcde2ece390efae8d15bcb6c66d7c2862d82eb68`. The ROM is excluded from this change.
+
+Run `python tools/trace-rescue-inventory.py /path/to/B24E.gba` with Unicorn installed. Then run `node tests/rescue-inventory-test.js`. The Python tool executes the native Thumb routines with prepared RAM and unmodified instructions.
+
+- At `0x08001248`, every slot gets a town RNG roll from 0 to 99, including empty slots. Rolls below 50 delete the entire slot. The routine compacts survivors, clears held items on active team members and zeros carried money. The test compares 64 seeds across three bag sizes. Its digest covers ordered survivors and quantities, final RNG state, cash, savings and active versus standby held items.
+- At `0x080917B8`, a deposit adds the full quantity for projectile IDs 1 through 8 and one for other ordinary items. The trace checks IDs 1 through 239 and the saturation limit. The storage menu limits the selected quantity to the space available.
+- The item order bytes come from the 32-byte records at ROM offset `0x30CC28`. Rebuild with `node tools/build-rescue-square.js /path/to/B24E.gba`.
+
+Entry, reward fallback and partner rules were cross-checked against the corresponding pmd-red routines in run_dungeon.c, dungeon_info.c, code_801B60C.c and dungeon_misc.c. The integration checks also cover save migration, job rewards, temporary recruits, sticky duplicates, equipment, restricted entry and Escape Orbs.
+
+## Scope
+
+The native comparison starts at the defeat routine with a known RNG state. The campaign does not replay every preceding cartridge RNG call. The game's ordinary save and reload flow does not emulate cartridge quicksave penalties, link rescue or awaiting rescue. Existing campaign flags still control HMs, and individual move and item effects belong to audit step 5. The menus use the project's existing controls.
+
+Legacy saves recover the stored Oran Berry count and equipped leader item. Original slot order is unavailable for saves containing only counters. These load in catalog order. Existing property set aside by an older in-progress expedition is returned on exit. Over-limit legacy bag counts remain available for deposit.
+
+During regression testing, the randomized four-direction reachability check in `tests/rescue-dungeons-test.js` intermittently found an object outside the connected walkable tiles on zone 26 floor 54 and zone 46 floor 25. The stair check passed in both cases. A separate traversal passed all 1,491 floors. The failing seeds were not recorded, so the cause is unconfirmed.
