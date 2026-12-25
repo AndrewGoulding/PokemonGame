@@ -28,8 +28,8 @@ const out="/tmp/human-throws";
         check("hair",{hair:"blue"});
         check("skin",{skin:"deep"});
         const dyed=render({skin:"deep",hair:"blue"});
-        const ball=body==="male"?81*64+41:82*64+43;
-        const fingers=body==="male"?84*64+43:85*64+44;
+        const ball=body==="male"?84*64+16:84*64+17;
+        const fingers=body==="male"?86*64+14:87*64+15;
         if(base[ball]!==dyed[ball]||base[fingers]===dyed[fingers])
           throw Error(body+" skin tone must stop at the ball");
         const items=KalosFashion.allItems();

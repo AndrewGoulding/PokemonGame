@@ -3001,7 +3001,7 @@
   // up and appears; then your trainer throws and slides away as your Pokémon
   // comes out.
 
-  let humanHand = null;
+  let releasePoint = null;
   let trainerOut = false, foeAnnounced = false, foeTrainerOut = false;
   let playedEarly = new Set();   // events played ahead of their turn (the foe's first send-out)
   let doublesOpening = false;    // a double battle's first send-outs still to come
@@ -3059,7 +3059,7 @@
   const fieldSky = () => document.getElementById("field-sky");
 
   async function intro(cfg) {
-    humanHand = null;
+    releasePoint = null;
     trainerOut = false; foeAnnounced = false; foeTrainerOut = false; foeHpAtSwitchIn = null; lastMove = {};
     foeHpAt = {}; lastAims = null;
     playedEarly = new Set();
@@ -3076,11 +3076,11 @@
     const movers = [];
     if (cfg.trainer) {
       const player=window.Game?.player;
-      if(cfg.trainer==="player_character" && player?.look==="custom" &&
-          (player.race||"human")==="human" && player.body){
-        // Fingertips in the third 64px cell. Tag trainers stand 48px farther left.
+      const hand=player?.look==="custom"&&window.RacePortraits?.release(player);
+      if(cfg.trainer==="player_character"&&hand){
+        // Release position in the third 64px cell. Tag trainers stand 48px farther left.
         const left=battle.sides.p1.tag?0:48;
-        humanHand=[(left+(player.body==="female"?48:49))/2.4, (48+23)/1.12];
+        releasePoint=[(left+hand[0])/2.4, (48+hand[1])/1.12];
       }
       const trainerSrc="assets/sprites/trainers/back/" + cfg.trainer + ".png";
       trainer.style.backgroundImage = "url("+(cfg.trainer==="player_character"&&window.CharacterStyle?await CharacterStyle.url(trainerSrc,window.Game?.player):trainerSrc)+")";
@@ -3480,8 +3480,8 @@
 
   async function playerThrow(mine,tag=false) {
     const own=mine.filter(f=>!tag||f.pos!=="p1b");
-    const launch=()=>Promise.all(own.map(f=>sendOut(f.pos,humanHand,f.ball)));
-    const actions=humanHand ? [throwOut(null,2,launch)] :
+    const launch=()=>Promise.all(own.map(f=>sendOut(f.pos,releasePoint,f.ball)));
+    const actions=releasePoint ? [throwOut(null,2,launch)] :
       [throwOut(),...own.map(f=>sendOut(f.pos,tag?THROW_FROM_TAG:THROW_FROM_HAND,f.ball,210))];
     if(tag){
       if(config.partnerTrainer)actions.push(throwOut(trainerEl(true)));

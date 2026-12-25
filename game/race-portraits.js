@@ -1,10 +1,32 @@
 // Race art shared by the creator, overworld and battle renderer.
 window.RacePortraits=(()=>{
   "use strict";
+  // Neck, waistband, shorts hem and shoes, then release point in cell 3.
+  // Kokiri still uses the shared strip. Both Namekian clans have separate art.
+  const throws={
+    human:[[25,40,48,55,49,23],[25,38,45,55,48,23]],
+    hylian:[[26,41,50,56,51,23],[26,40,47,56,49,24]],
+    android:[[24,40,47,56,52,19],[24,39,45,56,49,20]],
+    arcosian:[[25,39,46,56,55,20],[25,39,46,56,54,21]],
+    dragonNamekian:[[24,39,46,56,52,21],[24,38,44,56,51,19]],
+    namekian:[[24,39,46,56,53,20],[24,38,44,56,49,21]],
+    gerudo:[[24,39,47,56,52,21],[24,38,44,56,49,23]],
+    goomba:[[42,48,50,54,40,23],[42,48,50,54,40,23]],
+    kai:[[30,42,48,56,50,34],[30,42,48,56,50,29]],
+    koopa:[[27,45,48,56,53,33],[27,42,47,56,51,27]],
+    majin:[[25,40,47,56,51,22],[25,39,45,56,49,24]],
+    pianta:[[32,46,51,56,53,34],[32,45,50,56,50,32]],
+    saiyan:[[26,40,47,56,51,24],[26,40,46,56,50,25]],
+    sheikah:[[26,40,47,56,51,23],[26,39,45,56,50,24]],
+    toad:[[38,47,51,56,48,39],[38,47,51,56,50,37]],
+    zora:[[25,40,47,56,52,21],[25,39,45,56,52,24]]
+  };
+  const profile=p=>throws[p.race||"human"]?.[{male:0,female:1}[p.body]];
+  const release=p=>profile(p)?.slice(4);
   const images=new Map(),pending=[];
-  if(typeof Image!=="undefined")for(const race of [...Object.keys(REALM_RACES),"human-male","human-female"]){
+  if(typeof Image!=="undefined")for(const race of [...Object.keys(REALM_RACES),...Object.keys(throws).flatMap(r=>[r+"-male",r+"-female"])]){
     for(const [view,folder] of [[64,"portraits_64x64"],[96,"portraits_64x96"],["field","directions"],["throw","throws"]]){
-      if(race.startsWith("human-")&&view!=="throw")continue;
+      if(race.includes("-")&&view!=="throw")continue;
       const path="assets/characters/"+folder+"/"+race+".png";
       const image=new Image();
       image.src=window.CHARACTER_SOURCES?.[path]||path;
@@ -128,39 +150,77 @@ window.RacePortraits=(()=>{
     female:[[28,29,25,38,44,55],[31,31,25,38,44,55],[29,28,25,38,45,54],
       [30,28,26,38,45,54],[29,29,26,38,45,55]]
   };
-  function humanStrip(frame,body,hair,skin,coat,clothing){
-    const poses=humanPoses[body],female=body==="female",d=frame.data;
-    // Classify the untinted pixels once. A dyed sleeve and an exposed arm
-    // can have the same colour after the salon and wardrobe are applied.
-    const fabric=new Uint8Array(d.length/4);
+  function playerStrip(frame,p,hair,skin,coat,clothing){
+    const race=p.race||"human",female=p.body==="female",d=frame.data;
+    const [neck,belt,hem,shoe]=profile(p);
+    // Most throws lean forward in cells 3 and 4. Goomba jumps instead.
+    const poses=race==="human"?humanPoses[p.body]:Array.from({length:5},(_,f)=>{
+      const lean=f===2||f===3;
+      if(race==="goomba"){
+        const offset=[0,3,-6,-2,0][f];
+        return [34,34,neck+offset,belt+offset,hem+offset,shoe+offset];
+      }
+      const cx=race==="pianta"?33:race==="koopa"?31:30;
+      return [cx+(lean?4:0),cx+(lean?1:0),neck+(lean?1:0),belt,hem,shoe];
+    });
+    const fabric=new Uint8Array(64*320);
     for(let i=0;i<d.length;i+=4){
       if(!d[i+3])continue;
       const pixel=i/4,x=pixel%64,y=Math.floor(pixel/64)%64,f=Math.floor(pixel/4096);
-      const [head,cx,neck,belt,hem,shoe]=poses[f];
+      const [head,cx,collar,waist,end,foot]=poses[f];
       const r=d[i],g=d[i+1],b=d[i+2],l=(r+2*g+b)/4;
-      // Protect the ball without masking the fingers wrapped around it.
-      if(f===0&&x>=39&&x<=41&&y<=27)continue;
-      if(f===1&&(female?x>=42&&x<=44&&y<=20:x>=40&&x<=42&&y<=18))continue;
-      const warm=r-g>17;
-      const inHair=y<neck+(female?4:0)&&x<=head+6&&x>=head-(female?10:6)
-        && (female?warm&&r<203&&g<145:l<118&&!warm);
-      if(inHair){
-        if(hair)shade(d,i,hair,l,female?117:77);
+      const dx=Math.abs(x-head),torso=Math.abs(x-cx)<=(race==="pianta"?12:10);
+      const neutral=Math.max(r,g,b)-Math.min(r,g,b)<26;
+      const warm=r>g+16&&g>b+4;
+      // Preserve the red dome and white button in either wind-up direction.
+      if(race==="goomba"&&f<2&&y<(female?[30,34]:[30,33])[f])continue;
+      if(f<2&&dx>=8&&y<waist&&
+          (r>g+45&&Math.abs(g-b)<21||neutral&&l>150&&(!torso||race==="goomba")))continue;
+      let crest=false,body=false,cloth=neutral;
+      const crown=y<collar&&dx<=10;
+      switch(race){
+        case "human":case "android":case "sheikah":case "saiyan":case "hylian":case "gerudo":
+          if(race==="gerudo")crest=y<collar+5&&r>g+34&&b>=g-12&&dx<15;
+          else if(race==="hylian")crest=crown&&warm&&b<143;
+          else if(race==="human"&&female)crest=y<collar+4&&dx<=9&&warm&&r<203&&g<145;
+          else crest=crown&&!warm;
+          body=warm;break;
+        case "dragonNamekian":case "namekian":
+          body=g>r+6&&g>b+6||warm;crest=crown&&body&&l<115;break;
+        case "zora":
+          body=b>r+10&&g>r+5;crest=crown&&body&&g-r>28;break;
+        case "kai":
+          body=b>g+9&&r>g+6;crest=crown&&!body;break;
+        case "majin":
+          body=r>g+18&&b>g+6;crest=crown&&body&&y<collar-7;break;
+        case "arcosian":
+          crest=crown&&b>g+18&&r>g+6;
+          body=!crest&&(crown||!torso||y>=end&&y<foot)&&l>75;break;
+        case "pianta":
+          crest=g>r+9&&g>b;body=female?r>g+24&&b>g+8:b>r+16&&g>r+6;break;
+        case "toad":
+          crest=crown&&r>g+36;body=warm;break;
+        case "koopa":
+          body=warm;crest=crown&&body&&y<collar-6;
+          cloth=cloth||torso&&y>=collar&&y<waist&&g>r&&g>b;break;
+        case "goomba":
+          crest=female?warm&&g>134:crown&&y<collar-6;
+          body=warm;cloth=torso&&y>=collar||y>=foot;break;
+      }
+      if(crest){
+        if(hair)shade(d,i,hair,l,midtones[race][0]);
         continue;
       }
-      if(y<neck&&Math.abs(x-head)<8&&!warm)continue;
-      if(y>=shoe&&!warm){
-        fabric[pixel]=3;
-      }else if(y>=belt&&(!warm||y>=hem)){
-        fabric[pixel]=2;
-      }else if(y>=neck&&y<belt&&!warm&&Math.abs(x-cx)<=10){
+      if(body&&skin)shade(d,i,skin,l,midtones[race][1],true);
+      if(y>=foot&&cloth)fabric[pixel]=3;
+      else if(y>=waist&&(cloth||body&&(y>=end||race==="koopa")))fabric[pixel]=2;
+      else if(y>=collar&&y<waist&&torso&&cloth){
         fabric[pixel]=1;
         if(coat)shade(d,i,coat,l,202);
       }
-      if(warm&&skin)shade(d,i,skin,l,196,true);
     }
     if(clothing&&window.KalosFashionArt)
-      KalosFashionArt.paint(d,64,320,clothing,"back",skin,"human",0,{poses,fabric});
+      KalosFashionArt.paint(d,64,320,clothing,"back",skin,race,0,{poses,fabric});
   }
   const cache=new Map();
   function portrait(p,height,canvas,field=false,dir=0){
@@ -171,8 +231,8 @@ window.RacePortraits=(()=>{
     const coat=window.KalosActivities?.outfits?.[a.outfit]?.rgb;
     const tint=hair||skin||eyes||coat;
     const battle=height===320;
-    const human=battle&&race==="human"&&humanPoses[p.body];
-    const source=human?"human-"+p.body:race;
+    const fitted=battle&&profile(p)&&images.has(race+"-"+p.body+"throw");
+    const source=fitted?race+"-"+p.body:race;
     const img=images.get(source+(battle?"throw":dir?"field":height));
     if(!img)return null;
     const key=JSON.stringify([source,height,dir,a,field&&!!a.clothing]);
@@ -180,9 +240,9 @@ window.RacePortraits=(()=>{
     const c=canvas(64,height),g=c.getContext("2d");
     const offset=dir===2?64:0;
     g.drawImage(img,-offset,0);
-    if(human){
+    if(fitted){
       const frame=g.getImageData(0,0,64,height);
-      humanStrip(frame,p.body,hair,skin,coat,a.clothing);
+      playerStrip(frame,p,hair,skin,coat,a.clothing);
       g.putImageData(frame,0,0);
     }else if(tint){
       const frame=g.getImageData(0,0,64,height),d=frame.data;
@@ -228,7 +288,7 @@ window.RacePortraits=(()=>{
       }
       g.putImageData(frame,0,0);
     }
-    if(!human&&!field&&a.clothing&&window.KalosFashionArt){
+    if(!fitted&&!field&&a.clothing&&window.KalosFashionArt){
       const frame=g.getImageData(0,0,64,height);
       KalosFashionArt.paint(frame.data,64,height,a.clothing,battle?"back":dir===1?"rider":"front",skin,race);
       g.putImageData(frame,0,0);
@@ -313,5 +373,5 @@ window.RacePortraits=(()=>{
     }
     return {width,height,face:pose(0),back:pose(1),color:REALM_RACES[race].color};
   }
-  return {ready:Promise.all(pending),portrait,fieldPose,rider};
+  return {release,ready:Promise.all(pending),portrait,fieldPose,rider};
 })();

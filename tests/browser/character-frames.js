@@ -57,7 +57,7 @@ const root=path.resolve(__dirname,"../..");
       const path="assets/sprites/trainers/back/player_character.png";
       for(const race of Object.keys(REALM_RACES)){
         for(const body of ["male","female"]){
-          const source=race==="human"?"human-"+body:race;
+          const source=race==="kokiri"?race:race+"-"+body;
           const reference=new Image();
           reference.src=CHARACTER_SOURCES["assets/characters/throws/"+source+".png"];
           await reference.decode();

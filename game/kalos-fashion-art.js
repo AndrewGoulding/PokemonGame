@@ -32,7 +32,7 @@
     pianta:[54,72,85,18,14],saiyan:[43,65,85,13,16],sheikah:[41,64,85,13,14],
     toad:[54,73,85,12,21],zora:[44,65,84,11,13]
   };
-  function paint(pixels,width,height,clothing,kind='front',tone,race,dir=0,human) {
+  function paint(pixels,width,height,clothing,kind='front',tone,race,dir=0,strip) {
     const fit=fits[race],rear=kind==="rider"||kind==="back"||dir===1;
     const F=window.KalosFashion;if(!clothing||!F)return pixels;
     const parts=Object.fromEntries(Object.entries(clothing).filter(([k])=>k!=='underDress').map(([k,id])=>[k,F.item(id)]));
@@ -49,8 +49,8 @@
       for(let y=0;y<fh;y++)if(rows[y]>=(fw===64?3:2)){coatTop=y;break;}
       const world=kind.startsWith('world:'),back=kind==='back',h=bottom-top+1,scale=world?1:2;
       // (The body's middle: the shirt's, wherever the arms are.)
-      const pose=human?.poses[fy/64];
-      const material=(x,y)=>human.fabric[(fy+y)*width+x];
+      const pose=strip?.poses[fy/64];
+      const material=(x,y)=>strip.fabric[(fy+y)*width+x];
       const cx=pose?pose[1]:fit?Math.floor(fw/2):redN?Math.round(redX/redN):Math.round((left+right)/2);
       let bodyTop=back&&coatTop<fh?Math.max(top,coatTop-1):Math.min(coatTop,top+Math.floor(h*(back?.51:.52)));
       // (The legs: from the first row of jeans; none in the back picture, cut off at the waist.)
@@ -84,9 +84,11 @@
         const radius=pose?7:world?Math.ceil(fit[4]/3):fit[4];
         // Seat the brim on the head below a leaf tuft or antenna.
         const drop=race==="pianta"?12:race==="majin"?5:0;
-        const end=Math.min(bodyTop-2,top+(world?2:Math.round(fh*.1))+Math.round(drop*fh/96));
+        // The first two Goomba cells balance the ball above the cap.
+        const ball=pose&&race==="goomba"&&fy<128;
+        const end=Math.min(bodyTop-2,top+(ball?14:world?2:Math.round(fh*.1))+Math.round(drop*fh/96));
         const axis=pose?pose[0]:cx+(world?0:race==="arcosian"?-8:race==="koopa"&&!rear?-6:0);
-        const start=Math.max(0,end-(world?3:Math.round(fh*.12)));
+        const start=ball?top+7:Math.max(0,end-(world?3:Math.round(fh*.12)));
         for(let y=start;y<=end;y++){
           const t=(end-y)/Math.max(1,end-start);
           const extent=Math.round(radius*Math.sqrt(1-.86*t*t));
