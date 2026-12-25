@@ -3467,11 +3467,16 @@
       }
       if (r.action === "give") {
         PartyMenu.close();
-        const items = Object.keys(player.bag).filter(holdable);
-        if (!items.length) { await message("You don't have anything to give."); continue; }
-        const choice = await pick("Give which item?",
-          '<div class="rows">' + items.map((id) => itemRow(id, "×" + player.bag[id])).join("") + "</div>", [back()]);
-        if (choice && choice.pick) await giveItem(mon, choice.pick);
+        if (!Object.keys(player.bag).some(holdable)) { await message("You don't have anything to give."); continue; }
+        const choice = await BagScreen.open({
+          pockets: bagPockets, pocketName: bagPocket, frame: GameOptions.get().frame, female: isGirl(),
+          actions: it => holdable(it.id) ? [{ label: "Give", value: "give" }] : []
+        });
+        BagScreen.close();
+        if (choice) {
+          bagPocket = choice.pocket;
+          await giveItem(mon, choice.id);
+        }
       }
     }
   }
@@ -6863,13 +6868,13 @@
   // Where FireRed's Route22_EventScript_LateRival has Gary (this game's own:
   // Leaf), once you've beaten Giovanni: she comes up from the left on your
   // way to the League. Butterfree, Wigglytuff, Nidoqueen, Politoed, her
-  // starter (fully evolved) and her ace, Dragonite, holding its Dragoninite:
-  // it Mega Evolves and Terastallizes into a Flying type (she has a Tera Orb).
+  // Dragonite and her fully evolved starter.
+  const starterStone = { Venusaur: "venusaurite", Blastoise: "blastoisinite", Charizard: "charizardite-x" };
   const route22LeafTeam = () => {
     const starter = FINAL_STAGE[RIVAL_PICK[player.flags.starter] || "Bulbasaur"];
     return [Party.create("Butterfree", 52, { ivs: 20 }), Party.create("Wigglytuff", 52, { ivs: 20 }), Party.create("Nidoqueen", 53, { ivs: 20 }),
-      Party.create("Politoed", 53, { ivs: 20 }), Party.create(starter, 55, { ivs: 25 }),
-      Object.assign(Party.create("Dragonite", 58, { ivs: 31 }), { item: "dragoninite", teraType: "Flying", teraAce: true })];
+      Party.create("Politoed", 53, { ivs: 20 }), Party.create("Dragonite", 55, { ivs: 25 }),
+      Object.assign(Party.create(starter, 58, { ivs: 31 }), { item: starterStone[starter], teraType: "Flying", teraAce: true })];
   };
   const route22LateRivalDue = () => !!(player.flags.TRAINER_LEADER_GIOVANNI && !player.flags.route22LateRival);
 
@@ -6882,7 +6887,7 @@
   // Brock, Misty, Lt. Surge, Erika, Sabrina, Blaine) and Koga's from HGSS's
   // Elite Four rematch (Giovanni's Gym has none). Each one's ace Terastallizes
   // as in your first battle, and Koga's Beedrill, Sabrina's Alakazam and
-  // Blaine's Houndoom Mega Evolve again. Lose, and they'll take you on again today.
+  // Blaine's Charizard Mega Evolve again. Lose, and they'll take you on again today.
   const KANTO_REMATCH = {
     PewterCity_Gym_EventScript_Brock: { id: "TRAINER_LEADER_BROCK", tm: "gotTM39", name: "Brock", pic: "leader_brock",
       team: () => leaderTeam("HGSS_TRAINER_LEADER_BROCK_BROCK_2", "Onix", { teraType: "Dragon" }),
@@ -6909,7 +6914,8 @@
       intro: ["Sabrina: I knew you would come.", "I foresaw this battle… but not how\nit ends. Show me."],
       defeat: ["Sabrina: Even my visions could not\nforesee such power. Come again."] },
     CinnabarIsland_Gym_EventScript_Blaine: { id: "TRAINER_LEADER_BLAINE", tm: "gotTM38FromBlaine", name: "Blaine", pic: "leader_blaine",
-      team: () => leaderTeam("HGSS_TRAINER_LEADER_BLAINE_BLAINE_2", "Houndoom", { item: "houndoominite", teraType: "Dark", level: 62 }),
+      team: () => leaderTeam("HGSS_TRAINER_LEADER_BLAINE_BLAINE_2", "Charizard", { item: "charizardite-y", teraType: "Fire", level: 62 },
+        [["Magcargo", "Flareon", { teraAce: false }], ["Houndoom", "Charizard"]]),
       intro: ["Blaine: Hah! The Champion returns!", "My fire burns hotter than ever!\nCan you stand the heat?"],
       defeat: ["Blaine: I've burned out! You're\na blazing talent. Come again!"] }
   };
@@ -6974,9 +6980,9 @@
     // Agatha: Hisuian Typhlosion, Cursola, Alolan Marowak, Mismagius and her ace, Mega Gengar (Tera Dark).
     TRAINER_ELITE_FOUR_AGATHA: [[0, "Typhlosion-Hisui"], [1, "Cursola"], [2, "Marowak-Alola"], [3, "Mismagius"], [4, null, { item: "gengarite", teraType: "Dark", teraAce: true }]],
     TRAINER_ELITE_FOUR_AGATHA_2: [[0, "Typhlosion-Hisui"], [1, "Cursola"], [2, "Marowak-Alola"], [3, "Mismagius"], [4, null, { item: "gengarite", teraType: "Dark", teraAce: true }]],
-    // Lance: Kingdra and Mega Charizard X in his Dragonairs' places, and his ace, Dragonite (Tera Flying).
-    TRAINER_ELITE_FOUR_LANCE: [[1, "Kingdra"], [2, "Charizard", { item: "charizardite-x" }], [4, null, { teraType: "Flying", teraAce: true }]],
-    TRAINER_ELITE_FOUR_LANCE_2: [[1, "Kingdra"], [2, "Charizard", { item: "charizardite-x" }], [4, null, { teraType: "Flying", teraAce: true }]]
+    // Lance: Kingdra and Charizard in his Dragonairs' places, and his ace, Mega Dragonite (Tera Flying).
+    TRAINER_ELITE_FOUR_LANCE: [[1, "Kingdra"], [2, "Charizard"], [4, null, { item: "dragoninite", teraType: "Flying", teraAce: true }]],
+    TRAINER_ELITE_FOUR_LANCE_2: [[1, "Kingdra"], [2, "Charizard"], [4, null, { item: "dragoninite", teraType: "Flying", teraAce: true }]]
   };
   // Johto's League (this game's): once you've Johto's eight Badges, HGSS's
   // Elite Four, Will, Koga, Bruno and Karen, and Champion Lance take the
@@ -6987,10 +6993,8 @@
 
   // Red, the Champion (this game's own; FireRed has Gary,
   // PokemonLeague_ChampionsRoom_EventScript_EnterRoom): Pikachu, Espeon,
-  // Blastoise, Venusaur, Snorlax and his ace, Charizard, holding its
-  // Charizardite Y: it Mega Evolves. Levels about FireRed's Champion's (57-63),
-  // and with FLAG_SYS_CAN_LINK_WITH_RS its rematch ones (72-75).
-  const CHAMPION_TEAM = [["Pikachu", 58, 72], ["Espeon", 59, 72], ["Blastoise", 60, 73], ["Venusaur", 60, 73], ["Snorlax", 61, 74], ["Charizard", 63, 75, "charizardite-y"]];
+  // Snorlax and the three starters. The unclaimed starter is his Mega ace.
+  const CHAMPION_TEAM = [["Pikachu", 58, 72], ["Espeon", 59, 72], ["Blastoise", 60, 73], ["Venusaur", 60, 73], ["Snorlax", 61, 74], ["Charizard", 63, 75]];
 
   // ---------- Hoenn: by Seagallop from Vermilion (this game's own) ----------
   //

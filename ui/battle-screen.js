@@ -2484,7 +2484,7 @@
         say("");
         clearMenu();
         const r = await window.BagScreen.open({
-          // (Only the pockets with something usable in battle: Bag.BATTLE_POCKETS.)
+          // Browse every pocket, including items that cannot be used this turn.
           pockets: () => config.bagPockets().filter((p) => window.Bag.BATTLE_POCKETS.includes(p.name)),
           pocketName: battlePocket || "Items", female: !!config.bagFemale,
           frame: window.GameOptions ? window.GameOptions.get().frame : 0,

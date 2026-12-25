@@ -5663,8 +5663,8 @@ for (let seed = 1; seed <= GEN8; seed++) {
     assert(WORLD_TRAINERS.TRAINER_LEADER_LT_SURGE.party.some((m) => m.species === "Raichu"));
     assert(/r\.species === "Vileplume"\), \{ teraType: "Poison", teraAce: true \}\)/.test(gameSrc) && /pic: "leader_erika", tera: true/.test(gameSrc), "Erika's Vileplume");
     assert(/item: "alakazite", teraType: "Dark", teraAce: true/.test(gameSrc) && /pic: "leader_sabrina", tera: true/.test(gameSrc), "Sabrina's Mega Alakazam");
-    assert(/item: "houndoominite", teraType: "Dark", teraAce: true/.test(gameSrc) && /pic: "leader_blaine", tera: true/.test(gameSrc), "Blaine's Mega Houndoom");
-    assert(/return \[Party\.create\("Magmortar", 43, \{ ivs: 0 \}\), Party\.create\("Magcargo", 42, \{ ivs: 0 \}\),\n\s*rapidash, arcanine, Object\.assign\(Party\.create\("Houndoom", 48, \{ ivs: 0 \}\)/.test(gameSrc), "Blaine: Magmortar, Magcargo, Rapidash, Arcanine, Mega Houndoom");
+    assert(/item: "charizardite-y", teraType: "Fire", teraAce: true/.test(gameSrc) && /pic: "leader_blaine", tera: true/.test(gameSrc), "Blaine's Mega Charizard Y");
+    assert(/return \[Party\.create\("Magmortar", 43, \{ ivs: 0 \}\), Party\.create\("Flareon", 42, \{ ivs: 0 \}\),\n\s*rapidash, arcanine, Object\.assign\(Party\.create\("Charizard", 48, \{ ivs: 0 \}\)/.test(gameSrc), "Blaine: Magmortar, Flareon, Rapidash, Arcanine, Mega Charizard Y");
     // The Elite Four's, Giovanni's and Sabrina's swaps (first battle and rematch alike).
     const swaps = /const TEAM_SWAPS = (\{[\s\S]*?\n  \});/.exec(gameSrc);
     assert(swaps, "TEAM_SWAPS");
@@ -5675,6 +5675,7 @@ for (let seed = 1; seed <= GEN8; seed++) {
       assert.deepStrictEqual(swapped("TRAINER_ELITE_FOUR_AGATHA" + r)[4], { species: "Gengar", item: "gengarite", teraType: "Dark", teraAce: true });
       assert.deepStrictEqual(swapped("TRAINER_ELITE_FOUR_LANCE" + r).map((m) => m.species), ["Gyarados", "Kingdra", "Charizard", "Aerodactyl", "Dragonite"]);
       assert.strictEqual(swapped("TRAINER_ELITE_FOUR_LANCE" + r)[4].teraType, "Flying");
+      assert.deepStrictEqual(swapped("TRAINER_ELITE_FOUR_LANCE" + r).filter(m=>m.item).map(m=>m.item),["dragoninite"]);
       assert.strictEqual(swapped("TRAINER_ELITE_FOUR_BRUNO" + r)[3].species, "Hitmontop");
       assert.strictEqual(swapped("TRAINER_ELITE_FOUR_BRUNO" + r)[0].species, "Steelix", "Bruno leads with Steelix, first battle and rematch");
     }
@@ -5682,14 +5683,14 @@ for (let seed = 1; seed <= GEN8; seed++) {
     assert.strictEqual(swapped("TRAINER_LEADER_SABRINA")[0].species, "Jynx");
     for (const sp of ["Typhlosion-Hisui", "Cursola", "Marowak-Alola", "Mismagius", "Kingdra", "Hitmontop", "Jynx", "Rhydon", "Persian"]) assert(DEX[sp] && LEARNSETS_GEN6[sp], sp);
     assert(/team: swappedTeam\(ID\), pic: "leader_giovanni", tera: true/.test(gameSrc) && /team = swappedTeam\(id\)/.test(gameSrc));
-    // Leaf on Route 22 before the League (Mega Dragonite, Tera Flying), Gary at the end of
-    // Victory Road (his Growlithe an Arcanine, about level 50), and Red the Champion (Mega Charizard Y).
+    // Leaf on Route 22 before the League (Mega starter, Tera Flying), Gary at the end of
+    // Victory Road (his Growlithe an Arcanine, about level 50), and Red the Champion (remaining starter).
     // Gary's second battle (Cerulean): his Eevee knows Shadow Ball and Terastallizes into a Ghost type.
     const kantoSrc = fs.readFileSync(path.join(__dirname, "../ui/kanto-story.js"), "utf8");
     assert(/concat\(\["Shadow Ball"\]\);\n\s*const eevee = Object\.assign\(Party\.create\("Eevee"[^\n]*teraType: "Ghost", teraAce: true \}\);\n\s*const team = base[^\n]*\n[^\n]*pic: "rival_early", tera: true/.test(kantoSrc), "Gary's Cerulean Eevee");
-    assert(/Party\.create\("Politoed", 53[^\n]*\n[^\n]*Object\.assign\(Party\.create\("Dragonite", 58, \{ ivs: 31 \}\), \{ item: "dragoninite", teraType: "Flying", teraAce: true \}\)/.test(gameSrc), "Leaf's Route 22 team");
+    assert(/Party\.create\("Politoed", 53[^\n]*\n[^\n]*Object\.assign\(Party\.create\(starter, 58, \{ ivs: 31 \}\), \{ item: starterStone\[starter\], teraType: "Flying", teraAce: true \}\)/.test(gameSrc), "Leaf's Route 22 team");
     assert(/const VICTORY_ROAD_RIVAL_TEAM = \[\["Pidgeot", 55\], \["Arcanine", 55\], \["Gyarados", 55, "gyaradosite"\]/.test(gameSrc) && /at\.map === "Route23" && at\.x === 18 && at\.y === 28/.test(gameSrc), "Gary at the end of Victory Road");
-    assert(/const CHAMPION_TEAM = \[\["Pikachu", 58, 72\], \["Espeon", 59, 72\], \["Blastoise", 60, 73\], \["Venusaur", 60, 73\], \["Snorlax", 61, 74\], \["Charizard", 63, 75, "charizardite-y"\]\]/.test(gameSrc)
+    assert(/const CHAMPION_TEAM = \[\["Pikachu", 58, 72\], \["Espeon", 59, 72\], \["Blastoise", 60, 73\], \["Venusaur", 60, 73\], \["Snorlax", 61, 74\], \["Charizard", 63, 75\]\]/.test(gameSrc)
       && /foe: \{ name: "Champion Red", team, pic: "red" \}/.test(gameSrc), "Red, the Champion");
     // After him: your Pokémon in its ball while Oak walks up; Red (not Gary) out of the
     // Indigo Plateau before the credits, which Start always skips; the credits' scenes
@@ -6978,7 +6979,7 @@ for (const p of WORLD_MAPS.Route21_North.people.filter((q) => /_(Lil|Ian)$/.test
   for (const id of ["charizardite-x", "alakazite", "beedrillite"]) assert.strictEqual(Bag.pocket(id), "Mega Stones", id);
   for (const [id, p] of [["potion", "Medicine"], ["x-attack", "Items"], ["fire-stone", "Items"], ["nugget", "Items"], ["oran-berry", "Berries"],
     ["ultra-ball", "Poké Balls"], ["mega-ring", "Key Items"], ["tm01", "TMs & HMs"]]) assert.strictEqual(Bag.pocket(id), p, id);
-  assert.deepStrictEqual(Bag.BATTLE_POCKETS, ["Items", "Medicine", "Poké Balls", "Berries"]);
+  assert.deepStrictEqual(Bag.BATTLE_POCKETS, Bag.POCKETS);
   const bagJs = fs.readFileSync(path.join(root, "ui/bag-screen.js"), "utf8");
   assert(/BAG_FRAMES\[st\.pocket % 3\]/.test(bagJs) && !/POCKET_FRAMES/.test(bagJs), "every pocket shows FireRed's bag, not a recoloured one");
   const bagPng = fs.readFileSync(path.join(root, "assets/bag/bag-male.png"));

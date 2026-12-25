@@ -504,7 +504,8 @@ window.RescueScreen=(()=>{
       }
       return say([n+": "+line(n,"summary_screen_quip"),...M.known(s,n).map(m=>{
         const id=RescueLearnsets.moves.findIndex(([name])=>name===m);
-        return m+"   PP "+M.pp(s,n,m)+"/"+M.info.get(m).pp+"\n"+RescueCombatData.moves[id].description;
+        const move=RescueCombatData.moves[id];
+        return m+"   PP "+M.pp(s,n,m)+"/"+M.info.get(m).pp+"\n"+move.type+" / "+move.category+"\n"+move.description;
       })]);
     }
     async function read(entry){

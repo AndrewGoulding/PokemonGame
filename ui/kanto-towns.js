@@ -504,6 +504,7 @@
         // (You stay where you are, down the floor, till all three are done.)
       }
       env.music("mus_oak");
+      await env.walkTo("player", env.MEGA_SPOT, "up");
       await env.say(["Oak: Splendid! Simply splendid!",
         "While you were battling, Red, Leaf and\n{RIVAL} had quite the battles among\nthemselves, too.",
         "You've all passed my test! Each of\nyou shares a real bond with your\nPokémon.",
@@ -523,8 +524,7 @@
       }
       await env.say(["Oak: Venusaurite for Venusaur,\nCharizardite X and Y for Charizard,\nand Blastoisinite for Blastoise.",
         "Have your Pokémon hold one, and\npress START when you choose a move\nto Mega Evolve!"]);
-      const back = Array(env.MEGA_SPOT.y - oy - 1).fill("walk_down");
-      await Overworld.act([{ who: "player", moves: ["lock_facing_direction"].concat(back, ["unlock_facing_direction"]) }]);
+      await env.walkTo("player", env.MEGA_SPOT, "up");
       // Then a Mega Ring for each of the others: one at a time, they step up
       // to him, and back to their place.
       await env.say(["Oak: And you three passed my test,\ntoo! Leaf, {RIVAL}, Red!", "I have a Mega Ring for each of you\nas well. Come here!"]);
@@ -536,21 +536,22 @@
       }
       // Off they go: Red without a word, Leaf and Gary with one.
       const RED = env.MEGA_CAST.red, LEAF_ = env.MEGA_CAST.leaf, GARY = env.MEGA_CAST.gary;
-      await Overworld.act([{ who: RED, moves: ["face_player"] }]);
+      await Overworld.act([{ who: RED, moves: ["face_player"] }, { who: "player", moves: ["face_right"] }]);
       await env.say(["Red: …"]);
       await megaLeaves(RED);
-      await Overworld.act([{ who: LEAF_, moves: ["face_player"] }]);
+      await Overworld.act([{ who: LEAF_, moves: ["face_player"] }, { who: "player", moves: ["face_left"] }]);
       await env.say(["Leaf: We all got Mega Rings! You\ntotally earned yours, {PLAYER}!",
         "I'll keep training with my Pokémon,\ntoo. Now I just need to find a\nMega Stone of my own!",
         "See you around, {PLAYER}! Take\ncare of yourself!"]);
       await megaLeaves(LEAF_);
       env.music("mus_rival_exit");
-      await Overworld.act([{ who: GARY, moves: ["face_player"] }]);
+      await Overworld.act([{ who: GARY, moves: ["face_player"] }, { who: "player", moves: ["face_left"] }]);
       await env.say(["{RIVAL}: Hmph! So Gramps gave us\nall Mega Rings. Doesn't matter.", "I'll be the one who masters Mega\nEvolution first!",
         "Next time we battle, I'll be the one\nwho comes out on top. Count on it!",
         "Smell ya later, {PLAYER}!"]);
       await megaLeaves(GARY);
       env.music("mus_oak");
+      await Overworld.act([{ who: "player", moves: ["face_up"] }]);
       await env.say(["Oak: Well! I must get back to my\nresearch. There's still so much to\nlearn about Mega Evolution!",
         "{PLAYER}, keep training, and keep\nfilling in that Pokédex! I'll be\ncalling on you again."]);
       await megaLeaves(OAK_);

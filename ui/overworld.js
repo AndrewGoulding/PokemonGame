@@ -916,6 +916,7 @@
     const look=ctx?.follower?.(me.map);
     const defs=Array.isArray(look)?look:[look];
     pal.def=defs[0]||null;
+    for(const def of defs)if(def?.iconFallback)image("assets/sprites/pokemon/back/"+def.iconFallback+".png");
     trail=[pal,...defs.slice(1).map((def,i)=>({
       ...(trail[i+1]||{x:me.x,y:me.y,facing:me.facing,move:null,parity:0,hop:0}),def
     }))];
@@ -969,6 +970,41 @@
     if (!me.move && (me.avatar !== "walk" || pal.away)) { tuckFollower(); pal.away = me.avatar !== "walk"; }
   }
   const FOLLOWER_HOP = 16;
+  // Party-icon sheets repeat the same view in every direction. Keep their
+  // profiles, but use the species' back art for both north-facing steps.
+  const backSteps = new Map();
+  function followerBack(id) {
+    if (backSteps.has(id)) return backSteps.get(id);
+    const art = image("assets/sprites/pokemon/back/" + id + ".png");
+    if (!ready(art)) return null;
+    const sheet = document.createElement("canvas");
+    sheet.width = 64; sheet.height = 32;
+    const pen = sheet.getContext("2d");
+    // Centre the visible pixels above the feet, ignoring transparent padding.
+    const sample = document.createElement("canvas");
+    sample.width = art.naturalWidth; sample.height = art.naturalHeight;
+    const src = sample.getContext("2d");
+    src.drawImage(art, 0, 0);
+    let left = sample.width, top = sample.height, right = -1, bottom = -1;
+    try {
+      const pixels = src.getImageData(0, 0, sample.width, sample.height).data;
+      for (let i = 3; i < pixels.length; i += 4) if (pixels[i]) {
+        const x = (i >> 2) % sample.width, y = Math.floor((i >> 2) / sample.width);
+        left = Math.min(left, x); right = Math.max(right, x);
+        top = Math.min(top, y); bottom = Math.max(bottom, y);
+      }
+    } catch {
+      // file:// may allow drawing but prohibit reading pixel data.
+      left = top = 0; right = sample.width - 1; bottom = sample.height - 1;
+    }
+    if (right < left) { backSteps.set(id, null); return null; }
+    const w = right - left + 1, h = bottom - top + 1, scale = 23 / Math.max(w, h);
+    const width = Math.round(w * scale), height = Math.round(h * scale);
+    for (let i = 0; i < 2; i++)
+      pen.drawImage(art, left, top, w, h, 32 * i + Math.floor((32 - width) / 2), 29 - height - i, width, height);
+    backSteps.set(id, sheet);
+    return sheet;
+  }
   function followerSprite(camX, camY, shade, pal) {
     if (!followerShown(pal)) return null;
     let x = pal.x * TILE, y = pal.y * TILE, lift = pal.hop > 0 ? -JUMP_Y_LOW[FOLLOWER_HOP - pal.hop] : 0;
@@ -985,12 +1021,13 @@
     const sunk = !pal.move && !lift ? sunkAt(me.map, pal.x, pal.y) : 0;
     // A separate profile keeps the sword and shield on their original sides.
     const right = d.hasRightFrames && pal.facing === "right";
-    const ff = right ? (walking ? 10 + pal.parity : 9) : frameFor(pal.facing, walking, pal.parity, d.frames);
+    const back = d.iconFallback && pal.facing === "up" && followerBack(d.iconFallback);
+    const ff = back ? Number(walking) : right ? (walking ? 10 + pal.parity : 9) : frameFor(pal.facing, walking, pal.parity, d.frames);
     const flip = !right && flipProfile(d,pal.facing);
     return { y, over, draw: () => { if (shade) g.filter = SHADE; drawSprite(d.sprite, d.width, d.height, ff,
-      flip, x - camX + spriteDx(d), y - camY - lift, sunk, true); g.filter = "none"; },
+      flip, x - camX + spriteDx(d), y - camY - lift, sunk, true, back); g.filter = "none"; },
       refl: () => !lift && drawReflection(d.sprite, d.width, d.height, ff, flip, x - camX + spriteDx(d), y - camY,
-        [[pal.x, pal.y]].concat(pal.move ? [[pal.move.fx, pal.move.fy]] : []), camX, camY) };
+        [[pal.x, pal.y]].concat(pal.move ? [[pal.move.fx, pal.move.fy]] : []), camX, camY, back) };
   }
   // (A facing it: it turns to you.)
   function followerAhead(dx, dy) {
@@ -1002,6 +1039,13 @@
   // For the game and HGSS's scripts (WaitFollowingPokemonMovement, GetPersonCoords on it).
   const followerApi = {
     refresh: () => followerLook(),
+    behind: () => {
+      if (!pal.def || me.avatar !== "walk") return;
+      const step = World.step(me, World.OPPOSITE[me.facing], occupiedForPlayer);
+      tuckFollower();
+      if (step.ok && step.map === me.map && !step.jump && !step.warp)
+        Object.assign(pal, { x: step.x, y: step.y, away: false });
+    },
     shown: () => followerShown(),
     position: () => (followerShown() ? { x: pal.x, y: pal.y, facing: pal.facing } : null),
     hop: () => { pal.hop = FOLLOWER_HOP; },
@@ -1951,9 +1995,9 @@
   }
 
   // (`sunk`: pixels of its feet under the water of a hot spring, cut off.)
-  function drawSprite(name, w, h, frame, flip, px, py, sunk, partyMember=false) {
-    const img = spriteImage(name);
-    if (!ready(img)) return;
+  function drawSprite(name, w, h, frame, flip, px, py, sunk, partyMember=false, sheet=null) {
+    const img = sheet || spriteImage(name);
+    if (!sheet && !ready(img)) return;
     const x = Math.round(px), y = Math.round(py + TILE - h), sh = h - (sunk || 0);
     if (flip) {
       g.save();
@@ -1997,11 +2041,11 @@
   const BRIDGE_DROP = { 3: 12, 4: 28, 5: 44 };
   const reflCanvas = document.createElement("canvas"), rg = reflCanvas.getContext("2d");
   // (sx, sy: where drawSprite puts the sprite on screen; spots: the tiles they're on, or between.)
-  function drawReflection(name, w, h, frame, flip, sx, sy, spots, camX, camY) {
+  function drawReflection(name, w, h, frame, flip, sx, sy, spots, camX, camY, sheet=null) {
     const m = World.map(me.map);
     if (!m || !m.reflect || !reflectionType(me.map, w, h, spots)) return;
-    const img = spriteImage(name);
-    if (!ready(img)) return;
+    const img = sheet || spriteImage(name);
+    if (!sheet && !ready(img)) return;
     const bridge = spots.map(([x, y]) => reflectAt(me.map, x, y)).find((k) => BRIDGE_DROP[k]);
     reflCanvas.width = w; reflCanvas.height = h;
     rg.save(); rg.translate(flip ? w : 0, h); rg.scale(flip ? -1 : 1, -1); rg.drawImage(img, frame * w, 0, w, h, 0, 0, w, h); rg.restore();

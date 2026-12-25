@@ -469,11 +469,17 @@
       await env.say(X("CelioPromiseIllShowYouAroundSometime"));
       Screen.say("");
       await env.sleep(417);
-      await Overworld.act([{ who: "player", moves: Xm("PlayerExit") }, { who: env.PC_BILL, moves: Xm("BillExit") }]);
-      env.sfx("se_exit");
-      f.celioScene = 3;
-      f.cinnabarScene = 3;
-      await setSail("ONE_ISLAND", "CINNABAR_ISLAND", false);
+      // Bill follows the player along the same single-tile path.
+      Overworld.follower.hide(true);
+      try {
+        await Overworld.act([{ who: "player", moves: Xm("PlayerExit") }, { who: env.PC_BILL, moves: Xm("BillExit") }]);
+        env.sfx("se_exit");
+        f.celioScene = 3;
+        f.cinnabarScene = 3;
+        await setSail("ONE_ISLAND", "CINNABAR_ISLAND", false);
+      } finally {
+        Overworld.follower.hide(false);
+      }
     }
 
     // The Network Machine (..._EventScript_NetworkMachine).
@@ -522,6 +528,7 @@
       env.sfx("se_rs_door");
       await env.sleep(300);
       await Overworld.act([{ who: "player", moves: Jm("PlayerFaceDaddy") }]);
+      Overworld.follower.behind();
       env.music("mus_encounter_boy");
       Overworld.addObject(env.GC_BIKER, { x: 5, y: 8, facing: "up" });
       await Overworld.act([{ who: env.GC_BIKER, moves: Jm("BikerLookAround") }]);

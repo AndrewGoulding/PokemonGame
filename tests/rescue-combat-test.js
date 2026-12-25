@@ -9,6 +9,11 @@ assert.equal(D.abilities.length,77);
 assert.equal(D.statuses.length,82);
 assert.equal(D.items[55].price,50);
 assert.equal(D.moves.length,RescueLearnsets.moves.length);
+for(const [i,m] of D.moves.entries()){
+  const expected=D.split.Special.includes(m.type)?"Special":"Physical";
+  assert.equal(m.category,expected);
+  assert.equal(RescueMoves.info.get(RescueLearnsets.moves[i][0]).category,expected);
+}
 assert.equal(C.effectiveness("Normal",["Ghost"]),0.5);
 assert.equal(C.effectiveness("Ghost",["Steel"]),0.9);
 assert.equal(C.effectiveness("Water",["Rock","Ground"]),2.25);

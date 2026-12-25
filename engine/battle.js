@@ -3826,6 +3826,12 @@
 
       // (Gen 9: Fickle Beam's 30% for double power.)
       if (move.id === "ficklebeam" && this.randomChance(3, 10)) { o.fickle = true; this.add("-activate", user, "move: Fickle Beam"); }
+      // Prepare the per-use move after spread targets are known. Keep the
+      // second strike inside the normal hit loop for contact, KO and recoil.
+      if (user.hasAbility("Parental Bond") && !o.future && move.id !== "beatup") {
+        move = { ...move, spreadHit: o.spread > 1 };
+        this.callAbility(user, "onPrepareHit", { move, target }, move);
+      }
       // Number of hits
       let hits = 1;
       if (typeof move.multihit === "number") hits = move.multihit;
@@ -3846,6 +3852,23 @@
       const luckyChant = target.side.conditions.luckychant;
       let totalDealt = 0, hitCount = 0, connected = false, lastResult = null;
       const sub = target.volatiles.substitute && !move.flags.bypasssub && !user.hasAbility("Infiltrator");
+
+      const parental = move.multihitType === "parentalbond";
+      const applySecondaries = () => {
+        if (target.fainted || !move.secondaries) return;
+        const effects = parental ? this.callAbility(user, "onSourceModifySecondaries", { move, target }, move.secondaries, move) : null;
+        for (const sec of effects || move.secondaries) {
+          const chance = sec.chance == null ? 100 : sec.chance;
+          if (target.hasAbility("Shield Dust")) continue;
+          if (!this.randomChance(chance, 100)) continue;
+          if (sec.status) this.trySetStatus(target, sec.status, user, moveEffect);
+          if (sec.volatileStatus) {
+            if (sec.volatileStatus !== "flinch" || !target.moveThisTurn) this.addVolatile(target, sec.volatileStatus, user, moveEffect);
+          }
+          if (sec.boosts) this.boost(target, sec.boosts, user, moveEffect);
+          if (sec.self && sec.self.boosts) this.boost(user, sec.self.boosts, user, moveEffect);
+        }
+      };
 
       for (let i = 0; i < hits; i++) {
         if (target.fainted || (user.fainted && !o.future)) break;
@@ -3917,7 +3940,7 @@
         }
         if (o.zBrokeProtect && i === 0) this.add("-zbroken", target);
         let dmg = r.damage[this.randInt(0, 15)];
-        if (hits > 1 && i > 0 && user.hasAbility("Parental Bond") && move.multihitType === "parentalbond") dmg = Math.floor(dmg / 2);
+        if (i === 1 && parental && dmg > 0) dmg = Math.max(1, Math.floor(dmg / 2));
         const typeMod = r.typeEffectiveness > 1 ? Math.log2(r.typeEffectiveness) : r.typeEffectiveness < 1 ? -Math.log2(1 / r.typeEffectiveness) : 0;
         target._hit = { typeMod, crit: r.crit };
         if (r.crit) { this.add("-crit", target); user.critsLanded = (user.critsLanded || 0) + 1; }
@@ -3949,6 +3972,11 @@
             if (!user.fainted) this.runEvent("onSourceDamagingHit", user, { source: user, target, effect: moveEffect, relay: move, move, only: "ability" });
             if (r.notes && r.notes.some((n) => /would be consumed/.test(n)) && target.item) this.consumeItem(target);
           }
+          // A boost from the first strike (Power-Up Punch) affects the second.
+          if (parental) {
+            move.hit = i + 1;
+            applySecondaries();
+          }
         }
         hitCount++; totalDealt += dealt; connected = true;
         if (typeMod > 0 || true) { /* hit */ }
@@ -3977,19 +4005,7 @@
       if (afterSelf && !user.fainted) afterSelf(this, user, target, move, totalDealt);
 
       // Secondary effects
-      if (!target.fainted && move.secondaries && !sub) {
-        for (const sec of move.secondaries) {
-          const chance = sec.chance == null ? 100 : sec.chance;
-          if (target.hasAbility("Shield Dust")) continue;
-          if (!this.randomChance(chance, 100)) continue;
-          if (sec.status) this.trySetStatus(target, sec.status, user, moveEffect);
-          if (sec.volatileStatus) {
-            if (sec.volatileStatus !== "flinch" || !target.moveThisTurn) this.addVolatile(target, sec.volatileStatus, user, moveEffect);
-          }
-          if (sec.boosts) this.boost(target, sec.boosts, user, moveEffect);
-          if (sec.self && sec.self.boosts) this.boost(user, sec.self.boosts, user, moveEffect);
-        }
-      }
+      if (!parental && !sub) applySecondaries();
       if (move.self && !user.fainted && !d) {
         if (move.self.boosts && !user.hasAbility("Sheer Force")) this.boost(user, move.self.boosts, user, moveEffect);
         if (move.self.volatileStatus === "mustrecharge") this.addVolatile(user, "mustrecharge", user, moveEffect);

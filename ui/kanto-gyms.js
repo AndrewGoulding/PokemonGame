@@ -270,7 +270,7 @@
       const team = env.trainerTeam(id);
       for (const [from, to, extra] of swap || []) {
         const i = team.findIndex((r) => r.species === from);
-        if (i >= 0) team.push(Object.assign(Party.create(to, team.splice(i, 1)[0].level + 1, { ivs: 31 }), extra || {}, { teraAce: true }));   // (last: the ace)
+        if (i >= 0) team.push(Object.assign(Party.create(to, team.splice(i, 1)[0].level + 1, { ivs: 31 }), { teraAce: true }, extra || {}));   // (last: the ace)
       }
       const r = aceSpecies && team.find((m) => m.species === aceSpecies);
       if (r) {
@@ -305,13 +305,13 @@
     // Blast. Beating him also beats his Gym's trainers and opens all its doors.
     // Bill's then waiting outside to take you to the Sevii Islands
     // (VAR_MAP_SCENE_CINNABAR_ISLAND 1: flags.cinnabarScene).
-    // His team (this game's): Magmortar and Magcargo in place of FireRed's
+    // His team (this game's): Magmortar and Flareon in place of FireRed's
     // Growlithe and Ponyta, FireRed's Rapidash and Arcanine, and his ace,
-    // Houndoom with its Houndoominite: it Mega Evolves and Terastallizes into a Dark type.
+    // Mega Charizard Y with Fire Tera.
     function blaineTeam() {
       const [, , rapidash, arcanine] = env.trainerTeam("TRAINER_LEADER_BLAINE");
-      return [Party.create("Magmortar", 43, { ivs: 0 }), Party.create("Magcargo", 42, { ivs: 0 }),
-        rapidash, arcanine, Object.assign(Party.create("Houndoom", 48, { ivs: 0 }), { item: "houndoominite", teraType: "Dark", teraAce: true })];
+      return [Party.create("Magmortar", 43, { ivs: 0 }), Party.create("Flareon", 42, { ivs: 0 }),
+        rapidash, arcanine, Object.assign(Party.create("Charizard", 48, { ivs: 0 }), { item: "charizardite-y", teraType: "Fire", teraAce: true })];
     }
 
     async function blaine(person) {

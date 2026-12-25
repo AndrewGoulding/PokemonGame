@@ -178,7 +178,15 @@
     }
 
     function championTeam(rematch) {
-      return env.CHAMPION_TEAM.map(([sp, lv, lv2, item]) => Object.assign(Party.create(sp, rematch ? lv2 : lv, { ivs: 31 }), item ? { item } : {}));
+      const pick = env.player.flags.starter;
+      const ace = env.FINAL_STAGE[env.RIVAL_PICK[env.RIVAL_PICK[pick]]] || "Charizard";
+      const stones = { Venusaur: "venusaurite", Blastoise: "blastoisinite", Charizard: "charizardite-y" };
+      return env.CHAMPION_TEAM.map(([sp, lv, lv2]) => {
+        const species = sp === "Charizard" ? ace : sp === ace ? "Charizard" : sp;
+        const mon = Party.create(species, rematch ? lv2 : lv, { ivs: 31 });
+        if (species === ace) mon.item = stones[ace];
+        return mon;
+      });
     }
 
     async function championsRoom() {

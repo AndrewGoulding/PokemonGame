@@ -3,6 +3,13 @@
 window.RescueCombat=(()=>{
   "use strict";
   const D=RescueCombatData,{mod,multipliers:mult,items}=D;
+  // Rescue Team uses the pre-Gen IV type split. Typeless actions use
+  // the physical stat pair. Support routines still bypass damage.
+  const category=type=>D.split.Special.includes(type)?"Special":"Physical";
+  D.moves.forEach((move,i)=>{
+    move.category=category(move.type);
+    RescueMoves.info.get(RescueLearnsets.moves[i][0]).category=move.category;
+  });
   const moves=new Map(RescueLearnsets.moves.map(([name],i)=>[name,D.moves[i]]));
   // Use the repository's move index only to avoid treating unsupported
   // non-damaging actions as attacks. Power and type come from the rescue ROM.
@@ -199,7 +206,7 @@ window.RescueCombat=(()=>{
     return Math.max(1,153/256*(attack+power)-defense/2+50*Math.log(argument)-311);
   }
   function beforeVariance(a,b,move,critical,weather){
-    const type=move.type,special=D.split.Special.includes(type),off=special?"spAtk":"atk",def=special?"spDef":"def";
+    const type=move.type,special=(move.category??category(type))==="Special",off=special?"spAtk":"atk",def=special?"spDef":"def";
     let attack=(a[off]+(a.gear===(special?33:19)?8:0))*stage(a,off);
     let defense=(b[def]+(b.gear===(special?34:30)?8:0))*stage(b,def);
     if(special&&a.partnerPower)attack*=1.5;
@@ -284,7 +291,7 @@ window.RescueCombat=(()=>{
     const regular=!name,move=moves.get(name||"attack");
     const out={damage:0,affected:false,missed:false,hits:0,critical:false};
     if(!allowed(a.fx,name)||!inRange(move,position))return {...out,blocked:true};
-    const type=move.type,special=D.split.Special.includes(type);
+    const type=move.type,special=(move.category??category(type))==="Special";
     if(name)a.fx.last=name;
     if(charging(name)){
       if(!a.fx.charging){a.fx.charging=name;return {...out,charging:true};}

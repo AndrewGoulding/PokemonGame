@@ -64,7 +64,8 @@
       const name = r && sheet(r);
       if (!name || (!member && !allowed(map, name, r))) return null;
       const size = has("big", name) ? 64 : 32;
-      return { sprite: "follow/" + name, width: size, height: size, frames: 9, offsetX: (16 - size) / 2, species: r.species };
+      return { sprite: "follow/" + name, width: size, height: size, frames: 9, offsetX: (16 - size) / 2, species: r.species,
+        iconFallback: !has("hgss", name) && /^\d+$/.test(name) ? name : null };
     }
 
     // ---------- Talking to it ----------

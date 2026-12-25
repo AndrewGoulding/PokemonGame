@@ -205,12 +205,8 @@
     if (HELD.includes(cat)) return "Held Items";
     return "Items";
   }
-  // In battle the Bag shows only the pockets with something that can be used
-  // there (Items for the X items, Medicine, Poké Balls, Berries).
-  const usableInBattle = (item) => isBall(item) || (!!window.ItemUse.effect(item) && !window.ItemUse.effect(item).outOfBattle);
-  let battlePockets = null;
-  const BATTLE_POCKETS = () => battlePockets ||
-    (battlePockets = POCKETS.filter((p) => Object.keys(window.ITEMS).some((id) => usableInBattle(id) && pocket(id) === p)));
+  // Battle keeps the field pocket order. The action menu checks usability.
+  const BATTLE_POCKETS = () => POCKETS;
 
   // A Poké Mart's shelves: each Mart sells its fixed FireRed list (from the
   // clerk's script, see tools/build-maps.js), at Gen 6 prices; and where it
