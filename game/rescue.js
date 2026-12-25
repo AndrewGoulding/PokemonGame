@@ -527,7 +527,7 @@ window.Rescue = (() => {
       return null;
     }
     for(const key of ["revealed","spent","basket","ambush","thief","openRoom"])delete r[key];
-    r.modern=true;r.mapparam=2;delete r.guardTurn;delete r.drops;
+    r.modern=true;r.mapparam=2;delete r.guardTurn;delete r.guardChecked;delete r.guardSeed;delete r.drops;
     r.taken=[];r.turns=0;delete r.board;delete r.phase;delete r.dug;
     delete r.weather;delete r.vision;delete r.allyFx;
     r.fx=r.fx.status?{status:r.fx.status,...(r.fx.sleep?{sleep:r.fx.sleep}:{})}:{};

@@ -173,15 +173,33 @@
     master.channelInterpretation = "speakers";
   }
 
-  // Sinnoh's: an Ogg file each, decoded once (and kept: there are few).
+  // Stream long ambient sequences to avoid decoding hundreds of MB into memory.
+  function streamArea(name,def,offset,fade){
+    stopCurrent(fade);
+    layers?.leave(false);
+    const audio=new Audio(def.file),gain=ctx.createGain(),node=ctx.createMediaElementSource(audio);
+    node.connect(gain);gain.connect(master);
+    audio.currentTime=offset||0;
+    audio.onended=()=>{audio.currentTime=def.loopStart;audio.play().catch(()=>{});};
+    const source={stop(t){
+      setTimeout(()=>{audio.onended=null;audio.pause();node.disconnect();gain.disconnect();},Math.max(0,t-ctx.currentTime)*1000);
+    }};
+    current={name,play:name,source,gain,startedAt:ctx.currentTime-(offset||0),loopStart:def.loopStart,loopEnd:def.loopEnd};
+    return audio.play().catch(()=>{if(current?.source===source)stopCurrent();});
+  }
+  // Shorter songs use sample loop points on a Web Audio buffer.
   const dpSongs = new Map(), dpLoading = new Map();
   function loadDp(name) {
-    const def = (window.SINNOH_MUSIC || {})[name];
+    const def = name.startsWith("rescue_")?RescueSoundtrack.songs[name.slice(7)]:(window.SINNOH_MUSIC || {})[name];
     if (!def || !ctx) return Promise.resolve(false);
     if (!dpLoading.has(name)) {
       dpLoading.set(name, fetch(def.file).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b))
         .then((buffer) => {
-          // (One without loop points loops whole.)
+          if(name.startsWith("rescue_")){
+            for(const key of dpSongs.keys())if(key.startsWith("rescue_")){
+              dpSongs.delete(key);dpLoading.delete(key);
+            }
+          }
           dpSongs.set(name, { buffer, loopStart: def.loopStart || 0, loopEnd: def.loopEnd != null ? def.loopEnd : buffer.duration });
           return true;
         })
@@ -192,7 +210,7 @@
 
   const seCache = new Map();        // sound effects: small, and played again and again
   function song(name) {
-    if (/^dp_/.test(name)) return dpSongs.get(name) || null;
+    if (/^(dp|rescue)_/.test(name)) return dpSongs.get(name) || null;
     const isSe = /^se_/.test(name);
     if (isSe && seCache.has(name)) return seCache.get(name);
     if(cache.has(name)){const hit=cache.get(name);cache.delete(name);cache.set(name,hit);return hit;}
@@ -261,7 +279,12 @@
       });
       return Promise.resolve();
     }
-    if (/^dp_/.test(name) && !dpSongs.has(name)) {
+    if(/^rescue_/.test(name)){
+      const def=RescueSoundtrack.songs[name.slice(7)];
+      if(def?.loopEnd>200)return streamArea(name,def,offset,fade);
+      if(!dpSongs.has(name)&&!dpLoading.has(name))stopCurrent(fade);
+    }
+    if (/^(dp|rescue)_/.test(name) && !dpSongs.has(name)) {
       // (Not decoded yet: it starts once it is, if it's still the one wanted.)
       loadDp(name).then((ok) => { if (ok && enabled && ctx && wanted === name && !fanfareDepth && (!current || current.name !== name)) start(name); });
       return Promise.resolve();

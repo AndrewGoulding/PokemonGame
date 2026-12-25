@@ -35,7 +35,7 @@ window.RescueAI=(()=>{
   // Actors are supplied in leader, party slot, then enemy creation order.
   function cadence(actors,turn){
     return actors.map(u=>{
-      const speed=u.guard?1:u.fx.speed||0;
+      const speed=(u.guard?1:0)+(u.fx.speed||0);
       return speed<0?(turn%2?0:1):Math.min(4,1+speed);
     });
   }
@@ -247,10 +247,12 @@ window.RescueAI=(()=>{
     });
     for(const v of extra){
       if(!Object.hasOwn(RescueGrowth,v.name)||f.objects[v.k]||used.has(v.k)||f.spawns.includes(v.id)||
-        !Number.isInteger(v.level)||v.level<1||v.level>100||v.k===f.goal||
+        !Number.isInteger(v.level)||v.level<1||v.level>100||v.k===f.goal&&v.name!==RescueFloor.keeperName||
         !passes(v,terrain(f,v.k%f.width,Math.floor(v.k/f.width))))continue;
       f.spawns.push(v.id);f.objects[v.k]=v.name;f.levels[v.k]=v.level;
-      restored.push({...v,fx:C.restore(v.fx)});
+      const fx=C.restore(v.fx);
+      if(r.thief&&v.name===RescueFloor.keeperName&&fx.speed===1&&!fx.speedTurns)delete fx.speed;
+      restored.push({...v,fx});
     }
   }
   function scene(s,f,location,primary,pp,offset){
@@ -279,7 +281,7 @@ window.RescueAI=(()=>{
       const spot=old&&!occupied(list,old)&&passes(ally,terrain(f,old.x,old.y))?old:spots.find(p=>!f.objects[index(f,p)]);
       if(!spot)continue;
       Object.assign(ally,spot,{side:0,tactic:r.tactics?.[name]??0,links:M.links(s,name),disabled:r.disabled?.[name],
-        previous:state?.previous,door:state?.door,pp:Object.fromEntries(M.known(s,name).map(m=>[m,M.pp(s,name,m)]))});
+        moveRandomly:state?.moveRandomly,previous:state?.previous,door:state?.door,pp:Object.fromEntries(M.known(s,name).map(m=>[m,M.pp(s,name,m)]))});
       ally.emptyPP=m=>{M.emptyPP(s,name,m);ally.pp[m]=0;};
       list.push(ally);
     }
@@ -298,7 +300,7 @@ window.RescueAI=(()=>{
         const max=M.info.get(m).pp;
         pp[m]=Number.isInteger(state?.pp?.[m])?Math.min(max,Math.max(0,state.pp[m])):max;
       }
-      Object.assign(foe,pos(f,k),{id,side:1,pp,skills:[],previous:state?.previous,door:state?.door});
+      Object.assign(foe,pos(f,k),{id,side:1,pp,skills:[],moveRandomly:state?.moveRandomly,previous:state?.previous,door:state?.door});
       foe.emptyPP=m=>{if(Object.hasOwn(pp,m))pp[m]=0;};
       list.push(foe);
     }
@@ -325,7 +327,7 @@ window.RescueAI=(()=>{
       if(u.door!=null)spot.door=u.door;
       if(!u.side){allies.push({...spot,name:u.name});continue;}
       f.objects[spot.k]=u.name;f.levels[spot.k]=u.level;
-      if(u.id<0)Object.assign(spot,{name:u.name,level:u.level});
+      if(u.id<0)Object.assign(spot,{name:u.name,level:u.level,moveRandomly:u.moveRandomly});
       foes.push({...spot,id:u.id,hp:u.hp,fx:u.fx,pp:u.pp});
     }
     r.board={allies,foes};
@@ -361,6 +363,7 @@ window.RescueAI=(()=>{
       // Self and allied support effects are applied to each recipient.
       const support=target.side===u.side&&[0x31,0x231,0x61,0x261,0x36].includes(m.target);
       const result=support?C.hit(target,u,name,r,random):C.hit(u,target,name,r,random);
+      if(r.thief&&target.hp<before&&target.abilities.includes("Illuminate"))r.guardTurn=r.turns+1;
       if(!target.side)sync(s,target,before,report);
       if(target!==u&&!u.side)sync(s,u,own,report);
       if(result.hits&&target.abilities.includes("Pressure"))pressure=true;

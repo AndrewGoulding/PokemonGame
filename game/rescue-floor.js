@@ -45,18 +45,17 @@ window.RescueFloor=(()=>{
     return shop?I.general[rand(I.general.length)]:item(rand);
   }
   function cue(f,r,k){
+    if(f.guards?.length)return D.cues[4];
     if(r.thief)return D.cues[3];
-    if(f.params?.fixed_room_id)return D.cues[4];
-    if(f.shop?.carpet.includes(k))return D.cues[2];
     if(f.house?.tiles.includes(k))return D.cues[1];
+    if(f.shop?.carpet.includes(k))return D.cues[2];
     return D.cues[0];
   }
-  // A matching header index is only a candidate. Special event IDs are unknown.
   function musicInfo(f,r,k){
     const state=cue(f,r,k),floorID=f.params?.music_id??null;
-    const song=state===D.cues[0]?RescueResearch.songs[floorID]:null;
-    const candidate=song?.track_count>0&&!song.is_dummy_or_null?song:null;
-    return {state,floorID,candidate};
+    const songs=[RescueSoundtrack.floors[floorID],128,17,18,f.target==="Rayquaza"?32:11];
+    const songID=songs[D.cues.indexOf(state)]??null;
+    return {state,floorID,songID};
   }
   function template(tiles,rooms,kind,rand){
     if(kind==="grid")return;
@@ -146,6 +145,7 @@ window.RescueFloor=(()=>{
       if(Number.isInteger(+tile)&&+tile>=0&&+tile<W*H&&C.gearIDs.includes(id))(r.drops??={})[tile]=id;
     }
     if([1,2].includes(raw.mapparam))r.mapparam=raw.mapparam;
+    if(Number.isInteger(raw.guardSeed))r.guardSeed=raw.guardSeed>>>0;
     if(raw.thief&&Number.isInteger(raw.guardTurn))r.guardTurn=raw.guardTurn;
     for(const field of ["revealed","spent","basket"]){
       if(Array.isArray(raw[field]))r[field]=[...new Set(raw[field].filter(k=>Number.isInteger(k)&&k>=0&&k<W*H))].slice(0,64);
@@ -202,24 +202,56 @@ window.RescueFloor=(()=>{
     }
     return false;
   }
-  function spawn(p,f,center,count,kind,random=Math.random){
+  // B24E DungeonRandInt and 0x8083660. Each fallback draws a fresh origin.
+  const wanderChance=[0, 0, 0, 0, 0, 50, 50, 70, 0, 0, 0, 50, 50, 50, 50, 50, 50, 0, 0, 50, 50, 0, 50, 50, 50, 50, 50, 40, 40, 50, 50, 50, 50, 50, 80, 80, 50, 80, 50, 50, 50, 50, 50, 50, 50, 50, 50, 0, 0, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 100, 50, 30, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50];
+  function guardRoll(r,n){
+    r.guardSeed=(Math.imul(r.guardSeed??((r.seed^r.depth)|1),0x5d588b65)+1)>>>0;
+    return ((r.guardSeed>>>16)*n)>>>16;
+  }
+  function guardTile(f,r,location,primary){
+    const leader=index(location),occupied=new Set([leader]);
+    if(primary?.hp)occupied.add(index(primary));
+    for(const side of [r.board.foes,r.board.allies])for(const v of side)occupied.add(v.k);
+    for(let pass=0;pass<3;pass++){
+      const x=guardRoll(r,W),y=guardRoll(r,H),pool=[];
+      for(let i=0;i<W;i++)for(let j=0;j<H;j++){
+        const k=(x+i)%W+W*((y+j)%H);
+        if(f.tiles[k]!==1&&f.tiles[k]!==2)continue;
+        if(pass<2&&!f.rooms[k]||!pass&&distance(k,leader)<=5)continue;
+        if(occupied.has(k)||f.objects[k]||f.loot[k]!=null||f.traps[k]!=null||f.shop?.goods[k]!=null)continue;
+        pool.push(k);
+      }
+      if(pool.length)return pool[guardRoll(r,pool.length)];
+    }
+    return -1;
+  }
+  function guardSpace(f,r,primary){
+    // The wild sprite allocator has 16 body slots, independent of density caps.
+    let slots=primary?.hp?F.size(primary.name):0;
+    for(const v of r.board.foes)slots+=F.size(v.name||f.objects[v.k]);
+    return slots<cap&&r.board.foes.length+Number(!!primary?.hp)<cap;
+  }
+  function spawn(p,f,center,count,kind,random=Math.random,ctx){
     const s=p.realms.rescue,r=s.run;
     const pool=RescueData.pools[RescueData.zones[r.zone].floors[r.depth-1][1]];
     if(!pool?.length&&kind!=="guard")return 0;
     if(!r.board)A.store(A.scene(s,f,p.location));
     const board=r.board,space=[];
-    f.tiles.forEach((t,k)=>{
-      if((t!==1&&(center!==null||t!==2))||k===index(p.location)||k===f.goal||f.objects[k]||f.loot[k]!=null||f.shop?.goods[k]||board.allies.some(a=>a.k===k))return;
-      if(kind==="house"&&!f.house.tiles.includes(k))return;
+    let moveRandomly=false;
+    if(center===null){
+      const k=guardTile(f,r,p.location,ctx?.primary);
+      if(k<0)return 0;
+      moveRandomly=guardRoll(r,100)<wanderChance[r.zone];
       space.push(k);
-    });
-    if(center===null&&space.length){
-      // B24E 0x83660 tries remote empty room tiles, any room, then corridors.
-      const rooms=space.filter(k=>f.tiles[k]===1&&!f.traps[k]);
-      const remote=rooms.filter(k=>distance(k,index(p.location))>5);
-      const i=space.indexOf(pick(remote.length?remote:rooms.length?rooms:space,random));
-      [space[0],space[i]]=[space[i],space[0]];
-    }else space.sort((a,b)=>distance(a,center)-distance(b,center));
+    }else{
+      f.tiles.forEach((t,k)=>{
+        if(t!==1||k===index(p.location)||k===f.goal||f.objects[k]||f.loot[k]!=null||f.shop?.goods[k]!=null||board.allies.some(a=>a.k===k))return;
+        if(kind==="house"&&!f.house.tiles.includes(k))return;
+        space.push(k);
+      });
+      space.sort((a,b)=>distance(a,center)-distance(b,center));
+    }
+    if(kind==="guard"&&!guardSpace(f,r,ctx?.primary))return 0;
     let added=0;
     const limit=cap-Number(!!f.shop&&!r.thief);
     while(space.length&&added<count&&board.foes.length<limit){
@@ -227,9 +259,10 @@ window.RescueFloor=(()=>{
       const [species,level]=kind==="guard"?[null,90]:Rescue.pickEnemy(pool,random());
       const name=species===null?keeperName:RescueData.species[species][0];
       if(name==="Mew"&&!r.musicBox)continue;
-      const fx=kind==="guard"?{speed:1}:{};
+      const fx={};
+      if(center===null)guardRoll(r,100); // Sleep check, zero chance for Kecleon.
       f.spawns.push(id);f.objects[k]=name;f.levels[k]=level;
-      board.foes.push({id,k,name,level,hp:RescueProgress.stats(name,level).hp,fx,
+      board.foes.push({id,k,name,level,moveRandomly,hp:RescueProgress.stats(name,level).hp,fx,
         pp:Object.fromEntries(RescueMoves.wild(name,level).map(m=>[m,RescueMoves.info.get(m).pp]))});
       added++;
     }
@@ -244,13 +277,19 @@ window.RescueFloor=(()=>{
     r.guardTurn=r.turns+Math.max(1,guardInterval-r.turns%wildInterval);
     spawn(p,f,f.shop.keeper,1,"guard");
   }
-  function reinforce(s,f,location){
+  function reinforce(s,f,location,ctx){
     const r=s.run;
-    if(!r.thief||!f.shop||!r.board||f.params?.initial_enemy_density===0)return;
+    if(!r.thief||!r.board)return;
+    if(f.params?.initial_enemy_density===0||r.zone===21&&
+        (Object.values(f.objects).some(n=>n.startsWith("Deoxys"))||ctx?.primary?.hp&&ctx.primary.name.startsWith("Deoxys"))){
+      if(r.guardChecked!==r.turns)r.guardTurn=(r.guardTurn??r.turns+guardInterval)+1;
+      r.guardChecked=r.turns;
+      return;
+    }
     r.guardTurn??=r.turns+guardInterval;
     if(r.turns<r.guardTurn)return;
     r.guardTurn=r.turns+guardInterval;
-    spawn({realms:{rescue:s},location},f,null,1,"guard");
+    spawn({realms:{rescue:s},location},f,null,1,"guard",Math.random,ctx);
   }
   function reveal(r,k){
     if(!r.revealed?.includes(k))(r.revealed??=[]).push(k);
@@ -372,7 +411,15 @@ window.RescueFloor=(()=>{
   function flush(ctx){
     const {s,f,hero}=ctx;
     for(const k of ctx.summons||[])spawn({realms:{rescue:s},location:hero},f,k,3,"summon");
-    reinforce(s,f,hero);
+    reinforce(s,f,hero,ctx);
+    // Battles retain the live actor list between inputs.
+    if(ctx.primary)for(const v of s.run.board.foes){
+      if(v.id>=0||ctx.list.some(a=>a.side&&a.id===v.id))continue;
+      const u=C.unit(v.name,v.level,v.hp,v.fx);
+      Object.assign(u,point(v.k),{id:v.id,side:1,skills:[],pp:v.pp,moveRandomly:v.moveRandomly,
+        guard:s.run.thief&&v.name===keeperName,emptyPP(m){if(m in v.pp)v.pp[m]=0;}});
+      ctx.list.push(u);
+    }
   }
   function enter(p,f,k,report){
     const s=p.realms.rescue,r=s.run;
@@ -403,5 +450,5 @@ window.RescueFloor=(()=>{
       return event({message:"Avoided "+RescueFollowups.traps[id][0]+"!"});
     return event(trap(p,f,k,id));
   }
-  return {keeperName,musicInfo,actorStep,flush,reinforce,params,rollItem,cue,template,populate,restore,install,collect,trade,price,steal,trap,scan,enter,open,cap};
+  return {keeperName,guardTile,guardSpace,musicInfo,actorStep,flush,reinforce,params,rollItem,cue,template,populate,restore,install,collect,trade,price,steal,trap,scan,enter,open,cap};
 })();

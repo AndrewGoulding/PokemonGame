@@ -2,6 +2,17 @@ window.RescueScreen=(()=>{
   "use strict";
   const {town,camp,woods,stalls}=Rescue,C=RescueCombat;
   const owns=map=>Rescue.places.includes(map)||map===camp||map===woods;
+  function track(p){
+    const {map,x,y}=p.location;
+    let id=RescueSoundtrack.areas[RescueFriends.maps[map]?.mapId];
+    if(map===woods&&Rescue.floor&&p.realms.rescue.run){
+      id=RescueFloor.musicInfo(Rescue.floor,p.realms.rescue.run,x+56*y).songID??110;
+    }else if(map===Rescue.base||map===Rescue.room)id=1;
+    else if(map===Rescue.dojo)id=110;
+    else if(map===camp)id=24;
+    else if(map===Rescue.pond)id=16;
+    return "rescue_"+(id??7);
+  }
   const forest=new Image();
   forest.src="assets/world/rescue/forest.png";
   const portraits=new Image();
@@ -1058,5 +1069,5 @@ window.RescueScreen=(()=>{
       default:if(Rescue.stats[name])return fight(name,level);
     }
   }
-  return {owns,draw,camera,drawArea,hero,quiz,hud,event};
+  return {owns,track,draw,camera,drawArea,hero,quiz,hud,event};
 })();

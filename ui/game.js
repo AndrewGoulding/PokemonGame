@@ -764,7 +764,10 @@
 
   // ---------- Sound (ui/audio.js) ----------
   const GA = window.GameAudio;
-  const music = (name) => { if (GA) GA.music(name); };
+  const music = (name) => {
+    const map=player?.location?.map;
+    if(GA)GA.music(name&&map&&RescueScreen.owns(map)&&name===WORLD_MAPS[map].music?RescueScreen.track(player):name);
+  };
   // In Johto, HGSS's music (ui/audio.js plays FireRed's battle, victory,
   // "eyes meet" and jingle songs as HGSS's there).
   // (Is a map in Johto: `map`, or where you are.)
@@ -14637,7 +14640,11 @@
         onAvatar: (mode) => {if(mode!=="walk"&&Kalos.owns(player.location.map)){Kalos.state(player).riding=false;Kalos.state(player).skiddoRiding=false;Kalos.state(player).mamoswineRiding=false;}if(mode!=="walk")SinnohRadar.clear(player);music(avatarMusic(mode) || (window.WORLD_MAPS[player.location.map] || {}).music);},
         drawTracker: (g,x,y,cast) => DexNavScreen.draw(g,player,x,y,cast),
         onStep: origin => {
-          if(player.location.map===Rescue.woods)return Rescue.step(player,origin);
+          if(player.location.map===Rescue.woods){
+            const event=Rescue.step(player,origin);
+            music(RescueScreen.track(player));
+            return event;
+          }
           if(player.location.map===Rescue.base&&player.location.x===8&&player.location.facing==="left")
             return {type:"rescue",kind:"west"};
           if(Rescue.places.includes(player.location.map))return Rescue.travel(player.location)?{type:"rescue",kind:"travel"}:undefined;

@@ -12,7 +12,11 @@ The first set at `0xD3570` has 32-byte records. Each contains a name pointer, tw
 
 The earlier research note misidentified the flag. The write at `0x731B6` is unrelated to the byte read by the spawn routine. At `0x7F33C`, the game reads the dungeon pointer from `0x0203B418` and sets bytes at offsets `0x66E` and `0x66F`. The first write is at `0x7F348`. The spawn check at `0x71B48` reads the first flag and the 16-bit counter at offset `0x662`. The call at `0x449B8` is gated by normal movement speed.
 
-The thresholds at `0xF4DAA` and `0xF4DAC` are 36 and 5. Theft preserves the existing counter, so the first reinforcement can be due on the next normal turn. Further attempts occur every five normal turns, subject to space and the 16 wild slots. The shopkeeper becomes hostile immediately. Additional spawns prefer vacant room tiles more than five tiles from the leader on at least one axis, then other vacant room tiles, then corridors. The implementation derives the pre-alert counter from elapsed turns. It does not simulate Illuminate counter overrides, all body-size checks or the original dungeon RNG stream. Level 90 remains an approximation.
+The thresholds at `0xF4DAA` and `0xF4DAC` are 36 and 5. Theft preserves the existing counter, so the first reinforcement can be due on the next normal turn. Further attempts occur every five normal turns, subject to space and the 16 wild slots. The shopkeeper becomes hostile immediately. Additional spawns prefer vacant room tiles more than five tiles from the leader on at least one axis, then other vacant room tiles, then corridors. The B24E tile selector at `0x83660` draws new starting coordinates for every pass, wraps in column order and selects uniformly from the eligible list. Traps, floor items, unsold merchandise and live actors block all three passes. Twelve synthetic floors and seeds in `tests/rescue-guards-test.js` reproduce the returned tile and final RNG state from the original Thumb routine in Unicorn. The game saves an independent placement RNG state. Other dungeon events consume a different stream from the cartridge, so an identical playthrough can yield different locations.
+
+The counter pauses with zero enemy density or an active Meteor Cave illusion. An Illuminate hit after theft brings the next attempt forward. The 16 wild body slots include the current battle opponent. The pre-theft counter is inferred from normal turns. Meteor Cave uses live Deoxys presence as a proxy for the engine flag. The dungeon-specific random movement roll is stored, but pursuit uses the existing game AI.
+
+All 1,767 floor references at `0x4C2A9C` resolve species 380 to level 90. At `0x35E678`, the profile has size 1, zero sleep chance, 50 HP and 15 in each combat stat. The AT4PX growth block at `0x35265C` adds 145 HP, 81 Attack, 78 Special Attack, 62 Defense and 56 Special Defense through level 90. Wild Kecleon receive one extra speed stage during theft in addition to ordinary modifiers.
 
 ### Pokémon Square
 
@@ -22,23 +26,19 @@ The game saves a shop seed, tier and sold-slot mask. Ending an expedition refres
 
 ## Other remaining work
 
-1. **Floor generation and shops.** Structure and weather definitions, fixed-room layouts, density calculations, dungeon shop sizes, hostile Kecleon stats and exceptional spawns still need verification. For traps, remaining gaps include forced movement, ally equipment, status durations and Grimy Trap quantities.
-2. **Optional sound.** Please confirm the mapping from floor music IDs to song indices, especially IDs 0, 53, 73 and 74. The event track IDs for the shop, theft, Monster House and boss states are still unknown. Playback also requires audio files.
+1. **Floor generation and shops.** Structure and weather definitions, fixed-room layouts, density calculations, and dungeon shop sizes still need verification. For traps, remaining gaps include forced movement, ally equipment, status durations and Grimy Trap quantities.
 
 ## ROM research pack
 
 Run `node tools/build-rescue-research.js DIRECTORY` on the extracted research pack. The importer checks the supplied floor counts against all 1,767 records, validates the 56 song header positions and checks species 380 against the learnsets. No audio is included.
 
-### Music metadata
+### Music playback
 
-`RescueFloor.musicInfo(floor, run, tile)` returns the cue state, original floor ID and a possible same-index song header for normal floors. There are 49 nonempty headers in the supplied portion of the song table at `0x1e866bc`. Matching indices alone cannot establish which tracks the game plays. Of 33 distinct floor music IDs, 29 have a candidate. The remaining 32 floor records use the following IDs.
+Extract `Rescue-Team-Music.zip` in the project root so `assets/audio/rescue/1.ogg` is present. The pack also contains an M3U8 playlist and a track index. The audio is excluded from Git. Run `node tools/check-rescue-rom.js /path/to/B24E.gba` to check the original tables and `node tests/browser/rescue-audio.js` to test local playback.
 
-| Floor music ID | Records | Finding |
-| --- | ---: | --- |
-| 0 | 8 | Header has zero tracks |
-| 53 | 22 | Marked as a dummy entry |
-| 73 | 1 | Silver Trench 99F, beyond the supplied table |
-| 74 | 1 | Stormy Sea 40F, beyond the supplied table |
+The pack contains 77 named BGM sequences from the uploaded cartridge rendered with agbplay (a6032f1) at 48 kHz, encoded to Opus. Loop points use observed sequence jumps. Long tracks stream and restart at the measured loop start, which can introduce a short gap. The rendering can differ from GBA hardware mixing.
+
+The floor ID lookup at `0xF5668` resolves 0 to 114 and 53, 73 and 74 to 125. All 57 Friend Area scripts supply a BGM command (opcode 68). Dungeon cue priority follows boss, theft (18), Monster House (128), shop (17) and normal floor. The game's boss list and current room determine event timing. Map choices for the camp and pond are thematic. Additional cutscene and ending music is available in the pack.
 
 ## Verified imports
 
@@ -63,7 +63,7 @@ New expeditions and floor changes use the new parameters. Existing saves retain 
 - The source has 561 floors with positive shop odds and 886 with positive Monster House odds. The game rolls these chances on eligible floors with available rooms. It uses four shop items and 8–15 ambush enemies when space allows.
 - **START → Swing** checks the tile ahead. Goggle Specs show traps. Trap Seer reveals a hidden trap safely. Allies can trigger traps, and visible traps affect their routes. Wild Pokémon can use Wonder Tiles. The leader's visible Trap Avoider chance remains provisionally 80%. Dropped gear persists across saves. Damp suppresses blasts in the room.
 - Use **Buy now** or **Carry unpaid** and settle the bill before leaving. See the theft and reinforcement findings above.
-- The HUD uses floor, shop, theft and Monster House state. Fixed rooms select the boss cue. No audio files were supplied.
+- The HUD uses floor, shop, theft and Monster House state. Floors with active bosses select the boss cue. See Music playback above.
 
 ## Scripted recruits, resident dialogue and map markers
 
