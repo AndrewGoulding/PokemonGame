@@ -34,7 +34,11 @@ window.RescueStory=(()=>{
     }
     for(let i=0;i<lines.length;i++){
       const group=D.voices[key]?.[i];
-      if(!group){emit(lines[i],i);continue;}
+      if(!group){
+        const reply=D.dungeonVoices[key]?.[i]?.[kind];
+        emit(reply?"@partner: "+reply:lines[i],i);
+        continue;
+      }
       let consumed=0;
       while(consumed<group[1].length&&lines[i+consumed]==="@partner: "+group[1][consumed])consumed++;
       if(!consumed)throw Error("Unmatched voice at "+key+"/"+i);
@@ -159,6 +163,11 @@ window.RescueStory=(()=>{
   // Loading an existing floor never calls this hook.
   function encounter(s,staged=false){
     const {zone,depth,revisit}=s.run;
+    if(zone===16&&depth===2){
+      if(revisit||has(s,"cavernPit"))return [];
+      give(s,"cavernPit");
+      return scene(s,"cavernPit",staged);
+    }
     if(zone===62&&depth===99&&!revisit)return scene(s,"encounter62",staged);
     const key=zone===27?"27-"+depth:String(zone);
     if(!RescueScenes["encounter"+key])return [];
@@ -170,6 +179,30 @@ window.RescueStory=(()=>{
     const variant=revisit?"rematch":has(s,faced)?"retry":"encounter";
     if(!revisit&&RescueScenes["retry"+key])give(s,faced);
     return scene(s,(RescueScenes[variant+key]?variant:"encounter")+key,staged);
+  }
+  // Optional conversations never consume the story visitor or award progress.
+  function squareTalk(s){
+    const c=id=>done(s,id),h=key=>has(s,key);
+    let group;
+    if(c(17))group=h("Luminous Cave")?1:38;
+    else if(c(15))group=h("faced 18")?36:35;
+    else if(h("Underground"))group=h("cavernPit")?30:29;
+    else if(h("Rescue party"))group=27;
+    else if(c(42)||h("Punish bad Mankey"))group=25;
+    else if(c(13))group=24;
+    else if(c(7))group=18;
+    else if(c(5))group=15;
+    else if(c(4))group=14;
+    else if(c(3))group=13;
+    else if(h("friends"))group=11;
+    else if(c(1))group=8;
+    else group=7;
+    const entries=D.square[group].slice();
+    if(h("friends")&&!c(4))entries.push(...D.square[12]);
+    if(c(19))entries.push(...D.square[42]);
+    if(h("Relic mail")&&!c(27))entries.push(...D.square[50]);
+    if(h("Clear Wing")&&!h("Farewell"))entries.push(...D.square[44]);
+    return entries;
   }
   function pondTalk(s,site){
     if(site!=="Whiscash"&&site!=="pondVisitor")return;
@@ -318,7 +351,6 @@ window.RescueStory=(()=>{
     if(zone===26&&depth===20&&!has(s,"Wish Stone")){
       give(s,"Wish Stone");return "Medicham: You saved me! Take this Wish Stone. See you in the square!";
     }
-    if(zone===16&&depth===2&&!done(s,15))return "Charizard: Groudon knocked us out. Alakazam's still down there!";
   }
   const guidance={
     1:"Head east from the square to the Post Office and take rescue jobs from the board outside.",
@@ -365,5 +397,5 @@ window.RescueStory=(()=>{
     if(id===28){give(s,"Latias");give(s,"Latios");}
     return [...lines,...loot];
   }
-  return {advance,pondTalk,talkKind,nextDay,encounter,escort,scene,load,has,give,at,site,fleeing,shop,events,jobs,credit,finishJob,objective,lock,floorEvent,finish};
+  return {advance,squareTalk,pondTalk,talkKind,nextDay,encounter,escort,scene,load,has,give,at,site,fleeing,shop,events,jobs,credit,finishJob,objective,lock,floorEvent,finish};
 })();

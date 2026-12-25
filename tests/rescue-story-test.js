@@ -3,6 +3,9 @@ const assert=require("node:assert/strict");
 require("./browser/lib").loadHeadless();
 global.Image=class {};
 require("../ui/rescue");
+require("../ui/rescue-direction");
+global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
+const sendoff=[1,0,-1,0]; // Not yet, first resident, back, All set!
 // Always win eligible recruitment rolls during the story walkthrough.
 const offer=RescueFriends.offer;
 RescueFriends.offer=(s,n,hit)=>offer(s,n,hit,0);
@@ -16,8 +19,13 @@ const locked=id=>assert(story.lock(s,id),Rescue.zones[id].name);
 const seen=new Set();
 async function act(name,...choices){
   await RescueScreen.event(p,name,{
+    staged:name==="goal"&&s.run?.zone===16,
     say:async v=>{for(const line of [v].flat())seen.add(line);},confirm:async()=>true,warp:async to=>{p.location=to;},
     choose:async(q,x,y,items)=>{
+      if(items[0]==="All set!"||q==="Pokémon Square • Talk to whom?"){
+        assert(sendoff.length);
+        return sendoff.shift();
+      }
       if(q==="Jirachi: Make a wish!")return 4;
       if(q==="Talk to whom?")return 0;
       if(items[0]==="To help Gardevoir."||items[0]==="Yes.")return 0;
@@ -149,7 +157,11 @@ async function clear(id){
   await act("builder");assert(!story.has(s,"base"));
   await clear(42);await talk("base");assert.equal(RescueBag.amount(s,104),0);await talk("Smeargle");open(53);
   await jobs(4);await talk("Rescue party");locked(15);await jobs(2);await talk("Underground");
-  await clear(15);locked(88);await clear(17);open(88);open(95);locked(17);
+  await clear(15);
+  assert.deepEqual(sendoff,[]);
+  for(const key of ["skyWait",RescueDirection.square[34][0][1],"skyGo","dream"])
+    assert(seen.has(story.scene(s,key)[0]),key);
+  locked(88);await clear(17);open(88);open(95);locked(17);
   locked(19);await talk("Medicham");await talk("Lombre");await talk("Dive");
   await clear(19);await talk("Relic mail");locked(27);await talk("Relic rumor");await talk("Shiftry");open(27);
   for(const a of RescueFriends.areas)if(story.shop[a.name]&&!RescueFriends.owned(s,a))await act("Wigglytuff",a.name);

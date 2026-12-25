@@ -5,9 +5,16 @@ global.Image=class {};
 require("../ui/rescue-direction");
 const S=RescueStory,D=RescueDirection,R=RescueDirector;
 const s=Rescue.load({hero:"Pikachu",partner:"Squirtle",cleared:[0,1,2]});
-for(const [name,style] of Object.entries({Squirtle:1,Totodile:1,Charmander:2,Torchic:3,Chikorita:3})){
+for(const [name,style] of Object.entries({Squirtle:1,Totodile:1,Charmander:2,Bulbasaur:2,Cyndaquil:2,Mudkip:2,Pikachu:2,Treecko:2,Torchic:3,Chikorita:3})){
   s.partner=name;
   assert.equal(S.talkKind(s),style);
+  for(const [key,table] of Object.entries(D.dungeonVoices)){
+    const lines=S.scene(s,key);
+    for(const [i,variants] of Object.entries(table)){
+      const expected=variants[style]?"@partner: "+variants[style]:RescueScenes[key][i];
+      assert.equal(lines[i],expected.replaceAll("@partner",name).replaceAll("@hero","Pikachu"),key+" "+name);
+    }
+  }
   for(const key of Object.keys(RescueScenes)){
     const lines=S.scene(s,key,true);
     assert.deepEqual(lines.map(x=>x.text),S.scene(s,key));
@@ -71,6 +78,8 @@ global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
     [4,[1],"stomach"],[4,[0,1],"stomach"],[4,[0,0,1],"stomach"],[4,[0,0,0],"brave"],
     [7,[0,0,0,0,0,0,1],"carryUs"],[7,[0,1,0,0,0,1],"guts"],
     [7,[0,1,0,1],"takeBack"],[7,[0,0,0,0,1],"takeBack"],
+    ["skyReady",[1],"skyWait"],["skyReady",[0],"skyGo"],
+    ["rankTalk",[0],"humble"],["rankTalk",[1],"claimGold"],["Alakazam",[1,0],"declineIsland"],
     ["legend",[1],"legendNo"],["retell",[0],"retellYes"],["retell",[1],"retellNo"],
     ["Gengar missing",[0],"joking"],["Gengar missing",[1],"notSeen"],
     ["Underground",[1,0],"refuseRescue"],["Underground",[0],null],
@@ -111,6 +120,43 @@ global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
   for(const frame of R.perform(stage,stage.actors[owner],steps))
     route.push([butterfly.x,butterfly.y]);
   assert(butterfly.active);
+  assert.deepEqual(route[23],[96,164]);
   assert.deepEqual([28,44,60,76,100,112,128,144].map(i=>route[i-1]),
     [[100,164],[116,164],[132,180],[148,180],[172,156],[184,156],[200,172],[216,172]]);
+}
+
+{
+  const team=Rescue.load({hero:"Pikachu",partner:"Squirtle",cleared:[0,1,2],story:["friends"]});
+  assert(S.squareTalk(team).some(([,key])=>key==="rankTalk"));
+  team.cleared.push(13);
+  assert(S.squareTalk(team).some(([name])=>name==="Kangaskhan"));
+  S.give(team,"Underground");
+  team.run={zone:16,depth:2};
+  assert.deepEqual(S.encounter(team),S.scene(team,"cavernPit"));
+  assert(S.squareTalk(team).some(([name])=>name==="Blastoise"));
+  assert.deepEqual(S.encounter(JSON.parse(JSON.stringify(team))),[]);
+  team.cleared.push(17);
+  S.give(team,"Luminous Cave");
+  assert(S.squareTalk(team).some(([name])=>name==="Granbull"));
+  S.give(team,"Relic mail");
+  assert(S.squareTalk(team).some(([,key])=>key.startsWith("square50-")));
+  team.cleared.push(27);
+  assert(!S.squareTalk(team).some(([,key])=>key.startsWith("square50-")));
+}
+
+// The partner in the Square is actor 7, addressed through partner slot 4.
+{
+  const stage=R.setup(s,"1/17"),[hero]=stage.actors;
+  const beats=Object.values(D.beats[7]).filter(([set])=>set==="1/17");
+  assert.equal(beats.length,19);
+  for(const [,owner,steps] of beats.slice(0,1))Array.from(R.perform(stage,stage.actors[owner],steps));
+  assert.equal(hero.dir,6);
+  for(const [,owner,steps] of beats.slice(1,5))Array.from(R.perform(stage,stage.actors[owner],steps));
+  assert.deepEqual([hero.x,hero.y],[468,300]);
+  const glide=R.perform(stage,hero,[["glide",484,308,8,false]]);
+  assert.equal(Array.from(glide).length,8);
+  assert.deepEqual([hero.x,hero.y],[484,308]);
+  const facing=hero.dir;
+  Array.from(R.perform(stage,hero,[["walk",-12,0,256,true]]));
+  assert.deepEqual([hero.x,hero.y,hero.dir],[472,308,facing]);
 }

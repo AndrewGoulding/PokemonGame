@@ -263,6 +263,7 @@ window.RescueScreen=(()=>{
       return;
     }
     if(map===town){
+      actor(g,RescueStory.squareTalk(p.realms.rescue)[0][0],x+27*16,y+22*16,"right");
       actor(g,visitor(p.realms.rescue),x+35*16,y+15*16);
       for(const [tx,ty,name] of stalls)actor(g,name,x+tx*16,y+ty*16);
       g.save();
@@ -627,6 +628,18 @@ window.RescueScreen=(()=>{
     }
     const slotLabel=([id,qty,stuck])=>I.label(id)+(qty>1?" ×"+qty:"")+(stuck?" (sticky)":"");
     const M=RescueMoves,J=RescueMissions;
+    async function townsfolk(entries){
+      const counts=new Map();
+      const labels=entries.map(([name])=>{
+        const n=(counts.get(name)||0)+1;
+        counts.set(name,n);
+        return n===1?name:name+" ("+n+")";
+      });
+      const index=await choose("Pokémon Square • Talk to whom?",0,0,labels,{shown:6});
+      if(!entries[index])return false;
+      await say(scene(entries[index][1]));
+      return true;
+    }
     async function pick(title,list,format=v=>v){
       if(!list.length)return;
       return list[await choose(title,0,0,list.map(format),{shown:6})];
@@ -1216,6 +1229,7 @@ window.RescueScreen=(()=>{
         if(to.map===Rescue.base)await formation();
         return;
       }
+      case "townsfolk":return townsfolk(story.squareTalk(s));
       case "visitor":case "Whiscash":case "pondVisitor":{
         const entry=story.at(s,name,staged)[0];
         if(name==="Whiscash"&&s.cleared.includes(17)&&!RescueEvolution.unlocked(s)){
@@ -1566,6 +1580,14 @@ window.RescueScreen=(()=>{
         const lines=story.finish(s,id,first,r,staged);
         if(r.wish===4)lines.push(records.surprise(s));
         await warp(Rescue.home(s));
+        if(first&&id===15&&staged){
+          // The Square send-off comes between Xatu's warning and the dream.
+          const dream=lines.findIndex(line=>line.key==="dream");
+          await say(lines.splice(0,dream));
+          while(await say(scene("skyReady"))==="skyWait"){
+            while(await townsfolk(RescueDirection.square[34])){ /* B returns to the partner. */ }
+          }
+        }
         if(first&&id===17){await ending(guests);await say(scene("postgame"));}
         if(first&&id===40)await trial();
         return rewards([...lines,Rescue.zones[id].name+" cleared!"+(r.completed?"":"\nYou received 100 Poké."),...(r.receipt||[])]);

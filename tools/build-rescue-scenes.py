@@ -53,7 +53,7 @@ for map_id in range(229):
                     species = -1
                 elif kind in (2, 7, 34):
                     species = -2
-                players.append([species, rom[a+1], *point(a+4), ptr(a+8), sector])
+                players.append([species, rom[a+1], *point(a+4), ptr(a+8), sector, kind])
                 for slot in range(4):
                     script = ptr(a+8+slot*4)
                     if script > 0:
@@ -87,13 +87,34 @@ def movement(i, links):
         return ['camera', (op-0x98)%3, (op-0x98)//3, arg]
     if op == 0x91 and 0 <= x < 8:
         return ['turn', x, speed, arg]
+    if op == 0x92 and 0 <= x <= 5:
+        return ['rotate', x, speed, arg]
+    if op in (0x8e,0x93,0x94) and 0 <= x < 256 and y == 0:
+        return ['look', x, speed, arg, op == 0x8e]
+    if op in (0x90,0x95) and links > 0 and 0 <= x < 256:
+        return ['lookAt', point(links+x*8), speed, arg, op == 0x90]
     if op == 0x8b:
         return ['face', arg, speed]
-    if op in (0x6b, 0x7a, 0x5b) and links > 0 and 0 <= x < 256:
-        return ['to', *point(links+x*8), 0 if op == 0x5b else arg]
-    if op == 0x6a and arg > 0:
-        return ['walk', x, y, arg]
-    if op == 0x70 and arg > 0:
+    if op == 0x89 and 0 <= x < 8 and 0 < arg <= 4096:
+        return ['stride', x, speed, arg]
+    if op == 0x58:
+        return ['place',x,y,speed]
+    if op == 0x59:
+        return ['offset',arg,x,speed]
+    if op == 0x60:
+        return ['elevate',x,speed]
+    if op in (0x5b,0x63,0x6b,0x7a,0x86) and links > 0 and 0 <= x < 256:
+        dest = point(links+x*8)
+        if op == 0x5b:
+            return ['place', *dest, speed]
+        if op in (0x7a,0x86):
+            return ['glide', *dest, arg, op == 0x86]
+        return ['to', *dest, arg, op == 0x63]
+    if op in (0x61,0x62,0x69,0x6a) and 0 < arg <= 4096:
+        return ['walk' if op in (0x62,0x6a) else 'to', x, y, arg, op < 0x69]
+    if op in (0x7e,0x84) and arg > 0:
+        return ['slide',x,y,arg,op == 0x7e]
+    if op in (0x68,0x70) and arg > 0:
         return ['height', x, arg]
     if op == 0x54:
         return ['pose', arg]
@@ -165,7 +186,7 @@ def stage(key, n, at, prev, actors):
         return
     ident = str(map_id)+'/'+str(group)
     if ident not in sets:
-        sets[ident] = [[*a[:4], a[5], actor_actions(a[4], links, a[5])] for a in players if a[0]]
+        sets[ident] = [[*a[:4], a[5], actor_actions(a[4], links, a[5]), a[6]] for a in players if a[0]]
     # Preserve the original waits and turns between consecutive messages.
     actions = []
     begin = prev+16 if prev is not None and prev >= start else start
@@ -331,6 +352,13 @@ add('guts', 0x1b793c, '39-41', balance)
 add('takeBack', 0x1b793c, '42-44', balance)
 add('unknownBalance', 0x1b793c, '45', balance)
 add(7, 0x1b793c, '46-49', balance)
+# On entering the square, the partner overhears the Ninetales rumor.
+rumor = 'Lombre Bellsprout Snubbull Whiscash Ninetales'
+add(7, 0x146710, '0-3', rumor)
+# The greeting points backwards to a shared string.
+raw(7, 0x146910, '@partner')
+voices['7'][len(scenes['7'])-1] = variants(0x146904, ['@hero','@partner'])[1]
+add(7, 0x146710, '4-17', rumor)
 # Pond conversations, separate from the story cutscene and dream.
 for key, start, prompt, accept, decline in [
     ('legend', 0x182acc, 0x182afc, 0x182b4c, 0x182b9c),
@@ -364,9 +392,15 @@ raw('Whiscash', 0x183344, 'Whiscash')
 raw('Whiscash', 0x183394, '@partner')
 for at in (0x1833c4,0x1833d4,0x1833e4,0x1833f4,0x183444):
     raw('Whiscash', at, 'Whiscash')
+add('Whiscash', 0x147b80, '0-1')
 add('Whiscash', 0x210d24, '0-17', 'Gardevoir', 'Gardevoir')
 add('Whiscash', 0x1ea150, '0-9', 'Gardevoir Whiscash')
-crowd = 'Gengar Lombre Bellsprout Snubbull Townsfolk Xatu Gardevoir'
+add('Fugitives', 0x148028, '0-3')
+crowd = 'Gengar Caterpie Lombre Bellsprout Snubbull Xatu Gardevoir'
+add('Fugitives', 0x1485a0, '0', crowd)
+raw('Fugitives', 0x148610, '@partner')
+voices['Fugitives'][len(scenes['Fugitives'])-1] = variants(0x148604,['@hero','@partner'])[1]
+add('Fugitives', 0x1485a0, '1-13', crowd)
 add('Fugitives', 0x1485a0, '14-32 34-50', crowd)
 question('Fugitives', 0x1495e0, None, 'Townsfolk')
 add('Fugitives', 0x1485a0, '51-61', crowd)
@@ -428,6 +462,13 @@ add('Underground', 0x15a85c, '41-44 46-55 57-59 63-64 67-100', rescuers)
 add('beforeMagma', 0x2130e8, '0-9 18-31')
 add(15, 0x25ed34, '1-11', 'Groudon Alakazam Charizard Tyranitar')
 add('star', 0x166cdc, '0-4 6-14 18-19 22-24', '- - - - - Rayquaza Alakazam Xatu')
+# Departure is optional until the player has finished saying goodbye.
+raw('skyReady', 0x167e18, '@partner')
+voices['skyReady'] = {0:variants(0x167e0c,['@hero','@partner'])[1]}
+add('skyReady', 0x167e18, '0')
+menu('skyReady', 0x167e78, 'skyWait', 'skyGo')
+add('skyWait', 0x167e18, '1-2')
+add('skyGo', 0x167e18, '3-6')
 add('dream', 0x2145c8, '0-43', 'Gardevoir')
 add('gem', 0x22018c, '3-18', 'Alakazam Xatu')
 add(17, 0x262fe8, '0-3 5-13', 'Rayquaza')
@@ -460,7 +501,11 @@ add('Clear Wing', 0x1e2f3c, '0-2 5-41', 'Spinda', 'Spinda')
 add('Relic mail', 0x19c434, '2-9')
 add('Relic rumor', 0x177b88, '0-5')
 add('Shiftry', 0x1780c8, '0-5')
-add('Alakazam', 0x16c58c, '0-4 6-7')
+add('Alakazam', 0x16c58c, '0-4')
+question('Alakazam', 0x16c64c, 'declineIsland', 'Alakazam')
+raw('declineIsland', 0x16c68c, 'Alakazam')
+question('declineIsland', 0x16c69c, 'declineIsland', 'Alakazam')
+add('Alakazam', 0x16c58c, '6-7')
 add('Kecleon robbery', 0x171dc4, '1-5 11-22', 'Kecleon - Persian Kangaskhan Alakazam')
 add(29, 0x173410, '9-13 17-26 34-36 40-50', 'Kecleon - Alakazam Latios')
 add(28, 0x175894, '0-15 25-31', 'Kecleon - Alakazam Latios Latias')
@@ -554,6 +599,55 @@ for key, addresses in [
 ]:
     for at in addresses:
         raw(key, at, '' if rom[at-12]==0x32 else 'Gardevoir', ['@hero','Gardevoir'])
+# T01P01 talk scripts. Read the actor bindings in each conversation
+# separately because a single interaction can have several speakers.
+square = {}
+locals_by_id = {10:'Caterpie',300:'Shiftry',296:'Lombre',235:'Granbull',6:'Charizard',273:'Tyranitar',
+    65:'Alakazam',81:'Magnemite',69:'Bellsprout',234:'Snubbull',189:'Jumpluff',
+    380:'Kecleon',53:'Persian',341:'Gulpin',115:'Kangaskhan',40:'Wigglytuff',
+    9:'Blastoise',249:'Octillery',76:'Golem',352:'Spinda'}
+for start,(map_id,group,players,index,links) in sorted(sources.items()):
+    if map_id != 1 or index < 0 or group not in (1,7,8,11,12,13,14,15,18,24,25,27,29,30,34,35,36,38,42,44,50):
+        continue
+    # Lombre and Shiftry deliver the actionable relic hints through story events.
+    if group == 50 and index in (0,3):
+        continue
+    species = players[index][0]
+    if species not in locals_by_id or start == 0x144938:
+        continue
+    name = locals_by_id[species]
+    actors = ['@hero',name,None,None,None,None]
+    if group == 12:
+        actors[:2] = ['Jumpluff','Shiftry']
+    lines = []
+    for i in range(start+16,start+4096,16):
+        op,mode,arg,x,y = command(i)
+        if op in (0,0xf6,0xf0,0xf1,0xef,0xee):
+            break
+        if op == 0x2d and mode == 9:
+            actors[arg] = '@partner' if x == 34 else locals_by_id[word(0x11e63c+12*x)>>16]
+        if op == 0x34:
+            line = operand(i+12,actors)
+            assert actors[arg] and not re.search(r'[~#$]',line), (hex(i),line)
+            lines.append(actors[arg]+': '+line)
+    if not lines:
+        continue
+    entries = square.setdefault(group,[])
+    if any(scenes[key]==lines for _,key in entries):
+        continue
+    key = 'square'+str(group)+'-'+str(index)
+    scenes[key] = lines
+    entries.append([name,key])
+
+square[11].append(['Snubbull','rankTalk'])
+raw('rankTalk',0x144984,'Snubbull')
+question('rankTalk',0x144994,'claimGold','Snubbull','humble')
+for at in (0x1449d4,0x1449e4,0x1449f4):
+    raw('humble',at,'Snubbull')
+for at in (0x144a24,0x144a34):
+    raw('claimGold',at,'Snubbull')
+
+dungeonVoices = {}
 # Dungeon encounters use a different table. Each message header has
 # the actor species ID at -8 and a ROM string pointer at -4.
 # Messages shared with another encounter can point backwards or fall
@@ -569,16 +663,7 @@ shared = {
 def encounter(zone, boss, first, last, slots=None):
     names = ['@hero', '@partner', *(slots or [boss])]
     lines = scenes.setdefault(zone if isinstance(zone, str) and zone[0].isalpha() else 'encounter' + str(zone), [])
-    extras = shared.get(zone, [])
-    for i in sorted(set(range(first-4, last, 4)).union(extras)):
-        p = int.from_bytes(rom[i:i+4], 'little') - 0x8000000
-        if i in extras:
-            assert 0x100000 <= p < 0x106450 and p % 4 == 0 and not rom[i-2]
-        elif not (first <= p <= last and i < p < i+600 and p % 4 == 0) or rom[i-2]:
-            continue
-        actor = int.from_bytes(rom[i-4:i-2], 'little')
-        speaker = {426:'@partner', 50:'Diglett', 23:'Ekans', 65:'Alakazam',
-                   333:'Medicham'}.get(actor, boss)
+    def dialogue(p):
         line = rom[p:rom.index(0,p)].decode('latin1')
         line = re.sub(r'~([0-9a-fA-F]{2})', lambda m: bytes.fromhex(m[1]).decode('cp1252'), line)
         line = line.replace('\x81\x60\x81\xf4', '♪')
@@ -587,15 +672,38 @@ def encounter(zone, boss, first, last, slots=None):
         assert not re.search(r'[~#$]', line), (zone, line)
         line = ' '.join(line.split())
         assert line.isprintable(), line
+        return line
+
+    extras = shared.get(zone, [])
+    for i in sorted(set(range(first-4, last, 4)).union(extras)):
+        p = int.from_bytes(rom[i:i+4], 'little') - 0x8000000
+        if i in extras:
+            assert 0x100000 <= p < 0x106450 and p % 4 == 0 and not rom[i-2]
+        elif not (first <= p <= last and i < p < i+600 and p % 4 == 0) or rom[i-2]:
+            continue
+        actor = int.from_bytes(rom[i-4:i-2], 'little')
+        speaker = {426:'@partner', 6:'Charizard', 273:'Tyranitar', 50:'Diglett', 23:'Ekans', 65:'Alakazam',
+                   333:'Medicham'}.get(actor, boss)
+        line = dialogue(p)
+        if actor == 426:
+            # Alternate records immediately precede their default in 12-byte
+            # rows. Dungeon allow types differ from ground speech styles.
+            j = i-12
+            while word(j-4)&0xffff == 426 and word(j-4)>>16 in (7,1,280):
+                style = {7:1,1:2,280:3}[word(j-4)>>16]
+                choices = dungeonVoices.setdefault('encounter'+str(zone) if isinstance(zone,int) else zone,{})
+                choices.setdefault(len(lines),{})[style] = dialogue(ptr(j))
+                j -= 12
         lines.append(line if zone == 62 or actor == 0 else speaker + ': ' + line)
     assert lines, zone
 
 
-encounter(2, 'Skarmory', 0x100774, 0x100b8c, ['Diglett', 'Skarmory'])
+encounter(2, 'Skarmory', 0x100774, 0x100bd8, ['Diglett', 'Skarmory'])
 encounter(3, 'Gengar', 0x100dc8, 0x1010dc, ['Metapod', 'Gengar', 'Caterpie'])
 encounter(6, 'Zapdos', 0x1014c8, 0x1017c0, ['Shiftry', 'Zapdos'])
-encounter(10, 'Moltres', 0x101d98, 0x102114)
-encounter(12, 'Articuno', 0x1025c0, 0x1028c4)
+encounter(10, 'Moltres', 0x101aa8, 0x102114)
+encounter(12, 'Articuno', 0x102490, 0x1028c4)
+encounter('cavernPit', 'Groudon', 0x102b28, 0x102e60, ['Groudon', 'Alakazam'])
 encounter(16, 'Groudon', 0x102e88, 0x103158, ['Groudon', 'Alakazam'])
 encounter(18, 'Rayquaza', 0x10350c, 0x10382c)
 encounter(42, 'Mankey', 0x103be4, 0x103d5c)
@@ -638,6 +746,8 @@ for zone, boss, retry, rematch, empty, names in [
 for zone, at in [(19,0x1043e8),(20,0x1043e8),(21,0x103e40),(26,0x105e20)]:
     encounter('empty'+str(zone), '', at, at)
 
+assert sum(len(row) for table in dungeonVoices.values() for row in table.values()) == 42
+
 # 3C/2C grants a single item. Dive and Wish Stone are handled as quest
 # flags by the existing HM and wish systems, not duplicate bag items.
 rewards = {}
@@ -671,7 +781,7 @@ options = []
 for i in (0x1a0b28, 0x1a0b38, 0x23f494, 0x23f4a4):
     assert rom[i-12]==0xd9
     options.append(rom[ptr(i):rom.index(0,ptr(i))].decode('latin1'))
-data += 'window.RescueDirection=' + json.dumps(dict(questions=questions, cards=cards, construction=construction, trial=trial, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(square=square, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:

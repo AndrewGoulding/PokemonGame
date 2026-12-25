@@ -67,6 +67,7 @@ window.Rescue = (() => {
     for(let dx=-radius;dx<=radius;dx++)sign(x+dx,y,name);
   }
   sign(35,15,"visitor");
+  sign(27,22,"townsfolk");
 
   // Bulbagarden Archives, original sizes of the supplied RTRB maps.
   // /media/upload/{6/69/Pelipper_Post_Office,3/37/Makuhita_Dojo,d/dc/Whiscash_Pond}_RTRB.png

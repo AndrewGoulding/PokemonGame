@@ -19,9 +19,9 @@ window.RescueDirector=(()=>{
       img.src="assets/world/"+src+".png";
       images.set(src,img);
     }
-    const actors=RescueDirection.sets[set].map(([id,dir,x,y,sector,cues])=>({
+    const actors=RescueDirection.sets[set].map(([id,dir,x,y,sector,cues,kind])=>({kind,
       name:id===-1?RescueQuiz.hero(s):id===-2?s.partner:RescueLearnsets.species[id]?.[0],
-      leader:id===-1,x,y,dir,sector,cues,next:{},pose:2,height:0,active:!sector
+      leader:id===-1,partner:id===-2,x,y,dir,sector,cues,next:{},pose:2,height:0,active:!sector
     }));
     return {set,map,actors,image:images.get(src)};
   }
@@ -59,8 +59,26 @@ window.RescueDirector=(()=>{
     }
     while(pending.length){yield;tick();}
   }
+  const rotation=[0,-1,1,-2,2,4];
+  function direction(dx,dy,current){
+    if(!dx&&!dy)return current;
+    if(Math.abs(dx)>2*Math.abs(dy))return dx>0?2:6;
+    if(Math.abs(dy)>2*Math.abs(dx))return dy>0?0:4;
+    return dx>0?(dy>0?1:3):(dy>0?7:5);
+  }
+  function* turn(a,goal,delay,mode){
+    const step=rotation[mode];
+    for(let n=0;n<8;n++){
+      const target=typeof goal==="function"?goal():goal;
+      if(a.dir===target)return;
+      const delta=(target-a.dir+8)%8;
+      const amount=mode===11?Math.min(2,delta,8-delta):1;
+      a.dir=(a.dir+(step||(delta<=3?amount:-amount))+8)%8;
+      for(let t=0;t<delay;t++)yield;
+    }
+  }
   function* motion(stage,a,steps,signals){
-    for(const [op,x,y,z] of steps){
+    for(const [op,x,y,z,flag] of steps){
       if(op==="signal"){signals.add(x);continue;}
       if(op==="wait"){for(let t=0;t<x;t++)yield;continue;}
       if(op==="camera"){
@@ -81,21 +99,53 @@ window.RescueDirector=(()=>{
         if(x>=0)a.dir=x;
         for(let t=0;t<y;t++)yield;
       }
-      if(op==="turn"){
-        const step=z===1?-1:z===2?1:((x-a.dir+8)%8<=4?1:-1);
-        for(let n=0;n<8&&a.dir!==x;n++){
-          a.dir=(a.dir+step+8)%8;
+      if(op==="turn")yield* turn(a,x,y,z);
+      if(op==="rotate")yield* turn(a,(a.dir+rotation[x]+8)%8,y,z);
+      if(op==="look"||op==="lookAt"){
+        const other=op==="lookAt"?{x:x[0],y:x[1]}:stage.actors.find(v=>
+          v.kind===x||((x===0||x===33)&&v.leader)||((x===2||x===4||x===34)&&v.partner));
+        if(!other)continue;
+        const target=()=>direction((other.x??a.x)-a.x,(other.y??a.y)-a.y,a.dir);
+        if(flag){
+          a.dir=(target()+(rotation[z]||0)+8)%8;
           for(let t=0;t<y;t++)yield;
-        }
+        }else yield* turn(a,target,y,z);
       }
       if(op==="pose")a.pose=x;
-      if(op==="to"||op==="walk"){
-        const dx=op==="to"?(x??a.x)-a.x:x,dy=op==="to"?(y??a.y)-a.y:y;
+      if(op==="place"||op==="offset"||op==="elevate"){
+        if(op==="elevate")a.height=x;
+        else if(op==="offset"){a.x+=x;a.y+=y;}
+        else {a.x=x??a.x;a.y=y??a.y;}
+        for(let t=0;t<(op==="elevate"?y:z);t++)yield;
+      }
+      if(op==="stride"){
+        a.dir=x;a.moving=true;
+        // The script moves once more when the countdown reaches zero.
+        for(let t=0;t<=y;t++){
+          a.x+=[0,1,1,1,0,-1,-1,-1][x]*z/256;
+          a.y+=[1,1,0,-1,-1,-1,0,1][x]*z/256;
+          if(t<y)yield;
+        }
+        a.moving=false;
+      }
+      if(op==="to"||op==="walk"||op==="glide"||op==="slide"){
+        const absolute=op==="to"||op==="glide";
+        const dx=absolute?(x??a.x)-a.x:x,dy=absolute?(y??a.y)-a.y:y;
         const fromX=a.x,fromY=a.y;
-        const frames=z>0?Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))*256/z):0;
-        if(dx||dy)a.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?2:6):(dy>0?0:4);
+        // Speed commands clamp each axis independently in 24.8 fixed point.
+        // Timed commands instead interpolate both axes over the same duration.
+        const timed=op==="glide"||op==="slide";
+        const length=timed?Math.hypot(dx,dy):Math.max(Math.abs(dx),Math.abs(dy));
+        const frames=op==="glide"&&!flag?z:timed?Math.max(1,Math.floor(length*256/z)):Math.ceil(length*256/z);
+        const keepFacing=op!=="glide"&&flag;
         a.moving=true;
-        for(let t=1;t<=frames;t++){a.x=fromX+dx*t/frames;a.y=fromY+dy*t/frames;yield;}
+        for(let t=1;t<=frames;t++){
+          const step=delta=>timed?Math.trunc(delta*t*256/frames)/256:
+            Math.sign(delta)*Math.min(Math.abs(delta),t*z/256);
+          const nx=fromX+step(dx),ny=fromY+step(dy);
+          if(!keepFacing)a.dir=direction(nx-a.x,ny-a.y,a.dir);
+          a.x=nx;a.y=ny;yield;
+        }
         a.x=fromX+dx;a.y=fromY+dy;a.moving=false;
       }
       if(op==="height"){

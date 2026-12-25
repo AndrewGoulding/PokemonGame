@@ -19,7 +19,7 @@ The reference is the supplied US/Australia B24E image with SHA-256 `ad316814c77e
 
 ## Scene playback and clocks
 
-The B24E extractor binds 2,286 of 2,593 selected message entries to 108 ground scene setups. It reads the partner table at 0xB6994 and 219 speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
+The B24E extractor binds 2,344 of 2,942 selected message entries to 113 ground scene setups. It reads the partner table at 0xB6994 and 231 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
 
 The six CLEAR_COUNT comparisons in the generator control the waits for Dugtrio (2), Team Meanies (3 after Wigglytuff), Caterpie (another 2), the Mankey job (3), the rescue party meeting (4) and the underground rescue (another 2). Excess requests cannot skip the next stage. The five next-day transitions for the pond and Gengar use the end of an expedition, including a return without a completed request. Existing Escort saves retain their progress.
 
@@ -34,13 +34,21 @@ The stage map importer reads ground map and file tables at 0x11BAF4 and 0x1188F0
 
 ### Optional dialogue, return visits and actor timing
 
-The current selection contains 215 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
+The current selection contains 357 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
 
 - The Shiftry briefing at 0x1B3E6C has three opportunities to feign a stomachache. The next morning after Great Canyon uses the conversation at 0x1B7BEC, including the joke about flying into space, Pelipper's refusal and both opportunities to take back the answer.
 - Whiscash uses separate first and repeat prompts at 0x182AFC and 0x183DB0. Declining leaves the story gate closed. Retelling the legend skips the dream and awards nothing. Pond visitors use the closest available browser milestones for the earthquakes, rescue party, Magma Cavern, Sky Tower and evolution.
 - Gardevoir's invitation at 0x178D58 and the follow-up at 0x16B7EC have different responses. A full Sky Blue Plains sets a persistent waiting flag. The game checks capacity again on acceptance.
 - The dungeon script table covers 12 retry sequences and 10 rematch sequences. The first approach to a boss floor records that the team has faced the boss. Turning back before that floor does not count. The game uses cleared entrances for rematches and checks the actual guards before playing dialogue. Previously recruited bosses and completed one-time fights can leave an empty floor. Shared backward string pointers are listed in the generator. Saves without a previous attempt flag start with the original introduction unless they already cleared the dungeon.
 - The director reads local sector entry commands (0x0D), runs the entering actors' paths and processes releases (0xE4) and waits (0xE3) on a shared frame clock. The direction test checks Butterfree's eight entrance waypoints in 178/1 and the simultaneous 16-frame turns after the 10-frame pause in 101/78. Unfinished movement completes before the next text box. A wait with no running sender is skipped so a partial script cannot deadlock.
+
+### Square conversations and departure for Sky Tower
+
+- The Square menu west of the mosaic covers 135 conversations across 21 script groups, including 15 residents during the Sky Tower send-off. Story milestones select the available group. The browser shares an interaction point and lists available speakers. Talking to a resident leaves quest progress and the story visitor intact. Snubbull asks about Gold Rank and Alakazam can repeat the Legendary Island question.
+- The Great Canyon return includes the group 17 rumor scene, followed by the pond visit. The partner proposes ending the day after Whiscash's story. Caterpie and the crowd now introduce Gengar’s accusation. The Magma Cavern Pit conversation plays on arrival at B2F and persists across retries.
+- The departure question at 0x167E78 lets the player speak to the gathered Pokémon before the dream and Teleport Gem sequence. Back returns to the partner. The browser handles this as a conversation menu during the clear sequence, without free movement or saving between those conversations.
+- Dungeon message records contribute 42 alternate lines. The tests check all ten starter partners against the extracted overrides and default messages. Ground and dungeon selection use separate tables.
+- The director now distinguishes timed glides from speed-based movement, clamps axes independently, preserves facing for side steps, and turns toward actors and map coordinates. The tests check intermediate positions in the Butterfree and Ninetales rumor scenes, plus the full departure choice sequence.
 
 ## Reproduction
 
@@ -57,6 +65,7 @@ node tests/rescue-story-test.js
 node tests/rescue-direction-test.js
 node tests/browser/rescue-direction.js
 node tests/browser/rescue-scenes.js
+node tests/browser/rescue-townsfolk.js
 ```
 
 The scene generator records each selected script operand and message index range, the local speaker bindings, and the separate dungeon dialogue ranges. It reads item grants from command 3C/2C at 0x22EE38, 0x231310, 0x1A8630 and 0x1DD5A0 and adjacent commands. Run without `--check` to regenerate. The comparison verifies that the checked-in text matches that selection. It cannot prove the selection covers every branch.
@@ -65,7 +74,7 @@ The walkthrough uses the game's event handlers with scripted choices, accelerate
 
 ## Remaining differences
 
-The extractor selects message runs rather than executing every event script. Some speakers are inferred. Unverified cases include incidental NPC remarks outside the pond, some failed expeditions and alternate dungeon partner voices. Where no separate rematch script has been identified, a returning guard uses its regular introduction. The team name uses the two starter names. Some transitions and the reunion still use narration.
+The extractor selects message runs rather than executing every event script. Some speakers are inferred. Unverified cases include incidental conversations outside the selected Square and pond groups, failed expeditions and scene triggers that depend on additional scenario variables. Where no separate rematch script has been identified, a returning guard uses its regular introduction. The team name uses the two starter names. Some transitions and the reunion still use narration.
 
 The director supports actor placement, a subset of movement, turn, camera, pose and cue commands, and frame waits. It uses four-direction follower sprites, approximates reaction animations and frames groups when no camera track is available. Actor scheduling, scene changes, text pacing, palette effects and camera paths can differ from the cartridge. Dungeon stages with floor masks use the project's terrain atlas for surrounding walls. The tests exercise the selected cues and dialogue graph and sample browser playback. They do not compare every frame against a cartridge recording.
 
