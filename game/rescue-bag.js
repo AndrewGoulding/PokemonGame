@@ -17,10 +17,10 @@ window.RescueBag=(()=>{
     if(!ids.includes(row[0]))ids.push(row[0]);
   }
   function clean(s){
-    delete s.run.sticky;
+    delete s.run.sticky;delete s.run.stickyHeld;
     for(const row of s.bag)row.length=2;
   }
-  const active=(s,n)=>F.party(s).includes(n)?held(s,n):0;
+  const active=(s,n)=>!s.run?.stickyHeld?.includes(n)&&F.party(s).includes(n)?held(s,n):0;
   // Retain order on reload and after scripts adjust a count directly.
   function slots(s){
     const left=new Map();
@@ -145,6 +145,7 @@ window.RescueBag=(()=>{
     return "storage";
   }
   function remove(s,n){
+    if(s.run?.stickyHeld)s.run.stickyHeld=s.run.stickyHeld.filter(v=>v!==n);
     const id=held(s,n);
     if(id===46){delete s.bowHolder;delete s.hasBow;}
     else if(s.held)delete s.held[n];
@@ -153,7 +154,7 @@ window.RescueBag=(()=>{
   }
   function take(s,n,allowStorage=false){
     const id=held(s,n),qty=heldQty(s,n);
-    if(!id)return false;
+    if(!id||s.run?.stickyHeld?.includes(n))return false;
     if(!fits(s,id,qty)){
       if(!allowStorage||s.run||!storable(id)||(s.storage[id]||0)+qty>maxStorage)return false;
       s.storage[id]=(s.storage[id]||0)+qty;

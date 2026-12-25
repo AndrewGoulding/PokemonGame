@@ -27,8 +27,8 @@ window.RescueIQ=(()=>{
       (dest.skills??={})[n]=list.reduce(enable,[]);
     }
     const bonus=raw?.gummiStats?.[n];
-    if(bonus)for(const k of stats)if(Number.isInteger(bonus[k])&&bonus[k]>0)
-      ((dest.gummiStats??={})[n]??={})[k]=Math.min(255,bonus[k]);
+    if(bonus)for(const k of ["hp",...stats])if(Number.isInteger(bonus[k])&&bonus[k]>0)
+      ((dest.gummiStats??={})[n]??={})[k]=Math.min(k==="hp"?999:255,bonus[k]);
   }
   function affinity(type,defender){
     if(type===defender)return gain.favorite;

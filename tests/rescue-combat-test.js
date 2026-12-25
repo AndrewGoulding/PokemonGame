@@ -53,11 +53,13 @@ function start(){
 function turns(s,n){while(n--)R.spendTurn(s);}
 {
   let s=start();s.run.hp=15;
-  turns(s,5);assert.equal(s.run.hp,15);
-  s=reload(s);turns(s,1);assert.equal(s.run.hp,16);
+  const max=R.leaderStats(s)[0];
+  turns(s,5);assert.equal(s.run.hp,15+Math.floor(5*max/200));
+  s=reload(s);turns(s,1);assert.equal(s.run.hp,15+Math.floor(6*max/200));
   turns(s,4);assert.equal(s.run.belly,99);
+  const before=s.run.hp;
   s.run.fx.status="Poisoned";
-  turns(s,2);assert(s.run.hp<16);
+  turns(s,2);assert.equal(s.run.hp,before-4);
   s.item66=1;assert(C.eat(s,66));assert(!s.run.fx.status);
   s.run.belly=0;s.run.hp=10;turns(s,6);assert.equal(s.run.hp,4);
   s.reviverSeeds=1;turns(s,4);

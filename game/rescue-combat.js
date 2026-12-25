@@ -19,10 +19,12 @@ window.RescueCombat=(()=>{
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
   function unit(name,level,hp,fx={},gear=0,s){
     const profile=RescueProgress.stats(name,level,s);
+    if(s)profile.ginseng=RescueIQ.record(s,name).ginseng?.[name];
     if(s)profile.skills=RescueIQ.active(s,name);
     if(fx.trace)profile.abilities=[fx.trace];
+    if(fx.abilities)profile.abilities=fx.abilities;
     if(fx.color)profile.types=[fx.color];
-    return {...profile,name,level,fx,gear,actions:0,max:profile.hp,hp:hp??profile.hp};
+    return {...profile,name,level,fx,gear:gear||(!s&&fx.held)||0,actions:0,max:profile.hp,hp:hp??profile.hp};
   }
   function effectiveness(type,types){
     return types.reduce((scale,t)=>{
@@ -35,7 +37,7 @@ window.RescueCombat=(()=>{
   const ailments=["Burned","Poisoned","Badly poisoned","Paralyzed","Frozen","Cringing","Confused","Sleep","Terrified","Petrified","Infatuated"];
   const damaging=fx=>ailments.slice(0,3).includes(fx.status);
   const stages=["atk","def","spAtk","spDef","accuracy","evasion","speed"];
-  const timers=["decoy","reflect","screen","safeguard","protect","seeded","coat","snatch","taunt","encore",
+  const timers=["constricted","wrapping","cower","reflectMoves","conversion","blind","invisible","mobile","decoy","reflect","screen","safeguard","protect","seeded","coat","snatch","taunt","encore",
     "yawn","perish","paused","bound","rooted","wrapped","sleepless","endure","counter","mirror","mist",
     "focus","whiff","wish","truant","silence","sure","charge","flash","speedTurns","identified","destiny","rage","curse"];
   const charging=name=>moves.get(name)?.target===0x74;
@@ -46,16 +48,30 @@ window.RescueCombat=(()=>{
       if(raw.sleep>0)fx.sleep=raw.sleep===127?127:clamp(raw.sleep|0,1,99);
     }
     for(const k of stages)if(raw?.[k])fx[k]=clamp(raw[k]|0,-6,6);
-    for(const k of timers)if(raw?.[k]>0)fx[k]=clamp(raw[k]|0,1,99);
+    for(const k of timers)if(raw?.[k]>0)fx[k]=k==="mobile"&&raw[k]===127?127:clamp(raw[k]|0,1,99);
     if(raw?.stockpile>0)fx.stockpile=clamp(raw.stockpile|0,1,3);
+    if(Array.isArray(raw?.sealed))fx.sealed=raw.sealed.filter(n=>moves.has(n)).slice(0,4);
     if(moves.has(raw?.disabled))fx.disabled=raw.disabled;
+    if(Array.isArray(raw?.abilities)&&raw.abilities.length&&raw.abilities.every(a=>D.abilities.includes(a)))fx.abilities=raw.abilities.slice(0,2);
+    for(const k of ["form","transfer"])if(Object.hasOwn(RescueGrowth,raw?.[k]))fx[k]=raw[k];
+    if(raw?.eyedrops===127)fx.eyedrops=127;
+    if(RescueItems.catalog.includes(raw?.held)){
+      fx.held=raw.held;fx.quantity=clamp(raw.quantity|0,1,RescueBag.stack(raw.held));
+    }
+    for(const k of ["ailmentClock","constrictedClock","wrappedClock","rootedClock","curseClock","seededClock","fraction"])
+      if(Number.isInteger(raw?.[k]))fx[k]=clamp(raw[k],0,k==="fraction"?199:20);
+    if(raw?.wakingDamage===8)fx.wakingDamage=8;
+    if(raw?.nightmare)fx.nightmare=1;
+    if([222,223].includes(raw?.toss))fx.toss=raw.toss;
+    if(raw?.grudge)fx.grudge=1;
     if(moves.has(raw?.last))fx.last=raw.last;
     if(charging(raw?.charging))fx.charging=raw.charging;
     if(D.split.Physical.includes(raw?.color)||D.split.Special.includes(raw?.color))fx.color=raw.color;
     if(D.abilities.includes(raw?.trace))fx.trace=raw.trace;
     return fx;
   }
-  function inflict(u,status,source){
+  const durations={Frozen:[3,5],Paralyzed:[1,2],Confused:[6,12],Sleep:[3,7],Infatuated:[4,6]};
+  function inflict(u,status,source,roll){
     if(status==="Sleep"&&source&&u.skills?.includes(17))return false;
     if(u.fx.safeguard||u.fx.status||!ailments.includes(status))return false;
     if(status==="Burned"&&(u.types.includes("Fire")||has(u,"Water Veil")))return false;
@@ -67,20 +83,25 @@ window.RescueCombat=(()=>{
        status==="Infatuated"&&has(u,"Oblivious")||status==="Sleep"&&(u.fx.sleepless||has(u,"Insomnia")||has(u,"Vital Spirit")||u.gear===21))return false;
     u.fx.status=status;
     if(!damaging(u.fx))u.fx.sleep=status==="Cringing"||status==="Sleep"&&has(u,"Early Bird")?1:3;
-    if(u.fx.sleep>1&&u.skills?.includes(18))u.fx.sleep=Math.ceil(u.fx.sleep/2);
+    if(roll&&durations[status]&&u.fx.sleep!==1){
+      const [lo,hi]=durations[status];
+      u.fx.sleep=lo+roll(hi-lo);
+      if(u.skills?.includes(18))u.fx.sleep=Math.max(1,Math.floor(u.fx.sleep/2));
+      if(has(u,"Natural Cure"))u.fx.sleep=Math.min(u.fx.sleep,5);
+    }else if(u.fx.sleep>1&&u.skills?.includes(18))u.fx.sleep=Math.ceil(u.fx.sleep/2);
     if(source&&has(u,"Synchronize"))inflict(source,status);
     return true;
   }
-  function cure(fx){delete fx.status;delete fx.sleep;delete fx.yawn;}
+  function cure(fx){delete fx.ailmentClock;delete fx.nightmare;delete fx.status;delete fx.sleep;delete fx.yawn;}
   function blocked(u,random=RescueRng.stream(u)){
     const f=u.fx,status=f.status;
-    if(f.sleep&&f.sleep!==127&&--f.sleep===0)cure(f);
+    if(f.sleep&&f.sleep!==127&&--f.sleep===0){const nightmare=f.nightmare;cure(f);if(nightmare)f.wakingDamage=8;}
     return !!(f.wrapped||f.paused||f.truant||["Sleep","Frozen","Cringing","Paralyzed","Infatuated","Terrified","Petrified"].includes(status)||
       status==="Confused"&&random()<0.25);
   }
   function allowed(fx,name){
     const move=moves.get(name||"attack");
-    return !!move&&(!name||fx.disabled!==name)&&(!fx.taunt||move.ignoresTaunt)&&(!fx.silence||!move.mouth)&&
+    return !!move&&(!name||fx.disabled!==name&&!fx.sealed?.includes(name))&&(!fx.taunt||move.ignoresTaunt)&&(!fx.silence||!move.mouth)&&
       (!fx.encore||!fx.last||fx.last===name)&&(!fx.charging||fx.charging===name);
   }
   function inRange(move,{dx=1,dy=0,sameRoom=true,obstructed=false}={}){
@@ -95,7 +116,7 @@ window.RescueCombat=(()=>{
     }
   }
   function change(u,k,n){
-    if(n<0&&(u.fx.mist||has(u,"Clear Body")||has(u,"White Smoke")||k==="atk"&&has(u,"Hyper Cutter")||
+    if(n<0&&(u.gear===11||u.fx.mist||has(u,"Clear Body")||has(u,"White Smoke")||k==="atk"&&has(u,"Hyper Cutter")||
        k==="accuracy"&&has(u,"Keen Eye")))return false;
     const old=u.fx[k]||0;
     u.fx[k]=clamp(old+n,-6,6);
@@ -126,12 +147,19 @@ window.RescueCombat=(()=>{
   const wards={"Magic Coat":"coat",Snatch:"snatch",Endure:"endure",Counter:"counter","Mirror Coat":"mirror",
     Mist:"mist","Focus Energy":"focus",Ingrain:"rooted",Charge:"charge","Mind Reader":"sure","Lock-On":"sure",
     Rage:"rage","Destiny Bond":"destiny"};
+  const wardTurns={coat:[10,2],snatch:[3,2],endure:[3,2],counter:[6,6],mirror:[10,2],mist:[10,4],
+    focus:[2,2],rooted:[15,15],sure:[10,2],rage:[4,6],destiny:[10,0]};
   const locks={Taunt:"taunt",Encore:"encore","Spider Web":"bound","Mean Look":"bound",Block:"bound",
     Smokescreen:"whiff",Yawn:"yawn","Perish Song":"perish",Foresight:"identified","Odor Sleuth":"identified"};
-  function support(a,b,name,field){
+  function support(a,b,name,field,roll=n=>RescueRng.int(field,n),ctx){
+    const extra=RescueEffects.support(a,b,name,field,roll,ctx);
+    if(extra!==undefined)return extra;
     const entry=changes[name];
     if(entry)return change(entry[1]>0?a:b,...entry);
-    if(wards[name]){a.fx[wards[name]]=5;return true;}
+    if(wards[name]){
+      const [min,width]=wardTurns[wards[name]]||[5,0];
+      a.fx[wards[name]]=min+(width?roll(width):0);return true;
+    }
     if(name==="Torment"||name==="Spite"){
       if(!b.fx.last)return false;
       if(name==="Torment")b.fx.disabled=b.fx.last;
@@ -170,23 +198,23 @@ window.RescueCombat=(()=>{
       b.fx[locks[name]]=name==="Yawn"?2:name==="Perish Song"?3:5;
       return true;
     }
-    if(name==="Wrap"){a.fx.wrapped=3;b.fx.wrapped=3;return true;}
+    if(name==="Wrap"){a.fx.wrapping=a.fx.wrapped=b.fx.wrapped=2+roll(3);return true;}
     if(name==="Uproar"){if(a.fx.status==="Sleep")cure(a.fx);a.fx.sleepless=5;return true;}
-    if(name==="Wish"){a.fx.wish=3;return true;}
+    if(name==="Wish"){a.fx.wish=10+roll(2);return true;}
     if(name==="Tickle"){change(b,"atk",-1);change(b,"def",-1);return true;}
     if(name==="Pain Split"){
       const avg=Math.floor((a.hp+b.hp)/2);
       a.hp=Math.min(a.max,avg);b.hp=Math.min(b.max,avg);return true;
     }
     if(name==="Swagger"||name==="Flatter")change(b,name==="Swagger"?"atk":"spAtk",2);
-    if(conditions[name])return inflict(b,conditions[name],a);
-    if(screens[name])a.fx[screens[name]]=screens[name]==="protect"?1:10;
-    else if(weather[name])field.weather=weather[name];
+    if(conditions[name])return inflict(b,conditions[name],a,roll);
+    if(screens[name])a.fx[screens[name]]=screens[name]==="protect"?2+roll(4):name==="Safeguard"?15+roll(5):10+roll(2);
+    else if(weather[name])RescueEffects.cast(field,weather[name]);
     else if(name==="Leech Seed"){
       if(b.types.includes("Grass"))return false;
-      b.fx.seeded=8;
+      b.fx.seeded=10+roll(2);
     }else if(healing.includes(name)){
-      a.hp=Math.min(a.max,a.hp+Math.ceil(a.max/2));
+      a.hp=Math.min(a.max,a.hp+(["Synthesis","Moonlight","Morning Sun"].includes(name)?RescueEffects.healing(a,field):Math.ceil(a.max/2)));
       if(name==="Rest"){cure(a.fx);inflict(a,"Sleep");}
     }else if(["Refresh","Heal Bell","Aromatherapy"].includes(name))cure(a.fx);
     else if(name==="Calm Mind"||name==="Bulk Up"||name==="Cosmic Power"||name==="Dragon Dance"){
@@ -207,7 +235,7 @@ window.RescueCombat=(()=>{
   }
   function beforeVariance(a,b,move,critical,weather){
     const type=move.type,special=(move.category??category(type))==="Special",off=special?"spAtk":"atk",def=special?"spDef":"def";
-    let attack=(a[off]+(a.gear===(special?33:19)?8:0))*stage(a,off);
+    let attack=(a[off]+(a.gear===(special?33:19)?12:a.gear===43?8:0))*stage(a,off);
     let defense=(b[def]+(b.gear===(special?34:30)?8:0))*stage(b,def);
     if(special&&a.partnerPower)attack*=1.5;
     if(!special){
@@ -222,11 +250,15 @@ window.RescueCombat=(()=>{
     if(a.types.includes(type))value*=mod.stab;
     value*=effectiveness(type,b.fx.identified?b.types.filter(t=>t!=="Ghost"):b.types);
     if(critical)value*=mod.critical_hit;
-    if(![a,b].some(u=>has(u,"Cloud Nine")||has(u,"Air Lock")||u.gear===45)){
+    if(![a,b].some(u=>has(u,"Cloud Nine")||has(u,"Air Lock"))&&a.gear!==45){
+      if(weather==="fog"&&type==="Electric")value*=0.5;
+      if(weather==="cloudy"&&type!=="Normal")value*=0.75;
       if(weather==="sun"||weather==="rain"){
         if(type==="Fire"||type==="Water")value*=(type==="Fire")===(weather==="sun")?mod.weather_boost:mod.weather_penalty;
       }
     }
+    if(move.weatherBoost)value*=2;
+    if(move.sport&&!(type==="Electric"&&weather==="fog"&&a.gear!==45))value*=0.5;
     if(!special&&a.fx.status==="Burned")value*=mod.burn_physical_penalty;
     if(b.fx[special?"screen":"reflect"])value*=mod.reflect_or_light_screen;
     if(has(b,"Thick Fat")&&["Ice","Fire"].includes(type))value*=0.5;
@@ -252,6 +284,11 @@ window.RescueCombat=(()=>{
   }))for(const n of names)secondary[n]=status;
   const ohko=["Fissure","Sheer Cold","Horn Drill","Guillotine"];
   const sound=["Growl","Hyper Voice","Roar","Perish Song","Snore","Supersonic","Uproar","Grasswhistle","Sing","Screech","Metal Sound","Heal Bell"];
+  const secondaryChance={"Iron Tail":30,"Poison Sting":18,"Shadow Ball":20,Smog:40,Twineedle:20,"Poison Fang":30,
+    "Metal Claw":10,"Meteor Mash":20,"Steel Wing":10,"Mist Ball":50,"Crush Claw":50,
+    "Luster Purge":50,"Sacred Fire":50,Lick:15,Thunder:20,Twister:15,Bite:20,Headbutt:25,"Fake Out":35,
+    "Sky Attack":25,"Rock Slide":30,"Dizzy Punch":30,"Tri Attack":20,"Muddy Water":40,Octazooka:60,
+    "Aurora Beam":60,Snore:30,Bounce:30};
   function afterHit(a,b,name,move,random){
     if(["Hyper Beam","Frenzy Plant","Blast Burn","Hydro Cannon"].includes(name))a.fx.paused=2;
     if(name==="Superpower"){change(a,"atk",-1);change(a,"def",-1);}
@@ -259,14 +296,15 @@ window.RescueCombat=(()=>{
     if(name==="Overheat")change(a,"spDef",-2);
     if(move.type==="Electric")delete a.fx.charge;
     if(b.fx.rage)change(b,"atk",1);
-    const proc=()=>random()<(has(a,"Serene Grace")?0.2:0.1);
+    const chance=secondaryChance[name]??10;
+    const proc=()=>random()*100<chance*(has(a,"Serene Grace")?2:1);
     if(["Meteor Mash","Metal Claw","Steel Wing"].includes(name)&&proc())change(a,name==="Steel Wing"?"def":"atk",1);
     if(["Silver Wind","Ancientpower"].includes(name)&&proc())for(const k of ["atk","def","spAtk","spDef","speed"])change(a,k,1);
     if(b.hp&&!has(b,"Shield Dust")){
-      if(secondary[name]&&(["Zap Cannon","Dynamicpunch","Fake Out"].includes(name)||proc()))inflict(b,secondary[name],a);
+      if(secondary[name]&&(["Zap Cannon","Dynamicpunch"].includes(name)||proc()))inflict(b,secondary[name],a);
       if(name==="Tri Attack"&&proc())inflict(b,["Frozen","Burned","Paralyzed"][Math.floor(random()*3)],a);
       if(addedStats[name]&&(["Rock Tomb","Icy Wind","Mud-Slap","Mud Shot"].includes(name)||proc()))change(b,addedStats[name],-1);
-      if(["Clamp","Bind","Whirlpool","Fire Spin","Sand Tomb"].includes(name)&&proc())b.fx.bound=4;
+      if(["Clamp","Bind","Whirlpool","Fire Spin","Sand Tomb"].includes(name)&&proc())b.fx.constricted=b.fx.bound=3+Math.floor(random()*3);
     }
     if(b.hp&&has(b,"Color Change")&&move.type!=="None")b.types=[b.fx.color=move.type];
     if(b.hp&&has(b,"Trace")&&a.abilities.length)b.abilities=[b.fx.trace=a.abilities[0]];
@@ -287,8 +325,18 @@ window.RescueCombat=(()=>{
     if(physical&&active("Cute Charm"))inflict(a,"Infatuated",b);
     if(active("Stench"))inflict(a,"Terrified",b);
   }
-  function hit(a,b,name,field={},random=RescueRng.stream(field),position){
-    const regular=!name,move=moves.get(name||"attack");
+  // Two signed fixed-point truncations in AccuracyCalc, tables at 080F50F4.
+  const accuracyStages=[84,89,94,102,110,115,140,153,179,204,256,320,384,409,422,435,448,460,473,486,512];
+  const evasionStages=[512,486,473,460,448,435,422,409,384,345,256,204,179,153,128,102,89,76,64,51,38];
+  function hit(a,b,name,field={},random=RescueRng.stream(field),position,ctx){
+    const regular=!name;
+    let move=moves.get(name||"attack");
+    if(name==="Weather Ball"){
+      const type=({sun:"Fire",sand:"Rock",rain:"Water",hail:"Ice",fog:"Water",snow:"Ice"})[RescueEffects.sky(a,field)]||"Normal";
+      move={...move,type,category:category(type),weatherBoost:type!=="Normal"};
+    }
+    if(a.ginseng?.[name])move={...move,power:move.power+a.ginseng[name]};
+    if(field.mudSport&&move?.type==="Electric"||field.waterSport&&move?.type==="Fire")move={...move,sport:true};
     const out={damage:0,affected:false,missed:false,hits:0,critical:false};
     if(!allowed(a.fx,name)||!inRange(move,position))return {...out,blocked:true};
     const type=move.type,special=(move.category??category(type))==="Special";
@@ -301,7 +349,7 @@ window.RescueCombat=(()=>{
     if(name==="Dream Eater"&&b.fx.status!=="Sleep"||name==="Spit Up"&&!a.fx.stockpile)return out;
     if(sound.includes(name)&&has(b,"Soundproof"))return out;
     if(["Explosion","Selfdestruct"].includes(name)&&(has(a,"Damp")||has(b,"Damp")))return out;
-    if((move.coat&&b.fx.coat)||(move.snatch&&b.fx.snatch)){
+    if((a!==b&&b.fx.reflectMoves&&name)||(move.coat&&b.fx.coat)||(move.snatch&&b.fx.snatch)){
       if(move.snatch&&b.fx.snatch)delete b.fx.snatch;
       [a,b]=[b,a];out.intercepted=true;
     }
@@ -309,14 +357,20 @@ window.RescueCombat=(()=>{
        !["Gust","Twister","Thunder","Earthquake","Magnitude","Surf","Whirlpool"].includes(name)&&move.target!==0x73)
       return {...out,missed:true};
     const clear=[a,b].some(u=>has(u,"Cloud Nine")||has(u,"Air Lock"));
-    const climate=clear?undefined:field.weather;
+    const climate=clear?undefined:RescueEffects.sky(a,field);
     for(const actor of [a,b])if(has(actor,"Forecast"))actor.types=[({sun:"Fire",rain:"Water",hail:"Ice"})[climate]||"Normal"];
     const sure=move.sure||!!a.fx.sure||regular&&a.skills?.includes(4);
     if(a.fx.sure)delete a.fx.sure;
-    const accuracy=move.accuracy*(b.skills?.includes(5)?0.9:1)*stage(a,"accuracy")/stage(b,"evasion")*(has(a,"Compoundeyes")?1.3:1)*
-      (has(a,"Hustle")&&!special?0.8:1)*(has(b,"Sand Veil")&&climate==="sand"?0.8:1)*(a.fx.whiff?0.1:1);
+    const accuracy=base=>{
+      if(a.fx.whiff)return 0;
+      if(base>100||name==="Thunder"&&climate==="rain")return 101;
+      const aim=(a.fx.accuracy||0)+(has(a,"Compoundeyes")?2:0)-(name==="Thunder"&&climate==="sun"?2:0);
+      const dodge=(b.fx.identified?0:b.fx.evasion||0)+(has(b,"Sand Veil")&&RescueEffects.sky(b,field)==="sand"?2:0)+(has(a,"Hustle")&&!special?2:0);
+      const adjusted=base-(b.gear===35?30:0)-(b.skills?.includes(5)?30:0);
+      return Math.trunc(Math.trunc(adjusted*accuracyStages[clamp(10+aim,0,20)]/256)*evasionStages[clamp(10+dodge,0,20)]/256);
+    };
     const roll=random.int??(n=>Math.floor(random()*n));
-    const fixed=ohko.includes(name)||["Seismic Toss","Night Shade","Sonicboom","Dragon Rage","Super Fang"].includes(name);
+    const fixed=ohko.includes(name)||["Seismic Toss","Night Shade","Sonicboom","Dragon Rage","Super Fang","Vacuum-Cut","Vacuum Cut","Magnitude"].includes(name);
     const critBoost=a.skills?.includes(1)&&effectiveness(type,b.types)>1?2:1;
     const repetitions=move.strikes||(/two to five/i.test(move.description)?2+roll(4):1);
     const stopOnMiss=["Rollout","Ice Ball","Triple Kick"].includes(name);
@@ -324,11 +378,11 @@ window.RescueCombat=(()=>{
     for(let i=0;i<repetitions&&a.hp&&b.hp;i++){
       // AccuracyCalc draws even on a guaranteed hit (0x56b58).
       const first=roll(100);
-      if(!sure&&first>=move.first){
+      if(!sure&&a!==b&&first>=accuracy(move.first)){
         if(stopOnMiss)break;
         continue;
       }
-      const effect=support(a,b,name,field);
+      const effect=support(a,b,name,field,roll,ctx);
       if(effect!==undefined)return {...out,affected:effect};
       let critical=false,amount=0;
       if(!fixed){
@@ -338,14 +392,14 @@ window.RescueCombat=(()=>{
           // the critical draw, but zero critical odds still consume it.
           const power=roll(100);
           const boost=!special&&(has(a,"Pure Power")||has(a,"Huge Power"))&&power<33;
-          const odds=a.fx.focus?999:a.side||regular?0:move.crit*critBoost;
+          const odds=a.fx.focus?999:(a.side||regular?0:move.crit*critBoost)+(a.gear===12?40:0)+(b.gear===13?40:0);
           critical=!has(b,"Shell Armor")&&!has(b,"Battle Armor")&&roll(100)<odds;
           const variance=(0xe000+roll(0x4000))/65536;
           amount=damage(a,b,boost?{...move,powerBoost:true}:move,critical,climate,variance);
         }
         // TryHitTarget runs the second check after calculating damage.
         const second=roll(100);
-        if(!sure&&second>=accuracy){
+        if(!sure&&second>=accuracy(move.accuracy)){
           if(stopOnMiss)break;
           continue;
         }
@@ -361,8 +415,10 @@ window.RescueCombat=(()=>{
       if(name==="Spit Up"){amount*=a.fx.stockpile;delete a.fx.stockpile;}
       if(ohko.includes(name))amount=b.hp;
       if(["Seismic Toss","Night Shade"].includes(name))amount=a.level;
-      if(name==="Sonicboom")amount=20;
-      if(name==="Dragon Rage")amount=40;
+      if(name==="Sonicboom")amount=55;
+      if(name==="Dragon Rage")amount=65;
+      if(name==="Vacuum-Cut"||name==="Vacuum Cut")amount=35;
+      if(name==="Magnitude")amount=[5,10,15,25,30,35,40][ctx?.magnitude??roll(7)]*(b.fx.charging==="Dig"?2:1);
       if(name==="Super Fang")amount=Math.max(1,Math.floor(b.hp/2));
       const dealt=Math.min(amount,b.hp-(b.fx.endure?1:0));
       b.hp-=dealt;out.damage+=dealt;out.hits++;out.critical||=critical;
@@ -374,6 +430,11 @@ window.RescueCombat=(()=>{
         a.hp=Math.max(0,a.hp-Math.ceil(dealt/4));
       if(special?b.fx.mirror:b.fx.counter)a.hp=Math.max(0,a.hp-Math.ceil(dealt*(special?1:0.5)));
       if(!b.hp&&b.fx.destiny)a.hp=0;
+      if(!b.hp&&b.fx.grudge&&name)a.emptyPP?.(name);
+      if(b.fx.conversion&&!has(b,"Forecast")){
+        const resist=[...D.split.Physical,...D.split.Special].filter(t=>effectiveness(type,[t])<1);
+        if(resist.length)b.types=[b.fx.color=resist[roll(resist.length)]];
+      }
       contact(a,b,!special,roll,position);
       afterHit(a,b,name,move,random);
     }
@@ -396,17 +457,19 @@ window.RescueCombat=(()=>{
     return RescueBag.give(s,n,id);
   }
   function restoreRun(r,raw){
-    r.maxBelly=clamp(raw?.maxBelly|0,100,200);
+    r.maxBelly=clamp((raw?.maxBelly|0)||100,1,200);
     r.belly=Number.isInteger(raw?.belly)?clamp(raw.belly,0,r.maxBelly):100;
     r.hunger=clamp(raw?.hunger|0,0,19);
     r.regen=clamp(raw?.regen|0,0,5);
     r.fx=restore(raw?.fx);
     for(const n of r.pending||[])if(raw?.allyFx?.[n])(r.allyFx??={})[n]=restore(raw.allyFx[n]);
-    if(Object.values(weather).includes(raw?.weather))r.weather=raw.weather;
+    RescueEffects.restore(r,raw);
     if(Array.isArray(raw?.sticky))r.sticky=raw.sticky.filter(i=>RescueItems.catalog.includes(i)&&i!==193);
     if(raw?.vision)r.vision=raw.vision&7;
   }
   function eat(s,id,n=RescueFriends.leader(s)){
+    if(RescueItems.additional.includes(id)&&[2,3].includes(items[id].category))
+      return n===RescueFriends.leader(s)&&RescueEffects.use({realms:{rescue:s}},id);
     const r=s.run,k=id===55?"berries":key(id),gummi=id>=86&&id<=102;
     if(RescueBag.blocked(s,id)||!s[k]||(!r&&!gummi)||(!foodIDs.includes(id)&&id!==55))return false;
     if(gummi)return !!RescueIQ.feed(s,n,id);
@@ -440,70 +503,95 @@ window.RescueCombat=(()=>{
     if(!r||!orbIDs.includes(id)||!s[key(id)]||Rescue.floorRules(r)?.orbs===false)return false;
     if(![131,135,142,161,188,201,202,221].includes(id))return false;
     const w=weather[RescueLearnsets.moves[items[id].move][0]];
-    if(w)r.weather=w;
+    if(w)RescueEffects.cast(r,w);
     else r.vision=(r.vision||0)|({188:7,201:1,202:2,221:4})[id];
     if(RescueProgress.stats(RescueFriends.leader(s),1).abilities.includes("Truant"))r.fx.truant=1;
     RescueItems.consume(s,id);
     return true;
   }
-  function throwItem(s,id,enemy,dx,dy,obstructed=false){
-    if(!s.run||!s[key(id)])return false;
+  function throwItem(s,id,enemy,dx,dy,obstructed=false,continuing=false,range=10,random=RescueRng.stream(s.run)){
+    if(!s.run||!continuing&&!s[key(id)])return false;
     if(id===72){
       if(obstructed||Math.max(Math.abs(dx),Math.abs(dy))!==1)return false;
       RescueItems.consume(s,id);s.run.belly=Math.min(s.run.maxBelly,s.run.belly+5);
-      enemy.hp=Math.max(0,enemy.hp-45);
+      enemy.hp=Math.max(0,enemy.hp-(Rescue.floor?.guards?.length?30:45));
       return true;
     }
     if(!projectiles.includes(id))return false;
     const distance=Math.max(Math.abs(dx),Math.abs(dy)),arc=id===7||id===8;
-    if(!distance||distance>10||!arc&&(obstructed||dx&&dy&&Math.abs(dx)!==Math.abs(dy)))return false;
-    RescueItems.consume(s,id);
+    if(!distance||distance>range||!arc&&(obstructed||dx&&dy&&Math.abs(dx)!==Math.abs(dy)))return false;
+    if(!continuing)RescueItems.consume(s,id);
+    const roll=random.int?random.int(100):Math.floor(random()*100),held=gear(s);
+    if(enemy.gear===37||held===40||held!==42&&roll>=90)return true;
     const amount=arc?(id===7?20:10):Math.max(1,Rescue.leaderStats(s)[1]+id*2-enemy.def);
     enemy.hp=Math.max(0,enemy.hp-amount);
     return true;
   }
-  function tick(u,field,random){
+  function tick(u,field,random=RescueRng.stream(field),team=false){
     const fx=u.fx;
     if(fx.yawn===1&&!u.skills?.includes(17))inflict(u,"Sleep");
-    if(fx.perish===1)u.hp=0;
-    if(fx.curse&&!field.regen)u.hp=Math.max(0,u.hp-Math.ceil(u.max/8));
-    if(fx.wish===1&&u.hp)u.hp=Math.min(u.max,u.hp+Math.ceil(u.max/2));
+    if(fx.wakingDamage){u.hp=Math.max(0,u.hp-fx.wakingDamage);delete fx.wakingDamage;}
+    if(fx.perish===1){delete fx.perish;u.hp=0;}
     if(fx.speedTurns===1)delete fx.speed;
-    if(fx.status&&(has(u,"Shed Skin")||has(u,"Natural Cure"))&&random()<1/3)cure(fx);
-    for(const k of timers)if(fx[k]&&!--fx[k])delete fx[k];
-    if(!u.hp||field.regen)return;
-    if(damaging(fx)||fx.seeded)u.hp=Math.max(0,u.hp-(fx.status==="Badly poisoned"?4:2));
-    else if(fx.rooted||has(u,"Rain Dish")&&field.weather==="rain")u.hp=Math.min(u.max,u.hp+1);
+    RescueEffects.exposure(u,field);
+    if(!u.hp)return;
+    // The ability roll precedes the ability check in DungeonTurnEffects.
+    const roll=random.int?random.int(100):Math.floor(random()*100);
+    if(roll<50&&fx.status&&has(u,"Shed Skin"))cure(fx);
+    function periodic(k,period,amount){
+      if(!u.hp)return;
+      if(!fx[k]||!--fx[k]){
+        fx[k]=period;
+        u.hp=clamp(u.hp+amount,0,u.max);
+      }
+    }
+    if(fx.status==="Burned")periodic("ailmentClock",20,-5);
+    if(fx.status==="Poisoned")periodic("ailmentClock",10,-4);
+    if(fx.status==="Badly poisoned")periodic("ailmentClock",2,-6);
+    if(fx.constricted)periodic("constrictedClock",2,-5);
+    if(fx.wrapped&&!fx.wrapping)periodic("wrappedClock",2,-6);
+    if(fx.rooted)periodic("rootedClock",5,10);
+    if(fx.curse)periodic("curseClock",10,-Math.max(1,Math.floor(u.max/4)));
+    if(fx.seeded)periodic("seededClock",2,-10);
+    // Each of the 419 normal B24E species has regenSpeed 100, returned doubled.
+    if(team&&u.hp&&field.belly&&!["Poisoned","Badly poisoned"].includes(fx.status)){
+      const rate=Math.max(30,200-(u.gear===10?100:0)-(fx.wish?220:0)-
+        (has(u,"Rain Dish")&&RescueEffects.sky(u,field)==="rain"?150:0));
+      const points=(fx.fraction||0)+u.max;
+      u.hp=Math.min(u.max,u.hp+Math.floor(points/rate));
+      fx.fraction=points%rate;
+    }
+    for(const k of timers)if(fx[k]&&fx[k]!==127&&!--fx[k]){
+      delete fx[k];delete fx[k+"Clock"];
+    }
   }
   function turn(s,enemy,random=RescueRng.stream(s.run)){
     const r=s.run,n=RescueFriends.leader(s),held=gear(s);
     const slow=held===31||RescueIQ.has(s,n,16);
-    if(held!==23&&++r.hunger>=(slow?20:10)){
+    if(held!==23&&++r.hunger>=([10,27,43].includes(held)?5:slow?20:10)){
       r.hunger=0;r.belly=Math.max(0,r.belly-1);
     }
     r.regen=(r.regen+1)%6;
     const hero=unit(n,RescueFriends.level(s,n),r.hp,r.fx,held,s);
-    const hurt=damaging(r.fx)||r.fx.seeded;
-    const drain=enemy?.fx.seeded&&!r.regen,reverse=r.fx.seeded&&!r.regen;
-    tick(hero,r,random);
+    const drain=enemy?.fx.seeded&&!(enemy.fx.seededClock>1),reverse=r.fx.seeded&&!(r.fx.seededClock>1);
+    tick(hero,r,random,true);
     if(enemy?.hp){
       tick(enemy,r,random);
-      if(reverse&&enemy.hp)enemy.hp=Math.min(enemy.max,enemy.hp+2);
-      if(drain&&hero.hp&&r.belly)hero.hp=Math.min(hero.max,hero.hp+2);
+      if(reverse&&enemy.hp)enemy.hp=Math.min(enemy.max,enemy.hp+10);
+      if(drain&&hero.hp&&r.belly)hero.hp=Math.min(hero.max,hero.hp+10);
     }
     for(const key of RescueFriends.party(s).slice(1)){
       if(!r.allyFx?.[key])continue;
       const health=r.pending?.includes(key)?r.recruitHP:(r.allyHP??={});
       if(health[key]===0)continue;
-      const ally=unit(key,RescueFriends.level(s,key),health[key],r.allyFx[key],0,s);
+      const ally=unit(key,RescueFriends.level(s,key),health[key],r.allyFx[key],RescueBag.active(s,key),s);
       const before=ally.hp;
-      tick(ally,r,random);
+      tick(ally,r,random,true);
       if(ally.hp<before)Rescue.takeDamage(s,key,before-ally.hp);
       else health[key]=ally.hp;
     }
     if(!r.hp)return;
     if(!r.belly)hero.hp=Math.max(0,Math.min(r.hp,hero.hp)-1);
-    else if(!hurt&&!r.regen&&hero.hp)hero.hp=Math.min(hero.max,hero.hp+1);
     if(hero.hp<r.hp)return Rescue.takeDamage(s,n,r.hp-hero.hp);
     r.hp=hero.hp;
   }

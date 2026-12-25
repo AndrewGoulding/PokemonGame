@@ -79,7 +79,7 @@ for(let id=1;id<=20;id++){
   const e=E.trap(p,f,f.start,id,()=>0);
   assert(e.message.startsWith(D.traps[id][0]));
   if(id===3)assert.deepEqual(r.sticky,[82]);
-  if(id===4)assert.equal(s.item84,1);
+  if(id===4)assert.equal(s.item84,2);
   if(id===6)assert(e.pit);
   if(id===7)assert(e.to);
   if(id===9)assert.equal(r.fx.status,"Confused");

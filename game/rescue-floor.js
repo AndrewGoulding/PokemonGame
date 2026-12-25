@@ -19,6 +19,8 @@ window.RescueFloor=(()=>{
   const D=RescueVerified;
   const keeperName=RescueLearnsets.species[RescueResearch.shopkeeper][0];
   function params(zone,depth){
+    // GeneralizeMazeDungeonLoc indexes all courses in the Normal Maze archive.
+    if(zone>=75&&zone<=97){depth+=(zone-75)*3;zone=52;}
     const row=D.floors[zone]?.[depth-1];
     return row&&Object.fromEntries(D.fields.map((field,i)=>[field,row[i]]));
   }
@@ -149,6 +151,9 @@ window.RescueFloor=(()=>{
       }
     }
     if([1,2].includes(raw.mapparam))r.mapparam=raw.mapparam;
+    if(Array.isArray(raw.clearedTraps))r.clearedTraps=raw.clearedTraps.filter(k=>Number.isInteger(k)&&k>=0&&k<W*H);
+    for(const [k,v] of Object.entries(raw.placedTraps||{}))if(Number.isInteger(+k)&&+k>=0&&+k<W*H&&Number.isInteger(v)&&Math.abs(v)>=1&&Math.abs(v)<=20)
+      (r.placedTraps??={})[k]=v;
     if(raw.thief&&Number.isInteger(raw.guardTurn))r.guardTurn=raw.guardTurn;
     for(const field of ["revealed","spent","basket"]){
       if(Array.isArray(raw[field]))r[field]=[...new Set(raw[field].filter(k=>Number.isInteger(k)&&k>=0&&k<W*H))].slice(0,64);
@@ -166,6 +171,8 @@ window.RescueFloor=(()=>{
   }
   function install(f,r){
     if(r.openRoom)open(f);
+    for(const k of r.clearedTraps||[])if(f.traps)delete f.traps[k];
+    for(const [k,v] of Object.entries(r.placedTraps||{}))if(f.traps)f.traps[k]=Math.abs(v);
     if(!f.loot)return;
     for(const k of r.spent||[]){delete f.loot[k];if(f.traps[k]===19)delete f.traps[k];if(f.shop)delete f.shop.goods[k];}
     for(const [tile,id] of Object.entries(r.drops||{}))if(f.tiles[tile])f.loot[tile]=id;
@@ -238,26 +245,50 @@ window.RescueFloor=(()=>{
     if(!pool?.length&&kind!=="guard")return 0;
     if(!r.board)A.store(A.scene(s,f,p.location));
     const board=r.board,space=[];
+    const house=kind==="house"&&f.layout==="b24e";
+    const roll=random.int??(n=>Math.floor(random()*n));
     let moveRandomly=false;
-    if(center===null){
+    if(kind==="item"){
+      if(board.foes.some(v=>v.k===center)||board.allies.some(v=>v.k===center)||index(p.location)===center)return 0;
+      space.push(center);
+    }else if(center===null){
       const k=guardTile(f,r,p.location,ctx?.primary);
       if(k<0)return 0;
       moveRandomly=RescueRng.int(r,100)<wanderChance[r.zone];
       space.push(k);
     }else{
       f.tiles.forEach((t,k)=>{
-        if(t!==1||k===index(p.location)||k===f.goal||k===f.client||f.objects[k]||f.loot[k]!=null||f.shop?.goods[k]!=null||board.allies.some(a=>a.k===k))return;
+        if(t!==1||k===index(p.location)||k===f.goal||k===f.client||f.objects[k]||!house&&f.loot[k]!=null||f.shop?.goods[k]!=null||board.allies.some(a=>a.k===k))return;
+        if(house&&distance(k,center)>4)return;
         if(kind==="house"&&!f.house.tiles.includes(k))return;
         space.push(k);
       });
-      space.sort((a,b)=>distance(a,center)-distance(b,center));
+      if(kind==="summon"&&ctx?.direction!=null){
+        const around=RescueResidents.directions.map(([x,y])=>center+x+y*W);
+        const available=new Set(space);space.length=0;
+        for(let i=0;i<count;i++){
+          const k=around[(ctx.direction+i)&7];
+          if(available.has(k))space.push(k);
+        }
+      }else if(house)count=Math.min(space.length,8+roll(4));
+      else space.sort((a,b)=>distance(a,center)-distance(b,center));
     }
     if(kind==="guard"&&!guardSpace(f,r,ctx?.primary))return 0;
     let added=0;
     const limit=cap-Number(!!f.shop&&!r.thief);
-    while(space.length&&added<count&&board.foes.length<limit){
-      const k=space.shift(),id=Math.min(0,...f.spawns,...r.taken)-1;
-      const [species,level]=kind==="guard"?[null,90]:Rescue.pickEnemy(pool,random());
+    // Monster House draws index the original list, probing forward on reuse.
+    for(let attempt=0;space.length&&attempt<count&&board.foes.length<limit;attempt++){
+      let k,entry;
+      if(house){
+        let i=roll(space.length);
+        while(space[i]==null)i=(i+1)%space.length;
+        k=space[i];space[i]=null;
+        const ticket=roll(10000),rows=RescueSpawns.tables[f.params.pokemon_spawn_idx];
+        entry=rows.find(([,,w])=>w&&w>=ticket)||rows.find(([,,w])=>w);
+        if(!entry||!RescueData.species[entry[0]])continue;
+      }else k=space.shift();
+      const id=Math.min(0,...f.spawns,...r.taken)-1;
+      const [species,level]=kind==="guard"?[null,90]:entry||Rescue.pickEnemy(pool,random());
       const name=species===null?keeperName:RescueData.species[species][0];
       if(name==="Mew"&&!r.musicBox)continue;
       const fx={};
@@ -309,17 +340,20 @@ window.RescueFloor=(()=>{
     const result={message:D.rules[id-1].name_rom+"!"};
     const unit=actor??C.unit(n,F.level(s,n),r.hp,fx,C.gear(s),s);
     const hurt=amount=>{
+      if(actor?.side){actor.hp=Math.max(0,actor.hp-amount);return;}
       const outcome=Rescue.takeDamage(s,n,amount);
       if(actor)actor.hp=outcome==="lost"?0:r.recruitHP?.[n]??r.allyHP?.[n]??0;
     };
-    const choose=a=>pick(a,random);
+    const roll=random.int??(n=>Math.floor(random()*n));
+    const choose=a=>a.length?a[roll(a.length)]:undefined;
+    const inventory=()=>!actor||actor.leader?RescueBag.slots(s).slice():[];
     const floating=unit.types.includes("Flying")||unit.abilities.includes("Levitate");
     if(id===6&&(floating||unit.types.includes("Ghost"))||id===8&&(floating||unit.abilities.includes("Suction Cups")))
       return {message:result.message+" It had no effect."};
     const occupied=i=>live?live.list.some(u=>u.hp&&index(u)===i):f.objects[i]||r.board?.allies.some(a=>a.k===i);
     switch(id){
       case 1:{
-        if(!unit.gear)break;
+        if(!unit.gear||actor?.side)break;
         const tile=RescueResidents.directions.map(([x,y])=>k+x+y*W)
           .find(i=>[1,2].includes(f.tiles[i])&&i!==f.goal&&!occupied(i)&&f.loot[i]==null&&!f.traps[i]&&!f.shop?.carpet.includes(i));
         if(tile!=null){
@@ -330,18 +364,38 @@ window.RescueFloor=(()=>{
         }
         break;
       }
-      case 2:C.change(unit,choose(keys),-1);break;
+      case 2:C.change(unit,["atk","spAtk","def","spDef"][Math.floor(roll(100)/25)],-1);break;
       case 3:{
-        const row=choose(RescueBag.slots(s).filter(([id,,stuck])=>id!==193&&!stuck));
-        if(row){RescueBag.sticky(s,row);result.message+=" Sticky "+I.label(row[0])+"!";}
+        if(unit.gear===14||actor?.side)break;
+        const eligible=id=>![0,105,119,120,121,122].includes(id);
+        const rows=inventory().filter(([id,,stuck])=>eligible(id)&&!stuck);
+        const held=[unit.gear];
+        if(unit.gear&&eligible(unit.gear))rows.push(held);
+        const row=choose(rows);
+        if(!row)break;
+        if(row===held){(r.stickyHeld??=[]).push(n);unit.gear=0;}
+        else RescueBag.sticky(s,row);
+        result.message+=" Sticky "+I.label(row[0])+"!";
         break;
       }
       case 4:{
-        const item=choose([...C.foodIDs,55,58,74].filter(i=>s[I.key(i)]&&i!==84));
-        if(item){I.consume(s,item);I.receive(s,84);}
+        const spoil=id=>id!==84&&C.items[id]?.category===C.items[82].category&&roll(100)<30;
+        for(const row of inventory())if(spoil(row[0])){
+          const pos=s.bag.indexOf(row);
+          I.consume(s,row[0],row);I.receive(s,84);
+          s.bag.splice(pos,0,s.bag.pop());
+        }
+        if(!actor?.side&&spoil(RescueBag.held(s,n))){
+          RescueBag.remove(s,n);s.held[n]=unit.gear=84;
+        }
         break;
       }
-      case 5:if(live)(live.summons??=[]).push(k);else spawn(p,f,k,3,"summon",random);break;
+      case 5:{
+        const count=2+roll(3),direction=roll(8);
+        if(live)(live.summons??=[]).push({k,count,direction});
+        else spawn(p,f,k,count,"summon",random,{direction});
+        break;
+      }
       case 6:hurt(actor?actor.hp:5);result.pit=!actor;break;
       case 7:{
         if(!live)result.to=I.destination(p,random);
@@ -363,10 +417,15 @@ window.RescueFloor=(()=>{
         if(dest!==k)result.to={...p.location,...point(dest)};
         break;
       }
-      case 9:C.inflict(unit,"Confused");break;
-      case 10:if(!unit.skills.includes(17))C.inflict(unit,"Sleep");break;
-      case 11:if(!fx.safeguard)C.change(unit,"speed",-1);break;
-      case 12:fx.disabled=choose(RescueMoves.known(s,n));delete fx.charging;break;
+      case 9:C.inflict(unit,"Confused",null,roll);break;
+      case 10:if(!unit.skills?.includes(17))C.inflict(unit,"Sleep",null,roll);break;
+      case 11:if(!fx.safeguard&&C.change(unit,"speed",-1))fx.speedTurns=6+roll(2);break;
+      case 12:{
+        if(fx.safeguard)break;
+        const m=choose((actor?.side?Object.keys(actor.pp):RescueMoves.known(s,n)).filter(m=>!fx.sealed?.includes(m)));
+        if(m){(fx.sealed??=[]).push(m);if(fx.charging===m)delete fx.charging;}
+        break;
+      }
       case 13:C.inflict(unit,"Poisoned");break;
       case 14:case 15:{
         const radius=id===14?1:2;
@@ -390,11 +449,21 @@ window.RescueFloor=(()=>{
         }
         break;
       }
-      case 16:{const m=choose(RescueMoves.known(s,n));if(m)RescueMoves.emptyPP(s,n,m);break;}
+      case 16:{
+        const m=choose(actor?.side?Object.keys(actor.pp).filter(m=>actor.pp[m]>0):
+          RescueMoves.known(s,n).filter(m=>RescueMoves.pp(s,n,m)>0));
+        if(m){if(actor?.side)actor.pp[m]=0;else RescueMoves.emptyPP(s,n,m);}
+        break;
+      }
       case 17:hurt(10);break;
       case 18:for(const stat of [...keys,"speed","speedTurns","disabled"])delete fx[stat];break;
       case 19:{
-        spend(f,r,k);spawn(p,f,k,1,"summon",random);
+        for(const tile of Object.keys(f.loot).map(Number)){
+          if(f.rooms[k]?f.rooms[tile]!==f.rooms[k]:distance(k,tile)>2)continue;
+          if(f.shop?.goods[tile]!=null||f.tiles[tile]!==1||tile===k)continue;
+          if(spawn(p,f,tile,1,"item",random))spend(f,r,tile);
+        }
+        if(f.loot[k]!=null)spend(f,r,k);
         break;
       }
       case 20:hurt(20);break;
@@ -403,10 +472,15 @@ window.RescueFloor=(()=>{
   }
   function actorStep(ctx,u,random){
     const {s,f,hero}=ctx,k=index(u),id=f.traps?.[k];
-    if(!id||u.side&&id!==18||id===19)return;
-    const r=s.run,seen=r.revealed?.includes(k)||hero.gear===26;
+    if(!id||id===19)return;
+    const placed=s.run.placedTraps?.[k]>0;
+    if(id!==18&&!!u.side!==placed)return;
+    const r=s.run,seen=r.revealed?.includes(k)||hero.gear===26||hero.fx?.eyedrops;
     reveal(r,k);
-    if(id!==18&&!seen&&u.skills.includes(19))return;
+    if(id!==18){
+      const roll=random.int?random.int(100):Math.floor(random()*100);
+      if(u.gear===28||!seen&&(roll<15||u.skills?.includes(19)))return;
+    }
     const p={realms:{rescue:s},location:point(index(hero))};
     const result=trap(p,f,k,id,random,ctx,u);
     if(result.to)Object.assign(u,point(index(result.to)));
@@ -414,7 +488,7 @@ window.RescueFloor=(()=>{
   }
   function flush(ctx){
     const {s,f,hero}=ctx;
-    for(const k of ctx.summons||[])spawn({realms:{rescue:s},location:hero},f,k,3,"summon");
+    for(const {k,count,direction} of ctx.summons||[])spawn({realms:{rescue:s},location:hero},f,k,count,"summon",undefined,{direction});
     reinforce(s,f,hero,ctx);
     // Battles retain the live actor list between inputs.
     if(ctx.primary)for(const v of s.run.board.foes){
@@ -448,10 +522,11 @@ window.RescueFloor=(()=>{
       return event({message:collect(s,f,k)?"Picked up "+(id?I.label(id):"25 Poké")+"!":"Your bag is full."});
     }
     const id=f.traps[k];
-    if(!id)return;
-    const name=F.leader(s),seen=r.revealed?.includes(k)||C.gear(s)===26;
+    if(!id||r.placedTraps?.[k]>0)return;
+    const name=F.leader(s),seen=r.revealed?.includes(k)||C.gear(s)===26||r.fx.eyedrops;
     reveal(r,k);
-    if(id!==18&&(!seen&&RescueIQ.has(s,name,19)||seen&&RescueIQ.has(s,name,14)&&RescueRng.int(r,100)<80))
+    const roll=id===18?100:RescueRng.int(r,100);
+    if(id!==18&&(C.gear(s)===28||!seen&&(roll<15||RescueIQ.has(s,name,19))))
       return event({message:"Avoided "+RescueFollowups.traps[id][0]+"!"});
     return event(trap(p,f,k,id));
   }

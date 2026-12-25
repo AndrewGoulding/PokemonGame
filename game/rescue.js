@@ -271,7 +271,7 @@ window.Rescue = (() => {
     }
     return pool.at(-1);
   }
-  function generate(seed,depth,zone=0,run={modern:true,mapparam:2,sharedRng:true,enemyRng:true,romLayout:RescueLayout.available},generator={}){
+  function generate(seed,depth,zone=0,run={modern:true,mazeLayout:true,mapparam:2,sharedRng:true,enemyRng:true,romLayout:RescueLayout.available},generator={}){
     const [theme,pool,bosses=[],guest]=zones[zone].floors[depth-1];
     const enemies=zone===27&&!run.musicBox?pools[pool]?.filter(([id])=>species[id][0]!=="Mew"):pools[pool];
     const scripted=run.revisit&&[2,3,29,42].includes(zone);
@@ -289,7 +289,7 @@ window.Rescue = (() => {
     }
     const pick=a=>a[rand(a.length)];
     const tiles=Array(width*height).fill(0), cells=[], rooms=[];
-    const params=[1,2].includes(run.mapparam)&&RescueFloor.params(zone,depth);
+    const params=[1,2].includes(run.mapparam)&&(zone<75||run.mazeLayout)&&RescueFloor.params(zone,depth);
     const procedural=params&&zone!==21&&!params.fixed_room_id&&!guards.length;
     if(params&&shared&&run.romLayout&&RescueLayout.available){
       const result=RescueLayout.floor(generator,params,zone,depth,enemies,{theme,guards,target},run.enemyRng);
@@ -456,7 +456,7 @@ window.Rescue = (() => {
     const d=rules(s.run.zone);
     if(s.run.windActions!=null)s.run.windActions++;
     s.run.turns++;
-    if(!battle)RescueCombat.turn(s);
+    if(!battle){RescueCombat.turn(s);RescueEffects.advance(s.run);}
     return !!d&&(s.run.windActions??s.run.turns)>=d.turns;
   }
   function load(raw={squareVersion:1}){
@@ -466,6 +466,7 @@ window.Rescue = (() => {
     const partners=RescueQuiz.partners(RescueQuiz.hero(s));
     s.partner=partners.includes(raw?.partner)?raw.partner:partners[0];
     for(const key of ["money","bank",...supplies,"marketDay","rescues","training","link"])s[key]=count(raw?.[key]);
+    if(Array.isArray(raw?.usedMachines))s.usedMachines=raw.usedMachines.filter(id=>RescueItems.machines.includes(id)).slice(0,s.usedTMs);
     s.cleared=Array.isArray(raw?.cleared)?[...new Set(raw.cleared.filter(id=>entrances.includes(id)))]:[];
     RescueStory.load(s,raw);
     RescueItems.restoreMarket(s,raw);
@@ -481,6 +482,7 @@ window.Rescue = (() => {
     RescueBag.restore(s,raw);
     if(s.run){
       if(r.enemyRng===true)s.run.enemyRng=true;
+      if(r.mazeLayout===true)s.run.mazeLayout=true;
       if(r.romLayout===true)s.run.romLayout=true;
       if(r.sharedRng===true)s.run.sharedRng=true;
       if(Number.isInteger(r.floorOffset)&&r.floorOffset>0&&r.floorOffset<1000)s.run.floorOffset=r.floorOffset;
@@ -507,6 +509,7 @@ window.Rescue = (() => {
   }
   function updateTerrain(s){
     const skills=s?RescueIQ.active(s,RescueFriends.leader(s)):[];
+    if(s&&(s.run?.fx?.mobile||RescueCombat.gear(s)===9))skills.push(13);
     const wet=floor.treasure&&s&&RescueBattle.profiles[RescueFriends.speciesName(RescueFriends.leader(s))]?.types.some(t=>t==="Water"||t==="Flying");
     dungeon.collision=floor.tiles.map((t,k)=>+(t===0?!(skills.includes(13)&&interior(k)):
       t>=3&&!(wet&&t===3)&&!skills.includes(12)&&!skills.includes(13)));
@@ -525,6 +528,8 @@ window.Rescue = (() => {
     for(const k of run.dug||[])if(interior(k)&&!floor.tiles[k])floor.tiles[k]=2;
     RescueEvolution.restoreRoom(floor,run);
     RescueFloor.install(floor,run);
+    RescueEffects.terrain(floor,run);
+    RescueEffects.enter(run,floor);
     RescueAI.install(run,floor);
     if(s&&run.completed)RescueMissions.placeClient(s,floor);
     dungeon.title=zones[run.zone].name+" "+label(run);
@@ -535,6 +540,7 @@ window.Rescue = (() => {
     if(rules(zone)?.items&&itemCount(s)>rules(zone).items)return;
     if(s.run)endRun(s);
     s.run={zone,modern:true,sharedRng:true,...(RescueLayout.available?{romLayout:true,enemyRng:true}:{}),mapparam:2,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,taken:[]};
+    if(zone>=75)s.run.mazeLayout=true;
     delete s.movePP;
     RescueBag.slots(s);
     restrictions(s);
@@ -569,7 +575,7 @@ window.Rescue = (() => {
     delete r.clientTile;
     delete r.aim;delete r.windActions;
     r.taken=[];r.turns=0;delete r.board;delete r.phase;delete r.dug;
-    delete r.weather;delete r.vision;delete r.allyFx;
+    delete r.identify;delete r.drained;delete r.filled;delete r.placedTraps;delete r.clearedTraps;delete r.weather;delete r.vision;delete r.allyFx;
     r.fx=r.fx.status?{status:r.fx.status,...(r.fx.sleep?{sleep:r.fx.sleep}:{})}:{};
     RescueCombat.climate(RescueProgress.stats(RescueFriends.leader(s),1),r);
     if(r.zone===27)r.musicBox=s.story.includes("Music Box")&&!r.recruitedLegends?.includes("Mew");
@@ -643,6 +649,7 @@ window.Rescue = (() => {
     let report;
     if(origin&&(held||!enemy&&k!==floor.goal)){
       report=RescueAI.walk(s,floor,held?origin:p.location,origin);
+      if(report.to&&r.hp)return {type:"rescue",kind:"held",offset:{...report.to,report}};
       if(report.timeout)return {type:"rescue",kind:"timeout"};
     }else if(!origin||!enemy){
       if(spendTurn(s))return {type:"rescue",kind:"timeout"};
@@ -659,6 +666,7 @@ window.Rescue = (() => {
     if(k===floor.treasure?.k&&!floor.treasure.locked&&!enemy)return {type:"rescue",kind:"treasure",offset:{report}};
     if(k===floor.client&&!enemy)return {type:"rescue",kind:"mission",offset:{...offset,report}};
     if(k===floor.goal){
+      if(floor.guardSpawns?.some(id=>!r.taken.includes(id)))return {type:"rescue",kind:"bossParty"};
       if(p.realms.rescue.run.zone===21&&Object.values(floor.objects).some(n=>n.startsWith("Deoxys ")))
         return {type:"rescue",kind:"illusion"};
       return {type:"rescue",kind:"goal",offset};
@@ -679,6 +687,7 @@ window.Rescue = (() => {
       return {type:"rescue",kind:"bagFull",offset};
     const level=floor.levels[k],state=enemy&&(r.board?.foes.find(v=>v.k===k)??(floor.initial?.[k]&&{id:k,...floor.initial[k]}));
     if(enemy&&offset&&!state)offset.state={id:k};
+    if(enemy&&offset&&floor.guardSpawns?.includes(state?.id??k))offset.boss=true;
     if(state){
       if(r.board)r.board.foes=r.board.foes.filter(v=>v!==state);
       if(offset)offset.state=state;

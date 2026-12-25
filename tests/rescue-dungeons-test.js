@@ -34,6 +34,24 @@ for(const pool of Object.values(pools)){
     sum+=row[2];
   }
 }
+// SECONDARY_STRUCTURE_ISLAND places a warp trap on the northwest
+// square of a 2x2 island. Wild spawns there need not have a dry path.
+function islandSpawn(f,k){
+  if(f.layout!=="b24e"||!f.spawns.includes(k))return false;
+  return [0,1,56,57].some(offset=>{
+    const nw=k-offset;
+    if(f.traps[nw]!==7)return false;
+    for(let y=-1;y<=2;y++)for(let x=-1;x<=2;x++){
+      const tile=f.tiles[nw+x+56*y];
+      if(x>=0&&x<=1&&y>=0&&y<=1?tile!==1:![3,4,5].includes(tile))return false;
+    }
+    return true;
+  });
+}
+const island=Rescue.generate(92,1,28);
+assert.equal(island.objects[1364],"Pidgeot");
+assert(islandSpawn(island,1364));
+assert(!islandSpawn(island,island.goal));
 const visited=new Set(),s=Rescue.load();
 for(const id of entrances){
   Rescue.begin(s,id);
@@ -48,8 +66,9 @@ for(const id of entrances){
     for(const k of seen)for(const n of [k+1,k-1,k+56,k-56])if([1,2].includes(f.tiles[n]))seen.add(n);
     assert(seen.has(f.goal),key);
     for(const [k,kind] of Object.entries(f.objects)){
-      assert(seen.has(+k),key);
+      assert(seen.has(+k)||islandSpawn(f,+k),key+" "+k+" "+kind);
       if(kind==="Money"||kind==="Berry")continue;
+      if(f.guardSpawns?.includes(+k)){assert.deepEqual(f.guards[f.guardSpawns.indexOf(+k)],[kind,f.levels[k]]);continue;}
       assert(pools[table]?.some(([i,l])=>species[i][0]===kind&&f.levels[k]===l),key+" "+kind);
     }
     assert.deepEqual(Rescue.load(s).run,s.run);
@@ -99,6 +118,7 @@ require("../ui/rescue");
   const rescue=loaded.realms.rescue;
   rescue.berries=15;
   rescue.training=2;
+  rescue.levels[rescue.partner]=80; // Group encounters can now target the partner.
   const [,bossLevel]=Rescue.floor.guards[0];
   const bossExp=RescueProgress.reward("Mewtwo",bossLevel,"single_move");
   assert(bossExp>0);
@@ -113,8 +133,12 @@ require("../ui/rescue");
     Rescue.begin(rescue,zone);
     rescue.run.depth=depth;
     loaded.location=Rescue.install(rescue.run);
+    if(Rescue.floor.guardSpawns){
+      assert.deepEqual(Rescue.floor.guardSpawns.map(k=>Rescue.floor.objects[k]),foes);
+      await require("./rescue-party-helper")(loaded,actions);
+    }
     await RescueScreen.event(loaded,"goal",actions);
-    for(const foe of foes)assert(prompts.some(q=>q.startsWith(foe)));
+    assert(prompts.some(q=>q.startsWith(foes[0])));
     if(zone===27)assert.equal(rescue.run.depth,depth+1);
     else assert(rescue.cleared.includes(zone));
   }

@@ -134,7 +134,7 @@ window.RescueLayout=(()=>{
     // Locked fixed rooms keep an x-major 8×8 copy of the open room.
     // The action byte survives even when the tile has become a wall.
     const chamber=[];
-    if([51,57,58,59].includes(fixed)){
+    if(fixed>=50&&fixed<=66){
       const x=read(D+0xe250),y=read(D+0xe254);
       for(let i=1;i<read(D+0xe258)-x-1;i++)for(let j=1;j<read(D+0xe25c)-y-1;j++){
         const slot=i*8+j;
@@ -202,6 +202,20 @@ window.RescueLayout=(()=>{
       if(shop&&id&&RescueCombat.items[id]?.price)f.shop.goods[k]=id;
       else f.loot[k]=id;
     });
+    // Group encounters have one entity tile per foe. Keep spawn identity
+    // separate from species, since a party can include several copies.
+    if(info.guards.length>1&&raw.entities.length===info.guards.length){
+      const exit=[-56,56,-1,1,-57,-55,55,57].map(d=>goal+d)
+        .find(k=>tiles[k]===1&&!raw.entities.includes(k)&&k!==start&&!f.objects[k]);
+      if(exit!=null){
+        f.goal=exit;
+        f.guardSpawns=raw.entities.slice();
+        raw.entities.forEach((k,i)=>{
+          [f.objects[k],f.levels[k]]=info.guards[i];
+          f.spawns.push(k);
+        });
+      }
+    }
     RescueEvolution.place(f,raw);
     return f;
   }

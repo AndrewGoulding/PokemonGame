@@ -21,7 +21,7 @@ window.RescueAI=(()=>{
   const typeOf=u=>movement.get(F.speciesName(u.name))??0;
   function passes(u,t){
     if(!t||t==="magma"&&u.skills?.includes(20))return false;
-    if(u.skills?.includes(13)||u.skills?.includes(12)&&t!=="wall")return true;
+    if(u.fx?.mobile||u.gear===9||u.skills?.includes(13)||u.skills?.includes(12)&&t!=="wall")return true;
     return D.terrain[typeOf(u)].includes(t);
   }
   const occupied=(list,p)=>list.find(v=>v.hp>0&&distance(v,p)===0);
@@ -41,7 +41,7 @@ window.RescueAI=(()=>{
     for(let slot=phase;slot>=1;slot--){
       const bit=1<<((turn%6)*4+4-slot);
       for(const actor of actors){
-        const stage=Math.max(0,Math.min(4,1+Number(!!actor.guard)+(actor.fx.speed||0)));
+        const stage=Math.max(0,Math.min(4,1+Number(!!actor.guard)+Number(!!actor.snowBoost)+(actor.fx.speed||0)));
         if(phases[stage]&bit)order.push({actor,slot});
       }
     }
@@ -77,7 +77,7 @@ window.RescueAI=(()=>{
   }
   function steps(f,list,u){
     return dirs.map(([dx,dy])=>({x:u.x+dx,y:u.y+dy})).filter(p=>{
-      if(u.skills?.includes(13)&&(p.x<=0||p.y<=0||p.x>=f.width-1||p.y>=f.height-1))return false;
+      if((u.fx?.mobile||u.gear===9||u.skills?.includes(13))&&(p.x<=0||p.y<=0||p.x>=f.width-1||p.y>=f.height-1))return false;
       if(list[0].contact===index(f,p)||!passes(u,terrain(f,p.x,p.y))||occupied(list,p)||list[0].destination===index(f,p))return false;
       const k=index(f,p);
       if(k===f.client||k===f.treasure?.k)return false;
@@ -137,7 +137,7 @@ window.RescueAI=(()=>{
     const roll=n=>random.int?random.int(n):Math.floor(random()*n);
     if(u.fx.status==="Confused"&&roll(100)<70)return;
     const facing=u.facing??0,dir=t=>RescueGuard.direction(u,t);
-    const live=list.filter(t=>t.hp>0);
+    const live=list.filter(t=>t.hp>0&&(!t.fx.invisible||t.side===u.side));
     const adjacent=live.filter(t=>t!==u&&distance(u,t)===1).sort((a,b)=>dir(a)-dir(b));
     const slots=Object.entries(u.pp).map(([key,pp])=>[key.split("#")[0],pp,key])
       .filter(([name])=>!u.disabled?.includes(name)).slice(0,4);
@@ -223,7 +223,7 @@ window.RescueAI=(()=>{
     const fear=u.fx.status==="Terrified";
     if(u.fx.bound||u.fx.wrapped||u.fx.paused||u.fx.truant||(!fear&&u.fx.status!=="Confused"&&C.blocked(u,random)))return wait;
     const others=list.filter(v=>v!==u&&v.hp>0).sort((a,b)=>distance(u,a)-distance(u,b));
-    const visible=others.filter(v=>u.side?RescueGuard.sees(f,u,v):sees(f,u,v));
+    const visible=others.filter(v=>!v.fx.invisible&&(u.side?RescueGuard.sees(f,u,v):sees(f,u,v)));
     const foes=visible.filter(v=>v.side!==u.side);
     // Stable sorting preserves nearest-first order for tied priorities.
     if(u.skills.includes(9)){
@@ -329,7 +329,10 @@ window.RescueAI=(()=>{
   function install(r,f){
     if(!r.board)return;
     const extra=r.board.foes.filter(v=>v.id<0);
-    const origins=f.spawns.filter(k=>f.levels[k]).map(k=>[k,f.objects[k],f.levels[k]]);
+    const origins=f.spawns.filter(k=>f.levels[k]).map(k=>{
+      const form=r.board.foes.find(v=>v.id===k)?.fx?.transfer;
+      return [k,Object.hasOwn(RescueGrowth,form)?form:f.objects[k],f.levels[k]];
+    });
     const used=new Set(),restored=[];
     for(const [id,name,lv] of origins){
       const saved=r.board.foes.find(v=>v.id===id)??f.initial?.[id];
@@ -453,6 +456,7 @@ window.RescueAI=(()=>{
     if(delta>0){
       const damage=Math.max(1,delta-s.training);
       const result=Rescue.takeDamage(s,n,damage);
+      if(!result&&u.gear===16)RescueProgress.gain(s,n,damage,report.prompts);
       if(result==="revived"&&!u.leader)u.fx=(r.allyFx??={})[n]={};
       if(result==="lost"||result==="fallen"||result==="revived"||!report.result)
         Object.assign(report,{damage,result,target:n});
@@ -462,21 +466,39 @@ window.RescueAI=(()=>{
     else (r.allyHP??={})[n]=u.hp;
   }
   function execute(ctx,u,v,name,kind,random){
+    const called=RescueEffects.called(ctx,u,v,name,random);
+    if(called===undefined||!moves.has(called||"attack"))return;
+    if(name!==called)ctx.report.notes.push(name+" → "+(called||"Attack"));
+    name=called;
     resolve(ctx,u,v,name,kind,random,false);
     if(name&&u.hp&&v.hp&&!C.charging(name)&&C.repeats(u,v,ctx.s.run))
       resolve(ctx,u,v,name,kind,random,true);
   }
   function resolve(ctx,u,v,name,kind,random,repeat){
     const {s,f,list,report,primary,exp}=ctx,r=s.run,m=moves.get(name||"attack");
+    if(name==="Magnitude")ctx.magnitude=random.int?random.int(7):Math.floor(random()*7);
+    if(u.fx.cower&&v&&v!==u)v=occupied(list,{x:2*u.x-v.x,y:2*u.y-v.y});
     const victims=targets(f,list,u,v,m);
     if(!victims.length){report.notes.push("Out of range");return;}
     let pressure=false;
-    for(const target of victims){
+    for(let target of victims){
       if(!u.hp)break;
+      if(target.gear===44&&!(m.target&0xf0)&&!f.guards?.length&&r.belly>=2&&!target.fx.charging&&
+          !["Sleep","Frozen","Petrified","Paralyzed"].includes(target.fx.status)){
+        const facing=target.leader?r.aim??target.facing??0:target.facing??0;
+        for(let i=1;i<=8;i++){
+          const [x,y]=dirs[(facing+i)&7];
+          const next=occupied(list,{x:target.x+x,y:target.y+y});
+          if(!next)continue;
+          if(target.leader)r.belly-=2;
+          report.notes.push("Pass Scarf redirected the attack!");
+          target=next;break;
+        }
+      }
       const before=target.hp,own=u.hp;
       // Self and allied support effects are applied to each recipient.
       const support=target.side===u.side&&[0x31,0x231,0x61,0x261,0x36].includes(m.target);
-      const result=support?C.hit(target,u,name,r,random):C.hit(u,target,name,r,random);
+      const result=support?C.hit(target,u,name,r,random,undefined,ctx):C.hit(u,target,name,r,random,undefined,ctx);
       if(r.thief&&target.hp<before&&target.abilities.includes("Illuminate"))r.guardTurn=r.turns+1;
       if(!target.side)sync(s,target,before,report);
       if(target!==u&&!u.side)sync(s,u,own,report);
@@ -499,6 +521,15 @@ window.RescueAI=(()=>{
         }
       }
     }
+    if(!ctx.responding)for(const target of victims){
+      if(target.side===u.side||!u.hp)continue;
+      const reply=RescueEffects.sleepTalk(ctx,target,random);
+      if(reply){
+        ctx.responding=true;
+        execute(ctx,target,u,reply,"move",random);
+        delete ctx.responding;
+      }
+    }
     if(!repeat&&name&&pressure){
       if(u.side){
         const slot=u.activeSlot??name;
@@ -511,12 +542,15 @@ window.RescueAI=(()=>{
     const {s,hero,report}=ctx;
     const reward=RescueProgress.encounter(s,target.name,target.level);
     reward.record({kind:target.credit||kind,...result});
-    (report.defeated??=[]).push({name:target.name,level:target.level,pp:target.pp,
+    (report.defeated??=[]).push({name:target.name,level:target.level,pp:target.pp,...(ctx.f.guardSpawns?.includes(target.id)?{boss:true}:{}),
       attacker:u.name,dx:target.x-hero.x,dy:target.y-hero.y});
     report.xp+=reward.finish("party",report.prompts).xp;
   }
   function auto(ctx,u,random){
-    const {s,f,list}=ctx,action=decide(f,list,u,random);
+    const {s,f,list}=ctx;
+    if(u.side&&u.fx.status==="Sleep"&&u.fx.sleep===127&&list.some(v=>v.hp&&!v.side&&v.gear!==24&&
+        (distance(u,v)<=1||v.gear===29&&sameRoom(f,u,v))))C.cure(u.fx);
+    const action=decide(f,list,u,random);
     if(action.kind==="step"){
       if(u.primary)return;
       if(!u.side)RescueGuard.remember(f,u);
@@ -545,6 +579,7 @@ window.RescueAI=(()=>{
   function cycle(ctx,act,random){
     const {s,list,hero,primary,f}=ctx,r=s.run;
     const report=ctx.report={notes:[],xp:0,prompts:[]};
+    RescueEffects.refresh(r,list);
     let acted=false;
     while(!acted&&r.hp){
       for(const {actor,slot} of schedule(list,r.turns,r.phase)){
@@ -582,6 +617,8 @@ window.RescueAI=(()=>{
         }
         delete u.swapped;
       }
+      RescueEffects.advance(r);
+      RescueEffects.refresh(r,list);
       r.turns++;
 
       if(primary&&!primary.hp)break;
@@ -594,25 +631,42 @@ window.RescueAI=(()=>{
   }
   // Run one command through the same speed phases as walking. Pick targets
   // at the leader's actual input slot, after any faster actors have moved.
+  // B24E 080F4D64, Curve Band direction preferences on wall contact.
+  const curves=[[2,6,4,0],[2,0,4,6],[4,0,6,2],[4,2,6,0],[6,2,0,4],[6,4,2,0],[0,4,2,6],[0,6,2,4]];
   function action(s,f,p,[dx,dy],command,move,random=RescueRng.stream(s.run)){
     const ctx=scene(s,f,p),{hero,list}=ctx;
+    hero.facing=RescueActions.aim(s,p);
     return cycle(ctx,()=>{
       if(command==="item"||C.blocked(hero,random)||command==="wait")return;
       if(command==="throw"){
-        const arc=move===7||move===8;
-        for(let i=1;i<=(move===72?1:10);i++){
-          const at={x:hero.x+dx*i,y:hero.y+dy*i};
-          if(!arc&&terrain(f,at.x,at.y)==="wall")break;
+        const arc=move===7||move===8,pierce=move!==72&&(hero.fx.toss===223||hero.gear===15);
+        const range=move===72?1:pierce||hero.fx.toss===222?56:10;
+        let thrown=false,x=hero.x,y=hero.y;
+        if(hero.gear===41&&move!==72)[dx,dy]=dirs[random.int?random.int(8):Math.floor(random()*8)];
+        for(let i=1;i<=range;i++){
+          if(hero.gear===39&&!arc&&!pierce&&move!==72&&terrain(f,x+dx,y+dy)==="wall"){
+            const direction=dirs.findIndex(([a,b])=>dx===a&&dy===b);
+            const turn=curves[direction]?.find(d=>terrain(f,x+dirs[d][0],y+dirs[d][1])!=="wall");
+            if(turn!=null)[dx,dy]=dirs[turn];
+          }
+          x+=dx;y+=dy;
+          const at={x,y};
+          if(!terrain(f,at.x,at.y)||!arc&&!pierce&&terrain(f,at.x,at.y)==="wall")break;
           const unit=occupied(list,at);
           if(!unit)continue;
-          if(!unit.side){if(arc)continue;break;}
+          if(move!==72&&unit.gear===38&&!pierce){
+            dx=-dx;dy=-dy;continue;
+          }
+          if(!unit.side&&unit!==hero){if(arc||pierce)continue;break;}
           const before=unit.hp;
-          if(!C.throwItem(s,move,unit,dx*i,dy*i))break;
+          if(!C.throwItem(s,move,unit,dx*i,dy*i,false,thrown,range,random))break;
+          thrown=true;
           ctx.report.notes.push(unit.name+" -"+(before-unit.hp));
-          if(!unit.hp)defeat(ctx,hero,unit,"attack",{damage:before});
-          return;
+          if(unit.leader)sync(s,unit,before,ctx.report);
+          else if(!unit.hp)defeat(ctx,hero,unit,"attack",{damage:before});
+          if(!pierce)return;
         }
-        ctx.report.notes.push("No clear shot.");
+        if(!thrown)ctx.report.notes.push("No clear shot.");
         return;
       }
       const release=hero.fx.charging;
@@ -629,7 +683,7 @@ window.RescueAI=(()=>{
             if(!terrain(f,at.x,at.y)||terrain(f,at.x,at.y)==="wall")break;
             const unit=occupied(list,at);
             if(!unit)continue;
-            if(unit.side&&geometry(f,list,hero,unit,m))target=unit;
+            if((unit.side||name==="Substitute")&&geometry(f,list,hero,unit,m))target=unit;
             break;
           }
         }

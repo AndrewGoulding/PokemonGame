@@ -53,10 +53,24 @@ async function jobs(count,area){
 async function clear(id){
   open(id);
   // The gate walkthrough skips all random encounters and their EXP.
-  s.levels.Chikorita=id<=4?20:id<=17&&!s.cleared.includes(17)?50:90;
+  if(id===3||id===42)s.levels.Charmander=50;
+  s.levels.Chikorita=id===3?50:id<=4?20:id<=17&&!s.cleared.includes(17)?50:90;
   s.moves.Chikorita=["Tackle","Razor Leaf"];
   p.location=Rescue.begin(s,id);
-  while(s.run)await act("goal");
+  while(s.run){
+    const f=Rescue.floor;
+    if(f.guardSpawns)await require("./rescue-party-helper")(p,{
+      say:async()=>{},confirm:async()=>true,warp:async to=>{p.location=to;},choose:async q=>q.includes("wants to learn")?-1:0
+    });
+    if(["Fly","Waterfall","Surf"].includes(f.treasure?.item)){
+      if(f.treasure.locked){
+        RescueItems.receive(s,123);
+        assert(RescueEvolution.unlock(s,f));
+      }
+      assert.match(RescueEvolution.collect(s,f),/Found/);
+    }
+    await act("goal");
+  }
   assert(s.cleared.includes(id),Rescue.zones[id].name);
   assert.equal(p.location.map,Rescue.home(s).map);
 }

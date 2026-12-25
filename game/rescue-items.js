@@ -127,6 +127,7 @@ window.RescueItems=(()=>{
   }
   function useOrb(p,id){
     const s=p.realms.rescue,r=s.run,f=Rescue.floor;
+    if(additional.includes(id)&&C.items[id].category===9)return RescueEffects.use(p,id);
     if(!r||!s[key(id)]||!C.orbIDs.includes(id)||Rescue.floorRules(r)?.orbs===false)return false;
     if(id===213){
       if(r.openRoom)return false;
@@ -134,7 +135,7 @@ window.RescueItems=(()=>{
     }
     if(![187,189,190,192,193,196,197,198].includes(id))return C.orb(s,id);
     if(id===193){
-      if(!r.sticky?.length)return false;
+      if(!r.sticky?.length&&!r.stickyHeld?.length)return false;
       RescueBag.clean(s);
     }else if(id===192){
       let count=trawl(s,f);

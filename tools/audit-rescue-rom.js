@@ -49,8 +49,10 @@ RescueLoot.forEach(({categories, choices}, i) => {
 assert.equal(RescueSpawns.tables.length, 839);
 RescueSpawns.tables.forEach((table, i) => {
   const rows = [];
-  for (let pos = addr(wild + 4*i); word(pos) & 511; pos += 8)
+  for (let pos = addr(wild + 4*i); word(pos) & 511; pos += 8) {
+    assert.equal(word(pos+2),word(pos+4),"Monster House thresholds " + i);
     rows.push([word(pos) & 511, word(pos) >>> 9, word(pos+2)]);
+  }
   assert.deepEqual(table, rows, "wild table " + i);
 });
 let compared = 0;
@@ -72,6 +74,7 @@ const moveBytes = {weight:13, first:14, accuracy:15, aiChance:16, strikes:17, cr
 assert.equal(RescueCombatData.moves.length, 413);
 RescueCombatData.moves.forEach((move, i) => {
   const pos = 0x3679a0 + 36*i;
+  assert.equal(RescueEffects.caps[i],rom[pos+18],"Ginseng limit " + i);
   assert.deepEqual([move.power, move.type, move.target, move.aiTarget, RescueLearnsets.moves[i][1]],
     [word(pos+4), types[rom[pos+6]], word(pos+8), word(pos+10), rom[pos+12]], "move " + i);
   for (const [field, offset] of Object.entries(moveBytes))

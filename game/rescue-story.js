@@ -195,7 +195,7 @@ window.RescueStory=(()=>{
       "Marill made it home safely!":"Received the Friend Area "+reward+"!",objective(s)];
   }
   function floorEvent(s,{zone,depth}){
-    const item=({36:{15:"Waterfall",20:"Surf"},33:{30:"Fly"},27:{15:"Rock Part",25:"Ice Part",35:"Steel Part"}})[zone]?.[depth];
+    const item=({27:{15:"Rock Part",25:"Ice Part",35:"Steel Part"}})[zone]?.[depth];
     if(zone===27&&item){
       const guard=Object.keys(RescueRules.bosses).find(n=>RescueRules.bosses[n].zone===zone&&RescueRules.bosses[n].from===depth);
       if(s.run?.pending?.includes(guard))return;

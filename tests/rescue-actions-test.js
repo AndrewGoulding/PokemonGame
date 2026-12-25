@@ -112,15 +112,16 @@ function arena(distance){
   assert.equal(A.act(s,p,"attack").talk,"Squirtle");
   assert.equal(r.turns,0);
 }
-// Neutral Tackle, no armor, no surviving target or other actor to draw
-// afterward. Compare every input's RNG endpoint with the native hit fixtures.
+// Neutral Tackle kills the only foe. Check the native hit endpoint before
+// the leader's unconditional end-of-turn ability roll, then the final state.
 for(const [seed,end] of [[1,1134826466],[43,487378260],[98765,1722166686],[123456789,2759103110]]){
   const {s,r,p}=arena(1);
   s.moves.Pikachu=["Tackle"];r.rng=seed;r.trace=[];
   const report=A.act(s,p,"move","Tackle");
   assert.equal(report.defeated?.length,1);
-  assert.deepEqual(r.trace.map(([cap])=>cap),[100,100,100,16384,100]);
-  assert.equal(r.rng,end,"Tackle RNG diverged at seed "+seed);
+  assert.deepEqual(r.trace.map(([cap])=>cap),[100,100,100,16384,100,100]);
+  assert.equal(r.trace[5][1],end,"Tackle RNG diverged at seed "+seed);
+  assert.equal(r.rng,(Math.imul(end,0x5d588b65)+1)>>>0);
 }
 (async()=>{
   global.Image=class {};

@@ -18,7 +18,7 @@ window.RescueScreen=(()=>{
   const portraits=new Image();
   portraits.src="assets/world/rescue/portraits.png";
   function hero(g,s,x,y,dir,moving){
-    actor(g,RescueFriends.leader(s),x,y,dir,moving);
+    actor(g,s.run?.fx?.form||RescueFriends.leader(s),x,y,dir,moving);
     if(s.run&&!moving){
       const d=RescueActions.aim(s,{facing:dir});
       g.save();g.translate(x+8,y+8);g.rotate(-d*Math.PI/4);
@@ -313,7 +313,7 @@ window.RescueScreen=(()=>{
     }
     for(const [tile,id] of Object.entries(f.traps||{})){
       const k=+tile;
-      if(id!==18&&!run.revealed?.includes(k)&&C.gear(p.realms.rescue)!==26)continue;
+      if(id!==18&&!run.fx.eyedrops&&!run.revealed?.includes(k)&&C.gear(p.realms.rescue)!==26)continue;
       const a=x+k%56*16,b=y+Math.floor(k/56)*16;
       g.fillStyle="#392842";g.fillRect(a+2,b+4,12,10);
       g.fillStyle=id===18?"#54ffd2":"#ff744c";g.fillRect(a+3,b+5,10,8);
@@ -334,11 +334,15 @@ window.RescueScreen=(()=>{
         g.fillStyle=berry?"#4957ce":"#ffbc27";g.fillRect(a+4,b+6,8,6);g.fillRect(a+6,b+4,4,10);
         g.fillStyle="#ffffb8";g.fillRect(a+6,b+6,2,3);
         if(berry){g.fillStyle="#287343";g.fillRect(a+8,b+2,5,3);}
-      }else actor(g,kind,a,b);
+      }else{
+        const fx=run.board?.foes.find(v=>v.k===+k)?.fx;
+        actor(g,fx?.form||kind,a,b);
+        if(run.identify&&fx?.held){g.fillStyle="#ffe18b";g.fillRect(a+11,b,4,4);}
+      }
     }
     for(const {k,name} of run.board?.allies||[]){
       const left=x+k%56*16,top=y+Math.floor(k/56)*16;
-      actor(g,RescueFriends.speciesName(name),left,top);
+      actor(g,run.allyFx?.[name]?.form||RescueFriends.speciesName(name),left,top);
       g.fillStyle="#ffdf67";g.fillRect(left+4,top+15,8,1);
     }
     if(f.treasure){
@@ -354,7 +358,7 @@ window.RescueScreen=(()=>{
       g.fillStyle="#ffdc44";g.fillRect(cx+7,cy-13,3,6);g.fillRect(cx+7,cy-5,3,2);
     }
     const a=x+f.goal%56*16,b=y+Math.floor(f.goal/56)*16;
-    if(f.target)actor(g,f.target,a,b);
+    if(f.target&&!f.guardSpawns)actor(g,f.target,a,b);
     else {
       g.fillStyle="#362941";g.fillRect(a,b,16,16);
       g.fillStyle="#fff2c2";
@@ -367,9 +371,11 @@ window.RescueScreen=(()=>{
     const s=p.realms.rescue,r=s.run,f=Rescue.floor;
     if(!r||!f)return;
     g.save();
+    if(r.fx.blind){g.fillStyle="#000";g.fillRect(0,0,240,160);}
     g.fillStyle="#141c32dc";g.fillRect(2,2,160,15);g.fillRect(179,2,60,36);
     g.fillStyle="#fff2b3";g.font="bold 9px monospace";g.textBaseline="top";g.textAlign="left";
     g.fillText(Rescue.label(r)+"  HP "+r.hp+"/"+Rescue.leaderStats(s)[0]+"  Belly "+r.belly,6,5);
+    if(r.weather){g.fillStyle="#141c32dc";g.fillRect(2,18,68,13);g.fillStyle="#fff2b3";g.fillText(RescueEffects.label(r),6,20);}
     if(feedback?.run===r&&feedback.until>performance.now()){
       g.fillStyle="#141c32ed";g.fillRect(2,143,236,15);
       g.fillStyle="#fff2b3";g.fillText(feedback.text,6,146,228);
@@ -515,7 +521,9 @@ window.RescueScreen=(()=>{
         const held=members.filter(n=>B.held(s,n));
         if(!held.length)return say("Nobody is holding an item.");
         const n=await pick("Take from whom?",held,n=>n+" • "+I.label(B.held(s,n)));
+        if(n&&r?.stickyHeld?.includes(n))return say("That held item is sticky. Use a Cleanse Orb first.");
         if(n&&!B.take(s,n))return say("Your bag is full.");
+        if(n&&r)Rescue.updateTerrain(s);
         return;
       }
       const rows=B.slots(s);
@@ -527,6 +535,7 @@ window.RescueScreen=(()=>{
       if(action==="Give"){
         const n=await pick("Give to whom?",members,n=>n+(B.held(s,n)?" • "+I.label(B.held(s,n)):""));
         if(n&&!B.give(s,n,id,row))return say("Take any held item first and check for sticky items.");
+        if(n&&r)Rescue.updateTerrain(s);
       }else if(await confirm("Discard "+slotLabel(row)+"?")){
         for(let i=0;i<qty;i++)I.consume(s,id,row);
       }
@@ -545,6 +554,7 @@ window.RescueScreen=(()=>{
     }
     async function floorAction(action,move){
       const report=RescueActions.act(s,p.location,action,move);
+      if(report.to)await warp({...p.location,...report.to});
       if(report.talk){
         const key=report.talk,hp=r.recruitHP?.[key]??r.allyHP?.[key],max=RescueProgress.stats(key,F.level(s,key),s).hp;
         const fraction=(hp??max)/max;
@@ -859,9 +869,8 @@ window.RescueScreen=(()=>{
     async function fight(foe,level,boss=false){
       J.seen(s,foe);
       const before=r.hp,exp=RescueProgress.encounter(s,foe,level);
-      const [maxHP]=Rescue.leaderStats(s);
       const leader=F.leader(s),enemy=M.enemy(Rescue.floor,foe,level);
-      const state=!boss&&offset?.state;
+      const state=offset?.state;
       const enemyPP=M.enemyPP(Rescue.floor,foe,level,state?.pp);
       const opponent=C.unit(foe,level,undefined,C.restore(state?.fx));
       if(state?.hp>0){
@@ -871,6 +880,7 @@ window.RescueScreen=(()=>{
         RescueAI.scene(s,Rescue.floor,p.location,opponent,enemyPP,offset):undefined;
       let indirect=false,last="",attacker=leader;
       while(opponent.hp>0&&r.hp>0){
+        const [maxHP]=Rescue.leaderStats(s);
         const attacks=M.known(s,leader).filter(m=>C.allowed(r.fx,m)&&M.pp(s,leader,m)>0&&!M.links(s,leader).some(g=>g.slice(1).includes(m)));
         const moves=attacks.map(m=>{
           const chain=M.links(s,leader).find(g=>g[0]===m);
@@ -878,7 +888,7 @@ window.RescueScreen=(()=>{
         });
         moves.push(C.allowed(r.fx,null)?"Regular attack":"Wait");
         if(s.berries&&!B.blocked(s,55)&&r.hp<maxHP)moves.push("Oran Berry");
-        const supplies=[...C.foodIDs,...C.projectiles,72].filter(i=>s[C.key(i)]&&!B.blocked(s,i));
+        const supplies=[...C.foodIDs,...C.projectiles,72,...I.additional.filter(i=>[2,3].includes(C.items[i].category))].filter(i=>s[C.key(i)]&&!B.blocked(s,i));
         if(supplies.length)moves.push("Items");
         const release=r.fx.charging;
         const move=release?0:await choose(foe+" Lv."+level+" HP "+opponent.hp+" "+C.statusText(opponent.fx)+"\nHP "+r.hp+"/"+maxHP+" "+(C.statusText(r.fx)||last),0,0,moves);
@@ -896,6 +906,7 @@ window.RescueScreen=(()=>{
           if(C.projectiles.includes(item)||item===72){
             if(!C.throwItem(s,item,opponent,offset?.dx??1,offset?.dy??0))await say("No clear shot.");
           }else if(item>=86&&item<=102)await feed(leader,item);
+          else if(I.additional.includes(item))RescueEffects.use(p,item);
           else C.eat(s,item);
         }
         const skip=item||C.blocked({fx:r.fx},RescueRng.stream(r))||!release&&moves[move]==="Wait";
@@ -1268,7 +1279,12 @@ window.RescueScreen=(()=>{
         if(I.machines.includes(id))return tools("TM / HM",id);
         if(id===232&&r)return tools("Link Box");
         if(C.stock.includes(id)||I.additional.includes(id)){
-          if(I.additional.includes(id))return say(I.label(id)+" — "+C.items[id].description);
+          if(I.additional.includes(id)){
+            const result=RescueEffects.use(p,id,action);
+            if(!result)return say(I.label(id)+" — "+C.items[id].description);
+            if(result.to)await warp(result.to);
+            return usedItem((C.items[id].category===4?"Equipped ":"Used ")+I.label(id)+"!");
+          }
           if(id===71){
             const to=I.warpSeed(p);
             if(!to)return say("You cannot warp here.");
@@ -1358,13 +1374,11 @@ window.RescueScreen=(()=>{
       }
       case "Money":return say("Picked up 25 Poké!");
       case "Berry":return say("Found an Oran Berry!");
+      case "bossParty":return say("Defeat the opposing team first!");
       case "goal":{
-        if(r.zone===60&&r.depth===30&&!s.hasBow&&B.fits(s,46)){
-          I.receive(s,46);
-          await say("Found a Friend Bow! Equip it from the Rescue Bag.");
-        }
         const {guards,target}=Rescue.floor;
-        for(const [foe,lv] of guards)if(!await fight(foe,lv,true))return;
+        if(Rescue.floor.guardSpawns?.some(id=>!r.taken.includes(id)))return say("Defeat the opposing team first!");
+        if(!Rescue.floor.guardSpawns)for(const [foe,lv] of guards)if(!await fight(foe,lv,true))return;
         if(target&&!guards.length)await say(target==="Caterpie"?"Caterpie: Mommy...!":"You found "+target+"!");
         if(r.job&&r.depth===2){
           const lines=story.finishJob(s,r.job);
@@ -1388,7 +1402,7 @@ window.RescueScreen=(()=>{
         await warp(Rescue.home(s));
         return rewards([...lines,Rescue.zones[id].name+" cleared!"+(r.completed?"":"\nYou received 100 Poké."),...(r.receipt||[])]);
       }
-      default:if(Rescue.stats[name])return fight(name,level);
+      default:if(Rescue.stats[name])return fight(name,level,!!offset?.boss);
     }
   }
   return {owns,track,draw,camera,drawArea,hero,quiz,hud,event,drawCave,get inCave(){return inCave;}};

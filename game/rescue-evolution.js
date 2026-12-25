@@ -104,14 +104,16 @@ window.RescueEvolution=(()=>{
   }
   // Tile actions 16 and higher refer to fixed room entity records.
   function place(f,raw){
-    const contents={72:"Dive",74:47,79:48,80:49};
+    const contents={70:"Fly",72:"Dive",73:"Waterfall",74:47,76:46,77:175,78:209,79:48,80:49,
+      82:"Cut",84:"Flash",85:"Rock Smash"};
     const door=raw.chamber.find(v=>v.action===12)?.k;
     const prize=raw.chamber.find(v=>contents[v.action]);
     if(prize&&door!=null){
       f.treasure={k:prize.k,item:contents[prize.action],door,locked:true,cells:raw.chamber};
     }else{
-      const loot=raw.fixedItems.find(v=>v.id===109||v.id===110);
-      if(loot)f.treasure={k:loot.k,item:loot.id};
+      const open={54:"Wish Stone",109:109,110:110,226:"Surf",227:"Strength"};
+      const loot=raw.fixedItems.find(v=>open[v.id]);
+      if(loot)f.treasure={k:loot.k,item:open[loot.id]};
     }
   }
   function restoreRoom(f,r){
@@ -135,14 +137,14 @@ window.RescueEvolution=(()=>{
   function collect(s,f){
     if(!f.treasure||f.treasure.locked)return;
     const {k,item}=f.treasure;
-    const duplicate=item==="Dive"?s.story.includes(item):I.quantity(s,item)>0||s.storage[item]>0||Object.values(s.held).includes(item);
+    const duplicate=typeof item==="string"?s.story.includes(item):I.quantity(s,item)>0||s.storage[item]>0||Object.values(s.held).includes(item);
     const prize=duplicate?118:item;
-    if(!RescueBag.fits(s,prize))return "Your bag is full.";
-    if(prize==="Dive")RescueStory.give(s,prize);
+    if(typeof prize!=="string"&&!RescueBag.fits(s,prize))return "Your bag is full.";
+    if(typeof prize==="string")RescueStory.give(s,prize);
     else I.receive(s,prize);
     (s.run.spent??=[]).push(k);
     delete f.treasure;
-    return "Found "+(prize==="Dive"?prize:I.label(prize))+"!";
+    return "Found "+(typeof prize==="string"?prize:I.label(prize))+"!";
   }
   return {available,place,restoreRoom,unlock,collect,routes,options,unlocked,solo,check,result,evolve,restore};
 })();

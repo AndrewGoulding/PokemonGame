@@ -34,6 +34,7 @@ window.RescueProgress=(()=>{
       const old=stats(before,Math.min(lv,at)),after=stats(next,Math.min(lv,at));
       for(const k of ["hp","atk","def","spAtk","spDef"])p[k]+=old[k]-after[k];
     }
+    if(bonuses?.hp)p.hp=Math.min(999,p.hp+bonuses.hp);
     if(bonuses)for(const k of ["atk","def","spAtk","spDef"])if(bonuses[k])p[k]=Math.min(255,p[k]+bonuses[k]);
     return p;
   }

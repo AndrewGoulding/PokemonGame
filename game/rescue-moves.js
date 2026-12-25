@@ -125,6 +125,7 @@ window.RescueMoves=(()=>{
       const item=RescueItems.machines.find(i=>RescueCombat.items[i].move===id);
       RescueItems.consume(s,item);
       RescueItems.receive(s,124);
+      (s.usedMachines??=[]).push(item);
     }
     return true;
   }
@@ -145,6 +146,8 @@ window.RescueMoves=(()=>{
     if(Array.isArray(groups))for(const group of groups.slice(0,2)){
       if(Array.isArray(group)&&group.every(m=>list.includes(m)))link(dest,n,group);
     }
+    for(const [m,v] of Object.entries(raw?.ginseng?.[n]||{}))if(info.has(m)&&Number.isInteger(v)&&v>0)
+      ((dest.ginseng??={})[n]??={})[m]=Math.min(99,v);
     RescueIQ.restore(dest,raw,n);
   }
   return {known,wild,preload,enemy,enemyPP,info,links,link,unlink,emptyPP,spendPP,use,pp,learn,forget,advance,relearnable,machines,compatible,owned,teach,hm,stars,toggle,restore};
