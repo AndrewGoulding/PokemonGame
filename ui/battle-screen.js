@@ -3568,7 +3568,8 @@
       raidViews.set(teamIndex, { mon, set, snapshot });
       const trainer = trainerEl(true);
       const img = new Image();
-      img.src = RaidTrainers.sheet(identity || snapshot.trainer);
+      const pose = RaidTrainers.pose(identity || snapshot.trainer);
+      img.src = pose.sheet;
       await img.decode();
       el.sides.p1.sprite.classList.add("hidden");
       el.sides.p1.info.classList.add("hidden");
@@ -3578,7 +3579,7 @@
       trainer.classList.remove("hidden", "leaving");
       await wait(550);
       await Promise.all([message(snapshot.trainer + " sent out\n" + name + "!"),
-        throwOut(trainer), sendOut("p1", THROW_FROM_HAND, set.ball, 210)]);
+        throwOut(trainer), sendOut("p1", pose.origin, set.ball, pose.delay)]);
     }
     await focusRaid(raidPlayer);
   }

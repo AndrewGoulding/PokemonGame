@@ -8,6 +8,19 @@ const T = require("./lib"), assert = require("node:assert/strict");
     storage: {"pokemon-options":JSON.stringify({textSpeed:2, battleScene:0, sound:2})}});
   try {
     await s.boot();
+    await s.eval(async () => {
+      const trainers=["Red","Leaf","Lorelei","Brock","Misty","Lt. Surge","Erika","Koga",
+        "Sabrina","Blaine","Bruno","Agatha","Lance","Blue","Lass","Youngster","Hiker"];
+      const urls=new Set();
+      for(const trainer of trainers){
+        const img=new Image();
+        img.src=RaidTrainers.pose(trainer).sheet;
+        await img.decode();
+        if(img.naturalWidth!==64||img.naturalHeight!==320||urls.has(img.src))
+          throw Error("Invalid throw strip for "+trainer);
+        urls.add(img.src);
+      }
+    });
     await s.eval(() => {
       const run = BattleScreen.run, play = BattleAnim.play;
       window.trace = {sent:[], attacks:[], forms:[], throws:[]};
