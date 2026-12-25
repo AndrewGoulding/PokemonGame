@@ -303,7 +303,7 @@ window.RescueAI=(()=>{
       list.push(foe);
     }
     if(primary&&!list.includes(primary))list.push(primary);
-    if(r.thief)for(const u of list)if(u.side&&u.name==="Kecleon")u.guard=true;
+    if(r.thief)for(const u of list)if(u.side&&u.name===RescueFloor.keeperName)u.guard=true;
     const allies=list.filter(u=>!u.side);
     for(const u of allies){
       const complement=u.abilities.includes("Plus")?"Minus":u.abilities.includes("Minus")?"Plus":null;

@@ -16,6 +16,7 @@ window.RescueFloor=(()=>{
     return pool[rand(pool.length)];
   }
   const D=RescueVerified;
+  const keeperName=RescueLearnsets.species[RescueResearch.shopkeeper][0];
   function params(zone,depth){
     const row=D.floors[zone]?.[depth-1];
     return row&&Object.fromEntries(D.fields.map((field,i)=>[field,row[i]]));
@@ -48,6 +49,13 @@ window.RescueFloor=(()=>{
     if(f.shop?.carpet.includes(k))return D.cues[2];
     if(f.house?.tiles.includes(k))return D.cues[1];
     return D.cues[0];
+  }
+  // A matching header index is only a candidate. Special event IDs are unknown.
+  function musicInfo(f,r,k){
+    const state=cue(f,r,k),floorID=f.params?.music_id??null;
+    const song=state===D.cues[0]?RescueResearch.songs[floorID]:null;
+    const candidate=song?.track_count>0&&!song.is_dummy_or_null?song:null;
+    return {state,floorID,candidate};
   }
   function template(tiles,rooms,kind,rand){
     if(kind==="grid")return;
@@ -209,7 +217,7 @@ window.RescueFloor=(()=>{
     while(space.length&&added<count&&board.foes.length<cap){
       const k=space.shift(),id=Math.min(0,...f.spawns,...r.taken)-1;
       const [species,level]=kind==="guard"?[null,90]:Rescue.pickEnemy(pool,random());
-      const name=species===null?"Kecleon":RescueData.species[species][0];
+      const name=species===null?keeperName:RescueData.species[species][0];
       if(name==="Mew"&&!r.musicBox)continue;
       const fx=kind==="guard"?{speed:1}:{};
       f.spawns.push(id);f.objects[k]=name;f.levels[k]=level;
@@ -385,5 +393,5 @@ window.RescueFloor=(()=>{
       return event({message:"Avoided "+RescueFollowups.traps[id][0]+"!"});
     return event(trap(p,f,k,id));
   }
-  return {actorStep,flush,reinforce,params,rollItem,cue,template,populate,restore,install,collect,trade,price,steal,trap,scan,enter,open,cap};
+  return {keeperName,musicInfo,actorStep,flush,reinforce,params,rollItem,cue,template,populate,restore,install,collect,trade,price,steal,trap,scan,enter,open,cap};
 })();

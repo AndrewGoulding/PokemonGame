@@ -273,7 +273,7 @@ window.RescueScreen=(()=>{
         g.fillStyle="#edaa69";g.fillRect(a+7,b+6,2,4);g.fillRect(a+6,b+7,4,2);
       }
       const k=f.shop.keeper;
-      if(!run.thief)actor(g,"Kecleon",x+k%56*16,y+Math.floor(k/56)*16);
+      if(!run.thief)actor(g,RescueFloor.keeperName,x+k%56*16,y+Math.floor(k/56)*16);
     }
     for(const [tile,id] of Object.entries(f.traps||{})){
       const k=+tile;

@@ -7,6 +7,19 @@ assert.deepEqual(D.pins[6],[299,142]);
 assert.equal(D.pins.length,64);
 const floors=D.floors.flat();
 assert.equal(floors.length,1767);
+assert.equal(RescueResearch.shopkeeper,380);
+assert.equal(E.keeperName,"Kecleon");
+assert.equal(RescueResearch.songs.length,56);
+const unresolved=new Set();
+for(const row of floors){
+  const music_id=row[D.fields.indexOf("music_id")];
+  const info=E.musicInfo({params:{music_id}},{},0);
+  assert.equal(info.floorID,music_id);
+  if(info.candidate)assert.equal(info.candidate.song_index,music_id);
+  else unresolved.add(music_id);
+}
+assert.deepEqual(unresolved,new Set([0,53,73,74]));
+assert.equal(E.musicInfo({}, {},0).candidate,null);
 for(const [field,n] of [["kecleon_shop_chance_pct",561],["monster_house_chance_pct",886]])
   assert.equal(floors.filter(row=>row[D.fields.indexOf(field)]>0).length,n);
 assert.equal(D.traps.length,148);
@@ -91,6 +104,7 @@ const tile=+Object.keys(f.shop.goods)[0];
 assert(E.trade(s,R.floor,tile,"take"));
 E.steal(p,R.floor);
 assert.equal(E.cue(R.floor,r,f.start),"kecleon_shop_thief");
+assert.deepEqual(E.musicInfo(R.floor,r,f.start),{state:"kecleon_shop_thief",floorID:f.params.music_id,candidate:null});
 const count=r.board.foes.length;
 assert.equal(reload(s).run.guardTurn,3);
 r.turns=2;E.reinforce(s,R.floor,p.location);

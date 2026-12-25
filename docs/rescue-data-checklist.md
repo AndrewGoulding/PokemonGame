@@ -1,10 +1,31 @@
-# Red Rescue Team data checklist after the corrected item tables
+# Red Rescue Team data checklist after the ROM research pack
 
 ## Highest priority for the next export
 
 1. **Friend Area selection.** The supplied 480×320 background now has 57 distinct estimated positions. To verify them, please send the original selector coordinates by Friend Area ID, or reference screenshots with identifiable landmarks. The dungeon pins and background are complete.
 2. **Floor generation and shops.** Please send the structure and weather code definitions, fixed-room layouts, density calculations, exceptions, stock sizes, Square tier tables, hostile Kecleon stats, spawn timer and enemy cap. For traps, the remaining gaps include forced movement, ally equipment, status durations and Grimy Trap quantities.
-3. **Optional sound.** The game tracks floor music IDs and special states. Playback needs the audio files and the track IDs for the special states.
+3. **Optional sound.** Please confirm the mapping from floor music IDs to song indices, especially IDs 0, 53, 73 and 74. The event track IDs for the shop, theft, Monster House and boss states are still unknown. Playback also requires audio files.
+
+## ROM research pack
+
+Run `node tools/build-rescue-research.js DIRECTORY` on the extracted research pack. The importer checks the supplied floor counts against all 1,767 records, validates the 56 song header positions and checks species 380 against the learnsets. No audio is included.
+
+### Music metadata
+
+`RescueFloor.musicInfo(floor, run, tile)` returns the cue state, original floor ID and a possible same-index song header for normal floors. There are 49 nonempty headers in the supplied portion of the song table at `0x1e866bc`. Matching indices alone cannot establish which tracks the game plays. Of 33 distinct floor music IDs, 29 have a candidate. The remaining 32 floor records use the following IDs.
+
+| Floor music ID | Records | Finding |
+| --- | ---: | --- |
+| 0 | 8 | Header has zero tracks |
+| 53 | 22 | Marked as a dummy entry |
+| 73 | 1 | Silver Trench 99F, beyond the supplied table |
+| 74 | 1 | Stormy Sea 40F, beyond the supplied table |
+
+### Friend Area and shop references
+
+The Friend Area table at `0x0810aa90` has references at offsets `0x923f0`, `0x92540`, `0x92554`, `0x925b4`, `0x926e0` and `0x92784`. The five UI asset pointers from `0xd4014` through `0xd4024` identify `wmp2font`, `wmp2mcc`, `wmp2cani`, `wmp2pal` and `wmp2fon1`. They confirm a separate selector. The 57 positions remain estimates.
+
+The shopkeeper and guards use species 380. The theft message at `0x080fe478` and dungeon global at `0x0202df98` appear in the supplied theft routine. The flag write at `0x080731b4–0x080731b6` agrees with the saved theft alert. It provides no reinforcement timer or daily stock probabilities.
 
 ## Verified imports
 
