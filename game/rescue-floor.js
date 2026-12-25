@@ -20,14 +20,25 @@ window.RescueFloor=(()=>{
     const row=D.floors[zone]?.[depth-1];
     return row&&Object.fromEntries(D.fields.map((field,i)=>[field,row[i]]));
   }
-  function rollItem(table,rand,shop=false){
+  function rollItem(table,rand){
+    const {categories,choices}=RescueLoot[table];
+    const draw=rows=>{
+      const ticket=rand(10000);
+      return rows.find(([,threshold])=>ticket<threshold)[0];
+    };
+    const id=draw(choices[draw(categories)]);
+    return id===105?0:id;
+  }
+  // The earlier decoder used extra random draws on incomplete entries.
+  // Replay those draws only while resuming a version 1 floor.
+  function legacyItem(table,rand,shop=false){
     const t=D.items[table],roll=rand(10000);
     const category=t?.categories.find(([,w])=>roll<w)?.[0];
     const ticket=rand(10000);
     const id=t?.choices[category]?.find(([,w])=>ticket<w)?.[0];
     if(id===0&&!shop)return 0;
-    if(I.catalog.includes(id)&&(!shop||C.items[id].price))return id;
-    const candidates=I.catalog.filter(i=>C.items[i].category===category&&C.items[i].price);
+    if(I.legacyCatalog.includes(id)&&(!shop||C.items[id].price))return id;
+    const candidates=I.legacyCatalog.filter(i=>C.items[i].category===category&&C.items[i].price);
     if(candidates.length)return candidates[rand(candidates.length)];
     return shop?I.general[rand(I.general.length)]:item(rand);
   }
@@ -70,7 +81,8 @@ window.RescueFloor=(()=>{
       line(5,16,45,16);line(28,5,28,25);
     }
   }
-  function populate(f,rooms,rand){
+  function populate(f,rooms,rand,version){
+    const draw=version===1?legacyItem:rollItem;
     const d=f.params;
     function trapID(){
       if(!d)return 1+rand(20);
@@ -94,23 +106,23 @@ window.RescueFloor=(()=>{
     if(eligible.length>(houseRoll?1:0)&&rand(100)<(d?.kecleon_shop_chance_pct??15)){
       const room=choose(),space=free(room);
       const shop=f.shop={carpet:room.slice(),room:f.rooms[room[0]],keeper:take(space),goods:{}};
-      for(let i=0;i<4;i++)shop.goods[take(space)]=d?rollItem(d.shop_item_idx,rand,true):I.general[rand(I.general.length)];
+      for(let i=0;i<4;i++)shop.goods[take(space)]=d?draw(d.shop_item_idx,rand,true):I.general[rand(I.general.length)];
     }
     if(eligible.length&&(d?houseRoll:rand(100)<15)){
       const room=choose(),space=free(room);
       f.house={tiles:room.slice(),room:f.rooms[room[0]],count:8+rand(8)};
-      for(let i=0;i<3;i++)f.loot[take(space)]=d?rollItem(d.monster_house_item_idx,rand):item(rand);
+      for(let i=0;i<3;i++)f.loot[take(space)]=d?draw(d.monster_house_item_idx,rand):item(rand);
       for(let i=0;i<(d&&!d.trap_density?0:2);i++)f.traps[take(space)]=trapID();
     }
     const space=free(rooms.flat()).filter(k=>f.rooms[k]!==f.shop?.room);
     const total=d?.item_density??(3+rand(6));
-    for(let i=0;i<total&&space.length;i++)f.loot[take(space)]=d?rollItem(d.item_spawn_idx,rand):item(rand);
+    for(let i=0;i<total&&space.length;i++)f.loot[take(space)]=d?draw(d.item_spawn_idx,rand):item(rand);
     for(let i=0,n=d?.trap_density??(2+rand(5));i<n&&space.length;i++)f.traps[take(space)]=trapID();
     const walls=[];
     f.tiles.forEach((t,k)=>{
       if(!t&&k>W&&k<W*(H-1)&&k%W>0&&k%W<W-1&&[1,-1,W,-W].some(d=>f.tiles[k+d]===1))walls.push(k);
     });
-    for(let i=0;i<(d?.buried_item_density??1)&&walls.length;i++)f.loot[take(walls)]=item(rand);
+    for(let i=0;i<(d?.buried_item_density??1)&&walls.length;i++)f.loot[take(walls)]=d&&version===2?draw(d.buried_item_idx,rand):item(rand);
     if(d){
       f.sticky=[];
       for(const k in f.loot)if(C.stock.includes(f.loot[k])&&f.loot[k]!==193&&rand(100)<d.sticky_item_chance_pct)f.sticky.push(+k);
@@ -124,7 +136,7 @@ window.RescueFloor=(()=>{
     for(const [tile,id] of Object.entries(raw.drops||{})){
       if(Number.isInteger(+tile)&&+tile>=0&&+tile<W*H&&C.gearIDs.includes(id))(r.drops??={})[tile]=id;
     }
-    if(raw.mapparam===1)r.mapparam=1;
+    if([1,2].includes(raw.mapparam))r.mapparam=raw.mapparam;
     if(raw.thief&&Number.isInteger(raw.guardTurn))r.guardTurn=raw.guardTurn;
     for(const field of ["revealed","spent","basket"]){
       if(Array.isArray(raw[field]))r[field]=[...new Set(raw[field].filter(k=>Number.isInteger(k)&&k>=0&&k<W*H))].slice(0,64);
@@ -156,8 +168,7 @@ window.RescueFloor=(()=>{
   }
   function grant(s,id){
     if(id===0){s.money+=25;return;}
-    if(I.machines.includes(id))s.tms.push(C.items[id].move);
-    else s[I.key(id)]++;
+    I.receive(s,id);
   }
   const roomLeft=s=>Rescue.itemCount(s)+(s.run.basket?.length||0)<(Rescue.rules(s.run.zone)?.items||20);
   function collect(s,f,k){

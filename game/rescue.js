@@ -270,7 +270,7 @@ window.Rescue = (() => {
     }
     return pool.at(-1);
   }
-  function generate(seed,depth,zone=0,run={modern:true,mapparam:1}){
+  function generate(seed,depth,zone=0,run={modern:true,mapparam:2}){
     const [theme,pool,bosses=[],guest]=zones[zone].floors[depth-1];
     const enemies=zone===27&&!run.musicBox?pools[pool]?.filter(([id])=>species[id][0]!=="Mew"):pools[pool];
     const scripted=run.revisit&&[2,3,29,42].includes(zone);
@@ -285,7 +285,7 @@ window.Rescue = (() => {
     }
     const pick=a=>a[rand(a.length)];
     const tiles=Array(width*height).fill(0), cells=[], rooms=[];
-    const params=run.mapparam===1&&RescueFloor.params(zone,depth);
+    const params=[1,2].includes(run.mapparam)&&RescueFloor.params(zone,depth);
     const procedural=params&&zone!==21&&!params.fixed_room_id&&!guards.length;
     const cols=procedural?Math.min(5,Math.max(3,Math.ceil(Math.sqrt(params.room_density*1.6)))):3+rand(3);
     const rows=procedural?Math.max(2,Math.ceil(params.room_density/cols)):2+rand(2);
@@ -367,7 +367,7 @@ window.Rescue = (() => {
     }
     const f=RescueAI.layout({tiles,objects,start,goal,theme,guards,target,levels,spawns,layout},width,height,rooms);
     if(params){f.params=params;f.dark=params.darkness>0;}
-    return events?RescueFloor.populate(f,rooms,rand):f;
+    return events?RescueFloor.populate(f,rooms,rand,run.mapparam):f;
   }
 
   function leaderStats(s){
@@ -387,7 +387,7 @@ window.Rescue = (() => {
     const boss=floor.guards.length>0;
     return {...d,boss,rescues:boss?0:Math.max(0,d.rescues),orbs:!boss,warpSeeds:!boss};
   }
-  const supplies=["escapeOrbs","reviverSeeds","berries","joySeeds","linkBoxes","usedTMs",...RescueCombat.stock.map(RescueCombat.key)];
+  const supplies=["escapeOrbs","reviverSeeds","berries","joySeeds","linkBoxes","usedTMs",...RescueCombat.stock.map(RescueCombat.key),...RescueItems.additional.map(RescueItems.key)];
   function itemCount(s){
     return s.tms.length+supplies.reduce((count,key)=>count+s[key],0)+Number(!!s.hasBow&&!s.run?.stash?.bow);
   }
@@ -499,7 +499,7 @@ window.Rescue = (() => {
   }
   function begin(s,zone=0){
     if(s.run)endRun(s);
-    s.run={zone,modern:true,mapparam:1,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,taken:[]};
+    s.run={zone,modern:true,mapparam:2,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,taken:[]};
     delete s.movePP;
     restrictions(s);
     const [hp,,,pp]=leaderStats(s);
@@ -526,7 +526,7 @@ window.Rescue = (() => {
       return null;
     }
     for(const key of ["revealed","spent","basket","ambush","thief","openRoom"])delete r[key];
-    r.modern=true;r.mapparam=1;delete r.guardTurn;delete r.drops;
+    r.modern=true;r.mapparam=2;delete r.guardTurn;delete r.drops;
     r.taken=[];r.turns=0;delete r.board;delete r.phase;delete r.dug;
     delete r.weather;delete r.vision;delete r.allyFx;
     r.fx=r.fx.status?{status:r.fx.status,...(r.fx.sleep?{sleep:r.fx.sleep}:{})}:{};

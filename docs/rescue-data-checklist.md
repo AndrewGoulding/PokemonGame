@@ -1,17 +1,18 @@
-# Red Rescue Team data checklist after verified exports 1–4
+# Red Rescue Team data checklist after the corrected item tables
 
 ## Highest priority for the next export
 
-1. **Complete item distributions.** Please send the raw item streams and pointer boundaries, or decoded category and item thresholds for tables 0–177. Include buried tables **3, 57, 62, 66, 81, 91, 109 and 155**. An example from Thunderwave Cave 1F showing a category roll and item roll would help verify the decoder.
-2. **Friend Area selection.** Please send the separate Friend Area menu or map data. If it uses a map, include the background and coordinates keyed by Friend Area ID. The 64 supplied pins are for dungeons. No further dungeon pins are needed.
-3. **Floor generation and shops.** Please send the structure and weather code definitions, fixed-room layouts, density calculations, exceptions, stock sizes, Square tier tables, hostile Kecleon stats, spawn timer and enemy cap. For traps, the remaining gaps include forced movement, ally equipment, status durations and Grimy Trap quantities.
-4. **Optional sound.** The game tracks floor music IDs and special states. Playback needs the audio files and the track IDs for the special states.
+1. **Friend Area selection.** The supplied 480×320 background now has 57 distinct estimated positions. To verify them, please send the original selector coordinates by Friend Area ID, or reference screenshots with identifiable landmarks. The dungeon pins and background are complete.
+2. **Floor generation and shops.** Please send the structure and weather code definitions, fixed-room layouts, density calculations, exceptions, stock sizes, Square tier tables, hostile Kecleon stats, spawn timer and enemy cap. For traps, the remaining gaps include forced movement, ally equipment, status durations and Grimy Trap quantities.
+3. **Optional sound.** The game tracks floor music IDs and special states. Playback needs the audio files and the track IDs for the special states.
 
 ## Verified imports
 
-Extract the four verified ZIPs into one folder and run `node tools/build-rescue-verified.js DIRECTORY`. The importer validates 64 dungeon identities and 1,767 floor records, including records outside playable routes. The game has 1,491 playable floors including Dojo routes outside the 64-record export. The new dungeon selector uses the supplied pins. Friend Area locations still use the previous estimates.
+Extract the four verified ZIPs into one folder and run `node tools/build-rescue-verified.js DIRECTORY`. The importer validates 64 dungeon identities and 1,767 floor records, including records outside playable routes. The game has 1,491 playable floors including Dojo routes outside the 64-record export. Dungeon selection uses the supplied pins. Friend Area selection uses independent coordinates in `data/rescue-friends.js`.
 
-The item JSON has 170 tables. It labels values such as 7000 as item IDs and 30005 as a cumulative weight. The importer reconstructs the word stream, interpreting 30000 plus a count as a skip across 12 categories followed by item slots. Under this interpretation 116 tables reach 10000 for every listed category. For example, table 1 yields category thresholds 3000, 7000 and 10000. The game uses recovered thresholds where supported, then falls back to available items in the category or a general pool. Buried items use provisional weights. The 148 trap tables have usable cumulative thresholds.
+Run `node tools/build-rescue-loot.js PATH/TO/corrected_item_tables_178.json` after the verified import. The corrected export resolves all item table gaps. The importer checks the reported 252-slot cursor totals, cumulative and delta weights, item categories and all floor references. The tables cover 151 floor lists, 15 shop lists, four Monster House lists and eight buried lists. The game rolls a category and then an item using the supplied thresholds. ID 105 awards Poké. The amount remains 25 per pickup pending the original amount formula.
+
+Saved floors keep their existing distributions until the next floor. This includes the earlier 170-table reconstruction for version 1 saves. New generated floors use the corrected tables. All 202 referenced IDs are supported for pickups and persistence. Items without an effect handler can be inspected in the bag and sold where the item has a sale price. The 148 trap tables are unchanged.
 
 ## What the follow-ups supplied
 

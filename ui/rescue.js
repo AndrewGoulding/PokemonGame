@@ -917,12 +917,13 @@ window.RescueScreen=(()=>{
       case "bagFull":return say("Your bag is full.");
       case "illusion":return say("Defeat the Deoxys illusion before taking the stairs!");
       case "bag":
-        if(C.stock.some(i=>s[C.key(i)])){
-          const available=C.stock.filter(i=>s[C.key(i)]);
+        if([...C.stock,...I.additional].some(i=>s[C.key(i)])){
+          const available=[...C.stock,...I.additional].filter(i=>s[C.key(i)]);
           const id=await pick(r?"Belly "+r.belly+"/"+r.maxBelly:"Rescue Bag",[0,...available],
             i=>i?(C.gear(s)===i?"* ":"")+C.items[i].name+" x"+s[C.key(i)]:"Other supplies");
           if(id===undefined)return;
           if(id){
+            if(I.additional.includes(id))return say(I.label(id)+" — "+C.items[id].description);
             if(r?.sticky?.includes(id))return say("This item is sticky. Use a Cleanse Orb first.");
             if(id===71){
               const to=I.warpSeed(p);
