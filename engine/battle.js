@@ -2522,19 +2522,22 @@
         }
       }
       // Raid allies share the player's side for targeting, but each invited
-      // trainer owns their transformations. Use the normal pre-move phases.
+      // trainer owns their transformations. Keep each guest's Mega and Tera
+      // together in send-out order after the player and before any attacks.
+      const raidTransform = 2.75;
       for (const mon of this.raidAllies) {
         if (mon.fainted) continue;
         const action = { mon, side: mon.side, priority: 0, frac: 0, speed: this.getSpeed(mon) };
         if (mon.raidAlly.leader && !mon.mega && this.megaForme(mon))
-          actions.push({ ...action, order: 2, type: "mega" });
-        if (this.canTera(mon)) actions.push({ ...action, order: 2.5, type: "tera" });
+          actions.push({ ...action, order: raidTransform, type: "mega" });
+        if (this.canTera(mon)) actions.push({ ...action, order: raidTransform, type: "tera" });
         actions.push({ ...action, order: 3, type: "raidally" });
       }
       const tr_ = !!this.field.pseudo.trickroom;
       for (const a of actions) a.rand = this.random();
       actions.sort((a, b) => {
         if (a.order !== b.order) return a.order - b.order;
+        if (a.order === raidTransform) return 0; // Stable sort preserves the pair.
         if (a.order === 3) {
           if (a.priority !== b.priority) return b.priority - a.priority;
           if ((a.frac || 0) !== (b.frac || 0)) return (b.frac || 0) - (a.frac || 0);

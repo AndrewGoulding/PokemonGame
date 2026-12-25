@@ -77,7 +77,7 @@ const T = require("./lib"), assert = require("node:assert/strict");
         };
         return run(cfg);
       };
-      Game.raidBattle("Shuckle", 40, 5, ["Onix","Starmie","Vileplume"]);
+      Game.raidBattle("Shuckle", 40, 5, ["Steelix","Starmie","Vileplume"]);
     });
     let shot = false, trainerShot = false;
     for (const start = Date.now(); ; ) {
@@ -96,14 +96,14 @@ const T = require("./lib"), assert = require("node:assert/strict");
     });
     assert.deepEqual(await s.eval(()=>trace.throws),["Brock","Misty","Erika"]);
     assert.deepEqual(await s.eval(()=>trace.releases),[["Brock","50%"],["Misty","50%"],["Erika","50%"]]);
-    assert.deepEqual(sent,["Mew","Onix","Starmie","Vileplume"]);
-    const slots = {"p1a":["Mew",0],p1r0:["Onix",100],p1r1:["Starmie",101],p1r2:["Vileplume",102]};
+    assert.deepEqual(sent,["Mew","Steelix","Starmie","Vileplume"]);
+    const slots = {"p1a":["Mew",0],p1r0:["Steelix",100],p1r1:["Starmie",101],p1r2:["Vileplume",102]};
     assert.deepEqual(attacks,events.map(([,who,move,target])=>[move,...slots[(who.startsWith("p2")?target:who).split(":")[0]]]));
     assert(attacks.some(([move,name])=>move==="Water Gun" && name==="Starmie"));
     assert(attacks.some(([move,name])=>move==="Water Gun" && name==="Mew"));
     for (const [i, [, name, slot]] of attacks.entries()) {
       const [species, tera, trainer] = forms[i];
-      assert.equal(species, name === "Starmie" ? "Starmie-Mega" : name);
+      assert.equal(species, ["Steelix","Starmie"].includes(name) ? name+"-Mega" : name);
       assert.equal(!!tera, slot !== 0);
       if (slot === 101) assert.equal(trainer, "Misty");
     }

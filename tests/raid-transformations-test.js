@@ -24,6 +24,8 @@ assert.deepEqual(b.raidAllies.map(m=>m.species), ["Steelix-Mega","Slowbro-Mega",
 assert(!b.sides.p1.megaUsed && !b.sides.p1.teraUsed);
 assert(b.getRequest("p1").active.canMega && b.getRequest("p1").active.canTera);
 const firstMove = b.events.findIndex(e=>e[0]==="move");
+assert.deepEqual(b.events.slice(0,firstMove).filter(e=>["-mega","-terastallize"].includes(e[0])).map(e=>e.slice(0,2)),
+  b.raidAllies.flatMap(m=>[["-mega",m.ident],["-terastallize",m.ident]]));
 for (const m of b.raidAllies) {
   assert.equal(m.terastallized,"Water");
   assert.deepEqual(m.teraBaseTypes,DEX[m.species].types);
