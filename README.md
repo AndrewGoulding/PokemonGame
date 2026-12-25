@@ -14,28 +14,32 @@ a feature and Left and Right to change it. Press A to review and A again
 to confirm. Press B to go back or cancel.
 
 For **Mushroom Kingdom**, walk south from the Realm Hub arrival point.
-Face the green checkered portal and press A. The red **CUP** desk starts
-four three-lap races against seven CPU karts. Choose Super Circuit or
-SNES Extra for five cups each. Crown Cup keeps the original four-course
-playlist. The blue **TRIAL** desk offers individual courses. Check the trophy between them for your wins,
-best cup score and time records. Save normally to keep them. Take the
-green pipe at the south end of the plaza to leave.
+Face the green checkered portal and press A. The **CUP** and **TRIAL**
+desks run the supplied US Super Circuit cartridge in mGBA. The cartridge
+handles driving, collisions, jumps, drifting, opponents, items, hazards,
+cup progression and unlocks. Select an engine class at CUP or confirm
+Trial at TRIAL. Choose a driver, then confirm again. Press B to back up.
 
-Hold **A** (Z) for gas. The camera follows the road. Steer left and right
-to counter the pull of corners, and press Down to brake. Hold **B** (X)
-while steering and release it when the meter turns gold for a drift boost.
-Blue boxes give boosts. Use Up in the Cup, or drive through them for an
-instant boost in Trials. Press Start to pause, then Start to resume or B
-to retire. Choose one of the eight Super Circuit drivers or scroll down
-to **My Racer** to drive as your current character. All 17 races have a
-seated pose. Shop clothes use race-specific fits and share ownership when
-you change race. The kart hides the lower half of the outfit.
+Use the arrows to steer and aim, **Z** for gas/confirm, **X** for brake/back,
+**A** for items, **S** for hop/drift and **Enter** to pause. Touch buttons
+also support simultaneous presses. **Escape** or **Exit to plaza** ends
+the session. Finish a race before exiting to record its result. Take the
+south pipe to return to the Realm Hub.
 
-The 40 course textures, driving guides and original driver sprites come
-from the supplied US game. Run `python tools/import-super-circuit.py`
-with Pillow and NumPy to regenerate them. The game runs from the exported
-assets. Cup assignments and course labels are maintained in `game/kart.js`.
-The plaza, assisted handling, pickups and scoring logic are custom.
+The cartridge uses its own eight drivers and browser-local save, separate
+from the RPG save and shared across characters on the same site. At the
+trophy, choose **GBA Records** and confirm Records. **Old records** shows
+the RPG times by map. The trophy also keeps the previous assisted minigame
+under **Legacy GP** and **Legacy Trial** for My Racer and Crown Cup.
+Old cup scores reflect the playlists played when they were earned.
+
+Serve the repository root over HTTP, including the original
+`Mario Kart_ Super Circuit.zip` and `vendor/mgba`. The browser needs
+WebAssembly and raw deflate via DecompressionStream. The cartridge only
+loads when entering a session. Run `node tests/kart-test.js` to check
+the map assignments against both US cup tables. The optional legacy
+textures and guide lines can be rebuilt with
+`python tools/import-super-circuit.py` (Pillow and NumPy).
 
 For **Alefgard**, face left at the gold portal on the west edge of the
 Realm Hub and press A. You arrive at Tantegel Castle. The Hero joins your

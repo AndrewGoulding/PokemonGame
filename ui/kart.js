@@ -269,6 +269,30 @@ window.KartScreen = (() => {
     rect(g,line[0][0]*scale-2,line[0][1]*scale-2,4,4,"#ffcd33");
     surface.px.set(g.getImageData(0,0,c.width,c.height).data);
   }
+  async function circuit(name){
+    const frame=document.createElement("iframe");
+    frame.title="Super Circuit";
+    frame.src="ui/circuit.html?"+name;
+    frame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483647";
+    const previous=document.activeElement;
+    window.GameAudio?.music(null);
+    try{
+      await new Promise(resolve=>{
+        function receive(e){
+          if(e.source!==frame.contentWindow||e.origin!==location.origin||e.data!=="circuit-exit")return;
+          window.removeEventListener("message",receive);
+          resolve();
+        }
+        window.addEventListener("message",receive);
+        frame.onload=()=>frame.contentWindow.focus();
+        document.body.append(frame);
+      });
+    }finally{
+      frame.remove();
+      previous?.focus();
+      window.GameAudio?.music(WORLD_MAPS.MushroomKingdom.music);
+    }
+  }
   async function event(name,player,{say,choose,confirm,warp,sfx,canvas}){
     const flags=player.flags;
     const best=i=>flags["kartTime"+i];
@@ -281,6 +305,12 @@ window.KartScreen = (() => {
       if(await confirm("Return to the Realm Hub?"))await warp({...TIME_MACHINE.hub,x:11,y:15,facing:"up"});
       return;
     }
+    if(name==="Cup"||name==="Trial")return circuit(name);
+    // The trophy keeps the pre-cartridge saves and RPG avatars accessible.
+    const mode=await choose("Trophy",0,0,["GBA Records","Old records","Legacy GP","Legacy Trial","Leave"]);
+    if(mode===0)return circuit("Records");
+    if(mode<1||mode>3)return;
+    name=["","Records","Cup","Trial"][mode];
     const trial=name==="Trial";
     if(name!=="Records"){
       const choice=await choose(trial?"Time Trial":"Grand Prix",0,0,["Race","How to drive","Leave"]);

@@ -22,26 +22,28 @@ window.Kart = (() => {
     townMapSection:"PALLET_TOWN",borderWidth:2,borderHeight:2,cycling:false,music:WORLD_MAPS.RealmHub.music
   };
   // Keep the original four save indices, even when a cup lists them in another order.
+  // AMKE cup tables at 0xe7464 and 0x331844 use menu IDs. The map
+  // directory at 0x258000 stores SNES courses first, then four arenas.
   const courses = {
-    "00":"Peach Circuit", "01":"Riverside Park", "02":"Boo Lake", "03":"Bowser Castle 1",
-    "04":"Mario Circuit", "05":"Cheese Land", "06":"Broken Pier", "07":"Lakeside Park",
-    "08":"Bowser Castle 3", "09":"Luigi Circuit", "10":"Shy Guy Beach", "11":"Yoshi Desert",
-    "12":"Snow Land", "13":"Bowser Castle 2", "14":"Ribbon Road", "15":"Sky Garden",
-    "16":"Cheep Cheep Island", "17":"Bowser Castle 4", "18":"Sunset Wilds", "19":"Rainbow Road",
-    "24":"Mario Circuit 1", "25":"Koopa Beach 1", "26":"Choco Island 2", "27":"Bowser Castle 1",
-    "28":"Donut Plains 1", "29":"Donut Plains 2", "30":"Choco Island 1", "31":"Bowser Castle 2",
-    "32":"Mario Circuit 2", "33":"Koopa Beach 2", "34":"Mario Circuit 4", "35":"Bowser Castle 3",
-    "36":"Vanilla Lake 1", "37":"Ghost Valley 1", "38":"Mario Circuit 3", "39":"Rainbow Road",
-    "40":"Vanilla Lake 2", "41":"Ghost Valley 2", "42":"Ghost Valley 3", "43":"Donut Plains 3"
+    "00":"Mario Circuit 1", "01":"Donut Plains 1", "02":"Ghost Valley 1", "03":"Bowser Castle 1",
+    "04":"Mario Circuit 2", "05":"Choco Island 1", "06":"Ghost Valley 2", "07":"Donut Plains 2",
+    "08":"Bowser Castle 2", "09":"Mario Circuit 3", "10":"Koopa Beach 1", "11":"Choco Island 2",
+    "12":"Vanilla Lake 1", "13":"Bowser Castle 3", "14":"Mario Circuit 4", "15":"Donut Plains 3",
+    "16":"Koopa Beach 2", "17":"Ghost Valley 3", "18":"Vanilla Lake 2", "19":"Rainbow Road",
+    "24":"Peach Circuit", "25":"Shy Guy Beach", "26":"Sunset Wilds", "27":"Bowser Castle 1",
+    "28":"Luigi Circuit", "29":"Riverside Park", "30":"Yoshi Desert", "31":"Bowser Castle 2",
+    "32":"Mario Circuit", "33":"Cheep-Cheep Island", "34":"Ribbon Road", "35":"Bowser Castle 3",
+    "36":"Snow Land", "37":"Boo Lake", "38":"Cheese Land", "39":"Rainbow Road",
+    "40":"Sky Garden", "41":"Broken Pier", "42":"Bowser Castle 4", "43":"Lakeside Park"
   };
   const ids=["00","04","09","14",...Object.keys(courses).filter(id=>!["00","04","09","14"].includes(id)).sort()];
   const routes=ids.map(id=>[courses[id],id,KART_LINES[id]]);
   const cups=[
-    ["Mushroom",[0,10,1,3]], ["Flower",[4,2,5,13]], ["Lightning",[9,15,16,18]],
-    ["Star",[12,14,11,8]], ["Special",[7,6,17,19]],
-    ["Extra Mushroom",[24,28,37,27]], ["Extra Flower",[32,30,41,29]],
-    ["Extra Lightning",[31,38,25,26]], ["Extra Star",[36,35,34,43]],
-    ["Extra Special",[33,42,40,39]], ["Crown",[0,4,9,14]]
+    ["Mushroom",[24,25,29,27]], ["Flower",[32,37,38,31]], ["Lightning",[28,40,33,26]],
+    ["Star",[36,34,30,35]], ["Special",[43,41,42,39]],
+    ["Extra Mushroom",[0,1,2,3]], ["Extra Flower",[4,5,6,7]],
+    ["Extra Lightning",[8,9,10,11]], ["Extra Star",[12,13,14,15]],
+    ["Extra Special",[16,17,18,19]], ["Crown",[0,4,9,14]]
   ].map(([name,list])=>({name,indices:list.map(id=>ids.indexOf(String(id).padStart(2,"0")))}));
   const wrap = (v,n) => (v%n+n)%n;
   const clamp = (v,min,max) => Math.max(min,Math.min(max,v));

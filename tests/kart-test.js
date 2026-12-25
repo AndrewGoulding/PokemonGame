@@ -52,3 +52,25 @@ assert.equal(saved.flags.kartTime0,42.91);
 assert.equal(saved.flags.kartWins,2);
 assert.equal(saved.flags.kartScore,31);
 console.log("Race gates, 40 courses in both modes, drift, boosts, finish order and save reload passed.");
+
+// Read both independent copies of the US cartridge's cup order. Slots
+// 20–23 are not races. The two groups index different map banks.
+const zip=require("node:fs").readFileSync("Mario Kart_ Super Circuit.zip");
+const start=30+zip.readUInt16LE(26)+zip.readUInt16LE(28);
+const rom=require("node:zlib").inflateRawSync(zip.subarray(start,start+zip.readUInt32LE(18)));
+assert.equal(rom.toString("ascii",172,176),"AMKE");
+for(const base of [0xe7464,0x331844]){
+  for(const [cup,{indices}] of Kart.cups.slice(0,10).entries()){
+    for(const [slot,index] of indices.entries()){
+      const pos=(cup<5?cup:cup+1)*4+slot;
+      const menu=rom.readUInt32LE(base+4*pos);
+      const id=cup<5?menu+20:menu-32;
+      assert.equal(+Kart.routes[index][1],id);
+      const header=0x258000+rom.readUInt32LE(0x258000+id*4);
+      assert.equal(rom[header+4],cup<5?2:1);
+    }
+  }
+}
+assert.deepEqual(Kart.cups[0].indices.map(i=>Kart.routes[i][0]),
+  ["Peach Circuit","Shy Guy Beach","Riverside Park","Bowser Castle 1"]);
+console.log("All 40 cup slots match both AMKE tables and the correct map banks.");
