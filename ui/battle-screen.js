@@ -836,11 +836,9 @@
   // Pokémon, 8 pixels if they have Levitate). The foe's sprite is 72 GBA pixels
   // tall for its 96, yours 96.
   //
-  // (This game's own: in a single battle a tall Pokémon of yours, such as Mega
-  // Blastoise with its cannon, would reach up behind the foe's healthbox, so
-  // it stands lower instead, its feet behind the text box as in Diamond and
-  // Pearl: the top of the picture comes no higher than just under the box.)
-  const PLAYER_SPRITE_TOP = 14, FOE_BOX_BOTTOM = 46, RAID_BAR_BOTTOM = -2;   // (GBA px; yours is 96 tall, its feet at y 110)
+  // Fit the visible pixels between the opponent's box and the platform.
+  // A raid's opponent box is above the battlefield, leaving the full height.
+  const FOE_BOX_BOTTOM = 46, RAID_BAR_BOTTOM = -2;
   function placeSprite(sprite, v, back) {
     const M = window.SPRITE_METRICS, dex = window.DEX[v.species];
     if (!M || !dex) return;
@@ -848,9 +846,11 @@
     const key = window.Screen.spriteKey(v.species, v.form);
     const of = (t) => (t[key] != null ? t[key] : t[dex.id]) || 0;
     let pct = of(table) / 96 * 100;
-    if (back && M.backTop && !(battle && (battle.doubles || battle.rotation || battle.horde))) {
-      const top = PLAYER_SPRITE_TOP + of(table) + of(M.backTop);
-      if (top < FOE_BOX_BOTTOM) pct += (FOE_BOX_BOTTOM - top) / 96 * 100;
+    sprite.style.removeProperty("--back-size");
+    if (back && M.backTop && !(battle && (battle.doubles || battle.rotation || battle.horde || config.raid))) {
+      const height = 96 - of(table) - of(M.backTop);
+      const size = Math.floor(96 * (110 - FOE_BOX_BOTTOM) / Math.max(1, height));
+      if (size < 96) sprite.style.setProperty("--back-size", size / 240 * 100 + "%");
     }
     if (!back) {
       const lift = M.elevation[v.species] != null ? M.elevation[v.species]
@@ -3560,15 +3560,25 @@
     raidPlayer = view.p1;
     raidViews = new Map();
     for (const mon of battle.raidAllies) {
-      const set = config.raidAllies[raidViews.size].set;
+      const {set, identity} = config.raidAllies[raidViews.size];
       const { name, species, level, hp, maxhp, status, teamIndex } = mon;
       const snapshot = { name, species, level, hp, maxhp, status, teamIndex,
         form: set.form || "", shiny: !!set.shiny, item: mon.item, fainted: false,
         trainer: mon.raidAlly.trainer || "Ally" };
       raidViews.set(teamIndex, { mon, set, snapshot });
+      const trainer = trainerEl(true);
+      const img = new Image();
+      img.src = RaidTrainers.sheet(identity || snapshot.trainer);
+      await img.decode();
+      el.sides.p1.sprite.classList.add("hidden");
+      el.sides.p1.info.classList.add("hidden");
       await focusRaid(snapshot, true);
+      trainer.style.backgroundImage = "url(" + img.src + ")";
+      trainer.style.backgroundPositionY = "0%";
+      trainer.classList.remove("hidden", "leaving");
+      await wait(550);
       await Promise.all([message(snapshot.trainer + " sent out\n" + name + "!"),
-        sendOut("p1", THROW_FROM_LEFT, set.ball)]);
+        throwOut(trainer), sendOut("p1", THROW_FROM_HAND, set.ball, 210)]);
     }
     await focusRaid(raidPlayer);
   }

@@ -256,7 +256,7 @@
       const record = window.Party.create(sp, level, { ivs: 31, moves: movesetFor(sp, level, { stars: raid.stars, against: type }) });
       if (window.ITEMS[source.item]?.category === "mega-stones") record.item = source.item;
       if (source.teraAce && source.teraType) record.teraType = source.teraType;
-      out.push({ trainer: label(L.name), leader: true, record });
+      out.push({ trainer: label(L.name), identity: L.name, leader: true, record });
     }
     const region = ((window.WORLD_MAPS || {})[den.map] || {}).region === "johto" ? "johto" : "kanto";
     const T = window.WORLD_TRAINERS || {}, seen = new Set(out.map((a) => a.trainer));

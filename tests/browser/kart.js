@@ -1,0 +1,50 @@
+"use strict";
+const T=require("./lib"),assert=require("node:assert/strict");
+(async()=>{
+  const missing=[];
+  const s=await T.start(p=>{p.realms.area="hub";},{map:"RealmHub",x:11,y:15,facing:"down"},
+    {out:"/tmp/plaza",onMissing:url=>missing.push(url)});
+  const state=()=>s.eval(()=>[Game.player.location,GbaMenus.showing,document.getElementById("textbox").innerText,document.getElementById("overlay-full").dataset.kart]);
+  async function until(fn,press=false) {
+    for(let n=0;n<35;n++){
+      const a=await state();
+      if(fn(a))return;
+      if(press)await s.press("z");
+      await s.wait(180);
+    }
+    throw Error(JSON.stringify(await state()));
+  }
+  try{
+    await s.boot();await s.wait(500);await s.shot("gate");
+    await until(a=>a[0].map==="MushroomKingdom",true);await s.wait(1600);await s.shot("plaza");
+    await s.walk("left",3);await s.walk("up",1);
+
+    await until(a=>!!a[3],true);
+    await s.wait(3600);await s.shot("grid");
+    await s.press("z",1900);await s.shot("race");
+    await s.press("Enter");await s.wait(300);await s.shot("pause");
+    await s.press("x");await until(a=>!a[3]);
+    await s.wait(500);
+    // Race a full Trial at accelerated simulation speed, without skipping
+    // the countdown, checkpoints or finish handler.
+    await s.eval(()=>{
+      const tick=Kart.tick;
+      Kart.tick=(r,k,dt)=>{for(let i=0;i<45;i++)tick(r,k,dt);};
+    });
+    for(let i=0;i<9&&(await state())[0].x<9;i++)await s.walk("right",1);
+    await s.walk("up",1);
+    await until(a=>!!a[3],true);
+    await s.page.keyboard.down("z");
+    await s.page.waitForFunction(()=>Game.player.flags.kartTime0>0,null,{timeout:20000});
+    await s.page.keyboard.up("z");
+    await s.shot("trial");
+    await s.wait(800);await s.presses("x",6);
+    await s.wait(600);
+    for(let i=0;i<6&&(await state())[0].x>8;i++)await s.walk("left",1);
+    await s.walk("down",3);
+    await until(a=>a[0].map==="RealmHub",true);
+    assert.deepEqual(missing.filter(u=>u!=="/favicon.ico"),[]);
+    assert.deepEqual(s.errors.filter(e=>!e.startsWith("Failed to load resource:")),[]);
+    console.log("Kart gate, Cup start, pause, quit, Trial finish and return passed.");
+  }finally{await s.shot("last");await s.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

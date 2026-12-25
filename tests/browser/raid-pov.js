@@ -10,12 +10,18 @@ const T = require("./lib"), assert = require("node:assert/strict");
     await s.boot();
     await s.eval(() => {
       const run = BattleScreen.run, play = BattleAnim.play;
-      window.trace = {sent:[], attacks:[], forms:[]};
+      window.trace = {sent:[], attacks:[], forms:[], throws:[]};
       const sprite = document.getElementById("sprite-player");
       new MutationObserver(() => {
         if (sprite.classList.contains("in-ball") && sprite.alt && trace.sent.at(-1) !== sprite.alt)
           trace.sent.push(sprite.alt);
       }).observe(sprite, {attributes:true, attributeFilter:["class", "alt"]});
+      new MutationObserver(() => {
+        const t = document.getElementById("partner-back");
+        if (!t || t.classList.contains("hidden") || t.classList.contains("leaving")) return;
+        const name = BattleScreen._test.view.p1.trainer;
+        if (name && t.style.backgroundImage && trace.throws.at(-1)!==name) trace.throws.push(name);
+      }).observe(document.getElementById("field"),{subtree:true,attributes:true,attributeFilter:["class"]});
       BattleAnim.play = function(o) {
         if (o.move) {
           const v = BattleScreen._test.view.p1;
@@ -53,6 +59,7 @@ const T = require("./lib"), assert = require("node:assert/strict");
       return {...trace, events:battle.events.filter(e=>e[0]==="move"), current:view.p1.species,
         hp:view.p1.hp,expected:battle.sides.p1.active.hp};
     });
+    assert.deepEqual(await s.eval(()=>trace.throws),["Brock","Misty","Erika"]);
     assert.deepEqual(sent,["Mew","Onix","Starmie","Vileplume"]);
     const slots = {"p1a":["Mew",0],p1r0:["Onix",100],p1r1:["Starmie",101],p1r2:["Vileplume",102]};
     assert.deepEqual(attacks,events.map(([,who,move,target])=>[move,...slots[(who.startsWith("p2")?target:who).split(":")[0]]]));

@@ -13,6 +13,21 @@ Machine from below, press A, and choose **Travel**. The machine also offers
 a feature and Left and Right to change it. Press A to review and A again
 to confirm. Press B to go back or cancel.
 
+For **Mushroom Kingdom**, walk south from the Realm Hub arrival point.
+Face the green checkered portal and press A. The red **CUP** desk starts
+four three-lap races against three CPU karts. The blue **TRIAL** desk
+offers individual courses. Check the trophy between them for your wins,
+best cup score and time records. Save normally to keep them. Take the
+green pipe at the south end of the plaza to leave.
+
+Hold **A** (Z) for gas. The camera follows the road. Steer left and right
+to counter the pull of corners, and press Down to brake. Hold **B** (X)
+while steering and release it when the meter turns gold for a drift boost.
+Blue boxes give boosts. Use Up in the Cup, or drive through them for an
+instant boost in Trials. Press Start to pause, then Start to resume or B
+to retire. The four road textures come from the supplied Super Circuit
+track pack. The plaza, drivers, routes and handling are custom.
+
 For **Alefgard**, face left at the gold portal on the west edge of the
 Realm Hub and press A. You arrive at Tantegel Castle. The Hero joins your
 Ultimax party on the first visit. If the party is full, pick someone to

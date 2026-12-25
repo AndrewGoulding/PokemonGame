@@ -83,7 +83,7 @@ body {
    (ui/battle-screen.js placeSprite), the Pokémon's feet land on the platform:
    the foe's at y 66 of 112 (50 here, FOE_UP), yours at y 110, centred over your platform (x 70). */
 .sprite.foe { width: 30%; right: 11.5%; top: -19.6429%; transform-origin: 50% 90%; }
-.sprite.player { width: 40%; left: 9.1667%; bottom: 1.7857%; transform-origin: 50% 90%; }
+.sprite.player { width: var(--back-size, 40%); left: calc(29.1667% - var(--back-size, 40%) / 2); bottom: 1.7857%; transform-origin: 50% 90%; }
 .sprite.in-ball { opacity: 0 !important; transition: none; }
 /* A double battle (FireRed's sBattlerCoords for doubles): yours at x 32 and
    90 (y 80 and 88), theirs at x 200 and 152 (y 40 and 32), each placed as
