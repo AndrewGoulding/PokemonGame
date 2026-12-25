@@ -76,11 +76,11 @@ for i in [*range(20), *range(24, 44)]:
     image = Image.fromarray(pixels % 64, "P")
     image.putpalette(palette(p + word(p + 132), 64).tobytes())
     image.save(out / f"track_{i:02}_1024x1024.png" if side == 128 else out / f"track_{i:02}_2048x2048.png")
-    # Each gate has three CPU lines. Average their tile positions in guide units.
+    # Each gate has three CPU lines. Follow one continuous line so forks do not cut through gaps.
     base = p + word(p + 204)
     n = rom[base]
     points = np.frombuffer(rom, ">u2", 12*n, base + 4 + n*12).reshape(3, n, 4)
-    route = np.rint(points[:, :, :2].mean(0) * 2).astype(int)
+    route = points[0, :, :2].astype(int) * 2 + 1
     # Start on the straight approaching the last gate, before the first turn.
     route = np.roll(route, 1, axis=0)
     assert route.min() >= 0 and route.max() < side * 2

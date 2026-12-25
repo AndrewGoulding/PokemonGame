@@ -103,22 +103,36 @@ window.KartScreen = (() => {
     const gradient=g.createLinearGradient(0,0,0,h);
     gradient.addColorStop(0,theme[0]);gradient.addColorStop(1,theme[1]);
     const hills=Array.from({length:26},(_,i)=>[i*39,10+Math.round(13*(1+Math.sin(i*8))),i%2]);
-    const props=[];
-    for(let d=10;d<t.length;d+=20){
-      for(const side of [-1,1])props.push({...t.at(d,side*14),d,side});
+    function obstacle(b){
+      const type=b.type;
+      if(type==="tree"){
+        rect(g,-3,-20,6,20,"#81472e");
+        rect(g,-12,-31,24,19,"#145238");rect(g,-9,-35,18,17,"#38a945");
+        rect(g,-6,-32,8,5,"#94df4b");return;
+      }
+      if(type==="thwomp"){
+        rect(g,-10,-3,20,3,"#281c3444");
+        if(b.raised)g.translate(0,-30);
+      }
+      const color=({thwomp:"#90849e",snowman:white,boo:white,crab:"#f34432",mouse:"#5e5c9b",
+        spark:"#ffdf28",cactus:"#24a540",block:"#e75127"})[type]||"#95604f";
+      if(type==="crab")for(const x of [-14,9])rect(g,x,-15,6,7,color);
+      rect(g,-9,-17,18,17,ink);rect(g,-8,-16,16,15,color);
+      rect(g,-7,-15,14,2,"#ffffff77");
+      for(const x of [-5,1]){rect(g,x,-12,4,6,white);rect(g,x+1,-10,2,4,ink);}
+      rect(g,-4,-4,8,2,ink);
     }
     function mini(){
       rect(g,188,27,48,48,"#171433ac");
       const mark=(p,s,c)=>rect(g,190+p.x*176/t.size-s/2,29+p.y*176/t.size-s/2,s,s,c);
       for(let i=0;i<t.path.length;i+=3)mark(t.path[i],3,"#c5d0e9");
       mark(t.at(0),4,ink);
-      r.bots.forEach(b=>mark(t.at(b.d),3,drivers[b.id][1]));
-      mark(t.at(r.d),5,ink);mark(t.at(r.d),3,"#ffef40");
+      r.bots.forEach(b=>mark(b,3,drivers[b.id][1]));
+      mark(r,5,ink);mark(r,3,"#ffef40");
     }
     return (wait,paused,keys)=>{
       g.setTransform(2,0,0,2,0,0);g.imageSmoothingEnabled=false;
-      const p=t.at(r.d,r.lane),ahead=t.at(r.d+7);
-      const yaw=p.angle+.28*Math.sin(ahead.angle-p.angle);
+      const p=r,yaw=r.angle;
       const cx=Math.cos(yaw),cy=Math.sin(yaw);
       const x=p.x-5.8*cx,y=p.y-5.8*cy;
       const frame=Math.floor(r.d*2);
@@ -153,18 +167,21 @@ window.KartScreen = (() => {
         if(sx<-64||sx>304)return;
         objects.push({z,sx,draw});
       }
-      for(const b of props){
-        if(wrap(b.d-r.d+8,t.length)>99)continue;
-        project(b,()=>{
-          rect(g,-2,-18,4,18,ink);rect(g,-1,-18,2,17,white);
-          rect(g,-7,-25,14,12,ink);rect(g,-6,-24,12,10,"#ffcd33");
-          for(let i=-3;i<=3;i++)rect(g,b.side*(Math.abs(i)-2),i-19,3,1,ink);
-        });
-      }
+      for(const b of r.hazards)project({x:b.x+(b.offset||0),y:b.y},()=>obstacle(b));
+      for(const c of r.money)if(!c.cool)project(c,()=>{
+        rect(g,-5,-14,10,13,"#a45d13");rect(g,-4,-14,8,11,"#ffd528");rect(g,-2,-13,2,8,white);
+      });
+      for(const shot of r.shots)project(shot,()=>{
+        if(shot.kind===5){
+          rect(g,-2,-12,4,11,"#ffda20");rect(g,-7,-5,14,4,"#ffe630");return;
+        }
+        rect(g,-7,-5,14,5,white);
+        rect(g,-6,-11,12,8,shot.kind===4?"#4f67ff":shot.kind>=2?"#ed4030":"#21c358");
+        rect(g,-3,-10,4,2,white);
+      });
       for(const b of r.boxes){
-        if(b.lap===r.lap-1 && b.d<r.d%t.length && r.d%t.length-b.d<10)continue;
-        if(wrap(b.d-r.d+8,t.length)>94)continue;
-        project(t.at(b.d,b.lane),()=>{
+        if(b.cool)continue;
+        project(b,()=>{
           g.translate(0,Math.sin(r.clock*6)*2);
           rect(g,-9,-21,18,18,ink);rect(g,-8,-20,16,16,"#0dc8f1");
           rect(g,-7,-19,14,3,"#7bfaff");text(g,"?",0,-7,14,"center",white);
@@ -172,7 +189,10 @@ window.KartScreen = (() => {
       }
       for(const b of r.bots){
         if(wrap(b.d-r.d+8,t.length)>97)continue;
-        project(t.at(b.d,b.lane),()=>kart(g,b.id,Math.sign(Math.cos(b.d*.028+b.id*2))*.5,false,frame));
+        project(b,()=>{
+          effects(b);
+          kart(g,b.id,Math.sign(Math.cos(b.d*.028+b.id*2))*.5,b.boost,frame,Math.cos(b.angle-yaw)<0);
+        });
       }
       if(wrap(8-r.d,t.length)<98){
         project(t.at(0),()=>{
@@ -189,15 +209,25 @@ window.KartScreen = (() => {
         const a=wrap(frame+i*47,112);
         rect(g,i%2?16:220,67+a,2,12,white);
       }
-      g.save();g.translate(120,145);kart(g,r.driver,(+!!keys.right-+!!keys.left),r.boost,frame);g.restore();
+      function effects(k){
+        if(k.ghost||k.invulnerable&&r.frames%8<3)g.globalAlpha=.48;
+        if(k.shrink)g.scale(.6,.6);
+        if(k.star&&r.frames%6<3)rect(g,-22,-5,44,6,"#ffed3b");
+        if(k.hit)g.rotate(.24*Math.sin(k.hit*.55));
+        if(k.air)g.translate(0,-Math.min(22,k.air*2));
+      }
+      g.save();g.translate(120,145);effects(r);kart(g,r.driver,(+!!keys.right-+!!keys.left),r.boost,frame);g.restore();
       mini();
       rect(g,4,4,232,19,"#1a1936e8");
       text(g,r.trial?"TRIAL":r.rank+(["","st","nd","rd"][r.rank]||"th"),10,18,13,"left","#ffde51");
       text(g,"LAP "+r.lap+"/3",114,17,10,"center");text(g,time(r.clock),231,17,10,"right");
       rect(g,4,167,232,21,"#191831e8");
       text(g,Math.round(r.speed*2.7)+" km/h",10,181);
-      rect(g,77,175,47,5,"#565772");rect(g,77,175,Math.floor(47*r.charge),5,r.charge>=.75?"#ffca32":"#56dffa");
-      text(g,r.boost?"BOOST!":r.item?"UP: BOOST":r.speed<2?"A: GAS":"B: DRIFT",230,181,10,"right",r.item||r.boost?"#ffe653":white);
+      rect(g,67,175,34,5,"#565772");rect(g,67,175,Math.floor(34*r.charge),5,r.charge>=.75?"#ffca32":"#56dffa");
+      const label=r.item!==null?"↑ "+Kart.names[r.item].replace(/^3 /,"")+(r.uses>1?" ×"+r.uses:""):
+        r.star?"STAR":r.boost?"BOOST!":r.hit?"HIT!":r.speed<2?"A: GAS":"B: HOP";
+      text(g,label,230,181,10,"right",r.item!==null||r.boost?"#ffe653":white);
+      if(!r.trial)text(g,"● "+r.coins,10,37,11,"left","#ffe653");
       if(wait>0||r.clock<.7||paused){
         rect(g,47,65,146,39,"#161730e8");
         text(g,paused?"PAUSED":wait>0?t.name:"GO!",120,81,13,"center","#ffe456");
@@ -208,7 +238,7 @@ window.KartScreen = (() => {
   async function race(canvas,r,sfx,kart){
     const draw=renderer(canvas,r,await texture(r.track),kart);
     const keys={},bind={arrowleft:"left",arrowright:"right",arrowup:"use",arrowdown:"brake",z:"a",x:"b",
-      a:"left",d:"right",w:"use",s:"brake",start:"pause",enter:"pause",m:"pause",escape:"pause"};
+      r:"reset",select:"reset",backspace:"reset",a:"left",d:"right",w:"use",s:"brake",start:"pause",enter:"pause",m:"pause",escape:"pause"};
     let paused=false,quit=false,count=3;
     function key(e){
       const action=bind[e.key.toLowerCase()];
@@ -236,9 +266,9 @@ window.KartScreen = (() => {
           } else {
             acc+=dt;
             const boost=r.boost,item=r.item,lap=r.lap;
-            while(acc>=1/60){ Kart.tick(r,keys,1/60);acc-=1/60;keys.use=false; }
+            while(acc>=1/Kart.hz){ Kart.tick(r,keys);acc-=1/Kart.hz;keys.use=keys.reset=false; }
             if(r.boost>boost)sfx("se_warp_in");
-            if(r.item&&!item||r.lap!==lap)sfx("se_select");
+            if((r.item!==null&&item===null)||r.lap!==lap)sfx("se_select");
           }
         }
         draw(count,paused,keys);
@@ -269,30 +299,6 @@ window.KartScreen = (() => {
     rect(g,line[0][0]*scale-2,line[0][1]*scale-2,4,4,"#ffcd33");
     surface.px.set(g.getImageData(0,0,c.width,c.height).data);
   }
-  async function circuit(name){
-    const frame=document.createElement("iframe");
-    frame.title="Super Circuit";
-    frame.src="ui/circuit.html?"+name;
-    frame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483647";
-    const previous=document.activeElement;
-    window.GameAudio?.music(null);
-    try{
-      await new Promise(resolve=>{
-        function receive(e){
-          if(e.source!==frame.contentWindow||e.origin!==location.origin||e.data!=="circuit-exit")return;
-          window.removeEventListener("message",receive);
-          resolve();
-        }
-        window.addEventListener("message",receive);
-        frame.onload=()=>frame.contentWindow.focus();
-        document.body.append(frame);
-      });
-    }finally{
-      frame.remove();
-      previous?.focus();
-      window.GameAudio?.music(WORLD_MAPS.MushroomKingdom.music);
-    }
-  }
   async function event(name,player,{say,choose,confirm,warp,sfx,canvas}){
     const flags=player.flags;
     const best=i=>flags["kartTime"+i];
@@ -305,18 +311,12 @@ window.KartScreen = (() => {
       if(await confirm("Return to the Realm Hub?"))await warp({...TIME_MACHINE.hub,x:11,y:15,facing:"up"});
       return;
     }
-    if(name==="Cup"||name==="Trial")return circuit(name);
-    // The trophy keeps the pre-cartridge saves and RPG avatars accessible.
-    const mode=await choose("Trophy",0,0,["GBA Records","Old records","Legacy GP","Legacy Trial","Leave"]);
-    if(mode===0)return circuit("Records");
-    if(mode<1||mode>3)return;
-    name=["","Records","Cup","Trial"][mode];
     const trial=name==="Trial";
     if(name!=="Records"){
       const choice=await choose(trial?"Time Trial":"Grand Prix",0,0,["Race","How to drive","Leave"]);
-      if(choice===1)return say(["Hold A to accelerate. Steer left and right. Down brakes. The kart follows the course, but turns push you wide.",
+      if(choice===1)return say(["Hold A to accelerate. Steer left and right. Down brakes. Select or R recovers.",
         "Hold B while steering. When the meter turns gold, release B for a boost.",
-        "Pick up blue boxes. Press Up to boost in the Cup. Trial boosts are automatic.",
+        "Press Up to use your item. Trials start with three mushrooms. Coins raise top speed.",
         "Three laps per race. The top four earn 9, 6, 3 or 1 points. START pauses, then B quits."]);
       if(choice!==0)return;
     }
@@ -337,14 +337,20 @@ window.KartScreen = (() => {
       under:(surface,row)=>coursePreview(surface,indices[row],132,8,98)
     }):0;
     if(pick<0)return;
+    const engine=trial?1:await choose("Engine class",0,0,["50cc","100cc","150cc"]);
+    if(engine<0)return;
     const {kart,preview}=await garage(player);
-    const driver=await choose("Choose your driver",0,0,drivers.map(d=>d[0]),{shown:6,under:preview});
-    if(driver<0)return;
-    await say("Hold A for gas. Steer with Left and Right. B drifts, Down brakes. START pauses."+(trial?"":" Up uses a boost."));
+    const roster=[8,0,1,2,3,4,5,6,7];
+    const row=await choose("Choose your driver",0,0,roster.map(id=>drivers[id][0]),{
+      shown:6,under:(surface,i)=>preview(surface,roster[i])
+    });
+    if(row<0)return;
+    const driver=roster[row];
+    await say("Hold A for gas. Steer with Left and Right. B hops / drifts. Down brakes. Up uses items. R recovers. START pauses.");
     const score=drivers.map(()=>0);
     for(const i of trial?[indices[pick]]:indices){
       Screen.say("");Screen.clearMenu();
-      const r=Kart.start(i,driver,trial);
+      const r=Kart.start(i,driver,trial,engine);
       if(!await race(canvas,r,sfx,kart))return;
       if(trial){
         const won=!best(i)||r.clock<best(i);

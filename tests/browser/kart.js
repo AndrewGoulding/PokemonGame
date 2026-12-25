@@ -4,7 +4,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
   const missing=[];
   const s=await T.start(p=>{p.realms.area="hub";},{map:"RealmHub",x:11,y:15,facing:"down"},
     {out:"/tmp/plaza",onMissing:url=>missing.push(url)});
-  const state=()=>s.eval(()=>[Game.player.location,GbaMenus.showing,document.getElementById("textbox").innerText,document.querySelector("iframe[title='Super Circuit']")?.src]);
+  const state=()=>s.eval(()=>[Game.player.location,GbaMenus.showing,document.getElementById("textbox").innerText,document.getElementById("overlay-full").dataset.kart]);
   async function until(fn,press=false) {
     for(let n=0;n<35;n++){
       const a=await state();
@@ -17,39 +17,53 @@ const T=require("./lib"),assert=require("node:assert/strict");
   try{
     await s.boot();await s.wait(500);await s.shot("gate");
     await until(a=>a[0].map==="MushroomKingdom",true);await s.wait(1600);await s.shot("plaza");
+    const riders=await s.eval(async()=>{
+      await RacePortraits.ready;
+      return Object.keys(REALM_RACES).map(race=>{
+        const {back,face}=RacePortraits.rider({...Game.player,race});
+        return [back,face].every(c=>c.getContext("2d").getImageData(0,0,c.width,c.height).data.some(v=>v));
+      });
+    });
+    assert.equal(riders.length,17);
+    assert(riders.every(Boolean));
     await s.walk("left",3);await s.walk("up",1);
 
-    const open=async mode=>{
-      await until(a=>a[3]?.endsWith("?"+mode),true);
-      const frame=s.page.frameLocator("iframe[title='Super Circuit']");
-      await frame.locator("canvas[data-ready]").waitFor({timeout:12000});
-      assert(await s.eval(()=>document.activeElement.tagName==="IFRAME"));
-      return frame;
-    };
-    await open("Cup");
-    await s.shot("engine-class");
-    for(const [key,delay] of [["z",3100],["ArrowLeft",500],["z",1500],["z",4600],["z",700],["z",6500]]){
-      await s.press(key);
-      await s.wait(delay);
-    }
-    await s.press("z",10300);
-    await s.shot("race");
-    await s.press("Enter");await s.wait(350);await s.shot("pause");
-    await s.press("Escape");await until(a=>!a[3]);
-    assert.equal(await s.eval(()=>atob(localStorage.getItem("kart:AMKE:1")).length),65536);
-    await s.wait(600);
+    await until(a=>!!a[3],true);
+    await s.wait(3600);await s.shot("grid");
+    await s.press("z",1900);await s.shot("race");
+    await s.press("Enter");await s.wait(300);await s.shot("pause");
+    await s.press("x");await until(a=>!a[3]);
+    await s.wait(500);
+    // Race a full Trial at accelerated simulation speed, without skipping
+    // the countdown, checkpoints or finish handler.
+    await s.eval(()=>{
+      const tick=Kart.tick;
+      // Steer toward the next stretch with the same button inputs as a player.
+      Kart.tick=(r,k)=>{
+        if(r.driver!==8)throw Error("My Racer not selected");
+        for(let i=0;i<45;i++){
+          const target=r.track.at(r.d+Math.max(8,r.speed*.36));
+          const a=Math.atan2(target.y-r.y,target.x-r.x)-r.angle;
+          const error=Math.atan2(Math.sin(a),Math.cos(a))-r.motion.steer*.000082;
+          const slow=Math.abs(error)>.36&&r.speed>25;
+          tick(r,{a:!slow,brake:slow,left:error<-.055,right:error>.055});
+        }
+      };
+    });
     for(let i=0;i<9&&(await state())[0].x<9;i++)await s.walk("right",1);
     await s.walk("up",1);
-    const trial=await open("Trial");
+    await until(a=>!!a[3],true);
+    await s.page.keyboard.down("z");
+    await s.page.waitForFunction(()=>Game.player.flags["kartTime"+Kart.cups[0].indices[0]]>0,null,{timeout:20000});
+    await s.page.keyboard.up("z");
     await s.shot("trial");
-    await trial.getByText("Exit to plaza").click();
-    await until(a=>!a[3]);
+    await s.wait(800);await s.presses("x",6);
     await s.wait(600);
     for(let i=0;i<6&&(await state())[0].x>8;i++)await s.walk("left",1);
     await s.walk("down",3);
     await until(a=>a[0].map==="RealmHub",true);
     assert.deepEqual(missing.filter(u=>u!=="/favicon.ico"),[]);
     assert.deepEqual(s.errors.filter(e=>!e.startsWith("Failed to load resource:")),[]);
-    console.log("Kart gate, cartridge boot, save, Trial re-entry and return passed.");
+    console.log("Kart gate, Cup start, pause, quit, Trial finish and return passed.");
   }finally{await s.shot("last");await s.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
