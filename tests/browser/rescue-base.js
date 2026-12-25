@@ -56,7 +56,10 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.page.reload();await s.boot();await arrive("RescueBase");
     assert((await s.player()).realms.rescue.story.includes("base"));
     await loaded("finished-"+names.at(-1));
-    await place(15,17);await s.press("z");await until(()=>Overworld.idle());
+    await place(15,17);await s.press("z");
+    // The mailbox can now offer a job. Confirming through it starts a dungeon.
+    await until(()=>GbaMenus.showing==="multichoice");
+    await s.press("x");await until(()=>Overworld.idle());
     await place(17,14);
     await s.press("z");await arrive("RescueBaseRoom");
     await place(10,7);await s.wait(3200);await checkStyles(true,"finished-");

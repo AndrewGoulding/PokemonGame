@@ -224,8 +224,9 @@ window.RescueMissions=(()=>{
     // Include money left at home on restricted trips. Keep over-limit
     // balances on older saves intact, but never add to them.
     const award=amount=>{
-      s.money+=Math.max(0,Math.min(amount,99999-s.money-(s.run?.stash?.money||0)));
-      lines.push("Received "+amount+" Poké.");
+      const gain=Math.max(0,Math.min(amount,99999-s.money-(s.run?.stash?.money||0)));
+      s.money+=gain;
+      lines.push("Received "+amount+" Poké."+(gain<amount?" Kept "+gain+" Poké after the carry limit.":""));
     };
     if(money)award(money);
     if(j.area&&RescueFriends.owned(s,RescueFriends.areas.find(a=>a.name===j.area)))award(1000);
@@ -238,17 +239,25 @@ window.RescueMissions=(()=>{
       while(loot.length<count)loot.push(rewardItem(s,difficulty,rng,loot));
       for(const id of loot){
         const qty=RescueCombat.items[id].category<2?10:1;
-        if(id===234||id===235)RescueStory.give(s,"figure"+id);
-        else {
-          const dest=RescueBag.reward(s,id,qty);
-          if(dest==="full"){
-            (s.run.overflow??=[]).push([id,qty]);
-            continue;
-          }
-          if(dest==="storage"){
-            lines.push(RescueItems.label(id)+(qty>1?" ×"+qty:"")+" went to storage.");
-            continue;
-          }
+        if(id===234||id===235){
+          // Two already-accepted jobs can promise the same unique decoration.
+          const flag="figure"+id,owned=s.story.includes(flag);
+          const text=RescueRecordData.statue[Number(owned)].replace("$i0",RescueItems.label(id));
+          RescueStory.give(s,flag);
+          if(owned){
+            lines.push(...text.split("\n\n").slice(0,2));
+            award(1000);
+          }else lines.push(...text.split("\n\n"));
+          continue;
+        }
+        const dest=RescueBag.reward(s,id,qty);
+        if(dest==="full"){
+          (s.run.overflow??=[]).push([id,qty]);
+          continue;
+        }
+        if(dest==="storage"){
+          lines.push(RescueItems.label(id)+(qty>1?" ×"+qty:"")+" went to storage.");
+          continue;
         }
         lines.push("Received "+RescueItems.label(id)+(qty>1?" ×"+qty:"")+"!");
       }

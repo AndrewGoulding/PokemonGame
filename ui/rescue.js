@@ -120,7 +120,7 @@ window.RescueScreen=(()=>{
       "Clear Wing":"Spinda",Shiftry:"Shiftry","Kecleon robbery":"Kecleon",Alakazam:"Alakazam",
       "Legendary Island":"Zapdos","Meteor report":"Blastoise","Western expedition":"Charizard",
       "Gengar missing":"Medicham",Escort:"Gengar",Farewell:"Spinda"};
-    return actors[entry?.key]||(RescueRecords.hungry(s)?"Munchlax":"Pidgey");
+    return actors[entry?.key]||(RescueRecords.hungry(s)||RescueRecords.droppedApple(s)?"Munchlax":"Pidgey");
   }
   // The supplied Pikachu yard includes the entire forest and crossroads.
   // Other yards, including every construction stage, overlay just the garden.
@@ -147,13 +147,17 @@ window.RescueScreen=(()=>{
       }
       if(img.naturalWidth)g.drawImage(img,x+276-Math.floor(img.naturalWidth/2),y+312-img.naturalHeight);
     }
-    if(s.story.includes("Bonsly Doll")){
-      g.fillStyle="#827765";g.fillRect(x+172,y+317,24,5);
-      actor(g,"Bonsly",x+176,y+301);
-    }
-    if(s.story.includes("Lucario Statue")){
-      g.save();g.fillStyle="#827765";g.fillRect(x+204,y+317,24,5);
-      g.filter="grayscale(1)";actor(g,"Lucario",x+208,y+301);g.restore();
+    const spots={"Bonsly Doll":["Bonsly",176],"Lucario Statue":["Lucario",208],
+      "Weavile Fig":["Weavile",336],"Mime Jr. Fig":["Mime Jr.",368]};
+    for(const trophy of RescueRecords.decorations(s)){
+      const [name,left]=spots[trophy];
+      g.save();
+      g.fillStyle="#544b43";g.fillRect(x+left-4,y+318,24,5);
+      g.fillStyle="#968671";g.fillRect(x+left-3,y+318,22,4);
+      g.fillStyle="#d2c3a1";g.fillRect(x+left-4,y+317,24,2);
+      g.fillStyle="#f8ce62";g.fillRect(x+left+5,y+320,6,2);
+      if(name==="Lucario")g.filter="grayscale(1)";
+      actor(g,name,x+left,y+(name==="Lucario"?304:303));g.restore();
     }
     if(building)actor(g,"Mankey",x+304,y+320);
     else{
@@ -515,8 +519,8 @@ window.RescueScreen=(()=>{
         }
         case 1:return news();
         case 2:{
-          const trophies=["Bonsly Doll","Lucario Statue","Weavile Fig","Mime Jr. Fig"].filter(t=>story.has(s,t));
-          return say(trophies.length?trophies:["Complete all 17 type mazes or reach Lucario Rank to earn a decoration."]);
+          const trophies=records.decorations(s);
+          return say(trophies.length?trophies:["Clear all 17 type mazes, reach Lucario Rank or check difficult jobs for rare figures."]);
         }
         case 3:return ending();
       }
@@ -1166,8 +1170,19 @@ window.RescueScreen=(()=>{
         const entry=story.at(s,name)[0];
         if(entry)return read(entry);
         if(name==="visitor"&&records.hungry(s)){
-          const row=await confirm("Munchlax: "+book.munch[0])?await pick("Give Munchlax food.",B.slots(s).filter(row=>C.foodIDs.includes(row[0])&&!row[2]),slotLabel):null;
-          return say(records.feed(s,row));
+          if(!await confirm("Munchlax: "+book.munch[0]))return say(records.feed(s,null));
+          const food=B.slots(s).filter(row=>C.foodIDs.includes(row[0])&&!row[2]);
+          if(!food.length)return say(records.feed(s));
+          await say(book.feeding[0]);
+          const row=await pick(book.feeding[1],food,slotLabel);
+          if(row)return say(records.feed(s,row));
+          return;
+        }
+        if(name==="visitor"&&records.droppedApple(s)){
+          await say("Munchlax dropped an Apple!");
+          const choice=await choose(book.apple[0],0,0,book.apple.slice(1,3));
+          if(choice===0||choice===1)return say(records.apple(s,choice));
+          return;
         }
         const speaker={visitor:"Pidgey",Whiscash:"Whiscash",pondVisitor:"Poliwag"}[name];
         return say(speaker+": "+story.objective(s));

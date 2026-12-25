@@ -1,5 +1,7 @@
 # Red Rescue Team completion audit
 
+**Step 7 update** — [Single-player rewards and starter progression](rescue-single-player.md) covers both Munchlax encounters, job figures, growth and quiz verification. Passwords and multiplayer are excluded by request.
+
 **Step 6 update** — See [Scenes, records and rewards](rescue-records.md) for the ROM tables, player controls, verification and remaining differences.
 
 **Step 5 update** — See [Dungeon effects and floor integration](rescue-floor-effects.md) for the new behavior, ROM comparison results and outstanding verification.
@@ -25,7 +27,8 @@
 | 3 | Inventory, storage and failure | Deposit different item types, retrieve selected quantities, use Keys and equipment, test a failed trip with banked funds, carried money, held items and temporary recruits. Verify each consequence against B24E. |
 | 4 | Dungeon controls and actions | Move diagonally, turn in place, wait, use a set move from a distance, switch leaders and resolve team and enemy actions on the map. Compare the first divergent turn in identical seeded situations. |
 | 5 | Complete effects and floor integration | Work through the [move and item list](rescue-audit-exceptions.csv). Compare HP, PP, status, position, inventory and RNG before and after each action. Cover Dojo courses, natural weather, locked rooms, boss parties, traps, shops and ambushes. |
-| 6 | Scenes, completion records and presentation | Play from a clean save through the ending and postgame without injected flags. Check scripts, rewards, animation timing, music, news, statues and Adventure Log milestones. Keep network and password features a separate milestone. |
+| 6 | Scenes, completion records and presentation | Play from a clean save through the ending and postgame without injected flags. Check scripts, rewards, animation timing, music, news, statues and Adventure Log milestones. |
+| 7 | Single-player rewards and starter progression | Verify ordinary job figures, duplicate payouts, Munchlax choices, quiz scores and level growth against B24E. |
 
 ## Finished within the tested scope
 

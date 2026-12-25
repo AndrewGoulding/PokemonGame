@@ -23,7 +23,12 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert.equal((await s.player()).realms.rescue.hero,"Chikorita");
     for(let i=0;i<5;i++)await s.walk("up",1);
     await until(()=>Overworld.position().map==="TinyWoods");
-    assert.equal((await s.player()).realms.rescue.run.hp,23);
+    // B24E lvmp Chikorita gains 7 HP by the project's level-5 start.
+    const entry=await s.eval(()=>{
+      const team=Game.player.realms.rescue;
+      return [RescueProgress.level(team,team.hero),team.run.hp,Rescue.leaderStats(team)[0]];
+    });
+    assert.deepEqual(entry,[5,30,30]);
     await s.wait(3500);await s.shot("woods");
     console.log("Quiz, scrolling picker, save reload and starter in Tiny Woods passed.");
   }finally{

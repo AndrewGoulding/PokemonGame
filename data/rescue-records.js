@@ -689,5 +689,33 @@ window.RescueRecordData={
     "Munchlax satisfied!",
     "Munchlax say thank you\nwith this.",
     "Munchlax go now."
+  ],
+  "feeding": [
+    "R-really?!",
+    "What kind food?!\nShow Munchlax! Show, show!",
+    "...Nnnnn? \nOh... Don't have food...",
+    "$n0 gave Munchlax\none $i0.",
+    "Th-this $i0! \nM-Munchlax big favorite!",
+    "Munch, munch, munch, munch, munch,\nmunch, munch, munch, munch, munch,\nmunch, munch, munch, munch, munch...",
+    "Nnnnnnnnn! \nDeeeeelicious!",
+    "............ \nYou, good to Munchlax."
+  ],
+  "apple": [
+    "............ Hey. \nThat belong to Munchlax. \nMunchlax want back.",
+    "Return it.",
+    "Keep it.",
+    "$n0 returned\nthe Apple to Munchlax.",
+    "R-really?!",
+    "Really, you give food back\nto Munchlax?",
+    "Snivel...\nMunchlax feel all squishy inside...",
+    "............ \nYou honest and nice.\nMunchlax like.",
+    "Nnnnnnnnnnnn! \nNnnnnnnnnnnnnnnnnnnnnnnnnnnnnn!",
+    ".................. \nMunchlax sad...",
+    ".................. \nMeanie..."
+  ],
+  "belt": 43,
+  "statue": [
+    "Received the $i0!\n\nA very rare statue. It has been placed\noutside your rescue team base.",
+    "The $i0...\nYou've already acquired it.\n\nSorry to see that...\n\nIn its place, $m0,\nyou can have 1,000 Poké."
   ]
 };

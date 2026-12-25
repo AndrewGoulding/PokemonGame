@@ -12,6 +12,7 @@ window.RescueStory=(()=>{
   }
   function load(s,raw){
     s.story=Array.isArray(raw?.story)?[...new Set(raw.story.filter(k=>typeof k==="string"))]:[];
+    for(const id of [234,235])if(has(s,RescueItems.label(id)))give(s,"figure"+id);
     s.jobs={};
     for(const id of [1,2,13,42])s.jobs[id]=Math.max(0,raw?.jobs?.[id]|0);
     if(s.cleared.length)give(s,"awake");

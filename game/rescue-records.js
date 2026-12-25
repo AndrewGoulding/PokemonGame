@@ -17,8 +17,10 @@ window.RescueRecords=(()=>{
       moves:valid(data.moves,n=>Number.isInteger(n)&&n>0&&n<=412&&![355,356,357].includes(n)),
       news:valid(data.news,n=>Number.isInteger(n)&&n>=0&&n<56),
       read:valid(data.read,n=>Number.isInteger(n)&&data.news?.includes?.(n)),
-      munchDay:count(data.munchDay)
+      munchDay:count(data.munchDay),appleDay:count(data.appleDay)
     };
+    // Saves made before the Apple scene can still receive a second visit.
+    if(s.story.includes("Munchlax")&&!s.records.appleDay)s.records.appleDay=s.marketDay+1;
     if(!raw&&s.cleared.includes(0)){
       const limit=s.story.includes("Team Meanies")?50:3;
       for(let i=0;i<Math.min(limit,s.marketDay);i++)s.records.news.push(i);
@@ -91,14 +93,38 @@ window.RescueRecords=(()=>{
       });
   }
   const hungry=s=>s.records?.munchDay>0&&s.marketDay>=s.records.munchDay&&!s.story.includes("Munchlax");
+  const droppedApple=s=>s.records?.appleDay>0&&s.marketDay>=s.records.appleDay&&!s.story.includes("Munchlax Apple");
+  function decorations(s){
+    const names=["Bonsly Doll","Lucario Statue"].filter(name=>s.story.includes(name));
+    for(const id of [234,235])if(s.story.includes("figure"+id))names.push(RescueItems.label(id));
+    return names;
+  }
+  function gift(s,id){
+    const dest=RescueBag.reward(s,id,1),name=RescueItems.label(id);
+    if(dest==="full")return "There was no room for the "+name+".";
+    return "Received "+name+(dest==="storage"?" in storage!":"!");
+  }
   function feed(s,row){
     if(!hungry(s))return [];
     const [,sad,happy,thanks,bye]=D.munch;
+    const [,,empty,gave,favorite,eating,delicious,kind]=D.feeding;
     RescueStory.give(s,"Munchlax");
+    s.records.appleDay=s.marketDay+1;
     if(!row||!s.bag.includes(row)||!RescueCombat.foodIDs.includes(row[0])||row[2]||
-       !RescueItems.consume(s,row[0],row))return [sad];
-    const dest=RescueBag.reward(s,43,1);
-    return [happy,thanks,dest==="full"?"There was no room for the Munch Belt.":"Received a Munch Belt"+(dest==="storage"?" in storage!":"!"),bye];
+       !RescueItems.consume(s,row[0],row))return row===undefined?[empty,sad]:[sad];
+    const item=RescueItems.label(row[0]);
+    return [gave.replace("$n0",F.leader(s)).replace("$i0",item),favorite.replace("$i0",item),
+      eating,eating,delicious,happy,kind,thanks,gift(s,D.belt),bye];
+  }
+  function apple(s,choice){
+    if(!droppedApple(s)||![0,1].includes(choice))return [];
+    const id=choice===1?82:D.belt;
+    if(!RescueBag.fits(s,id)&&s.storage[id]>=RescueBag.maxStorage)
+      return ["Your Toolbox and storage are full. Make room and speak to Munchlax again."];
+    RescueStory.give(s,"Munchlax Apple");
+    const [,,,returned,really,question,moved,honest,cry,sad,angry]=D.apple;
+    if(choice===1)return [cry,sad,angry,gift(s,82)];
+    return [returned.replace("$n0",F.leader(s)),really,question,moved,honest,D.munch[3],gift(s,D.belt),D.munch[4]];
   }
   function dojo(s){
     if(s.story.includes("Bonsly Doll"))return [];
@@ -197,5 +223,5 @@ window.RescueRecords=(()=>{
     const count=scatter(s,f,choice);
     return {count,message:"Jirachi scattered "+count+" prizes! Collect them before returning to the warp tile."};
   }
-  return {wish,restoreWish,surprise,load,remember,join,floor,success,lines,deliver,issues,article,hungry,feed,dojo};
+  return {wish,restoreWish,surprise,load,remember,join,floor,success,lines,deliver,issues,article,hungry,feed,droppedApple,apple,decorations,dojo};
 })();

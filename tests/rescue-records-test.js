@@ -101,3 +101,64 @@ for(let choice=0;choice<5;choice++){
   assert(!lines.some(v=>v.includes("$n")));
   console.log("Adventure Log, news, rewards, wish persistence and ending playback passed.");
 })();
+
+// High-difficulty ordinary jobs include both decorations in their ROM pool.
+{
+  const s=fresh(),J=RescueMissions,m=J.init(s);
+  s.cleared=[0,1,2];
+  for(const id of [234,235]){
+    assert(RescueMissionData.sets[14].items[10].some(([n])=>n===id));
+    const job=depth=>({zone:2,depth,type:0,client:16,target:16,item:55,prize:id,seed:1,reward:2,active:true});
+    m.list=[job(5),job(6)];
+    s.run={zone:2,completed:[5,6]};
+    const money=s.money,lines=J.settle(s);
+    assert(lines.some(line=>line.includes("outside your rescue team base")));
+    assert(lines.some(line=>line.includes("already acquired")));
+    assert.equal(s.money,money+1000);
+    assert.deepEqual(J.settle(s),[]);
+    assert.equal(s.story.filter(v=>v==="figure"+id).length,1);
+    assert(!B.slots(s).some(row=>row[0]===id));
+    delete s.run;
+  }
+  assert.deepEqual(R.decorations(Rescue.load(s)),["Weavile Fig","Mime Jr. Fig"]);
+  assert.deepEqual(R.decorations(Rescue.load({story:["Weavile Fig","figure235"]})),R.decorations(s));
+}
+{
+  const s=fresh();
+  s.marketDay=s.records.munchDay=9;
+  RescueItems.receive(s,82);
+  const row=B.slots(s).find(v=>v[0]===82);
+  const thanks=R.feed(s,row);
+  assert(thanks.some(line=>line.includes("Pikachu gave Munchlax")));
+  assert(!thanks.join("").includes("$"));
+  assert(!R.droppedApple(s));
+  s.marketDay++;
+  for(const choice of [0,1]){
+    const copy=Rescue.load(s);
+    assert(R.droppedApple(copy));
+    assert.deepEqual(R.apple(copy,-1),[]);
+    assert(R.droppedApple(copy));
+    assert(R.apple(copy,choice).length);
+    assert.equal(B.amount(copy,82),choice);
+    assert.equal(B.amount(copy,43),choice?1:2);
+    assert.deepEqual(R.apple(Rescue.load(copy),choice),[]);
+  }
+  const legacy=Rescue.load({story:["Munchlax"],marketDay:4});
+  assert.equal(legacy.records.appleDay,5);
+  assert.equal(Rescue.load(legacy).records.appleDay,5);
+}
+{
+  const s=fresh();
+  s.marketDay=s.records.munchDay=1;
+  assert(R.feed(s).includes(D.feeding[2]));
+  assert.equal(B.amount(s,43),0);
+  s.marketDay++;
+  for(let i=0;i<B.size;i++)RescueItems.receive(s,82);
+  s.storage[43]=B.maxStorage;
+  assert.match(R.apple(s,0)[0],/full/);
+  assert(R.droppedApple(s));
+  s.storage[43]--;
+  assert(R.apple(s,0).some(line=>line.includes("in storage")));
+  assert.equal(s.storage[43],B.maxStorage);
+  assert(!R.droppedApple(s));
+}

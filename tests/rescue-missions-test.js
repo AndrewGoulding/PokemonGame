@@ -30,7 +30,7 @@ const job=(depth,type=0,reward=0)=>({zone:1,depth,type,client:16,target:type===1
   const s=team(),m=J.refresh(s);
   assert.deepEqual(m,J.refresh(team()));
   assert(m.board.length>=5&&m.board.length<=8);
-  const types=new Set(),prizes=new Set();
+  const types=new Set(),prizes=new Set(),figures=new Set();
   for(let day=1;day<=200;day++){
     s.marketDay=day;m.mail=[];m.points=day>10?50:0;
     J.refresh(s);
@@ -39,6 +39,7 @@ const job=(depth,type=0,reward=0)=>({zone:1,depth,type,client:16,target:type===1
     assert(m.mail.filter(j=>j.area).length<=1);
     for(const j of all){
       types.add(j.type);prizes.add(j.reward);
+      if([234,235].includes(j.prize)&&![0,5,9].includes(j.reward))figures.add(j.prize);
       if(!m.points)assert.notEqual(j.type,2);
       if(j.area)assert(J.rating(j).grade);
       assert(D.floors[j.zone].list[j.depth]);
@@ -47,6 +48,7 @@ const job=(depth,type=0,reward=0)=>({zone:1,depth,type,client:16,target:type===1
     }
     assert.deepEqual(Rescue.load(s).missions,m);
   }
+  assert.deepEqual([...figures].sort(),[234,235]);
   assert.equal(types.size,5);assert.equal(prizes.size,9);
   while(m.list.length<8){
     if(!m.board.length){s.marketDay++;J.refresh(s);}
