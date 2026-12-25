@@ -1,0 +1,114 @@
+Kind,ROM ID,Name,Observation,Next check
+Move,5,Nightmare,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,40,Mirror Move,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,49,Grudge,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,102,Follow Me,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,119,Nature Power,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,137,Skill Swap,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,138,Sketch,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,183,Conversion,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,184,Conversion 2,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,185,Helping Hand,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,187,Teleport,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,209,Trick,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,212,Mud Sport,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,220,Role Play,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,227,Sleep Talk,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,229,Assist,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,252,Baton Pass,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,254,Splash,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,266,Imprison,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,268,Whirlwind,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,282,Transform,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,284,Roar,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,286,Camouflage,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,295,Spikes,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,304,Substitute,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,307,Water Sport,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,327,Mimic,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,330,Metronome,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Move,337,Recycle,Neutral support probe returns the explicit no-effect fallback,"Verify valid targets, prerequisites, result and RNG draws"
+Item,9,Mobile Scarf,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,10,Heal Ribbon,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,11,Twist Band,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,12,Scope Lens,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,13,Patsy Band,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,14,No-Stick Cap,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,15,Pierce Band,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,16,Joy Ribbon,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,24,Sneak Scarf,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,25,Gold Ribbon,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,27,Diet Ribbon,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,28,Trap Scarf,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,29,Racket Band,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,32,Plain Ribbon,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,35,Detect Band,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,37,Dodge Scarf,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,38,Bounce Band,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,39,Curve Band,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,40,Whiff Specs,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,41,No-Aim Scope,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,42,Lockon Specs,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,43,Munch Belt,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,44,Pass Scarf,Additional item selection displays description in the main Rescue Bag,"Check equip, transfer and held effect"
+Item,46,Friend Bow,Additional item selection displays description in the main Rescue Bag,Separate Friend Bow path exists. Verify additional copies and locked room.
+Item,56,Sitrus Berry,Additional item selection displays description in the main Rescue Bag,Check use and consumption on eligible targets
+Item,57,Eyedrop Seed,Additional item selection displays description in the main Rescue Bag,Check use and consumption on eligible targets
+Item,59,Blinker Seed,Additional item selection displays description in the main Rescue Bag,Check use and consumption on eligible targets
+Item,60,Doom Seed,Additional item selection displays description in the main Rescue Bag,Check use and consumption on eligible targets
+Item,61,Allure Seed,Additional item selection displays description in the main Rescue Bag,Check use and consumption on eligible targets
+Item,62,Life Seed,Additional item selection displays description in the main Rescue Bag,Check use and consumption on eligible targets
+Item,64,Hunger Seed,Additional item selection displays description in the main Rescue Bag,Check use and consumption on eligible targets
+Item,65,Quick Seed,Additional item selection displays description in the main Rescue Bag,Check use and consumption on eligible targets
+Item,68,Totter Seed,Additional item selection displays description in the main Rescue Bag,Check use and consumption on eligible targets
+Item,73,Ginseng,Additional item selection displays description in the main Rescue Bag,Check use and consumption on eligible targets
+Item,76,Stun Seed,Additional item selection displays description in the main Rescue Bag,Check use and consumption on eligible targets
+Item,78,Protein,Additional item selection displays description in the main Rescue Bag,Check use and consumption on eligible targets
+Item,79,Calcium,Additional item selection displays description in the main Rescue Bag,Check use and consumption on eligible targets
+Item,80,Iron,Additional item selection displays description in the main Rescue Bag,Check use and consumption on eligible targets
+Item,81,Zinc,Additional item selection displays description in the main Rescue Bag,Check use and consumption on eligible targets
+Item,103,Banana,Additional item selection displays description in the main Rescue Bag,Check use and consumption on eligible targets
+Item,104,Chestnut,Additional item selection displays description in the main Rescue Bag,Story flag exists. Compare carried Chestnuts with remodel event.
+Item,106,Upgrade,Additional item selection displays description in the main Rescue Bag,Verify evolution checks and consumption in Luminous Cave
+Item,107,King's Rock,Additional item selection displays description in the main Rescue Bag,Verify evolution checks and consumption in Luminous Cave
+Item,108,Thunderstone,Additional item selection displays description in the main Rescue Bag,Verify evolution checks and consumption in Luminous Cave
+Item,109,Deepseascale,Additional item selection displays description in the main Rescue Bag,Verify evolution checks and consumption in Luminous Cave
+Item,110,Deepseatooth,Additional item selection displays description in the main Rescue Bag,Verify evolution checks and consumption in Luminous Cave
+Item,111,Sun Stone,Additional item selection displays description in the main Rescue Bag,Verify evolution checks and consumption in Luminous Cave
+Item,112,Moon Stone,Additional item selection displays description in the main Rescue Bag,Verify evolution checks and consumption in Luminous Cave
+Item,113,Fire Stone,Additional item selection displays description in the main Rescue Bag,Verify evolution checks and consumption in Luminous Cave
+Item,114,Water Stone,Additional item selection displays description in the main Rescue Bag,Verify evolution checks and consumption in Luminous Cave
+Item,115,Metal Coat,Additional item selection displays description in the main Rescue Bag,Verify evolution checks and consumption in Luminous Cave
+Item,116,Leaf Stone,Additional item selection displays description in the main Rescue Bag,Verify evolution checks and consumption in Luminous Cave
+Item,117,Dragon Scale,Additional item selection displays description in the main Rescue Bag,Verify evolution checks and consumption in Luminous Cave
+Item,123,Key,Additional item selection displays description in the main Rescue Bag,"Verify locked rooms, unlocking and consumption"
+Item,156,Evasion Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,163,Rocky Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,173,Snatch Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,178,See-Trap Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,179,Mug Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,180,Rebound Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,181,Lob Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,182,Switcher Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,183,Blowback Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,184,Warp Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,185,Transfer Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,186,Slow Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,191,Pounce Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,195,Decoy Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,199,Silence Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,203,Drought Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,204,Trapbust Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,205,Rollcall Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,206,Invisify Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,207,One-Shot Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,208,Identify Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,211,Shocker Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,212,Sizebust Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,214,Fill-In Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,215,Trapper Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,217,Itemizer Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,218,Hurl Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,219,Mobile Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,222,Longtoss Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
+Item,223,Pierce Orb,Additional item selection displays description in the main Rescue Bag,"Check Orb targets, range, duration and floor exclusions"
