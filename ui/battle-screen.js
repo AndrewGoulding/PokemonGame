@@ -3056,6 +3056,14 @@
     await wait(400);
     if (out) for (const t of foeTrainerEls()) t.classList.add("hidden");
   }
+  function frameTrainer(trainer,frame) {
+    trainer.classList.toggle("close-up",!!frame);
+    if (!frame) return;
+    trainer.style.setProperty("--trainer-left",frame.left/2.4+"%");
+    trainer.style.setProperty("--trainer-top",frame.top/1.12+"%");
+    trainer.style.setProperty("--trainer-size",frame.size/2.4+"%");
+    trainer.style.setProperty("--trainer-crop",(64-frame.crop)/64*100+"%");
+  }
   function trainerEl(partner) {
     const id = partner ? "partner-back" : "trainer-back";
     let t = document.getElementById(id);
@@ -3094,6 +3102,7 @@
     const foeTrainer = foeTrainerEl(), foeTrainer2 = foeTrainerEl(true);
     for (const t of [foeTrainer, foeTrainer2]) { t.classList.add("hidden"); t.classList.remove("leaving"); }
     const trainer = trainerEl(), partner = trainerEl(true);
+    frameTrainer(partner,null);
     // Each half moves by half the background (256 of its 512 pixels), so the
     // platforms start off-screen and plain ground shows where they will be.
     const shift = el.field.clientWidth * 256 / 240;
@@ -3103,18 +3112,10 @@
       const player=window.Game?.player;
       const hand=player?.look==="custom"&&window.RacePortraits?.release(player);
       const custom=cfg.trainer==="player_character"&&hand;
-      trainer.classList.toggle("close-up",!!custom&&!cfg.raid);
-      if(custom){
-        if(cfg.raid) releasePoint=RaidTrainers.origin(...hand);
-        else {
-          const frame=RacePortraits.battleLayout(player,battle.sides.p1.tag);
-          trainer.style.setProperty("--trainer-left",frame.left/2.4+"%");
-          trainer.style.setProperty("--trainer-top",frame.top/1.12+"%");
-          trainer.style.setProperty("--trainer-size",frame.size/2.4+"%");
-          trainer.style.setProperty("--trainer-crop",(64-frame.crop)/64*100+"%");
-          releasePoint=frame.origin;
-        }
-      }
+      const frame=custom ? RacePortraits.battleLayout(player,battle.sides.p1.tag,!!cfg.raid)
+        : cfg.raid ? RaidTrainers.upperBody(32,32) : null;
+      frameTrainer(trainer,frame);
+      if(custom) releasePoint=frame.origin;
       const trainerSrc="assets/sprites/trainers/back/" + cfg.trainer + ".png";
       trainer.style.backgroundImage = "url("+(cfg.trainer==="player_character"&&window.CharacterStyle?await CharacterStyle.url(trainerSrc,window.Game?.player):trainerSrc)+")";
       trainer.style.backgroundPositionY = "0%";
@@ -3516,7 +3517,7 @@
     const own=mine.filter(f=>!tag||f.pos!=="p1b");
     const launch=()=>Promise.all(own.map(f=>sendOut(f.pos,releasePoint,f.ball)));
     const actions=releasePoint ? [throwOut(null,2,launch)] :
-      [throwOut(),...own.map(f=>sendOut(f.pos,tag?THROW_FROM_TAG:config.raid?RaidTrainers.origin(32,32):THROW_FROM_HAND,f.ball,210))];
+      [throwOut(),...own.map(f=>sendOut(f.pos,tag?THROW_FROM_TAG:config.raid?RaidTrainers.upperBody(32,32).origin:THROW_FROM_HAND,f.ball,210))];
     if(tag){
       if(config.partnerTrainer)actions.push(throwOut(trainerEl(true)));
       for(const f of mine)if(f.pos==="p1b")actions.push(sendOut(f.pos,THROW_FROM_PARTNER,f.ball,210));
@@ -3634,12 +3635,13 @@
       el.sides.p1.info.classList.add("hidden");
       el.sides.p1.sprite.classList.add("in-ball");
       await focusRaid(snapshot, true);
+      frameTrainer(trainer,pose.frame);
       trainer.style.backgroundImage = "url(" + img.src + ")";
       trainer.style.backgroundPositionY = "0%";
       trainer.classList.remove("hidden", "leaving");
       await wait(550);
       await Promise.all([message(snapshot.trainer + " sent out\n" + name + "!"),
-        throwOut(trainer, pose.release, () => sendOut("p1", pose.origin, set.ball))]);
+        throwOut(trainer, pose.release, () => sendOut("p1", pose.frame.origin, set.ball))]);
     }
     await focusRaid(raidPlayer);
   }
@@ -3774,7 +3776,6 @@
     hordeTarget = null; hordeTextKey = null;
     el.field.classList.toggle("tag", !!battle.sides.p1.tag);
     el.field.classList.toggle("raid", !!cfg.raid);
-    if (cfg.raid) RaidTrainers.layout(el.field);
     view = Object.fromEntries(POSITIONS.map((k) => [k, { species: null }]));
     teraShown = {};
     raidViews = raidPlayer = raidTextKey = null;

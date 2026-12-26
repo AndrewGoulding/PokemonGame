@@ -380,8 +380,6 @@ body {
 .sprite.flying, .sprite.mosaic-hidden { opacity: 0 !important; transition: none !important; }
 .mosaic-fx { position: absolute; image-rendering: pixelated; pointer-events: none; z-index: 3; }
 
-/* Keep the raid trainers aligned with their throw origins. */
-.field.raid .trainer-back { left: var(--raid-trainer-left); width: var(--raid-trainer-width); }
 /* Move the near platform from x64 to x120 for the trainer introduction.
    Slide it back beneath the Pokémon as the trainer exits. */
 .field.raid:has(.trainer-back:not(.hidden):not(.leaving)) .terrain.player { transform: translateX(23.3333%); }
