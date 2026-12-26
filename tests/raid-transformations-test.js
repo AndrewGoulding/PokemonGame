@@ -50,14 +50,14 @@ assert.equal(picks[0].record.item,"charizardite-y");
 assert.equal(picks[0].record.teraType,"Flying");
 console.log("Invited raid Megas, Tera, trainer independence, recovery and variant selection passed.");
 
-// An ace can be tied for level or weaker against the den. Alternatives
+// An eligible ace can be tied for level. Alternatives
 // still belong to the rematch team and retain their own Tera settings.
 RaidDens.setTeams({Misty:()=>[
   [{species:"Staryu",level:18}],
   [{species:"Lapras",level:56},{species:"Gyarados",level:60,teraType:"Dragon"},
     {species:"Starmie",level:60,teraAce:true,teraType:"Psychic",item:"starminite"}]
 ]});
-const misty = roll => RaidDens.allies({type:"Grass"}, {stars:5,level:40}, ["Misty","Blue","Red"], ()=>roll)[0].record;
+const misty = roll => RaidDens.allies({type:"Fire"}, {stars:5,level:40}, ["Misty","Blue","Red"], ()=>roll)[0].record;
 const ace = misty(0.649);
 assert.equal(ace.species,"Starmie");
 assert.equal(ace.teraType,"Psychic");
@@ -71,3 +71,33 @@ assert.equal(water.raidAllies[0].species,"Gyarados-Mega");
 assert.equal(water.raidAllies[0].terastallized,"Water");
 assert.equal(RaidDens.allyRecord("Blue",{species:"Gyarados",teraType:"Dragon"}).teraType,"Dragon");
 console.log("Ace selection, alternatives and Misty's Water Tera Mega Gyarados passed.");
+
+// An unsuitable ace must never bypass the type filter, even at the lowest roll.
+RaidDens.setTeams({Red:()=>[[{species:"Pikachu",level:75,teraAce:true},
+  {species:"Venusaur",level:72},{species:"Blastoise",level:72}]]});
+const counter = roll => RaidDens.allies({type:"Ground"},{stars:5,level:75,species:"Gyarados"},["Red"],()=>roll)[0];
+assert.equal(counter(0).record.species,"Venusaur");
+assert.equal(counter(0.99).record.species,"Blastoise");
+// A trainer with no super-effective attacks cannot occupy a raid slot.
+RaidDens.setTeams({Red:()=>[[{species:"Wobbuffet",level:75,teraAce:true}]]});
+const replacements = RaidDens.allies({type:"Ghost"}, {stars:1,level:12}, ["Red"], ()=>0.5);
+assert.equal(replacements.length,3);
+assert(!replacements.some(a=>a.identity==="Red"));
+RaidDens.setTeams({});
+const trainers = [...RaidDens.LEADERS,...RaidDens.OTHERS].map(t=>t.name);
+for (const type of Object.keys(TYPE_CHART)) {
+  for (const stars of [1,2,3,4,5]) {
+    const den = {type,map:"Route1"}, raid = {stars,level:RaidDens.LEVELS[stars]};
+    for (let i=-3;i<trainers.length;i+=3) {
+      const allies = RaidDens.allies(den,raid,i<0?[]:trainers.slice(i,i+3),()=>stars/6);
+      assert.equal(allies.length,3,type);
+      for (const {trainer,record} of allies) {
+        assert(Party.toBattleSet(record).moves.some(name=>{
+          const move = MOVES[name];
+          return move.power>0 && move.cat!=="Status" && Damage.typeEffectiveness(move.type,[type])>1;
+        }),trainer+" "+record.species+" vs "+type+" "+stars);
+      }
+    }
+  }
+}
+console.log("All raid types and star tiers have three allies with super-effective attacks.");

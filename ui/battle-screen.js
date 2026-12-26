@@ -3688,15 +3688,14 @@
     g.fillStyle = HP_CREAM; g.fillRect(P.x + 1, P.y + 1, P.w - 2, P.h - 2);
     // (The words: drawn again only when they change.)
     const trainer = raidViews && view.p1.trainer;
-    const key = [d.name, d.gender, d.level, d.tera, trainer].join("|");
+    const key = [d.name, d.gender, d.level, trainer].join("|");
     if (key !== raidTextKey) {
       raidTextKey = key;
       const surf = window.GbaMenus.Surface();
       const w = surf.text(d.name, P.x + 6, P.y + 2, HB_TEXT, HB_SHADOW);
       let x = P.x + 6 + w;
       if (d.gender === "M" || d.gender === "F") x += surf.text(d.gender === "M" ? "♂" : "♀", x, P.y + 2, d.gender === "M" ? HB_MALE : HB_FEMALE, HB_SHADOW);
-      x += surf.text(" Lv" + d.level, x + 2, P.y + 2, HB_TEXT, HB_SHADOW, "small") + 6;
-      if (d.tera) surf.text("Tera " + d.tera, x, P.y + 2, HB_TEXT, HB_SHADOW, "small");
+      surf.text(" Lv" + d.level, x + 2, P.y + 2, HB_TEXT, HB_SHADOW, "small");
       if (trainer) {
         surf.fill(4, 30, surf.textWidth(trainer, "small") + 9, 14, [40, 56, 72]);
         surf.text(trainer, 8, 30, [255, 255, 255], [16, 24, 40], "small");
@@ -3705,7 +3704,16 @@
     }
     for (let i = 0; i < config.raid; i++) drawStar(g, P.x + P.w - 10 - 9 * i, P.y + 3);
     // (Its kind caught before: the healthbox's Poké Ball, left of the stars, as a wild Pokémon's box shows it.)
-    if (d.caught && hbBar.complete) hbTile(g, hbBar, 70, P.x + P.w - 10 - 9 * config.raid - 10, P.y + 3);
+    const ballX = P.x + P.w - 20 - 9 * config.raid;
+    if (d.caught && hbBar.complete) hbTile(g, hbBar, 70, ballX, P.y + 3);
+    // Draw from the current event view, outside the cached name layer, so
+    // applying or curing a condition updates the badge without changing HP.
+    const teraX = ballX - 12, type = TERA_TYPES.indexOf(d.tera);
+    if (type >= 0 && hbTera.naturalWidth)
+      g.drawImage(hbTera, type * 8, 0, 8, 16, teraX, P.y - 2, 8, 16);
+    const status = HB_STATUS[d.status];
+    if (status != null && hbStatus.naturalWidth)
+      g.drawImage(hbStatus, 0, (5 + status) * 8, 24, 8, teraX - 28, P.y + 5, 24, 8);
     raidBar(g, P.x + 6, P.y + 17, P.w - 12, Math.max(0, b.hp / (b.maxhp || 1)));
     if (raidText) g.drawImage(raidText, 0, 0);
   }

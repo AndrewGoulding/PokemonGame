@@ -224,7 +224,7 @@
   // Best offensive type matchup against the den.
   const hits = (species, type) => Math.max(...(window.DEX[species].types || []).map((t) => window.Damage.typeEffectiveness(t, [type])));
   const signatures = { Red: "Pikachu", Blue: "Umbreon", Leaf: "Butterfree" };
-  function chooseMember(team, type, rng, name) {
+  function chooseMember(team, type, level, stars, rng, name) {
     const members = new Map();
     for (const m of team) {
       if (!window.DEX[m.species]) continue;
@@ -232,17 +232,33 @@
       if (!prev || m.teraAce || (!prev.teraAce && (m.saveForLast || m.level > prev.level))) members.set(m.species, m);
     }
     const roster = [...members.values()];
-    if (roster.length < 2) return roster[0];
+    if (!roster.length) return;
     const ace = roster.find(m => m.teraAce) || roster.find(m => m.saveForLast)
       || roster.find(m => m.species === signatures[name])
       || roster.reduce((a,b) => a.level > b.level ? a : b);
+    // Test the actual four moves at the rolled level. Low-star allies can
+    // use their TM, tutor and egg pool if level-up moves give no counter.
+    const effective = move => {
+      const m = window.MOVES[move];
+      return m && m.cat !== "Status" && m.power > 0 && window.Damage.typeEffectiveness(m.type, [type]) > 1;
+    };
+    const choices = [];
+    for (const source of roster) {
+      const sp = source.species;
+      let moves = movesetFor(sp, level, { stars, against: type });
+      if (stars < 3 && !moves.some(effective)) moves = movesetFor(sp, level, { stars: 3, against: type });
+      if (moves.some(effective)) choices.push({ source, moves });
+    }
+    // Prefer a natural type advantage. A specialist with none can bring coverage.
+    const natural = choices.filter(c => hits(c.source.species, type) > 1);
+    const pool = natural.length ? natural : choices;
+    if (pool.length < 2) return pool[0];
+    const favourite = pool.find(c => c.source === ace);
     const roll = rng();
-    if (roll < 0.65) return ace;
-    // One ticket even for a resisted matchup, two for neutral, four for super effective.
-    const others = roster.filter(m => m !== ace);
-    const weights = others.map(m => Math.max(1, 2 * hits(m.species, type)));
-    let ticket = (roll - 0.65) / 0.35 * weights.reduce((a,b) => a+b, 0);
-    return others.find((m,i) => (ticket -= weights[i]) < 0) || others.at(-1);
+    if (!favourite) return pool[Math.floor(roll * pool.length)];
+    if (roll < 0.65) return favourite;
+    const others = pool.filter(c => c !== favourite);
+    return others[Math.floor((roll - 0.65) / 0.35 * others.length)] || others.at(-1);
   }
   function allyRecord(name, record) {
     if (name === "Misty" && record.species === "Gyarados") record.teraType = "Water";
@@ -262,12 +278,12 @@
     for (const name of invited || []) {
       const L = LEADERS.find((x) => x.name === name) || OTHERS.find((x) => x.name === name);
       if (!L || out.length >= 3) continue;
-      const team = highest(teamsOf(L));
-      const source = chooseMember(team, type, rng, L.name);
-      if (!source) continue;
-      const sp = source.species;
-      const level = lv();
-      const record = window.Party.create(sp, level, { ivs: 31, moves: movesetFor(sp, level, { stars: raid.stars, against: type }) });
+      const teams = teamsOf(L), level = lv();
+      const pick = chooseMember(highest(teams), type, level, raid.stars, rng, L.name)
+        || chooseMember(teams.flat(), type, level, raid.stars, rng, L.name);
+      if (!pick) continue;
+      const { source, moves } = pick;
+      const record = window.Party.create(source.species, level, { ivs: 31, moves });
       if (window.ITEMS[source.item]?.category === "mega-stones") record.item = source.item;
       if (source.teraAce && source.teraType) record.teraType = source.teraType;
       out.push({ trainer: label(L.name), identity: L.name, leader: true, record: allyRecord(L.name, record) });
@@ -289,11 +305,11 @@
       if (out.length >= 3) break;
       const name = trainerName(T[x.id]);
       if (seen.has(name)) continue;
-      seen.add(name);
-      const candidates = x.score > 1 ? x.party.filter(m => hits(m.species, type) > 1) : x.party;
-      const {species} = chooseMember(candidates, type, rng);
       const level = lv();
-      out.push({ trainer: name, record: window.Party.create(species, level, { ivs: 20, moves: movesetFor(species, level, { stars: raid.stars, against: type }) }) });
+      const pick = chooseMember(x.party, type, level, raid.stars, rng);
+      if (!pick) continue;
+      seen.add(name);
+      out.push({ trainer: name, record: window.Party.create(pick.source.species, level, { ivs: 20, moves: pick.moves }) });
     }
     return out;
   }
