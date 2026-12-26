@@ -76,8 +76,12 @@ window.RescueAI=(()=>{
       (mode===1?t.side===u.side:mode===6?t!==u&&t.side===u.side:
        mode===2||mode===5?t!==u:t.side!==u.side));
   }
-  function steps(f,list,u){
-    return dirs.map(([dx,dy])=>({x:u.x+dx,y:u.y+dy})).filter(p=>{
+  function clearCorner(f,u,from,p){
+    return p.x===from.x||p.y===from.y||passes(u,terrain(f,from.x,p.y))&&passes(u,terrain(f,p.x,from.y));
+  }
+  const beside=(f,u,from,anchor)=>distance(from,anchor)<=1&&clearCorner(f,u,from,anchor);
+  function steps(f,list,u,from=u){
+    return dirs.map(([dx,dy])=>({x:from.x+dx,y:from.y+dy})).filter(p=>{
       if((u.fx?.mobile||u.gear===9||u.skills?.includes(13))&&(p.x<=0||p.y<=0||p.x>=f.width-1||p.y>=f.height-1))return false;
       if(list[0].contact===index(f,p)||!passes(u,terrain(f,p.x,p.y))||occupied(list,p)||list[0].destination===index(f,p))return false;
       const k=index(f,p);
@@ -87,10 +91,29 @@ window.RescueAI=(()=>{
       if(u.skills?.includes(15)&&f.house&&f.rooms[k]===f.house.room&&!list[0].ambush)return false;
       if(u.skills?.includes(14)&&f.traps?.[k]!==18&&(list[0].revealed?.includes(k)||list[0].gear===26&&f.traps?.[k]))return false;
       if(u.side===1&&(!f.soloBoss&&k===f.goal||["Berry","Money"].includes(f.objects?.[index(f,p)])))return false;
-      return p.x===u.x||p.y===u.y||passes(u,terrain(f,u.x,p.y))&&passes(u,terrain(f,p.x,u.y));
+      return clearCorner(f,u,from,p);
     });
   }
   const cost=(a,b)=>distance(a,b)*10+Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+  // Search only nearby turns when the walking trail runs out. Prefer the
+  // usual direct step among equally short routes. Never reserve future tiles.
+  function regroup(f,list,u,anchor,options){
+    const limit=12;
+    if(!options.length||distance(u,anchor)>limit+1)return;
+    const seen=new Set([index(f,u)]);
+    const queue=[];
+    function enqueue(p,first,depth){
+      const k=index(f,p);
+      if(seen.has(k)||distance(p,anchor)>limit-depth+1)return;
+      seen.add(k);
+      queue.push({p,first,depth});
+    }
+    for(const p of options.slice().sort((a,b)=>cost(a,anchor)-cost(b,anchor)))enqueue(p,p,1);
+    for(const {p,first,depth} of queue){
+      if(beside(f,u,p,anchor))return first;
+      if(depth<limit)for(const next of steps(f,list,u,p))enqueue(next,first,depth+1);
+    }
+  }
   function wander(f,u,options,random){
     const room=f.rooms[index(f,u)];
     if(room){
@@ -274,7 +297,11 @@ window.RescueAI=(()=>{
     const step=p=>p?{kind:"step",to:p}:wait;
     const toward=v=>step(options.filter(p=>cost(p,v)<cost(u,v)).sort((a,b)=>cost(a,v)-cost(b,v))[0]);
     const flee=v=>step(options.filter(p=>cost(p,v)>cost(u,v)).sort((a,b)=>cost(b,v)-cost(a,v))[0]);
-    if(u.guest)return distance(u,leader)>1?toward(leader):wait;
+    const rejoin=v=>{
+      const next=regroup(f,list,u,v,options);
+      return next?step(next):toward(v);
+    };
+    if(u.guest)return beside(f,u,u,leader)?wait:rejoin(leader);
     if(mode===10)return others.length?flee(others[0]):wait;
     if(fear||u.fx.status==="Confused"){
       const confused=!fear;
@@ -300,7 +327,7 @@ window.RescueAI=(()=>{
     const friend=mode===5?others.find(t=>!t.side&&F.speciesName(t.name)===F.speciesName(u.name)):
       mode===4?others.find(t=>!t.side):leader;
     const hold=mode===9||mode===7&&low;
-    if(follow&&!hold&&friend&&distance(u,friend)>1&&(u.skills.includes(21)||mode===4||mode===5))return toward(friend);
+    if(follow&&!hold&&friend&&!beside(f,u,u,friend)&&(u.skills.includes(21)||mode===4||mode===5))return rejoin(friend);
     if(mode!==8&&(u.side||enemy||u.fx.charging||Object.keys(u.pp).some(n=>(moves.get(n)?.aiTarget&240)===112))){
       const choice=chooseEnemy(f,list,u,random,field);
       if(choice){
@@ -318,7 +345,7 @@ window.RescueAI=(()=>{
       if(trail&&options.some(p=>p.x===trail.x&&p.y===trail.y))return step(trail);
       // If an attack delayed the follower, retrace the preceding teammate's
       // recent steps around the corner before trying a direct approach.
-      if(distance(u,anchor)<=1)return wait;
+      if(beside(f,u,u,anchor))return wait;
       if(mode===0){
         const previous=list[list.indexOf(u)-1];
         for(const k of previous?.trail||[]){
@@ -327,7 +354,7 @@ window.RescueAI=(()=>{
           if(next)return step(next);
         }
       }
-      return toward(anchor);
+      return rejoin(anchor);
     }
     return step(wander(f,u,options,random));
   }

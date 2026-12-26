@@ -30,7 +30,7 @@ Run `node tools/audit-rescue-rom.js /path/to/B24E.gba` to compare the live calcu
 
 - Attack plus move power and defense use the 21 stage entries at `080F504C` and `080F50A0`. The base damage calculation uses 16 fractional bits, a quadratic term and a 1–999 clamp. The team bonus uses level times `0xAAAA`. The enemy bonus uses a third of adjusted attack. A regular attack halves damage. The older JSON examples supply stat inputs only.
 - Belly drain uses the multipliers at `080F54F4`. Stamina Band and Energy Saver each reduce the normal rate to 75% and together reduce it to 50%. Chains of two, three and four moves spend another 1, 2 and 4 Belly respectively, even with Tight Belt.
-- Leaders, teammates and roaming enemies share species terrain permissions. A delayed teammate can retrace up to four previous tiles around corners. The minimap saves explored rooms and corridor squares per floor. Enemy and pickup markers depend on current visibility and detection effects.
+- Leaders, teammates and roaming enemies share species terrain permissions. A delayed teammate first checks the preceding teammate’s last four tiles. If that trail no longer helps, followers can search up to 12 steps for a route beside their target. They recheck terrain, occupied tiles and IQ restrictions each turn. A diagonal blocked by a corner does not count as being beside the target. The search limit is a gameplay approximation. The minimap saves explored rooms and corridor squares per floor. Enemy and pickup markers depend on current visibility and detection effects.
 - Uproar Forest B9F repairs missing reachable Chestnuts before replaying collected items. Seed 440 covers the empty roll. This is a gameplay safeguard.
 
 ### Enemy and partner turns
@@ -41,6 +41,7 @@ Quick Attack can reach a foe through a teammate. False Swipe leaves 1 HP. Recoil
 
 - `node tests/rescue-enemy-test.js` compares seeded slot selection and random draws with recorded B24E results. These comparisons use controlled visibility and terrain.
 - `node tests/rescue-ai-test.js`, `node tests/rescue-iq-test.js` and `node tests/rescue-effects-test.js` exercise targeting, tactics, move conditions and damage.
+- `node tests/browser/rescue-regroup.js` uses keyboard waits and movement to check that a separated partner rounds a hairpin, stops beside the leader and resumes following.
 - `node tests/browser/rescue-ai-combat.js` uses two controlled corridor encounters. A keyboard command triggers False Swipe and the partner's Quick Attack. The second seed exercises a miss and Struggle recoil.
 
 The tests cover selected interactions. Exp. Go-Getter uses the game's reward estimate, and partner movement around obstacles, simultaneous status conditions and ability interactions can still differ from B24E.

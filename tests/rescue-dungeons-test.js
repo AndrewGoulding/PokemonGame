@@ -131,7 +131,8 @@ require("../ui/rescue");
   assert.equal(loaded.location.map,Rescue.town);
   for(const [zone,depth,foes] of [[27,15,["Regirock"]],[27,25,["Regice"]],[27,35,["Registeel"]],[3,13,["Gengar","Ekans","Medicham"]],[94,3,["Blastoise","Feraligatr","Swampert"]]]){
     prompts.length=0;
-    Rescue.begin(rescue,zone);
+    // Seed 58 exercises held turns between Team Meanies contacts.
+    Rescue.begin(rescue,zone,zone===3?58:undefined);
     rescue.run.depth=depth;
     loaded.location=Rescue.install(rescue.run);
     if(Rescue.floor.guardSpawns){

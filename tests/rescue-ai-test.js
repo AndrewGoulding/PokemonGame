@@ -140,3 +140,41 @@ const roll=()=>0.2;
   foe.pp={Tackle:0};
   assert.equal(A.chooseEnemy(f,[ally,foe],foe,()=>0).move,"Struggle");
 }
+
+// The leader's four recorded steps no longer reach the partner's corridor.
+{
+  const f=arena(),hero=entity(5,5,0),mate=entity(3,5,0);
+  const path=[48,39,30,21,22,23,32,41,50];
+  f.tiles.fill(0);
+  for(const k of path)f.tiles[k]=2;
+  hero.trail=[41,32,23,22];
+  const pick=(...others)=>A.decide(f,[hero,mate,...others],mate,roll);
+  assert.equal(pick().kind,"step");
+  assert.equal(pick(entity(4,2,0)).kind,"wait");
+  mate.skills=[14];hero.revealed=[22];
+  assert.equal(pick().kind,"wait");
+  mate.skills=[];mate.tactic=9;
+  assert.equal(pick().kind,"wait");
+  mate.tactic=0;mate.fx.rooted=true;
+  assert.equal(pick().kind,"wait");
+  delete mate.fx.rooted;
+  for(const k of path.slice(1,-1)){
+    const next=pick();
+    assert.deepEqual(next,{kind:"step",to:{x:k%9,y:Math.floor(k/9)}});
+    Object.assign(mate,next.to);
+  }
+  assert.equal(pick().kind,"wait");
+}
+
+// A diagonal across a wall is not a usable place to stop following.
+{
+  const f=arena(),hero=entity(5,5,0),mate=entity(4,4,0);
+  f.tiles.fill(0);
+  for(const k of [40,41,50])f.tiles[k]=2;
+  const pick=()=>A.decide(f,[hero,mate],mate,roll);
+  assert.deepEqual(pick(),{kind:"step",to:{x:5,y:4}});
+  f.tiles[49]=3;
+  assert.equal(pick().kind,"step");
+  mate.name="Squirtle";
+  assert.equal(pick().kind,"wait");
+}
