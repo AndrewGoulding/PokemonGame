@@ -10,6 +10,7 @@ function plan(zone){
   const k=p.y*56+p.x,dirs=RescueResidents.directions;
   const set=r.setMoves?.[s.hero];
   const base={max:Rescue.leaderStats(s)[0],pp:set&&RescueMoves.pp(s,s.hero,set),level:RescueFriends.level(s,s.hero),zone:r.zone,depth:(r.floorOffset||0)+r.depth,local:r.depth,turn:r.windActions||0,k,hp:r.hp,belly:r.belly,ally:r.board?.allies?.[0]?.k};
+  if(zone===27)base.mew=Object.keys(f.objects).find(i=>f.objects[i]==="Mew");
   if(f.autoClear)base.bosses=f.guardSpawns.filter(id=>!r.taken.includes(id)).length;
   if(f.target){base.target=f.target;base.revivers=s.reviverSeeds;}
   base.poisoned=RescueCombat.statuses(r.fx).some(n=>n==="Poisoned"||n==="Badly poisoned");
@@ -21,6 +22,7 @@ function plan(zone){
   if(!f.autoClear&&k===f.goal)return {...base,d:dirs.findIndex(([x,y])=>possible(k,x,y))};
   const pickup=zone===42&&r.depth===9?Object.keys(f.loot).find(k=>f.loot[k]===104&&[1,2].includes(f.tiles[k])):undefined;
   const goals=r.board?.foes.filter(v=>f.guardSpawns?.includes(v.id)).map(v=>v.k)||[];
+  if(base.mew)goals.push(+base.mew);
   if(f.client!=null)goals.push(f.client);
   if(pickup!=null)goals.push(+pickup);
   if(!goals.length)goals.push(...(f.autoClear?f.guardSpawns:[f.goal]));

@@ -130,6 +130,16 @@ Screenshots and checkpoints go to `tests/browser/out/sea` or `SEA_OUT`. Use `nod
 
 The ROM uses tileset 0 through B15F and 49 from B16F through B39F. B40F uses fixed room 22 and the 24 × 24 cell map b74emap0. The ROM audit checks the floor count, tilesets, spawn and 600 HP. Rebuild the sheets with `node tools/build-rescue-cells.js B24E.gba --cells-only`.
 
+### Buried Relic and Mew
+
+Run `node tests/browser/rescue-relic.js` with the Stormy Sea route’s `relic.json`, or pass another first-visit save as the first argument. The walkthrough expects Charmander with Ember and Smokescreen, and enough supplies to survive 99 floors. It pursues Mew when present. For a full descent use a team without Final Island so that recruiting Mew cannot end the run early.
+
+To reproduce the endurance run, use `node tests/browser/rescue-relic.js path/to/relic.json --seeded` with Charmander, Squirtle and Magnemite. This starts at B1F with a copy of the save, the trio at level 70, 17 Reviver Seeds and dungeon seed 14. The B37F spawn check still requires the Music Box.
+
+The route writes checkpoints in `tests/browser/out/relic` or `RELIC_OUT`. Resume with `node tests/browser/rescue-relic.js checkpoint floor35` to replay Registeel and assembly. Use Select to examine the quest items in the bag. They do not take up regular slots. The Music Box replaces the individual parts in that list.
+
+Run `node tests/browser/rescue-mew.js` to check both answers to the recruitment prompt in Chromium. Its starting save uses dungeon seed 14, B37F, level 100 Charmander, Final Island and the Friend Bow. It places the team beside the generated Mew with the random stream set to 2 for a repeatable offer. Declining keeps the party in the dungeon. Accepting keeps Mew and returns the party to base.
+
 ## Campaign boss rooms
 
 On Sinister Woods 13F, Medicham, Gengar and Ekans appear from left to right. Defeating the last opponent starts the story sequence. Earlier saves retain each enemy’s HP, PP and defeat state. The ROM audit decodes the room data independently using the repeat counts from `080511F0` and the species table at `080F6D20`.

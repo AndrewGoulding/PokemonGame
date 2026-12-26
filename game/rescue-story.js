@@ -390,19 +390,23 @@ window.RescueStory=(()=>{
     return [reward==="Poké"?"Job complete! Earned 500 Poké.":reward==="Marill"?
       "Marill made it home safely!":"Received the Friend Area "+reward+"!",objective(s)];
   }
+  const parts={15:"Rock Part",25:"Ice Part",35:"Steel Part"};
+  function relicItems(s){
+    return has(s,"Music Box")?["Music Box"]:Object.values(parts).filter(item=>has(s,item));
+  }
   function floorEvent(s,{zone,depth}){
-    const item=({27:{15:"Rock Part",25:"Ice Part",35:"Steel Part"}})[zone]?.[depth];
-    if(zone===27&&item){
+    const item=zone===27&&parts[depth];
+    if(item){
+      if(has(s,item)||has(s,"Music Box"))return;
       const guard=Object.keys(RescueRules.bosses).find(n=>RescueRules.bosses[n].zone===zone&&RescueRules.bosses[n].from===depth);
       if(s.run?.pending?.includes(guard))return;
-    }
-    if(item&&!has(s,item)){
       give(s,item);
-      if(zone===27&&["Rock Part","Ice Part","Steel Part"].every(n=>has(s,n))){
+      const lines=scene(s,"part"+depth);
+      if(relicItems(s).length===3){
         give(s,"Music Box");
-        return "The three parts click together into a Music Box!";
+        lines.push(...scene(s,"musicBox"));
       }
-      return "Found "+item+"!";
+      return lines;
     }
     if(zone===26&&depth===20&&!has(s,"Wish Stone")){
       give(s,"Wish Stone");return "Medicham: You saved me! Take this Wish Stone. See you in the square!";
@@ -453,5 +457,5 @@ window.RescueStory=(()=>{
     if(id===28){give(s,"Latias");give(s,"Latios");}
     return [...lines,...loot];
   }
-  return {advance,squareTalk,officeTalk,baseTalk,pondTalk,talkKind,nextDay,encounter,escort,scene,load,has,give,at,site,fleeing,shop,events,jobs,credit,finishJob,objective,lock,floorEvent,finish};
+  return {advance,squareTalk,officeTalk,baseTalk,pondTalk,talkKind,nextDay,encounter,escort,scene,load,has,give,at,site,fleeing,shop,events,jobs,credit,finishJob,objective,lock,relicItems,floorEvent,finish};
 })();

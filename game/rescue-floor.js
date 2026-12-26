@@ -313,7 +313,10 @@ window.RescueFloor=(()=>{
       const id=Math.min(0,...f.spawns,...r.taken)-1;
       const [species,level]=kind==="guard"?[null,90]:entry||Rescue.pickEnemy(pool,random());
       const name=species===null?keeperName:RescueData.species[species][0];
-      if(name==="Mew"&&!r.musicBox)continue;
+      if(name==="Mew"){
+        if(!r.musicBox||r.mewSpawned||r.pending?.includes(name)||board.foes.some(v=>v.name===name))continue;
+        r.mewSpawned=true;
+      }
       const fx={};
       const motion=center===null?RescueGuard.initialize(f,r,{...p.location,name:F.leader(s)},k,moveRandomly,ctx?.primary):{};
       if(center===null)RescueRng.int(r,100); // Sleep check, zero chance for Kecleon.

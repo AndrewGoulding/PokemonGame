@@ -295,8 +295,8 @@ window.Rescue = (() => {
     const pick=a=>a[rand(a.length)];
     const tiles=Array(width*height).fill(0), cells=[], rooms=[];
     const params=[1,2].includes(run.mapparam)&&(zone<75||run.mazeLayout)&&RescueFloor.params(zone,depth);
-    // The old Sky Tower and Stormy Sea rows used music IDs in place of B24E tilesets.
-    const theme=[17,18,19].includes(zone)?(params||RescueFloor.params(zone,depth)).tileset:legacyTheme;
+    // The old Sky Tower, Stormy Sea and Buried Relic rows used music IDs in place of B24E tilesets.
+    const theme=[17,18,19,27].includes(zone)?(params||RescueFloor.params(zone,depth)).tileset:legacyTheme;
     const procedural=params&&zone!==21&&!params.fixed_room_id&&!guards.length;
     if(params&&shared&&run.romLayout&&RescueLayout.available){
       const result=RescueLayout.floor(generator,params,zone,depth,enemies,{theme,guards,target},run.enemyRng);
@@ -416,7 +416,12 @@ window.Rescue = (() => {
     if(s.cleared.includes(entrance(r.zone)))r.revisit=true;
     const legends=[...RescueFriends.legendary].filter(n=>s.story.includes(n)||s.recruits.includes(n)||s.departedLegends?.includes(n));
     if(legends.length)r.recruitedLegends=legends;
-    if(r.zone===27)r.musicBox=s.story.includes("Music Box")&&!r.recruitedLegends?.includes("Mew");
+    if(r.zone===27){
+      if(raw?.mewSpawned===true)r.mewSpawned=true;
+      // Reconstruct the original floor even if Mew joined partway through it.
+      r.musicBox=s.story.includes("Music Box")&&!r.recruitedLegends?.includes("Mew")&&
+        (!r.pending?.includes("Mew")||raw?.musicBox===true);
+    }
     if(d.reset){
       r.temporary={levels:{},exp:{}};
       for(const n of RescueFriends.party(s)){
@@ -560,6 +565,8 @@ window.Rescue = (() => {
     // Reconstruct the layout on reload without consuming the live stream.
     const generator={};
     floor=generate(run.seed,run.depth,run.zone,run,generator);
+    // B24E gDungeon + 0x37ff stays set after Mew leaves the floor.
+    if(run.zone===27&&floor.spawns.some(k=>floor.objects[k]==="Mew"))run.mewSpawned=true;
     // Previously the three spawn IDs followed tile order. Keep the correct
     // HP, PP and defeated flags attached to each species on old midfight saves.
     if(run.zone===3&&floor.teamBoss&&!run.meaniesOrder){
@@ -647,13 +654,13 @@ window.Rescue = (() => {
     for(const key of ["revealed","spent","basket","ambush","thief","openRoom"])delete r[key];
     if(RescueLayout.available)r.enemyRng=r.romLayout=true;
     r.modern=true;r.mapparam=2;delete r.guardTurn;delete r.guardChecked;delete r.rng;r.sharedRng=true;delete r.drops;delete r.dropQty;
-    delete r.clientTile;
+    delete r.clientTile;delete r.mewSpawned;
     delete r.explored;delete r.aim;delete r.windActions;
     r.taken=[];r.turns=0;delete r.board;delete r.phase;delete r.dug;
     delete r.identify;delete r.drained;delete r.filled;delete r.placedTraps;delete r.clearedTraps;delete r.weather;delete r.vision;delete r.allyFx;
     r.fx=r.fx.status?{status:r.fx.status,...(r.fx.sleep?{sleep:r.fx.sleep}:{}),...(r.fx.extra?{extra:r.fx.extra}:{})}:{};
     RescueCombat.climate(RescueProgress.stats(RescueFriends.leader(s),1),r);
-    if(r.zone===27)r.musicBox=s.story.includes("Music Box")&&!r.recruitedLegends?.includes("Mew");
+    if(r.zone===27)r.musicBox=s.story.includes("Music Box")&&!r.recruitedLegends?.includes("Mew")&&!r.pending?.includes("Mew");
     return install(r,s);
   }
   function resume(p){
@@ -683,6 +690,9 @@ window.Rescue = (() => {
   function escape(s){
     if(!s.run||s.run.basket?.length||!s.escapeOrbs||RescueBag.blocked(s,200)||floorRules(s.run)?.orbs===false)return false;
     RescueItems.consume(s,200);
+    return finishEarly(s);
+  }
+  function finishEarly(s){
     RescueRecords.success(s);
     if(s.run.completed)s.run.receipt=RescueMissions.settle(s);
     RescueFriends.settle(s);
@@ -777,5 +787,5 @@ window.Rescue = (() => {
     else if(kind==="Money")RescueBag.credit(s,25);
     return {type:"rescue",kind,level,offset};
   }
-  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,fail,escape,takeDamage,itemCount,spendTurn,rules,floorRules,install,dig,explore,updateTerrain,load,resume,step,get arrival(){return arrival;},get floor(){return floor;}};
+  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,fail,escape,finishEarly,takeDamage,itemCount,spendTurn,rules,floorRules,install,dig,explore,updateTerrain,load,resume,step,get arrival(){return arrival;},get floor(){return floor;}};
 })();

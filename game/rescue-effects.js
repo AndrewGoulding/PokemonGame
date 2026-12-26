@@ -107,6 +107,8 @@ window.RescueEffects=(()=>{
       const ticket=transfer?roll(10000):0;
       const row=transfer?table.find(([,,weight])=>weight&&weight>=ticket):table[roll(table.length)];
       const name=RescueData.species[row?.[0]]?.[0];
+      // A Transfer Orb must not create a recruitable Mew outside its encounter rules.
+      if(transfer&&name==="Mew")continue;
       if(name&&name!==u.name&&Object.hasOwn(RescueGrowth,name)&&(!transfer||F.size(name)===F.size(u.name)))return name;
     }
   }

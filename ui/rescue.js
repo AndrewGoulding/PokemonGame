@@ -863,6 +863,13 @@ window.RescueScreen=(()=>{
         }
       }
     }
+    async function returnWithMew(){
+      // B24E 0806FCDC sets the dungeon exit flag and reason 3 on acceptance.
+      Rescue.finishEarly(s);
+      await warp(Rescue.home(s));
+      await rewards(r.receipt);
+      return true;
+    }
     async function reportActions(report){
       // The last hit can come from a partner while the leader is walking.
       for(const foe of report.defeated||[]){
@@ -872,6 +879,7 @@ window.RescueScreen=(()=>{
           if(key){
             if(r.levels[key]===foe.level)(r.movePP??={})[key]=foe.pp;
             await say(key+" joined the team!");
+            if(key==="Mew"&&r.zone===27)return returnWithMew();
           }
         }
       }
@@ -1278,6 +1286,10 @@ window.RescueScreen=(()=>{
           const joinedLevel=r.levels[key];
           if(joinedLevel===level)(r.movePP??={})[key]=enemyPP;
           window.Overworld?.follower.refresh();
+          if(key==="Mew"&&r.zone===27){
+            await say("Mew joined the team!");
+            return returnWithMew();
+          }
           await say(key+" joined at Lv. "+joinedLevel+"! Reach a checkpoint, clear the dungeon or use an Escape Orb to keep this recruit.");
         }
       }
@@ -1663,12 +1675,18 @@ window.RescueScreen=(()=>{
       case "illusion":return say("Defeat the Deoxys illusion before taking the stairs!");
       case "bag":{
         const rows=B.slots(s);
-        const list=["Manage bag",...rows,"Check moves"];
+        // Relic pieces are permanent quest items and cannot be sold or discarded.
+        const relics=story.relicItems(s);
+        const list=["Manage bag",...rows,"Check moves",...relics];
         if(M.machines.some(m=>m.hm&&M.owned(s,m)))list.push("TM / HM");
         if(r?.pending?.length)list.push("New recruits");
         const action=await pick("Bag "+B.count(s)+"/20 • "+s.money+"P"+(r?" • Belly "+r.belly:""),list,
           v=>typeof v==="string"?v:slotLabel(v));
         if(!action)return;
+        if(relics.includes(action)){
+          const item=C.items.find(row=>row?.name===action);
+          return say(item.description.replace(/#C.|#R/g,"").replace(/~93/g,"“").replace(/~94/g,"”"));
+        }
         if(action==="Manage bag")return manage();
         if(action==="Check moves"||action==="TM / HM")return tools(action);
         const id=action[0];

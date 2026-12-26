@@ -50,7 +50,7 @@ function controls(s,state,save){
     const total=await s.eval(id=>Rescue.floorCount(id),zone);
     const reserve=[15,17,19].includes(zone)?0:4;
     // Allow for the Sky Tower ending and the longer Stormy Sea descent.
-    const limit=[17,19].includes(zone)?6400:3200;
+    const limit=zone===27?14000:[17,19].includes(zone)?6400:3200;
     for(let i=0;i<limit;i++){
       const a=await s.eval(plan,zone);
       if(a.end){
@@ -98,6 +98,11 @@ function controls(s,state,save){
         assert.equal(a.depth,++last);
         console.log(label,last,a.target,a.bosses,a.belly,a.hp,a.pp);
         if(zone===42&&last===10)assert.equal(a.bosses,label==="forest"?3:undefined);
+        if(zone===27){
+          const name={15:"Regirock",25:"Regice",35:"Registeel"}[last];
+          if(name){assert.equal(a.bosses,1);assert.equal(a.target,name);}
+          if(last%5===0||[16,26,36,99].includes(last)||a.mew)await save("floor"+last);
+        }
         if(zone===19){
           if(last===40){assert.equal(a.bosses,1);assert.equal(a.target,"Kyogre");}
           if(last%5===0||last===39)await save("floor"+last);
@@ -118,9 +123,23 @@ function controls(s,state,save){
       const key=[last,a.k,a.turn].join();
       repeat=key===prev?repeat+1:0;prev=key;
       assert(!a.blocked&&repeat<12,JSON.stringify(a));
+      if(zone===27&&!a.attack&&!a.bosses&&a.belly<15){
+        const slot=await s.eval(()=>RescueBag.slots(Game.player.realms.rescue).findIndex(
+          ([id,,sticky])=>!sticky&&[82,83,85,70].includes(id)));
+        if(slot>=0){
+          await s.wait(350);
+          await s.press("Backspace");
+          await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice",null,{timeout:5000});
+          await s.wait(250);
+          for(let j=0;j<=slot;j++)await s.press("ArrowDown",70);
+          await s.press("z");
+          continue;
+        }
+      }
       if(!a.attack&&!a.poisoned&&!a.bosses&&a.hp<a.max*0.6&&a.belly>25){await s.press(".",85);continue;}
       let smoke=false;
-      if([17,19].includes(zone)&&a.bosses&&a.attack){
+      if(zone===27&&!a.bosses)a.pp=0;
+      if([17,19,27].includes(zone)&&a.bosses&&a.attack){
         const boss=await s.eval(()=>{
           const t=Game.player.realms.rescue,r=t.run,foe=r.board?.foes[0];
           return {whiff:foe?.fx?.whiff,move:r.setMoves?.[t.hero],
@@ -144,7 +163,7 @@ function controls(s,state,save){
       for(const k of keys.reverse())await kb.up(k);
       if(a.attack){
         let useMove=a.pp>(a.depth<total?reserve:0);
-        if(zone===19&&useMove){
+        if([19,27].includes(zone)&&useMove){
           const blocked=await s.eval(()=>{
             const t=Game.player.realms.rescue,r=t.run,m=r.setMoves?.[t.hero];
             return RescueCombat.allowed(r.fx,m)?null:{move:m,fx:r.fx};

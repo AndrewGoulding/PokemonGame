@@ -19,7 +19,7 @@ The reference is the supplied US/Australia B24E image with SHA-256 `ad316814c77e
 
 ## Scene playback and clocks
 
-The B24E extractor binds 2,500 of 3,286 selected message entries to 118 ground scene setups. It reads the partner table at 0xB6994 and 253 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
+The B24E extractor binds 2,500 of 3,296 selected message entries to 118 ground scene setups. It reads the partner table at 0xB6994 and 253 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
 
 The six CLEAR_COUNT comparisons in the generator control the waits for Dugtrio (2), Team Meanies (3 after Wigglytuff), Caterpie (another 2), the Mankey job (3), the rescue party meeting (4) and the underground rescue (another 2). Excess requests cannot skip the next stage. The five next-day transitions for the pond and Gengar use the end of an expedition, including a return without a completed request. Existing Escort saves retain their progress.
 
@@ -36,9 +36,15 @@ The stage map importer reads ground map and file tables at 0x11BAF4 and 0x1188F0
 
 Whiscash grants item 231 (HM Dive) at 0x17EA24. The browser keeps HMs as permanent team unlocks, so it includes the Solar Cave clue and access announcement but omits the warning about carrying or losing the disc. The mailbox opens the Buried Relic news after clearing Stormy Sea. Lombre and Shiftry share the visitor location beside Butterfree.
 
+### Buried Relic
+
+The B24E floor rows switch from tileset 25 to 37 on B21F and to 17 on B51F. Rooms 17, 18 and 19 hold the three guardians. Each part has two message records in the range 0x10504C–0x105250. Four pointers from 0x10531C to 0x105434 supply the assembly sequence. The browser tracks the parts and Music Box as permanent quest flags. Loss, storage, use and disposal of the cartridge’s physical items remain unimplemented.
+
+Mew’s level 40 wild rows cover B36F through B98F. The item check at 0x665F2 passes item 122 to the inventory check. After recruitment the species comparison at 0x6FCDC leads to exit flag 1 and reason 3. The browser uses a successful early return, keeps recruits and leaves B99F completion separate. The ROM audit verifies the exit writes. It does not establish all downstream reward or completion flags.
+
 ### Optional dialogue, return visits and actor timing
 
-The current selection contains 435 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
+The current selection contains 439 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
 
 - The Shiftry briefing at 0x1B3E6C has three opportunities to feign a stomachache. The next morning after Great Canyon uses the conversation at 0x1B7BEC, including the joke about flying into space, Pelipper's refusal and both opportunities to take back the answer.
 - Whiscash uses separate first and repeat prompts at 0x182AFC and 0x183DB0. Declining leaves the story gate closed. Retelling the legend skips the dream and awards nothing. Pond visitors use the closest available browser milestones for the earthquakes, rescue party, Magma Cavern, Sky Tower and evolution.

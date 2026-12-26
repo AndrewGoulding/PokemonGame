@@ -778,7 +778,7 @@ shared = {
 }
 
 
-def encounter(zone, boss, first, last, slots=None):
+def encounter(zone, boss, first, last, slots=None, pointers=None):
     names = ['@hero', '@partner', *(slots or [boss])]
     lines = scenes.setdefault(zone if isinstance(zone, str) and zone[0].isalpha() else 'encounter' + str(zone), [])
     def dialogue(p):
@@ -792,6 +792,10 @@ def encounter(zone, boss, first, last, slots=None):
         assert line.isprintable(), line
         return line
 
+    if pointers:
+        assert ptr(pointers[0]) == first and ptr(pointers[-1]) == last
+        lines.extend(dialogue(ptr(at)) for at in pointers)
+        return
     extras = shared.get(zone, [])
     for i in sorted(set(range(first-4, last, 4)).union(extras)):
         p = int.from_bytes(rom[i:i+4], 'little') - 0x8000000
@@ -833,6 +837,13 @@ encounter(60, 'Ho-Oh', 0x104ae0, 0x104cc0)
 encounter(29, 'Latios', 0x104e6c, 0x104f3c)
 for depth, guard in [(15,'Regirock'), (25,'Regice'), (35,'Registeel')]:
     encounter('27-' + str(depth), guard, 0x104fe0, 0x104fe0)
+# The drop and pickup records are interleaved with their strings. The four
+# assembly records point backwards to their text, unlike most encounters.
+for depth, first, last in [(15,0x10504c,0x1050c0),(25,0x105118,0x105188),(35,0x1051dc,0x105250)]:
+    encounter('part'+str(depth), '', first, last)
+    assert len(scenes['part'+str(depth)]) == 2
+encounter('musicBox', '', 0x1052a0, 0x1053ac, pointers=[0x10531c,0x105360,0x1053a8,0x105434])
+assert len(scenes['musicBox']) == 4
 encounter(26, 'Jirachi', 0x105444, 0x105518)
 encounter(20, 'Lugia', 0x105e94, 0x105fe4)
 encounter(19, 'Kyogre', 0x1060c8, 0x106288, ['Kyogre', 'Groudon'])

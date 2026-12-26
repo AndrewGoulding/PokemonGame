@@ -16,8 +16,8 @@ for(let p=0x3b0018;p<0x3b1c00;p+=8){
 }
 const key=i=>"b"+String(i).padStart(2,"0");
 const themes=new Set(Object.values(RescueData.zones).flatMap(z=>z.floors.map(f=>f[0])).filter(t=>t<64));
-// Sky Tower and Stormy Sea use the layout tileset, including authored boss maps.
-for(const id of [35,71,0,49,74])themes.add(id);
+// Sky Tower, Stormy Sea and Buried Relic use the layout tileset, including authored boss maps.
+for(const id of [35,71,0,49,74,25,37,17])themes.add(id);
 const lookup={};
 fs.mkdirSync("assets/world/rescue/cells",{recursive:true});
 for(const theme of themes){

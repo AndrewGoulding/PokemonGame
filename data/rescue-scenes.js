@@ -3942,6 +3942,24 @@ window.RescueScenes={
   "encounter27-35": [
     "INTRUDER ALERT! EXTERMINATE! INTRUDER ALERT! EXTERMINATE!"
   ],
+  "part15": [
+    "Something fell from Regirock's body. Regirock was apparently guarding this item.",
+    "@hero obtained the Rock Part... that Regirock was guarding!"
+  ],
+  "part25": [
+    "Something fell from Regice's body. Regice was apparently guarding this item.",
+    "@hero obtained the Ice Part... that Regice was guarding!"
+  ],
+  "part35": [
+    "Something fell from Registeel's body. Registeel was apparently guarding this item.",
+    "@hero obtained the Steel Part... that Registeel was guarding!"
+  ],
+  "musicBox": [
+    "That means... By finding the Rock Part, Ice Part, and Steel Part... All three parts are yours!",
+    "Oh? The three parts... They're reacting to each other?",
+    "The three parts fit together... and became a Music Box!",
+    "@hero obtained the Music Box! The Music Box only needs to be in the Toolbox for it to attract a special something!"
+  ],
   "encounter26": [
     "Jirachi: ........................ ......Fwaaaaaaaahhh...... I'm still sleepy... Fnyumnyum...",
     "Jirachi: ...Who is it? Who is that over there? Fnyumnyum...",
