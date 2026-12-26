@@ -20,6 +20,10 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.walk("right",1);
     await s.wait(450);
     assert.equal(await s.eval(()=>Game.player.realms.rescue.run.board.allies[0].k),570);
+    assert.deepEqual(await s.eval(()=>{
+      const ally=Game.player.realms.rescue.run.board.allies[0];
+      return [ally.movedFrom,JSON.stringify(ally).includes("movedFrom")];
+    }),[569,false]);
     await s.eval(()=>{
       const f=Rescue.floor,r=Game.player.realms.rescue.run;
       f.spawns=[572];f.objects={572:"Rattata"};f.levels={572:1};

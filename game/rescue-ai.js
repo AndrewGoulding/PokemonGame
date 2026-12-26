@@ -446,10 +446,10 @@ window.RescueAI=(()=>{
       if(u.side&&u.pursuit)spot.pursuit=u.pursuit;
       if(u.previous!=null)spot.previous=u.previous;
       if(u.door!=null)spot.door=u.door;
-      if(!u.side){allies.push({...spot,name:u.name});continue;}
+      if(!u.side){allies.push(Object.assign(spot,{name:u.name}));continue;}
       f.objects[spot.k]=u.name;f.levels[spot.k]=u.level;
       if(u.id<0)Object.assign(spot,{name:u.name,level:u.level,moveRandomly:u.moveRandomly});
-      foes.push({...spot,id:u.id,hp:u.hp,fx:u.fx,pp:u.pp});
+      foes.push(Object.assign(spot,{id:u.id,hp:u.hp,fx:u.fx,pp:u.pp}));
     }
     r.board={allies,foes};
     if(list[0].trail)r.board.trail=list[0].trail;
@@ -476,7 +476,7 @@ window.RescueAI=(()=>{
     const amount=before-target.hp;
     (report.animations??=[]).push({from:point(u),to:point(target),move:move||"Attack",
       label:result.missed?"Miss":result.blocked?"Blocked":amount>0?"−"+amount:amount<0?"+"+(-amount):"",
-      fainted:!target.hp,hp:target.hp,max:target.max});
+      fainted:!target.hp,before,hp:target.hp,max:target.max});
   }
   function execute(ctx,u,v,name,kind,random){
     const called=RescueEffects.called(ctx,u,v,name,random);

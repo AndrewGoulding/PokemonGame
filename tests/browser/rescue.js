@@ -46,6 +46,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await stepOnto("enemy");
     await until(()=>Overworld.idle());
     assert.equal(await s.eval(()=>Game.player.realms.rescue.run.windActions),1);
+    await s.wait(250); // Let the battle input debounce expire before waiting a turn.
     await s.press(".");
     await until(()=>Overworld.idle());
     assert.equal(await s.eval(()=>Game.player.realms.rescue.run.windActions),2);

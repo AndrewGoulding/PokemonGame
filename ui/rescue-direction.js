@@ -2,7 +2,7 @@
 // Simulation is frame based. A slow render can advance several frames.
 window.RescueDirector=(()=>{
   "use strict";
-  const images=new Map(),dirs=["down","right","right","right","up","left","left","left"];
+  const images=new Map();
   let current;
   function background(s,id,set){
     if(id!==101&&id!==104)return "rescue/scenes/"+id;
@@ -362,7 +362,8 @@ window.RescueDirector=(()=>{
       if(seen.has(key)||left< -24||left>264||top< -24||top>192)continue;
       seen.add(key);
       g.fillStyle="#10142865";g.beginPath();g.ellipse(left,top,8,3,0,0,2*Math.PI);g.fill();
-      actor(g,a.name,left-8,top-16-Math.round(a.height),dirs[a.dir]||"down",a.moving||a.pose===5);
+      const walking=a.moving||a.pose===5;
+      actor(g,a.name,left-8,top-16-Math.round(a.height),a.dir,walking,a.sleep?5:walking?0:7);
       if(a.mark||a.sleep){
         g.fillStyle="#fff";g.font="bold 13px monospace";g.strokeStyle="#1b1531";g.lineWidth=3;
         const icon=a.mark||"z";
