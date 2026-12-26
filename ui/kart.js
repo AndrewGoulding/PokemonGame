@@ -321,6 +321,10 @@ window.KartScreen = (() => {
       if(r.charge>0){
         rect(g,103,174,34,5,ink);rect(g,103,174,Math.floor(34*r.charge),5,r.charge>=.75?"#ffca32":"#56dffa");
       }
+      if(paused&&!r.trial){
+        rect(g,47,105,146,16,"#161730e8");
+        text(g,"Cup coins +"+(r.banked+Math.min(r.pickups,r.walletSpace)),120,117,10,"center","#ffe456");
+      }
       if(wait>0||r.clock<.7||paused){
         rect(g,47,65,146,39,"#161730e8");
         text(g,paused?"PAUSED":wait>0?t.name:"GO!",120,81,13,"center","#ffe456");
@@ -410,7 +414,8 @@ window.KartScreen = (() => {
       if(choice===1)return say(["Hold A to accelerate. Steer left and right. Down brakes. Select or R recovers.",
         "Hold B while steering. When the meter turns gold, release B for a boost.",
         "Press Up to stop the roulette, then Up again to use the item. Trials start with three mushrooms. Coins raise top speed.",
-        "Three laps per race. The top four earn 9, 6, 3 or 1 points. START pauses, then B quits."]);
+        "Three laps per race. The top four earn 9, 6, 3 or 1 points. START pauses, then B quits.",
+        "Grand Prix pickups go to your wallet even if you quit. Hits never remove wallet Coins."]);
       if(choice!==0)return;
     }
     const group=await choose("Choose a series",0,0,["Super Circuit","SNES Extra","Crown Cup"]);
@@ -447,6 +452,7 @@ window.KartScreen = (() => {
     const driver=roster[row];
     await say("Hold A for gas. Steer with Left and Right. B hops / drifts. Down brakes. Up uses items. R recovers. START pauses.");
     const score=drivers.map(()=>0);
+    let banked=0;
     for(const i of trial?[indices[pick]]:indices){
       Screen.say("");Screen.clearMenu();
       const r=Kart.start(i,driver,trial,engine,undefined,score);
@@ -456,13 +462,17 @@ window.KartScreen = (() => {
         console.error(error);
         return say("Could not load "+r.track.name+". Check the kart files and try again.");
       }
-      if(!await race(canvas,r,sfx,kart,textures))return;
+      r.banked=banked;
+      r.walletSpace=Player.MAX_MONEY-player.realms.kingdomCoins;
+      const finished=await race(canvas,r,sfx,kart,textures);
+      const earned=Kart.collect(r,player.realms);
+      banked+=earned;
+      if(!finished)return;
       if(trial){
         const won=!best(i)||r.clock<best(i);
         if(won)flags["kartTime"+i]=r.clock;
         return say([r.track.name+"  "+time(r.clock),won?"New Time Trial record!":"Best: "+record(i)]);
       }
-      const earned=Kart.collect(r,player.realms);
       const order=[...r.bots,{id:driver,d:r.d}].sort((a,b)=>(a.finish??Infinity)-(b.finish??Infinity)||b.d-a.d);
       order.forEach(({id},place)=>score[id]+=Kart.points[place]);
       const podium=order.map(b=>b.id).sort((a,b)=>score[b]-score[a]);
@@ -472,7 +482,8 @@ window.KartScreen = (() => {
     const won=score[driver]===Math.max(...score);
     if(won)flags[wins]=(flags[wins]||0)+1;
     flags[high]=Math.max(flags[high]||0,score[driver]);
-    await say(won?"You won the "+title+" Cup!":"Cup complete! You scored "+score[driver]+" points.");
+    const result=won?"You won the "+title+" Cup!":"Cup complete! You scored "+score[driver]+" points.";
+    await say(result+"\nCup coins +"+banked);
   }
   return {gate,event};
 })();
