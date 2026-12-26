@@ -256,10 +256,11 @@
   // placeSprite has moved it down by its empty rows), 0.58 of the usual
   // size: three behind (slots a to c, left to right), two in front (d, e).
   const HORDE_SCALE = 0.58;
-  // On this game's 240x192 screen the foe's side stands FOE_UP lines higher than FireRed's, in the middle of the 144
+  // On this game's 240x192 screen the foe's side stands FOE_UP lines higher than FireRed's, within the 144
   // lines over the text box (its half of the background, its Pokémon, trainers, boxes, and where balls land: the
   // CSS's percentages too); the scene can draw into the TOP lines over it.
-  const FOE_UP = 16, TOP = 32;
+  const FOE_UP = window.BattleAnim.FOE_UP, TOP = 32;
+  el.field.style.setProperty("--foe-up", FOE_UP / 112 * 100 + "%");
   const HORDE_BALL_BASE = 22;   // (a thrown ball's base line over a horde foe's feet: ballThrow)
   const HORDE_LAYOUT = { p2: [148, 52 - FOE_UP, 2], p2b: [183, 50 - FOE_UP, 2], p2c: [218, 52 - FOE_UP, 2], p2d: [165, 65 - FOE_UP, 3], p2e: [200, 65 - FOE_UP, 3] };
   function layoutHorde(on) {
@@ -311,7 +312,7 @@
   const hbImg = (n) => Object.assign(new Image(), { src: "assets/battle-interface/" + n + ".png" });
   const HB = {
     p1: { box: hbImg("healthbox-player"), frame: hbImg("healthbox-player-frame"), x: 126, y: 72, h: 64, slideFrom: 115 },
-    p2: { box: hbImg("healthbox-opponent"), frame: hbImg("healthbox-opponent-frame"), x: 12, y: 14 - FOE_UP, h: 32, slideFrom: -115 }
+    p2: { box: hbImg("healthbox-opponent"), frame: hbImg("healthbox-opponent-frame"), x: 12, y: 2 - FOE_UP, h: 32, slideFrom: -115 }
   };
   // A double battle's smaller boxes (healthbox_doubles_*.png), at FireRed's
   // InitBattlerHealthboxCoords for each position (the sprite's centre less
@@ -833,12 +834,8 @@
   // The sprites leave empty rows under small Pokémon (data/sprite-metrics.js),
   // so each moves down by its own gap to stand on the platform. Foes that float
   // or fly sit higher by FireRed's elevation (gEnemyMonElevation; for later
-  // Pokémon, 8 pixels if they have Levitate). The foe's sprite is 72 GBA pixels
-  // tall for its 96, yours 96.
-  //
-  // Fit the visible pixels between the opponent's box and the platform.
-  // A raid's opponent box is above the battlefield, leaving the full height.
-  const FOE_BOX_BOTTOM = 46, RAID_BAR_BOTTOM = -2;
+  // Pokémon, 8 pixels if they have Levitate).
+  const RAID_BAR_BOTTOM = -2;
   function placeSprite(sprite, v, back) {
     const M = window.SPRITE_METRICS, dex = window.DEX[v.species];
     if (!M || !dex) return;
@@ -846,23 +843,51 @@
     const key = window.Screen.spriteKey(v.species, v.form);
     const of = (t) => (t[key] != null ? t[key] : t[dex.id]) || 0;
     let pct = of(table) / 96 * 100;
+    const standard = battle && !(battle.triples || battle.rotation || battle.horde || config.raid);
+    const single = standard && !battle.doubles;
+    // Grow from the visible feet, keeping Dynamax inside the available height.
+    sprite.style.removeProperty("--max-scale");
+    sprite.style.removeProperty("--feet");
+    function fitGrowth(size, height, room, width) {
+      const scale = Math.min(1.35, width / size, room * 96 / (height * size));
+      sprite.style.setProperty("--max-scale", Math.max(1, scale));
+      sprite.style.setProperty("--feet", (96 - of(table)) / 96 * 100 + "%");
+    }
     sprite.style.removeProperty("--back-size");
-    if (back && M.backTop && !(battle && (battle.doubles || battle.rotation || battle.horde || config.raid))) {
-      const height = 96 - of(table) - of(M.backTop);
-      const size = Math.floor(96 * (110 - FOE_BOX_BOTTOM) / Math.max(1, height));
-      if (size < 96) sprite.style.setProperty("--back-size", size / 240 * 100 + "%");
+    sprite.style.removeProperty("--front-size");
+    if (back && single && M.backTop) {
+      // Leave a gap below the foe's HP box and stop short of our own box at x126.
+      const room = 110 - (HB.p2.y + HB.p2.h + 4);
+      const height = Math.max(1, 96 - of(table) - of(M.backTop));
+      const size = Math.min(108, Math.floor(96 * room / height));
+      sprite.style.setProperty("--back-size", size / 240 * 100 + "%");
+      fitGrowth(size, height, room, 138);
     }
     if (!back) {
       const lift = M.elevation[v.species] != null ? M.elevation[v.species]
         : dex.id > 386 && (dex.abilities || []).includes("Levitate") ? 8 : 0;
-      pct -= lift / 72 * 100;
+      let size = 72;
+      if (standard) {
+        const feet = 66 - FOE_UP - (sprite.classList.contains("slot-b") ? 8 : 0);
+        const height = Math.max(1, 96 - of(table) - of(M.frontTop || {}));
+        const room = feet + TOP - 2 - lift;
+        if (single) {
+          size = Math.max(72, Math.min(88, Math.floor(96 * room / height)));
+          sprite.style.setProperty("--front-size", size / 240 * 100 + "%");
+        }
+        fitGrowth(size, height, room, 124);
+        // Lower unusually tall or airborne foes just enough to clear the top edge.
+        pct += Math.max(0, height * size / 96 - room) / size * 100;
+      }
+      pct -= lift / size * 100;
       // (A Tera Raid's Pokémon, half as big again (1.8 times Dynamaxed), from its feet: a tall one only as big as
       // keeps its head under the bar along the screen's top (drawRaidPanel's, to line -3 of the field), but never
-      // smaller than in any other battle; one still too tall stands lower. Its box is 72 tall from line -22,
+      // smaller than in any other battle; one still too tall stands lower. Its box is 72 tall,
       // scaled about 90% of the way down it, then moved down by `pct` (of its 72).)
       if (config && config.raid) {
-        const originY = -22 + 0.9 * 72, feetY = originY + pct / 100 * 72;
-        const above = originY - (-22 + of(M.frontTop || {}) * 0.75);
+        const boxTop = 66 - FOE_UP - 72;
+        const originY = boxTop + 0.9 * 72, feetY = originY + pct / 100 * 72;
+        const above = originY - (boxTop + of(M.frontTop || {}) * 0.75);
         const fit = above > 0 ? (feetY - RAID_BAR_BOTTOM) / above : 2;
         const scale = Math.max(1, Math.min(1.5, fit)), dmax = Math.max(1, Math.min(1.8, fit));
         sprite.style.setProperty("--raid-scale", scale.toFixed(3));

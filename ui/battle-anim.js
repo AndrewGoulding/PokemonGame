@@ -778,8 +778,8 @@
 
   // Where a Pokémon is: from its picture (the instance's `boxes`, measured
   // from the page), as sBattlerCoords would have it.
-  // (The foe's 16 lines higher than FireRed's on this game's 240x192 screen: FOE_UP, ui/battle-screen.js.)
-  const FOE_UP = 16;
+  // (The foe's 24 lines higher than FireRed's on this game's 240x192 screen: FOE_UP, ui/battle-screen.js.)
+  const FOE_UP = 24;
   const BASE_Y = [[80, 40 - FOE_UP, 80, 40 - FOE_UP], [80, 40 - FOE_UP, 88, 32 - FOE_UP]];
   // (A horde runs as a double battle, but your side has no second Pokémon: where an animation asks for one, as
   // GetProperCentredCoord's middle of a Pokémon and its partner does, it's where yours is, not the screen's corner.)
@@ -1716,6 +1716,7 @@
   }
 
   const api = {
+    FOE_UP,
     run, play, has: (move) => !!moveIdOf(move) || false, moveId: moveIdOf, speciesId,
     hasAnim: (kind, id) => animIdOf(kind, id) != null, animId: animIdOf, ballId: ballIdOf, dollPlace,
     // (where a thrown ball comes to rest: 24 under its target's base line, in GBA px)
