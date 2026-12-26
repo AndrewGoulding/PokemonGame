@@ -131,7 +131,7 @@ window.RescueEffects=(()=>{
     give(a,second);give(b,first);return true;
   }
   function sleepTalk(ctx,u,random){
-    if(!u.hp||u.fx.status!=="Sleep"||u.fx.silence||!C.allowed(u.fx,"Sleep Talk"))return;
+    if(!u.hp||!C.afflicted(u.fx,"Sleep")||u.fx.silence||!C.allowed(u.fx,"Sleep Talk"))return;
     const slots=u.side?Object.keys(u.pp).map(m=>m.split("#")[0]):M.known(ctx.s,u.name);
     if(!slots.includes("Sleep Talk")||!(u.side?u.pp["Sleep Talk"]:M.pp(ctx.s,u.name,"Sleep Talk")))return;
     const start=random.int?random.int(4):Math.floor(random()*4);
@@ -157,7 +157,7 @@ window.RescueEffects=(()=>{
       case "Water Sport":r.waterSport=10+roll(2);return true;
       case "Nightmare":
         if(!C.inflict(b,"Sleep",a))return false;
-        b.fx.sleep=4+roll(4);b.fx.nightmare=1;return true;
+        C.setTurns(b.fx,"Sleep",C.duration(b,"Sleep",4+roll(4)));b.fx.nightmare=1;return true;
       case "Mirror Move":a.fx.reflectMoves=2+roll(3);return true;
       case "Grudge":a.fx.grudge=1;return true;
       case "Follow Me":a.fx.decoy=20+roll(30);return true;
@@ -172,7 +172,11 @@ window.RescueEffects=(()=>{
         if(a===b||!b.abilities.length||a.abilities.includes("Wonder Guard")||b.abilities.includes("Wonder Guard"))return false;
         const prior=a.abilities;
         a.abilities=a.fx.abilities=b.abilities.slice();
-        if(name==="Skill Swap")b.abilities=b.fx.abilities=prior.slice();
+        C.reconcile(a);
+        if(name==="Skill Swap"){
+          b.abilities=b.fx.abilities=prior.slice();
+          C.reconcile(b);
+        }
         return true;
       }
       case "Conversion":{
@@ -261,7 +265,7 @@ window.RescueEffects=(()=>{
         }
         break;
       }
-      case 76:if(C.inflict(u,"Petrified"))r.fx.sleep=20+RescueRng.int(r,10);break;
+      case 76:if(C.inflict(u,"Petrified"))C.setTurns(r.fx,"Petrified",20+RescueRng.int(r,10));break;
       case 78:case 79:case 80:case 81:boost(["atk","spAtk","def","spDef"][id-78],3);break;
       case 103:if(r.belly===r.maxBelly)r.maxBelly=Math.min(200,r.maxBelly+5);break;
       case 104:break;

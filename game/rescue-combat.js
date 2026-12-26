@@ -37,8 +37,51 @@ window.RescueCombat=(()=>{
   const attackStages=[64,69,74,79,84,89,102,115,128,179,256,332,384,409,422,435,448,460,473,486,512];
   const defenseStages=[64,69,74,79,84,89,102,140,179,222,256,332,384,409,422,435,448,460,473,486,512];
   const staged=(stat,table,delta)=>Math.trunc(stat*table[clamp(10+(delta||0),0,20)]/256);
-  const ailments=["Burned","Poisoned","Badly poisoned","Paralyzed","Frozen","Cringing","Confused","Sleep","Terrified","Petrified","Infatuated"];
-  const damaging=fx=>ailments.slice(0,3).includes(fx.status);
+  // B24E 0806ABAC checks independent bytes at A8, AC, B0 and BC.
+  // Keep the first condition in the original save fields. Other slots carry
+  // their own turn counts, including zero for untimed ailments.
+  const ongoing=["Burned","Poisoned","Badly poisoned"];
+  const major=[...ongoing,"Paralyzed"];
+  const groups=[["Sleep"],major,["Frozen","Petrified"],["Cringing","Confused","Terrified","Infatuated"]];
+  const ailments=groups.flat();
+  const groupOf=name=>groups.find(g=>g.includes(name));
+  const afflicted=(fx,name)=>fx?.status===name||!!fx?.extra&&Object.hasOwn(fx.extra,name);
+  const statuses=fx=>fx?.status?[fx.status,...Object.keys(fx.extra||{})]:[];
+  const turns=(fx,name)=>fx.status===name?fx.sleep:fx.extra?.[name];
+  function setTurns(fx,name,n){
+    if(fx.status!==name)(fx.extra??={})[name]=n;
+    else if(n)fx.sleep=n;
+    else delete fx.sleep;
+  }
+  function addStatus(fx,name,n){
+    fx.status??=name;
+    setTurns(fx,name,n);
+  }
+  // 08070A58 is shared by Guts, Marvel Scale and Shed Skin. Ingrain
+  // (movement slot 5) and beneficial screens are not status problems.
+  const negative=["yawn","bound","wrapped","constricted","paused","cower","taunt","encore",
+    "curse","decoy","seeded","whiff","blind","silence","perish","identified"];
+  const impaired=fx=>!!(fx.status||negative.some(k=>fx[k])||fx.sealed?.length);
+  function cure(fx,name){
+    if(!name){
+      delete fx.extra;delete fx.status;delete fx.sleep;
+      delete fx.ailmentClock;delete fx.nightmare;delete fx.sealed;
+      for(const key of negative)delete fx[key];
+      for(const key of ["constrictedClock","wrappedClock","curseClock","seededClock"])delete fx[key];
+      return;
+    }
+    if(!afflicted(fx,name))return;
+    if(name==="Sleep")delete fx.nightmare;
+    if(major.includes(name))delete fx.ailmentClock;
+    if(fx.status===name){
+      delete fx.status;delete fx.sleep;
+      if(!fx.extra)return;
+      const next=Object.keys(fx.extra)[0];
+      addStatus(fx,next,fx.extra[next]);
+      delete fx.extra[next];
+    }else delete fx.extra[name];
+    if(!Object.keys(fx.extra).length)delete fx.extra;
+  }
   const stages=["atk","def","spAtk","spDef","accuracy","evasion","speed"];
   const timers=["constricted","wrapping","cower","reflectMoves","conversion","blind","invisible","mobile","decoy","reflect","screen","safeguard","protect","seeded","coat","snatch","taunt","encore",
     "yawn","perish","paused","bound","rooted","wrapped","sleepless","endure","counter","mirror","mist",
@@ -52,8 +95,8 @@ window.RescueCombat=(()=>{
     switch(name){
       case "Flail":case "Reversal":return [8,4,2,1][band];
       case "Water Spout":case "Eruption":return [25,51,128,256][band]/256;
-      case "Facade":return ["Paralyzed","Burned","Poisoned","Badly poisoned"].includes(a.fx.status)?2:1;
-      case "Smellingsalt":return b.fx.status==="Paralyzed"?2:1;
+      case "Facade":return major.some(n=>afflicted(a.fx,n))?2:1;
+      case "Smellingsalt":return afflicted(b.fx,"Paralyzed")?2:1;
       case "Solarbeam":return ["rain","sand","hail"].includes(weather)?1:2;
       case "Gust":case "Twister":return ["Fly","Bounce"].includes(b.fx.charging)?2:1;
       case "Earthquake":return b.fx.charging==="Dig"?2:1;
@@ -66,6 +109,11 @@ window.RescueCombat=(()=>{
     if(ailments.includes(raw?.status)){
       fx.status=raw.status;
       if(raw.sleep>0)fx.sleep=raw.sleep===127?127:clamp(raw.sleep|0,1,99);
+    }
+    for(const name of Object.keys(raw?.extra||{})){
+      if(!ailments.includes(name)||!Number.isInteger(raw.extra[name])||groupOf(name).some(n=>afflicted(fx,n)))continue;
+      const n=raw.extra[name];
+      if(ongoing.includes(name)?n===0:n>0&&(n<=99||n===127))addStatus(fx,name,n);
     }
     for(const k of stages)if(raw?.[k])fx[k]=clamp(raw[k]|0,-10,10);
     for(const k of timers)if(raw?.[k]>0)fx[k]=k==="mobile"&&raw[k]===127?127:clamp(raw[k]|0,1,99);
@@ -81,7 +129,7 @@ window.RescueCombat=(()=>{
     for(const k of ["ailmentClock","constrictedClock","wrappedClock","rootedClock","curseClock","seededClock","fraction"])
       if(Number.isInteger(raw?.[k]))fx[k]=clamp(raw[k],0,k==="fraction"?199:20);
     if(raw?.wakingDamage===8)fx.wakingDamage=8;
-    if(raw?.nightmare)fx.nightmare=1;
+    if(raw?.nightmare&&afflicted(fx,"Sleep"))fx.nightmare=1;
     if([222,223].includes(raw?.toss))fx.toss=raw.toss;
     if(raw?.grudge)fx.grudge=1;
     if(moves.has(raw?.last))fx.last=raw.last;
@@ -91,33 +139,73 @@ window.RescueCombat=(()=>{
     return fx;
   }
   const durations={Frozen:[3,5],Paralyzed:[1,2],Confused:[6,12],Sleep:[3,7],Infatuated:[4,6]};
-  function inflict(u,status,source,roll){
-    if(status==="Sleep"&&source&&u.skills?.includes(17))return false;
-    if(u.fx.safeguard||u.fx.status||!ailments.includes(status))return false;
-    if(status==="Burned"&&(u.types.includes("Fire")||has(u,"Water Veil")))return false;
+  function immune(u,status){
+    if(status==="Burned"&&(u.types.includes("Fire")||has(u,"Water Veil")))return true;
     if(["Poisoned","Badly poisoned"].includes(status)){
-      if(u.types.some(t=>t==="Poison"||t==="Steel")||has(u,"Immunity")||u.gear===20)return false;
+      if(u.types.some(t=>t==="Poison"||t==="Steel")||has(u,"Immunity")||u.gear===20)return true;
     }
     if(status==="Paralyzed"&&has(u,"Limber")||status==="Frozen"&&has(u,"Magma Armor")||
        status==="Confused"&&(has(u,"Own Tempo")||u.gear===18)||status==="Cringing"&&has(u,"Inner Focus")||
-       status==="Infatuated"&&has(u,"Oblivious")||status==="Sleep"&&(u.fx.sleepless||has(u,"Insomnia")||has(u,"Vital Spirit")||u.gear===21))return false;
-    u.fx.status=status;
-    if(!damaging(u.fx))u.fx.sleep=status==="Cringing"||status==="Sleep"&&has(u,"Early Bird")?1:3;
-    if(roll&&durations[status]&&u.fx.sleep!==1){
-      const [lo,hi]=durations[status];
-      u.fx.sleep=lo+roll(hi-lo);
-      if(u.skills?.includes(18))u.fx.sleep=Math.max(1,Math.floor(u.fx.sleep/2));
-      if(has(u,"Natural Cure"))u.fx.sleep=Math.min(u.fx.sleep,5);
-    }else if(u.fx.sleep>1&&u.skills?.includes(18))u.fx.sleep=Math.ceil(u.fx.sleep/2);
-    if(source&&has(u,"Synchronize"))inflict(source,status);
+       status==="Infatuated"&&has(u,"Oblivious")||status==="Sleep"&&(u.fx.sleepless||has(u,"Insomnia")||has(u,"Vital Spirit")||u.gear===21))return true;
+    return false;
+  }
+  // Ability changes can remove one condition without clearing other slots.
+  function reconcile(u){
+    for(const name of statuses(u.fx))if(immune(u,name))cure(u.fx,name);
+    if(has(u,"Insomnia")||has(u,"Vital Spirit"))delete u.fx.yawn;
+  }
+  function duration(u,status,n,rolled=true){
+    if(n===127)return n;
+    if(u.skills?.includes(18))n=Math.max(1,rolled?Math.floor(n/2):Math.ceil(n/2));
+    if(has(u,"Natural Cure"))n=Math.min(n,5);
+    if(status==="Sleep"&&has(u,"Early Bird"))n=Math.max(1,Math.floor(n/2));
+    return n;
+  }
+  function inflict(u,status,source,roll,list){
+    if(status==="Sleep"&&source&&u.skills?.includes(17))return false;
+    if(u.fx.safeguard||!ailments.includes(status)||immune(u,status)||afflicted(u.fx,status))return false;
+    const group=groupOf(status),prior=group.find(n=>afflicted(u.fx,n));
+    if(prior){
+      if(status==="Poisoned"&&prior==="Badly poisoned")return false;
+      cure(u.fx,prior);
+    }
+    let n=0;
+    if(!ongoing.includes(status)){
+      n=status==="Cringing"?1:3;
+      if(roll&&durations[status]){
+        const [lo,hi]=durations[status];
+        n=lo+roll(hi-lo);
+      }
+      n=duration(u,status,n,!!roll);
+    }
+    if(status==="Sleep")delete u.fx.yawn;
+    addStatus(u.fx,status,n);
+    // 0807634A and the poison/paralysis handlers scan eight neighbors.
+    // The recursive application cannot trigger another Synchronize.
+    if(source&&group===major&&has(u,"Synchronize")){
+      for(const v of list||[source]){
+        if(v===u||!v.hp||u.side!=null&&v.side===u.side)continue;
+        if(Math.max(Math.abs(v.x-u.x),Math.abs(v.y-u.y))>1)continue;
+        inflict(v,status,undefined,roll);
+      }
+    }
     return true;
   }
-  function cure(fx){delete fx.ailmentClock;delete fx.nightmare;delete fx.status;delete fx.sleep;delete fx.yawn;}
-  function blocked(u,random=RescueRng.stream(u)){
-    const f=u.fx,status=f.status;
-    if(f.sleep&&f.sleep!==127&&--f.sleep===0){const nightmare=f.nightmare;cure(f);if(nightmare)f.wakingDamage=8;}
-    return !!(f.wrapped||f.paused||f.truant||["Sleep","Frozen","Cringing","Paralyzed","Infatuated","Terrified","Petrified"].includes(status)||
-      status==="Confused"&&random()<0.25);
+  function blocked(u,random=RescueRng.stream(u),ai=false){
+    const f=u.fx;
+    let stop=!!(f.wrapped||f.paused||f.truant);
+    const confused=afflicted(f,"Confused");
+    for(const name of statuses(f)){
+      if(["Sleep","Frozen","Cringing","Paralyzed","Infatuated","Petrified"].includes(name)||!ai&&name==="Terrified")stop=true;
+      const n=turns(f,name);
+      if(!n||n===127)continue;
+      if(n>1)setTurns(f,name,n-1);
+      else{
+        if(name==="Sleep"&&f.nightmare)f.wakingDamage=8;
+        cure(f,name);
+      }
+    }
+    return stop||!ai&&confused&&random()<0.25;
   }
   function allowed(fx,name){
     const move=moves.get(name||"attack");
@@ -219,7 +307,7 @@ window.RescueCombat=(()=>{
       return true;
     }
     if(name==="Wrap"){a.fx.wrapping=a.fx.wrapped=b.fx.wrapped=2+roll(3);return true;}
-    if(name==="Uproar"){if(a.fx.status==="Sleep")cure(a.fx);a.fx.sleepless=5;return true;}
+    if(name==="Uproar"){cure(a.fx,"Sleep");delete a.fx.yawn;a.fx.sleepless=5;return true;}
     if(name==="Wish"){a.fx.wish=10+roll(2);return true;}
     if(name==="Tickle"){change(b,"atk",-1);change(b,"def",-1);return true;}
     if(name==="Pain Split"){
@@ -227,7 +315,7 @@ window.RescueCombat=(()=>{
       a.hp=Math.min(a.max,avg);b.hp=Math.min(b.max,avg);return true;
     }
     if(name==="Swagger"||name==="Flatter")change(b,name==="Swagger"?"atk":"spAtk",2);
-    if(conditions[name])return inflict(b,conditions[name],a,roll);
+    if(conditions[name])return inflict(b,conditions[name],a,roll,ctx?.list);
     if(screens[name])a.fx[screens[name]]=screens[name]==="protect"?2+roll(4):name==="Safeguard"?15+roll(5):10+roll(2);
     else if(weather[name])RescueEffects.cast(field,weather[name]);
     else if(name==="Leech Seed"){
@@ -258,13 +346,13 @@ window.RescueCombat=(()=>{
     const type=move.type,special=(move.category??category(type))==="Special",off=special?"spAtk":"atk",def=special?"spDef":"def";
     let attack=staged(a[off]+move.power,attackStages,a.fx[off])+(a.gear===(special?33:19)?12:a.gear===43?8:0);
     let defense=staged(b[def],defenseStages,b.fx[def])+(b.gear===(special?34:30)?8:0);
-    let boost=has(a,"Guts")&&a.fx.status?2:1;
+    let boost=has(a,"Guts")&&impaired(a.fx)?2:1;
     if(special&&a.partnerPower)boost*=1.5;
     if(!special){
       if(has(a,"Hustle"))boost*=1.5;
       if(move.powerBoost)boost*=1.5;
       if(has(b,"Intimidate"))boost*=0.8;
-      if(has(b,"Marvel Scale")&&b.fx.status)defense=Math.trunc(defense*1.5);
+      if(has(b,"Marvel Scale")&&impaired(b.fx))defense=Math.trunc(defense*1.5);
     }
     attack=Math.trunc(attack*boost);
     let value=baseDamage(attack,0,defense,a.level,a.side?Math.trunc(a[off]*boost):undefined);
@@ -283,7 +371,7 @@ window.RescueCombat=(()=>{
     }
     if(move.weatherBoost)value*=2;
     if(move.sport&&!(type==="Electric"&&weather==="fog"&&a.gear!==45))value*=0.5;
-    if(!special&&a.fx.status==="Burned")value*=mod.burn_physical_penalty;
+    if(!special&&afflicted(a.fx,"Burned"))value*=mod.burn_physical_penalty;
     if(b.fx[special?"screen":"reflect"])value*=mod.reflect_or_light_screen;
     if(has(b,"Thick Fat")&&["Ice","Fire"].includes(type))value*=0.5;
     if(a.hp*4<=a.max&&has(a,({Fire:"Blaze",Water:"Torrent",Grass:"Overgrow",Bug:"Swarm"})[type]))value*=2;
@@ -313,7 +401,7 @@ window.RescueCombat=(()=>{
     "Luster Purge":50,"Sacred Fire":50,Lick:15,Thunder:20,Twister:15,Bite:20,Headbutt:25,"Fake Out":35,
     "Sky Attack":25,"Rock Slide":30,"Dizzy Punch":30,"Tri Attack":20,"Muddy Water":40,Octazooka:60,
     "Aurora Beam":60,Snore:30,Bounce:30};
-  function afterHit(a,b,name,move,random){
+  function afterHit(a,b,name,move,random,list){
     if(["Hyper Beam","Frenzy Plant","Blast Burn","Hydro Cannon"].includes(name))a.fx.paused=2;
     if(name==="Superpower"){change(a,"atk",-1);change(a,"def",-1);}
     if(name==="Psycho Boost")change(a,"spAtk",-2);
@@ -324,29 +412,33 @@ window.RescueCombat=(()=>{
     if(["Meteor Mash","Metal Claw","Steel Wing"].includes(name)&&proc())change(a,name==="Steel Wing"?"def":"atk",1);
     if(["Silver Wind","Ancientpower"].includes(name)&&proc())for(const k of ["atk","def","spAtk","spDef","speed"])change(a,k,1);
     if(b.hp&&!has(b,"Shield Dust")){
-      if(secondary[name]&&(["Zap Cannon","Dynamicpunch"].includes(name)||proc()))inflict(b,secondary[name],a);
-      if(name==="Tri Attack"&&proc())inflict(b,["Frozen","Burned","Paralyzed"][Math.floor(random()*3)],a);
+      if(secondary[name]&&(["Zap Cannon","Dynamicpunch"].includes(name)||proc()))inflict(b,secondary[name],a,undefined,list);
+      if(name==="Tri Attack"&&proc())inflict(b,["Frozen","Burned","Paralyzed"][Math.floor(random()*3)],a,undefined,list);
       if(addedStats[name]&&(["Rock Tomb","Icy Wind","Mud-Slap","Mud Shot"].includes(name)||proc()))change(b,addedStats[name],-1);
       if(["Clamp","Bind","Whirlpool","Fire Spin","Sand Tomb"].includes(name)&&proc())b.fx.constricted=b.fx.bound=3+Math.floor(random()*3);
     }
     if(b.hp&&has(b,"Color Change")&&move.type!=="None")b.types=[b.fx.color=move.type];
-    if(b.hp&&has(b,"Trace")&&a.abilities.length)b.abilities=[b.fx.trace=a.abilities[0]];
+    if(b.hp&&has(b,"Trace")&&a.abilities.length){
+      delete b.fx.abilities;
+      b.abilities=[b.fx.trace=a.abilities[0]];
+      reconcile(b);
+    }
     if(has(b,"Rough Skin"))a.hp=Math.max(0,a.hp-Math.max(1,Math.floor(a.max/8)));
   }
   // The defender's contact hooks run before the move's secondary effect.
-  function contact(a,b,physical,roll,position){
+  function contact(a,b,physical,roll,position,list){
     const dx=position?.dx??(a.x-b.x),dy=position?.dy??(a.y-b.y);
     if(a===b||!a.hp||!b.hp||Math.max(Math.abs(dx),Math.abs(dy))>1)return;
     const active=ability=>has(b,ability)&&roll(100)<12;
     if(!a.types.includes("Flying")&&!has(a,"Levitate")&&active("Arena Trap"))a.fx.bound=4;
     if(active("Shadow Tag"))a.fx.bound=4;
     if(a.types.includes("Steel")&&active("Magnet Pull"))a.fx.bound=4;
-    if(physical&&active("Static"))inflict(a,"Paralyzed",b);
-    if(active("Poison Point"))inflict(a,"Poisoned",b);
-    if(physical&&active("Effect Spore"))inflict(a,["Poisoned","Paralyzed","Sleep"][roll(3)],b);
-    if(active("Flame Body"))inflict(a,"Burned",b);
-    if(physical&&active("Cute Charm"))inflict(a,"Infatuated",b);
-    if(active("Stench"))inflict(a,"Terrified",b);
+    if(physical&&active("Static"))inflict(a,"Paralyzed",b,undefined,list);
+    if(active("Poison Point"))inflict(a,"Poisoned",b,undefined,list);
+    if(physical&&active("Effect Spore"))inflict(a,["Poisoned","Paralyzed","Sleep"][roll(3)],b,undefined,list);
+    if(active("Flame Body"))inflict(a,"Burned",b,undefined,list);
+    if(physical&&active("Cute Charm"))inflict(a,"Infatuated",b,undefined,list);
+    if(active("Stench"))inflict(a,"Terrified",b,undefined,list);
   }
   // Two signed fixed-point truncations in AccuracyCalc, tables at 080F50F4.
   const accuracyStages=[84,89,94,102,110,115,140,153,179,204,256,320,384,409,422,435,448,460,473,486,512];
@@ -371,7 +463,7 @@ window.RescueCombat=(()=>{
       delete a.fx.charging;
     }
     if(!regular&&has(a,"Truant"))a.fx.truant=2;
-    if(name==="Dream Eater"&&b.fx.status!=="Sleep"||name==="Spit Up"&&!a.fx.stockpile)return out;
+    if(name==="Dream Eater"&&!afflicted(b.fx,"Sleep")||name==="Spit Up"&&!a.fx.stockpile)return out;
     if(sound.includes(name)&&has(b,"Soundproof"))return out;
     if(["Explosion","Selfdestruct"].includes(name)&&(has(a,"Damp")||has(b,"Damp")))return out;
     if((a!==b&&b.fx.reflectMoves&&name)||(move.coat&&b.fx.coat)||(move.snatch&&b.fx.snatch)){
@@ -429,7 +521,7 @@ window.RescueCombat=(()=>{
           continue;
         }
       }
-      if(b.fx.sleep===127)cure(b.fx);
+      if(turns(b.fx,"Sleep")===127)cure(b.fx,"Sleep");
       if(type==="Fire"&&has(b,"Flash Fire")){b.fx.flash=99;return out;}
       if(type==="Ground"&&has(b,"Levitate")||!regular&&has(b,"Wonder Guard")&&effectiveness(type,b.types)<=1)return out;
       if(type==="Water"&&has(b,"Water Absorb")||type==="Electric"&&has(b,"Volt Absorb")){
@@ -448,13 +540,14 @@ window.RescueCombat=(()=>{
       const dealt=Math.min(amount,b.hp-(b.fx.endure||name==="False Swipe"?1:0));
       b.hp-=dealt;out.damage+=dealt;out.hits++;out.critical||=critical;
       if(!dealt)continue;
-      if(b.fx.status==="Petrified"||type==="Fire"&&b.fx.status==="Frozen")cure(b.fx);
+      cure(b.fx,"Petrified");
+      if(type==="Fire")cure(b.fx,"Frozen");
       if(["Absorb","Mega Drain","Giga Drain","Leech Life","Dream Eater"].includes(name))
         a.hp=clamp(a.hp+Math.ceil(dealt/2)*(has(b,"Liquid Ooze")?-1:1),0,a.max);
       if(["Take Down","Double-Edge","Submission","Volt Tackle"].includes(name)&&!has(a,"Rock Head"))
         a.hp=Math.max(0,a.hp-Math.max(1,a.max>>3));
       if(name==="Struggle")a.hp=Math.max(0,a.hp-Math.max(1,a.max>>2));
-      if(name==="Smellingsalt"&&b.fx.status==="Paralyzed")cure(b.fx);
+      if(name==="Smellingsalt")cure(b.fx,"Paralyzed");
       if(special?b.fx.mirror:b.fx.counter)a.hp=Math.max(0,a.hp-Math.ceil(dealt*(special?1:0.5)));
       if(!b.hp&&b.fx.destiny)a.hp=0;
       if(!b.hp&&b.fx.grudge&&name)a.emptyPP?.(name);
@@ -462,8 +555,8 @@ window.RescueCombat=(()=>{
         const resist=[...D.split.Physical,...D.split.Special].filter(t=>effectiveness(type,[t])<1);
         if(resist.length)b.types=[b.fx.color=resist[roll(resist.length)]];
       }
-      contact(a,b,!special,roll,position);
-      afterHit(a,b,name,move,random);
+      contact(a,b,!special,roll,position,ctx?.list);
+      afterHit(a,b,name,move,random,ctx?.list);
     }
     if(out.hits&&name==="Overheat"&&!ctx?.deferOverheat)change(a,"spAtk",-2);
     if(out.hits&&["Outrage","Petal Dance"].includes(name))inflict(a,"Confused");
@@ -504,10 +597,11 @@ window.RescueCombat=(()=>{
     if(RescueBag.blocked(s,id)||!s[k]||(!r&&!gummi)||(!foodIDs.includes(id)&&id!==55))return false;
     if(gummi)return !!RescueIQ.feed(s,n,id);
     if(r){
-      const heal={53:ailments,63:["Burned"],66:["Poisoned","Badly poisoned"],67:["Paralyzed"]};
-      if(heal[id]?.includes(r.fx.status))cure(r.fx);
+      const heal={63:["Burned"],66:["Poisoned","Badly poisoned"],67:["Paralyzed"]};
+      if(id===53)cure(r.fx);
+      else for(const name of heal[id]||[])cure(r.fx,name);
       if(id===75){
-        if(r.fx.status==="Sleep")cure(r.fx);
+        cure(r.fx,"Sleep");delete r.fx.yawn;
         r.fx.sleepless=5;
       }
       if(id===69)inflict(unit(n,RescueFriends.level(s,n),r.hp,r.fx,gear(s)),"Sleep");
@@ -569,7 +663,7 @@ window.RescueCombat=(()=>{
     if(!u.hp)return;
     // The ability roll precedes the ability check in DungeonTurnEffects.
     const roll=random.int?random.int(100):Math.floor(random()*100);
-    if(roll<50&&fx.status&&has(u,"Shed Skin"))cure(fx);
+    if(roll<50&&has(u,"Shed Skin")&&impaired(fx))cure(fx);
     function periodic(k,period,amount){
       if(!u.hp)return;
       if(!fx[k]||!--fx[k]){
@@ -577,16 +671,16 @@ window.RescueCombat=(()=>{
         u.hp=clamp(u.hp+amount,0,u.max);
       }
     }
-    if(fx.status==="Burned")periodic("ailmentClock",20,-5);
-    if(fx.status==="Poisoned")periodic("ailmentClock",10,-4);
-    if(fx.status==="Badly poisoned")periodic("ailmentClock",2,-6);
+    if(afflicted(fx,"Burned"))periodic("ailmentClock",20,-5);
+    if(afflicted(fx,"Poisoned"))periodic("ailmentClock",10,-4);
+    if(afflicted(fx,"Badly poisoned"))periodic("ailmentClock",2,-6);
     if(fx.constricted)periodic("constrictedClock",2,-5);
     if(fx.wrapped&&!fx.wrapping)periodic("wrappedClock",2,-6);
     if(fx.rooted)periodic("rootedClock",5,10);
     if(fx.curse)periodic("curseClock",10,-Math.max(1,Math.floor(u.max/4)));
     if(fx.seeded)periodic("seededClock",2,-10);
     // Each of the 419 normal B24E species has regenSpeed 100, returned doubled.
-    if(team&&u.hp&&(!u.leader||field.belly)&&!["Poisoned","Badly poisoned"].includes(fx.status)){
+    if(team&&u.hp&&(!u.leader||field.belly)&&!afflicted(fx,"Poisoned")&&!afflicted(fx,"Badly poisoned")){
       const rate=Math.max(30,200-(u.gear===10?100:0)-(fx.wish?220:0)-
         (has(u,"Rain Dish")&&RescueEffects.sky(u,field)==="rain"?150:0));
       const points=(fx.fraction||0)+u.max;
@@ -648,7 +742,7 @@ window.RescueCombat=(()=>{
   function statusText(fx){
     const flags={perish:79,taunt:17,encore:18,wrapped:8,bound:6,paused:15,coat:38,snatch:51,
       reflect:34,screen:36,safeguard:35,protect:40,seeded:53,rooted:9};
-    if(fx.status||fx.charging||fx.yawn)return fx.status||fx.charging||"Yawning";
+    if(fx.status||fx.charging||fx.yawn)return fx.status?statuses(fx).join(", "):fx.charging||"Yawning";
     if(fx.speed)return D.statuses[fx.speed>0?80:33];
     const key=Object.keys(flags).find(k=>fx[k]);
     return key?D.statuses[flags[key]]:"";
@@ -656,7 +750,7 @@ window.RescueCombat=(()=>{
   function statusMove(name,fx){
     const change=changes[name];
     if(change&&change[1]<0&&(fx[change[0]]||0)<=(change[0]==="speed"?-1:-10))return true;
-    return !!conditions[name]&&conditions[name]===fx.status||!!fx[locks[name]];
+    return !!conditions[name]&&afflicted(fx,conditions[name])||!!fx[locks[name]];
   }
-  return {change,unit,moveMultiplier,restore,tick,repeats,statusMove,statusText,allowed,charging,inRange,climate,baseDamage,beforeVariance,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,orb,projectiles,throwItem};
+  return {change,unit,impaired,afflicted,statuses,turns,setTurns,duration,reconcile,moveMultiplier,restore,tick,repeats,statusMove,statusText,allowed,charging,inRange,climate,baseDamage,beforeVariance,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,orb,projectiles,throwItem};
 })();

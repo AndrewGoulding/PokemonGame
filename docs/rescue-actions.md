@@ -46,6 +46,18 @@ Quick Attack can reach a foe through a teammate. False Swipe leaves 1 HP. Recoil
 
 The tests cover selected interactions. Exp. Go-Getter uses the game's reward estimate, and partner movement around obstacles, simultaneous status conditions and ability interactions can still differ from B24E.
 
+### Status combinations and abilities
+
+The B24E routine at `0806ABAC` checks separate actor fields for sleep (`A8`), burns, poison or paralysis (`AC`), freezing or petrification (`B0`), and confusion, cringing or infatuation (`BC`). The game preserves the original save fields for the first condition. Additional conditions use independent timers in `fx.extra`. Waking up, thawing and targeted cures leave unrelated conditions active.
+
+The burn, poison, bad poison and paralysis routines check Synchronize at `0807634E`, `08076530`, `08076700` and `08077860`. Each scans eight neighbors and checks for opponents. The game applies immunities to each recipient and prevents a second propagation. Trace, Role Play and Skill Swap recheck status immunities when abilities change.
+
+Guts, Marvel Scale and Shed Skin use the status check at `08070A58`. The game recognizes harmful timers such as Taunt, binding and Perish Song. Beneficial screens and Ingrain alone do not trigger these abilities. The ROM checks establish field locations, selected durations and ability branches. The browser still approximates turn timing, especially secondary effects without a duration roll, and does not reproduce every interaction between movement restrictions.
+
+- `node tools/audit-rescue-rom.js /path/to/B24E.gba` compares selected Thumb instructions and duration tables against the game without running the ROM.
+- `node tests/rescue-effects-test.js` covers simultaneous conditions, save reload, immunities, ability changes and recovery.
+- `node tests/browser/rescue-status.js` uses the set-move and wait keys to poison a sleeping Abra, check Synchronize, and verify that poison persists after waking.
+
 ### Chromium playthroughs
 
 Run each command from the project root with the same Playwright and Chromium setup as the other browser tests.

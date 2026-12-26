@@ -635,7 +635,7 @@ window.Rescue = (() => {
     delete r.explored;delete r.aim;delete r.windActions;
     r.taken=[];r.turns=0;delete r.board;delete r.phase;delete r.dug;
     delete r.identify;delete r.drained;delete r.filled;delete r.placedTraps;delete r.clearedTraps;delete r.weather;delete r.vision;delete r.allyFx;
-    r.fx=r.fx.status?{status:r.fx.status,...(r.fx.sleep?{sleep:r.fx.sleep}:{})}:{};
+    r.fx=r.fx.status?{status:r.fx.status,...(r.fx.sleep?{sleep:r.fx.sleep}:{}),...(r.fx.extra?{extra:r.fx.extra}:{})}:{};
     RescueCombat.climate(RescueProgress.stats(RescueFriends.leader(s),1),r);
     if(r.zone===27)r.musicBox=s.story.includes("Music Box")&&!r.recruitedLegends?.includes("Mew");
     return install(r,s);

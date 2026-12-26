@@ -130,11 +130,11 @@ window.RescueAI=(()=>{
   }
   // Status Checker runs after slot choice and before the direction lottery.
   function canConsider(f,live,u,t,name,m){
-    if(t.fx.status==="Frozen"&&!m.frozenAI||C.statusMove(name,t.fx))return false;
+    if(C.afflicted(t.fx,"Frozen")&&!m.frozenAI||C.statusMove(name,t.fx))return false;
     switch(name){
       case "False Swipe":case "Super Fang":return t.hp>1;
       case "Spite":return !t.fx.last||t.pp?.[t.fx.last]!==0;
-      case "Poison Gas":case "Poisonpowder":return t.fx.status!=="Badly poisoned";
+      case "Poison Gas":case "Poisonpowder":return !C.afflicted(t.fx,"Badly poisoned");
       case "Wrap":return !t.fx.wrapped;
       case "Nightmare":return !t.fx.nightmare;
       case "Smokescreen":return !t.fx.whiff;
@@ -145,7 +145,7 @@ window.RescueAI=(()=>{
       case "Swallow":return u.fx.stockpile&&u.hp<u.max;
       case "Spit Up":return u.fx.stockpile;
       case "Stockpile":return !(u.fx.stockpile>=3);
-      case "Rest":return u.hp*4<=u.max||u.fx.status;
+      case "Rest":return u.hp*4<=u.max||C.impaired(u.fx);
       case "Encore":return t.fx.last&&!t.fx.encore;
       case "Torment":return t.fx.last&&!t.fx.disabled;
       case "Sketch":case "Mimic":return t.fx.last;
@@ -160,7 +160,7 @@ window.RescueAI=(()=>{
       case "Wish":return false;
       case "Dive":return [0,49,32,33,54].includes(f.params?.tileset)||terrain(f,u.x,u.y)==="water";
       case "Dig":return ![0,49,32,33,54].includes(f.params?.tileset)&&terrain(f,u.x,u.y)==="floor";
-      case "Yawn":return !t.fx.yawn&&t.fx.status!=="Sleep";
+      case "Yawn":return !t.fx.yawn&&!C.afflicted(t.fx,"Sleep");
       default:return true;
     }
   }
@@ -195,7 +195,7 @@ window.RescueAI=(()=>{
   function chooseEnemy(f,list,u,random,field={}){
     const roll=n=>random.int?random.int(n):Math.floor(random()*n);
     const skill=id=>u.skills?.includes(id),check=u.side||skill(8),weak=skill(11)&&!u.fx.charge;
-    if(u.fx.status==="Confused"&&roll(100)<70)return;
+    if(C.afflicted(u.fx,"Confused")&&roll(100)<70)return;
     const facing=u.facing??0,dir=t=>RescueGuard.direction(u,t);
     const live=list.filter(t=>t.hp>0&&(!t.fx.invisible||t.side===u.side));
     const adjacent=live.filter(t=>t!==u&&distance(u,t)===1).sort((a,b)=>dir(a)-dir(b));
@@ -235,8 +235,8 @@ window.RescueAI=(()=>{
         const low=t.hp*4<=t.max;
         if(condition===256&&roll(100)>=m.aiChance)continue;
         if(check&&(condition===512&&!low||
-          condition===768&&!t.fx.status||condition===1024&&t.fx.status!=="Sleep"||
-          condition===1280&&!low&&!t.fx.status||
+          condition===768&&!C.impaired(t.fx)||condition===1024&&!C.afflicted(t.fx,"Sleep")||
+          condition===1280&&!low&&!C.impaired(t.fx)||
           condition===1536&&(!t.types.includes("Ghost")||t.fx.identified)))continue;
         seen.add(d);valid.push(t);
       }
@@ -262,7 +262,7 @@ window.RescueAI=(()=>{
     const pool=weak?options.filter(o=>o[1]===max):options;
     if(!pool.length)return;
     let ticket=roll(pool.reduce((sum,[,w])=>sum+w,0));
-    const normal=adjacent.filter(t=>t.side!==u.side&&!["Frozen","Petrified"].includes(t.fx.status)&&
+    const normal=adjacent.filter(t=>t.side!==u.side&&!["Frozen","Petrified"].some(name=>C.afflicted(t.fx,name))&&
       geometry(f,list,u,t,moves.get("attack")));
     const target=skill(9)||skill(10)?best(normal,"None",true)?.target:normal.find(t=>dir(t)>=facing)||normal[0];
     // Cumulative comparison includes ticket zero.
@@ -277,8 +277,9 @@ window.RescueAI=(()=>{
   }
   function decide(f,list,u,random=RescueRng.stream(u),field={}){
     const wait={kind:"wait"},mode=u.tactic??0,leader=list[0],low=u.hp*4<=u.max;
-    const fear=u.fx.status==="Terrified";
-    if(u.fx.bound||u.fx.wrapped||u.fx.paused||u.fx.truant||(!fear&&u.fx.status!=="Confused"&&C.blocked(u,random)))return wait;
+    const fear=C.afflicted(u.fx,"Terrified");
+    const confused=C.afflicted(u.fx,"Confused");
+    if(C.blocked(u,random,true)||u.fx.bound)return wait;
     const others=list.filter(v=>v!==u&&v.hp>0).sort((a,b)=>distance(u,a)-distance(u,b));
     const visible=others.filter(v=>!v.fx.invisible&&(u.side?RescueGuard.sees(f,u,v):sees(f,u,v)));
     const foes=visible.filter(v=>v.side!==u.side);
@@ -303,14 +304,11 @@ window.RescueAI=(()=>{
     };
     if(u.guest)return beside(f,u,u,leader)?wait:rejoin(leader);
     if(mode===10)return others.length?flee(others[0]):wait;
-    if(fear||u.fx.status==="Confused"){
-      const confused=!fear;
+    if(fear||confused){
       if(confused&&u.side){
         const choice=chooseEnemy(f,list,u,random);
-        if(u.fx.sleep&&!--u.fx.sleep)C.cure(u.fx);
         return choice||wait;
       }
-      if(u.fx.sleep&&!--u.fx.sleep)C.cure(u.fx);
       if(!confused&&enemy)return flee(enemy);
       if(confused){
         const choices=[...options,...visible.filter(t=>distance(t,u)===1&&(!u.skills.includes(7)||u.side!==t.side))];
@@ -571,7 +569,7 @@ window.RescueAI=(()=>{
     for(let target of victims){
       if(!u.hp)break;
       if(target.gear===44&&!(m.target&0xf0)&&!f.guards?.length&&r.belly>=2&&!target.fx.charging&&
-          !["Sleep","Frozen","Petrified","Paralyzed"].includes(target.fx.status)){
+          !["Sleep","Frozen","Petrified","Paralyzed"].some(name=>C.afflicted(target.fx,name))){
         const facing=target.leader?r.aim??target.facing??0:target.facing??0;
         for(let i=1;i<=8;i++){
           const [x,y]=dirs[(facing+i)&7];
@@ -639,8 +637,8 @@ window.RescueAI=(()=>{
   }
   function auto(ctx,u,random){
     const {s,f,list}=ctx;
-    if(u.side&&u.fx.status==="Sleep"&&u.fx.sleep===127&&list.some(v=>v.hp&&!v.side&&v.gear!==24&&
-        (distance(u,v)<=1||v.gear===29&&sameRoom(f,u,v))))C.cure(u.fx);
+    if(u.side&&C.turns(u.fx,"Sleep")===127&&list.some(v=>v.hp&&!v.side&&v.gear!==24&&
+        (distance(u,v)<=1||v.gear===29&&sameRoom(f,u,v))))C.cure(u.fx,"Sleep");
     const action=decide(f,list,u,random,s.run);
     if(action.kind==="step"){
       if(u.primary)return;

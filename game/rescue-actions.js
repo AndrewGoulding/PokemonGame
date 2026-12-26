@@ -46,7 +46,7 @@ window.RescueActions=(()=>{
     const delta=dirs[aim(s,p)];
     const fx=r.fx;
     if(action==="attack"&&!fx.charging&&!fx.yawn&&!fx.silence&&!fx.wrapped&&
-      !["Petrified","Frozen","Confused","Sleep","Cringing","Terrified"].includes(fx.status)){
+      !["Petrified","Frozen","Confused","Sleep","Cringing","Terrified"].some(name=>C.afflicted(fx,name))){
       const k=p.x+delta[0]+(p.y+delta[1])*56;
       const ally=(r.board?.allies||Rescue.arrival)?.find(v=>v.k===k);
       if(ally)return {talk:ally.name};
@@ -61,7 +61,7 @@ window.RescueActions=(()=>{
     const r=s.run;
     if(!F.flexible(s)||!switchZones.includes(r.zone)||r.fx.charging)return [];
     return F.party(s).slice(1).filter(n=>s.team.includes(n)&&n!==r.escort&&r.allyHP?.[n]!==0&&
-      !r.allyFx?.[n]?.paused&&!["Sleep","Infatuated","Petrified","Terrified"].includes(r.allyFx?.[n]?.status));
+      !r.allyFx?.[n]?.paused&&!["Sleep","Infatuated","Petrified","Terrified"].some(name=>C.afflicted(r.allyFx?.[n],name)));
   }
   function change(s,p,n){
     if(!candidates(s).includes(n))return;

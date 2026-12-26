@@ -11,6 +11,51 @@ assert.equal(crypto.createHash("sha256").update(rom).digest("hex"),
 require("../tests/browser/lib").loadHeadless();
 const word = i => rom.readUInt16LE(i);
 const addr = i => rom.readUInt32LE(i) - 0x08000000;
+// B24E ability checks in the status cleanup routine. Decode the ability
+// immediate, actor offset and condition code from the Thumb instructions.
+{
+  const C=RescueCombat;
+  for(const [pc,offset,id,name] of [
+    [0x6abb6,0xac,4,"Paralyzed"],[0x6abd6,0xbc,2,"Confused"],
+    [0x6abf6,0xac,1,"Burned"],[0x6ac16,0xbc,7,"Infatuated"],
+    [0x6ac74,0xb0,1,"Frozen"]
+  ]){
+    assert.equal(word(pc)>>8,0x21);
+    assert.equal(word(pc+14),0x3000+offset);
+    assert.equal(word(pc+18),0x2800+id);
+    const u=C.unit("Rattata",20);
+    u.abilities=[];
+    assert(C.inflict(u,"Sleep")&&C.inflict(u,name));
+    u.abilities=[RescueCombatData.abilities[rom[pc]]];
+    C.reconcile(u);
+    assert.deepEqual(C.statuses(u.fx),["Sleep"],u.abilities[0]);
+  }
+  assert.equal(word(0x6ac5e),0x30a8);
+  assert.equal(word(0x6aca2),0x30ac);
+  for(const [name,pc] of [["Sleep",0x6ac36],["Sleep",0x6ac44],["Poisoned",0x6ac94],["Badly poisoned",0x6ac94]]){
+    const u=C.unit("Rattata",20);
+    u.abilities=[RescueCombatData.abilities[rom[pc]]];
+    assert(!C.inflict(u,name));
+  }
+  for(const [name,table] of [["Frozen",0xf4e2c],["Paralyzed",0xf4e50],["Confused",0xf4e4c],["Infatuated",0xf4f00]]){
+    const lo=word(table),hi=word(table+2);
+    for(let i=lo;i<hi;i++){
+      const u=C.unit("Rattata",20);
+      assert(C.inflict(u,name,null,n=>{assert.equal(n,hi-lo);return i-lo;}));
+      assert.equal(C.turns(u.fx,name),i);
+    }
+  }
+  assert.equal(word(0x75c34),0x1044); // Early Bird, arithmetic shift right by one
+  assert.equal(word(0x841da),0x2405); // Natural Cure, movs r4, #5
+  for(const pc of [0x763d6,0x765b6,0x76786,0x778e6])assert.equal(word(pc),0x2e07);
+  assert.equal(word(0xf4e0c),50);
+  for(const pc of [0x6e8f8,0x6ea50,0x744a2,0x79f54]){
+    // Decode the two halves of Thumb BL, including the signed high offset.
+    const target=pc+4+((word(pc)<<21)>>9)+(word(pc+2)&0x7ff)*2;
+    assert.equal(target,0x70a58);
+  }
+  console.log("Status fields, ability checks and duration ranges matched B24E.");
+}
 // B24E ChooseAIMove and 24.8 move modifiers, including exact band boundaries.
 assert.deepEqual(RescueAI.regularWeights,Array.from({length:5},(_,i)=>word(0xf4e22+2*i)));
 {

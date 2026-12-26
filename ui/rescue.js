@@ -79,7 +79,7 @@ window.RescueScreen=(()=>{
         }
       }
     }
-    const asleep=fx?.status==="Sleep";
+    const asleep=C.afflicted(fx,"Sleep");
     let action=asleep?5:moving?0:7,tick=performance.now()*.06,loop=true;
     if(strike){
       const {from,to,dx,dy,reduced}=strike;
@@ -91,7 +91,7 @@ window.RescueScreen=(()=>{
         action=6;tick=strike.tick-strike.impact;loop=false;
       }
     }
-    if(fx?.status==="Paralyzed"&&!RescueVisuals.reduced?.matches&&(RescueVisuals.clock()&2))x++;
+    if(C.afflicted(fx,"Paralyzed")&&!RescueVisuals.reduced?.matches&&(RescueVisuals.clock()&2))x++;
     actor(g,name,x,y,dir,moving,action,tick,loop,fx,low);
   }
   function impact(g,x,y){

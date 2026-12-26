@@ -92,11 +92,11 @@ window.RescueVisuals=(()=>{
   function status(g,x,y,fx={},low=false,tick=clock(),offset=[0,-12,0,-12]){
     if(!icons.naturalWidth)return;
     const active=new Set();
-    if(ailments[fx.status])active.add(ailments[fx.status]);
+    for(const name of RescueCombat.statuses(fx))if(ailments[name])active.add(ailments[name]);
     for(const key in timers)if(fx[key]>0)active.add(timers[key]);
     if(low)active.add(14);
     if(stats.some(key=>fx[key]<0))active.add(28);
-    if(!active.size&&fx.status!=="Frozen")return;
+    if(!active.size&&!RescueCombat.afflicted(fx,"Frozen"))return;
     const m=g.getTransform();
     g.save();
     g.setTransform(1,0,0,1,Math.round(m.a*(x+8)+m.e),Math.round(m.d*(y+16)+m.f));
@@ -106,7 +106,7 @@ window.RescueVisuals=(()=>{
       const dy=id===29?offset[3]:offset[1]-16;
       g.drawImage(icons,frame*w,(id-1)*32,w,h,dx-w/2,dy-h/2,w,h);
     }
-    if(fx.status==="Frozen")icon(29);
+    if(RescueCombat.afflicted(fx,"Frozen"))icon(29);
     if(active.size)icon([...active][Math.floor(tick/61)%active.size]);
     g.restore();
   }

@@ -141,3 +141,80 @@ console.log("Routine tables, accuracy, strike loops, intercepts, delayed effects
   const b=fighter();b.hp=2;
   assert.equal(hit(fighter(),b,"False Swipe",0.25).damage,1);assert.equal(b.hp,1);
 }
+
+// Independent B24E status fields, including the original single-status save.
+{
+  const u=fighter();
+  u.fx=C.restore({status:"Poisoned",ailmentClock:2});
+  for(const name of ["Sleep","Confused","Frozen"])assert(C.inflict(u,name,null,()=>0));
+  assert.equal(C.moveMultiplier(u,fighter(),"Facade"),2);
+  const s=R.load();R.begin(s,0,1);s.run.fx=u.fx;
+  u.fx=reload(s).run.fx;
+  assert.deepEqual(u.fx,s.run.fx);
+  assert(C.blocked(u));assert(C.blocked(u));assert(C.blocked(u));
+  assert.deepEqual(C.statuses(u.fx),["Poisoned","Confused"]);
+  assert.equal(C.turns(u.fx,"Confused"),3);
+  assert.equal(u.fx.ailmentClock,2);
+  assert(C.inflict(u,"Badly poisoned"));
+  assert(!C.inflict(u,"Poisoned"));
+  assert(!u.fx.ailmentClock);
+  C.tick(u,{},()=>0.9,true);
+  assert.equal(u.hp,994);
+  C.cure(u.fx,"Badly poisoned");
+  assert.deepEqual(u.fx,{status:"Confused",sleep:3});
+  C.cure(u.fx);
+  assert.deepEqual(u.fx,{});
+}
+{
+  const u=fighter(["Early Bird"]);
+  assert(C.inflict(u,"Sleep",null,()=>3));
+  assert.equal(u.fx.sleep,3);
+  assert(C.inflict(u,"Paralyzed"));
+  hit(fighter(),u,"Smellingsalt",0);
+  assert.deepEqual(u.fx,{status:"Sleep",sleep:3});
+  const v=fighter(["Natural Cure"]);
+  C.inflict(v,"Confused",null,n=>n-1);
+  assert.equal(v.fx.sleep,5);
+  v.abilities=["Shed Skin"];
+  C.inflict(v,"Burned");C.tick(v,{},()=>0);
+  assert.deepEqual(C.statuses(v.fx),[]);
+}
+{
+  const a=fighter(["Own Tempo"]),b=fighter(["Immunity"]);
+  C.inflict(a,"Sleep");C.inflict(a,"Poisoned");
+  C.inflict(b,"Confused");C.inflict(b,"Burned");
+  hit(a,b,"Skill Swap",0);
+  assert.deepEqual(C.statuses(a.fx),["Sleep"]);
+  assert.deepEqual(C.statuses(b.fx),["Burned"]);
+  const traced=fighter(["Trace"]);
+  C.inflict(traced,"Confused");C.inflict(traced,"Poisoned");
+  hit(fighter(["Immunity"]),traced,"Tackle",0);
+  assert.deepEqual(C.statuses(traced.fx),["Confused"]);
+}
+{
+  const at=(x,y,side,...abilities)=>Object.assign(fighter(abilities),{x,y,side});
+  const sync=at(4,4,1,"Synchronize"),source=at(1,4,0),friend=at(4,3,1);
+  const adjacent=at(5,5,0,"Synchronize"),immune=at(5,4,0,"Immunity"),other=at(6,5,1);
+  const list=[sync,source,friend,adjacent,immune,other];
+  C.inflict(sync,"Sleep",source,null,list);
+  C.inflict(sync,"Badly poisoned",source,null,list);
+  assert.deepEqual(C.statuses(adjacent.fx),["Badly poisoned"]);
+  for(const v of [source,friend,immune,other])assert(!v.fx.status);
+}
+console.log("Simultaneous conditions, selective cures, ability changes and Synchronize passed.");
+{
+  const u=fighter(["Shed Skin"]),v=fighter(["Marvel Scale"]);
+  Object.assign(u.fx,{rooted:4,reflect:4,taunt:3,perish:3,seeded:4,seededClock:2});
+  C.tick(u,{},()=>0.5);
+  assert(C.impaired(u.fx));
+  C.tick(u,{},()=>0.49);
+  assert(!C.impaired(u.fx)&&u.fx.rooted&&u.fx.reflect&&!u.fx.seededClock);
+  u.abilities=["Guts"];
+  const damage=()=>C.beforeVariance(u,v,{type:"Normal",power:12},false);
+  const ordinary=damage();
+  u.fx.taunt=3;
+  assert(damage()>ordinary);
+  const boosted=damage();
+  v.fx.bound=3;
+  assert(damage()<boosted);
+}
