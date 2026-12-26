@@ -427,7 +427,7 @@ window.RescueStory=(()=>{
     if(first&&id===40)give(s,"Murky escort");
     if(first&&id===15){
       give(s,"Teleport Gem");
-      lines.push(...scene(s,"star",staged),...scene(s,"dream",staged),...scene(s,"gem",staged),"Take the Teleport Gem to Sky Tower!");
+      lines.push(...scene(s,"homecoming",staged),...scene(s,"star",staged),...scene(s,"dream",staged),...scene(s,"gem",staged),"Take the Teleport Gem to Sky Tower!");
     }
     if(id===48)lines.push(s.partner+": A dead end! Let's go back and try the other path.");
     if(id===7&&has(s,"Clear Wing")&&!has(s,"Red Hill")){

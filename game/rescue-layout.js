@@ -186,6 +186,13 @@ window.RescueLayout=(()=>{
     }
     const f=RescueAI.layout({...info,params,tiles,start,goal,objects:{},levels:{},spawns:[],
       layout:"b24e",dark:params.darkness>0,loot:{},sticky:[],traps:{}},56,32,rooms.filter(Boolean));
+    // Allies in the two Pit rooms are only present during the entrance dialogue.
+    if(zone===16&&[20,7].includes(params.fixed_room_id)){
+      f.rescuers=raw.entities.flatMap((k,i)=>{
+        const name=RescueData.species[raw.entitySpecies[i]]?.[0];
+        return ["Charizard","Tyranitar","Alakazam"].includes(name)?[[k,name]]:[];
+      });
+    }
     if(keeper>=0)f.shop={keeper,carpet,room:f.rooms[keeper],goods:{}};
     if(house.length)f.house={tiles:house,count:0,room:f.rooms[house[0]]};
     const roll=n=>RescueRng.int(r,n);

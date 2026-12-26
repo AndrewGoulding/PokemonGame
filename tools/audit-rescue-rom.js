@@ -188,7 +188,7 @@ RescueSpawns.tables.forEach((table, i) => {
 // Decode the B24E fixed-room stream independently of the game (080511F0).
 // 0x0E escapes one action, other bytes pack an action and repeat count.
 // 08051D76 indexes a 16-byte entry whose species halfword is at +8.
-for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[42,10,11]]){
+for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[16,2,20],[16,3,7],[42,10,11]]){
   const row=addr(zones+4*zone)+16*depth;
   assert.equal(rom[layouts+28*word(row)+18],room);
   const start=addr(addr(0x49e908)+4*room),width=rom[start],height=rom[start+1];
@@ -200,7 +200,7 @@ for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[42,
     else for(let i=0;i<=(byte&15);i++)cells.push(byte>>4);
   }
   assert.equal(cells.length,width*height);
-  const expected=[];
+  const expected=[],rescuers=[];
   for(const [i,action] of cells.entries()){
     if(action<16)continue;
     const id=word(0xf6d20+16*action+8);
@@ -208,10 +208,18 @@ for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[42,
     const tile=5+i%width+56*(5+Math.floor(i/width));
     const entry=RescueSpawns.tables[word(row+2)].find(([n])=>n===id);
     assert(entry,"Missing boss spawn row "+id);
-    expected.push([tile,RescueData.species[id][0],entry[1]]);
+    if(zone===16&&id!==411)rescuers.push([tile,RescueData.species[id][0]]);
+    else expected.push([tile,RescueData.species[id][0],entry[1]]);
   }
   const f=Rescue.generate(1,depth,zone);
-  if(zone===14){
+  if(zone===16){
+    assert.deepEqual(f.rescuers,rescuers);
+    if(depth===2){
+      assert.equal(f.goal,289);
+      assert.equal(f.target,undefined);
+      assert(!f.autoClear);
+    }else assert(f.autoClear);
+  }else if(zone===14){
     // The Ninetales meeting is a story event, with no opposing team.
     assert.equal(f.target,"Ninetales");
     assert.deepEqual(expected,[]);
@@ -220,7 +228,7 @@ for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[42,
   assert.deepEqual(f.spawns.slice().sort((a,b)=>a-b).map(k=>[k,f.objects[k],f.levels[k]]),expected);
 }
 // These contiguous floor lists each start with a reserved row.
-for(const z of [3,4,5,6,7,8,9,10,11,12,13,14,42]){
+for(const z of [3,4,5,6,7,8,9,10,11,12,13,14,15,16,42]){
   const n=(addr(zones+4*(z+1))-addr(zones+4*z))/16-1;
   assert.equal(Rescue.zones[z].floors.length,n,"Section length "+z);
 }
@@ -228,7 +236,8 @@ assert.equal(Rescue.floorCount(5),13);
 assert.equal(Rescue.floorCount(9),15);
 assert.equal(Rescue.floorCount(11),14);
 assert.equal(Rescue.floorCount(13),20);
-console.log("Section lengths and fixed encounters through Uproar Forest matched B24E.");
+assert.equal(Rescue.floorCount(15),26);
+console.log("Section lengths and fixed encounters through Magma Cavern matched B24E.");
 let compared = 0;
 const skipped = [];
 for (let i = 0; i < 422; i++) {

@@ -1,6 +1,6 @@
 "use strict";
 const T=require("./lib"),fs=require("node:fs"),assert=require("node:assert/strict");
-const {plan}=require("./rescue-walkthrough");
+const {controls}=require("./rescue-route");
 const out="/tmp/rescue-uproar";
 const file=stage=>out+"/"+stage+".json";
 function initial(){
@@ -26,82 +26,7 @@ async function main(){
     await s.shot(name);
     fs.writeFileSync(file(name),await s.eval(()=>Player.serialize(Game.player)));
   }
-  async function advance(test,max=2000){
-    for(let i=0;i<max;i++){
-      const p=await state();
-      if(test(p))return p;
-      if(i%200===0)console.log(i,p.map,p.x,p.y,p.menu);
-      await s.press("z",60);
-    }
-    throw Error(JSON.stringify(await state()));
-  }
-  const idle=p=>p.idle&&!p.menu;
-  const walk=async(dir,axis,value,map)=>{
-    for(let i=0;i<300;i++){
-      const p=await state();
-      if(idle(p)&&(map?p.map===map:p[axis]===value))return;
-      if(idle(p))await s.press("Arrow"+dir,125);
-      else await s.wait(90);
-    }
-    throw Error(JSON.stringify(await state()));
-  };
-  let actionsSelected=false;
-  async function setEmber(){
-    await s.wait(320);
-    await s.press("Escape");
-    await s.wait(450);
-    if(!actionsSelected)for(let i=0;i<4;i++)await s.press("ArrowDown");
-    await s.press("z");
-    for(const name of ["actions","moves"]){
-      await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice",null,{timeout:5000});
-      await s.wait(250);
-      await s.press("ArrowDown");
-      await s.shot(name);
-      await s.press("z");
-    }
-    await advance(idle,25);
-    assert.equal(await s.eval(()=>Game.player.realms.rescue.run.setMoves?.Charmander),"Ember");
-    actionsSelected=true;
-  }
-  async function dungeon(zone,label){
-    let last=0,prev="",repeat=0;
-    const kb=s.page.keyboard;
-    for(let i=0;i<3200;i++){
-      const a=await s.eval(plan,zone);
-      if(a.end){
-        assert.equal(last,zone===0?3:10);
-        assert.equal(a.map,"RescueBase");
-        await save(label);
-        return;
-      }
-      if(a.busy){
-        const p=await state();
-        if(zone===0&&p.menu==="yesno"&&p.depth<3&&p.done?.includes(p.depth)){
-          await s.press("ArrowDown");
-        }
-        await s.press("z",60);
-        continue;
-      }
-      if(a.depth!==last){
-        assert.equal(a.depth,++last);
-        console.log(label,last,a.target,a.bosses,(await state()).nuts,a.hp,a.pp);
-        if(zone===42&&last===10)assert.equal(a.bosses,label==="forest"?3:undefined);
-        await s.shot(label+"-"+last);
-      }
-      const key=[last,a.k,a.turn].join();
-      repeat=key===prev?repeat+1:0;prev=key;
-      assert(!a.blocked&&repeat<12,JSON.stringify(a));
-      if(!a.attack&&!a.poisoned&&!a.bosses&&a.hp<a.max*0.6&&a.belly>25){await s.press(".",85);continue;}
-      const dirs=[["Down"],["Down","Right"],["Right"],["Up","Right"],["Up"],["Up","Left"],["Left"],["Down","Left"]][a.d];
-      const keys=[...(a.attack?["c"]:dirs.length===2?["r"]:[]),...dirs.map(d=>"Arrow"+d)];
-      for(const k of keys)await kb.down(k);
-      await s.wait(78);
-      for(const k of keys.reverse())await kb.up(k);
-      if(a.attack)await s.press(a.pp>(a.depth<10?4:0)?"v":"z",65);
-      await s.page.waitForFunction(()=>Overworld.idle()||GbaMenus.showing||!Game.player.realms.rescue.run,null,{timeout:500}).catch(()=>{});
-    }
-    throw Error("Dungeon timeout");
-  }
+  const {advance,idle,walk,dungeon,enter}=controls(s,state,save);
   try{
     await s.page.emulateMedia({reducedMotion:"reduce"});
     await s.boot();await s.wait(1200);
@@ -131,22 +56,6 @@ async function main(){
       await walk("Left","x",17);
       await save("notice");
     }
-    async function enter(label){
-      await walk("Down","y",25);
-      await s.press("ArrowDown",95);
-      await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice");
-      const index=await s.eval(()=>{
-        const t=Game.player.realms.rescue;
-        return [...new Set(Rescue.groups.slice(0,-1).flatMap(g=>g[1]))].filter(i=>!RescueStory.lock(t,i)).indexOf(42);
-      });
-      assert(index>=0);
-      for(let i=0;i<index;i++)await s.press("ArrowDown",70);
-      await s.shot(label+"-map");
-      const p=await advance(p=>p.zone!=null&&idle(p),80);
-      assert.equal(p.zone,42);
-      await setEmber();
-      await dungeon(42,label);
-    }
     async function give(decline){
       const before=await state();
       assert(before.nuts>0);
@@ -162,14 +71,14 @@ async function main(){
       if(decline)assert.deepEqual(after.story,before.story);
       await walk("Left","x",17);
     }
-    if(!start.cleared.includes(42))await enter("forest");
+    if(!start.cleared.includes(42))await enter(42,"forest");
     if(!(await state()).story.includes("first Chestnut")){
       await give(true);
       await give(false);
       assert((await state()).story.includes("first Chestnut"));
       await save("progress");
     }
-    if(!(await state()).nuts)await enter("revisit");
+    if(!(await state()).nuts)await enter(42,"revisit");
     await give(false);
     assert((await state()).story.includes("base"));
     await save("complete");

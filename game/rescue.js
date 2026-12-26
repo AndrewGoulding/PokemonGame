@@ -282,7 +282,8 @@ window.Rescue = (() => {
     const levels={},guards=scripted?[]:bosses.map(([id,level])=>[species[id][0],level])
       .filter(([name])=>!run.recruitedLegends?.includes(name));
     const rescueTarget={0:"Caterpie",1:"Magnemite",4:"Jumpluff",7:"Xatu",28:"Latias"};
-    const target=guest?species[guest][0]:guards[0]?.[0]||(depth===zones[zone].floors.length?rescueTarget[zone]:undefined);
+    // The Pit rescue plays on entry. Its stairs are a separate tile.
+    const target=zone===16&&depth===2?undefined:guest?species[guest][0]:guards[0]?.[0]||(depth===zones[zone].floors.length?rescueTarget[zone]:undefined);
     let state=(seed+Math.imul(depth,0x9e3779b9)+Math.imul(zone,0x85ebca6b))>>>0;
     const shared=run.sharedRng&&run.mapparam===2;
     if(shared)generator.rng=RescueRng.floorSeed(seed,(run.floorOffset||0)+depth);

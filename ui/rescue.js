@@ -33,7 +33,7 @@ window.RescueScreen=(()=>{
   }
   let portraitSheet;
   // Playback belongs to the current turn, never to saved dungeon state.
-  let strike,displayHP,bossScene;
+  let strike,displayHP,bossScene,pitScene;
   const tracks=new WeakMap();
   const direction=(dx,dy)=>RescueResidents.directions.findIndex(([x,y])=>x===Math.sign(dx)&&y===Math.sign(dy));
   async function animate(report,player,staged){
@@ -501,6 +501,7 @@ window.RescueScreen=(()=>{
       g.fillStyle="#9f4727";g.fillRect(a+4,b+8,8,5);
       g.fillStyle="#fff2ad";g.fillRect(a+6,b+6,4,4);
     }
+    if(pitScene===f)for(const [k,name] of f.rescuers)actor(g,name,x+k%56*16,y+Math.floor(k/56)*16);
     if(f.client!=null){
       const cx=x+f.client%56*16,cy=y+Math.floor(f.client/56)*16;
       actor(g,RescueMissions.species(RescueMissions.objective(p.realms.rescue).target),cx,cy);
@@ -524,7 +525,8 @@ window.RescueScreen=(()=>{
   let feedback;
   function hud(g,p){
     const s=p.realms.rescue,r=s.run,f=Rescue.floor;
-    if(!r||!f)return;
+    // The injured team stands directly behind the HP bar during Pit dialogue.
+    if(!r||!f||pitScene===f)return;
     g.save();
     if(r.fx.blind){g.fillStyle="#000";g.fillRect(0,0,240,g.canvas.height);}
     RescueVisuals.line(g,s,displayHP??r.hp,Rescue.leaderStats(s)[0]);
@@ -606,7 +608,10 @@ window.RescueScreen=(()=>{
     async function nextFloor(destination){
       await warp(destination);
       const lines=story.encounter(s,staged);
-      if(lines.length)await say(lines);
+      if(!lines.length)return;
+      if(Rescue.floor.rescuers&&["cavernPit","encounter16"].includes(lines[0].key))pitScene=Rescue.floor;
+      try{await say(lines);}
+      finally{pitScene=undefined;}
     }
     async function depart(zone){
       const reason=story.lock(s,zone);

@@ -175,6 +175,9 @@ async function clear(id){
   await jobs(4);await talk("Rescue party");locked(15);await jobs(2);await talk("Underground");
   await clear(15);
   assert.deepEqual(sendoff,[]);
+  const sequence=[15,"homecoming","star","skyWait","skyGo","dream","gem"].map(key=>[...seen].indexOf(story.scene(s,key)[0]));
+  assert(sequence.every((n,i)=>n>=0&&(!i||sequence[i-1]<n)),sequence.join());
+  assert(story.has(s,"Teleport Gem"));open(17);
   for(const key of ["skyWait",RescueDirection.square[34][0][1],"skyGo","dream"])
     assert(seen.has(story.scene(s,key)[0]),key);
   locked(88);await clear(17);open(88);open(95);locked(17);

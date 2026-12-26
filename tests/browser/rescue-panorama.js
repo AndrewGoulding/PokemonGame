@@ -6,7 +6,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     p.realms.area="hub";
     Object.assign(p.realms.rescue,{hero:"Pikachu",partner:"Squirtle",cleared:[0,1,2],story:["awake"]});
   },{map:"PelipperPostOffice",x:21,y:19,facing:"up"},
-  {out:"/tmp/rescue-panorama",onMissing:path=>{if(path!=="/favicon.ico")missing.push(path);}});
+  {out:"/tmp/rescue-panorama",storage:{"pokemon-sound":"off"},onMissing:path=>{if(path!=="/favicon.ico")missing.push(path);}});
   try{
     await s.boot();
     await s.press("z");
@@ -43,8 +43,9 @@ const T=require("./lib"),assert=require("node:assert/strict");
       const ctx=canvas.getContext("2d"),raf=window.requestAnimationFrame;
       try{
         window.requestAnimationFrame=fn=>raf(()=>fn(performance.now()+60000));
-        for(const key of [17,"impact","limbo","saved","farewell","spirit","loss","voices","wishBack","epilogue"]){
+        for(const key of ["Rescue party","Underground","beforeMagma",15,"homecoming","star","dream","gem",17,"impact","limbo","saved","farewell","spirit","loss","voices","wishBack","epilogue"]){
           const pages=RescueStory.scene(team,key,true);
+          if(key==="star")pages.unshift({panorama:"173/1"});
           if(key===17)pages.unshift({panorama:"173/2"});
           if(key==="impact")pages.unshift({panorama:"173/3"});
           if(key==="epilogue")pages.unshift({panorama:"177/1"});
@@ -52,12 +53,12 @@ const T=require("./lib"),assert=require("node:assert/strict");
             if(!RescueScreen.drawScene(ctx))return;
             const pixels=new Uint32Array(ctx.getImageData(0,0,240,160).data.buffer);
             if(pixels.some(x=>x!==pixels[0])&&!seen.includes(key))seen.push(key);
-          });
+          },async()=>0);
         }
       }finally{window.requestAnimationFrame=raf;}
       return seen;
     });
-    assert.deepEqual(rendered,[17,"impact","limbo","saved","farewell","spirit","loss","voices","wishBack"]);
+    assert.deepEqual(rendered,["Rescue party","Underground","beforeMagma",15,"homecoming","star","dream","gem",17,"impact","limbo","saved","farewell","spirit","loss","voices","wishBack"]);
     assert.deepEqual(missing,[]);
   }finally{
     await s.close();

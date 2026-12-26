@@ -19,7 +19,7 @@ The reference is the supplied US/Australia B24E image with SHA-256 `ad316814c77e
 
 ## Scene playback and clocks
 
-The B24E extractor binds 2,356 of 3,141 selected message entries to 116 ground scene setups. It reads the partner table at 0xB6994 and 232 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
+The B24E extractor binds 2,493 of 3,278 selected message entries to 118 ground scene setups. It reads the partner table at 0xB6994 and 253 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
 
 The six CLEAR_COUNT comparisons in the generator control the waits for Dugtrio (2), Team Meanies (3 after Wigglytuff), Caterpie (another 2), the Mankey job (3), the rescue party meeting (4) and the underground rescue (another 2). Excess requests cannot skip the next stage. The five next-day transitions for the pond and Gengar use the end of an expedition, including a return without a completed request. Existing Escort saves retain their progress.
 
@@ -34,7 +34,7 @@ The stage map importer reads ground map and file tables at 0x11BAF4 and 0x1188F0
 
 ### Optional dialogue, return visits and actor timing
 
-The current selection contains 431 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
+The current selection contains 434 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
 
 - The Shiftry briefing at 0x1B3E6C has three opportunities to feign a stomachache. The next morning after Great Canyon uses the conversation at 0x1B7BEC, including the joke about flying into space, Pelipper's refusal and both opportunities to take back the answer.
 - Whiscash uses separate first and repeat prompts at 0x182AFC and 0x183DB0. Declining leaves the story gate closed. Retelling the legend skips the dream and awards nothing. Pond visitors use the closest available browser milestones for the earthquakes, rescue party, Magma Cavern, Sky Tower and evolution.
@@ -45,14 +45,16 @@ The current selection contains 431 event and branch keys. These are excerpts fro
 ### Square conversations and departure for Sky Tower
 
 - The Square menu west of the mosaic covers 135 conversations across 21 script groups, including 15 residents during the Sky Tower send-off. Story milestones select the available group. The browser shares an interaction point and lists available speakers. Talking to a resident leaves quest progress and the story visitor intact. Snubbull asks about Gold Rank and Alakazam can repeat the Legendary Island question.
-- The Great Canyon return includes the group 17 rumor scene, followed by the pond visit. The partner proposes ending the day after Whiscash's story. Caterpie and the crowd now introduce Gengar’s accusation. The Magma Cavern Pit conversation plays on arrival at B2F and persists across retries.
+- The Great Canyon return includes the group 17 rumor scene, followed by the pond visit. The partner proposes ending the day after Whiscash's story. Caterpie and the crowd now introduce Gengar’s accusation.
+- Magma Cavern Pit B2F uses fixed room 20. Charizard and Tyranitar appear on tiles 568 and 570 during the first conversation. The stairs remain on tile 289. In room 7 Alakazam appears on tile 458 during the introduction, leaving Groudon on tile 346 for combat. The browser keeps the injured team stationary during dialogue. The first B2F conversation persists across retries.
+- The first Groudon victory leads to the cavern escape and the Square reception (station 1/31, first message operand 0x164224). Xatu’s telepathic warning precedes the falling star panorama. Station 1/32 resumes with Alakazam asking how to stop the star.
 - The departure question at 0x167E78 lets the player speak to the gathered Pokémon before the dream and Teleport Gem sequence. Back returns to the partner. The browser handles this as a conversation menu during the clear sequence, without free movement or saving between those conversations.
 - Dungeon message records contribute 42 alternate lines. The tests check all ten starter partners against the extracted overrides and default messages. Ground and dungeon selection use separate tables.
 - The director now distinguishes timed glides from speed-based movement, clamps axes independently, preserves facing for side steps, and turns toward actors and map coordinates. The tests check intermediate positions in the Butterfree and Ninetales rumor scenes, plus the full departure choice sequence.
 
 ### Camera tracks, effects and local dialogue
 
-The ground sector table stores effects at offsets 16 and 20. Kind 0 provides a camera with a position, an entry script and cue handlers. The generator reads 96 camera tracks and 92 station transition sequences. It also extracts the shared turn, jump and reaction scripts from entries 33 through 49 in the function table at 0x12F1F8. The director distinguishes tracking an actor from holding the camera at a fixed point. It applies speed caps to each axis and uses 24.8 fixed-point increments for timed pans.
+The ground sector table stores effects at offsets 16 and 20. Kind 0 provides a camera with a position, an entry script and cue handlers. The generator reads 98 camera tracks and 94 station transition sequences. It also extracts the shared turn, jump and reaction scripts from entries 33 through 49 in the function table at 0x12F1F8. The director distinguishes tracking an actor from holding the camera at a fixed point. It applies speed caps to each axis and uses 24.8 fixed-point increments for timed pans.
 
 The director plays black fades, RGB flashes and camera shake on the scene clock. The browser reduced-motion preference suppresses shaking, short flashes and animated background tiles. The map builder reads tile banks and their delay records, including the water and sky animations. Each frame occupies one full map height in the PNG. The ending uses the imported cloud tower, meteor, stars and end card. The browser test exercises the Post Office question, checks the tower view and renders the ending with accelerated animation frames.
 

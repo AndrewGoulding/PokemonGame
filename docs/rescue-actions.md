@@ -106,6 +106,14 @@ Run `node tests/browser/rescue-uproar.js` after the Mt. Freeze walkthrough. An o
 
 The three Mankey occupy tiles 401, 403 and 458 of fixed room 11. On the first visit, defeating the last one completes the dungeon. Subsequent visits let the team gather more Chestnuts on B9F without repeating the fight.
 
+### Magma Cavern and the rescue of Team ACT
+
+Run `node tests/browser/rescue-magma.js` after the Uproar Forest walkthrough. The optional first argument is a completed base save. The fixture credits the four jobs needed for the first meeting and prepares two active Tiny Woods jobs. The browser walks to both meetings, rescues both clients, plays through Magma Cavern and the Pit, then checks for the Teleport Gem and access to Sky Tower.
+
+The test saves screenshots and JSON in `tests/browser/out/magma` or `MAGMA_OUT`. To resume, run `node tests/browser/rescue-magma.js checkpoint ready` for the unlocked departure, or replace `ready` with a saved floor such as `floor23`. Floor numbers count all 23 cavern floors followed by the three Pit floors. A checkpoint taken after entering a floor skips that floor’s opening dialogue on reload. Use `node tests/browser/rescue-magma.js checkpoint magma` after a clear to reload the completed save and confirm Sky Tower is offered.
+
+The test keeps the starting save’s party and supplies. Results depend on the dungeon seed and team strength. The verified clear used level 38 Charmander and Squirtle, level 30 Magnemite and 12 Reviver Seeds at departure. The level 30 starters reached Groudon on a retry and lost the fight.
+
 ## Campaign boss rooms
 
 On Sinister Woods 13F, Medicham, Gengar and Ekans appear from left to right. Defeating the last opponent starts the story sequence. Earlier saves retain each enemy’s HP, PP and defeat state. The ROM audit decodes the room data independently using the repeat counts from `080511F0` and the species table at `080F6D20`.

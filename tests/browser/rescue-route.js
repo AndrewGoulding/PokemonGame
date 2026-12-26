@@ -1,0 +1,132 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {plan}=require("./rescue-walkthrough");
+
+// Keyboard controls shared by the story routes that start at the team base.
+function controls(s,state,save){
+  async function advance(test,max=2000){
+    for(let i=0;i<max;i++){
+      const p=await state();
+      if(test(p))return p;
+      if(i%200===0)console.log(i,p.map,p.x,p.y,p.menu);
+      await s.press("z",60);
+    }
+    throw Error(JSON.stringify(await state()));
+  }
+  const idle=p=>p.idle&&!p.menu;
+  const walk=async(dir,axis,value,map)=>{
+    for(let i=0;i<300;i++){
+      const p=await state();
+      if(idle(p)&&(map?p.map===map:p[axis]===value))return;
+      if(idle(p))await s.press("Arrow"+dir,125);
+      else await s.wait(90);
+    }
+    throw Error(JSON.stringify(await state()));
+  };
+  let actionsSelected=false;
+  async function register(move){
+    const index=await s.eval(m=>RescueActions.options(Game.player.realms.rescue).indexOf(m),move);
+    assert(index>=0,move);
+    await s.wait(320);
+    await s.press("Escape");
+    await s.wait(450);
+    if(!actionsSelected)for(let i=0;i<4;i++)await s.press("ArrowDown");
+    await s.press("z");
+    for(const name of ["actions","moves"]){
+      await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice",null,{timeout:5000});
+      await s.wait(250);
+      for(let i=0;i<(name==="actions"?1:index);i++)await s.press("ArrowDown");
+      await s.shot(name);
+      await s.press("z");
+    }
+    await advance(idle,25);
+    assert.equal(await s.eval(()=>Game.player.realms.rescue.run.setMoves?.Charmander),move);
+    actionsSelected=true;
+  }
+  async function dungeon(zone,label,last=0){
+    let prev="",repeat=0;
+    const captured=new Set();
+    const kb=s.page.keyboard;
+    const total=await s.eval(id=>Rescue.floorCount(id),zone);
+    const reserve=zone===15?0:4;
+    for(let i=0;i<3200;i++){
+      const a=await s.eval(plan,zone);
+      if(a.end){
+        assert(a.cleared.includes(zone),"Expedition ended on floor "+last);
+        assert.equal(last,total);
+        assert.equal(a.map,"RescueBase");
+        await save(label);
+        return;
+      }
+      if(a.busy){
+        const p=await state();
+        if(p.zone===16&&p.depth>=2&&!captured.has(p.depth)){
+          await s.wait(3000); // Let the floor banner clear the rescuers.
+          await s.shot("encounter-"+p.depth);
+          captured.add(p.depth);
+        }
+        if(p.cleared.includes(15)&&p.menu==="multichoice"&&!captured.has("sendoff")){
+          captured.add("sendoff");
+          await s.shot("sendoff");
+        }
+        if(zone===0&&p.menu==="yesno"&&p.depth<3&&p.done?.includes(p.depth)){
+          await s.press("ArrowDown");
+        }
+        await s.press("z",60);
+        continue;
+      }
+      if(a.depth!==last){
+        assert.equal(a.depth,++last);
+        console.log(label,last,a.target,a.bosses,a.belly,a.hp,a.pp);
+        if(zone===42&&last===10)assert.equal(a.bosses,label==="forest"?3:undefined);
+        if(zone===15){
+          assert.equal(a.zone,last<=23?15:16);
+          if(last===25)assert.equal(a.target,undefined);
+          if(last===26){assert.equal(a.bosses,1);assert.equal(a.target,"Groudon");}
+          if(last>=23||last%5===0)await save("floor"+last);
+        }
+        await s.shot(label+"-"+last);
+      }
+      const key=[last,a.k,a.turn].join();
+      repeat=key===prev?repeat+1:0;prev=key;
+      assert(!a.blocked&&repeat<12,JSON.stringify(a));
+      if(!a.attack&&!a.poisoned&&!a.bosses&&a.hp<a.max*0.6&&a.belly>25){await s.press(".",85);continue;}
+      if(zone===15&&a.attack&&a.pp===0){
+        const move=await s.eval(()=>{
+          const t=Game.player.realms.rescue;
+          return RescueActions.options(t).find(m=>["Scratch","Metal Claw","Ember"].includes(m)&&RescueMoves.pp(t,t.hero,m)>0);
+        });
+        if(move){await register(move);continue;}
+      }
+      const dirs=[["Down"],["Down","Right"],["Right"],["Up","Right"],["Up"],["Up","Left"],["Left"],["Down","Left"]][a.d];
+      const keys=[...(a.attack?["c"]:dirs.length===2?["r"]:[]),...dirs.map(d=>"Arrow"+d)];
+      for(const k of keys)await kb.down(k);
+      await s.wait(78);
+      for(const k of keys.reverse())await kb.up(k);
+      if(a.attack)await s.press(a.pp>(a.depth<total?reserve:0)?"v":"z",65);
+      await s.page.waitForFunction(()=>Overworld.idle()||GbaMenus.showing||!Game.player.realms.rescue.run,null,{timeout:500}).catch(()=>{});
+    }
+    throw Error("Dungeon timeout");
+  }
+  async function destination(zone,label){
+    await walk("Down","y",25);
+    await s.press("ArrowDown",95);
+    await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice");
+    const index=await s.eval(zone=>{
+      const t=Game.player.realms.rescue;
+      return [...new Set(Rescue.groups.slice(0,-1).flatMap(g=>g[1]))].filter(i=>!RescueStory.lock(t,i)).indexOf(zone);
+    },zone);
+    assert(index>=0);
+    for(let i=0;i<index;i++)await s.press("ArrowDown",70);
+    await s.shot(label+"-map");
+  }
+  async function enter(zone,label){
+    await destination(zone,label);
+    const p=await advance(p=>p.zone!=null&&idle(p),80);
+    assert.equal(p.zone,zone);
+    if(zone)await register("Ember");
+    await dungeon(zone,label);
+  }
+  return {idle,advance,walk,enter,dungeon,destination};
+}
+module.exports={controls};
