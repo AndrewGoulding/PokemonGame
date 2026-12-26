@@ -25,6 +25,7 @@ assert.match(S.scene(s,"oneSafe",false,["Absol"])[0],/Absol/);
 assert.match(S.scene(s,"bothSafe",false,["Absol","Magnemite"])[0],/Absol and Magnemite/);
 assert.deepEqual(S.scene(s,"voices",true).map(v=>v.card),[60,80,80,80,80]);
 assert.match(R.setup(s,"101/78").image.src,/finished-Pikachu/);
+assert.ok(R.setup(s,"101/78").yard.src.endsWith("maps/RescueBase.png"));
 const visited=new Set();
 for(const [key,beats] of Object.entries(D.beats)){
   let stage,frames=0;
@@ -86,7 +87,7 @@ global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
     ["Gengar missing",[0],"joking"],["Gengar missing",[1],"notSeen"],
     ["Underground",[1,0],"refuseRescue"],["Underground",[0],null],
     ["Fugitives",[1,0],null],[11,[0,1],null],
-    ["formation",[1,0],"formationNo"],[42,[1,1,0],"refuseDeal"],["handover",[1],"keepChestnut"],
+    ["formation",[1,0],"formationNo"],[42,[1,1,0],"refuseDeal"],["handover",[0],"giveChestnut"],["handover",[1],"keepChestnut"],
     ["Escort",[1,0],"refuseFreeze"],["Murky escort",[1,0],"refuseMurky"]]){
     const spoken=[];
     await R.play(s,S.scene(s,key,true),async text=>spoken.push(text),async()=>{
@@ -94,6 +95,7 @@ global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
       return answers.shift();
     });
     assert.equal(answers.length,0);
+    if(key==="handover")assert.equal(spoken.includes(S.scene(s,"giveChestnut")[0]),expected==="giveChestnut");
     if(key==="Underground"&&!expected)assert(!spoken.includes(S.scene(s,"refuseRescue")[0]));
     if(expected)for(const line of S.scene(s,expected))assert(spoken.includes(line),line);
     assert(!R.active);

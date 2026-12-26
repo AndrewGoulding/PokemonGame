@@ -44,8 +44,8 @@ const T=require("./lib"),assert=require("node:assert/strict");
     });
     assert.deepEqual(delivery.menus,[["Give.","Don't give."]]);
     assert(delivery.attacked);
-    assert.equal(delivery.amount,0);
-    assert(delivery.story.includes("first Chestnut")&&!delivery.story.includes("base"));
+    assert.equal(delivery.amount,1);
+    assert(!delivery.story.includes("first Chestnut")&&!delivery.story.includes("base"));
     console.log("Opening, pond, Chestnut refusal and postgame scene playback passed.");
   }finally{await s.close();}
 })();

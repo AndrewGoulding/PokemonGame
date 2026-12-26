@@ -58,7 +58,7 @@ require("../ui/rescue");
   assert(s.cleared.includes(2)&&!s.run);
   assert.equal(p.location.map,R.home(s).map);
   console.log("Partner victory on a walking turn advanced the story.");
-})().then(teamMeanies).catch(e=>{console.error(e);process.exitCode=1;});
+})().then(teamMeanies).then(mankeyGang).catch(e=>{console.error(e);process.exitCode=1;});
 
 // Old Sinister Woods saves used the roster order as the three tile IDs.
 async function teamMeanies(){
@@ -96,4 +96,29 @@ async function teamMeanies(){
   assert.equal(RescueStory.lock(copy,4),"");
   assert.equal(p.location.map,R.base);
   console.log("Team Meanies positions, old save migration and final knockout unlock passed.");
+}
+
+async function mankeyGang(){
+  const s=R.load({hero:"Charmander",partner:"Squirtle",levels:{Charmander:30,Squirtle:30},cleared:[0,1,2,3,4,5,7,8,9,11,13],story:["Punish bad Mankey"]});
+  R.begin(s,42,1);
+  s.run.depth=10;
+  R.install(s.run,s);
+  const f=R.floor;
+  assert(f.teamBoss&&f.autoClear);
+  assert.deepEqual(f.guardSpawns,[401,403,458]);
+  assert(!s.run.meaniesOrder);
+  s.run.taken=[401,403];
+  s.run.board={allies:[],foes:[{id:458,k:458,hp:1,fx:{status:"Sleep",sleep:3}}]};
+  const copy=R.load(JSON.parse(JSON.stringify(s)));
+  R.install(copy.run,copy);
+  const p={realms:{rescue:copy},location:{map:R.woods,x:458%56,y:Math.floor(458/56)-1,facing:"down"}};
+  copy.run.fx.sure=1;copy.run.aim=0;
+  await RescueScreen.event(p,"attack",{say:async()=>{},warp:async loc=>{p.location=loc;},confirm:async()=>false,choose:async()=>0});
+  assert(!copy.run&&copy.cleared.includes(42));
+  assert.equal(p.location.map,R.base);
+  R.begin(copy,42,1);
+  copy.run.depth=10;
+  R.install(copy.run,copy);
+  assert(!R.floor.autoClear&&!R.floor.guards.length);
+  console.log("Mankey final knockout, save reload and peaceful revisit passed.");
 }

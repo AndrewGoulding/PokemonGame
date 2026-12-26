@@ -558,7 +558,7 @@ window.Rescue = (() => {
     floor=generate(run.seed,run.depth,run.zone,run,generator);
     // Previously the three spawn IDs followed tile order. Keep the correct
     // HP, PP and defeated flags attached to each species on old midfight saves.
-    if(floor.teamBoss&&!run.meaniesOrder){
+    if(run.zone===3&&floor.teamBoss&&!run.meaniesOrder){
       const old=floor.guardSpawns.slice().sort((a,b)=>a-b);
       const remap=id=>floor.guardSpawns[old.indexOf(id)]??id;
       run.taken=run.taken.map(remap);

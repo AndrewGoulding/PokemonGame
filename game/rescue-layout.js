@@ -226,6 +226,8 @@ window.RescueLayout=(()=>{
             raw.entitySpecies.findIndex(id=>RescueData.species[id]?.[0]===name)]);
           f.teamBoss=true;
         }
+        // Room 11 has three identical Mankey and no stairs.
+        if(group&&zone===42&&params.fixed_room_id===11)f.teamBoss=true;
         if(f.soloBoss||f.teamBoss)f.autoClear=true;
         f.guardSpawns.forEach((k,i)=>{
           [f.objects[k],f.levels[k]]=info.guards[i];

@@ -47,6 +47,7 @@ async function talk(key){
   assert(entry,key+" missing");
   const site=story.site(key);
   if(site==="bulletin")await act(site,entry.label);
+  else if(site==="builder")await act(site,"Give.");
   else await act(site);
   assert(story.has(s,key));
 }
@@ -163,7 +164,10 @@ async function clear(id){
   await jobs(1,"Sky Blue Plains");await jobs(2);await talk("Punish bad Mankey");await clear(42);locked(15);
   assert(!story.has(s,"Chestnuts"));
   assert.equal(RescueBag.amount(s,104),1);
-  await act("builder");
+  await act("builder","Don't give.");
+  assert.equal(RescueBag.amount(s,104),1);
+  assert(!story.has(s,"first Chestnut"));
+  await act("builder","Give.");
   assert.equal(RescueBag.amount(s,104),0);
   assert(story.has(Rescue.load(JSON.parse(JSON.stringify(s))),"first Chestnut"));
   await act("builder");assert(!story.has(s,"base"));

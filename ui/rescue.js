@@ -1396,7 +1396,13 @@ window.RescueScreen=(()=>{
           // Legacy saves already earned both deliveries at the stairs.
           if(!story.has(s,"Chestnuts")){
             const {item,deliveries}=RescueDirection.construction;
-            await say(scene("handover"));
+            let reply=await say(scene("handover"));
+            if(!staged){
+              const [options,branches]=RescueDirection.questions.handover[2];
+              reply=branches[await choose(null,0,0,options,{ignoreB:true})];
+              if(reply)await say(scene(reply));
+            }
+            if(reply!=="giveChestnut")return;
             if(!I.consume(s,item))return;
             const count=story.has(s,"first Chestnut")?2:1;
             if(count<deliveries){

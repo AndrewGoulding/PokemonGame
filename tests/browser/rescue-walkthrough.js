@@ -4,7 +4,7 @@ const fs=require("node:fs"),T=require("./lib"),assert=require("node:assert/stric
 function plan(zone){
   const p=Overworld.position(),s=Game.player.realms.rescue,r=s.run,f=Rescue.floor;
   if(!r||p.map!==Rescue.woods){
-    if(zone>=3&&s.cleared.includes(zone)&&(!Overworld.idle()||GbaMenus.showing))return {busy:true,map:p.map};
+    if(s.cleared.includes(zone)&&(!Overworld.idle()||GbaMenus.showing))return {busy:true,map:p.map};
     return {end:true,map:p.map,cleared:s.cleared,nextLock:zone>=3?RescueStory.lock(s,({5:7,9:11,11:13,13:42})[zone]??zone+1):undefined};
   }
   const k=p.y*56+p.x,dirs=RescueResidents.directions;
@@ -19,7 +19,10 @@ function plan(zone){
   const enemy=dirs.findIndex(([x,y])=>possible(k,x,y)&&f.levels[k+x+56*y]);
   if(enemy>=0)return {...base,attack:true,d:enemy};
   if(!f.autoClear&&k===f.goal)return {...base,d:dirs.findIndex(([x,y])=>possible(k,x,y))};
+  const pickup=zone===42&&r.depth===9?Object.keys(f.loot).find(k=>f.loot[k]===104&&[1,2].includes(f.tiles[k])):undefined;
   const goals=r.board?.foes.filter(v=>f.guardSpawns?.includes(v.id)).map(v=>v.k)||[];
+  if(f.client!=null)goals.push(f.client);
+  if(pickup!=null)goals.push(+pickup);
   if(!goals.length)goals.push(...(f.autoClear?f.guardSpawns:[f.goal]));
   const seen=new Set([k]),queue=[[k,null]];
   for(const [i,first] of queue)for(let d=0;d<8;d++){
@@ -128,4 +131,5 @@ async function run(zone){
     throw Error("Route timeout");
   }finally{await s.shot("last");await s.close();}
 }
-run(Number(process.argv[2]||0)).catch(e=>{console.error(e);process.exitCode=1;});
+module.exports={plan};
+if(require.main===module)run(Number(process.argv[2]||0)).catch(e=>{console.error(e);process.exitCode=1;});

@@ -12,13 +12,18 @@ window.RescueDirector=(()=>{
     const key=state+(id===104?"room-"+style:yard);
     return key==="yard-4"?"maps/RescueBase":"rescue/base/"+key;
   }
-  function setup(s,set){
-    const map=+set.split("/")[0],src=background(s,map,set);
+  function imageFor(src){
     if(src&&!images.has(src)){
       const img=new Image();
       img.src="assets/world/"+src+".png";
       images.set(src,img);
     }
+    return images.get(src);
+  }
+  function setup(s,set){
+    const map=+set.split("/")[0],src=background(s,map,set);
+    // Base exteriors are patches on the yard. Actors use full map coordinates.
+    const yard=map===101&&src!=="maps/RescueBase"?imageFor("maps/RescueBase"):undefined;
     const actors=(RescueDirection.sets[set]||[]).map(([id,dir,x,y,sector,cues,kind])=>({kind,
       name:id===-1?RescueQuiz.hero(s):id===-2?s.partner:RescueLearnsets.species[id]?.[0],
       leader:id===-1,partner:id===-2,x,y,dir,sector,cues,next:{},pose:2,height:0,active:!sector
@@ -26,7 +31,7 @@ window.RescueDirector=(()=>{
     const controllers=(RescueDirection.cameras[set]||[]).map(([x,y,sector,cues])=>({
       x,y,sector,cues,next:{},dir:0,active:!sector
     }));
-    return {frame:0,set,map,actors,controllers,image:images.get(src),startedAt:performance.now()};
+    return {frame:0,set,map,actors,controllers,yard,image:imageFor(src),startedAt:performance.now()};
   }
   // A release starts a handler on the same frame as the owning script.
   // Only an explicit AWAIT_CUE blocks the owner. Drain unfinished movement
@@ -257,7 +262,7 @@ window.RescueDirector=(()=>{
     if(!set){current=null;return;}
     const stage=setup(s,set);
     // Start the station clock only once the new background is available.
-    const [reactions]=await Promise.all([globalThis.RescueSprites?.reactions(),stage.image.decode?.(),
+    const [reactions]=await Promise.all([globalThis.RescueSprites?.reactions(),stage.image.decode?.(),stage.yard?.decode?.(),
       ...stage.actors.filter(a=>a.name).map(a=>globalThis.RescueSprites?.load(a.name)?.ready)]);
     stage.reactions=reactions;
     stage.startedAt=performance.now();
@@ -318,7 +323,9 @@ window.RescueDirector=(()=>{
           await animate(perform(current,current.actors[beat[1]],exit));
         if(entry.question){
           const [options,branches]=entry.question;
-          const branch=branches[await choose(null,0,0,options,{ignoreB:true})];
+          // Place the choice below the builders, clear of the hero and dialogue.
+          const top=key==="handover"?8:0;
+          const branch=branches[await choose(null,0,top,options,{ignoreB:true})];
           response=branch;
           if(branch)queue.unshift(...RescueStory.scene(s,branch,true));
         }
@@ -342,7 +349,8 @@ window.RescueDirector=(()=>{
   const poseRates={0x100:0,0x200:0.5,0x300:1,0x400:2,0x800:0};
   function draw(g,actor){
     if(!current)return false;
-    const {actors,image,camera,focus}=current;
+    const {actors,camera,focus}=current;
+    const image=current.yard||current.image;
     g.save();
     g.imageSmoothingEnabled=false;
     g.fillStyle=current.card?"#080918":"#11132d";g.fillRect(0,0,240,192);
@@ -367,6 +375,10 @@ window.RescueDirector=(()=>{
       }
       y=Math.min(height-160,Math.max(0,y));
       g.drawImage(image,x,y+frame*height,240,160,0,0,240,160);
+      if(current.yard&&current.image.naturalWidth){
+        const patch=current.image;
+        g.drawImage(patch,276-Math.floor(patch.naturalWidth/2)-x,312-patch.naturalHeight-y);
+      }
     }
     const seen=new Set();
     for(const a of visible.sort((a,b)=>a.y-b.y)){

@@ -100,6 +100,12 @@ The saves include the earlier story milestones. Sinister Woods and Mt. Thunder s
 
 For zones 7, 8, 9 and 11, run `rescue-fugitives.js` after the walkthrough with the same arguments. It reloads the resulting `finish.json` from the screenshot directory. After Great Canyon it walks to Whiscash Pond, hears the legend, returns to Pokémon Square for Gengar's accusation and follows the team to camp. Each continuation uses the north trail and checks the first floor and active party of the next dungeon. The full dungeon runs use independent entrance saves.
 
+### Uproar Forest and base construction
+
+Run `node tests/browser/rescue-uproar.js` after the Mt. Freeze walkthrough. An optional first argument supplies a different Mt. Freeze completion save. The test starts at the Post Office with two active Tiny Woods jobs and one new listing. It rescues all three clients, accepts Wynaut’s notice, clears the Mankey room and visits the builders. It checks refusal, both deliveries and the finished team room. Screenshots and checkpoints go to `/tmp/rescue-uproar`. For example, `node tests/browser/rescue-uproar.js checkpoint jobs` continues after the rescue jobs.
+
+The three Mankey occupy tiles 401, 403 and 458 of fixed room 11. On the first visit, defeating the last one completes the dungeon. Subsequent visits let the team gather more Chestnuts on B9F without repeating the fight.
+
 ## Campaign boss rooms
 
 On Sinister Woods 13F, Medicham, Gengar and Ekans appear from left to right. Defeating the last opponent starts the story sequence. Earlier saves retain each enemy’s HP, PP and defeat state. The ROM audit decodes the room data independently using the repeat counts from `080511F0` and the species table at `080F6D20`.
