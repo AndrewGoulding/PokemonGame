@@ -75,6 +75,9 @@ node tests/browser/rescue-walkthrough.js 8 24
 node tests/browser/rescue-fugitives.js 8 24
 node tests/browser/rescue-walkthrough.js 9 12
 node tests/browser/rescue-fugitives.js 9 12
+node tests/browser/rescue-walkthrough.js 11 14
+node tests/browser/rescue-fugitives.js 11 14
+node tests/browser/rescue-walkthrough.js 13 4
 ```
 
 Each dungeon walkthrough starts from a separate first-floor save with Charmander and Squirtle. The first argument selects the dungeon and the second sets the seed. The test reads the board to plan a route and sends keyboard input for movement, combat, waits and prompts. Screenshots go to `/tmp/rescue-route-<zone>-<seed>`.
@@ -90,10 +93,12 @@ Each dungeon walkthrough starts from a separate first-floor save with Charmander
 | Great Canyon | 24 | 12 | Xatu, return to base and Lapis Cave still locked |
 | Lapis Cave | 24 | 14 | Return to camp and access to Mt. Blaze |
 | Mt. Blaze | 28 | 12 + 3 | Peak floor numbering, Moltres and access to Frosty Forest |
+| Frosty Forest | 29 | 9 + 5 | Articuno, Absol joining and access to Mt. Freeze |
+| Mt. Freeze | 30 | 15 + 5 | Absol on every floor, Ninetales and return to base |
 
-The saves include the earlier story milestones. Sinister Woods and Mt. Thunder start with two Reviver Seeds each. Great Canyon, Lapis Cave and Mt. Blaze start with four each. Squirtle leads on Mt. Blaze. Magnemite is selected for all three trips and should only accompany the team in Great Canyon.
+The saves include the earlier story milestones. Sinister Woods and Mt. Thunder start with two Reviver Seeds each. The walkthroughs from Great Canyon through Mt. Freeze start with four each. Squirtle leads on Mt. Blaze. Magnemite stays behind during the escape and returns to the party after Mt. Freeze. Absol joins after Articuno and accompanies the team up Mt. Freeze.
 
-For zones 7, 8 and 9, run `rescue-fugitives.js` after the walkthrough with the same arguments. It reloads the resulting `finish.json` from the screenshot directory. After Great Canyon it walks to Whiscash Pond, hears the legend, returns to Pokémon Square for Gengar's accusation and follows the team to camp. Each continuation uses the north trail and checks the first floor and active party of the next dungeon. The full dungeon runs use independent entrance saves.
+For zones 7, 8, 9 and 11, run `rescue-fugitives.js` after the walkthrough with the same arguments. It reloads the resulting `finish.json` from the screenshot directory. After Great Canyon it walks to Whiscash Pond, hears the legend, returns to Pokémon Square for Gengar's accusation and follows the team to camp. Each continuation uses the north trail and checks the first floor and active party of the next dungeon. The full dungeon runs use independent entrance saves.
 
 ## Campaign boss rooms
 

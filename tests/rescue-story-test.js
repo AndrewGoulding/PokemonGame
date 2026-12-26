@@ -74,7 +74,9 @@ async function clear(id){
   p.location=Rescue.begin(s,id);
   if(story.fleeing(s)){
     const loaded=Rescue.load(JSON.parse(JSON.stringify(s)));
-    assert.deepEqual(RescueFriends.party(loaded),[s.hero,s.partner]);
+    const expected=[s.hero,s.partner];
+    if(s.cleared.includes(11))expected.push("Absol");
+    assert.deepEqual(RescueFriends.party(loaded),expected);
     assert(loaded.team.includes("Magnemite"));
   }
   if(story.escort(s,id)){

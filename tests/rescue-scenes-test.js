@@ -18,6 +18,16 @@ for(const key of Object.keys(RescueScenes)){
 assert.match(S.scene(s,8).at(-1),/gone/);
 assert.match(S.scene(s,9)[0],/^Moltres:/);
 assert(S.scene(s,9).some(line=>line.includes("sincerely")));
+for(const partner of ["Charmander","Squirtle","Chikorita"]){
+  const team=R.load({hero:"Pikachu",partner});
+  const forest=S.scene(team,11);
+  assert(forest[0].includes("Articuno"));
+  assert(forest.indexOf("Absol joined the team!")>0);
+  const peak=S.scene(team,13,true).map(entry=>entry.text);
+  const cleared=peak.findIndex(line=>line.includes("It is not you."));
+  assert(cleared>=0);
+  assert(peak.slice(cleared+1).some(line=>line.startsWith("Alakazam: You are to be commended")));
+}
 assert(S.scene(s,47).some(line=>line.includes("Mt. Blaze")));
 assert.deepEqual(S.finish(s,47,false,{}),S.scene(s,47));
 assert(S.scene(s,"awake").some(line=>line.includes("turned into a Pikachu")));

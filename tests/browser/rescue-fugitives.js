@@ -57,8 +57,9 @@ async function run(zone,seed){
     await s.shot("trail");
     if(zone!==7)await s.press("ArrowDown");
     const p=await talk();
-    assert.equal(p.zone,({7:8,8:9,9:11})[zone]);
-    assert.equal(p.party.length,2);
+    assert.equal(p.zone,({7:8,8:9,9:11,11:13})[zone]);
+    assert.equal(p.party.length,zone===11?3:2);
+    if(zone===11)assert.equal(p.party[2],"Absol");
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
   }finally{
     console.log(await state());
