@@ -190,7 +190,7 @@ window.KartScreen = (() => {
       r.bots.forEach(b=>mark(b,3,drivers[b.id][1]));
       mark(r,5,ink);mark(r,3,"#ffef40");
     }
-    return (wait,paused,keys)=>{
+    return (wait,paused,keys,confirming)=>{
       g.setTransform(2,0,0,2,0,0);g.imageSmoothingEnabled=false;
       const p=r,yaw=r.angle;
       const cx=Math.cos(yaw),cy=Math.sin(yaw);
@@ -323,12 +323,12 @@ window.KartScreen = (() => {
       }
       if(paused&&!r.trial){
         rect(g,47,105,146,16,"#161730e8");
-        text(g,"Cup coins +"+(r.banked+Math.min(r.pickups,r.walletSpace)),120,117,10,"center","#ffe456");
+        text(g,"Cup coins +"+(Math.min(r.priorCoins+r.coins,r.walletSpace)),120,117,10,"center","#ffe456");
       }
       if(wait>0||r.clock<.7||paused){
         rect(g,47,65,146,39,"#161730e8");
-        text(g,paused?"PAUSED":wait>0?t.name:"GO!",120,81,13,"center","#ffe456");
-        text(g,paused?"START resume  B quit":wait>0?String(Math.ceil(wait)):"Hold A",120,97,10,"center");
+        text(g,confirming?(r.trial?"Quit trial?":"Quit cup?"):paused?"PAUSED":wait>0?t.name:"GO!",120,81,13,"center","#ffe456");
+        text(g,confirming?"A Yes     B No":paused?"START resume  B quit":wait>0?String(Math.ceil(wait)):"Hold A",120,97,10,"center");
       }
     };
   }
@@ -336,15 +336,19 @@ window.KartScreen = (() => {
     const draw=renderer(canvas,r,textures,kart);
     const keys={},bind={arrowleft:"left",arrowright:"right",arrowup:"use",arrowdown:"brake",z:"a",x:"b",
       r:"reset",select:"reset",backspace:"reset",a:"left",d:"right",w:"use",s:"brake",start:"pause",enter:"pause",m:"pause",escape:"pause"};
-    let paused=false,quit=false,count=3;
+    let paused=false,confirming=false,quit=false,count=3;
     function key(e){
       const action=bind[e.key.toLowerCase()];
       e.stopImmediatePropagation();e.preventDefault();
       if(!action||e.repeat)return;
       const down=e.type==="keydown";
-      if(down && action==="pause")paused=!paused;
-      else if(paused && down && action==="b")quit=true;
-      else keys[action]=down;
+      if(!down){keys[action]=false;return;}
+      if(confirming){
+        if(action==="a")quit=true;
+        if(action==="b"||action==="pause")confirming=false;
+      }else if(action==="pause")paused=!paused;
+      else if(paused && action==="b")confirming=true;
+      else if(!paused)keys[action]=true;
     }
     const blur=()=>{paused=true;for(const k in keys)keys[k]=false;};
     canvas.classList.remove("hidden");canvas.dataset.kart=r.track.id;
@@ -368,7 +372,7 @@ window.KartScreen = (() => {
             if((r.item!==null&&item===null)||r.lap!==lap)sfx("se_select");
           }
         }
-        draw(count,paused,keys);
+        draw(count,paused,keys,confirming);
       }
       return r.done;
     } finally {
@@ -414,8 +418,8 @@ window.KartScreen = (() => {
       if(choice===1)return say(["Hold A to accelerate. Steer left and right. Down brakes. Select or R recovers.",
         "Hold B while steering. When the meter turns gold, release B for a boost.",
         "Press Up to stop the roulette, then Up again to use the item. Trials start with three mushrooms. Coins raise top speed.",
-        "Three laps per race. The top four earn 9, 6, 3 or 1 points. START pauses, then B quits.",
-        "Grand Prix pickups go to your wallet even if you quit. Hits never remove wallet Coins."]);
+        "Three laps per race. The top four earn 9, 6, 3 or 1 points. START pauses, then B asks to quit.",
+        "Keep the Coins shown at each finish. Quitting adds the current balance to previous finishes."]);
       if(choice!==0)return;
     }
     const group=await choose("Choose a series",0,0,["Super Circuit","SNES Extra","Crown Cup"]);
@@ -452,7 +456,7 @@ window.KartScreen = (() => {
     const driver=roster[row];
     await say("Hold A for gas. Steer with Left and Right. B hops / drifts. Down brakes. Up uses items. R recovers. START pauses.");
     const score=drivers.map(()=>0);
-    let banked=0;
+    let priorCoins=0,lastRace;
     for(const i of trial?[indices[pick]]:indices){
       Screen.say("");Screen.clearMenu();
       const r=Kart.start(i,driver,trial,engine,undefined,score);
@@ -460,25 +464,30 @@ window.KartScreen = (() => {
       try{textures=await texture(r.track);textures.hud=await kartImage("hud.png");}
       catch(error){
         console.error(error);
+        if(lastRace)Kart.collect(lastRace,player.realms);
         return say("Could not load "+r.track.name+". Check the kart files and try again.");
       }
-      r.banked=banked;
+      r.priorCoins=priorCoins;
       r.walletSpace=Player.MAX_MONEY-player.realms.kingdomCoins;
       const finished=await race(canvas,r,sfx,kart,textures);
-      const earned=Kart.collect(r,player.realms);
-      banked+=earned;
-      if(!finished)return;
+      if(!finished){
+        Kart.collect(r,player.realms);
+        return;
+      }
       if(trial){
         const won=!best(i)||r.clock<best(i);
         if(won)flags["kartTime"+i]=r.clock;
         return say([r.track.name+"  "+time(r.clock),won?"New Time Trial record!":"Best: "+record(i)]);
       }
+      lastRace=r;
+      priorCoins+=r.coins;
       const order=[...r.bots,{id:driver,d:r.d}].sort((a,b)=>(a.finish??Infinity)-(b.finish??Infinity)||b.d-a.d);
       order.forEach(({id},place)=>score[id]+=Kart.points[place]);
       const podium=order.map(b=>b.id).sort((a,b)=>score[b]-score[a]);
-      await say([r.track.name+" • Place "+r.rank+"/8\n"+time(r.clock)+"   Coins +"+earned,
+      await say([r.track.name+" • Place "+r.rank+"/8\n"+time(r.clock)+"   Coins +"+r.coins,
         "Cup leader: "+drivers[podium[0]][0]+" "+score[podium[0]]+" pts\nYour score: "+score[driver]+" pts"]);
     }
+    const banked=Kart.collect(lastRace,player.realms);
     const won=score[driver]===Math.max(...score);
     if(won)flags[wins]=(flags[wins]||0)+1;
     flags[high]=Math.max(flags[high]||0,score[driver]);

@@ -10,14 +10,17 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.eval(()=>{
       const tick=Kart.tick;
       let course=0;
-      // Give the player two real pickups per course, then simulate losing
-      // the racing balance. Shorten the race, keeping the normal results UI.
+      const balances=[27,8,27,30,25,20];
+      window.betweenCourses=[];
+      // Shorten each race, exercise pickups, then simulate losses before settlement.
       Kart.tick=(r,keys)=>{
         if(r.frames)return;
-        r.money=[0,1].map(()=>({kind:0,x:r.x,y:r.y,cool:0}));
+        betweenCourses.push(Game.player.realms.kingdomCoins);
+        r.coins=35;
+        r.money=[{kind:0,x:r.x,y:r.y,cool:0}];
         tick(r,keys);
-        r.coins=0;
-        if(++course===2)window.readyToQuit=true;
+        r.coins=balances[course++];
+        if(course===2)window.readyToQuit=true;
         else r.done=true;
       };
       const play=()=>KartScreen.event("Cup",Game.player,{
@@ -32,12 +35,19 @@ const T=require("./lib"),assert=require("node:assert/strict");
       })();
     });
     await s.page.waitForFunction(()=>window.readyToQuit);
-    await s.press("Enter");await s.shot("paused");await s.press("x");
+    await s.press("Enter");await s.press("x");await s.shot("confirm");
+    assert.equal((await s.player()).realms.kingdomCoins,12);
+    await s.press("x"); // No returns to pause.
+    await s.press("Enter"); // Resume the same course.
+    assert(await s.eval(()=>!!document.getElementById("overlay-full").dataset.kart));
+    assert.equal((await s.player()).realms.kingdomCoins,12);
+    await s.press("Enter");await s.press("x");await s.press("z");
     const {quit,total,result}=await s.eval(()=>window.runs);
-    assert.deepEqual(quit,[16,0]);
-    assert.equal(total,24);
-    assert.match(result,/Cup coins \+8/);
+    assert.deepEqual(quit,[47,0]);
+    assert.deepEqual(await s.eval(()=>betweenCourses),[12,12,47,47,47,47]);
+    assert.equal(total,149);
+    assert.match(result,/Cup coins \+102/);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
-    console.log("Grand Prix quit during race two and full cup paid every pickup exactly once.");
+    console.log("Quit cancellation, confirmed quit for 35 Coins and full cup for 102 Coins passed.");
   }finally{await s.close();}
 })();

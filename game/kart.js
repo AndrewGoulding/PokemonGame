@@ -152,7 +152,6 @@ window.Kart = (() => {
     const r={...racer(driver,trial?0:7),track,driver,trial,bots,engine,lap:1,rank:trial?1:8,
       clock:0,frames:0,boxes:trial?[]:spawn(raw.boxes),money:trial?[]:spawn(raw.coins),
       seed:seed>>>0,hazards:spawn(raw.objects).map(h=>hazard(h,raw.codes[h.kind])),shots:[],history:[]};
-    r.pickups=0;
     // 59ebc. Give Broken Pier its own phase draws without advancing items.
     let phase=r.seed;
     for(const h of r.hazards)if((h.code>>>16)===0xa3){
@@ -263,10 +262,7 @@ window.Kart = (() => {
       const k=pack.find(o=>close(o,b,2.6)&&(b.kind!==1||o.item===null&&!o.wait));
       if(!k)continue;
       if(b.kind===1){k.spin=0;k.wait=k===r?2:KART_ROM.timers.cpu+1;}
-      else{
-        k.coins=Math.min(99,k.coins+1);
-        if(k===r)r.pickups++;
-      }
+      else k.coins=Math.min(99,k.coins+1);
       b.cool=b.kind===1?120:600;
     }
     for(const s of r.shots){
@@ -691,11 +687,11 @@ window.Kart = (() => {
     r.done=r.d>=t.length*3;
   }
   const time = s => Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0")+"."+String(Math.floor(s*100)%100).padStart(2,"0");
-  // Settle each course once on finish or quit. Hits only affect the kart, not the wallet.
+  // A cup carries forward the balances frozen at each previous finish.
   function collect(r,wallet){
     if(r.trial||r.paid)return 0;
     r.paid=true;
-    const earned=Math.min(Player.MAX_MONEY-wallet.kingdomCoins,r.pickups);
+    const earned=Math.min(Player.MAX_MONEY-wallet.kingdomCoins,(r.priorCoins??0)+r.coins);
     wallet.kingdomCoins+=earned;
     return earned;
   }

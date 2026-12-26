@@ -32,7 +32,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.wait(3600);await s.shot("grid");
     await s.press("z",1900);await s.shot("race");
     await s.press("Enter");await s.wait(300);await s.shot("pause");
-    await s.press("x");await until(a=>!a[3]);
+    await s.press("x");await s.press("z");await until(a=>!a[3]);
     await s.wait(500);
     // Race a full Trial at accelerated simulation speed, without skipping
     // the countdown, checkpoints or finish handler.

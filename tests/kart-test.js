@@ -21,24 +21,22 @@ checkImage("drivers.png");
 checkImage("hud.png");
 {
   const wallet={kingdomCoins:10};
-  for(const [index,course] of Kart.cups[0].indices.entries()){
-    const race=Kart.start(course,driver,false);
-    const cpu=race.bots[0];
-    race.money=[race,cpu].map(({x,y})=>({x,y,kind:0,cool:0}));
-    race.coins=99;
-    Kart.tick(race,{});
-    assert.equal(race.pickups,1);
-    assert.equal(race.money[1].cool,600);
-    race.coins=0;
-    race.done=index<3; // Quit during the fourth race.
-    assert.equal(Kart.collect(race,wallet),1);
-    assert.equal(Kart.collect(race,wallet),0);
-  }
-  assert.equal(wallet.kingdomCoins,14);
-  assert.equal(Kart.collect(Kart.start(0,driver,false),wallet),0);
-  assert.equal(Kart.collect({pickups:3,trial:true},wallet),0);
+  const race=Kart.start(0,driver,false);
+  const cpu=race.bots[0];
+  race.money=[race,cpu].map(({x,y})=>({x,y,kind:0,cool:0}));
+  race.coins=98;
+  Kart.tick(race,{});
+  assert.equal(race.coins,99);
+  assert.equal(race.money[1].cool,600);
+  race.coins=0;
+  assert.equal(Kart.collect(race,wallet),0);
+  const last={priorCoins:27+30+25,coins:20,done:true};
+  assert.equal(Kart.collect(last,wallet),102);
+  assert.equal(Kart.collect(last,wallet),0);
+  assert.equal(wallet.kingdomCoins,112);
+  assert.equal(Kart.collect({coins:3,trial:true},wallet),0);
   wallet.kingdomCoins=Player.MAX_MONEY-1;
-  assert.equal(Kart.collect({pickups:4,done:true},wallet),1);
+  assert.equal(Kart.collect({priorCoins:27,coins:4},wallet),1);
 }
 for(const [i,[,id]] of Kart.routes.entries()){
   const {size}=Kart.start(i,0,true).track;
