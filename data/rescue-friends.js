@@ -2899,6 +2899,8 @@ window.RescueFriends=(()=>{
   }
   // Departure limits do not prevent a solo leader from recruiting the final boss.
   function party(s){
+    // Friends stay behind during the escape. Preserve their selection for the return.
+    if(RescueStory.fleeing(s))return [RescueQuiz.hero(s),s.partner];
     const initial=rosterParty(s).slice(0,s.run?.partyLimit??dungeons[s.run?.zone]?.party??4);
     if(s.run?.escort)initial.push(s.run.escort);
     return [...initial,...(s.run?.secured||[]),...(s.run?.pending||[])];

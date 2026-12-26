@@ -188,7 +188,7 @@ RescueSpawns.tables.forEach((table, i) => {
 // Decode the B24E fixed-room stream independently of the game (080511F0).
 // 0x0E escapes one action, other bytes pack an action and repeat count.
 // 08051D76 indexes a 16-byte entry whose species halfword is at +8.
-for(const [zone,depth,room] of [[3,13,2],[6,3,3]]){
+for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4]]){
   const row=addr(zones+4*zone)+16*depth;
   assert.equal(rom[layouts+28*word(row)+18],room);
   const start=addr(addr(0x49e908)+4*room),width=rom[start],height=rom[start+1];
@@ -214,13 +214,14 @@ for(const [zone,depth,room] of [[3,13,2],[6,3,3]]){
   assert(f.autoClear);
   assert.deepEqual(f.spawns.slice().sort((a,b)=>a-b).map(k=>[k,f.objects[k],f.levels[k]]),expected);
 }
-// These four contiguous floor lists each start with a reserved row.
-for(const z of [3,4,5,6]){
+// These contiguous floor lists each start with a reserved row.
+for(const z of [3,4,5,6,7,8,9,10]){
   const n=(addr(zones+4*(z+1))-addr(zones+4*z))/16-1;
   assert.equal(Rescue.zones[z].floors.length,n,"Section length "+z);
 }
 assert.equal(Rescue.floorCount(5),13);
-console.log("Section lengths, Team Meanies and Zapdos species, levels and positions matched B24E.");
+assert.equal(Rescue.floorCount(9),15);
+console.log("Section lengths, Team Meanies, Zapdos and Moltres species, levels and positions matched B24E.");
 let compared = 0;
 const skipped = [];
 for (let i = 0; i < 422; i++) {

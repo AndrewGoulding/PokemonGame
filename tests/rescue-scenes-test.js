@@ -15,6 +15,11 @@ for(const key of Object.keys(RescueScenes)){
     assert(!/[@#$~]|undefined|(?:^| )-[:.,!?]/.test(line),key+" "+line);
   }
 }
+assert.match(S.scene(s,8).at(-1),/gone/);
+assert.match(S.scene(s,9)[0],/^Moltres:/);
+assert(S.scene(s,9).some(line=>line.includes("sincerely")));
+assert(S.scene(s,47).some(line=>line.includes("Mt. Blaze")));
+assert.deepEqual(S.finish(s,47,false,{}),S.scene(s,47));
 assert(S.scene(s,"awake").some(line=>line.includes("turned into a Pikachu")));
 assert(S.scene(s,"Whiscash").some(line=>line.startsWith("Whiscash:")&&line.includes("Ninetales")));
 assert(S.scene(s,"farewell").some(line=>line.startsWith("Charmander: Pikachu!!!")));

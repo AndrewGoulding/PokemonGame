@@ -69,9 +69,15 @@ node tests/browser/rescue-walkthrough.js 2 1
 node tests/browser/rescue-walkthrough.js 3 2
 node tests/browser/rescue-walkthrough.js 4 1
 node tests/browser/rescue-walkthrough.js 5 6
+node tests/browser/rescue-walkthrough.js 7 20
+node tests/browser/rescue-fugitives.js 7 20
+node tests/browser/rescue-walkthrough.js 8 24
+node tests/browser/rescue-fugitives.js 8 24
+node tests/browser/rescue-walkthrough.js 9 12
+node tests/browser/rescue-fugitives.js 9 12
 ```
 
-Each command starts from a separate first-floor save with Charmander and Squirtle. The first argument selects the dungeon and the second sets the seed. The test reads the board to plan a route and sends keyboard input for movement, combat, waits and prompts. Screenshots go to `/tmp/rescue-route-<zone>-<seed>`.
+Each dungeon walkthrough starts from a separate first-floor save with Charmander and Squirtle. The first argument selects the dungeon and the second sets the seed. The test reads the board to plan a route and sends keyboard input for movement, combat, waits and prompts. Screenshots go to `/tmp/rescue-route-<zone>-<seed>`.
 
 | Dungeon | Starting level | Floors | Checks |
 | --- | ---: | ---: | --- |
@@ -81,8 +87,13 @@ Each command starts from a separate first-floor save with Charmander and Squirtl
 | Sinister Woods | 18 | 13 | Team Meanies and access to Silent Chasm |
 | Silent Chasm | 18 | 9 | Jumpluff and access to Mt. Thunder |
 | Mt. Thunder | 24 | 10 + 3 | Peak floor numbering, Zapdos and access to Great Canyon |
+| Great Canyon | 24 | 12 | Xatu, return to base and Lapis Cave still locked |
+| Lapis Cave | 24 | 14 | Return to camp and access to Mt. Blaze |
+| Mt. Blaze | 28 | 12 + 3 | Peak floor numbering, Moltres and access to Frosty Forest |
 
-The last three saves include the required earlier milestones. Sinister Woods and Mt. Thunder start with two Reviver Seeds each. The walkthrough checks every floor, completes the dialogue after the dungeon, and verifies the return to Rescue Base and the next entrance. It does not test the intervening town visits or job board.
+The saves include the earlier story milestones. Sinister Woods and Mt. Thunder start with two Reviver Seeds each. Great Canyon, Lapis Cave and Mt. Blaze start with four each. Squirtle leads on Mt. Blaze. Magnemite is selected for all three trips and should only accompany the team in Great Canyon.
+
+For zones 7, 8 and 9, run `rescue-fugitives.js` after the walkthrough with the same arguments. It reloads the resulting `finish.json` from the screenshot directory. After Great Canyon it walks to Whiscash Pond, hears the legend, returns to Pokémon Square for Gengar's accusation and follows the team to camp. Each continuation uses the north trail and checks the first floor and active party of the next dungeon. The full dungeon runs use independent entrance saves.
 
 ## Campaign boss rooms
 

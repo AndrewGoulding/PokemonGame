@@ -421,7 +421,7 @@ window.RescueStory=(()=>{
         else loot.push("No room for "+RescueItems.label(item)+"!");
       }else loot.push("Received "+RescueItems.label(item)+(result==="storage"?" (sent to storage)":"")+"!");
     }
-    const lines=first&&id!==17?scene(s,id,staged):[];
+    const lines=(first||id===47)&&id!==17?scene(s,id,staged):[];
     if(first&&guidance[id])lines.push(guidance[id]);
     if(first&&wings[id])give(s,wings[id]);
     if(first&&id===40)give(s,"Murky escort");
@@ -429,7 +429,7 @@ window.RescueStory=(()=>{
       give(s,"Teleport Gem");
       lines.push(...scene(s,"star",staged),...scene(s,"dream",staged),...scene(s,"gem",staged),"Take the Teleport Gem to Sky Tower!");
     }
-    if(id===47||id===48)lines.push(s.partner+": A dead end! Let's go back and try the other path.");
+    if(id===48)lines.push(s.partner+": A dead end! Let's go back and try the other path.");
     if(id===7&&has(s,"Clear Wing")&&!has(s,"Red Hill")){
       give(s,"Red Hill");lines.push(...scene(s,"Red Hill",staged));
     }

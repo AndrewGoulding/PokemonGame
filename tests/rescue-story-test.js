@@ -72,6 +72,11 @@ async function clear(id){
   s.levels.Chikorita=id===3?50:id<=4?20:id<=17&&!s.cleared.includes(17)?50:90;
   s.moves.Chikorita=["Tackle","Razor Leaf"];
   p.location=Rescue.begin(s,id);
+  if(story.fleeing(s)){
+    const loaded=Rescue.load(JSON.parse(JSON.stringify(s)));
+    assert.deepEqual(RescueFriends.party(loaded),[s.hero,s.partner]);
+    assert(loaded.team.includes("Magnemite"));
+  }
   if(story.escort(s,id)){
     assert.equal(s.run.escort,"Gengar #9999");
     assert(RescueFriends.party(Rescue.load(JSON.parse(JSON.stringify(s)))).includes(s.run.escort));
@@ -142,12 +147,17 @@ async function clear(id){
   await jobs(1);await talk("Team Meanies");open(77);
   await jobs(2);await talk("Caterpie");
   for(const i of [3,4,5,7])await clear(i);
-  locked(8);await talk("Whiscash");await talk("Fugitives");
+  locked(8);await talk("Whiscash");locked(8);
+  assert(RescueFriends.join(s,"Magnemite"));
+  await talk("Fugitives");
+  assert.deepEqual(RescueFriends.party(s),[s.hero,s.partner]);
   assert.equal(p.location.map,Rescue.camp);
   assert.equal(Player.load(JSON.parse(Player.serialize(p))).player.location.map,Rescue.camp);
   locked(0);await clear(8);await clear(47);await clear(9);locked(47);
   await clear(48);await clear(11);await clear(13);locked(48);open(75);
   assert.equal(p.location.map,Rescue.base);
+  assert(RescueFriends.party(s).includes("Magnemite"));
+  RescueFriends.standBy(s,"Magnemite");
   await jobs(1,"Sky Blue Plains");await jobs(2);await talk("Punish bad Mankey");await clear(42);locked(15);
   assert(!story.has(s,"Chestnuts"));
   assert.equal(RescueBag.amount(s,104),1);

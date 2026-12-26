@@ -1,11 +1,11 @@
 "use strict";
-const T=require("./lib"),assert=require("node:assert/strict");
+const fs=require("node:fs"),T=require("./lib"),assert=require("node:assert/strict");
 // Plan a route from the live board. Only keys are sent to the running game.
 function plan(zone){
   const p=Overworld.position(),s=Game.player.realms.rescue,r=s.run,f=Rescue.floor;
   if(!r||p.map!==Rescue.woods){
     if(zone>=3&&s.cleared.includes(zone)&&(!Overworld.idle()||GbaMenus.showing))return {busy:true,map:p.map};
-    return {end:true,map:p.map,cleared:s.cleared,nextLock:zone>=3?RescueStory.lock(s,zone===5?7:zone+1):undefined};
+    return {end:true,map:p.map,cleared:s.cleared,nextLock:zone>=3?RescueStory.lock(s,({5:7,9:11})[zone]??zone+1):undefined};
   }
   const k=p.y*56+p.x,dirs=RescueResidents.directions;
   const set=r.setMoves?.[s.hero];
@@ -31,26 +31,30 @@ function plan(zone){
   return {...base,blocked:true,goals};
 }
 async function run(zone){
-  const total=[3,5,9,13,9,13][zone];
+  const total=[3,5,9,13,9,13,null,12,14,15][zone];
   const seed=Number(process.argv[3]||1);
-  assert([0,1,2,3,4,5].includes(zone)&&Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff);
+  assert(total&&Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff);
+  const out="/tmp/rescue-route-"+zone+"-"+seed;
   const s=await T.start(p=>{
     p.realms.area="hub";
     const team=p.realms.rescue;
     // Independent entrance saves. Use normal movesets at each starting level.
-    const level=[5,7,12,18,18,24][zone];
+    const level=[5,7,12,18,18,24,null,24,24,28][zone];
     Object.assign(team,{hero:"Charmander",partner:"Squirtle",levels:{Charmander:level,Squirtle:level}});
     if(zone>=3){
-      team.cleared=Array.from({length:zone},(_,i)=>i);
+      team.cleared=Array.from({length:zone},(_,i)=>i).filter(i=>i!==6);
       team.story=["Dugtrio","friends","Team Meanies","Caterpie"];
+      if(zone>=7){team.reviverSeeds=4;team.team=["Magnemite"];}
+      if(zone>=8)team.story.push("Whiscash","Fugitives");
+      if(zone===9)Object.assign(team,{hero:"Squirtle",partner:"Charmander"});
       team.jobs={1:2,2:5};
       if(zone===3||zone===5)team.reviverSeeds=2;
       assert(!RescueStory.lock(team,zone));
     }
     RescueFriends.initialize(team);
     p.location=Rescue.begin(team,zone,seed);
-    assert(RescueActions.set(team,zone?"Ember":"Scratch"));
-  },null,{out:"/tmp/rescue-route-"+zone+"-"+seed});
+    assert(RescueActions.set(team,zone===9?"Water Gun":zone?"Ember":"Scratch"));
+  },null,{out});
   try{
     await s.page.emulateMedia({reducedMotion:"reduce"});
     await s.boot();await s.wait(1800);
@@ -69,13 +73,15 @@ async function run(zone){
         assert(a.cleared.includes(zone));
         assert(steps>0);
         assert.equal(last,total);
-        if(zone>=3){assert.equal(a.nextLock,"");assert.equal(a.map,"RescueBase");}
+        if(zone>=7)assert.equal(await s.eval(()=>RescueFriends.party(Game.player.realms.rescue).length),zone===7?3:2);
+        if(zone>=3){assert.equal(!!a.nextLock,zone===7);assert.equal(a.map,zone>=8?"RescueCamp":"RescueBase");}
+        if(zone>=7)fs.writeFileSync(out+"/finish.json",await s.eval(()=>Player.serialize(Game.player)));
         return;
       }
       if(a.busy){
-        assert(++busy<600,JSON.stringify(a));
+        assert(++busy<1000,JSON.stringify(a));
         if(busy===40)await s.shot("busy");
-        if([2,3,5].includes(zone)&&a.depth===total&&a.bosses&&a.turn===0)assert.notEqual(a.menu,"multichoice","Unexpected summit battle menu");
+        if([2,3,5,9].includes(zone)&&a.depth===total&&a.bosses&&a.turn===0)assert.notEqual(a.menu,"multichoice","Unexpected summit battle menu");
         await s.press("z",65);
         continue;
       }
@@ -86,12 +92,12 @@ async function run(zone){
       if(last!==a.depth){
         assert.equal(a.depth,last+1,"Skipped a floor");
         last=a.depth;
-        const peak=zone===5&&last>10;
-        assert.equal(a.zone,peak?6:zone);
-        assert.equal(a.local,peak?last-10:last);
+        const split=zone===5?10:zone===9?12:Infinity,peak=last>split;
+        assert.equal(a.zone,peak?zone+1:zone);
+        assert.equal(a.local,peak?last-split:last);
         if(last===total&&zone>=3){
-          assert.equal(a.target,({3:"Gengar",4:"Jumpluff",5:"Zapdos"})[zone]);
-          if(zone!==4)assert.equal(a.bosses,zone===3?3:1);
+          assert.equal(a.target,({3:"Gengar",4:"Jumpluff",5:"Zapdos",7:"Xatu",9:"Moltres"})[zone]);
+          if([3,5,9].includes(zone))assert.equal(a.bosses,zone===3?3:1);
         }
         await s.shot("floor-"+last);
       }
@@ -101,8 +107,8 @@ async function run(zone){
         await s.press(".",85);
       }else if(a.attack){
         await chord(["c",...keys]);
-        // Reserve Ember PP for the boss rooms.
-        await s.press(a.pp>(a.depth<total?({2:2,3:4,5:6})[zone]||0:0)?"v":"z",65);
+        // Reserve move PP for the boss rooms.
+        await s.press(a.pp>(a.depth<total?({2:2,3:4,5:6,9:8})[zone]||0:0)?"v":"z",65);
         if(++attacks===1)await s.shot("combat");
         if(a.bosses)await s.shot("boss-"+a.hp);
       }else{
