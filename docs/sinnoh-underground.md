@@ -5,6 +5,11 @@ returns you to the place you entered when you choose **Go Up**. Water tiles, Saf
 and Amity Square cannot be interrupted this way. Existing mining areas outside
 Sinnoh retain their rules.
 
+In caves, the Explorer Kit asks “Would you like to mine?” After all treasures
+are uncovered or energy runs out, both cave and Underground walls ask
+“Would you like to keep mining?” Rewards and XP are saved before the choice.
+Yes starts a fresh wall. No or B ends the session.
+
 Six connected 2D tunnel sectors provide mining walls, traders, 32 local explorer
 contacts and access to your Secret Base. The sector layouts are authored for the
 browser game, rather than copied DS matrices. The source Underground's wireless
