@@ -489,6 +489,7 @@ window.Rescue = (() => {
     if(!arguments.length)RescueFriends.initialize(s);
     RescueBag.restore(s,raw);
     if(s.run){
+      if(r.meaniesOrder===true&&zone===3&&r.depth===13)s.run.meaniesOrder=true;
       if(r.enemyRng===true)s.run.enemyRng=true;
       if(r.mazeLayout===true)s.run.mazeLayout=true;
       if(r.romLayout===true)s.run.romLayout=true;
@@ -555,6 +556,15 @@ window.Rescue = (() => {
     // Reconstruct the layout on reload without consuming the live stream.
     const generator={};
     floor=generate(run.seed,run.depth,run.zone,run,generator);
+    // Previously the three spawn IDs followed tile order. Keep the correct
+    // HP, PP and defeated flags attached to each species on old midfight saves.
+    if(floor.teamBoss&&!run.meaniesOrder){
+      const old=floor.guardSpawns.slice().sort((a,b)=>a-b);
+      const remap=id=>floor.guardSpawns[old.indexOf(id)]??id;
+      run.taken=run.taken.map(remap);
+      if(run.board)run.board.foes=run.board.foes.map(foe=>({...foe,id:remap(foe.id)}));
+      run.meaniesOrder=true;
+    }
     run.rng??=generator.rng??((run.seed|1)>>>0);
     if(run.job&&run.depth===2)floor.target=run.job==="Marill"?"Marill":["Pidgey","Sunkern","Wurmple"][run.seed%3];
     // A saved wish is already past the battle, including pre-grid saves.
@@ -564,7 +574,7 @@ window.Rescue = (() => {
       if(!run.taken.includes(id))floor.goal=id;
       floor.spawns=floor.spawns.filter(k=>k!==id);
       delete floor.objects[id];delete floor.levels[id];
-      delete floor.guardSpawns;delete floor.soloBoss;delete floor.bossHP;
+      delete floor.guardSpawns;delete floor.autoClear;delete floor.soloBoss;delete floor.bossHP;
     }
     for(const k of run.taken){delete floor.objects[k];delete floor.levels[k];}
     for(const k of run.dug||[])if(interior(k)&&!floor.tiles[k])floor.tiles[k]=2;
@@ -708,8 +718,8 @@ window.Rescue = (() => {
     const k=p.location?p.location.y*width+p.location.x:-1,s=p.realms.rescue,r=s.run;
     const kind=floor.objects[k],enemy=kind&&kind!=="Berry"&&kind!=="Money";
     let report;
-    // Solo boss rooms clear on defeat. The layout's fallback goal is walkable.
-    const atGoal=k===floor.goal&&!(origin&&floor.soloBoss);
+    // Automatic victories leave the fallback goal tile walkable.
+    const atGoal=k===floor.goal&&!(origin&&floor.autoClear);
     if(origin&&(held||!enemy&&!atGoal)){
       report=RescueAI.walk(s,floor,held?origin:p.location,origin);
       if(report.to&&r.hp)return {type:"rescue",kind:"held",offset:{...report.to,report}};
@@ -743,7 +753,7 @@ window.Rescue = (() => {
         const to=RescueItems.destination(p);
         if(to)return {type:"rescue",kind:"scarf",offset:{to,report}};
       }
-      if(report&&(report.animations?.length||report.xp||report.result||report.wind||floor.soloBoss&&r.taken.includes(floor.guardSpawns[0])))return {type:"rescue",kind:"ai",offset:report};
+      if(report&&(report.animations?.length||report.xp||report.result||report.wind||floor.autoClear&&floor.guardSpawns.every(id=>r.taken.includes(id))))return {type:"rescue",kind:"ai",offset:report};
       return;
     }
     if(offset&&report)offset.report=report;

@@ -66,11 +66,27 @@ Run each command from the project root with the same Playwright and Chromium set
 node tests/browser/rescue-walkthrough.js 0 1
 node tests/browser/rescue-walkthrough.js 1 1
 node tests/browser/rescue-walkthrough.js 2 1
+node tests/browser/rescue-walkthrough.js 3 2
+node tests/browser/rescue-walkthrough.js 4 1
+node tests/browser/rescue-walkthrough.js 5 6
 ```
 
-Each run starts from a separate first-floor save with Charmander and Squirtle at levels 5, 7 and 12 respectively. The second argument is the dungeon seed. The test reads the board to plan a route and sends keyboard input for movement, combat, waits and prompts. It checks the dungeon clear record and saves screenshots under `/tmp/rescue-route-<zone>-<seed>`. Campaign entry, the quiz and scenes after the clear are outside this test. The seeded runs supplement the isolated action, turn and presentation tests.
+Each command starts from a separate first-floor save with Charmander and Squirtle. The first argument selects the dungeon and the second sets the seed. The test reads the board to plan a route and sends keyboard input for movement, combat, waits and prompts. Screenshots go to `/tmp/rescue-route-<zone>-<seed>`.
+
+| Dungeon | Starting level | Floors | Checks |
+| --- | ---: | ---: | --- |
+| Tiny Woods | 5 | 3 | Clear flag |
+| Thunderwave Cave | 7 | 5 | Clear flag |
+| Mt. Steel | 12 | 9 | Skarmory |
+| Sinister Woods | 18 | 13 | Team Meanies and access to Silent Chasm |
+| Silent Chasm | 18 | 9 | Jumpluff and access to Mt. Thunder |
+| Mt. Thunder | 24 | 10 + 3 | Peak floor numbering, Zapdos and access to Great Canyon |
+
+The last three saves include the required earlier milestones. Sinister Woods and Mt. Thunder start with two Reviver Seeds each. The walkthrough checks every floor, completes the dialogue after the dungeon, and verifies the return to Rescue Base and the next entrance. It does not test the intervening town visits or job board.
 
 ## Campaign boss rooms
+
+On Sinister Woods 13F, Medicham, Gengar and Ekans appear from left to right. Defeating the last opponent starts the story sequence. Earlier saves retain each enemy’s HP, PP and defeat state. The ROM audit decodes the room data independently using the repeat counts from `080511F0` and the species table at `080F6D20`.
 
 Skarmory, Zapdos, Moltres, Articuno, Groudon and Rayquaza fight on the floor grid. Face the boss and use the normal attack or set move keys. Moving, waiting and using items give the other actors their turns. A knockout advances the story after the turn resolves, including when an ally finishes the fight during a step.
 
@@ -101,7 +117,7 @@ The Regis guard B15F, B25F and B35F in Buried Relic. Each victory advances one f
 
 ## Remaining differences
 
-The comparisons cover the input decoder, schedule, switch flags and selected combat draws. They do not establish an identical multi-turn cartridge replay for every party, status, move and enemy. Group encounters still have a separate exit. Full move, item, trap and fixed-room effects are tracked under step 5. The project uses its own menu layout, keyboard shortcuts and camera transitions.
+The comparisons cover the input decoder, schedule, switch flags and selected combat draws. They do not establish an identical multi-turn cartridge replay for every party, status, move and enemy. Other group encounters still have a separate exit. Full move, item, trap and fixed-room effects are tracked under step 5. The project uses its own menu layout, keyboard shortcuts and camera transitions.
 
 ## Dungeon sprites and move playback
 

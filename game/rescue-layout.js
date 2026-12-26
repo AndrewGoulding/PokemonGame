@@ -219,6 +219,14 @@ window.RescueLayout=(()=>{
         f.goal=exit;
         f.guardSpawns=group?raw.entities.slice():[raw.entities[boss]];
         if(!group){f.soloBoss=true;f.bossHP=bossHP[info.guards[0][0]];}
+        // Fixed room 2 has no stairs. The roster starts with Gengar,
+        // while the room places Medicham, Gengar and Ekans left to right.
+        if(group&&zone===3&&params.fixed_room_id===2){
+          f.guardSpawns=info.guards.map(([name])=>raw.entities[
+            raw.entitySpecies.findIndex(id=>RescueData.species[id]?.[0]===name)]);
+          f.teamBoss=true;
+        }
+        if(f.soloBoss||f.teamBoss)f.autoClear=true;
         f.guardSpawns.forEach((k,i)=>{
           [f.objects[k],f.levels[k]]=info.guards[i];
           f.spawns.push(k);

@@ -58,4 +58,42 @@ require("../ui/rescue");
   assert(s.cleared.includes(2)&&!s.run);
   assert.equal(p.location.map,R.home(s).map);
   console.log("Partner victory on a walking turn advanced the story.");
-})().catch(e=>{console.error(e);process.exitCode=1;});
+})().then(teamMeanies).catch(e=>{console.error(e);process.exitCode=1;});
+
+// Old Sinister Woods saves used the roster order as the three tile IDs.
+async function teamMeanies(){
+  const s=R.load({hero:"Charmander",partner:"Squirtle",levels:{Charmander:16,Squirtle:16},cleared:[0,1,2]});
+  R.begin(s,3,1);
+  s.run.depth=13;
+  R.install(s.run,s);
+  const f=R.floor;
+  assert(f.teamBoss&&f.autoClear);
+  assert.deepEqual([794,795,796].map(k=>[f.objects[k],f.levels[k]]),
+    [["Medicham",12],["Gengar",15],["Ekans",15]]);
+  assert(RescueStory.lock(s,4));
+  // Crossing the old exit while enemies remain must spend a walking turn.
+  const tile={map:R.woods,x:f.goal%56,y:Math.floor(f.goal/56)};
+  const walk=R.step({realms:{rescue:s},location:tile},{...tile,y:tile.y-1});
+  assert(!["goal","bossParty"].includes(walk?.kind));
+  assert.equal(s.run.windActions,1);
+  assert(!s.cleared.includes(3));
+  delete s.run.meaniesOrder;
+  s.run.taken=[794,795];
+  s.run.board={allies:[],foes:[{id:796,k:794,hp:1,fx:{status:"Sleep",sleep:3}}]};
+  let copy=s;
+  for(let n=0;n<2;n++){
+    copy=R.load(JSON.parse(JSON.stringify(copy)));
+    R.install(copy.run,copy);
+    assert.deepEqual(copy.run.taken,[795,796]);
+    const [foe]=copy.run.board.foes;
+    assert.deepEqual([foe.id,foe.k,foe.hp,foe.fx.sleep],[794,794,1,3]);
+    assert.equal(R.floor.objects[foe.k],"Medicham");
+  }
+  const p={realms:{rescue:copy},location:{map:R.woods,x:794%56,y:Math.floor(794/56)-1,facing:"down"}};
+  copy.run.fx.sure=1;copy.run.aim=0;
+  await RescueScreen.event(p,"attack",{say:async()=>{},warp:async loc=>{p.location=loc;},confirm:async()=>false,choose:async()=>-1});
+  assert(!copy.run&&copy.cleared.includes(3));
+  assert.equal(RescueStory.lock(copy,4),"");
+  assert.equal(p.location.map,R.base);
+  console.log("Team Meanies positions, old save migration and final knockout unlock passed.");
+}

@@ -513,7 +513,7 @@ window.RescueScreen=(()=>{
       if(t.hp)fighter(g,t.fx.form||t.name,x+t.x*16,y+t.y*16,
         {k:t.y*56+t.x,facing:direction(h.x-t.x,h.y-t.y),fx:t.fx});
     }else if(f.target&&!f.guardSpawns&&run.wish==null)actor(g,f.target,a,b);
-    else if(!f.soloBoss){
+    else if(!f.autoClear){
       g.fillStyle="#362941";g.fillRect(a,b,16,16);
       g.fillStyle="#fff2c2";
       for(let i=0;i<4;i++)g.fillRect(a+2,b+2+i*3,12-i*2,2);
@@ -551,7 +551,7 @@ window.RescueScreen=(()=>{
     g.translate(0,8);
     f.tiles.forEach((t,k)=>{
       if(!known(k)||t!==1&&t!==2)return;
-      g.fillStyle=!f.soloBoss&&k===f.goal?"#ffde47":"#93bfbd";
+      g.fillStyle=!f.autoClear&&k===f.goal?"#ffde47":"#93bfbd";
       g.fillRect(181+k%56,4+Math.floor(k/56),1,1);
     });
     for(const [k,kind] of Object.entries(f.objects)){
@@ -571,8 +571,8 @@ window.RescueScreen=(()=>{
       g.fillStyle="#542032";g.fillRect(2,26,98,14);g.fillStyle="#ffe287";g.fillText(warning,6,29);
     }
     g.fillStyle="#ffdc4a";
-    if(!f.soloBoss&&vision&4)g.strokeRect(178+f.goal%56,1+Math.floor(f.goal/56),7,7);
-    if(!f.soloBoss&&known(f.goal))g.fillRect(180+f.goal%56,3+Math.floor(f.goal/56),3,3);
+    if(!f.autoClear&&vision&4)g.strokeRect(178+f.goal%56,1+Math.floor(f.goal/56),7,7);
+    if(!f.autoClear&&known(f.goal))g.fillRect(180+f.goal%56,3+Math.floor(f.goal/56),3,3);
     if(f.client!=null){g.fillStyle="#76ff88";g.fillRect(180+f.client%56,3+Math.floor(f.client/56),3,3);}
     g.fillStyle="#ffcd54";
     for(const {k} of r.board?.allies||Rescue.arrival||[])g.fillRect(181+k%56,4+Math.floor(k/56),2,2);
@@ -870,12 +870,16 @@ window.RescueScreen=(()=>{
       if(report.xp)await say("Team gained "+report.xp+" EXP!");
       await lessons(report.prompts);
       const f=Rescue.floor;
+      if(r.hp&&s.run===r&&f.teamBoss&&f.guardSpawns.every(id=>r.taken.includes(id))){
+        await event(p,"goal",actions);
+        return true;
+      }
       if(r.hp&&s.run===r&&f.soloBoss&&r.taken.includes(f.guardSpawns[0])){
         B.credit(s,10);
         await say("Defeated "+f.guards[0][0]+"! +10 Poké.");
         await offerWish(f.guards[0][0]);
         if(r.wishDrops&&Object.keys(r.wishDrops).length){
-          delete f.soloBoss; // Show the warp and allow collection before leaving.
+          delete f.autoClear;delete f.soloBoss; // Show the warp and allow collection before leaving.
           return true;
         }
         await event(p,"goal",actions);

@@ -90,7 +90,7 @@ window.RescueAI=(()=>{
       if(u.side&&(f.loot?.[k]!=null||f.shop?.goods[k]))return false;
       if(u.skills?.includes(15)&&f.house&&f.rooms[k]===f.house.room&&!list[0].ambush)return false;
       if(u.skills?.includes(14)&&f.traps?.[k]!==18&&(list[0].revealed?.includes(k)||list[0].gear===26&&f.traps?.[k]))return false;
-      if(u.side===1&&(!f.soloBoss&&k===f.goal||["Berry","Money"].includes(f.objects?.[index(f,p)])))return false;
+      if(u.side===1&&(!f.autoClear&&k===f.goal||["Berry","Money"].includes(f.objects?.[index(f,p)])))return false;
       return clearCorner(f,u,from,p);
     });
   }
@@ -410,7 +410,7 @@ window.RescueAI=(()=>{
     for(const [id,name,lv] of origins){
       const saved=r.board.foes.find(v=>v.id===id)??f.initial?.[id];
       const k=saved?.k??id;
-      if(used.has(k)||!f.soloBoss&&k===f.goal||(f.objects[k]&&!f.levels[k])||!passes({name},terrain(f,k%f.width,Math.floor(k/f.width)))){
+      if(used.has(k)||!f.autoClear&&k===f.goal||(f.objects[k]&&!f.levels[k])||!passes({name},terrain(f,k%f.width,Math.floor(k/f.width)))){
         delete r.board;
         return;
       }
