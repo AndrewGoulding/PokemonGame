@@ -67,9 +67,11 @@ window.RescueProgress=(()=>{
     if(lv===old)return 0;
     RescueMoves.advance(s,name,old,lv,prompts);
     dest.levels[name]=lv;
-    if(s.run?.pending?.includes(name))s.run.recruitHP[name]+=stats(name,lv).hp-stats(name,old).hp;
-    if(s.run&&name===RescueFriends.leader(s)){
-      s.run.hp+=stats(name,lv).hp-stats(name,old).hp;
+    if(s.run){
+      const r=s.run,extra=stats(name,lv).hp-stats(name,old).hp;
+      if(name===RescueFriends.leader(s))r.hp+=extra;
+      else if(r.pending?.includes(name))r.recruitHP[name]+=extra;
+      else if(r.allyHP?.[name]>0)r.allyHP[name]+=extra;
     }
     return lv-old;
   }

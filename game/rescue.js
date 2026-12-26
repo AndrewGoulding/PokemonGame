@@ -501,6 +501,7 @@ window.Rescue = (() => {
       RescueAI.restore(s,r);
       RescueActions.restore(s,r);
       RescueFloor.restore(s.run,r);
+      if(Array.isArray(r.explored))s.run.explored=[...new Set(r.explored.filter(i=>Number.isInteger(i)&&i>=0&&i<width*height))];
       if(Array.isArray(r.dug))s.run.dug=[...new Set(r.dug.filter(interior))];
       const [hp,,,pp]=leaderStats(s);
       s.run.hp=Math.min(hp,s.run.hp);
@@ -517,14 +518,37 @@ window.Rescue = (() => {
     (s.run.dug??=[]).push(k);
   }
   function updateTerrain(s){
-    const skills=s?RescueIQ.active(s,RescueFriends.leader(s)):[];
-    if(s&&(s.run?.fx?.mobile||RescueCombat.gear(s)===9))skills.push(13);
-    const wet=floor.treasure&&s&&RescueBattle.profiles[RescueFriends.speciesName(RescueFriends.leader(s))]?.types.some(t=>t==="Water"||t==="Flying");
-    dungeon.collision=floor.tiles.map((t,k)=>+(t===0?!(skills.includes(13)&&interior(k)):
-      t>=3&&!(wet&&t===3)&&!skills.includes(12)&&!skills.includes(13)));
+    const name=s&&RescueFriends.leader(s);
+    const leader={name,skills:s?RescueIQ.active(s,name):[],fx:s?.run?.fx,gear:s?RescueCombat.gear(s):0};
+    const terrain=["wall","floor","floor","water","magma","chasm"];
+    dungeon.collision=floor.tiles.map((t,k)=>+((!t&&!interior(k))||!RescueAI.passes(leader,terrain[t])));
     if(floor.treasure?.locked){
       for(const {k} of floor.treasure.cells)if(!floor.tiles[k])dungeon.collision[k]=1;
       dungeon.collision[floor.treasure.door]=1;
+    }
+  }
+  // The map remembers explored terrain independently of live enemy vision.
+  // B24E dungeon_map_access reveals a room plus its edge, or a corridor square.
+  function explore(r,k){
+    if(!floor||r.fx.blind||!interior(k))return;
+    const room=floor.rooms[k],range=floor.params?.darkness||2;
+    const key=room?-room:k;
+    if(floor.lastReveal===key)return;
+    floor.lastReveal=key;
+    let left=k%width,right=left,top=Math.floor(k/width),bottom=top;
+    if(room){
+      floor.rooms.forEach((id,i)=>{
+        if(id!==room)return;
+        left=Math.min(left,i%width);right=Math.max(right,i%width);
+        top=Math.min(top,Math.floor(i/width));bottom=Math.max(bottom,Math.floor(i/width));
+      });
+    }
+    const pad=room?1:range;
+    for(let y=Math.max(0,top-pad);y<=Math.min(height-1,bottom+pad);y++){
+      for(let x=Math.max(0,left-pad);x<=Math.min(width-1,right+pad);x++){
+        const i=y*width+x;
+        if(!floor.explored.has(i)){floor.explored.add(i);(r.explored??=[]).push(i);}
+      }
     }
   }
   function install(run,s){
@@ -540,6 +564,9 @@ window.Rescue = (() => {
     RescueEffects.terrain(floor,run);
     RescueEffects.enter(run,floor);
     RescueAI.install(run,floor);
+    // Derived visibility caches are independent of the generated layout.
+    Object.defineProperties(floor,{explored:{value:new Set(run.explored)},lastReveal:{writable:true}});
+    if(!run.board)explore(run,floor.start);
     if(s&&run.completed)RescueMissions.placeClient(s,floor);
     dungeon.title=zones[run.zone].name+" "+label(run);
     updateTerrain(s);
@@ -552,10 +579,10 @@ window.Rescue = (() => {
     }
     return entry;
   }
-  function begin(s,zone=0){
+  function begin(s,zone=0,seed){
     if(rules(zone)?.items&&itemCount(s)>rules(zone).items)return;
     if(s.run)endRun(s);
-    s.run={zone,modern:true,sharedRng:true,...(RescueLayout.available?{romLayout:true,enemyRng:true}:{}),mapparam:2,seed:crypto.getRandomValues(new Uint32Array(1))[0],depth:1,taken:[]};
+    s.run={zone,modern:true,sharedRng:true,...(RescueLayout.available?{romLayout:true,enemyRng:true}:{}),mapparam:2,seed:seed??crypto.getRandomValues(new Uint32Array(1))[0],depth:1,taken:[]};
     if(zone>=75)s.run.mazeLayout=true;
     delete s.movePP;
     RescueBag.slots(s);
@@ -596,7 +623,7 @@ window.Rescue = (() => {
     if(RescueLayout.available)r.enemyRng=r.romLayout=true;
     r.modern=true;r.mapparam=2;delete r.guardTurn;delete r.guardChecked;delete r.rng;r.sharedRng=true;delete r.drops;delete r.dropQty;
     delete r.clientTile;
-    delete r.aim;delete r.windActions;
+    delete r.explored;delete r.aim;delete r.windActions;
     r.taken=[];r.turns=0;delete r.board;delete r.phase;delete r.dug;
     delete r.identify;delete r.drained;delete r.filled;delete r.placedTraps;delete r.clearedTraps;delete r.weather;delete r.vision;delete r.allyFx;
     r.fx=r.fx.status?{status:r.fx.status,...(r.fx.sleep?{sleep:r.fx.sleep}:{})}:{};
@@ -609,6 +636,7 @@ window.Rescue = (() => {
     if(at.map===woods&&s.run){
       const entry=install(s.run,s);
       if(World.blockAt(woods,at.x,at.y).collision)p.location=entry;
+      explore(s.run,p.location.y*width+p.location.x);
     }else{
       endRun(s);
       if(at.map===woods)p.location={...home(s)};
@@ -648,7 +676,7 @@ window.Rescue = (() => {
         if(heldSeed)s.held[key]=70;
         else {RescueItems.consume(s,58);RescueItems.receive(s,70);}
         remaining=RescueProgress.stats(key,RescueFriends.level(s,key),s).hp;
-        if(leader){RescueCombat.cure(r.fx);r.belly=r.maxBelly;}
+        if(leader){RescueCombat.cure(r.fx);r.belly=r.maxBelly;r.hunger=0;}
         else if(r.allyFx)delete r.allyFx[key];
         result="revived";
       }else if(!leader){
@@ -681,6 +709,7 @@ window.Rescue = (() => {
     }
     if(!r.hp)return {type:"rescue",kind:"exhausted",offset:{report}};
     if(held)return {type:"rescue",kind:"held",offset:{...origin,report}};
+    explore(r,k);
     const offset=origin&&{dx:p.location.x-origin.x,dy:p.location.y-origin.y};
     if(r.basket?.length&&floor.shop&&!floor.shop.carpet.includes(k)){
       RescueFloor.steal(p,floor);
@@ -721,5 +750,5 @@ window.Rescue = (() => {
     else if(kind==="Money")RescueBag.credit(s,25);
     return {type:"rescue",kind,level,offset};
   }
-  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,fail,escape,takeDamage,itemCount,spendTurn,rules,floorRules,install,dig,updateTerrain,load,resume,step,get arrival(){return arrival;},get floor(){return floor;}};
+  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,fail,escape,takeDamage,itemCount,spendTurn,rules,floorRules,install,dig,explore,updateTerrain,load,resume,step,get arrival(){return arrival;},get floor(){return floor;}};
 })();

@@ -70,7 +70,8 @@ function turns(s,n){while(n--)R.spendTurn(s);}
 }
 {
   let s=start();
-  s.item31=1;assert(C.equip(s,31));turns(s,19);
+  s.item31=1;assert(C.equip(s,31));turns(s,13);
+  s=reload(s);assert.equal(s.run.hunger,9.75);
   assert.equal(s.run.belly,100);turns(s,1);assert.equal(s.run.belly,99);
   s.item23=1;C.equip(s,23);turns(s,20);assert.equal(s.run.belly,99);
   s.run.belly=10;s.item82=1;assert(C.eat(s,82));assert.equal(s.run.belly,60);
@@ -91,3 +92,11 @@ function turns(s,n){while(n--)R.spendTurn(s);}
   s=reload(s);R.endRun(s);assert.equal(s.item23,0);assert.equal(C.gear(s),0);
 }
 console.log("Combat modifiers, abilities, status, hunger, revival, gear, throws and orbs passed.");
+
+for(const [linkedUses,cost] of [[1,0],[2,1],[3,2],[4,4]]){
+  const s=start();
+  s.item23=1;assert(C.equip(s,23));
+  s.run.linkedUses=linkedUses;
+  turns(s,2);
+  assert.equal(s.run.belly,100-cost);
+}

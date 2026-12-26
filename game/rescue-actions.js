@@ -78,6 +78,7 @@ window.RescueActions=(()=>{
     s.team[s.team.indexOf(n)]=old;
     s.leader=n;
     Rescue.updateTerrain(s);
+    Rescue.explore(r,next.y*56+next.x);
     return {...p,x:next.x,y:next.y};
   }
   return {direction,facing,aim,step,options,set,restore,act,candidates,change,switchZones};

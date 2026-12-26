@@ -176,13 +176,12 @@ The game uses the supplied strike counts, interception flags, type split and dam
 
 ## 1. Damage and turn resolution
 
-- For exact GBA rounding, the fixed-point logarithm table or routine, intermediate truncation order and damage caps. The documented equation is already implemented.
-- The stage tables for Attack, Defense, Sp. Atk, Sp. Def, accuracy and evasion. Include the rules for both accuracy fields, critical hits, sure hits, regular attacks, variance rolls and the order of random draws.
+- [Step 9](rescue-actions.md#step-9-dungeon-turns) checks the B24E quadratic base damage, attack and defense stage tables and Belly costs. Verify the rounding of each later modifier with differing abilities, equipment and weather.
 - Additional in-game traces with the attacker and defender species, forms, levels, current HP, stats and stages, move ID, abilities, equipment, weather, screens, status, rolls and final HP. Useful examples include a regular attack, dual-type resistance, a screened hit, a miss, a linked move, a knockout with a Reviver Seed and a poison knockout.
 - For exact effect behavior, execution rules or recorded turn traces for individual moves, abilities and statuses. The archive gives inferred hook categories. It does not include the actual handler code, duration distributions or activation odds. Useful examples include a blocked or reflected move, an interrupted charge, Shield Dust, a variable strike count and a status ending across floor transitions.
 - Special targeting exceptions, knockback, switching, position changes, dungeon-specific moveset overrides and PP costs when a target becomes ineligible.
 
-The game evaluates the documented logarithm in floating point and rounds once after variance. Stage ratios, many effect chances and timers, the order of accuracy checks, and the distribution of two-to-five strikes still need verification. Some abilities and special moves have data only.
+The runtime still uses floating-point multipliers for several post-base effects. Individual ability triggers, timers and multi-hit exceptions need further comparisons.
 
 ## 2. Items, hunger and IQ
 

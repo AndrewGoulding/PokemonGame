@@ -33,7 +33,7 @@ window.RescueScreen=(()=>{
   }
   let portraitSheet;
   // Playback belongs to the current turn, never to saved dungeon state.
-  let strike,displayHP;
+  let strike,displayHP,bossScene;
   const tracks=new WeakMap();
   const direction=(dx,dy)=>RescueResidents.directions.findIndex(([x,y])=>x===Math.sign(dx)&&y===Math.sign(dy));
   async function animate(report,player,staged){
@@ -135,6 +135,9 @@ window.RescueScreen=(()=>{
     g.restore();
   }
   function hero(g,s,x,y,dir,moving){
+    // The field cursor is on the boss tile. Draw the combatants together
+    // from the scheduler's positions in draw() until the encounter ends.
+    if(bossScene?.s===s&&s.run)return;
     fighter(g,s.run?.fx?.form||RescueFriends.leader(s),x,y,null,true,s.run?RescueActions.aim(s,{facing:dir}):dir,moving,s.run?.fx,
       s.run&&(displayHP??s.run.hp)*4<=Rescue.leaderStats(s)[0]);
     if(s.run&&!moving&&!strike){
@@ -504,7 +507,12 @@ window.RescueScreen=(()=>{
       g.fillStyle="#ffdc44";g.fillRect(cx+7,cy-13,3,6);g.fillRect(cx+7,cy-5,3,2);
     }
     const a=x+f.goal%56*16,b=y+Math.floor(f.goal/56)*16;
-    if(f.target&&!f.guardSpawns&&run.wish==null)actor(g,f.target,a,b);
+    if(bossScene?.f===f){
+      const {hero:h,primary:t}=bossScene;
+      fighter(g,h.fx.form||h.name,x+h.x*16,y+h.y*16,null,true,direction(t.x-h.x,t.y-h.y),false,h.fx,h.hp*4<=h.max);
+      if(t.hp)fighter(g,t.fx.form||t.name,x+t.x*16,y+t.y*16,
+        {k:t.y*56+t.x,facing:direction(h.x-t.x,h.y-t.y),fx:t.fx});
+    }else if(f.target&&!f.guardSpawns&&run.wish==null)actor(g,f.target,a,b);
     else {
       g.fillStyle="#362941";g.fillRect(a,b,16,16);
       g.fillStyle="#fff2c2";
@@ -535,20 +543,25 @@ window.RescueScreen=(()=>{
       g.fillStyle="#141c32dc";g.fillRect(2,21,100,13);
       g.fillStyle="#ffcf5c";g.fillText((limit-(r.windActions??r.turns))+" turns left",6,22);
     }
+    const vision=r.fx.blind?0:(r.vision||0)|(C.gear(s)===17?3:0);
+    const known=k=>(vision&4)||f.explored.has(+k);
+    const here=p.location.y*56+p.location.x,room=f.rooms[here];
+    const near=k=>!r.fx.blind&&(room&&room===f.rooms[k]||
+      Math.max(Math.abs(k%56-p.location.x),Math.abs(Math.floor(k/56)-p.location.y))<=(f.params?.darkness||2));
     g.translate(0,8);
     f.tiles.forEach((t,k)=>{
-      if(t!==1&&t!==2)return;
+      if(!known(k)||t!==1&&t!==2)return;
       g.fillStyle=k===f.goal?"#ffde47":"#93bfbd";
       g.fillRect(181+k%56,4+Math.floor(k/56),1,1);
     });
-    const vision=C.gear(s)===17?3:r.vision;
-    if(vision)for(const [k,kind] of Object.entries(f.objects)){
+    for(const [k,kind] of Object.entries(f.objects)){
       const item=kind==="Money"||kind==="Berry";
-      if(!(vision&(item?1:2)))continue;
+      if(!near(k)&&!(vision&(item?1:2)))continue;
       g.fillStyle=item?"#55f7ff":"#ff763b";
       g.fillRect(181+k%56,4+Math.floor(k/56),2,2);
     }
-    if(vision&1)for(const k of Object.keys(f.loot||{})){
+    for(const k of Object.keys(f.loot||{})){
+      if(!near(k)&&!(vision&1))continue;
       if(f.tiles[k]){g.fillStyle="#55f7ff";g.fillRect(181+k%56,4+Math.floor(k/56),2,2);}
     }
     const cue=RescueFloor.cue(f,r,p.location.y*56+p.location.x);
@@ -558,10 +571,12 @@ window.RescueScreen=(()=>{
       g.fillStyle="#542032";g.fillRect(2,26,98,14);g.fillStyle="#ffe287";g.fillText(warning,6,29);
     }
     g.fillStyle="#ffdc4a";
-    if(r.vision&4)g.strokeRect(178+f.goal%56,1+Math.floor(f.goal/56),7,7);
-    g.fillRect(180+f.goal%56,3+Math.floor(f.goal/56),3,3);
+    if(vision&4)g.strokeRect(178+f.goal%56,1+Math.floor(f.goal/56),7,7);
+    if(known(f.goal))g.fillRect(180+f.goal%56,3+Math.floor(f.goal/56),3,3);
     if(f.client!=null){g.fillStyle="#76ff88";g.fillRect(180+f.client%56,3+Math.floor(f.client/56),3,3);}
-    g.fillStyle="#fd5281";g.fillRect(180+p.location.x,3+p.location.y,3,3);
+    g.fillStyle="#ffcd54";
+    for(const {k} of r.board?.allies||Rescue.arrival||[])g.fillRect(181+k%56,4+Math.floor(k/56),2,2);
+    g.fillStyle="#fd5281";g.fillRect(180+(bossScene?.hero.x??p.location.x),3+(bossScene?.hero.y??p.location.y),3,3);
     g.restore();
   }
 
@@ -1157,6 +1172,7 @@ window.RescueScreen=(()=>{
       }
       const ctx=offset&&p.location?.map===Rescue.woods&&Rescue.floor?
         RescueAI.scene(s,Rescue.floor,p.location,opponent,enemyPP,offset):undefined;
+      if(name==="goal"&&boss&&ctx)bossScene=ctx;
       let indirect=false,last="",attacker=leader;
       while(opponent.hp>0&&r.hp>0){
         const [maxHP]=Rescue.leaderStats(s);
@@ -1467,7 +1483,7 @@ window.RescueScreen=(()=>{
         if(story.fleeing(s))return say(story.lock(s,0));
         if(!s.cleared.includes(0))await say(["Butterfree: My Caterpie fell into a cavern!","He's too young to crawl out by himself!"]);
         if(!await confirm(s.request?.zone===0?"Depart for your Tiny Woods rescue job?":"Enter Tiny Woods to rescue Caterpie?"))return;
-        if(!s.cleared.includes(0))await say(["Follow the yellow mark to the stairs. You're the pink dot.","Step onto berries to collect them. Use START to heal or leave."]);
+        if(!s.cleared.includes(0))await say(["Explore to find the yellow stairs. You're the pink dot.","Step onto berries to collect them. Use START to heal or leave."]);
         return depart(0);
       case "PurpleKecleon":
       case "Kecleon":{
@@ -1719,7 +1735,10 @@ window.RescueScreen=(()=>{
         const {guards,target}=Rescue.floor;
         if(Rescue.floor.guardSpawns?.some(id=>!r.taken.includes(id)))return say("Defeat the opposing team first!");
         if(!Rescue.floor.guardSpawns&&r.wish==null){
-          for(const [foe,lv] of guards)if(!await fight(foe,lv,true))return;
+          for(const [foe,lv] of guards){
+            try{if(!await fight(foe,lv,true))return;}
+            finally{bossScene=undefined;}
+          }
           if(r.wishDrops&&Object.keys(r.wishDrops).length)return;
         }
         if(target&&target!=="Caterpie"&&!guards.length)await say("You found "+target+"!");

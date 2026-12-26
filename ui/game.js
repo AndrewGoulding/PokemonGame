@@ -3598,6 +3598,8 @@
       for (const line of lines) await GbaMenus.blackScreen($("#overlay"), line);
       $("#overlay").classList.add("hidden");
     }
+    if(to.map===Rescue.woods && player.realms.rescue?.run)
+      Rescue.explore(player.realms.rescue.run,to.y*56+to.x);
     player.location = {...to};
     await Overworld.teleport(player.location);
     if (to.map===Kart.spawn.map || RescueScreen.owns(to.map) || WORLD_MAPS[to.map].realm==="alefgard" || WORLD_MAPS[to.map].realm === "bikini" || to.map === "Kamurocho" || KAMUROCHO.venues[to.map]) Overworld.showAreaName(to.map);

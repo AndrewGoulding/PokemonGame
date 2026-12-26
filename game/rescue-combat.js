@@ -1,5 +1,5 @@
 // Rescue Team combat. The supplied modifier order and timing are exact inputs.
-// Stage ratios and proc rates are estimates pending the battle routines.
+// Attack and defense tables use 8 fractional bits in the supplied B24E ROM.
 window.RescueCombat=(()=>{
   "use strict";
   const D=RescueCombatData,{mod,multipliers:mult,items}=D;
@@ -33,7 +33,10 @@ window.RescueCombat=(()=>{
       return scale*(v===0?mult.immune_or_little_effect:v<1?mult.not_very_effective:v>1?mult.super_effective:1);
     },1);
   }
-  const stage=(u,k)=>Math.pow(1.25,u.fx[k]||0);
+  // B24E 080F504C and 080F50A0, neutral at index ten.
+  const attackStages=[64,69,74,79,84,89,102,115,128,179,256,332,384,409,422,435,448,460,473,486,512];
+  const defenseStages=[64,69,74,79,84,89,102,140,179,222,256,332,384,409,422,435,448,460,473,486,512];
+  const staged=(stat,table,delta)=>Math.trunc(stat*table[clamp(10+(delta||0),0,20)]/256);
   const ailments=["Burned","Poisoned","Badly poisoned","Paralyzed","Frozen","Cringing","Confused","Sleep","Terrified","Petrified","Infatuated"];
   const damaging=fx=>ailments.slice(0,3).includes(fx.status);
   const stages=["atk","def","spAtk","spDef","accuracy","evasion","speed"];
@@ -47,7 +50,7 @@ window.RescueCombat=(()=>{
       fx.status=raw.status;
       if(raw.sleep>0)fx.sleep=raw.sleep===127?127:clamp(raw.sleep|0,1,99);
     }
-    for(const k of stages)if(raw?.[k])fx[k]=clamp(raw[k]|0,-6,6);
+    for(const k of stages)if(raw?.[k])fx[k]=clamp(raw[k]|0,-10,10);
     for(const k of timers)if(raw?.[k]>0)fx[k]=k==="mobile"&&raw[k]===127?127:clamp(raw[k]|0,1,99);
     if(raw?.stockpile>0)fx.stockpile=clamp(raw.stockpile|0,1,3);
     if(Array.isArray(raw?.sealed))fx.sealed=raw.sealed.filter(n=>moves.has(n)).slice(0,4);
@@ -119,7 +122,7 @@ window.RescueCombat=(()=>{
     if(n<0&&(u.gear===11||u.fx.mist||has(u,"Clear Body")||has(u,"White Smoke")||k==="atk"&&has(u,"Hyper Cutter")||
        k==="accuracy"&&has(u,"Keen Eye")))return false;
     const old=u.fx[k]||0;
-    u.fx[k]=clamp(old+n,-6,6);
+    u.fx[k]=clamp(old+n,-10,10);
     if(!u.fx[k])delete u.fx[k];
     if(k==="speed")u.fx.speedTurns=6;
     return old!==(u.fx[k]||0);
@@ -226,25 +229,29 @@ window.RescueCombat=(()=>{
     else return;
     return true;
   }
-  // Documented Rescue Team model. Keep fractional values until the final roll.
-  function baseDamage(attack,power,defense,level){
-    const argument=10*(level+(attack-defense)/8)+500;
-    // Extreme boosted defenses can put the logarithm outside its domain.
-    if(argument<=0)return 1;
-    return Math.max(1,153/256*(attack+power)-defense/2+50*Math.log(argument)-311);
+  // CalcDamage (B24E). Team members use level. Enemies instead use
+  // one third of their ability-adjusted attack before power, stages and gear.
+  function baseDamage(attack,power,defense,level,wildAttack){
+    const bonus=wildAttack==null?level*0xaaaa:Math.round(wildAttack*65536/3);
+    const x=(clamp(attack+power,0,999)-defense)*8192+bonus;
+    const square=Math.round(x*x/65536);
+    return clamp((Math.round(square*0xccc/65536)+2*x)/65536-defense+10,1,999);
   }
   function beforeVariance(a,b,move,critical,weather){
     const type=move.type,special=(move.category??category(type))==="Special",off=special?"spAtk":"atk",def=special?"spDef":"def";
-    let attack=(a[off]+(a.gear===(special?33:19)?12:a.gear===43?8:0))*stage(a,off);
-    let defense=(b[def]+(b.gear===(special?34:30)?8:0))*stage(b,def);
-    if(special&&a.partnerPower)attack*=1.5;
+    let attack=staged(a[off]+move.power,attackStages,a.fx[off])+(a.gear===(special?33:19)?12:a.gear===43?8:0);
+    let defense=staged(b[def],defenseStages,b.fx[def])+(b.gear===(special?34:30)?8:0);
+    let boost=has(a,"Guts")&&a.fx.status?2:1;
+    if(special&&a.partnerPower)boost*=1.5;
     if(!special){
-      if(has(a,"Hustle")||has(a,"Guts")&&a.fx.status)attack*=1.5;
-      if(move.powerBoost)attack*=2;
-      if(has(b,"Intimidate"))attack*=0.8;
-      if(has(b,"Marvel Scale")&&b.fx.status)defense*=1.5;
+      if(has(a,"Hustle"))boost*=1.5;
+      if(move.powerBoost)boost*=1.5;
+      if(has(b,"Intimidate"))boost*=0.8;
+      if(has(b,"Marvel Scale")&&b.fx.status)defense=Math.trunc(defense*1.5);
     }
-    let value=baseDamage(attack,move.power,defense,a.level);
+    attack=Math.trunc(attack*boost);
+    let value=baseDamage(attack,0,defense,a.level,a.side?Math.trunc(a[off]*boost):undefined);
+    if(move===moves.get("attack")||move.regular)value*=0.5;
     if(a.fx.flash&&type==="Fire")value*=1.5;
     if(a.fx.charge&&type==="Electric")value*=2;
     if(a.types.includes(type))value*=mod.stab;
@@ -395,7 +402,7 @@ window.RescueCombat=(()=>{
           const odds=a.fx.focus?999:(a.side||regular?0:move.crit*critBoost)+(a.gear===12?40:0)+(b.gear===13?40:0);
           critical=!has(b,"Shell Armor")&&!has(b,"Battle Armor")&&roll(100)<odds;
           const variance=(0xe000+roll(0x4000))/65536;
-          amount=damage(a,b,boost?{...move,powerBoost:true}:move,critical,climate,variance);
+          amount=damage(a,b,boost?{...move,powerBoost:true,regular}:move,critical,climate,variance);
         }
         // TryHitTarget runs the second check after calculating damage.
         const second=roll(100);
@@ -459,7 +466,9 @@ window.RescueCombat=(()=>{
   function restoreRun(r,raw){
     r.maxBelly=clamp((raw?.maxBelly|0)||100,1,200);
     r.belly=Number.isInteger(raw?.belly)?clamp(raw.belly,0,r.maxBelly):100;
-    r.hunger=clamp(raw?.hunger|0,0,19);
+    // Hunger is the fractional part already spent, in tenths of one Belly.
+    r.hunger=Number.isFinite(raw?.hunger)?clamp(raw.hunger,0,19):0;
+    if(raw?.linkedUses)r.linkedUses=clamp(raw.linkedUses|0,0,4);
     r.regen=clamp(raw?.regen|0,0,5);
     r.fx=restore(raw?.fx);
     for(const n of r.pending||[])if(raw?.allyFx?.[n])(r.allyFx??={})[n]=restore(raw.allyFx[n]);
@@ -494,6 +503,7 @@ window.RescueCombat=(()=>{
       const apples={82:50,83:100,85:200};
       if(apples[id]&&r.belly===r.maxBelly)r.maxBelly=Math.min(200,r.maxBelly+(id===85?10:5));
       r.belly=Math.min(r.maxBelly,r.belly+(apples[id]||5));
+      if(r.belly===r.maxBelly)r.hunger=0;
     }
     RescueItems.consume(s,id);
     return true;
@@ -514,6 +524,7 @@ window.RescueCombat=(()=>{
     if(id===72){
       if(obstructed||Math.max(Math.abs(dx),Math.abs(dy))!==1)return false;
       RescueItems.consume(s,id);s.run.belly=Math.min(s.run.maxBelly,s.run.belly+5);
+      if(s.run.belly===s.run.maxBelly)s.run.hunger=0;
       enemy.hp=Math.max(0,enemy.hp-(Rescue.floor?.guards?.length?30:45));
       return true;
     }
@@ -554,7 +565,7 @@ window.RescueCombat=(()=>{
     if(fx.curse)periodic("curseClock",10,-Math.max(1,Math.floor(u.max/4)));
     if(fx.seeded)periodic("seededClock",2,-10);
     // Each of the 419 normal B24E species has regenSpeed 100, returned doubled.
-    if(team&&u.hp&&field.belly&&!["Poisoned","Badly poisoned"].includes(fx.status)){
+    if(team&&u.hp&&(!u.leader||field.belly)&&!["Poisoned","Badly poisoned"].includes(fx.status)){
       const rate=Math.max(30,200-(u.gear===10?100:0)-(fx.wish?220:0)-
         (has(u,"Rain Dish")&&RescueEffects.sky(u,field)==="rain"?150:0));
       const points=(fx.fraction||0)+u.max;
@@ -567,12 +578,17 @@ window.RescueCombat=(()=>{
   }
   function turn(s,enemy,random=RescueRng.stream(s.run)){
     const r=s.run,n=RescueFriends.leader(s),held=gear(s);
-    const slow=held===31||RescueIQ.has(s,n,16);
-    if(held!==23&&++r.hunger>=([10,27,43].includes(held)?5:slow?20:10)){
-      r.hunger=0;r.belly=Math.max(0,r.belly-1);
-    }
+    // B24E 080F54F4 (indices 8..11), 080F60DC. Energy Saver and
+    // Stamina Band stack. Tight Belt still pays for linked attacks.
+    const index=10+Number([10,27,43].includes(held))-Number(held===31)-Number(!!RescueIQ.has(s,n,16));
+    if(held!==23)r.hunger+=[0.5,0.75,1,2][index-8];
+    const linked=r.linkedUses>1?[0,0,1,2,4][r.linkedUses]:0;
+    delete r.linkedUses;
+    r.belly=Math.max(0,r.belly-Math.floor(r.hunger/10)-linked);
+    r.hunger=r.belly?r.hunger%10:0;
     r.regen=(r.regen+1)%6;
     const hero=unit(n,RescueFriends.level(s,n),r.hp,r.fx,held,s);
+    hero.leader=true;
     const drain=enemy?.fx.seeded&&!(enemy.fx.seededClock>1),reverse=r.fx.seeded&&!(r.fx.seededClock>1);
     tick(hero,r,random,true);
     if(enemy?.hp){

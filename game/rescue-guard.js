@@ -48,7 +48,9 @@ window.RescueGuard=(()=>{
   function move(f,list,u,enemy,random,initial=false){
     const at=index(f,u),room=f.rooms[at],roll=n=>random.int?random.int(n):Math.floor(random()*n);
     const tiles=delta.map((_,d)=>adjacent(u,d));
-    const floor=p=>inside(f,p)&&[1,2].includes(f.tiles[index(f,p)]);
+    const terrain=["wall","floor","floor","water","magma","chasm"];
+    const floor=p=>inside(f,p)&&p.x>0&&p.y>0&&p.x<f.width-1&&p.y<f.height-1&&
+      RescueAI.passes(u,terrain[f.tiles[index(f,p)]]);
     const legal=tiles.map((p,d)=>floor(p)&&(!(d&1)||floor(tiles[d-1])&&floor(tiles[(d+1)&7])));
     const free=tiles.map((p,d)=>legal[d]&&!list.some(v=>v.hp&&v.x===p.x&&v.y===p.y)
       &&index(f,p)!==list[0].destination&&index(f,p)!==list[0].contact);

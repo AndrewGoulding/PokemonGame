@@ -18,7 +18,7 @@ window.RescueAI=(()=>{
   const index=(f,u)=>u.y*f.width+u.x;
   const terrain=(f,x,y)=>x<0||y<0||x>=f.width||y>=f.height?null:
     ["wall","floor","floor","water","magma","chasm"][f.tiles[y*f.width+x]];
-  const typeOf=u=>movement.get(F.speciesName(u.name))??0;
+  const typeOf=u=>u.name?movement.get(F.speciesName(u.name))??0:0;
   function passes(u,t){
     if(!t||t==="magma"&&u.skills?.includes(20))return false;
     if(u.fx?.mobile||u.gear===9||u.skills?.includes(13)||u.skills?.includes(12)&&t!=="wall")return true;
@@ -287,7 +287,18 @@ window.RescueAI=(()=>{
       // A walking team traces the leader's route through doorways and bends.
       const trail=mode===0&&u.followTile;
       if(trail&&options.some(p=>p.x===trail.x&&p.y===trail.y))return step(trail);
-      return distance(u,anchor)>1?toward(anchor):wait;
+      // If an attack delayed the follower, retrace the preceding teammate's
+      // recent steps around the corner before trying a direct approach.
+      if(distance(u,anchor)<=1)return wait;
+      if(mode===0){
+        const previous=list[list.indexOf(u)-1];
+        for(const k of previous?.trail||[]){
+          if(index(f,u)===k)break;
+          const next=options.find(p=>index(f,p)===k);
+          if(next)return step(next);
+        }
+      }
+      return toward(anchor);
     }
     return step(wander(f,u,options,random));
   }
@@ -690,6 +701,7 @@ window.RescueAI=(()=>{
       const kind=chain.length>1?"linked":move||release?"move":"attack";
       for(const name of chain){
         if(!hero.hp)break;
+        if(chain.length>1)r.linkedUses=Math.min(4,(r.linkedUses||0)+1);
         const m=moves.get(name||"attack"),group=(m.target>>4)&15;
         let target;
         if([2,3,6].includes(group)||[0x73,0x273].includes(m.target))target=hero;
@@ -751,6 +763,7 @@ window.RescueAI=(()=>{
       if(s.link&&chain.length){chain=[...chain,chain[0]];s.link=0;}
       for(const move of chain.length?chain:[null]){
         if(!hero.hp||!enemy.hp)break;
+        if(chain.length>1)r.linkedUses=Math.min(4,(r.linkedUses||0)+1);
         execute(ctx,hero,enemy,move,kind,random);
       }
     },random);

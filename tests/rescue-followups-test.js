@@ -45,7 +45,10 @@ for(let i=0;i<150;i++){
 assert.equal(layouts.size,4);
 assert.equal(R.generate(12,9,2,{modern:true}).layout,"beetle");
 function setup(key){
-  const s=R.load();R.begin(s,1);s.run.seed=seeds[key];delete s.run.mapparam; // Replay pre-mapparam saves.
+  const s=R.load();
+  // The ambush persistence case spends a stationary turn surrounded by enemies.
+  if(key==="house")s.levels[RescueFriends.leader(s)]=s.levels[s.partner]=40;
+  R.begin(s,1);s.run.seed=seeds[key];delete s.run.mapparam; // Replay pre-mapparam saves.
   const location=R.install(s.run,s);
   return {s,f:R.floor,r:s.run,p:{realms:{rescue:s},location}};
 }
@@ -122,3 +125,33 @@ for(let id=1;id<=20;id++){
   assert(!Object.hasOwn(R.floor.loot,key));
   console.log("Follow-up imports, recruits, layouts, traps, ambush persistence and shop payments passed.");
 })();
+
+// An empty B9F item roll must still give the player a reachable Chestnut.
+{
+  const s=R.load();
+  R.begin(s,42);
+  Object.assign(s.run,{seed:440,depth:9});
+  delete s.run.explored;
+  R.install(s.run,s);
+  const k=Number(Object.keys(R.floor.loot).find(k=>R.floor.loot[k]===104));
+  assert(Number.isInteger(k));
+  assert(E.collect(s,R.floor,k));
+  const copy=reload(s);
+  R.install(copy.run,copy);
+  assert.equal(R.floor.loot[k],undefined);
+}
+{
+  const s=R.load();
+  R.begin(s,1);
+  const f=R.floor;
+  assert(f.explored.has(f.start));
+  const hidden=f.tiles.findIndex((t,i)=>t===1&&!f.explored.has(i));
+  assert(hidden>=0);
+  R.explore(s.run,hidden);
+  const copy=reload(s);
+  R.install(copy.run,copy);
+  assert.deepEqual(R.floor.explored,f.explored);
+  assert(R.floor.explored.has(hidden));
+  R.advance(copy);
+  assert.deepEqual(R.floor.explored,new Set(copy.run.explored));
+}

@@ -11,6 +11,39 @@ assert.equal(crypto.createHash("sha256").update(rom).digest("hex"),
 require("../tests/browser/lib").loadHeadless();
 const word = i => rom.readUInt16LE(i);
 const addr = i => rom.readUInt32LE(i) - 0x08000000;
+// B24E CalcDamage. Read the literal pool and exercise the live stage calculation
+// for both teams, independently of the bundled combat fixtures.
+{
+  const read=i=>rom.readUInt32LE(i);
+  const atk=addr(0x6edb0),def=addr(0x6edb8);
+  const min=read(addr(0x6f0a4)+4)/65536,max=read(addr(0x6f0a0)+4)/65536;
+  const a=RescueCombat.unit("Bulbasaur",40),b=RescueCombat.unit("Pidgey",8);
+  a.atk=77;b.def=13;
+  const move={type:"Normal",power:7};
+  const mul=(x,y)=>Math.floor((x*y+32768)/65536);
+  for(const side of [0,1])for(let i=0;i<21;i++)for(let j=0;j<21;j++){
+    a.side=side;a.fx.atk=i-10;b.fx.def=j-10;
+    const attack=((a.atk+move.power)*read(atk+i*4))>>8;
+    const defense=(b.def*read(def+j*4))>>8;
+    const bonus=side?Math.round(a.atk*65536/3):a.level*read(0x6ef1c);
+    const x=(attack-defense)*8192+bonus;
+    const value=(mul(mul(x,x),read(0x6f09c))+2*x)/65536-defense+10;
+    assert.equal(RescueCombat.beforeVariance(a,b,move,false),Math.max(min,Math.min(max,value)));
+  }
+  const hunger=addr(0x7435c),links=addr(0x74364);
+  for(const [item,index] of [[23,0],[31,9],[0,10],[10,11]]){
+    const s=Rescue.load();
+    Rescue.begin(s,1);
+    if(item){s["item"+item]=1;assert(RescueBag.give(s,RescueFriends.leader(s),item));}
+    for(const n of [2,3,4]){
+      Object.assign(s.run,{hunger:0,belly:100,linkedUses:n});
+      RescueCombat.turn(s);
+      assert.equal(s.run.hunger,Math.floor(mul(6554,read(hunger+8*index+4))*1000/65536)/100);
+      assert.equal(s.run.belly,100-read(links+4*n));
+    }
+  }
+  console.log("882 damage stage combinations, held-item hunger and link costs matched.");
+}
 const records = RescueRecordData;
 function recordString(ref) {
   const start = addr(ref);

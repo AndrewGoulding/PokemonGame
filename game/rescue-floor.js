@@ -170,11 +170,27 @@ window.RescueFloor=(()=>{
     });
     f.doors={1:[]};
   }
+  // B9F table 117 contains only Chestnuts. The single item flag can be
+  // lost during generation (e.g. seed 440). Repair a missing story pickup
+  // deterministically before replaying spent slots, without extra RNG draws.
+  function chestnut(f){
+    const reachable=new Set([f.start]);
+    for(const k of reachable){
+      if(f.loot[k]===104)return;
+      for(const d of [-W,1,W,-1]){
+        if([1,2].includes(f.tiles[k+d]))reachable.add(k+d);
+      }
+    }
+    const spot=[...reachable].find(k=>f.tiles[k]===1&&k!==f.goal&&k!==f.start&&
+      !f.objects[k]&&!f.traps[k]&&f.loot[k]==null&&!f.house?.tiles.includes(k));
+    if(spot!=null)f.loot[spot]=104;
+  }
   function install(f,r){
     if(r.openRoom)open(f);
     for(const k of r.clearedTraps||[])if(f.traps)delete f.traps[k];
     for(const [k,v] of Object.entries(r.placedTraps||{}))if(f.traps)f.traps[k]=Math.abs(v);
     if(!f.loot)return;
+    if(r.zone===42&&r.depth===9)chestnut(f);
     for(const [tile,[id,sticky]] of Object.entries(r.wishDrops||{})){
       f.loot[tile]=id;
       if(id&&sticky)f.sticky.push(+tile);

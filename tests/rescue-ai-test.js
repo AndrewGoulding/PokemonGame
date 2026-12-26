@@ -106,3 +106,14 @@ const roll=()=>0.2;
   assert.equal(s.run.tactics[s.partner],0);
   console.log("AI data, terrain, targeting, tactics menu, swaps, reload, speed and ally knockouts passed.");
 })();
+
+// A delayed teammate must initially walk away from the leader to round a bend.
+{
+  const f=arena(),hero=entity(5,4,0),mate=entity(3,4,0);
+  f.tiles.fill(0);
+  hero.trail=[32,31,30];
+  for(const k of [41,39,...hero.trail])f.tiles[k]=2;
+  assert.deepEqual(A.decide(f,[hero,mate],mate,roll),{kind:"step",to:{x:3,y:3}});
+  f.tiles[30]=0;
+  assert.equal(A.decide(f,[hero,mate],mate,roll).kind,"wait");
+}

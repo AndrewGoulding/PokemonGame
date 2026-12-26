@@ -23,6 +23,9 @@ for(const name of F.species){
 const s=Rescue.load({hero:"Bulbasaur",partner:"Pikachu",wins:{Bulbasaur:2}});
 assert.equal(G.total(s,"Bulbasaur"),4);
 Rescue.begin(s,1);
+s.run.allyHP={Pikachu:G.stats("Pikachu",1).hp-2};
+G.gain(s,"Pikachu",375);
+assert.equal(s.run.allyHP.Pikachu,G.stats("Pikachu",F.level(s,"Pikachu")).hp-2);
 s.run.hp-=3;
 assert.equal(G.gain(s,"Bulbasaur",375),6);
 assert.equal(F.level(s),7);

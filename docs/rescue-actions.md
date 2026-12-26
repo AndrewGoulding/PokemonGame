@@ -24,6 +24,27 @@ Run `python tools/trace-rescue-actions.py /path/to/B24E.gba` with Python Unicorn
 - At seeds 1, 43, 98765 and 123456789, single-target Tackle knockouts with no remaining actors match the neutral, unarmored hit RNG fixtures in `tests/rescue-rom-trace-test.js`. The test compares draw limits and final RNG state. This isolates one action from later AI decisions.
 - The gameplay tests cover corner blocking, ranged targeting, occupied tiles, projectile use, PP, EXP, waiting, recovery of a selected move on reload, and leader changes. The Chromium input test is `tests/browser/rescue-actions.js`.
 
+## Step 9 dungeon turns
+
+Run `node tools/audit-rescue-rom.js /path/to/B24E.gba` to compare the live calculations with the supplied revision. The ROM is only needed for the audit.
+
+- Attack plus move power and defense use the 21 stage entries at `080F504C` and `080F50A0`. The base damage calculation uses 16 fractional bits, a quadratic term and a 1–999 clamp. The team bonus uses level times `0xAAAA`. The enemy bonus uses a third of adjusted attack. A regular attack halves damage. The older JSON examples supply stat inputs only.
+- Belly drain uses the multipliers at `080F54F4`. Stamina Band and Energy Saver each reduce the normal rate to 75% and together reduce it to 50%. Chains of two, three and four moves spend another 1, 2 and 4 Belly respectively, even with Tight Belt.
+- Leaders, teammates and roaming enemies share species terrain permissions. A delayed teammate can retrace up to four previous tiles around corners. The minimap saves explored rooms and corridor squares per floor. Enemy and pickup markers depend on current visibility and detection effects.
+- Uproar Forest B9F repairs missing reachable Chestnuts before replaying collected items. Seed 440 covers the empty roll. This is a gameplay safeguard.
+
+### Chromium playthroughs
+
+Run each command from the project root with the same Playwright and Chromium setup as the other browser tests.
+
+```sh
+node tests/browser/rescue-walkthrough.js 0 1
+node tests/browser/rescue-walkthrough.js 1 1
+node tests/browser/rescue-walkthrough.js 2 1
+```
+
+Each run starts from a separate first-floor save with Charmander and Squirtle at levels 5, 7 and 12 respectively. The second argument is the dungeon seed. The test reads the board to plan a route and sends keyboard input for movement, combat, waits and prompts. It checks the dungeon clear record and saves screenshots under `/tmp/rescue-route-<zone>-<seed>`. Campaign entry, the quiz and scenes after the clear are outside this test. The seeded runs supplement the isolated action, turn and presentation tests.
+
 ## Remaining differences
 
 The comparisons cover the input decoder, schedule, switch flags and selected combat draws. They do not establish an identical multi-turn cartridge replay for every party, status, move and enemy. Scripted boss groups still use the existing goal encounter flow. Full move, item, trap and fixed-room effects are tracked under step 5. The project uses its own menu layout, keyboard shortcuts and camera transitions.
