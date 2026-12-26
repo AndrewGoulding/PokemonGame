@@ -44,6 +44,17 @@ const addr = i => rom.readUInt32LE(i) - 0x08000000;
   }
   console.log("882 damage stage combinations, held-item hunger and link costs matched.");
 }
+// Thumb MOVS r1, #hp followed by LSLS r1, r1, #shift before the
+// first encounter calls to SetupBossFightHP. Validate against live floors.
+for(const [zone,call] of [[6,0x87594],[10,0x87ad2],[12,0x882b0],[16,0x88a40],[18,0x894c0]]){
+  const mov=word(call-8),shift=word(call-6);
+  assert.equal(mov>>>8,0x21);
+  assert.equal(shift&0xf83f,9);
+  const hp=(mov&255)<<((shift>>>6)&31);
+  const f=Rescue.generate(1,Rescue.zones[zone].floors.length,zone);
+  assert.equal(f.bossHP,hp,f.target);
+}
+console.log("Campaign legendary boss HP matched.");
 const records = RescueRecordData;
 function recordString(ref) {
   const start = addr(ref);

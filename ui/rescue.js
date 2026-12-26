@@ -513,7 +513,7 @@ window.RescueScreen=(()=>{
       if(t.hp)fighter(g,t.fx.form||t.name,x+t.x*16,y+t.y*16,
         {k:t.y*56+t.x,facing:direction(h.x-t.x,h.y-t.y),fx:t.fx});
     }else if(f.target&&!f.guardSpawns&&run.wish==null)actor(g,f.target,a,b);
-    else {
+    else if(!f.soloBoss){
       g.fillStyle="#362941";g.fillRect(a,b,16,16);
       g.fillStyle="#fff2c2";
       for(let i=0;i<4;i++)g.fillRect(a+2,b+2+i*3,12-i*2,2);
@@ -551,7 +551,7 @@ window.RescueScreen=(()=>{
     g.translate(0,8);
     f.tiles.forEach((t,k)=>{
       if(!known(k)||t!==1&&t!==2)return;
-      g.fillStyle=k===f.goal?"#ffde47":"#93bfbd";
+      g.fillStyle=!f.soloBoss&&k===f.goal?"#ffde47":"#93bfbd";
       g.fillRect(181+k%56,4+Math.floor(k/56),1,1);
     });
     for(const [k,kind] of Object.entries(f.objects)){
@@ -571,8 +571,8 @@ window.RescueScreen=(()=>{
       g.fillStyle="#542032";g.fillRect(2,26,98,14);g.fillStyle="#ffe287";g.fillText(warning,6,29);
     }
     g.fillStyle="#ffdc4a";
-    if(vision&4)g.strokeRect(178+f.goal%56,1+Math.floor(f.goal/56),7,7);
-    if(known(f.goal))g.fillRect(180+f.goal%56,3+Math.floor(f.goal/56),3,3);
+    if(!f.soloBoss&&vision&4)g.strokeRect(178+f.goal%56,1+Math.floor(f.goal/56),7,7);
+    if(!f.soloBoss&&known(f.goal))g.fillRect(180+f.goal%56,3+Math.floor(f.goal/56),3,3);
     if(f.client!=null){g.fillStyle="#76ff88";g.fillRect(180+f.client%56,3+Math.floor(f.client/56),3,3);}
     g.fillStyle="#ffcd54";
     for(const {k} of r.board?.allies||Rescue.arrival||[])g.fillRect(181+k%56,4+Math.floor(k/56),2,2);
@@ -580,7 +580,8 @@ window.RescueScreen=(()=>{
     g.restore();
   }
 
-  async function event(p,name,{staged=false,say:readText,confirm,warp,choose,saveGame,music},level=1,offset){
+  async function event(p,name,actions,level=1,offset){
+    const {staged=false,say:readText,confirm,warp,choose,saveGame,music}=actions;
     const s=p.realms.rescue,r=s.run;
     if(p.name)Object.defineProperty(s,"playerName",{value:p.name,configurable:true});
     const say=pages=>staged&&Array.isArray(pages)&&pages.some(page=>page?.panorama||page?.beat||page?.card!=null||page?.question)
@@ -834,16 +835,6 @@ window.RescueScreen=(()=>{
       if(report.timeout)return timeout();
       if(!r.hp)return failure();
       if(action!=="item"||report.notes.length)feedback={run:r,until:performance.now()+1800,text:report.notes.join(" • ")||(action==="wait"?"Waited":"Swing")};
-      for(const foe of report.defeated||[]){
-        J.seen(s,foe.name);
-        if(F.offer(s,foe.name,foe)&&await confirm(foe.name+" wants to join. Accept?")){
-          const key=F.accept(s,foe.name,foe.level,M.enemy(Rescue.floor,foe.name,foe.level));
-          if(key){
-            if(r.levels[key]===foe.level)(r.movePP??={})[key]=foe.pp;
-            await say(key+" joined the team!");
-          }
-        }
-      }
       return reportActions(report);
     }
     async function usedItem(message){
@@ -851,11 +842,30 @@ window.RescueScreen=(()=>{
       if(r)return floorAction("item");
     }
     async function reportActions(report){
+      // The last hit can come from a partner while the leader is walking.
+      for(const foe of report.defeated||[]){
+        J.seen(s,foe.name);
+        if(r.hp&&F.offer(s,foe.name,foe)&&await confirm(foe.name+" wants to join. Accept?")){
+          const key=F.accept(s,foe.name,foe.level,M.enemy(Rescue.floor,foe.name,foe.level));
+          if(key){
+            if(r.levels[key]===foe.level)(r.movePP??={})[key]=foe.pp;
+            await say(key+" joined the team!");
+          }
+        }
+      }
+
       if(report.wind)await say("The wind is getting stronger! "+report.wind+" actions left.");
       if(report.result==="lost"||report.result==="fallen")await say(report.target+" fainted!");
       if(report.result==="revived")await say(report.target+" was revived!");
       if(report.xp)await say("Team gained "+report.xp+" EXP!");
       await lessons(report.prompts);
+      const f=Rescue.floor;
+      if(r.hp&&s.run===r&&f.soloBoss&&r.taken.includes(f.guardSpawns[0])){
+        B.credit(s,10);
+        await say("Defeated "+f.guards[0][0]+"! +10 Poké.");
+        await event(p,"goal",actions);
+        return true;
+      }
     }
     async function lessons(prompts){
       for(const [n,m] of prompts){
@@ -1253,7 +1263,7 @@ window.RescueScreen=(()=>{
       await lessons(prompts);
       return true;
     }
-    if(offset?.report){await animate(offset.report,p,staged);await reportActions(offset.report);}
+    if(offset?.report){await animate(offset.report,p,staged);if(await reportActions(offset.report))return;}
     if(offset?.theft)await say("Kecleon: THIEF! Guard the stairs!");
     if(name.startsWith("resident:")){
       const friend=name.slice(9),a=F.maps[p.location.map];

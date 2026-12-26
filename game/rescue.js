@@ -699,7 +699,9 @@ window.Rescue = (() => {
     const k=p.location?p.location.y*width+p.location.x:-1,s=p.realms.rescue,r=s.run;
     const kind=floor.objects[k],enemy=kind&&kind!=="Berry"&&kind!=="Money";
     let report;
-    if(origin&&(held||!enemy&&k!==floor.goal)){
+    // Solo boss rooms clear on defeat. The layout's fallback goal is walkable.
+    const atGoal=k===floor.goal&&!(origin&&floor.soloBoss);
+    if(origin&&(held||!enemy&&!atGoal)){
       report=RescueAI.walk(s,floor,held?origin:p.location,origin);
       if(report.to&&r.hp)return {type:"rescue",kind:"held",offset:{...report.to,report}};
       if(report.timeout)return {type:"rescue",kind:"timeout"};
@@ -718,7 +720,7 @@ window.Rescue = (() => {
     if(floor.treasure?.locked&&k-56===floor.treasure.door&&!enemy)return {type:"rescue",kind:"keyDoor",offset:{report}};
     if(k===floor.treasure?.k&&!floor.treasure.locked&&!enemy)return {type:"rescue",kind:"treasure",offset:{report}};
     if(k===floor.client&&!enemy)return {type:"rescue",kind:"mission",offset:{...offset,report}};
-    if(k===floor.goal){
+    if(atGoal){
       if(floor.guardSpawns?.some(id=>!r.taken.includes(id)))return {type:"rescue",kind:"bossParty"};
       if(p.realms.rescue.run.zone===21&&Object.values(floor.objects).some(n=>n.startsWith("Deoxys ")))
         return {type:"rescue",kind:"illusion"};
@@ -732,7 +734,7 @@ window.Rescue = (() => {
         const to=RescueItems.destination(p);
         if(to)return {type:"rescue",kind:"scarf",offset:{to,report}};
       }
-      if(report?.animations?.length||report?.xp||report?.result||report?.wind)return {type:"rescue",kind:"ai",offset:report};
+      if(report&&(report.animations?.length||report.xp||report.result||report.wind||floor.soloBoss&&r.taken.includes(floor.guardSpawns[0])))return {type:"rescue",kind:"ai",offset:report};
       return;
     }
     if(offset&&report)offset.report=report;

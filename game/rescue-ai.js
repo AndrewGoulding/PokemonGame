@@ -85,7 +85,7 @@ window.RescueAI=(()=>{
       if(u.side&&(f.loot?.[k]!=null||f.shop?.goods[k]))return false;
       if(u.skills?.includes(15)&&f.house&&f.rooms[k]===f.house.room&&!list[0].ambush)return false;
       if(u.skills?.includes(14)&&f.traps?.[k]!==18&&(list[0].revealed?.includes(k)||list[0].gear===26&&f.traps?.[k]))return false;
-      if(u.side===1&&(index(f,p)===f.goal||["Berry","Money"].includes(f.objects?.[index(f,p)])))return false;
+      if(u.side===1&&(!f.soloBoss&&k===f.goal||["Berry","Money"].includes(f.objects?.[index(f,p)])))return false;
       return p.x===u.x||p.y===u.y||passes(u,terrain(f,u.x,p.y))&&passes(u,terrain(f,p.x,u.y));
     });
   }
@@ -340,6 +340,11 @@ window.RescueAI=(()=>{
       for(const a of allies)if(Array.isArray(a.trail))a.trail=a.trail.filter(k=>valid({k})).slice(0,4);
     }
   }
+  function floorEnemy(f,id,name,level,fx){
+    const u=C.unit(name,level,undefined,fx);
+    if(f.bossHP&&id===f.guardSpawns[0])u.hp=u.max=f.bossHP;
+    return u;
+  }
   function install(r,f){
     if(!r.board)return;
     const extra=r.board.foes.filter(v=>v.id<0);
@@ -351,12 +356,12 @@ window.RescueAI=(()=>{
     for(const [id,name,lv] of origins){
       const saved=r.board.foes.find(v=>v.id===id)??f.initial?.[id];
       const k=saved?.k??id;
-      if(used.has(k)||k===f.goal||(f.objects[k]&&!f.levels[k])||!passes({name},terrain(f,k%f.width,Math.floor(k/f.width)))){
+      if(used.has(k)||!f.soloBoss&&k===f.goal||(f.objects[k]&&!f.levels[k])||!passes({name},terrain(f,k%f.width,Math.floor(k/f.width)))){
         delete r.board;
         return;
       }
       used.add(k);
-      const foe=C.unit(name,lv),pp=M.enemyPP(f,name,lv,saved?.pp);
+      const foe=floorEnemy(f,id,name,lv),pp=M.enemyPP(f,name,lv,saved?.pp);
       const hp=Number.isInteger(saved?.hp)?Math.max(1,Math.min(foe.max,saved.hp)):foe.max;
       const state={id,k,hp,pp,fx:C.restore(saved?.fx)};
       for(const key of ["previous","door","facing"])if(Number.isInteger(saved?.[key]))state[key]=saved[key];
@@ -420,7 +425,7 @@ window.RescueAI=(()=>{
       const state=saved?.foes.find(v=>v.id===id)??f.initial?.[id],k=state?.k??id;
       const name=f.objects[k],lv=f.levels[k];
       if(!lv||!name||!RescueGrowth[name])continue;
-      const foe=C.unit(name,lv,undefined,C.restore(state?.fx));
+      const foe=floorEnemy(f,id,name,lv,C.restore(state?.fx));
       if(state?.hp>0)foe.hp=Math.min(foe.max,state.hp);
       const pp=M.enemyPP(f,name,lv,state?.pp);
       Object.assign(foe,pos(f,k),{id,side:1,pp,skills:[],moveRandomly:state?.moveRandomly,previous:state?.previous,door:state?.door});

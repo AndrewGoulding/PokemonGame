@@ -12,9 +12,9 @@ function plan(){
   const possible=(i,dx,dy)=>open(i+dx+56*dy)&&(!dx||!dy||open(i+dx)&&open(i+56*dy));
   const enemy=dirs.findIndex(([x,y])=>possible(k,x,y)&&f.levels[k+x+56*y]);
   if(enemy>=0)return {...base,attack:true,d:enemy};
-  if(k===f.goal)return {...base,d:dirs.findIndex(([x,y])=>possible(k,x,y))};
+  if(!f.soloBoss&&k===f.goal)return {...base,d:dirs.findIndex(([x,y])=>possible(k,x,y))};
   const goals=r.board?.foes.filter(v=>f.guardSpawns?.includes(v.id)).map(v=>v.k)||[];
-  if(!goals.length)goals.push(f.goal);
+  if(!goals.length)goals.push(f.soloBoss?f.guardSpawns[0]:f.goal);
   const seen=new Set([k]),queue=[[k,null]];
   for(const [i,first] of queue)for(let d=0;d<8;d++){
     const [x,y]=dirs[d],j=i+x+56*y;
@@ -59,11 +59,7 @@ async function run(zone){
       if(a.busy){
         assert(++busy<150,JSON.stringify(a));
         if(busy===40)await s.shot("busy");
-        if(zone===2&&a.depth===9&&a.menu==="multichoice"){
-          await s.shot("boss-"+a.hp);
-          await s.press("ArrowDown",100);
-          if(a.pp)await s.press("ArrowDown",100);
-        }
+        if(zone===2&&a.depth===9)assert.notEqual(a.menu,"multichoice","Unexpected summit battle menu");
         await s.press("z",65);
         continue;
       }
@@ -79,8 +75,9 @@ async function run(zone){
       }else if(a.attack){
         await chord(["c",...keys]);
         // Save two Embers for Skarmory on the summit.
-        await s.press(a.pp>(zone===2?2:0)?"v":"z",65);
+        await s.press(a.pp>(zone===2&&a.depth<9?2:0)?"v":"z",65);
         if(++attacks===1)await s.shot("combat");
+        if(zone===2&&a.depth===9)await s.shot("boss-"+a.hp);
       }else{
         await chord([...(keys.length===2?["r"]:[]),...keys]);
         steps++;

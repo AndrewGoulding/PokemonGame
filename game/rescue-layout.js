@@ -2,6 +2,8 @@
 // its tables are mapped. Calls to unrelated engine services stop at the boundary.
 window.RescueLayout=(()=>{
   "use strict";
+  // SetupBossFightHP (B24E 08086A70). Skarmory keeps its level-based HP.
+  const campaignHP={Skarmory:0,Zapdos:300,Moltres:400,Articuno:450,Groudon:500,Rayquaza:600};
   const base=0x8000000,D=0x2001000,tiles=D+0x3a18,props=D+0x1c574;
   const ram=new Uint8Array(0x40000),half=new Uint16Array(ram.buffer),word=new Int32Array(ram.buffer);
   const code=new Uint8Array(0x4a0600),ops=new Uint16Array(code.buffer),constants=new Int32Array(code.buffer);
@@ -20,7 +22,7 @@ window.RescueLayout=(()=>{
   function generate(r,id,zone=0,depth=1){
     if(!layouts||id<0||id>=1764)return;
     const fixed=layouts[id*28+18],boss=fixed>0&&fixed<50;
-    const entities=[],fixedItems=[];
+    const entities=[],entitySpecies=[],fixedItems=[];
     ram.fill(0);
     put16(D+0x3a14,fixed);
     put(0x203b418,D);
@@ -122,7 +124,7 @@ window.RescueLayout=(()=>{
           case 0x4954c:case 0x49590:R[0]=tile(x,y);break;
           case 0x43d10:R[0]=Number(boss);break;
           case 0xa9ec:R[0]=base+0x49e904;break;
-          case 0x51998:entities.push(y+R[2]*56);break;
+          case 0x51998:entities.push(y+R[2]*56);entitySpecies.push(x);break;
           case 0x5193c:fixedItems.push({id:x,k:y+R[2]*56});R[0]=0;break;
           case 0x49840:case 0x51a24:case 0xaa14:R[0]=0;break;
           case 0x6c330:keeper=x+y*56;break;
@@ -141,7 +143,7 @@ window.RescueLayout=(()=>{
         chamber.push({k:x+i+56*(y+j),action:read8(D+0xe87c+slot),terrain:read16(D+0xe27c+24*slot)&3});
       }
     }
-    return {entities,fixedItems,chamber,start:pos(0xe218),goal:pos(0xe21c),keeper,bytes:ram.slice(tiles&0x3ffff,(tiles&0x3ffff)+1792*24)};
+    return {entities,entitySpecies,fixedItems,chamber,start:pos(0xe218),goal:pos(0xe21c),keeper,bytes:ram.slice(tiles&0x3ffff,(tiles&0x3ffff)+1792*24)};
   }
   // Decode the x/y fields, terrain, room numbers and independent spawn flags.
   function floor(r,params,zone,depth,enemies,info,enemyRng){
@@ -202,15 +204,19 @@ window.RescueLayout=(()=>{
       if(shop&&id&&RescueCombat.items[id]?.price)f.shop.goods[k]=id;
       else f.loot[k]=id;
     });
-    // Group encounters have one entity tile per foe. Keep spawn identity
-    // separate from species, since a party can include several copies.
-    if(info.guards.length>1&&raw.entities.length===info.guards.length){
+    // B24E 08051998 supplies a species ID as well as the tile. Diglett
+    // and Alakazam share the Skarmory and Groudon rooms with the bosses.
+    const solo=zone<=18&&info.guards.length===1&&Object.hasOwn(campaignHP,info.guards[0][0]);
+    const boss=solo?raw.entitySpecies.findIndex(id=>RescueData.species[id]?.[0]===info.guards[0][0]):-1;
+    const group=info.guards.length>1&&raw.entities.length===info.guards.length;
+    if(boss>=0||group){
       const exit=[-56,56,-1,1,-57,-55,55,57].map(d=>goal+d)
         .find(k=>tiles[k]===1&&!raw.entities.includes(k)&&k!==start&&!f.objects[k]);
       if(exit!=null){
         f.goal=exit;
-        f.guardSpawns=raw.entities.slice();
-        raw.entities.forEach((k,i)=>{
+        f.guardSpawns=group?raw.entities.slice():[raw.entities[boss]];
+        if(!group){f.soloBoss=true;f.bossHP=campaignHP[info.guards[0][0]];}
+        f.guardSpawns.forEach((k,i)=>{
           [f.objects[k],f.levels[k]]=info.guards[i];
           f.spawns.push(k);
         });

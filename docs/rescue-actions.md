@@ -45,9 +45,19 @@ node tests/browser/rescue-walkthrough.js 2 1
 
 Each run starts from a separate first-floor save with Charmander and Squirtle at levels 5, 7 and 12 respectively. The second argument is the dungeon seed. The test reads the board to plan a route and sends keyboard input for movement, combat, waits and prompts. It checks the dungeon clear record and saves screenshots under `/tmp/rescue-route-<zone>-<seed>`. Campaign entry, the quiz and scenes after the clear are outside this test. The seeded runs supplement the isolated action, turn and presentation tests.
 
+## Campaign boss rooms
+
+Skarmory, Zapdos, Moltres, Articuno, Groudon and Rayquaza fight on the floor grid. Face the boss and use the normal attack or set move keys. Moving, waiting and using items give the other actors their turns. A knockout advances the story after the turn resolves, including when an ally finishes the fight during a step.
+
+The B24E fixed-room spawn call at `08051998` gives the species ID and tile. Matching the encounter species keeps Diglett and Alakazam out of the enemy list. Skarmory has its normal level 10 HP. The other five have 300, 400, 450, 500 and 600 HP respectively. The ROM audit reads the HP arguments passed to `08086A70`. These overrides apply only to the boss on that floor.
+
+- `node tests/rescue-campaign-bosses-test.js` checks positions, HP, saved damage, PP, status and an ally defeating Skarmory.
+- `node tests/browser/rescue-bosses.js` starts separate boss-room saves with level 40 Squirtle and Pikachu. It uses keyboard input and checks each clear flag. These fixtures test progression, not recommended party levels.
+- `node tests/browser/rescue-walkthrough.js 2 1` plays Mt. Steel from the first floor with a level 12 party and checks that the summit fight stays on the grid.
+
 ## Remaining differences
 
-The comparisons cover the input decoder, schedule, switch flags and selected combat draws. They do not establish an identical multi-turn cartridge replay for every party, status, move and enemy. Scripted boss groups still use the existing goal encounter flow. Full move, item, trap and fixed-room effects are tracked under step 5. The project uses its own menu layout, keyboard shortcuts and camera transitions.
+The comparisons cover the input decoder, schedule, switch flags and selected combat draws. They do not establish an identical multi-turn cartridge replay for every party, status, move and enemy. Group encounters still have a separate exit. Scripted postgame single bosses retain the goal encounter menu. Full move, item, trap and fixed-room effects are tracked under step 5. The project uses its own menu layout, keyboard shortcuts and camera transitions.
 
 ## Dungeon sprites and move playback
 
