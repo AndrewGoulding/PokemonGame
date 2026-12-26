@@ -25,7 +25,8 @@ window.RescueSprites=(()=>{
   function request(id){
     if(!id)return;
     if(!cache.has(id)){
-      const asset={};
+      if(typeof id==="number")RescueVisuals.preload(id);
+      const asset={id};
       cache.set(id,asset);
       asset.ready=new Promise(resolve=>{asset.resolve=resolve;});
       asset.fail=()=>{asset.failed=true;asset.resolve(null);};
@@ -51,18 +52,17 @@ window.RescueSprites=(()=>{
   async function attack(name,dir,move){
     const [base,overrides,...effects]=moves.get(move)||moves.get("attack");
     const action=overrides[species(name)]??base,d=heading(dir);
-    const [asset,source,target,projectile]=await Promise.all([load(name)?.ready,...effects.map(async e=>{
+    const [asset,background,source,target,projectile]=await Promise.all([load(name)?.ready,RescueVisuals.background(move),...effects.map(async e=>{
       if(!e)return;
-      const [file,index,directional]=e,atlas=await request("fx"+file).ready;
-      const track=atlas?.tracks[index+(directional?d:0)]?.[0];
-      if(track?.length)return {atlas,track,...timing(track)};
+      const [file,index,directional]=e;
+      return object(file,index+(directional?d:0));
     })]);
     const track=asset?.tracks[action]?.[d];
     const times=track?timing(track):{length:18,impact:12,launch:0};
     if(projectile)times.impact=Math.max(times.impact,times.launch+9);
-    return {action,source,target,projectile,...times};
+    return {action,background,source,target,projectile,...times};
   }
-  function draw(g,name,x,y,dir,action,tick,loop=true){
+  function draw(g,name,x,y,dir,action,tick,loop=true,fx,low){
     const asset=load(name);
     if(!asset||asset.failed)return false;
     if(!asset.img)return true;
@@ -72,8 +72,10 @@ window.RescueSprites=(()=>{
       d=(d+(action===98?step:-step-1))&7;
       action=0;
     }
-    const track=(asset.tracks[action]||asset.tracks[7])[d];
-    paint(g,asset,track,x,y,tick,loop);
+    if(!asset.tracks[action]?.[d]?.length)action=7;
+    const track=asset.tracks[action][d];
+    const frame=paint(g,asset,track,x,y,tick,loop);
+    if(low||fx)RescueVisuals.status(g,x,y,fx,low,undefined,RescueVisuals.anchor(asset.id,action,d,frame));
     return true;
   }
   function effect(g,fx,x,y,tick,loop=false){
@@ -93,6 +95,16 @@ window.RescueSprites=(()=>{
     g.imageSmoothingEnabled=false;
     g.drawImage(asset.img,sx,sy,w,h,track[i+2],track[i+3],w,h);
     g.restore();
+    return i/5;
   }
-  return {load,register,attack,draw,effect};
+  async function object(file,index){
+    const atlas=await request("fx"+file).ready;
+    const track=atlas?.tracks[index]?.[0];
+    if(track?.length)return {atlas,track,...timing(track)};
+  }
+  async function reactions(){
+    const atlas=await request("fx1").ready;
+    return atlas?.tracks.slice(0,7).map(([track])=>({atlas,track,...timing(track)}))||[];
+  }
+  return {object,reactions,load,register,attack,draw,effect};
 })();

@@ -1,6 +1,6 @@
 # Dungeon controls and action timing
 
-Open **Start → Actions** to choose a move, register it, face a direction, attack, wait or switch to an eligible teammate. The gold arrow shows the current direction. The actor artwork uses the existing four-direction sheets.
+Open **Start → Actions** to choose a move, register it, face a direction, attack, wait or switch to an eligible teammate. The gold arrow shows the current direction. Dungeon actors use the eight-direction AX animations where available.
 
 | Input | Dungeon action |
 | --- | --- |
@@ -39,4 +39,12 @@ The renderer uses AX direction order, variable frame durations, per-pose offsets
 - `node tests/browser/rescue-turn.js` checks follower motion history, damage and EXP ordering.
 - `node tests/browser/rescue.js` and `node tests/browser/rescue-dungeons.js` exercise Tiny Woods and Thunderwave Cave with scripted positioning near encounters and exits.
 
-The current player composites object effects on the attacker, projectile path and target. Full-screen background effects, individual projectile paths, faint fades, status overlays, scene choreography and the HUD still differ from the cartridge. Floor coverage checks validate data and do not substitute for playing every floor.
+Run `node tools/build-rescue-presentation.js /path/to/B24E.gba` to rebuild the display tables, HUD tiles, status graphics, pose anchors and eight EFB backgrounds. The same ROM revision is required. The browser loads the anchors in groups of 32 species and decodes each background on first use.
+
+- The move table references five backgrounds across 17 moves. Slot zero runs before the attack and slot one starts at launch. The weather table at 0x080F67EC selects backgrounds for sand, rain, hail and snow plus a sun object effect.
+- The two AX position sets for status icons follow each pose. The overhead symbols rotate every 61 frames and the ice overlay plays separately. The atlas includes all 29 status entries. Only conditions produced by the simulation appear during normal play.
+- The HUD uses the dungeon floor, level and HP tiles with a 96-pixel maximum gauge. The quiz choice selects the palette on new saves. Older saves use the default palette. Belly appears when low or during weather.
+- Story actors use the ground pose table at 0x08117F64 and the seven reaction tracks in FX1. The director still depends on the cues extracted for each scene.
+- `node tests/browser/rescue-presentation.js` checks move and weather backgrounds, icon visibility, reaction tracks, HP scaling, reduced motion and staged Psychic playback in Tiny Woods.
+
+The browser extends the 160-line effects into the 192-line viewport. Canvas blending, the minimap, message boxes, projectile paths, faint fades and some scene timing still differ from the cartridge. The automated checks do not compare every scene frame or play every floor.

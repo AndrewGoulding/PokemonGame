@@ -470,6 +470,7 @@ window.Rescue = (() => {
     const count=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,999999):0;
     const s={tms:validTMs(raw?.tms),squareVersion:raw?.squareVersion===1?1:0};
     if(RescueQuiz.names.includes(raw?.hero))s.hero=raw.hero;
+    if(raw?.girl===true)s.girl=true;
     const partners=RescueQuiz.partners(RescueQuiz.hero(s));
     s.partner=partners.includes(raw?.partner)?raw.partner:partners[0];
     for(const key of ["money","bank",...supplies,"marketDay","rescues","training","link"])s[key]=count(raw?.[key]);

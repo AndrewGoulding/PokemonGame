@@ -1,0 +1,85 @@
+"use strict";
+const assert=require("node:assert/strict"),T=require("./lib");
+(async()=>{
+  const s=await T.start(p=>{
+    p.realms.area="hub";
+    const team=p.realms.rescue;
+    Object.assign(team,{hero:"Pikachu",partner:"Squirtle"});
+    p.location=Rescue.begin(team,0);
+  },null,{out:"/tmp/rescue-presentation"});
+  try{
+    await s.boot();
+    await s.page.waitForFunction(()=>RescueVisuals.anchor(25,7,0,0)?.length===4);
+    const counts=await s.eval(async()=>{
+      const c=document.createElement("canvas");
+      c.width=240;c.height=192;
+      const g=c.getContext("2d",{willReadFrequently:true}),v=RescueVisuals;
+      const visible=()=>g.getImageData(0,0,240,192).data.some((a,i)=>i%4===3&&a);
+      const clear=()=>g.clearRect(0,0,240,192);
+      const seen=new Set();
+      for(const [id,[file,slot]] of Object.entries(RescuePresentation.moves)){
+        const name=RescueLearnsets.moves[id][0];
+        const {background:bg,launch}=await RescueSprites.attack("Pikachu",0,name);
+        if(!bg||bg.slot!==slot||bg.frames!==RescuePresentation.backgrounds[file])throw Error(name);
+        const start=slot?launch:-bg.length;
+        clear();
+        for(const tick of [start-1,start+bg.length])v.screen(g,{background:bg,tick,launch});
+        if(visible())throw Error("Background outside move "+name);
+        if(seen.has(file))continue;
+        seen.add(file);
+        for(let tick=start;tick<start+bg.length;tick++)v.screen(g,{background:bg,tick,launch});
+        if(!visible())throw Error("Blank background "+name);
+      }
+      for(const name of ["rain","snow","sun","hail","sand"]){
+        const fx=await v.weatherEffect(name);
+        clear();
+        for(let tick=0;tick<fx.length;tick++){
+          if(fx.frames)v.screen(g,{background:fx,tick,launch:0});
+          else RescueSprites.effect(g,fx,112,80,tick);
+        }
+        if(!visible())throw Error("Blank weather "+name);
+        if(fx.frames)seen.add(RescuePresentation.backgrounds.indexOf(fx.frames));
+      }
+      const states=["sleepless","Burned","Poisoned","Badly poisoned","Confused","cower","taunt","encore",
+        "reflect","safeguard","screen","protect","endure","low","curse","snatch","sure","whiff",
+        "setDamage","focus","blind","crossEyed","eyedrops","silence","grudge","identified","Sleep","atk","Frozen"];
+      for(const [i,key] of states.entries()){
+        clear();
+        const fx={status:key,[key]:key==="atk"?-1:1};
+        for(let t=0;t<RescuePresentation.statuses[i+1][2]*4;t+=4)v.status(g,80,80,fx,key==="low",t);
+        if(!visible())throw Error("Blank icon "+key);
+      }
+      const team=Game.player.realms.rescue;
+      clear();v.line(g,team,50,200,0);
+      const rgb=x=>[...g.getImageData(x,3,1,1).data].slice(0,3).join();
+      if(rgb(167)===rgb(168)||rgb(144)!==rgb(167))throw Error("HP bar fill");
+      const reactions=await RescueSprites.reactions();
+      for(const fx of reactions){
+        clear();
+        for(let tick=0;tick<fx.length;tick++)RescueSprites.effect(g,fx,100,80,tick);
+        if(!visible())throw Error("Blank reaction");
+      }
+      team.run.fx.status="Confused";
+      team.run.allyFx={Squirtle:{status:"Sleep"}};
+      return [seen.size,states.length,reactions.length];
+    });
+    assert.deepEqual(counts,[8,29,7]);
+    await s.wait(2200);
+    await s.shot("status");
+    await s.eval(()=>{
+      const p=Game.player,{x,y}=p.location;
+      delete p.realms.rescue.run.fx.status;
+      const from={name:"Pikachu",x,y,leader:true};
+      const to={name:"Squirtle",x,y:y+1};
+      window.playback=RescueScreen.event(p,"ai",{staged:true,say:async()=>{}},1,
+        {animations:[{from,to,move:"Psychic",label:"−3",hp:17,max:20}],prompts:[]});
+    });
+    await s.wait(400);
+    await s.shot("psychic");
+    await s.eval(()=>window.playback);
+    await s.page.emulateMedia({reducedMotion:"reduce"});
+    assert(await s.eval(async()=>!(await RescueVisuals.background("Psychic"))));
+    assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
+    console.log("Move backgrounds, status icons, reactions and Tiny Woods HUD passed",counts);
+  }finally{await s.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,0 +1,109 @@
+// node tools/build-rescue-presentation.js path/to/B24E.gba
+// Layouts correspond to pret/pmd-red's graphics_memory, dungeon_tilemap,
+// dungeon_pokemon_sprites, effect_main and ground_lives.
+"use strict";
+const fs=require("node:fs"),assert=require("node:assert/strict"),{writePng}=require("./lib/png");
+const rom=fs.readFileSync(process.argv[2]);
+assert.equal(require("node:crypto").createHash("sha1").update(rom).digest("hex"),"9f4cfc5b5f4859d17169a485462e977c7aac2b89");
+const u=p=>rom.readUInt32LE(p),h=p=>rom.readUInt16LE(p),s=p=>rom.readInt16LE(p),ptr=p=>u(p)-0x8000000;
+const dir="assets/world/rescue/presentation/";
+fs.mkdirSync(dir,{recursive:true});
+const data={poses:Array.from({length:53},(_,i)=>h(0x117f64+i*2)),backgrounds:[],moves:{},statuses:[null]};
+const rgb=p=>[...rom.subarray(p,p+3)];
+function tile(buf,width,x,y,start,pal,flags=0){
+  for(let j=0;j<8;j++)for(let i=0;i<8;i++){
+    const n=(flags&1024?7-i:i)+(flags&2048?7-j:j)*8;
+    const c=rom[start+(n>>1)]>>((n&1)*4)&15;
+    if(c)buf.set([...rgb(pal+c*4),255],4*((y+j)*width+x+i));
+  }
+}
+// Dungeon font begins at VRAM tile 0x278. Palette rows 2 and 3 flash
+// during low HP and hunger. Rows 4 and 6 are alternate HUD colors.
+const font=ptr(0x30051c)+4,pal=ptr(0x30052c),hud=Buffer.alloc(84*8*8*8*4);
+for(let row=0;row<8;row++)for(let i=0;i<84;i++)
+  tile(hud,672,i*8,row*8,font+i*32,pal+64*row);
+writePng(dir+"hud.png",672,64,hud);
+data.colors=[2,4,5,7].map(i=>"#"+rom.toString("hex",pal+i*4,pal+i*4+3));
+// Each status entry selects a graphic and a monster palette, including
+// different palettes for regular and toxic poison and the shield variants.
+const icons=Buffer.alloc(512*32*29*4);
+for(let id=1;id<=29;id++){
+  const p=0xd3474+id*8,t=0xce79c+u(p)*24,w=u(t)*8,height=u(t+4)*8,count=u(t+16);
+  const colors=ptr(0x510018+496*8+4)+u(p+4)*64;
+  const base=0xce934+u(t+20);
+  data.statuses.push([w,height,count]);
+  for(let frame=0;frame<count;frame++)for(let j=0;j<height;j+=8)for(let i=0;i<w;i+=8){
+    tile(icons,512,frame*w+i,(id-1)*32+j,base+(frame*w*height+j*w+i*8)/2,colors);
+  }
+}
+writePng(dir+"status.png",512,32*29,icons);
+// AX positions 0 and 3 anchor overhead symbols and ice respectively.
+// Keep one offset stream per distinct animation, in the AX track order.
+let groupData={};
+for(let id=1;id<=423;id++){
+  const main=ptr(ptr(0x510018+(id-1)*8+4)+4),positions=ptr(main+16);
+  const seen=new Map(),tracks=[],bytes=[];
+  for(let action=0;action<u(main+8);action++){
+    const group=ptr(ptr(main+4)+action*4);
+    for(let d=0;d<8;d++){
+      const start=ptr(group+4*d);
+      if(!seen.has(start)){
+        seen.set(start,bytes.length);
+        for(let q=start;rom[q];q+=12){
+          const pose=positions+16*h(q+2);
+          for(const offset of [0,12]){
+            const x=s(pose+offset),y=s(pose+offset+2);
+            if(x===99&&y===99)bytes.push(0,-10);
+            else bytes.push(x+s(q+4),y+s(q+6));
+          }
+        }
+      }
+      tracks.push(seen.get(start));
+    }
+  }
+  groupData[id]=[tracks,Buffer.from(bytes).toString("base64")];
+  if(id%32===0||id===423){
+    const group=(id-1)>>5;
+    fs.writeFileSync(dir+"anchors"+group+".js","RescueVisuals.register("+JSON.stringify(groupData)+");\n");
+    groupData={};
+  }
+}
+// EFB frames are sparse 33x27 tilemaps. Only the first 30x20 tiles
+// reach the GBA display. Zero palette entries encode runs of blanks.
+for(let file=0;file<8;file++){
+  const p=ptr(ptr(0x174001c+file*8)+4),n=u(p),maps=ptr(p+4),tiles=ptr(p+12),colors=ptr(p+16);
+  const pixels=Buffer.alloc(960*160*Math.ceil(n/4)*4),frames=[];
+  let brightness=3100,delta=0;
+  for(let f=0;f<n;f++){
+    const header=ptr(maps+f*4),width=h(header+4),duration=h(header+8),fade=s(header+12);
+    if(h(header+10)){brightness=delta=0;}
+    if(fade===99){brightness=3100;delta=0;}
+    else if(fade){delta=Math.trunc(3100/fade);brightness=fade>0?delta:3100;}
+    frames.push([duration,Math.floor(brightness/100)]);
+    brightness=Math.max(0,Math.min(3100,brightness+delta));
+    for(let k=0,q=header+20;k<width*Math.min(20,h(header+6));q+=2){
+      const word=h(q);
+      if(!(word&0xf000)){k+=Math.max(1,word&1023);continue;}
+      // VRAM starts at tile 120. Tile zero is blank and animCount is inclusive.
+      const index=(word&1023)-120,x=k%width,y=Math.floor(k/width);
+      assert(index>=0&&index<=u(p+8));
+      if(x<30)tile(pixels,960,f%4*240+x*8,(f>>2)*160+y*8,tiles+index*32,colors+(word>>12)*64,word);
+      k++;
+    }
+  }
+  data.backgrounds.push(frames);
+  writePng(dir+"bg"+file+".png",960,160*Math.ceil(n/4),pixels);
+}
+// The weather change table references both EFB backgrounds and EFO objects.
+data.weather={};
+for(const [i,sky] of ["clear","sun","sand","cloudy","rain","hail","fog","snow"].entries()){
+  const id=rom.readInt32LE(0xf67ec+i*4);
+  if(id<0)continue;
+  const p=0xb9cc4+id*36;
+  data.weather[sky]=[u(p),u(p+4),u(p+12)];
+}
+for(let i=0;i<413;i++)for(let slot=0;slot<4;slot++){
+  const effect=h(0xbdbc4+i*36+slot*2),p=0xb9cc4+effect*36;
+  if(u(p)===4)data.moves[i]=[u(p+4),slot];
+}
+fs.writeFileSync(dir+"tables.js","// Generated by tools/build-rescue-presentation.js\nwindow.RescuePresentation="+JSON.stringify(data)+";\n");

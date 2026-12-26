@@ -50,14 +50,15 @@ window.RescueScreen=(()=>{
         const dx=to.x-from.x,dy=to.y-from.y;
         const [pose]=await Promise.all([RescueSprites.attack(from.name,direction(dx,dy),hit.move),
           RescueSprites.load(to.name)?.ready]);
-        const duration=Math.max(30,pose.length,pose.impact+17,
+        const bg=pose.background,lead=bg?.slot===0?bg.length:0;
+        const duration=lead+Math.max(30,bg?.slot===1?pose.launch+bg.length:0,pose.length,pose.impact+17,
           pose.impact+Math.min(42,pose.target?.length||0),pose.launch+Math.min(42,pose.source?.length||0));
-        strike={...hit,...pose,dx,dy,t:0,tick:0,reduced};
+        strike={...hit,...pose,dx,dy,t:0,tick:-lead,reduced};
         await new Promise(done=>{
           const start=performance.now();
           function frame(now){
-            strike.t=Math.max(0,Math.min(1,(now-start)/(reduced?290:duration*1000/60)));
-            strike.tick=strike.t*duration;
+            strike.t=Math.max(0,Math.min(1,(now-start)/(reduced?290:duration*1000/RescueVisuals.hz)));
+            strike.tick=strike.t*duration-lead;
             if(to.leader&&strike.tick>=strike.impact)displayHP=hit.hp;
             if(strike.t<1)requestAnimationFrame(frame);else done();
           }
@@ -66,7 +67,7 @@ window.RescueScreen=(()=>{
       }
     }finally{strike=null;displayHP=undefined;}
   }
-  function fighter(g,name,x,y,state,leader=false,dir="down",moving=false,fx=state?.fx){
+  function fighter(g,name,x,y,state,leader=false,dir="down",moving=false,fx=state?.fx,low=false){
     if(state){
       dir=state.facing??0;
       if(state.movedFrom!=null){
@@ -85,12 +86,13 @@ window.RescueScreen=(()=>{
       const matches=a=>leader?a.leader:!a.leader&&state?.k===a.y*56+a.x;
       if(matches(from)){
         if(dx||dy)dir=direction(dx,dy);
-        if(!reduced){action=strike.action;tick=strike.tick;loop=false;}
+        if(!reduced&&strike.tick>=0){action=strike.action;tick=strike.tick;loop=false;}
       }else if(matches(to)&&!reduced&&strike.label.startsWith("−")&&strike.tick>=strike.impact){
         action=6;tick=strike.tick-strike.impact;loop=false;
       }
     }
-    actor(g,name,x,y,dir,moving,action,tick,loop);
+    if(fx?.status==="Paralyzed"&&!RescueVisuals.reduced?.matches&&(RescueVisuals.clock()&2))x++;
+    actor(g,name,x,y,dir,moving,action,tick,loop,fx,low);
   }
   function impact(g,x,y){
     const {to,dx,dy,t,label,fainted,hp,max,reduced,tick,impact}=strike;
@@ -111,7 +113,7 @@ window.RescueScreen=(()=>{
       }
     }
     if(!landed){
-      if(reduced||strike.projectile||strike.source||Math.max(Math.abs(dx),Math.abs(dy))<=1){g.restore();return;}
+      if(tick<0||strike.background||reduced||strike.projectile||strike.source||Math.max(Math.abs(dx),Math.abs(dy))<=1){g.restore();return;}
       const d=16*(1-tick/impact);
       g.fillStyle="#ff962c";g.beginPath();g.arc(a-d*dx,b-d*dy,3,0,Math.PI*2);g.fill();
       g.fillStyle="#fffcd6";g.fillRect(a-d*dx-1,b-d*dy-1,3,3);
@@ -133,7 +135,8 @@ window.RescueScreen=(()=>{
     g.restore();
   }
   function hero(g,s,x,y,dir,moving){
-    fighter(g,s.run?.fx?.form||RescueFriends.leader(s),x,y,null,true,s.run?RescueActions.aim(s,{facing:dir}):dir,moving,s.run?.fx);
+    fighter(g,s.run?.fx?.form||RescueFriends.leader(s),x,y,null,true,s.run?RescueActions.aim(s,{facing:dir}):dir,moving,s.run?.fx,
+      s.run&&(displayHP??s.run.hp)*4<=Rescue.leaderStats(s)[0]);
     if(s.run&&!moving&&!strike){
       const d=RescueActions.aim(s,{facing:dir});
       g.save();g.translate(x+8,y+8);g.rotate(-d*Math.PI/4);
@@ -193,7 +196,7 @@ window.RescueScreen=(()=>{
       if(partner){
         for(const n of [hero,partner])if(s.team)RescueFriends.standBy(s,n);
         const starting=!s.hero;
-        Object.assign(s,{hero,partner});
+        Object.assign(s,{hero,partner,girl:gender===0});
         if(starting&&s.levels)RescueFriends.initialize(s);
         return true;
       }
@@ -225,8 +228,9 @@ window.RescueScreen=(()=>{
     const variant=hash>>>30;
     return table[(type*256+mask)*3+(variant===3?0:variant)];
   }
-  function actor(g,name,x,y,dir="down",moving=false,action=moving?0:7,tick=performance.now()*.06,loop=true){
-    if(RescueSprites.draw(g,name,x,y,dir,action,tick,loop))return;
+  function actor(g,name,x,y,dir="down",moving=false,action=moving?0:7,tick=performance.now()*.06,loop=true,fx,low){
+    if(RescueSprites.draw(g,name,x,y,dir,action,tick,loop,fx,low))return;
+    if(low||fx)RescueVisuals.status(g,x,y,fx,low);
     // Later-generation visitors without a Red Rescue Team sprite.
     if(typeof dir==="number")dir=RescueActions.facing(dir);
     name=RescueFriends.speciesName(name);
@@ -445,6 +449,8 @@ window.RescueScreen=(()=>{
       actor(g,"Kangaskhan",x+23*16,y+14*16);
       g.restore();return;
     }
+    if(strike)RescueVisuals.screen(g,strike);
+    else if(map!==camp)RescueVisuals.weather(g,f,run.weather);
     if(f.shop){
       for(const k of f.shop.carpet){
         const a=x+k%56*16,b=y+Math.floor(k/56)*16;
@@ -480,7 +486,9 @@ window.RescueScreen=(()=>{
     for(const state of run.board?.allies||Rescue.arrival||[]){
       const {k,name}=state;
       const left=x+k%56*16,top=y+Math.floor(k/56)*16;
-      fighter(g,run.allyFx?.[name]?.form||RescueFriends.speciesName(name),left,top,state,false,"down",false,run.allyFx?.[name]);
+      const hp=run.recruitHP?.[name]??run.allyHP?.[name];
+      fighter(g,run.allyFx?.[name]?.form||RescueFriends.speciesName(name),left,top,state,false,"down",false,run.allyFx?.[name],
+        hp!=null&&hp*4<=RescueProgress.stats(name,RescueFriends.level(p.realms.rescue,name),p.realms.rescue).hp);
       g.fillStyle="#ffdf67";g.fillRect(left+4,top+15,8,1);
     }
     if(f.treasure){
@@ -510,24 +518,24 @@ window.RescueScreen=(()=>{
     const s=p.realms.rescue,r=s.run,f=Rescue.floor;
     if(!r||!f)return;
     g.save();
-    if(r.fx.blind){g.fillStyle="#000";g.fillRect(0,0,240,160);}
-    g.fillStyle="#141c32dc";g.fillRect(2,2,174,17);g.fillRect(179,2,60,36);
+    if(r.fx.blind){g.fillStyle="#000";g.fillRect(0,0,240,g.canvas.height);}
+    RescueVisuals.line(g,s,displayHP??r.hp,Rescue.leaderStats(s)[0]);
+    g.fillStyle="#141c32dc";g.fillRect(179,10,60,36);
     g.fillStyle="#fff2b3";g.font="bold 9px monospace";g.textBaseline="top";g.textAlign="left";
-    const hp=displayHP??r.hp,maxHP=Rescue.leaderStats(s)[0],ratio=Math.min(1,Math.max(0,hp/maxHP));
-    g.fillText(Rescue.label(r)+"  Lv."+RescueFriends.level(s)+"  HP "+hp+"/"+maxHP+"  Belly "+r.belly,6,4,164);
-    g.fillStyle="#433848";g.fillRect(6,14,165,3);
-    g.fillStyle=ratio<.25?"#ff6048":ratio<.5?"#ffd253":"#69e578";
-    g.fillRect(6,14,Math.round(165*ratio),3);
-    if(r.weather){g.fillStyle="#141c32dc";g.fillRect(2,18,68,13);g.fillStyle="#fff2b3";g.fillText(RescueEffects.label(r),6,20);}
+    if(r.weather||r.belly<20){
+      g.fillStyle="#141c32dc";g.fillRect(2,9,150,12);g.fillStyle="#fff2b3";
+      g.fillText("Belly "+r.belly+(r.weather?"  "+RescueEffects.label(r):""),6,10);
+    }
     if(strike||feedback?.run===r&&feedback.until>performance.now()){
       g.fillStyle="#141c32ed";g.fillRect(2,143,236,15);
       g.fillStyle="#fff2b3";g.fillText(strike?strike.from.name+" used "+strike.move+(strike.to.name?" on "+strike.to.name:""):feedback.text,6,146,228);
     }
     const limit=Rescue.rules(r.zone)?.turns;
     if(limit&&limit-(r.windActions??r.turns)<=100){
-      g.fillStyle="#141c32dc";g.fillRect(2,17,100,14);
-      g.fillStyle="#ffcf5c";g.fillText((limit-(r.windActions??r.turns))+" turns left",6,20);
+      g.fillStyle="#141c32dc";g.fillRect(2,21,100,13);
+      g.fillStyle="#ffcf5c";g.fillText((limit-(r.windActions??r.turns))+" turns left",6,22);
     }
+    g.translate(0,8);
     f.tiles.forEach((t,k)=>{
       if(t!==1&&t!==2)return;
       g.fillStyle=k===f.goal?"#ffde47":"#93bfbd";
@@ -547,7 +555,7 @@ window.RescueScreen=(()=>{
     const warning=cue==="kecleon_shop_thief"?"THIEF!":r.basket?.length?"Owe "+RescueFloor.price(f,r)+"P":
       cue==="kecleon_shop_friendly"?"Kecleon Shop":cue==="monster_house"&&r.ambush&&r.board?.foes.some(v=>f.house.tiles.includes(v.k))?"Monster House!":"";
     if(warning){
-      g.fillStyle="#542032";g.fillRect(2,34,98,14);g.fillStyle="#ffe287";g.fillText(warning,6,37);
+      g.fillStyle="#542032";g.fillRect(2,26,98,14);g.fillStyle="#ffe287";g.fillText(warning,6,29);
     }
     g.fillStyle="#ffdc4a";
     if(r.vision&4)g.strokeRect(178+f.goal%56,1+Math.floor(f.goal/56),7,7);

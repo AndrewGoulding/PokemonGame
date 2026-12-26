@@ -26,7 +26,7 @@ window.RescueDirector=(()=>{
     const controllers=(RescueDirection.cameras[set]||[]).map(([x,y,sector,cues])=>({
       x,y,sector,cues,next:{},dir:0,active:!sector
     }));
-    return {set,map,actors,controllers,image:images.get(src),startedAt:performance.now()};
+    return {frame:0,set,map,actors,controllers,image:images.get(src),startedAt:performance.now()};
   }
   // A release starts a handler on the same frame as the owning script.
   // Only an explicit AWAIT_CUE blocks the owner. Drain unfinished movement
@@ -41,6 +41,7 @@ window.RescueDirector=(()=>{
     while(stage.fade?.remaining){advanceEffects(stage);yield;}
   }
   function advanceEffects(stage){
+    stage.frame++;
     const f=stage.fade,q=stage.shake;
     if(f?.remaining){
       const left=Math.floor(--f.remaining*256/f.frames);
@@ -163,7 +164,12 @@ window.RescueDirector=(()=>{
           for(let t=0;t<y;t++)yield;
         }else yield* turn(a,target,y,z);
       }
-      if(op==="pose")a.pose=x;
+      if(op==="pose"){
+        // Ground lives update the action and playback rate independently.
+        if(x&255)a.pose=x&255;
+        if(x&0xf00)a.rate=x&0xf00;
+        a.poseStart=stage.frame;
+      }
       if(op==="place"||op==="offset"||op==="elevate"){
         if(op==="elevate")a.height=x;
         else if(op==="offset"){a.x+=x;a.y+=y;}
@@ -209,9 +215,12 @@ window.RescueDirector=(()=>{
         const from=a.height,n=Math.ceil(Math.abs(x-from)*256/y);
         for(let i=1;i<=n;i++){a.height=from+(x-from)*i/n;yield;}
       }
-      if(op==="reaction")a.mark=({88:"!",89:"?",91:"!!",92:"💧",93:"♪",94:"✸"})[x];
+      if(op==="reaction"){
+        a.mark=stage.reactions?.[x-88];
+        a.markStart=stage.frame;
+      }
       if(op==="endReaction"&&a.mark){
-        for(let t=0;t<24;t++)yield;
+        while(stage.frame-a.markStart<a.mark.length)yield;
         a.mark=null;
       }
       if(op==="call"){
@@ -248,7 +257,9 @@ window.RescueDirector=(()=>{
     if(!set){current=null;return;}
     const stage=setup(s,set);
     // Start the station clock only once the new background is available.
-    if(stage.image.decode)await stage.image.decode();
+    const [reactions]=await Promise.all([globalThis.RescueSprites?.reactions(),stage.image.decode?.(),
+      ...stage.actors.filter(a=>a.name).map(a=>globalThis.RescueSprites?.load(a.name)?.ready)]);
+    stage.reactions=reactions;
     stage.startedAt=performance.now();
     current=stage;
     const sections=table[set];
@@ -328,6 +339,7 @@ window.RescueDirector=(()=>{
       return response;
     }finally{current=null;}
   }
+  const poseRates={0x100:0,0x200:0.5,0x300:1,0x400:2,0x800:0};
   function draw(g,actor){
     if(!current)return false;
     const {actors,image,camera,focus}=current;
@@ -362,13 +374,15 @@ window.RescueDirector=(()=>{
       if(seen.has(key)||left< -24||left>264||top< -24||top>192)continue;
       seen.add(key);
       g.fillStyle="#10142865";g.beginPath();g.ellipse(left,top,8,3,0,0,2*Math.PI);g.fill();
-      const walking=a.moving||a.pose===5;
-      actor(g,a.name,left-8,top-16-Math.round(a.height),a.dir,walking,a.sleep?5:walking?0:7);
-      if(a.mark||a.sleep){
-        g.fillStyle="#fff";g.font="bold 13px monospace";g.strokeStyle="#1b1531";g.lineWidth=3;
-        const icon=a.mark||"z";
-        g.strokeText(icon,left-4,top-31);g.fillText(icon,left-4,top-31);
-      }
+      const feet=top-Math.round(a.height),walking=a.moving||a.pose===5;
+      const code=RescuePresentation.poses[a.pose]??0x807;
+      const action=a.sleep?5:a.pose<=2?(walking?0:7):code&255;
+      const loop=a.sleep||a.pose<=2||!!(code&0x800);
+      const elapsed=current.frame-(a.poseStart??0);
+      const speed=a.sleep?1:code&0x300&&a.pose>2?0:poseRates[a.rate]??1;
+      const tick=a.pose<=2&&speed===1?RescueVisuals.clock():elapsed*speed;
+      actor(g,a.name,left-8,feet-16,a.dir,walking,action,tick,loop,a.sleep&&!a.mark?{status:"Sleep"}:undefined);
+      if(a.mark)RescueSprites.effect(g,a.mark,left-8,feet-16,current.frame-a.markStart);
     }
     const fade=current.fade;
     if(fade?.alpha&&!(reduce&&fade.frames<15)){
