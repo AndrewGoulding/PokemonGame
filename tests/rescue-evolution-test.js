@@ -144,6 +144,14 @@ for(const [zone,depth,item] of [
   assert(!R.floor.treasure);
 }
 (async()=>{
+  const locked=create();
+  I.receive(locked,123);
+  R.begin(locked,36);locked.run.depth=15;R.install(locked.run,locked);
+  RescueBag.sticky(locked,RescueBag.slots(locked).find(row=>row[0]===123));
+  await RescueScreen.event({realms:{rescue:locked}},"keyDoor",{
+    say:async text=>assert.match(text,/sticky/),confirm:async()=>assert.fail("Unusable Key")
+  });
+  assert(R.floor.treasure.locked&&locked.item123===1);
   const s=R.load({hero:"Bulbasaur",partner:"Charmander",levels:{Bulbasaur:16},cleared:[1,3]});
   const p={location:{map:R.pond,x:12,y:12},realms:{rescue:s}};
   const act=async(name,...choices)=>RescueScreen.event(p,name,{say:async()=>{},confirm:async q=>!q.startsWith("Offer"),choose:async()=>choices.shift()});

@@ -43,8 +43,8 @@ function controls(s,state,save){
     assert.equal(await s.eval(()=>Game.player.realms.rescue.run.setMoves?.Charmander),move);
     actionsSelected=true;
   }
-  async function dungeon(zone,label,last=0){
-    let prev="",repeat=0;
+  async function dungeon(zone,label,last=0,stopAt=null){
+    let prev="",repeat=0,invitations=0;
     const captured=new Set();
     const kb=s.page.keyboard;
     const total=await s.eval(id=>Rescue.floorCount(id),zone);
@@ -57,11 +57,22 @@ function controls(s,state,save){
         assert(a.cleared.includes(zone),"Expedition ended on floor "+last);
         assert.equal(last,total);
         assert.equal(a.map,"RescueBase");
+        if(zone===28)assert.equal(invitations,process.env.SOLAR_ACCEPT?1:3,"Expected the invitation, second offer and final decision");
         await save(label);
         return;
       }
       if(a.busy){
         const p=await state();
+        if(zone===28&&p.menu==="yesno"&&!p.cleared.includes(28)){
+          const text=await s.eval(()=>document.getElementById("textbox").textContent);
+          if(/wants to join/.test(text))await s.press("ArrowDown");
+        }
+        if(zone===28&&p.cleared.includes(28)&&p.menu==="multichoice"){
+          // Refuse twice to hear Alakazam's warning, then accept both siblings.
+          await s.wait(300);
+          if(++invitations<3&&!process.env.SOLAR_ACCEPT)await s.press("ArrowDown");
+          await s.shot("invitation-"+invitations);
+        }
         if(p.zone===16&&p.depth>=2&&!captured.has(p.depth)){
           await s.wait(3000); // Let the floor banner clear the rescuers.
           await s.shot("encounter-"+p.depth);
@@ -97,6 +108,11 @@ function controls(s,state,save){
       if(a.depth!==last){
         assert.equal(a.depth,++last);
         console.log(label,last,a.target,a.bosses,a.belly,a.hp,a.pp);
+        if([28,29,36].includes(zone)){
+          if(last%5===0||[11,16,19,24].includes(last))await save(label+last);
+          if(zone===29&&last===25){assert.equal(a.target,"Latios");assert.equal(a.bosses,1);}
+          if(zone===28&&last===25)assert.equal(a.target,"Latias");
+        }
         if(zone===42&&last===10)assert.equal(a.bosses,label==="forest"?3:undefined);
         if(zone===27){
           const name={15:"Regirock",25:"Regice",35:"Registeel"}[last];
@@ -119,6 +135,7 @@ function controls(s,state,save){
           if(last>=23||last%5===0)await save("floor"+last);
         }
         await s.shot(label+"-"+last);
+        if(last===stopAt)return;
       }
       const key=[last,a.k,a.turn].join();
       repeat=key===prev?repeat+1:0;prev=key;
@@ -136,7 +153,7 @@ function controls(s,state,save){
           continue;
         }
       }
-      if(!a.attack&&!a.poisoned&&!a.bosses&&a.hp<a.max*0.6&&a.belly>25){await s.press(".",85);continue;}
+      if(!a.attack&&!a.poisoned&&!a.bosses&&a.hp<a.max*(zone===28?0.9:0.6)&&a.belly>25){await s.press(".",85);continue;}
       let smoke=false;
       if(zone===27&&!a.bosses)a.pp=0;
       if([17,19,27].includes(zone)&&a.bosses&&a.attack){
@@ -192,7 +209,7 @@ function controls(s,state,save){
     await destination(zone,label);
     const p=await advance(p=>p.zone!=null&&idle(p),300);
     assert.equal(p.zone,zone);
-    if(zone)await register(zone===19?"Scratch":"Ember");
+    if(zone&&![28,29,36].includes(zone))await register(zone===19?"Scratch":"Ember");
     await dungeon(zone,label);
   }
   return {idle,advance,walk,enter,dungeon,destination};

@@ -44,6 +44,13 @@ assert.equal(F.areas.find(a=>a.name==="Turtleshell Pond").method,"P");
   assert.equal(G.level(reload(s),"Latios"),30);
   assert.equal(G.level(reload(s),"Magnemite"),12);
 }
+// Replaying Pitfall Valley should lead to stairs, not a second rescue.
+for(const revisit of [false,true]){
+  const s=R.load({cleared:revisit?[28]:[]});
+  R.begin(s,28);s.run.depth=25;R.install(s.run,s);
+  assert.equal(R.floor.target,revisit?undefined:"Latias");
+  assert(R.floor.tiles[R.floor.goal]);
+}
 for(const [name,level] of Object.entries(D.levels)){
   const boss=RescueRules.bosses[name];
   if(!boss||["Latios","Latias","Celebi"].includes(name))continue;

@@ -427,7 +427,7 @@ window.RescueScreen=(()=>{
     const f=map===camp?Rescue.campsite:Rescue.floor,run=map===camp?{seed:21}:p.realms.rescue.run;
     if(!f||!run)return;
     g.save();g.imageSmoothingEnabled=false;
-    const fixedMap=f.theme===71||f.theme===74;
+    const fixedMap=[71,74,75].includes(f.theme);
     const theme=fixedMap||window.RescueCells?.[f.theme]?f.theme:19;
     const table=window.RescueCells?.[theme];
     if(!biomes.has(theme)){
@@ -442,7 +442,7 @@ window.RescueScreen=(()=>{
       const a=x+i*16,b=y+j*16;
       const hash=(Math.imul(k,2654435761)^run.seed)>>>0;
       if(fixedMap&&sheet.naturalWidth){
-        // Rayquaza and Kyogre use authored 24 x 24 cell maps instead of terrain masks.
+        // Rayquaza, Kyogre and Latios use authored 24 x 24 cell maps instead of terrain masks.
         g.drawImage(sheet,i*24,j*24,24,24,a,b,16,16);
       }else if(table&&sheet.naturalWidth){
         const n=cellIndex(f,i,j,t,hash,table);
@@ -1507,6 +1507,7 @@ window.RescueScreen=(()=>{
       case "jobs":return jobList();
       case "keyDoor":{
         if(!s.item123)return say("The door is locked. Bring a Key.");
+        if(B.blocked(s,123))return say("The Key is sticky and cannot be used.");
         if(await confirm("Use a Key to open the lock?")&&RescueEvolution.unlock(s,Rescue.floor))return say("The door opened!");
         return;
       }

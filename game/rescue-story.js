@@ -85,6 +85,7 @@ window.RescueStory=(()=>{
     if(has(s,key))return "";
     if(key==="Dive"&&!has(s,"Lombre"))return has(s,"Medicham")?
       "Ask Lombre in Pokémon Square what happened at sea.":"Talk to Medicham beside Butterfree in Pokémon Square.";
+    if(key==="Kecleon robbery")return "Talk to the visitors beside Butterfree in Pokémon Square about the theft.";
     if(key==="Relic rumor")return "Ask Lombre in Pokémon Square about the Buried Relic.";
     if(key==="Shiftry")return "Ask Shiftry in Pokémon Square where to find the Buried Relic.";
     const hint={bulletin:"Check the bulletin board at the Pelipper Post Office.",
@@ -98,7 +99,7 @@ window.RescueStory=(()=>{
   const plains=s=>clear(s,28)||area(s,"Sky Blue Plains");
   const water=s=>need(s,"Dive")||(RescueFriends.members(s).some(n=>
     RescueBattle.profiles[RescueFriends.speciesName(n)]?.types.includes("Water"))?"":"Recruit a Water Pokémon.");
-  const surf=s=>has(s,"Surf")?"":"Find Surf on Solar Cave B20F.";
+  const surf=s=>has(s,"Surf")?"":"Find Surf on Solar Cave B20F. Bring a leader who can cross water.";
   const fleeing=s=>has(s,"Fugitives")&&!done(s,13);
   function lock(s,id){
     if(fleeing(s)&&![8,9,11,13,47,48].includes(id))return "Find Ninetales on Mt. Freeze before returning to the square.";
@@ -344,6 +345,8 @@ window.RescueStory=(()=>{
       if(!has(s,"Team formation"))return "Return to the rescue team base to discuss choosing a leader.";
       if(!done(s,19))return lock(s,19)||"Explore Stormy Sea. Your team has HM Dive.";
       if(!done(s,27))return lock(s,27)||"Explore the Buried Relic southeast of Pokémon Square.";
+      if(!done(s,29))return lock(s,29)||"Track the thief to Northern Range 25F.";
+      if(!done(s,28))return lock(s,28)||"Rescue Latias on Pitfall Valley B25F.";
       return "Check the board for new leads or select a locked dungeon for a hint.";
     }
     if(id===15&&!has(s,"base")){

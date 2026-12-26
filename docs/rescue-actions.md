@@ -50,6 +50,8 @@ The tests cover selected interactions. Exp. Go-Getter uses the game's reward est
 
 The B24E routine at `0806ABAC` checks separate actor fields for sleep (`A8`), burns, poison or paralysis (`AC`), freezing or petrification (`B0`), and confusion, cringing or infatuation (`BC`). The game preserves the original save fields for the first condition. Additional conditions use independent timers in `fx.extra`. Waking up, thawing and targeted cures leave unrelated conditions active.
 
+A floor change clears temporary conditions on the leader and allies. Loading a save on the same floor preserves them. B24E describes the floor transition cure for bad poison, poison and burns at `0x111637`, `0x11170B` and `0x1117AF`. The leader keeps the HP already lost and can regenerate again once poison clears.
+
 The burn, poison, bad poison and paralysis routines check Synchronize at `0807634E`, `08076530`, `08076700` and `08077860`. Each scans eight neighbors and checks for opponents. The game applies immunities to each recipient and prevents a second propagation. Trace, Role Play and Skill Swap recheck status immunities when abilities change.
 
 Guts, Marvel Scale and Shed Skin use the status check at `08070A58`. The game recognizes harmful timers such as Taunt, binding and Perish Song. Beneficial screens and Ingrain alone do not trigger these abilities. The ROM checks establish field locations, selected durations and ability branches. The browser still approximates turn timing, especially secondary effects without a duration roll, and does not reproduce every interaction between movement restrictions.
@@ -139,6 +141,12 @@ To reproduce the endurance run, use `node tests/browser/rescue-relic.js path/to/
 The route writes checkpoints in `tests/browser/out/relic` or `RELIC_OUT`. Resume with `node tests/browser/rescue-relic.js checkpoint floor35` to replay Registeel and assembly. Use Select to examine the quest items in the bag. They do not take up regular slots. The Music Box replaces the individual parts in that list.
 
 Run `node tests/browser/rescue-mew.js` to check both answers to the recruitment prompt in Chromium. Its starting save uses dungeon seed 14, B37F, level 100 Charmander, Final Island and the Friend Bow. It places the team beside the generated Mew with the random stream set to 2 for a repeatable offer. Declining keeps the party in the dungeon. Accepting keeps Mew and returns the party to base.
+
+### Solar Cave, Northern Range and Pitfall Valley
+
+Run `node tests/browser/rescue-solar.js path/to/buried.json` from the base after the Buried Relic walkthrough. The fixture makes Squirtle the leader of the level 70 trio, packs two Keys and 12 Reviver Seeds and sets the purse to 11,000 Poké on a copy. The route uses Chromium keyboard input to recover the B10F Link Cable, Waterfall and Surf, buy Southern Island, hear the theft report, fight Latios and rescue Latias. It declines the first two offers to check the warning, accepts on the third prompt and checks both recruits after serialization and reload. Set `SOLAR_ACCEPT=1` to accept immediately.
+
+Screenshots and checkpoints go to `tests/browser/out/solar` or `SOLAR_OUT`. Resume with `node tests/browser/rescue-solar.js checkpoint north25` or substitute a stage such as `solar10`, `island`, `robbery`, `north` or `valley25`. Use `checkpoint recover` for a separate B10F replay with Dive removed from a copy of the checkpoint. This checks that the missing HM replaces the duplicate reward and consumes one Key.
 
 ## Campaign boss rooms
 

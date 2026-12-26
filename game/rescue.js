@@ -281,7 +281,7 @@ window.Rescue = (() => {
     const scripted=run.revisit&&[2,3,29,42].includes(zone);
     const levels={},guards=scripted?[]:bosses.map(([id,level])=>[species[id][0],level])
       .filter(([name])=>!run.recruitedLegends?.includes(name));
-    const rescueTarget={0:"Caterpie",1:"Magnemite",4:"Jumpluff",7:"Xatu",28:"Latias"};
+    const rescueTarget={0:"Caterpie",1:"Magnemite",4:"Jumpluff",7:"Xatu",28:run.revisit?undefined:"Latias"};
     // The Pit rescue plays on entry. Its stairs are a separate tile.
     const target=zone===16&&depth===2?undefined:guest?species[guest][0]:guards[0]?.[0]||(depth===zones[zone].floors.length?rescueTarget[zone]:undefined);
     let state=(seed+Math.imul(depth,0x9e3779b9)+Math.imul(zone,0x85ebca6b))>>>0;
@@ -295,8 +295,8 @@ window.Rescue = (() => {
     const pick=a=>a[rand(a.length)];
     const tiles=Array(width*height).fill(0), cells=[], rooms=[];
     const params=[1,2].includes(run.mapparam)&&(zone<75||run.mazeLayout)&&RescueFloor.params(zone,depth);
-    // The old Sky Tower, Stormy Sea and Buried Relic rows used music IDs in place of B24E tilesets.
-    const theme=[17,18,19,27].includes(zone)?(params||RescueFloor.params(zone,depth)).tileset:legacyTheme;
+    // Legacy rows used music IDs in place of B24E tilesets.
+    const theme=[17,18,19,27,28,29,36].includes(zone)?(params||RescueFloor.params(zone,depth)).tileset:legacyTheme;
     const procedural=params&&zone!==21&&!params.fixed_room_id&&!guards.length;
     if(params&&shared&&run.romLayout&&RescueLayout.available){
       const result=RescueLayout.floor(generator,params,zone,depth,enemies,{theme,guards,target},run.enemyRng);
@@ -658,7 +658,9 @@ window.Rescue = (() => {
     delete r.explored;delete r.aim;delete r.windActions;
     r.taken=[];r.turns=0;delete r.board;delete r.phase;delete r.dug;
     delete r.identify;delete r.drained;delete r.filled;delete r.placedTraps;delete r.clearedTraps;delete r.weather;delete r.vision;delete r.allyFx;
-    r.fx=r.fx.status?{status:r.fx.status,...(r.fx.sleep?{sleep:r.fx.sleep}:{}),...(r.fx.extra?{extra:r.fx.extra}:{})}:{};
+    // Floor changes clear temporary conditions for the leader as well as allies.
+    // B24E explicitly lists the next floor as a cure for poison and burns.
+    r.fx={};
     RescueCombat.climate(RescueProgress.stats(RescueFriends.leader(s),1),r);
     if(r.zone===27)r.musicBox=s.story.includes("Music Box")&&!r.recruitedLegends?.includes("Mew")&&!r.pending?.includes("Mew");
     return install(r,s);

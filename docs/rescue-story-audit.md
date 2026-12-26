@@ -19,7 +19,7 @@ The reference is the supplied US/Australia B24E image with SHA-256 `ad316814c77e
 
 ## Scene playback and clocks
 
-The B24E extractor binds 2,500 of 3,296 selected message entries to 118 ground scene setups. It reads the partner table at 0xB6994 and 253 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
+The B24E extractor binds 2,540 of 3,336 selected message entries to 118 ground scene setups. It reads the partner table at 0xB6994 and 258 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
 
 The six CLEAR_COUNT comparisons in the generator control the waits for Dugtrio (2), Team Meanies (3 after Wigglytuff), Caterpie (another 2), the Mankey job (3), the rescue party meeting (4) and the underground rescue (another 2). Excess requests cannot skip the next stage. The five next-day transitions for the pond and Gengar use the end of an expedition, including a return without a completed request. Existing Escort saves retain their progress.
 
@@ -42,9 +42,17 @@ The B24E floor rows switch from tileset 25 to 37 on B21F and to 17 on B51F. Room
 
 Mew’s level 40 wild rows cover B36F through B98F. The item check at 0x665F2 passes item 122 to the inventory check. After recruitment the species comparison at 0x6FCDC leads to exit flag 1 and reason 3. The browser uses a successful early return, keeps recruits and leaves B99F completion separate. The ROM audit verifies the exit writes. It does not establish all downstream reward or completion flags.
 
+### Solar Cave and the Eon siblings
+
+B24E assigns Solar Cave tilesets 31, 4 and 61, changing on B7F and B13F. Fixed rooms 51 and 52 contain Key doors and item actions 72 and 73 for Dive and Waterfall. Room 53 has action 71 for Surf across water. The normal route already has Whiscash’s Dive and receives a Link Cable on B10F. HMs remain permanent unlocks.
+
+After buying Southern Island, speak to the visitors beside Butterfree. Spinda can appear before Kecleon. The browser uses this shared visitor point to trigger the night sighting and the Square scene together. The theft report at 0x171DC4 opens Northern Range. Its 25F encounter uses room 16 and the authored tileset 75 map. The return scene at 0x173410 explains the meteorite, the stolen TMs and the Teleport Gem.
+
+On the first Pitfall Valley rescue, the reunion script at 0x175894 offers both siblings together. The three choice tables begin at operands 0x175D94, 0x175ED4 and 0x1761B4. Repeated refusals lead back to reconsideration. Both Pokémon join at level 25. Later visits end at stairs.
+
 ### Optional dialogue, return visits and actor timing
 
-The current selection contains 439 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
+The current selection contains 441 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
 
 - The Shiftry briefing at 0x1B3E6C has three opportunities to feign a stomachache. The next morning after Great Canyon uses the conversation at 0x1B7BEC, including the joke about flying into space, Pelipper's refusal and both opportunities to take back the answer.
 - Whiscash uses separate first and repeat prompts at 0x182AFC and 0x183DB0. Declining leaves the story gate closed. Retelling the legend skips the dream and awards nothing. Pond visitors use the closest available browser milestones for the earthquakes, rescue party, Magma Cavern, Sky Tower and evolution.

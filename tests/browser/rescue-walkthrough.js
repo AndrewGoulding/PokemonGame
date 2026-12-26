@@ -17,12 +17,15 @@ function plan(zone){
   if(!Overworld.idle()||GbaMenus.showing)return {...base,busy:true,menu:GbaMenus.showing};
   const open=i=>i>=0&&i<56*32&&!WORLD_MAPS.TinyWoods.collision[i];
   const possible=(i,dx,dy)=>open(i+dx+56*dy)&&(!dx||!dy||open(i+dx)&&open(i+56*dy));
-  const enemy=dirs.findIndex(([x,y])=>possible(k,x,y)&&f.levels[k+x+56*y]);
+  // A swimmer can move diagonally around water where a basic attack misses.
+  const enemy=dirs.findIndex(([x,y])=>f.levels[k+x+56*y]&&
+    RescueAI.geometry(f,[],p,{x:p.x+x,y:p.y+y},RescueAI.moves.get("attack")));
   if(enemy>=0)return {...base,attack:true,d:enemy};
   if(!f.autoClear&&k===f.goal)return {...base,d:dirs.findIndex(([x,y])=>possible(k,x,y))};
   const pickup=zone===42&&r.depth===9?Object.keys(f.loot).find(k=>f.loot[k]===104&&[1,2].includes(f.tiles[k])):undefined;
   const goals=r.board?.foes.filter(v=>f.guardSpawns?.includes(v.id)).map(v=>v.k)||[];
   if(base.mew)goals.push(+base.mew);
+  if(zone===36&&f.treasure)goals.push(f.treasure.locked?f.treasure.door+56:f.treasure.k);
   if(f.client!=null)goals.push(f.client);
   if(pickup!=null)goals.push(+pickup);
   if(!goals.length)goals.push(...(f.autoClear?f.guardSpawns:[f.goal]));

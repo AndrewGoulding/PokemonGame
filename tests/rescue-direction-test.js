@@ -79,6 +79,7 @@ global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
     [4,[1],"stomach"],[4,[0,1],"stomach"],[4,[0,0,1],"stomach"],[4,[0,0,0],"brave"],
     [7,[0,0,0,0,0,0,1],"carryUs"],[7,[0,1,0,0,0,1],"guts"],
     [7,[0,1,0,1],"takeBack"],[7,[0,0,0,0,1],"takeBack"],
+    [28,[0],null],[28,[1,0],"reconsider"],[28,[1,1,1,1,0],"rareFriends"],
     ["swim",[0],"canSwim"],["swim",[1],"cannotSwim"],
     ["jobTip",[0],"knowJobs"],["jobTip",[1],"explainJobs"],
     ["skyReady",[1],"skyWait"],["skyReady",[0],"skyGo"],
@@ -95,6 +96,11 @@ global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
       return answers.shift();
     });
     assert.equal(answers.length,0);
+    if(key===28){
+      assert.equal(spoken.includes(S.scene(s,"reconsider")[0]),!!expected);
+      assert.equal(spoken.filter(v=>v===S.scene(s,"rareFriends")[0]).length,expected==="rareFriends"?2:0);
+      assert.match(spoken.at(-1),/Latios and Latias became team members/);
+    }
     if(key==="handover")assert.equal(spoken.includes(S.scene(s,"giveChestnut")[0]),expected==="giveChestnut");
     if(key==="Underground"&&!expected)assert(!spoken.includes(S.scene(s,"refuseRescue")[0]));
     if(expected)for(const line of S.scene(s,expected))assert(spoken.includes(line),line);

@@ -142,6 +142,15 @@ for(const [status,period,loss] of [["Poisoned",10,4],["Badly poisoned",2,6],["Bu
   assert.equal(u.hp,200-loss);
   u.fx=C.restore(u.fx);C.tick(u,{},()=>0.6);
   assert.equal(u.hp,200-2*loss);
+  const s=start(28).realms.rescue;
+  s.run.fx={status,ailmentClock:1};
+  const t=reload(s);
+  assert.equal(t.run.fx.status,status);
+  const hp=t.run.hp;
+  R.advance(t);
+  assert.equal(t.run.depth,2);
+  assert(!C.statuses(t.run.fx).includes(status));
+  assert.equal(t.run.hp,hp);
 }
 console.log("On-map movement, called moves, orbs and residual damage passed.");
 {

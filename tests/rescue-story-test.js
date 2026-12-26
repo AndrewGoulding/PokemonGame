@@ -217,6 +217,16 @@ async function clear(id){
     assert.match(story.objective(restoredTeam),hint);
   }
   assert.equal(story.lock(Rescue.load(restoredTeam),27),"");
+  restoredTeam.cleared.push(27);
+  assert.match(story.objective(restoredTeam),/Solar Cave B20F/);
+  for(const [key,hint] of [["Surf",/Southern Island/],["Southern Island",/theft/],["Kecleon robbery",/Northern Range 25F/]]){
+    assert(story.lock(restoredTeam,29));
+    story.advance(restoredTeam,key);
+    assert.match(story.objective(restoredTeam),hint);
+  }
+  assert(!story.lock(restoredTeam,29)&&story.lock(restoredTeam,28));
+  restoredTeam.cleared.push(29);
+  assert.match(story.objective(Rescue.load(restoredTeam)),/Latias on Pitfall Valley B25F/);
   assert(!Rescue.load({postgamePending:true}).postgamePending);
   locked(19);await talk("Medicham");await talk("Lombre");await talk("Dive");
   await clear(19);await talk("Relic mail");locked(27);await talk("Relic rumor");await talk("Shiftry");open(27);

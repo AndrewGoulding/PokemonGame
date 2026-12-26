@@ -188,7 +188,7 @@ RescueSpawns.tables.forEach((table, i) => {
 // Decode the B24E fixed-room stream independently of the game (080511F0).
 // 0x0E escapes one action, other bytes pack an action and repeat count.
 // 08051D76 indexes a 16-byte entry whose species halfword is at +8.
-for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[16,2,20],[16,3,7],[18,9,8],[19,40,22],[27,15,17],[27,25,18],[27,35,19],[42,10,11]]){
+for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[16,2,20],[16,3,7],[18,9,8],[19,40,22],[27,15,17],[27,25,18],[27,35,19],[29,25,16],[36,10,51],[36,15,52],[36,20,53],[42,10,11]]){
   const row=addr(zones+4*zone)+16*depth;
   assert.equal(rom[layouts+28*word(row)+18],room);
   const start=addr(addr(0x49e908)+4*room),width=rom[start],height=rom[start+1];
@@ -200,6 +200,16 @@ for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[16,
     else for(let i=0;i<=(byte&15);i++)cells.push(byte>>4);
   }
   assert.equal(cells.length,width*height);
+  if(zone===36){
+    const [action,item,name]={10:[72,231,"Dive"],15:[73,230,"Waterfall"],20:[71,226,"Surf"]}[depth];
+    assert(cells.includes(action));
+    assert.equal(word(0xf6d20+16*action),item);
+    const treasure=Rescue.generate(1,depth,zone).treasure;
+    assert.equal(treasure.item,name);
+    assert.equal(!!treasure.locked,cells.includes(12));
+    assert.equal(cells.includes(12),depth!==20);
+    continue;
+  }
   const expected=[],rescuers=[];
   for(const [i,action] of cells.entries()){
     if(action<16)continue;
@@ -228,7 +238,7 @@ for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[16,
   assert.deepEqual(f.spawns.slice().sort((a,b)=>a-b).map(k=>[k,f.objects[k],f.levels[k]]),expected);
 }
 // These contiguous floor lists each start with a reserved row.
-for(const z of [3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,27,42]){
+for(const z of [3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,27,28,29,36,42]){
   const n=(addr(zones+4*(z+1))-addr(zones+4*z))/16-1;
   assert.equal(Rescue.zones[z].floors.length,n,"Section length "+z);
 }
@@ -240,6 +250,9 @@ assert.equal(Rescue.floorCount(15),26);
 assert.equal(Rescue.floorCount(17),34);
 assert.equal(Rescue.floorCount(19),40);
 assert.equal(Rescue.floorCount(27),99);
+assert.equal(Rescue.floorCount(28),25);
+assert.equal(Rescue.floorCount(29),25);
+assert.equal(Rescue.floorCount(36),20);
 // The initial spawn pass checks the Music Box (122) and Mew (151).
 assert.equal(word(0x6b6e6),0x207a);
 assert.equal(word(0x6b6f2),0x2097);
@@ -254,7 +267,17 @@ for(let depth=1;depth<=99;depth++){
   const row=RescueSpawns.tables[table].find(([id,,w])=>id===151&&w);
   assert.equal(row?.[1],depth>=36&&depth<=98?40:undefined,"Mew B"+depth+"F");
 }
-console.log("Section lengths, fixed encounters and Buried Relic Mew floors matched B24E.");
+// The status help for bad poison, poison and burns specifies the floor transition cure.
+for(const at of [0x111637,0x11170b,0x1117af])
+  assert.equal(rom.toString("ascii",at,at+10),"next floor");
+// Parallel Friend Area records and name pointers. Southern Island is ID 55.
+RescueScripted.areas.forEach(({name,capacity,unlock,price},index)=>{
+  const id=index+1,row=0x10aa90+8*id,start=addr(0x1139d0+4*id);
+  assert.equal(rom.toString("latin1",start,rom.indexOf(0,start)),name);
+  assert.deepEqual([word(row),word(row+2),rom.readUInt32LE(row+4)],[capacity,unlock,price],name);
+});
+assert.equal(RescueStory.shop["Southern Island"],9500);
+console.log("Section lengths, fixed encounters, Solar Cave HMs, Friend Areas and Buried Relic Mew floors matched B24E.");
 let compared = 0;
 const skipped = [];
 for (let i = 0; i < 422; i++) {
@@ -308,7 +331,7 @@ let weather = 0;
 for (const [key, zone] of Object.entries(Rescue.zones)) {
   for (let floor = 1; floor <= zone.floors.length; floor++) {
     const f = Rescue.generate(1, floor, Number(key));
-    if(["17","18","19","27"].includes(key))assert.equal(f.theme,D.floors[key][floor-1][2]);
+    if(["17","18","19","27","28","29","36"].includes(key))assert.equal(f.theme,D.floors[key][floor-1][2]);
     counts[f.layout] = (counts[f.layout] || 0) + 1;
     if (f.params?.weather) weather++;
     if (Object.hasOwn(substitutes, f.theme)) substitutes[f.theme]++;
