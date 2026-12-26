@@ -354,6 +354,12 @@ body {
 /* A tag battle: you at x 32, your partner at 90 (PlayerHandleDrawTrainerPic). */
 .field.tag .trainer-back { left: 0; }
 .field.tag .trainer-back.partner { left: 24.1667%; }
+/* Keep all five background frames square and crop below the field. */
+.field .trainer-back.close-up {
+  left: var(--trainer-left); top: var(--trainer-top); bottom: auto;
+  width: var(--trainer-size); clip-path: inset(0 0 var(--trainer-crop));
+  pointer-events: none;
+}
 .trainer-back.hidden { display: none; }
 
 /* A shiny Pokémon's sparkles. */

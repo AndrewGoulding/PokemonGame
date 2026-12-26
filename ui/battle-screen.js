@@ -3102,10 +3102,18 @@
     if (cfg.trainer) {
       const player=window.Game?.player;
       const hand=player?.look==="custom"&&window.RacePortraits?.release(player);
-      if(cfg.trainer==="player_character"&&hand){
-        // Release position in the third 64px cell. Tag trainers stand 48px farther left.
-        const left=battle.sides.p1.tag?0:48;
-        releasePoint=cfg.raid ? RaidTrainers.origin(...hand) : [(left+hand[0])/2.4, (48+hand[1])/1.12];
+      const custom=cfg.trainer==="player_character"&&hand;
+      trainer.classList.toggle("close-up",!!custom&&!cfg.raid);
+      if(custom){
+        if(cfg.raid) releasePoint=RaidTrainers.origin(...hand);
+        else {
+          const frame=RacePortraits.battleLayout(player,battle.sides.p1.tag);
+          trainer.style.setProperty("--trainer-left",frame.left/2.4+"%");
+          trainer.style.setProperty("--trainer-top",frame.top/1.12+"%");
+          trainer.style.setProperty("--trainer-size",frame.size/2.4+"%");
+          trainer.style.setProperty("--trainer-crop",(64-frame.crop)/64*100+"%");
+          releasePoint=frame.origin;
+        }
       }
       const trainerSrc="assets/sprites/trainers/back/" + cfg.trainer + ".png";
       trainer.style.backgroundImage = "url("+(cfg.trainer==="player_character"&&window.CharacterStyle?await CharacterStyle.url(trainerSrc,window.Game?.player):trainerSrc)+")";
@@ -3333,10 +3341,11 @@
       const item = document.createElement("span");
       item.className = "safari-projectile " + kind;
       el.field.appendChild(item);
+      const [x,y] = releasePoint ? [releasePoint[0]*2.4, releasePoint[1]*1.12] : [32,80];
       const path = Array.from({ length: 25 }, (_, i) => {
         const t = i / 24;
-        return { left: (32 + (target.cx - 32) * t) / 2.4 + "%",
-          top: (80 + (target.cy - 80) * t - 136 * t * (1 - t)) / 1.12 + "%",
+        return { left: (x + (target.cx - x) * t) / 2.4 + "%",
+          top: (y + (target.cy - y) * t - 136 * t * (1 - t)) / 1.12 + "%",
           transform: "translate(-50%, -50%) rotate(" + 540 * t + "deg)" };
       });
       sfx("se_ball_throw");

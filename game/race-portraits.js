@@ -34,6 +34,14 @@ window.RacePortraits=(()=>{
   };
   const profile=p=>throws[p.race||"human"]?.[{male:0,female:1}[p.body]];
   const release=p=>profile(p)?.slice(4);
+  // Keep the belt at the text box edge in every pose. The full-body sheets
+  // need roughly double magnification to match Red and Leaf's upper bodies.
+  function battleLayout(p,tag){
+    const [,belt,,,x,y]=profile(p);
+    const scale=tag?1.5:2, size=64*scale, left=(tag?32:70)-size/2;
+    const crop=belt+1, top=112-crop*scale;
+    return {left,top,size,crop,origin:[(left+x*scale)/2.4,(top+y*scale)/1.12]};
+  }
   const images=new Map(),pending=[];
   const sources=Object.keys(REALM_RACES).flatMap(r=>[r,r+"-male",r+"-female"]);
   if(typeof Image!=="undefined")for(const race of sources){
@@ -393,5 +401,5 @@ window.RacePortraits=(()=>{
     }
     return {width,height,face:pose(0),back:pose(1),color:REALM_RACES[race].color};
   }
-  return {release,ready:Promise.all(pending),portrait,fieldPose,rider};
+  return {release,battleLayout,ready:Promise.all(pending),portrait,fieldPose,rider};
 })();

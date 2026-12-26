@@ -72,6 +72,13 @@ const out="/tmp/"+race+"-throws";
       await s.page.waitForSelector("#trainer-back:not(.hidden)",{timeout:15000});
       await s.wait(1250);
       await s.shot(body+"-battle");
+      const box=await s.eval(()=>{
+        const field=document.getElementById("field").getBoundingClientRect();
+        const t=document.getElementById("trainer-back").getBoundingClientRect();
+        return [t.width,(t.left-field.left),(t.top-field.top)].map(v=>v*240/field.width);
+      });
+      const [size,x,y]=box;
+      assert(Math.abs(size-128)<.1 && Math.abs(x+size/2-70)<.1);
       for(let n=0;n<120&&!(await s.eval(()=>!!GbaMenus.showing));n++)await s.press("z",65);
       const releases=await s.eval(()=>window.releases);
       console.log(body,releases);
@@ -80,8 +87,8 @@ const out="/tmp/"+race+"-throws";
         assert(matched);
         assert(hand);
         assert.equal(frame,"50%");
-        assert(Math.abs(left-(48+hand[0])/2.4)<.01);
-        assert(Math.abs(top-(48+hand[1])/1.12)<.01);
+        assert(Math.abs(left-(x+hand[0]*size/64)/2.4)<.05);
+        assert(Math.abs(top-(y+hand[1]*size/64)/1.12)<.05);
       }
       assert(await s.eval(()=>!!GbaMenus.showing));
     }
