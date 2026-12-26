@@ -20,6 +20,15 @@ function plan(zone){
   // A swimmer can move diagonally around water where a basic attack misses.
   const enemy=dirs.findIndex(([x,y])=>f.levels[k+x+56*y]&&
     RescueAI.geometry(f,[],p,{x:p.x+x,y:p.y+y},RescueAI.moves.get("attack")));
+  // Cross single-room Monster Houses before the crowd can close in.
+  // Keep an open route to the stairs and fight when surrounded.
+  if(zone===20&&f.house?.tiles.includes(f.start)){
+    const distance=j=>Math.abs(j%56-f.goal%56)+Math.abs(Math.floor(j/56)-Math.floor(f.goal/56));
+    const escape=dirs.map(([x,y],d)=>({x,y,d,j:k+x+56*y}))
+      .filter(({x,y,j})=>possible(k,x,y)&&!f.levels[j]&&distance(j)<distance(k))
+      .sort((a,b)=>distance(a.j)-distance(b.j))[0];
+    if(escape)return {...base,d:escape.d,escaping:true};
+  }
   if(enemy>=0)return {...base,attack:true,d:enemy};
   if(!f.autoClear&&k===f.goal)return {...base,d:dirs.findIndex(([x,y])=>possible(k,x,y))};
   const pickup=zone===42&&r.depth===9?Object.keys(f.loot).find(k=>f.loot[k]===104&&[1,2].includes(f.tiles[k])):undefined;

@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const {plan}=require("./rescue-walkthrough");
 
 // Keyboard controls shared by the story routes that start at the team base.
-function controls(s,state,save){
+function controls(s,state,save,legends=false){
   async function advance(test,max=2000){
     for(let i=0;i<max;i++){
       const p=await state();
@@ -50,7 +50,7 @@ function controls(s,state,save){
     const total=await s.eval(id=>Rescue.floorCount(id),zone);
     const reserve=[15,17,19].includes(zone)?0:4;
     // Allow for the Sky Tower ending and the longer Stormy Sea descent.
-    const limit=zone===27?14000:[17,19].includes(zone)?6400:3200;
+    const limit=zone===27||zone===20?14000:[17,19].includes(zone)?6400:3200;
     for(let i=0;i<limit;i++){
       const a=await s.eval(plan,zone);
       if(a.end){
@@ -63,6 +63,13 @@ function controls(s,state,save){
       }
       if(a.busy){
         const p=await state();
+        if(legends&&p.menu==="yesno"){
+          const text=await s.eval(()=>document.getElementById("textbox").textContent);
+          if(/wants to join/.test(text)){
+            if(/Zapdos|Moltres|Articuno|Lugia/.test(text))await s.shot(label+"-join");
+            else await s.press("ArrowDown");
+          }
+        }
         if(zone===28&&p.menu==="yesno"&&!p.cleared.includes(28)){
           const text=await s.eval(()=>document.getElementById("textbox").textContent);
           if(/wants to join/.test(text))await s.press("ArrowDown");
@@ -108,6 +115,10 @@ function controls(s,state,save){
       if(a.depth!==last){
         assert.equal(a.depth,++last);
         console.log(label,last,a.target,a.bosses,a.belly,a.hp,a.pp);
+        if(legends){
+          if(last===total){assert.equal(a.target,label);assert.equal(a.bosses,1);}
+          if(last%5===0||last>=total-1)await save(label+last);
+        }
         if([28,29,36].includes(zone)){
           if(last%5===0||[11,16,19,24].includes(last))await save(label+last);
           if(zone===29&&last===25){assert.equal(a.target,"Latios");assert.equal(a.bosses,1);}
@@ -140,9 +151,12 @@ function controls(s,state,save){
       const key=[last,a.k,a.turn].join();
       repeat=key===prev?repeat+1:0;prev=key;
       assert(!a.blocked&&repeat<12,JSON.stringify(a));
-      if(zone===27&&!a.attack&&!a.bosses&&a.belly<15){
-        const slot=await s.eval(()=>RescueBag.slots(Game.player.realms.rescue).findIndex(
-          ([id,,sticky])=>!sticky&&[82,83,85,70].includes(id)));
+      if([20,27].includes(zone)&&!a.attack&&!a.bosses&&a.belly<15){
+        const slot=await s.eval(()=>{
+          const t=Game.player.realms.rescue,bag=RescueBag.slots(t);
+          const food=bag.findIndex(([id,,sticky])=>!sticky&&[82,83,85,70].includes(id));
+          return food<0&&t.run.zone===20?bag.findIndex(([id,,sticky])=>!sticky&&id===84):food;
+        });
         if(slot>=0){
           await s.wait(350);
           await s.press("Backspace");
@@ -153,7 +167,7 @@ function controls(s,state,save){
           continue;
         }
       }
-      if(!a.attack&&!a.poisoned&&!a.bosses&&a.hp<a.max*(zone===28?0.9:0.6)&&a.belly>25){await s.press(".",85);continue;}
+      if(!a.escaping&&!a.attack&&!a.poisoned&&!a.bosses&&a.hp<a.max*(zone===28?0.9:0.6)&&a.belly>25){await s.press(".",85);continue;}
       let smoke=false;
       if(zone===27&&!a.bosses)a.pp=0;
       if([17,19,27].includes(zone)&&a.bosses&&a.attack){
@@ -209,7 +223,7 @@ function controls(s,state,save){
     await destination(zone,label);
     const p=await advance(p=>p.zone!=null&&idle(p),300);
     assert.equal(p.zone,zone);
-    if(zone&&![28,29,36].includes(zone))await register(zone===19?"Scratch":"Ember");
+    if(!legends&&zone&&![28,29,36].includes(zone))await register(zone===19?"Scratch":"Ember");
     await dungeon(zone,label);
   }
   return {idle,advance,walk,enter,dungeon,destination};

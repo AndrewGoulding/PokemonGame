@@ -188,7 +188,7 @@ RescueSpawns.tables.forEach((table, i) => {
 // Decode the B24E fixed-room stream independently of the game (080511F0).
 // 0x0E escapes one action, other bytes pack an action and repeat count.
 // 08051D76 indexes a 16-byte entry whose species halfword is at +8.
-for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[16,2,20],[16,3,7],[18,9,8],[19,40,22],[27,15,17],[27,25,18],[27,35,19],[29,25,16],[36,10,51],[36,15,52],[36,20,53],[42,10,11]]){
+for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[16,2,20],[16,3,7],[18,9,8],[19,40,22],[20,99,21],[27,15,17],[27,25,18],[27,35,19],[29,25,16],[36,10,51],[36,15,52],[36,20,53],[42,10,11]]){
   const row=addr(zones+4*zone)+16*depth;
   assert.equal(rom[layouts+28*word(row)+18],room);
   const start=addr(addr(0x49e908)+4*room),width=rom[start],height=rom[start+1];
@@ -238,7 +238,7 @@ for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[16,
   assert.deepEqual(f.spawns.slice().sort((a,b)=>a-b).map(k=>[k,f.objects[k],f.levels[k]]),expected);
 }
 // These contiguous floor lists each start with a reserved row.
-for(const z of [3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,27,28,29,36,42]){
+for(const z of [3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,27,28,29,36,42]){
   const n=(addr(zones+4*(z+1))-addr(zones+4*z))/16-1;
   assert.equal(Rescue.zones[z].floors.length,n,"Section length "+z);
 }
@@ -249,6 +249,30 @@ assert.equal(Rescue.floorCount(13),20);
 assert.equal(Rescue.floorCount(15),26);
 assert.equal(Rescue.floorCount(17),34);
 assert.equal(Rescue.floorCount(19),40);
+assert.equal(Rescue.floorCount(20),99);
+// The four one-room layouts in Silver Trench are Monster Houses.
+assert.deepEqual(D.floors[20].flatMap((row,i)=>row[0]===2?[i+1]:[]),[15,35,55,75]);
+for(const depth of [15,35,55,75]){
+  const f=Rescue.generate(1,depth,20);
+  assert(f.house.tiles.includes(f.start));
+  assert(f.house.tiles.includes(f.goal));
+}
+// Grimy Food dispatch, Belly gain, five penalties and the paired attack drops.
+assert.equal(addr(0x47bb4+4*(84-1)),0x4813c);
+assert.equal(word(0x48e12),0x221e);
+assert.equal(word(0x48e1a),0x2005);
+assert.deepEqual(Array.from({length:5},(_,i)=>addr(0x48e34+i*4)),[0x48e48,0x48e54,0x48e5e,0x48e6c,0x48e78]);
+assert.deepEqual([word(0xf4e54),word(0xf4e56)],[2,5]);
+assert.equal(word(0x48e86),0x2303);
+assert.equal(word(0x48e98),0x2303);
+// Base rates are signed thousandths. Species indices differ from Pokédex numbers.
+const novice=Rescue.load({hero:"Squirtle",partner:"Treecko"});
+for(const id of [144,145,146,274]){
+  const row=0x357b98+72*id,at=addr(row),name=rom.toString("latin1",at,rom.indexOf(0,at));
+  assert.equal(RescueFriends.rate(novice,name),rom.readInt16LE(row+64),name);
+  assert.equal(RescueFriends.size(name),rom[row+9],name);
+}
+assert.equal(rom.toString("latin1",0x115d46,0x115d58),"Water-type Pokémon");
 assert.equal(Rescue.floorCount(27),99);
 assert.equal(Rescue.floorCount(28),25);
 assert.equal(Rescue.floorCount(29),25);
@@ -331,7 +355,7 @@ let weather = 0;
 for (const [key, zone] of Object.entries(Rescue.zones)) {
   for (let floor = 1; floor <= zone.floors.length; floor++) {
     const f = Rescue.generate(1, floor, Number(key));
-    if(["17","18","19","27","28","29","36"].includes(key))assert.equal(f.theme,D.floors[key][floor-1][2]);
+    if(["5","6","9","10","11","12","17","18","19","20","27","28","29","36"].includes(key))assert.equal(f.theme,D.floors[key][floor-1][2]);
     counts[f.layout] = (counts[f.layout] || 0) + 1;
     if (f.params?.weather) weather++;
     if (Object.hasOwn(substitutes, f.theme)) substitutes[f.theme]++;

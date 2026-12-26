@@ -427,7 +427,7 @@ window.RescueScreen=(()=>{
     const f=map===camp?Rescue.campsite:Rescue.floor,run=map===camp?{seed:21}:p.realms.rescue.run;
     if(!f||!run)return;
     g.save();g.imageSmoothingEnabled=false;
-    const fixedMap=[71,74,75].includes(f.theme);
+    const fixedMap=[66,67,68,71,73,74,75].includes(f.theme);
     const theme=fixedMap||window.RescueCells?.[f.theme]?f.theme:19;
     const table=window.RescueCells?.[theme];
     if(!biomes.has(theme)){
@@ -442,7 +442,7 @@ window.RescueScreen=(()=>{
       const a=x+i*16,b=y+j*16;
       const hash=(Math.imul(k,2654435761)^run.seed)>>>0;
       if(fixedMap&&sheet.naturalWidth){
-        // Rayquaza, Kyogre and Latios use authored 24 x 24 cell maps instead of terrain masks.
+        // These arenas use authored 24 x 24 cell maps instead of terrain masks.
         g.drawImage(sheet,i*24,j*24,24,24,a,b,16,16);
       }else if(table&&sheet.naturalWidth){
         const n=cellIndex(f,i,j,t,hash,table);
@@ -1400,7 +1400,14 @@ window.RescueScreen=(()=>{
           .sort((a,b)=>a.name.localeCompare(b.name));
         const labels=areas.map(a=>a.name);
         const a=areas[await choose(null,0,0,labels,{fullHeight:true,render:await atlas(areas,s)})];
-        if(a)return warp(Rescue.visit(s,a));
+        if(a){
+          await warp(Rescue.visit(s,a));
+          if(a.name==="Legendary Island"){
+            const meeting=story.at(s,"visitor",staged).find(e=>e.key===a.name);
+            if(meeting)await read(meeting);
+          }
+          return;
+        }
         if(returning)return warp(Rescue.travel(p.location));
         return;
       }
@@ -1451,7 +1458,7 @@ window.RescueScreen=(()=>{
         return say(["No new mail. The Pelipper Post Office board is east of Pokémon Square.",story.objective(s)]);
       }
       case "travel":{
-        if(F.maps[p.location.map])return event(p,"areaList",{say,confirm,warp,choose,saveGame});
+        if(F.maps[p.location.map])return event(p,"areaList",actions);
         const to=Rescue.travel(p.location);
         await warp(to);
         if(to.map===Rescue.pond)await discovery();

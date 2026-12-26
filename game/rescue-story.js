@@ -85,6 +85,9 @@ window.RescueStory=(()=>{
     if(has(s,key))return "";
     if(key==="Dive"&&!has(s,"Lombre"))return has(s,"Medicham")?
       "Ask Lombre in Pokémon Square what happened at sea.":"Talk to Medicham beside Butterfree in Pokémon Square.";
+    if(key==="Legendary Island")return has(s,"Alakazam")?
+      "Visit Legendary Island from the base or talk to Zapdos beside Butterfree in Pokémon Square.":
+      "Talk to Alakazam beside Butterfree in Pokémon Square about the tornado.";
     if(key==="Kecleon robbery")return "Talk to the visitors beside Butterfree in Pokémon Square about the theft.";
     if(key==="Relic rumor")return "Ask Lombre in Pokémon Square about the Buried Relic.";
     if(key==="Shiftry")return "Ask Shiftry in Pokémon Square where to find the Buried Relic.";
@@ -97,8 +100,8 @@ window.RescueStory=(()=>{
   const area=(s,key)=>has(s,key)?"":rewards.includes(key)?"Check the base mailbox for a job rewarding "+key+".":
     "Buy "+key+" from Wigglytuff.";
   const plains=s=>clear(s,28)||area(s,"Sky Blue Plains");
-  const water=s=>need(s,"Dive")||(RescueFriends.members(s).some(n=>
-    RescueBattle.profiles[RescueFriends.speciesName(n)]?.types.includes("Water"))?"":"Recruit a Water Pokémon.");
+  const water=(s,id)=>RescueFriends.rosterParty(s).slice(0,RescueRules.dungeons[id].party).some(n=>
+    RescueBattle.profiles[RescueFriends.speciesName(n)]?.types.includes("Water"))?"":"Bring a Water-type Pokémon on the departing team.";
   const surf=s=>has(s,"Surf")?"":"Find Surf on Solar Cave B20F. Bring a leader who can cross water.";
   const fleeing=s=>has(s,"Fugitives")&&!done(s,13);
   function lock(s,id){
@@ -112,7 +115,7 @@ window.RescueStory=(()=>{
     if((bits&4)&&!has(s,"Waterfall"))return "Find Waterfall on Solar Cave B15F.";
     if((bits&8)&&!has(s,"Surf"))return surf(s);
     // Preserve destinations already cleared on saves from before the campaign.
-    if(done(s,id))return "";
+    if(done(s,id))return bits&16?water(s,id):"";
     if(id===47)return clear(s,8);
     if(id===48)return clear(s,9);
     if(id>=43&&id<=46)return has(s,"mail"+id)?"":"Open its Wonder Mail invitation at the Post Office after Thunderwave Cave.";
@@ -139,8 +142,8 @@ window.RescueStory=(()=>{
     switch(id){
       case 19:case 36:return need(s,"Dive");
       case 20:return clear(s,19)||clear(s,28)||Object.values(birds).filter(n=>!has(s,n)).map(n=>
-        "Return to "+Rescue.zones[Object.keys(birds).find(i=>birds[i]===n)].name+" to recruit "+n+".")[0]||need(s,"Legendary Island")||water(s);
-      case 21:return clear(s,20)||need(s,"Meteor report");
+        "Return to "+Rescue.zones[Object.keys(birds).find(i=>birds[i]===n)].name+" to recruit "+n+".")[0]||need(s,"Legendary Island")||water(s,id);
+      case 21:return clear(s,20)||(!has(s,"Lugia")?"Return to Silver Trench B99F to recruit Lugia.":need(s,"Meteor report"));
       case 23:return clear(s,60)||need(s,"Ho-Oh")||need(s,"Western expedition")||surf(s);
       case 26:return plains(s)||surf(s)||need(s,"Save Medicham");
       case 27:return clear(s,19)||need(s,"Relic mail")||need(s,"Relic rumor")||need(s,"Shiftry");
@@ -156,7 +159,7 @@ window.RescueStory=(()=>{
       case 38:return area(s,"Secretive Forest");
       case 40:return has(s,"9-Tail Crest")?need(s,"Murky escort"):"Rescue Medicham on Wish Cave B20F, then escort Gengar up Mt. Freeze.";
       case 41:return area(s,"Serene Sea")||need(s,"Dive");
-      case 59:return area(s,"Serene Sea")||water(s);
+      case 59:return area(s,"Serene Sea")||water(s,id);
       case 56:return has(s,"Waterfall")?"":"Find Waterfall on Solar Cave B15F.";
       case 57:return area(s,"Aged Chamber AN")||area(s,"Aged Chamber O?");
       case 58:case 62:return plains(s);
@@ -347,6 +350,9 @@ window.RescueStory=(()=>{
       if(!done(s,27))return lock(s,27)||"Explore the Buried Relic southeast of Pokémon Square.";
       if(!done(s,29))return lock(s,29)||"Track the thief to Northern Range 25F.";
       if(!done(s,28))return lock(s,28)||"Rescue Latias on Pitfall Valley B25F.";
+      if(!done(s,20))return lock(s,20)||"Find Lugia on Silver Trench B99F. Leave four size stars free to recruit it.";
+      if(!has(s,"Lugia"))return lock(s,20)||"Return to Silver Trench B99F to recruit Lugia.";
+      if(!has(s,"Meteor report"))return "Talk to Blastoise beside Butterfree in Pokémon Square about the meteor.";
       return "Check the board for new leads or select a locked dungeon for a hint.";
     }
     if(id===15&&!has(s,"base")){

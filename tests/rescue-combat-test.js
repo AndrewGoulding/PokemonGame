@@ -100,3 +100,27 @@ for(const [linkedUses,cost] of [[1,0],[2,1],[3,2],[4,4]]){
   turns(s,2);
   assert.equal(s.run.belly,100-cost);
 }
+
+// B24E 08048E04 grants nutrition even if an ability prevents the penalty.
+for(const [effect,rng] of [3,1,4,2,5].entries()){
+  const s=R.load({hero:"Squirtle",partner:"Pikachu"});
+  R.begin(s,20,1);
+  const r=s.run;
+  r.belly=effect===4?90:10;r.rng=rng;
+  RescueItems.receive(s,84);
+  assert(C.eat(s,84));
+  assert.equal(RescueItems.quantity(s,84),0);
+  assert.equal(r.belly,effect===4?100:40);
+  if(effect===1)assert(r.fx.bound>=3&&r.fx.bound<=5);
+  else if(effect===4)assert.deepEqual([r.fx.atk,r.fx.spAtk],[-3,-3]);
+  else assert.equal(r.fx.status,["Poisoned",null,"Burned","Paralyzed"][effect]);
+}
+{
+  const s=R.load({hero:"Bulbasaur",partner:"Squirtle"});
+  R.begin(s,20,1);
+  s.run.belly=0;s.run.rng=3;
+  RescueItems.receive(s,84);
+  assert(C.eat(s,84));
+  assert.equal(s.run.belly,30);
+  assert(!s.run.fx.status);
+}

@@ -125,3 +125,39 @@ console.log("Boss retries, rematches and empty floors passed.");
   assert(F.members(state).includes("Gardevoir"));
   console.log("Gardevoir's full-area, retry and eventual recruitment branches passed.");
 })();
+
+// The island is a home as soon as a bird joins. Its story visit and the
+// Vortex Stone wait for all three recruits and Alakazam's briefing.
+{
+  const t=R.load({hero:"Squirtle",partner:"Pikachu",cleared:[5,9,11,17,19,28],
+    story:["friends","Team formation","Dive"]});
+  const island=F.home("Zapdos");
+  for(const [zone,name] of [[6,"Zapdos"],[10,"Moltres"],[12,"Articuno"]]){
+    assert.match(S.lock(t,20),new RegExp(name));
+    R.begin(t,zone);
+    t.run.depth=R.zones[zone].floors.length;
+    R.install(t.run,t);
+    assert.deepEqual(S.encounter(t),S.scene(t,"rematch"+zone));
+    const hit={attacker:F.leader(t),boss:true,dx:1,dy:0};
+    assert(F.offer(t,name,hit,F.rate(t,name)-1));
+    assert(!F.offer(t,name,hit,F.rate(t,name)));
+    assert(F.accept(t,name,1));
+    R.advance(t);
+    assert(F.owned(t,island)&&!S.has(t,"Vortex Stone"));
+    assert(!S.events(t).some(e=>e.key==="Legendary Island"));
+  }
+  assert.match(S.lock(t,20),/Alakazam/);
+  S.advance(t,"Alakazam");
+  assert.match(S.lock(t,20),/Legendary Island/);
+  S.advance(t,"Legendary Island");
+  const restored=clone(t);
+  assert(S.has(restored,"Vortex Stone"));
+  assert.deepEqual(F.residents(restored,island).sort(),["Articuno","Moltres","Zapdos"]);
+  assert.equal(S.lock(restored,20),"");
+  restored.leader="Pikachu";
+  assert.match(S.lock(restored,20),/Water-type/);
+  restored.team=["Magnemite","Absol","Squirtle"];
+  assert.match(S.lock(restored,20),/Water-type/);
+  restored.team=["Squirtle"];
+  assert.equal(S.lock(restored,20),"");
+}

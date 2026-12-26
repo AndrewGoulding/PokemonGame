@@ -610,14 +610,23 @@ window.RescueCombat=(()=>{
         const dest=r.temporary||s;
         if(dest.movePP)delete dest.movePP[n];
       }
+      // B24E 08048E04: Grimy Food restores 30 Belly and rolls one penalty.
       if(id===84){
-        r.belly=Math.max(0,r.belly-10);
-        inflict(unit(n,RescueFriends.level(s,n),r.hp,r.fx,gear(s),s),"Poisoned");
-        RescueItems.consume(s,id);return true;
+        const u=unit(n,RescueFriends.level(s,n),r.hp,r.fx,gear(s),s);
+        const roll=max=>RescueRng.int(r,max);
+        switch(roll(5)){
+          case 0:inflict(u,"Poisoned");break;
+          case 1:
+            if(!u.fx.safeguard&&!u.fx.bound)u.fx.bound=1+duration(u,"bound",2+roll(3));
+            break;
+          case 2:inflict(u,"Burned");break;
+          case 3:inflict(u,"Paralyzed",null,roll);break;
+          case 4:change(u,"atk",-3);change(u,"spAtk",-3);break;
+        }
       }
       const apples={82:50,83:100,85:200};
       if(apples[id]&&r.belly===r.maxBelly)r.maxBelly=Math.min(200,r.maxBelly+(id===85?10:5));
-      r.belly=Math.min(r.maxBelly,r.belly+(apples[id]||5));
+      r.belly=Math.min(r.maxBelly,r.belly+(id===84?30:apples[id]||5));
       if(r.belly===r.maxBelly)r.hunger=0;
     }
     RescueItems.consume(s,id);

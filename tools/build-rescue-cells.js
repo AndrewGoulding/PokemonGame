@@ -17,7 +17,7 @@ for(let p=0x3b0018;p<0x3b1c00;p+=8){
 const key=i=>"b"+String(i).padStart(2,"0");
 const themes=new Set(Object.values(RescueData.zones).flatMap(z=>z.floors.map(f=>f[0])).filter(t=>t<64));
 // Use the layout tilesets and authored boss maps for the audited routes.
-for(const id of [35,71,0,49,74,25,37,17,31,4,61,30,34,24,75,6,38])themes.add(id);
+for(const id of [35,71,0,49,74,25,37,17,31,4,61,30,34,24,75,6,38,42,43,46,36,54,66,67,68,73])themes.add(id);
 const lookup={};
 fs.mkdirSync("assets/world/rescue/cells",{recursive:true});
 for(const theme of themes){
@@ -26,7 +26,7 @@ for(const theme of themes){
   assert(palette,theme);
   const tiles=expand(rom,files.get(base+"fon"));
   const cells=expand(rom,files.get(base+"cel"));
-  const fixed=[71,74,75].includes(theme)?expand(rom,ptr(files.get(base+"emap0")+4)):null;
+  const fixed=[66,67,68,71,73,74,75].includes(theme)?expand(rom,ptr(files.get(base+"emap0")+4)):null;
   if(fixed)assert.equal(fixed.length,24*24);
   else{
     const table=expand(rom,ptr(files.get(base+"cex")+4));

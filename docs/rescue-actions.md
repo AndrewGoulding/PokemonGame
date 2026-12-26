@@ -148,6 +148,14 @@ Run `node tests/browser/rescue-solar.js path/to/buried.json` from the base after
 
 Screenshots and checkpoints go to `tests/browser/out/solar` or `SOLAR_OUT`. Resume with `node tests/browser/rescue-solar.js checkpoint north25` or substitute a stage such as `solar10`, `island`, `robbery`, `north` or `valley25`. Use `checkpoint recover` for a separate B10F replay with Dive removed from a copy of the checkpoint. This checks that the missing HM replaces the duplicate reward and consumes one Key.
 
+### Legendary birds and Silver Trench
+
+Run `node tests/browser/rescue-birds.js path/to/valley.json` from the base after the Pitfall Valley walkthrough. A copy starts with Squirtle alone at level 100 holding a Friend Bow, 12 Reviver Seeds and six Apples. This leaves room for a four-star recruit. The browser accepts boss offers and declines ordinary recruits. A missed bird roll sends the team back up the mountain. With this setup each bird has a 640 in 1,000 chance to offer to join after an eligible victory.
+
+Screenshots and saves go to `tests/browser/out/birds` or `BIRDS_OUT`. Resume with `node tests/browser/rescue-birds.js checkpoint Zapdos13`, substituting another checkpoint such as `Moltres15`, `Articuno`, `briefing`, `island` or `Lugia75`. A boss checkpoint retains the dungeon random state. Set `BIRDS_WAIT=1` to spend one turn waiting at the start of a resumed floor.
+
+Silver Trench has single-room Monster Houses on B15F, B35F, B55F and B75F. The route heads for the stairs when the path is clear. If traps spoil the Apples, Grimy Food restores 30 Belly but can poison, immobilize, burn, paralyze or lower both attacking stats.
+
 ## Campaign boss rooms
 
 On Sinister Woods 13F, Medicham, Gengar and Ekans appear from left to right. Defeating the last opponent starts the story sequence. Earlier saves retain each enemy’s HP, PP and defeat state. The ROM audit decodes the room data independently using the repeat counts from `080511F0` and the species table at `080F6D20`.

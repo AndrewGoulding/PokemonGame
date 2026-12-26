@@ -50,6 +50,14 @@ After buying Southern Island, speak to the visitors beside Butterfree. Spinda ca
 
 On the first Pitfall Valley rescue, the reunion script at 0x175894 offers both siblings together. The three choice tables begin at operands 0x175D94, 0x175ED4 and 0x1761B4. Repeated refusals lead back to reconsideration. Both Pokémon join at level 25. Later visits end at stairs.
 
+### The three birds and Silver Trench
+
+After the main story, return to Mt. Thunder Peak, Mt. Blaze Peak and Frosty Grotto. The rematch scripts start at 0x101948, 0x102338 and 0x102990. The B24E species records give each bird a base recruitment rate of 300 per thousand and a body size of four. The first bird makes Legendary Island available as a Friend Area. It does not award the Vortex Stone.
+
+After Stormy Sea and Pitfall Valley, recruiting all three birds unlocks Alakazam’s briefing in Pokémon Square. Visit Legendary Island from the west side of the base for the meeting at 0x20D658. The Square visitor also remains available as a shortcut. The meeting awards the Vortex Stone and opens Silver Trench. Take a Water-type Pokémon in the first three departure slots. The team also needs Dive, which the browser tracks as a permanent unlock.
+
+Silver Trench uses tilesets 0, 49 and 54 from B1F, B16F and B70F. B15F, B35F, B55F and B75F each consist of one Monster House. Lugia’s B99F arena uses fixed room 21 and tileset 73. The HP setup at 0x8BF60 sets 800 HP. Recruiting Lugia opens the meteor report in the Square.
+
 ### Optional dialogue, return visits and actor timing
 
 The current selection contains 441 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
