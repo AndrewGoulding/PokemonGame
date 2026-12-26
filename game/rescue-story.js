@@ -83,6 +83,10 @@ window.RescueStory=(()=>{
   }
   function need(s,key){
     if(has(s,key))return "";
+    if(key==="Dive"&&!has(s,"Lombre"))return has(s,"Medicham")?
+      "Ask Lombre in Pokémon Square what happened at sea.":"Talk to Medicham beside Butterfree in Pokémon Square.";
+    if(key==="Relic rumor")return "Ask Lombre in Pokémon Square about the Buried Relic.";
+    if(key==="Shiftry")return "Ask Shiftry in Pokémon Square where to find the Buried Relic.";
     const hint={bulletin:"Check the bulletin board at the Pelipper Post Office.",
       Whiscash:"Visit Whiscash at the pond north of the square.",pondVisitor:"Visit the west bank of Whiscash Pond.",
       Wigglytuff:"Talk to Wigglytuff about Friend Areas.",mailbox:"Check your mailbox at the base.",builder:"Talk to Mankey at the base west of Pokémon Square."};
@@ -266,7 +270,7 @@ window.RescueStory=(()=>{
     const hints={"Gengar missing":"Talk to Team Meanies in the Square tomorrow.","Freeze rumor":"Check for Gengar tomorrow.",Pond:"Return to the pond tomorrow.","Pond plan":"Return to the pond tomorrow.",
       Ekans:"Check the bulletin board tomorrow.","Save Medicham":"Reach Wish Cave B20F.",
       "Relic mail":"Ask Lombre in Pokémon Square about the ruins.",friends:"Friend Areas and the first dojo mazes are open.",
-      "Team Meanies":"More dojo mazes are open.",Dive:"You received HM Dive. Stormy Sea and Solar Cave are open.",
+      "Team Meanies":"More dojo mazes are open.",Dive:"You received HM Dive. Solar Cave is also open.",
       Underground:"Go to Magma Cavern to rescue Alakazam's team.",Escort:"Take Gengar to the peak of Mt. Freeze."};
     const list=[],h=k=>has(s,k),c=i=>done(s,i);
     function offer(key,label){
@@ -338,6 +342,8 @@ window.RescueStory=(()=>{
     if(id===undefined){
       if(!has(s,"Luminous Cave"))return "Visit Whiscash Pond north of Pokémon Square.";
       if(!has(s,"Team formation"))return "Return to the rescue team base to discuss choosing a leader.";
+      if(!done(s,19))return lock(s,19)||"Explore Stormy Sea. Your team has HM Dive.";
+      if(!done(s,27))return lock(s,27)||"Explore the Buried Relic southeast of Pokémon Square.";
       return "Check the board for new leads or select a locked dungeon for a hint.";
     }
     if(id===15&&!has(s,"base")){
@@ -411,7 +417,7 @@ window.RescueStory=(()=>{
     11:"The truth awaits on Mt. Freeze.",
     13:"Rescue jobs are waiting at the Post Office.",
     42:"Mankey: No more work until we get two more Chestnuts! Look on B9F of Uproar Forest.",
-    19:"The sea calms as Kyogre retreats. Check the mailbox at your base for news of an ancient ruin.",
+    19:"The sea calms. Check the mailbox at your base for news of an ancient ruin.",
     60:"The mirage Pokémon spreads its rainbow wings. Return to challenge Ho-Oh again to recruit it.",
     40:"Meet Gardevoir in Pokémon Square.",
     62:"Celebi joins your rescue team in the forest clearing."

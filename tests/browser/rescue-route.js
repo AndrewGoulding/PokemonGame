@@ -48,9 +48,9 @@ function controls(s,state,save){
     const captured=new Set();
     const kb=s.page.keyboard;
     const total=await s.eval(id=>Rescue.floorCount(id),zone);
-    const reserve=[15,17].includes(zone)?0:4;
-    // The Sky Tower route includes the full farewell and epilogue.
-    const limit=zone===17?6400:3200;
+    const reserve=[15,17,19].includes(zone)?0:4;
+    // Allow for the Sky Tower ending and the longer Stormy Sea descent.
+    const limit=[17,19].includes(zone)?6400:3200;
     for(let i=0;i<limit;i++){
       const a=await s.eval(plan,zone);
       if(a.end){
@@ -98,6 +98,10 @@ function controls(s,state,save){
         assert.equal(a.depth,++last);
         console.log(label,last,a.target,a.bosses,a.belly,a.hp,a.pp);
         if(zone===42&&last===10)assert.equal(a.bosses,label==="forest"?3:undefined);
+        if(zone===19){
+          if(last===40){assert.equal(a.bosses,1);assert.equal(a.target,"Kyogre");}
+          if(last%5===0||last===39)await save("floor"+last);
+        }
         if(zone===17){
           assert.equal(a.zone,last<=25?17:18);
           if(last===34){assert.equal(a.bosses,1);assert.equal(a.target,"Rayquaza");}
@@ -116,7 +120,7 @@ function controls(s,state,save){
       assert(!a.blocked&&repeat<12,JSON.stringify(a));
       if(!a.attack&&!a.poisoned&&!a.bosses&&a.hp<a.max*0.6&&a.belly>25){await s.press(".",85);continue;}
       let smoke=false;
-      if(zone===17&&a.bosses&&a.attack){
+      if([17,19].includes(zone)&&a.bosses&&a.attack){
         const boss=await s.eval(()=>{
           const t=Game.player.realms.rescue,r=t.run,foe=r.board?.foes[0];
           return {whiff:foe?.fx?.whiff,move:r.setMoves?.[t.hero],
@@ -126,7 +130,7 @@ function controls(s,state,save){
         smoke=boss.move==="Smokescreen";
         if(smoke&&boss.whiff)a.pp=0;
       }
-      if(!smoke&&[15,17].includes(zone)&&a.attack&&a.pp===0){
+      if(!smoke&&[15,17,19].includes(zone)&&a.attack&&a.pp===0){
         const move=await s.eval(()=>{
           const t=Game.player.realms.rescue;
           return RescueActions.options(t).find(m=>["Scratch","Metal Claw","Ember"].includes(m)&&RescueMoves.pp(t,t.hero,m)>0);
@@ -138,7 +142,17 @@ function controls(s,state,save){
       for(const k of keys)await kb.down(k);
       await s.wait(78);
       for(const k of keys.reverse())await kb.up(k);
-      if(a.attack)await s.press(a.pp>(a.depth<total?reserve:0)?"v":"z",65);
+      if(a.attack){
+        let useMove=a.pp>(a.depth<total?reserve:0);
+        if(zone===19&&useMove){
+          const blocked=await s.eval(()=>{
+            const t=Game.player.realms.rescue,r=t.run,m=r.setMoves?.[t.hero];
+            return RescueCombat.allowed(r.fx,m)?null:{move:m,fx:r.fx};
+          });
+          if(blocked){console.log("Move unavailable",blocked);useMove=false;}
+        }
+        await s.press(useMove?"v":"z",65);
+      }
       await s.page.waitForFunction(()=>Overworld.idle()||GbaMenus.showing||!Game.player.realms.rescue.run,null,{timeout:500}).catch(()=>{});
     }
     throw Error("Dungeon timeout");
@@ -159,7 +173,7 @@ function controls(s,state,save){
     await destination(zone,label);
     const p=await advance(p=>p.zone!=null&&idle(p),300);
     assert.equal(p.zone,zone);
-    if(zone)await register("Ember");
+    if(zone)await register(zone===19?"Scratch":"Ember");
     await dungeon(zone,label);
   }
   return {idle,advance,walk,enter,dungeon,destination};

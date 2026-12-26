@@ -427,9 +427,8 @@ window.RescueScreen=(()=>{
     const f=map===camp?Rescue.campsite:Rescue.floor,run=map===camp?{seed:21}:p.realms.rescue.run;
     if(!f||!run)return;
     g.save();g.imageSmoothingEnabled=false;
-    // Fixed-room themes 73/74 have no procedural cell masks.
-    const summit=f.theme===71;
-    const theme=summit||window.RescueCells?.[f.theme]?f.theme:19;
+    const fixedMap=f.theme===71||f.theme===74;
+    const theme=fixedMap||window.RescueCells?.[f.theme]?f.theme:19;
     const table=window.RescueCells?.[theme];
     if(!biomes.has(theme)){
       const sheet=new Image();
@@ -442,8 +441,8 @@ window.RescueScreen=(()=>{
       const k=j*56+i,t=i<0||i>=56?0:f.tiles[k]||0;
       const a=x+i*16,b=y+j*16;
       const hash=(Math.imul(k,2654435761)^run.seed)>>>0;
-      if(summit&&sheet.naturalWidth){
-        // Fixed room 8 has an authored 24 x 24 cell map instead of terrain masks.
+      if(fixedMap&&sheet.naturalWidth){
+        // Rayquaza and Kyogre use authored 24 x 24 cell maps instead of terrain masks.
         g.drawImage(sheet,i*24,j*24,24,24,a,b,16,16);
       }else if(table&&sheet.naturalWidth){
         const n=cellIndex(f,i,j,t,hash,table);

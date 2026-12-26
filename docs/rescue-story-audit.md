@@ -19,7 +19,7 @@ The reference is the supplied US/Australia B24E image with SHA-256 `ad316814c77e
 
 ## Scene playback and clocks
 
-The B24E extractor binds 2,498 of 3,284 selected message entries to 118 ground scene setups. It reads the partner table at 0xB6994 and 253 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
+The B24E extractor binds 2,500 of 3,286 selected message entries to 118 ground scene setups. It reads the partner table at 0xB6994 and 253 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
 
 The six CLEAR_COUNT comparisons in the generator control the waits for Dugtrio (2), Team Meanies (3 after Wigglytuff), Caterpie (another 2), the Mankey job (3), the rescue party meeting (4) and the underground rescue (another 2). Excess requests cannot skip the next stage. The five next-day transitions for the pond and Gengar use the end of an expedition, including a return without a completed request. Existing Escort saves retain their progress.
 
@@ -33,6 +33,8 @@ The stage map importer reads ground map and file tables at 0x11BAF4 and 0x1188F0
 - Sky Tower uses the active party before leaving the dungeon for the one or two additional teammate responses. The ending includes the celebration, farewell, spirit, the gathered Pokémon’s reactions and the wish to return. Records replay uses the core pair and skips the save prompt and first morning.
 - The B24E epilogue contains five narration cards followed by a save question at operand 0x22C00C. Options at 0x22C01C and 0x22C02C branch to the save command at 0x22C050 or skip it. On a first clear, the browser uses the normal save slot. Continuing that save starts the morning narration at 0x1EC2E8. Both answers also allow immediate play. The credits use a page viewer, and the short reunion text is a browser adaptation.
 - The return visit to Whiscash Pond includes Caterpie and Metapod’s reactions to evolution. The next objective directs the team back to base for the leader discussion.
+
+Whiscash grants item 231 (HM Dive) at 0x17EA24. The browser keeps HMs as permanent team unlocks, so it includes the Solar Cave clue and access announcement but omits the warning about carrying or losing the disc. The mailbox opens the Buried Relic news after clearing Stormy Sea. Lombre and Shiftry share the visitor location beside Butterfree.
 
 ### Optional dialogue, return visits and actor timing
 

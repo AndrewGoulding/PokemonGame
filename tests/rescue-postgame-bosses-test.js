@@ -4,6 +4,8 @@ require("./browser/lib").loadHeadless();
 global.Image=class {};
 require("../ui/rescue");
 const R=Rescue,A=RescueAI,F=RescueFriends;
+for(const [depth,theme] of [[1,0],[15,0],[16,49],[39,49],[40,74]])
+  assert.equal(R.generate(1,depth,19).theme,theme);
 function room(zone,depth){
   const s=R.load({hero:"Squirtle",partner:"Pikachu",levels:{Squirtle:75,Pikachu:75},
     cleared:[17],story:["awake","friends","Wish Stone"],moves:{Squirtle:["Ice Beam"]}});
@@ -24,6 +26,11 @@ for(const [zone,depth,hp] of [[19,40,600],[20,99,800],[21,20,950],[23,99,900],[2
   [27,15,450],[27,25,450],[27,35,450],[29,25,600],[34,30,600],[35,30,650],[37,30,650],[60,40,800]]){
   const {s,p,ctx,foe}=room(zone,depth);
   assert.equal(foe.hp,hp,foe.name);
+  if(zone===19){
+    assert.equal(s.run.weather,"rain");
+    assert.equal(foe.id,571);
+    assert.equal(R.floor.params.fixed_room_id,22);
+  }
   foe.hp-=40;
   A.store(ctx);
   const copy=R.load(JSON.parse(JSON.stringify(s)));
@@ -63,6 +70,7 @@ for(const [zone,depth,hp] of [[19,40,600],[20,99,800],[21,20,950],[23,99,900],[2
     finally{F.offer=offer;}
     if(zone===19){
       assert(s.cleared.includes(19)&&F.members(s).includes("Kyogre"));
+      assert(!messages.flat(Infinity).some(line=>String(line).includes("Kyogre retreats")));
       assert.equal(F.level(s,"Kyogre"),RescueScripted.levels.Kyogre??foe.level);
       assert(RescueProgress.stats("Kyogre",F.level(s,"Kyogre")).hp<600);
       continue;

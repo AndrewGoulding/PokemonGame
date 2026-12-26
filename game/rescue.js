@@ -295,8 +295,8 @@ window.Rescue = (() => {
     const pick=a=>a[rand(a.length)];
     const tiles=Array(width*height).fill(0), cells=[], rooms=[];
     const params=[1,2].includes(run.mapparam)&&(zone<75||run.mazeLayout)&&RescueFloor.params(zone,depth);
-    // The old Sky Tower rows used music IDs in place of B24E tilesets.
-    const theme=zone===17||zone===18?RescueFloor.params(zone,depth).tileset:legacyTheme;
+    // The old Sky Tower and Stormy Sea rows used music IDs in place of B24E tilesets.
+    const theme=[17,18,19].includes(zone)?(params||RescueFloor.params(zone,depth)).tileset:legacyTheme;
     const procedural=params&&zone!==21&&!params.fixed_room_id&&!guards.length;
     if(params&&shared&&run.romLayout&&RescueLayout.available){
       const result=RescueLayout.floor(generator,params,zone,depth,enemies,{theme,guards,target},run.enemyRng);
@@ -598,6 +598,8 @@ window.Rescue = (() => {
     arrival=undefined;
     if(s&&!run.board){
       const {list}=RescueAI.scene(s,floor,entry);
+      // Resolve weather abilities before drawing the first frame, including Kyogre’s Drizzle.
+      RescueEffects.refresh(run,list);
       arrival=list.filter(a=>!a.side&&!a.leader).map(a=>({name:a.name,k:a.y*width+a.x,facing:a.facing}));
     }
     return entry;

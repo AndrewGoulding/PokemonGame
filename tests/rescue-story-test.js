@@ -200,7 +200,23 @@ async function clear(id){
   story.give(restoredTeam,"Luminous Cave");
   assert.match(story.objective(restoredTeam),/leader/);
   assert(RescueFriends.unlockTeam(restoredTeam));
-  assert.match(story.objective(restoredTeam),/board/);
+  assert.match(story.objective(restoredTeam),/Medicham/);
+  for(const [key,hint] of [["Medicham",/Lombre/],["Lombre",/Whiscash/],["Dive",/Stormy Sea/]]){
+    assert(story.at(restoredTeam,story.site(key)).some(e=>e.key===key));
+    assert(story.lock(restoredTeam,19));
+    story.advance(restoredTeam,key);
+    assert.match(story.objective(restoredTeam),hint);
+  }
+  assert.equal(story.lock(restoredTeam,19),"");
+  assert(story.scene(restoredTeam,"Dive").some(line=>line.includes("Solar Cave")));
+  restoredTeam.cleared.push(19);
+  assert.match(story.objective(restoredTeam),/mailbox/);
+  for(const [key,hint] of [["Relic mail",/Lombre/],["Relic rumor",/Shiftry/],["Shiftry",/Explore the Buried Relic/]]){
+    assert(story.lock(restoredTeam,27));
+    story.advance(restoredTeam,key);
+    assert.match(story.objective(restoredTeam),hint);
+  }
+  assert.equal(story.lock(Rescue.load(restoredTeam),27),"");
   assert(!Rescue.load({postgamePending:true}).postgamePending);
   locked(19);await talk("Medicham");await talk("Lombre");await talk("Dive");
   await clear(19);await talk("Relic mail");locked(27);await talk("Relic rumor");await talk("Shiftry");open(27);

@@ -122,6 +122,14 @@ The verified party left base with level 38 Charmander and Squirtle, level 30 Mag
 
 Screenshots and checkpoints go to `tests/browser/out/sky` or `SKY_OUT`. Use `node tests/browser/rescue-sky.js checkpoint floor25` to resume the climb. Use `checkpoint credits` to test the epilogue save, or `checkpoint ending` to start from the base after the morning conversation.
 
+### Stormy Sea and the Buried Relic lead
+
+Run `node tests/browser/rescue-sea.js` with the Sky Tower walkthrough’s postgame save, or pass a path to a comparable save as the first argument. The route uses Charmander with Scratch and Smokescreen. It talks to Medicham, Lombre and Whiscash, takes the south trail, descends all 40 floors, fights Kyogre and checks the mailbox and both conversations needed to open Buried Relic.
+
+Screenshots and checkpoints go to `tests/browser/out/sea` or `SEA_OUT`. Use `node tests/browser/rescue-sea.js checkpoint floor35` to resume a descent. Other checkpoints include `dive` before departure and `sea` after a clear.
+
+The ROM uses tileset 0 through B15F and 49 from B16F through B39F. B40F uses fixed room 22 and the 24 × 24 cell map b74emap0. The ROM audit checks the floor count, tilesets, spawn and 600 HP. Rebuild the sheets with `node tools/build-rescue-cells.js B24E.gba --cells-only`.
+
 ## Campaign boss rooms
 
 On Sinister Woods 13F, Medicham, Gengar and Ekans appear from left to right. Defeating the last opponent starts the story sequence. Earlier saves retain each enemy’s HP, PP and defeat state. The ROM audit decodes the room data independently using the repeat counts from `080511F0` and the species table at `080F6D20`.
