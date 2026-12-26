@@ -841,6 +841,16 @@ window.RescueScreen=(()=>{
       await say(message);
       if(r)return floorAction("item");
     }
+    async function offerWish(foe){
+      if(r.wish==null&&foe==="Jirachi"&&!r.pending?.includes(foe)&&!story.has(s,foe)&&story.has(s,"Wish Stone")){
+        for(;;){
+          const i=await choose("Jirachi: Make a wish!",0,0,RescueRecordData.wishes,{ignoreB:true});
+          const result=records.wish(s,Rescue.floor,i);
+          if(result)await say(result.message);
+          if(!result?.retry)break;
+        }
+      }
+    }
     async function reportActions(report){
       // The last hit can come from a partner while the leader is walking.
       for(const foe of report.defeated||[]){
@@ -863,6 +873,11 @@ window.RescueScreen=(()=>{
       if(r.hp&&s.run===r&&f.soloBoss&&r.taken.includes(f.guardSpawns[0])){
         B.credit(s,10);
         await say("Defeated "+f.guards[0][0]+"! +10 Poké.");
+        await offerWish(f.guards[0][0]);
+        if(r.wishDrops&&Object.keys(r.wishDrops).length){
+          delete f.soloBoss; // Show the warp and allow collection before leaving.
+          return true;
+        }
         await event(p,"goal",actions);
         return true;
       }
@@ -1250,14 +1265,7 @@ window.RescueScreen=(()=>{
           await say(key+" joined at Lv. "+joinedLevel+"! Reach a checkpoint, clear the dungeon or use an Escape Orb to keep this recruit.");
         }
       }
-      if(boss&&foe==="Jirachi"&&!r.pending?.includes(foe)&&!story.has(s,foe)&&story.has(s,"Wish Stone")){
-        for(;;){
-          const i=await choose("Jirachi: Make a wish!",0,0,RescueRecordData.wishes,{ignoreB:true});
-          const result=records.wish(s,Rescue.floor,i);
-          if(result)await say(result.message);
-          if(!result?.retry)break;
-        }
-      }
+      if(boss)await offerWish(foe);
       const messages=promoted.map(member=>member+" Lv. "+F.level(s,member)+": "+line(member,"dungeon_level_up"));
       await say(["Defeated "+foe+"! +"+xp+" EXP, +10 Poké.\nHP "+before+" to "+r.hp+".",...messages]);
       await lessons(prompts);

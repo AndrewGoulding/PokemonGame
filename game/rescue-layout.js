@@ -3,7 +3,10 @@
 window.RescueLayout=(()=>{
   "use strict";
   // SetupBossFightHP (B24E 08086A70). Skarmory keeps its level-based HP.
-  const campaignHP={Skarmory:0,Zapdos:300,Moltres:400,Articuno:450,Groudon:500,Rayquaza:600};
+  const bossHP={Skarmory:0,Zapdos:300,Moltres:400,Articuno:450,Groudon:500,Rayquaza:600,
+    Kyogre:600,Lugia:800,Deoxys:950,Mewtwo:900,Jirachi:350,
+    Regirock:450,Regice:450,Registeel:450,Latios:600,
+    Entei:600,Suicune:650,Raikou:650,"Ho-Oh":800};
   const base=0x8000000,D=0x2001000,tiles=D+0x3a18,props=D+0x1c574;
   const ram=new Uint8Array(0x40000),half=new Uint16Array(ram.buffer),word=new Int32Array(ram.buffer);
   const code=new Uint8Array(0x4a0600),ops=new Uint16Array(code.buffer),constants=new Int32Array(code.buffer);
@@ -206,7 +209,7 @@ window.RescueLayout=(()=>{
     });
     // B24E 08051998 supplies a species ID as well as the tile. Diglett
     // and Alakazam share the Skarmory and Groudon rooms with the bosses.
-    const solo=zone<=18&&info.guards.length===1&&Object.hasOwn(campaignHP,info.guards[0][0]);
+    const solo=info.guards.length===1&&Object.hasOwn(bossHP,info.guards[0][0]);
     const boss=solo?raw.entitySpecies.findIndex(id=>RescueData.species[id]?.[0]===info.guards[0][0]):-1;
     const group=info.guards.length>1&&raw.entities.length===info.guards.length;
     if(boss>=0||group){
@@ -215,7 +218,7 @@ window.RescueLayout=(()=>{
       if(exit!=null){
         f.goal=exit;
         f.guardSpawns=group?raw.entities.slice():[raw.entities[boss]];
-        if(!group){f.soloBoss=true;f.bossHP=campaignHP[info.guards[0][0]];}
+        if(!group){f.soloBoss=true;f.bossHP=bossHP[info.guards[0][0]];}
         f.guardSpawns.forEach((k,i)=>{
           [f.objects[k],f.levels[k]]=info.guards[i];
           f.spawns.push(k);

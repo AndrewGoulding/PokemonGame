@@ -44,17 +44,26 @@ const addr = i => rom.readUInt32LE(i) - 0x08000000;
   }
   console.log("882 damage stage combinations, held-item hunger and link costs matched.");
 }
-// Thumb MOVS r1, #hp followed by LSLS r1, r1, #shift before the
-// first encounter calls to SetupBossFightHP. Validate against live floors.
-for(const [zone,call] of [[6,0x87594],[10,0x87ad2],[12,0x882b0],[16,0x88a40],[18,0x894c0]]){
-  const mov=word(call-8),shift=word(call-6);
-  assert.equal(mov>>>8,0x21);
-  assert.equal(shift&0xf83f,9);
-  const hp=(mov&255)<<((shift>>>6)&31);
-  const f=Rescue.generate(1,Rescue.zones[zone].floors.length,zone);
+// HP argument in r1 before each B24E SetupBossFightHP call. Most callers
+// shift an immediate, while the beasts and Deoxys also use literal loads.
+for(const [zone,pc,depth] of [
+  [6,0x8758c],[10,0x87aca],[12,0x882a8],[16,0x88a38],[18,0x894b8],
+  [23,0x89aa2],[34,0x89d62],[37,0x8a088],[35,0x8a418],[60,0x8a7e0],
+  [29,0x8aba4],[27,0x8b2c6,15],[27,0x8b2d6,25],[27,0x8b2e6,35],
+  [26,0x8b4dc],[20,0x8bf60],[19,0x8c292],[21,0x8c5ae]
+]){
+  const mov=word(pc),shift=word(pc+2);
+  let hp;
+  if((mov>>>8)===0x49)hp=rom.readUInt32LE(((pc+4)&~3)+4*(mov&255));
+  else{
+    assert.equal(mov>>>8,0x21);
+    assert.equal(shift&0xf83f,9);
+    hp=(mov&255)<<((shift>>>6)&31);
+  }
+  const f=Rescue.generate(1,depth||Rescue.zones[zone].floors.length,zone);
   assert.equal(f.bossHP,hp,f.target);
 }
-console.log("Campaign legendary boss HP matched.");
+console.log("Campaign and postgame legendary boss HP matched.");
 const records = RescueRecordData;
 function recordString(ref) {
   const start = addr(ref);

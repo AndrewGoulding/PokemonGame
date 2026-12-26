@@ -55,9 +55,28 @@ The B24E fixed-room spawn call at `08051998` gives the species ID and tile. Matc
 - `node tests/browser/rescue-bosses.js` starts separate boss-room saves with level 40 Squirtle and Pikachu. It uses keyboard input and checks each clear flag. These fixtures test progression, not recommended party levels.
 - `node tests/browser/rescue-walkthrough.js 2 1` plays Mt. Steel from the first floor with a level 12 party and checks that the summit fight stays on the grid.
 
+## Postgame boss rooms
+
+The same grid controls apply to 13 postgame encounters. The B24E audit checks the boss HP values against the arguments passed to `08086A70`.
+
+| Boss | HP |
+| --- | ---: |
+| Jirachi | 350 |
+| Regirock, Regice, Registeel | 450 |
+| Kyogre, Latios, Entei | 600 |
+| Suicune, Raikou | 650 |
+| Lugia, Ho-Oh | 800 |
+| Mewtwo | 900 |
+| Deoxys | 950 |
+
+The Regis guard B15F, B25F and B35F in Buried Relic. Each victory advances one floor. Defeating Jirachi with a Wish Stone and declining recruitment opens the wish menu. When prizes land on the floor, collect them before taking the warp. Reloading a saved wish preserves the remaining prizes.
+
+- `node tests/rescue-postgame-bosses-test.js` checks the 13 encounters, Kyogre recruitment, Jirachi rewards and compatibility with older wish saves.
+- `node tests/browser/rescue-bosses.js 19 20 21 23 26 27:15 27:25 27:35 29 34 35 37 60` uses independent level 75 boss-room saves to test combat and progression. This skips the approach floors and overrides temporary levels.
+
 ## Remaining differences
 
-The comparisons cover the input decoder, schedule, switch flags and selected combat draws. They do not establish an identical multi-turn cartridge replay for every party, status, move and enemy. Group encounters still have a separate exit. Scripted postgame single bosses retain the goal encounter menu. Full move, item, trap and fixed-room effects are tracked under step 5. The project uses its own menu layout, keyboard shortcuts and camera transitions.
+The comparisons cover the input decoder, schedule, switch flags and selected combat draws. They do not establish an identical multi-turn cartridge replay for every party, status, move and enemy. Group encounters still have a separate exit. Full move, item, trap and fixed-room effects are tracked under step 5. The project uses its own menu layout, keyboard shortcuts and camera transitions.
 
 ## Dungeon sprites and move playback
 

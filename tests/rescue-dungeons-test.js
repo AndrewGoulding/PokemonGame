@@ -123,6 +123,7 @@ require("../ui/rescue");
   const bossExp=RescueProgress.reward("Mewtwo",bossLevel,"single_move");
   assert(bossExp>0);
   const start=Object.fromEntries(RescueFriends.party(rescue).map(n=>[n,RescueProgress.total(rescue,n)]));
+  await require("./rescue-party-helper")(loaded,actions);
   await RescueScreen.event(loaded,"goal",actions);
   for(const n of RescueFriends.party(rescue))assert.equal(RescueProgress.total(rescue,n),start[n]+bossExp);
   assert(prompts[0].includes("Mewtwo"));

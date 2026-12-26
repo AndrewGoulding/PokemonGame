@@ -557,6 +557,15 @@ window.Rescue = (() => {
     floor=generate(run.seed,run.depth,run.zone,run,generator);
     run.rng??=generator.rng??((run.seed|1)>>>0);
     if(run.job&&run.depth===2)floor.target=run.job==="Marill"?"Marill":["Pidgey","Sunkern","Wurmple"][run.seed%3];
+    // A saved wish is already past the battle, including pre-grid saves.
+    if(run.wish!=null&&floor.soloBoss){
+      const id=floor.guardSpawns[0];
+      // Pre-grid saves scattered prizes around Jirachi's original tile.
+      if(!run.taken.includes(id))floor.goal=id;
+      floor.spawns=floor.spawns.filter(k=>k!==id);
+      delete floor.objects[id];delete floor.levels[id];
+      delete floor.guardSpawns;delete floor.soloBoss;delete floor.bossHP;
+    }
     for(const k of run.taken){delete floor.objects[k];delete floor.levels[k];}
     for(const k of run.dug||[])if(interior(k)&&!floor.tiles[k])floor.tiles[k]=2;
     RescueEvolution.restoreRoom(floor,run);
