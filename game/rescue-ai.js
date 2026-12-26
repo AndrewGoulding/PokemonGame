@@ -62,7 +62,8 @@ window.RescueAI=(()=>{
     }
     for(let i=1;i<d;i++){
       const p={x:u.x+i*sx,y:u.y+i*sy};
-      if(terrain(f,p.x,p.y)==="wall"||!pierce&&occupied(actors,p))return false;
+      const blocker=occupied(actors,p);
+      if(terrain(f,p.x,p.y)==="wall"||!pierce&&blocker&&!(group===4&&blocker.side===u.side))return false;
     }
     return true;
   }
@@ -108,6 +109,15 @@ window.RescueAI=(()=>{
   function canConsider(f,live,u,t,name,m){
     if(t.fx.status==="Frozen"&&!m.frozenAI||C.statusMove(name,t.fx))return false;
     switch(name){
+      case "False Swipe":case "Super Fang":return t.hp>1;
+      case "Spite":return !t.fx.last||t.pp?.[t.fx.last]!==0;
+      case "Poison Gas":case "Poisonpowder":return t.fx.status!=="Badly poisoned";
+      case "Wrap":return !t.fx.wrapped;
+      case "Nightmare":return !t.fx.nightmare;
+      case "Smokescreen":return !t.fx.whiff;
+      case "Perish Song":return !t.fx.perish;
+      case "Leech Seed":return !t.fx.seeded;
+      case "Taunt":return !t.fx.taunt;
       case "Ingrain":return !u.fx.rooted&&u.hp*2<=u.max;
       case "Swallow":return u.fx.stockpile&&u.hp<u.max;
       case "Spit Up":return u.fx.stockpile;
@@ -131,10 +141,37 @@ window.RescueAI=(()=>{
       default:return true;
     }
   }
-  // Wild monsters have PP Checker and Status Checker. ChooseAIMove (0x7bb94)
-  // rolls over enabled slots before it knows whether the chosen move can reach.
-  function chooseEnemy(f,list,u,random){
+  // B24E 080F4E22, indexed by enabled slots (including depleted ones).
+  const regularWeights=[100,20,30,40,50];
+  function priority(u,t,type,field){
+    if(!t.side)return 1;
+    if(u.skills?.includes(9))return RescueProgress.reward(F.speciesName(t.name),t.level);
+    if(u.skills?.includes(10))return ((500-t.hp)&255)||1;
+    if(!u.skills?.includes(11))return 1;
+    // WeightWeakTypePicker truncates after each defending type.
+    if(t.abilities.includes(({Fire:"Flash Fire",Electric:"Volt Absorb",Water:"Water Absorb"})[type]))return 1;
+    if(type==="Ground"&&t.abilities.includes("Levitate"))return 2;
+    let w=1;
+    for(const def of t.types){
+      if(def==="Ghost"&&t.fx.identified&&["Normal","Fighting"].includes(type))continue;
+      const multiplier=C.effectiveness(type,[def]);
+      w=Math.floor(w*(multiplier>1?2:multiplier<1?0.5:1));
+    }
+    if(!w||(["Fire","Ice"].includes(type)&&t.abilities.includes("Thick Fat")))return 3;
+    if(u.hp*4<=u.max&&u.abilities.includes(({Water:"Torrent",Fire:"Blaze",Grass:"Overgrow",Bug:"Swarm"})[type]))w*=2;
+    if(u.types.includes(type))w*=2;
+    if(RescueEffects.sky(u,field)==="sun"){
+      if(type==="Water")return 3;
+      if(type==="Fire")w*=2;
+    }
+    if(field.mudSport&&type==="Electric"||field.waterSport&&type==="Fire")return 3;
+    return 3+Math.min(3,w);
+  }
+  // ChooseAIMove (0807BB94) normally rolls a slot before checking reach.
+  // Weak-Type Picker instead evaluates all directions for every enabled move.
+  function chooseEnemy(f,list,u,random,field={}){
     const roll=n=>random.int?random.int(n):Math.floor(random()*n);
+    const skill=id=>u.skills?.includes(id),check=u.side||skill(8),weak=skill(11)&&!u.fx.charge;
     if(u.fx.status==="Confused"&&roll(100)<70)return;
     const facing=u.facing??0,dir=t=>RescueGuard.direction(u,t);
     const live=list.filter(t=>t.hp>0&&(!t.fx.invisible||t.side===u.side));
@@ -148,23 +185,13 @@ window.RescueAI=(()=>{
       delete u.fx.charging;
       return {kind:"wait"};
     }
-    const struggle=Object.keys(u.pp).length>0&&!Object.values(u.pp).some(pp=>pp>0);
-    let name="Struggle",slot;
-    if(!struggle){
-      const options=slots.filter(([n,pp])=>pp>0&&moves.has(n)&&C.allowed(u.fx,n))
-        .map(([n,,key])=>{
-          const m=moves.get(n);
-          const weight=!u.fx.charge?m.weight:n==="Charge"?0:m.type==="Electric"?m.weight:1;
-          return [n,weight,key];
-        });
-      if(!u.fx.charge)options.push([null,[100,20,30,40,50][slots.length]]);
-      const total=options.reduce((sum,[,w])=>sum+w,0);
-      if(!total)return;
-      let ticket=roll(total);
-      // The cartridge uses cumulative >= ticket, including ticket zero.
-      for(const [n,w,key] of options)if(w&&(ticket-=w)<=0){name=n;slot=key;break;}
+    function best(candidates,type,weighted){
+      const weights=candidates.map(t=>weighted?priority(u,t,type,field):1);
+      const weight=Math.max(0,...weights);
+      const ties=candidates.filter((_,i)=>weights[i]===weight);
+      if(weight)return {target:ties[Math.floor(roll(ties.length*weight)/weight)],weight};
     }
-    if(name){
+    function consider(name){
       const m=moves.get(name),flags=m.aiTarget,mode=flags&15,range=flags&240,condition=flags&0xf00;
       const seen=new Set(),valid=[];
       const near=range===0||range===16||range===32;
@@ -173,6 +200,7 @@ window.RescueAI=(()=>{
       for(const t of candidates){
         const d=[48,96,112].includes(range)||u===t?facing:dir(t);
         if(seen.has(d))continue;
+        if(!u.side&&t.side&&u.tactic===3&&distance(u,t)>1)continue;
         if(mode===0&&t.side===u.side&&!t.fx.decoy||mode===1&&t.side!==u.side||
           mode===5&&u===t||mode===6&&(u===t||t.side!==u.side)||mode>6)continue;
         if(range===48&&!RescueGuard.sees(f,u,t))continue;
@@ -180,45 +208,51 @@ window.RescueAI=(()=>{
           if((range===80||range===128)&&!RescueGuard.sees(f,u,t))continue;
           if(!geometry(f,list,u,t,{...m,target:range===128?0:range},range===64))continue;
         }
-        if(!canConsider(f,live,u,t,name,m))continue;
+        if(check&&!canConsider(f,live,u,t,name,m))continue;
         const low=t.hp*4<=t.max;
-        if(condition===256&&roll(100)>=m.aiChance||condition===512&&!low||
+        if(condition===256&&roll(100)>=m.aiChance)continue;
+        if(check&&(condition===512&&!low||
           condition===768&&!t.fx.status||condition===1024&&t.fx.status!=="Sleep"||
-          condition===1280&&!low&&!t.fx.status)continue;
+          condition===1280&&!low&&!t.fx.status||
+          condition===1536&&(!t.types.includes("Ghost")||t.fx.identified)))continue;
         seen.add(d);valid.push(t);
       }
-      // AIConsiderMove (0x7c452) draws even when there is one direction.
-      if(valid.length)return {...action(valid[roll(valid.length)],name),slot};
-      if(struggle)return;
+      if(skill(3)&&![1,6].includes(m.target&15)&&valid.length&&
+        targets(f,list,u,valid[0],m).some(t=>t!==u&&t.side===u.side))return;
+      return best(valid,m.type,mode===0);
     }
+    if(Object.keys(u.pp).length&&!Object.values(u.pp).some(pp=>pp>0)){
+      const pick=consider("Struggle");
+      if(pick)return action(pick.target,"Struggle");
+      return;
+    }
+    const options=[];
+    for(const [name,pp,key] of slots){
+      if(!pp||!moves.has(name)||!C.allowed(u.fx,name))continue;
+      if(skill(6)&&u.links?.some(g=>g.includes(name)&&g.some(n=>u.pp[n]<=1)))continue;
+      const m=moves.get(name);
+      const weight=weak?(consider(name)?.weight||0):!u.fx.charge?m.weight:name==="Charge"?0:m.type==="Electric"?m.weight:1;
+      if(weight)options.push([name,weight,key]);
+    }
+    if(!skill(23)&&!u.fx.charge)options.push([null,weak?2:regularWeights[slots.length]]);
+    const max=Math.max(0,...options.map(o=>o[1]));
+    const pool=weak?options.filter(o=>o[1]===max):options;
+    if(!pool.length)return;
+    let ticket=roll(pool.reduce((sum,[,w])=>sum+w,0));
     const normal=adjacent.filter(t=>t.side!==u.side&&!["Frozen","Petrified"].includes(t.fx.status)&&
       geometry(f,list,u,t,moves.get("attack")));
-    const target=normal.find(t=>dir(t)>=facing)||normal[0];
-    if(target)return action(target,null);
-  }
-  function selectMove(f,list,u,v,random){
-    if(u.fx.charging)return u.fx.charging;
-    const possible=[];
-    for(const [name,pp] of Object.entries(u.pp)){
-      const m=moves.get(name);
-      if(!m||!pp||u.disabled?.includes(name)||!C.allowed(u.fx,name)||m.aiTarget===255)continue;
-      if(v.fx.status==="Frozen"&&!m.frozenAI)continue;
-      if(!geometry(f,list,u,v,m))continue;
-      if(m.target===0x73&&m.aiTarget===0&&distance(u,v)>1)continue;
-      if(m.group==="heal_or_recover"&&u.hp*2>u.max&&!u.fx.status)continue;
-      if(u.skills.includes(8)&&C.statusMove(name,v.fx))continue;
-      if(u.skills.includes(6)&&u.links?.some(g=>g.includes(name)&&g.some(n=>u.pp[n]<=1)))continue;
-      if(u.skills.includes(3)&&![1,6].includes(m.target&15)&&targets(f,list,u,v,m).some(t=>t!==u&&t.side===u.side))continue;
-      if(random()*100>=m.aiChance)continue;
-      possible.push([name,Math.max(1,m.weight)]);
+    const target=skill(9)||skill(10)?best(normal,"None",true)?.target:normal.find(t=>dir(t)>=facing)||normal[0];
+    // Cumulative comparison includes ticket zero.
+    for(const [name,w,slot] of pool)if((ticket-=w)<=0){
+      if(name){
+        const pick=consider(name);
+        if(pick)return {...action(pick.target,name),slot};
+      }
+      break;
     }
-    if(possible.length){
-      let roll=random()*possible.reduce((sum,[,weight])=>sum+weight,0);
-      for(const [name,w] of possible)if((roll-=w)<0)return name;
-    }
-    if(!u.skills.includes(23)&&C.allowed(u.fx,null)&&geometry(f,list,u,v,moves.get("attack")))return null;
+    if(target&&!skill(23)&&C.allowed(u.fx,null))return action(target,null);
   }
-  function decide(f,list,u,random=RescueRng.stream(u)){
+  function decide(f,list,u,random=RescueRng.stream(u),field={}){
     const wait={kind:"wait"},mode=u.tactic??0,leader=list[0],low=u.hp*4<=u.max;
     const fear=u.fx.status==="Terrified";
     if(u.fx.bound||u.fx.wrapped||u.fx.paused||u.fx.truant||(!fear&&u.fx.status!=="Confused"&&C.blocked(u,random)))return wait;
@@ -267,16 +301,11 @@ window.RescueAI=(()=>{
       mode===4?others.find(t=>!t.side):leader;
     const hold=mode===9||mode===7&&low;
     if(follow&&!hold&&friend&&distance(u,friend)>1&&(u.skills.includes(21)||mode===4||mode===5))return toward(friend);
-    if(u.side){
-      const choice=chooseEnemy(f,list,u,random);
+    if(mode!==8&&(u.side||enemy||u.fx.charging||Object.keys(u.pp).some(n=>(moves.get(n)?.aiTarget&240)===112))){
+      const choice=chooseEnemy(f,list,u,random,field);
       if(choice){
         if(choice.target&&choice.target!==u)u.facing=RescueGuard.direction(u,choice.target);
         return choice;
-      }
-    }else if(enemy&&(mode!==3||distance(u,enemy)===1)){
-      const move=selectMove(f,list,u,enemy,random);
-      if(move!==undefined){
-        return {kind:"attack",target:enemy,move};
       }
     }
     if(u.guard||u.side&&f.initial)return step(RescueGuard.move(f,list,u,enemy,random));
@@ -509,7 +538,9 @@ window.RescueAI=(()=>{
     if(u.fx.cower&&v&&v!==u)v=occupied(list,{x:2*u.x-v.x,y:2*u.y-v.y});
     const victims=targets(f,list,u,v,m);
     if(!victims.length){report.notes.push("Out of range");return;}
-    let pressure=false;
+    let pressure=false,overheat=false;
+    // B24E applies the penalty after all neighboring targets have taken damage.
+    if(name==="Overheat")ctx.deferOverheat=true;
     for(let target of victims){
       if(!u.hp)break;
       if(target.gear===44&&!(m.target&0xf0)&&!f.guards?.length&&r.belly>=2&&!target.fx.charging&&
@@ -528,6 +559,7 @@ window.RescueAI=(()=>{
       // Self and allied support effects are applied to each recipient.
       const support=target.side===u.side&&[0x31,0x231,0x61,0x261,0x36].includes(m.target);
       const result=support?C.hit(target,u,name,r,random,undefined,ctx):C.hit(u,target,name,r,random,undefined,ctx);
+      if(name==="Overheat"&&result.hits)overheat=true;
       record(report,u,target,name,before,result);
       if(r.thief&&target.hp<before&&target.abilities.includes("Illuminate"))r.guardTurn=r.turns+1;
       if(!target.side)sync(s,target,before,report);
@@ -551,6 +583,8 @@ window.RescueAI=(()=>{
         }
       }
     }
+    delete ctx.deferOverheat;
+    if(overheat&&u.hp)C.change(u,"spAtk",-2);
     if(!ctx.responding)for(const target of victims){
       if(target.side===u.side||!u.hp)continue;
       const reply=RescueEffects.sleepTalk(ctx,target,random);
@@ -580,7 +614,7 @@ window.RescueAI=(()=>{
     const {s,f,list}=ctx;
     if(u.side&&u.fx.status==="Sleep"&&u.fx.sleep===127&&list.some(v=>v.hp&&!v.side&&v.gear!==24&&
         (distance(u,v)<=1||v.gear===29&&sameRoom(f,u,v))))C.cure(u.fx);
-    const action=decide(f,list,u,random);
+    const action=decide(f,list,u,random,s.run);
     if(action.kind==="step"){
       if(u.primary)return;
       if(!u.side)RescueGuard.remember(f,u);
@@ -598,7 +632,7 @@ window.RescueAI=(()=>{
         u.activeSlot=action.slot??move;
         if(u.pp[u.activeSlot]>0)u.pp[u.activeSlot]--;
       }
-      else chain=M.use(s,u.name,move,u.fx);
+      else if(move!=="Struggle")chain=M.use(s,u.name,move,u.fx);
     }
     for(const m of chain){
       if(!target.hp||!u.hp)break;
@@ -715,13 +749,14 @@ window.RescueAI=(()=>{
             const at={x:hero.x+dx*i,y:hero.y+dy*i};
             if(!terrain(f,at.x,at.y)||terrain(f,at.x,at.y)==="wall")break;
             const unit=occupied(list,at);
-            if(!unit)continue;
+            if(!unit||group===4&&!unit.side)continue;
             if((unit.side||name==="Substitute")&&geometry(f,list,hero,unit,m))target=unit;
             break;
           }
         }
         if(target)execute(ctx,hero,target,name,kind,random);
         else{
+          if(release)delete hero.fx.charging;
           if(!name)ctx.report.swing=true;
           else ctx.report.notes.push("No target in range.");
           record(ctx.report,hero,{x:hero.x+dx,y:hero.y+dy,hp:1},name,1,{missed:true});
@@ -778,5 +813,5 @@ window.RescueAI=(()=>{
     }
     return report;
   }
-  return {tactics,moves,passes,schedule,geometry,targets,chooseEnemy,decide,layout,restore,install,scene,store,action,walk,battle};
+  return {regularWeights,tactics,moves,passes,schedule,geometry,targets,chooseEnemy,decide,layout,restore,install,scene,store,action,walk,battle};
 })();

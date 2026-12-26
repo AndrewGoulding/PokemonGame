@@ -107,3 +107,37 @@ assert(D.moves.every(m=>Number.isInteger(m.target)&&Number.isInteger(m.range)&&N
   assert(!weather.weather);
 }
 console.log("Routine tables, accuracy, strike loops, intercepts, delayed effects, PP and weather passed.");
+
+// B24E damage handlers. Use a durable target to avoid clipping at remaining HP.
+{
+  const strike=(name,fx={},targetFx={},weather)=>{
+    const a=fighter(),b=fighter();
+    a.fx=fx;b.fx=targetFx;
+    const result=C.hit(a,b,name,{weather},()=>0.25);
+    return {a,b,...result};
+  };
+  for(const name of ["Double-Edge","Submission","Take Down","Volt Tackle"]){
+    assert.equal(strike(name).a.hp,875,name);
+    const a=fighter(["Rock Head"]);
+    assert(hit(a,fighter(),name,0.25).damage);
+    assert.equal(a.hp,1000);
+  }
+  assert.equal(strike("Struggle").a.hp,750);
+  assert(strike("Charge").a.fx.charge);
+  assert(strike("Solarbeam").charging);
+  assert(strike("Solarbeam",{},{},"sun").damage>0);
+  assert(strike("Gust",{},{charging:"Dive"}).missed);
+  assert(strike("Surf",{},{charging:"Dig"}).missed);
+  assert(strike("Sky Uppercut",{},{charging:"Fly"}).damage);
+  assert(strike("Gust",{},{charging:"Fly"}).damage>strike("Gust").damage);
+  assert(strike("Surf",{},{charging:"Dive"}).damage>strike("Surf").damage);
+  assert(strike("Earthquake",{},{charging:"Dig"}).damage>strike("Earthquake").damage);
+  assert(strike("Facade",{status:"Poisoned"}).damage>strike("Facade").damage);
+  const cured=strike("Smellingsalt",{},{status:"Paralyzed"});
+  assert(cured.damage>strike("Smellingsalt").damage);
+  assert(!cured.b.fx.status);
+  const hot=strike("Overheat");
+  assert.equal(hot.a.fx.spAtk,-2);assert(!hot.a.fx.spDef);
+  const b=fighter();b.hp=2;
+  assert.equal(hit(fighter(),b,"False Swipe",0.25).damage,1);assert.equal(b.hp,1);
+}

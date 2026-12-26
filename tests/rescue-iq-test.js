@@ -82,8 +82,12 @@ for(const t of D.types)assert.equal(Q.affinity(t,t),7);
   const leader=actor(hero,3,4,0),member=actor("Charmander",3,3,0);
   const a=actor("Squirtle",3,2,1),b=actor(hero,4,3,1);
   const list=[leader,member,a,b],choose=()=>A.decide(f,list,member,()=>0);
+  member.facing=4; // Regular attacks scan from the current facing direction.
   assert.equal(choose().target,a);
-  member.skills=[11];assert.equal(choose().target,b);
+  member.skills=[11];member.pp={Scratch:5,Ember:5};
+  const fire=choose();
+  assert.equal(fire.target,b);assert.equal(fire.move,"Ember");
+  member.pp={};
   member.skills=[10];b.hp=1;assert.equal(choose().target,b);
   member.skills=[6];member.pp={Scratch:1,Growl:5};member.links=[["Scratch","Growl"]];
   assert.equal(choose().move,null);

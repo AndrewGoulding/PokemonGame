@@ -33,6 +33,18 @@ Run `node tools/audit-rescue-rom.js /path/to/B24E.gba` to compare the live calcu
 - Leaders, teammates and roaming enemies share species terrain permissions. A delayed teammate can retrace up to four previous tiles around corners. The minimap saves explored rooms and corridor squares per floor. Enemy and pickup markers depend on current visibility and detection effects.
 - Uproar Forest B9F repairs missing reachable Chestnuts before replaying collected items. Seed 440 covers the empty roll. This is a gameplay safeguard.
 
+### Enemy and partner turns
+
+Both sides use the move records at `083679A0` and the regular attack weights at `080F4E22`. The usual order is to draw a slot, check eligible directions and fall back to a regular attack if allowed. Weak-Type Picker evaluates move types against reachable targets first. PP Checker protects linked moves with one use left. Status Checker avoids redundant effects, and Keep your distance suppresses attacks.
+
+Quick Attack can reach a foe through a teammate. False Swipe leaves 1 HP. Recoil uses the attacker's maximum HP. Flail and Reversal become stronger at lower HP, while Water Spout and Eruption lose power. The ROM audit checks all four HP bands at `080F51A4`, the charge and Facade modifiers at `080F4F48`, and the low-HP ability multiplier at `08106F0C`.
+
+- `node tests/rescue-enemy-test.js` compares seeded slot selection and random draws with recorded B24E results. These comparisons use controlled visibility and terrain.
+- `node tests/rescue-ai-test.js`, `node tests/rescue-iq-test.js` and `node tests/rescue-effects-test.js` exercise targeting, tactics, move conditions and damage.
+- `node tests/browser/rescue-ai-combat.js` uses two controlled corridor encounters. A keyboard command triggers False Swipe and the partner's Quick Attack. The second seed exercises a miss and Struggle recoil.
+
+The tests cover selected interactions. Exp. Go-Getter uses the game's reward estimate, and partner movement around obstacles, simultaneous status conditions and ability interactions can still differ from B24E.
+
 ### Chromium playthroughs
 
 Run each command from the project root with the same Playwright and Chromium setup as the other browser tests.

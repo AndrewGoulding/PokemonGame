@@ -117,3 +117,26 @@ const roll=()=>0.2;
   f.tiles[30]=0;
   assert.equal(A.decide(f,[hero,mate],mate,roll).kind,"wait");
 }
+
+{
+  const f=arena(),leader=entity(3,4,0),ally=entity(2,4,0),foe=entity(4,4,1);
+  const list=[leader,ally,foe],pick=()=>A.decide(f,list,ally,()=>0);
+  ally.skills=[8,23];ally.pp={"Quick Attack":3};
+  assert.equal(pick().target,foe);
+  assert.deepEqual(A.targets(f,list,ally,foe,A.moves.get("Quick Attack")),[foe]);
+  ally.tactic=8;
+  assert.notEqual(pick().kind,"attack");
+  ally.tactic=9;
+  ally.pp={Recover:3};ally.hp=1;
+  assert.equal(A.decide(f,[leader,ally],ally,()=>0).move,"Recover");
+  ally.hp=ally.max;
+  assert.equal(pick().kind,"wait");
+  ally.x=4;ally.y=5;ally.pp={Tackle:0};
+  assert.equal(pick().move,"Struggle");
+  foe.pp={"False Swipe":5};ally.hp=1;
+  assert.equal(A.chooseEnemy(f,[ally,foe],foe,()=>0).move,null);
+  foe.pp={Growl:5};ally.fx.atk=-10;
+  assert.equal(A.chooseEnemy(f,[ally,foe],foe,()=>0).move,null);
+  foe.pp={Tackle:0};
+  assert.equal(A.chooseEnemy(f,[ally,foe],foe,()=>0).move,"Struggle");
+}

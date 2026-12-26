@@ -11,6 +11,27 @@ assert.equal(crypto.createHash("sha256").update(rom).digest("hex"),
 require("../tests/browser/lib").loadHeadless();
 const word = i => rom.readUInt16LE(i);
 const addr = i => rom.readUInt32LE(i) - 0x08000000;
+// B24E ChooseAIMove and 24.8 move modifiers, including exact band boundaries.
+assert.deepEqual(RescueAI.regularWeights,Array.from({length:5},(_,i)=>word(0xf4e22+2*i)));
+{
+  const a={max:100,fx:{status:"Burned"}},b={fx:{}};
+  for(const [i,name] of ["Solarbeam","Sky Attack","Razor Wind","Focus Punch","Skull Bash",
+      "Fly","Bounce","Dive","Dig","Facade"].entries())
+    assert.equal(RescueCombat.moveMultiplier(a,b,name),rom.readInt32LE(0xf4f48+4*i)/256,name);
+  for(const [name,table] of [["Reversal",0xf51a4],["Flail",0xf51a4],["Water Spout",0xf51b4],["Eruption",0xf51c4]]){
+    for(a.hp=1;a.hp<=100;a.hp++){
+      const value=rom.readInt32LE(table+4*Math.floor((a.hp-1)/25));
+      assert.equal(RescueCombat.moveMultiplier(a,b,name)*256,value,name+" HP "+a.hp);
+    }
+  }
+  const user=RescueCombat.unit("Charmander",20),target=RescueCombat.unit("Rattata",20);
+  user.max=100;user.hp=26;
+  const calc=()=>RescueCombat.beforeVariance(user,target,{power:8,type:"Fire"},false);
+  const base=calc();
+  user.hp=25;
+  assert.equal(calc(),base*rom.readUInt32LE(0x106f10)/65536);
+  console.log("Matched 5 regular attack weights and 410 move multiplier checks.");
+}
 // B24E CalcDamage. Read the literal pool and exercise the live stage calculation
 // for both teams, independently of the bundled combat fixtures.
 {
