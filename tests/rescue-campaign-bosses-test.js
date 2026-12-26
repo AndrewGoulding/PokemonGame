@@ -2,6 +2,9 @@
 const assert=require("node:assert/strict");
 require("./browser/lib").loadHeadless();
 const R=Rescue,A=RescueAI;
+assert.equal(R.generate(1,1,17).theme,35);
+assert.equal(R.generate(1,8,18).theme,35);
+assert.equal(R.generate(1,9,18).theme,71);
 for(const [zone,name,k,hp] of [
   [2,"Skarmory",737,65],[6,"Zapdos",345,300],[10,"Moltres",403,400],
   [12,"Articuno",458,450],[16,"Groudon",346,500],[18,"Rayquaza",683,600]

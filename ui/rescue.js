@@ -428,7 +428,8 @@ window.RescueScreen=(()=>{
     if(!f||!run)return;
     g.save();g.imageSmoothingEnabled=false;
     // Fixed-room themes 73/74 have no procedural cell masks.
-    const theme=window.RescueCells?.[f.theme]?f.theme:19;
+    const summit=f.theme===71;
+    const theme=summit||window.RescueCells?.[f.theme]?f.theme:19;
     const table=window.RescueCells?.[theme];
     if(!biomes.has(theme)){
       const sheet=new Image();
@@ -441,7 +442,10 @@ window.RescueScreen=(()=>{
       const k=j*56+i,t=i<0||i>=56?0:f.tiles[k]||0;
       const a=x+i*16,b=y+j*16;
       const hash=(Math.imul(k,2654435761)^run.seed)>>>0;
-      if(table&&sheet.naturalWidth){
+      if(summit&&sheet.naturalWidth){
+        // Fixed room 8 has an authored 24 x 24 cell map instead of terrain masks.
+        g.drawImage(sheet,i*24,j*24,24,24,a,b,16,16);
+      }else if(table&&sheet.naturalWidth){
         const n=cellIndex(f,i,j,t,hash,table);
         g.drawImage(sheet,n%20*24,Math.floor(n/20)*24,24,24,a,b,16,16);
       }else{
@@ -692,8 +696,12 @@ window.RescueScreen=(()=>{
         await pages("Staff Credits",book.credits,true);
         play(45);
         await say([...shot("177/1"),partner+": "+hero+"...?",partner+": You're back!","The two of you return to the rescue team base.",
-          ...scene("epilogue"),"The Teleport Gem has shattered. Find Fly to return to Sky Tower. Visit Whiscash Pond north of Pokémon Square."]);
+          ...scene("epilogue")]);
       }finally{music?.(track(p));}
+    }
+    async function morning(){
+      delete s.postgamePending;
+      await say([...scene("postgame"),story.objective(s)+" Find Fly on Wyvern Hill to return to Sky Tower."]);
     }
     async function journal(){
       const unread=records.issues(s).filter(i=>!s.records.read.includes(i)).length;
@@ -1364,6 +1372,7 @@ window.RescueScreen=(()=>{
       }
     }
     switch(name){
+      case "postgame":if(s.postgamePending)await morning();return;
       case "team":return teamMenu();
       case "cave":return cave();
       case "west":
@@ -1812,7 +1821,15 @@ window.RescueScreen=(()=>{
             while(await townsfolk(sendoff)){ /* B returns to the partner. */ }
           }
         }
-        if(first&&id===17){await ending(guests);await say(scene("postgame"));}
+        if(first&&id===17){
+          await ending(guests);
+          if(saveGame&&await confirm(story.scene(s,"saveAdventure")[0])){
+            // Continue from the first morning, without replaying the credits.
+            s.postgamePending=true;
+            await saveGame();
+          }
+          await morning();
+        }
         if(first&&id===40)await trial();
         return rewards([...lines,Rescue.zones[id].name+" cleared!"+(r.completed?"":"\nYou received 100 Poké."),...(r.receipt||[])]);
       }

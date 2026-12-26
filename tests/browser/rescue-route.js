@@ -48,8 +48,10 @@ function controls(s,state,save){
     const captured=new Set();
     const kb=s.page.keyboard;
     const total=await s.eval(id=>Rescue.floorCount(id),zone);
-    const reserve=zone===15?0:4;
-    for(let i=0;i<3200;i++){
+    const reserve=[15,17].includes(zone)?0:4;
+    // The Sky Tower route includes the full farewell and epilogue.
+    const limit=zone===17?6400:3200;
+    for(let i=0;i<limit;i++){
       const a=await s.eval(plan,zone);
       if(a.end){
         assert(a.cleared.includes(zone),"Expedition ended on floor "+last);
@@ -65,9 +67,26 @@ function controls(s,state,save){
           await s.shot("encounter-"+p.depth);
           captured.add(p.depth);
         }
-        if(p.cleared.includes(15)&&p.menu==="multichoice"&&!captured.has("sendoff")){
+        if(zone===15&&p.cleared.includes(15)&&p.menu==="multichoice"&&!captured.has("sendoff")){
           captured.add("sendoff");
           await s.shot("sendoff");
+        }
+        if(zone===17&&p.cleared.includes(17)&&!p.menu){
+          const text=await s.eval(()=>document.getElementById("textbox").textContent);
+          for(const [key,part] of [["meteor","shooting star"],["farewell","I have to leave"],["epilogue","A new adventure"]]){
+            if(!captured.has(key)&&text.includes(part)){
+              await s.shot(key);
+              captured.add(key);
+            }
+          }
+        }
+        if(zone===17&&p.cleared.includes(17)&&p.menu==="yesno"){
+          await s.shot("save-prompt");
+        }
+        if(zone===17&&p.cleared.includes(17)&&p.menu==="multichoice"){
+          await s.shot("credits");
+          await s.press("x");
+          continue;
         }
         if(zone===0&&p.menu==="yesno"&&p.depth<3&&p.done?.includes(p.depth)){
           await s.press("ArrowDown");
@@ -79,6 +98,11 @@ function controls(s,state,save){
         assert.equal(a.depth,++last);
         console.log(label,last,a.target,a.bosses,a.belly,a.hp,a.pp);
         if(zone===42&&last===10)assert.equal(a.bosses,label==="forest"?3:undefined);
+        if(zone===17){
+          assert.equal(a.zone,last<=25?17:18);
+          if(last===34){assert.equal(a.bosses,1);assert.equal(a.target,"Rayquaza");}
+          if(last>=32||last%5===0)await save("floor"+last);
+        }
         if(zone===15){
           assert.equal(a.zone,last<=23?15:16);
           if(last===25)assert.equal(a.target,undefined);
@@ -91,7 +115,18 @@ function controls(s,state,save){
       repeat=key===prev?repeat+1:0;prev=key;
       assert(!a.blocked&&repeat<12,JSON.stringify(a));
       if(!a.attack&&!a.poisoned&&!a.bosses&&a.hp<a.max*0.6&&a.belly>25){await s.press(".",85);continue;}
-      if(zone===15&&a.attack&&a.pp===0){
+      let smoke=false;
+      if(zone===17&&a.bosses&&a.attack){
+        const boss=await s.eval(()=>{
+          const t=Game.player.realms.rescue,r=t.run,foe=r.board?.foes[0];
+          return {whiff:foe?.fx?.whiff,move:r.setMoves?.[t.hero],
+            pp:RescueActions.options(t).includes("Smokescreen")&&RescueMoves.pp(t,t.hero,"Smokescreen")};
+        });
+        if(boss.pp&&boss.move!=="Smokescreen"){await register("Smokescreen");continue;}
+        smoke=boss.move==="Smokescreen";
+        if(smoke&&boss.whiff)a.pp=0;
+      }
+      if(!smoke&&[15,17].includes(zone)&&a.attack&&a.pp===0){
         const move=await s.eval(()=>{
           const t=Game.player.realms.rescue;
           return RescueActions.options(t).find(m=>["Scratch","Metal Claw","Ember"].includes(m)&&RescueMoves.pp(t,t.hero,m)>0);
@@ -122,7 +157,7 @@ function controls(s,state,save){
   }
   async function enter(zone,label){
     await destination(zone,label);
-    const p=await advance(p=>p.zone!=null&&idle(p),80);
+    const p=await advance(p=>p.zone!=null&&idle(p),300);
     assert.equal(p.zone,zone);
     if(zone)await register("Ember");
     await dungeon(zone,label);

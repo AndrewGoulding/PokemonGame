@@ -17,8 +17,14 @@ p.location=Rescue.spawn;
 const open=id=>assert.equal(story.lock(s,id),"",Rescue.zones[id].name+" "+story.lock(s,id));
 const locked=id=>assert(story.lock(s,id),Rescue.zones[id].name);
 const seen=new Set();
+let creditsSave;
 async function act(name,...choices){
   await RescueScreen.event(p,name,{
+    saveGame:async()=>{
+      assert(!creditsSave&&seen.has(story.scene(s,"epilogue").at(-1)));
+      assert(!seen.has(story.scene(s,"postgame")[0]));
+      creditsSave=Player.serialize(p);
+    },
     staged:name==="goal"&&s.run?.zone===16,
     say:async v=>{for(const line of [v].flat())seen.add(line);},confirm:async()=>true,warp:async to=>{p.location=to;},
     choose:async(q,x,y,items)=>{
@@ -181,6 +187,21 @@ async function clear(id){
   for(const key of ["skyWait",RescueDirection.square[34][0][1],"skyGo","dream"])
     assert(seen.has(story.scene(s,key)[0]),key);
   locked(88);await clear(17);open(88);open(95);locked(17);
+  assert(!s.postgamePending);
+  const continued=Player.load(JSON.parse(creditsSave)).player;
+  const restoredTeam=continued.realms.rescue;
+  assert(restoredTeam.postgamePending&&restoredTeam.cleared.includes(17));
+  assert.equal(continued.location.map,Rescue.base);
+  const morning=[];
+  for(let i=0;i<2;i++)await RescueScreen.event(continued,"postgame",{say:async lines=>morning.push(...lines)});
+  assert.deepEqual(morning.slice(0,-1),story.scene(restoredTeam,"postgame"));
+  assert(!Rescue.load(restoredTeam).postgamePending);
+  assert.match(story.objective(restoredTeam),/Whiscash Pond/);
+  story.give(restoredTeam,"Luminous Cave");
+  assert.match(story.objective(restoredTeam),/leader/);
+  assert(RescueFriends.unlockTeam(restoredTeam));
+  assert.match(story.objective(restoredTeam),/board/);
+  assert(!Rescue.load({postgamePending:true}).postgamePending);
   locked(19);await talk("Medicham");await talk("Lombre");await talk("Dive");
   await clear(19);await talk("Relic mail");locked(27);await talk("Relic rumor");await talk("Shiftry");open(27);
   for(const a of RescueFriends.areas)if(story.shop[a.name]&&!RescueFriends.owned(s,a))await act("Wigglytuff",a.name);

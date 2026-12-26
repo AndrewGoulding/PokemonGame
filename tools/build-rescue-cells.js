@@ -16,6 +16,7 @@ for(let p=0x3b0018;p<0x3b1c00;p+=8){
 }
 const key=i=>"b"+String(i).padStart(2,"0");
 const themes=new Set(Object.values(RescueData.zones).flatMap(z=>z.floors.map(f=>f[0])).filter(t=>t<64));
+themes.add(35);themes.add(71); // B24E Sky Tower floors and fixed summit.
 const lookup={};
 fs.mkdirSync("assets/world/rescue/cells",{recursive:true});
 for(const theme of themes){
@@ -24,17 +25,22 @@ for(const theme of themes){
   assert(palette,theme);
   const tiles=expand(rom,files.get(base+"fon"));
   const cells=expand(rom,files.get(base+"cel"));
-  const table=expand(rom,ptr(files.get(base+"cex")+4));
-  assert(table.length>=2304);
-  lookup[theme]=[...table.subarray(0,2304)];
-  const count=Math.max(...lookup[theme])+1;
-  const w=480,h=24*Math.ceil(count/20),out=Buffer.alloc(w*h*4);
+  const fixed=theme===71?expand(rom,ptr(files.get(base+"emap0")+4)):null;
+  if(fixed)assert.equal(fixed.length,24*24);
+  else{
+    const table=expand(rom,ptr(files.get(base+"cex")+4));
+    assert(table.length>=2304);
+    lookup[theme]=[...table.subarray(0,2304)];
+  }
+  const count=fixed?fixed.length:Math.max(...lookup[theme])+1;
+  const columns=fixed?24:20;
+  const w=columns*24,h=24*Math.ceil(count/columns),out=Buffer.alloc(w*h*4);
   for(let k=0;k<count;k++)for(let y=0;y<24;y++)for(let x=0;x<24;x++){
-    const word=cells.readUInt16LE(2*(9*k+3*(y>>3)+(x>>3)));
+    const word=cells.readUInt16LE(2*(9*(fixed?fixed[k]:k)+3*(y>>3)+(x>>3)));
     const pixel=(word&1023)*64+((y&7)^(word&2048?7:0))*8+((x&7)^(word&1024?7:0));
     assert(pixel<tiles.length*2);
     const color=palette+4*((word>>12)*16+((tiles[pixel>>1]>>(4*(pixel%2)))&15));
-    const dst=4*((Math.floor(k/20)*24+y)*w+k%20*24+x);
+    const dst=4*((Math.floor(k/columns)*24+y)*w+k%columns*24+x);
     rom.copy(out,dst,color,color+3);out[dst+3]=255;
   }
   writePng("assets/world/rescue/cells/"+theme+".png",w,h,out);

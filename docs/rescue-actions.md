@@ -114,6 +114,14 @@ The test saves screenshots and JSON in `tests/browser/out/magma` or `MAGMA_OUT`.
 
 The test keeps the starting save’s party and supplies. Results depend on the dungeon seed and team strength. The verified clear used level 38 Charmander and Squirtle, level 30 Magnemite and 12 Reviver Seeds at departure. The level 30 starters reached Groudon on a retry and lost the fight.
 
+### Sky Tower and the first postgame morning
+
+Run `node tests/browser/rescue-sky.js` after the Magma Cavern walkthrough. The first argument can supply another Magma Cavern completion save with Charmander as leader and Ember available. The test keeps that team’s levels and inventory. It checks the 25 main floors and nine Summit floors, fights Rayquaza, exits the credits viewer and accepts the save prompt. It then reloads the page, continues the saved game, visits Whiscash Pond and returns to the base to unlock leader selection.
+
+The verified party left base with level 38 Charmander and Squirtle, level 30 Magnemite and 11 Reviver Seeds. After a loss, the team retried Summit 9F with Smokescreen and regular attacks. The ROM uses tileset 35 for the climb and the fixed b71emap0 map for Rayquaza’s arena.
+
+Screenshots and checkpoints go to `tests/browser/out/sky` or `SKY_OUT`. Use `node tests/browser/rescue-sky.js checkpoint floor25` to resume the climb. Use `checkpoint credits` to test the epilogue save, or `checkpoint ending` to start from the base after the morning conversation.
+
 ## Campaign boss rooms
 
 On Sinister Woods 13F, Medicham, Gengar and Ekans appear from left to right. Defeating the last opponent starts the story sequence. Earlier saves retain each enemy’s HP, PP and defeat state. The ROM audit decodes the room data independently using the repeat counts from `080511F0` and the species table at `080F6D20`.

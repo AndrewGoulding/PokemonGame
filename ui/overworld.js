@@ -2461,7 +2461,11 @@
       last = 0;
       requestAnimationFrame(frame);
     }
-    return new Promise((resolve) => { resolveExplore = resolve; });
+    return new Promise((resolve) => {
+      resolveExplore = resolve;
+      if (me.map === "RescueBase" && ctx.player.realms.rescue.postgamePending)
+        finish({type:"rescue",kind:"postgame"});
+    });
   }
 
   // Shows the map again (after a battle in the middle of a scene) without

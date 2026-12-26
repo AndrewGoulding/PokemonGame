@@ -276,7 +276,7 @@ window.Rescue = (() => {
     return pool.at(-1);
   }
   function generate(seed,depth,zone=0,run={modern:true,mazeLayout:true,mapparam:2,sharedRng:true,enemyRng:true,romLayout:RescueLayout.available},generator={}){
-    const [theme,pool,bosses=[],guest]=zones[zone].floors[depth-1];
+    const [legacyTheme,pool,bosses=[],guest]=zones[zone].floors[depth-1];
     const enemies=zone===27&&!run.musicBox?pools[pool]?.filter(([id])=>species[id][0]!=="Mew"):pools[pool];
     const scripted=run.revisit&&[2,3,29,42].includes(zone);
     const levels={},guards=scripted?[]:bosses.map(([id,level])=>[species[id][0],level])
@@ -295,6 +295,8 @@ window.Rescue = (() => {
     const pick=a=>a[rand(a.length)];
     const tiles=Array(width*height).fill(0), cells=[], rooms=[];
     const params=[1,2].includes(run.mapparam)&&(zone<75||run.mazeLayout)&&RescueFloor.params(zone,depth);
+    // The old Sky Tower rows used music IDs in place of B24E tilesets.
+    const theme=zone===17||zone===18?RescueFloor.params(zone,depth).tileset:legacyTheme;
     const procedural=params&&zone!==21&&!params.fixed_room_id&&!guards.length;
     if(params&&shared&&run.romLayout&&RescueLayout.available){
       const result=RescueLayout.floor(generator,params,zone,depth,enemies,{theme,guards,target},run.enemyRng);
@@ -478,6 +480,7 @@ window.Rescue = (() => {
     if(Array.isArray(raw?.usedMachines))s.usedMachines=raw.usedMachines.filter(id=>RescueItems.machines.includes(id)).slice(0,s.usedTMs);
     s.cleared=Array.isArray(raw?.cleared)?[...new Set(raw.cleared.filter(id=>entrances.includes(id)))]:[];
     RescueStory.load(s,raw);
+    if(raw?.postgamePending===true&&s.cleared.includes(17))s.postgamePending=true;
     RescueItems.restoreMarket(s,raw);
     if(RescueCombat.gearIDs.includes(raw?.gear))s.gear=raw.gear;
 

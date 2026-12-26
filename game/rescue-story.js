@@ -335,7 +335,11 @@ window.RescueStory=(()=>{
   }
   function objective(s){
     const id=route.find(i=>!done(s,i));
-    if(id===undefined)return "Check the board for new leads or select a locked dungeon for a hint.";
+    if(id===undefined){
+      if(!has(s,"Luminous Cave"))return "Visit Whiscash Pond north of Pokémon Square.";
+      if(!has(s,"Team formation"))return "Return to the rescue team base to discuss choosing a leader.";
+      return "Check the board for new leads or select a locked dungeon for a hint.";
+    }
     if(id===15&&!has(s,"base")){
       if(has(s,"Chestnuts")||RescueBag.amount(s,D.construction.item))return "Give Mankey a Chestnut at the base.";
       return "Find "+(has(s,"first Chestnut")?"one more Chestnut":"two Chestnuts")+" on Uproar Forest B9F for the Mankey.";

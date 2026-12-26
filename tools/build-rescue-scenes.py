@@ -546,7 +546,7 @@ for selection, guest in [('0-1','Charizard'), ('2-3','Blastoise'), ('4-6','Shift
     add('farewell', 0x223dfc, selection, summit+' '+guest, 'Gardevoir' if selection=='10-25' else '')
 add('loss', 0x228000, '0-1', summit+' Charizard')
 add('loss', 0x228000, '2-14 17-25', summit+' Shiftry')
-add('evolution', 0x186068, '2-24 27-32 36 38-39', 'Caterpie Metapod Whiscash Granbull Lombre')
+add('evolution', 0x186068, '2-36 38-39', 'Caterpie Metapod Whiscash Granbull Lombre')
 add('formation', 0x1c8dfc, '0-7 16')
 menu('formation', 0x1c8fdc, 'formationNo')
 add('formationNo', 0x1c8dfc, '18-19 22')
@@ -609,6 +609,11 @@ for at in range(0x22bbcc, 0x22bc50, 32):
 for at in range(0x22b46c, 0x22b4d0, 32):
     narrate('wishBack', at, 1)
 narrate('epilogue', 0x22bf5c, 5)
+# End card, yes/no prompt and the save command in the Yes branch.
+assert command(0x22c000)[0] == 0xd3
+assert [command(i)[:3] for i in (0x22c010,0x22c020)] == [(0xd9,0,0),(0xd9,0,1)]
+assert command(0x22c050)[:2] == (0x3c,14)
+raw('saveAdventure', 0x22c00c)
 narrate('postgame', 0x1ec2e8, 8)
 add('postgame', 0x1ec638, '0-4')
 add('dais', 0x26ac5c, '0-4 14-42', 'Gengar Gardevoir')

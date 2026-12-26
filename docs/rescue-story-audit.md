@@ -19,7 +19,7 @@ The reference is the supplied US/Australia B24E image with SHA-256 `ad316814c77e
 
 ## Scene playback and clocks
 
-The B24E extractor binds 2,493 of 3,278 selected message entries to 118 ground scene setups. It reads the partner table at 0xB6994 and 253 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
+The B24E extractor binds 2,498 of 3,284 selected message entries to 118 ground scene setups. It reads the partner table at 0xB6994 and 253 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
 
 The six CLEAR_COUNT comparisons in the generator control the waits for Dugtrio (2), Team Meanies (3 after Wigglytuff), Caterpie (another 2), the Mankey job (3), the rescue party meeting (4) and the underground rescue (another 2). Excess requests cannot skip the next stage. The five next-day transitions for the pond and Gengar use the end of an expedition, including a return without a completed request. Existing Escort saves retain their progress.
 
@@ -30,11 +30,13 @@ The stage map importer reads ground map and file tables at 0x11BAF4 and 0x1188F0
 - Narration cards use command 0x39 and the preceding 0xDB wait where present. They cover waking up, the flight north, returning to the Square, construction, the ending and the first postgame morning. Players still advance text manually.
 - The director reads the two menu labels from 0xD9 operands. The accusation, Caterpie’s encouragement and the conversation before Mt. Freeze have choices that rejoin the same conversation. Saying no to rescuing Alakazam, the Mankey deal, changing leaders or either Gengar escort leads to a response and another prompt. Medicham reacts differently to each answer about Gengar.
 - Uproar Forest B9F uses the existing floor loot table. Collect the Chestnut and speak to Mankey. Command 0x41 at 0x1D2B5C takes item 104. Command 0xB8 at 0x1D2B6C checks for two deliveries. Refusing the handover plays the attack and defeat sequence and exits at 0x1D286C. Only the Give branch at 0x1D287C spends a Chestnut. One delivery persists across saves. Older saves with the Chestnuts flag retain credit for both.
-- Sky Tower uses the active party before leaving the dungeon for the one or two additional teammate responses. The ending includes the celebration, farewell, spirit, the gathered Pokémon’s reactions and the wish to return. Records replay omits the postgame morning and uses the core pair.
+- Sky Tower uses the active party before leaving the dungeon for the one or two additional teammate responses. The ending includes the celebration, farewell, spirit, the gathered Pokémon’s reactions and the wish to return. Records replay uses the core pair and skips the save prompt and first morning.
+- The B24E epilogue contains five narration cards followed by a save question at operand 0x22C00C. Options at 0x22C01C and 0x22C02C branch to the save command at 0x22C050 or skip it. On a first clear, the browser uses the normal save slot. Continuing that save starts the morning narration at 0x1EC2E8. Both answers also allow immediate play. The credits use a page viewer, and the short reunion text is a browser adaptation.
+- The return visit to Whiscash Pond includes Caterpie and Metapod’s reactions to evolution. The next objective directs the team back to base for the leader discussion.
 
 ### Optional dialogue, return visits and actor timing
 
-The current selection contains 434 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
+The current selection contains 435 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
 
 - The Shiftry briefing at 0x1B3E6C has three opportunities to feign a stomachache. The next morning after Great Canyon uses the conversation at 0x1B7BEC, including the joke about flying into space, Pelipper's refusal and both opportunities to take back the answer.
 - Whiscash uses separate first and repeat prompts at 0x182AFC and 0x183DB0. Declining leaves the story gate closed. Retelling the legend skips the dream and awards nothing. Pond visitors use the closest available browser milestones for the earthquakes, rescue party, Magma Cavern, Sky Tower and evolution.
