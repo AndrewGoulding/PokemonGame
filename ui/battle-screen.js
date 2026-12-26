@@ -1998,7 +1998,8 @@
         // (Rayquaza's, with no stone: Omega Ruby and Alpha Sapphire's words for it.)
         const ray = change && change[2] === "Rayquaza-Mega";
         return async () => {
-          await message(ray ? fill(trainer + "'s fervent wish has\nreached {who}!", a) : fill("{who}'s " + ballName(c) + " is reacting to " + trainer + "'s Mega Ring!", a));
+          if (battle.wild && side === "p2") await message(fill("{who} is Mega Evolving!", a));
+          else await message(ray ? fill(trainer + "'s fervent wish has\nreached {who}!", a) : fill("{who}'s " + ballName(c) + " is reacting to " + trainer + "'s Mega Ring!", a));
           await megaEvolution(pos, change && change[2]);
           await message(fill("{who} has Mega Evolved into " + (into ? into[1] : "Mega " + b) + "!", a));
         };
@@ -3814,7 +3815,14 @@
     raidAnnounced = -1;
     // A wild Tera Pokémon (this game's own): "The wild … is Terastallizing!",
     // then the Terastallizing, animation and all, before the first turn.
-    if (wildTera.length) {
+    if (cfg.wild && cfg.wildMega) {
+      await playNewEvents();
+      const side = battle.sides.p2, mon = side.active;
+      if (mon && !mon.fainted) {
+        battle.runAction({ type: "mega", side, mon, wildMega: cfg.wildMega });
+        await playNewEvents();
+      }
+    } else if (wildTera.length) {
       await playNewEvents();
       for (const m of wildTera) {
         if (!m.isActive || m.fainted) continue;

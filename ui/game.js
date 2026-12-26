@@ -1190,7 +1190,7 @@
     // or Pokémon Tower's unidentified Ghost.)
     // (A horde, opts.horde: X and Y's horde battle, the wild team all out at once.)
     const horde = wild && !!opts.horde && foe.team.length > 1;
-    const wildTera = wild && !opts.noGimmicks && !horde && !wildDouble && !opts.safari && !opts.raid && !opts.galarRaid && !opts.ghost && Math.random() < WILD_TERA_CHANCE
+    const wildTera = wild && !opts.wildMega && !opts.noGimmicks && !horde && !wildDouble && !opts.safari && !opts.raid && !opts.galarRaid && !opts.ghost && Math.random() < WILD_TERA_CHANCE
       ? TYPES18[Math.floor(Math.random() * TYPES18.length)] : null;
     if (wildTera) Object.assign(foe.team[0], { teraType: wildTera, teraAce: true });
     // (Only some of your party: a tag battle's three you choose; a Tera Raid's one, opts.chosen.)
@@ -1226,6 +1226,7 @@
       opts.raid ? { raidHp: RaidDens.HP[opts.raid] * (opts.raidAllies && opts.raidAllies.length ? RaidDens.ALLY_HP : 1), teraStart: true } : {},
       wildTera ? { teraStart: true } : {}));
     const result = await BattleScreen.run({
+      wildMega: opts.wildMega,
       levelUpLearnsets: Kalos.owns(player.location.map) ? Object.fromEntries(own.map(r=>[Party.speciesName(r.species),Kalos.data().learnsets[Party.speciesName(r.species)]]).filter(([,set])=>set)) : undefined,
       p1: Object.assign({ name: player.name, team: own.map((r) => Party.toBattleSet(r, here)), dynamax: !opts.noGimmicks && !opts.megaOnly && Player.itemCount(player, "dynamax-band") > 0, tera: teraOrb },
         opts.partner ? { partner: { name: opts.partner.name, team: opts.partner.team.map((r) => Party.toBattleSet(r)) } } : {}),
@@ -6846,7 +6847,7 @@
   // and Zapdos (PowerPlant_EventScript_Zapdos), wild at Lv. 50, to the
   // legendary battle music. Beaten or caught, it's gone for good; run from,
   // it flies away, and is back the next time you come.
-  // (Mewtwo in Cerulean Cave too, `opts` { level, text, music, moves }: Lv. 70,
+  // (Mewtwo in Cerulean Cave too, `opts` { level, text, music, moves, wildMega }: Lv. 70,
   // "Mew!", its own battle music: CeruleanCave_B1F_EventScript_Mewtwo.)
   async function legendaryBird(person, species, flag, opts) {
     opts = opts || {};
@@ -6855,7 +6856,7 @@
     await say(opts.text || T("Text_Gyaoo"));
     music("mus_encounter_gym_leader");
     await sleep(300);
-    const outcome = await battle("wild", { foe: { name: "Wild", team: [Party.create(species, opts.level || 50, opts.moves ? { moves: opts.moves } : {})] }, music: opts.music || "mus_vs_legend" });
+    const outcome = await battle("wild", { foe: { name: "Wild", team: [Party.create(species, opts.level || 50, opts.moves ? { moves: opts.moves } : {})] }, music: opts.music || "mus_vs_legend", wildMega: opts.wildMega });
     if (outcome === "lost") return;
     show("world");
     await Overworld.resume();

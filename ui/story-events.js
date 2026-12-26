@@ -1595,7 +1595,11 @@
         case "enter:FarawayIsland_Interior": await env.findMew(); return;
         case "FarawayIsland_Interior_EventScript_Mew": await env.mewFound(ev.person); return;
         case "CeruleanCave_B1F_EventScript_Mewtwo":
-          await env.legendaryBird(ev.person, "Mewtwo", "foughtMewtwo", { level: 70, text: env.T("CeruleanCave_B1F_Text_Mew"), music: "mus_vs_mewtwo" });
+          // FireRed/LeafGreen level-up moves at levels 33, 44, 55 and 66.
+          await env.legendaryBird(ev.person, "Mewtwo", "foughtMewtwo", {
+            level: 70, text: env.T("CeruleanCave_B1F_Text_Mew"), music: "mus_vs_mewtwo",
+            moves: ["Swift", "Recover", "Safeguard", "Psychic"], wildMega: "mewtwonite-y"
+          });
           return;
         case "MtEmber_RubyPath_B5F_EventScript_Ruby":
           f.gotRuby = true;

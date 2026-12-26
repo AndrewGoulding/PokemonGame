@@ -3040,13 +3040,15 @@
         }
         case "mega": {
           if (a.mon.fainted || this.megaUsedFor(a.side, a.mon)) return;
-          const forme = this.megaForme(a.mon);
+          // Scripted wild encounters can activate a stone without giving it to the catch.
+          const stone = this.wild && a.side === this.sides.p2 && a.wildMega || a.mon.item;
+          const forme = this.megaForme(a.mon, stone);
           if (!forme) return;
           if (!a.mon.raidAlly) {
             if (a.side.tag) a.side.megaUsedBy[a.mon.owner] = true;
             else a.side.megaUsed = true;
           }
-          this.add("-mega", a.mon, a.mon.species, a.mon.item);
+          this.add("-mega", a.mon, a.mon.species, stone);
           this.formeChange(a.mon, forme);
           this.runEvent("onStart", a.mon, { only: "ability" });
           this.runEvent("onSwitchIn", a.mon, { only: "ability" });
