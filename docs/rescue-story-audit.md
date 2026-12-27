@@ -72,6 +72,14 @@ Fiery Field uses tileset 59 and Lightning Field uses 29. Northwind Field changes
 
 Spinda’s script at 0x16D9AC checks ground switch 0x23 twice. At 0xA1B36 the game checks the leader against species 275 and returns 2 at 0xA203C for Ho-Oh. That branch includes Spinda recognizing Ho-Oh, fainting, recovering and saying goodbye. Both variants share the same completion flag.
 
+### Western Cave
+
+After recruiting Ho-Oh, talk to Charizard beside Butterfree in Pokémon Square. The report uses the ground script at `0x16EAB4`. Entry requires Surf. The 99 floor records use tileset 27 on B1F–B27F, 23 on B28F–B39F and 38 from B40F. B59F uses fixed room 59, with a locked door and action 74 for the Beauty Scarf (item 47).
+
+On B99F, fixed room 9 places Mewtwo (species 150). Both HP instructions at `0x89AA2` and `0x89B38` load 225 and shift left twice for 900 HP. The first battle and rematch use separate speeches. To recruit Mewtwo, clear the dungeon, buy Cryptic Cave from Wigglytuff, and win a rematch with room for one more member and one free size star. The recruit joins at level 40. On subsequent visits the branch at `0x89AE8` checks species 150. The routine at `0x866C4` displays the empty-room message and sets the dungeon exit flag.
+
+The objective suggests the Whiscash Pond route after recruitment. This guidance is specific to the browser game. The pond events can already start after Pitfall Valley with Sky Blue Plains. A day advances between meetings and before the rescue notice appears at the Pelipper Post Office.
+
 ### Optional dialogue, return visits and actor timing
 
 The current selection contains 442 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.

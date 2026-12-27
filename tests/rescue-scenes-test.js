@@ -213,3 +213,56 @@ console.log("Boss retries, rematches and empty floors passed.");
   S.advance(t,"Farewell");
   assert(!S.events(clone(t)).some(e=>e.key==="Farewell"));
 }
+
+// Western Cave needs the report, not merely a Mt. Faraway clear. The pond
+// events may have begun independently, even before recruiting Mewtwo.
+{
+  const t=R.load({hero:"Squirtle",partner:"Pikachu",levels:{Squirtle:100},
+    cleared:[0,1,2,3,4,5,7,8,9,11,13,42,15,17,19,20,21,27,28,29,34,35,36,37,60],
+    story:["Team formation","Luminous Cave","Lugia","Meteor report","Deoxys","Clear Wing","Red Hill","Farewell","Ho-Oh"]});
+  assert.match(S.lock(t,23),/Surf/);
+  S.give(t,"Surf");
+  assert.match(S.objective(t),/Charizard/);
+  S.advance(t,"Western expedition");
+  assert.equal(S.lock(t,23),"");
+  assert.match(S.objective(t),/B99F/);
+  const hit={attacker:F.leader(t),boss:true,dx:1,dy:0};
+  assert.deepEqual(arrive(t,23),S.scene(t,"encounter23"));
+  S.give(t,"Cryptic Cave");
+  assert(!F.offer(t,"Mewtwo",hit,0));
+  t.story=t.story.filter(k=>k!=="Cryptic Cave");
+  R.advance(t);
+  assert.match(S.finish(t,23,true).at(-1),/Cryptic Cave/);
+  assert.deepEqual(arrive(t,23),S.scene(t,"rematch23"));
+  assert(!F.offer(t,"Mewtwo",hit,0));
+  S.give(t,"Cryptic Cave");
+  assert.match(S.objective(t),/recruit Mewtwo/);
+  assert(F.offer(t,"Mewtwo",hit,999));
+  assert(F.accept(t,"Mewtwo",R.floor.guards[0][1]));
+  R.advance(t);
+  const saved=clone(t);
+  assert.equal(F.level(saved,"Mewtwo"),40);
+  assert(F.residents(saved,F.home("Mewtwo")).includes("Mewtwo"));
+  assert.match(S.objective(saved),/Sky Blue Plains/);
+  const jobs=RescueMissions.init(saved);
+  jobs.mail=[{},{},{},{}];
+  assert.match(S.objective(saved),/discard/);
+  jobs.list=[{area:"Sky Blue Plains",zone:3,depth:7,type:0}];
+  assert.match(S.objective(saved),/Activate.*Sinister Woods/);
+  jobs.list[0].active=true;
+  assert.match(S.objective(saved),/Complete.*Sinister Woods/);
+  jobs.mail=[];jobs.list=[];
+  assert.deepEqual(arrive(saved,23),S.scene(saved,"empty23"));
+  assert(!R.floor.autoClear&&!R.floor.guards.length);
+  R.endRun(saved);
+  S.give(saved,"Sky Blue Plains");
+  for(const key of ["Pond","Pond plan","Ekans"]){
+    assert.match(S.objective(saved),/west bank/);
+    S.advance(saved,key);
+    assert.match(S.objective(saved),/tomorrow/);
+    S.nextDay(saved);
+  }
+  assert.match(S.objective(saved),/bulletin board/);
+  S.advance(saved,"Save Medicham");
+  assert.match(S.objective(saved),/Wish Cave B20F/);
+}

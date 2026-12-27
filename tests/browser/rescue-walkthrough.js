@@ -34,7 +34,7 @@ function plan(zone){
   if(!f.autoClear&&k===f.goal)return {...base,d:dirs.findIndex(([x,y])=>possible(k,x,y))};
   const pickup=zone===42&&r.depth===9?Object.keys(f.loot).find(k=>f.loot[k]===104&&[1,2].includes(f.tiles[k])):undefined;
   const goals=r.board?.foes.filter(v=>f.guardSpawns?.includes(v.id)).map(v=>v.k)||[];
-  const quarry=base.mirage||([21,34,35,37,60].includes(zone)&&base.target);
+  const quarry=base.mirage||([21,23,34,35,37,60].includes(zone)&&base.target);
   if(quarry){
     // A swimming leader may cross a corner where a diagonal attack would miss.
     goals.length=0;
@@ -46,7 +46,7 @@ function plan(zone){
     }
   }
   if(base.mew)goals.push(+base.mew);
-  if(zone===36&&f.treasure)goals.push(f.treasure.locked?f.treasure.door+56:f.treasure.k);
+  if(f.treasure&&(zone===36||zone===23&&(!f.treasure.locked||s.item123)))goals.push(f.treasure.locked?f.treasure.door+56:f.treasure.k);
   if(f.client!=null)goals.push(f.client);
   if(pickup!=null)goals.push(+pickup);
   if(!goals.length)goals.push(...(f.autoClear?f.guardSpawns:[f.goal]));

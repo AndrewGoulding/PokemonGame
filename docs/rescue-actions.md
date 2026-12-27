@@ -168,6 +168,19 @@ Run `node tests/browser/rescue-wing.js path/to/Xatu.json` from the Great Canyon 
 
 Set `WING_OUT` to override `tests/browser/out/wing`. Resume with `node tests/browser/rescue-wing.js checkpoint Entei25` or another saved floor or return such as `Raikou`, `Suicune30` or `Ho-Oh`.
 
+### Western Cave and Mewtwo
+
+Run `node tests/browser/rescue-western.js path/to/Ho-Oh40.json` with a summit checkpoint from the Rainbow Wing test. The fixture prepares a rematch with Rainbow Peak, Cryptic Cave, Spinda’s farewell and a stocked bag. Keyboard controls recruit Ho-Oh, hear Charizard’s report and depart from the base. Set `WESTERN_OUT` to change the save and screenshot directory.
+
+Use `node tests/browser/rescue-western.js checkpoint NAME` with one of these saves.
+
+- `Mewtwo25` or another numbered checkpoint resumes the descent.
+- `treasure` uses the report save with a Key to check the Beauty Scarf on B59F.
+- `report` starts a shorter first visit on B98F using the unlocked destination.
+- `Mewtwo` uses the first clear, adds Sky Blue Plains to the fixture, and starts the rematch on B98F. After recruitment the team visits Whiscash Pond.
+- `recruited` checks the empty room and automatic return to base.
+- `pond` continues the meetings, with Tiny Woods trips between days, through acceptance of the Wish Cave rescue.
+
 ## Campaign boss rooms
 
 On Sinister Woods 13F, Medicham, Gengar and Ekans appear from left to right. Defeating the last opponent starts the story sequence. Earlier saves retain each enemy’s HP, PP and defeat state. The ROM audit decodes the room data independently using the repeat counts from `080511F0` and the species table at `080F6D20`.

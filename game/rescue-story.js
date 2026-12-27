@@ -348,6 +348,30 @@ window.RescueStory=(()=>{
     }
     return list;
   }
+  // This is a suggested route. The pond story is independent of Mewtwo.
+  function afterWestern(s){
+    if(!has(s,"Mewtwo")&&!s.departedLegends?.includes("Mewtwo"))
+      return area(s,"Cryptic Cave")||"Return to Western Cave B99F to recruit Mewtwo. Leave one size star free.";
+    if(has(s,"Wish Stone")||done(s,40))return "";
+    if(!has(s,"Sky Blue Plains")){
+      // A full mailbox never rerolls. Only one Friend Area job can be
+      // pending across the mailbox and accepted list at a time.
+      const job=s.missions?.list?.find(j=>j.area);
+      if(job?.area==="Sky Blue Plains")
+        return job.active?"Complete the job at "+RescueMissions.place(job)+" for Sky Blue Plains.":
+          "Activate the Sky Blue Plains job in your Job List ("+RescueMissions.place(job)+").";
+      if(job)return "Finish the "+job.area+" job to allow a Sky Blue Plains reward in the mail.";
+      const mail=s.missions?.mail||[];
+      if(!mail.some(j=>j.area==="Sky Blue Plains")&&(mail.length===4||mail.some(j=>j.area)))
+        return "Make room for Sky Blue Plains mail. Take or discard old letters, then finish an outing.";
+      return plains(s);
+    }
+    for(const key of ["Pond","Pond plan","Ekans"]){
+      if(!has(s,key))return need(s,key);
+      if(!has(s,tomorrow[key]))return key==="Ekans"?"Check the bulletin board tomorrow.":"Return to Whiscash Pond tomorrow.";
+    }
+    return need(s,"Save Medicham")||lock(s,26)||"Rescue Medicham on Wish Cave B20F.";
+  }
   function objective(s){
     const id=route.find(i=>!done(s,i));
     if(id===undefined){
@@ -368,8 +392,8 @@ window.RescueStory=(()=>{
         if(!done(s,zone))return lock(s,zone)||"Take the "+wing+" to "+Rescue.zones[zone].name+" "+Rescue.floorCount(zone)+"F.";
       if(!has(s,"Farewell")&&(!has(s,"Ho-Oh")||has(s,"Western expedition")))
         return "Tell Spinda in Pokémon Square about Ho-Oh.";
-      if(!done(s,23))return lock(s,23)||"Explore Western Cave.";
-      return "Check the board for new leads or select a locked dungeon for a hint.";
+      if(!done(s,23))return lock(s,23)||"Find Mewtwo on Western Cave B99F.";
+      return afterWestern(s)||"Check the board for new leads or select a locked dungeon for a hint.";
     }
     if(id===15&&!has(s,"base")){
       if(has(s,"Chestnuts")||RescueBag.amount(s,D.construction.item))return "Give Mankey a Chestnut at the base.";
@@ -461,6 +485,10 @@ window.RescueStory=(()=>{
     }
     const lines=(first||id===47)&&id!==17?scene(s,id,staged):[];
     if(first&&guidance[id])lines.push(guidance[id]);
+    if(id===23){
+      const hint=afterWestern(s);
+      if(hint)lines.push(hint);
+    }
     if(first&&id===60)lines.push("Tell Spinda in Pokémon Square about Ho-Oh.",need(s,"Ho-Oh"));
     if(first&&wings[id])give(s,wings[id]);
     if(first&&id===40)give(s,"Murky escort");

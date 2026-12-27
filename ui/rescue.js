@@ -616,6 +616,9 @@ window.RescueScreen=(()=>{
       if(Rescue.floor.rescuers&&["cavernPit","encounter16"].includes(lines[0].key))pitScene=Rescue.floor;
       try{await say(lines);}
       finally{pitScene=undefined;}
+      // Western Cave's empty-room script ends the expedition after its message.
+      if(r.zone===23&&r.depth===99&&r.revisit&&!Rescue.floor.guards.length)
+        return event(p,"goal",actions);
     }
     async function depart(zone){
       const reason=story.lock(s,zone);

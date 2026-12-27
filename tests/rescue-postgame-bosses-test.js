@@ -53,6 +53,20 @@ for(const [zone,depth,hp] of [[19,40,600],[20,99,800],[21,20,950],[23,99,900],[2
   }
 }
 (async()=>{
+  // Take the last stairs after recruitment. The empty room returns the
+  // team to base without a second stairs action or a duplicate recruit.
+  {
+    const s=R.load({hero:"Squirtle",partner:"Pikachu",cleared:[0,17,23],
+      story:["friends","Mewtwo","Cryptic Cave","Surf"]});
+    R.begin(s,23,1);
+    s.run.depth=98;
+    const p={realms:{rescue:s},location:R.install(s.run,s)},messages=[];
+    await RescueScreen.event(p,"goal",{say:async lines=>messages.push(lines),warp:async loc=>p.location=loc});
+    assert.deepEqual(messages[0],RescueScenes.empty23);
+    assert.equal(p.location.map,"RescueBase");
+    assert(!s.run);
+    assert.equal(F.members(s).filter(n=>n==="Mewtwo").length,1);
+  }
   // Resolve the final hit on the board, including the recruitment decision.
   for(const zone of [19,26]){
     const {p,s,ctx,foe}=room(zone);

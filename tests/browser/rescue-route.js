@@ -48,15 +48,17 @@ function controls(s,state,save,legends=false){
     const captured=new Set();
     const kb=s.page.keyboard;
     const total=await s.eval(id=>Rescue.floorCount(id),zone);
+    // The empty B99F scene returns to base before control resumes.
+    const emptyCave=zone===23&&await s.eval(()=>Game.player.realms.rescue.story.includes("Mewtwo"));
     const reserve=[15,17,19].includes(zone)?0:4;
     // Allow for the Sky Tower ending and the longer Stormy Sea descent.
-    const limit=zone===27||zone===20?14000:[17,19].includes(zone)?6400:3200;
+    const limit=[20,23,27].includes(zone)?14000:[17,19].includes(zone)?6400:3200;
     for(let i=0;i<limit;i++){
       const a=await s.eval(plan,zone);
       if(legends&&s.errors.some(e=>!e.includes("404")))throw Error(s.errors.join("\n"));
       if(a.end){
         assert(a.cleared.includes(zone),"Expedition ended on floor "+last);
-        assert.equal(last,total);
+        assert.equal(last,emptyCave?total-1:total);
         assert.equal(a.map,"RescueBase");
         if(zone===28)assert.equal(invitations,process.env.SOLAR_ACCEPT?1:3,"Expected the invitation, second offer and final decision");
         await save(label);
@@ -67,7 +69,7 @@ function controls(s,state,save,legends=false){
         if(legends&&p.menu==="yesno"){
           const text=await s.eval(()=>document.getElementById("textbox").textContent);
           if(/wants to join/.test(text)){
-            if(/Zapdos|Moltres|Articuno|Lugia|Deoxys/.test(text))await s.shot(label+"-join");
+            if(/Zapdos|Moltres|Articuno|Lugia|Deoxys|Ho-Oh|Mewtwo/.test(text))await s.shot(label+"-join");
             else await s.press("ArrowDown");
           }
         }
@@ -156,11 +158,11 @@ function controls(s,state,save,legends=false){
       const key=[last,a.k,a.turn].join();
       repeat=key===prev?repeat+1:0;prev=key;
       assert(!a.blocked&&repeat<12,JSON.stringify(a));
-      if([20,27,34,35,37,60].includes(zone)&&!a.attack&&!a.bosses&&a.belly<15){
+      if([20,23,27,34,35,37,60].includes(zone)&&!a.attack&&!a.bosses&&a.belly<15){
         const slot=await s.eval(()=>{
           const t=Game.player.realms.rescue,bag=RescueBag.slots(t);
           const food=bag.findIndex(([id,,sticky])=>!sticky&&[82,83,85,70].includes(id));
-          return food<0&&t.run.zone===20?bag.findIndex(([id,,sticky])=>!sticky&&id===84):food;
+          return food<0&&[20,23].includes(t.run.zone)?bag.findIndex(([id,,sticky])=>!sticky&&id===84):food;
         });
         if(slot>=0){
           await s.wait(350);
