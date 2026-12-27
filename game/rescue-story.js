@@ -26,7 +26,9 @@ window.RescueStory=(()=>{
   // an alternate partner has a different number of lines in a speech.
   function scene(s,key,staged=false,guests=[]){
     const species=RescueQuiz.hero(s),hero=s.playerName||species,kind=talkKind(s);
-    const names={first:guests[0]||"teammate",second:guests[1]||"teammate",hero,partner:s.partner,species,team:hero+" & "+s.partner};
+    const recipient=wings[key]&&RescueFriends.leader(s)!==RescueFriends.identity(s,species)?
+      RescueFriends.speciesName(RescueFriends.leader(s)):hero;
+    const names={first:guests[0]||"teammate",second:guests[1]||"teammate",hero:recipient,partner:s.partner,species,team:hero+" & "+s.partner};
     const lines=RescueScenes[key]||[],result=[];
     function emit(line,i,first=true){
       const text=line.replace(/@(hero|partner|species|team|first|second)\b/g,(_,k)=>names[k]);
@@ -85,6 +87,8 @@ window.RescueStory=(()=>{
     if(has(s,key))return "";
     if(key==="Dive"&&!has(s,"Lombre"))return has(s,"Medicham")?
       "Ask Lombre in Pokémon Square what happened at sea.":"Talk to Medicham beside Butterfree in Pokémon Square.";
+    if(key==="Ho-Oh")return area(s,"Rainbow Peak")||"Return to Mt. Faraway 40F to recruit Ho-Oh. Leave four size stars free.";
+    if(key==="Western expedition")return "Talk to Charizard beside Butterfree in Pokémon Square about Western Cave.";
     if(key==="Meteor report")return "Talk to Blastoise beside Butterfree in Pokémon Square about the meteor.";
     if(key==="Legendary Island")return has(s,"Alakazam")?
       "Visit Legendary Island from the base or talk to Zapdos beside Butterfree in Pokémon Square.":
@@ -281,6 +285,8 @@ window.RescueStory=(()=>{
     function offer(key,label){
       if(h(key))return;
       list.push({key,label,get lines(){
+        if(key==="Farewell"&&RescueFriends.speciesName(RescueFriends.leader(s))==="Ho-Oh")
+          return scene(s,"FarewellHoOh",staged);
         if(key==="Underground")return [...scene(s,key,staged),...scene(s,"beforeMagma",staged),hints[key]];
         if(key==="Fugitives"){
           const farewell=scene(s,"departure",staged);
@@ -358,7 +364,11 @@ window.RescueStory=(()=>{
       if(!has(s,"Deoxys"))return "Return to Meteor Cave B20F for another chance to recruit Deoxys.";
       if(!has(s,"Clear Wing"))return "Talk to Spinda in Pokémon Square about the Clear Wing.";
       if(!has(s,"Red Hill"))return "Take the Clear Wing to Xatu on Great Canyon 12F.";
-      for(const zone of [34,37,35,60])if(!done(s,zone))return lock(s,zone)||"Explore "+Rescue.zones[zone].name+".";
+      for(const [zone,wing] of [[34,"Clear Wing"],[37,wings[34]],[35,wings[37]],[60,wings[35]]])
+        if(!done(s,zone))return lock(s,zone)||"Take the "+wing+" to "+Rescue.zones[zone].name+" "+Rescue.floorCount(zone)+"F.";
+      if(!has(s,"Farewell")&&(!has(s,"Ho-Oh")||has(s,"Western expedition")))
+        return "Tell Spinda in Pokémon Square about Ho-Oh.";
+      if(!done(s,23))return lock(s,23)||"Explore Western Cave.";
       return "Check the board for new leads or select a locked dungeon for a hint.";
     }
     if(id===15&&!has(s,"base")){
@@ -437,7 +447,6 @@ window.RescueStory=(()=>{
     13:"Rescue jobs are waiting at the Post Office.",
     42:"Mankey: No more work until we get two more Chestnuts! Look on B9F of Uproar Forest.",
     19:"The sea calms. Check the mailbox at your base for news of an ancient ruin.",
-    60:"The mirage Pokémon spreads its rainbow wings. Return to challenge Ho-Oh again to recruit it.",
     40:"Meet Gardevoir in Pokémon Square.",
     62:"Celebi joins your rescue team in the forest clearing."
   };
@@ -452,6 +461,7 @@ window.RescueStory=(()=>{
     }
     const lines=(first||id===47)&&id!==17?scene(s,id,staged):[];
     if(first&&guidance[id])lines.push(guidance[id]);
+    if(first&&id===60)lines.push("Tell Spinda in Pokémon Square about Ho-Oh.",need(s,"Ho-Oh"));
     if(first&&wings[id])give(s,wings[id]);
     if(first&&id===40)give(s,"Murky escort");
     if(first&&id===15){

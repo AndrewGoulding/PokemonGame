@@ -162,6 +162,12 @@ Run `node tests/browser/rescue-meteor.js path/to/Lugia.json` from the Silver Tre
 
 Screenshots and saves go to `tests/browser/out/meteor` or `METEOR_OUT`. Resume with `node tests/browser/rescue-meteor.js checkpoint briefing` or substitute `Deoxys15`, `Deoxys20` or `Deoxys`. The B20F checkpoint preserves the dungeon random state. Set `METEOR_STEP=Right` to open with a step to the right on resuming a floor. Use `METEOR_WAIT=1` to wait a turn if Belly is above zero. An eligible win with the level 100 leader and Friend Bow has a 24% recruitment chance. To try a new expedition after a missed offer, resume from the returned team's `Deoxys` save after storing excess items.
 
+### Rainbow Wing and Mt. Faraway
+
+Run `node tests/browser/rescue-wing.js path/to/Xatu.json` from the Great Canyon return after the Meteor Cave walkthrough. A copy starts with Squirtle leading and 14 Reviver Seeds, four Apples and two Keys. The walkthrough checks each first victory, the next destination, the wing changes and Spinda’s farewell after Mt. Faraway. Recruitment requires later visits.
+
+Set `WING_OUT` to override `tests/browser/out/wing`. Resume with `node tests/browser/rescue-wing.js checkpoint Entei25` or another saved floor or return such as `Raikou`, `Suicune30` or `Ho-Oh`.
+
 ## Campaign boss rooms
 
 On Sinister Woods 13F, Medicham, Gengar and Ekans appear from left to right. Defeating the last opponent starts the story sequence. Earlier saves retain each enemy’s HP, PP and defeat state. The ROM audit decodes the room data independently using the repeat counts from `080511F0` and the species table at `080F6D20`.

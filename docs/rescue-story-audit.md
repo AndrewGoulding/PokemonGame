@@ -19,7 +19,7 @@ The reference is the supplied US/Australia B24E image with SHA-256 `ad316814c77e
 
 ## Scene playback and clocks
 
-The B24E extractor binds 2,540 of 3,336 selected message entries to 118 ground scene setups. It reads the partner table at 0xB6994 and 258 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
+The B24E extractor binds 2,561 of 3,357 selected message entries to 118 ground scene setups. It reads the partner table at 0xB6994 and 258 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
 
 The six CLEAR_COUNT comparisons in the generator control the waits for Dugtrio (2), Team Meanies (3 after Wigglytuff), Caterpie (another 2), the Mankey job (3), the rescue party meeting (4) and the underground rescue (another 2). Excess requests cannot skip the next stage. The five next-day transitions for the pond and Gengar use the end of an expedition, including a return without a completed request. Existing Escort saves retain their progress.
 
@@ -64,9 +64,17 @@ Blastoise's report at 0x1D8844 follows Lugia recruitment. The restriction row at
 
 B20F uses fixed room 23 and the real Deoxys (414). The HP setup at 0x8C5AE supplies 950 HP. Its base recruitment rate is −100 per thousand. Recruitment grants Enclosed Island. A clear without recruitment allows a rematch. The Clear Wing and Great Canyon lead to Fiery Field independently of Meteor Cave. Great Canyon uses tileset 44 throughout the 12 floors.
 
+### The Rainbow Wing
+
+With Surf and Xatu’s directions, take the Clear Wing to Entei. The three fields end on 30F in fixed rooms 12, 13 and 14. Their victory scripts at 0x264B14, 0x265930 and 0x2667B0 transform the Clear Wing into the Red Wing, Sunset Wing and Rainbow Wing. The rescue team retains the milestones on reload. The leader carries the wing in all three scenes.
+
+Fiery Field uses tileset 59 and Lightning Field uses 29. Northwind Field changes from 36 to 9 at 20F. Mt. Faraway uses 24, 19, 15, 18 and 72 beginning on floors 1, 10, 21, 30 and 40. The summit uses fixed room 15. A first victory unlocks Spinda’s farewell. On a rematch, recruiting Ho-Oh requires Rainbow Peak and room for a four-star Pokémon. The three beasts live in Sacred Field.
+
+Spinda’s script at 0x16D9AC checks ground switch 0x23 twice. At 0xA1B36 the game checks the leader against species 275 and returns 2 at 0xA203C for Ho-Oh. That branch includes Spinda recognizing Ho-Oh, fainting, recovering and saying goodbye. Both variants share the same completion flag.
+
 ### Optional dialogue, return visits and actor timing
 
-The current selection contains 441 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
+The current selection contains 442 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
 
 - The Shiftry briefing at 0x1B3E6C has three opportunities to feign a stomachache. The next morning after Great Canyon uses the conversation at 0x1B7BEC, including the joke about flying into space, Pelipper's refusal and both opportunities to take back the answer.
 - Whiscash uses separate first and repeat prompts at 0x182AFC and 0x183DB0. Declining leaves the story gate closed. Retelling the legend skips the dream and awards nothing. Pond visitors use the closest available browser milestones for the earthquakes, rescue party, Magma Cavern, Sky Tower and evolution.

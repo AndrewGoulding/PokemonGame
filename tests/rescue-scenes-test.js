@@ -161,3 +161,55 @@ console.log("Boss retries, rematches and empty floors passed.");
   restored.team=["Squirtle"];
   assert.equal(S.lock(restored,20),"");
 }
+
+// First victories transform the same wing. Rematches require the Friend Area.
+{
+  let t=R.load({hero:"Charmander",partner:"Squirtle",leader:"Squirtle",levels:{Squirtle:100},
+    cleared:[7,17],story:["friends","Team formation","Clear Wing","Red Hill"]});
+  assert.match(S.lock(t,34),/Surf/);
+  S.give(t,"Surf");
+  const hit={attacker:F.leader(t),boss:true,dx:1,dy:0};
+  for(const [zone,boss,wing,next] of [[34,"Entei","Red Wing",37],[37,"Raikou","Sunset Wing",35],
+      [35,"Suicune","Rainbow Wing",60],[60,"Ho-Oh",null,23]]){
+    assert.equal(S.lock(t,zone),"");
+    assert(S.lock(t,next));
+    function summit(){
+      R.begin(t,zone,1);
+      t.run.depth=R.floorCount(zone);
+      R.install(t.run,t);
+      assert.equal(R.floor.target,boss);
+      return S.encounter(t);
+    }
+    assert.deepEqual(summit(),S.scene(t,"encounter"+zone));
+    assert(!F.offer(t,boss,hit,0));
+    R.endRun(t);
+    assert.deepEqual(summit(),S.scene(t,(zone===60?"encounter":"retry")+zone));
+    R.advance(t);
+    const lines=S.finish(t,zone,true);
+    if(wing){
+      assert(lines.includes("Squirtle received the "+wing+"."));
+      assert(S.has(t,wing));
+      assert.deepEqual(S.finish(t,zone,false),[]);
+    }
+    t=clone(t);
+    assert.deepEqual(summit(),S.scene(t,"rematch"+zone));
+    const home=F.home(boss);
+    assert(!F.offer(t,boss,hit,0));
+    S.give(t,home.name);
+    assert(F.offer(t,boss,hit,0));
+    R.endRun(t);
+    t.story=t.story.filter(k=>k!==home.name);
+  }
+  const farewell=()=>S.events(t).find(e=>e.key==="Farewell").lines;
+  assert.match(S.lock(t,23),/Rainbow Peak/);
+  S.give(t,"Rainbow Peak");
+  assert.match(S.lock(t,23),/Mt. Faraway 40F/);
+  S.give(t,"Ho-Oh");
+  assert.match(S.lock(t,23),/Charizard/);
+  assert.deepEqual(farewell(),S.scene(t,"Farewell"));
+  t.leader="Ho-Oh";
+  assert.deepEqual(farewell(),S.scene(t,"FarewellHoOh"));
+  assert(farewell().some(line=>line.includes("one-and-only Ho-Oh")));
+  S.advance(t,"Farewell");
+  assert(!S.events(clone(t)).some(e=>e.key==="Farewell"));
+}

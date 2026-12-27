@@ -427,7 +427,7 @@ window.RescueScreen=(()=>{
     const f=map===camp?Rescue.campsite:Rescue.floor,run=map===camp?{seed:21}:p.realms.rescue.run;
     if(!f||!run)return;
     g.save();g.imageSmoothingEnabled=false;
-    const fixedMap=[66,67,68,71,73,74,75].includes(f.theme);
+    const fixedMap=[66,67,68,71,72,73,74,75].includes(f.theme);
     const theme=fixedMap||window.RescueCells?.[f.theme]?f.theme:19;
     const table=window.RescueCells?.[theme];
     if(!biomes.has(theme)){

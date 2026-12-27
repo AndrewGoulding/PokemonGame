@@ -587,6 +587,8 @@ add(34, 0x264b14, '2-14', 'Entei')
 add(37, 0x265930, '2-15', 'Raikou')
 add(35, 0x2667b0, '2-18', 'Suicune')
 add('Farewell', 0x16d9ac, '0-6 9-14', 'Spinda')
+# Ground switch 0x23 returns 2 for a Ho-Oh leader (080A1B36).
+add('FarewellHoOh', 0x16d9ac, '0-8 15-26', 'Spinda')
 add('Western expedition', 0x16eab4, '28-39 42-50 59-60', 'Lombre Bellsprout Wynaut Wobbuffet Charizard Blastoise')
 add('Pond', 0x17f9ac, '2-13', 'Medicham Ekans')
 add('Pond plan', 0x180710, '0-8', 'Medicham Ekans')

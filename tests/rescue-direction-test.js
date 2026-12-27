@@ -26,6 +26,9 @@ assert.match(S.scene(s,"bothSafe",false,["Absol","Magnemite"])[0],/Absol and Mag
 assert.deepEqual(S.scene(s,"voices",true).map(v=>v.card),[60,80,80,80,80]);
 assert.match(R.setup(s,"101/78").image.src,/finished-Pikachu/);
 assert.ok(R.setup(s,"101/78").yard.src.endsWith("maps/RescueBase.png"));
+for(const [leader,sets] of [["Ho-Oh",["1/45"]],["Squirtle",["212/1","213/1","214/1"]]]){
+  for(const set of sets)assert.equal(R.setup({...s,leader},set).actors.find(a=>a.leader).name,leader);
+}
 const visited=new Set();
 for(const [key,beats] of Object.entries(D.beats)){
   let stage,frames=0;

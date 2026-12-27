@@ -188,7 +188,7 @@ RescueSpawns.tables.forEach((table, i) => {
 // Decode the B24E fixed-room stream independently of the game (080511F0).
 // 0x0E escapes one action, other bytes pack an action and repeat count.
 // 08051D76 indexes a 16-byte entry whose species halfword is at +8.
-for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[16,2,20],[16,3,7],[18,9,8],[19,40,22],[20,99,21],[21,20,23],[27,15,17],[27,25,18],[27,35,19],[29,25,16],[36,10,51],[36,15,52],[36,20,53],[42,10,11]]){
+for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[16,2,20],[16,3,7],[18,9,8],[19,40,22],[20,99,21],[21,20,23],[27,15,17],[27,25,18],[27,35,19],[29,25,16],[34,30,12],[37,30,13],[35,20,58],[35,30,14],[60,30,56],[60,40,15],[36,10,51],[36,15,52],[36,20,53],[42,10,11]]){
   const row=addr(zones+4*zone)+16*depth;
   assert.equal(rom[layouts+28*word(row)+18],room);
   const start=addr(addr(0x49e908)+4*room),width=rom[start],height=rom[start+1];
@@ -200,6 +200,14 @@ for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[16,
     else for(let i=0;i<=(byte&15);i++)cells.push(byte>>4);
   }
   assert.equal(cells.length,width*height);
+  if(room===56||room===58){
+    const action=room===56?76:80;
+    assert(cells.includes(12)&&cells.includes(action));
+    const prize=Rescue.generate(1,depth,zone).treasure;
+    assert(prize.locked);
+    assert.equal(prize.item,word(0xf6d20+16*action));
+    continue;
+  }
   if(zone===36){
     const [action,item,name]={10:[72,231,"Dive"],15:[73,230,"Waterfall"],20:[71,226,"Surf"]}[depth];
     assert(cells.includes(action));
@@ -238,7 +246,7 @@ for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[16,
   assert.deepEqual(f.spawns.slice().sort((a,b)=>a-b).map(k=>[k,f.objects[k],f.levels[k]]),expected);
 }
 // These contiguous floor lists each start with a reserved row.
-for(const z of [3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,27,28,29,36,42]){
+for(const z of [3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,27,28,29,34,35,36,37,42,60]){
   const n=(addr(zones+4*(z+1))-addr(zones+4*z))/16-1;
   assert.equal(Rescue.zones[z].floors.length,n,"Section length "+z);
 }
@@ -250,6 +258,14 @@ assert.equal(Rescue.floorCount(15),26);
 assert.equal(Rescue.floorCount(17),34);
 assert.equal(Rescue.floorCount(19),40);
 assert.equal(Rescue.floorCount(20),99);
+// Spinda switches to the recognition and fainting sequence only on case 2.
+assert.equal(word(0x16da70),0x233b);
+assert.equal(word(0x16db30),0x233b);
+assert.equal(rom.readUInt32LE(0x16db44),2);
+assert.equal(rom.readUInt32LE(0xa1b54),275);
+assert.equal(RescueData.species[275][0],"Ho-Oh");
+assert.equal(word(0xa203c),0x2002);
+assert.equal(RescueScenes.FarewellHoOh.length,21);
 // B24E checks species 417..419 and sets the same flag the stairs action reads.
 assert.equal(Rescue.floorCount(21),20);
 const restriction=0x109d30+16*21,meteor=Rescue.rules(21);
@@ -286,7 +302,7 @@ assert.equal(word(0x48e86),0x2303);
 assert.equal(word(0x48e98),0x2303);
 // Base rates are signed thousandths. Species indices differ from Pokédex numbers.
 const novice=Rescue.load({hero:"Squirtle",partner:"Treecko"});
-for(const id of [144,145,146,274,414]){
+for(const id of [144,145,146,268,269,270,274,275,414]){
   const row=0x357b98+72*id,at=addr(row),name=rom.toString("latin1",at,rom.indexOf(0,at));
   assert.equal(RescueFriends.rate(novice,name),rom.readInt16LE(row+64),name);
   assert.equal(RescueFriends.size(name),rom[row+9],name);
@@ -296,6 +312,12 @@ assert.equal(Rescue.floorCount(27),99);
 assert.equal(Rescue.floorCount(28),25);
 assert.equal(Rescue.floorCount(29),25);
 assert.equal(Rescue.floorCount(36),20);
+for(const z of [34,37,35,60]){
+  assert.equal(Rescue.floorCount(z),z===60?40:30);
+  const restriction=0x109d30+16*z;
+  assert.equal(rom[restriction+11],8); // Surf
+  assert.equal(Rescue.rules(z).requires,rom[restriction+11]);
+}
 // The initial spawn pass checks the Music Box (122) and Mew (151).
 assert.equal(word(0x6b6e6),0x207a);
 assert.equal(word(0x6b6f2),0x2097);
@@ -374,7 +396,7 @@ let weather = 0;
 for (const [key, zone] of Object.entries(Rescue.zones)) {
   for (let floor = 1; floor <= zone.floors.length; floor++) {
     const f = Rescue.generate(1, floor, Number(key));
-    if(["5","6","7","9","10","11","12","17","18","19","20","21","27","28","29","36"].includes(key))assert.equal(f.theme,D.floors[key][floor-1][2]);
+    if(["5","6","7","9","10","11","12","17","18","19","20","21","27","28","29","34","35","36","37","60"].includes(key))assert.equal(f.theme,D.floors[key][floor-1][2]);
     counts[f.layout] = (counts[f.layout] || 0) + 1;
     if (f.params?.weather) weather++;
     if (Object.hasOwn(substitutes, f.theme)) substitutes[f.theme]++;

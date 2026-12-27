@@ -34,7 +34,7 @@ function plan(zone){
   if(!f.autoClear&&k===f.goal)return {...base,d:dirs.findIndex(([x,y])=>possible(k,x,y))};
   const pickup=zone===42&&r.depth===9?Object.keys(f.loot).find(k=>f.loot[k]===104&&[1,2].includes(f.tiles[k])):undefined;
   const goals=r.board?.foes.filter(v=>f.guardSpawns?.includes(v.id)).map(v=>v.k)||[];
-  const quarry=base.mirage||(zone===21&&base.target);
+  const quarry=base.mirage||([21,34,35,37,60].includes(zone)&&base.target);
   if(quarry){
     // A swimming leader may cross a corner where a diagonal attack would miss.
     goals.length=0;
@@ -53,7 +53,9 @@ function plan(zone){
   const seen=new Set([k]),queue=[[k,null]];
   for(const [i,first] of queue)for(let d=0;d<8;d++){
     const [x,y]=dirs[d],j=i+x+56*y;
-    if(seen.has(j)||quarry&&f.levels[j]||!possible(i,x,y))continue;
+    if(seen.has(j)||!possible(i,x,y))continue;
+    // An occupied first step across a water corner cannot start combat.
+    if((quarry||i===k)&&f.levels[j])continue;
     if(goals.includes(j))return {...base,d:first??d};
     seen.add(j);queue.push([j,first??d]);
   }

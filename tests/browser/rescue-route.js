@@ -53,6 +53,7 @@ function controls(s,state,save,legends=false){
     const limit=zone===27||zone===20?14000:[17,19].includes(zone)?6400:3200;
     for(let i=0;i<limit;i++){
       const a=await s.eval(plan,zone);
+      if(legends&&s.errors.some(e=>!e.includes("404")))throw Error(s.errors.join("\n"));
       if(a.end){
         assert(a.cleared.includes(zone),"Expedition ended on floor "+last);
         assert.equal(last,total);
@@ -155,7 +156,7 @@ function controls(s,state,save,legends=false){
       const key=[last,a.k,a.turn].join();
       repeat=key===prev?repeat+1:0;prev=key;
       assert(!a.blocked&&repeat<12,JSON.stringify(a));
-      if([20,27].includes(zone)&&!a.attack&&!a.bosses&&a.belly<15){
+      if([20,27,34,35,37,60].includes(zone)&&!a.attack&&!a.bosses&&a.belly<15){
         const slot=await s.eval(()=>{
           const t=Game.player.realms.rescue,bag=RescueBag.slots(t);
           const food=bag.findIndex(([id,,sticky])=>!sticky&&[82,83,85,70].includes(id));

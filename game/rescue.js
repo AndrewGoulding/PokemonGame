@@ -296,7 +296,7 @@ window.Rescue = (() => {
     const tiles=Array(width*height).fill(0), cells=[], rooms=[];
     const params=[1,2].includes(run.mapparam)&&(zone<75||run.mazeLayout)&&RescueFloor.params(zone,depth);
     // Legacy rows used music IDs in place of B24E tilesets.
-    const theme=[5,6,7,9,10,11,12,17,18,19,20,21,27,28,29,36].includes(zone)?(params||RescueFloor.params(zone,depth)).tileset:legacyTheme;
+    const theme=[5,6,7,9,10,11,12,17,18,19,20,21,27,28,29,34,35,36,37,60].includes(zone)?(params||RescueFloor.params(zone,depth)).tileset:legacyTheme;
     const procedural=params&&zone!==21&&!params.fixed_room_id&&!guards.length;
     if(params&&shared&&run.romLayout&&RescueLayout.available){
       const result=RescueLayout.floor(generator,params,zone,depth,enemies,{theme,guards,target},run.enemyRng);
