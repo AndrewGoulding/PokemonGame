@@ -2019,6 +2019,13 @@
   // Hoenn's (window.HOENN_TOWN_MAP, in data/emerald-maps.js: tools/lib/hoenn-town-map.js): Emerald's region map,
   // its maps' sections and names, and Fly's spots (outside each town's Pokémon Center), as Johto's join them.
   const HOENN_MAP = window.HOENN_TOWN_MAP || null;
+  // Older saves record sections only. Before merging, exclude shared places
+  // and Fly-only keys (e.g. Route 4's Pokémon Center) from evidence of a visit.
+  const hoennOnly = new Set(Object.values(HOENN_MAP?.mapSections || {}));
+  for (const sec of Object.values(window.TOWN_MAP?.mapSections || {})) hoennOnly.delete(sec);
+  for (const sec of Object.keys(window.TOWN_MAP?.fly || {})) hoennOnly.delete(sec);
+  hoennOnly.delete("DYNAMIC");
+  const beenToHoenn = () => player.flags.visitedHoenn || (player.flags.visitedSections || []).some((sec) => hoennOnly.has(sec));
   if (HOENN_MAP && window.TOWN_MAP && !window.TOWN_MAP.hoenn) {
     const T = window.TOWN_MAP;
     T.hoenn = HOENN_MAP;
@@ -2026,15 +2033,6 @@
     Object.assign(T.names, HOENN_MAP.names);
     T.fly = Object.assign({}, T.fly, HOENN_MAP.fly);
   }
-  // (Have you been to Hoenn: any of its sections visited.)
-  // (Emerald's list of names holds Kanto's and the Sevii Islands' places too, FireRed's being the same list: those
-  // don't count, or Hoenn's map would turn up on the Fly screen from Pallet Town on.)
-  const hoennOnly = (() => {
-    if (!HOENN_MAP) return new Set();
-    const elsewhere = new Set(Object.values((window.TOWN_MAP || {}).mapSections || {}).concat(Object.keys((JOHTO_MAP || {}).names || {})));
-    return new Set(Object.keys(HOENN_MAP.names).filter((sec) => !elsewhere.has(sec)));
-  })();
-  const beenToHoenn = () => (player.flags.visitedSections || []).some((sec) => hoennOnly.has(sec));
   // (And Kanto's Victory Road, once you've been inside: outside its entrance
   // on Route 23. This game's own; FireRed has no Fly to caves.)
   if (window.TOWN_MAP && window.TOWN_MAP.fly && !window.TOWN_MAP.fly.KANTO_VICTORY_ROAD)
@@ -12958,6 +12956,7 @@
   // The Town Map's sections you've been to (for its dungeon icons and the
   // Pokédex's AREA MODE).
   function visitSection(map) {
+    if (isHoenn(map)) player.flags.visitedHoenn = true;
     Sinnoh.visit(player, map);
     const sec = window.TOWN_MAP && window.TOWN_MAP.mapSections[map];
     if (!sec) return;

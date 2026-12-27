@@ -1197,6 +1197,8 @@
     return out;
   }
   function makeRenderer(o) {
+    const sandstorm = o.anim === "general" ? animIdOf(o.anim, o.id) === D.anims.general.SANDSTORM_CONTINUES
+      : E.gCurrentMove === moveIdOf("Sandstorm");
     const canvas = document.createElement("canvas");
     const fr = o.field.getBoundingClientRect();
     const K = Math.max(1, Math.min(6, Math.round(fr.width * (window.devicePixelRatio || 1) / W)));
@@ -1276,8 +1278,11 @@
       // Move backdrops occupy all 144 rows. Extend only the upper portion,
       // keeping the lower scene and sprite anchors at their original coordinates.
       const extend = bg === 3 && moveBg;
-      for (let screenY = extend ? -TOPX : 0; screenY < H; screenY++) {
-        const y = extend && screenY < TOPX ? (screenY + TOPX) >> 1 : screenY;
+      // Sand is a scrolling BG1 tilemap. Wrap it above row zero at native
+      // scale, using the first scanline's registers throughout the upper band.
+      const wrapSand = bg === 1 && sandstorm;
+      for (let screenY = extend || wrapSand ? -TOPX : 0; screenY < H; screenY++) {
+        const y = extend && screenY < TOPX ? (screenY + TOPX) >> 1 : Math.max(0, screenY);
         const target = screenY < 0 ? bandPx : px;
         if (screenY < 0) bandUsed = true;
         const bright = brightLines ? brightLines[y] : 0;
@@ -1287,7 +1292,7 @@
         if (!affine) {
           const size = cnt >> 14, BW = size & 1 ? 512 : 256, BH = size & 2 ? 512 : 256, c256 = cnt & 0x80;
           const hofs = L[R + 8 + bg * 2] & 0x1FF, vofs = L[R + 9 + bg * 2] & 0x1FF;
-          const by = (y + vofs) & (BH - 1), blockRow = (by >> 8) * (BW >> 8), ty = (by & 255) >> 3;
+          const by = ((wrapSand ? screenY : y) + vofs) & (BH - 1), blockRow = (by >> 8) * (BW >> 8), ty = (by & 255) >> 3;
           for (let x = 0; x < W; x++) {
             if (mask && !(mask[maskRow + x] & (1 << bg))) continue;
             const bx = (x + hofs) & (BW - 1);
