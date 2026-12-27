@@ -29,6 +29,7 @@ Run `python tools/trace-rescue-actions.py /path/to/B24E.gba` with Python Unicorn
 Run `node tools/audit-rescue-rom.js /path/to/B24E.gba` to compare the live calculations with the supplied revision. The ROM is only needed for the audit.
 
 - Attack plus move power and defense use the 21 stage entries at `080F504C` and `080F50A0`. The base damage calculation uses 16 fractional bits, a quadratic term and a 1–999 clamp. The team bonus uses level times `0xAAAA`. The enemy bonus uses a third of adjusted attack. A regular attack halves damage. The older JSON examples supply stat inputs only.
+- Entering a wall costs the leader five additional Belly points. B24E checks the terrain type and leader flag at `0806A664` and subtracts five at `0806A67C`. The Mobile Scarf also permits attacks through walls. Super Mobile digs out the tile.
 - Belly drain uses the multipliers at `080F54F4`. Stamina Band and Energy Saver each reduce the normal rate to 75% and together reduce it to 50%. Chains of two, three and four moves spend another 1, 2 and 4 Belly respectively, even with Tight Belt.
 - Leaders, teammates and roaming enemies share species terrain permissions. A delayed teammate first checks the preceding teammate’s last four tiles. If that trail no longer helps, followers can search up to 12 steps for a route beside their target. They recheck terrain, occupied tiles and IQ restrictions each turn. A diagonal blocked by a corner does not count as being beside the target. The search limit is a gameplay approximation. The minimap saves explored rooms and corridor squares per floor. Enemy and pickup markers depend on current visibility and detection effects.
 - Uproar Forest B9F repairs missing reachable Chestnuts before replaying collected items. Seed 440 covers the empty roll. This is a gameplay safeguard.
@@ -208,6 +209,21 @@ CHROMIUM=/usr/bin/chromium node tests/browser/rescue-postgame.js path/to/Gardevo
 The first two checks prepare supplies and a companion, depart from the base, check the level, party, money and inventory restrictions, and climb to 2F. A separate 98F checkpoint uses a temporary level 90 leader. Keyboard input handles the final stairs and events. Purity Forest checks refusal, reconsideration, recruitment, a return visit and the saved roster. These are partial runs of the 99-floor dungeons.
 
 The third check prepares the required Friend Areas and invitations and plays the last two floors of each remaining optional route and postgame Dojo maze. Append numeric dungeon IDs to run a subset. Set `FOREST_OUT` or `POSTGAME_OUT` to redirect screenshots and saves.
+
+In a dungeon, selecting a new piece of equipment from the bag returns the previous item to the bag, even with all 20 slots full. A sticky held item must be cleansed first. Swapping out a Mobile Scarf immediately removes its wall access.
+
+### Continuous 99-floor runs
+
+Start from a postgame save at the base entrance (17, 22) with an unlocked, uncleared destination. The following examples use an Alakazam already on the roster. Omit the last argument to use the current leader.
+
+```sh
+CHROMIUM=/usr/bin/chromium node tests/browser/rescue-endurance.js path/to/base.json 62 Alakazam
+CHROMIUM=/usr/bin/chromium node tests/browser/rescue-endurance.js path/to/base.json 58 Alakazam
+```
+
+The test uses the game's random expedition seed and the save's supplies. It accelerates browser animation and timers, sends keyboard events, and routes through terrain revealed on the minimap. The player can use ordinary bag items and moves. A defeat ends the attempt. Each run must visit 1F through 99F in order, return to the base with the original level and earn the clear flag. Purity Forest also requires Celebi on the roster. Use a separate `ENDURANCE_OUT` directory for each attempt to keep its screenshots and any successful `clear.json`.
+
+The continuous Chromium checks used separate pre-departure saves with a solo level 16 Alakazam. Both runs began at level 1 with zero money. Joyous Tower allowed 14 Reviver Seeds, four Apples and a Pass Scarf. Purity Forest started with an empty bag. On the successful Forest run, the leader replaced a Zinc Band with a Pass Scarf found on 39F and accepted Celebi on 99F. Reloading the two results confirmed each clear and the leader’s original level. The Forest save contained one level 45 Celebi in Healing Forest. These are observed outcomes. Random floors and drops can result in defeat even with the same starting roster.
 
 ## Campaign boss rooms
 
