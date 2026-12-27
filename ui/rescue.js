@@ -517,7 +517,7 @@ window.RescueScreen=(()=>{
       if(t.hp)fighter(g,t.fx.form||t.name,x+t.x*16,y+t.y*16,
         {k:t.y*56+t.x,facing:direction(h.x-t.x,h.y-t.y),fx:t.fx});
     }else if(f.target&&!f.guardSpawns&&run.wish==null)actor(g,f.target,a,b);
-    else if(!f.autoClear){
+    else if(!f.autoClear&&!Rescue.mirageActive(run,f)){
       g.fillStyle="#362941";g.fillRect(a,b,16,16);
       g.fillStyle="#fff2c2";
       for(let i=0;i<4;i++)g.fillRect(a+2,b+2+i*3,12-i*2,2);
@@ -549,6 +549,7 @@ window.RescueScreen=(()=>{
       g.fillStyle="#ffcf5c";g.fillText((limit-(r.windActions??r.turns))+" turns left",6,22);
     }
     const vision=r.fx.blind?0:(r.vision||0)|(C.gear(s)===17?3:0);
+    const showExit=!f.autoClear&&!Rescue.mirageActive(r,f);
     const known=k=>(vision&4)||f.explored.has(+k);
     const here=p.location.y*56+p.location.x,room=f.rooms[here];
     const near=k=>!r.fx.blind&&(room&&room===f.rooms[k]||
@@ -556,7 +557,7 @@ window.RescueScreen=(()=>{
     g.translate(0,8);
     f.tiles.forEach((t,k)=>{
       if(!known(k)||t!==1&&t!==2)return;
-      g.fillStyle=!f.autoClear&&k===f.goal?"#ffde47":"#93bfbd";
+      g.fillStyle=showExit&&k===f.goal?"#ffde47":"#93bfbd";
       g.fillRect(181+k%56,4+Math.floor(k/56),1,1);
     });
     for(const [k,kind] of Object.entries(f.objects)){
@@ -576,8 +577,8 @@ window.RescueScreen=(()=>{
       g.fillStyle="#542032";g.fillRect(2,26,98,14);g.fillStyle="#ffe287";g.fillText(warning,6,29);
     }
     g.fillStyle="#ffdc4a";
-    if(!f.autoClear&&vision&4)g.strokeRect(178+f.goal%56,1+Math.floor(f.goal/56),7,7);
-    if(!f.autoClear&&known(f.goal))g.fillRect(180+f.goal%56,3+Math.floor(f.goal/56),3,3);
+    if(showExit&&vision&4)g.strokeRect(178+f.goal%56,1+Math.floor(f.goal/56),7,7);
+    if(showExit&&known(f.goal))g.fillRect(180+f.goal%56,3+Math.floor(f.goal/56),3,3);
     if(f.client!=null){g.fillStyle="#76ff88";g.fillRect(180+f.client%56,3+Math.floor(f.client/56),3,3);}
     g.fillStyle="#ffcd54";
     for(const {k} of r.board?.allies||Rescue.arrival||[])g.fillRect(181+k%56,4+Math.floor(k/56),2,2);
@@ -870,10 +871,16 @@ window.RescueScreen=(()=>{
       await rewards(r.receipt);
       return true;
     }
+    // B24E 0806938A checks species 417 through 419, excluding the real boss.
+    async function revealStairs(name){
+      if(r.zone===21&&name.startsWith("Deoxys ")&&!Rescue.mirageActive(r,Rescue.floor))
+        await say("Deoxys was a mirage!\nA set of stairs appeared!");
+    }
     async function reportActions(report){
       // The last hit can come from a partner while the leader is walking.
       for(const foe of report.defeated||[]){
         J.seen(s,foe.name);
+        await revealStairs(foe.name);
         if(r.hp&&F.offer(s,foe.name,foe)&&await confirm(foe.name+" wants to join. Accept?")){
           const key=F.accept(s,foe.name,foe.level,M.enemy(Rescue.floor,foe.name,foe.level));
           if(key){
@@ -1293,6 +1300,7 @@ window.RescueScreen=(()=>{
           await say(key+" joined at Lv. "+joinedLevel+"! Reach a checkpoint, clear the dungeon or use an Escape Orb to keep this recruit.");
         }
       }
+      await revealStairs(foe);
       if(boss)await offerWish(foe);
       const messages=promoted.map(member=>member+" Lv. "+F.level(s,member)+": "+line(member,"dungeon_level_up"));
       await say(["Defeated "+foe+"! +"+xp+" EXP, +10 Poké.\nHP "+before+" to "+r.hp+".",...messages]);

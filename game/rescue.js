@@ -296,7 +296,7 @@ window.Rescue = (() => {
     const tiles=Array(width*height).fill(0), cells=[], rooms=[];
     const params=[1,2].includes(run.mapparam)&&(zone<75||run.mazeLayout)&&RescueFloor.params(zone,depth);
     // Legacy rows used music IDs in place of B24E tilesets.
-    const theme=[5,6,9,10,11,12,17,18,19,20,27,28,29,36].includes(zone)?(params||RescueFloor.params(zone,depth)).tileset:legacyTheme;
+    const theme=[5,6,7,9,10,11,12,17,18,19,20,21,27,28,29,36].includes(zone)?(params||RescueFloor.params(zone,depth)).tileset:legacyTheme;
     const procedural=params&&zone!==21&&!params.fixed_room_id&&!guards.length;
     if(params&&shared&&run.romLayout&&RescueLayout.available){
       const result=RescueLayout.floor(generator,params,zone,depth,enemies,{theme,guards,target},run.enemyRng);
@@ -730,6 +730,8 @@ window.Rescue = (() => {
     else (r.allyHP??={})[key]=remaining;
     return result;
   }
+  // The live board also restores the gate on a mid-floor reload.
+  const mirageActive=(run,f)=>run.zone===21&&Object.values(f.objects).some(n=>n.startsWith("Deoxys "));
   function step(p,origin){
     const fx=p.realms.rescue.run.fx;
     const held=origin&&(fx.bound||fx.rooted||fx.wrapped||fx.paused||fx.truant||RescueCombat.blocked({fx},RescueRng.stream(p.realms.rescue.run)));
@@ -737,7 +739,7 @@ window.Rescue = (() => {
     const kind=floor.objects[k],enemy=kind&&kind!=="Berry"&&kind!=="Money";
     let report;
     // Automatic victories leave the fallback goal tile walkable.
-    const atGoal=k===floor.goal&&!(origin&&floor.autoClear);
+    const atGoal=k===floor.goal&&!(origin&&(floor.autoClear||mirageActive(r,floor)));
     if(origin&&(held||!enemy&&!atGoal)){
       report=RescueAI.walk(s,floor,held?origin:p.location,origin);
       if(report.to&&r.hp)return {type:"rescue",kind:"held",offset:{...report.to,report}};
@@ -759,7 +761,7 @@ window.Rescue = (() => {
     if(k===floor.client&&!enemy)return {type:"rescue",kind:"mission",offset:{...offset,report}};
     if(atGoal){
       if(floor.guardSpawns?.some(id=>!r.taken.includes(id)))return {type:"rescue",kind:"bossParty"};
-      if(p.realms.rescue.run.zone===21&&Object.values(floor.objects).some(n=>n.startsWith("Deoxys ")))
+      if(mirageActive(r,floor))
         return {type:"rescue",kind:"illusion"};
       return {type:"rescue",kind:"goal",offset};
     }
@@ -789,5 +791,5 @@ window.Rescue = (() => {
     else if(kind==="Money")RescueBag.credit(s,25);
     return {type:"rescue",kind,level,offset};
   }
-  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,fail,escape,finishEarly,takeDamage,itemCount,spendTurn,rules,floorRules,install,dig,explore,updateTerrain,load,resume,step,get arrival(){return arrival;},get floor(){return floor;}};
+  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,fail,escape,finishEarly,takeDamage,itemCount,spendTurn,rules,floorRules,install,dig,explore,updateTerrain,load,resume,step,mirageActive,get arrival(){return arrival;},get floor(){return floor;}};
 })();

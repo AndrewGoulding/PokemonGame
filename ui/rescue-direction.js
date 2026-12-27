@@ -225,7 +225,7 @@ window.RescueDirector=(()=>{
         a.markStart=stage.frame;
       }
       if(op==="endReaction"&&a.mark){
-        while(stage.frame-a.markStart<a.mark.length)yield;
+        while(a.mark&&stage.frame-a.markStart<a.mark.length)yield;
         a.mark=null;
       }
       if(op==="call"){

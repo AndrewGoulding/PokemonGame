@@ -8,8 +8,9 @@ function plan(zone){
     return {end:true,map:p.map,cleared:s.cleared,nextLock:zone>=3?RescueStory.lock(s,({5:7,9:11,11:13,13:42})[zone]??zone+1):undefined};
   }
   const k=p.y*56+p.x,dirs=RescueResidents.directions;
-  const set=r.setMoves?.[s.hero];
-  const base={max:Rescue.leaderStats(s)[0],pp:set&&RescueMoves.pp(s,s.hero,set),level:RescueFriends.level(s,s.hero),zone:r.zone,depth:(r.floorOffset||0)+r.depth,local:r.depth,turn:r.windActions||0,k,hp:r.hp,belly:r.belly,ally:r.board?.allies?.[0]?.k};
+  const leader=RescueFriends.leader(s),set=r.setMoves?.[leader];
+  const base={max:Rescue.leaderStats(s)[0],pp:set&&RescueMoves.pp(s,leader,set),level:RescueFriends.level(s,leader),zone:r.zone,depth:(r.floorOffset||0)+r.depth,local:r.depth,turn:r.windActions||0,k,hp:r.hp,belly:r.belly,ally:r.board?.allies?.[0]?.k};
+  if(zone===21)base.mirage=Object.values(f.objects).find(n=>n.startsWith("Deoxys "));
   if(zone===27)base.mew=Object.keys(f.objects).find(i=>f.objects[i]==="Mew");
   if(f.autoClear)base.bosses=f.guardSpawns.filter(id=>!r.taken.includes(id)).length;
   if(f.target){base.target=f.target;base.revivers=s.reviverSeeds;}
@@ -33,6 +34,17 @@ function plan(zone){
   if(!f.autoClear&&k===f.goal)return {...base,d:dirs.findIndex(([x,y])=>possible(k,x,y))};
   const pickup=zone===42&&r.depth===9?Object.keys(f.loot).find(k=>f.loot[k]===104&&[1,2].includes(f.tiles[k])):undefined;
   const goals=r.board?.foes.filter(v=>f.guardSpawns?.includes(v.id)).map(v=>v.k)||[];
+  const quarry=base.mirage||(zone===21&&base.target);
+  if(quarry){
+    // A swimming leader may cross a corner where a diagonal attack would miss.
+    goals.length=0;
+    const tile=+Object.keys(f.objects).find(i=>f.objects[i]===quarry);
+    const target={x:tile%56,y:Math.floor(tile/56)};
+    for(const [x,y] of dirs){
+      const from={x:target.x+x,y:target.y+y};
+      if(RescueAI.geometry(f,[],from,target,RescueAI.moves.get("attack")))goals.push(tile+x+56*y);
+    }
+  }
   if(base.mew)goals.push(+base.mew);
   if(zone===36&&f.treasure)goals.push(f.treasure.locked?f.treasure.door+56:f.treasure.k);
   if(f.client!=null)goals.push(f.client);
@@ -41,7 +53,7 @@ function plan(zone){
   const seen=new Set([k]),queue=[[k,null]];
   for(const [i,first] of queue)for(let d=0;d<8;d++){
     const [x,y]=dirs[d],j=i+x+56*y;
-    if(seen.has(j)||!possible(i,x,y))continue;
+    if(seen.has(j)||quarry&&f.levels[j]||!possible(i,x,y))continue;
     if(goals.includes(j))return {...base,d:first??d};
     seen.add(j);queue.push([j,first??d]);
   }

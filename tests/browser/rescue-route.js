@@ -66,7 +66,7 @@ function controls(s,state,save,legends=false){
         if(legends&&p.menu==="yesno"){
           const text=await s.eval(()=>document.getElementById("textbox").textContent);
           if(/wants to join/.test(text)){
-            if(/Zapdos|Moltres|Articuno|Lugia/.test(text))await s.shot(label+"-join");
+            if(/Zapdos|Moltres|Articuno|Lugia|Deoxys/.test(text))await s.shot(label+"-join");
             else await s.press("ArrowDown");
           }
         }
@@ -116,7 +116,11 @@ function controls(s,state,save,legends=false){
         assert.equal(a.depth,++last);
         console.log(label,last,a.target,a.bosses,a.belly,a.hp,a.pp);
         if(legends){
-          if(last===total){assert.equal(a.target,label);assert.equal(a.bosses,1);}
+          if(last===total){
+            assert.equal(a.target,label);
+            if(zone!==7)assert.equal(a.bosses,1);
+          }
+          if(zone===21&&last<total)assert.match(a.mirage,/^Deoxys [ADS]$/);
           if(last%5===0||last>=total-1)await save(label+last);
         }
         if([28,29,36].includes(zone)){

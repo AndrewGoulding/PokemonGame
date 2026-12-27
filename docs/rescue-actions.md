@@ -156,6 +156,12 @@ Screenshots and saves go to `tests/browser/out/birds` or `BIRDS_OUT`. Resume wit
 
 Silver Trench has single-room Monster Houses on B15F, B35F, B55F and B75F. The route heads for the stairs when the path is clear. If traps spoil the Apples, Grimy Food restores 30 Belly but can poison, immobilize, burn, paralyze or lower both attacking stats.
 
+### Meteor Cave
+
+Run `node tests/browser/rescue-meteor.js path/to/Lugia.json` from the Silver Trench walkthrough. The test replaces the bag in a copy with three Reviver Seeds and retains the held Friend Bow. It talks to Blastoise, hunts the mirage before seeking the stairs on each of B1F through B19F and accepts a recruitment offer at B20F. After recruitment, a team carrying the Clear Wing returns to Xatu in Great Canyon and checks access to Fiery Field.
+
+Screenshots and saves go to `tests/browser/out/meteor` or `METEOR_OUT`. Resume with `node tests/browser/rescue-meteor.js checkpoint briefing` or substitute `Deoxys15`, `Deoxys20` or `Deoxys`. The B20F checkpoint preserves the dungeon random state. Set `METEOR_STEP=Right` to open with a step to the right on resuming a floor. Use `METEOR_WAIT=1` to wait a turn if Belly is above zero. An eligible win with the level 100 leader and Friend Bow has a 24% recruitment chance. To try a new expedition after a missed offer, resume from the returned team's `Deoxys` save after storing excess items.
+
 ## Campaign boss rooms
 
 On Sinister Woods 13F, Medicham, Gengar and Ekans appear from left to right. Defeating the last opponent starts the story sequence. Earlier saves retain each enemy’s HP, PP and defeat state. The ROM audit decodes the room data independently using the repeat counts from `080511F0` and the species table at `080F6D20`.

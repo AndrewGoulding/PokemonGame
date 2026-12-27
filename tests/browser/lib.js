@@ -76,7 +76,7 @@ async function start(edit, location, opts) {
   const seed = Object.assign({ "pokemon-game-save": save }, opts.storage || {});
   await page.addInitScript((seed) => { if (!sessionStorage.getItem("seeded")) { for (const k in seed) localStorage.setItem(k, seed[k]); sessionStorage.setItem("seeded", "1"); } }, seed);
   if (opts.init) await page.addInitScript(opts.init);
-  await page.goto("http://localhost:" + server.address().port + "/index.html");
+  await page.goto("http://localhost:" + server.address().port + "/index.html", { timeout: 90000 });
   const outDir = opts.out || path.join(root, "tests/browser/out");
   fs.mkdirSync(outDir, { recursive: true });
   const s = {

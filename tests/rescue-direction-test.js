@@ -32,6 +32,8 @@ for(const [key,beats] of Object.entries(D.beats)){
   for(const [set,index,steps] of Object.values(beats)){
     if(stage?.set!==set){
       stage=R.setup(s,set);
+      // Overlapping cues can finish the same reaction during the Meteor report.
+      if(key==="Meteor report")stage.reactions=Array.from({length:7},()=>({length:60}));
       visited.add(set);
       assert(fs.existsSync(stage.image.src),stage.image.src);
       for(const a of stage.actors)assert(Rescue.stats[a.name]||DEX[a.name],set+" "+a.name);

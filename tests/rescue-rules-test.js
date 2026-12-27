@@ -72,14 +72,30 @@ for(const [zone,name] of [[19,"Kyogre"],[20,"Lugia"],[21,"Deoxys"]]){
     assert.equal(s.berries,3);assert.deepEqual(F.party(s),["Bulbasaur"]);
     const goal=R.floor.goal;
     const p={location:{x:goal%56,y:Math.floor(goal/56)},realms:{rescue:s}};
+    assert(R.mirageActive(s.run,R.floor));
     assert.equal(R.step(p).kind,"illusion");
+    for(const form of ["A","D","S"])assert(!F.offer(s,"Deoxys "+form,hit,0));
     const k=+Object.keys(R.floor.objects).find(k=>R.floor.objects[k].startsWith("Deoxys "));
     p.location={x:k%56,y:Math.floor(k/56)};
     assert(R.step(p).kind.startsWith("Deoxys "));
+    assert(!R.mirageActive(s.run,R.floor));
+    const restored=R.load(JSON.parse(JSON.stringify(s)));
+    R.install(restored.run,restored);
+    assert(!R.mirageActive(restored.run,R.floor));
     p.location={x:goal%56,y:Math.floor(goal/56)};
     assert.equal(R.step(p).kind,"goal");
   }
   s.run.depth=R.zones[zone].floors.length;
+  if(zone===21){
+    const boss={...hit,boss:true};
+    assert.equal(F.rate(s,name),140);
+    assert(F.offer(s,name,boss,139));
+    assert(!F.offer(s,name,boss,140));
+    s.hasBow=true;s.bowHolder=s.hero;
+    assert(F.offer(s,name,boss,239));
+    assert(!F.offer(s,name,boss,240));
+    assert.equal(F.home(name).name,"Enclosed Island");
+  }
   assert(F.offer(s,name,{...hit,boss:true,dx:7},0));
   F.accept(s,name,40);
   R.advance(s);

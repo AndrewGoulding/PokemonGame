@@ -85,6 +85,7 @@ window.RescueStory=(()=>{
     if(has(s,key))return "";
     if(key==="Dive"&&!has(s,"Lombre"))return has(s,"Medicham")?
       "Ask Lombre in Pokémon Square what happened at sea.":"Talk to Medicham beside Butterfree in Pokémon Square.";
+    if(key==="Meteor report")return "Talk to Blastoise beside Butterfree in Pokémon Square about the meteor.";
     if(key==="Legendary Island")return has(s,"Alakazam")?
       "Visit Legendary Island from the base or talk to Zapdos beside Butterfree in Pokémon Square.":
       "Talk to Alakazam beside Butterfree in Pokémon Square about the tornado.";
@@ -352,7 +353,12 @@ window.RescueStory=(()=>{
       if(!done(s,28))return lock(s,28)||"Rescue Latias on Pitfall Valley B25F.";
       if(!done(s,20))return lock(s,20)||"Find Lugia on Silver Trench B99F. Leave four size stars free to recruit it.";
       if(!has(s,"Lugia"))return lock(s,20)||"Return to Silver Trench B99F to recruit Lugia.";
-      if(!has(s,"Meteor report"))return "Talk to Blastoise beside Butterfree in Pokémon Square about the meteor.";
+      if(!has(s,"Meteor report"))return need(s,"Meteor report");
+      if(!done(s,21))return "Enter Meteor Cave alone with at most three bag items. Defeat each mirage to reveal the stairs to B20F.";
+      if(!has(s,"Deoxys"))return "Return to Meteor Cave B20F for another chance to recruit Deoxys.";
+      if(!has(s,"Clear Wing"))return "Talk to Spinda in Pokémon Square about the Clear Wing.";
+      if(!has(s,"Red Hill"))return "Take the Clear Wing to Xatu on Great Canyon 12F.";
+      for(const zone of [34,37,35,60])if(!done(s,zone))return lock(s,zone)||"Explore "+Rescue.zones[zone].name+".";
       return "Check the board for new leads or select a locked dungeon for a hint.";
     }
     if(id===15&&!has(s,"base")){

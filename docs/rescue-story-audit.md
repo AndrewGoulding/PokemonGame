@@ -58,6 +58,12 @@ After Stormy Sea and Pitfall Valley, recruiting all three birds unlocks Alakazam
 
 Silver Trench uses tilesets 0, 49 and 54 from B1F, B16F and B70F. B15F, B35F, B55F and B75F each consist of one Monster House. Lugia’s B99F arena uses fixed room 21 and tileset 73. The HP setup at 0x8BF60 sets 800 HP. Recruiting Lugia opens the meteor report in the Square.
 
+### Meteor Cave
+
+Blastoise's report at 0x1D8844 follows Lugia recruitment. The restriction row at 0x109E80 permits a solo leader and three bag slots. All 20 floors use tileset 28. The defeat handler at 0x6938A checks species 417 through 419 and sets the flag at dungeon offset 0x37FE. The stairs action at 0x73046 checks that flag. The browser derives the same gate from the surviving mirage on the saved board.
+
+B20F uses fixed room 23 and the real Deoxys (414). The HP setup at 0x8C5AE supplies 950 HP. Its base recruitment rate is −100 per thousand. Recruitment grants Enclosed Island. A clear without recruitment allows a rematch. The Clear Wing and Great Canyon lead to Fiery Field independently of Meteor Cave. Great Canyon uses tileset 44 throughout the 12 floors.
+
 ### Optional dialogue, return visits and actor timing
 
 The current selection contains 441 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.

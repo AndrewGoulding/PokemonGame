@@ -188,7 +188,7 @@ RescueSpawns.tables.forEach((table, i) => {
 // Decode the B24E fixed-room stream independently of the game (080511F0).
 // 0x0E escapes one action, other bytes pack an action and repeat count.
 // 08051D76 indexes a 16-byte entry whose species halfword is at +8.
-for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[16,2,20],[16,3,7],[18,9,8],[19,40,22],[20,99,21],[27,15,17],[27,25,18],[27,35,19],[29,25,16],[36,10,51],[36,15,52],[36,20,53],[42,10,11]]){
+for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[16,2,20],[16,3,7],[18,9,8],[19,40,22],[20,99,21],[21,20,23],[27,15,17],[27,25,18],[27,35,19],[29,25,16],[36,10,51],[36,15,52],[36,20,53],[42,10,11]]){
   const row=addr(zones+4*zone)+16*depth;
   assert.equal(rom[layouts+28*word(row)+18],room);
   const start=addr(addr(0x49e908)+4*room),width=rom[start],height=rom[start+1];
@@ -238,7 +238,7 @@ for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[16,
   assert.deepEqual(f.spawns.slice().sort((a,b)=>a-b).map(k=>[k,f.objects[k],f.levels[k]]),expected);
 }
 // These contiguous floor lists each start with a reserved row.
-for(const z of [3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,27,28,29,36,42]){
+for(const z of [3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,27,28,29,36,42]){
   const n=(addr(zones+4*(z+1))-addr(zones+4*z))/16-1;
   assert.equal(Rescue.zones[z].floors.length,n,"Section length "+z);
 }
@@ -250,6 +250,25 @@ assert.equal(Rescue.floorCount(15),26);
 assert.equal(Rescue.floorCount(17),34);
 assert.equal(Rescue.floorCount(19),40);
 assert.equal(Rescue.floorCount(20),99);
+// B24E checks species 417..419 and sets the same flag the stairs action reads.
+assert.equal(Rescue.floorCount(21),20);
+const restriction=0x109d30+16*21,meteor=Rescue.rules(21);
+assert.deepEqual([meteor.items,meteor.party,meteor.turns],[rom[restriction+4],rom[restriction+5],word(restriction+12)]);
+assert.equal(rom.readInt32LE(0x6949c),-417);
+assert.equal(word(0x69396),0x2802);
+assert.equal(rom.readUInt32LE(0x694a0),0x37fe);
+assert.equal(rom.readUInt32LE(0x7306c),0x37fe);
+assert.equal(word(0x73050),0x2815);
+const reveal=addr(addr(0x694a4));
+assert.equal(rom.toString("latin1",reveal,rom.indexOf(0,reveal)),"Deoxys was a mirage!\nA set of stairs appeared!");
+for(let depth=1;depth<20;depth++){
+  const f=Rescue.generate(1,depth,21);
+  const forms=RescueSpawns.tables[f.params.pokemon_spawn_idx].filter(row=>row[2]);
+  assert.deepEqual(forms.map(([id,level])=>[id,level]),[[417,35],[418,35],[419,35]]);
+  assert.equal(f.spawns.length,1);
+  assert(Rescue.mirageActive({zone:21},f));
+  assert.equal(f.levels[f.spawns[0]],35);
+}
 // The four one-room layouts in Silver Trench are Monster Houses.
 assert.deepEqual(D.floors[20].flatMap((row,i)=>row[0]===2?[i+1]:[]),[15,35,55,75]);
 for(const depth of [15,35,55,75]){
@@ -267,7 +286,7 @@ assert.equal(word(0x48e86),0x2303);
 assert.equal(word(0x48e98),0x2303);
 // Base rates are signed thousandths. Species indices differ from Pokédex numbers.
 const novice=Rescue.load({hero:"Squirtle",partner:"Treecko"});
-for(const id of [144,145,146,274]){
+for(const id of [144,145,146,274,414]){
   const row=0x357b98+72*id,at=addr(row),name=rom.toString("latin1",at,rom.indexOf(0,at));
   assert.equal(RescueFriends.rate(novice,name),rom.readInt16LE(row+64),name);
   assert.equal(RescueFriends.size(name),rom[row+9],name);
@@ -355,7 +374,7 @@ let weather = 0;
 for (const [key, zone] of Object.entries(Rescue.zones)) {
   for (let floor = 1; floor <= zone.floors.length; floor++) {
     const f = Rescue.generate(1, floor, Number(key));
-    if(["5","6","9","10","11","12","17","18","19","20","27","28","29","36"].includes(key))assert.equal(f.theme,D.floors[key][floor-1][2]);
+    if(["5","6","7","9","10","11","12","17","18","19","20","21","27","28","29","36"].includes(key))assert.equal(f.theme,D.floors[key][floor-1][2]);
     counts[f.layout] = (counts[f.layout] || 0) + 1;
     if (f.params?.weather) weather++;
     if (Object.hasOwn(substitutes, f.theme)) substitutes[f.theme]++;
