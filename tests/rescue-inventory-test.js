@@ -151,3 +151,30 @@ assert.equal(createHash("sha256").update(JSON.stringify(results)).digest("hex"),
   assert.equal(R.fail(s),undefined);
   console.log("192 B24E defeat traces, storage, equipment, entry, escape and partner failure passed.");
 })();
+
+// Joyous Tower. Equip a found Pass Scarf over a Mobile Scarf without
+// losing either item, even after filling the last bag slot.
+{
+  const s=team({held:{Bulbasaur:9}});
+  const p={location:R.begin(s,58,1),realms:{rescue:s}};
+  for(let i=0;i<19;i++)I.receive(s,58);
+  I.receive(s,44);
+  const wall=R.floor.tiles.findIndex((v,i)=>!v&&i>56&&i%56>0&&i%56<55);
+  const collision=()=>WORLD_MAPS[R.woods].collision[wall];
+  assert.equal(collision(),0);
+  const equip=()=>RescueEffects.use(p,44,B.slots(s).find(v=>v[0]===44));
+  s.run.stickyHeld=["Bulbasaur"];
+  assert(!equip());
+  assert.equal(B.held(s,"Bulbasaur"),9);
+  B.clean(s);
+  assert(equip());
+  assert.equal(collision(),1);
+  assert.equal(B.held(s,"Bulbasaur"),44);
+  assert.equal(B.amount(s,44),0);
+  assert.equal(B.amount(s,9),1);
+  const loaded=reload(s);
+  assert.equal(B.held(loaded,"Bulbasaur"),44);
+  assert.equal(B.slots(loaded).length,20);
+  assert.equal(B.amount(loaded,9),1);
+  assert.equal(loaded.reviverSeeds,19);
+}

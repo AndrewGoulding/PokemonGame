@@ -96,6 +96,11 @@ assert.deepEqual(RescueAI.regularWeights,Array.from({length:5},(_,i)=>word(0xf4e
     const value=(mul(mul(x,x),read(0x6f09c))+2*x)/65536-defense+10;
     assert.equal(RescueCombat.beforeVariance(a,b,move,false),Math.max(min,Math.min(max,value)));
   }
+  // Zero terrain, leader flag, then the integer argument to Belly subtraction.
+  assert.equal(word(0x6a664),0x2900);
+  assert.equal(word(0x6a66a),0x79f8);
+  assert.equal(word(0x6a67c),0x2205);
+  assert.match(RescueCombatData.items[9].description,/move and attack through walls/);
   const hunger=addr(0x7435c),links=addr(0x74364);
   for(const [item,index] of [[23,0],[31,9],[0,10],[10,11]]){
     const s=Rescue.load();

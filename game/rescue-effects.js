@@ -406,7 +406,7 @@ window.RescueEffects=(()=>{
     const s=p.realms.rescue;
     if(!s.run||!I.additional.includes(id)||!B.amount(s,id)||row?.[2]||B.blocked(s,id))return false;
     if(C.items[id].category===4){
-      const ok=B.give(s,F.leader(s),id,row);
+      const ok=B.give(s,F.leader(s),id,row,true);
       if(ok)Rescue.updateTerrain(s);
       return ok;
     }

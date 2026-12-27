@@ -165,21 +165,26 @@ window.RescueBag=(()=>{
     for(let i=0;i<qty;i++)I.receive(s,id);
     return true;
   }
-  function give(s,n,id,slot){
-    if(!valid(id)||!F.members(s).includes(n)||held(s,n)||!amount(s,id)||slot?.[2]||blocked(s,id)||
+  function give(s,n,id,slot,swap=false){
+    const old=held(s,n),quantity=heldQty(s,n);
+    if(old&&(!swap||s.run?.stickyHeld?.includes(n)))return false;
+    if(!valid(id)||!F.members(s).includes(n)||!amount(s,id)||slot?.[2]||blocked(s,id)||
       id===46&&s.bowHolder)return false;
+    const row=slot||slots(s).find(v=>v[0]===id&&!v[2]);
+    if(!row||!s.bag.includes(row)||row[0]!==id)return false;
+    // The selected slot becomes available for the old item, even in a full bag.
+    if(old)remove(s,n);
     if(id===46){
       if(!s.hasBow){s.item46--;s.hasBow=true;}
       s.bowHolder=n;
     }
     else {
-      const row=slot||slots(s).find(v=>v[0]===id&&!v[2]);
-      if(!row||!s.bag.includes(row)||row[0]!==id)return false;
       const qty=row[1];
       for(let i=0;i<qty;i++)I.consume(s,id,row);
       if(qty>1)s.heldQty[n]=qty;
       (s.held??={})[n]=id;
     }
+    if(old)for(let i=0;i<quantity;i++)I.receive(s,old);
     slots(s);return true;
   }
   function clearEquipment(s){

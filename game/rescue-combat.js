@@ -574,8 +574,7 @@ window.RescueCombat=(()=>{
     const n=RescueFriends.leader(s),current=gear(s);
     if(!gearIDs.includes(id)||RescueBag.blocked(s,id))return false;
     if(current===id)return RescueBag.take(s,n);
-    if(!s[key(id)]||current&&!RescueBag.take(s,n))return false;
-    return RescueBag.give(s,n,id);
+    return RescueBag.give(s,n,id,undefined,true);
   }
   function restoreRun(r,raw){
     r.maxBelly=clamp((raw?.maxBelly|0)||100,1,200);

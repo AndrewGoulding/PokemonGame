@@ -19,9 +19,10 @@ window.RescueAI=(()=>{
   const terrain=(f,x,y)=>x<0||y<0||x>=f.width||y>=f.height?null:
     ["wall","floor","floor","water","magma","chasm"][f.tiles[y*f.width+x]];
   const typeOf=u=>u.name?movement.get(F.speciesName(u.name))??0:0;
+  const mobile=u=>u.fx?.mobile||u.gear===9||u.skills?.includes(13);
   function passes(u,t){
     if(!t||t==="magma"&&u.skills?.includes(20))return false;
-    if(u.fx?.mobile||u.gear===9||u.skills?.includes(13)||u.skills?.includes(12)&&t!=="wall")return true;
+    if(mobile(u)||u.skills?.includes(12)&&t!=="wall")return true;
     return D.terrain[typeOf(u)].includes(t);
   }
   const occupied=(list,p)=>list.find(v=>v.hp>0&&distance(v,p)===0);
@@ -55,7 +56,7 @@ window.RescueAI=(()=>{
     if(group===3)return sameRoom(f,u,v)||(!f.rooms[index(f,u)]&&sees(f,u,v));
     if(!d||d>(group===5?10:group===4?2:1))return false;
     if(dx&&dy&&Math.abs(dx)!==Math.abs(dy))return false;
-    if(dx&&dy&&d===1){
+    if(dx&&dy&&d===1&&!mobile(u)){
       const edges=[terrain(f,u.x+sx,u.y),terrain(f,u.x,u.y+sy)];
       if(edges.includes("wall"))return false;
       if(m.geometry!=="foe_in_front_cuts_corners"&&edges.some(t=>t!=="floor"))return false;
@@ -63,7 +64,7 @@ window.RescueAI=(()=>{
     for(let i=1;i<d;i++){
       const p={x:u.x+i*sx,y:u.y+i*sy};
       const blocker=occupied(actors,p);
-      if(terrain(f,p.x,p.y)==="wall"||!pierce&&blocker&&!(group===4&&blocker.side===u.side))return false;
+      if(terrain(f,p.x,p.y)==="wall"&&!mobile(u)||!pierce&&blocker&&!(group===4&&blocker.side===u.side))return false;
     }
     return true;
   }
@@ -82,7 +83,7 @@ window.RescueAI=(()=>{
   const beside=(f,u,from,anchor)=>distance(from,anchor)<=1&&clearCorner(f,u,from,anchor);
   function steps(f,list,u,from=u){
     return dirs.map(([dx,dy])=>({x:from.x+dx,y:from.y+dy})).filter(p=>{
-      if((u.fx?.mobile||u.gear===9||u.skills?.includes(13))&&(p.x<=0||p.y<=0||p.x>=f.width-1||p.y>=f.height-1))return false;
+      if(mobile(u)&&(p.x<=0||p.y<=0||p.x>=f.width-1||p.y>=f.height-1))return false;
       if(list[0].contact===index(f,p)||!passes(u,terrain(f,p.x,p.y))||occupied(list,p)||list[0].destination===index(f,p))return false;
       const k=index(f,p);
       if(k===f.client||k===f.treasure?.k)return false;
@@ -772,7 +773,7 @@ window.RescueAI=(()=>{
         else {
           for(let i=1;i<=(group===5?10:group===4?2:1);i++){
             const at={x:hero.x+dx*i,y:hero.y+dy*i};
-            if(!terrain(f,at.x,at.y)||terrain(f,at.x,at.y)==="wall")break;
+            if(!terrain(f,at.x,at.y)||terrain(f,at.x,at.y)==="wall"&&!mobile(hero))break;
             const unit=occupied(list,at);
             if(!unit||group===4&&!unit.side)continue;
             if((unit.side||name==="Substitute")&&geometry(f,list,hero,unit,m))target=unit;
@@ -801,6 +802,12 @@ window.RescueAI=(()=>{
         Object.assign(swap,{x:hero.x,y:hero.y,swapped:true});
       }
       if(distance(hero,dest)){
+        // B24E 0806A664 subtracts five Belly on entering wall terrain.
+        // Super Mobile excavates the tile instead of phasing through it.
+        if(terrain(f,dest.x,dest.y)==="wall"&&!hero.skills.includes(13)){
+          s.run.belly=Math.max(0,s.run.belly-5);
+          if(!s.run.belly)s.run.hunger=0;
+        }
         RescueGuard.remember(f,hero);
         let previous=origin;
         for(const ally of list.filter(a=>!a.side&&!a.leader)){

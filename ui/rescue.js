@@ -1732,6 +1732,7 @@ window.RescueScreen=(()=>{
         if(id===232&&r)return tools("Link Box");
         if(C.stock.includes(id)||I.additional.includes(id)){
           if(I.additional.includes(id)){
+            if(C.items[id].category===4&&r?.stickyHeld?.includes(F.leader(s)))return say("That held item is sticky. Use a Cleanse Orb first.");
             const result=RescueEffects.use(p,id,action);
             if(!result)return say(I.label(id)+" — "+C.items[id].description);
             if(result.to)await warp(result.to);
@@ -1753,7 +1754,9 @@ window.RescueScreen=(()=>{
             return;
           }
           if(C.gearIDs.includes(id)){
+            if(r?.stickyHeld?.includes(F.leader(s)))return say("That held item is sticky. Use a Cleanse Orb first.");
             if(!C.equip(s,id))return say("Make room for your current held item first.");
+            if(r)Rescue.updateTerrain(s);
             return usedItem(C.items[id].name+(C.gear(s)===id?" equipped.":" removed."));
           }
           if(C.orbIDs.includes(id)){

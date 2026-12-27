@@ -140,3 +140,28 @@ for(const [seed,end] of [[1,1134826466],[43,487378260],[98765,1722166686],[12345
   assert.equal(r.windActions,1);
   console.log("B24E inputs, phases, leader changes, items, targeting and seeded attacks passed.");
 })();
+
+// B24E 0806A664 charges the leader for crossing wall tiles. The
+// Mobile Scarf also lets attacks reach foes on the other side.
+{
+  const {s,r,p,f}=arena(4);
+  f.tiles[572]=0;
+  RescueItems.receive(s,9);
+  assert(RescueBag.give(s,"Pikachu",9));
+  R.updateTerrain(s);
+  const report=A.act(s,p,"move","Ice Beam");
+  assert.equal(report.animations[0].to.name,"Rattata");
+  assert.equal(r.belly,100);
+  let at=p;
+  for(const expected of [100,95,95]){
+    const next=A.step(s,at,2);
+    assert(next);
+    AI.walk(s,f,next,at);
+    assert.equal(r.belly,expected);
+    at=next;
+  }
+  assert.equal(f.tiles[572],0);
+  r.belly=3;
+  AI.walk(s,f,A.step(s,at,6),at);
+  assert.equal(r.belly,0);
+}
