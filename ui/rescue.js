@@ -616,6 +616,7 @@ window.RescueScreen=(()=>{
       if(Rescue.floor.rescuers&&["cavernPit","encounter16"].includes(lines[0].key))pitScene=Rescue.floor;
       try{await say(lines);}
       finally{pitScene=undefined;}
+      if(r.zone===62&&r.depth===99)return event(p,"goal",actions);
       // The empty-room script ends the expedition after its message.
       if([23,26].includes(r.zone)&&r.depth===99&&r.revisit&&!Rescue.floor.guards.length)
         return event(p,"goal",actions);
@@ -856,6 +857,17 @@ window.RescueScreen=(()=>{
     async function usedItem(message){
       await say(message);
       if(r)return floorAction("item");
+    }
+    async function inviteCelebi(){
+      const menu=async key=>{
+        const [prompt,...options]=story.scene(s,key);
+        return choose(prompt,0,0,options,{ignoreB:true});
+      };
+      while(await menu("celebiOffer")!==0){
+        if(await menu("celebiConfirm")===1)return say(scene("celebiRefused"));
+      }
+      await say(scene("celebiJoined"));
+      r.celebiAccepted=true;
     }
     async function offerWish(foe){
       if(r.wish==null&&foe==="Jirachi"&&!r.pending?.includes(foe)&&!story.has(s,foe)){
@@ -1825,7 +1837,9 @@ window.RescueScreen=(()=>{
           }
           if(r.wishDrops&&Object.keys(r.wishDrops).length)return;
         }
-        if(target&&target!=="Caterpie"&&!guards.length)await say("You found "+target+"!");
+        if(r.zone===62&&r.depth===99){
+          if(!story.has(s,"Celebi"))await inviteCelebi();
+        }else if(target&&target!=="Caterpie"&&!guards.length)await say("You found "+target+"!");
         if(r.job&&r.depth===2){
           const lines=story.finishJob(s,r.job);
           await warp(Rescue.home(s));

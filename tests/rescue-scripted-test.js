@@ -30,7 +30,7 @@ assert.equal(F.areas.find(a=>a.name==="Turtleshell Pond").method,"P");
   assert(!F.join(s,"Smeargle"));
   S.finish(s,53,true);assert(resident("Smeargle"));
   S.finish(s,29,true);assert(!resident("Latios"));
-  S.finish(s,28,true);S.finish(s,62,true);
+  S.finish(s,28,true);S.finish(s,62,true,{celebiAccepted:true});
   for(const [name,level] of Object.entries({Magnemite:7,Absol:20,Smeargle:20,Latias:25,Latios:25,Celebi:45})){
     assert(resident(name),name);
     const saved=reload(s);

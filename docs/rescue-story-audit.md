@@ -15,11 +15,11 @@ The reference is the supplied US/Australia B24E image with SHA-256 `ad316814c77e
 | Northern Range through Meteor Cave | The theft, Latios's explanation, the siblings' reunion, the three birds, Vortex Stone and Blastoise's report use cartridge messages. Existing Surf, Southern Island, recruitment and party checks apply. |
 | Fiery Field through Western Cave | Spinda's request leads back to Xatu. Entei, Raikou and Suicune transform the wing in sequence. The three transformations persist as story milestones. Ho-Oh recruitment opens the Western Cave report. |
 | Wish Cave and Murky Cave | The pond visitors discuss their plan before Ekans returns alone. Rescue Medicham at B20F, check the bulletin board, then speak to Medicham or Ekans in the Square the following day. Gengar appears another day later. Gengar occupies a guest slot on Mt. Freeze and again after his second request. The judge asks about Gengar's motives. The team receives a Mobile Scarf and can invite Gardevoir in the Square. Declining leaves the invitation available. |
-| Other destinations | Smeargle explains the paw print custom. The forest clearing introduces Celebi. Existing optional Friend Area, HM, postgame, training and single-player invitation gates remain in the dungeon list. |
+| Other destinations | Smeargle explains the paw print custom. Purity Forest 99F offers Celebi, confirms a refusal and permits reconsideration. A refusal clears the dungeon and preserves the invitation for a later trip. Recruitment leaves an empty clearing on return. Existing optional Friend Area, HM, postgame, training and single-player invitation gates remain in the dungeon list. |
 
 ## Scene playback and clocks
 
-The B24E extractor binds 2,576 of 3,391 selected message entries to 118 ground scene setups. It reads the partner table at 0xB6994 and 258 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
+The B24E extractor binds 2,576 of 3,404 selected message entries to 118 ground scene setups. It reads the partner table at 0xB6994 and 258 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
 
 The six CLEAR_COUNT comparisons in the generator control the waits for Dugtrio (2), Team Meanies (3 after Wigglytuff), Caterpie (another 2), the Mankey job (3), the rescue party meeting (4) and the underground rescue (another 2). Excess requests cannot skip the next stage. The five next-day transitions for the pond and Gengar use the end of an expedition, including a return without a completed request. Existing Escort saves retain their progress.
 
@@ -82,7 +82,7 @@ The objective suggests the Whiscash Pond route after recruitment. This guidance 
 
 ### Optional dialogue, return visits and actor timing
 
-The current selection contains 455 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
+The current selection contains 460 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
 
 - The Shiftry briefing at 0x1B3E6C has three opportunities to feign a stomachache. The next morning after Great Canyon uses the conversation at 0x1B7BEC, including the joke about flying into space, Pelipper's refusal and both opportunities to take back the answer.
 - Whiscash uses separate first and repeat prompts at 0x182AFC and 0x183DB0. Declining leaves the story gate closed. Retelling the legend skips the dream and awards nothing. Pond visitors use the closest available browser milestones for the earthquakes, rescue party, Magma Cavern, Sky Tower and evolution.

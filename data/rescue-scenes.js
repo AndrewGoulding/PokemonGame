@@ -4120,6 +4120,26 @@ window.RescueScenes={
     "It's... The Time Travel Pokémon Celebi!",
     "Celebi wants to join the team."
   ],
+  "celebiOffer": [
+    "Allow Celebi to join the team?",
+    "Yes.",
+    "No."
+  ],
+  "celebiConfirm": [
+    "Are you sure? You're sure you won't accept it?",
+    "Reconsider.",
+    "Refuse."
+  ],
+  "celebiJoined": [
+    "Celebi joined the team!",
+    "Celebi appears to be very happy!",
+    "It's delighted to have joined the rescue team!"
+  ],
+  "celebiRefused": [
+    "@hero turned down the offer to join.",
+    "Celebi is very disappointed.",
+    "Celebi left dejectedly..."
+  ],
   "retry2": [
     "Skarmory: You again?! Persistent pests!",
     "@partner: Let Diglett go! Skarmory!",
@@ -4300,6 +4320,9 @@ window.RescueScenes={
   ],
   "empty26": [
     "The master of this area isn't here. It's impossible to go farther. It's time to go back."
+  ],
+  "empty62": [
+    "There appears to be no one here. It's impossible to go farther. It's time to go back."
   ]
 };
 window.RescueSceneRewards={"0": [55, 66, 63], "1": [58, 63], "2": [20, 73], "40": [9]};

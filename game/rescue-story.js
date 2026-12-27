@@ -185,7 +185,7 @@ window.RescueStory=(()=>{
       give(s,"cavernPit");
       return scene(s,"cavernPit",staged);
     }
-    if(zone===62&&depth===99&&!revisit)return scene(s,"encounter62",staged);
+    if(zone===62&&depth===99)return scene(s,has(s,"Celebi")?"empty62":"encounter62",staged);
     const key=zone===27?"27-"+depth:String(zone);
     if(!RescueScenes["encounter"+key])return [];
     if(!Rescue.floor.guards.length){
@@ -395,6 +395,17 @@ window.RescueStory=(()=>{
     }
     return need(s,"Save Medicham")||lock(s,26)||"Rescue Medicham on Wish Cave B20F.";
   }
+  function optionalRoutes(s){
+    if(!done(s,62))return lock(s,62)||"Explore Purity Forest alone at Lv. 1. Store your items and money before leaving.";
+    if(!has(s,"Celebi"))return "Return to Purity Forest 99F for another chance to invite Celebi.";
+    if(!done(s,58))return lock(s,58)||"Climb Joyous Tower to 99F. You can bring items, but store your money before leaving.";
+    if(!done(s,53))return lock(s,53)||"Find Smeargle in Howling Forest on 15F.";
+    const ids=[31,32,33,38,41,56,57,59,43,44,45,46].filter(id=>!done(s,id));
+    const open=ids.find(id=>!lock(s,id));
+    if(open)return "Explore "+Rescue.zones[open].name+".";
+    if(ids.length)return lock(s,ids[0]);
+    return "Check the bulletin board for rescue jobs or visit the Makuhita Dojo.";
+  }
   function objective(s){
     const id=route.find(i=>!done(s,i));
     if(id===undefined){
@@ -418,7 +429,7 @@ window.RescueStory=(()=>{
       if(!has(s,"Farewell")&&(!has(s,"Ho-Oh")||has(s,"Western expedition")))
         return "Tell Spinda in Pokémon Square about Ho-Oh.";
       if(!done(s,23))return lock(s,23)||"Find Mewtwo on Western Cave B99F.";
-      return afterWestern(s)||"Check the board for new leads or select a locked dungeon for a hint.";
+      return afterWestern(s)||optionalRoutes(s);
     }
     if(id===15&&!has(s,"base")){
       if(has(s,"Chestnuts")||RescueBag.amount(s,D.construction.item))return "Give Mankey a Chestnut at the base.";
@@ -496,8 +507,7 @@ window.RescueStory=(()=>{
     13:"Rescue jobs are waiting at the Post Office.",
     42:"Mankey: No more work until we get two more Chestnuts! Look on B9F of Uproar Forest.",
     19:"The sea calms. Check the mailbox at your base for news of an ancient ruin.",
-    40:"Meet Gardevoir in Pokémon Square.",
-    62:"Celebi joins your rescue team in the forest clearing."
+    40:"Meet Gardevoir in Pokémon Square."
   };
   function finish(s,id,first,run,staged=false){
     const loot=[];
@@ -529,11 +539,15 @@ window.RescueStory=(()=>{
       give(s,"9-Tail Crest");lines.push(...scene(s,"9-Tail Crest",staged),
         "Meet Gengar beside Butterfree in Pokémon Square before leaving for Murky Cave.");
     }
-    const gift=({53:"Smeargle rescued",62:"Celebi"})[id];
-    for(const name of ({62:["Celebi"],28:["Latias","Latios"]})[id]||[])
+    if(id===53)give(s,"Smeargle rescued");
+    if(id===28)for(const name of ["Latias","Latios"]){
       if(!has(s,name))RescueRecords.join(s);
-    if(gift)give(s,gift);
-    if(id===28){give(s,"Latias");give(s,"Latios");}
+      give(s,name);
+    }
+    if(id===62&&run?.celebiAccepted&&!has(s,"Celebi")){
+      give(s,"Celebi");
+      RescueRecords.join(s);
+    }
     return [...lines,...loot];
   }
   return {advance,squareTalk,officeTalk,baseTalk,pondTalk,talkKind,nextDay,encounter,escort,scene,load,has,give,at,site,fleeing,shop,events,jobs,credit,finishJob,objective,lock,relicItems,floorEvent,finish};

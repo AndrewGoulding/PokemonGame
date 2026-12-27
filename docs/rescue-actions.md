@@ -195,6 +195,20 @@ Run `node tests/browser/rescue-gengar.js path/to/recruit.json` from the Jirachi 
 
 Set `GENGAR_OUT` to change the output directory. Use `node tests/browser/rescue-gengar.js checkpoint summit15` to resume at the Mt. Freeze checkpoint approach. Other saves include `notice`, `day1`, `day2`, `Escort`, `summit`, `"Murky escort"`, `curse10` and `curse`. These runs use the high-level leader from the preceding route.
 
+## Optional postgame browser checks
+
+Use a level 100 Gardevoir route save and the browser test dependencies.
+
+```sh
+CHROMIUM=/usr/bin/chromium node tests/browser/rescue-forest.js path/to/Gardevoir.json 62
+CHROMIUM=/usr/bin/chromium node tests/browser/rescue-forest.js path/to/Gardevoir.json 58
+CHROMIUM=/usr/bin/chromium node tests/browser/rescue-postgame.js path/to/Gardevoir.json
+```
+
+The first two checks prepare supplies and a companion, depart from the base, check the level, party, money and inventory restrictions, and climb to 2F. A separate 98F checkpoint uses a temporary level 90 leader. Keyboard input handles the final stairs and events. Purity Forest checks refusal, reconsideration, recruitment, a return visit and the saved roster. These are partial runs of the 99-floor dungeons.
+
+The third check prepares the required Friend Areas and invitations and plays the last two floors of each remaining optional route and postgame Dojo maze. Append numeric dungeon IDs to run a subset. Set `FOREST_OUT` or `POSTGAME_OUT` to redirect screenshots and saves.
+
 ## Campaign boss rooms
 
 On Sinister Woods 13F, Medicham, Gengar and Ekans appear from left to right. Defeating the last opponent starts the story sequence. Earlier saves retain each enemy’s HP, PP and defeat state. The ROM audit decodes the room data independently using the repeat counts from `080511F0` and the species table at `080F6D20`.

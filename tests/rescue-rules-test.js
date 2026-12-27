@@ -20,7 +20,7 @@ for(const [name,b] of Object.entries(RescueRules.bosses)){
     const boss={...hit,boss:true};
     if(["Celebi","Latias","Latios"].includes(name)){
       assert(!F.eligible(s,name,boss));
-      S.finish(s,id,!revisit);
+      S.finish(s,id,!revisit,{celebiAccepted:name==="Celebi"});
       if(name==="Latios"){
         assert(!S.has(s,name));
         S.finish(s,28,true);
@@ -130,4 +130,41 @@ assert(!R.floorRules(s.run).orbs&&!R.floorRules(s.run).warpSeeds);
   assert.equal(state.money,0);assert.equal(state.berries,0);
   assert.equal(F.level(state),90);
   console.log("Boss floor policy and timed exit restored the team.");
+})();
+
+// Refusing is a clear, not a recruitment. Reconsideration repeats the first
+// question, and an already recruited Celebi leaves an empty clearing.
+(async()=>{
+  let s=team();
+  const p={realms:{}};
+  async function climb(answers,expected){
+    s=R.load(JSON.parse(JSON.stringify(s)));
+    p.realms.rescue=s;
+    R.begin(s,62,1);s.run.depth=98;
+    p.location=R.install(s.run,s);
+    const lines=[];
+    await RescueScreen.event(p,"goal",{
+      warp:async loc=>p.location=loc,say:async pages=>lines.push(...[pages].flat()),
+      choose:async(prompt,x,y,options)=>{
+        const [key,index]=answers.shift();
+        assert.deepEqual([prompt,...options],RescueScenes[key]);
+        return index;
+      }
+    });
+    assert.equal(answers.length,0);
+    assert(lines.includes(S.scene(s,expected)[0]));
+    assert(s.cleared.includes(62)&&!s.run);
+    assert.equal(F.level(s),90);
+  }
+  const before=s.records.joined;
+  await climb([["celebiOffer",1],["celebiConfirm",1]],"celebiRefused");
+  assert(!F.members(s).includes("Celebi"));
+  assert.equal(s.records.joined,before);
+  await climb([["celebiOffer",1],["celebiConfirm",0],["celebiOffer",0]],"celebiJoined");
+  assert.equal(F.level(s,"Celebi"),45);
+  assert(F.owned(s,F.home("Celebi")));
+  await climb([],"empty62");
+  assert.equal(s.records.joined,before+1);
+  assert.equal(F.members(s).filter(n=>n==="Celebi").length,1);
+  assert.equal(R.floor.target,undefined);
 })();

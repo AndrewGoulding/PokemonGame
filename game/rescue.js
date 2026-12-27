@@ -283,7 +283,8 @@ window.Rescue = (() => {
       .filter(([name])=>!run.recruitedLegends?.includes(name));
     const rescueTarget={0:"Caterpie",1:"Magnemite",4:"Jumpluff",7:"Xatu",28:run.revisit?undefined:"Latias"};
     // The Pit rescue plays on entry. Its stairs are a separate tile.
-    const noGuest=zone===16&&depth===2||zone===26&&depth===20&&run.medichamSaved;
+    const noGuest=zone===16&&depth===2||zone===26&&depth===20&&run.medichamSaved||
+      zone===62&&run.recruitedLegends?.includes("Celebi")||zone===53&&run.revisit;
     const target=noGuest?undefined:guest?species[guest][0]:guards[0]?.[0]||(depth===zones[zone].floors.length?rescueTarget[zone]:undefined);
     let state=(seed+Math.imul(depth,0x9e3779b9)+Math.imul(zone,0x85ebca6b))>>>0;
     const shared=run.sharedRng&&run.mapparam===2;
@@ -297,7 +298,7 @@ window.Rescue = (() => {
     const tiles=Array(width*height).fill(0), cells=[], rooms=[];
     const params=[1,2].includes(run.mapparam)&&(zone<75||run.mazeLayout)&&RescueFloor.params(zone,depth);
     // Legacy rows used music IDs in place of B24E tilesets.
-    const theme=[5,6,7,9,10,11,12,13,14,17,18,19,20,21,23,26,27,28,29,34,35,36,37,40,60].includes(zone)?(params||RescueFloor.params(zone,depth)).tileset:legacyTheme;
+    const theme=[5,6,7,9,10,11,12,13,14,17,18,19,20,21,23,26,27,28,29,31,32,33,34,35,36,37,38,40,41,43,44,45,46,53,56,57,58,59,60,62].includes(zone)?(params||RescueFloor.params(zone,depth)).tileset:legacyTheme;
     const procedural=params&&zone!==21&&!params.fixed_room_id&&!guards.length;
     if(params&&shared&&run.romLayout&&RescueLayout.available){
       const result=RescueLayout.floor(generator,params,zone,depth,enemies,{theme,guards,target},run.enemyRng);

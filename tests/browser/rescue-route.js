@@ -43,7 +43,7 @@ function controls(s,state,save,legends=false,wish){
     assert.equal(await s.eval(()=>Game.player.realms.rescue.run.setMoves?.Charmander),move);
     actionsSelected=true;
   }
-  async function dungeon(zone,label,last=0,stopAt=null){
+  async function dungeon(zone,label,last=0,stopAt=null,answers=[]){
     let prev="",repeat=0,invitations=0;
     const captured=new Set();
     const kb=s.page.keyboard;
@@ -59,7 +59,8 @@ function controls(s,state,save,legends=false,wish){
       if(legends&&s.errors.some(e=>!e.includes("404")))throw Error(s.errors.join("\n"));
       if(a.end){
         assert(rescue?(await state()).story.includes("Wish Stone"):a.cleared.includes(zone),"Expedition ended on floor "+last);
-        assert.equal(last,rescue?20:emptyCave?total-1:total);
+        assert.equal(last,rescue?20:emptyCave||zone===62?total-1:total);
+        assert.equal(answers.length,0,"Missing recruitment prompt");
         assert.equal(a.map,"RescueBase");
         if(zone===28)assert.equal(invitations,process.env.SOLAR_ACCEPT?1:3,"Expected the invitation, second offer and final decision");
         await save(label);
@@ -67,6 +68,14 @@ function controls(s,state,save,legends=false,wish){
       }
       if(a.busy){
         const p=await state();
+        if(zone===62&&p.depth===99&&p.menu==="multichoice"){
+          const prompt=await s.eval(()=>document.getElementById("textbox").textContent);
+          assert.match(prompt,/Allow Celebi|Are you sure/);
+          assert(answers.length,"Unexpected Celebi prompt");
+          await s.wait(300);
+          if(answers.shift())await s.press("ArrowDown");
+          await s.shot(label+"-choice-"+answers.length);
+        }
         if(zone===40&&p.depth===19&&p.menu==="multichoice"&&!captured.has("judge")){
           assert(!p.cleared.includes(40));
           captured.add("judge");

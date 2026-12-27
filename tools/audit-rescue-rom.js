@@ -188,7 +188,7 @@ RescueSpawns.tables.forEach((table, i) => {
 // Decode the B24E fixed-room stream independently of the game (080511F0).
 // 0x0E escapes one action, other bytes pack an action and repeat count.
 // 08051D76 indexes a 16-byte entry whose species halfword is at +8.
-for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[16,2,20],[16,3,7],[18,9,8],[19,40,22],[20,99,21],[21,20,23],[23,59,59],[23,99,9],[26,20,26],[26,50,65],[26,99,10],[27,15,17],[27,25,18],[27,35,19],[29,25,16],[34,30,12],[37,30,13],[35,20,58],[35,30,14],[60,30,56],[60,40,15],[36,10,51],[36,15,52],[36,20,53],[42,10,11]]){
+for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[16,2,20],[16,3,7],[18,9,8],[19,40,22],[20,99,21],[21,20,23],[23,59,59],[23,99,9],[26,20,26],[26,50,65],[26,99,10],[27,15,17],[27,25,18],[27,35,19],[29,25,16],[34,30,12],[37,30,13],[35,20,58],[35,30,14],[60,30,56],[60,40,15],[36,10,51],[36,15,52],[36,20,53],[42,10,11],[33,20,57],[33,30,50],[41,15,64],[41,25,66],[59,50,54],[59,72,55],[53,15,24],[62,99,25]]){
   const row=addr(zones+4*zone)+16*depth;
   assert.equal(rom[layouts+28*word(row)+18],room);
   const start=addr(addr(0x49e908)+4*room),width=rom[start],height=rom[start+1];
@@ -200,22 +200,31 @@ for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[16,
     else for(let i=0;i<=(byte&15);i++)cells.push(byte>>4);
   }
   assert.equal(cells.length,width*height);
-  if([56,58,59].includes(room)){
-    const action={56:76,58:80,59:74}[room];
-    assert(cells.includes(12)&&cells.includes(action));
+  if([54,55,56,57,58,59,64,66].includes(room)){
+    const action={54:77,55:78,56:76,57:79,58:80,59:74,64:86,66:88}[room];
+    assert(cells.includes(action));
     const prize=Rescue.generate(1,depth,zone).treasure;
-    assert(prize.locked);
+    assert.equal(cells.includes(12),!!prize.locked);
     assert.equal(prize.item,word(0xf6d20+16*action));
     continue;
   }
-  if(zone===36){
-    const [action,item,name]={10:[72,231,"Dive"],15:[73,230,"Waterfall"],20:[71,226,"Surf"]}[depth];
+  if(zone===36||room===50){
+    const [action,item,name]=room===50?[70,225,"Fly"]:{10:[72,231,"Dive"],15:[73,230,"Waterfall"],20:[71,226,"Surf"]}[depth];
     assert(cells.includes(action));
     assert.equal(word(0xf6d20+16*action),item);
     const treasure=Rescue.generate(1,depth,zone).treasure;
     assert.equal(treasure.item,name);
     assert.equal(!!treasure.locked,cells.includes(12));
     assert.equal(cells.includes(12),depth!==20);
+    continue;
+  }
+  if(room===24||room===25){
+    const action=room===24?59:75,i=cells.indexOf(action);
+    assert(i>=0);
+    const guest=word(0xf6d20+16*action+8),f=Rescue.generate(1,depth,zone);
+    assert.equal(f.target,RescueData.species[guest][0]);
+    assert.equal(f.goal,5+i%width+56*(5+Math.floor(i/width)));
+    assert(!f.guards.length);
     continue;
   }
   if(room===65){
@@ -259,7 +268,7 @@ for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[16,
   assert.deepEqual(f.spawns.slice().sort((a,b)=>a-b).map(k=>[k,f.objects[k],f.levels[k]]),expected);
 }
 // These contiguous floor lists each start with a reserved row.
-for(const z of [3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,23,26,27,28,29,34,35,36,37,40,42,60]){
+for(const z of [3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,23,26,27,28,29,31,32,33,34,35,36,37,38,40,41,42,43,44,45,46,53,56,57,58,59,60,62]){
   const n=(addr(zones+4*(z+1))-addr(zones+4*z))/16-1;
   assert.equal(Rescue.zones[z].floors.length,n,"Section length "+z);
 }
@@ -275,6 +284,7 @@ assert.equal(Rescue.floorCount(20),99);
 // at 0x103E40 and sets the dungeon exit flag in the routine at 0x866C4.
 assert.equal(word(0x89ae8),0x2096);
 assert.equal(addr(addr(0x89afc)+8),0x103e40);
+assert.equal(addr(addr(0x8c67c)+8),0x103e40);
 assert.equal(word(0x866ee),0x2001);
 assert.equal(word(0x866f0),0x7088);
 assert.equal(rom.readUInt32LE(0x866f8),0x0203b418);
@@ -346,6 +356,22 @@ assert.equal(RescueItems.label(word(0x1dd5a4)),"Mobile Scarf");
 assert.equal(RescueFriends.home("Gardevoir").id,rom[0x357b98+72*307+22]);
 assert.equal(RescueDirection.beats[40][RescueDirection.verdictLength-1][0],"220/2");
 assert.equal(RescueDirection.beats[40][RescueDirection.verdictLength][0],"101/91");
+// Optional dungeons and Wonder Mail. Compare entry restrictions to B24E.
+for(const z of [31,32,33,38,41,43,44,45,46,53,56,57,58,59,62]){
+  const base=0x109d30+16*z,d=Rescue.rules(z);
+  assert.deepEqual([+d.recruit,d.rescues,d.items,d.party,+d.reset,+d.money,d.requires,d.turns],
+    [...rom.subarray(base+2,base+8),rom[base+11],word(base+12)],"Entry rules "+z);
+}
+assert.equal(Rescue.floorCount(58),99);
+assert.equal(Rescue.floorCount(62),99);
+assert.equal(RescueFriends.home("Celebi").id,rom[0x357b98+72*276+22]);
+for(const [at,key] of [[0x8c75c,"celebiOffer"],[0x8c844,"celebiConfirm"]]){
+  const menu=addr(at+4);
+  assert.equal(menu,addr(at)+4);
+  assert.deepEqual(RescueScenes[key].slice(1),[menu,menu+8].map(i=>rom.toString("latin1",addr(i),rom.indexOf(0,addr(i)))));
+}
+assert.equal(word(0x8c840),0x2000); // Reconsider selects the first prompt again.
+assert.equal(word(0x8c8a4),0x2002); // Confirmed refusal also ends the expedition.
 // Western Cave shares the Surf requirement. B59F has a locked item chamber.
 assert.deepEqual(D.floors[23].flatMap((row,i)=>i&&row[2]===D.floors[23][i-1][2]?[]:[[i+1,row[2]]]),
   [[1,27],[28,23],[40,38]]);
@@ -440,7 +466,7 @@ let weather = 0;
 for (const [key, zone] of Object.entries(Rescue.zones)) {
   for (let floor = 1; floor <= zone.floors.length; floor++) {
     const f = Rescue.generate(1, floor, Number(key));
-    if(["5","6","7","9","10","11","12","13","14","17","18","19","20","21","23","26","27","28","29","34","35","36","37","40","60"].includes(key))assert.equal(f.theme,D.floors[key][floor-1][2]);
+    if(["5","6","7","9","10","11","12","13","14","17","18","19","20","21","23","26","27","28","29","31","32","33","34","35","36","37","38","40","41","43","44","45","46","53","56","57","58","59","60","62"].includes(key))assert.equal(f.theme,D.floors[key][floor-1][2]);
     counts[f.layout] = (counts[f.layout] || 0) + 1;
     if (f.params?.weather) weather++;
     if (Object.hasOwn(substitutes, f.theme)) substitutes[f.theme]++;

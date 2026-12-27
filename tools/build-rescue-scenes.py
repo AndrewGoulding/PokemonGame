@@ -871,6 +871,13 @@ encounter(20, 'Lugia', 0x105e94, 0x105fe4)
 encounter(19, 'Kyogre', 0x1060c8, 0x106288, ['Kyogre', 'Groudon'])
 encounter(21, 'Deoxys', 0x1062c0, 0x10639c)
 encounter(62, 'Celebi', 0x1063dc, 0x106448)
+# B24E 0808C730 and 0808C828. Reconsider loops back to the first menu.
+for key, table in [('celebiOffer', 0x1065a8), ('celebiConfirm', 0x10660c)]:
+    assert [word(table+i) for i in (8,16,24)] == [1,2,0xffffffff]
+    encounter(key, 'Celebi', ptr(table), ptr(table+12), pointers=[table,table+4,table+12])
+for key, table in [('celebiJoined', 0x8c818), ('celebiRefused', 0x8c8d0)]:
+    operands = [ptr(table+i)+8 for i in (0,4,8)]
+    encounter(key, 'Celebi', ptr(operands[0]), ptr(operands[-1]), ['Celebi','Celebi'], operands)
 
 # Distinct dungeon scripts for previously faced, defeated and absent bosses.
 for zone, boss, retry, rematch, empty, names in [
@@ -894,7 +901,7 @@ for zone, boss, retry, rematch, empty, names in [
     if rematch:
         encounter('rematch'+str(zone), boss, *rematch, names)
     encounter('empty'+str(zone), boss, empty, empty, names)
-for zone, at in [(19,0x1043e8),(20,0x1043e8),(21,0x103e40),(26,0x105e20)]:
+for zone, at in [(19,0x1043e8),(20,0x1043e8),(21,0x103e40),(26,0x105e20),(62,0x103e40)]:
     encounter('empty'+str(zone), '', at, at)
 
 assert sum(len(row) for table in dungeonVoices.values() for row in table.values()) == 42
