@@ -259,7 +259,7 @@ for(const [zone,depth,room] of [[3,13,2],[6,3,3],[10,3,4],[12,5,5],[14,5,6],[16,
   assert.deepEqual(f.spawns.slice().sort((a,b)=>a-b).map(k=>[k,f.objects[k],f.levels[k]]),expected);
 }
 // These contiguous floor lists each start with a reserved row.
-for(const z of [3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,23,26,27,28,29,34,35,36,37,42,60]){
+for(const z of [3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,23,26,27,28,29,34,35,36,37,40,42,60]){
   const n=(addr(zones+4*(z+1))-addr(zones+4*z))/16-1;
   assert.equal(Rescue.zones[z].floors.length,n,"Section length "+z);
 }
@@ -334,6 +334,18 @@ assert.equal(Rescue.floorCount(27),99);
 assert.equal(Rescue.floorCount(28),25);
 assert.equal(Rescue.floorCount(29),25);
 assert.equal(Rescue.floorCount(36),20);
+// B24E Mt. Freeze, its peak, the Murky Cave judgment and homecoming.
+assert.equal(Rescue.floorCount(13),20);
+assert.equal(Rescue.floorCount(40),19);
+assert.deepEqual(D.floors[13].map(row=>row[2]),Array(15).fill(47));
+assert.deepEqual(D.floors[14].map(row=>row[2]),[47,47,47,47,69]);
+assert.deepEqual(D.floors[40].map(row=>row[2]),Array(19).fill(4));
+assert.equal(word(0x1dd5a0),0x2c3c);
+assert.deepEqual(RescueSceneRewards[40],[word(0x1dd5a4)]);
+assert.equal(RescueItems.label(word(0x1dd5a4)),"Mobile Scarf");
+assert.equal(RescueFriends.home("Gardevoir").id,rom[0x357b98+72*307+22]);
+assert.equal(RescueDirection.beats[40][RescueDirection.verdictLength-1][0],"220/2");
+assert.equal(RescueDirection.beats[40][RescueDirection.verdictLength][0],"101/91");
 // Western Cave shares the Surf requirement. B59F has a locked item chamber.
 assert.deepEqual(D.floors[23].flatMap((row,i)=>i&&row[2]===D.floors[23][i-1][2]?[]:[[i+1,row[2]]]),
   [[1,27],[28,23],[40,38]]);
@@ -428,7 +440,7 @@ let weather = 0;
 for (const [key, zone] of Object.entries(Rescue.zones)) {
   for (let floor = 1; floor <= zone.floors.length; floor++) {
     const f = Rescue.generate(1, floor, Number(key));
-    if(["5","6","7","9","10","11","12","17","18","19","20","21","23","26","27","28","29","34","35","36","37","60"].includes(key))assert.equal(f.theme,D.floors[key][floor-1][2]);
+    if(["5","6","7","9","10","11","12","13","14","17","18","19","20","21","23","26","27","28","29","34","35","36","37","40","60"].includes(key))assert.equal(f.theme,D.floors[key][floor-1][2]);
     counts[f.layout] = (counts[f.layout] || 0) + 1;
     if (f.params?.weather) weather++;
     if (Object.hasOwn(substitutes, f.theme)) substitutes[f.theme]++;

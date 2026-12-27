@@ -606,7 +606,7 @@ question('Escort', 0x1dbd10, 'refuseFreeze', 'Gengar')
 add('refuseFreeze', 0x1dbc70, '9-13', 'Gengar')
 question('refuseFreeze', 0x1dbea0, 'refuseFreeze', 'Gengar')
 add('Escort', 0x1dbc70, '8 14-17', 'Gengar')
-add('9-Tail Crest', 0x2567b4, '0-18 22-37 40-42', 'Gengar Ninetales')
+add('9-Tail Crest', 0x2567b4, '0-42', 'Gengar Ninetales')
 raw('Murky escort', 0x1dcaa4, 'Gengar')
 question('Murky escort', 0x1dcab4, 'refuseMurky', 'Gengar')
 add('refuseMurky', 0x1dc8b4, '6-10', 'Gengar')
@@ -628,7 +628,7 @@ assert command(0x22c050)[:2] == (0x3c,14)
 raw('saveAdventure', 0x22c00c)
 narrate('postgame', 0x1ec2e8, 8)
 add('postgame', 0x1ec638, '0-4')
-add('dais', 0x26ac5c, '0-4 14-42', 'Gengar Gardevoir')
+add('dais', 0x26ac5c, '0-42', 'Gengar Gardevoir')
 add('trial', 0x2169d0, '0-6', 'Gengar Gardevoir')
 # Compile the judge's label, question, choice and jump commands. Keep
 # backward edges so the judge can challenge an answer or repeat a question.
@@ -661,6 +661,7 @@ for i in range(0x216ab4, 0x217600, 16):
         raise ValueError(hex(i))
 assert line == 56 and sum('choices' in n for n in trial.values()) == 12
 add(40, 0x26c2f4, '0-36', 'Gengar Gardevoir @hero Ninetales')
+verdict_length = len(scenes['40'])
 add(40, 0x1dd47c, '0-13', 'Gengar Gardevoir')
 
 # Initial invitation and the separate script after a full Friend Area.
@@ -978,7 +979,7 @@ for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
             assert word(pos)&65535 == count and m not in cycles
             cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
             assert all(0 < delay < 256 for delay in cycles[m])
-data += 'window.RescueDirection=' + json.dumps(dict(cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:

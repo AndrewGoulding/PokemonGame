@@ -189,6 +189,12 @@ Run `node tests/browser/rescue-jirachi.js` after the rescue. The test prepares a
 
 These are checkpoint tests. They do not measure the difficulty of reaching B99F from level 1.
 
+### Gengar and Gardevoir
+
+Run `node tests/browser/rescue-gengar.js path/to/recruit.json` from the Jirachi recruitment save. The test supplies Reviver Seeds and Apples to the existing team. It uses the bulletin, clears Tiny Woods twice to advance the days and visits the Square between outings. It checks Gengar’s guest slot on both sections of Mt. Freeze and all 19 floors of Murky Cave. After the judgment it checks the Mobile Scarf, declines Gardevoir’s invitation once and accepts it on the next conversation. It reloads the serialized roster to check for duplicates.
+
+Set `GENGAR_OUT` to change the output directory. Use `node tests/browser/rescue-gengar.js checkpoint summit15` to resume at the Mt. Freeze checkpoint approach. Other saves include `notice`, `day1`, `day2`, `Escort`, `summit`, `"Murky escort"`, `curse10` and `curse`. These runs use the high-level leader from the preceding route.
+
 ## Campaign boss rooms
 
 On Sinister Woods 13F, Medicham, Gengar and Ekans appear from left to right. Defeating the last opponent starts the story sequence. Earlier saves retain each enemy’s HP, PP and defeat state. The ROM audit decodes the room data independently using the repeat counts from `080511F0` and the species table at `080F6D20`.

@@ -123,6 +123,9 @@ console.log("Boss retries, rematches and empty floors passed.");
   state.recruits.pop();
   await offer(true,"roomReady");
   assert(F.members(state).includes("Gardevoir"));
+  assert(!S.has(clone(state),"Gardevoir waiting"));
+  assert.equal(F.level(clone(state),"Gardevoir"),25);
+  assert(!S.at(state,"visitor").some(e=>e.key==="Gardevoir"));
   console.log("Gardevoir's full-area, retry and eventual recruitment branches passed.");
 })();
 
@@ -266,3 +269,48 @@ console.log("Boss retries, rematches and empty floors passed.");
   S.advance(saved,"Save Medicham");
   assert.match(S.objective(saved),/Wish Cave B20F/);
 }
+
+// Reload at the checkpoint, complete both escort legs and verify the order
+// of the verdict, homecoming, reward and invitation.
+(async()=>{
+  let state=R.load({hero:"Squirtle",partner:"Pikachu",cleared:[0,13,17],story:["Escort","Wish Stone","Gengar missing"]});
+  const p={realms:{}},events=[];
+  const actions={
+    say:async pages=>events.push(...[pages].flat()),
+    choose:async()=>{
+      assert(state.run?.escort&&!state.cleared.includes(40));
+      assert(!state.item9);
+      return 0;
+    },
+    warp:async loc=>{p.location=loc;events.push(loc.map);}
+  };
+  R.begin(state,13,1);
+  state.run.depth=15;
+  R.advance(state);
+  state=clone(state);
+  assert.equal(state.run.zone,14);
+  assert.equal(state.run.escort,"Gengar #9999");
+  state.run.depth=5;
+  p.realms.rescue=state;
+  p.location=R.install(state.run,state);
+  assert.equal(R.floor.theme,69);
+  await RescueScreen.event(p,"goal",actions);
+  assert(S.has(state,"9-Tail Crest"));
+  const summit=events.indexOf(S.scene(state,"9-Tail Crest")[0]);
+  assert(summit>=0&&summit<events.indexOf("RescueBase"));
+  S.give(state,"Murky escort");
+  R.begin(state,40,1);
+  state.run.depth=19;
+  p.location=R.install(state.run,state);
+  events.length=0;
+  await RescueScreen.event(p,"goal",actions);
+  const lines=S.scene(state,40),home=events.indexOf("RescueBase");
+  assert(home>0&&events[home-1]===lines[36]&&events[home+1]===lines[37]);
+  assert.equal(state.item9,1);
+  assert.equal(events.filter(line=>line===lines[0]).length,1);
+  assert(!F.members(state).includes("Gardevoir"));
+  assert(S.at(state,"visitor").some(e=>e.key==="Gardevoir"));
+  assert(!S.escort(state,40));
+  S.finish(state,40,false);
+  assert.equal(state.item9,1);
+})();

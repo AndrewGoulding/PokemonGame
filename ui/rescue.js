@@ -427,7 +427,7 @@ window.RescueScreen=(()=>{
     const f=map===camp?Rescue.campsite:Rescue.floor,run=map===camp?{seed:21}:p.realms.rescue.run;
     if(!f||!run)return;
     g.save();g.imageSmoothingEnabled=false;
-    const fixedMap=[66,67,68,71,72,73,74,75].includes(f.theme);
+    const fixedMap=[66,67,68,69,71,72,73,74,75].includes(f.theme);
     const theme=fixedMap||window.RescueCells?.[f.theme]?f.theme:19;
     const table=window.RescueCells?.[theme];
     if(!biomes.has(theme)){
@@ -1847,11 +1847,17 @@ window.RescueScreen=(()=>{
         if(r.pending?.length&&Rescue.rules(r.zone)?.twoPart&&r.depth===Rescue.zones[r.zone].floors.length)
           await say("Checkpoint reached! Your new recruits are now permanent team members.");
         const guests=first&&id===17?F.party(s).slice(2,4).map(n=>F.identity(s,n).split(" #")[0]):[];
+        // Finish the judge's questions before committing a Murky Cave clear.
+        const judgment=first&&id===40&&r.depth===Rescue.floorCount(40);
+        if(judgment)await trial();
         const destination=Rescue.advance(s);
         if(destination)return nextFloor(destination);
         const lines=story.finish(s,id,first,r,staged);
         if(r.wish===4)lines.push(records.surprise(s));
         if(first&&id===0&&staged)await say(lines.splice(0));
+        // The verdict is at the dais. The reunion and reward are back at base.
+        if(judgment)await say(lines.splice(0,RescueDirection.verdictLength));
+        if(id===13&&r.escort==="Gengar #9999")await say(lines.splice(0,RescueScenes["9-Tail Crest"].length));
         await warp(Rescue.home(s));
         if(first&&id===15&&staged){
           // The Square send-off comes between Xatu's warning and the dream.
@@ -1875,7 +1881,7 @@ window.RescueScreen=(()=>{
           }
           await morning();
         }
-        if(first&&id===40)await trial();
+
         return rewards([...lines,Rescue.zones[id].name+" cleared!"+(r.completed?"":"\nYou received 100 Poké."),...(r.receipt||[])]);
       }
       default:if(Rescue.stats[name])return fight(name,level,!!offset?.boss);

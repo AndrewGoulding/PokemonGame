@@ -67,6 +67,11 @@ function controls(s,state,save,legends=false,wish){
       }
       if(a.busy){
         const p=await state();
+        if(zone===40&&p.depth===19&&p.menu==="multichoice"&&!captured.has("judge")){
+          assert(!p.cleared.includes(40));
+          captured.add("judge");
+          await s.wait(250);await s.shot("judge");
+        }
         if(zone===26&&p.depth===99&&p.menu==="multichoice"&&!captured.has("wish")&&
            await s.eval(()=>document.getElementById("textbox").textContent.includes("Make a wish"))){
           captured.add("wish");
@@ -127,6 +132,10 @@ function controls(s,state,save,legends=false,wish){
       if(a.depth!==last){
         assert.equal(a.depth,++last);
         console.log(label,last,a.target,a.bosses,a.belly,a.hp,a.pp);
+        if(zone===13||zone===40){
+          assert.equal(await s.eval(()=>Game.player.realms.rescue.run.escort),"Gengar #9999");
+          if(last%5===0||last>=total-1)await save(label+last);
+        }
         if(legends){
           if(last===total){
             assert.equal(a.target,label);

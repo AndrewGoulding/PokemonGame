@@ -15,7 +15,11 @@ window.RescueStory=(()=>{
       s.story.splice(s.story.indexOf("Magnemite waiting"),1);
       if(s.records)RescueRecords.join(s);
     }
-    if(key==="Gardevoir"&&s.records)RescueRecords.join(s);
+    if(key==="Gardevoir"){
+      const waiting=s.story.indexOf("Gardevoir waiting");
+      if(waiting>=0)s.story.splice(waiting,1);
+      if(s.records)RescueRecords.join(s);
+    }
   }
   const D=RescueDirection,checks=D.checks;
   function talkKind(s){
@@ -348,24 +352,30 @@ window.RescueStory=(()=>{
     }
     return list;
   }
-  // This is a suggested route. The pond story is independent of Mewtwo.
   function wishHint(s){
-    if(!done(s,26)){
+    if(done(s,40)){
+      if(has(s,"Gardevoir"))return "";
+      const area=RescueFriends.home("Gardevoir");
+      if(RescueFriends.members(s).filter(n=>RescueFriends.home(n)===area).length>=area.capacity)
+        return "Make room in "+area.name+", then talk to Gardevoir in Pokémon Square.";
+      return "Talk to Gardevoir beside Butterfree in Pokémon Square to invite her to the team.";
+    }
+    if(!has(s,"Gengar missing")&&!done(s,26)){
       const stone=s.storage?.[54]?"Withdraw the Wish Stone from storage.":"If you lost the stone, check B50F.";
       return "Bring a Wish Stone to Jirachi on Wish Cave B99F. "+stone;
     }
-    if(!has(s,"Jirachi")&&!s.departedLegends?.includes("Jirachi"))
+    if(!has(s,"Gengar missing")&&!has(s,"Jirachi")&&!s.departedLegends?.includes("Jirachi"))
       return area(s,"Mt. Moonview")||"Return to Wish Cave B99F to recruit Jirachi. Decline recruitment to make another wish with a Wish Stone.";
-    if(done(s,40))return "";
     if(!has(s,"Gengar missing"))return need(s,"Gengar missing");
     if(!has(s,"Gengar day")||has(s,"Freeze rumor")&&!has(s,"Freeze day"))return "Finish an outing, then talk to the visitors in Pokémon Square.";
     return need(s,"Freeze rumor")||need(s,"Escort")||(!has(s,"9-Tail Crest")?"Escort Gengar up Mt. Freeze.":
       need(s,"Murky escort")||"Escort Gengar through Murky Cave.");
   }
+  // This is a suggested route. The pond story is independent of Mewtwo.
   function afterWestern(s){
     if(!has(s,"Mewtwo")&&!s.departedLegends?.includes("Mewtwo"))
       return area(s,"Cryptic Cave")||"Return to Western Cave B99F to recruit Mewtwo. Leave one size star free.";
-    if(has(s,"Wish Stone"))return wishHint(s);
+    if(has(s,"Wish Stone")||done(s,40))return wishHint(s);
     if(!has(s,"Sky Blue Plains")){
       // A full mailbox never rerolls. Only one Friend Area job can be
       // pending across the mailbox and accepted list at a time.
@@ -388,6 +398,8 @@ window.RescueStory=(()=>{
   function objective(s){
     const id=route.find(i=>!done(s,i));
     if(id===undefined){
+      // The escort quest can be played before the optional legendary rematches.
+      if((has(s,"Gengar missing")||done(s,40))&&!has(s,"Gardevoir"))return wishHint(s);
       if(!has(s,"Luminous Cave"))return "Visit Whiscash Pond north of Pokémon Square.";
       if(!has(s,"Team formation"))return "Return to the rescue team base to discuss choosing a leader.";
       if(!done(s,19))return lock(s,19)||"Explore Stormy Sea. Your team has HM Dive.";
@@ -514,7 +526,8 @@ window.RescueStory=(()=>{
       give(s,"Red Hill");lines.push(...scene(s,"Red Hill",staged));
     }
     if(id===13&&has(s,"Escort")&&!has(s,"9-Tail Crest")){
-      give(s,"9-Tail Crest");lines.push(...scene(s,"9-Tail Crest",staged));
+      give(s,"9-Tail Crest");lines.push(...scene(s,"9-Tail Crest",staged),
+        "Meet Gengar beside Butterfree in Pokémon Square before leaving for Murky Cave.");
     }
     const gift=({53:"Smeargle rescued",62:"Celebi"})[id];
     for(const name of ({62:["Celebi"],28:["Latias","Latios"]})[id]||[])
