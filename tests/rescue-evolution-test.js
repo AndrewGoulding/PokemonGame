@@ -120,7 +120,7 @@ function recruit(n,lv){
 }
 for(const [zone,depth,item] of [
   [33,30,"Fly"],[36,15,"Waterfall"],[36,20,"Surf"],[59,50,175],[59,72,209],[60,30,46],
-  [27,80,"Cut"],[27,60,"Strength"],[27,70,"Flash"],[27,45,"Rock Smash"],[26,50,"Wish Stone"],
+  [27,80,"Cut"],[27,60,"Strength"],[27,70,"Flash"],[27,45,"Rock Smash"],[26,50,54],
   [36,10,"Dive"],[33,20,48],[35,20,49],[23,59,47],[41,15,109],[41,25,110]]){
   const s=create();s.item123=1;
   R.begin(s,zone);s.run.depth=depth;R.install(s.run,s);

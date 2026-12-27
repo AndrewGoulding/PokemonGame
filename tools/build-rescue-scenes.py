@@ -594,7 +594,7 @@ add('Pond', 0x17f9ac, '2-13', 'Medicham Ekans')
 add('Pond plan', 0x180710, '0-8', 'Medicham Ekans')
 add('Ekans', 0x181368, '0-7', 'Ekans')
 add('Save Medicham', 0x18e110, '0-9')
-add('Wish Stone', 0x1daa74, '0-9', 'Medicham Ekans')
+add('Wish Stone', 0x1daa74, '0-10', 'Medicham Ekans')
 question('Gengar missing', 0x18eb98, 'notSeen', 'Medicham', 'joking')
 add('joking', 0x18ec28, '0-1', 'Medicham Ekans')
 add('notSeen', 0x18ec28, '2', 'Medicham Ekans')
@@ -855,6 +855,17 @@ for depth, first, last in [(15,0x10504c,0x1050c0),(25,0x105118,0x105188),(35,0x1
 encounter('musicBox', '', 0x1052a0, 0x1053ac, pointers=[0x10531c,0x105360,0x1053a8,0x105434])
 assert len(scenes['musicBox']) == 4
 encounter(26, 'Jirachi', 0x105444, 0x105518)
+for key, first, last in [
+    ('wishSleep',0x105564,0x105600), ('wishAwake',0x105680,0x1056e8),
+    ('wish0',0x105828,0x105828), ('wishPower',0x1058b4,0x1058d0),
+    ('wishEnd',0x1058ec,0x105948), ('wish1',0x105980,0x105980),
+    ('wishRetry',0x105a14,0x105a14), ('wish2',0x105ae0,0x105ae0),
+    ('wishArea',0x105b2c,0x105b2c), ('wish3',0x105bb4,0x105bb4),
+    ('wishStrength',0x105c00,0x105c00), ('wish4',0x105d38,0x105d38),
+    ('wishGood',0x105d8c,0x105da8),
+]:
+    encounter(key, 'Jirachi', first, last)
+
 encounter(20, 'Lugia', 0x105e94, 0x105fe4)
 encounter(19, 'Kyogre', 0x1060c8, 0x106288, ['Kyogre', 'Groudon'])
 encounter(21, 'Deoxys', 0x1062c0, 0x10639c)
@@ -887,8 +898,9 @@ for zone, at in [(19,0x1043e8),(20,0x1043e8),(21,0x103e40),(26,0x105e20)]:
 
 assert sum(len(row) for table in dungeonVoices.values() for row in table.values()) == 42
 
-# 3C/2C grants a single item. Dive and Wish Stone are handled as quest
-# flags by the existing HM and wish systems, not duplicate bag items.
+# Medicham grants item 54 on the return from B20F, not on clearing B99F.
+assert rom[0x1dad48:0x1dad50] == bytes.fromhex('3c2c000036000000')
+# 3C/2C grants a single item.
 rewards = {}
 for zone, commands in {
     0: [0x22ee38, 0x22ee58, 0x22ee78], 1: [0x231310, 0x231320],

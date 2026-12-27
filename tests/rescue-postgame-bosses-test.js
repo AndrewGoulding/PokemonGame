@@ -53,6 +53,29 @@ for(const [zone,depth,hp] of [[19,40,600],[20,99,800],[21,20,950],[23,99,900],[2
   }
 }
 (async()=>{
+  // Saving on the rescue floor must preserve the objective. On later visits
+  // only the stairs remain, even if the team no longer carries the stone.
+  for(const count of [0,20]){
+    let s=R.load({hero:"Squirtle",partner:"Pikachu",cleared:[17],story:["friends","Save Medicham"],reviverSeeds:count});
+    R.begin(s,26,1);
+    s.run.depth=20;
+    s=R.load(JSON.parse(JSON.stringify(s)));
+    const p={realms:{rescue:s},location:R.install(s.run,s)};
+    assert.equal(R.floor.goal,457);
+    assert.equal(R.floor.target,"Medicham");
+    await RescueScreen.event(p,"goal",{say:async()=>{},warp:async loc=>p.location=loc});
+    assert(!s.run&&!s.cleared.includes(26));
+    assert(s.story.includes("Wish Stone"));
+    assert.equal(count?s.storage[54]:s.item54,1);
+    assert(RescueStory.at(s,"bulletin").some(e=>e.key==="Gengar missing"));
+    s.item54=0;
+    R.begin(s,26,1);
+    s.run.depth=20;
+    R.install(s.run,s);
+    assert.equal(R.floor.goal,345);
+    assert.equal(R.floor.target,undefined);
+    assert.equal(RescueStory.floorEvent(s,s.run),undefined);
+  }
   // Take the last stairs after recruitment. The empty room returns the
   // team to base without a second stairs action or a duplicate recruit.
   {

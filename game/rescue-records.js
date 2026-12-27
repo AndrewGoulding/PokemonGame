@@ -206,10 +206,14 @@ window.RescueRecords=(()=>{
     }
     return "Received "+RescueBag.credit(s,10000)+" Poké!";
   }
+  // B24E 080860A8 searches bag slots, then the active team's held items.
+  function hasStone(s){
+    return RescueBag.amount(s,54)>0||F.party(s).some(n=>RescueBag.held(s,n)===54);
+  }
   function wish(s,f,choice){
     const r=s.run;
     if(r?.zone!==26||r.depth!==99||r.wish!=null||!D.wishes[choice]||!Number.isInteger(choice)||
-       !s.story.includes("Wish Stone")||r.pending?.includes("Jirachi")||F.members(s).includes("Jirachi"))return;
+       !hasStone(s)||r.pending?.includes("Jirachi")||F.members(s).includes("Jirachi"))return;
     if(choice===2){
       const options=F.areas.filter(a=>a.unlock<2&&!F.owned(s,a));
       if(!options.length)return {retry:true,message:"You already have all the Friend Areas I can give you."};
@@ -223,5 +227,5 @@ window.RescueRecords=(()=>{
     const count=scatter(s,f,choice);
     return {count,message:"Jirachi scattered "+count+" prizes! Collect them before returning to the warp tile."};
   }
-  return {wish,restoreWish,surprise,load,remember,join,floor,success,lines,deliver,issues,article,hungry,feed,droppedApple,apple,decorations,dojo};
+  return {wish,hasStone,restoreWish,surprise,load,remember,join,floor,success,lines,deliver,issues,article,hungry,feed,droppedApple,apple,decorations,dojo};
 })();

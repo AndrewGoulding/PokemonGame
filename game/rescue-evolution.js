@@ -112,7 +112,7 @@ window.RescueEvolution=(()=>{
     if(prize&&door!=null){
       f.treasure={k:prize.k,item:contents[prize.action],door,locked:true,cells:raw.chamber};
     }else{
-      const open={54:"Wish Stone",109:109,110:110,226:"Surf",227:"Strength"};
+      const open={54:54,109:109,110:110,226:"Surf",227:"Strength"};
       const loot=raw.fixedItems.find(v=>open[v.id]);
       if(loot)f.treasure={k:loot.k,item:open[loot.id]};
     }

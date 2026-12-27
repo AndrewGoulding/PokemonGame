@@ -349,10 +349,23 @@ window.RescueStory=(()=>{
     return list;
   }
   // This is a suggested route. The pond story is independent of Mewtwo.
+  function wishHint(s){
+    if(!done(s,26)){
+      const stone=s.storage?.[54]?"Withdraw the Wish Stone from storage.":"If you lost the stone, check B50F.";
+      return "Bring a Wish Stone to Jirachi on Wish Cave B99F. "+stone;
+    }
+    if(!has(s,"Jirachi")&&!s.departedLegends?.includes("Jirachi"))
+      return area(s,"Mt. Moonview")||"Return to Wish Cave B99F to recruit Jirachi. Decline recruitment to make another wish with a Wish Stone.";
+    if(done(s,40))return "";
+    if(!has(s,"Gengar missing"))return need(s,"Gengar missing");
+    if(!has(s,"Gengar day")||has(s,"Freeze rumor")&&!has(s,"Freeze day"))return "Finish an outing, then talk to the visitors in Pokémon Square.";
+    return need(s,"Freeze rumor")||need(s,"Escort")||(!has(s,"9-Tail Crest")?"Escort Gengar up Mt. Freeze.":
+      need(s,"Murky escort")||"Escort Gengar through Murky Cave.");
+  }
   function afterWestern(s){
     if(!has(s,"Mewtwo")&&!s.departedLegends?.includes("Mewtwo"))
       return area(s,"Cryptic Cave")||"Return to Western Cave B99F to recruit Mewtwo. Leave one size star free.";
-    if(has(s,"Wish Stone")||done(s,40))return "";
+    if(has(s,"Wish Stone"))return wishHint(s);
     if(!has(s,"Sky Blue Plains")){
       // A full mailbox never rerolls. Only one Friend Area job can be
       // pending across the mailbox and accepted list at a time.
@@ -457,8 +470,8 @@ window.RescueStory=(()=>{
       }
       return lines;
     }
-    if(zone===26&&depth===20&&!has(s,"Wish Stone")){
-      give(s,"Wish Stone");return "Medicham: You saved me! Take this Wish Stone. See you in the square!";
+    if(zone===26&&depth===20&&!done(s,26)&&!has(s,"Wish Stone")){
+      give(s,"Wish Stone");return "Medicham was rescued!";
     }
   }
   const guidance={
@@ -485,8 +498,8 @@ window.RescueStory=(()=>{
     }
     const lines=(first||id===47)&&id!==17?scene(s,id,staged):[];
     if(first&&guidance[id])lines.push(guidance[id]);
-    if(id===23){
-      const hint=afterWestern(s);
+    if(id===23||id===26){
+      const hint=id===26?wishHint(s):afterWestern(s);
       if(hint)lines.push(hint);
     }
     if(first&&id===60)lines.push("Tell Spinda in Pokémon Square about Ho-Oh.",need(s,"Ho-Oh"));

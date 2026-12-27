@@ -4,7 +4,7 @@ const fs=require("node:fs"),T=require("./lib"),assert=require("node:assert/stric
 function plan(zone){
   const p=Overworld.position(),s=Game.player.realms.rescue,r=s.run,f=Rescue.floor;
   if(!r||p.map!==Rescue.woods){
-    if(s.cleared.includes(zone)&&(!Overworld.idle()||GbaMenus.showing))return {busy:true,map:p.map};
+    if((s.cleared.includes(zone)||zone===26&&s.story.includes("Wish Stone"))&&(!Overworld.idle()||GbaMenus.showing))return {busy:true,map:p.map};
     return {end:true,map:p.map,cleared:s.cleared,nextLock:zone>=3?RescueStory.lock(s,({5:7,9:11,11:13,13:42})[zone]??zone+1):undefined};
   }
   const k=p.y*56+p.x,dirs=RescueResidents.directions;
@@ -23,7 +23,7 @@ function plan(zone){
     RescueAI.geometry(f,[],p,{x:p.x+x,y:p.y+y},RescueAI.moves.get("attack")));
   // Cross single-room Monster Houses before the crowd can close in.
   // Keep an open route to the stairs and fight when surrounded.
-  if(zone===20&&f.house?.tiles.includes(f.start)){
+  if(zone===20&&f.house?.tiles.includes(f.start)||zone===26&&r.depth<20&&enemy>=0){
     const distance=j=>Math.abs(j%56-f.goal%56)+Math.abs(Math.floor(j/56)-Math.floor(f.goal/56));
     const escape=dirs.map(([x,y],d)=>({x,y,d,j:k+x+56*y}))
       .filter(({x,y,j})=>possible(k,x,y)&&!f.levels[j]&&distance(j)<distance(k))
@@ -34,7 +34,7 @@ function plan(zone){
   if(!f.autoClear&&k===f.goal)return {...base,d:dirs.findIndex(([x,y])=>possible(k,x,y))};
   const pickup=zone===42&&r.depth===9?Object.keys(f.loot).find(k=>f.loot[k]===104&&[1,2].includes(f.tiles[k])):undefined;
   const goals=r.board?.foes.filter(v=>f.guardSpawns?.includes(v.id)).map(v=>v.k)||[];
-  const quarry=base.mirage||([21,23,34,35,37,60].includes(zone)&&base.target);
+  const quarry=base.mirage||(([21,23,34,35,37,60].includes(zone)||zone===26&&base.bosses)&&base.target);
   if(quarry){
     // A swimming leader may cross a corner where a diagonal attack would miss.
     goals.length=0;
@@ -45,8 +45,10 @@ function plan(zone){
       if(RescueAI.geometry(f,[],from,target,RescueAI.moves.get("attack")))goals.push(tile+x+56*y);
     }
   }
+  // Walk onto a prize before approaching the exit, even if the shortest route misses them.
+  if(zone===26&&r.wishDrops&&!r.spent?.length)goals.push(...Object.keys(r.wishDrops).map(Number));
   if(base.mew)goals.push(+base.mew);
-  if(f.treasure&&(zone===36||zone===23&&(!f.treasure.locked||s.item123)))goals.push(f.treasure.locked?f.treasure.door+56:f.treasure.k);
+  if(f.treasure&&(zone===36||zone===26||zone===23&&(!f.treasure.locked||s.item123)))goals.push(f.treasure.locked?f.treasure.door+56:f.treasure.k);
   if(f.client!=null)goals.push(f.client);
   if(pickup!=null)goals.push(+pickup);
   if(!goals.length)goals.push(...(f.autoClear?f.guardSpawns:[f.goal]));

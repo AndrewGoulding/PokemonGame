@@ -283,7 +283,8 @@ window.Rescue = (() => {
       .filter(([name])=>!run.recruitedLegends?.includes(name));
     const rescueTarget={0:"Caterpie",1:"Magnemite",4:"Jumpluff",7:"Xatu",28:run.revisit?undefined:"Latias"};
     // The Pit rescue plays on entry. Its stairs are a separate tile.
-    const target=zone===16&&depth===2?undefined:guest?species[guest][0]:guards[0]?.[0]||(depth===zones[zone].floors.length?rescueTarget[zone]:undefined);
+    const noGuest=zone===16&&depth===2||zone===26&&depth===20&&run.medichamSaved;
+    const target=noGuest?undefined:guest?species[guest][0]:guards[0]?.[0]||(depth===zones[zone].floors.length?rescueTarget[zone]:undefined);
     let state=(seed+Math.imul(depth,0x9e3779b9)+Math.imul(zone,0x85ebca6b))>>>0;
     const shared=run.sharedRng&&run.mapparam===2;
     if(shared)generator.rng=RescueRng.floorSeed(seed,(run.floorOffset||0)+depth);
@@ -296,7 +297,7 @@ window.Rescue = (() => {
     const tiles=Array(width*height).fill(0), cells=[], rooms=[];
     const params=[1,2].includes(run.mapparam)&&(zone<75||run.mazeLayout)&&RescueFloor.params(zone,depth);
     // Legacy rows used music IDs in place of B24E tilesets.
-    const theme=[5,6,7,9,10,11,12,17,18,19,20,21,23,27,28,29,34,35,36,37,60].includes(zone)?(params||RescueFloor.params(zone,depth)).tileset:legacyTheme;
+    const theme=[5,6,7,9,10,11,12,17,18,19,20,21,23,26,27,28,29,34,35,36,37,60].includes(zone)?(params||RescueFloor.params(zone,depth)).tileset:legacyTheme;
     const procedural=params&&zone!==21&&!params.fixed_room_id&&!guards.length;
     if(params&&shared&&run.romLayout&&RescueLayout.available){
       const result=RescueLayout.floor(generator,params,zone,depth,enemies,{theme,guards,target},run.enemyRng);
@@ -416,6 +417,7 @@ window.Rescue = (() => {
     if(s.cleared.includes(entrance(r.zone)))r.revisit=true;
     const legends=[...RescueFriends.legendary].filter(n=>s.story.includes(n)||s.recruits.includes(n)||s.departedLegends?.includes(n));
     if(legends.length)r.recruitedLegends=legends;
+    if(r.zone===26&&(r.revisit||s.story.includes("Wish Stone")))r.medichamSaved=true;
     if(r.zone===27){
       if(raw?.mewSpawned===true)r.mewSpawned=true;
       // Reconstruct the original floor even if Mew joined partway through it.
@@ -497,6 +499,9 @@ window.Rescue = (() => {
     RescueFriends.load(s,raw);
     if(!arguments.length)RescueFriends.initialize(s);
     RescueBag.restore(s,raw);
+    // Before item 54 was tracked, the rescue flag doubled as a permanent stone.
+    // New saves retain a zero count after losing it.
+    if(raw?.item54==null&&s.story.includes("Wish Stone"))RescueBag.reward(s,54,1);
     if(s.run){
       if(r.meaniesOrder===true&&zone===3&&r.depth===13)s.run.meaniesOrder=true;
       if(r.enemyRng===true)s.run.enemyRng=true;

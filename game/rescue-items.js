@@ -8,7 +8,7 @@ window.RescueItems=(()=>{
     C.items.findIndex(v=>v.move===m.id&&v.category===5&&v.name.startsWith("\x87N")&&v.price>0)).filter(id=>id>0);
   const legacyCatalog=[...new Set([...D.general,...D.orbs,74,...C.stock,...machines,124])];
   const lootIDs=RescueLoot.flatMap(t=>Object.values(t.choices).flatMap(rows=>rows.map(([id])=>id)));
-  const additional=[...new Set([...lootIDs,47,48,49,118])].filter(id=>id!==105&&!legacyCatalog.includes(id));
+  const additional=[...new Set([...lootIDs,47,48,49,54,118])].filter(id=>id!==105&&!legacyCatalog.includes(id));
   const catalog=[...legacyCatalog,...additional];
   const extras=C.stock.filter(id=>!D.general.includes(id)&&!D.orbs.includes(id)&&id!==70);
   const label=id=>C.items[id].name.replace(/^\x87[NO]/,"");

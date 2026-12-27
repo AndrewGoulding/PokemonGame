@@ -616,8 +616,8 @@ window.RescueScreen=(()=>{
       if(Rescue.floor.rescuers&&["cavernPit","encounter16"].includes(lines[0].key))pitScene=Rescue.floor;
       try{await say(lines);}
       finally{pitScene=undefined;}
-      // Western Cave's empty-room script ends the expedition after its message.
-      if(r.zone===23&&r.depth===99&&r.revisit&&!Rescue.floor.guards.length)
+      // The empty-room script ends the expedition after its message.
+      if([23,26].includes(r.zone)&&r.depth===99&&r.revisit&&!Rescue.floor.guards.length)
         return event(p,"goal",actions);
     }
     async function depart(zone){
@@ -858,12 +858,18 @@ window.RescueScreen=(()=>{
       if(r)return floorAction("item");
     }
     async function offerWish(foe){
-      if(r.wish==null&&foe==="Jirachi"&&!r.pending?.includes(foe)&&!story.has(s,foe)&&story.has(s,"Wish Stone")){
+      if(r.wish==null&&foe==="Jirachi"&&!r.pending?.includes(foe)&&!story.has(s,foe)){
+        if(!records.hasStone(s))return say(scene("wishSleep"));
+        await say(scene("wishAwake"));
         for(;;){
           const i=await choose("Jirachi: Make a wish!",0,0,RescueRecordData.wishes,{ignoreB:true});
           const result=records.wish(s,Rescue.floor,i);
-          if(result)await say(result.message);
-          if(!result?.retry)break;
+          if(result?.retry){await say(scene("wishRetry"));continue;}
+          if(!result)break;
+          const extra=["wishArea","wishStrength","wishGood"][i-2];
+          await say([...scene("wish"+i),...scene("wishPower"),...(extra?scene(extra):[]),...scene("wishEnd")]);
+          if(i!==4)await say(result.message);
+          break;
         }
       }
     }
@@ -1830,7 +1836,10 @@ window.RescueScreen=(()=>{
         if(r.zone===26&&r.depth===20&&line){
           const receipt=J.settle(s);
           F.settle(s);await leave();
+          const delivery=B.reward(s,54,1);
+          if(delivery==="full")(r.overflow??=[]).push([54,1]);
           await say(scene("Wish Stone"));
+          if(delivery!=="full")await say(delivery==="bag"?"Received the Wish Stone!":"Wish Stone sent to storage.");
           await rewards(receipt);
           return;
         }

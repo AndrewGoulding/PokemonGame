@@ -19,7 +19,7 @@ The reference is the supplied US/Australia B24E image with SHA-256 `ad316814c77e
 
 ## Scene playback and clocks
 
-The B24E extractor binds 2,561 of 3,357 selected message entries to 118 ground scene setups. It reads the partner table at 0xB6994 and 258 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
+The B24E extractor binds 2,562 of 3,377 selected message entries to 118 ground scene setups. It reads the partner table at 0xB6994 and 258 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
 
 The six CLEAR_COUNT comparisons in the generator control the waits for Dugtrio (2), Team Meanies (3 after Wigglytuff), Caterpie (another 2), the Mankey job (3), the rescue party meeting (4) and the underground rescue (another 2). Excess requests cannot skip the next stage. The five next-day transitions for the pond and Gengar use the end of an expedition, including a return without a completed request. Existing Escort saves retain their progress.
 
@@ -82,7 +82,7 @@ The objective suggests the Whiscash Pond route after recruitment. This guidance 
 
 ### Optional dialogue, return visits and actor timing
 
-The current selection contains 442 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
+The current selection contains 455 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
 
 - The Shiftry briefing at 0x1B3E6C has three opportunities to feign a stomachache. The next morning after Great Canyon uses the conversation at 0x1B7BEC, including the joke about flying into space, Pelipper's refusal and both opportunities to take back the answer.
 - Whiscash uses separate first and repeat prompts at 0x182AFC and 0x183DB0. Declining leaves the story gate closed. Retelling the legend skips the dream and awards nothing. Pond visitors use the closest available browser milestones for the earthquakes, rescue party, Magma Cavern, Sky Tower and evolution.
@@ -137,4 +137,4 @@ The extractor selects message runs rather than executing every event script. Som
 
 The director supports actor placement, a subset of movement, turn, camera, pose and cue commands, and frame waits. It uses four-direction follower sprites, approximates reaction animations and frames groups when no camera track is available. Actor scheduling, scene changes, text pacing, palette effects and camera paths can differ from the cartridge. Dungeon stages with floor masks use the project's terrain atlas for surrounding walls. The tests exercise the selected cues and dialogue graph and sample browser playback. They do not compare every frame against a cartridge recording.
 
-Shared visitor positions, quest flags for Dive and the Wish Stone, and generic clear pay remain. The full set of scenario flags, day transitions and dungeon prerequisites has not been independently verified. Passwords and multiplayer remain outside scope.
+Shared visitor positions, the quest flag for Dive, and generic clear pay remain. The full set of scenario flags, day transitions and dungeon prerequisites has not been independently verified. Passwords and multiplayer remain outside scope.

@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const {plan}=require("./rescue-walkthrough");
 
 // Keyboard controls shared by the story routes that start at the team base.
-function controls(s,state,save,legends=false){
+function controls(s,state,save,legends=false,wish){
   async function advance(test,max=2000){
     for(let i=0;i<max;i++){
       const p=await state();
@@ -48,8 +48,9 @@ function controls(s,state,save,legends=false){
     const captured=new Set();
     const kb=s.page.keyboard;
     const total=await s.eval(id=>Rescue.floorCount(id),zone);
+    const rescue=zone===26&&!(await state()).story.includes("Wish Stone");
     // The empty B99F scene returns to base before control resumes.
-    const emptyCave=zone===23&&await s.eval(()=>Game.player.realms.rescue.story.includes("Mewtwo"));
+    const emptyCave=[23,26].includes(zone)&&(await state()).story.includes(zone===23?"Mewtwo":"Jirachi");
     const reserve=[15,17,19].includes(zone)?0:4;
     // Allow for the Sky Tower ending and the longer Stormy Sea descent.
     const limit=[20,23,27].includes(zone)?14000:[17,19].includes(zone)?6400:3200;
@@ -57,8 +58,8 @@ function controls(s,state,save,legends=false){
       const a=await s.eval(plan,zone);
       if(legends&&s.errors.some(e=>!e.includes("404")))throw Error(s.errors.join("\n"));
       if(a.end){
-        assert(a.cleared.includes(zone),"Expedition ended on floor "+last);
-        assert.equal(last,emptyCave?total-1:total);
+        assert(rescue?(await state()).story.includes("Wish Stone"):a.cleared.includes(zone),"Expedition ended on floor "+last);
+        assert.equal(last,rescue?20:emptyCave?total-1:total);
         assert.equal(a.map,"RescueBase");
         if(zone===28)assert.equal(invitations,process.env.SOLAR_ACCEPT?1:3,"Expected the invitation, second offer and final decision");
         await save(label);
@@ -66,10 +67,18 @@ function controls(s,state,save,legends=false){
       }
       if(a.busy){
         const p=await state();
+        if(zone===26&&p.depth===99&&p.menu==="multichoice"&&!captured.has("wish")&&
+           await s.eval(()=>document.getElementById("textbox").textContent.includes("Make a wish"))){
+          captured.add("wish");
+          assert(Number.isInteger(wish));
+          await s.wait(250);
+          for(let j=0;j<wish;j++)await s.press("ArrowDown");
+          await s.shot("wish-"+wish);
+        }
         if(legends&&p.menu==="yesno"){
           const text=await s.eval(()=>document.getElementById("textbox").textContent);
           if(/wants to join/.test(text)){
-            if(/Zapdos|Moltres|Articuno|Lugia|Deoxys|Ho-Oh|Mewtwo/.test(text))await s.shot(label+"-join");
+            if(text.includes("Jirachi")&&wish===undefined||/Zapdos|Moltres|Articuno|Lugia|Deoxys|Ho-Oh|Mewtwo/.test(text))await s.shot(label+"-join");
             else await s.press("ArrowDown");
           }
         }
@@ -155,10 +164,15 @@ function controls(s,state,save,legends=false){
         await s.shot(label+"-"+last);
         if(last===stopAt)return;
       }
+      if(zone===26&&last===99&&a.bosses==null&&!captured.has("drops")){
+        captured.add("drops");
+        assert.equal((await state()).wish,wish);
+        await s.shot("prizes-"+wish);
+      }
       const key=[last,a.k,a.turn].join();
       repeat=key===prev?repeat+1:0;prev=key;
       assert(!a.blocked&&repeat<12,JSON.stringify(a));
-      if([20,23,27,34,35,37,60].includes(zone)&&!a.attack&&!a.bosses&&a.belly<15){
+      if([20,23,26,27,34,35,37,60].includes(zone)&&!a.attack&&!a.bosses&&a.belly<15){
         const slot=await s.eval(()=>{
           const t=Game.player.realms.rescue,bag=RescueBag.slots(t);
           const food=bag.findIndex(([id,,sticky])=>!sticky&&[82,83,85,70].includes(id));

@@ -216,6 +216,9 @@ window.RescueLayout=(()=>{
     });
     // B24E 08051998 supplies a species ID as well as the tile. Diglett
     // and Alakazam share the Skarmory and Groudon rooms with the bosses.
+    // The first objective is Medicham. Later visits use the room's stairs.
+    if(zone===26&&params.fixed_room_id===26&&info.target==="Medicham")
+      f.goal=raw.entities[raw.entitySpecies.indexOf(333)]??goal;
     const solo=info.guards.length===1&&Object.hasOwn(bossHP,info.guards[0][0]);
     const boss=solo?raw.entitySpecies.findIndex(id=>RescueData.species[id]?.[0]===info.guards[0][0]):-1;
     const group=info.guards.length>1&&raw.entities.length===info.guards.length;

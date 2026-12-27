@@ -54,9 +54,33 @@ assert.deepEqual(D.wishes,["Lots of money.","Lots of items.","A Friend Area.","M
   assert.equal(B.amount(copy,73),1);
   assert.deepEqual(R.dojo(Rescue.load(copy)),[]);
 }
+{
+  const s=Rescue.load({hero:"Pikachu",partner:"Squirtle",story:["Wish Stone"]});
+  assert.equal(s.item54,1); // Upgrade a flag-only save once.
+  assert.equal(Rescue.load(s).item54,1);
+  assert(B.store(s,54,1));
+  const copy=Rescue.load(JSON.parse(JSON.stringify(s)));
+  assert(!R.hasStone(copy));
+  Rescue.begin(copy,26);
+  copy.run.depth=99;
+  assert.equal(R.wish(copy,{},2),undefined);
+  assert(B.withdraw(s,54,1));
+  assert(B.give(s,s.hero,54));
+  assert.equal(s.item54,0);
+  assert(R.hasStone(Rescue.load(s)));
+  Rescue.begin(s,26);
+  s.run.depth=99;
+  s.run.pending=["Jirachi"];
+  assert.equal(R.wish(s,{},2),undefined);
+  s.run.pending=[];
+  for(const a of F.areas)RescueStory.give(s,a.name);
+  assert(R.wish(s,{},2).retry);
+  assert.equal(s.run.wish,undefined);
+}
 for(let choice=0;choice<5;choice++){
   const s=fresh();
   s.story.push("friends","Wish Stone");
+  RescueItems.receive(s,54);
   Rescue.begin(s,26);
   Object.assign(s.run,{depth:99,seed:1,rng:314159});
   Rescue.install(s.run,s);

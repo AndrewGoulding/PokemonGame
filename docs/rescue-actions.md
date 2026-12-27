@@ -181,6 +181,14 @@ Use `node tests/browser/rescue-western.js checkpoint NAME` with one of these sav
 - `recruited` checks the empty room and automatic return to base.
 - `pond` continues the meetings, with Tiny Woods trips between days, through acceptance of the Wish Cave rescue.
 
+### Wish Cave
+
+Run `node tests/browser/rescue-wish.js "tests/browser/out/western/Save Medicham.json"` from the accepted SOS. The test prepares supplies and training, checks the level and money reset, then plays through B20F with keyboard input. Use `node tests/browser/rescue-wish.js checkpoint Medicham10` to resume a saved floor. Set `WISH_OUT` to change the output directory for both tests.
+
+Run `node tests/browser/rescue-jirachi.js` after the rescue. The test prepares a level 90 leader and Mt. Moonview, then starts on B50F for the replacement stone and B98F for the final encounter. To repeat individual branches, pass one or more of `stone recruit empty sleep 0 1 2 3 4` in that order. The empty room uses the save from recruitment. The numbered routes decline recruitment and select wishes in menu order.
+
+These are checkpoint tests. They do not measure the difficulty of reaching B99F from level 1.
+
 ## Campaign boss rooms
 
 On Sinister Woods 13F, Medicham, Gengar and Ekans appear from left to right. Defeating the last opponent starts the story sequence. Earlier saves retain each enemy’s HP, PP and defeat state. The ROM audit decodes the room data independently using the repeat counts from `080511F0` and the species table at `080F6D20`.
