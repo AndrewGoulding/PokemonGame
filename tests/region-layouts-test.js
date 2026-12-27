@@ -10,9 +10,10 @@ const scripts = [...fs.readFileSync(path.join(root, "index.html"), "utf8").match
 // (game/unova.js makes these five maps' first gate, a plain floor tile in the data, one you walk onto.)
 const BRIDGE_GATES = ["UnovaSkyarrowBridge", "UnovaTubelineBridge", "UnovaMarvelousBridge", "UnovaVillageBridge", "UnovaPinwheelForest"];
 // The maps as they were before the overlay, to compare against.
-const before = {}; { const c = {}; c.window = c; vm.createContext(c); for (const f of scripts) if (f.startsWith("data/") && f !== "data/region-layouts.js") vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), c, { filename: f }); for (const k of ["KALOS_DATA", "UNOVA_DATA", "UNOVA_BW_DATA"]) Object.assign(before, c[k].maps); }
+// Omit Rescue Team here. Its roster needs game/rescue-moves.js, outside this data-only context.
+const before = {}; { const c = {}; c.window = c; vm.createContext(c); for (const f of scripts) if (f.startsWith("data/") && !f.startsWith("data/rescue-") && f !== "data/region-layouts.js") vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), c, { filename: f }); for (const k of ["KALOS_DATA", "UNOVA_DATA", "UNOVA_BW_DATA"]) Object.assign(before, c[k].maps); }
 // Alola, Galar and Paldea lay themselves out as the game scripts run: their "before" is everything but the last overlay.
-{ const c = { localStorage, console: { log() {}, warn() {}, error() {} } }; c.window = c; vm.createContext(c); for (const f of scripts) if (f !== "game/region-layouts-late.js") vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), c, { filename: f }); for (const k of ["ALOLA_DATA", "GALAR_DATA", "PALDEA_DATA"]) for (const m of Object.values(c[k].maps)) if (m) before[m.name] = m; }
+{ const c = { localStorage, atob, console: { log() {}, warn() {}, error() {} } }; c.window = c; vm.createContext(c); for (const f of scripts) if (f !== "game/region-layouts-late.js") vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), c, { filename: f }); for (const k of ["ALOLA_DATA", "GALAR_DATA", "PALDEA_DATA"]) for (const m of Object.values(c[k].maps)) if (m) before[m.name] = m; }
 const LATE = /^(Alola|Galar|Paldea)/;
 for (const f of scripts) vm.runInThisContext(fs.readFileSync(path.join(root, f), "utf8"), { filename: f });
 

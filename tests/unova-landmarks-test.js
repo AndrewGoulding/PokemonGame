@@ -17,9 +17,16 @@ const R=UnovaInteriors,L=R.data().landmarks,M=WORLD_MAPS,ids=p=>Unova.medals(p).
  assert.equal(R.graffiti(p,'up').graffiti,undefined);assert(!ids(p).includes(18));assert(R.graffiti(p,'down').graffiti);assert(ids(p).includes(18));
  // Boulders: each moved rock counts once.
  for(const b of L.boulders.slice(0,19)){UnovaRecords.boulder(p,b.map,b.localId);UnovaRecords.boulder(p,b.map,b.localId);}UnovaRecords.boulder(p,'Route1','X');assert(!ids(p).includes(58));UnovaRecords.boulder(p,L.boulders[19].map,L.boulders[19].localId);assert(ids(p).includes(58));
- // Wailord at 15:00–16:59 in the Marine Tube; diamond dust in Icirrus on the calendar's last day.
- const at=(day,hour)=>{p.clockSteps=day*Player.STEPS_PER_DAY+hour*Player.STEPS_PER_HOUR;};at(3,14);Unova.visit(p,'UnovaMarineTube');assert(!ids(p).includes(97));at(3,16);Unova.visit(p,'UnovaMarineTube');assert(ids(p).includes(97));
- at(358,12);Unova.visit(p,'UnovaIcirrusCity');assert(!ids(p).includes(101));at(359,12);Unova.visit(p,'UnovaIcirrusCity');assert(ids(p).includes(101));
+ // Both sights now unlock on visiting, even outside their original time windows.
+ const at=(day,hour)=>{p.clockSteps=day*Player.STEPS_PER_DAY+hour*Player.STEPS_PER_HOUR;};
+ at(3,14);
+ assert(!ids(p).includes(97));
+ Unova.visit(p,'UnovaMarineTube');
+ assert(ids(p).includes(97));
+ at(358,12);
+ assert(!ids(p).includes(101));
+ Unova.visit(p,'UnovaIcirrusCity');
+ assert(ids(p).includes(101));
  // Face board: postgame only, once a day.
  assert(R.faceBoard(p).plain);p.flags.unovaLeagueClear=true;s.champion=true;const fb=UnovaPost.unlocked(p);if(fb){assert(R.faceBoard(p,()=>0).line===L.faceBoard.lines[0]);assert(R.faceBoard(p).plain);assert(ids(p).includes(98));}
  // TruQ: one question a day, wrong answers retry tomorrow, five right answers give Medal 99.
@@ -27,5 +34,5 @@ const R=UnovaInteriors,L=R.data().landmarks,M=WORLD_MAPS,ids=p=>Unova.medals(p).
  // Ferris wheel: the season's rider by the player's sex, battled then ridden; all four seasons give Medal 181.
  if(fb){for(let season=0;season<4;season++){at(400+season*30+(400%120===0?0:120-400%120),12);const a=R.ferrisRider(p);assert.equal(a.season,['spring','summer','autumn','winter'][Math.floor(Player.gameTime(p).day/30)%4]);assert(!R.ferrisRide(p));p.flags[a.id]=true;assert(R.ferrisRide(p));}assert(ids(p).includes(181));}
  const saved=Player.load(JSON.parse(Player.serialize(p))).player;assert.deepEqual(R.peek(saved).landmarks,R.peek(p).landmarks);
- console.log('ok: 19 Trainer Tips signs (18 flags), graffiti from behind, 34 source Strength boulders, Wailord hour, diamond dust day, postgame daily face board, TruQ, seasonal Ferris riders and their medals'+(fb?'':' (postgame checks skipped)'));
+ console.log('ok: 19 Trainer Tips signs (18 flags), graffiti from behind, 34 source Strength boulders, Wailord and diamond dust visits, postgame daily face board, TruQ, seasonal Ferris riders and their medals'+(fb?'':' (postgame checks skipped)'));
 })().catch(e=>{console.error(e);process.exitCode=1;});
