@@ -6857,7 +6857,12 @@ for (const p of WORLD_MAPS.Route21_North.people.filter((q) => /_(Lil|Ian)$/.test
   assert(W("CeruleanCave_1F").water && W("CeruleanCave_B1F").water && W("CeruleanCave_2F").rockSmash, "surfing and Rock Smash encounters");
   const mewtwo = W("CeruleanCave_B1F").people.find((p) => p.script === "CeruleanCave_B1F_EventScript_Mewtwo");
   assert(mewtwo && mewtwo.flag === "FLAG_HIDE_MEWTWO" && WORLD_SPRITES && WORLD_TEXT.CeruleanCave_B1F_Text_Mew);
-  assert(/legendaryBird\(ev\.person, "Mewtwo", "foughtMewtwo", \{ level: 70, text: T\("CeruleanCave_B1F_Text_Mew"\), music: "mus_vs_mewtwo" \}\)/.test(gameJs));
+  const encounter = /case "CeruleanCave_B1F_EventScript_Mewtwo":\s*(?:\/\/[^\n]*\s*)?await legendaryBird\(ev\.person, "Mewtwo", "foughtMewtwo", \{([^}]*)\}\)/.exec(gameJs);
+  assert(encounter, "Cerulean Cave dispatches the Mewtwo encounter");
+  const options = encounter[1];
+  assert(/\blevel:\s*70\b/.test(options) && /\btext:\s*T\("CeruleanCave_B1F_Text_Mew"\)/.test(options));
+  assert(/\bmusic:\s*"mus_vs_mewtwo"/.test(options) && /\bwildMega:\s*"mewtwonite-y"/.test(options));
+  assert(/\bmoves:\s*\["Swift",\s*"Recover",\s*"Safeguard",\s*"Psychic"\]/.test(options), "Mewtwo's FireRed/LeafGreen moves");
   // The Town Map and entrance use the same unlock.
   assert(/sec === "CERULEAN_CAVE" && !Sevii\.ceruleanCaveOpen\(f\)/.test(gameJs));
   // Indigo Plateau's door guard: closed once you're Champion until the Sapphire's in.
