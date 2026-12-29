@@ -96,6 +96,14 @@
   // (A map made from another's pictures, the Battle Tower from the Trainer
   // Tower's lobby: WORLD_MAPS[..].image names whose to draw.)
   const mapImage = (name, part) => { const m = World.map(name); return image((m?.imageRoot || "assets/world/maps/") + ((m && m.image) || name) + (part ? "-" + part : "") + ".png"); };
+  // Crop before drawing so large cave images and adjoining routes share
+  // exact pixel edges. Keep source and destination sizes identical.
+  function drawMapLayer(img, x, y) {
+    const left = Math.max(0, x), top = Math.max(0, y);
+    const w = Math.min(VIEW_W, x + img.naturalWidth) - left;
+    const h = Math.min(VIEW_H, y + img.naturalHeight) - top;
+    if (w > 0 && h > 0) g.drawImage(img, left - x, top - y, w, h, left, top, w, h);
+  }
   const spriteImage = (name) => {const pic=image("assets/world/sprites/" + name + (name.startsWith("paldea/") ? ".svg" : ".png"));return name.startsWith("player_custom")&&window.CharacterStyle?CharacterStyle.render(pic,ctx?.player):pic;};
 
   // FireRed's tile animations (TilesetAnim_General): a counter of frames
@@ -208,7 +216,13 @@
     if (m.mt) list.push(mapImage(name, "mt"), mapImage(name, "mt-top"));
     if (m.decorSheet) list.push(mapImage("_decor_" + m.decorSheet, "mt"), mapImage("_decor_" + m.decorSheet, "mt-top"), mapImage("_decor_oras", "mt"));
     for (const p of Object.keys(m.patches || {})) list.push(mapImage(name, "patch-" + p), ...(m.patches[p].anim ? [mapImage(name, "patch-" + p + "-anim")] : []));
-    for (const c of m.connections) if (c.map && World.map(c.map)) list.push(mapImage(c.map), ...(World.map(c.map).top ? [mapImage(c.map, "top")] : []));
+    for (const c of m.connections) {
+      const next = c.map && World.map(c.map);
+      if (!next) continue;
+      list.push(mapImage(c.map), mapImage(c.map, "border"));
+      if (next.top) list.push(mapImage(c.map, "top"));
+      if (next.anim) list.push(mapImage(c.map, "anim"));
+    }
     for (const p of m.people) { list.push(spriteImage(p.sprite)); if (p.alt) list.push(spriteImage(p.alt.sprite)); }
     return Promise.all(list.map((img) => img.loaded));
   }
@@ -2195,12 +2209,14 @@
       drawOverlays();
       return;
     }
-    const camX = (m.fixedCamera ? (m.width * TILE - VIEW_W) / 2 : px - PLAYER_X) + panX;
+    // Bike acceleration and carried movement can land on half pixels.
+    // Snap once for the border, both maps, animated cells and upper layers.
+    const camX = Math.round((m.fixedCamera ? (m.width * TILE - VIEW_W) / 2 : px - PLAYER_X) + panX);
     // Ease the camera toward the roof when approaching the team base or Conch Street.
     const gang = me.map==="TinyWoods" && RescueScreen.showingGang;
     const lookUp = gang ? 16 : me.map==="RescueBase" ? Math.max(0,Math.min(56,Math.round((352-py)/2))) :
       me.map==="BikiniBottom" ? Math.max(0,Math.min(32,Math.round((224-py)/3))) : 0;
-    const camY = (m.fixedCamera ? (m.height * TILE - VIEW_H) / 2 : py - PLAYER_Y - lookUp) + panY;
+    const camY = Math.round((m.fixedCamera ? (m.height * TILE - VIEW_H) / 2 : py - PLAYER_Y - lookUp) + panY);
 
     g.fillStyle = "#000";
     g.fillRect(0, 0, VIEW_W, VIEW_H);
@@ -2230,7 +2246,7 @@
     }
     for (const [name, ox, oy] of layers) {
       const img = mapImage(name);
-      if (ready(img)) g.drawImage(img, ox - camX, oy - camY);
+      if (ready(img)) drawMapLayer(img, ox - camX, oy - camY);
       drawAnimCells(name, ox - camX, oy - camY);
       drawPatches(name, ox - camX, oy - camY, "");
       drawMetatiles(name, ox - camX, oy - camY, false);
@@ -2357,9 +2373,9 @@
           for (const pt of on) g.rect(ox - camX + pt.x * TILE, oy - camY + pt.y * TILE, pt.w * TILE, pt.h * TILE);
           for (const [x, y] of set) g.rect(ox - camX + x * TILE, oy - camY + y * TILE, TILE, TILE);
           g.clip("evenodd");
-          g.drawImage(img, ox - camX, oy - camY);
+          drawMapLayer(img, ox - camX, oy - camY);
           g.restore();
-        } else g.drawImage(img, ox - camX, oy - camY);
+        } else drawMapLayer(img, ox - camX, oy - camY);
       }
       drawPatches(name, ox - camX, oy - camY, "-top");
       drawMetatiles(name, ox - camX, oy - camY, true);
