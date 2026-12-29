@@ -381,9 +381,10 @@
     clampMem();
   }
 
-  async function open(opts) {
+  // Display a pocket without taking input from the active text box.
+  function display(opts) {
     st = { opts, pockets: opts.pockets(), pocket: Math.max(0, opts.pocket || 0), female: !!opts.female, frame: opts.frame,
-      menu: null, prompt: null, moving: null, hop: 5, hopY: 5, shake: -1 };
+      menu: null, prompt: null, moving: null, hop: 0, hopY: 0, shake: -1 };
     // (opts.fresh: a bag of its own, the old man's: every ▶ at the top, and
     // yours as you left them after.)
     if (opts.fresh) { saved = memory; memory = {}; }
@@ -393,6 +394,11 @@
     clampMem();
     canvas.classList.remove("hidden");
     paint();
+  }
+
+  async function open(opts) {
+    display(opts);
+    st.hop = st.hopY = 5;
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(loop);
     for (;;) {
@@ -475,5 +481,5 @@
     canvas.classList.add("hidden");
   }
 
-  window.BagScreen = { open, close, setRegistered: (fn) => { registered = fn; } };
+  window.BagScreen = { open, display, close, setRegistered: (fn) => { registered = fn; } };
 })();
