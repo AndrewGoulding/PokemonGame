@@ -80,6 +80,25 @@ S.credit(s);S.credit(s);
 assert(S.events(s).some(e=>e.key==="Caterpie"));
 global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
 (async()=>{
+  {
+    const team=Rescue.load({hero:"Pikachu",partner:"Squirtle"});
+    assert(S.scene(team,0).some(line=>line.includes("Pikachu & Squirtle")));
+    const spoken=[],answers=[1,0];
+    let named=0;
+    await R.play(team,S.scene(team,0,true),async text=>spoken.push(text),async()=>answers.shift(),async()=>{
+      assert.equal(answers.length,0);
+      assert.equal(++named,1);
+      assert(!spoken.some(line=>line.includes("Pikachu & Squirtle")));
+      team.teamName="North Star";
+    });
+    assert.equal(named,1);
+    assert(spoken.some(line=>line.includes("North Star!")));
+    const loaded=Rescue.load(JSON.parse(JSON.stringify(team)));
+    assert.equal(loaded.teamName,"North Star");
+    assert(S.scene(loaded,"Team Meanies").some(line=>line.includes("North Star")));
+    assert.equal(Rescue.load({teamName:"  First\nLight!! "}).teamName,"FirstLight");
+    for(const teamName of ["   ",{},42])assert.equal(Rescue.load({teamName}).teamName,undefined);
+  }
   for(const [key,answers,expected] of [[0,[1,0],"refuse"],[7,[0,0,1],"tickle"],[7,[1,1,1],"attack"],
     [4,[1],"stomach"],[4,[0,1],"stomach"],[4,[0,0,1],"stomach"],[4,[0,0,0],"brave"],
     [7,[0,0,0,0,0,0,1],"carryUs"],[7,[0,1,0,0,0,1],"guts"],

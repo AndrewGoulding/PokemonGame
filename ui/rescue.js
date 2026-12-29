@@ -591,7 +591,7 @@ window.RescueScreen=(()=>{
     const s=p.realms.rescue,r=s.run;
     if(p.name)Object.defineProperty(s,"playerName",{value:p.name,configurable:true});
     const say=pages=>staged&&Array.isArray(pages)&&pages.some(page=>page?.panorama||page?.beat||page?.card!=null||page?.question)
-      ?RescueDirector.play(s,pages,readText,choose)
+      ?RescueDirector.play(s,pages,readText,choose,actions.enterTeamName?nameTeam:null)
       :readText(staged&&Array.isArray(pages)?pages.map(v=>v?.text??v):pages);
     const scene=key=>RescueStory.scene(s,key,staged);
     const line=(key,trigger,id)=>RescueDialogue.line(s,key,trigger,id);
@@ -707,11 +707,26 @@ window.RescueScreen=(()=>{
       delete s.postgamePending;
       await say([...scene("postgame"),story.objective(s)+" Find Fly on Wyvern Hill to return to Sky Tower."]);
     }
+    async function nameTeam(){
+      let value=s.teamName||"";
+      await say("What is your team's name?");
+      for(;;){
+        value=story.teamName(await actions.enterTeamName(value,story.teamNameLimit));
+        if(!value){await say("Please enter a name.");continue;}
+        if(await confirm("Is the name "+value+" OK?")){
+          s.teamName=value;
+          return;
+        }
+      }
+    }
     async function journal(){
       const unread=records.issues(s).filter(i=>!s.records.read.includes(i)).length;
       const options=["Adventure Log","Pokémon News"+(unread?" ("+unread+" new)":""),"Base decorations"];
       if(s.cleared.includes(17))options.push("Replay ending");
-      switch(await choose("Rescue team records",0,0,options)){
+      if(actions.enterTeamName&&s.cleared.includes(0))options.push(s.teamName?"Rename team":"Name team");
+      const choice=await choose(s.teamName?"Team "+s.teamName:"Rescue team records",0,0,options);
+      if(["Name team","Rename team"].includes(options[choice]))return nameTeam();
+      switch(choice){
         case 0:{
           const lines=records.lines(s);
           return pages("Adventure Log",[0,8,16,24].map(i=>lines.slice(i,i+8)));
@@ -1154,7 +1169,7 @@ window.RescueScreen=(()=>{
       await formation();
       if(!F.flexible(s))return say("Visit Whiscash Pond to learn about evolution.");
       const group=F.rosterParty(s);
-      const member=await pick("Rescue team • "+group.length+"/4",group,n=>(n===F.leader(s)?"★ ":"")+n+" Lv."+F.level(s,n));
+      const member=await pick((s.teamName?"Team "+s.teamName:"Rescue team")+" • "+group.length+"/4",group,n=>(n===F.leader(s)?"★ ":"")+n+" Lv."+F.level(s,n));
       if(!member)return;
       const leader=member===F.leader(s);
       const action=await pick(member,leader?["Check","Stand by all others"]:["Check","Make Leader","Stand By"]);

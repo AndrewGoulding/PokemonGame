@@ -282,7 +282,7 @@ window.RescueDirector=(()=>{
       await animate(perform(stage,null,[["cue",3],...sections[2]]));
     }else await animate(perform(stage,null,sections[0]));
   }
-  async function play(s,pages,say,choose){
+  async function play(s,pages,say,choose,nameTeam){
     const queue=pages.slice();
     let response;
     try{
@@ -290,6 +290,12 @@ window.RescueDirector=(()=>{
         const entry=queue.shift();
         if(typeof entry==="string"){
           await transition(s,null);await say(entry);continue;
+        }
+        // The agreement can span several lines with the same voice index.
+        // Ask before reading the first reaction that uses the chosen name.
+        if(+entry.key===0&&entry.index===38&&nameTeam){
+          await nameTeam();
+          nameTeam=null;
         }
         const {text,beat,key,index}=entry;
         if(entry.panorama){

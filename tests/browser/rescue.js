@@ -2,10 +2,14 @@
 const T=require("./lib"),assert=require("node:assert/strict");
 (async()=>{
   const missing=new Set();
-  const s=await T.start(p=>{p.realms.area="hub";},{map:"MysteryDungeon",x:32,y:20,facing:"up"},{out:"/tmp/square",onMissing:path=>{if(path!=="/favicon.ico")missing.add(path); }});
+  const s=await T.start(p=>{p.realms.area="hub";},{map:"MysteryDungeon",x:32,y:20,facing:"up"},{"storage":{"pokemon-sound":"off"},out:"/tmp/square",onMissing:path=>{if(path!=="/favicon.ico")missing.add(path); }});
   const at=()=>s.eval(()=>Overworld.position());
   const until=async fn=>{
-    for(let i=0;i<480;i++){if(await s.eval(fn))return;await s.press("z");}
+    for(let i=0;i<480;i++){if(await s.eval(fn))return;
+      if(await s.eval(()=>!!document.querySelector(".naming-canvas"))){
+        await s.wait(850);await s.press("z");await s.press("m");await s.press("z");
+        await s.page.waitForSelector(".naming-canvas",{state:"detached",timeout:5000});
+      }else await s.press("z");}
     throw Error(JSON.stringify(await at()));
   };
   async function stepOnto(target){
@@ -59,6 +63,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     }
     assert.equal((await at()).map,"RescueBase");
     assert.equal(await s.eval(()=>Game.player.realms.rescue.rescues),1);
+    assert.equal(await s.eval(()=>Game.player.realms.rescue.teamName),"A");
     assert.deepEqual([...missing],[]);
     console.log("Town, Tiny Woods, reload, retreat, fresh seed and rescue passed");
   }finally{

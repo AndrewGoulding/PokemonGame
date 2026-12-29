@@ -10,6 +10,11 @@ assert.equal(crypto.createHash("sha256").update(rom).digest("hex"),
   "ad316814c77ed083734d816ebcde2ece390efae8d15bcb6c66d7c2862d82eb68");
 require("../tests/browser/lib").loadHeadless();
 const word = i => rom.readUInt16LE(i);
+const namingText=i=>rom.toString("ascii",i,rom.indexOf(0,i));
+assert.equal(namingText(0xdb61c),"What is your team~27s name?");
+assert.equal(namingText(0xdb688),"Is the name #C5$m0#R OK?");
+assert.equal(namingText(0xdb6bc),"Please enter a name.");
+assert.equal(word(0x16160),0x2200+RescueStory.teamNameLimit);
 const addr = i => rom.readUInt32LE(i) - 0x08000000;
 // B24E ability checks in the status cleanup routine. Decode the ability
 // immediate, actor offset and condition code from the Thumb instructions.

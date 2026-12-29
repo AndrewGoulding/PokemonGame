@@ -87,7 +87,7 @@ Each dungeon walkthrough starts from a separate first-floor save with Charmander
 
 | Dungeon | Starting level | Floors | Checks |
 | --- | ---: | ---: | --- |
-| Tiny Woods | 5 | 3 | Clear flag |
+| Tiny Woods | 5 | 3 | Clear flag and confirmed team name after reload |
 | Thunderwave Cave | 7 | 5 | Clear flag |
 | Mt. Steel | 12 | 9 | Skarmory |
 | Sinister Woods | 18 | 13 | Team Meanies and access to Silent Chasm |

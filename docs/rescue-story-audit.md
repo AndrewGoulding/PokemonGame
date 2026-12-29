@@ -6,7 +6,7 @@ The reference is the supplied US/Australia B24E image with SHA-256 `ad316814c77e
 
 | Sequence | Changes and checks |
 | --- | --- |
-| Awakening, Tiny Woods, Thunderwave Cave | The partner finds the hero, Butterfree thanks the team, the two form a team, receive the starter set and read the rescue letter. The first two rescues award the ROM berries and Reviver Seed. |
+| Awakening, Tiny Woods, Thunderwave Cave | The partner finds the hero, Butterfree thanks the team, the two form and name their team, receive the starter set and read the rescue letter. The first two rescues award the ROM berries and Reviver Seed. |
 | Mt. Steel to Mt. Thunder | Dugtrio requests help. Magnemite carries Diglett across the gap. On new runs Magnemite waits for the Power Plant conversation at Wigglytuff's. Earlier saves keep their recruit. Team Meanies, Metapod, Jumpluff, Shiftry and Team ACT have additional scenes. |
 | Great Canyon through Mt. Freeze | Xatu, Whiscash's legend, the dreams, the accusation, Pelipper's farewell, pursuit, Moltres, Articuno, Absol, the confrontation with Ninetales and the news clearing the team play in sequence. The detours and return to base use the existing camp rules. |
 | Uproar Forest to Sky Tower | Added the Chestnut bargaining and construction scenes, volunteer teams, Gardevoir's explanation, Groudon, the falling star, Teleport Gem, Rayquaza, Gengar's intervention, farewell and the partner's reaction. Records replays the ending without paying rewards. |
@@ -132,9 +132,15 @@ The scene generator records each selected script operand and message index range
 
 The walkthrough uses the game's event handlers with scripted choices, accelerated floor traversal, high levels and controlled recruitment. The independent browser test declines Gardevoir, returns, recruits her and checks level 25 after reloading. The other browser scenarios cover selected map, battle and save flows.
 
+## Naming the rescue team
+
+After the Tiny Woods rescue, agree to form a team. Enter up to ten characters, press Start (M) to move to OK and press A (Z) to submit. Choosing No returns to the keyboard with the proposed name intact. The partner uses the confirmed name in the same conversation. Later dialogue and the team and records menus read the saved name.
+
+Older saves keep their original dialogue until the player chooses **Name team** in Records. The same menu offers **Rename team** after a name has been saved. This menu is a convenience for the browser game. It uses the project's existing naming keyboard. The ROM audit checks the team prompt at `0xDB61C`, confirmation at `0xDB688`, empty-name message at `0xDB6BC` and ten-byte copy length at `0x16160`. Keyboard artwork and character encoding differ from B24E.
+
 ## Remaining differences
 
-The extractor selects message runs rather than executing every event script. Some speakers are inferred. Unverified cases include incidental conversations outside the selected Square, pond, base and Post Office groups, failed expeditions and scene triggers that depend on additional scenario variables. Where no separate rematch script has been identified, a returning guard uses its regular introduction. The team name uses the two starter names. Some transitions and the reunion still use narration.
+The extractor selects message runs rather than executing every event script. Some speakers are inferred. Unverified cases include incidental conversations outside the selected Square, pond, base and Post Office groups, failed expeditions and scene triggers that depend on additional scenario variables. Where no separate rematch script has been identified, a returning guard uses its regular introduction. Some transitions and the reunion still use narration.
 
 The director supports actor placement, a subset of movement, turn, camera, pose and cue commands, and frame waits. It uses four-direction follower sprites, approximates reaction animations and frames groups when no camera track is available. Actor scheduling, scene changes, text pacing, palette effects and camera paths can differ from the cartridge. Dungeon stages with floor masks use the project's terrain atlas for surrounding walls. The tests exercise the selected cues and dialogue graph and sample browser playback. They do not compare every frame against a cartridge recording.
 

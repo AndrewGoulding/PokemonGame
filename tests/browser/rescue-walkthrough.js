@@ -4,7 +4,7 @@ const fs=require("node:fs"),T=require("./lib"),assert=require("node:assert/stric
 function plan(zone){
   const p=Overworld.position(),s=Game.player.realms.rescue,r=s.run,f=Rescue.floor;
   if(!r||p.map!==Rescue.woods){
-    if((s.cleared.includes(zone)||zone===26&&s.story.includes("Wish Stone"))&&(!Overworld.idle()||GbaMenus.showing))return {busy:true,map:p.map};
+    if((s.cleared.includes(zone)||zone===26&&s.story.includes("Wish Stone"))&&(!Overworld.idle()||GbaMenus.showing))return {busy:true,map:p.map,naming:!!document.querySelector(".naming-canvas")};
     return {end:true,map:p.map,cleared:s.cleared,nextLock:zone>=3?RescueStory.lock(s,({5:7,9:11,11:13,13:42})[zone]??zone+1):undefined};
   }
   const k=p.y*56+p.x,dirs=RescueResidents.directions;
@@ -113,6 +113,10 @@ async function run(zone){
       if(a.end){
         console.log("finish",zone,steps,attacks,a);
         assert(a.cleared.includes(zone));
+        if(zone===0){
+          const name=await s.eval(()=>Player.load(JSON.parse(Player.serialize(Game.player))).player.realms.rescue.teamName);
+          assert.equal(name,"AB");
+        }
         assert(steps>0);
         assert.equal(last,total);
         if(zone>=7){
@@ -127,6 +131,13 @@ async function run(zone){
       }
       if(a.busy){
         assert(++busy<2400,JSON.stringify(a));
+        if(a.naming){
+          await s.wait(850);
+          await s.press("z");await s.press("ArrowRight");await s.press("z");
+          await s.press("m");await s.shot("team-name");await s.press("z");
+          await s.page.waitForSelector(".naming-canvas",{state:"detached",timeout:5000});
+          continue;
+        }
         if(busy===40)await s.shot("busy");
         if([2,3,5,9,11].includes(zone)&&a.depth===total&&a.bosses&&a.turn===0)assert.notEqual(a.menu,"multichoice","Unexpected summit battle menu");
         await s.press("z",65);
