@@ -134,7 +134,11 @@
       if (!yes) return;
       await env.giftMon(species, second ? env.DOJO_SECOND_LEVEL : 25, env.T("SaffronCity_Dojo_Text_ReceivedMonFromKarateMaster"), [Party.speciesName(species)], () => {
         Overworld.removePerson(person);
-        if (second) f.dojoHitmon2 = species; else f.dojoHitmon = species;
+        if (second) f.dojoHitmon2 = species;
+        else {
+          f.dojoHitmon = species;
+          f.dojoPrizeThisVisit = true;
+        }
       });
     }
 
@@ -142,6 +146,8 @@
     function dojoRematch(id) {
       const f = env.player.flags, re = env.DOJO_REMATCH[id];
       if (!re || !f.gameClear || !f[id] || (f.dojoRematch && f.dojoRematch[id])) return null;
+      // Both the floor triggers and direct challenges use this check.
+      if (id === env.DOJO_MASTER && (!f.dojoHitmon || f.dojoPrizeThisVisit)) return null;
       const fr = window.WORLD_TRAINERS[id].party;
       return Object.assign({}, re, {
         team: () => re.team.map(([sp, lv], i) => Party.create(sp, lv, { ivs: Math.floor(((fr[i] || fr[0]).iv || 0) * 31 / 255) }))

@@ -14765,6 +14765,7 @@
           DexNav.onMap(player,m); SinnohRoamers.onMap(player,m); SinnohRadar.onMap(player,m);
           if (m !== tempFlagsMap && m === "VermilionCity_Gym") hideVermilionSwitches();
           if (m !== "VermilionCity") ticketChecked = false;
+          if (m !== "SaffronCity_Dojo") delete player.flags.dojoPrizeThisVisit;
           if (m !== tempFlagsMap) strengthOn = false;
           // (Flying, blacking out or teleporting out of the Safari Zone ends the
           // Safari Game: Overworld_ResetStateAfterFly and the like.)
