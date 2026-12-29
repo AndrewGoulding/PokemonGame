@@ -313,6 +313,23 @@ assert.deepEqual(RescueScenes.retry29.slice(-2),RescueScenes.encounter29.slice(-
 assert.equal(RescueScenes.retry29.length,5);
 assert.equal(RescueScenes.empty29.length,2);
 {
+  const stage=R.setup(s,"158/2"),[lead,ice,lightning,fire]=stage.actors,seen=new Set();
+  for(const [,owner,steps] of Object.values(D.beats["Legendary Island"])){
+    for(const tick of R.perform(stage,stage.actors[owner],steps)){
+      assert(stage.frame<3000);
+      for(const c of stage.controllers)if(c.effect)seen.add(c.effect.id);
+    }
+  }
+  assert.deepEqual([...seen],[371,372,373]);
+  assert.equal(stage.controllers[1].effect,null);
+  assert.deepEqual([ice.x,lightning.x,fire.x,lead.x,lead.y],[240,280,192,240,148]);
+}
+for(const [zone,count] of [[6,5],[10,7],[12,6],[20,7]]){
+  assert.equal(RescueScenes[(zone===20?"encounter":"rematch")+zone].length,count);
+  assert.equal(RescueScenes["empty"+zone].length,2);
+}
+assert.match(RescueScenes.empty10[0],/appears to be no one/);
+{
   const beats=D.beats["Kecleon robbery"];
   const night=R.setup(s,"101/83"),path=[],effects=new Set();
   for(let i=0;i<7;i++){

@@ -46,9 +46,30 @@ async function main(){
     throw Error("No offer for "+name);
   }
   try{
-    await s.page.emulateMedia({reducedMotion:"reduce"});
+    if(!process.env.BIRDS_BATTLE)await s.page.emulateMedia({reducedMotion:"reduce"});
     await s.boot();await s.wait(1200);
     if(!resume)await save("ready");
+    // Replay a single summit from its approach floor. Recruitment is random.
+    if(process.env.BIRDS_BATTLE){
+      const [label,n]=resume.match(/^([A-Za-z]+)([0-9]+)$/).slice(1);
+      const zone={Zapdos:5,Moltres:9,Articuno:11,Lugia:20}[label];
+      const empty=(await state()).story.includes(label);
+      const pages=new Set(),press=s.press;
+      s.press=async(...args)=>{
+        const text=await s.eval(()=>document.getElementById("textbox").textContent);
+        if((empty?/no one|isn.t here|time to go back|impossible to go/i.test(text):text.startsWith(label+":"))&&!pages.has(text)){
+          pages.add(text);
+          console.log(label,text);
+          await s.shot(label+"-speech-"+pages.size);
+        }
+        return press(...args);
+      };
+      await dungeon(zone,label,+n-1);
+      assert.equal(pages.size,empty?2:{Zapdos:4,Moltres:7,Articuno:5,Lugia:7}[label]);
+      assert.deepEqual(missing,[]);
+      assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
+      return;
+    }
     for(const [id,name] of [[5,"Zapdos"],[9,"Moltres"],[11,"Articuno"]])await recruit(id,name);
     if(!(await state()).story.includes("Vortex Stone")){
       if(resume!=="briefing"){
@@ -82,6 +103,9 @@ async function main(){
       assert(index>=0);
       for(let i=0;i<index;i++)await s.press("ArrowDown",80);
       await s.shot("atlas");await s.press("z");
+      await s.page.waitForFunction(()=>RescueDirector.set==="158/2"&&
+        document.getElementById("textbox").textContent.includes("Fire, ice"),null,{timeout:60000});
+      await s.shot("vortex-stone");
       await advance(p=>idle(p)&&p.story.includes("Vortex Stone"),400);
       assert.equal(await s.eval(()=>RescueFriends.maps[Overworld.position().map]?.name),"Legendary Island");
       await s.shot("birds");
@@ -90,6 +114,11 @@ async function main(){
       await save("island");
     }
     assert.equal((await state()).lock,"");
+    if(process.env.BIRDS_STOP==="island"){
+      assert.deepEqual(missing,[]);
+      assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
+      return;
+    }
     await recruit(20,"Lugia");
     assert.deepEqual(await s.eval(names=>{
       const t=Player.load(JSON.parse(Player.serialize(Game.player))).player.realms.rescue;

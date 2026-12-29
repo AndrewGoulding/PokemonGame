@@ -104,6 +104,10 @@ After Stormy Sea and Pitfall Valley, recruiting all three birds unlocks Alakazam
 
 Silver Trench uses tilesets 0, 49 and 54 from B1F, B16F and B70F. B15F, B35F, B55F and B75F each consist of one Monster House. Lugia’s B99F arena uses fixed room 21 and tileset 73. The HP setup at 0x8BF60 sets 800 HP. Recruiting Lugia opens the meteor report in the Square.
 
+The rematch arrivals at 0x87704, 0x87D30 and 0x88484 lower the birds five pixels per frame from heights of 200, 200 and 250. The challenge pages follow the cartridge breaks. The visitor turns during Alakazam’s briefing (0x16C958). At Legendary Island, controller 0x20E14C plays tracks 4, 5 and 6 of effect file 41, clearing the stone when the leader approaches. Lugia’s action 13 runs for 43 frames before the final challenge. Palette washes and their timing are approximations. Reduced motion skips dungeon flashes and drops.
+
+Once each guardian has joined, visiting its empty room plays two pages and returns the team to base. Mt. Blaze uses the shared empty-room record at 0x100D48, while Mt. Thunder uses 0x101A44.
+
 ### Meteor Cave
 
 Blastoise's report at 0x1D8844 follows Lugia recruitment. The restriction row at 0x109E80 permits a solo leader and three bag slots. All 20 floors use tileset 28. The defeat handler at 0x6938A checks species 417 through 419 and sets the flag at dungeon offset 0x37FE. The stairs action at 0x73046 checks that flag. The browser derives the same gate from the surviving mirage on the saved board.

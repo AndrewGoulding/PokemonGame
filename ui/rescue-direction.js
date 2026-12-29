@@ -25,7 +25,7 @@ window.RescueDirector=(()=>{
     // Base exteriors are patches on the yard. Actors use full map coordinates.
     const yard=map===101&&src!=="maps/RescueBase"?imageFor("maps/RescueBase"):undefined;
     // The active leader carries the wing and speaks to Spinda after the climb.
-    const lead=["212/1","213/1","214/1","217/1","218/1","1/45"].includes(set)?
+    const lead=["212/1","213/1","214/1","217/1","218/1","158/2","1/41","1/45"].includes(set)?
       RescueFriends.speciesName(RescueFriends.leader(s)):RescueQuiz.hero(s);
     const actors=(RescueDirection.sets[set]||[]).map(([id,dir,x,y,sector,cues,kind])=>({kind,
       name:id===-1?lead:id===-2?s.partner:RescueLearnsets.species[id]?.[0],

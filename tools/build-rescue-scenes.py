@@ -947,7 +947,8 @@ def encounter(zone, boss, first, last, slots=None, pointers=None):
     names = ['@hero', '@partner', *(slots or [boss])]
     lines = scenes.setdefault(zone if isinstance(zone, str) and zone[0].isalpha() else 'encounter' + str(zone), [])
     # Preserve the cartridge page breaks for these postgame encounters.
-    paged = zone in (19, 'empty19', 29, 'retry29', 'empty29', 'musicBox') or str(zone).startswith(('27-', 'part'))
+    paged = zone in ('rematch6','rematch10','rematch12','empty6','empty10','empty12',
+                     20,'empty20',19, 'empty19', 29, 'retry29', 'empty29', 'musicBox') or str(zone).startswith(('27-', 'part'))
     def clean_page(line):
         line = re.sub(r'~([0-9a-fA-F]{2})', lambda m: bytes.fromhex(m[1]).decode('cp1252'), line)
         line = line.replace('\x81\x60\x81\xf4', '♪')
@@ -1042,6 +1043,20 @@ for key, first, last in [
 ]:
     encounter(key, 'Jirachi', first, last)
 
+# The boss routines load message records through Thumb literal pools.
+for pool, texts in [
+    (0x876f0,[0x101948,0x10197c,0x1019a0,0x1019f0,0x101a10]),
+    (0x87d1c,[0x102338,0x1023a4,0x1023d0,0x10240c,0x102460]),
+    (0x88470,[0x102990,0x1029c0,0x10284c,0x102a30,0x102a80]),
+    (0x8bf84,[0x105e94,0x105f04,0x105f44,0x105f80,0x105fac,0x105fe4]),
+]:
+    assert [ptr(ptr(pool+4*i)+8) for i in range(len(texts))]==texts
+# The descent loops load the height into r4 and subtract five each frame.
+for start,end,height in [(0x87732,0x87746,200),(0x87d60,0x87d74,200),(0x884aa,0x884d2,250)]:
+    assert word(start)&0xffff==0x2400+height and word(end)&0xffff==0x3c05
+assert word(0x8bf0a)&0xffff==0x210d and word(0x8bf12)&0xffff==0x202b
+assert ptr(ptr(0x87c9c)+8)==0x100d48
+assert ptr(ptr(0x8bec4)+8)==0x1043e8
 encounter(20, 'Lugia', 0x105e94, 0x105fe4)
 # The first two spoken records use the anonymous species 427 until the reveal.
 assert [ptr(ptr(i)+8) for i in range(0x8c2b4,0x8c2d0,4)] == [
@@ -1066,7 +1081,7 @@ for zone, boss, retry, rematch, empty, names in [
     (2, 'Skarmory', (0x100c9c,0x100ce8), None, 0x100d48, ['Diglett','Skarmory']),
     (3, 'Gengar', (0x10117c,0x101414), None, 0x10144c, ['Metapod','Gengar','Caterpie']),
     (6, 'Zapdos', (0x101808,0x101924), (0x101948,0x101a10), 0x101a44, ['Shiftry','Zapdos']),
-    (10, 'Moltres', (0x102164,0x102304), (0x102338,0x102460), 0x101a44, None),
+    (10, 'Moltres', (0x102164,0x102304), (0x102338,0x102460), 0x100d48, None),
     (12, 'Articuno', (0x1028e0,0x102954), (0x102990,0x102a80), 0x102aa8, None),
     (16, 'Groudon', (0x1031a0,0x103358), (0x1033b8,0x103448), 0x103494, ['Groudon','Alakazam']),
     (18, 'Rayquaza', (0x103850,0x1038b4), (0x103910,0x103b3c), 0x103b64, None),
@@ -1230,6 +1245,13 @@ for start,(m,g,players,index,links) in sources.items():
 cameras = {key:[[x,y,sector,actor_actions(script,links,True)] for x,y,sector,script,links in rows]
            for key,rows in tracks.items() if key in sets or key in panoramas}
 cameras['101/68'].append([*origin,0,{17:handlers}])
+# Alakazam's interaction script runs on the visiting team leader.
+# Place the visitor below the NPC as in the other Square conversations.
+npc=sets['1/41'][0]
+visitor=actor_actions(0x16c958,0,False)[6]
+assert visitor==[[['turn',5,4,10],['signal',5]],[['look',0,4,10,False]]]
+visitor[1][0][1]=npc[6]  # local subject 0 is the speaker
+sets['1/41'].append([-1,4,npc[2],npc[3]+22,0,{6:visitor},0])
 # The bystanders' initial poses and walks precede their first cue.
 for start,(m,g,players,index,links) in sources.items():
     if index>0 and (m==1 and g in (47,48,49) or m in (217,218)):
@@ -1255,31 +1277,47 @@ obj=scene_objects(101,83)[1]
 assert ptr(obj+8)==0x1da31c
 cameras['101/83'].append([*point(obj+4),0,{8:[[['effect',99]]+[trail]*count+[['effect',0]]]}])
 
-# Latias starts injured. The Gem and both escape effects run concurrently.
 # Each controller owns its own sprite and completion signal.
-gemEffects={}
-for obj in scene_objects(218,1)[1:]:
-    assert rom[obj]==4
+def effect_controller(obj,ident,effects):
+    # Actor cues start each phase independently of the camera.
+    assert rom[obj] in (4,5)
     script=ptr(obj+8)
     cues={}
     steps=[]
     cues['entry']=[steps]
     for i in range(script+16,script+512,16):
         op,mode,arg,x,y=command(i)
-        if op in (0xf0,0xf1,0xf6):break
+        if op in (0xef,0xf0,0xf1,0xf6):break
         if op==0xe3:
-            if arg in cues:break
+            if arg in cues and ident!='158/2':break
             steps=[]
-            cues[arg]=[steps]
+            cues.setdefault(arg,[]).append(steps)
         elif op==0x56:
             steps.append(['effect',x])
-            if x:gemEffects[x]=effect_track(x)
+            if x:effects[x]=effect_track(x)
         elif op==0xde:steps.append(['awaitEffect'])
         elif op==0xe4:steps.append(['broadcast',7] if arg==7 else ['signal',arg])
         elif (step:=movement(i,0)):steps.append(step)
-    cameras['218/1'].append([*point(obj+4),0,cues])
+    cameras[ident].append([*point(obj+4),0,cues])
+
+# The Teleport Gem and both escape effects run concurrently.
+gemEffects={}
+for obj in scene_objects(218,1)[1:]:
+    effect_controller(obj,'218/1',gemEffects)
 assert set(gemEffects)=={160,161,164,165,166}
-groundEffects={'218/1':gemEffects,'101/83':{99:effect_track(99)}}
+
+# Legendary Island's second object first glows, transforms, then holds
+# the stone in view until the leader steps forward to take it.
+islandEffects={}
+stone=scene_objects(158,2)[1]
+assert ptr(stone+8)==0x20e14c
+effect_controller(stone,'158/2',islandEffects)
+assert set(islandEffects)=={371,372,373}
+for start,(m,g,players,index,links) in sources.items():
+    if (m,g)==(158,2) and 1<=index<=3:
+        sets['158/2'][index][5]=actor_actions(start,links,True)
+
+groundEffects={'158/2':islandEffects,'218/1':gemEffects,'101/83':{99:effect_track(99)}}
 # Dungeon pickup and corridor messages used in Solar Cave.
 def dungeon_text(at):
     return ' '.join(rom[at:rom.index(0,at)].decode('latin1').split())

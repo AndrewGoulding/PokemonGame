@@ -79,10 +79,23 @@ window.RescueScreen=(()=>{
         }
       }
     }
+    // B24E 87704, 87D30, 88484. The cry comes from offscreen.
+    const arrival=birdArrivals[tableau?.key];
+    if(arrival&&name===arrival.name&&!leader){
+      if(tableau.index<arrival.page)return;
+      if(tableau.index===arrival.page&&tableau.tick!=null)y-=Math.max(0,arrival.height-5*tableau.tick);
+      dir=0;
+    }else if(arrival)dir=4;
     // All three guardian scripts call 0x85930(4) to face the team north.
     if((tableau?.key.startsWith("encounter")||tableau?.key==="retry29")&&(leader||!Rescue.floor.guardSpawns?.includes(state?.k)))dir=4;
     const asleep=C.afflicted(fx,"Sleep");
     let action=asleep?5:moving?0:7,tick=performance.now()*.06,loop=true;
+    if(tableau?.key==="encounter20"&&!leader&&name==="Lugia"){
+      dir=0;
+      if(tableau.index===5&&tableau.tick!=null){
+        action=13;tick=tableau.tick;loop=false;
+      }
+    }
     if(strike){
       const {from,to,dx,dy,reduced}=strike;
       const matches=a=>leader?a.leader:!a.leader&&state?.k===a.y*56+a.x;
@@ -535,7 +548,15 @@ window.RescueScreen=(()=>{
   const relicTiles={part15:121,part25:119,part35:120};
   const alarmKeys=["encounter27-15","encounter27-25","encounter27-35"];
   const solarTile=item=>({Surf:226,Waterfall:230,Dive:231}[item]??item);
-  const pauses={encounter29:{6:10},retry29:{4:10},empty29:{1:10},encounter19:{0:10,2:10,3:10,9:10},empty19:{1:10},musicBox:{2:60,5:10,7:10}};
+  const birdArrivals={
+    rematch6:{name:"Zapdos",page:1,height:200,color:"255,255,128",flashes:[0,2,3,4]},
+    rematch10:{name:"Moltres",page:3,height:200,color:"255,112,32",flashes:[4,5,6]},
+    rematch12:{name:"Articuno",page:1,height:250,color:"128,255,255",flashes:[0,1,3,4,5]}
+  };
+  const pauses={
+    rematch6:{4:10},rematch10:{6:10},rematch12:{0:10,5:40},encounter20:{3:10},
+    empty6:{1:10},empty10:{1:10},empty12:{1:10},empty20:{1:10},
+    encounter29:{6:10},retry29:{4:10},empty29:{1:10},encounter19:{0:10,2:10,3:10,9:10},empty19:{1:10},musicBox:{2:60,5:10,7:10}};
   function drawTableau(g,{key,index,tick}){
     if(key==="solar"){
       drawItem(g,index,112,60);
@@ -546,7 +567,22 @@ window.RescueScreen=(()=>{
         g.fillStyle="rgba(255,255,255,"+intensity/510+")";
         g.fillRect(0,0,240,192);
       }
-    }else if(key==="encounter19"){
+    }else if(birdArrivals[key]){
+      const bird=birdArrivals[key];
+      if(tick!=null&&bird.flashes.includes(index)){
+        const t=index===bird.page?Math.max(0,tick-bird.height/5):tick;
+        const strength=t<15?Math.max(150,250-t*10):Math.max(0,250-(t-15)*10);
+        g.fillStyle="rgba("+bird.color+","+strength/510+")";
+        g.fillRect(0,0,240,192);
+      }
+    }else if(key==="encounter20"&&index===6&&!tableau.ending){
+      // 0x8C02C runs two quick white pulses before the last line.
+      if(tick!=null){
+        const t=tick%9;
+        g.fillStyle="rgba(255,255,255,"+(t<5&&tick<14?(2-Math.abs(t-2))*0.18:0)+")";
+        g.fillRect(0,0,240,192);
+      }
+    }else if(key==="encounter19"||key==="encounter20"&&index!==5){
       // 0x8C2D4 alternates blue and cyan washes between Kyogre's challenges.
       if(tick!=null){
         const blue=tick<11?250-tick*10:tick<21?150:tick<27?250-(tick-21)*10:
@@ -573,26 +609,39 @@ window.RescueScreen=(()=>{
     if(!alarmKeys.includes(first)&&!relicTiles[first]&&!pauses[first])return say(pages);
     const reduced=RescueVisuals.reduced?.matches;
     const wait=frames=>reduced?undefined:new Promise(resolve=>setTimeout(resolve,frames*1000/RescueVisuals.hz));
+    async function animate(duration){
+      if(reduced)return;
+      const start=RescueVisuals.clock();
+      await new Promise(resolve=>{
+        function frame(){
+          tableau.tick=RescueVisuals.clock()-start;
+          if(tableau.tick<duration)requestAnimationFrame(frame);
+          else resolve();
+        }
+        frame();
+      });
+      tableau.tick=null;
+    }
     try{
       for(const page of pages){
         const {key,index}=page;
         tableau={key,index};
-        const wave=key==="encounter19"&&index>=7;
+        const wave=key==="encounter19"&&index>=7||key==="encounter20"&&[2,3].includes(index);
+        const bird=birdArrivals[key];
+        const descent=bird?.page===index?bird.height/5+1:0;
+        const pulse=bird?.flashes.includes(index)?40:0;
         const assemble=key==="musicBox"&&index===4;
         const flash=key==="encounter29"&&index>=5||key==="retry29"&&index>=3;
-        if(!reduced&&(wave||assemble||flash)){
-          const start=RescueVisuals.clock(),duration=wave?73:flash?57:60;
-          await new Promise(resolve=>{
-            function animate(){
-              tableau.tick=RescueVisuals.clock()-start;
-              if(tableau.tick<duration)requestAnimationFrame(animate);
-              else resolve();
-            }
-            animate();
-          });
-          tableau.tick=null;
-        }
+        if(descent||pulse)await animate(descent+pulse);
+        else if(key==="encounter20"&&index===5)await animate(43);
+        else if(key==="encounter20"&&index===6)await animate(24);
+        else if(wave||assemble||flash)await animate(wave?73:flash?57:60);
+        if(descent&&key==="rematch6")await wait(30);
         await say([page]);
+        if(key==="encounter20"&&index===6){
+          tableau.ending=true;
+          await animate(73);
+        }
         const pause=alarmKeys.includes(key)&&index===3?10:pauses[key]?.[index];
         if(pause)await wait(pause);
       }
@@ -699,7 +748,7 @@ window.RescueScreen=(()=>{
       finally{pitScene=gangScene=undefined;}
       if(r.zone===62&&r.depth===99)return event(p,"goal",actions);
       // The empty-room script ends the expedition after its message.
-      if([19,23,26,29].includes(r.zone)&&r.depth===Rescue.floorCount(r.zone)&&r.revisit&&!Rescue.floor.guards.length)
+      if([6,10,12,19,20,23,26,29].includes(r.zone)&&r.depth===Rescue.floorCount(r.zone)&&r.revisit&&!Rescue.floor.guards.length)
         return event(p,"goal",actions);
     }
     async function depart(zone){
