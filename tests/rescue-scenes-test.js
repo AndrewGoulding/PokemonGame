@@ -373,3 +373,16 @@ console.log("Boss retries, rematches and empty floors passed.");
   S.finish(state,40,false);
   assert.equal(state.item9,1);
 })();
+
+const ocean=team();
+const challenge=arrive(ocean,19);
+assert.match(challenge[0],/^Gwo+/);
+assert.equal(challenge.length,10);
+assert(challenge.slice(0,7).every(page=>!page.includes("Kyogre")));
+assert.match(challenge[7],/^Kyogre: I am Kyogre/);
+R.endRun(ocean);
+ocean.cleared.push(19);
+S.give(ocean,"Kyogre");
+assert.deepEqual(arrive(ocean,19),S.scene(ocean,"empty19"));
+assert.equal(R.floor.guards.length,0);
+assert.match(S.scene(ocean,"Dive").at(-1),/Beware.*Dive/);

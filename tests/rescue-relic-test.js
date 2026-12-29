@@ -14,9 +14,14 @@ for(const [depth,guardian,part] of [[15,"Regirock","Rock Part"],[25,"Regice","Ic
   R.install(s.run,s);
   assert.equal(R.floor.target,guardian);
   assert.equal(R.floor.bossHP,450);
+  assert.deepEqual(S.encounter(s),["INTRUDER ALERT!","EXTERMINATE!","INTRUDER ALERT!","EXTERMINATE!"]);
   const lines=S.floorEvent(s,s.run);
-  assert(lines[0].includes(guardian)&&lines[1].includes(part));
-  assert.equal(lines.length,depth===35?6:2);
+  if(depth===35){
+    assert.match(lines[7],/reacting/);
+    assert.match(lines[10],/obtained the Music Box/);
+  }
+  assert(lines[0].includes(guardian)&&lines[2].includes(part));
+  assert.equal(lines.length,depth===35?12:4);
   assert.equal(S.floorEvent(s,s.run),undefined);
   assert.deepEqual(S.relicItems(reload(s)),depth===15?["Rock Part"]:depth===25?["Rock Part","Ice Part"]:["Music Box"]);
   R.advance(s);

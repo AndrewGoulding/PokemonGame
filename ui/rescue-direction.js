@@ -347,6 +347,14 @@ window.RescueDirector=(()=>{
           await transition(s,set);
           const a=current.actors[owner];
           if(a)a.active=true;
+          // These are walk-up conversations. The player comes from the live
+          // map and has no slot in the NPC station. Keep script indices intact.
+          if(a&&!current.listener&&["Medicham","Lombre","Dive","Relic rumor","Shiftry"].includes(key)){
+            const name=RescueFriends.speciesName(RescueFriends.leader(s));
+            const side=key==="Shiftry";
+            a.dir=side?2:0;
+            current.listener={name,x:a.x+(side?20:0),y:a.y+(side?0:22),dir:side?6:4,pose:2,height:0};
+          }
           current.focus=a||current.actors.find(v=>v.active);
           await animate(perform(current,a,steps));
         }
@@ -396,6 +404,7 @@ window.RescueDirector=(()=>{
     g.imageSmoothingEnabled=false;
     g.fillStyle=current.card?"#080918":"#11132d";g.fillRect(0,0,240,192);
     const visible=actors.filter(a=>a.active&&a.name);
+    if(current.listener)visible.push(current.listener);
     const lead=focus||visible[0];
     const nearby=lead?visible.filter(a=>Math.abs(a.x-lead.x)<106&&Math.abs(a.y-lead.y)<68):[];
     const mid=axis=>nearby.length?(Math.min(...nearby.map(a=>a[axis]))+Math.max(...nearby.map(a=>a[axis])))/2:lead?.[axis]||0;

@@ -79,6 +79,8 @@ window.RescueScreen=(()=>{
         }
       }
     }
+    // All three guardian scripts call 0x85930(4) to face the team north.
+    if(tableau?.key.startsWith("encounter")&&(leader||!Rescue.floor.guardSpawns?.includes(state?.k)))dir=4;
     const asleep=C.afflicted(fx,"Sleep");
     let action=asleep?5:moving?0:7,tick=performance.now()*.06,loop=true;
     if(strike){
@@ -140,7 +142,7 @@ window.RescueScreen=(()=>{
     if(bossScene?.s===s&&s.run)return;
     fighter(g,s.run?.fx?.form||RescueFriends.leader(s),x,y,null,true,s.run?RescueActions.aim(s,{facing:dir}):dir,moving,s.run?.fx,
       s.run&&(displayHP??s.run.hp)*4<=Rescue.leaderStats(s)[0]);
-    if(s.run&&!moving&&!strike){
+    if(s.run&&!moving&&!strike&&!tableau){
       const d=RescueActions.aim(s,{facing:dir});
       g.save();g.translate(x+8,y+8);g.rotate(-d*Math.PI/4);
       g.beginPath();g.moveTo(-3,9);g.lineTo(3,9);g.lineTo(0,13);g.closePath();
@@ -525,9 +527,67 @@ window.RescueScreen=(()=>{
     if(strike)impact(g,x,y);
     g.restore();
   }
+  // Temporary dungeon cutscenes never advance the combat scheduler or its RNG.
+  let tableau;
+  const relicTiles={part15:121,part25:119,part35:120};
+  const alarmKeys=["encounter27-15","encounter27-25","encounter27-35"];
+  const pauses={encounter19:{0:10,2:10,3:10,9:10},empty19:{1:10},musicBox:{2:60,5:10,7:10}};
+  function drawTableau(g,{key,index,tick}){
+    if(key==="encounter19"){
+      // 0x8C2D4 alternates blue and cyan washes between Kyogre's challenges.
+      if(tick!=null){
+        const blue=tick<11?250-tick*10:tick<21?150:tick<27?250-(tick-21)*10:
+          tick<37?200:Math.max(0,250-(tick-37)*10);
+        g.fillStyle="rgba(0,"+(tick>=21&&tick<37?blue:0)+",255,"+blue/460+")";
+        g.fillRect(0,0,240,192);
+      }
+    }else if(key.startsWith("part")||key==="musicBox"){
+      // Draw the actual item tiles above the leader, clear of the textbox.
+      const piece=(id,dx=0,dy=0)=>drawItem(g,id,112+Math.round(dx),56+Math.round(dy));
+      if(key!=="musicBox")piece(relicTiles[key],0,index<2?12:0);
+      else if(index>=4&&tick==null)piece(122);
+      else{
+        const t=(tick??0)/60;
+        for(const [i,id] of Object.values(relicTiles).entries()){
+          const angle=(i*2/3-.5+t*2)*Math.PI,radius=18*(1-t);
+          piece(id,radius*Math.cos(angle),radius*Math.sin(angle));
+        }
+      }
+    }
+  }
+  async function dungeonScene(pages,say){
+    const first=pages[0]?.key;
+    if(!alarmKeys.includes(first)&&!relicTiles[first]&&!pauses[first])return say(pages);
+    const reduced=RescueVisuals.reduced?.matches;
+    const wait=frames=>reduced?undefined:new Promise(resolve=>setTimeout(resolve,frames*1000/RescueVisuals.hz));
+    try{
+      for(const page of pages){
+        const {key,index}=page;
+        tableau={key,index};
+        const wave=key==="encounter19"&&index>=7;
+        const assemble=key==="musicBox"&&index===4;
+        if(!reduced&&(wave||assemble)){
+          const start=RescueVisuals.clock(),duration=wave?73:60;
+          await new Promise(resolve=>{
+            function animate(){
+              tableau.tick=RescueVisuals.clock()-start;
+              if(tableau.tick<duration)requestAnimationFrame(animate);
+              else resolve();
+            }
+            animate();
+          });
+          tableau.tick=null;
+        }
+        await say([page]);
+        const pause=alarmKeys.includes(key)&&index===3?10:pauses[key]?.[index];
+        if(pause)await wait(pause);
+      }
+    }finally{tableau=undefined;}
+  }
   let feedback;
   function hud(g,p){
     const s=p.realms.rescue,r=s.run,f=Rescue.floor;
+    if(tableau)return drawTableau(g,tableau);
     // The injured team stands directly behind the HP bar during Pit dialogue.
     if(!r||!f||pitScene===f||gangScene===f)return;
     g.save();
@@ -621,11 +681,11 @@ window.RescueScreen=(()=>{
       if(!lines.length)return;
       if(Rescue.floor.rescuers&&["cavernPit","encounter16"].includes(lines[0].key))pitScene=Rescue.floor;
       if(r.zone===42&&Rescue.floor.teamBoss)gangScene=Rescue.floor;
-      try{await say(lines);}
+      try{await dungeonScene(lines,say);}
       finally{pitScene=gangScene=undefined;}
       if(r.zone===62&&r.depth===99)return event(p,"goal",actions);
       // The empty-room script ends the expedition after its message.
-      if([23,26].includes(r.zone)&&r.depth===99&&r.revisit&&!Rescue.floor.guards.length)
+      if([19,23,26].includes(r.zone)&&r.depth===Rescue.floorCount(r.zone)&&r.revisit&&!Rescue.floor.guards.length)
         return event(p,"goal",actions);
     }
     async function depart(zone){
@@ -1892,8 +1952,8 @@ window.RescueScreen=(()=>{
           await say(lines);
           return wynautVisit();
         }
-        const line=story.floorEvent(s,r);
-        if(line)await say(line);
+        const line=story.floorEvent(s,r,staged);
+        if(line)await dungeonScene(line,say);
         if(r.zone===26&&r.depth===20&&line){
           const receipt=J.settle(s);
           F.settle(s);await leave();

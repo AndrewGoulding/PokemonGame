@@ -219,7 +219,9 @@ def clean(msg, actors):
 def stage(key, n, at, prev, actors):
     start = starts[bisect_right(starts, at)-1]
     map_id, group, players, index, links = sources[start]
-    if (at-start)%16 or not players:
+    # Mailbox text belongs over the live yard. Group 101/0 contains the
+    # alternative map entrances, not actors for the newspaper.
+    if key == 'Relic mail' or (at-start)%16 or not players:
         return
     ident = str(map_id)+'/'+str(group)
     if ident not in sets:
@@ -698,7 +700,7 @@ raw('declineLombre',0x16bd90,'Lombre')
 add('seaStory',0x16bcb0,'3-14')
 # Whiscash grants HM Dive. The browser carries HMs as permanent quest items.
 assert command(0x17ea24)[:4] == (0x3c,0x2c,0,231)
-add('Dive', 0x17e8c0, '0-16')
+add('Dive', 0x17e8c0, '0-17')
 add('Kecleon robbery', 0x1da478, '0-6')
 add('Clear Wing', 0x1e2f3c, '0-2 5-41', 'Spinda', 'Spinda')
 add('Relic mail', 0x19c434, '2-9')
@@ -933,8 +935,9 @@ shared = {
 def encounter(zone, boss, first, last, slots=None, pointers=None):
     names = ['@hero', '@partner', *(slots or [boss])]
     lines = scenes.setdefault(zone if isinstance(zone, str) and zone[0].isalpha() else 'encounter' + str(zone), [])
-    def dialogue(p):
-        line = rom[p:rom.index(0,p)].decode('latin1')
+    # Preserve page boundaries in the Stormy Sea and Buried Relic scripts.
+    paged = zone in (19, 'empty19', 'musicBox') or str(zone).startswith(('27-', 'part'))
+    def clean_page(line):
         line = re.sub(r'~([0-9a-fA-F]{2})', lambda m: bytes.fromhex(m[1]).decode('cp1252'), line)
         line = line.replace('\x81\x60\x81\xf4', '♪')
         line = re.sub(r'#C.|#(?:R|\+|W)', '', line).replace('#P',' ')
@@ -944,9 +947,14 @@ def encounter(zone, boss, first, last, slots=None, pointers=None):
         assert line.isprintable(), line
         return line
 
+    def pages(p):
+        text = rom[p:rom.index(0,p)].decode('latin1')
+        return [clean_page(page) for page in (text.split('#P') if paged else [text])]
+
     if pointers:
         assert ptr(pointers[0]) == first and ptr(pointers[-1]) == last
-        lines.extend(dialogue(ptr(at)) for at in pointers)
+        for at in pointers:
+            lines.extend(pages(ptr(at)))
         return
     extras = shared.get(zone, [])
     for i in sorted(set(range(first-4, last, 4)).union(extras)):
@@ -958,7 +966,8 @@ def encounter(zone, boss, first, last, slots=None, pointers=None):
         actor = int.from_bytes(rom[i-4:i-2], 'little')
         speaker = {426:'@partner', 6:'Charizard', 273:'Tyranitar', 50:'Diglett', 23:'Ekans', 65:'Alakazam',
                    333:'Medicham'}.get(actor, boss)
-        line = dialogue(p)
+        if zone == 19 and actor == 427:
+            speaker = '???'
         if actor == 426:
             # Alternate records immediately precede their default in 12-byte
             # rows. Dungeon allow types differ from ground speech styles.
@@ -966,9 +975,10 @@ def encounter(zone, boss, first, last, slots=None, pointers=None):
             while word(j-4)&0xffff == 426 and word(j-4)>>16 in (7,1,280):
                 style = {7:1,1:2,280:3}[word(j-4)>>16]
                 choices = dungeonVoices.setdefault('encounter'+str(zone) if isinstance(zone,int) else zone,{})
-                choices.setdefault(len(lines),{})[style] = dialogue(ptr(j))
+                choices.setdefault(len(lines),{})[style] = pages(ptr(j))[0]
                 j -= 12
-        lines.append(line if zone == 62 or actor == 0 else speaker + ': ' + line)
+        for page in pages(p):
+            lines.append(('' if zone == 62 or actor == 0 else speaker + ': ') + page.strip())
     assert lines, zone
 
 
@@ -987,15 +997,22 @@ encounter(37, 'Raikou', 0x10445c, 0x1045bc)
 encounter(35, 'Suicune', 0x10479c, 0x104920)
 encounter(60, 'Ho-Oh', 0x104ae0, 0x104cc0)
 encounter(29, 'Latios', 0x104e6c, 0x104f3c)
+# Guardian openings face the team north (direction 4).
+for at in (0x8b13e,0x8b172,0x8b1a6):
+    assert rom[at:at+2] == bytes.fromhex('0420')
 for depth, guard in [(15,'Regirock'), (25,'Regice'), (35,'Registeel')]:
+    record = ptr({15:0x8b15c,25:0x8b190,35:0x8b1c4}[depth])
+    assert ptr(record+8) == 0x104fe0
     encounter('27-' + str(depth), guard, 0x104fe0, 0x104fe0)
 # The drop and pickup records are interleaved with their strings. The four
 # assembly records point backwards to their text, unlike most encounters.
 for depth, first, last in [(15,0x10504c,0x1050c0),(25,0x105118,0x105188),(35,0x1051dc,0x105250)]:
     encounter('part'+str(depth), '', first, last)
-    assert len(scenes['part'+str(depth)]) == 2
+    assert len(scenes['part'+str(depth)]) == 4
 encounter('musicBox', '', 0x1052a0, 0x1053ac, pointers=[0x10531c,0x105360,0x1053a8,0x105434])
-assert len(scenes['musicBox']) == 4
+assert len(scenes['musicBox']) == 8
+for at, frames in [(0x46e4e,60),(0x46e84,60),(0x46ea2,10),(0x46ebc,10)]:
+    assert rom[at:at+4] == bytes([frames,0x20,0x41,0x21])
 encounter(26, 'Jirachi', 0x105444, 0x105518)
 for key, first, last in [
     ('wishSleep',0x105564,0x105600), ('wishAwake',0x105680,0x1056e8),
@@ -1009,7 +1026,14 @@ for key, first, last in [
     encounter(key, 'Jirachi', first, last)
 
 encounter(20, 'Lugia', 0x105e94, 0x105fe4)
-encounter(19, 'Kyogre', 0x1060c8, 0x106288, ['Kyogre', 'Groudon'])
+# The first two spoken records use the anonymous species 427 until the reveal.
+assert [ptr(ptr(i)+8) for i in range(0x8c2b4,0x8c2d0,4)] == [
+    0x106080,0x1060c8,0x106110,0x10614c,0x106220,0x106250,0x106288]
+assert ptr(ptr(0x8c21c)+8) == 0x1043e8
+# Three short forward Thumb calls to the palette effect between records.
+for at in (0x8c26c,0x8c276,0x8c280):
+    assert word(at) == 0xf000 | ((0xf800 + (0x8c2d4-at-4)//2) << 16)
+encounter(19, 'Kyogre', 0x106080, 0x106288, ['Kyogre', 'Groudon'])
 encounter(21, 'Deoxys', 0x1062c0, 0x10639c)
 encounter(62, 'Celebi', 0x1063dc, 0x106448)
 # B24E 0808C730 and 0808C828. Reconsider loops back to the first menu.

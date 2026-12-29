@@ -29,6 +29,12 @@ assert.ok(R.setup(s,"101/78").yard.src.endsWith("maps/RescueBase.png"));
 for(const [leader,sets] of [["Ho-Oh",["1/45"]],["Squirtle",["212/1","213/1","214/1"]]]){
   for(const set of sets)assert.equal(R.setup({...s,leader},set).actors.find(a=>a.leader).name,leader);
 }
+// The mailbox stays over the live base. Dungeon $m0 names the active leader.
+assert(S.scene(s,"Relic mail",true).every(page=>!page.beat));
+for(const key of ["part15","part25","part35","musicBox"]){
+  const lines=S.scene({...s,leader:"Squirtle",playerName:"RED"},key);
+  assert(lines.some(page=>page.startsWith("Squirtle obtained")),key);
+}
 const visited=new Set();
 for(const [key,beats] of Object.entries(D.beats)){
   let stage,frames=0;

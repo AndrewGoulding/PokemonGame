@@ -19,7 +19,7 @@ The reference is the supplied US/Australia B24E image with SHA-256 `ad316814c77e
 
 ## Scene playback and clocks
 
-The B24E extractor binds 2,881 of 3,704 selected message entries across 169 ground scene setups. It reads the partner table at 0xB6994 and 371 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
+The B24E extractor binds 2,874 of 3,729 selected message entries across 168 ground scene setups. It reads the partner table at 0xB6994 and 371 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
 
 The six CLEAR_COUNT comparisons in the generator control the waits for Dugtrio (2), Team Meanies (3 after Wigglytuff), Caterpie (another 2), the Mankey job (3), the rescue party meeting (4) and the underground rescue (another 2). Excess requests cannot skip the next stage. The five next-day transitions for the pond and Gengar use the end of an expedition, including a return without a completed request. Existing Escort saves retain their progress.
 
@@ -72,11 +72,17 @@ The tower panorama follows the landing and the partner's request to look up. A r
 
 Medicham’s conversation starts at 0x1D8308. Lombre asks whether to explain what happened at sea at 0x16BD40. The No branch (label 3) ends with a refusal and leaves the same conversation available. Only Yes (label 2) sets variable 57 at 0x16BDC4, prompting the player to ask Whiscash. The browser models this state with the Lombre story flag. Medicham and Lombre still share the Square visitor interaction in the browser.
 
-Whiscash grants item 231 (HM Dive) at 0x17EA24. The browser keeps HMs as permanent team unlocks, so it includes the Solar Cave clue and access announcement but omits the warning about carrying or losing the disc. The mailbox opens the Buried Relic news after clearing Stormy Sea. Lombre and Shiftry share the visitor location beside Butterfree.
+Whiscash grants item 231 (HM Dive) at 0x17EA24. The access notice and warning at 0x17EAE0 and 0x17EB20 are followed by a browser reminder that the team carries Dive permanently. The player appears opposite the speaker in these walk-up conversations. The browser positions the active leader relative to the NPC because the leader is absent from the station's actor list.
+
+The B40F script at 0x8C224 uses seven records, starting with the roar at 0x106080. Species 427 speaks before Kyogre identifies itself. The browser preserves the page breaks and approximates the three palette effects at 0x8C2D4 with blue and cyan overlays. The empty room branch at 0x8C1EE returns the team to base after the two message pages. No second trip to the stairs is needed.
 
 ### Buried Relic
 
-The B24E floor rows switch from tileset 25 to 37 on B21F and to 17 on B51F. Rooms 17, 18 and 19 hold the three guardians. Each part has two message records in the range 0x10504C–0x105250. Four pointers from 0x10531C to 0x105434 supply the assembly sequence. The browser tracks the parts and Music Box as permanent quest flags. Loss, storage, use and disposal of the cartridge’s physical items remain unimplemented.
+The mailbox displays the extra edition (0x19C4B4–0x19C524) over the current yard. Lombre and Shiftry share an interaction point beside Butterfree in the browser. Their conversations use their respective positions in Square group 50.
+
+The B24E floor rows switch from tileset 25 to 37 on B21F and to 17 on B51F. Rooms 17, 18 and 19 hold the three guardians. The team faces north during the four alarm pages. Each part has two message records in the range 0x10504C–0x105250. Four pointers from 0x10531C to 0x105434 supply the eight assembly pages. The browser animates the three item sprites converging during the second 60-frame pause. The sprite path is an approximation. Reduced motion skips the color changes, animation and delays.
+
+The browser tracks the parts and Music Box as permanent quest flags. Loss, storage, use and disposal of the cartridge’s physical items remain unimplemented.
 
 Mew’s level 40 wild rows cover B36F through B98F. The item check at 0x665F2 passes item 122 to the inventory check. After recruitment the species comparison at 0x6FCDC leads to exit flag 1 and reason 3. The browser uses a successful early return, keeps recruits and leaves B99F completion separate. The ROM audit verifies the exit writes. It does not establish all downstream reward or completion flags.
 
@@ -165,6 +171,8 @@ node tests/browser/rescue-entrances.js
 node tests/browser/rescue-late-entrances.js
 node tests/browser/rescue-late-boss-retries.js
 node tests/browser/rescue-sea-story.js
+node tests/browser/rescue-kyogre-scenes.js
+node tests/browser/rescue-relic-scenes.js
 node tests/browser/rescue-scenes.js
 node tests/browser/rescue-townsfolk.js
 node tests/browser/rescue-panorama.js

@@ -30,7 +30,8 @@ window.RescueStory=(()=>{
   // an alternate partner has a different number of lines in a speech.
   function scene(s,key,staged=false,guests=[]){
     const species=RescueQuiz.hero(s),hero=s.playerName||species,kind=talkKind(s);
-    const recipient=wings[key]&&RescueFriends.leader(s)!==RescueFriends.identity(s,species)?
+    const carriesItem=wings[key]||["part15","part25","part35","musicBox"].includes(key);
+    const recipient=carriesItem&&RescueFriends.leader(s)!==RescueFriends.identity(s,species)?
       RescueFriends.speciesName(RescueFriends.leader(s)):hero;
     const names={first:guests[0]||"teammate",second:guests[1]||"teammate",hero:recipient,partner:s.partner,species,get team(){return s.teamName||hero+" & "+s.partner;}};
     const lines=RescueScenes[key]||[],result=[];
@@ -329,7 +330,7 @@ window.RescueStory=(()=>{
     const hints={"Gengar missing":"Talk to Team Meanies in the Square tomorrow.","Freeze rumor":"Check for Gengar tomorrow.",Pond:"Return to the pond tomorrow.","Pond plan":"Return to the pond tomorrow.",
       Ekans:"Check the bulletin board tomorrow.","Save Medicham":"Reach Wish Cave B20F.",
       "Relic mail":"Ask Lombre in Pokémon Square about the ruins.",friends:"Friend Areas and the first dojo mazes are open.",
-      "Team Meanies":"More dojo mazes are open.",Dive:"You received HM Dive. Solar Cave is also open.",
+      "Team Meanies":"More dojo mazes are open.",Dive:"Your team now carries HM Dive permanently. Solar Cave is also open.",
       Underground:"Go to Magma Cavern to rescue Alakazam's team.",Escort:"Take Gengar to the peak of Mt. Freeze."};
     const list=[],h=k=>has(s,k),c=i=>done(s,i);
     function offer(key,label){
@@ -525,17 +526,17 @@ window.RescueStory=(()=>{
   function relicItems(s){
     return has(s,"Music Box")?["Music Box"]:Object.values(parts).filter(item=>has(s,item));
   }
-  function floorEvent(s,{zone,depth}){
+  function floorEvent(s,{zone,depth},staged=false){
     const item=zone===27&&parts[depth];
     if(item){
       if(has(s,item)||has(s,"Music Box"))return;
       const guard=Object.keys(RescueRules.bosses).find(n=>RescueRules.bosses[n].zone===zone&&RescueRules.bosses[n].from===depth);
       if(s.run?.pending?.includes(guard))return;
       give(s,item);
-      const lines=scene(s,"part"+depth);
+      const lines=scene(s,"part"+depth,staged);
       if(relicItems(s).length===3){
         give(s,"Music Box");
-        lines.push(...scene(s,"musicBox"));
+        lines.push(...scene(s,"musicBox",staged));
       }
       return lines;
     }
