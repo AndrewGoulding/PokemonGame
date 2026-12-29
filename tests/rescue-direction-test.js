@@ -158,6 +158,8 @@ global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
     ["legend",[1],"legendNo"],["retell",[0],"retellYes"],["retell",[1],"retellNo"],
     ["Gengar missing",[0],"joking"],["Gengar missing",[1],"notSeen"],
     ["Underground",[1,0],"refuseRescue"],["Underground",[0],null],
+    ...[8,9,11,13].flatMap(id=>[["camp"+id,[1],"camp"+id+"Wait"],
+      ["camp"+id,[0,0],"camp"+id+"Go"],["camp"+id,[0,1],"camp"+id+"Side"]]),
     ["Fugitives",[1,0],null],[11,[0,1],null],
     ["formation",[1,0],"formationNo"],[42,[1,1,0],"refuseDeal"],["handover",[0],"giveChestnut"],["handover",[1],"keepChestnut"],
     ["Escort",[1,0],"refuseFreeze"],["Murky escort",[1,0],"refuseMurky"]]){

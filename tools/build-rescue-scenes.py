@@ -52,7 +52,7 @@ for map_id in range(229):
                 species = word(0x11e63c+12*kind) >> 16
                 if kind in (0, 1, 3, 6, 8, 33, 35):
                     species = -1
-                elif kind in (2, 7, 34):
+                elif kind in (2, 7, 34) or (kind==4 and map_id in (196,199,202)):
                     species = -2
                 players.append([species, rom[a+1], *point(a+4), ptr(a+8), sector, kind])
                 for slot in range(4):
@@ -532,18 +532,64 @@ add('departure', 0x1c0378, '25-27', sendoff)
 narrate('departure', 0x218224, 3)
 narrate('departure', 0x218674, 1)
 narrate('departure', 0x218714, 2)
+# D08-D11: each campsite has its own readiness prompt and two routes.
+# Read choice labels directly, including Not yet's default marker.
+entrance('lapisArrival',0x2431d8,0x243498,'Pursuers')
+for zone,ready,wait,end,route,go,last,side in [
+    (8,0x2440e4,0x244144,0x244144,0x2441a4,0x244204,0x244204,0x2443a4),
+    (9,0x246c3c,0x246c9c,0x246cac,0x246d1c,0x246d7c,0x246d8c,0x246f4c),
+    (11,0x24c840,0x24c8a0,0x24c8b0,0x24c920,0x24c980,0x24c990,0x24cb50),
+    (13,0x25397c,0x2539cc,0x2539dc,0x253a2c,0x253a8c,0x253a9c,0x253c6c)]:
+    prefix = 'camp'+str(zone)
+    entrance(prefix,ready,ready,'')
+    menu(prefix,ready+32,prefix+'Wait',prefix+'Route')
+    questions[prefix][0][0][1] = questions[prefix][0][0][1].lstrip('*')
+    entrance(prefix+'Wait',wait,end,'')
+    question(prefix+'Route',route,prefix+'Side','@partner',prefix+'Go')
+    entrance(prefix+'Go',go,last,'')
+    entrance(prefix+'Side',side,side,'')
+    # The interactive ground actor stands in for the scripted partner.
+    ident = beats[prefix][0][0]
+    assert [a[0] for a in sets[ident]]==[-2,-1,-2]
+    sets[ident].pop(0)
+    for suffix in ('','Wait','Route','Go','Side'):
+        for beat in beats[prefix+suffix].values():
+            assert beat[1]==1
+            beat[1]=0
+    beats[prefix][0][2].insert(0,['enter',1])
+
+for key,first,last in [
+    ('failed8',0x243b64,0x243c04),('failed9',0x247598,0x2478e8),
+    ('failed10',0x249290,0x2492d0),('failed11',0x24d16c,0x24d1fc),
+    ('failed12',0x24ef60,0x24f010),('failed13',0x254258,0x2542c8),
+    ('failed14',0x255fac,0x25601c),('forestBird',0x24d5bc,0x24d62c),
+    ('grottoBird',0x24f3f8,0x24f488),('rockLapis',0x2448d0,0x244990),
+    ('failedRockLapis',0x244ddc,0x244e6c),('failedRockBlaze',0x2482dc,0x24836c),
+    ('snowForest',0x24da3c,0x24dafc),('snowFreeze',0x2546a8,0x254768),
+    ('failedSnowForest',0x24df90,0x24e010),('failedSnowFreeze',0x254ba4,0x254c24)]:
+    entrance(key,first,last,'Articuno' if key.endswith('Bird') else 'Pursuers')
+
+entrance('8',0x245830,0x245940,'Pursuers')
+entrance('8',0x245608,0x245648,'Pursuers')
 add(8, 0x24625c, '0-5')
+entrance('8',0x2466a0,0x2467d0,'')
 add(47, 0x24625c, '12-15')
 add(9, 0x24991c, '0-3 6-10 16-18 21-29 32-39 41-43 47-55', 'Moltres')
 narrate(9, 0x219914, 7)
+entrance('9',0x24c2fc,0x24c3ac,'')
 add(11, 0x24fd30, '0-2 6-10 12-17 19-22 27-62', 'Articuno Absol', 'Absol')
+narrate(11,0x24fb58,5)
 add(11, 0x21eee0, '0-12', 'Gardevoir')
 add(11, 0x2525e4, '0-8', 'Gardevoir Ninetales')
 menu(11, 0x252804)
 add(11, 0x2525e4, '9-13', 'Gardevoir Ninetales')
 question(11, 0x252934, None, '@partner')
 add(11, 0x2525e4, '14-20 26 28-29', 'Gardevoir Ninetales')
+entrance('13',0x257f94,0x2582d4,'Alakazam Charizard Tyranitar Ninetales')
+assert command(0x258074-12)[:3]==(0x0c,1,-1)
+beats['13'][5][2].insert(0,['enter',1])
 add(13, 0x2596e4, '0-29 31-37 40-54 56-77 79-85', 'Alakazam Charizard Tyranitar Ninetales Gardevoir','Ninetales')
+narrate(13,0x25949c,5,('@hero','@partner','Ninetales','Groudon'))
 narrate(13, 0x14da68, 1)
 add(13, 0x14dca0, '31-32 38-41 44-53 58-60 70 74-82 84-92', 'Gengar Diglett Lombre Bellsprout Caterpie - - Pelipper')
 add(13, 0x21195c, '0-42', 'Gardevoir')
@@ -1076,6 +1122,13 @@ for i in range(light+16,0x1c8030,16):
 partner = sets[key][1][5][6][0]
 partner[partner.index(['signal',18])] = movement(effects[5][1]+32,links)
 assert ['call',40] in partner
+# Retry scenes start with both teammates waking up. The second actor
+# also has an entry script before the first movement cue.
+for start,(m,g,players,index,links) in sources.items():
+    ident = f'{m}/{g}'
+    if index==0 and 193<=m<=203 and ident in sets and players[1][0]==-2 and players[0][0]==-1:
+        sets[ident][1][5] = actor_actions(players[1][4],links,True)
+
 # The map station runs independently of each actor. AWAIT_CUE(3)
 # separates the opening from the exit. Preserve card boundaries so that
 # a narration interlude is not replayed as part of the next fade.

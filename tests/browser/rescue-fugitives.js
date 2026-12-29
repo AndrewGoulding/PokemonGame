@@ -3,7 +3,7 @@
 const T=require("./lib"),assert=require("node:assert/strict"),fs=require("node:fs");
 async function run(zone,seed){
   const out="/tmp/rescue-route-"+zone+"-"+seed;
-  const s=await T.start(null,null,{out,save:fs.readFileSync(out+"/finish.json","utf8")});
+  const s=await T.start(null,null,{out,storage:{"pokemon-sound":"off"},save:fs.readFileSync(out+"/finish.json","utf8")});
   const state=()=>s.eval(()=>{
     const t=Game.player.realms.rescue,{map,x,y,facing}=Overworld.position();
     return {map,x,y,facing,busy:!Overworld.idle()||!!GbaMenus.showing,menu:GbaMenus.showing,
@@ -53,9 +53,14 @@ async function run(zone,seed){
     assert.equal((await state()).map,"RescueCamp");
     await walk("Up","y",13);
     await s.press("z");
-    await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice");
+    // Advance the readiness question, accept, then stop on the route fork.
+    for(let i=0;i<2;i++){
+      for(let n=0;n<100&&(await state()).menu!=="multichoice";n++)await s.press("z",65);
+      assert.equal((await state()).menu,"multichoice");
+      if(!i)await s.press("z");
+    }
     await s.shot("trail");
-    if(zone!==7)await s.press("ArrowDown");
+    // The main route is first at all four forks.
     const p=await talk();
     assert.equal(p.zone,({7:8,8:9,9:11,11:13})[zone]);
     assert.equal(p.party.length,zone===11?3:2);

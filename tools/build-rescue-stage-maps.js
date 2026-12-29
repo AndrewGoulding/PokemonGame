@@ -7,6 +7,9 @@ assert.equal(require("node:crypto").createHash("sha256").update(rom).digest("hex
   "ad316814c77ed083734d816ebcde2ece390efae8d15bcb6c66d7c2862d82eb68");
 global.window={};
 require("../data/rescue-scenes");
+require("../data/rescue-verified");
+require("../data/rescue-cells");
+require("../data/rescue-residents");
 const dir=__dirname+"/../assets/world/rescue/scenes";
 fs.mkdirSync(dir,{recursive:true});
 const ptr=i=>rom.readUInt32LE(i)-0x8000000,u=i=>rom.readUInt16LE(i);
@@ -17,7 +20,40 @@ for(let i=0x1890018;i<=0x1891538;i+=8)files.set(name(i),ptr(i+4));
 // Dungeon stages with a floor mask use the game terrain atlas for the
 // surrounding walls. Keep the cutscene's original grid and floor tiles.
 const terrain=readPng(dir+"/../terrain.png");
-const biomes={179:0,181:1,183:2,185:3,187:4,190:5,197:8,200:9,203:10,206:11,209:12,212:14,213:15,214:16};
+const biomes={179:0,181:1,183:2,185:3,187:4,190:5,196:8,197:8,199:9,200:9,202:10,203:10,206:11,209:12,212:14,213:15,214:16};
+// Each fugitive section pairs a checkpoint mask with an authored summit.
+// Use the same floor tiles and neighbour masks as the playable dungeon.
+function mountain(id,grid,w,h){
+  const zone={196:10,197:10,199:12,200:12,202:14,203:14}[id];
+  const summit=[197,200,203].includes(id);
+  const floors=window.RescueVerified.floors[zone];
+  const theme=floors.at(summit?-1:0)[window.RescueVerified.fields.indexOf("tileset")];
+  const sheet=readPng(dir+"/../cells/"+theme+".png");
+  const pixels=new Uint8Array(w*h*4);
+  if(summit){
+    // Align the arena centre with the ground actors. At Mt. Freeze
+    // retain the southern passage where the team enters from below.
+    const dx=(sheet.width-w)/2,dy=id===203?12:(sheet.height-h)/2;
+    for(let y=0;y<h;y++){
+      const at=4*((y+dy)*sheet.width+dx);
+      pixels.set(sheet.rgba.subarray(at,at+4*w),4*y*w);
+    }
+  }else{
+    const cells=window.RescueCells[theme],open=(x,y)=>grid[y]?.[x]===1;
+    for(let y=0;y<h/24;y++)for(let x=0;x<w/24;x++){
+      const floor=open(x,y);
+      let mask=0;
+      for(const [bit,[dx,dy]] of window.RescueResidents.directions.entries())
+        if(open(x+dx,y+dy)===floor)mask|=1<<bit;
+      const n=cells[((floor?512:0)+mask)*3+(x+2*y)%3];
+      for(let j=0;j<24;j++){
+        const at=4*((Math.floor(n/20)*24+j)*sheet.width+n%20*24);
+        pixels.set(sheet.rgba.subarray(at,at+96),4*((y*24+j)*w+x*24));
+      }
+    }
+  }
+  return {w,h,pixels};
+}
 function extract(id,frame){
   const entry=0x1188f0+28*u(0x11baf4+12*id+4);
   const [pal,c,m,...animations]=Array.from({length:7},(_,i)=>files.get(name(entry+i*4)));
@@ -54,6 +90,7 @@ function extract(id,frame){
     }
     layers.push(grid);
   }
+  if([196,197,199,200,202,203].includes(id))return mountain(id,layers[0],w*8,h*8);
   const pixels=new Uint8Array(w*h*64*4);
   layers.reverse();
   for(const grid of layers)for(let y=0;y<h;y++)for(let x=0;x<w;x++){

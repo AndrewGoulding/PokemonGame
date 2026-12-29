@@ -608,6 +608,8 @@ window.RescueScreen=(()=>{
         "Lost "+loss.money+" Poké, "+loss.lost.length+" bag slots and "+loss.equipment.length+" held items.",
         ...(r.pending?.length?["Temporary recruits left the team."]:[])]);
       if(r.zone===0&&!s.cleared.includes(0))await say(scene("woodsDefeat"));
+      const retry=story.setback(s,r.zone,staged);
+      if(retry.length)await say(retry);
     }
     const timeout=()=>failure("A powerful wind blows your team out of the dungeon!");
     async function nextFloor(destination){
@@ -1228,6 +1230,13 @@ window.RescueScreen=(()=>{
     async function destination(onlyDojo=false){
       await formation();
       const {zones,groups}=Rescue;
+      if(staged&&!onlyDojo&&story.fleeing(s)){
+        const main=story.campRoute(s),key="camp"+main;
+        const answer=await say(scene(key));
+        if(answer===key+"Go")return depart(main);
+        if(answer===key+"Side")return depart(main<11?47:48);
+        return;
+      }
       for(;;){
         const fleeing=story.fleeing(s);
         const routes=fleeing?[8,47,9,48,11,13]:groups.slice(0,-1).flatMap(g=>g[1]);

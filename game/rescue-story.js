@@ -118,6 +118,17 @@ window.RescueStory=(()=>{
     RescueBattle.profiles[RescueFriends.speciesName(n)]?.types.includes("Water"))?"":"Bring a Water-type Pokémon on the departing team.";
   const surf=s=>has(s,"Surf")?"":"Find Surf on Solar Cave B20F. Bring a leader who can cross water.";
   const fleeing=s=>has(s,"Fugitives")&&!done(s,13);
+  function campRoute(s){
+    return [8,9,11,13].find(id=>!done(s,id));
+  }
+  function setback(s,zone,staged=false){
+    if(!fleeing(s))return [];
+    let key="failed"+zone;
+    if(zone===47)key=done(s,8)?"failedRockBlaze":"failedRockLapis";
+    if(zone===48)key=done(s,11)?"failedSnowFreeze":"failedSnowForest";
+    if((zone===11||zone===12)&&has(s,"faced 12"))key=zone===12?"grottoBird":"forestBird";
+    return scene(s,key,staged);
+  }
   function lock(s,id){
     if(fleeing(s)&&![8,9,11,13,47,48].includes(id))return "Find Ninetales on Mt. Freeze before returning to the square.";
     if(id===47&&done(s,9))return "Rock Path was a detour before Mt. Blaze.";
@@ -130,7 +141,7 @@ window.RescueStory=(()=>{
     if((bits&8)&&!has(s,"Surf"))return surf(s);
     // Preserve destinations already cleared on saves from before the campaign.
     if(done(s,id))return bits&16?water(s,id):"";
-    if(id===47)return clear(s,8);
+    if(id===47)return fleeing(s)?"":clear(s,8);
     if(id===48)return clear(s,9);
     if(id>=43&&id<=46)return has(s,"mail"+id)?"":"Open its Wonder Mail invitation at the Post Office after Thunderwave Cave.";
     if(id>=75){
@@ -313,7 +324,7 @@ window.RescueStory=(()=>{
           // Both friends call out before the partner's final reply.
           const at=staged?farewell.findIndex(line=>line.index===25):25;
           farewell.splice(at,0,...replies);
-          return [...scene(s,key,staged),...farewell,s.partner+": Let’s leave through Lapis Cave."];
+          return [...scene(s,key,staged),...farewell,...scene(s,"lapisArrival",staged)];
         }
         return [...scene(s,key,staged),...(hints[key]?[hints[key]]:[])];
       }});
@@ -516,8 +527,6 @@ window.RescueStory=(()=>{
     1:"Head east from the square to the Post Office and take rescue jobs from the board outside.",
     2:"Visit Wigglytuff for Friend Areas.",
     7:"Whiscash has a legend to tell at the pond.",
-    8:"Beyond the cave lies Mt. Blaze. You can train on Rock Path first.",
-    9:"Snow Path loops back to the entrance of Frosty Forest.",
     11:"The truth awaits on Mt. Freeze.",
     13:"Rescue jobs are waiting at the Post Office.",
     42:"Mankey: No more work until we get two more Chestnuts! Look on B9F of Uproar Forest.",
@@ -533,7 +542,9 @@ window.RescueStory=(()=>{
         else loot.push("No room for "+RescueItems.label(item)+"!");
       }else loot.push("Received "+RescueItems.label(item)+(result==="storage"?" (sent to storage)":"")+"!");
     }
-    const lines=(first||id===47)&&id!==17?scene(s,id,staged):[];
+    const key=id===47&&fleeing(s)&&!done(s,8)?"rockLapis":
+      id===48?(done(s,11)?"snowFreeze":"snowForest"):id;
+    const lines=(first||id===47||id===48)&&id!==17?scene(s,key,staged):[];
     if(first&&guidance[id])lines.push(guidance[id]);
     if(id===23||id===26){
       const hint=id===26?wishHint(s):afterWestern(s);
@@ -546,7 +557,6 @@ window.RescueStory=(()=>{
       give(s,"Teleport Gem");
       lines.push(...scene(s,"homecoming",staged),...scene(s,"star",staged),...scene(s,"dream",staged),...scene(s,"gem",staged),"Take the Teleport Gem to Sky Tower!");
     }
-    if(id===48)lines.push(s.partner+": A dead end! Let's go back and try the other path.");
     if(id===7&&has(s,"Clear Wing")&&!has(s,"Red Hill")){
       give(s,"Red Hill");lines.push(...scene(s,"Red Hill",staged));
     }
@@ -565,5 +575,5 @@ window.RescueStory=(()=>{
     }
     return [...lines,...loot];
   }
-  return {teamName,teamNameLimit,advance,squareTalk,officeTalk,baseTalk,pondTalk,talkKind,nextDay,approach,encounter,escort,scene,load,has,give,at,site,fleeing,shop,events,jobs,credit,finishJob,objective,lock,relicItems,floorEvent,finish};
+  return {teamName,teamNameLimit,advance,squareTalk,officeTalk,baseTalk,pondTalk,talkKind,nextDay,approach,encounter,escort,scene,load,has,give,at,site,fleeing,campRoute,setback,shop,events,jobs,credit,finishJob,objective,lock,relicItems,floorEvent,finish};
 })();

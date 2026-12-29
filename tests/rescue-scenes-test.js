@@ -31,7 +31,24 @@ assert.deepEqual(S.approach(s,0),[]);
 assert.match(S.scene(s,"woodsDefeat").join(" "),/Butterfree:.*Caterpie/);
 assert.match(S.scene(s,"return2").join(" "),/Dugtrio:.*9F/);
 assert.deepEqual(S.scene(s,"entry4",true).find(line=>line.question).question[1],["playAlong","feelFine"]);
-assert.match(S.scene(s,8).at(-1),/gone/);
+assert.match(S.scene(s,8).join(" "),/through that cave.*gone.*mountain/);
+const fugitives=R.load({hero:"Pikachu",partner:"Squirtle",cleared:[0,1,2,3,4,5,7],story:["Whiscash","Fugitives"]});
+for(const [main,side,loop,retry] of [[8,47,"Lapis Cave","193/5"],[9,47,"Mt. Blaze","195/5"],
+    [11,48,"Frosty Forest","198/6"],[13,48,"Mt. Freeze","201/5"]]){
+  assert.equal(S.campRoute(fugitives),main);
+  assert.equal(S.lock(fugitives,side),"");
+  assert(S.finish(fugitives,side,false,{}).some(text=>text.includes(loop)));
+  assert.equal(S.setback(fugitives,side,true)[0].beat[0],retry);
+  assert.equal(S.setback(fugitives,main,true)[0].key,"failed"+main);
+  if(main!==8)assert.equal(S.setback(fugitives,main+1,true)[0].key,"failed"+(main+1));
+  if(main===11){
+    S.give(fugitives,"faced 12");
+    for(const id of [11,12])assert(S.setback(clone(fugitives),id).some(line=>line.includes("Articuno")));
+  }
+  fugitives.cleared.push(main);
+}
+assert.deepEqual(S.setback(fugitives,13),[]);
+assert.match(S.scene(s,13).join(" "),/finally.*crush you.*Cease this at once.*underground.*Groudon/i);
 assert.match(S.scene(s,9)[0],/^Moltres:/);
 assert(S.scene(s,9).some(line=>line.includes("sincerely")));
 for(const partner of ["Charmander","Squirtle","Chikorita"]){

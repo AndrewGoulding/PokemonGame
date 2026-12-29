@@ -103,6 +103,8 @@ The saves include the earlier story milestones. Sinister Woods and Mt. Thunder s
 
 For zones 7, 8, 9 and 11, run `rescue-fugitives.js` after the walkthrough with the same arguments. It reloads the resulting `finish.json` from the screenshot directory. After Great Canyon it walks to Whiscash Pond, hears the legend, returns to Pokémon Square for Gengar's accusation and follows the team to camp. Each continuation uses the north trail and checks the first floor and active party of the next dungeon. The full dungeon runs use independent entrance saves.
 
+At the north trail or under START → Dungeons, answer the partner’s readiness question, then choose the main route or the detour. “Not yet” returns to camp. Run `node tests/browser/rescue-camp.js` to decline, take Rock Path, give up, check the retry conversation and enter Lapis Cave.
+
 ### Uproar Forest and base construction
 
 Run `node tests/browser/rescue-uproar.js` after the Mt. Freeze walkthrough. An optional first argument supplies a different Mt. Freeze completion save. The test starts at the Post Office with two active Tiny Woods jobs and one new listing. It rescues all three clients, accepts Wynaut’s notice, clears the Mankey room and visits the builders. It checks refusal, both deliveries and the finished team room. Screenshots and checkpoints go to `/tmp/rescue-uproar`. For example, `node tests/browser/rescue-uproar.js checkpoint jobs` continues after the rescue jobs.

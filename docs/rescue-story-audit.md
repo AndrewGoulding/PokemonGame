@@ -19,11 +19,11 @@ The reference is the supplied US/Australia B24E image with SHA-256 `ad316814c77e
 
 ## Scene playback and clocks
 
-The B24E extractor binds 2,669 of 3,497 selected message entries across 132 ground scene setups. It reads the partner table at 0xB6994 and 290 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
+The B24E extractor binds 2,799 of 3,637 selected message entries across 156 ground scene setups. It reads the partner table at 0xB6994 and 349 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
 
 The six CLEAR_COUNT comparisons in the generator control the waits for Dugtrio (2), Team Meanies (3 after Wigglytuff), Caterpie (another 2), the Mankey job (3), the rescue party meeting (4) and the underground rescue (another 2). Excess requests cannot skip the next stage. The five next-day transitions for the pond and Gengar use the end of an expedition, including a return without a completed request. Existing Escort saves retain their progress.
 
-The stage map importer reads ground map and file tables at 0x11BAF4 and 0x1188F0, then decodes palettes, tiles, chunks and XOR-compressed map rows from the ground archive. It generates 39 map backgrounds, including six with animated tiles. Two more locations use the existing hero-specific base art. The director steps through supported actions at approximately 59.73 frames per second and pauses for player input.
+The stage map importer reads ground map and file tables at 0x11BAF4 and 0x1188F0, then decodes palettes, tiles, chunks and XOR-compressed map rows from the ground archive. It generates 45 map backgrounds, including six with animated tiles. Two more locations use the existing hero-specific base art. The director steps through supported actions at approximately 59.73 frames per second and pauses for player input.
 
 ### Early dungeon entrances
 
@@ -31,6 +31,21 @@ The stage map importer reads ground map and file tables at 0x11BAF4 and 0x1188F0
 - The first departures for Thunderwave Cave, Mt. Steel, Sinister Woods, Silent Chasm, Mt. Thunder and Great Canyon use ground groups 180/1, 182/1, 184/1, 186/1, 188/1 and 191/1. The first Magnemite rescue also uses group 181/1. Floor hints use the campaign floor counts. Some retry messages reuse earlier strings.
 - Starting a trip records its entrance independently of boss encounters. Returning before a clear uses group 2 where available. Silent Chasm skips its briefing on retries. Completed dungeons skip these scenes. An older save without an entrance flag may play the first briefing once on an uncleared dungeon.
 - Silent Chasm offers the two answers at 0x236214 and 0x236224. Both paths rejoin at label 16 and give the B9F hint. The browser test uses a pre-departure save to try both answers through the destination menu and enter B1F. The cliff uses a static approximation of the mist blend. Exact timing and actor visibility during transitions remain unverified.
+
+### Fugitive camps and retries
+
+The Lapis Cave arrival starts at operand 0x2431D8 after the departure cards. The chase through the cave exit uses map 194 before the team hides at Mt. Blaze. The Frosty Forest entrance follows the snow journey. The approach to Ninetales includes the confrontation on map 203 group 2 before group 3, followed by five return cards starting at 0x25949C.
+
+| Camp | Readiness operand | Main route | Side route | Failed main route groups | Side route return / failure |
+| --- | --- | --- | --- | --- | --- |
+| 193 | 0x2440E4 | Lapis Cave | Rock Path | 193/2 | 193/4, 193/5 |
+| 195 | 0x246C3C | Mt. Blaze | Rock Path | 195/3, 196/1 | 195/4, 195/5 |
+| 198 | 0x24C840 | Frosty Forest | Snow Path | 198/3–4, 199/1–2 | 198/5, 198/6 |
+| 201 | 0x25397C | Mt. Freeze | Snow Path | 201/3, 202/1 | 201/4, 201/5 |
+
+The camp uses the first uncleared main route. A detour can be repeated without advancing the route. The browser chooses the retry script using the last dungeon section and the existing Articuno encounter flag. It keeps its camp, loss summary and restart rules. The ROM dialogue and group assignments were checked directly. Exact checkpoint behavior, transitions and actor timing still need comparison.
+
+The checkpoint masks on maps 196, 199 and 202 use the corresponding section’s first-floor tileset (46, 36 and 47). The importer draws the eight-neighbour wall and floor variants from the extracted dungeon cells. Maps 197, 200 and 203 use the summit arenas (67, 68 and 69), cropped to the ground scene dimensions. Crop alignment and tile variation are browser approximations. Run `node tools/build-rescue-cells.js /path/to/B24E.gba` before rebuilding the stage maps if the extracted cells are missing.
 
 ### Additional B24E scene and branch checks
 
@@ -90,7 +105,7 @@ The objective suggests the Whiscash Pond route after recruitment. This guidance 
 
 ### Optional dialogue, return visits and actor timing
 
-The current selection contains 474 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
+The current selection contains 511 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
 
 - The Shiftry briefing at 0x1B3E6C has three opportunities to feign a stomachache. The next morning after Great Canyon uses the conversation at 0x1B7BEC, including the joke about flying into space, Pelipper's refusal and both opportunities to take back the answer.
 - Whiscash uses separate first and repeat prompts at 0x182AFC and 0x183DB0. Declining leaves the story gate closed. Retelling the legend skips the dream and awards nothing. Pond visitors use the closest available browser milestones for the earthquakes, rescue party, Magma Cavern, Sky Tower and evolution.
@@ -111,7 +126,7 @@ The current selection contains 474 event and branch keys. These are excerpts fro
 
 ### Camera tracks, effects and local dialogue
 
-The ground sector table stores effects at offsets 16 and 20. Kind 0 provides a camera with a position, an entry script and cue handlers. The generator reads 112 sets with camera tracks and 107 station transition sequences. It also extracts the shared turn, jump and reaction scripts from entries 33 through 49 in the function table at 0x12F1F8. The director distinguishes tracking an actor from holding the camera at a fixed point. It applies speed caps to each axis and uses 24.8 fixed-point increments for timed pans.
+The ground sector table stores effects at offsets 16 and 20. Kind 0 provides a camera with a position, an entry script and cue handlers. The generator reads 132 sets with camera tracks and 127 station transition sequences. It also extracts the shared turn, jump and reaction scripts from entries 33 through 49 in the function table at 0x12F1F8. The director distinguishes tracking an actor from holding the camera at a fixed point. It applies speed caps to each axis and uses 24.8 fixed-point increments for timed pans.
 
 The director plays black fades, RGB flashes and camera shake on the scene clock. The browser reduced-motion preference suppresses shaking, short flashes and animated background tiles. The map builder reads tile banks and their delay records, including the water and sky animations. Each frame occupies one full map height in the PNG. The ending uses the imported cloud tower, meteor, stars and end card. The browser test exercises the Post Office question, checks the tower view and renders the ending with accelerated animation frames.
 
@@ -151,6 +166,6 @@ Older saves keep their original dialogue until the player chooses **Name team** 
 
 The extractor selects message runs rather than executing every event script. Some speakers are inferred. Unverified cases include incidental conversations outside the selected Square, pond, base and Post Office groups, failed expeditions and scene triggers that depend on additional scenario variables. Where no separate rematch script has been identified, a returning guard uses its regular introduction. Some transitions still use narration.
 
-The director supports actor placement, a subset of movement, turn, camera, pose and cue commands, and frame waits. It uses four-direction follower sprites, approximates reaction animations and frames groups when no camera track is available. Actor scheduling, scene changes, text pacing, palette effects and camera paths can differ from the cartridge. Dungeon stages with floor masks use the project's terrain atlas for surrounding walls. The tests exercise the selected cues and dialogue graph and sample browser playback. They do not compare every frame against a cartridge recording.
+The director supports actor placement, a subset of movement, turn, camera, pose and cue commands, and frame waits. It uses four-direction follower sprites, approximates reaction animations and frames groups when no camera track is available. Actor scheduling, scene changes, text pacing, palette effects and camera paths can differ from the cartridge. Outside the fugitive route, dungeon stages with floor masks use the project's terrain atlas for surrounding walls. The tests exercise the selected cues and dialogue graph and sample browser playback. They do not compare every frame against a cartridge recording.
 
 Shared visitor positions, the quest flag for Dive, and generic clear pay remain. The full set of scenario flags, day transitions and dungeon prerequisites has not been independently verified. Passwords and multiplayer remain outside scope.
