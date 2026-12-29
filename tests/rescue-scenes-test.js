@@ -15,6 +15,22 @@ for(const key of Object.keys(RescueScenes)){
     assert(!/[@#$~]|undefined|(?:^| )-[:.,!?]/.test(line),key+" "+line);
   }
 }
+// Departure history is separate from boss retries and survives a save.
+for(const id of [1,2,3,4,5,7]){
+  const t=team(),first=S.approach(t,id,true);
+  assert.equal(first[0].key,"entry"+id);
+  assert(first.every(line=>line.beat||line.text.startsWith(t.partner+": ")));
+  if([1,2,4,7].includes(id))assert(first.some(line=>line.text.includes(R.floorCount(id)+"F")));
+  const retry=clone(t);
+  assert.deepEqual(S.approach(retry,id),id===4?[]:S.scene(t,"return"+id));
+  assert(!S.has(retry,"faced "+id));
+  retry.cleared.push(id);
+  assert.deepEqual(S.approach(retry,id),[]);
+}
+assert.deepEqual(S.approach(s,0),[]);
+assert.match(S.scene(s,"woodsDefeat").join(" "),/Butterfree:.*Caterpie/);
+assert.match(S.scene(s,"return2").join(" "),/Dugtrio:.*9F/);
+assert.deepEqual(S.scene(s,"entry4",true).find(line=>line.question).question[1],["playAlong","feelFine"]);
 assert.match(S.scene(s,8).at(-1),/gone/);
 assert.match(S.scene(s,9)[0],/^Moltres:/);
 assert(S.scene(s,9).some(line=>line.includes("sincerely")));

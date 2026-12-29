@@ -607,6 +607,7 @@ window.RescueScreen=(()=>{
       await say([reason||(r.escortFailed?"Your escort client fainted.":r.partnerFailed?s.partner+" fainted.":"You fainted."),
         "Lost "+loss.money+" Poké, "+loss.lost.length+" bag slots and "+loss.equipment.length+" held items.",
         ...(r.pending?.length?["Temporary recruits left the team."]:[])]);
+      if(r.zone===0&&!s.cleared.includes(0))await say(scene("woodsDefeat"));
     }
     const timeout=()=>failure("A powerful wind blows your team out of the dungeon!");
     async function nextFloor(destination){
@@ -650,6 +651,11 @@ window.RescueScreen=(()=>{
       if(zone===17&&!s.cleared.includes(17)&&!story.has(s,"towerView")){
         await say([...scene("towerView"),...scene("towerFarewell")]);
         story.give(s,"towerView");
+      }
+      const approach=story.approach(s,zone,staged);
+      if(approach.length){
+        if(staged)approach.push({silent:true,beat:RescueDirection.beats[approach[0].key].departure});
+        await say(approach);
       }
       const entry=Rescue.begin(s,zone);
       if(zone===0&&!s.cleared.includes(0)&&staged)
@@ -1856,7 +1862,7 @@ window.RescueScreen=(()=>{
         }
         if(r.zone===62&&r.depth===99){
           if(!story.has(s,"Celebi"))await inviteCelebi();
-        }else if(target&&target!=="Caterpie"&&!guards.length)await say("You found "+target+"!");
+        }else if(target&&target!=="Caterpie"&&!guards.length&&(r.revisit||![1,4,7].includes(r.zone)))await say("You found "+target+"!");
         if(r.job&&r.depth===2){
           const lines=story.finishJob(s,r.job);
           await warp(Rescue.home(s));

@@ -181,6 +181,16 @@ window.RescueStory=(()=>{
     }
   }
 
+  // A failed attempt changes the approach even if the team never met
+  // the boss. Silent Chasm only has the initial briefing.
+  function approach(s,zone,staged=false){
+    const key="entry"+zone;
+    if(done(s,zone)||!RescueScenes[key])return [];
+    if(has(s,key))return scene(s,"return"+zone,staged);
+    give(s,key);
+    return scene(s,key,staged);
+  }
+
   // Play at floor entry, before either a scripted fight or a map battle.
   // Loading an existing floor never calls this hook.
   function encounter(s,staged=false){
@@ -555,5 +565,5 @@ window.RescueStory=(()=>{
     }
     return [...lines,...loot];
   }
-  return {teamName,teamNameLimit,advance,squareTalk,officeTalk,baseTalk,pondTalk,talkKind,nextDay,encounter,escort,scene,load,has,give,at,site,fleeing,shop,events,jobs,credit,finishJob,objective,lock,relicItems,floorEvent,finish};
+  return {teamName,teamNameLimit,advance,squareTalk,officeTalk,baseTalk,pondTalk,talkKind,nextDay,approach,encounter,escort,scene,load,has,give,at,site,fleeing,shop,events,jobs,credit,finishJob,objective,lock,relicItems,floorEvent,finish};
 })();

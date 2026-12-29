@@ -347,6 +347,74 @@ add('refuse', 0x1a0628, '28 30 32', 'Caterpie')
 add(0, 0x1a0628, '34-35 42-43', 'Caterpie')
 add(0, 0x1a24b8, '10-17')
 add(0, 0x1a49a4, '1-8')
+# First visits and repeat attempts use separate ground groups. Some retry
+# operands point backwards to first-visit strings, so read each script in
+# order instead of scanning for new strings with messages().
+def entrance(key, first, last, names, floor=None):
+    actors = ['@hero','@partner',*names.split()]
+    lines = scenes.setdefault(key, [])
+    prev = None
+    for at in range(first-12,last,16):
+        op,_,slot,_,_ = command(at)
+        if op!=0x34 and not (op==0xd0 and slot==1):
+            continue
+        speaker = '@partner' if op==0xd0 else actors[2 if slot==-1 else slot]
+        stage(key,len(lines),at,prev,actors)
+        prev = at
+        choice = variants(at,actors)
+        if choice and choice[0]==at:
+            voices.setdefault(key,{})[len(lines)] = choice[1]
+        lines.append(speaker+': '+operand(at+12,actors))
+    if key.startswith(('entry','return')) and last!=0x2361f4:
+        # Keep moving after the final speech, including across partner
+        # variants of different lengths. The station owns the next map.
+        ident,owner,_ = beats[key][0]
+        _,_,players,_,links = sources[starts[bisect_right(starts,last)-1]]
+        # Partners walk in from outside the initial viewport alongside
+        # the hero. Their first cue assumes their entry offset was applied.
+        for j,actor in enumerate(players[1:],1):
+            sets[ident][j][5] = actor_actions(actor[4],links,True)
+        exit_steps = []
+        for i in range(last+4,last+640,16):
+            if rom[i]>=0xee:
+                break
+            if step:=movement(i,links):
+                exit_steps.append(step)
+        assert ['cue',3] in exit_steps
+        beats[key]['departure'] = [ident,owner,exit_steps]
+    if floor:
+        for group in [lines]+[row for variants_ in voices.get(key,{}).values() for row in variants_.values()]:
+            group[:] = [line.replace('$d0',str(floor)) for line in group]
+
+raw('woodsDefeat',0x22decc,'Butterfree')
+entrance('woodsDefeat',0x22e0dc,0x22e36c,'Butterfree Caterpie')
+entrance('entry1',0x230568,0x230588,'Magnemite',5)
+entrance('return1',0x230be0,0x230c30,'Magnemite')
+entrance('entry2',0x2322f4,0x2324e4,'Dugtrio Diglett',9)
+entrance('return2',0x232a84,0x232c74,'Dugtrio Diglett',9)
+# Dugtrio calls from offscreen before sector 1 activates at the peak hint.
+for key,at in [('entry2',0x232374),('return2',0x232b04)]:
+    assert command(at-12)[:3]==(0x0c,1,-1)
+    beats[key][3][2].insert(0,['enter',1])
+entrance('entry3',0x2344c4,0x2344e4,'Metapod Gengar')
+entrance('return3',0x2348bc,0x2348dc,'Gengar')
+entrance('entry4',0x235c34,0x2361f4,'Jumpluff')
+menu('entry4',0x236214,'feelFine','playAlong')
+entrance('playAlong',0x236304,0x2364f4,'Jumpluff')
+entrance('feelFine',0x236554,0x2367a4,'Jumpluff')
+entrance('entry4',0x236844,0x236a34,'Jumpluff',9)
+# At D05P01 the partner and Jumpluff have their own conditional
+# jumps. Skip the unused handlers, then rejoin at the common walk-in.
+assert command(0x237650)[0]==command(0x237a00)[0]==0xb4
+assert command(0x2378a0)[:3]==(0xf4,0,1)
+assert len(sets['186/1'][1][5][6])==19
+beats['feelFine'][0][2].insert(0,['resume',1,6,11])
+beats['entry4'][20][2][:0] = [['resume',1,6,16],['resume',2,7,4]]
+entrance('entry5',0x239398,0x2394d8,'Zapdos Alakazam Shiftry')
+entrance('return5',0x239afc,0x239b0c,'Shiftry')
+entrance('entry7',0x23d98c,0x23da3c,'Alakazam Xatu',12)
+entrance('return7',0x23de78,0x23de98,'Alakazam Xatu')
+add(1,0x231e20,'0','Magnemite')
 add(1, 0x2310fc, '0-4', 'Magnemite Magnemite Magnemite Magnemite')
 add(1, 0x20fec0, '0-6')
 add('Dugtrio', 0x21021c, '0-8')

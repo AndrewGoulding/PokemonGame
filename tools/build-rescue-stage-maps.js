@@ -17,7 +17,7 @@ for(let i=0x1890018;i<=0x1891538;i+=8)files.set(name(i),ptr(i+4));
 // Dungeon stages with a floor mask use the game terrain atlas for the
 // surrounding walls. Keep the cutscene's original grid and floor tiles.
 const terrain=readPng(dir+"/../terrain.png");
-const biomes={179:0,183:2,185:3,187:4,190:5,197:8,200:9,203:10,206:11,209:12,212:14,213:15,214:16};
+const biomes={179:0,181:1,183:2,185:3,187:4,190:5,197:8,200:9,203:10,206:11,209:12,212:14,213:15,214:16};
 function extract(id,frame){
   const entry=0x1188f0+28*u(0x11baf4+12*id+4);
   const [pal,c,m,...animations]=Array.from({length:7},(_,i)=>files.get(name(entry+i*4)));
@@ -55,7 +55,8 @@ function extract(id,frame){
     layers.push(grid);
   }
   const pixels=new Uint8Array(w*h*64*4);
-  for(const grid of layers.reverse())for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  layers.reverse();
+  for(const grid of layers)for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const chunk=grid[Math.floor(y/ch)][Math.floor(x/cw)];
     if(!chunk)continue;
     assert(chunk<u(c+14));
@@ -66,7 +67,14 @@ function extract(id,frame){
       const idx=(rom[tile+(k>>1)]>>(4*(k%2)))&15;
       if(!idx)continue;
       const rgb=pal+4*((code>>12)*15+idx),out=4*((y*8+j)*w*8+x*8+i);
-      pixels.set(rom.subarray(rgb,rgb+3),out);pixels[out+3]=255;
+      // D05P01's foreground is a mist layer with an opaque black
+      // backdrop. Approximate the hardware blend over the cliff.
+      if(id===186&&grid===layers[1]){
+        for(let channel=0;channel<3;channel++)
+          pixels[out+channel]=Math.min(255,pixels[out+channel]+(rom[rgb+channel]>>2));
+      }else{
+        pixels.set(rom.subarray(rgb,rgb+3),out);pixels[out+3]=255;
+      }
     }
   }
   if(id in biomes){

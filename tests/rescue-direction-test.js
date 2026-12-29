@@ -46,6 +46,28 @@ for(const [key,beats] of Object.entries(D.beats)){
   }
 }
 assert.equal(visited.size,Object.keys(D.sets).length);
+// Partner entry scripts set the starting offset before the first walk.
+for(const [zone,y] of [[1,156],[2,196],[7,132]]){
+  for(const key of ["entry"+zone,"return"+zone]){
+    const [set,index,steps]=D.beats[key][0],stage=R.setup(s,set);
+    for(const tick of R.perform(stage,stage.actors[index],steps)){}
+    assert.deepEqual(stage.actors.slice(0,2).map(a=>a.y),[y,y],key);
+  }
+}
+// Each answer takes a different number of cues before the same exit.
+for(const branch of ["playAlong","feelFine"]){
+  const stage=R.setup(s,"186/1");
+  function play([set,index,steps]){
+    assert.equal(set,stage.set);
+    for(const tick of R.perform(stage,stage.actors[index],steps)){}
+  }
+  for(const line of S.scene(s,"entry4",true)){
+    if(line.beat)play(line.beat);
+    if(line.question)for(const reply of S.scene(s,branch,true))if(reply.beat)play(reply.beat);
+  }
+  play(D.beats.entry4.departure);
+  assert.deepEqual(stage.actors.slice(0,2).map(a=>[a.x,a.y]),[[236,84],[224,76]],branch);
+}
 // B01P01A, group 68. The camera pans down before the light appears.
 // Both actors must finish their approach before the END card.
 {

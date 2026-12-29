@@ -131,6 +131,7 @@ window.RescueDirector=(()=>{
   }
   function* motion(stage,a,steps,signals){
     for(const [op,x,y,z,flag,limit] of steps){
+      if(op==="resume"){stage.actors[x].next[y]=z;continue;}
       if(op==="broadcast"){signals.broadcast(x);continue;}
       if(op==="light"){stage.light=x?{x:a.x,y:a.y,id:x,start:stage.frame}:null;continue;}
       if(op==="awaitLight"){
@@ -363,7 +364,7 @@ window.RescueDirector=(()=>{
           const [options,branches]=entry.question;
           // Place the choice below the builders, clear of the hero and dialogue.
           const top=key==="handover"?8:0;
-          const branch=branches[await choose(null,0,top,options,{ignoreB:true})];
+          const branch=branches[await choose(null,0,top,options,{ignoreB:true,fullHeight:key==="entry4"})];
           response=branch;
           if(branch)queue.unshift(...RescueStory.scene(s,branch,true));
         }
