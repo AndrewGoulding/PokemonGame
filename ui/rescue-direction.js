@@ -279,6 +279,8 @@ window.RescueDirector=(()=>{
   }
   async function transition(s,set){
     if(current?.set===set)return;
+    // Clear the last prompt before the next shot's opening animation.
+    if(set)window.Screen?.say?.("");
     const table=RescueDirection.transitions;
     const outgoing=table[current?.set];
     if(outgoing?.length>1){

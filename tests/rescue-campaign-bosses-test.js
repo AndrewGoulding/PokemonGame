@@ -104,8 +104,18 @@ async function teamMeanies(){
 async function mankeyGang(){
   const s=R.load({hero:"Charmander",partner:"Squirtle",levels:{Charmander:30,Squirtle:30},cleared:[0,1,2,3,4,5,7,8,9,11,13],story:["Punish bad Mankey"]});
   R.begin(s,42,1);
-  s.run.depth=10;
-  R.install(s.run,s);
+  s.run.depth=9;
+  const arrival={realms:{rescue:s},location:R.install(s.run,s)};
+  let spoke=false;
+  await RescueScreen.event(arrival,"goal",{
+    warp:async loc=>{arrival.location=loc;},
+    say:async lines=>{
+      assert(RescueScreen.showingGang);
+      assert(lines[0].startsWith("Mankey:"));
+      spoke=true;
+    }
+  });
+  assert(spoke&&!RescueScreen.showingGang);
   const f=R.floor;
   assert(f.teamBoss&&f.autoClear);
   assert.deepEqual(f.guardSpawns,[401,403,458]);

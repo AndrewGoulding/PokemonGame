@@ -28,6 +28,32 @@ for(const id of [1,2,3,4,5,7]){
   assert.deepEqual(S.approach(retry,id),[]);
 }
 assert.deepEqual(S.approach(s,0),[]);
+for(const partner of ["Squirtle","Charmander","Chikorita"]){
+  for(const id of [15,17]){
+    const state=R.load({hero:"Pikachu",partner});
+    const first=S.approach(state,id,true);
+    assert.deepEqual([...new Set(first.map(p=>p.key).filter(Boolean))],id===15?
+      ["magmaMorning","entry15"]:["towerFarewell","cloudArrival","towerView","entry17"]);
+    assert(first.at(-1).silent);
+    assert.match(first.map(p=>p.text).join(" "),id===15?/Gardevoir.*Groudon.*lava/i:/clouds.*Rayquaza/i);
+    for(const zone of [id,id+1]){
+      const t=clone(state);
+      assert.equal(S.setback(t,zone,true)[0].key,"failed"+zone);
+      assert.deepEqual(S.approach(clone(t),id),S.scene(t,"return"+id));
+      t.cleared.push(id);
+      assert.deepEqual(S.setback(t,zone),[]);
+      assert.deepEqual(S.approach(t,id),[]);
+    }
+  }
+}
+for(const [id,flag] of [[15,"cavernPit"],[17,"towerView"]]){
+  const t=team();S.give(t,flag);
+  assert.deepEqual(S.approach(t,id),S.scene(t,"return"+id));
+}
+assert.match(S.scene(s,"wynautVisit").join(" "),/Wynaut.*Wobbuffet.*Bulletin Board/);
+assert.match(S.scene(s,"Punish bad Mankey").at(-1),/Uproar Forest.*open/);
+assert.deepEqual(S.approach(s,42),[]);
+assert.deepEqual(S.setback(s,42),[]);
 assert.match(S.scene(s,"woodsDefeat").join(" "),/Butterfree:.*Caterpie/);
 assert.match(S.scene(s,"return2").join(" "),/Dugtrio:.*9F/);
 assert.deepEqual(S.scene(s,"entry4",true).find(line=>line.question).question[1],["playAlong","feelFine"]);

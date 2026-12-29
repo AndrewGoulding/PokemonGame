@@ -2197,7 +2197,8 @@
     }
     const camX = (m.fixedCamera ? (m.width * TILE - VIEW_W) / 2 : px - PLAYER_X) + panX;
     // Ease the camera toward the roof when approaching the team base or Conch Street.
-    const lookUp = me.map==="RescueBase" ? Math.max(0,Math.min(56,Math.round((352-py)/2))) :
+    const gang = me.map==="TinyWoods" && RescueScreen.showingGang;
+    const lookUp = gang ? 16 : me.map==="RescueBase" ? Math.max(0,Math.min(56,Math.round((352-py)/2))) :
       me.map==="BikiniBottom" ? Math.max(0,Math.min(32,Math.round((224-py)/3))) : 0;
     const camY = (m.fixedCamera ? (m.height * TILE - VIEW_H) / 2 : py - PLAYER_Y - lookUp) + panY;
 
@@ -2205,7 +2206,10 @@
     g.fillRect(0, 0, VIEW_W, VIEW_H);
     // A dungeon cell is 24 pixels across. Keep HUD and menus at native scale.
     if(me.map==="TinyWoods"){
-      g.save();g.translate(120,96);g.scale(1.5,1.5);g.translate(-120,-96);
+      g.save();
+      // The Mankey gang stands beyond the normal camera on B10F.
+      // Frame the whole group during dialogue, then restore combat scale.
+      if(!gang){g.translate(120,96);g.scale(1.5,1.5);g.translate(-120,-96);}
     }
     // The border pattern fills everything outside the maps.
     const weatherKind = weatherOf(me.map), weatherFilter = WX ? WX.filter(weatherKind) : "";

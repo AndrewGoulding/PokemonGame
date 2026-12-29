@@ -122,6 +122,13 @@ window.RescueStory=(()=>{
     return [8,9,11,13].find(id=>!done(s,id));
   }
   function setback(s,zone,staged=false){
+    if([15,16,17,18].includes(zone)){
+      const id=Rescue.entrance(zone);
+      if(done(s,id))return [];
+      // Also record an attempt when losing a run from an older save.
+      give(s,"entry"+id);
+      return scene(s,"failed"+zone,staged);
+    }
     if(!fleeing(s))return [];
     let key="failed"+zone;
     if(zone===47)key=done(s,8)?"failedRockBlaze":"failedRockLapis";
@@ -197,9 +204,22 @@ window.RescueStory=(()=>{
   function approach(s,zone,staged=false){
     const key="entry"+zone;
     if(done(s,zone)||!RescueScenes[key])return [];
-    if(has(s,key))return scene(s,"return"+zone,staged);
+    const retry=has(s,key)||(zone===17&&has(s,"towerView"))||
+      (zone===15&&(has(s,"cavernPit")||has(s,"faced 16")));
     give(s,key);
-    return scene(s,key,staged);
+    function walkIn(name){
+      const pages=scene(s,name,staged);
+      const beat=D.beats[name]?.departure;
+      if(staged&&beat)pages.push({silent:true,beat});
+      return pages;
+    }
+    if(retry)return walkIn("return"+zone);
+    if(zone===15)return [...scene(s,"magmaMorning",staged),...walkIn(key)];
+    if(zone===17){
+      give(s,"towerView");
+      return [...scene(s,"towerFarewell",staged),...walkIn("cloudArrival"),...scene(s,"towerView",staged),...walkIn(key)];
+    }
+    return walkIn(key);
   }
 
   // Play at floor entry, before either a scripted fight or a map battle.

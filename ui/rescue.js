@@ -33,7 +33,7 @@ window.RescueScreen=(()=>{
   }
   let portraitSheet;
   // Playback belongs to the current turn, never to saved dungeon state.
-  let strike,displayHP,bossScene,pitScene;
+  let strike,displayHP,bossScene,pitScene,gangScene;
   const tracks=new WeakMap();
   const direction=(dx,dy)=>RescueResidents.directions.findIndex(([x,y])=>x===Math.sign(dx)&&y===Math.sign(dy));
   async function animate(report,player,staged){
@@ -529,7 +529,7 @@ window.RescueScreen=(()=>{
   function hud(g,p){
     const s=p.realms.rescue,r=s.run,f=Rescue.floor;
     // The injured team stands directly behind the HP bar during Pit dialogue.
-    if(!r||!f||pitScene===f)return;
+    if(!r||!f||pitScene===f||gangScene===f)return;
     g.save();
     if(r.fx.blind){g.fillStyle="#000";g.fillRect(0,0,240,g.canvas.height);}
     RescueVisuals.line(g,s,displayHP??r.hp,Rescue.leaderStats(s)[0]);
@@ -601,10 +601,13 @@ window.RescueScreen=(()=>{
       await warp(Rescue.home(s));
     }
     async function failure(reason){
+      const id=Rescue.entrance(r.zone);
+      const fainted=!reason&&!r.escortFailed&&[42,15,17].includes(id)&&!s.cleared.includes(id);
+      if(fainted)await say(scene(r.partnerFailed?"faintedPartner":"faintedHero"));
       const loss=Rescue.fail(s);
       if(!loss)return;
       await warp(Rescue.home(s));
-      await say([reason||(r.escortFailed?"Your escort client fainted.":r.partnerFailed?s.partner+" fainted.":"You fainted."),
+      await say([...(fainted?[]:[reason||(r.escortFailed?"Your escort client fainted.":r.partnerFailed?s.partner+" fainted.":"You fainted.")]),
         "Lost "+loss.money+" Poké, "+loss.lost.length+" bag slots and "+loss.equipment.length+" held items.",
         ...(r.pending?.length?["Temporary recruits left the team."]:[])]);
       if(r.zone===0&&!s.cleared.includes(0))await say(scene("woodsDefeat"));
@@ -617,8 +620,9 @@ window.RescueScreen=(()=>{
       const lines=story.encounter(s,staged);
       if(!lines.length)return;
       if(Rescue.floor.rescuers&&["cavernPit","encounter16"].includes(lines[0].key))pitScene=Rescue.floor;
+      if(r.zone===42&&Rescue.floor.teamBoss)gangScene=Rescue.floor;
       try{await say(lines);}
-      finally{pitScene=undefined;}
+      finally{pitScene=gangScene=undefined;}
       if(r.zone===62&&r.depth===99)return event(p,"goal",actions);
       // The empty-room script ends the expedition after its message.
       if([23,26].includes(r.zone)&&r.depth===99&&r.revisit&&!Rescue.floor.guards.length)
@@ -650,15 +654,8 @@ window.RescueScreen=(()=>{
         if(warnings.length&&!await confirm(warnings.join(" ")+" Depart?"))return;
       }
       if(jobs.length)await say(jobs.map(j=>J.place(j)+" — "+J.task(j)));
-      if(zone===17&&!s.cleared.includes(17)&&!story.has(s,"towerView")){
-        await say([...scene("towerView"),...scene("towerFarewell")]);
-        story.give(s,"towerView");
-      }
       const approach=story.approach(s,zone,staged);
-      if(approach.length){
-        if(staged)approach.push({silent:true,beat:RescueDirection.beats[approach[0].key].departure});
-        await say(approach);
-      }
+      if(approach.length)await say(approach);
       const entry=Rescue.begin(s,zone);
       if(zone===0&&!s.cleared.includes(0)&&staged)
         feedback={run:s.run,until:performance.now()+7000,text:"Z Attack   C + direction Face   Start Moves"};
@@ -784,6 +781,11 @@ window.RescueScreen=(()=>{
       if(qty&&(deposit?B.store:B.withdraw)(s,id,qty))
         return say(I.label(id)+" • Bag "+B.amount(s,id)+" • Stored "+(s.storage[id]||0));
     }
+    async function wynautVisit(){
+      if(story.has(s,"wynautVisit")||!story.at(s,"bulletin").some(e=>e.key==="Punish bad Mankey"))return;
+      await say(scene("wynautVisit"));
+      story.give(s,"wynautVisit");
+    }
     async function rewards(lines){
       if(lines?.length)await say(lines);
       for(const [id,qty] of r.overflow||[]){
@@ -803,6 +805,7 @@ window.RescueScreen=(()=>{
         }
       }
       delete r.overflow;
+      if(!s.run)await wynautVisit();
     }
     async function manage(){
       const action=await pick("Manage bag",["Give","Take","Trash","Info","Sort"]);
@@ -1062,6 +1065,7 @@ window.RescueScreen=(()=>{
       }
     }
     async function read(entry){
+      if(entry.key==="Punish bad Mankey")await wynautVisit();
       if(entry.key==="Gardevoir"){
         const waiting=story.has(s,"Gardevoir waiting"),area=F.home("Gardevoir");
         if(!waiting)await say(scene("invitation"));
@@ -1713,7 +1717,7 @@ window.RescueScreen=(()=>{
       }
       case "floorEvent":{
         if(offset.message)await say(offset.message);
-        if(!r.hp)return event(p,"exhausted",{say,warp});
+        if(!r.hp)return failure();
         if(offset.pit){
           if(r.depth===Rescue.zones[r.zone].floors.length)return leave();
           return nextFloor(Rescue.advance(s));
@@ -1875,7 +1879,8 @@ window.RescueScreen=(()=>{
         if(r.job&&r.depth===2){
           const lines=story.finishJob(s,r.job);
           await warp(Rescue.home(s));
-          return say(lines);
+          await say(lines);
+          return wynautVisit();
         }
         const line=story.floorEvent(s,r);
         if(line)await say(line);
@@ -1933,5 +1938,5 @@ window.RescueScreen=(()=>{
       default:if(Rescue.stats[name])return fight(name,level,!!offset?.boss);
     }
   }
-  return {drawScene:g=>window.RescueDirector?.draw(g,actor),owns,track,draw,camera,drawArea,hero,quiz,hud,event,drawCave,get inCave(){return inCave;}};
+  return {get showingGang(){return !!gangScene;},drawScene:g=>window.RescueDirector?.draw(g,actor),owns,track,draw,camera,drawArea,hero,quiz,hud,event,drawCave,get inCave(){return inCave;}};
 })();

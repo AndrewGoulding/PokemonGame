@@ -19,7 +19,7 @@ The reference is the supplied US/Australia B24E image with SHA-256 `ad316814c77e
 
 ## Scene playback and clocks
 
-The B24E extractor binds 2,799 of 3,637 selected message entries across 156 ground scene setups. It reads the partner table at 0xB6994 and 349 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
+The B24E extractor binds 2,869 of 3,692 selected message entries across 167 ground scene setups. It reads the partner table at 0xB6994 and 369 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
 
 The six CLEAR_COUNT comparisons in the generator control the waits for Dugtrio (2), Team Meanies (3 after Wigglytuff), Caterpie (another 2), the Mankey job (3), the rescue party meeting (4) and the underground rescue (another 2). Excess requests cannot skip the next stage. The five next-day transitions for the pond and Gengar use the end of an expedition, including a return without a completed request. Existing Escort saves retain their progress.
 
@@ -46,6 +46,17 @@ The Lapis Cave arrival starts at operand 0x2431D8 after the departure cards. The
 The camp uses the first uncleared main route. A detour can be repeated without advancing the route. The browser chooses the retry script using the last dungeon section and the existing Articuno encounter flag. It keeps its camp, loss summary and restart rules. The ROM dialogue and group assignments were checked directly. Exact checkpoint behavior, transitions and actor timing still need comparison.
 
 The checkpoint masks on maps 196, 199 and 202 use the corresponding section’s first-floor tileset (46, 36 and 47). The importer draws the eight-neighbour wall and floor variants from the extracted dungeon cells. Maps 197, 200 and 203 use the summit arenas (67, 68 and 69), cropped to the ground scene dimensions. Crop alignment and tile variation are browser approximations. Run `node tools/build-rescue-cells.js /path/to/B24E.gba` before rebuilding the stage maps if the extracted cells are missing.
+
+### Uproar Forest, Magma Cavern and Sky Tower
+
+Wynaut and Wobbuffet visit the team at the base (101/74, first operand 0x1CA724) when the job becomes available. Saves already at the board can see the visit on acceptance. Group 4/3 ends with the two Uproar Forest opening messages at 0x18CF5C and 0x18CF8C. No separate forest entrance or failure conversation was identified. A defeat before B10F preserves the normal Mankey introduction. After meeting the gang, the next encounter uses the shorter script at 0x103DA4 with shared messages. The mandatory team members use the shared dungeon faint message at 0xF9CF4.
+
+| Trip | First departure | Defeat on main floors | Defeat in final section | Repeat departure |
+| --- | --- | --- | --- | --- |
+| Magma Cavern | 101/62 then 204/1 | 101/63 | 205/1 (Pit) | 204/2 |
+| Sky Tower | 171/4, 207/1, 172/1, 207/2 | 101/67 | 208/1 (Summit) | 207/3 |
+
+The tower panorama follows the landing and the partner's request to look up. A return skips the farewell and panorama. The saved departure flags are independent of reaching Groudon or Rayquaza. Clearing the dungeon suppresses the story entrances and setbacks. The browser retains its loss summary and restarts from the first floor. The Pit and Summit scenes use the checkpoint masks with tilesets 48 and 35. Tile variation and timing are approximations.
 
 ### Additional B24E scene and branch checks
 
@@ -105,7 +116,7 @@ The objective suggests the Whiscash Pond route after recruitment. This guidance 
 
 ### Optional dialogue, return visits and actor timing
 
-The current selection contains 511 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
+The current selection contains 524 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
 
 - The Shiftry briefing at 0x1B3E6C has three opportunities to feign a stomachache. The next morning after Great Canyon uses the conversation at 0x1B7BEC, including the joke about flying into space, Pelipper's refusal and both opportunities to take back the answer.
 - Whiscash uses separate first and repeat prompts at 0x182AFC and 0x183DB0. Declining leaves the story gate closed. Retelling the legend skips the dream and awards nothing. Pond visitors use the closest available browser milestones for the earthquakes, rescue party, Magma Cavern, Sky Tower and evolution.
@@ -147,6 +158,8 @@ node tests/rescue-story-test.js
 node tests/rescue-direction-test.js
 node tests/browser/rescue-direction.js
 node tests/browser/rescue-entrances.js
+node tests/browser/rescue-late-entrances.js
+node tests/browser/rescue-late-boss-retries.js
 node tests/browser/rescue-scenes.js
 node tests/browser/rescue-townsfolk.js
 node tests/browser/rescue-panorama.js

@@ -356,7 +356,7 @@ def entrance(key, first, last, names, floor=None):
     prev = None
     for at in range(first-12,last,16):
         op,_,slot,_,_ = command(at)
-        if op!=0x34 and not (op==0xd0 and slot==1):
+        if op not in (0x33,0x34) and not (op==0xd0 and slot==1):
             continue
         speaker = '@partner' if op==0xd0 else actors[2 if slot==-1 else slot]
         stage(key,len(lines),at,prev,actors)
@@ -365,7 +365,7 @@ def entrance(key, first, last, names, floor=None):
         if choice and choice[0]==at:
             voices.setdefault(key,{})[len(lines)] = choice[1]
         lines.append(speaker+': '+operand(at+12,actors))
-    if key.startswith(('entry','return')) and last!=0x2361f4:
+    if key.startswith(('entry','return','cloudArrival')) and last!=0x2361f4:
         # Keep moving after the final speech, including across partner
         # variants of different lengths. The station owns the next map.
         ident,owner,_ = beats[key][0]
@@ -373,7 +373,8 @@ def entrance(key, first, last, names, floor=None):
         # Partners walk in from outside the initial viewport alongside
         # the hero. Their first cue assumes their entry offset was applied.
         for j,actor in enumerate(players[1:],1):
-            sets[ident][j][5] = actor_actions(actor[4],links,True)
+            if actor[0]:
+                sets[ident][j][5] = actor_actions(actor[4],links,True)
         exit_steps = []
         for i in range(last+4,last+640,16):
             if rom[i]>=0xee:
@@ -593,7 +594,14 @@ narrate(13,0x25949c,5,('@hero','@partner','Ninetales','Groudon'))
 narrate(13, 0x14da68, 1)
 add(13, 0x14dca0, '31-32 38-41 44-53 58-60 70 74-82 84-92', 'Gengar Diglett Lombre Bellsprout Caterpie - - Pelipper')
 add(13, 0x21195c, '0-42', 'Gardevoir')
-add('Punish bad Mankey', 0x18c82c, '1-13', 'Wynaut Wobbuffet')
+# The Uproar Forest opening is a notice at the Post Office. The next
+# specific dialogue is the gang's B10F encounter (and its own retry).
+# Shared dungeon faint message for the two mandatory party members.
+assert ptr(0xf9cf0)==0xf9cf4
+for key,who in [('faintedHero','@hero'),('faintedPartner','@partner')]:
+    scenes[key] = [operand(0xf9cf0,['',who])]
+add('wynautVisit',0x1ca724,'0-14','Wynaut Wobbuffet','Wynaut')
+add('Punish bad Mankey', 0x18c82c, '1-15', 'Wynaut Wobbuffet')
 builders = 'Wynaut Wobbuffet Mankey - - Caterpie'
 add(42, 0x1cb9b0, '0-11 14 16-42', builders, 'Mankey')
 question(42, 0x1cc7e0, 'refuseDeal', '@partner')
@@ -630,6 +638,11 @@ add('refuseRescue', 0x15a85c, '40', rescuers)
 question('refuseRescue', 0x15b85c, 'refuseRescue', '@partner')
 add('Underground', 0x15a85c, '41-44 46-55 57-59 63-64 67-100', rescuers)
 add('beforeMagma', 0x2130e8, '0-31')
+entrance('magmaMorning',0x1c50fc,0x1c52dc,'Alakazam')
+entrance('entry15',0x25d2f4,0x25d3c4,'Groudon')
+entrance('return15',0x25d8b4,0x25d8b4,'Alakazam')
+entrance('failed15',0x1c5730,0x1c5790,'')
+entrance('failed16',0x25e3f0,0x25e430,'')
 add(15, 0x25ed34, '0-11', 'Groudon Alakazam Charizard Tyranitar')
 # Xatu speaks by telepathy. The following station reuses slot 7 for Rayquaza.
 add('homecoming', 0x164224, '0-16 19-30', 'Lombre Caterpie Shiftry Blastoise Octillery Golem Alakazam Xatu')
@@ -643,6 +656,11 @@ add('skyWait', 0x167e18, '1-2')
 add('skyGo', 0x167e18, '3-6')
 add('dream', 0x2145c8, '0-43', 'Gardevoir')
 add('gem', 0x22018c, '0-18', 'Alakazam Xatu')
+entrance('cloudArrival',0x2601f8,0x260368,'')
+entrance('entry17',0x2609b0,0x260a40,'Rayquaza')
+entrance('return17',0x260ea4,0x260f24,'')
+entrance('failed17',0x1c60c8,0x1c6108,'')
+entrance('failed18',0x261c40,0x261c80,'')
 raw('towerView',0x2299c8,'@partner')
 add('towerFarewell',0x221468,'0-3','Alakazam Xatu')
 raw('impact',0x263b08,'@partner')
@@ -1126,7 +1144,7 @@ assert ['call',40] in partner
 # also has an entry script before the first movement cue.
 for start,(m,g,players,index,links) in sources.items():
     ident = f'{m}/{g}'
-    if index==0 and 193<=m<=203 and ident in sets and players[1][0]==-2 and players[0][0]==-1:
+    if index==0 and (193<=m<=203 or m in (205,208)) and ident in sets and players[1][0]==-2 and players[0][0]==-1:
         sets[ident][1][5] = actor_actions(players[1][4],links,True)
 
 # The map station runs independently of each actor. AWAIT_CUE(3)
