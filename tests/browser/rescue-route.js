@@ -116,7 +116,19 @@ function controls(s,state,save,legends=false,wish){
           await s.shot("sendoff");
         }
         if(zone===17&&p.cleared.includes(17)&&!p.menu){
-          const text=await s.eval(()=>document.getElementById("textbox").textContent);
+          const {text,set}=await s.eval(()=>({text:document.getElementById("textbox").textContent,set:RescueDirector.set}));
+          if(set==="101/68"&&!captured.has("reunion")){
+            assert.equal(text,"","The last line before the credits must be cleared");
+            captured.add("reunion");
+            await s.page.waitForFunction(()=>RescueDirector.set==="101/68"&&RescueDirector.frame>=1570,null,{timeout:40000});
+            await s.shot("reunion");
+          }
+          if(set==="177/1"&&!captured.has("end-card")){
+            assert.equal(text,"");
+            assert(captured.has("reunion"));
+            captured.add("end-card");
+            await s.wait(900);await s.shot("end-card");
+          }
           for(const [key,part] of [["meteor","shooting star"],["farewell","I have to leave"],["epilogue","A new adventure"]]){
             if(!captured.has(key)&&text.includes(part)){
               await s.shot(key);
@@ -125,6 +137,7 @@ function controls(s,state,save,legends=false,wish){
           }
         }
         if(zone===17&&p.cleared.includes(17)&&p.menu==="yesno"){
+          assert(captured.has("end-card"),"Expected the reunion and END card before the save prompt");
           await s.shot("save-prompt");
         }
         if(zone===17&&p.cleared.includes(17)&&p.menu==="multichoice"){

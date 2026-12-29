@@ -63,6 +63,15 @@ window.RescueDirector=(()=>{
   }
   function* schedule(stage,owner,steps){
     const pending=[],signals=new Set();
+    // The reunion controller can release the next cue during a walk.
+    // Finish each actor's current action before starting its next one.
+    const queues=stage.set==="101/68"?new Map():null;
+    function* run(actor,actions){
+      const queue=actions.slice();
+      queues.set(actor,queue);
+      yield* motion(stage,actor,queue,signals);
+      queues.delete(actor);
+    }
     function launch(id,sector){
       for(const actor of [...stage.actors,...(stage.controllers||[])]){
         if(id!=="entry"&&!actor.active&&actor.sector)continue;
@@ -71,10 +80,15 @@ window.RescueDirector=(()=>{
         const i=actor.next[id]||0,actions=actor.cues[id][i];
         if(!actions)continue;
         actor.active=true;actor.next[id]=i+1;
-        const task=motion(stage,actor,actions,signals);
+        if(queues?.has(actor)){
+          queues.get(actor).push(...actions);
+          continue;
+        }
+        const task=queues?run(actor,actions):motion(stage,actor,actions,signals);
         if(!task.next().done)pending.push(task);
       }
     }
+    signals.broadcast=launch;
     function tick(){
       for(let i=pending.length-1;i>=0;i--)
         if(pending[i].next().done)pending.splice(i,1);
@@ -117,6 +131,13 @@ window.RescueDirector=(()=>{
   }
   function* motion(stage,a,steps,signals){
     for(const [op,x,y,z,flag,limit] of steps){
+      if(op==="broadcast"){signals.broadcast(x);continue;}
+      if(op==="light"){stage.light=x?{x:a.x,y:a.y,id:x,start:stage.frame}:null;continue;}
+      if(op==="awaitLight"){
+        const light=stage.light,duration=RescueDirection.reunionEffects[light.id][2];
+        while(stage.frame-light.start<duration)yield;
+        continue;
+      }
       if(op==="signal"){signals.add(x);continue;}
       if(op==="wait"){for(let t=0;t<x;t++)yield;continue;}
       if(op==="fade"){
@@ -267,6 +288,12 @@ window.RescueDirector=(()=>{
     // Start the station clock only once the new background is available.
     const [reactions]=await Promise.all([globalThis.RescueSprites?.reactions(),stage.image.decode?.(),stage.yard?.decode?.(),
       ...stage.actors.filter(a=>a.name).map(a=>globalThis.RescueSprites?.load(a.name)?.ready)]);
+    if(set==="101/68"&&globalThis.RescueSprites){
+      stage.lights={};
+      await Promise.all(Object.entries(RescueDirection.reunionEffects).map(async ([id,[file,index]])=>{
+        stage.lights[id]=await RescueSprites.object(file,index);
+      }));
+    }
     stage.reactions=reactions;
     stage.startedAt=performance.now();
     current=stage;
@@ -298,6 +325,7 @@ window.RescueDirector=(()=>{
           nameTeam=null;
         }
         const {text,beat,key,index}=entry;
+        if(entry.silent)window.Screen.say("");
         if(entry.panorama){
           await transition(s,entry.panorama);
           continue;
@@ -319,6 +347,7 @@ window.RescueDirector=(()=>{
           current.focus=a||current.actors.find(v=>v.active);
           await animate(perform(current,a,steps));
         }
+        if(entry.silent)continue;
         if(current){
           const speaker=current.actors.find(a=>a.name&&text.startsWith((a.leader&&s.playerName||a.name)+": "));
           // Offscreen calls can precede the actual entrance (e.g. Butterfree).
@@ -405,6 +434,11 @@ window.RescueDirector=(()=>{
       actor(g,a.name,left-8,feet-16,a.dir,walking,action,tick,loop,a.sleep&&!a.mark?{status:"Sleep"}:undefined);
       if(a.mark)RescueSprites.effect(g,a.mark,left-8,feet-16,current.frame-a.markStart);
     }
+    const light=current.light;
+    if(light){
+      const loop=RescueDirection.reunionEffects[light.id][3];
+      RescueSprites.effect(g,current.lights[light.id],light.x-x-8,light.y-y-16,current.frame-light.start,loop);
+    }
     const fade=current.fade;
     if(fade?.alpha&&!(reduce&&fade.frames<15)){
       g.globalAlpha=fade.alpha;
@@ -414,5 +448,5 @@ window.RescueDirector=(()=>{
     g.restore();
     return true;
   }
-  return {draw,play,setup,perform,get active(){return !!current;}};
+  return {draw,play,setup,perform,get set(){return current?.set;},get frame(){return current?.frame;},get active(){return !!current;}};
 })();

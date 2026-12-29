@@ -684,7 +684,6 @@ window.RescueScreen=(()=>{
       if(id!=null)await say(records.article(s,id));
     }
     async function ending(guests=[]){
-      const hero=RescueQuiz.hero(s),partner=s.partner;
       const play=id=>music?.("rescue_"+id);
       try{
         play(41);
@@ -699,8 +698,8 @@ window.RescueScreen=(()=>{
         play(44);
         await pages("Staff Credits",book.credits,true);
         play(45);
-        await say([...shot("177/1"),partner+": "+hero+"...?",partner+": You're back!","The two of you return to the rescue team base.",
-          ...scene("epilogue")]);
+        const reunion=staged?[{silent:true,beat:RescueDirection.beats.reunion[0]}]:[];
+        await say([...reunion,...shot("177/1"),...scene("epilogue")]);
       }finally{music?.(track(p));}
     }
     async function morning(){

@@ -123,7 +123,7 @@ Run `node tests/browser/rescue-sky.js` after the Magma Cavern walkthrough. The f
 
 The verified party left base with level 38 Charmander and Squirtle, level 30 Magnemite and 11 Reviver Seeds. After a loss, the team retried Summit 9F with Smokescreen and regular attacks. The ROM uses tileset 35 for the climb and the fixed b71emap0 map for Rayquaza’s arena.
 
-Screenshots and checkpoints go to `tests/browser/out/sky` or `SKY_OUT`. Use `node tests/browser/rescue-sky.js checkpoint floor25` to resume the climb. Use `checkpoint credits` to test the epilogue save, or `checkpoint ending` to start from the base after the morning conversation.
+Screenshots and checkpoints go to `tests/browser/out/sky` or `SKY_OUT`. Use `node tests/browser/rescue-sky.js checkpoint floor25` to resume the climb. With a Summit 9F save, `checkpoint floor34` runs the Rayquaza fight and checks that the reunion and END card appear in order before the save prompt. Use `checkpoint credits` to test the epilogue save, or `checkpoint ending` to start from the base after the morning conversation.
 
 ### Stormy Sea and the Buried Relic lead
 

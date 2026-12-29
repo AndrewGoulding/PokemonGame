@@ -940,6 +940,74 @@ options = []
 for i in (0x1a0b28, 0x1a0b38, 0x23f494, 0x23f4a4):
     assert rom[i-12]==0xd9
     options.append(rom[ptr(i):rom.index(0,ptr(i))].decode('latin1'))
+# B01P01A group 68: the silent reunion is driven by the hero, not a
+# dialogue operand. The station fades in, waits for cue 3, then fades out.
+station = 0x1c6444
+m,g,players,index,links = sources[station]
+assert (m,g,index,len(players)) == (101,68,-1,13)
+key = f'{m}/{g}'
+assert command(station+64)[:3] == (0xe3,0,3)
+assert command(0x1c67f0)[:3] == (0xe4,0,3)
+assert command(0x1c6474)[:3] == (0x27,1,13) and command(0x1c64a4)[:3] == (0x28,1,13)
+# E6 calls the local function which releases all ten crowd cues.
+crowd = [movement(i,links) for i in range(0x1c6820,0x1c68c0,16)]
+assert crowd == [['cue',n] for n in range(7,17)]
+wait_for_light = False
+steps = [['fade',command(0x1c6474)[3],True,0,1]]
+for i in range(players[0][4]+16,0x1c67f0,16):
+    if rom[i]==0xe6:
+        steps.extend(crowd)
+    elif (step:=movement(i,links)):
+        # Both the camera and actors also signal 5. Only the light
+        # controller completes the waits following cue 17.
+        if step in (['cue',4],['cue',17]):
+            wait_for_light = step[1]==17
+        if wait_for_light and step==['await',5]:
+            step = ['await','light']
+        steps.append(step)
+steps.extend([['fade',command(0x1c64a4)[3],False,0,1],movement(0x1c64b4,links)])
+beats['reunion'] = {0:[key,0,steps]}
+sets[key] = [[*a[:4],a[5],actor_actions(a[4],links,True) if j else {},a[6]]
+             for j,a in enumerate(players)]
+# The light controller releases the crowd, wakes the partner and signals
+# the hero twice during its second cue. Preserve those separate waits.
+header = ptr(0x11e258+m*4)
+row = ptr(ptr(header+4)+g*8+4)
+effects = {rom[a]:(point(a+4),ptr(a+8)) for a in
+           (ptr(row+20)+12*j for j in range(word(row+16)))}
+origin,light = effects[4]
+assert light==0x1c7cb0 and effects[5][1]==0x1c6a20
+handlers = []
+reunionEffects = {}
+for i in range(light+16,0x1c8030,16):
+    op,mode,arg,x,y = command(i)
+    if op==0xe3:
+        assert arg==17
+        handlers.append([])
+    elif op==0x56:
+        handlers[-1].append(['light',x])
+        if x:
+            effect = 0xb9cc4+36*x
+            assert word(effect)==3
+            file,track = word(effect+4),word(effect+12)
+            # Read the same nondirectional AX track as build-rescue-sprites.
+            main = ptr(ptr(0x174005c+file*8)+4)
+            q = ptr(ptr(ptr(main+4)+track*4))
+            duration = 0
+            while rom[q]:
+                duration += rom[q]
+                q += 12
+            assert duration
+            reunionEffects[x] = [file,track,duration,bool(word(effect+32)&256)]
+    elif op==0xe4:
+        handlers[-1].append(['signal','light'] if arg==5 else ['broadcast',arg])
+    elif op==0xdb:
+        handlers[-1].append(movement(i,links))
+    elif op==0xde:
+        handlers[-1].append(['awaitLight'])
+partner = sets[key][1][5][6][0]
+partner[partner.index(['signal',18])] = movement(effects[5][1]+32,links)
+assert ['call',40] in partner
 # The map station runs independently of each actor. AWAIT_CUE(3)
 # separates the opening from the exit. Preserve card boundaries so that
 # a narration interlude is not replayed as part of the next fade.
@@ -970,6 +1038,7 @@ for start,(m,g,players,index,links) in sources.items():
         transitions[key]=sections
 cameras = {key:[[x,y,sector,actor_actions(script,links,True)] for x,y,sector,script,links in rows]
            for key,rows in tracks.items() if key in sets or key in panoramas}
+cameras['101/68'].append([*origin,0,{17:handlers}])
 # Animated tile banks have a four-byte delay record per frame.
 def filename(i):
     return rom[ptr(i):ptr(i)+8].split(b'\0')[0]
@@ -986,7 +1055,7 @@ for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
             assert word(pos)&65535 == count and m not in cycles
             cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
             assert all(0 < delay < 256 for delay in cycles[m])
-data += 'window.RescueDirection=' + json.dumps(dict(cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:

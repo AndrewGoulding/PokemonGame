@@ -24,6 +24,11 @@ global.RescueSprites={register(id,rects,tracks,png){
 for(let i=1;i<=423;i++)require("../assets/world/rescue/actors/"+i);
 for(let i=0;i<139;i++)require("../assets/world/rescue/actors/fx"+i);
 assert.equal(sets.size,562);
+require("../data/rescue-scenes");
+for(const [file,index,duration] of Object.values(RescueDirection.reunionEffects)){
+  const [track]=sets.get("fx"+file)[index];
+  assert.equal(track.reduce((frames,value,i)=>frames+(i%5===0?value:0),0),duration);
+}
 assert.equal(RescuePoseMoves.length,RescueLearnsets.moves.length);
 for(const [base,overrides,...effects] of RescuePoseMoves){
   for(const action of [base,...Object.values(overrides)])assert(action<=12||action===98||action===99);

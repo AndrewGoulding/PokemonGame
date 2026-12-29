@@ -46,6 +46,31 @@ for(const [key,beats] of Object.entries(D.beats)){
   }
 }
 assert.equal(visited.size,Object.keys(D.sets).length);
+// B01P01A, group 68. The camera pans down before the light appears.
+// Both actors must finish their approach before the END card.
+{
+  const [set,index,steps]=D.beats.reunion[0];
+  const team=Rescue.load({hero:"Charmander",partner:"Squirtle",story:["base"]});
+  const stage=R.setup(team,set),[hero,partner]=stage.actors,lights=new Set();
+  assert.equal(stage.actors.length,13);
+  assert.equal(stage.image.src,"assets/world/rescue/base/finished-Charmander.png");
+  assert.equal(hero,stage.actors[index]);
+  let together=false;
+  for(const frame of R.perform(stage,hero,steps)){
+    if(stage.light){
+      assert(stage.camera.y>=340);
+      assert.equal(hero.y,412,"The hero walked before the return effect finished");
+      lights.add(stage.light.id);
+    }
+    if(hero.y===348&&partner.y===332&&!stage.fade.alpha)together=true;
+    if(!stage.fade.reveal)assert(together,"Fade started before reunion");
+  }
+  assert(together);
+  assert.deepEqual([...lights],[439,384,385,170,169,168,167]);
+  assert.deepEqual([hero.x,hero.y,hero.dir,partner.x,partner.y,partner.dir],[276,348,4,276,332,0]);
+  assert.equal(stage.fade.alpha,1);
+  assert(!stage.light);
+}
 const graph=D.trial,seen=new Set(),queue=[2];
 while(queue.length){
   const label=queue.pop();
