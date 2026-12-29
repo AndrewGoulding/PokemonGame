@@ -52,6 +52,38 @@ for(const [key,beats] of Object.entries(D.beats)){
   }
 }
 assert.equal(visited.size,Object.keys(D.sets).length);
+// Xatu's shopping detour and the partner's joke surround Blastoise's arrival.
+{
+  const key="Meteor report",stage=R.setup(s,"101/81");
+  const [hero,partner,xatu,blastoise]=stage.actors;
+  const reactions=stage.reactions=Array.from({length:7},()=>({length:60}));
+  const marks=[];
+  for(const [i,[,owner,steps]] of Object.entries(D.beats[key])){
+    for(const tick of R.perform(stage,stage.actors[owner],steps)){
+      if(partner.mark===reactions[5]||blastoise.mark===reactions[6])marks.push(+i);
+    }
+    if(+i===3||+i===16)assert.equal(xatu.pose,9);
+    if(+i===4||+i===17)assert.equal(xatu.pose,2);
+    if(+i===8)assert.equal(blastoise.x,420);
+    if(+i===9)assert.equal(blastoise.x,320);
+    if(+i===39)assert.equal(partner.dir,6);
+  }
+  assert.equal(hero.x,260);
+  assert.deepEqual([...new Set(marks)],[2,27,28]);
+  for(const [name,variant] of [["Squirtle","our adventures"],["Torchic","interested in our achievements"],["Pikachu","intrigued by our achievements"]]){
+    const pages=S.scene({...s,hero:"Charmander",partner:name},key);
+    assert.equal(pages.length,41);
+    assert(pages[2].includes(variant));
+    assert.match(pages[5],/Shopping in Pokémon Square/);
+    assert.match(pages[27],/cowardly/);
+    assert.equal(pages[28],"Blastoise: What's that?!");
+    assert.match(pages.at(-1),/gained access/);
+  }
+}
+assert.equal(RescueScenes.encounter21.length,7);
+assert.deepEqual(RescueScenes.encounter21.slice(0,2),["???: ............","???: Where... Where am I?"]);
+assert.match(RescueScenes.encounter21[4],/^Deoxys: I am Deoxys/);
+assert.equal(RescueScenes.empty21.length,2);
 // Partner entry scripts set the starting offset before the first walk.
 for(const [zone,y] of [[1,156],[2,196],[7,132]]){
   for(const key of ["entry"+zone,"return"+zone]){

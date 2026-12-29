@@ -386,3 +386,16 @@ S.give(ocean,"Kyogre");
 assert.deepEqual(arrive(ocean,19),S.scene(ocean,"empty19"));
 assert.equal(R.floor.guards.length,0);
 assert.match(S.scene(ocean,"Dive").at(-1),/Beware.*Dive/);
+
+// A clear alone leaves Deoxys available. Recruitment changes the chamber.
+{
+  const cave=R.load({hero:"Squirtle",partner:"Charmander",berries:0});
+  assert.deepEqual(arrive(cave,21),S.scene(cave,"encounter21"));
+  R.endRun(cave);
+  cave.cleared.push(21);
+  assert.deepEqual(arrive(cave,21),S.scene(cave,"encounter21"));
+  R.endRun(cave);
+  S.give(cave,"Deoxys");
+  assert.deepEqual(arrive(clone(cave),21),S.scene(cave,"empty21"));
+  assert.equal(R.floor.guards.length,0);
+}

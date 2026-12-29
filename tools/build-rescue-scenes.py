@@ -148,7 +148,7 @@ def movement(i, links):
         return ['call', arg]
     if op == 0xe3:
         return ['await', arg]
-    if op == 0xe4:
+    if op == 0xe4 or (op == 0xe5 and i in (0x1d89a8,0x1d8cf8)):
         return ['cue', arg]
 
 
@@ -734,7 +734,22 @@ add('rareFriends', 0x175894, '17-24', siblings)
 menu('rareFriends', 0x1761b4, 'reconsider')
 add(28, 0x175894, '25-31', siblings)
 add('Legendary Island', 0x20d658, '0-13', 'Articuno Zapdos')
-add('Meteor report', 0x1d8844, '10-28 31-42', 'Xatu Blastoise')
+# The two style-3 introductions are alternatives to the style-1 lines.
+# variants() supplies them and the default answers at playback.
+add('Meteor report', 0x1d8844, '0-1 3 5-42', 'Xatu Blastoise')
+# The partner listens for two of Xatu's broadcasts only while Blastoise
+# walks in and speaks. Ignore the other broadcasts during that interval.
+partnerCues=sets['101/81'][1][5]
+assert len(partnerCues[6])==9 and len(partnerCues[7])==2
+partnerCues[7][:0]=[[],[],[]]
+partnerCues[6][4:4]=[[],[]]
+# The unlock fanfare is followed by a pause before station cue 3.
+assert movement(0x1d9318,0)==['cue',3]
+exits['Meteor report']={40:[movement(0x1d9308,0)]}
+# Each cry releases Xatu's second pose handler before the team resumes.
+for at in (0x1d89a8,0x1d8cf8):
+    assert command(at)[0:3]==(0xe5,0,7)
+
 add('Red Hill', 0x23e3f8, '1-4 8-20', 'Xatu')
 add(34, 0x264b14, '2-14', 'Entei')
 add(37, 0x265930, '2-15', 'Raikou')
@@ -948,7 +963,7 @@ def encounter(zone, boss, first, last, slots=None, pointers=None):
     lines = scenes.setdefault(zone if isinstance(zone, str) and zone[0].isalpha() else 'encounter' + str(zone), [])
     # Preserve the cartridge page breaks for these postgame encounters.
     paged = zone in ('rematch6','rematch10','rematch12','empty6','empty10','empty12',
-                     20,'empty20',19, 'empty19', 29, 'retry29', 'empty29', 'musicBox') or str(zone).startswith(('27-', 'part'))
+                     20,'empty20',21,'empty21',19, 'empty19', 29, 'retry29', 'empty29', 'musicBox') or str(zone).startswith(('27-', 'part'))
     def clean_page(line):
         line = re.sub(r'~([0-9a-fA-F]{2})', lambda m: bytes.fromhex(m[1]).decode('cp1252'), line)
         line = line.replace('\x81\x60\x81\xf4', '♪')
@@ -978,7 +993,7 @@ def encounter(zone, boss, first, last, slots=None, pointers=None):
         actor = int.from_bytes(rom[i-4:i-2], 'little')
         speaker = {426:'@partner', 6:'Charizard', 273:'Tyranitar', 50:'Diglett', 23:'Ekans', 65:'Alakazam',
                    333:'Medicham'}.get(actor, boss)
-        if zone == 19 and actor == 427:
+        if zone in (19,21) and actor == 427:
             speaker = '???'
         if actor == 426:
             # Alternate records immediately precede their default in 12-byte
@@ -1066,6 +1081,15 @@ assert ptr(ptr(0x8c21c)+8) == 0x1043e8
 for at in (0x8c26c,0x8c276,0x8c280):
     assert word(at) == 0xf000 | ((0xf800 + (0x8c2d4-at-4)//2) << 16)
 encounter(19, 'Kyogre', 0x106080, 0x106288, ['Kyogre', 'Groudon'])
+# The first Deoxys record names species 427 (anonymous). The real
+# species, 414, speaks after the transition at 0x8C550.
+records=[ptr(i) for i in range(0x8c4b0,0x8c4c0,4)]
+assert [ptr(i+8) for i in records]==[0x1062c0,0x1062f4,0x106374,0x10639c]
+assert [word(i+4)&0xffff for i in records]==[427,414,414,414]
+assert ptr(ptr(0x8c460)+8)==0x103e40
+for at,target in [(0x8c472,0x8c550),(0x8c47c,0x8c4c4),(0x8c486,0x8c4c4),(0x8c57c,0x8c4c4)]:
+    delta=(target-at-4)//2
+    assert word(at)==(0xf000|((delta>>11)&0x7ff))|((0xf800|(delta&0x7ff))<<16)
 encounter(21, 'Deoxys', 0x1062c0, 0x10639c)
 encounter(62, 'Celebi', 0x1063dc, 0x106448)
 # B24E 0808C730 and 0808C828. Reconsider loops back to the first menu.

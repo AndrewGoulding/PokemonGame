@@ -50,7 +50,7 @@ function controls(s,state,save,legends=false,wish){
     const total=await s.eval(id=>Rescue.floorCount(id),zone);
     const rescue=zone===26&&!(await state()).story.includes("Wish Stone");
     // An unoccupied summit or final chamber returns directly to base.
-    const resident={5:"Zapdos",9:"Moltres",11:"Articuno",20:"Lugia",23:"Mewtwo",26:"Jirachi"}[zone];
+    const resident={5:"Zapdos",9:"Moltres",11:"Articuno",20:"Lugia",21:"Deoxys",23:"Mewtwo",26:"Jirachi"}[zone];
     const emptyCave=resident&&(await state()).story.includes(resident);
     const reserve=[15,17,19].includes(zone)?0:4;
     // Allow for the Sky Tower ending and the longer Stormy Sea descent.

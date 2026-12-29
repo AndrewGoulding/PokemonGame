@@ -90,6 +90,10 @@ window.RescueScreen=(()=>{
     if((tableau?.key.startsWith("encounter")||tableau?.key==="retry29")&&(leader||!Rescue.floor.guardSpawns?.includes(state?.k)))dir=4;
     const asleep=C.afflicted(fx,"Sleep");
     let action=asleep?5:moving?0:7,tick=performance.now()*.06,loop=true;
+    if(tableau?.key==="encounter21"&&!leader&&name==="Deoxys"){
+      if(tableau.index<2)return;
+      dir=0;
+    }
     if(tableau?.key==="encounter20"&&!leader&&name==="Lugia"){
       dir=0;
       if(tableau.index===5&&tableau.tick!=null){
@@ -535,7 +539,7 @@ window.RescueScreen=(()=>{
       if(t.hp)fighter(g,t.fx.form||t.name,x+t.x*16,y+t.y*16,
         {k:t.y*56+t.x,facing:direction(h.x-t.x,h.y-t.y),fx:t.fx});
     }else if(f.target&&!f.guardSpawns&&run.wish==null)actor(g,f.target,a,b);
-    else if(!f.autoClear&&!Rescue.mirageActive(run,f)){
+    else if(!f.autoClear&&tableau?.key!=="empty21"&&!Rescue.mirageActive(run,f)){
       g.fillStyle="#362941";g.fillRect(a,b,16,16);
       g.fillStyle="#fff2c2";
       for(let i=0;i<4;i++)g.fillRect(a+2,b+2+i*3,12-i*2,2);
@@ -555,7 +559,7 @@ window.RescueScreen=(()=>{
   };
   const pauses={
     rematch6:{4:10},rematch10:{6:10},rematch12:{0:10,5:40},encounter20:{3:10},
-    empty6:{1:10},empty10:{1:10},empty12:{1:10},empty20:{1:10},
+    empty6:{1:10},empty10:{1:10},empty12:{1:10},empty20:{1:10},empty21:{1:10},encounter21:{6:10},
     encounter29:{6:10},retry29:{4:10},empty29:{1:10},encounter19:{0:10,2:10,3:10,9:10},empty19:{1:10},musicBox:{2:60,5:10,7:10}};
   function drawTableau(g,{key,index,tick}){
     if(key==="solar"){
@@ -582,12 +586,14 @@ window.RescueScreen=(()=>{
         g.fillStyle="rgba(255,255,255,"+(t<5&&tick<14?(2-Math.abs(t-2))*0.18:0)+")";
         g.fillRect(0,0,240,192);
       }
-    }else if(key==="encounter19"||key==="encounter20"&&index!==5){
-      // 0x8C2D4 alternates blue and cyan washes between Kyogre's challenges.
+    }else if(key==="encounter21"||key==="encounter19"||key==="encounter20"&&index!==5){
+      // Deoxys (0x8C4C4) uses the same timing as Kyogre with red and yellow.
       if(tick!=null){
-        const blue=tick<11?250-tick*10:tick<21?150:tick<27?250-(tick-21)*10:
+        const intensity=tick<11?250-tick*10:tick<21?150:tick<27?250-(tick-21)*10:
           tick<37?200:Math.max(0,250-(tick-37)*10);
-        g.fillStyle="rgba(0,"+(tick>=21&&tick<37?blue:0)+",255,"+blue/460+")";
+        const green=tick>=21&&tick<37?intensity:0;
+        const rgb=key==="encounter21"?[255,green,0]:[0,green,255];
+        g.fillStyle="rgba("+rgb.join(",")+","+intensity/460+")";
         g.fillRect(0,0,240,192);
       }
     }else if(key.startsWith("part")||key==="musicBox"){
@@ -626,7 +632,8 @@ window.RescueScreen=(()=>{
       for(const page of pages){
         const {key,index}=page;
         tableau={key,index};
-        const wave=key==="encounter19"&&index>=7||key==="encounter20"&&[2,3].includes(index);
+        const wave=key==="encounter19"&&index>=7||key==="encounter20"&&[2,3].includes(index)||
+          key==="encounter21"&&[2,5,6].includes(index);
         const bird=birdArrivals[key];
         const descent=bird?.page===index?bird.height/5+1:0;
         const pulse=bird?.flashes.includes(index)?40:0;
@@ -748,7 +755,7 @@ window.RescueScreen=(()=>{
       finally{pitScene=gangScene=undefined;}
       if(r.zone===62&&r.depth===99)return event(p,"goal",actions);
       // The empty-room script ends the expedition after its message.
-      if([6,10,12,19,20,23,26,29].includes(r.zone)&&r.depth===Rescue.floorCount(r.zone)&&r.revisit&&!Rescue.floor.guards.length)
+      if([6,10,12,19,20,21,23,26,29].includes(r.zone)&&r.depth===Rescue.floorCount(r.zone)&&r.revisit&&!Rescue.floor.guards.length)
         return event(p,"goal",actions);
     }
     async function depart(zone){

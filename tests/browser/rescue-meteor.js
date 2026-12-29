@@ -32,7 +32,21 @@ async function main(){
   }
   const {dungeon,enter,walk,advance,idle}=controls(s,state,save,true);
   try{
-    await s.page.emulateMedia({reducedMotion:"reduce"});
+    const stop=process.env.METEOR_STOP,seen=new Set(),press=s.press;
+    if(stop){
+      s.press=async(...args)=>{
+        const text=await s.eval(()=>document.getElementById("textbox").textContent);
+        const cues={greeting:"Hi, Xatu",shopping:"Shopping in",teasing:"cowardly",reply:"What's that?!",
+          mirage:"was a mirage",unknown:"Where am I?",arrival:"sudden explosion",identity:"I am Deoxys",
+          challenge:"I must know",empty:"no one here",returning:"time to go back"};
+        for(const [key,line] of Object.entries(cues)){
+          if(!seen.has(key)&&text.replace(/\s+/g," ").includes(line)){
+            seen.add(key);console.log(key,text);await s.shot(key);
+          }
+        }
+        return press(...args);
+      };
+    }else await s.page.emulateMedia({reducedMotion:"reduce"});
     await s.boot();await s.wait(1200);
     if(!resume)await save("ready");
     if(!(await state()).story.includes("Meteor report")){
@@ -55,6 +69,11 @@ async function main(){
       await save("briefing");
     }
     assert.equal((await state()).lock,"");
+    if(stop==="report"){
+      for(const key of ["greeting","shopping","teasing","reply"])assert(seen.has(key),key);
+      assert.deepEqual(missing,[]);assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
+      return;
+    }
     if((await state()).map==="RescueBase"&&(await state()).x>17)await walk("Left","x",17);
     if(resume?.startsWith("Deoxys")&&resume!=="Deoxys"){
       if(process.env.METEOR_WAIT)await s.presses(".",Number(process.env.METEOR_WAIT));
@@ -62,13 +81,19 @@ async function main(){
       await dungeon(21,"Deoxys",Number(resume.slice(6))-1);
     }else if(!(await state()).story.includes("Deoxys"))await enter(21,"Deoxys");
     assert((await state()).cleared.includes(21));
+    if(stop==="battle"||stop==="empty"){
+      for(const key of stop==="empty"?["empty","returning"]:["unknown","arrival","identity","challenge"])
+        assert(seen.has(key),key);
+      assert.deepEqual(missing,[]);assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
+      return;
+    }
     if(!(await state()).story.includes("Deoxys"))throw Error("No recruitment offer");
     assert.deepEqual(await s.eval(()=>{
       const t=Player.load(JSON.parse(Player.serialize(Game.player))).player.realms.rescue;
       return [RescueFriends.members(t).includes("Deoxys"),RescueFriends.level(t,"Deoxys"),RescueFriends.owned(t,RescueFriends.home("Deoxys"))];
     }),[true,35,true]);
     // The Clear Wing quest is independent of Deoxys. Continue it from this save.
-    if((await state()).story.includes("Clear Wing")&&!(await state()).story.includes("Red Hill")){
+    if(!stop&&(await state()).story.includes("Clear Wing")&&!(await state()).story.includes("Red Hill")){
       await enter(7,"Xatu");
       assert((await state()).story.includes("Red Hill"));
       assert.equal(await s.eval(()=>RescueStory.lock(Game.player.realms.rescue,34)),"");

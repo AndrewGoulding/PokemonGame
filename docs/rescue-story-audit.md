@@ -110,9 +110,13 @@ Once each guardian has joined, visiting its empty room plays two pages and retur
 
 ### Meteor Cave
 
-Blastoise's report at 0x1D8844 follows Lugia recruitment. The restriction row at 0x109E80 permits a solo leader and three bag slots. All 20 floors use tileset 28. The defeat handler at 0x6938A checks species 417 through 419 and sets the flag at dungeon offset 0x37FE. The stairs action at 0x73046 checks that flag. The browser derives the same gate from the surviving mirage on the saved board.
+After recruiting Lugia, speak to Blastoise beside Butterfree in the Square. The browser uses this visitor to trigger the base scene (101/81). The partner greets Xatu at 0x1D8844 and reacts to his shopping plans before Blastoise walks in. Partner dialogue follows the three speech styles, including the joke at 0x1D8F78. The two cries release Xatu’s pose changes at 0x1D89A8 and 0x1D8CF8.
 
-B20F uses fixed room 23 and the real Deoxys (414). The HP setup at 0x8C5AE supplies 950 HP. Its base recruitment rate is −100 per thousand. Recruitment grants Enclosed Island. A clear without recruitment allows a rematch. The Clear Wing and Great Canyon lead to Fiery Field independently of Meteor Cave. Great Canyon uses tileset 44 throughout the 12 floors.
+The restriction row at 0x109E80 permits a solo leader and three bag slots. All 20 floors use tileset 28. The defeat handler at 0x6938A checks species 417 through 419 and sets the flag at dungeon offset 0x37FE. The stairs action at 0x73046 checks that flag. The browser derives the same gate from the surviving mirage on the saved board.
+
+B20F uses fixed room 23 and the real Deoxys (414). The HP setup at 0x8C5AE supplies 950 HP. Its base recruitment rate is −100 per thousand. Recruitment grants Enclosed Island. A clear without recruitment allows a rematch. The script at 0x8C43C displays two anonymous pages, then reveals Deoxys and uses five named pages. The three red and yellow pulses follow the frame counts in 0x8C4C4. Browser transparency approximates the palette changes. Revisits after recruitment use the two pages at 0x103E40 and return directly to base.
+
+The Clear Wing and Great Canyon lead to Fiery Field independently of Meteor Cave. Great Canyon uses tileset 44 throughout the 12 floors.
 
 ### The Rainbow Wing
 
