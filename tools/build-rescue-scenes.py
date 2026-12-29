@@ -52,7 +52,7 @@ for map_id in range(229):
                 species = word(0x11e63c+12*kind) >> 16
                 if kind in (0, 1, 3, 6, 8, 33, 35):
                     species = -1
-                elif kind in (2, 7, 34) or (kind==4 and map_id in (196,199,202)):
+                elif kind in (2, 7, 34) or (kind==4 and (map_id in (196,199,202) or (map_id,group)==(1,43))):
                     species = -2
                 players.append([species, rom[a+1], *point(a+4), ptr(a+8), sector, kind])
                 for slot in range(4):
@@ -702,6 +702,8 @@ add('seaStory',0x16bcb0,'3-14')
 assert command(0x17ea24)[:4] == (0x3c,0x2c,0,231)
 add('Dive', 0x17e8c0, '0-17')
 add('Kecleon robbery', 0x1da478, '0-6')
+add('spindaArrival',0x16cfc8,'0-5','Makuhita Bellsprout Spinda','Spinda')
+exits['spindaArrival']={5:[movement(i,0) for i in range(0x16d1bc,0x16d1fc,16)]}
 add('Clear Wing', 0x1e2f3c, '0-2 5-41', 'Spinda', 'Spinda')
 add('Relic mail', 0x19c434, '2-9')
 add('Relic rumor', 0x177b88, '0-5')
@@ -750,13 +752,35 @@ exits['Meteor report']={40:[movement(0x1d9308,0)]}
 for at in (0x1d89a8,0x1d8cf8):
     assert command(at)[0:3]==(0xe5,0,7)
 
-add('Red Hill', 0x23e3f8, '1-4 8-20', 'Xatu')
-add(34, 0x264b14, '2-14', 'Entei')
-add(37, 0x265930, '2-15', 'Raikou')
-add(35, 0x2667b0, '2-18', 'Suicune')
+add('Red Hill', 0x23e3f8, '0-20', 'Xatu')
+add(34, 0x264b14, '0-14', 'Entei')
+add(37, 0x265930, '0-15', 'Raikou')
+add(35, 0x2667b0, '0-18', 'Suicune')
 add('Farewell', 0x16d9ac, '0-6 9-14', 'Spinda')
 # Ground switch 0x23 returns 2 for a Ho-Oh leader (080A1B36).
 add('FarewellHoOh', 0x16d9ac, '0-8 15-26', 'Spinda')
+# Opcode 2D binds the actors to the live conversation in the square.
+# Use the visitor's station and put the leader one step below it.
+visitor,leader,guest=sets['1/45']
+assert command(0x16d960)[0]==command(0x16e34c)[0]==0x2d
+leader[1:5]=[4,visitor[2],visitor[3]+24,0]
+leader[5]={}
+visitor[5]=guest[5]
+sets['1/45']=[visitor,leader]
+# Switch 0x23 skips recognition and the faint/recovery handlers for a
+# regular leader. Give this shorter sequence its own release number.
+handlers=visitor[5][7]
+visitor[5][8]=[handlers[i] for i in (0,1,3,4,8)]
+for key,release in [('Farewell',8),('FarewellHoOh',7)]:
+    if release==8:
+        for _,_,steps in beats[key].values():
+            for step in steps:
+                if step==['cue',7]:
+                    step[1]=release
+        # The jump past the recognition line retains both following releases.
+        beats[key][7][2]=[['cue',8],['await',5]]
+    exits[key]={len(beats[key])-1:[['cue',release]]+
+        [movement(i,0) for i in range(0x16ddd0,0x16de50,16)]}
 add('Western expedition', 0x16eab4, '28-39 42-50 59-60', 'Lombre Bellsprout Wynaut Wobbuffet Charizard Blastoise')
 add('Pond', 0x17f9ac, '2-13', 'Medicham Ekans')
 add('Pond plan', 0x180710, '0-8', 'Medicham Ekans')
@@ -962,7 +986,8 @@ def encounter(zone, boss, first, last, slots=None, pointers=None):
     names = ['@hero', '@partner', *(slots or [boss])]
     lines = scenes.setdefault(zone if isinstance(zone, str) and zone[0].isalpha() else 'encounter' + str(zone), [])
     # Preserve the cartridge page breaks for these postgame encounters.
-    paged = zone in ('rematch6','rematch10','rematch12','empty6','empty10','empty12',
+    wing_boss = str(zone).removeprefix('retry').removeprefix('rematch').removeprefix('empty') in ('34','37','35','60')
+    paged = wing_boss or zone in ('rematch6','rematch10','rematch12','empty6','empty10','empty12',
                      20,'empty20',21,'empty21',19, 'empty19', 29, 'retry29', 'empty29', 'musicBox') or str(zone).startswith(('27-', 'part'))
     def clean_page(line):
         line = re.sub(r'~([0-9a-fA-F]{2})', lambda m: bytes.fromhex(m[1]).decode('cp1252'), line)
@@ -993,7 +1018,7 @@ def encounter(zone, boss, first, last, slots=None, pointers=None):
         actor = int.from_bytes(rom[i-4:i-2], 'little')
         speaker = {426:'@partner', 6:'Charizard', 273:'Tyranitar', 50:'Diglett', 23:'Ekans', 65:'Alakazam',
                    333:'Medicham'}.get(actor, boss)
-        if zone in (19,21) and actor == 427:
+        if (wing_boss or zone in (19,21)) and actor == 427:
             speaker = '???'
         if actor == 426:
             # Alternate records immediately precede their default in 12-byte
@@ -1202,7 +1227,7 @@ handlers = []
 reunionEffects = {}
 def effect_track(x):
     effect = 0xb9cc4+36*x
-    assert word(effect)==3
+    assert word(effect)==(2 if 171<=x<=174 else 3)
     file,track = word(effect+4),word(effect+12)
     main = ptr(ptr(0x174005c+file*8)+4)
     q = ptr(ptr(ptr(main+4)+track*4))
@@ -1278,7 +1303,7 @@ visitor[1][0][1]=npc[6]  # local subject 0 is the speaker
 sets['1/41'].append([-1,4,npc[2],npc[3]+22,0,{6:visitor},0])
 # The bystanders' initial poses and walks precede their first cue.
 for start,(m,g,players,index,links) in sources.items():
-    if index>0 and (m==1 and g in (47,48,49) or m in (217,218)):
+    if index>0 and (m==1 and g in (43,47,48,49) or m in (217,218)):
         sets[f'{m}/{g}'][index][5]=actor_actions(start,links,True)
 # The partner and leader approach the shop together, after the fade.
 sets['1/47'][1][4]=1
@@ -1304,7 +1329,7 @@ cameras['101/83'].append([*point(obj+4),0,{8:[[['effect',99]]+[trail]*count+[['e
 # Each controller owns its own sprite and completion signal.
 def effect_controller(obj,ident,effects):
     # Actor cues start each phase independently of the camera.
-    assert rom[obj] in (4,5)
+    assert rom[obj] in (4,5,67)
     script=ptr(obj+8)
     cues={}
     steps=[]
@@ -1342,6 +1367,44 @@ for start,(m,g,players,index,links) in sources.items():
         sets['158/2'][index][5]=actor_actions(start,links,True)
 
 groundEffects={'158/2':islandEffects,'218/1':gemEffects,'101/83':{99:effect_track(99)}}
+# A field has two object sectors. The leader places the original wing
+# on cue 6. Sector 1 takes its place under the white flash, then clears
+# when the leader steps forward. Sector 1 also owns the elemental burst.
+for zone,m,wing,charge,burst,transform,take in [
+    (34,212,171,78,76,6,12),(37,213,172,98,177,5,13),(35,214,173,83,368,7,16)
+]:
+    key=f'{m}/1'
+    row=ptr(ptr(ptr(0x11e258+m*4)+4)+12)
+    old=scene_objects(m,1)[-1]
+    new=ptr(row+40+20)
+    assert command(ptr(old+8)+32)[3]==wing and command(ptr(new+8)+16)[3]==wing+1
+    flash=ptr(row+40+12)
+    effects=groundEffects[key]={}
+    def register(track):
+        effects[track]=effect_track(track)
+        return ['effect',track]
+    # The beast's charge precedes the burst at the wing's position.
+    beast=sets[key][1]
+    attack=beast[5][7][-1]
+    end=attack.index(['endReaction'])
+    attack[end:end+1]=[register(charge),['awaitEffect']]
+    before=len(cameras.setdefault(key,[]))
+    effect_controller(flash,key,effects)
+    controller=cameras[key][before]
+    assert controller[3]['entry'][0][0]==['effect',burst]
+    controller[2]=1
+    controller[3][9]=[[['effect',0]]]
+    cameras[key].append([*point(old+4),0,{6:[[register(wing)]],9:[[register(wing+1)]],10:[[['effect',0]]]}])
+    actions=beats[str(zone)]
+    steps=actions[transform][2]
+    at=steps.index(['await',5])
+    steps.insert(at+1,['enter',1])
+    steps=actions[transform+2][2]
+    at=next(i for i,step in enumerate(steps) if step[:3]==['fade',60,True])
+    steps.insert(at,['cue',9])
+    steps=actions[take][2]
+    steps.insert(steps.index(['wait',20])+1,['cue',10])
+
 # Dungeon pickup and corridor messages used in Solar Cave.
 def dungeon_text(at):
     return ' '.join(rom[at:rom.index(0,at)].decode('latin1').split())

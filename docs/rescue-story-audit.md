@@ -120,11 +120,15 @@ The Clear Wing and Great Canyon lead to Fiery Field independently of Meteor Cave
 
 ### The Rainbow Wing
 
+Spinda’s visit starts with six pages in Pokémon Square (0x16CFC8). Bellsprout and Makuhita notice Spinda, the camera follows the stagger and the party moves to help. The visit continues inside the base. Great Canyon’s 21-page Xatu scene (0x23E3F8) includes the greeting and pauses before the vision.
+
 With Surf and Xatu’s directions, take the Clear Wing to Entei. The three fields end on 30F in fixed rooms 12, 13 and 14. Their victory scripts at 0x264B14, 0x265930 and 0x2667B0 transform the Clear Wing into the Red Wing, Sunset Wing and Rainbow Wing. The rescue team retains the milestones on reload. The leader carries the wing in all three scenes.
+
+The challenges preserve the anonymous speaker and page boundaries until each guardian reveals itself. Suicune and Ho-Oh descend using the height and deceleration from the ROM. The field scenes play both lines of each beast’s defeat, its charge, the burst at the Wing, the flash and the pickup. Tracks 7–10 in effect archive 1 use the shared actor palette. The screen washes, timing of sound-dependent waits and placement of terrain along the edges are approximations.
 
 Fiery Field uses tileset 59 and Lightning Field uses 29. Northwind Field changes from 36 to 9 at 20F. Mt. Faraway uses 24, 19, 15, 18 and 72 beginning on floors 1, 10, 21, 30 and 40. The summit uses fixed room 15. A first victory unlocks Spinda’s farewell. On a rematch, recruiting Ho-Oh requires Rainbow Peak and room for a four-star Pokémon. The three beasts live in Sacred Field.
 
-Spinda’s script at 0x16D9AC checks ground switch 0x23 twice. At 0xA1B36 the game checks the leader against species 275 and returns 2 at 0xA203C for Ho-Oh. That branch includes Spinda recognizing Ho-Oh, fainting, recovering and saying goodbye. Both variants share the same completion flag.
+Spinda’s script at 0x16D9AC checks ground switch 0x23 twice. At 0xA1B36 the game checks the leader against species 275 and returns 2 at 0xA203C for Ho-Oh. That branch includes Spinda recognizing Ho-Oh, fainting, recovering and saying goodbye. Both variants share the same completion flag. The staged conversation places the leader below Spinda, with extra room for Ho-Oh’s wings, and follows the common departure at 0x16DDB0. The leader steps aside and turns to watch Spinda leave.
 
 ### Western Cave
 

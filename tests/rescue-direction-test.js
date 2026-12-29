@@ -52,6 +52,50 @@ for(const [key,beats] of Object.entries(D.beats)){
   }
 }
 assert.equal(visited.size,Object.keys(D.sets).length);
+for(const [zone,map,wing,attack,burst,receive] of [
+  [34,212,171,78,76,12],[37,213,172,98,177,13],[35,214,173,83,368,16]
+]){
+  const stage=R.setup(s,map+"/1"),[leader,beast]=stage.actors;
+  const effects=new Set(),start=beast.y,stone=stage.controllers.at(-1);
+  for(const [page,[,owner,steps]] of Object.entries(D.beats[zone])){
+    for(const tick of R.perform(stage,stage.actors[owner],steps)){
+      assert(stage.frame<3000);
+      for(const a of [beast,...stage.controllers])if(a.effect)effects.add(a.effect.id);
+    }
+    if(+page===0){assert.equal(beast.y,start-16);assert.equal(beast.pose,19);}
+    if(+page===3)assert.equal(stone.effect.id,wing);
+    if(+page===receive-1)assert.equal(stone.effect.id,wing+1);
+    if(+page===receive)assert.equal(stone.effect,null);
+  }
+  for(const id of [wing,attack,burst,wing+1])assert(effects.has(id),zone+" effect "+id);
+  assert.equal(leader.y,start+24);
+}
+for(const [zone,first,count] of [[34,2,4],[37,2,8],[35,4,8],[60,8,12]]){
+  const lines=RescueScenes["encounter"+zone];
+  assert.equal(lines.length,count);
+  assert.equal(lines.findIndex(line=>!line.startsWith("???:")),first);
+  assert.equal(RescueScenes["empty"+zone].length,2);
+}
+for(const key of ["Farewell","FarewellHoOh"]){
+  const stage=R.setup(s,"1/45"),[visitor,leader]=stage.actors;
+  assert(visitor.active&&leader.active);
+  assert.equal(visitor.name,"Spinda");
+  assert.equal(leader.y,visitor.y+24);
+  const large=R.setup({...s,leader:"Ho-Oh"},"1/45");
+  assert.equal(large.actors[1].y,visitor.y+40);
+  const start=visitor.y;
+  for(const [i,[,owner,steps]] of Object.entries(D.beats[key])){
+    for(const _ of R.perform(stage,stage.actors[owner],steps))assert(stage.frame<3000);
+    if(key==="FarewellHoOh"&&+i===11)assert.equal(visitor.pose,2);
+  }
+  const exit=D.exits[key][RescueScenes[key].length-1];
+  for(const _ of R.perform(stage,leader,exit))assert(stage.frame<3000);
+  assert.equal(visitor.y,start+9*16);
+  assert.equal(leader.dir,0);
+}
+assert.equal(RescueScenes.spindaArrival.length,6);
+assert.equal(RescueScenes["Red Hill"].length,21);
+assert(RescueScenes["Red Hill"].slice(5,8).every(line=>/^Xatu: [ .]+$/.test(line)));
 // Xatu's shopping detour and the partner's joke surround Blastoise's arrival.
 {
   const key="Meteor report",stage=R.setup(s,"101/81");

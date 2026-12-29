@@ -90,6 +90,15 @@ window.RescueScreen=(()=>{
     if((tableau?.key.startsWith("encounter")||tableau?.key==="retry29")&&(leader||!Rescue.floor.guardSpawns?.includes(state?.k)))dir=4;
     const asleep=C.afflicted(fx,"Sleep");
     let action=asleep?5:moving?0:7,tick=performance.now()*.06,loop=true;
+    const field=fieldScenes[tableau?.key];
+    if(field&&!leader&&name===field.boss){
+      if(tableau.index<field.reveal)return;
+      dir=0;
+      if(tableau.index===field.reveal&&tableau.tick!=null&&field.drop){
+        if(tableau.tick<field.delay)return;
+        y-=fieldDrop[tableau.tick-field.delay]??0;
+      }
+    }else if(field)dir=4;
     if(tableau?.key==="encounter21"&&!leader&&name==="Deoxys"){
       if(tableau.index<2)return;
       dir=0;
@@ -557,7 +566,30 @@ window.RescueScreen=(()=>{
     rematch10:{name:"Moltres",page:3,height:200,color:"255,112,32",flashes:[4,5,6]},
     rematch12:{name:"Articuno",page:1,height:250,color:"128,255,255",flashes:[0,1,3,4,5]}
   };
+  // B24E 0x8A528 and 0x8A904 share a decelerating 200-pixel descent.
+  const fieldDrop=[];
+  for(let height=200*256,speed=192*16;height>=0;speed=Math.max(20,speed-96)){
+    height-=speed;
+    if(height>=0)fieldDrop.push(height>>8);
+  }
+  // Flash positions count dialogue pages, including anonymous ones.
+  const fieldScenes={};
+  for(const [zone,boss,first,retry,rematch] of [
+    [34,"Entei",[0,2,3],[0,2,3],[0,2,3]],
+    [37,"Raikou",[2,5,6,7],[0,2,3],[2,3]],
+    [35,"Suicune",[6,7],[3,4],[4,5]],
+    [60,"Ho-Oh",[7,10,11],null,[3,5,6]]
+  ]){
+    for(const [type,flashes] of Object.entries({encounter:first,retry,rematch})){
+      if(!flashes)continue;
+      const key=type+zone,pages=RescueScenes[key];
+      const reveal=pages.findIndex(page=>page.startsWith(boss+":"));
+      const drop=reveal>0&&(zone===35||zone===60);
+      fieldScenes[key]={boss,reveal,drop,flashes,delay:zone===60?30:0};
+    }
+  }
   const pauses={
+    empty34:{1:10},empty37:{1:10},empty35:{1:10},empty60:{1:10},
     rematch6:{4:10},rematch10:{6:10},rematch12:{0:10,5:40},encounter20:{3:10},
     empty6:{1:10},empty10:{1:10},empty12:{1:10},empty20:{1:10},empty21:{1:10},encounter21:{6:10},
     encounter29:{6:10},retry29:{4:10},empty29:{1:10},encounter19:{0:10,2:10,3:10,9:10},empty19:{1:10},musicBox:{2:60,5:10,7:10}};
@@ -569,6 +601,16 @@ window.RescueScreen=(()=>{
       if(tick!=null){
         const intensity=tick<21?Math.max(150,250-tick*10):Math.max(0,250-(tick-21)*10);
         g.fillStyle="rgba(255,255,255,"+intensity/510+")";
+        g.fillRect(0,0,240,192);
+      }
+    }else if(fieldScenes[key]){
+      const field=fieldScenes[key];
+      if(tick!=null&&field.flashes.includes(index)){
+        const t=tick-(field.drop&&index===field.reveal?field.delay+fieldDrop.length:0);
+        if(t<0)return;
+        const intensity=t<11?250-t*10:t<21?150:t<27?250-(t-21)*10:t<37?200:Math.max(0,250-(t-37)*10);
+        const color=field.boss==="Entei"?(t>=21&&t<37?"255,0,0":"255,128,128"):"255,255,255";
+        g.fillStyle="rgba("+color+","+intensity/510+")";
         g.fillRect(0,0,240,192);
       }
     }else if(birdArrivals[key]){
@@ -612,7 +654,7 @@ window.RescueScreen=(()=>{
   }
   async function dungeonScene(pages,say){
     const first=pages[0]?.key;
-    if(!alarmKeys.includes(first)&&!relicTiles[first]&&!pauses[first])return say(pages);
+    if(!alarmKeys.includes(first)&&!relicTiles[first]&&!pauses[first]&&!fieldScenes[first])return say(pages);
     const reduced=RescueVisuals.reduced?.matches;
     const wait=frames=>reduced?undefined:new Promise(resolve=>setTimeout(resolve,frames*1000/RescueVisuals.hz));
     async function animate(duration){
@@ -639,7 +681,12 @@ window.RescueScreen=(()=>{
         const pulse=bird?.flashes.includes(index)?40:0;
         const assemble=key==="musicBox"&&index===4;
         const flash=key==="encounter29"&&index>=5||key==="retry29"&&index>=3;
-        if(descent||pulse)await animate(descent+pulse);
+        const field=fieldScenes[key];
+        if(field){
+          const fall=field.drop&&index===field.reveal?field.delay+fieldDrop.length:0;
+          const duration=fall+(field.flashes.includes(index)?73:0);
+          if(duration)await animate(duration);
+        }else if(descent||pulse)await animate(descent+pulse);
         else if(key==="encounter20"&&index===5)await animate(43);
         else if(key==="encounter20"&&index===6)await animate(24);
         else if(wave||assemble||flash)await animate(wave?73:flash?57:60);
@@ -651,6 +698,7 @@ window.RescueScreen=(()=>{
         }
         const pause=alarmKeys.includes(key)&&index===3?10:pauses[key]?.[index];
         if(pause)await wait(pause);
+        if(field&&index===RescueScenes[key].length-1)await wait(10);
       }
     }finally{tableau=undefined;}
   }
@@ -755,7 +803,7 @@ window.RescueScreen=(()=>{
       finally{pitScene=gangScene=undefined;}
       if(r.zone===62&&r.depth===99)return event(p,"goal",actions);
       // The empty-room script ends the expedition after its message.
-      if([6,10,12,19,20,21,23,26,29].includes(r.zone)&&r.depth===Rescue.floorCount(r.zone)&&r.revisit&&!Rescue.floor.guards.length)
+      if([6,10,12,19,20,21,23,26,29,34,35,37,60].includes(r.zone)&&r.depth===Rescue.floorCount(r.zone)&&r.revisit&&!Rescue.floor.guards.length)
         return event(p,"goal",actions);
     }
     async function depart(zone){

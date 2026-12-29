@@ -33,11 +33,46 @@ async function main(){
   }
   const {dungeon,enter,walk,advance,idle}=controls(s,state,save,true);
   try{
-    await s.page.emulateMedia({reducedMotion:"reduce"});
+    const stop=process.env.WING_STOP;
+    if(!stop)await s.page.emulateMedia({reducedMotion:"reduce"});
+    const seen=new Set(),press=s.press;
+    if(stop)s.press=async(...args)=>{
+      const [set,text]=await s.eval(()=>[RescueDirector.set,document.getElementById("textbox").textContent]);
+      const capture=async key=>{
+        if(seen.has(key))return;
+        seen.add(key);console.log(key,text);await s.shot(key);
+      };
+      if(text.startsWith("???:"))await capture("voice");
+      if(text.startsWith(stop+":")&&!set)await capture("challenge");
+      if(["212/1","213/1","214/1"].includes(set)){
+        if(/Gwooo/.test(text))await capture("defeat");
+        if(/Wing/.test(text))await capture("wing");
+        if(/Take this|If you|Rainbow Wing|You must/.test(text))await capture("transformation");
+        if(/received/.test(text))await capture("received");
+      }
+      if(set==="1/45"&&text)await capture("farewell");
+      if(set==="1/45"&&text.includes("keeled"))await capture("recovery");
+      if(set==="1/43"&&text.includes("falling"))await capture("collapse");
+      if(set==="104/9"&&text.includes("Wing"))await capture("clear-wing");
+      if(set==="192/1"&&text.includes("reason"))await capture("xatu");
+      if(set==="192/1"&&text.includes("However!"))await capture("vision");
+      return press(...args);
+    };
     await s.boot();await s.wait(1200);
     if(!resume)await save("ready");
+    const check=async(...keys)=>{
+      for(const key of keys)assert(seen.has(key),key);
+      assert.deepEqual(missing,[]);
+      assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
+    };
+    if(stop==="canyon"){
+      await dungeon(7,"Xatu",10);
+      assert((await state()).story.includes("Red Hill"));
+      return await check("xatu","vision");
+    }
     const journey=[[34,"Entei","Red Wing"],[37,"Raikou","Sunset Wing"],[35,"Suicune","Rainbow Wing"],[60,"Ho-Oh"]];
     for(const [zone,name,wing] of journey){
+      if(stop==="arrival")break;
       if((await state()).cleared.includes(zone))continue;
       assert.equal(await s.eval(id=>RescueStory.lock(Game.player.realms.rescue,id),zone),"");
       if(resume?.startsWith(name))await dungeon(zone,name,Number(resume.slice(name.length))-1);
@@ -46,15 +81,20 @@ async function main(){
       assert(t.cleared.includes(zone));
       if(wing)assert(t.story.includes(wing));
       assert(!t.story.includes(name),"First victory should not recruit "+name);
+      if(stop===name){
+        if(wing)assert(await s.eval(key=>Player.load(JSON.parse(Player.serialize(Game.player))).player.realms.rescue.story.includes(key),wing));
+        return await check("voice","challenge",...(wing?["defeat","wing","received"]:[]));
+      }
     }
-    if(!(await state()).story.includes("Farewell")){
+    const visit=stop==="arrival"?"Clear Wing":"Farewell";
+    if(!(await state()).story.includes(visit)){
       await walk("Down","y",22);
       await walk("Right","x",26,"MysteryDungeon");
       await walk("Right","x",33);
       await walk("Up","y",16);
       await walk("Right","x",35);
       await s.press("ArrowUp",80);
-      while(!(await state()).story.includes("Farewell")){
+      while(!(await state()).story.includes(visit)){
         const key=await s.eval(()=>RescueStory.at(Game.player.realms.rescue,"visitor")[0]?.key);
         assert(key);
         await s.press("z");await s.wait(500);await s.shot(key);
@@ -66,6 +106,7 @@ async function main(){
       await walk("Left","x",17);
       await save("Spinda");
     }
+    if(stop==="arrival")return await check("collapse","clear-wing");
     const flags=await s.eval(()=>Player.load(JSON.parse(Player.serialize(Game.player))).player.realms.rescue.story);
     for(const flag of ["Red Wing","Sunset Wing","Rainbow Wing","Farewell"])assert(flags.includes(flag),flag);
     assert.deepEqual(missing,[]);

@@ -10,7 +10,7 @@ const ptr=p=>u(p)-0x8000000,entry=i=>ptr(0x510018+i*8+4),palette=entry(496);
 const dir="assets/world/rescue/actors";
 fs.mkdirSync(dir,{recursive:true});
 const shapes=[[[8,8],[16,16],[32,32],[64,64]],[[16,8],[32,8],[32,16],[64,32]],[[8,16],[8,32],[16,32],[32,64]]];
-function decodePose(p,sprites,tiles){
+function decodePose(p,sprites,tiles,sharedPalette){
   const pieces=[],runs=[];
   while(u(p)!==0xffffffff){
     const id=s(p),a=h(p+4),b=h(p+6),c=h(p+8);
@@ -35,7 +35,7 @@ function decodePose(p,sprites,tiles){
       if(!color)continue;
       const px=x+(flip&1?w-i-1:i),py=y+(flip&2?height-j-1:j);
       left=Math.min(left,px);top=Math.min(top,py);right=Math.max(right,px);bottom=Math.max(bottom,py);
-      pixels.set((py+512)*1024+px+512,(tiles?0:pal*16)+color);
+      pixels.set((py+512)*1024+px+512,(sharedPalette?pal*16:0)+color);
     }
   }
   if(!pixels.size)return [0,0,1,1,Buffer.alloc(1)];
@@ -56,6 +56,9 @@ function png(w,height,data,pal){
 }
 function build(id,effect=false){
   const main=ptr((effect?ptr(0x174005c+id*8):entry(id-1))+4);
+  // The type-2 object archive (including all four Wings) has an all-cyan
+  // local palette. Its OAM bank numbers address the shared actor palette.
+  const sharedPalette=!effect||id===1;
   const tiles=effect?rom.subarray(ptr(main+20),ptr(main+20)+32*u(main+28)):null;
   const poses=ptr(main),animations=ptr(main+4),count=u(main+8),sprites=ptr(main+12);
   const cells=[],tracks=[],lookup=new Map(),frames=new Map();
@@ -67,7 +70,7 @@ function build(id,effect=false){
         const steps=[];
         for(let q=start;rom[q];q+=12){
           const pose=h(q+2);
-          if(!frames.has(pose))frames.set(pose,decodePose(ptr(poses+pose*4),sprites,tiles));
+          if(!frames.has(pose))frames.set(pose,decodePose(ptr(poses+pose*4),sprites,tiles,sharedPalette));
           const [x,y,w,height,buf]=frames.get(pose),key=w+":"+buf.toString("base64");
           if(!lookup.has(key)){lookup.set(key,cells.length);cells.push([w,height,buf]);}
           steps.push(rom[q],lookup.get(key),x+s(q+4),y+s(q+6),rom[q+1]);
@@ -89,7 +92,7 @@ function build(id,effect=false){
     const [x,y]=rects[i];
     for(let j=0;j<height;j++)buf.copy(data,(y+j)*(width+1)+1+x,j*w,(j+1)*w);
   });
-  const image=png(width,y+row,data,effect?colors(ptr(main+24),16):colors(palette,256));
+  const image=png(width,y+row,data,!sharedPalette?colors(ptr(main+24),16):colors(palette,256));
   if(effect)id="fx"+id;
   fs.writeFileSync(dir+"/"+id+".js","RescueSprites.register("+JSON.stringify(id)+","+JSON.stringify(rects)+","+JSON.stringify(tracks)+',"'+image.toString("base64")+'");\n');
 }

@@ -338,6 +338,7 @@ window.RescueStory=(()=>{
       list.push({key,label,get lines(){
         if(key==="Farewell"&&RescueFriends.speciesName(RescueFriends.leader(s))==="Ho-Oh")
           return scene(s,"FarewellHoOh",staged);
+        if(key==="Clear Wing")return [...scene(s,"spindaArrival",staged),...scene(s,key,staged)];
         if(key==="Underground")return [...scene(s,key,staged),...scene(s,"beforeMagma",staged),hints[key]];
         if(key==="Fugitives"){
           const farewell=scene(s,"departure",staged);

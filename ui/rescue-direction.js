@@ -31,6 +31,8 @@ window.RescueDirector=(()=>{
       name:id===-1?lead:id===-2?s.partner:RescueLearnsets.species[id]?.[0],
       leader:id===-1,partner:id===-2,x,y,dir,sector,cues,next:{},pose:2,height:0,active:!sector
     }));
+    // Leave room for Ho-Oh’s tail and wings when facing Spinda.
+    if(set==="1/45"&&lead==="Ho-Oh")actors.find(a=>a.leader).y+=16;
     const controllers=(RescueDirection.cameras[set]||[]).map(([x,y,sector,cues])=>({
       x,y,sector,cues,next:{},dir:0,active:!sector
     }));
@@ -460,6 +462,7 @@ window.RescueDirector=(()=>{
       const speed=a.sleep?1:code&0x300&&a.pose>2?0:poseRates[a.rate]??1;
       const tick=a.pose<=2&&speed===1?RescueVisuals.clock():elapsed*speed;
       actor(g,a.name,left-8,feet-16,a.dir,walking,action,tick,loop,a.sleep&&!a.mark?{status:"Sleep"}:undefined);
+      if(a.effect)RescueSprites.effect(g,current.lights[a.effect.id],left-8,feet-16,current.frame-a.effect.start);
       if(a.mark)RescueSprites.effect(g,a.mark,left-8,feet-16,current.frame-a.markStart);
     }
     for(const controller of current.controllers||[]){
