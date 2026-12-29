@@ -24,8 +24,8 @@ const biomes={179:0,181:1,183:2,185:3,187:4,190:5,196:8,197:8,199:9,200:9,202:10
 // Checkpoint masks also appear before Magma Cavern Pit and Sky Tower Summit.
 // Use the same floor tiles and neighbour masks as the playable dungeon.
 function mountain(id,grid,w,h){
-  const zone={196:10,197:10,199:12,200:12,202:14,203:14,205:16,208:18}[id];
-  const summit=[197,200,203].includes(id);
+  const zone={196:10,197:10,199:12,200:12,202:14,203:14,205:16,208:18,217:29}[id];
+  const summit=[197,200,203,217].includes(id);
   const floors=window.RescueVerified.floors[zone];
   const theme=floors.at(summit?-1:0)[window.RescueVerified.fields.indexOf("tileset")];
   const sheet=readPng(dir+"/../cells/"+theme+".png");
@@ -90,7 +90,7 @@ function extract(id,frame){
     }
     layers.push(grid);
   }
-  if([196,197,199,200,202,203,205,208].includes(id))return mountain(id,layers[0],w*8,h*8);
+  if([196,197,199,200,202,203,205,208,217].includes(id))return mountain(id,layers[0],w*8,h*8);
   const pixels=new Uint8Array(w*h*64*4);
   layers.reverse();
   for(const grid of layers)for(let y=0;y<h;y++)for(let x=0;x<w;x++){

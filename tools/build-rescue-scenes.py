@@ -132,7 +132,7 @@ def movement(i, links):
         if op in (0x7a,0x86):
             return ['glide', *dest, arg, op == 0x86]
         return ['to', *dest, arg, op == 0x63]
-    if op in (0x61,0x62,0x69,0x6a) and 0 < arg <= 4096:
+    if op in (0x61,0x62,0x69,0x6a) and 0 < arg <= 5120:
         return ['walk' if op in (0x62,0x6a) else 'to', x, y, arg, op < 0x69]
     if op in (0x7e,0x84) and arg > 0:
         return ['slide',x,y,arg,op == 0x7e]
@@ -712,6 +712,17 @@ raw('declineIsland', 0x16c68c, 'Alakazam')
 question('declineIsland', 0x16c69c, 'declineIsland', 'Alakazam')
 add('Alakazam', 0x16c58c, '6-7')
 add('Kecleon robbery', 0x171dc4, '0-23', 'Kecleon - Persian Kangaskhan Alakazam')
+# Northern Range and Pitfall Valley both have a separate ground station
+# between the last dungeon turn and the return to Pokémon Square.
+add('fallenLatios',0x269954,'0-3','Latios')
+add('rescueLatias',0x26a164,'0-4','Latias','???')
+for key, last, start, stop in [
+    ('Kecleon robbery',6,0x1da6cc,0x1da6ec),
+    ('fallenLatios',3,0x2699d8,0x269a38),
+    ('rescueLatias',4,0x26a248,0x26a338),
+]:
+    links=sources[starts[bisect_right(starts,start)-1]][-1]
+    exits.setdefault(key,{})[last]=[step for i in range(start,stop+16,16) if (step:=movement(i,links))]
 add(29, 0x173410, '0-50 53', 'Kecleon - Alakazam Latios')
 siblings = 'Kecleon - Alakazam Latios Latias'
 add(28, 0x175894, '0-15', siblings)
@@ -935,8 +946,8 @@ shared = {
 def encounter(zone, boss, first, last, slots=None, pointers=None):
     names = ['@hero', '@partner', *(slots or [boss])]
     lines = scenes.setdefault(zone if isinstance(zone, str) and zone[0].isalpha() else 'encounter' + str(zone), [])
-    # Preserve page boundaries in the Stormy Sea and Buried Relic scripts.
-    paged = zone in (19, 'empty19', 'musicBox') or str(zone).startswith(('27-', 'part'))
+    # Preserve the cartridge page breaks for these postgame encounters.
+    paged = zone in (19, 'empty19', 29, 'retry29', 'empty29', 'musicBox') or str(zone).startswith(('27-', 'part'))
     def clean_page(line):
         line = re.sub(r'~([0-9a-fA-F]{2})', lambda m: bytes.fromhex(m[1]).decode('cp1252'), line)
         line = line.replace('\x81\x60\x81\xf4', '♪')
@@ -996,7 +1007,13 @@ encounter(34, 'Entei', 0x10415c, 0x104204)
 encounter(37, 'Raikou', 0x10445c, 0x1045bc)
 encounter(35, 'Suicune', 0x10479c, 0x104920)
 encounter(60, 'Ho-Oh', 0x104ae0, 0x104cc0)
+# Both 0x8AB82 and 0x8ABF0 use the same last two challenge records.
+for table, opening in [(0x8abcc,0x104e6c),(0x8ac30,0x104f70)]:
+    assert [ptr(ptr(i)+8) for i in range(table,table+12,4)] == [opening,0x104f08,0x104f3c]
 encounter(29, 'Latios', 0x104e6c, 0x104f3c)
+encounter('retry29', 'Latios', 0x104f70, 0x104f70)
+scenes['retry29'].extend(scenes['encounter29'][-2:])
+assert ptr(ptr(0x8ac4c)+8) == 0x100d48
 # Guardian openings face the team north (direction 4).
 for at in (0x8b13e,0x8b172,0x8b1a6):
     assert rom[at:at+2] == bytes.fromhex('0420')
@@ -1059,7 +1076,7 @@ for zone, boss, retry, rematch, empty, names in [
     (37, 'Raikou', (0x104604,0x1046ac), (0x1046d8,0x104750), 0x1043e8, None),
     (35, 'Suicune', (0x10493c,0x1049a4), (0x1049e0,0x104aa8), 0x1043e8, None),
     (60, 'Ho-Oh', None, (0x104cf8,0x104e18), 0x1043e8, None),
-    (29, 'Latios', (0x104f70,0x104f70), None, 0x100d48, None),
+    (29, 'Latios', None, None, 0x100d48, None),
 ]:
     if retry:
         encounter('retry'+str(zone), boss, *retry, names)
@@ -1144,6 +1161,19 @@ origin,light = effects[4]
 assert light==0x1c7cb0 and effects[5][1]==0x1c6a20
 handlers = []
 reunionEffects = {}
+def effect_track(x):
+    effect = 0xb9cc4+36*x
+    assert word(effect)==3
+    file,track = word(effect+4),word(effect+12)
+    main = ptr(ptr(0x174005c+file*8)+4)
+    q = ptr(ptr(ptr(main+4)+track*4))
+    duration = 0
+    while rom[q]:
+        duration += rom[q]
+        q += 12
+    assert duration
+    return [file,track,duration,bool(word(effect+32)&256)]
+
 for i in range(light+16,0x1c8030,16):
     op,mode,arg,x,y = command(i)
     if op==0xe3:
@@ -1152,18 +1182,7 @@ for i in range(light+16,0x1c8030,16):
     elif op==0x56:
         handlers[-1].append(['light',x])
         if x:
-            effect = 0xb9cc4+36*x
-            assert word(effect)==3
-            file,track = word(effect+4),word(effect+12)
-            # Read the same nondirectional AX track as build-rescue-sprites.
-            main = ptr(ptr(0x174005c+file*8)+4)
-            q = ptr(ptr(ptr(main+4)+track*4))
-            duration = 0
-            while rom[q]:
-                duration += rom[q]
-                q += 12
-            assert duration
-            reunionEffects[x] = [file,track,duration,bool(word(effect+32)&256)]
+            reunionEffects[x] = effect_track(x)
     elif op==0xe4:
         handlers[-1].append(['signal','light'] if arg==5 else ['broadcast',arg])
     elif op==0xdb:
@@ -1211,6 +1230,61 @@ for start,(m,g,players,index,links) in sources.items():
 cameras = {key:[[x,y,sector,actor_actions(script,links,True)] for x,y,sector,script,links in rows]
            for key,rows in tracks.items() if key in sets or key in panoramas}
 cameras['101/68'].append([*origin,0,{17:handlers}])
+# The bystanders' initial poses and walks precede their first cue.
+for start,(m,g,players,index,links) in sources.items():
+    if index>0 and (m==1 and g in (47,48,49) or m in (217,218)):
+        sets[f'{m}/{g}'][index][5]=actor_actions(start,links,True)
+# The partner and leader approach the shop together, after the fade.
+sets['1/47'][1][4]=1
+beats['Kecleon robbery'][7][2].insert(0,['enter',1])
+# The flyby's second sprint signals the trail controller. Its loop
+# advances eight pixels at a time until variable 57 reaches 30.
+fly=sets['101/83'][1][5][7][0]
+assert fly[-1]==['signal',8] and command(0x1da35c)[3]==99
+assert fly[0]==fly[2]==['walk',-120,0,5120,False]
+count=command(0x1da37c)[4]
+assert count==30
+fly[-1:]=[['broadcast',8],['hide']]
+trail=movement(0x1da36c,0)
+assert trail==['walk',-8,0,2048,True]
+def scene_objects(m,g):
+    row=ptr(ptr(ptr(0x11e258+m*4)+4)+g*8+4)
+    return [ptr(row+20)+12*j for j in range(word(row+16))]
+
+obj=scene_objects(101,83)[1]
+assert ptr(obj+8)==0x1da31c
+cameras['101/83'].append([*point(obj+4),0,{8:[[['effect',99]]+[trail]*count+[['effect',0]]]}])
+
+# Latias starts injured. The Gem and both escape effects run concurrently.
+# Each controller owns its own sprite and completion signal.
+gemEffects={}
+for obj in scene_objects(218,1)[1:]:
+    assert rom[obj]==4
+    script=ptr(obj+8)
+    cues={}
+    steps=[]
+    cues['entry']=[steps]
+    for i in range(script+16,script+512,16):
+        op,mode,arg,x,y=command(i)
+        if op in (0xf0,0xf1,0xf6):break
+        if op==0xe3:
+            if arg in cues:break
+            steps=[]
+            cues[arg]=[steps]
+        elif op==0x56:
+            steps.append(['effect',x])
+            if x:gemEffects[x]=effect_track(x)
+        elif op==0xde:steps.append(['awaitEffect'])
+        elif op==0xe4:steps.append(['broadcast',7] if arg==7 else ['signal',arg])
+        elif (step:=movement(i,0)):steps.append(step)
+    cameras['218/1'].append([*point(obj+4),0,cues])
+assert set(gemEffects)=={160,161,164,165,166}
+groundEffects={'218/1':gemEffects,'101/83':{99:effect_track(99)}}
+# Dungeon pickup and corridor messages used in Solar Cave.
+def dungeon_text(at):
+    return ' '.join(rom[at:rom.index(0,at)].decode('latin1').split())
+solarText=[dungeon_text(i) for i in (0xfddb0,0xf8fb0,0xf8fc8)]
+assert all('$i0' in msg for msg in solarText[1:])
 # Animated tile banks have a four-byte delay record per frame.
 def filename(i):
     return rom[ptr(i):ptr(i)+8].split(b'\0')[0]
@@ -1227,7 +1301,7 @@ for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
             assert word(pos)&65535 == count and m not in cycles
             cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
             assert all(0 < delay < 256 for delay in cycles[m])
-data += 'window.RescueDirection=' + json.dumps(dict(reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:

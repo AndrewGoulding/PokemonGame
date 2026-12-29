@@ -135,17 +135,22 @@ window.RescueEvolution=(()=>{
     Rescue.updateTerrain(s);
     return true;
   }
+  function prize(s,item){
+    const duplicate=typeof item==="string"?s.story.includes(item):I.quantity(s,item)>0||s.storage[item]>0||Object.values(s.held).includes(item);
+    return duplicate?118:item;
+  }
   function collect(s,f){
     if(!f.treasure||f.treasure.locked)return;
     const {k,item}=f.treasure;
-    const duplicate=typeof item==="string"?s.story.includes(item):I.quantity(s,item)>0||s.storage[item]>0||Object.values(s.held).includes(item);
-    const prize=duplicate?118:item;
-    if(typeof prize!=="string"&&!RescueBag.fits(s,prize))return "Your bag is full.";
-    if(typeof prize==="string")RescueStory.give(s,prize);
-    else I.receive(s,prize);
+    const reward=prize(s,item),hm=typeof reward==="string";
+    if(!hm&&!RescueBag.fits(s,reward))return "Your bag is full.";
+    if(hm)RescueStory.give(s,reward);
+    else I.receive(s,reward);
     (s.run.spent??=[]).push(k);
     delete f.treasure;
-    return "Found "+(typeof prize==="string"?prize:I.label(prize))+"!";
+    const label=hm?reward:I.label(reward);
+    if(s.run.zone===36)return RescueDirection.solarText[hm?1:2].replace("$i0",label);
+    return "Found "+label+"!";
   }
-  return {available,place,restoreRoom,unlock,collect,routes,options,unlocked,solo,check,result,evolve,restore};
+  return {available,place,restoreRoom,unlock,prize,collect,routes,options,unlocked,solo,check,result,evolve,restore};
 })();

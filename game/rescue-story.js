@@ -566,6 +566,8 @@ window.RescueStory=(()=>{
     const key=id===47&&fleeing(s)&&!done(s,8)?"rockLapis":
       id===48?(done(s,11)?"snowFreeze":"snowForest"):id;
     const lines=(first||id===47||id===48)&&id!==17?scene(s,key,staged):[];
+    if(first&&id===29)lines.unshift(...scene(s,"fallenLatios",staged));
+    if(first&&id===28)lines.unshift(...scene(s,"rescueLatias",staged));
     if(first&&guidance[id])lines.push(guidance[id]);
     if(id===23||id===26){
       const hint=id===26?wishHint(s):afterWestern(s);

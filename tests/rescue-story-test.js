@@ -107,7 +107,7 @@ async function clear(id){
         RescueItems.receive(s,123);
         assert(RescueEvolution.unlock(s,f));
       }
-      assert.match(RescueEvolution.collect(s,f),/Found/);
+      assert.match(RescueEvolution.collect(s,f),s.run.zone===36?/^Picked up/:/^Found/);
     }
     await act("goal");
   }

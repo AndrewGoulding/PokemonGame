@@ -80,7 +80,7 @@ window.RescueScreen=(()=>{
       }
     }
     // All three guardian scripts call 0x85930(4) to face the team north.
-    if(tableau?.key.startsWith("encounter")&&(leader||!Rescue.floor.guardSpawns?.includes(state?.k)))dir=4;
+    if((tableau?.key.startsWith("encounter")||tableau?.key==="retry29")&&(leader||!Rescue.floor.guardSpawns?.includes(state?.k)))dir=4;
     const asleep=C.afflicted(fx,"Sleep");
     let action=asleep?5:moving?0:7,tick=performance.now()*.06,loop=true;
     if(strike){
@@ -499,7 +499,10 @@ window.RescueScreen=(()=>{
         hp!=null&&hp*4<=RescueProgress.stats(name,RescueFriends.level(p.realms.rescue,name),p.realms.rescue).hp);
       g.fillStyle="#ffdf67";g.fillRect(left+4,top+15,8,1);
     }
-    if(f.treasure){
+    if(f.treasure&&!f.treasure.locked&&run.zone===36){
+      const {k,item}=f.treasure;
+      drawItem(g,solarTile(RescueEvolution.prize(p.realms.rescue,item)),x+k%56*16,y+Math.floor(k/56)*16);
+    }else if(f.treasure){
       const k=f.treasure.locked?f.treasure.door:f.treasure.k,a=x+k%56*16,b=y+Math.floor(k/56)*16;
       g.fillStyle="#48221d";g.fillRect(a+1,b+3,14,11);
       g.fillStyle="#ffbf3e";g.fillRect(a+2,b+4,12,3);g.fillRect(a+2,b+8,12,5);
@@ -531,9 +534,19 @@ window.RescueScreen=(()=>{
   let tableau;
   const relicTiles={part15:121,part25:119,part35:120};
   const alarmKeys=["encounter27-15","encounter27-25","encounter27-35"];
-  const pauses={encounter19:{0:10,2:10,3:10,9:10},empty19:{1:10},musicBox:{2:60,5:10,7:10}};
+  const solarTile=item=>({Surf:226,Waterfall:230,Dive:231}[item]??item);
+  const pauses={encounter29:{6:10},retry29:{4:10},empty29:{1:10},encounter19:{0:10,2:10,3:10,9:10},empty19:{1:10},musicBox:{2:60,5:10,7:10}};
   function drawTableau(g,{key,index,tick}){
-    if(key==="encounter19"){
+    if(key==="solar"){
+      drawItem(g,index,112,60);
+    }else if(key==="encounter29"||key==="retry29"){
+      // 0x8AC50 flashes all three channels before each of the two shared lines.
+      if(tick!=null){
+        const intensity=tick<21?Math.max(150,250-tick*10):Math.max(0,250-(tick-21)*10);
+        g.fillStyle="rgba(255,255,255,"+intensity/510+")";
+        g.fillRect(0,0,240,192);
+      }
+    }else if(key==="encounter19"){
       // 0x8C2D4 alternates blue and cyan washes between Kyogre's challenges.
       if(tick!=null){
         const blue=tick<11?250-tick*10:tick<21?150:tick<27?250-(tick-21)*10:
@@ -566,8 +579,9 @@ window.RescueScreen=(()=>{
         tableau={key,index};
         const wave=key==="encounter19"&&index>=7;
         const assemble=key==="musicBox"&&index===4;
-        if(!reduced&&(wave||assemble)){
-          const start=RescueVisuals.clock(),duration=wave?73:60;
+        const flash=key==="encounter29"&&index>=5||key==="retry29"&&index>=3;
+        if(!reduced&&(wave||assemble||flash)){
+          const start=RescueVisuals.clock(),duration=wave?73:flash?57:60;
           await new Promise(resolve=>{
             function animate(){
               tableau.tick=RescueVisuals.clock()-start;
@@ -685,7 +699,7 @@ window.RescueScreen=(()=>{
       finally{pitScene=gangScene=undefined;}
       if(r.zone===62&&r.depth===99)return event(p,"goal",actions);
       // The empty-room script ends the expedition after its message.
-      if([19,23,26].includes(r.zone)&&r.depth===Rescue.floorCount(r.zone)&&r.revisit&&!Rescue.floor.guards.length)
+      if([19,23,26,29].includes(r.zone)&&r.depth===Rescue.floorCount(r.zone)&&r.revisit&&!Rescue.floor.guards.length)
         return event(p,"goal",actions);
     }
     async function depart(zone){
@@ -1647,13 +1661,19 @@ window.RescueScreen=(()=>{
       case "keyDoor":{
         if(!s.item123)return say("The door is locked. Bring a Key.");
         if(B.blocked(s,123))return say("The Key is sticky and cannot be used.");
-        if(await confirm("Use a Key to open the lock?")&&RescueEvolution.unlock(s,Rescue.floor))return say("The door opened!");
+        if(await confirm("Use a Key to open the lock?")&&RescueEvolution.unlock(s,Rescue.floor))return say(r.zone===36?RescueDirection.solarText[0]:"The door opened!");
         return;
       }
       case "treasure":{
         const f=Rescue.floor;
         if(!f.treasure||f.treasure.k!==p.location.y*56+p.location.x)return;
-        return say(RescueEvolution.collect(s,f));
+        if(r.zone!==36)return say(RescueEvolution.collect(s,f));
+        const item=RescueEvolution.prize(s,f.treasure.item);
+        const message=RescueEvolution.collect(s,f);
+        if(!staged||f.treasure)return say(message);
+        tableau={key:"solar",index:solarTile(item)};
+        try{await say(message);}finally{tableau=undefined;}
+        return;
       }
       case "mission":{
         const job=J.objective(s);
@@ -1945,7 +1965,7 @@ window.RescueScreen=(()=>{
         }
         if(r.zone===62&&r.depth===99){
           if(!story.has(s,"Celebi"))await inviteCelebi();
-        }else if(target&&target!=="Caterpie"&&!guards.length&&(r.revisit||![1,4,7].includes(r.zone)))await say("You found "+target+"!");
+        }else if(target&&target!=="Latias"&&target!=="Caterpie"&&!guards.length&&(r.revisit||![1,4,7].includes(r.zone)))await say("You found "+target+"!");
         if(r.job&&r.depth===2){
           const lines=story.finishJob(s,r.job);
           await warp(Rescue.home(s));

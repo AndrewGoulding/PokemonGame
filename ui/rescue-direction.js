@@ -25,7 +25,7 @@ window.RescueDirector=(()=>{
     // Base exteriors are patches on the yard. Actors use full map coordinates.
     const yard=map===101&&src!=="maps/RescueBase"?imageFor("maps/RescueBase"):undefined;
     // The active leader carries the wing and speaks to Spinda after the climb.
-    const lead=["212/1","213/1","214/1","1/45"].includes(set)?
+    const lead=["212/1","213/1","214/1","217/1","218/1","1/45"].includes(set)?
       RescueFriends.speciesName(RescueFriends.leader(s)):RescueQuiz.hero(s);
     const actors=(RescueDirection.sets[set]||[]).map(([id,dir,x,y,sector,cues,kind])=>({kind,
       name:id===-1?lead:id===-2?s.partner:RescueLearnsets.species[id]?.[0],
@@ -133,6 +133,17 @@ window.RescueDirector=(()=>{
     for(const [op,x,y,z,flag,limit] of steps){
       if(op==="resume"){stage.actors[x].next[y]=z;continue;}
       if(op==="broadcast"){signals.broadcast(x);continue;}
+      if(op==="hide"){a.active=false;continue;}
+      if(op==="effect"){
+        a.effect=x?{id:x,start:stage.frame}:null;
+        continue;
+      }
+      if(op==="awaitEffect"){
+        const duration=RescueDirection.groundEffects[stage.set][a.effect.id][2];
+        while(stage.frame-a.effect.start<duration)yield;
+        a.effect=null;
+        continue;
+      }
       if(op==="light"){stage.light=x?{x:a.x,y:a.y,id:x,start:stage.frame}:null;continue;}
       if(op==="awaitLight"){
         const light=stage.light,duration=RescueDirection.reunionEffects[light.id][2];
@@ -291,9 +302,12 @@ window.RescueDirector=(()=>{
     // Start the station clock only once the new background is available.
     const [reactions]=await Promise.all([globalThis.RescueSprites?.reactions(),stage.image.decode?.(),stage.yard?.decode?.(),
       ...stage.actors.filter(a=>a.name).map(a=>globalThis.RescueSprites?.load(a.name)?.ready)]);
-    if(set==="101/68"&&globalThis.RescueSprites){
+    // The first three lines come from the darkness before the rescue party enters.
+    if(set==="218/1")stage.fade={alpha:1,color:0,remaining:0,frames:30};
+    const effects=set==="101/68"?RescueDirection.reunionEffects:RescueDirection.groundEffects[set];
+    if(effects&&globalThis.RescueSprites){
       stage.lights={};
-      await Promise.all(Object.entries(RescueDirection.reunionEffects).map(async ([id,[file,index]])=>{
+      await Promise.all(Object.entries(effects).map(async ([id,[file,index]])=>{
         stage.lights[id]=await RescueSprites.object(file,index);
       }));
     }
@@ -368,8 +382,10 @@ window.RescueDirector=(()=>{
         }
         await say(text);
         const exit=RescueDirection.exits[key]?.[index];
-        if(exit&&beat&&!entry.question&&queue[0]?.beat?.[0]!==beat[0]&&queue[0]?.key!==key)
+        if(exit&&beat&&!entry.question&&queue[0]?.beat?.[0]!==beat[0]&&(queue[0]?.key!==key||beat[0]==="101/83")){
+          window.Screen?.say?.("");
           await animate(perform(current,current.actors[beat[1]],exit));
+        }
         if(entry.question){
           const [options,branches]=entry.question;
           // Place the choice below the builders, clear of the hero and dialogue.
@@ -446,10 +462,20 @@ window.RescueDirector=(()=>{
       actor(g,a.name,left-8,feet-16,a.dir,walking,action,tick,loop,a.sleep&&!a.mark?{status:"Sleep"}:undefined);
       if(a.mark)RescueSprites.effect(g,a.mark,left-8,feet-16,current.frame-a.markStart);
     }
+    for(const controller of current.controllers||[]){
+      if(!controller.effect)continue;
+      const {id,start}=controller.effect;
+      RescueSprites.effect(g,current.lights[id],controller.x-x-8,controller.y-y-16,
+        current.frame-start,RescueDirection.groundEffects[current.set][id][3]);
+    }
     const light=current.light;
     if(light){
       const loop=RescueDirection.reunionEffects[light.id][3];
       RescueSprites.effect(g,current.lights[light.id],light.x-x-8,light.y-y-16,current.frame-light.start,loop);
+    }
+    if(current.set==="101/83"){
+      g.fillStyle="rgba(15,21,78,0.46)";
+      g.fillRect(0,0,240,160);
     }
     const fade=current.fade;
     if(fade?.alpha&&!(reduce&&fade.frames<15)){

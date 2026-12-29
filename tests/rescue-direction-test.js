@@ -26,7 +26,7 @@ assert.match(S.scene(s,"bothSafe",false,["Absol","Magnemite"])[0],/Absol and Mag
 assert.deepEqual(S.scene(s,"voices",true).map(v=>v.card),[60,80,80,80,80]);
 assert.match(R.setup(s,"101/78").image.src,/finished-Pikachu/);
 assert.ok(R.setup(s,"101/78").yard.src.endsWith("maps/RescueBase.png"));
-for(const [leader,sets] of [["Ho-Oh",["1/45"]],["Squirtle",["212/1","213/1","214/1"]]]){
+for(const [leader,sets] of [["Ho-Oh",["1/45"]],["Squirtle",["212/1","213/1","214/1","217/1","218/1"]]]){
   for(const set of sets)assert.equal(R.setup({...s,leader},set).actors.find(a=>a.leader).name,leader);
 }
 // The mailbox stays over the live base. Dungeon $m0 names the active leader.
@@ -283,4 +283,56 @@ global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
       assert(Number.isFinite(stage.camera.x+stage.camera.y));
     }
   }
+}
+
+// The sibling scenes run on the dungeon backgrounds before the Square.
+for(const [key,set] of [["fallenLatios","217/1"],["rescueLatias","218/1"]]){
+  const stage=R.setup(s,set),[lead,guest]=stage.actors,seen=new Set();
+  const run=steps=>{
+    for(const tick of R.perform(stage,lead,steps)){
+      assert(stage.frame<2000);
+      for(const c of stage.controllers)if(c.effect)seen.add(c.effect.id);
+    }
+  };
+  for(const [,owner,steps] of Object.values(D.beats[key])){
+    assert.equal(owner,0);
+    run(steps);
+  }
+  run(D.exits[key][RescueScenes[key].length-1]);
+  if(key==="rescueLatias"){
+    assert.deepEqual([...seen].sort(),[160,161,164,165,166]);
+    assert(lead.y<0&&guest.y<0);
+    assert.equal(guest.next[7],2);
+  }else{
+    assert.equal(guest.next[7],3);
+    assert.equal(lead.y,212);
+  }
+}
+assert.equal(RescueScenes.encounter29.length,7);
+assert.deepEqual(RescueScenes.retry29.slice(-2),RescueScenes.encounter29.slice(-2));
+assert.equal(RescueScenes.retry29.length,5);
+assert.equal(RescueScenes.empty29.length,2);
+{
+  const beats=D.beats["Kecleon robbery"];
+  const night=R.setup(s,"101/83"),path=[],effects=new Set();
+  for(let i=0;i<7;i++){
+    const [,owner,steps]=beats[i];
+    for(const tick of R.perform(night,night.actors[owner],steps)){
+      path.push(night.actors[1].x);
+      for(const c of night.controllers)if(c.effect)effects.add(c.effect.id);
+    }
+  }
+  assert(path.includes(316)&&path.includes(196));
+  assert(effects.has(99));
+  assert(!night.actors[1].active);
+  const square=R.setup(s,"1/47");
+  for(const tick of R.perform(square,square.actors[0],beats[7][2])){}
+  assert.deepEqual(square.actors.slice(0,2).map(a=>a.x),[392,424]);
+}
+for(const [zone,scene] of [[29,"fallenLatios"],[28,"rescueLatias"]]){
+  const team=Rescue.load({hero:"Pikachu",partner:"Squirtle",cleared:[17,19]});
+  const first=S.finish(team,zone,true,{},true);
+  assert.equal(first[0].key,scene);
+  assert.equal(first[RescueScenes[scene].length].key,zone);
+  assert(!S.finish(team,zone,false,{},true).some(p=>p.key===scene));
 }

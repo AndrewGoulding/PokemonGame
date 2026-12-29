@@ -19,7 +19,7 @@ The reference is the supplied US/Australia B24E image with SHA-256 `ad316814c77e
 
 ## Scene playback and clocks
 
-The B24E extractor binds 2,874 of 3,729 selected message entries across 168 ground scene setups. It reads the partner table at 0xB6994 and 371 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
+The B24E extractor binds 2,883 of 3,747 selected message entries across 170 ground scene setups. It reads the partner table at 0xB6994 and 371 ground speech groups. Squirtle and Totodile use style 1, Chikorita and Torchic use style 3, and other partners use the default style 2. The player can refuse the team invitation and reconsider, tickle Xatu or suggest attacking him, and choose whom to ask about Gengar. The judge's 12 prompts, answer labels, jumps and retries come from the script beginning at 0x2169C4.
 
 The six CLEAR_COUNT comparisons in the generator control the waits for Dugtrio (2), Team Meanies (3 after Wigglytuff), Caterpie (another 2), the Mankey job (3), the rescue party meeting (4) and the underground rescue (another 2). Excess requests cannot skip the next stage. The five next-day transitions for the pond and Gengar use the end of an expedition, including a return without a completed request. Existing Escort saves retain their progress.
 
@@ -88,11 +88,13 @@ Mew’s level 40 wild rows cover B36F through B98F. The item check at 0x665F2 pa
 
 ### Solar Cave and the Eon siblings
 
-B24E assigns Solar Cave tilesets 31, 4 and 61, changing on B7F and B13F. Fixed rooms 51 and 52 contain Key doors and item actions 72 and 73 for Dive and Waterfall. Room 53 has action 71 for Surf across water. The normal route already has Whiscash’s Dive and receives a Link Cable on B10F. HMs remain permanent unlocks.
+B24E assigns Solar Cave tilesets 31, 4 and 61, changing on B7F and B13F. Fixed rooms 51 and 52 contain Key doors and item actions 72 and 73 for Dive and Waterfall. Room 53 has action 71 for Surf across water. The browser uses the corridor message at 0xFDDB0 and the pickup messages at 0xF8FB0 and 0xF8FC8. A team that already has Dive receives a Link Cable on B10F. The game shows the corresponding item sprite on the floor and during pickup. HMs remain permanent unlocks, so the Toolbox message is reserved for the cable.
 
-After buying Southern Island, speak to the visitors beside Butterfree. Spinda can appear before Kecleon. The browser uses this shared visitor point to trigger the night sighting and the Square scene together. The theft report at 0x171DC4 opens Northern Range. Its 25F encounter uses room 16 and the authored tileset 75 map. The return scene at 0x173410 explains the meteorite, the stolen TMs and the Teleport Gem.
+After buying Southern Island, speak to the visitors beside Butterfree. Spinda can appear before Kecleon. The browser uses this shared interaction to start the night sighting and the Square scene together. The night tint approximates the lighting. The fast flyby at 0x1DA8CC and 0x1DA8EC triggers the trail effect. The hero and partner approach the shop together in group 47. The theft report at 0x171DC4 opens Northern Range.
 
-On the first Pitfall Valley rescue, the reunion script at 0x175894 offers both siblings together. The three choice tables begin at operands 0x175D94, 0x175ED4 and 0x1761B4. Repeated refusals lead back to reconsideration. Both Pokémon join at level 25. Later visits end at stairs.
+Northern Range 25F uses room 16 and tileset 75. The first and retry tables at 0x8ABCC and 0x8AC30 share their last two lines. The browser approximates the white palette effect at 0x8AC50. Returning after the first clear plays the two empty-room pages and sends the team home. On the first victory the injured Latios asks to be released (217/1, 0x269954–0x2699C4). The leader moves to him before the scene at 0x173410 in Pokémon Square explains the meteorite, stolen TMs and Teleport Gem.
+
+On the first Pitfall Valley rescue, Latias speaks from the darkness before the leader approaches her (218/1, 0x26A164–0x26A234). Three controllers at 0x269E78, 0x269F38 and 0x26A028 run the Gem effects and signal both actors to leave. The white fade leads into the reunion at 0x175894. The three invitation tables begin at operands 0x175D94, 0x175ED4 and 0x1761B4. Repeated refusals return to reconsideration. Both siblings join at level 25. Later visits end at stairs.
 
 ### The three birds and Silver Trench
 
@@ -173,6 +175,7 @@ node tests/browser/rescue-late-boss-retries.js
 node tests/browser/rescue-sea-story.js
 node tests/browser/rescue-kyogre-scenes.js
 node tests/browser/rescue-relic-scenes.js
+node tests/browser/rescue-solar.js /path/to/buried.json
 node tests/browser/rescue-scenes.js
 node tests/browser/rescue-townsfolk.js
 node tests/browser/rescue-panorama.js
