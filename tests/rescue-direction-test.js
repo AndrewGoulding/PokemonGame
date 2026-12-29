@@ -161,6 +161,7 @@ global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
     ...[8,9,11,13].flatMap(id=>[["camp"+id,[1],"camp"+id+"Wait"],
       ["camp"+id,[0,0],"camp"+id+"Go"],["camp"+id,[0,1],"camp"+id+"Side"]]),
     ["Fugitives",[1,0],null],[11,[0,1],null],
+    ["Lombre",[0],"seaStory"],["Lombre",[1],"declineLombre"],
     ["formation",[1,0],"formationNo"],[42,[1,1,0],"refuseDeal"],["handover",[0],"giveChestnut"],["handover",[1],"keepChestnut"],
     ["Escort",[1,0],"refuseFreeze"],["Murky escort",[1,0],"refuseMurky"]]){
     const spoken=[];
@@ -173,6 +174,10 @@ global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
       assert.equal(spoken.includes(S.scene(s,"reconsider")[0]),!!expected);
       assert.equal(spoken.filter(v=>v===S.scene(s,"rareFriends")[0]).length,expected==="rareFriends"?2:0);
       assert.match(spoken.at(-1),/Latios and Latias became team members/);
+    }
+    if(key==="Lombre"){
+      const excluded=expected==="seaStory"?"declineLombre":"seaStory";
+      assert(!spoken.includes(S.scene(s,excluded)[0]));
     }
     if(key==="handover")assert.equal(spoken.includes(S.scene(s,"giveChestnut")[0]),expected==="giveChestnut");
     if(key==="Underground"&&!expected)assert(!spoken.includes(S.scene(s,"refuseRescue")[0]));

@@ -196,6 +196,7 @@ async function clear(id){
   const morning=[];
   for(let i=0;i<2;i++)await RescueScreen.event(continued,"postgame",{say:async lines=>morning.push(...lines)});
   assert.deepEqual(morning.slice(0,-1),story.scene(restoredTeam,"postgame"));
+  assert.match(morning.join(" "),/Caterpie:.*Snubbull.*Metapod: He looks completely different/);
   assert(!Rescue.load(restoredTeam).postgamePending);
   assert.match(story.objective(restoredTeam),/Whiscash Pond/);
   story.give(restoredTeam,"Luminous Cave");
@@ -229,7 +230,12 @@ async function clear(id){
   restoredTeam.cleared.push(29);
   assert.match(story.objective(Rescue.load(restoredTeam)),/Latias on Pitfall Valley B25F/);
   assert(!Rescue.load({postgamePending:true}).postgamePending);
-  locked(19);await talk("Medicham");await talk("Lombre");await talk("Dive");
+  locked(19);await talk("Medicham");
+  const refusal=[];
+  await RescueScreen.event(p,"visitor",{say:async lines=>refusal.push(...lines),choose:async()=>1});
+  assert.equal(refusal.at(-1),story.scene(s,"declineLombre")[0]);
+  assert(!story.has(s,"Lombre")&&!story.events(s).some(e=>e.key==="Dive"));
+  locked(19);await talk("Lombre");await talk("Dive");
   await clear(19);await talk("Relic mail");locked(27);await talk("Relic rumor");await talk("Shiftry");open(27);
   for(const a of RescueFriends.areas)if(story.shop[a.name]&&!RescueFriends.owned(s,a))await act("Wigglytuff",a.name);
   locked(29);await clear(36);open(56);await talk("Clear Wing");

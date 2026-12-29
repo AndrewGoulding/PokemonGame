@@ -266,7 +266,7 @@ def messages(start):
 
 def add(key, offset, ranges, names='', unknown=''):
     actors = ['@hero', '@partner', *names.split()]
-    actors[1] = {'retellYes':'Whiscash', 'noChestnut':'Mankey', 'Whiscash':'Whiscash', 'Medicham':'Medicham', 'Lombre':'Lombre',
+    actors[1] = {'retellYes':'Whiscash', 'noChestnut':'Mankey', 'Whiscash':'Whiscash', 'Medicham':'Medicham', 'Lombre':'Lombre', 'seaStory':'Lombre',
                  'Dive':'Whiscash', 'Legendary Island':'Moltres',
                  'Freeze rumor':'Medicham', 'Ninetales rumor':'Ekans', 'Shiftry':'Shiftry', 'Relic rumor':'Lombre', 'Alakazam':'Alakazam',
                  'Save Medicham':'Ekans', 'Gardevoir':'Gardevoir', 'noRoom':'Gardevoir', 'beforeMagma':'Gardevoir'}.get(key, actors[1])
@@ -679,15 +679,23 @@ for selection, guest in [('0-1','Charizard'), ('2-3','Blastoise'), ('4-6','Shift
 add('loss', 0x228000, '0-1', summit+' Charizard')
 add('loss', 0x228000, '2-14 17-25', summit+' Shiftry')
 add('evolution', 0x186068, '2-36 38-39', 'Caterpie Metapod Whiscash Granbull Lombre')
-add('formation', 0x1c8dfc, '0-7 16')
+entrance('formation',0x1c8a38,0x1c8a48,'')
+entrance('formation',0x1c8dfc,0x1c8fac,'')
 menu('formation', 0x1c8fdc, 'formationNo')
-add('formationNo', 0x1c8dfc, '18-19 22')
+entrance('formationNo',0x1c906c,0x1c913c,'')
 menu('formationNo', 0x1c916c, 'formationNo')
-add('formation', 0x1c8dfc, '24-32')
+entrance('formation',0x1c91fc,0x1c92ec,'')
 add('Smeargle', 0x18d824, '0-12', 'Smeargle')
 add(53, 0x1d5d8c, '0-22 24-29', 'Smeargle Smeargle')
-add('Medicham', 0x1d8308, '2-5')
-add('Lombre', 0x16bcb0, '0-14')
+add('Medicham', 0x1d8308, '0-5')
+# Label 3 exits the conversation. Only label 2 sets the story variable.
+assert command(0x16bd64)[:3] == (0xf4,0,3)
+assert command(0x16bdb4)[:3] == (0xf4,0,2)
+assert command(0x16bdc4)[:4] == (0xa6,0,57,1)
+add('Lombre', 0x16bcb0, '0-1')
+question('Lombre',0x16bd40,'declineLombre','Lombre','seaStory')
+raw('declineLombre',0x16bd90,'Lombre')
+add('seaStory',0x16bcb0,'3-14')
 # Whiscash grants HM Dive. The browser carries HMs as permanent quest items.
 assert command(0x17ea24)[:4] == (0x3c,0x2c,0,231)
 add('Dive', 0x17e8c0, '0-16')
@@ -760,6 +768,7 @@ assert command(0x22c050)[:2] == (0x3c,14)
 raw('saveAdventure', 0x22c00c)
 narrate('postgame', 0x1ec2e8, 8)
 add('postgame', 0x1ec638, '0-4')
+entrance('postgame',0x1c8208,0x1c8408,'Caterpie Metapod')
 add('dais', 0x26ac5c, '0-42', 'Gengar Gardevoir')
 add('trial', 0x2169d0, '0-6', 'Gengar Gardevoir')
 # Compile the judge's label, question, choice and jump commands. Keep

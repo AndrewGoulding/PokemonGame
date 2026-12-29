@@ -1066,7 +1066,17 @@ window.RescueScreen=(()=>{
     }
     async function read(entry){
       if(entry.key==="Punish bad Mankey")await wynautVisit();
-      if(entry.key==="Gardevoir"){
+      if(entry.key==="Lombre"){
+        const response=await say(entry.lines);
+        if(staged){
+          if(response!=="seaStory")return;
+        }else{
+          const [options,branches]=RescueDirection.questions.Lombre[2];
+          const answer=branches[await choose(null,0,0,options,{ignoreB:true})];
+          await say(scene(answer));
+          if(answer!=="seaStory")return;
+        }
+      }else if(entry.key==="Gardevoir"){
         const waiting=story.has(s,"Gardevoir waiting"),area=F.home("Gardevoir");
         if(!waiting)await say(scene("invitation"));
         const prompt=story.scene(s,waiting?"roomPrompt":"joinPrompt")[0];
