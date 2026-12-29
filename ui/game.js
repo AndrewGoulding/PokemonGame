@@ -5408,6 +5408,8 @@
     { map: "Route35", x: 28, y: 60, item: "tm147" },   // (Rollout)
     { map: "UnionCave_B1F", x: 12, y: 42, item: "tm138" },   // (Swift)
     { map: "RockTunnel_B1F", x: 24, y: 19, item: "metal-coat" },   // (Metal Coat)
+    // Hurricane on the tiny sandbar between Cinnabar and the west Seafoam entrance.
+    { map: "Route20", x: 32, y: 12, item: "tm262" },
   // (Johto's are at HGSS's tiles: on its maps as they are now, Heart & Soul's, ui/johto-coords.js. Their scripts and
   // flags keep the HGSS map's name, so one picked up stays picked up.)
   ].map((b) => (window.JohtoCoords && ((window.JOHTO_COORDS || {}).where || {})[b.map] ? Object.assign({ hgssMap: b.map }, b, window.JohtoCoords.toMapFree(b.map, b.x, b.y)) : b))

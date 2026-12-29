@@ -864,7 +864,14 @@ for (const share of [false, true]) {
     assert.deepStrictEqual(Mining.TREASURES.find((t) => t[0] === "metal-coat"), ["metal-coat", 3, ["xx", "xx", "xx"], 25]);
     const oldBalls = gJs0.slice(gJs0.indexOf("const OLD_GAME_BALLS = ["), gJs0.indexOf("].map((b, i) => Object.assign({ id: 1100"));
     const ob = [...oldBalls.matchAll(/\{ map: "(\w+)", x: (\d+), y: (\d+), item: "([\w-]+)" \}/g)].map((m) => ({ map: m[1], x: +m[2], y: +m[3], item: m[4] }));
-    assert.strictEqual(ob.length, 31, "30 TMs and a Metal Coat");
+    assert.strictEqual(ob.length, 32, "31 TMs and a Metal Coat");
+    assert.deepStrictEqual(ob.filter(b => b.item === "tm262"), [{ map: "Route20", x: 32, y: 12, item: "tm262" }]);
+    assert.strictEqual(Bag.machineMove("tm262"), "Hurricane");
+    assert(World.isSurfable(World.blockAt("Route20", 30, 12).behavior));
+    for (const x of [31, 32]) {
+      const tile = World.blockAt("Route20", x, 12);
+      assert(!tile.collision && !World.isSurfable(tile.behavior), "dry landing and Hurricane pickup");
+    }
     assert(!ob.some((b) => b.item === "tm26"), "no Earthquake ball: Giovanni gives TM26");
     // Emerald's place names include Kanto Fly keys. The Fly screen regression
     // in browser/fly-sandstorm.js covers visits before and after reaching Hoenn.
