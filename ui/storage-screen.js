@@ -391,10 +391,10 @@
   }
   // The hand's grab / place: down 8, open or close, back up.
   async function handDip(mid) {
-    st.handFrame = 2;
+    st.handFrame = st.held || st.heldItem ? 3 : 2;
     await frames(8, (i) => { st.handY2 = i + 1; });
     mid();
-    st.handFrame = 3;
+    st.handFrame = st.held || st.heldItem ? 3 : 2;
     await frames(8, (i) => { st.handY2 = 7 - i; });
     st.handY2 = 0;
     // (Back up: a fist while it holds something, else the open hand bobbing again.)
@@ -497,10 +497,12 @@
     await handDip(() => { setSlot(st.cursor, null); st.held = { r }; });
     const wasShown = st.partyRows === 20;
     await showParty(true);
-    st.party[free] = r;
-    st.held = null;
+    const origin = st.cursor;
+    await moveHand({ area: "party", pos: free });
+    await handDip(() => { setSlot(st.cursor, r); st.held = null; });
     se("se_select");
     await frames(10);
+    await moveHand(origin);
     if (!wasShown) await showParty(false);
     changed();
   }
