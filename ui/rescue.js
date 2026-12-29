@@ -67,7 +67,24 @@ window.RescueScreen=(()=>{
       }
     }finally{strike=null;displayHP=undefined;}
   }
-  function fighter(g,name,x,y,state,leader=false,dir="down",moving=false,fx=state?.fx,low=false){
+  // Snap to the same native-pixel foot anchor as the AX sprite, including
+  // the fractional camera offset while walking between dungeon cells.
+  function teamRing(g,x,y){
+    const m=g.getTransform();
+    g.save();
+    g.setTransform(1,0,0,1,Math.round(m.a*(x+8)+m.e),Math.round(m.d*(y+16)+m.f));
+    for(const offset of [1,0]){
+      g.fillStyle=offset?"#704510":"#ffe635";
+      for(const sign of [-1,1]){
+        g.fillRect(-6,offset+4*sign,12,1);
+        for(const left of [-9,6])g.fillRect(left,offset+3*sign,3,1);
+        for(const left of [-11,9])g.fillRect(left,offset+2*sign,2,1);
+      }
+      for(const left of [-12,10])g.fillRect(left,offset-1,2,3);
+    }
+    g.restore();
+  }
+  function fighter(g,name,x,y,state,leader=false,dir="down",moving=false,fx=state?.fx,low=false,team=false){
     if(state){
       dir=state.facing??0;
       if(state.movedFrom!=null){
@@ -79,6 +96,7 @@ window.RescueScreen=(()=>{
         }
       }
     }
+    if(team)teamRing(g,x,y);
     // B24E 87704, 87D30, 88484. The cry comes from offscreen.
     const arrival=birdArrivals[tableau?.key];
     if(arrival&&name===arrival.name&&!leader){
@@ -96,7 +114,7 @@ window.RescueScreen=(()=>{
       dir=0;
       if(tableau.index===field.reveal&&tableau.tick!=null&&field.drop){
         if(tableau.tick<field.delay)return;
-        y-=fieldDrop[tableau.tick-field.delay]??0;
+        y-=field.drop[tableau.tick-field.delay]??0;
       }
     }else if(field)dir=4;
     if(tableau?.key==="encounter21"&&!leader&&name==="Deoxys"){
@@ -167,7 +185,7 @@ window.RescueScreen=(()=>{
     // from the scheduler's positions in draw() until the encounter ends.
     if(bossScene?.s===s&&s.run)return;
     fighter(g,s.run?.fx?.form||RescueFriends.leader(s),x,y,null,true,s.run?RescueActions.aim(s,{facing:dir}):dir,moving,s.run?.fx,
-      s.run&&(displayHP??s.run.hp)*4<=Rescue.leaderStats(s)[0]);
+      s.run&&(displayHP??s.run.hp)*4<=Rescue.leaderStats(s)[0],!!s.run);
     if(s.run&&!moving&&!strike&&!tableau){
       const d=RescueActions.aim(s,{facing:dir});
       g.save();g.translate(x+8,y+8);g.rotate(-d*Math.PI/4);
@@ -517,14 +535,6 @@ window.RescueScreen=(()=>{
         if(run.identify&&fx?.held){g.fillStyle="#ffe18b";g.fillRect(a+11,b,4,4);}
       }
     }
-    for(const state of run.board?.allies||Rescue.arrival||[]){
-      const {k,name}=state;
-      const left=x+k%56*16,top=y+Math.floor(k/56)*16;
-      const hp=run.recruitHP?.[name]??run.allyHP?.[name];
-      fighter(g,run.allyFx?.[name]?.form||RescueFriends.speciesName(name),left,top,state,false,"down",false,run.allyFx?.[name],
-        hp!=null&&hp*4<=RescueProgress.stats(name,RescueFriends.level(p.realms.rescue,name),p.realms.rescue).hp);
-      g.fillStyle="#ffdf67";g.fillRect(left+4,top+15,8,1);
-    }
     if(f.treasure&&!f.treasure.locked&&run.zone===36){
       const {k,item}=f.treasure;
       drawItem(g,solarTile(RescueEvolution.prize(p.realms.rescue,item)),x+k%56*16,y+Math.floor(k/56)*16);
@@ -544,7 +554,7 @@ window.RescueScreen=(()=>{
     const a=x+f.goal%56*16,b=y+Math.floor(f.goal/56)*16;
     if(bossScene?.f===f){
       const {hero:h,primary:t}=bossScene;
-      fighter(g,h.fx.form||h.name,x+h.x*16,y+h.y*16,null,true,direction(t.x-h.x,t.y-h.y),false,h.fx,h.hp*4<=h.max);
+      fighter(g,h.fx.form||h.name,x+h.x*16,y+h.y*16,null,true,direction(t.x-h.x,t.y-h.y),false,h.fx,h.hp*4<=h.max,true);
       if(t.hp)fighter(g,t.fx.form||t.name,x+t.x*16,y+t.y*16,
         {k:t.y*56+t.x,facing:direction(h.x-t.x,h.y-t.y),fx:t.fx});
     }else if(f.target&&!f.guardSpawns&&run.wish==null)actor(g,f.target,a,b);
@@ -552,6 +562,14 @@ window.RescueScreen=(()=>{
       g.fillStyle="#362941";g.fillRect(a,b,16,16);
       g.fillStyle="#fff2c2";
       for(let i=0;i<4;i++)g.fillRect(a+2,b+2+i*3,12-i*2,2);
+    }
+    // Draw teammates over floor features, including adjacent stairs.
+    for(const state of run.board?.allies||Rescue.arrival||[]){
+      const {k,name}=state;
+      const left=x+k%56*16,top=y+Math.floor(k/56)*16;
+      const hp=run.recruitHP?.[name]??run.allyHP?.[name];
+      fighter(g,run.allyFx?.[name]?.form||RescueFriends.speciesName(name),left,top,state,false,"down",false,run.allyFx?.[name],
+        hp!=null&&hp*4<=RescueProgress.stats(name,RescueFriends.level(p.realms.rescue,name),p.realms.rescue).hp,true);
     }
     if(strike)impact(g,x,y);
     g.restore();
@@ -566,15 +584,20 @@ window.RescueScreen=(()=>{
     rematch10:{name:"Moltres",page:3,height:200,color:"255,112,32",flashes:[4,5,6]},
     rematch12:{name:"Articuno",page:1,height:250,color:"128,255,255",flashes:[0,1,3,4,5]}
   };
-  // B24E 0x8A528 and 0x8A904 share a decelerating 200-pixel descent.
-  const fieldDrop=[];
-  for(let height=200*256,speed=192*16;height>=0;speed=Math.max(20,speed-96)){
-    height-=speed;
-    if(height>=0)fieldDrop.push(height>>8);
+  // B24E 0x8A528, 0x8A904 and 0x89B64 use 8.8 fixed-point heights.
+  function descentFrames(speed,decay,min){
+    const frames=[];
+    for(let height=200*256;height>=0;speed=Math.max(min,speed-decay)){
+      height-=speed;
+      if(height>=0)frames.push(height>>8);
+    }
+    return frames;
   }
+  const fieldDrop=descentFrames(3072,96,20),mewtwoDrop=descentFrames(1024,11,30);
   // Flash positions count dialogue pages, including anonymous ones.
   const fieldScenes={};
   for(const [zone,boss,first,retry,rematch] of [
+    [23,"Mewtwo",[5,6],null,[4,5]],
     [34,"Entei",[0,2,3],[0,2,3],[0,2,3]],
     [37,"Raikou",[2,5,6,7],[0,2,3],[2,3]],
     [35,"Suicune",[6,7],[3,4],[4,5]],
@@ -584,12 +607,12 @@ window.RescueScreen=(()=>{
       if(!flashes)continue;
       const key=type+zone,pages=RescueScenes[key];
       const reveal=pages.findIndex(page=>page.startsWith(boss+":"));
-      const drop=reveal>0&&(zone===35||zone===60);
-      fieldScenes[key]={boss,reveal,drop,flashes,delay:zone===60?30:0};
+      const drop=zone===23?mewtwoDrop:reveal>0&&(zone===35||zone===60)?fieldDrop:null;
+      fieldScenes[key]={boss,reveal,drop,flashes,delay:zone===60||key==="encounter23"?30:0};
     }
   }
   const pauses={
-    empty34:{1:10},empty37:{1:10},empty35:{1:10},empty60:{1:10},
+    encounter23:{1:10,4:10},empty23:{1:10},empty34:{1:10},empty37:{1:10},empty35:{1:10},empty60:{1:10},
     rematch6:{4:10},rematch10:{6:10},rematch12:{0:10,5:40},encounter20:{3:10},
     empty6:{1:10},empty10:{1:10},empty12:{1:10},empty20:{1:10},empty21:{1:10},encounter21:{6:10},
     encounter29:{6:10},retry29:{4:10},empty29:{1:10},encounter19:{0:10,2:10,3:10,9:10},empty19:{1:10},musicBox:{2:60,5:10,7:10}};
@@ -606,8 +629,14 @@ window.RescueScreen=(()=>{
     }else if(fieldScenes[key]){
       const field=fieldScenes[key];
       if(tick!=null&&field.flashes.includes(index)){
-        const t=tick-(field.drop&&index===field.reveal?field.delay+fieldDrop.length:0);
+        const t=tick-(field.drop&&index===field.reveal?field.delay+field.drop.length:0);
         if(t<0)return;
+        // Mewtwo's two pulses at 0x89BB8 alternate white, yellow, white.
+        if(field.boss==="Mewtwo"&&t>=21&&t<37){
+          g.fillStyle="rgba(255,255,0,"+Math.max(200,250-(t-21)*10)/510+")";
+          g.fillRect(0,0,240,192);
+          return;
+        }
         const intensity=t<11?250-t*10:t<21?150:t<27?250-(t-21)*10:t<37?200:Math.max(0,250-(t-37)*10);
         const color=field.boss==="Entei"?(t>=21&&t<37?"255,0,0":"255,128,128"):"255,255,255";
         g.fillStyle="rgba("+color+","+intensity/510+")";
@@ -683,8 +712,8 @@ window.RescueScreen=(()=>{
         const flash=key==="encounter29"&&index>=5||key==="retry29"&&index>=3;
         const field=fieldScenes[key];
         if(field){
-          const fall=field.drop&&index===field.reveal?field.delay+fieldDrop.length:0;
-          const duration=fall+(field.flashes.includes(index)?73:0);
+          const fall=field.drop&&index===field.reveal?field.delay+field.drop.length:0;
+          const duration=fall+(field.boss==="Mewtwo"&&fall?60:0)+(field.flashes.includes(index)?73:0);
           if(duration)await animate(duration);
         }else if(descent||pulse)await animate(descent+pulse);
         else if(key==="encounter20"&&index===5)await animate(43);

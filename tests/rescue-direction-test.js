@@ -93,6 +93,31 @@ for(const key of ["Farewell","FarewellHoOh"]){
   assert.equal(visitor.y,start+9*16);
   assert.equal(leader.dir,0);
 }
+// All answers rejoin the same expedition report with the two explorers in view.
+{
+  const report=S.scene(s,"Western expedition",true);
+  const index=report.findIndex(line=>line.question);
+  const [options,branches]=report[index].question;
+  assert.deepEqual(options,["Rayquaza.","Groudon.","Me."]);
+  assert(report.some(line=>line.text==="Wynaut: Is that true?"));
+  for(const branch of branches){
+    const stage=R.setup(s,"1/46");
+    for(const line of [...report.slice(0,index+1),...S.scene(s,branch,true),...report.slice(index+1)]){
+      const [,owner,actions]=line.beat;
+      for(const _ of R.perform(stage,stage.actors[owner],actions))assert(stage.frame<6000);
+      if(line.text.startsWith("Blastoise: Urgh")){
+        for(const actor of stage.actors.slice(-2))assert(Math.abs(actor.x-stage.camera.x)<80);
+      }
+    }
+    assert(stage.actors[3].y>420,branch+" Bellsprout runs for help");
+  }
+}
+for(const [key,count] of [["encounter23",7],["rematch23",6]]){
+  assert.equal(RescueScenes[key].length,count);
+  assert(RescueScenes[key].slice(0,2).every(line=>line.startsWith("???:")));
+  assert(RescueScenes[key][2].startsWith("Mewtwo:"));
+}
+assert.equal(RescueScenes.empty23.length,2);
 assert.equal(RescueScenes.spindaArrival.length,6);
 assert.equal(RescueScenes["Red Hill"].length,21);
 assert(RescueScenes["Red Hill"].slice(5,8).every(line=>/^Xatu: [ .]+$/.test(line)));

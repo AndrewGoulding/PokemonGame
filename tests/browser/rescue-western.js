@@ -57,7 +57,25 @@ async function main(){
   }
   const {dungeon,enter,walk,advance,idle}=controls(s,state,save,true);
   try{
-    await s.page.emulateMedia({reducedMotion:"reduce"});
+    const seen=new Set(),press=s.press;
+    if(process.env.WESTERN_SCENES){
+      s.press=async(...args)=>{
+        const [menu,text]=await s.eval(()=>[GbaMenus.showing,document.getElementById("textbox").textContent]);
+        async function capture(key){
+          if(seen.has(key))return;
+          seen.add(key);await s.shot(key);console.log(key,text);
+        }
+        if(resume==="Ho-Oh"&&menu==="multichoice"&&!seen.has("debate")){
+          await s.wait(300);await capture("debate");
+          for(let i=0;i<Number(process.env.WESTERN_ANSWER||0);i++)await press("ArrowDown",150);
+        }
+        if(text.startsWith("???:"))await capture("voice");
+        if(text.startsWith("Mewtwo:"))await capture("reveal");
+        if(text.startsWith("Blastoise:"))await capture("return");
+        if(text.includes("no one here"))await capture("empty");
+        return press(...args);
+      };
+    }else await s.page.emulateMedia({reducedMotion:"reduce"});
     await s.boot();await s.wait(1200);
     if(resume==="treasure"){
       await dungeon(23,"treasure",58,60);
@@ -111,8 +129,8 @@ async function main(){
       assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
       return;
     }
-    if(!resume){
-      await dungeon(60,"Ho-Oh",39);
+    if(!resume||resume==="Ho-Oh"){
+      if(!resume)await dungeon(60,"Ho-Oh",39);
       assert((await state()).story.includes("Ho-Oh"));
       assert.match((await state()).objective,/Charizard/);
       await walk("Down","y",22);
@@ -132,11 +150,19 @@ async function main(){
       await walk("Left","x",7,"RescueBase");
       await walk("Left","x",17);
       await save("report");
+      if(resume==="Ho-Oh"){
+        if(process.env.WESTERN_SCENES)assert(seen.has("debate")&&seen.has("return"));
+        assert.equal(await s.eval(()=>RescueStory.lock(Game.player.realms.rescue,23)),"");
+        assert.deepEqual(missing,[]);
+        assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
+        return;
+      }
     }
     if(late)await dungeon(23,empty?"empty":"Mewtwo",97);
     else if(resume?.startsWith("Mewtwo"))await dungeon(23,"Mewtwo",Number(resume.slice(6))-1);
     else await enter(23,"Mewtwo");
     const t=await s.eval(()=>Player.load(JSON.parse(Player.serialize(Game.player))).player.realms.rescue);
+    if(process.env.WESTERN_SCENES)assert(empty?seen.has("empty"):seen.has("voice")&&seen.has("reveal"));
     assert(t.cleared.includes(23));
     assert.equal(t.story.includes("Mewtwo"),rematch||empty);
     if(empty){

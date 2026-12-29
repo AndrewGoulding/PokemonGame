@@ -52,7 +52,7 @@ for map_id in range(229):
                 species = word(0x11e63c+12*kind) >> 16
                 if kind in (0, 1, 3, 6, 8, 33, 35):
                     species = -1
-                elif kind in (2, 7, 34) or (kind==4 and (map_id in (196,199,202) or (map_id,group)==(1,43))):
+                elif kind in (2, 7, 34) or (kind==4 and (map_id in (196,199,202) or (map_id==1 and group in (43,46)))):
                     species = -2
                 players.append([species, rom[a+1], *point(a+4), ptr(a+8), sector, kind])
                 for slot in range(4):
@@ -781,7 +781,47 @@ for key,release in [('Farewell',8),('FarewellHoOh',7)]:
         beats[key][7][2]=[['cue',8],['await',5]]
     exits[key]={len(beats[key])-1:[['cue',release]]+
         [movement(i,0) for i in range(0x16ddd0,0x16de50,16)]}
-add('Western expedition', 0x16eab4, '28-39 42-50 59-60', 'Lombre Bellsprout Wynaut Wobbuffet Charizard Blastoise')
+# The square debate rejoins at label 8, whatever answer the leader gives.
+western='Western expedition'
+crowd_names='Lombre Bellsprout Wynaut Wobbuffet Charizard Blastoise'
+add(western,0x16eab4,'0-8',crowd_names)
+# Wynaut reuses a string from an earlier scene, outside messages()'s range.
+raw(western,0x16ede4,'Wynaut')
+add(western,0x16eab4,'9-15',crowd_names)
+assert command(0x16f018)[0]==0xd5
+raw(western,0x16f024)
+choices=[]
+branches=[]
+for label,span in enumerate(('16-17','18-19','20-26'),5):
+    at=0x16f028+16*(label-5)
+    assert command(at)[:3]==(0xd9,0,label)
+    choices.append(operand(at+12,[]))
+    branch='westernAnswer'+str(label)
+    branches.append(branch)
+    add(branch,0x16eab4,span,crowd_names)
+questions[western]={17:[choices,branches]}
+add(western,0x16eab4,'27-60',crowd_names)
+# Switch 57 in each onlooker's script chooses a different reaction.
+# The next common release follows the last handler for that answer.
+for actor,cue,at,other in [(2,7,0x170aac,0x170b9c),(3,8,0x170e5c,0x170ebc),
+                           (4,9,0x17122c,None),(5,10,0x1716ec,None)]:
+    assert command(at+16)[0:3]==(0xc0,0,57)
+    handlers=sets['1/46'][actor][5][cue]
+    first=12 if cue==10 else 4
+    if other:
+        handlers[first]=[['call',40],['signal',5]]
+    else:
+        handlers[first]=[]
+    other_index=len(handlers)
+    if other:
+        handlers.append([movement(other,0),movement(other+16,0)])
+    me_index=len(handlers)
+    handlers.append([['call',42]])
+    for j,branch in enumerate(branches):
+        if j==2 or (other and j!=cue-7):
+            beats[branch][0][2].insert(0,['resume',actor,cue,me_index if j==2 else other_index])
+    beats[western][18][2].insert(0,['resume',actor,cue,first+(2 if other else 1)])
+
 add('Pond', 0x17f9ac, '2-13', 'Medicham Ekans')
 add('Pond plan', 0x180710, '0-8', 'Medicham Ekans')
 add('Ekans', 0x181368, '0-7', 'Ekans')
@@ -987,7 +1027,7 @@ def encounter(zone, boss, first, last, slots=None, pointers=None):
     lines = scenes.setdefault(zone if isinstance(zone, str) and zone[0].isalpha() else 'encounter' + str(zone), [])
     # Preserve the cartridge page breaks for these postgame encounters.
     wing_boss = str(zone).removeprefix('retry').removeprefix('rematch').removeprefix('empty') in ('34','37','35','60')
-    paged = wing_boss or zone in ('rematch6','rematch10','rematch12','empty6','empty10','empty12',
+    paged = wing_boss or zone in (23,'rematch23','empty23','rematch6','rematch10','rematch12','empty6','empty10','empty12',
                      20,'empty20',21,'empty21',19, 'empty19', 29, 'retry29', 'empty29', 'musicBox') or str(zone).startswith(('27-', 'part'))
     def clean_page(line):
         line = re.sub(r'~([0-9a-fA-F]{2})', lambda m: bytes.fromhex(m[1]).decode('cp1252'), line)
@@ -1018,7 +1058,7 @@ def encounter(zone, boss, first, last, slots=None, pointers=None):
         actor = int.from_bytes(rom[i-4:i-2], 'little')
         speaker = {426:'@partner', 6:'Charizard', 273:'Tyranitar', 50:'Diglett', 23:'Ekans', 65:'Alakazam',
                    333:'Medicham'}.get(actor, boss)
-        if (wing_boss or zone in (19,21)) and actor == 427:
+        if (wing_boss or zone in (19,21,23,'rematch23')) and actor == 427:
             speaker = '???'
         if actor == 426:
             # Alternate records immediately precede their default in 12-byte

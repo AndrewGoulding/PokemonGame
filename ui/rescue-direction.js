@@ -392,7 +392,7 @@ window.RescueDirector=(()=>{
           const [options,branches]=entry.question;
           // Place the choice below the builders, clear of the hero and dialogue.
           const top=key==="handover"?8:0;
-          const branch=branches[await choose(null,0,top,options,{ignoreB:true,fullHeight:key==="entry4"})];
+          const branch=branches[await choose(null,0,top,options,{ignoreB:true,fullHeight:key==="entry4"||key==="Western expedition"})];
           response=branch;
           if(branch)queue.unshift(...RescueStory.scene(s,branch,true));
         }
