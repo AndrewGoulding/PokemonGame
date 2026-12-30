@@ -174,6 +174,12 @@ for(const [zone,y] of [[1,156],[2,196],[7,132]]){
     assert.deepEqual(stage.actors.slice(0,2).map(a=>a.y),[y,y],key);
   }
 }
+// The partner approaches from the south and stops facing the hero.
+for(const zone of [1,2]){
+  const [set,index,steps]=D.beats["failed"+zone][0],stage=R.setup(s,set);
+  for(const tick of R.perform(stage,stage.actors[index],steps)){}
+  assert.deepEqual(stage.actors.slice(0,2).map(a=>[a.x,a.y]),[[276,228],[276,260]]);
+}
 // Each answer takes a different number of cues before the same exit.
 for(const branch of ["playAlong","feelFine"]){
   const stage=R.setup(s,"186/1");

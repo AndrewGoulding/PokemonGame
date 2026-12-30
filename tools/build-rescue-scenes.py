@@ -398,6 +398,30 @@ def entrance(key, first, last, names, floor=None):
         for group in [lines]+[row for variants_ in voices.get(key,{}).values() for row in variants_.values()]:
             group[:] = [line.replace('$d0',str(floor)) for line in group]
 
+# B01P01A result 11/12 dispatch, labels 58-63. Both sections of
+# Mt. Thunder use the same dungeon entrance in the return script.
+for index,(zone,entrance_id,first,last) in enumerate([
+        (1,1,0x1a5414,0x1a5484),(2,2,0x1a798c,0x1a799c),
+        (3,4,0x1b0a6c,0x1b0a7c),(4,6,0x1b3b48,0x1b3b48),
+        (5,7,0x1b66ac,0x1b66ac),(7,9,0x1b792c,0x1b793c)]):
+    key='failed'+str(zone)
+    entrance(key,first,last,'Magnemite' if zone==1 else '')
+    # Check the entrance number, branch target and substation against
+    # the dispatcher, not just the order of the dialogue in the ROM.
+    op,_,label,dungeon,_=command(0x19bc38+16*index)
+    assert (op,dungeon)==(0xcc,entrance_id)
+    target=0x19bce8+48*index
+    op,_,dest,_,_=command(target)
+    assert (op,dest)==(0xf4,label)
+    op,_,group,base,_=command(target+16)
+    assert (op,base)==(0x1e,9)
+    ident=beats[key][0][0]
+    assert ident=='101/'+str(group)
+    if zone in (1,2):
+        # The partner starts 96 pixels down the trail before cue 6.
+        _,_,players,_,links=sources[starts[bisect_right(starts,first)-1]]
+        sets[ident][1][5]=actor_actions(players[1][4],links,True)
+
 raw('woodsDefeat',0x22decc,'Butterfree')
 entrance('woodsDefeat',0x22e0dc,0x22e36c,'Butterfree Caterpie')
 entrance('entry1',0x230568,0x230588,'Magnemite',5)

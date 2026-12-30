@@ -138,12 +138,13 @@ window.RescueStory=(()=>{
     return [8,9,11,13].find(id=>!done(s,id));
   }
   function setback(s,zone,staged=false){
-    if([15,16,17,18].includes(zone)){
-      const id=Rescue.entrance(zone);
+    const id=Rescue.entrance(zone);
+    if([1,2,3,4,5,7,15,17].includes(id)){
       if(done(s,id))return [];
       // Also record an attempt when losing a run from an older save.
       give(s,"entry"+id);
-      return scene(s,"failed"+zone,staged);
+      if(id===1)give(s,"First request");
+      return scene(s,"failed"+(zone===6?id:zone),staged);
     }
     if(!fleeing(s))return [];
     let key="failed"+zone;

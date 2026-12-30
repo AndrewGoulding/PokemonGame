@@ -984,7 +984,7 @@ window.RescueScreen=(()=>{
     }
     async function failure(reason){
       const id=Rescue.entrance(r.zone);
-      const fainted=!reason&&!r.escortFailed&&[42,15,17].includes(id)&&!s.cleared.includes(id);
+      const fainted=!reason&&!r.escortFailed&&[1,2,3,4,5,7,42,15,17].includes(id)&&!s.cleared.includes(id);
       if(fainted)await say(scene(r.partnerFailed?"faintedPartner":"faintedHero"));
       const loss=Rescue.fail(s);
       if(!loss)return;

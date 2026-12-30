@@ -29,6 +29,20 @@ for(const id of [1,2,3,4,5,7]){
 }
 assert.deepEqual(S.approach(s,0),[]);
 for(const partner of ["Squirtle","Charmander","Chikorita"]){
+  for(const [zone,group] of [[1,21],[2,27],[3,33],[4,38],[5,42],[6,42],[7,44]]){
+    const id=R.entrance(zone),state=R.load({hero:"Pikachu",partner});
+    const pages=S.setback(state,zone,true);
+    assert.equal(pages[0].beat[0],"101/"+group);
+    assert(pages.every(p=>p.text.startsWith(partner+": ")));
+    if(id===1){
+      assert.match(pages[1].text,/Magnemite/);
+      assert(!S.firstMail({...state,cleared:[0]}));
+    }
+    const retry=clone(state);
+    assert.deepEqual(S.approach(retry,id),id===4?[]:S.scene(state,"return"+id));
+    retry.cleared.push(id);
+    assert.deepEqual(S.setback(retry,zone),[]);
+  }
   for(const id of [15,17]){
     const state=R.load({hero:"Pikachu",partner});
     const first=S.approach(state,id,true);
