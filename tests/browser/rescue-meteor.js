@@ -8,8 +8,11 @@ function prepare(source){
   const raw=JSON.parse(source),t=raw.realms.rescue;
   assert(t.cleared.includes(20)&&t.story.includes("Lugia"));
   for(const k of Object.keys(t))if(/^item[0-9]/.test(k))delete t[k];
+  for(const id of [...RescueItems.hms,...RescueItems.relics])t[RescueItems.key(id)]=0;
   t.tms=[];t.reviverSeeds=3;t.berries=0;t.bag=[[58,1],[58,1],[58,1]];
   const player=Player.load(raw).player;
+  // Older end-of-expedition checkpoints predate the saved morning selector.
+  if(!player.realms.rescue.baseMorning)RescueStory.nextDay(player.realms.rescue);
   assert.equal(Rescue.itemCount(player.realms.rescue),3);
   return Player.serialize(player);
 }
@@ -35,7 +38,7 @@ async function main(){
     const stop=process.env.METEOR_STOP,seen=new Set(),press=s.press;
     if(stop){
       s.press=async(...args)=>{
-        const text=await s.eval(()=>document.getElementById("textbox").textContent);
+        const text=await s.eval(()=>(document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent));
         const cues={greeting:"Hi, Xatu",shopping:"Shopping in",teasing:"cowardly",reply:"What's that?!",
           mirage:"was a mirage",unknown:"Where am I?",arrival:"sudden explosion",identity:"I am Deoxys",
           challenge:"I must know",empty:"no one here",returning:"time to go back"};
@@ -50,22 +53,7 @@ async function main(){
     await s.boot();await s.wait(1200);
     if(!resume)await save("ready");
     if(!(await state()).story.includes("Meteor report")){
-      await walk("Down","y",22);
-      await walk("Right","x",26,"MysteryDungeon");
-      await walk("Right","x",33);
-      await walk("Up","y",16);
-      await walk("Right","x",35);
-      await s.press("ArrowUp",80);
-      while(!(await state()).story.includes("Meteor report")){
-        const key=await s.eval(()=>RescueStory.at(Game.player.realms.rescue,"visitor")[0]?.key);
-        assert(key);
-        console.log("visitor",key);
-        await s.press("z");await s.wait(500);await s.shot(key);
-        await advance(p=>idle(p)&&p.story.includes(key),900);
-      }
-      await walk("Down","y",20);
-      await walk("Left","x",8);
-      await walk("Left","x",7,"RescueBase");
+      await advance(p=>idle(p)&&p.story.includes("Meteor report"),900);
       await save("briefing");
     }
     assert.equal((await state()).lock,"");

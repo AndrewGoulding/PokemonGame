@@ -31,17 +31,17 @@ assert.equal(F.areas.find(a=>a.name==="Turtleshell Pond").method,"P");
   S.finish(s,53,true);assert(resident("Smeargle"));
   S.finish(s,29,true);assert(!resident("Latios"));
   S.finish(s,28,true);S.finish(s,62,true,{celebiAccepted:true});
-  for(const [name,level] of Object.entries({Magnemite:7,Absol:20,Smeargle:20,Latias:25,Latios:25,Celebi:45})){
+  for(const [name,level] of Object.entries({Magnemite:7,Absol:20,Smeargle:5,Latias:28,Latios:30,Celebi:45})){
     assert(resident(name),name);
     const saved=reload(s);
     assert.equal(G.level(saved,name),level);
     assert.equal(G.total(saved,name),RescueGrowth[name][1][level-1]);
-    assert.deepEqual(RescueMoves.known(saved,name),RescueMoves.wild(name,level));
+    assert.deepEqual(RescueMoves.known(saved,name),S.gifts[name]?.slice(1).map(i=>RescueLearnsets.moves[i][0])??RescueMoves.wild(name,level));
     assert(!F.farewell(saved,name));
   }
-  s.levels.Latios=30;s.levels.Magnemite=12;
+  s.levels.Latios=32;s.levels.Magnemite=12;
   S.finish(s,28,false);
-  assert.equal(G.level(reload(s),"Latios"),30);
+  assert.equal(G.level(reload(s),"Latios"),32);
   assert.equal(G.level(reload(s),"Magnemite"),12);
 }
 // Replaying Pitfall Valley should lead to stairs, not a second rescue.

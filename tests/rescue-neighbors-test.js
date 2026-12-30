@@ -40,6 +40,8 @@ assert(!S.scene(team(17),"evolveAdvice").some(t=>t.includes("I suspect")));
 {
   const s=team(17,"Luminous Cave","Team formation","Sky Blue Plains","Dugtrio returned");
   s.cleared.push(28);
+  assert(!S.at(s,"pondVisitor").length);
+  S.advance(s,"Dive");
   assert(S.officeTalk(s).includes("rareChansey"));
   s.recruits.push("Chansey");
   assert(S.officeTalk(s).includes("metChansey"));

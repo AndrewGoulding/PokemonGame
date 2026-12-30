@@ -7,9 +7,21 @@ window.RescueStory=(()=>{
   const birds={5:"Zapdos",9:"Moltres",11:"Articuno"};
   const done=(s,id)=>s.cleared.includes(id);
   const has=(s,key)=>s.story.includes(key);
+  // B24E StoryMonData at 08116760, 08116794, 081167BC and 0811681C.
+  // Write the actual joining moves once. Older teams keep their saved builds.
+  const gifts={
+    Smeargle:[5,138],Latios:[30,108,43,185,134],Latias:[28,108,225,185,134],
+    Gardevoir:[5,234,56,187,217]
+  };
+  function recruitGift(s,name){
+    const [level,...ids]=gifts[name];
+    s.levels[name]=level;
+    s.moves[name]=ids.map(id=>RescueLearnsets.moves[id][0]);
+  }
   function give(s,key){
     if(has(s,key))return;
     s.story.push(key);
+    if(["Latios","Latias","Gardevoir"].includes(key))recruitGift(s,key);
     if(key==="Dive"&&!RescueItems.owned(s,231))RescueBag.reward(s,231,1);
     if(key==="Legendary Island")give(s,"Vortex Stone");
     if(key==="friends"&&has(s,"Magnemite waiting")){
@@ -17,6 +29,7 @@ window.RescueStory=(()=>{
       if(s.records)RescueRecords.join(s);
     }
     if(key==="Smeargle joined"){
+      recruitGift(s,"Smeargle");
       const waiting=s.story.indexOf("Smeargle waiting");
       if(waiting>=0)s.story.splice(waiting,1);
       RescueRecords.join(s);
@@ -105,7 +118,10 @@ window.RescueStory=(()=>{
     if(key==="friends")return "Wigglytuff";
     return "visitor";
   }
-  const at=(s,place,staged=false)=>events(s,staged).filter(entry=>site(entry.key)===place);
+  // Only the selected next-day scene can run. The other candidates must
+  // not also appear as visitors in the square that day.
+  const at=(s,place,staged=false)=>events(s,staged).filter(entry=>site(entry.key)===place&&
+    (!mornings.includes(entry.key)||entry.key===s.baseMorning));
   function pending(s,id,n){
     const left=n-s.jobs[id];
     return left>0?"Complete "+left+" more "+(left===1?"job":"jobs")+" from the Post Office board east of the square.":"";
@@ -115,12 +131,11 @@ window.RescueStory=(()=>{
     if(key==="Dive"&&!has(s,"Lombre"))return has(s,"Medicham")?
       "Ask Lombre in Pokémon Square what happened at sea.":"Talk to Medicham outside the rescue team base.";
     if(key==="Ho-Oh")return area(s,"Rainbow Peak")||"Return to Mt. Faraway 40F to recruit Ho-Oh. Leave four size stars free.";
-    if(key==="Western expedition")return "Talk to Charizard beside Butterfree in Pokémon Square about Western Cave.";
-    if(key==="Meteor report")return "Talk to Blastoise beside Butterfree in Pokémon Square about the meteor.";
     if(key==="Legendary Island")return has(s,"Alakazam")?
       "Visit Legendary Island from the base or talk to Zapdos beside Butterfree in Pokémon Square.":
       "Talk to Alakazam beside Butterfree in Pokémon Square about the tornado.";
-    if(key==="Kecleon robbery")return "Talk to the visitors beside Butterfree in Pokémon Square about the theft.";
+    if(mornings.includes(key))return "Finish an outing and return to the rescue team base for "+
+      (key==="Kecleon robbery"?"news of the theft.":key==="Meteor report"?"Blastoise’s meteor report.":"Charizard’s Western Cave expedition.");
     if(key==="Relic rumor")return "Ask Lombre in Pokémon Square about the Buried Relic.";
     if(key==="Shiftry")return "Ask Shiftry in Pokémon Square where to find the Buried Relic.";
     const hint={bulletin:"Check the bulletin board at the Pelipper Post Office.",
@@ -131,6 +146,10 @@ window.RescueStory=(()=>{
   const clear=(s,id)=>done(s,id)?"":"Clear "+Rescue.zones[id].name+" first.";
   const area=(s,key)=>has(s,key)?"":rewards.includes(key)?"Check the base mailbox for a job rewarding "+key+".":
     "Buy "+key+" from Wigglytuff.";
+  // Scenario checks at 08001E46 and 08001F20 use inventory and storage.
+  // Departure checks below separately consider moves and held items.
+  const hmAvailable=(s,id)=>RescueItems.quantity(s,id)>0||s.storage[id]>0;
+  const spindaReady=s=>has(s,"Spinda arrived")||hmAvailable(s,226);
   const plains=s=>clear(s,28)||area(s,"Sky Blue Plains");
   const water=(s,id)=>RescueFriends.rosterParty(s).slice(0,RescueRules.dungeons[id].party).some(n=>
     RescueBattle.profiles[RescueFriends.speciesName(n)]?.types.includes("Water"))?"":"Bring a Water-type Pokémon on the departing team.";
@@ -216,7 +235,8 @@ window.RescueStory=(()=>{
     if(id===53)return need(s,"base")||area(s,"Sky Blue Plains")||need(s,"Smeargle");
     if(!done(s,17))return clear(s,17);
     switch(id){
-      case 19:case 36:return need(s,"Dive");
+      case 19:return need(s,"Dive");
+      case 36:return has(s,"Solar Cave open")||hmAvailable(s,231)?"":need(s,"Dive");
       case 20:return clear(s,19)||clear(s,28)||Object.values(birds).filter(n=>!has(s,n)).map(n=>
         "Return to "+Rescue.zones[Object.keys(birds).find(i=>birds[i]===n)].name+" to recruit "+n+".")[0]||need(s,"Legendary Island")||water(s,id);
       case 21:return clear(s,20)||(!has(s,"Lugia")?"Return to Silver Trench B99F to recruit Lugia.":need(s,"Meteor report"));
@@ -224,7 +244,8 @@ window.RescueStory=(()=>{
       case 26:return plains(s)||need(s,"Save Medicham");
       case 27:return clear(s,19)||need(s,"Relic mail")||need(s,"Relic rumor")||need(s,"Shiftry");
       case 28:return clear(s,29);
-      case 29:return (!has(s,"Surf")&&surfHint)||area(s,"Southern Island")||need(s,"Kecleon robbery");
+      case 29:return has(s,"Kecleon robbery")?"":!has(s,"Robbery ready")&&!hmAvailable(s,226)?surfHint:
+        area(s,"Southern Island")||need(s,"Kecleon robbery");
       case 31:return area(s,"Furnace Desert");
       case 32:return area(s,"Boulder Cave");
       case 33:return area(s,"Dragon Cave");
@@ -234,7 +255,7 @@ window.RescueStory=(()=>{
       case 60:return clear(s,35);
       case 38:return area(s,"Secretive Forest");
       case 40:return has(s,"9-Tail Crest")?need(s,"Murky escort"):"Rescue Medicham on Wish Cave B20F, then escort Gengar up Mt. Freeze.";
-      case 41:return area(s,"Serene Sea")||need(s,"Dive");
+      case 41:return area(s,"Serene Sea");
       case 59:return area(s,"Serene Sea")||water(s,id);
       case 56:return "";
       case 57:return area(s,"Aged Chamber AN")||area(s,"Aged Chamber O?");
@@ -327,7 +348,7 @@ window.RescueStory=(()=>{
     else group=7;
     const entries=D.square[group].slice();
     if(h("friends")&&!c(4))entries.push(...D.square[12]);
-    if(h("Surf")&&!h("Clear Wing"))entries.push(...D.square[42]);
+    if(spindaReady(s)&&!h("Clear Wing"))entries.push(...D.square[42]);
     if(relicNews(s))entries.push(...D.square[50]);
     if(h("Clear Wing")&&!h("Farewell"))entries.push(...D.square[44]);
     return entries;
@@ -484,26 +505,27 @@ window.RescueStory=(()=>{
       offer("Medicham","Medicham");
       if(h("Medicham"))offer("Lombre","Lombre");
       if(h("Lombre"))offer("Dive","Whiscash Pond");
-      if(h("Surf"))offer("Clear Wing","Spinda");
+      if(spindaReady(s))offer("Clear Wing","Spinda");
       if(c(19)){
         offer("Relic mail","Pokémon News");
         if(h("Relic mail"))offer("Relic rumor","Lombre's rumor");
         if(h("Relic rumor"))offer("Shiftry","Shiftry");
       }
-      if(h("Surf")&&h("Southern Island"))offer("Kecleon robbery","Kecleon's alarm");
+      if(h("Robbery ready")||hmAvailable(s,226)&&h("Southern Island"))offer("Kecleon robbery","Kecleon's alarm");
       if(c(28)&&c(19)&&Object.values(birds).every(h)){
         offer("Alakazam","Alakazam");
         if(h("Alakazam"))offer("Legendary Island","Legendary Island");
       }
       if(h("Lugia"))offer("Meteor report","Blastoise & Xatu");
       if(h("Ho-Oh"))offer("Western expedition","Charizard returns");
-      if(!plains(s)){
+      // SUB8 starts only after the Dive handoff, or a later Stormy Sea phase.
+      if(!plains(s)&&(h("Dive")||c(19)||h("Pond"))){
         offer("Pond","Whiscash Pond");
         if(h("Pond day"))offer("Pond plan","Medicham & Ekans");
         if(h("Plan day"))offer("Ekans","Whiscash Pond");
         if(h("Ekans day"))offer("Save Medicham","Medicham's SOS");
       }
-      if(h("Wish Stone"))offer("Gengar missing","Team Meanies");
+      if(c(19)&&h("Wish Stone"))offer("Gengar missing","Team Meanies");
       if(h("Gengar day"))offer("Freeze rumor","Medicham & Ekans");
       if(h("Freeze day"))offer("Escort","Gengar");
       if(h("9-Tail Crest")&&!c(40))offer("Murky escort","Gengar");
@@ -526,7 +548,7 @@ window.RescueStory=(()=>{
     }
     if(!has(s,"Gengar missing")&&!has(s,"Jirachi")&&!s.departedLegends?.includes("Jirachi"))
       return area(s,"Mt. Moonview")||"Return to Wish Cave B99F to recruit Jirachi. Decline recruitment to make another wish with a Wish Stone.";
-    if(!has(s,"Gengar missing"))return need(s,"Gengar missing");
+    if(!has(s,"Gengar missing"))return clear(s,19)||need(s,"Gengar missing");
     if(!has(s,"Gengar day")||has(s,"Freeze rumor")&&!has(s,"Freeze day"))return "Finish an outing, then talk to the visitors in Pokémon Square.";
     return need(s,"Freeze rumor")||need(s,"Escort")||(!has(s,"9-Tail Crest")?"Escort Gengar up Mt. Freeze.":
       need(s,"Murky escort")||"Escort Gengar through Murky Cave.");
@@ -625,7 +647,12 @@ window.RescueStory=(()=>{
   function nextDay(s){
     if(s.records)s.records.squareGuest=null;
     if(done(s,17)){
-      const eligible=at(s,"visitor");
+      if(hmAvailable(s,231))give(s,"Solar Cave open");
+      if(hmAvailable(s,226)){
+        give(s,"Spinda arrived");
+        if(has(s,"Southern Island"))give(s,"Robbery ready");
+      }
+      const eligible=events(s);
       s.baseMorning=mornings.find(key=>eligible.some(e=>e.key===key));
       if(!s.baseMorning)delete s.baseMorning;
     }
@@ -728,6 +755,7 @@ window.RescueStory=(()=>{
         "Meet Gengar beside Butterfree in Pokémon Square before leaving for Murky Cave.");
     }
     if(id===53){
+      if(first&&!has(s,"Smeargle waiting")&&!has(s,"Smeargle rescued")&&!has(s,"Smeargle joined"))recruitGift(s,"Smeargle");
       give(s,"Smeargle rescued");
       if(first&&has(s,"Smeargle waiting"))lines.splice(37,2,...scene(s,"smeargleFull",staged));
     }
@@ -741,5 +769,5 @@ window.RescueStory=(()=>{
     }
     return [...lines,...loot];
   }
-  return {displayName,heroName,partnerName,teamName,teamNameLimit,advance,relicNews,heard,visitorSpecies,squareTalk,shopGreeting,officeTalk,ekansWaiting,pondLocals,dojoOpen,dojoSpeech,baseTalk,firstMail,pendingMorning,yardGuests,pondTalk,talkKind,nextDay,approach,encounter,escort,scene,load,has,give,at,site,fleeing,campRoute,ordinary,setback,shop,events,jobs,credit,finishJob,objective,lock,assemble,relicItems,floorEvent,finish};
+  return {gifts,displayName,heroName,partnerName,teamName,teamNameLimit,advance,relicNews,heard,visitorSpecies,squareTalk,shopGreeting,officeTalk,ekansWaiting,pondLocals,dojoOpen,dojoSpeech,baseTalk,firstMail,pendingMorning,yardGuests,pondTalk,talkKind,nextDay,approach,encounter,escort,scene,load,has,give,at,site,fleeing,campRoute,ordinary,setback,shop,events,jobs,credit,finishJob,objective,lock,assemble,relicItems,floorEvent,finish};
 })();

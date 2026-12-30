@@ -7,7 +7,7 @@ The original audit specified six numbered steps. This follow-up covers unresolve
 - After Sky Tower, enter Pokémon Square from outside the Post Office. Story events take priority. On the first eligible entry of the day, Munchlax has a 1-in-256 chance to appear. A visit lasts that day and starts a four-day cooldown. Older saves keep existing appointments.
 - Either encounter is equally likely. Give hungry Munchlax food for a Munch Belt. Cancelling the picker leaves the encounter available. If Munchlax drops an Apple, return it for a Munch Belt or keep it. A full Toolbox sends the reward to storage. If both are full, make space and speak to Munchlax again that day.
 - Check high-difficulty jobs for Weavile Fig and Mime Jr. Fig. Both are ordinary job prizes in the imported reward tables. Look outside the rescue base and in **Start → Records → Base decorations**. Earlier saves with `figure234` and `figure235` now display their prizes. A second job already promising an owned figure pays 1,000 Poké, subject to the carry limit.
-- Pick Chikorita and enter Tiny Woods on a new save. At the project's starting level of 5, its 23 base HP plus 7 growth HP give 30 HP. Existing starter levels and balance are unchanged.
+- Pick Chikorita and enter Tiny Woods on a new save. At the playable starting level of 5, its 23 base HP plus 7 growth HP give 30 HP. Existing starter levels and balance are unchanged.
 
 ## Cartridge evidence
 
@@ -15,6 +15,9 @@ The supplied USA/Australia Red Rescue Team dump has SHA-256 `ad316814c77ed083734
 
 | B24E data | Verification |
 | --- | --- |
+| 0x1064, 0x8CE74 | The quiz creates the hero and partner at level 1. Both default and custom names use the same joining routine. |
+| 0x431BA–0x431D8, 0x980A4 | Fresh dungeon setup reads and sets a one-time flag and checks dungeon 0 (Tiny Woods). Resuming an expedition skips this step. |
+| 0x43FD0–0x44112 | For levels 2 to 5, the routine scans occupied team slots, assigns cumulative EXP, adds HP and combat stats, and puts new moves in free slots. Then 0x6890C copies the team into the dungeon. The browser computes these starting values directly. |
 | Directory starting at 0x300558 | Follow SIRO pointers and decompress AT4PX blocks for lvmp001 through lvmp421. Compare cumulative EXP and five stat increments for all 100 levels of each of 419 gameplay profiles. Munchlax and Decoy lack profiles. |
 | 0xF2624, 0xF2704, 0xF278E | Check group assignments for 56 questions, all 140 scoring vectors, the alien follow-up menu value and all 26 nature and gender outcomes. |
 | 0x108E58, 0x30CC28 | Regenerate the job reward distributions and check that ordinary job generation offers both figure IDs. Difficulty sets 10–15 include the two figures. |

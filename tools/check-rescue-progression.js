@@ -119,3 +119,23 @@ for(const p of [0x1094,0x10aa,0x10da,0x10ee])assert.equal(callTarget(p),0x8ce74)
 assert.equal(half(0x8ceaa),0x2501); // movs r5, #1
 assert.equal(half(0x8ceac),0x70c5); // strb r5, [r0, #3]
 console.log("Both starter records initialize at level 1 before later events.");
+
+// First dungeon entry reads and sets the one-shot flag, then checks Tiny
+// Woods (0) before copying the team into the dungeon.
+assert.equal(callTarget(0x431be),0x980a4);
+assert.deepEqual([0x980a8,0x980aa,0x980ac].map(half),[0x7810,0x2101,0x7011]);
+assert.deepEqual([0x431c6,0x431d0,0x431d2].map(half),[0xd107,0x2800,0xd101]);
+assert.equal(callTarget(0x431d4),0x43fd0);
+assert.equal(callTarget(0x431d8),0x6890c);
+assert.equal(half(0x43fdc),0x2002);
+assert.equal(half(0x43fec),0x3101);
+assert.equal(half(0x4410e),0x2805);
+assert.equal(half(0x44112),0xe769);
+assert.equal(callTarget(0x4401e),0x8e010); // growth row
+assert.equal(half(0x44024),0x70e1); // team member level
+assert.equal(half(0x44028),0x61e0); // cumulative EXP
+assert.equal(callTarget(0x440b2),0x8e0ac); // moves learned at this level
+assert.equal(callTarget(0x440de),0x92ad4);
+require("../data/rescue-scripted");
+for(const key of ["Starter (Player)","Partner"])assert.equal(RescueScripted.levels[key],half(0x4410e)&255);
+console.log("Opening Tiny Woods entry applies levels 2 through 5 before dungeon team setup.");

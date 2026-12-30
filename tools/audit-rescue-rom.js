@@ -718,3 +718,34 @@ for (const [key, zone] of Object.entries(Rescue.zones)) {
   }
 }
 console.log("Runtime observations at preseed 1", {counts, weather, substitutes});
+
+// SUB3, SUB5 and SUB6 each exit EVENT_DIVIDE_NEXT_DAY after dispatch.
+for(const [i,[variable,episode,scene]] of [[6,36,285],[8,44,306],[9,46,312]].entries()){
+  const p=0x122aac+i*0x60;
+  assert.equal(rom[p],0xb9);
+  assert.equal(word(p+2),variable);
+  assert.equal(rom.readUInt32LE(p+4),episode);
+  assert.equal(rom.readUInt32LE(p+8),1);
+  assert.equal(rom[p+0x30],0x1b);
+  assert.equal(word(p+0x32),scene);
+  assert.equal(rom[p+0x40],0xf0);
+}
+assert.deepEqual([0x1e46,0x1f20].map(p=>word(p)-0x2000),["Dive","Surf"].map(RescueItems.hmId));
+assert.deepEqual([0x1e7a,0x1e8e,0x1ea2,0x1eb6,0x1eca,0x1ee6,0x1ef2,0x1f68,0x1fec].map(p=>word(p)-0x2000),
+  ["Furnace Desert","Boulder Cave","Dragon Cave","Secretive Forest","Serene Sea","Aged Chamber AN","Aged Chamber O?",
+    "Southern Island","Sky Blue Plains"].map(name=>RescueFriends.areas.find(a=>a.name===name).id));
+assert.deepEqual([0x1f9e,0x1faa,0x1fb6].map(p=>RescueLearnsets.species[word(p)-0x2000][0]),["Articuno","Zapdos","Moltres"]);
+assert.equal(RescueLearnsets.species[(word(0x2096)-0x2000)*2][0],"Lugia");
+assert.equal(RescueLearnsets.species[rom.readUInt32LE(0x20e4)][0],"Ho-Oh");
+assert.deepEqual([0x1f80,0x1fde,0x1fe0,0x202c,0x206e].map(word),[0x2130,0x2121,0x2203,0x2122,0x2134]);
+for(const pointer of [0xa1a64,0xa1bd0,0xa1c28,0xa1f7c]){
+  const p=addr(pointer),name=RescueLearnsets.species[word(p+4)][0];
+  const moves=[12,14,16,18].map(offset=>word(p+offset)).filter(Boolean);
+  const level=word(p+22);
+  assert.deepEqual(RescueStory.gifts[name],[level,...moves],name);
+  const stats=RescueProgress.stats(name,level);
+  assert.deepEqual([stats.hp,stats.atk,stats.spAtk,stats.def,stats.spDef],
+    [20,26,28,30,32].map(offset=>word(p+offset)),name);
+  assert.equal(RescueGrowth[name][1][level-1],rom.readUInt32LE(p+36),name);
+}
+console.log("Three morning branches, nine Friend Area checks, story gates and four postgame recruits matched B24E.");

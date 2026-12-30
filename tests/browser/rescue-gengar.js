@@ -23,7 +23,7 @@ async function main(){
   if(process.env.GENGAR_SCENES){
     const press=s.press,seen=new Set();
     s.press=async(...args)=>{
-      const [set,text,menu]=await s.eval(()=>[RescueDirector.set,document.getElementById("textbox").textContent,GbaMenus.showing]);
+      const [set,text,menu]=await s.eval(()=>[RescueDirector.set,(document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent),GbaMenus.showing]);
       if(set&&text){
         const key=set.replace("/","-")+"-"+(menu==="multichoice"?"choice":
           text.match(/Ninetales:|Gardevoir:|Mobile Scarf|Gengar:|Judge:|newest member/i)?.[0].replace(/:$/,"")||"first");
@@ -115,7 +115,7 @@ async function main(){
     }
     if(!await has("Gardevoir"))await visit("Gardevoir");
     assert.equal(await s.eval(()=>RescueFriends.members(Player.load(JSON.parse(Player.serialize(Game.player))).player.realms.rescue).filter(n=>n==="Gardevoir").length),1);
-    assert.equal(await s.eval(()=>RescueFriends.level(Game.player.realms.rescue,"Gardevoir")),25);
+    assert.equal(await s.eval(()=>RescueFriends.level(Game.player.realms.rescue,"Gardevoir")),5);
   }finally{
     await s.shot("last");await s.close();
     assert.deepEqual(missing,[]);

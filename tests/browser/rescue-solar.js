@@ -31,7 +31,7 @@ async function main(){
   const state=async()=>{
     const p=await s.eval(()=>{
       const t=Game.player.realms.rescue,{map,x,y,facing}=Overworld.position();
-      return {map,x,y,facing,set:RescueDirector.set,frame:RescueDirector.frame,text:document.getElementById("textbox").textContent,menu:GbaMenus.showing,idle:Overworld.idle(),zone:t.run?.zone,depth:t.run?.depth,
+      return {map,x,y,facing,set:RescueDirector.set,frame:RescueDirector.frame,text:(document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent),menu:GbaMenus.showing,idle:Overworld.idle(),zone:t.run?.zone,depth:t.run?.depth,
         story:t.story,cleared:t.cleared,dive:t.item231,keys:t.item123||0,link:t.item118||0,seeds:t.reviverSeeds,
         north:RescueStory.lock(t,29),valley:RescueStory.lock(t,28)};
     });
@@ -115,23 +115,12 @@ async function main(){
     }
     if((await state()).map==="MysteryDungeon"){
       await walk("Down","y",20);
-      await walk("Left","x",33);
-      await walk("Up","y",16);
-      await walk("Right","x",35);
-      await s.press("ArrowUp",80);
-      while(!(await state()).story.includes("Kecleon robbery")){
-        const key=await s.eval(()=>RescueStory.at(Game.player.realms.rescue,"visitor")[0]?.key);
-        assert(key);
-        console.log("visitor",key);
-        await s.press("z");
-        await s.wait(500);
-        await s.shot(key);
-        await advance(p=>idle(p)&&p.story.includes(key),900);
-      }
-      await walk("Down","y",20);
       await walk("Left","x",8);
       await walk("Left","x",7,"RescueBase");
       await walk("Left","x",17);
+      // The next-day script checks for both Surf and Southern Island.
+      await enter(0,"island-outing");
+      await advance(p=>idle(p)&&p.story.includes("Kecleon robbery"),900);
       await save("robbery");
       if(process.env.SOLAR_STOP==="robbery"){
         if(resume==="solar20")assert(seen.has("pickup20"));
@@ -159,7 +148,7 @@ async function main(){
     assert.deepEqual(await s.eval(()=>{
       const t=Player.load(JSON.parse(Player.serialize(Game.player))).player.realms.rescue;
       return ["Latias","Latios"].map(n=>RescueFriends.members(t).includes(n)&&RescueFriends.level(t,n));
-    }),[25,25]);
+    }),[28,30]);
     assert.deepEqual(missing,[]);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
   }finally{console.log(await state());await s.shot("last");await s.close();}

@@ -11,8 +11,8 @@ function prepare(source){
   t.cleared.push(60);
   t.story.push("Rainbow Peak","Cryptic Cave","Farewell");
   for(const k of Object.keys(t))if(/^item[0-9]/.test(k))delete t[k];
-  t.tms=[];t.reviverSeeds=14;t.berries=0;t.item84=6;
-  t.bag=Array.from({length:20},(_,i)=>[i<14?58:84,1]);
+  t.tms=[];t.reviverSeeds=14;t.berries=0;t.item84=5;t.item226=1;
+  t.bag=Array.from({length:20},(_,i)=>[i<14?58:i===19?226:84,1]);
   return JSON.stringify(raw);
 }
 // For a shorter repeatable run, enter B98F from the report or first-clear save.
@@ -39,7 +39,19 @@ async function main(){
   const resume=process.argv[3],missing=[];
   const source=fs.readFileSync(resume?file(resume==="treasure"?"report":resume):process.argv[2]||require("node:path").join(__dirname,"out/wing/Ho-Oh40.json"),"utf8");
   const rematch=resume==="Mewtwo",empty=resume==="recruited",late=["report","treasure"].includes(resume)||rematch||empty;
-  const saveData=late?checkpoint(source,resume):resume?source:prepare(source);
+  let saveData=late?checkpoint(source,resume):resume?source:prepare(source);
+  if(resume==="Ho-Oh"){
+    T.loadHeadless();
+    const player=Player.load(JSON.parse(source)).player;
+    // Older summit saves filled the toolbox and put Surf in storage on load.
+    const t=player.realms.rescue;
+    if(t.storage[226]&&!RescueItems.quantity(t,226)){
+      if(t.bag.length===20)assert(RescueBag.store(t,84,1));
+      assert(RescueBag.withdraw(t,226,1));
+    }
+    if(!player.realms.rescue.baseMorning)RescueStory.nextDay(player.realms.rescue);
+    saveData=Player.serialize(player);
+  }
   const s=await T.start(null,null,{out,storage:{"pokemon-sound":"off"},save:saveData,
     onMissing:path=>{if(path!=="/favicon.ico")missing.push(path);}
   });
@@ -60,7 +72,7 @@ async function main(){
     const seen=new Set(),press=s.press;
     if(process.env.WESTERN_SCENES){
       s.press=async(...args)=>{
-        const [menu,text]=await s.eval(()=>[GbaMenus.showing,document.getElementById("textbox").textContent]);
+        const [menu,text]=await s.eval(()=>[GbaMenus.showing,(document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent)]);
         async function capture(key){
           if(seen.has(key))return;
           seen.add(key);await s.shot(key);console.log(key,text);
@@ -134,23 +146,7 @@ async function main(){
     if(!resume||resume==="Ho-Oh"){
       if(!resume)await dungeon(60,"Ho-Oh",39);
       assert((await state()).story.includes("Ho-Oh"));
-      assert.match((await state()).objective,/Charizard/);
-      await walk("Down","y",22);
-      await walk("Right","x",26,"MysteryDungeon");
-      await walk("Right","x",33);
-      await walk("Up","y",16);
-      await walk("Right","x",35);
-      await s.press("ArrowUp",80);
-      while(!(await state()).story.includes("Western expedition")){
-        const key=await s.eval(()=>RescueStory.at(Game.player.realms.rescue,"visitor")[0]?.key);
-        assert(key);
-        await s.press("z");await s.wait(500);await s.shot(key);
-        await advance(p=>idle(p)&&p.story.includes(key),900);
-      }
-      await walk("Down","y",20);
-      await walk("Left","x",8);
-      await walk("Left","x",7,"RescueBase");
-      await walk("Left","x",17);
+      await advance(p=>idle(p)&&p.story.includes("Western expedition"),900);
       await save("report");
       if(resume==="Ho-Oh"){
         if(process.env.WESTERN_SCENES)assert(seen.has("debate")&&seen.has("return"));

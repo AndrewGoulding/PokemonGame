@@ -96,7 +96,7 @@ After buying Southern Island, speak to the visitors beside Butterfree. Spinda ca
 
 Northern Range 25F uses room 16 and tileset 75. The first and retry tables at 0x8ABCC and 0x8AC30 share their last two lines. The browser approximates the white palette effect at 0x8AC50. Returning after the first clear plays the two empty-room pages and sends the team home. On the first victory the injured Latios asks to be released (217/1, 0x269954–0x2699C4). The leader moves to him before the scene at 0x173410 in Pokémon Square explains the meteorite, stolen TMs and Teleport Gem.
 
-On the first Pitfall Valley rescue, Latias speaks from the darkness before the leader approaches her (218/1, 0x26A164–0x26A234). Three controllers at 0x269E78, 0x269F38 and 0x26A028 run the Gem effects and signal both actors to leave. The white fade leads into the reunion at 0x175894. The three invitation tables begin at operands 0x175D94, 0x175ED4 and 0x1761B4. Repeated refusals return to reconsideration. Both siblings join at level 25. Later visits end at stairs.
+On the first Pitfall Valley rescue, Latias speaks from the darkness before the leader approaches her (218/1, 0x26A164–0x26A234). Three controllers at 0x269E78, 0x269F38 and 0x26A028 run the Gem effects and signal both actors to leave. The white fade leads into the reunion at 0x175894. The three invitation tables begin at operands 0x175D94, 0x175ED4 and 0x1761B4. Repeated refusals return to reconsideration. Latios joins at level 30 and Latias at level 28. Later visits end at stairs.
 
 ### The three birds and Silver Trench
 
@@ -209,7 +209,7 @@ node tests/browser/rescue-panorama.js
 
 The scene generator records each selected script operand and message index range, the local speaker bindings, and the separate dungeon dialogue ranges. It reads item grants from command 3C/2C at 0x22EE38, 0x231310, 0x1A8630 and 0x1DD5A0 and adjacent commands. Run without `--check` to regenerate. The comparison verifies that the checked-in text matches that selection. It cannot prove the selection covers every branch.
 
-The walkthrough uses the game's event handlers with scripted choices, accelerated floor traversal, high levels and controlled recruitment. The independent browser test declines Gardevoir, returns, recruits her and checks level 25 after reloading. The other browser scenarios cover selected map, battle and save flows.
+The walkthrough uses the game's event handlers with scripted choices, accelerated floor traversal, high levels and controlled recruitment. The independent browser test declines Gardevoir, returns, recruits her and checks level 5 after reloading. The other browser scenarios cover selected map, battle and save flows.
 
 ## Naming the rescue team
 
@@ -253,3 +253,11 @@ Run tests/browser/rescue-{locations,office-tour,residents,daily,panorama}.js ind
 - The next-day dispatcher at B24E offset `0x12281C` checks the Meteor Cave report, Western Cave expedition and Kecleon robbery in that order. The game queues one eligible report per outing and preserves the selection across reloads. B01P02 groups 12–14 supply the Jirachi visitor offer, second chance, refusal, promotion and money dialogue.
 - HABITAT_TALK uses 18 observations from the pointer table at `0x13237C`. A resident keeps the observation until the next visit. The Friend Area result messages starting at `0xDD388` cover changes to the party, held items and farewells. Existing restrictions on releasing protected recruits and the project's summary and Gummi interactions remain.
 - Run `tests/browser/rescue-yard.js`, `rescue-base.js` and `rescue-friends.js` with the browser harness. They use prepared saves, keyboard input and sound off. The yard test places the player by several speakers and advances the day directly for the reload case. Yard positions fit the web game's grid. Exact timing and all combinations of simultaneous story flags have not been compared.
+
+## Postgame gate checks
+
+The cartridge checks the Toolbox and Kangaskhan Storage for Dive and Surf at file offsets 0x1E46 and 0x1F20. Solar Cave can open through possession of Dive or the Whiscash handoff. Surf starts the Spinda sequence. The robbery also requires Southern Island. Once those events are ready, losing the HM does not undo their progress. Travel still has separate move, item and team checks.
+
+The next-day script tests the meteor report, Western Cave expedition and Kecleon robbery at 0x122AAC, 0x122B0C and 0x122B6C. Each successful branch returns before the following check. The browser saves one pending scene and reevaluates the others after another outing. The pond storyline checks the Pitfall Valley rescue, Dive handoff and Sky Blue Plains. The missing Gengar notice requires both the Medicham rescue and Stormy Sea clear.
+
+The [pret/pmd-red reference](https://github.com/pret/pmd-red/tree/b75098a56b72cf6f9cfb5f544269ab2557170501/src) helped identify the routines in run_dungeon.c, event_flag.c and ground_script.c. The checks read the supplied B24E bytes directly.

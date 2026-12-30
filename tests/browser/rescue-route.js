@@ -2,13 +2,15 @@
 const assert=require("node:assert/strict");
 const {plan}=require("./rescue-walkthrough");
 
+const readText=()=>(document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent);
+
 // Keyboard controls shared by the story routes that start at the team base.
 function controls(s,state,save,legends=false,wish){
   async function advance(test,max=2000){
     for(let i=0;i<max;i++){
       const p=await state();
       if(test(p))return p;
-      if(p.menu==="yesno"&&await s.eval(()=>document.getElementById("textbox").textContent.includes("Give a nickname to")))await s.press("ArrowDown");
+      if(p.menu==="yesno"&&(await s.eval(readText)).includes("Give a nickname to"))await s.press("ArrowDown");
       if(i%200===0)console.log(i,p.map,p.x,p.y,p.menu);
       await s.press("z",60);
     }
@@ -73,6 +75,7 @@ function controls(s,state,save,legends=false,wish){
         const p=await state();
         if((zone===53||zone===28)&&a.naming){
           await s.wait(950);
+          await s.press("ArrowDown");await s.press("ArrowDown"); // Uppercase row
           await s.press("z");await s.press("ArrowRight");await s.press("z");
           await s.press("m");await s.shot("nickname");await s.press("z");
           await s.page.waitForSelector(".naming-canvas",{state:"detached",timeout:5000});
@@ -87,11 +90,11 @@ function controls(s,state,save,legends=false,wish){
           await s.press("z");continue;
         }
         if(zone===53&&p.menu==="yesno"&&!captured.has("artist")&&
-            await s.eval(()=>document.getElementById("textbox").textContent.includes("nickname"))){
+            (await s.eval(readText)).includes("nickname")){
           captured.add("artist");await s.wait(250);await s.shot("nickname-offer");
         }
         if(zone===62&&p.depth===99&&p.menu==="multichoice"){
-          const prompt=await s.eval(()=>document.getElementById("textbox").textContent);
+          const prompt=await s.eval(readText);
           assert.match(prompt,/Allow Celebi|Are you sure/);
           assert(answers.length,"Unexpected Celebi prompt");
           await s.wait(300);
@@ -104,7 +107,7 @@ function controls(s,state,save,legends=false,wish){
           await s.wait(250);await s.shot("judge");
         }
         if(zone===26&&p.depth===99&&p.menu==="multichoice"&&!captured.has("wish")&&
-           await s.eval(()=>document.getElementById("textbox").textContent.includes("What is your wish"))){
+           (await s.eval(readText)).includes("What is your wish")){
           captured.add("wish");
           assert(Number.isInteger(wish));
           await s.wait(250);
@@ -112,18 +115,18 @@ function controls(s,state,save,legends=false,wish){
           await s.shot("wish-"+wish);
         }
         // Keep species names on automated dungeon routes.
-        if(p.menu==="yesno"&&zone!==53&&await s.eval(()=>document.getElementById("textbox").textContent.includes("nickname"))){
+        if(p.menu==="yesno"&&zone!==53&&(await s.eval(readText)).includes("nickname")){
           await s.press("ArrowDown");await s.press("z");continue;
         }
         if(legends&&p.menu==="yesno"){
-          const text=await s.eval(()=>document.getElementById("textbox").textContent);
+          const text=await s.eval(readText);
           if(/wants to join/.test(text)){
             if(text.includes("Jirachi")&&wish===undefined||/Zapdos|Moltres|Articuno|Lugia|Deoxys|Ho-Oh|Mewtwo/.test(text))await s.shot(label+"-join");
             else await s.press("ArrowDown");
           }
         }
         if(zone===28&&p.menu==="yesno"&&!p.cleared.includes(28)){
-          const text=await s.eval(()=>document.getElementById("textbox").textContent);
+          const text=await s.eval(readText);
           if(/wants to join/.test(text))await s.press("ArrowDown");
         }
         if(zone===28&&p.cleared.includes(28)&&p.menu==="multichoice"){
@@ -142,7 +145,7 @@ function controls(s,state,save,legends=false,wish){
           await s.shot("sendoff");
         }
         if(zone===17&&p.cleared.includes(17)&&!p.menu){
-          const {text,set}=await s.eval(()=>({text:document.getElementById("textbox").textContent,set:RescueDirector.set}));
+          const {text,set}=await s.eval(()=>({text:(document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent),set:RescueDirector.set}));
           if(set==="101/68"&&!captured.has("reunion")){
             assert.equal(text,"","The last line before the credits must be cleared");
             captured.add("reunion");
@@ -316,7 +319,7 @@ function watchWishScenes(s){
     power:/Taaaaa/,sleep:/deep sleep/,area:/obtained the Friend Area/i
   };
   s.press=async(...args)=>{
-    const text=await s.eval(()=>document.getElementById("textbox").textContent);
+    const text=await s.eval(readText);
     for(const [tag,match] of Object.entries(markers)){
       if(!seen.has(tag)&&match.test(text)){
         seen.add(tag);console.log(tag,text);await s.shot(tag);
@@ -328,7 +331,7 @@ function watchWishScenes(s){
 function watchForestScenes(s){
   const press=s.press,seen=new Set();
   s.press=async(...args)=>{
-    const text=await s.eval(()=>document.getElementById("textbox").textContent);
+    const text=await s.eval(readText);
     for(const [tag,marker] of Object.entries({
       maze:"Defeat the opposing",discovery:"someone there",celebi:"Time Travel",left:"left dejectedly",joined:"Celebi joined",
       absent:"no one here",lost:"lost my bearings",relief:"glad to see you",pack:"nothing we can do",

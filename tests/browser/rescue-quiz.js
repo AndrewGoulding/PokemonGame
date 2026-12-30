@@ -91,9 +91,9 @@ const T=require("./lib"),assert=require("node:assert/strict");
     // B24E lvmp Chikorita gains 7 HP by the project's level-5 start.
     const entry=await s.eval(()=>{
       const team=Game.player.realms.rescue;
-      return [RescueProgress.level(team,team.hero),team.run.hp,Rescue.leaderStats(team)[0]];
+      return [RescueProgress.level(team,team.hero),RescueProgress.level(team,team.partner),team.run.hp,Rescue.leaderStats(team)[0]];
     });
-    assert.deepEqual(entry,[5,30,30]);
+    assert.deepEqual(entry,[5,5,30,30]);
     await s.wait(3500);await s.shot("woods");
     console.log("Quiz, scrolling picker, save reload and starter in Tiny Woods passed.");
   }finally{

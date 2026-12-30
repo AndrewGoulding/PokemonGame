@@ -106,7 +106,7 @@ Extract all four archives into one directory and run `node tools/build-rescue-fo
 
 The species file contains custom speaker groups. The player and partner take their current roles. Other starter candidates use the partner voice. The game keeps the earlier species type chart because the newer labels disagree with it, for example Gardevoir is labeled Bug. For recruitment rates, the event table selected duplicate Rayquaza and alternate Deoxys records. The base species IDs 412 and 414 both have a raw rate of −100 and remain in use.
 
-Gardevoir joins at level 25 after Murky Cave. Magnemite joins at level 7 when Wigglytuff opens the Power Plant after Mt. Steel. Older saves retain earlier recruits. The west path still opens through Wigglytuff. Marill uses ordinary recruitment at a base rate of −19%. Older saves retain Marill and active rescue requests. Spinda remains a guest during the Clear Wing story. Deep-water entry checks the roster for a Water type so a third team member does not prevent recruiting Lugia.
+Gardevoir joins at level 5 after Murky Cave. Magnemite joins at level 7 when Wigglytuff opens the Power Plant after Mt. Steel. Older saves retain earlier recruits. The west path still opens through Wigglytuff. Marill uses ordinary recruitment at a base rate of −19%. Older saves retain Marill and active rescue requests. Spinda remains a guest during the Clear Wing story. Deep-water entry checks the roster for a Water type so a third team member does not prevent recruiting Lugia.
 
 ## Dungeon implementation and assumptions
 
@@ -125,9 +125,11 @@ Run `node tools/build-rescue-scripted.js ITEM_6_DIRECTORY` to rebuild the tables
 | --- | ---: |
 | New player and partner | 5 |
 | Magnemite at Wigglytuff’s shop | 7 |
-| Absol after Frosty Forest, Smeargle after Howling Forest | 20 |
-| Latias and Latios together after Pitfall Valley, Kyogre, Gardevoir | 25 |
-| Lugia | 30 |
+| Absol after Frosty Forest | 20 |
+| Smeargle after Howling Forest, Gardevoir after Murky Cave | 5 |
+| Kyogre | 25 |
+| Latias after Pitfall Valley | 28 |
+| Latios after Pitfall Valley, Lugia | 30 |
 | Deoxys | 35 |
 | Groudon | 37 |
 | Mew, Mewtwo, Jirachi | 40 |
@@ -136,7 +138,9 @@ Run `node tools/build-rescue-scripted.js ITEM_6_DIRECTORY` to rebuild the tables
 | Moltres | 52 |
 | Articuno | 53 |
 
-Latias and Latios now join together after the rescue. Earlier saves keep Latios if already recruited. Smeargle's bulletin request no longer counts as a completed rescue.
+For new story recruits, the ROM records at 0x116760 (Smeargle), 0x116794 (Latios), 0x1167BC (Latias) and 0x11681C (Gardevoir) supersede the archived defaults. The ROM audit checks each level, ordered moves, HP, combat stats and cumulative EXP. The game writes level and moves when the invitation is accepted. Existing saves retain the previous defaults where no explicit level was saved.
+
+Latias and Latios join together after the rescue. Earlier saves keep Latios if already recruited. Smeargle's bulletin request no longer counts as a completed rescue.
 
 All 64 coordinates match the existing map. All 57 area names, capacities, prices and background dimensions also match. The shop treats unlock type 1 as postgame, including Turtleshell Pond. Wild Plains, Mist-Rise Forest and Power Plant retain their story grants. The regional pins are verified against B24E.
 

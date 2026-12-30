@@ -66,7 +66,7 @@ console.log("Regional pins, daily stock, bundle pricing, duplicate slots and sho
     story:["Luminous Cave","Medicham","Lombre"]});
   const s=make(),unexpected=()=>assert.fail("unexpected Square random draw");
   book.enterSquare(s,R.office,unexpected);
-  const busy=make();story.give(busy,"Surf");
+  const busy=make();RescueItems.receive(busy,226);
   book.enterSquare(busy,R.base,unexpected);
   book.enterSquare(s,R.base,()=>1/256);
   assert.equal(s.records.nextSquareRoll,13);

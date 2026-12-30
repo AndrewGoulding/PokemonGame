@@ -17,7 +17,7 @@ for(const [name,v] of Object.entries(D.recruits)){
 RescueStory.finish(s,40,true);
 assert(!F.members(s).includes("Gardevoir"));
 RescueStory.give(s,"Gardevoir");
-assert.equal(F.level(reload(s),"Gardevoir"),25);
+assert.equal(F.level(reload(s),"Gardevoir"),5);
 const post=R.load({cleared:[1,17],story:["friends"]});
 assert(!RescueStory.jobs(post).includes("Marill"));
 assert.equal(F.level(R.load({cleared:[1]}),"Magnemite"),7);

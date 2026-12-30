@@ -237,7 +237,7 @@ console.log("Boss retries, rematches and empty floors passed.");
   await offer(true,"roomReady");
   assert(F.members(state).includes("Gardevoir"));
   assert(!S.has(clone(state),"Gardevoir waiting"));
-  assert.equal(F.level(clone(state),"Gardevoir"),25);
+  assert.equal(F.level(clone(state),"Gardevoir"),5);
   assert.equal(S.displayName(clone(state),"Gardevoir"),"Hope");
   assert(!S.at(state,"visitor").some(e=>e.key==="Gardevoir"));
   console.log("Gardevoir's full-area, retry and eventual recruitment branches passed.");

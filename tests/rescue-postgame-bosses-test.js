@@ -67,6 +67,8 @@ for(const [zone,depth,hp] of [[19,40,600],[20,99,800],[21,20,950],[23,99,900],[2
     assert(!s.run&&!s.cleared.includes(26));
     assert(s.story.includes("Wish Stone"));
     assert.equal(count?s.storage[54]:s.item54,1);
+    assert(!RescueStory.at(s,"bulletin").some(e=>e.key==="Gengar missing"));
+    s.cleared.push(19);
     assert(RescueStory.at(s,"bulletin").some(e=>e.key==="Gengar missing"));
     s.item54=0;
     R.begin(s,26,1);
