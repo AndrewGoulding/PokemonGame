@@ -5,27 +5,29 @@ const path=require("node:path");
 const trace=require("./fixtures/kart-peach-trial.json");
 trace.drifts=require("./fixtures/kart-drifts.json");
 trace.starts=require("./fixtures/kart-starts.json");
-const scripts=["data/kart-rom.js","data/kart-lines.js","game/kart-motion.js","game/kart.js"];
+trace.handling=require("./fixtures/kart-handling.json");
+const scripts=["data/kart-rom.js","data/kart-lines.js","game/kart-motion.js","game/kart.js","ui/kart.js"];
 const maps=()=>({RealmHub:{signs:[]}});
 function replay(trace){
   const runs={},cpu={};
   const peach=Kart.cups[0].indices[0];
+  function read(r,drift){
+    const m=r.motion;
+    const row=[Math.round(r.x*262144),Math.round(r.y*262144),m.velocity,m.accel,
+      m.steer,m.heading,m.slip,r.air*256,r.vz||0];
+    // The realm decrements before the next tick. AMKE records the
+    // timer after decrementing on the activation frame.
+    if(drift)row.push(r.driftTime,+r.charged,r.dash?0:Math.max(0,r.boost-1));
+    if(drift==="handling")row.push(r.coins);
+    return row;
+  }
   function drive(r,inputs,drift=false){
-    function read(){
-      const m=r.motion;
-      const row=[Math.round(r.x*262144),Math.round(r.y*262144),m.velocity,m.accel,
-        m.steer,m.heading,m.slip,r.air*256,r.vz||0];
-      // The realm decrements before the next tick. AMKE records the
-      // timer after decrementing on the activation frame.
-      if(drift)row.push(r.driftTime,+r.charged,r.dash?0:Math.max(0,r.boost-1));
-      return row;
-    }
-    const samples=drift?[]:[read()];
+    const samples=drift?[]:[read(r,drift)];
     for(const [count,...buttons] of inputs){
       const keys=Object.fromEntries(buttons.map(k=>[k,true]));
       for(let i=0;i<count;i++){
         Kart.tick(r,keys);
-        samples.push(read());
+        samples.push(read(r,drift));
       }
     }
     return samples;
@@ -69,7 +71,52 @@ function replay(trace){
       return {before,after,rev,changes,speed:r.motion.velocity};
     });
   }
-  return {runs,cpu,starts,drifts};
+  const handling={};
+  for(const [name,{start,inputs,coins}] of Object.entries(trace.handling)){
+    const [kind,group,course]=name.split("-");
+    const trial=coins===null;
+    const index=trial?Kart.cups[group].indices[kind==="course"?course:0]:peach;
+    const r=Kart.start(index,0,trial,trial?Kart.trialEngine:+group,1);
+    if(!trial){
+      for(let i=0;i<165;i++)Kart.tick(r,{});
+      r.coins=coins;
+    }
+    if(r.x*262144!==start[0]||r.y*262144!==start[1])throw Error("Wrong start for "+name);
+    handling[name]=drive(r,inputs,"handling");
+  }
+
+  // Deliver the same key changes between simulation ticks, varying only
+  // display cadence. Include every physics step, even between draws.
+  const timing={};
+  for(const hz of [30,60,120]){
+    const r=Kart.start(peach,0,true,Kart.trialEngine,1);
+    const clock=KartScreen.raceClock(r,()=>{},0);
+    const keys={a:"z",b:"x",left:"ArrowLeft",right:"ArrowRight",brake:"ArrowDown"};
+    const samples=[],tick=Kart.tick;
+    let draw=1,frame=Kart.gridFrames,held=[];
+    function advance(ms){
+      while(draw*1000/hz<ms)clock.advance(draw++*1000/hz);
+    }
+    try{
+      Kart.tick=(race,k)=>{tick(race,k);samples.push(read(race,"handling"));};
+      for(const [count,...next] of trace.handling["brake-0"].inputs){
+        const timeStamp=(frame+.5)*1000/Kart.hz;
+        advance(timeStamp);
+        for(const [button,key] of Object.entries(keys)){
+          if(held.includes(button)===next.includes(button))continue;
+          clock.key({key,timeStamp,type:next.includes(button)?"keydown":"keyup",
+            stopImmediatePropagation(){},preventDefault(){}});
+        }
+        frame+=count;
+        held=next;
+      }
+      const end=(frame+.5)*1000/Kart.hz;
+      advance(end);
+      clock.advance(end);
+      timing[hz]=samples;
+    }finally{Kart.tick=tick;}
+  }
+  return {runs,cpu,starts,drifts,handling,timing};
 }
 async function inBrowser(){
   const {chromium}=require(process.env.PLAYWRIGHT_PATH||"playwright");
@@ -91,6 +138,18 @@ async function inBrowser(){
     console.log("Chromium and Node produced identical frame samples.");
   }
   const fields=[...trace.fields,"driftTime","charged","turbo"];
+  const handlingFields=[...fields,"coins"];
+  assert.equal(Object.keys(trace.handling).length,58);
+  for(const [name,{samples}] of Object.entries(trace.handling)){
+    const actual=results.handling[name];
+    assert.equal(actual.length,samples.length);
+    samples.forEach((row,i)=>{
+      assert.equal(row.length,handlingFields.length);
+      row.forEach((v,j)=>assert.equal(actual[i][j],v,name+" "+handlingFields[j]+" at frame "+(i+1)));
+    });
+  }
+  for(const hz of [30,60,120])assert.deepEqual(results.timing[hz],trace.handling["brake-0"].samples,hz+" Hz");
+  console.log("Native courses, combined inputs, coin thresholds and 30/60/120 Hz replay matched.");
   assert.deepEqual(Object.keys(trace.drifts),["counter50","counter100","counter150","standingHop","slowHop",
     "keepTurning","belowSpeed","oneShort","fullTurbo","unwind","turnDuringTurbo","hopDuringTurbo","delayUntilLanding"]);
   for(const [name,{samples}] of Object.entries(trace.drifts)){

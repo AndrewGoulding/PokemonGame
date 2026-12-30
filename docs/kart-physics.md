@@ -158,9 +158,8 @@ not establish frame-by-frame equivalence.
    in the same units and at the same point in the update cycle. Save the
    shortest input sequence that reproduces each mismatch as a regression
    test. Check rendering at 30, 60 and 120 Hz against the same simulation.
-2. **Extend handling comparisons.** Test changes of surface during a
-   drift on unmodified courses. Compare charge timing at different coin
-   counts and simultaneous gas and brake while countersteering.
+2. **Extend handling comparisons.** Cover the Special and Extra cups
+   and test coin pickups during surface transitions and charged turns.
 3. **Measure actual track progress.** Replace nearest-guide progress in
    `course.locate` and `drive` with verified checkpoint crossings and
    finish-line direction checks. Test the Mario Circuit crossover, reverse
@@ -282,6 +281,37 @@ complement the short recordings. They do not establish exact behavior
 for other tracks, drivers, course objects, the entire rebound or
 real-time input delivery.
 
+
+### Handling on original courses
+
+Run `CHROMIUM=/usr/bin/chromium node tests/kart-trace-test.js --browser`
+to replay 58 Mario runs (9,488 frames) in Node and Chromium. Regenerate
+with `python3 -B tools/capture-kart-handling.py /path/to/mgba_libretro.so`.
+The capture uses the original course layouts and game code.
+
+- 16 Time Trial runs cover the first four cups, including changes of
+  surface during a drift. The starting approaches vary to avoid contact.
+- 12 runs on Peach Circuit, Mario Circuit, Luigi Circuit and Snow Land
+  compare braking, holding both pedals and releasing and reapplying gas
+  while countersteering during a hop.
+- 30 Peach Circuit GP runs set only the initial coin balance to 0, 4, 5,
+  20, 21, 36, 37, 64, 65 or 99 at 50cc, 100cc and 150cc.
+
+Each row records x, y, velocity, acceleration, steering, heading, slip,
+height, vertical velocity, drift counter, charge flag, turbo timer and
+coins. A separate replay delivers timestamped key changes from the Peach
+Circuit hop and brake run at simulated 30, 60 and 120 Hz redraw rates.
+It checks every simulation step and does not measure hardware latency.
+
+Six initial routes still diverge near collisions or recovery. Reproduce
+in Time Trial with Mario by holding gas for 60 frames, then keeping gas
+and drift held while steering left for 12 frames, right for 22, left for
+12, right for 23 and neutral for 20. Counting from 1, check Bowser Castle
+1 (141), Bowser Castle 2 (102), Ribbon Road (119) and Bowser Castle 3
+(146) for rebound differences. On Boo Lake (102) the realm resets over
+a gap early. On Yoshi Desert (129) the realm registers a hit while the
+original kart keeps moving. These routes are separate from the passing
+handling fixtures.
 
 ### Driver and surface comparisons
 

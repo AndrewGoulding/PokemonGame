@@ -111,7 +111,7 @@ window.KartMotion=(()=>{
   }
   // 38ef4–38f5a. A hard turn can break traction below the normal
   // threshold. The skid state begins on the following frame.
-  function traction(m,turn,profile){
+  function traction(m,turn,profile,coins=0){
     // 38fc8 and 3955e. Loss of grip or dropping below 256 puts
     // the kart into neutral slide recovery (state 14).
     if(m.resetSlide){
@@ -128,7 +128,7 @@ window.KartMotion=(()=>{
       slide(m,turn,profile);
       if(!turn&&!m.slip)m.sliding=false;
     }else{
-      const excess=(m.velocity>>16)+(m.engine===2?288:0)-m.limit;
+      const excess=m.velocity/Q+(m.engine===2?288:0)-m.limit-coinBonus(coins);
       m.sliding=m.velocity>=256*Q&&(excess>=0||
         (excess>=rom.skid[profile][0]&&Math.abs(m.previousSteer)>=768));
       m.skid=0;
@@ -137,7 +137,7 @@ window.KartMotion=(()=>{
   }
   // 39bb6 and 38462 both advance the turn counter. The second
   // increment is suspended during the hop and on the landing frame.
-  function drift(r,turn,held,profile){
+  function drift(r,turn,held,profile,gas){
     const m=r.motion;
     // Compare the velocity that step() will integrate on this frame.
     const required=120;
@@ -148,6 +148,9 @@ window.KartMotion=(()=>{
     if(r.boost){
       r.driftTime=turn&&held&&r.hopping?1:0;
     }else if(turn&&held){
+      // Without throttle the grounded counter resets before the
+      // steering update. An airborne hop still adds a single tick.
+      if(!gas&&!r.wasAirborne)r.driftTime=0;
       r.driftTime+=r.driftTime&&!r.wasAirborne?2:1;
       if(r.driftTime>=required&&fast)r.charged=true;
     }else r.driftTime=0;

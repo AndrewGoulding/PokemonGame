@@ -546,15 +546,17 @@ window.Kart = (() => {
       const drift=k.b&&!r.hit&&!spinning;
       if(drift&&!r.held&&!r.air&&!r.hopping)r.pendingHop=true;
       r.held=k.b;
-      const grip=drift?2:0;
-      const profile=drift?7:KartMotion.profile(m,next);
+      const powerSlide=drift||k.brake;
+      const grip=powerSlide?2:0;
+      const profile=powerSlide?7:KartMotion.profile(m,next);
       const hopLimit=KART_ROM.hopLimits[(next-0x54)>>1];
       // 39aa4. A fast off-road hop loses speed after the current
       // movement vector is committed, just like a ramp launch.
       const hopCost=r.hopping&&!r.wasAirborne&&hopLimit!==undefined&&m.velocity+m.accel>=hopLimit*65536;
       if(hopCost)m.accel-=64*65536;
       const ramp=ground&&(next===0x10||next===0||next===0x12&&m.velocity+m.accel>=384*65536);
-      KartMotion.drift(r,turn,drift,profile);
+      KartMotion.drift(r,turn,drift,profile,r.lastGas);
+      r.lastGas=!!k.a;
       let boost=r.star;
       if(spinning)boost=r.spinTime?"ramp":"spin";
       else if(ramp||r.ramp)boost="ramp";
@@ -570,7 +572,7 @@ window.Kart = (() => {
       }
       if(spinning&&r.spinTime)m.accel=0;
       if(pad)m.sliding=false;
-      else KartMotion.traction(m,turn,profile);
+      else KartMotion.traction(m,k.brake&&!k.a&&!drift?0:turn,profile,r.coins);
       // Clear residual slip only after the old vector has been sampled.
       if(boost==="turbo"&&r.boost===KART_ROM.timers.skid){m.slip=0;m.sliding=true;}
       r.angle=m.heading*Math.PI/32768-Math.PI/2;

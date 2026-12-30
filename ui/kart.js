@@ -337,15 +337,36 @@ window.KartScreen = (() => {
       }
     };
   }
-  async function race(canvas,r,sfx,kart,textures){
-    const draw=renderer(canvas,r,textures,kart);
+  // Advance to each input boundary before changing the held buttons.
+  // A slow display may need several simulation steps between draws.
+  function raceClock(r,sfx,start){
     const keys={},bind={arrowleft:"left",arrowright:"right",arrowup:"use",arrowdown:"brake",z:"a",x:"b",
       r:"reset",select:"reset",backspace:"reset",a:"left",d:"right",w:"use",s:"brake",start:"pause",enter:"pause",m:"pause",escape:"pause"};
     let paused=false,confirming=false,quit=false,count=Kart.gridFrames;
+    let last=start,acc=0;
+    function advance(now){
+      if(now<=last||quit||r.done)return;
+      const dt=Math.min(.1,(now-last)/1000);
+      last=now;
+      if(paused)return;
+      acc+=dt;
+      const boost=r.boost,item=r.item,lap=r.lap;
+      while(!r.done&&acc>=1/Kart.hz){
+        if(count>0){
+          Kart.countdown(r,keys);
+          if(--count%60===0)sfx(count?"se_select":"se_pin");
+        }else Kart.tick(r,keys);
+        acc-=1/Kart.hz;
+        keys.use=keys.reset=false;
+      }
+      if(r.boost>boost)sfx("se_warp_in");
+      if((r.item!==null&&item===null)||r.lap!==lap)sfx("se_select");
+    }
     function key(e){
       const action=bind[e.key.toLowerCase()];
       e.stopImmediatePropagation();e.preventDefault();
       if(!action||e.repeat)return;
+      advance(e.timeStamp);
       const down=e.type==="keydown";
       if(!down){keys[action]=false;return;}
       if(confirming){
@@ -355,30 +376,24 @@ window.KartScreen = (() => {
       else if(paused && action==="b")confirming=true;
       else if(!paused)keys[action]=true;
     }
-    const blur=()=>{paused=true;for(const k in keys)keys[k]=false;};
+    function blur(e){
+      advance(e.timeStamp);
+      paused=true;
+      for(const k in keys)keys[k]=false;
+    }
+    return {advance,key,blur,get quit(){return quit;},render(draw){draw(count/60,paused,keys,confirming);}};
+  }
+  async function race(canvas,r,sfx,kart,textures){
+    const draw=renderer(canvas,r,textures,kart);
+    const clock=raceClock(r,sfx,performance.now());
+    const {key,blur}=clock;
     canvas.classList.remove("hidden");canvas.dataset.kart=r.track.id;
     window.addEventListener("keydown",key,true);window.addEventListener("keyup",key,true);
     window.addEventListener("blur",blur);
     try {
-      let last=performance.now(),acc=0;
-      while(!quit&&!r.done){
-        const now=await new Promise(requestAnimationFrame);
-        const dt=Math.min(.1,(now-last)/1000);last=now;
-        if(!paused){
-          acc+=dt;
-          const boost=r.boost,item=r.item,lap=r.lap;
-          while(acc>=1/Kart.hz){
-            if(count>0){
-              Kart.countdown(r,keys);
-              if(--count%60===0)sfx(count?"se_select":"se_pin");
-            }else Kart.tick(r,keys);
-            acc-=1/Kart.hz;
-            keys.use=keys.reset=false;
-          }
-          if(r.boost>boost)sfx("se_warp_in");
-          if((r.item!==null&&item===null)||r.lap!==lap)sfx("se_select");
-        }
-        draw(count/60,paused,keys,confirming);
+      while(!clock.quit&&!r.done){
+        clock.advance(await new Promise(requestAnimationFrame));
+        clock.render(draw);
       }
       return r.done;
     } finally {
@@ -555,5 +570,5 @@ window.KartScreen = (() => {
     const result=won?"You won the "+title+" Cup!":"Cup complete! You scored "+score[driver]+" points.";
     await say(result+"\nCup coins +"+banked);
   }
-  return {gate,event};
+  return {gate,event,raceClock};
 })();
