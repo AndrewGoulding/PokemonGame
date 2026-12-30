@@ -153,7 +153,7 @@ window.Realms = (() => {
   // the hub, and Duel Monsters and kart records also use trainer flags.
   const fields={
     rescue:["rescue"],
-    duel:["dp","trunk","decks","deckSlot","skillWins","itemHolders","gotPackTokens","exp","packTokens","tokens","packs"],
+    duel:["dp","trunk","decks","deckSlot","skillWins","itemHolders","gotPackTokens","exp","packTokens","packs"],
     kamurocho:["yen","debtCollected","metNishiki","pinkStreetFight","heroineKaraoke","nishikiLeft","leisure","arcade","streetGrace","streetItems","gear","weapon"],
     bikini:["shinyObjects","shinySpots","pearls","beaconLit","bikiniStory"],
     alefgard:["alefgardCleared"],

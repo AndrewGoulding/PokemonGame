@@ -22,15 +22,10 @@
 //     deck,      // { main: [cardNumber, ...], side: [...] }: changed here as you build it
 //     deckName,  // shown at the top right (or the deck's own name)
 //     decks, slot, selectDeck(i),  // (all your decks, the one you're on, and what changing it does)
-//     mode,      // (or "dismantle" or "trade": the card shop's, below)
+//     mode, // "sell" for spare copies, "list" for the catalog
 //   })
-// Two more ways the card shop opens it (opts.mode): "dismantle" (your cards, A on one to dismantle a spare copy for a
-// token of its rarity) and "trade" (every card, A on one to trade tokens of its rarity for it); the right column
-// shows your tokens (opts.tokens()), opts.action(card) says what A does ({ ask, run() -> message } or { error }, or
-// { most, many(n) -> question, run(n) } to do it to up to `most` copies at once),
-// and B leaves; SELECT sorts the cards there. Each card's rarity (window.YUGIOH_RARITY) shows by its stars. And
-// "list" (the shop's card list: opts.only's cards, A or START on one shows it, the right column opts.tokens()'s
-// lines under opts.rightTitle).
+// In shop modes rarityValues() supplies the right column. In sell mode
+// action(no) supplies a confirmation or quantity prompt and the sale callback.
 (function () {
   "use strict";
 
@@ -100,7 +95,7 @@
   // (The trunk: each card you have, once; the deck: each copy in it, its main deck's and Fusion Deck's, or its side deck's.)
   // (never the six cards GX made up: "-" for their rarity)
   const inGame = (n) => n > 0 && card(n) && (window.YUGIOH_RARITY || "")[n] !== "-";
-  const trunkAll = () => (st.opts.only ? st.opts.only.filter(inGame) : st.opts.mode === "trade" ? st.opts.cards.cards.map((c, n) => n).filter(inGame)
+  const trunkAll = () => (st.opts.only ? st.opts.only.filter(inGame)
     : Object.keys(st.opts.trunk).map(Number).filter((n) => st.opts.trunk[n] > 0 && inGame(n)));
   const RARITY_NAME = KameGame.RARITY_NAME;
   const deckAll = () => (st.side ? st.deck.side : st.deck.main).slice();
@@ -215,15 +210,14 @@
     fitText(s, st.opts.title || "Trunk", 3, 0, 82, WHITE, SHADE);
     const fus = st.deck.main.filter(isFusion).length;
     if (!st.opts.mode) { digits(g, st.deck.main.length - fus, 111, 3); digits(g, fus, 135, 3); digits(g, st.deck.side.length, 159, 3); }
-    const dn = st.opts.mode ? st.opts.rightTitle || "Tokens" : st.side ? "Side Deck" : st.deck.name || st.opts.deckName || "Deck";
+    const dn = st.opts.mode ? st.opts.rightTitle || "Owned" : st.side ? "Side Deck" : st.deck.name || st.opts.deckName || "Deck";
     s.text(dn, 237 - s.textWidth(dn), 0, WHITE, SHADE);
     // The filters' counts, for the column the cursor's in, and the sort's icon.
     counts(st.col).forEach((v, i) => digits(g, v, COUNT_AT[i][0], COUNT_AT[i][1]));
     sortIcon(g, st.sort, 200, 16);
     // The columns.
-    // (the card shop's: your tokens down the right, each rarity's)
     if (st.opts.mode) {
-      const t = st.opts.tokens();
+      const t = st.opts.rarityValues();
       ["c", "r", "s", "u", "x"].forEach((k, r) => {
         s.text(RARITY_NAME[k], 123, 33 + 16 * r, WHITE, SHADE);
         const v = String(t[k] || 0); s.text(v, 237 - s.textWidth(v), 33 + 16 * r, YELLOW, SHADE);
@@ -471,10 +465,7 @@
     if (k === "a") { st.deck = decks[d.i]; st.side = false; st.cur[1] = { i: 0, top: 0 }; if (st.opts.selectDeck) st.opts.selectDeck(d.i); }
     clamp(); paint();
   }
-  // INVENTORY (this game's own): what you have besides cards, your booster packs and your tokens (opts.inventory():
-  // [{ label, count, pack, token }]), INV_ROWS at a time; A on a pack opens as many as you like (opts.openPack(pack, n),
-  // GX's opening over the Trunk), A on a card token trades some of them for one of the next rarity's
-  // (opts.tokenCost[token] of them; opts.tradeTokens(token, n): n of those trades).
+  // Inventory includes unopened packs, DP, and Pack Tokens.
   const INV_ROWS = 11, YELLOW_CSS = "#f8d830";
   // (how many: left and right one more or less, up and down ten; null for B)
   async function howMany(most, text) {
@@ -513,15 +504,6 @@
         se();
         const n = await howMany(Math.min(99,row.count), (n) => "Open how many\n" + row.label + "s?");
         if (n) { await st.opts.openPack(row.pack, n); clamp(); }
-        continue;
-      }
-      const next = row.token && st.opts.tradeTokens && KameGame.nextRarity(row.token);
-      if (next) {
-        const cost = st.opts.tokenCost[row.token];
-        if (row.count < cost) { se("se_failure"); await say("You need " + cost + " " + row.label + "\nfor one " + RARITY_NAME[next] + " Token."); continue; }
-        se();
-        const n = await howMany(Math.floor(row.count / cost), (n) => "Trade " + n * cost + " " + row.label + "\nfor " + n + " " + RARITY_NAME[next] + " Token" + (n > 1 ? "s" : "") + "?");
-        if (n) { se(); await say(st.opts.tradeTokens(row.token, n)); }
         continue;
       }
       se("se_failure");

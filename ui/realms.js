@@ -32,7 +32,7 @@ window.RealmScreen = (() => {
       const cards=YUGIOH_CARDS,deck=r.decks[r.deckSlot];
       if(screen==="catalog"){
         await TrunkScreen.open({cards,trunk:r.trunk,deck:{main:[],side:[]},mode:"list",
-          rightTitle:"Owned",tokens:()=>{const counts={};for(const [id,n] of Object.entries(r.trunk)){const k=YUGIOH_RARITY[id];counts[k]=(counts[k]||0)+n;}return counts;},
+          rightTitle:"Owned",rarityValues:()=>{const counts={};for(const [id,n] of Object.entries(r.trunk)){const k=YUGIOH_RARITY[id];counts[k]=(counts[k]||0)+n;}return counts;},
           only:cards.cards.map((_,i)=>i),
           title:"Card catalog"});
       }else{
@@ -57,6 +57,7 @@ window.RealmScreen = (() => {
           await CardShop.results({title:foe.name+"'s cards",cards:[...prizes.values()]});
           CardShop.close();
           await Screen.read("You got "+reward+" DP!");
+          if(progress.packToken)await Screen.read("You also got a Pack Token!");
         }
         await Screen.read("You got "+progress.exp+" Duelist EXP!");
         if(progress.lv>progress.was)await Screen.read("Your Duelist Level went up to "+progress.lv+"!");

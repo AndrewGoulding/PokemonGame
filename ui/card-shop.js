@@ -310,7 +310,7 @@
     RAR.forEach(([k], r) => { lines["crsux"[r]] = nos[k].filter((no) => trunk[no] > 0).length + "/" + nos[k].length; });
     canvas.classList.add("hidden");
     await window.TrunkScreen.open({ cards: window.YUGIOH_CARDS, trunk, deck: { main: [], side: [] }, mode: "list", title: "Card List",
-      only: [].concat(...RAR.map(([k]) => nos[k])), rightTitle: "Owned", tokens: () => lines });
+      only: [].concat(...RAR.map(([k]) => nos[k])), rightTitle: "Owned", rarityValues: () => lines });
   }
   // (a line or two in the text box over the picker, until A or B)
   async function describe(text, under) {

@@ -3,7 +3,7 @@ window.KameGame = (() => {
   "use strict";
   const PRICE = 300;
   const PACK_SETS = Object.keys(window.YUGIOH_SETS);
-  const PACK_CARDS = 9, TOKENS_PER_CARD = 3, TOKEN_UP = { c: 20, r: 8, s: 5, u: 3 };
+  const PACK_CARDS = 9, PACK_DROP = 0.05;
   const packLevel = key => window.YUGIOH_SETS[key].level;
   const expToNext = (lv) => 50 + 10 * (lv - 1);
   function duelistLevel(y) {
@@ -16,12 +16,10 @@ window.KameGame = (() => {
     return PACK_SETS.filter(k => lv >= packLevel(k));
   }
   const RARITY_NAME = { c: "Common", r: "Rare", s: "Super Rare", u: "Ultra Rare", x: "Secret Rare" };
-  const TOKEN_PACK = { c: 20, r: 3, s: 1, u: 1, x: 1 };
+  const SELL_DP = { c: 5, r: 20, s: 50, u: 100, x: 150 };
   const rarities = Object.keys(RARITY_NAME);
-  const nextRarity = r => Object.hasOwn(TOKEN_UP, r) ? rarities[rarities.indexOf(r) + 1] : undefined;
   const rarityRank = no => -rarities.indexOf(rarityOf(no));
   const rarityOf = (no) => window.YUGIOH_RARITY[no] || "c";
-  // (each card's pack, by number: its Duelist Level unlocks trading for it too)
   const packOf = no => window.YUGIOH_CARDS.packById[no];
   function boosterDeck(seedText) {
     let h = 2166136261;
@@ -62,9 +60,12 @@ window.KameGame = (() => {
     raw ||= {};
     if (raw.gotPackTokens) r.gotPackTokens = true;
     if (count(raw.exp)) r.exp = raw.exp;
-    if (raw.packTokens!=null) r.packTokens = raw.packTokens;
-    if (raw.tokens && typeof raw.tokens==="object") r.tokens = Object.fromEntries(Object.keys(RARITY_NAME)
-      .filter(k=>k in raw.tokens).map(k=>[k,count(raw.tokens[k])]));
+    if (raw.packTokens!=null) r.packTokens = count(raw.packTokens);
+    // Preserve old tokens' pack purchasing power once. Never serialize the old wallet.
+    if (raw.tokens && typeof raw.tokens === "object") {
+      for (const [rarity, value] of Object.entries({c:15,r:100,s:300,u:300,x:300}))
+        r.dp = Math.min(Player.MAX_MONEY, r.dp + count(raw.tokens[rarity])*value);
+    }
     // An inventory, even empty, supersedes the legacy Bag after the first migration.
     if (!raw.packs && oldBag) for (const item of OLD_PACK_ITEMS) {
       if (count(oldBag[item])) r.packTokens=(r.packTokens||0)+oldBag[item];
@@ -83,35 +84,38 @@ window.KameGame = (() => {
     r.packTokens=(r.packTokens||0)+10;
     return true;
   }
-  // Decks share the Trunk and each uses at most three copies across main and side.
-  function dismantleExtras(r, confirm=false) {
-    const extras=[], earned={};
-    let total=0;
-    for (const [no, owned] of Object.entries(r.trunk)) {
-      const rarity=YUGIOH_RARITY[no];
-      if (!Object.hasOwn(RARITY_NAME,rarity) || !count(owned) || owned<=3) continue;
-      extras.push(no);
-      earned[rarity]=(earned[rarity]||0)+owned-3;
-      total+=owned-3;
-    }
-    if (confirm && total) {
-      r.tokens ||= {};
-      for (const no of extras) r.trunk[no]=3;
-      for (const [rarity,n] of Object.entries(earned)) r.tokens[rarity]=(r.tokens[rarity]||0)+n;
-    }
-    return {total,earned};
+  // A single copy can be shared by multiple saved decks.
+  function available(r, no) {
+    const used = Math.max(0, ...(r.decks || []).map(d =>
+      d.main.filter(id => id === no).length + d.side.filter(id => id === no).length));
+    return Math.max(0, count(r.trunk[no]) - used);
   }
-  function exchangeTokens(r, from, n, pack=false) {
-    const rates = pack ? TOKEN_PACK : TOKEN_UP;
-    if (r.area !== "duel" || !Object.hasOwn(rates, from) || !count(n)) return false;
-    const cost = rates[from] * n;
-    if (count(r.tokens?.[from]) < cost) return false;
-    const wallet = pack ? r : r.tokens, to = pack ? "packTokens" : nextRarity(from);
-    const balance = (wallet[to] ?? 0) + n;
-    if (!count(balance)) return false;
-    r.tokens[from] -= cost;
-    wallet[to] = balance;
-    return true;
+  function sell(r, no, n) {
+    if (r.area !== "duel" || !count(no) || !count(n) || n > available(r,no)) return 0;
+    const dp = SELL_DP[YUGIOH_RARITY[no]] * n;
+    if (!count(dp) || r.dp + dp > Player.MAX_MONEY) return 0;
+    r.trunk[no] -= n;
+    if (!r.trunk[no]) delete r.trunk[no];
+    r.dp += dp;
+    return dp;
+  }
+  function sellExtras(r) {
+    if (r.area !== "duel") return null;
+    let total = 0, dp = 0;
+    const sales = [];
+    for (const [id, owned] of Object.entries(r.trunk)) {
+      const no = Number(id), price = SELL_DP[YUGIOH_RARITY[no]];
+      if (!price || count(owned) <= 3) continue;
+      const n = Math.min(owned - 3, available(r,no));
+      sales.push([no,n]);
+      total += n;
+      dp += price*n;
+    }
+    // Keep every copy if the wallet cannot accept the full payment.
+    if (r.dp + dp > Player.MAX_MONEY) return null;
+    for (const [no,n] of sales) r.trunk[no] -= n;
+    r.dp += dp;
+    return {total,dp};
   }
   function buy(r,basket,tokens=false) {
     if (r.area!=="duel" || !basket.length) return false;
@@ -141,13 +145,15 @@ window.KameGame = (() => {
       return {no,isNew};
     });
   }
-  function award(r,result,student=false) {
+  function award(r,result,student=false,rng=Math.random) {
+    const packToken = result.winner === 0 && rng() < PACK_DROP && count(r.packTokens) < Number.MAX_SAFE_INTEGER;
+    if (packToken) r.packTokens = count(r.packTokens) + 1;
     const was=duelistLevel(r).lv;
     const exp=result.winner===0 ? (student?60:100) : 25;
     r.exp=(r.exp||0)+exp;
     const lv=duelistLevel(r).lv;
-    return {exp,was,lv,opened:PACK_SETS.filter(k=>packLevel(k)>was && packLevel(k)<=lv)};
+    return {exp,was,lv,packToken,opened:PACK_SETS.filter(k=>packLevel(k)>was && packLevel(k)<=lv)};
   }
-  return {PRICE,PACK_SETS,PACK_CARDS,TOKENS_PER_CARD,TOKEN_UP,duelistLevel,packsSold,
-    TOKEN_PACK,nextRarity,rarityRank,exchangeTokens, RARITY_NAME,rarityOf,packOf,dismantleExtras,classmate,DUEL_DROP,restore,welcome,buy,open,award};
+  return {PRICE,PACK_SETS,PACK_CARDS,SELL_DP,PACK_DROP,duelistLevel,packsSold,
+    rarityRank,available,sell,sellExtras,RARITY_NAME,rarityOf,packOf,classmate,DUEL_DROP,restore,welcome,buy,open,award};
 })();

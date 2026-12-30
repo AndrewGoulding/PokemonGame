@@ -382,19 +382,27 @@ returns to the field.
 Talk to Solomon at Kame Game to buy booster packs. He gives you
 10 Pack Tokens on your first visit. Each nine-card pack costs 300 DP or
 one Pack Token. Choose a set with Up or Down, adjust quantities with Left
-or Right, then press A to confirm the basket. Solomon also lets you
-dismantle spare cards and trade rarity tokens for cards from unlocked sets.
+or Right, then press A to confirm the basket. Duel wins also have a
+5% chance to award one Pack Token.
 
-Choose Dismantle cards → Dismantle extras (keep 3) to convert all copies
-above three into one matching rarity token each. Confirm the total to run
-it once. New duplicates stay in the Trunk until you dismantle them.
+Choose Sell cards to sell individual copies for DP. Copies needed by
+any saved deck, including its side deck, stay in the Trunk. Sell extras
+immediately sells every copy above three for each card. If the full
+payment would exceed your DP limit, the shop leaves your cards alone.
 
-Three tokens of the same rarity buy one card of that rarity. Upgrading to
-the next rarity costs 20 Common, 8 Rare, 5 Super Rare or 3 Ultra Rare tokens.
-One Pack Token costs 20 Common, 3 Rare or 1 Super Rare, Ultra Rare or Secret Rare.
+| Rarity | DP per card |
+| --- | ---: |
+| Common | 5 |
+| Rare | 20 |
+| Super Rare | 50 |
+| Ultra Rare | 100 |
+| Secret Rare | 150 |
+
+Old rarity tokens convert to DP on loading a save at the former pack
+exchange rates, up to the DP limit. Pack Tokens stay in your inventory.
 
 In Start → Trunk, press A and choose Inventory to see your Duelist Level,
-EXP, packs and tokens. Select a pack and choose how many to open. Press
+EXP, DP, packs and Pack Tokens. Select a pack and choose how many to open. Press
 A to speed up the animation or B to skip to the results. Start shows the
 highlighted card. Unopened packs stay in the Trunk, separate from the
 Pokémon Bag.
