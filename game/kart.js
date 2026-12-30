@@ -177,6 +177,7 @@ window.Kart = (() => {
   function hit(k,duration=42){
     if(k.star||k.ghost||k.hit||k.air||k.invulnerable)return;
     k.invulnerable=duration+90;
+    k.spinTime=k.spinAngle=0;
     k.hit=duration;k.coins=Math.max(0,k.coins-3);
     k.motion.accel=0;k.motion.sliding=false;k.motion.previousSlip=0;k.wall=null;
     k.motion.velocity>>=2;k.boost=k.dash=0;k.motion.skid=k.motion.slip=0;
@@ -509,7 +510,8 @@ window.Kart = (() => {
     place(r,retreat&&surface>=0x40&&surface<0x54?centre:r.safe);
     r.motion.velocity=r.motion.accel=r.motion.steer=0;
     r.motion.skid=r.motion.slip=0;r.motion.sliding=false;
-    r.pendingHop=r.hopping=false;r.vz=0;
+    r.pendingHop=r.hopping=r.ramp=r.motion.resetSlide=false;
+    r.motion.vectorSpeed=null;r.vz=r.spinTime=r.spinAngle=0;
     r.invulnerable=150;
     clearDrift(r);
     r.hit=45;r.boost=r.dash=r.air=r.speed=0;
@@ -535,17 +537,40 @@ window.Kart = (() => {
         r.wall=null;
       }
     }else{
-      const turn=r.hit?0:+!!k.right-+!!k.left;
-      const drift=k.b&&!r.hit;
+      const ground=!r.air&&!r.hopping&&!r.ramp;
+      const pad=ground&&next===0x16;
+      if(pad)r.boost=r.dash=KART_ROM.timers.pad;
+      const spinning=KartMotion.spin(r,next,k);
+      if(spinning)clearDrift(r);
+      const turn=r.hit||spinning?0:+!!k.right-+!!k.left;
+      const drift=k.b&&!r.hit&&!spinning;
       if(drift&&!r.held&&!r.air&&!r.hopping)r.pendingHop=true;
       r.held=k.b;
-      const grip=drift?2:next===0x4e?1:0;
-      const profile=drift?7:next===0x4e?6:next>=0x54?4:2;
+      const grip=drift?2:0;
+      const profile=drift?7:KartMotion.profile(m,next);
+      const hopLimit=KART_ROM.hopLimits[(next-0x54)>>1];
+      // 39aa4. A fast off-road hop loses speed after the current
+      // movement vector is committed, just like a ramp launch.
+      const hopCost=r.hopping&&!r.wasAirborne&&hopLimit!==undefined&&m.velocity+m.accel>=hopLimit*65536;
+      if(hopCost)m.accel-=64*65536;
+      const ramp=ground&&(next===0x10||next===0||next===0x12&&m.velocity+m.accel>=384*65536);
       KartMotion.drift(r,turn,drift,profile);
-      const boost=r.dash?"dash":r.boost?(r.boost===1?"turboEnd":"turbo"):r.star;
+      let boost=r.star;
+      if(spinning)boost=r.spinTime?"ramp":"spin";
+      else if(ramp||r.ramp)boost="ramp";
+      else if(r.dash)boost="dash";
+      else if(r.boost)boost=r.boost===1?"turboEnd":"turbo";
       const landing=r.wasAirborne&&!r.air&&!r.hopping;
-      KartMotion.step(m,r.hit?{}:k,next,r.coins,boost,grip,(r.air&&!r.hopping)||r.burnout,r.shrink,landing);
-      KartMotion.traction(m,turn,profile);
+      const surface=KartMotion.recovering(m,profile)?0x40:next;
+      KartMotion.step(m,r.hit||spinning?{}:k,surface,r.coins,boost,grip,r.burnout,r.shrink,landing);
+      if(hopCost)m.vectorSpeed=m.velocity+64*65536;
+      if(ramp){
+        r.lastRamp=r.frames;
+        KartMotion.launch(r,next||0x10,t.raw.theme);
+      }
+      if(spinning&&r.spinTime)m.accel=0;
+      if(pad)m.sliding=false;
+      else KartMotion.traction(m,turn,profile);
       // Clear residual slip only after the old vector has been sampled.
       if(boost==="turbo"&&r.boost===KART_ROM.timers.skid){m.slip=0;m.sliding=true;}
       r.angle=m.heading*Math.PI/32768-Math.PI/2;
@@ -553,12 +578,7 @@ window.Kart = (() => {
     r.x=x;r.y=y;
     if(!r.air&&next<128){
       if(next>=0x20&&next<=0x2a){recover(r);return;}
-      if(next===0x10||next===0x12){
-        r.lastRamp=r.frames;
-        KartMotion.launch(r,next,t.raw.theme);
-      }
-      if(next===0x16)r.boost=r.dash=KART_ROM.timers.pad;
-      if(next!==tile&&(next===0x14||next===0x1c))hit(r,25);
+      if(next===0x1e&&m.velocity>=256*65536){r.vz=128;r.air=1;}
     }
     const slot=t.locate(r.x,r.y,r.slot),p=t.path[slot];
     const delta=wrap(p.d-t.path[r.slot].d+t.length/2,t.length)-t.length/2;

@@ -7,7 +7,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 
-def capture(core):
+def capture(core, surface_test=None):
     lib = C.CDLL(core)
     ptr, uint, size = C.c_void_p, C.c_uint, C.c_size_t
     callbacks = []
@@ -31,6 +31,8 @@ def capture(core):
         rom = z.read(entry)
         if entry.CRC != 0xed316e37 or rom[172:176] != b'AMKE':
             raise ValueError('Expected US AMKE cartridge')
+    if surface_test:
+        rom = surface_test.prepare(rom)
     lib.retro_init()
     info = (ptr * 4)(None, C.cast(C.c_char_p(rom), ptr), len(rom), None)
     for name in ['retro_load_game', 'retro_serialize', 'retro_unserialize']:
@@ -63,6 +65,16 @@ def capture(core):
 
     sample()
     boot = state.raw
+    if surface_test:
+        def restore(snapshot):
+            if not lib.retro_unserialize(C.c_char_p(snapshot), size(length)):
+                raise RuntimeError('Failed to restore surface test')
+
+        try:
+            return surface_test.run(frames, sample, state, restore)
+        finally:
+            lib.retro_unload_game()
+            lib.retro_deinit()
     for key, delay in [(3, 100), (8, 70), (8, 70), (8, 70), (7, 50), (8, 150),
                        (8, 300), (4, 30), (6, 30), (8, 90), (8, 300), (8, 100),
                        (8, 100), (8, 100+300+75+20-196)]:

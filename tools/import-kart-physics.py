@@ -168,6 +168,7 @@ data = dict(
     engine=read(0xec7c0,3), brake=read(0xebea8,8), both=read(0xebeb8,8),
     excess=read(0xebf48,8), drag=read(0xec1d8,8), slow=read(0xec71c,9),
     sine=read(0xe645c,1024,"i"),
+    traction=read(0xec1e8,16,"I"), hopLimits=read(0xec268,6,"I"),
     skid=[read(0xebe28+i*16,8) for i in range(8)],
     odds=[roulette(i) for i in [0xece1c,0xece50,0xece84,0xeceb0,0xecee4,
                                  0xecf10,0xecf4c,0xecf88,0xecfc4,0xecff8,0xed02c]],

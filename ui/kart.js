@@ -279,7 +279,11 @@ window.KartScreen = (() => {
         if(k.hit)g.rotate(.24*Math.sin(k.hit*.55));
         if(k.air)g.translate(0,-Math.min(42,k.air/128));
       }
-      g.save();g.translate(120,145);effects(r);kart(g,r.driver,(+!!keys.right-+!!keys.left),r.boost,frame);g.restore();
+      const spin=(r.spinAngle||0)*Math.PI/32768;
+      const lean=spin?Math.sin(spin):+!!keys.right-+!!keys.left;
+      g.save();g.translate(120,145);effects(r);
+      kart(g,r.driver,lean,r.boost,frame,Math.cos(spin)<0);
+      g.restore();
       mini();
       // The supplied 080c5ef0 sheet has contiguous 8x8 letter tiles at 2..27.
       function letters(label,x,y,scale=1){

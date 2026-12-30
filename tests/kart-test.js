@@ -350,7 +350,7 @@ for(const tile of [0x10,0x12]){
       assert.deepEqual([kart.air,kart.vz,kart.motion.velocity],[0,0,speed*65536]);
       continue;
     }
-    const angle=tile===0x10?56:52,start=tile===0x10?640:1;
+    const angle=tile===0x10?56:52,start=tile===0x10?640:0;
     const launch=tile===0x10?Math.max(736,speed):speed;
     const vertical=Math.trunc(launch*rom.readInt32LE(0xe645c+angle*4)/32768);
     assert.equal(kart.vz,vertical);

@@ -32,6 +32,7 @@ for driver in 0 1 2 3 4 5 6 7 8; do
 done
 node tests/kart-test.js --cpu
 node tests/kart-trace-test.js --browser
+node tests/kart-surface-test.js --browser
 node tests/browser/kart-cups.js
 node tests/browser/kart.js
 node tests/browser/kart-drivers.js
@@ -77,6 +78,7 @@ The player budget on other tracks remains 16,000 frames.
 | 0x59938–0x59dea | Lakeside Park boulder drops and rebounds |
 | 0xebf58, 0xebf78, 0xec078, 0xec0d8, 0xec7c0 | Driver speed, throttle bands, surface limits, steering and class adjustments |
 | 0xebea8 through 0xebf48 | Brake, combined input, coasting and excess speed deceleration |
+| 0xec1e8, 0xec268 | Ground traction rows and off-road hop speed thresholds |
 | 0xebe28, 0xec1d8, 0xec71c, 0xe645c | Skid response, steering drag, low-speed yaw and signed sine table |
 | 0x43c7c and 0xece1c through 0xed058 | Leader gap dispatch and weighted item lists |
 | 0x43840, 0x44028, 0x44194, 0x3d6ac | Item random number generator, weighted draw, course capacity and slot costs |
@@ -151,15 +153,14 @@ not establish frame-by-frame equivalence.
 1. **Measure the first frame that differs.** Record the supplied US game
    and the browser with the same course, driver, class, starting state
    and frame-indexed inputs. Extend the Peach Circuit comparisons below
-   to more tracks and drivers. Add surface, checkpoint, boost and hit
+   to more tracks. Add checkpoint, boost and hit
    timers to the recorded fields. Compare
    in the same units and at the same point in the update cycle. Save the
    shortest input sequence that reproduces each mismatch as a regression
    test. Check rendering at 30, 60 and 120 Hz against the same simulation.
-2. **Extend handling comparisons.** Repeat the Peach Circuit drift and
-   mini-turbo tests on ice, dirt, boost pads and ramps. Compare the speed
-   requirement across drivers and coin counts. Check simultaneous gas
-   and brake, including while countersteering.
+2. **Extend handling comparisons.** Test changes of surface during a
+   drift on unmodified courses. Compare charge timing at different coin
+   counts and simultaneous gas and brake while countersteering.
 3. **Measure actual track progress.** Replace nearest-guide progress in
    `course.locate` and `drive` with verified checkpoint crossings and
    finish-line direction checks. Test the Mario Circuit crossover, reverse
@@ -196,7 +197,7 @@ report the first mismatch. The Node test is also part of `npm test`.
 The Chromium replay uses the same game scripts and frame inputs.
 The separate `tests/browser/kart.js` test drives the menus and race UI.
 
-To regenerate all three kart trace fixtures, run this from the
+To regenerate the original movement, start and drift fixtures, run this from the
 repository root with the supplied ZIP and an mGBA 0.10.5 libretro core.
 The capture uses the state layout and boot timing of the Debian amd64
 0.10.5+dfsg-1 build. Only numeric samples are retained. The browser game
@@ -280,3 +281,46 @@ rebounds, airborne contact, Star hits and CPU collisions. These checks
 complement the short recordings. They do not establish exact behavior
 for other tracks, drivers, course objects, the entire rebound or
 real-time input delivery.
+
+
+### Driver and surface comparisons
+
+Run `node tests/kart-surface-test.js --browser` to compare both Node
+and Chromium with 62,664 numeric frames from mGBA. The Node replay is
+also part of `npm test`. To regenerate the fixtures with the same core
+as the other recordings, run the following from the project root.
+
+```sh
+for engine in 0 1 2; do
+  python3 -B tools/capture-kart-surfaces.py /path/to/mgba_libretro.so "$engine" || exit 1
+done
+```
+
+The recorder selects each of the eight drivers through the GP menus at
+50cc, 100cc and 150cc. It lets the pack leave for 165 frames. To compare
+surfaces under identical conditions, it assigns unused Peach Circuit
+tile IDs to surface codes in an in-memory copy of the map attributes.
+It restores the same snapshot for each run and fills a straight strip
+in the emulated course map. The ZIP, game code and handling tables stay
+unchanged. Only compressed numeric samples enter the fixtures.
+
+Each driver and class has a 95-frame approach, a turn and countersteer
+on all 16 ground codes (0x40 through 0x5e in steps of two), and a drift
+with two steering reversals on each. The ROM selects the traction profile
+by surface and driver. Peach and Toad use one row lower on nonzero
+profiles. A fast hop on one of the six speed-limited surfaces can cost
+64 speed units, with a different threshold for each surface.
+
+Single-frame contacts cover codes 0x00, 0x10, 0x12, 0x14, 0x16, 0x18,
+0x1c and 0x1e, then return to pavement. These exercise both ramp angles,
+a small bump, immediate boost-pad acceleration and speed-dependent
+loss of steering. A separate pad-assisted drift checks charge and
+release in all 24 driver and class combinations. A 120-frame Mario
+150cc recording follows a spin through recovery.
+
+Each JSON value is a base64-encoded zlib stream of little-endian
+31-byte records. Each record contains the nine movement fields from
+the Time Trial tests followed by the turn counter and charge flag.
+The replay reports the first differing driver, class, input sequence,
+frame and field. This isolates driving physics. Real course geometry,
+walls, falls, race traffic and CPU behavior need separate checks.

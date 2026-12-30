@@ -5,7 +5,7 @@ window.KartMotion=(()=>{
   function setup(driver,engine=1){
     const spec=rom.drivers[driver===8?0:driver];
     // 3c1d0–3c2ea. Class 2 scales the acceleration curve by 3/2.
-    return {spec,reduced:rom.reduced[engine],limit:spec.limit+rom.engine[engine],
+    return {spec,gripBonus:driver===3||driver===6?1:0,reduced:rom.reduced[engine],limit:spec.limit+rom.engine[engine],
       gas:spec.gas.map(n=>n*(engine===2?24:16)),
       surface:spec.surface.map(n=>16*n+rom.engine[engine]),
       velocity:0,accel:0,steer:0,heading:0,travel:0,previousSlip:0,slip:0,skid:0,sliding:false,engine};
@@ -33,13 +33,14 @@ window.KartMotion=(()=>{
   // At the start of a frame the displacement is already committed. The
   // next vector uses the old heading and slip, then yaw and throttle update.
   function displacement(m){
-    const speed=m.velocity>>16,a=Math.trunc((m.travel<<16>>16)/64);
+    const speed=(m.vectorSpeed??m.velocity)>>16,a=Math.trunc((m.travel<<16>>16)/64);
     return {dx:Math.trunc(speed*rom.sine[a&1023]/32768)/1024,
       dy:Math.trunc(-speed*rom.sine[(256-a)&1023]/32768)/1024};
   }
   function step(m,input,tile,coins,boost,grip=0,air=false,shrink=false,landing=false){
     const {spec}=m,turn=+!!input.right-+!!input.left;
     const limit=m.limit+coinBonus(coins);
+    m.vectorSpeed=null;
     m.velocity=Math.max(0,Math.min(2016*Q,m.velocity+m.accel));
     const v=m.velocity>>16;
     m.travel=(m.heading+m.previousSlip)&65535;
@@ -63,7 +64,12 @@ window.KartMotion=(()=>{
     const cap=m.surface[(tile-0x54)>>1];
     // The timer reaches zero one frame before regular throttle resumes.
     if(boost==="turboEnd")return;
-    if(boost==="dash"){
+    if(boost==="spin"){
+      m.accel=m.velocity<16*Q?0:-16*Q;
+      if(!m.accel){m.vectorSpeed=m.velocity;m.velocity=0;}
+    }else if(boost==="ramp"){
+      m.accel=lower;
+    }else if(boost==="dash"){
       // 384f4–38524
       m.accel=v>=2016?lower:50*Q+lower;
     }else if(boost==="turbo"){
@@ -94,12 +100,33 @@ window.KartMotion=(()=>{
     if(!m.velocity&&m.accel<0)m.accel=0;
   }
 
+  // AMKE 0xec1e8. Peach and Toad use the next grippier row.
+  function profile(m,tile){
+    const row=rom.traction[(tile-0x40)>>1]??2;
+    return Math.max(0,row-m.gripBonus);
+  }
+  function recovering(m,profile){
+    return m.resetSlide?Math.abs(m.slip)>rom.skid[0][4]:
+      m.sliding&&(!profile||m.velocity+m.accel<256*Q);
+  }
   // 38ef4–38f5a. A hard turn can break traction below the normal
   // threshold. The skid state begins on the following frame.
   function traction(m,turn,profile){
+    // 38fc8 and 3955e. Loss of grip or dropping below 256 puts
+    // the kart into neutral slide recovery (state 14).
+    if(m.resetSlide){
+      m.resetSlide=Math.abs(m.slip)>rom.skid[0][4];
+      slide(m,0,0);
+      return;
+    }
+    if(m.sliding&&(!profile||m.velocity<256*Q)){
+      m.sliding=false;
+      m.resetSlide=true;
+      return;
+    }
     if(m.sliding){
       slide(m,turn,profile);
-      if((!turn&&!m.slip)||m.velocity<256*Q)m.sliding=false;
+      if(!turn&&!m.slip)m.sliding=false;
     }else{
       const excess=(m.velocity>>16)+(m.engine===2?288:0)-m.limit;
       m.sliding=m.velocity>=256*Q&&(excess>=0||
@@ -132,6 +159,35 @@ window.KartMotion=(()=>{
     }
     r.charge=r.charged?1:Math.min(required-1,r.driftTime)/required;
   }
+  // 3a374, 38bf4 and 39254. Fast contact first makes the kart
+  // wobble. Straight braking can regain control before the spin.
+  function spin(k,tile,input){
+    const m=k.motion,speed=m.velocity+m.accel;
+    if(!k.spinTime&&!k.spinAngle&&!k.air&&!k.hopping&&!k.ramp&&!k.star&&
+       (tile===0x18||tile===0x1c)&&speed>=768*Q){
+      k.spinTime=60;
+      m.steer=m.slip=0;
+    }
+    if(k.spinTime){
+      if(input.brake&&!input.left&&!input.right){
+        k.spinTime=k.spinAngle=0;
+        return false;
+      }
+      const frame=60-(--k.spinTime);
+      if(k.spinTime){
+        const phase=frame%16;
+        k.spinAngle=frame>40?0:1536*(4-Math.abs((phase+4)%16-8));
+        return true;
+      }
+    }else if(!k.spinAngle)return false;
+    const angle=k.spinAngle||0;
+    k.spinAngle=(angle+1152)&65535;
+    if(speed<384*Q&&angle>0xfb80){
+      k.spinAngle=0;
+      return false;
+    }
+    return true;
+  }
   // 39aa4 (hop), 39904 (resolve the launch vector), 3a58c (gravity).
   // Height and vertical speed are in 1/256 pixel units.
   function launch(k,tile,theme){
@@ -140,11 +196,16 @@ window.KartMotion=(()=>{
     if(tile===0x12&&v<384)return;
     k.hopping=tile==null;
     if(tile===0x10||tile===0x12){
-      if(tile===0x10)v=Math.min(theme===12?928:2016,Math.max(736,v));
+      m.vectorSpeed=m.velocity;
+      k.ramp=true;
+      if(tile===0x10){
+        v=Math.min(theme===12?928:2016,Math.max(736,v));
+        if(v!==(m.velocity>>16))m.velocity=v*Q;
+      }
       const a=angles[(tile-16)/2]>>6;
       k.vz=Math.trunc(v*rom.sine[a]/32768);
       m.velocity=(Math.trunc(v*rom.sine[256-a]/32768)<<16)|(m.velocity&65535);
-      k.air=tile===0x10?640:1;
+      k.air=tile===0x10?640:0;
     }else{
       k.vz=hop;
       k.air=0;
@@ -156,10 +217,10 @@ window.KartMotion=(()=>{
       if(!k.air)launch(k);
       return;
     }
-    if(!k.air&&!k.hopping)return;
+    if(!k.air&&!k.hopping&&!k.ramp)return;
     k.vz-=rom.jump.gravity;
     k.air=Math.max(0,k.air+k.vz);
-    if(!k.air){k.vz=0;k.hopping=false;}
+    if(!k.air){k.vz=0;k.hopping=k.ramp=false;}
   }
   // AMKE 3bd68–3be34. The low two bits of each waypoint select a
   // target in the current pace row. CPU throttle has 16 bands per driver.
@@ -214,5 +275,5 @@ window.KartMotion=(()=>{
     m.velocity=Math.max(Math.abs(wall.x),Math.abs(wall.y))*Q;
     m.sliding=false;m.skid=0;
   }
-  return {setup,drift,displacement,traction,step,cpuStep,cpuTurn,rebound,slide,hz,coinBonus,launch,fall};
+  return {setup,profile,recovering,spin,drift,displacement,traction,step,cpuStep,cpuTurn,rebound,slide,hz,coinBonus,launch,fall};
 })();
