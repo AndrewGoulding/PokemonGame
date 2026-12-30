@@ -133,7 +133,7 @@ and still use their terrain data.
 
 ### Remaining differences
 
-The browser measures gate crossings on smoothed guides. The CPU steers
+CPU progress still uses smoothed guides. The CPU steers
 toward a point ahead on its line and uses a small position correction.
 It can cut through terrain on tight bends. Cup scores and initial grid
 order approximate rival priority. Leader pace uses the player's place
@@ -160,11 +160,10 @@ not establish frame-by-frame equivalence.
    test. Check rendering at 30, 60 and 120 Hz against the same simulation.
 2. **Extend handling comparisons.** Cover the Special and Extra cups
    and test coin pickups during surface transitions and charged turns.
-3. **Measure actual track progress.** Replace nearest-guide progress in
-   `course.locate` and `drive` with verified checkpoint crossings and
-   finish-line direction checks. Test the Mario Circuit crossover, reverse
-   crossings, shortcuts and missed ramps. Compare respawn point, heading,
-   coin loss and delay before replacing the 36-unit guide-distance reset.
+3. **Extend checkpoint and rescue captures.** Record Special and Extra
+   Cup grids, more shortcut approaches, airborne checkpoint exclusions
+   and collisions immediately after rescue. Compare recovery inputs for
+   more drivers, engine classes and hazards.
 4. **Resolve contact before tuning opponents.** Compare head-on, glancing,
    airborne and boosted collisions in `collide`, `objects` and `rebound`.
    Match contact bounds, recoil, spin duration and invulnerability.
@@ -303,15 +302,51 @@ coins. A separate replay delivers timestamped key changes from the Peach
 Circuit hop and brake run at simulated 30, 60 and 120 Hz redraw rates.
 It checks every simulation step and does not measure hardware latency.
 
-Six initial routes still diverge near collisions or recovery. Reproduce
+Five initial routes still diverge near collisions. Reproduce
 in Time Trial with Mario by holding gas for 60 frames, then keeping gas
 and drift held while steering left for 12 frames, right for 22, left for
 12, right for 23 and neutral for 20. Counting from 1, check Bowser Castle
 1 (141), Bowser Castle 2 (102), Ribbon Road (119) and Bowser Castle 3
-(146) for rebound differences. On Boo Lake (102) the realm resets over
-a gap early. On Yoshi Desert (129) the realm registers a hit while the
-original kart keeps moving. These routes are separate from the passing
+(146) for rebound differences. On Yoshi Desert (129) the realm
+registers a hit while the original kart keeps moving. These routes are separate from the passing
 handling fixtures.
+
+### Player checkpoints, shortcuts and rescue
+
+The importer expands each course's rectangles and triangles into 16-pixel
+checkpoint cells. AMKE 0x328d4 reads these cells. A value of 127 keeps
+the last checkpoint. Bit 7 marks the two regions around the finish.
+The signed lap counter starts at -1 on the grid. The first forward
+crossing starts lap one, reverse crossings subtract one and reaching
+three ends the race. The smoothed guide still supplies intermediate
+distance for ranking and steering. Distance from the guide no longer
+triggers a rescue.
+
+AMKE 0x39828 selects the first racing line's target for the active
+checkpoint. The final checkpoint uses the preceding target. The kart
+faces the next waypoint for the landing cell using the angle table at
+0xde3fc. Gap and water recoveries have separate delays and heights.
+Landing costs up to two coins. Timing the throttle during descent can
+give a dash or cause a burnout. The realm's manual reset and embedded
+wall fallback still use the older safe-position history.
+
+Regenerate with `python3 -B tools/capture-kart-progress.py /path/to/mgba_libretro.so`.
+Run `CHROMIUM=/usr/bin/chromium node tests/kart-trace-test.js --browser`
+to replay the following comparisons.
+
+- Node checks 262,144 cells against mGBA memory on the first 16 courses.
+  All 40 courses have a separate forward, reverse and forward tick test.
+- Node and Chromium compare 79 isolated finish-line probes using seeded
+  positions and displacements, including probes beyond the line edges.
+- The 2,741 recorded frames cover a Mario Circuit grass cut, successful
+  and missed Boo Lake jumps, the Boo Lake drift above, nine GP rescues
+  and six throttle timings after the drift. The cut and jump tests seed
+  an approach vector. The drift starts on the actual Time Trial grid.
+- The GP cases use one controlled Peach Circuit tile, starting position
+  and balance for each run. Five unused tile attributes are assigned in
+  memory. The ZIP and the game code remain unchanged. Rescue rows check
+  position, heading, height, checkpoint, signed lap, coins and rescue
+  status. Restart rows check position, velocity and acceleration.
 
 ### Driver and surface comparisons
 

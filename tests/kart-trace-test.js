@@ -5,6 +5,7 @@ const path=require("node:path");
 const trace=require("./fixtures/kart-peach-trial.json");
 trace.drifts=require("./fixtures/kart-drifts.json");
 trace.starts=require("./fixtures/kart-starts.json");
+trace.progress=require("./fixtures/kart-progress.json");
 trace.handling=require("./fixtures/kart-handling.json");
 const scripts=["data/kart-rom.js","data/kart-lines.js","game/kart-motion.js","game/kart.js","ui/kart.js"];
 const maps=()=>({RealmHub:{signs:[]}});
@@ -116,7 +117,50 @@ function replay(trace){
       timing[hz]=samples;
     }finally{Kart.tick=tick;}
   }
-  return {runs,cpu,starts,drifts,handling,timing};
+  const progress={steps:[],falls:[],boo:[],routes:[]};
+  function snapshot(r){
+    return [r.x*262144,r.y*262144,r.motion.heading,r.air*256,r.checkpoint,r.crossings,r.coins,+!!r.rescue];
+  }
+  for(const [id,x,y,dy] of trace.progress.steps){
+    const r=Kart.start(Kart.routes.findIndex(a=>+a[1]===id),0,true);
+    r.x=x;r.y=y+dy/1024;
+    r.track.progress(r,y);
+    progress.steps.push([id,x,y,dy,r.checkpoint,r.crossings]);
+  }
+  for(const {tile,x,y,coins,rows} of trace.progress.falls){
+    const r=Kart.start(peach,0,false,0,1);
+    r.x=x;r.y=y;r.coins=coins;
+    const terrain=r.track.tile;
+    r.track.tile=(u,v)=>u===x&&v===y?tile:terrain(u,v);
+    progress.falls.push(rows.map(()=>{Kart.tick(r,{});return snapshot(r);}));
+  }
+  const boo=Kart.start(Kart.cups[1].indices[1],0,true);
+  for(const [count,...keys] of trace.progress.boo.inputs){
+    const input={a:keys.includes(8),b:keys.includes(11),left:keys.includes(6),right:keys.includes(7)};
+    for(let i=0;i<count;i++){
+      Kart.tick(boo,input);
+      progress.boo.push(snapshot(boo));
+    }
+  }
+  for(const {track,x,y,heading,speed,rows} of trace.progress.routes){
+    const r=Kart.start(Kart.routes.findIndex(a=>+a[1]===track),0,true);
+    r.x=x;r.y=y;
+    r.motion.velocity=speed*65536;
+    r.motion.heading=r.motion.travel=heading;
+    progress.routes.push(rows.map(()=>{Kart.tick(r,{a:true});return snapshot(r);}));
+  }
+  progress.restarts=trace.progress.restarts.map(({gas,rows})=>{
+    const r=Kart.start(Kart.cups[1].indices[1],0,true);
+    const samples=[];
+    for(let frame=1;frame<=290+rows.length;frame++){
+      Kart.tick(r,{a:frame<=102||frame>=gas,b:frame>60&&frame<=102,
+        left:frame>60&&frame<=72||frame>94&&frame<=102,right:frame>72&&frame<=94});
+      if(frame>=291)samples.push([r.x*262144,r.y*262144,r.motion.velocity,r.motion.accel]);
+    }
+    return samples;
+  });
+  return {runs,cpu,starts,drifts,handling,timing,progress};
+
 }
 async function inBrowser(){
   const {chromium}=require(process.env.PLAYWRIGHT_PATH||"playwright");
@@ -137,6 +181,45 @@ async function inBrowser(){
     assert.deepEqual(await inBrowser(),results);
     console.log("Chromium and Node produced identical frame samples.");
   }
+  // Exercise the complete player tick on every course. Crossing back
+  // and forth over the starting line must never complete a lap.
+  for(let i=0;i<Kart.routes.length;i++){
+    const r=Kart.start(i,0,true),t=r.track;
+    for(const reverse of [false,true,false]){
+      r.y=t.raw.finish-(reverse ? .5 : 0);
+      r.motion.velocity=512*65536;
+      r.motion.travel=reverse?32768:0;
+      Kart.tick(r,{});
+      assert.equal(r.crossings,reverse?-1:0,t.name);
+      assert.equal(r.lap,1,t.name);
+      assert(!r.done);
+    }
+  }
+  const {progress}=results;
+  const {maps:grids,steps,boo,falls,routes}=trace.progress;
+  assert.equal(Object.keys(grids).length,16);
+  for(const [id,encoded] of Object.entries(grids)){
+    const t=Kart.start(Kart.routes.findIndex(a=>+a[1]===+id),0,true).track;
+    const cells=require("node:zlib").inflateSync(Buffer.from(encoded,"base64"));
+    assert.equal(cells.length,128*128);
+    cells.forEach((v,i)=>assert.equal(t.zone((i%128)*4,(i>>7)*4),v,t.name+" cell "+i));
+  }
+  assert.equal(steps.length,79);
+  assert.deepEqual(progress.steps,steps);
+  function checkRoute(label,actual,rows){
+    assert.equal(actual.length,rows.length);
+    rows.forEach((row,i)=>assert.deepEqual(actual[i],row,label+" frame "+(i+1)));
+  }
+  checkRoute("Boo Lake drift",progress.boo,boo.rows);
+  assert.equal(falls.length,9);
+  assert.equal(routes.length,3);
+  for(const [i,{rows}] of falls.entries())checkRoute("GP fall "+i,progress.falls[i],rows);
+  for(const [i,{rows}] of routes.entries())checkRoute("Shortcut or ramp "+i,progress.routes[i],rows);
+  assert.equal(trace.progress.restarts.length,6);
+  for(const [i,{gas,rows}] of trace.progress.restarts.entries()){
+    checkRoute("Restart with gas on frame "+gas,progress.restarts[i],rows);
+  }
+  console.log("16 checkpoint maps, 79 line probes, grass cut, jumps, recoveries and restarts matched.");
   const fields=[...trace.fields,"driftTime","charged","turbo"];
   const handlingFields=[...fields,"coins"];
   assert.equal(Object.keys(trace.handling).length,58);

@@ -258,7 +258,7 @@ window.KartScreen = (() => {
         });
       }
       if(wrap(8-r.d,t.length)<98){
-        project(t.at(0),()=>{
+        project({x:t.at(0).x,y:t.raw.finish},()=>{
           for(const a of [-186,178])rect(g,a,-106,8,106,ink);
           for(let i=-12;i<12;i++)for(let j=0;j<2;j++)rect(g,i*16,-118+j*14,16,14,(i+j)%2?ink:white);
         });

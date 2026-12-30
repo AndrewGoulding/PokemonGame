@@ -89,18 +89,26 @@ window.Kart = (() => {
     const {path,length,at,slotAt}=main;
     const raw=KART_ROM.tracks[id],size=+id>=24?2048:1024,side=size/8;
     const lines=[main,...raw.lines.slice(1).map(guide)];
-    const grid=new Uint8Array(side*side),runs=atob(raw.terrain);
-    let cursor=0;
-    for(let i=0;i<runs.length;i+=2){
-      const end=cursor+runs.charCodeAt(i);
-      grid.fill(runs.charCodeAt(i+1),cursor,end);
-      cursor=end;
+    function decode(data,width){
+      const grid=new Uint8Array(width*width),runs=atob(data);
+      let cursor=0;
+      for(let i=0;i<runs.length;i+=2){
+        const end=cursor+runs.charCodeAt(i);
+        grid.fill(runs.charCodeAt(i+1),cursor,end);
+        cursor=end;
+      }
+      return grid;
+    }
+    const grid=decode(raw.terrain,side),zones=decode(raw.checkpoints,side/2);
+    function zone(x,y){
+      if(x<0||y<0||x>=side*2||y>=side*2)return 127;
+      return zones[(y>>2)*(side/2)+(x>>2)];
     }
     function tile(x,y){
       if(x<0||y<0||x>=side*2||y>=side*2)return 0x20;
       return grid[(y>>1)*side+(x>>1)];
     }
-    // Progress only follows neighbouring gates, even at a crossover.
+    // Project onto the guide for steering and within-checkpoint distance.
     function locate(x,y,near,range=70){
       let best=Infinity,slot=near;
       const count=path.length-1;
@@ -114,7 +122,7 @@ window.Kart = (() => {
       const i=(y>>1)*side+(x>>1);
       grid[i]=grid[i]===0x84?0x4e:0x20;
     }
-    return {id,name,index,path,length,at,size,raw,lines,tile,slotAt,breakWall,locate,gates:points.length};
+    return {id,name,index,path,length,at,size,raw,lines,tile,zone,progress,slotAt,breakWall,locate,gates:points.length};
   }
   const drivers = [
     ["Mario","#ef3939"],["Luigi","#3cca63"],["Bowser","#ef8522"],["Peach","#ff87bc"],
@@ -155,7 +163,7 @@ window.Kart = (() => {
       b.priority=Math.max(0,8-2*i);
     });
     const spawn=rows=>rows.map(([kind,x,y,gate])=>({kind,x,y,gate,cool:0}));
-    const r={...racer(driver,trial?0:7),track,driver,trial,bots,engine,lap:1,rank:trial?1:8,
+    const r={...racer(driver,trial?0:7),track,driver,trial,bots,engine,crossings:-1,lap:1,rank:trial?1:8,
       clock:0,frames:0,rev:0,boxes:trial?[]:spawn(raw.boxes),money:trial?[]:spawn(raw.coins),
       seed:seed>>>0,hazards:spawn(raw.objects).map(h=>hazard(h,raw.codes[h.kind])),shots:[],history:[]};
     // 59ebc. Give Broken Pier its own phase draws without advancing items.
@@ -164,7 +172,9 @@ window.Kart = (() => {
       phase=(Math.imul(phase,KART_ROM.rng[0])+KART_ROM.rng[1])>>>0;
       h.phase=phase>>>26;
     }
-    r.safe={x:r.x,y:r.y,angle:r.angle,d:r.d,slot:r.slot};
+    r.checkpoint=track.zone(r.x,r.y)&127;
+    if(r.checkpoint===127)r.checkpoint=track.gates-1;
+    r.safe={x:r.x,y:r.y,angle:r.angle,d:r.d,slot:r.slot,checkpoint:r.checkpoint,crossings:-1};
     r.history.push(r.safe);
     if(trial){r.item=7;r.uses=3;}
     return r;
@@ -214,10 +224,8 @@ window.Kart = (() => {
       return;
     }
     const first=pack.reduce((a,b)=>a.d>=b.d?a:b);
-    // The guide has 40 samples per gate. Use the unwrapped gate index
-    // across the lap boundary, since consecutive gates vary in length.
-    const gate=o=>Math.floor(o.d/r.track.length)*r.track.gates+Math.floor(r.track.slotAt(o.d)/40);
-    const gap=gate(first)-gate(k);
+    // Compare unwrapped checkpoints across the lap boundary.
+    const gap=raceGate(r,first)-raceGate(r,k);
     const table=first===k?1-(random15(r)&1):KART_ROM.gap[gap]??10;
     const odds=KART_ROM.odds[table];
     const draw=odds[random15(r)%odds.length];
@@ -506,6 +514,7 @@ window.Kart = (() => {
     r.safe=r.history.at(-1);
     r.d=r.safe.d;
     r.slot=r.safe.slot;
+    r.checkpoint=r.safe.checkpoint;r.crossings=r.safe.crossings;
     const centre=r.track.at(r.d),surface=r.track.tile(centre.x,centre.y);
     place(r,retreat&&surface>=0x40&&surface<0x54?centre:r.safe);
     r.motion.velocity=r.motion.accel=r.motion.steer=0;
@@ -517,9 +526,91 @@ window.Kart = (() => {
     r.hit=45;r.boost=r.dash=r.air=r.speed=0;
     r.coins=Math.max(0,r.coins-3);
   }
+  function raceGate(r,o){
+    const t=r.track;
+    if(o===r)return r.crossings*t.gates+r.checkpoint;
+    return Math.floor(o.d/t.length)*t.gates+Math.floor(t.slotAt(o.d)/40);
+  }
+  // 3b98c, 3b7b8. Only flagged cells intersect the finish line.
+  // Keep reverse crossings as debt so oscillating cannot earn laps.
+  function progress(r,oldY,cellX=r.x){
+    const t=r.track,zone=t.zone(cellX,r.y),gate=zone&127;
+    if(gate!==127&&(!(t.raw.lines[0][(gate+1)%t.gates][2]&128)||r.air<=1024)){
+      r.checkpoint=gate;
+      if(zone&128){
+        const line=t.raw.finish;
+        if(oldY>=line&&r.y<line){r.crossings++;r.checkpoint=0;}
+        if(oldY<line&&r.y>=line&&r.crossings>-12)r.crossings--;
+      }
+    }
+    // Reacquire the correct branch after a shortcut. Outside any zone
+    // the last valid checkpoint still owns the kart.
+    const near=r.checkpoint*40+20;
+    r.slot=t.locate(r.x,r.y,near,80);
+    const d=t.path[r.slot].d;
+    const offset=Math.round((t.path[near].d-d)/t.length);
+    r.d=(r.crossings+offset)*t.length+d;
+  }
+  function beginRescue(r,tile){
+    const t=r.track,m=r.motion;
+    // 39828. The last checkpoint uses the preceding target so a
+    // rescue doesn't carry the racer over the line.
+    const index=Math.min(r.checkpoint+1,t.gates-1);
+    const [x,y]=t.raw.lines[0][index];
+    const gap=tile===0x20||tile===0x28;
+    r.rescue={age:1,gap,start:gap?63:tile===0x22?206:93,
+      x:x-1,y:y-1,heading:t.raw.headings[index],...KartMotion.displacement(m)};
+    r.air=gap?1:0;
+    r.rev=0;r.burnout=false;
+    r.vz=r.hit=r.boost=r.dash=r.speed=r.spinTime=r.spinAngle=0;
+    r.pendingHop=r.hopping=r.ramp=r.lastGas=r.held=false;
+    clearDrift(r);
+    r.motion={...KartMotion.setup(r.driver,r.engine),heading:m.heading,travel:m.heading};
+  }
+  function rescue(r,k){
+    const a=r.rescue,m=r.motion,oldY=r.y,oldX=r.x;
+    const age=++a.age;
+    if(age===2){r.x+=a.dx;r.y+=a.dy;}
+    if(age<a.start){
+      if(a.gap)r.air=age===62?48*256:-128*Math.min(15,age-1);
+      else r.air=clamp(age-a.start+30,0,28)*64;
+    }else if(!a.lower){
+      const delta=((a.heading-m.heading)<<16)>>16;
+      m.heading=m.travel=(m.heading+(Math.abs(delta)<512?delta:Math.sign(delta)*320))&65535;
+      r.angle=m.heading*Math.PI/32768-Math.PI/2;
+      if(r.x!==a.x)r.x+=clamp(a.x-r.x,-.75,.75);
+      else r.y+=clamp(a.y-r.y,-.75,.75);
+      a.lower=oldX===a.x&&r.y===a.y&&m.heading===a.heading;
+    }else{
+      r.air-=128;
+      if(r.air<=0){
+        r.air=0;r.rescue=null;
+        r.coins=Math.max(0,r.coins-2);
+        r.invulnerable=90;
+        // Landing accepts throttle immediately. A well-timed restart
+        // accelerates normally for one tick before the dash begins.
+        if(r.burnout)r.coolPhase=r.trial?2:1;
+        KartMotion.step(m,k,r.track.tile(r.x,r.y),r.coins,0,0,r.burnout,r.shrink,true);
+        if(k.a&&r.rev>=768&&r.rev<=1024)r.dash=r.boost=25;
+      }
+    }
+    // During descent the engine takes one throttle sample every eight
+    // frames. Holding gas too early causes a burnout on release.
+    if(a.lower&&r.rescue){
+      if(!r.rev)r.burnout=false;
+      if(r.burnout)r.rev=Math.max(0,r.rev-(k.a?16:64));
+      if(r.frames%8===(r.trial?2:1)){
+        r.rev=k.a?r.rev+256:0;
+        if(r.rev>=1792)r.burnout=true;
+      }
+    }
+    // The horizontal carry is committed after the checkpoint sample.
+    progress(r,oldY,oldX);
+  }
   function drive(r,k){
     const t=r.track,m=r.motion,tile=t.tile(r.x,r.y);
     if(k.reset){recover(r);return;}
+    const oldHeading=m.heading;
     const wall=r.wall;
     const {dx,dy}=wall?{dx:wall.x/1024,dy:wall.y/1024}:KartMotion.displacement(m);
     const x=r.x+dx,y=r.y+dy,next=t.tile(x,y);
@@ -568,6 +659,7 @@ window.Kart = (() => {
       if(hopCost)m.vectorSpeed=m.velocity+64*65536;
       if(ramp){
         r.lastRamp=r.frames;
+        if(r.dash)r.dash=r.boost=0;
         KartMotion.launch(r,next||0x10,t.raw.theme);
       }
       if(spinning&&r.spinTime)m.accel=0;
@@ -577,17 +669,19 @@ window.Kart = (() => {
       if(boost==="turbo"&&r.boost===KART_ROM.timers.skid){m.slip=0;m.sliding=true;}
       r.angle=m.heading*Math.PI/32768-Math.PI/2;
     }
+    const oldY=r.y;
     r.x=x;r.y=y;
+    progress(r,oldY);
     if(!r.air&&next<128){
-      if(next>=0x20&&next<=0x2a){recover(r);return;}
+      if(!r.wasAirborne&&next>=0x20&&next<=0x28){
+        m.heading=oldHeading;r.angle=oldHeading*Math.PI/32768-Math.PI/2;
+        beginRescue(r,next);return;
+      }
       if(next===0x1e&&m.velocity>=256*65536){r.vz=128;r.air=1;}
     }
-    const slot=t.locate(r.x,r.y,r.slot),p=t.path[slot];
-    const delta=wrap(p.d-t.path[r.slot].d+t.length/2,t.length)-t.length/2;
-    r.d+=delta;r.slot=slot;
-    if(!close(r,p,36)){recover(r);return;}
+    const slot=r.slot,p=t.path[slot];
     if(!r.air&&next>=0x40&&next<0x54&&close(r,p,6)&&r.d-r.safe.d>8){
-      r.safe={x,y,angle:t.at(r.d).angle,d:r.d,slot};
+      r.safe={x,y,angle:t.at(r.d).angle,d:r.d,slot,checkpoint:r.checkpoint,crossings:r.crossings};
       r.history.push(r.safe);
       if(r.history.length>64)r.history.shift();
     }
@@ -685,8 +779,8 @@ window.Kart = (() => {
   function coolEngine(r,k){
     // Rev updates have an eight-frame cadence, phased differently at
     // the two starting signals. A lift cools the engine faster.
-    if(r.rev<512){r.burnout=false;return;}
-    const pulse=(r.frames-1)%8===(r.trial?0:5);
+    if(r.rev<512){r.burnout=false;r.coolPhase=null;return;}
+    const pulse=r.frames%8===(r.coolPhase??(r.trial?1:6));
     if(!pulse)r.rev-=k.a?16:64;
     else if(!k.a)r.rev-=192+32*r.engine;
     else r.rev=Math.min(2048+512*r.engine,r.rev+4*r.engine);
@@ -700,16 +794,16 @@ window.Kart = (() => {
       for(const timer of ["boost","dash","hit","invulnerable","ghost","star","shrink","bump"])if(o[timer])o[timer]--;
     }
     if(r.frames===1&&r.rocket)r.dash=r.boost=24;
-    if(k.use)use(r,r,pack);
+    if(k.use&&!r.rescue)use(r,r,pack);
     r.wasAirborne=!!(r.air||r.hopping);
     for(const o of pack){
-      KartMotion.fall(o);
+      if(!o.rescue)KartMotion.fall(o);
       if(o.wait)spin(r,o,pack,k.use);
     }
-    drive(r,k);
-    if(r.burnout)coolEngine(r,k);
+    if(r.rescue)rescue(r,k);else drive(r,k);
+    if(r.burnout&&!r.rescue)coolEngine(r,k);
     const order=pack.slice().sort((a,b)=>b.d-a.d);
-    for(const o of order)o.gate=Math.floor(o.d/t.length)*t.gates+Math.floor(t.slotAt(o.d)/40);
+    for(const o of order)o.gate=raceGate(r,o);
     for(const b of r.bots){
       if(b.finish)continue;
       // Wait for an open straight to boost and a nearby opponent
@@ -757,12 +851,12 @@ window.Kart = (() => {
       b.x+=(pos.x-b.x)*fraction;b.y+=(pos.y-b.y)*fraction;
       if(b.bump){b.x+=b.pushX*b.bump/KART_ROM.contact.cool;b.y+=b.pushY*b.bump/KART_ROM.contact.cool;}
     }
-    const active=pack.filter(o=>o.d<3*t.length);
+    const active=pack.filter(o=>!o.rescue&&o.d<3*t.length);
     for(let i=0;i<active.length;i++)for(let j=0;j<i;j++)collide(active[j],active[i],r);
     objects(r,active);
     r.rank=1+r.bots.filter(b=>b.d>r.d).length;
-    r.lap=clamp(1+Math.floor(r.d/t.length),1,3);
-    r.done=r.d>=t.length*3;
+    r.lap=clamp(1+r.crossings,1,3);
+    r.done=r.crossings>=3;
   }
   const time = s => Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0")+"."+String(Math.floor(s*100)%100).padStart(2,"0");
   // A cup carries forward the balances frozen at each previous finish.

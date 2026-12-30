@@ -44,6 +44,50 @@ def unpack(offset):
     return out
 
 
+def encode_grid(values):
+    runs = bytearray()
+    for value, group in groupby(values):
+        n = sum(1 for _ in group)
+        while n:
+            runs.extend([min(255, n), value])
+            n -= min(255, n)
+    return base64.b64encode(runs).decode()
+
+
+def checkpoints(base, count, side):
+    # AMKE 328d4 indexes 16-pixel cells. The high bit marks the two
+    # regions where 3b7b8 checks the direction of a finish crossing.
+    cells = bytearray([127]) * (side*side)
+    for j in range(count):
+        shape, x, y, width, height = struct.unpack_from('<Bhhhh', rom, base+5+12*j)
+        assert 0 <= shape <= 4
+        for u in range(width+1):
+            for v in range((width-u if shape else height)+1):
+                xx = x-u if shape in (2, 3) else x+u
+                yy = y-v if shape in (3, 4) else y+v
+                if 0 <= xx < side and 0 <= yy < side:
+                    cells[yy*side+xx] = j | (128 if j in (0, count-1) else 0)
+    return cells
+
+
+def rescue_headings(cells, side, line):
+    # 39828 and 3285c. Face the waypoint belonging to the landing
+    # cell, which can be several checkpoints ahead after a shortcut.
+    angles = []
+    for x, y, _ in line:
+        gate = cells[(y//4)*side+x//4] & 127
+        tx, ty, _ = line[(gate+1) % len(line)]
+        dx, dy = int((tx-x)/4), int((ty-y)/4)
+        if dx and dy:
+            angle = read(0xde3fc+2*((abs(dy)-1)*128+abs(dx)-1), 1, 'H')[0]
+            if dy > 0:
+                angle = 32768-angle
+        else:
+            angle = 16384 if dx else 32768 if dy > 0 else 0
+        angles.append((-angle if dx < 0 else angle) & 65535)
+    return angles
+
+
 def track(index):
     p = 0x258000 + word(0x258000 + index * 4)
     def section(k):
@@ -55,12 +99,6 @@ def track(index):
     grid = b"".join(unpack(start+d) for d in read(start,16,"H") if d)
     assert len(grid) == (128*rom[p+4])**2
     tiles = grid.translate(rom[section(136):section(136)+256])
-    runs = bytearray()
-    for value, group in groupby(tiles):
-        n = len(list(group))
-        while n:
-            runs.extend([min(255,n),value])
-            n -= min(255,n)
     # 53464 -> 53dc4 resolves local object IDs through course-specific
     # tables. Each case loads a pointer from the literal after the branch.
     codes = {}
@@ -87,11 +125,15 @@ def track(index):
             x,y = struct.unpack_from("<HH",rom,offset)
             coords.append([2*x+1,2*y+1,rom[offset+4]])
         lines.append(coords[-1:]+coords[:-1])
+    side = 64*rom[p+4]
+    cells = checkpoints(base, count, side)
     # 43de8: distinct dispatch tables for engine class and course.
     pools = {0x8043f1c:6, 0x8043fb4:3}
     banks = [pools.get(word(addr+4*(index-24)),0) if index>=24 else 0
              for addr in (0x43e48,0x43ec0,0x43f58)]
-    return dict(theme=word(info+16),plan=plan,lines=lines,banks=banks,codes=codes,capacity=capacity,terrain=base64.b64encode(runs).decode(), objects=objects(140),
+    return dict(theme=word(info+16),plan=plan,lines=lines,banks=banks,codes=codes,capacity=capacity,terrain=encode_grid(tiles),
+                checkpoints=encode_grid(cells), finish=(cells.rindex(128)//side+1)*4,
+                headings=rescue_headings(cells, side, lines[0]), objects=objects(140),
                 coins=objects(144), boxes=objects(148),
                 grid=[list(rom[j:j+4]) for j in range(section(152),section(152)+44,4)])
 
