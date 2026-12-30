@@ -160,6 +160,28 @@ assert.equal(createHash("sha256").update(JSON.stringify(results)).digest("hex"),
   assert(log.some(l=>l.includes("any more of that item")));
   assert.equal(blocked.berries,1);
   assert.equal(blocked.storage[55],B.maxStorage);
+  for(const [money,bank,choice,expected] of [
+    [0,B.maxSavings,0,"not to have any money"],
+    [1,B.maxSavings,0,"safe is about to burst"],
+    [B.maxMoney,0,1,"possibly carry any more"],
+    [0,0,1,"no money saved"],
+    [100,0,0,"Very well."]
+  ]){
+    const account=team({money,bank}),messages=[],keys=[choice,-1,3];
+    await RescueScreen.event({realms:{rescue:account}},"Persian",{
+      say:async lines=>messages.push(...lines),choose:async()=>keys.shift()
+    });
+    assert(messages.some(page=>page.includes(expected)),expected);
+    assert.deepEqual([account.money,account.bank],[money,bank]);
+  }
+  const sleepy=team({story:["friends","Fugitives"],money:10,bank:B.maxSavings-1});
+  const replies=[0,3],dialogue=[];
+  await RescueScreen.event({realms:{rescue:sleepy}},"Persian",{
+    say:async lines=>dialogue.push(...lines),choose:async()=>replies.shift()
+  });
+  assert(dialogue.some(page=>page.startsWith("Ssssnore")));
+  assert(dialogue.some(page=>page.includes("1 Poké")));
+  assert.deepEqual([sleepy.money,sleepy.bank],[9,B.maxSavings]);
   const s=team({money:1234,berries:10,held:{Bulbasaur:19,Pikachu:21,Magnemite:17}});
   const p={realms:{rescue:s}};
   const event=(kind,...choices)=>RescueScreen.event(p,kind,{choose:async()=>choices.shift(),
@@ -168,7 +190,7 @@ assert.equal(createHash("sha256").update(JSON.stringify(results)).digest("hex"),
   assert.equal(s.storage[55],4);
   await event("Kangaskhan",1,0,1,0,1,3);
   assert.equal(s.berries,7);
-  await event("Persian",0,2,0,5,0,0);
+  await event("Persian",0,2,0,5,0,0,3);
   assert.equal(s.bank,500);
   R.begin(s,1);
   F.accept(s,"Rattata",7);

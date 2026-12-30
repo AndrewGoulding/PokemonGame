@@ -1262,13 +1262,29 @@ window.RescueScreen=(()=>{
       return value;
     }
     async function bank(){
-      const action=await pick("Carrying "+s.money+"P • Saved "+s.bank+"P",["Deposit","Withdraw"]);
-      if(!action)return;
-      const deposit=action==="Deposit";
-      const limit=deposit?Math.min(s.money,B.maxSavings-s.bank):Math.min(s.bank,B.maxMoney-s.money);
-      if(limit<=0)return say("No Poké can be transferred.");
-      const qty=await quantity(limit);
-      if(qty&&B.bank(s,deposit,qty))return say("Carrying "+s.money+"P • Saved "+s.bank+"P");
+      const asleep=story.fleeing(s),lines=RescueDirection.bankDialogue[asleep?1:0];
+      const view=staged?RescueOpening.toolbox(asleep?null:53):{choose,say};
+      const line=(key,n=s.bank)=>lines[key].replace("@amount",n);
+      const tell=(key,n)=>view.say(line(key,n).split("#P").map(page=>page.trim()));
+      let cursor=0;
+      try{
+        await tell("welcome");
+        for(;;){
+          cursor=await view.choose(line(s.bank?"menu":"emptyMenu"),0,0,
+            ["Store","Take","Info","Cancel"],{cursor,account:s});
+          if(cursor===2){await tell("info");continue;}
+          if(cursor!==0&&cursor!==1){await tell(s.bank?"bye":"emptyBye");return;}
+          const deposit=cursor===0;
+          const error=deposit?(!s.money?"broke":s.bank>=B.maxSavings?"full":null)
+            :(s.money>=B.maxMoney?"wallet":!s.bank?"empty":null);
+          if(error){await tell(error);continue;}
+          await tell(deposit?"deposit":"withdraw");
+          const limit=deposit?Math.min(s.money,B.maxSavings-s.bank):Math.min(s.bank,B.maxMoney-s.money);
+          const qty=staged?await view.bankAmount(s,deposit,limit):await quantity(limit);
+          if(qty&&B.bank(s,deposit,qty))await tell(deposit?"deposited":"withdrawn",qty);
+          else await tell("cancel");
+        }
+      }finally{view.close?.();}
     }
     async function storage(){
       const asleep=p.location?.map===camp;

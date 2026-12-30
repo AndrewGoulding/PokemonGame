@@ -3,12 +3,15 @@
 ## Player checks
 
 - Open Rescue Bag to see the ordered contents. Manage bag offers Give, Take, Trash, Info and Sort. Equipment and projectile stacks travel with the Pokémon holding them. A Key opens a supported locked room at its door.
-- At Kangaskhan, select Store or Take. Use A or S on the keyboard (L/R), Left/Right or Select to mark multiple item types. Confirm with Z, choose quantities and approve the transfer. Canceling leaves the entire batch in place. Persian offers the same quantity controls for Poké. Enter amount accepts digits from left to right, including leading zeros. You can carry 99,999 Poké and save 9,999,999. Storage holds 999 of each eligible item. Used TMs cannot be deposited.
+- At Kangaskhan, select Store or Take. Use A or S on the keyboard (L/R), Left/Right or Select to mark multiple item types. Confirm with Z, choose quantities and approve the transfer. Canceling leaves the entire batch in place. Enter amount accepts digits from left to right, including leading zeros. Storage holds 999 of each eligible item. Used TMs cannot be deposited.
+- At Felicity Bank, select Store or Take. The editor starts at the largest possible transfer. Left and Right cycle through digits, Up and Down adjust the value, Z confirms and X cancels. You can carry 99,999 Poké and save 9,999,999. Info explains what happens on defeat.
 - A positive entry limit applies to occupied slots at departure. A dungeon with a zero limit clears the bag and the entering team's held items after confirmation. A money ban clears carried cash. Deposit valuables first. The regular 20 slots are available for pickups during the trip.
 - Giving up, being blown out, losing the leader, losing a required partner or failing an escort ends the expedition. Unsecured recruits leave. The bank, storage and items held by teammates at home are safe. Clearing the dungeon, leaving after completing a job or using an Escape Orb avoids the defeat penalty.
 - When a job reward cannot fit, it goes to storage if possible. If both are full, choose an item to move or discard, or decline the reward.
 
 ## Cartridge comparison
+
+The B24E table at `0xD49E0` supplies 15 bank messages per mode. The amount prompts are at `0xD49C0` and `0xD49D0`, and the balance labels at `0xDB724` and `0xDB72C`. The browser spells out Poké for the currency glyph and adapts the window positions to the realm canvas. The sleepy lines are available to the counter during the fugitive storyline. The existing camp map only offers storage.
 
 The B24E pointer table at `0xD5404` supplies 20 messages each for Pokémon Square and Fugitive Camp. The scene builder decodes the two shoulder icons as L and R. The Square uses the normal dialogue portrait. Camp uses the sleepy script without a portrait. The browser groups items by type and retains quantity selection for stacks. Run `node tests/browser/rescue-storage.js` for the two counters.
 

@@ -443,6 +443,21 @@ for i in range(5):
     thanks.append(text)
     addr=(end+4)&~3
 scenes['jobThanks']=[thanks[i] for i in (0,1,2,4,3)]
+# gCommonFelicity, two rows of fifteen pointers. The two currency tiles
+# are rendered as Poké in the browser's single-character font.
+bank_keys="welcome emptyMenu menu cancel emptyBye bye deposit broke full deposited withdraw empty wallet withdrawn info".split()
+bank_dialogue=[]
+for mode in range(2):
+    group={}
+    for i,key in enumerate(bank_keys):
+        addr=ptr(0xd49e0+4*(mode*15+i))
+        bank_raw=rom[addr:rom.index(0,addr)].replace(b'\x83\xbf\x83\xc4','Poké'.encode('latin1'))
+        group[key]=window_text(bank_raw.decode('latin1')).replace('#C5$d0#R','@amount')
+        assert '$' not in group[key] and not re.search(r'#[^PW]',group[key])
+    bank_dialogue.append(group)
+assert bank_dialogue[0]['welcome'].endswith('Felicity Bank.')
+bank_labels={key:rom[a:rom.index(0,a)].decode('ascii') for key,a in
+             [('deposit',0xd49c0),('withdraw',0xd49d0),('money',0xdb724),('savings',0xdb72c)]}
 # gCommonKangStorage: two sets of twenty dialogue pointers (awake/asleep).
 storage_keys="welcome else bye store moreStore storeOne storeMany stored take moreTake takeOne takeMany taken nothing full empty invalid tooMany storageFull info".split()
 storage_dialogue=[]
@@ -1849,7 +1864,7 @@ for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
             assert word(pos)&65535 == count and m not in cycles
             cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
             assert all(0 < delay < 256 for delay in cycles[m])
-data += 'window.RescueDirection=' + json.dumps(dict(storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(bankDialogue=bank_dialogue,bankLabels=bank_labels,storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:

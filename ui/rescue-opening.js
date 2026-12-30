@@ -132,6 +132,47 @@ window.RescueOpening=(()=>{
       });
       await wait();
     }
+    function balances({money,bank}){
+      const labels=RescueDirection.bankLabels;
+      box(8,16,224,30);
+      text(labels.money,22,25);
+      text(String(money),104-width(String(money)),25,gold);
+      text(labels.savings,119,25);
+      text(String(bank),218-width(String(bank)),25,gold);
+    }
+    // B24E 0x8013aa0: five slots, only the significant places of the
+    // maximum are selectable. The selected place changes the whole amount.
+    function bankAmount(account,deposit,limit){
+      const labels=RescueDirection.bankLabels,title=deposit?labels.deposit:labels.withdraw;
+      const digits=String(limit).length;
+      let value=limit,place=digits-1;
+      const label=()=>title+" "+value+" Poké";
+      show("amount",label(),frame=>{
+        balances(account);
+        box(128,57,104,58);
+        text(title,180,64,white,true);
+        const amount=String(value).padStart(digits,"*");
+        for(let i=0;i<5;i++){
+          const x=207-12*i;
+          rect(x-5,98,11,1,blue);
+          if(i<digits)text(amount[digits-i-1],x,86,i===place?gold:white,true);
+          if(i===place){
+            const dy=(frame>>3)&1;
+            for(let j=0;j<4;j++){
+              rect(x-j,80+j-dy,1+2*j,1,gold);
+              rect(x-j,105-j+dy,1+2*j,1,gold);
+            }
+          }
+        }
+      });
+      return GbaMenus.keys(k=>{
+        if(k==="a")return value;
+        if(k==="b")return 0;
+        if(k==="left"||k==="right")place=(place+digits+(k==="left"?1:-1))%digits;
+        if(k==="up"||k==="down")value=Math.max(1,Math.min(limit,value+(k==="up"?1:-1)*10**place));
+        canvas.setAttribute("aria-label",label());
+      });
+    }
     async function choose(prompt,left,top,items,opts={}){
       if(opts.questionId!=null){
         const pages=RescueOpeningData.questions[opts.questionId].split("#P");
@@ -147,7 +188,8 @@ window.RescueOpening=(()=>{
       const disabled=i=>opts.disabled?.includes(i);
       show("choice",prompt,frame=>{
         const face=opts.portraits?.[cursor]||opts.portraits?.[0];
-        const x=face?10:speaker?232-w:Math.floor((240-w)/2),topY=Math.floor((y-h)/2);
+        const x=face?10:speaker?232-w:Math.floor((240-w)/2),topY=opts.account?Math.max(51,Math.floor((y-h)/2)):Math.floor((y-h)/2);
+        if(opts.account)balances(opts.account);
         if(speaker&&x>60)portrait(y);
         box(x,topY,w,h);
         const start=Math.min(Math.max(0,cursor-shown+1),items.length-shown);
@@ -228,7 +270,7 @@ window.RescueOpening=(()=>{
         }
       },{shoulders:true});
     }
-    return {say,choose,name,reveal,transition,close(){cancelAnimationFrame(id);canvas.remove();}};
+    return {say,choose,bankAmount,name,reveal,transition,close(){cancelAnimationFrame(id);canvas.remove();}};
   }
   async function run(state){
     const view=display(true),audio=window.GameAudio,previous=audio?.now();
