@@ -1,7 +1,7 @@
 "use strict";
 const T=require("./lib"),assert=require("node:assert/strict");
 (async()=>{
-  const s=await T.start(p=>{p.realms.area="hub";},
+  const s=await T.start(p=>{p.realms.area="hub";p.name="Riley";},
     {map:"MushroomKingdom",x:4,y:7,facing:"up"},{out:"/tmp/kart-drivers"});
   try{
     await s.boot();
@@ -27,6 +27,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
           },
           choose:async(title,left,top,items,opts)=>{
             if(title!=="Choose your driver")return 0;
+            if(items[0]!=="Riley"||items[1]!=="Mario")throw Error("Unexpected roster: "+items);
             return GbaMenus.multichoice(document.getElementById("overlay"),
               {items,left,top,frame:GameOptions.get().frame,...opts});
           }
@@ -47,6 +48,6 @@ const T=require("./lib"),assert=require("node:assert/strict");
     }
     assert.deepEqual([...loaded].sort(),["cups.png.js","drivers.png.js","hud.png.js","track_24_2048x2048.png.js"]);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
-    console.log("My Racer and all eight roster drivers preview, start and quit with isolated images.");
+    console.log("Named trainer and all eight roster drivers preview, start and quit with isolated images.");
   }finally{await s.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -4,6 +4,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
   const s=await T.start(p=>{
     p.realms.area="hub";
     p.realms.kingdomCoins=12;
+    p.name="Riley";
   },{map:"MushroomKingdom",x:7,y:8,facing:"up"},{out:"/tmp/kart-coins"});
   try{
     await s.boot();
@@ -12,6 +13,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       let course=0;
       const balances=[27,8,27,30,25,20];
       window.betweenCourses=[];
+      window.standings=[];
       // Shorten each race, exercise pickups, then simulate losses before settlement.
       Kart.tick=(r,keys)=>{
         if(r.frames)return;
@@ -21,11 +23,14 @@ const T=require("./lib"),assert=require("node:assert/strict");
         tick(r,keys);
         r.coins=balances[course++];
         if(course===2)window.readyToQuit=true;
-        else r.done=true;
+        else {
+          // Put the trainer first so the standings exercise the saved name.
+          r.d=3*r.track.length;r.rank=1;r.done=true;
+        }
       };
       const play=()=>KartScreen.event("Cup",Game.player,{
         canvas:document.getElementById("overlay-full"),sfx(){},choose:async()=>0,
-        say:async message=>{window.result=message;}
+        say:async message=>{if(Array.isArray(message))standings.push(message[1]);window.result=message;}
       });
       window.runs=(async()=>{
         await play();
@@ -46,6 +51,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert.deepEqual(quit,[47,0]);
     assert.deepEqual(await s.eval(()=>betweenCourses),[12,12,47,47,47,47]);
     assert.equal(total,149);
+    assert.match((await s.eval(()=>standings))[0],/^Cup leader: Riley /);
     assert.match(result,/Cup coins \+102/);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
     console.log("Quit cancellation, confirmed quit for 35 Coins and full cup for 102 Coins passed.");

@@ -22,8 +22,8 @@ Save normally to keep the reset, or reload before saving to undo it.
 For **Mushroom Kingdom**, walk south from the Realm Hub arrival point.
 Face the green checkered portal and press A. Choose **CUP** for a
 four-race Grand Prix with seven opponents or **TRIAL** for a timed run.
-Pick **My Racer** to drive in your current outfit as any of the 17
-playable races. My Racer uses Mario’s all-round handling profile. Each
+Pick **your trainer’s name** at the top of the driver list to race in your
+current outfit. All 17 playable races use Mario’s handling profile. Each
 of the eight other drivers has their own profile. GP offers 50cc, 100cc
 and 150cc. Trials use 100cc and start with three mushrooms.
 

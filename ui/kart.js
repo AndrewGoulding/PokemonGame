@@ -70,6 +70,7 @@ window.KartScreen = (() => {
     g.fillStyle=color;g.fillText(s,x,y);
   }
   const ink="#201c3a", white="#fff9dd";
+  const driverName=(player,id)=>id===8?player.name:drivers[id][0];
   async function garage(player){
     const [sheet]=await Promise.all([kartImage("drivers.png"),RacePortraits.ready]);
     const rider=RacePortraits.rider(player);
@@ -106,7 +107,7 @@ window.KartScreen = (() => {
       rect(g,123,71,106,32,"#16335c");
       g.save();g.translate(176,80);g.scale(1.5,1.5);
       kart(g,id,0,false,0,true);g.restore();
-      text(g,id===8?"My Racer":drivers[id][0],176,96,10,"center");
+      text(g,driverName(player,id),176,96,10,"center");
       surface.px.set(g.getImageData(0,0,c.width,c.height).data);
     }
     return {kart,preview};
@@ -503,7 +504,7 @@ window.KartScreen = (() => {
     }
     const {kart,preview}=garageArt;
     const roster=[8,0,1,2,3,4,5,6,7];
-    const row=await choose("Choose your driver",0,0,roster.map(id=>drivers[id][0]),{
+    const row=await choose("Choose your driver",0,0,roster.map(id=>driverName(player,id)),{
       shown:6,horizontal:true,under:(surface,i)=>preview(surface,roster[i])
     });
     if(row<0)return;
@@ -539,7 +540,7 @@ window.KartScreen = (() => {
       order.forEach(({id},place)=>score[id]+=Kart.points[place]);
       const podium=order.map(b=>b.id).sort((a,b)=>score[b]-score[a]);
       await say([r.track.name+" • Place "+r.rank+"/8\n"+time(r.clock)+"   Coins +"+r.coins,
-        "Cup leader: "+drivers[podium[0]][0]+" "+score[podium[0]]+" pts\nYour score: "+score[driver]+" pts"]);
+        "Cup leader: "+driverName(player,podium[0])+" "+score[podium[0]]+" pts\nYour score: "+score[driver]+" pts"]);
     }
     const banked=Kart.collect(lastRace,player.realms);
     const won=score[driver]===Math.max(...score);

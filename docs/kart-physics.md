@@ -42,7 +42,7 @@ files contain numeric tables, coordinates and run-length encoded tile
 attributes. Only the texture importer writes PNGs.
 
 The nine driver runs cover 360 Time Trials and 1,080 Grand Prix races.
-The separate `--cpu` sweep parks My Racer on the grid and requires all
+The separate `--cpu` sweep parks the trainer on the grid and requires all
 seven opponents to finish each of the 120 course and class combinations
 within 16,000 frames. This catches a stalled opponent even if the player
 would normally cross the line first.
@@ -92,7 +92,7 @@ from velocity and heading. The guide measures progress and steers the CPU
 drivers.
 
 `game/kart.js` connects these routines to RPG inputs and collision events.
-Each of the eight drivers uses its own handling row. My Racer uses
+Each of the eight drivers uses its own handling row. The trainer uses
 Mario’s row for every player appearance. It has no separate cartridge
 entry. All nine selections share the item and course logic.
 
@@ -142,3 +142,42 @@ stream for starting phases. Skid activation, projectile targeting and
 the order of random draws can also differ. Static ROM comparisons
 verify selected tables and calculations. Race completion tests do
 not establish frame-by-frame equivalence.
+
+### How to verify and close the remaining gaps
+
+1. **Measure the first frame that differs.** Record the supplied US game
+   and the browser with the same course, driver, class, starting state
+   and frame-indexed inputs. Start with a 100cc Peach Circuit time trial
+   using Mario. Log buttons, velocity, heading, steering, slip, height,
+   position, surface, checkpoint, boost and hit timers each frame. Compare
+   in the same units and at the same point in the update cycle. Save the
+   shortest input sequence that reproduces each mismatch as a regression
+   test. Check rendering at 30, 60 and 120 Hz against the same simulation.
+2. **Match starts and handling.** In `ui/kart.js`, the three-second
+   countdown runs outside the physics loop. Test early, timed and late
+   throttle for a normal start, boost or penalty. In `drive` and
+   `KartMotion`, compare coasting, braking, simultaneous gas and brake,
+   hop landing, countersteering and mini-turbo release. Check the current
+   448 speed threshold and 75% charge cutoff against recorded turns.
+   Repeat on ice, dirt, boost pads and ramps across all engine classes.
+3. **Measure actual track progress.** Replace nearest-guide progress in
+   `course.locate` and `drive` with verified checkpoint crossings and
+   finish-line direction checks. Test the Mario Circuit crossover, reverse
+   crossings, shortcuts and missed ramps. Compare respawn point, heading,
+   coin loss and delay before replacing the 36-unit guide-distance reset.
+4. **Resolve contact before tuning opponents.** Compare head-on, glancing,
+   airborne and boosted collisions in `collide`, `objects` and `rebound`.
+   Match contact bounds, recoil, spin duration and invulnerability.
+   Then test CPU turns against observed positions. Currently `tick`
+   advances CPU distance separately from position and pulls karts toward
+   the guide by up to 0.18 units per frame. Check terrain, recovery and
+   checkpoint behavior before tuning rival priority, pace and starting grids.
+5. **Replay Grand Prix interactions.** Trace random draws, item capacity,
+   roulette timing, targeting, CPU item decisions and hazard phases in
+   update order. Include Broken Pier, where phases use a separate seed
+   copy. Compare finish frames, standings and the next grid across a cup.
+
+Keep the 40-course completion and CPU sweeps as regression checks. For
+each comparison, record the reference input, first differing frame and
+remaining differences. Keep the trainer appearance, controls and RPG
+rewards separate from physics comparisons.
