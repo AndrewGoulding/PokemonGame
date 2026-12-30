@@ -2938,7 +2938,10 @@ window.RescueFriends=(()=>{
   }
   const bonus=l=>l>=90?240:l>=30?50+25*(Math.floor(l/10)-3):0;
   function rate(s,n){
-    return roster[speciesName(n)][1]+bonus(level(s))+(s.hasBow&&s.bowHolder===leader(s)&&!s.run?.stash?.bow?100:0);
+    const base=roster[speciesName(n)][1];
+    if(base===-999)return base;
+    const bow=s.hasBow&&!s.run?.stash?.bow&&RescueBag.active(s,leader(s))===46;
+    return base+bonus(level(s))+(bow?100:0);
   }
   function available(s,n){
     const a=home(n),all=[...members(s),...(s.run?.pending||[])];
@@ -2946,14 +2949,15 @@ window.RescueFriends=(()=>{
     if(unique(n)&&all.some(key=>speciesName(key)===n))return false;
     return all.filter(key=>home(key)===a).length<a.capacity;
   }
-  function eligible(s,n,hit){
+  function canRoll(s,n,hit){
     const a=home(n),r=s.run;
     // B24E 0x6F6A8 bypasses the ordinary recruitment flag for the team
     // challenge rooms once the leader-change quest has been completed.
     const challenge=hit.boss&&r?.zone>=92&&r.zone<=95&&r.depth===3&&flexible(s)&&
       Rescue.zones[r.zone].floors[2][2].some(([id])=>RescueData.species[id][0]===n);
     if(!r||!a||!s.story.includes("friends")||(!challenge&&!dungeons[r.zone]?.recruit)||RescueStory.fleeing(s)||
-       hit.locked||hit.status||hit.attacker!==leader(s)||!fits(s,n)||!available(s,n))return false;
+       hit.locked||hit.status||hit.indirect||hit.attacker!==leader(s)||s.departedLegends?.includes(n))return false;
+    if(unique(n)&&!available(s,n))return false;
     const rule=bosses[n],adjacent=Math.max(Math.abs(hit.dx),Math.abs(hit.dy))===1;
     if(challenge)return adjacent&&owned(s,a);
     if(hit.boss){
@@ -2972,10 +2976,15 @@ window.RescueFriends=(()=>{
     if(!owned(s,a)&&!(hit.boss&&(rule.grant||a.method==="A")))return false;
     return true;
   }
+  function eligible(s,n,hit){
+    return canRoll(s,n,hit)&&fits(s,n)&&available(s,n);
+  }
   function offer(s,n,hit,roll){
-    if(!eligible(s,n,hit))return false;
+    if(!canRoll(s,n,hit))return false;
+    // TryRecruitMonster draws before testing the six body stars and
+    // four party slots. A full team still advances the dungeon RNG.
     roll??=RescueRng.int(s.run,1000);
-    return roll>=0&&roll<1000&&roll<rate(s,n);
+    return roll>=0&&roll<1000&&roll<rate(s,n)&&fits(s,n)&&available(s,n);
   }
   function uniqueKey(s,n){
     const used=new Set([...members(s),...(s.run?.pending||[])]);

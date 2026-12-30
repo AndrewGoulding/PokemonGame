@@ -353,11 +353,21 @@ assert.equal(word(0x48e86),0x2303);
 assert.equal(word(0x48e98),0x2303);
 // Base rates are signed thousandths. Species indices differ from Pokédex numbers.
 const novice=Rescue.load({hero:"Squirtle",partner:"Treecko"});
-for(const id of [144,145,146,150,268,269,270,274,275,413,414]){
-  const row=0x357b98+72*id,at=addr(row),name=rom.toString("latin1",at,rom.indexOf(0,at));
-  assert.equal(RescueFriends.rate(novice,name),rom.readInt16LE(row+64),name);
-  assert.equal(RescueFriends.size(name),rom[row+9],name);
+// B24E TryRecruitMonster reads signed thousandths and uses the attacker's
+// level. A sticky Friend Bow fails HasHeldItem, even while equipped.
+assert.equal(addr(0x6f848),0xf5008);
+assert.equal(addr(0x6f84c),0xf5700);
+const bowBonus=word(addr(0x6f848));
+assert.equal(bowBonus,100);
+for(let level=1;level<=100;level++)
+  assert.equal(RescueFriends.bonus(level),word(addr(0x6f84c)+2*level),"level "+level);
+for(let id=1;id<=416;id++){
+  const row=0x357b98+72*id,name=RescueLearnsets.species[id][0];
+  assert.equal(RescueFriends.size(name),rom[row+9],name+" body size");
+  assert.equal(RescueFriends.home(name).id,rom[row+22],name+" Friend Area");
+  assert.equal(RescueFriends.rate(novice,name),rom.readInt16LE(row+64),name+" base rate");
 }
+console.log("416 recruitment rows, 100 level bonuses and Friend Bow bonus matched B24E.");
 assert.equal(rom.toString("latin1",0x115d46,0x115d58),"Water-type Pokémon");
 assert.equal(Rescue.floorCount(27),99);
 assert.equal(Rescue.floorCount(28),25);

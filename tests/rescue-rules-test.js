@@ -8,6 +8,18 @@ const hit={attacker:"Bulbasaur",dx:1,dy:0};
 const team=()=>R.load({hero:"Bulbasaur",partner:"Pikachu",story:["awake","friends"],levels:{Bulbasaur:90}});
 assert.equal(RescueRules.dungeons.length,96);
 assert.equal(Object.keys(RescueRules.bosses).length,26);
+function checkRecruit(s,name,attack){
+  const threshold=F.rate(s,name);
+  assert(!F.offer(s,name,attack,threshold),name);
+  if(threshold<=0)return;
+  assert(F.offer(s,name,attack,Math.min(1000,threshold)-1),name);
+  assert.equal(F.accept(s,name,30),name);
+  assert(!F.offer(s,name,attack,0),name);
+  F.settle(s);
+  R.endRun(s);
+  const saved=R.load(JSON.parse(JSON.stringify(s)));
+  assert.equal(F.members(saved).filter(n=>F.speciesName(n)===name).length,1,name);
+}
 for(const [name,b] of Object.entries(RescueRules.bosses)){
   assert.equal(R.zones[b.zone].name,R.rules(b.zone).name);
   const id=R.entrance(b.zone);
@@ -33,6 +45,8 @@ for(const [name,b] of Object.entries(RescueRules.bosses)){
         s.run.depth=floor;
         assert.equal(F.eligible(s,name,hit),floor>=36&&floor<=98);
       }
+      s.run.depth=36;
+      checkRecruit(s,name,hit);
     }else{
       if(b.zone===27){
         assert(!F.eligible(s,name,boss));
@@ -41,6 +55,7 @@ for(const [name,b] of Object.entries(RescueRules.bosses)){
       const expected=revisit?b.revisit:b.first;
       assert.equal(F.eligible(s,name,boss),expected,name);
       assert.equal(F.eligible(s,name,{...boss,dx:4}),expected&&b.cutscene,name);
+      if(expected)checkRecruit(structuredClone(s),name,boss);
       s.run.depth--;
       assert(!F.eligible(s,name,boss));
     }

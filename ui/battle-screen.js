@@ -3163,7 +3163,7 @@
       // Pokémon will stand, as Emerald places them.)
       const pics = [[foeTrainer, cfg.foeTrainer, cfg.foeTrainer2 ? 200 : 176]].concat(cfg.foeTrainer2 ? [[foeTrainer2, cfg.foeTrainer2, 152]] : []);
       for (const [t, pic, cx] of pics) {
-        t.src = "assets/sprites/trainers/front/" + pic + ".png";
+        t.src = pic === "prof_oak" ? "assets/intro/oak-speech-oak.png" : "assets/sprites/trainers/front/" + pic + ".png";
         await t.decode().catch(() => {});
         // A wider picture (two trainers) keeps the same scale and centre (x 176 of 240).
         // (Johto's, Gen 4's 80x80, drawn for the DS's bigger screen: shown 64

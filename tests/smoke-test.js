@@ -7055,7 +7055,8 @@ for (const p of WORLD_MAPS.Route21_North.people.filter((q) => /_(Lil|Ian)$/.test
   // FireRed's species lines.
   const dojo = /const DOJO_REMATCH = \{([\s\S]*?)\n  \};/.exec(gameJs)[1];
   // The Karate Master brings all three Hitmons to the rematch.
-  assert(/\[DOJO_MASTER\]: \{\s*team: \[\["Hitmonlee", 52\], \["Hitmonchan", 52\], \["Hitmontop", 52\]\],/.test(dojo));
+  assert(/\[DOJO_MASTER\]: \{\s*team: RaidDens\.dojoTeam,/.test(dojo));
+  assert.deepStrictEqual(RaidDens.dojoTeam, [["Hitmonlee", 52], ["Hitmonchan", 52], ["Hitmontop", 52]]);
   // The GS Ball: only from Oak, only once Johto's League is beaten, and ahead of his talk about Orre; the shrine
   // ignores one before then.
   { const ev = fs.readFileSync(path.join(__dirname, "../ui/story-events.js"), "utf8");
@@ -7069,10 +7070,11 @@ for (const p of WORLD_MAPS.Route21_North.people.filter((q) => /_(Lil|Ian)$/.test
   const ids = WORLD_MAPS.SaffronCity_Dojo.people.filter((p) => p.trainer).map((p) => p.trainer.id);
   assert.strictEqual(ids.length, 5);
   for (const id of ids) {
-    const key = id === "TRAINER_BLACK_BELT_KOICHI" ? "[DOJO_MASTER]" : id;
+    const master = id === "TRAINER_BLACK_BELT_KOICHI";
+    const key = master ? "[DOJO_MASTER]" : id;
     const m = new RegExp(key.replace(/[[\]]/g, "\\$&") + ": \\{\\s*team: (\\[.*?\\]\\]),").exec(dojo);
-    assert(m, id + " has a rematch");
-    const team = JSON.parse(m[1].replace(/'/g, '"'));
+    assert(master || m, id + " has a rematch");
+    const team = master ? RaidDens.dojoTeam : JSON.parse(m[1].replace(/'/g, '"'));
     assert(team.length >= 1);
     for (const [sp, lv] of team) {
       assert(DEX[sp] && lv >= 48 && lv <= 52, id + " " + sp);

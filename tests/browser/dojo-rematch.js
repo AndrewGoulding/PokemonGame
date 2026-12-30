@@ -18,7 +18,7 @@ const assert = require("node:assert/strict");
   const state = () => s.eval(() => {
     const f = Game.player.flags, id = "TRAINER_BLACK_BELT_KOICHI";
     return {...Overworld.position(), idle: Overworld.idle(), menu: GbaMenus.showing, text: document.getElementById("textbox").textContent,
-      won: f[id], rematch: f.dojoRematch?.[id], first: f.dojoHitmon, second: f.dojoHitmon2, claimed: f.dojoPrizeThisVisit};
+      invitable: RaidDens.leaders(f).some(t => t.name === "Koichi"), won: f[id], rematch: f.dojoRematch?.[id], first: f.dojoHitmon, second: f.dojoHitmon2, claimed: f.dojoPrizeThisVisit};
   });
   async function finish(label) {
     for (let i = 0; i < 500; i++) {
@@ -45,7 +45,7 @@ const assert = require("node:assert/strict");
     await s.boot();
     await step("Up");
     const won = await finish("first fight");
-    assert(won.won && !won.rematch && !won.first);
+    assert(!won.invitable && won.won && !won.rematch && !won.first);
     await s.press("z");
     assert(!(await finish("prize invitation")).rematch);
     await walk("Up", p => p.idle && p.y === 4);
@@ -69,7 +69,7 @@ const assert = require("node:assert/strict");
     // Koichi spots the returning player from two tiles away.
     await walk("Up", p => p.y === 7 && !p.idle);
     const again = await finish("rematch");
-    assert(again.rematch);
+    assert(again.rematch && again.invitable);
     assert.equal(again.second, "Hitmonchan");
     const party = (await s.player()).party;
     assert.deepEqual(party.slice(1).map(r => r.species), ["Hitmonlee", "Hitmonchan"]);

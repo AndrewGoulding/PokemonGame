@@ -12,7 +12,7 @@ const offer=(roll,flags={})=>F.offer(s,"Rattata",{...hit,...flags},roll);
 assert(!offer(0));
 s.story.push("awake","friends");
 assert(offer(94));assert(!offer(95));
-for(const flags of [{dx:2},{dy:0,dx:0},{attacker:"Squirtle"},{status:true},{locked:true},{boss:true}])assert(!offer(0,flags));
+for(const flags of [{dx:2},{dy:0,dx:0},{attacker:"Squirtle"},{status:true},{indirect:true},{locked:true},{boss:true}])assert(!offer(0,flags));
 assert(!F.offer(s,"Geodude",hit,0));
 for(const [l,b] of [[1,0],[29,0],[30,50],[40,75],[50,100],[60,125],[70,150],[80,175],[90,240],[100,240]]){
   s.levels.Pikachu=l;
@@ -20,6 +20,18 @@ for(const [l,b] of [[1,0],[29,0],[30,50],[40,75],[50,100],[60,125],[70,150],[80,
 }
 s.hasBow=true;s.bowHolder="Squirtle";assert(!offer(335));
 s.bowHolder="Pikachu";assert(offer(434));assert(!offer(435));
+assert.equal(F.rate(s,"Kecleon"),1);
+assert.equal(F.rate(s,"Slowbro"),-999);
+s.run.stickyHeld=["Pikachu"];
+assert.equal(F.rate(s,"Kecleon"),-99);
+assert(offer(334));assert(!offer(335));
+delete s.run.stickyHeld;
+{
+  const thief=structuredClone(s);
+  RescueStory.give(thief,F.home("Kecleon").name);
+  assert(F.offer(thief,"Kecleon",hit,0));
+  assert(!F.offer(thief,"Kecleon",hit,1));
+}
 assert.equal(F.rate(s,"Kecleon"),1);
 F.accept(s,"Rattata",7);
 assert(offer(0));assert(!s.recruits.includes("Rattata"));
@@ -40,6 +52,12 @@ Rescue.begin(s,6);s.run.depth=3;
 assert(!F.offer(s,"Zapdos",boss,0));
 s.cleared.push(5,17);
 assert(!F.offer(s,"Zapdos",boss,0)); // seven stars
+const stream={rng:s.run.rng};
+assert(!F.offer(s,"Zapdos",{...boss,attacker:"Squirtle"}));
+assert.equal(s.run.rng,stream.rng);
+assert(!F.offer(s,"Zapdos",boss));
+RescueRng.int(stream,1000);
+assert.equal(s.run.rng,stream.rng);
 F.standBy(s,"Rattata");
 assert(F.offer(s,"Zapdos",boss,0));
 F.accept(s,"Zapdos",20);assert(!F.join(s,"Rattata"));

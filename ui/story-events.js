@@ -267,6 +267,28 @@
       }
     }
 
+    async function challengeOak() {
+      const f = env.player.flags;
+      if (!f.pokedex || f.oakBattleWon || !Player.dexRating(env.player).complete) return false;
+      if (!await env.confirm("Oak: You caught every Pokémon in Kanto!\nHow about a battle with me?")) return false;
+      if (!env.canBattle()) {
+        await env.say("Oak: Let your Pokémon rest first.\nI'll be here when you're ready!");
+        return true;
+      }
+      const team = RaidDens.oakTeam(f.starter).map(([species, level]) => Party.create(species, level));
+      const outcome = await env.battle("trainer", {
+        foe: { name: "Professor Oak", pic: "prof_oak", team },
+        defeatText: ["Oak: Splendid! You've taught this old\nprofessor a thing or two!"]
+      });
+      if (outcome === "won") {
+        f.oakBattleWon = true;
+        env.show("world");
+        await Overworld.resume();
+        await env.say("Oak: Next time, let's team up!\nYou can invite me to Tera Raids.");
+      }
+      return true;
+    }
+
     async function story(ev) {
       if (ev.type === "pc") {
         // (While Bill's helping Celio on One Island, the PCs can't reach his storage: FLAG_SYS_PC_STORAGE_DISABLED.)
@@ -585,8 +607,9 @@
           // (The GS Ball first, once Johto's League is beaten and not before: his call about Orre comes on your
           // very next step outdoors, and would otherwise always be what he talks about.)
           else if (f.johtoLeagueClear && !f.gotGsBall) await env.oakGsBall();
-          else if (f.orreStory >= 1) await env.oakOrre();
           else if (f.oaksParcel && !f.parcelDelivered) await env.pokedexScene();
+          else if (await challengeOak()) return;
+          else if (f.orreStory >= 1) await env.oakOrre();
           else if (f.parcelDelivered) await env.say(env.T("PalletTown_ProfessorOaksLab_Text_OakMonsAroundWorldWait"));
           else if (!f.rivalLabBattle) await env.say(env.T("PalletTown_ProfessorOaksLab_Text_OakCanReachNextTownWithMon"));
           else await env.say(env.T("PalletTown_ProfessorOaksLab_Text_OakBattleMonForItToGrow"));
@@ -2335,6 +2358,7 @@
 
     return {
       visible,
+      challengeOak,
       story,
       special,
     };

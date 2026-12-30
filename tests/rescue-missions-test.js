@@ -94,7 +94,8 @@ const job=(depth,type=0,reward=0)=>({zone:1,depth,type,client:16,target:type===1
 {
   const s=team(),m=s.missions;
   m.list=[job(2,2,8)];m.points=14999;
-  Rescue.begin(s,1);const guest=s.run.escort;
+  // Use a fixed starting room so a random first turn cannot KO the escort.
+  Rescue.begin(s,1,351);const guest=s.run.escort;
   assert(F.party(s).includes(guest));
   const pos={x:Rescue.floor.start%56,y:Math.floor(Rescue.floor.start/56)};
   RescueAI.walk(s,Rescue.floor,pos,pos);

@@ -187,6 +187,14 @@
   // keeps them, and the Hall of Fame counts for all), your rival (beaten at
   // Victory Road, or once you're Champion), Red (beside you at Silph Co.) and
   // Leaf (beside you in Pokémon Tower).
+  // Yellow ProfOakData has three variants. Oak keeps the starter left
+  // after the player and Leaf have chosen at the lab.
+  function oakTeam(starter) {
+    const last = { Bulbasaur: "Charizard", Charmander: "Blastoise", Squirtle: "Venusaur" };
+    return [["Tauros", 66], ["Exeggutor", 67], ["Arcanine", 68],
+      [last[starter] || "Blastoise", 69], ["Gyarados", 70]];
+  }
+  const dojoTeam = [["Hitmonlee", 52], ["Hitmonchan", 52], ["Hitmontop", 52]];
   const OTHERS = [
     { name: "Lorelei", flags: ["TRAINER_ELITE_FOUR_LORELEI", "TRAINER_ELITE_FOUR_LORELEI_2"], clear: true, ids: ["TRAINER_ELITE_FOUR_LORELEI", "TRAINER_ELITE_FOUR_LORELEI_2"] },
     { name: "Bruno", flags: ["TRAINER_ELITE_FOUR_BRUNO", "TRAINER_ELITE_FOUR_BRUNO_2"], clear: true,
@@ -199,10 +207,12 @@
     { name: "Red", flags: ["TRAINER_BOSS_GIOVANNI_2"], ids: ["HGSS_TRAINER_PKMN_TRAINER_RED_RED"],
       team: [["Pikachu", 72], ["Espeon", 72], ["Blastoise", 73], ["Venusaur", 73], ["Snorlax", 74], ["Charizard", 75]] },
     { name: "Leaf", flags: ["megaTowerDone"],
-      team: [["Butterfree", 47], ["Wigglytuff", 47], ["Nidoqueen", 48], ["Politoed", 48], ["Venusaur", 50], ["Dragonite", 53]] }
+      team: [["Butterfree", 47], ["Wigglytuff", 47], ["Nidoqueen", 48], ["Politoed", 48], ["Venusaur", 50], ["Dragonite", 53]] },
+    { name: "Koichi", unlocked: f => !!(f.gameClear && f.dojoRematch?.TRAINER_BLACK_BELT_KOICHI), team: dojoTeam },
+    { name: "Professor Oak", flags: ["oakBattleWon"], team: oakTeam() }
   ];
   const ever = (flags, f) => !!(flags[f] || (flags.leagueEverBeaten || {})[f]);
-  const others = (flags) => OTHERS.filter((o) => o.flags.some((f) => ever(flags, f)) || (o.clear && flags.gameClear));
+  const others = (flags) => OTHERS.filter((o) => o.unlocked ? o.unlocked(flags) : o.flags.some((f) => ever(flags, f)) || (o.clear && flags.gameClear));
   // The teams each battles with, as [{ species, level }]: from their trainers
   // (WORLD_TRAINERS) and `team`; or, once the game has said (RaidDens.setTeams,
   // ui/game.js: its own changes to them, its rematches), those.
@@ -445,5 +455,5 @@
     return { money: R.money, items: Object.entries(got) };
   }
 
-  window.RaidDens = { LEADERS, OTHERS, leaders, allies, allyRecord, setTeams, teamOf, ALLY_HP: 2.5, DENS, byScript, active, maxStars, rollStars, start, finish, boss, movesetFor, joinedText, rewards, POOLS, isKanto, RAID_MOVES, BADGES, LEVELS, IVS, HP, TURNS, LURE_STARS, REWARDS, SHARDS };
+  window.RaidDens = { oakTeam, dojoTeam, LEADERS, OTHERS, leaders, allies, allyRecord, setTeams, teamOf, ALLY_HP: 2.5, DENS, byScript, active, maxStars, rollStars, start, finish, boss, movesetFor, joinedText, rewards, POOLS, isKanto, RAID_MOVES, BADGES, LEVELS, IVS, HP, TURNS, LURE_STARS, REWARDS, SHARDS };
 })();

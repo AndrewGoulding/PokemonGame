@@ -6502,10 +6502,10 @@
       after: ["I'm still a small fry next to our\nMaster. Next time, I'll be bigger!"]
     },
     [DOJO_MASTER]: {
-      team: [["Hitmonlee", 52], ["Hitmonchan", 52], ["Hitmontop", 52]],
+      team: RaidDens.dojoTeam,
       intro: ["Grunt!", "The Champion of the Pokémon League\nreturns to my Dojo!", "Since the day you beat us, we have\ntrained from dawn till dusk!",
         "Show me the fighting spirit of a\nChampion! I hold nothing back!", "Fwaaa!"],
-      defeat: ["Hwa!\nArrgh! Beaten once more!"],
+      defeat: ["Hwa!\nArrgh! Beaten once more!", "Call on me for a Tera Raid!\nWe shall fight side by side!"],
       after: ["Grunt!", "Your strength is beyond doubt.\nWe will train even harder!"]
     }
   };
@@ -14567,6 +14567,7 @@
     // (HeartGold's Red has a Lapras; this game's Red has none, so he brings none to a raid.)
     teams.Red = () => [championTeam(false), championTeam(true), team("HGSS_TRAINER_PKMN_TRAINER_RED_RED").filter((m) => m.species !== "Lapras"), mega("red")];
     teams.Leaf = () => [route22LeafTeam(), mega("leaf")];
+    teams["Professor Oak"] = () => [listed(RaidDens.oakTeam(player.flags.starter))];
     RaidDens.setTeams(teams, { Blue: () => player.rival });
   }
   async function inviteLeaders() {
