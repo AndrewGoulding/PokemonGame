@@ -2664,7 +2664,7 @@ if (window.JOHTO_TOWN_MAP) {
   assert(/function ssAquaExit\(\)/.test(readGameSource()) && /^SSAqua_OlivinePort/.test(WORLD_MAPS.SSAqua_1F.warps[0].map));
   // The Magnet Train (tools/build-magnet-train.js, ui/magnet-train.js): Saffron's station, Kanto's, and
   // its new door in FireRed's Saffron; no Pass at the gates; Goldenrod's always runs, Saffron's once
-  // you're Champion; the ride off to the other station's platform.
+  // you've visited Goldenrod; the ride off to the other station's platform.
   {
     const st = WORLD_MAPS.SaffronCity_MagnetTrainStation_1F, saffron = WORLD_MAPS.SaffronCity;
     // (Its platform, 2F: a map of its own in HGSS; in Pokémon Heart & Soul's station, the same map, ui/johto-coords.js taking the scripts there.)
@@ -2679,18 +2679,23 @@ if (window.JOHTO_TOWN_MAP) {
     assert(!saffron.people.some((p) => pt.collision.some((c) => c[0] === p.x && c[1] === p.y)) && saffron.collision[(door.y + 1) * saffron.width + door.x] === 0);
     for (const z of ["T25R0501", "T11R0601"]) assert(!JOHTO_SCRIPTS.zones[z].cmds.some((c) => c[0] === "HasItem"), "no Pass: " + z);
     assert(!JOHTO_SCRIPTS.zones.T25R0501.cmds.some((c) => c.includes("FLAG_RESTORED_POWER")) && JOHTO_SCRIPTS.zones.T11R0601.cmds.some((c) => c.includes("FLAG_RESTORED_POWER")));
-    assert(/Champion/.test(JOHTO_SCRIPTS.messages.msg_0535_T11R0601_00000.join(" ")));
+    assert(/under repairs/.test(JOHTO_SCRIPTS.messages.msg_0535_T11R0601_00000.join(" ")));
     assert.strictEqual(JOHTO_SCRIPTS.mapConsts[401], "SaffronCity_MagnetTrainStation_2F");
     assert.strictEqual(JOHTO_SCRIPTS.mapConsts[198], "GoldenrodCity_MagnetTrainStation_2F");
     assert(/case "ScrCmd_722":/.test(fs.readFileSync(path.join(root, "ui/johto-script.js"), "utf8")));
-    const sandbox = { window: {}, setTimeout };
+    const sandbox = { window: { JOHTO_TOWN_MAP: window.JOHTO_TOWN_MAP }, JOHTO_SCRIPTS, setTimeout };
     vm.runInNewContext(fs.readFileSync(path.join(root, "ui/magnet-train.js"), "utf8"), sandbox, { filename: "ui/magnet-train.js" });
     const flags = {}, log = [], pl = { flags: {} };
     const T = sandbox.window.MagnetTrain.create({ player: () => pl, johto: { setFlag: (n, on) => { flags[n] = on; } }, music: (s) => log.push(s),
       sleep: async () => {}, fadeOut: async () => log.push("fade"), warp: async (...a) => log.push(a.join(",")) });
     T.enter("SaffronCity_MagnetTrainStation_1F");
-    assert.strictEqual(flags.FLAG_RESTORED_POWER, false, "Saffron's train waits for the Champion");
+    assert.strictEqual(flags.FLAG_RESTORED_POWER, false, "Saffron's train waits for Goldenrod");
     pl.flags.gameClear = true;
+    pl.flags.visitedSections = ["NEW_BARK_TOWN"];
+    T.enter("SaffronCity_MagnetTrainStation_1F");
+    assert.strictEqual(flags.FLAG_RESTORED_POWER, false);
+    pl.flags.gameClear = false;
+    pl.flags.visitedSections.push("GOLDENROD_CITY");
     T.enter("SaffronCity_MagnetTrainStation_1F");
     assert.strictEqual(flags.FLAG_RESTORED_POWER, true);
     T.ride(0, 401, 14, 11).then(() => assert.deepStrictEqual(log, ["fade", "gs_e_linear", "401,14,11,down"])).catch((e) => { console.error(e); process.exit(1); });

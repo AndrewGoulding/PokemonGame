@@ -123,7 +123,11 @@ assert.equal(createHash("sha256").update(JSON.stringify(results)).digest("hex"),
   full.run.completed=[2];
   full.run.depth=R.zones[1].floors.length;
   await RescueScreen.event({realms:{rescue:full}},"goal",{
-    choose:async()=>1,confirm:async()=>true,warp:async()=>{},say:async()=>{}
+    choose:async(prompt,x,y,list)=>{
+      const index=list.findIndex(v=>["Trash Toolbox Item","Oran Berry","Storage"].includes(v));
+      assert(index>=0,prompt);
+      return index;
+    },confirm:async()=>true,warp:async()=>{},say:async()=>{}
   });
   // One Reviver Seed from the job and another from the first story clear.
   assert.equal(full.storage[55],2);
