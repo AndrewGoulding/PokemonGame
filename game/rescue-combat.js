@@ -119,6 +119,7 @@ window.RescueCombat=(()=>{
     }
     for(const k of stages)if(raw?.[k])fx[k]=clamp(raw[k]|0,-10,10);
     for(const k of timers)if(raw?.[k]>0)fx[k]=k==="mobile"&&raw[k]===127?127:clamp(raw[k]|0,1,99);
+    if(fx.decoy&&[0,1].includes(raw.decoySide))fx.decoySide=raw.decoySide;
     if(raw?.stockpile>0)fx.stockpile=clamp(raw.stockpile|0,1,3);
     if(Array.isArray(raw?.sealed))fx.sealed=raw.sealed.filter(n=>moves.has(n)).slice(0,4);
     if(moves.has(raw?.disabled))fx.disabled=raw.disabled;
@@ -449,6 +450,14 @@ window.RescueCombat=(()=>{
   // Two signed fixed-point truncations in AccuracyCalc, tables at 080F50F4.
   const accuracyStages=[84,89,94,102,110,115,140,153,179,204,256,320,384,409,422,435,448,460,473,486,512];
   const evasionStages=[512,486,473,460,448,435,422,409,384,345,256,204,179,153,128,102,89,76,64,51,38];
+  function accuracyFor(a,b,field,base,name,special=false,climate){
+    if(a.fx.whiff)return 0;
+    if(base>100||name==="Thunder"&&climate==="rain")return 101;
+    const aim=(a.fx.accuracy||0)+(has(a,"Compoundeyes")?2:0)-(name==="Thunder"&&climate==="sun"?2:0);
+    const dodge=(b.fx.identified?0:b.fx.evasion||0)+(has(b,"Sand Veil")&&RescueEffects.sky(b,field)==="sand"?2:0)+(has(a,"Hustle")&&!special?2:0);
+    const adjusted=base-(b.gear===35?30:0)-(b.skills?.includes(5)?30:0);
+    return Math.trunc(Math.trunc(adjusted*accuracyStages[clamp(10+aim,0,20)]/256)*evasionStages[clamp(10+dodge,0,20)]/256);
+  }
   function hit(a,b,name,field={},random=RescueRng.stream(field),position,ctx){
     const regular=!name;
     let move=moves.get(name||"attack");
@@ -484,14 +493,7 @@ window.RescueCombat=(()=>{
     for(const actor of [a,b])if(has(actor,"Forecast"))actor.types=[({sun:"Fire",rain:"Water",hail:"Ice"})[climate]||"Normal"];
     const sure=move.sure||!!a.fx.sure||regular&&a.skills?.includes(4);
     if(a.fx.sure)delete a.fx.sure;
-    const accuracy=base=>{
-      if(a.fx.whiff)return 0;
-      if(base>100||name==="Thunder"&&climate==="rain")return 101;
-      const aim=(a.fx.accuracy||0)+(has(a,"Compoundeyes")?2:0)-(name==="Thunder"&&climate==="sun"?2:0);
-      const dodge=(b.fx.identified?0:b.fx.evasion||0)+(has(b,"Sand Veil")&&RescueEffects.sky(b,field)==="sand"?2:0)+(has(a,"Hustle")&&!special?2:0);
-      const adjusted=base-(b.gear===35?30:0)-(b.skills?.includes(5)?30:0);
-      return Math.trunc(Math.trunc(adjusted*accuracyStages[clamp(10+aim,0,20)]/256)*evasionStages[clamp(10+dodge,0,20)]/256);
-    };
+    const accuracy=base=>accuracyFor(a,b,field,base,name,special,climate);
     const roll=random.int??(n=>Math.floor(random()*n));
     const fixed=ohko.includes(name)||["Seismic Toss","Night Shade","Sonicboom","Dragon Rage","Super Fang","Vacuum-Cut","Vacuum Cut","Magnitude"].includes(name);
     const critBoost=a.skills?.includes(1)&&effectiveness(type,b.types)>1?2:1;
@@ -680,12 +682,49 @@ window.RescueCombat=(()=>{
     const roll=random.int?random.int(100):Math.floor(random()*100);
     return target.gear!==37&&held!==40&&(held===42||roll<90);
   }
-  // 080F503A. Straight projectiles use move power, rocks have fixed damage.
+  // MOVE_PROJECTILE (405) uses its own base power. The values at 080F503A
+  // are assigned to PP by sub_80482FC, not added to the attacker's stat.
   function projectileDamage(a,b,id,r,random){
-    const power=[0,1,5,6,7,8,9,20,15][id];
-    const variance=()=>0.875+(random.int?random.int(0x4000)/65536:random()/4);
-    const amount=id>=7?power:damage(a,b,{power,type:"None"},false,r.weather,variance());
+    const roll=random.int??(n=>Math.floor(random()*n));
+    const move=D.moves[405];
+    let amount=id===7?20:id===8?15:1,critical=false;
+    if(id<7){
+      if(a.leader||!a.fx.hungry){
+        const powerRoll=roll(100);
+        const form=u=>u.name==="Deoxys A"?1:u.name==="Deoxys D"?-1:0;
+        const speed=u=>u.name==="Deoxys S"?-2:0;
+        const atkStage=(a.fx.atk||0)+2*form(a)+speed(a);
+        const defStage=(b.fx.def||0)-2*form(b)+speed(b)+Number(b.fx.charging==="Skull Bash");
+        let atk=staged(a.atk+move.power,attackStages,atkStage)+(a.gear===19?12:a.gear===43?8:0);
+        let def=staged(b.def,defenseStages,defStage)+(b.gear===30?8:0);
+        let numerator=has(a,"Guts")&&impaired(a.fx)?2:1,denominator=1;
+        if(powerRoll<33&&(has(a,"Huge Power")||has(a,"Pure Power"))){numerator*=3;denominator*=2;}
+        if(has(a,"Hustle")){numerator*=3;denominator*=2;}
+        if(has(b,"Intimidate")){numerator*=4;denominator*=5;}
+        const boosted=value=>Math.trunc(value*numerator/denominator);
+        atk=boosted(clamp(atk,0,999));
+        if(has(b,"Marvel Scale")&&impaired(b.fx))def=Math.trunc(def*3/2);
+        // CalcDamage uses signed 48.16, rounding each multiplication separately.
+        const mul=(x,y)=>Math.floor((x*y+0x8000)/0x10000);
+        const bonus=a.side?Math.round(boosted(a.atk)*65536/3):a.level*0xaaaa;
+        const x=(atk-def)*8192+bonus;
+        const base=clamp(mul(mul(x,x),0xccc)+2*x+(10-def)*65536,65536,999*65536);
+        let scale=65536;
+        if(RescueEffects.sky(a,r)==="cloudy"&&![a,b].some(u=>has(u,"Cloud Nine")||has(u,"Air Lock")))scale=49152;
+        if(b.fx.reflect)scale/=2;
+        const odds=a.fx.focus?999:(a.side?0:move.crit)+(a.gear===12?40:0)+(b.gear===13?40:0);
+        critical=!has(b,"Shell Armor")&&!has(b,"Battle Armor")&&roll(100)<odds;
+        if(critical)scale=mul(scale,0x18000);
+        amount=Math.round(mul(mul(base,scale),0xe000+roll(0x4000))/65536);
+      }
+      // TryHitTarget checks accuracy even for self-hits after reflection.
+      const check=roll(100);
+      if(a!==b&&!a.fx.sure&&check>=accuracyFor(a,b,r,move.accuracy))return {missed:true};
+    }
+    if(afflicted(b.fx,"Frozen"))return {blocked:true};
+    if(turns(b.fx,"Sleep")===127)cure(b.fx,"Sleep");
     b.hp=Math.max(0,b.hp-amount);
+    return {critical};
   }
   function tick(u,field,random=RescueRng.stream(field),team=false){
     const fx=u.fx;

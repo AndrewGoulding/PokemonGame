@@ -229,7 +229,7 @@ window.RescueFloor=(()=>{
   function ground(f,k){
     if(!f.loot||!f.traps)return false;
     const id=f.loot[k];
-    if(f.tiles[k]!==1||k===f.goal||f.shop?.carpet.includes(k)||f.objects[k]!=null||
+    if(f.tiles[k]!==1||k===f.goal||f.shop?.carpet.includes(k)||f.objects[k]!=null&&!f.levels?.[k]||
       f.traps[k]!=null||id!=null&&!I.catalog.includes(id))return false;
     return id??null;
   }

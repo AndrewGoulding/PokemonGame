@@ -45,15 +45,23 @@ window.RescueScreen=(()=>{
     try{
       for(const hit of report.animations){
         const near=a=>Math.abs(a.x-player.location.x)<=5&&Math.abs(a.y-player.location.y)<=4;
-        if(!near(hit.from)&&!near(hit.to))continue;
+        if(hit.flight?!hit.flight.path.some(near):!near(hit.from)&&!near(hit.to))continue;
         const {from,to}=hit;
         const dx=to.x-from.x,dy=to.y-from.y;
-        const [pose]=await Promise.all([RescueSprites.attack(from.name,direction(dx,dy),hit.move),
-          RescueSprites.load(to.name)?.ready]);
+        const path=hit.flight?.path;
+        const heading=path?direction(path[1].x-path[0].x,path[1].y-path[0].y):direction(dx,dy);
+        const [attack]=await Promise.all([RescueSprites.attack(from.name,heading,hit.move),
+          to.name&&RescueSprites.load(to.name)?.ready]);
+        const pose={...attack};
+        if(path){
+          pose.launch=hit.flight.continuation?0:pose.launch;
+          pose.impact=pose.launch+(hit.flight.arc?24:Math.min(60,6*(path.length-1)));
+          pose.source=pose.projectile=undefined;
+        }
         const bg=pose.background,lead=bg?.slot===0?bg.length:0;
         const duration=lead+Math.max(30,bg?.slot===1?pose.launch+bg.length:0,pose.length,pose.impact+17,
           pose.impact+Math.min(42,pose.target?.length||0),pose.launch+Math.min(42,pose.source?.length||0));
-        strike={...hit,...pose,dx,dy,t:0,tick:-lead,reduced};
+        strike={...hit,...pose,heading,dx,dy,t:0,tick:-lead,reduced};
         await new Promise(done=>{
           const start=performance.now();
           function frame(now){
@@ -128,8 +136,8 @@ window.RescueScreen=(()=>{
     if(strike){
       const {from,to,dx,dy,reduced}=strike;
       const matches=a=>leader?a.leader:!a.leader&&state?.k===a.y*56+a.x;
-      if(matches(from)){
-        if(dx||dy)dir=direction(dx,dy);
+      if(matches(from)&&!strike.flight?.continuation){
+        if(dx||dy||strike.flight)dir=strike.heading;
         if(!reduced&&strike.tick>=0){action=strike.action;tick=strike.tick;loop=false;}
       }else if(matches(to)&&!reduced&&strike.label.startsWith("−")&&strike.tick>=strike.impact){
         action=6;tick=strike.tick-strike.impact;loop=false;
@@ -164,6 +172,18 @@ window.RescueScreen=(()=>{
         const remaining=(impact-tick)/(impact-launch);
         RescueSprites.effect(g,projectile,a-8-16*dx*remaining,b-6-16*dy*remaining,tick-launch,true);
       }
+    }
+    if(!landed&&strike.flight){
+      const {path,arc,id}=strike.flight;
+      if(!reduced&&tick>=strike.launch){
+        const progress=(tick-strike.launch)/(impact-strike.launch),step=progress*(path.length-1);
+        const i=Math.min(path.length-2,Math.floor(step)),p=path[i],q=path[i+1];
+        const px=x+16*(p.x+(q.x-p.x)*(step-i)),py=y+16*(p.y+(q.y-p.y)*(step-i));
+        const height=arc?Math.sin(progress*Math.PI)*36:0;
+        if(arc){g.fillStyle="#0006";g.fillRect(Math.round(px)+4,Math.round(py)+10,8,3);}
+        drawItem(g,id,Math.round(px),Math.round(py-height)-4);
+      }
+      g.restore();return;
     }
     if(!landed){
       if(tick<0||strike.background||reduced||strike.projectile||strike.source||Math.max(Math.abs(dx),Math.abs(dy))<=1){g.restore();return;}
@@ -926,7 +946,9 @@ window.RescueScreen=(()=>{
     }
     if(strike||feedback?.run===r&&feedback.until>performance.now()){
       g.fillStyle="#141c32ed";g.fillRect(2,143,236,15);
-      g.fillStyle="#fff2b3";g.fillText(strike?strike.from.name+" used "+strike.move+(strike.to.name?" on "+strike.to.name:""):feedback.text,6,146,228);
+      const message=strike?.flight?strike.from.name+" threw "+RescueItems.label(strike.flight.id)+"!":
+        strike?strike.from.name+" used "+strike.move+(strike.to.name?" on "+strike.to.name:""):feedback.text;
+      g.fillStyle="#fff2b3";g.fillText(message,6,146,228);
     }
     const limit=Rescue.rules(r.zone)?.turns;
     if(limit&&limit-(r.windActions??r.turns)<=100){

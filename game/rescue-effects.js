@@ -162,8 +162,8 @@ window.RescueEffects=(()=>{
         C.setTurns(b.fx,"Sleep",C.duration(b,"Sleep",4+roll(4)));b.fx.nightmare=1;return true;
       case "Mirror Move":a.fx.reflectMoves=2+roll(3);return true;
       case "Grudge":a.fx.grudge=1;return true;
-      case "Follow Me":a.fx.decoy=20+roll(30);return true;
-      case "Substitute":b.fx.decoy=20+roll(30);return true;
+      case "Follow Me":a.fx.decoy=20+roll(30);a.fx.decoySide=a.side||0;return true;
+      case "Substitute":b.fx.decoy=20+roll(30);b.fx.decoySide=a.side||0;return true;
       case "Helping Hand":
         if(a===b)return false;
         C.change(a,"atk",1);C.change(a,"spAtk",1);return true;
@@ -265,7 +265,7 @@ window.RescueEffects=(()=>{
     u.hp=Math.min(u.max,u.hp+Math.max(0,next.hp-old.hp));
     u.level=lv;
   }
-  function eat(s,id,target){
+  function eat(s,id,target,source=target){
     const r=s.run,n=target?.name??F.leader(s);
     const u=target??C.unit(n,F.level(s,n),r.hp,r.fx,C.gear(s),s);
     const leader=!target||u.leader,fx=u.fx,roll=max=>RescueRng.int(r,max);
@@ -274,7 +274,7 @@ window.RescueEffects=(()=>{
       case 57:fx.eyedrops=127;delete fx.blind;break;
       case 59:fx.blind=10;break;
       case 60:changeLevel(s,u,-1);break;
-      case 61:fx.decoy=20+roll(30);break;
+      case 61:fx.decoy=20+roll(30);fx.decoySide=source?.side||0;break;
       case 62:boost(s,u,"hp",3);u.hp=Math.min(u.max,u.hp+3);break;
       case 64:
         if(leader)r.maxBelly=Math.max(1,r.maxBelly-5);
@@ -315,7 +315,7 @@ window.RescueEffects=(()=>{
       }
       return;
     }
-    if(I.additional.includes(id)&&eat(s,id,u))return;
+    if(I.additional.includes(id)&&eat(s,id,u,hero))return;
     if(u.leader&&category===2)r.belly=Math.min(r.maxBelly,r.belly+5);
     switch(id){
       case 53:C.cure(fx);break;
@@ -451,7 +451,7 @@ window.RescueEffects=(()=>{
         if(!v)return false;
         if(id===163)C.hit(hero,v,"Rock Tomb",r,random);
         if(id===179)C.hit(hero,v,"Takeaway",r,random);
-        if(id===195)v.fx.decoy=20+roll(30);
+        if(id===195){v.fx.decoy=20+roll(30);v.fx.decoySide=hero.side||0;}
         if(id===199)v.fx.silence=10;
         if(id===207&&roll(100)<RescueCombatData.moves[C.items[id].move].first)v.hp=0;
         if(id===211)v.fx.cower=10+roll(2);

@@ -193,7 +193,7 @@ window.RescueAI=(()=>{
   }
   // ChooseAIMove (0807BB94) normally rolls a slot before checking reach.
   // Weak-Type Picker instead evaluates all directions for every enabled move.
-  function chooseEnemy(f,list,u,random,field={}){
+  function chooseEnemy(f,list,u,random,field={},relation=t=>Number(t.side!==u.side)){
     const roll=n=>random.int?random.int(n):Math.floor(random()*n);
     const skill=id=>u.skills?.includes(id),check=u.side||skill(8),weak=skill(11)&&!u.fx.charge;
     if(C.afflicted(u.fx,"Confused")&&roll(100)<70)return;
@@ -225,8 +225,8 @@ window.RescueAI=(()=>{
         const d=[48,96,112].includes(range)||u===t?facing:dir(t);
         if(seen.has(d))continue;
         if(!u.side&&t.side&&u.tactic===3&&distance(u,t)>1)continue;
-        if(mode===0&&t.side===u.side&&!t.fx.decoy||mode===1&&t.side!==u.side||
-          mode===5&&u===t||mode===6&&(u===t||t.side!==u.side)||mode>6)continue;
+        if(mode===0&&relation(t)!==1||mode===1&&relation(t)!==0||
+          mode===5&&u===t||mode===6&&(u===t||relation(t)!==0)||mode>6)continue;
         if(range===48&&!RescueGuard.sees(f,u,t))continue;
         if([0,64,80,128].includes(range)){
           if((range===80||range===128)&&!RescueGuard.sees(f,u,t))continue;
@@ -263,7 +263,7 @@ window.RescueAI=(()=>{
     const pool=weak?options.filter(o=>o[1]===max):options;
     if(!pool.length)return;
     let ticket=roll(pool.reduce((sum,[,w])=>sum+w,0));
-    const normal=adjacent.filter(t=>t.side!==u.side&&!["Frozen","Petrified"].some(name=>C.afflicted(t.fx,name))&&
+    const normal=adjacent.filter(t=>relation(t)===1&&!["Frozen","Petrified"].some(name=>C.afflicted(t.fx,name))&&
       geometry(f,list,u,t,moves.get("attack")));
     const target=skill(9)||skill(10)?best(normal,"None",true)?.target:normal.find(t=>dir(t)>=facing)||normal[0];
     // Cumulative comparison includes ticket zero.
@@ -310,7 +310,14 @@ window.RescueAI=(()=>{
       default:return 0;
     }
   }
-  function heldAction(f,list,u,visible,random){
+  // The first visible decoy in active order sets the tracker for this turn.
+  // 0 = ally, 1 = enemy, 2 = ignore. The applier can be on either side.
+  function treatment(u,list,visible){
+    const decoy=list.find(t=>t.fx.decoy&&visible.includes(t));
+    const tracker=decoy?1+(decoy.fx.decoySide??decoy.side):0;
+    return t=>t===u?0:RescueProjectileData.treatment[tracker*8+u.side*4+t.side*2+Number(!!t.fx.decoy)];
+  }
+  function heldAction(f,list,u,visible,random,relation){
     const id=u.gear,flags=RescueIQData.targets[id];
     if(!flags||!u.skills.includes(22)||u.guest||u.fx.charging||u.fx.paused||u.fx.yawn||
       u.fx.cower||C.afflicted(u.fx,"Terrified")||C.afflicted(u.fx,"Confused"))return;
@@ -318,26 +325,35 @@ window.RescueAI=(()=>{
     const use=v=>{
       const near=list.some(w=>w.side!==v.side&&w.hp&&distance(w,v)===1);
       const weight=itemWeight(id,v,u===v,near);
-      return weight>0&&roll(100)<weight;
+      return (weight>0||v!==u)&&roll(100)<weight;
     };
     if(flags&1&&use(u))return {kind:"held",target:u};
     if(u.fx.hungry)return;
-    const arc=id===7||id===8;
-    for(const v of visible){
-      if(!(flags&(v.side===u.side?2:4))||distance(u,v)>10)continue;
-      let target=v;
-      if(!arc){
-        const dx=v.x-u.x,dy=v.y-u.y;
-        if(dx&&dy&&Math.abs(dx)!==Math.abs(dy))continue;
-        for(let i=1;i<distance(u,v);i++){
-          const x=u.x+i*Math.sign(dx),y=u.y+i*Math.sign(dy);
-          if(terrain(f,x,y)==="wall"){target=null;break;}
-          const blocker=occupied(list,{x,y});
-          if(blocker){target=blocker;break;}
-        }
-        if(!target||target!==v&&u.skills.includes(3))continue;
+    // The throw list uses active monster order, not the move AI's distance sort.
+    const candidates=list.filter(v=>visible.includes(v)&&relation(v)===0&&(flags&2));
+    if(flags&4)candidates.push(...list.filter(v=>visible.includes(v)&&relation(v)===1&&
+      (u.side||!C.afflicted(v.fx,"Petrified"))));
+    if(id===7||id===8){
+      const accepted=candidates.filter(v=>distance(u,v)<=10&&use(v));
+      if(accepted.length)return {kind:"held",target:accepted[roll(accepted.length)]};
+      return;
+    }
+    const used=new Set();
+    for(const v of candidates){
+      const dx=v.x-u.x,dy=v.y-u.y,d=distance(u,v);
+      if(!d||d>10&&!u.fx.toss||dx&&dy&&Math.abs(dx)!==Math.abs(dy))continue;
+      const dir=RescueGuard.direction(u,v);
+      if(used.has(dir))continue;
+      let blocker;
+      for(let i=1;i<d;i++){
+        const x=u.x+i*Math.sign(dx),y=u.y+i*Math.sign(dy);
+        if(terrain(f,x,y)==="wall"){blocker=null;break;}
+        blocker=occupied(list,{x,y});
+        if(blocker)break;
       }
-      if(use(v))return {kind:"held",target};
+      if(u.skills.includes(3)&&(blocker!==undefined||d>11))continue;
+      used.add(dir);
+      if(use(v))return {kind:"held",target:blocker||v};
     }
   }
   function useHeld(ctx,u,target,random){
@@ -355,9 +371,7 @@ window.RescueAI=(()=>{
       return;
     }
     u.facing=RescueGuard.direction(u,target);
-    if(target.gear===38&&id!==7&&id!==8)target=u;
-    if(target.gear===38||!thrownHit(ctx,target,id,false,random,u))
-      RescueFloor.drop(s.run,f,index(f,target),id);
+    flight(ctx,u,id,u.facing,random,target);
   }
   function decide(f,list,u,random=RescueRng.stream(u),field={}){
     const wait={kind:"wait"},mode=u.tactic??0,leader=list[0],low=u.hp*4<=u.max;
@@ -366,10 +380,11 @@ window.RescueAI=(()=>{
     if(C.blocked(u,random,true)||u.fx.bound)return wait;
     const others=list.filter(v=>v!==u&&v.hp>0).sort((a,b)=>distance(u,a)-distance(u,b));
     const visible=others.filter(v=>!v.fx.invisible&&(u.side?RescueGuard.sees(f,u,v):sees(f,u,v)));
-    const item=heldAction(f,list,u,visible,random);
+    const relation=treatment(u,list,visible);
+    const item=heldAction(f,list,u,visible,random,relation);
     if(item)return item;
     if(u.fx.hungry)return wait;
-    const foes=visible.filter(v=>v.side!==u.side);
+    const foes=visible.filter(v=>relation(v)===1);
     // Stable sorting preserves nearest-first order for tied priorities.
     if(u.skills.includes(9)){
       const value=v=>RescueProgress.reward(F.speciesName(v.name),v.level);
@@ -380,7 +395,7 @@ window.RescueAI=(()=>{
       const advantage=v=>u.types.some(t=>C.effectiveness(t,v.types)>1);
       foes.sort((a,b)=>advantage(b)-advantage(a));
     }
-    const enemy=visible.find(v=>v.fx.decoy)||foes[0];
+    const enemy=foes[0];
     const options=u.fx.rooted?[]:steps(f,list,u);
     const step=p=>p?{kind:"step",to:p}:wait;
     const toward=v=>step(options.filter(p=>cost(p,v)<cost(u,v)).sort((a,b)=>cost(a,v)-cost(b,v))[0]);
@@ -393,7 +408,7 @@ window.RescueAI=(()=>{
     if(mode===10)return others.length?flee(others[0]):wait;
     if(fear||confused){
       if(confused&&u.side){
-        const choice=chooseEnemy(f,list,u,random);
+        const choice=chooseEnemy(f,list,u,random,field,relation);
         return choice||wait;
       }
       if(!confused&&enemy)return flee(enemy);
@@ -414,7 +429,7 @@ window.RescueAI=(()=>{
     const hold=mode===9||mode===7&&low;
     if(follow&&!hold&&friend&&!beside(f,u,u,friend)&&(u.skills.includes(21)||mode===4||mode===5))return rejoin(friend);
     if(mode!==8&&(u.side||enemy||u.fx.charging||Object.keys(u.pp).some(n=>(moves.get(n)?.aiTarget&240)===112))){
-      const choice=chooseEnemy(f,list,u,random,field);
+      const choice=chooseEnemy(f,list,u,random,field,relation);
       if(choice){
         if(choice.target&&choice.target!==u)u.facing=RescueGuard.direction(u,choice.target);
         return choice;
@@ -631,10 +646,10 @@ window.RescueAI=(()=>{
   // Transient turn log. The board may have removed a KO by the time it is painted.
   function record(report,u,target,move,before,result={}){
     const point=a=>({name:a.name,x:a.x,y:a.y,leader:!!a.leader});
-    const amount=before-target.hp;
+    const amount=before-(target.hp??before);
     (report.animations??=[]).push({from:point(u),to:point(target),move:move||"Attack",
       label:result.missed?"Miss":result.blocked?"Blocked":amount>0?"−"+amount:amount<0?"+"+(-amount):"",
-      fainted:!target.hp,before,hp:target.hp,max:target.max});
+      fainted:target.hp===0,before,hp:target.hp,max:target.max});
   }
   function execute(ctx,u,v,name,kind,random){
     const called=RescueEffects.called(ctx,u,v,name,random);
@@ -808,10 +823,84 @@ window.RescueAI=(()=>{
     }
     return report;
   }
-  // Run one command through the same speed phases as walking. Pick targets
-  // at the leader's actual input slot, after any faster actors have moved.
-  // B24E 080F4D64, Curve Band direction preferences on wall contact.
-  const curves=[[2,6,4,0],[2,0,4,6],[4,0,6,2],[4,2,6,0],[6,2,0,4],[6,4,2,0],[0,4,2,6],[0,6,2,4]];
+  // B24E 08083904 scans a directional footprint, ignoring intervening walls.
+  function arcTarget(list,u,d,chosen){
+    const {tables,directions}=RescueProjectileData;
+    const [table,sx,sy]=directions[d];
+    const blind=u.fx.blind||u.fx.paused||C.afflicted(u.fx,"Terrified")||C.afflicted(u.fx,"Infatuated");
+    if(!blind){
+      if(chosen)return {x:chosen.x,y:chosen.y};
+      for(const [dx,dy] of tables[table]){
+        const pos={x:u.x+sx*dx,y:u.y+sy*dy},v=occupied(list,pos);
+        if(v&&v.side!==u.side&&!v.fx.decoy&&!v.fx.invisible)return pos;
+      }
+    }
+    const range=blind?3:2;
+    return {x:u.x+dirs[d][0]*range,y:u.y+dirs[d][1]*range};
+  }
+  function land(ctx,end,id,arc){
+    const {f,s}=ctx,offsets=RescueProjectileData.drops;
+    for(let i=arc?1:0;i<offsets.length;i++){
+      const [dx,dy]=offsets[i],x=end.x+dx,y=end.y+dy;
+      const tile=terrain(f,x,y);
+      if(!tile||tile==="wall")continue;
+      const k=y*f.width+x;
+      if(k===f.goal||f.loot?.[k]!=null||f.traps?.[k]!=null||f.objects[k]&&!f.levels[k])continue;
+      return RescueFloor.drop(s.run,f,k,id);
+    }
+    return false;
+  }
+  // Collect every accuracy roll before resolving any effects. Each bounce
+  // consumes a step, including a reflection back onto the original thrower.
+  function flight(ctx,u,id,d,random,chosen){
+    const {f,list,s,report}=ctx;
+    const arc=id===7||id===8,pierce=u.fx.toss===223||u.gear===15;
+    const limit=pierce||u.fx.toss===222?99:10;
+    const path=[{x:u.x,y:u.y}],hits=[];
+    if(u.gear===41)d=random.int?random.int(8):Math.floor(random()*8);
+    let end=path[0],lost=false,drop=true;
+    const step=direction=>({x:end.x+dirs[direction][0],y:end.y+dirs[direction][1]});
+    const wall=p=>!terrain(f,p.x,p.y)||terrain(f,p.x,p.y)==="wall";
+    for(let i=0;i<(arc?1:limit);i++){
+      if(!arc&&!pierce&&u.gear===39&&wall(step(d))){
+        d=RescueProjectileData.curves[d].find(turn=>!wall(step(turn)))??d;
+      }
+      const next=arc?arcTarget(list,u,d,chosen):step(d);
+      if(!terrain(f,next.x,next.y)){lost=true;break;}
+      if(!arc&&!pierce&&wall(next))break;
+      path.push(next);end=next;
+      const v=occupied(list,next);
+      if(!v)continue;
+      if(v.gear===38&&(arc||!pierce)){
+        if(arc){
+          hits.push({v,hit:false,at:path.length-1});
+          break;
+        }
+        d=(d+4)&7;
+        continue;
+      }
+      if(["Fly","Bounce","Dive","Dig"].includes(v.fx.charging))continue;
+      if(hits.length<64){
+        const hit=v.name!==s.run.escort&&v.name!==RescueFloor.keeperName&&C.projectileHit(u.gear,v,random);
+        hits.push({v,hit,at:path.length-1});
+        if(!pierce||arc){drop=!hit;break;}
+      }
+    }
+    let last=0;
+    for(const {v,hit,at} of hits){
+      const index=report.animations?.length||0;
+      thrownHit(ctx,v,id,pierce,random,u,hit);
+      const animation=report.animations[index];
+      animation.flight={id,arc,path:path.slice(last,at+1),continuation:last>0};
+      last=at;
+    }
+    if(!hits.length)report.notes.push("No clear shot.");
+    if(last<path.length-1){
+      record(report,u,end,"Throw",0);
+      report.animations.at(-1).flight={id,arc,path:path.slice(last),continuation:last>0};
+    }
+    if(drop&&!lost)land(ctx,end,id,arc);
+  }
   // B24E sub_80479B8. Wild Pokémon catch ordinary items automatically.
   // Berries, seeds and drinks take effect even with Item Catcher enabled.
   function catchItem(ctx,u,id,pierce,thrower){
@@ -833,22 +922,24 @@ window.RescueAI=(()=>{
     u.gear=id;
     return true;
   }
-  function thrownHit(ctx,u,id,pierce,random,hero=ctx.hero){
+  function thrownHit(ctx,u,id,pierce,random,hero,hit){
     const {s,report}=ctx,before=u.hp;
-    if(u.name===s.run.escort||u.name===RescueFloor.keeperName||!C.projectileHit(hero.gear,u,random)){
+    if(!hit){
       record(report,hero,u,"Throw",before,{missed:true});
-      report.notes.push("Missed "+u.name+"!");
+      report.notes.push(u.gear===38&&!pierce?u.name+" deflected the throw!":"Missed "+u.name+"!");
       return false;
     }
     const oldLevel=u.level,oldMax=u.max,stat=["atk","spAtk","def","spDef"][id-78];
     const oldStat=u[stat],notes=report.notes.length;
     const caught=catchItem(ctx,u,id,pierce,hero);
+    let result;
     if(!caught){
-      if(C.projectiles.includes(id))C.projectileDamage(hero,u,id,s.run,random);
+      if(C.projectiles.includes(id))result=C.projectileDamage(hero,u,id,s.run,random);
       else RescueEffects.impact(ctx,u,id,hero);
     }
-    record(report,hero,u,"Throw",before);
-    if(u.level!==oldLevel)report.notes.push(u.name+" reached Lv. "+u.level+"!");
+    record(report,hero,u,"Throw",before,result);
+    if(result?.missed||result?.blocked)report.notes.push(u.name+" took no damage.");
+    else if(u.level!==oldLevel)report.notes.push(u.name+" reached Lv. "+u.level+"!");
     else if(stat&&u[stat]>oldStat){
       const label=["Attack","Sp. Atk","Defense","Sp. Def"][id-78];
       report.notes.push(u.name+" "+label+" +"+(u[stat]-oldStat));
@@ -875,47 +966,18 @@ window.RescueAI=(()=>{
             Rescue.updateTerrain(s);
           }
         }else RescueItems.consume(s,move,source?.slot);
+        return flight(ctx,hero,move,dirs.findIndex(([x,y])=>x===dx&&y===dy),random);
       }
-      if(command==="throw"||command==="eatBlast"){
-        const eating=command==="eatBlast",arc=move===7||move===8;
-        const pierce=!eating&&!arc&&(hero.fx.toss===223||hero.gear===15);
-        const range=eating?1:pierce||hero.fx.toss===222?56:10;
-        let thrown=false,x=hero.x,y=hero.y,landing=y*56+x;
-        if(hero.gear===41&&!eating)[dx,dy]=dirs[random.int?random.int(8):Math.floor(random()*8)];
-        for(let i=1;i<=range;i++){
-          if(hero.gear===39&&!arc&&!pierce&&!eating&&terrain(f,x+dx,y+dy)==="wall"){
-            const direction=dirs.findIndex(([a,b])=>dx===a&&dy===b);
-            const turn=curves[direction]?.find(d=>terrain(f,x+dirs[d][0],y+dirs[d][1])!=="wall");
-            if(turn!=null)[dx,dy]=dirs[turn];
-          }
-          x+=dx;y+=dy;
-          if(!terrain(f,x,y)||!arc&&!pierce&&terrain(f,x,y)==="wall")break;
-          const unit=occupied(list,{x,y});
-          if(!pierce&&!eating&&RescueFloor.ground(f,y*56+x)===null)landing=y*56+x;
-          if(!unit||arc&&!unit.side)continue;
-          if(eating){
-            if(!unit.side)break;
-            const before=unit.hp;
-            C.throwItem(s,move,unit,dx,dy);
-            record(ctx.report,hero,unit,"Blast Seed",before);
-            ctx.report.notes.push(unit.name+" -"+(before-unit.hp));
-            if(!unit.hp)defeat(ctx,hero,unit,"attack",{damage:before});
-            return;
-          }
-          if(unit.gear===38&&!pierce){
-            if(arc)break;
-            dx=-dx;dy=-dy;continue;
-          }
-          const hit=thrownHit(ctx,unit,move,pierce,random);
-          thrown=true;
-          if(!pierce){
-            if(!hit)RescueFloor.drop(s.run,f,landing,move);
-            return;
-          }
-        }
-        if(!thrown){
-          if(eating)RescueItems.consume(s,move);
-          else if(!pierce)RescueFloor.drop(s.run,f,landing,move);
+      if(command==="eatBlast"){
+        const unit=occupied(list,{x:hero.x+dx,y:hero.y+dy});
+        if(unit?.side){
+          const before=unit.hp;
+          C.throwItem(s,move,unit,dx,dy);
+          record(ctx.report,hero,unit,"Blast Seed",before);
+          ctx.report.notes.push(unit.name+" -"+(before-unit.hp));
+          if(!unit.hp)defeat(ctx,hero,unit,"attack",{damage:before});
+        }else{
+          RescueItems.consume(s,move);
           ctx.report.notes.push("No clear shot.");
         }
         return;
