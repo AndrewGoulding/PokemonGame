@@ -153,6 +153,7 @@ window.RescueCombat=(()=>{
     if(moves.has(raw?.disabled))fx.disabled=raw.disabled;
     if(Array.isArray(raw?.abilities)&&raw.abilities.length&&raw.abilities.every(a=>D.abilities.includes(a)))fx.abilities=raw.abilities.slice(0,2);
     for(const k of ["form","transfer"])if(Object.hasOwn(RescueGrowth,raw?.[k]))fx[k]=raw[k];
+    if(Number.isInteger(raw?.warpTurns)&&raw.warpTurns>0&&raw.warpTurns<=19)fx.warpTurns=raw.warpTurns;
     if(raw?.eyedrops===127)fx.eyedrops=127;
     if(RescueItems.catalog.includes(raw?.held)){
       fx.held=raw.held;fx.quantity=clamp(raw.quantity|0,1,RescueBag.stack(raw.held));
@@ -721,15 +722,18 @@ window.RescueCombat=(()=>{
     if(r.belly===r.maxBelly)r.hunger=0;
     return true;
   }
+  // This entry point has no location, so only map-wide effects are valid.
+  const mapOrbs=[131,135,142,161,188,201,202,221];
   function orb(s,id){
+    return mapOrbs.includes(id)&&RescueItems.useOrb({realms:{rescue:s}},id);
+  }
+  function orbEffect(s,id){
     const r=s.run;
-    if(!r||!orbIDs.includes(id)||!s[key(id)]||Rescue.floorRules(r)?.orbs===false)return false;
-    if(![131,135,142,161,188,201,202,221].includes(id))return false;
+    if(!mapOrbs.includes(id))return false;
     const w=weather[RescueLearnsets.moves[items[id].move][0]];
     if(w)RescueEffects.cast(r,w);
     else r.vision=(r.vision||0)|({188:7,201:1,202:2,221:4})[id];
     if(RescueProgress.stats(RescueFriends.leader(s),1).abilities.includes("Truant"))r.fx.truant=1;
-    RescueItems.consume(s,id);
     return true;
   }
   function throwItem(s,id,enemy,dx,dy,obstructed=false,continuing=false,range=10,random=RescueRng.stream(s.run)){
@@ -901,5 +905,5 @@ window.RescueCombat=(()=>{
     if(change&&change[1]<0&&(fx[change[0]]||0)<=(change[0]==="speed"?-1:-10))return true;
     return !!conditions[name]&&afflicted(fx,conditions[name])||!!fx[locks[name]];
   }
-  return {change,unit,setEffect,snatch,accuracyFor,invulnerable:u=>!!counters[u.fx.charging],impaired,afflicted,statuses,turns,setTurns,duration,reconcile,moveMultiplier,restore,regenerate,hunger,tick,repeats,statusMove,statusText,allowed,charging,inRange,climate,baseDamage,beforeVariance,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,grimy,foodEffect,orb,projectiles,projectileHit,projectileDamage,throwItem};
+  return {change,unit,setEffect,snatch,accuracyFor,invulnerable:u=>!!counters[u.fx.charging],impaired,afflicted,statuses,turns,setTurns,duration,reconcile,moveMultiplier,restore,regenerate,hunger,tick,repeats,statusMove,statusText,allowed,charging,inRange,climate,baseDamage,beforeVariance,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,grimy,foodEffect,orb,orbEffect,projectiles,projectileHit,projectileDamage,throwItem};
 })();

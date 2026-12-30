@@ -666,7 +666,7 @@ window.RescueAI=(()=>{
     if(delta>0){
       const damage=Math.max(1,delta-s.training);
       const result=Rescue.takeDamage(s,n,damage);
-      if(!result&&u.gear===16)RescueProgress.gain(s,n,damage,report.prompts);
+      if(!result&&u.hp>0&&u.gear===16)RescueProgress.gain(s,n,damage,report.prompts);
       if(result==="revived"&&!u.leader)u.fx=(r.allyFx??={})[n]={};
       if(result==="lost"||result==="fallen"||result==="revived"||!report.result)
         Object.assign(report,{damage,result,target:n});
@@ -847,6 +847,21 @@ window.RescueAI=(()=>{
     }else ctx.report.notes.push("Bide failed!");
     delete u.fx.bideDamage;
   }
+  // B24E 080740E0 increments the holder's counter before the percentage
+  // draw. A successful roll clears the counter even if warping is blocked.
+  const warpChances=[0,6,12,30,50,70,90,110,130,150,170,190,210,230,250,270,290,310,999,0];
+  function warpScarf(ctx,u,random){
+    if(u.gear!==22||!u.hp||ctx.f.standalone)return;
+    const roll=n=>random.int?random.int(n):Math.floor(random()*n);
+    const turn=u.fx.warpTurns=Math.min(19,(u.fx.warpTurns||0)+1);
+    if(roll(100)>=warpChances[turn])return;
+    delete u.fx.warpTurns;
+    if(ctx.f.guards?.length||ctx.primary&&(u.primary||u.leader))return;
+    if(RescueEffects.warp(ctx,u,roll)){
+      delete u.trail;delete u.previous;delete u.movedFrom;
+      ctx.report.notes.push(u.name+" warped!");
+    }
+  }
   function cycle(ctx,act,random){
     const {s,list,hero,primary,f}=ctx,r=s.run;
     const report=ctx.report={notes:[],xp:0,prompts:[]};
@@ -870,6 +885,17 @@ window.RescueAI=(()=>{
       else if(r.pending?.includes(n))r.recruitHP[n]=u.hp;
       else (r.allyHP??={})[n]=u.hp;
     }
+    function finish(){
+      if(!f.standalone){
+        store(ctx);
+        if(report.to&&r.basket?.length&&f.shop&&!f.shop.carpet.includes(index(f,hero))){
+          RescueFloor.steal({realms:{rescue:s},location:hero},f);
+          report.notes.push("Kecleon: THIEF!");
+        }
+        RescueFloor.flush(ctx);
+      }
+      return report;
+    }
     let acted=false;
     while(!acted&&r.hp){
       for(const {actor:u,slot} of liveOrder(list,r.turns,r.phase)){
@@ -878,8 +904,7 @@ window.RescueAI=(()=>{
         // Stop before spending any RNG or regeneration on the next input.
         if(u===hero&&acted){
           r.phase=slot;
-          if(!f.standalone){store(ctx);RescueFloor.flush(ctx);}
-          return report;
+          return finish();
         }
         if(!u.side){
           const before=u.hp;
@@ -894,11 +919,12 @@ window.RescueAI=(()=>{
           const left=Rescue.rules(r.zone)?.turns-r.windActions;
           if(left<=0){report.timeout=true;break;}
           if([249,149,49].includes(left))report.wind=left;
-          C.hunger(s);
         }else if(!u.swapped)auto(ctx,u,random);
         delete u.swapped;
         respond(ctx,u,random);
         if(!u.hp||!r.hp)continue;
+        warpScarf(ctx,u,random);
+        if(u.leader)C.hunger(s);
         // DoEndOfTurnEffects runs for the acting monster. A slow actor
         // skips these rolls and a fast actor gets one per eligible action.
         const before=u.hp,drain=u.fx.seeded&&!(u.fx.seededClock>1);
@@ -930,11 +956,7 @@ window.RescueAI=(()=>{
 
       if(primary&&!primary.hp)break;
     }
-    if(!f.standalone){
-      store(ctx);
-      RescueFloor.flush(ctx);
-    }
-    return report;
+    return finish();
   }
   // B24E 08083904 scans a directional footprint, ignoring intervening walls.
   function arcTarget(list,u,d,chosen){
@@ -1190,5 +1212,5 @@ window.RescueAI=(()=>{
     }
     return report;
   }
-  return {expWeight,regularWeights,tactics,moves,passes,schedule,geometry,targets,chooseEnemy,decide,layout,restore,install,scene,store,action,walk,battle};
+  return {warpChances,expWeight,regularWeights,tactics,moves,passes,schedule,geometry,targets,chooseEnemy,decide,layout,restore,install,scene,store,action,walk,battle};
 })();

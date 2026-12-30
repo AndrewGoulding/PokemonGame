@@ -828,9 +828,7 @@ window.Rescue = (() => {
     s.squareVersion=1;
   }
   function escape(s){
-    if(!s.run||s.run.basket?.length||!s.escapeOrbs||RescueBag.blocked(s,200)||floorRules(s.run)?.orbs===false)return false;
-    RescueItems.consume(s,200);
-    return finishEarly(s);
+    return RescueItems.useOrb({realms:{rescue:s}},200);
   }
   function finishEarly(s){
     RescueRecords.success(s);
@@ -907,10 +905,6 @@ window.Rescue = (() => {
       const event=RescueFloor.enter(p,floor,k,report);
       if(event){if(offset?.theft)event.offset.theft=true;return event;}
       if(offset?.theft)return {type:"rescue",kind:"floorEvent",offset:{theft:true,report}};
-      if(origin&&!r.basket?.length&&RescueCombat.gear(s)===22&&RescueRng.int(r,100)<5){
-        const to=RescueItems.destination(p);
-        if(to)return {type:"rescue",kind:"scarf",offset:{to,report}};
-      }
       if(report&&(report.animations?.length||report.xp||report.result||report.wind||floor.autoClear&&floor.guardSpawns.every(id=>r.taken.includes(id))))return {type:"rescue",kind:"ai",offset:report};
       return;
     }

@@ -1550,17 +1550,17 @@ window.RescueScreen=(()=>{
         })});
       }
       const bagPages=pages.slice();
-      const food=id=>id===55||C.foodIDs.includes(id)&&id<86||
+      const useActions=id=>C.items[id].category===9?["Use"]:id===55||C.foodIDs.includes(id)&&id<86||
         I.additional.includes(id)&&[2,3].includes(C.items[id].category)?[I.verb(id)]:[];
       if(ground)pages.push({title:"Ground",rows:[{...entry([ground,r.dropQty?.[k]||1,f.sticky?.includes(k)]),
-        ground:true,actions:["Pick Up",...(rows.length?["Swap"]:[]),...food(ground),"Throw","Info"],
+        ground:true,actions:["Pick Up",...(rows.length?["Swap"]:[]),...useActions(ground),"Throw","Info"],
         disabled:[...(!B.fits(s,ground,r.dropQty?.[k]||1,!!f.sticky?.includes(k))?["Pick Up"]:[]),
-          ...(f.sticky?.includes(k)?[...food(ground),"Throw"]:[])]}]});
+          ...(f.sticky?.includes(k)?[...useActions(ground),"Throw"]:[])]}]});
       for(const n of members){
         const id=B.held(s,n);
         if(id)pages.push({title:displayName(n),rows:[{...entry([id,B.heldQty(s,n),r.stickyHeld?.includes(n)]),
-          owner:n,hint:"Held item",actions:["Take",...(rows.length?["Swap"]:[]),...(n===F.leader(s)?[...food(id),"Throw"]:[]),"Info"],
-          disabled:r.stickyHeld?.includes(n)?["Take","Swap",...food(id),"Throw"]:[]}]});
+          owner:n,hint:"Held item",actions:["Take",...(rows.length?["Swap"]:[]),...(n===F.leader(s)?[...useActions(id),"Throw"]:[]),"Info"],
+          disabled:r.stickyHeld?.includes(n)?["Take","Swap",...useActions(id),"Throw"]:[]}]});
       }
       pages.push({title:"Other",rows:extra.map(name=>({name}))});
       const view=RescueOpening.toolbox();
@@ -1576,7 +1576,8 @@ window.RescueScreen=(()=>{
             else delete r.setItem;
             return;
           }
-          if((owner||row.ground)&&food(id).includes(action)){
+          if((owner||row.ground)&&useActions(id).includes(action)){
+            if(action==="Use")return {orb:id,source:row};
             if(!C.foodEffect(s,id))continue;
             if(owner)B.remove(s,owner);
             else RescueFloor.consumeOne(r,f,k);
@@ -3041,7 +3042,6 @@ window.RescueScreen=(()=>{
         if(action==="Carry unpaid")return say("Pay at Kecleon before leaving the carpet or the shop will turn hostile.");
         return say(RescueFloor.trade(s,f,k,"pay")?"Kecleon: Thank you!":"You need more Poké.");
       }
-      case "scarf":return warp(offset.to);
       case "held":return warp({map:Rescue.woods,x:offset.x,y:offset.y,facing:p.location.facing});
       case "exhausted":return failure();
       case "timeout":return timeout();
@@ -3058,7 +3058,7 @@ window.RescueScreen=(()=>{
         if(action.command)return floorAction(action.command,action.id,action.source);
         if(action==="Manage bag")return manage();
         if(action==="Check moves"||action==="TM / HM")return tools(action);
-        const id=action[0];
+        const id=action.orb??action[0];
         if(action[2]===true)return say("This item is sticky. Use a Cleanse Orb first.");
         if(I.relics.includes(id)){
           if(!r||!await confirm("Use the "+I.label(id)+"? It will crumble."))return say(C.items[id].description);
@@ -3067,6 +3067,15 @@ window.RescueScreen=(()=>{
         }
         if(I.machines.includes(id)||I.hms.includes(id))return tools("TM / HM",id);
         if(id===232&&r)return tools("Link Box");
+        if(C.items[id]?.category===9&&id!==200){
+          if(!r||Rescue.floorRules(r)?.orbs===false)return say("Orbs cannot be used on this boss floor.");
+          const theft=id===192&&Rescue.floor.shop&&!r.thief&&Object.keys(Rescue.floor.shop.goods).length;
+          if(theft&&!await confirm("Trawling shop goods will anger Kecleon. Continue?"))return;
+          const result=I.useOrb(p,id,action.source??{slot:action});
+          if(!result)return say(id===193?"None of your items are sticky.":"No suitable target in range.");
+          if(result.to)await warp(result.to);
+          return usedItem(theft&&r.thief?"Kecleon: THIEF! Guard the stairs!":"Used "+I.label(id)+".");
+        }
         if(C.stock.includes(id)||I.additional.includes(id)){
           if(I.additional.includes(id)){
             if(C.items[id].category===4&&r?.stickyHeld?.includes(F.leader(s)))return say("That held item is sticky. Use a Cleanse Orb first.");
@@ -3096,13 +3105,6 @@ window.RescueScreen=(()=>{
             if(r)Rescue.updateTerrain(s);
             return usedItem(C.items[id].name+(C.gear(s)===id?" equipped.":" removed."));
           }
-          if(C.orbIDs.includes(id)){
-            if(!r||Rescue.floorRules(r)?.orbs===false)return say("Orbs can only be used on non-boss dungeon floors.");
-            const theft=id===192&&Rescue.floor.shop&&!r.thief&&Object.keys(Rescue.floor.shop.goods).length;
-            if(theft&&!await confirm("Trawling shop goods will anger Kecleon. Continue?"))return;
-            if(!I.useOrb(p,id))return say(id===193?"None of your items are sticky.":"No suitable target in range.");
-            return usedItem(theft&&r.thief?"Kecleon: THIEF! Guard the stairs!":"Used "+C.items[id].name+".");
-          }
           const gummi=id>=86&&id<=102;
           const member=gummi?await pick("Give to whom?",F.party(s).filter(n=>n!==r?.escort)):F.leader(s);
           if(!member)return;
@@ -3120,7 +3122,7 @@ window.RescueScreen=(()=>{
           if(r.basket?.length)return say("Pay or return the goods first.");
           if(Rescue.floorRules(r)?.orbs===false)return say("Orbs cannot be used on this boss floor.");
           if(await confirm("Use an Escape Orb to leave with your new recruits?")){
-            if(Rescue.escape(s)){
+            if(I.useOrb(p,200,action.source??{slot:action})){
               await warp(r.zone>=75?returnToDojo:Rescue.home(s));
               if(r.zone>=75)await dojoTalk(5);
               await rewards(r.receipt,r.zone>=75?null:r.receipt?.length?"success":"escape");

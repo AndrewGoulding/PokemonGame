@@ -171,7 +171,7 @@ The Square now uses the eight B24E distributions described above. Selling an ite
 
 Worked examples with starting and ending inventory, HP, Belly and status would help verify individual effects.
 
-The current Warp Scarf uses a 5% chance on an empty step, Blast Seed deals 45 damage, Chesto Berry grants five turns of sleeplessness and Quick Orb uses the existing six-turn speed timer. These are provisional. Trawl directly collects available pickups within bag limits. Cleanse clears Sticky Trap effects. Reviver Seeds turn into Plain Seeds. Held-only revival still needs verification.
+Blast Seed deals 45 damage, Chesto Berry grants five turns of sleeplessness and Quick Orb uses the existing six-turn speed timer. These are provisional. Trawl directly collects available pickups within bag limits. Cleanse clears Sticky Trap effects. Reviver Seeds turn into Plain Seeds. The held-only revival test checks the Plain Seed remains equipped after reload.
 
 ## AI, targeting and turn order
 
@@ -210,3 +210,22 @@ The runtime still uses floating-point multipliers for several post-base effects.
 - For each recruit event, include the trigger flags, EXP, moves, PP, starting IQ, equipment and protection rules. The game uses the level's EXP minimum and normal learnset when the event has no override. Recruits whose level changes on joining receive the new level's moves and full PP.
 - Exceptions for forms and rules for choosing a Gummi reaction. No dialogue text is needed.
 - Original entrance, exit and station scripts. The collision-derived points required a reachable entrance at Rub-a-Dub River and 19 fallback resident positions in the full-capacity test. Include initial facing, footprint and collision exceptions if known. Diagonal sprite frames and timing would allow eight-direction facing to match the movement vectors.
+
+
+## Dungeon item checks
+
+The original 211-entry inventory now has 223 entries. The 29 records outside the original catalog break down as follows. The static audit reads the price, resale value, category and move of all 240 records at B24E file offset `0x30CC28`.
+
+| IDs | Treatment |
+|---|---|
+| 119–122, 224–231 | Twelve usable or story items already restored, comprising the Regi parts, Music Box and eight HMs. |
+| 0, 105 | Empty slot and money respectively. Poké uses a separate balance. |
+| 36 | Alert Specs has a held-item effect. No ordinary acquisition route was established in this audit. |
+| 50–52 | Ring D through Ring F are placeholder records. |
+| 194, 210, 216, 220, 233 | Observer Orb, Reviver Orb, Possess Orb, Toss Orb and Switch Box are outside the regular drop catalog. Their descriptions alone do not establish availability. |
+| 234–235 | Weavile and Mime Jr. event figures. |
+| 236–239 | Synthesis records, including the second Beatup Orb record and G Machines 6–8. |
+
+Warp Scarf checks each active holder at the end of its action. B24E `0x740E0` increments a counter before indexing the table at `0xF5594`. The first six chances are 6%, 12%, 30%, 50%, 70% and 90%. The seventh threshold exceeds every possible roll. A successful check resets the counter. The browser uses its existing destination picker and keeps the leader and primary foe in place during locked contact battles. Exact destination RNG and all forced movement interactions remain unverified.
+
+`tests/rescue-gear-test.js` checks movement and loss counters, held and sticky Reviver Seeds, Joy Ribbon EXP, Pass Scarf redirection, unpaid warps and the same Orb paths from a slot, a holder and the floor. A failed target check leaves the selected Orb intact. The browser's shop basket reserves space until payment or theft. This differs from carrying individually tagged unpaid items. The loss test checks all 20 draws and the next town RNG state against the loop at `0x1248`. These comparisons use static ROM data and JavaScript gameplay.

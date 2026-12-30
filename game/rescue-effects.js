@@ -493,9 +493,10 @@ window.RescueEffects=(()=>{
       if(ok)Rescue.updateTerrain(s);
       return ok;
     }
-    const result=C.items[id].category===9?orb(p,id):eat(s,id);
+    if(C.items[id].category===9)return I.useOrb(p,id,{slot:row});
+    const result=eat(s,id);
     if(result)I.consume(s,id,row);
     return result;
   }
-  return {impact,caps,sleepTalk,use,warp,terrain,called,label,enter,restore,refresh,advance,exposure,cast,sky,healing,support,eat};
+  return {orb,impact,caps,sleepTalk,use,warp,terrain,called,label,enter,restore,refresh,advance,exposure,cast,sky,healing,support,eat};
 })();

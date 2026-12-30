@@ -636,6 +636,24 @@ RescueCombatData.items.forEach((item, i) => {
     [rom.readUInt32LE(pos+4), rom.readUInt32LE(pos+8), rom[pos+12], word(pos+24)], "item " + i);
 });
 
+// DoEndOfTurnEffects (080740E0) increments before looking up the threshold.
+// Keep values above 100 as stored so the comparison detects shifted rows.
+assert.equal(word(0x740e0),0x2116);
+assert.equal(word(0x740fa),0x2813);
+assert.equal(word(0x74102),0x2064);
+const warpBase=addr(0x74350);
+assert.deepEqual(RescueAI.warpChances,Array.from({length:20},(_,i)=>word(warpBase+i*2)));
+assert.equal(word(0x53856),0x212c); // Pass Scarf
+assert.equal(word(addr(0x538c4)),2);
+assert.equal(word(0x6d990),0x2110); // Joy Ribbon
+assert.equal(word(0x124e),0x2064);
+assert.equal(word(0x1254),0x2831);
+assert.equal(word(0x1268),0x2c00+RescueBag.size-1);
+const outside=RescueCombatData.items.map((_,id)=>id).filter(id=>!RescueItems.catalog.includes(id));
+assert.deepEqual(outside,[0,36,50,51,52,105,194,210,216,220,233,234,235,236,237,238,239]);
+assert.equal(RescueItems.catalog.length,223);
+console.log("240 item records, Warp Scarf table, Pass Scarf cost, Joy Ribbon and loss loop matched B24E.");
+
 // Trace the explicit unsupported-status return in an in-memory copy only.
 // No disk changes or mutation of the live combat object. This is a list
 // for review, not a claim that every other move works in every context.

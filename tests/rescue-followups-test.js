@@ -72,6 +72,17 @@ for(const pay of [true,false]){
   s.money=20000;
   assert(E.trade(s,f,k,"take"));assert.equal(RescueItems.quantity(s,id),0);
   const cost=E.price(f,r);assert.equal(cost,C.items[id].price);
+  const unpaid=reload(s);R.install(unpaid.run,unpaid);
+  assert.equal(E.price(R.floor,unpaid.run),cost);
+  unpaid.money=cost-1;
+  assert(!E.trade(unpaid,R.floor,k,"pay"));
+  assert.equal(E.price(R.floor,unpaid.run),cost);
+  assert.equal(unpaid.money,cost-1);
+  assert(E.trade(unpaid,R.floor,k,"return"));
+  assert.equal(E.price(R.floor,unpaid.run),0);
+  assert.equal(R.floor.shop.goods[k],id);
+  assert.equal(RescueItems.quantity(unpaid,id),0);
+  R.install(s.run,s);
   if(pay){assert(E.trade(s,f,k,"pay"));assert.equal(s.money,20000-cost);}
   else E.steal(p,f);
   const copy=reload(s);R.install(copy.run,copy);

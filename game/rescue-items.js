@@ -163,7 +163,7 @@ window.RescueItems=(()=>{
     if(to){consume(s,71);s.run.belly=Math.min(s.run.maxBelly,s.run.belly+5);}
     return to;
   }
-  function trawl(s,f){
+  function trawl(s,f,sourceTile){
     const r=s.run;
     let count=0;
     for(const [tile,kind] of Object.entries(f.objects)){
@@ -172,26 +172,45 @@ window.RescueItems=(()=>{
       else continue;
       delete f.objects[tile];r.taken.push(+tile);count++;
     }
-    for(const k of Object.keys(f.loot||{}))if(f.tiles[k]&&RescueFloor.collect(s,f,+k))count++;
+    for(const k of Object.keys(f.loot||{}))if(+k!==sourceTile&&f.tiles[k]&&RescueFloor.collect(s,f,+k))count++;
     return count;
   }
-  function useOrb(p,id){
+  // Apply first, then spend exactly the selected copy. A failed effect
+  // must leave all three sources intact, even when the toolbox is full.
+  function useOrb(p,id,source={}){
+    const s=p.realms.rescue,r=s.run,f=Rescue.floor,B=RescueBag;
+    if(!r||!catalog.includes(id)||C.items[id].category!==9||Rescue.floorRules(r)?.orbs===false)return false;
+    const {owner,slot,ground}=source,k=ground?p.location.y*f.width+p.location.x:undefined;
+    if(ground){
+      if(RescueFloor.ground(f,k)!==id||f.sticky?.includes(k))return false;
+    }else if(owner){
+      if(owner!==RescueFriends.leader(s)||B.active(s,owner)!==id)return false;
+    }else if(!B.amount(s,id)||B.blocked(s,id)||slot&&(!s.bag.includes(slot)||slot[0]!==id||slot[2]))return false;
+    if(id===200&&r.basket?.length)return false;
+    const result=id===200||orbEffect(p,id,k);
+    if(!result)return false;
+    if(ground)RescueFloor.consumeOne(r,f,k);
+    else if(owner)B.remove(s,owner);
+    else consume(s,id,slot);
+    return id===200?Rescue.finishEarly(s):result;
+  }
+  function orbEffect(p,id,sourceTile){
     const s=p.realms.rescue,r=s.run,f=Rescue.floor;
-    if(additional.includes(id)&&C.items[id].category===9)return RescueEffects.use(p,id);
-    if(!r||!s[key(id)]||!C.orbIDs.includes(id)||Rescue.floorRules(r)?.orbs===false)return false;
+    if(additional.includes(id))return RescueEffects.orb(p,id);
     if(id===213){
       if(r.openRoom)return false;
-      r.openRoom=true;RescueFloor.open(f);Rescue.updateTerrain(s);consume(s,213);return true;
+      r.openRoom=true;RescueFloor.open(f);Rescue.updateTerrain(s);return true;
     }
-    if(![187,189,190,192,193,196,197,198].includes(id))return C.orb(s,id);
+    if(![187,189,190,192,193,196,197,198].includes(id))return C.orbEffect(s,id);
     if(id===193){
       if(!r.sticky?.length&&!r.stickyHeld?.length)return false;
       RescueBag.clean(s);
     }else if(id===192){
-      let count=trawl(s,f);
+      let count=trawl(s,f,sourceTile);
       if(f.shop&&!r.thief){
+        const before=count;
         for(const tile of Object.keys(f.shop.goods))if(RescueFloor.trade(s,f,+tile,"take"))count++;
-        if(r.basket?.length)RescueFloor.steal(p,f);
+        if(count>before)RescueFloor.steal(p,f);
       }
       if(!count)return false;
     }else{
@@ -224,7 +243,6 @@ window.RescueItems=(()=>{
       A.store(ctx);
     }
     if(RescueProgress.stats(RescueFriends.leader(s),1).abilities.includes("Truant"))r.fx.truant=1;
-    consume(s,id);
     return true;
   }
   return {parts,hms,hmId,relics,carried,owned,migrate,verb,legacyCatalog,additional,consume,receive,inventory,marketTier,market,restoreMarket,refreshMarket,purchase,general:D.general,orbs:D.orbs,extras,machines,catalog,label,key,quantity,salePrice,sellSlots,trade,destination,warpSeed,useOrb};
