@@ -6,6 +6,22 @@ const ptr=i=>rom.readUInt32LE(i)-0x8000000;
 const str=i=>rom.toString("latin1",i,rom.indexOf(0,i));
 // Projectile hit percentage, then thrown/eaten Blast Seed damage on normal and boss floors.
 assert.deepEqual(Array.from({length:5},(_,i)=>rom.readUInt16LE(0xf4fa2+i*2)),[90,20,45,15,30]);
+const halfwords=(base,n)=>Array.from({length:n},(_,i)=>rom.readUInt16LE(base+i*2));
+assert.deepEqual(halfwords(0xf4fb6,5),[100,0,100,2,3]);
+assert.deepEqual(halfwords(0xf503a,8),[1,5,6,7,8,9,20,15]);
+for(const i of RescueIQ.ids){
+  assert.equal(RescueIQData.skills[i].points,rom.readInt32LE(0x10a390+4*i));
+  assert.equal(RescueIQData.groups[i],rom.readInt32LE(0x1076e4+4*i));
+}
+for(let i=1;i<=17;i++){
+  assert.deepEqual(RescueIQData.iq[i-1],halfwords(0x10a580+i*36+2,17));
+  assert.deepEqual(RescueIQData.belly[i-1],halfwords(0x10a808+i*36+2,17));
+}
+for(let id=1;id<=104;id++){
+  const p=0x30cc28+id*32;
+  assert.equal(RescueIQData.targets[id],rom[p+20]+2*rom[p+21]+4*rom[p+22]);
+}
+console.log("Verified B24E projectile and healing values, IQ groups and thresholds, Gummi scores and held item targets.");
 const labels=[0xf7e60,0xf7e70,0xf7e78,0xf7e80,0xf7e88,0xf7ef0,0xf7f30,0xf7f44,0xfe990];
 assert.deepEqual(labels.map(str),["Pick Up","Swap","Take","Give","Deselect","Set","Info","Place","Items"]);
 const clean=text=>text.replace(/#c.|#r/gi,"").replace(/#n/g," ")

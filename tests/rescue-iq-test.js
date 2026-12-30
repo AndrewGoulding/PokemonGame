@@ -9,7 +9,7 @@ const hero="Bulbasaur";
 assert.equal(D.skills.length,24);
 assert.equal(Q.ids.length,23);
 assert.equal(D.types.length,17);
-assert.deepEqual(Q.active(R.load(),hero),[2,3,7,21,22]);
+assert.deepEqual(Q.active(R.load(),hero),[2,3,22]);
 for(const id of Q.ids){
   const s=R.load(),threshold=D.skills[id].points;
   s.iq={[hero]:threshold-1};
@@ -35,8 +35,8 @@ for(const t of D.types)assert.equal(Q.affinity(t,t),7);
 {
   const s=R.load();R.begin(s);
   s.item89=2;s.iq={[hero]:32};s.run.belly=2;
-  assert.deepEqual(Q.feed(s,hero,89),{gain:9,after:41,learned:[8],boosted:[]});
-  assert.equal(s.run.belly,22);
+  assert.deepEqual(Q.feed(s,hero,89),{gain:9,after:41,learned:[7],boosted:[]});
+  assert.equal(s.run.belly,82);
   s.iq[hero]=998;
   assert.equal(Q.feed(s,hero,89).gain,1);
   assert.equal(M.stars(Q.points(s,hero)),12);
@@ -65,9 +65,10 @@ for(const t of D.types)assert.equal(Q.affinity(t,t),7);
 }
 {
   const s=R.load();s.iq={[hero]:999};
-  for(const id of [4,13,17,18])M.toggle(s,hero,id);
+  for(const id of [4,13,17])M.toggle(s,hero,id);
   const pos=R.begin(s),a=C.unit(hero,5,undefined,{},0,s),b=C.unit("Rattata",5);
   assert(!C.inflict(a,"Sleep",b));
+  M.toggle(s,hero,18);a.skills=Q.active(s,hero);assert(!a.skills.includes(17));
   assert(C.inflict(a,"Confused",b));assert.equal(a.fx.sleep,2);
   C.cure(a.fx);assert(C.hit(a,b,null,{},()=>0.999).hits);
   assert(A.passes(a,"water")&&A.passes(a,"wall"));
@@ -97,7 +98,7 @@ for(const t of D.types)assert.equal(Q.affinity(t,t),7);
   assert.notEqual(result.target,leader);
 }
 (async()=>{
-  const state=R.load();state.iq={[hero]:270};
+  const state=R.load();state.iq={[hero]:990};
   const player={realms:{rescue:state},location:R.begin(state)};
   const select=["Bulbasaur","Super Mobile"];
   await RescueScreen.event(player,"tactics",{say:async()=>{},confirm:async()=>true,choose:async(q,x,y,rows)=>{

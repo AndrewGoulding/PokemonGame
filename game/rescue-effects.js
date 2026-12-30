@@ -236,45 +236,115 @@ window.RescueEffects=(()=>{
   }
   // B24E move records, byte 0x12. Even some moves with base power cannot be boosted.
   const caps=[0,99,99,0,0,0,0,0,99,99,0,0,0,0,0,0,99,0,99,0,0,0,0,0,0,99,0,0,99,0,99,99,99,0,0,0,99,0,0,99,0,99,99,0,99,0,99,0,0,0,0,0,99,99,0,0,0,99,0,0,99,0,99,99,99,99,0,99,99,99,0,99,99,99,0,99,99,99,99,0,99,99,99,0,0,0,0,99,0,0,99,99,99,99,0,0,99,99,0,0,99,99,0,99,0,99,0,99,0,99,99,0,0,99,99,0,99,0,99,0,99,99,0,0,0,99,99,99,0,99,0,0,99,99,0,99,99,0,0,99,99,0,0,99,99,99,0,99,0,99,0,99,0,99,99,0,99,99,99,99,0,99,99,99,99,0,99,99,99,0,0,0,0,0,99,99,99,0,99,99,99,0,99,0,0,0,0,0,99,99,99,0,0,99,0,0,0,0,99,0,99,99,0,99,99,99,99,99,99,0,99,99,0,99,99,0,0,0,0,99,0,99,99,0,0,0,99,0,99,99,99,0,0,0,99,99,0,0,99,99,99,99,99,99,99,99,99,0,99,0,99,99,0,99,0,99,0,0,0,0,99,99,99,99,99,0,0,0,0,0,99,99,99,0,0,99,99,0,99,99,99,0,0,99,0,99,0,99,0,99,99,99,99,0,0,0,0,99,0,99,99,0,0,99,0,0,99,0,99,99,99,99,99,0,0,0,0,0,0,0,99,99,99,99,99,99,0,0,0,0,0,99,99,0,0,99,99,0,0,0,0,0,99,0,99,99,99,99,99,0,99,0,0,99,99,1,99,99,99,99,99,99,99,0,0,0,99,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,99,0,0,0,99,99,0,0,0,0,0,0,0,0,99,0,0,0,0,0,0];
-  function eat(s,id){
-    const r=s.run,n=F.leader(s),dest=RescueIQ.record(s,n);
-    const u=C.unit(n,F.level(s,n),r.hp,r.fx,C.gear(s),s);
-    const boost=(key,amount)=>{
-      const stats=(dest.gummiStats??={})[n]??={};
-      const gain=Math.min(amount,(key==="hp"?999:255)-(key==="hp"?u.max:u[key]));
-      if(gain>0)stats[key]=(stats[key]||0)+gain;
-    };
+  // An enemy's boosts live on its floor record. A recruit's boosts follow
+  // the same permanent or level-reset record as EXP and learned moves.
+  function boost(s,u,key,amount){
+    const field=key==="hp"?"max":key;
+    const gain=Math.min(amount,(key==="hp"?999:255)-u[field]);
+    if(gain<=0)return;
+    const dest=u.side?u.fx:RescueIQ.record(s,u.name);
+    const stats=u.side?(dest.boosts??={}):((dest.gummiStats??={})[u.name]??={});
+    stats[key]=(stats[key]||0)+gain;
+    u[field]+=gain;
+  }
+  function changeLevel(s,u,delta,prompts){
+    const n=u.name,lv=Math.min(100,Math.max(1,u.level+delta));
+    if(lv===u.level)return;
+    const curve=RescueGrowth[F.speciesName(n)][1];
+    const old=RescueProgress.stats(n,u.level,u.side?undefined:s);
+    if(u.side)u.fx.itemLevel=lv;
+    else if(delta>0)RescueProgress.gain(s,n,curve[lv-1]-RescueProgress.total(s,n),prompts);
+    else{
+      const dest=RescueIQ.record(s,n);
+      (dest.levels??={})[n]=lv;
+      (dest.exp??={})[n]=curve[lv-1];
+    }
+    const next=RescueProgress.stats(n,lv,u.side?undefined:s);
+    for(const stat of ["atk","spAtk","def","spDef"])u[stat]+=next[stat]-old[stat];
+    u.max+=next.hp-old.hp;
+    u.hp=Math.min(u.max,u.hp+Math.max(0,next.hp-old.hp));
+    u.level=lv;
+  }
+  function eat(s,id,target){
+    const r=s.run,n=target?.name??F.leader(s);
+    const u=target??C.unit(n,F.level(s,n),r.hp,r.fx,C.gear(s),s);
+    const leader=!target||u.leader,fx=u.fx,roll=max=>RescueRng.int(r,max);
     switch(id){
-      case 56:if(r.hp===u.max)boost("hp",2);r.hp=Math.min(Rescue.leaderStats(s)[0],r.hp+100);break;
-      case 57:r.fx.eyedrops=127;delete r.fx.blind;break;
-      case 59:r.fx.blind=10;break;
-      case 60:{
-        const level=Math.max(1,u.level-1);
-        (dest.levels??={})[n]=level;(dest.exp??={})[n]=RescueGrowth[F.speciesName(n)][1][level-1];
-        r.hp=Math.min(r.hp,Rescue.leaderStats(s)[0]);break;
-      }
-      case 61:r.fx.decoy=20+RescueRng.int(r,30);break;
-      case 62:boost("hp",3);r.hp=Math.min(Rescue.leaderStats(s)[0],r.hp+3);break;
-      case 64:r.maxBelly=Math.max(1,r.maxBelly-5);break;
-      case 65:C.change(u,"speed",1);r.fx.speedTurns=8+RescueRng.int(r,2);break;
-      case 68:C.inflict(u,"Confused");break;
+      case 56:if(u.hp===u.max)boost(s,u,"hp",2);u.hp=Math.min(u.max,u.hp+100);break;
+      case 57:fx.eyedrops=127;delete fx.blind;break;
+      case 59:fx.blind=10;break;
+      case 60:changeLevel(s,u,-1);break;
+      case 61:fx.decoy=20+roll(30);break;
+      case 62:boost(s,u,"hp",3);u.hp=Math.min(u.max,u.hp+3);break;
+      case 64:
+        if(leader)r.maxBelly=Math.max(1,r.maxBelly-5);
+        else if(!u.skills?.includes(18))fx.hungry=true;
+        break;
+      case 65:C.change(u,"speed",1);fx.speedTurns=8+roll(2);break;
+      case 68:C.inflict(u,"Confused",null,roll);break;
       case 73:{
-        const m=r.setMoves?.[n],gain=RescueRng.int(r,100)<12?3:1;
-        const cap=caps[RescueLearnsets.moves.findIndex(([name])=>name===m)];
+        const gain=roll(100)<12?3:1;
+        if(!leader)break;
+        const m=r.setMoves?.[n],cap=caps[RescueLearnsets.moves.findIndex(([name])=>name===m)];
         if(cap&&M.info.get(m)?.power){
-          const levels=(dest.ginseng??={})[n]??={};
+          const dest=RescueIQ.record(s,n),levels=(dest.ginseng??={})[n]??={};
           levels[m]=Math.min(cap,(levels[m]||0)+gain);
         }
         break;
       }
-      case 76:if(C.inflict(u,"Petrified"))C.setTurns(r.fx,"Petrified",20+RescueRng.int(r,10));break;
-      case 78:case 79:case 80:case 81:boost(["atk","spAtk","def","spDef"][id-78],3);break;
-      case 103:if(r.belly===r.maxBelly)r.maxBelly=Math.min(200,r.maxBelly+5);break;
+      case 76:if(C.inflict(u,"Petrified"))C.setTurns(fx,"Petrified",C.duration(u,"Petrified",20+roll(10)));break;
+      case 78:case 79:case 80:case 81:boost(s,u,["atk","spAtk","def","spDef"][id-78],3);break;
+      case 103:if(leader&&r.belly===r.maxBelly)r.maxBelly=Math.min(200,r.maxBelly+5);break;
       case 104:break;
       default:return false;
     }
-    r.belly=Math.min(r.maxBelly,r.belly+(id===103?50:id===104?10:id===64?0:5));
+    if(!target)r.hp=u.hp;
+    if(leader)r.belly=Math.min(r.maxBelly,r.belly+(id===103?50:id===104?10:id===64?0:5));
     return true;
+  }
+  function impact(ctx,u,id,hero=ctx.hero){
+    const {s,report,f,list}=ctx,r=s.run,fx=u.fx,roll=max=>RescueRng.int(r,max);
+    const category=C.items[id].category;
+    if(category===2||category===3)delete fx.hungry;
+    if(id>=86&&id<=102){
+      if(!u.side&&u.name!==r.escort){
+        const result=RescueIQ.nourish(s,u.name,id,null,u.types);
+        u.skills=RescueIQ.active(s,u.name);
+        report.notes.push(u.name+" IQ +"+result.gain);
+        for(const skill of result.learned)report.notes.push("Learned "+RescueLearnsets.skills[skill]+"!");
+      }
+      return;
+    }
+    if(I.additional.includes(id)&&eat(s,id,u))return;
+    if(u.leader&&category===2)r.belly=Math.min(r.maxBelly,r.belly+5);
+    switch(id){
+      case 53:C.cure(fx);break;
+      case 54:report.notes.push("The Wish Stone crumbled.");break;
+      case 55:u.hp=Math.min(u.max,u.hp+100);break;
+      case 58:case 70:break;
+      case 63:C.cure(fx,"Burned");break;
+      case 66:C.cure(fx,"Poisoned");C.cure(fx,"Badly poisoned");break;
+      case 67:C.cure(fx,"Paralyzed");break;
+      case 69:C.inflict(u,"Sleep",hero,roll,list);break;
+      case 71:if(Rescue.floorRules(r)?.warpSeeds!==false)warp(ctx,u,roll);break;
+      case 72:C.cure(fx,"Frozen");u.hp=Math.max(0,u.hp-(f.guards?.length?15:20));break;
+      case 74:changeLevel(s,u,1,report.prompts);break;
+      case 75:C.cure(fx,"Sleep");delete fx.yawn;fx.sleepless=5;break;
+      case 77:
+        if(!u.side){
+          const dest=RescueIQ.record(s,u.name);
+          if(dest.movePP)delete dest.movePP[u.name];
+        }
+        for(const key in u.pp)u.pp[key]=M.info.get(key.split("#")[0])?.pp??u.pp[key];
+        break;
+      case 82:case 83:case 84:case 85:
+        if(u.leader){
+          C.foodEffect(s,id,u.name);
+          u.hp=r.hp;
+        }else if(id===84)C.grimy(u,roll);
+        break;
+      default:u.hp=Math.max(0,u.hp-1);
+    }
   }
   // B24E 080F561C, 080F59C8 and 080F5D10. Called moves are indexed by move ID.
   const camo=[3,4,13,13,13,13,13,13,1,13,4,9,1,1,4,6,1,13,6,6,4,9,13,1,6,4,4,1,13,4,13,13,4,4,13,1,6,13,13,13,13,4,13,13,9,1,13,6,13,3,4,4,9,3,13,13,4,1,1,13,4,13,4,4,13,4,13,13,1,1,13,1,6,3,3,13];
@@ -414,5 +484,5 @@ window.RescueEffects=(()=>{
     if(result)I.consume(s,id,row);
     return result;
   }
-  return {caps,sleepTalk,use,warp,terrain,called,label,enter,restore,refresh,advance,exposure,cast,sky,healing,support,eat};
+  return {impact,caps,sleepTalk,use,warp,terrain,called,label,enter,restore,refresh,advance,exposure,cast,sky,healing,support,eat};
 })();

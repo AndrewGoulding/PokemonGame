@@ -19,6 +19,8 @@ window.RescueCombat=(()=>{
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
   function unit(name,level,hp,fx={},gear=0,s){
     const profile=RescueProgress.stats(name,level,s);
+    if(!s&&fx.boosts)for(const key of ["hp","atk","spAtk","def","spDef"])
+      profile[key]=Math.min(key==="hp"?999:255,profile[key]+(fx.boosts[key]||0));
     if(s)profile.ginseng=RescueIQ.record(s,name).ginseng?.[name];
     if(s)profile.skills=RescueIQ.active(s,name);
     if(fx.trace)profile.abilities=[fx.trace];
@@ -131,6 +133,10 @@ window.RescueCombat=(()=>{
     if(raw?.wakingDamage===8)fx.wakingDamage=8;
     if(raw?.nightmare&&afflicted(fx,"Sleep"))fx.nightmare=1;
     if([222,223].includes(raw?.toss))fx.toss=raw.toss;
+    if(raw?.hungry)fx.hungry=true;
+    if(Number.isInteger(raw?.itemLevel))fx.itemLevel=clamp(raw.itemLevel,1,100);
+    for(const key of ["hp","atk","spAtk","def","spDef"])if(Number.isInteger(raw?.boosts?.[key]))
+      (fx.boosts??={})[key]=clamp(raw.boosts[key],0,key==="hp"?999:255);
     if(raw?.grudge)fx.grudge=1;
     if(moves.has(raw?.last))fx.last=raw.last;
     if(charging(raw?.charging))fx.charging=raw.charging;
@@ -589,6 +595,17 @@ window.RescueCombat=(()=>{
     if(Array.isArray(raw?.sticky))r.sticky=raw.sticky.filter(i=>RescueItems.catalog.includes(i)&&i!==193);
     if(raw?.vision)r.vision=raw.vision&7;
   }
+  function grimy(u,roll){
+    switch(roll(5)){
+      case 0:inflict(u,"Poisoned");break;
+      case 1:
+        if(!u.fx.safeguard&&!u.fx.bound)u.fx.bound=1+duration(u,"bound",2+roll(3));
+        break;
+      case 2:inflict(u,"Burned");break;
+      case 3:inflict(u,"Paralyzed",null,roll);break;
+      case 4:change(u,"atk",-3);change(u,"spAtk",-3);break;
+    }
+  }
   function eat(s,id,n=RescueFriends.leader(s)){
     if(RescueItems.additional.includes(id)&&[2,3].includes(items[id].category))
       return n===RescueFriends.leader(s)&&RescueEffects.use({realms:{rescue:s}},id);
@@ -621,18 +638,10 @@ window.RescueCombat=(()=>{
     if(id===84){
       const u=unit(n,RescueFriends.level(s,n),r.hp,r.fx,gear(s),s);
       const roll=max=>RescueRng.int(r,max);
-      switch(roll(5)){
-        case 0:inflict(u,"Poisoned");break;
-        case 1:
-          if(!u.fx.safeguard&&!u.fx.bound)u.fx.bound=1+duration(u,"bound",2+roll(3));
-          break;
-        case 2:inflict(u,"Burned");break;
-        case 3:inflict(u,"Paralyzed",null,roll);break;
-        case 4:change(u,"atk",-3);change(u,"spAtk",-3);break;
-      }
+      grimy(u,roll);
     }
     const apples={82:50,83:100,85:200};
-    if(apples[id]&&r.belly===r.maxBelly)r.maxBelly=Math.min(200,r.maxBelly+(id===85?10:5));
+    if(apples[id]&&r.belly===r.maxBelly)r.maxBelly=Math.min(200,r.maxBelly+(id===83||id===85?10:5));
     r.belly=Math.min(r.maxBelly,r.belly+(id===84?30:apples[id]||5));
     if(r.belly===r.maxBelly)r.hunger=0;
     return true;
@@ -661,11 +670,22 @@ window.RescueCombat=(()=>{
     const distance=Math.max(Math.abs(dx),Math.abs(dy)),arc=id===7||id===8;
     if(!distance||distance>range||!arc&&(obstructed||dx&&dy&&Math.abs(dx)!==Math.abs(dy)))return false;
     if(!continuing)RescueItems.consume(s,id);
-    const roll=random.int?random.int(100):Math.floor(random()*100),held=gear(s);
-    if(enemy.gear===37||held===40||held!==42&&roll>=90)return true;
-    const amount=arc?(id===7?20:10):Math.max(1,Rescue.leaderStats(s)[1]+id*2-enemy.def);
-    enemy.hp=Math.max(0,enemy.hp-amount);
+    if(projectileHit(gear(s),enemy,random)){
+      const n=RescueFriends.leader(s);
+      projectileDamage(unit(n,RescueFriends.level(s,n),s.run.hp,s.run.fx,gear(s),s),enemy,id,s.run,random);
+    }
     return true;
+  }
+  function projectileHit(held,target,random){
+    const roll=random.int?random.int(100):Math.floor(random()*100);
+    return target.gear!==37&&held!==40&&(held===42||roll<90);
+  }
+  // 080F503A. Straight projectiles use move power, rocks have fixed damage.
+  function projectileDamage(a,b,id,r,random){
+    const power=[0,1,5,6,7,8,9,20,15][id];
+    const variance=()=>0.875+(random.int?random.int(0x4000)/65536:random()/4);
+    const amount=id>=7?power:damage(a,b,{power,type:"None"},false,r.weather,variance());
+    b.hp=Math.max(0,b.hp-amount);
   }
   function tick(u,field,random=RescueRng.stream(field),team=false){
     const fx=u.fx;
@@ -766,5 +786,5 @@ window.RescueCombat=(()=>{
     if(change&&change[1]<0&&(fx[change[0]]||0)<=(change[0]==="speed"?-1:-10))return true;
     return !!conditions[name]&&afflicted(fx,conditions[name])||!!fx[locks[name]];
   }
-  return {change,unit,impaired,afflicted,statuses,turns,setTurns,duration,reconcile,moveMultiplier,restore,tick,repeats,statusMove,statusText,allowed,charging,inRange,climate,baseDamage,beforeVariance,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,foodEffect,orb,projectiles,throwItem};
+  return {change,unit,impaired,afflicted,statuses,turns,setTurns,duration,reconcile,moveMultiplier,restore,tick,repeats,statusMove,statusText,allowed,charging,inRange,climate,baseDamage,beforeVariance,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,grimy,foodEffect,orb,projectiles,projectileHit,projectileDamage,throwItem};
 })();

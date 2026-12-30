@@ -136,28 +136,19 @@ The B24E table at `0xD8888` supplies 25 messages per mode, including sleepy dial
 
 ## IQ skills and Gummis
 
-The Item 5 importer checks 24 skill records, including the unused ID 0, and all 17 Gummis against the earlier catalog. Run `node tools/build-rescue-iq.js ITEM_5_DIRECTORY` to rebuild the tables. The archive identifies point thresholds and affinities as documented values. The names and descriptions come from the ROM.
+Run `node tools/build-rescue-iq.js ITEM_5_DIRECTORY B24E.gba` to rebuild descriptions and tables. Use `-` for the directory to retain the checked-in descriptions while refreshing the cartridge tables. The 23 IQ unlock thresholds come from 0x0810A390 and the mutually exclusive groups come from 0x081076E4. Item records at 0x0830CC28 supply self, ally and enemy targeting flags at offsets 20 through 22.
 
 Use **START → Tactics** in a dungeon, or choose **Check IQ** at Gulpin's shop or **IQ skills** with a resident. Select **Give Gummi** at a resident's home to feed them without adding them to the team. IQ caps at 999. Favorite, weak, neutral, resistant and immune matchups give 7, 4, 3, 2 and 1 point per type.
 
-### Highest priority for verification
+### Dungeon feeding and skills
 
-- **Feeding examples.** Include species and form, both types, Gummi ID, location, starting and ending IQ, stars, Belly and all four combat stats. A Grass Gummi for Bulbasaur currently gives 9 points from 7 for Grass plus 2 for Poison. The export mentions adding, averaging and capping without a precise rule. A second example with two weaknesses would help confirm rounding and caps.
-- **Stat and Belly rules.** Favorite Gummis currently give a resident +1 to each combat stat in their Friend Area, up to 255. Please confirm the odds for a random stat versus all stats and any nonfavorite bonuses. The dungeon leader currently gains 20 Belly for a favorite or 15 otherwise. Feeding teammates leaves the leader's Belly unchanged.
-- **Starting IQ and resets.** New members start at 1 IQ with Item Catcher, Course Checker, Nontraitor, Dedicated Traveler and Item Master on. A level-reset run uses a temporary IQ record. Confirm those choices for starters, ordinary recruits, gifts and reset dungeons.
-- **Stars.** Unlocks use Item 5 point thresholds. The display uses the earlier 12-star table. Five entries disagree. The following table gives the stars at the unlock point.
+The IQ and Belly tables at 0x0810A580 and 0x0810A808 use one row per type. Both type rows contribute. A Grass Gummi gives Bulbasaur 9 IQ and restores up to 80 Belly as leader. In a dungeon, a Pokémon with a free held slot and Item Catcher can catch a thrown Gummi before it is eaten.
 
-| Skill | IQ | Item 5 stars | Earlier table |
-| --- | ---: | ---: | ---: |
-| Status Checker | 40 | 2 | 1 |
-| Exp. Go-Getter | 70 | 3 | 2 |
-| Trap Avoider | 300 | 6 | 7 |
-| House Avoider | 400 | 8 | 9 |
-| Self-Curer | 600 | 11 | 10 |
+New members start with Item Catcher, Course Checker and Item Master enabled. Self-Curer unlocks at 70 IQ and shares a group with Energy Saver and Nonsleeper. Selecting one turns the others off. Super Mobile requires 990 IQ. Existing saved skill lists are checked against the current unlock requirements and group conflicts on load. Level-reset dungeons use temporary IQ and stat records.
 
-### Skill behavior still needed
+### Remaining checks
 
-Type-Advantage Master currently doubles the critical chance on a super-effective move. Quick Dodger scales accuracy by 0.9 and Self-Curer halves timed status duration, rounding up. Please supply the original modifiers, trigger conditions, handling of persistent ailments, target priority ties and any additional mutually exclusive skill groups. Trap Avoider, Trap Seer and House Avoider need exact activation rules. Item Catcher and the full Item Master behavior need incoming projectile, held item and automatic use rules. The Item Master toggle already controls Reviver Seed use.
+The 12-star display still uses the learnset export. Friend Area stat bonus odds, exact AI priority ties, and timing of some status effects still need comparison. The dungeon feeding tables do not establish Friend Area stat bonuses.
 
 ## Item 4 coverage and limits
 

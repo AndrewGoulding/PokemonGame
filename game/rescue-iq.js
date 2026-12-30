@@ -1,6 +1,6 @@
 window.RescueIQ=(()=>{
   "use strict";
-  const {skills,cap,types,gain}=RescueIQData;
+  const {skills,cap,types,groups,iq,belly}=RescueIQData;
   const ids=skills.map((_,i)=>i).slice(1),defaults=ids.filter(i=>skills[i].on);
   const stats=["atk","def","spAtk","spDef"];
   // Match the move/EXP record for temporary recruits and level-reset dungeons.
@@ -10,8 +10,7 @@ window.RescueIQ=(()=>{
   const active=(s,n)=>(record(s,n).skills?.[n]??defaults).filter(i=>unlocked(s,n,i));
   const has=(s,n,i)=>active(s,n).includes(i);
   function enable(list,i){
-    const conflicts=RescueLearnsets.groups.filter(g=>g.includes(i));
-    return [...list.filter(j=>j!==i&&!conflicts.some(g=>g.includes(j))),i];
+    return [...list.filter(j=>groups[j]!==groups[i]),i];
   }
   function toggle(s,n,id){
     if(!unlocked(s,n,id))return false;
@@ -30,34 +29,36 @@ window.RescueIQ=(()=>{
     if(bonus)for(const k of ["hp",...stats])if(Number.isInteger(bonus[k])&&bonus[k]>0)
       ((dest.gummiStats??={})[n]??={})[k]=Math.min(k==="hp"?999:255,bonus[k]);
   }
-  function affinity(type,defender){
-    if(type===defender)return gain.favorite;
-    // Steel resisted both Ghost and Dark in generation III.
-    const scale=defender==="Steel"&&["Dark","Ghost"].includes(type)?0.5:TYPE_CHART[type]?.[defender]??1;
-    return scale===0?gain.immune:scale<1?gain.resist:scale>1?gain.weak:gain.neutral;
-  }
-  function feed(s,n,id,area){
-    const type=types[id-86],F=RescueFriends,k="item"+id;
-    if(!type||!s[k]||RescueBag.blocked(s,id))return;
-    if(area?(s.run||!F.residents(s,area).includes(n)):!F.party(s).includes(n))return;
-    const dest=record(s,n),before=points(s,n),targets=RescueBattle.profiles[F.speciesName(n)].types;
+  const affinity=(type,defender)=>iq[types.indexOf(defender)]?.[types.indexOf(type)]??0;
+  function nourish(s,n,id,area,targets=RescueBattle.profiles[RescueFriends.speciesName(n)].types){
+    const type=types[id-86],dest=record(s,n),before=points(s,n);
     const favorite=targets.includes(type);
-    // The export specifies individual scores but leaves dual-type rounding open.
     const score=targets.reduce((total,t)=>total+affinity(type,t),0);
     const after=Math.min(cap,before+score);
     (dest.iq??={})[n]=after;
-    if(s.run&&n===F.leader(s))s.run.belly=Math.min(s.run.maxBelly,s.run.belly+(favorite?20:15));
+    if(s.run&&n===RescueFriends.leader(s)){
+      const amount=targets.reduce((sum,t)=>sum+(belly[types.indexOf(t)]?.[id-86]||0),0);
+      s.run.belly=Math.min(s.run.maxBelly,s.run.belly+amount);
+      if(s.run.belly===s.run.maxBelly)s.run.hunger=0;
+    }
     const boosted=[];
     if(area&&favorite){
       const bonus=(dest.gummiStats??={})[n]??={};
-      const current=RescueProgress.stats(n,F.level(s,n),s);
+      const current=RescueProgress.stats(n,RescueFriends.level(s,n),s);
       for(const stat of stats)if(current[stat]<255){
         bonus[stat]=(bonus[stat]||0)+1;
         boosted.push(stat);
       }
     }
-    RescueItems.consume(s,id);
+
     return {gain:after-before,after,boosted,learned:ids.filter(i=>skills[i].points>before&&skills[i].points<=after)};
   }
-  return {ids,points,active,has,toggle,restore,affinity,feed,unlocked,record};
+  function feed(s,n,id,area){
+    const F=RescueFriends;
+    if(!types[id-86]||!s["item"+id]||RescueBag.blocked(s,id))return;
+    if(area?(s.run||!F.residents(s,area).includes(n)):!F.party(s).includes(n))return;
+    RescueItems.consume(s,id);
+    return nourish(s,n,id,area);
+  }
+  return {nourish,ids,points,active,has,toggle,restore,affinity,feed,unlocked,record};
 })();

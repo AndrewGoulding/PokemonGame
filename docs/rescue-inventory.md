@@ -11,7 +11,14 @@ Press Backspace (Select) or choose Rescue Bag. Left and Right cycle through ten-
 
 Run `node tools/check-rescue-item-menu.js path/to/B24E.gba` to compare normalized descriptions and verbs with the supplied cartridge. The item records begin at 0x0830CC28. Byte 30 indexes the verb pointers at 0x080F7B18. The projectile accuracy and Blast Seed damage constants begin at 0x080F4FA2. Run `node tests/browser/rescue-items.js` to exercise the controls in Chromium.
 
-The browser uses the existing 240 by 192 display and adds an Other page and the T shortcut. Some specialist effects still require picking up an item or taking it from a teammate first. Thrown item effects cover common cures, status seeds, healing, catches and damage. Special effects such as permanent stat changes on a thrown vitamin and every IQ or equipment interaction are still incomplete.
+The browser uses the existing 240 by 192 display and adds an Other page and the T shortcut. Some specialist effects still require picking up an item or taking it from a teammate first.
+
+### Thrown items and IQ
+
+- Item Catcher lets a free-handed teammate hold a thrown item. Seeds, berries and drinks take effect on contact. Lockon Specs and piercing throws bypass catching. Dodge Scarf can still prevent a hit.
+- A caught Gummi goes to the held slot. An eaten one awards IQ using the target's types. Vitamins raise the appropriate stat by up to three. Joy Seed and Doom Seed change level, and Max Elixir restores the recipient's PP. Hunger Seed stops a nonleader from acting until fed unless Self-Curer prevents hunger.
+- Item Master lets a teammate use eligible held supplies or throw them at allies or foes. Course Checker avoids blocked shots. The partner never spends items directly from the leader's bag. Enemy boosts last on the current floor. Party gains use the character's current permanent or temporary growth record.
+- Run `node tests/rescue-throws-test.js` and `node tests/browser/rescue-throws.js` for targeted checks. Exact targeting ties, some unusual reflected or piercing trajectories and straight-projectile damage rolls still need comparison with the cartridge.
 
 ## Player checks
 

@@ -25,9 +25,9 @@ for(const [i,t] of D.stars.entries()){
   const s=R.load();
   s.iq={[hero]:999};s.skills={[hero]:[]};
   for(const id of [20,12,13,6,23])M.toggle(s,hero,id);
-  assert.deepEqual(reload(s).skills[hero],[13,23]);
+  assert.deepEqual(reload(s).skills[hero],[20,13,23]);
   M.toggle(s,hero,13);
-  assert.deepEqual(s.skills[hero],[23]);
+  assert.deepEqual(s.skills[hero],[20,23]);
 }
 {
   const s=R.load({hero,levels:{Bulbasaur:14}});

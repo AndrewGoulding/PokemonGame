@@ -276,6 +276,89 @@ window.RescueAI=(()=>{
     }
     if(target&&!skill(23)&&C.allowed(u.fx,null))return action(target,null);
   }
+  // B24E held-item decisions. Only the leader may access the toolbox.
+  function itemWeight(id,target,self,near){
+    const fx=target.fx,status=name=>C.afflicted(fx,name);
+    if(C.projectiles.includes(id))return 70;
+    if(id>=78&&id<=81)return target[["atk","spAtk","def","spDef"][id-78]]<=249?100:0;
+    switch(id){
+      case 13:return 40;
+      case 27:case 64:return fx.hungry?0:50;
+      case 40:case 41:return 50;
+      case 53:return C.impaired(fx)?80:0;
+      case 55:case 56:return target.hp*4<=target.max?self&&near?100:50:0;
+      case 57:return fx.eyedrops?0:near?80:5;
+      case 59:return fx.blind?0:near?80:5;
+      case 60:return target.level>1?80:0;
+      case 61:return fx.decoy?0:near?80:5;
+      case 62:return near?10:100;
+      case 63:return status("Burned")?50:0;
+      case 65:return fx.speed>=3?0:near?80:5;
+      case 66:return status("Poisoned")||status("Badly poisoned")?near?100:50:0;
+      case 67:return status("Paralyzed")?near?80:30:0;
+      case 68:return status("Confused")?0:near?80:15;
+      case 69:return status("Sleep")||fx.sleepless?0:near?80:5;
+      case 71:return near?40:5;
+      case 72:return near?80:30;
+      case 74:return target.level<99?80:0;
+      case 75:return fx.sleepless?0:5;
+      case 76:return status("Petrified")?0:near?80:5;
+      case 77:return Math.min(99,Object.entries(target.pp||{}).reduce((sum,[m,pp])=>
+        sum+(pp===0?36:pp<M.info.get(m.split("#")[0])?.pp?6:0),0));
+      case 82:case 83:case 85:case 103:return (target.leader?target.belly<10:fx.hungry)?100:0;
+      case 84:return 30;
+      default:return 0;
+    }
+  }
+  function heldAction(f,list,u,visible,random){
+    const id=u.gear,flags=RescueIQData.targets[id];
+    if(!flags||!u.skills.includes(22)||u.guest||u.fx.charging||u.fx.paused||u.fx.yawn||
+      u.fx.cower||C.afflicted(u.fx,"Terrified")||C.afflicted(u.fx,"Confused"))return;
+    const roll=n=>random.int?random.int(n):Math.floor(random()*n);
+    const use=v=>{
+      const near=list.some(w=>w.side!==v.side&&w.hp&&distance(w,v)===1);
+      const weight=itemWeight(id,v,u===v,near);
+      return weight>0&&roll(100)<weight;
+    };
+    if(flags&1&&use(u))return {kind:"held",target:u};
+    if(u.fx.hungry)return;
+    const arc=id===7||id===8;
+    for(const v of visible){
+      if(!(flags&(v.side===u.side?2:4))||distance(u,v)>10)continue;
+      let target=v;
+      if(!arc){
+        const dx=v.x-u.x,dy=v.y-u.y;
+        if(dx&&dy&&Math.abs(dx)!==Math.abs(dy))continue;
+        for(let i=1;i<distance(u,v);i++){
+          const x=u.x+i*Math.sign(dx),y=u.y+i*Math.sign(dy);
+          if(terrain(f,x,y)==="wall"){target=null;break;}
+          const blocker=occupied(list,{x,y});
+          if(blocker){target=blocker;break;}
+        }
+        if(!target||target!==v&&u.skills.includes(3))continue;
+      }
+      if(use(v))return {kind:"held",target};
+    }
+  }
+  function useHeld(ctx,u,target,random){
+    const id=u.gear,{s,report,f}=ctx;
+    if(u.side){
+      if(u.fx.quantity>1)u.fx.quantity--;
+      else{delete u.fx.held;delete u.fx.quantity;u.gear=0;}
+    }else if(RescueBag.heldQty(s,u.name)>1)s.heldQty[u.name]--;
+    else{RescueBag.remove(s,u.name);u.gear=0;}
+    if(target===u){
+      const before=u.hp;
+      RescueEffects.impact(ctx,u,id,u);
+      if(!u.side)sync(s,u,before,report);
+      report.notes.push(u.name+" used "+RescueItems.label(id)+"!");
+      return;
+    }
+    u.facing=RescueGuard.direction(u,target);
+    if(target.gear===38&&id!==7&&id!==8)target=u;
+    if(target.gear===38||!thrownHit(ctx,target,id,false,random,u))
+      RescueFloor.drop(s.run,f,index(f,target),id);
+  }
   function decide(f,list,u,random=RescueRng.stream(u),field={}){
     const wait={kind:"wait"},mode=u.tactic??0,leader=list[0],low=u.hp*4<=u.max;
     const fear=C.afflicted(u.fx,"Terrified");
@@ -283,6 +366,9 @@ window.RescueAI=(()=>{
     if(C.blocked(u,random,true)||u.fx.bound)return wait;
     const others=list.filter(v=>v!==u&&v.hp>0).sort((a,b)=>distance(u,a)-distance(u,b));
     const visible=others.filter(v=>!v.fx.invisible&&(u.side?RescueGuard.sees(f,u,v):sees(f,u,v)));
+    const item=heldAction(f,list,u,visible,random);
+    if(item)return item;
+    if(u.fx.hungry)return wait;
     const foes=visible.filter(v=>v.side!==u.side);
     // Stable sorting preserves nearest-first order for tied priorities.
     if(u.skills.includes(9)){
@@ -416,9 +502,10 @@ window.RescueAI=(()=>{
         return;
       }
       used.add(k);
-      const foe=floorEnemy(f,id,name,lv),pp=M.enemyPP(f,name,lv,saved?.pp);
+      const fx=C.restore(saved?.fx),level=fx.itemLevel??lv;
+      const foe=floorEnemy(f,id,name,level,fx),pp=M.enemyPP(f,name,level,saved?.pp);
       const hp=Number.isInteger(saved?.hp)?Math.max(1,Math.min(foe.max,saved.hp)):foe.max;
-      const state={id,k,hp,pp,fx:C.restore(saved?.fx)};
+      const state={id,k,hp,pp,fx};
       for(const key of ["previous","door","facing"])if(Number.isInteger(saved?.[key]))state[key]=saved[key];
       if(typeof saved?.pursuit==="string")state.pursuit=saved.pursuit;
       if(["move","linked"].includes(saved?.credit))state.credit=saved.credit;
@@ -428,7 +515,7 @@ window.RescueAI=(()=>{
     for(const [k] of origins){delete f.objects[k];delete f.levels[k];}
     origins.forEach(([,name,lv],i)=>{
       const k=restored[i].k;
-      f.objects[k]=name;f.levels[k]=lv;
+      f.objects[k]=name;f.levels[k]=restored[i].fx.itemLevel??lv;
     });
     for(const v of extra){
       if(!Object.hasOwn(RescueGrowth,v.name)||f.objects[v.k]||used.has(v.k)||f.spawns.includes(v.id)||
@@ -443,7 +530,7 @@ window.RescueAI=(()=>{
   function scene(s,f,location,primary,pp,offset){
     const r=s.run,here=location?.map===Rescue.woods?location:pos(f,f.start);
     const lead=F.leader(s),hero=C.unit(lead,F.level(s,lead),r.hp,r.fx,C.gear(s),s);
-    Object.assign(hero,{x:here.x,y:here.y,leader:true,side:0,ambush:r.ambush,thief:r.thief,revealed:r.revealed});
+    Object.assign(hero,{belly:r.belly,x:here.x,y:here.y,leader:true,side:0,ambush:r.ambush,thief:r.thief,revealed:r.revealed});
     hero.emptyPP=m=>M.emptyPP(s,lead,m);
     const list=[hero],saved=r.board;
     hero.trail=saved?.trail;
@@ -483,7 +570,7 @@ window.RescueAI=(()=>{
       const foe=floorEnemy(f,id,name,lv,C.restore(state?.fx));
       if(state?.hp>0)foe.hp=Math.min(foe.max,state.hp);
       const pp=M.enemyPP(f,name,lv,state?.pp);
-      Object.assign(foe,pos(f,k),{id,side:1,pp,skills:[],moveRandomly:state?.moveRandomly,previous:state?.previous,door:state?.door});
+      Object.assign(foe,pos(f,k),{id,side:1,pp,skills:[...(f.guardSpawns?.includes(id)?[18]:[]),...(lv>=16?[22]:[])],moveRandomly:state?.moveRandomly,previous:state?.previous,door:state?.door});
       if(state?.credit)foe.credit=state.credit;
       if(Number.isInteger(state?.facing))foe.facing=state.facing&7;
       if(typeof state?.pursuit==="string")foe.pursuit=state.pursuit==="leader"?hero.name:state.pursuit;
@@ -641,6 +728,7 @@ window.RescueAI=(()=>{
     if(u.side&&C.turns(u.fx,"Sleep")===127&&list.some(v=>v.hp&&!v.side&&v.gear!==24&&
         (distance(u,v)<=1||v.gear===29&&sameRoom(f,u,v))))C.cure(u.fx,"Sleep");
     const action=decide(f,list,u,random,s.run);
+    if(action.kind==="held")return useHeld(ctx,u,action.target,random);
     if(action.kind==="step"){
       if(u.primary)return;
       if(!u.side)RescueGuard.remember(f,u);
@@ -724,58 +812,52 @@ window.RescueAI=(()=>{
   // at the leader's actual input slot, after any faster actors have moved.
   // B24E 080F4D64, Curve Band direction preferences on wall contact.
   const curves=[[2,6,4,0],[2,0,4,6],[4,0,6,2],[4,2,6,0],[6,2,0,4],[6,4,2,0],[0,4,2,6],[0,6,2,4]];
-  function toss(ctx,id,dx,dy){
-    const {s,f,hero,list,report}=ctx;
-    let x=hero.x,y=hero.y,k=y*56+x;
-    for(let i=1;i<=10;i++){
-      x+=dx;y+=dy;
-      if(!terrain(f,x,y)||terrain(f,x,y)==="wall")break;
-      const u=occupied(list,{x,y});
-      if(!u){
-        if(RescueFloor.ground(f,y*56+x)===null)k=y*56+x;
-        continue;
-      }
-      if(u.gear===38){dx=-dx;dy=-dy;continue;}
-      if(u.gear===37)break;
-      const before=u.hp;
-      const status={68:"Confused",69:"Sleep",76:"Petrified"}[id];
-      const cure={63:"Burned",66:"Poisoned",67:"Paralyzed"}[id];
-      if(status)C.inflict(u,status,hero,max=>RescueRng.int(s.run,max),list);
-      else if(id===71){
-        if(Rescue.floorRules(s.run)?.warpSeeds!==false)RescueEffects.warp(ctx,u,max=>RescueRng.int(s.run,max));
-      }
-      else if(cure||id===53){
-        C.cure(u.fx,cure);
-        if(id===66)C.cure(u.fx,"Badly poisoned");
-      }
-      else if(id===55||id===56)u.hp=Math.min(u.max,u.hp+100);
-      else if(id===72){
-        C.cure(u.fx,"Frozen");
-        u.hp=Math.max(0,u.hp-(f.guards?.length?15:20));
-      }
-      else if(id===59)u.fx.blind=10;
-      else if(id===65){C.change(u,"speed",1);u.fx.speedTurns=8+RescueRng.int(s.run,2);}
-      else if(id===57){u.fx.eyedrops=127;delete u.fx.blind;}
-      else if(id===61)u.fx.decoy=20+RescueRng.int(s.run,30);
-      else if(id===75){C.cure(u.fx,"Sleep");delete u.fx.yawn;u.fx.sleepless=5;}
-      else if(id===62)u.hp=Math.min(u.max,u.hp+3);
-      else if(C.items[id].category===2){
-        if(!u.side&&id===77){
-          const dest=s.run.temporary||s;
-          if(dest.movePP)delete dest.movePP[u.name];
-        }
-      }else if(!u.gear&&u.side){u.fx.held=u.gear=id;u.fx.quantity=1;}
-      else if(!u.gear&&u.skills?.includes(2)&&F.members(s).includes(u.name)&&id!==46){
-        (s.held??={})[u.name]=u.gear=id;
-      }
-      else break;
-      record(report,hero,u,"Throw",before);
-      report.notes.push(u.name+" was hit by "+RescueItems.label(id)+"!");
-      if(!u.side)sync(s,u,before,report);
-      else if(!u.hp)defeat(ctx,hero,u,"attack",{damage:before});
-      return;
+  // B24E sub_80479B8. Wild Pokémon catch ordinary items automatically.
+  // Berries, seeds and drinks take effect even with Item Catcher enabled.
+  function catchItem(ctx,u,id,pierce,thrower){
+    const {s}=ctx,fx=u.fx,category=C.items[id].category;
+    if(pierce||thrower.gear===42||category===2||u.gear||fx.charging||fx.yawn||fx.paused||
+      ["Sleep","Infatuated","Frozen","Petrified","Terrified"].some(v=>C.afflicted(fx,v)))return false;
+    if(u.side){
+      if(category<2)return false;
+      fx.held=id;fx.quantity=1;
+    }else{
+      if(!u.skills.includes(2)||RescueBag.held(s,u.name)||!F.members(s).includes(u.name))return false;
+      if(id===46){
+        if(s.bowHolder)return false;
+        if(s.hasBow)s.item46=(s.item46||0)+1;
+        s.hasBow=true;s.bowHolder=u.name;
+      }else (s.held??={})[u.name]=id;
+      if(u.leader)Rescue.updateTerrain(s);
     }
-    report.notes.push(RescueFloor.drop(s.run,f,k,id)?"The item landed on the floor.":"The item was lost.");
+    u.gear=id;
+    return true;
+  }
+  function thrownHit(ctx,u,id,pierce,random,hero=ctx.hero){
+    const {s,report}=ctx,before=u.hp;
+    if(u.name===s.run.escort||u.name===RescueFloor.keeperName||!C.projectileHit(hero.gear,u,random)){
+      record(report,hero,u,"Throw",before,{missed:true});
+      report.notes.push("Missed "+u.name+"!");
+      return false;
+    }
+    const oldLevel=u.level,oldMax=u.max,stat=["atk","spAtk","def","spDef"][id-78];
+    const oldStat=u[stat],notes=report.notes.length;
+    const caught=catchItem(ctx,u,id,pierce,hero);
+    if(!caught){
+      if(C.projectiles.includes(id))C.projectileDamage(hero,u,id,s.run,random);
+      else RescueEffects.impact(ctx,u,id,hero);
+    }
+    record(report,hero,u,"Throw",before);
+    if(u.level!==oldLevel)report.notes.push(u.name+" reached Lv. "+u.level+"!");
+    else if(stat&&u[stat]>oldStat){
+      const label=["Attack","Sp. Atk","Defense","Sp. Def"][id-78];
+      report.notes.push(u.name+" "+label+" +"+(u[stat]-oldStat));
+    }else if(u.max>oldMax)report.notes.push(u.name+" max HP +"+(u.max-oldMax));
+    else if(!caught&&id===64&&!u.leader)report.notes.push(u.fx.hungry?u.name+" is hungry!":"Self-Curer prevented hunger!");
+    else if(notes===report.notes.length)report.notes.push(u.name+(caught?" caught ":" was hit by ")+RescueItems.label(id)+"!");
+    if(!u.side)sync(s,u,id===60?u.hp:before,report);
+    else if(!u.hp&&!hero.side)defeat(ctx,hero,u,"attack",{damage:before});
+    return true;
   }
   function action(s,f,p,[dx,dy],command,move,random=RescueRng.stream(s.run),source){
     const ctx=scene(s,f,p),{hero,list}=ctx;
@@ -793,43 +875,47 @@ window.RescueAI=(()=>{
             Rescue.updateTerrain(s);
           }
         }else RescueItems.consume(s,move,source?.slot);
-        if(!C.projectiles.includes(move))return toss(ctx,move,dx,dy);
       }
       if(command==="throw"||command==="eatBlast"){
-        const arc=move===7||move===8,pierce=move!==72&&(hero.fx.toss===223||hero.gear===15);
-        const range=move===72?1:pierce||hero.fx.toss===222?56:10;
+        const eating=command==="eatBlast",arc=move===7||move===8;
+        const pierce=!eating&&!arc&&(hero.fx.toss===223||hero.gear===15);
+        const range=eating?1:pierce||hero.fx.toss===222?56:10;
         let thrown=false,x=hero.x,y=hero.y,landing=y*56+x;
-        if(hero.gear===41&&move!==72)[dx,dy]=dirs[random.int?random.int(8):Math.floor(random()*8)];
+        if(hero.gear===41&&!eating)[dx,dy]=dirs[random.int?random.int(8):Math.floor(random()*8)];
         for(let i=1;i<=range;i++){
-          if(hero.gear===39&&!arc&&!pierce&&move!==72&&terrain(f,x+dx,y+dy)==="wall"){
+          if(hero.gear===39&&!arc&&!pierce&&!eating&&terrain(f,x+dx,y+dy)==="wall"){
             const direction=dirs.findIndex(([a,b])=>dx===a&&dy===b);
             const turn=curves[direction]?.find(d=>terrain(f,x+dirs[d][0],y+dirs[d][1])!=="wall");
             if(turn!=null)[dx,dy]=dirs[turn];
           }
           x+=dx;y+=dy;
-          const at={x,y};
-          if(!terrain(f,at.x,at.y)||!arc&&!pierce&&terrain(f,at.x,at.y)==="wall")break;
-          const unit=occupied(list,at);
-          if(!unit){
-            if(move!==72&&RescueFloor.ground(f,y*56+x)===null)landing=y*56+x;
-            continue;
+          if(!terrain(f,x,y)||!arc&&!pierce&&terrain(f,x,y)==="wall")break;
+          const unit=occupied(list,{x,y});
+          if(!pierce&&!eating&&RescueFloor.ground(f,y*56+x)===null)landing=y*56+x;
+          if(!unit||arc&&!unit.side)continue;
+          if(eating){
+            if(!unit.side)break;
+            const before=unit.hp;
+            C.throwItem(s,move,unit,dx,dy);
+            record(ctx.report,hero,unit,"Blast Seed",before);
+            ctx.report.notes.push(unit.name+" -"+(before-unit.hp));
+            if(!unit.hp)defeat(ctx,hero,unit,"attack",{damage:before});
+            return;
           }
-          if(move!==72&&unit.gear===38&&!pierce){
+          if(unit.gear===38&&!pierce){
+            if(arc)break;
             dx=-dx;dy=-dy;continue;
           }
-          if(!unit.side&&unit!==hero){if(arc||pierce)continue;break;}
-          const before=unit.hp;
-          if(!C.throwItem(s,move,unit,dx*i,dy*i,false,move!==72,range,random))break;
-          record(ctx.report,hero,unit,"Throw",before);
+          const hit=thrownHit(ctx,unit,move,pierce,random);
           thrown=true;
-          ctx.report.notes.push(unit.name+" -"+(before-unit.hp));
-          if(unit.leader)sync(s,unit,before,ctx.report);
-          else if(!unit.hp)defeat(ctx,hero,unit,"attack",{damage:before});
-          if(!pierce)return;
+          if(!pierce){
+            if(!hit)RescueFloor.drop(s.run,f,landing,move);
+            return;
+          }
         }
         if(!thrown){
-          if(move===72)RescueItems.consume(s,move);
-          else RescueFloor.drop(s.run,f,landing,move);
+          if(eating)RescueItems.consume(s,move);
+          else if(!pierce)RescueFloor.drop(s.run,f,landing,move);
           ctx.report.notes.push("No clear shot.");
         }
         return;
