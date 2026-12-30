@@ -48,7 +48,7 @@ window.KingdomScreen = (() => {
     const video = screen.getContext("2d"), frame = video.createImageData(256,240);
     const pixels = new Uint32Array(frame.data.buffer);
     let buffer, node=fromKart?5:0, target=null, [x,y]=points[node];
-    let game=null, paused=false, result="", last=performance.now(), elapsed=0, destination;
+    let locked=false, game=null, paused=false, result="", last=performance.now(), elapsed=0, destination;
     const held = new Set();
     const ink="#161327", gold="#ffda59", mint="#89fff1";
     function text(str,x,y,color="white",size=14) {
@@ -59,6 +59,15 @@ window.KingdomScreen = (() => {
     }
     function clears(index) {
       return ((player.flags.kingdomClears||0) >>> (index*4)) & 15;
+    }
+    function unlocked(index,stage=1) {
+      const required=(1<<(index*4+stage-1))-1;
+      return ((player.flags.kingdomClears||0)&required)===required;
+    }
+    function nextStage() {
+      for(let i=0;i<16;i++) {
+        if(!((player.flags.kingdomClears||0)&(1<<i))) return (1+(i>>2))+"-"+(1+i%4);
+      }
     }
     function count(index) {
       return [1,2,4,8].filter(bit=>clears(index)&bit).length+" / 4";
@@ -78,7 +87,7 @@ window.KingdomScreen = (() => {
         }
         text(i+1,97,y,selected?ink:gold,19);
         text(title,216,y,selected?ink:"white",18);
-        text(count(i),363,y,selected?ink:mint,17);
+        text(unlocked(i)?count(i):"LOCKED",363,y,selected?ink:mint,17);
       });
     }
     function map(now) {
@@ -90,11 +99,6 @@ window.KingdomScreen = (() => {
       text(titles[world],240,20,"white",17);
       const cleared = clears(world);
       text(count(world),425,20,mint,17);
-      for(let i=1;i<=4;i++) if(cleared & (1<<(i-1))) {
-        const [u,v]=points[i];
-        g.fillStyle=mint;
-        g.fillRect(u*2-31,v*2-55,30,5);
-      }
       if(world===0) {
         // Checkered banner above the island castle.
         g.fillStyle=ink;
@@ -111,7 +115,33 @@ window.KingdomScreen = (() => {
         g.strokeStyle=gold;g.lineWidth=3;
         g.strokeRect(px-18,py-27,36,36);
       }
-      if(node>=0 && !target) text(name(),240,373,gold,17);
+      // Keep the badge visible even while the player stands on the number.
+      for(let i=1;i<=4;i++) {
+        const done=cleared & (1<<(i-1));
+        if(!done && unlocked(world,i)) continue;
+        const [u,v]=points[i], bx=u*2+4, by=v*2-24;
+        g.fillStyle=ink;
+        g.fillRect(bx-10,by-10,21,21);
+        if(done) {
+          g.fillStyle=mint;
+          g.fillRect(bx-8,by-8,17,17);
+          g.strokeStyle=ink;
+          g.lineWidth=3;
+          g.beginPath();
+          g.moveTo(bx-6,by);g.lineTo(bx-2,by+4);g.lineTo(bx+6,by-5);
+          g.stroke();
+        } else {
+          g.strokeStyle=gold;g.lineWidth=2;
+          g.strokeRect(bx-4,by-6,8,8);
+          g.fillStyle=gold;
+          g.fillRect(bx-6,by-1,13,8);
+        }
+      }
+      if(!target) {
+        const done=node>=1 && node<=4 && (cleared & (1<<(node-1)));
+        if(locked) text("CLEAR "+nextStage()+" FIRST",240,373,gold,17);
+        else if(node>=0) text(name()+(done?"   COMPLETED":""),240,373,done?mint:gold,17);
+      }
       if(choice!==null) picker();
     }
     function release() {
@@ -141,11 +171,10 @@ window.KingdomScreen = (() => {
       if(game) {
         if(action==="worlds") return;
         if(paused || result) {
-          if(action==="run" || (result && action==="pause")) {
+          if(action==="run" || (result && (action==="pause" || action==="jump"))) {
             game=null; result=""; paused=false;
           } else if(action==="jump" || action==="pause") {
-            if(result) play();
-            else paused=false;
+            paused=false;
           }
         } else if(action==="pause") blur();
         else {
@@ -155,9 +184,11 @@ window.KingdomScreen = (() => {
         return;
       }
       if(target) return;
+      locked=false;
       if(choice!==null) {
         if(action==="run") choice=null;
         else if(action==="jump" || action==="pause" || action==="worlds") {
+          if(!unlocked(choice)) return;
           if(choice!==world) {
             world=choice;
             points=locations[world];
@@ -173,12 +204,17 @@ window.KingdomScreen = (() => {
       else if(action==="pause" || action==="worlds") choice=world;
       else if(action==="jump") {
         if(node===5) destination="kart";
-        else if(node>0) play();
+        else if(node>0 && unlocked(world,node)) play();
       } else if(directions[action]) {
         const [dx,dy]=directions[action], u=x+dx, v=y+dy;
         if(!connected(world,x,y,u,v)) return;
+        const next=points.findIndex(([a,b])=>a===u && b===v);
+        if(next>=1 && next<=4 && !unlocked(world,next)) {
+          locked=true;
+          return;
+        }
         target=[u,v];
-        node=points.findIndex(([a,b])=>a===u && b===v);
+        node=next;
         sfx("se_select");
       }
     }
@@ -206,12 +242,12 @@ window.KingdomScreen = (() => {
       g.drawImage(screen,8,8,240,224,0,0,480,358);
       g.fillStyle=ink;
       g.fillRect(0,358,480,26);
-      text("A JUMP     B RUN / FIRE     START PAUSE",240,377,mint,16);
+      if(!result) text("A JUMP     B RUN / FIRE     START PAUSE",240,377,mint,16);
       if(paused || result) {
         g.fillRect(70,136,340,88);
         g.strokeStyle=mint;g.lineWidth=3;g.strokeRect(76,142,328,76);
         text(name()+"   "+(result||"Paused"),240,175,gold,23);
-        text(result?"A REPLAY     B MAP":"A RESUME     B MAP",240,204);
+        text(result?"A   RETURN TO MAP":"A RESUME     B MAP",240,204);
       }
     }
     g.save();

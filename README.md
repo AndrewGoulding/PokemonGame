@@ -26,7 +26,10 @@ for 1-1. For Mario Kart go right twice, down four tiles and right eight.
 On any map, press **START** (Enter) or SELECT (Backspace) to choose
 Worlds 1–4. Use the D-pad and A to enter a world, then follow the roads
 and press A to play a stage.
-All 16 stages are available immediately.
+Clear stages in order from 1-1 through 4-4. Each castle unlocks the next
+world. Check marks show completed stages and padlocks mark locked ones.
+After a stage ends, press A or B to return to the map. Completed stages
+can be played again from the map. Mario Kart is always available.
 On the map, B returns to the hub. In a stage, A jumps, B runs or fires,
 and START pauses. Walk left to revisit earlier terrain in the same area.
 Press B while paused to return to the map. Cleared

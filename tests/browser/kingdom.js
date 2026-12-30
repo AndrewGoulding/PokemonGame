@@ -2,7 +2,7 @@
 const assert = require("node:assert/strict");
 const T = require("./lib");
 (async () => {
-  const s = await T.start(p=>{p.realms.area="hub";},{map:"RealmHub",x:11,y:15,facing:"down"},{out:"/tmp/kingdom"});
+  const s = await T.start(p=>{p.realms.area="hub";p.flags.kingdomClears=0xffff;},{map:"RealmHub",x:11,y:15,facing:"down"},{out:"/tmp/kingdom"});
   const wait = name => s.page.waitForFunction(n=>document.getElementById("overlay-full").dataset.kingdom===n,name,{timeout:10000});
   const paths=[
     ["RRUU","RRRR","RR","RRDDLL"],
