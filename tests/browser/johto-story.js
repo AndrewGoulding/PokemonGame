@@ -35,12 +35,24 @@ const beat = (name, fn) => BEATS.push({ name, fn });
 // ---------- The story ----------
 
 beat("Elm's Lab: a starter", async (g) => {
-  await g.go("NewBarkTown_ElmsLab", 4, 11, "up");
-  await g.walk("up", 1);
-  await g.mash();
-  // (Elm's machine: the first of the three, yes.)
-  await g.check(8, 4);
+  await g.eval(() => Overworld.teleport({map:"NewBarkTown_ElmsLab", x:6, y:9, facing:"up"}));
+  await g.s.wait(500);
+  await g.s.walk("up", 1);
+  await g.s.page.waitForFunction(() => {
+    const p = Overworld.position(), f = Overworld.follower.position();
+    return p.x === 6 && p.y === 5 && p.facing === "up" && f?.x === 6 && f.y === 6;
+  });
+  const atPC = g.s.page.waitForFunction(() => {
+    const elm = Overworld.personPosition("obj_T20R0101_doctor");
+    return elm?.x === 3 && elm.y === 3 && elm.facing === "down";
+  });
+  await Promise.all([atPC, g.mash()]);
+  const balls = (await g.people()).filter(p => p.id?.startsWith("ElmBall_"));
+  if (balls.length !== 3) throw Error("Missing starter Poké Balls");
+  await g.talk("ElmBall_Chikorita");
   await g.expect("FLAG_GOT_STARTER", "FLAG_GOT_POKEGEAR");
+  if (!await g.eval(() => Game.player.party.some(p => p.species === "Chikorita") &&
+    !Overworld.people().some(p => p.def.starter))) throw Error("Starter selection failed");
 });
 
 beat("Out of the Lab: the aide's Potion, Lyra", async (g) => {

@@ -13370,6 +13370,10 @@
     beaten: (id) => !!player.flags["HGSS_" + String(id).replace(/^HGSS_/, "")],
     setBeaten: (id, on) => { const k = "HGSS_" + String(id).replace(/^HGSS_/, ""); if (on) player.flags[k] = true; else delete player.flags[k]; },
     sleep, isGirl, onBike: () => Overworld.avatar() === "bike",
+    approachElm: async () => {
+      await walkTo("player", { x: 6, y: 5 }, "up");
+      Overworld.follower.behind();
+    },
     chooseStarter: johtoStarter,
     nickname: async (i) => {
       const r = typeof i === "object" ? i : player.party[i];   // (or a Pokémon not in your party: the contest's bug)
@@ -14434,26 +14438,26 @@
     here: () => ({ x: player.location.x, y: player.location.y }),
     arrange: (api) => JohtoSafariObjects.open(api, { frame: GameOptions.get().frame })
   });
-  // Prof. Elm's three Pokémon (HGSS's ChooseStarter): each one's picture, and
-  // "Will you take it?", until you choose. It joins your party (or the PC);
-  // returns where it is in the party, or -1.
+  // The same record is used by the naming scene even when sent to storage.
   const JOHTO_STARTERS = ["Chikorita", "Cyndaquil", "Totodile"];
-  const JOHTO_STARTER_LEVEL = 5;
-  async function johtoStarter() {
-    for (;;) {
-      const i = await multichoice("Which Pokémon will you choose?", 0, 0, JOHTO_STARTERS);
-      Screen.say("");
-      if (i < 0 || i >= JOHTO_STARTERS.length) continue;
-      const species = JOHTO_STARTERS[i];
-      showPicture(species);
-      cry(species);
-      const yes = await confirm("You'll take " + species + ", the " + ["Grass", "Fire", "Water"][i] + "-type Pokémon?");
-      hidePicture();
-      if (!yes) continue;
-      const record = Party.create(species, JOHTO_STARTER_LEVEL);
-      const where = Player.receive(player, record);
-      return where === "party" ? player.party.indexOf(record) : -1;
+  async function johtoStarter(species) {
+    const i = JOHTO_STARTERS.indexOf(species);
+    if (i < 0) return null;
+    if (player.party.length >= Player.PARTY_SIZE && !johtoEnv.pcSpace()) {
+      await say("Make room in your party or PC first.");
+      return null;
     }
+    showPicture(species);
+    cry(species);
+    const yes = await confirm("You'll take " + species + ", the " + ["Grass", "Fire", "Water"][i] + "-type Pokémon?");
+    hidePicture();
+    if (!yes) return null;
+    const record = Party.create(species, 5);
+    const where = Player.receive(player, record);
+    if (!where) return null;
+    for (const name of JOHTO_STARTERS) Overworld.removeObject("ElmBall_" + name);
+    if (where !== "party") await say(species + " was sent to " + where + ".");
+    return record;
   }
   // A battle a script starts: a trainer (HGSS's, window.WORLD_TRAINERS) or a wild Pokémon.
   async function johtoBattle(kind, id, level, extra) {

@@ -154,7 +154,7 @@
       const here = (x, y) => (env.here ? env.here(zone, x, y) : { x, y });
       const there = (p) => (p && env.there ? env.there(zone, p.x, p.y) : p);
       const warpIndex = (i) => (env.warpIndex ? env.warpIndex(zone, i) : i);
-      let pc = L[label], cmp = 1, sw = 0, lastBattle = null, menu = null, choice = 0, starterSlot = null;
+      let pc = L[label], cmp = 1, sw = 0, lastBattle = null, menu = null, choice = 0, starterRecord = null;
       // (What a party screen, a move list or the Move Relearner chose, until
       // the command that reads it; the trade LoadNPCTrade loaded; a jingle playing.)
       let picked = 255, trade = null, jingle = null, jingleAt = -1;
@@ -166,12 +166,15 @@
         if (chosen.has(n)) return +getVar(n) || 0;
         n = +getVar(n) || 0;
         if (n !== 0) return n;
-        if (starterSlot != null) return starterSlot;
+        if (starterRecord) return env.player().party.indexOf(starterRecord);
         // (Afterwards too: HGSS's slot 0 is the starter you chose, wherever it is in your party.)
         const pid = state().starterPid, i = pid != null ? env.player().party.findIndex((r) => r.personality === pid) : -1;
         return i >= 0 ? i : 0;
       };
-      const mon = (n) => env.player().party[slot(n)];
+      const mon = (n) => {
+        const i = slot(n);
+        return i === -1 ? starterRecord : env.player().party[i];
+      };
       const boxMons = () => [].concat(...(env.player().boxes || []));
       const partyAt = (x) => env.player().party[+getVar(x) || 0];   // (a party slot as chosen: not mon()'s starter for 0)
       // (Today's lucky number: one a day, from the day and your ID.)
@@ -449,11 +452,12 @@
           case "Random": setVar(a[0], Math.floor(Math.random() * (+getVar(a[1]) || 1))); break;
 
           // The starter (Elm's Lab), and the rest of Johto's story's gifts.
+          case "ElmApproach": await env.approachElm(); break;
           case "ChooseStarter": {
             await flush();
-            starterSlot = await env.chooseStarter();
-            const r = env.player().party[starterSlot];
-            if (r) state().starterPid = r.personality;
+            starterRecord = await env.chooseStarter(ctx.person?.starter);
+            if (!starterRecord) { env.close(); return; }
+            state().starterPid = starterRecord.personality;
             break;
           }
           // (Elm gives the Pokégear, Mom's in HGSS: this game has no Mom in Johto. Its message is this game's own.)
@@ -468,7 +472,7 @@
           }
           case "SetStarterChoice": state().starter = getVar(a[0]); break;
           // (255: the bug you're holding in the Bug-Catching Contest.)
-          case "NicknameInput": if (+getVar(a[0]) === 255) { const r = env.bugContest && env.bugContest.caught(); if (r) await env.nickname(r); } else await env.nickname(slot(a[0])); break;
+          case "NicknameInput": if (+getVar(a[0]) === 255) { const r = env.bugContest && env.bugContest.caught(); if (r) await env.nickname(r); } else if (mon(a[0])) await env.nickname(mon(a[0])); break;
           // (Named: 0, as HGSS's naming screen gives when it's done; 1 would ask again.)
           // (His name's Silver, no naming screen: this game's own.)
           case "NameRival": state().rival = "Silver"; setVar(a[0], 0); break;
