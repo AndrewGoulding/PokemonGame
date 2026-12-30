@@ -2243,6 +2243,18 @@
       if (req.phase !== "move" && req.phase !== "switch") return { ok: false, error: "Not waiting for a choice from " + id };
       // An array is indexed by slot; a single choice goes to the first open slot.
       const pick = (slot) => (Array.isArray(choice) ? choice[slot] : slot === req.open[0] ? choice : undefined);
+      // Escape is one action for the whole side. Keep the requesting
+      // slot for trapping, Speed and Run Away, even if it was picked last.
+      if (req.phase === "move") {
+        const runner = req.open.find(i => pick(i)?.type === "run" && !req.actives[i].forced);
+        if (runner !== undefined) {
+          if (!req.actives[runner].canRun) return { ok: false, error: "You can't escape! (slot " + runner + ")" };
+          side.partial = side.actives.map((_, i) => i === runner ? { type: "run" } : null);
+          this.completeSide(side);
+          this.maybeCommit();
+          return { ok: true };
+        }
+      }
       const partial = side.partial.slice();
       // Bench Pokémon already picked to come in, and a Mega Evolution already
       // chosen this turn (per trainer in a tag team).
@@ -2289,9 +2301,6 @@
             : this.itemError(side, c);
           if (e) return err(e);
           partial[slot] = { type: "item", item: c.item, target: c.target, move: c.move };
-        } else if (c.type === "run") {
-          if (!a.canRun) return err("You can't escape!");
-          partial[slot] = { type: "run" };
         } else if (c.type === "shift") {
           if (!a.canShift) return err("You cannot shift from here");
           partial[slot] = { type: "shift" };

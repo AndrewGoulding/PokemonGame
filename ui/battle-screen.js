@@ -3000,6 +3000,14 @@
           dynamaxTaken: earlier.some((c) => c && c.dynamax), teraTaken: earlier.some((c) => c && c.tera), taken } };
       const c = await chooseAction(sub);
       if (c === "back") { k--; returnItem(choices[slots[k]]); choices[slots[k]] = null; continue; }
+      if (c.type === "run") {
+        // A second-slot Run cancels the first selection, including any
+        // item already reserved from the bag.
+        earlier.forEach(returnItem);
+        choices.fill(null);
+        choices[slot] = c;
+        return choices;
+      }
       choices[slot] = c;
       useUpItem(c);
       k++;
