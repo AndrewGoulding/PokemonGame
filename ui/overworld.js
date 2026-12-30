@@ -1182,6 +1182,21 @@
     if ((m = /^delay_(\d+)$/.exec(cmd))) return +m[1];
     if ((m = /^emote_(exclamation|question|double_excl)_mark$/.exec(cmd))) { a.emote = { mark: { question: "?", exclamation: "!", double_excl: "!!" }[m[1]] }; return 40; }
     if (cmd === "emote_x") { a.emote = { mark: "×" }; return 40; }
+    // Keep an already-hidden follower hidden after a scripted shove.
+    if (cmd === "recall_follower") {
+      pal.wasHidden = pal.hidden;
+      if (!followerShown()) return 0;
+      window.GameAudio?.se?.("se_ball");
+      tuckFollower();
+      pal.hidden = true;
+      return 16;
+    }
+    if (cmd === "release_follower") {
+      tuckFollower();
+      pal.hidden = pal.wasHidden;
+      delete pal.wasHidden;
+      return 0;
+    }
     // (FireRed's lock_facing_direction: stepping back while still facing ahead.)
     if (cmd === "lock_facing_direction") { a.lockFacing = true; return 0; }
     if (cmd === "unlock_facing_direction") { a.lockFacing = false; return 0; }

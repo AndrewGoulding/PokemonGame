@@ -13286,6 +13286,7 @@
     const own = (window.WORLD_MAPS[map].sceneMoves || {}), you = Overworld.position();
     const where = (c) => { const r = /^@([xy])(>=|<)(\d+)$/.exec(c); return r && (r[2] === ">=" ? you[r[1]] >= +r[3] : you[r[1]] < +r[3]); };
     const mine = (t) => {
+      if (t.localMoves) return t.localMoves;
       const k = t.who + " " + String(t.label || "").replace(/^\w+:/, "");
       const c = Object.keys(own).find((n) => n.startsWith(k + " @") && where(n.slice(k.length + 1)));
       return own[c || k];

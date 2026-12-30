@@ -59,10 +59,34 @@ beat("Out of the Lab: the aide's Potion, Lyra", async (g) => {
   await g.go("NewBarkTown_ElmsLab", 4, 10, "down");
   await g.walk("down", 1);   // (the aide's Potion)
   await g.mash();
+  await g.eval(() => {
+    window.newBarkCheck = {lines:[], overlaps:[]};
+    const read = Screen.read;
+    Screen.read = text => { newBarkCheck.lines.push(text); return read(text); };
+    function check() {
+      const p = Overworld.position(), l = Overworld.personPosition("obj_T20_var_1");
+      const m = Overworld.personPosition("obj_T20_tsure_poke_static_marill");
+      if (p.map === "NewBarkTown" && l && m) {
+        const tiles = [p,l,m].map(t=>t.x+","+t.y);
+        if (new Set(tiles).size < 3) newBarkCheck.overlaps.push(tiles);
+      }
+      newBarkCheck.frame = requestAnimationFrame(check);
+    }
+    newBarkCheck.stop = () => { cancelAnimationFrame(newBarkCheck.frame); Screen.read = read; };
+    check();
+  });
   for (let i = 0; i < 4; i++) await g.walk("down", 1);   // (onto the mat, and out)
   await g.mash();
   const here = await g.where();
   if (here.map !== "NewBarkTown") throw new Error("still in " + here.map);
+  const {lines, overlaps} = await g.eval(() => {
+    newBarkCheck.stop();
+    return {lines:newBarkCheck.lines, overlaps:newBarkCheck.overlaps.slice(0,3)};
+  });
+  if (overlaps.length) throw Error("New Bark overlap: " + JSON.stringify(overlaps));
+  const text = lines.join(" ");
+  if (!/I'm Lyra.*your name.*Nice to meet you.*Thanks for the battle/s.test(text) || /your mom/i.test(text)) throw Error(text);
+  await g.expectVar("VAR_SCENE_NEW_BARK_TOWN_OW",2);
 });
 
 beat("New Bark's west exit: Elm's number", async (g) => {
@@ -605,6 +629,7 @@ if (require.main === module) {
   const [from, to] = process.argv.slice(2).map(Number);
   (async () => {
     // (Starting further on: the save from after the beat before, if a run got that far.)
+    const missing = new Set();
     const saved = path.join(OUT, "story-" + ((from || 0) - 1) + ".json");
     const s = await T.start((p) => {
       p.badges = ["boulder", "cascade", "thunder", "rainbow", "soul", "marsh", "volcano", "earth"];
@@ -619,7 +644,7 @@ if (require.main === module) {
       p.money = 50000;
     }, { map: "NewBarkTown", x: 23, y: 13, facing: "down" },
     // (Fast text, and SET: no "Will you switch Pokémon?" after each knockout.)
-    { save: from && fs.existsSync(saved) ? fs.readFileSync(saved, "utf8") : undefined,
+    { onMissing: url => missing.add(url), save: from && fs.existsSync(saved) ? fs.readFileSync(saved, "utf8") : undefined,
       storage: { "pokemon-options": JSON.stringify({ textSpeed: 2, battleStyle: 1, followerModes: 2 }) } });
     const log = (...a) => console.log(...a);
     const g = makeG(s);
@@ -637,7 +662,9 @@ if (require.main === module) {
         }
         catch (e) { failed++; log("BAD " + i + " " + b.name + ": " + e.message, JSON.stringify(await g.where())); break; }
       }
-      if (s.errors.length) { failed++; log("errors:", s.errors.join("\n")); }
+      const errors = s.errors.filter(e => !e.includes("404 (Not Found)"));
+      for (const url of missing) if (url !== "/favicon.ico") errors.push("Missing " + url);
+      if (errors.length) { failed++; log("errors:", errors.join("\n")); }
     } finally { await s.close(); }
     process.exit(failed ? 1 : 0);
   })();
