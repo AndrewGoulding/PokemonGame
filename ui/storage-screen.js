@@ -62,7 +62,7 @@
   const DATA_FG = [255, 255, 255], DATA_SHADOW = [0, 0, 0];
   const MALE = [[123, 189, 255], [0, 123, 255]], FEMALE = [[255, 131, 131], [172, 24, 24]];
   const TITLE_FG = [255, 255, 255], TITLE_SHADOW = [56, 56, 56];
-  const POPUP_FG = [205, 123, 0], POPUP_SHADOW = [246, 230, 180];
+  const POPUP_FG = DARK, POPUP_SHADOW = WHITE;
 
   // ---------- State ----------
 
@@ -480,10 +480,17 @@
       if (slot < 0) { await note("The box is full."); continue; }
       st.depositBox = b;
       say(null);
-      await handDip(() => { setSlot(st.cursor, null); });
-      st.opts.boxes[b][slot] = st.opts.heal ? st.opts.heal(r) : r;
-      compactParty();
-      if (b !== st.box) await scrollTo(b);
+      const origin = st.cursor;
+      await handDip(() => { setSlot(origin, null); st.held = { r }; });
+      // Roll the panel away before placing the icon in the grid underneath.
+      await showParty(false);
+      await scrollTo(b);
+      await moveHand({ area: "box", pos: slot });
+      await handDip(() => { setSlot(st.cursor, r); st.held = null; });
+      se("se_select");
+      await frames(10);
+      await showParty(true);
+      await moveHand(origin);
       changed();
       await note(st.opts.view(r).name + " was deposited.");
       return;
