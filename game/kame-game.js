@@ -1,11 +1,11 @@
 // Kame Game rules recovered from 850f1773. All balances belong to the duel save.
 window.KameGame = (() => {
   "use strict";
-  const PRICE = 300;
+  const PRICE = 150;
   const PACK_SETS = Object.keys(window.YUGIOH_SETS);
   const PACK_CARDS = 9, PACK_DROP = 0.05;
   const packLevel = key => window.YUGIOH_SETS[key].level;
-  const packPrice = (key, tokens=false) => tokens ? 1 : PRICE + 25 * (packLevel(key) - 1);
+  const packPrice = (key, tokens=false) => tokens ? 1 : PRICE + Math.floor(12.5 * (packLevel(key) - 1));
   const expToNext = (lv) => 50 + 10 * (lv - 1);
   function duelistLevel(y) {
     let lv = 1, e = y.exp || 0;
@@ -50,6 +50,36 @@ window.KameGame = (() => {
   function classmate(script) {
     const c = window.YUGIOH_DUELISTS.classmates, name = c.name;
     return { name, ask: c.ask, win: name + ": " + c.win, lose: name + ": " + c.lose, nos: boosterDeck(script) };
+  }
+  const isClassmate = script => /^DominoHigh_Person([0-9]|1[01])$/.test(script);
+  const opponentDeck = opponent => opponent.nos || DuelClub.duelDeck(opponent.deck);
+  let sourceIndex;
+  function sources(no) {
+    if (!sourceIndex) {
+      const index = new Map();
+      function entry(id) {
+        if (!index.has(id)) index.set(id, {packs: [], duelists: []});
+        return index.get(id);
+      }
+      for (const key of PACK_SETS) {
+        const set = window.YUGIOH_SETS[key];
+        const names = [...set.common, ...set.rare, ...set.super, ...set.ultra, ...set.secret];
+        for (const name of new Set(names)) entry(DuelMonsters.numberOf(name)).packs.push(key);
+      }
+      function addOpponent(opponent, label) {
+        for (const id of new Set(opponentDeck(opponent))) entry(id).duelists.push(label);
+      }
+      for (const rival of DuelClub.rivals) addOpponent(rival, rival.name);
+      // Only students actually placed at Domino High can award cards.
+      const locations = {DH_00:"entrance", DH_01:"hall", DH_02:"classroom"};
+      for (const [map, location] of Object.entries(locations)) {
+        for (const {script} of window.WORLD_MAPS?.[map]?.people || []) {
+          if (isClassmate(script)) addOpponent(classmate(script), "Student (" + location + ")");
+        }
+      }
+      sourceIndex = index;
+    }
+    return sourceIndex.get(Number(no)) || {packs: [], duelists: []};
   }
   const {pullPack} = DuelClub;
   const count = n => Number.isSafeInteger(n) && n>0 ? n : 0;
@@ -157,5 +187,5 @@ window.KameGame = (() => {
     return {exp,was,lv,packToken,opened:PACK_SETS.filter(k=>packLevel(k)>was && packLevel(k)<=lv)};
   }
   return {PRICE,packPrice,PACK_SETS,PACK_CARDS,SELL_DP,PACK_DROP,duelistLevel,packsSold,
-    rarityRank,available,sell,sellExtras,RARITY_NAME,rarityOf,packOf,classmate,DUEL_DROP,restore,welcome,buy,open,award};
+    rarityRank,available,sell,sellExtras,RARITY_NAME,rarityOf,packOf,classmate,isClassmate,opponentDeck,sources,DUEL_DROP,restore,welcome,buy,open,award};
 })();

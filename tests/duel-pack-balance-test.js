@@ -18,12 +18,12 @@ const unlocks={
   skull:30, valley:32, jinzo:35, exodia:38, chaos:41, slifer:45
 };
 assert.deepEqual(KameGame.PACK_SETS,Object.keys(unlocks));
-assert.equal(KameGame.PRICE,300);
+assert.equal(KameGame.PRICE,150);
 assert.equal(KameGame.PACK_CARDS,9);
 for(const key of KameGame.PACK_SETS){
   const set=YUGIOH_SETS[key];
   const lv=unlocks[key], exp=(lv-1)*(50+5*(lv-2));
-  const price=300+25*(lv-1);
+  const price=Math.floor((300+25*(lv-1))/2);
   assert.equal(KameGame.packPrice(key),price);
   assert.equal(KameGame.packPrice(key,true),1);
   const r={area:"duel", exp, dp:price, packTokens:1, trunk:{}, packs:{[key]:1}};

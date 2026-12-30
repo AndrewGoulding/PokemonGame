@@ -380,9 +380,9 @@ scroll the card text. B returns to the same list position, and B again
 returns to the field.
 
 Talk to Solomon at Kame Game to buy booster packs. He gives you
-10 Pack Tokens on your first visit. A nine-card pack costs 300 DP at
-unlock level 1, plus 25 DP for each unlock level above 1. The level 45
-pack costs 1,400 DP. You can also pay one Pack Token for any unlocked pack. Choose a set with Up or Down, adjust quantities with Left
+10 Pack Tokens on your first visit. A nine-card pack costs 150 DP at
+unlock level 1, plus 12.5 DP per additional level, rounded down. The level 45
+pack costs 700 DP. You can also pay one Pack Token for any unlocked pack. Choose a set with Up or Down, adjust quantities with Left
 or Right, then press A to confirm the basket. Duel wins also have a
 5% chance to award one Pack Token.
 
@@ -407,6 +407,10 @@ EXP, DP, packs and Pack Tokens. Select a pack and choose how many to open. Press
 A to speed up the animation or B to skip to the results. Start shows the
 highlighted card. Unopened packs stay in the Trunk, separate from the
 Pokémon Bag.
+
+In the Trunk or Card catalog, press A on a card and choose Sources to see
+its booster packs, unlock levels, DP prices and which duelists can drop it.
+Students are listed by location at Domino High.
 
 Each of the 24 themed sets contains 82 distinct cards. There are 45 Commons,
 20 Rares, 10 Super Rares, 5 Ultra Rares and 2 Secret Rares per set. Each

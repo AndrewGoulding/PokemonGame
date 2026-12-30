@@ -3,7 +3,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
 (async()=>{
   const missing=new Set();
   const s=await T.start(p=>{
-    Realms.enter(p,"hub");Realms.enter(p,"duel");p.realms.dp=300;p.money=1234;p.realms.exp=235;
+    Realms.enter(p,"hub");Realms.enter(p,"duel");p.realms.dp=150;p.money=1234;p.realms.exp=235;
   },{map:"RD_07",x:5,y:5,facing:"up"},{out:"/tmp/duel",onMissing:u=>missing.add(u)});
   try {
     await s.boot();
@@ -48,12 +48,26 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert.equal(total(opened),total(bought)+9);
     assert.deepEqual(opened.realms.packs,{});
     await press("x");await s.wait(600);await s.shot("results");
-    await press("z","x","z","ArrowLeft","z");
+    await press("z","x");
+    await s.eval(()=>{
+      const lookup=KameGame.sources;
+      window.sourceViews=[];
+      KameGame.sources=no=>{window.sourceViews.push(no);return lookup(no);};
+    });
+    await press("z","ArrowDown","ArrowRight","ArrowRight","ArrowRight");
+    await s.shot("sources-command");
+    await press("z");await s.shot("trunk-sources");
+    const views=()=>s.eval(()=>window.sourceViews);
+    assert(opened.realms.trunk[(await views())[0]]);
+    await press("x","z","ArrowLeft","z");
     await s.wait(400);
     await press("m");await s.shot("start");
     await press("ArrowDown","ArrowDown","z");
     await s.wait(500);await s.shot("catalog");
-    await press("x");await s.wait(600);
+    await press("z","ArrowDown");await s.shot("catalog-menu");
+    await press("z");await s.shot("catalog-sources");
+    assert.equal((await views()).length,2);
+    await press("x","z","z","x","x");await s.wait(600);
     // Supply a legal deck only for the separate duel and level-up check.
     await s.eval(()=>{
       const r=Game.player.realms,deck=KameGame.classmate("DominoHigh_Person7").nos;

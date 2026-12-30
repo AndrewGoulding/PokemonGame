@@ -263,9 +263,19 @@ assert.equal(imported.packTokens,2);
 assert.equal(shop.open(imported,"darkhole",1).length,9);
 assert.deepEqual(Realms.load(imported,legacyBag),imported);
 for(let i=0;i<12;i++)assert.equal(club.mainCount(shop.classmate("DominoHigh_Person"+i).nos),40);
+{
+  const opponents=club.rivals.map(rival=>[rival.name,club.duelDeck(rival.deck)]);
+  for(const [id,place] of [[7,"entrance"],[9,"hall"],[4,"classroom"]])
+    opponents.push(["Student ("+place+")",shop.classmate("DominoHigh_Person"+id).nos]);
+  C.cards.forEach((card,no)=>{
+    if(!card)return;
+    const expected=opponents.filter(([,deck])=>deck.includes(no)).map(([name])=>name);
+    assert.deepEqual(shop.sources(no),{packs:shop.packOf(no)?[shop.packOf(no)]:[],duelists:expected},card[0]);
+  });
+}
 const basket=[{key:"darkhole",n:1}];
 assert.deepEqual(shop.packsSold(r),["darkhole","spellbinding","redeyes"]);
-assert(!shop.buy(r,basket));
+assert(!shop.buy(r,[{key:"darkhole",n:2}]));
 assert(shop.welcome(r));
 assert(!shop.welcome(r));
 assert.equal(r.packTokens,10);
@@ -295,10 +305,10 @@ for(const [lv,size] of [[5,4],[6,5],[10,7],[15,11],[20,14],[25,17],[30,19],[35,2
 assert.equal(shop.duelistLevel({exp:9999999}).lv,99);
 {
   const mixed=[{key:"darkhole",n:2},{key:"slifer",n:1}];
-  const wallet={area:"duel",exp:r.exp,dp:1999,packTokens:3,packs:{}};
+  const wallet={area:"duel",exp:r.exp,dp:999,packTokens:3,packs:{}};
   assert(!shop.buy(wallet,mixed));
   assert.deepEqual(wallet.packs,{});
-  assert.equal(wallet.dp,1999);
+  assert.equal(wallet.dp,999);
   wallet.dp++;
   assert(shop.buy(wallet,mixed));
   assert.equal(wallet.dp,0);

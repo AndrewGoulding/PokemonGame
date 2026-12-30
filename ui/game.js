@@ -4172,7 +4172,7 @@
     if (script === "Domino_WorldMap") return dominoMap();
     if (script === "SacredCards_Fountain" || script === "SacredCards_BackToTown") return duelDestinations();
     if (script === "KameGame_Grandpa") return duelActivity("kame");
-    if (/^DominoHigh_Person([0-9]|1[01])$/.test(script)) {
+    if (KameGame.isClassmate(script)) {
       if (ev.person?.text) await say(ev.person.text);
       const student=KameGame.classmate(script);
       if (await confirm(student.ask)) await duelActivity("match",student);

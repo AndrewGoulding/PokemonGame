@@ -78,9 +78,9 @@
     { name: "QUANTITY", key: (n) => -(st.opts.trunk[n] || 0) },
     { name: "RARITY", key: KameGame.rarityRank }
   ];
-  const COMMANDS = ["TO MAIN DECK", "FILTER", "SORT", "CHANGE VIEW", "DECK MODE", "EXIT", "TO SIDE DECK", "INVENTORY", "DECKS"];
+  const COMMANDS = ["TO MAIN DECK", "FILTER", "SORT", "CHANGE VIEW", "DECK MODE", "EXIT", "TO SIDE DECK", "INVENTORY", "DECKS", "SOURCES"];
   // (the menu's second row: TO SIDE DECK, and INVENTORY and DECKS when the Trunk has them)
-  const row2 = () => [6].concat(st.opts.inventory ? [7] : [], st.opts.decks ? [8] : []);
+  const row2 = () => [6].concat(st.opts.inventory ? [7] : [], st.opts.decks ? [8] : [], current() != null ? [9] : []);
 
   let st = null, raf = 0;
 
@@ -294,11 +294,27 @@
         if (ready(m)) g.drawImage(m, 8, 24, 32, 32, 16 + 56, 64 + 24, 32, 32);
         if (ready(back)) for (let k = 0; k < 3; k++) g.drawImage(back, 75 + 5 * k, 94 + k, 11, 16);
       }
+      if (current() != null) {
+        const m = T("cmd-menu");
+        if (ready(m)) g.drawImage(m, 8, 24, 32, 32, 96, 88, 32, 32);
+        // Magnifying glass
+        g.fillStyle = "#f8d830";
+        for (let i = 0; i < 7; i++) g.fillRect(109 + i, 105 + i, 4, 4);
+        g.fillStyle = "#e8f8ff"; g.fillRect(99, 97, 14, 10); g.fillRect(101, 95, 10, 14);
+        g.fillStyle = "#4080c8"; g.fillRect(101, 99, 10, 6); g.fillRect(103, 97, 6, 10);
+      }
       draw(g, "cmd-icons", 16, 64);
       const i = st.menu.i, [x, y] = i < 6 ? [24 + 24 * i, 68] : [24 + 24 * (i - 6), 92];
       box(g, x - 1, y - 1, 26, 26, "#f8d830"); box(g, x, y, 24, 24, "#b07818");
       const label = i === 0 && st.col === 1 ? "TO TRUNK" : COMMANDS[i];
       tooltip(top, g, label, x + 12, 50);
+    }
+    if (st.listMenu != null) {
+      g.fillStyle = "#c8a020"; g.fillRect(72, 58, 96, 44);
+      g.fillStyle = BLUE_BOX; g.fillRect(73, 59, 94, 42);
+      ["Card details", "Sources"].forEach((label, i) =>
+        top.text(label, 85, 62 + i * 17, i === st.listMenu ? YELLOW : WHITE, SHADE));
+      top.text(">", 75, 62 + st.listMenu * 17, YELLOW, SHADE);
     }
     if (st.sortMenu) {
       draw(g, "sort-menu", 16, 64);
@@ -374,13 +390,21 @@
     g.fillStyle = "#909090"; g.fillRect(0, 144, W, 16);
     const kind = c[2] === "spell" || c[2] === "trap" ? (C.icons[c[8]] ? C.icons[c[8]] + " " : "") + (c[2] === "spell" ? "Spell" : "Trap")
       : C.types[c[3]] + (c[2] === "normal" ? "" : "/" + c[2][0].toUpperCase() + c[2].slice(1));
-    s.text(kind, 115, 0, [40, 40, 40], [200, 190, 60]);
+    s.text(st.sources ? "Sources" : kind, 115, 0, [40, 40, 40], [200, 190, 60]);
     // (Its name small enough to fit its band, its stats, and its text wrapped beside it.)
     fitText(s, c[0], 10, 9, 76, [32, 32, 32], [200, 190, 160], "small");
     if (c[6] >= 0) s.text("ATK/" + c[6] + "  DEF/" + c[7], 12, 121, [32, 32, 32], [200, 190, 160], "small");
-    const words = c[1].replace(/@\d/g, "").split(/(\s+)/);
     const lines = [];
-    for (const para of c[1].replace(/@\d/g, "").split("\n")) {
+    if (st.sources) {
+      const {packs, duelists} = st.sources;
+      lines.push("Booster packs");
+      for (const key of packs) {
+        const set = YUGIOH_SETS[key];
+        lines.push(set.name, "Lv. " + set.level + "   " + KameGame.packPrice(key) + " DP");
+      }
+      if (!packs.length) lines.push("None");
+      lines.push("Duel drops", ...(duelists.length ? duelists : ["None"]));
+    } else for (const para of c[1].replace(/@\d/g, "").split("\n")) {
       let line = "";
       for (const w of para.split(" ")) {
         const next = line ? line + " " + w : w;
@@ -388,8 +412,10 @@
       }
       lines.push(line);
     }
-    void words;
-    lines.slice(st.detailTop, st.detailTop + 11).forEach((l, i) => s.text(l, 114, 16 + 11 * i, WHITE, SHADE, "small"));
+    lines.slice(st.detailTop, st.detailTop + 11).forEach((l, i) => {
+      const heading = st.sources && (l === "Booster packs" || l === "Duel drops");
+      s.text(l, 114, 16 + 11 * i, heading ? YELLOW : WHITE, SHADE, "small");
+    });
     const nm = c[0].toUpperCase(), small = s.textWidth(nm) > 236;
     fitText(s, nm, Math.max(2, 120 - Math.floor(s.textWidth(nm, small ? "small" : undefined) / 2)), 145, 236, WHITE, SHADE);
     st.detailLines = lines.length;
@@ -421,6 +447,11 @@
     if (m.i + dy >= 0 && m.i + dy < list.length) { m.i += dy; clamp(); return true; }
     return false;
   }
+  function showCard(n, sources = false) {
+    st.detail = n;
+    st.detailTop = 0;
+    st.sources = sources ? KameGame.sources(n) : null;
+  }
   async function command(i) {
     const n = current();
     if (i === 0 || i === 6) {
@@ -437,6 +468,7 @@
     if (i === 5) return "exit";
     if (i === 7) return inventory();
     if (i === 8) return deckList();
+    if (i === 9) showCard(n, true);
   }
   async function sortMenu() {
     st.sortMenu = { i: st.sort }; paint();
@@ -529,6 +561,14 @@
           if (k === "down" || k === "a" || k === "b") { st.bar = false; se(); paint(); return undefined; }
           return undefined;
         }
+        if (st.listMenu != null) {
+          if (k === "up" || k === "down") st.listMenu = 1 - st.listMenu;
+          else if (k === "a" || k === "b") {
+            if (k === "a") showCard(current(), st.listMenu === 1);
+            st.listMenu = null;
+          } else return undefined;
+          se(); paint(); return undefined;
+        }
         if (st.menu) {
           if (st.menu.i >= 6) {
             const r = row2(), j = r.indexOf(st.menu.i) + (k === "left" ? -1 : 1);
@@ -546,16 +586,16 @@
           if (move(k === "up" ? -1 : k === "down" ? 1 : 0, k === "left" ? -1 : k === "right" ? 1 : 0)) { se(); paint(); }
           return undefined;
         }
-        if (st.opts.mode === "list" && k === "a" && current() != null) { st.detail = current(); st.detailTop = 0; se(); paint(); return undefined; }
+        if (st.opts.mode === "list" && k === "a" && current() != null) { st.listMenu = 0; se(); paint(); return undefined; }
         if (st.opts.mode && (k === "a" || k === "b")) return k === "a" ? (current() != null ? "pick" : undefined) : "leave";
         if (st.opts.mode && (k === "select" || k === "r")) return "sort";
         if (st.opts.mode && k === "l") return undefined;
         if (k === "b") { st.bar = true; se(); paint(); return undefined; }
         if (k === "a") { st.menu = { i: 0 }; se(); paint(); return undefined; }
-        if (k === "start" && current() != null) { st.detail = current(); st.detailTop = 0; se(); paint(); return undefined; }
+        if (k === "start" && current() != null) { showCard(current()); se(); paint(); return undefined; }
         return undefined;
       }, { shoulders: true });
-      if (key === "close-detail") { st.detail = null; paint(); continue; }
+      if (key === "close-detail") { st.detail = st.sources = null; paint(); continue; }
       if (key === "sort") { se(); await sortMenu(); continue; }
       if (key === "leave") { se(); const d = st.deck; close(); return d; }
       if (key === "pick") {
