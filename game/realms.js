@@ -187,7 +187,7 @@ window.Realms = (() => {
   function reset(p,id){
     if(!Object.hasOwn(destinations,id))throw new Error("Unknown realm");
     const r=p.realms,initial=Player.create(p.name,p.look);
-    const foreignFlag=k=>k.startsWith("duel")?"duel":/^kart(Time|Wins|Score)/.test(k)?"kart":null;
+    const foreignFlag=k=>k.startsWith("duel")?"duel":k==="kingdomClears"||/^kart(Time|Wins|Score)/.test(k)?"kart":null;
     if(id==="pokemon"){
       for(const k of ["race","body","appearance","trainerId","playTimeMs","createdAt","savedAt"])
         if(Object.hasOwn(p,k))initial[k]=p[k];

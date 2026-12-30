@@ -20,7 +20,19 @@ const T = require("./lib");
       await s.press("Enter");await s.press("x");
       await wait("map");
     }
-    for (const key of ["ArrowLeft","ArrowLeft","ArrowLeft","ArrowDown"]) await move(key);
+    for (const world of [2,3,4,1]) {
+      await s.press("Enter");await wait("worlds");
+      await s.press("ArrowDown");await s.press("z");await wait("map");
+      if(world===1) break;
+      await s.shot("world"+world);
+      for (let stage=1;stage<=4;stage++) {
+        await move("ArrowRight");
+        await s.wait(600);
+        await s.press("z");await wait(world+"-"+stage);
+        await s.press("Enter");await s.press("x");await wait("map");
+      }
+    }
+    await move("ArrowDown");
     await s.wait(1000);
     await s.press("z");
     await s.page.waitForFunction(()=>Overworld.position().map==="MushroomKingdom" && Overworld.idle(),null,{timeout:10000});
@@ -30,7 +42,7 @@ const T = require("./lib");
     await s.press("x");
     await s.page.waitForFunction(()=>Overworld.position().map==="RealmHub" && Overworld.idle(),null,{timeout:10000});
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
-    console.log("Gate, four stages, Kart and return to hub passed.");
+    console.log("Gate, all 16 stages, Kart and return to hub passed.");
   } catch(e) {
     await s.shot("failure");
     console.error(s.errors,await s.text(),await s.eval(()=>Overworld.position()));

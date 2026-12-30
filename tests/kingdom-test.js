@@ -12,6 +12,22 @@ global.jsnes = {NES:class extends NES {
 require("../data/kingdom.js");
 require("../game/kingdom.js");
 assert.throws(()=>Kingdom.start(5,()=>{}),RangeError);
+assert.throws(()=>Kingdom.start(1,()=>{},5),RangeError);
+// Expected area IDs once the opening pipe transitions have finished.
+const ids=[[40,37,39,98],[36,53,32,99],[194,65,44,97]];
+for (const world of [2,3,4]) for (const stage of [1,2,3,4]) {
+  const game=Kingdom.start(stage,()=>{},world);
+  const intro=stage===2 && world!==3;
+  for(let i=0;i<(intro?570:220);i++) assert.equal(game.step(),null);
+  assert.equal(memory[0x75f],world-1);
+  assert.equal(memory[0x75c],stage-1);
+  assert.equal(memory[0x750],ids[world-2][stage-1]);
+  assert.equal(memory[14],8);
+  if(stage===4) memory[0x770]=2;
+  else memory[0x75c]++;
+  assert.equal(game.step(),"Stage clear!");
+}
+console.log("Worlds 2–4 stage starts and clear detection passed");
 for (const stage of [1,2,3,4]) {
   const game=Kingdom.start(stage,()=>{});
   const start=stage===2?560:220;

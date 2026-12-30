@@ -21,14 +21,16 @@ Save normally to keep the reset, or reload before saving to undo it.
 
 For **Mushroom Kingdom**, walk south from the Realm Hub arrival point.
 Face the green checkered portal and press A. World 1 opens at START.
-Press Right for 1-1 or Down for Mario Kart. Follow the roads with the
-D-pad and press A to play any of the four stages or enter the kart lobby.
+Press Right for 1-1 or Down for Mario Kart. On any map, press **START**
+(Enter) or SELECT (Backspace) to choose Worlds 1–4. Use the D-pad and
+A to enter a world, then follow the roads and press A to play a stage.
+All 16 stages are available immediately.
 On the map, B returns to the hub. In a stage, A jumps, B runs or fires,
 and START pauses. Press B while paused to return to the map. Cleared
 stages are marked on the map and recorded with your normal manual save.
 
 The stage program and graphics come from the supplied Classic NES Series
-release. World 1 uses the supplied SMB3 map with the later stages removed.
+release of Super Mario Bros. The four maps adapt the supplied SMB3 overworlds.
 To rebuild, run `node tools/build-kingdom.js <game.gba> <map.nes>` with
 the unpacked files. The local JSNES 2.0.0 runtime by Ben Firshman is
 [Apache-2.0 licensed](vendor/jsnes/LICENSE). The build omits the NES audio.

@@ -529,7 +529,7 @@ for(const id of Object.keys(Realms.destinations)){
   Object.assign(r,{yen:8,kingdomCoins:9,dp:12,shinyObjects:7,pearls:3,bikiniStory:"wish",alefgardCleared:["knights"],
     recruits:["kiryu","dq1hero"],formation:["kiryu","dq1hero","mon-12"],ultimaxExp:{kiryu:101,dq1hero:200},
     ultimaxPokemon:[12],trunk:{1:3},gotPackTokens:true,metNishiki:true,streetItems:{a:1}});
-  Object.assign(p.flags,{gameClear:true,duelInvited:true,kartTime3:145});
+  Object.assign(p.flags,{gameClear:true,duelInvited:true,kartTime3:145,kingdomClears:0x8421});
   Object.assign(r.rescue,{hero:"Pikachu",money:300,cleared:[0,1]});
   p.money=89999;
   Realms.reset(p,id);
@@ -548,6 +548,7 @@ for(const id of Object.keys(Realms.destinations)){
   const copy=Player.load(JSON.parse(Player.serialize(p))).player;
   for(const [realm,key] of [["duel","dp"],["bikini","shinyObjects"],["kamurocho","yen"],["kart","kingdomCoins"]])
     assert.equal(copy.realms[key]===0,id===realm);
+  assert.equal(copy.flags.kingdomClears,id==="kart"?undefined:0x8421);
   assert.equal(copy.realms.rescue.money,id==="rescue"?0:300);
   assert.equal(copy.money,id==="pokemon"?Player.create("RED").money:89999);
 }
