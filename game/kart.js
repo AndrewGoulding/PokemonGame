@@ -137,7 +137,7 @@ window.Kart = (() => {
     function racer(id,slot){
       const [,x,y]=raw.grid.find(([kind])=>kind===129+slot);
       const k={id,motion:KartMotion.setup(id,engine),coins:trial?0:2+(slot>>1),boost:0,hit:0,star:0,ghost:0,
-        shrink:0,item:null,uses:0,speed:0,air:0,charge:0};
+        shrink:0,item:null,uses:0,speed:0,air:0,charge:0,driftTime:0,charged:false};
       // Time Trial starts between the two front markers, not in GP slot 1.
       if(trial){
         const [left,right]=[137,138].map(id=>raw.grid.find(([kind])=>kind===id));
@@ -170,12 +170,17 @@ window.Kart = (() => {
     return r;
   }
   const close=(a,b,radius)=>(a.x-b.x)**2+(a.y-b.y)**2<radius*radius;
+  function clearDrift(k){
+    k.charge=k.driftTime=0;
+    k.charged=false;
+  }
   function hit(k,duration=42){
     if(k.star||k.ghost||k.hit||k.air||k.invulnerable)return;
     k.invulnerable=duration+90;
     k.hit=duration;k.coins=Math.max(0,k.coins-3);
     k.motion.accel=0;k.motion.sliding=false;k.motion.previousSlip=0;k.wall=null;
-    k.motion.velocity>>=2;k.boost=k.dash=0;k.charge=k.motion.skid=k.motion.slip=0;
+    k.motion.velocity>>=2;k.boost=k.dash=0;k.motion.skid=k.motion.slip=0;
+    clearDrift(k);
   }
   // AMKE 43840, 43c18, 44028. Keep the item stream local to this race.
   function random15(r){
@@ -254,6 +259,7 @@ window.Kart = (() => {
     const x=clamp(Math.trunc(nx*outward-ny*tangent),-1024,1024);
     const y=clamp(Math.trunc(ny*outward+nx*tangent),-1024,1024);
     k.motion.accel=0;
+    clearDrift(k);
     k.hit=KART_ROM.contact.cool;
     k.boost=k.dash=0;
     if(k===player){
@@ -505,7 +511,8 @@ window.Kart = (() => {
     r.motion.skid=r.motion.slip=0;r.motion.sliding=false;
     r.pendingHop=r.hopping=false;r.vz=0;
     r.invulnerable=150;
-    r.hit=45;r.boost=r.dash=r.charge=r.air=r.speed=0;
+    clearDrift(r);
+    r.hit=45;r.boost=r.dash=r.air=r.speed=0;
     r.coins=Math.max(0,r.coins-3);
   }
   function drive(r,k){
@@ -519,7 +526,7 @@ window.Kart = (() => {
       const vertical=t.tile(x,r.y)>=128;
       if(next===0x84||next===0x82)t.breakWall(x,y);
       r.wall={x:dx*(vertical?-1024:1024),y:dy*(vertical?1024:-1024),vertical,frames:0};
-      r.charge=0;
+      clearDrift(r);
     }else if(wall){
       if(!wall.frames)KartMotion.rebound(m,wall);
       if(++wall.frames>=8){
@@ -529,15 +536,18 @@ window.Kart = (() => {
       }
     }else{
       const turn=r.hit?0:+!!k.right-+!!k.left;
-      const drift=k.b&&turn&&m.velocity>=448*65536;
-      if(k.b&&!r.held&&!r.air&&!r.hopping&&r.speed>8)r.pendingHop=true;
+      const drift=k.b&&!r.hit;
+      if(drift&&!r.held&&!r.air&&!r.hopping)r.pendingHop=true;
       r.held=k.b;
-      if(!k.b&&r.charge>=.75)r.boost=Math.max(r.boost,KART_ROM.timers.skid);
       const grip=drift?2:next===0x4e?1:0;
-      KartMotion.step(m,r.hit?{}:k,next,r.coins,r.dash?"dash":r.boost||r.star,grip,(r.air&&!r.hopping)||r.burnout,r.shrink);
-      KartMotion.traction(m,turn,drift?7:next===0x4e?6:next>=0x54?4:2);
-      if(!k.b)m.skid=0;
-      r.charge=Math.min(1,Math.abs(m.skid)/0x7a00);
+      const profile=drift?7:next===0x4e?6:next>=0x54?4:2;
+      KartMotion.drift(r,turn,drift,profile);
+      const boost=r.dash?"dash":r.boost?(r.boost===1?"turboEnd":"turbo"):r.star;
+      const landing=r.wasAirborne&&!r.air&&!r.hopping;
+      KartMotion.step(m,r.hit?{}:k,next,r.coins,boost,grip,(r.air&&!r.hopping)||r.burnout,r.shrink,landing);
+      KartMotion.traction(m,turn,profile);
+      // Clear residual slip only after the old vector has been sampled.
+      if(boost==="turbo"&&r.boost===KART_ROM.timers.skid){m.slip=0;m.sliding=true;}
       r.angle=m.heading*Math.PI/32768-Math.PI/2;
     }
     r.x=x;r.y=y;
@@ -669,6 +679,7 @@ window.Kart = (() => {
     }
     if(r.frames===1&&r.rocket)r.dash=r.boost=24;
     if(k.use)use(r,r,pack);
+    r.wasAirborne=!!(r.air||r.hopping);
     for(const o of pack){
       KartMotion.fall(o);
       if(o.wait)spin(r,o,pack,k.use);

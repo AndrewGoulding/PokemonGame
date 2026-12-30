@@ -37,7 +37,7 @@ window.KartMotion=(()=>{
     return {dx:Math.trunc(speed*rom.sine[a&1023]/32768)/1024,
       dy:Math.trunc(-speed*rom.sine[(256-a)&1023]/32768)/1024};
   }
-  function step(m,input,tile,coins,boost,grip=0,air=false,shrink=false){
+  function step(m,input,tile,coins,boost,grip=0,air=false,shrink=false,landing=false){
     const {spec}=m,turn=+!!input.right-+!!input.left;
     const limit=m.limit+coinBonus(coins);
     m.velocity=Math.max(0,Math.min(2016*Q,m.velocity+m.accel));
@@ -45,22 +45,33 @@ window.KartMotion=(()=>{
     m.travel=(m.heading+m.previousSlip)&65535;
     m.previousSlip=m.slip;
     m.previousSteer=m.steer;
-    const yaw=v<112?turn*rom.slow[v>>4]:Math.trunc(m.steer/8);
+    // A standing hop builds steering in the air. A slow landing uses
+    // the low-speed yaw table and starts a fresh steering input.
+    const slow=v<112&&(grip!==2||landing);
+    const yaw=slow?turn*rom.slow[v>>4]:Math.trunc(m.steer/8);
     m.heading=(m.heading+yaw)&65535;
     // 38afc–38bee, including the faster countersteer rate.
     const [max,reverse,rate,center]=spec.steering[grip];
     const signed=m.steer*turn;
     if(turn)m.steer=turn*(signed<0?signed+reverse:signed>=max?max:signed+rate);
-    else m.steer=Math.sign(m.steer)*Math.max(0,Math.abs(m.steer)-center);
+    else m.steer=Math.abs(m.steer)<=center?0:m.steer-Math.sign(m.steer)*center;
 
-    if(v<112)m.steer=0;
+    if(slow)m.steer=grip===2?turn*rate:0;
 
     // 3876c–388d8. The braking paths replace the high halfword only.
     const band=(v>>8)&7, lower=m.accel&65535;
     const cap=m.surface[(tile-0x54)>>1];
+    // The timer reaches zero one frame before regular throttle resumes.
+    if(boost==="turboEnd")return;
     if(boost==="dash"){
       // 384f4–38524
       m.accel=v>=2016?lower:50*Q+lower;
+    }else if(boost==="turbo"){
+      // 385d8–38626. Mini-turbos retain the fractional acceleration.
+      if(m.velocity>=(limit+224)*Q){
+        m.velocity=(limit+192)*Q;
+        m.accel=lower;
+      }else m.accel=3*Q+lower;
     }else if(boost){
       // 38922–3895e
       if(m.velocity>(limit+192)*Q){
@@ -88,14 +99,38 @@ window.KartMotion=(()=>{
   function traction(m,turn,profile){
     if(m.sliding){
       slide(m,turn,profile);
-      if(!m.slip||m.velocity<256*Q)m.sliding=false;
+      if((!turn&&!m.slip)||m.velocity<256*Q)m.sliding=false;
     }else{
       const excess=(m.velocity>>16)+(m.engine===2?288:0)-m.limit;
-      m.sliding=!!turn&&m.velocity>=256*Q&&(excess>=0||
+      m.sliding=m.velocity>=256*Q&&(excess>=0||
         (excess>=rom.skid[profile][0]&&Math.abs(m.previousSteer)>=768));
       m.skid=0;
       if(m.slip)slide(m,0,profile);
     }
+  }
+  // 39bb6 and 38462 both advance the turn counter. The second
+  // increment is suspended during the hop and on the landing frame.
+  function drift(r,turn,held,profile){
+    const m=r.motion;
+    // Compare the velocity that step() will integrate on this frame.
+    const required=120;
+    const fast=m.velocity+m.accel>=(m.limit+coinBonus(r.coins)-128)*Q;
+    // Landing returns the kart to normal throttle. A second hop
+    // during a mini-turbo can start charging again on that landing.
+    if(r.boost&&!r.dash&&r.wasAirborne&&!r.hopping&&!r.air)r.boost=0;
+    if(r.boost){
+      r.driftTime=turn&&held&&r.hopping?1:0;
+    }else if(turn&&held){
+      r.driftTime+=r.driftTime&&!r.wasAirborne?2:1;
+      if(r.driftTime>=required&&fast)r.charged=true;
+    }else r.driftTime=0;
+    // 396fa–397ce. Neutral steering must unwind the remaining slip
+    // before the boost can fire, even if the hop button stays down.
+    if(r.charged&&!turn&&Math.abs(m.slip)<rom.skid[profile][4]&&!r.wasAirborne&&!r.air){
+      if(fast&&!r.dash)r.boost=rom.timers.skid;
+      r.charged=false;
+    }
+    r.charge=r.charged?1:Math.min(required-1,r.driftTime)/required;
   }
   // 39aa4 (hop), 39904 (resolve the launch vector), 3a58c (gravity).
   // Height and vertical speed are in 1/256 pixel units.
@@ -179,5 +214,5 @@ window.KartMotion=(()=>{
     m.velocity=Math.max(Math.abs(wall.x),Math.abs(wall.y))*Q;
     m.sliding=false;m.skid=0;
   }
-  return {setup,displacement,traction,step,cpuStep,cpuTurn,rebound,slide,hz,coinBonus,launch,fall};
+  return {setup,drift,displacement,traction,step,cpuStep,cpuTurn,rebound,slide,hz,coinBonus,launch,fall};
 })();

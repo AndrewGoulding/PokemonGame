@@ -156,12 +156,10 @@ not establish frame-by-frame equivalence.
    in the same units and at the same point in the update cycle. Save the
    shortest input sequence that reproduces each mismatch as a regression
    test. Check rendering at 30, 60 and 120 Hz against the same simulation.
-2. **Extend handling comparisons.** The countdown and initial launch
-   now have separate regression traces. In `drive` and
-   `KartMotion`, compare coasting, braking, simultaneous gas and brake,
-   hop landing, countersteering and mini-turbo release. Check the current
-   448 speed threshold and 75% charge cutoff against recorded turns.
-   Repeat on ice, dirt, boost pads and ramps across all engine classes.
+2. **Extend handling comparisons.** Repeat the Peach Circuit drift and
+   mini-turbo tests on ice, dirt, boost pads and ramps. Compare the speed
+   requirement across drivers and coin counts. Check simultaneous gas
+   and brake, including while countersteering.
 3. **Measure actual track progress.** Replace nearest-guide progress in
    `course.locate` and `drive` with verified checkpoint crossings and
    finish-line direction checks. Test the Mario Circuit crossover, reverse
@@ -198,7 +196,7 @@ report the first mismatch. The Node test is also part of `npm test`.
 The Chromium replay uses the same game scripts and frame inputs.
 The separate `tests/browser/kart.js` test drives the menus and race UI.
 
-To regenerate both kart trace fixtures, run this from the
+To regenerate all three kart trace fixtures, run this from the
 repository root with the supplied ZIP and an mGBA 0.10.5 libretro core.
 The capture uses the state layout and boot timing of the Debian amd64
 0.10.5+dfsg-1 build. Only numeric samples are retained. The browser game
@@ -247,6 +245,31 @@ vector before integrating acceleration. Heading follows the previous
 steering input, and the travel vector also carries forward slip. Ordinary
 turns can break traction without the player pressing hop.
 
+### Drift and mini-turbo recordings
+
+`tests/fixtures/kart-drifts.json` adds 13 Mario runs on Peach Circuit.
+The GP runs wait 165 frames after GO to let opponents clear the grid,
+then reverse steering twice in each engine class. Time Trials cover
+hopping from rest, low-speed entry, steering after releasing hop,
+an under-speed drift, charge timing, straightening and boost interruption.
+Each frame includes the nine movement fields above plus the turn counter
+(+0x9c), charge flag (+0xb4 bit 6) and remaining mini-turbo timer (+0xcc
+in mode 12). Offsets are relative to the player kart.
+
+- The counter advances while holding hop and steering in either direction.
+  Two updates per grounded frame and one during the hop explain why the
+  counter differs from elapsed frames. See AMKE 0x39bb6 and 0x38462.
+- The recorded rocket-start turn reaches 120 counts after 69 frames of
+  steering. Releasing one frame earlier misses the boost. Speed must
+  reach the kart limit minus 128, including when the skid ends.
+- Centering the steering unwinds slip. Holding hop on pavement reduces
+  slip by 480 units per frame, releasing it by 96. When less than one
+  step remains, the charged kart can boost on the ground (0x396fa–0x397ce).
+- In `fullTurbo`, the meter turns gold on frame 95. The boost begins on
+  frame 113 and normal throttle resumes on frame 161. The 48-frame timer
+  decrements immediately. Acceleration retains its fractional part and
+  gains an integer component of 3 (0x385d8–0x38626).
+
 For the 50cc Grand Prix, the tests compare all seven opponents' velocities
 by driver for the first 40 frames while Mario stays on the grid. Guide
 correction scales with speed to avoid premature contact between adjacent
@@ -255,5 +278,5 @@ starters. This test does not compare CPU positions or full racing lines.
 Separate headless tests exercise ramp launches, boosted and low-speed
 rebounds, airborne contact, Star hits and CPU collisions. These checks
 complement the short recordings. They do not establish exact behavior
-for other tracks, drivers, course objects, the entire rebound, mini-turbo
-timing or real-time input delivery.
+for other tracks, drivers, course objects, the entire rebound or
+real-time input delivery.

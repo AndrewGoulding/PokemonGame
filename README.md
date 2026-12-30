@@ -32,9 +32,12 @@ before GO. Holding it through the countdown overheats the engine.
 Release the accelerator to cool it faster.
 
 Hold **Z** (A) for gas. Steer with Left and Right, brake with Down, and
-press Up to use an item. Tap **X** (B) to hop or hold it through a turn
-and release when the meter turns gold. **Select** or **R** returns you
-to the track. Press **Start** or **Enter** to pause, then B to retire.
+press Up to use an item. Tap **X** (B) to hop or hold it through a fast
+turn to drift. You can switch steering directions while charging. When
+the meter turns gold, let go of the steering keys. Keep holding **X** to
+straighten faster. The mini-turbo kicks in as the skid ends.
+**Select** or **R** returns you to the track. Press **Start** or **Enter**
+to pause, then B to retire.
 The trophy shows records from the RPG save. Save normally to keep them.
 The south pipe returns to the Realm Hub.
 

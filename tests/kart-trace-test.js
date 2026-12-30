@@ -3,21 +3,24 @@
 const assert=require("node:assert/strict");
 const path=require("node:path");
 const trace=require("./fixtures/kart-peach-trial.json");
+trace.drifts=require("./fixtures/kart-drifts.json");
 trace.starts=require("./fixtures/kart-starts.json");
 const scripts=["data/kart-rom.js","data/kart-lines.js","game/kart-motion.js","game/kart.js"];
 const maps=()=>({RealmHub:{signs:[]}});
 function replay(trace){
   const runs={},cpu={};
   const peach=Kart.cups[0].indices[0];
-  for(const [name,{inputs}] of Object.entries(trace.runs)){
-    const r=Kart.start(peach,0,true,Kart.trialEngine,1);
-    if(r.track.id!=="24"||Kart.drivers[r.driver][0]!=="Mario")throw Error("Wrong trial");
+  function drive(r,inputs,drift=false){
     function read(){
       const m=r.motion;
-      return [Math.round(r.x*262144),Math.round(r.y*262144),m.velocity,m.accel,
+      const row=[Math.round(r.x*262144),Math.round(r.y*262144),m.velocity,m.accel,
         m.steer,m.heading,m.slip,r.air*256,r.vz||0];
+      // The realm decrements before the next tick. AMKE records the
+      // timer after decrementing on the activation frame.
+      if(drift)row.push(r.driftTime,+r.charged,r.dash?0:Math.max(0,r.boost-1));
+      return row;
     }
-    const samples=[read()];
+    const samples=drift?[]:[read()];
     for(const [count,...buttons] of inputs){
       const keys=Object.fromEntries(buttons.map(k=>[k,true]));
       for(let i=0;i<count;i++){
@@ -25,7 +28,21 @@ function replay(trace){
         samples.push(read());
       }
     }
-    runs[name]=samples;
+    return samples;
+  }
+  for(const [name,{inputs}] of Object.entries(trace.runs)){
+    const r=Kart.start(peach,0,true,Kart.trialEngine,1);
+    if(r.track.id!=="24"||Kart.drivers[r.driver][0]!=="Mario")throw Error("Wrong trial");
+    runs[name]=drive(r,inputs);
+  }
+  const drifts={};
+  for(const [name,{engine,rocket,inputs}] of Object.entries(trace.drifts)){
+    const trial=engine===null;
+    const r=Kart.start(peach,0,trial,engine??Kart.trialEngine,1);
+    for(let i=0;i<Kart.gridFrames;i++)Kart.countdown(r,{a:rocket&&i>=160});
+    const idle=rocket?0:trial?16:165;
+    for(let i=0;i<idle;i++)Kart.tick(r,{});
+    drifts[name]=drive(r,inputs,true);
   }
   const gp=Kart.start(peach,0,false,0,1);
   for(const b of gp.bots)cpu[b.id]=[];
@@ -52,7 +69,7 @@ function replay(trace){
       return {before,after,rev,changes,speed:r.motion.velocity};
     });
   }
-  return {runs,cpu,starts};
+  return {runs,cpu,starts,drifts};
 }
 async function inBrowser(){
   const {chromium}=require(process.env.PLAYWRIGHT_PATH||"playwright");
@@ -73,6 +90,22 @@ async function inBrowser(){
     assert.deepEqual(await inBrowser(),results);
     console.log("Chromium and Node produced identical frame samples.");
   }
+  const fields=[...trace.fields,"driftTime","charged","turbo"];
+  assert.deepEqual(Object.keys(trace.drifts),["counter50","counter100","counter150","standingHop","slowHop",
+    "keepTurning","belowSpeed","oneShort","fullTurbo","unwind","turnDuringTurbo","hopDuringTurbo","delayUntilLanding"]);
+  for(const [name,{samples}] of Object.entries(trace.drifts)){
+    const actual=results.drifts[name];
+    assert.equal(actual.length,samples.length);
+    samples.forEach((row,i)=>{
+      assert.equal(row.length,fields.length);
+      row.forEach((v,j)=>assert.equal(actual[i][j],v,name+" "+fields[j]+" at frame "+(i+1)));
+    });
+    console.log(name+": matched all "+samples.length+" frames.");
+  }
+  assert(!results.drifts.oneShort.some(row=>row[10]||row[11]));
+  assert.equal(results.drifts.fullTurbo[94][10],1);
+  assert.deepEqual(results.drifts.fullTurbo.slice(112,160).map(row=>row[11]),
+    Array.from({length:48},(_,i)=>47-i));
   for(const mode of ["trial","50cc","100cc","150cc"]){
     assert.equal(trace.starts[mode].length,14);
     trace.starts[mode].forEach((run,i)=>assert.deepEqual(results.starts[mode][i],run,mode+" grid "+run.before));

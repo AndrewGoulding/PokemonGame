@@ -320,7 +320,7 @@ window.KartScreen = (() => {
         if(label)letters(label,38,25);
       }
       if(r.charge>0){
-        rect(g,103,174,34,5,ink);rect(g,103,174,Math.floor(34*r.charge),5,r.charge>=.75?"#ffca32":"#56dffa");
+        rect(g,103,174,34,5,ink);rect(g,103,174,Math.floor(34*r.charge),5,r.charged?"#ffca32":"#56dffa");
       }
       if(paused&&!r.trial){
         rect(g,47,105,146,16,"#161730e8");
@@ -461,7 +461,7 @@ window.KartScreen = (() => {
       const choice=await choose((trial?"Time Trial":"Grand Prix")+"   Coins "+player.realms.kingdomCoins,0,0,["Race","How to drive","Leave"]);
       if(choice===1)return say(["Hold A to accelerate. Steer left and right. Down brakes. Select or R recovers.",
         "For a rocket start, hold A about a third of a second before GO. Too early can overheat the engine.",
-        "Hold B while steering. When the meter turns gold, release B for a boost.",
+        "Hold B through a fast turn. When the meter turns gold, center the steering. Keep holding B to straighten faster for a boost.",
         "Press Up to stop the roulette, then Up again to use the item. Trials start with three mushrooms. Coins raise top speed.",
         "Three laps per race. The top four earn 9, 6, 3 or 1 points. START pauses, then B asks to quit.",
         "Keep the Coins shown at each finish. Quitting adds the current balance to previous finishes."]);

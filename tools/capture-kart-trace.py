@@ -161,9 +161,59 @@ def capture(core):
             runs.append(dict(before=before, after=after, rev=rev, changes=changes, speed=speed))
         return runs
 
-    result['starts'] = {'trial': starts(trial_grid), '50cc': starts(gp_grid, gp=True),
-                        '100cc': starts(grand_prix(1), gp=True),
-                        '150cc': starts(grand_prix(2), gp=True)}
+    grids = [gp_grid, grand_prix(1), grand_prix(2)]
+    result['starts'] = {'trial': starts(trial_grid)}
+    for cc, grid in zip(('50cc', '100cc', '150cc'), grids):
+        result['starts'][cc] = starts(grid, gp=True)
+
+    # Restore the same grid for each run. Let the GP pack clear the grid
+    # before driving so collisions do not obscure the handling comparison.
+    result['drifts'] = {}
+    def drift(name, sequence, engine=None, rocket=False):
+        grid = trial_grid if engine is None else grids[engine]
+        if not lib.retro_unserialize(C.c_char_p(grid), size(length)):
+            raise RuntimeError('Failed to restore drift grid')
+        if rocket:
+            frames(160)
+            frames(20, 8)
+        else:
+            frames(180 + (165 if engine is not None else 16))
+        base = 0x1cb98
+        def half(offset):
+            return struct.unpack_from('<H', state, base + offset)[0]
+
+        samples = []
+        for count, *buttons in sequence:
+            for _ in range(count):
+                frames(1, *(keys[b] for b in buttons))
+                row = sample()
+                # Timer +cc is shared with the rocket start. Mode 12
+                # distinguishes the mini-turbo from other boosts.
+                row.extend([half(0x9c), int(bool(half(0xb4) & 64)),
+                            half(0xcc) if half(0x84) & 255 == 12 else 0])
+                samples.append(row)
+        result['drifts'][name] = dict(engine=engine, rocket=rocket, inputs=sequence, samples=samples)
+
+    def left(n):
+        return [n, 'a', 'left', 'b']
+
+    def right(n):
+        return [n, 'a', 'right', 'b']
+
+    for engine in range(3):
+        drift(f'counter{50*(engine+1)}', [[80, 'a'], left(12), right(22), left(10), [20, 'a']], engine)
+    drift('standingHop', [right(40)])
+    drift('slowHop', [[12, 'a'], right(60), [30, 'a']])
+    drift('keepTurning', [[60, 'a'], right(30), [20, 'a', 'right'], [20, 'a']])
+    drift('belowSpeed', [[60, 'a'], right(70), [20, 'a']])
+    for name, duration in [('oneShort', 34), ('fullTurbo', 35)]:
+        drift(name, [[26, 'a'], left(17), right(17), left(duration), [20, 'a', 'b'],
+                     [47, 'a']], rocket=True)
+    drift('unwind', [[26, 'a']] + [left(6), right(6)] * 6 + [[30, 'a']], rocket=True)
+    charged = [[26, 'a'], left(17), right(17), left(35)]
+    drift('turnDuringTurbo', charged + [[20, 'a', 'b'], [20, 'a', 'right'], [19, 'a']], rocket=True)
+    drift('hopDuringTurbo', charged + [[20, 'a', 'b'], [1, 'a'], right(25), [10, 'a']], rocket=True)
+    drift('delayUntilLanding', charged + [[5, 'a', 'right'], [22, 'a', 'b'], [20, 'a']], rocket=True)
     lib.retro_unload_game()
     lib.retro_deinit()
     return result
@@ -187,3 +237,10 @@ if __name__ == '__main__':
         rows = ',\n'.join('    ' + json.dumps(case) for case in cases)
         groups.append('  "' + mode + '": [\n' + rows + '\n  ]')
     Path('tests/fixtures/kart-starts.json').write_text('{\n' + ',\n'.join(groups) + '\n}\n')
+
+    rows = []
+    for name, run in data['drifts'].items():
+        samples = ',\n'.join('    ' + json.dumps(row) for row in run.pop('samples'))
+        rows.append('  ' + json.dumps(name) + ': ' + json.dumps(run)[:-1]
+                    + ', "samples": [\n' + samples + '\n  ]}')
+    Path('tests/fixtures/kart-drifts.json').write_text('{\n' + ',\n'.join(rows) + '\n}\n')
