@@ -90,14 +90,14 @@ for(const [i,t] of D.stars.entries()){
   const shop=R.load({hero,levels:{Bulbasaur:5},money:50000,story:["friends"]});
   shop.market={seed:4,tier:0,sold:0};
   const buy={realms:{rescue:shop}},tm=M.machines.find(m=>m.name==="Calm Mind");
-  const steps=["TMs","Calm Mind","Link moves",hero,"Link","Tackle","Growl"];
+  const steps=["Buy","Calm Mind","Buy","Yes",null,"Cancel","Link moves",hero,"Link","Tackle","Growl"];
   const actions={say:async()=>{},confirm:async()=>true,choose:async(q,x,y,items)=>{
-    const wanted=steps.shift();
+    const wanted=steps.shift();if(wanted===null)return -1;
     const index=items.findIndex(v=>v.startsWith(wanted));
     assert(index>=0,wanted);
     return index;
   }};
-  await RescueScreen.event(buy,"Kecleon",actions);
+  await RescueScreen.event(buy,"PurpleKecleon",actions);
   await RescueScreen.event(buy,"Gulpin",actions);
   assert.equal(shop.money,50000-tm.price-25);
   assert.deepEqual(reload(shop).tms,[tm.id]);

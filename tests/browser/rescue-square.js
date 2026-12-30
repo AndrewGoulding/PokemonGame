@@ -27,11 +27,12 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await place(20,17,"up");await s.press("z");
     await until(()=>document.getElementById("textbox").textContent.includes("I am so sorry"));
     await s.shot("apology");
-    await until(()=>GbaMenus.showing==="multichoice");await s.press("x");
+    const shop=()=>document.querySelector(".rescue-opening")?.getAttribute("aria-label")?.includes("Kecleon Wares");
+    await until(shop);await s.press("x");await s.press("z");await s.page.waitForFunction(()=>Overworld.idle());
     assert(await s.eval(()=>Save.write(Game.player).ok));
     await s.page.reload();await s.boot();await s.press("z");
-    await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice");
-    await s.shot("shop");await s.press("x");
+    await s.page.waitForFunction(shop);
+    await s.shot("shop");await s.press("x");await s.press("z");await s.page.waitForFunction(()=>Overworld.idle());
     // Only seed the two visitor draws, then cross from the base normally.
     await s.eval(async()=>{
       const team=Game.player.realms.rescue;

@@ -85,9 +85,10 @@ for(const id of [187,189,190,196,197,198]){
   const s=R.load(),p={realms:{rescue:s}};
   s.money=500;
   s.market={seed:1,tier:1,sold:0};
-  const steps=["General stock","Power Band","Sell","Power Band"];
+  const steps=["Buy","Power Band","Buy","Yes",null,"Cancel","Sell","Power Band","Sell","Yes","Cancel"];
   const actions={say:async()=>{},confirm:async()=>true,choose:async(q,x,y,rows)=>{
-    const label=steps.shift(),i=rows.findIndex(row=>row.startsWith(label));
+    const label=steps.shift();if(label===null)return -1;
+    const i=rows.findIndex(row=>row.startsWith(label));
     assert(i>=0,label);return i;
   }};
   await RescueScreen.event(p,"Kecleon",actions);

@@ -1261,6 +1261,74 @@ window.RescueScreen=(()=>{
       }
       return value;
     }
+    async function shop(){
+      const wares=name==="PurpleKecleon",asleep=story.fleeing(s);
+      const lines=RescueDirection.shopDialogue[(wares?2:0)+(asleep?1:0)];
+      const view=staged?RescueOpening.toolbox(asleep?null:name):{choose,say};
+      const menu=(title,items,opts)=>view.choose(title,0,0,items,opts);
+      const ask=(key,price,item="")=>menu(lines[key].replace("@item",item).replace("@amount",price),["Yes","No"]);
+      async function tell(key,angry=false){
+        if(!asleep)view.expression?.(angry);
+        await view.say(lines[key].split("#P").map(page=>page.trim()));
+        view.expression?.(false);
+      }
+      const stock=()=>I.market(s,wares?1:0);
+      // B24E remembers the last item command separately for each list.
+      const commands={buy:0,sell:0};
+      async function browse(sell){
+        if(!sell&&!stock().length)return tell("empty");
+        if(!sell&&B.count(s)>=B.size)return tell("full",true);
+        await tell(sell?"sell":"buy");
+        let cursor=0;
+        for(;;){
+          const goods=sell?null:stock();
+          const rows=sell?B.slots(s):goods.map(row=>[row.id,row.quantity]);
+          const prices=rows.map(row=>sell?I.salePrice(row):C.items[row[0]].price*row[1]);
+          const title=sell?"Toolbox":wares?"Kecleon Wares":"Kecleon Shop";
+          cursor=await menu(title,rows.map(slotLabel),{prices,money:s.money,shown:8,cursor:Math.min(cursor,rows.length-1)});
+          const row=rows[cursor];
+          if(!row)return;
+          const label=slotLabel(row),price=prices[cursor];
+          const key=sell?"sell":"buy";
+          const action=await menu(label,[sell?"Sell":"Buy","Info"],{cursor:commands[key]});
+          if(action>=0)commands[key]=action;
+          if(action===1){
+            const info=C.items[row[0]].description.replaceAll("$i0","TM").replace(/#C.|#R/g,"");
+            await view.say([label+"\n"+info]);
+            continue;
+          }
+          if(action!==0)continue;
+          const error=sell?(!price?"invalid":s.money+price>B.maxMoney?"overflow":null)
+            :(!s.money?"broke":s.money<price?"short":null);
+          if(error)await tell(error,true);
+          else if(await ask(sell?"sellOne":"buyOne",price,label)===0){
+            const ok=sell?I.sellSlots(s,[row],price):I.purchase(s,goods[cursor].slot);
+            if(!ok)return tell(sell?"invalid":"full",true);
+            await tell(sell?"sold":"bought");
+            if(!sell&&!stock().length)return tell("last");
+            if(sell?(!B.count(s)||s.money>=B.maxMoney):B.count(s)>=B.size)return;
+          }
+          await tell(sell?"moreSell":"moreBuy");
+        }
+      }
+      try{
+        let cursor=0;
+        for(let first=true;;first=false){
+          cursor=await menu(lines[first?"welcome":"more"],["Buy","Sell","Sell All","Info","Cancel"],{cursor});
+          if(cursor===0)await browse(false);
+          else if(cursor===1||cursor===2){
+            const bag=B.slots(s),rows=bag.filter(I.salePrice);
+            const total=rows.reduce((sum,row)=>sum+I.salePrice(row),0);
+            if(!bag.length)await tell("nothing",true);
+            else if(!rows.length)await tell("noSale",true);
+            else if(s.money+(cursor===2?total:1)>B.maxMoney)await tell("wallet",true);
+            else if(cursor===1)await browse(true);
+            else if(await ask("sellAll",total)===0)await tell(I.sellSlots(s,rows,total)?"sold":"invalid");
+          }else if(cursor===3)await tell("info");
+          else{await tell("bye");return;}
+        }
+      }finally{view.close?.();}
+    }
     async function bank(){
       const asleep=story.fleeing(s),lines=RescueDirection.bankDialogue[asleep?1:0];
       const view=staged?RescueOpening.toolbox(asleep?null:53):{choose,say};
@@ -2337,24 +2405,7 @@ window.RescueScreen=(()=>{
         if(!s.cleared.includes(0))await say(["Explore to find the yellow stairs. You're the pink dot.","Step onto berries to collect them. Use START to heal or leave."]);
         return depart(0);
       case "PurpleKecleon":
-      case "Kecleon":{
-        const menus=["General stock","TMs and Orbs","Sell"];
-        const choice=await pick("Kecleon Market   "+s.money+"P",name==="PurpleKecleon"?[menus[1],menus[2]]:menus);
-        if(!choice)return;
-        const sell=choice==="Sell";
-        const pool=sell?I.catalog.filter(i=>B.amount(s,i)&&C.items[i].sell>0).map(id=>({id,quantity:1})):
-          I.market(s,menus.indexOf(choice));
-        if(!pool.length)return say(sell?"You have nothing to sell.":"Sold out! Come back after your next expedition.");
-        const price=row=>sell?C.items[row.id].sell:C.items[row.id].price*row.quantity;
-        const label=row=>I.label(row.id)+(row.quantity>1?" x"+row.quantity:"");
-        const row=await pick(choice+"   "+s.money+"P",pool,
-          v=>label(v)+(sell?" x"+B.amount(s,v.id):"")+"  "+price(v)+"P");
-        if(!row)return;
-        if(!sell&&s.money<price(row))return say("Kecleon: You need "+(price(row)-s.money)+" more Poké.");
-        if(!await confirm((sell?"Sell ":"Buy ")+label(row)+" for "+price(row)+"P?"))return;
-        if(!(sell?I.trade(s,row.id,true):I.purchase(s,row.slot)))return say("That trade is unavailable.");
-        return say("Kecleon: Thank you! You have "+s.money+" Poké.");
-      }
+      case "Kecleon":return shop();
       case "Kangaskhan":return storage();
       case "Persian":return bank();
       case "Wigglytuff":return areas();

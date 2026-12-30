@@ -61,7 +61,9 @@ window.RescueOpening=(()=>{
     const g=canvas.getContext("2d"),background=interview?portal(g):null;
     const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
     const {rect,box,text}=painter(g);
-    const faceIndex=speaker?RescueDirection.clientFaces.indexOf(speaker):-1;
+    const shop=speaker==="Kecleon"||speaker==="PurpleKecleon";
+    const normal=shop?(speaker==="Kecleon"?57:59):speaker?RescueDirection.clientFaces.indexOf(speaker):-1;
+    let faceIndex=normal;
     const faces=new Image();
     if(faceIndex>=0)faces.src="assets/world/rescue/scenes/clients.png";
     function portrait(y){
@@ -182,20 +184,31 @@ window.RescueOpening=(()=>{
         prompt=last.join("");
       }
       const lines=wrap(prompt,214),shown=Math.min(items.length,opts.shown||items.length);
-      const w=Math.max(65,...items.map(item=>width(item)+(opts.marked?36:26))),h=shown*14+10;
+      const w=opts.prices?220:Math.max(65,...items.map(item=>width(item)+(opts.marked?36:26))),h=shown*14+10;
       const y=182-14*lines.length-16;
       let cursor=opts.cursor??0;
       const disabled=i=>opts.disabled?.includes(i);
       show("choice",prompt,frame=>{
         const face=opts.portraits?.[cursor]||opts.portraits?.[0];
-        const x=face?10:speaker?232-w:Math.floor((240-w)/2),topY=opts.account?Math.max(51,Math.floor((y-h)/2)):Math.floor((y-h)/2);
+        const x=face||opts.prices?10:speaker?232-w:Math.floor((240-w)/2),topY=opts.prices?32:opts.account?Math.max(51,Math.floor((y-h)/2)):Math.floor((y-h)/2);
         if(opts.account)balances(opts.account);
+        if(opts.prices){
+          box(10,5,220,25);
+          text(prompt,20,11,blue);
+          const balance=opts.money+" Poké";
+          text(balance,220-width(balance),11,gold);
+        }
         if(speaker&&x>60)portrait(y);
         box(x,topY,w,h);
         const start=Math.min(Math.max(0,cursor-shown+1),items.length-shown);
         for(let i=0;i<shown;i++){
           const selected=start+i===cursor,ty=topY+5+14*i;
           if(selected)text(">",x+6+((frame>>4)&1),ty,gold);
+          if(opts.prices){
+            const price=opts.prices[start+i];
+            const amount=price?price+" Poké":"---";
+            text(amount,214-width(amount),ty,selected?gold:blue);
+          }
           if(opts.marked?.has(start+i))text("*",x+15,ty,blue);
           text(items[start+i],x+(opts.marked?25:16),ty,disabled(start+i)?"#8496ae":selected?gold:white);
         }
@@ -211,6 +224,11 @@ window.RescueOpening=(()=>{
           text("ATK "+atk,174,t+27,white);
           text(face,176,t+51,gold,true);
           text(move+"  "+pp+" PP",176,t+67,blue,true);
+        }
+        if(opts.prices){
+          box(10,158,220,27);
+          text(items[cursor]+"   "+(cursor+1)+"/"+items.length,120,165,gold,true);
+          return;
         }
         box(4,y,232,14*lines.length+16);
         lines.forEach((line,i)=>text(line,120,y+8+i*14,white,true));
@@ -270,7 +288,7 @@ window.RescueOpening=(()=>{
         }
       },{shoulders:true});
     }
-    return {say,choose,bankAmount,name,reveal,transition,close(){cancelAnimationFrame(id);canvas.remove();}};
+    return {say,choose,expression(angry){faceIndex=normal+Number(angry);},bankAmount,name,reveal,transition,close(){cancelAnimationFrame(id);canvas.remove();}};
   }
   async function run(state){
     const view=display(true),audio=window.GameAudio,previous=audio?.now();

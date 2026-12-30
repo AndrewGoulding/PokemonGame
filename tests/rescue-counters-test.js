@@ -15,15 +15,15 @@ require("../ui/rescue");
       confirm:async()=>true,say:async text=>messages.push(text),
       choose:async(title,x,y,items)=>{
         const index=choices.shift();
-        assert(items[index]!=null,title);
+        assert(index===-1||items[index]!=null,title);
         return index;
       }
     });
     assert(!choices.length);
     return messages.flat().join(" ");
   }
-  assert.match(await counter(18,16,0,0),/Thank you/);
-  assert.match(await counter(20,16,0,0),/Thank you/);
+  assert.match(await counter(18,16,0,0,0,0,-1,4),/Thank you/);
+  assert.match(await counter(20,16,0,0,0,0,-1,4),/Thank you/);
   const money=s.money;
   assert(money<90000);
   await counter(41,17,0,1,3);

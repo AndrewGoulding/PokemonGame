@@ -76,7 +76,7 @@ assert(!G.joySeed(s,"Bulbasaur"));assert.equal(s.joySeeds,1);
   delete state.run;
   state.money=3000;
   state.market={seed:1,tier:3,sold:0};
-  const inputs=[0,6,1,0];
+  const inputs=[0,6,0,0,-1,4,1,0];
   const actions={choose:async()=>inputs.shift(),confirm:async()=>true,say:async()=>{}};
   await RescueScreen.event(p,"Kecleon",actions);
   assert.equal(state.money,0);

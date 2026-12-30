@@ -153,7 +153,7 @@ const pal=files.get("S01"),delay=u(pal+64);
 assert.equal(u(pal),1);assert.equal(u(pal+66),63);
 const palettes=Array.from({length:u(pal+66)},(_,frame)=>Array.from({length:15},(_,i)=>
   rom.readUIntLE(pal+68+frame*60+i*4,3)));
-const symbol=c=>({133:"⋯",145:"‘",146:"’",147:"“",148:"”",189:"♂",190:"♀"}[c]||String.fromCharCode(c));
+const symbol=c=>({0x8160:"～",0x81f4:"♪",133:"⋯",145:"‘",146:"’",147:"“",148:"”",189:"♂",190:"♀"}[c]||String.fromCharCode(c));
 const text=p=>rom.toString("latin1",p,rom.indexOf(0,p)).replace(/#\+/g,"")
   .replace(/~([\da-f]{2})/gi,(_,n)=>symbol(parseInt(n,16)));
 const intro=Array.from({length:6},(_,i)=>{
@@ -174,7 +174,7 @@ assert.equal(keys[83][6]," ");
 const glyphs={},font=ptr(ptr(0x30054c)+4),table=ptr(font+4);
 for(let i=0;i<rom.readUInt32LE(font);i++){
   const p=table+i*12,c=u(p+4);
-  if(c<32||c>255)continue;
+  if(c<32||(c>255&&c!==0x8160&&c!==0x81f4))continue;
   glyphs[symbol(c)]=[u(p+6),...Array.from({length:12},(_,y)=>{
     let row=0;
     for(let x=0;x<12;x++)if((rom[ptr(p)+y*6+(x>>1)]>>(x%2*4))&15)row|=1<<x;
@@ -200,6 +200,10 @@ starters.forEach((id,i)=>face(faces.get("kao"+String(id).padStart(3,"0")),1,happ
 // Post Office clients use unflipped expression zero in kao archive order.
 const clients=Buffer.alloc(320*320*4);
 [...faces.values()].forEach((file,i)=>face(file,0,clients,320,(i%8)*40,(i>>3)*40,false));
+// Use spare cells after the 57 mail clients for both shopkeepers.
+const shopFile=0x510d50+61*8;
+assert.equal(name(shopFile),"kao380");
+[0,1,6,7].forEach((expression,i)=>face(ptr(shopFile+4),expression,clients,320,(i+1)*40,280,false));
 writePng(dir+"/clients.png",320,320,clients);
 const portraitPath=dir+"/starter-reveal.png";
 writePng(portraitPath,40,640,happy);

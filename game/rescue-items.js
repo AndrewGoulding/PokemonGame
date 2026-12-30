@@ -83,6 +83,32 @@ window.RescueItems=(()=>{
     s.market.sold|=1<<slot;
     return true;
   }
+  // B24E IsShoppableItem excludes Poké, the three parts and the Music Box.
+  function salePrice([id,qty]){
+    const item=C.items[id];
+    return id&&![105,119,120,121,122].includes(id)&&item?.price?item.sell*qty:0;
+  }
+  function sellSlots(s,rows,quote){
+    if(s.run||!rows.length||new Set(rows).size!==rows.length)return false;
+    // Validate the entire quote before consuming even one item. Multiple
+    // toolbox slots can draw from the same underlying item counter.
+    const quantities=new Map();
+    let total=0;
+    for(const row of rows){
+      const [id,qty]=row,price=salePrice(row);
+      const required=(quantities.get(id)||0)+qty;
+      if(!price||!s.bag.includes(row)||required>RescueBag.amount(s,id))return false;
+      quantities.set(id,required);
+      total+=price;
+    }
+    if(total!==quote||s.money+total>RescueBag.maxMoney)return false;
+    for(const row of rows.slice()){
+      const [id,qty]=row;
+      for(let i=0;i<qty;i++)consume(s,id,row);
+    }
+    RescueBag.credit(s,total);
+    return true;
+  }
   function trade(s,id,sell=false){
     if(s.run||!catalog.includes(id))return false;
     const item=C.items[id];
@@ -177,5 +203,5 @@ window.RescueItems=(()=>{
     consume(s,id);
     return true;
   }
-  return {legacyCatalog,additional,consume,receive,inventory,marketTier,market,restoreMarket,refreshMarket,purchase,general:D.general,orbs:D.orbs,extras,machines,catalog,label,key,quantity,trade,destination,warpSeed,useOrb};
+  return {legacyCatalog,additional,consume,receive,inventory,marketTier,market,restoreMarket,refreshMarket,purchase,general:D.general,orbs:D.orbs,extras,machines,catalog,label,key,quantity,salePrice,sellSlots,trade,destination,warpSeed,useOrb};
 })();

@@ -3,6 +3,7 @@
 ## Player checks
 
 - Open Rescue Bag to see the ordered contents. Manage bag offers Give, Take, Trash, Info and Sort. Equipment and projectile stacks travel with the Pokémon holding them. A Key opens a supported locked room at its door.
+- In Pokémon Square, green Kecleon sells general items and purple Kecleon sells TMs and Orbs. Choose Buy or Sell, select an item and use Info to read its description. The displayed price includes the entire stack. Confirm with Z or back out with X. Sell All quotes the combined price of eligible toolbox items, excluding held and stored items. Neither sale goes through if the proceeds would exceed 99,999 Poké.
 - At Kangaskhan, select Store or Take. Use A or S on the keyboard (L/R), Left/Right or Select to mark multiple item types. Confirm with Z, choose quantities and approve the transfer. Canceling leaves the entire batch in place. Enter amount accepts digits from left to right, including leading zeros. Storage holds 999 of each eligible item. Used TMs cannot be deposited.
 - At Felicity Bank, select Store or Take. The editor starts at the largest possible transfer. Left and Right cycle through digits, Up and Down adjust the value, Z confirms and X cancels. You can carry 99,999 Poké and save 9,999,999. Info explains what happens on defeat.
 - A positive entry limit applies to occupied slots at departure. A dungeon with a zero limit clears the bag and the entering team's held items after confirmation. A money ban clears carried cash. Deposit valuables first. The regular 20 slots are available for pickups during the trip.
@@ -10,6 +11,8 @@
 - When a job reward cannot fit, it goes to storage if possible. If both are full, choose an item to move or discard, or decline the reward.
 
 ## Cartridge comparison
+
+The B24E shop table at `0xD5EC8` contains four groups of 23 messages, covering both brothers awake and asleep. The stage builder reads expressions 0, 1, 6 and 7 from `kao380` and the greeting glyphs from the font. The browser uses its own window layout, spells out Poké, and uses existing item descriptions without the cartridge's inline colors. The counters follow the existing campaign's stock rolls and sold-slot flags. No shop was added at Fugitive Camp.
 
 The B24E table at `0xD49E0` supplies 15 bank messages per mode. The amount prompts are at `0xD49C0` and `0xD49D0`, and the balance labels at `0xDB724` and `0xDB72C`. The browser spells out Poké for the currency glyph and adapts the window positions to the realm canvas. The sleepy lines are available to the counter during the fugitive storyline. The existing camp map only offers storage.
 
