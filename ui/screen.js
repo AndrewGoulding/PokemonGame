@@ -143,7 +143,7 @@
       for (const opt of options) {
         addButton(opt, () => { clearMenu(); resolve(opt.value); });
       }
-      // (Not while typing in a field: a name, the debug menu's.)
+      // Leave focus on any active text input.
       if (/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) return;
       const first = menu.querySelector("button[data-focus]:not(:disabled)") || menu.querySelector("button:not(:disabled):not([data-b-only])");
       if (first) first.focus();

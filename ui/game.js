@@ -3054,39 +3054,37 @@
   // The debug menu asks for a password the first time it's opened each session.
   const DEBUG_PASSWORD = "1324";
   let debugUnlocked = false;
-  async function debugPassword() {
-    show("scene");
-    scene.innerHTML = '<div class="spotlight"><label class="name-entry">Password' +
-      '<input id="debug-password" type="password" inputmode="numeric" autocomplete="off"></label></div>';
-    const input = $("#debug-password");
-    const typed = new Promise((resolve) => scene.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.stopPropagation(); e.preventDefault(); resolve("ok"); } }));
-    const asked = ask("The debug menu needs a password.", [{ label: "OK", value: "ok", className: "action" }, back("Cancel")]);
-    input.focus();
-    const v = await Promise.race([typed, asked]);
-    clearMenu();
-    if (v !== "ok") return false;
-    if (input.value !== DEBUG_PASSWORD) { await message("That's not the password."); return false; }
-    return (debugUnlocked = true);
-  }
-
   async function debugMenu() {
-    if (!debugUnlocked && !(await debugPassword())) return;
+    show("world");
+    Screen.say("");
+    clearMenu();
+    const frame = GameOptions.get().frame;
+    if (!debugUnlocked) {
+      const pin = await GbaMenus.exchangeAmount(overlayCanvas(), {
+        unit: "Debug password", max: 9999, initial: 0, password: true, frame
+      });
+      if (pin == null) return;
+      if (String(pin) !== DEBUG_PASSWORD) return say("That's not the password.");
+      debugUnlocked = true;
+    }
+    let cursor = 0;
     for (;;) {
-      const v = await ask("Debug menu.", [
-        { label: "Add a Pokémon", value: "add", className: "action" },
-        { label: "Infinite Rare Candies: " + (player.flags.debugCandy ? "On" : "Off"), value: "candy", className: "action" },
-        { label: "Give all TMs and HMs", value: "tms", className: "action" },
-        { label: "Give Max Repels", value: "repels", className: "action" },
-        { label: "Give Master Balls", value: "master", className: "action" },
-        { label: "Wild battle", value: "wild", className: "action" },
-        { label: "Double battle", value: "double", className: "action" },
-        { label: "Tag battle", value: "tag", className: "action" },
-        { label: "Go to the last Pokémon Center", value: "center", className: "action" },
-        { label: "Visit Johto (New Bark Town)", value: "johto", className: "action" },
-        ...(player.flags.johtoLeagueClear ? [{ label: "Visit Hoenn (the moving truck)", value: "hoenn", className: "action" }] : []),   // (not before Johto's League)
-        { label: "Visit Sinnoh (Twinleaf Town)", value: "sinnoh", className: "action" },
-        { label: Orre.inOrre(player.location) ? "Leave Orre" : "Visit Orre (the Air Strip)", value: "orre", className: "action" },
-        back()]);
+      const actions = [
+        ["add", "Add a Pokémon"],
+        ["candy", "Infinite Rare Candies: " + (player.flags.debugCandy ? "On" : "Off")],
+        ["tms", "Give all TMs and HMs"], ["repels", "Give Max Repels"],
+        ["master", "Give Master Balls"], ["wild", "Wild battle"],
+        ["double", "Double battle"], ["tag", "Tag battle"],
+        ["center", "Last Pokémon Center"], ["johto", "Visit Johto (New Bark Town)"],
+        ...(player.flags.johtoLeagueClear ? [["hoenn", "Visit Hoenn (Moving truck)"]] : []),
+        ["sinnoh", "Visit Sinnoh (Twinleaf Town)"],
+        ["orre", Orre.inOrre(player.location) ? "Leave Orre" : "Visit Orre (Air Strip)"],
+        ["back", "Back"]
+      ];
+      cursor = await multichoice("Debug menu", 0, 0, actions.map(row => row[1]), { shown: 7, cursor });
+      Screen.say("");
+      if (cursor < 0) return;
+      const v = actions[cursor][0];
       if (v === "back") return;
       if (v === "add") await debugAddPokemon();
       else if (v === "candy") {
@@ -3157,7 +3155,7 @@
   // FireRed's trainers on the maps built so far: [person's trainer, data].
   function mapTrainers(pick) {
     const out = [], seen = new Set();
-    for (const m of Object.values(window.WORLD_MAPS)) for (const p of m.people) {
+    for (const m of Object.values(window.WORLD_MAPS)) for (const p of m.people || []) {
       const t = p.trainer, data = t && window.WORLD_TRAINERS[t.id];
       if (!data || seen.has(t.id) || !pick(t, data)) continue;
       seen.add(t.id);
@@ -3198,31 +3196,33 @@
   }
 
   async function debugAddPokemon() {
-    show("scene");
-    scene.innerHTML = '<div class="spotlight debug-add">' +
-      '<label class="name-entry">Pokémon<input id="debug-species" list="debug-species-list" autocomplete="off" placeholder="e.g. Charizard"></label>' +
-      '<datalist id="debug-species-list">' + debugSpecies().map((s) => '<option value="' + escapeHtml(s) + '">').join("") + "</datalist>" +
-      '<label class="name-entry">Level<input id="debug-level" type="number" min="1" max="100" value="50"></label>' +
-      '<label class="name-entry debug-shiny"><input id="debug-shiny" type="checkbox"> Shiny</label></div>';
-    const input = $("#debug-species");
+    const species = debugSpecies();
+    const letters = [...new Set(species.map(name => name[0]))];
+    let group = 0;
     for (;;) {
-      const typed = new Promise((resolve) => scene.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.stopPropagation(); e.preventDefault(); resolve("add"); } }));
-      const asked = ask("Which Pokémon, and at what level?", [
-        { label: "Add", value: "add", className: "action" }, back("Done")]);
-      input.focus();   // ask() highlights its first button; keep typing in the box
-      const v = await Promise.race([typed, asked]);
-      clearMenu();
-      if (v === "back") return;
-      const want = input.value.trim().toLowerCase();
-      const species = debugSpecies().find((s) => s.toLowerCase() === want);
-      if (!species) { await message(input.value.trim() ? "There's no Pokémon called " + input.value.trim() + "." : "Type a Pokémon's name first."); continue; }
-      const level = Math.max(1, Math.min(100, parseInt($("#debug-level").value, 10) || 50));
-      const record = Party.create(species, level, $("#debug-shiny").checked ? { shiny: true } : {});
-      const where = Player.receive(player, record);
-      if (!where) { await message("Your party and PC boxes are full."); continue; }
-      await message((record.shiny ? "Shiny " : "") + species + " (Lv" + level + ") was added to " + (where === "party" ? "your party." : where.replace("box", "Box") + " in the PC."));
-      await persist();
-      input.select();
+      group = await multichoice("Choose the first letter.", 0, 0, letters, { shown: 7, search: true, cursor: group });
+      if (group < 0) return;
+      const names = species.filter(name => name.startsWith(letters[group]));
+      let cursor = 0;
+      for (;;) {
+        cursor = await multichoice("Choose a Pokémon.\nLeft or right changes page.", 0, 0, names, { shown: 7, search: true, cursor });
+        if (cursor < 0) break;
+        const name = names[cursor];
+        Screen.say("");
+        const level = await GbaMenus.exchangeAmount(overlayCanvas(), {
+          unit: "Level", max: 100, initial: 50, frame: GameOptions.get().frame
+        });
+        if (!level) continue;
+        const variant = await multichoice("Add " + name + " at Lv. " + level + "?", 0, 0, ["Normal", "Shiny", "Cancel"]);
+        if (variant < 0 || variant === 2) continue;
+        const record = Party.create(name, level, variant ? { shiny: true } : {});
+        const where = Player.receive(player, record);
+        if (!where) return say("Your party and PC boxes are full.");
+        await persist();
+        await say((record.shiny ? "Shiny " : "") + name + " (Lv. " + level + ") was added to " +
+          (where === "party" ? "your party." : where.replace("box", "Box") + " in the PC."));
+        return;
+      }
     }
   }
 

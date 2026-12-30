@@ -192,7 +192,7 @@
     if (window.GbaMenus.showing === "dexnav") KEY.r = KEY.R = "register";
     return new Promise((resolve) => {
       const handler = (e) => {
-        const k = KEY[e.key];
+        const k = KEY[e.key] || (opts?.search && /^[a-z0-9]$/i.test(e.key) ? "letter" : null);
         if (!k) return;
         e.preventDefault(); e.stopImmediatePropagation();
         if (autopilot && !e.autopilot) return;   // (only the scripted presses)
@@ -494,7 +494,26 @@
     };
     canvas.classList.remove("hidden");
     draw();
-    const index = await keys((k) => {
+    let prefix = "", lastTyped = 0;
+    const index = await keys((k, event) => {
+      if (opts.search) {
+        const now = performance.now();
+        if (now - lastTyped > 1200) prefix = "";
+        // In the middle of a name like Charizard, Z is part of the
+        // search if it extends a match. Otherwise it still confirms.
+        if (k === "letter" || k === "start" || (prefix && /^[xz]$/i.test(event.key))) {
+          const next = prefix + event.key.toLowerCase();
+          const match = items.findIndex(item => item.toLowerCase().startsWith(next));
+          if (match >= 0) {
+            prefix = next; lastTyped = now; cursor = match; draw(); return;
+          }
+        }
+        prefix = "";
+      }
+      if (opts.search && (k === "left" || k === "right")) {
+        cursor = Math.max(0, Math.min(n - 1, cursor + (k === "left" ? -shown : shown)));
+        se(); draw(); return;
+      }
       if (opts.horizontal && (k === "left" || k === "right")) k = k === "left" ? "up" : "down";
       const to = k === "up" ? cursor - 1 : k === "down" ? cursor + 1 : null;
       if (to != null) {
@@ -503,7 +522,7 @@
       } else if (k === "a") { se(); return cursor; }
       else if (k === "b" && !opts.ignoreB) { se(); return -1; }
       return undefined;
-    });
+    }, { search: opts.search });
     canvas.classList.add("hidden");
     return index;
   }
@@ -661,17 +680,17 @@
 
   // The hub handles up to seven digits. Allow temporarily invalid amounts
   // while editing so a change in one column never changes another column.
-  async function exchangeAmount(canvas, { max, unit, frame = 0 }) {
+  async function exchangeAmount(canvas, { max, unit, frame = 0, initial = 1, password = false }) {
     const std = G().palettes.std2, border = "type" + (frame + 1);
     const width = String(max).length, blue = [40, 88, 168], red = [184, 48, 48];
-    let amount = 1, column = width - 1, typing = false;
-    const valid = () => amount > 0 && amount <= max;
+    let amount = initial, column = password ? 0 : width - 1, typing = false, entered = 0;
+    const valid = () => password || (amount > 0 && amount <= max);
     function draw() {
       const s = Surface();
       s.frame(border, G().frames[border].palette, 4, 4, 22, 8);
       s.fill(32, 32, 176, 64, std[1]);
       s.text(unit, 37, 33, std[2], std[3]);
-      const limit = "Max " + max.toLocaleString("en-US");
+      const limit = password ? "" : "Max " + max.toLocaleString("en-US");
       s.text(limit, 203 - s.textWidth(limit), 33, std[2], std[3]);
       const digits = String(amount).padStart(width, "0");
       for (let i = 0; i < width; i++) {
@@ -684,10 +703,14 @@
             s.fill(x - r, 78 - r, 2 * r + 1, 1, color);
           }
         }
+        if (password && (typing || !selected)) {
+          s.fill(x - 2, 62, 5, typing && i >= entered ? 1 : 5, selected ? std[1] : std[2]);
+          continue;
+        }
         s.text(digits[i], x - Math.floor(s.textWidth(digits[i]) / 2), 57,
           selected ? std[1] : std[2], selected ? color : std[3]);
       }
-      const hint = !amount ? "Enter at least 1" : amount > max ? "Over the limit" : "A: OK  B: Cancel  START: Max";
+      const hint = password ? "A: OK   B: Cancel" : !amount ? "Enter at least 1" : amount > max ? "Over the limit" : "A: OK  B: Cancel  START: Max";
       s.text(hint, 120 - Math.floor(s.textWidth(hint) / 2), 80, valid() ? std[2] : red, std[3]);
       s.show(canvas);
     }
@@ -695,24 +718,26 @@
     draw();
     try {
       return await keys(k => {
-        if (k === "b") { se(); return 0; }
+        if (k === "b") { se(); return password ? null : 0; }
         if (k === "a") {
           if (!valid()) { window.GameAudio?.se?.("se_failure"); return; }
           se(); return amount;
         }
         if (/^[0-9]$/.test(k)) {
           const next = (typing ? amount * 10 : 0) + Number(k);
-          if (next >= 10 ** width) { window.GameAudio?.se?.("se_failure"); return; }
+          if (next >= 10 ** width || (password && typing && entered >= width)) { window.GameAudio?.se?.("se_failure"); return; }
+          entered = typing ? entered + 1 : 1;
           amount = next;
           column = width - 1;
           typing = true;
         } else if (k === "Backspace") {
+          entered = Math.max(0, entered - 1);
           amount = Math.floor(amount / 10);
           column = width - 1;
           typing = true;
         } else {
           typing = false;
-          if (k === "start") amount = max;
+          if (k === "start" && !password) amount = max;
           if (k === "left" || k === "right") column = (column + (k === "left" ? -1 : 1) + width) % width;
           if (k === "up" || k === "down") {
             const place = 10 ** (width - 1 - column), digit = Math.floor(amount / place) % 10;

@@ -688,8 +688,11 @@ the front has your name, ID No., money, Pokédex, play time and that region's Ba
 total Badges (every region's), Battle Points, Hall of Fame debut and mining, farming and fishing levels; B puts it away. HGSS's card for Johto
 needs its graphics from the ROM, which aren't in the decomp), OPTION (as below, and in a game also SAVE NOW,
 DOWNLOAD SAVE, LOAD SAVE FILE and **DEBUG**, for
-testing; it asks for a password the first time each session): add any Pokémon at any level (type its name, e.g. `charizard` or
-`rotom-wash`; a full party sends it to the PC), infinite Rare Candies, every TM
+testing). Enter the password once per session with the number keys or use
+Left/Right to select a digit and Up/Down to change it. Press A to confirm or B to cancel.
+**Add a Pokémon** lets you choose a first letter, then a Pokémon. Left/Right
+pages through the list. Choose a level from 1 to 100 and select Normal or Shiny.
+A full party sends the Pokémon to the PC. Other options include infinite Rare Candies, every TM
 and HM, 99 Max Repels, 99 Master Balls, a wild battle at your level, a
 **Double battle** against one of FireRed's double battle trainers picked at
 random (you need two Pokémon that can fight), a **Tag battle** with Leaf
@@ -911,7 +914,7 @@ round the card.
 
 Nothing is drawn under the screen: the controls sit right below it. A
 question's choices that aren't one of FireRed's own windows (a move to
-forget, a list of Berries, the debug menu; `Screen.ask`) come up in a window
+forget, a list of Berries; `Screen.ask`) come up in a window
 on the screen in your frame, one a line with FireRed's ▶, just over the text
 box at the right as FireRed's multichoice is (a long list scrolls in it; the
 D-pad and A, B for Cancel, or tap one); a name you type goes in a window there
@@ -4461,7 +4464,7 @@ node tools/build-sinnoh.js <path to the Essentials project>
   everywhere, sparkle as they come out in battle (a wild one too, as it
   appears), have a gold star after their name in a wild battle's healthbox,
   and have a ★ on their summary. (The debug menu's Add a Pokémon has a Shiny
-  box.) A wild Pokémon sliding in and showing itself, and a thrown ball
+  option.) A wild Pokémon sliding in and showing itself, and a thrown ball
   dropping and shaking, play out in full: A doesn't cut them short.
 - **Move Relearner and Move Deleter**: they sit on the cushions upstairs in
   every Pokémon Center. The Relearner teaches a Pokémon a level-up move
