@@ -3,6 +3,7 @@
 const assert=require("node:assert/strict");
 const path=require("node:path");
 const trace=require("./fixtures/kart-peach-trial.json");
+trace.starts=require("./fixtures/kart-starts.json");
 const scripts=["data/kart-rom.js","data/kart-lines.js","game/kart-motion.js","game/kart.js"];
 const maps=()=>({RealmHub:{signs:[]}});
 function replay(trace){
@@ -32,7 +33,26 @@ function replay(trace){
     Kart.tick(gp,{});
     for(const b of gp.bots)cpu[b.id].push(b.motion.velocity);
   }
-  return {runs,cpu};
+  const starts={};
+  for(const [mode,cases] of Object.entries(trace.starts)){
+    starts[mode]=cases.map(({before,after})=>{
+      const trial=mode==="trial",r=Kart.start(peach,0,trial,trial?Kart.trialEngine:["50cc","100cc","150cc"].indexOf(mode),1);
+      const idle=Kart.gridFrames-before.reduce((n,d)=>n+Math.abs(d),0);
+      for(const d of [-idle,...before]){
+        for(let i=0;i<Math.abs(d);i++)Kart.countdown(r,{a:d>0});
+      }
+      if(r.clock||r.frames||r.motion.velocity||r.bots.some(b=>b.motion.velocity))throw Error("Early grid motion");
+      const rev=r.rev,changes=[];
+      for(const d of after){
+        for(let i=0;i<Math.abs(d);i++){
+          Kart.tick(r,{a:d>0});
+          if(changes.at(-1)?.[1]!==r.motion.accel)changes.push([r.frames-1,r.motion.accel]);
+        }
+      }
+      return {before,after,rev,changes,speed:r.motion.velocity};
+    });
+  }
+  return {runs,cpu,starts};
 }
 async function inBrowser(){
   const {chromium}=require(process.env.PLAYWRIGHT_PATH||"playwright");
@@ -53,6 +73,11 @@ async function inBrowser(){
     assert.deepEqual(await inBrowser(),results);
     console.log("Chromium and Node produced identical frame samples.");
   }
+  for(const mode of ["trial","50cc","100cc","150cc"]){
+    assert.equal(trace.starts[mode].length,14);
+    trace.starts[mode].forEach((run,i)=>assert.deepEqual(results.starts[mode][i],run,mode+" grid "+run.before));
+  }
+  console.log("56 countdown and launch sequences matched.");
   assert.deepEqual(Object.keys(trace.cpu),["1","2","3","4","5","6","7"]);
   assert.deepEqual(results.cpu,trace.cpu,"50cc CPU starting velocities");
   console.log("Seven 50cc CPU drivers matched the first 40 frames of acceleration.");

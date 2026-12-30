@@ -156,9 +156,8 @@ not establish frame-by-frame equivalence.
    in the same units and at the same point in the update cycle. Save the
    shortest input sequence that reproduces each mismatch as a regression
    test. Check rendering at 30, 60 and 120 Hz against the same simulation.
-2. **Match starts and handling.** In `ui/kart.js`, the three-second
-   countdown runs outside the physics loop. Test early, timed and late
-   throttle for a normal start, boost or penalty. In `drive` and
+2. **Extend handling comparisons.** The countdown and initial launch
+   now have separate regression traces. In `drive` and
    `KartMotion`, compare coasting, braking, simultaneous gas and brake,
    hop landing, countersteering and mini-turbo release. Check the current
    448 speed threshold and 75% charge cutoff against recorded turns.
@@ -199,7 +198,7 @@ report the first mismatch. The Node test is also part of `npm test`.
 The Chromium replay uses the same game scripts and frame inputs.
 The separate `tests/browser/kart.js` test drives the menus and race UI.
 
-To regenerate `tests/fixtures/kart-peach-trial.json`, run this from the
+To regenerate both kart trace fixtures, run this from the
 repository root with the supplied ZIP and an mGBA 0.10.5 libretro core.
 The capture uses the state layout and boot timing of the Debian amd64
 0.10.5+dfsg-1 build. Only numeric samples are retained. The browser game
@@ -208,6 +207,21 @@ does not require an emulator.
 ```sh
 python3 tools/capture-kart-trace.py /path/to/mgba_libretro.so
 ```
+
+The UI calls `Kart.countdown` for 180 simulation frames before the first
+`Kart.tick`. The race clock, item timers and CPU motion wait for that tick.
+From rest, holding A for the last 15–30 grid frames gives 24 frames of
+dash acceleration. Holding for 47 or more overheats the engine. Lifting
+off reduces revs, including during recovery. The recovery rate depends on
+engine class.
+
+`tests/fixtures/kart-starts.json` covers Mario at Peach Circuit in Time
+Trial and all three GP classes. Each sequence records signed frame counts
+before and after GO. Positive means hold A and negative means release it.
+The grid is padded with idle frames at the beginning. Tests compare final
+grid revs, every change in acceleration from frame zero and final velocity.
+The GP rocket comparison ends after 23 frames because realm opponents can
+make contact on frame 24. Trial recordings cover the full boost and exit.
 
 Each of seven Mario Time Trials begins at rest after the starting signal
 and lasts 120 frames. The tests compare position, velocity, acceleration,
@@ -242,4 +256,4 @@ Separate headless tests exercise ramp launches, boosted and low-speed
 rebounds, airborne contact, Star hits and CPU collisions. These checks
 complement the short recordings. They do not establish exact behavior
 for other tracks, drivers, course objects, the entire rebound, mini-turbo
-timing, countdown starts or real-time input delivery.
+timing or real-time input delivery.

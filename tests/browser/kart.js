@@ -37,9 +37,17 @@ const T=require("./lib"),assert=require("node:assert/strict");
     // Race a full Trial at accelerated simulation speed, without skipping
     // the countdown, checkpoints or finish handler.
     await s.eval(()=>{
-      const tick=Kart.tick;
+      const tick=Kart.tick,countdown=Kart.countdown;
+      let gridFrames=0;
+      Kart.countdown=(r,k)=>{
+        if(r.clock||r.frames)throw Error("Trial clock started on grid");
+        gridFrames++;
+        countdown(r,k);
+      };
       // Steer toward the next stretch with the same button inputs as a player.
       Kart.tick=(r,k)=>{
+        if(gridFrames!==180)throw Error("Unexpected countdown length "+gridFrames);
+        if(!r.frames&&!r.burnout)throw Error("Held gas failed to overheat");
         if(r.driver!==8)throw Error("My Racer not selected");
         for(let i=0;i<45;i++){
           const target=r.track.at(r.d+Math.max(8,r.speed*.36));

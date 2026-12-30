@@ -79,6 +79,7 @@ window.KartMotion=(()=>{
       m.steer+=Math.trunc(m.steer*drag/Q);
       m.accel=air?0xc000:m.gas[Math.min(v,1023)>>6]<<8;
     }
+    if(!input.a&&m.accel<0&&m.velocity<-m.accel)m.velocity=0;
     if(!m.velocity&&m.accel<0)m.accel=0;
   }
 

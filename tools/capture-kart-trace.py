@@ -1,4 +1,4 @@
-"""Capture numeric AMKE Time Trial samples using the mGBA 0.10.5 libretro core."""
+"""Capture numeric AMKE racing samples using the mGBA 0.10.5 libretro core."""
 import ctypes as C
 import json
 import struct
@@ -65,9 +65,14 @@ def capture(core):
     boot = state.raw
     for key, delay in [(3, 100), (8, 70), (8, 70), (8, 70), (7, 50), (8, 150),
                        (8, 300), (4, 30), (6, 30), (8, 90), (8, 300), (8, 100),
-                       (8, 100), (8, 100+300+75+20)]:
+                       (8, 100), (8, 100+300+75+20-196)]:
         frames(4, key)
         frames(delay)
+    # Save 180 frames before the first active player frame. The older
+    # movement traces begin 16 frames into the trial and 1 into the GP.
+    sample()
+    trial_grid = state.raw
+    frames(196)
     initial = sample()
     if initial != [888 << 16, 612 << 16, 0, 0, 0, 0, 0, 0, 0]:
         raise RuntimeError(f'Unexpected starting state {initial}')
@@ -96,13 +101,21 @@ def capture(core):
         result['runs'][name] = dict(inputs=sequence, samples=samples)
     # Repeat the menu path from boot, choosing 50cc Grand Prix. The CPU
     # lineup can differ from the realm, so keep samples indexed by driver.
-    if not lib.retro_unserialize(C.c_char_p(boot), size(length)):
-        raise RuntimeError('Failed to restore title screen')
-    for key, delay in [(3, 100), (8, 70), (8, 70), (8, 70), (8, 100), (8, 300),
-                       (4, 30), (6, 30), (8, 90), (8, 300), (8, 100), (8, 100)]:
-        frames(4, key)
-        frames(delay)
-    frames(200+150+80+218)
+    def grand_prix(engine):
+        if not lib.retro_unserialize(C.c_char_p(boot), size(length)):
+            raise RuntimeError('Failed to restore title screen')
+        menu = [(3, 100), (8, 70), (8, 70), (8, 70), (8, 100)]
+        menu += [(7, 45)] * engine
+        menu += [(8, 300), (4, 30), (6, 30), (8, 90), (8, 300), (8, 100), (8, 100)]
+        for key, delay in menu:
+            frames(4, key)
+            frames(delay)
+        frames(200+150+80+218-181)
+        sample()
+        return state.raw
+
+    gp_grid = grand_prix(0)
+    frames(181)
     sample()
     bases = [0x1cb98 + i*0x1a0 for i in range(1, 8)]
     def cpu_speed(base):
@@ -116,6 +129,41 @@ def capture(core):
         sample()
         for driver, base in zip(drivers, bases):
             result['cpu'][str(driver)].append(cpu_speed(base))
+    def starts(grid, gp=False):
+        # Positive lengths hold A, negative lengths release it. Pad with
+        # idle frames on the grid. Store acceleration changes losslessly.
+        cases = [([n], [32]) for n in (14, 15, 30, 31, 46)]
+        cases += [([], [-5, 20]), ([47], [85]), ([60], [120]), ([180], [205]),
+                  ([90, -30, 30], [25]), ([25, -5], [10]), ([20], [-10, 17]),
+                  ([150], [8, -8, 170]), ([48, -2], [10])]
+        runs = []
+        for before, after in cases:
+            # A GP rocket can reach the realm CPU pack on frame 24.
+            # Compare the unobstructed launch up to that point.
+            if gp and before in ([15], [30], [90, -30, 30], [20]):
+                after = [-10, 13] if before == [20] else [23]
+            if not lib.retro_unserialize(C.c_char_p(grid), size(length)):
+                raise RuntimeError('Failed to restore countdown')
+            frames(180 - sum(map(abs, before)))
+            for duration in before:
+                frames(abs(duration), *([8] if duration > 0 else []))
+            sample()
+            rev = struct.unpack_from('<H', state, 0x1cb98 + 0x92)[0]
+            changes = []
+            index = 0
+            for duration in after:
+                for _ in range(abs(duration)):
+                    frames(1, *([8] if duration > 0 else []))
+                    _, _, speed, accel, *_ = sample()
+                    if not changes or changes[-1][1] != accel:
+                        changes.append([index, accel])
+                    index += 1
+            runs.append(dict(before=before, after=after, rev=rev, changes=changes, speed=speed))
+        return runs
+
+    result['starts'] = {'trial': starts(trial_grid), '50cc': starts(gp_grid, gp=True),
+                        '100cc': starts(grand_prix(1), gp=True),
+                        '150cc': starts(grand_prix(2), gp=True)}
     lib.retro_unload_game()
     lib.retro_deinit()
     return result
@@ -134,3 +182,8 @@ if __name__ == '__main__':
             + ',\n  "cpu": ' + json.dumps(data['cpu'])
             + ',\n  "runs": {\n' + ',\n'.join(rows) + '\n  }\n}\n')
     Path('tests/fixtures/kart-peach-trial.json').write_text(text)
+    groups = []
+    for mode, cases in data['starts'].items():
+        rows = ',\n'.join('    ' + json.dumps(case) for case in cases)
+        groups.append('  "' + mode + '": [\n' + rows + '\n  ]')
+    Path('tests/fixtures/kart-starts.json').write_text('{\n' + ',\n'.join(groups) + '\n}\n')

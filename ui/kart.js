@@ -329,7 +329,7 @@ window.KartScreen = (() => {
       if(wait>0||r.clock<.7||paused){
         rect(g,47,65,146,39,"#161730e8");
         text(g,confirming?(r.trial?"Quit trial?":"Quit cup?"):paused?"PAUSED":wait>0?t.name:"GO!",120,81,13,"center","#ffe456");
-        text(g,confirming?"A Yes     B No":paused?"START resume  B quit":wait>0?String(Math.ceil(wait)):"Hold A",120,97,10,"center");
+        text(g,confirming?"A Yes     B No":paused?"START resume  B quit":wait>0?String(Math.ceil(wait)):r.rocket?"Rocket start!":r.burnout?"Overheated!":"Hold A",120,97,10,"center");
       }
     };
   }
@@ -337,7 +337,7 @@ window.KartScreen = (() => {
     const draw=renderer(canvas,r,textures,kart);
     const keys={},bind={arrowleft:"left",arrowright:"right",arrowup:"use",arrowdown:"brake",z:"a",x:"b",
       r:"reset",select:"reset",backspace:"reset",a:"left",d:"right",w:"use",s:"brake",start:"pause",enter:"pause",m:"pause",escape:"pause"};
-    let paused=false,confirming=false,quit=false,count=3;
+    let paused=false,confirming=false,quit=false,count=Kart.gridFrames;
     function key(e){
       const action=bind[e.key.toLowerCase()];
       e.stopImmediatePropagation();e.preventDefault();
@@ -361,19 +361,20 @@ window.KartScreen = (() => {
         const now=await new Promise(requestAnimationFrame);
         const dt=Math.min(.1,(now-last)/1000);last=now;
         if(!paused){
-          if(count>0){
-            const old=Math.ceil(count);
-            count-=dt;
-            if(old!==Math.ceil(count))sfx(count>0?"se_select":"se_pin");
-          } else {
-            acc+=dt;
-            const boost=r.boost,item=r.item,lap=r.lap;
-            while(acc>=1/Kart.hz){ Kart.tick(r,keys);acc-=1/Kart.hz;keys.use=keys.reset=false; }
-            if(r.boost>boost)sfx("se_warp_in");
-            if((r.item!==null&&item===null)||r.lap!==lap)sfx("se_select");
+          acc+=dt;
+          const boost=r.boost,item=r.item,lap=r.lap;
+          while(acc>=1/Kart.hz){
+            if(count>0){
+              Kart.countdown(r,keys);
+              if(--count%60===0)sfx(count?"se_select":"se_pin");
+            }else Kart.tick(r,keys);
+            acc-=1/Kart.hz;
+            keys.use=keys.reset=false;
           }
+          if(r.boost>boost)sfx("se_warp_in");
+          if((r.item!==null&&item===null)||r.lap!==lap)sfx("se_select");
         }
-        draw(count,paused,keys,confirming);
+        draw(count/60,paused,keys,confirming);
       }
       return r.done;
     } finally {
@@ -459,6 +460,7 @@ window.KartScreen = (() => {
     if(name!=="Records"){
       const choice=await choose((trial?"Time Trial":"Grand Prix")+"   Coins "+player.realms.kingdomCoins,0,0,["Race","How to drive","Leave"]);
       if(choice===1)return say(["Hold A to accelerate. Steer left and right. Down brakes. Select or R recovers.",
+        "For a rocket start, hold A about a third of a second before GO. Too early can overheat the engine.",
         "Hold B while steering. When the meter turns gold, release B for a boost.",
         "Press Up to stop the roulette, then Up again to use the item. Trials start with three mushrooms. Coins raise top speed.",
         "Three laps per race. The top four earn 9, 6, 3 or 1 points. START pauses, then B asks to quit.",

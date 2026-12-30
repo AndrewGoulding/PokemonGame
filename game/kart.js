@@ -156,7 +156,7 @@ window.Kart = (() => {
     });
     const spawn=rows=>rows.map(([kind,x,y,gate])=>({kind,x,y,gate,cool:0}));
     const r={...racer(driver,trial?0:7),track,driver,trial,bots,engine,lap:1,rank:trial?1:8,
-      clock:0,frames:0,boxes:trial?[]:spawn(raw.boxes),money:trial?[]:spawn(raw.coins),
+      clock:0,frames:0,rev:0,boxes:trial?[]:spawn(raw.boxes),money:trial?[]:spawn(raw.coins),
       seed:seed>>>0,hazards:spawn(raw.objects).map(h=>hazard(h,raw.codes[h.kind])),shots:[],history:[]};
     // 59ebc. Give Broken Pier its own phase draws without advancing items.
     let phase=r.seed;
@@ -534,7 +534,7 @@ window.Kart = (() => {
       r.held=k.b;
       if(!k.b&&r.charge>=.75)r.boost=Math.max(r.boost,KART_ROM.timers.skid);
       const grip=drift?2:next===0x4e?1:0;
-      KartMotion.step(m,r.hit?{}:k,next,r.coins,r.dash?"dash":r.boost||r.star,grip,r.air&&!r.hopping,r.shrink);
+      KartMotion.step(m,r.hit?{}:k,next,r.coins,r.dash?"dash":r.boost||r.star,grip,(r.air&&!r.hopping)||r.burnout,r.shrink);
       KartMotion.traction(m,turn,drift?7:next===0x4e?6:next>=0x54?4:2);
       if(!k.b)m.skid=0;
       r.charge=Math.min(1,Math.abs(m.skid)/0x7a00);
@@ -636,6 +636,30 @@ window.Kart = (() => {
     }
     apply(a,x-u);apply(b,y-v);
   }
+  // Grid frames advance only engine revs. The clock and opponents wait for GO.
+  const gridFrames=180;
+  function countdown(r,k){
+    if(!k.a){
+      r.rev=Math.max(0,r.rev-256);
+      r.limiter=false;
+    }else if(r.limiter||r.rev>=4032){
+      r.rev-=512;
+      r.limiter=r.rev>=3072;
+    }else r.rev+=32;
+    r.burnout=r.rev>=1504||(r.burnout&&r.rev>=1152);
+    r.rocket=k.a&&r.rev>=480&&r.rev<=960;
+  }
+
+  function coolEngine(r,k){
+    // Rev updates have an eight-frame cadence, phased differently at
+    // the two starting signals. A lift cools the engine faster.
+    if(r.rev<512){r.burnout=false;return;}
+    const pulse=(r.frames-1)%8===(r.trial?0:5);
+    if(!pulse)r.rev-=k.a?16:64;
+    else if(!k.a)r.rev-=192+32*r.engine;
+    else r.rev=Math.min(2048+512*r.engine,r.rev+4*r.engine);
+  }
+
   function tick(r,k){
     if(r.done)return;
     const t=r.track,pack=[r,...r.bots];
@@ -643,12 +667,14 @@ window.Kart = (() => {
     for(const o of pack){
       for(const timer of ["boost","dash","hit","invulnerable","ghost","star","shrink","bump"])if(o[timer])o[timer]--;
     }
+    if(r.frames===1&&r.rocket)r.dash=r.boost=24;
     if(k.use)use(r,r,pack);
     for(const o of pack){
       KartMotion.fall(o);
       if(o.wait)spin(r,o,pack,k.use);
     }
     drive(r,k);
+    if(r.burnout)coolEngine(r,k);
     const order=pack.slice().sort((a,b)=>b.d-a.d);
     for(const o of order)o.gate=Math.floor(o.d/t.length)*t.gates+Math.floor(t.slotAt(o.d)/40);
     for(const b of r.bots){
@@ -714,5 +740,5 @@ window.Kart = (() => {
     wallet.kingdomCoins+=earned;
     return earned;
   }
-  return {trialEngine,routes,cups,points,drivers,gate,spawn,start,tick,time,wrap,names,hz,collect};
+  return {trialEngine,routes,cups,points,drivers,gate,spawn,start,gridFrames,countdown,tick,time,wrap,names,hz,collect};
 })();
