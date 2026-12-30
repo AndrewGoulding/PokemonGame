@@ -18,7 +18,9 @@ assert(!has(flags,"Professor Oak"));
     Object.assign(f,{starter,pokedex:true});
     const maps=()=>Player.itemCount(player,"old-sea-map");
     let outcome="lost",confirm=false,attempts=0,receipts=0;
-    const scene=StoryEvents.create({player,confirm:async()=>confirm,canBattle:()=>true,
+    const events=[];
+    const scene=StoryEvents.create({player,T:()=>["hello","rival","check"],rateDex:async()=>events.push("rating"),
+      confirm:async()=>{events.push("offer");return confirm;},canBattle:()=>true,
       show(){},say:async()=>{},sayWithJingle:async(jingle,text)=>{
         assert.equal(jingle,"mus_obtain_key_item");
         assert.match(text,/Old Sea Map/);
@@ -34,8 +36,10 @@ assert(!has(flags,"Professor Oak"));
     for(const [n,d] of Object.entries(DEX))if(d.id>=1&&d.id<=151&&d.id!==150)Player.markCaught(player,n);
     assert(!Player.dexRating(player).complete);
     assert(!await scene.challengeOak());
+    assert.deepEqual(events,[]);
     Player.markCaught(player,"Mewtwo");
-    assert(!await scene.challengeOak());
+    assert(await scene.challengeOak());
+    assert.deepEqual(events,["rating","offer"]);
     assert.equal(attempts,0);
     assert.equal(maps(),0);
     confirm=true;

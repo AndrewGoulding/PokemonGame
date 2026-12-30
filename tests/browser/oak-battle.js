@@ -17,7 +17,16 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.boot();
     assert(!await invited());
     await s.press("z");
-    await s.page.waitForFunction(()=>GbaMenus.showing==="yesno",null,{timeout:9000});
+    const pages=[];
+    for(let i=0;i<80;i++){
+      const {text,offer}=await s.eval(()=>({text:document.getElementById("textbox").textContent,
+        offer:GbaMenus.showing==="yesno"}));
+      pages.push(text);
+      if(offer)break;
+      await s.press("z");
+    }
+    assert.match(pages.join(" "),/shaping up.*150 Pokémon owned.*battle with me/s);
+    assert(await s.eval(()=>GbaMenus.showing==="yesno"));
     await s.shot("challenge");await s.press("z");
     assert.equal(await s.eval(()=>Player.itemCount(Game.player,"old-sea-map")),0);
     let sawOak=false,receipt=false;

@@ -285,7 +285,11 @@
       if (!f.pokedex || !Player.dexRating(env.player).complete) return false;
       // Players who already defeated Oak can collect the gift on their next visit.
       if (f.oakBattleWon) return oakSeaMap();
-      if (!await env.confirm("Oak: You caught every Pokémon in Kanto!\nHow about a battle with me?")) return false;
+      // Reuse the greeting before the original script branches into its empty-Dex advice.
+      const greeting = env.T("PalletTown_ProfessorOaksLab_Text_OakAddedNothingToPokedex");
+      await env.say([greeting[0], greeting[2]]);
+      await env.rateDex();
+      if (!await env.confirm("Oak: You caught every Pokémon in Kanto!\nHow about a battle with me?")) return true;
       if (!env.canBattle()) {
         await env.say("Oak: Let your Pokémon rest first.\nI'll be here when you're ready!");
         return true;

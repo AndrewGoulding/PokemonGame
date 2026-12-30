@@ -347,6 +347,7 @@
     get nuggetBridgeRocket() { return nuggetBridgeRocket; },
     get nurse() { return nurse; },
     get oakGsBall() { return oakGsBall; },
+    get rateDex() { return rateDex; },
     get oakOrre() { return oakOrre; },
     get oakWalksYouToTheLab() { return oakWalksYouToTheLab; },
     get oneIslandCenterBill() { return oneIslandCenterBill; },
