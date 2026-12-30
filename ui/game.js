@@ -4048,7 +4048,7 @@
     }
     if (script === "RealmHub_MysteryDungeon") {
       if (!await confirm("Enter the Mystery Dungeon world?"))return;
-      if (!r.rescue.hero && !await RescueScreen.quiz(r.rescue,multichoice,say))return;
+      if (!r.rescue.hero && !await RescueScreen.quiz(r.rescue,multichoice,say,{enterTeamName,confirm}))return;
       if(!r.rescue.cleared.includes(0))await rescueEvent("intro");
       else await realmWarp(Rescue.home(r.rescue));
       return;
@@ -4437,7 +4437,7 @@
       if (v === "exit") return;
       if (v==="dungeons")return rescueEvent(v);
       if (v==="rescueQuiz"){
-        if(await RescueScreen.quiz(player.realms.rescue,multichoice,say))Overworld.follower.refresh();
+        if(await RescueScreen.quiz(player.realms.rescue,multichoice,say,{enterTeamName,confirm}))Overworld.follower.refresh();
         return;
       }
       if (v==="rescueActions")return rescueEvent("actions");

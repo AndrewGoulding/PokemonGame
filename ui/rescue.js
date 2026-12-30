@@ -220,7 +220,17 @@ window.RescueScreen=(()=>{
     const label=move+"  "+pp+" PP";
     s.text(label,125,73,white,ink,s.textWidth(label)>104?"small":"normal");
   }
-  async function quiz(s,choose,say=async()=>{}){
+  async function confirmName(s,value,title,say,{enterTeamName,confirm}){
+    const story=RescueStory;
+    for(;;){
+      value=story.teamName(await enterTeamName(value,story.teamNameLimit,title));
+      if(!value){await say(RescueScenes.emptyName);continue;}
+      const width=Array.from(value).reduce((sum,c)=>sum+(RescueDirection.nameWidths[c]??6),0);
+      if(width>60){await say(RescueScenes.longName);continue;}
+      if(await confirm(story.scene(s,"confirmName",false,[value])[0]))return value;
+    }
+  }
+  async function quiz(s,choose,say=async()=>{},naming){
     portraitSheet??=readPortraits();
     const answers=[];
     for(const [i,q] of RescueQuiz.sample().entries()){
@@ -248,8 +258,22 @@ window.RescueScreen=(()=>{
       const hero=answer===0?name:RescueQuiz.names[await pick("Choose your playable Pokémon.",RescueQuiz.names)];
       if(!hero)continue;
       const partners=RescueQuiz.partners(hero);
+      if(naming)await say(RescueScenes.partnerChoice);
       const partner=partners[await pick("Choose your partner.",partners)];
       if(partner){
+        if(naming){
+          await say(RescueScenes.partnerName);
+          const initial=partner===s.partner?RescueStory.partnerName(s):partner;
+          const nick=await confirmName(s,initial,"PARTNER'S NICKNAME?",say,naming);
+          const oldHero=s.nicknames?.[s.hero];
+          if(s.nicknames){
+            delete s.nicknames[s.partner];
+            delete s.nicknames[s.hero];
+            if(oldHero)s.nicknames[hero]=oldHero;
+          }
+          if(nick!==partner)(s.nicknames??={})[partner]=nick;
+          await say(RescueScenes.quizEnd);
+        }
         for(const n of [hero,partner])if(s.team)RescueFriends.standBy(s,n);
         const starting=!s.hero;
         Object.assign(s,{hero,partner,girl:gender===0});
@@ -966,7 +990,7 @@ window.RescueScreen=(()=>{
       const loss=Rescue.fail(s);
       if(!loss)return;
       await warp(Rescue.home(s));
-      await say([...(fainted?[]:[reason||(r.escortFailed?"Your escort client fainted.":r.partnerFailed?s.partner+" fainted.":"You fainted.")]),
+      await say([...(fainted?[]:[reason||(r.escortFailed?"Your escort client fainted.":r.partnerFailed?displayName(s.partner)+" fainted.":"You fainted.")]),
         "Lost "+loss.money+" Poké, "+loss.lost.length+" bag slots and "+loss.equipment.length+" held items.",
         ...(r.pending?.length?["Temporary recruits left the team."]:[])]);
       if(r.zone===0&&!s.cleared.includes(0))await say(scene("woodsDefeat"));
@@ -1515,7 +1539,7 @@ window.RescueScreen=(()=>{
       story.advance(s,entry.key);
       if(entry.key==="Fugitives"){
         await warp(Rescue.home(s));
-        await say(s.partner+": Take the north trail or use START > Dungeons. The south trail leads to the hub.");
+        await say(displayName(s.partner)+": Take the north trail or use START > Dungeons. The south trail leads to the hub.");
       }
       async function inviteVisitor(){
         const artist=entry.key==="Smeargle joined",name=artist?"Smeargle":"Gardevoir";
@@ -1929,7 +1953,16 @@ window.RescueScreen=(()=>{
       case "intro":
         if(s.cleared.includes(0))return;
         if(!story.has(s,"awake")){
-          await say(scene("awake"));
+          const opening=scene("awake");
+          if(!actions.enterTeamName)await say(opening);
+          else await sequence(async()=>{
+            // B24E 22CBA4. Rebuild the reply after confirming the name.
+            const cut=staged?opening.findIndex(page=>page.index===17)+1:18;
+            await say(opening.slice(0,cut));
+            const name=await confirmName(s,story.heroName(s),"YOUR NAME?",say,actions);
+            (s.nicknames??={})[RescueQuiz.hero(s)]=name;
+            await say(scene("awake").slice(cut));
+          });
           story.give(s,"awake");
         }
         return depart(0);
@@ -1962,7 +1995,7 @@ window.RescueScreen=(()=>{
         const visitors=story.baseTalk(s);
         if(s.cleared.includes(42)&&!story.has(s,"base"))return say(["noChestnut",...visitors].flatMap(scene));
         if(visitors.length)return locals(visitors,"Rescue Team Base");
-        return say("Rescue Team Base • "+F.identity(s,RescueQuiz.hero(s))+" and "+F.identity(s,s.partner)+"\nRescues: "+s.rescues);
+        return say("Rescue Team Base • "+displayName(F.identity(s,RescueQuiz.hero(s)))+" and "+story.partnerName(s)+"\nRescues: "+s.rescues);
       }
       case "mailbox":{
         const letter=story.at(s,"mailbox",staged)[0];

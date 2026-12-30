@@ -1,5 +1,7 @@
 # Red Rescue Team completion audit
 
+**Opening names** — The quiz now asks for the partner’s nickname. The hero answers the partner’s question during the awakening scene. Both names use the existing game keyboard and the B24E confirmation dialogue, ten-character limit and 60-pixel width check. The hero’s name defaults to the trainer’s name and stays local to the rescue team. Older saves keep their existing names. The team naming prompt follows the first rescue.
+
 **Step 9 update** — [Dungeon turns and browser routes](rescue-actions.md#step-9-dungeon-turns) covers B24E damage, Belly drain, movement, exploration and keyboard playthroughs.
 
 **Step 8 update** — [Story and postgame audit](rescue-story-audit.md) covers extracted scenes, dungeon encounters, escort quests, first-clear rewards and the remaining differences.

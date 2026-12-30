@@ -13,7 +13,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     throw Error(await s.text());
   };
   try{
-    await s.boot();
+    await s.page.emulateMedia({reducedMotion:"reduce"});await s.boot();
     assert(await s.eval(async()=>{
       const state={};
       let previews=0;
@@ -33,15 +33,45 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice"&&document.getElementById("textbox").textContent.includes("playable"));
     for(let i=0;i<9;i++)await s.press("ArrowDown");
     await s.shot("picker");await s.press("z");
+    await until(()=>GbaMenus.showing==="multichoice"&&document.getElementById("textbox").textContent.includes("Choose your partner"));
+    await s.shot("partner");await s.press("z");
+    await until(()=>!!document.querySelector(".naming-canvas"));
+    await s.wait(950);await s.shot("default-name");
+    await s.press("m");await s.press("z");
+    await s.page.waitForFunction(()=>GbaMenus.showing==="yesno");
+    assert.match(await s.text(),/Charmander/);
+    await s.press("x");await s.page.waitForSelector(".naming-canvas");await s.wait(950);
+    for(let i=0;i<10;i++)await s.press("x");
+    await s.press("z");await s.press("ArrowRight");await s.press("z");
+    await s.press("m");await s.press("z");
+    await s.page.waitForFunction(()=>GbaMenus.showing==="yesno");
+    assert.match(await s.text(),/Is the name AB OK/);
+    await s.shot("confirm");await s.press("z");
+    await until(()=>document.getElementById("textbox").textContent.includes("AB:"));
+    await s.wait(350);await s.shot("awake");
+    await until(()=>!!document.querySelector(".naming-canvas"));
+    await s.wait(950);await s.shot("hero");
+    for(let i=0;i<3;i++)await s.press("x");
+    await s.press("ArrowRight");await s.press("z");await s.press("ArrowRight");await s.press("z");
+    await s.press("m");await s.press("z");
+    await s.page.waitForFunction(()=>GbaMenus.showing==="yesno");
+    assert.match(await s.text(),/Is the name BC OK/);
+    await s.press("z");
+    await s.page.waitForFunction(()=>/AB:.*BC/s.test(document.getElementById("textbox").textContent));
+    await s.wait(350);await s.shot("reply");
     await until(()=>Overworld.position().map==="TinyWoods"&&Overworld.idle());
     await s.page.waitForFunction(()=>Overworld.position().map==="TinyWoods"&&Overworld.idle());
     assert.equal((await s.player()).realms.rescue.hero,"Chikorita");
     await s.shot("arrival");
     assert(await s.eval(()=>Save.write(Game.player).ok));
-    await s.page.reload();await s.boot();
+    await s.page.reload({timeout:120000});await s.boot();
     assert.equal((await s.player()).realms.rescue.hero,"Chikorita");
 
     await until(()=>Overworld.position().map==="TinyWoods");
+    assert.deepEqual(await s.eval(()=>{
+      const team=Game.player.realms.rescue;
+      return [team.partner,RescueStory.partnerName(team),RescueFriends.party(team)[1],RescueStory.heroName(team),Game.player.name];
+    }),["Charmander","AB","Charmander","BC","RED"]);
     // B24E lvmp Chikorita gains 7 HP by the project's level-5 start.
     const entry=await s.eval(()=>{
       const team=Game.player.realms.rescue;

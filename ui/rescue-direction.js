@@ -399,7 +399,7 @@ window.RescueDirector=(()=>{
         }
         if(entry.silent)continue;
         if(current){
-          const speaker=current.actors.find(a=>a.name&&text.startsWith((a.leader&&s.playerName||a.name)+": "));
+          const speaker=current.actors.find(a=>a.name&&text.startsWith((a.leader&&RescueStory.heroName(s)||a.partner&&RescueStory.partnerName(s)||a.name)+": "));
           // Offscreen calls can precede the actual entrance (e.g. Butterfree).
           if(speaker&&(speaker.active||!speaker.cues.entry?.[0].length)){
             speaker.active=true;current.focus=speaker;

@@ -1254,6 +1254,24 @@ for zone, commands in {
         assert rom[i:i+4] == bytes.fromhex('3c2c0000')
         rewards[zone].append(int.from_bytes(rom[i+4:i+8], 'little'))
 out = Path(__file__).resolve().parents[1] / 'data/rescue-scenes.js'
+# Name input between the hero's thoughts and the partner's answer.
+assert word(0x22cba4)==0x3d and word(0x22cba8)==1
+assert scenes['awake'][17].endswith('my name is...)')
+# B24E personality test, partner nickname and confirmation windows.
+for key,at in [('partnerChoice',0xf27dc),('partnerName',0xf286c),('quizEnd',0xf2898),
+               ('confirmName',0xdb688),('longName',0xdb6a4),('emptyName',0xdb6bc)]:
+    pages=rom[at:rom.index(0,at)].decode('latin1').split('#P')
+    scenes[key]=[clean(page.replace('$m0','$n0'),['@first']) for page in pages]
+assert scenes['confirmName']==['Is the name @first OK?']
+# GetStrWidth sums the advances in the system archive's kanji_a table.
+assert rom[ptr(0x300548):ptr(0x300548)+7]==b'kanji_a'
+font=ptr(ptr(0x30054c)+4)
+glyphs=ptr(font+4)
+widths={}
+for i in range(word(font)):
+    code,width=struct.unpack_from('<HH',rom,glyphs+i*12+4)
+    if 32<=code<=255: widths[chr(code)]=width
+assert widths['W']==10 and widths['i']<widths['W']
 # Wild recruits, including the retry on blank input.
 scenes['recruitName']=[rom[at:rom.index(0,at)].decode('ascii') for at in (0xfa05c,0xfa094)]
 assert all('nickname' in line for line in scenes['recruitName'])
@@ -1598,7 +1616,7 @@ for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
             assert word(pos)&65535 == count and m not in cycles
             cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
             assert all(0 < delay < 256 for delay in cycles[m])
-data += 'window.RescueDirection=' + json.dumps(dict(wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:

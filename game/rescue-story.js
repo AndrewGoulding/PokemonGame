@@ -34,11 +34,12 @@ window.RescueStory=(()=>{
   // Keep the cartridge message index for movement and prompts even when
   // an alternate partner has a different number of lines in a speech.
   function scene(s,key,staged=false,guests=[]){
-    const species=RescueQuiz.hero(s),hero=s.playerName||species,kind=talkKind(s);
+    const species=RescueQuiz.hero(s),hero=heroName(s),kind=talkKind(s);
     const carriesItem=wings[key]||key==="wishReceipt"||["part15","part25","part35","musicBox"].includes(key);
     const recipient=carriesItem&&RescueFriends.leader(s)!==RescueFriends.identity(s,species)?
       RescueFriends.speciesName(RescueFriends.leader(s)):hero;
-    const names={area:guests[0]||"Friend Area",first:guests[0]||"teammate",second:guests[1]||"teammate",hero:recipient,partner:s.partner,species,get team(){return s.teamName||hero+" & "+s.partner;}};
+    const partner=partnerName(s);
+    const names={area:guests[0]||"Friend Area",first:guests[0]||"teammate",second:guests[1]||"teammate",hero:recipient,partner,species,get team(){return s.teamName||hero+" & "+partner;}};
     const lines=RescueScenes[key]||[],result=[];
     function emit(line,i,first=true){
       // The founding scene names the team after its pages have been queued.
@@ -65,6 +66,8 @@ window.RescueStory=(()=>{
   const teamName=value=>typeof value==="string"?Array.from(value.replace(/[\x00-\x1f\x7f]/g,"").trim()).slice(0,teamNameLimit).join("").trim():"";
   // Keep the scripted recruit's species key stable for stats, saves and AI.
   const displayName=(s,n)=>s.run?.nicknames?.[n]||s.nicknames?.[n]||(n==="Smeargle"&&s.artistName?s.artistName:n);
+  const heroName=s=>s.nicknames?.[RescueFriends.identity(s,RescueQuiz.hero(s))]||s.playerName||RescueQuiz.hero(s);
+  const partnerName=s=>displayName(s,RescueFriends.identity(s,s.partner));
   function load(s,raw){
     const artist=teamName(raw?.artistName);
     if(artist)s.artistName=artist;
@@ -629,5 +632,5 @@ window.RescueStory=(()=>{
     }
     return [...lines,...loot];
   }
-  return {displayName,teamName,teamNameLimit,advance,squareTalk,officeTalk,baseTalk,pondTalk,talkKind,nextDay,approach,encounter,escort,scene,load,has,give,at,site,fleeing,campRoute,setback,shop,events,jobs,credit,finishJob,objective,lock,relicItems,floorEvent,finish};
+  return {displayName,heroName,partnerName,teamName,teamNameLimit,advance,squareTalk,officeTalk,baseTalk,pondTalk,talkKind,nextDay,approach,encounter,escort,scene,load,has,give,at,site,fleeing,campRoute,setback,shop,events,jobs,credit,finishJob,objective,lock,relicItems,floorEvent,finish};
 })();
