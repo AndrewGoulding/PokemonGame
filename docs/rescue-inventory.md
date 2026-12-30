@@ -3,12 +3,14 @@
 ## Player checks
 
 - Open Rescue Bag to see the ordered contents. Manage bag offers Give, Take, Trash, Info and Sort. Equipment and projectile stacks travel with the Pokémon holding them. A Key opens a supported locked room at its door.
-- At Kangaskhan, store or take an item type and select the quantity. Persian offers the same quantity controls for Poké. Enter amount accepts digits from left to right, including leading zeros. You can carry 99,999 Poké and save 9,999,999. Storage holds 999 of each eligible item. Used TMs cannot be deposited.
+- At Kangaskhan, select Store or Take. Use A or S on the keyboard (L/R), Left/Right or Select to mark multiple item types. Confirm with Z, choose quantities and approve the transfer. Canceling leaves the entire batch in place. Persian offers the same quantity controls for Poké. Enter amount accepts digits from left to right, including leading zeros. You can carry 99,999 Poké and save 9,999,999. Storage holds 999 of each eligible item. Used TMs cannot be deposited.
 - A positive entry limit applies to occupied slots at departure. A dungeon with a zero limit clears the bag and the entering team's held items after confirmation. A money ban clears carried cash. Deposit valuables first. The regular 20 slots are available for pickups during the trip.
 - Giving up, being blown out, losing the leader, losing a required partner or failing an escort ends the expedition. Unsecured recruits leave. The bank, storage and items held by teammates at home are safe. Clearing the dungeon, leaving after completing a job or using an Escape Orb avoids the defeat penalty.
 - When a job reward cannot fit, it goes to storage if possible. If both are full, choose an item to move or discard, or decline the reward.
 
 ## Cartridge comparison
+
+The B24E pointer table at `0xD5404` supplies 20 messages each for Pokémon Square and Fugitive Camp. The scene builder decodes the two shoulder icons as L and R. The Square uses the normal dialogue portrait. Camp uses the sleepy script without a portrait. The browser groups items by type and retains quantity selection for stacks. Run `node tests/browser/rescue-storage.js` for the two counters.
 
 The reference is the supplied B24E image with SHA-256 `ad316814c77ed083734d816ebcde2ece390efae8d15bcb6c66d7c2862d82eb68`. The ROM is excluded from this change.
 

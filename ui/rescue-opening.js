@@ -55,12 +55,20 @@ window.RescueOpening=(()=>{
     }
     return {rect,box,text};
   }
-  function display(interview){
+  function display(interview,speaker){
     const canvas=Object.assign(document.createElement("canvas"),{width:240,height:192,className:"rescue-opening"});
     canvas.setAttribute("role","group");
     const g=canvas.getContext("2d"),background=interview?portal(g):null;
     const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
     const {rect,box,text}=painter(g);
+    const faceIndex=speaker?RescueDirection.clientFaces.indexOf(speaker):-1;
+    const faces=new Image();
+    if(faceIndex>=0)faces.src="assets/world/rescue/scenes/clients.png";
+    function portrait(y){
+      if(!faces.naturalWidth)return;
+      box(10,y-50,48,48);
+      g.drawImage(faces,(faceIndex%8)*40,(faceIndex>>3)*40,40,40,14,y-46,40,40);
+    }
     let draw=()=>{},id,start=performance.now(),mode="intro",fade=0;
     function render(){
       const frame=reduced?delay*40:Math.floor((performance.now()-start)*.06);
@@ -98,7 +106,8 @@ window.RescueOpening=(()=>{
           visible+=part;
           const lines=wrap(visible,220);
           show(opening?"intro":"dialogue",visible,frame=>{
-            const y=96-lines.length*7;
+            const y=speaker?172-lines.length*14:96-lines.length*7;
+            if(speaker)portrait(y-9);
             if(!opening)box(4,y-9,232,lines.length*14+22);
             lines.forEach((line,i)=>text(line,120,y+14*i,white,true));
             const top=y+14*lines.length+2+((frame>>4)&1);
@@ -132,19 +141,21 @@ window.RescueOpening=(()=>{
         prompt=last.join("");
       }
       const lines=wrap(prompt,214),shown=Math.min(items.length,opts.shown||items.length);
-      const w=Math.max(65,...items.map(item=>width(item)+26)),h=shown*14+10;
+      const w=Math.max(65,...items.map(item=>width(item)+(opts.marked?36:26))),h=shown*14+10;
       const y=182-14*lines.length-16;
       let cursor=opts.cursor??0;
       const disabled=i=>opts.disabled?.includes(i);
       show("choice",prompt,frame=>{
         const face=opts.portraits?.[cursor]||opts.portraits?.[0];
-        const x=face?10:Math.floor((240-w)/2),topY=Math.floor((y-h)/2);
+        const x=face?10:speaker?232-w:Math.floor((240-w)/2),topY=Math.floor((y-h)/2);
+        if(speaker&&x>60)portrait(y);
         box(x,topY,w,h);
         const start=Math.min(Math.max(0,cursor-shown+1),items.length-shown);
         for(let i=0;i<shown;i++){
           const selected=start+i===cursor,ty=topY+5+14*i;
           if(selected)text(">",x+6+((frame>>4)&1),ty,gold);
-          text(items[start+i],x+16,ty,disabled(start+i)?"#8496ae":selected?gold:white);
+          if(opts.marked?.has(start+i))text("*",x+15,ty,blue);
+          text(items[start+i],x+(opts.marked?25:16),ty,disabled(start+i)?"#8496ae":selected?gold:white);
         }
         if(start)text("^",x+w-10,topY+3,blue);
         if(start+shown<items.length)text("v",x+w-10,topY+h-15,blue);
@@ -163,10 +174,15 @@ window.RescueOpening=(()=>{
         lines.forEach((line,i)=>text(line,120,y+8+i*14,white,true));
       });
       return GbaMenus.keys(k=>{
+        if(opts.marked&&["l","r","left","right","select"].includes(k)){
+          if(opts.marked.has(cursor))opts.marked.delete(cursor);
+          else opts.marked.add(cursor);
+          return;
+        }
         if(k==="a"&&!disabled(cursor))return cursor;
         if(k==="b")return -1;
         if(k==="up"||k==="down")cursor=(cursor+items.length+(k==="up"?-1:1))%items.length;
-      });
+      },{shoulders:!!opts.marked});
     }
     async function name(value,max,question){
       const letters=Array.from(value).slice(0,max);
@@ -237,5 +253,5 @@ window.RescueOpening=(()=>{
     try{return await view.name(value,max,prompts[0]);}
     finally{view.close();}
   }
-  return {run,hero,painter,width,toolbox:()=>display(false)};
+  return {run,hero,painter,width,toolbox:speaker=>display(false,speaker)};
 })();

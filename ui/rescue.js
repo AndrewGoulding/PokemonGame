@@ -1247,15 +1247,15 @@ window.RescueScreen=(()=>{
         case 3:return ending();
       }
     }
-    async function quantity(limit){
+    async function quantity(limit,select=pick){
       if(limit===1)return 1;
-      const choice=await pick("How many?",["All ("+limit+")","One","Enter amount"]);
+      const choice=await select("How many?",["All ("+limit+")","One","Enter amount"]);
       if(!choice)return;
       if(choice!=="Enter amount")return choice==="One"?1:limit;
       let value=0;
       for(let place=10**(String(limit).length-1);place>=1;place/=10){
         const digits=Array.from({length:10},(_,i)=>i).filter(i=>value+i*place<=limit);
-        const digit=await pick("Up to "+limit+" • "+value+" + digit × "+place,digits,String);
+        const digit=await select("Up to "+limit+" • "+value+" + digit × "+place,digits,String);
         if(digit==null)return;
         value+=digit*place;
       }
@@ -1271,19 +1271,57 @@ window.RescueScreen=(()=>{
       if(qty&&B.bank(s,deposit,qty))return say("Carrying "+s.money+"P • Saved "+s.bank+"P");
     }
     async function storage(){
-      const action=await pick("Kangaskhan Storage • Bag "+B.count(s)+"/20",["Store","Take"]);
-      if(!action)return;
-      const deposit=action==="Store",have=id=>deposit?B.amount(s,id):s.storage[id]||0;
-      const ids=I.catalog.filter(id=>B.storable(id)&&have(id)>0).sort(B.compare);
-      if(!ids.length)return say("There are no items to "+action.toLowerCase()+".");
-      const id=await pick(action+" which item?",ids,i=>I.label(i)+" ×"+have(i));
-      if(!id)return;
-      let limit=Math.min(have(id),deposit?B.maxStorage-(s.storage[id]||0):99);
-      if(!deposit)while(limit&&!B.fits(s,id,limit))limit--;
-      if(!limit)return say(deposit?"Storage is full for this item.":"Your bag is full.");
-      const qty=await quantity(limit);
-      if(qty&&(deposit?B.store:B.withdraw)(s,id,qty))
-        return say(I.label(id)+" • Bag "+B.amount(s,id)+" • Stored "+(s.storage[id]||0));
+      const asleep=p.location?.map===camp;
+      const lines=RescueDirection.storageDialogue[asleep?1:0];
+      const view=staged?RescueOpening.toolbox(asleep?null:115):{choose,say};
+      const line=(key,item="")=>lines[key].replace("@item",item);
+      const tell=(key,item)=>view.say(line(key,item).split("#P").map(page=>page.trim()));
+      const menu=(prompt,options,opts)=>view.choose(prompt,0,0,options,opts);
+      const yes=async prompt=>await menu(prompt,["Yes","No"])===0;
+      async function transfer(deposit){
+        const have=id=>deposit?B.amount(s,id):s.storage[id]||0;
+        for(;;){
+          const ids=I.catalog.filter(id=>have(id)>0).sort(B.compare);
+          if(!ids.length)return tell(deposit?"nothing":"empty");
+          if(!deposit&&!ids.some(id=>B.fits(s,id)))return tell("full");
+          const marked=new Set();
+          const index=await menu(line(deposit?"store":"take"),ids.map(id=>I.label(id)+" ×"+have(id)),{shown:7,marked});
+          if(!ids[index])return;
+          if(!marked.size)marked.add(index);
+          const selected=[...marked].map(i=>ids[i]);
+          const invalid=selected.find(id=>!B.storable(id));
+          if(invalid!=null)return tell("invalid",I.label(invalid));
+          // Check each stack against the space left by the preceding stacks.
+          // Keep the live inventory untouched until the whole batch is confirmed.
+          const trial={...s,storage:{...s.storage},bag:s.bag.map(row=>row.slice()),tms:s.tms.slice()};
+          const move=deposit?B.store:B.withdraw,batch=[];
+          for(const id of selected){
+            let limit=Math.min(have(id),deposit?B.maxStorage-(trial.storage[id]||0):99);
+            if(!deposit)while(limit&&!B.fits(trial,id,limit))limit--;
+            if(!limit)return tell(deposit?"tooMany":"full");
+            const qty=await quantity(limit,async(title,list,format=String)=>{
+              const prompt=I.label(id)+"\n"+title.replace(" • ","  ");
+              return list[await menu(prompt,list.map(format),{shown:7})];
+            });
+            if(!qty)return;
+            if(!move(trial,id,qty))return tell(deposit?"tooMany":"full");
+            batch.push([id,qty]);
+          }
+          const prompt=(deposit?"store":"take")+(batch.length>1?"Many":"One");
+          if(!await yes(line(prompt,slotLabel(batch[0]))))return;
+          for(const [id,qty] of batch)move(s,id,qty);
+          await tell(deposit?"stored":"taken");
+          if(!await yes(line(deposit?"moreStore":"moreTake")))return;
+        }
+      }
+      try{
+        for(let first=true;;first=false){
+          const action=await menu(line(first?"welcome":"else"),["Store","Take","Info","Cancel"]);
+          if(action===0||action===1)await transfer(action===0);
+          else if(action===2)await tell("info");
+          else{await tell("bye");return;}
+        }
+      }finally{view.close?.();}
     }
     async function wynautVisit(){
       if(story.has(s,"wynautVisit")||!story.at(s,"bulletin").some(e=>e.key==="Punish bad Mankey"))return;

@@ -134,13 +134,39 @@ assert.equal(createHash("sha256").update(JSON.stringify(results)).digest("hex"),
   assert.equal(full.reviverSeeds,2);
   assert.equal(full.storage[63],1);
   assert.equal(full.berries,18);
+  // Batch withdrawal with one slot left must not partially transfer either item.
+  const cramped=team({berries:19,storage:{58:1,74:1}});
+  const log=[];
+  await RescueScreen.event({realms:{rescue:cramped},location:{map:R.camp}},"Kangaskhan",{
+    say:async lines=>log.push(...lines),
+    choose:async (prompt,x,y,items,opts)=>{
+      if(opts?.marked){
+        opts.marked.add(0);opts.marked.add(1);return 0;
+      }
+      if(prompt.includes("Storage"))return 1;
+      assert.match(prompt,/Anything else/);
+      return -1;
+    }
+  });
+  assert(log.some(l=>l.includes("enough space")));
+  assert(log.some(l=>l.includes("Snuffle")));
+  assert.equal(B.count(cramped),19);
+  assert.deepEqual(cramped.storage,{58:1,74:1});
+  const blocked=team({berries:1,storage:{55:B.maxStorage}});
+  const answers=[0,0,-1];
+  await RescueScreen.event({realms:{rescue:blocked}},"Kangaskhan",{
+    say:async lines=>log.push(...lines),choose:async()=>answers.shift()
+  });
+  assert(log.some(l=>l.includes("any more of that item")));
+  assert.equal(blocked.berries,1);
+  assert.equal(blocked.storage[55],B.maxStorage);
   const s=team({money:1234,berries:10,held:{Bulbasaur:19,Pikachu:21,Magnemite:17}});
   const p={realms:{rescue:s}};
   const event=(kind,...choices)=>RescueScreen.event(p,kind,{choose:async()=>choices.shift(),
     confirm:async()=>true,warp:async to=>{p.location=to;},say:async()=>{}});
-  await event("Kangaskhan",0,0,2,0,4);
+  await event("Kangaskhan",0,0,2,0,4,0,1,3);
   assert.equal(s.storage[55],4);
-  await event("Kangaskhan",1,0,1);
+  await event("Kangaskhan",1,0,1,0,1,3);
   assert.equal(s.berries,7);
   await event("Persian",0,2,0,5,0,0);
   assert.equal(s.bank,500);

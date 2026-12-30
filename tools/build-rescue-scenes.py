@@ -443,6 +443,19 @@ for i in range(5):
     thanks.append(text)
     addr=(end+4)&~3
 scenes['jobThanks']=[thanks[i] for i in (0,1,2,4,3)]
+# gCommonKangStorage: two sets of twenty dialogue pointers (awake/asleep).
+storage_keys="welcome else bye store moreStore storeOne storeMany stored take moreTake takeOne takeMany taken nothing full empty invalid tooMany storageFull info".split()
+storage_dialogue=[]
+for mode in range(2):
+    group={}
+    for i,key in enumerate(storage_keys):
+        addr=ptr(0xd5404+4*(mode*20+i))
+        storage_raw=rom[addr:rom.index(0,addr)].replace(b'\x87t',b'L').replace(b'\x84\x86',b'R')
+        line=window_text(storage_raw.decode('ascii')).replace('$m6','Kangaskhan').replace('$i0','@item')
+        group[key]=line.replace('#C4','').replace('#R','')
+        assert '$' not in group[key]
+    storage_dialogue.append(group)
+assert storage_dialogue[0]['welcome'].startswith('Hello, there!')
 reward_actions=rom[0xdbd58:0xdbd90].strip(b'\0').decode('ascii')
 reward_actions=re.split(r'\x00+',reward_actions)
 assert reward_actions==['Trash Toolbox Item','Trash Received Item','Storage','Trash']
@@ -1836,7 +1849,7 @@ for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
             assert word(pos)&65535 == count and m not in cycles
             cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
             assert all(0 < delay < 256 for delay in cycles[m])
-data += 'window.RescueDirection=' + json.dumps(dict(rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:
