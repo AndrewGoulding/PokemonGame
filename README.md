@@ -13,6 +13,12 @@ Machine from below, press A, and choose **Travel**. The machine also offers
 a feature and Left and Right to change it. Press A to review and A again
 to confirm. Press B to go back or cancel.
 
+Under **Option → Debug → Reset a realm**, choose a destination and confirm
+**Erase progress**. Cancel is selected first. Pokémon Regions covers all
+regular regions, Pokémon, boxes, money and items. Mystery Dungeon has a
+separate reset. The shared character and other destinations are retained.
+Save normally to keep the reset, or reload before saving to undo it.
+
 For **Mushroom Kingdom**, walk south from the Realm Hub arrival point.
 Face the green checkered portal and press A. Choose **CUP** for a
 four-race Grand Prix with seven opponents or **TRIAL** for a timed run.

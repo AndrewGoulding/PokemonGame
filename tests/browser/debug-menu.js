@@ -2,7 +2,7 @@
 const T=require("./lib"),assert=require("node:assert/strict");
 (async()=>{
   const missing=[];
-  const s=await T.start(null,{map:"ViridianCity_PokemonCenter_1F",x:11,y:2,facing:"up"},{onMissing:url=>missing.push(url),out:process.env.DEBUG_OUT||"/tmp/debug-menu"});
+  const s=await T.start(p=>{p.realms.rescue.hero="Pikachu";p.realms.rescue.money=4321;p.realms.yen=808;},{map:"ViridianCity_PokemonCenter_1F",x:11,y:2,facing:"up"},{onMissing:url=>missing.push(url),out:process.env.DEBUG_OUT||"/tmp/debug-menu"});
   const press=async(...keys)=>{for(const k of keys)await s.press(k,70);};
   const menu=name=>s.page.waitForFunction(n=>GbaMenus.showing===n,name,{timeout:10000});
   const choice=async text=>{
@@ -43,7 +43,20 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await choice("Debug menu");
     for(let i=0;i<10;i++)await press("ArrowDown");
     await s.shot("travel");await press("x");await menu("start");
-    await options();await choice("Debug menu");await press("x","x");
+    await options();await choice("Debug menu");
+    for(let i=0;i<12;i++)await press("ArrowDown");
+    await press("z");await choice("Reset which realm");await s.shot("realms");
+    await press("ArrowDown","z");await choice("Erase all");await s.shot("confirm-reset");
+    await press("z");await choice("Debug menu");
+    assert.equal((await s.player()).realms.rescue.money,4321);
+    await press("z");await choice("Reset which realm");
+    await press("ArrowDown","z");await choice("Erase all");await press("ArrowDown","z");
+    await s.page.waitForFunction(()=>!Game.player.realms.rescue.hero);
+    const reset=await s.player();
+    assert.equal(reset.realms.rescue.money,0);
+    assert.equal(reset.realms.yen,808);
+    assert.equal(reset.party.length,2);
+    for(let i=0;i<10&&!await s.eval(()=>Overworld.idle());i++)await press("z");
     await s.page.waitForFunction(()=>Overworld.idle()&&!GbaMenus.showing);
     // Wait for the field to accept input again after leaving Options.
     await s.page.keyboard.down("ArrowDown");

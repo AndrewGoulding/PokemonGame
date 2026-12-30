@@ -478,3 +478,57 @@ for(const winner of [-1,0,1]) {
   assert(!Realms.tapePending(f));
   assert(Realms.clerkOnDuty(f));
 }
+
+// Each reset is scoped to one destination, including records in shared tables.
+for(const id of Object.keys(Realms.destinations)){
+  const p=Player.create("RED"),r=p.realms;
+  Object.assign(r,{yen:8,kingdomCoins:9,dp:12,shinyObjects:7,pearls:3,bikiniStory:"wish",alefgardCleared:["knights"],
+    recruits:["kiryu","dq1hero"],formation:["kiryu","dq1hero","mon-12"],ultimaxExp:{kiryu:101,dq1hero:200},
+    ultimaxPokemon:[12],trunk:{1:3},gotPackTokens:true,metNishiki:true,streetItems:{a:1}});
+  Object.assign(p.flags,{gameClear:true,duelInvited:true,kartTime3:145});
+  Object.assign(r.rescue,{hero:"Pikachu",money:300,cleared:[0,1]});
+  p.money=89999;
+  Realms.reset(p,id);
+  assert.equal(!!p.flags.gameClear,id!=="pokemon");
+  assert.equal(!!r.ultimaxPokemon,id!=="pokemon");
+  assert.equal(!!p.flags.duelInvited,id!=="duel");
+  assert.equal(!!r.gotPackTokens,id!=="duel");
+  assert.equal(!!r.trunk[1],id!=="duel");
+  assert.equal(!!p.flags.kartTime3,id!=="kart");
+  assert.equal(!!r.alefgardCleared,id!=="alefgard");
+  assert.equal(!!r.ultimaxExp.dq1hero,id!=="alefgard");
+  assert.equal(!!r.ultimaxExp.kiryu,id!=="kamurocho");
+  assert.equal(!!r.streetItems,id!=="kamurocho");
+  assert.equal(!!r.pearls,id!=="bikini");
+  assert.equal(!!r.rescue.hero,id!=="rescue");
+  const copy=Player.load(JSON.parse(Player.serialize(p))).player;
+  for(const [realm,key] of [["duel","dp"],["bikini","shinyObjects"],["kamurocho","yen"],["kart","kingdomCoins"]])
+    assert.equal(copy.realms[key]===0,id===realm);
+  assert.equal(copy.realms.rescue.money,id==="rescue"?0:300);
+  assert.equal(copy.money,id==="pokemon"?Player.create("RED").money:89999);
+}
+// Active destinations must not strand the next load inside cleared story maps.
+for(const [id,area,map] of [["rescue","hub",Rescue.woods],["kart","hub",Kart.spawn.map],
+  ["alefgard","alefgard",Alefgard.spawn.map],["duel","duel",TIME_MACHINE.under.map],
+  ["bikini","bikini",BikiniBottom.spawn.map],["kamurocho","kamurocho","Kamurocho"]]){
+  const p=Player.create("RED"),home={...p.location};
+  Object.assign(p.realms,{area,returnTo:home});
+  p.location={map,x:0,y:0,facing:"down"};
+  Realms.reset(p,id);
+  assert.deepEqual(p.location,TIME_MACHINE.hub);
+  const copy=Player.load(JSON.parse(Player.serialize(p))).player;
+  assert.equal(copy.location.map,"RealmHub");
+  assert.deepEqual(copy.realms.returnTo,home);
+}
+{
+  const p=Player.create("RED"),home={...p.location};
+  Object.assign(p.realms,{area:"hub",visited:true,returnTo:{...TIME_MACHINE.lane}});
+  p.location={...TIME_MACHINE.hub};
+  p.party.push(Party.create("Pikachu",22));
+  p.boxes[0][0]=Party.create("Pidgey",12);
+  Realms.reset(p,"pokemon");
+  assert.deepEqual(p.location,TIME_MACHINE.hub);
+  assert.deepEqual(p.realms.returnTo,home);
+  assert.equal(p.party.length,0);assert(!p.boxes.flat().some(Boolean));
+  assert.throws(()=>Realms.reset(p,"unknown"));
+}

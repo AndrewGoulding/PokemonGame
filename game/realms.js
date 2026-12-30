@@ -145,5 +145,54 @@ window.Realms = (() => {
     f.duelTournament = true;
     return true;
   }
-  return {MAX_YEN,YEN_RATE,proceeds,resume,load,enter,limit,exchange,exchangeLimit,convert,schoolResult,tapePending,clerkOnDuty,finishKaibaDuel};
+  const destinations={
+    pokemon:"Pokémon Regions",rescue:"Mystery Dungeon",duel:"Duel Monsters",
+    kamurocho:"Kamurocho",bikini:"Bikini Bottom",alefgard:"Alefgard",kart:"Mushroom Kingdom"
+  };
+  // These realms predate separate save objects. Their inventories share
+  // the hub, and Duel Monsters and kart records also use trainer flags.
+  const fields={
+    rescue:["rescue"],
+    duel:["dp","trunk","decks","deckSlot","skillWins","itemHolders","gotPackTokens","exp","packTokens","tokens","packs"],
+    kamurocho:["yen","debtCollected","metNishiki","pinkStreetFight","heroineKaraoke","nishikiLeft","leisure","arcade","streetGrace","streetItems","gear","weapon"],
+    bikini:["shinyObjects","shinySpots","pearls","beaconLit","bikiniStory"],
+    alefgard:["alefgardCleared"],
+    kart:["kingdomCoins"]
+  };
+  function reset(p,id){
+    if(!Object.hasOwn(destinations,id))throw new Error("Unknown realm");
+    const r=p.realms,initial=Player.create(p.name,p.look);
+    const foreignFlag=k=>k.startsWith("duel")?"duel":/^kart(Time|Wins|Score)/.test(k)?"kart":null;
+    if(id==="pokemon"){
+      for(const k of ["race","body","appearance","trainerId","playTimeMs","createdAt","savedAt"])
+        if(Object.hasOwn(p,k))initial[k]=p[k];
+      for(const [k,v] of Object.entries(p.flags))if(foreignFlag(k))initial.flags[k]=v;
+      delete r.ultimaxPokemon;
+      delete r.visited;
+      if(r.area!=="pokemon"){
+        r.returnTo=initial.location;
+        initial.location=p.location;
+      }else delete r.returnTo;
+      for(const k of Object.keys(p))delete p[k];
+      Object.assign(p,initial,{realms:r});
+    }else{
+      for(const k of fields[id]){
+        delete r[k];
+        if(Object.hasOwn(initial.realms,k))r[k]=initial.realms[k];
+      }
+      for(const k of Object.keys(p.flags))if(foreignFlag(k)===id)delete p.flags[k];
+    }
+    const belongs=k=>id==="pokemon"?k.startsWith("mon-"):id==="kamurocho"?
+      ["kiryu","nishiki","majima"].includes(k):id==="alefgard"&&k==="dq1hero";
+    for(const field of ["formation","recruits","benched"])
+      if(r[field])r[field]=r[field].filter(k=>!belongs(k));
+    for(const field of ["ultimaxVitals","ultimaxExp"])
+      for(const k of Object.keys(r[field]||{}))if(belongs(k))delete r[field][k];
+    if(id!=="pokemon"&&(r.area===id||id==="kart"&&p.location.map===Kart.spawn.map||
+      id==="rescue"&&[...Rescue.places,Rescue.camp,Rescue.woods].includes(p.location.map))){
+      Object.assign(r,{area:"hub",x:TIME_MACHINE.hub.x,y:TIME_MACHINE.hub.y});
+      p.location={...TIME_MACHINE.hub};
+    }
+  }
+  return {destinations,reset,MAX_YEN,YEN_RATE,proceeds,resume,load,enter,limit,exchange,exchangeLimit,convert,schoolResult,tapePending,clerkOnDuty,finishKaibaDuel};
 })();

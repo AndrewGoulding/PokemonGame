@@ -3083,13 +3083,24 @@
         ...(player.flags.johtoLeagueClear ? [["hoenn", "Visit Hoenn (Moving truck)"]] : []),
         ["sinnoh", "Visit Sinnoh (Twinleaf Town)"],
         ["orre", Orre.inOrre(player.location) ? "Leave Orre" : "Visit Orre (Air Strip)"],
-        ["back", "Back"]
+        ["reset", "Reset a realm"], ["back", "Back"]
       ];
       cursor = await multichoice("Debug menu", 0, 0, actions.map(row => row[1]), { shown: 7, cursor });
       Screen.say("");
       if (cursor < 0) return;
       const v = actions[cursor][0];
       if (v === "back") return;
+      if (v === "reset") {
+        const realms = Object.entries(Realms.destinations);
+        const choice = await multichoice("Reset which realm?", 0, 0, realms.map(row => row[1]).concat("Back"), { shown: 7 });
+        if (!realms[choice]) continue;
+        const [id, name] = realms[choice];
+        if (await multichoice("Erase all progress in " + name + "?", 0, 0, ["Cancel", "Erase progress"]) !== 1) continue;
+        if (id === "pokemon") Orre.leave(player);
+        Realms.reset(player, id);
+        await message(name + " reset. Save to keep this change.");
+        return "battled";
+      }
       if (v === "add") await debugAddPokemon();
       else if (v === "candy") {
         player.flags.debugCandy = !player.flags.debugCandy;
