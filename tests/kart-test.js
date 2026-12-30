@@ -299,8 +299,9 @@ for(const [i,[,id]] of Kart.routes.entries()){
     }
   }
   for(const [slot,bot] of Kart.start(i,driver,false).bots.entries()){
-    assert.equal(bot.line,rom[plan+slot*5]);
-    assert.equal(bot.coins,2+(slot>>1));
+    assert.equal(bot.gridSlot,slot);
+    assert.equal(bot.line,0);
+    assert.equal(bot.coins,5);
   }
 }
 for(let bank=0;bank<9;bank++){
@@ -387,9 +388,12 @@ for(let cc=0;cc<3;cc++){
     assert.equal(m.spec.mass,read32(0xec8b4+8*(read32(0xec6dc+4*i)&7)));
     KartMotion.cpuStep(m,cc,i,1,3,0);
     assert.equal(m.velocity,rom[base+16*i]*4096);
+    // A one-frame hit/boost vector must expire when CPU throttle resumes.
+    m.vectorSpeed=100*65536;
     m.velocity=1100*65536;m.accel=0;
     KartMotion.cpuStep(m,cc,i,3,0,0);
     assert.equal(m.velocity,(1100-80)*65536);
+    assert.equal(KartMotion.displacement(m).dy,-1020/1024);
     KartMotion.cpuTurn(m,cc,1,0);
     assert.equal(m.heading,16*rom[base+303]);
   }
@@ -408,7 +412,7 @@ for(const [speed,x,y,vertical,expected] of [
   assert.equal(wall.velocity,Math.max(...expected.map(Math.abs))*65536);
 }
 const contactRace=Kart.start(peach,8,false,1,42,[0,0,9]);
-assert.equal(contactRace.bots[2].priority,8);
+assert.equal(contactRace.bots.find(b=>b.id===2).priority,8);
 const rival=contactRace.bots[0];
 rival.x=contactRace.x+1;rival.y=contactRace.y;
 const coinsBefore=contactRace.coins;

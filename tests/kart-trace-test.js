@@ -3,6 +3,7 @@
 const assert=require("node:assert/strict");
 const path=require("node:path");
 const trace=require("./fixtures/kart-peach-trial.json");
+trace.rivals=require("./fixtures/kart-cpu.json");
 trace.drifts=require("./fixtures/kart-drifts.json");
 trace.starts=require("./fixtures/kart-starts.json");
 trace.contacts=require("./fixtures/kart-contact.json");
@@ -54,6 +55,34 @@ function replay(trace){
     Kart.tick(gp,{});
     for(const b of gp.bots)cpu[b.id].push(b.motion.velocity);
   }
+  const rivals=trace.rivals.map(({grid,turns,pairs},engine)=>{
+    const race=Kart.start(peach,0,false,engine,1);
+    const opening=grid.map(()=>{
+      Kart.tick(race,{});
+      return race.bots.map(b=>[b.id,b.x*1024,b.y*1024,b.motion.travel,b.motion.velocity]);
+    });
+    // Isolate steering from later differences in race order and pace selection.
+    const steering=turns.map(([x,y,heading,pace,lane])=>{
+      const t=race.track,gate=t.zone(2*x,2*y)&127;
+      const point=t.raw.lines[lane][(gate+1)%t.gates];
+      const aim=KartMotion.cpuAim(2*x,2*y,point);
+      const m={heading};
+      KartMotion.cpuTurn(m,engine,pace,aim);
+      return [Math.round((aim+Math.PI/2)*32768/Math.PI)&0xff00,m.travel];
+    });
+    const impacts=pairs.map(([,pair])=>{
+      const r=Kart.start(peach,0,false,engine,1);
+      r.bots=pair.map(([id,x,y,heading,speed,px,py])=>{
+        const b=r.bots.find(o=>o.id===id);
+        b.x=x/1024;b.y=y/1024;b.prevX=px/4;b.prevY=py/4;
+        b.motion.travel=b.motion.heading=heading;b.motion.velocity=speed;
+        return b;
+      });
+      Kart.tick(r,{});
+      return r.bots.map(b=>[(b.x-b.prevX)*1024,(b.y-b.prevY)*1024]);
+    });
+    return {opening,steering,impacts};
+  });
   const starts={};
   for(const [mode,cases] of Object.entries(trace.starts)){
     starts[mode]=cases.map(({before,after})=>{
@@ -189,7 +218,7 @@ function replay(trace){
     }
     return {name,rows,changes,positions};
   });
-  return {runs,cpu,starts,drifts,handling,timing,progress,contacts};
+  return {runs,cpu,rivals,starts,drifts,handling,timing,progress,contacts};
 }
 async function inBrowser(){
   const {chromium}=require(process.env.PLAYWRIGHT_PATH||"playwright");
@@ -292,6 +321,20 @@ async function inBrowser(){
     trace.starts[mode].forEach((run,i)=>assert.deepEqual(results.starts[mode][i],run,mode+" grid "+run.before));
   }
   console.log("56 countdown and launch sequences matched.");
+  assert.equal(trace.rivals.length,3);
+  trace.rivals.forEach(({grid,turns,pairs},cc)=>{
+    const {opening,steering,impacts}=results.rivals[cc];
+    assert.equal(grid.length,361);
+    assert.equal(turns.length,[1054,1024,1196][cc]);
+    assert.equal(pairs.length,[5,4,6][cc]);
+    const matched=[99,127,95][cc];
+    for(let i=0;i<matched;i++)assert.deepEqual(opening[i],grid[i],"CPU class "+cc+" frame "+(i+1));
+    const first=grid.findIndex((row,i)=>JSON.stringify(opening[i])!==JSON.stringify(row));
+    console.log((50+50*cc)+"cc GP opening matched "+(first<0?grid.length:first)+" consecutive frames.");
+    turns.forEach((row,i)=>assert.deepEqual(steering[i],row.slice(-2),"CPU class "+cc+" turn "+i));
+    pairs.forEach(([frame,pair],i)=>assert.deepEqual(impacts[i],pair.map(k=>k.slice(-2)),"CPU class "+cc+" impact "+frame));
+  });
+  console.log("3274 steering inputs and 15 moving CPU pairs matched.");
   assert.deepEqual(Object.keys(trace.cpu),["1","2","3","4","5","6","7"]);
   assert.deepEqual(results.cpu,trace.cpu,"50cc CPU starting velocities");
   console.log("Seven 50cc CPU drivers matched the first 40 frames of acceleration.");

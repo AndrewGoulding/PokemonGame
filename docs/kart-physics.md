@@ -94,8 +94,8 @@ JavaScript, with routine offsets beside the calculations. Each step uses
 280896 GBA cycles at 16777216 Hz. Speed is 16.16 fixed point. Steering
 accumulates in 16-bit turns. Releasing the throttle, braking and changing
 direction use separate table entries. The player's x/y position comes
-from velocity and heading. The guide measures progress and steers the CPU
-drivers.
+from velocity and heading. Both player and CPU karts measure progress
+from their position in the checkpoint map.
 
 `game/kart.js` connects these routines to RPG inputs and collision events.
 Each of the eight drivers uses its own handling row. The trainer uses
@@ -109,9 +109,12 @@ indices across laps. The capacity check counts held and deployed shells
 and bananas. A fixed seed can be passed as the fifth argument to
 `Kart.start` for repeatable tests.
 
-CPU drivers select a racing line at the start and reassess it at lap
-boundaries using their position. Each engine class has a 328-byte CPU
-profile with 16 acceleration bands per driver, five pace rows per driver
+CPU drivers start on line zero and reassess their line at lap
+boundaries using their position. They aim at the next waypoint using
+tile coordinates and truncate the signed differences before turning.
+Each tick commits the incoming velocity vector and turns toward the
+previous target. Pace updates are staggered across eight frames.
+Each engine class has a 328-byte CPU profile with 16 acceleration bands per driver, five pace rows per driver
 and five steering rows. The low two bits of the route waypoint select
 a speed within the row. Rank, gaps between karts in gates, rival order
 and power-ups affect the pace row. A finished CPU keeps its finish frame
@@ -122,7 +125,9 @@ the roulette after three icon changes.
 Contacts are resolved once per pair, including pairs of CPU karts.
 The response projects velocities onto a contact normal limited by
 the heavier kart's travel direction. It accounts for mass, separation
-speed and a per-axis cap. Wall rebounds
+speed and a per-axis cap. CPU pairs take the contact direction from the
+cached pixel coordinates, hold the rebound for eight ticks and brake
+according to the remaining angle (0x3be92). Wall rebounds
 damp the two axes separately. Solid objects have a minimum outward
 speed. Star hits can send several kinds of actors off the track.
 
@@ -135,10 +140,11 @@ and still use their terrain data.
 
 ### Remaining differences
 
-CPU progress still uses smoothed guides. The CPU steers
-toward a point ahead on its line and uses a small position correction.
-It can cut through terrain on tight bends. Cup scores and initial grid
-order approximate rival priority. Leader pace uses the player's place
+Rivals can still cut through terrain on tight bends. The opening grid
+uses Mario’s observed opponents for both Mario and the trainer, who
+shares his handling. Other drivers retain the realm’s roster order.
+Cup scores and initial grid order approximate rival priority. Leader
+pace uses the player's place
 as a proxy for race difficulty. CPU item tactics and recovery still
 differ from the cartridge.
 
@@ -166,12 +172,9 @@ not establish frame-by-frame equivalence.
    Cup grids, more shortcut approaches, airborne checkpoint exclusions
    and collisions immediately after rescue. Compare recovery inputs for
    more drivers, engine classes and hazards.
-4. **Compare CPU motion and contact.** Record both karts during overtakes
-   and multi-kart impacts. Check spin duration and invulnerability.
-   Test CPU turns against observed positions. Currently `tick`
-   advances CPU distance separately from position and pulls karts toward
-   the guide by up to 0.18 units per frame. Check terrain, recovery and
-   checkpoint behavior before tuning rival priority, pace and starting grids.
+4. **Extend CPU comparisons.** Follow later overtakes and chained
+   collisions. Check spin duration, invulnerability, terrain, recovery,
+   rival priorities and starting grids with different player drivers.
 5. **Replay Grand Prix interactions.** Trace random draws, item capacity,
    roulette timing, targeting, CPU item decisions and hazard phases in
    update order. Include Broken Pier, where phases use a separate seed
@@ -270,10 +273,29 @@ in mode 12). Offsets are relative to the player kart.
   decrements immediately. Acceleration retains its fractional part and
   gains an integer component of 3 (0x385d8–0x38626).
 
-For the 50cc Grand Prix, the tests compare all seven opponents' velocities
-by driver for the first 40 frames while Mario stays on the grid. Guide
-correction scales with speed to avoid premature contact between adjacent
-starters. This test does not compare CPU positions or full racing lines.
+### CPU motion and contact
+
+Rebuild the Peach Circuit reference with mGBA 0.10.5 and the supplied ZIP.
+
+```sh
+python3 -B tools/capture-kart-cpu.py /path/to/mgba_libretro.so
+node tests/kart-trace-test.js --browser
+```
+
+Mario waits on the grid for 361 frames in each engine class. The test
+compares all seven opponents by driver, x/y position, travel angle and
+speed on every tick until the first difference. The continuous matches
+cover 99 frames at 50cc, 127 at 100cc and 95 at 150cc, including the
+first Bowser and Yoshi impact in each class. The earlier 40-frame
+velocity check remains.
+
+Across the full recordings, the replay checks 3,274 distinct steering
+inputs using the observed position, heading, pace and racing line. It
+also restores the incoming states of both karts at each of 15 impacts
+and compares their displacement vectors. These isolated checks let
+later turns and collisions be tested when the simulated race order
+changes. In the longer continuous runs, differences remain in pace
+selection and subsequent traffic beyond the opening.
 
 Separate headless tests exercise ramp launches, boosted and low-speed
 rebounds, airborne contact, Star hits and CPU collisions. These checks

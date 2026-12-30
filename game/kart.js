@@ -144,7 +144,7 @@ window.Kart = (() => {
     const track=course(index),raw=track.raw;
     function racer(id,slot){
       const [,x,y]=raw.grid.find(([kind])=>kind===129+slot);
-      const k={id,motion:KartMotion.setup(id,engine),coins:trial?0:2+(slot>>1),boost:0,hit:0,star:0,ghost:0,
+      const k={id,motion:KartMotion.setup(id,engine),coins:trial?0:5,boost:0,hit:0,star:0,ghost:0,
         shrink:0,item:null,uses:0,speed:0,air:0,charge:0,driftTime:0,charged:false};
       // Time Trial starts between the two front markers, not in GP slot 1.
       if(trial){
@@ -152,12 +152,19 @@ window.Kart = (() => {
         place(k,{x:left[1]+right[1]+1,y:left[2]+right[2]+1,angle:-Math.PI/2});
       }else place(k,{x:x*2+1,y:y*2+1,angle:-Math.PI/2});
       k.priority=4;
-      k.line=raw.plan[slot*5];
+      k.line=0;
+      k.gridSlot=slot;
+      k.crossings=-1;
+      k.checkpoint=track.zone(k.x,k.y)&127;
+      if(k.checkpoint===127)k.checkpoint=track.gates-1;
+      k.pace=slot===4?1:0;
       k.slot=track.locate(k.x,k.y,0,200);
       k.d=wrap(track.path[k.slot].d+track.length/2,track.length)-track.length/2;
       return k;
     }
-    const bots=trial?[]:drivers.slice(0,8).map((_,i)=>i).filter(i=>i!==driver).slice(0,7).map(racer);
+    // Opening GP order observed with Mario. The realm racer uses his stats.
+    const grid=driver===0||driver===8?[4,2,1,7,3,6,5]:drivers.slice(0,8).map((_,i)=>i).filter(i=>i!==driver);
+    const bots=trial?[]:grid.map(racer);
     // 42f2e. Reassign rival priorities as the cup standings change.
     bots.slice().sort((a,b)=>(score[b.id]||0)-(score[a.id]||0)).forEach((b,i)=>{
       b.priority=Math.max(0,8-2*i);
@@ -176,8 +183,6 @@ window.Kart = (() => {
       phase=(Math.imul(phase,KART_ROM.rng[0])+KART_ROM.rng[1])>>>0;
       h.phase=phase>>>26;
     }
-    r.checkpoint=track.zone(r.x,r.y)&127;
-    if(r.checkpoint===127)r.checkpoint=track.gates-1;
     r.safe={x:r.x,y:r.y,angle:r.angle,d:r.d,slot:r.slot,checkpoint:r.checkpoint,crossings:-1};
     r.history.push(r.safe);
     if(trial){r.item=7;r.uses=3;}
@@ -260,13 +265,15 @@ window.Kart = (() => {
   }
   // 3fa30 and 3f16c. Quantize the previous positions to pixels,
   // then limit the normal relative to the incoming travel direction.
-  function contactNormal(a,b,limit){
-    const x=Math.floor((a.prevX??a.x)*4)-Math.floor((b.prevX??b.x)*4);
-    const y=Math.floor((a.prevY??a.y)*4)-Math.floor((b.prevY??b.y)*4);
+  function contactNormal(a,b,limit,cpuPair=false){
+    // CPU pairs read the cached pixel coordinates at +ee/+f0, one
+    // movement older than the positions used for the overlap test.
+    const x=cpuPair?a.pixelX-b.pixelX:Math.floor((a.prevX??a.x)*4)-Math.floor((b.prevX??b.x)*4);
+    const y=cpuPair?a.pixelY-b.pixelY:Math.floor((a.prevY??a.y)*4)-Math.floor((b.prevY??b.y)*4);
     const angle=KartMotion.direction(x,y);
-    const travel=a.motion.travel;
+    const travel=a.incomingTravel??a.motion.travel;
     const delta=((angle-travel)<<16)>>16;
-    const turn=(delta<0&&delta!==-32768?-1:1)*clamp(Math.abs(delta),limit,32768-limit);
+    const turn=((delta<0&&delta!==-32768)||(cpuPair&&delta===0)?-1:1)*clamp(Math.abs(delta),limit,32768-limit);
     const index=Math.trunc((((travel+turn)<<16)>>16)/64);
     return [KART_ROM.sine[index&1023]/32768,-KART_ROM.sine[(256-index)&1023]/32768];
   }
@@ -576,13 +583,12 @@ window.Kart = (() => {
   }
   function raceGate(r,o){
     const t=r.track;
-    if(o===r)return r.crossings*t.gates+r.checkpoint;
-    return Math.floor(o.d/t.length)*t.gates+Math.floor(t.slotAt(o.d)/40);
+    return o.crossings*t.gates+o.checkpoint;
   }
   // 3b98c, 3b7b8. Only flagged cells intersect the finish line.
   // Keep reverse crossings as debt so oscillating cannot earn laps.
-  function progress(r,oldY,cellX=r.x){
-    const t=r.track,zone=t.zone(cellX,r.y),gate=zone&127;
+  function progress(r,oldY,cellX=r.x,t=r.track){
+    const zone=t.zone(cellX,r.y),gate=zone&127;
     if(gate!==127&&(!(t.raw.lines[0][(gate+1)%t.gates][2]&128)||r.air<=1024)){
       r.checkpoint=gate;
       if(zone&128){
@@ -771,9 +777,11 @@ window.Kart = (() => {
     if(b.star)return b.d<r.d?4:back&&back.gate===b.gate?0:2;
     if(back===r){
       if(r.star)return 2;
+      if(b.crossings<0&&front&&r.engine>0)return front.gate>b.gate?1:3;
       if(b.priority>6)return 1;
     }
     if(!front){
+      if(b.crossings<0)return r.engine===0?2:0;
       if(b.d<r.track.length)return b.priority>2?1:0;
       const [fast,normal,slow]=KART_ROM.cpu[r.engine].lead[Math.min(2,Math.max(0,r.rank-1))];
       return b.priority>=fast?1:b.priority>=normal?0:b.priority>=slow?2:3;
@@ -809,8 +817,10 @@ window.Kart = (() => {
     const weight=k=>k.shrink?1:k.motion.spec.mass+(k===player?12*k.coins:0);
     if(weight(a)<weight(b))[a,b]=[b,a];
     const ma=weight(a),mb=weight(b);
-    const [nx,ny]=contactNormal(a,b,8192);
-    const normal=k=>Math.trunc((k.motion.velocity>>16)*(nx*Math.cos(k.angle)+ny*Math.sin(k.angle)));
+    const cpuPair=a!==player&&b!==player;
+    const [nx,ny]=contactNormal(a,b,8192,cpuPair);
+    const normal=k=>cpuPair?Math.trunc(nx*k.inX+ny*k.inY):
+      Math.trunc((k.motion.velocity>>16)*(nx*Math.cos(k.angle)+ny*Math.sin(k.angle)));
     const u=normal(a),v=normal(b);
     let x=Math.trunc(((ma-mb)*u+2*mb*v)/(ma+mb));
     let y=Math.trunc(((mb-ma)*v+2*ma*u)/(ma+mb));
@@ -821,23 +831,33 @@ window.Kart = (() => {
         y+=Math.trunc((x-y)/2)-cfg.split/2;
       }
     }
-    function apply(k,impulse){
-      const speed=k.motion.velocity>>16;
+    function apply(k,outward,inward){
+      k.bump=cfg.cool;
+      if(cpuPair){
+        // The collision replaces this frame's displacement. Truncate the
+        // tangent before rotating back, then hold the vector for eight ticks.
+        const tangent=Math.trunc(nx*k.inY-ny*k.inX);
+        k.rebound={dx:clamp(Math.trunc(nx*outward-ny*tangent),-cfg.cap,cfg.cap)/1024,
+          dy:clamp(Math.trunc(ny*outward+nx*tangent),-cfg.cap,cfg.cap)/1024};
+        const angle=KartMotion.direction(k.rebound.dx*1024,k.rebound.dy*1024);
+        k.motion.impactAngle=(angle-k.incomingTravel)<<16>>16;
+        return;
+      }
+      const impulse=outward-inward,speed=k.motion.velocity>>16;
       const vx=clamp(Math.trunc(speed*Math.cos(k.angle)+impulse*nx),-cfg.cap,cfg.cap);
       const vy=clamp(Math.trunc(speed*Math.sin(k.angle)+impulse*ny),-cfg.cap,cfg.cap);
       k.motion.accel=0;
-      k.bump=cfg.cool;
       if(k===player){
         k.coins=Math.max(0,k.coins-1);
         recoil(k,vx,vy);
         k.x+=vx/1024;k.y+=vy/1024;
       }else{
-        // The guide owns forward progress, so keep lateral recoil separate.
+        // Keep lateral recoil separate from forward speed.
         k.motion.velocity=Math.max(0,Math.trunc(vx*Math.cos(k.angle)+vy*Math.sin(k.angle)))*65536;
         k.pushX=impulse*nx/1024;k.pushY=impulse*ny/1024;
       }
     }
-    apply(a,x-u);apply(b,y-v);
+    apply(a,x,u);apply(b,y,v);
   }
   // Grid frames advance only engine revs. The clock and opponents wait for GO.
   const gridFrames=180;
@@ -868,6 +888,7 @@ window.Kart = (() => {
     const t=r.track,pack=[r,...r.bots];
     r.clock=++r.frames/hz;
     for(const o of pack){
+      o.pixelX=Math.floor((o.prevX??o.x)*4);o.pixelY=Math.floor((o.prevY??o.y)*4);
       o.prevX=o.x;o.prevY=o.y;
       for(const timer of ["boost","dash","hit","invulnerable","ghost","star","shrink","bump","crushed"])if(o[timer])o[timer]--;
     }
@@ -897,8 +918,15 @@ window.Kart = (() => {
     else if(!r.crushed)drive(r,k);
     if(mushroom)use(r,r,pack);
     if(r.burnout&&!r.rescue)coolEngine(r,k);
-    const order=pack.slice().sort((a,b)=>b.d-a.d);
-    for(const o of order)o.gate=raceGate(r,o);
+    // Resolve CPU pairs before advancing their checkpoints and steering.
+    for(const [i,b] of r.bots.entries()){
+      if(b.finish)continue;
+      b.incomingTravel=b.motion.travel;
+      const {dx,dy}=b.rebound??KartMotion.displacement(b.motion);
+      b.inX=dx*1024;b.inY=dy*1024;
+      if(!b.bump)b.rebound=null;
+      for(let j=0;j<i;j++)if(!r.bots[j].finish)collide(r.bots[j],b,r);
+    }
     for(const b of r.bots){
       if(b.finish)continue;
       // Wait for an open straight to boost and a nearby opponent
@@ -913,41 +941,42 @@ window.Kart = (() => {
           use(r,b,pack);b.hold=0;
         }
       }else b.hold=0;
-      const line=t.lines[b.line];
-      const distance=b.d*line.length/t.length;
-      const waypoint=t.raw.lines[b.line][Math.floor(line.slotAt(distance)/40)][2];
-      b.pace=paceFor(r,order,order.indexOf(b));
+      // Turn toward the target sampled at the end of the previous tick.
+      // Commit the incoming vector before computing the next one.
+      const points=t.raw.lines[b.line];
+      const waypoint=points[(b.checkpoint+1)%t.gates];
+      const aim=b.aim??KartMotion.cpuAim(b.x,b.y,waypoint);
+      b.x+=b.rebound?.dx??b.inX/1024;
+      b.y+=b.rebound?.dy??b.inY/1024;
+      if(b.bump&&!b.rebound){b.x+=b.pushX*b.bump/KART_ROM.contact.cool;b.y+=b.pushY*b.bump/KART_ROM.contact.cool;}
+      const lap=b.crossings;
+      progress(b,b.prevY,b.x,t);
+      if(b.crossings>=3)b.finish=r.frames;
+      if(b.crossings>lap&&b.crossings>0&&b.crossings<3){
+        const rank=pack.filter(o=>o.d>b.d).length;
+        b.line=t.raw.plan[5*rank+b.crossings];
+      }
+      b.angle=KartMotion.cpuTurn(b.motion,r.engine,b.pace,aim);
       const tile=t.tile(b.x,b.y);
       if(!b.air){
         if(tile===0x16)b.boost=b.dash=KART_ROM.timers.pad;
         if(tile===0x10||tile===0x12)KartMotion.launch(b,tile,t.raw.theme);
       }
-      const dy=KartMotion.cpuStep(b.motion,r.engine,b.id,b.pace,waypoint,b.coins,b.hit,
+      // 3ba10 bypasses the waypoint speed lookup in finish cells.
+      const speedCode=t.zone(b.x,b.y)&128?0:t.raw.lines[0][(b.checkpoint+1)%t.gates][2];
+      if(!b.rebound)KartMotion.cpuStep(b.motion,r.engine,b.id,b.pace,speedCode,b.coins,b.hit,
         b.dash?"dash":b.boost,b.air,b.shrink,tile);
-      const lap=Math.floor(b.d/t.length);
-      // Project speed onto the line while the CPU turns toward it.
-      const aim=line.at(distance+4);
-      b.angle=KartMotion.cpuTurn(b.motion,r.engine,b.pace,Math.atan2(aim.y-b.y,aim.x-b.x));
-      const forward=dy*Math.max(0,Math.cos(aim.angle-b.angle));
-      b.d+=forward*t.length/line.length;
-      const nextLap=Math.floor(b.d/t.length);
-      if(nextLap>=3)b.finish=r.frames;
-      if(nextLap>lap&&nextLap>0&&nextLap<3){
-        const rank=pack.filter(o=>o.d>b.d).length;
-        b.line=t.raw.plan[5*rank+nextLap];
-      }
-      const route=t.lines[b.line];
-      const pos=route.at(b.d*route.length/t.length);
-      // Scale guide correction by speed so slow starters keep their lanes
-      // instead of converging and colliding before they leave the grid.
-      b.x+=dy*Math.cos(b.angle);b.y+=dy*Math.sin(b.angle);
-      const step=Math.hypot(pos.x-b.x,pos.y-b.y);
-      const fraction=step?Math.min(1,.18*Math.min(1,dy)/step):1;
-      b.x+=(pos.x-b.x)*fraction;b.y+=(pos.y-b.y)*fraction;
-      if(b.bump){b.x+=b.pushX*b.bump/KART_ROM.contact.cool;b.y+=b.pushY*b.bump/KART_ROM.contact.cool;}
+      const next=t.raw.lines[b.line][(b.checkpoint+1)%t.gates];
+      b.aim=KartMotion.cpuAim(b.x,b.y,next);
+    }
+    // Rival decisions cycle through the grid once every eight frames.
+    const order=pack.slice().sort((a,b)=>b.d-a.d);
+    for(const o of order)o.gate=raceGate(r,o);
+    for(const b of r.bots){
+      if(((r.frames+b.gridSlot)&7)===4)b.pace=paceFor(r,order,order.indexOf(b));
     }
     const active=pack.filter(o=>!o.rescue&&o.d<3*t.length);
-    for(let i=0;i<active.length;i++)for(let j=0;j<i;j++)collide(active[j],active[i],r);
+    if(active[0]===r)for(let i=1;i<active.length;i++)collide(r,active[i],r);
     objects(r,active);
     r.rank=1+r.bots.filter(b=>b.d>r.d).length;
     r.lap=clamp(1+r.crossings,1,3);
