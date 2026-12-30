@@ -79,3 +79,27 @@ require("../ui/rescue");
   assert.equal(s.hero,"Skitty");
   console.log("Personality results, all 16 starters, cancel, accept and override passed.");
 })();
+
+// The menu is a directed graph. Every selectable key must remain reachable
+// from "a" without moving onto the three blank entries in the first column.
+{
+  const {intro,keys,glyphs,planes,palettes,prompts,revealImage}=RescueOpeningData;
+  assert.equal(intro.length,6);
+  assert.equal(intro[0],"Welcome!");
+  assert.equal(prompts[2],"What is your partner's nickname?");
+  assert.equal(revealImage,"data:image/png;base64,"+require("node:fs").readFileSync("assets/world/rescue/scenes/starter-reveal.png").toString("base64"));
+  assert.equal(palettes.length,63);
+  assert.equal(planes.length,2);
+  for(const runs of planes){
+    assert.equal(runs.reduce((n,v)=>n+(v>>4),0),480*384);
+    assert(runs.every(v=>(v&15)>0));
+  }
+  const seen=new Set([6]);
+  for(const id of seen){
+    assert(id>=3&&id<84);
+    for(const next of keys[id].slice(0,4))seen.add(next);
+    if(id>=6)assert(glyphs[keys[id][6]]);
+  }
+  assert.equal(seen.size,81);
+  for(const c of ["A","i","W","é"])assert.equal(glyphs[c][0],RescueDirection.nameWidths[c]);
+}

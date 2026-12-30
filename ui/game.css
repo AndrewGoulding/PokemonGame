@@ -593,3 +593,9 @@
 .km-map p { font-size:6cqh; margin:6cqh 0 2cqh; flex:1; }
 .km-map small { color:#5bffff; }
 .km-map footer { margin-top:5cqh; font-size:5.5cqh; line-height:1.3; color:#cbd2e7; }
+
+.screen > .rescue-opening {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  z-index: 8; image-rendering: pixelated; pointer-events: none;
+}
+.screen:has(> .rescue-opening) > .gba > .textbox { visibility: hidden; }

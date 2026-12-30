@@ -225,7 +225,7 @@ window.RescueScreen=(()=>{
     for(;;){
       value=story.teamName(await enterTeamName(value,story.teamNameLimit,title));
       if(!value){await say(RescueScenes.emptyName);continue;}
-      const width=Array.from(value).reduce((sum,c)=>sum+(RescueDirection.nameWidths[c]??6),0);
+      const width=Array.from(value).reduce((sum,c)=>sum+(window.RescueOpeningData?.glyphs[c]?.[0]??RescueDirection.nameWidths[c]??6),0);
       if(width>60){await say(RescueScenes.longName);continue;}
       if(await confirm(story.scene(s,"confirmName",false,[value])[0]))return value;
     }
@@ -234,12 +234,12 @@ window.RescueScreen=(()=>{
     portraitSheet??=readPortraits();
     const answers=[];
     for(const [i,q] of RescueQuiz.sample().entries()){
-      const answer=await choose((i+1)+"/8  "+q.text,0,0,q.answers.map(a=>a[0]));
+      const answer=await choose((i+1)+"/8  "+q.text,0,0,q.answers.map(a=>a[0]),{questionId:q.id});
       if(answer<0)return false;
       answers.push(q.answers[answer]);
       if(q.id===9&&answer===0){
         const follow=RescueQuiz.questions[55];
-        const extra=await choose(follow.text,0,0,follow.answers.map(a=>a[0]));
+        const extra=await choose(follow.text,0,0,follow.answers.map(a=>a[0]),{questionId:follow.id});
         if(extra<0)return false;
         answers.push(follow.answers[extra]);
       }
@@ -247,13 +247,14 @@ window.RescueScreen=(()=>{
     const gender=await choose("Are you a boy or a girl?",0,0,["Girl.","Boy."]);
     if(gender<0)return false;
     const {nature,name,description}=RescueQuiz.result(answers,1-gender);
-    await say(description);
+    await say(naming?.descriptions?.[RescueQuizData.descriptions.indexOf(description)]??description);
+    await naming?.reveal?.(name);
     const sheet=await portraitSheet;
     const pick=(prompt,names)=>choose(prompt,0,0,names,
-      {shown:6,under:(surface,cursor)=>preview(names[cursor],surface,sheet)});
+      {portraits:names,shown:6,under:(surface,cursor)=>preview(names[cursor],surface,sheet)});
     for(;;){
       const answer=await choose("You seem to be the "+nature+" type!\nYour match is "+name+".",0,0,
-        ["Keep "+name,"Pick another"],{under:surface=>preview(name,surface,sheet)});
+        ["Keep "+name,"Pick another"],{portraits:[name],under:surface=>preview(name,surface,sheet)});
       if(answer<0)return false;
       const hero=answer===0?name:RescueQuiz.names[await pick("Choose your playable Pokémon.",RescueQuiz.names)];
       if(!hero)continue;

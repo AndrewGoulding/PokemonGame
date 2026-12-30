@@ -1,6 +1,12 @@
 # Red Rescue Team completion audit
 
-**Opening names** — The quiz now asks for the partner’s nickname. The hero answers the partner’s question during the awakening scene. Both names use the existing game keyboard and the B24E confirmation dialogue, ten-character limit and 60-pixel width check. The hero’s name defaults to the trainer’s name and stays local to the rescue team. Older saves keep their existing names. The team naming prompt follows the first rescue.
+**Opening interview** — The six portal messages, 56 questions including the alien follow-up, 13 personality descriptions and starter reveal use B24E dialogue and pauses. The animated map uses the two layers of GS223 and 63 S01 palettes. Reduced motion keeps the background still. The project retains its optional starter override and party previews. The soundtrack cue uses the existing local audio pack when installed.
+
+**Opening names** — The quiz now asks for the partner’s nickname. The hero answers the partner’s question during the awakening scene. Both names use the Rescue Team keyboard and the B24E confirmation dialogue, ten-character limit and 60-pixel width check. The hero’s name defaults to the trainer’s name and stays local to the rescue team. Older saves keep their existing names. The team naming prompt follows the first rescue.
+
+Use the D-pad to select a key, A to type, B to delete, L/R to move within the name, and Start followed by A to submit. Selecting OVR switches to insert mode. Team and later recruit naming retain the previous keyboard.
+
+Run `node tools/build-rescue-stage-maps.js B24E.gba` to regenerate the opening assets. The importer reads GS223 at 0x26DFF8, the keyboard graph at 0xDB0F8, the kanji_a font and the happy portrait of each starter. The browser renders its own window borders, cursor and fades at 240×192. Timing and animation are approximate. Run `node tests/browser/rescue-quiz.js` to check the opening through a save reload in Tiny Woods.
 
 **Step 9 update** — [Dungeon turns and browser routes](rescue-actions.md#step-9-dungeon-turns) covers B24E damage, Belly drain, movement, exploration and keyboard playthroughs.
 

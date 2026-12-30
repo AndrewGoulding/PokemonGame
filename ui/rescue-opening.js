@@ -1,0 +1,236 @@
+// B24E GS223 and naming_screen. Keep the interview independent of the field HUD.
+window.RescueOpening=(()=>{
+  "use strict";
+  const {keys,glyphs,planes,palettes,delay,intro,prompts}=RescueOpeningData;
+  const glyph=c=>glyphs[c]||glyphs["?"],width=s=>Array.from(s).reduce((n,c)=>n+glyph(c)[0],0);
+  const gold="#ffdf56",white="#fff",ink="#101830",blue="#72e8ff";
+  function wrap(text,max){
+    const lines=[];
+    for(const part of text.split("\n")){
+      let line="";
+      for(const word of part.split(" ")){
+        if(line&&width(line+" "+word)>max){lines.push(line);line="";}
+        line+=(line?" ":"")+word;
+      }
+      lines.push(line);
+    }
+    return lines;
+  }
+  // Decode only for the interview. S01 changes its 15 colors every eight
+  // frames. The ground map scrolls half a pixel per frame, with 8:8 blending.
+  function portal(g){
+    const [back,front]=planes.map(runs=>{
+      const data=new Uint8Array(480*384);
+      let n=0;
+      for(const run of runs){data.fill((run&15)-1,n,n+(run>>4));n+=run>>4;}
+      return data;
+    });
+    const image=g.createImageData(240,192),out=new Uint32Array(image.data.buffer);
+    const blend=palettes.map(p=>p.flatMap(a=>p.map(b=>0xff000000|((a&b)+(((a^b)&0xfefefe)>>1)))));
+    return frame=>{
+      const colors=blend[Math.floor(frame/delay)%blend.length],scroll=(frame>>1)%384;
+      for(let y=0,i=0;y<192;y++){
+        let a=(y+480-scroll)%384*480+120,b=(y+96+scroll)%384*480+120;
+        for(let x=0;x<240;x++)out[i++]=colors[back[a++]*15+front[b++]];
+      }
+      g.putImageData(image,0,0);
+    };
+  }
+  function display(interview){
+    const canvas=Object.assign(document.createElement("canvas"),{width:240,height:192,className:"rescue-opening"});
+    canvas.setAttribute("role","group");
+    const g=canvas.getContext("2d"),background=interview?portal(g):null;
+    const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+    function box(x,y,w,h){
+      rect(x+2,y+2,w,h,"#07132dbb");
+      rect(x,y,w,h,ink);rect(x+1,y+1,w-2,h-2,"#daf8ff");
+      rect(x+2,y+2,w-4,h-4,"#4679a4");rect(x+3,y+3,w-6,h-6,"#193760");
+    }
+    function text(s,x,y,color=white,center=false){
+      if(center)x-=width(s)>>1;
+      for(const c of s){
+        const data=glyph(c);
+        for(let j=0;j<12;j++)for(let bits=data[j+1],i=0;bits;bits>>=1,i++){
+          if(bits&1){rect(x+i+1,y+j+1,1,1,ink);rect(x+i,y+j,1,1,color);}
+        }
+        x+=data[0];
+      }
+    }
+    let draw=()=>{},id,start=performance.now(),mode="intro",fade=0;
+    function render(){
+      const frame=reduced?delay*40:Math.floor((performance.now()-start)*.06);
+      if(background&&mode!=="intro")background(frame);
+      else{g.clearRect(0,0,240,192);rect(0,0,240,192,interview?"black":"#030b1b99");}
+      draw(frame);
+      if(fade)rect(0,0,240,192,"rgba(0,0,0,"+fade+")");
+    }
+    function tick(){render();id=requestAnimationFrame(tick);}
+    document.querySelector(".screen").append(canvas);
+    tick();
+    function show(kind,label,paint){
+      mode=canvas.dataset.mode=kind;
+      canvas.classList.toggle("naming-canvas",mode==="name");
+      canvas.setAttribute("aria-label",label);
+      draw=paint;render();
+    }
+    async function transition(out){
+      if(!out){
+        start=performance.now();
+        fade=reduced?0:1;
+        show("portal","",()=>{});
+      }
+      if(reduced)return;
+      for(let i=0;i<=30;i++){
+        fade=out?i/30:1-i/30;
+        await new Promise(r=>requestAnimationFrame(r));
+      }
+    }
+    const wait=()=>GbaMenus.keys(k=>k==="a"||k==="b"?true:undefined);
+    async function say(pages,opening=false){
+      for(const page of [].concat(pages)){
+        let visible="";
+        for(const part of page.split("#W")){
+          visible+=part;
+          const lines=wrap(visible,220);
+          show(opening?"intro":"dialogue",visible,frame=>{
+            const y=96-lines.length*7;
+            if(!opening)box(4,y-9,232,lines.length*14+22);
+            lines.forEach((line,i)=>text(line,120,y+14*i,white,true));
+            const top=y+14*lines.length+2+((frame>>4)&1);
+            for(let i=0;i<4;i++)rect(117+i,top+i,7-i*2,1,gold);
+          });
+          await wait();
+        }
+      }
+    }
+    const portraits=new Image();
+    if(interview&&window.RESCUE_PORTRAITS)portraits.src=window.RESCUE_PORTRAITS;
+    async function reveal(name){
+      const image=new Image();
+      image.src=RescueOpeningData.revealImage;
+      await image.decode();
+      const line=RescueOpeningData.reveal.replace("$m0",name);
+      show("reveal",line,()=>{
+        box(95,46,50,50);
+        g.drawImage(image,0,40*RescueQuiz.names.indexOf(name),40,40,100,51,40,40);
+        box(10,113,220,32);
+        text(line,120,123,gold,true);
+      });
+      await wait();
+    }
+    async function choose(prompt,left,top,items,opts={}){
+      if(opts.questionId!=null){
+        const pages=RescueOpeningData.questions[opts.questionId].split("#P");
+        const last=pages.pop().split("#W");
+        await say(pages);
+        if(last.length>1)await say(last.slice(0,-1).join("#W"));
+        prompt=last.join("");
+      }
+      const lines=wrap(prompt,214),shown=Math.min(items.length,opts.shown||items.length);
+      const w=Math.max(65,...items.map(item=>width(item)+26)),h=shown*14+10;
+      const y=182-14*lines.length-16;
+      let cursor=0;
+      show("choice",prompt,frame=>{
+        const face=opts.portraits?.[cursor]||opts.portraits?.[0];
+        const x=face?10:Math.floor((240-w)/2),topY=Math.floor((y-h)/2);
+        box(x,topY,w,h);
+        const start=Math.min(Math.max(0,cursor-shown+1),items.length-shown);
+        for(let i=0;i<shown;i++){
+          const selected=start+i===cursor,ty=topY+5+14*i;
+          if(selected)text(">",x+6+((frame>>4)&1),ty,gold);
+          text(items[start+i],x+16,ty,selected?gold:white);
+        }
+        if(start)text("^",x+w-10,topY+3,blue);
+        if(start+shown<items.length)text("v",x+w-10,topY+h-15,blue);
+        if(face){
+          const t=Math.floor(y/2)-44;
+          const {hp,atk}=RescueProgress.stats(face,5),move=RescueMoves.wild(face,5)[0];
+          const pp=RescueMoves.info.get(move).pp;
+          box(119,t,114,88);
+          if(portraits.naturalWidth)g.drawImage(portraits,0,40*RescueQuiz.names.indexOf(face),40,40,127,t+7,40,40);
+          text("HP "+hp,174,t+12,white);
+          text("ATK "+atk,174,t+27,white);
+          text(face,176,t+51,gold,true);
+          text(move+"  "+pp+" PP",176,t+67,blue,true);
+        }
+        box(4,y,232,14*lines.length+16);
+        lines.forEach((line,i)=>text(line,120,y+8+i*14,white,true));
+      });
+      return GbaMenus.keys(k=>{
+        if(k==="a")return cursor;
+        if(k==="b")return -1;
+        if(k==="up"||k==="down")cursor=(cursor+items.length+(k==="up"?-1:1))%items.length;
+      });
+    }
+    async function name(value,max,question){
+      const letters=Array.from(value).slice(0,max);
+      let cursor=6,pos=Math.min(letters.length,max-1),insert=false;
+      show("name",question,frame=>{
+        box(28,36,184,48);box(4,92,232,80);
+        text(question,120,45,white,true);
+        const left=120-7*max;
+        for(let i=0;i<max;i++){
+          const x=left+i*14;
+          rect(x+1,74,12,1,i===pos?gold:blue);
+          if(i===pos)rect(x+1,75,12,1,gold);
+          if(letters[i])text(letters[i],x+7,60,gold,true);
+        }
+        keys.forEach(([,,,,x,y,c],i)=>{
+          if(i<3)return;
+          const label=i===3?(insert?"INS":"OVR"):i===4?"DEL":i===5?"END":c===" "?"_":c;
+          const cx=x+14,cy=y+96;
+          if(cursor===i){
+            const half=i<6?14:7;
+            rect(cx-half,cy,half*2,11,(frame&8)?"#c57226":"#a85318");
+          }
+          text(label,cx,cy,cursor===i?white:i<6?gold:y>=47?blue:white,true);
+        });
+      });
+      return GbaMenus.keys(k=>{
+        const dir=["up","down","left","right"].indexOf(k);
+        if(dir>=0)cursor=keys[cursor][dir];
+        else if(k==="start")cursor=5;
+        else if(k==="l")pos=Math.max(0,pos-1);
+        else if(k==="r")pos=Math.min(letters.length,max-1,pos+1);
+        else if(k==="b"||(k==="a"&&cursor===4)){
+          if(pos===letters.length&&pos)pos--;
+          letters.splice(pos,1);
+        }else if(k==="a"){
+          if(cursor===5)return letters.join("");
+          if(cursor===3)insert=!insert;
+          else{
+            letters.splice(pos,insert?0:1,keys[cursor][6]);
+            if(letters.length>max)letters.pop();
+            if(pos<max-1)pos++;else cursor=5;
+          }
+        }
+      },{shoulders:true});
+    }
+    return {say,choose,name,reveal,transition,close(){cancelAnimationFrame(id);canvas.remove();}};
+  }
+  async function run(state){
+    const view=display(true),audio=window.GameAudio,previous=audio?.now();
+    try{
+      audio?.music(null);
+      await view.say(intro,true);
+      audio?.music("rescue_12");
+      await view.transition(false);
+      return await RescueScreen.quiz(state,view.choose,view.say,{
+        descriptions:RescueOpeningData.descriptions,reveal:view.reveal,
+        enterTeamName:(value,max)=>view.name(value,max,prompts[2]),
+        confirm:async q=>await view.choose(q,0,0,["Yes","No"])===0
+      });
+    }finally{
+      await view.transition(true);
+      view.close();
+      audio?.music(previous);
+    }
+  }
+  async function hero(value,max){
+    const view=display(false);
+    try{return await view.name(value,max,prompts[0]);}
+    finally{view.close();}
+  }
+  return {run,hero};
+})();
