@@ -884,8 +884,12 @@
       const store = resumeStore(), text = store.getItem(resumeKey);
       if (!text) return null;
       store.removeItem(resumeKey);
+      // A suspended browser tab must not shadow a newer dungeon checkpoint.
+      const manual = JSON.parse(localStorage.getItem(Save.KEY) || "null");
+      if (manual?.rescueSave?.kind === "quick" || (manual?.rescueSave && manual.savedAt !== JSON.parse(text).savedAt)) return null;
       const restored = Save.fromFile(text);
       if (!WORLD_MAPS[restored.player.location.map]) return null;
+      if (manual?.rescueSave) trackedRun = restored.player.realms.rescue.run;
       return restored;
     } catch { return null; }
   }
@@ -911,6 +915,22 @@
   // (saveReminderStep). `persist` only keeps the play time up to date.)
   async function persist() { tick(); }
   // Saving, when you've chosen to: "{PLAYER} saved the game."
+  async function saveRescue(kind,zone) {
+    tick();
+    const result=Save.write(player,{kind,zone});
+    if(!result.ok){
+      await message(result.error+" Your adventure has not been saved.");
+      return false;
+    }
+    safeState=null;
+    savePromptAt=player.playTimeMs;
+    if(kind==="quick"){
+      await say(["Your adventure has been saved.","When you resume play, the quicksave data will be deleted."]);
+      window.location.reload();
+      await new Promise(()=>{});
+    }
+    return true;
+  }
   async function saveGame() {
     tick();
     UnovaRecords.record(player,"saves");
@@ -929,7 +949,7 @@
     tick();
     if (savePromptAt == null) savePromptAt = player.playTimeMs;
     if (player.playTimeMs - savePromptAt < SAVE_PROMPT_MS) return null;
-    if (player.flags.safari || bugContest.here(player.location.map)) return null;
+    if (player.location.map===Rescue.woods || player.flags.safari || bugContest.here(player.location.map)) return null;
     return { type: "save-prompt" };
   }
   async function savePrompt() {
@@ -1000,6 +1020,19 @@
       });
       if (v === "back") return "back";
       if (v === "continue") {
+        if(saved.rescue){
+          const quick=saved.rescue.kind==="quick";
+          if(quick){
+            await message("Quitting without quicksaving again will count as a defeat.");
+            if(!await confirm("Resume the quicksave? Its data will be deleted on resuming."))continue;
+          }
+          const result=Save.continueRescue(saved);
+          if(!result.ok){await message(result.error);continue;}
+          if(quick){
+            trackedRun=p.realms.rescue.run;
+            await message("Resuming from quicksave. Quicksave data deleted.");
+          }else await message("Your last outing is considered a defeat.");
+        }
         player = p;
         for (const w of saved.warnings) await message(w);
         continued = true;
@@ -1046,7 +1079,7 @@
       { name: "GEAR CALLS", key: "calls", values: ["ON", "OFF"], value: o.calls | 0 }
     ];
     if (fromTitle) rows.push({ name: "SAVE FILE", values: ["LOAD"], value: 0, action: "load" });
-    else rows.push({ name: "SAVE NOW", action: "save" }, { name: "DOWNLOAD SAVE", action: "download" },
+    else rows.push(player.location.map===Rescue.woods?{name:"QUICKSAVE",action:"quick"}:{ name: "SAVE NOW", action: "save" }, { name: "DOWNLOAD SAVE", action: "download" },
       { name: "LOAD SAVE FILE", action: "load" }, { name: "DEBUG", action: "debug" });
     rows.push({ name: "CANCEL" });
     const wasShowing = !$("#scene").classList.contains("hidden") ? "scene" : null;
@@ -1061,6 +1094,7 @@
   async function optionActions() {
     const v = await optionScreen(false);
     if (v === "debug") return debugMenu();
+    if (v === "quick") return rescueEvent("suspend");
     if (v === "save") await saveGame();
     else if (v === "download") {
       downloadSave();
@@ -3900,8 +3934,20 @@
       return await NamingScreen.run(canvas,{title,maxChars,value,fallback:" "});
     } finally { canvas.remove(); }
   }
-  function rescueEvent(name,level,offset) {
-    return RescueScreen.event(player,name,{staged:true,enterTeamName,say,confirm,warp:realmWarp,choose:multichoice,saveGame,music},level,offset);
+  let trackedRun;
+  async function rescueEvent(name,level,offset) {
+    const s=player.realms.rescue,prior=s.run;
+    const result=await RescueScreen.event(player,name,{staged:true,enterTeamName,say,confirm,warp:realmWarp,choose:multichoice,saveGame,saveRescue,music},level,offset);
+    if(!prior&&s.run&&Rescue.rules(s.run.zone)?.saveRequired)trackedRun=s.run;
+    if(prior&&!s.run&&(prior===trackedRun||name==="suspend"||name==="leave")){
+      trackedRun=null;
+      // Retire the interruption marker only after rewards or losses settle.
+      tick();
+      const saved=Save.write(player);
+      if(!saved.ok)await message(saved.error+" Save again before quitting.");
+      else savePromptAt=player.playTimeMs;
+    }
+    return result;
   }
   async function realmEvent(script, ev) {
     if (script.startsWith("RealmHub_Kart")) return KartScreen.event(script.slice("RealmHub_Kart".length), player,
@@ -4435,7 +4481,8 @@
         if(Rescue.places.includes(player.location.map))items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Choose your destination."});
         if(player.location.map===Rescue.camp)items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Continue along the mountain trail."});
         if(player.location.map===Rescue.woods){
-          items.splice(1,0,{key:"rescueLeave",label:"Leave",help:"End the current dungeon run."});
+          items.splice(items.findIndex(i=>i.key==="save"),1);
+          items.splice(1,0,{key:"rescueSuspend",label:"Quicksave",help:"Quicksave or Give Up."});
           items.splice(2,0,{key:"rescueActions",label:"Actions",help:"Use or set moves, aim, wait or change leader."});
           items.splice(2,0,{key:"rescueTactics",label:"Tactics",help:"Set IQ skills, tactics and moves."});
           if(Rescue.rules(player.realms.rescue.run.zone))
@@ -4462,7 +4509,7 @@
       if (v==="rescueJobs")return rescueEvent("jobs");
       if (v==="rescueTactics")return rescueEvent("tactics");
       if (v==="rescueRules")return rescueEvent("rules");
-      if (v==="rescueBag" || v==="rescueLeave")return rescueEvent(v==="rescueBag"?"bag":"leave");
+      if (v==="rescueBag" || v==="rescueSuspend")return rescueEvent(v==="rescueBag"?"bag":"suspend");
       if (v === "streetItems") {await streetInventory();return persist();}
       if (v === "ultimax") {
         clearMenu();

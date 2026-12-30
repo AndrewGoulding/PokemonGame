@@ -1117,12 +1117,15 @@ window.RescueScreen=(()=>{
       }
       if(d){
         const warnings=[];
+        if(d.saveRequired)warnings.push("Game will be saved before entering.");
         if(F.rosterParty(s).length>d.party)warnings.push(d.party===1?"Leader only.":"First "+d.party+" team members only.");
         if(d.reset)warnings.push("Start at Lv. 1 for this trip.");
         if(!d.money&&s.money)warnings.push("You will lose all carried Poké!");
         if(!d.items)warnings.push("You will lose all bag items and the entering team's held items!");
         else if(Rescue.itemCount(s)>d.items)return say("Store items first. Only "+d.items+" bag slots are allowed.");
+        if(d.saveRequired)await say("Quitting without quicksaving will count as a defeat.");
         if(warnings.length&&!await confirm(warnings.join(" ")+" Depart?"))return;
+        if(d.saveRequired&&!await actions.saveRescue("departure",zone))return;
       }
       if(jobs.length)await say(jobs.map(j=>J.place(j)+" — "+J.task(j)));
       const approach=story.approach(s,zone,staged);
@@ -2866,8 +2869,23 @@ window.RescueScreen=(()=>{
         if(await dojoResult(false))return;
         return dojoMenu();
       }
+      case "suspend":{
+        if(!r)return;
+        const view=staged?RescueOpening.toolbox(null):{choose};
+        let option;
+        try{
+          option=await view.choose("Quicksave or Give Up",0,0,["Quicksave","Give Up"]);
+        }finally{view.close?.();}
+        if(option<0)return;
+        if(option===0){
+          if(await confirm("Your adventure to this point will be saved\nin preparation for shutting down."))
+            await actions.saveRescue("quick",r.zone);
+          return;
+        }
+      }
+      // Give Up follows the normal expedition failure rules, including the Dojo exception.
       case "leave":
-        if(await confirm("Give up? Lose all carried Poké, held items, some bag items and temporary recruits."))return failure("You gave up.");
+        if(r&&await confirm("Give up on this adventure?\nIf you do, it will be treated as a defeat."))return failure("You gave up.");
         return;
       case "ai":await animate(offset,p,staged);return reportActions(offset);
       case "tactics":{

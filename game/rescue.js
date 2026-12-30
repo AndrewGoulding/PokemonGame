@@ -509,6 +509,8 @@ window.Rescue = (() => {
     name:zones[id].name,recruit:false,rescues:-1,items:20,party:3,reset:false,
     money:true,twoPart:false,requires:0,turns:1000
   };
+  // B24E gDungeons +10 is enterWithoutGameSave.
+  for(const id of [26,27,34,35,37,58,60])RescueRules.dungeons[id].saveRequired=true;
   const rules=zone=>RescueRules.dungeons[zone];
   function floorRules(run){
     const d=rules(run.zone);
