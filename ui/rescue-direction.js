@@ -43,14 +43,21 @@ window.RescueDirector=(()=>{
     g.drawImage(image,0,back*32,32,32,x+dx,y+dy,32,32);
     g.drawImage(image,frame*32,row*32,32,32,x+dx,y+dy,32,32);
   }
-  function setup(s,set){
+  function setup(s,set,job){
     const map=+set.split("/")[0],src=background(s,map,set);
     // Base exteriors are patches on the yard. Actors use full map coordinates.
     const yard=map===101&&src!=="maps/RescueBase"?imageFor("maps/RescueBase"):undefined;
     // The active leader carries the wing and speaks to Spinda after the climb.
-    const lead=["212/1","213/1","214/1","217/1","218/1","158/2","1/41","1/45"].includes(set)?
+    const lead=["104/3","101/6-solo","4/11","212/1","213/1","214/1","217/1","218/1","158/2","1/41","1/45"].includes(set)?
       RescueFriends.speciesName(RescueFriends.leader(s)):RescueQuiz.hero(s);
-    const actors=(RescueDirection.sets[set]||[]).map(([id,dir,x,y,sector,cues,kind])=>({kind,
+    let cast=RescueDirection.sets[set]||[];
+    if(job){
+      const team=RescueFriends.flexible(s)?2:1;
+      const guests=job.type===1||job.type===2?5:3;
+      cast=RescueDirection.jobCast.filter(([part])=>part===team||part===guests)
+        .map(([,kind,dir,x,y])=>[kind===0?-1:kind===4?-2:kind===30?job.client:job.target,dir,x,y,0,{},kind]);
+    }
+    const actors=cast.map(([id,dir,x,y,sector,cues,kind])=>({kind,
       name:id===-1?lead:id===-2?s.partner:RescueLearnsets.species[id]?.[0],
       leader:id===-1,partner:id===-2,x,y,dir,sector,cues,next:{},pose:2,height:0,active:!sector
     }));
@@ -313,8 +320,8 @@ window.RescueDirector=(()=>{
       tick(start);
     });
   }
-  async function transition(s,set){
-    if(current?.set===set)return;
+  async function transition(s,set,job){
+    if(current?.set===set&&current?.job===job)return;
     // Clear the last prompt before the next shot's opening animation.
     if(set)window.Screen?.say?.("");
     const table=RescueDirection.transitions;
@@ -323,7 +330,8 @@ window.RescueDirector=(()=>{
       await animate(perform(current,null,outgoing.at(-1)));
     }
     if(!set){current=null;return;}
-    const stage=setup(s,set);
+    const stage=setup(s,set,job);
+    stage.job=job;
     // Start the station clock only once the new background is available.
     const [reactions]=await Promise.all([globalThis.RescueSprites?.reactions(),stage.image.decode?.(),stage.yard?.decode?.(),
       ...stage.actors.filter(a=>a.name).map(a=>globalThis.RescueSprites?.load(a.name)?.ready)]);
@@ -383,7 +391,7 @@ window.RescueDirector=(()=>{
         }
         if(beat){
           const [set,owner,steps]=beat;
-          await transition(s,set);
+          await transition(s,set,entry.job);
           const a=current.actors[owner];
           if(a)a.active=true;
           // These are walk-up conversations. The player comes from the live
@@ -455,7 +463,12 @@ window.RescueDirector=(()=>{
     let x=(camera?Math.trunc(camera.x-121.5):Math.round(mid("x")-120))+(shake?.x||0);
     let y=(camera?Math.trunc(camera.y-91.5):Math.round(mid("y")-65))+(shake?.y||0);
     if(image?.naturalWidth){
-      x=Math.min(image.naturalWidth-240,Math.max(0,x));
+      // The Team Room images are cropped around the exit. Map 104 uses
+      // the full room origin, with the bed at (240,236) and exit at y=388.
+      const room=current.map===104;
+      const dx=room?Math.floor(image.naturalWidth/2)-240:0;
+      const dy=room?image.naturalHeight-388:0;
+      x=Math.min(image.naturalWidth-240,Math.max(0,x+dx));
       const delays=RescueDirection.cycles[current.map];
       const height=image.naturalHeight/(delays?.length||1);
       let frame=0;
@@ -464,8 +477,9 @@ window.RescueDirector=(()=>{
         let time=elapsed%delays.reduce((sum,n)=>sum+n,0);
         while(time>=delays[frame])time-=delays[frame++];
       }
-      y=Math.min(height-160,Math.max(0,y));
+      y=Math.min(height-160,Math.max(0,y+dy));
       g.drawImage(image,x,y+frame*height,240,160,0,0,240,160);
+      x-=dx;y-=dy;
       if(current.yard&&current.image.naturalWidth){
         const patch=current.image;
         const left=276-Math.floor(patch.naturalWidth/2)-x,top=312-patch.naturalHeight-y;

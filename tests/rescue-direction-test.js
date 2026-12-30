@@ -35,6 +35,15 @@ for(const key of ["part15","part25","part35","musicBox"]){
   const lines=S.scene({...s,leader:"Squirtle",playerName:"RED"},key);
   assert(lines.some(page=>page.startsWith("Squirtle obtained")),key);
 }
+// The Post Office reuses its station for each payout, changing the cast.
+{
+  const job={client:16,target:290,type:1};
+  const pair=R.setup({...s,partner:"Squirtle"},"4/11",job);
+  assert.deepEqual(pair.actors.map(a=>a.name),["Pikachu","Squirtle","Pidgey","Wurmple"]);
+  const solo={...s,cleared:[17],story:["Team formation"],leader:"Squirtle"};
+  assert.deepEqual(R.setup(solo,"4/11",{...job,type:0}).actors.map(a=>a.name),["Squirtle","Pidgey"]);
+  for(const id of ["101/6-solo","104/3"])assert.equal(R.setup(solo,id).actors[0].name,"Squirtle");
+}
 const visited=new Set();
 for(const [key,beats] of Object.entries(D.beats)){
   let stage,frames=0;

@@ -28,6 +28,20 @@ for(const id of [1,2,3,4,5,7]){
   assert.deepEqual(S.approach(retry,id),[]);
 }
 assert.deepEqual(S.approach(s,0),[]);
+{
+  const t=team();
+  const keys=result=>S.ordinary(t,result,true).filter(p=>!p.silent).map(p=>p.key);
+  assert.deepEqual(keys("success"),["ordinaryEvening","ordinaryEvening","nextMorning","ordinaryMorning"]);
+  assert.deepEqual(keys("failure"),["nextMorning","ordinaryLoss","ordinaryLoss"]);
+  assert.deepEqual(keys("escape"),["nextMorning","ordinaryMorning"]);
+  t.cleared.push(17);
+  S.give(t,"Team formation");
+  assert.deepEqual(keys("success"),["soloEvening","nextMorning"]);
+  assert.deepEqual(keys("failure"),["nextMorning"]);
+  S.give(t,"Lugia");S.nextDay(t);
+  assert.deepEqual(keys("success"),["soloEvening"]);
+  assert.deepEqual(keys("failure"),[]);
+}
 for(const partner of ["Squirtle","Charmander","Chikorita"]){
   for(const [zone,group] of [[1,21],[2,27],[3,33],[4,38],[5,42],[6,42],[7,44]]){
     const id=R.entrance(zone),state=R.load({hero:"Pikachu",partner});

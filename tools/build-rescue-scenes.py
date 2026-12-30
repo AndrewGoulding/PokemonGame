@@ -398,6 +398,45 @@ def entrance(key, first, last, names, floor=None):
         for group in [lines]+[row for variants_ in voices.get(key,{}).values() for row in variants_.values()]:
             group[:] = [line.replace('$d0',str(floor)) for line in group]
 
+# Ordinary returns. Group 6 uses separate pair and solo sectors.
+entrance('ordinaryLoss',0x19f0c4,0x19f0d4,'')
+entrance('ordinaryEvening',0x19f434,0x19f444,'')
+raw('soloEvening',0x19f600)
+raw('nextMorning',0x1e2550)
+# NEXT_SAVE2_FUNC defaults to No. B01P02A group 3 calls INIT_SLEEP_FUNC
+# and WAKEUP_FUNC. Use the common south-facing wake for all leaders.
+raw('ordinarySave',0x120d08)
+scenes['ordinaryOptions']=[operand(i,[]) for i in (0x120d18,0x120d28)]
+assert scenes['ordinaryOptions']==['Yes','*No']
+scenes['ordinaryOptions'][1]='No'
+stage('ordinaryWake',0,0x1e2648,None,['@hero'])
+wake_steps=beats['ordinaryWake'][0][2]
+assert ['call',53] in wake_steps
+wake_steps.extend([movement(0x11ff30,0),movement(0x1e2648,0),movement(0x11ff50,0)])
+raw('ordinaryMorning',0x19f820,'@partner')
+for key,start,sector in [('ordinaryLoss',0x19f048,0),('ordinaryEvening',0x19f3a8,1),
+                         ('soloEvening',0x19f594,2),('ordinaryMorning',0x19f7c4,0)]:
+    ident=beats[key][0][0]
+    name=ident+'-solo' if key=='soloEvening' else ident
+    # These stations select one cast before any conversation starts.
+    sets[name]=[[-2 if kind==4 else species,d,x,y,0,{},kind]
+                for species,d,x,y,_,part,kind in sources[start][2] if part==sector]
+    beats[key][0][:2]=[name,0]
+
+# Post Office group 11 uses special text 0x23. The client and companion
+# are chosen by the job, so retain the sector, actor kind and position.
+job_cast=[[part,kind,d,x,y] for _,d,x,y,_,part,kind in sources[0x18f840][2]]
+assert command(0x18f8b0)[:2]==(0x3c,0x23)
+thanks=[]
+addr=0xe0184
+for i in range(5):
+    end=rom.index(0,addr)
+    text=clean(rom[addr:end].decode('latin1'),['','@first']).replace('$i0','@first')
+    assert text.startswith('Thank you')
+    thanks.append(text)
+    addr=(end+4)&~3
+scenes['jobThanks']=[thanks[i] for i in (0,1,2,4,3)]
+
 # B01P01A result 11/12 dispatch, labels 58-63. Both sections of
 # Mt. Thunder use the same dungeon entrance in the return script.
 for index,(zone,entrance_id,first,last) in enumerate([
@@ -1767,7 +1806,7 @@ for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
             assert word(pos)&65535 == count and m not in cycles
             cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
             assert all(0 < delay < 256 for delay in cycles[m])
-data += 'window.RescueDirection=' + json.dumps(dict(nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(jobCast=job_cast,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:

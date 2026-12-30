@@ -996,6 +996,7 @@ window.RescueScreen=(()=>{
       if(r.zone===0&&!s.cleared.includes(0))await say(scene("woodsDefeat"));
       const retry=story.setback(s,r.zone,staged);
       if(retry.length)await say(retry);
+      else if(id<75&&(s.cleared.includes(id)||id>18&&id!==42))await say(story.ordinary(s,"failure",staged));
     }
     const timeout=()=>failure("A powerful wind blows your team out of the dungeon!");
     async function nextFloor(destination){
@@ -1243,7 +1244,32 @@ window.RescueScreen=(()=>{
       await say(scene("wynautVisit"));
       story.give(s,"wynautVisit");
     }
-    async function rewards(lines){
+    async function homecoming(outcome){
+      const pages=story.ordinary(s,outcome,staged);
+      if(!pages.length)return;
+      if(staged&&outcome==="success"&&saveGame){
+        const morning=pages.findIndex(p=>p.key==="nextMorning");
+        await say(pages.splice(0,morning<0?pages.length:morning));
+        if(await choose(RescueScenes.ordinarySave[0],0,0,RescueScenes.ordinaryOptions,{cursor:1})===0){
+          // Save only the remaining morning. Rewards have already settled.
+          if(pages.length)s.ordinaryPending=true;
+          try{await saveGame();}finally{delete s.ordinaryPending;}
+        }
+      }
+      if(pages.length)await say(pages);
+    }
+    async function rewards(lines,outcome){
+      if(staged&&r.thanks?.length){
+        // A multi-job trip changes clients between receipts.
+        let from=0;
+        for(const job of r.thanks){
+          const start=lines.indexOf(job.text,from);
+          if(start<0)continue;
+          for(let i=start;i<start+job.count;i++)
+            lines[i]={text:lines[i],job,key:"jobThanks",beat:["4/11",0,i===start?[["wait",30]]:[]]};
+          from=start+job.count;
+        }
+      }
       if(lines?.length)await say(lines);
       for(const [id,qty] of r.overflow||[]){
         const label=slotLabel([id,qty]);
@@ -1262,7 +1288,10 @@ window.RescueScreen=(()=>{
         }
       }
       delete r.overflow;
-      if(!s.run)await wynautVisit();
+      if(!s.run){
+        if(outcome)await homecoming(outcome);
+        await wynautVisit();
+      }
     }
     async function manage(){
       const action=await pick("Manage bag",["Give","Take","Trash","Info","Sort"]);
@@ -2008,6 +2037,12 @@ window.RescueScreen=(()=>{
       }
     }
     switch(name){
+      case "ordinaryMorning":
+        if(s.ordinaryPending){
+          delete s.ordinaryPending;
+          await homecoming("morning");
+        }
+        return;
       case "postgame":if(s.postgamePending)await morning();return;
       case "team":return teamMenu();
       case "cave":return cave();
@@ -2199,7 +2234,7 @@ window.RescueScreen=(()=>{
           const lines=J.settle(s);
           F.settle(s);
           await leave();
-          return rewards(lines);
+          return rewards(lines,"success");
         }
         return;
       }
@@ -2430,7 +2465,7 @@ window.RescueScreen=(()=>{
             if(Rescue.escape(s)){
               await warp(r.zone>=75?returnToDojo:Rescue.home(s));
               if(r.zone>=75)await say(story.dojoSpeech(s,5));
-              await rewards(r.receipt);
+              await rewards(r.receipt,r.zone>=75?null:r.receipt?.length?"success":"escape");
               return;
             }
           }
@@ -2492,6 +2527,7 @@ window.RescueScreen=(()=>{
           const lines=story.finishJob(s,r.job);
           await warp(Rescue.home(s));
           await say(lines);
+          await homecoming("success");
           return wynautVisit();
         }
         const line=story.floorEvent(s,r,staged);
@@ -2529,6 +2565,8 @@ window.RescueScreen=(()=>{
         const destination=Rescue.advance(s);
         if(destination)return nextFloor(destination);
         const lines=story.finish(s,id,first,r,staged);
+        // Check before joining scenes consume their lines.
+        const ordinary=id<75&&r.wish==null&&!r.escort&&(!first||(!lines.length&&id!==17));
         if(first&&id===0&&staged)await say(lines.splice(0));
         // The verdict is at the dais. The reunion and reward are back at base.
         if(judgment)await say(lines.splice(0,RescueDirection.verdictLength));
@@ -2566,7 +2604,7 @@ window.RescueScreen=(()=>{
           await morning();
         }
 
-        return rewards([...lines,summary?"You received 100 Poké.":Rescue.zones[id].name+" cleared!"+(r.completed?"":"\nYou received 100 Poké."),...(r.receipt||[])]);
+        return rewards([...lines,summary?"You received 100 Poké.":Rescue.zones[id].name+" cleared!"+(r.completed?"":"\nYou received 100 Poké."),...(r.receipt||[])],ordinary?"success":null);
       }
       default:if(Rescue.stats[name])return fight(name,level,!!offset?.boss);
     }

@@ -2201,7 +2201,7 @@
       if (me.move.bikeHop) hop = -JUMP_Y_LOW[Math.min(15, Math.floor(t))];
       else if (me.move.jump || me.move.dismount || me.move.hop) hop = Math.sin((t / me.move.dist) * Math.PI) * (me.move.jump ? 10 : 6);
     }
-    if(window.RescueScreen?.drawScene?.(g)){drawOverlays();return;}
+    if(window.RescueScreen?.drawScene?.(g)){hideAreaName();drawOverlays();return;}
     if(window.RescueScreen?.inCave){
       RescueScreen.drawCave(g,ctx.player.realms.rescue);
       drawOverlays();
@@ -2489,6 +2489,8 @@
       resolveExplore = resolve;
       if (me.map === "RescueBase" && ctx.player.realms.rescue.postgamePending)
         finish({type:"rescue",kind:"postgame"});
+      else if(me.map==="RescueBase"&&ctx.player.realms.rescue.ordinaryPending)
+        finish({type:"rescue",kind:"ordinaryMorning"});
       else if(me.map==="RescueBase"&&RescueStory.pendingMorning(ctx.player.realms.rescue))
         finish({type:"rescue",kind:"baseMorning"});
     });

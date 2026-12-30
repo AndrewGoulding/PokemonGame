@@ -35,3 +35,11 @@ The realm uses its own saved town random state, encounter history and campaign f
 Story notices, regular dungeon clear bonuses outside jobs and the four existing dungeon invitations remain separate. Full Pokémon News, Wonder Mail password exchange and other players' SOS rescues are outside this ordinary job system. The Lucario monument uses an existing sprite.
 
 The most useful optional reference is a B24E battery save immediately before a new day, plus the inputs and resulting board and mailbox. A save state before an escort or a payout with a full bag would help verify those cases. Include emulator name and version for save states.
+
+## Ordinary expedition returns
+
+The B24E return script at `0x12A604` calls Pelipper Post Office group 11 for each completed job. The client and target use the station's positions. The five thank-you messages start at `0xE0184`. The text for finding an item precedes delivery in the mission menu, while the ROM stores those two messages in the opposite order. Each paid job retains its own cast until the receipt has been shown. The existing reward and rank calculations still run once during settlement.
+
+Team Base group 6 contains the evening conversation. Before team formation, the partner calls it a night. Afterward the current leader reflects alone. The save prompt from `0x120CFC` defaults to No. Saving at that prompt records the remaining morning, after settlement. The base interior uses group 3 and the common south-facing wake-up animation. The exterior uses group 7 for a normal greeting and group 5 after failure. A flexible team has no partner greeting. Chapter retries and scheduled morning reports take priority over these ordinary greetings.
+
+Run `node tests/browser/rescue-ordinary.js` with the browser harness. It places a rescue client one step away, sets up a last turn before fainting and advances the team formation flag for the solo case. Keyboard controls handle the approach, rescue, rewards, saving and return. The test uses reduced motion and sound off. The other wake-up animation branch, exact fades and the native reward windows are outside this comparison.

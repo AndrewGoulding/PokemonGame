@@ -101,6 +101,9 @@ for(const grade of new Set(rows.map(r=>r[3]))){
     m.list=[j];m.points=99999998;s.run={zone,completed:[depth]};
     const money=s.money;
     const lines=J.settle(s);
+    const target=J.species(j.target),item=I.label(j.item);
+    const thanks=["rescuing me","rescuing "+target,"escorting me to "+target,"getting me the "+item,"delivering the "+item];
+    assert.equal(lines[0],J.species(j.client)+": Thank you for "+thanks[type]+"!");
     assert.equal(m.points,99999999);
     assert.equal(s.money-money,(grade+1)*(reward<=1?100:reward===5||reward===6?200:0));
     assert.equal(lines.filter(l=>l.startsWith("Received ")).length,[1,2,1,2,0,1,2,1,3,1][reward]);

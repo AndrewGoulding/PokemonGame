@@ -226,7 +226,9 @@ window.RescueMissions=(()=>{
   function pay(s,j){
     const m=s.missions,old=rank(m.points),rng=random(m);
     const {points,difficulty}=rating(j),money=cash(j),loot=[];
-    const lines=[species(j.client)+": Thank you!\n"+task(j)+" • "+place(j)];
+    const subject=j.type<3?species(j.target):RescueItems.label(j.item);
+    const thanks=RescueStory.scene(s,"jobThanks",false,[subject])[j.type];
+    const lines=[species(j.client)+": "+thanks];
     // Include money left at home on restricted trips. Keep over-limit
     // balances on older saves intact, but never add to them.
     const award=amount=>{
@@ -286,7 +288,11 @@ window.RescueMissions=(()=>{
     for(const j of active(s,Rescue.entrance(r.zone))){
       if(j.type===3?!RescueItems.consume(s,j.item):!r.completed.includes(j.depth))continue;
       m.list.splice(m.list.indexOf(j),1);
-      lines.push(...pay(s,j));
+      const receipt=pay(s,j);
+      // Keep the settled client available for the Post Office scene after
+      // the mission has been removed from the list and the run has ended.
+      (r.thanks??=[]).push({client:j.client,target:j.target,type:j.type,text:receipt[0],count:receipt.length});
+      lines.push(...receipt);
     }
     return lines;
   }

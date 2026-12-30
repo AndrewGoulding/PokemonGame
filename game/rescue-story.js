@@ -84,6 +84,7 @@ window.RescueStory=(()=>{
     if(done(s,15)){give(s,"base");give(s,"Teleport Gem");}
     for(const [id,wing] of Object.entries(wings))if(done(s,+id))give(s,wing);
     if(has(s,"Legendary Island"))give(s,"Vortex Stone");
+    if(raw?.ordinaryPending===true)s.ordinaryPending=true;
     if(mornings.includes(raw?.baseMorning)&&!has(s,raw.baseMorning))s.baseMorning=raw.baseMorning;
     if(has(s,"Shiftry"))give(s,"Relic rumor");
     if(has(s,"Ekans"))give(s,"Pond plan");
@@ -136,6 +137,18 @@ window.RescueStory=(()=>{
   const fleeing=s=>has(s,"Fugitives")&&!done(s,13);
   function campRoute(s){
     return [8,9,11,13].find(id=>!done(s,id));
+  }
+  // B01P01A groups 5–7. After team formation, the leader returns
+  // alone and the partner's morning greeting is silent.
+  function ordinary(s,result,staged=false){
+    if(fleeing(s)||s.postgamePending)return [];
+    const pages=[],solo=RescueFriends.flexible(s);
+    if(result==="success")pages.push(...scene(s,solo?"soloEvening":"ordinaryEvening",staged));
+    if(pendingMorning(s)||(!has(s,"wynautVisit")&&at(s,"bulletin").some(e=>e.key==="Punish bad Mankey")))return pages;
+    pages.push(...scene(s,"nextMorning",staged));
+    if(staged)pages.push({silent:true,key:"ordinaryWake",beat:D.beats.ordinaryWake[0]});
+    if(!solo)pages.push(...scene(s,result==="failure"?"ordinaryLoss":"ordinaryMorning",staged));
+    return pages;
   }
   function setback(s,zone,staged=false){
     const id=Rescue.entrance(zone);
@@ -707,5 +720,5 @@ window.RescueStory=(()=>{
     }
     return [...lines,...loot];
   }
-  return {displayName,heroName,partnerName,teamName,teamNameLimit,advance,relicNews,heard,visitorSpecies,squareTalk,shopGreeting,officeTalk,ekansWaiting,pondLocals,dojoOpen,dojoSpeech,baseTalk,firstMail,pendingMorning,yardGuests,pondTalk,talkKind,nextDay,approach,encounter,escort,scene,load,has,give,at,site,fleeing,campRoute,setback,shop,events,jobs,credit,finishJob,objective,lock,relicItems,floorEvent,finish};
+  return {displayName,heroName,partnerName,teamName,teamNameLimit,advance,relicNews,heard,visitorSpecies,squareTalk,shopGreeting,officeTalk,ekansWaiting,pondLocals,dojoOpen,dojoSpeech,baseTalk,firstMail,pendingMorning,yardGuests,pondTalk,talkKind,nextDay,approach,encounter,escort,scene,load,has,give,at,site,fleeing,campRoute,ordinary,setback,shop,events,jobs,credit,finishJob,objective,lock,relicItems,floorEvent,finish};
 })();
