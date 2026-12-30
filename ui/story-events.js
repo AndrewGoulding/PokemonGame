@@ -5,6 +5,9 @@
 
   function create(env) {
     function visible(person, map) {
+      // The ticket barrier has one walkable tile. Staff it until Goldenrod.
+      if (person.localId === "obj_T11R0601_policeman" && !MagnetTrain.open(env.player))
+        return { x: 27, y: 9, movement: "face_down" };
       if (person.script==="KameGame_Grandpa" && Realms.clerkOnDuty(env.player.flags))
         return {sprite:"rd_person_080"};
       const team=window.TeamFashion?.visible(person,env.player);if(team!==undefined)return team;
@@ -339,6 +342,8 @@
 
       // Johto's scripts (ui/johto-script.js), and its Apricorn trees.
       if (/^(enter|arrive):/.test(script)) { const due = env.johto.frameScript(script.replace(/^\w+:/, "")); if (due) { await env.outOfDoorway(); await env.runJohto(due, null); return; } }
+      if (ev.person?.localId === "obj_T11R0601_policeman" && !MagnetTrain.open(env.player))
+        return env.say(MagnetTrain.repairs);
       // (Ilex Forest's shrine, with the GS Ball: Crystal's Celebi.)
       // (A GS Ball from an older save does nothing here before Johto's League.)
       if (script === "hgss:D36R0101:scr_seq_D36R0101_012" && Player.itemCount(env.player, "gs-ball") > 0 && env.player.flags.johtoLeagueClear && !env.player.flags.gsBallCelebi) { await env.ilexShrineCelebi(); return; }

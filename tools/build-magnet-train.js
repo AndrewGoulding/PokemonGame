@@ -12,8 +12,8 @@
 //   - no Magnet Train Pass: the ticket gates let you through (HasItem
 //     ITEM_PASS, always yes; the gates' "Here is your Pass back." left out);
 //   - Goldenrod's station always runs (where HGSS waits for Kanto's Power
-//     Plant, FLAG_RESTORED_POWER), and Saffron's only once you're the
-//     Champion: ui/magnet-train.js sets FLAG_RESTORED_POWER as you go in,
+//     Plant, FLAG_RESTORED_POWER), and Saffron's after visiting
+//     Goldenrod. ui/magnet-train.js sets FLAG_RESTORED_POWER as you go in,
 //     and its policeman says so until then;
 //   - Heart & Soul's stations have their trains on the platform, past the
 //     gate: their doors are walked up into (ui/game.js's magnetTrainBoard);
@@ -77,10 +77,10 @@ const SOLID = [];
 for (let y = AT.y + 1; y < AT.y + AT.h; y++) for (let x = AT.x; x < AT.x + AT.w; x++) SOLID.push(x === DOOR.x && y === DOOR.y ? [x, y, 1, 0x69] : [x, y, 1]);
 
 // What the stations' people say that's changed: Saffron's policeman until
-// you're Champion (HGSS's is about the Power Plant), the gates (no Pass), and
+// you visit Goldenrod (HGSS uses the Power Plant), the gates (no Pass), and
 // the Copycat's house, which is still there, next door.
 const TEXT = {
-  msg_0535_T11R0601_00000: ["I'm sorry, but the Magnet Train to\nJohto isn't running yet.", "It's only for the Champion of the\nPokémon League."],
+  msg_0535_T11R0601_00000: ["The Magnet Train is under repairs.\nPlease come back later!"],
   msg_0535_T11R0601_00001: ["The Magnet Train is in service!", "Passengers need to go through the\ngate for the automatic ticket check..."],
   msg_0535_T11R0601_00004: ["Ping...fwip!", "This train is about to leave\nfor Goldenrod City."],
   msg_0535_T11R0601_00010: ["A little girl who's called Copycat\nlives in the house next door."],

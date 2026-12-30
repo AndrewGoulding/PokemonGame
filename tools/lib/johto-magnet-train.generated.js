@@ -29,5 +29,5 @@
     const z = J.zones[zone];
     if (z) z.cmds = z.cmds.map((c) => (c[0] === "Warp" ? c.slice(0, 6).concat(["goes on"]) : c));
   }
-  Object.assign(J.messages, {"msg_0535_T11R0601_00000":["I'm sorry, but the Magnet Train to\nJohto isn't running yet.","It's only for the Champion of the\nPokémon League."],"msg_0535_T11R0601_00001":["The Magnet Train is in service!","Passengers need to go through the\ngate for the automatic ticket check..."],"msg_0535_T11R0601_00004":["Ping...fwip!","This train is about to leave\nfor Goldenrod City."],"msg_0535_T11R0601_00010":["A little girl who's called Copycat\nlives in the house next door."],"msg_0587_T25R0501_00004":["Ping...fwip!","This train is about to leave\nfor Saffron City."]});
+  Object.assign(J.messages, {"msg_0535_T11R0601_00000":["The Magnet Train is under repairs.\nPlease come back later!"],"msg_0535_T11R0601_00001":["The Magnet Train is in service!","Passengers need to go through the\ngate for the automatic ticket check..."],"msg_0535_T11R0601_00004":["Ping...fwip!","This train is about to leave\nfor Goldenrod City."],"msg_0535_T11R0601_00010":["A little girl who's called Copycat\nlives in the house next door."],"msg_0587_T25R0501_00004":["Ping...fwip!","This train is about to leave\nfor Saffron City."]});
 })();

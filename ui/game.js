@@ -5484,14 +5484,15 @@
 
   // The Magnet Train's doors (Heart & Soul's stations, tools/build-magnet-train.js): walked up into from the
   // platform, past the ticket gate, the ride (ui/magnet-train.js), and you're at the other station's door, off
-  // the train and down through its gate (Heart & Soul's ExitTrain). Saffron's runs once you're the Champion.
+  // the train and down through its gate (Heart & Soul's ExitTrain). Saffron's runs after visiting Goldenrod.
   const MAGNET_DOORS = {
     GoldenrodCity_MagnetTrainStation_1F: { x: 19, y: 5, to: "SaffronCity_MagnetTrainStation_1F" },
     SaffronCity_MagnetTrainStation_1F: { x: 30, y: 5, to: "GoldenrodCity_MagnetTrainStation_1F" }
   };
   async function magnetTrainBoard() {
     const from = MAGNET_DOORS[player.location.map], to = from && MAGNET_DOORS[from.to];
-    if (!to || (from.to === "GoldenrodCity_MagnetTrainStation_1F" && !player.flags.gameClear)) {
+    if (!to || (player.location.map === MagnetTrain.SAFFRON && !MagnetTrain.open(player))) {
+      if (to) await say(MagnetTrain.repairs);
       await Overworld.act([{ who: "player", moves: ["walk_down"] }]);
       return;
     }

@@ -5,7 +5,7 @@
 // side the platform's attendant sees you off the train ("We have arrived at
 // Saffron! Saffron! The accent is on the "a"!"). Goldenrod's always runs;
 // Saffron's (FireRed's Saffron has no station: its door is new) only once
-// you're the Champion of the Pokémon League. ui/game.js wires it up:
+// you've visited Goldenrod City. ui/game.js wires it up:
 //
 //   const T = MagnetTrain.create(ctx)
 //   T.enter(map)                          // going into a map (before its OnTransition script)
@@ -20,12 +20,12 @@
   // (HGSS's train's theme, SEQ_GS_E_LINEAR, as the ride goes: its frames at 30 a second.)
   const RIDE_MUSIC = "gs_e_linear", RIDE_MS = 4500;
 
+  const repairs = JOHTO_SCRIPTS.messages.msg_0535_T11R0601_00000[0];
+  const open = p => !!p.flags.visitedSections?.includes(window.JOHTO_TOWN_MAP.mapSections.GoldenrodCity);
+
   function create(ctx) {
-    // Saffron's station: its train runs (HGSS's FLAG_RESTORED_POWER, once
-    // Kanto's Power Plant runs again, which moves its policeman aside) once
-    // you're Champion. (Goldenrod's doesn't wait for it: tools/build-magnet-train.js.)
     function enter(map) {
-      if (map === SAFFRON) ctx.johto.setFlag("FLAG_RESTORED_POWER", !!ctx.player().flags.gameClear);
+      if (map === SAFFRON) ctx.johto.setFlag("FLAG_RESTORED_POWER", open(ctx.player()));
     }
     // The ride: the screen fades as the doors close, the train's theme plays
     // a few seconds, and you're on the other station's platform, the doors
@@ -46,5 +46,5 @@
   const T = window.TOWN_MAP;
   if (T && T.mapSections) for (const m of Object.values(window.WORLD_MAPS || {})) if (m.townMapSection && !T.mapSections[m.name]) T.mapSections[m.name] = m.townMapSection;
 
-  window.MagnetTrain = { create, SAFFRON };
+  window.MagnetTrain = { create, SAFFRON, open, repairs };
 })();

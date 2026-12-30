@@ -3309,9 +3309,9 @@ train's theme as it goes, and you step off at the other station's door and
 down through its gate (`ui/game.js` `magnetTrainBoard`). FireRed's Saffron has no
 station, so the house at the west end of its top-left row gets a door (the
 Copycat's house's, next door), into it. Goldenrod's train always runs;
-Saffron's only once you're the Champion: until then its policeman stands in
-front of the gate ("I'm sorry, but the Magnet Train to Johto isn't running
-yet. It's only for the Champion of the Pokémon League."). `tools/build-magnet-train.js`
+Saffron's opens after your first visit to Goldenrod City. Until then, a
+policeman blocks the ticket gate and explains that the train is under
+repairs. `tools/build-magnet-train.js`
 writes Saffron's door (`SaffronCity-patch-magnettrain.png`) and the stations'
 changes (`tools/lib/johto-magnet-train.generated.js`), and
 `ui/magnet-train.js` the ride (HGSS's `ScrCmd_722`) and Saffron's rule.
