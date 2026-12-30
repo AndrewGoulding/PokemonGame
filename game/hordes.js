@@ -50,5 +50,13 @@
     return mons;
   }
 
-  window.Hordes = { CHANCE, DOUBLE_CHANCE, at, pick, roll, rollDouble, expand, fromTable };
+  // Zero leaves ordinary encounter rolls intact. A horde only needs one battler.
+  function lureSize(lure, able) {
+    if (lure === "max-lure" && able >= 1) return 5;
+    if (lure === "super-lure" && able >= 3) return 3;
+    if (lure === "lure" && able >= 2) return 2;
+    return 0;
+  }
+
+  window.Hordes = { lureSize, CHANCE, DOUBLE_CHANCE, at, pick, roll, rollDouble, expand, fromTable };
 })();

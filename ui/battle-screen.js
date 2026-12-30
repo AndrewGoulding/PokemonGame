@@ -3206,6 +3206,7 @@
       for (const pos of foes) el.sides[pos].info.classList.remove("hidden");
       const kinds = new Set(foes.map((p) => view[p].species));
       if (battle.horde) await message("Whoa! A horde of " + (kinds.size === 1 ? view[foes[0]].name : "wild Pokémon") + "\nappeared!");
+      else if (battle.triples) await message("Three wild Pokémon appeared!");
       else await message("Wild " + foes.map((p) => view[p].name).join(" and ") + "\nappeared!");
       foeAnnounced = true;
     } else if (mon) {

@@ -1239,7 +1239,8 @@
     // or Pokémon Tower's unidentified Ghost.)
     // (A horde, opts.horde: X and Y's horde battle, the wild team all out at once.)
     const horde = wild && !!opts.horde && foe.team.length > 1;
-    const wildTera = wild && !opts.wildMega && !opts.noGimmicks && !horde && !wildDouble && !opts.safari && !opts.raid && !opts.galarRaid && !opts.ghost && Math.random() < WILD_TERA_CHANCE
+    const wildGroup = horde || wildDouble || (wild && opts.format === "triples");
+    const wildTera = wild && !opts.wildMega && !opts.noGimmicks && !wildGroup && !opts.safari && !opts.raid && !opts.galarRaid && !opts.ghost && Math.random() < WILD_TERA_CHANCE
       ? TYPES18[Math.floor(Math.random() * TYPES18.length)] : null;
     if (wildTera) Object.assign(foe.team[0], { teraType: wildTera, teraAce: true });
     // (Only some of your party: a tag battle's three you choose; a Tera Raid's one, opts.chosen.)
@@ -1313,7 +1314,7 @@
       catchContext: { underground: World.isUnderground(player.location.map),
         caughtBefore: (s) => Player.hasCaught(player, s), fishing: !!opts.fishing,rateMultiplier:opts.catchMultiplier||UnovaFunfest.scale(player,"CAPTURE") },
       // (A Tera Raid's Pokémon, or a wild Tera Pokémon, battles as a trainer's does, and Terastallizes.)
-      opponent: opts.roamer ? (b) => OpponentAI.choose(b,"p2") : horde || wildDouble ? (b) => b.randomChoice("p2") : wild && !opts.raid && !wildTera ? randomMove : trainerItems?trainerItems.choose:(b) => OpponentAI.choose(b, "p2"),
+      opponent: opts.roamer ? (b) => OpponentAI.choose(b,"p2") : wildGroup ? (b) => b.randomChoice("p2") : wild && !opts.raid && !wildTera ? randomMove : trainerItems?trainerItems.choose:(b) => OpponentAI.choose(b, "p2"),
       // A new move with four known: the Summary screen picks the one to forget
       // (the record caught up with the battle first: level, moves, PP).
       forgetMove: (i, mon, move) => chooseMoveToForget(Party.syncFromBattle(own[i], mon), move),
@@ -1383,7 +1384,7 @@
     // and it goes in your Bag.)
     const dropped = wild && result.outcome === "won" && b.sides.p2.pokemon[0];
     // (A horde: each one knocked out drops its own.)
-    for (const d of wild && (result.outcome === "won" || result.outcome === "caught") ? (horde || wildDouble ? b.sides.p2.pokemon : [dropped]) : []) {
+    for (const d of wild && (result.outcome === "won" || result.outcome === "caught") ? (wildGroup ? b.sides.p2.pokemon : [dropped]) : []) {
       if (!d || d.caughtAway || !d.fainted || !d.item || !window.ITEMS[d.item]) continue;
       const item = d.item, name = Bag.name(item);
       const added = Player.storeItem(player, item);
@@ -14681,9 +14682,6 @@
   // kind, and sold beside it) does the opposite: wild Pokémon turn up twice
   // as often. One or the other at a time.
 
-  // (This game's own: a Lure always brings two wild Pokémon at once, when two of yours can battle; a Max Lure, a
-  // horde. A Super Lure only makes them come more often.)
-  const REPEL_STEPS = { "repel": 100, "super-repel": 200, "max-repel": 250 };
   const lureOn = () => (player.lureSteps > 0 ? player.flags.lastLure || null : null);
   // (The map's table of wild Pokémon where you are: on the water, its water's.)
   const wildTable = (m) => (!m ? null : Overworld.avatar() === "surf" ? m.water || null : m.wild || null);
@@ -14706,16 +14704,26 @@
     await battle("wild", { horde: true, terrain, foe: { name: "Wild", team: mons.map((m) => wildMon(Kalos.owns(mapName)?Kalos.hordeRecord(player,m):Party.create(m.species,m.level))) } });
     return true;
   }
-  // Two wild Pokémon at once (game/hordes.js): `first` (the encounter's) and another from the same table; false if
-  // the table has no other, or a Repel keeps one away.
-  async function wildDoubleBattle(first, mapName, terrain, table) {
-    const second = World.pickWild(window.WORLD_MAPS[mapName], Math.random, table);
-    if (!second) return false;
-    const mons = [first, second];
+  // Keep the initial encounter and draw the remaining opponents from the same habitat.
+  async function wildGroupBattle(first, mapName, terrain, table, size = 2) {
+    const extra = Hordes.fromTable(rng => World.pickWild(WORLD_MAPS[mapName], rng, table), size - 1);
+    if (!extra) return false;
+    const mons = [first, ...extra];
     if (!mons.every(repelAllows)) return false;
-    await battle("wild", { wildDouble: true, terrain, foe: { name: "Wild", team: mons.map((m) => wildMon(Party.create(m.species, m.level,
+    await battle("wild", { wildDouble: size === 2, format: size === 3 ? "triples" : "doubles", terrain, foe: { name: "Wild", team: mons.map((m) => wildMon(Party.create(m.species, m.level,
       { unown: SinnohLeisure.unownLetter(mapName) || Sevii.unownLetter(mapName, m.slot) || JohtoAlph.unownLetter(mapName, alphSolved()) }))) } });
     return true;
+  }
+  async function lureBattle(ev, here, terrain) {
+    const lure = lureOn();
+    if (!lure || towerGhost()) return false;
+    const map = player.location.map;
+    const table = ev.unovaDark ? Unova.landTable(player, map) : wildTable(here);
+    if (!table) return false;
+    const size = Hordes.lureSize(lure, ableToBattle());
+    if (size === 5) return hordeBattle(map, terrain, table);
+    if (!size || (size === 3 && (Sinnoh.forestPartner(player) || Unova.sewerPartner(player)))) return false;
+    return wildGroupBattle(ev, map, terrain, table, size);
   }
   const ableToBattle = () => player.party.filter(Party.canFight).length;
   function repelAllows(wild) {
@@ -14949,14 +14957,14 @@
         else if (at.map === "BattleFrontier_BattlePikeRoomWildMons" || at.map === PYRAMID_FLOOR) await pikeWildBattle(ev);
         else if (Sinnoh.isRoamer(player,ev.species) && here.region === "sinnoh") await battle("wild", {foe:{name:"Wild",team:[Party.create(ev.species,ev.level)]},terrain,noGimmicks:true});
         else if(Unova.owns(at.map)&&Overworld.avatar()!=='surf'&&await unovaSpecialBattle(at.map,terrain)) { /* source N Pokémon and daily swarms */ }
-        else if (ev.unovaDark && ableToBattle()>=2 && Math.random()<.4) await wildDoubleBattle(ev,at.map,terrain,Unova.landTable(player,at.map));
-        // (A Max Lure on: always a horde, from the map's hordes or its own wild Pokémon (on the water, its water's).)
-        else if (lureOn() === "max-lure" && !towerGhost() && wildTable(here) && await hordeBattle(at.map, terrain, wildTable(here))) { /* (fought) */ }
+        // Scripted encounters take priority, then Lures, then the usual random groups.
+        else if (await lureBattle(ev, here, terrain)) { /* fought */ }
+        else if (ev.unovaDark && ableToBattle()>=2 && Math.random()<.4) await wildGroupBattle(ev,at.map,terrain,Unova.landTable(player,at.map));
         // (X and Y's hordes: one grass or cave encounter in twenty, where the map has them; never on the water.)
         else if (Overworld.avatar() !== "surf" && !towerGhost() && Hordes.roll(at.map) && await hordeBattle(at.map, terrain)) { /* (fought) */ }
         // (Two wild Pokémon, with two of yours able to battle: one land encounter in Hordes.DOUBLE_CHANCE; a Lure on, always.)
-        else if (!towerGhost() && ableToBattle() >= 2 && wildTable(here) && (lureOn() === "lure" || (Overworld.avatar() !== "surf" && Hordes.rollDouble()))
-          && await wildDoubleBattle(ev, at.map, terrain, wildTable(here))) { /* (fought) */ }
+        else if (!towerGhost() && ableToBattle() >= 2 && wildTable(here) && Overworld.avatar() !== "surf" && Hordes.rollDouble()
+          && await wildGroupBattle(ev, at.map, terrain, wildTable(here))) { /* (fought) */ }
         else await battle("wild", { foe: { name: "Wild", team: [wildMon(Party.create(ev.species, ev.level,
           { unown: SinnohLeisure.unownLetter(at.map) || Sevii.unownLetter(at.map, ev.slot) || JohtoAlph.unownLetter(at.map, alphSolved()) }))] },
           terrain, ghost: towerGhost() });

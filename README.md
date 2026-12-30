@@ -723,7 +723,10 @@ away for 100, 200 or 250 steps; **Lures** (Lure, Super Lure and Max Lure, as
 in Let's Go, Pikachu! and Eevee!: ₽400, ₽700 and ₽900) do the opposite for as
 long, wild Pokémon turning up twice as often (and with no quiet steps after
 a battle); a Lure also brings them two at a time (a wild double battle, when two
-of your Pokémon can battle) and a Max Lure in hordes (see Horde battles). Every Poké Mart that sells a Repel sells the Lure of the same kind
+of your Pokémon can battle). A Super Lure forces wild triple battles with
+three battle-ready Pokémon. With too few, the normal encounter mix applies.
+A Max Lure brings hordes of five. These effects apply on land and while
+surfing. Scripted encounters keep their own rules. Every Poké Mart that sells a Repel sells the Lure of the same kind
 beside it. One or the other at a time; when one wears off you're asked whether to use
 another of the same kind (as in Black and White). In battle you can fight, use items from the Bag (FireRed's Bag screen, Use on what
 can be used right now; an Ether or a Leppa Berry asks "Restore which move?"

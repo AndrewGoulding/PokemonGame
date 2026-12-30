@@ -134,7 +134,7 @@ window.ITEM_DESCRIPTIONS = {
   "steel-tera-shard": "A shard of Steel-type Tera\ncrystal. Fifty of them change a\nPokémon's Tera Type to Steel.",
   "fairy-tera-shard": "A shard of Fairy-type Tera\ncrystal. Fifty of them change a\nPokémon's Tera Type to Fairy.",
   "lure": "For 100 steps, wild Pokémon\nappear twice as often, and two\nat a time.",
-  "super-lure": "Makes wild Pokémon appear twice\nas often for 200 steps.",
+  "super-lure": "For 200 steps, wild Pokémon\nappear twice as often, and three\nat a time.",
   "max-lure": "For 250 steps, wild Pokémon\nappear twice as often, and in\nhordes.",
   "max-repel": "Prevents weak wild Pokémon from\nappearing for 250 steps.",
   "max-revive": "A medicine that revives a fainted\nPokémon, restoring HP fully.",
