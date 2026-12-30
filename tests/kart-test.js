@@ -109,7 +109,7 @@ for(const id of [0,1,2,3,4,5,7,10,11,12]){
 const gp=Kart.start(peach,8,false);
 gp.boxes[0].x=gp.x;gp.boxes[0].y=gp.y;
 Kart.tick(gp,{});
-assert(gp.wait&&gp.item===null);advance(gp,156);
+assert(gp.wait&&gp.item===null);advance(gp,157);
 assert.notEqual(gp.item,null);
 const hazard=gp.hazards[0];
 hazard.x=gp.x;hazard.y=gp.y;
@@ -257,7 +257,7 @@ for(const seed of [0,1,23,0xffffffff]){
   r.bots=[];
   r.boxes=[{x:r.x,y:r.y,kind:1,cool:0}];
   Kart.tick(r,{});
-  advance(r,156);
+  advance(r,157);
   let state=BigInt(seed);
   function next(){
     state=(state*BigInt(read32(0x43858))+BigInt(read32(0x4385c)))&0xffffffffn;
@@ -312,7 +312,7 @@ for(let bank=0;bank<9;bank++){
 }
 const spinRace=Kart.start(peach,driver,false);
 spinRace.boxes=[{x:spinRace.x,y:spinRace.y,kind:1}];
-advance(spinRace,20);
+advance(spinRace,21);
 assert.equal(spinRace.spin,2);
 Kart.tick(spinRace,{use:true});
 assert.equal(spinRace.spin,0);
@@ -412,7 +412,7 @@ for(const [speed,x,y,vertical,expected] of [
   assert.equal(wall.velocity,Math.max(...expected.map(Math.abs))*65536);
 }
 const contactRace=Kart.start(peach,8,false,1,42,[0,0,9]);
-assert.equal(contactRace.bots.find(b=>b.id===2).priority,8);
+assert.equal(contactRace.bots.find(b=>b.id===2).priority,11);
 const rival=contactRace.bots[0];
 rival.x=contactRace.x+1;rival.y=contactRace.y;
 const coinsBefore=contactRace.coins;

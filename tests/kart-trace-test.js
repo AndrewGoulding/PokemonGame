@@ -3,6 +3,7 @@
 const assert=require("node:assert/strict");
 const path=require("node:path");
 const trace=require("./fixtures/kart-peach-trial.json");
+trace.pickups=require("./fixtures/kart-pickups.json");
 trace.rivals=require("./fixtures/kart-cpu.json");
 trace.drifts=require("./fixtures/kart-drifts.json");
 trace.starts=require("./fixtures/kart-starts.json");
@@ -55,6 +56,25 @@ function replay(trace){
     Kart.tick(gp,{});
     for(const b of gp.bots)cpu[b.id].push(b.motion.velocity);
   }
+  const pickups={
+    priorities:trace.pickups.priorities.map((_,cc)=>Kart.start(peach,0,false,cc,1).bots.map(b=>b.priority)),
+    pickups:trace.pickups.pickups.map(([kind,x,y,z])=>{
+      const r=Kart.start(peach,0,false,0,1);
+      r.x=x;r.y=y;
+      if(z){r.air=z*256;r.vz=KART_ROM.jump.gravity;}
+      Kart.tick(r,{});
+      return [kind,x,y,z,kind==="box"?!!r.wait:r.coins===6];
+    }),
+    timers:trace.pickups.timers.map(([cpu,stop])=>{
+      const r=Kart.start(peach,0,false,0,1),k=cpu?r.bots.at(-1):r;
+      k.x=123;k.y=115;
+      for(let i=1;i<=180;i++){
+        Kart.tick(r,{use:stop===i});
+        if(!k.wait)return [cpu,stop,i];
+      }
+      throw Error("Roulette did not stop");
+    })
+  };
   const rivals=trace.rivals.map(({grid,turns,pairs},engine)=>{
     const race=Kart.start(peach,0,false,engine,1);
     const opening=grid.map(()=>{
@@ -218,7 +238,7 @@ function replay(trace){
     }
     return {name,rows,changes,positions};
   });
-  return {runs,cpu,rivals,starts,drifts,handling,timing,progress,contacts};
+  return {runs,cpu,pickups,rivals,starts,drifts,handling,timing,progress,contacts};
 }
 async function inBrowser(){
   const {chromium}=require(process.env.PLAYWRIGHT_PATH||"playwright");
@@ -321,13 +341,18 @@ async function inBrowser(){
     trace.starts[mode].forEach((run,i)=>assert.deepEqual(results.starts[mode][i],run,mode+" grid "+run.before));
   }
   console.log("56 countdown and launch sequences matched.");
+  assert.equal(trace.pickups.priorities.length,3);
+  assert.equal(trace.pickups.pickups.length,26);
+  assert.equal(trace.pickups.timers.length,6);
+  assert.deepEqual(results.pickups,trace.pickups);
+  console.log("CPU priorities, 26 pickup boundaries and 6 roulette timings matched.");
   assert.equal(trace.rivals.length,3);
   trace.rivals.forEach(({grid,turns,pairs},cc)=>{
     const {opening,steering,impacts}=results.rivals[cc];
     assert.equal(grid.length,361);
     assert.equal(turns.length,[1054,1024,1196][cc]);
     assert.equal(pairs.length,[5,4,6][cc]);
-    const matched=[99,127,95][cc];
+    const matched=[99,240,104][cc];
     for(let i=0;i<matched;i++)assert.deepEqual(opening[i],grid[i],"CPU class "+cc+" frame "+(i+1));
     const first=grid.findIndex((row,i)=>JSON.stringify(opening[i])!==JSON.stringify(row));
     console.log((50+50*cc)+"cc GP opening matched "+(first<0?grid.length:first)+" consecutive frames.");

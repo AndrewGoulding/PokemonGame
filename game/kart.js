@@ -167,9 +167,13 @@ window.Kart = (() => {
     const bots=trial?[]:grid.map(racer);
     // 42f2e. Reassign rival priorities as the cup standings change.
     bots.slice().sort((a,b)=>(score[b.id]||0)-(score[a.id]||0)).forEach((b,i)=>{
-      b.priority=Math.max(0,8-2*i);
+      // AMKE +ae: each engine class raises every rival by two.
+      b.priority=2*engine+(i<4?9-2*i:0);
     });
-    const spawn=rows=>rows.map(([kind,x,y,gate])=>({kind,x,y,gate,cool:0}));
+    // Boxes are centered on the tile origin, coins on the tile center.
+    const spawn=rows=>rows.map(([kind,x,y,gate])=>({
+      kind,x:kind===1?x-1:x,y:kind===1?y-1:y,gate,cool:0
+    }));
     const r={...racer(driver,trial?0:7),track,driver,trial,bots,engine,crossings:-1,lap:1,rank:trial?1:8,
       clock:0,frames:0,rev:0,boxes:trial?[]:spawn(raw.boxes),money:trial?[]:spawn(raw.coins),
       seed:seed>>>0,hazards:spawn(raw.objects).map(h=>hazard(h,raw.codes[h.kind])),shots:[],history:[]};
@@ -307,9 +311,16 @@ window.Kart = (() => {
   function objects(r,pack){
     for(const b of [...r.money,...r.boxes]){
       if(b.cool){b.cool--;continue;}
-      const k=pack.find(o=>close(o,b,2.6)&&(b.kind!==1||o.item===null&&!o.wait));
+      // AMKE checks the coin's 8-pixel tile, while boxes include both
+      // edges of a 20-pixel square. Height is in 1/256 pixels.
+      const k=pack.find(o=>{
+        const dx=o.x-b.x,dy=o.y-b.y;
+        if(b.kind===1)return o.item===null&&!o.wait&&o.air<=10*256&&
+          Math.abs(dx)<=2.5&&Math.abs(dy)<=2.5;
+        return o.air<=4*256&&dx>=-1&&dx<1&&dy>=-1&&dy<1;
+      });
       if(!k)continue;
-      if(b.kind===1){k.spin=0;k.wait=k===r?2:KART_ROM.timers.cpu+1;}
+      if(b.kind===1){k.spin=0;k.wait=k===r?3:KART_ROM.timers.cpu+1;}
       else k.coins=Math.min(99,k.coins+1);
       b.cool=b.kind===1?120:600;
     }
@@ -777,7 +788,6 @@ window.Kart = (() => {
     if(b.star)return b.d<r.d?4:back&&back.gate===b.gate?0:2;
     if(back===r){
       if(r.star)return 2;
-      if(b.crossings<0&&front&&r.engine>0)return front.gate>b.gate?1:3;
       if(b.priority>6)return 1;
     }
     if(!front){

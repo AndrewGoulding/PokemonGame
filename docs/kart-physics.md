@@ -279,15 +279,26 @@ Rebuild the Peach Circuit reference with mGBA 0.10.5 and the supplied ZIP.
 
 ```sh
 python3 -B tools/capture-kart-cpu.py /path/to/mgba_libretro.so
+python3 -B tools/capture-kart-pickups.py /path/to/mgba_libretro.so
 node tests/kart-trace-test.js --browser
 ```
 
 Mario waits on the grid for 361 frames in each engine class. The test
 compares all seven opponents by driver, x/y position, travel angle and
 speed on every tick until the first difference. The continuous matches
-cover 99 frames at 50cc, 127 at 100cc and 95 at 150cc, including the
+cover 99 frames at 50cc, 240 at 100cc and 104 at 150cc, including the
 first Bowser and Yoshi impact in each class. The earlier 40-frame
 velocity check remains.
+
+The pickup capture records starting rival priorities in all three classes.
+It also probes 26 positions and heights on Peach Circuit at 50cc.
+Coins occupy one 8-pixel tile, excluding its right and bottom edges,
+and can be collected up to 4 pixels high. Boxes use a 20-pixel square
+centered on the tile origin, including its edges, up to 10 pixels high.
+Counting contact as frame 1, the first successful manual stop is frame
+22. The player roulette completes automatically on frame 158 and the
+CPU roulette on frame 32. These tests leave respawn timing, targeting
+and CPU item use for separate comparisons.
 
 Across the full recordings, the replay checks 3,274 distinct steering
 inputs using the observed position, heading, pace and racing line. It
