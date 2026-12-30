@@ -5,7 +5,9 @@ window.KameGame = (() => {
   const PACK_SETS = Object.keys(window.YUGIOH_SETS);
   const PACK_CARDS = 9, PACK_DROP = 0.05;
   const packLevel = key => window.YUGIOH_SETS[key].level;
-  const packPrice = (key, tokens=false) => tokens ? 1 : PRICE + Math.floor(12.5 * (packLevel(key) - 1));
+  // One price per unlock tier, even when multiple packs unlock together.
+  const packLevels = [...new Set(PACK_SETS.map(packLevel))].sort((a,b) => a-b);
+  const packPrice = (key, tokens=false) => tokens ? 1 : PRICE + 50 * packLevels.indexOf(packLevel(key));
   const expToNext = (lv) => 50 + 10 * (lv - 1);
   function duelistLevel(y) {
     let lv = 1, e = y.exp || 0;

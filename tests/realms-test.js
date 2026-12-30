@@ -305,10 +305,10 @@ for(const [lv,size] of [[5,4],[6,5],[10,7],[15,11],[20,14],[25,17],[30,19],[35,2
 assert.equal(shop.duelistLevel({exp:9999999}).lv,99);
 {
   const mixed=[{key:"darkhole",n:2},{key:"slifer",n:1}];
-  const wallet={area:"duel",exp:r.exp,dp:999,packTokens:3,packs:{}};
+  const wallet={area:"duel",exp:r.exp,dp:1449,packTokens:3,packs:{}};
   assert(!shop.buy(wallet,mixed));
   assert.deepEqual(wallet.packs,{});
-  assert.equal(wallet.dp,999);
+  assert.equal(wallet.dp,1449);
   wallet.dp++;
   assert(shop.buy(wallet,mixed));
   assert.equal(wallet.dp,0);

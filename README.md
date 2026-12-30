@@ -381,10 +381,10 @@ returns to the field.
 
 Talk to Solomon at Kame Game to buy booster packs. He gives you
 10 Pack Tokens on your first visit. A nine-card pack costs 150 DP at
-unlock level 1, plus 12.5 DP per additional level, rounded down. The level 45
-pack costs 700 DP. You can also pay one Pack Token for any unlocked pack. Choose a set with Up or Down, adjust quantities with Left
-or Right, then press A to confirm the basket. Duel wins also have a
-5% chance to award one Pack Token.
+level 1. Each new unlock tier costs 50 DP more, up to 1,150 DP at level 45.
+You can also pay one Pack Token for any unlocked pack. Choose a set with
+Up or Down, adjust quantities with Left or Right, then press A to confirm
+the basket. Duel wins also have a 5% chance to award one Pack Token.
 
 Choose Sell cards to sell individual copies for DP. Copies needed by
 any saved deck, including its side deck, stay in the Trunk. Sell extras
@@ -409,7 +409,7 @@ highlighted card. Unopened packs stay in the Trunk, separate from the
 Pokémon Bag.
 
 In the Trunk or Card catalog, press A on a card and choose Sources to see
-its booster packs, unlock levels, DP prices and which duelists can drop it.
+which booster packs contain it and which duelists can drop it.
 Students are listed by location at Domino High.
 
 Each of the 24 themed sets contains 82 distinct cards. There are 45 Commons,
@@ -417,29 +417,29 @@ Each of the 24 themed sets contains 82 distinct cards. There are 45 Commons,
 booster draws eight Commons and one Rare or better. Press Start in the
 shop to read the theme or Select to browse the full card list.
 
-| Duelist Level | New packs |
-| --- | --- |
-| 1 | Dark Hole, Spellbinding Circle, Red-Eyes Black Dragon |
-| 5 | Dark Magician |
-| 6 | Insect Queen |
-| 8 | Harpie Lady |
-| 10 | Tri-Horned Dragon |
-| 11 | A Legendary Ocean |
-| 13 | Polymerization |
-| 15 | Raigeki, Trap Hole |
-| 16 | Gate Guardian |
-| 18 | Sanctuary in the Sky |
-| 20 | Blue-Eyes White Dragon |
-| 22 | Toon World |
-| 24 | Vampire Lord |
-| 25 | Dark Necrofear |
-| 27 | Buster Blader |
-| 30 | Summoned Skull |
-| 32 | Necrovalley |
-| 35 | Jinzo |
-| 38 | Exodia |
-| 41 | Chaos Emperor Dragon |
-| 45 | Slifer the Sky Dragon |
+| Duelist Level | DP per pack | New packs |
+| --- | ---: | --- |
+| 1 | 150 | Dark Hole, Spellbinding Circle, Red-Eyes Black Dragon |
+| 5 | 200 | Dark Magician |
+| 6 | 250 | Insect Queen |
+| 8 | 300 | Harpie Lady |
+| 10 | 350 | Tri-Horned Dragon |
+| 11 | 400 | A Legendary Ocean |
+| 13 | 450 | Polymerization |
+| 15 | 500 | Raigeki, Trap Hole |
+| 16 | 550 | Gate Guardian |
+| 18 | 600 | Sanctuary in the Sky |
+| 20 | 650 | Blue-Eyes White Dragon |
+| 22 | 700 | Toon World |
+| 24 | 750 | Vampire Lord |
+| 25 | 800 | Dark Necrofear |
+| 27 | 850 | Buster Blader |
+| 30 | 900 | Summoned Skull |
+| 32 | 950 | Necrovalley |
+| 35 | 1,000 | Jinzo |
+| 38 | 1,050 | Exodia |
+| 41 | 1,100 | Chaos Emperor Dragon |
+| 45 | 1,150 | Slifer the Sky Dragon |
 
 Duelist Level caps at 99. Token trades for individual cards unlock with
 the set containing the card. Previously purchased packs keep their names

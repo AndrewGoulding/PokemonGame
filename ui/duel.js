@@ -398,10 +398,7 @@
     if (st.sources) {
       const {packs, duelists} = st.sources;
       lines.push("Booster packs");
-      for (const key of packs) {
-        const set = YUGIOH_SETS[key];
-        lines.push(set.name, "Lv. " + set.level + "   " + KameGame.packPrice(key) + " DP");
-      }
+      for (const key of packs) lines.push(YUGIOH_SETS[key].name);
       if (!packs.length) lines.push("None");
       lines.push("Duel drops", ...(duelists.length ? duelists : ["None"]));
     } else for (const para of c[1].replace(/@\d/g, "").split("\n")) {

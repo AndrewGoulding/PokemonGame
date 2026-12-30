@@ -20,10 +20,12 @@ const unlocks={
 assert.deepEqual(KameGame.PACK_SETS,Object.keys(unlocks));
 assert.equal(KameGame.PRICE,150);
 assert.equal(KameGame.PACK_CARDS,9);
+let previousLevel=1, price=150;
 for(const key of KameGame.PACK_SETS){
   const set=YUGIOH_SETS[key];
   const lv=unlocks[key], exp=(lv-1)*(50+5*(lv-2));
-  const price=Math.floor((300+25*(lv-1))/2);
+  if(lv>previousLevel) price+=50;
+  previousLevel=lv;
   assert.equal(KameGame.packPrice(key),price);
   assert.equal(KameGame.packPrice(key,true),1);
   const r={area:"duel", exp, dp:price, packTokens:1, trunk:{}, packs:{[key]:1}};
