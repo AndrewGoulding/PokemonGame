@@ -5,7 +5,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
   const s=await T.start(p=>{
     p.realms.area="hub";
     Object.assign(p.realms.rescue,{hero:"Pikachu",partner:"Squirtle",cleared:[0,1,2],story:["awake","friends"]});
-  },{map:"RescueBase",x:17,y:15,facing:"down"},{out:"/tmp/rescue-homecoming",storage:{"pokemon-sound":"off"},
+  },{map:"RescueBase",x:17,y:15,facing:"down"},{out:"/tmp/rescue-rewards",storage:{"pokemon-sound":"off"},
     onMissing:path=>missing.push(path)});
   async function trip(mode,expected){
     // Place a mission client one step from the stairs or prepare the last
@@ -13,11 +13,12 @@ const T=require("./lib"),assert=require("node:assert/strict");
     const key=await s.eval(async mode=>{
       const t=Game.player.realms.rescue;
       const m=RescueMissions.init(t);
+      if(mode==="pair"){m.points=45;t.teamName="Orbit";}
       if(mode==="solo"){
         t.cleared.push(17);t.story.push("base","Team formation","Luminous Cave");
       }
       m.list=mode==="loss"?[]:[{zone:1,depth:2,type:mode==="solo"?0:1,client:16,target:mode==="solo"?16:290,
-        item:55,prize:58,seed:123,reward:0,active:true}];
+        item:55,prize:58,seed:123,reward:mode==="pair"?1:9,area:mode==="solo"?"Dragon Cave":undefined,active:true}];
       let loc=Rescue.begin(t,1,351),key=".";
       if(mode==="loss")Object.assign(t.run,{belly:1,hunger:9.5,hp:1});
       else{
@@ -43,7 +44,10 @@ const T=require("./lib"),assert=require("node:assert/strict");
       if(p.text.trim()){
         await s.eval(()=>Screen.printed());
         const line=await s.eval(()=>document.getElementById("textbox").textContent);
-        if(!pages.has(line))console.log(mode,p.set,line);
+        if(!pages.has(line)){
+          console.log(mode,p.set,line);
+          if(p.set==="4/11")await s.shot(mode+"-reward-"+pages.size);
+        }
         pages.add(line);
         if(mode==="pair"&&!saved&&line.includes("save your")){
           await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice");
@@ -57,7 +61,13 @@ const T=require("./lib"),assert=require("node:assert/strict");
         assert.deepEqual([...seen],expected);
         const text=[...pages].join(" ").replace(/\s+/g," ");
         assert.match(text,/next morning/i);
-        if(mode==="pair")assert.match(text,/saved the game/);
+        if(mode==="pair"){
+          assert.match(text,/Here's your reward! 100 Poké!/);
+          assert.match(text,/team also received the item Reviver Seed/);
+          assert.match(text,/Orbit went up in rank from the Normal Rank to the Bronze Rank/);
+          assert.match(text,/saved the game/);
+        }
+        if(mode==="solo")assert.match(text,/RED gained access to the Friend Area Dragon Cave/);
         if(mode!=="loss")assert.match(text,/Thank you for rescuing/);
         return;
       }
@@ -78,7 +88,9 @@ const T=require("./lib"),assert=require("node:assert/strict");
     }
     assert(resumed.has("101/7")&&!resumed.has("4/11")&&!resumed.has("101/6"));
     assert(await s.eval(()=>Overworld.idle()&&Game.player.realms.rescue.rescues===1&&
-      !Game.player.realms.rescue.ordinaryPending&&!Game.player.realms.rescue.missions.list.length));
+      Game.player.realms.rescue.missions.points===50&&!Game.player.realms.rescue.ordinaryPending&&!Game.player.realms.rescue.missions.list.length));
+    // Verify the saved bonus, then store it so the failure test can faint.
+    assert(await s.eval(()=>RescueBag.store(Game.player.realms.rescue,58,1)));
     await trip("loss",["104/3","101/5"]);
     await trip("solo",["4/11","101/6-solo","104/3"]);
     assert.equal((await s.player()).realms.rescue.rescues,2);

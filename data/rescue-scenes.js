@@ -173,6 +173,76 @@ window.RescueScenes={
     "Thank you for getting me the @first!",
     "Thank you for delivering the @first!"
   ],
+  "reward_cashOffer": [
+    "Here's your reward! @second Poké!"
+  ],
+  "reward_cashSolo": [
+    "@first received @second Poké."
+  ],
+  "reward_cashTeam": [
+    "@first's team received @second Poké."
+  ],
+  "reward_areaOffer": [
+    "As your reward, you can now go to the Friend Area @second!"
+  ],
+  "reward_duplicateArea": [
+    "...Oh, wait, sorry.",
+    "You already have the @second Friend Area.",
+    "I'm sorry that my reward is something you already have.",
+    "In its place, @first, you can have 1,000 Poké."
+  ],
+  "reward_areaSolo": [
+    "@first gained access to the Friend Area @second."
+  ],
+  "reward_areaTeam": [
+    "@first's team gained access to the Friend Area @second."
+  ],
+  "reward_itemOffer": [
+    "Here's your reward! The promised @second!"
+  ],
+  "reward_points": [
+    "Rescue Team @team gained @second rescue points."
+  ],
+  "reward_promotion": [
+    "Congratulations!",
+    "@team went up in rank from the @first to the @second!"
+  ],
+  "reward_itemSolo": [
+    "@first received the promised @second."
+  ],
+  "reward_itemTeam": [
+    "@first's team received the promised @second."
+  ],
+  "reward_extraItem": [
+    "The team also received the item @second."
+  ],
+  "reward_statue": [
+    "Received the @second!",
+    "A very rare statue. It has been placed outside your rescue team base."
+  ],
+  "reward_duplicateStatue": [
+    "The @second... You've already acquired it.",
+    "Sorry to see that...",
+    "In its place, @first, you can have 1,000 Poké."
+  ],
+  "reward_stored": [
+    "Your Toolbox is full. The item was sent to storage."
+  ],
+  "reward_full": [
+    "Your Toolbox is full. What would you like to do?"
+  ],
+  "reward_discard": [
+    "Is it OK to throw away this @second?"
+  ],
+  "reward_discarded": [
+    "The @second was thrown away."
+  ],
+  "reward_storeSwap": [
+    "The @first was put in storage to get the @second."
+  ],
+  "reward_trashSwap": [
+    "The @first was discarded to get the @second."
+  ],
   "failed1": [
     "@partner: Morning, @hero.",
     "@partner: We sure loused up on Magnemite's rescue yesterday.",

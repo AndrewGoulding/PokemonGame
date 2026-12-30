@@ -1273,18 +1273,24 @@ window.RescueScreen=(()=>{
       if(lines?.length)await say(lines);
       for(const [id,qty] of r.overflow||[]){
         const label=slotLabel([id,qty]);
+        const reply=(key,old="")=>story.scene(s,"reward_"+key,false,[old,label])[0];
         while(B.reward(s,id,qty)==="full"){
-          const row=await pick("No room for "+label+". Replace which item?",[null,...B.slots(s)],
+          const row=await pick(label+" • "+reply("full"),[null,...B.slots(s)],
             v=>v?slotLabel(v):"Decline reward");
           if(!row){
-            if(await confirm("Discard the reward "+label+"?"))break;
+            if(await confirm(reply("discard"))){
+              await say(reply("discarded"));
+              break;
+            }
             continue;
           }
           const [old,num]=row;
           const store=B.storable(old)&&(s.storage[old]||0)+num<=B.maxStorage;
           if(!await confirm((store?"Store ":"Discard ")+slotLabel(row)+" to receive "+label+"?"))continue;
-          if(store)B.store(s,old,num);
-          else for(let i=0;i<num;i++)I.consume(s,old,row);
+          if(store){
+            if(!B.store(s,old,num))continue;
+          }else for(let i=0;i<num;i++)I.consume(s,old,row);
+          await say(reply(store?"storeSwap":"trashSwap",slotLabel([old,num])));
         }
       }
       delete r.overflow;

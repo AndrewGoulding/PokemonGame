@@ -228,53 +228,61 @@ window.RescueMissions=(()=>{
     const {points,difficulty}=rating(j),money=cash(j),loot=[];
     const subject=j.type<3?species(j.target):RescueItems.label(j.item);
     const thanks=RescueStory.scene(s,"jobThanks",false,[subject])[j.type];
-    const lines=[species(j.client)+": "+thanks];
+    const client=species(j.client)+": ",lines=[client+thanks];
+    const key=RescueFriends.leader(s);
+    const leader=key===RescueFriends.identity(s,RescueQuiz.hero(s))?RescueStory.heroName(s):RescueStory.displayName(s,key);
+    const party=RescueFriends.party(s).length>1?"Team":"Solo";
+    const pages=(name,value,who=leader)=>RescueStory.scene(s,"reward_"+name,false,[who,value]);
+    const offer=(name,value)=>lines.push(client+pages(name,value)[0]);
     // Include money left at home on restricted trips. Keep over-limit
     // balances on older saves intact, but never add to them.
     const award=amount=>{
       const gain=Math.max(0,Math.min(amount,99999-s.money-(s.run?.stash?.money||0)));
       s.money+=gain;
-      lines.push("Received "+amount+" Poké."+(gain<amount?" Kept "+gain+" Poké after the carry limit.":""));
+      if(gain<amount)lines.push("Kept "+gain+" Poké after the carry limit.");
     };
-    if(money)award(money);
-    if(j.area&&RescueFriends.owned(s,RescueFriends.areas.find(a=>a.name===j.area)))award(1000);
-    else if(j.area){
-      RescueStory.give(s,j.area);
-      lines.push("Received the Friend Area "+j.area+"!");
+    if(money){
+      offer("cashOffer",money);
+      lines.push(...pages("cash"+party,money));
+      award(money);
+    }
+    if(j.area){
+      offer("areaOffer",j.area);
+      if(RescueFriends.owned(s,RescueFriends.areas.find(a=>a.name===j.area))){
+        lines.push(...pages("duplicateArea",j.area));
+        award(1000);
+      }else{
+        RescueStory.give(s,j.area);
+        lines.push(...pages("area"+party,j.area));
+      }
     }else if(j.reward!==0&&j.reward!==5){
       loot.push(j.prize);
       const count=j.reward===8?3:j.reward===3?2:1;
       while(loot.length<count)loot.push(rewardItem(s,difficulty,rng,loot));
-      for(const id of loot){
+      for(const [index,id] of loot.entries()){
         const qty=RescueCombat.items[id].category<2?10:1;
+        const label=RescueItems.label(id)+(qty>1?" ×"+qty:"");
+        const promised=!money&&index===0;
+        if(promised)offer("itemOffer",label);
         if(id===234||id===235){
           // Two already-accepted jobs can promise the same unique decoration.
           const flag="figure"+id,owned=s.story.includes(flag);
-          const text=RescueRecordData.statue[Number(owned)].replace("$i0",RescueItems.label(id));
           RescueStory.give(s,flag);
-          if(owned){
-            lines.push(...text.split("\n\n").slice(0,2));
-            award(1000);
-          }else lines.push(...text.split("\n\n"));
+          lines.push(...pages(owned?"duplicateStatue":"statue",label));
+          if(owned)award(1000);
           continue;
         }
         const dest=RescueBag.reward(s,id,qty);
-        if(dest==="full"){
-          (s.run.overflow??=[]).push([id,qty]);
-          continue;
-        }
-        if(dest==="storage"){
-          lines.push(RescueItems.label(id)+(qty>1?" ×"+qty:"")+" went to storage.");
-          continue;
-        }
-        lines.push("Received "+RescueItems.label(id)+(qty>1?" ×"+qty:"")+"!");
+        lines.push(...pages(promised?"item"+party:"extraItem",label));
+        if(dest==="full")(s.run.overflow??=[]).push([id,qty]);
+        if(dest==="storage")lines.push(...pages("stored"));
       }
     }
     m.points=Math.min(D.ranks.at(-1)-1,m.points+points);
-    lines.push("Gained "+points+" rescue points!\n"+m.points+" points in total.");
+    if(points)lines.push(...pages("points",points));
     const next=rank(m.points);
     if(next!==old){
-      lines.push("Promoted from "+ranks[old]+" to "+ranks[next]+" Rank!");
+      lines.push(...pages("promotion",ranks[next]+" Rank",ranks[old]+" Rank"));
       if(next===6){RescueStory.give(s,"Lucario Statue");lines.push("Your team earned the Lucario Statue!");}
     }
     RescueStory.credit(s);

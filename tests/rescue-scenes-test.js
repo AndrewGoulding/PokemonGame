@@ -502,3 +502,38 @@ assert.match(S.scene(ocean,"Dive").at(-1),/Beware.*Dive/);
   assert(!clone({...t,flagKind:16,flagPending:"false"}).flagKind);
   assert(!clone({...t,flagKind:16,flagPending:"false"}).flagPending);
 }
+
+// A full Toolbox must not lose the incoming reward or grant it twice.
+(async()=>{
+  for(const mode of ["storage","replace","trash","discard"]){
+    const state=R.load({hero:"Pikachu",partner:"Squirtle",cleared:[0,1,2],story:["friends"]});
+    const m=RescueMissions.init(state),logs=[];
+    m.list=[{zone:1,depth:2,type:0,client:16,target:16,item:55,prize:58,seed:123,reward:2,active:true}];
+    state.berries=B.size;
+    state.reviverSeeds=0;
+    if(mode!=="storage")state.storage[58]=B.maxStorage;
+    if(mode==="trash")state.storage[55]=B.maxStorage;
+    R.begin(state,1,351);
+    R.advance(state);
+    const k=R.floor.client;
+    const p={realms:{rescue:state},location:{map:R.woods,x:k%56,y:Math.floor(k/56)}};
+    await RescueScreen.event(p,"mission",{
+      warp:async()=>{},say:async lines=>logs.push(...[lines].flat()),confirm:async()=>true,
+      choose:async (prompt,x,y,list)=>{
+        assert.match(prompt,/Toolbox is full/);
+        if(mode==="discard")return 0;
+        const i=list.indexOf(RescueItems.label(55));
+        assert(i>0);
+        return i;
+      }
+    });
+    const text=logs.join(" ");
+    assert.match(text,/Here's your reward! The promised Reviver Seed!/);
+    assert.match(text,{storage:/sent to storage/,replace:/put in storage to get/,trash:/discarded to get/,discard:/was thrown away/}[mode]);
+    assert.equal(B.amount(state,58),Number(mode==="replace"||mode==="trash"));
+    assert.equal(state.storage[58],mode==="storage"?1:B.maxStorage);
+    assert.equal(state.berries,B.size-B.amount(state,58));
+    assert.equal(m.list.length,0);
+  }
+  console.log("Mission reward storage, swaps and discard passed.");
+})().catch(e=>{console.error(e);process.exitCode=1;});

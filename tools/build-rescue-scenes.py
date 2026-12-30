@@ -437,6 +437,24 @@ for i in range(5):
     addr=(end+4)&~3
 scenes['jobThanks']=[thanks[i] for i in (0,1,2,4,3)]
 
+# MR_InitStateDialogue and the Toolbox item receipts use inline strings
+# rather than station commands. Keep the page breaks and amount slots.
+for key,addr in [
+    ('cashOffer',0xe0434),('cashSolo',0xe045c),('cashTeam',0xe0484),
+    ('areaOffer',0xe04b4),('duplicateArea',0xe04f4),('areaSolo',0xe05c0),('areaTeam',0xe05fc),
+    ('itemOffer',0xe0640),('points',0xe0670),('promotion',0xe06a8),
+    ('itemSolo',0xdbaa0),('itemTeam',0xdbad0),('extraItem',0xdbb08),
+    ('statue',0xdbb38),('duplicateStatue',0xdbb9c),('stored',0xdbc28),
+    ('full',0xdbc60),('discard',0xdbc98),('discarded',0xdbcc4),
+    ('storeSwap',0xdbce8),('trashSwap',0xdbd24)]:
+    text=rom[addr:rom.index(0,addr)].replace(b'\x83\xbf\x83\xc4',b'Pok~e9').decode('latin1')
+    text=text.replace('$m0','@first').replace('$m2','@first').replace('$m3','@second')
+    text=text.replace('$i1','@first' if key.endswith('Swap') else '@second')
+    for token in ('$i0','$d0','$h'):
+        text=text.replace(token,'@second')
+    scenes['reward_'+key]=[clean(line,[]) for line in text.split('#P')]
+    assert all('$' not in page for page in scenes['reward_'+key])
+
 # B01P01A result 11/12 dispatch, labels 58-63. Both sections of
 # Mt. Thunder use the same dungeon entrance in the return script.
 for index,(zone,entrance_id,first,last) in enumerate([

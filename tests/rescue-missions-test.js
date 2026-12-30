@@ -89,7 +89,7 @@ const job=(depth,type=0,reward=0)=>({zone:1,depth,type,client:16,target:type===1
   assert(!J.rescue(s,f));
   s.run.board={allies:[{name:guest,k:f.client}],foes:[]};
   assert(J.rescue(s,f));assert(!F.party(s).includes(guest));
-  const lines=J.settle(s).filter(l=>l.startsWith("Received "));
+  const lines=J.settle(s).filter(l=>/ received |gained access to the Friend Area/.test(l));
   assert.equal(new Set(lines).size,3);
   assert(s.story.includes("Lucario Statue"));assert.deepEqual(J.settle(s),[]);
 }
@@ -106,7 +106,7 @@ for(const grade of new Set(rows.map(r=>r[3]))){
     assert.equal(lines[0],J.species(j.client)+": Thank you for "+thanks[type]+"!");
     assert.equal(m.points,99999999);
     assert.equal(s.money-money,(grade+1)*(reward<=1?100:reward===5||reward===6?200:0));
-    assert.equal(lines.filter(l=>l.startsWith("Received ")).length,[1,2,1,2,0,1,2,1,3,1][reward]);
+    assert.equal(lines.filter(l=>/ received |gained access to the Friend Area/.test(l)).length,[1,2,1,2,0,1,2,1,3,1][reward]);
     if(j.area)assert(s.story.includes(j.area));
   }
 }
@@ -115,7 +115,11 @@ for(const boundary of [50,500,1500,3000,7500,15000]){
   m.points=boundary-5;m.list=[{...job(3,0,9),area:"Sky Blue Plains"}];
   s.story.push("Sky Blue Plains");s.money=99500;
   s.run={zone:1,completed:[3]};
-  assert(J.settle(s).some(line=>line.includes("1000 Poké")));
+  const receipt=J.settle(s);
+  assert(receipt.some(line=>line.includes("already have the Sky Blue Plains Friend Area")));
+  assert(receipt.some(line=>line.includes("1,000 Poké")));
+  assert(receipt.some(line=>line.includes("Kept 499 Poké")));
+  assert(receipt.some(line=>line.includes("from the "+J.ranks[J.rank(boundary-1)]+" Rank to the "+J.ranks[J.rank(boundary)]+" Rank!")));
   assert.equal(s.money,99999);
   delete s.run;
   const saved=Rescue.load(s);
