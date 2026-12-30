@@ -70,21 +70,25 @@ def checkpoints(base, count, side):
     return cells
 
 
+def waypoint_heading(x, y, target):
+    tx, ty, _ = target
+    dx, dy = int((tx-x)/4), int((ty-y)/4)
+    if dx and dy:
+        angle = read(0xde3fc+2*((abs(dy)-1)*128+abs(dx)-1), 1, 'H')[0]
+        if dy > 0:
+            angle = 32768-angle
+    else:
+        angle = 16384 if dx else 32768 if dy > 0 else 0
+    return (-angle if dx < 0 else angle) & 65535
+
+
 def rescue_headings(cells, side, line):
     # 39828 and 3285c. Face the waypoint belonging to the landing
     # cell, which can be several checkpoints ahead after a shortcut.
     angles = []
     for x, y, _ in line:
         gate = cells[(y//4)*side+x//4] & 127
-        tx, ty, _ = line[(gate+1) % len(line)]
-        dx, dy = int((tx-x)/4), int((ty-y)/4)
-        if dx and dy:
-            angle = read(0xde3fc+2*((abs(dy)-1)*128+abs(dx)-1), 1, 'H')[0]
-            if dy > 0:
-                angle = 32768-angle
-        else:
-            angle = 16384 if dx else 32768 if dy > 0 else 0
-        angles.append((-angle if dx < 0 else angle) & 65535)
+        angles.append(waypoint_heading(x, y, line[(gate+1) % len(line)]))
     return angles
 
 
@@ -127,13 +131,15 @@ def track(index):
         lines.append(coords[-1:]+coords[:-1])
     side = 64*rom[p+4]
     cells = checkpoints(base, count, side)
+    spits = {gate: waypoint_heading(x, y, lines[0][gate])
+             for kind, x, y, gate in objects(140) if codes.get(kind, 0) >> 16 == 0x8a}
     # 43de8: distinct dispatch tables for engine class and course.
     pools = {0x8043f1c:6, 0x8043fb4:3}
     banks = [pools.get(word(addr+4*(index-24)),0) if index>=24 else 0
              for addr in (0x43e48,0x43ec0,0x43f58)]
     return dict(theme=word(info+16),plan=plan,lines=lines,banks=banks,codes=codes,capacity=capacity,terrain=encode_grid(tiles),
                 checkpoints=encode_grid(cells), finish=(cells.rindex(128)//side+1)*4,
-                headings=rescue_headings(cells, side, lines[0]), objects=objects(140),
+                spits=spits, headings=rescue_headings(cells, side, lines[0]), objects=objects(140),
                 coins=objects(144), boxes=objects(148),
                 grid=[list(rom[j:j+4]) for j in range(section(152),section(152)+44,4)])
 
@@ -191,6 +197,7 @@ data = dict(
               turn=read(0xec420+328*i,40,"B"),chase=rom[0xecce4+i],
               last=read(0xeccd8+4*i,4,"B"),
               lead=[read(0xecca8+12*i+4*j,4,"B") for j in range(3)]) for i in range(3)],
+    reboundDrag=read(word(0x389b0)-0x8000000,8,"i"),
     cpuBrake=read(0xec7b0,8),wall=[read(0xec780,4),read(0xec788,4)],
     spin=read(0xeda04,27,"I"), icons=roulette(0xecdf0),
     cpuItems=[[n-4096 if n else None for n in read(0xed0a8+256*i,64,"I")] for i in range(9)],

@@ -5,6 +5,7 @@ const path=require("node:path");
 const trace=require("./fixtures/kart-peach-trial.json");
 trace.drifts=require("./fixtures/kart-drifts.json");
 trace.starts=require("./fixtures/kart-starts.json");
+trace.contacts=require("./fixtures/kart-contact.json");
 trace.progress=require("./fixtures/kart-progress.json");
 trace.handling=require("./fixtures/kart-handling.json");
 const scripts=["data/kart-rom.js","data/kart-lines.js","game/kart-motion.js","game/kart.js","ui/kart.js"];
@@ -159,8 +160,36 @@ function replay(trace){
     }
     return samples;
   });
-  return {runs,cpu,starts,drifts,handling,timing,progress};
-
+  const contacts=trace.contacts.map(({name,track,inputs,x,y,speed,heading,height,pair,heights,wait})=>{
+    const index=Kart.routes.findIndex(a=>+a[1]===track);
+    const r=Kart.start(index,0,!pair,pair?0:Kart.trialEngine,1);
+    for(let i=0;i<wait;i++)Kart.tick(r,{});
+    if(pair){
+      const rival=r.bots.find(b=>b.id===5);
+      rival.x=r.x+pair[0];rival.y=r.y+pair[1];
+    }else if(x!==null){
+      r.x=Math.trunc(x*262144)/262144;r.y=Math.trunc(y*262144)/262144;
+      r.motion.velocity=speed*65536;
+      r.motion.heading=r.motion.travel=heading;
+      r.angle=heading*Math.PI/32768-Math.PI/2;
+    }
+    const rows=[],changes=[],positions=[];
+    const crusher=heights&&r.hazards.find(h=>h.type==="thwomp"&&h.x===x&&h.y===y);
+    let locked=false;
+    for(const [count,...keys] of inputs){
+      const input={use:keys.includes(10),a:keys.includes(8),b:keys.includes(11),left:keys.includes(6),right:keys.includes(7)};
+      for(let i=0;i<count;i++){
+        // Match a fixed height injected into the ROM on these probes.
+        if(height){r.air=height*256;r.vz=KART_ROM.jump.gravity;}
+        Kart.tick(r,input);
+        if(crusher)positions.push(crusher.height);
+        rows.push([...read(r,false),r.coins]);
+        if(!!r.crushed!==locked){changes.push(rows.length);locked=!locked;}
+      }
+    }
+    return {name,rows,changes,positions};
+  });
+  return {runs,cpu,starts,drifts,handling,timing,progress,contacts};
 }
 async function inBrowser(){
   const {chromium}=require(process.env.PLAYWRIGHT_PATH||"playwright");
@@ -210,6 +239,16 @@ async function inBrowser(){
     assert.equal(actual.length,rows.length);
     rows.forEach((row,i)=>assert.deepEqual(actual[i],row,label+" frame "+(i+1)));
   }
+  assert.equal(trace.contacts.length,70);
+  for(const [i,{name,rows,changes,heights}] of trace.contacts.entries()){
+    const actual=results.contacts[i];
+    checkRoute(name,actual.rows,rows);
+    if(changes){
+      assert.deepEqual(actual.changes,changes,name+" impact and release");
+      checkRoute(name+" height",actual.positions,heights);
+    }
+  }
+  console.log("70 wall, kart and course hazard runs matched.");
   checkRoute("Boo Lake drift",progress.boo,boo.rows);
   assert.equal(falls.length,9);
   assert.equal(routes.length,3);

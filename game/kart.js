@@ -166,6 +166,10 @@ window.Kart = (() => {
     const r={...racer(driver,trial?0:7),track,driver,trial,bots,engine,crossings:-1,lap:1,rank:trial?1:8,
       clock:0,frames:0,rev:0,boxes:trial?[]:spawn(raw.boxes),money:trial?[]:spawn(raw.coins),
       seed:seed>>>0,hazards:spawn(raw.objects).map(h=>hazard(h,raw.codes[h.kind])),shots:[],history:[]};
+
+    for(const h of r.hazards)if(h.type==="thwomp"&&h.variant<4){
+      h.firstStrike=KART_ROM.thwomp[h.variant]+(track.id==="27"?57:58);
+    }
     // 59ebc. Give Broken Pier its own phase draws without advancing items.
     let phase=r.seed;
     for(const h of r.hazards)if((h.code>>>16)===0xa3){
@@ -189,7 +193,7 @@ window.Kart = (() => {
     k.invulnerable=duration+90;
     k.spinTime=k.spinAngle=0;
     k.hit=duration;k.coins=Math.max(0,k.coins-3);
-    k.motion.accel=0;k.motion.sliding=false;k.motion.previousSlip=0;k.wall=null;
+    k.motion.accel=0;k.motion.recoil=k.motion.sliding=false;k.motion.previousSlip=0;k.wall=null;
     k.motion.velocity>>=2;k.boost=k.dash=0;k.motion.skid=k.motion.slip=0;
     clearDrift(k);
   }
@@ -254,15 +258,30 @@ window.Kart = (() => {
         angle:k.angle,target,life:kind===5?1200:300});
     }
   }
-  // 3fa30–3fbd2. Resolve an immovable object in its local frame.
-  // Halve tangential speed and enforce a minimum outward speed.
+  // 3fa30 and 3f16c. Quantize the previous positions to pixels,
+  // then limit the normal relative to the incoming travel direction.
+  function contactNormal(a,b,limit){
+    const x=Math.floor((a.prevX??a.x)*4)-Math.floor((b.prevX??b.x)*4);
+    const y=Math.floor((a.prevY??a.y)*4)-Math.floor((b.prevY??b.y)*4);
+    const angle=KartMotion.direction(x,y);
+    const travel=a.motion.travel;
+    const delta=((angle-travel)<<16)>>16;
+    const turn=(delta<0&&delta!==-32768?-1:1)*clamp(Math.abs(delta),limit,32768-limit);
+    const index=Math.trunc((((travel+turn)<<16)>>16)/64);
+    return [KART_ROM.sine[index&1023]/32768,-KART_ROM.sine[(256-index)&1023]/32768];
+  }
+  function recoil(k,x,y){
+    KartMotion.impact(k.motion,x,y);
+    k.wall={x,y,frames:1};
+    k.motion.accel=0;
+    k.boost=k.dash=0;
+    clearDrift(k);
+  }
+  // 3fa30–3fbd2. Halve tangential speed and enforce a minimum outward speed.
   function solid(k,h,player){
-    if(k.hit||k.invulnerable||k.star||k.bump)return;
-    const distance=Math.hypot(k.x-h.x,k.y-h.y);
-    const nx=distance?(k.x-h.x)/distance:-Math.cos(k.angle);
-    const ny=distance?(k.y-h.y)/distance:-Math.sin(k.angle);
-    const speed=k.motion.velocity>>16;
-    const vx=speed*Math.cos(k.angle),vy=speed*Math.sin(k.angle);
+    if(k.hit||k.invulnerable||k.star||k.bump||k.wall)return;
+    const [nx,ny]=contactNormal(k,h,2048);
+    const vx=(k.x-k.prevX)*1024,vy=(k.y-k.prevY)*1024;
     const outward=Math.max(256,Math.trunc(-(vx*nx+vy*ny)/2));
     const tangent=Math.trunc((vy*nx-vx*ny)/2);
     const x=clamp(Math.trunc(nx*outward-ny*tangent),-1024,1024);
@@ -272,8 +291,7 @@ window.Kart = (() => {
     k.hit=KART_ROM.contact.cool;
     k.boost=k.dash=0;
     if(k===player){
-      place(k,{x:k.x,y:k.y,angle:Math.atan2(y,x)});
-      k.motion.velocity=Math.trunc(Math.hypot(x,y))*65536;
+      recoil(k,x,y);
     }else{
       k.bump=k.hit;k.pushX=x/1024;k.pushY=y/1024;
       k.motion.velocity=0;
@@ -305,12 +323,39 @@ window.Kart = (() => {
       moveHazard(h,r.frames);
       if((h.hidden&&h.type!=="plant")||h.toss!==undefined)continue;
       for(const k of pack){
-        if(k.ghost||!close(k,h,h.radius??2.6))continue;
+        if(k.ghost)continue;
         if(h.type==="plant"){
-          if(!h.hidden||k.air)continue;
+          if(k===r&&r.track.tile(k.x,k.y)===0x2a){
+            if(Math.abs(k.x-h.x)>7||Math.abs(k.y-h.y)>7)continue;
+          }else if(!close(k,h,2.6))continue;
+        }else if(!close(k,h,h.radius??2.6))continue;
+        if(h.solid){
+          if(k.air<KART_ROM.contact.height&&k.x>=h.x-1&&k.x<h.x+1&&k.y>=h.y-1&&k.y<h.y+1)solid(k,h,r);
+          continue;
+        }
+        if(h.type==="thwomp"&&h.variant<4){
+          const dx=k.x-h.x,dy=k.y-h.y;
+          if(k.star||k.air||k.invulnerable||dx< -1.75||dy< -1.75||dx>=2||dy>=2)continue;
+          if(h.strike){
+            k.crushed=k.hit=127;
+            k.motion.velocity=k.motion.accel=k.motion.slip=k.motion.steer=0;
+            k.boost=k.dash=0;k.wall=null;
+            clearDrift(k);
+          }else if(k===r&&h.grounded&&!k.crushed&&!k.wall)k.sideHit=true;
+          continue;
+        }
+        if(h.type==="plant"){
+          if(!h.hidden||k.air||k.caught)continue;
           // 57228. Contact wakes the plant, which cannot bite twice.
           if(k.star){h.toss=32;h.hidden=false;break;}
-          h.hidden=false;h.stage=0;h.bite=KART_ROM.bite[0];hit(k);break;
+          h.hidden=false;h.stage=0;h.bite=KART_ROM.bite[0];
+          if(k===r&&!k.invulnerable){
+            k.hit=92;k.wall=null;k.boost=k.dash=0;
+            k.caught={gate:h.gate,dx:(h.x-k.x)/32,dy:(h.y-k.y)/32};
+            k.motion=KartMotion.setup(k.driver,k.engine);
+            clearDrift(k);
+          }else hit(k);
+          break;
         }
         if(h.height>16||k.air)continue;
         if(k.star&&["penguin","walker","fish","flier"].includes(h.type)){
@@ -321,7 +366,7 @@ window.Kart = (() => {
           if(!h.leap)h.leap=1;
           continue;
         }
-        if(h.solid){solid(k,h,r);continue;}
+
         if(h.type==="star"&&!h.live)continue;
         hit(k);
       }
@@ -339,7 +384,7 @@ window.Kart = (() => {
   function hazard(h,code){
     const family=code>>>16,variant=code&65535;
     const type=family===12&&variant===3?"pipe":actors[family];
-    const solid=["tree","pipe","rock","post","cactus"].includes(type);
+    const solid=["tree","pipe","rock","post","cactus","block"].includes(type);
     return {...h,code,type,variant,solid,ox:h.x,oy:h.y,height:0,hidden:["lava","bomb","boulder","plant"].includes(type)};
   }
   // 59938–59dea. Keep z in 16.16 pixels until rendering. The first
@@ -465,9 +510,12 @@ window.Kart = (() => {
     }else if(h.type==="thwomp"){
       if(KART_ROM.patrol[v])return patrol(h);
       // 540a0. Rise, hold, warning, drop, impact, rest.
-      const t=frame-(KART_ROM.thwomp[v]??1)-36;
-      const phase=t%208;
-      h.height=t<0?0:Math.max(0,Math.min(phase/2,32,(140-phase)*4));
+      const phase=wrap(frame-h.firstStrike,240);
+      h.strike=phase===0;h.grounded=phase>0&&phase<=116;
+      h.height=clamp(Math.min((phase-100)/2,(240-phase)*4),0,32);
+      const warning=phase>=205?phase-205:phase-73;
+      if(phase>=1&&phase<=28&&(phase-1)%8<4||
+         warning>=0&&warning<28&&KART_ROM.crusher.shake[27-warning])h.height+=.5;
     }else if(h.type==="mouse"){
       // 58408, 58530, 5868c. One variant hops in place.
       if(v===0x8001){
@@ -519,7 +567,7 @@ window.Kart = (() => {
     place(r,retreat&&surface>=0x40&&surface<0x54?centre:r.safe);
     r.motion.velocity=r.motion.accel=r.motion.steer=0;
     r.motion.skid=r.motion.slip=0;r.motion.sliding=false;
-    r.pendingHop=r.hopping=r.ramp=r.motion.resetSlide=false;
+    r.pendingHop=r.hopping=r.ramp=r.motion.recoil=r.motion.resetSlide=false;
     r.motion.vectorSpeed=null;r.vz=r.spinTime=r.spinAngle=0;
     r.invulnerable=150;
     clearDrift(r);
@@ -610,24 +658,35 @@ window.Kart = (() => {
   function drive(r,k){
     const t=r.track,m=r.motion,tile=t.tile(r.x,r.y);
     if(k.reset){recover(r);return;}
+    // 3e760. The moving kart strikes the side of a grounded crusher
+    // on the frame after entering its bounds. Each axis kicks separately.
+    if(r.sideHit){
+      r.sideHit=false;
+      const {dx,dy}=KartMotion.displacement(m);
+      const kick=v=>(v>0?-1:1)*clamp(Math.trunc(Math.abs(v)*512),64,512);
+      r.wall={x:kick(dx),y:kick(dy),frames:1};
+      KartMotion.impact(m,r.wall.x,r.wall.y);
+    }
     const oldHeading=m.heading;
     const wall=r.wall;
     const {dx,dy}=wall?{dx:wall.x/1024,dy:wall.y/1024}:KartMotion.displacement(m);
     const x=r.x+dx,y=r.y+dy,next=t.tile(x,y);
-    if(next>=128&&!r.air){
+    if(next>=128&&r.air<KART_ROM.contact.height){
       if(tile>=128){recover(r);return;}
       const vertical=t.tile(x,r.y)>=128;
       if(next===0x84||next===0x82)t.breakWall(x,y);
       r.wall={x:dx*(vertical?-1024:1024),y:dy*(vertical?1024:-1024),vertical,frames:0};
       clearDrift(r);
-    }else if(wall){
-      if(!wall.frames)KartMotion.rebound(m,wall);
-      if(++wall.frames>=8){
-        m.heading=m.travel;m.previousSlip=m.slip=m.steer=m.accel=0;
-        r.angle=m.heading*Math.PI/32768-Math.PI/2;
-        r.wall=null;
+      m.heading=(m.heading+Math.trunc(m.steer/8))&65535;
+    }else if(wall&&wall.frames<8){
+      if(!wall.frames){
+        KartMotion.rebound(m,wall);
+        r.boost=r.dash=0;
       }
+      m.heading=(m.heading+Math.trunc(m.steer/8))&65535;
+      wall.frames++;
     }else{
+      r.wall=null;
       const ground=!r.air&&!r.hopping&&!r.ramp;
       const pad=ground&&next===0x16;
       if(pad)r.boost=r.dash=KART_ROM.timers.pad;
@@ -635,6 +694,8 @@ window.Kart = (() => {
       if(spinning)clearDrift(r);
       const turn=r.hit||spinning?0:+!!k.right-+!!k.left;
       const drift=k.b&&!r.hit&&!spinning;
+      // A neutral drift retains its release rate for one final frame.
+      const release=r.held&&!drift&&!r.driftTime;
       if(drift&&!r.held&&!r.air&&!r.hopping)r.pendingHop=true;
       r.held=k.b;
       const powerSlide=drift||k.brake;
@@ -655,7 +716,9 @@ window.Kart = (() => {
       else if(r.boost)boost=r.boost===1?"turboEnd":"turbo";
       const landing=r.wasAirborne&&!r.air&&!r.hopping;
       const surface=KartMotion.recovering(m,profile)?0x40:next;
+      const recoil=m.recoil&&m.slip;
       KartMotion.step(m,r.hit||spinning?{}:k,surface,r.coins,boost,grip,r.burnout,r.shrink,landing);
+      if(r.spitting){m.vectorSpeed=0;r.spitting=false;}
       if(hopCost)m.vectorSpeed=m.velocity+64*65536;
       if(ramp){
         r.lastRamp=r.frames;
@@ -663,12 +726,25 @@ window.Kart = (() => {
         KartMotion.launch(r,next||0x10,t.raw.theme);
       }
       if(spinning&&r.spinTime)m.accel=0;
-      if(pad)m.sliding=false;
-      else KartMotion.traction(m,k.brake&&!k.a&&!drift?0:turn,profile,r.coins);
+      if(recoil){
+        // 393e0 and 3896a. Slip unwinds before choosing the drag band.
+        // Falling below 256 clears the slide after this frame's drag.
+        if(k.a&&m.velocity>=256*65536)m.slip-=Math.sign(m.slip)*Math.min(1024,Math.abs(m.slip));
+        if(m.slip)m.accel=KART_ROM.reboundDrag[Math.min(7,Math.abs(m.slip)>>11)]*65536;
+        if(!k.a&&m.velocity<=16*65536){
+          m.slip=0;
+          m.accel=m.gas[0]<<8;
+        }else if(!k.a&&m.velocity< -m.accel){
+          m.vectorSpeed=m.velocity;
+          m.velocity=m.accel=0;
+        }else if(k.a&&m.velocity<256*65536)m.slip=0;
+        m.recoil=!!m.slip;
+      }else if(pad)m.sliding=false;
+      else KartMotion.traction(m,k.brake&&!k.a&&!drift?0:turn,release&&!turn?7:profile,r.coins);
       // Clear residual slip only after the old vector has been sampled.
       if(boost==="turbo"&&r.boost===KART_ROM.timers.skid){m.slip=0;m.sliding=true;}
-      r.angle=m.heading*Math.PI/32768-Math.PI/2;
     }
+    r.angle=m.heading*Math.PI/32768-Math.PI/2;
     const oldY=r.y;
     r.x=x;r.y=y;
     progress(r,oldY);
@@ -722,7 +798,8 @@ window.Kart = (() => {
   function collide(a,b,player){
     const cfg=KART_ROM.contact;
     if(a.bump||b.bump||a.hit||b.hit||a.ghost||b.ghost||
-       a.air>=cfg.height||b.air>=cfg.height||!close(a,b,2.8))return;
+       a.air>=cfg.height||b.air>=cfg.height||
+       Math.abs(a.prevX-b.prevX)>1.25||Math.abs(a.prevY-b.prevY)>1.25)return;
     if(a.star||b.star){
       if(!a.star)hit(a);
       if(!b.star)hit(b);
@@ -731,8 +808,8 @@ window.Kart = (() => {
     if(!!a.shrink!==!!b.shrink){hit(a.shrink?a:b);return;}
     const weight=k=>k.shrink?1:k.motion.spec.mass+(k===player?12*k.coins:0);
     if(weight(a)<weight(b))[a,b]=[b,a];
-    const ma=weight(a),mb=weight(b),dist=Math.hypot(a.x-b.x,a.y-b.y);
-    const nx=dist?(a.x-b.x)/dist:1,ny=dist?(a.y-b.y)/dist:0;
+    const ma=weight(a),mb=weight(b);
+    const [nx,ny]=contactNormal(a,b,8192);
     const normal=k=>Math.trunc((k.motion.velocity>>16)*(nx*Math.cos(k.angle)+ny*Math.sin(k.angle)));
     const u=normal(a),v=normal(b);
     let x=Math.trunc(((ma-mb)*u+2*mb*v)/(ma+mb));
@@ -752,8 +829,8 @@ window.Kart = (() => {
       k.bump=cfg.cool;
       if(k===player){
         k.coins=Math.max(0,k.coins-1);
-        if(vx||vy)place(k,{x:k.x,y:k.y,angle:Math.atan2(vy,vx)});
-        k.motion.velocity=Math.trunc(Math.hypot(vx,vy))*65536;
+        recoil(k,vx,vy);
+        k.x+=vx/1024;k.y+=vy/1024;
       }else{
         // The guide owns forward progress, so keep lateral recoil separate.
         k.motion.velocity=Math.max(0,Math.trunc(vx*Math.cos(k.angle)+vy*Math.sin(k.angle)))*65536;
@@ -791,16 +868,34 @@ window.Kart = (() => {
     const t=r.track,pack=[r,...r.bots];
     r.clock=++r.frames/hz;
     for(const o of pack){
-      for(const timer of ["boost","dash","hit","invulnerable","ghost","star","shrink","bump"])if(o[timer])o[timer]--;
+      o.prevX=o.x;o.prevY=o.y;
+      for(const timer of ["boost","dash","hit","invulnerable","ghost","star","shrink","bump","crushed"])if(o[timer])o[timer]--;
     }
     if(r.frames===1&&r.rocket)r.dash=r.boost=24;
-    if(k.use&&!r.rescue)use(r,r,pack);
+    // Mushroom acceleration starts one tick after the input.
+    const mushroom=k.use&&!r.rescue&&r.item===7&&!r.hit;
+    if(k.use&&!r.rescue&&!mushroom)use(r,r,pack);
     r.wasAirborne=!!(r.air||r.hopping);
     for(const o of pack){
       if(!o.rescue)KartMotion.fall(o);
       if(o.wait)spin(r,o,pack,k.use);
     }
-    if(r.rescue)rescue(r,k);else drive(r,k);
+    if(r.caught){
+      // Pull toward the plant for 34 ticks, then launch toward its
+      // assigned waypoint. Horizontal travel starts two ticks later.
+      const h=r.caught;
+      if(r.hit>=58){r.x+=h.dx;r.y+=h.dy;}
+      if(!r.hit){
+        r.caught=null;
+        const heading=t.raw.spits[h.gate];
+        place(r,{x:r.x,y:r.y,angle:heading*Math.PI/32768-Math.PI/2});
+        r.motion.velocity=496*65536;
+        r.motion.vectorSpeed=0;r.spitting=true;
+        r.air=1;r.vz=752;r.ramp=true;
+      }
+    }else if(r.rescue)rescue(r,k);
+    else if(!r.crushed)drive(r,k);
+    if(mushroom)use(r,r,pack);
     if(r.burnout&&!r.rescue)coolEngine(r,k);
     const order=pack.slice().sort((a,b)=>b.d-a.d);
     for(const o of order)o.gate=raceGate(r,o);

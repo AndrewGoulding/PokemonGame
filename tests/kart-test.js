@@ -222,10 +222,14 @@ const castle=trial(27),lava=castle.hazards.find(h=>h.code===0x820000);
 const crusher=castle.hazards.find(h=>h.code===0x810000);
 advance(castle,33);
 assert.equal(lava.height,24);
-assert.equal(crusher.height,0);
-advance(castle,68);
-assert(lava.hidden);
+// The first drop lands on frame 58 of the trial, then rests.
 assert.equal(crusher.height,32);
+advance(castle,25);
+assert(crusher.strike);
+assert.equal(crusher.height,0);
+advance(castle,43);
+assert(lava.hidden);
+assert.equal(crusher.height,0);
 const beach=trial(25),crab=beach.hazards.find(h=>h.code===0x800001);
 const bomb=beach.hazards.find(h=>h.code===0x840000);
 advance(beach,1);

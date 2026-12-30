@@ -276,7 +276,9 @@ window.KartScreen = (() => {
         if(k.ghost||k.invulnerable&&r.frames%8<3)g.globalAlpha=.48;
         if(k.shrink)g.scale(.6,.6);
         if(k.star&&r.frames%6<3)rect(g,-22,-5,44,6,"#ffed3b");
-        if(k.hit)g.rotate(.24*Math.sin(k.hit*.55));
+        if(k.crushed)g.scale(1.15,.35);
+        else if(k.caught&&k.hit<58)g.globalAlpha=0;
+        else if(k.hit)g.rotate(.24*Math.sin(k.hit*.55));
         if(k.air)g.translate(0,-Math.min(42,k.air/128));
       }
       const spin=(r.spinAngle||0)*Math.PI/32768;

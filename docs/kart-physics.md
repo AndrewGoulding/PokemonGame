@@ -69,6 +69,7 @@ The player budget on other tracks remains 16,000 frames.
 | 0x3bb4c, 0x3bd68, 0xec300, 0xec7b0 | CPU turn, throttle, waypoint target speed and excess speed braking |
 | 0x41a10–0x41ffe, 0xecca8–0xecce6 | Rank, spacing and catch-up decisions |
 | 0x3b5bc, 0xec780, 0xec788 | Axis-dependent wall damping |
+| 0x393e0, 0x3896a, 0xec248 | Rebound slip recovery and acceleration by slip angle |
 | 0x3c3b0, 0x3e424, 0xec6dc, 0xec8b4 | Driver mass classes and player coin adjustment |
 | 0x3f0e8, 0x3f450, 0x3fa30 | Kart separation, height eligibility and solid object rebound |
 | 0x53fd8–0x54094, 0x54888–0x55ada | Moving Thwomp start states, routes and timing |
@@ -119,8 +120,9 @@ and position. The CPU waits 31 frames for an item. The player can stop
 the roulette after three icon changes.
 
 Contacts are resolved once per pair, including pairs of CPU karts.
-The response uses the velocities projected onto the line between
-the karts, mass, separation speed and a per-axis cap. Wall rebounds
+The response projects velocities onto a contact normal limited by
+the heavier kart's travel direction. It accounts for mass, separation
+speed and a per-axis cap. Wall rebounds
 damp the two axes separately. Solid objects have a minimum outward
 speed. Star hits can send several kinds of actors off the track.
 
@@ -140,8 +142,8 @@ order approximate rival priority. Leader pace uses the player's place
 as a proxy for race difficulty. CPU item tactics and recovery still
 differ from the cartridge.
 
-Contact geometry, lateral recoil, steering after the initial wall rebound,
-spinouts and some actor damage responses remain approximate.
+Moving CPU contacts, chained impacts, spinouts, invulnerability and
+some actor damage responses remain approximate.
 Star knockouts share an animation. Broken Pier uses a separate seeded
 stream for starting phases. Skid activation, projectile targeting and
 the order of random draws can also differ. Static ROM comparisons
@@ -164,10 +166,9 @@ not establish frame-by-frame equivalence.
    Cup grids, more shortcut approaches, airborne checkpoint exclusions
    and collisions immediately after rescue. Compare recovery inputs for
    more drivers, engine classes and hazards.
-4. **Resolve contact before tuning opponents.** Compare head-on, glancing,
-   airborne and boosted collisions in `collide`, `objects` and `rebound`.
-   Match contact bounds, recoil, spin duration and invulnerability.
-   Then test CPU turns against observed positions. Currently `tick`
+4. **Compare CPU motion and contact.** Record both karts during overtakes
+   and multi-kart impacts. Check spin duration and invulnerability.
+   Test CPU turns against observed positions. Currently `tick`
    advances CPU distance separately from position and pulls karts toward
    the guide by up to 0.18 units per frame. Check terrain, recovery and
    checkpoint behavior before tuning rival priority, pace and starting grids.
@@ -302,14 +303,50 @@ coins. A separate replay delivers timestamped key changes from the Peach
 Circuit hop and brake run at simulated 30, 60 and 120 Hz redraw rates.
 It checks every simulation step and does not measure hardware latency.
 
-Five initial routes still diverge near collisions. Reproduce
-in Time Trial with Mario by holding gas for 60 frames, then keeping gas
-and drift held while steering left for 12 frames, right for 22, left for
-12, right for 23 and neutral for 20. Counting from 1, check Bowser Castle
-1 (141), Bowser Castle 2 (102), Ribbon Road (119) and Bowser Castle 3
-(146) for rebound differences. On Yoshi Desert (129) the realm
-registers a hit while the original kart keeps moving. These routes are separate from the passing
-handling fixtures.
+### Collisions, wall rebounds and hazards
+
+Regenerate the numeric fixture with mGBA 0.10.5 from the project root.
+
+```sh
+python3 -B tools/capture-kart-contact.py /path/to/mgba_libretro.so
+CHROMIUM=/usr/bin/chromium node tests/kart-trace-test.js --browser
+```
+
+The 70 runs compare 3,774 frames in Node and Chromium. Each row contains
+the nine movement fields from the Peach Circuit tests and the player's
+coin balance. The four stationary crusher traces additionally compare
+height and the frames when the kart becomes locked and free again.
+
+| Runs | Scenario | What the replay checks |
+| ---: | --- | --- |
+| 5 | Mario in Time Trial from the grid | The original 190-frame drift routes on Bowser Castle 1, 2 and 3, Ribbon Road and Yoshi Desert |
+| 10 | Bowser Castle 1 wall | Straight and oblique hits, slow and fast approaches, four- and five-pixel height probes, coasting and a mushroom boost |
+| 27 | Trees, cactus, desert rock and Ribbon Road block | Contact edges, height, recoil from rest and three moving rock impacts |
+| 10 | Stationary crushers | Four drop cycles and six approach speeds against the side of a grounded crusher |
+| 9 | Yoshi Desert plants | All seven launch headings and two off-center entries through landing |
+| 9 | Peach Circuit 50cc GP | Player response to a nearby rival, coin loss, diagonal contacts and misses just outside the horizontal and vertical limits |
+
+The five grid runs use the original menu and buttons throughout. Hold
+gas for 60 frames, then hold gas and drift while steering left for 12,
+right for 22, left for 12, right for 23 and neutral for 20. Finish with
+41 frames of gas. These runs reproduce the previous wall discrepancies
+and the narrow miss at the desert rock. The other runs seed positions
+and, where needed, approach velocity or height in emulator memory.
+The height probes isolate clearance at a fixed elevation. The cartridge
+code and course maps are unchanged.
+
+Wall impact preserves steering while the travel vector reflects and
+damps. Slip relative to the kart's nose determines the drag during
+recovery. The player can clear obstacles at five pixels of height.
+Kart contact checks both axes within five pixels. Solid objects use
+their eight-pixel tile bounds. The desert plants pull the player for
+34 ticks and launch along the assigned waypoint heading. Stationary
+crushers cycle every 240 frames and lock the player for 127 frames
+on a direct strike.
+
+The GP probes start with a stationary pair. They check the player only.
+Moving pack collisions, other drivers and classes, moving crusher patrols,
+item-based attacks and the other hazard families need separate captures.
 
 ### Player checkpoints, shortcuts and rescue
 

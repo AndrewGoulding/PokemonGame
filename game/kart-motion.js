@@ -96,7 +96,9 @@ window.KartMotion=(()=>{
       m.steer+=Math.trunc(m.steer*drag/Q);
       m.accel=air?0xc000:m.gas[Math.min(v,1023)>>6]<<8;
     }
-    if(!input.a&&m.accel<0&&m.velocity<-m.accel)m.velocity=0;
+    if(!input.a&&m.velocity>0&&m.velocity<=-m.accel){
+      m.vectorSpeed=m.velocity;m.velocity=0;
+    }
     if(!m.velocity&&m.accel<0)m.accel=0;
   }
 
@@ -252,15 +254,15 @@ window.KartMotion=(()=>{
   // arctangent rounding. Work in the first octant before restoring signs.
   function direction(x,y){
     const ax=Math.abs(x),ay=Math.abs(y);
-    const ratio=Math.trunc(Math.min(ax,ay)*16384/Math.max(1,ax,ay));
+    // BIOS ArcTan2 evaluates a signed ratio. Negating after the
+    // polynomial loses one angle unit in two quadrants.
+    const ratio=Math.trunc((ax>=ay?y/x:x/y)*16384)||0;
     const a=-((ratio*ratio)>>14);
     let poly=0xa9;
     for(const c of [0x390,0x91c,0xfb6,0x16aa,0x2081,0x3651,0xa2f9])
       poly=((poly*a)>>14)+c;
-    let angle=(ratio*poly)>>16;
-    if(ax>ay)angle=16384-angle;
-    if(y>0)angle=32768-angle;
-    return (x<0?-angle:angle)&65535;
+    const angle=(ratio*poly)>>16;
+    return (ax>=ay?(x<0?49152:16384)+angle:(y<0?0:32768)-angle)&65535;
   }
   // AMKE 3b5bc–3b694. The first frame reflects the incoming components.
   // The next applies surface damping, a low-speed kick or high-speed loss.
@@ -273,10 +275,16 @@ window.KartMotion=(()=>{
       return Math.trunc(v*rom.wall[axis][vertical?0:2]/256);
     }
     wall.x=damp(x,0);wall.y=damp(y,1);
-    m.travel=direction(wall.x,wall.y);
-    m.slip=(m.travel-m.heading)<<16>>16;
-    m.velocity=Math.max(Math.abs(wall.x),Math.abs(wall.y))*Q;
-    m.sliding=false;m.skid=0;
+    impact(m,wall.x,wall.y);
   }
-  return {setup,profile,recovering,spin,drift,displacement,traction,step,cpuStep,cpuTurn,rebound,slide,hz,coinBonus,launch,fall};
+  function impact(m,x,y){
+    m.travel=direction(x,y);
+    m.slip=(m.travel-m.heading)<<16>>16;
+    m.velocity=Math.max(Math.abs(x),Math.abs(y))*Q;
+    m.sliding=m.resetSlide=false;m.skid=0;
+    m.previousSlip=m.slip;
+    m.vectorSpeed=null;
+    m.recoil=!!m.slip;
+  }
+  return {direction,impact,setup,profile,recovering,spin,drift,displacement,traction,step,cpuStep,cpuTurn,rebound,slide,hz,coinBonus,launch,fall};
 })();
