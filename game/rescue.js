@@ -772,8 +772,8 @@ window.Rescue = (() => {
         if(id===11)RescueRecords.join(s);
       }
       RescueFriends.settle(s);
-      if(!r.completed){s.rescues++;RescueBag.credit(s,100);}
-      else r.receipt=RescueMissions.settle(s);
+      if(r.completed)r.receipt=RescueMissions.settle(s);
+      else if(id<75){s.rescues++;RescueBag.credit(s,100);}
       endRun(s);
       return null;
     }

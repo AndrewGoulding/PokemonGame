@@ -1035,7 +1035,7 @@ window.RescueScreen=(()=>{
       const loss=Rescue.fail(s);
       if(!loss)return;
       await warp(id>=75?returnToDojo:Rescue.home(s));
-      if(id>=75)await say(story.dojoSpeech(s,5));
+      if(id>=75)await dojoTalk(5);
       await say([...(fainted?[]:[reason||(r.escortFailed?"Your escort client fainted.":r.partnerFailed?displayName(s.partner)+" fainted.":"You fainted.")]),
         "Lost "+loss.money+" Poké, "+loss.lost.length+" bag slots and "+loss.equipment.length+" held items.",
         ...(r.pending?.length?["Temporary recruits left the team."]:[])]);
@@ -1096,7 +1096,7 @@ window.RescueScreen=(()=>{
       if(jobs.length)await say(jobs.map(j=>J.place(j)+" — "+J.task(j)));
       const approach=story.approach(s,zone,staged);
       if(approach.length)await say(approach);
-      if(zone>=75)await say(story.dojoSpeech(s,4,Rescue.zones[zone].name));
+      if(zone>=75)await dojoTalk(4,Rescue.zones[zone].name);
       const entry=Rescue.begin(s,zone);
       if(zone===0&&!s.cleared.includes(0)&&staged)
         feedback={run:s.run,until:performance.now()+7000,text:"Z Attack   C + direction Face   Start Moves"};
@@ -2116,10 +2116,69 @@ window.RescueScreen=(()=>{
       if(result.shed)lines.push(result.shed+" also joined the rescue team!");
       return say(lines);
     }
-    async function destination(onlyDojo=false){
+    function dojoView(portrait=true){
+      return staged?RescueOpening.toolbox(portrait&&!story.fleeing(s)?321:null):{say,choose};
+    }
+    function dojoText(index,maze){
+      return RescueDirection.dojoDialogue[index+(story.fleeing(s)?10:0)].replace("@maze",maze);
+    }
+    function dojoPages(index,maze){
+      return staged?dojoText(index,maze).split("#P").map(page=>page.trim()):story.dojoSpeech(s,index,maze);
+    }
+    async function dojoTalk(index,maze){
+      const view=dojoView();
+      try{
+        await view.say(dojoPages(index,maze));
+      }finally{view.close?.();}
+    }
+    async function dojoResult(success){
+      const prize=records.dojo(s);
+      if(!prize&&!success)return false;
+      if(prize?.doll||success)await dojoTalk(prize?.doll?7:6);
+      if(prize){
+        const view=dojoView(false);
+        const leader=displayName(F.leader(s));
+        const receipt=key=>RescueDirection.receipts["reward_"+key][0].replace(/#\+|#C.|#R/g,"")
+          .replace("@first",()=>leader).replace("@second",I.label(73));
+        try{
+          if(prize.doll)await view.say(RescueDirection.dojoDoll.replace("@leader",()=>leader));
+          if(prize.dest!=="full")await view.say(receipt(prize.doll?"extraItem":F.party(s).length>1?"itemTeam":"itemSolo"));
+          if(prize.dest==="storage")await view.say(receipt("stored"));
+          if(prize.dest==="full")await overflow(s,[[73,1]],slotLabel,view);
+        }finally{view.close?.();}
+        if(prize.doll)await dojoTalk(8);
+      }
+      return true;
+    }
+    async function dojoMenu(){
+      const ids=Rescue.groups.at(-1)[1].filter(id=>!story.lock(s,id));
+      let prompt=dojoText(0),cursor=0,zone;
+      const view=dojoView();
+      try{
+        if(prompt.includes("#W"))await view.say(prompt.split("#W")[0]);
+        for(;;){
+          cursor=await view.choose(prompt.replaceAll("#W",""),0,0,["Go Train","Info","Cancel"],{cursor});
+          if(cursor!==0&&cursor!==1)break;
+          prompt=dojoText(1);
+          if(cursor===1){
+            await view.say(dojoPages(9));
+            continue;
+          }
+          if(!ids.length){await view.say(story.objective(s));continue;}
+          await view.say(dojoText(3));
+          const index=await view.choose("Courses",0,0,ids.map(id=>Rescue.zones[id].name),
+            {cursor:0,courses:ids.map(id=>s.cleared.includes(id))});
+          if(index>=0){zone=ids[index];break;}
+        }
+      }finally{view.close?.();}
+      if(zone==null)return dojoTalk(2);
+      await formation();
+      return depart(zone);
+    }
+    async function destination(){
       await formation();
       const {zones,groups}=Rescue;
-      if(staged&&!onlyDojo&&story.fleeing(s)){
+      if(staged&&story.fleeing(s)){
         const main=story.campRoute(s),key="camp"+main;
         const answer=await say(scene(key));
         if(answer===key+"Go")return depart(main);
@@ -2129,20 +2188,20 @@ window.RescueScreen=(()=>{
       for(;;){
         const fleeing=story.fleeing(s);
         const routes=fleeing?[8,47,9,48,11,13]:groups.slice(0,-1).flatMap(g=>g[1]);
-        const ids=onlyDojo?groups.at(-1)[1]:[...new Set(routes)].filter(i=>
+        const ids=[...new Set(routes)].filter(i=>
           !story.lock(s,i)&&(!fleeing||!s.cleared.includes(i)||i===47||i===48));
-        const title=onlyDojo?story.dojoSpeech(s,3)[0]:fleeing?story.objective(s):"Destinations";
+        const title=fleeing?story.objective(s):"Destinations";
         const names=ids.map(i=>(story.lock(s,i)?"- ":"")+zones[i].name+(s.request?.zone===i||J.active(s,i).length?" [Job]":s.cleared.includes(i)?" *":""));
         const options={shown:6};
         if(!ids.length)return say(story.objective(s));
-        if(!onlyDojo&&typeof document!=="undefined"&&typeof Image.prototype.decode==="function"){
+        if(typeof document!=="undefined"&&typeof Image.prototype.decode==="function"){
           const places=ids.map((id,i)=>({name:names[i],pin:RescueVerified.pins[id]||null}));
           try{
             options.render=await atlas(places,s);
             options.fullHeight=true;
           }catch(error){console.warn("Destination map unavailable",error);}
         }
-        const index=await choose(options.render?null:onlyDojo?title:title+"   - Locked   * Cleared",0,0,names,options);
+        const index=await choose(options.render?null:title+"   - Locked   * Cleared",0,0,names,options);
         if(index<0)return;
         const id=ids[index];
         const reason=story.lock(s,id);
@@ -2603,21 +2662,8 @@ window.RescueScreen=(()=>{
       case "Gulpin":return gulpin();
       case "Makuhita":{
         if(!story.dojoOpen(s))return say(scene("dojoClosed"));
-        const prize=records.dojo(s);
-        if(prize.length)return say(prize);
-        let prompt=0;
-        for(;;){
-          const option=await choose(story.dojoSpeech(s,prompt)[0],0,0,["Go train","Info","Guard training","Cancel"]);
-          if(option===0)return destination(true);
-          if(option===2)break;
-          if(option!==1)return say(story.dojoSpeech(s,2));
-          await say(story.dojoSpeech(s,9));
-          prompt=1;
-        }
-        if(s.training>=2)return say("Makuhita: You've mastered both lessons!");
-        if(!await confirm("Train for 50P to take 1 less damage per hit?"))return;
-        if(s.money<50)return say("Makuhita: You'll need 50P to train.");
-        s.money-=50;s.training++;return say("Makuhita: Your guard improved!");
+        if(await dojoResult(false))return;
+        return dojoMenu();
       }
       case "leave":
         if(await confirm("Give up? Lose all carried Poké, held items, some bag items and temporary recruits."))return failure("You gave up.");
@@ -2791,7 +2837,7 @@ window.RescueScreen=(()=>{
           if(await confirm("Use an Escape Orb to leave with your new recruits?")){
             if(Rescue.escape(s)){
               await warp(r.zone>=75?returnToDojo:Rescue.home(s));
-              if(r.zone>=75)await say(story.dojoSpeech(s,5));
+              if(r.zone>=75)await dojoTalk(5);
               await rewards(r.receipt,r.zone>=75?null:r.receipt?.length?"success":"escape");
               return;
             }
@@ -2899,7 +2945,11 @@ window.RescueScreen=(()=>{
         if(judgment)await say(lines.splice(0,RescueDirection.verdictLength));
         if(id===13&&r.escort==="Gengar #9999")await say(lines.splice(0,RescueScenes["9-Tail Crest"].length));
         await warp(id>=75?returnToDojo:Rescue.home(s));
-        if(id>=75)await say(records.dojo(s,true));
+        if(id>=75){
+          await dojoResult(true);
+          if(lines.length||r.receipt?.length||r.overflow?.length)await rewards([...lines,...(r.receipt||[])]);
+          return;
+        }
         if(first&&id===11)await joiningScene(lines.splice(0),11,53,["Absol"]);
         if(first&&id===28)await joiningScene(lines.splice(0),28,22,["Latios","Latias"]);
         if(first&&id===53&&!story.has(s,"Smeargle waiting"))

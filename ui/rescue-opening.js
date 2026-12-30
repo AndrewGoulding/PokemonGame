@@ -209,21 +209,24 @@ window.RescueOpening=(()=>{
         }
       },{shoulders:true,linkShop:true});
     }
-    function clubList(title,items,opts){
-      const {prices,money,states,numbers}=opts;
+    function pagedList(title,items,opts){
+      const {prices,money,states,numbers,courses}=opts;
       let cursor=opts.cursor;
       const pages=Math.ceil(items.length/10);
-      show("club",title,frame=>{
+      show(courses?"courses":"club",title,frame=>{
         const page=Math.floor(cursor/10);
         box(6,3,228,186);
         text(title,16,10,blue);
-        const header=prices?money+" Poké":opts.sortName;
+        const header=courses?courses.filter(Boolean).length+" / "+items.length:prices?money+" Poké":opts.sortName;
         text(header,222-width(header),10,gold);
         rect(15,25,210,1,blue);
         for(let i=page*10;i<Math.min(items.length,page*10+10);i++){
           const y=30+14*(i%10);
           if(i===cursor)text(">",14+((frame>>4)&1),y,gold);
-          if(prices){
+          if(courses){
+            if(courses[i])text("★",26,y,gold);
+            text(items[i],41,y,courses[i]?"#88f870":white);
+          }else if(prices){
             const price=prices[i]+" Poké",color=prices[i]>money?"#ff9696":white;
             text(items[i],26,y,color);
             text(price,220-width(price),y,color);
@@ -234,14 +237,14 @@ window.RescueOpening=(()=>{
           }
         }
         rect(15,170,210,1,blue);
-        text(prices?"START  Info":"SELECT  Sort",16,173,blue);
+        text(courses?"★ Cleared":prices?"START  Info":"SELECT  Sort",16,173,blue);
         text("< "+(page+1)+" / "+pages+" >",184,173,gold,true);
       });
       return GbaMenus.keys(k=>{
         if(k==="b")return -1;
         if(k==="a")return cursor;
         if(k==="start"&&prices)return {info:cursor};
-        if(k==="select"&&!prices)return {sort:cursor};
+        if(k==="select"&&!prices&&!courses)return {sort:cursor};
         if(k==="up"||k==="down")cursor=(cursor+items.length+(k==="up"?-1:1))%items.length;
         if(k==="left"||k==="right"){
           const page=(Math.floor(cursor/10)+pages+(k==="left"?-1:1))%pages;
@@ -274,7 +277,7 @@ window.RescueOpening=(()=>{
     }
     async function choose(prompt,left,top,items,opts={}){
       if(opts.rows)return linkList(prompt,items,opts);
-      if(opts.club)return clubList(prompt,items,opts);
+      if(opts.club||opts.courses)return pagedList(prompt,items,opts);
       if(opts.questionId!=null){
         const pages=RescueOpeningData.questions[opts.questionId].split("#P");
         const last=pages.pop().split("#W");

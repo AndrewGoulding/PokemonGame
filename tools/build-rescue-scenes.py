@@ -1322,10 +1322,18 @@ assert command(0x199768)[:2]==(0x3b,14)
 assert [command(0x199778+i*16) for i in range(5)]==[(0xcc,0,0,n,0) for n in range(1,6)]
 assert command(0x1997e8)==(0x3c,44,0,73,0)
 scenes['dojoClosed']=[operand(a,[]) for a in (0x199574,0x199584,0x199594)]
+dojo_dialogue=[]
+dojo_doll=rom[0xe0778:rom.index(0,0xe0778)].decode('ascii').replace('$n0','@leader')
+dojo_doll=re.sub(r'#C.|#R|#\+','',dojo_doll)
+assert 'Bonsly Doll' in dojo_doll and rom[0xe07d8:0xe07e0]==b'Go Train'
+assert rom[0xe081c:0xe0826]==b'Courses\0\x87B'
 for i in range(20):
     address=ptr(0xd9fc8+4*i)
     assert 0xda018<=address<=0xdaa44
     msg=rom[address:rom.index(0,address)].decode('latin1')
+    line=re.sub(r'#C.|#R','',window_text(msg)).replace('$m0','@maze')
+    assert '$' not in line and not re.search(r'#[^PW]',line)
+    dojo_dialogue.append(line)
     scenes['dojo'+str(i)]=['Makuhita: '+clean(page,[]).replace('@species','@first')
                             for page in msg.split('#P')]
 
@@ -1913,7 +1921,7 @@ for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
             assert word(pos)&65535 == count and m not in cycles
             cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
             assert all(0 < delay < 256 for delay in cycles[m])
-data += 'window.RescueDirection=' + json.dumps(dict(linkFull=link_full,linkDialogue=link_dialogue,clubDialogue=club_dialogue,clubAreas=club_areas,shopDialogue=shop_dialogue,bankDialogue=bank_dialogue,bankLabels=bank_labels,storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(dojoDialogue=dojo_dialogue,dojoDoll=dojo_doll,linkFull=link_full,linkDialogue=link_dialogue,clubDialogue=club_dialogue,clubAreas=club_areas,shopDialogue=shop_dialogue,bankDialogue=bank_dialogue,bankLabels=bank_labels,storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:

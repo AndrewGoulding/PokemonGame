@@ -19,7 +19,7 @@ Run `python3 tools/build-rescue-records.py /path/to/B24E.gba` to reproduce the c
 
 - Entering a floor advances the floor counter once. Reloading it leaves the counter alone. The log tracks leaders, moves, recruits, evolutions, successful thefts and story milestones. Older saves recover available roster and progress data. Missing historical counts cannot be recovered.
 - The mailbox and Records share a news archive. Opening an issue marks it as read. Story mail has priority. Numbered issues and special deliveries use the game's existing story flags and day counter.
-- Complete all 17 type mazes for the Bonsly Doll. Team courses 92 through 96 each award Ginseng once. Speak to Makuhita to collect an outstanding prize on an older save. The base also supports the Lucario Statue. A hungry Munchlax can accept food for a Munch Belt.
+- Complete all 17 type mazes for the Bonsly Doll and one Ginseng. The four playable team courses (92 through 95) each award another Ginseng once. The game still recognizes the fifth prize flag on older saves. Speak to Makuhita to collect an outstanding prize on an older save. The base also supports the Lucario Statue. A hungry Munchlax can accept food for a Munch Belt.
 - Rescue Medicham at Wish Cave B20F for a Wish Stone. If lost, look for the replacement on B50F. Unlock Mt. Moonview to recruit Jirachi. Decline Jirachi with the Wish Stone at Wish Cave B99F. Money, items and strength wishes scatter collectibles. Pick them up before stepping back onto the exit. Saving preserves remaining drops. A Friend Area wish grants an eligible area. Something good resolves at base with a recruit, rank promotion or money.
 
 ## Verification and remaining differences
