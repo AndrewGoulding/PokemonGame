@@ -1086,15 +1086,14 @@
     if(!fromTitle&&rescueUI()){
       const team=player.realms.rescue;
       const settings=[
-        {name:"Grids",key:"grids",values:["Off","On"],value:Number(!!team.grids)},
-        {name:"Map",key:"mapStyle",values:["Off","Clear","Shade"],value:team.mapStyle??2},
-        {name:"Windows",key:"windows",values:["Blue","Red","Green"],value:team.windows||0},
+        ...Rescue.dungeonOptions.map(([name,key,values,initial])=>({
+          name,key,values,value:Number(team[key]??initial)
+        })),
         ...rows.filter(row=>!row.key||["sound","volume"].includes(row.key))
       ];
       return RescueOpening.options(settings,(i,value)=>{
         const key=settings[i].key;
-        if(key==="grids")team.grids=!!value;
-        else if(key==="windows"||key==="mapStyle")team[key]=value;
+        if(i<Rescue.dungeonOptions.length)team[key]=settings[i].values.length===2?!!value:value;
         else GameOptions.set({[key]:value});
       });
     }

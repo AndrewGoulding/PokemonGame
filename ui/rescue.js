@@ -36,6 +36,7 @@ window.RescueScreen=(()=>{
   let strike,displayHP,bossScene,pitScene,gangScene;
   const tracks=new WeakMap();
   const direction=(dx,dy)=>RescueResidents.directions.findIndex(([x,y])=>x===Math.sign(dx)&&y===Math.sign(dy));
+  let focus;
   async function animate(report,player,staged){
     if(!staged||player.location.map!==woods||!report.animations?.length)return;
     const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -45,7 +46,8 @@ window.RescueScreen=(()=>{
     try{
       for(const hit of report.animations){
         const near=a=>Math.abs(a.x-player.location.x)<=5&&Math.abs(a.y-player.location.y)<=4;
-        if(hit.flight?!hit.flight.path.some(near):!near(hit.from)&&!near(hit.to))continue;
+        focus=player.realms.rescue.look&&[hit.from,hit.to].find(a=>a.ally&&!a.leader&&!near(a));
+        if(!focus&&(hit.flight?!hit.flight.path.some(near):!near(hit.from)&&!near(hit.to)))continue;
         const {from,to}=hit;
         const dx=to.x-from.x,dy=to.y-from.y;
         const path=hit.flight?.path;
@@ -73,7 +75,7 @@ window.RescueScreen=(()=>{
           requestAnimationFrame(frame);
         });
       }
-    }finally{strike=null;displayHP=undefined;}
+    }finally{strike=null;focus=null;displayHP=undefined;}
   }
   function fighter(g,name,x,y,state,leader=false,dir="down",moving=false,fx=state?.fx,low=false,team=false){
     if(state){
@@ -936,7 +938,7 @@ window.RescueScreen=(()=>{
     g.save();
     if(r.fx.blind){g.fillStyle="#000";g.fillRect(0,0,240,g.canvas.height);}
     RescueVisuals.line(g,s,displayHP??r.hp,Rescue.leaderStats(s)[0]);
-    if((s.mapStyle??2)===2){g.fillStyle="#141c32dc";g.fillRect(179,10,60,36);}
+    if(s.mapStyle===2){g.fillStyle="#141c32dc";g.fillRect(179,10,60,36);}
     const {box,text}=RescueOpening.painter(g);
     if(r.weather||r.belly<20){
       g.fillStyle="#141c32dc";g.fillRect(2,9,150,12);g.fillStyle="#fff2b3";
@@ -1137,6 +1139,24 @@ window.RescueScreen=(()=>{
     }
     const story=RescueStory,F=RescueFriends,I=RescueItems,B=RescueBag;
     const records=RescueRecords,book=RescueRecordData;
+    // A single scrolling window per tab. Keep each tab's vertical offset.
+    function information(tabs,cursor=0,bottom=false){
+      const offsets=tabs.map(([,lines])=>bottom?Math.max(0,lines.length-8):0);
+      return choose(null,0,0,tabs.map(([title])=>title),{fullHeight:true,horizontal:true,cursor,
+        scroll(i,d){offsets[i]=Math.max(0,Math.min(tabs[i][1].length-8,offsets[i]+d));},
+        render({g,box,text,width},i){
+          const [title,lines]=tabs[i],start=offsets[i],gold="#ffdf56";
+          box(3,3,234,186);
+          text(title,13,10,gold);
+          if(tabs.length>1)text((i+1)+" / "+tabs.length,188,10);
+          lines.slice(start,start+8).forEach((line,j)=>{
+            g.save();g.translate(13,30+j*17);g.scale(Math.min(1,210/Math.max(1,width(line))),1);
+            text(line,0,0,"#fff");g.restore();
+          });
+          const nav=[tabs.length>1?"Left / Right":null,lines.length>8?"Up / Down":null,"B Back"];
+          text(nav.filter(Boolean).join("    "),120,169,gold,true);
+        }});
+    }
     async function pages(title,rows,credits=false){
       const pages=rows.map((_,i)=>String(i+1));
       return choose(null,0,0,pages,{fullHeight:true,horizontal:true,render:({g,box,text,width},i)=>{
@@ -1690,9 +1710,12 @@ window.RescueScreen=(()=>{
       if(action!=="item"||report.notes.length)feedback={run:r,until:performance.now()+1800,text:report.notes.join(" • ")||(action==="wait"?"Waited":"Swing")};
       return reportActions(report);
     }
-    async function usedItem(message){
+    function announce(message){
       log([message]);
-      await say(message);
+      return say(message);
+    }
+    async function usedItem(message){
+      await announce(message);
       if(r)return floorAction("item");
     }
     async function inviteCelebi(){
@@ -1757,14 +1780,20 @@ window.RescueScreen=(()=>{
     }
     function log(lines){
       if(!r||!lines?.length)return;
-      r.messages=[...(r.messages||[]),...lines].slice(-64);
+      r.messages=[...(r.messages||[]),...lines].slice(-Rescue.logLimit);
     }
     async function reportActions(report){
+      // Insert each action immediately before its own outcome.
+      let note=0;
+      const notes=report.notes||[];
       for(const hit of report.animations||[]){
+        const end=hit.noteIndex??note;
+        log(notes.slice(note,end));
+        note=end;
         const move=hit.flight?("threw "+RescueItems.label(hit.flight.id)):("used "+hit.move);
         log([hit.from.name+" "+move+(hit.to.name?" on "+hit.to.name:"")+"!"]);
       }
-      log(report.notes);
+      log(notes.slice(note));
       log((report.defeated||[]).map(foe=>foe.name+" fainted!"));
       if(report.xp)log(["Team gained "+report.xp+" EXP!"]);
       const assembly=story.assemble(s,staged);
@@ -1778,13 +1807,16 @@ window.RescueScreen=(()=>{
           if(key){
             if(r.levels[key]===foe.level)(r.movePP??={})[key]=foe.pp;
             await nameRecruit(key);
-            await say(displayName(key)+" joined the team!");
+            await announce(displayName(key)+" joined the team!");
             if(key==="Mew"&&r.zone===27)return returnWithMew();
           }
         }
       }
 
-      if(report.wind)await say("The wind is getting stronger! "+report.wind+" actions left.");
+      if(report.wind){
+        const line="The wind is getting stronger! "+report.wind+" actions left.";
+        log([line]);await say(line);
+      }
       if(report.result==="lost"||report.result==="fallen")await say(report.target+" fainted!");
       if(report.result==="revived")await say(report.target+" was revived!");
       if(report.xp)await say("Team gained "+report.xp+" EXP!");
@@ -2522,7 +2554,7 @@ window.RescueScreen=(()=>{
           window.Overworld?.follower.refresh();
           await nameRecruit(key);
           if(key==="Mew"&&r.zone===27){
-            await say(displayName(key)+" joined the team!");
+            await announce(displayName(key)+" joined the team!");
             return returnWithMew();
           }
           await say(displayName(key)+" joined at Lv. "+joinedLevel+"! Reach a checkpoint, clear the dungeon or use an Escape Orb to keep this recruit.");
@@ -2856,9 +2888,10 @@ window.RescueScreen=(()=>{
       case "treasure":{
         const f=Rescue.floor;
         if(!f.treasure||f.treasure.k!==p.location.y*56+p.location.x)return;
-        if(r.zone!==36)return say(RescueEvolution.collect(s,f));
+        if(r.zone!==36)return announce(RescueEvolution.collect(s,f));
         const item=RescueEvolution.prize(s,f.treasure.item);
         const message=RescueEvolution.collect(s,f);
+        log([message]);
         if(!staged||f.treasure)return say(message);
         tableau={key:"solar",index:solarTile(item)};
         try{await say(message);}finally{tableau=undefined;}
@@ -2869,7 +2902,7 @@ window.RescueScreen=(()=>{
         if(!job||p.location.y*56+p.location.x!==Rescue.floor.client)return;
         if(!await confirm(J.task(job)+"?"))return;
         if(!J.rescue(s,Rescue.floor))return say(job.type===2?"Bring the escort client within sight.":"You need "+I.label(job.item)+".");
-        await say("Job complete! "+J.species(job.target)+" is safe.");
+        await announce("Job complete! "+J.species(job.target)+" is safe.");
         if(await confirm("Leave the dungeon now?")){
           const lines=J.settle(s);
           F.settle(s);
@@ -2939,41 +2972,42 @@ window.RescueScreen=(()=>{
         if(await confirm(choices[id].description))(r.tactics??={})[n]=id;
         return;
       }
+      case "messageLog":
       case "others":{
         const d=Rescue.floorRules(r),f=Rescue.floor;
         const options=["Game Options","Quicksave or Give Up","Message log","Mission objectives"];
-        if(d.recruit)options.push("Recruitment search");
+        if(d.recruit&&story.has(s,"friends")&&!story.fleeing(s))options.push("Recruitment search");
         options.push("Hints");
-        const selected=await choose("Others",0,0,options,{disabled:fixedRoom(f)?[options.indexOf("Recruitment search")]:[]});
-        const title=options[selected];
-        if(!title)return;
-        if(title==="Game Options")return actions.optionActions();
-        if(title==="Quicksave or Give Up")return event(p,"suspend",actions);
-        let lines=[];
-        if(title==="Message log"){
-          lines=[...(r.messages||[])].reverse();
-          if(!lines.length)return say("No messages yet.");
-        }else if(title==="Mission objectives"){
-          lines=J.active(s,Rescue.entrance(r.zone)).map(j=>J.place(j)+" • "+J.task(j)+
-            (r.completed?.includes(j.depth)?" (Done)":""));
-          if(!lines.length)lines.push(r.job?"Rescue "+r.job:story.objective(s));
-        }else if(title==="Recruitment search"){
-          const pool=Rescue.zones[r.zone].floors[r.depth-1][1];
-          const names=new Set((RescueData.pools[pool]||[]).map(([id])=>RescueData.species[id][0]));
-          for(const n of names){
-            if(n==="Mew"&&!r.musicBox)continue;
-            const eligible=F.eligible(s,n,{attacker:F.leader(s),dx:1,dy:0})&&F.rate(s,n)>0;
-            lines.push(n+" • "+(eligible?"Can join":"Cannot join now"));
+        const disabled=fixedRoom(f)&&options.includes("Recruitment search")?[options.indexOf("Recruitment search")]:[];
+        const history=()=>r.messages?.length?
+          information([["Message log",r.messages.flatMap(line=>RescueOpening.wrap(line,207))]],0,true):
+          say("No messages yet.");
+        if(name==="messageLog")return history();
+        let cursor=0;
+        for(;;){
+          cursor=await choose("Others",0,0,options,{cursor,disabled});
+          const title=options[cursor];
+          if(!title)return;
+          if(title==="Game Options")return actions.optionActions();
+          if(title==="Quicksave or Give Up")return event(p,"suspend",actions);
+          if(title==="Message log")await history();
+          else if(title==="Mission objectives"){
+            const lines=J.active(s,Rescue.entrance(r.zone)).map(j=>J.place(j)+" • "+J.task(j)+
+              (r.completed?.includes(j.depth)?" (Done)":""));
+            if(!lines.length)lines.push(Rescue.mission(s));
+            await information([[title,lines.flatMap(line=>RescueOpening.wrap(line,207))]]);
+          }else if(title==="Recruitment search"){
+            await information(F.search(s,f));
+          }else{
+            const tabs=Rescue.hints.map(([key,body])=>[key,body.split("\n")]);
+            let hint=0;
+            for(;;){
+              hint=await choose(title,0,0,tabs.map(([key])=>key),{cursor:hint});
+              if(hint<0)break;
+              await information(tabs,hint);
+            }
           }
-          if(!lines.length)return say("No wild Pokémon on this floor.");
-        }else{
-          lines=["Use a move with Actions. Set one for quick use with V.",
-            "Press period to wait a turn. Hold C and a direction to face that way.",
-            "Defeat a nearby Pokémon with your leader to try recruiting it. Leave room on the team and in its Friend Area.",
-            "Step onto the stairs to proceed. If you cancel, choose Stairs from START."];
         }
-        const rows=lines.flatMap(line=>RescueOpening.wrap(line,207));
-        return pages(title,Array.from({length:Math.ceil(rows.length/8)},(_,i)=>rows.slice(8*i,8*i+8)));
       }
       case "rules":{
         const d=Rescue.floorRules(r);
@@ -3020,7 +3054,7 @@ window.RescueScreen=(()=>{
         return floorAction(action,move);
       }
       case "floorEvent":{
-        if(offset.message)await say(offset.message);
+        if(offset.message)await announce(offset.message);
         if(!r.hp)return failure();
         if(offset.pit){
           if(r.depth===Rescue.zones[r.zone].floors.length)return leave();
@@ -3172,8 +3206,8 @@ window.RescueScreen=(()=>{
         }
         return;
       }
-      case "Money":return say("Picked up 25 Poké!");
-      case "Berry":return say("Found an Oran Berry!");
+      case "Money":return announce("Picked up 25 Poké!");
+      case "Berry":return announce("Found an Oran Berry!");
       case "bossParty":return say("Defeat the opposing team first!");
       case "goal":{
         const {guards,target,goal,autoClear}=Rescue.floor;
@@ -3288,5 +3322,5 @@ window.RescueScreen=(()=>{
       default:if(Rescue.stats[name])return fight(name,level,!!offset?.boss);
     }
   }
-  return {forestCamera,get showingGang(){return !!gangScene;},drawScene:g=>window.RescueDirector?.draw(g,actor),owns,track,draw,camera,drawArea,hero,quiz,hud,event,drawCave,get inCave(){return inCave;}};
+  return {forestCamera,get focus(){return focus;},get showingGang(){return !!gangScene;},drawScene:g=>window.RescueDirector?.draw(g,actor),owns,track,draw,camera,drawArea,hero,quiz,hud,event,drawCave,get inCave(){return inCave;}};
 })();

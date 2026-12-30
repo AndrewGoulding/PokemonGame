@@ -12,7 +12,20 @@ Invitations are a browser addition for offline play. The six version flags come 
 
 `node tools/build-rescue-presentation.js "$ROM"` extracts the normal window frame from font tiles 0x2D8–0x2DB, the menu cursor from fontsp tile 0x3F4, and the 29 trappat cells. Stair indices 22 and 23 descend and ascend respectively. Floorwide fixed rooms use the warp graphic. The browser scales 24-pixel cells to its 16-pixel world grid and fits the windows to the 240 × 192 play area.
 
-Stepping onto regular stairs opens **Proceed** and **Info**. B cancels. Choose **START → Stairs** while still on that tile to reopen the prompt. Automatic story and boss transitions bypass the prompt. **START → Others** provides the message log, mission objectives, recruitment search when available, hints and options. Use Left and Right to page through lists or change settings.
+## Dungeon information
+
+Stepping onto regular stairs opens **Proceed** and **Info**. B cancels. Choose **START → Stairs** while still on that tile to reopen the prompt. Automatic story and boss transitions bypass the prompt.
+
+**START → Others** opens the following menus.
+
+- **Game Options** sets Speed, Far-off pals, Damage turn, Grids, Map and Windows. Fast doubles movement speed without adding combat turns. Look follows remote teammate attacks, while Self keeps the leader in view. Damage turn faces a visible attacker unless the leader is already facing someone while surrounded. Use Left and Right to change settings.
+- **Quicksave or Give Up** offers separate confirmations to suspend the run or accept a defeat.
+- **Message log** also opens with L + X. Up and Down scroll the last 20 entries. The newest appears at the bottom of a full eight-row window. Long entries wrap in the browser font.
+- **Mission objectives** lists active jobs for this dungeon, the story task or “Just go!” on a free visit.
+- **Recruitment search** has Potential recruits and Recruited Pokémon tabs. A potential recruit still needs a successful recruitment roll and available space. The search is unavailable in floorwide fixed rooms.
+- **Hints** offers seven topics. Left and Right switch topics. B returns to the topic list, then to Others. Controls and Orientation describe the browser bindings.
+
+The [audit](../tools/audit-rescue-rom.js) reads the B24E option strings from 0xFE764 onward, Red hint tables at 0xFF774 and 0xFF7EC, mission records at 0x109994 and log instructions at 0x5329A and 0x533B6. The [pmd-red reference](https://github.com/pret/pmd-red) helped identify the corresponding routines. Browser-specific save and audio controls remain in Options. Combat summaries use the browser's wording. Exact timing of distant camera changes, every conditional message and every recruitment color have not been compared frame by frame.
 
 ## Cartridge data
 

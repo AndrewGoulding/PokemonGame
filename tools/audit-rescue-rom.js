@@ -749,3 +749,33 @@ for(const pointer of [0xa1a64,0xa1bd0,0xa1c28,0xa1f7c]){
   assert.equal(RescueGrowth[name][1][level-1],rom.readUInt32LE(p+36),name);
 }
 console.log("Three morning branches, nine Friend Area checks, story gates and four postgame recruits matched B24E.");
+
+// Red's hint loop ends at index 6. The next table slot is for touch controls.
+const menuText=p=>rom.toString("latin1",p,rom.indexOf(0,p)).replaceAll("~2c",",").replaceAll("~27","'");
+assert.equal(word(0x65d94),0x2c00+Rescue.hints.length-1);
+assert.equal(addr(0x65db8),0xff774);
+assert.equal(addr(0x65f38),0xff7ec);
+Rescue.hints.forEach(([title,body],i)=>{
+  assert.equal(title,menuText(addr(0xff774+4*i)));
+  const text=menuText(addr(0xff7ec+4*i));
+  if(i===0)assert(text.includes("Display message log"));
+  else if(i===1)assert(text.includes("move only diagonally"));
+  else assert.equal(body,text);
+});
+for(const [i,p] of [0xfe764,0xfe788,0xfe7a8,0xfe7c0,0xfe7e4,0xfe808].entries()){
+  const [name,,options]=Rescue.dungeonOptions[i];
+  assert.deepEqual(menuText(addr(p)).split(/#=../),[name,...options]);
+}
+assert.equal(menuText(addr(addr(0x661e0))),"Potential recruits");
+assert.equal(menuText(addr(addr(0x66254))),"Recruited Pokémon");
+assert.equal(word(0x5329a),0x2800+Rescue.logLimit-1); // write wrap
+assert.equal(word(0x533bc),0x3400+Rescue.logLimit); // read wrap
+assert.equal(word(0x533b6),0x3c08); // start eight entries back
+assert.equal(word(0x533c6),0x2707); // draw indices 7 through 0
+console.log("Seven Red hints, six option rows, recruitment tabs and 20-entry message log matched B24E.");
+const missionZones=[0,1,2,3,4,5,7,8,9,11,13,15,17,null,42,53,19,20,21,7,34,37,35,60,23,29,28,27,26,13,40];
+missionZones.forEach((zone,i)=>{
+  if(zone!=null)assert.equal(Rescue.missionText[zone],menuText(addr(0x109994+8*i)));
+});
+assert.equal(Rescue.mission({run:{zone:2,revisit:true}}),menuText(0xe1f54));
+console.log("Story mission labels and the free exploration objective matched B24E.");

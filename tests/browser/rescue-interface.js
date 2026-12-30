@@ -34,7 +34,8 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert(await s.eval(()=>Game.player.realms.rescue.nicknames.Magikarp));
     await s.wait(450);await press("Escape");await menu("start");await select("Option");
     await press("z");await menu("option");await shot("options");
-    await press("ArrowDown");await press("ArrowDown");await press("ArrowRight");
+    for(let i=0;i<5;i++)await press("ArrowDown");
+    await press("ArrowRight");
     await shot("red");await press("ArrowLeft");await press("x");
     await menu("start");await press("x");await idle();
     for(const zone of [0,2]){
@@ -60,7 +61,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       await select("Others");await press("z");await menu("multichoice");await shot("others");
       for(let j=0;j<(zone?4:3);j++)await press("ArrowDown");
       await press("z");await s.page.waitForSelector('.rescue-opening[data-mode="pages"]',{timeout:5000});
-      await shot(zone?"recruits":"objective");await press("x");await idle();
+      await shot(zone?"recruits":"objective");await press("x");await press("x");await idle();
       await s.wait(400);await press(key);await menu("multichoice");await shot("stairs");
       await press("ArrowDown");await press("z");await menu("dialogue");await shot("info");await press("z");
       await menu("multichoice");await press("x");await idle();

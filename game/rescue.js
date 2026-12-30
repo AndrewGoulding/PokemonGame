@@ -1,6 +1,65 @@
 // Pokémon Square and the standard floor layout from the supplied PMD generator.
 window.Rescue = (() => {
   "use strict";
+  // B24E 080FF774 and 080FF7EC. Red omits the eighth (touch) entry.
+  // The two control descriptions use the browser's keyboard bindings.
+  const hints=[
+    ["Controls", "V or L + Z   Use set move\nL + X   Display message log\nT   Throw set item\nR + directions   Move diagonally\nC + direction   Turn in place\nPeriod   Wait one turn\nEscape   Open the dungeon menu"],
+    ["Orientation", "Avoid attacks by moving diagonally.\nHold R and two directions to move\nonly diagonally.\nTo face a target without taking a\nstep, hold C and press a direction."],
+    ["Seeds", "Seeds can be thrown.\nThey are usually for eating, but throw\nthem at foes to get the same effect.\nIf you have any Seeds you don't want\nto eat, try throwing them at foes.\nYou can also throw them at partners.\nIf they hit, their effects will be felt."],
+    ["Moves", "Normal-, Steel-, Poison-, Ground-,\nFlying-, Bug-, Rock-, Ghost-, and\nFighting-type moves are based on\nAttack and Defense. Fire-, Dark-,\nWater-, Grass-, Electric-, Ice-,\nPsychic-, and Dragon-type moves\nare based on Sp. Atk. and Sp. Def."],
+    ["Range", "All moves have a range of effect.\nA move that affects a room, such as\nGrowl, reaches 2 tiles when in a\ncorridor. However, if the visibility is\nlimited to only 1 tile, the move's\nrange will be likewise restricted.\nCheck the descriptions of moves!"],
+    ["Linking moves", "Moves can be linked at the Gulpin Link\nShop or by using a Link Box.\nTwo moves can be linked and used\nsimultaneously.\nIf they're used even once in defeating\na foe, you will earn more Exp. Points,\nbut your Belly will go down faster, too."],
+    ["Pokémon types", "There are seventeen types of Pokémon\nand moves: Normal, Fire, Water, Grass,\nElectric, Ice, Fighting, Poison, Ground,\nFlying, Psychic, Bug, Rock, Ghost,\nDragon, Dark, and Steel. All Pokémon\nhave one or two types that determine\nthe damage they take and give."]
+  ];
+  const dungeonOptions=[
+    ["Speed","fast",["Slow","Fast"],0],
+    ["Far-off pals","look",["Self","Look"],1],
+    ["Damage turn","damageTurn",["No","Yes"],1],
+    ["Grids","grids",["Off","On"],1],
+    ["Map","mapStyle",["Off","Clear","Shade"],1],
+    ["Windows","windows",["Blue","Red","Green"],0]
+  ];
+  // B24E 08109994. Index by dungeon entrance, including second sections.
+  const missionText={
+    0:"Rescue Caterpie.",
+    1:"Rescue Magnemite.",
+    2:"Rescue Diglett.",
+    3:"Rescue Metapod.",
+    4:"Rescue Jumpluff.",
+    5:"Rescue Shiftry.",
+    7:"Meet Xatu.",
+    8:"Fugitive",
+    9:"Fugitive",
+    11:"Fugitive",
+    13:"Meet Ninetales.",
+    15:"Rescue Alakazam.",
+    17:"Seek Rayquaza's help.",
+    42:"Punish bad Mankey.",
+    53:"Rescue Smeargle.",
+    19:"Explore seafloor.",
+    20:"Meet sea guardian.",
+    21:"Check mystery Pokémon.",
+    34:"Mirage Pokémon 1",
+    37:"Mirage Pokémon 2",
+    35:"Mirage Pokémon 3",
+    60:"Mirage Pokémon 4",
+    23:"Meet toughest Pokémon.",
+    29:"Catch thief.",
+    28:"Rescue Latias.",
+    27:"Investigate Relic.",
+    26:"Rescue Medicham.",
+    40:"Break Gardevoir's curse."
+  };
+  function mission(s){
+    const r=s.run,id=entrance(r.zone);
+    if(r.job)return "Rescue "+r.job+".";
+    if(id===7&&s.story?.includes("Clear Wing")&&!s.story.includes("Red Hill"))return missionText[id];
+    if(id===13&&r.escort==="Gengar #9999")return missionText[id];
+    if(r.revisit||id===26&&r.medichamSaved)return "Just go!";
+    return missionText[id]||"Just go!";
+  }
+  const logLimit=20;
   const town="MysteryDungeon", woods="TinyWoods", width=56, height=32;
   const spawn={map:town,x:32,y:20,facing:"up"};
   // Counter centre, actor and number of interactive tiles on each side.
@@ -526,7 +585,7 @@ window.Rescue = (() => {
     const r=s.run,d=rules(r.zone);
     RescueCombat.restoreRun(r,raw);
     r.turns=Math.max(0,raw?.turns|0);
-    if(Array.isArray(raw?.messages))r.messages=raw.messages.slice(-64).filter(v=>typeof v==="string"&&v.length<=500);
+    if(Array.isArray(raw?.messages))r.messages=raw.messages.filter(v=>typeof v==="string"&&v.length<=500).slice(-logLimit);
     if(Number.isInteger(raw?.windActions))r.windActions=Math.max(0,raw.windActions);
     if(!d)return;
     r.partyLimit=rules(entrance(r.zone)).party;
@@ -595,9 +654,11 @@ window.Rescue = (() => {
   function load(raw={squareVersion:1}){
     const count=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,999999):0;
     const s={tms:validTMs(raw?.tms),squareVersion:raw?.squareVersion===1?1:0};
-    if([1,2].includes(raw?.windows))s.windows=raw.windows;
-    if([0,1].includes(raw?.mapStyle))s.mapStyle=raw.mapStyle;
-    if(raw?.grids===true)s.grids=true;
+    for(const [,key,values,initial] of dungeonOptions){
+      const v=raw?.[key];
+      s[key]=values.length===2?(typeof v==="boolean"?v:!!initial):
+        (Number.isInteger(v)&&v>=0&&v<values.length?v:initial);
+    }
     if(RescueQuiz.names.includes(raw?.hero))s.hero=raw.hero;
     if(raw?.girl===true)s.girl=true;
     const partners=RescueQuiz.partners(RescueQuiz.hero(s));
@@ -926,5 +987,5 @@ window.Rescue = (() => {
     else if(kind==="Money")RescueBag.credit(s,25);
     return {type:"rescue",kind,level,offset};
   }
-  return {residents,squarePeople,town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,fail,escape,finishEarly,takeDamage,itemCount,spendTurn,rules,floorRules,install,dig,explore,updateTerrain,load,resume,step,mirageActive,get arrival(){return arrival;},get floor(){return floor;}};
+  return {mission,missionText,hints,dungeonOptions,logLimit,residents,squarePeople,town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,fail,escape,finishEarly,takeDamage,itemCount,spendTurn,rules,floorRules,install,dig,explore,updateTerrain,load,resume,step,mirageActive,get arrival(){return arrival;},get floor(){return floor;}};
 })();

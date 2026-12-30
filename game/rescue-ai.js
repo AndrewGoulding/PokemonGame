@@ -677,11 +677,24 @@ window.RescueAI=(()=>{
   }
   // Transient turn log. The board may have removed a KO by the time it is painted.
   function record(report,u,target,move,before,result={}){
-    const point=a=>({name:a.name,x:a.x,y:a.y,leader:!!a.leader});
+    const point=a=>({name:a.name,x:a.x,y:a.y,leader:!!a.leader,ally:a.side===0});
     const amount=before-(target.hp??before);
-    (report.animations??=[]).push({from:point(u),to:point(target),move:move||"Attack",
+    (report.animations??=[]).push({noteIndex:report.notes.length,from:point(u),to:point(target),move:move||"Attack",
       label:result.missed?"Miss":result.blocked?"Blocked":amount>0?"−"+amount:amount<0?"+"+(-amount):"",
       fainted:target.hp===0,before,hp:target.hp,max:target.max});
+  }
+  // B24E 0806A458 keeps the current target when surrounded.
+  function damageFacing(ctx,attacker,target){
+    const {s,list,f}=ctx;
+    if(!target.leader||!s.damageTurn||target===attacker||target.fx.blind||
+       !detectable(target,attacker)||!sees(f,target,attacker))return;
+    const [dx,dy]=dirs[s.run.aim??target.facing??0];
+    const near=list.filter(v=>v.hp&&distance(v,target)===1);
+    if(near.some(v=>v.x===target.x+dx&&v.y===target.y+dy)&&
+       near.filter(v=>v.side!==target.side).length>1)return;
+    const x=Math.sign(attacker.x-target.x),y=Math.sign(attacker.y-target.y);
+    const d=dirs.findIndex(([a,b])=>a===x&&b===y);
+    if(d>=0)s.run.aim=target.facing=d;
   }
   function execute(ctx,u,v,name,kind,random,called=RescueEffects.called(ctx,u,v,name,random)){
     if(called===undefined&&name==="Mimic")ctx.report.notes.push("Mimic failed!");
@@ -741,6 +754,7 @@ window.RescueAI=(()=>{
       }
       if(result.sleepTarget&&!ctx.responding)(ctx.sleepReplies??=new Set()).add(target);
       if(name==="Overheat"&&result.hits)overheat=true;
+      if(target.hp<before)damageFacing(ctx,u,target);
       record(report,u,target,ctx.bideRelease?"Bide":name,before,result);
       if(target.hp<before&&target.abilities.includes("Illuminate")){
         if(r.thief)r.guardTurn=r.turns+1;

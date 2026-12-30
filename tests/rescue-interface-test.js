@@ -13,8 +13,16 @@ async function menu(label,check){
   await RescueScreen.event(p,"others",{
     choose:async(question,x,y,options,opts)=>{
       if(question==="Others"){
+        if(pages){
+          assert.equal(options[opts.cursor],label);
+          return -1;
+        }
         check?.(options,opts);
         return options.indexOf(label);
+      }
+      if(question==="Hints"){
+        assert.deepEqual(options,["Controls","Orientation","Seeds","Moves","Range","Linking moves","Pokémon types"]);
+        return pages?-1:4;
       }
       assert(opts.horizontal);
       pages=options.length;
@@ -25,18 +33,39 @@ async function menu(label,check){
   return pages;
 }
 (async()=>{
+  const initial=Rescue.load();
+  assert.deepEqual(Rescue.dungeonOptions.map(([,k])=>initial[k]),[false,true,true,true,1,0]);
+  assert.equal(Rescue.mission(s),"Just go!");
+  assert.equal(Rescue.mission({run:{zone:6}}),"Rescue Shiftry.");
+  assert.equal(Rescue.mission({run:{zone:26,medichamSaved:true}}),"Just go!");
   const rng=r.rng;
   r.messages=Array.from({length:20},(_,i)=>"Turn "+i);
-  assert.equal(await menu("Message log"),3);
+  assert.equal(await menu("Message log"),1);
   assert(await menu("Mission objectives"));
-  assert(await menu("Recruitment search"));
-  assert(await menu("Hints"));
+  assert.equal(await menu("Recruitment search"),2);
+  assert.equal(await menu("Hints"),7);
   assert.equal(r.rng,rng);
   const saved=Rescue.load(JSON.parse(JSON.stringify(s)));
   assert.deepEqual(saved.run.messages,r.messages);
   assert.equal(saved.windows,1);
   assert.equal(saved.mapStyle,0);
   assert.equal(saved.grids,true);
+  const changed=Rescue.load({...s,fast:true,grids:false,look:false,damageTurn:false,mapStyle:2});
+  assert.deepEqual(Rescue.dungeonOptions.map(([,k])=>changed[k]),[true,false,false,false,2,1]);
+  const ally={name:"Squirtle"},hero={name:"Pikachu"},foe={name:"Aron"};
+  await RescueScreen.event(p,"ai",{},1,{prompts:[],animations:[
+    {from:hero,to:foe,move:"Attack",noteIndex:0},
+    {from:ally,to:foe,move:"Bubble",noteIndex:1}
+  ],notes:["Miss!","Aron -8"]});
+  assert.equal(r.messages.length,20);
+  assert.deepEqual(r.messages.slice(-4),["Pikachu used Attack on Aron!","Miss!","Squirtle used Bubble on Aron!","Aron -8"]);
+  await RescueScreen.event(p,"floorEvent",{say:async()=>{}},1,{message:"Monster House!"});
+  assert.equal(r.messages.at(-1),"Monster House!");
+  assert.equal(r.messages[0],"Turn 5");
+  const t=Rescue.load({...s,story:[...s.story,"Mt. Cleft"]});
+  t.run.pending=["Aron #2"];
+  const [,joined]=RescueFriends.search(t,Rescue.floor);
+  assert.deepEqual(joined,["Recruited Pokémon",["Aron"]]);
   r.depth=9;
   p.location=Rescue.install(r,s);
   await menu(null,(items,opts)=>{

@@ -189,3 +189,15 @@ const roll=()=>0.2;
   mate.name="Squirtle";
   assert.equal(pick().kind,"wait");
 }
+
+// A visible hit turns the leader without changing damage or spending a turn.
+for(const damageTurn of [true,false]){
+  const s=R.load({damageTurn});
+  R.begin(s);s.run.aim=6;
+  const f=arena(),foe=C.unit("Rattata",5),pp={};
+  f.standalone=true;
+  const ctx=A.scene(s,f,{map:R.woods,x:4,y:4},foe,pp,{dx:1,dy:0});
+  const report=A.battle(s,foe,null,pp,null,roll,ctx);
+  assert.deepEqual(report.notes,["Attack -10"]);
+  assert.equal(s.run.aim,damageTurn?2:6);
+}

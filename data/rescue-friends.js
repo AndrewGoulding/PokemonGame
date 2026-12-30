@@ -2976,6 +2976,27 @@ window.RescueFriends=(()=>{
     if(!owned(s,a)&&!(hit.boss&&(rule.grant||a.method==="A")))return false;
     return true;
   }
+  // Recruitment search describes species on this floor. Party space,
+  // proximity and the leader's bonus only apply to an actual recruitment roll.
+  function search(s,f){
+    const r=s.run,table=RescueSpawns.tables[f.params?.pokemon_spawn_idx];
+    const rows=table||RescueData.pools[Rescue.zones[r.zone].floors[r.depth-1][1]]||[];
+    const ids=new Set(rows.filter(([,,weight])=>weight).map(([id])=>id));
+    if(r.thief)ids.add(RescueData.species.findIndex(row=>row?.[0]==="Kecleon"));
+    const team=new Set([...members(s),...(r.pending||[])].map(speciesName));
+    const potential=[],joined=[];
+    for(const id of [...ids].sort((a,b)=>a-b)){
+      const n=RescueData.species[id]?.[0],area=home(n);
+      if(!n||!area)continue;
+      if(team.has(n))joined.push(n);
+      if(!s.story.includes("friends")||RescueStory.fleeing(s)||!owned(s,area)||
+         roster[n][1]===-999||RescueFollowups.recruits[n]?.wild===false||
+         n.startsWith("Deoxys ")||n==="Mew"&&!RescueItems.carried(s,122))continue;
+      potential.push(n);
+    }
+    return [["Potential recruits",potential.length?potential:["None"]],
+      ["Recruited Pokémon",joined.length?joined:["None"]]];
+  }
   function eligible(s,n,hit){
     return canRoll(s,n,hit)&&fits(s,n)&&available(s,n);
   }
@@ -3093,6 +3114,6 @@ window.RescueFriends=(()=>{
     if(!profiles.has(name))profiles.set(name,RescueResidents.profiles[id]);
   });
   const profile=n=>profiles.get(speciesName(n));
-  return {available,identity,uniqueKey,flexible,unlockTeam,makeLeader,members,profile,canRelease,fits,areas,maps,home,owned,residents,size,leader,level,rosterParty,party,join,standBy,farewell,bonus,rate,eligible,offer,
+  return {search,available,identity,uniqueKey,flexible,unlockTeam,makeLeader,members,profile,canRelease,fits,areas,maps,home,owned,residents,size,leader,level,rosterParty,party,join,standBy,farewell,bonus,rate,eligible,offer,
     joinLevel,accept,settle,dismiss,initialize,encounterMoves:RescueMoves.wild,speciesName,legendary,load,species:Object.keys(roster)};
 })();

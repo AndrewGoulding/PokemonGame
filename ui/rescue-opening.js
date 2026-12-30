@@ -514,6 +514,7 @@ window.RescueOpening=(()=>{
           if(k==="a")return cursor;
           if(k==="b"&&!opts.ignoreB)return -1;
           const d=opts.horizontal?["left","right"]:["up","down"];
+          if(opts.scroll&&["up","down"].includes(k))opts.scroll(cursor,k==="up"?-1:1);
           if(d.includes(k))cursor=(cursor+items.length+(k===d[0]?-1:1))%items.length;
           canvas.setAttribute("aria-label",items[cursor]);
         });

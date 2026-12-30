@@ -261,6 +261,7 @@
       const key=e.key.toLowerCase();
       if(["r","l","c"].includes(key)){dungeonKeys.add(key);e.preventDefault();return;}
       if(!e.repeat&&performance.now()>=ignoreInputUntil){
+        if(key==="x"&&dungeonKeys.has("l"))dungeonCommand="messageLog";
         if(key==="t")dungeonCommand="setItem";
         if(key==="."||key==="v")dungeonCommand=key==="."?"wait":"setMove";
         if(["z"," ","enter"].includes(key))dungeonCommand=bDown?"wait":dungeonKeys.has("l")?"setMove":"attack";
@@ -1830,7 +1831,7 @@
       if(d<0||dungeonKeys.has("c")){me.carry=0;return;}
       const dest=RescueActions.step(s,me,d);
       if(dest){
-        startStep(dest,me.facing,false,bDown&&s.run.belly?RUN_SPEED:WALK_SPEED);
+        startStep(dest,me.facing,false,(bDown&&s.run.belly?RUN_SPEED:WALK_SPEED)*(s.fast?2:1));
         me.move.delta=RescueResidents.directions[d];
       }
       return;
@@ -2224,12 +2225,13 @@
     }
     // Bike acceleration and carried movement can land on half pixels.
     // Snap once for the border, both maps, animated cells and upper layers.
-    const camX = Math.round((m.fixedCamera ? (m.width * TILE - VIEW_W) / 2 : px - PLAYER_X) + panX);
+    const focus=me.map==="TinyWoods"&&RescueScreen.focus;
+    const camX = Math.round((m.fixedCamera ? (m.width * TILE - VIEW_W) / 2 : (focus?focus.x*TILE:px) - PLAYER_X) + panX);
     // Ease the camera toward the roof when approaching the team base or Conch Street.
     const gang = me.map==="TinyWoods" && RescueScreen.showingGang;
     const lookUp = gang ? 16 : me.map==="TinyWoods" ? RescueScreen.forestCamera() : me.map==="RescueBase" ? Math.max(0,Math.min(56,Math.round((352-py)/2))) :
       me.map==="BikiniBottom" ? Math.max(0,Math.min(32,Math.round((224-py)/3))) : 0;
-    const camY = Math.round((m.fixedCamera ? (m.height * TILE - VIEW_H) / 2 : py - PLAYER_Y - lookUp) + panY);
+    const camY = Math.round((m.fixedCamera ? (m.height * TILE - VIEW_H) / 2 : (focus?focus.y*TILE:py) - PLAYER_Y - lookUp) + panY);
 
     g.fillStyle = "#000";
     g.fillRect(0, 0, VIEW_W, VIEW_H);
