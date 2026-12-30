@@ -494,7 +494,7 @@ window.KartScreen = (() => {
     const wins="kartWins"+suffix,high="kartScore"+suffix;
     if(name==="Records")return say([title+" Cup wins: "+(flags[wins]||0)+"\nBest score: "+(flags[high]||0)+"/36",
       ...indices.map(i=>routes[i][0]+"\nTime Trial: "+record(i))]);
-    const engine=trial?1:await choose("Engine class",0,0,["50cc","100cc","150cc"]);
+    const engine=trial?Kart.trialEngine:await choose("Engine class",0,0,["50cc","100cc","150cc"]);
     if(engine<0)return;
     let garageArt;
     try{garageArt=await garage(player);}

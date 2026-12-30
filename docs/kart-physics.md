@@ -181,3 +181,63 @@ Keep the 40-course completion and CPU sweeps as regression checks. For
 each comparison, record the reference input, first differing frame and
 remaining differences. Keep the trainer appearance, controls and RPG
 rewards separate from physics comparisons.
+
+### First reference run on Peach Circuit
+
+Use the checked-in numeric samples to compare Mario in Time Trial with
+the supplied US game. The first command needs only Node. The second
+also runs the same input sequence in Chromium using Playwright.
+
+```sh
+node tests/kart-trace-test.js
+CHROMIUM=/usr/bin/chromium node tests/kart-trace-test.js --browser
+```
+
+By default the test checks the reference data, replay determinism and
+optionally browser agreement. It reports the first difference for each
+field as `field@frame ROM/JS`. Add `--strict` to fail on any difference
+from the cartridge. Strict mode currently fails.
+
+To regenerate `tests/fixtures/kart-peach-trial.json`, run this from the
+repository root with the supplied ZIP and an mGBA 0.10.5 libretro core.
+The capture uses the state layout and boot timing of the Debian amd64
+0.10.5+dfsg-1 build. It reads numeric fields only. The game itself has
+no emulator dependency.
+
+```sh
+python3 tools/capture-kart-trace.py /path/to/mgba_libretro.so
+```
+
+The three 120-frame runs begin at rest after the start signal. Each
+holds gas for 60 frames. One continues straight, one adds right for 30
+frames then releases it, and one coasts for 15 frames, brakes for 30 and
+coasts for 15. Frame zero precedes the first input. Positions use 16.16
+texture pixels, velocity and acceleration use the kart's 16.16 units,
+and headings use 65,536 units per revolution.
+
+| Check | US game | Browser before physics changes |
+| --- | --- | --- |
+| Initial position in texture pixels | (888, 612) | (868, 620) |
+| First throttle acceleration | 6 | 4 |
+| First nonzero velocity | Frame 2 | Frame 1 |
+| First forward displacement | Frame 3 | Frame 1 |
+| First right turn in heading | Frame 62 | Frame 61 |
+| Slip on frame 77 of the turn | −128 | 0 |
+
+The diagnostic replay marked `-aligned` sets the initial coordinates
+to the reference and uses engine index 2 instead of the current index 1.
+It matches the acceleration samples for the straight and braking runs,
+and through frame 100 of the turn. This isolates a table difference.
+It does not establish the correct class for every Time Trial setting.
+
+The recorded velocity equals the previous velocity plus the previous
+acceleration on all 360 frames. The straight and brake runs also move
+by the previous whole speed, and the turn uses the previous steering
+value for yaw. The browser currently applies new values immediately.
+Next, test the update order and grid independently before tuning skid
+thresholds. The right turn develops slip without a hop input.
+
+These samples cover one driver and one track after the countdown.
+They do not test starting boosts, real-time input delivery at different
+refresh rates, drift buttons, jumps, collisions, opponents or items.
+Surface, height, checkpoints and effect timers still need reference fields.

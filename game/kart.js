@@ -695,5 +695,5 @@ window.Kart = (() => {
     wallet.kingdomCoins+=earned;
     return earned;
   }
-  return {routes,cups,points,drivers,gate,spawn,start,tick,time,wrap,names,hz,collect};
+  return {trialEngine:1,routes,cups,points,drivers,gate,spawn,start,tick,time,wrap,names,hz,collect};
 })();
