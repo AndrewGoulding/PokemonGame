@@ -93,10 +93,12 @@ function recruit(n,lv){
 {
   const s=recruit("Nincada",20);
   s.hasBow=true;s.bowHolder="Nincada";
+  s.nicknames={Nincada:"Ninja"};
   assert.deepEqual(E.evolve(s),{target:"Ninjask",shed:"Shedinja"});
   const saved=reload(s);
   assert.deepEqual(F.party(saved),["Ninjask"]);
   assert.equal(saved.bowHolder,"Ninjask");
+  assert.deepEqual(saved.nicknames,{Ninjask:"Ninja"});
   assert(F.members(saved).includes("Shedinja"));
   assert.equal(G.level(saved,"Shedinja"),20);
 }

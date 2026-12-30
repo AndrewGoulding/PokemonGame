@@ -64,7 +64,7 @@ window.RescueStory=(()=>{
   const teamNameLimit=10;
   const teamName=value=>typeof value==="string"?Array.from(value.replace(/[\x00-\x1f\x7f]/g,"").trim()).slice(0,teamNameLimit).join("").trim():"";
   // Keep the scripted recruit's species key stable for stats, saves and AI.
-  const displayName=(s,n)=>n==="Smeargle"&&s.artistName?s.artistName:n;
+  const displayName=(s,n)=>s.run?.nicknames?.[n]||s.nicknames?.[n]||(n==="Smeargle"&&s.artistName?s.artistName:n);
   function load(s,raw){
     const artist=teamName(raw?.artistName);
     if(artist)s.artistName=artist;

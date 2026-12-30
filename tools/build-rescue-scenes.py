@@ -1254,6 +1254,9 @@ for zone, commands in {
         assert rom[i:i+4] == bytes.fromhex('3c2c0000')
         rewards[zone].append(int.from_bytes(rom[i+4:i+8], 'little'))
 out = Path(__file__).resolve().parents[1] / 'data/rescue-scenes.js'
+# Wild recruits, including the retry on blank input.
+scenes['recruitName']=[rom[at:rom.index(0,at)].decode('ascii') for at in (0xfa05c,0xfa094)]
+assert all('nickname' in line for line in scenes['recruitName'])
 # Smeargle's two recruitment paths and HABITAT_TALK_S01E02A.
 for key,at,n in [('artistName',0x1d6b80,2),('artistRetryName',0x16b8a0,1)]:
     assert rom[at]==0xd3 and rom[at+64]==0x3d

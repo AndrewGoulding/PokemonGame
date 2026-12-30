@@ -146,6 +146,7 @@ async function run(zone){
           await s.page.waitForSelector(".naming-canvas",{state:"detached",timeout:5000});
           continue;
         }
+        if(a.menu==="yesno"&&await s.eval(()=>document.getElementById("textbox").textContent.includes("Give it a nickname")))await s.press("ArrowDown");
         if(busy===40)await s.shot("busy");
         if([2,3,5,9,11].includes(zone)&&a.depth===total&&a.bosses&&a.turn===0)assert.notEqual(a.menu,"multichoice","Unexpected summit battle menu");
         await s.press("z",65);

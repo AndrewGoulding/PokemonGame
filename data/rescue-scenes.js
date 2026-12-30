@@ -5009,6 +5009,10 @@ window.RescueScenes={
     "There appears to be no one here.",
     "It's impossible to go farther. It's time to go back."
   ],
+  "recruitName": [
+    "A new member joined the team!\nGive it a nickname?",
+    "Please give your new team member\na proper nickname!"
+  ],
   "artistName": [
     "Give a nickname to Smeargle?"
   ],

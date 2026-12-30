@@ -44,7 +44,7 @@ window.RescueEvolution=(()=>{
     }
     return target?{target}:{error};
   }
-  const fields=["levels","moves","links","movePP","skills","iq","gummiStats","evolution","held","heldQty"];
+  const fields=["nicknames","levels","moves","links","movePP","skills","iq","gummiStats","evolution","held","heldQty"];
   function evolve(s,items=[],roll=RescueMissions.townRoll(s,255)){
     const attempt=result(s,items,roll);
     if(attempt.error)return attempt;
@@ -61,7 +61,7 @@ window.RescueEvolution=(()=>{
       const data=s[field];
       if(data?.[n]===undefined)continue;
       data[key]=data[n];
-      if(shed&&field!=="held"&&field!=="heldQty")data[shed]=structuredClone(data[n]);
+      if(shed&&field!=="nicknames"&&field!=="held"&&field!=="heldQty")data[shed]=structuredClone(data[n]);
       delete data[n];
     }
     delete s.exp[n];

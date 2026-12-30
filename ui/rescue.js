@@ -1071,6 +1071,20 @@ window.RescueScreen=(()=>{
       delete s.postgamePending;
       await say([...scene("postgame"),story.objective(s)+" Find Fly on Wyvern Hill to return to Sky Tower."]);
     }
+    const displayName=n=>story.displayName(s,n);
+    async function nameRecruit(key){
+      const [prompt,retry]=RescueScenes.recruitName;
+      if(!actions.enterTeamName||!await confirm(prompt))return;
+      for(;;){
+        const value=await actions.enterTeamName("",story.teamNameLimit,"NICKNAME?");
+        const name=story.teamName(value);
+        if(name){
+          (r.nicknames??={})[key]=name;
+          return;
+        }
+        await say(retry);
+      }
+    }
     async function nameArtist(retry=false){
       const prompt=RescueScenes[retry?"artistRetryName":"artistName"][0];
       if(!actions.enterTeamName||!await confirm(prompt))return;
@@ -1079,7 +1093,7 @@ window.RescueScreen=(()=>{
       if(nick)s.artistName=nick;
     }
     async function teamFlag(){
-      const artist=story.displayName(s,"Smeargle");
+      const artist=displayName("Smeargle");
       const speech=key=>RescueScenes[key].map(text=>artist+": "+text);
       if(s.flagPending)return say(speech("flagPending"));
       const [hello,question]=speech("flagOffer");
@@ -1192,7 +1206,7 @@ window.RescueScreen=(()=>{
       if(action==="Take"){
         const held=members.filter(n=>B.held(s,n));
         if(!held.length)return say("Nobody is holding an item.");
-        const n=await pick("Take from whom?",held,n=>n+" • "+I.label(B.held(s,n)));
+        const n=await pick("Take from whom?",held,n=>displayName(n)+" • "+I.label(B.held(s,n)));
         if(n&&r?.stickyHeld?.includes(n))return say("That held item is sticky. Use a Cleanse Orb first.");
         if(n&&!B.take(s,n))return say("Your bag is full.");
         if(n&&r)Rescue.updateTerrain(s);
@@ -1205,7 +1219,7 @@ window.RescueScreen=(()=>{
       const [id,qty]=row;
       if(action==="Info")return say(I.label(id)+" — "+C.items[id].description);
       if(action==="Give"){
-        const n=await pick("Give to whom?",members,n=>n+(B.held(s,n)?" • "+I.label(B.held(s,n)):""));
+        const n=await pick("Give to whom?",members,n=>displayName(n)+(B.held(s,n)?" • "+I.label(B.held(s,n)):""));
         if(n&&!B.give(s,n,id,row))return say("Take any held item first and check for sticky items.");
         if(n&&r)Rescue.updateTerrain(s);
       }else if(await confirm("Discard "+slotLabel(row)+"?")){
@@ -1230,7 +1244,7 @@ window.RescueScreen=(()=>{
       await say(scene(entries[index][1]));
       return true;
     }
-    async function pick(title,list,format=v=>story.displayName(s,v)){
+    async function pick(title,list,format=displayName){
       if(!list.length)return;
       return list[await choose(title,0,0,list.map(format),{shown:6})];
     }
@@ -1238,7 +1252,7 @@ window.RescueScreen=(()=>{
       const list=M.known(s,n);
       if(list.length<4)return;
       const options=list.map((v,i)=>({i,v})).filter(({v})=>shop||!M.hm.has(v));
-      return (await pick(n+" wants to learn "+m+". Replace a move or press B to skip.",options,o=>o.v))?.i;
+      return (await pick(displayName(n)+" wants to learn "+m+". Replace a move or press B to skip.",options,o=>o.v))?.i;
     }
     async function floorAction(action,move){
       const report=RescueActions.act(s,p.location,action,move);
@@ -1248,7 +1262,7 @@ window.RescueScreen=(()=>{
         const key=report.talk,hp=r.recruitHP?.[key]??r.allyHP?.[key],max=RescueProgress.stats(key,F.level(s,key),s).hp;
         const fraction=(hp??max)/max;
         const mood=line(key,fraction<=0.25?"dungeon_hp_low":fraction<=0.5?"dungeon_hp_half":"dungeon_hp_high");
-        return say(key+" • HP "+(hp??max)+"/"+max+"\n"+mood);
+        return say(displayName(key)+" • HP "+(hp??max)+"/"+max+"\n"+mood);
       }
       if(report.error)return say(report.error);
       if(report.timeout)return timeout();
@@ -1329,7 +1343,8 @@ window.RescueScreen=(()=>{
           const key=F.accept(s,foe.name,foe.level,M.enemy(Rescue.floor,foe.name,foe.level));
           if(key){
             if(r.levels[key]===foe.level)(r.movePP??={})[key]=foe.pp;
-            await say(key+" joined the team!");
+            await nameRecruit(key);
+            await say(displayName(key)+" joined the team!");
             if(key==="Mew"&&r.zone===27)return returnWithMew();
           }
         }
@@ -1361,12 +1376,12 @@ window.RescueScreen=(()=>{
       for(const [n,m] of prompts){
         if(M.known(s,n).includes(m))continue;
         const slot=await replace(n,m);
-        if(M.learn(s,n,m,slot))await say(n+" learned "+m+"!");
+        if(M.learn(s,n,m,slot))await say(displayName(n)+" learned "+m+"!");
       }
     }
     async function linkMenu(n,box){
       const list=M.known(s,n),group=[];
-      const mode=await pick("Choose a move group for "+n+".",["Link","Delink"]);
+      const mode=await pick("Choose a move group for "+displayName(n)+".",["Link","Delink"]);
       if(!mode)return;
       if(mode==="Delink"){
         const chain=await pick("Which link?",M.links(s,n),g=>g[0]+" +"+(g.length-1));
@@ -1391,11 +1406,11 @@ window.RescueScreen=(()=>{
         if(!box)s.money-=25;
       }
       if(box)I.consume(s,232);
-      await say(n+"'s links were updated.");
+      await say(displayName(n)+"'s links were updated.");
     }
     async function skills(n){
       const Q=RescueIQ,iq=Q.points(s,n);
-      const id=await pick(n+"   IQ "+iq+"   "+M.stars(iq)+" stars",Q.ids,i=>{
+      const id=await pick(displayName(n)+"   IQ "+iq+"   "+M.stars(iq)+" stars",Q.ids,i=>{
         const status=Q.unlocked(s,n,i)?(Q.has(s,n,i)?"On":"Off"):RescueIQData.skills[i].points;
         return status+" "+RescueLearnsets.skills[i];
       });
@@ -1411,10 +1426,10 @@ window.RescueScreen=(()=>{
     async function feed(n,id,area){
       const result=RescueIQ.feed(s,n,id,area);
       if(!result)return say("That Gummi cannot be used here.");
-      const messages=[n+" ate a "+C.items[id].name+"!\nIQ +"+result.gain+"   "+result.after+" IQ   "+M.stars(result.after)+" stars"];
-      if(area)messages.unshift(n+": "+line(n,"give_gummi",id));
+      const messages=[displayName(n)+" ate a "+C.items[id].name+"!\nIQ +"+result.gain+"   "+result.after+" IQ   "+M.stars(result.after)+" stars"];
+      if(area)messages.unshift(displayName(n)+": "+line(n,"give_gummi",id));
       if(result.boosted.length)messages.push(result.boosted.map(k=>({atk:"Atk",def:"Def",spAtk:"Sp. Atk",spDef:"Sp. Def"})[k]+" +1").join("  "));
-      for(const i of result.learned)messages.push(n+" learned "+RescueLearnsets.skills[i]+"!");
+      for(const i of result.learned)messages.push(displayName(n)+" learned "+RescueLearnsets.skills[i]+"!");
       return say(messages);
     }
     async function tools(action,item){
@@ -1431,19 +1446,19 @@ window.RescueScreen=(()=>{
       if(action==="Relearn"){
         const list=M.relearnable(s,n);
         if(!list.length)return say("No forgotten moves at this level.");
-        const move=await pick("Which move should "+n+" remember?",list);
-        if(move&&M.learn(s,n,move,await replace(n,move,true)))await say(n+" remembered "+move+"!");
+        const move=await pick("Which move should "+displayName(n)+" remember?",list);
+        if(move&&M.learn(s,n,move,await replace(n,move,true)))await say(displayName(n)+" remembered "+move+"!");
         return;
       }
       if(action==="TM / HM"){
         const list=M.machines.filter(m=>(!item||m.id===C.items[item].move)&&M.owned(s,m)&&M.compatible(n,m)&&!M.known(s,n).includes(m.name));
         if(!list.length)return say("No compatible new moves in the bag.");
         const m=await pick("Teach which move?",list,m=>(m.hm?"HM ":"TM ")+m.name);
-        if(!m||!await confirm("Teach "+m.name+" to "+n+"?"+(m.hm?"":" This uses one TM.")))return;
-        if(M.teach(s,n,m.id,await replace(n,m.name)))await say(n+" learned "+m.name+"!");
+        if(!m||!await confirm("Teach "+m.name+" to "+displayName(n)+"?"+(m.hm?"":" This uses one TM.")))return;
+        if(M.teach(s,n,m.id,await replace(n,m.name)))await say(displayName(n)+" learned "+m.name+"!");
         return;
       }
-      return say([n+": "+line(n,"summary_screen_quip"),...M.known(s,n).map(m=>{
+      return say([displayName(n)+": "+line(n,"summary_screen_quip"),...M.known(s,n).map(m=>{
         const id=RescueLearnsets.moves.findIndex(([name])=>name===m);
         const move=RescueCombatData.moves[id];
         return m+"   PP "+M.pp(s,n,m)+"/"+M.info.get(m).pp+"\n"+move.type+" / "+move.category+"\n"+move.description;
@@ -1597,19 +1612,19 @@ window.RescueScreen=(()=>{
       await formation();
       if(!F.flexible(s))return say("Visit Whiscash Pond to learn about evolution.");
       const group=F.rosterParty(s);
-      const member=await pick((s.teamName?"Team "+s.teamName:"Rescue team")+" • "+group.length+"/4",group,n=>(n===F.leader(s)?"★ ":"")+story.displayName(s,n)+" Lv."+F.level(s,n));
+      const member=await pick((s.teamName?"Team "+s.teamName:"Rescue team")+" • "+group.length+"/4",group,n=>(n===F.leader(s)?"★ ":"")+displayName(n)+" Lv."+F.level(s,n));
       if(!member)return;
       const leader=member===F.leader(s);
-      const action=await pick(story.displayName(s,member),leader?["Check","Stand by all others"]:["Check","Make Leader","Stand By"]);
+      const action=await pick(displayName(member),leader?["Check","Stand by all others"]:["Check","Make Leader","Stand By"]);
       if(action==="Check"){
         const stats=RescueProgress.stats(member,F.level(s,member),s);
         const options=RescueEvolution.options(member);
         const status=!options.length?"No further evolution":options.some(row=>
           !RescueEvolution.check(s,member,row,row.items.filter(id=>RescueEvolution.available(s,id)>0),row.extra===12?1:0))?"Evolution possible":"Cannot evolve yet";
-        return say([story.displayName(s,member)+" • "+F.home(member).name+"\n"+RescueProgress.summary(s,member),
+        return say([displayName(member)+" • "+F.home(member).name+"\n"+RescueProgress.summary(s,member),
           "HP "+stats.hp+"   Atk "+stats.atk+"   Def "+stats.def+"\nIQ "+RescueIQ.points(s,member)+" • "+status,M.known(s,member).join(" / ")]);
       }
-      if(action==="Stand by all others"&&await confirm("Send everyone except "+story.displayName(s,member)+" home?")){
+      if(action==="Stand by all others"&&await confirm("Send everyone except "+displayName(member)+" home?")){
         for(const n of group.slice(1))F.standBy(s,n);
       }else if(action==="Make Leader")F.makeLeader(s,member);
       else if(action==="Stand By")F.standBy(s,member);
@@ -1621,7 +1636,7 @@ window.RescueScreen=(()=>{
       const E=RescueEvolution;
       if(!E.solo(s))return say(["The entrance is too narrow. Come alone to enter!","Use START → Team to send your teammates home."]);
       const n=F.leader(s);
-      if(!await confirm("Enter Luminous Cave alone as "+n+"?"))return;
+      if(!await confirm("Enter Luminous Cave alone as "+displayName(n)+"?"))return;
       inCave=true;
       try{return await seekEvolution(n);}
       finally{inCave=false;}
@@ -1640,11 +1655,12 @@ window.RescueScreen=(()=>{
         if(id===undefined)return;
         items.push(id);
       }
-      if(!await confirm("Evolve "+n+"?"+(items.length?"\nThis will consume "+items.map(I.label).join(" and ")+".":"")))return;
+      if(!await confirm("Evolve "+displayName(n)+"?"+(items.length?"\nThis will consume "+items.map(I.label).join(" and ")+".":"")))return;
+      const before=displayName(n);
       const result=RescueEvolution.evolve(s,items);
       if(result.error)return say(result.error);
       window.Overworld?.follower.refresh();
-      const lines=[n+" evolved into "+result.target+"!",result.target+" now lives in "+F.home(result.target).name+"."];
+      const lines=[before+" evolved into "+result.target+"!",displayName(result.target)+" now lives in "+F.home(result.target).name+"."];
       if(result.shed)lines.push(result.shed+" also joined the rescue team!");
       return say(lines);
     }
@@ -1764,16 +1780,17 @@ window.RescueScreen=(()=>{
           const joinedLevel=r.levels[key];
           if(joinedLevel===level)(r.movePP??={})[key]=enemyPP;
           window.Overworld?.follower.refresh();
+          await nameRecruit(key);
           if(key==="Mew"&&r.zone===27){
-            await say("Mew joined the team!");
+            await say(displayName(key)+" joined the team!");
             return returnWithMew();
           }
-          await say(key+" joined at Lv. "+joinedLevel+"! Reach a checkpoint, clear the dungeon or use an Escape Orb to keep this recruit.");
+          await say(displayName(key)+" joined at Lv. "+joinedLevel+"! Reach a checkpoint, clear the dungeon or use an Escape Orb to keep this recruit.");
         }
       }
       await revealStairs(foe);
       if(boss)await offerWish(foe);
-      const messages=promoted.map(member=>member+" Lv. "+F.level(s,member)+": "+line(member,"dungeon_level_up"));
+      const messages=promoted.map(member=>displayName(member)+" Lv. "+F.level(s,member)+": "+line(member,"dungeon_level_up"));
       await say(["Defeated "+foe+"! +"+xp+" EXP, +10 Poké.\nHP "+before+" to "+r.hp+".",...messages]);
       await lessons(prompts);
       return true;
@@ -1803,7 +1820,7 @@ window.RescueScreen=(()=>{
         if(active&&F.flexible(s))choices.push("Make Leader");
         choices.push(B.held(s,friend)?"Take Item":"Give Item");
         if(F.canRelease(s,friend))choices.push("Say Farewell");
-        const display=story.displayName(s,friend);
+        const display=displayName(friend);
         const action=choices[await choose(display+": "+line(friend,"idle_greeting")+(active||fits?"":"\nThe team is full."),0,0,choices,{shown:6})];
         switch(action){
           case "Team Flag":return teamFlag();
@@ -1818,11 +1835,11 @@ window.RescueScreen=(()=>{
             return;
           }
           case "Join Team":
-            if(!await confirm(display+": "+line(friend,"add_to_team_confirm")+"\nAdd "+friend+" to the team?"))return;
+            if(!await confirm(display+": "+line(friend,"add_to_team_confirm")+"\nAdd "+display+" to the team?"))return;
             F.join(s,friend);
             break;
           case "Make Leader":
-            if(await confirm(display+": "+line(friend,"make_leader")+"\nMake "+friend+" the team leader?")){
+            if(await confirm(display+": "+line(friend,"make_leader")+"\nMake "+display+" the team leader?")){
               F.makeLeader(s,friend);
               Rescue.visit(s,a,p.location);
               window.Overworld?.follower.refresh();
@@ -2080,11 +2097,11 @@ window.RescueScreen=(()=>{
       case "tactics":{
         const team=F.party(s).slice(1).filter(n=>n!==r?.escort&&r.allyHP?.[n]!==0);
         const leader=F.leader(s);
-        const n=await pick("Choose a team member.",[...team,leader],v=>v===leader?v+" • IQ skills":v);
+        const n=await pick("Choose a team member.",[...team,leader],v=>displayName(v)+(v===leader?" • IQ skills":""));
         if(n===leader)return skills(n);
         if(!n)return;
         const choices=RescueAI.tactics;
-        const id=await pick(n+" • "+choices[r.tactics?.[n]??0].name,[...choices.keys(),-1,-2],i=>i===-2?"IQ skills":i<0?"Enable moves":choices[i].name);
+        const id=await pick(displayName(n)+" • "+choices[r.tactics?.[n]??0].name,[...choices.keys(),-1,-2],i=>i===-2?"IQ skills":i<0?"Enable moves":choices[i].name);
         if(id===undefined)return;
         if(id===-2)return skills(n);
         if(id===-1){
@@ -2116,7 +2133,7 @@ window.RescueScreen=(()=>{
         let action=name==="scan"?"attack":name,move;
         if(action==="actions"){
           const leaders=A.candidates(s);
-          const choice=await pick(n+" • "+(r.setMoves?.[n]||"No set move"),
+          const choice=await pick(displayName(n)+" • "+(r.setMoves?.[n]||"No set move"),
             ["Use move","Set move","Attack","Wait","Face",...(leaders.length?["Leader"]:[]),"Controls"]);
           if(!choice)return;
           if(choice==="Controls")return say(["Arrows or WASD to move. Hold R for diagonals only. Hold C to turn in place.",
@@ -2237,7 +2254,7 @@ window.RescueScreen=(()=>{
             return;
           }
           if(!C.eat(s,id,member))return say("Use this in a dungeon.");
-          return usedItem(member+" used "+C.items[id].name+"."+" Belly "+r.belly);
+          return usedItem(displayName(member)+" used "+C.items[id].name+"."+" Belly "+r.belly);
         }
         if(id===200&&r){
           if(r.basket?.length)return say("Pay or return the goods first.");
@@ -2252,35 +2269,35 @@ window.RescueScreen=(()=>{
           return;
         }
         if(action==="New recruits"){
-          const key=r.pending[await choose("Check a temporary recruit.",0,0,r.pending.map(n=>n+" Lv. "+F.level(s,n)))];
+          const key=r.pending[await choose("Check a temporary recruit.",0,0,r.pending.map(n=>displayName(n)+" Lv. "+F.level(s,n)))];
           if(!key)return;
           const fraction=r.recruitHP[key]/RescueProgress.stats(key,F.level(s,key)).hp;
           const mood=line(key,fraction<=0.25?"dungeon_hp_low":fraction<=0.5?"dungeon_hp_half":"dungeon_hp_high");
-          const selected=await choose(key+"   HP "+r.recruitHP[key]+" "+mood+"\n"+RescueProgress.summary(s,key),0,0,["Back","Dismiss"]);
-          if(selected===1&&await confirm("Permanently dismiss "+key+"?")){
+          const selected=await choose(displayName(key)+"   HP "+r.recruitHP[key]+" "+mood+"\n"+RescueProgress.summary(s,key),0,0,["Back","Dismiss"]);
+          if(selected===1&&await confirm("Permanently dismiss "+displayName(key)+"?")){
             if(!F.dismiss(s,key))return say("This team member is protected.");
             Overworld.follower.refresh();
-            await say(key+" left the team.");
+            await say(displayName(key)+" left the team.");
           }
           return;
         }
         if(id===74){
           const party=F.party(s).filter(n=>n!==r?.escort);
-          const member=party[await choose("Raise whose level?",0,0,party.map(n=>n+" Lv. "+F.level(s,n)))];
+          const member=party[await choose("Raise whose level?",0,0,party.map(n=>displayName(n)+" Lv. "+F.level(s,n)))];
           if(!member)return;
-          if(F.level(s,member)===100)return say(member+" is already at level 100.");
-          if(!await confirm("Use a Joy Seed on "+member+"?"))return;
+          if(F.level(s,member)===100)return say(displayName(member)+" is already at level 100.");
+          if(!await confirm("Use a Joy Seed on "+displayName(member)+"?"))return;
           const prompts=[];
           if(RescueProgress.joySeed(s,member,prompts)){
             if(r)r.belly=Math.min(r.maxBelly,r.belly+5);
-            await say(member+" reached level "+F.level(s,member)+"!");
+            await say(displayName(member)+" reached level "+F.level(s,member)+"!");
             await lessons(prompts);
             if(r)return floorAction("item");
           }
           return;
         }
         if(id!==55)return say(I.label(id)+" — "+C.items[id].description);
-        if(!r)return say([story.displayName(s,F.leader(s))+" Lv. "+F.level(s)+" • "+s.rescues+" rescues",RescueProgress.summary(s,F.leader(s)),"Poké: "+s.money+"   Oran Berries: "+s.berries]);
+        if(!r)return say([displayName(F.leader(s))+" Lv. "+F.level(s)+" • "+s.rescues+" rescues",RescueProgress.summary(s,F.leader(s)),"Poké: "+s.money+"   Oran Berries: "+s.berries]);
         if(!s.berries||r.hp===maxHP)return say("HP "+r.hp+"/"+maxHP+". Oran Berries: "+s.berries+".");
         if(await confirm("Eat an Oran Berry to restore HP?")){
           C.eat(s,55);return usedItem("HP restored to "+r.hp+"/"+maxHP+".");

@@ -2929,6 +2929,7 @@ window.RescueFriends=(()=>{
     if(legendary.has(n))(s.departedLegends??=[]).push(n);
     standBy(s,n);
     if(s.bowHolder===n)delete s.bowHolder;
+    if(s.nicknames)delete s.nicknames[n];
     delete s.levels[n];
     delete s.exp[n];
     for(const field of ["moves","links","movePP","skills","iq","gummiStats","evolution"])if(s[field])delete s[field][n];
@@ -2999,8 +3000,8 @@ window.RescueFriends=(()=>{
     const r=s.run;
     if(!r?.pending?.includes(key)||key===leader(s))return false;
     r.pending=r.pending.filter(n=>n!==key);
-    for(const data of [r.levels,r.exp,r.moves,r.links,r.movePP,r.skills,r.iq,r.allyFx,r.recruitHP,r.tactics,r.disabled])if(data)delete data[key];
-    if(!r.pending.length)for(const field of ["pending","levels","exp","moves","links","movePP","skills","iq","recruitHP"])delete r[field];
+    for(const data of [r.nicknames,r.levels,r.exp,r.moves,r.links,r.movePP,r.skills,r.iq,r.allyFx,r.recruitHP,r.tactics,r.disabled])if(data)delete data[key];
+    if(!r.pending.length)for(const field of ["pending","nicknames","levels","exp","moves","links","movePP","skills","iq","recruitHP"])delete r[field];
     if(s.bowHolder===key)delete s.bowHolder;
     return true;
   }
@@ -3010,15 +3011,20 @@ window.RescueFriends=(()=>{
       if(bossRecruits.includes(n))RescueStory.give(s,n);
       else s.recruits.push(n);
       if(bosses[n]?.grant)RescueStory.give(s,home(n).name);
+      if(r.nicknames?.[n])(s.nicknames??={})[n]=r.nicknames[n];
       s.levels[n]=r.levels[n];
       if(r.exp?.[n])s.exp[n]=r.exp[n];
       RescueMoves.restore(s,r,n,r.levels[n]);
       if(checkpoint)(r.secured??=[]).push(n);
     }
-    for(const key of ["pending","levels","exp","moves","links","movePP","skills","iq","recruitHP"])delete r[key];
+    for(const key of ["pending","nicknames","levels","exp","moves","links","movePP","skills","iq","recruitHP"])delete r[key];
   }
   function initialize(s){
     s.starterLevel=5;
+  }
+  function restoreName(target,raw,key){
+    const name=RescueStory.teamName(raw?.nicknames?.[key]);
+    if(name)(target.nicknames??={})[key]=name;
   }
   function load(s,raw){
     if(raw?.starterLevel===5)initialize(s);
@@ -3040,6 +3046,7 @@ window.RescueFriends=(()=>{
     }
     const known=members(s);
     for(const n of known){
+      restoreName(s,raw,n);
       RescueProgress.restore(s,raw,n);
       RescueMoves.restore(s,raw,n,RescueProgress.level(s,n));
     }
@@ -3057,6 +3064,7 @@ window.RescueFriends=(()=>{
       const n=speciesName(key);
       if(unique(n)&&key!==n)continue;
       if(accept(s,n,raw.run.levels?.[key],raw.run.moves?.[key],key)){
+        restoreName(s.run,raw.run,key);
         RescueProgress.restore(s.run,raw.run,key);
         RescueMoves.restore(s.run,raw.run,key,s.run.levels[key]);
         const hp=raw.run.recruitHP?.[key];

@@ -102,6 +102,10 @@ function controls(s,state,save,legends=false,wish){
           for(let j=0;j<wish;j++)await s.press("ArrowDown");
           await s.shot("wish-"+wish);
         }
+        // Keep species names on automated dungeon routes.
+        if(p.zone!=null&&p.menu==="yesno"&&await s.eval(()=>document.getElementById("textbox").textContent.includes("Give it a nickname"))){
+          await s.press("ArrowDown");await s.press("z");continue;
+        }
         if(legends&&p.menu==="yesno"){
           const text=await s.eval(()=>document.getElementById("textbox").textContent);
           if(/wants to join/.test(text)){
