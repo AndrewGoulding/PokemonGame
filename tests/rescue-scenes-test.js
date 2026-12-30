@@ -519,15 +519,26 @@ assert.match(S.scene(ocean,"Dive").at(-1),/Beware.*Dive/);
     const p={realms:{rescue:state},location:{map:R.woods,x:k%56,y:Math.floor(k/56)}};
     await RescueScreen.event(p,"mission",{
       warp:async()=>{},say:async lines=>logs.push(...[lines].flat()),confirm:async()=>true,
-      choose:async (prompt,x,y,list)=>{
-        assert.match(prompt,/Toolbox is full/);
-        if(mode==="discard")return 0;
-        const i=list.indexOf(RescueItems.label(55));
-        assert(i>0);
-        return i;
+      choose:async (prompt,x,y,list,opts)=>{
+        if(prompt.includes("Toolbox is full")){
+          assert.deepEqual(list,["Trash Toolbox Item","Trash Received Item"]);
+          return mode==="discard"?1:0;
+        }
+        if(prompt.includes("Make room")){
+          assert.equal(list.length,B.size);
+          return list.indexOf(RescueItems.label(55));
+        }
+        if(prompt.includes("throw away")){
+          assert.equal(opts.cursor,1);
+          assert(prompt.includes(mode==="discard"?"Reviver Seed":"Oran Berry"));
+          return 0;
+        }
+        assert.deepEqual(list,["Storage","Trash","Info"]);
+        assert.equal(opts.disabled.includes(0),mode==="trash");
+        return mode==="trash"?1:0;
       }
     });
-    const text=logs.join(" ");
+    const text=logs.join(" ").replace(/\s+/g," ");
     assert.match(text,/Here's your reward! The promised Reviver Seed!/);
     assert.match(text,{storage:/sent to storage/,replace:/put in storage to get/,trash:/discarded to get/,discard:/was thrown away/}[mode]);
     assert.equal(B.amount(state,58),Number(mode==="replace"||mode==="trash"));

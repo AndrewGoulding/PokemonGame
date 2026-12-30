@@ -13,7 +13,10 @@ const T=require("./lib"),assert=require("node:assert/strict");
     const key=await s.eval(async mode=>{
       const t=Game.player.realms.rescue;
       const m=RescueMissions.init(t);
-      if(mode==="pair"){m.points=45;t.teamName="Orbit";}
+      if(mode==="pair"){
+        m.points=45;t.teamName="Orbit";
+        t.berries=RescueBag.size;t.storage[58]=RescueBag.maxStorage;
+      }
       if(mode==="solo"){
         t.cleared.push(17);t.story.push("base","Team formation","Luminous Cave");
       }
@@ -38,6 +41,21 @@ const T=require("./lib"),assert=require("node:assert/strict");
     for(let i=0;i<280;i++){
       const p=await s.eval(()=>({map:Overworld.position().map,idle:Overworld.idle(),set:RescueDirector.set,
         text:document.getElementById("textbox").textContent,run:!!Game.player.realms.rescue.run}));
+      if(await s.eval(()=>!!document.querySelector(".rescue-opening"))){
+        const prompt=async text=>s.page.waitForFunction(q=>document.querySelector(".rescue-opening")?.getAttribute("aria-label")?.includes(q),text,{timeout:10000});
+        const key=async k=>{await s.wait(200);await s.press(k);};
+        await prompt("Your Toolbox is full");await s.shot("overflow");
+        await key("ArrowDown");await key("z");await prompt("throw away");
+        await key("x");await prompt("Your Toolbox is full");await key("z");
+        await prompt("Make room");await key("ArrowDown");await s.shot("select");
+        await key("z");await prompt("Oran Berry");await s.shot("actions");
+        await key("ArrowDown");await key("ArrowDown");await key("z");
+        await s.page.waitForSelector('.rescue-opening[data-mode="dialogue"]');await s.shot("info");
+        await key("z");await prompt("Oran Berry");await key("z");
+        await prompt("storage to get");await s.shot("stored");await key("z");
+        await s.page.waitForSelector(".rescue-opening",{state:"detached"});
+        continue;
+      }
       if(p.set==="104/3"&&!seen.has(p.set)){
         seen.add(p.set);await s.wait(750);await s.shot(mode+"-waking");
       }
@@ -93,8 +111,11 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert(resumed.has("101/7")&&!resumed.has("4/11")&&!resumed.has("101/6"));
     assert(await s.eval(()=>Overworld.idle()&&Game.player.realms.rescue.rescues===1&&
       Game.player.realms.rescue.missions.points===50&&!Game.player.realms.rescue.ordinaryPending&&!Game.player.realms.rescue.missions.list.length));
-    // Verify the saved bonus, then store it so the failure test can faint.
-    assert(await s.eval(()=>RescueBag.store(Game.player.realms.rescue,58,1)));
+    // Only one carried berry moved. Remove the Reviver Seed so the failure test can faint.
+    assert(await s.eval(()=>{
+      const t=Game.player.realms.rescue;
+      return t.storage[55]===1&&t.berries===19&&t.storage[58]===999&&t.reviverSeeds===1&&RescueItems.consume(t,58);
+    }));
     await trip("loss",["104/3","101/5"]);
     await trip("solo",["4/11","101/6-solo","104/3"]);
     assert.equal((await s.player()).realms.rescue.rescues,2);

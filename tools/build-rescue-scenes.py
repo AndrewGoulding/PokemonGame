@@ -443,6 +443,9 @@ for i in range(5):
     thanks.append(text)
     addr=(end+4)&~3
 scenes['jobThanks']=[thanks[i] for i in (0,1,2,4,3)]
+reward_actions=rom[0xdbd58:0xdbd90].strip(b'\0').decode('ascii')
+reward_actions=re.split(r'\x00+',reward_actions)
+assert reward_actions==['Trash Toolbox Item','Trash Received Item','Storage','Trash']
 receipts={'jobThanks':[windows[i] for i in (0,1,2,4,3)]}
 
 # MR_InitStateDialogue and the Toolbox item receipts use inline strings
@@ -1833,7 +1836,7 @@ for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
             assert word(pos)&65535 == count and m not in cycles
             cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
             assert all(0 < delay < 256 for delay in cycles[m])
-data += 'window.RescueDirection=' + json.dumps(dict(jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:

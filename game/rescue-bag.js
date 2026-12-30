@@ -121,9 +121,10 @@ window.RescueBag=(()=>{
     s[src]-=qty;s[dst]+=qty;
     return true;
   }
-  function store(s,id,qty){
+  function store(s,id,qty,slot){
+    if(slot&&(!s.bag?.includes(slot)||slot[0]!==id||slot[1]<qty))return false;
     if(s.run||!storable(id)||!Number.isInteger(qty)||qty<1||qty>amount(s,id)||(s.storage[id]||0)+qty>maxStorage)return false;
-    for(let i=0;i<qty;i++)I.consume(s,id);
+    for(let i=0;i<qty;i++)I.consume(s,id,slot);
     s.storage[id]=(s.storage[id]||0)+qty;
     slots(s);
     return true;

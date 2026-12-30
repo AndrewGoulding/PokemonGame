@@ -967,6 +967,52 @@ window.RescueScreen=(()=>{
     g.restore();
   }
 
+  // B24E item receipt states 6–15. The newly received item stays pending
+  // until a slot is available or the player confirms throwing it away.
+  async function overflow(s,items,slotLabel,view){
+    const reply=(key,label,old="")=>RescueDirection.receipts["reward_"+key][0]
+      .replace(/#\+|#C4|#R/g,"").replace("@first",()=>old).replace("@second",()=>label);
+    const B=RescueBag;
+    const [replace,decline,store,trash]=RescueDirection.rewardActions;
+    const menu=(prompt,choices,opts)=>view.choose(prompt,0,0,choices,opts);
+    const confirm=async prompt=>await menu(prompt,["Yes","No"],{cursor:1})===0;
+    for(const [id,qty] of items){
+      const label=slotLabel([id,qty]);
+      while(B.reward(s,id,qty)==="full"){
+        const action=await menu(label+"\n"+reply("full",label),[replace,decline]);
+        if(action<0)continue;
+        if(action===1){
+          if(!await confirm(reply("discard",label)))continue;
+          await view.say(reply("discarded",label));
+          break;
+        }
+        const rows=B.slots(s);
+        let cursor=0;
+        select: for(;;){
+          cursor=await menu("Toolbox\nMake room for "+label+".",rows.map(slotLabel),{shown:8,cursor});
+          if(cursor<0)break;
+          const row=rows[cursor],[old,num]=row,name=slotLabel(row);
+          const canStore=B.storable(old)&&(s.storage[old]||0)+num<=B.maxStorage;
+          for(;;){
+            const choice=await menu(name,[store,trash,"Info"],{disabled:canStore?[]:[0]});
+            if(choice<0)continue select;
+            if(choice===2){
+              await view.say(name+"\n"+RescueCombat.items[old].description);
+              continue;
+            }
+            if(choice===0){
+              if(!B.store(s,old,num,row))continue select;
+            }else{
+              if(!await confirm(reply("discard",name)))continue;
+              for(let i=0;i<num;i++)RescueItems.consume(s,old,row);
+            }
+            await view.say(reply(choice===0?"storeSwap":"trashSwap",label,name));
+            break select;
+          }
+        }
+      }
+    }
+  }
   async function event(p,name,actions,level=1,offset){
     const {staged=false,say:readText,confirm,warp,choose,saveGame,music}=actions;
     const s=p.realms.rescue,r=s.run;
@@ -1271,27 +1317,10 @@ window.RescueScreen=(()=>{
         }
       }
       if(lines?.length)await say(lines);
-      for(const [id,qty] of r.overflow||[]){
-        const label=slotLabel([id,qty]);
-        const reply=(key,old="")=>story.scene(s,"reward_"+key,false,[old,label])[0];
-        while(B.reward(s,id,qty)==="full"){
-          const row=await pick(label+" • "+reply("full"),[null,...B.slots(s)],
-            v=>v?slotLabel(v):"Decline reward");
-          if(!row){
-            if(await confirm(reply("discard"))){
-              await say(reply("discarded"));
-              break;
-            }
-            continue;
-          }
-          const [old,num]=row;
-          const store=B.storable(old)&&(s.storage[old]||0)+num<=B.maxStorage;
-          if(!await confirm((store?"Store ":"Discard ")+slotLabel(row)+" to receive "+label+"?"))continue;
-          if(store){
-            if(!B.store(s,old,num))continue;
-          }else for(let i=0;i<num;i++)I.consume(s,old,row);
-          await say(reply(store?"storeSwap":"trashSwap",slotLabel([old,num])));
-        }
+      if(r.overflow?.length){
+        const view=staged&&window.RescueOpening?.toolbox();
+        try{await overflow(s,r.overflow,slotLabel,view||{say,choose});}
+        finally{if(view)view.close();}
       }
       delete r.overflow;
       if(!s.run){

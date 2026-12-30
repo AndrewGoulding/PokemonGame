@@ -134,7 +134,8 @@ window.RescueOpening=(()=>{
       const lines=wrap(prompt,214),shown=Math.min(items.length,opts.shown||items.length);
       const w=Math.max(65,...items.map(item=>width(item)+26)),h=shown*14+10;
       const y=182-14*lines.length-16;
-      let cursor=0;
+      let cursor=opts.cursor??0;
+      const disabled=i=>opts.disabled?.includes(i);
       show("choice",prompt,frame=>{
         const face=opts.portraits?.[cursor]||opts.portraits?.[0];
         const x=face?10:Math.floor((240-w)/2),topY=Math.floor((y-h)/2);
@@ -143,7 +144,7 @@ window.RescueOpening=(()=>{
         for(let i=0;i<shown;i++){
           const selected=start+i===cursor,ty=topY+5+14*i;
           if(selected)text(">",x+6+((frame>>4)&1),ty,gold);
-          text(items[start+i],x+16,ty,selected?gold:white);
+          text(items[start+i],x+16,ty,disabled(start+i)?"#8496ae":selected?gold:white);
         }
         if(start)text("^",x+w-10,topY+3,blue);
         if(start+shown<items.length)text("v",x+w-10,topY+h-15,blue);
@@ -162,7 +163,7 @@ window.RescueOpening=(()=>{
         lines.forEach((line,i)=>text(line,120,y+8+i*14,white,true));
       });
       return GbaMenus.keys(k=>{
-        if(k==="a")return cursor;
+        if(k==="a"&&!disabled(cursor))return cursor;
         if(k==="b")return -1;
         if(k==="up"||k==="down")cursor=(cursor+items.length+(k==="up"?-1:1))%items.length;
       });
@@ -236,5 +237,5 @@ window.RescueOpening=(()=>{
     try{return await view.name(value,max,prompts[0]);}
     finally{view.close();}
   }
-  return {run,hero,painter,width};
+  return {run,hero,painter,width,toolbox:()=>display(false)};
 })();
