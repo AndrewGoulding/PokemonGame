@@ -229,7 +229,7 @@ window.KartScreen = (() => {
         objects.push({z,sx,draw});
       }
       for(const b of r.hazards)if(!b.hidden)project(b,()=>obstacle(b));
-      for(const c of r.money)if(!c.cool)project(c,()=>{
+      for(const c of r.money)if(!c.taken)project(c,()=>{
         rect(g,-5,-14,10,13,"#a45d13");rect(g,-4,-14,8,11,"#ffd528");rect(g,-2,-13,2,8,white);
       });
       for(const shot of r.shots)project(shot,()=>{

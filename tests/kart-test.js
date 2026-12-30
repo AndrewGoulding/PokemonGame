@@ -28,7 +28,7 @@ checkImage("cups.png");
   race.coins=98;
   Kart.tick(race,{});
   assert.equal(race.coins,99);
-  assert.equal(race.money[1].cool,600);
+  assert(race.money[0].taken && !race.money[1].taken);
   race.coins=0;
   assert.equal(Kart.collect(race,wallet),0);
   const last={priorCoins:27+30+25,coins:20,done:true};

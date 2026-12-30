@@ -65,6 +65,29 @@ function replay(trace){
       Kart.tick(r,{});
       return [kind,x,y,z,kind==="box"?!!r.wait:r.coins===6];
     }),
+    balances:[true,false].map(cpu=>{
+      const r=Kart.start(peach,0,false,0,1),first=cpu?r.bots.at(-1):r;
+      first.x=121;first.y=129;
+      return Array.from({length:4},()=>{
+        Kart.tick(r,{});
+        return [r.coins,...r.bots.map(b=>b.coins).reverse()];
+      });
+    }),
+    repeats:trace.pickups.repeats.map(([kind,cpu,delay])=>{
+      const r=Kart.start(peach,0,false,0,1),first=cpu?r.bots.at(-1):r;
+      const [x,y]=kind==="coin"?[121,129]:[122,114];
+      const home={x:first.x,y:first.y};
+      r.bots=cpu?[first]:[];
+      first.x=x;first.y=y;
+      Kart.tick(r,{});
+      if(kind==="box"?!first.wait:first.coins!==(cpu?5:6))throw Error("Missed first pickup");
+      Object.assign(first,home);
+      for(let i=1;i<delay;i++)Kart.tick(r,{});
+      const before=r.coins;
+      r.x=x;r.y=y;
+      Kart.tick(r,{});
+      return [kind,cpu,delay,kind==="box"?!!r.wait:r.coins>before];
+    }),
     timers:trace.pickups.timers.map(([cpu,stop])=>{
       const r=Kart.start(peach,0,false,0,1),k=cpu?r.bots.at(-1):r;
       k.x=123;k.y=115;
@@ -344,8 +367,9 @@ async function inBrowser(){
   assert.equal(trace.pickups.priorities.length,3);
   assert.equal(trace.pickups.pickups.length,26);
   assert.equal(trace.pickups.timers.length,6);
+  assert.equal(trace.pickups.repeats.length,9);
   assert.deepEqual(results.pickups,trace.pickups);
-  console.log("CPU priorities, 26 pickup boundaries and 6 roulette timings matched.");
+  console.log("CPU priorities, 26 pickup boundaries, 9 repeat pickups and 6 roulette timings matched.");
   assert.equal(trace.rivals.length,3);
   trace.rivals.forEach(({grid,turns,pairs},cc)=>{
     const {opening,steering,impacts}=results.rivals[cc];

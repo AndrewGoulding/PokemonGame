@@ -297,8 +297,15 @@ and can be collected up to 4 pixels high. Boxes use a 20-pixel square
 centered on the tile origin, including its edges, up to 10 pixels high.
 Counting contact as frame 1, the first successful manual stop is frame
 22. The player roulette completes automatically on frame 158 and the
-CPU roulette on frame 32. These tests leave respawn timing, targeting
-and CPU item use for separate comparisons.
+CPU roulette on frame 32.
+
+On the same course, a box taken by a CPU is unavailable to the player
+49 and 50 frames later and available 51 and 52 frames later. A CPU
+crossing a coin leaves it available to the player. After a player pickup,
+all seven CPU balances reflect the increase two frames later. The same
+coin cannot be collected again after 10, 601 or 720 frames in the probe.
+The realm keeps collected coins off the course for the race. Later laps,
+item targeting and CPU item use still need separate comparisons.
 
 Across the full recordings, the replay checks 3,274 distinct steering
 inputs using the observed position, heading, pace and racing line. It

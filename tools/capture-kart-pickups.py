@@ -77,7 +77,51 @@ def run(frames, sample, state, restore):
                 break
         else:
             raise ValueError('Roulette did not finish')
-    return dict(priorities=priorities, pickups=pickups, timers=timers)
+    balances = []
+    for cpu in (True, False):
+        place(121, 129, 0, 10, cpu)
+        samples = []
+        for _ in range(4):
+            frames(1)
+            sample()
+            samples.append([state[KART+416*i+0x178][0] for i in range(8)])
+        balances.append(samples)
+
+    # Move the first kart away, then bring the player onto the same pickup.
+    # Restore only kart data so the course retains its pickup state.
+    repeats = []
+    for kind, x, y, gate, cpu, delays in [
+        ('box', 122, 114, 9, True, (49, 50, 51, 52)),
+        ('coin', 121, 129, 10, True, (3, 10)),
+        ('coin', 121, 129, 10, False, (10, 601, 720)),
+    ]:
+        place(x, y, 0, gate)
+        sample()
+        player = state.raw[KART:KART+416]
+        first = KART + (416 if cpu else 0)
+        for delay in delays:
+            place(x, y, 0, gate, cpu)
+            stay = 3 if cpu else 1
+            frames(stay)
+            sample()
+            if kind == 'box':
+                assert spinning(True)
+            elif not cpu:
+                assert state[first+0x178][0] == 6
+            data = bytearray(state.raw)
+            data[first:first+12] = grid[first:first+12]
+            restore(bytes(data))
+            frames(delay-stay)
+            sample()
+            data = bytearray(state.raw)
+            data[KART:KART+416] = player
+            restore(bytes(data))
+            frames(3 if kind == 'box' else 1)
+            sample()
+            got = (struct.pack('<I', PLAYER_SPIN) in state.raw if kind == 'box'
+                   else state[KART+0x178][0] == 6)
+            repeats.append([kind, cpu, delay, got])
+    return dict(priorities=priorities, pickups=pickups, timers=timers, repeats=repeats, balances=balances)
 
 
 if __name__ == '__main__':

@@ -309,20 +309,24 @@ window.Kart = (() => {
     }
   }
   function objects(r,pack){
-    for(const b of [...r.money,...r.boxes]){
+    // CPU karts mirror the player's balance and leave course coins alone.
+    if(pack.includes(r)&&r.air<=4*256)for(const b of r.money){
+      if(b.taken)continue;
+      const dx=r.x-b.x,dy=r.y-b.y;
+      if(dx>=-1&&dx<1&&dy>=-1&&dy<1){
+        b.taken=true;
+        r.coins=Math.min(99,r.coins+1);
+        r.coinFrame=r.frames;
+      }
+    }
+    for(const b of r.boxes){
       if(b.cool){b.cool--;continue;}
-      // AMKE checks the coin's 8-pixel tile, while boxes include both
-      // edges of a 20-pixel square. Height is in 1/256 pixels.
-      const k=pack.find(o=>{
-        const dx=o.x-b.x,dy=o.y-b.y;
-        if(b.kind===1)return o.item===null&&!o.wait&&o.air<=10*256&&
-          Math.abs(dx)<=2.5&&Math.abs(dy)<=2.5;
-        return o.air<=4*256&&dx>=-1&&dx<1&&dy>=-1&&dy<1;
-      });
+      // Both edges of the 20-pixel square count. Height is in 1/256 pixels.
+      const k=pack.find(o=>o.item===null&&!o.wait&&o.air<=10*256&&
+        Math.abs(o.x-b.x)<=2.5&&Math.abs(o.y-b.y)<=2.5);
       if(!k)continue;
-      if(b.kind===1){k.spin=0;k.wait=k===r?3:KART_ROM.timers.cpu+1;}
-      else k.coins=Math.min(99,k.coins+1);
-      b.cool=b.kind===1?120:600;
+      k.spin=0;k.wait=k===r?3:KART_ROM.timers.cpu+1;
+      b.cool=50;
     }
     for(const s of r.shots){
       if(s.kind!==5){
@@ -897,6 +901,8 @@ window.Kart = (() => {
     if(r.done)return;
     const t=r.track,pack=[r,...r.bots];
     r.clock=++r.frames/hz;
+    // A collected coin reaches opponents two frames after contact.
+    if(r.frames!==r.coinFrame+1)for(const b of r.bots)b.coins=r.coins;
     for(const o of pack){
       o.pixelX=Math.floor((o.prevX??o.x)*4);o.pixelY=Math.floor((o.prevY??o.y)*4);
       o.prevX=o.x;o.prevY=o.y;
