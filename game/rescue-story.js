@@ -15,6 +15,11 @@ window.RescueStory=(()=>{
       s.story.splice(s.story.indexOf("Magnemite waiting"),1);
       if(s.records)RescueRecords.join(s);
     }
+    if(key==="Smeargle joined"){
+      const waiting=s.story.indexOf("Smeargle waiting");
+      if(waiting>=0)s.story.splice(waiting,1);
+      RescueRecords.join(s);
+    }
     if(key==="Gardevoir"){
       const waiting=s.story.indexOf("Gardevoir waiting");
       if(waiting>=0)s.story.splice(waiting,1);
@@ -232,6 +237,8 @@ window.RescueStory=(()=>{
       give(s,"cavernPit");
       return scene(s,"cavernPit",staged);
     }
+    if(zone>=75&&depth===Rescue.floorCount(zone)&&Rescue.floor.guards.length)return scene(s,"encounterMaze",staged);
+    if(zone===53&&depth===15)return scene(s,revisit?"empty53":"rescueSmeargle",staged);
     if(zone===62&&depth===99)return scene(s,has(s,"Celebi")?"empty62":"encounter62",staged);
     const key=zone===27?"27-"+depth:String(zone);
     if(!RescueScenes["encounter"+key])return [];
@@ -367,6 +374,7 @@ window.RescueStory=(()=>{
       if(s.jobs[42]>=checks["Rescue party"])offer("Rescue party","Square meeting");
       if(h("Rescue party")&&s.jobs[42]>=checks["Rescue party"]+checks.Underground&&h("base"))offer("Underground","Rescue Team ACT");
     }
+    if(h("Smeargle waiting"))offer("Smeargle joined","Smeargle");
     if(h("base")&&h("Sky Blue Plains"))offer("Smeargle","Smeargle's plea");
     if(c(17)){
       offer("Medicham","Medicham");
@@ -448,6 +456,7 @@ window.RescueStory=(()=>{
     if(!has(s,"Celebi"))return "Return to Purity Forest 99F for another chance to invite Celebi.";
     if(!done(s,58))return lock(s,58)||"Climb Joyous Tower to 99F. You can bring items, but store your money before leaving.";
     if(!done(s,53))return lock(s,53)||"Find Smeargle in Howling Forest on 15F.";
+    if(has(s,"Smeargle waiting"))return "Make room in Sky Blue Plains and speak to Smeargle in Pokémon Square.";
     const ids=[31,32,33,38,41,56,57,59,43,44,45,46].filter(id=>!done(s,id));
     const open=ids.find(id=>!lock(s,id));
     if(open)return "Explore "+Rescue.zones[open].name+".";
@@ -594,7 +603,10 @@ window.RescueStory=(()=>{
       give(s,"9-Tail Crest");lines.push(...scene(s,"9-Tail Crest",staged),...scene(s,"freezeReturn",staged),
         "Meet Gengar beside Butterfree in Pokémon Square before leaving for Murky Cave.");
     }
-    if(id===53)give(s,"Smeargle rescued");
+    if(id===53){
+      give(s,"Smeargle rescued");
+      if(first&&has(s,"Smeargle waiting"))lines.splice(37,2,...scene(s,"smeargleFull",staged));
+    }
     if(id===28)for(const name of ["Latias","Latios"]){
       if(!has(s,name))RescueRecords.join(s);
       give(s,name);

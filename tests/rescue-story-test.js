@@ -283,7 +283,7 @@ async function clear(id){
   await clear(21);await clear(7);
   for(const id of [34,37,35,60])await clear(id);
   locked(23);await clear(60);await talk("Western expedition");await talk("Farewell");await clear(23);await clear(53);await clear(27);
-  await clear(26);await clear(62);
+  await clear(26);await clear(62);await clear(92);
   const encounters=Object.keys(RescueScenes).filter(k=>k.startsWith("encounter"));
   for(const key of encounters){
     const opening=story.scene(s,key)[0];

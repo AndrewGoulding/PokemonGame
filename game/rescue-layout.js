@@ -238,6 +238,8 @@ window.RescueLayout=(()=>{
         }
         // Room 11 has three identical Mankey and no stairs.
         if(group&&zone===42&&params.fixed_room_id===11)f.teamBoss=true;
+        // 808C938 ends the maze when the last opposing team member falls.
+        if(group&&zone>=75)f.teamBoss=true;
         if(f.soloBoss||f.teamBoss)f.autoClear=true;
         f.guardSpawns.forEach((k,i)=>{
           [f.objects[k],f.levels[k]]=info.guards[i];

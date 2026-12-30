@@ -404,3 +404,40 @@ assert.match(S.scene(ocean,"Dive").at(-1),/Beware.*Dive/);
   assert.deepEqual(arrive(clone(cave),21),S.scene(cave,"empty21"));
   assert.equal(R.floor.guards.length,0);
 }
+
+// Howling Forest reserves a place only when Sky Blue Plains has room.
+// The clear, waiting visitor and actual recruitment survive separate saves.
+(async()=>{
+  const area=F.home("Smeargle"),state=team();
+  state.story.push("base","Smeargle",area.name);
+  const resident=F.species.find(n=>F.home(n)===area&&n!=="Smeargle"&&!F.members(state).includes(n));
+  state.recruits=Array.from({length:area.capacity},(_,i)=>i?resident+" #"+(i+1):resident);
+  const joined=state.records.joined;
+  R.begin(state,53,1);state.run.depth=15;
+  assert.equal(S.encounter(state).length,4);
+  const run=state.run;
+  R.advance(state);
+  const lines=S.finish(state,53,true,run);
+  assert(lines.some(v=>v.includes("design of that flag")));
+  assert(lines.includes(S.scene(state,"smeargleFull")[0]));
+  assert(!lines.some(v=>v.includes("Smeargle joined")));
+  const saved=clone(state),p={realms:{rescue:saved}};
+  assert(S.has(saved,"Smeargle waiting"));
+  assert(!F.members(saved).includes("Smeargle"));
+  assert.equal(saved.records.joined,joined);
+  async function retry(yes,key){
+    const pages=[];
+    await RescueScreen.event(p,"visitor",{confirm:async()=>yes,say:async v=>pages.push(...[v].flat())});
+    assert(pages.includes(S.scene(saved,key)[0]),key);
+  }
+  await retry(false,"smeargleStillFull");
+  await retry(true,"smeargleNoRoom");
+  saved.recruits.pop();
+  await retry(true,"smeargleRoomReady");
+  const accepted=clone(saved);
+  assert(!S.has(accepted,"Smeargle waiting"));
+  assert.equal(F.members(accepted).filter(n=>n==="Smeargle").length,1);
+  assert.equal(accepted.records.joined,joined+1);
+  R.begin(accepted,53,1);accepted.run.depth=15;
+  assert.deepEqual(S.encounter(accepted),S.scene(accepted,"empty53"));
+})();

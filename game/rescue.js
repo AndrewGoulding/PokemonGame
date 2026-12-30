@@ -646,9 +646,15 @@ window.Rescue = (() => {
     else {
       const id=entrance(r.zone);
       if(!s.cleared.includes(id)){
+        if(id===53){
+          const area=RescueFriends.home("Smeargle");
+          if(RescueFriends.members(s).filter(n=>RescueFriends.home(n)===area).length>=area.capacity)
+            RescueStory.give(s,"Smeargle waiting");
+          else RescueRecords.join(s);
+        }
         s.cleared.push(id);
         if(id===1&&!s.story.includes("friends"))RescueStory.give(s,"Magnemite waiting");
-        if([11,53].includes(id))RescueRecords.join(s);
+        if(id===11)RescueRecords.join(s);
       }
       RescueFriends.settle(s);
       if(!r.completed){s.rescues++;RescueBag.credit(s,100);}

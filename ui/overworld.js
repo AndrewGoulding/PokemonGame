@@ -2214,7 +2214,7 @@
     const camX = Math.round((m.fixedCamera ? (m.width * TILE - VIEW_W) / 2 : px - PLAYER_X) + panX);
     // Ease the camera toward the roof when approaching the team base or Conch Street.
     const gang = me.map==="TinyWoods" && RescueScreen.showingGang;
-    const lookUp = gang ? 16 : me.map==="RescueBase" ? Math.max(0,Math.min(56,Math.round((352-py)/2))) :
+    const lookUp = gang ? 16 : me.map==="TinyWoods" ? RescueScreen.forestCamera() : me.map==="RescueBase" ? Math.max(0,Math.min(56,Math.round((352-py)/2))) :
       me.map==="BikiniBottom" ? Math.max(0,Math.min(32,Math.round((224-py)/3))) : 0;
     const camY = Math.round((m.fixedCamera ? (m.height * TILE - VIEW_H) / 2 : py - PLAYER_Y - lookUp) + panY);
 

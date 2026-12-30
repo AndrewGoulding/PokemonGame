@@ -57,10 +57,11 @@ function controls(s,state,save,legends=false,wish){
     const limit=[20,23,27].includes(zone)?14000:[17,19].includes(zone)?6400:3200;
     for(let i=0;i<limit;i++){
       const a=await s.eval(plan,zone);
+      if(process.env.FOREST_SCENES&&i&&i%100===0){console.log("Turn check",a);await s.shot(label+"-progress");}
       if(legends&&s.errors.some(e=>!e.includes("404")))throw Error(s.errors.join("\n"));
       if(a.end){
         assert(rescue?(await state()).story.includes("Wish Stone"):a.cleared.includes(zone),"Expedition ended on floor "+last);
-        assert.equal(last,rescue?19:emptyCave||zone===62?total-1:total);
+        assert.equal(last,rescue?19:emptyCave||zone===62||zone===53?total-1:total);
         assert.equal(answers.length,0,"Missing recruitment prompt");
         assert.equal(a.map,"RescueBase");
         if(zone===28)assert.equal(invitations,process.env.SOLAR_ACCEPT?1:3,"Expected the invitation, second offer and final decision");
@@ -299,4 +300,21 @@ function watchWishScenes(s){
     return press(...args);
   };
 }
-module.exports={controls,watchWishScenes};
+function watchForestScenes(s){
+  const press=s.press,seen=new Set();
+  s.press=async(...args)=>{
+    const text=await s.eval(()=>document.getElementById("textbox").textContent);
+    for(const [tag,marker] of Object.entries({
+      maze:"Defeat the opposing",discovery:"someone there",celebi:"Time Travel",left:"left dejectedly",joined:"Celebi joined",
+      absent:"no one here",lost:"lost my bearings",relief:"glad to see you",pack:"nothing we can do",
+      flag:"design of that flag",artist:"Smeargle joined",clear:"cleared the dungeon"
+    })){
+      if(!seen.has(tag)&&text.replace(/\s+/g," ").includes(marker)){
+        seen.add(tag);console.log(tag,text);await s.shot(tag);
+      }
+    }
+    return press(...args);
+  };
+  return seen;
+}
+module.exports={controls,watchForestScenes,watchWishScenes};

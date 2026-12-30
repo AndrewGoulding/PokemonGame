@@ -97,6 +97,16 @@ window.RescueScreen=(()=>{
       if(team)dir=leader&&tableau.index===3?lookAround(tableau.tick,4):4;
     }
     if(tableau?.key==="rescueMedicham"&&team)dir=4;
+    if(team&&forestTimes[tableau?.key]){
+      dir=4;
+      const {key,index,tick}=tableau;
+      if(leader&&!index&&(key==="encounter62"||key==="empty62"))dir=lookAround(tick,4);
+      if(key==="encounter62"){
+        y+=forestApproach(index,tick);
+        if(index===1&&tick!=null){action=0;moving=true;}
+      }
+      if(key==="rescueSmeargle"&&index===2&&tick>=66&&tick<90){action=0;moving=true;}
+    }
     if(field&&!leader&&name===field.boss){
       if(tableau.index<field.reveal)return;
       dir=0;
@@ -134,6 +144,8 @@ window.RescueScreen=(()=>{
       shadow=water?"water":"land";
     }
     actor(g,name,x,y,dir,moving,action,tick,loop,fx,low,shadow);
+    if(leader&&tableau?.key==="encounter62"&&!tableau.index&&tableau.tick>=87)
+      RescueSprites.effect(g,tableau.fx[323],x,y,tableau.tick-87);
   }
   function impact(g,x,y){
     const {to,dx,dy,t,label,fainted,hp,max,reduced,tick,impact}=strike;
@@ -302,7 +314,7 @@ window.RescueScreen=(()=>{
       Underground:"Blastoise",Medicham:"Medicham",Lombre:"Lombre",
       "Clear Wing":"Spinda",Shiftry:"Shiftry","Kecleon robbery":"Kecleon",Alakazam:"Alakazam",
       "Legendary Island":"Zapdos","Meteor report":"Blastoise","Western expedition":"Charizard",
-      "Freeze rumor":"Medicham",Escort:"Gengar","Murky escort":"Gengar","Relic rumor":"Lombre",Gardevoir:"Gardevoir",Farewell:"Spinda"};
+      "Freeze rumor":"Medicham",Escort:"Gengar","Murky escort":"Gengar","Relic rumor":"Lombre","Smeargle joined":"Smeargle",Gardevoir:"Gardevoir",Farewell:"Spinda"};
     return actors[entry?.key]||(RescueRecords.hungry(s)||RescueRecords.droppedApple(s)?"Munchlax":"Pidgey");
   }
   // The supplied Pikachu yard includes the entire forest and crossroads.
@@ -560,7 +572,8 @@ window.RescueScreen=(()=>{
       g.fillStyle="#ffdc44";g.fillRect(cx+7,cy-13,3,6);g.fillRect(cx+7,cy-5,3,2);
     }
     const a=x+f.goal%56*16,b=y+Math.floor(f.goal/56)*16;
-    if(tableau?.key==="rescueMedicham")wishActor(g,a,b,tableau);
+    if(forestTimes[tableau?.key])forestActor(g,a,b,tableau);
+    else if(tableau?.key==="rescueMedicham")wishActor(g,a,b,tableau);
     else if(tableau?.key==="encounter26"||wishStage){
       const k=f.guardSpawns?.[0]??f.goal;
       wishActor(g,x+k%56*16,y+Math.floor(k/56)*16,tableau||wishStage);
@@ -599,6 +612,60 @@ window.RescueScreen=(()=>{
     if(t==null)return dir;
     const steps=t<23?-Math.min(2,1+(t>>2)):t<54?-2+Math.min(4,1+((t-23)>>2)):2-Math.min(2,1+((t-54)>>2));
     return (dir+steps+8)%8;
+  }
+  // B24E 808C5C0 and 808CBB0. The GBA moves 24 pixels per tile,
+  // while our dungeon tiles are 16 pixels. Keep these offsets visual only.
+  const forestTimes={
+    encounter62:[97,96,34],empty62:[87,0],celebiJoined:[109,10,118],
+    celebiRefused:[10,38,72],rescueSmeargle:[87,36,170,54],empty53:[56,0]
+  };
+  function forestApproach(index,tick){
+    // Four 24-frame steps north. The camera travels with the leader.
+    return index===0?64:index===1&&tick!=null?Math.max(0,64-Math.round(tick*2/3)):0;
+  }
+  function forestCamera(){
+    if(!forestTimes[tableau?.key])return 0;
+    const {key,index,tick}=tableau,t=tick??Infinity;
+    if(key==="encounter62")return 10-forestApproach(index,tick);
+    if(key==="empty53")return index?0:Math.round((56-Math.min(56,t))*2/3);
+    if(key==="rescueSmeargle")return index<2?48:index===2?48-Math.round(Math.max(0,Math.min(56,t-10))*2/3):11;
+    return 10;
+  }
+  function forestActor(g,x,y,{key,index,tick,fx,ending}){
+    if(key.startsWith("empty"))return;
+    const smeargle=key==="rescueSmeargle",t=tick??Infinity;
+    let dir=0,action=7,start=0;
+    if(smeargle){
+      if(index===0)dir=lookAround(t,0);
+      if(index===1)dir=(8-Math.min(4,Math.max(0,1+Math.floor((t-10)/4))))%8;
+      if(index===2){
+        dir=Math.max(0,4-Math.max(0,1+Math.floor((t-154)/4)));
+        if(t>=122&&t<154)RescueSprites.effect(g,fx[323],x,y-16,t-122);
+      }
+      const approach=index<2?0:index===2?Math.max(0,Math.min(24,t-66)):24;
+      y-=32-Math.round((approach+(ending?Math.min(24,t):0))*2/3);
+      if(ending&&t<24)action=0;
+    }else if(key==="encounter62"){
+      if(index===0)return;
+
+    }else if(key==="celebiJoined"&&index!==1&&tick!=null){
+      action=13;start=index===2?10:0;
+    }else if(key==="celebiRefused"){
+      if(index===1&&tick!=null){
+        for(const at of [0,24])if(t>=at)RescueSprites.effect(g,fx[62],x,y,t-at);
+      }
+      if(index===2){
+        if(t>=72)return;
+        const rise=Math.max(0,t-10);
+        y-=rise<16?rise:16+4*(rise-16);
+      }
+    }
+    if(!ending&&(smeargle&&index===3||key==="encounter62"&&index===2)){
+      const first=10;
+      if(t>=first&&t<first+20||t>=first+24&&t<first+44){action=10;start=t>=first+24?first+24:first;}
+    }
+    actor(g,smeargle?"Smeargle":"Celebi",x,y,dir,action===0,action,
+      tick==null?RescueVisuals.clock():Math.max(0,t-start),action===7);
   }
   function wishActor(g,x,y,{key,index,tick,ending,fx}){
     const t=tick??Infinity,med=key==="rescueMedicham";
@@ -671,6 +738,7 @@ window.RescueScreen=(()=>{
     }
   }
   const pauses={
+    encounterMaze:{0:10},
     empty26:{1:10},encounter23:{1:10,4:10},empty23:{1:10},empty34:{1:10},empty37:{1:10},empty35:{1:10},empty60:{1:10},
     rematch6:{4:10},rematch10:{6:10},rematch12:{0:10,5:40},encounter20:{3:10},
     empty6:{1:10},empty10:{1:10},empty12:{1:10},empty20:{1:10},empty21:{1:10},encounter21:{6:10},
@@ -748,8 +816,12 @@ window.RescueScreen=(()=>{
   }
   async function dungeonScene(pages,say){
     const first=pages[0]?.key;
-    if(!wishTimes[first]&&!alarmKeys.includes(first)&&!relicTiles[first]&&!pauses[first]&&!fieldScenes[first])return say(pages);
+    if(!forestTimes[first]&&!wishTimes[first]&&!alarmKeys.includes(first)&&!relicTiles[first]&&!pauses[first]&&!fieldScenes[first])return say(pages);
     const fx={};
+    if(forestTimes[first]){
+      for(const id of first==="celebiRefused"?[62]:["encounter62","rescueSmeargle"].includes(first)?[323]:[])
+        fx[id]=await RescueSprites.object(...RescueDirection.wishEffects[id]);
+    }
     if(wishTimes[first]){
       const effects=first==="rescueMedicham"?[323]:first==="encounter26"?[55]:[323,99,103,104];
       await Promise.all(effects.map(async id=>{fx[id]=await RescueSprites.object(...RescueDirection.wishEffects[id]);}));
@@ -773,7 +845,7 @@ window.RescueScreen=(()=>{
       for(const page of pages){
         const {key,index}=page;
         tableau={key,index,fx};
-        const duration=wishTimes[key]?.[index];
+        const duration=(forestTimes[key]||wishTimes[key])?.[index];
         if(duration)await animate(duration);
         const wave=key==="encounter19"&&index>=7||key==="encounter20"&&[2,3].includes(index)||
           key==="encounter21"&&[2,5,6].includes(index);
@@ -793,7 +865,7 @@ window.RescueScreen=(()=>{
         else if(wave||assemble||flash)await animate(wave?73:flash?57:60);
         if(descent&&key==="rematch6")await wait(30);
         await say([page]);
-        if(key==="rescueMedicham"&&index===5||key==="wishPower"&&index===1){
+        if(key==="rescueSmeargle"&&index===3||key==="rescueMedicham"&&index===5||key==="wishPower"&&index===1){
           tableau.ending=true;
           await animate(key==="wishPower"?83:56);
         }
@@ -907,7 +979,7 @@ window.RescueScreen=(()=>{
       if(r.zone===42&&Rescue.floor.teamBoss)gangScene=Rescue.floor;
       try{await dungeonScene(lines,say);}
       finally{pitScene=gangScene=undefined;}
-      if(r.zone===62&&r.depth===99)return event(p,"goal",actions);
+      if((r.zone===62&&r.depth===99)||(r.zone===53&&r.depth===15))return event(p,"goal",actions);
       // The empty-room script ends the expedition after its message.
       if([6,10,12,19,20,21,23,26,29,34,35,37,60].includes(r.zone)&&r.depth===Rescue.floorCount(r.zone)&&r.revisit&&!Rescue.floor.guards.length)
         return event(p,"goal",actions);
@@ -1172,10 +1244,13 @@ window.RescueScreen=(()=>{
         const [prompt,...options]=story.scene(s,key);
         return choose(prompt,0,0,options,{ignoreB:true});
       };
-      while(await menu("celebiOffer")!==0){
-        if(await menu("celebiConfirm")===1)return say(scene("celebiRefused"));
-      }
-      await say(scene("celebiJoined"));
+      if(staged)tableau={key:"encounter62",index:2};
+      try{
+        while(await menu("celebiOffer")!==0){
+          if(await menu("celebiConfirm")===1)return await dungeonScene(scene("celebiRefused"),say);
+        }
+        await dungeonScene(scene("celebiJoined"),say);
+      }finally{tableau=undefined;}
       r.celebiAccepted=true;
     }
     async function offerWish(foe){
@@ -1379,8 +1454,8 @@ window.RescueScreen=(()=>{
           await say(scene(answer));
           if(answer!=="seaStory")return;
         }
-      }else if(entry.key==="Gardevoir"){
-        return sequence(inviteGardevoir);
+      }else if(entry.key==="Gardevoir"||entry.key==="Smeargle joined"){
+        return sequence(inviteVisitor);
       }else if(entry.key==="Freeze rumor"){
         const who=await choose("Talk to whom?",0,0,["Medicham","Ekans"]);
         if(who<0)return;
@@ -1391,17 +1466,19 @@ window.RescueScreen=(()=>{
         await warp(Rescue.home(s));
         await say(s.partner+": Take the north trail or use START > Dungeons. The south trail leads to the hub.");
       }
-      async function inviteGardevoir(){
-        const waiting=story.has(s,"Gardevoir waiting"),area=F.home("Gardevoir");
-        if(waiting&&staged)await say([{...scene("roomPrompt")[0],silent:true}]);
+      async function inviteVisitor(){
+        const artist=entry.key==="Smeargle joined",name=artist?"Smeargle":"Gardevoir";
+        const waiting=artist||story.has(s,"Gardevoir waiting"),area=F.home(name);
+        const retry=key=>artist?"smeargle"+key[0].toUpperCase()+key.slice(1):key;
+        if(waiting&&staged)await say([{...scene(retry("roomPrompt"))[0],silent:true}]);
         if(!waiting)await say(scene("invitation"));
-        const prompt=story.scene(s,waiting?"roomPrompt":"joinPrompt")[0];
-        if(!await confirm(prompt))return say(scene(waiting?"stillFull":"declined"));
+        const prompt=story.scene(s,waiting?retry("roomPrompt"):"joinPrompt")[0];
+        if(!await confirm(prompt))return say(scene(waiting?retry("stillFull"):"declined"));
         if(F.members(s).filter(n=>F.home(n)===area).length>=area.capacity){
-          story.give(s,"Gardevoir waiting");
-          return say(scene(waiting?"noRoom":"areaFull"));
+          story.give(s,name+" waiting");
+          return say(scene(waiting?retry("noRoom"):"areaFull"));
         }
-        await say(waiting?scene("roomReady"):entry.lines);
+        await say(waiting?scene(retry("roomReady")):entry.lines);
         story.advance(s,entry.key);
       }
     }
@@ -2199,7 +2276,7 @@ window.RescueScreen=(()=>{
         }
         if(r.zone===62&&r.depth===99){
           if(!story.has(s,"Celebi"))await inviteCelebi();
-        }else if(target&&target!=="Medicham"&&target!=="Latias"&&target!=="Caterpie"&&!guards.length&&(r.revisit||![1,4,7].includes(r.zone)))await say("You found "+target+"!");
+        }else if(target&&target!=="Smeargle"&&target!=="Medicham"&&target!=="Latias"&&target!=="Caterpie"&&!guards.length&&(r.revisit||![1,4,7].includes(r.zone)))await say("You found "+target+"!");
         if(r.job&&r.depth===2){
           const lines=story.finishJob(s,r.job);
           await warp(Rescue.home(s));
@@ -2230,6 +2307,14 @@ window.RescueScreen=(()=>{
         // Finish the judge's questions before committing a Murky Cave clear.
         const judgment=first&&id===40&&r.depth===Rescue.floorCount(40);
         if(judgment)await sequence(trial);
+        // Ordinary optional dungeons end at the last stairs. Show the
+        // leader and floor before advance restores the permanent team.
+        const summary=[31,32,33,38,41,43,44,45,46,56,57,58,59].includes(id)&&
+          r.depth===Rescue.floorCount(id)&&!r.completed;
+        if(summary){
+          const leader=F.speciesName(F.leader(s));
+          await say(Rescue.zones[id].name+" "+Rescue.label(r)+"\n"+leader+" "+RescueScenes.dungeonClear[0]);
+        }
         const destination=Rescue.advance(s);
         if(destination)return nextFloor(destination);
         const lines=story.finish(s,id,first,r,staged);
@@ -2262,10 +2347,10 @@ window.RescueScreen=(()=>{
           await morning();
         }
 
-        return rewards([...lines,Rescue.zones[id].name+" cleared!"+(r.completed?"":"\nYou received 100 Poké."),...(r.receipt||[])]);
+        return rewards([...lines,summary?"You received 100 Poké.":Rescue.zones[id].name+" cleared!"+(r.completed?"":"\nYou received 100 Poké."),...(r.receipt||[])]);
       }
       default:if(Rescue.stats[name])return fight(name,level,!!offset?.boss);
     }
   }
-  return {get showingGang(){return !!gangScene;},drawScene:g=>window.RescueDirector?.draw(g,actor),owns,track,draw,camera,drawArea,hero,quiz,hud,event,drawCave,get inCave(){return inCave;}};
+  return {forestCamera,get showingGang(){return !!gangScene;},drawScene:g=>window.RescueDirector?.draw(g,actor),owns,track,draw,camera,drawArea,hero,quiz,hud,event,drawCave,get inCave(){return inCave;}};
 })();

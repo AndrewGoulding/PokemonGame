@@ -1,6 +1,6 @@
 "use strict";
 const T=require("./lib"),fs=require("node:fs"),assert=require("node:assert/strict"),path=require("node:path");
-const {controls}=require("./rescue-route");
+const {controls,watchForestScenes}=require("./rescue-route");
 const out=process.env.POSTGAME_OUT||path.join(__dirname,"out","postgame");
 const file=name=>path.join(out,name+".json");
 const routes=[31,32,33,38,41,43,44,45,46,53,56,57,59,88,92,93,94,95];
@@ -21,7 +21,8 @@ async function main(){
   }
   const {dungeon}=controls(s,state,save);
   try{
-    await s.page.emulateMedia({reducedMotion:"reduce"});
+    if(process.env.FOREST_SCENES)watchForestScenes(s);
+    else await s.page.emulateMedia({reducedMotion:"reduce"});
     await s.boot();await s.wait(1000);
     for(const zone of (process.argv.length>3?process.argv.slice(3).map(Number):routes)){
       // Independent late-game fixtures. Walk from the penultimate floor's

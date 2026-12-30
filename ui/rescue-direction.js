@@ -375,7 +375,7 @@ window.RescueDirector=(()=>{
           if(a)a.active=true;
           // These are walk-up conversations. The player comes from the live
           // map and has no slot in the NPC station. Keep script indices intact.
-          if(a&&!current.listener&&(["1/51","1/52"].includes(set)||["Medicham","Lombre","Dive","Relic rumor","Shiftry"].includes(key))){
+          if(a&&!current.listener&&(["1/39","1/51","1/52"].includes(set)||["Medicham","Lombre","Dive","Relic rumor","Shiftry"].includes(key))){
             const name=RescueFriends.speciesName(RescueFriends.leader(s));
             const side=key==="Shiftry";
             a.dir=side?2:0;

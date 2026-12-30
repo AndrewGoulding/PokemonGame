@@ -59,6 +59,14 @@ function plan(zone){
   if(f.client!=null)goals.push(f.client);
   if(pickup!=null)goals.push(+pickup);
   if(!goals.length)goals.push(...(f.autoClear?f.guardSpawns:[f.goal]));
+  // The maze ends with the last opponent. Ghosts can start inside
+  // walls, so approach from an open tile where the leader can attack.
+  if(zone>=75&&f.autoClear){
+    for(const tile of goals.slice())for(const [dx,dy] of dirs){
+      const j=tile+dx+56*dy;
+      if(open(j)&&!f.levels[j])goals.push(j);
+    }
+  }
   const seen=new Set([k]),queue=[[k,null]];
   for(const [i,first] of queue)for(let d=0;d<8;d++){
     const [x,y]=dirs[d],j=i+x+56*y;

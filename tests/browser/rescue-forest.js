@@ -1,6 +1,6 @@
 "use strict";
 const T=require("./lib"),fs=require("node:fs"),assert=require("node:assert/strict"),path=require("node:path");
-const {controls}=require("./rescue-route");
+const {controls,watchForestScenes}=require("./rescue-route");
 const out=process.env.FOREST_OUT||path.join(__dirname,"out","forest",process.argv[3]||"62");
 async function main(){
   const source=JSON.parse(fs.readFileSync(process.argv[2]||path.join(__dirname,"out","gengar","Gardevoir.json")));
@@ -39,7 +39,8 @@ async function main(){
     return t;
   }
   try{
-    await s.page.emulateMedia({reducedMotion:"reduce"});
+    if(process.env.FOREST_SCENES)watchForestScenes(s);
+    else await s.page.emulateMedia({reducedMotion:"reduce"});
     await s.boot();await s.wait(1000);
     const before=await state();
     assert.equal(before.party.length,2);

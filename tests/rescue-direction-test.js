@@ -241,6 +241,18 @@ for(const key of ["roomPrompt","roomReady","noRoom","stillFull"]){
   const [set,index]=D.beats[key][0];
   assert.equal(R.setup(s,set).actors[index].name,"Gardevoir");
 }
+// The Smeargle at the flag replaces the original actor at the base.
+{
+  const stage=R.setup(s,"101/79");
+  for(const [,owner,steps] of Object.values(D.beats[53])){
+    for(const frame of R.perform(stage,stage.actors[owner],steps)){ /* play through */ }
+  }
+  const artists=stage.actors.filter(a=>a.kind===124&&a.active);
+  assert.equal(artists.length,1);
+  assert.deepEqual([artists[0].x,artists[0].y],[204,196]);
+  assert.equal(stage.camera.x,203);
+  assert.equal(stage.camera.y,199);
+}
 const graph=D.trial,seen=new Set(),queue=[2];
 while(queue.length){
   const label=queue.pop();
