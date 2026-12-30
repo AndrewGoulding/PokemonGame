@@ -316,7 +316,6 @@
     // Warehouse on Five Island, and gives it back once beaten).
     async function celio() {
       const f = env.player.flags, X = (k) => env.T("OneIsland_PokemonCenter_1F_Text_" + k), scene = f.celioScene || 0;
-      if (scene >= 6 && !f.gotOldSeaMap) { await giveOldSeaMap(); return; }
       if (scene >= 7) {
         await env.say(X("CelioHearingRumorsAboutYou"));
         await env.say(X(["BillsFirstMonWasAbra", "BillsHometownInGoldenrod", "BillCantStomachMilk"][Math.floor(Math.random() * 3)]));
@@ -410,21 +409,6 @@
       await Overworld.act([{ who: env.CELIO, moves: ["face_player"] }]);
       await env.say(X("ManagedToLinkWithHoennThankYou"));
       f.celioScene = 6;
-      await giveOldSeaMap();
-    }
-
-    // This game's: with Hoenn linked up, Celio gives you Bill's reward for
-    // your help, Emerald's Old Sea Map (its island: Faraway Island, by Seagallop
-    // from Vermilion). (Saves that linked up before this get it next time they talk.)
-    async function giveOldSeaMap() {
-      const f = env.player.flags;
-      if (f.gotOldSeaMap) return;
-      await env.say(["Oh, and {PLAYER}, Bill wanted me\nto give you this.", "It's a reward for all your help."]);
-      Player.addItem(env.player, "old-sea-map");
-      f.gotOldSeaMap = true;
-      await env.sayWithJingle("mus_obtain_key_item", "{PLAYER} received the " + Bag.name("old-sea-map") + "!");
-      await env.say(["It's an old sea chart. It shows an\nisland nobody's been to in a very\nlong time.",
-        "The Seagallop sailors in Vermilion\nmight know how to get there."]);
     }
 
     // Bill, helping Celio (..._EventScript_Bill).
@@ -1629,7 +1613,6 @@
       celio,
       celioRuby,
       celioSapphire,
-      giveOldSeaMap,
       oneIslandCenterBill,
       leaveOneIsland,
       networkMachine,

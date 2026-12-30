@@ -121,9 +121,14 @@ async function main() {
     assert.equal(Player.itemCount(f.player, "rainbow-pass"), 1);
     assert.equal(f.player.flags.celioScene, 5);
     assert(f.player.flags.celioRubyIn && f.player.flags.seviiMap4567);
-    await scenes.giveOldSeaMap();
-    await scenes.giveOldSeaMap();
-    assert.equal(Player.itemCount(f.player, "old-sea-map"), 1, "the map is a one-time reward");
+    Player.addItem(f.player, "sapphire");
+    await scenes.celioSapphire();
+    assert(f.player.flags.canLinkWithRS && f.player.flags.celioSapphireIn);
+    assert.equal(Player.itemCount(f.player, "sapphire"), 0);
+    await scenes.celio();
+    f.player.flags.celioScene = 7;
+    await scenes.celio();
+    assert.equal(Player.itemCount(f.player, "old-sea-map"), 0, "Celio no longer gives Oak's reward");
     scenarios++;
   }
   console.log("ok: Kanto modules, all eight Gym rewards/retries, Oak's parcel, Snorlax, badge guards and Sevii progression (" + scenarios + " scenarios)");

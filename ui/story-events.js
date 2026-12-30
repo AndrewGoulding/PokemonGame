@@ -267,9 +267,24 @@
       }
     }
 
+    async function oakSeaMap() {
+      const player = env.player;
+      // Celio awarded the map in older saves. Keep that progress intact.
+      if (player.flags.gotOldSeaMap || Player.itemCount(player, "old-sea-map")) return false;
+      await env.say("Oak: You completed the Kanto Pokédex\nand beat me, too! This is for you.");
+      Player.addItem(player, "old-sea-map");
+      player.flags.gotOldSeaMap = true;
+      await env.sayWithJingle("mus_obtain_key_item", "{PLAYER} received the " + Bag.name("old-sea-map") + "!");
+      await env.say(["Oak: This chart shows the way to\nFaraway Island.",
+        "Show it to the Seagallop sailor\nin Vermilion City."]);
+      return true;
+    }
+
     async function challengeOak() {
       const f = env.player.flags;
-      if (!f.pokedex || f.oakBattleWon || !Player.dexRating(env.player).complete) return false;
+      if (!f.pokedex || !Player.dexRating(env.player).complete) return false;
+      // Players who already defeated Oak can collect the gift on their next visit.
+      if (f.oakBattleWon) return oakSeaMap();
       if (!await env.confirm("Oak: You caught every Pokémon in Kanto!\nHow about a battle with me?")) return false;
       if (!env.canBattle()) {
         await env.say("Oak: Let your Pokémon rest first.\nI'll be here when you're ready!");
@@ -284,6 +299,7 @@
         f.oakBattleWon = true;
         env.show("world");
         await Overworld.resume();
+        await oakSeaMap();
         await env.say("Oak: Next time, let's team up!\nYou can invite me to Tera Raids.");
       }
       return true;

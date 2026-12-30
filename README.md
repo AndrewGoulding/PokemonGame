@@ -1352,8 +1352,7 @@ letters (FireRed's sUnownLetterSlots; the letters' pictures from FireRed's,
 on the water and under rocks, signs and the Town Map's Six and Seven Island
 page. Gideon's Sapphire goes to Celio, whose machine then links with Hoenn
 (FLAG_SYS_CAN_LINK_WITH_RS). Lorelei returns to the League and the Elite
-Four bring their rematch teams. Celio gives you Bill's reward for all your help: Emerald's
-**Old Sea Map** (see **Faraway Island** below). From Cinnabar,
+Four bring their rematch teams. From Cinnabar,
 Route 21 runs north across the sea, its fishermen and swimmers, to Pallet Town.
 Off Route 10's waterway, the Power Plant (Surf along the river to its doors): its wild
 Pikachu, Voltorb, Magnemite, Magneton and Electabuzz, its items (TM17 Protect, TM25
@@ -2887,11 +2886,13 @@ down where you took off.
 
 ## Faraway Island
 
-Emerald's Old Sea Map event, for Mew. Once the Sapphire is in Celio's machine
-he gives you the **Old Sea Map**, Bill's reward for all your help (talk to him again if you'd already done it),
-and Vermilion's Seagallop sailor, as FireRed's does with an event ticket, is
-amazed the first time ("Oh! That's an Old Sea Map!") and offers the Sevii
-Islands or **Faraway Island**: Seagallop Hi-Speed 10 takes you there. The maps
+Catch Kanto Pokémon #001–150 and defeat Professor Oak in his Pallet Town lab
+to receive the **Old Sea Map**. Mew isn't required. If you've already beaten
+Oak without getting the map, talk to him again. Players who received the map
+from Celio keep it.
+
+With the Rainbow Pass, show the map to the Seagallop sailor in Vermilion
+City and choose **Faraway Island** to board Seagallop Hi-Speed 10. The maps
 are Emerald's own, `FarawayIsland_Entrance` and `FarawayIsland_Interior`,
 drawn from Emerald's tilesets (General, Rustboro, Fortree, with Emerald's
 water and flower animations) by `tools/build-emerald-maps.js` from a

@@ -688,7 +688,6 @@
     celio,
     celioRuby,
     celioSapphire,
-    giveOldSeaMap,
     oneIslandCenterBill,
     leaveOneIsland,
     networkMachine,

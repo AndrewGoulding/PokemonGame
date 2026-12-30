@@ -19,18 +19,25 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.press("z");
     await s.page.waitForFunction(()=>GbaMenus.showing==="yesno",null,{timeout:9000});
     await s.shot("challenge");await s.press("z");
-    let sawOak=false;
+    assert.equal(await s.eval(()=>Player.itemCount(Game.player,"old-sea-map")),0);
+    let sawOak=false,receipt=false;
     for(let i=0;i<750;i++){
       const state=await s.eval(()=>({won:Game.player.flags.oakBattleWon,idle:Overworld.idle(),
         oak:!!document.querySelector('img[src$="oak-speech-oak.png"]')?.getClientRects().length,
         text:document.getElementById("textbox").textContent}));
       if(i%80===0)console.log(i,state);
       if(state.oak&&!sawOak){await s.wait(250);await s.shot("oak");sawOak=true;}
-      if(state.won){await s.wait(650);await s.shot("victory");break;}
+      if(state.won&&!receipt&&/received the old sea map/i.test(state.text)){
+        receipt=true;await s.shot("map");
+      }
+      if(receipt&&state.idle)break;
       await s.press("z",55);
     }
+    assert(receipt,"Oak presented the Old Sea Map");
     assert(await invited());
+    assert(await s.eval(()=>Overworld.idle()&&Game.player.flags.gotOldSeaMap&&Player.itemCount(Game.player,"old-sea-map")===1));
     assert(await s.eval(()=>Save.write(Game.player).ok&&RaidDens.leaders(Save.read().player.flags).some(l=>l.name==="Professor Oak")));
+    assert.equal(await s.eval(()=>Player.itemCount(Save.read().player,"old-sea-map")),1);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
     console.log("Oak defeated and raid invitation saved.");
   }finally{await s.shot("last");await s.close();}

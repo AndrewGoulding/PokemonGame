@@ -16,9 +16,14 @@ assert(!has(flags,"Professor Oak"));
   for(const [starter,last] of [["Bulbasaur","Charizard"],["Squirtle","Venusaur"],["Charmander","Blastoise"]]){
     const player=Player.create("RED"),f=player.flags;
     Object.assign(f,{starter,pokedex:true});
-    let outcome="lost",confirm=false,attempts=0;
+    const maps=()=>Player.itemCount(player,"old-sea-map");
+    let outcome="lost",confirm=false,attempts=0,receipts=0;
     const scene=StoryEvents.create({player,confirm:async()=>confirm,canBattle:()=>true,
-      show(){},say:async()=>{},battle:async(kind,{foe})=>{
+      show(){},say:async()=>{},sayWithJingle:async(jingle,text)=>{
+        assert.equal(jingle,"mus_obtain_key_item");
+        assert.match(text,/Old Sea Map/);
+        receipts++;
+      },battle:async(kind,{foe})=>{
         attempts++;
         assert.equal(kind,"trainer");
         assert.equal(foe.name,"Professor Oak");
@@ -32,14 +37,34 @@ assert(!has(flags,"Professor Oak"));
     Player.markCaught(player,"Mewtwo");
     assert(!await scene.challengeOak());
     assert.equal(attempts,0);
+    assert.equal(maps(),0);
     confirm=true;
     assert(await scene.challengeOak());
     assert(!has(f,"Professor Oak"));
+    assert.equal(maps(),0);
     outcome="won";
+    // Older saves may already have the map from Celio.
+    if(starter==="Charmander"){
+      Player.addItem(player,"old-sea-map");
+      f.gotOldSeaMap=true;
+    }
     assert(await scene.challengeOak());
     assert(has(f,"Professor Oak"));
     assert(!await scene.challengeOak());
+    assert.equal(maps(),1);
+    assert(f.gotOldSeaMap);
+    assert.equal(receipts,starter==="Charmander"?0:1);
+    if(starter==="Squirtle"){
+      // Before the reward moved, an Oak victory could be saved without a map.
+      Player.removeItem(player,"old-sea-map");
+      delete f.gotOldSeaMap;
+      assert(await scene.challengeOak());
+      assert(!await scene.challengeOak());
+      assert.equal(maps(),1);
+      assert.equal(receipts,2);
+    }
     assert.equal(attempts,2);
+    assert.equal(Player.itemCount(Player.load(JSON.parse(Player.serialize(player))).player,"old-sea-map"),1);
     assert(has(Player.load(JSON.parse(Player.serialize(player))).player.flags,"Professor Oak"));
   }
   const names=["Koichi","Professor Oak"];
