@@ -588,9 +588,10 @@
         const r = await this.ask(p, { type: "respond", prompt: describeEvent(this, ev, chain), event: ev, options: opts.concat([{ label: "Don't respond", pass: true }]) });
         const o = r != null && r >= 0 ? opts[r] : null;
         if (!o) { passes++; continue; }
-        passes = 0;
         const link = await this.activate(p, o, chain.length ? chain[chain.length - 1] : null, ev);
-        if (link) chain.push(link);
+        if (!link) { k--; continue; }
+        passes = 0;
+        chain.push(link);
         // (a chain: each link answerable in turn, then resolved from the last back)
         if (chain.length) { await this.buildChain(chain, ev); return; }
       }
@@ -714,6 +715,19 @@
     async activate(p, o, prev, ev) {
       const c = o.card, e = effectOf(c.no), a = o.eff || e.activate;
       let z = o.zone || null;
+      // Choose before committing any costs. Target reactions still run at the
+      // normal point in activation, once the choice has been confirmed.
+      const data = {};
+      let selected;
+      if (a.targetFirst && !this.opts.controllers[p].ai) {
+        const draft = { p, card: c, zone: z, prev, event: ev, targets: [], data, selecting: true };
+        if (a.prepareCost && !(await a.prepareCost(this, draft))) return null;
+        await a.target(this, draft);
+        selected = draft.selected;
+        if (!selected) return null;
+      }
+      if (o.mainHand && !(await this.handCost(p))) return null;
+      if (o.ignition && z) z.data.usedTurn = this.turn;
       if (o.from === "hand-quick" || o.from === "hand-effect") {
         if (o.from === "hand-quick") await this.discard(p, c, "cost");
       } else if (o.from === "hand") {
@@ -724,12 +738,13 @@
         z = newZone(c, { faceUp: true, placedTurn: this.turn });
         this.players[p].zones[i] = z;
       } else if (z && o.from !== "monster") z.faceUp = true;
-      const link = { p, card: c, zone: z, prev, event: ev, speed: this.speedOf(c.no, a), resolve: a.resolve, targets: [], data: {}, label: this.name(c),
+      const link = { p, card: c, zone: z, prev, event: ev, speed: this.speedOf(c.no, a), resolve: a.resolve, targets: [], data, selected, label: this.name(c),
         stays: !!(a.stays || CardInfo.icon(c.no) === ICON.CONTINUOUS || CardInfo.icon(c.no) === ICON.FIELD || CardInfo.icon(c.no) === ICON.EQUIP) };
       if (o.from === "field" && this.skills?.trap(p, z)) await this.skills.mark(p, "trap");
       await this.emit({ type: "activate", p, card: c, zone: z, link });
       await this.notify({ type: "activated", p, card: c, zone: z, link, from: o.from });
-      if (a.cost && (await a.cost(this, link)) === false) { link.negated = true; }
+      if (a.prepareCost && !selected && !(await a.prepareCost(this, link))) link.negated = true;
+      if (!link.negated && a.cost && (await a.cost(this, link)) === false) link.negated = true;
       if (!link.negated && a.target && (await a.target(this, link)) === false) link.negated = true;
       if (o.from !== "monster" && CardInfo.isSpell(c.no)) this.players[p].flags.spellThisTurn = true;
       return link;
@@ -745,9 +760,10 @@
           o = r != null && r >= 0 ? opts[r] : null;
         }
         if (!o) { passes++; who = 1 - who; continue; }
-        passes = 0;
         const link = await this.activate(who, o, chain[chain.length - 1], null);
-        if (link) chain.push(link);
+        if (!link) continue;
+        passes = 0;
+        chain.push(link);
         who = 1 - who;
       }
       await this.resolveChain(chain);
@@ -995,7 +1011,7 @@
       const n = [0, 1].reduce((k, q) => k + this.allZones(q).filter((z) => { const e = this.live(z); return e && e.handCost; }).length, 0) * 500;
       if (!n) return true;
       if (this.players[p].lp <= n) return false;
-      await this.payLp(p, n);
+      await this.payLp(p, n, "hand");
       return true;
     },
     async doAction(p, a) {
@@ -1050,10 +1066,10 @@
         }
         case "activate": case "ignition": case "hand-effect": {
           const e = effectOf((a.card || a.zone.card).no);
-          if (a.act === "activate" && a.from === "hand" && !(await this.handCost(p))) return;
           const eff = a.act === "ignition" ? e.ignition : a.act === "hand-effect" ? e.handActivate : null;
           const o = { card: a.card || a.zone.card, zone: a.zone, from: a.act === "activate" ? a.from : a.act === "hand-effect" ? "hand-effect" : "monster", eff };
-          if (a.act === "ignition" && a.zone.card && a.zone.data) a.zone.data.usedTurn = this.turn;
+          o.mainHand = a.act === "activate" && a.from === "hand";
+          o.ignition = a.act === "ignition";
           const link = await this.activate(p, o, null, null);
           if (!link) return;
           link.fromMonster = a.act !== "activate";
@@ -1305,8 +1321,16 @@
     async destroyAll(d, zones, why) { let n = 0; for (const z of zones.slice()) if (d.locate(z) && (await d.destroy(z, why || "effect"))) n++; return n; },
     // Pick a target zone for link (its chainB): stored in link.targets; false if there's none.
     async target(d, link, prompt, filter, opts) {
-      const z = await d.pickZone(link.p, prompt, filter, opts);
+      if (link.selecting) {
+        link.selected = await d.pickZone(link.p, prompt, filter, { ...opts, cancel: true });
+        return false; // Stop the target hooks until activation.
+      }
+      const z = link.selected || await d.pickZone(link.p, prompt, filter, opts);
       if (!z) return false;
+      if (link.selected) {
+        const at = d.locate(z);
+        if (!at || !filter(z, at.p, at.i)) return false;
+      }
       link.targets = [z];
       return true;
     },
@@ -1611,7 +1635,7 @@
     await d.destroy(zs.find((z) => d.atkOf(z) === hi), "effect"); } } });
   const destroyTarget = (prompt, filter, sides, area) => ({ activate: {
     can: (d, ctx) => any(d, (z, q, i) => (!sides || sides(ctx.p).includes(q)) && z !== ctx.zone && (!filter || filter(d, z, q, i)), { area }),
-    target: (d, link) => H.target(d, link, prompt, (z, q, i) => (!sides || sides(link.p).includes(q)) && z !== link.zone && (!filter || filter(d, z, q, i)), { area }),
+    targetFirst: true, target: (d, link) => H.target(d, link, prompt, (z, q, i) => (!sides || sides(link.p).includes(q)) && z !== link.zone && (!filter || filter(d, z, q, i)), { area }),
     resolve: async (d, link) => { const z = t0(d, link); if (z) await d.destroy(z, "effect"); } } });
   const OPP = (p) => [1 - p], BOTH = () => [0, 1];
   define("Mystical Space Typhoon", destroyTarget("Destroy which Spell or Trap Card?", (d, z, q, i) => i >= 5, BOTH, "spell"));
@@ -1942,11 +1966,11 @@
   define("Sage's Stone", { activate: { can: (d, ctx) => H.canSummonHere(d, ctx.p) && up(d, ctx.p).some((z) => isName(z.card, "Dark Magician Girl")) && d.players[ctx.p].hand.concat(d.players[ctx.p].deck).some((c) => isName(c, "Dark Magician")),
     resolve: async (d, link) => { const c = await d.pickCard(link.p, "Special Summon which Dark Magician?", d.players[link.p].hand.concat(d.players[link.p].deck), (c) => isName(c, "Dark Magician")); if (c) await d.specialSummon(link.p, c, { how: "special", position: "choose" }); DM.shuffle(d, d.players[link.p].deck); } } });
   define("Giant Trunade", { activate: { can: (d, ctx) => H.st(d).some((z) => z !== ctx.zone), resolve: async (d, link) => { for (const z of H.st(d).filter((z) => z !== link.zone)) await d.toHand(z.card, "effect"); } } });
-  define("Nobleman of Crossout", { activate: { can: (d) => mons(d).some((z) => !z.faceUp), target: (d, link) => pickMon(d, link, "Destroy which face-down monster?", (z) => !z.faceUp),
+  define("Nobleman of Crossout", { activate: { can: (d) => mons(d).some((z) => !z.faceUp), targetFirst: true, target: (d, link) => pickMon(d, link, "Destroy which face-down monster?", (z) => !z.faceUp),
     resolve: async (d, link) => { const z = t0(d, link); if (z && (await d.destroy(z, "effect"))) { const c = z.card; if (d.players[c.owner].grave.includes(c)) await d.banish(c); } } } });
-  define("Nobleman of Extermination", { activate: { can: (d, ctx) => H.st(d).some((z) => !z.faceUp && z !== ctx.zone), target: (d, link) => pickST(d, link, "Destroy which face-down card?", (z) => !z.faceUp && z !== link.zone),
+  define("Nobleman of Extermination", { activate: { can: (d, ctx) => H.st(d).some((z) => !z.faceUp && z !== ctx.zone), targetFirst: true, target: (d, link) => pickST(d, link, "Destroy which face-down card?", (z) => !z.faceUp && z !== link.zone),
     resolve: async (d, link) => { const z = t0(d, link); if (z && (await d.destroy(z, "effect"))) { const c = z.card; if (d.players[c.owner].grave.includes(c)) await d.banish(c); } } } });
-  define("De-Spell", { activate: { can: (d, ctx) => H.st(d).some((z) => z !== ctx.zone && (!z.faceUp || C.isSpell(z.card.no))), target: (d, link) => pickST(d, link, "Destroy which Spell Card?", (z) => z !== link.zone && (!z.faceUp || C.isSpell(z.card.no))),
+  define("De-Spell", { activate: { can: (d, ctx) => H.st(d).some((z) => z !== ctx.zone && (!z.faceUp || C.isSpell(z.card.no))), targetFirst: true, target: (d, link) => pickST(d, link, "Destroy which Spell Card?", (z) => z !== link.zone && (!z.faceUp || C.isSpell(z.card.no))),
     resolve: async (d, link) => { const z = t0(d, link); if (!z) return; if (C.isSpell(z.card.no)) await d.destroy(z, "effect"); else await d.emit({ type: "reveal", p: d.controllerOf(z), card: z.card }); } } });
   define("Sebek's Blessing", { activate: { when: "battle-damage", can: (d, ctx) => ctx.event && ctx.event.p !== ctx.p && ctx.event.direct !== false, resolve: async (d, link) => d.heal(link.p, link.event.amount) } });
   define("Order to Charge", { activate: { can: (d, ctx) => up(d, ctx.p).some((z) => C.kind(z.card.no) === "normal") && d.monsters(1 - ctx.p).length > 0,
@@ -2054,15 +2078,15 @@
   define("Backup Soldier", { activate: { can: (d, ctx) => H.graveMon(d, ctx.p).length >= 5, resolve: async (d, link) => {
     const cs = await d.pickCards(link.p, "Add up to 3 monsters to your hand.", H.graveMon(d, link.p, (c) => C.kind(c.no) === "normal" && C.atk(c.no) <= 1500), null, { count: 3, min: 0 }); for (const c of cs || []) await d.toHand(c); } } });
   define("Raigeki Break", { activate: { can: (d, ctx) => d.players[ctx.p].hand.length > 0 && any(d, (z) => z !== ctx.zone), cost: async (d, link) => !!(await H.discardOne(d, link.p)),
-    target: (d, link) => H.target(d, link, "Destroy which card?", (z) => z !== link.zone), resolve: async (d, link) => { const z = t0(d, link); if (z) await d.destroy(z, "effect"); } } });
+    targetFirst: true, target: (d, link) => H.target(d, link, "Destroy which card?", (z) => z !== link.zone), resolve: async (d, link) => { const z = t0(d, link); if (z) await d.destroy(z, "effect"); } } });
   define("Compulsory Evacuation Device", { activate: { can: (d) => mons(d).length > 0, target: (d, link) => pickMon(d, link, "Return which monster to its owner's hand?"), resolve: async (d, link) => { const z = t0(d, link); if (z) await d.toHand(z.card); } } });
-  define("Ring of Destruction", { activate: { can: (d) => up(d).length > 0, target: (d, link) => pickMon(d, link, "Destroy which monster?", (z) => z.faceUp),
+  define("Ring of Destruction", { activate: { can: (d) => up(d).length > 0, targetFirst: true, target: (d, link) => pickMon(d, link, "Destroy which monster?", (z) => z.faceUp),
     resolve: async (d, link) => { const z = t0(d, link); if (!z) return; const a = d.atkOf(z); if (await d.destroy(z, "effect")) { await d.damage(0, a, "effect"); await d.damage(1, a, "effect"); } } } });
-  define("Destruction Ring", { activate: { can: (d, ctx) => up(d, ctx.p).length > 0, target: (d, link) => pickMon(d, link, "Destroy which of your monsters?", (z) => z.faceUp, [link.p]),
+  define("Destruction Ring", { activate: { can: (d, ctx) => up(d, ctx.p).length > 0, targetFirst: true, target: (d, link) => pickMon(d, link, "Destroy which of your monsters?", (z) => z.faceUp, [link.p]),
     resolve: async (d, link) => { const z = t0(d, link); if (z && (await d.destroy(z, "effect"))) await d.together(async () => { await d.damage(0, 1000, "effect"); await d.damage(1, 1000, "effect"); }); } } });
   define("Altar for Tribute", { activate: { can: (d, ctx) => d.monsters(ctx.p).length > 0, target: (d, link) => pickMon(d, link, "Send which monster to the Graveyard?", null, [link.p]),
     resolve: async (d, link) => { const z = t0(d, link); if (z) { const a = C.atk(z.card.no); await d.sendToGrave(z.card, "effect"); await d.heal(link.p, a); } } } });
-  define("Michizure", { activate: { when: "monster-to-grave", can: (d, ctx) => ctx.event.p === ctx.p && mons(d).length > 0, target: (d, link) => pickMon(d, link, "Destroy which monster?"), resolve: async (d, link) => { const z = t0(d, link); if (z) await d.destroy(z, "effect"); } } });
+  define("Michizure", { activate: { when: "monster-to-grave", can: (d, ctx) => ctx.event.p === ctx.p && mons(d).length > 0, targetFirst: true, target: (d, link) => pickMon(d, link, "Destroy which monster?"), resolve: async (d, link) => { const z = t0(d, link); if (z) await d.destroy(z, "effect"); } } });
   define("Self-Destruct Button", { activate: { can: (d, ctx) => d.players[1 - ctx.p].lp - d.players[ctx.p].lp >= 7000, resolve: async (d) => { d.players[0].lp = 0; d.players[1].lp = 0; d.checkWin(); } } });
   define("Frozen Soul", { activate: { can: (d, ctx) => d.players[1 - ctx.p].lp - d.players[ctx.p].lp >= 2000, resolve: async (d, link) => { d.players[1 - link.p].flags.skipBattle = true; } } });
   define("DNA Surgery", { activate: { resolve: async (d, link) => { const o = await d.choose(link.p, "Declare a Type.", DM.TYPESLIST()); if (o && link.zone) link.zone.data.type = o.value; } },
@@ -2881,7 +2905,7 @@
   define("Good Goblin Housekeeping", { activate: { resolve: async (d, link) => {
     await d.drawCards(link.p, 1 + d.players[link.p].grave.filter((c) => isName(c, "Good Goblin Housekeeping")).length);
     const c = await d.pickCard(link.p, "Return which card to the bottom of your Deck?", d.players[link.p].hand); if (c) await d.toDeck(c, false); } } });
-  define("Assault on GHQ", { activate: { can: (d, ctx) => d.monsters(ctx.p).length > 0, target: (d, link) => pickMon(d, link, "Destroy which of your monsters?", null, [link.p]),
+  define("Assault on GHQ", { activate: { can: (d, ctx) => d.monsters(ctx.p).length > 0, targetFirst: true, target: (d, link) => pickMon(d, link, "Destroy which of your monsters?", null, [link.p]),
     resolve: async (d, link) => { const z = t0(d, link); if (z) await d.destroy(z, "effect"); for (const c of d.players[1 - link.p].deck.slice(0, 2)) await d.sendToGrave(c, "effect"); } } });
   define("Elemental Burst", { activate: { can: (d, ctx) => ["WIND", "WATER", "FIRE", "EARTH"].every((a) => d.monsters(ctx.p).some((z) => H.attrOf(d, z) === ATTR[a])),
     cost: async (d, link) => { for (const a of ["WIND", "WATER", "FIRE", "EARTH"]) { const z = await d.pickZone(link.p, "Tribute which " + a + " monster?", (x, q) => q === link.p && H.attrOf(d, x) === ATTR[a], { sides: [link.p], area: "monster" }); if (!z) return false; await d.sendToGrave(z.card, "tribute"); } return true; },
@@ -4068,7 +4092,7 @@
     if (cs && cs.length && link.zone && d.locate(link.zone)) link.zone.links.push({ kind: "self", stats: { atk: 300 * cs.length }, until: d.turn + 1 }); } } });
   define("Freed the Brave Wanderer", { ignition: { can: (d, ctx) => mine(d, ctx) && once(ctx.zone, d) && graveOf(d, ctx.p, (c) => C.attribute(c.no) === ATTR.LIGHT).length >= 2 && up(d).some((x) => d.atkOf(x) > d.atkOf(ctx.zone)),
     cost: async (d, link) => { const cs = await d.pickCards(link.p, "Banish 2 LIGHT monsters from your Graveyard.", graveOf(d, link.p, (c) => C.attribute(c.no) === ATTR.LIGHT), null, { count: 2, cancel: true }); if (!cs || cs.length < 2) return false; for (const c of cs) await d.banish(c, "cost"); return true; },
-    target: (d, link) => H.target(d, link, "Destroy which monster with higher ATK?", (x) => x.faceUp && d.atkOf(x) > d.atkOf(link.zone), { area: "monster" }),
+    targetFirst: true, target: (d, link) => H.target(d, link, "Destroy which monster with higher ATK?", (x) => x.faceUp && d.atkOf(x) > d.atkOf(link.zone), { area: "monster" }),
     resolve: async (d, link) => { const t = t0(d, link); if (t && link.zone && d.locate(link.zone) && t.faceUp && d.atkOf(t) > d.atkOf(link.zone)) await d.destroy(t, "effect"); } } });
   define("Lekunga", { ignition: { repeatable: true, can: (d, ctx) => graveOf(d, ctx.p, (c) => C.attribute(c.no) === ATTR.WATER).length >= 2 && d.freeMonsterZone(ctx.p) >= 0,
     cost: async (d, link) => { const cs = await d.pickCards(link.p, "Banish 2 WATER monsters from your Graveyard.", graveOf(d, link.p, (c) => C.attribute(c.no) === ATTR.WATER), null, { count: 2, cancel: true }); if (!cs || cs.length < 2) return false; for (const c of cs) await d.banish(c, "cost"); return true; },
@@ -4081,7 +4105,7 @@
   define("Guardian Ceal", guardian("Shooting Star Bow - Ceal", { ignition: { repeatable: true,
     can: (d, ctx) => ctx.zone.links.some((l) => l.kind === "equip" && l.from && d.locate(l.from) && C.isSpell(l.from.card.no)) && d.monsters(1 - ctx.p).length > 0,
     cost: async (d, link) => { const eq = await d.pickZone(link.p, "Send which Equip Spell to the Graveyard?", (x) => x.equippedTo === link.zone && C.isSpell(x.card.no), { area: "spell", cancel: true }); if (!eq) return false; await d.sendToGrave(eq.card, "cost"); return true; },
-    target: (d, link) => H.target(d, link, "Destroy which monster?", (x, q) => q !== link.p, { area: "monster", sides: [1 - link.p] }),
+    targetFirst: true, target: (d, link) => H.target(d, link, "Destroy which monster?", (x, q) => q !== link.p, { area: "monster", sides: [1 - link.p] }),
     resolve: async (d, link) => { const t = t0(d, link); if (t) await d.destroy(t, "effect"); } } }));
   define("Guardian Grarl", guardian("Gravity Axe - Grarl", { specialFromHand: (d, p) => d.players[p].hand.length === 1 && d.countOnField(N("Gravity Axe - Grarl"), p) > 0 }));
   define("Super Robolady", { ignition: { can: (d, ctx) => mine(d, ctx) && ctx.zone.placedTurn !== d.turn && d.players[ctx.p].fusion.some((c) => isName(c, "Super Roboyarou")),
@@ -4522,7 +4546,7 @@
     if (!z) return; await d.toHand(z.card, "effect"); if (!d.locate(z)) await H.destroyAll(d, H.st(d).filter((s) => s !== link.zone)); } } });
   const negatesTraps = (d, z) => { const e = DM.effectOf(z.card.no) || {}; return z.faceUp && !z.card.token && (e.negatesTraps || e.noBattleTraps || e.noTrapsOnSummon || /negate[^.]*Trap/i.test(DM.text(z.card.no))); };
   define("Double Snare", { activate: { can: (d, ctx) => [0, 1].some((q) => d.allZones(q).some((z) => z !== ctx.zone && negatesTraps(d, z))),
-    target: (d, link) => H.target(d, link, "Destroy which card that negates Traps?", (z) => z !== link.zone && negatesTraps(d, z)),
+    targetFirst: true, target: (d, link) => H.target(d, link, "Destroy which card that negates Traps?", (z) => z !== link.zone && negatesTraps(d, z)),
     resolve: async (d, link) => { const z = t0(d, link); if (z) await d.destroy(z, "effect"); } } });
   const dragonHere = (d, p) => up(d, p).some((z) => H.isType(d, z, "Dragon"));
   define("Dragon's Gunfire", { activate: { can: (d, ctx) => dragonHere(d, ctx.p), target: async (d, link) => {
@@ -4533,9 +4557,9 @@
     return link.data.v === 0 || H.target(d, link, "Destroy which monster?", (z) => z.faceUp && d.defOf(z) <= 800, { area: "monster" }); },
     resolve: async (d, link) => { if (!link.data.v) return d.damage(1 - link.p, 800, "effect"); const z = t0(d, link); if (z && d.defOf(z) <= 800) await d.destroy(z, "effect"); } } });
   define("Stamping Destruction", { activate: { can: (d, ctx) => dragonHere(d, ctx.p) && H.st(d).some((z) => z !== ctx.zone),
-    target: (d, link) => H.target(d, link, "Destroy which Spell or Trap Card?", (z, q, i) => i >= 5 && z !== link.zone, { area: "spell" }),
+    targetFirst: true, target: (d, link) => H.target(d, link, "Destroy which Spell or Trap Card?", (z, q, i) => i >= 5 && z !== link.zone, { area: "spell" }),
     resolve: async (d, link) => { const z = t0(d, link); if (!z) return; const q = d.controllerOf(z); if (await d.destroy(z, "effect")) await d.damage(q, 500, "effect"); } } });
-  define("Soul Taker", { activate: { can: (d, ctx) => up(d, 1 - ctx.p).length > 0, target: (d, link) => pickMon(d, link, "Destroy which of their monsters?", (z) => z.faceUp, [1 - link.p]),
+  define("Soul Taker", { activate: { can: (d, ctx) => up(d, 1 - ctx.p).length > 0, targetFirst: true, target: (d, link) => pickMon(d, link, "Destroy which of their monsters?", (z) => z.faceUp, [1 - link.p]),
     resolve: async (d, link) => { const z = t0(d, link); if (z) await d.destroy(z, "effect"); await d.heal(1 - link.p, 1000); } } });
   define("Spell Shattering Arrow", DM.EFFECTS[N("Enchanted Arrow")]);
   define("Dark Core", { activate: { can: (d, ctx) => handCount(d, ctx) > 0 && up(d).length > 0, cost: discardCost(),
@@ -5314,7 +5338,7 @@
     resolve: async (d, link) => { const c = link.event.card; if (!inGrave(d, c)) return; const z = await ss(d, link.p, c); if (z) z.links.push({ kind: "self", stats: { atk: 800 } }); } } });
   const lostST = (kind) => ({ activate: { when: "destroyed",
     can: (d, ctx) => { const c = ctx.event.card; return ctx.event.p === ctx.p && !!c && !c.token && C["is" + kind](c.no) && c.xBy === 1 - ctx.p && inGrave(d, c) && H.st(d).some((z) => z !== ctx.zone); },
-    target: (d, link) => H.target(d, link, "Destroy which Spell or Trap Card?", (z, q, i) => i >= 5 && z !== link.zone, { area: "spell" }),
+    targetFirst: true, target: (d, link) => H.target(d, link, "Destroy which Spell or Trap Card?", (z, q, i) => i >= 5 && z !== link.zone, { area: "spell" }),
     resolve: async (d, link) => { const z = t0(d, link); if (z) await d.destroy(z, "effect"); } } });
   define("Driving Snow", lostST("Trap"));
   define("Gust", lostST("Spell"));
@@ -6068,7 +6092,7 @@
   define("Ring of Destruction", { activate: { when: ["main", "any"],
     can: (d, ctx) => d.turnPlayer !== ctx.p && d.players[ctx.p].flags.e3Ring !== d.turn && up(d, 1 - ctx.p).some((z) => d.atkOf(z) <= d.players[1 - ctx.p].lp),
     cost: async (d, link) => { d.players[link.p].flags.e3Ring = d.turn; return true; },
-    target: (d, link) => H.target(d, link, "Destroy which monster?", (z, q) => q === 1 - link.p && z.faceUp && d.atkOf(z) <= d.players[1 - link.p].lp, { area: "monster" }),
+    targetFirst: true, target: (d, link) => H.target(d, link, "Destroy which monster?", (z, q) => q === 1 - link.p && z.faceUp && d.atkOf(z) <= d.players[1 - link.p].lp, { area: "monster" }),
     resolve: async (d, link) => {
       const z = t0(d, link); if (!z || !z.faceUp) return;
       const a = origAtk(z);
@@ -6250,7 +6274,7 @@
   define("Exiled Force", { ignition: {
     can: (d, ctx) => mons(d).some((z) => z !== ctx.zone),
     cost: async (d, link) => { await d.sendToGrave(link.card, "tribute"); return true; },
-    target: (d, link) => H.target(d, link, "Destroy which monster?", (z) => z !== link.zone, { area: "monster" }),
+    targetFirst: true, target: (d, link) => H.target(d, link, "Destroy which monster?", (z) => z !== link.zone, { area: "monster" }),
     resolve: async (d, link) => { const z = t0(d, link); if (z) await d.destroy(z, "effect"); } } });
   // The Spirit monsters: back to the hand at the End Phase of the turn they're flipped face up, too; Dark Dust Spirit's destruction when flipped.
   const SPIRITS = ["Inaba White Rabbit", "Yata-Garasu", "Susa Soldier", "Yamata Dragon", "Great Long Nose", "Hino-Kagu-Tsuchi", "Fushi No Tori", "Dark Dust Spirit"];
@@ -6454,7 +6478,7 @@
     specialCost: async (d, p, c) => { const zs = contactZones(d, p, c.no); if (!zs) return false; for (const z of zs) await d.banish(z.card, "cost"); return true; },
     ignition: { repeatable: true, can: (d, ctx) => handCount(d, ctx) > 0 && H.any(d, (z, q) => filter(z, q, ctx.p), { sides: [1 - ctx.p], area }),
       cost: discardCost(),
-      target: (d, link) => H.target(d, link, prompt, (z, q) => filter(z, q, link.p), { sides: [1 - link.p], area }),
+      targetFirst: true, target: (d, link) => H.target(d, link, prompt, (z, q) => filter(z, q, link.p), { sides: [1 - link.p], area }),
       resolve: async (d, link) => { const z = t0(d, link); if (z && filter(z, ctl(d, z), link.p)) await d.destroy(z, "effect"); } } });
   define("XY-Dragon Cannon", contact("Destroy which face-up Spell/Trap?", (z, q, p) => q !== p && z.faceUp, "spell"));
   define("XYZ-Dragon Cannon", contact("Destroy which card?", (z, q, p) => q !== p, null));
@@ -6603,7 +6627,7 @@
     },
     ignition: { repeatable: true, can: (d, ctx) => mine(d, ctx) && d.players[ctx.p].lp > 1000 && up(d).some((x) => x !== ctx.zone),
       cost: async (d, link) => { await d.payLp(link.p, 1000); return true; },
-      target: (d, link) => H.target(d, link, "Destroy which monster?", (z) => z !== link.zone, { area: "monster" }),
+      targetFirst: true, target: (d, link) => H.target(d, link, "Destroy which monster?", (z) => z !== link.zone, { area: "monster" }),
       resolve: async (d, link) => { const t = H.t(d, link); if (t) await d.destroy(t, "effect"); } } }));
   // (the rules they need: no Normal Set; nothing activated in answer to their Normal Summon; Obelisk not targeted)
   const create0 = DM.create;
@@ -6777,7 +6801,7 @@
         const was = this.e51Act; this.e51Act = { p, spell: C.isSpell(opt.card.no) && opt.from !== "monster" && opt.from !== "hand-quick" && opt.from !== "hand-effect" };
         try { return await o.activate.call(this, p, opt, prev, ev); } finally { this.e51Act = was; }
       },
-      async payLp(p, n) { const A = this.e51Act; if (A && A.spell && A.p === p && this.liveWith("e51SpellEcon", p)) return; return o.payLp.call(this, p, n); },
+      async payLp(p, n, reason) { const A = this.e51Act; if (reason !== "hand" && A && A.spell && A.p === p && this.liveWith("e51SpellEcon", p)) return; return o.payLp.call(this, p, n); },
       // (Grave Protector)
       async sendToGrave(c, why) {
         if (why === "battle" && !c.token && this.zoneOf(c) && this.liveWith("e51GraveProtector")) { const l = this.zoneOf(c); await this.toDeck(c, "shuffle", "effect"); return { zone: l.i, p: l.p, z: l.z }; }
@@ -7049,15 +7073,16 @@
   // ----- Ignition effects -----
   define("Orca Mega-Fortress of Darkness", { ignition: {
     can: (d, ctx) => mine(d, ctx) && ((d.monsters(ctx.p).some((z) => isName(z.card, "Torpedo Fish")) && mons(d).length > 1) || (d.monsters(ctx.p).some((z) => isName(z.card, "Cannonball Spear Shellfish")) && H.st(d).length > 0)),
-    cost: async (d, link) => {
+    prepareCost: async (d, link) => {
       const fish = d.monsters(link.p).some((z) => isName(z.card, "Torpedo Fish")) && mons(d).length > 1, shell = d.monsters(link.p).some((z) => isName(z.card, "Cannonball Spear Shellfish")) && H.st(d).length > 0;
       const opts = [fish && { label: "Tribute Torpedo Fish: destroy a monster", v: "monster", n: "Torpedo Fish" }, shell && { label: "Tribute Cannonball Spear Shellfish: destroy a Spell or Trap", v: "spell", n: "Cannonball Spear Shellfish" }].filter(Boolean);
       const o = opts.length > 1 ? await d.choose(link.p, "Orca Mega-Fortress of Darkness:", opts) : opts[0];
       if (!o) return false;
       const z = await d.pickZone(link.p, "Tribute which " + o.n + "?", (x, q) => q === link.p && isName(x.card, o.n), { sides: [link.p], area: "monster", cancel: true });
       if (!z) return false;
-      link.data.area = o.v; await d.sendToGrave(z.card, "tribute"); return true; },
-    target: (d, link) => H.target(d, link, "Destroy which card?", (z) => z !== link.zone, link.data.area ? { area: link.data.area } : {}),
+      link.data.area = o.v; link.data.tribute = z; return true; },
+    cost: async (d, link) => { await d.sendToGrave(link.data.tribute.card, "tribute"); return true; },
+    targetFirst: true, target: (d, link) => H.target(d, link, "Destroy which card?", (z) => z !== link.zone && z !== link.data.tribute, link.data.area ? { area: link.data.area } : {}),
     resolve: async (d, link) => { const t = t0(d, link); if (t) await d.destroy(t, "effect"); } } });
   define("Avatar of The Pot", { ignition: { can: (d, ctx) => mine(d, ctx) && d.players[ctx.p].hand.some((c) => isName(c, "Pot of Greed")),
     cost: async (d, link) => { const c = await d.pickCard(link.p, "Send which Pot of Greed to the Graveyard?", d.players[link.p].hand, (x) => isName(x, "Pot of Greed")); if (!c) return false; await d.discard(link.p, c, "cost"); return true; },
@@ -7293,17 +7318,22 @@
   define("Armed Dragon LV3", lvStandby("Armed Dragon LV5"));
   const sendMon = (d, link) => d.players[link.p].hand.filter((c) => c !== link.card && C.isMonster(c.no));
   const minAtk = (d, p) => Math.min(...up(d, 1 - p).map((z) => d.atkOf(z)));
-  const sendCost = async (d, link, filter) => {
+  const chooseSend = async (d, link, filter) => {
     const c = await d.pickCard(link.p, "Send which monster from your hand to the Graveyard?", sendMon(d, link), filter, { cancel: true });
     if (!c) return false;
     link.data.sent = C.atk(c.no);
-    await d.sendToGrave(c, "cost");
+    link.data.payment = c;
+    return true;
+  };
+  const sendCost = async (d, link) => {
+    if (!link.data.payment && !(await chooseSend(d, link))) return false;
+    await d.sendToGrave(link.data.payment, "cost");
     return true;
   };
   define("Armed Dragon LV5", Object.assign(lvEnd("Armed Dragon LV7"), { ignition: {
     can: (d, ctx) => mine(d, ctx) && up(d, 1 - ctx.p).length > 0 && sendMon(d, ctx).some((c) => C.atk(c.no) >= minAtk(d, ctx.p)),
-    cost: (d, link) => sendCost(d, link, (c) => C.atk(c.no) >= minAtk(d, link.p)),
-    target: (d, link) => pickMon(d, link, "Destroy which monster?", (z) => z.faceUp && d.atkOf(z) <= (link.data.sent == null ? Infinity : link.data.sent), [1 - link.p]),
+    prepareCost: (d, link) => chooseSend(d, link, (c) => C.atk(c.no) >= minAtk(d, link.p)), cost: sendCost,
+    targetFirst: true, target: (d, link) => pickMon(d, link, "Destroy which monster?", (z) => z.faceUp && d.atkOf(z) <= (link.data.sent == null ? Infinity : link.data.sent), [1 - link.p]),
     resolve: async (d, link) => { const t = t0(d, link); if (t) await d.destroy(t, "effect"); } } }));
   define("Armed Dragon LV7", { specialOnly: true, ignition: {
     can: (d, ctx) => mine(d, ctx) && up(d, 1 - ctx.p).length > 0 && sendMon(d, ctx).length > 0,
@@ -7939,7 +7969,7 @@
       resolve: async (d, link) => { const t = t0(d, link); if (t) d.addTemp(t, { setDef: 0 }); } } });
   define("Chiron the Mage", { ignition: { can: (d, ctx) => mine(d, ctx) && once(ctx.zone, d) && handCount(d, ctx, (c) => C.isSpell(c.no)) > 0 && H.st(d, 1 - ctx.p).length > 0,
     cost: discardCost((c) => C.isSpell(c.no), "Discard which Spell Card?"),
-    target: (d, link) => H.target(d, link, "Destroy which Spell or Trap Card?", (z, q, i) => q !== link.p && i >= 5, { area: "spell", sides: [1 - link.p] }),
+    targetFirst: true, target: (d, link) => H.target(d, link, "Destroy which Spell or Trap Card?", (z, q, i) => q !== link.p && i >= 5, { area: "spell", sides: [1 - link.p] }),
     resolve: async (d, link) => { const t = t0(d, link); if (t) await d.destroy(t, "effect"); } } });
   define("Hand of Nephthys", { ignition: { can: (d, ctx) => mine(d, ctx) && d.monsters(ctx.p).some((x) => x !== ctx.zone && !x.data.cannotTribute) && piles(d, ctx.p, ["hand", "deck"]).some((c) => isName(c, "Sacred Phoenix of Nephthys")),
     cost: async (d, link) => {
@@ -8237,7 +8267,7 @@
 
   // Blowback Dragon: targets the card when activated; the coins at resolution.
   define("Blowback Dragon", { ignition: { can: (d, ctx) => mine(d, ctx) && once(ctx.zone, d) && d.allZones(1 - ctx.p).length > 0,
-    target: (d, link) => H.target(d, link, "Destroy which card?", (x, q) => q !== link.p, { sides: [1 - link.p] }),
+    targetFirst: true, target: (d, link) => H.target(d, link, "Destroy which card?", (x, q) => q !== link.p, { sides: [1 - link.p] }),
     resolve: async (d, link) => { const t = t0(d, link); if ((await coins(d, link.p, 3)) >= 2 && t && d.locate(t)) await d.destroy(t, "effect"); } } });
 
   // Green, Red and Yellow Gadget: Normal or Special Summoned (not Flip Summoned).
@@ -8461,7 +8491,7 @@
   define("Elemental HERO Thunder Giant", { ignition: {
     can: (d, ctx) => mine(d, ctx) && once(ctx.zone, d) && d.players[ctx.p].hand.length > 0 && up(d).some((x) => origAtk(x) < d.atkOf(ctx.zone)),
     cost: async (d, link) => !!(await H.discardOne(d, link.p, "Discard a card for Thunder Giant.")),
-    target: (d, link) => H.target(d, link, "Destroy which face-up monster?", (x) => x.faceUp && origAtk(x) < d.atkOf(link.zone), { area: "monster" }),
+    targetFirst: true, target: (d, link) => H.target(d, link, "Destroy which face-up monster?", (x) => x.faceUp && origAtk(x) < d.atkOf(link.zone), { area: "monster" }),
     resolve: async (d, link) => { const t = t0(d, link); if (t && t.faceUp) await d.destroy(t, "effect"); } } });
   // Reshef the Dark Being: once per turn, discard 1 Spell: control of 1 opponent's monster until the end of the turn
   define("Reshef the Dark Being", { ignition: {
@@ -8521,16 +8551,17 @@
     } } });
   // Blast Magician: remove any number of Spell Counters, then target a face-up monster with ATK up to 700 x that number
   define("Blast Magician", { ignition: Object.assign({}, DM.EFFECTS[N("Blast Magician")].ignition, {
-    cost: async (d, link) => {
+    prepareCost: async (d, link) => {
       const max = SC.n(link.zone), opts = [];
       for (let n = 1; n <= max; n++) if (up(d).some((z) => d.atkOf(z) <= 700 * n)) opts.push({ label: "Remove " + n + " Spell Counter" + (n > 1 ? "s" : ""), value: n });
       if (!opts.length) return false;
       const o = await d.choose(link.p, "Remove how many Spell Counters?", opts);
       if (!o) return false;
-      link.zone.counters.spell -= o.value; link.data.n = o.value;
+      link.data.n = o.value;
       return true;
     },
-    target: (d, link) => H.target(d, link, "Destroy which face-up monster?", (x) => x.faceUp && d.atkOf(x) <= 700 * (link.data.n || SC.n(link.zone)), { area: "monster" }),
+    cost: (d, link) => { link.zone.counters.spell -= link.data.n; return true; },
+    targetFirst: true, target: (d, link) => H.target(d, link, "Destroy which face-up monster?", (x) => x.faceUp && d.atkOf(x) <= 700 * (link.data.n || SC.n(link.zone)), { area: "monster" }),
     resolve: async (d, link) => { const t = t0(d, link); if (t && t.faceUp) await d.destroy(t, "effect"); } }) });
   // Red-Eyes Darkness Dragon, Master Monk, Neo-Daedalus: the monster to Tribute need not be face up
   for (const [n, from] of [["Red-Eyes Darkness Dragon", "Red-Eyes Black Dragon"], ["Master Monk", "Monk Fighter"], ["Ocean Dragon Lord - Neo-Daedalus", "Levia-Dragon - Daedalus"]]) define(n, {

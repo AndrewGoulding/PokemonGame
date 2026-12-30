@@ -1,0 +1,87 @@
+"use strict";
+const assert = require("node:assert/strict");
+global.window = global;
+require("../data/duel-cards");
+require("../game/duel-engine");
+const D = DuelMonsters;
+function card(name, owner = 0) {
+  const no = D.numberOf(name);
+  assert(no, name);
+  return D.newCard(no, owner);
+}
+async function check(name, from, extra) {
+  let cancel = true, picks = 0;
+  const controller = {choose(d, req) {
+    if (req.type === "respond") return req.options.findIndex(o => o.pass);
+    if (req.type === "zones" && req.prompt.startsWith("Destroy")) {
+      assert(req.cancel, name);
+      picks++;
+      if (cancel) return -1;
+      return req.options.findIndex(o => o.p === 1);
+    }
+    return 0;
+  }};
+  const d = D.create({decks:[[],[]], controllers:[controller,controller], rng:()=>0});
+  d.turn = 2;
+  d.phase = "main1";
+  const [me, foe] = d.players, c = card(name);
+  const action = {act:from === "monster" ? "ignition" : "activate", from, card:c};
+  if (from === "hand") me.hand.push(c);
+  else action.zone = me.zones[from === "monster" ? 0 : 5] = D.newZone(c, {faceUp:from === "monster"});
+  me.hand.push(card("Blue-Eyes White Dragon"));
+  foe.zones[0] = D.newZone(card("Kuriboh",1));
+  if (extra) extra(me,foe);
+  const before = JSON.stringify(d.players);
+  await d.doAction(0,action);
+  assert.equal(picks,1,name);
+  assert.equal(JSON.stringify(d.players),before,name);
+  assert.equal(d.log.length,0,name);
+  assert.equal(d.chain.length,0,name);
+  cancel = false;
+  await d.doAction(0,action);
+  assert.equal(picks,2,name);
+  assert.equal(d.log.filter(e=>e.type==="activate").length,1,name);
+  if (name !== "Blowback Dragon") assert(foe.grave.length,name);
+  if (name === "Tribute to the Doomed") assert.equal(me.lp,7500);
+  if (name === "Raigeki Break") assert.equal(me.hand.length,0);
+}
+async function cancelResponse() {
+  let offers = 0, resolved = 0;
+  const player = {choose(d,req) {
+    if (req.type === "respond") {
+      assert(++offers <= 2);
+      return offers === 1 ? 0 : req.options.findIndex(o => o.pass);
+    }
+    assert.equal(req.prompt,"Destroy which card?");
+    assert(req.cancel);
+    return -1;
+  }};
+  const d = D.create({decks:[[],[]],controllers:[player,D.ai()]});
+  d.turn = 3;
+  const [me,foe] = d.players;
+  me.zones[5] = D.newZone(card("Raigeki Break"),{faceUp:false});
+  me.hand.push(card("Kuriboh"));
+  const z = foe.zones[0] = D.newZone(card("Blowback Dragon",1));
+  await d.buildChain([{p:1,card:z.card,zone:z,speed:1,targets:[],data:{},resolve:()=>{resolved++;}}]);
+  assert.equal(offers,2);
+  assert.equal(resolved,1);
+  assert(!me.zones[5].faceUp);
+  assert.equal(me.hand.length,1);
+  assert(!d.log.some(e=>e.type==="activate"));
+}
+(async()=>{
+  await cancelResponse();
+  await check("Raigeki Break","field");
+  await check("Tribute to the Doomed","hand",me=>{
+    me.zones[5]=D.newZone(card("Chain Energy"));
+    me.zones[6]=D.newZone(card("Spell Economics"));
+  });
+  await check("Blowback Dragon","monster");
+  await check("Exiled Force","monster");
+  await check("XYZ-Dragon Cannon","monster");
+  await check("Armed Dragon LV5","monster");
+  await check("Orca Mega-Fortress of Darkness","monster",me=>me.zones[1]=D.newZone(card("Torpedo Fish")));
+  await check("Blast Magician","monster",me=>me.zones[0].counters.spell=2);
+  await check("Mystical Space Typhoon","hand",(me,foe)=>foe.zones[5]=D.newZone(card("Dark Hole",1),{faceUp:false}));
+  console.log("Destruction effects cancel cleanly and can be activated again.");
+})();

@@ -4181,6 +4181,23 @@
     const key = {DominoHigh_Person12:"yugi",DominoHigh_Person13:"tea",DominoHigh_Person14:"joey",DominoHigh_Person15:"tristan"}[script];
     if (key) {
       const rival = YUGIOH_DUELISTS[key];
+      const met = player.flags.duelSchoolMet ||= {};
+      if (!met[key] && !player.flags.duelSchoolWins?.[key] && !player.flags.duelInvited) {
+        const introductions = {
+          yugi: ["Yugi: Hi! I'm Yugi. Here, pull up a chair. We play Duel Monsters at lunch.",
+            "Yugi: My grandpa runs Kame Game. I helped him sort the new packs last night. It took us till midnight!"],
+          tea: ["Téa: I'm Téa. You picked a good day to sit with us!",
+            "Téa: Joey promised to buy everyone lunch if he loses again. I hope he brought enough money."],
+          joey: ["Joey: Hey, I'm Joey Wheeler! See that stack of cards? I built this deck myself.",
+            "Joey: And if Téa asks, I said I'd buy her a sandwich. One sandwich!"],
+          tristan: ["Tristan: Hey, I'm Tristan. Watch your step. We're missing a card.",
+            "Tristan: Joey was showing off his new shuffle and half his deck went flying. Check under your chair, will ya?"]
+        };
+        await say(introductions[key]);
+        met[key] = true;
+        await persist();
+        return;
+      }
       if (await confirm("Duel "+rival.name+"?")) {
         const result = await duelActivity("match",rival);
         if (Realms.schoolResult(player.flags,key,result)) {

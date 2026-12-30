@@ -26,6 +26,11 @@ const T=require("./lib"),assert=require("node:assert/strict");
       }
       throw Error(JSON.stringify(await s.eval(()=>[Overworld.position(),lines,Game.player.flags.duelSchoolWins])));
     }
+    await s.press("z");
+    await advance(()=>Overworld.idle());
+    assert((await s.player()).flags.duelSchoolMet.yugi);
+    assert(!(await s.player()).flags.duelInvited);
+    assert(await s.eval(()=>lines.some(t=>t.includes("I'm Yugi"))));
     await advance(()=>lines.some(t=>t.includes("all four")));
     await s.eval(()=>Screen.printed());await s.shot("invite");
     await advance(()=>Overworld.idle());

@@ -726,7 +726,8 @@
       hint = !list.cards.length ? "B  Back" : list.chosen ?
         (list.hidden ? "A  Choose" : "A  Choose     START  Detail") : "A or START  Detail     B  Back";
     } else if (st.menu || st.pick) {
-      hint = st.pick ? "A  Choose     START  Detail" : "A  Choose";
+      hint = st.pick?.cancel ? "A  Choose    B  Cancel    START  Detail" :
+        st.pick ? "A  Choose     START  Detail" : "A  Choose";
     } else if (st.cursorOn && here()?.k === "grave") {
       hint = "A  Browse Graveyard     B  Top card";
     }
@@ -1154,7 +1155,8 @@
     // from their numbers, so left and right go the way the cursor looks to go.)
     list.sort((a, b) => Math.round(a.y) - Math.round(b.y) || a.x - b.x);
     if (req.direct != null) list.push({ k: req.direct, q: DIRECT_Q, x: 120, y: 9, direct: true, chosen: false });
-    st.pick = { list, at: 0 }; let i = 0;
+    const previous = st.cur;
+    st.pick = { list, at: 0, cancel: req.cancel }; let i = 0;
     const need = req.max > 1 ? req.max : 1;
     st.prompt = req.prompt;
     const blink = setInterval(() => { st.blink = !st.blink; paint(); }, 220);
@@ -1181,6 +1183,7 @@
       return undefined;
     });
     clearInterval(blink);
+    if (r === -1) st.cur = previous;
     st.pick = null; st.blink = false; st.prompt = null; st.show = null; st.showText = null; paint();
     return r;
   }
