@@ -179,6 +179,7 @@ window.DominoStory = (() => {
     layer.append(bubble);
     if (tape) {
       layer.classList.add("duel-tape");
+      if (tape.live) layer.classList.add("kingdom-live");
       const tv=document.createElement("div");
       tv.className="tape-tv";
       const face=new Image();
@@ -371,5 +372,27 @@ window.DominoStory = (() => {
       await Overworld.fadeToBlack();
     } finally { sailing=false; pier.top=top; }
   }
-  return {kaiba,tower,finals,videotape,voyage,drawDeck};
+  const island = [
+    {...actor("rd_yugi",4,8,"right"), script:"Domino_KingdomYugi", id:91},
+    {...actor("rd_weevil",10,8,"left"), script:"Domino_Weevil", id:92}
+  ];
+  async function opening(say) {
+    const {start,goal}=Realms.kingdom;
+    const broadcast=(portrait,text)=>speech("Pegasus",7,5,text,[],{portrait,time:"DUELIST KINGDOM",live:true});
+    await say(["Chapter 3: Duelist Kingdom","Joey: Look up there! That screen just lit up!"]);
+    await broadcast("pegasus_2","Welcome, duelists! See that castle on the hill? I'll be waiting inside.");
+    await broadcast("pegasus","Your glove holds "+start+" Star Chips. Win "+goal+" in total to earn a place in my castle.");
+    await broadcast("pegasus_4","Each side stakes one chip per duel. Lose or concede and it goes to your opponent. Draw and you both keep your chips.");
+    await broadcast("pegasus_3","Beat a duelist once and move on. Rematches are for practice. Lose your last chip and you're out!");
+    await say(["You received a dueling glove and "+start+" Star Chips!",
+      "Yugi: Check your Star Chips in the Trunk's Inventory. If you lose them all, come see me here on the left.",
+      "Joey: Hey, that's Weevil on the right! He's the one who threw Exodia overboard!"]);
+  }
+  async function weevilIntro(say) {
+    await speech("Weevil",10,8,"Looking for Exodia? Try the bottom of the ocean!");
+    await say("Yugi: You took those cards because you were afraid to face them.");
+    await speech("Weevil",10,8,"Afraid? I won the finals! Just wait until my little friend here grows wings.",["Petit Moth","Cocoon of Evolution","Great Moth"]);
+    await say("Joey: Remember the finals, {PLAYER}? Don't give that cocoon time to hatch!");
+  }
+  return {kaiba,tower,finals,videotape,voyage,drawDeck,island,opening,weevilIntro};
 })();

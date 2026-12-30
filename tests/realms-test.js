@@ -450,6 +450,34 @@ for (const start of [exit,{map:"SC_23",x:8,y:0},{map:"SC_23",x:9,y:0}]) {
   }
 }
 
+{
+  const rules=Realms.kingdom, f={};
+  assert(!rules.enter(f));
+  f.duelKingdomArrived=true;
+  const run=rules.enter(f);
+  assert.equal(run.chips,2);
+  assert(!rules.restart(run));
+  for(const result of [undefined,{winner:-1},{winner:null}])
+    assert.equal(rules.settle(run,"weevil",result),0);
+  assert.equal(rules.settle(run,"weevil",{winner:1,reason:"conceded"}),-1);
+  assert.equal(rules.enter(f).chips,1);
+  assert.equal(rules.settle(run,"weevil",{winner:1}),-1);
+  assert(!rules.official(run,"weevil"));
+  assert.equal(rules.settle(run,"weevil",{winner:0}),0);
+  assert(rules.restart(run));
+  assert.equal(rules.settle(run,"weevil",{winner:0}),1);
+  for(const winner of [0,1]) assert.equal(rules.settle(run,"weevil",{winner}),0);
+  assert.equal(run.chips,3);
+  for(let i=0;i<7;i++)assert.equal(rules.settle(run,"opponent"+i,{winner:0}),1);
+  assert.equal(run.chips,10);
+  assert(!rules.official(run,"next"));
+  assert.equal(rules.settle(run,"next",{winner:0}),0);
+  const deck=YUGIOH_DUELISTS.weevil.deck;
+  assert.equal(deck.length,40);
+  assert.deepEqual(club.duelDeck(deck),deck.map(name=>DM.numberOf(name)));
+  assert(shop.sources(DM.numberOf("Great Moth")).duelists.includes("Weevil Underwood"));
+}
+
 // Only the first win over each of the four friends counts, in any order.
 for (const last of ["yugi","tea","tristan","joey"]) {
   const p=Player.create("LANA");

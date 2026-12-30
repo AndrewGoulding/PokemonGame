@@ -578,6 +578,9 @@
 .tape-tv::before,.tape-tv span { position:absolute; top:9%; text-shadow:.4cqw .4cqw #000; font:bold 3.6cqw monospace; }
 .tape-tv::before { content:"▶ PLAY"; left:4%; color:#97ffd4; }
 .tape-tv span { right:4%; color:#fff; }
+.kingdom-live .tape-tv::before { content:"● LIVE"; color:#ffce72; }
+.kingdom-live .tape-tv span { color:#ffe39a; font-size:3cqw; width:25%; text-align:right; }
+.kingdom-live .tape-tv { background:radial-gradient(ellipse,#63449a,#1b1232 75%); box-shadow:0 0 0 .75cqw #dfad57,0 0 0 2cqw #24152f; }
 .tape-tv span:last-child { font-variant-numeric:tabular-nums; }
 .tape-tv::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(#0000 0 2px,#0002 2px 3px); }
 .duel-tape canvas { position:absolute; left:12%; top:26%; width:16%; }

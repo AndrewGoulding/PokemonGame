@@ -129,6 +129,31 @@ window.Realms = (() => {
   // Keep the original two-way counter API for existing callers.
   const limit=(p,toDP)=>exchangeLimit(p,toDP?"money":"dp",toDP?"dp":"money");
   const exchange=(p,toDP,n)=>typeof toDP==="boolean" && convert(p,toDP?"money":"dp",toDP?"dp":"money",n);
+  // Story progress survives a trip back to Domino. Each opponent pays once per run.
+  const kingdom = {
+    start:2, goal:10,
+    enter(flags) {
+      if (!flags.duelKingdomArrived) return;
+      return flags.duelKingdom ||= {chips:this.start, wins:{}};
+    },
+    restart(run) {
+      if (run.chips !== 0) return false;
+      run.chips = this.start;
+      run.wins = {};
+      return true;
+    },
+    official(run, key) {
+      return run.chips > 0 && run.chips < this.goal && !run.wins[key];
+    },
+    settle(run, key, result) {
+      if (!result || !this.official(run,key)) return 0;
+      if (result.winner === 1) { run.chips--; return -1; }
+      if (result.winner !== 0) return 0;
+      run.wins[key] = true;
+      run.chips++;
+      return 1;
+    }
+  };
   const schoolRivals = ["yugi","tea","tristan","joey"];
   function schoolResult(flags,key,result) {
     if (flags.duelInvited || !schoolRivals.includes(key) || result?.winner!==0) return false;
@@ -194,5 +219,5 @@ window.Realms = (() => {
       p.location={...TIME_MACHINE.hub};
     }
   }
-  return {destinations,reset,MAX_YEN,YEN_RATE,proceeds,resume,load,enter,limit,exchange,exchangeLimit,convert,schoolResult,tapePending,clerkOnDuty,finishKaibaDuel};
+  return {kingdom,destinations,reset,MAX_YEN,YEN_RATE,proceeds,resume,load,enter,limit,exchange,exchangeLimit,convert,schoolResult,tapePending,clerkOnDuty,finishKaibaDuel};
 })();

@@ -3964,6 +3964,54 @@
     }
     return result;
   }
+  async function kingdomOpening() {
+    const f=player.flags;
+    if (!f.duelKingdomArrived || f.duelKingdom) return;
+    await DominoStory.opening(say);
+    Realms.kingdom.enter(f);
+    await persist();
+  }
+
+  async function islandDuelist(script) {
+    const f=player.flags, rules=Realms.kingdom;
+    await kingdomOpening(); // Saves already at the landing before the ceremony was added.
+    const run=f.duelKingdom;
+    if (!run) return;
+    const status=()=>"Star Chips: "+run.chips+" / "+rules.goal;
+    if (!run.chips) {
+      if (script==="Domino_Weevil") return say("Weevil: Empty glove! Go see Yugi on the left.");
+      if (await confirm("Yugi: Start a new tournament run with "+rules.start+" Star Chips?")) {
+        rules.restart(run);
+        await say(["Yugi: A fresh start! Your cards are still yours.",status()]);
+        await persist();
+      }
+      return;
+    }
+    if (script==="Domino_KingdomYugi") {
+      await say([status(),"Yugi: You need "+rules.goal+" chips for the castle. You stake one per duel. A draw is safe, but conceding costs a chip.",
+        run.wins.weevil ? "Yugi: You beat Weevil! You can practice with him without risking any chips." :
+          "Yugi: Weevil's over to the right. Don't let his insects get the jump on you."]);
+      return;
+    }
+    if (!f.duelWeevilMet) {
+      await DominoStory.weevilIntro(say);
+      f.duelWeevilMet=true;
+      await persist();
+    }
+    const official=rules.official(run,"weevil");
+    const ask=official ? "Weevil: One Star Chip each! Duel me?\n"+status() : "Weevil: Practice duel? No Star Chips at stake.";
+    if (!await confirm(ask)) return;
+    const result=await duelActivity("match",YUGIOH_DUELISTS.weevil);
+    if (!result || !official) return;
+    const change=rules.settle(run,"weevil",result);
+    if (change>0) await say(["Weevil: My insects lost?! Fine. Take my Star Chip.",
+      "Joey: That's for Exodia! Way to go, {PLAYER}!",status()]);
+    else if (change<0) await say(["Weevil: Another Star Chip for my collection!",status(),
+      run.chips ? "Yugi: You can challenge him again." : "You're out of Star Chips. Talk to Yugi on the left to start a new run."]);
+    else await say(["A draw! Both duelists keep their chips.",status()]);
+    await persist();
+  }
+
   async function realmEvent(script, ev) {
     if (script.startsWith("RealmHub_Kart")) return KartScreen.event(script.slice("RealmHub_Kart".length), player,
       {say, choose:multichoice, confirm, warp:realmWarp, sfx, canvas:$("#overlay-full")});
@@ -4151,6 +4199,7 @@
       await realmWarp(TIME_MACHINE.under, ["You step into the golden light…", "The world turns inside out…"]);
       return;
     }
+    if (script === "Domino_KingdomYugi" || script === "Domino_Weevil") return islandDuelist(script);
     if (script === "Domino_TimeMachine") return returnToHub();
     if (script === "Domino_Manhole" || script === "Domino_ManholeUp") {
       const down = script === "Domino_Manhole";
@@ -4220,7 +4269,7 @@
     let result;
     try {
       if (mode==="kame") await KameScreen.shop(player);
-      else if (mode==="trunk") await KameScreen.trunk(player.realms);
+      else if (mode==="trunk") await KameScreen.trunk(player.realms,player.flags.duelKingdom);
       else result = await RealmScreen.open($("#overlay-full"), player, mode, rival);
     } finally {
       CardShop.close();
@@ -4436,6 +4485,7 @@
         f.duelKingdomArrived=true;
         await persist();
       }
+      await kingdomOpening();
       return;
     }
     await realmWarp({map:to.map,...to.arrive});
@@ -5619,6 +5669,7 @@
   }
 
   function extraPeople(map) {
+    if (map==="RD_40" && player.flags.duelSolomonSoulTaken) return DominoStory.island;
     if (map==="SC_22" && player.flags.duelSolomonHome) return [DominoStory.kaiba];
     const out = megaStoneBalls(map).concat(OLD_GAME_BALLS.filter((b) => b.map === map), isHoenn(map) ? hoennDecor.overlay(map).people : [], map === PYRAMID_FLOOR ? pyramidPeople() : []);
     if(window.TeamFashion&&TeamFashion.vendors.some(v=>v.map===map&&TeamFashion.unlocked(player,v.id))){const present=(WORLD_MAPS[map]?.people||[]).flatMap(a=>{const v=visible(a,map);return v?[v===true?a:{...a,...v}]:[];});out.push(...TeamFashion.people(map,player,out,present));}

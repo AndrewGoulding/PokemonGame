@@ -50,6 +50,15 @@ window.YUGIOH_DUELISTS = {
     "Dragon's Gunfire", "Negate Attack", "Negate Attack", "Ring of Destruction",
     "Trap Hole", "Trap Hole", "Mystical Space Typhoon", "Blue-Eyes Ultimate Dragon"
   ] },
+  weevil: { name: "Weevil Underwood", deck: [
+    "Petit Moth", "Petit Moth", "Petit Moth", "Cocoon of Evolution", "Cocoon of Evolution", "Great Moth",
+    "Insect Queen", "Pinch Hopper", "Pinch Hopper", "Howling Insect", "Howling Insect", "Howling Insect",
+    "Insect Knight", "Insect Knight", "Neo Bug", "Neo Bug", "Arsenal Bug", "Arsenal Bug",
+    "Man-Eater Bug", "Man-Eater Bug", "Swarm of Scarabs", "Swarm of Locusts", "Bladefly", "Parasite Paracide",
+    "Forest", "Forest", "Insect Imitation", "Insect Imitation", "Insect Armor with Laser Cannon",
+    "Insect Armor with Laser Cannon", "Insect Barrier", "Monster Reborn", "Mystical Space Typhoon",
+    "Swords of Revealing Light", "Book of Moon", "Trap Hole", "Trap Hole", "Waboku", "Waboku", "Mirror Force"
+  ] },
   // (Domino High's three other pupils: each a deck from the few boosters they've opened, YUGIOH_SETS's; ui/game.js's boosterDeck)
   classmates: { name: "Student", win: "Ha! I knew my deck was good!", lose: "Aw, you win. Here, take these cards.", ask: "Want to duel? I just opened some\nnew packs!" }
 };

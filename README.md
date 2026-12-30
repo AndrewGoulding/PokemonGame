@@ -351,7 +351,19 @@ dialogue. After Pegasus takes Solomon’s soul, the clerk runs the shop again.
 Domino Docks then opens on the city map. Select it to board with Yugi and
 his friends. After Weevil throws Exodia overboard, the ship arrives at
 Duelist Kingdom. Walk south from the landing to return to the city map.
-Later trips from the docks skip the voyage scene.
+Later trips from the docks skip the voyage and opening ceremony.
+
+Pegasus opens the Duelist Kingdom tournament at the landing. If you saved
+there before this update, talk to Yugi on the left or Weevil on the right
+to hear the rules. You start with two Star Chips and need ten for the castle.
+Check your total in Trunk → Inventory or ask Yugi. Use Save to keep your progress.
+
+Challenge Weevil on the right for one Star Chip. Winning earns a chip,
+losing or conceding costs one, and a draw leaves your total unchanged.
+After a win, further duels against him are practice matches with no chips
+at stake. At zero, talk to Yugi to start a fresh run with your cards intact.
+Weevil is the first and currently only tournament opponent. Further opponents
+and the castle are still to come.
 
 School duels are repeatable. Save from the Start menu to keep your progress.
 

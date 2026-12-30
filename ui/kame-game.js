@@ -67,11 +67,12 @@ window.KameScreen = (() => {
     }
     await CardShop.say(keeper+": Come again! And may the\nheart of the cards guide you!");
   }
-  async function trunk(y) {
+  async function trunk(y, kingdom) {
     DuelClub.prepare(y);
     const S = window.YUGIOH_SETS;
     await TrunkScreen.open({ cards: window.YUGIOH_CARDS, trunk: y.trunk, decks: y.decks, slot: y.deckSlot, selectDeck: (i) => { y.deckSlot = i; },
       inventory: () => [(() => { const L = duelistLevel(y); return { label: "Duelist Level " + L.lv, count: L.lv===99 ? "MAX" : L.into + "/" + L.next + " EXP" }; })()]
+        .concat(kingdom ? [{label:"Star Chips", count:kingdom.chips + "/" + Realms.kingdom.goal}] : [])
         .concat(packsSold(y).map(k => ({ label: S[k].name + " Pack", count: y.packs?.[k] || 0, pack: k })))
         .concat([{label:"Duel Points", count:y.dp}, {label:"Pack Tokens", count:y.packTokens||0}]),
       openPack: async (key, n) => {
