@@ -8,7 +8,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
   },{map:"RescueBase",x:17,y:14,facing:"down"},{out:"/tmp/rescue-retries",storage:{"pokemon-sound":"off","pokemon-options":JSON.stringify({sound:2,textSpeed:2})}});
   const state=()=>s.eval(()=>{
     const t=Game.player.realms.rescue;
-    return {idle:Overworld.idle(),text:document.getElementById("textbox").textContent,
+    return {idle:Overworld.idle(),text:(document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent),
       zone:t.run?.zone,depth:t.run?.depth,story:t.story,map:Overworld.position().map};
   });
   async function advance(test,pattern,label){

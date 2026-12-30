@@ -15,6 +15,24 @@ for(const key of Object.keys(RescueScenes)){
     assert(!/[@#$~]|undefined|(?:^| )-[:.,!?]/.test(line),key+" "+line);
   }
 }
+// Save on both sides of each CLEAR_COUNT threshold. Excess credit before
+// meeting Team Meanies or the rescue party cannot bypass the next event.
+for(const [id,key,prior] of [[1,"Dugtrio"],[2,"Team Meanies","friends"],[2,"Caterpie","Team Meanies"],
+    [13,"Punish bad Mankey"],[42,"Rescue party"],[42,"Underground","Rescue party"]]){
+  const t=R.load({cleared:[id],story:["base"]});
+  if(prior){
+    t.jobs[id]=99;
+    S.advance(t,prior);
+  }
+  const offered=()=>S.events(clone(t)).some(e=>e.key===key);
+  for(let i=0;i<RescueDirection.checks[key];i++){
+    assert(!offered(),key);
+    S.credit(t);
+  }
+  assert(offered(),key);
+  S.advance(t,key);
+  assert(!offered(),key);
+}
 // Departure history is separate from boss retries and survives a save.
 for(const id of [1,2,3,4,5,7]){
   const t=team(),first=S.approach(t,id,true);
@@ -176,9 +194,13 @@ for(const zone of [2,3,6,10,12,16,18,23,29,34,35,37,42,60]){
   const state=team(),id=R.entrance(zone);
   assert.deepEqual(arrive(state,zone),S.scene(state,"encounter"+zone));
   R.endRun(state);
-  const retry=clone(state);
-  if(RescueScenes["retry"+zone])
+  let retry=clone(state);
+  if(RescueScenes["retry"+zone])for(let loss=0;loss<2;loss++){
     assert.deepEqual(arrive(retry,zone),S.scene(retry,"retry"+zone));
+    R.fail(retry);
+    retry=clone(retry);
+    assert(!retry.cleared.includes(id));
+  }
   state.cleared.push(id);
   if(RescueScenes["rematch"+zone]){
     assert.deepEqual(arrive(state,zone),S.scene(state,"rematch"+zone));

@@ -256,13 +256,12 @@ window.RescueScreen=(()=>{
     for(const [i,q] of RescueQuiz.sample().entries()){
       const answer=await choose((i+1)+"/8  "+q.text,0,0,q.answers.map(a=>a[0]),{questionId:q.id});
       if(answer<0)return false;
-      answers.push(q.answers[answer]);
       if(q.id===9&&answer===0){
         const follow=RescueQuiz.questions[55];
         const extra=await choose(follow.text,0,0,follow.answers.map(a=>a[0]),{questionId:follow.id});
         if(extra<0)return false;
         answers.push(follow.answers[extra]);
-      }
+      }else answers.push(q.answers[answer]);
     }
     const gender=await choose("Are you a boy or a girl?",0,0,["Girl.","Boy."]);
     if(gender<0)return false;

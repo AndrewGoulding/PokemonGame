@@ -28,10 +28,12 @@ window.RescueQuiz=(()=>{
   const partners=name=>["Charmander","Bulbasaur","Squirtle","Pikachu","Chikorita","Totodile",
     "Cyndaquil","Torchic","Treecko","Mudkip"].filter(p=>!types.find(t=>t.includes(name))?.includes(p));
   function sample(random=Math.random){
-    let pool=questions.slice(0,55);
+    // B24E 0803C8B6 rerolls against the full bank, excluding the alien follow-up.
+    const used=new Set();
     return Array.from({length:8},()=>{
-      const q=pool[Math.floor(random()*pool.length)];
-      pool=pool.filter(other=>other.group!==q.group);
+      let q;
+      do q=questions[Math.floor(random()*55)];while(used.has(q.group));
+      used.add(q.group);
       return q;
     });
   }

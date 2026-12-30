@@ -14,6 +14,22 @@ for(let i=0;i<100;i++){
 }
 const bank=RescueQuiz.questions;
 assert.equal(bank.length,56);
+// Draws from a previously selected group still consume random numbers.
+const draws=[9,8,11,54,52,0,4,12,16,20,24];
+assert.deepEqual(sample(()=>draws.shift()/55+0.001).map(q=>q.id),[9,54,0,4,12,16,20,24]);
+assert.equal(draws.length,0);
+for(let start=0;start<13;start++){
+  const tied=["",...Array(13).fill(1)];
+  const single=["",...Array(13).fill(0)];
+  single[start+1]=1;
+  assert.equal(result([tied],0,()=>start/13).nature,result([single],0).nature);
+}
+for(const name of names){
+  const partners=RescueQuiz.partners(name);
+  const s=Rescue.load({hero:name,partner:name,starterLevel:5});
+  assert.equal(s.partner,partners[0]);
+  assert.deepEqual(RescueFriends.party(s).map(n=>RescueProgress.level(s,n)),[5,5]);
+}
 assert.equal(bank.flatMap(q=>q.answers).length,140);
 for(const [i,q] of bank.entries()){
   assert.equal(q.id,i);

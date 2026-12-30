@@ -10,7 +10,7 @@ const {controls}=require("./rescue-route");
   {out:process.env.DAWN_OUT||"/tmp/rescue-dawn",storage:{"pokemon-sound":"off","pokemon-options":JSON.stringify({sound:2,textSpeed:2})}});
   const state=()=>s.eval(()=>({
     ...Overworld.position(),idle:Overworld.idle(),menu:GbaMenus.showing,set:RescueDirector.set,
-    text:document.getElementById("textbox").textContent,zone:Game.player.realms.rescue.run?.zone,
+    text:(document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent),zone:Game.player.realms.rescue.run?.zone,
     story:Game.player.realms.rescue.story
   }));
   const {idle,destination}=controls(s,state);
