@@ -29,10 +29,9 @@ assert.deepEqual(caps("Growl"),[100]);
 assert.deepEqual(caps("Double Kick"),[100,100,100,16384,100,100,100,100,16384,100]);
 assert.equal(caps("Fury Swipes")[0],4);
 console.log("Combat draw order, armor, misses, guaranteed, fixed and multi-hit branches passed.");
-if(!RescueLayout.available){
-  console.log("Local B24E module absent. Skipping ROM floor fixtures.");
-  process.exit(0);
-}
+assert(RescueLayout.available,"Missing native layout builder or tables");
+assert.equal(typeof window.RescueFloorBuilder,"function");
+assert.equal(window.RescueFloorCore,undefined,"Legacy instruction image still loaded");
 // Unicorn 0x4afac with external archive, entity and floor-type services
 // stubbed. Hash the entire tile buffer and ordered [cap,state before draw] pairs.
 const hash=data=>crypto.createHash("sha256").update(data).digest("hex").slice(0,16);
@@ -99,8 +98,8 @@ for(const [id,rng,...expected] of vectors){
 }
 console.log(vectors.length,"B24E terrain, spawn flag, draw sequence and final state comparisons passed.");
 
-// Optional full sweep of all distinct layout records at seed 1.
-if(process.env.RESCUE_FULL_TRACE==="1"){
+// The native generator is fast enough to run this on every regression pass.
+{
   const rows=Array.from({length:1764},(_,id)=>{
     const r={rng:1,trace:[]},f=RescueLayout.generate(r,id);
     return [id,1,f.start,f.goal,f.keeper,r.rng,r.trace.length,hash(f.bytes),hash(JSON.stringify(r.trace))];

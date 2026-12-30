@@ -28,11 +28,24 @@ Kecleon uses the room boundary plus one tile for sight, checks both paths at dis
 
 Run `node tests/rescue-rng-test.js` to replay vectors from the B24E ROM. The 1,176 direction and RNG comparisons use the Thumb routines at `0x7B920` and `0x7B2D8` with synthetic room IDs, movement masks, junctions and action recording. The tests cover ordinary pursuit, roaming, random movement and the ten-draw retry at a single exit. They do not emulate a complete dungeon. Multi-actor movement, special statuses and scripted spawns can still change which calls occur. A full playthrough with the same initial seed can therefore diverge.
 
-### Local B24E layout module and combat traces
+### Native B24E layouts and combat traces
 
-The project includes the floor module. Run `node tools/build-rescue-floor-core.js /path/to/B24E.gba` to rebuild the `data/rescue-floor-core.js` file. The builder validates the dump hash before extracting the layout routine and tables. Keep this file installed when loading saves created with it. Without it the game uses the earlier generator, which can put walls, enemies and items in different locations.
+The checked-in `data/rescue-floor-core.js` supplies 55 plain JavaScript functions and packed lookup tables. The browser needs neither a ROM nor build tools. Its layout path has no CPU, instruction decoder, program counter or bytecode dispatcher. The historical `romLayout` save flag still selects these layouts. Keep the module installed. The earlier procedural path is retained for old saves and produces different floors.
 
-The bounded Thumb runner starts at `0x4AFAC`. It handles retries, shuffles, fixed layouts, shops, terrain and spawn flags. The test harness supplies synthetic dungeon memory and replaces archive and entity callbacks. Run `RESCUE_FULL_TRACE=1 node tests/rescue-rom-trace-test.js` to compare all 1,764 layout records at seed 1 against the Unicorn reference. The comparison includes ordered draw bounds and incoming RNG states, ending RNG state, tile bytes, start, stairs and shopkeeper. The later conversion of flags into live enemies, items and traps is outside this comparison.
+To rebuild, use Python 3.10+ with `capstone==5.0.9` and Node. Set `ROM` to the supplied B24E file outside the repository.
+
+```sh
+node tools/build-rescue-floor-core.js "$ROM"
+python3 tools/compile-rescue-layout.py "$ROM" --check
+node tools/audit-rescue-rom.js "$ROM"
+node tests/rescue-rom-trace-test.js
+node tests/rescue-dungeons-test.js
+node tests/browser/rescue-layout.js
+```
+
+The build checks the dump hash and statically follows the reachable routines from file offset 0x4AFAC. It recovers natural loops, converts forward branches to JavaScript blocks, resolves literal references and switches, and rebases fixed-room pointers. Only the build needs Capstone. Change the compiler or the hand-written services in `game/rescue-layout.js` rather than editing generated functions. Tile records are 24 bytes each. The generator reuses a scratch buffer and returns a copy so later calls cannot change the previous result. The upper section holds the tables, including 1,764 records of 28 bytes at the end.
+
+The ROM audit compares each input row to 0x4A9F74 in the supplied dump. The trace test checks 55 individual cases and always runs the full 1,764-row seed-1 output comparison against the existing reference digest. This includes ordered draw limits and incoming states, final RNG state, tile bytes, starting position, stairs and shopkeeper. The dungeon tests separately cover the 1,491 playable floors, including conversion to live actors and objects. The Chromium layout test repeats the digest in the browser, then waits one turn and checks the map, position and RNG through a save and reload. Pass a mid-floor save path as its optional argument to test a prior expedition where waiting is safe. These checks do not exhaust all random seeds or campaign branches.
 
 Combat fixtures exercise the two accuracy checks around damage calculation, including the power, critical and variance draws. The reference cases use neutral stages and optional armor. Additional tests check draw counts for fixed damage, support and multi-hit moves. Special move effects, ability interactions and full turn sequences still need comparison.
 

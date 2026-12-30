@@ -9,6 +9,15 @@ const rom = fs.readFileSync(process.argv[2]);
 assert.equal(crypto.createHash("sha256").update(rom).digest("hex"),
   "ad316814c77ed083734d816ebcde2ece390efae8d15bcb6c66d7c2862d82eb68");
 require("../tests/browser/lib").loadHeadless();
+// Compare the packed input to the supplied file independently of the compiler.
+// Layout records are the final 1,764 rows in the read-only table bundle.
+assert.equal(typeof RescueFloorBuilder, "function");
+const layoutRows = Buffer.from(RescueFloorTables, "base64").subarray(-1764*28);
+for (let id=0;id<1764;id++){
+  const offset=0x4a9f74+id*28;
+  assert.deepEqual(layoutRows.subarray(id*28,id*28+28),rom.subarray(offset,offset+28),"Layout input "+id);
+}
+console.log("All 1,764 native layout inputs matched B24E.");
 const word = i => rom.readUInt16LE(i);
 const namingText=i=>rom.toString("ascii",i,rom.indexOf(0,i));
 assert.equal(namingText(0xdb61c),"What is your team~27s name?");
