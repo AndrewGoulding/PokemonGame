@@ -35,7 +35,7 @@ require("../ui/rescue");
   await counter(20,31,0,0,...(quantity>1?[0]:[]),0,1,3);
   assert(Object.values(s.storage).some(n=>n>0));
   assert.match(await counter(41,31,4,0),/PP/);
-  assert.match(await counter(48,17,0),/now own/);
+  assert.match(await counter(48,17,0,0,0,0,-1,3),/You can go to Mt. Deepgreen now/);
   const text=RescueStory.scene(s,"awake").join(" ");
   assert.match(text,/ANDREW/);assert.match(text,/Pikachu/);
   console.log("Six shop counters, player name and species passed.");

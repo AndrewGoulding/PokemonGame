@@ -175,7 +175,72 @@ window.RescueOpening=(()=>{
         canvas.setAttribute("aria-label",label());
       });
     }
+    // The club uses ten entries per page for both the price and species lists.
+    function clubList(title,items,opts){
+      const {prices,money,states,numbers}=opts;
+      let cursor=opts.cursor;
+      const pages=Math.ceil(items.length/10);
+      show("club",title,frame=>{
+        const page=Math.floor(cursor/10);
+        box(6,3,228,186);
+        text(title,16,10,blue);
+        const header=prices?money+" Poké":opts.sortName;
+        text(header,222-width(header),10,gold);
+        rect(15,25,210,1,blue);
+        for(let i=page*10;i<Math.min(items.length,page*10+10);i++){
+          const y=30+14*(i%10);
+          if(i===cursor)text(">",14+((frame>>4)&1),y,gold);
+          if(prices){
+            const price=prices[i]+" Poké",color=prices[i]>money?"#ff9696":white;
+            text(items[i],26,y,color);
+            text(price,220-width(price),y,color);
+          }else{
+            const color=states[i]===2?blue:states[i]===1?"#88f870":white;
+            text(numbers[i],32,y,color);
+            text(items[i],63,y,color);
+          }
+        }
+        rect(15,170,210,1,blue);
+        text(prices?"START  Info":"SELECT  Sort",16,173,blue);
+        text("< "+(page+1)+" / "+pages+" >",184,173,gold,true);
+      });
+      return GbaMenus.keys(k=>{
+        if(k==="b")return -1;
+        if(k==="a")return cursor;
+        if(k==="start"&&prices)return {info:cursor};
+        if(k==="select"&&!prices)return {sort:cursor};
+        if(k==="up"||k==="down")cursor=(cursor+items.length+(k==="up"?-1:1))%items.length;
+        if(k==="left"||k==="right"){
+          const page=(Math.floor(cursor/10)+pages+(k==="left"?-1:1))%pages;
+          cursor=Math.min(page*10+cursor%10,items.length-1);
+        }
+      });
+    }
+    async function clubInfo(area,description,residents){
+      const lines=wrap(description,216);
+      show("area-info",[area,description,...residents.map(v=>v.name)].join("\n"),()=>{
+        box(6,4,228,184);
+        text(area,120,11,gold,true);
+        lines.forEach((line,i)=>text(line,120,29+i*13,white,true));
+        rect(15,89,210,1,blue);
+        text("Inhabitants",120,94,gold,true);
+        residents.forEach(({name,recruited},i)=>{
+          text(name,48+72*(i%3),110+12*Math.floor(i/3),recruited?blue:white,true);
+        });
+      });
+      await wait();
+    }
+    async function clubUnlock(){
+      if(reduced)return;
+      // Two gold pulses, followed by the shop's 30-frame pause.
+      let tick=0;
+      show("club-unlock","Friend Area unlocked",()=>{
+        if(tick<32)rect(0,0,240,192,"rgba(255,237,98,"+(Math.sin(Math.PI*(tick%16)/16)*.48)+")");
+      });
+      for(;tick<62;tick++)await new Promise(resolve=>requestAnimationFrame(resolve));
+    }
     async function choose(prompt,left,top,items,opts={}){
+      if(opts.club)return clubList(prompt,items,opts);
       if(opts.questionId!=null){
         const pages=RescueOpeningData.questions[opts.questionId].split("#P");
         const last=pages.pop().split("#W");
@@ -288,7 +353,7 @@ window.RescueOpening=(()=>{
         }
       },{shoulders:true});
     }
-    return {say,choose,expression(angry){faceIndex=normal+Number(angry);},bankAmount,name,reveal,transition,close(){cancelAnimationFrame(id);canvas.remove();}};
+    return {say,choose,clubInfo,clubUnlock,expression(angry){faceIndex=normal+Number(angry);},bankAmount,name,reveal,transition,close(){cancelAnimationFrame(id);canvas.remove();}};
   }
   async function run(state){
     const view=display(true),audio=window.GameAudio,previous=audio?.now();

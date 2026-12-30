@@ -1784,16 +1784,86 @@ window.RescueScreen=(()=>{
         const welcome=story.events(s,staged).find(e=>e.key==="friends");
         return welcome?read(welcome):say("Wigglytuff: Come see me after rescuing Diglett at Mt. Steel!");
       }
-      const names=RescueFriends.areas.filter(a=>story.shop[a.name]&&(a.method==="S"||s.cleared.includes(17))&&
-        !RescueFriends.owned(s,a)).map(a=>a.name).sort();
-      if(!names.length)return say("All Friend Areas in stock have been purchased!");
-      const area=names[await choose("Wigglytuff: Choose a Friend Area! "+s.money+"P",0,0,names,{shown:6})];
-      if(!area)return;
-      const price=story.shop[area];
-      if(!await confirm("Buy "+area+" for "+price+"P?"))return;
-      if(s.money<price)return say("You need "+(price-s.money)+" more Poké.");
-      s.money-=price;story.give(s,area);
-      return say("You now own "+area+"!");
+      const asleep=story.fleeing(s),lines=RescueDirection.clubDialogue[asleep?1:0];
+      const view=staged?RescueOpening.toolbox(asleep?null:40):{choose,say};
+      const menu=(prompt,items,opts)=>view.choose(prompt,0,0,items,opts);
+      const line=(key,a,n)=>lines[key].replaceAll("@area",a?.name).replaceAll("@price",a?.price).replaceAll("@species",n);
+      const tell=(key,a,n)=>view.say(line(key,a,n).split("#P").map(page=>page.trim()));
+      const post=s.cleared.includes(17);
+      const stock=()=>F.areas.filter(a=>(a.method==="S"||post&&a.method==="P")&&!F.owned(s,a));
+      const team=new Set(F.members(s).map(F.speciesName));
+      const seen=new Set([...team,...J.init(s).seen.map(J.species)]);
+      const dex=n=>n.startsWith("Unown ")?201:({"Nidoran♀":29,"Nidoran♂":32,Deoxys:386}[n]||Player.dexNumber(n));
+      let alpha=false,checkCursor=0,buyCursor=0,command=0;
+      async function check(){
+        const names=F.species.filter(n=>seen.has(n));
+        if(!names.length)return;
+        await tell("check");
+        for(;;){
+          names.sort(alpha?(a,b)=>a.localeCompare(b):(a,b)=>dex(a)-dex(b));
+          const selected=await menu("Pokémon",names,{
+            club:true,cursor:checkCursor,sortName:alpha?"A-Z":"No.",
+            numbers:names.map(n=>String(dex(n))),
+            states:names.map(n=>team.has(n)?2:F.owned(s,F.home(n))?1:0)
+          });
+          if(selected?.sort!=null){alpha=!alpha;checkCursor=selected.sort;continue;}
+          const n=names[selected];
+          if(!n)return;
+          checkCursor=selected;
+          const a=F.home(n);
+          await tell("home",a,n);
+          if(F.owned(s,a))await tell("owned",a);
+          else if(a.method==="P"&&!post)await tell("later",a);
+          else if(a.method==="R"||a.method==="A")await tell(a.method==="R"?"mission":"legendary",a);
+          await tell("another");
+        }
+      }
+      async function buy(){
+        let list=stock();
+        if(!list.length){await tell("unavailable");return true;}
+        await tell("buy");
+        for(;;){
+          const selected=await menu("Friend Areas",list.map(a=>a.name),{
+            club:true,prices:list.map(a=>a.price),money:s.money,cursor:Math.min(buyCursor,list.length-1)
+          });
+          const index=selected?.info??selected,a=list[index];
+          if(!a)return false;
+          buyCursor=index;
+          if(selected?.info==null){
+            const action=await menu(a.name,["Buy","Info"],{cursor:command});
+            if(action!==0&&action!==1)continue;
+            command=action;
+          }
+          if(selected?.info!=null||command===1){
+            const description=RescueDirection.clubAreas[a.name].description;
+            const residents=F.species.filter(n=>F.home(n)===a).map(n=>({name:seen.has(n)?n:"???",recruited:team.has(n)}));
+            if(staged)await view.clubInfo(a.name,description,residents);
+            else await say([description,...residents.map(v=>v.name)]);
+            continue;
+          }
+          if(s.money<a.price){await tell(s.money?"short":"broke");continue;}
+          if(await menu(line("quote",a),["Yes","No"])!==0)continue;
+          s.money-=a.price;
+          story.give(s,a.name);
+          await tell("chant");
+          await view.clubUnlock?.();
+          await tell("unlocked",a);
+          list=stock();
+          if(!list.length){await tell("empty");return true;}
+          await tell("again");
+        }
+      }
+      try{
+        let cursor=0;
+        for(let first=true;;first=false){
+          cursor=await menu(line(first?"welcome":"more"),["Buy","Check","Info","Cancel"],{cursor});
+          if(cursor===0){if(await buy())break;}
+          else if(cursor===1)await check();
+          else if(cursor===2)await tell("info");
+          else break;
+        }
+        await tell("bye");
+      }finally{view.close?.();}
     }
     const label=j=>J.rating(j).letter+" "+J.place(j);
     async function takeJob(j){

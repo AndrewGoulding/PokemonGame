@@ -41,6 +41,7 @@ async function act(name,...choices){
       if(q?.includes("wants to learn"))return -1;
       if(q===null&&items.length===27)return -1; // Dismiss the credits viewer.
       if(items.includes("Regular attack"))return s.run.hp<10&&items.includes("Oran Berry")?items.indexOf("Oran Berry"):0;
+      if(name==="Wigglytuff"&&!choices.length)return -1;
       const label=choices.shift();
       const i=items.findIndex(item=>item===label||item.endsWith(" · "+label));
       assert(i>=0,label+" missing from "+items);
@@ -237,7 +238,7 @@ async function clear(id){
   assert(!story.has(s,"Lombre")&&!story.events(s).some(e=>e.key==="Dive"));
   locked(19);await talk("Lombre");await talk("Dive");
   await clear(19);await talk("Relic mail");locked(27);await talk("Relic rumor");await talk("Shiftry");open(27);
-  for(const a of RescueFriends.areas)if(story.shop[a.name]&&!RescueFriends.owned(s,a))await act("Wigglytuff",a.name);
+  for(const a of RescueFriends.areas)if(story.shop[a.name]&&!RescueFriends.owned(s,a))await act("Wigglytuff","Buy",a.name,"Buy","Yes");
   locked(29);await clear(36);open(56);await talk("Clear Wing");
   for(const k of ["Boulder Cave","Dragon Cave"])await jobs(1,k);
   await clear(33);open(17);

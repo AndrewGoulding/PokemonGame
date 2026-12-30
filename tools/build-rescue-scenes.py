@@ -443,6 +443,26 @@ for i in range(5):
     thanks.append(text)
     addr=(end+4)&~3
 scenes['jobThanks']=[thanks[i] for i in (0,1,2,4,3)]
+# gCommonWigglytuff and the parallel Friend Area name, description and
+# settings tables. Keep the area IDs in cartridge order (zero is unused).
+def club_text(offset):
+    start=ptr(offset)
+    data=rom[start:rom.index(0,start)].replace(b'\x83\xbf\x83\xc4',b'Pok~e9')
+    text=window_text(data.decode('latin1').replace('\x81\x60','～').replace('\x81\xf4','♪'))
+    text=text.replace('$m6','Wigglytuff').replace('$m0','@species').replace('$h','@area').replace('$d0','@price')
+    text=re.sub(r'#C.|#R','',text)
+    assert '$' not in text and not re.search(r'#[^PW]|[\x80-\x9f]',text),text
+    return text
+
+club_keys="welcome more bye buy again quote chant unlocked unavailable broke empty short check another home owned later mission legendary info".split()
+club_dialogue=[{key:club_text(0xd79a4+4*(mode*20+i)) for i,key in enumerate(club_keys)} for mode in range(2)]
+club_areas={}
+for i in range(1,58):
+    name=club_text(0x1139d0+i*4)
+    capacity,unlock,price=struct.unpack_from('<HHI',rom,0x10aa90+i*8)
+    club_areas[name]=dict(description=club_text(0x113e30+i*4),capacity=capacity,unlock=unlock,price=price)
+assert len(club_areas)==57 and club_areas['Mt. Deepgreen']['price']==130
+
 # gCommonKecleonBros: Shop then Wares, each awake then asleep.
 shop_keys="welcome more bye buy moreBuy buyOne bought sell moreSell sellOne sellAll sold empty broke wallet noSale nothing full last short invalid overflow info".split()
 shop_dialogue=[]
@@ -1877,7 +1897,7 @@ for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
             assert word(pos)&65535 == count and m not in cycles
             cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
             assert all(0 < delay < 256 for delay in cycles[m])
-data += 'window.RescueDirection=' + json.dumps(dict(shopDialogue=shop_dialogue,bankDialogue=bank_dialogue,bankLabels=bank_labels,storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(clubDialogue=club_dialogue,clubAreas=club_areas,shopDialogue=shop_dialogue,bankDialogue=bank_dialogue,bankLabels=bank_labels,storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:
