@@ -85,6 +85,29 @@ window.RescueCombat=(()=>{
     if(!Object.keys(fx.extra).length)delete fx.extra;
   }
   const stages=["atk","def","spAtk","spDef","accuracy","evasion","speed"];
+  // Each row shares one B24E status byte. A new effect replaces
+  // only that class, leaving other conditions and clocks intact.
+  const classes=[
+    ["reflect","safeguard","screen","counter","coat","wish","protect","mirror","endure","reflectMoves","conversion","mist"],
+    ["curse","decoy","snatch"],["seeded","destiny"],["sure","whiff","focus"],
+    ["charge","rage","bide","charging"]
+  ];
+  function setEffect(fx,key,value){
+    const group=classes.find(row=>row.includes(key));
+    if(group)for(const k of group){
+      delete fx[k];delete fx[k+"Clock"];
+      if(k==="decoy")delete fx.decoySide;
+      if(k==="bide")delete fx.bideDamage;
+    }
+    fx[key]=value;
+  }
+  function snatch(u,list,turns){
+    for(const v of list||[])delete v.fx.snatch;
+    setEffect(u.fx,"snatch",turns);
+  }
+  function storeBide(u,damage){
+    if(u.fx.bide)u.fx.bideDamage=Math.min(999,(u.fx.bideDamage||0)+damage);
+  }
   const timers=["constricted","wrapping","cower","reflectMoves","conversion","blind","invisible","mobile","decoy","reflect","screen","safeguard","protect","seeded","coat","snatch","taunt","encore",
     "yawn","perish","paused","bound","rooted","wrapped","sleepless","endure","counter","mirror","mist",
     "focus","whiff","wish","truant","silence","sure","charge","speedTurns","identified","destiny","rage","curse"];
@@ -120,7 +143,7 @@ window.RescueCombat=(()=>{
       if(ongoing.includes(name)?n===0:n>0&&(n<=99||n===127))addStatus(fx,name,n);
     }
     for(const k of stages)if(raw?.[k])fx[k]=clamp(raw[k]|0,-10,10);
-    for(const k of timers)if(raw?.[k]>0)fx[k]=k==="mobile"&&raw[k]===127?127:clamp(raw[k]|0,1,99);
+    for(const k of timers)if(raw?.[k]>0)setEffect(fx,k,k==="mobile"&&raw[k]===127?127:clamp(raw[k]|0,1,99));
     if(raw?.flash>0)fx.flash=clamp(raw.flash|0,1,2);
     if(raw?.speedBoostFrames>0)fx.speedBoostFrames=clamp(raw.speedBoostFrames|0,0,249);
     if(raw?.speedBoost>0)fx.speedBoost=clamp(raw.speedBoost|0,1,3);
@@ -145,7 +168,11 @@ window.RescueCombat=(()=>{
       (fx.boosts??={})[key]=clamp(raw.boosts[key],0,key==="hp"?999:255);
     if(raw?.grudge)fx.grudge=1;
     if(moves.has(raw?.last))fx.last=raw.last;
-    if(charging(raw?.charging))fx.charging=raw.charging;
+    if(charging(raw?.charging))setEffect(fx,"charging",raw.charging);
+    if(raw?.bide>0){
+      setEffect(fx,"bide",clamp(raw.bide|0,1,5));
+      fx.bideDamage=clamp(raw.bideDamage|0,0,999);
+    }
     if(D.split.Physical.includes(raw?.color)||D.split.Special.includes(raw?.color))fx.color=raw.color;
     if(D.abilities.includes(raw?.trace))fx.trace=raw.trace;
     return fx;
@@ -205,7 +232,7 @@ window.RescueCombat=(()=>{
   }
   function blocked(u,random=RescueRng.stream(u),ai=false){
     const f=u.fx;
-    let stop=!!(f.wrapped||f.paused||f.truant);
+    let stop=!!(f.bide||f.wrapped||f.paused||f.truant);
     const confused=afflicted(f,"Confused");
     for(const name of statuses(f)){
       if(["Sleep","Frozen","Cringing","Paralyzed","Infatuated","Petrified"].includes(name)||!ai&&name==="Terrified")stop=true;
@@ -278,7 +305,11 @@ window.RescueCombat=(()=>{
     if(entry)return change(entry[1]>0?a:b,...entry);
     if(wards[name]){
       const [min,width]=wardTurns[wards[name]]||[5,0];
-      a.fx[wards[name]]=min+(width?roll(width):0);return true;
+      // Timed effects count down on the user's activation turn too.
+      const turns=min+(width?roll(width):0)+1;
+      if(name==="Snatch")snatch(a,ctx?.list,turns);
+      else setEffect(a.fx,wards[name],turns);
+      return true;
     }
     if(name==="Torment"||name==="Spite"){
       if(!b.fx.last)return false;
@@ -287,13 +318,17 @@ window.RescueCombat=(()=>{
       else return false;
       return true;
     }
+    if(name==="Bide"){
+      setEffect(a.fx,"bide",4+roll(2));a.fx.bideDamage=0;
+      return true;
+    }
     if(name==="Stockpile"){
       if(a.fx.stockpile===3)return false;
       a.fx.stockpile=(a.fx.stockpile||0)+1;return true;
     }
     if(name==="Swallow"){
       if(!a.fx.stockpile)return false;
-      a.hp=Math.min(a.max,a.hp+Math.ceil(a.fx.stockpile*a.max/3));delete a.fx.stockpile;return true;
+      a.hp=Math.min(a.max,a.hp+[0,20,40,80][a.fx.stockpile]);delete a.fx.stockpile;return true;
     }
     if(name==="Belly Drum"){
       if(a.leader&&field.belly<=1)return false;
@@ -301,7 +336,7 @@ window.RescueCombat=(()=>{
       a.fx.atk=6;return true;
     }
     if(name==="Curse"){
-      if(a.types.includes("Ghost"))b.fx.curse=6;
+      if(a.types.includes("Ghost"))setEffect(b.fx,"curse",4+roll(2));
       else {change(a,"atk",1);change(a,"def",1);change(a,"speed",-1);}
       return true;
     }
@@ -315,12 +350,12 @@ window.RescueCombat=(()=>{
     if(locks[name]){
       if(locks[name]==="identified"&&b.fx.evasion>0)delete b.fx.evasion;
       if(name==="Encore"&&!b.fx.last)return false;
-      b.fx[locks[name]]=name==="Yawn"?2:name==="Perish Song"?3:5;
+      setEffect(b.fx,locks[name],name==="Yawn"?2:name==="Perish Song"?3:5);
       return true;
     }
     if(name==="Wrap"){a.fx.wrapping=a.fx.wrapped=b.fx.wrapped=2+roll(3);return true;}
     if(name==="Uproar"){cure(a.fx,"Sleep");delete a.fx.yawn;a.fx.sleepless=5;return true;}
-    if(name==="Wish"){a.fx.wish=10+roll(2);return true;}
+    if(name==="Wish"){setEffect(a.fx,"wish",11+roll(2));return true;}
     if(name==="Tickle"){change(b,"atk",-1);change(b,"def",-1);return true;}
     if(name==="Pain Split"){
       const avg=Math.floor((a.hp+b.hp)/2);
@@ -328,11 +363,11 @@ window.RescueCombat=(()=>{
     }
     if(name==="Swagger"||name==="Flatter")change(b,name==="Swagger"?"atk":"spAtk",2);
     if(conditions[name])return inflict(b,conditions[name],a,roll,ctx?.list);
-    if(screens[name])a.fx[screens[name]]=screens[name]==="protect"?2+roll(4):name==="Safeguard"?15+roll(5):10+roll(2);
+    if(screens[name])setEffect(a.fx,screens[name],screens[name]==="protect"?3+roll(4):name==="Safeguard"?16+roll(5):11+roll(2));
     else if(weather[name])RescueEffects.cast(field,weather[name]);
     else if(name==="Leech Seed"){
       if(b.types.includes("Grass"))return false;
-      b.fx.seeded=10+roll(2);
+      setEffect(b.fx,"seeded",11+roll(2));
     }else if(healing.includes(name)){
       a.hp=Math.min(a.max,a.hp+(["Synthesis","Moonlight","Morning Sun"].includes(name)?RescueEffects.healing(a,field):Math.ceil(a.max/2)));
       if(name==="Rest"){cure(a.fx);inflict(a,"Sleep");}
@@ -493,11 +528,12 @@ window.RescueCombat=(()=>{
     const out={damage:0,affected:false,missed:false,hits:0,critical:false};
     if(!allowed(a.fx,name)||!inRange(move,position))return {...out,blocked:true};
     const type=move.type,special=(move.category??category(type))==="Special";
-    if(name)a.fx.last=name;
+    if(name==="Snore"&&!afflicted(a.fx,"Sleep"))return out;
+    if(name&&!ctx?.bideRelease)a.fx.last=name;
     const clear=[a,b].some(u=>has(u,"Cloud Nine")||has(u,"Air Lock"));
     const climate=clear?undefined:RescueEffects.sky(a,field);
     if(charging(name)){
-      if(!a.fx.charging&&!(name==="Solarbeam"&&climate==="sun")){a.fx.charging=name;return {...out,charging:true};}
+      if(!a.fx.charging&&!(name==="Solarbeam"&&climate==="sun")){setEffect(a.fx,"charging",name);return {...out,charging:true};}
       delete a.fx.charging;
     }
     if(!regular&&has(a,"Truant"))a.fx.truant=2;
@@ -505,10 +541,17 @@ window.RescueCombat=(()=>{
     if(sound.includes(name)&&has(b,"Soundproof"))return out;
     if(["Explosion","Selfdestruct"].includes(name)&&(has(a,"Damp")||has(b,"Damp")))return out;
     const diverted=ctx?.lightningrod===b;
-    if(!diverted&&((a!==b&&b.fx.reflectMoves&&name)||(move.coat&&b.fx.coat)||(move.snatch&&b.fx.snatch))){
-      if(move.snatch&&b.fx.snatch)delete b.fx.snatch;
-      [a,b]=[b,a];out.intercepted=true;
+    const hostile=[0,2,4,5].includes(move.target&15);
+    const stolen=move.snatch&&a!==b&&(ctx?.snatcher===b||b.fx.snatch);
+    // 08055988 requires adjacency and a legal attack back through the corner.
+    const reflects=move.coat&&b.fx.coat||name&&hostile&&b.fx.reflectMoves;
+    if(!diverted&&a!==b&&reflects&&(position?
+       Math.max(Math.abs(position.dx),Math.abs(position.dy))===1&&!position.obstructed:
+       !ctx?.f||RescueAI.geometry(ctx.f,ctx.list,b,a,moves.get("attack")))){
+      b=a;
+      out.intercepted=out.returned=true;
     }
+    if(stolen)out.intercepted=true;
     const exceptions=counters[b.fx.charging];
     if(a!==b&&exceptions&&!exceptions.includes(name)&&move.target!==0x73)
       return {...out,missed:true};
@@ -516,14 +559,13 @@ window.RescueCombat=(()=>{
     if(multiplier!==1)move={...move,multiplier};
     for(const actor of [a,b])if(has(actor,"Forecast"))actor.types=[({sun:"Fire",rain:"Water",hail:"Ice"})[climate]||"Normal"];
     const sure=move.sure||!!a.fx.sure||regular&&a.skills?.includes(4);
-    if(a.fx.sure)delete a.fx.sure;
     const accuracy=base=>accuracyFor(a,b,field,base,name,special,climate);
     const roll=random.int??(n=>Math.floor(random()*n));
-    const fixed=ohko.includes(name)||["Seismic Toss","Night Shade","Sonicboom","Dragon Rage","Super Fang","Vacuum-Cut","Vacuum Cut","Magnitude"].includes(name);
+    const fixed=ctx?.bideRelease||ohko.includes(name)||["Seismic Toss","Night Shade","Sonicboom","Dragon Rage","Super Fang","Vacuum-Cut","Vacuum Cut","Magnitude"].includes(name);
     const advantage=a.skills?.includes(1)&&matchup(type,b).superEffective;
     const repetitions=move.strikes||(/two to five/i.test(move.description)?2+roll(4):1);
     const stopOnMiss=["Rollout","Ice Ball","Triple Kick"].includes(name);
-    if(!diverted&&b.fx.protect&&a!==b)return out;
+    if(!diverted&&hostile&&b.fx.protect)return out;
     for(let i=0;i<repetitions&&a.hp&&b.hp;i++){
       // AccuracyCalc draws even on a guaranteed hit (0x56b58).
       const first=roll(100);
@@ -532,7 +574,8 @@ window.RescueCombat=(()=>{
         if(stopOnMiss)break;
         continue;
       }
-      const effect=support(a,b,name,field,roll,ctx);
+      if(a!==b&&afflicted(b.fx,"Sleep"))out.sleepTarget=true;
+      const effect=ctx?.bideRelease?undefined:support(stolen?b:a,b,name,field,roll,ctx);
       if(effect!==undefined)return {...out,affected:effect};
       let critical=false,amount=0;
       if(!fixed){
@@ -566,6 +609,7 @@ window.RescueCombat=(()=>{
       }
       if(ohko.includes(name)&&(has(b,"Sturdy")||name==="Fissure"&&b.types.includes("Flying")))return out;
       if(!fixed&&!amount){if(stopOnMiss)break;continue;}
+      if(ctx?.bideRelease)amount=Math.min(999,2*(a.fx.bideDamage||0));
       if(ohko.includes(name))amount=b.hp;
       if(["Seismic Toss","Night Shade"].includes(name))amount=a.level;
       if(name==="Sonicboom")amount=55;
@@ -574,6 +618,7 @@ window.RescueCombat=(()=>{
       if(name==="Magnitude")amount=[5,10,15,25,30,35,40][ctx?.magnitude??roll(7)]*(b.fx.charging==="Dig"?2:1);
       if(name==="Super Fang")amount=Math.max(1,Math.floor(b.hp/2));
       const dealt=Math.min(amount,b.hp-(b.fx.endure||name==="False Swipe"?1:0));
+      storeBide(b,amount);
       b.hp-=dealt;out.damage+=dealt;out.hits++;out.critical||=critical;
       if(!dealt)continue;
       cure(b.fx,"Petrified");
@@ -731,6 +776,7 @@ window.RescueCombat=(()=>{
     }
     if(afflicted(b.fx,"Frozen"))return {blocked:true};
     if(turns(b.fx,"Sleep")===127)cure(b.fx,"Sleep");
+    storeBide(b,amount);
     b.hp=Math.max(0,b.hp-amount);
     return {critical};
   }
@@ -855,5 +901,5 @@ window.RescueCombat=(()=>{
     if(change&&change[1]<0&&(fx[change[0]]||0)<=(change[0]==="speed"?-1:-10))return true;
     return !!conditions[name]&&afflicted(fx,conditions[name])||!!fx[locks[name]];
   }
-  return {change,unit,accuracyFor,invulnerable:u=>!!counters[u.fx.charging],impaired,afflicted,statuses,turns,setTurns,duration,reconcile,moveMultiplier,restore,regenerate,hunger,tick,repeats,statusMove,statusText,allowed,charging,inRange,climate,baseDamage,beforeVariance,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,grimy,foodEffect,orb,projectiles,projectileHit,projectileDamage,throwItem};
+  return {change,unit,setEffect,snatch,accuracyFor,invulnerable:u=>!!counters[u.fx.charging],impaired,afflicted,statuses,turns,setTurns,duration,reconcile,moveMultiplier,restore,regenerate,hunger,tick,repeats,statusMove,statusText,allowed,charging,inRange,climate,baseDamage,beforeVariance,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,grimy,foodEffect,orb,projectiles,projectileHit,projectileDamage,throwItem};
 })();

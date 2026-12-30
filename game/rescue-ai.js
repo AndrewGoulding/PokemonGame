@@ -150,6 +150,7 @@ window.RescueAI=(()=>{
       case "Rest":return u.hp*4<=u.max||C.impaired(u.fx);
       case "Encore":return t.fx.last&&!t.fx.encore;
       case "Torment":return t.fx.last&&!t.fx.disabled;
+      case "Snore":case "Sleep Talk":return false;
       case "Sketch":case "Mimic":return t.fx.last;
       case "Pain Split":case "Endeavor":return t.hp>u.hp;
       case "Trick":return u.gear&&t.gear;
@@ -659,8 +660,8 @@ window.RescueAI=(()=>{
       label:result.missed?"Miss":result.blocked?"Blocked":amount>0?"−"+amount:amount<0?"+"+(-amount):"",
       fainted:target.hp===0,before,hp:target.hp,max:target.max});
   }
-  function execute(ctx,u,v,name,kind,random){
-    const called=RescueEffects.called(ctx,u,v,name,random);
+  function execute(ctx,u,v,name,kind,random,called=RescueEffects.called(ctx,u,v,name,random)){
+    if(called===undefined&&name==="Mimic")ctx.report.notes.push("Mimic failed!");
     if(called===undefined||!moves.has(called||"attack"))return;
     if(name!==called)ctx.report.notes.push(name+" → "+(called||"Attack"));
     name=called;
@@ -678,11 +679,16 @@ window.RescueAI=(()=>{
     // B24E applies the penalty after all neighboring targets have taken damage.
     if(name==="Overheat")ctx.deferOverheat=true;
     // The last active holder wins, even when friendly or outside move range.
+    const snatcher=m.snatch&&list.find(t=>t.hp&&t.fx.snatch&&t!==u);
     const rod=m.type==="Electric"&&list.findLast(t=>t.hp&&t.abilities.includes("Lightningrod"));
     for(let target of victims){
       if(!u.hp)break;
       let intercepted=false;
-      if(rod){
+      const stolen=snatcher&&!C.invulnerable(target);
+      if(stolen){
+        target=snatcher;
+        report.notes.push(target.name+" snatched "+name+"!");
+      }else if(rod){
         if(treatment(rod,list,list)(u)===1&&(target===rod||!C.invulnerable(target)&&!C.invulnerable(rod))){
           target=rod;
           intercepted=true;
@@ -700,13 +706,19 @@ window.RescueAI=(()=>{
           target=next;break;
         }
       }
-      const before=target.hp,own=u.hp;
+      let before=target.hp;
+      const own=u.hp;
       // Self and allied support effects are applied to each recipient.
-      const support=!intercepted&&target.side===u.side&&[0x31,0x231,0x61,0x261,0x36].includes(m.target);
-      const hitContext=intercepted?{...ctx,lightningrod:rod}:ctx;
+      const support=!stolen&&!intercepted&&target.side===u.side&&[0x31,0x231,0x61,0x261,0x36].includes(m.target);
+      const hitContext=stolen?{...ctx,snatcher}:intercepted?{...ctx,lightningrod:rod}:ctx;
       const result=support?C.hit(target,u,name,r,random,undefined,ctx):C.hit(u,target,name,r,random,undefined,hitContext);
+      if(result.returned){
+        report.notes.push(target.name+" returned "+name+"!");
+        target=u;before=own;
+      }
+      if(result.sleepTarget&&!ctx.responding)(ctx.sleepReplies??=new Set()).add(target);
       if(name==="Overheat"&&result.hits)overheat=true;
-      record(report,u,target,name,before,result);
+      record(report,u,target,ctx.bideRelease?"Bide":name,before,result);
       if(r.thief&&target.hp<before&&target.abilities.includes("Illuminate"))r.guardTurn=r.turns+1;
       if(!target.side)sync(s,target,before,report);
       if(target!==u&&!u.side)sync(s,u,own,report);
@@ -731,15 +743,6 @@ window.RescueAI=(()=>{
     }
     delete ctx.deferOverheat;
     if(overheat&&u.hp)C.change(u,"spAtk",-2);
-    if(!ctx.responding)for(const target of victims){
-      if(target.side===u.side||!u.hp)continue;
-      const reply=RescueEffects.sleepTalk(ctx,target,random);
-      if(reply){
-        ctx.responding=true;
-        execute(ctx,target,u,reply,"move",random);
-        delete ctx.responding;
-      }
-    }
     if(!repeat&&name&&pressure){
       if(u.side){
         const slot=u.activeSlot??name;
@@ -788,6 +791,39 @@ window.RescueAI=(()=>{
     delete u.activeSlot;
     if(!u.side)for(const m in u.pp)u.pp[m]=M.pp(s,u.name,m);
   }
+  // B24E HandleSnore / HandleSleepTalk run after the attack chain,
+  // once per sleeping recipient and in active-monster order.
+  function respond(ctx,attacker,random){
+    if(!ctx.sleepReplies)return;
+    ctx.responding=true;
+    for(const sleeper of ctx.list){
+      if(!ctx.sleepReplies.has(sleeper)||!attacker.hp)continue;
+      const reply=RescueEffects.sleepTalk(ctx,sleeper,random);
+      if(!reply)continue;
+      sleeper.facing=RescueGuard.direction(sleeper,attacker);
+      if(reply!=="Snore")ctx.report.notes.push(sleeper.name+" used Sleep Talk!");
+      execute(ctx,sleeper,attacker,reply,"move",random);
+    }
+    delete ctx.sleepReplies;
+    delete ctx.responding;
+  }
+  function releaseBide(ctx,u,random){
+    if(!u.fx.bide||--u.fx.bide)return;
+    delete u.fx.bide;
+    const dir=u.leader?ctx.s.run.aim??u.facing:u.facing;
+    const [dx,dy]=dirs[dir??0];
+    const target=ctx.primary&&ctx.f.standalone?(u===ctx.hero?ctx.primary:ctx.hero):
+      occupied(ctx.list,{x:u.x+dx,y:u.y+dy});
+    if(target&&target.hp&&target.side!==u.side&&
+       !u.fx.paused&&!C.statuses(u.fx).some(n=>["Sleep","Paralyzed","Frozen","Petrified","Cringing","Infatuated"].includes(n))){
+      // Internal move 357 has a different type and footprint from Bide.
+      ctx.bideRelease=true;
+      resolve(ctx,u,target,RescueLearnsets.moves[357][0],"move",random,false);
+      delete ctx.bideRelease;
+      respond(ctx,u,random);
+    }else ctx.report.notes.push("Bide failed!");
+    delete u.fx.bideDamage;
+  }
   function cycle(ctx,act,random){
     const {s,list,hero,primary,f}=ctx,r=s.run;
     const report=ctx.report={notes:[],xp:0,prompts:[]};
@@ -829,7 +865,8 @@ window.RescueAI=(()=>{
         }
         if(u===hero){
           acted=true;
-          act();
+          if(!u.fx.bide)act();
+          else report.notes.push(u.name+" is biding!");
           r.windActions=(r.windActions??r.turns)+1;
           const left=Rescue.rules(r.zone)?.turns-r.windActions;
           if(left<=0){report.timeout=true;break;}
@@ -837,6 +874,7 @@ window.RescueAI=(()=>{
           C.hunger(s);
         }else if(!u.swapped)auto(ctx,u,random);
         delete u.swapped;
+        respond(ctx,u,random);
         if(!u.hp||!r.hp)continue;
         // DoEndOfTurnEffects runs for the acting monster. A slow actor
         // skips these rolls and a fast actor gets one per eligible action.
@@ -844,6 +882,7 @@ window.RescueAI=(()=>{
         C.tick(u,r,random,false,false);
         if(u.leader&&!r.belly)u.hp=Math.max(0,u.hp-1);
         commit(u,before);
+        if(u.hp&&r.hp)releaseBide(ctx,u,random);
         const recipient=u===hero?primary:u===primary?hero:null;
         if(drain&&recipient?.hp&&(!recipient.leader||r.belly)){
           const hp=recipient.hp;
@@ -1002,7 +1041,7 @@ window.RescueAI=(()=>{
     return true;
   }
   function action(s,f,p,[dx,dy],command,move,random=RescueRng.stream(s.run),source){
-    const ctx=scene(s,f,p),{hero,list}=ctx;
+    const ctx=scene(s,f,p),{hero,list}=ctx,r=s.run;
     hero.facing=RescueActions.aim(s,p);
     return cycle(ctx,()=>{
       if(command==="item"||C.blocked(hero,random)||command==="wait")return;
@@ -1039,7 +1078,15 @@ window.RescueAI=(()=>{
       for(const name of chain){
         if(!hero.hp)break;
         if(chain.length>1)r.linkedUses=Math.min(4,(r.linkedUses||0)+1);
-        const m=moves.get(name||"attack"),group=(m.target>>4)&15;
+        // Called moves acquire targets from their own footprint. Mimic
+        // first needs an adjacent monster whose last move can be copied.
+        const source=name==="Mimic"?occupied(list,{x:hero.x+dx,y:hero.y+dy}):null;
+        if(name==="Mimic"&&(!source?.side||!geometry(f,list,hero,source,moves.get(name)))){
+          ctx.report.notes.push("No target in range.");continue;
+        }
+        const called=RescueEffects.called(ctx,hero,source,name,random);
+        if(called===undefined){ctx.report.notes.push(name+" failed!");continue;}
+        const m=moves.get(called||"attack"),group=(m.target>>4)&15;
         let target;
         if([2,3,6].includes(group)||[0x73,0x273].includes(m.target))target=hero;
         else {
@@ -1048,11 +1095,11 @@ window.RescueAI=(()=>{
             if(!terrain(f,at.x,at.y)||terrain(f,at.x,at.y)==="wall"&&!mobile(hero))break;
             const unit=occupied(list,at);
             if(!unit||group===4&&!unit.side)continue;
-            if((unit.side||name==="Substitute")&&geometry(f,list,hero,unit,m))target=unit;
+            if((unit.side||called==="Substitute")&&geometry(f,list,hero,unit,m))target=unit;
             break;
           }
         }
-        if(target)execute(ctx,hero,target,name,kind,random);
+        if(target)execute(ctx,hero,target,name,kind,random,called);
         else{
           if(release)delete hero.fx.charging;
           if(!name)ctx.report.swing=true;

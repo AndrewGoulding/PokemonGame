@@ -571,6 +571,34 @@ RescueCombatData.moves.forEach((move, i) => {
   for (const [field, offset] of Object.entries(moveBytes))
     assert.equal(Number(move[field]), rom[pos+offset], "move " + i + " " + field);
 });
+// Called move records contain a move ID and a function pointer. Only read
+// the data. Exercise the same selectors used by player and AI moves.
+{
+  const E=RescueEffects,C=RescueCombat;
+  const a=C.unit("Squirtle",30),ctx={f:{params:{}},list:[a]};
+  for(const [name,start,count] of [["Metronome",0xf59c8,105],["Nature Power",0xf5d10,75]]){
+    for(let i=0;i<count;i++){
+      ctx.f.params.tileset=i;
+      const selected=E.called(ctx,a,null,name,{int:n=>{assert.equal(n,count);return i;}});
+      assert.equal(selected,RescueLearnsets.moves[word(start+i*8)][0],name+" row "+i);
+    }
+  }
+  for(const [name,key,addr] of [["Reflect","reflect",0xf4e80],["Light Screen","screen",0xf4e84],
+    ["Safeguard","safeguard",0xf4e88],["Mist","mist",0xf4e8c],["Magic Coat","coat",0xf4e90],
+    ["Counter","counter",0xf4e98],["Bide","bide",0xf4e9c],["Snatch","snatch",0xf4ea8],["Mirror Move","reflectMoves",0xf4f18]]){
+    for(let i=0;i<word(addr+2)-word(addr);i++){
+      a.fx={};
+      assert(C.hit(a,a,name,{},()=>i/(word(addr+2)-word(addr))).affected);
+      assert.equal(a.fx[key],word(addr)+i+1,name);
+    }
+  }
+  for(let i=1;i<=3;i++){
+    a.fx={stockpile:i};a.hp=1;a.max=100;
+    C.hit(a,a,"Swallow",{},()=>0);
+    assert.equal(a.hp-1,rom.readInt32LE(0xf51d4+4*i));
+  }
+  console.log("105 Metronome and 75 Nature Power rows, Bide, Snatch, Mirror Move and Swallow matched B24E.");
+}
 assert.equal(RescueCombatData.items.length, 240);
 RescueCombatData.items.forEach((item, i) => {
   const pos = 0x30cc28 + 32*i;

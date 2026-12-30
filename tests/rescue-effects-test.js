@@ -40,7 +40,7 @@ assert(D.moves.every(m=>Number.isInteger(m.target)&&Number.isInteger(m.range)&&N
   assert.equal(a.fx.atk,-1);assert.equal(b.fx.atk,undefined);
   hit(b,a,"Snatch");
   assert(hit(a,b,"Reflect").intercepted);
-  assert(b.fx.reflect&&!a.fx.reflect&&!b.fx.snatch);
+  assert(b.fx.reflect&&!a.fx.reflect&&b.fx.snatch);
   assert(!C.allowed({silence:1},"Growl"));
   assert(!C.allowed({taunt:1},"Recover"));
   assert(C.allowed({taunt:1},"Tackle"));

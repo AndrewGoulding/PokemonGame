@@ -133,16 +133,25 @@ window.RescueEffects=(()=>{
     give(a,second);give(b,first);return true;
   }
   function sleepTalk(ctx,u,random){
-    if(!u.hp||!C.afflicted(u.fx,"Sleep")||u.fx.silence||!C.allowed(u.fx,"Sleep Talk"))return;
-    const slots=u.side?Object.keys(u.pp).map(m=>m.split("#")[0]):M.known(ctx.s,u.name);
-    if(!slots.includes("Sleep Talk")||!(u.side?u.pp["Sleep Talk"]:M.pp(ctx.s,u.name,"Sleep Talk")))return;
-    const start=random.int?random.int(4):Math.floor(random()*4);
-    for(let i=0;i<4;i++){
-      const m=slots[(start+i)&3];
-      if(!m||m==="Sketch"||m==="Mimic")continue;
-      if(u.side)u.pp["Sleep Talk"]--;
-      else M.spendPP(ctx.s,u.name,"Sleep Talk");
-      return m;
+    if(!u.hp||!C.afflicted(u.fx,"Sleep")||u.fx.silence||u.fx.paused||u.fx.bide||
+       ["Frozen","Petrified","Paralyzed","Cringing","Infatuated"].some(n=>C.afflicted(u.fx,n)))return;
+    const slots=u.side?Object.keys(u.pp):M.known(ctx.s,u.name);
+    // HandleSnore runs first and cancels the pending Sleep Talk response.
+    for(const name of ["Snore","Sleep Talk"]){
+      if(!C.allowed(u.fx,name)||!u.leader&&u.disabled?.includes(name))continue;
+      const key=slots.find(k=>k.split("#")[0]===name&&(u.side?u.pp[k]:M.pp(ctx.s,u.name,k))>0);
+      if(!key)continue;
+      let reply=name;
+      if(name==="Sleep Talk"){
+        const start=random.int?random.int(4):Math.floor(random()*4);
+        for(let i=0;i<4;i++){
+          const m=slots[(start+i)&3]?.split("#")[0];
+          if(m&&m!=="Sketch"&&m!=="Mimic"){reply=m;break;}
+        }
+      }
+      if(u.side)u.pp[key]--;
+      else M.spendPP(ctx.s,u.name,key);
+      return reply;
     }
   }
   function support(a,b,name,r,roll,ctx){
@@ -160,10 +169,10 @@ window.RescueEffects=(()=>{
       case "Nightmare":
         if(!C.inflict(b,"Sleep",a))return false;
         C.setTurns(b.fx,"Sleep",C.duration(b,"Sleep",4+roll(4)));b.fx.nightmare=1;return true;
-      case "Mirror Move":a.fx.reflectMoves=2+roll(3);return true;
+      case "Mirror Move":C.setEffect(a.fx,"reflectMoves",3+roll(3));return true;
       case "Grudge":a.fx.grudge=1;return true;
-      case "Follow Me":a.fx.decoy=20+roll(30);a.fx.decoySide=a.side||0;return true;
-      case "Substitute":b.fx.decoy=20+roll(30);b.fx.decoySide=a.side||0;return true;
+      case "Follow Me":C.setEffect(a.fx,"decoy",20+roll(30));a.fx.decoySide=a.side||0;return true;
+      case "Substitute":C.setEffect(b.fx,"decoy",20+roll(30));b.fx.decoySide=a.side||0;return true;
       case "Helping Hand":
         if(a===b)return false;
         C.change(a,"atk",1);C.change(a,"spAtk",1);return true;
@@ -188,7 +197,7 @@ window.RescueEffects=(()=>{
         if(!types.length)return false;
         a.types=[a.fx.color=types[roll(types.length)]];return true;
       }
-      case "Conversion 2":a.fx.conversion=10;return true;
+      case "Conversion 2":C.setEffect(a.fx,"conversion",11);return true;
       case "Teleport":return warp(ctx,a,roll);
       case "Whirlwind":case "Roar":return push(ctx,a,b);
       case "Spikes":return lay(ctx,a,20);
@@ -274,7 +283,7 @@ window.RescueEffects=(()=>{
       case 57:fx.eyedrops=127;delete fx.blind;break;
       case 59:fx.blind=10;break;
       case 60:changeLevel(s,u,-1);break;
-      case 61:fx.decoy=20+roll(30);fx.decoySide=source?.side||0;break;
+      case 61:C.setEffect(fx,"decoy",20+roll(30));fx.decoySide=source?.side||0;break;
       case 62:boost(s,u,"hp",3);u.hp=Math.min(u.max,u.hp+3);break;
       case 64:
         if(leader)r.maxBelly=Math.max(1,r.maxBelly-5);
@@ -355,7 +364,11 @@ window.RescueEffects=(()=>{
     switch(name){
       case "Nature Power":return RescueLearnsets.moves[nature[Math.min(74,ctx.f.params?.tileset||0)]][0];
       case "Metronome":return RescueLearnsets.moves[metronome[roll(105)]][0];
-      case "Mimic":return target?.fx.last;
+      case "Mimic":{
+        const last=target?.fx.last;
+        if(!last||target===u||C.charging(last)||["Mimic","Assist","Sketch","Mirror Move","Encore"].includes(last))return;
+        return last;
+      }
       case "Assist":{
         const choices=ctx.list.filter(v=>v.hp).flatMap(v=>v.pp?Object.keys(v.pp).map(m=>m.split("#")[0]):M.known(ctx.s,v.name))
           .filter(m=>m!=="Sketch"&&!C.charging(m)).slice(0,80);
@@ -380,8 +393,8 @@ window.RescueEffects=(()=>{
     const v=list.find(v=>v.side&&index(v)===k+step);
     switch(id){
       case 156:C.change(hero,"evasion",1);break;
-      case 173:hero.fx.snatch=3+roll(2);break;
-      case 180:hero.fx.counter=6+roll(6);break;
+      case 173:C.snatch(hero,list,4+roll(2));break;
+      case 180:C.setEffect(hero.fx,"counter",7+roll(6));break;
       case 184:for(const foe of foes)warp(ctx,foe,roll);break;
       case 186:for(const foe of foes)if(C.change(foe,"speed",-1))foe.fx.speedTurns=6+roll(2);break;
       case 178:case 204:
@@ -451,7 +464,7 @@ window.RescueEffects=(()=>{
         if(!v)return false;
         if(id===163)C.hit(hero,v,"Rock Tomb",r,random);
         if(id===179)C.hit(hero,v,"Takeaway",r,random);
-        if(id===195){v.fx.decoy=20+roll(30);v.fx.decoySide=hero.side||0;}
+        if(id===195){C.setEffect(v.fx,"decoy",20+roll(30));v.fx.decoySide=hero.side||0;}
         if(id===199)v.fx.silence=10;
         if(id===207&&roll(100)<RescueCombatData.moves[C.items[id].move].first)v.hp=0;
         if(id===211)v.fx.cower=10+roll(2);
