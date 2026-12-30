@@ -1,6 +1,8 @@
 # Rescue jobs in the Mystery Dungeon realm
 
-After clearing Thunderwave Cave, visit the bulletin board at Pelipper Post Office or check the mailbox at the base. Accept up to eight jobs. Use **START → Job List** to check your points, activate a job, suspend it or delete it. Taking a job also offers immediate departure. Active jobs for the same destination travel together.
+After clearing Thunderwave Cave, open **Bulletin Board** at the Pelipper Post Office or **Check Mail** at the base. Each page has four requests. Use left and right to change pages. START or **Info** shows the client's letter, objective, location, difficulty and promised reward. A bonus is marked + ?. Friend Area names are revealed at payout.
+
+**Accept** copies a posting to the eight-slot Job List. The posting stays marked Accepted until the board refreshes or the job is deleted. Accepting a mailbox request removes that letter. Use **Job List** here or from START to choose **Take Job**. Active jobs show GO and travel together to the same dungeon. **Suspend** keeps the request without taking it on the next trip. **Delete** requires confirmation. During an expedition the list is read-only. The browser also offers a **Depart** shortcut on active jobs.
 
 Look for the green minimap marker and the exclamation mark over the client. Step onto the tile to help. Escorts need to be close enough to see their destination. Bring the requested item to a delivery client. Find requests check your inventory on a successful return from the specified dungeon. After a rescue you can return immediately or keep exploring. A successful exit or Escape Orb pays eligible jobs once. Failed trips give no points. An unfinished job remains available for another attempt.
 
@@ -21,6 +23,10 @@ Mission grades run from E to ★. Escort difficulty increases by two before the 
 ## Verification
 
 Run `node tools/build-rescue-missions.js B24E.gba` with the original uncompressed USA/Australia ROM to regenerate the tables. The extractor checks the ROM digest. It reads the floor lists, exclusions, item and species pools, pairings, ranks and points for 39 mission destinations. The ROM stays outside the repository.
+
+The builder reads menu labels and the letter tables at 0xE8830–0xEB72C, including the paired client text. The two sentence indices use the low byte of the seed plus the dungeon ID and floor respectively. Existing saves store the pair and item, so the game infers special requests from those fields. This can choose special wording for a randomly matching pair. The browser uses text labels for accepted and active jobs. Scripted notices still open their story events directly.
+
+Run `node tests/browser/rescue-jobs.js` for paging, inspecting a letter, duplicate protection, activation, reload, suspension, deletion, reacceptance and departure. Run `node tests/browser/rescue-ordinary.js` for the reward ceremony, promotion and return home.
 
 Run `node tests/rescue-missions-test.js` and `node tests/rescue-story-test.js`. The tests include two result digests captured by running B24E Thumb code in Unicorn. The pret/pmd-red disassembly at b75098a56b72cf6f9cfb5f544269ab2557170501 helped identify the structures and control flow.
 
@@ -48,7 +54,7 @@ Run `node tests/browser/rescue-ordinary.js` with the browser harness. It places 
 
 The scene builder reads the mission reward strings at B24E offsets `0xE0434`–`0xE06A8` and the item receipts beginning at `0xDBAA0`. The client announces a cash reward or the first promised item. Further items use the additional item message. Receipts use the current leader's name and distinguish a solo expedition from a group. Friend Areas and statues already owned have their own explanations for the 1,000 Poké payment. The carry-limit warning remains visible when some of the payment cannot be kept.
 
-The Post Office browser test starts five points short of Bronze Rank. It checks the cash and bonus item messages, promotion, save and reload, then a solo Friend Area award. Headless cases cover the other rank boundaries, duplicate compensation, full storage and Toolbox replacement. The browser handles overflow after the receipts.
+The Post Office browser test starts five points short of Bronze Rank. It checks the cash and bonus item messages, promotion, save and reload, then a solo Friend Area award. Headless cases cover the other rank boundaries, duplicate compensation, full storage and Toolbox replacement. The client waits for the item decision before the receipt and promotion. Declining an item skips its receipt and still awards rescue points.
 
 ### Post Office reward windows
 

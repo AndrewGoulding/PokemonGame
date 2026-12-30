@@ -976,6 +976,7 @@ window.RescueScreen=(()=>{
     const [replace,decline,store,trash]=RescueDirection.rewardActions;
     const menu=(prompt,choices,opts)=>view.choose(prompt,0,0,choices,opts);
     const confirm=async prompt=>await menu(prompt,["Yes","No"],{cursor:1})===0;
+    let kept=true;
     for(const [id,qty] of items){
       const label=slotLabel([id,qty]);
       while(B.reward(s,id,qty)==="full"){
@@ -983,6 +984,7 @@ window.RescueScreen=(()=>{
         if(action<0)continue;
         if(action===1){
           if(!await confirm(reply("discard",label)))continue;
+          kept=false;
           await view.say(reply("discarded",label));
           break;
         }
@@ -1012,6 +1014,7 @@ window.RescueScreen=(()=>{
         }
       }
     }
+    return kept;
   }
   async function event(p,name,actions,level=1,offset){
     const {staged=false,say:readText,confirm,warp,choose,saveGame,music}=actions;
@@ -1426,24 +1429,32 @@ window.RescueScreen=(()=>{
       }
       if(pages.length)await say(pages);
     }
+    async function resolveItems(items){
+      const view=staged&&RescueOpening.toolbox();
+      try{return await overflow(s,items,slotLabel,view||{say,choose});}
+      finally{if(view)view.close();}
+    }
     async function rewards(lines,outcome){
-      if(staged&&r.thanks?.length){
-        // A multi-job trip changes clients between receipts.
-        let from=0;
-        for(const job of r.thanks){
-          const start=lines.indexOf(job.text,from);
-          if(start<0)continue;
-          for(let i=start;i<start+job.count;i++)
-            lines[i]={text:lines[i],job,receipt:job.windows?.[i-start],key:"jobThanks",beat:["4/11",0,i===start?[["wait",30]]:[]]};
-          from=start+job.count;
+      let from=0,shown=0;
+      // Keep each item decision in the presenting client's scene. If the
+      // player declines the item, skip its receipt but still give points.
+      for(const job of r.thanks||[]){
+        const start=lines.indexOf(job.text,from);
+        if(start<0)continue;
+        for(let i=start;i<start+job.count;i++){
+          const receipt=job.windows[i-start],item=receipt?.[4];
+          if(staged){
+            lines[i]={text:lines[i],job,receipt,key:"jobThanks",beat:["4/11",0,i===start?[["wait",30]]:[]],
+              claim:item?()=>resolveItems([item]):null};
+          }else if(item){
+            await say(lines.slice(shown,i));
+            shown=i+Number(!await resolveItems([item]));
+          }
         }
+        from=start+job.count;
       }
-      if(lines?.length)await say(lines);
-      if(r.overflow?.length){
-        const view=staged&&window.RescueOpening?.toolbox();
-        try{await overflow(s,r.overflow,slotLabel,view||{say,choose});}
-        finally{if(view)view.close();}
-      }
+      if(lines?.length>shown)await say(lines.slice(shown));
+      if(r.overflow?.length)await resolveItems(r.overflow);
       delete r.overflow;
       if(!s.run){
         if(outcome)await homecoming(outcome);
@@ -1986,27 +1997,83 @@ window.RescueScreen=(()=>{
         await tell("bye");
       }finally{view.close?.();}
     }
-    const label=j=>J.rating(j).letter+" "+J.place(j);
-    async function takeJob(j){
-      if(J.conflict(s.missions.list,j))return say("Suspend the conflicting job first.");
-      j.active=true;
-      if(await confirm("Depart now for "+J.place(j)+"?"))return depart(j.zone);
+    async function missionDesk(source,tutorial=false){
+      const m=J.refresh(s),l=RescueMissionData.letters;
+      const view=staged?RescueOpening.toolbox():{say,choose};
+      const menu=(title,items,opts)=>view.choose(title,0,0,items,opts);
+      const yes=async prompt=>await menu(prompt,["Yes","No"],{cursor:1})===0;
+      const title={list:l.list,board:l.board,mail:l.check};
+      const notices=source==="board"?story.at(s,"bulletin",staged):[];
+      async function browse(key){
+        const group=m[key],posted=key==="board"?notices:[];
+        let cursor=0;
+        while(group.length+posted.length){
+          const rows=posted.map(e=>({title:e.label,location:"Special mission",grade:"",status:""}));
+          for(const j of group){
+            const done=r&&j.zone===Rescue.entrance(r.zone)&&r.completed?.includes(j.depth);
+            const status=key==="list"?(done?"Done":j.active?"GO":""):J.accepted(s,j)?l.accepted:"";
+            rows.push({...J.letter(j),status});
+          }
+          cursor=Math.min(rows.length-1,cursor);
+          const rank=key==="list"?J.ranks[J.rank(m.points)]+"  "+m.points+" pts":null;
+          const selection=staged?await view.jobPages(title[key],rows,cursor,m.list.length,rank):
+            await menu(title[key],rows.map(row=>row.title),{cursor});
+          if(selection<0)return;
+          cursor=selection.info??selection;
+          if(posted[cursor])return {notice:posted[cursor]};
+          const j=group[cursor-posted.length],row=rows[cursor];
+          const info=()=>staged?view.jobInfo(row):view.say([row.body,...J.details(j)]);
+          if(selection.info!=null||r){await info();continue;}
+          const prompt=row.title+"\n"+row.location+"   "+row.grade;
+          if(key==="list"){
+            const conflict=!j.active&&(J.conflict(group,j)||story.lock(s,j.zone));
+            const items=[j.active?l.suspend:l.take,"Delete","Info"];
+            if(j.active)items.push("Depart");
+            const action=await menu(prompt,items,conflict?{disabled:[0],cursor:2}:{});
+            if(action===0&&!conflict){
+              if(j.active)delete j.active;
+              else j.active=true;
+            }else if(action===1&&await yes("Delete this job?"))group.splice(cursor,1);
+            else if(action===2)await info();
+            else if(action===3&&j.active)return {zone:j.zone};
+          }else{
+            const blocked=!!row.status||m.list.length>=8;
+            const items=["Accept","Info"];
+            if(key==="mail")items.push("Delete");
+            const action=await menu(m.list.length>=8?l.full:prompt,items,blocked?{disabled:[0],cursor:1}:{});
+            if(action===0&&!blocked){
+              if(!J.accept(s,j))await view.say(l.full);
+              if(tutorial)return;
+            }else if(action===1)await info();
+            else if(action===2&&key==="mail"&&await yes("Discard this letter?"))group.splice(cursor,1);
+          }
+        }
+      }
+      try{
+        if(source==="list"){
+          if(!m.list.length)return await view.say([J.summary(s),"No accepted jobs. Visit the bulletin board or your mailbox."]);
+          return await browse(source);
+        }
+        let cursor=0;
+        for(;;){
+          const items=[title[source],l.list];
+          if(source==="mail")items.push(l.news);
+          const disabled=[];
+          if(!m[source].length&&!notices.length)disabled.push(0);
+          if(!m.list.length||tutorial)disabled.push(1);
+          cursor=await menu(J.summary(s),items,{cursor,disabled});
+          if(cursor<0)return;
+          if(cursor===2)return {news:true};
+          const result=await browse(cursor===0?source:"list");
+          if(result||tutorial)return result;
+        }
+      }finally{view.close?.();}
     }
     async function jobList(){
-      const m=J.refresh(s);
-      if(!m.list.length)return say([J.summary(s),"No accepted jobs. Visit the bulletin board or your mailbox."]);
-      const j=await pick(J.summary(s),m.list,j=>(j.active?"GO ":"– ")+label(j));
-      if(!j)return;
-      await say(J.details(j));
-      if(r)return;
-      const action=await choose("Job List • "+m.list.length+"/8",0,0,
-        j.active?["Depart","Suspend","Delete","Back"]:["Take Job","Delete","Back"]);
-      if(action===0)return takeJob(j);
-      if(j.active&&action===1){delete j.active;return;}
-      if(action===(j.active?2:1)&&await confirm("Delete this job?"))m.list.splice(m.list.indexOf(j),1);
+      const result=await missionDesk("list");
+      if(result?.zone!=null)return depart(result.zone);
     }
     async function board(source="board",tutorial=false){
-      const m=J.refresh(s),notices=source==="board"?story.at(s,"bulletin",staged):[];
       if(!s.cleared.includes(1))return say("Rescue the Magnemite in Thunderwave Cave first!");
       // Existing saves can still depart on their previously accepted request.
       if(s.request){
@@ -2015,27 +2082,11 @@ window.RescueScreen=(()=>{
         if(i===1&&await confirm("Cancel your previous request?"))delete s.request;
         return;
       }
-      const group=m[source];
-      const labels=notices.map(e=>e.label).concat(group.map(label),["Job List ("+m.list.length+"/8)"]);
-      if(source==="mail")labels.push("Pokémon News");
-      const title=source==="board"?"Bulletin Board":"Mailbox";
-      const i=await choose(title+" • "+J.ranks[J.rank(m.points)]+" Rank",0,0,labels,{shown:6});
-      if(i<0)return;
-      if(labels[i]==="Pokémon News")return news();
-      if(notices[i]){
-        if(notices[i].key==="Gengar missing"||await confirm("Accept "+notices[i].label+"?"))await read(notices[i]);
-        return;
-      }
-      const j=group[i-notices.length];
-      if(!j)return jobList();
-      await say(J.details(j));
-      if(!await confirm("Accept this job?")){
-        if(source==="mail"&&await confirm("Discard this letter?"))group.splice(group.indexOf(j),1);
-        return;
-      }
-      if(!J.accept(s,j))return say("Your Job List is full.");
-      if(tutorial)return;
-      if(await confirm("Take this job? You can suspend it in the Job List."))return takeJob(j);
+      const result=await missionDesk(source,tutorial);
+      if(result?.zone!=null)return depart(result.zone);
+      if(result?.news)return news();
+      const e=result?.notice;
+      if(e&&(e.key==="Gengar missing"||await confirm("Accept "+e.label+"?")))await read(e);
     }
     async function mail(){
 

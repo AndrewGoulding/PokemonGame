@@ -134,6 +134,21 @@ assert.equal(createHash("sha256").update(JSON.stringify(results)).digest("hex"),
   assert.equal(full.reviverSeeds,2);
   assert.equal(full.storage[63],1);
   assert.equal(full.berries,18);
+  // Declining a full-storage reward must not print the receipt for keeping it.
+  const decline=team({berries:20,storage:{58:999},cleared:[0,1,2]});
+  RescueMissions.init(decline).list=[{zone:1,depth:2,type:0,reward:2,prize:58,client:16,target:16,active:true}];
+  R.begin(decline,1);
+  decline.run.completed=[2];
+  decline.run.depth=R.zones[1].floors.length;
+  const transcript=[];
+  await RescueScreen.event({realms:{rescue:decline}},"goal",{
+    choose:async(prompt,x,y,list)=>list.includes("Trash Received Item")?1:0,
+    warp:async()=>{},say:async pages=>transcript.push(...[].concat(pages))
+  });
+  assert(!transcript.some(line=>line.includes("received the promised")));
+  assert(transcript.findIndex(line=>line.includes("rescue points"))>transcript.findIndex(line=>line.includes("Reviver Seed")));
+  assert.equal(B.amount(decline,58),0);
+  assert.equal(decline.missions.list.length,0);
   // Batch withdrawal with one slot left must not partially transfer either item.
   const cramped=team({berries:19,storage:{58:1,74:1}});
   const log=[];

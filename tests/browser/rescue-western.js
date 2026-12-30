@@ -109,7 +109,9 @@ async function main(){
           const index=await s.eval(()=>RescueStory.at(Game.player.realms.rescue,"bulletin").findIndex(e=>e.key==="Save Medicham"));
           assert(index>=0);
           await s.press("z");
-          await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice");
+          await s.page.waitForSelector('.rescue-opening[data-mode="choice"]');
+          await s.press("z");
+          await s.page.waitForSelector('.rescue-opening[data-mode="missions"]');
           await s.wait(300);
           for(let i=0;i<index;i++)await s.press("ArrowDown");
         }else{

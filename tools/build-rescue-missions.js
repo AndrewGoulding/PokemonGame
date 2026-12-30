@@ -35,7 +35,24 @@ for(const z of new Set(zones)){
     (b[0x108f64+32*z+(i>>3)]&(1<<(i%8))));
   floors[z]={list,targets};
 }
-const data={floors,sets,points:rows(16,i=>int(0xe80a0+i*4)),ranks:rows(7,i=>int(0x109810+i*4)),
+// B24E CreateRescueTitle and CreateRescueDescription. Keep placeholders
+// until the client, target and requested item are known.
+const line=p=>b.toString("latin1",p,b.indexOf(0,p)).replace(/#C.|#R/g,"")
+  .replace(/~([0-9a-f]{2})/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)));
+const table=(p,n)=>rows(n,i=>line(ptr(p+4*i)));
+const letters={
+  title:[table(0xe8c98,15),table(0xe910c,10),table(0xeae5c,4),[line(0xe8848)],[line(0xe8830)]],
+  body:[[table(0xe8de4,13),table(0xe8fb0,13)],[table(0xe91d4,45),table(0xe9820,10)],
+    [table(0xeaeb8,20),table(0xeb198,4)],[table(0xeb3f8,22),table(0xeb72c,22)],
+    [table(0xeb220,6),table(0xeb2f0,6)]],
+  family:rows(21,i=>line(ptr(0xe9924+i*8))),friends:rows(45,i=>table(0xe9f90+i*12,2)),
+  child:line(0xe885c),love:line(0xe886c),evolve:line(0xe8968),favorite:line(0xe89b0),
+  objectives:[0xe8b20,0xe8b40,0xe8b2c,0xe8b10,0xe8afc].map(line),
+  fields:[0xe8ac8,0xe8ae0,0xe8b60,0xe8b68,0xe8b74].map(line),
+  board:line(0xe0390),list:line(0xe03a0),accepted:line(0xe03ac),check:line(0xe02e4),news:line(0xe02fc),
+  description:line(0xe888c),take:line(0xdfd70),suspend:line(0xdfd7c),full:line(0xe0108)
+};
+const data={letters,floors,sets,points:rows(16,i=>int(0xe80a0+i*4)),ranks:rows(7,i=>int(0x109810+i*4)),
   types:rows(8,i=>b[0x109984+i]),never:rows(34,i=>word(0xe80e0+2*i)),later:rows(32,i=>word(0xe8126+2*i)),
   family:pairs(0xe9920,21,8),friends:pairs(0xe9f8c,45,12),lovers:pairs(0xe8168,6),
   requests:pairs(0xe8180,21),favorites:pairs(0xe81d4,386)};

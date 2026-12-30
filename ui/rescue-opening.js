@@ -209,6 +209,64 @@ window.RescueOpening=(()=>{
         }
       },{shoulders:true,linkShop:true});
     }
+    // B24E pelipper_board and wonder_mail_802C4C8 use four two-line entries.
+    function jobPages(title,rows,cursor,count,rank){
+      const pages=Math.ceil(rows.length/4);
+      const paint=()=>{
+        const page=cursor>>2,start=page*4;
+        const label=[title,...rows.slice(start,start+4).map(row=>[row.status,row.title,row.location,row.grade].join(" "))];
+        show("missions",label.join("\n"),frame=>{
+          box(4,3,232,185);
+          text(title,14,9,blue);
+          text("< "+(page+1)+" / "+pages+" >",194,9,gold,true);
+          rect(13,24,214,1,blue);
+          rows.slice(start,start+4).forEach((row,i)=>{
+            const y=29+i*33,selected=start+i===cursor;
+            if(selected)text(">",11+((frame>>4)&1),y,gold);
+            const color=row.status?"#88f870":white;
+            text(row.title,24,y,color);
+            text(row.grade,218,y,gold);
+            text(row.location,32,y+13,blue);
+            if(row.status)text(row.status,222-width(row.status),y+13,color);
+          });
+          rect(13,161,214,1,blue);
+          text(rank||"START  Info",14,168,blue);
+          const total=RescueMissionData.letters.accepted+" "+count+"/8";
+          text(total,223-width(total),168,gold);
+        });
+      };
+      paint();
+      return GbaMenus.keys(k=>{
+        if(k==="b")return -1;
+        if(k==="a")return cursor;
+        if(k==="start")return {info:cursor};
+        if(k==="up"||k==="down")cursor=(cursor+rows.length+(k==="up"?-1:1))%rows.length;
+        if(k==="left"||k==="right"){
+          const page=((cursor>>2)+pages+(k==="left"?-1:1))%pages;
+          cursor=Math.min(page*4+cursor%4,rows.length-1);
+        }
+        paint();
+      });
+    }
+    async function jobInfo(row){
+      const l=RescueMissionData.letters;
+      const fields=l.fields.map((name,i)=>name+" "+row.values[i]);
+      const lines=wrap(row.body,211);
+      show("mission-info",[l.description,row.status,row.body,...fields].join("\n"),()=>{
+        box(4,4,232,183);
+        text(l.description,14,12,blue);
+        text(row.status,222-width(row.status),12,gold);
+        rect(13,28,214,1,blue);
+        lines.forEach((line,i)=>text(line,14,34+13*i));
+        rect(13,90,214,1,blue);
+        l.fields.forEach((name,i)=>{
+          const y=97+i*16;
+          text(name,14,y,blue);
+          text(row.values[i],78,y,i===4?gold:white);
+        });
+      });
+      await wait();
+    }
     function pagedList(title,items,opts){
       const {prices,money,states,numbers,courses}=opts;
       let cursor=opts.cursor;
@@ -393,7 +451,7 @@ window.RescueOpening=(()=>{
         }
       },{shoulders:true});
     }
-    return {say,choose,clubInfo,clubUnlock,expression(angry){faceIndex=normal+Number(angry);},bankAmount,name,reveal,transition,close(){cancelAnimationFrame(id);canvas.remove();}};
+    return {say,choose,jobPages,jobInfo,clubInfo,clubUnlock,expression(angry){faceIndex=normal+Number(angry);},bankAmount,name,reveal,transition,close(){cancelAnimationFrame(id);canvas.remove();}};
   }
   async function run(state){
     const view=display(true),audio=window.GameAudio,previous=audio?.now();

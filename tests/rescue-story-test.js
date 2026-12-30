@@ -43,6 +43,7 @@ async function act(name,...choices){
       if(items.includes("Regular attack"))return s.run.hp<10&&items.includes("Oran Berry")?items.indexOf("Oran Berry"):0;
       if(name==="Wigglytuff"&&!choices.length)return -1;
       const label=choices.shift();
+      if(label===null)return -1;
       const i=items.findIndex(item=>item===label||item.endsWith(" · "+label));
       assert(i>=0,label+" missing from "+items);
       return i;
@@ -54,7 +55,7 @@ async function talk(key){
   const entry=story.events(s).find(e=>e.key===key);
   assert(entry,key+" missing");
   const site=story.site(key);
-  if(site==="bulletin")await act(site,entry.label);
+  if(site==="bulletin")await act(site,"Bulletin Board",entry.label);
   else if(site==="builder")await act(site,"Give.");
   else await act(site);
   assert(story.has(s,key));
@@ -65,7 +66,9 @@ async function jobs(count,area){
     const j={zone:area?3:0,depth:area?7:2,type:0,client:16,target:16,item:55,prize:58,seed:123,reward:area?9:0};
     m.day=s.marketDay;m.board=[];m.mail=[];
     if(area){j.area=area;m.mail.push(j);}else m.board.push(j);
-    await act(area?"mailbox":"bulletin",J.rating(j).letter+" "+J.place(j));
+    const title=J.letter(j).title;
+    await act(area?"mailbox":"bulletin",area?"Check Mail":"Bulletin Board",title,"Accept",
+      ...(area?[]:[null]),"Job List",title,"Take Job",title,"Depart");
     while(s.run.depth<j.depth)await act("goal");
     assert.deepEqual(Rescue.load(s).run,s.run);
     const k=Rescue.floor.client;
@@ -122,8 +125,8 @@ async function clear(id){
   team.location={map:Rescue.office,x:18,y:19,facing:"up"};
   const state=team.realms.rescue;
   state.cleared=[0,1];
-  let prompts=0;
-  await RescueScreen.event(team,"bulletin",{say:async()=>{},choose:async()=>0,confirm:async()=>++prompts===1});
+  const accept=[0,0,0,-1,-1];
+  await RescueScreen.event(team,"bulletin",{say:async()=>{},choose:async()=>accept.shift()??-1});
   assert(!state.run);
   assert.equal(state.missions.list.length,1);
   const restored=Player.load(JSON.parse(Player.serialize(team))).player;
@@ -131,14 +134,14 @@ async function clear(id){
   const saved=restored.realms.rescue;
   assert.deepEqual(saved.missions,state.missions);
   async function manage(action){
-    const choices=[0,action];
+    const choices=action===1?[0,action,0]:[0,action,-1];
     await RescueScreen.event(restored,"jobs",{
       choose:async()=>choices.shift(),say:async()=>{},confirm:async q=>q.startsWith("Delete")
     });
     assert.equal(choices.length,0);
   }
   await manage(0);assert(saved.missions.list[0].active);
-  await manage(1);assert(!saved.missions.list[0].active);
+  await manage(0);assert(!saved.missions.list[0].active);
   await manage(1);assert.equal(saved.missions.list.length,0);
   saved.request={zone:0,reward:"Poké"};
   Rescue.begin(saved,0);

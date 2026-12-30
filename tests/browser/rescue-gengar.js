@@ -86,7 +86,9 @@ async function main(){
       await walk("Right","x",18);await walk("Up","y",19);
       const i=await s.eval(()=>RescueStory.at(Game.player.realms.rescue,"bulletin").findIndex(e=>e.key==="Gengar missing"));
       assert(i>=0);
-      await s.press("z");await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice");await s.wait(300);
+      await s.press("z");await s.page.waitForSelector('.rescue-opening[data-mode="choice"]');
+      await s.press("z");
+      await s.page.waitForSelector('.rescue-opening[data-mode="missions"]');await s.wait(300);
       for(let j=0;j<i;j++)await s.press("ArrowDown");
       await advance(p=>idle(p)&&p.story.includes("Gengar missing"),400);
       await home();await save("notice");

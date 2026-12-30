@@ -476,6 +476,7 @@ window.RescueDirector=(()=>{
             speaker.active=true;current.focus=speaker;
           }
         }
+        if(entry.claim&&!await entry.claim())continue;
         const receipt=entry.receipt&&window.RescueOpening?.painter&&window.Screen?.readPage&&receiptPage(s,entry);
         if(receipt)await readReceipt(receipt,text);
         else await say(text);

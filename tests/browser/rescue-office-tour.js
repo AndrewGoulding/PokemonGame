@@ -19,7 +19,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.boot();await s.walk("right",1);
     await until(()=>document.getElementById("textbox").textContent.includes("Post Office"));
     await s.eval(()=>Screen.printed());await s.shot("office");
-    await until(()=>GbaMenus.showing==="multichoice");await s.shot("board");
+    await until(()=>document.querySelector(".rescue-opening")?.dataset.mode==="missions");await s.shot("board");
     await s.press("x");
     await until(()=>document.getElementById("textbox").textContent.includes("Take Job"));
     await s.eval(()=>Screen.printed());await s.shot("jobs");

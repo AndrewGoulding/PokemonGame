@@ -33,6 +33,12 @@ function team(){
 const job=(depth,type=0,reward=0)=>({zone:1,depth,type,client:16,target:type===1||type===2?290:16,
   item:55,prize:58,seed:123,reward,active:true});
 {
+  const request=job(2,3,9);
+  request.area="Dragon Cave";
+  const info=J.letter(request);
+  assert.equal(info.location,"Near Thunderwave Cave B2F");
+  assert.equal(info.values[4],"Friend Area");
+  assert.equal(J.letter({...job(2,1),client:D.family[0][0],target:D.family[0][1]}).title,"Save my child!");
   const s=team(),m=J.refresh(s);
   assert.deepEqual(m,J.refresh(team()));
   assert(m.board.length>=5&&m.board.length<=8);
@@ -44,6 +50,9 @@ const job=(depth,type=0,reward=0)=>({zone:1,depth,type,client:16,target:type===1
     assert.equal(new Set(all.map(j=>j.zone+"/"+j.depth)).size,all.length);
     assert(m.mail.filter(j=>j.area).length<=1);
     for(const j of all){
+      const letter=J.letter(j);
+      assert(letter.title&&letter.body&&letter.values.length===5);
+      assert(!/undefined|%s|#C|#R/.test(JSON.stringify(letter)));
       types.add(j.type);prizes.add(j.reward);
       if([234,235].includes(j.prize)&&![0,5,9].includes(j.reward))figures.add(j.prize);
       if(!m.points)assert.notEqual(j.type,2);
@@ -57,8 +66,11 @@ const job=(depth,type=0,reward=0)=>({zone:1,depth,type,client:16,target:type===1
   assert.deepEqual([...figures].sort(),[234,235]);
   assert.equal(types.size,5);assert.equal(prizes.size,9);
   while(m.list.length<8){
-    if(!m.board.length){s.marketDay++;J.refresh(s);}
-    assert(J.accept(s,m.board[0]));
+    const next=m.board.find(j=>!J.accepted(s,j));
+    if(!next){s.marketDay++;J.refresh(s);continue;}
+    assert(J.accept(s,next));
+    assert(m.board.includes(next)&&!J.accept(s,next));
+    assert.deepEqual(Rescue.load(s).missions,m);
   }
   s.marketDay++;J.refresh(s);assert(!J.accept(s,m.board[0]));
 }

@@ -20,6 +20,8 @@ window.RescueMissions=(()=>{
   const sort=(a,b)=>a.zone-b.zone||a.depth-b.depth;
   const validItem=id=>RescueItems.catalog.includes(id)||id===234||id===235;
   const validMon=id=>Number.isInteger(id)&&id>0&&id<=414&&Object.hasOwn(RescueGrowth,species(id));
+  const sameJob=(a,b)=>a.zone===b.zone&&a.depth===b.depth&&a.seed===b.seed;
+  const accepted=(s,j)=>s.missions.list.some(v=>sameJob(v,j));
   function load(s,m){
     if(!m)return;
     const state=s.missions={points:Math.max(0,Math.min(99999999,m.points|0)),day:m.day|0,seed:m.seed>>>0,
@@ -34,7 +36,8 @@ window.RescueMissions=(()=>{
            !validMon(j.client)||!validMon(j.target)||!validItem(j.item)||!validItem(j.prize)||
            ![0,1,2,3,5,6,7,8,9].includes(j.reward)||j.reward===9&&!areas.includes(j.area))continue;
         const key=j.zone+"/"+j.depth;
-        if(used.has(key))continue;
+        // Accepted requests remain posted until the next board refresh.
+        if(used.has(key)&&!(group==="board"&&accepted(s,j)&&!out.some(v=>sameJob(v,j))))continue;
         used.add(key);
         const {zone,depth,type,client,target,item,prize,reward}=j;
         const job={zone,depth,type,client,target,item,prize,reward,seed:j.seed>>>0};
@@ -158,9 +161,9 @@ window.RescueMissions=(()=>{
   const conflict=(list,j)=>list.some(v=>v.active&&v.zone===j.zone&&(v.depth===j.depth||v.type===2&&j.type===2));
   function accept(s,j){
     const m=s.missions,group=m.board.includes(j)?m.board:m.mail;
-    if(s.run||!group.includes(j)||m.list.length>=8)return false;
-    group.splice(group.indexOf(j),1);
-    m.list.push(j);m.list.sort(sort);
+    if(s.run||!group.includes(j)||m.list.length>=8||accepted(s,j))return false;
+    if(group===m.mail)group.splice(group.indexOf(j),1);
+    m.list.push({...j});m.list.sort(sort);
     return true;
   }
   const active=(s,zone)=>s.missions?.list.filter(j=>j.active&&j.zone===zone)||[];
@@ -169,10 +172,35 @@ window.RescueMissions=(()=>{
     const primary=j.area|| (cash(j)?cash(j)+" Poké":RescueItems.label(j.prize));
     return primary+([1,3,6,8].includes(j.reward)?" + ?":"");
   }
-  const place=j=>Rescue.zones[j.zone].name+(j.type===3?"":" "+(Rescue.zones[j.zone].up?"":"B")+j.depth+"F");
+  const place=j=>(j.type===3?"Near ":"")+Rescue.zones[j.zone].name+" "+(Rescue.zones[j.zone].up?"":"B")+j.depth+"F";
   const task=j=>j.type===2?"Escort "+species(j.client)+" to "+species(j.target):
     names[j.type]+" "+(j.type<2?species(j.target):RescueItems.label(j.item));
   const details=j=>[species(j.client)+" • "+place(j),task(j),rating(j).letter+" • "+rating(j).points+" pts • "+rewardText(j)];
+  // The cartridge truncates each seed sum to a byte before indexing prose.
+  function letter(j){
+    const l=D.letters,a=(j.seed+j.zone)&255,b=(j.seed+j.depth)&255;
+    const subject=j.type<3?species(j.target):RescueItems.label(j.item);
+    const format=str=>str.replaceAll("%s",subject);
+    const title=l.title[j.type],pair=(x,y)=>x===j.client&&y===j.target||y===j.client&&x===j.target;
+    let heading=title[a%title.length],body;
+    let lines=l.body[Math.min(j.type,3)];
+    if(j.type===1){
+      const family=D.family.findIndex(([x,y])=>x===j.client&&y===j.target);
+      const friend=D.friends.findIndex(([x,y])=>pair(x,y));
+      if(family>=0){heading=l.child;body=l.family[family];}
+      else if(friend>=0)[heading,body]=l.friends[friend];
+    }else if(j.type===2&&D.lovers.some(([x,y])=>pair(x,y))){
+      heading=l.love;lines=l.body[4];
+    }else if(j.type>=3){
+      const matches=([x,y])=>x===j.client&&y===j.item;
+      if(D.requests.some(matches))body=l.evolve;
+      else if(D.favorites.some(matches))body=l.favorite;
+    }
+    const message=body||lines[0][a%lines[0].length]+"\n"+lines[1][b%lines[1].length];
+    const location=place(j);
+    return {title:format(heading),body:format(message),location,grade:rating(j).letter,
+      values:[species(j.client),format(l.objectives[j.type]),location,rating(j).letter,j.area?"Friend Area":rewardText(j)]};
+  }
   // A client has a temporary party key, including when a teammate has the
   // same species. Never store the guest as a permanent recruit.
   function start(s,raw){
@@ -281,7 +309,8 @@ window.RescueMissions=(()=>{
         }
         const dest=RescueBag.reward(s,id,qty);
         lines.push(...pages(promised?"item"+party:"extraItem",label));
-        if(dest==="full")(s.run.overflow??=[]).push([id,qty]);
+        // Bind the choice to this item, before the next item or rank message.
+        if(dest==="full")windows[lines.length-1][4]=[id,qty];
         if(dest==="storage")lines.push(...pages("stored"));
       }
     }
@@ -312,6 +341,6 @@ window.RescueMissions=(()=>{
     return lines;
   }
   const townRoll=(s,max)=>random(init(s)).int(max);
-  return {townRoll,init,load,refresh,seen,rating,summary,rank,ranks,accept,conflict,active,details,task,place,
+  return {townRoll,init,load,refresh,seen,rating,summary,rank,ranks,accept,accepted,letter,conflict,active,details,task,place,
     rewardText,species,start,objective,placeClient,rescue,settle};
 })();

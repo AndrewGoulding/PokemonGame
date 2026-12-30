@@ -44,6 +44,8 @@ const T=require("./lib"),assert=require("node:assert/strict");
       if(await s.eval(()=>!!document.querySelector(".rescue-opening"))){
         const prompt=async text=>s.page.waitForFunction(q=>document.querySelector(".rescue-opening")?.getAttribute("aria-label")?.includes(q),text,{timeout:10000});
         const key=async k=>{await s.wait(200);await s.press(k);};
+        assert.equal(p.set,"4/11");
+        assert(![...pages].some(line=>/also received|rescue points/.test(line)));
         await prompt("Your Toolbox is full");await s.shot("overflow");
         await key("ArrowDown");await key("z");await prompt("throw away");
         await key("x");await prompt("Your Toolbox is full");await key("z");
