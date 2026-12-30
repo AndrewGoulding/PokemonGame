@@ -504,6 +504,11 @@ window.Rescue = (() => {
     // Non-starter leaders still use the generic second action.
     return [hp,atk,"Linked attack",15];
   }
+  // B24E 0x109D30, rows 75–95 share the same restrictions.
+  for(let id=75;id<=95;id++)RescueRules.dungeons[id]={
+    name:zones[id].name,recruit:false,rescues:-1,items:20,party:3,reset:false,
+    money:true,twoPart:false,requires:0,turns:1000
+  };
   const rules=zone=>RescueRules.dungeons[zone];
   function floorRules(run){
     const d=rules(run.zone);
@@ -562,7 +567,7 @@ window.Rescue = (() => {
   }
   function fail(s){
     if(!s.run)return;
-    const loss=RescueBag.lose(s);
+    const loss=s.run.zone>=75?{money:0,lost:[],equipment:[]}:RescueBag.lose(s);
     endRun(s);
     return loss;
   }

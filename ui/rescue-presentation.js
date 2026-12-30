@@ -108,6 +108,7 @@ window.RescueVisuals=(()=>{
     const active=new Set();
     for(const name of RescueCombat.statuses(fx))if(ailments[name])active.add(ailments[name]);
     for(const key in timers)if(fx[key]>0)active.add(timers[key]);
+    if(fx.runAway)active.add(6);
     if(low)active.add(14);
     if(stats.some(key=>fx[key]<0))active.add(28);
     if(!active.size&&!RescueCombat.afflicted(fx,"Frozen"))return;

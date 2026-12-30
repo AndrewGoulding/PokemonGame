@@ -2948,9 +2948,14 @@ window.RescueFriends=(()=>{
   }
   function eligible(s,n,hit){
     const a=home(n),r=s.run;
-    if(!r||!a||!s.story.includes("friends")||!dungeons[r.zone]?.recruit||RescueStory.fleeing(s)||
+    // B24E 0x6F6A8 bypasses the ordinary recruitment flag for the team
+    // challenge rooms once the leader-change quest has been completed.
+    const challenge=hit.boss&&r?.zone>=92&&r.zone<=95&&r.depth===3&&flexible(s)&&
+      Rescue.zones[r.zone].floors[2][2].some(([id])=>RescueData.species[id][0]===n);
+    if(!r||!a||!s.story.includes("friends")||(!challenge&&!dungeons[r.zone]?.recruit)||RescueStory.fleeing(s)||
        hit.locked||hit.status||hit.attacker!==leader(s)||!fits(s,n)||!available(s,n))return false;
     const rule=bosses[n],adjacent=Math.max(Math.abs(hit.dx),Math.abs(hit.dy))===1;
+    if(challenge)return adjacent&&owned(s,a);
     if(hit.boss){
       if(!rule||rule.zone!==r.zone||rule.from!==r.depth||gifts.includes(n)||n==="Mew")return false;
       const id=Rescue.entrance(r.zone);

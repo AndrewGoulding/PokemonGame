@@ -119,6 +119,8 @@ window.RescueCombat=(()=>{
     }
     for(const k of stages)if(raw?.[k])fx[k]=clamp(raw[k]|0,-10,10);
     for(const k of timers)if(raw?.[k]>0)fx[k]=k==="mobile"&&raw[k]===127?127:clamp(raw[k]|0,1,99);
+    if(raw?.speedBoostFrames>0)fx.speedBoostFrames=clamp(raw.speedBoostFrames|0,0,249);
+    if(raw?.speedBoost>0)fx.speedBoost=clamp(raw.speedBoost|0,1,3);
     if(fx.decoy&&[0,1].includes(raw.decoySide))fx.decoySide=raw.decoySide;
     if(raw?.stockpile>0)fx.stockpile=clamp(raw.stockpile|0,1,3);
     if(Array.isArray(raw?.sealed))fx.sealed=raw.sealed.filter(n=>moves.has(n)).slice(0,4);
@@ -301,7 +303,7 @@ window.RescueCombat=(()=>{
       return true;
     }
     if(name==="Psych Up"){
-      for(const k of stages)if(b.fx[k])a.fx[k]=b.fx[k];else delete a.fx[k];
+      for(const k of [...stages,"speedBoost","speedTurns"])if(b.fx[k])a.fx[k]=b.fx[k];else delete a.fx[k];
       return true;
     }
     if(name==="Memento"){
@@ -336,7 +338,7 @@ window.RescueCombat=(()=>{
       const stats=name==="Dragon Dance"?["atk","speed"]:name==="Calm Mind"?["spAtk","spDef"]:name==="Bulk Up"?["atk","def"]:["def","spDef"];
       for(const k of stats)a.fx[k]=Math.min(6,(a.fx[k]||0)+1);
     }else if(name==="Haze"){
-      for(const k of stages){delete a.fx[k];delete b.fx[k];}
+      for(const k of [...stages,"speedBoost","speedTurns"]){delete a.fx[k];delete b.fx[k];}
     }else if(name&&nonDamage.has(normalize(name)))return false;
     else return;
     return true;
@@ -481,7 +483,8 @@ window.RescueCombat=(()=>{
     if(name==="Dream Eater"&&!afflicted(b.fx,"Sleep")||name==="Spit Up"&&!a.fx.stockpile)return out;
     if(sound.includes(name)&&has(b,"Soundproof"))return out;
     if(["Explosion","Selfdestruct"].includes(name)&&(has(a,"Damp")||has(b,"Damp")))return out;
-    if((a!==b&&b.fx.reflectMoves&&name)||(move.coat&&b.fx.coat)||(move.snatch&&b.fx.snatch)){
+    const diverted=ctx?.lightningrod===b;
+    if(!diverted&&((a!==b&&b.fx.reflectMoves&&name)||(move.coat&&b.fx.coat)||(move.snatch&&b.fx.snatch))){
       if(move.snatch&&b.fx.snatch)delete b.fx.snatch;
       [a,b]=[b,a];out.intercepted=true;
     }
@@ -499,10 +502,11 @@ window.RescueCombat=(()=>{
     const critBoost=a.skills?.includes(1)&&effectiveness(type,b.types)>1?2:1;
     const repetitions=move.strikes||(/two to five/i.test(move.description)?2+roll(4):1);
     const stopOnMiss=["Rollout","Ice Ball","Triple Kick"].includes(name);
-    if(b.fx.protect&&a!==b)return out;
+    if(!diverted&&b.fx.protect&&a!==b)return out;
     for(let i=0;i<repetitions&&a.hp&&b.hp;i++){
       // AccuracyCalc draws even on a guaranteed hit (0x56b58).
       const first=roll(100);
+      if(diverted)return {...out,missed:true};
       if(!sure&&a!==b&&first>=accuracy(move.first)){
         if(stopOnMiss)break;
         continue;
@@ -731,12 +735,26 @@ window.RescueCombat=(()=>{
     if(fx.yawn===1&&!u.skills?.includes(17))inflict(u,"Sleep");
     if(fx.wakingDamage){u.hp=Math.max(0,u.hp-fx.wakingDamage);delete fx.wakingDamage;}
     if(fx.perish===1){delete fx.perish;u.hp=0;}
-    if(fx.speedTurns===1)delete fx.speed;
+    if(fx.speedTurns===1){
+      if(fx.speedBoost)fx.speed=fx.speedBoost;
+      else delete fx.speed;
+    }
     RescueEffects.exposure(u,field);
     if(!u.hp)return;
     // The ability roll precedes the ability check in DungeonTurnEffects.
     const roll=random.int?random.int(100):Math.floor(random()*100);
     if(roll<50&&has(u,"Shed Skin")&&impaired(fx))cure(fx);
+    // B24E 0x744DA counts eligible updates, independently of temporary speed changes.
+    if(has(u,"Speed Boost")){
+      fx.speedBoostFrames=(fx.speedBoostFrames||0)+1;
+      if(fx.speedBoostFrames>=250){
+        fx.speedBoostFrames=0;
+        if((fx.speed||0)<3&&(fx.speedBoost||0)<3){
+          fx.speedBoost=(fx.speedBoost||0)+1;
+          fx.speed=(fx.speed||0)+1;
+        }else delete fx.speedBoostFrames;
+      }
+    }
     function periodic(k,period,amount){
       if(!u.hp)return;
       if(!fx[k]||!--fx[k]){
@@ -825,5 +843,5 @@ window.RescueCombat=(()=>{
     if(change&&change[1]<0&&(fx[change[0]]||0)<=(change[0]==="speed"?-1:-10))return true;
     return !!conditions[name]&&afflicted(fx,conditions[name])||!!fx[locks[name]];
   }
-  return {change,unit,impaired,afflicted,statuses,turns,setTurns,duration,reconcile,moveMultiplier,restore,tick,repeats,statusMove,statusText,allowed,charging,inRange,climate,baseDamage,beforeVariance,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,grimy,foodEffect,orb,projectiles,projectileHit,projectileDamage,throwItem};
+  return {change,unit,invulnerable:u=>!!counters[u.fx.charging],impaired,afflicted,statuses,turns,setTurns,duration,reconcile,moveMultiplier,restore,tick,repeats,statusMove,statusText,allowed,charging,inRange,climate,baseDamage,beforeVariance,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,grimy,foodEffect,orb,projectiles,projectileHit,projectileDamage,throwItem};
 })();

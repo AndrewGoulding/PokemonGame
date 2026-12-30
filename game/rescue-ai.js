@@ -373,6 +373,12 @@ window.RescueAI=(()=>{
     u.facing=RescueGuard.direction(u,target);
     flight(ctx,u,id,u.facing,random,target);
   }
+  // B24E compares strictly for movement, inclusively for the visual flag.
+  function runAway(u,visual=false){
+    if(u.leader||!u.abilities?.includes("Run Away"))return false;
+    const half=Math.floor(u.max/2);
+    return visual?u.hp<=half:u.hp<half;
+  }
   function decide(f,list,u,random=RescueRng.stream(u),field={}){
     const wait={kind:"wait"},mode=u.tactic??0,leader=list[0],low=u.hp*4<=u.max;
     const fear=C.afflicted(u.fx,"Terrified");
@@ -381,7 +387,8 @@ window.RescueAI=(()=>{
     const others=list.filter(v=>v!==u&&v.hp>0).sort((a,b)=>distance(u,a)-distance(u,b));
     const visible=others.filter(v=>!v.fx.invisible&&(u.side?RescueGuard.sees(f,u,v):sees(f,u,v)));
     const relation=treatment(u,list,visible);
-    const item=heldAction(f,list,u,visible,random,relation);
+    const retreat=runAway(u)||mode===6&&u.hp<=Math.floor(u.max/2);
+    const item=!retreat&&heldAction(f,list,u,visible,random,relation);
     if(item)return item;
     if(u.fx.hungry)return wait;
     const foes=visible.filter(v=>relation(v)===1);
@@ -404,6 +411,7 @@ window.RescueAI=(()=>{
       const next=regroup(f,list,u,v,options);
       return next?step(next):toward(v);
     };
+    if(retreat&&enemy)return flee(enemy);
     if(u.guest)return beside(f,u,u,leader)?wait:rejoin(leader);
     if(mode===10)return others.length?flee(others[0]):wait;
     if(fear||confused){
@@ -418,7 +426,6 @@ window.RescueAI=(()=>{
         return pick?.hp?{kind:"attack",target:pick,move:null}:step(pick);
       }
     }
-    if(mode===6&&low&&enemy)return flee(enemy);
     if(mode===8&&enemy&&distance(u,enemy)<2){
       const retreat=flee(enemy);
       if(retreat.kind==="step")return retreat;
@@ -611,6 +618,7 @@ window.RescueAI=(()=>{
         continue;
       }
       const spot={k:index(f,u)};
+      if(runAway(u,true))spot.runAway=true;
       // Keep the AI's previous path node separate from this turn's visual step.
       if(u.movedFrom!=null)Object.defineProperty(spot,"movedFrom",{value:u.movedFrom});
       if(u.trail)spot.trail=u.trail;
@@ -669,9 +677,18 @@ window.RescueAI=(()=>{
     let pressure=false,overheat=false;
     // B24E applies the penalty after all neighboring targets have taken damage.
     if(name==="Overheat")ctx.deferOverheat=true;
+    // The last active holder wins, even when friendly or outside move range.
+    const rod=m.type==="Electric"&&list.findLast(t=>t.hp&&t.abilities.includes("Lightningrod"));
     for(let target of victims){
       if(!u.hp)break;
-      if(target.gear===44&&!(m.target&0xf0)&&!f.guards?.length&&r.belly>=2&&!target.fx.charging&&
+      let intercepted=false;
+      if(rod){
+        if(treatment(rod,list,list)(u)===1&&(target===rod||!C.invulnerable(target)&&!C.invulnerable(rod))){
+          target=rod;
+          intercepted=true;
+          report.notes.push("A Lightningrod took the move!");
+        }
+      }else if(target.gear===44&&!(m.target&0xf0)&&!f.guards?.length&&r.belly>=2&&!target.fx.charging&&
           !["Sleep","Frozen","Petrified","Paralyzed"].some(name=>C.afflicted(target.fx,name))){
         const facing=target.leader?r.aim??target.facing??0:target.facing??0;
         for(let i=1;i<=8;i++){
@@ -685,8 +702,9 @@ window.RescueAI=(()=>{
       }
       const before=target.hp,own=u.hp;
       // Self and allied support effects are applied to each recipient.
-      const support=target.side===u.side&&[0x31,0x231,0x61,0x261,0x36].includes(m.target);
-      const result=support?C.hit(target,u,name,r,random,undefined,ctx):C.hit(u,target,name,r,random,undefined,ctx);
+      const support=!intercepted&&target.side===u.side&&[0x31,0x231,0x61,0x261,0x36].includes(m.target);
+      const hitContext=intercepted?{...ctx,lightningrod:rod}:ctx;
+      const result=support?C.hit(target,u,name,r,random,undefined,ctx):C.hit(u,target,name,r,random,undefined,hitContext);
       if(name==="Overheat"&&result.hits)overheat=true;
       record(report,u,target,name,before,result);
       if(r.thief&&target.hp<before&&target.abilities.includes("Illuminate"))r.guardTurn=r.turns+1;
@@ -809,6 +827,8 @@ window.RescueAI=(()=>{
           else if(!F.party(s).includes(u.name))u.hp=0;
           else u.hp=r.recruitHP?.[u.name]??r.allyHP?.[u.name]??u.hp;
         }
+        if(u.hp&&u.fx.speedBoostFrames===0&&u.abilities.includes("Speed Boost"))
+          report.notes.push(u.name+" activated Speed Boost!");
         delete u.swapped;
       }
       RescueEffects.advance(r);

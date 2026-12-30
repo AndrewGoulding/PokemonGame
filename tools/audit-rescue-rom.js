@@ -375,6 +375,26 @@ assert.equal(RescueItems.label(word(0x1dd5a4)),"Mobile Scarf");
 assert.equal(RescueFriends.home("Gardevoir").id,rom[0x357b98+72*307+22]);
 assert.equal(RescueDirection.beats[40][RescueDirection.verdictLength-1][0],"220/2");
 assert.equal(RescueDirection.beats[40][RescueDirection.verdictLength][0],"101/91");
+// Ability checks, counter threshold, duration, flee vs. display branches.
+assert.equal(word(0x744da),0x210b);
+assert.equal(word(rom.readUInt32LE(0x74614)-0x8000000),250);
+assert.equal(word(0x74504),0x227f);
+assert.equal(word(0x714b6),0x212b);
+assert.equal(word(0x714d4),0xda00);
+assert.equal(word(0x71572),0xdc00);
+assert.equal(word(0x44a26),0x2132);
+assert.equal(word(0x53808),0x2801); // hostile treatment
+assert.equal(word(0x53822),0x42a5); // direct hit on holder
+assert.equal(namingText(rom.readUInt32LE(rom.readUInt32LE(0x53850)-0x8000000)-0x8000000),"A Lightningrod took the move!");
+assert.equal(word(0x6f6a8),0x382c); // first challenge room, Team Shifty
+assert.equal(word(0x6f6ae),0x2804);
+assert.equal(word(0x6f6ba),0xd122); // leader change unlocked
+for(let z=75;z<=95;z++){
+  const i=0x109d30+16*z,d=Rescue.rules(z);
+  assert.deepEqual([+d.recruit,d.rescues,d.items,d.party,+d.reset,+d.money,
+    +RescueActions.switchZones.includes(z),+d.twoPart,d.requires,d.turns],
+    [rom[i+2],rom.readInt8(i+3),...rom.subarray(i+4,i+10),rom[i+11],word(i+12)],"Dojo "+z);
+}
 // Optional dungeons and Wonder Mail. Compare entry restrictions to B24E.
 for(const z of [31,32,33,38,41,43,44,45,46,53,56,57,58,59,62]){
   const base=0x109d30+16*z,d=Rescue.rules(z);

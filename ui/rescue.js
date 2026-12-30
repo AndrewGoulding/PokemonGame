@@ -77,6 +77,7 @@ window.RescueScreen=(()=>{
   }
   function fighter(g,name,x,y,state,leader=false,dir="down",moving=false,fx=state?.fx,low=false,team=false){
     if(state){
+      if(state.runAway)fx={...fx,runAway:true};
       dir=state.facing??0;
       if(state.movedFrom!=null){
         if(!tracks.has(state))tracks.set(state,performance.now());
@@ -953,7 +954,8 @@ window.RescueScreen=(()=>{
     const limit=Rescue.rules(r.zone)?.turns;
     if(limit&&limit-(r.windActions??r.turns)<=100){
       g.fillStyle="#141c32dc";g.fillRect(2,21,100,13);
-      g.fillStyle="#ffcf5c";g.fillText((limit-(r.windActions??r.turns))+" turns left",6,22);
+      g.fillStyle="#ffcf5c";const left=limit-(r.windActions??r.turns);
+      g.fillText(left+(left===1?" turn left":" turns left"),6,22);
     }
     const vision=r.fx.blind?0:(r.vision||0)|(C.gear(s)===17?3:0);
     const showExit=!f.autoClear&&!Rescue.mirageActive(r,f);
@@ -1064,7 +1066,7 @@ window.RescueScreen=(()=>{
       const loss=Rescue.fail(s);
       if(!loss)return;
       await warp(id>=75?returnToDojo:Rescue.home(s));
-      if(id>=75)await dojoTalk(5);
+      if(id>=75)return dojoTalk(5);
       await say([...(fainted?[]:[reason||(r.escortFailed?"Your escort client fainted.":r.partnerFailed?displayName(s.partner)+" fainted.":"You fainted.")]),
         "Lost "+loss.money+" Poké, "+loss.lost.length+" bag slots and "+loss.equipment.length+" held items.",
         ...(r.pending?.length?["Temporary recruits left the team."]:[])]);

@@ -102,8 +102,9 @@ for(const [i,t] of D.stars.entries()){
   assert.equal(shop.money,50000-tm.price-150);
   assert.deepEqual(reload(shop).tms,[tm.id]);
   assert.deepEqual(M.links(reload(shop),hero),[["Tackle","Growl"]]);
-  // At minimum variance, regular attacks cost more replies at lower levels.
-  for(const [level,replies] of [[8,2],[10,1],[30,0]]){
+  // At minimum variance Rattata spends PP only until its HP drops below half.
+  // At level 8 Run Away replaces the second attack. At level 10 it replaces the first.
+  for(const [level,replies] of [[8,1],[10,0],[30,0]]){
     const state=reload(shop);
     state.levels.Bulbasaur=level;
     R.begin(state,1);

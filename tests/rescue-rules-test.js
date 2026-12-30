@@ -6,7 +6,7 @@ require("../ui/rescue");
 const F=RescueFriends,G=RescueProgress,R=Rescue,S=RescueStory;
 const hit={attacker:"Bulbasaur",dx:1,dy:0};
 const team=()=>R.load({hero:"Bulbasaur",partner:"Pikachu",story:["awake","friends"],levels:{Bulbasaur:90}});
-assert.equal(RescueRules.dungeons.length,64);
+assert.equal(RescueRules.dungeons.length,96);
 assert.equal(Object.keys(RescueRules.bosses).length,26);
 for(const [name,b] of Object.entries(RescueRules.bosses)){
   assert.equal(R.zones[b.zone].name,R.rules(b.zone).name);
