@@ -2,7 +2,8 @@
 window.RescueOpening=(()=>{
   "use strict";
   const {keys,glyphs,planes,palettes,delay,intro,prompts}=RescueOpeningData;
-  const glyph=c=>glyphs[c]||glyphs["?"],width=s=>Array.from(s).reduce((n,c)=>n+glyph(c)[0],0);
+  const substitutes={"…":"⋯","•":"*","—":"-","–":"-","−":"-","→":">","←":"<","★":"*","▶":">"};
+  const glyph=c=>glyphs[c]||glyphs[substitutes[c]]||glyphs["?"],width=s=>Array.from(s).reduce((n,c)=>n+glyph(c)[0],0);
   const gold="#ffdf56",white="#fff",ink="#101830",blue="#72e8ff";
   function wrap(text,max){
     const lines=[];
@@ -36,12 +37,21 @@ window.RescueOpening=(()=>{
       g.putImageData(image,0,0);
     };
   }
+  const border=new Image();
+  border.src="assets/world/rescue/presentation/window.png";
+  const arrows=new Image();
+  arrows.src="assets/world/rescue/presentation/cursors.png";
   function painter(g){
     const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
     function box(x,y,w,h){
       rect(x+2,y+2,w,h,"#07132dbb");
-      rect(x,y,w,h,ink);rect(x+1,y+1,w-2,h-2,"#daf8ff");
-      rect(x+2,y+2,w-4,h-4,"#4679a4");rect(x+3,y+3,w-6,h-6,"#193760");
+      const color=window.Game?.player?.realms?.rescue?.windows||0;
+      rect(x+2,y+2,w-4,h-4,["#204868","#803820","#288048"][color]);
+      if(!border.naturalWidth)return;
+      g.imageSmoothingEnabled=false;
+      for(let j=0;j<3;j++)for(let i=0;i<3;i++)if(i!==1||j!==1)
+        g.drawImage(border,8*i,8*j,8,8,x+[0,8,w-8][i],y+[0,8,h-8][j],
+          i===1?w-16:8,j===1?h-16:8);
     }
     function text(s,x,y,color=white,center=false){
       if(center)x-=width(s)>>1;
@@ -53,14 +63,22 @@ window.RescueOpening=(()=>{
         x+=data[0];
       }
     }
-    return {rect,box,text};
+    function pointer(x,y,tile=4,flip=false){
+      if(!arrows.naturalWidth)return;
+      g.save();
+      g.translate(x,y+(flip?10:2));
+      if(flip)g.scale(1,-1);
+      g.drawImage(arrows,tile*8,0,8,8,0,0,8,8);
+      g.restore();
+    }
+    return {rect,box,text,pointer};
   }
-  function display(interview,speaker){
+  function display(interview,speaker,field=false){
     const canvas=Object.assign(document.createElement("canvas"),{width:240,height:192,className:"rescue-opening"});
     canvas.setAttribute("role","group");
     const g=canvas.getContext("2d"),background=interview?portal(g):null;
     const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const {rect,box,text}=painter(g);
+    const {rect,box,text,pointer}=painter(g);
     const shop=speaker==="Kecleon"||speaker==="PurpleKecleon";
     const normal=speaker==="Gulpin"?61:shop?(speaker==="Kecleon"?57:59):speaker?RescueDirection.clientFaces.indexOf(speaker):-1;
     let faceIndex=normal;
@@ -75,7 +93,7 @@ window.RescueOpening=(()=>{
     function render(){
       const frame=reduced?delay*40:Math.floor((performance.now()-start)*.06);
       if(background&&mode!=="intro")background(frame);
-      else{g.clearRect(0,0,240,192);rect(0,0,240,192,interview?"black":"#030b1b99");}
+      else{g.clearRect(0,0,240,192);if(!field)rect(0,0,240,192,interview?"black":"#030b1b99");}
       draw(frame);
       if(fade)rect(0,0,240,192,"rgba(0,0,0,"+fade+")");
     }
@@ -106,16 +124,19 @@ window.RescueOpening=(()=>{
         let visible="";
         for(const part of page.split("#W")){
           visible+=part;
-          const lines=wrap(visible,220);
-          show(opening?"intro":"dialogue",visible,frame=>{
-            const y=speaker?172-lines.length*14:96-lines.length*7;
-            if(speaker)portrait(y-9);
-            if(!opening)box(4,y-9,232,lines.length*14+22);
-            lines.forEach((line,i)=>text(line,120,y+14*i,white,true));
-            const top=y+14*lines.length+2+((frame>>4)&1);
-            for(let i=0;i<4;i++)rect(117+i,top+i,7-i*2,1,gold);
-          });
-          await wait();
+          const rows=wrap(visible,216),pageSize=field?4:10;
+          for(let i=0;i<rows.length;i+=pageSize){
+            const lines=rows.slice(i,i+pageSize);
+            show(opening?"intro":"dialogue",visible,frame=>{
+              const y=field?175-lines.length*14:speaker?172-lines.length*14:96-lines.length*7;
+              if(speaker)portrait(y-9);
+              if(!opening)box(4,y-9,232,lines.length*14+22);
+              lines.forEach((line,i)=>text(line,field?12:120,y+14*i,white,!field));
+              const top=y+14*lines.length+2+((frame>>4)&1);
+              pointer(116,top-2,0);
+            });
+            await wait();
+          }
         }
       }
     }
@@ -184,7 +205,7 @@ window.RescueOpening=(()=>{
         box(6,35,228,113);
         rows.forEach(({pp,linked,active},i)=>{
           const y=45+i*25;
-          if(i===cursor)text(">",12+((frame>>4)&1),y,gold);
+          if(i===cursor)pointer(12+((frame>>4)&1),y);
           if(active)text("*",24,y,blue);
           if(linked){
             rect(36,y-13,2,20,blue);rect(36,y+5,8,2,blue);
@@ -265,7 +286,7 @@ window.RescueOpening=(()=>{
             for(const [value,tint] of runs){text(value,x,43+15*j,tint);x+=width(value);}
           });
           if(pages.length>1)text((i+1)+" / "+pages.length,120,164,blue,true);
-          if(i+1<pages.length)text(">",215+((frame>>4)&1),164,gold);
+          if(i+1<pages.length)pointer(215+((frame>>4)&1),164,3);
         });
         if(await GbaMenus.keys(k=>k==="a"?true:k==="b"?false:undefined)===false)break;
       }
@@ -282,7 +303,7 @@ window.RescueOpening=(()=>{
           rect(13,24,214,1,blue);
           rows.slice(start,start+size).forEach((row,i)=>{
             const y=29+i*(archive?16:33),selected=start+i===cursor;
-            if(selected)text(">",11+((frame>>4)&1),y,gold);
+            if(selected)pointer(11+((frame>>4)&1),y);
             if(row.paper!=null){
               text("📰",22,y,blue);
               text(row.title,35,y,row.status?gold:white);
@@ -333,7 +354,7 @@ window.RescueOpening=(()=>{
           text("< "+(page+1)+"/"+pages.length+" >",138,10,gold,true);
           rows.forEach((v,i)=>{
             const y=24+i*13;
-            if(i===cursor)text(">",arrow,y,gold);
+            if(i===cursor)pointer(arrow,y);
             if(v.id)icon(g,v.id,17,y-2);
             text(v.name,34,y,v.sticky?"#ffa097":i===cursor?gold:white);
             if(v.qty>1)text(String(v.qty),159-width(String(v.qty)),y,blue);
@@ -341,7 +362,7 @@ window.RescueOpening=(()=>{
           if(choice>=0){
             box(169,20,67,12+actions.length*14);
             actions.forEach((a,i)=>{
-              if(choice===i)text(">",174+((frame>>4)&1),26+i*14,gold);
+              if(choice===i)pointer(174+((frame>>4)&1),26+i*14);
               text(a,182,26+i*14,row.disabled?.includes(a)?"#8496ae":choice===i?gold:white);
             });
           }
@@ -421,7 +442,7 @@ window.RescueOpening=(()=>{
         rect(15,25,210,1,blue);
         for(let i=page*10;i<Math.min(items.length,page*10+10);i++){
           const y=30+14*(i%10);
-          if(i===cursor)text(">",14+((frame>>4)&1),y,gold);
+          if(i===cursor)pointer(14+((frame>>4)&1),y);
           if(courses){
             if(courses[i])text("★",26,y,gold);
             text(items[i],41,y,courses[i]?"#88f870":white);
@@ -484,12 +505,26 @@ window.RescueOpening=(()=>{
         if(last.length>1)await say(last.slice(0,-1).join("#W"));
         prompt=last.join("");
       }
-      const lines=wrap(prompt,214),shown=Math.min(items.length,opts.shown||items.length);
-      const w=opts.prices?220:Math.max(65,...items.map(item=>width(item)+(opts.marked?36:26))),h=shown*14+10;
-      const y=182-14*lines.length-16;
-      let cursor=opts.cursor??0;
+      let cursor=Math.min(items.length-1,Math.max(0,opts.cursor||0));
+      if(opts.render){
+        // Destination atlas and journal pages share the Rescue Team font.
+        const surface={g,rect,box,text,width};
+        show("pages",items[cursor],()=>opts.render(surface,cursor));
+        return GbaMenus.keys(k=>{
+          if(k==="a")return cursor;
+          if(k==="b"&&!opts.ignoreB)return -1;
+          const d=opts.horizontal?["left","right"]:["up","down"];
+          if(d.includes(k))cursor=(cursor+items.length+(k===d[0]?-1:1))%items.length;
+          canvas.setAttribute("aria-label",items[cursor]);
+        });
+      }
+      const lines=prompt?wrap(prompt,214):[];
+      let moved=performance.now();
+      const y=lines.length?182-14*lines.length-16:192;
+      const shown=Math.min(items.length,opts.shown||items.length,Math.max(1,Math.floor((y-14)/14)));
+      const w=opts.prices?220:Math.min(232,Math.max(65,...items.map(item=>width(item)+(opts.marked?36:26)))),h=shown*14+10;
       const disabled=i=>opts.disabled?.includes(i);
-      show("choice",prompt,frame=>{
+      show("choice",prompt||items[cursor],frame=>{
         const face=opts.portraits?.[cursor]||opts.portraits?.[0];
         const x=face||opts.prices?10:speaker?232-w:Math.floor((240-w)/2),topY=opts.prices?32:opts.account?Math.max(51,Math.floor((y-h)/2)):Math.floor((y-h)/2);
         if(opts.account)balances(opts.account);
@@ -507,17 +542,22 @@ window.RescueOpening=(()=>{
         const start=Math.min(Math.max(0,cursor-shown+1),items.length-shown);
         for(let i=0;i<shown;i++){
           const selected=start+i===cursor,ty=topY+5+14*i;
-          if(selected)text(">",x+6+((frame>>4)&1),ty,gold);
+          if(selected)pointer(x+6+((frame>>4)&1),ty);
           if(opts.prices){
             const price=opts.prices[start+i];
             const amount=price?price+" Poké":"---";
             text(amount,214-width(amount),ty,selected?gold:blue);
           }
           if(opts.marked?.has(start+i))text("*",x+15,ty,blue);
-          text(items[start+i],x+(opts.marked?25:16),ty,disabled(start+i)?"#8496ae":selected?gold:white);
+          const left=x+(opts.marked?25:16),label=items[start+i],space=x+w-left-9;
+          const excess=Math.max(0,width(label)-space);
+          const shift=selected&&excess?Math.min(excess,Math.max(0,Math.floor((performance.now()-moved)*.03)%(excess+80)-30)):0;
+          g.save();g.beginPath();g.rect(left,ty,space,14);g.clip();
+          text(label,left-shift,ty,disabled(start+i)?"#8496ae":selected?gold:white);
+          g.restore();
         }
-        if(start)text("^",x+w-10,topY+3,blue);
-        if(start+shown<items.length)text("v",x+w-10,topY+h-15,blue);
+        if(start)pointer(x+w-12,topY+3,0,true);
+        if(start+shown<items.length)pointer(x+w-12,topY+h-15,0);
         if(face){
           const t=Math.floor(y/2)-44;
           const {hp,atk}=RescueProgress.stats(face,5),move=RescueMoves.wild(face,5)[0];
@@ -534,6 +574,7 @@ window.RescueOpening=(()=>{
           text(items[cursor]+"   "+(cursor+1)+"/"+items.length,120,165,gold,true);
           return;
         }
+        if(!lines.length)return;
         box(4,y,232,14*lines.length+16);
         lines.forEach((line,i)=>text(line,120,y+8+i*14,white,true));
       });
@@ -543,9 +584,15 @@ window.RescueOpening=(()=>{
           else opts.marked.add(cursor);
           return;
         }
+        if(opts.adjust&&(k==="left"||k==="right"))opts.adjust(cursor,k==="left"?-1:1);
         if(k==="a"&&!disabled(cursor))return cursor;
-        if(k==="b")return -1;
-        if(k==="up"||k==="down")cursor=(cursor+items.length+(k==="up"?-1:1))%items.length;
+        if(k==="b"&&!opts.ignoreB)return -1;
+        if(k==="up"||k==="down"){
+          cursor=(cursor+items.length+(k==="up"?-1:1))%items.length;
+          moved=performance.now();
+          canvas.dataset.cursor=cursor;
+          canvas.setAttribute("aria-label",[prompt,items[cursor]].filter(Boolean).join(" "));
+        }
       },{shoulders:!!opts.marked});
     }
     async function name(value,max,question){
@@ -592,7 +639,42 @@ window.RescueOpening=(()=>{
         }
       },{shoulders:true});
     }
-    return {say,choose,dungeonItems,delivery,newspaper,jobPages,jobInfo,clubInfo,clubUnlock,expression(angry){faceIndex=normal+Number(angry);},bankAmount,name,reveal,transition,close(){cancelAnimationFrame(id);canvas.remove();}};
+    async function commands(items,cursor,s){
+      cursor=Math.max(0,Math.min(cursor,items.length-1));
+      const r=s.run,leader=RescueFriends.leader(s);
+      const heading=r?Rescue.zones[r.zone].name+" "+Rescue.label(r):"Team "+(s.teamName||"Rescue");
+      const stats=[...wrap(heading,116),...wrap(RescueStory.displayName(s,leader)+"  Lv. "+RescueFriends.level(s,leader),116)];
+      if(r)stats.push("HP "+r.hp+"/"+Rescue.leaderStats(s)[0],"Belly "+r.belly);
+      stats.push("Money "+s.money+" Poké");
+      const setCursor=()=>{
+        canvas.dataset.cursor=cursor;
+        canvas.setAttribute("aria-label",items[cursor].label);
+      };
+      show("start",heading,frame=>{
+        box(4,3,96,12+14*items.length);
+        items.forEach((item,i)=>{
+          const y=9+14*i;
+          if(i===cursor)pointer(11+((frame>>4)&1),y);
+          text(item.label,21,y,i===cursor?gold:white);
+        });
+        box(103,5,133,14+14*stats.length);
+        stats.forEach((line,i)=>text(line,111,11+14*i,i?white:blue));
+        const lines=wrap(items[cursor].help||items[cursor].label,212);
+        const y=176-14*lines.length;
+        box(4,y,232,12+14*lines.length);
+        lines.forEach((line,i)=>text(line,13,y+6+i*14));
+      });
+      setCursor();
+      return GbaMenus.keys(k=>{
+        if(k==="a")return {key:items[cursor].key,cursor};
+        if(k==="b"||k==="start")return {key:"exit",cursor};
+        if(k==="up"||k==="down"){
+          cursor=(cursor+items.length+(k==="up"?-1:1))%items.length;
+          setCursor();
+        }
+      });
+    }
+    return {commands,say,choose,dungeonItems,delivery,newspaper,jobPages,jobInfo,clubInfo,clubUnlock,expression(angry){faceIndex=normal+Number(angry);},bankAmount,name,reveal,transition,close(){cancelAnimationFrame(id);canvas.remove();}};
   }
   async function run(state){
     const view=display(true),audio=window.GameAudio,previous=audio?.now();
@@ -617,5 +699,37 @@ window.RescueOpening=(()=>{
     try{return await view.name(value,max,prompts[0]);}
     finally{view.close();}
   }
-  return {run,hero,painter,width,toolbox:speaker=>display(false,speaker)};
+  // Use the same input ownership markers as the host so the overworld
+  // cannot handle a menu keystroke as a movement or attack.
+  async function field(mode,fn){
+    const view=display(false,null,true),previous=GbaMenus.showing;
+    GbaMenus.showing=mode;
+    try{return await fn(view);}
+    finally{view.close();GbaMenus.showing=previous;}
+  }
+  const say=pages=>field("dialogue",v=>v.say(pages));
+  const confirm=q=>field("yesno",async v=>await v.choose(q,0,0,["Yes","No"])===0);
+  const choose=(...args)=>field("multichoice",v=>v.choose(...args));
+  async function start(items,cursor,s){
+    return field("start",view=>view.commands(items,cursor,s));
+  }
+  async function options(rows,update){
+    const labels=rows.map(row=>row.name+(row.values?"   "+row.values[row.value]:""));
+    function adjust(i,delta){
+      const row=rows[i];
+      if(!row.values)return;
+      row.value=(row.value+delta+row.values.length)%row.values.length;
+      labels[i]=row.name+"   "+row.values[row.value];
+      update(i,row.value);
+    }
+    return field("option",async view=>{
+      let cursor=0;
+      for(;;){
+        cursor=await view.choose("Options  •  Left / Right to change",0,0,labels,{cursor,adjust});
+        if(cursor<0||!rows[cursor].values)return rows[cursor]?.action;
+        adjust(cursor,1);
+      }
+    });
+  }
+  return {wrap,field,say,confirm,choose,start,options,run,hero,painter,width,toolbox:speaker=>display(false,speaker)};
 })();

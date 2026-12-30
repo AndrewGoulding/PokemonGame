@@ -427,6 +427,15 @@ assert.equal(word(0x860ca),0x2d13);
 assert.equal(word(0x86116),0x2d03);
 assert.deepEqual(D.floors[26].flatMap((row,i)=>i&&row[2]===D.floors[26][i-1][2]?[]:[[i+1,row[2]]]),
   [[1,3],[14,7],[30,12],[40,30],[50,31],[60,40],[70,45],[80,57],[90,58]]);
+for(const [offset,label] of [[0xf8128,"Stairs"],[0xf7ec8,"Proceed"],[0xf7f30,"Info"],
+  [0xfe734,"Others"],[0xfe850,"Message log"],[0xfe9fc,"Mission objectives"],
+  [0xfea14,"Recruitment search"],[0xfea48,"Hints"],[0xfe8e0,"Game Options"]])
+  assert.equal(namingText(offset),label);
+assert.equal(namingText(0xf809c).replace("~2c",","),"Stairs leading to the next floor.\nIf you are on the final floor, you will\nescape from the dungeon.");
+const visitors=[];
+for(let at=0x10ad0c;at<0x10ad0c+12*4;at+=4)
+  if(!rom[at+2]&&rom[at+3])visitors.push(RescueLearnsets.species[rom.readUInt16LE(at)][0]);
+assert.deepEqual(visitors.sort(),[...RescueRecords.visitors].sort());
 const mandatory=Object.keys(Rescue.zones).filter(z=>!rom[0x109d30+16*z+10]).map(Number);
 assert.deepEqual(mandatory,[26,27,34,35,37,58,60]);
 for(const id of Object.keys(Rescue.zones))assert.equal(!!Rescue.rules(id).saveRequired,mandatory.includes(+id));

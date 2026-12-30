@@ -3084,6 +3084,6 @@ window.RescueFriends=(()=>{
     if(!profiles.has(name))profiles.set(name,RescueResidents.profiles[id]);
   });
   const profile=n=>profiles.get(speciesName(n));
-  return {identity,uniqueKey,flexible,unlockTeam,makeLeader,members,profile,canRelease,fits,areas,maps,home,owned,residents,size,leader,level,rosterParty,party,join,standBy,farewell,bonus,rate,eligible,offer,
+  return {available,identity,uniqueKey,flexible,unlockTeam,makeLeader,members,profile,canRelease,fits,areas,maps,home,owned,residents,size,leader,level,rosterParty,party,join,standBy,farewell,bonus,rate,eligible,offer,
     joinLevel,accept,settle,dismiss,initialize,encounterMoves:RescueMoves.wild,speciesName,legendary,load,species:Object.keys(roster)};
 })();

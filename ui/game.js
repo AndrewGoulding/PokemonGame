@@ -745,7 +745,9 @@
 
   const STARTER_LEVEL = 5;
 
-  const { message, ask, escapeHtml, clearMenu, spriteTag } = window.Screen;
+  const { ask, escapeHtml, clearMenu, spriteTag } = window.Screen;
+  const rescueUI=()=>player?.location&&RescueScreen.owns(player.location.map);
+  const message=text=>rescueUI()?RescueOpening.say(text):Screen.message(text);
   const $ = (sel) => document.querySelector(sel);
   const field = $("#field"), scene = $("#scene"), world = $("#world"), fileInput = $("#file-input");
 
@@ -825,7 +827,7 @@
     });
   }
 
-  const confirm = (text) => Screen.yesNo(text);
+  const confirm = (text) => rescueUI()?RescueOpening.confirm(text):Screen.yesNo(text);
   // Wild Tera Pokémon (in battle()): how often, and the Tera Shards one knocked out gives.
   const WILD_TERA_CHANCE = 0.1, WILD_TERA_SHARDS = 3;
   const TYPES18 = ["Normal", "Fire", "Water", "Electric", "Grass", "Ice", "Fighting", "Poison", "Ground", "Flying", "Psychic", "Bug",
@@ -1023,15 +1025,15 @@
         if(saved.rescue){
           const quick=saved.rescue.kind==="quick";
           if(quick){
-            await message("Quitting without quicksaving again will count as a defeat.");
-            if(!await confirm("Resume the quicksave? Its data will be deleted on resuming."))continue;
+            await RescueOpening.say("Quitting without quicksaving again will count as a defeat.");
+            if(!await RescueOpening.confirm("Resume the quicksave? Its data will be deleted on resuming."))continue;
           }
           const result=Save.continueRescue(saved);
           if(!result.ok){await message(result.error);continue;}
           if(quick){
             trackedRun=p.realms.rescue.run;
-            await message("Resuming from quicksave. Quicksave data deleted.");
-          }else await message("Your last outing is considered a defeat.");
+            await RescueOpening.say("Resuming from quicksave. Quicksave data deleted.");
+          }else await RescueOpening.say("Your last outing is considered a defeat.");
         }
         player = p;
         for (const w of saved.warnings) await message(w);
@@ -1082,6 +1084,21 @@
     else rows.push(player.location.map===Rescue.woods?{name:"QUICKSAVE",action:"quick"}:{ name: "SAVE NOW", action: "save" }, { name: "DOWNLOAD SAVE", action: "download" },
       { name: "LOAD SAVE FILE", action: "load" }, { name: "DEBUG", action: "debug" });
     rows.push({ name: "CANCEL" });
+    if(!fromTitle&&rescueUI()){
+      const team=player.realms.rescue;
+      const settings=[
+        {name:"Grids",key:"grids",values:["Off","On"],value:Number(!!team.grids)},
+        {name:"Map",key:"mapStyle",values:["Off","Clear","Shade"],value:team.mapStyle??2},
+        {name:"Windows",key:"windows",values:["Blue","Red","Green"],value:team.windows||0},
+        ...rows.filter(row=>!row.key||["sound","volume"].includes(row.key))
+      ];
+      return RescueOpening.options(settings,(i,value)=>{
+        const key=settings[i].key;
+        if(key==="grids")team.grids=!!value;
+        else if(key==="windows"||key==="mapStyle")team[key]=value;
+        else GameOptions.set({[key]:value});
+      });
+    }
     const wasShowing = !$("#scene").classList.contains("hidden") ? "scene" : null;
     Screen.say("");
     clearMenu();
@@ -3928,16 +3945,14 @@
 
   async function enterTeamName(value,maxChars,title="TEAM NAME?") {
     if(title==="YOUR NAME?")return RescueOpening.hero(value,maxChars);
-    const canvas=Object.assign(document.createElement("canvas"),{width:480,height:320,className:"naming-canvas"});
-    $(".gba").appendChild(canvas);
-    try {
-      return await NamingScreen.run(canvas,{title,maxChars,value,fallback:" "});
-    } finally { canvas.remove(); }
+    return RescueOpening.field("name",view=>view.name(value,maxChars,title));
   }
   let trackedRun;
   async function rescueEvent(name,level,offset) {
     const s=player.realms.rescue,prior=s.run;
-    const result=await RescueScreen.event(player,name,{staged:true,enterTeamName,say,confirm,warp:realmWarp,choose:multichoice,saveGame,saveRescue,music},level,offset);
+    const result=await RescueScreen.event(player,name,{staged:true,enterTeamName,
+      say:pages=>RescueOpening.say([].concat(pages).map(p=>fill(p))),confirm:RescueOpening.confirm,
+      warp:realmWarp,choose:RescueOpening.choose,saveGame,saveRescue,optionActions,music},level,offset);
     if(!prior&&s.run&&Rescue.rules(s.run.zone)?.saveRequired)trackedRun=s.run;
     if(prior&&!s.run&&(prior===trackedRun||name==="suspend"||name==="leave")){
       trackedRun=null;
@@ -4482,6 +4497,11 @@
         if(player.location.map===Rescue.camp)items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Continue along the mountain trail."});
         if(player.location.map===Rescue.woods){
           items.splice(items.findIndex(i=>i.key==="save"),1);
+          const floor=Rescue.floor;
+          if(floor&&!floor.target&&!floor.autoClear&&!floor.guards.length&&
+            floor.goal===player.location.y*56+player.location.x&&!Rescue.mirageActive(player.realms.rescue.run,floor))
+            items.splice(-1,0,{key:"stairs",label:"Stairs",help:"Proceed to the next floor."});
+          items.splice(-1,0,{key:"rescueOthers",label:"Others",help:"Check messages, missions and recruitment."});
           items.splice(1,0,{key:"rescueSuspend",label:"Quicksave",help:"Quicksave or Give Up."});
           items.splice(2,0,{key:"rescueActions",label:"Actions",help:"Use or set moves, aim, wait or change leader."});
           items.splice(2,0,{key:"rescueTactics",label:"Tactics",help:"Set IQ skills, tactics and moves."});
@@ -4494,10 +4514,13 @@
         player.realms.area==="bikini" ? ["Shiny Objects",player.realms.shinyObjects.toLocaleString("en-US")] :
         player.realms.area==="kamurocho" ? ["Yen",player.realms.yen.toLocaleString("en-US")] :
         safari ? (safari.park?["Found  "+SinnohPark.count(player)+"/6"]:safari.hgss ? [] : [String(safari.steps).padStart(3, " ") + "/" + (safari.hoenn || safari.sinnoh ? 500 : Safari.STEPS)]).concat("Balls  " + String(safari.balls).padStart(2, " ")) : bugContest.menuStats();
-      const r = await GbaMenus.startMenu($("#overlay-full"), { items, cursor: startCursor, frame: GameOptions.get().frame, stats });
+      const r = rescueUI()?await RescueOpening.start(items,startCursor,player.realms.rescue):
+        await GbaMenus.startMenu($("#overlay-full"), { items, cursor: startCursor, frame: GameOptions.get().frame, stats });
       startCursor = r.cursor;
       const v = r.key;
       if (v === "exit") return;
+      if (v==="rescueOthers")return rescueEvent("others");
+      if (v==="stairs")return rescueEvent("goal");
       if (v==="dungeons")return rescueEvent(v);
       if (v==="rescueQuiz"){
         if(await RescueOpening.run(player.realms.rescue))Overworld.follower.refresh();
@@ -4900,6 +4923,7 @@
       await window.Screen.read(Bag.receipt(player, item, count));
   }
   async function say(pages, vars) {
+    if(rescueUI())return RescueOpening.say([].concat(pages).map(p=>fill(p,vars)));
     for (const p of [].concat(pages)) await window.Screen.read(fill(p, vars));
     await showReceipts();
   }

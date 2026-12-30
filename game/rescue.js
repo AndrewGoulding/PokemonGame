@@ -526,6 +526,7 @@ window.Rescue = (() => {
     const r=s.run,d=rules(r.zone);
     RescueCombat.restoreRun(r,raw);
     r.turns=Math.max(0,raw?.turns|0);
+    if(Array.isArray(raw?.messages))r.messages=raw.messages.slice(-64).filter(v=>typeof v==="string"&&v.length<=500);
     if(Number.isInteger(raw?.windActions))r.windActions=Math.max(0,raw.windActions);
     if(!d)return;
     r.partyLimit=rules(entrance(r.zone)).party;
@@ -594,6 +595,9 @@ window.Rescue = (() => {
   function load(raw={squareVersion:1}){
     const count=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,999999):0;
     const s={tms:validTMs(raw?.tms),squareVersion:raw?.squareVersion===1?1:0};
+    if([1,2].includes(raw?.windows))s.windows=raw.windows;
+    if([0,1].includes(raw?.mapStyle))s.mapStyle=raw.mapStyle;
+    if(raw?.grids===true)s.grids=true;
     if(RescueQuiz.names.includes(raw?.hero))s.hero=raw.hero;
     if(raw?.girl===true)s.girl=true;
     const partners=RescueQuiz.partners(RescueQuiz.hero(s));

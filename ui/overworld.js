@@ -1273,7 +1273,8 @@
   async function read(pages) {
     paused = true;
     menu.innerHTML = "";
-    for (const page of pages) await window.Screen.read(fillText(page));
+    if(window.RescueScreen?.owns(me.map))await RescueOpening.say(pages.map(fillText));
+    else for (const page of pages) await window.Screen.read(fillText(page));
     held.clear();
     ignoreInputUntil = performance.now() + 200;
     paused = false;
@@ -2149,6 +2150,13 @@
   }
   const areaOf = (mapName) => ((window.TOWN_MAP || {}).mapSections || {})[mapName] || areaName(mapName);
   function popupCanvas(name, mapName) {
+    if(window.RescueScreen?.owns(mapName)){
+      const canvas=Object.assign(document.createElement("canvas"),{width:240,height:32});
+      const {box,text}=RescueOpening.painter(canvas.getContext("2d"));
+      const w=Math.min(232,RescueOpening.width(name)+20);
+      box(4,8,w,22);text(name,14,13);
+      return canvas;
+    }
     const m = World.map(mapName) || {};
     const s = window.GbaMenus.Surface(), pal = window.GBA_MENUS.palettes.std3;
     const tw = s.textWidth(name);

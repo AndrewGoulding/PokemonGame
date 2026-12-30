@@ -23,6 +23,30 @@ const font=ptr(0x30051c)+4,pal=ptr(0x30052c),hud=Buffer.alloc(84*8*8*8*4);
 for(let row=0;row<8;row++)for(let i=0;i<84;i++)
   tile(hud,672,i*8,row*8,font+i*32,pal+64*row);
 writePng(dir+"hud.png",672,64,hud);
+// B24E trappat. Each map feature occupies nine 4bpp tiles. Entries
+// 22/23 are down/up stairs, independent of the dungeon ground palette.
+const trap=ptr(ptr(0x3b0e44)+4),patterns=ptr(trap),colors=ptr(trap+4);
+assert.equal(u(patterns),29*9);
+const features=Buffer.alloc(24*29*24*4);
+for(let i=0;i<29;i++){
+  const bank=h(0xf5f70+i*2)-12;
+  assert(bank===0||bank===1);
+  for(let j=0;j<9;j++)tile(features,24*29,i*24+j%3*8,Math.floor(j/3)*8,
+    patterns+4+(9*i+j)*32,colors+64*bank);
+}
+writePng(dir+"features.png",24*29,24,features);
+// WINDOW_TYPE_NORMAL uses font tiles 2D8–2DB with mirrored corners.
+const frame=Buffer.alloc(24*24*4);
+for(let y=0;y<3;y++)for(let x=0;x<3;x++){
+  const id=0x2d8+(x===1?1:0)+(y===1?2:0);
+  tile(frame,24,x*8,y*8,font+(id-0x278)*32,pal,(x===2?1024:0)|(y===2?2048:0));
+}
+writePng(dir+"window.png",24,24,frame);
+// AddMenuCursorSprite uses OBJ 0x3F4, palette 15, from fontsp/fontsppa.
+const arrows=Buffer.alloc(128*8*4),sprites=ptr(0x300534),spritePal=ptr(0x30053c);
+assert.equal(u(sprites),16);
+for(let i=0;i<16;i++)tile(arrows,128,i*8,0,sprites+4+i*32,spritePal);
+writePng(dir+"cursors.png",128,8,arrows);
 data.colors=[2,4,5,7].map(i=>"#"+rom.toString("hex",pal+i*4,pal+i*4+3));
 // Each status entry selects a graphic and a monster palette, including
 // different palettes for regular and toxic poison and the shield variants.

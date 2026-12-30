@@ -2,6 +2,18 @@
 
 In a Rescue town, open **START → Records**. Use Left and Right to turn pages and B to leave. The menu includes the Adventure Log, Pokémon News and base decorations. Clearing Sky Tower unlocks ending replay. Replaying the ending leaves dungeon rewards and story progression alone.
 
+## Offline visitors
+
+After clearing Sky Tower, open **START → Records → Blue Rescue Team visitors** outside a dungeon. Choose Magikarp, Gyarados, Lapras, Aipom, Minun or Porygon2. Each visitor needs an owned Friend Area with a free slot. The invitation brings the Pokémon in at Lv. 1 and offers a nickname. Members already on the roster are hidden.
+
+Invitations are a browser addition for offline play. The six version flags come from the B24E table at 0x10AD0C. Ordinary encounters, evolution and Jirachi’s wish selection keep their existing rules. To record a species as a leader, enter a floor with that species leading the team.
+
+## Dungeon interface
+
+`node tools/build-rescue-presentation.js "$ROM"` extracts the normal window frame from font tiles 0x2D8–0x2DB, the menu cursor from fontsp tile 0x3F4, and the 29 trappat cells. Stair indices 22 and 23 descend and ascend respectively. Floorwide fixed rooms use the warp graphic. The browser scales 24-pixel cells to its 16-pixel world grid and fits the windows to the 240 × 192 play area.
+
+Stepping onto regular stairs opens **Proceed** and **Info**. B cancels. Choose **START → Stairs** while still on that tile to reopen the prompt. Automatic story and boss transitions bypass the prompt. **START → Others** provides the message log, mission objectives, recruitment search when available, hints and options. Use Left and Right to page through lists or change settings.
+
 ## Cartridge data
 
 Run `python3 tools/build-rescue-records.py /path/to/B24E.gba` to reproduce the checked-in data from the US/Australia cartridge. The tool verifies SHA-256 before decoding. Addresses below are file offsets. Text control codes for colors, buttons and page breaks are converted for the game UI.

@@ -245,6 +245,18 @@ window.RescueRecords=(()=>{
       else if(v[0]&&RescueItems.catalog.includes(v[0]))r.wishDrops[key]=[v[0],v[1]===true];
     }
   }
+  // Optional postgame substitute for exchanging Blue Rescue Team mail.
+  // B24E 0x10AD0C. Keep the Red encounter and Jirachi tables unchanged.
+  const visitors=["Magikarp","Gyarados","Lapras","Aipom","Minun","Porygon2"];
+  function invite(s,n){
+    if(s.run||!s.cleared.includes(17)||!visitors.includes(n)||!F.owned(s,F.home(n))||
+      !F.available(s,n)||F.members(s).some(key=>F.speciesName(key)===n))return false;
+    s.recruits.push(n);
+    s.levels[n]=1;
+    join(s);
+    remember(s);
+    return true;
+  }
   function wishVisitor(s){
     const roll=n=>RescueMissions.townRoll(s,n);
     let index=roll(418)+1,skip=roll(32);
@@ -294,5 +306,5 @@ window.RescueRecords=(()=>{
     const drops=scatter(s,f,choice);
     return {...drops,message:"Jirachi scattered "+drops.count+" prizes! Collect them before returning to the warp tile."};
   }
-  return {enterSquare,wish,hasStone,restoreWish,wishVisitor,surprise,load,remember,join,floor,success,lines,deliver,storePaper,issues,article,hungry,feed,droppedApple,apple,decorations,dojo};
+  return {visitors,invite,enterSquare,wish,hasStone,restoreWish,wishVisitor,surprise,load,remember,join,floor,success,lines,deliver,storePaper,issues,article,hungry,feed,droppedApple,apple,decorations,dojo};
 })();
