@@ -1,5 +1,7 @@
 # Red Rescue Team completion audit
 
+> See the [current prioritized parity audit](rescue-parity-audit.md) for the 0923c7af baseline. The backlog below is historical.
+
 **Opening interview** — The six portal messages, 56 questions including the alien follow-up, 13 personality descriptions and starter reveal use B24E dialogue and pauses. The animated map uses the two layers of GS223 and 63 S01 palettes. Reduced motion keeps the background still. The project retains its optional starter override and party previews. The soundtrack cue uses the existing local audio pack when installed.
 
 **Opening names** — The quiz now asks for the partner’s nickname. The hero answers the partner’s question during the awakening scene. Both names use the Rescue Team keyboard and the B24E confirmation dialogue, ten-character limit and 60-pixel width check. The hero’s name defaults to the trainer’s name and stays local to the rescue team. Older saves keep their existing names. The team naming prompt follows the first rescue.
