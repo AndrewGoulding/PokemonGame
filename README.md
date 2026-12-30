@@ -380,8 +380,9 @@ scroll the card text. B returns to the same list position, and B again
 returns to the field.
 
 Talk to Solomon at Kame Game to buy booster packs. He gives you
-10 Pack Tokens on your first visit. Each nine-card pack costs 300 DP or
-one Pack Token. Choose a set with Up or Down, adjust quantities with Left
+10 Pack Tokens on your first visit. A nine-card pack costs 300 DP at
+unlock level 1, plus 25 DP for each unlock level above 1. The level 45
+pack costs 1,400 DP. You can also pay one Pack Token for any unlocked pack. Choose a set with Up or Down, adjust quantities with Left
 or Right, then press A to confirm the basket. Duel wins also have a
 5% chance to award one Pack Token.
 

@@ -1,7 +1,7 @@
 // The original Kame Game menus and Trunk inventory, backed by the realm wallet.
 window.KameScreen = (() => {
   "use strict";
-  const {PRICE, PACK_CARDS, SELL_DP, rarityRank, rarityOf, duelistLevel, packsSold} = KameGame;
+  const {packPrice, PACK_CARDS, SELL_DP, rarityRank, rarityOf, duelistLevel, packsSold} = KameGame;
   function completion(y,key) {
     const set = window.YUGIOH_SETS[key], DM = window.DuelMonsters;
     const all = ["common", "rare", "super", "ultra", "secret"].reduce((a, k) => a.concat(set[k]), []).map((n) => DM.numberOf(n)).filter(Boolean);
@@ -30,13 +30,13 @@ window.KameScreen = (() => {
       if (i < 0) break;
       if (i===0) {
         const payment = await CardShop.choose("Pay per booster pack with?", [
-          PRICE + " DP (own " + y.dp + ")", "1 Pack Token (own " + (y.packTokens || 0) + ")"
+          "DP (own " + y.dp + ")", "1 Pack Token (own " + (y.packTokens || 0) + ")"
         ]);
         if (payment < 0) continue;
         const tokens = payment === 1;
         await CardShop.picker({
           sets:YUGIOH_SETS, order:packsSold(y), money:()=>tokens?(y.packTokens || 0):y.dp,
-          price:tokens?1:PRICE, perPack:PACK_CARDS, tokens, comp:key=>completion(y,key), trunk:()=>y.trunk,
+          price:key=>packPrice(key,tokens), perPack:PACK_CARDS, tokens, comp:key=>completion(y,key), trunk:()=>y.trunk,
           buy:basket=>{
             if(!KameGame.buy(y,basket,tokens)) return {error:tokens?"Not enough Pack Tokens.":"Not enough DP."};
             const n=basket.reduce((sum,b)=>sum+b.n,0);

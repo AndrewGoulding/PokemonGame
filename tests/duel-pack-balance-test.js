@@ -23,7 +23,10 @@ assert.equal(KameGame.PACK_CARDS,9);
 for(const key of KameGame.PACK_SETS){
   const set=YUGIOH_SETS[key];
   const lv=unlocks[key], exp=(lv-1)*(50+5*(lv-2));
-  const r={area:"duel", exp, dp:300, packTokens:1, trunk:{}, packs:{[key]:1}};
+  const price=300+25*(lv-1);
+  assert.equal(KameGame.packPrice(key),price);
+  assert.equal(KameGame.packPrice(key,true),1);
+  const r={area:"duel", exp, dp:price, packTokens:1, trunk:{}, packs:{[key]:1}};
   if (lv>1) {
     r.exp=exp-1;
     assert(!KameGame.packsSold(r).includes(key),key);

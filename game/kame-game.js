@@ -5,6 +5,7 @@ window.KameGame = (() => {
   const PACK_SETS = Object.keys(window.YUGIOH_SETS);
   const PACK_CARDS = 9, PACK_DROP = 0.05;
   const packLevel = key => window.YUGIOH_SETS[key].level;
+  const packPrice = (key, tokens=false) => tokens ? 1 : PRICE + 25 * (packLevel(key) - 1);
   const expToNext = (lv) => 50 + 10 * (lv - 1);
   function duelistLevel(y) {
     let lv = 1, e = y.exp || 0;
@@ -120,13 +121,14 @@ window.KameGame = (() => {
   function buy(r,basket,tokens=false) {
     if (r.area!=="duel" || !basket.length) return false;
     const offered=packsSold(r), packs={...r.packs};
-    let total=0;
+    let total=0, cost=0;
     for (const {key,n} of basket) {
       if (!offered.includes(key) || !count(n) || (total+=n)>99) return false;
+      cost+=n*packPrice(key,tokens);
       packs[key]=(packs[key]||0)+n;
       if (!Number.isSafeInteger(packs[key])) return false;
     }
-    const currency=tokens?"packTokens":"dp", cost=total*(tokens?1:PRICE);
+    const currency=tokens?"packTokens":"dp";
     if (count(r[currency])<cost) return false;
     r[currency]-=cost;
     r.packs=packs;
@@ -154,6 +156,6 @@ window.KameGame = (() => {
     const lv=duelistLevel(r).lv;
     return {exp,was,lv,packToken,opened:PACK_SETS.filter(k=>packLevel(k)>was && packLevel(k)<=lv)};
   }
-  return {PRICE,PACK_SETS,PACK_CARDS,SELL_DP,PACK_DROP,duelistLevel,packsSold,
+  return {PRICE,packPrice,PACK_SETS,PACK_CARDS,SELL_DP,PACK_DROP,duelistLevel,packsSold,
     rarityRank,available,sell,sellExtras,RARITY_NAME,rarityOf,packOf,classmate,DUEL_DROP,restore,welcome,buy,open,award};
 })();

@@ -17,7 +17,7 @@
 //
 //   await CardShop.say(lines)                       // the room and the text box
 //   const i = await CardShop.choose(question, ["Buy packs.", ...])   // -> index, or -1 (B)
-//   await CardShop.picker({ sets, order, money: () => n, price, perPack, comp(key) -> %, trunk: () => { no: count }, buy([{ key, n }]) -> { message } | { packs: [{ key, cards: [{ no, isNew }] }] } | { error } })
+//   await CardShop.picker({ sets, order, money: () => n, price(key), perPack, comp(key) -> %, trunk: () => { no: count }, buy([{ key, n }]) -> { message } | { packs: [{ key, cards: [{ no, isNew }] }] } | { error } })
 //   await CardShop.results({ title, cards: [{ no, isNew }], comp })   // a list of cards (a duel's prizes, too)
 //   CardShop.close()
 (function () {
@@ -220,6 +220,7 @@
     const order = opts.order, price = opts.price, per = opts.perPack;
     let i = Math.min(st.lastPack || 0, order.length - 1), help = false;
     const basket = {};   // (pack key -> how many)
+    const cost = () => Object.entries(basket).reduce((sum, [key, n]) => sum + n * price(key), 0);
     const total = () => Object.values(basket).reduce((a, b) => a + b, 0);
     const paint = (extra) => {
       const n = basket[order[i]] || 0, all = total();
@@ -227,7 +228,7 @@
       const g = surface(), top = window.GbaMenus.Surface();
       room(g); hud(g, top);
       // (the basket: what it costs, and how many packs)
-      if (opts.tokens) top.text("Cost", 155, 16, WHITE, SHADE); else draw(g, "basket-dp", 153, 16); digits(g, all * price, 237, 20, "r");
+      if (opts.tokens) top.text("Cost", 155, 16, WHITE, SHADE); else draw(g, "basket-dp", 153, 16); digits(g, cost(), 237, 20, "r");
       draw(g, "basket-cards", 185, 32); digits(g, all, 214, 36, "r", 2); draw(g, "slash", 215, 36); digits(g, 99, 236, 36, "w");
       // (the packs: the one before, the one you're on and the one after, with the arrows)
       const prev = order[(i + order.length - 1) % order.length], next = order[(i + 1) % order.length];
@@ -242,7 +243,7 @@
       const set = st.sets[order[i]];
       top.text(set.name, 74, 63, WHITE, SHADE);
       draw(g, "cards-x", 72, 84); digits(g, per, 102, 84, "w", 2);
-      draw(g, "price", 111, 84); digits(g, price, 147, 84, "w");
+      draw(g, "price", 107, 84); digits(g, price(order[i]), 147, 84, "w");
       // (how much of the pack you have)
       if (opts.comp) completion(g, top, opts.comp(order[i]), 220, 80, "w");
       draw(g, "basket", 70, 96);
@@ -266,7 +267,9 @@
         if (["up", "down", "left", "right"].includes(key)) lastStep = now;
         if (key === "up" || key === "down") { i = (i + (key === "up" ? order.length - 1 : 1)) % order.length; st.lastPack = i; se(); repaint(); return undefined; }
         // (this pack's count: the basket's packs, all told, no more than 99 or than you can pay for)
-        const here = order[i], n = basket[here] || 0, most = n + Math.max(0, Math.min(99, Math.floor(opts.money() / price)) - total());
+        const here = order[i], n = basket[here] || 0;
+        const remaining = Math.floor((opts.money() - cost()) / price(here));
+        const most = n + Math.max(0, Math.min(99 - total(), remaining));
         // (Held against the most there can be, it stays there quietly: only a fresh press buzzes.)
         const put = (m) => { if (m === n) { if (!(e && e.repeat)) se("se_failure"); return; } if (m) basket[here] = m; else delete basket[here]; se(); repaint(); };
         if (key === "left" || key === "right") { put(Math.max(0, Math.min(key === "left" ? n - 1 : n + 1, most))); return undefined; }
