@@ -59,6 +59,14 @@
     const step = colour === "big" ? 8 : 7;
     for (let i = 0; i < str.length; i++) draw(g, (colour === "big" ? "big-" : "digit-" + (colour || "w") + "-") + str[i], right - step * (str.length - i), y);
   }
+  // Reserve all three digit cells even when the selected pack is only partly collected.
+  function completion(g, top, value, edge, y, colour) {
+    const percentX = edge - top.textWidth("%");
+    const right = percentX - 2;
+    top.text("Comp.", right - 3 * 7 - 5 - top.textWidth("Comp."), y, WHITE, SHADE);
+    digits(g, value, right, y + 4, colour);
+    top.text("%", percentX, y, [248, 88, 72], SHADE);
+  }
   function art(g, n, x, y, w, h, crop) {
     const C = cardsData(), sheet = image("assets/yugioh/cards/" + String(Math.floor(n / C.perSheet)).padStart(2, "0") + ".png");
     if (!ready(sheet)) return;
@@ -126,7 +134,18 @@
     top.text(st.tokens ? "Tokens" : "DP", 155, 0, YELLOW, SHADE);
     digits(g, Math.min(99999999, st.money ? st.money() : 0), 237, 4, "w");
   }
-  function room(g) { draw(g, "room", 0, 0); draw(g, "panels", 0, 0, 0.5); }
+  function room(g) {
+    draw(g, "room", 0, 0);
+    const panels = S("panels");
+    if (!ready(panels)) return;
+    // Repeat the full-width name strip for the price and completion row.
+    g.save();
+    g.globalAlpha = 0.5;
+    g.drawImage(panels, 0, 0, W, 80, 0, 0, W, 80);
+    g.drawImage(panels, 0, 64, W, 16, 0, 80, W, 16);
+    g.drawImage(panels, 0, 96, W, H - 96, 0, 96, W, H - 96);
+    g.restore();
+  }
   function textbox(g, top, lines, cursor) {
     draw(g, "textbox", 0, 96, 0.75);
     // (a line too long for the box goes on to the next)
@@ -225,7 +244,7 @@
       draw(g, "cards-x", 72, 84); digits(g, per, 102, 84, "w", 2);
       draw(g, "price", 111, 84); digits(g, price, 147, 84, "w");
       // (how much of the pack you have)
-      if (opts.comp) { const c = opts.comp(order[i]); top.text("Comp.", 151, 80, WHITE, SHADE); digits(g, c, 191, 84, "w"); top.text("%", 193, 80, [248, 88, 72], SHADE); }
+      if (opts.comp) completion(g, top, opts.comp(order[i]), 220, 80, "w");
       draw(g, "basket", 70, 96);
       if (n > 0) draw(g, "left", 80, 100);   // (clear of the tens digit)
       digits(g, n, 112, 96, "big", 2);
@@ -454,11 +473,7 @@
       }
       draw(g, "result-bg", 0, 0);
       top.text(opts.title, 3, 0, WHITE, SHADE);
-      if (opts.comp != null) {
-        top.text("Comp.", 170, 0, WHITE, SHADE);
-        digits(g, opts.comp, 226, 4, "r");
-        top.text("%", 227, 0, [248, 88, 72], SHADE);
-      }
+      if (opts.comp != null) completion(g, top, opts.comp, 237, 0, "r");
       if (opts.packKey) pack(g, opts.packKey, 12, 36, false, 0.8); else if (cards[cur]) { g.fillStyle = "#101010"; g.fillRect(13, 39, 42, 42); art(g, cards[cur].no, 14, 40, 40, 40); }
       for (let r = 0; r < ROWS; r++) {
         const c = cards[topRow + r];
