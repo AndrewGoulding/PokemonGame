@@ -517,3 +517,27 @@ for(const [zone,scene] of [[29,"fallenLatios"],[28,"rescueLatias"]]){
   assert.equal(first[RescueScenes[scene].length].key,zone);
   assert(!S.finish(team,zone,false,{},true).some(p=>p.key===scene));
 }
+
+// Secondary groups enter after the initial crowd has assembled.
+for(const [key,set,cues] of [
+  ["friends","1/10",{"Flamethrower":[89,88,90],"Not if I can":[91]}],
+  ["13","1/23",{"Extra! Extra!":[55]}]
+]){
+  const stage=R.setup(s,set);
+  function run(actor,commands){
+    for(const frame of R.perform(stage,actor,commands))stage.frame++;
+  }
+  run(null,D.transitions[set][0]);
+  for(const [i,[location,owner,commands]] of Object.entries(D.beats[key])){
+    if(location!==set)continue;
+    stage.focus=stage.actors[owner];
+    run(stage.focus,commands);
+    for(const [phrase,kinds] of Object.entries(cues)){
+      if(!RescueScenes[key][i].includes(phrase))continue;
+      for(const kind of kinds)assert(stage.actors.some(a=>a.kind===kind&&a.active),phrase);
+      assert.equal(stage.camera.x,stage.actors.find(a=>a.kind===kinds[0]).x,phrase);
+      delete cues[phrase];
+    }
+  }
+  assert.deepEqual(cues,{});
+}

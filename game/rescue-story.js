@@ -260,6 +260,22 @@ window.RescueStory=(()=>{
     if(!revisit&&RescueScenes["retry"+key])give(s,faced);
     return scene(s,(RescueScenes[variant+key]?variant:"encounter")+key,staged);
   }
+  const visitorSpecies={Dugtrio:"Dugtrio","Team Meanies":"Gengar",Caterpie:"Caterpie",
+      Fugitives:"Gengar","Rescue party":"Shiftry",
+      Underground:"Blastoise",Medicham:"Medicham",Lombre:"Lombre",
+      "Clear Wing":"Spinda",Shiftry:"Shiftry","Kecleon robbery":"Kecleon",Alakazam:"Alakazam",
+      "Legendary Island":"Zapdos","Meteor report":"Blastoise","Western expedition":"Charizard",
+      "Freeze rumor":"Medicham",Escort:"Gengar","Murky escort":"Gengar","Relic rumor":"Lombre","Smeargle joined":"Smeargle",Gardevoir:"Gardevoir",Farewell:"Spinda"};
+  // GETOUT_S07E01A advances the scenario even on a failed outing.
+  // Square group 50 and pond group 4 share eleven conversation flags.
+  function relicNews(s){
+    return has(s,"Relic mail")&&!done(s,27)&&(!has(s,"Relic outing")||
+      !has(s,"Relic rumor")||!has(s,"Shiftry")||!has(s,"greeted local3-4-0")||
+      D.square[50].some(([,k])=>!has(s,"greeted "+k)));
+  }
+  function heard(s,key){
+    if(key==="local3-4-0"||key.startsWith("square50-"))give(s,"greeted "+key);
+  }
   // Optional conversations never consume the story visitor or award progress.
   function squareTalk(s){
     const c=id=>done(s,id),h=key=>has(s,key);
@@ -279,10 +295,18 @@ window.RescueStory=(()=>{
     else group=7;
     const entries=D.square[group].slice();
     if(h("friends")&&!c(4))entries.push(...D.square[12]);
-    if(c(19))entries.push(...D.square[42]);
-    if(h("Relic mail")&&!c(27))entries.push(...D.square[50]);
+    if(h("Surf")&&!h("Clear Wing"))entries.push(...D.square[42]);
+    if(relicNews(s))entries.push(...D.square[50]);
     if(h("Clear Wing")&&!h("Farewell"))entries.push(...D.square[44]);
     return entries;
+  }
+  function shopGreeting(s,name){
+    const shop=name==="PurpleKecleon"?"Purple Kecleon":name;
+    const key=squareTalk(s).findLast(row=>row[0]===shop)?.[1];
+    if(!key||has(s,"greeted "+key))return;
+    // The Magma Cavern return and first visit share EVENT_M01E09A_8N.
+    if(has(s,"greeted "+key.replace(/30(?=-|$)/,"29")))return;
+    return key;
   }
   function officeTalk(s){
     const c=id=>done(s,id),h=k=>has(s,k);
@@ -331,7 +355,7 @@ window.RescueStory=(()=>{
     if(has(s,"Luminous Cave")&&!has(s,"Team formation"))return elder?"evolveAdvice":"evolveFriends";
     if(done(s,17)&&has(s,"Team formation")){
       if(!elder)return "local3-1-0";
-      if(has(s,"Relic mail")&&!done(s,27))return "local3-4-0";
+      if(relicNews(s))return "local3-4-0";
       if(has(s,"Dive")&&!done(s,19))return "lostDive";
       return done(s,19)?"young":"local3-1-2";
     }
@@ -527,6 +551,7 @@ window.RescueStory=(()=>{
   const tomorrow={Pond:"Pond day","Pond plan":"Plan day",Ekans:"Ekans day",
     "Gengar missing":"Gengar day","Freeze rumor":"Freeze day"};
   function nextDay(s){
+    if(s.records)s.records.squareGuest=null;
     if(s.flagPending){
       const next=((s.flagKind||0)+1)%16;
       if(next)s.flagKind=next;
@@ -632,5 +657,5 @@ window.RescueStory=(()=>{
     }
     return [...lines,...loot];
   }
-  return {displayName,heroName,partnerName,teamName,teamNameLimit,advance,squareTalk,officeTalk,baseTalk,pondTalk,talkKind,nextDay,approach,encounter,escort,scene,load,has,give,at,site,fleeing,campRoute,setback,shop,events,jobs,credit,finishJob,objective,lock,relicItems,floorEvent,finish};
+  return {displayName,heroName,partnerName,teamName,teamNameLimit,advance,relicNews,heard,visitorSpecies,squareTalk,shopGreeting,officeTalk,baseTalk,pondTalk,talkKind,nextDay,approach,encounter,escort,scene,load,has,give,at,site,fleeing,campRoute,setback,shop,events,jobs,credit,finishJob,objective,lock,relicItems,floorEvent,finish};
 })();

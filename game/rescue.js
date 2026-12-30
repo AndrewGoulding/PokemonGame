@@ -71,6 +71,60 @@ window.Rescue = (() => {
   sign(35,15,"visitor");
   sign(27,22,"townsfolk");
 
+  // Use the original foot positions where possible. P01 has an 8-pixel
+  // grid, while this map uses 16-pixel steps and a narrower walking mask.
+  // Put speakers alongside reachable paths without blocking a single step.
+  const edges=[];
+  for(let y=1;y<square.height-1;y++)for(let x=1;x<square.width-1;x++){
+    const k=y*square.width+x;
+    if(!square.collision[k]||square.signs.some(t=>t.x===x&&t.y===y))continue;
+    const dir=[[square.width,"down"],[-square.width,"up"],[1,"right"],[-1,"left"]].find(([d])=>!square.collision[k+d]);
+    if(dir)edges.push({x,y,dir:dir[1]});
+  }
+  let rosterKey,roster;
+  function squarePeople(s){
+    const locals=RescueStory.squareTalk(s),visitors=RescueStory.at(s,"visitor");
+    const id=locals.map(row=>row[1]).join()+"/"+visitors.map(e=>e.key).join();
+    if(id===rosterKey)return roster;
+    const people=[],positions=RescueDirection.squarePositions;
+    function place(name,action,[x,y]){
+      let best,dist=Infinity;
+      for(const tile of edges){
+        const d=(tile.x*16+8-x)**2+(tile.y*16+16-y)**2;
+        if(d>=dist||people.some(n=>n.x===tile.x&&n.y===tile.y))continue;
+        best=tile;dist=d;
+      }
+      if(best)people.push({...best,name,action});
+    }
+    const present=new Set();
+    for(const entry of visitors){
+      const name=RescueStory.visitorSpecies[entry.key];
+      if(!name||present.has(name))continue;
+      if(entry!==visitors[0]){
+        const pos=positions[entry.key]||[560,260];
+        place(name,"guest:"+entry.key,pos);
+      }
+      present.add(name);
+    }
+    let host;
+    for(const [i,[name,key]] of locals.entries()){
+      // Topic overlays (such as Relic news) replace a resident's idle line.
+      if(locals.slice(i+1).some(([n,k])=>n===name&&k.split("-")[0]!==key.split("-")[0]))continue;
+      if(stalls.some(row=>row[2]===name)||name==="Purple Kecleon"||present.has(name))continue;
+      if(!host){
+        host=name;
+        people.push({name,x:27,y:22,dir:"right",action:"townsfolk"});
+        continue;
+      }
+      const group=/^square(\d+)-/.exec(key)?.[1];
+      const pos=positions[group+"/"+name]||positions[key];
+      if(pos)place(name,"local:"+key,pos);
+    }
+    rosterKey=id;
+    roster=people;
+    return people;
+  }
+
   // Bulbagarden Archives, original sizes of the supplied RTRB maps.
   // /media/upload/{6/69/Pelipper_Post_Office,3/37/Makuhita_Dojo,d/dc/Whiscash_Pond}_RTRB.png
   const office="PelipperPostOffice",dojo="MakuhitaDojo",pond="WhiscashPond";
@@ -463,6 +517,7 @@ window.Rescue = (() => {
     if(s.run?.stash?.tms)s.tms.push(...s.run.stash.tms);
     for(const k of ["money",...supplies])s[k]+=s.run?.stash?.[k]||0;
     if(s.run){
+      if(s.run.zone===27)RescueStory.give(s,"Relic outing");
       s.marketDay++;RescueStory.nextDay(s);RescueItems.refreshMarket(s);
       RescueRecords.remember(s);RescueRecords.deliver(s);
     }
@@ -803,5 +858,5 @@ window.Rescue = (() => {
     else if(kind==="Money")RescueBag.credit(s,25);
     return {type:"rescue",kind,level,offset};
   }
-  return {town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,fail,escape,finishEarly,takeDamage,itemCount,spendTurn,rules,floorRules,install,dig,explore,updateTerrain,load,resume,step,mirageActive,get arrival(){return arrival;},get floor(){return floor;}};
+  return {squarePeople,town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,fail,escape,finishEarly,takeDamage,itemCount,spendTurn,rules,floorRules,install,dig,explore,updateTerrain,load,resume,step,mirageActive,get arrival(){return arrival;},get floor(){return floor;}};
 })();

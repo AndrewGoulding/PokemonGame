@@ -39,7 +39,8 @@ assert.deepEqual(D.wishes,["Lots of money.","Lots of items.","A Friend Area.","M
   assert.equal(R.issues(copy).length,56);
   assert.match(R.article(copy,51)[0],/Pikachu Innocent/);
   assert.deepEqual(R.issues(Rescue.load(copy)),R.issues(copy));
-  copy.marketDay=copy.records.munchDay;
+  assert.equal(copy.records.munchDay,0);
+  copy.records.munchDay=copy.marketDay; // Imported appointment.
   RescueItems.receive(copy,82);
   assert(R.hungry(copy));
   R.feed(copy,B.slots(copy).find(row=>row[0]===82));

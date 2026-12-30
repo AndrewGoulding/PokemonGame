@@ -683,6 +683,7 @@ window.RescueRecordData={
     "I'm so very sorry.\nThis is good-bye...",
     "$n0!!! Nooooo!!!"
   ],
+  "hungryIntro": "...Belly...rumbling... \nHungry...",
   "munch": [
     "Munchlax hungry... \nYou have food?",
     "Munchlax feel sad... \nMunchlax go now.",

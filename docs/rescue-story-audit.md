@@ -90,7 +90,7 @@ Mew’s level 40 wild rows cover B36F through B98F. The item check at 0x665F2 pa
 
 B24E assigns Solar Cave tilesets 31, 4 and 61, changing on B7F and B13F. Fixed rooms 51 and 52 contain Key doors and item actions 72 and 73 for Dive and Waterfall. Room 53 has action 71 for Surf across water. The browser uses the corridor message at 0xFDDB0 and the pickup messages at 0xF8FB0 and 0xF8FC8. A team that already has Dive receives a Link Cable on B10F. The game shows the corresponding item sprite on the floor and during pickup. HMs remain permanent unlocks, so the Toolbox message is reserved for the cable.
 
-After buying Southern Island, speak to the visitors beside Butterfree. Spinda can appear before Kecleon. The browser uses this shared interaction to start the night sighting and the Square scene together. The night tint approximates the lighting. The fast flyby at 0x1DA8CC and 0x1DA8EC triggers the trail effect. The hero and partner approach the shop together in group 47. The theft report at 0x171DC4 opens Northern Range.
+After buying Southern Island, speak to the visitors beside Butterfree. Spinda can appear before Kecleon. The browser allows concurrent visitors to be approached individually. Speaking to Kecleon starts the night sighting and the Square scene together. The night tint approximates the lighting. The fast flyby at 0x1DA8CC and 0x1DA8EC triggers the trail effect. The hero and partner approach the shop together in group 47. The theft report at 0x171DC4 opens Northern Range.
 
 Northern Range 25F uses room 16 and tileset 75. The first and retry tables at 0x8ABCC and 0x8AC30 share their last two lines. The browser approximates the white palette effect at 0x8AC50. Returning after the first clear plays the two empty-room pages and sends the team home. On the first victory the injured Latios asks to be released (217/1, 0x269954–0x2699C4). The leader moves to him before the scene at 0x173410 in Pokémon Square explains the meteorite, stolen TMs and Teleport Gem.
 
@@ -221,4 +221,14 @@ The extractor selects message runs rather than executing every event script. Som
 
 The director supports actor placement, a subset of movement, turn, camera, pose and cue commands, and frame waits. It uses four-direction follower sprites, approximates reaction animations and frames groups when no camera track is available. Actor scheduling, scene changes, text pacing, palette effects and camera paths can differ from the cartridge. Outside the fugitive route, dungeon stages with floor masks use the project's terrain atlas for surrounding walls. The tests exercise the selected cues and dialogue graph and sample browser playback. They do not compare every frame against a cartridge recording.
 
-Shared visitor positions, the quest flag for Dive, and generic clear pay remain. The full set of scenario flags, day transitions and dungeon prerequisites has not been independently verified. Passwords and multiplayer remain outside scope.
+A shared primary visitor position, the quest flag for Dive, and generic clear pay remain. The full set of scenario flags, day transitions and dungeon prerequisites has not been independently verified. Passwords and multiplayer remain outside scope.
+
+## Pokémon Square conversations and daily visits
+
+The P01 scripts supply the partner’s first tour, Team ACT’s introduction, the crowd after Mt. Freeze and the brothers’ greetings. The first Magma Cavern trip and retry share the Kecleon greeting flag. Buried Relic news ends on a clear or after an outing and all eleven conversations, including Whiscash at the pond.
+
+The B24E routine at 0xA1F94 checks the visitor timer and draws from 256 possibilities. P01 at 0x13A554 selects between the hungry and dropped Apple events (0x13A594 and 0x13A5C4). The game saves the next eligible market day, advancing by one after a miss or four after a visit. It uses browser randomness and project story flags. See [single-player notes](rescue-single-player.md) for legacy schedules.
+
+The primary visitor stays at (35,15) and the resident menu at (27,22) remains available. Other speakers use positions near the original 8-pixel grid coordinates along reachable paths on the 16-pixel map. Exact blocking, idle movement and all combinations of overlapping chapter flags remain unverified.
+
+Chromium coverage uses prepared saves. Run tests/browser/rescue-square.js for walking in, the tour, resident dialogue, the shop and a forced rare draw, rescue-visitors.js for legacy encounters and rescue-square-stories.js for direct scene playback. These checks use sound off.

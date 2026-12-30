@@ -334,13 +334,7 @@ window.RescueScreen=(()=>{
   }
   function visitor(s){
     const entry=RescueStory.at(s,"visitor")[0];
-    const actors={Dugtrio:"Dugtrio","Team Meanies":"Gengar",Caterpie:"Caterpie",
-      Fugitives:"Gengar","Rescue party":"Shiftry",
-      Underground:"Blastoise",Medicham:"Medicham",Lombre:"Lombre",
-      "Clear Wing":"Spinda",Shiftry:"Shiftry","Kecleon robbery":"Kecleon",Alakazam:"Alakazam",
-      "Legendary Island":"Zapdos","Meteor report":"Blastoise","Western expedition":"Charizard",
-      "Freeze rumor":"Medicham",Escort:"Gengar","Murky escort":"Gengar","Relic rumor":"Lombre","Smeargle joined":"Smeargle",Gardevoir:"Gardevoir",Farewell:"Spinda"};
-    return actors[entry?.key]||(RescueRecords.hungry(s)||RescueRecords.droppedApple(s)?"Munchlax":"Pidgey");
+    return RescueStory.visitorSpecies[entry?.key]||(RescueRecords.hungry(s)||RescueRecords.droppedApple(s)?"Munchlax":"Pidgey");
   }
   // The supplied Pikachu yard includes the entire forest and crossroads.
   // Other yards, including every construction stage, overlay just the garden.
@@ -495,7 +489,8 @@ window.RescueScreen=(()=>{
       return;
     }
     if(map===town){
-      actor(g,RescueStory.squareTalk(p.realms.rescue)[0][0],x+27*16,y+22*16,"right");
+      for(const npc of Rescue.squarePeople(p.realms.rescue))
+        actor(g,npc.name,x+npc.x*16,y+npc.y*16,npc.dir);
       actor(g,visitor(p.realms.rescue),x+35*16,y+15*16);
       for(const [tx,ty,name,,cx,cy] of stalls){
         const purple=name==="PurpleKecleon";
@@ -1280,6 +1275,7 @@ window.RescueScreen=(()=>{
       const index=await choose(place+" • Talk to whom?",0,0,labels,{shown:6});
       if(!entries[index])return false;
       await say(scene(entries[index][1]));
+      story.heard(s,entries[index][1]);
       return true;
     }
     async function pick(title,list,format=displayName){
@@ -1922,6 +1918,26 @@ window.RescueScreen=(()=>{
         return;
       }
     }
+    if(name.startsWith("local:")){
+      const key=name.slice(6);
+      if(story.squareTalk(s).some(row=>row[1]===key)){
+        await say(scene(key));
+        story.heard(s,key);
+      }
+      return;
+    }
+    if(name.startsWith("guest:")){
+      const entry=story.at(s,"visitor",staged).find(e=>e.key===name.slice(6));
+      if(entry)return read(entry);
+      return;
+    }
+    if(p.location?.map===town&&Rescue.stalls.some(row=>row[2]===name)){
+      const welcome=story.shopGreeting(s,name);
+      if(welcome){
+        await say(scene(welcome));
+        story.give(s,"greeted "+welcome);
+      }
+    }
     switch(name){
       case "postgame":if(s.postgamePending)await morning();return;
       case "team":return teamMenu();
@@ -2009,7 +2025,15 @@ window.RescueScreen=(()=>{
       case "travel":{
         if(F.maps[p.location.map])return event(p,"areaList",actions);
         const to=Rescue.travel(p.location);
+        const from=p.location.map;
         await warp(to);
+        if(to.map===town){
+          records.enterSquare(s,from);
+          if(s.cleared.includes(0)&&!s.cleared.includes(1)&&!story.has(s,"squareTour")){
+            await say(scene("squareTour"));
+            story.give(s,"squareTour");
+          }
+        }
         if(to.map===Rescue.pond)await discovery();
         if(to.map===Rescue.base)await formation();
         return;
@@ -2038,10 +2062,13 @@ window.RescueScreen=(()=>{
         if(optional){
           const extra={"local3-14-1":["local3-14-2"],"local3-16-1":["local3-16-2"],
             "local3-27-1":["local3-27-2","local3-27-3"],evolveFriends:["local3-30-2","local3-30-3"]};
-          return say([optional,...(extra[optional]||[])].flatMap(scene));
+          await say([optional,...(extra[optional]||[])].flatMap(scene));
+          story.heard(s,optional);
+          return;
         }
         if(entry)return read(entry);
         if(name==="visitor"&&records.hungry(s)){
+          await say("Munchlax: "+book.hungryIntro);
           if(!await confirm("Munchlax: "+book.munch[0]))return say(records.feed(s,null));
           const food=B.slots(s).filter(row=>C.foodIDs.includes(row[0])&&!row[2]);
           if(!food.length)return say(records.feed(s));

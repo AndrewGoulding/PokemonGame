@@ -1289,6 +1289,10 @@
     const companion=followerAhead(dx,dy);
     if(companion)return finish({type:"follower",map:me.map,look:companion});
     let tx = me.x + dx, ty = me.y + dy;
+    if(me.map===window.Rescue?.town){
+      const speaker=Rescue.squarePeople(ctx.player.realms.rescue).find(n=>n.x===tx&&n.y===ty);
+      if(speaker)return finish({type:"rescue",kind:speaker.action});
+    }
     // Talk across counters.
     if (World.blockAt(me.map, tx, ty).behavior === World.MB.COUNTER) { tx += dx; ty += dy; }
     const person = personAt(tx, ty);

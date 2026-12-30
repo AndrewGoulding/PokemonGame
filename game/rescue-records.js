@@ -17,10 +17,14 @@ window.RescueRecords=(()=>{
       moves:valid(data.moves,n=>Number.isInteger(n)&&n>0&&n<=412&&![355,356,357].includes(n)),
       news:valid(data.news,n=>Number.isInteger(n)&&n>=0&&n<56),
       read:valid(data.read,n=>Number.isInteger(n)&&data.news?.includes?.(n)),
-      munchDay:count(data.munchDay),appleDay:count(data.appleDay)
+      munchDay:count(data.munchDay),appleDay:count(data.appleDay),
+      nextSquareRoll:count(data.nextSquareRoll),
+      squareGuest:["food","apple"].includes(data.squareGuest)?data.squareGuest:null
     };
+    if(s.story.includes("Munchlax"))s.records.munchDay=0;
+    if(s.story.includes("Munchlax Apple"))s.records.appleDay=0;
     // Saves made before the Apple scene can still receive a second visit.
-    if(s.story.includes("Munchlax")&&!s.records.appleDay)s.records.appleDay=s.marketDay+1;
+    if(data.nextSquareRoll==null&&!s.story.includes("Munchlax Apple")&&s.story.includes("Munchlax")&&!s.records.appleDay)s.records.appleDay=s.marketDay+1;
     if(!raw&&s.cleared.includes(0)){
       const limit=s.story.includes("Team Meanies")?50:3;
       for(let i=0;i<Math.min(limit,s.marketDay);i++)s.records.news.push(i);
@@ -73,9 +77,18 @@ window.RescueRecords=(()=>{
     for(let i=0;i<(s.story.includes("Team Meanies")?50:3);i++)ids.push(i);
     const next=ids.find(i=>!a.news.includes(i));
     if(next!=null)a.news.push(next);
-    // Schedule one postgame visitor on a separate stream from dungeon RNG.
-    if(s.cleared.includes(17)&&!s.story.includes("Munchlax")&&!a.munchDay)
-      a.munchDay=s.marketDay+1+((s.missions?.seed??s.marketDay)>>>0)%5;
+  }
+  // B24E 0xA1F94 and P01 0x13A554. Only entering the Square can
+  // draw a guest. The absolute market day persists across saving and travel.
+  function enterSquare(s,from,random=Math.random){
+    const a=s.records;
+    if(!s.cleared.includes(17)||from===Rescue.office||s.marketDay<a.nextSquareRoll||
+       a.munchDay||a.appleDay||RescueStory.at(s,"visitor").length||
+       s.story.includes("Clear Wing")&&!s.story.includes("Farewell")||
+       RescueStory.relicNews(s))return;
+    const visit=Math.floor(random()*256)===0;
+    a.nextSquareRoll=s.marketDay+(visit?4:1);
+    if(visit)a.squareGuest=random()<0.5?"food":"apple";
   }
   function issues(s){
     const a=s.records;
@@ -92,8 +105,8 @@ window.RescueRecords=(()=>{
         return out;
       });
   }
-  const hungry=s=>s.records?.munchDay>0&&s.marketDay>=s.records.munchDay&&!s.story.includes("Munchlax");
-  const droppedApple=s=>s.records?.appleDay>0&&s.marketDay>=s.records.appleDay&&!s.story.includes("Munchlax Apple");
+  const hungry=s=>s.records?.squareGuest==="food"||s.records?.munchDay>0&&s.marketDay>=s.records.munchDay&&!s.story.includes("Munchlax");
+  const droppedApple=s=>s.records?.squareGuest==="apple"||s.records?.appleDay>0&&s.marketDay>=s.records.appleDay&&!s.story.includes("Munchlax Apple");
   function decorations(s){
     const names=["Bonsly Doll","Lucario Statue"].filter(name=>s.story.includes(name));
     for(const id of [234,235])if(s.story.includes("figure"+id))names.push(RescueItems.label(id));
@@ -109,7 +122,11 @@ window.RescueRecords=(()=>{
     const [,sad,happy,thanks,bye]=D.munch;
     const [,,empty,gave,favorite,eating,delicious,kind]=D.feeding;
     RescueStory.give(s,"Munchlax");
-    s.records.appleDay=s.marketDay+1;
+    if(s.records.munchDay){
+      s.records.munchDay=0;
+      s.records.appleDay=s.marketDay+1; // Finish a legacy two-visit schedule.
+    }
+    s.records.squareGuest=null;
     if(!row||!s.bag.includes(row)||!RescueCombat.foodIDs.includes(row[0])||row[2]||
        !RescueItems.consume(s,row[0],row))return row===undefined?[empty,sad]:[sad];
     const item=RescueItems.label(row[0]);
@@ -121,7 +138,10 @@ window.RescueRecords=(()=>{
     const id=choice===1?82:D.belt;
     if(!RescueBag.fits(s,id)&&s.storage[id]>=RescueBag.maxStorage)
       return ["Your Toolbox and storage are full. Make room and speak to Munchlax again."];
+    RescueStory.give(s,"Munchlax");
     RescueStory.give(s,"Munchlax Apple");
+    s.records.squareGuest=null;
+    s.records.appleDay=0;
     const [,,,returned,really,question,moved,honest,cry,sad,angry]=D.apple;
     if(choice===1)return [cry,sad,angry,gift(s,82)];
     return [returned.replace("$n0",F.leader(s)),really,question,moved,honest,D.munch[3],gift(s,D.belt),D.munch[4]];
@@ -233,5 +253,5 @@ window.RescueRecords=(()=>{
     const drops=scatter(s,f,choice);
     return {...drops,message:"Jirachi scattered "+drops.count+" prizes! Collect them before returning to the warp tile."};
   }
-  return {wish,hasStone,restoreWish,surprise,load,remember,join,floor,success,lines,deliver,issues,article,hungry,feed,droppedApple,apple,decorations,dojo};
+  return {enterSquare,wish,hasStone,restoreWish,surprise,load,remember,join,floor,success,lines,deliver,issues,article,hungry,feed,droppedApple,apple,decorations,dojo};
 })();

@@ -486,7 +486,10 @@ window.RescueDirector=(()=>{
       const elapsed=current.frame-(a.poseStart??0);
       const speed=a.sleep?1:code&0x300&&a.pose>2?0:poseRates[a.rate]??1;
       const tick=a.pose<=2&&speed===1?RescueVisuals.clock():elapsed*speed;
+      const purple=a.kind===71&&a.name==="Kecleon";
+      if(purple){g.save();g.filter="hue-rotate(175deg)";}
       actor(g,a.name,left-8,feet-16,a.dir,walking,action,tick,loop,a.sleep&&!a.mark?{status:"Sleep"}:undefined);
+      if(purple)g.restore();
       if(a.effect)RescueSprites.effect(g,current.lights[a.effect.id],left-8,feet-16,current.frame-a.effect.start);
       if(a.mark)RescueSprites.effect(g,a.mark,left-8,feet-16,current.frame-a.markStart);
     }

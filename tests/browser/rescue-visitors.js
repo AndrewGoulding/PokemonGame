@@ -9,7 +9,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       story:["awake","base","Medicham","Lombre","figure234","figure235","Bonsly Doll","Lucario Statue"]});
     team.records.munchDay=10;
     RescueItems.receive(team,82);
-  },{map:"MysteryDungeon",x:35,y:16,facing:"up"},{out:"/tmp/visitor",onMissing:url=>missing.push(url)});
+  },{map:"MysteryDungeon",x:35,y:16,facing:"up"},{storage:{"pokemon-sound":"off"},out:"/tmp/visitor",onMissing:url=>missing.push(url)});
   const until=async fn=>{
     for(let i=0;i<100;i++){
       if(await s.eval(fn))return;

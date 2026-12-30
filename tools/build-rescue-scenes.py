@@ -428,7 +428,18 @@ add(2, 0x233458, '0-12', 'Diglett Skarmory Magnemite', 'Magnemite')
 add(2, 0x1a799c, '1-7 12-17 20-25 30-32 34-36 51-52 55-64', 'Diglett Magnemite Dugtrio')
 add('friends', 0x210604, '0-5')
 add('friends', 0x13f6b0, '0-34', 'Wigglytuff Magnemite Magnemite')
-add('friends', 0x141338, '0-11 16-19', 'Jumpluff Shiftry Lombre Alakazam')
+# Team ACT interrupts Shiftry. The unassigned voices are the call from
+# off-screen, the crowd, and the hidden speaker after the team leaves.
+act_start=len(scenes['friends'])
+add('friends', 0x141338, '0-44 47', 'Jumpluff Shiftry Lombre Alakazam Charizard Tyranitar','Crowd')
+# P01/10's station, rather than the speaker, selects the next sector
+# on each release of cue 3. Bring the actors in before the camera tracks them.
+for index,sector in [(13,1),(45,2)]:
+    steps=beats['friends'][act_start+index][2]
+    assert steps[0]==['cue',3]
+    steps.insert(1,['enter',sector])
+scenes['friends'][act_start+12]=scenes['friends'][act_start+12].replace('Crowd:', 'Alakazam:')
+scenes['friends'][-1]=scenes['friends'][-1].replace('Crowd:', '???:')
 add('Team Meanies', 0x1acdb0, '1-11 14-24 26-29', 'Gengar Ekans Medicham', 'Gengar')
 add('Caterpie', 0x1aeeb4, '1-7 10-11 13-24 27 29', 'Gengar Ekans Medicham Caterpie','Caterpie')
 add(3, 0x234e30, '1-8', 'Metapod', 'Metapod')
@@ -596,7 +607,16 @@ beats['13'][5][2].insert(0,['enter',1])
 add(13, 0x2596e4, '0-29 31-37 40-54 56-77 79-85', 'Alakazam Charizard Tyranitar Ninetales Gardevoir','Ninetales')
 narrate(13,0x25949c,5,('@hero','@partner','Ninetales','Groudon'))
 narrate(13, 0x14da68, 1)
-add(13, 0x14dca0, '31-32 38-41 44-53 58-60 70 74-82 84-92', 'Gengar Diglett Lombre Bellsprout Caterpie - - Pelipper')
+# The group 23 actor scripts bind slots 2 through 9. Shiftry reports
+# turning back at Mt. Blaze, then Medicham runs in with news of the team.
+crowd='Gengar Shiftry Lombre Snubbull Caterpie Medicham Ekans Pelipper'
+arrival=len(scenes['13'])
+add(13, 0x14dca0, '0-92', crowd)
+# SELECT_ENTITIES(-1,1) brings Pelipper in for the extra edition.
+steps=beats['13'][arrival+70][2]
+assert steps[0]==['wait',30]
+steps.insert(1,['enter',1])
+scenes['13'][arrival+21]='Medicham: '+scenes['13'][arrival+21]
 add(13, 0x21195c, '0-42', 'Gardevoir')
 # The Uproar Forest opening is a notice at the Post Office. The next
 # specific dialogue is the gang's B10F encounter (and its own retry).
@@ -940,7 +960,10 @@ for key, addresses in [
         raw(key, at, '' if rom[at-12]==0x32 else 'Gardevoir', ['@hero','Gardevoir'])
 # T01P01 talk scripts. Read the actor bindings in each conversation
 # separately because a single interaction can have several speakers.
+add('squareTour',0x13d4e8,'0-6 10-15')
+
 square = {}
+square_positions = {}
 locals_by_id = {11:'Metapod',12:'Butterfree',365:'Whiscash',50:'Diglett',51:'Dugtrio',
     333:'Medicham',23:'Ekans',94:'Gengar',388:'Wynaut',227:'Wobbuffet',10:'Caterpie',300:'Shiftry',296:'Lombre',235:'Granbull',6:'Charizard',273:'Tyranitar',
     65:'Alakazam',81:'Magnemite',69:'Bellsprout',234:'Snubbull',189:'Jumpluff',
@@ -997,12 +1020,42 @@ for start,(map_id,group,players,index,links) in sorted(sources.items()):
         scenes['local%d-%d-%d'%(map_id,group,index)] = lines
         continue
     entries = square.setdefault(group,[])
-    if any(scenes[key]==lines for _,key in entries):
+    shared = next((key for _,key in entries if scenes[key]==lines),None)
+    if shared:
+        # Both halves of a conversation are interactive, with the same script.
+        if name != 'Kecleon' and all(a!=name for a,_ in entries):
+            entries.append([name,shared])
+            square_positions[str(group)+'/'+name]=players[index][2:4]
         continue
     key = 'square'+str(group)+'-'+str(index)
     scenes[key] = lines
     entries.append([name,key])
+    square_positions[key]=players[index][2:4]
 
+# The purple counter opens a second sector, with both brothers speaking.
+for group,start,count in [(24,0x153894,7),(29,0x162190,6),(30,0x163b24,6),(38,0x16b150,6)]:
+    assert sources[start][:2]==(1,group)
+    lines=[]
+    for at in range(start+16,start+2048,16):
+        op,mode,arg,x,y=command(at)
+        if op==0x34:
+            speaker={2:'Kecleon',3:'Purple Kecleon'}[arg]
+            lines.append(speaker+': '+operand(at+12,['@hero','@partner','Kecleon','Kecleon']))
+        if len(lines)==count:
+            break
+    assert len(lines)==count
+    key='brothers'+str(group)
+    scenes[key]=lines
+    square[group].insert(1,['Purple Kecleon',key])
+for group in (34,35,36,50):
+    i=next(i for i,row in enumerate(square[group]) if row[1]=='square'+str(group)+'-'+str(5 if group==50 else 2 if group==34 else 1))
+    square[group][i][0]='Purple Kecleon'
+square_positions['rankTalk']=sources[0x144938][2][sources[0x144938][3]][2:4]
+for group,who in [(39,'Smeargle joined'),(40,'Lombre'),(41,'Alakazam'),(50,'Relic rumor'),(51,'Freeze rumor'),(52,'Gardevoir')]:
+    players=next(p for m,g,p,n,l in sources.values() if m==1 and g==group)
+    square_positions[who]=players[0][2:4]
+    if group==50:
+        square_positions['Shiftry']=players[3][2:4]
 square[11].append(['Snubbull','rankTalk'])
 raw('rankTalk',0x144984,'Snubbull')
 question('rankTalk',0x144994,'claimGold','Snubbull','humble')
@@ -1435,6 +1488,10 @@ for start,(m,g,players,index,links) in sources.items():
 cameras = {key:[[x,y,sector,actor_actions(script,links,True)] for x,y,sector,script,links in rows]
            for key,rows in tracks.items() if key in sets or key in panoramas}
 cameras['101/68'].append([*origin,0,{17:handlers}])
+# P01/6 SELECT_ENTITIES(7,0) brings the stalls and regulars into the tour.
+regulars=next(p for m,g,p,n,l in sources.values() if m==1 and g==7)
+sets['1/6'].extend([*a[:4],0,{},a[6]] for a in regulars if not a[5])
+assert len(sets['1/6'])==10
 # Alakazam's interaction script runs on the visiting team leader.
 # Place the visitor below the NPC as in the other Square conversations.
 npc=sets['1/41'][0]
@@ -1616,7 +1673,7 @@ for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
             assert word(pos)&65535 == count and m not in cycles
             cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
             assert all(0 < delay < 256 for delay in cycles[m])
-data += 'window.RescueDirection=' + json.dumps(dict(nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:

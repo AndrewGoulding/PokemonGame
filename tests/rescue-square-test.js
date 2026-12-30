@@ -57,3 +57,73 @@ for(const [turn,due] of [[0,5],[3,5],[5,6],[35,36],[36,41],[37,41]]){
   assert.equal(run.guardTurn,due);
 }
 console.log("Regional pins, daily stock, bundle pricing, duplicate slots and shop persistence passed.");
+
+// B24E P01 group 2. A missed roll is final for this day. Both variants
+// are independent of the Adventure Log and can recur after four outings.
+{
+  const book=RescueRecords,story=RescueStory;
+  const make=()=>R.load({hero:"Pikachu",partner:"Squirtle",cleared:[17],marketDay:12,
+    story:["Luminous Cave","Medicham","Lombre"]});
+  const s=make(),unexpected=()=>assert.fail("unexpected Square random draw");
+  book.enterSquare(s,R.office,unexpected);
+  const busy=make();story.give(busy,"Surf");
+  book.enterSquare(busy,R.base,unexpected);
+  book.enterSquare(s,R.base,()=>1/256);
+  assert.equal(s.records.nextSquareRoll,13);
+  book.enterSquare(R.load(s),R.pond,unexpected);
+  s.marketDay++;story.nextDay(s);
+  const draws=[0,0.5];
+  book.enterSquare(s,R.base,()=>draws.shift());
+  const saved=R.load(JSON.parse(JSON.stringify(s)));
+  assert(book.droppedApple(saved)&&!book.hungry(saved));
+  assert(book.apple(saved,0).length);
+  assert.equal(RescueBag.amount(saved,43),1);
+  assert.equal(book.apple(saved,0).length,0);
+  for(let i=0;i<4;i++){
+    book.enterSquare(saved,R.base,unexpected);
+    saved.marketDay++;story.nextDay(saved);
+  }
+  book.enterSquare(saved,R.dojo,()=>0);
+  assert(book.hungry(saved)&&!book.droppedApple(saved));
+  assert(book.feed(saved,null).length);
+  assert(!book.hungry(saved));
+  saved.marketDay++;story.nextDay(saved);
+  assert(!book.droppedApple(R.load(saved)));
+  s.marketDay++;story.nextDay(s);
+  assert(!book.droppedApple(s));
+}
+{
+  const map=WORLD_MAPS[R.town],start=20*map.width+32,reachable=new Set([start]);
+  for(const k of reachable)for(const d of [1,-1,map.width,-map.width])
+    if(map.collision[k+d]===0)reachable.add(k+d);
+  for(const id of [0,1,2,3,4,5,7,13,42,15,17,19]){
+    const team=R.load({hero:"Pikachu",partner:"Squirtle",cleared:[id],
+      story:id===19?["Luminous Cave","Relic mail","Clear Wing"]:["friends"]});
+    const locations=new Set();
+    for(const {name,action,x,y} of R.squarePeople(team)){
+      const tile=y*map.width+x;
+      assert(!locations.has(tile)&&map.collision[tile]&&!map.signs.some(a=>a.x===x&&a.y===y&&action!=="townsfolk"));
+      assert([1,-1,map.width,-map.width].some(d=>reachable.has(tile+d)),name);
+      locations.add(tile);
+      if(action.startsWith("local:"))assert(RescueScenes[action.slice(6)].length);
+    }
+  }
+  const team=R.load({hero:"Pikachu",partner:"Squirtle",cleared:[13],story:["Underground"]});
+  assert.equal(RescueStory.shopGreeting(team,"PurpleKecleon"),"brothers29");
+  RescueStory.give(team,"greeted brothers29");
+  RescueStory.give(team,"cavernPit");
+  assert.equal(RescueStory.shopGreeting(R.load(team),"PurpleKecleon"),undefined);
+  assert(RescueStory.scene(team,"friends").some(t=>t.includes("Flamethrower")));
+  assert(RescueStory.scene(team,"squareTour").some(t=>t.includes("Felicity Bank")));
+}
+{
+  const story=RescueStory,s=R.load({hero:"Pikachu",partner:"Squirtle",cleared:[0,1,2,3,4,5,7,8,9,11,13,42,15,17,19],
+    story:["Relic mail","Relic rumor","Shiftry","Team formation","Luminous Cave"]});
+  for(const [,key] of RescueDirection.square[50])story.heard(s,key);
+  assert.equal(story.pondTalk(s,"Whiscash"),"local3-4-0");
+  story.heard(s,"local3-4-0");
+  assert(story.relicNews(s));
+  R.begin(s,27);R.endRun(s);
+  assert(!story.relicNews(R.load(s)));
+  assert(!story.squareTalk(s).some(row=>row[1].startsWith("square50-")));
+}
