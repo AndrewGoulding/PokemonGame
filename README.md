@@ -20,7 +20,20 @@ separate reset. The shared character and other destinations are retained.
 Save normally to keep the reset, or reload before saving to undo it.
 
 For **Mushroom Kingdom**, walk south from the Realm Hub arrival point.
-Face the green checkered portal and press A. Choose **CUP** for a
+Face the green checkered portal and press A. World 1 opens at START.
+Press Right for 1-1 or Down for Mario Kart. Follow the roads with the
+D-pad and press A to play any of the four stages or enter the kart lobby.
+On the map, B returns to the hub. In a stage, A jumps, B runs or fires,
+and START pauses. Press B while paused to return to the map. Cleared
+stages are marked on the map and recorded with your normal manual save.
+
+The stage program and graphics come from the supplied Classic NES Series
+release. World 1 uses the supplied SMB3 map with the later stages removed.
+To rebuild, run `node tools/build-kingdom.js <game.gba> <map.nes>` with
+the unpacked files. The local JSNES 2.0.0 runtime by Ben Firshman is
+[Apache-2.0 licensed](vendor/jsnes/LICENSE). The build omits the NES audio.
+
+In the kart lobby choose **CUP** for a
 four-race Grand Prix with seven opponents or **TRIAL** for a timed run.
 Pick **your trainer’s name** at the top of the driver list to race in your
 current outfit. All 17 playable races use Mario’s handling profile. Each
@@ -1952,8 +1965,8 @@ Johto Trainer with HGSS rematch teams battles as the Pokégear would choose (the
 far as the story lets them: the Radio Tower, the Elite Four, Blue), whether or not they've called; a Hoenn Trainer
 in Emerald's rematch table, once you've five of Hoenn's Badges (when Emerald's rematches begin), their first team
 you haven't beaten, or their last (Emerald's later teams, from pokeemerald by `node tools/build-hoenn-rematches.js`
-into `data/hoenn-rematches.js`); otherwise the same team again. A Johto Trainer who asks for your number asks first,
-then "Rematch?". Johto's phone rematches they call for still happen as before; Hoenn's own Match Call
+into `data/hoenn-rematches.js`); otherwise the same team again. Declining a Johto Trainer’s phone number still gives you the
+“Rematch?” option after battle and when you speak to them again. Trainers can also call for a rematch. Hoenn’s Match Call
 rematches still come first; the woman in Vermilion's Pokémon Center who gave FireRed's VS Seeker says so, and an
 old save's VS Seeker is taken out of the Bag), the woman on
 the S.S. Anne who lets you rest (the screen goes black while the healing jingle
@@ -3287,20 +3300,17 @@ your party, and a nickname if you like). Then he gives you the **Pokégear**
 yet": HGSS's Mom gives it; this game's Mom is in Pallet Town), to its
 fanfare, before the healing machine and Mr. Pokémon's directions. Until he's
 given you a Pokémon, New Bark's neighbour won't let you go west, and once he
-has, Elm comes out to give you his number as you go. His aide's Potion, Lyra and her Marill
-outside ("So you picked... Chikorita!"), **Mr. Pokémon's house** on Route 30
-(the Mystery Egg; Prof. Oak, who knows you, of course: he's glad to see
-Kanto's Champion running Elm's errands, and instead of a Pokédex he tells you
-yours will record Johto's Pokémon too, "{PLAYER}'s Pokédex is ready for
-Johto's Pokémon!", and gives you his number) and the rest follow on as HGSS
-scripts them. Cherrygrove's Guide Gent isn't in this game: the Pokégear's Map
-is yours from the start, and his tour and its triggers are gone. Nor is Route
-29's catching tutorial (Lyra and her Marill, the throws, the five Poké Balls). Silver is
-Silver from his first battle (no naming screen; HGSS's "Passerby Boy" is
-"Rival Silver", with his own picture), and comes into Cherrygrove from Route
-29's side, off the map's east edge, to meet you. Elm, seeing you off to the
-Gyms, says "Take care out there, Champion!" (not HGSS's "talk to your mom":
-this game's Mom is in Pallet Town). HGSS's party slot 0,
+has, Elm comes out to give you his number as you go. At **Mr. Pokémon’s house** on Route 30, you receive the Mystery Egg.
+Professor Oak recognizes you as Kanto’s Champion and shares his phone
+number. Your existing Pokédex already records Johto species. Oak uses
+his Johto walking sprite throughout the game.
+
+Silver approaches you from Route 29 in Cherrygrove City. If you fly
+back to New Bark Town first, the officer in Elm’s lab directs you to
+Cherrygrove. Once you’ve battled Silver, return to the lab to report his
+name and hand the Egg to Elm. Elm encourages you to become Champion
+of Johto too. The Pokégear includes the Map from the start, so the Guide
+Gent’s tour and the Route 29 catching tutorial are skipped. HGSS's party slot 0,
 in its scripts, is the starter you chose, wherever it is in your party.
 Rooms are as HGSS lays them out (so their scripts' steps and places hold),
 drawn in FireRed's style too (`tools/lib/fr-room.js`): what you can walk to

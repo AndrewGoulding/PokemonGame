@@ -1,0 +1,54 @@
+// Exercise the real program through its stage exits. Script player height
+// and horizontal speed to skip platforming without skipping pipe/goal logic.
+"use strict";
+const assert = require("node:assert/strict");
+const {NES} = require("../vendor/jsnes/jsnes.min.js");
+global.window = global;
+let memory;
+global.jsnes = {NES:class extends NES {
+  constructor(opts) { super(opts); memory=this.cpu.mem; }
+  loadROM(data) { super.loadROM(data); memory=this.cpu.mem; }
+}};
+require("../data/kingdom.js");
+require("../game/kingdom.js");
+assert.throws(()=>Kingdom.start(5,()=>{}),RangeError);
+for (const stage of [1,2,3,4]) {
+  const game=Kingdom.start(stage,()=>{});
+  const start=stage===2?560:220;
+  let result;
+  for(let f=1;f<=3000 && !result;f++) {
+    if(f===start) {
+      assert.equal(memory[0x75c],stage-1);
+      assert.equal(memory[0x760],[0,2,3,4][stage-1]);
+      assert.equal(memory[0x77a],0);
+      game.button(7,true);
+      game.button(1,true);
+    }
+    if(f>start && memory[14]===8) {
+      let y=32;
+      // Cross the ceiling, drop to the exit pipe, then touch the flag.
+      if(stage===2) y=f<1590?0:f<1900?128:32;
+      // Descend to the bridge and reach the axe.
+      if(stage===4) y=memory[0x6d]>=8?96:memory[0x6d]>=6?117:32;
+      memory[0xce]=y;
+      memory[0xb5]=1;
+      memory[0x57]=stage===2 && f>1580 && f<1900?16:40;
+      memory[0x9f]=0;
+      memory[0x79f]=5;
+    }
+    result=game.step();
+  }
+  assert.equal(result,"Stage clear!");
+  console.log("Stage 1-"+stage+" exit detected");
+}
+// No position changes here. Walking into the first enemy should restart
+// the same stage as player one until all three lives are exhausted.
+const game=Kingdom.start(1,()=>{});
+let result;
+for(let f=1;f<=2300 && !result;f++) {
+  if(f===220) game.button(7,true);
+  result=game.step();
+  assert.equal(memory[0x753],0);
+}
+assert.equal(result,"Game over");
+console.log("Single-player retries and game over passed");

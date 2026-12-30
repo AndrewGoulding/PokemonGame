@@ -8,6 +8,32 @@
   route.sceneMoves = route.sceneMoves || {};
   for (const move of ["_00B0", "_00B8", "_00C4"]) route.sceneMoves["obj_R27_gsbigman " + move] = ["to:player"];
 
+  // On Route 30 the path passes east of the house. The man comes to
+  // the player, who stays on the trigger tile instead of walking to him.
+  const road = W.Route30, man = "obj_R30_gsmiddleman1";
+  const door = road.warps.find(w => w.map === "Route30_ApricornHouse");
+  const porch = door.x + "," + (door.y + 1);
+  const moves = road.sceneMoves = road.sceneMoves || {};
+  moves[man + " _01B0"] = ["at:" + door.x + "," + door.y, "walk_down"];
+  moves[man + " _01C4"] = ["recall_follower", "to:player"];
+  for (const label of ["_01D4", "_01E8", "_01FC", "_0210"]) moves["player " + label] = ["face:" + man];
+  moves[man + " _01CC"] = ["to:" + porch, "face_up"];
+  moves[man + " _01B8"] = ["walk_up", "set_invisible", "release_follower"];
+
+  // Mr. Pokémon meets visitors at the entrance. The original trip across
+  // the room to fetch the Egg/Orb goes through furniture in this house.
+  const house = W.Route30_MrPokemonsHouse;
+  const host = "obj_R30R0201_gsgentleman", oak = "obj_R30R0201_ookido";
+  const visit = house.sceneMoves = house.sceneMoves || {};
+  for (const label of ["_03B4", "_02D8"]) visit[host + " " + label] = ["to:player"];
+  visit[host + " _03C4"] = ["to:5,6", "face_down"];
+  visit["player _0404"] = ["to:5,7", "face_up"];
+  visit[host + " _03E4"] = ["face:player"];
+  visit[oak + " _0424"] = ["to:6,7", "face_player"];
+  visit["player _0414"] = ["face:" + oak];
+  for (const label of ["_0438", "_0444"]) visit[oak + " " + label] = ["face_player"];
+  visit[oak + " _0450"] = ["to:5,8", "face_down", "set_invisible"];
+
   // The exterior staircase already has a two-way door. Its landing must stay clear.
   town.triggers = town.triggers.filter(t => !t.script.startsWith("hgss:T20:scr_seq_T20_010?"));
   const marill = town.people.find(p => p.localId === "obj_T20_tsure_poke_static_marill");
@@ -76,6 +102,81 @@
   function walk(who, ...moves) {
     return [["SceneMovement", who, ...moves], ["WaitMovement"]];
   }
+  // Oak knows the player from Kanto. Retain the Johto story flag and
+  // phone exchange, without giving or upgrading the player's Pokédex.
+  const visitScript = J.zones.R30R0201;
+  const dex = visitScript.cmds.findIndex(c => c[0] === "GivePokedex");
+  if (dex < 0 || visitScript.cmds[dex+1][1] !== "FLAG_GOT_POKEDEX") throw Error("Missing Oak scene");
+  for (const offset of [-1,0,2,3]) visitScript.cmds[dex+offset] = ["Nop"];
+  delete J.messages.msg_0377_R30R0201_00012;
+  J.messages.msg_0377_R30R0201_00011 = ["I look forward to seeing what\nyou discover here in Johto!"];
+
+  // Silver approaches from Route 29. Keep the original starter-dependent
+  // battle and let all three outcomes rejoin the same Trainer Card scene.
+  const city = J.zones.T21, rival = "obj_T21_gsrivel";
+  const battle = city.cmds.findIndex((c,i) => i > city.labels.scr_seq_T21_003 && c[0] === "GetStarterChoice");
+  if (battle < 0) throw Error("Missing Silver battle");
+  city.labels.silverBattle = battle;
+  scene(city, "scr_seq_T21_003", ["LockAll"], ["FadeOutBGM",0,3],
+    ...walk("player","recall_follower","emote_exclamation_mark"),
+    ["CallStd","std_play_rival_intro_music"], ...walk(rival,"at:57,10","to:player"),
+    ...walk("player","face:" + rival), ["NPCMsg","msg_0550_T21_00013"], ["CloseMsg"],
+    ...walk("player","release_follower"), ["GoTo","silverBattle"]);
+  // The last starter branch falls through instead of jumping to _072F.
+  city.cmds[city.labels._072F] = ["GoTo","silverCard"];
+  scene(city, "silverCard", ["CallStd","std_play_rival_outro_music"],
+    ...walk(rival,"face_player"), ["NPCMsg","msg_0550_T21_00014"], ["CloseMsg"],
+    ...walk(rival,"emote_exclamation_mark"), ["NPCMsg","msg_0550_T21_00015"], ["CloseMsg"],
+    ...walk("player","recall_follower"), ...walk(rival,"to:41,10"), ["HidePerson",rival],
+    ...walk("player","release_follower"), ["SetFlag","FLAG_HIDE_CHERRYGROVE_RIVAL"],
+    ["CallStd","std_fade_end_rival_outro_music"], ["SetVar","VAR_SCENE_CHERRYGROVE_CITY_OW",4],
+    ["SetFlag","FLAG_MET_PASSERBY_BOY"]);
+
+  // Arm the officer once per lab visit. Flying home before meeting Silver
+  // leaves the persistent lab phase and the Mystery Egg untouched.
+  const cop = "obj_T20R0101_policeman", witness = "obj_T20R0101_var_1", professor = "obj_T20R0101_doctor";
+  const theft = "scr_seq_T20R0101_002", armed = "VAR_TEMP_LAB_THEFT";
+  const arrival = lab.cmds.findIndex(c => c[0] === "Compare" && c[1] === "VAR_SCENE_ELMS_LAB" && c[2] === 3);
+  if (arrival < 0 || lab.cmds[arrival+2][1] !== professor) throw Error("Missing lab return");
+  lab.cmds[arrival+2] = ["SetVar",armed,3];
+  lab.hdr.frame.find(row => row[2] === theft)[0] = armed;
+  Object.assign(room.people.find(p => p.localId === cop), {
+    x:6, y:5, movement:"face_down", script:"hgss:T20R0101:officerDirections"
+  });
+  J.messages.officerDirections = ["Officer: The suspect was last seen\nin Cherrygrove City.",
+    "Go to Cherrygrove City and battle\nhim. Then come back here."];
+  scene(lab,"officerDirections",["SimpleNPCMsg","officerDirections"]);
+  scene(lab,"earlyReturn",["NPCMsg","officerDirections"],["CloseMsg"],...walk("player","release_follower"));
+
+  const finish = lab.cmds.findIndex(c => c[0] === "SetFlag" && c[1] === "FLAG_HIDE_ROUTE_30_BATTLERS");
+  if (finish < 0) throw Error("Missing Route 30 unlock");
+  lab.labels.finishTheft = finish;
+  const line = n => "msg_0543_T20R0101_" + String(n).padStart(5,"0");
+  for (const n of [36,37]) J.messages[line(n)] = ["Professor Elm: You've already won\nthe title in Kanto."];
+  for (const n of [38,39]) J.messages[line(n)] = ["Maybe you can become Champion\nof this region, too!"];
+  scene(lab,theft,["LockAll"],["SetVar",armed,0],
+    ...walk("player","recall_follower","to:6,6","face_up"), ...walk(cop,"face_player"),
+    ["GoToIfUnset","FLAG_MET_PASSERBY_BOY","earlyReturn"],
+    ["NPCMsg",line(23)],["CloseMsg"],["PlaySE",1538],["CallStd","std_play_friend_music"],
+    ...walk(witness,"at:6,12","to:5,6","face_right"), ...walk("player","face_left"), ...walk(cop,"face_left"),
+    ["GenderMsgBox",line(24),line(25)],["CloseMsg"],
+    ...walk("player","face_up"), ...walk(cop,"face_player"),
+    ["NPCMsg",line(26)],["CloseMsg"],["CallStd","std_fade_end_friend_music"],
+    // Silver has a fixed name. No fade or naming screen is needed.
+    ["NameRival","VAR_SPECIAL_RESULT"],["BufferRivalsName",1],["NPCMsg",line(27)],["CloseMsg"],
+    ["NPCMsg",line(28)],["CloseMsg"], ...walk(cop,"to:7,6","to:7,11","to:6,12","face_down"),
+    ["PlaySE",1538],["HidePerson",cop],["SetFlag","FLAG_HIDE_ELMS_LAB_OFFICER"],
+    ...walk("player","face_left"),["BufferPlayersName",0],["GenderMsgBox",line(30),line(31)],["CloseMsg"],
+    ...walk(witness,"to:6,12","face_down"),["PlaySE",1538],["HidePerson",witness],
+    ["SetFlag","FLAG_HIDE_NEW_BARK_FRIENDS_ROOM_FRIEND"],["SetFlag","FLAG_HIDE_ELMS_LAB_FRIEND"],
+    ["SetFlag","FLAG_GAVE_RIVAL_NAME_TO_OFFICER"],
+    ...walk("player","to:6,4","face_up"),...walk(professor,"face_player"),
+    ["GenderMsgBox",line(32),line(33)],["CloseMsg"],["NPCMsg",line(34)],
+    ["PlayFanfare",1185],["WaitFanfare"],["TakeItemNoCheck","mystery-egg",1],
+    ["NPCMsg",line(35)],["CloseMsg"],["GenderMsgBox",line(36),line(37)],
+    ["GenderMsgBox",line(38),line(39)],["CloseMsg"],...walk("player","release_follower"),
+    ["GoTo","finishTheft"]);
+
   scene(lab, "scr_seq_T20R0101_003", ["LockAll"],
     ...walk(aide, "to:player"), ...walk("player", "face:" + aide),
     ...lab.cmds.slice(lab.labels._06D4, lab.labels._06D4 + 11),

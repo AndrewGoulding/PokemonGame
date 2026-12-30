@@ -310,6 +310,16 @@
       return true;
     }
 
+    // Sight battles and conversations share the same post-battle choice.
+    // Declining phone registration still leaves an in-person rematch.
+    async function offerNumber(person) {
+      if (!env.player.flags[person.trainer.id] || !env.gear.wantsNumber(person)) return;
+      env.show("world");
+      await Overworld.resume();
+      await env.gear.beatTrainer(person);
+      if (env.gear.wantsNumber(person)) await env.trainerRematch(person);
+    }
+
     async function story(ev) {
       if (ev.type === "pc") {
         // (While Bill's helping Celio on One Island, the PCs can't reach his storage: FLAG_SYS_PC_STORAGE_DISABLED.)
@@ -325,7 +335,7 @@
         await env.trainerBattle(ev.person, ev.approach, ev.facing);
         if (!beaten) await env.afterRocket(ev.person);
         // (Their number, asked on the map once the battle screen's gone, as HGSS does: ui/pokegear.js.)
-        if (!beaten && env.player.flags[ev.person.trainer.id] && env.gear.wantsNumber(ev.person)) { env.show("world"); await Overworld.resume(); await env.gear.beatTrainer(ev.person); }
+        if (!beaten) await offerNumber(ev.person);
         return;
       }
       if (ev.type === "hidden") {
@@ -446,7 +456,7 @@
           const beaten = !!f[ev.person.trainer.id];
           await env.trainerBattle(ev.person, null);
           if (!beaten) await env.afterRocket(ev.person);
-          if (!beaten && f[ev.person.trainer.id] && env.gear.wantsNumber(ev.person)) { env.show("world"); await Overworld.resume(); await env.gear.beatTrainer(ev.person); }
+          if (!beaten) await offerNumber(ev.person);
           if (ev.person.trainer.id === env.DOJO_MASTER) await env.dojoDenDoor();
         } else {
           // (A Johto trainer with a phone: a rematch they called for, a gift, or asking for your number, then

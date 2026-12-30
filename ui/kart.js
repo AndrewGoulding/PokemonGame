@@ -469,12 +469,12 @@ window.KartScreen = (() => {
     const flags=player.flags;
     const best=i=>flags["kartTime"+i];
     const record=i=>best(i)?time(best(i)):"--:--.--";
-    if(name==="Gate"){
-      if(await confirm("Enter the Mushroom Kingdom?"))await warp(Kart.spawn);
-      return;
-    }
-    if(name==="Exit"){
-      if(await confirm("Return to the Realm Hub?"))await warp({...TIME_MACHINE.hub,x:11,y:15,facing:"up"});
+    if(name==="Gate" || name==="Exit"){
+      const leaving=name==="Exit";
+      if(!await confirm(leaving?"Return to the World 1 map?":"Enter the Mushroom Kingdom?")) return;
+      const target=await KingdomScreen.open(canvas,player,leaving,sfx);
+      if(target==="kart") await warp(Kart.spawn);
+      else if(leaving) await warp({...TIME_MACHINE.hub,x:11,y:15,facing:"up"});
       return;
     }
     const trial=name==="Trial";

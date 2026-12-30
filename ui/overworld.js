@@ -223,7 +223,7 @@
       if (next.top) list.push(mapImage(c.map, "top"));
       if (next.anim) list.push(mapImage(c.map, "anim"));
     }
-    for (const p of m.people) { list.push(spriteImage(p.sprite)); if (p.alt) list.push(spriteImage(p.alt.sprite)); }
+    for (const p of m.people) { list.push(spriteImage(overworldLook(p).sprite)); if (p.alt) list.push(spriteImage(overworldLook(p.alt).sprite)); }
     return Promise.all(list.map((img) => img.loaded));
   }
 
@@ -313,6 +313,12 @@
 
   // ---------- People ----------
 
+  // Share Oak's walking sheet across Kanto, Johto and Sinnoh, including
+  // scripted appearances. Keep his local ID, movement and story flags.
+  function overworldLook(def) {
+    if (def.sprite !== "prof_oak" && def.sprite !== "pt_prof_oak") return def;
+    return {...def, sprite:"hgss_ookido", width:32, height:32, frames:9, offsetX:-8, profileRight:false};
+  }
   function loadPeople() {
     // (Arriving on a map, or back from an event: the game picks the music.)
     if (ctx && ctx.onMap) ctx.onMap(me.map);
@@ -323,7 +329,7 @@
     // waiting outside a Gym.)
     people = m.people.concat(ctx.extraPeople ? ctx.extraPeople(me.map) : []).map((p) => {
       const v = ctx.visible ? ctx.visible(p, me.map) : true;
-      return v && (v === true ? p : Object.assign({}, p, v));
+      return v && overworldLook(v === true ? p : Object.assign({}, p, v));
     }).filter(Boolean).map((def) => ({
       def, x: def.x, y: def.y, ox: def.x, oy: def.y, move: null,
       facing: (/^face_(up|down|left|right)/.exec(def.movement || "") || [, "down"])[1],
@@ -341,7 +347,7 @@
       for (const p of World.map(c.map).people) {
         const v = ctx.visible ? ctx.visible(p, c.map) : true;
         if (!v) continue;
-        const def = v === true ? p : Object.assign({}, p, v);
+        const def = overworldLook(v === true ? p : Object.assign({}, p, v));
         neighbours.push({ map: c.map, def, x: def.x, y: def.y, ox, oy,
           facing: (/^face_(up|down|left|right)/.exec(def.movement || "") || [, "down"])[1] });
       }
@@ -1237,7 +1243,7 @@
     const def = found ? Object.assign({}, found, look || {}) : look && Object.assign({ localId, movement: "face_down", text: null }, look);
     if (!def) return;
     people = people.filter((p) => p.def.localId !== localId);
-    people.push({ def: Object.assign({}, def, { x: pos.x, y: pos.y }), x: pos.x, y: pos.y, ox: pos.x, oy: pos.y,
+    people.push({ def: Object.assign({}, overworldLook(def), { x: pos.x, y: pos.y }), x: pos.x, y: pos.y, ox: pos.x, oy: pos.y,
       move: null, facing: pos.facing || "down", timer: 60 });
   }
   const removeObject = (localId) => { people = people.filter((p) => p.def.localId !== localId); };

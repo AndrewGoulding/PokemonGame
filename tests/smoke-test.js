@@ -2089,7 +2089,7 @@ if (WORLD_MAPS.CherrygroveCity && WORLD_MAPS.CherrygroveCity.region === "johto")
     assert.deepStrictEqual([WORLD_TRAINERS[id].className, WORLD_TRAINERS[id].name, WORLD_TRAINERS[id].pic], ["Rival", "Silver", "hgss_silver"], id);
   const M = window.JOHTO_SCRIPTS.messages;
   assert(/Champion of Kanto/.test(M.msg_0377_R30R0201_00008.join(" ")) && !/I'm Professor Oak/.test(M.msg_0377_R30R0201_00009.join(" ")));
-  assert(/still have the Pokédex/.test(M.msg_0377_R30R0201_00011.join(" ")) && /ready for/.test(M.msg_0377_R30R0201_00012[0]));
+  assert(!M.msg_0377_R30R0201_00012 && !JOHTO_SCRIPTS.zones.R30R0201.cmds.some(c => c[0] === "GivePokedex"));
   assert(!/mom/.test(M.msg_0543_T20R0101_00038.join(" ")) && !/mom/.test(M.msg_0543_T20R0101_00039.join(" ")));
   assert(fs.existsSync(path.join(root, "assets/town-map/johto.png")) && fs.existsSync(path.join(root, "tools/build-johto-town-map-picture.js")));
 }
