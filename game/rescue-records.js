@@ -146,13 +146,24 @@ window.RescueRecords=(()=>{
     if(choice===1)return [cry,sad,angry,gift(s,82)];
     return [returned.replace("$n0",F.leader(s)),really,question,moved,honest,D.munch[3],gift(s,D.belt),D.munch[4]];
   }
-  function dojo(s){
-    if(s.story.includes("Bonsly Doll"))return [];
-    for(let i=75;i<=91;i++)if(!s.cleared.includes(i))return [];
-    RescueStory.give(s,"Bonsly Doll");
-    const dest=RescueBag.reward(s,73,1);
-    return ["Makuhita: You cleared every type maze!","Received the Bonsly Doll!",
-      dest==="full"?"There was no room for the Ginseng.":dest==="storage"?"Ginseng went to storage.":"Received Ginseng!"];
+  function dojo(s,success=false){
+    // T01P05 checks TRAINING_CONQUEST_LIST before TRAINING_PRESENT_LIST.
+    if(!s.story.includes("Bonsly Doll")&&Array.from({length:17},(_,i)=>75+i).every(id=>s.cleared.includes(id))){
+      RescueStory.give(s,"Bonsly Doll");
+      return [...RescueStory.dojoSpeech(s,7),"Received the Bonsly Doll!",...RescueStory.dojoSpeech(s,8)];
+    }
+    const lines=success?RescueStory.dojoSpeech(s,6):[];
+    // Group 2 accepts results 1 through 5 of ground query 0x0E.
+    for(let id=92;id<=96;id++){
+      const key="Maze prize "+id;
+      if(!s.cleared.includes(id)||s.story.includes(key))continue;
+      const dest=RescueBag.reward(s,73,1);
+      if(dest!=="full")RescueStory.give(s,key);
+      lines.push(dest==="full"?"Make room for the Ginseng and speak to Makuhita again.":
+        dest==="storage"?"Ginseng went to storage.":"Received Ginseng!");
+      break;
+    }
+    return lines;
   }
   // B24E JirachiWish_Async. A wish can leave loose items on the floor.
   // Persist the tiles, not a seed that would reroll them on reload.

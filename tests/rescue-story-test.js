@@ -112,7 +112,7 @@ async function clear(id){
     await act("goal");
   }
   assert(s.cleared.includes(id),Rescue.zones[id].name);
-  assert.equal(p.location.map,Rescue.home(s).map);
+  assert.equal(p.location.map,id>=75?Rescue.dojo:Rescue.home(s).map);
 }
 (async()=>{
   // A posted job may be accepted now and started after saving in the office.

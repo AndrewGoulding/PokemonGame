@@ -1289,8 +1289,8 @@
     const companion=followerAhead(dx,dy);
     if(companion)return finish({type:"follower",map:me.map,look:companion});
     let tx = me.x + dx, ty = me.y + dy;
-    if(me.map===window.Rescue?.town){
-      const speaker=Rescue.squarePeople(ctx.player.realms.rescue).find(n=>n.x===tx&&n.y===ty);
+    if(window.Rescue&&(me.map===Rescue.town||me.map===Rescue.office||me.map===Rescue.pond)){
+      const speaker=Rescue.residents(ctx.player.realms.rescue,me.map).find(n=>n.x===tx&&n.y===ty);
       if(speaker)return finish({type:"rescue",kind:speaker.action});
     }
     // Talk across counters.

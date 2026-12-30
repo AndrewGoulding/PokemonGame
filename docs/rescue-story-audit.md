@@ -232,3 +232,13 @@ The B24E routine at 0xA1F94 checks the visitor timer and draws from 256 possibil
 The primary visitor stays at (35,15) and the resident menu at (27,22) remains available. Other speakers use positions near the original 8-pixel grid coordinates along reachable paths on the 16-pixel map. Exact blocking, idle movement and all combinations of overlapping chapter flags remain unverified.
 
 Chromium coverage uses prepared saves. Run tests/browser/rescue-square.js for walking in, the tour, resident dialogue, the shop and a forced rare draw, rescue-visitors.js for legacy encounters and rescue-square-stories.js for direct scene playback. These checks use sound off.
+
+## Whiscash Pond, Pelipper Post Office and Makuhita Dojo
+
+The B24E scene builder reads station dialogues directly from the supplied cartridge. The following addresses are file offsets.
+
+- Whiscash Pond uses T01P02A. The west bank keeps the shared Caterpie and Metapod conversations together and gives independent replies to separate actors. Whiscash and Alakazam each give their own evolution advice. The selector at 0x17E608 and the Ekans script at 0x181230 keep Ekans available in phase 51/6. The next outing moves Ekans to the Post Office until Medicham is rescued.
+- The T01P03 introduction at 0x18FD58 opens the live bulletin board between partner speeches. This plays once on arrival after Thunderwave Cave and before Mt. Steel. Players can accept a job during the tour and activate it afterward. The seaside conversations run from the sea story at 0x191038 through Dugtrio’s departure at 0x194820. The reunion starts at 0x18B75C. The three EVENT_T01P03 flags correspond to Dugtrio leaving, returning and Bellsprout recognizing Chansey. Bellsprout is away during the Buried Relic news.
+- T01P05 uses the construction notice at 0x199574 and the two dialogue sets at 0xD9FC8. The project uses the Friend Area introduction for opening and the fugitive flag for sleep. The camp normally prevents visiting during that period. The dojo success branch at 0x199768 accepts results 1 through 5 and gives item 73 at 0x1997E8. The 17 basic courses have a separate Bonsly Doll event. A saved prize flag prevents duplicate Ginseng. Full storage allows a retry.
+
+Run tests/browser/rescue-{locations,office-tour,residents,daily,panorama}.js individually with the browser harness. The tests use prepared saves and keyboard input, with some teleports. The daily test advances the outing boundary directly. They use sound off. Exact station movement, blocking, timing and every combination of overlapping chapters remain unverified. Shore and bank positions fit the browser movement grid. The visitor menu, Guard training and Wonder Mail invitations remain project features.

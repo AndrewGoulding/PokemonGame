@@ -155,6 +155,40 @@ window.Rescue = (() => {
   sign(14,11,"Whiscash",pool);
   sign(12,11,"cave",pool);
   sign(9,19,"pondVisitor",pool);
+  // These bank and shoreline tiles border footpaths without occupying one.
+  const shore=[[21,18],[21,21],[26,20],[19,14],[16,14],[12,15],[10,17],[11,23],[17,23]];
+  const bank=[[9,19],[10,19],[16,18],[18,19],[20,19],[8,19]];
+  function residents(s,map){
+    if(map===town)return squarePeople(s);
+    if(map!==pond&&map!==office)return [];
+    const story=RescueStory,people=[],places=map===pond?bank:shore;
+    function place(name,action){
+      const [x,y]=places[people.length];
+      people.push({name,action,x,y,dir:map===office&&y>=20?"up":"down"});
+    }
+    if(map===office){
+      const topics=story.officeTalk(s);
+      for(const key of topics){
+        const action=people.length?"neighbor:"+key:"postVisitors";
+        if(key.startsWith("seaside")){
+          place("Diglett",action);
+          if(key!=="seaside1")place("Dugtrio","neighbor:"+key);
+        }else place(RescueScenes[key][0].split(":")[0],action);
+      }
+    }else{
+      const event=story.at(s,"pondVisitor")[0];
+      if(!event&&story.ekansWaiting(s))place("Ekans","pondVisitor");
+      if(event){
+        place(event.key==="Pond"?"Medicham":"Ekans","pondVisitor");
+        if(event.key!=="Ekans")place(event.key==="Pond"?"Ekans":"Medicham","pondVisitor");
+      }
+      for(const key of story.pondLocals(s)){
+        const speakers=key==="local3-1-0"||key==="local3-15-1"?["Caterpie","Metapod"]:[RescueScenes[key][0].split(":")[0]];
+        for(const name of speakers)place(name,"neighbor:"+key);
+      }
+    }
+    return people;
+  }
   // Supplied Team_Base_N[_interior]_RTRB maps use the numbering from
   // https://bulbapedia.bulbagarden.net/wiki/Team_Base#Gallery
   const styles=[["Bulbasaur","Chikorita","Treecko"],["Charmander","Cyndaquil","Torchic"],
@@ -858,5 +892,5 @@ window.Rescue = (() => {
     else if(kind==="Money")RescueBag.credit(s,25);
     return {type:"rescue",kind,level,offset};
   }
-  return {squarePeople,town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,fail,escape,finishEarly,takeDamage,itemCount,spendTurn,rules,floorRules,install,dig,explore,updateTerrain,load,resume,step,mirageActive,get arrival(){return arrival;},get floor(){return floor;}};
+  return {residents,squarePeople,town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,fail,escape,finishEarly,takeDamage,itemCount,spendTurn,rules,floorRules,install,dig,explore,updateTerrain,load,resume,step,mirageActive,get arrival(){return arrival;},get floor(){return floor;}};
 })();

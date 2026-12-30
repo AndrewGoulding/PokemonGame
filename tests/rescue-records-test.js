@@ -51,9 +51,17 @@ assert.deepEqual(D.wishes,["Lots of money.","Lots of items.","A Friend Area.","M
   for(let id=75;id<91;id++)copy.cleared.push(id);
   assert.deepEqual(R.dojo(copy),[]);
   copy.cleared.push(91);
-  assert(R.dojo(copy).length);
-  assert.equal(B.amount(copy,73),1);
+  assert(R.dojo(copy).includes("Received the Bonsly Doll!"));
+  assert.equal(B.amount(copy,73),0);
   assert.deepEqual(R.dojo(Rescue.load(copy)),[]);
+  for(let id=92;id<=96;id++){
+    copy.cleared.push(id);
+    assert(R.dojo(copy,true).includes("Received Ginseng!"));
+    assert.equal(B.amount(copy,73),id-91);
+    assert.deepEqual(R.dojo(Rescue.load(copy)),[]);
+  }
+  copy.cleared.push(97);
+  assert.deepEqual(R.dojo(copy),[]);
 }
 {
   const s=Rescue.load({hero:"Pikachu",partner:"Squirtle",story:["Wish Stone"]});

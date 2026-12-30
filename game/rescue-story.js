@@ -274,6 +274,9 @@ window.RescueStory=(()=>{
       D.square[50].some(([,k])=>!has(s,"greeted "+k)));
   }
   function heard(s,key){
+    if(key==="isChansey")give(s,"Chansey greeting");
+    if(key==="seaside1")give(s,"Dugtrio returned");
+    if(key==="seaside22")give(s,"Dugtrio left");
     if(key==="local3-4-0"||key.startsWith("square50-"))give(s,"greeted "+key);
   }
   // Optional conversations never consume the story visitor or award progress.
@@ -312,18 +315,30 @@ window.RescueStory=(()=>{
     const c=id=>done(s,id),h=k=>has(s,k);
     if(c(17)){
       if(!h("Luminous Cave"))return [0,1,2,3,4].map(i=>"local4-28-"+i);
-      const entries=["local4-1-9","local4-1-10","local4-1-1","local4-1-2",
-        h("Sky Blue Plains")?"constrictor":"skyBlueHint"];
-      const leader=RescueFriends.leader(s).split(" #")[0];
-      entries.push(leader==="Chansey"?(h("Chansey greeting")?"happyChansey":"isChansey"):
-        RescueFriends.members(s).some(n=>n.split(" #")[0]==="Chansey")?"metChansey":"rareChansey");
-      if(h("Save Medicham")&&!h("Wish Stone"))entries.push("local4-6-0");
+      const entries=h("Dugtrio returned")?["local4-1-9","local4-1-10"]:["seaside1"];
+      entries.push("local4-1-1","local4-1-2",h("Sky Blue Plains")?"constrictor":"skyBlueHint");
+      const leader=RescueFriends.speciesName(RescueFriends.leader(s));
+      if(!relicNews(s))entries.push(h("Chansey greeting")?"happyChansey":leader==="Chansey"?"isChansey":
+        RescueFriends.members(s).some(n=>RescueFriends.speciesName(n)==="Chansey")?"metChansey":"rareChansey");
+      if(h("Ekans day")&&!h("Wish Stone"))entries.push("local4-6-0");
       if(h("Gengar missing")&&!h("Escort"))entries.push("local4-10-0","local4-10-1");
       return entries;
     }
     if(c(15))return [0,1,2].map(i=>"local4-"+(h("faced 18")?26:25)+"-"+i);
     if(h("Underground"))return ["local4-23-0"];
-    return c(2)?["swim","jobTip"]:["local4-16-0"];
+    if(h("Rescue party"))return [h("Dugtrio left")?"waitingDiglett":"seaside22"];
+    if(c(42))return ["seaside21"];
+    if(h("Punish bad Mankey"))return ["seaside20"];
+    if(c(13))return ["seaside19"];
+    if(c(5))return c(7)?["swim"]:["swim","jobTip"];
+    if(c(4))return ["seaside16"];
+    return c(3)?["local4-16-0","seaside16"]:[];
+  }
+  function dojoOpen(s){
+    return has(s,"friends")||done(s,3)||done(s,17);
+  }
+  function dojoSpeech(s,index,maze){
+    return scene(s,"dojo"+(index+(fleeing(s)?10:0)),false,[maze]);
   }
   function baseTalk(s){
     const h=k=>has(s,k),c=id=>done(s,id);
@@ -339,15 +354,15 @@ window.RescueStory=(()=>{
   function pondTalk(s,site){
     if(site!=="Whiscash"&&site!=="pondVisitor")return;
     const elder=site==="Whiscash";
-    if(!done(s,7)){
+    if(!done(s,7)&&!done(s,13)&&!done(s,17)){
       const group=done(s,4)?15:done(s,3)?14:has(s,"Caterpie")?13:done(s,2)?12:done(s,1)?11:10;
       if(elder||[12,14,15].includes(group))return "local3-"+group+"-"+(elder?0:1);
     }
-    if(done(s,7)&&!done(s,13)&&!elder)return "local3-16-1";
-    if(done(s,13)&&!done(s,15)){
+    if(done(s,7)&&!done(s,13)&&!done(s,17)&&!elder)return "local3-16-1";
+    if(done(s,13)&&!done(s,15)&&!done(s,17)){
       if(has(s,"Underground"))return elder?"united":"cavernNews";
       if(has(s,"Rescue party"))return elder?"resolve":"takeCare";
-      if(done(s,42))return elder?"quake":"scared";
+      if(done(s,42))return elder?"afterQuake":"scared";
       if(has(s,"Punish bad Mankey"))return elder?"quake":"silk";
       return elder?"local3-20-0":"cleared";
     }
@@ -360,6 +375,21 @@ window.RescueStory=(()=>{
       return done(s,19)?"young":"local3-1-2";
     }
     if(elder&&has(s,"Whiscash"))return "retell";
+  }
+  // T01P02A group 9 returns Ekans to the bank in scenario 51/6.
+  const ekansWaiting=s=>has(s,"Ekans")&&!has(s,"Ekans day")&&!has(s,"Save Medicham");
+  // Keep conversations between two speakers intact. Separate independent
+  // replies on the same bank so one visitor never reads another's lines.
+  function pondLocals(s){
+    const key=pondTalk(s,"pondVisitor");
+    if(!key)return [];
+    if(key==="local3-14-1")return [key,"local3-14-2"];
+    if(key==="local3-16-1")return [key,"local3-16-2"];
+    if(key==="local3-27-1")return [key,"local3-27-2","local3-27-3"];
+    if(key==="evolveFriends")return ["evolveChild","evolveMetapod","local3-30-2","local3-30-3"];
+    if(["cleared","silk","scared","takeCare","cavernNews","skySupport"].includes(key))
+      return key==="skySupport"?[key+"Child",key+"Mother",key+"Metapod"]:[key+"Child",key+"Metapod"];
+    return [key];
   }
   function escort(s,id){
     if(id===13)return has(s,"Escort")&&!has(s,"9-Tail Crest");
@@ -657,5 +687,5 @@ window.RescueStory=(()=>{
     }
     return [...lines,...loot];
   }
-  return {displayName,heroName,partnerName,teamName,teamNameLimit,advance,relicNews,heard,visitorSpecies,squareTalk,shopGreeting,officeTalk,baseTalk,pondTalk,talkKind,nextDay,approach,encounter,escort,scene,load,has,give,at,site,fleeing,campRoute,setback,shop,events,jobs,credit,finishJob,objective,lock,relicItems,floorEvent,finish};
+  return {displayName,heroName,partnerName,teamName,teamNameLimit,advance,relicNews,heard,visitorSpecies,squareTalk,shopGreeting,officeTalk,ekansWaiting,pondLocals,dojoOpen,dojoSpeech,baseTalk,pondTalk,talkKind,nextDay,approach,encounter,escort,scene,load,has,give,at,site,fleeing,campRoute,setback,shop,events,jobs,credit,finishJob,objective,lock,relicItems,floorEvent,finish};
 })();

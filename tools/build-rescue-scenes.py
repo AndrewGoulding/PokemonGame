@@ -511,7 +511,7 @@ for key, start, count, speaker in [
     ('cavernNews',0x185604,1,'Metapod'), ('starWarning',0x185720,3,'Whiscash'),
     ('clouds',0x185ddc,3,'Whiscash'), ('skySupport',0x185afc,3,'Caterpie'),
     ('skySupport',0x185bf8,2,'Butterfree'), ('skySupport',0x185cf0,1,'Metapod'),
-    ('evolveAdvice',0x188514,2,'Whiscash'), ('evolveAdvice',0x188690,2,'Whiscash'),
+    ('evolveAdvice',0x188690,2,'Whiscash'),
     ('evolveFriends',0x188400,1,'Caterpie'), ('evolveFriends',0x188488,1,'Metapod'),
     ('silk',0x184938,2,'Caterpie'),
     ('silk',0x184a2c,3,'Metapod'), ('scared',0x184ce8,1,'Caterpie'),
@@ -961,6 +961,9 @@ for key, addresses in [
 # T01P01 talk scripts. Read the actor bindings in each conversation
 # separately because a single interaction can have several speakers.
 add('squareTour',0x13d4e8,'0-6 10-15')
+# P03/12 alternates partner voice blocks with the live bulletin board.
+add('officeTour',0x18fd58,'0-3')
+add('officeJobs',0x18ff38,'0-6 14-15')
 
 square = {}
 square_positions = {}
@@ -969,7 +972,7 @@ locals_by_id = {11:'Metapod',12:'Butterfree',365:'Whiscash',50:'Diglett',51:'Dug
     65:'Alakazam',81:'Magnemite',69:'Bellsprout',234:'Snubbull',189:'Jumpluff',
     380:'Kecleon',53:'Persian',341:'Gulpin',115:'Kangaskhan',40:'Wigglytuff',
     9:'Blastoise',249:'Octillery',76:'Golem',352:'Spinda'}
-# P01 (Square), P03 (pond), P04 (post office), and the rescue base.
+# T01P01 (Square), T01P02A (pond), T01P03 (post office), and the rescue base.
 # Only compile linear interactions here. Questions and conditional runs
 # are split into separate responses below.
 local_groups = {
@@ -1084,10 +1087,47 @@ remarks('skyBlueHint','Octillery',0x18ab68,5)
 remarks('constrictor','Octillery',0x18abd8,2)
 remarks('rareChansey','Bellsprout',0x18af58,4)
 remarks('metChansey','Bellsprout',0x18afb8,4)
-remarks('isChansey','Bellsprout',0x18b088,3)
+remarks('isChansey','Bellsprout',0x18b018,4)
+remarks('recognition','Bellsprout',0x18b088,3)
+scenes['isChansey'].extend(scenes.pop('recognition'))
 remarks('happyChansey','Bellsprout',0x18b0e8,2)
 remarks('lostDive','Whiscash',0x17eb90,7)
 remarks('young','Whiscash',0x17ec30,2)
+
+remarks('afterQuake','Whiscash',0x184bc8,3)
+for key in ('cleared','silk','scared','takeCare','cavernNews','skySupport','evolveFriends'):
+    for speaker,suffix in [('Caterpie','Child'),('Metapod','Metapod'),('Butterfree','Mother')]:
+        lines=[line for line in scenes[key] if line.startswith(speaker+':')]
+        if lines:
+            scenes[key.replace('Friends','')+suffix]=lines
+
+# T01P03. The father and son share a conversation initiated by either
+# actor. Keep the short exclamations and offscreen calls in script order.
+for group,start,count in [(16,0x191038,6),(19,0x192354,6),(20,0x192a0c,11),
+                          (21,0x1938dc,13),(22,0x194820,10),(1,0x18b75c,18)]:
+    assert sources[starts[bisect_right(starts,start)-1]][:2]==(4,group)
+    lines=[]
+    for at in range(start,start+4096,16):
+        if rom[at-12]==0x34:
+            speaker={2:'Dugtrio',3:'Diglett',255:'???'}[rom[at-10]]
+            lines.append(speaker+': '+operand(at,['@hero','@partner','Dugtrio','Diglett']))
+            if len(lines)==count:
+                break
+    assert len(lines)==count
+    scenes['seaside'+str(group)]=lines
+remarks('waitingDiglett','Diglett',0x194f08,1)
+
+# T01P05 construction sign and both ten-entry gCommonMakuhita tables.
+assert command(0x199768)[:2]==(0x3b,14)
+assert [command(0x199778+i*16) for i in range(5)]==[(0xcc,0,0,n,0) for n in range(1,6)]
+assert command(0x1997e8)==(0x3c,44,0,73,0)
+scenes['dojoClosed']=[operand(a,[]) for a in (0x199574,0x199584,0x199594)]
+for i in range(20):
+    address=ptr(0xd9fc8+4*i)
+    assert 0xda018<=address<=0xdaa44
+    msg=rom[address:rom.index(0,address)].decode('latin1')
+    scenes['dojo'+str(i)]=['Makuhita: '+clean(page,[]).replace('@species','@first')
+                            for page in msg.split('#P')]
 
 dungeonVoices = {}
 # Dungeon encounters use a different table. Each message header has

@@ -5,7 +5,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
   const s=await T.start(p=>{
     p.realms.area="hub";
     Object.assign(p.realms.rescue,{hero:"Pikachu",partner:"Squirtle",cleared:[0,1,2,3,4,5,7],story:["awake"]});
-  },{map:"MysteryDungeon",x:32,y:20,facing:"up"},{out:"/tmp/rescue-locations",onMissing:path=>{if(path!=="/favicon.ico")missing.add(path);}});
+  },{map:"MysteryDungeon",x:32,y:20,facing:"up"},{storage:{"pokemon-sound":"off"},out:"/tmp/rescue-locations",onMissing:path=>{if(path!=="/favicon.ico")missing.add(path);}});
   const place=async(x,y,facing="up")=>s.eval(async pos=>Overworld.teleport({...pos,map:Overworld.position().map}),{x,y,facing});
   const cross=async(x,y,dir,map)=>{
     await place(x,y,dir);
@@ -27,7 +27,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await cross(14,32,"down","MysteryDungeon");
     await cross(32,35,"down","MakuhitaDojo");
     await place(17,15);await s.wait(3300);await s.shot("dojo");
-    await s.press("z");await until(()=>GbaMenus.showing==="multichoice");await s.press("x");
+    await s.press("z");await until(()=>GbaMenus.showing==="multichoice");await s.press("x");await until(()=>Overworld.idle());
     await cross(22,6,"up","MysteryDungeon");
     await cross(51,20,"right","PelipperPostOffice");
     await cross(8,20,"left","MysteryDungeon");

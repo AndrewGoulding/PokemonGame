@@ -468,12 +468,15 @@ window.RescueScreen=(()=>{
   }
   function draw(g,map,x,y,p){
     if(map===Rescue.base||map===Rescue.room)return drawBase(g,x,y,p.realms.rescue,map===Rescue.room);
-    if(map===Rescue.office){
-      actor(g,"Pelipper",x+24*16,y+16*16);
-      const key=RescueStory.officeTalk(p.realms.rescue)[0];
-      return actor(g,RescueScenes[key][0].split(":")[0],x+21*16,y+18*16);
+    if(map===Rescue.office||map===Rescue.pond){
+      for(const npc of Rescue.residents(p.realms.rescue,map))
+        actor(g,npc.name,x+npc.x*16,y+npc.y*16,npc.dir);
     }
-    if(map===Rescue.dojo)return actor(g,"Makuhita",x+17*16,y+14*16);
+    if(map===Rescue.office)return actor(g,"Pelipper",x+24*16,y+16*16);
+    if(map===Rescue.dojo){
+      if(RescueStory.dojoOpen(p.realms.rescue))actor(g,"Makuhita",x+17*16,y+14*16);
+      return;
+    }
     if(map===Rescue.pond){
       if(RescueEvolution.unlocked(p.realms.rescue)){
         const a=x+12*16,b=y+11*16;
@@ -483,9 +486,6 @@ window.RescueScreen=(()=>{
         g.fillStyle="#ffef94";g.fillRect(a+9,b+6,2,2);
       }
       actor(g,"Whiscash",x+14*16,y+11*16);
-      const guest=RescueStory.at(p.realms.rescue,"pondVisitor")[0];
-      const local=RescueStory.pondTalk(p.realms.rescue,"pondVisitor");
-      actor(g,guest?(guest.key==="Pond"?"Medicham":"Ekans"):local?RescueScenes[local][0].split(":")[0]:"Poliwag",x+9*16,y+19*16);
       return;
     }
     if(map===town){
@@ -975,6 +975,7 @@ window.RescueScreen=(()=>{
     const scene=key=>RescueStory.scene(s,key,staged);
     const line=(key,trigger,id)=>RescueDialogue.line(s,key,trigger,id);
     const [maxHP]=Rescue.leaderStats(s);
+    const returnToDojo={map:Rescue.dojo,x:17,y:15,facing:"up"};
     async function leave(){
       Rescue.endRun(s);
       await warp(Rescue.home(s));
@@ -985,7 +986,8 @@ window.RescueScreen=(()=>{
       if(fainted)await say(scene(r.partnerFailed?"faintedPartner":"faintedHero"));
       const loss=Rescue.fail(s);
       if(!loss)return;
-      await warp(Rescue.home(s));
+      await warp(id>=75?returnToDojo:Rescue.home(s));
+      if(id>=75)await say(story.dojoSpeech(s,5));
       await say([...(fainted?[]:[reason||(r.escortFailed?"Your escort client fainted.":r.partnerFailed?displayName(s.partner)+" fainted.":"You fainted.")]),
         "Lost "+loss.money+" Poké, "+loss.lost.length+" bag slots and "+loss.equipment.length+" held items.",
         ...(r.pending?.length?["Temporary recruits left the team."]:[])]);
@@ -1036,6 +1038,7 @@ window.RescueScreen=(()=>{
       if(jobs.length)await say(jobs.map(j=>J.place(j)+" — "+J.task(j)));
       const approach=story.approach(s,zone,staged);
       if(approach.length)await say(approach);
+      if(zone>=75)await say(story.dojoSpeech(s,4,Rescue.zones[zone].name));
       const entry=Rescue.begin(s,zone);
       if(zone===0&&!s.cleared.includes(0)&&staged)
         feedback={run:s.run,until:performance.now()+7000,text:"Z Attack   C + direction Face   Start Moves"};
@@ -1262,7 +1265,12 @@ window.RescueScreen=(()=>{
     const slotLabel=([id,qty,stuck])=>I.label(id)+(qty>1?" ×"+qty:"")+(stuck?" (sticky)":"");
     const M=RescueMoves,J=RescueMissions;
     async function locals(keys,place){
-      if(keys.length===1)return say(scene(keys[0]));
+      if(!keys.length)return;
+      if(keys.length===1){
+        await say(scene(keys[0]));
+        story.heard(s,keys[0]);
+        return;
+      }
       return townsfolk(keys.map(k=>[RescueScenes[k][0].split(":")[0],k]),place);
     }
     async function townsfolk(entries,place="Pokémon Square"){
@@ -1590,7 +1598,7 @@ window.RescueScreen=(()=>{
       if(j.active&&action===1){delete j.active;return;}
       if(action===(j.active?2:1)&&await confirm("Delete this job?"))m.list.splice(m.list.indexOf(j),1);
     }
-    async function board(source="board"){
+    async function board(source="board",tutorial=false){
       const m=J.refresh(s),notices=source==="board"?story.at(s,"bulletin",staged):[];
       if(!s.cleared.includes(1))return say("Rescue the Magnemite in Thunderwave Cave first!");
       // Existing saves can still depart on their previously accepted request.
@@ -1619,6 +1627,7 @@ window.RescueScreen=(()=>{
         return;
       }
       if(!J.accept(s,j))return say("Your Job List is full.");
+      if(tutorial)return;
       if(await confirm("Take this job? You can suspend it in the Job List."))return takeJob(j);
     }
     async function mail(){
@@ -1715,7 +1724,7 @@ window.RescueScreen=(()=>{
         const routes=fleeing?[8,47,9,48,11,13]:groups.slice(0,-1).flatMap(g=>g[1]);
         const ids=onlyDojo?groups.at(-1)[1]:[...new Set(routes)].filter(i=>
           !story.lock(s,i)&&(!fleeing||!s.cleared.includes(i)||i===47||i===48));
-        const title=onlyDojo?groups.at(-1)[0]:fleeing?story.objective(s):"Destinations";
+        const title=onlyDojo?story.dojoSpeech(s,3)[0]:fleeing?story.objective(s):"Destinations";
         const names=ids.map(i=>(story.lock(s,i)?"- ":"")+zones[i].name+(s.request?.zone===i||J.active(s,i).length?" [Job]":s.cleared.includes(i)?" *":""));
         const options={shown:6};
         if(!ids.length)return say(story.objective(s));
@@ -1726,7 +1735,7 @@ window.RescueScreen=(()=>{
             options.fullHeight=true;
           }catch(error){console.warn("Destination map unavailable",error);}
         }
-        const index=await choose(options.render?null:title+"   - Locked   * Cleared",0,0,names,options);
+        const index=await choose(options.render?null:onlyDojo?title:title+"   - Locked   * Cleared",0,0,names,options);
         if(index<0)return;
         const id=ids[index];
         const reason=story.lock(s,id);
@@ -1918,6 +1927,15 @@ window.RescueScreen=(()=>{
         return;
       }
     }
+    if(name.startsWith("neighbor:")){
+      const key=name.slice(9);
+      const keys=p.location.map===Rescue.office?story.officeTalk(s):story.pondLocals(s);
+      if(keys.includes(key)){
+        await say(scene(key));
+        story.heard(s,key);
+      }
+      return;
+    }
     if(name.startsWith("local:")){
       const key=name.slice(6);
       if(story.squareTalk(s).some(row=>row[1]===key)){
@@ -2034,6 +2052,14 @@ window.RescueScreen=(()=>{
             story.give(s,"squareTour");
           }
         }
+        if(to.map===Rescue.office&&s.cleared.includes(1)&&!s.cleared.includes(2)&&!story.has(s,"officeTour")){
+          await sequence(async()=>{
+            await say(scene("officeTour"));
+            await board("board",true);
+            if(!s.run)await say(scene("officeJobs"));
+          });
+          story.give(s,"officeTour");
+        }
         if(to.map===Rescue.pond)await discovery();
         if(to.map===Rescue.base)await formation();
         return;
@@ -2045,6 +2071,10 @@ window.RescueScreen=(()=>{
         if(name==="Whiscash"&&s.cleared.includes(17)&&!RescueEvolution.unlocked(s)){
           await discovery();
           if(!entry)return;
+        }
+        if(!entry&&name==="pondVisitor"){
+          if(story.ekansWaiting(s))return say(scene("Ekans"));
+          return locals(story.pondLocals(s),"Whiscash Pond");
         }
         const optional=entry?null:story.pondTalk(s,name);
         if(entry?.key==="Whiscash"||optional==="retell"){
@@ -2060,9 +2090,7 @@ window.RescueScreen=(()=>{
           if(reply!=="legendYes")return;
         }
         if(optional){
-          const extra={"local3-14-1":["local3-14-2"],"local3-16-1":["local3-16-2"],
-            "local3-27-1":["local3-27-2","local3-27-3"],evolveFriends:["local3-30-2","local3-30-3"]};
-          await say([optional,...(extra[optional]||[])].flatMap(scene));
+          await say(scene(optional));
           story.heard(s,optional);
           return;
         }
@@ -2156,11 +2184,18 @@ window.RescueScreen=(()=>{
         return;
       }
       case "Makuhita":{
+        if(!story.dojoOpen(s))return say(scene("dojoClosed"));
         const prize=records.dojo(s);
         if(prize.length)return say(prize);
-        const option=await choose("Makuhita: Ready to train?",0,0,["Dojo mazes","Guard training","Leave"]);
-        if(option===0)return destination(true);
-        if(option!==1)return;
+        let prompt=0;
+        for(;;){
+          const option=await choose(story.dojoSpeech(s,prompt)[0],0,0,["Go train","Info","Guard training","Cancel"]);
+          if(option===0)return destination(true);
+          if(option===2)break;
+          if(option!==1)return say(story.dojoSpeech(s,2));
+          await say(story.dojoSpeech(s,9));
+          prompt=1;
+        }
         if(s.training>=2)return say("Makuhita: You've mastered both lessons!");
         if(!await confirm("Train for 50P to take 1 less damage per hit?"))return;
         if(s.money<50)return say("Makuhita: You'll need 50P to train.");
@@ -2337,7 +2372,8 @@ window.RescueScreen=(()=>{
           if(Rescue.floorRules(r)?.orbs===false)return say("Orbs cannot be used on this boss floor.");
           if(await confirm("Use an Escape Orb to leave with your new recruits?")){
             if(Rescue.escape(s)){
-              await warp(Rescue.home(s));
+              await warp(r.zone>=75?returnToDojo:Rescue.home(s));
+              if(r.zone>=75)await say(story.dojoSpeech(s,5));
               await rewards(r.receipt);
               return;
             }
@@ -2443,7 +2479,8 @@ window.RescueScreen=(()=>{
         // The verdict is at the dais. The reunion and reward are back at base.
         if(judgment)await say(lines.splice(0,RescueDirection.verdictLength));
         if(id===13&&r.escort==="Gengar #9999")await say(lines.splice(0,RescueScenes["9-Tail Crest"].length));
-        await warp(Rescue.home(s));
+        await warp(id>=75?returnToDojo:Rescue.home(s));
+        if(id>=75)await say(records.dojo(s,true));
         if(first&&id===11)await joiningScene(lines.splice(0),11,53,["Absol"]);
         if(first&&id===28)await joiningScene(lines.splice(0),28,22,["Latios","Latias"]);
         if(first&&id===53&&!story.has(s,"Smeargle waiting"))

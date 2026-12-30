@@ -4,7 +4,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
   const missing=[];
   const s=await T.start(p=>{
     p.realms.area="hub";
-    Object.assign(p.realms.rescue,{hero:"Pikachu",partner:"Squirtle",cleared:[0,1,2],story:["awake"]});
+    Object.assign(p.realms.rescue,{hero:"Pikachu",partner:"Squirtle",cleared:[0,1,2,3,4,5],story:["awake"]});
   },{map:"PelipperPostOffice",x:21,y:19,facing:"up"},
   {out:"/tmp/rescue-panorama",storage:{"pokemon-sound":"off"},onMissing:path=>{if(path!=="/favicon.ico")missing.push(path);}});
   try{
