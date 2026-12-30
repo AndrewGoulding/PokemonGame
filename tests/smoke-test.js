@@ -885,6 +885,10 @@ for (const share of [false, true]) {
     for (const b0 of ob) {
       const b = (window.JOHTO_COORDS.where || {})[b0.map] ? Object.assign({}, b0, window.JohtoCoords.toMapFree(b0.map, b0.x, b0.y)) : b0;
       const blk = World.blockAt(b.map, b.x, b.y), m = WORLD_MAPS[b.map];
+      if (b.map === "Route27" && b.item === "tm22") {
+        assert(!World.isSurfable(blk.behavior), "Solar Beam rests on dry land");
+        assert(World.step(b, "up").ok, "Solar Beam has a clear approach");
+      }
       assert(blk.map && !blk.collision && !World.warpAt(b.map, b.x, b.y) && !m.people.some((p) => p.x === b.x && p.y === b.y), "an open spot: " + b.map + " " + b.item);
     }
     const jb = Object.values(WORLD_MAPS).filter((m) => m.region === "johto").flatMap((m) => m.people.filter((p) => /_TM(\d+)$/.test(p.flag || "") && p.item));

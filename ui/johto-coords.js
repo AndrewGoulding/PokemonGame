@@ -76,7 +76,9 @@
     const t = toMap(hgss, x, y), m = maps()[t.map];
     if (!m || t.map === hgss && !m.hgss) return t;
     const busy = (u, v) => m.people.some((p) => p.x === u && p.y === v) || m.warps.some((w) => w.x === u && w.y === v);
-    const [sx, sy] = snap(t.x, t.y, m.width, m.height, (u, v) => standable(m)(u, v) && !busy(u, v), 4);
+    // Surf tiles are open for movement, but an item ball needs dry ground.
+    const [sx, sy] = snap(t.x, t.y, m.width, m.height, (u, v) =>
+      standable(m)(u, v) && !root.World.isSurfable(m.behavior[v * m.width + u]) && !busy(u, v), 4);
     return { map: t.map, x: sx, y: sy };
   }
   // Back: the HGSS tile (of the map's sources) that comes nearest here (worked out tile by tile, kept).
