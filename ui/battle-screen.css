@@ -201,6 +201,7 @@ body {
 .overlay.hidden { display: none; }
 /* FireRed's party screen (ui/party-menu.js): over everything but the text box and the overlay. */
 .party-menu { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; image-rendering: pixelated; pointer-events: none; }
+.party-menu.move-picker { z-index: 5; }
 .party-menu.hidden { display: none; }
 
 /* The text box: along the bottom of the screen, as FireRed's (48 of the 160

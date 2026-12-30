@@ -437,6 +437,7 @@
   async function chooseMove(view, newMove, opts) {
     st = { views: [view], index: 0, view, page: 3, cursor: 0, swapFrom: null, mode: "choose", frame: (opts || {}).frame,
       newMove: { name: newMove, pp: (window.MOVES[newMove] || {}).pp || 0, maxpp: (window.MOVES[newMove] || {}).pp || 0 } };
+    canvas.classList.add("move-picker");
     canvas.classList.remove("hidden");
     redraw();
     try {
@@ -449,6 +450,7 @@
     } finally {
       st = null;
       canvas.classList.add("hidden");
+      canvas.classList.remove("move-picker");
     }
   }
 

@@ -1674,11 +1674,11 @@
 
   // ---------- Using and giving items ----------
 
-  // Party selection closes the bag, and evolution leaves an empty scene.
-  // Repaint the current pocket with the updated quantity for each message.
-  async function candyMessage(text) {
+  // Keep the updated pocket mounted through every level and move prompt.
+  // The move picker layers over it, then evolution takes over the screen.
+  async function withCandyBag(run) {
     BagScreen.display({ pockets: bagPockets, pocketName: bagPocket, female: isGirl(), frame: GameOptions.get().frame });
-    try { await message(text); }
+    try { await run(); }
     finally { BagScreen.close(); }
   }
 
@@ -1782,15 +1782,17 @@
     }
     // (At the level cap, Rare Candies and Exp. Candies do nothing: Player.levelCap.)
     if ((item === "rare-candy" || (ItemUse.effect(item) || {}).expCandy) && record.level >= Player.levelCap(player)) {
-      await candyMessage(name + " is at the level cap (Lv. " + Player.levelCap(player) + ").\nIt won't have any effect.");
+      await withCandyBag(() => message(name + " is at the level cap (Lv. " + Player.levelCap(player) + ").\nIt won't have any effect."));
       return;
     }
     if (item === "rare-candy") {
       if (!Bag.canUseOn(record, item)) { await message("It won't have any effect."); return; }
       if (!player.flags.debugCandy) Player.removeItem(player, item);   // the debug menu makes them infinite
       const newMoves = Bag.levelUp(record, { rareCandy: true, here: player.location && player.location.map });
-      await candyMessage(name + " grew to Lv. " + record.level + "!");
-      for (const move of newMoves) await learnMove(record, move);
+      await withCandyBag(async () => {
+        await message(name + " grew to Lv. " + record.level + "!");
+        for (const move of newMoves) await learnMove(record, move);
+      });
       const evo = Evolution.find(record, { trigger: "level", party: player.party, coins: coins() });
       if (evo) await evolve(record, evo, true);
       return;
@@ -1811,11 +1813,13 @@
       if (!Bag.canUseOn(record, item)) { await message("It won't have any effect."); return; }
       Player.removeItem(player, item);
       const r = Bag.expCandy(record, item, { here: player.location && player.location.map, cap: Player.levelCap(player) });
-      await candyMessage(name + " gained " + r.exp.toLocaleString("en-US") + " Exp. Points!");
-      for (const lv of r.levels) {
-        await candyMessage(name + " grew to Lv. " + lv.level + "!");
-        for (const move of lv.moves) await learnMove(record, move);
-      }
+      await withCandyBag(async () => {
+        await message(name + " gained " + r.exp.toLocaleString("en-US") + " Exp. Points!");
+        for (const lv of r.levels) {
+          await message(name + " grew to Lv. " + lv.level + "!");
+          for (const move of lv.moves) await learnMove(record, move);
+        }
+      });
       const evo = r.levels.length && Evolution.find(record, { trigger: "level", party: player.party, coins: coins() });
       if (evo) await evolve(record, evo, true);
       return;
