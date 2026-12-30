@@ -1903,7 +1903,10 @@
     const dest = World.map(tmap);
     if (dest?.overTop) return !!dest.overTop[ty * dest.width + tx];
     if (a.elev == null) a.elev = 3;
-    const prev = World.blockAt(map, x, y).elevation, cur = World.blockAt(tmap, tx, ty).elevation;
+    const target = World.blockAt(tmap, tx, ty);
+    // A save on the bridge has no previous elevation to inherit.
+    if (target.behavior === World.MB.SURF_BRIDGE) a.elev = a === me && me.avatar === "surf" ? 1 : 4;
+    const prev = World.blockAt(map, x, y).elevation, cur = target.elevation;
     if (cur !== 15 && prev !== 15 && cur !== 0) a.elev = cur;
     return !!OVER_TOP[a.elev];
   }

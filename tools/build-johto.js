@@ -1206,6 +1206,17 @@ for (const door of GATE_DOORS) {
   }
   writePng(path.join(mapsDir, GATE.name + "-patch-" + door.patch + ".png"), T, 3 * T, img);
 }
+// On Heart & Soul's Route 26, elevation 15 spans open water under
+// both wooden decks. Scott's grassy island meets the water on the north.
+if (out.Route26.hgss) {
+  const route = out.Route26;
+  route.elevation.forEach((height, i) => {
+    if (height === 15) route.behavior[i] = 0xf3; // MB.SURF_BRIDGE
+  });
+  for (let y = 86; y <= 88; y++) for (let x = 15; x <= 17; x++)
+    route.elevation[y * route.width + x] = 3;
+}
+
 // Heart & Soul has one visible League door per route. The two HGSS
 // exits otherwise get projected onto unrelated walls by the map fit.
 // Keep both source warp IDs usable by scripts, pointing to the same door.

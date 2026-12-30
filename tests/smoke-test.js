@@ -3095,6 +3095,39 @@ if (window.JOHTO_TOWN_MAP) {
     const r26 = WORLD_MAPS.Route27.connections.find((c) => c.map === "Route26");
     assert(r26 && r26.direction === "right", "Route 26 east of Route 27's end");
   }
+  // Route 26: walk along each deck and Surf across it on the lower level.
+  {
+    const pos = (x, y) => ({ map: "Route26", x, y });
+    function cross(start, dir, steps, surf) {
+      let at = start;
+      for (let i = 0; i < steps; i++) {
+        at = World.step(at, dir, null, { surf });
+        assert(at.ok && !at.dismount, JSON.stringify({ start, dir, i, surf }));
+      }
+      return at;
+    }
+    for (let y = 83; y <= 91; y++) {
+      cross(pos(20, y), "right", 4, true);
+      cross(pos(24, y), "left", 4, true);
+    }
+    for (let x = 11; x <= 17; x++) {
+      cross(pos(x, 93), "down", 4, true);
+      cross(pos(x, 97), "up", 4, true);
+    }
+    cross(pos(22, 82), "down", 10, false);
+    cross(pos(10, 95), "right", 8, false);
+    assert(!World.step(pos(21, 85), "left").ok);
+    assert(!World.facingWater(pos(21, 85), "left"));
+    assert(!World.facingWater(pos(22, 82), "down"));
+    assert(!World.step(pos(22, 83), "up", null, { surf: true }).ok);
+    assert(!World.step(pos(17, 95), "right", null, { surf: true }).ok);
+    const shore = cross(pos(24, 85), "left", 9, true);
+    const landed = World.step(shore, "down", null, { surf: true });
+    assert(landed.ok && landed.dismount && World.facingWater(landed, "up"));
+    const near = cross(landed, "down", 1, false);
+    assert(WORLD_MAPS.Route26.people.some(p => p.x === near.x && p.y === near.y + 1 &&
+      p.trainer?.id === "HGSS_TRAINER_FISHERMAN_SCOTT"));
+  }
   // Tohjo Falls: in and out of Route 27 both ways; its waterfalls are Waterfall's, not walls.
   for (const [i, w] of WORLD_MAPS.TohjoFalls.warps.entries()) if (w.map) assert.strictEqual(WORLD_MAPS[w.map].warps[w.warp].map, "TohjoFalls", "Tohjo Falls warp " + i);
   const tf = WORLD_MAPS.TohjoFalls, falls = tf.behavior.map((b, i) => [b, i]).filter(([b]) => b === World.MB.WATERFALL);

@@ -44,7 +44,7 @@
     // Johto's own (HGSS's, which FireRed hasn't: tools/build-johto.js): a
     // whirlpool, which only Whirlpool gets you through, and the rocky walls
     // Rock Climb goes up and down (north-south) or along (east-west).
-    WHIRLPOOL: 0xf0, ROCK_CLIMB_NS: 0xf1, ROCK_CLIMB_EW: 0xf2
+    WHIRLPOOL: 0xf0, ROCK_CLIMB_NS: 0xf1, ROCK_CLIMB_EW: 0xf2, SURF_BRIDGE: 0xf3
   };
   const LEDGE = { right: MB.JUMP_EAST, left: MB.JUMP_WEST, up: MB.JUMP_NORTH, down: MB.JUMP_SOUTH };
   // Warps you trigger by stepping onto them (doors, stairs). Others, like the
@@ -61,7 +61,7 @@
   const isWater = (b) => b >= 0x10 && b <= 0x15;
   // What you can Surf on (sBehaviorSurfable: the waters, the waterfall, the
   // currents), and the waterfall, which only Waterfall goes up.
-  const SURFABLE = new Set([0x10, 0x11, 0x12, 0x13, 0x15, 0x1a, 0x1b, 0x50, 0x51, 0x52, 0x53, 0xf4, 0xf5]);
+  const SURFABLE = new Set([0x10, 0x11, 0x12, 0x13, 0x15, 0x1a, 0x1b, 0x50, 0x51, 0x52, 0x53, MB.SURF_BRIDGE, 0xf4, 0xf5]);
   const WATER_ARROW_DIR = { 0xf4: "down", 0xf5: "up" };
   const isSurfable = (b) => SURFABLE.has(b);
 
@@ -229,6 +229,8 @@
     if (ahead.behavior === MB.WATERFALL) return { ok: false, waterfall: true };
     const sameHeight = here.elevation === ahead.elevation || [0, 15].includes(here.elevation) || [0, 15].includes(ahead.elevation);
     if (isSurfable(ahead.behavior)) return sameHeight ? { ok: true, map: ahead.map, x: ahead.x, y: ahead.y } : { ok: false };
+    // The ends of a bridge lead up to the deck, not onto a shore below.
+    if (here.behavior === MB.SURF_BRIDGE) return { ok: false };
     // Onto the shore: land at the height you walk at (3), or a tile with no height.
     if (ahead.elevation === 3 || ahead.elevation === 0 || ahead.elevation === 15) return { ok: true, map: ahead.map, x: ahead.x, y: ahead.y, dismount: true };
     return { ok: false };
@@ -238,6 +240,8 @@
   function facingWater(pos, dir, occupied) {
     const [dx, dy] = DIRS[dir];
     const ahead = blockAt(pos.map, pos.x + dx, pos.y + dy);
+    // Surf can pass under the deck but cannot start on it or from it.
+    if (ahead.behavior === MB.SURF_BRIDGE || blockAt(pos.map, pos.x, pos.y).behavior === MB.SURF_BRIDGE) return false;
     return !!ahead.map && !ahead.collision && isSurfable(ahead.behavior) && ahead.behavior !== MB.WATERFALL &&
       !(occupied && occupied(ahead.map, ahead.x, ahead.y));
   }
