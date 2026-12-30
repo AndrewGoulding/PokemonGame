@@ -20,6 +20,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       window.shots=[];
       RescueActions.act=(...args)=>{
         const report=act(...args);
+        window.partnerTarget=report.animations?.find(v=>v.from.name==="Squirtle")?.to.name;
         window.shots.push(report.animations?.find(v=>v.flight));
         return report;
       };
@@ -53,7 +54,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       s.held.Squirtle=1;
       (s.iq??={}).Squirtle=999;
       (s.skills??={}).Squirtle=[3,22];
-      r.rng=1; // First item-use roll is 36, below the 70 percent threshold.
+      r.rng=2; // Leader end-of-turn roll 72, then item-use roll 39.
       f.spawns=[k+3,k-1];r.taken=[];
       for(let i=-1;i<=3;i++){f.rooms[k+i]=1;f.tiles[k+i]=1;}
       for(const pos of f.spawns){
@@ -73,6 +74,35 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.wait(1400);await s.shot("experience");
     await s.press("z"); // Acknowledge the EXP award.
     await s.page.waitForFunction(()=>Overworld.idle());
+    // Resolve actual wait turns in a prepared Tiny Woods room. Observe
+    // Squirtle's selected target even if the move itself misses.
+    for(const trial of ["hidden","goggles","eyedrops","experience"]){
+      await s.eval(async trial=>{
+        const t=Game.player.realms.rescue,r=t.run,f=Rescue.floor;
+        f.tiles.fill(1);f.rooms.fill(1);
+        Object.assign(f,{start:570,goal:700,initial:{},spawns:[572,627],objects:{572:"Pidgey",627:"Sunkern"},
+          levels:{572:90,627:90},traps:{},loot:{}});
+        delete f.shop;delete f.house;
+        t.skills.Squirtle=[9];
+        t.held={Squirtle:trial==="goggles"?26:0};
+        Object.assign(r,{taken:[],rng:1,messages:[],disabled:{Squirtle:RescueMoves.known(t,"Squirtle")},
+          allyFx:{Squirtle:trial==="eyedrops"?{eyedrops:127}:{}},
+          board:{allies:[{name:"Squirtle",k:571}],foes:f.spawns.map(k=>({id:k,k,
+            fx:{bound:10,invisible:k===572&&trial!=="experience"?5:0}}))}});
+        window.partnerTarget=null;
+        WORLD_MAPS.TinyWoods.collision.fill(0);
+        await Overworld.teleport({map:"TinyWoods",x:10,y:10,facing:"right"});
+      },trial);
+      await s.wait(450);await s.press(".");
+      await s.page.waitForFunction(()=>window.partnerTarget,null,{timeout:6000});
+      const target=await s.eval(()=>window.partnerTarget);
+      console.log(trial,target);
+      assert.equal(target,trial==="hidden"?"Sunkern":"Pidgey");
+      await s.wait(450);await s.shot("target-"+trial);
+      await s.page.waitForFunction(()=>Overworld.idle()||GbaMenus.showing==="dialogue");
+      if(await s.eval(()=>GbaMenus.showing==="dialogue"))await s.press("z");
+      await s.page.waitForFunction(()=>Overworld.idle());
+    }
     assert.deepEqual(missing.filter(path=>path!=="/favicon.ico"),[]);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
   }catch(e){console.error(s.errors);await s.shot("error");throw e;}

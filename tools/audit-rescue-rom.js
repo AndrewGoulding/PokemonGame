@@ -252,6 +252,22 @@ RescueLoot.forEach(({categories, choices}, i) => {
   }
   assert.deepEqual(weights, actual, "item table " + i);
 });
+// B24E floor rank initialization, selection, visibility and arc treatment.
+assert.equal(word(0x6ae14),0x2001);
+assert.equal(word(0x6ae8e),0x2002);
+assert.equal(word(0x7c7f6),0x7806);
+assert.equal(word(0x7c978),0xda00);
+assert.equal(word(0x7188e),0x2803);
+assert.equal(word(0x71894),0x211a);
+assert.equal(word(0x83a2e),0x2801);
+for(const id of RescueIQ.ids){
+  assert.equal(RescueIQData.skills[id].points,rom.readInt32LE(0x10a390+4*id));
+  assert.equal(RescueIQData.groups[id],rom.readInt32LE(0x1076e4+4*id));
+}
+for(const [id,flags] of RescueIQData.targets.entries()){
+  const p=0x30cc28+32*id;
+  assert.equal(flags,rom[p+20]+2*rom[p+21]+4*rom[p+22]);
+}
 assert.equal(RescueSpawns.tables.length, 839);
 RescueSpawns.tables.forEach((table, i) => {
   const rows = [];
@@ -260,7 +276,21 @@ RescueSpawns.tables.forEach((table, i) => {
     rows.push([word(pos) & 511, word(pos) >>> 9, word(pos+2)]);
   }
   assert.deepEqual(table, rows, "wild table " + i);
+  const floor={params:{pokemon_spawn_idx:i}},scores=new Map();
+  for(const [id,level] of rows){
+    const base=rom.readInt32LE(0x357b98+72*id+32);
+    scores.set(id,Math.max(scores.get(id)??-1,base+Math.trunc(base*(level-1)/10)));
+  }
+  // Count strictly better entries and earlier ties independently of runtime sorting.
+  for(const [id,score] of scores){
+    let weight=1;
+    for(const [other,value] of scores)
+      if(value>score||value===score&&rows.findIndex(r=>r[0]===other)<rows.findIndex(r=>r[0]===id))weight+=2;
+    const name=RescueData.species[id]?.[0]??RescueLearnsets.species[id][0];
+    assert.equal(RescueAI.expWeight(floor,{name}),weight,"Exp. Go-Getter "+i+" "+name);
+  }
 });
+console.log("23 IQ requirements and groups, 105 item masks and 839 Exp. Go-Getter tables matched B24E.");
 // Decode the B24E fixed-room stream independently of the game (080511F0).
 // 0x0E escapes one action, other bytes pack an action and repeat count.
 // 08051D76 indexes a 16-byte entry whose species halfword is at +8.

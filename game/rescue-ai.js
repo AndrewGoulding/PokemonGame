@@ -91,7 +91,7 @@ window.RescueAI=(()=>{
       if(f.shop&&!list[0].thief&&k===f.shop.keeper)return false;
       if(u.side&&(f.loot?.[k]!=null||f.shop?.goods[k]))return false;
       if(u.skills?.includes(15)&&f.house&&f.rooms[k]===f.house.room&&!list[0].ambush)return false;
-      if(u.skills?.includes(14)&&f.traps?.[k]!==18&&(list[0].revealed?.includes(k)||list[0].gear===26&&f.traps?.[k]))return false;
+      if(u.skills?.includes(14)&&f.traps?.[k]!==18&&(list[0].revealed?.includes(k)||(list[0].gear===26||list[0].fx?.eyedrops)&&f.traps?.[k]))return false;
       if(u.side===1&&(!f.autoClear&&k===f.goal||["Berry","Money"].includes(f.objects?.[index(f,p)])))return false;
       return clearCorner(f,u,from,p);
     });
@@ -169,9 +169,31 @@ window.RescueAI=(()=>{
   }
   // B24E 080F4E22, indexed by enabled slots (including depleted ones).
   const regularWeights=[100,20,30,40,50];
-  function priority(u,t,type,field){
+  // B24E 0806AE14 assigns 1, 3, 5... in descending base EXP order.
+  // The selector maximizes that byte, even though the skill text suggests
+  // the reverse. Ties retain spawn order. Unlisted species default to 1.
+  const ranks=new WeakMap();
+  function expWeight(f,t){
+    const table=RescueSpawns.tables[f.params?.pokemon_spawn_idx];
+    if(!table)return 1;
+    if(!ranks.has(table)){
+      const weights=new Map();
+      const rows=table.map(([id,level])=>{
+        const name=RescueData.species[id]?.[0]??RescueLearnsets.species[id][0];
+        return {name,exp:id===421?1:RescueProgress.reward(name,level,"single_move")};
+      });
+      for(const {name} of rows.sort((a,b)=>b.exp-a.exp)){
+        if(!weights.has(name))weights.set(name,1+2*weights.size);
+      }
+      ranks.set(table,weights);
+    }
+    return ranks.get(table).get(F.speciesName(t.name))??1;
+  }
+  // B24E 08071884 checks Eyedrops and active Goggle Specs.
+  const detectable=(u,t)=>!t.fx.invisible||u.fx.eyedrops||u.gear===26;
+  function priority(f,u,t,type,field){
     if(!t.side)return 1;
-    if(u.skills?.includes(9))return RescueProgress.reward(F.speciesName(t.name),t.level);
+    if(u.skills?.includes(9))return expWeight(f,t);
     if(u.skills?.includes(10))return ((500-t.hp)&255)||1;
     if(!u.skills?.includes(11))return 1;
     // WeightWeakTypePicker truncates after each defending type.
@@ -200,7 +222,7 @@ window.RescueAI=(()=>{
     const skill=id=>u.skills?.includes(id),check=u.side||skill(8),weak=skill(11)&&!u.fx.charge;
     if(C.afflicted(u.fx,"Confused")&&roll(100)<70)return;
     const facing=u.facing??0,dir=t=>RescueGuard.direction(u,t);
-    const live=list.filter(t=>t.hp>0&&(!t.fx.invisible||t.side===u.side));
+    const live=list.filter(t=>t.hp>0&&(t===u||detectable(u,t)));
     const adjacent=live.filter(t=>t!==u&&distance(u,t)===1).sort((a,b)=>dir(a)-dir(b));
     const slots=Object.entries(u.pp).map(([key,pp])=>[key.split("#")[0],pp,key])
       .filter(([name])=>!u.disabled?.includes(name)).slice(0,4);
@@ -212,7 +234,7 @@ window.RescueAI=(()=>{
       return {kind:"wait"};
     }
     function best(candidates,type,weighted){
-      const weights=candidates.map(t=>weighted?priority(u,t,type,field):1);
+      const weights=candidates.map(t=>weighted?priority(f,u,t,type,field):1);
       const weight=Math.max(0,...weights);
       const ties=candidates.filter((_,i)=>weights[i]===weight);
       if(weight)return {target:ties[Math.floor(roll(ties.length*weight)/weight)],weight};
@@ -265,9 +287,10 @@ window.RescueAI=(()=>{
     const pool=weak?options.filter(o=>o[1]===max):options;
     if(!pool.length)return;
     let ticket=roll(pool.reduce((sum,[,w])=>sum+w,0));
+    // Regular attacks scan clockwise from facing before breaking weighted ties.
     const normal=adjacent.filter(t=>relation(t)===1&&!["Frozen","Petrified"].some(name=>C.afflicted(t.fx,name))&&
-      geometry(f,list,u,t,moves.get("attack")));
-    const target=skill(9)||skill(10)?best(normal,"None",true)?.target:normal.find(t=>dir(t)>=facing)||normal[0];
+      geometry(f,list,u,t,moves.get("attack"))).sort((a,b)=>((dir(a)-facing)&7)-((dir(b)-facing)&7));
+    const target=skill(9)||skill(10)?best(normal,"None",true)?.target:normal[0];
     // Cumulative comparison includes ticket zero.
     for(const [name,w,slot] of pool)if((ticket-=w)<=0){
       if(name){
@@ -387,7 +410,7 @@ window.RescueAI=(()=>{
     const confused=C.afflicted(u.fx,"Confused");
     if(C.blocked(u,random,true)||u.fx.bound)return wait;
     const others=list.filter(v=>v!==u&&v.hp>0).sort((a,b)=>distance(u,a)-distance(u,b));
-    const visible=others.filter(v=>!v.fx.invisible&&(u.side?RescueGuard.sees(f,u,v):sees(f,u,v)));
+    const visible=others.filter(v=>detectable(u,v)&&(u.side?RescueGuard.sees(f,u,v):sees(f,u,v)));
     const relation=treatment(u,list,visible);
     const retreat=runAway(u)||mode===6&&u.hp<=Math.floor(u.max/2);
     const item=!retreat&&heldAction(f,list,u,visible,random,relation);
@@ -396,7 +419,7 @@ window.RescueAI=(()=>{
     const foes=visible.filter(v=>relation(v)===1);
     // Stable sorting preserves nearest-first order for tied priorities.
     if(u.skills.includes(9)){
-      const value=v=>RescueProgress.reward(F.speciesName(v.name),v.level);
+      const value=v=>expWeight(f,v);
       foes.sort((a,b)=>value(b)-value(a));
     }
     if(u.skills.includes(10))foes.sort((a,b)=>a.hp-b.hp);
@@ -920,9 +943,11 @@ window.RescueAI=(()=>{
     const blind=u.fx.blind||u.fx.paused||C.afflicted(u.fx,"Terrified")||C.afflicted(u.fx,"Infatuated");
     if(!blind){
       if(chosen)return {x:chosen.x,y:chosen.y};
+      // 08083A26 calls the same treatment lookup as move targeting.
+      const relation=treatment(u,list,list.filter(t=>t.hp>0&&t!==u&&detectable(u,t)));
       for(const [dx,dy] of tables[table]){
         const pos={x:u.x+sx*dx,y:u.y+sy*dy},v=occupied(list,pos);
-        if(v&&v.side!==u.side&&!v.fx.decoy&&!v.fx.invisible)return pos;
+        if(v&&detectable(u,v)&&relation(v)===1)return pos;
       }
     }
     const range=blind?3:2;
@@ -935,8 +960,9 @@ window.RescueAI=(()=>{
       const tile=terrain(f,x,y);
       if(!tile||tile==="wall")continue;
       const k=y*f.width+x;
-      if(k===f.goal||f.loot?.[k]!=null||f.traps?.[k]!=null||f.objects[k]&&!f.levels[k])continue;
-      return RescueFloor.drop(s.run,f,k,id);
+      // A rejected landing (including a shop carpet) leaves the next
+      // cartridge offset eligible. Never overwrite an item or trap.
+      if(RescueFloor.drop(s.run,f,k,id))return true;
     }
     return false;
   }
@@ -1164,5 +1190,5 @@ window.RescueAI=(()=>{
     }
     return report;
   }
-  return {regularWeights,tactics,moves,passes,schedule,geometry,targets,chooseEnemy,decide,layout,restore,install,scene,store,action,walk,battle};
+  return {expWeight,regularWeights,tactics,moves,passes,schedule,geometry,targets,chooseEnemy,decide,layout,restore,install,scene,store,action,walk,battle};
 })();

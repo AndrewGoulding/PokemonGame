@@ -106,4 +106,29 @@ function arena(){
   give(40,lead);toss(78);assert(!s.gummiStats?.[n]);
   assert.equal(r.windActions,2);
 }
+// Compare the whole reflected action, including the next roll after reloading.
+// The partner deflects first. Only the leader can catch the returning Stick.
+for(const catchEnabled of [false,true]){
+  const {s,p,give}=arena();
+  give(38);
+  if(!catchEnabled)Q.toggle(s,lead,2);
+  I.receive(s,1);
+  s.run.rng=2;
+  const saved=JSON.stringify(s);
+  function play(team){
+    const r=team.run;
+    r.trace=[];
+    const report=A.action(team,R.floor,p,[0,1],"throw",1);
+    const path=report.animations[0].flight.path;
+    assert.deepEqual(path,[{x:p.x,y:p.y},{x:p.x,y:p.y+1},{x:p.x,y:p.y}]);
+    assert.equal(B.held(team,n),38);
+    assert.equal(B.held(team,lead),catchEnabled?1:0);
+    assert.equal(r.turns,1);
+    return JSON.parse(JSON.stringify({report,hp:r.hp,board:r.board,bag:team.bag,held:team.held,
+      trace:r.trace,turns:r.turns,belly:r.belly,hunger:r.hunger,next:RescueRng.word(r)}));
+  }
+  const expected=play(s),loaded=R.load(JSON.parse(saved));
+  R.install(loaded.run,loaded);
+  assert.deepEqual(play(loaded),expected);
+}
 console.log("Thrown consumables, catches, IQ checks, ally actions and wild boosts passed.");

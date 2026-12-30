@@ -122,4 +122,53 @@ function arena(gear=0){
   assert.equal(choose(rng),near);
   assert.deepEqual(rng.caps,[100,100,2]);
 }
+// A stone uses the relationship table, including who applied Decoy.
+// A straight throw still collides with an unseen Pokémon along its path.
+for(const [gear,fx,expected] of [
+  [0,{invisible:8},14],[26,{invisible:8},12],
+  [0,{decoy:9,decoySide:0},14],[0,{decoy:9,decoySide:1},12]
+]){
+  const {foe,f,shoot}=arena(gear);
+  foe(12,10);foe(14,10);Object.assign(f.initial[572].fx,fx);
+  assert.deepEqual(shoot(7)[0].flight.path,[{x:10,y:10},{x:expected,y:10}]);
+}
+{
+  const {foe,f,shoot}=arena();
+  foe(12,10);f.initial[572].fx.invisible=8;
+  assert.equal(shoot(1)[0].to.x,12);
+}
+{
+  const {foe,r,shoot}=arena();
+  foe(12,10,38);r.hp=1;
+  const [hit]=shoot(1);
+  assert(hit.fainted&&hit.to.leader);
+  assert.equal(r.hp,0);
+}
+{
+  const {foe,f,r,shoot}=arena();
+  foe(12,11,38);
+  f.shop={carpet:[572]};f.traps[629]=1;f.loot[684]=55;
+  shoot(7);
+  assert.equal(r.drops[627],7);
+  assert.equal(f.loot[684],55);
+  assert.equal(f.traps[629],1);
+}
+{
+  const {f}=arena();
+  const actor=(name,x,y,side)=>Object.assign(C.unit(name,30),{x,y,side,skills:[],pp:{}});
+  const u=actor("Squirtle",10,10,0),a=actor("Pidgey",11,10,1),b=actor("Sunkern",10,11,1);
+  const pick=rng=>A.decide(f,[u,a,b],u,rng).target;
+  u.skills=[9];
+  assert.equal(pick(rolls()),a);
+  a.fx.invisible=8;
+  assert.equal(pick(rolls()),b);
+  u.fx.eyedrops=127;
+  assert.equal(pick(rolls()),a);
+  u.skills=[10];u.facing=2;a.hp=b.hp=20;
+  const rng=rolls();
+  assert.equal(pick(rng),a);
+  assert.deepEqual(rng.caps,[100,448]);
+  u.facing=2;
+  assert.equal(pick(rolls(n=>n-1)),b);
+}
 console.log("Projectile rolls, paths and targeting passed");

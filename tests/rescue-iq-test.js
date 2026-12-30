@@ -97,6 +97,34 @@ for(const t of D.types)assert.equal(Q.affinity(t,t),7);
   const result=A.decide(f,[leader,member],member,()=>0.99);
   assert.notEqual(result.target,leader);
 }
+{
+  const s=R.load({iq:{Bulbasaur:999}});R.begin(s);
+  const r=s.run;
+  assert(Q.toggle(s,hero,16));
+  r.hunger=0;C.hunger(s);assert.equal(r.hunger,0.75);
+  s.held={[hero]:31};C.hunger(s);assert.equal(r.hunger,1.25);
+  assert(Q.toggle(s,hero,19));
+  const u=Object.assign(C.unit(hero,5,undefined,{},0,s),{x:10,y:10,side:0});
+  const ctx={s,f:{traps:{570:10}},hero:u,report:{notes:[]}};
+  RescueFloor.actorStep(ctx,u,()=>0.99);
+  assert(r.revealed.includes(570));assert(!C.afflicted(u.fx,"Sleep"));
+  RescueFloor.actorStep(ctx,u,()=>0.99);
+  assert(C.afflicted(u.fx,"Sleep"));
+}
+{
+  const u={name:hero,skills:[12]};
+  for(const tile of ["water","magma","chasm"])assert(A.passes(u,tile));
+  assert(!A.passes(u,"wall"));
+  u.skills.push(20);assert(!A.passes(u,"magma"));
+  const f=A.layout({tiles:Array(81).fill(1),objects:{},levels:{},start:40},9,9,[]);
+  const actor=(x,side)=>({...C.unit("Rattata",5),x,y:4,side,skills:[],pp:{}});
+  const leader=actor(2,0),member=actor(5,0),enemy=actor(6,1);
+  const choose=()=>A.decide(f,[leader,member,enemy],member,()=>0);
+  member.skills=[21];
+  assert.equal(choose().to.x,4);
+  member.tactic=9;
+  assert.equal(choose().target,enemy);
+}
 (async()=>{
   const state=R.load();state.iq={[hero]:990};
   const player={realms:{rescue:state},location:R.begin(state)};

@@ -153,6 +153,17 @@ const roll=()=>0.2;
   assert.equal(pick(entity(4,2,0)).kind,"wait");
   mate.skills=[14];hero.revealed=[22];
   assert.equal(pick().kind,"wait");
+  hero.revealed=[];f.traps={22:10};
+  assert.equal(pick().kind,"step");
+  hero.fx.eyedrops=127;
+  assert.equal(pick().kind,"wait");
+  f.traps[22]=18; // Wonder Tiles remain passable.
+  assert.equal(pick().kind,"step");
+  delete hero.fx.eyedrops;
+  mate.skills=[15];f.house={room:2};f.rooms[22]=2;
+  assert.equal(pick().kind,"wait");
+  hero.ambush=true;
+  assert.equal(pick().kind,"step");
   mate.skills=[];mate.tactic=9;
   assert.equal(pick().kind,"wait");
   mate.tactic=0;mate.fx.rooted=true;
