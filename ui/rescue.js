@@ -377,6 +377,8 @@ window.RescueScreen=(()=>{
       if(name==="Lucario")g.filter="grayscale(1)";
       actor(g,name,x+left,y+(name==="Lucario"?304:303));g.restore();
     }
+    for(const npc of Rescue.residents(s,Rescue.base))
+      actor(g,npc.name,x+npc.x*16,y+npc.y*16,npc.dir);
     if(building)actor(g,"Mankey",x+304,y+320);
     else{
       g.fillStyle="#724532";g.fillRect(x+311,y+326,3,9);g.fillRect(x+304,y+320,17,10);
@@ -1010,7 +1012,16 @@ window.RescueScreen=(()=>{
       if([6,10,12,19,20,21,23,26,29,34,35,37,60].includes(r.zone)&&r.depth===Rescue.floorCount(r.zone)&&r.revisit&&!Rescue.floor.guards.length)
         return event(p,"goal",actions);
     }
+    async function firstRequest(){
+      await say([...story.scene(s,"checkLetter"),...story.scene(s,"firstRequest")]);
+      const [options]=RescueDirection.questions.firstRequest[9];
+      while(await choose(null,0,0,options,{ignoreB:true})!==0)await say(story.scene(s,"askAgain"));
+      await say(story.scene(s,"acceptFirst"));
+      story.give(s,"First request");
+      return depart(1);
+    }
     async function depart(zone){
+      if(zone===1&&story.firstMail(s))return firstRequest();
       const reason=story.lock(s,zone);
       if(reason)return say(reason);
       const jobs=J.active(s,zone);
@@ -1089,6 +1100,25 @@ window.RescueScreen=(()=>{
         const reunion=staged?[{silent:true,beat:RescueDirection.beats.reunion[0]}]:[];
         await say([...reunion,...shot("177/1"),...scene("epilogue")]);
       }finally{music?.(track(p));}
+    }
+    async function wishMorning(){
+      const name=records.wishVisitor(s);
+      if(!name){
+        const promoted=J.rank(J.init(s).points)<6;
+        await say(scene(promoted?"wishCrest":"wishMoney"));
+        return say(records.surprise(s,null));
+      }
+      const speech=key=>story.scene(s,key,staged,[name]);
+      for(const key of ["wishVisitor","wishReconsider"]){
+        const lines=speech(key),prompt=lines.pop();
+        await say(lines);
+        if(await confirm(prompt.text??prompt)){
+          await say(speech("wishAccepted"));
+          await say(records.surprise(s,name));
+          return nameStoryMember(name,"wishName");
+        }
+      }
+      await say(speech("wishDeclined"));
     }
     async function morning(){
       delete s.postgamePending;
@@ -1863,15 +1893,19 @@ window.RescueScreen=(()=>{
         const treats=C.foodIDs.filter(i=>i>=86&&i<=102&&s[C.key(i)]);
         if(treats.length)choices.push("Give Gummi");
         if(active&&F.flexible(s))choices.push("Make Leader");
-        choices.push(B.held(s,friend)?"Take Item":"Give Item");
+        if(B.held(s,friend))choices.push("Take Item","Swap Item");
+        else choices.push("Give Item");
         if(F.canRelease(s,friend))choices.push("Say Farewell");
         const display=displayName(friend);
-        const action=choices[await choose(display+": "+line(friend,"idle_greeting")+(active||fits?"":"\nThe team is full."),0,0,choices,{shown:6})];
+        const areaText=(key,item="",old="")=>story.scene(s,"area_"+key,false,[item||display,old]);
+        const mood=friend==="Smeargle"&&choices.includes("Team Flag")?
+          RescueScenes[s.flagPending?"flagPending":"flagOffer"][0]:RescueScenes.areaMoods[npc.mood]||RescueScenes.areaHello[0];
+        const action=choices[await choose(display+": "+mood+(active||fits?"":"\nThe team is full."),0,0,choices,{shown:6})];
         switch(action){
           case "Team Flag":return teamFlag();
           case "Stand By":
             F.standBy(s,friend);
-            await say(display+": "+line(friend,"remove_from_team"));
+            await say(areaText("standby"));
             break;
           case "IQ skills":return skills(friend);
           case "Give Gummi":{
@@ -1881,11 +1915,11 @@ window.RescueScreen=(()=>{
           }
           case "Join Team":
             if(!await confirm(display+": "+line(friend,"add_to_team_confirm")+"\nAdd "+display+" to the team?"))return;
-            F.join(s,friend);
+            if(F.join(s,friend))await say(areaText("join"));
             break;
           case "Make Leader":
             if(await confirm(display+": "+line(friend,"make_leader")+"\nMake "+display+" the team leader?")){
-              F.makeLeader(s,friend);
+              if(F.makeLeader(s,friend))await say(areaText("lead"));
               Rescue.visit(s,a,p.location);
               window.Overworld?.follower.refresh();
             }
@@ -1904,21 +1938,26 @@ window.RescueScreen=(()=>{
               B.held(s,friend)?"Holding "+I.label(B.held(s,friend))+".":"No held item."
             ]);
           }
+          case "Swap Item":
           case "Give Item":{
+            const old=B.held(s,friend);
             if(!B.count(s))return say("Your bag is empty.");
             const row=await pick("Give to "+display+"?",B.slots(s),slotLabel);
-            if(row&&!B.give(s,friend,row[0],row))return say("This item cannot be given.");
+            if(!row)return;
+            if(!B.give(s,friend,row[0],row,action==="Swap Item"))return say("This item cannot be given.");
+            await say(areaText(old?"swap":"give",I.label(row[0]),old?I.label(old):""));
             break;
           }
           case "Take Item":{
-            const dest=B.take(s,friend,true);
+            const old=B.held(s,friend),dest=B.take(s,friend,true);
             if(!dest)return say("There is no room in your bag or storage.");
-            if(dest==="storage")await say("The item went to Kangaskhan Storage.");
+            await say(areaText(dest==="storage"?"store":"take","",I.label(old)));
             break;
           }
           case "Say Farewell":
-            if(!await confirm(display+": "+line(friend,"say_farewell")+"\nPermanently release "+display+"?"))return;
-            if(!F.farewell(s,friend))return say(display+" is a protected team member.");
+            if(!await confirm(display+" • "+areaText("release").join(" ")))return;
+            if(!F.farewell(s,friend))return say("Make room for the held item before saying farewell.");
+            await say(areaText("goodbye"));
             Rescue.visit(s,a,p.location);
             break;
           default:return;
@@ -1926,6 +1965,18 @@ window.RescueScreen=(()=>{
         window.Overworld?.follower.refresh();
         return;
       }
+    }
+    if(name.startsWith("yardTalk:")){
+      const key=name.slice(9);
+      if(story.baseTalk(s).includes(key))await say(scene(key));
+      return;
+    }
+    if(name.startsWith("yard:")||name==="baseMorning"){
+      const key=name==="baseMorning"?story.pendingMorning(s):name.slice(5);
+      if(name!=="baseMorning"&&!story.yardGuests(s).some(e=>e.key===key))return;
+      const entry=story.at(s,"visitor",staged).find(e=>e.key===key);
+      if(entry)await read(entry);
+      return;
     }
     if(name.startsWith("neighbor:")){
       const key=name.slice(9);
@@ -2003,7 +2054,7 @@ window.RescueScreen=(()=>{
         return depart(0);
       case "frontDoor":return warp({map:Rescue.room,x:10,y:14,facing:"up"});
       case "bed":
-        if(await confirm("Rest and save your adventure?"))await saveGame();
+        if(await confirm(RescueScenes.saveAdventure[0]))await saveGame();
         return;
       case "builder":{
         const construction=story.at(s,"builder",staged)[0];
@@ -2032,7 +2083,12 @@ window.RescueScreen=(()=>{
         if(visitors.length)return locals(visitors,"Rescue Team Base");
         return say("Rescue Team Base • "+displayName(F.identity(s,RescueQuiz.hero(s)))+" and "+story.partnerName(s)+"\nRescues: "+s.rescues);
       }
+      case "checkMail":return say(scene("checkMail"));
       case "mailbox":{
+        if(story.firstMail(s)){
+          if(p.location.x!==15)return say(scene("mailTag"));
+          return firstRequest();
+        }
         const letter=story.at(s,"mailbox",staged)[0];
         if(letter)return read(letter);
         if(J.refresh(s).mail.length)return board("mail");
@@ -2473,8 +2529,6 @@ window.RescueScreen=(()=>{
         const destination=Rescue.advance(s);
         if(destination)return nextFloor(destination);
         const lines=story.finish(s,id,first,r,staged);
-        const priorRecruits=s.recruits.length;
-        if(r.wish===4)lines.push(records.surprise(s));
         if(first&&id===0&&staged)await say(lines.splice(0));
         // The verdict is at the dais. The reunion and reward are back at base.
         if(judgment)await say(lines.splice(0,RescueDirection.verdictLength));
@@ -2485,9 +2539,9 @@ window.RescueScreen=(()=>{
         if(first&&id===28)await joiningScene(lines.splice(0),28,22,["Latios","Latias"]);
         if(first&&id===53&&!story.has(s,"Smeargle waiting"))
           await joiningScene(lines.splice(0),53,37,["Smeargle"]);
-        if(r.wish===4&&s.recruits.length>priorRecruits){
+        if(r.wish===4){
           await say(lines.splice(0));
-          await nameStoryMember(s.recruits.at(-1),"wishName");
+          await sequence(wishMorning);
         }
         if(first&&id===15&&staged){
           // The Square send-off comes between Xatu's warning and the dream.

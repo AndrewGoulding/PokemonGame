@@ -160,6 +160,7 @@ window.Rescue = (() => {
   const bank=[[9,19],[10,19],[16,18],[18,19],[20,19],[8,19]];
   function residents(s,map){
     if(map===town)return squarePeople(s);
+    if(map===base)return yardPeople(s);
     if(map!==pond&&map!==office)return [];
     const story=RescueStory,people=[],places=map===pond?bank:shore;
     function place(name,action){
@@ -209,6 +210,21 @@ window.Rescue = (() => {
   sign(15,16,"mailbox",yard);
   sign(19,20,"builder",yard);
   sign(17,27,"dungeons",yard);
+  // Leave the approach to the mailbox and the south trail clear.
+  function yardPeople(s){
+    const story=RescueStory,people=[],seen=new Set();
+    const slots=[[15,19],[20,19],[14,19],[22,19],[12,19],[24,19],[13,24],[20,24]];
+    function place(name,action){
+      if(seen.has(name))return;
+      const [x,y]=slots[people.length];
+      people.push({name,x,y,dir:"down",action});
+      seen.add(name);
+    }
+    if(story.firstMail(s))place(s.partner,"checkMail");
+    for(const {key} of story.yardGuests(s))place(story.visitorSpecies[key],"yard:"+key);
+    for(const key of story.baseTalk(s))place(RescueScenes[key][0].split(":")[0],"yardTalk:"+key);
+    return people;
+  }
   path(8,12,7,12,inside);
   path(7,13,8,10,inside);
   path(9,11,13,14,inside);
@@ -268,8 +284,10 @@ window.Rescue = (() => {
     m.collision[k]=0;
     return open.size===a.reachable.size-m.signs.length-(m.signs.includes(npc)?0:1);
   }
-  function visit(s,a,at){
+  function visit(s,a,at,random=Math.random){
     const m=WORLD_MAPS[a.map];
+    // A team change rebuilds the collision grid without respawning bystanders.
+    const previous=new Map(at?.map===a.map?m.signs.map(n=>[n.name,n.mood]):[]);
     m.collision=a.ground.slice();m.signs.length=0;
     const spawn={map:a.map,x:a.entry[0],y:a.entry[1],facing:"up"};
     if(at&&at.x>=0&&at.x<m.width&&a.reachable.has(at.y*m.width+at.x)&&!travel(at))Object.assign(spawn,at);
@@ -279,7 +297,8 @@ window.Rescue = (() => {
     let slot=0;
     for(const name of RescueFriends.residents(s,a)){
       const profile=RescueFriends.profile(name);
-      const npc={name,stationary:!profile.mobile||profile.size>=4};
+      const mood=previous.get(name)??Math.floor(random()*RescueScenes.areaMoods.length);
+      const npc={name,mood,stationary:!profile.mobile||profile.size>=4};
       face(npc,npc.stationary?0:Math.floor(Math.random()*8));
       idleResident(npc);
       const [x,y]=a.spawns[slot++]||a.exit;
@@ -778,7 +797,7 @@ window.Rescue = (() => {
       else if(places.includes(at.map)||at.map===camp){
         const a=RescueFriends.maps[at.map];
         if(a){
-          const entry=visit(s,a,at);
+          const entry=visit(s,a,{x:at.x,y:at.y,facing:at.facing});
           if(!s.story.includes("friends")||!RescueFriends.owned(s,a))p.location={...home(s)};
           else p.location=entry;
           if(RescueStory.fleeing(s))p.location={...home(s)};

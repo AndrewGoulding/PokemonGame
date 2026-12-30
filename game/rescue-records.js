@@ -217,7 +217,7 @@ window.RescueRecords=(()=>{
       else if(v[0]&&RescueItems.catalog.includes(v[0]))r.wishDrops[key]=[v[0],v[1]===true];
     }
   }
-  function surprise(s){
+  function wishVisitor(s){
     const roll=n=>RescueMissions.townRoll(s,n);
     let index=roll(418)+1,skip=roll(32);
     const excluded=new Set([...F.legendary,"Magikarp","Lapras","Aipom","Minun","Porygon2"]);
@@ -229,8 +229,10 @@ window.RescueRecords=(()=>{
       if(!area||known.has(n)||excluded.has(n)||F.members(s).filter(k=>F.home(k)===area).length>=area.capacity)continue;
       candidates.push(n);
     }
-    if(candidates.length){
-      const n=candidates[skip<candidates.length?skip:roll(candidates.length)];
+    return candidates.length?candidates[skip<candidates.length?skip:roll(candidates.length)]:null;
+  }
+  function surprise(s,n=wishVisitor(s)){
+    if(n){
       RescueStory.give(s,F.home(n).name);
       s.recruits.push(n);s.levels[n]=1;join(s);
       return n+" joined the rescue team at Lv. 1!";
@@ -264,5 +266,5 @@ window.RescueRecords=(()=>{
     const drops=scatter(s,f,choice);
     return {...drops,message:"Jirachi scattered "+drops.count+" prizes! Collect them before returning to the warp tile."};
   }
-  return {enterSquare,wish,hasStone,restoreWish,surprise,load,remember,join,floor,success,lines,deliver,issues,article,hungry,feed,droppedApple,apple,decorations,dojo};
+  return {enterSquare,wish,hasStone,restoreWish,wishVisitor,surprise,load,remember,join,floor,success,lines,deliver,issues,article,hungry,feed,droppedApple,apple,decorations,dojo};
 })();

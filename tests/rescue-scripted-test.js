@@ -80,26 +80,43 @@ for(const [name,level] of Object.entries(D.levels)){
   const s=R.load({story:["friends"],recruits:["Rattata"],cleared:[17]});
   S.give(s,"Luminous Cave");F.unlockTeam(s);
   const n="Rattata",p={location:R.visit(s,F.home(n)),realms:{rescue:s}};
-  const trigger=async(label,allow=true)=>{
+  const trigger=async(label,allow=true,item)=>{
     const messages=[];
     await RescueScreen.event(p,"resident:"+n,{
-      choose:async(q,x,y,list)=>{assert(q.includes(V.line(s,n,"idle_greeting")));assert(list.includes(label));return list.indexOf(label);},
+      choose:async(q,x,y,list)=>{
+        if(q==="Give to Rattata?"){
+          const i=list.findIndex(label=>label.startsWith(RescueItems.label(item)));
+          assert(i>=0);return i;
+        }
+        const resident=WORLD_MAPS[p.location.map].signs.find(npc=>npc.name===n);
+        assert(q.includes(RescueScenes.areaMoods[resident.mood]));
+        assert(list.includes(label));return list.indexOf(label);
+      },
       confirm:async q=>{messages.push(q);return allow;},
       say:async lines=>messages.push(...[lines].flat())
     });
     return messages.join(" ");
   };
   await trigger("Join Team",false);assert(!s.team.includes(n));
-  assert((await trigger("Join Team")).includes(V.line(s,n,"add_to_team_confirm")));
+  const invite=await trigger("Join Team");
+  assert(invite.includes(V.line(s,n,"add_to_team_confirm")));
+  assert(invite.includes("Rattata joined the rescue team"));
   assert((await trigger("Make Leader")).includes(V.line(s,n,"make_leader")));
   assert.equal(F.leader(s),n);
   assert(!F.standBy(s,n));
   assert(F.makeLeader(s,RescueQuiz.hero(s)));
   p.location=R.visit(s,F.home(n));
-  assert((await trigger("Stand By")).includes(V.line(s,n,"remove_from_team")));
+  assert((await trigger("Stand By")).includes("left the team to remain"));
   assert(!s.team.includes(n));
   assert((await trigger("Check")).includes(V.line(s,n,"summary_screen_quip")));
-  assert((await trigger("Say Farewell",false)).includes("Permanently release"));
+  RescueBag.reward(s,58,1);RescueBag.reward(s,82,1);
+  const handed=await trigger("Give Item",true,58);assert(handed.includes(RescueItems.label(58)),handed+" held="+RescueBag.held(s,n));
+  const swap=await trigger("Swap Item",true,82);
+  assert(swap.includes(RescueItems.label(82))&&swap.includes(RescueItems.label(58)));
+  assert.equal(RescueBag.held(s,n),82);
+  assert((await trigger("Take Item")).includes(RescueItems.label(82)));
+  assert(!RescueBag.held(s,n));
+  assert((await trigger("Say Farewell",false)).includes("will leave its Friend Area"));
   assert(s.recruits.includes(n));
   console.log("Scripted joins, level retention, area metadata, voice coverage and dialogue triggers passed.");
 })();

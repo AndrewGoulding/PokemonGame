@@ -84,6 +84,7 @@ window.RescueStory=(()=>{
     if(done(s,15)){give(s,"base");give(s,"Teleport Gem");}
     for(const [id,wing] of Object.entries(wings))if(done(s,+id))give(s,wing);
     if(has(s,"Legendary Island"))give(s,"Vortex Stone");
+    if(mornings.includes(raw?.baseMorning)&&!has(s,raw.baseMorning))s.baseMorning=raw.baseMorning;
     if(has(s,"Shiftry"))give(s,"Relic rumor");
     if(has(s,"Ekans"))give(s,"Pond plan");
     if(has(s,"Escort"))for(const k of ["Gengar day","Freeze rumor","Freeze day"])give(s,k);
@@ -110,7 +111,7 @@ window.RescueStory=(()=>{
   function need(s,key){
     if(has(s,key))return "";
     if(key==="Dive"&&!has(s,"Lombre"))return has(s,"Medicham")?
-      "Ask Lombre in Pokémon Square what happened at sea.":"Talk to Medicham beside Butterfree in Pokémon Square.";
+      "Ask Lombre in Pokémon Square what happened at sea.":"Talk to Medicham outside the rescue team base.";
     if(key==="Ho-Oh")return area(s,"Rainbow Peak")||"Return to Mt. Faraway 40F to recruit Ho-Oh. Leave four size stars free.";
     if(key==="Western expedition")return "Talk to Charizard beside Butterfree in Pokémon Square about Western Cave.";
     if(key==="Meteor report")return "Talk to Blastoise beside Butterfree in Pokémon Square about the meteor.";
@@ -340,6 +341,18 @@ window.RescueStory=(()=>{
   function dojoSpeech(s,index,maze){
     return scene(s,"dojo"+(index+(fleeing(s)?10:0)),false,[maze]);
   }
+  // EVENT_DIVIDE_NEXT_DAY checks SUB3, SUB5, then SUB6 and stops
+  // after starting a single event. Preserve the selection on save/reload.
+  const mornings=["Meteor report","Western expedition","Kecleon robbery"];
+  function pendingMorning(s){
+    if(!s.baseMorning||s.postgamePending||s.run)return;
+    return at(s,"visitor").find(e=>e.key===s.baseMorning)?.key;
+  }
+  const firstMail=s=>done(s,0)&&!done(s,1)&&!done(s,17)&&!has(s,"First request");
+  function yardGuests(s){
+    const keys=["Dugtrio","Team Meanies","Caterpie","Medicham","Escort","Murky escort"];
+    return at(s,"visitor").filter(e=>keys.includes(e.key));
+  }
   function baseTalk(s){
     const h=k=>has(s,k),c=id=>done(s,id);
     if(h("Murky escort")&&!c(40))return ["local101-90-0"];
@@ -566,6 +579,7 @@ window.RescueStory=(()=>{
   // CLEAR_COUNT restarts at phase changes. Retain cumulative save values
   // while preventing excess jobs from skipping the next waiting period.
   function advance(s,key){
+    if(s.baseMorning===key)delete s.baseMorning;
     if(has(s,key))return;
     if(key==="friends")s.jobs[2]=0;
     if(key==="Team Meanies")s.jobs[2]=checks[key];
@@ -582,6 +596,11 @@ window.RescueStory=(()=>{
     "Gengar missing":"Gengar day","Freeze rumor":"Freeze day"};
   function nextDay(s){
     if(s.records)s.records.squareGuest=null;
+    if(done(s,17)){
+      const eligible=at(s,"visitor");
+      s.baseMorning=mornings.find(key=>eligible.some(e=>e.key===key));
+      if(!s.baseMorning)delete s.baseMorning;
+    }
     if(s.flagPending){
       const next=((s.flagKind||0)+1)%16;
       if(next)s.flagKind=next;
@@ -687,5 +706,5 @@ window.RescueStory=(()=>{
     }
     return [...lines,...loot];
   }
-  return {displayName,heroName,partnerName,teamName,teamNameLimit,advance,relicNews,heard,visitorSpecies,squareTalk,shopGreeting,officeTalk,ekansWaiting,pondLocals,dojoOpen,dojoSpeech,baseTalk,pondTalk,talkKind,nextDay,approach,encounter,escort,scene,load,has,give,at,site,fleeing,campRoute,setback,shop,events,jobs,credit,finishJob,objective,lock,relicItems,floorEvent,finish};
+  return {displayName,heroName,partnerName,teamName,teamNameLimit,advance,relicNews,heard,visitorSpecies,squareTalk,shopGreeting,officeTalk,ekansWaiting,pondLocals,dojoOpen,dojoSpeech,baseTalk,firstMail,pendingMorning,yardGuests,pondTalk,talkKind,nextDay,approach,encounter,escort,scene,load,has,give,at,site,fleeing,campRoute,setback,shop,events,jobs,credit,finishJob,objective,lock,relicItems,floorEvent,finish};
 })();

@@ -4,7 +4,7 @@ require("./browser/lib").loadHeadless();
 global.Image=class {};
 require("../ui/rescue");
 const R=Rescue,F=RescueFriends,S=RescueStory;
-async function run(id,names){
+async function run(id,names,decline=false){
   const p=Player.create("RED"),s=p.realms.rescue,log=[];
   s.cleared=[0,1,2];
   if(id==="friends")s.story.push("Magnemite waiting");
@@ -19,9 +19,17 @@ async function run(id,names){
   let prompts=0;
   await RescueScreen.event(p,id==="friends"?"Wigglytuff":"goal",{
     warp:async()=>{},say:async lines=>log.push(...[lines].flat()),
-    confirm:async q=>{log.push(q);return true;},
+    confirm:async q=>{log.push(q);return !decline;},
     enterTeamName:async()=>"Pal"+(++prompts)
   });
+  if(decline){
+    const offers=log.filter(line=>line.includes("Should we let"));
+    assert.equal(offers.length,2);
+    assert.equal(offers[0],offers[1]);
+    assert.equal(prompts,0);
+    assert.deepEqual(s.recruits,[]);
+    return;
+  }
   if(id===26)names=[s.recruits.at(-1)];
   assert.equal(prompts,names.length,id);
   const saved=R.load(JSON.parse(JSON.stringify(s)));
@@ -70,5 +78,6 @@ async function run(id,names){
   await run(12,["Absol"]);
   await run(28,["Latios","Latias"]);
   await run(26,[]);
+  await run(26,[],true);
   console.log("Story recruit nickname timing, order and save restoration passed.");
 })().catch(e=>{console.error(e);process.exitCode=1;});

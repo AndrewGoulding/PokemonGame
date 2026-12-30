@@ -1289,7 +1289,7 @@
     const companion=followerAhead(dx,dy);
     if(companion)return finish({type:"follower",map:me.map,look:companion});
     let tx = me.x + dx, ty = me.y + dy;
-    if(window.Rescue&&(me.map===Rescue.town||me.map===Rescue.office||me.map===Rescue.pond)){
+    if(window.Rescue&&(me.map===Rescue.town||me.map===Rescue.base||me.map===Rescue.office||me.map===Rescue.pond)){
       const speaker=Rescue.residents(ctx.player.realms.rescue,me.map).find(n=>n.x===tx&&n.y===ty);
       if(speaker)return finish({type:"rescue",kind:speaker.action});
     }
@@ -2489,6 +2489,8 @@
       resolveExplore = resolve;
       if (me.map === "RescueBase" && ctx.player.realms.rescue.postgamePending)
         finish({type:"rescue",kind:"postgame"});
+      else if(me.map==="RescueBase"&&RescueStory.pendingMorning(ctx.player.realms.rescue))
+        finish({type:"rescue",kind:"baseMorning"});
     });
   }
 

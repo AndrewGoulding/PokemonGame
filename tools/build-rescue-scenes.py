@@ -221,7 +221,7 @@ def stage(key, n, at, prev, actors):
     map_id, group, players, index, links = sources[start]
     # Mailbox text belongs over the live yard. Group 101/0 contains the
     # alternative map entrances, not actors for the newspaper.
-    if key == 'Relic mail' or (at-start)%16 or not players:
+    if key in ('Relic mail','checkMail','firstRequest','askAgain','acceptFirst') or (at-start)%16 or not players:
         return
     ident = str(map_id)+'/'+str(group)
     if ident not in sets:
@@ -349,8 +349,15 @@ add(0, 0x1a0628, '0-3 12-18 26', 'Caterpie')
 invite = len(scenes['0'])-1
 add('refuse', 0x1a0628, '28 30 32', 'Caterpie')
 add(0, 0x1a0628, '34-35 42-43', 'Caterpie')
-add(0, 0x1a24b8, '10-17')
-add(0, 0x1a49a4, '1-8')
+# B01P01 groups 18-20. The player regains control at the mailbox.
+add(0, 0x1a24b8, '0-2 5-31')
+add('checkMail',0x1a4178,'0-1')
+scenes['mailTag']=[operand(i,[]) for i in (0x1a4310,0x1a4320)]
+scenes['checkLetter']=[operand(0x1a42c0,['@hero'])]
+add('firstRequest',0x1a49a4,'0-9')
+menu('firstRequest',0x1a4ae4)
+add('askAgain',0x1a49a4,'10-11')
+add('acceptFirst',0x1a49a4,'12')
 # First visits and repeat attempts use separate ground groups. Some retry
 # operands point backwards to first-visit strings, so read each script in
 # order instead of scanning for new strings with messages().
@@ -1116,6 +1123,29 @@ for group,start,count in [(16,0x191038,6),(19,0x192354,6),(20,0x192a0c,11),
     assert len(lines)==count
     scenes['seaside'+str(group)]=lines
 remarks('waitingDiglett','Diglett',0x194f08,1)
+
+# HABITAT_TALK prints one observation chosen when a resident spawns.
+scenes['areaMoods']=[operand(0x13237c+i*4,[]) for i in range(18)]
+scenes['areaHello']=[operand(0x11f300,[])]
+for key,address in [('release',0xdd388),('releaseRare',0xdd420),('join',0xdd4c4),
+                    ('standby',0xdd4f4),('lead',0xdd534),('goodbye',0xdd564),
+                    ('give',0xdd594),('swap',0xdd5b8),('take',0xdd60c),('store',0xdd63c)]:
+    text=rom[address:rom.index(0,address)].decode('latin1')
+    scenes['area_'+key]=[clean(page,['@hero','@first']).replace('$i0','@second').replace('$i1','@area')
+                          for page in text.split('#P')]
+
+# B01P02 groups 12-14. The wish recruit isn't added until the
+# leader has accepted. Refusing twice ends the offer.
+add('wishVisitor',0x1e5950,'0-6','@first')
+add('wishAccepted',0x1e5950,'7','@first')
+add('wishReconsider',0x1e5950,'8-10','@first')
+add('wishDeclined',0x1e5950,'11-12','@first')
+# The first line is shared by all three groups and points backwards.
+for key,start in [('wishCrest',0x1e663c),('wishMoney',0x1e7088)]:
+    raw(key,start,'@partner')
+    voices[key]={0:variants(start-12,['@hero','@partner'])[1]}
+add('wishCrest',0x1e664c,'0-9')
+add('wishMoney',0x1e7098,'0-3')
 
 # T01P05 construction sign and both ten-entry gCommonMakuhita tables.
 assert command(0x199768)[:2]==(0x3b,14)

@@ -5,7 +5,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
   const s=await T.start(p=>{
     p.realms.area="hub";
     Object.assign(p.realms.rescue,{hero:"Pikachu",partner:"Squirtle",cleared:[0,1],story:["awake"]});
-  },{map:"MysteryDungeon",x:8,y:20,facing:"left"},{out:"/tmp/rescue-base",init:()=>performance.setResourceTimingBufferSize(10000),onMissing:path=>{if(path!=="/favicon.ico")missing.add(path);}});
+  },{map:"MysteryDungeon",x:8,y:20,facing:"left"},{storage:{"pokemon-sound":"off"},out:"/tmp/rescue-base",init:()=>performance.setResourceTimingBufferSize(10000),onMissing:path=>{if(path!=="/favicon.ico")missing.add(path);}});
   const place=async(x,y,facing="up")=>s.eval(async pos=>Overworld.teleport({...pos,map:Overworld.position().map}),{x,y,facing});
   const arrive=async map=>s.page.waitForFunction(m=>Overworld.position().map===m&&Overworld.idle(),map,{timeout:12000});
   const until=async fn=>{
