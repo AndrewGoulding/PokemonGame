@@ -186,16 +186,21 @@ const expand=require("./lib/at4px"),happy=Buffer.alloc(40*40*4*16);
 const starters=[1,4,7,25,52,54,66,104,133,152,155,158,277,280,283,325];
 const faces=new Map();
 for(let p=0x510d50;p<=0x510d50+56*8;p+=8)faces.set(name(p),ptr(p+4));
-starters.forEach((id,i)=>{
-  const file=faces.get("kao"+String(id).padStart(3,"0")),entry=ptr(file+4)+8;
+function face(file,expression,sheet,stride,left,top,flip){
+  const entry=ptr(file+4)+expression*8;
   const colors=ptr(entry),tiles=expand(rom,ptr(entry+4),800);
   for(let y=0;y<40;y++)for(let x=0;x<40;x++){
     const at=((y>>3)*5+(x>>3))*64+(y%8)*8+x%8;
     const color=colors+4*((tiles[at>>1]>>(4*(at%2)))&15);
-    const out=((40*i+y)*40+39-x)*4;
-    happy.set(rom.subarray(color,color+3),out);happy[out+3]=255;
+    const out=((top+y)*stride+left+(flip?39-x:x))*4;
+    sheet.set(rom.subarray(color,color+3),out);sheet[out+3]=255;
   }
-});
+}
+starters.forEach((id,i)=>face(faces.get("kao"+String(id).padStart(3,"0")),1,happy,40,0,i*40,true));
+// Post Office clients use unflipped expression zero in kao archive order.
+const clients=Buffer.alloc(320*320*4);
+[...faces.values()].forEach((file,i)=>face(file,0,clients,320,(i%8)*40,(i>>3)*40,false));
+writePng(dir+"/clients.png",320,320,clients);
 const portraitPath=dir+"/starter-reveal.png";
 writePng(portraitPath,40,640,happy);
 const revealImage="data:image/png;base64,"+fs.readFileSync(portraitPath).toString("base64");

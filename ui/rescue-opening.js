@@ -36,11 +36,7 @@ window.RescueOpening=(()=>{
       g.putImageData(image,0,0);
     };
   }
-  function display(interview){
-    const canvas=Object.assign(document.createElement("canvas"),{width:240,height:192,className:"rescue-opening"});
-    canvas.setAttribute("role","group");
-    const g=canvas.getContext("2d"),background=interview?portal(g):null;
-    const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function painter(g){
     const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
     function box(x,y,w,h){
       rect(x+2,y+2,w,h,"#07132dbb");
@@ -57,6 +53,14 @@ window.RescueOpening=(()=>{
         x+=data[0];
       }
     }
+    return {rect,box,text};
+  }
+  function display(interview){
+    const canvas=Object.assign(document.createElement("canvas"),{width:240,height:192,className:"rescue-opening"});
+    canvas.setAttribute("role","group");
+    const g=canvas.getContext("2d"),background=interview?portal(g):null;
+    const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const {rect,box,text}=painter(g);
     let draw=()=>{},id,start=performance.now(),mode="intro",fade=0;
     function render(){
       const frame=reduced?delay*40:Math.floor((performance.now()-start)*.06);
@@ -232,5 +236,5 @@ window.RescueOpening=(()=>{
     try{return await view.name(value,max,prompts[0]);}
     finally{view.close();}
   }
-  return {run,hero};
+  return {run,hero,painter,width};
 })();

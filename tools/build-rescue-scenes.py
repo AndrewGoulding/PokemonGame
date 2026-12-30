@@ -427,15 +427,23 @@ for key,start,sector in [('ordinaryLoss',0x19f048,0),('ordinaryEvening',0x19f3a8
 # are chosen by the job, so retain the sector, actor kind and position.
 job_cast=[[part,kind,d,x,y] for _,d,x,y,_,part,kind in sources[0x18f840][2]]
 assert command(0x18f8b0)[:2]==(0x3c,0x23)
+# Keep the original window controls alongside the plain transcript.
+client_faces=[int(rom[ptr(p)+3:ptr(p)+6]) for p in range(0x510d50,0x510d50+57*8,8)]
+def window_text(text):
+    return re.sub(r'~([0-9a-fA-F]{2})', lambda m: bytes.fromhex(m[1]).decode('cp1252'), text.strip()).replace('$t','@team')
+
 thanks=[]
+windows=[]
 addr=0xe0184
 for i in range(5):
     end=rom.index(0,addr)
     text=clean(rom[addr:end].decode('latin1'),['','@first']).replace('$i0','@first')
     assert text.startswith('Thank you')
+    windows.append(window_text(rom[addr:end].decode('latin1').replace('$m1','@first').replace('$i0','@first')))
     thanks.append(text)
     addr=(end+4)&~3
 scenes['jobThanks']=[thanks[i] for i in (0,1,2,4,3)]
+receipts={'jobThanks':[windows[i] for i in (0,1,2,4,3)]}
 
 # MR_InitStateDialogue and the Toolbox item receipts use inline strings
 # rather than station commands. Keep the page breaks and amount slots.
@@ -452,6 +460,7 @@ for key,addr in [
     text=text.replace('$i1','@first' if key.endswith('Swap') else '@second')
     for token in ('$i0','$d0','$h'):
         text=text.replace(token,'@second')
+    receipts['reward_'+key]=[window_text(line) for line in text.split('#P')]
     scenes['reward_'+key]=[clean(line,[]) for line in text.split('#P')]
     assert all('$' not in page for page in scenes['reward_'+key])
 
@@ -1824,7 +1833,7 @@ for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
             assert word(pos)&65535 == count and m not in cycles
             cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
             assert all(0 < delay < 256 for delay in cycles[m])
-data += 'window.RescueDirection=' + json.dumps(dict(jobCast=job_cast,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:

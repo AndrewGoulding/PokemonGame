@@ -1266,7 +1266,7 @@ window.RescueScreen=(()=>{
           const start=lines.indexOf(job.text,from);
           if(start<0)continue;
           for(let i=start;i<start+job.count;i++)
-            lines[i]={text:lines[i],job,key:"jobThanks",beat:["4/11",0,i===start?[["wait",30]]:[]]};
+            lines[i]={text:lines[i],job,receipt:job.windows?.[i-start],key:"jobThanks",beat:["4/11",0,i===start?[["wait",30]]:[]]};
           from=start+job.count;
         }
       }

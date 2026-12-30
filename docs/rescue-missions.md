@@ -49,3 +49,9 @@ Run `node tests/browser/rescue-ordinary.js` with the browser harness. It places 
 The scene builder reads the mission reward strings at B24E offsets `0xE0434`–`0xE06A8` and the item receipts beginning at `0xDBAA0`. The client announces a cash reward or the first promised item. Further items use the additional item message. Receipts use the current leader's name and distinguish a solo expedition from a group. Friend Areas and statues already owned have their own explanations for the 1,000 Poké payment. The carry-limit warning remains visible when some of the payment cannot be kept.
 
 The Post Office browser test starts five points short of Bronze Rank. It checks the cash and bonus item messages, promotion, save and reload, then a solo Friend Area award. Headless cases cover the other rank boundaries, duplicate compensation, full storage and Toolbox replacement. The browser retains its existing selection menus and handles overflow after the receipts.
+
+### Post Office reward windows
+
+The scene builder retains the B24E line breaks, centering and color commands separately from the readable transcript. The stage map builder extracts expression zero, unflipped, from the 57 dialogue files in the monster archive at `0x510D50`. Clients without a dialogue file speak without a portrait. Run both builders with the same B24E cartridge when regenerating the windows.
+
+The windows use the opening's ROM font and the browser game's existing frame and palette. Screen still handles text speed, the accessible transcript and advancing each page. Oversized names, unsupported glyphs and local notices fall back to the scrolling textbox. The overflow choices still use the regular selection menu.

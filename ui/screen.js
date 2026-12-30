@@ -349,5 +349,5 @@
 
   const setCharDelay = (ms) => { charMs = ms; };
 
-  window.Screen = { frameMenu, setCharDelay, printed, spriteKey, spriteUrl, iconUrl, setSprite, clearSprite, spriteTag, ballIcon, escapeHtml, say, read, message, ask, prompt, yesNo, clearMenu, learnMovePrompt, waitForA };
+  window.Screen = { frameMenu, setCharDelay, printed, spriteKey, spriteUrl, iconUrl, setSprite, clearSprite, spriteTag, ballIcon, escapeHtml, say, read, readPage: read1, message, ask, prompt, yesNo, clearMenu, learnMovePrompt, waitForA };
 })();

@@ -359,6 +359,69 @@ window.RescueDirector=(()=>{
       await animate(perform(stage,null,[["cue",3],...sections[2]]));
     }else await animate(perform(stage,null,sections[0]));
   }
+  // Keep the plain page in Screen for input, text speed and the live region.
+  // Only interpret controls from the ROM, never from a player's team name.
+  function receiptPage(s,entry){
+    const [key,index,first,second]=entry.receipt;
+    const template=RescueDirection.receipts[key][index];
+    const team=s.teamName||RescueStory.heroName(s)+" & "+RescueStory.partnerName(s);
+    const values={"@first":first,"@second":second,"@team":team};
+    const colors={"#CN":"#ffdf56","#CG":"#77faff","#C5":"#75cfff","#C4":"#8cff82","#R":"#fff"};
+    const centered=template.startsWith("#+"),rows=[];
+    const speaker=centered?"":RescueMissions.species(entry.job.client)+": ";
+    const slot=centered?-1:RescueDirection.clientFaces.indexOf(entry.job.client);
+    const portrait=slot<0?null:imageFor("rescue/scenes/clients");
+    const {width,painter}=RescueOpening;
+    let color="#fff";
+    for(const line of template.split("\n")){
+      const row={runs:[],width:0};
+      if(!rows.length&&speaker){
+        row.runs.push([speaker,"#ffdf56"]);row.width=width(speaker);
+      }
+      for(const token of line.trim().split(/(#C.|#R|#\+|@first|@second|@team)/)){
+        if(!token||token==="#+")continue;
+        if(Object.hasOwn(colors,token)){color=colors[token];continue;}
+        const value=String(Object.hasOwn(values,token)?values[token]:token);
+        row.runs.push([value,color]);row.width+=width(value);
+      }
+      rows.push(row);
+    }
+    // A long custom name or a local notice can require ordinary scrolling.
+    if(Array.from(entry.text).some(c=>!RescueOpeningData.glyphs[c])||rows.length>3||rows.some(row=>row.width>210)||
+      rows.map(row=>row.runs.map(([v])=>v).join("")).join(" ")!==entry.text)return null;
+    const textbox=document.getElementById("textbox");
+    return g=>{
+      const {box,text,rect}=painter(g);
+      box(6,120,228,64);
+      if(portrait?.naturalWidth){
+        box(12,70,48,48);
+        g.drawImage(portrait,(slot%8)*40,(slot>>3)*40,40,40,16,74,40,40);
+      }
+      let offset=textbox.textContent.length;
+      let y=144-8*(rows.length-1);
+      for(const row of rows){
+        let x=centered?120-(row.width>>1):14;
+        for(const [value,tint] of row.runs){
+          if(offset>0)text(value.slice(0,offset),x,y,tint);
+          offset-=value.length;x+=width(value);
+        }
+        offset--;y+=16;
+      }
+      if(textbox.classList.contains("more"))
+        for(let i=0;i<4;i++)rect(218+i,174+i,7-2*i,1,"#ffdf56");
+    };
+  }
+  async function readReceipt(draw,text){
+    const textbox=document.getElementById("textbox"),opacity=textbox.style.opacity;
+    current.receipt=draw;
+    textbox.style.opacity="0";
+    try{await Screen.readPage(text);}
+    finally{
+      Screen.say("");
+      textbox.style.opacity=opacity;
+      delete current.receipt;
+    }
+  }
   async function play(s,pages,say,choose,nameTeam){
     const queue=pages.slice();
     let response;
@@ -413,7 +476,9 @@ window.RescueDirector=(()=>{
             speaker.active=true;current.focus=speaker;
           }
         }
-        await say(text);
+        const receipt=entry.receipt&&window.RescueOpening?.painter&&window.Screen?.readPage&&receiptPage(s,entry);
+        if(receipt)await readReceipt(receipt,text);
+        else await say(text);
         const exit=RescueDirection.exits[key]?.[index];
         if(exit&&beat&&!entry.question&&queue[0]?.beat?.[0]!==beat[0]&&(queue[0]?.key!==key||beat[0]==="101/83")){
           window.Screen?.say?.("");
@@ -522,6 +587,7 @@ window.RescueDirector=(()=>{
       g.fillStyle="rgba(15,21,78,0.46)";
       g.fillRect(0,0,240,160);
     }
+    current.receipt?.(g);
     const fade=current.fade;
     if(fade?.alpha&&!(reduce&&fade.frames<15)){
       g.globalAlpha=fade.alpha;

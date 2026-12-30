@@ -17,7 +17,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       if(mode==="solo"){
         t.cleared.push(17);t.story.push("base","Team formation","Luminous Cave");
       }
-      m.list=mode==="loss"?[]:[{zone:1,depth:2,type:mode==="solo"?0:1,client:16,target:mode==="solo"?16:290,
+      m.list=mode==="loss"?[]:[{zone:1,depth:2,type:mode==="solo"?0:1,client:mode==="solo"?10:16,target:mode==="solo"?10:290,
         item:55,prize:58,seed:123,reward:mode==="pair"?1:9,area:mode==="solo"?"Dragon Cave":undefined,active:true}];
       let loc=Rescue.begin(t,1,351),key=".";
       if(mode==="loss")Object.assign(t.run,{belly:1,hunger:9.5,hp:1});
@@ -46,7 +46,11 @@ const T=require("./lib"),assert=require("node:assert/strict");
         const line=await s.eval(()=>document.getElementById("textbox").textContent);
         if(!pages.has(line)){
           console.log(mode,p.set,line);
-          if(p.set==="4/11")await s.shot(mode+"-reward-"+pages.size);
+          if(p.set==="4/11"){
+            await s.wait(150);
+            assert.equal(await s.eval(()=>document.getElementById("textbox").style.opacity),"0",line);
+            await s.shot(mode+"-reward-"+pages.size);
+          }
         }
         pages.add(line);
         if(mode==="pair"&&!saved&&line.includes("save your")){
@@ -78,7 +82,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
   try{
     await s.page.emulateMedia({reducedMotion:"reduce"});await s.boot();
     await trip("pair",["4/11","101/6","104/3","101/7"]);
-    await s.page.reload();await s.boot();
+    await s.page.reload({timeout:120000});await s.boot();
     const resumed=new Set();
     for(let i=0;i<100;i++){
       const state=await s.eval(()=>({idle:Overworld.idle(),set:RescueDirector.set}));

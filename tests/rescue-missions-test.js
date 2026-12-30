@@ -2,6 +2,12 @@
 const assert=require("node:assert/strict");
 require("./browser/lib").loadHeadless();
 const J=RescueMissions,D=RescueMissionData,I=RescueItems,F=RescueFriends;
+// Window formatting must preserve the plain, accessible transcript.
+for(const [key,pages] of Object.entries(RescueDirection.receipts)){
+  assert.deepEqual(pages.map(text=>text.replace(/#C.|#R|#\+/g,"").replace(/\s+/g," ").trim()),RescueScenes[key]);
+}
+assert.equal(RescueDirection.clientFaces.length,57);
+assert(RescueDirection.clientFaces.includes(10)&&!RescueDirection.clientFaces.includes(16));
 // B24E Thumb 0803C1D0 and 0803C200, called with {id,floor} and mission type.
 const rows=[];
 for(const [zone,{list}] of Object.entries(D.floors)){
@@ -118,7 +124,11 @@ for(const boundary of [50,500,1500,3000,7500,15000]){
   const receipt=J.settle(s);
   assert(receipt.some(line=>line.includes("already have the Sky Blue Plains Friend Area")));
   assert(receipt.some(line=>line.includes("1,000 Poké")));
+  const windows=s.run.thanks[0].windows;
   assert(receipt.some(line=>line.includes("Kept 499 Poké")));
+  assert.equal(windows[receipt.indexOf("Kept 499 Poké after the carry limit.")],undefined);
+  assert.deepEqual(windows[receipt.indexOf("Congratulations!")].slice(0,2),["reward_promotion",0]);
+  assert.deepEqual(windows[receipt.indexOf("Congratulations!")+1].slice(0,2),["reward_promotion",1]);
   assert(receipt.some(line=>line.includes("from the "+J.ranks[J.rank(boundary-1)]+" Rank to the "+J.ranks[J.rank(boundary)]+" Rank!")));
   assert.equal(s.money,99999);
   delete s.run;
