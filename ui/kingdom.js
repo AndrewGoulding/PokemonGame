@@ -9,30 +9,28 @@ window.KingdomScreen = (() => {
     [[40,173],[72,141],[72,77],[136,45],[200,77]],
     [[40,77],[40,141],[168,141],[200,141],[200,77]]
   ];
-  // Corners between consecutive stops, in source map pixels.
-  const bends=[
-    [[[76,77],[76,45]],[],[],[[204,45],[204,77]]],
-    [[[76,173]],[[76,77],[108,77],[108,45]],[[140,109],[172,109],[172,45],[204,45]],[]],
-    [[[76,173]],[],[[76,45]],[[140,109],[204,109]]],
-    [[],[],[],[]]
+  // Road segments share the same 16-pixel grid as the stage markers.
+  const roads=[
+    [[[40,77],[72,77],[72,45],[200,45],[200,77],[136,77],[136,45]],
+     [[72,77],[72,141],[200,141]]],
+    [[[40,173],[72,173],[72,77],[104,77],[104,45],[136,45],[136,109],
+      [168,109],[168,45],[200,45],[200,109],[168,109]]],
+    [[[40,173],[72,173],[72,45],[136,45],[136,109],[200,109],[200,77]]],
+    [[[40,77],[40,141],[200,141],[200,77]]]
   ];
-  const grassRoads = [
-    {right:1, up:1, down:5},
-    {right:2, left:0, down:0},
-    {left:1, right:3, down:4},
-    {left:2, down:4, right:4},
-    {up:3, right:3, left:2},
-    {up:0, left:0}
-  ];
+  const directions={left:[-16,0],right:[16,0],up:[0,-16],down:[0,16]};
+  function connected(world,x,y,u,v) {
+    return roads[world].some(line=>line.some(([a,b],i)=>{
+      if(!i) return false;
+      const [c,d]=line[i-1];
+      const inside=(p,q)=>p>=Math.min(a,c) && p<=Math.max(a,c) &&
+        q>=Math.min(b,d) && q<=Math.max(b,d);
+      return inside(x,y) && inside(u,v);
+    }));
+  }
   const keys = {arrowup:"up",arrowdown:"down",arrowleft:"left",arrowright:"right",
     select:"worlds",backspace:"worlds",w:"up",s:"down",a:"left",d:"right",z:"jump",x:"run",enter:"pause",start:"pause",escape:"pause",m:"pause"};
   const buttons = {jump:0,run:1,up:4,down:5,left:6,right:7};
-  const routes=[
-    grassRoads,
-    [{right:1,up:1},{down:0,left:0,up:2,right:2},{left:1,down:3,right:3},{up:2,left:2,down:4,right:4},{up:3,left:3}],
-    [{right:1,up:1},{down:0,left:0,up:2,right:2},{down:1,left:1,up:3,right:3},{left:2,down:4,right:4},{down:3,left:3}],
-    [{down:1,right:1},{up:0,left:0,right:2},{left:1,right:3},{left:2,up:4,right:4},{down:3,left:3}]
-  ];
   async function open(canvas,player,fromKart,sfx) {
     const maps = await Promise.all(KINGDOM_DATA.maps.map(async src=>{
       const image=new Image();
@@ -44,19 +42,12 @@ window.KingdomScreen = (() => {
     function name() {
       return node===0?"START":node===5?"MARIO KART":(world+1)+"-"+node;
     }
-    function path(a,b) {
-      if (a>b) return path(b,a).reverse();
-      let via=bends[world][a];
-      if (b===5) via=[[76,77],[76,141]];
-      if (a===2 && b===4) via=[[140,45],[140,77]];
-      return [points[a],...via,points[b]];
-    }
     const g = canvas.getContext("2d");
     const screen = document.createElement("canvas");
     screen.width=256; screen.height=240;
     const video = screen.getContext("2d"), frame = video.createImageData(256,240);
     const pixels = new Uint32Array(frame.data.buffer);
-    let buffer, node=fromKart?5:0, route=[], [x,y]=points[node];
+    let buffer, node=fromKart?5:0, target=null, [x,y]=points[node];
     let game=null, paused=false, result="", last=performance.now(), elapsed=0, destination;
     const held = new Set();
     const ink="#161327", gold="#ffda59", mint="#89fff1";
@@ -76,11 +67,11 @@ window.KingdomScreen = (() => {
       g.fillStyle="rgba(12,10,26,0.65)";
       g.fillRect(0,0,480,384);
       g.fillStyle=ink;
-      g.fillRect(49,55,382,274);
-      g.strokeStyle=mint;g.lineWidth=3;g.strokeRect(55,61,370,262);
-      text("CHOOSE WORLD",240,95,gold,22);
+      g.fillRect(49,75,382,234);
+      g.strokeStyle=mint;g.lineWidth=3;g.strokeRect(55,81,370,222);
+      text("CHOOSE WORLD",240,117,gold,22);
       titles.forEach((title,i)=>{
-        const y=132+i*42, selected=i===choice;
+        const y=154+i*42, selected=i===choice;
         if(selected) {
           g.fillStyle=gold;
           g.fillRect(70,y-24,340,36);
@@ -89,7 +80,6 @@ window.KingdomScreen = (() => {
         text(title,216,y,selected?ink:"white",18);
         text(count(i),363,y,selected?ink:mint,17);
       });
-      text("↑ ↓ MOVE     A ENTER     B BACK",240,302,mint,16);
     }
     function map(now) {
       const atlas=maps[world];
@@ -117,13 +107,11 @@ window.KingdomScreen = (() => {
       }
       const px=Math.round(x)*2-16, py=Math.round(y)*2-28;
       g.drawImage(atlas,232,0,24,28,px-24,py-46-(Math.sin(now/155)>0?2:0),48,56);
-      if(!route.length) {
+      if(!target) {
         g.strokeStyle=gold;g.lineWidth=3;
         g.strokeRect(px-18,py-27,36,36);
       }
-      text(name(),66,373,gold,17);
-      text(node===0 && !world?"↓ KART   → 1-1   START WORLDS":"D-PAD MOVE   A PLAY   START WORLDS",244,373,"white",13);
-      text("B HUB",436,373,mint,15);
+      if(node>=0 && !target) text(name(),240,373,gold,17);
       if(choice!==null) picker();
     }
     function release() {
@@ -166,7 +154,7 @@ window.KingdomScreen = (() => {
         }
         return;
       }
-      if(route.length) return;
+      if(target) return;
       if(choice!==null) {
         if(action==="run") choice=null;
         else if(action==="jump" || action==="pause" || action==="worlds") {
@@ -181,19 +169,18 @@ window.KingdomScreen = (() => {
         sfx("se_select");
         return;
       }
-      const roads=routes[world];
       if(action==="run") destination="hub";
       else if(action==="pause" || action==="worlds") choice=world;
       else if(action==="jump") {
         if(node===5) destination="kart";
-        else if(node===0) move(1);
-        else play();
-      } else if(roads[node][action]!==undefined) move(roads[node][action]);
-    }
-    function move(next) {
-      route=path(node,next).slice(1);
-      node=next;
-      sfx("se_select");
+        else if(node>0) play();
+      } else if(directions[action]) {
+        const [dx,dy]=directions[action], u=x+dx, v=y+dy;
+        if(!connected(world,x,y,u,v)) return;
+        target=[u,v];
+        node=points.findIndex(([a,b])=>a===u && b===v);
+        sfx("se_select");
+      }
     }
     function step() {
       if(game) {
@@ -206,11 +193,11 @@ window.KingdomScreen = (() => {
             sfx("se_pin");
           }
         }
-      } else if(route.length) {
-        const [tx,ty]=route[0];
+      } else if(target) {
+        const [tx,ty]=target;
         const delta=n=>Math.sign(n)*Math.min(3,Math.abs(n));
         x+=delta(tx-x); y+=delta(ty-y);
-        if(x===tx && y===ty) route.shift();
+        if(x===tx && y===ty) target=null;
       }
     }
     function drawStage() {

@@ -4,10 +4,10 @@
 const assert = require("node:assert/strict");
 const {NES} = require("../vendor/jsnes/jsnes.min.js");
 global.window = global;
-let memory;
+let memory, ppu;
 global.jsnes = {NES:class extends NES {
   constructor(opts) { super(opts); memory=this.cpu.mem; }
-  loadROM(data) { super.loadROM(data); memory=this.cpu.mem; }
+  loadROM(data) { super.loadROM(data); memory=this.cpu.mem; ppu=this.ppu; }
 }};
 require("../data/kingdom.js");
 require("../game/kingdom.js");
@@ -28,15 +28,39 @@ for (const world of [2,3,4]) for (const stage of [1,2,3,4]) {
   assert.equal(game.step(),"Stage clear!");
 }
 console.log("Worlds 2–4 stage starts and clear detection passed");
+// Travel beyond both NES pages and return before finishing 1-1.
+function roundTrip(game) {
+  const cameraX=()=>memory[0x71a]*256+memory[0x71c];
+  const original=memory.slice(0x500,0x5d0);
+  const originalTiles=ppu.nameTable[0].tile.slice(128);
+  for(const direction of [1,-1]) {
+    game.button(7,direction===1);
+    game.button(6,direction===-1);
+    for(let i=0;i<550;i++) {
+      memory[0xce]=32;
+      memory[0xb5]=1;
+      memory[0x9f]=0;
+      memory[0x79f]=5;
+      memory[0x57]=direction*40;
+      assert.equal(game.step(),null);
+    }
+    if(direction===1) assert(cameraX()>700);
+  }
+  assert.equal(cameraX(),0);
+  assert.deepEqual(memory.slice(0x500,0x5d0),original);
+  assert.deepEqual(ppu.nameTable[0].tile.slice(128),originalTiles);
+  game.button(6,false);
+}
 for (const stage of [1,2,3,4]) {
   const game=Kingdom.start(stage,()=>{});
   const start=stage===2?560:220;
   let result;
-  for(let f=1;f<=3000 && !result;f++) {
+  for(let f=1;f<=4000 && !result;f++) {
     if(f===start) {
       assert.equal(memory[0x75c],stage-1);
       assert.equal(memory[0x760],[0,2,3,4][stage-1]);
       assert.equal(memory[0x77a],0);
+      if(stage===1) roundTrip(game);
       game.button(7,true);
       game.button(1,true);
     }

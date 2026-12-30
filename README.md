@@ -21,12 +21,15 @@ Save normally to keep the reset, or reload before saving to undo it.
 
 For **Mushroom Kingdom**, walk south from the Realm Hub arrival point.
 Face the green checkered portal and press A. World 1 opens at START.
-Press Right for 1-1 or Down for Mario Kart. On any map, press **START**
-(Enter) or SELECT (Backspace) to choose Worlds 1–4. Use the D-pad and
-A to enter a world, then follow the roads and press A to play a stage.
+Move one tile per D-pad press. From START, go right twice, then up twice
+for 1-1. For Mario Kart go right twice, down four tiles and right eight.
+On any map, press **START** (Enter) or SELECT (Backspace) to choose
+Worlds 1–4. Use the D-pad and A to enter a world, then follow the roads
+and press A to play a stage.
 All 16 stages are available immediately.
 On the map, B returns to the hub. In a stage, A jumps, B runs or fires,
-and START pauses. Press B while paused to return to the map. Cleared
+and START pauses. Walk left to revisit earlier terrain in the same area.
+Press B while paused to return to the map. Cleared
 stages are marked on the map and recorded with your normal manual save.
 
 The stage program and graphics come from the supplied Classic NES Series

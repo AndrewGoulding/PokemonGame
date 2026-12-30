@@ -4,14 +4,25 @@ const T = require("./lib");
 (async () => {
   const s = await T.start(p=>{p.realms.area="hub";},{map:"RealmHub",x:11,y:15,facing:"down"},{out:"/tmp/kingdom"});
   const wait = name => s.page.waitForFunction(n=>document.getElementById("overlay-full").dataset.kingdom===n,name,{timeout:10000});
-  const move = async key => {await s.press(key);await s.wait(600);};
+  const paths=[
+    ["RRUU","RRRR","RR","RRDDLL"],
+    ["RRUUUU","UURRUURR","DDDDRRUUUURRDD","DD"],
+    ["RRUU","UUUU","UURRRR","DDDDRRRRUU"],
+    ["DDDD","RRRRRRRR","RR","UUUU"]
+  ];
+  async function move(path) {
+    for(const key of path) {
+      await s.press("Arrow"+({R:"Right",L:"Left",U:"Up",D:"Down"})[key]);
+      await s.wait(140);
+    }
+  }
   try {
     await s.boot();
     await s.eval(()=>Screen.setCharDelay(1));
     await s.press("z");await s.page.waitForFunction(()=>GbaMenus.showing==="yesno");await s.wait(250);await s.press("z");
     await wait("map");
     await s.shot("map");
-    for(const [i,key] of ["ArrowRight","ArrowRight","ArrowRight","ArrowDown"].entries()) {
+    for(const [i,key] of paths[0].entries()) {
       await move(key);
       await s.press("z");
       await wait("1-"+(i+1));
@@ -26,13 +37,12 @@ const T = require("./lib");
       if(world===1) break;
       await s.shot("world"+world);
       for (let stage=1;stage<=4;stage++) {
-        await move("ArrowRight");
-        await s.wait(600);
+        await move(paths[world-1][stage-1]);
         await s.press("z");await wait(world+"-"+stage);
         await s.press("Enter");await s.press("x");await wait("map");
       }
     }
-    await move("ArrowDown");
+    await move("RRDDDDRRRRRRRR");
     await s.wait(1000);
     await s.press("z");
     await s.page.waitForFunction(()=>Overworld.position().map==="MushroomKingdom" && Overworld.idle(),null,{timeout:10000});
