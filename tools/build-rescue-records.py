@@ -17,13 +17,16 @@ def pointer(offset):
     return address
 
 
-def text(offset):
+def text(offset, formatted=False):
     s = rom[offset:rom.index(0, offset)].decode('latin1')
     for code, glyph in [('\x82\xa0', ''), ('\x82\xa2', ''), ('\x87Q', 'B'),
                         ('\x84\x86', 'R'), ('\x87R', 'the +Control Pad'), ('\x83¿\x83Ä', 'Poké'),
                         ('#P', '\n\n'), ('#=2', '  '), ('#W', ' ')]:
+        if formatted and code == '#P':
+            continue
         s = s.replace(code, glyph)
-    s = re.sub(r'#(C.|R|\+)', '', s)
+    if not formatted:
+        s = re.sub(r'#(C.|R|\+)', '', s)
     s = re.sub(r'~([0-9a-f]{2})', lambda m: bytes.fromhex(m[1]).decode('cp1252'), s)
     assert not re.search('[\x80-\x9f]', s), repr(s)
     return s.strip()
@@ -42,9 +45,26 @@ def table(base, count, stride=4):
     return [text(pointer(base + i * stride)) for i in range(count)]
 
 
+# B01P01 group 2, Pelipper's flight over the yard.
+def cue(index, opcode):
+    p = 0x19e920 + index * 16
+    assert rom[p] == opcode
+    return p
+
+
+def wait(index):
+    return struct.unpack_from('<H', rom, cue(index, 0xdb) + 2)[0]
+
+
 data = dict(
     log=table(0x10b04c, 32),
-    news=[[text(pointer(i)), text(pointer(i + 4))] for i in range(0xeba18, 0xeba18+56*8, 8)],
+    news=[[text(pointer(i)), text(pointer(i + 4), True)] for i in range(0xeba18, 0xeba18+56*8, 8)],
+    paper=dict(archive=text(0xdfc04), mailbox=text(0xdfc8c), store=text(0xe0308),
+               read=text(0xe0310), she=text(0xdfc4c), he=text(0xdfc50)),
+    delivery=dict(flap=text(pointer(cue(6, 0x36) + 12)), drop=text(pointer(cue(16, 0x36) + 12)),
+                  high=rom[cue(4, 0x60) + 4], low=rom[cue(11, 0x68) + 4],
+                  turn=rom[cue(9, 0x91) + 1], pose=rom[cue(13, 0x54) + 2],
+                  pause=wait(10), release=wait(14), hold=wait(17)),
     credits=[credits(i) for i in range(27)],
     wishes=table(0x10579c, 5, 8),
     offsets=[struct.unpack_from("<hh",rom,0xf4468+4*i) for i in range(25)],

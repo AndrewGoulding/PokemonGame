@@ -65,6 +65,7 @@ async function jobs(count,area){
     const J=RescueMissions,m=J.init(s);
     const j={zone:area?3:0,depth:area?7:2,type:0,client:16,target:16,item:55,prize:58,seed:123,reward:area?9:0};
     m.day=s.marketDay;m.board=[];m.mail=[];
+    if(area)for(const id of [...s.records.inbox])RescueRecords.storePaper(s,id);
     if(area){j.area=area;m.mail.push(j);}else m.board.push(j);
     const title=J.letter(j).title;
     await act(area?"mailbox":"bulletin",area?"Check Mail":"Bulletin Board",title,"Accept",

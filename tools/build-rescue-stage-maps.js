@@ -153,7 +153,10 @@ const pal=files.get("S01"),delay=u(pal+64);
 assert.equal(u(pal),1);assert.equal(u(pal+66),63);
 const palettes=Array.from({length:u(pal+66)},(_,frame)=>Array.from({length:15},(_,i)=>
   rom.readUIntLE(pal+68+frame*60+i*4,3)));
-const symbol=c=>({0x8742:"★",0x8160:"～",0x81f4:"♪",133:"⋯",145:"‘",146:"’",147:"“",148:"”",189:"♂",190:"♀"}[c]||String.fromCharCode(c));
+// Pokemon Mail status icons, table 0xE8B94.
+const mailIcons={};
+for(const [index,icon] of [[1,"✉"],[6,"📰"]])mailIcons[rom.readUInt16BE(ptr(0xe8b94+4*index))]=icon;
+const symbol=c=>({...mailIcons,0x8742:"★",0x8160:"～",0x81f4:"♪",133:"⋯",145:"‘",146:"’",147:"“",148:"”",189:"♂",190:"♀"}[c]||String.fromCharCode(c));
 const text=p=>rom.toString("latin1",p,rom.indexOf(0,p)).replace(/#\+/g,"")
   .replace(/~([\da-f]{2})/gi,(_,n)=>symbol(parseInt(n,16)));
 const intro=Array.from({length:6},(_,i)=>{
@@ -174,10 +177,14 @@ assert.equal(keys[83][6]," ");
 const glyphs={},font=ptr(ptr(0x30054c)+4),table=ptr(font+4);
 for(let i=0;i<rom.readUInt32LE(font);i++){
   const p=table+i*12,c=u(p+4);
-  if(c<32||(c>255&&c!==0x8742&&c!==0x8160&&c!==0x81f4))continue;
+  if(c<32||(c>255&&!mailIcons[c]&&c!==0x8742&&c!==0x8160&&c!==0x81f4))continue;
   glyphs[symbol(c)]=[u(p+6),...Array.from({length:12},(_,y)=>{
     let row=0;
-    for(let x=0;x<12;x++)if((rom[ptr(p)+y*6+(x>>1)]>>(x%2*4))&15)row|=1<<x;
+    for(let x=0;x<12;x++){
+      const pixel=(rom[ptr(p)+y*6+(x>>1)]>>(x%2*4))&15;
+      // The two mail glyphs have opaque outlines and internal ink.
+      if(mailIcons[c]?pixel===7:pixel)row|=1<<x;
+    }
     return row;
   })];
 }

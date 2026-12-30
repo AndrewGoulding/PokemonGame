@@ -377,6 +377,10 @@ window.RescueScreen=(()=>{
       if(name==="Lucario")g.filter="grayscale(1)";
       actor(g,name,x+left,y+(name==="Lucario"?304:303));g.restore();
     }
+    if(s.records.inbox.length||s.missions?.mail.length){
+      const icon=s.records.inbox.length?"📰":"✉";
+      RescueOpening.painter(g).text(icon,x+243,y+237,"#ffdf56");
+    }
     for(const npc of Rescue.residents(s,Rescue.base))
       actor(g,npc.name,x+npc.x*16,y+npc.y*16,npc.dir);
     if(building)actor(g,"Mankey",x+304,y+320);
@@ -1045,7 +1049,7 @@ window.RescueScreen=(()=>{
       if(r.zone===0&&!s.cleared.includes(0))await say(scene("woodsDefeat"));
       const retry=story.setback(s,r.zone,staged);
       if(retry.length)await say(retry);
-      else if(id<75&&(s.cleared.includes(id)||id>18&&id!==42))await say(story.ordinary(s,"failure",staged));
+      else if(id<75&&(s.cleared.includes(id)||id>18&&id!==42))await homecoming("failure");
     }
     const timeout=()=>failure("A powerful wind blows your team out of the dungeon!");
     async function nextFloor(destination){
@@ -1126,11 +1130,27 @@ window.RescueScreen=(()=>{
         screen.text("Left / Right   Page       B   Back",18,169,gold,ink,"small");
       }});
     }
-    async function news(){
+    const paperRow=id=>({paper:id,title:book.news[id][0],status:s.records.read.includes(id)?"":"New",location:"",grade:""});
+    async function readPaper(view,id){
+      const pages=records.article(s,id,staged);
+      if(staged)return view.newspaper(book.news[id][0],pages);
+      await view.say(pages);
+    }
+    async function news(desk){
       const ids=records.issues(s);
       if(!ids.length)return say("No Pokémon News yet.");
-      const id=await pick("Pokémon News",ids,i=>(s.records.read.includes(i)?"":"* ")+book.news[i][0]);
-      if(id!=null)await say(records.article(s,id));
+      const view=desk||(staged?RescueOpening.toolbox():{say,choose});
+      let cursor=0;
+      try{
+        for(;;){
+          const rows=ids.map(paperRow);
+          const selected=staged?await view.jobPages(book.paper.archive,rows,cursor,0,null,true):
+            await view.choose(book.paper.archive,0,0,rows.map(row=>row.title),{cursor});
+          if(selected<0)return;
+          cursor=selected.info??selected;
+          await readPaper(view,ids[cursor]);
+        }
+      }finally{if(!desk)view.close?.();}
     }
     async function ending(guests=[]){
       const play=id=>music?.("rescue_"+id);
@@ -1428,6 +1448,11 @@ window.RescueScreen=(()=>{
         }
       }
       if(pages.length)await say(pages);
+      if(staged&&s.records.paperDay===s.marketDay&&pages.some(page=>page.key==="nextMorning")&&p.location.map===Rescue.base){
+        const view=RescueOpening.toolbox();
+        try{await view.delivery();}
+        finally{view.close();}
+      }
     }
     async function resolveItems(items){
       const view=staged&&RescueOpening.toolbox();
@@ -2007,13 +2032,15 @@ window.RescueScreen=(()=>{
       async function browse(key){
         const group=m[key],posted=key==="board"?notices:[];
         let cursor=0;
-        while(group.length+posted.length){
+        const papers=key==="mail"?s.records.inbox:[];
+        while(group.length+posted.length+papers.length){
           const rows=posted.map(e=>({title:e.label,location:"Special mission",grade:"",status:""}));
           for(const j of group){
             const done=r&&j.zone===Rescue.entrance(r.zone)&&r.completed?.includes(j.depth);
             const status=key==="list"?(done?"Done":j.active?"GO":""):J.accepted(s,j)?l.accepted:"";
             rows.push({...J.letter(j),status});
           }
+          rows.push(...papers.map(paperRow));
           cursor=Math.min(rows.length-1,cursor);
           const rank=key==="list"?J.ranks[J.rank(m.points)]+"  "+m.points+" pts":null;
           const selection=staged?await view.jobPages(title[key],rows,cursor,m.list.length,rank):
@@ -2022,6 +2049,12 @@ window.RescueScreen=(()=>{
           cursor=selection.info??selection;
           if(posted[cursor])return {notice:posted[cursor]};
           const j=group[cursor-posted.length],row=rows[cursor];
+          if(row.paper!=null){
+            const action=selection.info!=null?1:await menu(row.title,[book.paper.store,book.paper.read],{cursor:1});
+            if(action===0)records.storePaper(s,row.paper);
+            if(action===1)await readPaper(view,row.paper);
+            continue;
+          }
           const info=()=>staged?view.jobInfo(row):view.say([row.body,...J.details(j)]);
           if(selection.info!=null||r){await info();continue;}
           const prompt=row.title+"\n"+row.location+"   "+row.grade;
@@ -2057,13 +2090,19 @@ window.RescueScreen=(()=>{
         let cursor=0;
         for(;;){
           const items=[title[source],l.list];
-          if(source==="mail")items.push(l.news);
-          const disabled=[];
-          if(!m[source].length&&!notices.length)disabled.push(0);
+          const mailbox=source==="mail",disabled=[];
+          if(mailbox){
+            items.push(l.news);
+            if(!records.issues(s).length)disabled.push(2);
+          }
+          if(!m[source].length&&!notices.length&&!(mailbox&&s.records.inbox.length))disabled.push(0);
           if(!m.list.length||tutorial)disabled.push(1);
-          cursor=await menu(J.summary(s),items,{cursor,disabled});
+          if(disabled.includes(cursor))cursor=items.findIndex((_,i)=>!disabled.includes(i));
+          if(cursor<0)return await view.say("No new mail.");
+          const heading=mailbox?book.paper.mailbox+"   "+(s.records.inbox.length+m.mail.length)+"/4":J.summary(s);
+          cursor=await menu(heading,items,{cursor,disabled});
           if(cursor<0)return;
-          if(cursor===2)return {news:true};
+          if(cursor===2){await news(view);continue;}
           const result=await browse(cursor===0?source:"list");
           if(result||tutorial)return result;
         }
@@ -2074,7 +2113,7 @@ window.RescueScreen=(()=>{
       if(result?.zone!=null)return depart(result.zone);
     }
     async function board(source="board",tutorial=false){
-      if(!s.cleared.includes(1))return say("Rescue the Magnemite in Thunderwave Cave first!");
+      if(source==="board"&&!s.cleared.includes(1))return say("Rescue the Magnemite in Thunderwave Cave first!");
       // Existing saves can still depart on their previously accepted request.
       if(s.request){
         const i=await choose("Rescue • "+Rescue.zones[s.request.zone].name+" 2F",0,0,["Depart","Cancel job","Back"]);
@@ -2084,7 +2123,6 @@ window.RescueScreen=(()=>{
       }
       const result=await missionDesk(source,tutorial);
       if(result?.zone!=null)return depart(result.zone);
-      if(result?.news)return news();
       const e=result?.notice;
       if(e&&(e.key==="Gengar missing"||await confirm("Accept "+e.label+"?")))await read(e);
     }
@@ -2583,10 +2621,14 @@ window.RescueScreen=(()=>{
           return firstRequest();
         }
         const letter=story.at(s,"mailbox",staged)[0];
-        if(letter)return read(letter);
-        if(J.refresh(s).mail.length)return board("mail");
+        if(letter){
+          await read(letter);
+          if(letter.key==="Relic mail")records.article(s,53);
+          return;
+        }
+        if(J.refresh(s).mail.length||s.records.inbox.length)return board("mail");
         if(s.request)return say("Accepted rescue: "+Rescue.zones[s.request.zone].name+", floor 2. Take the south trail to depart.");
-        if(records.issues(s).length)return news();
+        if(records.issues(s).length||s.missions.list.length)return board("mail");
         return say(["No new mail. The Pelipper Post Office board is east of Pokémon Square.",story.objective(s)]);
       }
       case "travel":{

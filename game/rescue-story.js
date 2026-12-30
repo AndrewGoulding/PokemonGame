@@ -531,8 +531,8 @@ window.RescueStory=(()=>{
           "Activate the Sky Blue Plains job in your Job List ("+RescueMissions.place(job)+").";
       if(job)return "Finish the "+job.area+" job to allow a Sky Blue Plains reward in the mail.";
       const mail=s.missions?.mail||[];
-      if(!mail.some(j=>j.area==="Sky Blue Plains")&&(mail.length===4||mail.some(j=>j.area)))
-        return "Make room for Sky Blue Plains mail. Take or discard old letters, then finish an outing.";
+      if(!mail.some(j=>j.area==="Sky Blue Plains")&&(mail.length+(s.records?.inbox.length||0)>=4||mail.some(j=>j.area)))
+        return "Make room for Sky Blue Plains mail. Store newspapers, accept requests or discard old letters. Then finish an outing.";
       return plains(s);
     }
     for(const key of ["Pond","Pond plan","Ekans"]){

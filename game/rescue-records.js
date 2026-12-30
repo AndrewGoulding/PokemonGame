@@ -16,11 +16,17 @@ window.RescueRecords=(()=>{
       species:valid(data.species,n=>species.includes(n)),leaders:valid(data.leaders,n=>species.includes(n)),
       moves:valid(data.moves,n=>Number.isInteger(n)&&n>0&&n<=412&&![355,356,357].includes(n)),
       news:valid(data.news,n=>Number.isInteger(n)&&n>=0&&n<56),
-      read:valid(data.read,n=>Number.isInteger(n)&&data.news?.includes?.(n)),
+      deliveryDay:Number.isInteger(data.deliveryDay)?data.deliveryDay:-1,
+      paperDay:Number.isInteger(data.paperDay)?data.paperDay:-1,
+      inbox:[],read:[],
       munchDay:count(data.munchDay),appleDay:count(data.appleDay),
       nextSquareRoll:count(data.nextSquareRoll),
       squareGuest:["food","apple"].includes(data.squareGuest)?data.squareGuest:null
     };
+    const a=s.records;
+    a.inbox=valid(data.inbox,n=>Number.isInteger(n)&&n>=0&&n<56&&!a.news.includes(n))
+      .slice(0,4-(s.missions?.mail.length||0)).sort((x,y)=>x-y);
+    a.read=valid(data.read,n=>a.news.includes(n)||a.inbox.includes(n));
     if(s.story.includes("Munchlax"))s.records.munchDay=0;
     if(s.story.includes("Munchlax Apple"))s.records.appleDay=0;
     // Saves made before the Apple scene can still receive a second visit.
@@ -65,18 +71,46 @@ window.RescueRecords=(()=>{
       return value?line.replace("$d0",String(value)):"---------------";
     });
   }
-  // Special mail takes priority over the next numbered issue. IDs are
-  // zero-based, as in the cartridge mailbox. Relic mail is handled by story.
+  // Keep zero-based issue IDs when moving a newspaper into the archive.
+  function storePaper(s,id){
+    const a=s.records,index=a.inbox.indexOf(id);
+    if(index<0)return false;
+    a.inbox.splice(index,1);
+    add(a.news,id);
+    return true;
+  }
+  // B24E 080961D8: the last eligible special wins. A newspaper takes
+  // the place of the day's job mail. 080963B4 can add one numbered issue.
   function deliver(s){
     const a=s.records;
-    if(!a||!s.cleared.includes(0)||RescueStory.fleeing(s))return;
-    const ids=[];
-    if(s.cleared.includes(17))ids.push(55);
-    if(RescueMissions.rank(s.missions?.points||0)===6)ids.push(54);
-    if(s.cleared.includes(13))ids.push(50,51,52);
-    for(let i=0;i<(s.story.includes("Team Meanies")?50:3);i++)ids.push(i);
-    const next=ids.find(i=>!a.news.includes(i));
-    if(next!=null)a.news.push(next);
+    if(!a||a.deliveryDay===s.marketDay||!s.cleared.includes(0)||RescueStory.fleeing(s))return;
+    a.deliveryDay=s.marketDay;
+    const room=()=>a.inbox.length+(s.missions?.mail.length||0)<4;
+    if(!room())return;
+    const available=i=>!a.news.includes(i)&&!a.inbox.includes(i);
+    const expanded=s.story.includes("Team Meanies")||s.cleared.includes(3);
+    const numbered=()=>{
+      let i=0;
+      for(const id of a.inbox)if(id<50)i=Math.max(i,id+1);
+      while(i<(expanded?50:3)){
+        if(available(i))return i;
+        i++;
+      }
+    };
+    const priority=[];
+    if(s.cleared.includes(17))priority.push(55);
+    if(RescueMissions.rank(s.missions?.points||0)===6)priority.push(54);
+    if(s.cleared.includes(13))priority.push(50,51,52);
+    if(s.cleared.includes(19)&&!s.story.includes("Relic mail"))priority.push(53);
+    const id=priority.find(available)??numbered();
+    if(id==null)return;
+    a.paperDay=s.marketDay;
+    a.inbox.push(id);
+    if(expanded&&room()){
+      const extra=numbered();
+      if(extra!=null)a.inbox.push(extra);
+    }
+    a.inbox.sort((x,y)=>x-y);
   }
   // B24E 0xA1F94 and P01 0x13A554. Only entering the Square can
   // draw a guest. The absolute market day persists across saving and travel.
@@ -92,18 +126,19 @@ window.RescueRecords=(()=>{
   }
   function issues(s){
     const a=s.records;
-    if(s.story.includes("Relic mail"))add(a.news,53);
+    if(s.story.includes("Relic mail")){
+      storePaper(s,53);
+      add(a.news,53);
+    }
     return [...a.news].sort((x,y)=>x-y);
   }
-  function article(s,id){
-    if(!issues(s).includes(id))return [];
+  function article(s,id,formatted=false){
+    if(!issues(s).includes(id)&&!s.records.inbox.includes(id))return [];
     add(s.records.read,id);
-    return D.news[id][1].replaceAll("$m0",RescueQuiz.hero(s)).replaceAll("$m1",s.partner)
-      .split("\n\n").flatMap(page=>{
-        const rows=page.split("\n"),out=[];
-        for(let i=0;i<rows.length;i+=3)out.push(rows.slice(i,i+3).join("\n"));
-        return out;
-      });
+    const pages=D.news[id][1].split("#P");
+    const name=RescueStory.heroName(s);
+    return pages.map(page=>(formatted?page:page.replace(/#C.|#R|#\+/g,""))
+      .replaceAll("$m1",s.girl?D.paper.she:D.paper.he).replaceAll("$m0",()=>name));
   }
   const hungry=s=>s.records?.squareGuest==="food"||s.records?.munchDay>0&&s.marketDay>=s.records.munchDay&&!s.story.includes("Munchlax");
   const droppedApple=s=>s.records?.squareGuest==="apple"||s.records?.appleDay>0&&s.marketDay>=s.records.appleDay&&!s.story.includes("Munchlax Apple");
@@ -259,5 +294,5 @@ window.RescueRecords=(()=>{
     const drops=scatter(s,f,choice);
     return {...drops,message:"Jirachi scattered "+drops.count+" prizes! Collect them before returning to the warp tile."};
   }
-  return {enterSquare,wish,hasStone,restoreWish,wishVisitor,surprise,load,remember,join,floor,success,lines,deliver,issues,article,hungry,feed,droppedApple,apple,decorations,dojo};
+  return {enterSquare,wish,hasStone,restoreWish,wishVisitor,surprise,load,remember,join,floor,success,lines,deliver,storePaper,issues,article,hungry,feed,droppedApple,apple,decorations,dojo};
 })();

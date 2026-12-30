@@ -38,7 +38,7 @@ Run `node tests/rescue-missions-test.js` and `node tests/rescue-story-test.js`. 
 
 The realm uses its own saved town random state, encounter history and campaign flags. Those inputs affect the jobs available each morning. The current level generator picks a reachable client tile from the job seed. Escort movement uses the realm's party AI and visibility checks. The bag tracks quantities by item ID and cannot distinguish every individual sticky or held copy. Full daily board sequences, client positions, escort paths and inventory overflow have not been matched against a continuous cartridge playthrough.
 
-Story notices, regular dungeon clear bonuses outside jobs and the four existing dungeon invitations remain separate. Full Pokémon News, Wonder Mail password exchange and other players' SOS rescues are outside this ordinary job system. The Lucario monument uses an existing sprite.
+Story notices, regular dungeon clear bonuses outside jobs and the four existing dungeon invitations remain separate. [Pokémon News](rescue-records.md#newspaper-delivery) shares the four mailbox slots with requests. Wonder Mail password exchange and other players' SOS rescues are outside this ordinary job system. The Lucario monument uses an existing sprite.
 
 The most useful optional reference is a B24E battery save immediately before a new day, plus the inputs and resulting board and mailbox. A save state before an escort or a payout with a full bag would help verify those cases. Include emulator name and version for save states.
 

@@ -41,6 +41,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     for(let i=0;i<280;i++){
       const p=await s.eval(()=>({map:Overworld.position().map,idle:Overworld.idle(),set:RescueDirector.set,
         text:document.getElementById("textbox").textContent,run:!!Game.player.realms.rescue.run}));
+      if(await s.eval(()=>!!document.querySelector('.rescue-opening[data-mode="delivery"]'))){await s.wait(200);continue;}
       if(await s.eval(()=>!!document.querySelector(".rescue-opening"))){
         const prompt=async text=>s.page.waitForFunction(q=>document.querySelector(".rescue-opening")?.getAttribute("aria-label")?.includes(q),text,{timeout:10000});
         const key=async k=>{await s.wait(200);await s.press(k);};

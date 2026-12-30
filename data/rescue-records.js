@@ -37,71 +37,71 @@ window.RescueRecordData={
   "news": [
     [
       "#1 Welcome to a Rescue Team!",
-      "To All New Members!\nYour badge has the power to send back\nto town any Pokémon you've rescued. Just\nhold the badge up, and it does the rest.\nBy completing rescue jobs, you will be\nawarded points that raise your team's\nranking. Aim for the Bronze Rank for now!\n   - Pokémon Rescue Organization -"
+      "#+#C6To All New Members!#R\nYour badge has the power to send back\nto town any Pokémon you've rescued. Just\nhold the badge up, and it does the rest.\nBy completing rescue jobs, you will be\nawarded points that raise your team's\nranking. Aim for the Bronze Rank for now!\n   - Pokémon Rescue Organization -"
     ],
     [
       "#2 Rescue Team Basics",
-      "Saving Your Adventure and Pokémon News\nYou can save your adventure by going to\nyour bed. Get in the habit of saving often.\nYou should also store old Pokémon News.\nIf your Mailbox is full, you won't get the\nlatest issue of the news or any job mail.\nCheck the Mailbox and store old news!\n   - Pokémon Rescue Organization -"
+      "#+#C6Saving Your Adventure and Pokémon News#R\nYou can save your adventure by going to\nyour bed. Get in the habit of saving often.\nYou should also store old Pokémon News.\nIf your Mailbox is full, you won't get the\nlatest issue of the news or any job mail.\nCheck the Mailbox and store old news!\n   - Pokémon Rescue Organization -"
     ],
     [
       "#3 Accepting Rescue Jobs",
-      "If you want to go on a rescue job listed\non the Bulletin Board at the Pelipper Post\nOffice, or one that's delivered to your\nMailbox, you first need to Accept the job,\nthen choose Take Job. Only then will you\nbe able to handle that job.\nTry to do accepted jobs quickly!\n   - Pokémon Rescue Organization -"
+      "If you want to go on a rescue job listed\non the Bulletin Board at the Pelipper Post\nOffice, or one that's delivered to your\nMailbox, you first need to #C6Accept#R the job,\nthen choose #C6Take Job#R. Only then will you\nbe able to handle that job.\nTry to do accepted jobs quickly!\n   - Pokémon Rescue Organization -"
     ],
     [
       "#4 Getting Hungry",
-      "Eat Something When You Get Hungry!\nWhile you're exploring a dungeon, you will\nget progressively hungry (your Belly goes\ndown). If you become famished, you will\neventually lose HP and even faint.\nThat's why you should eat something to fill\nyour Belly! You can always buy food at the\nKecleon Shop."
+      "#+#C6Eat Something When You Get Hungry!#R\nWhile you're exploring a dungeon, you will\nget progressively hungry (your Belly goes\ndown). If you become famished, you will\neventually lose HP and even faint.\nThat's why you should eat something to fill\nyour Belly! You can always buy food at the\n#C5Kecleon Shop#R."
     ],
     [
       "#5 Throw Seeds!",
-      "Seeds Can Be Thrown, Too!\nSeeds are usually meant to be eaten.\nBut did you know? They can also be thrown\nat other Pokémon to unlock their effects.\nToss seeds you don't want to eat at foes!\nThrow good seeds at friends!\nDon't be afraid to throw your seeds!"
+      "#+#C6Seeds Can Be Thrown, Too!#R\nSeeds are usually meant to be eaten.\nBut did you know? They can also be thrown\nat other Pokémon to unlock their effects.\nToss seeds you don't want to eat at foes!\nThrow good seeds at friends!\nDon't be afraid to throw your seeds!"
     ],
     [
       "#6 Recent Natural Disasters",
-      "Investigations Under Way into\nRecent Rash of Natural Disasters\nPokémon in affected areas attack any\noutsider without hesitation. Some believe\na mysterious force is behind their\nbehavior. One source blamed Diglett\nfor triggering earthquakes, but the\ninvestigative team is skeptical."
+      "#+#C6Investigations Under Way into#R\n#+#C6Recent Rash of Natural Disasters#R\nPokémon in affected areas attack any\noutsider without hesitation. Some believe\na mysterious force is behind their\nbehavior. One source blamed Diglett\nfor triggering earthquakes, but the\ninvestigative team is skeptical."
     ],
     [
       "#7 Game Options",
-      "Change Your Option Settings\nto Suit Your Play Style!\nPress B to open the menu, then\nchoose Others and Game Options.\nYou can change settings to suit the way\nyou play."
+      "#+#C6Change Your Option Settings#R\n#+#C6to Suit Your Play Style!#R\nPress B to open the menu, then\nchoose #C6Others#R and #C6Game Options#R.\nYou can change settings to suit the way\nyou play."
     ],
     [
       "#8 Let's Use Moves!",
-      "The Benefits of Using Moves\nIf a move is used on a foe, when it is\ndefeated, you earn more Exp. Points!\nA move only has to be used once on the\nfoe: after that it can be defeated using a\nregular attack to earn more Exp. Points.\nMoves are also more likely to become\ncritical hits! Don't overuse them, though!"
+      "#+#C6The Benefits of Using Moves#R\nIf a move is used on a foe, when it is\ndefeated, #C5you earn more Exp. Points#R!\nA move only has to be used once on the\nfoe: after that it can be defeated using a\nregular attack to earn more Exp. Points.\nMoves are also more likely to become\n#C5critical hits#R! Don't overuse them, though!"
     ],
     [
       "#9 Wonder Tiles",
-      "Wonder Tiles Reset Attack and Defense!\nIf your Attack is lowered by a foe's\nGrowl, or your Defense is lowered\nby a foe's Tail Whip, for example, the\naffected stat can be reset to normal by\nstepping on a Wonder Tile or going to the\nnext floor. Beware, enhanced stats are\nalso reset to normal!"
+      "#+#C6Wonder Tiles Reset Attack and Defense!#R\nIf your Attack is lowered by a foe's\n#C4Growl#R, or your Defense is lowered\nby a foe's #C4Tail Whip#R, for example, the\naffected stat can be reset to normal by\nstepping on a Wonder Tile or going to the\nnext floor. Beware, enhanced stats are\nalso reset to normal!"
     ],
     [
       "#10 Mysterious Dungeons?",
-      "If your rescue team is defeated in a\ndungeon, you lose several items and\nall the money you are carrying.\nBeware of what you're carrying before\nyou go off on a rescue or an outing.\nUse Kangaskhan Storage to keep\ninvaluable items safely stored.\n   - Pokémon Rescue Organization -"
+      "If your rescue team is defeated in a\ndungeon, you lose several items and\nall the money you are carrying.\nBeware of what you're carrying before\nyou go off on a rescue or an outing.\nUse #C5Kangaskhan Storage#R to keep\ninvaluable items safely stored.\n   - Pokémon Rescue Organization -"
     ],
     [
       "#11 Types and Matchups",
-      "Learn How Types Match Up!\nAll Pokémon are of certain types, such as\nFire and Water. In a battle, the damage\ninflicted depends on how the Pokémon's\ntype matches up with the move's type.\nFor example, a Fire-type Pokémon is\nweak against Water-type moves.\nExploit type matchups to win battles!"
+      "#+#C6Learn How Types Match Up!#R\nAll Pokémon are of certain types, such as\n#C2Fire#R and #C5Water#R. In a battle, the damage\ninflicted depends on how the Pokémon's\ntype matches up with the move's type.\nFor example, a #C2Fire#R-type Pokémon is\nweak against #C5Water#R-type moves.\nExploit type matchups to win battles!"
     ],
     [
       "#12 Linked Moves Entry Level 1",
-      "These Are the Recommended\nLinked Moves for Beginners!\nGrass, Fighting, and Ground Types\nBulbasaur\nVine Whip + Growl\nChikorita\nRazor Leaf + Growl\n\nTreecko\nLeer + Pound\nMachop\nLeer + Low Kick\nCubone\nTail Whip + Bone Club"
+      "#+#C6These Are the Recommended#R\n#+#C6Linked Moves for Beginners!#R\n#C2Grass, Fighting, and Ground Types#R\nBulbasaur\n#C4Vine Whip#R + #C4Growl#R\nChikorita\n#C4Razor Leaf#R + #C4Growl#R#PTreecko\n#C4Leer#R + #C4Pound#R\nMachop\n#C4Leer#R + #C4Low Kick#R\nCubone\n#C4Tail Whip#R + #C4Bone Club#R"
     ],
     [
       "#13 Linked Moves Entry Level 2",
-      "Fire and Normal Types\nCharmander\nEmber + Growl\nCyndaquil\nLeer + Tackle\nTorchic\nEmber + Growl\n\nEevee\nTail Whip + Tackle\nMeowth\nScratch + Growl\nSkitty\nTail Whip + Tackle"
+      "#C2Fire and Normal Types#R\nCharmander\n#C4Ember#R + #C4Growl#R\nCyndaquil\n#C4Leer#R + #C4Tackle#R\nTorchic\n#C4Ember#R + #C4Growl#R#PEevee\n#C4Tail Whip#R + #C4Tackle#R\nMeowth\n#C4Scratch#R + #C4Growl#R\nSkitty\n#C4Tail Whip#R + #C4Tackle#R"
     ],
     [
       "#14 Linked Moves Entry Level 3",
-      "These Are the Final Linked Moves\nWe Recommend in the Entry Level!\nElectric and Water Types\nPikachu\nThundershock + Growl\nSquirtle\nTail Whip + Tackle\n\nTotodile\nLeer + Scratch\nMudkip\nWater Gun + Mud-Slap\nPsyduck\nTail Whip + Scratch"
+      "#+#C6These Are the Final Linked Moves#R\n#+#C6We Recommend in the Entry Level!#R\n#C2Electric and Water Types#R\nPikachu\n#C4Thundershock#R + #C4Growl#R\nSquirtle\n#C4Tail Whip#R + #C4Tackle#R#PTotodile\n#C4Leer#R + #C4Scratch#R\nMudkip\n#C4Water Gun#R + #C4Mud-Slap#R\nPsyduck\n#C4Tail Whip#R + #C4Scratch#R"
     ],
     [
       "#15 Poll: Top Two Items",
-      "First  Gravelerock\nSecond  Oran Berry\nIn a nationwide survey involving rescue\nteams, the most popular item was found to\nbe Gravelerocks. According to Sudowoodo\nof Team Fakers, “It lets you attack\nfrom far away. It's invaluable.” The next\nmost popular item was Oran Berries."
+      "#C6First  Gravelerock#R\n#C6Second  Oran Berry#R\nIn a nationwide survey involving rescue\nteams, the most popular item was found to\nbe #C4Gravelerocks#R. According to Sudowoodo\nof #C5Team Fakers#R, “It lets you attack\nfrom far away. It's invaluable.” The next\nmost popular item was #C4Oran Berries#R."
     ],
     [
       "#16 Seven Wonders of Pokémon",
-      "The Seven Wonders of Pokémon?\nThe mysterious feet of Diglett.\nWhat is inside Forretress's shell.\nThe intelligence of Girafarig's tail.\nArbok's variety of patterns.\nWe await submissions from readers on\nother Pokémon mysteries!\n  - Mystery Hunter Team -"
+      "#+#C6The Seven Wonders of Pokémon?#R\nThe mysterious feet of Diglett.\nWhat is inside Forretress's shell.\nThe intelligence of Girafarig's tail.\nArbok's variety of patterns.\nWe await submissions from readers on\nother Pokémon mysteries!\n  - Mystery Hunter Team -"
     ],
     [
       "#17 Moving as a Team",
-      "Use Team Members Effectively!\nWhen you're fighting in a dungeon, it's\nimportant to use your team members. If\nattacked from the side, move horizontally.\nIf attacked from above or below, move\nvertically. That way, you can have several\nPokémon fighting a single foe. Change\nTactics if members don't move properly."
+      "#+#C6Use Team Members Effectively!#R\nWhen you're fighting in a dungeon, it's\nimportant to use your team members. If\nattacked from the side, move horizontally.\nIf attacked from above or below, move\nvertically. That way, you can have several\nPokémon fighting a single foe. Change\nTactics if members don't move properly."
     ],
     [
       "#18 Adding Team Members",
@@ -109,43 +109,43 @@ window.RescueRecordData={
     ],
     [
       "#19 Important Moving Tips",
-      "Moving Diagonally\nMove diagonally to avoid foes!\nKeeping R pressed, use\nthe +Control Pad to move diagonally.\nChanging Direction\nIt's also very important to change\ndirections without moving. Check Hints to\nsee how you can do this maneuver!"
+      "#+#C6Moving Diagonally#R\nMove diagonally to avoid foes!\nKeeping R pressed, use\nthe +Control Pad to move diagonally.\n#+#C6Changing Direction#R\nIt's also very important to change\ndirections without moving. Check Hints to\nsee how you can do this maneuver!"
     ],
     [
       "#20 Secrets of the Gummi",
-      "Gummis That Make You Smart\nResearch has revealed that popular Gummi\ntreats not only enhance intelligence, they\nalso have different effects depending on\ntype. Share Gummis with your friends and\nget smarter for your adventures! In\ndungeons, throw them at your friends.\nUse them in Friend Areas and...?"
+      "#+#C6Gummis That Make You Smart#R\nResearch has revealed that popular Gummi\ntreats not only enhance intelligence, they\nalso have different effects depending on\ntype. Share Gummis with your friends and\nget smarter for your adventures! In\ndungeons, throw them at your friends.\nUse them in Friend Areas and...?"
     ],
     [
       "#21 The Ultimate Dungeon",
-      "The Ultimate Dungeon\nChallenges You to Do Your Best!\nSomewhere in the world, there supposedly\nis an incredibly tough dungeon. One must\nenter alone at Level 1, and without any\nitems. No one has ever completed the\nchallenge. It is considered a test not of\npower, but of intelligence and wits."
+      "#+#C6The Ultimate Dungeon#R\n#+#C6Challenges You to Do Your Best!#R\nSomewhere in the world, there supposedly\nis an incredibly tough dungeon. One must\nenter alone at Level 1, and without any\nitems. No one has ever completed the\nchallenge. It is considered a test not of\npower, but of intelligence and wits."
     ],
     [
       "#22 New Types of Machines?",
-      "New Types of Machines Discovered?\nIn a recently discovered cave, explorers\nfound unique types of Technical Machines.\nThey apparently do not break after a single\nuse. Further studies are said to be under\nconsideration by the authorities.\nIn related news, the cave is to be named\nthe Solar Cave."
+      "#+#C6New Types of Machines Discovered?#R\nIn a recently discovered cave, explorers\nfound unique types of Technical Machines.\nThey apparently do not break after a single\nuse. Further studies are said to be under\nconsideration by the authorities.\nIn related news, the cave is to be named\nthe #CDSolar Cave#R."
     ],
     [
       "#23 Train at the Makuhita Dojo!",
-      "Study Type Matchups\nat the Makuhita Dojo!\nAt the Makuhita Dojo, one can learn how\nPokémon type matchups affect battles.\nIt's because the dojo's training rooms are\ndivided by type. For example, in the Fire\nMaze, there are only Fire-type Pokémon.\nTry move types to see what works best!"
+      "#+#C6Study Type Matchups#R\n#+#C6at the Makuhita Dojo!#R\nAt the Makuhita Dojo, one can learn how\nPokémon type matchups affect battles.\nIt's because the dojo's training rooms are\ndivided by type. For example, in the #CDFire\nMaze#R, there are only Fire-type Pokémon.\nTry move types to see what works best!"
     ],
     [
       "#24 New Floor Tiles?",
-      "New Types of Floor Tiles?\nThere have been numerous reports of new\nfloor tiles other than Wonder Tiles.\nBelieved to have been made by the recent\nnatural disasters, these floor tiles remain\nhidden until they are stepped on. They then\ntrigger a variety of traps. Rescue teams\nare urged to use extreme caution."
+      "#+#C6New Types of Floor Tiles?#R\nThere have been numerous reports of new\nfloor tiles other than Wonder Tiles.\nBelieved to have been made by the recent\nnatural disasters, these floor tiles remain\nhidden until they are stepped on. They then\ntrigger a variety of traps. Rescue teams\nare urged to use extreme caution."
     ],
     [
       "#25 IQ",
-      "Make Your Explorations Easier by\nBoosting the IQ of Team Members!\nEating Gummis boosts the IQ of Pokémon.\nUpon reaching certain IQ levels, a Pokémon\nlearns IQ Skills that can be very helpful\n(for example, learning to seek out foes\nwith type disadvantages). Check\nthe IQ Skills of your team members!"
+      "#+#C6Make Your Explorations Easier by#R\n#+#C6Boosting the IQ of Team Members!#R\nEating Gummis boosts the IQ of Pokémon.\nUpon reaching certain IQ levels, a Pokémon\nlearns IQ Skills that can be very helpful\n(for example, learning to seek out foes\nwith type disadvantages). Check\nthe IQ Skills of your team members!"
     ],
     [
       "#26 The Range of Moves",
-      "All Moves Have Effective Ranges\nMoves that affect an entire room have a\nrange of two tiles in a corridor. The move\nGrowl, which lowers the Attack stat of\nfoes in a room, will reach two tiles away\nin a corridor, for example. If, however,\nthe visibility is limited to just one tile,\nthe range of moves will also be limited."
+      "#+#C6All Moves Have Effective Ranges#R\nMoves that affect an entire room have a\nrange of two tiles in a corridor. The move\n#C4Growl#R, which lowers the Attack stat of\nfoes in a room, will reach two tiles away\nin a corridor, for example. If, however,\nthe visibility is limited to just one tile,\nthe range of moves will also be limited."
     ],
     [
       "#27 Sweet Hands!",
-      "Feel a Little Envious?\nTeddiursa is often seen licking its paws\nthat have soaked up sweet honey. While it\nmay be sticky shaking paws with\nTeddiursa, one can't help but feel a\ntwinge of envy."
+      "#+#C6Feel a Little Envious?#R\nTeddiursa is often seen licking its paws\nthat have soaked up sweet honey. While it\nmay be sticky shaking paws with\nTeddiursa, one can't help but feel a\ntwinge of envy."
     ],
     [
       "#28 The Key",
-      "Head Out to the Desert Region!\nIf you've been wondering what lies behind\nthe mysterious locked doors of the Solar\nCave, there's been a breakthrough!\nReports indicate the door keys are easily\nfound in the Desert Region. Explorers are\nadvised to compose teams with Pokémon\nadapted to the desert environment."
+      "#+#C6Head Out to the Desert Region!#R\nIf you've been wondering what lies behind\nthe mysterious locked doors of the #CDSolar\nCave#R, there's been a breakthrough!\nReports indicate the door keys are easily\nfound in the #CDDesert Region#R. Explorers are\nadvised to compose teams with Pokémon\nadapted to the desert environment."
     ],
     [
       "#29 Azurill--the Little Hero!",
@@ -157,11 +157,11 @@ window.RescueRecordData={
     ],
     [
       "#31 Pecha Scarf--Top Popularity!",
-      "Among rescue teams, there is growing\ndemand for equipment that is not only\npractical, but also fashionably appealing.\nThe pink Pecha Scarf is especially popular.\nEven the Kecleon Shop is having trouble\nkeeping it in stock.\nIf you're lucky enough to spot one, make a\nbeeline for it!"
+      "Among rescue teams, there is growing\ndemand for equipment that is not only\npractical, but also fashionably appealing.\nThe pink #C4Pecha Scarf#R is especially popular.\nEven the #C5Kecleon Shop#R is having trouble\nkeeping it in stock.\nIf you're lucky enough to spot one, make a\nbeeline for it!"
     ],
     [
       "#32 Wobbly Wobbuffet Wanders!",
-      "Earlier today, Wobbuffet reportedly\nwobbled the wrong way and wandered off.\nIt had to be rescued by the famous\nTeam Hydro.\nFortunately, the wayward wanderer\nWobbuffet was only wobbly and otherwise\nunharmed."
+      "Earlier today, Wobbuffet reportedly\nwobbled the wrong way and wandered off.\nIt had to be rescued by the famous\n#C5Team Hydro#R.\nFortunately, the wayward wanderer\nWobbuffet was only wobbly and otherwise\nunharmed."
     ],
     [
       "#33 Dungeons and Weather 2",
@@ -173,19 +173,19 @@ window.RescueRecordData={
     ],
     [
       "#35 Switching Leaders",
-      "Power Up Combination Attacks!\nSome dungeons allow rescue teams to\nswitch leaders on the spot for doing\ncombination attacks and so on.\nWhen you enter a dungeon, open the menu,\nchoose the Pokémon you want as the\nleader under Team, then select the\ncommand Leader."
+      "#+#C6Power Up Combination Attacks!#R\nSome dungeons allow rescue teams to\nswitch leaders on the spot for doing\ncombination attacks and so on.\nWhen you enter a dungeon, open the menu,\nchoose the Pokémon you want as the\nleader under #C6Team#R, then select the\ncommand #C6Leader#R."
     ],
     [
       "#36 Key Items for Pokémon 1",
-      "When Used Somewhere Special...\nSunkern and Sun Stone...\nSkitty and Moon Stone...\nGrowlithe and Fire Stone...\nShellder and Water Stone...\nClamperl and Deepseatooth...\nThere appear to be many others!"
+      "#+#C6When Used Somewhere Special...#R\nSunkern and Sun Stone...\nSkitty and Moon Stone...\nGrowlithe and Fire Stone...\nShellder and Water Stone...\nClamperl and Deepseatooth...\nThere appear to be many others!"
     ],
     [
       "#37 Key Items for Pokémon 2",
-      "When Used Somewhere Special...\nEevee and Water Stone, Fire Stone,\nThunderstone, or...\nExeggcute and Leaf Stone...\nOnix, Metal Coat, and Link Cable...\nThere appear to be many others!"
+      "#+#C6When Used Somewhere Special...#R\nEevee and Water Stone, Fire Stone,\nThunderstone, or...\nExeggcute and Leaf Stone...\nOnix, Metal Coat, and Link Cable...\nThere appear to be many others!"
     ],
     [
       "#38 Noxious Gas Leak?!",
-      "Reports of a noxious gas leak caused\nwidespread chaos in the Sinister Woods.\nSpecialists speculate that the recent\nnatural disasters are to blame. However,\nsome also blame Team Koffing's training\nin the area for the foul-smelling gas.\nThe answer, apparently, is blowing in the\nwind."
+      "Reports of a noxious gas leak caused\nwidespread chaos in the #CDSinister Woods#R.\nSpecialists speculate that the recent\nnatural disasters are to blame. However,\nsome also blame #C5Team Koffing#R's training\nin the area for the foul-smelling gas.\nThe answer, apparently, is blowing in the\nwind."
     ],
     [
       "#39 Castform's Daily Weather",
@@ -209,7 +209,7 @@ window.RescueRecordData={
     ],
     [
       "#44 Rawst Berry's Effect",
-      "Research has revealed that Rawst Berries\nfound in dungeons are usually unripened\nand colored green. When ripe, they turn a\nsky blue color. An unripened one is easier\nto eat, however, because it has not yet\nturned bitter. It is known to heal all\nburns."
+      "Research has revealed that #C4Rawst Berries#R\nfound in dungeons are usually unripened\nand colored green. When ripe, they turn a\nsky blue color. An unripened one is easier\nto eat, however, because it has not yet\nturned bitter. It is known to heal all\nburns."
     ],
     [
       "#45 Vileplume's Weighty Problem",
@@ -217,7 +217,7 @@ window.RescueRecordData={
     ],
     [
       "#46 Sea Rescue a Success!",
-      "A high-seas rescue in the Stormy Sea by\nTeam Sea Dragons ended yesterday with\nthe successful recovery of Tentacool.\nThe client, Corsola, is said to be delighted\nby the outcome.\nTentacool stated, “I didn't realize how far\nI'd been washed out to sea.”\nThe Stormy Sea is unforgiving!"
+      "A high-seas rescue in the #C2Stormy Sea#R by\n#C5Team Sea Dragons#R ended yesterday with\nthe successful recovery of Tentacool.\nThe client, Corsola, is said to be delighted\nby the outcome.\nTentacool stated, “I didn't realize how far\nI'd been washed out to sea.”\nThe #C2Stormy Sea#R is unforgiving!"
     ],
     [
       "#47 Beware of Pitfalls",
@@ -225,15 +225,15 @@ window.RescueRecordData={
     ],
     [
       "#48 Slakoth Pillows for Insomnia!",
-      "Relief for Delicate Souls Who Can't\nSleep with Different Pillows!\nInsomniacs rejoiced over the announcement\nof the Slakoth Pillow, which is said to\ninduce sleepiness just by seeing it.\nAlready the inventor is swamped with\ninquiries from all over. However,\nproduction is said to be not yet ready."
+      "#+#C6Relief for Delicate Souls Who Can't#R\n#+#C6Sleep with Different Pillows!#R\nInsomniacs rejoiced over the announcement\nof the Slakoth Pillow, which is said to\ninduce sleepiness just by seeing it.\nAlready the inventor is swamped with\ninquiries from all over. However,\nproduction is said to be not yet ready."
     ],
     [
       "#49 Linked Moves Pro Level 1",
-      "These Linked Move Combinations\nCan Be Devastating!\n\nBulbasaur\nRazor Leaf + Sleep Powder\nChikorita\nBody Slam + Reflect\n\nTreecko\nScreech + Pound\nMachop\nFocus Energy + Karate Chop\nCubone\nTail Whip + Bonemerang"
+      "#+#C6These Linked Move Combinations#R\n#+#C6Can Be Devastating!#R\n\nBulbasaur\n#C4Razor Leaf#R + #C4Sleep Powder#R\nChikorita\n#C4Body Slam#R + #C4Reflect#R#PTreecko\n#C4Screech#R + #C4Pound#R\nMachop\n#C4Focus Energy#R + #C4Karate Chop#R\nCubone\n#C4Tail Whip#R + #C4Bonemerang#R"
     ],
     [
       "#50 Linked Moves Pro Level 2",
-      "Try These Linked Moves to KO Foes!\n\nPsyduck\nConfusion + Disable\nTotodile\nBite + Scary Face\nCyndaquil\nFlame Wheel + Smokescreen\n\nPikachu\nThunderbolt + Double Team\nSkitty\nTail Whip + Doubleslap"
+      "#+#C6Try These Linked Moves to KO Foes!#R\n\nPsyduck\n#C4Confusion#R + #C4Disable#R\nTotodile\n#C4Bite#R + #C4Scary Face#R\nCyndaquil\n#C4Flame Wheel#R + #C4Smokescreen#R#PPikachu\n#C4Thunderbolt#R + #C4Double Team#R\nSkitty\n#C4Tail Whip#R + #C4Doubleslap#R"
     ],
     [
       "A Letter from Pelipper",
@@ -241,15 +241,15 @@ window.RescueRecordData={
     ],
     [
       "Pokémon News Extra 1",
-      "$m0 Innocent! Part 1\n$m1 met with Ninetales on Mt. Freeze.\nNinetales testified that $m0 was\nnot the human that appeared in the legend.\nAs a result, Gengar's claims were found to\nbe malicious lies.\nThe clearly dismayed Gengar's quote:\n“Ugegegegegegegegegegegeh!”"
+      "#+#C5$m0 Innocent! Part 1#R\n$m1 met with Ninetales on #C2Mt. Freeze#R.\nNinetales testified that $m0 was\nnot the human that appeared in the legend.\nAs a result, Gengar's claims were found to\nbe malicious lies.\n#C4The clearly dismayed Gengar's quote:#R\n“Ugegegegegegegegegegegeh!”"
     ],
     [
       "Pokémon News Extra 2",
-      "$m0 Innocent! Part 2\nQuote from Charizard on the scene:\n“That's what I thought right from\nthe start, hahaha!”\nQuote from Tyranitar on the scene:\n“That muckraking Gengar...\nHe's not getting away with this!\nHe'd better be ready for it!”"
+      "#+#C5$m0 Innocent! Part 2#R\n#C4Quote from Charizard on the scene:#R\n“That's what I thought right from\nthe start, hahaha!”\n#C4Quote from Tyranitar on the scene:#R\n“That muckraking Gengar...\nHe's not getting away with this!\nHe'd better be ready for it!”"
     ],
     [
       "Buried Relic Discovered!",
-      "Mystery Ruin Found Underground!\nIts site had been hidden by the crater of a\nmeteor strike in ancient times. The Buried\nRelic is thought to date back beyond\nrecorded history. There are rumors of\ntreasures... And perhaps even Pokémon\nthat lived in ancient times. The Buried\nRelic is the main topic in Pokémon Square."
+      "#+#C6Mystery Ruin Found Underground!#R\nIts site had been hidden by the crater of a\nmeteor strike in ancient times. The Buried\nRelic is thought to date back beyond\nrecorded history. There are rumors of\ntreasures... And perhaps even Pokémon\nthat lived in ancient times. The Buried\nRelic is the main topic in Pokémon Square."
     ],
     [
       "Congratulations - Lucario Rank!",
@@ -260,6 +260,25 @@ window.RescueRecordData={
       "The Wigglytuff Club has added new Friend\nAreas for sale!\nRescue Teams are urged to check with\nWigglytuff for what is available.\nBy adding to your Friend Areas, you can\nrecruit Pokémon that wouldn't join your\nrescue team before!"
     ]
   ],
+  "paper": {
+    "archive": "News List",
+    "mailbox": "Mailbox",
+    "store": "Store",
+    "read": "Read",
+    "she": "She",
+    "he": "He"
+  },
+  "delivery": {
+    "flap": "Flap! Flap!",
+    "drop": "Clunk!",
+    "high": 48,
+    "low": 8,
+    "turn": 30,
+    "pose": 22,
+    "pause": 15,
+    "release": 20,
+    "hold": 60
+  },
   "credits": [
     [
       "STAFF CREDITS"

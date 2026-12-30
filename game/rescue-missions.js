@@ -147,8 +147,10 @@ window.RescueMissions=(()=>{
     const rng=random(m),mons=candidates(s);
     for(const key of ["board","mail"]){
       const group=m[key];
+      const capacity=4-(s.records?.inbox.length||0);
+      if(key==="mail"&&(s.records?.paperDay===s.marketDay||group.length>=capacity||RescueStory.fleeing(s)))continue;
       const limit=key==="board"?5+rng.int(4)-RescueStory.at(s,"bulletin").length:
-        group.length===4?4:group.length+1+rng.int(4-group.length);
+        group.length+1+rng.int(capacity-group.length);
       while(group.length<limit){
         const job=generate(s,key,mons,rng);
         if(!job)break;

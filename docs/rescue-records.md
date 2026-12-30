@@ -18,7 +18,15 @@ Run `python3 tools/build-rescue-records.py /path/to/B24E.gba` to reproduce the c
 ## What to check in play
 
 - Entering a floor advances the floor counter once. Reloading it leaves the counter alone. The log tracks leaders, moves, recruits, evolutions, successful thefts and story milestones. Older saves recover available roster and progress data. Missing historical counts cannot be recovered.
-- The mailbox and Records share a news archive. Opening an issue marks it as read. Story mail has priority. Numbered issues and special deliveries use the game's existing story flags and day counter.
+- The mailbox holds four letters, including rescue requests. Choose **Check Mail → Read** or press START to read a paper. A advances and B closes it. **Store** frees the slot and adds the issue to **PKMN News** and **START → Records → Pokémon News**. Reading leaves the paper in the mailbox. Storing an unread paper preserves the New marker.
+
+## Newspaper delivery
+
+The daily check runs when an outing advances the day. A full mailbox blocks delivery. Making room does not reroll that morning. The first three numbered papers arrive individually. After the Team Meanies milestone a second numbered paper can arrive if space remains. Special editions take precedence, in order of postgame access, Lucario Rank, the return from Mt. Freeze, then Buried Relic. The Buried Relic story has its own mailbox interaction and archives that issue when read. Existing archived issues and accepted jobs survive the change.
+
+The B24E sources are the 56 headline and article pairs at 0xEBA18, the mail symbols at 0xE8B94, the delivery routines at 0x961D8 and 0x963B4, and the yard flight at 0x19E920. The reader preserves color changes, centered lines and the five two-page articles. On ordinary mornings with a paper, Pelipper flies over the yard. The browser adapts flight distance to the camera, shows the two sound captions and skips flight for reduced motion. Scripted story mornings keep their own staging.
+
+Run `node tests/browser/rescue-news.js` to check the last staircase, overnight delivery, mixed mail, both pages of issue 12, storage, reload and the archive. The prepared save starts with issues 1–11 stored.
 - Complete all 17 type mazes for the Bonsly Doll and one Ginseng. The four playable team courses (92 through 95) each award another Ginseng once. The game still recognizes the fifth prize flag on older saves. Speak to Makuhita to collect an outstanding prize on an older save. The base also supports the Lucario Statue. A hungry Munchlax can accept food for a Munch Belt.
 - Rescue Medicham at Wish Cave B20F for a Wish Stone. If lost, look for the replacement on B50F. Unlock Mt. Moonview to recruit Jirachi. Decline Jirachi with the Wish Stone at Wish Cave B99F. Money, items and strength wishes scatter collectibles. Pick them up before stepping back onto the exit. Saving preserves remaining drops. A Friend Area wish grants an eligible area. Something good resolves at base with a recruit, rank promotion or money.
 

@@ -12,6 +12,47 @@ assert.deepEqual(D.strength,[78,79,80,81,74,73,62,56]);
 assert.deepEqual(D.wishes,["Lots of money.","Lots of items.","A Friend Area.","More strength.","Something good!"]);
 {
   const s=fresh();
+  s.cleared=[0,1,3,13,17,19];
+  RescueMissions.init(s).points=15000;
+  for(const [day,special] of [55,54,50,51,52,53].entries()){
+    s.marketDay=day+1;
+    R.deliver(s);
+    assert.deepEqual(s.records.inbox,[day,special]);
+    assert(R.storePaper(s,day));
+    if(special!==53)assert(R.storePaper(s,special));
+  }
+  s.story.push("Relic mail");
+  assert(R.issues(s).includes(53));
+  assert.deepEqual(s.records.inbox,[]);
+  assert.deepEqual(s.records.read,[]);
+  assert.deepEqual(Rescue.load(s).records,s.records);
+}
+{
+  const s=fresh(),m=RescueMissions.init(s);
+  s.cleared=[0,1,2,3];
+  m.mail=[{},{},{}];
+  R.deliver(s);
+  assert.deepEqual(s.records.inbox,[0]);
+  m.mail=[];
+  RescueMissions.refresh(s);
+  assert.equal(m.mail.length,0);
+  s.marketDay++;R.deliver(s);
+  assert.deepEqual(s.records.inbox,[0,1,2]);
+  s.marketDay++;R.deliver(s);
+  s.marketDay++;R.deliver(s);
+  assert.deepEqual(s.records.inbox,[0,1,2,3]);
+  R.storePaper(s,1);
+  R.deliver(s);
+  assert.deepEqual(s.records.inbox,[0,2,3]);
+  s.story.push("Fugitives");
+  s.marketDay++;R.deliver(s);
+  assert.deepEqual(s.records.inbox,[0,2,3]);
+  s.cleared.push(13);
+  s.marketDay++;R.deliver(s);
+  assert.deepEqual(s.records.inbox,[0,2,3,50]);
+}
+{
+  const s=fresh();
   Rescue.begin(s,0);
   assert.equal(s.records.floors,1);
   const copy=Rescue.load(s);
@@ -23,21 +64,36 @@ assert.deepEqual(D.wishes,["Lots of money.","Lots of items.","A Friend Area.","M
   assert.equal(copy.records.thefts,1);
   assert.equal(copy.records.floors,3);
   Rescue.advance(copy);
-  assert.deepEqual(copy.records.news,[0]);
+  assert.deepEqual(copy.records.inbox,[0]);
+  assert.deepEqual(R.issues(copy),[]);
   assert.equal(R.lines(copy)[12],"3 floors were explored.");
   assert.equal(R.lines(copy)[8],"---------------");
   assert.deepEqual(copy.records.leaders,["Pikachu"]);
   assert.equal(R.article(copy,1).length,0);
   assert.match(R.article(copy,0).join(" "),/badge/);
   assert.deepEqual(Rescue.load(copy).records,copy.records);
-  for(let i=0;i<6;i++)R.deliver(copy);
+  R.deliver(copy);
+  assert.deepEqual(copy.records.inbox,[0]);
+  assert(R.storePaper(copy,0));
+  assert(!R.storePaper(copy,0));
+  for(let i=0;i<6;i++){copy.marketDay++;R.deliver(copy);}
+  assert.deepEqual(copy.records.inbox,[1,2]);
+  for(const id of [1,2])R.storePaper(copy,id);
   assert.deepEqual(copy.records.news,[0,1,2]);
   copy.story.push("Team Meanies","Relic mail");
   copy.cleared.push(13,17);
   RescueMissions.init(copy).points=15000;
-  for(let i=0;i<60;i++)R.deliver(copy);
+  for(let i=0;i<60;i++){
+    copy.marketDay++;R.deliver(copy);
+    if(!i)assert.deepEqual(copy.records.inbox,[3,55]);
+    for(const id of [...copy.records.inbox])R.storePaper(copy,id);
+  }
   assert.equal(R.issues(copy).length,56);
-  assert.match(R.article(copy,51)[0],/Pikachu Innocent/);
+  assert.match(R.article(copy,51)[0],/Pikachu Innocent! Part 1\nHe met/);
+  copy.girl=true;
+  assert.match(R.article(copy,51)[0],/She met with Ninetales/);
+  assert.deepEqual(R.issues(copy).filter(id=>R.article(copy,id).length>1),[11,12,13,48,49]);
+  for(const id of R.issues(copy))assert(!/#C.|#R|#\+|\$m/.test(R.article(copy,id).join("")));
   assert.deepEqual(R.issues(Rescue.load(copy)),R.issues(copy));
   assert.equal(copy.records.munchDay,0);
   copy.records.munchDay=copy.marketDay; // Imported appointment.

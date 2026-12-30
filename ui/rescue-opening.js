@@ -210,19 +210,85 @@ window.RescueOpening=(()=>{
       },{shoulders:true,linkShop:true});
     }
     // B24E pelipper_board and wonder_mail_802C4C8 use four two-line entries.
-    function jobPages(title,rows,cursor,count,rank){
-      const pages=Math.ceil(rows.length/4);
+    // B01P01 group 2. Fit the flight to the browser's 240px yard camera.
+    async function delivery(){
+      const d=RescueRecordData.delivery;
+      if(reduced||!await RescueSprites.load("Pelipper")?.ready)return;
+      const approach=160,descend=approach+d.turn+d.pause,land=descend+d.high-d.low;
+      const drop=land+d.release,rise=drop+d.hold,turn=rise+d.high-d.low+d.pause;
+      const depart=turn+d.turn,end=depart+108;
+      const start=performance.now();
+      let frame=0;
+      show("delivery",d.flap,()=>{
+        g.clearRect(0,0,240,192);
+        const height=d.high-Math.min(d.high-d.low,Math.max(0,frame-descend))+Math.min(d.high-d.low,Math.max(0,frame-rise));
+        const dir=frame<approach?6:frame<approach+d.turn?7:frame<turn?0:frame<depart?7:6;
+        const x=80+Math.max(0,approach-frame)-Math.max(0,frame-depart);
+        const landing=frame>=land&&frame<rise;
+        RescueSprites.draw(g,"Pelipper",x,163-height,dir,landing?RescuePresentation.poses[d.pose]&255:0,
+          landing?frame-land:frame,!landing);
+        const sound=frame<approach||frame>=depart?d.flap:frame>=drop&&frame<rise?d.drop:"";
+        if(sound){
+          box(76,12,88,26);
+          text(sound,120,19,gold,true);
+        }
+        if(canvas.getAttribute("aria-label")!==sound)canvas.setAttribute("aria-label",sound);
+      });
+      await new Promise(resolve=>{
+        function advance(now){
+          frame=Math.floor((now-start)*.06);
+          if(frame<end)requestAnimationFrame(advance);
+          else resolve();
+        }
+        requestAnimationFrame(advance);
+      });
+    }
+    async function newspaper(title,pages){
+      const colors={2:blue,4:"#88f870",5:"#ff9696",6:gold,D:"#e1acff"};
+      for(const [i,page] of pages.entries()){
+        let color=white;
+        const lines=page.split("\n").map(line=>{
+          const runs=[];
+          for(const part of line.split(/(#C.|#R|#\+)/)){
+            if(part==="#R")color=white;
+            else if(part.startsWith("#C"))color=colors[part[2]]||white;
+            else if(part&&part!=="#+")runs.push([part,color]);
+          }
+          return {center:line.startsWith("#+"),runs};
+        });
+        show("newspaper",title+"\n"+page.replace(/#C.|#R|#\+/g,""),frame=>{
+          box(5,9,230,174);
+          text(title,15,18,gold);
+          rect(14,34,212,1,blue);
+          lines.forEach(({center,runs},j)=>{
+            let x=center?120-(runs.reduce((n,[v])=>n+width(v),0)>>1):14;
+            for(const [value,tint] of runs){text(value,x,43+15*j,tint);x+=width(value);}
+          });
+          if(pages.length>1)text((i+1)+" / "+pages.length,120,164,blue,true);
+          if(i+1<pages.length)text(">",215+((frame>>4)&1),164,gold);
+        });
+        if(await GbaMenus.keys(k=>k==="a"?true:k==="b"?false:undefined)===false)break;
+      }
+    }
+    function jobPages(title,rows,cursor,count,rank,archive=false){
+      const size=archive?8:4,pages=Math.ceil(rows.length/size);
       const paint=()=>{
-        const page=cursor>>2,start=page*4;
-        const label=[title,...rows.slice(start,start+4).map(row=>[row.status,row.title,row.location,row.grade].join(" "))];
-        show("missions",label.join("\n"),frame=>{
+        const page=Math.floor(cursor/size),start=page*size;
+        const label=[title,...rows.slice(start,start+size).map(row=>[row.status,row.title,row.location,row.grade].join(" "))];
+        show(archive?"news-list":"missions",label.join("\n"),frame=>{
           box(4,3,232,185);
           text(title,14,9,blue);
           text("< "+(page+1)+" / "+pages+" >",194,9,gold,true);
           rect(13,24,214,1,blue);
-          rows.slice(start,start+4).forEach((row,i)=>{
-            const y=29+i*33,selected=start+i===cursor;
+          rows.slice(start,start+size).forEach((row,i)=>{
+            const y=29+i*(archive?16:33),selected=start+i===cursor;
             if(selected)text(">",11+((frame>>4)&1),y,gold);
+            if(row.paper!=null){
+              text("📰",22,y,blue);
+              text(row.title,35,y,row.status?gold:white);
+              if(row.status)text(row.status,222-width(row.status),y,blue);
+              return;
+            }
             const color=row.status?"#88f870":white;
             text(row.title,24,y,color);
             text(row.grade,218,y,gold);
@@ -230,7 +296,12 @@ window.RescueOpening=(()=>{
             if(row.status)text(row.status,222-width(row.status),y+13,color);
           });
           rect(13,161,214,1,blue);
-          text(rank||"START  Info",14,168,blue);
+          if(archive){
+            text("A  Read",14,168,blue);
+            text(rows.length+" / 56",192,168,gold,true);
+            return;
+          }
+          text(rows[cursor].paper!=null?"START  Read":rank||"START  Info",14,168,blue);
           const total=RescueMissionData.letters.accepted+" "+count+"/8";
           text(total,223-width(total),168,gold);
         });
@@ -242,8 +313,8 @@ window.RescueOpening=(()=>{
         if(k==="start")return {info:cursor};
         if(k==="up"||k==="down")cursor=(cursor+rows.length+(k==="up"?-1:1))%rows.length;
         if(k==="left"||k==="right"){
-          const page=((cursor>>2)+pages+(k==="left"?-1:1))%pages;
-          cursor=Math.min(page*4+cursor%4,rows.length-1);
+          const page=(Math.floor(cursor/size)+pages+(k==="left"?-1:1))%pages;
+          cursor=Math.min(page*size+cursor%size,rows.length-1);
         }
         paint();
       });
@@ -451,7 +522,7 @@ window.RescueOpening=(()=>{
         }
       },{shoulders:true});
     }
-    return {say,choose,jobPages,jobInfo,clubInfo,clubUnlock,expression(angry){faceIndex=normal+Number(angry);},bankAmount,name,reveal,transition,close(){cancelAnimationFrame(id);canvas.remove();}};
+    return {say,choose,delivery,newspaper,jobPages,jobInfo,clubInfo,clubUnlock,expression(angry){faceIndex=normal+Number(angry);},bankAmount,name,reveal,transition,close(){cancelAnimationFrame(id);canvas.remove();}};
   }
   async function run(state){
     const view=display(true),audio=window.GameAudio,previous=audio?.now();
