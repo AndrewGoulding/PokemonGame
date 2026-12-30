@@ -1254,6 +1254,19 @@ for zone, commands in {
         assert rom[i:i+4] == bytes.fromhex('3c2c0000')
         rewards[zone].append(int.from_bytes(rom[i+4:i+8], 'little'))
 out = Path(__file__).resolve().parents[1] / 'data/rescue-scenes.js'
+# Smeargle's two recruitment paths and HABITAT_TALK_S01E02A.
+for key,at,n in [('artistName',0x1d6b80,2),('artistRetryName',0x16b8a0,1)]:
+    assert rom[at]==0xd3 and rom[at+64]==0x3d
+    scenes[key]=[operand(at+12,['@hero']*n+['Smeargle'])]
+assert command(0x11f45c)[:4]==(0xd5,0,1,1)
+assert command(0x11f52c)[:4]==(0xa6,0,42,1)
+for key,start,count in [('flagPending',0x11f3dc,3),('flagOffer',0x11f44c,2),
+                        ('flagOptions',0x11f46c,2),('flagKeep',0x11f49c,1),
+                        ('flagRequest',0x11f4ec,4)]:
+    scenes[key]=[operand(start+16*i+12,[]) for i in range(count)]
+# Ground new-day handler: increment variable 41, wrap after 15 and clear 42.
+assert rom[0x98c88:0x98c90]==bytes.fromhex('01320f2a00dd0022')
+
 # The full-area retry shares a talk script with other recruits. Bind it
 # to Gardevoir at her Square station rather than the first script user.
 for key in ('roomPrompt','roomReady','noRoom','stillFull'):

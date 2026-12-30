@@ -425,9 +425,15 @@ assert.match(S.scene(ocean,"Dive").at(-1),/Beware.*Dive/);
   assert(S.has(saved,"Smeargle waiting"));
   assert(!F.members(saved).includes("Smeargle"));
   assert.equal(saved.records.joined,joined);
+  let names=0;
   async function retry(yes,key){
     const pages=[];
-    await RescueScreen.event(p,"visitor",{confirm:async()=>yes,say:async v=>pages.push(...[v].flat())});
+    await RescueScreen.event(p,"visitor",{
+      confirm:async q=>{pages.push(q);return yes;},
+      enterTeamName:async(value,limit)=>{assert.equal(limit,10);names++;return " Ink ";},
+      say:async v=>pages.push(...[v].flat())
+    });
+    assert.equal(pages.includes("Give a nickname to Smeargle?"),key==="smeargleRoomReady");
     assert(pages.includes(S.scene(saved,key)[0]),key);
   }
   await retry(false,"smeargleStillFull");
@@ -436,8 +442,30 @@ assert.match(S.scene(ocean,"Dive").at(-1),/Beware.*Dive/);
   await retry(true,"smeargleRoomReady");
   const accepted=clone(saved);
   assert(!S.has(accepted,"Smeargle waiting"));
+  assert.equal(names,1);
+  assert.equal(S.displayName(accepted,"Smeargle"),"Ink");
+  assert.equal(S.displayName(accepted,"Smeargle #2"),"Smeargle #2");
   assert.equal(F.members(accepted).filter(n=>n==="Smeargle").length,1);
   assert.equal(accepted.records.joined,joined+1);
   R.begin(accepted,53,1);accepted.run.depth=15;
   assert.deepEqual(S.encounter(accepted),S.scene(accepted,"empty53"));
 })();
+
+// One redesign per outing, including the wrap from flag114 back to the hero.
+{
+  require("../data/rescue-flags");
+  const t=team();
+  assert.equal(Object.keys(RescueFlags.patches).length,16);
+  const designs=Object.values(RescueFlags.patches).map(p=>p[3]);
+  assert.equal(new Set([...designs,...RescueFlags.variants]).size,31);
+  for(let i=1;i<=16;i++){
+    t.flagPending=true;
+    assert.equal(clone(t).flagPending,true);
+    S.nextDay(t);
+    S.nextDay(t);
+    assert.equal(clone(t).flagKind||0,i%16);
+    assert(!t.flagPending);
+  }
+  assert(!clone({...t,flagKind:16,flagPending:"false"}).flagKind);
+  assert(!clone({...t,flagKind:16,flagPending:"false"}).flagPending);
+}

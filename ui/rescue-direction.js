@@ -30,6 +30,19 @@ window.RescueDirector=(()=>{
     }
     return images.get(src);
   }
+  // Both the live yard and ground scenes anchor the completed patch
+  // at its bottom center. Animate the cloth without moving the pole.
+  function drawFlag(g,s,x,y){
+    const patch=window.RescueFlags?.patches[RescueQuiz.hero(s)];
+    if(!patch)return;
+    const image=imageFor("rescue/base/flags");
+    if(!image.naturalWidth)return;
+    const [dx,dy,back,original]=patch;
+    const row=s.flagKind?RescueFlags.variants[s.flagKind-1]:original;
+    const frame=RescueVisuals.reduced?.matches?0:Math.floor(RescueVisuals.clock()/4)%6;
+    g.drawImage(image,0,back*32,32,32,x+dx,y+dy,32,32);
+    g.drawImage(image,frame*32,row*32,32,32,x+dx,y+dy,32,32);
+  }
   function setup(s,set){
     const map=+set.split("/")[0],src=background(s,map,set);
     // Base exteriors are patches on the yard. Actors use full map coordinates.
@@ -46,7 +59,7 @@ window.RescueDirector=(()=>{
     const controllers=(RescueDirection.cameras[set]||[]).map(([x,y,sector,cues])=>({
       x,y,sector,cues,next:{},dir:0,active:!sector
     }));
-    return {frame:0,set,map,actors,controllers,yard,image:imageFor(src),startedAt:performance.now()};
+    return {frame:0,set,map,team:s,actors,controllers,yard,image:imageFor(src),startedAt:performance.now()};
   }
   // A release starts a handler on the same frame as the owning script.
   // Only an explicit AWAIT_CUE blocks the owner. Drain unfinished movement
@@ -455,7 +468,9 @@ window.RescueDirector=(()=>{
       g.drawImage(image,x,y+frame*height,240,160,0,0,240,160);
       if(current.yard&&current.image.naturalWidth){
         const patch=current.image;
-        g.drawImage(patch,276-Math.floor(patch.naturalWidth/2)-x,312-patch.naturalHeight-y);
+        const left=276-Math.floor(patch.naturalWidth/2)-x,top=312-patch.naturalHeight-y;
+        g.drawImage(patch,left,top);
+        if(current.set==="101/78"||current.team.story.includes("base"))drawFlag(g,current.team,left,top);
       }
     }
     const seen=new Set();
@@ -499,5 +514,5 @@ window.RescueDirector=(()=>{
     g.restore();
     return true;
   }
-  return {draw,play,sequence,setup,perform,get set(){return current?.set;},get frame(){return current?.frame;},get active(){return !!current;}};
+  return {draw,drawFlag,play,sequence,setup,perform,get set(){return current?.set;},get frame(){return current?.frame;},get active(){return !!current;}};
 })();

@@ -340,7 +340,11 @@ window.RescueScreen=(()=>{
         if(img.naturalWidth)g.drawImage(img,x+168-Math.floor(img.naturalWidth/2),y+264-img.naturalHeight);
         return;
       }
-      if(img.naturalWidth)g.drawImage(img,x+276-Math.floor(img.naturalWidth/2),y+312-img.naturalHeight);
+      if(img.naturalWidth){
+        const left=x+276-Math.floor(img.naturalWidth/2),top=y+312-img.naturalHeight;
+        g.drawImage(img,left,top);
+        if(complete)RescueDirector.drawFlag(g,s,left,top);
+      }
     }
     const spots={"Bonsly Doll":["Bonsly",176],"Lucario Statue":["Lucario",208],
       "Weavile Fig":["Weavile",336],"Mime Jr. Fig":["Mime Jr.",368]};
@@ -1067,6 +1071,23 @@ window.RescueScreen=(()=>{
       delete s.postgamePending;
       await say([...scene("postgame"),story.objective(s)+" Find Fly on Wyvern Hill to return to Sky Tower."]);
     }
+    async function nameArtist(retry=false){
+      const prompt=RescueScenes[retry?"artistRetryName":"artistName"][0];
+      if(!actions.enterTeamName||!await confirm(prompt))return;
+      const value=await actions.enterTeamName("",story.teamNameLimit,"SMEARGLE'S NICKNAME?");
+      const nick=story.teamName(value);
+      if(nick)s.artistName=nick;
+    }
+    async function teamFlag(){
+      const artist=story.displayName(s,"Smeargle");
+      const speech=key=>RescueScenes[key].map(text=>artist+": "+text);
+      if(s.flagPending)return say(speech("flagPending"));
+      const [hello,question]=speech("flagOffer");
+      await say(hello);
+      if(await choose(question,0,0,RescueScenes.flagOptions)!==1)return say(speech("flagKeep"));
+      await say(speech("flagRequest"));
+      s.flagPending=true;
+    }
     async function nameTeam(){
       let value=s.teamName||"";
       await say("What is your team's name?");
@@ -1209,7 +1230,7 @@ window.RescueScreen=(()=>{
       await say(scene(entries[index][1]));
       return true;
     }
-    async function pick(title,list,format=v=>v){
+    async function pick(title,list,format=v=>story.displayName(s,v)){
       if(!list.length)return;
       return list[await choose(title,0,0,list.map(format),{shown:6})];
     }
@@ -1479,6 +1500,7 @@ window.RescueScreen=(()=>{
           return say(scene(waiting?retry("noRoom"):"areaFull"));
         }
         await say(waiting?scene(retry("roomReady")):entry.lines);
+        if(artist)await nameArtist(true);
         story.advance(s,entry.key);
       }
     }
@@ -1575,19 +1597,19 @@ window.RescueScreen=(()=>{
       await formation();
       if(!F.flexible(s))return say("Visit Whiscash Pond to learn about evolution.");
       const group=F.rosterParty(s);
-      const member=await pick((s.teamName?"Team "+s.teamName:"Rescue team")+" • "+group.length+"/4",group,n=>(n===F.leader(s)?"★ ":"")+n+" Lv."+F.level(s,n));
+      const member=await pick((s.teamName?"Team "+s.teamName:"Rescue team")+" • "+group.length+"/4",group,n=>(n===F.leader(s)?"★ ":"")+story.displayName(s,n)+" Lv."+F.level(s,n));
       if(!member)return;
       const leader=member===F.leader(s);
-      const action=await pick(member,leader?["Check","Stand by all others"]:["Check","Make Leader","Stand By"]);
+      const action=await pick(story.displayName(s,member),leader?["Check","Stand by all others"]:["Check","Make Leader","Stand By"]);
       if(action==="Check"){
         const stats=RescueProgress.stats(member,F.level(s,member),s);
         const options=RescueEvolution.options(member);
         const status=!options.length?"No further evolution":options.some(row=>
           !RescueEvolution.check(s,member,row,row.items.filter(id=>RescueEvolution.available(s,id)>0),row.extra===12?1:0))?"Evolution possible":"Cannot evolve yet";
-        return say([member+" • "+F.home(member).name+"\n"+RescueProgress.summary(s,member),
+        return say([story.displayName(s,member)+" • "+F.home(member).name+"\n"+RescueProgress.summary(s,member),
           "HP "+stats.hp+"   Atk "+stats.atk+"   Def "+stats.def+"\nIQ "+RescueIQ.points(s,member)+" • "+status,M.known(s,member).join(" / ")]);
       }
-      if(action==="Stand by all others"&&await confirm("Send everyone except "+member+" home?")){
+      if(action==="Stand by all others"&&await confirm("Send everyone except "+story.displayName(s,member)+" home?")){
         for(const n of group.slice(1))F.standBy(s,n);
       }else if(action==="Make Leader")F.makeLeader(s,member);
       else if(action==="Stand By")F.standBy(s,member);
@@ -1773,30 +1795,34 @@ window.RescueScreen=(()=>{
         const active=s.team.includes(friend);
         const fits=F.fits(s,friend);
         const choices=active?["Stand By"]:fits?["Join Team"]:[];
+        if(friend==="Smeargle"&&story.has(s,"base")&&!story.has(s,"Smeargle waiting")&&
+          (s.cleared.includes(53)||story.has(s,"Smeargle rescued")))choices.push("Team Flag");
         choices.push("Check","IQ skills");
         const treats=C.foodIDs.filter(i=>i>=86&&i<=102&&s[C.key(i)]);
         if(treats.length)choices.push("Give Gummi");
         if(active&&F.flexible(s))choices.push("Make Leader");
         choices.push(B.held(s,friend)?"Take Item":"Give Item");
         if(F.canRelease(s,friend))choices.push("Say Farewell");
-        const action=choices[await choose(friend+": "+line(friend,"idle_greeting")+(active||fits?"":"\nThe team is full."),0,0,choices,{shown:6})];
+        const display=story.displayName(s,friend);
+        const action=choices[await choose(display+": "+line(friend,"idle_greeting")+(active||fits?"":"\nThe team is full."),0,0,choices,{shown:6})];
         switch(action){
+          case "Team Flag":return teamFlag();
           case "Stand By":
             F.standBy(s,friend);
-            await say(friend+": "+line(friend,"remove_from_team"));
+            await say(display+": "+line(friend,"remove_from_team"));
             break;
           case "IQ skills":return skills(friend);
           case "Give Gummi":{
-            const id=await pick("Give "+friend+" a Gummi?",treats,i=>C.items[i].name+" x"+s[C.key(i)]);
+            const id=await pick("Give "+display+" a Gummi?",treats,i=>C.items[i].name+" x"+s[C.key(i)]);
             if(id)return feed(friend,id,a);
             return;
           }
           case "Join Team":
-            if(!await confirm(friend+": "+line(friend,"add_to_team_confirm")+"\nAdd "+friend+" to the team?"))return;
+            if(!await confirm(display+": "+line(friend,"add_to_team_confirm")+"\nAdd "+friend+" to the team?"))return;
             F.join(s,friend);
             break;
           case "Make Leader":
-            if(await confirm(friend+": "+line(friend,"make_leader")+"\nMake "+friend+" the team leader?")){
+            if(await confirm(display+": "+line(friend,"make_leader")+"\nMake "+friend+" the team leader?")){
               F.makeLeader(s,friend);
               Rescue.visit(s,a,p.location);
               window.Overworld?.follower.refresh();
@@ -1806,7 +1832,7 @@ window.RescueScreen=(()=>{
           case "Check":{
             const profile=RescueProgress.stats(friend,F.level(s,friend),s);
             return say([
-              friend+" Lv. "+F.level(s,friend)+"   Size "+F.size(friend)+"/6\n"+profile.types.join(" / "),
+              display+" Lv. "+F.level(s,friend)+"   Size "+F.size(friend)+"/6\n"+profile.types.join(" / "),
               "Abilities\n"+profile.abilities.join(" / "),
               ...profile.abilities.map(v=>RescueCombatData.abilityHooks[RescueCombatData.abilities.indexOf(v)]?.description).filter(Boolean),
               RescueProgress.summary(s,friend),
@@ -1818,7 +1844,7 @@ window.RescueScreen=(()=>{
           }
           case "Give Item":{
             if(!B.count(s))return say("Your bag is empty.");
-            const row=await pick("Give to "+friend+"?",B.slots(s),slotLabel);
+            const row=await pick("Give to "+display+"?",B.slots(s),slotLabel);
             if(row&&!B.give(s,friend,row[0],row))return say("This item cannot be given.");
             break;
           }
@@ -1829,8 +1855,8 @@ window.RescueScreen=(()=>{
             break;
           }
           case "Say Farewell":
-            if(!await confirm(friend+": "+line(friend,"say_farewell")+"\nPermanently release "+friend+"?"))return;
-            if(!F.farewell(s,friend))return say(friend+" is a protected team member.");
+            if(!await confirm(display+": "+line(friend,"say_farewell")+"\nPermanently release "+display+"?"))return;
+            if(!F.farewell(s,friend))return say(display+" is a protected team member.");
             Rescue.visit(s,a,p.location);
             break;
           default:return;
@@ -2254,7 +2280,7 @@ window.RescueScreen=(()=>{
           return;
         }
         if(id!==55)return say(I.label(id)+" — "+C.items[id].description);
-        if(!r)return say([F.leader(s)+" Lv. "+F.level(s)+" • "+s.rescues+" rescues",RescueProgress.summary(s,F.leader(s)),"Poké: "+s.money+"   Oran Berries: "+s.berries]);
+        if(!r)return say([story.displayName(s,F.leader(s))+" Lv. "+F.level(s)+" • "+s.rescues+" rescues",RescueProgress.summary(s,F.leader(s)),"Poké: "+s.money+"   Oran Berries: "+s.berries]);
         if(!s.berries||r.hp===maxHP)return say("HP "+r.hp+"/"+maxHP+". Oran Berries: "+s.berries+".");
         if(await confirm("Eat an Oran Berry to restore HP?")){
           C.eat(s,55);return usedItem("HP restored to "+r.hp+"/"+maxHP+".");
@@ -2324,6 +2350,15 @@ window.RescueScreen=(()=>{
         if(judgment)await say(lines.splice(0,RescueDirection.verdictLength));
         if(id===13&&r.escort==="Gengar #9999")await say(lines.splice(0,RescueScenes["9-Tail Crest"].length));
         await warp(Rescue.home(s));
+        if(id===53&&first&&!story.has(s,"Smeargle waiting")&&actions.enterTeamName){
+          // B24E 1D6B80 comes after the joining message, before the farewell.
+          const end=staged?lines.findIndex(page=>page.index===38):38;
+          await sequence(async()=>{
+            await say(lines.splice(0,end));
+            await nameArtist();
+            await say(lines.splice(0,1));
+          });
+        }
         if(first&&id===15&&staged){
           // The Square send-off comes between Xatu's warning and the dream.
           const warning=lines.findIndex(line=>line.key==="star");

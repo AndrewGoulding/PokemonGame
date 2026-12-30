@@ -3877,11 +3877,11 @@
     return persist();
   }
 
-  async function enterTeamName(value,maxChars) {
+  async function enterTeamName(value,maxChars,title="TEAM NAME?") {
     const canvas=Object.assign(document.createElement("canvas"),{width:480,height:320,className:"naming-canvas"});
     $(".gba").appendChild(canvas);
     try {
-      return await NamingScreen.run(canvas,{title:"TEAM NAME?",maxChars,value,fallback:" "});
+      return await NamingScreen.run(canvas,{title,maxChars,value,fallback:" "});
     } finally { canvas.remove(); }
   }
   function rescueEvent(name,level,offset) {

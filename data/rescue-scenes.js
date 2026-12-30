@@ -5009,6 +5009,34 @@ window.RescueScenes={
     "There appears to be no one here.",
     "It's impossible to go farther. It's time to go back."
   ],
+  "artistName": [
+    "Give a nickname to Smeargle?"
+  ],
+  "artistRetryName": [
+    "Give a nickname to Smeargle?"
+  ],
+  "flagPending": [
+    "I will dedicate myself to creating a fantastic new design. Please check the rescue team flag later!",
+    "If my design fails to impress you, please let me know.",
+    "If so, I will change the design to one perhaps more to your liking."
+  ],
+  "flagOffer": [
+    "Hello!",
+    "Oh? Did you perhaps wish to change the team flag's design?"
+  ],
+  "flagOptions": [
+    "No need to change.",
+    "Yes, please."
+  ],
+  "flagKeep": [
+    "I see. If you would like the flag's design changed, please tell me."
+  ],
+  "flagRequest": [
+    "Ah, very well! I may be unknown, but nonetheless, I am an artist.",
+    "I will do my best to create a splendid design for you! Please check the rescue team flag later!",
+    "If my design fails to impress you, please let me know.",
+    "If so, I will change the design to one perhaps more to your liking."
+  ],
   "smeargleRoomPrompt": [
     "Smeargle: Have you made room so I may join your rescue team?"
   ],

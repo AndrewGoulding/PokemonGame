@@ -70,6 +70,17 @@ function controls(s,state,save,legends=false,wish){
       }
       if(a.busy){
         const p=await state();
+        if(zone===53&&a.naming){
+          await s.wait(950);
+          await s.press("z");await s.press("ArrowRight");await s.press("z");
+          await s.press("m");await s.shot("nickname");await s.press("z");
+          await s.page.waitForSelector(".naming-canvas",{state:"detached",timeout:5000});
+          continue;
+        }
+        if(zone===53&&p.menu==="yesno"&&!captured.has("artist")&&
+            await s.eval(()=>document.getElementById("textbox").textContent.includes("nickname"))){
+          captured.add("artist");await s.wait(250);await s.shot("nickname-offer");
+        }
         if(zone===62&&p.depth===99&&p.menu==="multichoice"){
           const prompt=await s.eval(()=>document.getElementById("textbox").textContent);
           assert.match(prompt,/Allow Celebi|Are you sure/);

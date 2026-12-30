@@ -63,7 +63,13 @@ window.RescueStory=(()=>{
   const wings={34:"Red Wing",37:"Sunset Wing",35:"Rainbow Wing"};
   const teamNameLimit=10;
   const teamName=value=>typeof value==="string"?Array.from(value.replace(/[\x00-\x1f\x7f]/g,"").trim()).slice(0,teamNameLimit).join("").trim():"";
+  // Keep the scripted recruit's species key stable for stats, saves and AI.
+  const displayName=(s,n)=>n==="Smeargle"&&s.artistName?s.artistName:n;
   function load(s,raw){
+    const artist=teamName(raw?.artistName);
+    if(artist)s.artistName=artist;
+    if(Number.isInteger(raw?.flagKind)&&raw.flagKind>0&&raw.flagKind<=15)s.flagKind=raw.flagKind;
+    if(raw?.flagPending===true)s.flagPending=true;
     const name=teamName(raw?.teamName);
     if(name)s.teamName=name;
     s.story=Array.isArray(raw?.story)?[...new Set(raw.story.filter(k=>typeof k==="string"))]:[];
@@ -518,6 +524,12 @@ window.RescueStory=(()=>{
   const tomorrow={Pond:"Pond day","Pond plan":"Plan day",Ekans:"Ekans day",
     "Gengar missing":"Gengar day","Freeze rumor":"Freeze day"};
   function nextDay(s){
+    if(s.flagPending){
+      const next=((s.flagKind||0)+1)%16;
+      if(next)s.flagKind=next;
+      else delete s.flagKind;
+      delete s.flagPending;
+    }
     for(const key of Object.keys(D.days))if(has(s,key))give(s,tomorrow[key]);
   }
   // Preserve a request already accepted on a pre-mission save.
@@ -617,5 +629,5 @@ window.RescueStory=(()=>{
     }
     return [...lines,...loot];
   }
-  return {teamName,teamNameLimit,advance,squareTalk,officeTalk,baseTalk,pondTalk,talkKind,nextDay,approach,encounter,escort,scene,load,has,give,at,site,fleeing,campRoute,setback,shop,events,jobs,credit,finishJob,objective,lock,relicItems,floorEvent,finish};
+  return {displayName,teamName,teamNameLimit,advance,squareTalk,officeTalk,baseTalk,pondTalk,talkKind,nextDay,approach,encounter,escort,scene,load,has,give,at,site,fleeing,campRoute,setback,shop,events,jobs,credit,finishJob,objective,lock,relicItems,floorEvent,finish};
 })();

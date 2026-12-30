@@ -48,7 +48,10 @@ async function main(){
       await dungeon(zone,info.name,info.total-2);
       const t=await state();
       assert(t.cleared.includes(zone));
-      if(zone===53)assert(t.story.includes("Smeargle rescued"));
+      if(zone===53){
+        assert(t.story.includes("Smeargle rescued"));
+        assert.equal(await s.eval(()=>Player.load(JSON.parse(Player.serialize(Game.player))).player.realms.rescue.artistName),"AB");
+      }
       assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
       console.log("Passed",zone);
     }
