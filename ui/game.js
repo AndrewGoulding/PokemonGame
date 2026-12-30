@@ -13248,7 +13248,8 @@
       if (!at) continue;
       const me = Overworld.position(), crowd = Overworld.people().filter((p) => p.def.localId !== who && !tracks.some((t) => t.who === p.def.localId));
       const taken = (x, y) => (who !== "player" && x === me.x && y === me.y) || crowd.some((p) => p.x === x && p.y === y);
-      const ok = (x, y) => x >= 0 && y >= 0 && x < m.width && y < m.height && !m.collision[y * m.width + x] && !taken(x, y);
+      const ok = (x, y) => x >= 0 && y >= 0 && x < m.width && y < m.height && !m.collision[y * m.width + x]
+        && (!toYou || !World.isSurfable(m.behavior[y * m.width + x])) && !taken(x, y);
       // ("to:player": the shortest way to a tile beside you, then facing you: Kurt's granddaughter with his number.)
       if (toYou) {
         let best = null;

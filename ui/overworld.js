@@ -297,7 +297,8 @@
 
   function heldDir() {
     const order = ["up", "down", "left", "right"];
-    return order.find((d) => held.has(d)) || null;
+    if (!held.has(blockedBoarding)) blockedBoarding = null;
+    return order.find((d) => d !== blockedBoarding && held.has(d)) || null;
   }
 
   // The menu area is empty while you walk: the buttons under it are the controls.
@@ -881,17 +882,43 @@
     padSpinUntil = performance.now() + PAD_SPIN_MS;
     return new Promise((resolve) => setTimeout(resolve, PAD_SPIN_MS));
   }
+  // Center escalators run into the left wall except for Frontier Access's mirrored lobby.
+  function escalatorAt(pos) {
+    if (!pos.map.includes("PokemonCenter")) return null;
+    const b = World.blockAt(pos.map, pos.x, pos.y).behavior;
+    if (b !== World.MB.UP_ESCALATOR && b !== World.MB.DOWN_ESCALATOR) return null;
+    return { dx: pos.x === 1 ? -1 : 1, dy: b === World.MB.UP_ESCALATOR ? -1 : 1 };
+  }
+  let ride = null, blockedBoarding = null;
+  // Scroll the four-pixel tread pattern within each rail. Johto lobbies
+  // store the staircase on the upper layer, Kanto on the floor.
+  function drawTreads(m, x, y, upper) {
+    if (!ride || m.name !== me.map || me.x !== 1 || upper !== !!m.hgss) return;
+    const img = mapImage(me.map, upper ? "top" : undefined);
+    if (!ready(img)) return;
+    const offset = (ride.dy * Math.floor(fade / 2) + 8) % 4;
+    const row = me.y * TILE;
+    for (const [left, width, level] of [[2, 4, 8], [10, 4, 4], [18, 5, 0], [25, 5, 0]]) {
+      const top = row + ride.dy * level;
+      for (let i = 0; i < 16; i++)
+        g.drawImage(img, left, top + (i + 4 - offset) % 4, width, 1, x + left, y + top + i, width, 1);
+    }
+  }
   function warpTo(target) {
     paused = true;
     if (target.pad && !target.spun) {
       padSpin("se_warp_in").then(() => warpTo(Object.assign({}, target, { spun: true })));
       return;
     }
+    ride = escalatorAt(me);
+    if (ride) me.facing = ride.dx < 0 ? "left" : "right";
     if (ctx.onWarp) ctx.onWarp({ map: me.map, x: me.x, y: me.y }, target);
     fadeDir = 1;
     afterFade = async () => {
       me.map = target.map; me.x = target.x; me.y = target.y;
-      if (target.door) me.facing = "down";
+      ride = escalatorAt(me);
+      if (ride) me.facing = ride.dx < 0 ? "right" : "left";
+      else if (target.door) me.facing = "down";
       else if (target.facing) me.facing = target.facing;
       hideAreaName();
       if (World.map(me.map).showName) showAreaName(me.map);
@@ -904,14 +931,20 @@
       fadeDir = -1;
       afterFade = async () => {
         if (target.pad) { await new Promise((r) => setTimeout(r, Math.max(0, padSpinUntil - performance.now()))); me.facing = "down"; }
+        const exit = ride && me.facing;
+        if (exit && held.has(World.OPPOSITE[exit])) blockedBoarding = World.OPPOSITE[exit];
+        ride = null;
         paused = false;
         // Scenes that start as you walk in (the Viridian Mart clerk's parcel).
         if (ctx.special && ctx.special("enter:" + me.map)) return finish({ type: "trigger", trigger: { script: "enter:" + me.map }, map: me.map });
         const seen = anyTrainerSees();
         if (seen) return finish(seen);
         // Coming out of a door: step out onto the street.
-        if (target.door) {
-          const r = World.step({ map: me.map, x: me.x, y: me.y }, "down", occupiedForPlayer);
+        if (exit) {
+          const r = World.step(me, exit, occupiedForPlayer);
+          if (r.ok && !r.warp) startStep(r, exit);
+        } else if (target.door) {
+          const r = World.step(me, "down", occupiedForPlayer);
           if (r.ok) { startStep(r, "down"); followerOutOfDoor(r); }
         }
       };
@@ -2202,6 +2235,11 @@
     const m = World.map(me.map);
     // The player's position in pixels, mid-step included.
     let px = me.x * TILE, py = me.y * TILE, hop = 0;
+    if (ride) {
+      const travel = Math.round(TILE * fade / FADE_FRAMES);
+      px += ride.dx * travel;
+      py += ride.dy * Math.round(travel / 2);
+    }
     if (me.move && me.move.inPlace) hop = -JUMP_Y_LOW[Math.min(15, Math.floor(me.move.t))];
     else if (me.move) {
       const [dx, dy] = me.move.delta||World.DIRS[me.move.dir];
@@ -2265,6 +2303,13 @@
     for (const [name, ox, oy] of layers) {
       const img = mapImage(name);
       if (ready(img)) drawMapLayer(img, ox - camX, oy - camY);
+      // The copied Center roof includes the bottoms of trees from Cherrygrove.
+      // Restore the grass behind it before the town's upper roof layer is drawn.
+      if (name === "NewBarkTown" && ready(img) && World.map(name).pokecenterDoor) {
+        for (let x = 19; x <= 23; x++)
+          g.drawImage(img, x * TILE, 16 * TILE, TILE, TILE, ox - camX + x * TILE, oy - camY + 17 * TILE, TILE, TILE);
+      }
+      drawTreads(World.map(name), ox - camX, oy - camY, false);
       drawAnimCells(name, ox - camX, oy - camY);
       drawPatches(name, ox - camX, oy - camY, "");
       drawMetatiles(name, ox - camX, oy - camY, false);
@@ -2358,13 +2403,15 @@
     }
     const mount = me.avatar === "walk" && ctx.mount?.();
     if(mount){sheet=look;frame=frameFor(me.facing,false,0,9);dy=-10;sprites.push({y:py,over:false,draw:()=>drawSprite(mount,32,32,frameFor(me.facing,!!me.move,me.parity,9),me.facing==="right",px-camX-8,py-camY+4)});}
+    const onEscalator = ride || (me.move && escalatorAt(me)) ||
+      (me.move?.warp && escalatorAt({ map: me.map, x: me.move.tx, y: me.move.ty }));
     const meOver = overTop(me, me.map, me.x, me.y, me.move ? me.move.tmap || me.map : me.map, me.move ? me.move.tx : me.x, me.move ? me.move.ty : me.y);
     // (Up in the air on an Escape Rope: over everything once a tile up.)
     const lift = me.lift || 0;
     const meSunk = !me.move && me.avatar === "walk" && !lift ? sunkAt(me.map, me.x, me.y) : 0;
     if (!me.hidden && window.RescueScreen?.owns(me.map))
       sprites.push({y:py,over:false,draw:()=>RescueScreen.hero(g,ctx.player.realms.rescue,px-camX,py-camY,me.facing,!!me.move)});
-    else if (!me.hidden && !(fly && fly.player !== undefined)) sprites.push({ y: py, over: meOver || lift >= 16, draw: () => drawSprite(sheet, w, 32, frame, me.facing === "right", px - camX + dx, py - camY - hop + bob + dy - lift, meSunk, true),
+    else if (!me.hidden && !(fly && fly.player !== undefined)) sprites.push({ y: py, over: !!onEscalator || meOver || lift >= 16, draw: () => drawSprite(sheet, w, 32, frame, me.facing === "right", px - camX + dx, py - camY - hop + bob + dy - lift, meSunk, true),
       refl: () => !lift && drawReflection(sheet, w, 32, frame, me.facing === "right", px - camX + dx, py - camY - hop + bob + dy,
         [[me.x, me.y]].concat(me.move && (me.move.tmap || me.map) === me.map ? [[me.move.tx, me.move.ty]] : []), camX, camY) });
     if (heal) drawHeal(camX, camY);   // the healing machine's balls and screen, under people
@@ -2395,6 +2442,7 @@
           g.restore();
         } else drawMapLayer(img, ox - camX, oy - camY);
       }
+      drawTreads(m, ox - camX, oy - camY, true);
       drawPatches(name, ox - camX, oy - camY, "-top");
       drawMetatiles(name, ox - camX, oy - camY, true);
     }

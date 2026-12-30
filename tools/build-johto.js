@@ -1349,5 +1349,5 @@ fs.writeFileSync(path.join(root, "data/johto-maps.js"),
   "    const m = W[spot.map], door = m && m.hgss && spot.center && m.warps.find((w) => w.map === spot.center);\n" +
   "    if (door && !m.collision[(door.y + 1) * m.width + door.x]) M.fly[k] = Object.assign({}, spot, { x: door.x, y: door.y + 1 });\n" +
   "  }\n" +
-  "})();\n");
+  "})();\n" + fs.readFileSync(path.join(__dirname, "lib/johto-arrivals.js"), "utf8"));
 console.log("wrote " + MAPS.length + " Johto maps to data/johto-maps.js and assets/world/");
