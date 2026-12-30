@@ -84,13 +84,13 @@ for(const [i,t] of D.stars.entries()){
   assert(questions[2].includes("Poisonpowder")&&questions[3].includes("Sleep Powder"));
   assert(M.known(s,hero).includes("Poisonpowder"));
   assert(M.relearnable(s,hero).includes("Sleep Powder"));
-  const answers=["Relearn",hero,"Sleep Powder","Growl"];
+  const answers=["Proceed",hero,"Remember","Sleep Powder","Remember","Growl","Forget","Yes",null,"No"];
   await RescueScreen.event(p,"Gulpin",{choose:async(q,x,y,list)=>list.indexOf(answers.shift()),say:async()=>{}});
   assert(M.known(reload(s),hero).includes("Sleep Powder"));
   const shop=R.load({hero,levels:{Bulbasaur:5},money:50000,story:["friends"]});
   shop.market={seed:4,tier:0,sold:0};
   const buy={realms:{rescue:shop}},tm=M.machines.find(m=>m.name==="Calm Mind");
-  const steps=["Buy","Calm Mind","Buy","Yes",null,"Cancel","Link moves",hero,"Link","Tackle","Growl"];
+  const steps=["Buy","Calm Mind","Buy","Yes",null,"Cancel","Proceed",hero,"Moves","Tackle","Link",null,null,"No"];
   const actions={say:async()=>{},confirm:async()=>true,choose:async(q,x,y,items)=>{
     const wanted=steps.shift();if(wanted===null)return -1;
     const index=items.findIndex(v=>v.startsWith(wanted));
@@ -99,7 +99,7 @@ for(const [i,t] of D.stars.entries()){
   }};
   await RescueScreen.event(buy,"PurpleKecleon",actions);
   await RescueScreen.event(buy,"Gulpin",actions);
-  assert.equal(shop.money,50000-tm.price-25);
+  assert.equal(shop.money,50000-tm.price-150);
   assert.deepEqual(reload(shop).tms,[tm.id]);
   assert.deepEqual(M.links(reload(shop),hero),[["Tackle","Growl"]]);
   // At minimum variance, regular attacks cost more replies at lower levels.

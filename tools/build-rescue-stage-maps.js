@@ -204,6 +204,9 @@ const clients=Buffer.alloc(320*320*4);
 const shopFile=0x510d50+61*8;
 assert.equal(name(shopFile),"kao380");
 [0,1,6,7].forEach((expression,i)=>face(ptr(shopFile+4),expression,clients,320,(i+1)*40,280,false));
+// Gulpin uses expression zero in the next spare cell.
+assert.equal(name(0x510f20),"kao341");
+face(ptr(0x510f24),0,clients,320,200,280,false);
 writePng(dir+"/clients.png",320,320,clients);
 const portraitPath=dir+"/starter-reveal.png";
 writePng(portraitPath,40,640,happy);

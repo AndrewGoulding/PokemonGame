@@ -1637,7 +1637,143 @@ window.RescueScreen=(()=>{
         if(M.learn(s,n,m,slot))await say(displayName(n)+" learned "+m+"!");
       }
     }
-    async function linkMenu(n,box){
+    async function gulpin(){
+      const asleep=story.fleeing(s),lines=RescueDirection.linkDialogue[asleep?1:0];
+      const view=staged?RescueOpening.toolbox(asleep?null:"Gulpin"):{choose,say};
+      const leader=F.leader(s),party=F.party(s);
+      let n=leader,fee=false,member=0;
+      const menu=(title,items,opts)=>view.choose(title,0,0,items,opts);
+      const line=(key,old="",next="")=>lines[key].replaceAll("@leader",displayName(leader))
+        .replaceAll("@name",displayName(n)).replaceAll("@old",old).replaceAll("@new",next);
+      const tell=(...args)=>view.say(line(...args).split("#P").map(v=>v.trim()));
+      const confirmMove=async(...args)=>await menu(line(...args),["Yes","No"],{cursor:1})===0;
+      const active=m=>n===leader?s.setMoves?.[n]===m:!s.disabled?.[n]?.includes(m);
+      async function info(group){
+        await view.say(group.map(m=>{
+          const move=RescueCombatData.moves[RescueLearnsets.moves.findIndex(([name])=>name===m)];
+          return m+"   PP "+M.pp(s,n,m)+"/"+M.info.get(m).pp+"\n"+move.type+" / "+move.category+"\n"+move.description.replace(/#C.|#R/g,"");
+        }));
+      }
+      async function moves(){
+        let cursor=0;
+        for(;;){
+          const groups=M.groups(s,n),list=groups.flat();
+          const rows=list.map(m=>({linked:!groups.some(g=>g[0]===m),active:active(m),
+            pp:"PP "+M.pp(s,n,m)+"/"+M.info.get(m).pp}));
+          cursor=Math.min(cursor,list.length-1);
+          while(cursor>0&&rows[cursor].linked)cursor--;
+          const selected=await menu(displayName(n),list,{cursor,rows,fee});
+          if(selected===-1||selected==null)return;
+          cursor=selected.cursor??selected;
+          const m=list[cursor],i=groups.findIndex(g=>g.includes(m)),chain=groups[i];
+          const tail=chain.slice(chain.indexOf(m));
+          if(selected.delta){
+            const target=i+selected.delta;
+            if(!groups[target])continue;
+            [groups[i],groups[target]]=[groups[target],groups[i]];
+            (s.moves??={})[n]=groups.flat();cursor=s.moves[n].indexOf(m);continue;
+          }
+          const commands=[active(m)?"Deselect":"Set","Link","Delink","Forget","Info"];
+          let action=selected.action??commands[await menu(m,commands)];
+          if(action==="Toggle")action=commands[0];
+          if(action==="Switch"){
+            const next=groups[i+1];
+            action=s.money>=150&&next&&!next.some(C.charging)?"Link":"Delink";
+          }
+          if(action==="Info")await info(tail);
+          if(action==="Set"||action==="Deselect")M.configure(s,n,chain[0],action==="Set");
+          if(action==="Link"){
+            if(s.money<150){await tell("broke");continue;}
+            const next=groups[i+1];
+            if(!next||!M.link(s,n,chain.concat(next))){await tell("invalid");continue;}
+            fee=true;
+            (s.moves??={})[n]=list;
+            if(n===leader&&next.includes(s.setMoves?.[n]))M.configure(s,n,chain[0],true);
+            if(n!==leader)M.configure(s,n,chain[0],active(chain[0]));
+          }
+          if(action==="Delink"){
+            if(tail.length<2){await tell("separate");continue;}
+            for(const move of tail.slice(1))M.unlink(s,n,move);
+          }
+          if(action==="Forget"){
+            if(groups.length===1){await tell("last");continue;}
+            if(await confirmMove(tail.length>1?"forgetGroup":"forget",m)){
+              M.forgetGroup(s,n,tail);
+              await tell(tail.length>1?"forgotGroup":"forgot",m);
+            }
+          }
+        }
+      }
+      async function remember(){
+        if(F.speciesName(n)==="Deoxys")return tell("special");
+        const options=M.relearnable(s,n);
+        if(!options.length)return tell("none");
+        await tell("recall");
+        let cursor=0;
+        for(;;){
+          cursor=await menu("Remember",options,{cursor,shown:7});
+          const next=options[cursor];
+          if(!next)return;
+          const action=await menu(next,["Remember","Info"]);
+          if(action===1){await info([next]);continue;}
+          if(action!==0)continue;
+          if(M.known(s,n).length<4){
+            if(M.learn(s,n,next))await tell("remembered","",next);
+            return;
+          }
+          // Show the new move as a fifth, inspectable slot until a
+          // complete existing sequence is confirmed for replacement.
+          const groups=M.groups(s,n),list=[...groups.map(g=>g[0]),next];
+          let slot=0;
+          for(;;){
+            slot=await menu(RescueDirection.linkFull,list,{cursor:slot});
+            const old=list[slot];
+            if(!old)break;
+            const chain=groups[slot];
+            const choice=await menu(old,["Forget","Info"],chain?{}:{disabled:[0],cursor:1});
+            if(choice===1){await info(chain||[next]);continue;}
+            if(choice!==0||!chain)continue;
+            if(!await confirmMove(chain.length>1?"replaceGroup":"replace",old,next))continue;
+            if(M.forgetGroup(s,n,chain,next))await tell(chain.length>1?"replacedGroup":"replaced",old,next);
+            return;
+          }
+        }
+      }
+      async function members(){
+        await tell("who");
+        for(;;){
+          const index=await menu(s.teamName||"Rescue Team",party.map(displayName),{cursor:member});
+          if(!party[index])return;
+          member=index;n=party[index];
+          const action=await menu(displayName(n),["Moves","Summary","Check IQ","Remember"]);
+          if(action===0)await moves();
+          if(action===1){
+            const lv=RescueProgress.level(s,n),v=RescueProgress.stats(n,lv,s);
+            await view.say([displayName(n)+"   Lv. "+lv+"   HP "+v.hp+"\nAtk "+v.atk+"   Def "+v.def+
+              "\nSp. Atk "+v.spAtk+"   Sp. Def "+v.spDef+"\n"+RescueProgress.summary(s,n)]);
+          }
+          if(action===2)await skills(n,view);
+          if(action===3)await remember();
+        }
+      }
+      try{
+        for(let first=true;;first=false){
+          const action=await menu(line(first?"welcome":"more"),["Proceed","Info","Cancel"],{cash:s.money});
+          if(action===1){
+            const key=["setting","linking","remembering"][await menu(line("help"),["Setting moves","Linking moves","Remembering moves"])];
+            if(key)await tell(key);
+          }else if(action===0){
+            do{await members();}while(await menu(line("again"),["Yes","No"])===0);
+            break;
+          }else break;
+        }
+        await tell("bye");
+      }finally{
+        if(fee)s.money-=150;
+        view.close?.();
+      }
+    }
+    async function linkMenu(n){
       const list=M.known(s,n),group=[];
       const mode=await pick("Choose a move group for "+displayName(n)+".",["Link","Delink"]);
       if(!mode)return;
@@ -1656,27 +1792,25 @@ window.RescueScreen=(()=>{
           group.push(next);
         }
         if(group.length<2)return say("Two moves with PP left are needed.");
-        if(!box){
-          if(s.money<25)return say("Gulpin: Come back with 25P.");
-          if(!await confirm("Link "+group.join(" + ")+" for 25P?"))return;
-        }
         if(!M.link(s,n,group))return;
-        if(!box)s.money-=25;
       }
-      if(box)I.consume(s,232);
+      I.consume(s,232);
       await say(displayName(n)+"'s links were updated.");
     }
-    async function skills(n){
+    async function skills(n,view){
+      const message=view?.say||say;
+      const ask=view?async q=>await view.choose(q,0,0,["Yes","No"])===0:confirm;
+      const select=view?async(q,list,format)=>list[await view.choose(q,0,0,list.map(format),{shown:7})]:pick;
       const Q=RescueIQ,iq=Q.points(s,n);
-      const id=await pick(displayName(n)+"   IQ "+iq+"   "+M.stars(iq)+" stars",Q.ids,i=>{
+      const id=await select(displayName(n)+"   IQ "+iq+"   "+M.stars(iq)+" stars",Q.ids,i=>{
         const status=Q.unlocked(s,n,i)?(Q.has(s,n,i)?"On":"Off"):RescueIQData.skills[i].points;
         return status+" "+RescueLearnsets.skills[i];
       });
       if(!id)return;
       const skill=RescueIQData.skills[id],label=RescueLearnsets.skills[id];
-      await say(label+"\n"+skill.description);
-      if(!Q.unlocked(s,n,id))return say("Unlocks at "+skill.points+" IQ. "+(skill.points-iq)+" more needed.");
-      if(await confirm("Turn "+label+(Q.has(s,n,id)?" off?":" on?"))){
+      await message(label+"\n"+skill.description);
+      if(!Q.unlocked(s,n,id))return message("Unlocks at "+skill.points+" IQ. "+(skill.points-iq)+" more needed.");
+      if(await ask("Turn "+label+(Q.has(s,n,id)?" off?":" on?"))){
         M.toggle(s,n,id);
         if(r&&n===F.leader(s)&&[12,13,20].includes(id))Rescue.updateTerrain(s);
       }
@@ -1694,20 +1828,7 @@ window.RescueScreen=(()=>{
       const n=await pick("Which team member?",F.party(s).filter(n=>n!==r?.escort));
       if(!n)return;
       if(action==="IQ skills")return skills(n);
-      if(action==="Link Box"||action==="Link moves")return linkMenu(n,action==="Link Box");
-      if(action==="Forget"){
-        if(M.known(s,n).length===1)return say("Keep at least one move.");
-        const move=await pick("Forget which move?",M.known(s,n));
-        if(move&&await confirm("Forget "+move+"?"))M.forget(s,n,move);
-        return;
-      }
-      if(action==="Relearn"){
-        const list=M.relearnable(s,n);
-        if(!list.length)return say("No forgotten moves at this level.");
-        const move=await pick("Which move should "+displayName(n)+" remember?",list);
-        if(move&&M.learn(s,n,move,await replace(n,move,true)))await say(displayName(n)+" remembered "+move+"!");
-        return;
-      }
+      if(action==="Link Box")return linkMenu(n);
       if(action==="TM / HM"){
         const list=M.machines.filter(m=>(!item||m.id===C.items[item].move)&&M.owned(s,m)&&M.compatible(n,m)&&!M.known(s,n).includes(m.name));
         if(!list.length)return say("No compatible new moves in the bag.");
@@ -2479,11 +2600,7 @@ window.RescueScreen=(()=>{
       case "Kangaskhan":return storage();
       case "Persian":return bank();
       case "Wigglytuff":return areas();
-      case "Gulpin":{
-        const action=await pick("Gulpin's Link Shop",["Link moves","Relearn","Forget","TM / HM","Check moves","IQ skills"]);
-        if(action)return tools(action);
-        return;
-      }
+      case "Gulpin":return gulpin();
       case "Makuhita":{
         if(!story.dojoOpen(s))return say(scene("dojoClosed"));
         const prize=records.dojo(s);

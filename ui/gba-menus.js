@@ -189,6 +189,7 @@
       z: "a", Z: "a", " ": "a", Enter: "a", x: "b", X: "b", Escape: "b", Start: "start", m: "start", M: "start", Select: "select" };
     if (opts?.numeric) for (const key of [..."0123456789", "Backspace"]) KEY[key] = key;
     if (opts?.shoulders) Object.assign(KEY, { a:"l", A:"l", s:"r", S:"r" });
+    if (opts?.linkShop) Object.assign(KEY, { r:"r", R:"r", Shift:"select" });
     if (window.GbaMenus.showing === "dexnav") KEY.r = KEY.R = "register";
     return new Promise((resolve) => {
       const handler = (e) => {

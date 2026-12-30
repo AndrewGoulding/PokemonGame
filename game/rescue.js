@@ -733,6 +733,13 @@ window.Rescue = (() => {
     delete s.movePP;
     RescueBag.slots(s);
     restrictions(s);
+    if(!s.run.temporary){
+      RescueActions.restore(s,{setMoves:s.setMoves});
+      for(const n of RescueFriends.party(s)){
+        const blocked=s.disabled?.[n];
+        if(blocked?.length)(s.run.disabled??={})[n]=RescueMoves.known(s,n).filter(m=>blocked.includes(m));
+      }
+    }
     const [hp,,,pp]=leaderStats(s);
     Object.assign(s.run,{hp,pp});
     RescueCombat.climate(RescueProgress.stats(RescueFriends.leader(s),1),s.run);

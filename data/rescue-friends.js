@@ -2932,7 +2932,7 @@ window.RescueFriends=(()=>{
     if(s.nicknames)delete s.nicknames[n];
     delete s.levels[n];
     delete s.exp[n];
-    for(const field of ["moves","links","movePP","skills","iq","gummiStats","evolution"])if(s[field])delete s[field][n];
+    for(const field of ["moves","links","movePP","setMoves","disabled","skills","iq","gummiStats","evolution"])if(s[field])delete s[field][n];
     s.recruits=s.recruits.filter(v=>v!==n);
     return true;
   }

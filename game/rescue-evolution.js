@@ -44,7 +44,7 @@ window.RescueEvolution=(()=>{
     }
     return target?{target}:{error};
   }
-  const fields=["nicknames","levels","moves","links","movePP","skills","iq","gummiStats","evolution","held","heldQty"];
+  const fields=["nicknames","levels","moves","links","movePP","setMoves","disabled","skills","iq","gummiStats","evolution","held","heldQty"];
   function evolve(s,items=[],roll=RescueMissions.townRoll(s,255)){
     const attempt=result(s,items,roll);
     if(attempt.error)return attempt;

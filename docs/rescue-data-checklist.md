@@ -123,11 +123,22 @@ All 64 coordinates match the existing map. All 57 area names, capacities, prices
 
 The seven supplied dialogue triggers now use original lines across the seven speaker groups. The four follow-ups supply the speaker assignments. Gummi reactions use the best affinity for a dual-type resident. The archive did not include individual speaker assignments or reaction thresholds.
 
+## Gulpin’s Link Shop
+
+In Pokémon Square, choose **Proceed**, select a team member, then choose **Moves**, **Summary**, **Check IQ** or **Remember**. TMs and HMs are available through the Rescue Bag.
+
+- **Link** joins the chosen sequence to the next one. A successful link incurs a single 150 Poké charge on departure, even if you edit several team members or delink everything before leaving. Delinking, forgetting and remembering by themselves are free.
+- **Set** assigns the leader’s shortcut or enables a teammate’s move. **Deselect** reverses it. Select (Shift) toggles the setting. These choices carry into ordinary dungeons. Level-reset challenges use temporary moves.
+- Press R (or S) followed by Up or Down to move a sequence. R followed by A (Z) links to the next sequence or separates a completed link. Start (M) displays move details.
+- **Forget** removes the selected sequence after confirmation. **Remember** offers eligible level-up moves and asks which sequence to replace if four slots are full. Inspect the sequence using Info before deciding. Canceling the replacement leaves the current moves intact.
+
+The B24E table at `0xD8888` supplies 25 messages per mode, including sleepy dialogue. The four-slot prompt is at `0xDC164`. The stage builder reads Gulpin’s first portrait from `kao341`. Windows, summary details and button labels are adapted to the browser. The original sound effects and exact frame timing are not reproduced. The camp map does not add a Gulpin counter.
+
 ## IQ skills and Gummis
 
 The Item 5 importer checks 24 skill records, including the unused ID 0, and all 17 Gummis against the earlier catalog. Run `node tools/build-rescue-iq.js ITEM_5_DIRECTORY` to rebuild the tables. The archive identifies point thresholds and affinities as documented values. The names and descriptions come from the ROM.
 
-Use **START → Tactics** in a dungeon, or choose **IQ skills** at Gulpin's shop or with a resident. Select **Give Gummi** at a resident's home to feed them without adding them to the team. IQ caps at 999. Favorite, weak, neutral, resistant and immune matchups give 7, 4, 3, 2 and 1 point per type.
+Use **START → Tactics** in a dungeon, or choose **Check IQ** at Gulpin's shop or **IQ skills** with a resident. Select **Give Gummi** at a resident's home to feed them without adding them to the team. IQ caps at 999. Favorite, weak, neutral, resistant and immune matchups give 7, 4, 3, 2 and 1 point per type.
 
 ### Highest priority for verification
 

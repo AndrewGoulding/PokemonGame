@@ -60,6 +60,37 @@ window.RescueMoves=(()=>{
     ((dest.links??={})[n]??=[]).push([...moves]);
     return true;
   }
+  // Older saves can store link order independently of move slot order.
+  function groups(s,n){
+    const chains=links(s,n);
+    return known(s,n).filter(m=>!chains.some(g=>g.slice(1).includes(m)))
+      .map(m=>chains.find(g=>g[0]===m)||[m]);
+  }
+  function configure(s,n,move,on){
+    if(!known(s,n).includes(move))return;
+    if(n===RescueFriends.leader(s)){
+      if(on)(s.setMoves??={})[n]=move;
+      else if(s.setMoves)delete s.setMoves[n];
+    }else{
+      const disabled=new Set(s.disabled?.[n]);
+      for(const m of links(s,n).find(g=>g.includes(move))||[move]){
+        if(on)disabled.delete(m);else disabled.add(m);
+      }
+      (s.disabled??={})[n]=[...disabled];
+    }
+  }
+  function forgetGroup(s,n,group,next){
+    const list=known(s,n);
+    if(s.run||!group.length||!group.every(m=>list.includes(m)))return false;
+    if(next&&!relearnable(s,n).includes(next))return false;
+    if(!next&&group.length>=list.length)return false;
+    // With four slots full the shop temporarily adds the recalled move
+    // before deleting the selected sequence, even a four-move chain.
+    if(next)(s.moves??={})[n]=[...list,next];
+    for(const m of group)forget(s,n,m);
+    if(next)RescueRecords.remember(s);
+    return true;
+  }
   function emptyPP(s,n,m){
     if(!known(s,n).includes(m))return;
     const dest=record(s,n);
@@ -109,7 +140,9 @@ window.RescueMoves=(()=>{
     if(s.run||list.length<=1||!list.includes(m))return false;
     unlink(s,n,m);
     if(s.movePP?.[n])delete s.movePP[n][m];
-    s.moves[n]=list.filter(v=>v!==m);
+    if(s.setMoves?.[n]===m)delete s.setMoves[n];
+    if(s.disabled?.[n])s.disabled[n]=s.disabled[n].filter(v=>v!==m);
+    (s.moves??={})[n]=list.filter(v=>v!==m);
     return true;
   }
   function relearnable(s,n){
@@ -143,6 +176,8 @@ window.RescueMoves=(()=>{
       const value=raw?.movePP?.[n]?.[m];
       if(Number.isInteger(value))((dest.movePP??={})[n]??={})[m]=Math.max(0,Math.min(info.get(m).pp,value));
     }
+    if(list.includes(raw?.setMoves?.[n]))(dest.setMoves??={})[n]=raw.setMoves[n];
+    if(Array.isArray(raw?.disabled?.[n]))(dest.disabled??={})[n]=list.filter(m=>raw.disabled[n].includes(m));
     const groups=raw?.links?.[n];
     if(Array.isArray(groups))for(const group of groups.slice(0,2)){
       if(Array.isArray(group)&&group.every(m=>list.includes(m)))link(dest,n,group);
@@ -151,5 +186,5 @@ window.RescueMoves=(()=>{
       ((dest.ginseng??={})[n]??={})[m]=Math.min(99,v);
     RescueIQ.restore(dest,raw,n);
   }
-  return {known,wild,preload,enemy,enemyPP,info,links,link,unlink,emptyPP,spendPP,use,pp,learn,forget,advance,relearnable,machines,compatible,owned,teach,hm,stars,toggle,restore};
+  return {known,groups,configure,forgetGroup,wild,preload,enemy,enemyPP,info,links,link,unlink,emptyPP,spendPP,use,pp,learn,forget,advance,relearnable,machines,compatible,owned,teach,hm,stars,toggle,restore};
 })();

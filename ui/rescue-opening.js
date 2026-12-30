@@ -62,7 +62,7 @@ window.RescueOpening=(()=>{
     const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
     const {rect,box,text}=painter(g);
     const shop=speaker==="Kecleon"||speaker==="PurpleKecleon";
-    const normal=shop?(speaker==="Kecleon"?57:59):speaker?RescueDirection.clientFaces.indexOf(speaker):-1;
+    const normal=speaker==="Gulpin"?61:shop?(speaker==="Kecleon"?57:59):speaker?RescueDirection.clientFaces.indexOf(speaker):-1;
     let faceIndex=normal;
     const faces=new Image();
     if(faceIndex>=0)faces.src="assets/world/rescue/scenes/clients.png";
@@ -176,6 +176,39 @@ window.RescueOpening=(()=>{
       });
     }
     // The club uses ten entries per page for both the price and species lists.
+    function linkList(title,items,{cursor=0,rows,fee}){
+      let shift=false;
+      show("link",title+"\n"+items.join("\n"),frame=>{
+        box(6,6,228,26);text(title,16,13,blue);
+        if(fee)text("Fee 150 Poké",147,13,gold);
+        box(6,35,228,113);
+        rows.forEach(({pp,linked,active},i)=>{
+          const y=45+i*25;
+          if(i===cursor)text(">",12+((frame>>4)&1),y,gold);
+          if(active)text("*",24,y,blue);
+          if(linked){
+            rect(36,y-13,2,20,blue);rect(36,y+5,8,2,blue);
+          }
+          text(items[i],linked?48:34,y,i===cursor?gold:white);
+          text(pp,220-width(pp),y,blue);
+        });
+        box(6,151,228,36);
+        text(shift?"Up/Down: Move    A: Switch link":"R + Up/Down: Move    R + A: Link",120,155,white,true);
+        text("A: Menu    B: Back    START: Info",120,170,white,true);
+      });
+      return GbaMenus.keys(k=>{
+        if(k==="r"){shift=!shift;return;}
+        if(k==="select")return {cursor,action:"Toggle"};
+        if(k==="b")return -1;
+        if(k==="start")return {cursor,action:"Info"};
+        if(k==="a")return shift?{cursor,action:"Switch"}:cursor;
+        if(k==="up"||k==="down"){
+          const delta=k==="up"?-1:1;
+          if(shift)return {cursor,delta};
+          do{cursor=(cursor+items.length+delta)%items.length;}while(rows[cursor].linked);
+        }
+      },{shoulders:true,linkShop:true});
+    }
     function clubList(title,items,opts){
       const {prices,money,states,numbers}=opts;
       let cursor=opts.cursor;
@@ -240,6 +273,7 @@ window.RescueOpening=(()=>{
       for(;tick<62;tick++)await new Promise(resolve=>requestAnimationFrame(resolve));
     }
     async function choose(prompt,left,top,items,opts={}){
+      if(opts.rows)return linkList(prompt,items,opts);
       if(opts.club)return clubList(prompt,items,opts);
       if(opts.questionId!=null){
         const pages=RescueOpeningData.questions[opts.questionId].split("#P");
@@ -257,6 +291,9 @@ window.RescueOpening=(()=>{
         const face=opts.portraits?.[cursor]||opts.portraits?.[0];
         const x=face||opts.prices?10:speaker?232-w:Math.floor((240-w)/2),topY=opts.prices?32:opts.account?Math.max(51,Math.floor((y-h)/2)):Math.floor((y-h)/2);
         if(opts.account)balances(opts.account);
+        if(opts.cash!=null){
+          box(10,8,101,25);text(opts.cash+" Poké",60,15,gold,true);
+        }
         if(opts.prices){
           box(10,5,220,25);
           text(prompt,20,11,blue);
