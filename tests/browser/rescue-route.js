@@ -238,9 +238,10 @@ function controls(s,state,save,legends=false,wish){
         if(slot>=0){
           await s.wait(350);
           await s.press("Backspace");
-          await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice",null,{timeout:5000});
-          await s.wait(250);
-          for(let j=0;j<=slot;j++)await s.press("ArrowDown",70);
+          await s.page.waitForSelector('.rescue-opening[data-mode="items"]',{timeout:5000});
+          if(slot>=10)await s.press("ArrowRight");
+          for(let j=0;j<slot%10;j++)await s.press("ArrowDown",70);
+          await s.press("z");
           await s.press("z");
           continue;
         }

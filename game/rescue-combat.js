@@ -595,40 +595,46 @@ window.RescueCombat=(()=>{
     const r=s.run,k=id===55?"berries":key(id),gummi=id>=86&&id<=102;
     if(RescueBag.blocked(s,id)||!s[k]||(!r&&!gummi)||(!foodIDs.includes(id)&&id!==55))return false;
     if(gummi)return !!RescueIQ.feed(s,n,id);
-    if(r){
-      const heal={63:["Burned"],66:["Poisoned","Badly poisoned"],67:["Paralyzed"]};
-      if(id===53)cure(r.fx);
-      else for(const name of heal[id]||[])cure(r.fx,name);
-      if(id===75){
-        cure(r.fx,"Sleep");delete r.fx.yawn;
-        r.fx.sleepless=5;
-      }
-      if(id===69)inflict(unit(n,RescueFriends.level(s,n),r.hp,r.fx,gear(s)),"Sleep");
-      if(id===55)r.hp=Math.min(Rescue.leaderStats(s)[0],r.hp+100);
-      if(id===77){
-        const dest=r.temporary||s;
-        if(dest.movePP)delete dest.movePP[n];
-      }
-      // B24E 08048E04: Grimy Food restores 30 Belly and rolls one penalty.
-      if(id===84){
-        const u=unit(n,RescueFriends.level(s,n),r.hp,r.fx,gear(s),s);
-        const roll=max=>RescueRng.int(r,max);
-        switch(roll(5)){
-          case 0:inflict(u,"Poisoned");break;
-          case 1:
-            if(!u.fx.safeguard&&!u.fx.bound)u.fx.bound=1+duration(u,"bound",2+roll(3));
-            break;
-          case 2:inflict(u,"Burned");break;
-          case 3:inflict(u,"Paralyzed",null,roll);break;
-          case 4:change(u,"atk",-3);change(u,"spAtk",-3);break;
-        }
-      }
-      const apples={82:50,83:100,85:200};
-      if(apples[id]&&r.belly===r.maxBelly)r.maxBelly=Math.min(200,r.maxBelly+(id===85?10:5));
-      r.belly=Math.min(r.maxBelly,r.belly+(id===84?30:apples[id]||5));
-      if(r.belly===r.maxBelly)r.hunger=0;
+    if(!foodEffect(s,id,n))return false;
+    return RescueItems.consume(s,id);
+  }
+  // Ground and held food can be eaten without allocating a toolbox slot.
+  function foodEffect(s,id,n=RescueFriends.leader(s)){
+    const r=s.run;
+    if(!r)return false;
+    if(RescueItems.additional.includes(id))return RescueEffects.eat(s,id);
+    if(id!==55&&(!foodIDs.includes(id)||id>=86))return false;
+    const heal={63:["Burned"],66:["Poisoned","Badly poisoned"],67:["Paralyzed"]};
+    if(id===53)cure(r.fx);
+    else for(const name of heal[id]||[])cure(r.fx,name);
+    if(id===75){
+      cure(r.fx,"Sleep");delete r.fx.yawn;
+      r.fx.sleepless=5;
     }
-    RescueItems.consume(s,id);
+    if(id===69)inflict(unit(n,RescueFriends.level(s,n),r.hp,r.fx,gear(s)),"Sleep");
+    if(id===55)r.hp=Math.min(Rescue.leaderStats(s)[0],r.hp+100);
+    if(id===77){
+      const dest=r.temporary||s;
+      if(dest.movePP)delete dest.movePP[n];
+    }
+    // B24E 08048E04: Grimy Food restores 30 Belly and rolls one penalty.
+    if(id===84){
+      const u=unit(n,RescueFriends.level(s,n),r.hp,r.fx,gear(s),s);
+      const roll=max=>RescueRng.int(r,max);
+      switch(roll(5)){
+        case 0:inflict(u,"Poisoned");break;
+        case 1:
+          if(!u.fx.safeguard&&!u.fx.bound)u.fx.bound=1+duration(u,"bound",2+roll(3));
+          break;
+        case 2:inflict(u,"Burned");break;
+        case 3:inflict(u,"Paralyzed",null,roll);break;
+        case 4:change(u,"atk",-3);change(u,"spAtk",-3);break;
+      }
+    }
+    const apples={82:50,83:100,85:200};
+    if(apples[id]&&r.belly===r.maxBelly)r.maxBelly=Math.min(200,r.maxBelly+(id===85?10:5));
+    r.belly=Math.min(r.maxBelly,r.belly+(id===84?30:apples[id]||5));
+    if(r.belly===r.maxBelly)r.hunger=0;
     return true;
   }
   function orb(s,id){
@@ -760,5 +766,5 @@ window.RescueCombat=(()=>{
     if(change&&change[1]<0&&(fx[change[0]]||0)<=(change[0]==="speed"?-1:-10))return true;
     return !!conditions[name]&&afflicted(fx,conditions[name])||!!fx[locks[name]];
   }
-  return {change,unit,impaired,afflicted,statuses,turns,setTurns,duration,reconcile,moveMultiplier,restore,tick,repeats,statusMove,statusText,allowed,charging,inRange,climate,baseDamage,beforeVariance,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,orb,projectiles,throwItem};
+  return {change,unit,impaired,afflicted,statuses,turns,setTurns,duration,reconcile,moveMultiplier,restore,tick,repeats,statusMove,statusText,allowed,charging,inRange,climate,baseDamage,beforeVariance,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,foodEffect,orb,projectiles,throwItem};
 })();

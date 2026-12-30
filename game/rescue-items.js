@@ -13,6 +13,15 @@ window.RescueItems=(()=>{
   const extras=C.stock.filter(id=>!D.general.includes(id)&&!D.orbs.includes(id)&&id!==70);
   const label=id=>C.items[id].name.replace(/^\x87[NO]/,"");
   const quantity=(s,id)=>machines.includes(id)?s.tms.filter(m=>m===C.items[id].move).length:(s[key(id)]||0)+Number(id===46&&!!s.hasBow&&!s.run?.stash?.bow);
+  // B24E item record +30 selects the action verb at 080F7B18.
+  function verb(id){
+    const category=C.items[id].category;
+    if(category<2)return "Throw";
+    if(id===73||id>=77&&id<=81)return "Ingest";
+    if(id===104)return "Peel";
+    if(category===2||category===3)return "Eat";
+    return category===4?"Equip":"Use";
+  }
   function consume(s,id,slot){
     if(!RescueBag.amount(s,id))return false;
     if(machines.includes(id))s.tms.splice(s.tms.indexOf(C.items[id].move),1);
@@ -26,6 +35,7 @@ window.RescueItems=(()=>{
         if(!s.run.sticky.length)delete s.run.sticky;
       }
     }
+    if(s.run?.setItem===id&&!RescueBag.amount(s,id))delete s.run.setItem;
     return true;
   }
   function receive(s,id,stuck=false){
@@ -203,5 +213,5 @@ window.RescueItems=(()=>{
     consume(s,id);
     return true;
   }
-  return {legacyCatalog,additional,consume,receive,inventory,marketTier,market,restoreMarket,refreshMarket,purchase,general:D.general,orbs:D.orbs,extras,machines,catalog,label,key,quantity,salePrice,sellSlots,trade,destination,warpSeed,useOrb};
+  return {verb,legacyCatalog,additional,consume,receive,inventory,marketTier,market,restoreMarket,refreshMarket,purchase,general:D.general,orbs:D.orbs,extras,machines,catalog,label,key,quantity,salePrice,sellSlots,trade,destination,warpSeed,useOrb};
 })();

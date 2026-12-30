@@ -226,8 +226,15 @@ async function main(){
       if(a.use!=null||a.trash!=null){
         console.log("Item",JSON.stringify(a));
         await s.wait(140);await tap("Escape");await choice(-cursor);cursor=0;
-        if(a.use!=null)await choice(a.use+1);
-        else{await choice(0);await choice(2);await choice(a.trash);}
+        await s.page.waitForSelector('.rescue-opening[data-mode="items"]',{timeout:5000});
+        if(a.use!=null){
+          if(a.use>=10)await tap("ArrowRight");
+          for(let i=0;i<a.use%10;i++)await tap("ArrowDown");
+          await tap("z");await tap("z");
+        }else{
+          await tap("ArrowLeft");await tap("z");
+          await choice(0);await choice(a.trash);
+        }
         continue;
       }
     }

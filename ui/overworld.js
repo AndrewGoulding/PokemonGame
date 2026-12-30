@@ -261,6 +261,7 @@
       const key=e.key.toLowerCase();
       if(["r","l","c"].includes(key)){dungeonKeys.add(key);e.preventDefault();return;}
       if(!e.repeat&&performance.now()>=ignoreInputUntil){
+        if(key==="t")dungeonCommand="setItem";
         if(key==="."||key==="v")dungeonCommand=key==="."?"wait":"setMove";
         if(["z"," ","enter"].includes(key))dungeonCommand=bDown?"wait":dungeonKeys.has("l")?"setMove":"attack";
         if(dungeonCommand){e.preventDefault();return;}

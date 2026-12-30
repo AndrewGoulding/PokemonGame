@@ -196,10 +196,14 @@ window.RescueFloor=(()=>{
       if(id&&sticky)f.sticky.push(+tile);
     }
     for(const k of r.spent||[]){delete f.loot[k];if(f.traps[k]===19)delete f.traps[k];if(f.shop)delete f.shop.goods[k];}
-    for(const [tile,id] of Object.entries(r.drops||{}))if(f.tiles[tile])f.loot[tile]=id;
+    for(const [tile,id] of Object.entries(r.drops||{}))if(f.tiles[tile]){
+      f.loot[tile]=id;
+      if(f.sticky)f.sticky=f.sticky.filter(k=>k!==+tile);
+    }
     if(r.basket)r.basket=r.basket.filter(k=>f.shop?.goods[k]);
   }
   function spend(f,r,k){
+    if(f.sticky)f.sticky=f.sticky.filter(tile=>tile!==k);
     if(r.wishDrops)delete r.wishDrops[k];
     if(r.dropQty)delete r.dropQty[k];
     if(r.drops?.[k])delete r.drops[k];
@@ -220,6 +224,35 @@ window.RescueFloor=(()=>{
     if(!id&&s.run.wishDrops?.[k])RescueBag.credit(s,s.run.wishDrops[k][1]);
     else for(let i=0;i<qty;i++)grant(s,id,stuck);
     spend(f,s.run,k);return true;
+  }
+  // Only ordinary loot tiles can be exchanged. Shop goods must go through trade.
+  function ground(f,k){
+    if(!f.loot||!f.traps)return false;
+    const id=f.loot[k];
+    if(f.tiles[k]!==1||k===f.goal||f.shop?.carpet.includes(k)||f.objects[k]!=null||
+      f.traps[k]!=null||id!=null&&!I.catalog.includes(id))return false;
+    return id??null;
+  }
+  function drop(r,f,k,id,qty=1){
+    if(ground(f,k)!==null)return false;
+    (r.drops??={})[k]=f.loot[k]=id;
+    if(qty>1)(r.dropQty??={})[k]=qty;
+    return true;
+  }
+  function consumeOne(r,f,k){
+    if(r.dropQty?.[k]>1)r.dropQty[k]--;
+    else spend(f,r,k);
+  }
+  function exchange(s,f,k,row){
+    const id=ground(f,k),r=s.run;
+    if(id===false)return false;
+    if(!row)return id!=null&&collect(s,f,k);
+    const [out,qty,stuck]=row;
+    if(stuck||!s.bag.includes(row)||!I.catalog.includes(out)||RescueBag.amount(s,out)<qty)return false;
+    // A whole slot leaves first, so even a full toolbox has room for one stack.
+    for(let i=0;i<qty;i++)I.consume(s,out,row);
+    if(id!=null)collect(s,f,k);
+    return drop(r,f,k,out,qty);
   }
   function price(f,r){
     return (r.basket||[]).reduce((sum,k)=>sum+C.items[f.shop.goods[k]].price,0);
@@ -556,5 +589,5 @@ window.RescueFloor=(()=>{
       return event({message:"Avoided "+RescueFollowups.traps[id][0]+"!"});
     return event(trap(p,f,k,id));
   }
-  return {keeperName,guardTile,guardSpace,musicInfo,actorStep,flush,reinforce,params,rollItem,cue,template,populate,restore,install,collect,trade,price,steal,trap,scan,enter,open,cap};
+  return {keeperName,guardTile,guardSpace,musicInfo,actorStep,flush,reinforce,params,rollItem,cue,template,populate,restore,install,collect,ground,drop,consumeOne,exchange,trade,price,steal,trap,scan,enter,open,cap};
 })();

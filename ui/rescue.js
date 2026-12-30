@@ -1486,8 +1486,90 @@ window.RescueScreen=(()=>{
         await wynautVisit();
       }
     }
+    async function dungeonBag(rows,extra){
+      const f=Rescue.floor,k=p.location.y*56+p.location.x,ground=RescueFloor.ground(f,k);
+      const members=F.party(s).filter(n=>n!==r.escort&&!r.pending?.includes(n));
+      const entry=slot=>{
+        const [id,qty,sticky]=slot;
+        return {slot,id,qty,sticky,name:(r.setItem===id&&!sticky?"* ":"")+I.label(id)};
+      };
+      const pages=[];
+      for(let i=0;i<rows.length;i+=10){
+        pages.push({title:"Items",rows:rows.slice(i,i+10).map(slot=>{
+          const row=entry(slot),id=row.id;
+          const actions=C.projectiles.includes(id)?["Throw",r.setItem===id?"Deselect":"Set"]:
+            [54,118,124].includes(id)?[]:[I.verb(id)];
+          actions.push("Give");
+          if(ground!==false)actions.push(ground?"Swap":"Place");
+          actions.push("Throw","Info");
+          return {...row,actions:[...new Set(actions)],disabled:row.sticky?actions.filter(a=>a!=="Info"):[],
+            hint:"Belly "+r.belly+"/"+r.maxBelly};
+        })});
+      }
+      const bagPages=pages.slice();
+      const food=id=>id===55||C.foodIDs.includes(id)&&id<86||
+        I.additional.includes(id)&&[2,3].includes(C.items[id].category)?[I.verb(id)]:[];
+      if(ground)pages.push({title:"Ground",rows:[{...entry([ground,r.dropQty?.[k]||1,f.sticky?.includes(k)]),
+        ground:true,actions:["Pick Up",...(rows.length?["Swap"]:[]),...food(ground),"Throw","Info"],
+        disabled:[...(!B.fits(s,ground,r.dropQty?.[k]||1,!!f.sticky?.includes(k))?["Pick Up"]:[]),
+          ...(f.sticky?.includes(k)?[...food(ground),"Throw"]:[])]}]});
+      for(const n of members){
+        const id=B.held(s,n);
+        if(id)pages.push({title:displayName(n),rows:[{...entry([id,B.heldQty(s,n),r.stickyHeld?.includes(n)]),
+          owner:n,hint:"Held item",actions:["Take",...(rows.length?["Swap"]:[]),...(n===F.leader(s)?[...food(id),"Throw"]:[]),"Info"],
+          disabled:r.stickyHeld?.includes(n)?["Take","Swap",...food(id),"Throw"]:[]}]});
+      }
+      pages.push({title:"Other",rows:extra.map(name=>({name}))});
+      const view=RescueOpening.toolbox();
+      try{
+        for(;;){
+          const selected=await view.dungeonItems(pages,drawItem);
+          if(!selected)return;
+          let {row,action}=selected;
+          if(!action)return row.name;
+          const {id,owner}=row;
+          if(action==="Set"||action==="Deselect"){
+            if(action==="Set")r.setItem=id;
+            else delete r.setItem;
+            return;
+          }
+          if((owner||row.ground)&&food(id).includes(action)){
+            if(!C.foodEffect(s,id))continue;
+            if(owner)B.remove(s,owner);
+            else RescueFloor.consumeOne(r,f,k);
+            return {command:"item"};
+          }
+          if(action==="Throw")return {command:"throw",id,source:row};
+          if(action==="Swap"&&(owner||row.ground)){
+            const swap=await view.dungeonItems(bagPages.map(page=>({title:"Which?",rows:page.rows.map(v=>({...v,actions:null}))})),drawItem);
+            if(!swap)continue;
+            row=swap.row;
+            if(row.sticky){await view.say("This item is sticky.");continue;}
+          }
+          let member=owner;
+          if(action==="Give"){
+            const i=await view.choose("Give to whom?",0,0,members.map(n=>displayName(n)+(B.held(s,n)?"  "+I.label(B.held(s,n)):"")));
+            if(i<0)continue;
+            member=members[i];
+            if(B.held(s,member)&&await view.choose("Swap held items?",0,0,["Yes","No"])!==0)continue;
+          }
+          if(action==="Equip")member=F.leader(s);
+          if(member){
+            if(r.stickyHeld?.includes(member)){await view.say("That held item is sticky.");continue;}
+            const ok=action==="Take"?B.take(s,member):B.give(s,member,row.id,row.slot,true);
+            if(!ok){await view.say(action==="Take"?"Your bag is full.":"Can't give that item.");continue;}
+            Rescue.updateTerrain(s);
+          }else if(["Place","Swap","Pick Up"].includes(action)){
+            if(!RescueFloor.exchange(s,f,k,action==="Pick Up"?null:row.slot)){
+              await view.say("Your bag is full.");continue;
+            }
+          }else return row.slot;
+          return {command:"item"};
+        }
+      }finally{view.close();}
+    }
     async function manage(){
-      const action=await pick("Manage bag",["Give","Take","Trash","Info","Sort"]);
+      const action=await pick("Manage bag",r&&staged?["Trash","Sort"]:["Give","Take","Trash","Info","Sort"]);
       if(!action)return;
       if(action==="Sort"){B.sort(s);return say("Sorted the bag.");}
       const members=F.party(s).filter(n=>n!==r?.escort&&!r?.pending?.includes(n));
@@ -1548,8 +1630,8 @@ window.RescueScreen=(()=>{
       const options=list.map((v,i)=>({i,v})).filter(({v})=>shop||!M.hm.has(v));
       return (await pick(displayName(n)+" wants to learn "+m+". Replace a move or press B to skip.",options,o=>o.v))?.i;
     }
-    async function floorAction(action,move){
-      const report=RescueActions.act(s,p.location,action,move);
+    async function floorAction(action,move,source){
+      const report=RescueActions.act(s,p.location,action,move,source);
       await animate(report,p,staged);
       if(report.to)await warp({...p.location,...report.to});
       if(report.talk){
@@ -2794,6 +2876,7 @@ window.RescueScreen=(()=>{
       }
       case "actions":
       case "attack":
+      case "setItem":
       case "setMove":
       case "wait":
       case "scan":{
@@ -2805,7 +2888,7 @@ window.RescueScreen=(()=>{
             ["Use move","Set move","Attack","Wait","Face",...(leaders.length?["Leader"]:[]),"Controls"]);
           if(!choice)return;
           if(choice==="Controls")return say(["Arrows or WASD to move. Hold R for diagonals only. Hold C to turn in place.",
-            "Z attacks or checks for a trap. V or L + Z uses the set move. Period or X + Z waits."]);
+            "Z attacks or checks for a trap. V or L + Z uses the set move. T throws the set item. Period or X + Z waits."]);
           if(choice==="Leader"){
             const who=await pick("Switch to whom?",leaders);
             if(!who)return;
@@ -2862,9 +2945,10 @@ window.RescueScreen=(()=>{
         const list=["Manage bag",...rows,"Check moves",...relics];
         if(M.machines.some(m=>m.hm&&M.owned(s,m)))list.push("TM / HM");
         if(r?.pending?.length)list.push("New recruits");
-        const action=await pick("Bag "+B.count(s)+"/20 • "+s.money+"P"+(r?" • Belly "+r.belly:""),list,
+        const action=r&&staged?await dungeonBag(rows,list.filter(v=>typeof v==="string")):await pick("Bag "+B.count(s)+"/20 • "+s.money+"P"+(r?" • Belly "+r.belly:""),list,
           v=>typeof v==="string"?v:slotLabel(v));
         if(!action)return;
+        if(action.command)return floorAction(action.command,action.id,action.source);
         if(relics.includes(action)){
           const item=C.items.find(row=>row?.name===action);
           return say(item.description.replace(/#C.|#R/g,"").replace(/~93/g,"“").replace(/~94/g,"”"));
@@ -2895,7 +2979,7 @@ window.RescueScreen=(()=>{
           }
           if(id===72||C.projectiles.includes(id)){
             if(!r)return say("Use this in a dungeon.");
-            if(await confirm("Use "+I.label(id)+" in the direction you're facing?"))return floorAction("throw",id);
+            if(await confirm("Use "+I.label(id)+" in the direction you're facing?"))return floorAction(id===72?"eatBlast":"throw",id);
             return;
           }
           if(C.gearIDs.includes(id)){
@@ -2964,6 +3048,12 @@ window.RescueScreen=(()=>{
             if(r)return floorAction("item");
           }
           return;
+        }
+        if(id===58&&r){
+          if(!await confirm("Eat a Reviver Seed? It will no longer revive a teammate."))return;
+          I.consume(s,id,action);
+          r.belly=Math.min(r.maxBelly,r.belly+5);
+          return usedItem("Ate the Reviver Seed.");
         }
         if(id!==55)return say(I.label(id)+" — "+C.items[id].description);
         if(!r)return say([displayName(F.leader(s))+" Lv. "+F.level(s)+" • "+s.rescues+" rescues",RescueProgress.summary(s,F.leader(s)),"Poké: "+s.money+"   Oran Berries: "+s.berries]);

@@ -414,5 +414,5 @@ window.RescueEffects=(()=>{
     if(result)I.consume(s,id,row);
     return result;
   }
-  return {caps,sleepTalk,use,terrain,called,label,enter,restore,refresh,advance,exposure,cast,sky,healing,support,eat};
+  return {caps,sleepTalk,use,warp,terrain,called,label,enter,restore,refresh,advance,exposure,cast,sky,healing,support,eat};
 })();

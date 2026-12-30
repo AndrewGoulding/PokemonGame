@@ -1,0 +1,85 @@
+"use strict";
+const T=require("./lib"),assert=require("node:assert/strict");
+(async()=>{
+  const missing=[];
+  const s=await T.start(p=>{
+    p.realms.area="hub";
+    const t=p.realms.rescue;
+    Object.assign(t,{hero:"Pikachu",partner:"Squirtle",cleared:[0,1,2],story:["awake","friends"],
+      levels:{Pikachu:50,Squirtle:50},team:["Squirtle"],bag:[],berries:0,reviverSeeds:0,escapeOrbs:0});
+    for(const id of [82,1,1,17,55,69,77,58,56,83,84,85])RescueItems.receive(t,id);
+    p.location=Rescue.begin(t,0,351);
+    t.run.belly=41;
+  },null,{storage:{"pokemon-sound":"off"},out:"/tmp/items/screens",onMissing:path=>missing.push(path)});
+  const press=async(...keys)=>{for(const key of keys)await s.press(key);};
+  const mode=kind=>s.page.waitForSelector('.rescue-opening[data-mode="'+kind+'"]',{timeout:8000});
+  const label=()=>s.eval(()=>document.querySelector(".rescue-opening")?.getAttribute("aria-label"));
+  const state=()=>s.eval(()=>{
+    const t=Game.player.realms.rescue,r=t.run,k=Game.player.location.y*56+Game.player.location.x;
+    return {bag:t.bag,held:t.held,set:r.setItem,turn:r.windActions||0,belly:r.belly,ground:Rescue.floor.loot[k]};
+  });
+  const open=async()=>{await s.wait(600);await press("Backspace");await mode("items");};
+  const down="ArrowDown",right="ArrowRight";
+  try{
+    await s.page.emulateMedia({reducedMotion:"reduce"});
+    await s.boot();await s.wait(1050);
+    console.log(await state());
+    await open();await s.shot("bag");assert.match(await label(),/Apple/);
+    await press(right);assert.match(await label(),/Huge Apple/);
+    await press("ArrowLeft","z");await mode("item-actions");await s.shot("actions");
+    await press("ArrowUp","z");await mode("item-info");await s.shot("info");
+    assert.match(await label(),/Belly/);
+    await press("x",down,down,"z",down,"z");await mode("choice");
+    await press(down,"z");await s.wait(800);
+    console.log(await state());
+    assert.equal((await state()).held.Squirtle,17);
+    await open();await press("ArrowLeft","ArrowLeft");await s.shot("held");
+    assert.match(await label(),/Squirtle/);
+    await press("z",down,"z");await mode("items");await s.shot("swap");
+    await press("z");await s.wait(800);
+    assert.equal((await state()).held.Squirtle,82);
+    await open();await press("z",down,"z");await s.wait(500);
+    assert.equal((await state()).set,1);
+    await press("t");await s.wait(900);
+    assert.equal((await state()).bag[0][1],1);
+    await open();await press(down,"z",down,down,"z");await s.wait(800);
+    assert.equal((await state()).ground,55);
+    await open();await press(right);await s.shot("ground");
+    assert.match(await label(),/Ground/);
+    await press("z","z");await s.wait(800);
+    assert.equal((await state()).ground,undefined);
+    await open();await press(down,down,"z","z");await s.wait(550);await press("z","z");await s.wait(700);
+    console.log(await state());
+    assert(!(await state()).bag.some(([id])=>id===77));
+    assert.equal((await state()).turn,6);
+    await open();await press(down,"z");
+    assert.match(await label(),/Place/);
+    await press(down,down,"z");await s.wait(800);
+    assert.equal((await state()).ground,69);
+    await open();await press(right,"z","ArrowUp","ArrowUp");
+    await s.shot("throw");
+    await press("z");await s.wait(800);
+    assert.equal((await state()).turn,8);
+    await open();await press("ArrowLeft","ArrowLeft","z","z");await s.wait(800);
+    assert.equal((await state()).held.Squirtle,undefined);
+    assert.equal((await state()).turn,9);
+    await open();await press("ArrowUp","z",down,"z","z");await s.wait(800);
+    assert.equal((await state()).held.Pikachu,82);
+    const before=(await state()).belly;
+    await open();await press("ArrowLeft","ArrowLeft","z",down,down);
+    await s.shot("eat-held");await press("z");await s.wait(800);
+    assert.equal((await state()).held.Pikachu,undefined);
+    assert((await state()).belly>before);
+    await open();await press(down,down,down,"z",down,down,"z");await s.wait(800);
+    assert.equal((await state()).ground,83);
+    await open();await press(right,"z",down,down);
+    await s.shot("eat-ground");await press("z");await s.wait(800);
+    assert.equal((await state()).ground,undefined);
+    assert.equal((await state()).turn,13);
+    await s.shot("after");
+    console.log("Dungeon item actions passed",await state());
+    assert.deepEqual(missing.filter(path=>path!=="/favicon.ico"),[]);
+    assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
+  }catch(e){console.error(await label(),await state(),s.errors);await s.shot("error");throw e;}
+  finally{await s.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

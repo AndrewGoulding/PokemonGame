@@ -165,3 +165,75 @@ for(const [seed,end] of [[1,1134826466],[43,487378260],[98765,1722166686],[12345
   AI.walk(s,f,A.step(s,at,6),at);
   assert.equal(r.belly,0);
 }
+{
+  const {s,r,p,f}=arena(3),k=570;
+  s.bag=[];s.berries=0;s.reviverSeeds=0;s.escapeOrbs=0;
+  RescueItems.receive(s,7);RescueItems.receive(s,7);
+  f.loot={};f.sticky=[];
+  const row=RescueBag.slots(s).find(v=>v[0]===7);
+  assert(RescueFloor.exchange(s,f,k,row));
+  assert.equal(r.dropQty[k],2);
+  while(RescueBag.count(s)<20)RescueItems.receive(s,82);
+  assert(!RescueFloor.exchange(s,f,k));
+  const apple=RescueBag.slots(s).find(v=>v[0]===82);
+  assert(RescueFloor.exchange(s,f,k,apple));
+  assert.equal(f.loot[k],82);
+  assert.equal(RescueBag.amount(s,7),2);
+  assert.equal(RescueBag.count(s),20);
+  r.setItem=7;
+  A.act(s,p,"setItem");
+  assert.equal(RescueBag.amount(s,7),1);
+  A.act(s,p,"setItem");
+  assert(!r.setItem);
+  assert(A.act(s,p,"setItem").error);
+}
+{
+  const {s,r,p,f}=arena(3);
+  RescueItems.receive(s,69);
+  A.act(s,p,"throw",69);
+  assert.equal(RescueBag.amount(s,69),0);
+  assert.equal(r.windActions,1);
+  assert.equal(f.loot[571],undefined);
+}
+for(const boss of [false,true]){
+  const {s,r,p,f}=arena(3);
+  f.guards=boss?[["Groudon",30]]:[];
+  f.levels[573]=50;
+  f.loot={};f.sticky=[];
+  assert(RescueFloor.drop(r,f,570,72));
+  const hit=A.act(s,p,"throw",72,{ground:true}).animations[0];
+  assert.equal(hit.before-hit.hp,boss?15:20);
+  assert.equal(f.loot[570],undefined);
+  assert.equal(r.belly,100);
+}
+{
+  const {s,r,p,f}=arena(2);
+  const n=F.leader(s);
+  RescueItems.receive(s,7);RescueItems.receive(s,7);
+  assert(RescueBag.give(s,n,7,RescueBag.slots(s).find(v=>v[0]===7),true));
+  r.stickyHeld=[n];
+  assert(A.act(s,p,"throw",7,{owner:n}).error);
+  assert.equal(RescueBag.heldQty(s,n),2);
+  delete r.stickyHeld;
+  A.act(s,p,"throw",7,{owner:n});
+  assert.equal(RescueBag.heldQty(s,n),1);
+  A.act(s,p,"throw",7,{owner:n});
+  assert.equal(RescueBag.held(s,n),0);
+}
+{
+  const {s,r,f}=start(0),k=f.start;
+  const floor=RescueFloor;
+  for(let i=0;i<3;i++)RescueItems.receive(s,1);
+  const row=RescueBag.slots(s).find(v=>v[0]===1);
+  assert(floor.exchange(s,f,k,row));
+  RescueItems.receive(s,7);r.setItem=7;
+  const loaded=R.load(JSON.parse(JSON.stringify(s)));
+  R.install(loaded.run,loaded);
+  assert.equal(loaded.run.setItem,7);
+  assert.equal(R.floor.loot[k],1);
+  assert.equal(loaded.run.dropQty[k],3);
+  assert(floor.exchange(loaded,R.floor,k));
+  assert.equal(RescueBag.amount(loaded,1),3);
+  assert.equal(loaded.run.drops[k],undefined);
+  assert.equal(floor.ground({},k),false);
+}

@@ -724,15 +724,81 @@ window.RescueAI=(()=>{
   // at the leader's actual input slot, after any faster actors have moved.
   // B24E 080F4D64, Curve Band direction preferences on wall contact.
   const curves=[[2,6,4,0],[2,0,4,6],[4,0,6,2],[4,2,6,0],[6,2,0,4],[6,4,2,0],[0,4,2,6],[0,6,2,4]];
-  function action(s,f,p,[dx,dy],command,move,random=RescueRng.stream(s.run)){
+  function toss(ctx,id,dx,dy){
+    const {s,f,hero,list,report}=ctx;
+    let x=hero.x,y=hero.y,k=y*56+x;
+    for(let i=1;i<=10;i++){
+      x+=dx;y+=dy;
+      if(!terrain(f,x,y)||terrain(f,x,y)==="wall")break;
+      const u=occupied(list,{x,y});
+      if(!u){
+        if(RescueFloor.ground(f,y*56+x)===null)k=y*56+x;
+        continue;
+      }
+      if(u.gear===38){dx=-dx;dy=-dy;continue;}
+      if(u.gear===37)break;
+      const before=u.hp;
+      const status={68:"Confused",69:"Sleep",76:"Petrified"}[id];
+      const cure={63:"Burned",66:"Poisoned",67:"Paralyzed"}[id];
+      if(status)C.inflict(u,status,hero,max=>RescueRng.int(s.run,max),list);
+      else if(id===71){
+        if(Rescue.floorRules(s.run)?.warpSeeds!==false)RescueEffects.warp(ctx,u,max=>RescueRng.int(s.run,max));
+      }
+      else if(cure||id===53){
+        C.cure(u.fx,cure);
+        if(id===66)C.cure(u.fx,"Badly poisoned");
+      }
+      else if(id===55||id===56)u.hp=Math.min(u.max,u.hp+100);
+      else if(id===72){
+        C.cure(u.fx,"Frozen");
+        u.hp=Math.max(0,u.hp-(f.guards?.length?15:20));
+      }
+      else if(id===59)u.fx.blind=10;
+      else if(id===65){C.change(u,"speed",1);u.fx.speedTurns=8+RescueRng.int(s.run,2);}
+      else if(id===57){u.fx.eyedrops=127;delete u.fx.blind;}
+      else if(id===61)u.fx.decoy=20+RescueRng.int(s.run,30);
+      else if(id===75){C.cure(u.fx,"Sleep");delete u.fx.yawn;u.fx.sleepless=5;}
+      else if(id===62)u.hp=Math.min(u.max,u.hp+3);
+      else if(C.items[id].category===2){
+        if(!u.side&&id===77){
+          const dest=s.run.temporary||s;
+          if(dest.movePP)delete dest.movePP[u.name];
+        }
+      }else if(!u.gear&&u.side){u.fx.held=u.gear=id;u.fx.quantity=1;}
+      else if(!u.gear&&u.skills?.includes(2)&&F.members(s).includes(u.name)&&id!==46){
+        (s.held??={})[u.name]=u.gear=id;
+      }
+      else break;
+      record(report,hero,u,"Throw",before);
+      report.notes.push(u.name+" was hit by "+RescueItems.label(id)+"!");
+      if(!u.side)sync(s,u,before,report);
+      else if(!u.hp)defeat(ctx,hero,u,"attack",{damage:before});
+      return;
+    }
+    report.notes.push(RescueFloor.drop(s.run,f,k,id)?"The item landed on the floor.":"The item was lost.");
+  }
+  function action(s,f,p,[dx,dy],command,move,random=RescueRng.stream(s.run),source){
     const ctx=scene(s,f,p),{hero,list}=ctx;
     hero.facing=RescueActions.aim(s,p);
     return cycle(ctx,()=>{
       if(command==="item"||C.blocked(hero,random)||command==="wait")return;
       if(command==="throw"){
+        // Deduct exactly once, even on a miss or when a projectile pierces.
+        if(source?.ground)RescueFloor.consumeOne(s.run,f,hero.y*56+hero.x);
+        else if(source?.owner){
+          if(RescueBag.heldQty(s,source.owner)>1)s.heldQty[source.owner]--;
+          else{
+            RescueBag.remove(s,source.owner);
+            hero.gear=0;
+            Rescue.updateTerrain(s);
+          }
+        }else RescueItems.consume(s,move,source?.slot);
+        if(!C.projectiles.includes(move))return toss(ctx,move,dx,dy);
+      }
+      if(command==="throw"||command==="eatBlast"){
         const arc=move===7||move===8,pierce=move!==72&&(hero.fx.toss===223||hero.gear===15);
         const range=move===72?1:pierce||hero.fx.toss===222?56:10;
-        let thrown=false,x=hero.x,y=hero.y;
+        let thrown=false,x=hero.x,y=hero.y,landing=y*56+x;
         if(hero.gear===41&&move!==72)[dx,dy]=dirs[random.int?random.int(8):Math.floor(random()*8)];
         for(let i=1;i<=range;i++){
           if(hero.gear===39&&!arc&&!pierce&&move!==72&&terrain(f,x+dx,y+dy)==="wall"){
@@ -744,13 +810,16 @@ window.RescueAI=(()=>{
           const at={x,y};
           if(!terrain(f,at.x,at.y)||!arc&&!pierce&&terrain(f,at.x,at.y)==="wall")break;
           const unit=occupied(list,at);
-          if(!unit)continue;
+          if(!unit){
+            if(move!==72&&RescueFloor.ground(f,y*56+x)===null)landing=y*56+x;
+            continue;
+          }
           if(move!==72&&unit.gear===38&&!pierce){
             dx=-dx;dy=-dy;continue;
           }
           if(!unit.side&&unit!==hero){if(arc||pierce)continue;break;}
           const before=unit.hp;
-          if(!C.throwItem(s,move,unit,dx*i,dy*i,false,thrown,range,random))break;
+          if(!C.throwItem(s,move,unit,dx*i,dy*i,false,move!==72,range,random))break;
           record(ctx.report,hero,unit,"Throw",before);
           thrown=true;
           ctx.report.notes.push(unit.name+" -"+(before-unit.hp));
@@ -758,7 +827,11 @@ window.RescueAI=(()=>{
           else if(!unit.hp)defeat(ctx,hero,unit,"attack",{damage:before});
           if(!pierce)return;
         }
-        if(!thrown)ctx.report.notes.push("No clear shot.");
+        if(!thrown){
+          if(move===72)RescueItems.consume(s,move);
+          else RescueFloor.drop(s.run,f,landing,move);
+          ctx.report.notes.push("No clear shot.");
+        }
         return;
       }
       const release=hero.fx.charging;

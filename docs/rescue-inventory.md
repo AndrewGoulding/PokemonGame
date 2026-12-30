@@ -1,8 +1,21 @@
 # Inventory, storage and dungeon failure
 
+## Dungeon items
+
+Press Backspace (Select) or choose Rescue Bag. Left and Right cycle through ten-slot inventory pages, the item underfoot, individual held items and Other. Other keeps move checks, recruits, relics and bag management accessible. M (Start) shows the selected description. Z opens the action list and X backs out.
+
+- Give passes a complete stack to a teammate. Take returns a held item. Swap trades a slot for a held item or the item underfoot, including when the bag is full.
+- Place leaves a stack on an ordinary floor tile. Pick Up retrieves it. Common food can be eaten from the ground or the leader's held slot. Sticky items have restricted actions. Shop merchandise stays in the shop's transaction flow.
+- Set marks a projectile type. Press T to throw it in the facing direction. Deselect clears the shortcut. Set, Deselect, Info and cancellation cost no turn.
+- Throw uses one item. A thrown Blast Seed deals 20 damage in an ordinary dungeon and 15 on a boss floor. Eat uses the adjacent fire attack for 45 or 30 damage and adds Belly.
+
+Run `node tools/check-rescue-item-menu.js path/to/B24E.gba` to compare normalized descriptions and verbs with the supplied cartridge. The item records begin at 0x0830CC28. Byte 30 indexes the verb pointers at 0x080F7B18. The projectile accuracy and Blast Seed damage constants begin at 0x080F4FA2. Run `node tests/browser/rescue-items.js` to exercise the controls in Chromium.
+
+The browser uses the existing 240 by 192 display and adds an Other page and the T shortcut. Some specialist effects still require picking up an item or taking it from a teammate first. Thrown item effects cover common cures, status seeds, healing, catches and damage. Special effects such as permanent stat changes on a thrown vitamin and every IQ or equipment interaction are still incomplete.
+
 ## Player checks
 
-- Open Rescue Bag to see the ordered contents. Manage bag offers Give, Take, Trash, Info and Sort. Equipment and projectile stacks travel with the Pokémon holding them. A Key opens a supported locked room at its door.
+- In town, open Rescue Bag to see the ordered contents. Manage bag offers Give, Take, Trash, Info and Sort. Equipment and projectile stacks travel with the Pokémon holding them. A Key opens a supported locked room at its door.
 - In Pokémon Square, green Kecleon sells general items and purple Kecleon sells TMs and Orbs. Choose Buy or Sell, select an item and use Info to read its description. The displayed price includes the entire stack. Confirm with Z or back out with X. Sell All quotes the combined price of eligible toolbox items, excluding held and stored items. Neither sale goes through if the proceeds would exceed 99,999 Poké.
 - At Wigglytuff's counter after the Mt. Steel introduction, choose Buy to see available Friend Areas. Left and Right turn pages. Red prices exceed the team's cash. Use Start (M) or select an area and choose Info to view its description and inhabitants. Unseen Pokémon appear as ???. Check lists known species and identifies their home. Select switches between number and alphabetical order. X backs out of a quote without paying.
 - At Kangaskhan, select Store or Take. Use A or S on the keyboard (L/R), Left/Right or Select to mark multiple item types. Confirm with Z, choose quantities and approve the transfer. Canceling leaves the entire batch in place. Enter amount accepts digits from left to right, including leading zeros. Storage holds 999 of each eligible item. Used TMs cannot be deposited.

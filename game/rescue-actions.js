@@ -26,17 +26,25 @@ window.RescueActions=(()=>{
     return true;
   }
   function restore(s,raw){
+    if(C.projectiles.includes(raw.setItem)&&RescueBag.amount(s,raw.setItem))s.run.setItem=raw.setItem;
     if(Number.isInteger(raw.aim)&&dirs[raw.aim])s.run.aim=raw.aim;
     for(const n of F.party(s)){
       const m=raw.setMoves?.[n];
       if(m&&options(s,n).includes(m))(s.run.setMoves??={})[n]=m;
     }
   }
-  function act(s,p,action,move){
+  function act(s,p,action,move,source){
     const r=s.run,n=F.leader(s);
     if(action==="wait"&&!r.belly)return {error:"You're too hungry to wait."};
-    if(action==="throw"&&(![...C.projectiles,72].includes(move)||!RescueBag.amount(s,move)||RescueBag.blocked(s,move)))
-      return {error:"That item is unavailable."};
+    if(action==="setItem"){action="throw";move=r.setItem;}
+    if(action==="throw"||action==="eatBlast"){
+      const k=p.y*56+p.x,f=Rescue.floor;
+      const available=source?.ground?RescueFloor.ground(f,k)===move&&!f.sticky?.includes(k):
+        source?.owner?source.owner===n&&RescueBag.active(s,n)===move:
+        source?.slot?s.bag.includes(source.slot)&&source.slot[0]===move&&!source.slot[2]:
+        RescueBag.amount(s,move)>0&&!RescueBag.blocked(s,move);
+      if(!RescueItems.catalog.includes(move)||!available)return {error:"That item is unavailable."};
+    }
     if(action==="setMove")move=r.setMoves?.[n];
     if(action==="setMove"||action==="move"){
       if(!options(s).includes(move))return {error:"Set a move from Actions first."};
@@ -51,7 +59,7 @@ window.RescueActions=(()=>{
       const ally=(r.board?.allies||Rescue.arrival)?.find(v=>v.k===k);
       if(ally)return {talk:ally.name};
     }
-    const report=A.action(s,Rescue.floor,p,delta,action,move);
+    const report=A.action(s,Rescue.floor,p,delta,action,move,undefined,source);
     if(report.swing&&RescueFloor.scan({location:p,realms:{rescue:s}},Rescue.floor))report.notes.push("Trap revealed!");
     return report;
   }

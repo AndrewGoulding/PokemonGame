@@ -319,6 +319,76 @@ window.RescueOpening=(()=>{
         paint();
       });
     }
+    // B24E dungeon inventory has two ten-slot pages followed by single items.
+    async function dungeonItems(pages,icon){
+      let page=0,cursor=0,choice=-1;
+      const current=()=>pages[page].rows[cursor];
+      function paint(){
+        const {title,rows}=pages[page],row=current();
+        const actions=row.actions;
+        show(choice<0?"items":"item-actions",[title,row.name,...(choice<0?[]:actions)].join("\n"),frame=>{
+          const arrow=11+((frame>>4)&1);
+          box(4,4,164,26+rows.length*13);
+          text(title,14,10,blue);
+          text("< "+(page+1)+"/"+pages.length+" >",138,10,gold,true);
+          rows.forEach((v,i)=>{
+            const y=24+i*13;
+            if(i===cursor)text(">",arrow,y,gold);
+            if(v.id)icon(g,v.id,17,y-2);
+            text(v.name,34,y,v.sticky?"#ffa097":i===cursor?gold:white);
+            if(v.qty>1)text(String(v.qty),159-width(String(v.qty)),y,blue);
+          });
+          if(choice>=0){
+            box(169,20,67,12+actions.length*14);
+            actions.forEach((a,i)=>{
+              if(choice===i)text(">",174+((frame>>4)&1),26+i*14,gold);
+              text(a,182,26+i*14,row.disabled?.includes(a)?"#8496ae":choice===i?gold:white);
+            });
+          }
+          box(4,162,232,26);
+          text(row.sticky?"Sticky":row.hint||"A  Choose",14,169,row.sticky?"#ffa097":blue);
+          text(row.id?"START  Info":"B  Back",222-width(row.id?"START  Info":"B  Back"),169,gold);
+        });
+      }
+      for(;;){
+        paint();
+        const result=await GbaMenus.keys(k=>{
+          const row=current(),n=pages[page].rows.length;
+          if(k==="b"){
+            if(choice<0)return false;
+            choice=-1;
+          }else if(k==="a"){
+            if(!row.actions)return {row};
+            if(choice<0)choice=0;
+            else if(!row.disabled?.includes(row.actions[choice]))return {row,action:row.actions[choice]};
+          }else if(k==="start"&&row.id)return {row,action:"Info"};
+          else if(k==="up"||k==="down"){
+            const d=k==="up"?-1:1;
+            if(choice<0)cursor=(cursor+n+d)%n;
+            else choice=(choice+row.actions.length+d)%row.actions.length;
+          }else if(choice<0&&(k==="left"||k==="right")){
+            page=(page+pages.length+(k==="left"?-1:1))%pages.length;
+            cursor=Math.min(cursor,pages[page].rows.length-1);
+          }
+          paint();
+        });
+        if(result?.action!=="Info")return result;
+        const {row}=result,body=RescueCombat.items[row.id].description.replace(/#C.|#R/g,"").replace(/~93/g,"“").replace(/~94/g,"”");
+        const lines=wrap(body,210);
+        for(let i=0;i<lines.length;i+=9){
+          show("item-info",row.name+"\n"+body,()=>{
+            box(4,12,232,166);
+            icon(g,row.id,12,18);
+            text(row.name,32,20,gold);
+            rect(14,36,212,1,blue);
+            lines.slice(i,i+9).forEach((line,j)=>text(line,14,42+13*j));
+            text(i+9<lines.length?"Next":"Back",202,159,blue);
+          });
+          if(await GbaMenus.keys(k=>k==="a"?false:k==="b"?true:undefined))break;
+        }
+        choice=-1;
+      }
+    }
     async function jobInfo(row){
       const l=RescueMissionData.letters;
       const fields=l.fields.map((name,i)=>name+" "+row.values[i]);
@@ -522,7 +592,7 @@ window.RescueOpening=(()=>{
         }
       },{shoulders:true});
     }
-    return {say,choose,delivery,newspaper,jobPages,jobInfo,clubInfo,clubUnlock,expression(angry){faceIndex=normal+Number(angry);},bankAmount,name,reveal,transition,close(){cancelAnimationFrame(id);canvas.remove();}};
+    return {say,choose,dungeonItems,delivery,newspaper,jobPages,jobInfo,clubInfo,clubUnlock,expression(angry){faceIndex=normal+Number(angry);},bankAmount,name,reveal,transition,close(){cancelAnimationFrame(id);canvas.remove();}};
   }
   async function run(state){
     const view=display(true),audio=window.GameAudio,previous=audio?.now();
