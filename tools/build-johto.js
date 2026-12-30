@@ -1206,9 +1206,30 @@ for (const door of GATE_DOORS) {
   }
   writePng(path.join(mapsDir, GATE.name + "-patch-" + door.patch + ".png"), T, 3 * T, img);
 }
-// FireRed's gate: its ways out, mats at its side walls, to Route 26's door
-// (west) and Route 28's (east), each with a guard until you're Champion
-// (ui/game.js hides them once you are).
+// Heart & Soul has one visible League door per route. The two HGSS
+// exits otherwise get projected onto unrelated walls by the map fit.
+// Keep both source warp IDs usable by scripts, pointing to the same door.
+for (const [name, x, y] of [["Route26", 12, 5], ["Route28", 53, 12]]) {
+  const route = out[name];
+  if (!route.hgss) continue;
+  const tile = y * route.width + x;
+  if (route.behavior[tile] !== 0x69 || route.collision[tile + route.width])
+    throw Error("Missing League entrance on " + name);
+  const first = route.warps.findIndex(w => w.map === GATE.name);
+  if (first < 0) throw Error("Missing League warp on " + name);
+  for (const w of route.warps) if (w.map === GATE.name) {
+    const old = w.y * route.width + w.x;
+    if (route.behavior[old] === 0x69) route.behavior[old] = 0;
+    w.x = x; w.y = y;
+  }
+  route.behavior[tile] = 0x69;
+  const keep = route.warps.filter((w, i) => w.map !== GATE.name || i === first);
+  johtoCoords.warps[name] = johtoCoords.warps[name].map(i =>
+    i == null ? i : route.warps[i].map === GATE.name ? first : keep.indexOf(route.warps[i]));
+  route.warps = keep;
+}
+
+// FireRed's League gate opens west after Kanto and east after Johto.
 const gateJs = "(function () {\n" +
   "  const gate = window.WORLD_MAPS[" + JSON.stringify(GATE.name) + "];\n" +
   "  if (!gate || gate.warps.some((w) => w.map === \"Route26\")) return;\n" +
@@ -1217,8 +1238,9 @@ const gateJs = "(function () {\n" +
     const back = out[door.to].warps.findIndex((w) => w.map === GATE.name);
     out[door.to].warps.forEach((w) => { if (w.map === GATE.name) w.warp = door.patch; });
     const guard = { id: door.guardId, x: door.x + (door.side === "left" ? 1 : -1), y: door.y, movement: door.side === "left" ? "face_right" : "face_left",
-      rangeX: 1, rangeY: 1, script: "Route22_NorthEntrance_EventScript_JohtoGuard", flag: null,
-      text: ["The Johto region lies to the west.", "I'm sorry, but only the Champion of\nthe Pokémon League may go on to Johto."],
+      rangeX: 1, rangeY: 1, script: "Route22_NorthEntrance_EventScript_" + (door.to === "Route28" ? "MtSilverGuard" : "JohtoGuard"), flag: null,
+      text: door.to === "Route28" ? ["Route 28 leads to Mt. Silver.", "Only the Johto League Champion\nmay pass."] :
+        ["The Johto region lies to the west.", "I'm sorry, but only the Champion of\nthe Pokémon League may go on to Johto."],
       sprite: "policeman", width: 16, height: 32, frames: 9 };
     return "  gate.warps.push({ x: " + door.x + ", y: " + door.y + ", map: " + JSON.stringify(door.to) + ", warp: " + back + " });\n" +
       "  gate.behavior[at(" + door.x + ", " + door.y + ")] = " + (door.side === "left" ? "0x63" : "0x62") + ";   // (a way out " + (door.side === "left" ? "west" : "east") + ")\n" +

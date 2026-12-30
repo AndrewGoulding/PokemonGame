@@ -2299,7 +2299,15 @@ if (window.JOHTO_TOWN_MAP) {
     money: () => wallet, addMoney: (n) => { wallet += n; }
   });
   let wallet = 500;
+  const liz = { trainer: { id: "HGSS_TRAINER_PICNICKER_LIZ" } };
+  flags[liz.trainer.id] = true;
+  assert(!gear.wantsNumber(liz));
+  gear.beatTrainer(liz);
+  gear.talkTrainer(liz).then(result => assert.strictEqual(result, false));
+  assert.strictEqual(said.length, 0, "no number offer before obtaining the Pokégear");
+  assert(!gear.registered(12));
   s.f.FLAG_GOT_POKEGEAR = true;
+  assert(gear.wantsNumber(liz));
   assert(gear.has() && gear.registered(10) && !gear.registered(4));
   // GetPhoneBookRematch: nothing until he wants one; then his party again until the
   // Radio Tower (FLAG_UNK_97D), then his second tier, his third after the Elite Four.
@@ -2330,8 +2338,7 @@ if (window.JOHTO_TOWN_MAP) {
   assert.deepStrictEqual(plain(gear.step()), { type: "phone" }, "Lyra calls");
   // A beaten trainer you haven't the number of asks again; Yes, and it's in.
   const before = s.phone.length;
-  flags.HGSS_TRAINER_PICNICKER_LIZ = true;
-  gear.talkTrainer({ trainer: { id: "HGSS_TRAINER_PICNICKER_LIZ" } }).then((asked) => {
+  gear.talkTrainer(liz).then((asked) => {
     assert(asked && s.phone.length === before + 1 && s.phone.includes(12), "Liz's number");
     assert(said.includes("Registered the phone number in the\nPokégear!"));
   }).catch((e) => { console.error(e); process.exit(1); });
@@ -3095,7 +3102,7 @@ if (window.JOHTO_TOWN_MAP) {
   // The League gate: its west mat to Route 26's door, and back; nothing else in Kanto leads to Johto.
   const gate = WORLD_MAPS.Route22_NorthEntrance, gw = gate.warps.findIndex((w) => w.map === "Route26");
   const r26 = WORLD_MAPS.Route26.warps.filter((w) => w.map === "Route22_NorthEntrance");
-  assert(gw >= 0 && r26.length === 2 && r26.every((w) => w.warp === gw) && WORLD_MAPS.Route26.warps[gate.warps[gw].warp] === r26[0]);
+  assert(gw >= 0 && r26.length === 1 && r26.every((w) => w.warp === gw) && WORLD_MAPS.Route26.warps[gate.warps[gw].warp] === r26[0]);
   assert(gate.patches.johto && fs.existsSync(path.join(root, "assets/world/maps/Route22_NorthEntrance-patch-johto.png")));
   // (Besides Johto's own east, Route 26 to Mt. Silver, Kanto's for Badges: they lead to Johto's maps.)
   assert(!Object.values(WORLD_MAPS).some((m) => m.region !== "johto" && m.name !== "Route22_NorthEntrance" && !/^(Route2[678]|TohjoFalls|MtSilver)/.test(m.name) && m.warps.some((w) => J.includes(w.map))), "only the gate");
@@ -3105,7 +3112,18 @@ if (window.JOHTO_TOWN_MAP) {
   // (And its east mat, to Route 28 and Mt. Silver, with a guard of its own.)
   const ge = gate.warps.findIndex((w) => w.map === "Route28");
   assert(ge >= 0 && WORLD_MAPS.Route28.warps.filter((w) => w.map === "Route22_NorthEntrance").every((w) => w.warp === ge) && gate.patches["johto-east"]);
-  assert(gate.people.some((p) => p.script === guard.script && p.x === gate.warps[ge].x - 1 && p.y === gate.warps[ge].y), "a guard before the way east");
+  assert(gate.people.some((p) => p.script === "Route22_NorthEntrance_EventScript_MtSilverGuard" && p.x === gate.warps[ge].x - 1 && p.y === gate.warps[ge].y), "a guard before the way east");
+  for (const [map, x, y, mat, dir] of [["Route26", 12, 5, 0, "left"], ["Route28", 53, 12, 14, "right"]]) {
+    const outside = World.step({ map: gate.name, x: mat, y: 6 }, dir).warp;
+    assert.deepStrictEqual([outside.map, outside.x, outside.y, outside.door], [map, x, y, true]);
+    const street = World.step(outside, "down");
+    assert(street.ok && !street.warp);
+    const inside = World.step(street, "up").warp;
+    assert.deepStrictEqual([inside.map, inside.x, inside.y], [gate.name, mat, 6]);
+  }
+  for (const [map, x, y] of [["Route26", 5, 10], ["Route26", 6, 10], ["Route28", 56, 12], ["Route28", 56, 14]]) {
+    assert(!World.warpAt(map, x, y), "no stray League door at " + map + " " + x + "," + y);
+  }
   assert(/JohtoGuard"\) return !f\.gameClear;/.test(readGameSource()), "he's there until you're Champion");
 }
 

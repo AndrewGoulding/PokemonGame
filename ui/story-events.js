@@ -37,7 +37,8 @@
         const at = person.localId && !person.trainer && env.johto.placed(person.localId);
         if (at || look) return Object.assign({}, look, at ? { x: at.x, y: at.y, movement: "face_" + at.facing } : {});
       }
-      // (The League gate's guard on the way to Johto: there until you're Champion. data/johto-maps.js)
+      // Each side of the League gate requires its own Championship.
+      if (person.script === "Route22_NorthEntrance_EventScript_MtSilverGuard") return !f.johtoLeagueClear;
       if (person.script === "Route22_NorthEntrance_EventScript_JohtoGuard") return !f.gameClear;
       // (The Champion here is Red.)
       // (Johto's League, once you've its eight Badges: HGSS's Elite Four and Lance in their places.)

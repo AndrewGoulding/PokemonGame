@@ -422,7 +422,13 @@
           case "GoToIfNotDefeated": if (!env.beaten(a[0])) go(a[1]); break;
           // The Pokégear's phone numbers (who's given you theirs: they don't ask again).
           case "CheckRegisteredPhoneNumber": setVar(a[1], (state().phone || []).includes(a[0]) ? 1 : 0); break;
-          case "RegisterGearNumber": { const s = state(); s.phone = s.phone || []; if (!s.phone.includes(a[0])) s.phone.push(a[0]); break; }
+          case "RegisterGearNumber": {
+            if (!flag("FLAG_GOT_POKEGEAR") && window.JOHTO_PHONE?.contacts[a[0]]?.trainer) break;
+            const s = state();
+            s.phone = s.phone || [];
+            if (!s.phone.includes(a[0])) s.phone.push(a[0]);
+            break;
+          }
           // (The Pokégear itself, ui/pokegear.js: a story call, its cards, a trainer wanting a rematch, the calls that come.)
           case "PhoneCall": await flush(); await env.phoneCall(+getVar(a[0]), +getVar(a[1]), +getVar(a[2])); break;
           case "RegisterPokegearCard": env.registerCard(+a[0]); break;

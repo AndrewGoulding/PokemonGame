@@ -103,8 +103,9 @@
     // An older save's has it taken out.)
     const numbers = () => { state(); const n = J().state().phone; if (n.includes(0)) n.splice(n.indexOf(0), 1); return n; };
     const registered = (i) => numbers().includes(i);
-    const register = (i) => { if (!registered(i)) numbers().push(i); };
-    const has = () => J().flag("FLAG_GOT_POKEGEAR") || !!(env.pokenav && env.pokenav());
+    const hasGear = () => J().flag("FLAG_GOT_POKEGEAR");
+    const register = (i) => { if (hasGear() && !registered(i)) numbers().push(i); };
+    const has = () => hasGear() || !!(env.pokenav && env.pokenav());
     // (Its case: the Pokégear's gold, or the PokéNav's blue.)
     const look = () => (env.pokenav && env.pokenav() ? { base: NAV, dark: NAV_DARK, light: NAV_LIGHT } : { base: GOLD, dark: GOLD_DARK, light: GOLD_LIGHT });
     // (The Map from the start, this game's own: Cherrygrove's Guide Gent, who
@@ -669,11 +670,11 @@
     // (Only once you have the Pokégear; asked on the map, after the battle.)
     function wantsNumber(person) {
       const i = contactOf(person.trainer && person.trainer.id);
-      return i >= 0 && !registered(i) && has();
+      return i >= 0 && hasGear() && !registered(i);
     }
     async function beatTrainer(person) {
       const i = contactOf(person.trainer && person.trainer.id);
-      if (i < 0 || registered(i) || !has()) return;
+      if (i < 0 || !hasGear() || registered(i)) return;
       await askNumber(i, 1);
     }
     async function talkTrainer(person) {
@@ -693,7 +694,7 @@
       }
       if (g.gifts[i]) { const item = g.gifts[i]; delete g.gifts[i]; await giveGift(i, item); return true; }
       // (Asking for your number: then, after it, this game's "Rematch?" all the same.)
-      if (!registered(i)) { await askNumber(i, 4); return "asked"; }
+      if (hasGear() && !registered(i)) { await askNumber(i, 4); return "asked"; }
       return false;
     }
 
@@ -893,7 +894,7 @@
         env.removePerson(person);
         return true;
       }
-      if (!env.gameClear() || registered(i)) return false;
+      if (!hasGear() || !env.gameClear() || registered(i)) return false;
       await leaderNumber(i);
       return true;
     }
