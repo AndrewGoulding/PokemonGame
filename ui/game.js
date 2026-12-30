@@ -3255,9 +3255,9 @@
 
   // FireRed's Pokédex (ui/pokedex-screen.js).
   function dexOptions(extra) {
-    const seen = new Set(player.pokedex.seen), caught = new Set(player.pokedex.caught);
+    const seen = new Set(player.pokedex.seen.map(Player.dexNumber)), caught = new Set(player.pokedex.caught.map(Player.dexNumber));
     return Object.assign({
-      entries: dexList().map((e) => ({ id: e.id, species: e.species, seen: seen.has(e.species), caught: caught.has(e.species) })),
+      entries: dexList().map((e) => ({ ...e, seen: seen.has(e.id), caught: caught.has(e.id) })),
       areas: speciesAreas,
       areaRegions: dexAreaRegions(),
       trainer: "assets/sprites/trainers/front/" + Player.LOOKS[player.look].front + ".png",

@@ -256,8 +256,8 @@
       const y = 18 + 14 * r;
       // (Area mode's titles: Grass, Fishing, Surfing, as the menu's headings.)
       if (e.head) { s.text(e.head, 8, y, ORANGE, RED); continue; }
-      s.text("{NO}", 28, y + 2, BLACK, BEIGE, "small");
-      s.text(pad3(e.id), 37, y + 2, BLACK, BEIGE, "small");
+      s.text("{NO}", e.id >= 1000 ? 26 : 28, y + 2, BLACK, BEIGE, "small");
+      s.text(pad3(e.id), e.id >= 1000 ? 35 : 37, y + 2, BLACK, BEIGE, "small");
       s.text(e.seen ? nameOf(e.species) : "-----", 72, y, BLACK, BEIGE);
       if (L.top + r === L.cursor) s.text("▶", 20, y, BLACK, BEIGE);
       if (e.caught) {
@@ -376,7 +376,7 @@
     pic(sp, 152, 24);
     s.text("{NO}", 16, 32, BLACK, BEIGE, "small");
     s.text(pad3(d.id), 25, 32, BLACK, BEIGE, "small");
-    s.text(nameOf(sp), 44, 28, BLACK, BEIGE);
+    s.text(nameOf(sp), d.id >= 1000 ? 48 : 44, 28, BLACK, BEIGE);
     const cat = e.caught && t.category ? t.category : "???????????";
     s.text(cat + " Pokémon", 16, 48, BLACK, BEIGE, "small");
     s.text("HT", 16, 60, BLACK, BEIGE, "small");
@@ -603,7 +603,7 @@
       // Just caught: its habitat page, then its entry ({A}NEXT).
       st.fade = 1;
       const h = D().habitats.findIndex((hb) => hb.pages.some((p) => p.includes(opts.register)));
-      const e = st.entries.find((en) => en.species === opts.register);
+      const e = st.entries.find((en) => en.id === Player.dexNumber(opts.register));
       if (h >= 0) await openHabitat(h, opts.register, "menu");
       else if (e) { st.entryHeader = "Pokédex"; st.entry = e; st.view = "entry"; cry(e.species); await fade(0); await showEntry(e, "register"); }
       await fade(1, "rgba(0,0,0,");

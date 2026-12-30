@@ -147,7 +147,16 @@
   // FireRed's GetKantoPokedexCount / GetNationalPokedexCount: kinds seen or
   // caught, Kanto's 151 (National Dex numbers 1-151) or all of them.
   const KANTO_DEX_COUNT = 151;
-  const dexNumber = (species) => ((window.DEX || {})[species] || {}).id || 0;
+  // Form IDs are sprite/data keys. Use the same canonical name as the
+  // party screen, including default forms such as Deoxys-Normal.
+  let nationalNumbers;
+  function dexNumber(species) {
+    const id = window.DEX?.[species]?.id || 0;
+    if (id < 10000) return id;
+    nationalNumbers ||= new Map(Object.entries(DEX).filter(([, d]) => d.id < 10000)
+      .map(([name, d]) => [Party.speciesName(name), d.id]));
+    return nationalNumbers.get(Party.speciesName(species)) || id;
+  }
   // Prof. Oak's rating (src/prof_pc.c, GetProfOaksRatingMessageByCount): by
   // Kanto kinds caught, in tens; 150 is complete without Mew. -> { text: the
   // PokedexRating_Text_ label, complete }.

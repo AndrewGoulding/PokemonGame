@@ -684,7 +684,7 @@ there) with how many of its Pokémon you've caught, a brown crown once you've
 caught all its Grass Pokémon and a gold crown once you've caught them all, and A on one lists them FireRed-style under the titles Grass
 (and caves), Fishing and Surfing; Area mode: Johto and Area mode: Hoenn the same for their regions' places (Johto's
 combined encounter pools, and Routes 26 to 28 and Mt. Silver in Kanto's, as HGSS's maps have them), each with its Town Map as its picture; each entry's category,
-height and weight in feet and pounds, footprint, picture and description, with
+height and weight in feet and pounds, footprint (first 386), picture and description, with
 Up / Down to the next one and Start for its cry; and the Area / Size page:
 where it lives on the map of Kanto and how big it is next to you. Catching a
 new kind shows its habitat page and entry, as in FireRed),
@@ -1738,7 +1738,12 @@ node tools/build-evolution.js pokefirered
 the Start menu's help bar, the battle menus' panels and the menus' palettes;
 it also writes the battle message box (`assets/battle-interface/`), the
 field message box every other text is written in and its ▼ (`assets/text/`). `tools/build-pokedex.js` writes
-`data/pokedex-text.js`, the Pokédex's categories and FireRed descriptions:
+`data/pokedex-text.js`, the Pokédex's first 386 categories and FireRed descriptions.
+For numbers 387–1025, `data/pokedex-later.js` supplies original field notes
+and the English categories from [PokéAPI's species names](https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_species_names.csv).
+Each description fits three lines in the game's normal font. Forms share
+the National entry and count once. Check coverage with
+`node tests/pokedex-text-test.js`.
 
 ```sh
 cd pokefirered && git sparse-checkout add graphics/fonts/ graphics/text_window/ graphics/main_menu/ graphics/misc/ \
