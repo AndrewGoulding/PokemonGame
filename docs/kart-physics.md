@@ -4,6 +4,20 @@ The two racing desks use the same simulation, renderer and RPG save.
 The earlier standalone cartridge save is left untouched in browser storage.
 Times from that save do not enter the RPG leaderboards.
 
+## Choosing a cup
+
+Grand Prix, Time Trial and Records share the cup selector. All five Super
+Circuit cups and all five SNES Extra cups are available immediately.
+Up and Down cycle through the cups. Left and Right switch series, including
+the bonus Crown Cup. A confirms and B backs out. In Time Trial, choose
+one of the four courses next. B returns to the same cup.
+
+The importer packs the menu lettering, badges, track names, background
+and GBA previews into `assets/kart/cups.png` and its offline wrapper.
+SNES tracks use their racing lines for previews. The picker loads no race
+textures. The ten cups keep their existing numbered score and win keys,
+and Crown still uses the original unnumbered keys.
+
 ## Rebuild and check
 
 Run these commands at the project root with the supplied US ZIP (AMKE,
@@ -17,6 +31,7 @@ for driver in 0 1 2 3 4 5 6 7 8; do
   node tests/kart-test.js --gp --driver=$driver || exit 1
 done
 node tests/kart-test.js --cpu
+node tests/browser/kart-cups.js
 node tests/browser/kart.js
 node tests/browser/kart-drivers.js
 node tests/browser/kart-riders.js

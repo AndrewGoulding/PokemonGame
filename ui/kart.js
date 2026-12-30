@@ -382,22 +382,64 @@ window.KartScreen = (() => {
       canvas.classList.add("hidden");delete canvas.dataset.kart;
     }
   }
-  // The same guide drives the preview, race and HUD. Keep the forty
-  // full-size textures unloaded until a race starts.
-  function coursePreview(surface,index,x,y,side){
-    const [,id,line]=routes[index];
-    const scale=(side-6)/(+id>=24?512:256);
+  // The order in Kart.cups is also the save key order. Crown predates
+  // the cartridge cups and retains the unsuffixed wins and score keys.
+  function cupMenu(art,surface,cup,course){
     const c=surface.canvas(),g=c.getContext("2d");
-    rect(g,x,y,side,side,ink);
-    g.translate(x+3,y+3);
-    g.beginPath();
-    for(const [a,b] of line)g.lineTo(a*scale,b*scale);
-    g.closePath();
-    g.lineJoin="round";
-    g.lineWidth=side>60?3:2;
-    g.strokeStyle="#84e4f9";
-    g.stroke();
-    rect(g,line[0][0]*scale-2,line[0][1]*scale-2,4,4,"#ffcd33");
+    const series=Math.floor(cup/5),slot=cup%5,crown=series===2;
+    const {indices}=Kart.cups[cup];
+    const color=["#67dc82","#ff9769","#f9dd57","#71ccff","#eb84f1"][crown?2:slot];
+    g.imageSmoothingEnabled=false;
+    rect(g,0,0,240,192,color);
+    for(let y=0;y<192;y+=32)for(let x=0;x<240;x+=64)
+      g.drawImage(art,192,384,64,32,x,y,64,32);
+    g.drawImage(art,160,course==null?0:16,160,16,4,6,160,16);
+    for(let j=0;j<2;j++)for(let i=0;i<12;i++)
+      if((i+j)%2)rect(g,168+i*6,8+j*6,6,6,"#ffffffac");
+
+    // Follow the diagonal selector, keeping the highlighted name
+    // on the inside of the screen even for Star and Special.
+    if(crown){
+      rect(g,9,77,107,33,ink);
+      text(g,"CROWN CUP",62,98,14,"center","#ffdf41");
+    }else{
+      for(let i=0;i<5;i++){
+        const x=[18,31,43,83,99][i],y=45+i*23;
+        if(i===slot){
+          g.fillStyle=ink;g.beginPath();g.arc(x,y,17,0,Math.PI*2);g.fill();
+          g.drawImage(art,i*32,0,32,32,x-16,y-16,32,32);
+          g.drawImage(art,i*64,32,64,16,i<3?x+18:x-82,y-8,64,16);
+        }else g.drawImage(art,i*32,0,32,32,x-12,y-12,24,24);
+      }
+    }
+    rect(g,4,154,117,16,ink);
+    text(g,["< Super Circuit >","< SNES Extra >","< Bonus >"][series],62,166,10,"center",white);
+
+    rect(g,126,28,112,142,ink);
+    rect(g,128,30,108,138,"#ffffffb0");
+    const id=Number(routes[indices[course??0]][1]);
+    if(id>=24){
+      const n=id-24;
+      g.drawImage(art,n%4*80,64+Math.floor(n/4)*64,80,64,142,34,80,64);
+    }else{
+      // Extra tracks share their lightweight route guides with the HUD.
+      const line=routes[indices[course??0]][2];
+      rect(g,142,34,80,64,ink);
+      g.save();g.translate(153,37);g.scale(58/256,58/256);
+      g.beginPath();
+      for(const [x,y] of line)g.lineTo(x,y);
+      g.closePath();g.lineJoin="round";g.lineWidth=9;g.strokeStyle="#84e4f9";g.stroke();
+      rect(g,line[0][0]-8,line[0][1]-8,16,16,"#ffcd33");
+      g.restore();
+    }
+    indices.forEach((index,i)=>{
+      const id=Number(routes[index][1]),y=101+i*16;
+      if(course===i)rect(g,129,y,106,16,ink);
+      g.drawImage(art,id<20?96:0,384+16*(id<20?id:id-24),96,16,134,y,96,16);
+    });
+    rect(g,0,175,240,17,ink);
+    text(g,course==null?"↑↓ Cup   ←→ Series":"↑↓ Course",6,187,9,"left",white);
+    text(g,"A OK  B Back",234,187,9,"right","#ffdf41");
     surface.px.set(g.getImageData(0,0,c.width,c.height).data);
   }
   async function event(name,player,{say,choose,confirm,warp,sfx,canvas}){
@@ -422,23 +464,35 @@ window.KartScreen = (() => {
         "Keep the Coins shown at each finish. Quitting adds the current balance to previous finishes."]);
       if(choice!==0)return;
     }
-    const group=await choose("Choose a series",0,0,["Super Circuit","SNES Extra","Crown Cup"]);
-    if(group<0)return;
-    const series=Kart.cups.slice(group*5,group*5+5);
-    const cup=group===2?0:await choose("Choose a cup",0,0,series.map(c=>c.name+" Cup"),{
-      under:(surface,row)=>series[row].indices.forEach((index,j)=>
-        coursePreview(surface,index,128+52*(j%2),6+52*Math.floor(j/2),50))
-    });
-    if(cup<0)return;
-    const {name:title,indices}=series[cup];
-    const suffix=group===2?"":String(group*5+cup+1);
+    let art;
+    try{art=await kartImage("cups.png");}
+    catch(error){
+      console.error(error);
+      return say("Could not load the cup artwork. Check the kart files and try again.");
+    }
+    let cup=0,pick=0;
+    for(;;){
+      cup=await choose(null,0,0,Kart.cups.map(c=>c.name+" Cup"),{
+        fullHeight:true,cursor:cup,
+        navigate:(row,key)=>{
+          if(key==="up"||key==="down")return wrap(row+(key==="up"?-1:1),Kart.cups.length);
+          const page=wrap(Math.floor(row/5)+(key==="left"?-1:1),3);
+          return page===2?10:page*5+row%5;
+        },
+        render:(surface,row)=>cupMenu(art,surface,row)
+      });
+      if(cup<0)return;
+      if(!trial)break;
+      pick=await choose(null,0,0,Kart.cups[cup].indices.map(i=>routes[i][0]),{
+        fullHeight:true,horizontal:true,render:(surface,row)=>cupMenu(art,surface,cup,row)
+      });
+      if(pick>=0)break;
+    }
+    const {name:title,indices}=Kart.cups[cup];
+    const suffix=cup===10?"":String(cup+1);
     const wins="kartWins"+suffix,high="kartScore"+suffix;
     if(name==="Records")return say([title+" Cup wins: "+(flags[wins]||0)+"\nBest score: "+(flags[high]||0)+"/36",
       ...indices.map(i=>routes[i][0]+"\nTime Trial: "+record(i))]);
-    const pick=trial?await choose("Choose a course",0,0,indices.map(i=>routes[i][0]),{
-      under:(surface,row)=>coursePreview(surface,indices[row],132,8,98)
-    }):0;
-    if(pick<0)return;
     const engine=trial?1:await choose("Engine class",0,0,["50cc","100cc","150cc"]);
     if(engine<0)return;
     let garageArt;

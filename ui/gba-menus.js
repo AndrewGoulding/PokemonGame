@@ -516,6 +516,10 @@
         se(); draw(); return;
       }
       if (opts.horizontal && (k === "left" || k === "right")) k = k === "left" ? "up" : "down";
+      if (opts.navigate && ["up", "down", "left", "right"].includes(k)) {
+        cursor = opts.navigate(cursor, k);
+        se(); draw(); return;
+      }
       const to = k === "up" ? cursor - 1 : k === "down" ? cursor + 1 : null;
       if (to != null) {
         const c = wrap ? (to + n) % n : to;

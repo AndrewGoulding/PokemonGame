@@ -19,6 +19,7 @@ function checkImage(name){
 }
 checkImage("drivers.png");
 checkImage("hud.png");
+checkImage("cups.png");
 {
   const wallet={kingdomCoins:10};
   const race=Kart.start(0,driver,false);
