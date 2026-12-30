@@ -67,23 +67,6 @@ window.RescueScreen=(()=>{
       }
     }finally{strike=null;displayHP=undefined;}
   }
-  // Snap to the same native-pixel foot anchor as the AX sprite, including
-  // the fractional camera offset while walking between dungeon cells.
-  function teamRing(g,x,y){
-    const m=g.getTransform();
-    g.save();
-    g.setTransform(1,0,0,1,Math.round(m.a*(x+8)+m.e),Math.round(m.d*(y+16)+m.f));
-    for(const offset of [1,0]){
-      g.fillStyle=offset?"#704510":"#ffe635";
-      for(const sign of [-1,1]){
-        g.fillRect(-6,offset+4*sign,12,1);
-        for(const left of [-9,6])g.fillRect(left,offset+3*sign,3,1);
-        for(const left of [-11,9])g.fillRect(left,offset+2*sign,2,1);
-      }
-      for(const left of [-12,10])g.fillRect(left,offset-1,2,3);
-    }
-    g.restore();
-  }
   function fighter(g,name,x,y,state,leader=false,dir="down",moving=false,fx=state?.fx,low=false,team=false){
     if(state){
       dir=state.facing??0;
@@ -96,7 +79,7 @@ window.RescueScreen=(()=>{
         }
       }
     }
-    if(team)teamRing(g,x,y);
+
     // B24E 87704, 87D30, 88484. The cry comes from offscreen.
     const arrival=birdArrivals[tableau?.key];
     if(arrival&&name===arrival.name&&!leader){
@@ -109,6 +92,11 @@ window.RescueScreen=(()=>{
     const asleep=C.afflicted(fx,"Sleep");
     let action=asleep?5:moving?0:7,tick=performance.now()*.06,loop=true;
     const field=fieldScenes[tableau?.key];
+    if(tableau?.key==="encounter26"){
+      if(!team&&name==="Jirachi")return;
+      if(team)dir=leader&&tableau.index===3?lookAround(tableau.tick,4):4;
+    }
+    if(tableau?.key==="rescueMedicham"&&team)dir=4;
     if(field&&!leader&&name===field.boss){
       if(tableau.index<field.reveal)return;
       dir=0;
@@ -138,7 +126,14 @@ window.RescueScreen=(()=>{
       }
     }
     if(C.afflicted(fx,"Paralyzed")&&!RescueVisuals.reduced?.matches&&(RescueVisuals.clock()&2))x++;
-    actor(g,name,x,y,dir,moving,action,tick,loop,fx,low);
+    let shadow;
+    if(team){
+      const f=Rescue.floor,cell=state?.k??Game.player.location.y*56+Game.player.location.x;
+      const water=[0,49,32,33,54].includes(f.theme)||
+        (f.tiles[cell]>=3&&![46,48,59,70].includes(f.theme));
+      shadow=water?"water":"land";
+    }
+    actor(g,name,x,y,dir,moving,action,tick,loop,fx,low,shadow);
   }
   function impact(g,x,y){
     const {to,dx,dy,t,label,fainted,hp,max,reduced,tick,impact}=strike;
@@ -277,8 +272,8 @@ window.RescueScreen=(()=>{
     const variant=hash>>>30;
     return table[(type*256+mask)*3+(variant===3?0:variant)];
   }
-  function actor(g,name,x,y,dir="down",moving=false,action=moving?0:7,tick=performance.now()*.06,loop=true,fx,low){
-    if(RescueSprites.draw(g,name,x,y,dir,action,tick,loop,fx,low))return;
+  function actor(g,name,x,y,dir="down",moving=false,action=moving?0:7,tick=performance.now()*.06,loop=true,fx,low,shadow){
+    if(RescueSprites.draw(g,name,x,y,dir,action,tick,loop,fx,low,shadow))return;
     if(low||fx)RescueVisuals.status(g,x,y,fx,low);
     // Later-generation visitors without a Red Rescue Team sprite.
     if(typeof dir==="number")dir=RescueActions.facing(dir);
@@ -522,7 +517,20 @@ window.RescueScreen=(()=>{
     }
     for(const [tile,id] of Object.entries({...f.loot,...f.shop?.goods})){
       const k=+tile;if(!f.tiles[k]||run.basket?.includes(k))continue;
-      const a=x+k%56*16,b=y+Math.floor(k/56)*16;
+      let a=x+k%56*16,b=y+Math.floor(k/56)*16;
+      // B24E 0x4687C. Each group leaves its origin together and lands
+      // after 24 frames. The final loot tiles are already save-stable.
+      const flight=wishStage?.flights?.[k];
+      if(flight){
+        const t=RescueVisuals.clock()-wishStage.start-flight.start;
+        if(t<0)continue;
+        if(t<24){
+          const remaining=(23-t)/24;
+          a+=((flight.center%56)-(k%56))*16*remaining;
+          b+=(Math.floor(flight.center/56)-Math.floor(k/56))*16*remaining;
+          b-=Math.sin(t*85*Math.PI/2048)*32;
+        }
+      }
       drawItem(g,id,a,b);
     }
     for(const [k,kind] of Object.entries(f.objects)){
@@ -552,7 +560,11 @@ window.RescueScreen=(()=>{
       g.fillStyle="#ffdc44";g.fillRect(cx+7,cy-13,3,6);g.fillRect(cx+7,cy-5,3,2);
     }
     const a=x+f.goal%56*16,b=y+Math.floor(f.goal/56)*16;
-    if(bossScene?.f===f){
+    if(tableau?.key==="rescueMedicham")wishActor(g,a,b,tableau);
+    else if(tableau?.key==="encounter26"||wishStage){
+      const k=f.guardSpawns?.[0]??f.goal;
+      wishActor(g,x+k%56*16,y+Math.floor(k/56)*16,tableau||wishStage);
+    }else if(bossScene?.f===f){
       const {hero:h,primary:t}=bossScene;
       fighter(g,h.fx.form||h.name,x+h.x*16,y+h.y*16,null,true,direction(t.x-h.x,t.y-h.y),false,h.fx,h.hp*4<=h.max,true);
       if(t.hp)fighter(g,t.fx.form||t.name,x+t.x*16,y+t.y*16,
@@ -575,7 +587,54 @@ window.RescueScreen=(()=>{
     g.restore();
   }
   // Temporary dungeon cutscenes never advance the combat scheduler or its RNG.
-  let tableau;
+  let tableau,wishStage;
+  // 0x808B2F4 and 0x808C9C4. Keep the cutscene actors separate from
+  // the turn scheduler, including Jirachi after its defeat.
+  const wishTimes={
+    rescueMedicham:[77,26,80,0,0,44],encounter26:[64,0,0,77,0,241,10],
+    wishSleep:[30,0,0,85],wishAwake:[30,160,0,20,87],wishPower:[10,40],
+    wishEnd:[0,0,85],wishGood:[0,10]
+  };
+  function lookAround(t,dir){
+    if(t==null)return dir;
+    const steps=t<23?-Math.min(2,1+(t>>2)):t<54?-2+Math.min(4,1+((t-23)>>2)):2-Math.min(2,1+((t-54)>>2));
+    return (dir+steps+8)%8;
+  }
+  function wishActor(g,x,y,{key,index,tick,ending,fx}){
+    const t=tick??Infinity,med=key==="rescueMedicham";
+    let dir=0,action=7,effect,start=0;
+    if(med){
+      if(index===0)dir=lookAround(t,0);
+      if(index===1)dir=(8-Math.min(4,Math.max(0,1+Math.floor((t-10)/4))))%8;
+      if(index===2){
+        dir=Math.max(0,4-Math.max(0,1+Math.floor((t-64)/4)));
+        effect=323;start=32;
+      }
+      if(index===5&&ending){y+=Math.min(24,t)/1.5;action=t<24?0:7;}
+      else if(index===5&&(t<20||t>=24&&t<44)){action=10;start=t>=24?24:0;}
+    }else if(key==="encounter26"){
+      if(index<5)return;
+      if(index===5&&t<60){
+        RescueSprites.effect(g,fx[55],x,y,t);
+        return;
+      }
+      if(index===5)y-=Math.max(0,160-2*(t-60),91-(t-60))/1.5;
+      action=14;
+    }else if(key==="wishAwake"){
+      if(index<3)action=14;
+      if(index===1&&t>=140){effect=323;start=140;}
+      if(index===4)dir=lookAround(t,0);
+    }else if(key==="wishPower"){
+      effect=index?103:undefined;
+      if(index&&!ending)RescueSprites.effect(g,fx[104],x,y,tick??RescueVisuals.clock(),true);
+    }else if(key==="wishEnd"&&index===2||key==="wishSleep"&&index>=3){
+      if(t>=85)return;
+      dir=Math.min(24,Math.floor(t/3))&7;
+      effect=99;start=75;
+    }else if(key==="wishSleep")action=14;
+    actor(g,med?"Medicham":"Jirachi",x,y,dir,action===0,action,tick==null?RescueVisuals.clock():Math.max(0,t-start));
+    if(effect&&tick!=null&&!ending)RescueSprites.effect(g,fx[effect],x,y,t-start);
+  }
   const relicTiles={part15:121,part25:119,part35:120};
   const alarmKeys=["encounter27-15","encounter27-25","encounter27-35"];
   const solarTile=item=>({Surf:226,Waterfall:230,Dive:231}[item]??item);
@@ -612,12 +671,18 @@ window.RescueScreen=(()=>{
     }
   }
   const pauses={
-    encounter23:{1:10,4:10},empty23:{1:10},empty34:{1:10},empty37:{1:10},empty35:{1:10},empty60:{1:10},
+    empty26:{1:10},encounter23:{1:10,4:10},empty23:{1:10},empty34:{1:10},empty37:{1:10},empty35:{1:10},empty60:{1:10},
     rematch6:{4:10},rematch10:{6:10},rematch12:{0:10,5:40},encounter20:{3:10},
     empty6:{1:10},empty10:{1:10},empty12:{1:10},empty20:{1:10},empty21:{1:10},encounter21:{6:10},
     encounter29:{6:10},retry29:{4:10},empty29:{1:10},encounter19:{0:10,2:10,3:10,9:10},empty19:{1:10},musicBox:{2:60,5:10,7:10}};
   function drawTableau(g,{key,index,tick}){
-    if(key==="solar"){
+    if(key==="wishPower"&&tableau.ending&&tick!=null){
+      const t=tick-10;
+      if(t<0)return;
+      const intensity=t<21?Math.max(150,250-t*10):t<37?Math.max(200,250-(t-21)*10):Math.max(0,250-(t-37)*10);
+      g.fillStyle="rgba(255,255,255,"+intensity/510+")";
+      g.fillRect(0,0,240,192);
+    }else if(key==="solar"){
       drawItem(g,index,112,60);
     }else if(key==="encounter29"||key==="retry29"){
       // 0x8AC50 flashes all three channels before each of the two shared lines.
@@ -683,7 +748,12 @@ window.RescueScreen=(()=>{
   }
   async function dungeonScene(pages,say){
     const first=pages[0]?.key;
-    if(!alarmKeys.includes(first)&&!relicTiles[first]&&!pauses[first]&&!fieldScenes[first])return say(pages);
+    if(!wishTimes[first]&&!alarmKeys.includes(first)&&!relicTiles[first]&&!pauses[first]&&!fieldScenes[first])return say(pages);
+    const fx={};
+    if(wishTimes[first]){
+      const effects=first==="rescueMedicham"?[323]:first==="encounter26"?[55]:[323,99,103,104];
+      await Promise.all(effects.map(async id=>{fx[id]=await RescueSprites.object(...RescueDirection.wishEffects[id]);}));
+    }
     const reduced=RescueVisuals.reduced?.matches;
     const wait=frames=>reduced?undefined:new Promise(resolve=>setTimeout(resolve,frames*1000/RescueVisuals.hz));
     async function animate(duration){
@@ -702,7 +772,9 @@ window.RescueScreen=(()=>{
     try{
       for(const page of pages){
         const {key,index}=page;
-        tableau={key,index};
+        tableau={key,index,fx};
+        const duration=wishTimes[key]?.[index];
+        if(duration)await animate(duration);
         const wave=key==="encounter19"&&index>=7||key==="encounter20"&&[2,3].includes(index)||
           key==="encounter21"&&[2,5,6].includes(index);
         const bird=birdArrivals[key];
@@ -721,6 +793,10 @@ window.RescueScreen=(()=>{
         else if(wave||assemble||flash)await animate(wave?73:flash?57:60);
         if(descent&&key==="rematch6")await wait(30);
         await say([page]);
+        if(key==="rescueMedicham"&&index===5||key==="wishPower"&&index===1){
+          tableau.ending=true;
+          await animate(key==="wishPower"?83:56);
+        }
         if(key==="encounter20"&&index===6){
           tableau.ending=true;
           await animate(73);
@@ -824,6 +900,7 @@ window.RescueScreen=(()=>{
     const timeout=()=>failure("A powerful wind blows your team out of the dungeon!");
     async function nextFloor(destination){
       await warp(destination);
+      if(r.zone===26&&r.depth===20&&Rescue.floor.target==="Medicham")return event(p,"goal",actions);
       const lines=story.encounter(s,staged);
       if(!lines.length)return;
       if(Rescue.floor.rescuers&&["cavernPit","encounter16"].includes(lines[0].key))pitScene=Rescue.floor;
@@ -1103,18 +1180,36 @@ window.RescueScreen=(()=>{
     }
     async function offerWish(foe){
       if(r.wish==null&&foe==="Jirachi"&&!r.pending?.includes(foe)&&!story.has(s,foe)){
-        if(!records.hasStone(s))return say(scene("wishSleep"));
-        await say(scene("wishAwake"));
-        for(;;){
-          const i=await choose("Jirachi: Make a wish!",0,0,RescueRecordData.wishes,{ignoreB:true});
-          const result=records.wish(s,Rescue.floor,i);
-          if(result?.retry){await say(scene("wishRetry"));continue;}
-          if(!result)break;
-          const extra=["wishArea","wishStrength","wishGood"][i-2];
-          await say([...scene("wish"+i),...scene("wishPower"),...(extra?scene(extra):[]),...scene("wishEnd")]);
-          if(i!==4)await say(result.message);
-          break;
-        }
+        const play=key=>dungeonScene(scene(key),say);
+        wishStage={key:"waiting",index:0};
+        try{
+          if(!records.hasStone(s))return await play("wishSleep");
+          await play("wishAwake");
+          for(;;){
+            const i=await choose(RescueScenes.wishPrompt[0],0,0,RescueRecordData.wishes,{ignoreB:true});
+            const result=records.wish(s,Rescue.floor,i);
+            if(result?.retry){await say(scene("wishRetry"));continue;}
+            if(!result)break;
+            if(staged&&result.frames){
+              wishStage.flights=result.flights;
+              wishStage.start=Infinity;
+            }
+            await say(scene("wish"+i));
+            await play("wishPower");
+            if(staged&&result.frames){
+              wishStage.start=RescueVisuals.clock();
+              if(!RescueVisuals.reduced?.matches)
+                await new Promise(resolve=>setTimeout(resolve,result.frames*1000/RescueVisuals.hz));
+              delete wishStage.flights;
+            }
+            const extra=["wishArea","wishStrength","wishGood"][i-2];
+            if(extra)await play(extra);
+            if(i===2)await say(RescueStory.scene(s,"wishReceipt",staged,[result.area]));
+            await play("wishEnd");
+            if(result.count)await say(result.message);
+            break;
+          }
+        }finally{wishStage=undefined;}
       }
     }
     async function returnWithMew(){
@@ -2098,7 +2193,7 @@ window.RescueScreen=(()=>{
         }
         if(r.zone===62&&r.depth===99){
           if(!story.has(s,"Celebi"))await inviteCelebi();
-        }else if(target&&target!=="Latias"&&target!=="Caterpie"&&!guards.length&&(r.revisit||![1,4,7].includes(r.zone)))await say("You found "+target+"!");
+        }else if(target&&target!=="Medicham"&&target!=="Latias"&&target!=="Caterpie"&&!guards.length&&(r.revisit||![1,4,7].includes(r.zone)))await say("You found "+target+"!");
         if(r.job&&r.depth===2){
           const lines=story.finishJob(s,r.job);
           await warp(Rescue.home(s));
@@ -2112,8 +2207,13 @@ window.RescueScreen=(()=>{
           F.settle(s);await leave();
           const delivery=B.reward(s,54,1);
           if(delivery==="full")(r.overflow??=[]).push([54,1]);
-          await say(scene("Wish Stone"));
-          if(delivery!=="full")await say(delivery==="bag"?"Received the Wish Stone!":"Wish Stone sent to storage.");
+          const reunion=scene("Wish Stone");
+          if(delivery!=="full"){
+            const text=delivery==="bag"?"Received the Wish Stone!":"Wish Stone sent to storage.";
+            // B24E 0x1DAD48, between the handover and the explanation.
+            reunion.splice(10,0,staged?{text,key:"Wish Stone",beat:["101/84",0,[]]}:text);
+          }
+          await say(reunion);
           await rewards(receipt);
           return;
         }

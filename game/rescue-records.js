@@ -138,7 +138,8 @@ window.RescueRecords=(()=>{
   // Persist the tiles, not a seed that would reroll them on reload.
   function scatter(s,f,choice){
     const r=s.run,roll=n=>RescueRng.int(r,n),strength=choice===3;
-    const prizes=r.wishDrops={};
+    const prizes=r.wishDrops={},flights={};
+    let waves=0;
     for(let wave=0;wave<(strength?5:6);wave++){
       const batch=[];
       for(let i=0;i<(strength?4:9);i++){
@@ -156,18 +157,23 @@ window.RescueRecords=(()=>{
       }
       const center=f.goal+roll(3)-1+(roll(3)-1)*56;
       if(!f.tiles[center])continue;
+      const start=waves*24;
+      let landed=false;
       for(const prize of batch){
         for(const [dx,dy] of D.offsets){
           const k=center+dx+dy*56;
           if(!f.tiles[k]||k===f.goal||f.loot[k]!=null||f.traps[k]!=null)continue;
+          flights[k]={center,start};
+          landed=true;
           prizes[k]=prize;
           f.loot[k]=prize[0];
           if(prize[0]&&prize[1])f.sticky.push(k);
           break;
         }
       }
+      if(landed)waves++;
     }
-    return Object.keys(prizes).length;
+    return {count:Object.keys(prizes).length,flights,frames:waves*24};
   }
   function restoreWish(r,raw){
     if(r.zone!==26||r.depth!==99||!Number.isInteger(raw.wish)||raw.wish<0||raw.wish>4)return;
@@ -220,12 +226,12 @@ window.RescueRecords=(()=>{
       const area=options[RescueRng.int(r,options.length)];
       RescueStory.give(s,area.name);
       r.wish=choice;
-      return {message:"Obtained the Friend Area "+area.name+"!"};
+      return {area:area.name,message:"Obtained the Friend Area "+area.name+"!"};
     }
     r.wish=choice;
     if(choice===4)return {message:"Something good awaits you back at the base!"};
-    const count=scatter(s,f,choice);
-    return {count,message:"Jirachi scattered "+count+" prizes! Collect them before returning to the warp tile."};
+    const drops=scatter(s,f,choice);
+    return {...drops,message:"Jirachi scattered "+drops.count+" prizes! Collect them before returning to the warp tile."};
   }
   return {wish,hasStone,restoreWish,surprise,load,remember,join,floor,success,lines,deliver,issues,article,hungry,feed,droppedApple,apple,decorations,dojo};
 })();

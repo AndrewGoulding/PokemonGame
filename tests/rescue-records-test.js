@@ -93,6 +93,12 @@ for(let choice=0;choice<5;choice++){
   assert.equal(copy.run.wish,choice);
   if([0,1,3].includes(choice)){
     assert(result.count>0&&result.count<=(choice===3?20:54));
+    assert.deepEqual(Object.keys(result.flights),Object.keys(copy.run.wishDrops));
+    assert(result.frames<=24*(choice===3?5:6));
+    for(const {start,center} of Object.values(result.flights)){
+      assert(start%24===0&&start<result.frames);
+      assert(f.tiles[center]);
+    }
     const pairs=Object.entries(copy.run.wishDrops);
     for(const [tile,[id]] of pairs){
       assert.notEqual(+tile,f.goal);

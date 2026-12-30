@@ -37,12 +37,28 @@ for(let id=1;id<=29;id++){
   }
 }
 writePng(dir+"status.png",512,32*29,icons);
+// Team row of the dungeon shadow table. etcfont is loaded at OBJ tile
+// 0x200, etcfonta replaces tiles 0x220..0x231 every four frames.
+const team=Buffer.alloc(96*6*16*4),bank=ptr(0x510018+496*8+4);
+data.shadowSizes=Array.from({length:424},(_,i)=>rom[0x357b98+i*72+0x19]);
+data.shadows=Array.from({length:6},(_,i)=>{
+  const entry=0xf621c+(6+i)*12,pos=0xf61ec+(6+i)*4;
+  const [w,height]=[[[8,8]],[[16,8],[32,8],[32,16]]][u(entry)][u(entry+4)];
+  const n=u(entry+8),water=n>=0x220;
+  for(let frame=0;frame<(water?3:1);frame++){
+    const base=water?ptr(ptr(0x3b0b5c)+4)+frame*0x240+(n-0x220)*32:ptr(0x3b0b54)+4+(n-0x200)*32;
+    for(let y=0;y<height;y+=8)for(let x=0;x<w;x+=8)
+      tile(team,96,32*frame+x,16*i+y,base+(y*w+x*8)/2,bank);
+  }
+  return [s(pos),s(pos+2),w,height];
+});
+writePng(dir+"team.png",96,96,team);
 // AX positions 0 and 3 anchor overhead symbols and ice respectively.
 // Keep one offset stream per distinct animation, in the AX track order.
 let groupData={};
 for(let id=1;id<=423;id++){
   const main=ptr(ptr(0x510018+(id-1)*8+4)+4),positions=ptr(main+16);
-  const seen=new Map(),tracks=[],bytes=[];
+  const seen=new Map(),tracks=[],bytes=[],shadows=[];
   for(let action=0;action<u(main+8);action++){
     const group=ptr(ptr(main+4)+action*4);
     for(let d=0;d<8;d++){
@@ -50,6 +66,7 @@ for(let id=1;id<=423;id++){
       if(!seen.has(start)){
         seen.set(start,bytes.length);
         for(let q=start;rom[q];q+=12){
+          shadows.push(s(q+8),s(q+10));
           const pose=positions+16*h(q+2);
           for(const offset of [0,12]){
             const x=s(pose+offset),y=s(pose+offset+2);
@@ -61,7 +78,7 @@ for(let id=1;id<=423;id++){
       tracks.push(seen.get(start));
     }
   }
-  groupData[id]=[tracks,Buffer.from(bytes).toString("base64")];
+  groupData[id]=[tracks,Buffer.from(bytes).toString("base64"),Buffer.from(shadows).toString("base64")];
   if(id%32===0||id===423){
     const group=(id-1)>>5;
     fs.writeFileSync(dir+"anchors"+group+".js","RescueVisuals.register("+JSON.stringify(groupData)+");\n");

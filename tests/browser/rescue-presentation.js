@@ -11,19 +11,22 @@ const assert=require("node:assert/strict"),T=require("./lib");
     await s.boot();
     await s.wait(1200);
     await s.shot("team");
-    // The facing arrow overlaps the middle of the leader's lower arc.
-    // Check both outer edges of each ring, one 24px dungeon cell apart.
-    const rings=await s.eval(()=>{
-      const canvas=document.getElementById("world"),{width,height}=canvas;
-      const pixels=canvas.getContext("2d").getImageData(0,0,width,height).data;
-      const yellow=i=>pixels[i]===255&&pixels[i+1]===230&&pixels[i+2]===53;
-      const points=[];
-      for(let i=0;i<pixels.length;i+=4){
-        if(yellow(i)&&yellow(i+4)&&yellow(i+88)&&yellow(i+92))points.push(i/4);
-      }
-      return points.some(i=>points.includes(i+24*width));
+    // Inspect the rendered atlas before the sprites and aim arrow cover it.
+    const rings=await s.eval(async()=>{
+      const draw=RescueVisuals.teamShadow,seen={};
+      RescueVisuals.teamShadow=(g,id,...args)=>{
+        const m=g.getTransform();
+        draw(g,id,...args);
+        const pixels=g.getImageData(m.e-10,m.f-6,20,12).data;
+        const rim=pixels.some((r,i)=>i%4===0&&r===255&&pixels[i+1]===247&&pixels[i+2]===0);
+        if(rim)seen[id]=RescuePresentation.shadowSizes[id];
+      };
+      try{
+        for(let i=0;i<12&&Object.keys(seen).length<2;i++)await new Promise(requestAnimationFrame);
+        return seen;
+      }finally{RescueVisuals.teamShadow=draw;}
     });
-    assert(rings,"Expected separate leader and partner rings in Tiny Woods");
+    assert.deepEqual(rings,{7:1,25:1});
     await s.page.waitForFunction(()=>RescueVisuals.anchor(25,7,0,0)?.length===4);
     const counts=await s.eval(async()=>{
       const c=document.createElement("canvas");

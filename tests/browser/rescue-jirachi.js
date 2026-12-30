@@ -1,6 +1,6 @@
 "use strict";
 const T=require("./lib"),fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
-const {controls}=require("./rescue-route");
+const {controls,watchWishScenes}=require("./rescue-route");
 const out=process.env.WISH_OUT||path.join(__dirname,"out","wish");
 const file=name=>path.join(out,name+".json");
 // Prepare late-floor saves. Play the stairs, encounter, decisions and exit with keys.
@@ -31,6 +31,7 @@ async function main(){
       recruits:t.recruits,areas:RescueFriends.areas.filter(a=>RescueFriends.owned(t,a)).length};
   });
   try{
+    watchWishScenes(s);
     for(const [index,mode] of modes.entries()){
       if(index){
         await s.eval(text=>localStorage.setItem("pokemon-game-save",text),checkpoint(mode));

@@ -30,14 +30,14 @@ window.RescueStory=(()=>{
   // an alternate partner has a different number of lines in a speech.
   function scene(s,key,staged=false,guests=[]){
     const species=RescueQuiz.hero(s),hero=s.playerName||species,kind=talkKind(s);
-    const carriesItem=wings[key]||["part15","part25","part35","musicBox"].includes(key);
+    const carriesItem=wings[key]||key==="wishReceipt"||["part15","part25","part35","musicBox"].includes(key);
     const recipient=carriesItem&&RescueFriends.leader(s)!==RescueFriends.identity(s,species)?
       RescueFriends.speciesName(RescueFriends.leader(s)):hero;
-    const names={first:guests[0]||"teammate",second:guests[1]||"teammate",hero:recipient,partner:s.partner,species,get team(){return s.teamName||hero+" & "+s.partner;}};
+    const names={area:guests[0]||"Friend Area",first:guests[0]||"teammate",second:guests[1]||"teammate",hero:recipient,partner:s.partner,species,get team(){return s.teamName||hero+" & "+s.partner;}};
     const lines=RescueScenes[key]||[],result=[];
     function emit(line,i,first=true){
       // The founding scene names the team after its pages have been queued.
-      const render=()=>line.replace(/@(hero|partner|species|team|first|second)\b/g,(_,k)=>names[k]);
+      const render=()=>line.replace(/@(hero|partner|species|team|first|second|area)\b/g,(_,k)=>names[k]);
       result.push(staged?{get text(){return render();},key,index:i,card:D.cards[key]?.[i],question:D.questions[key]?.[i],beat:first?D.beats[key]?.[i]:null}:render());
     }
     for(let i=0;i<lines.length;i++){
@@ -542,7 +542,7 @@ window.RescueStory=(()=>{
       return lines;
     }
     if(zone===26&&depth===20&&!done(s,26)&&!has(s,"Wish Stone")){
-      give(s,"Wish Stone");return "Medicham was rescued!";
+      give(s,"Wish Stone");return scene(s,"rescueMedicham",staged);
     }
   }
   const guidance={

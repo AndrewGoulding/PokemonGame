@@ -60,7 +60,7 @@ function controls(s,state,save,legends=false,wish){
       if(legends&&s.errors.some(e=>!e.includes("404")))throw Error(s.errors.join("\n"));
       if(a.end){
         assert(rescue?(await state()).story.includes("Wish Stone"):a.cleared.includes(zone),"Expedition ended on floor "+last);
-        assert.equal(last,rescue?20:emptyCave||zone===62?total-1:total);
+        assert.equal(last,rescue?19:emptyCave||zone===62?total-1:total);
         assert.equal(answers.length,0,"Missing recruitment prompt");
         assert.equal(a.map,"RescueBase");
         if(zone===28)assert.equal(invitations,process.env.SOLAR_ACCEPT?1:3,"Expected the invitation, second offer and final decision");
@@ -83,7 +83,7 @@ function controls(s,state,save,legends=false,wish){
           await s.wait(250);await s.shot("judge");
         }
         if(zone===26&&p.depth===99&&p.menu==="multichoice"&&!captured.has("wish")&&
-           await s.eval(()=>document.getElementById("textbox").textContent.includes("Make a wish"))){
+           await s.eval(()=>document.getElementById("textbox").textContent.includes("What is your wish"))){
           captured.add("wish");
           assert(Number.isInteger(wish));
           await s.wait(250);
@@ -281,4 +281,22 @@ function controls(s,state,save,legends=false,wish){
   }
   return {idle,advance,walk,enter,dungeon,destination};
 }
-module.exports={controls};
+// Capture in-game frames while the keyboard route advances the text.
+function watchWishScenes(s){
+  const press=s.press,seen=new Set();
+  const markers={
+    lost:/find a way out/,rescue:/come to rescue/,reward:/safe!|so sorry, Ekans/,
+    voice:/still sleepy/,arrival:/I'm Jirachi/,awake:/Eyes wide open/,
+    power:/Taaaaa/,sleep:/deep sleep/,area:/obtained the Friend Area/i
+  };
+  s.press=async(...args)=>{
+    const text=await s.eval(()=>document.getElementById("textbox").textContent);
+    for(const [tag,match] of Object.entries(markers)){
+      if(!seen.has(tag)&&match.test(text)){
+        seen.add(tag);console.log(tag,text);await s.shot(tag);
+      }
+    }
+    return press(...args);
+  };
+}
+module.exports={controls,watchWishScenes};

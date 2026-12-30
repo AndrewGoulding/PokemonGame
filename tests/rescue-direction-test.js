@@ -118,6 +118,19 @@ for(const [key,count] of [["encounter23",7],["rematch23",6]]){
   assert(RescueScenes[key][2].startsWith("Mewtwo:"));
 }
 assert.equal(RescueScenes.empty23.length,2);
+assert.equal(RescueScenes.rescueMedicham.length,6);
+assert.match(RescueScenes.rescueMedicham[4],/come to rescue/);
+assert.equal(RescueScenes["Pond plan"].length,14);
+assert.match(RescueScenes["Pond plan"].at(-1),/^Ekans: .*I know nothing/);
+assert.match(RescueScenes["Save Medicham"][8],/reward is a secret/);
+assert.match(RescueScenes["Wish Stone"][9],/reward for my rescue/);
+assert.match(RescueScenes["Wish Stone"].at(-1),/you must try/);
+assert(RescueScenes.encounter26.slice(0,5).every(line=>line.startsWith("???:")));
+assert.match(RescueScenes.encounter26[5],/^Jirachi:/);
+assert.equal(RescueScenes.wishSleep[0],RescueScenes.wishAwake[0]);
+assert.equal(S.scene(s,"wishReceipt",false,["Energetic Forest"])[0],"Pikachu obtained the Friend Area Energetic Forest!");
+assert.equal(RescueScenes.wishEnd.length,3);
+assert.equal(RescueScenes.empty26.length,2);
 assert.equal(RescueScenes.spindaArrival.length,6);
 assert.equal(RescueScenes["Red Hill"].length,21);
 assert(RescueScenes["Red Hill"].slice(5,8).every(line=>/^Xatu: [ .]+$/.test(line)));

@@ -62,7 +62,7 @@ window.RescueSprites=(()=>{
     if(projectile)times.impact=Math.max(times.impact,times.launch+9);
     return {action,background,source,target,projectile,...times};
   }
-  function draw(g,name,x,y,dir,action,tick,loop=true,fx,low){
+  function draw(g,name,x,y,dir,action,tick,loop=true,fx,low,shadow){
     const asset=load(name);
     if(!asset||asset.failed)return false;
     if(!asset.img)return true;
@@ -74,7 +74,7 @@ window.RescueSprites=(()=>{
     }
     if(!asset.tracks[action]?.[d]?.length)action=7;
     const track=asset.tracks[action][d];
-    const frame=paint(g,asset,track,x,y,tick,loop);
+    const frame=paint(g,asset,track,x,y,tick,loop,shadow,action,d);
     if(low||fx)RescueVisuals.status(g,x,y,fx,low,undefined,RescueVisuals.anchor(asset.id,action,d,frame));
     return true;
   }
@@ -82,7 +82,7 @@ window.RescueSprites=(()=>{
     if(!fx||tick<0||!loop&&tick>=fx.length)return;
     paint(g,fx.atlas,fx.track,x,y,tick,loop);
   }
-  function paint(g,asset,track,x,y,tick,loop){
+  function paint(g,asset,track,x,y,tick,loop,shadow,action,d){
     if(loop)tick%=timing(track).length;
     let i=0;
     while(i+5<track.length&&tick>=track[i]){tick-=track[i];i+=5;}
@@ -93,6 +93,7 @@ window.RescueSprites=(()=>{
     g.save();
     g.setTransform(Math.sign(m.a),0,0,Math.sign(m.d),cx,cy);
     g.imageSmoothingEnabled=false;
+    if(shadow)RescueVisuals.teamShadow(g,asset.id,action,d,i/5,shadow==="water");
     g.drawImage(asset.img,sx,sy,w,h,track[i+2],track[i+3],w,h);
     g.restore();
     return i/5;

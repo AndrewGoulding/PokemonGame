@@ -33,7 +33,7 @@ async function act(name,...choices){
         return sendoff.shift();
       }
       if(q==="Allow Celebi to join the team?")return 0;
-      if(q==="Jirachi: Make a wish!")return 4;
+      if(q==="Jirachi: What is your wish?")return 4;
       if(q==="Talk to whom?")return 0;
       if(items[0]==="To help Gardevoir."||items[0]==="Yes.")return 0;
       if(items[0]==="For taking the curse.")return 1;

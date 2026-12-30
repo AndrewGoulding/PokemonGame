@@ -253,7 +253,7 @@ def stage(key, n, at, prev, actors):
             break
 
 
-def messages(start):
+def messages(start,notes=False):
     for i in range(start, start + 60000, 16):
         op, high, actor = rom[i-12:i-9]
         if high or op not in (0x32, 0x33, 0x34, 0x35, 0xd0):
@@ -262,6 +262,8 @@ def messages(start):
         if not (i < p < i+60000 and p % 4 == 0):
             continue
         msg = rom[p:rom.index(0, p)].decode('latin1').strip().replace('\n', ' ')
+        if notes:
+            msg=msg.replace('\x81\x60\x81\xf4','♪')
         if len(msg) > 1 and msg.isprintable():
             yield op, actor, msg, i-12
 
@@ -272,7 +274,7 @@ def add(key, offset, ranges, names='', unknown=''):
                  'Dive':'Whiscash', 'Legendary Island':'Moltres',
                  'Freeze rumor':'Medicham', 'Ninetales rumor':'Ekans', 'Shiftry':'Shiftry', 'Relic rumor':'Lombre', 'Alakazam':'Alakazam',
                  'Save Medicham':'Ekans', 'Gardevoir':'Gardevoir', 'noRoom':'Gardevoir', 'beforeMagma':'Gardevoir'}.get(key, actors[1])
-    commands = messages(offset)
+    commands = messages(offset,notes=key in ("Pond plan","Save Medicham","Wish Stone"))
     lines = scenes.setdefault(str(key), [])
     indices = []
     for part in ranges.split():
@@ -822,14 +824,24 @@ for actor,cue,at,other in [(2,7,0x170aac,0x170b9c),(3,8,0x170e5c,0x170ebc),
             beats[branch][0][2].insert(0,['resume',actor,cue,me_index if j==2 else other_index])
     beats[western][18][2].insert(0,['resume',actor,cue,first+(2 if other else 1)])
 
-add('Pond', 0x17f9ac, '2-13', 'Medicham Ekans')
-add('Pond plan', 0x180710, '0-8', 'Medicham Ekans')
+add('Pond', 0x17f9ac, '0-13', 'Medicham Ekans')
+add('Pond plan', 0x180710, '0-10', 'Medicham Ekans')
+# Both denials reuse the earlier pond conversation's strings.
+for at,speaker in [(0x180a14,'Medicham'),(0x180a44,'Ekans'),(0x180a54,'Ekans')]:
+    raw('Pond plan',at+12,speaker)
 add('Ekans', 0x181368, '0-7', 'Ekans')
-add('Save Medicham', 0x18e110, '0-9')
-add('Wish Stone', 0x1daa74, '0-10', 'Medicham Ekans')
+add('Save Medicham', 0x18e110, '0-10')
+add('Wish Stone', 0x1daa74, '0-14', 'Medicham Ekans')
 question('Gengar missing', 0x18eb98, 'notSeen', 'Medicham', 'joking')
 add('joking', 0x18ec28, '0-1', 'Medicham Ekans')
 add('notSeen', 0x18ec28, '2', 'Medicham Ekans')
+# Ekans's second sector replaces the stationary visitor for the jump.
+station,leader,snake=sets['3/9']
+station[5]=snake[5]
+leader[4]=0
+leader[5]={}
+sets['3/9']=[station,leader]
+exits['Ekans']={7:[movement(0x1814cc,0)]}
 add('Gengar missing', 0x18ec28, '3-13', 'Medicham Ekans')
 add('Freeze rumor', 0x178b54, '0-1')
 add('Ninetales rumor', 0x178c5c, '0-1')
@@ -1015,6 +1027,7 @@ dungeonVoices = {}
 # Messages shared with another encounter can point backwards or fall
 # immediately outside the contiguous text range. Merge in operand order.
 shared = {
+    'wishSleep':[0x105554], 'wishAwake':[0x105670],
     'rematch12': [0x102a20], 'rematch16': [0x1033a8,0x103484],
     'retry18': [0x103900], 'retry42': [0x103d94,0x103e30],
     'rematch23': [0x10404c], 'retry34': [0x1042b4], 'rematch37': [0x104774],
@@ -1027,7 +1040,7 @@ def encounter(zone, boss, first, last, slots=None, pointers=None):
     lines = scenes.setdefault(zone if isinstance(zone, str) and zone[0].isalpha() else 'encounter' + str(zone), [])
     # Preserve the cartridge page breaks for these postgame encounters.
     wing_boss = str(zone).removeprefix('retry').removeprefix('rematch').removeprefix('empty') in ('34','37','35','60')
-    paged = wing_boss or zone in (23,'rematch23','empty23','rematch6','rematch10','rematch12','empty6','empty10','empty12',
+    paged = str(zone).startswith('wish') or wing_boss or zone in (26,'empty26','rescueMedicham',23,'rematch23','empty23','rematch6','rematch10','rematch12','empty6','empty10','empty12',
                      20,'empty20',21,'empty21',19, 'empty19', 29, 'retry29', 'empty29', 'musicBox') or str(zone).startswith(('27-', 'part'))
     def clean_page(line):
         line = re.sub(r'~([0-9a-fA-F]{2})', lambda m: bytes.fromhex(m[1]).decode('cp1252'), line)
@@ -1058,7 +1071,7 @@ def encounter(zone, boss, first, last, slots=None, pointers=None):
         actor = int.from_bytes(rom[i-4:i-2], 'little')
         speaker = {426:'@partner', 6:'Charizard', 273:'Tyranitar', 50:'Diglett', 23:'Ekans', 65:'Alakazam',
                    333:'Medicham'}.get(actor, boss)
-        if (wing_boss or zone in (19,21,23,'rematch23')) and actor == 427:
+        if (wing_boss or zone in (19,21,23,26,'rematch23')) and actor == 427:
             speaker = '???'
         if actor == 426:
             # Alternate records immediately precede their default in 12-byte
@@ -1111,6 +1124,11 @@ encounter('musicBox', '', 0x1052a0, 0x1053ac, pointers=[0x10531c,0x105360,0x1053
 assert len(scenes['musicBox']) == 8
 for at, frames in [(0x46e4e,60),(0x46e84,60),(0x46ea2,10),(0x46ebc,10)]:
     assert rom[at:at+4] == bytes([frames,0x20,0x41,0x21])
+encounter('rescueMedicham','Medicham',0x106784,0x106840)
+assert ptr(0x105798)==0x105778
+scenes['wishPrompt']=[operand(0x105798,['@hero','@partner','Jirachi'])]
+assert ptr(0x105b70)==0x105b74
+scenes['wishReceipt']=[operand(0x105b70,[]).replace('$i0','@area').replace('@species','@hero')]
 encounter(26, 'Jirachi', 0x105444, 0x105518)
 for key, first, last in [
     ('wishSleep',0x105564,0x105600), ('wishAwake',0x105680,0x1056e8),
@@ -1466,7 +1484,7 @@ for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
             assert word(pos)&65535 == count and m not in cycles
             cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
             assert all(0 < delay < 256 for delay in cycles[m])
-data += 'window.RescueDirection=' + json.dumps(dict(solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(wishEffects={i:effect_track(i) for i in (55,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:

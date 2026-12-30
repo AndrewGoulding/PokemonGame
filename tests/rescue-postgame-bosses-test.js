@@ -95,7 +95,7 @@ for(const [zone,depth,hp] of [[19,40,600],[20,99,800],[21,20,950],[23,99,900],[2
     const {p,s,ctx,foe}=room(zone);
     const messages=[];
     const actions={say:async v=>messages.push(v),warp:async v=>p.location=v,
-      choose:async q=>{assert.equal(q,"Jirachi: Make a wish!");return 0;},
+      choose:async q=>{assert.equal(q,"Jirachi: What is your wish?");return 0;},
       confirm:async()=>zone===19};
     foe.hp=1;
     A.store(ctx);

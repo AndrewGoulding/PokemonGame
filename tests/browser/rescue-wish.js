@@ -1,6 +1,6 @@
 "use strict";
 const T=require("./lib"),fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
-const {controls}=require("./rescue-route");
+const {controls,watchWishScenes}=require("./rescue-route");
 const out=process.env.WISH_OUT||path.join(__dirname,"out","wish");
 const file=name=>path.join(out,name+".json");
 async function main(){
@@ -29,7 +29,8 @@ async function main(){
   }
   const {dungeon,destination,advance,idle}=controls(s,state,save,true);
   try{
-    await s.page.emulateMedia({reducedMotion:"reduce"});
+    watchWishScenes(s);
+
     await s.boot();await s.wait(1000);
     if(!mode){
       await destination(26,"Wish");

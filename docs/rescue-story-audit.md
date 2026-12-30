@@ -138,9 +138,21 @@ On B99F, fixed room 9 places Mewtwo (species 150). Both HP instructions at `0x89
 
 The objective suggests the Whiscash Pond route after recruitment. This guidance is specific to the browser game. The pond events can already start after Pitfall Valley with Sky Blue Plains. A day advances between meetings and before the rescue notice appears at the Pelipper Post Office.
 
+### Wish Cave and Jirachi
+
+The pond conversations at `0x17F9AC`, `0x180710` and `0x181368` lead to the SOS notice at `0x18E110`. Two denials in the second conversation point back into the first. Several lines in this story use the four-byte musical note glyph. The reader decodes it before checking whether a message is printable.
+
+On first arrival at B20F, Medicham looks around, notices the team and walks toward it. The four records beginning at `0x106778` have six text pages. The team returns automatically. Item 54 is awarded during the reunion at `0x1DAD48`. Subsequent visits leave the stairs accessible.
+
+At B99F, Jirachi speaks from offscreen before dropping 160 pixels, slowing for the final 24. The two post-battle scripts share the yawn at `0x105518`. The Wish Stone branch includes the menu at `0x105798`, the charge, the flash and the reward. The Friend Area receipt uses the selected area's name. Money and items use six groups of up to nine prizes, strength uses five groups of up to four. The 24-frame flight at `0x4687C` uses a sine arc. Only final tile contents are saved. Sleep uses 25 turns at three frames each. Screen tint, camera framing, effect timing and the sine curve are approximations. See pret/pmd-red's dungeon_cutscene_jirachi, dungeon_cutscene_medicham and dungeon_items for routine names.
+
+### Team markers
+
+The team row at `0xF621C` selects OBJ tiles 0x207, 0x208, 0x20A and 0x22A. The browser uses the supplied B24E etcfont and etcfonta tiles, actor palette 0, species shadow size at monster record offset 0x19 and signed AX frame shadow offsets. The water ripple advances every four frames. The browser still uses its own facing arrow.
+
 ### Optional dialogue, return visits and actor timing
 
-The current selection contains 526 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
+The current selection contains 535 event and branch keys. These are excerpts from B24E scripts. The count includes separate responses to the same question.
 
 - The Shiftry briefing at 0x1B3E6C has three opportunities to feign a stomachache. The next morning after Great Canyon uses the conversation at 0x1B7BEC, including the joke about flying into space, Pelipper's refusal and both opportunities to take back the answer.
 - Whiscash uses separate first and repeat prompts at 0x182AFC and 0x183DB0. Declining leaves the story gate closed. Retelling the legend skips the dream and awards nothing. Pond visitors use the closest available browser milestones for the earthquakes, rescue party, Magma Cavern, Sky Tower and evolution.

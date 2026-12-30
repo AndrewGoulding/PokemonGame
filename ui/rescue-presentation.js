@@ -9,7 +9,7 @@ window.RescueVisuals=(()=>{
     img.src="assets/world/rescue/presentation/"+name+".png";
     return img;
   }
-  const hud=image("hud"),icons=image("status"),cache=new Map();
+  const team=image("team"),hud=image("hud"),icons=image("status"),cache=new Map();
   const screens=new Map(Object.entries(data.moves).map(([id,v])=>[RescueLearnsets.moves[id][0],v]));
   const background=move=>load(screens.get(move));
   async function load(entry){
@@ -75,13 +75,27 @@ window.RescueVisuals=(()=>{
     script.onload=()=>script.remove();
     document.head.appendChild(script);
   }
+  function teamShadow(g,id,action,d,frame,water){
+    if(!team.naturalWidth)return;
+    const entry=offsets[id];
+    let x=0,y=0;
+    if(entry){
+      const start=entry[0][action*8+d]/2+frame*2;
+      const bytes=entry[4]??=Int8Array.from(atob(entry[2]),c=>c.charCodeAt(0));
+      x=bytes[start];y=bytes[start+1];
+    }
+    const index=data.shadowSizes[id]+(water?3:0);
+    const [left,top,w,h]=data.shadows[index];
+    const phase=water&&!reduced?.matches?Math.floor(clock()/4)%3:0;
+    g.drawImage(team,phase*32,index*16,w,h,x+left,y+top,w,h);
+  }
   function anchor(id,action,d,frame){
     const entry=offsets[id];
     if(!entry)return;
     const [tracks,bytes]=entry;
     const start=tracks[action*8+d]+frame*4;
-    entry[2]??=Int8Array.from(atob(bytes),c=>c.charCodeAt(0));
-    return entry[2].subarray(start,start+4);
+    entry[3]??=Int8Array.from(atob(bytes),c=>c.charCodeAt(0));
+    return entry[3].subarray(start,start+4);
   }
   const ailments={Burned:2,Poisoned:3,"Badly poisoned":4,Confused:5,Terrified:6,Cringing:6,Sleep:27};
   const timers={sleepless:1,cower:6,taunt:7,encore:8,reflect:9,screen:11,counter:9,mirror:10,
@@ -132,5 +146,5 @@ window.RescueVisuals=(()=>{
     g.fillStyle=data.colors[0];g.fillRect(144,2,width,4);
     g.fillStyle=data.colors[2];g.fillRect(144,2,fill,4);
   }
-  return {weather,weatherEffect,preload,register,anchor,background,screen,status,line,clock,hz,reduced};
+  return {teamShadow,weather,weatherEffect,preload,register,anchor,background,screen,status,line,clock,hz,reduced};
 })();
