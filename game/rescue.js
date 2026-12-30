@@ -648,7 +648,7 @@ window.Rescue = (() => {
   let floor,arrival;
   const interior=k=>Number.isInteger(k)&&k>width&&k<width*(height-1)&&k%width>0&&k%width<width-1;
   function dig(s,k){
-    if(!interior(k)||floor.tiles[k]!==0||floor.treasure?.cells?.some(v=>v.k===k))return;
+    if(!interior(k)||floor.tiles[k]!==0||floor.unbreakable?.has(k)||floor.treasure?.cells?.some(v=>v.k===k))return;
     floor.tiles[k]=2;dungeon.collision[k]=0;
     (s.run.dug??=[]).push(k);
   }
@@ -713,7 +713,7 @@ window.Rescue = (() => {
       delete floor.guardSpawns;delete floor.autoClear;delete floor.soloBoss;delete floor.bossHP;
     }
     for(const k of run.taken){delete floor.objects[k];delete floor.levels[k];}
-    for(const k of run.dug||[])if(interior(k)&&!floor.tiles[k])floor.tiles[k]=2;
+    for(const k of run.dug||[])if(interior(k)&&!floor.tiles[k]&&!floor.unbreakable?.has(k))floor.tiles[k]=2;
     RescueEvolution.restoreRoom(floor,run);
     RescueFloor.install(floor,run);
     RescueEffects.terrain(floor,run);
@@ -729,6 +729,9 @@ window.Rescue = (() => {
     // Draw the formation immediately without committing a turn or a saved board.
     arrival=undefined;
     if(s&&!run.board){
+      // A one-room Monster House can put the team inside on arrival.
+      // Resolve it before input without collecting loot or spending a turn.
+      if(floor.layout==="b24e")RescueFloor.ambush({realms:{rescue:s},location:entry},floor,floor.start);
       const {list}=RescueAI.scene(s,floor,entry);
       // Resolve weather abilities before drawing the first frame, including Kyogre’s Drizzle.
       RescueEffects.refresh(run,list);
@@ -791,7 +794,7 @@ window.Rescue = (() => {
     RescueRecords.floor(s);
     for(const key of ["revealed","spent","basket","ambush","thief","openRoom"])delete r[key];
     if(RescueLayout.available)r.enemyRng=r.romLayout=true;
-    r.modern=true;r.mapparam=2;delete r.guardTurn;delete r.guardChecked;delete r.rng;r.sharedRng=true;delete r.drops;delete r.dropQty;
+    r.modern=true;r.mapparam=2;delete r.guardTurn;delete r.guardChecked;delete r.wildClock;delete r.spawnChecked;delete r.rng;r.sharedRng=true;delete r.drops;delete r.dropQty;
     delete r.clientTile;delete r.mewSpawned;
     delete r.explored;delete r.aim;delete r.windActions;
     r.taken=[];r.turns=0;delete r.board;delete r.phase;delete r.dug;

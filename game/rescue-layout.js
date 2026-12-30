@@ -83,10 +83,11 @@ window.RescueLayout=(()=>{
     }
     const raw=generate(r,params.layout_idx,zone,depth);
     if(!raw)return;
-    const {start,keeper,bytes}=raw,tiles=[],rooms=[],carpet=[],house=[],flags=[];
+    const {start,keeper,bytes}=raw,tiles=[],rooms=[],carpet=[],house=[],flags=[],unbreakable=new Set();
     const water=[9,10,15,16,34].includes(zone)?4:[17,18].includes(zone)?5:3;
     for(let k=0;k<1792;k++){
       const p=k*24,t=bytes[p],room=bytes[p+9];
+      if(t&16)unbreakable.add(k);
       flags.push(bytes[p+4]);
       tiles.push((t&3)===1?room===255?2:1:(t&3)===2?water:0);
       if(tiles[k]===1)(rooms[room]??=[]).push(k);
@@ -103,7 +104,7 @@ window.RescueLayout=(()=>{
       }
       goal=raw.entities.find(k=>k!==start&&reachable.has(k))??[...reachable].at(-1);
     }
-    const f=RescueAI.layout({...info,params,tiles,start,goal,objects:{},levels:{},spawns:[],
+    const f=RescueAI.layout({...info,params,tiles,unbreakable,start,goal,objects:{},levels:{},spawns:[],
       layout:"b24e",dark:params.darkness>0,loot:{},sticky:[],traps:{}},56,32,rooms.filter(Boolean));
     // Allies in the two Pit rooms are only present during the entrance dialogue.
     if(zone===16&&[20,7].includes(params.fixed_room_id)){

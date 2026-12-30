@@ -234,6 +234,42 @@ D.floors.forEach((zone, z) => zone.forEach((row, j) => {
   assert.deepEqual([row[27], row[26], ...row.slice(21,26)], refs, label + " references");
   assert.deepEqual(row.slice(0,21), offsets.map(i => rom[layouts + 28*refs[0] + i]), label + " parameters");
 }));
+// Tile movement, trap dispatch, and explosion patterns in the US cartridge.
+assert.deepEqual(RescueAIData.movement,Array.from({length:424},(_,i)=>rom[0x357b98+72*i+21]));
+assert.equal(word(0x7ff68),0x2f0e); // Hidden trap roll fails on 0..14.
+assert.equal(word(0x7ff2c),0x211c); // Trap Scarf
+assert.equal(word(0x80630),0x2003);
+assert.equal(word(0x80638),0x1cb4); // Add two to the Summon Trap count.
+assert.equal(word(0x8063a),0x2008);
+assert.deepEqual([0x805a8,0x80160,0x801c4].map(i=>word(addr(i))),[5,10,20]);
+assert.equal(word(0x7df82),0x2115); // Damp
+assert.equal(word(0x7dfbe),0x2804); // Rain
+assert.equal(word(0x7e080),0x2010); // Indestructible terrain
+assert.equal(word(0x7e1f0),0x2102); // Fire
+const blastTable=addr(0xb4e8)+rom.readUInt32LE(0x7e19c)-rom.readUInt32LE(0xb4e4);
+assert.deepEqual(RescueFloor.blastDamage,[0,1,2].map(i=>rom.readUInt32LE(blastTable+i*4)));
+for(const radius of [1,2]){
+  assert.equal(word(radius===1?0x803e6:0x80406),0x2300+radius);
+  const base=addr(addr(0x7e18c)+4*radius),cells=new Set();
+  for(let i=0;i<=(2*radius+1)**2;i++){
+    const x=rom.readInt16LE(base+4*i),y=rom.readInt16LE(base+4*i+2);
+    if(x===99)break;
+    assert(Math.abs(x)<=radius&&Math.abs(y)<=radius);
+    cells.add(x+","+y);
+  }
+  assert.equal(cells.size,(2*radius+1)**2);
+}
+// Weather setters write minimum durations. The first maximum wins a tie.
+assert.equal(word(0x7e5b8),0x2808);
+assert.equal(word(0x7e5bc),0x2008);
+assert.equal(word(0x7eb16),0xda01);
+assert.deepEqual([0x69ee4,0x69f00,0x69f4c].map(i=>rom.readUInt32LE(i)-rom.readUInt32LE(0x7eaf8)),[4,2,1]);
+assert.deepEqual(RescueSquare.intervals,[0x71ba8,0x71c60].map(i=>word(addr(i))));
+assert.deepEqual(RescueFloor.wildLimits,[0x71c84,0x71cb8].map(i=>word(addr(i))));
+assert.equal(rom.readUInt32LE(0x4f0a0),rom.readUInt32LE(0x71c80)); // Monster House room
+assert.equal(word(0x71b6c),0x2815); // Meteor Cave
+assert.equal(word(0x6aa40),0x2c97); // Mew
+console.log("424 movement records, trap damage, both explosion footprints, weather priority and spawn thresholds matched B24E.");
 assert.equal(D.traps.length, 148);
 D.traps.forEach((row, i) => assert.deepEqual(row,
   Array.from({length:20}, (_, j) => word(addr(traps + 4*i) + 2*j)), "trap table " + i));

@@ -742,7 +742,10 @@ window.RescueAI=(()=>{
       if(result.sleepTarget&&!ctx.responding)(ctx.sleepReplies??=new Set()).add(target);
       if(name==="Overheat"&&result.hits)overheat=true;
       record(report,u,target,ctx.bideRelease?"Bide":name,before,result);
-      if(r.thief&&target.hp<before&&target.abilities.includes("Illuminate"))r.guardTurn=r.turns+1;
+      if(target.hp<before&&target.abilities.includes("Illuminate")){
+        if(r.thief)r.guardTurn=r.turns+1;
+        else r.wildClock=RescueSquare.intervals[0]-1;
+      }
       if(!target.side)sync(s,target,before,report);
       if(target!==u&&!u.side)sync(s,u,own,report);
       if(result.hits&&target.abilities.includes("Pressure"))pressure=true;

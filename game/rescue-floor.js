@@ -4,6 +4,10 @@ window.RescueFloor=(()=>{
   const I=RescueItems,C=RescueCombat,A=RescueAI,F=RescueFriends;
   const W=56,H=32,cap=16;
   const [wildInterval,guardInterval]=RescueSquare.intervals;
+  // 08071C40 checks the Monster House room index against 0xff.
+  const wildLimits=[10,4];
+  // B24E 0807E19C points into the initialized data copied from 08270000.
+  const blastDamage=[40,40,80];
   const index=p=>p.y*W+p.x,point=k=>({x:k%W,y:Math.floor(k/W)});
   const distance=(a,b)=>Math.max(Math.abs(a%W-b%W),Math.abs(Math.floor(a/W)-Math.floor(b/W)));
   const pick=(a,random)=>a[Math.floor(random()*a.length)];
@@ -155,6 +159,8 @@ window.RescueFloor=(()=>{
     if(Array.isArray(raw.clearedTraps))r.clearedTraps=raw.clearedTraps.filter(k=>Number.isInteger(k)&&k>=0&&k<W*H);
     for(const [k,v] of Object.entries(raw.placedTraps||{}))if(Number.isInteger(+k)&&+k>=0&&+k<W*H&&Number.isInteger(v)&&Math.abs(v)>=1&&Math.abs(v)<=20)
       (r.placedTraps??={})[k]=v;
+    if(Number.isInteger(raw.wildClock)&&raw.wildClock>=0&&raw.wildClock<wildInterval)r.wildClock=raw.wildClock;
+    if(raw.spawnChecked===r.turns)r.spawnChecked=r.turns;
     if(raw.thief&&Number.isInteger(raw.guardTurn))r.guardTurn=raw.guardTurn;
     for(const field of ["revealed","spent","basket"]){
       if(Array.isArray(raw[field]))r[field]=[...new Set(raw[field].filter(k=>Number.isInteger(k)&&k>=0&&k<W*H))].slice(0,64);
@@ -164,7 +170,7 @@ window.RescueFloor=(()=>{
   function open(f){
     f.tiles.forEach((t,k)=>{
       if(k>W&&k<W*(H-1)&&k%W>0&&k%W<W-1){
-        if(!t)f.tiles[k]=1;
+        if(!t&&!f.unbreakable?.has(k)&&!f.treasure?.cells?.some(v=>v.k===k))f.tiles[k]=1;
         f.rooms[k]=1;
       }
     });
@@ -282,23 +288,33 @@ window.RescueFloor=(()=>{
         const k=(x+i)%W+W*((y+j)%H);
         if(f.tiles[k]!==1&&f.tiles[k]!==2)continue;
         if(pass<2&&!f.rooms[k]||!pass&&distance(k,leader)<=5)continue;
-        if(k===f.client||occupied.has(k)||f.objects[k]||f.loot[k]!=null||f.traps[k]!=null||f.shop?.goods[k]!=null)continue;
+        if(k===f.goal||k===f.shop?.keeper||k===f.client||occupied.has(k)||f.objects[k]||f.loot[k]!=null||f.traps[k]!=null||f.shop?.goods[k]!=null)continue;
         pool.push(k);
       }
       if(pool.length)return pool[RescueRng.int(r,pool.length)];
     }
     return -1;
   }
-  function guardSpace(f,r,primary){
+  function guardSpace(f,r,primary,size=1){
     // The wild sprite allocator has 16 body slots, independent of density caps.
     let slots=primary?.hp?F.size(primary.name):0;
     for(const v of r.board.foes)slots+=F.size(v.name||f.objects[v.k]);
-    return slots<cap&&r.board.foes.length+Number(!!primary?.hp)<cap;
+    if(f.shop&&!r.thief)slots++;
+    return slots+size<=cap&&r.board.foes.length+Number(!!primary?.hp)<cap;
   }
   function spawn(p,f,center,count,kind,random=RescueRng.stream(p.realms.rescue.run),ctx){
     const s=p.realms.rescue,r=s.run;
     const pool=RescueData.pools[RescueData.zones[r.zone].floors[r.depth-1][1]];
     if(!pool?.length&&kind!=="guard")return 0;
+    // 08071CC4 draws a species before requesting a tile. A periodic
+    // spawn uses the ordinary column and cannot introduce a new Mew.
+    let wild;
+    if(kind==="wild"){
+      const ticket=RescueRng.int(r,10000);
+      const rows=RescueSpawns.tables[f.params.pokemon_spawn_idx];
+      wild=rows.find(([,,w])=>w&&w>=ticket)||rows.find(([,,w])=>w);
+      if(!wild||wild[0]===151||!RescueData.species[wild[0]]||!pool.some(([id])=>id===wild[0]))return 0;
+    }
     if(!r.board)A.store(A.scene(s,f,p.location));
     const board=r.board,space=[];
     const house=kind==="house"&&f.layout==="b24e";
@@ -329,12 +345,11 @@ window.RescueFloor=(()=>{
       }else if(house)count=Math.min(space.length,8+roll(4));
       else space.sort((a,b)=>distance(a,center)-distance(b,center));
     }
-    if(kind==="guard"&&!guardSpace(f,r,ctx?.primary))return 0;
     let added=0;
     const limit=cap-Number(!!f.shop&&!r.thief);
     // Monster House draws index the original list, probing forward on reuse.
     for(let attempt=0;space.length&&attempt<count&&board.foes.length<limit;attempt++){
-      let k,entry;
+      let k,entry=wild;
       if(house){
         let i=roll(space.length);
         while(space[i]==null)i=(i+1)%space.length;
@@ -346,13 +361,15 @@ window.RescueFloor=(()=>{
       const id=Math.min(0,...f.spawns,...r.taken)-1;
       const [species,level]=kind==="guard"?[null,90]:entry||Rescue.pickEnemy(pool,random());
       const name=species===null?keeperName:RescueData.species[species][0];
+      if(!guardSpace(f,r,ctx?.primary,F.size(name)))continue;
       if(name==="Mew"){
         if(!RescueItems.carried(s,122)||r.recruitedLegends?.includes("Mew")||r.mewSpawned||r.pending?.includes(name)||board.foes.some(v=>v.name===name))continue;
         r.mewSpawned=true;
       }
       const fx={};
       const motion=center===null?RescueGuard.initialize(f,r,{...p.location,name:F.leader(s)},k,moveRandomly,ctx?.primary):{};
-      if(center===null)RescueRng.int(r,100); // Sleep check, zero chance for Kecleon.
+      if(center===null&&RescueRng.int(r,100)<(wild?RescueSpawns.sleep[species]:0))
+        Object.assign(fx,{status:"Sleep",sleep:127});
       f.spawns.push(id);f.objects[k]=name;f.levels[k]=level;
       board.foes.push({id,k,name,level,...motion,hp:RescueProgress.stats(name,level).hp,fx,
         pp:RescueMoves.enemyPP(f,name,level)});
@@ -366,12 +383,28 @@ window.RescueFloor=(()=>{
     for(const k of r.basket||[]){grant(s,f.shop.goods[k]);spend(f,r,k);}
     delete r.basket;r.thief=true;
     // The normal wild spawn counter carries over when the alert flag changes.
-    r.guardTurn=r.turns+Math.max(1,guardInterval-r.turns%wildInterval);
+    r.guardTurn=r.turns+Math.max(1,guardInterval-(r.wildClock??r.turns%wildInterval));
     spawn(p,f,f.shop.keeper,1,"guard");
   }
   function reinforce(s,f,location,ctx){
     const r=s.run;
-    if(!r.thief||!r.board)return;
+    if(!r.board||r.spawnChecked===r.turns)return;
+    const primary=ctx?.primary;
+    if(!r.thief){
+      if(!r.turns||!f.params||f.guards?.length||f.autoClear)return;
+      r.spawnChecked=r.turns;
+      // Old saves did not track skipped turns. Continue their current cycle.
+      r.wildClock??=(r.turns-1)%wildInterval;
+      if(!f.params.initial_enemy_density||r.zone===21&&
+          (r.depth<20||Rescue.mirageActive(r,f)||primary?.hp&&primary.name.startsWith("Deoxys")))return;
+      if(++r.wildClock<wildInterval)return;
+      r.wildClock=0;
+      const limit=wildLimits[Number(!!f.house)];
+      const count=r.board.foes.length+Number(!!primary?.hp);
+      if(count>=limit)return;
+      spawn({realms:{rescue:s},location},f,null,1,"wild",undefined,ctx);
+      return;
+    }
     if(f.params?.initial_enemy_density===0||r.zone===21&&
         (Object.values(f.objects).some(n=>n.startsWith("Deoxys"))||ctx?.primary?.hp&&ctx.primary.name.startsWith("Deoxys"))){
       if(r.guardChecked!==r.turns)r.guardTurn=(r.guardTurn??r.turns+guardInterval)+1;
@@ -407,7 +440,7 @@ window.RescueFloor=(()=>{
     const choose=a=>a.length?a[roll(a.length)]:undefined;
     const inventory=()=>!actor||actor.leader?RescueBag.slots(s).slice():[];
     const floating=unit.types.includes("Flying")||unit.abilities.includes("Levitate");
-    if(id===6&&(floating||unit.types.includes("Ghost"))||id===8&&(floating||unit.abilities.includes("Suction Cups")))
+    if(f.guards?.length&&[5,6,19].includes(id)||id===6&&(floating||unit.types.includes("Ghost"))||id===8&&(floating||unit.abilities.includes("Suction Cups")))
       return {message:result.message+" It had no effect."};
     const occupied=i=>live?live.list.some(u=>u.hp&&index(u)===i):f.objects[i]||r.board?.allies.some(a=>a.k===i);
     switch(id){
@@ -489,11 +522,19 @@ window.RescueFloor=(()=>{
       case 14:case 15:{
         const radius=id===14?1:2;
         const ctx=live??A.scene(s,f,p.location);
-        if(ctx.list.some(u=>u.hp&&u.abilities.includes("Damp")&&(index(u)===k||f.rooms[k]>0&&f.rooms[index(u)]===f.rooms[k])))
+        // 0807DF38 checks every live actor for Damp before checking
+        // the trigger's effective weather (including Weather Band).
+        if(ctx.list.some(u=>u.hp&&u.abilities.includes("Damp")))
           return {message:result.message+" Damp prevented the blast."};
-        for(const u of ctx.list)if(distance(index(u),k)<=radius){
-          const amount=Math.ceil(u.hp/2);
-          if(u.side)u.hp-=amount;
+        if(RescueEffects.sky(unit,r)==="rain")
+          return {message:result.message+" Rain prevented the blast."};
+        // Resolve the trigger last, as in 0807E0E4 and 0807E124.
+        const victims=ctx.list.filter(u=>u.hp&&distance(index(u),k)<=radius);
+        victims.sort((a,b)=>Number(index(a)===k)-Number(index(b)===k));
+        for(const u of victims){
+          const base=u.side?blastDamage[radius]:Math.floor(u.hp/2);
+          const amount=Math.max(1,u.types.includes("Fire")?Math.floor(base/2):base);
+          if(u.side)u.hp=Math.max(0,u.hp-amount);
           else if(u.leader){Rescue.takeDamage(s,u.name,amount);u.hp=r.hp;}
           else{
             const outcome=Rescue.takeDamage(s,u.name,amount);
@@ -559,6 +600,12 @@ window.RescueFloor=(()=>{
       ctx.list.push(u);
     }
   }
+  function ambush(p,f,k){
+    const r=p.realms.rescue.run;
+    if(!f.house||r.ambush||!f.house.tiles.includes(k))return 0;
+    r.ambush=true;
+    return spawn(p,f,k,f.house.count,"house");
+  }
   function enter(p,f,k,report){
     const s=p.realms.rescue,r=s.run;
     if(!f.traps)return;
@@ -571,11 +618,8 @@ window.RescueFloor=(()=>{
     }
     if(f.shop&&!r.thief&&f.shop.carpet.includes(k)&&(f.shop.goods[k]||k===f.shop.keeper))
       return event({shop:k});
-    if(f.house&&!r.ambush&&f.house.tiles.includes(k)){
-      r.ambush=true;
-      const count=spawn(p,f,k,f.house.count,"house");
-      if(count)return event({message:"Monster House! "+count+" foes dropped in!"});
-    }
+    const count=ambush(p,f,k);
+    if(count)return event({message:"Monster House! "+count+" foes dropped in!"});
     if(f.loot[k]!=null&&f.traps[k]!==19){
       const id=f.loot[k],money=r.wishDrops?.[k]?.[1]??25;
       return event({message:collect(s,f,k)?"Picked up "+(id?I.label(id):money+" Poké")+"!":"Your bag is full."});
@@ -589,5 +633,5 @@ window.RescueFloor=(()=>{
       return event({message:"Avoided "+RescueFollowups.traps[id][0]+"!"});
     return event(trap(p,f,k,id));
   }
-  return {keeperName,guardTile,guardSpace,musicInfo,actorStep,flush,reinforce,params,rollItem,cue,template,populate,restore,install,collect,ground,drop,consumeOne,exchange,trade,price,steal,trap,scan,enter,open,cap};
+  return {blastDamage,wildLimits,ambush,keeperName,guardTile,guardSpace,musicInfo,actorStep,flush,reinforce,params,rollItem,cue,template,populate,restore,install,collect,ground,drop,consumeOne,exchange,trade,price,steal,trap,scan,enter,open,cap};
 })();

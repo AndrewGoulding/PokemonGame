@@ -14,7 +14,13 @@ The earlier research note misidentified the flag. The write at `0x731B6` is unre
 
 The thresholds at `0xF4DAA` and `0xF4DAC` are 36 and 5. Theft preserves the existing counter, so the first reinforcement can be due on the next normal turn. Further attempts occur every five normal turns, subject to space and the 16 wild slots. The shopkeeper becomes hostile immediately. Additional spawns prefer vacant room tiles more than five tiles from the leader on at least one axis, then other vacant room tiles, then corridors. The B24E tile selector at `0x83660` draws new starting coordinates for every pass, wraps in column order and selects uniformly from the eligible list. Traps, floor items, unsold merchandise and live actors block all three passes. Twelve synthetic floors and seeds in `tests/rescue-guards-test.js` reproduce the returned tile and final RNG state from the original Thumb routine in Unicorn.
 
-The counter pauses with zero enemy density or an active Meteor Cave illusion. An Illuminate hit after theft brings the next attempt forward. The 16 wild body slots include the current battle opponent. The pre-theft counter is inferred from normal turns. Meteor Cave uses live Deoxys presence as a proxy for the engine flag.
+The game saves the ordinary counter and resets it on floor changes. Older saves infer the initial counter from elapsed turns. Zero density pauses the counter. Meteor Cave uses the mirage floor range and Deoxys presence as proxies for the engine flag. Illuminate advances the next attempt. The ordinary limit is 10 foes, or 4 on floors with a Monster House. The independent limit of 16 wild body slots includes the current battle opponent and reserves space for a resident merchant.
+
+### Terrain and trap checks
+
+The US explosion handler at `0x7DF38` checks for living Damp users across the floor and effective rain before applying a blast. The footprint tables referenced at `0x7E18C` cover 9 and 25 tiles. The damage data referenced at `0x7E19C` sets enemy damage to 40 and 80. Team members lose half their current HP rounded down. Fire halves damage again, with a minimum of one. The wall check at `0x7E080` protects terrain marked with bit 0x10. Tests cover both radii, destroyed items, dug walls after a reload, Pokémon Trap conversion, pitfall damage and weather conflicts.
+
+Run `node tests/rescue-terrain-test.js` for the targeted regressions and `node tests/browser/rescue-terrain.js` for prepared gameplay. Set `TERRAIN_OUT` to choose the screenshot folder.
 
 All 1,767 floor references at `0x4C2A9C` resolve species 380 to level 90. At `0x35E678`, the profile has size 1, zero sleep chance, 50 HP and 15 in each combat stat. The AT4PX growth block at `0x35265C` adds 145 HP, 81 Attack, 78 Special Attack, 62 Defense and 56 Special Defense through level 90. Wild Kecleon receive one extra speed stage during theft in addition to ordinary modifiers.
 

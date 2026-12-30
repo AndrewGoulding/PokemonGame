@@ -72,7 +72,13 @@ for(const id of entrances){
       assert(pools[table]?.some(([i,l])=>species[i][0]===kind&&f.levels[k]===l),key+" "+kind);
     }
     assert.deepEqual(Rescue.load(s).run,s.run);
-    assert.deepEqual(Rescue.generate(s.run.seed,depth,zone,s.run),f);
+    const rebuilt=Rescue.generate(s.run.seed,depth,zone,s.run);
+    // Entry ambushes are live actors layered on the immutable seeded layout.
+    if(s.run.ambush){
+      assert(rebuilt.house.tiles.includes(rebuilt.start));
+      RescueAI.install(Rescue.load(s).run,rebuilt);
+    }
+    assert.deepEqual(rebuilt,f,key);
     length++;
   }while(Rescue.advance(s));
   assert.equal(length,Rescue.floorCount(id));
