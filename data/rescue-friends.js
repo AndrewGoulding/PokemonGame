@@ -2957,6 +2957,8 @@ window.RescueFriends=(()=>{
     const rule=bosses[n],adjacent=Math.max(Math.abs(hit.dx),Math.abs(hit.dy))===1;
     if(challenge)return adjacent&&owned(s,a);
     if(hit.boss){
+      const part=r.zone===27&&RescueItems.parts[r.depth];
+      if(part&&!RescueItems.carried(s,part)&&!RescueItems.carried(s,122))return false;
       if(!rule||rule.zone!==r.zone||rule.from!==r.depth||gifts.includes(n)||n==="Mew")return false;
       const id=Rescue.entrance(r.zone);
       if(!(s.cleared.includes(id)?rule.revisit:rule.first))return false;
@@ -2965,7 +2967,7 @@ window.RescueFriends=(()=>{
     }else{
       if(RescueFollowups.recruits[n]?.wild===false)return false;
       if(!adjacent||bossRecruits.includes(n)||n.startsWith("Deoxys ")||["Regirock","Regice","Registeel"].includes(n))return false;
-      if(n==="Mew"&&(r.zone!==rule.zone||r.depth<rule.from||r.depth>rule.to||!s.story.includes("Music Box")))return false;
+      if(n==="Mew"&&(r.zone!==rule.zone||r.depth<rule.from||r.depth>rule.to||!RescueItems.carried(s,122)))return false;
     }
     if(!owned(s,a)&&!(hit.boss&&(rule.grant||a.method==="A")))return false;
     return true;

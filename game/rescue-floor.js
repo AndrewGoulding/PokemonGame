@@ -347,7 +347,7 @@ window.RescueFloor=(()=>{
       const [species,level]=kind==="guard"?[null,90]:entry||Rescue.pickEnemy(pool,random());
       const name=species===null?keeperName:RescueData.species[species][0];
       if(name==="Mew"){
-        if(!r.musicBox||r.mewSpawned||r.pending?.includes(name)||board.foes.some(v=>v.name===name))continue;
+        if(!RescueItems.carried(s,122)||r.recruitedLegends?.includes("Mew")||r.mewSpawned||r.pending?.includes(name)||board.foes.some(v=>v.name===name))continue;
         r.mewSpawned=true;
       }
       const fx={};

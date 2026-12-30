@@ -1522,7 +1522,7 @@ window.RescueScreen=(()=>{
         pages.push({title:"Items",rows:rows.slice(i,i+10).map(slot=>{
           const row=entry(slot),id=row.id;
           const actions=C.projectiles.includes(id)?["Throw",r.setItem===id?"Deselect":"Set"]:
-            [54,118,124].includes(id)?[]:[I.verb(id)];
+            [54,118,124].includes(id)||I.hms.includes(id)?[]:[I.verb(id)];
           actions.push("Give");
           if(ground!==false)actions.push(ground?"Swap":"Place");
           actions.push("Throw","Info");
@@ -1735,6 +1735,8 @@ window.RescueScreen=(()=>{
         await say("Deoxys was a mirage!\nA set of stairs appeared!");
     }
     async function reportActions(report){
+      const assembly=story.assemble(s,staged);
+      if(assembly)await dungeonScene(assembly,say);
       // The last hit can come from a partner while the leader is walking.
       for(const foe of report.defeated||[]){
         J.seen(s,foe.name);
@@ -2964,24 +2966,23 @@ window.RescueScreen=(()=>{
       case "illusion":return say("Defeat the Deoxys illusion before taking the stairs!");
       case "bag":{
         const rows=B.slots(s);
-        // Relic pieces are permanent quest items and cannot be sold or discarded.
-        const relics=story.relicItems(s);
-        const list=["Manage bag",...rows,"Check moves",...relics];
+        const list=["Manage bag",...rows,"Check moves"];
         if(M.machines.some(m=>m.hm&&M.owned(s,m)))list.push("TM / HM");
         if(r?.pending?.length)list.push("New recruits");
         const action=r&&staged?await dungeonBag(rows,list.filter(v=>typeof v==="string")):await pick("Bag "+B.count(s)+"/20 • "+s.money+"P"+(r?" • Belly "+r.belly:""),list,
           v=>typeof v==="string"?v:slotLabel(v));
         if(!action)return;
         if(action.command)return floorAction(action.command,action.id,action.source);
-        if(relics.includes(action)){
-          const item=C.items.find(row=>row?.name===action);
-          return say(item.description.replace(/#C.|#R/g,"").replace(/~93/g,"“").replace(/~94/g,"”"));
-        }
         if(action==="Manage bag")return manage();
         if(action==="Check moves"||action==="TM / HM")return tools(action);
         const id=action[0];
         if(action[2]===true)return say("This item is sticky. Use a Cleanse Orb first.");
-        if(I.machines.includes(id))return tools("TM / HM",id);
+        if(I.relics.includes(id)){
+          if(!r||!await confirm("Use the "+I.label(id)+"? It will crumble."))return say(C.items[id].description);
+          I.consume(s,id,action);
+          return usedItem(id===122?"The Music Box played a beautiful melody,\nthen crumbled away...":"The "+I.label(id)+" crumbled away...");
+        }
+        if(I.machines.includes(id)||I.hms.includes(id))return tools("TM / HM",id);
         if(id===232&&r)return tools("Link Box");
         if(C.stock.includes(id)||I.additional.includes(id)){
           if(I.additional.includes(id)){
@@ -3111,6 +3112,7 @@ window.RescueScreen=(()=>{
           return wynautVisit();
         }
         const line=story.floorEvent(s,r,staged);
+        if(line===null&&!await confirm("The Toolbox is full. Leave the part behind and continue?"))return;
         if(line)await dungeonScene(line,say);
         if(r.zone===26&&r.depth===20&&line){
           const receipt=J.settle(s);

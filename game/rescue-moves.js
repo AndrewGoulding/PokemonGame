@@ -151,7 +151,7 @@ window.RescueMoves=(()=>{
     return [...new Set(learned)].filter(m=>!known(s,n).includes(m));
   }
   function compatible(n,m){return !!row(n)?.tm.includes(m.id);}
-  function owned(s,m){return m.hm?s.story.includes(m.name):s.tms.includes(m.id);}
+  function owned(s,m){return m.hm?!s.run&&RescueBag.amount(s,RescueItems.hmId(m.name))>0:s.tms.includes(m.id);}
   function teach(s,n,id,slot){
     const m=machines.find(t=>t.id===id);
     if(!m||!compatible(n,m)||!owned(s,m)||!learn(s,n,m.name,slot))return false;

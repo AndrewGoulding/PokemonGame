@@ -534,8 +534,7 @@ window.Rescue = (() => {
     if(r.zone===27){
       if(raw?.mewSpawned===true)r.mewSpawned=true;
       // Reconstruct the original floor even if Mew joined partway through it.
-      r.musicBox=s.story.includes("Music Box")&&!r.recruitedLegends?.includes("Mew")&&
-        (!r.pending?.includes("Mew")||raw?.musicBox===true);
+      r.musicBox=raw?.musicBox??(RescueItems.carried(s,122)&&!r.recruitedLegends?.includes("Mew"));
     }
     if(d.reset){
       r.temporary={levels:{},exp:{}};
@@ -613,6 +612,7 @@ window.Rescue = (() => {
     RescueFriends.load(s,raw);
     if(!arguments.length)RescueFriends.initialize(s);
     RescueBag.restore(s,raw);
+    RescueItems.migrate(s,raw);
     // Before item 54 was tracked, the rescue flag doubled as a permanent stone.
     // New saves retain a zero count after losing it.
     if(raw?.item54==null&&s.story.includes("Wish Stone"))RescueBag.reward(s,54,1);
@@ -794,7 +794,7 @@ window.Rescue = (() => {
     // B24E explicitly lists the next floor as a cure for poison and burns.
     r.fx={};
     RescueCombat.climate(RescueProgress.stats(RescueFriends.leader(s),1),r);
-    if(r.zone===27)r.musicBox=s.story.includes("Music Box")&&!r.recruitedLegends?.includes("Mew")&&!r.pending?.includes("Mew");
+    if(r.zone===27)r.musicBox=RescueItems.carried(s,122)&&!r.recruitedLegends?.includes("Mew")&&!r.pending?.includes("Mew");
     return install(r,s);
   }
   function resume(p){

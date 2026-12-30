@@ -28,12 +28,16 @@ for(const [name,b] of Object.entries(RescueRules.bosses)){
       assert(S.has(s,name));
     }else if(name==="Mew"){
       assert(!F.eligible(s,name,hit));
-      S.give(s,"Music Box");
+      RescueItems.receive(s,122);
       for(const floor of [35,36,98,99]){
         s.run.depth=floor;
         assert.equal(F.eligible(s,name,hit),floor>=36&&floor<=98);
       }
     }else{
+      if(b.zone===27){
+        assert(!F.eligible(s,name,boss));
+        RescueItems.receive(s,revisit?122:RescueItems.parts[b.from]);
+      }
       const expected=revisit?b.revisit:b.first;
       assert.equal(F.eligible(s,name,boss),expected,name);
       assert.equal(F.eligible(s,name,{...boss,dx:4}),expected&&b.cutscene,name);

@@ -136,16 +136,17 @@ window.RescueEvolution=(()=>{
     return true;
   }
   function prize(s,item){
-    const duplicate=typeof item==="string"?s.story.includes(item):I.quantity(s,item)>0||s.storage[item]>0||Object.values(s.held).includes(item);
+    const duplicate=I.owned(s,typeof item==="string"?I.hmId(item):item);
     return duplicate?118:item;
   }
   function collect(s,f){
     if(!f.treasure||f.treasure.locked)return;
     const {k,item}=f.treasure;
     const reward=prize(s,item),hm=typeof reward==="string";
-    if(!hm&&!RescueBag.fits(s,reward))return "Your bag is full.";
+    const id=hm?I.hmId(reward):reward;
+    if(!RescueBag.fits(s,id))return "Your bag is full.";
+    I.receive(s,id);
     if(hm)RescueStory.give(s,reward);
-    else I.receive(s,reward);
     (s.run.spent??=[]).push(k);
     delete f.treasure;
     const label=hm?reward:I.label(reward);

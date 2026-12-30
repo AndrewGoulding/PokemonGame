@@ -8,10 +8,24 @@ window.RescueItems=(()=>{
     C.items.findIndex(v=>v.move===m.id&&v.category===5&&v.name.startsWith("\x87N")&&v.price>0)).filter(id=>id>0);
   const legacyCatalog=[...new Set([...D.general,...D.orbs,74,...C.stock,...machines,124])];
   const lootIDs=RescueLoot.flatMap(t=>Object.values(t.choices).flatMap(rows=>rows.map(([id])=>id)));
-  const additional=[...new Set([...lootIDs,47,48,49,54,118])].filter(id=>id!==105&&!legacyCatalog.includes(id));
+  const parts={15:121,25:119,35:120};
+  const relics=[...Object.values(parts),122],hms=Array.from({length:8},(_,i)=>224+i);
+  const additional=[...new Set([...lootIDs,47,48,49,54,118,...hms,...relics])].filter(id=>id!==105&&!legacyCatalog.includes(id));
   const catalog=[...legacyCatalog,...additional];
   const extras=C.stock.filter(id=>!D.general.includes(id)&&!D.orbs.includes(id)&&id!==70);
   const label=id=>C.items[id].name.replace(/^\x87[NO]/,"");
+  const hmId=name=>hms.find(id=>label(id)===name);
+  const carried=(s,id,team=RescueFriends.party(s))=>RescueBag.amount(s,id)>0||team.some(n=>RescueBag.held(s,n)===id);
+  const owned=(s,id)=>quantity(s,id)>0||s.storage[id]>0||Object.values(s.held).includes(id);
+  // Old saves kept these items as permanent story milestones. Zero counters
+  // in newer saves are meaningful after loss, storage or assembly.
+  function migrate(s,raw){
+    for(const id of [...hms,...relics]){
+      if(raw?.[key(id)]!=null||!s.story.includes(label(id))||owned(s,id))continue;
+      if(id>=119&&id<=121&&s.story.includes("Music Box"))continue;
+      RescueBag.reward(s,id,1);
+    }
+  }
   const quantity=(s,id)=>machines.includes(id)?s.tms.filter(m=>m===C.items[id].move).length:(s[key(id)]||0)+Number(id===46&&!!s.hasBow&&!s.run?.stash?.bow);
   // B24E item record +30 selects the action verb at 080F7B18.
   function verb(id){
@@ -120,7 +134,7 @@ window.RescueItems=(()=>{
     return true;
   }
   function trade(s,id,sell=false){
-    if(s.run||!catalog.includes(id))return false;
+    if(s.run||!catalog.includes(id)||relics.includes(id))return false;
     const item=C.items[id];
     if(sell){
       if(!item.sell||!consume(s,id))return false;
@@ -213,5 +227,5 @@ window.RescueItems=(()=>{
     consume(s,id);
     return true;
   }
-  return {verb,legacyCatalog,additional,consume,receive,inventory,marketTier,market,restoreMarket,refreshMarket,purchase,general:D.general,orbs:D.orbs,extras,machines,catalog,label,key,quantity,salePrice,sellSlots,trade,destination,warpSeed,useOrb};
+  return {parts,hms,hmId,relics,carried,owned,migrate,verb,legacyCatalog,additional,consume,receive,inventory,marketTier,market,restoreMarket,refreshMarket,purchase,general:D.general,orbs:D.orbs,extras,machines,catalog,label,key,quantity,salePrice,sellSlots,trade,destination,warpSeed,useOrb};
 })();

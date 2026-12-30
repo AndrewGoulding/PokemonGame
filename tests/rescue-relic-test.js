@@ -49,7 +49,7 @@ for(const [occupied,enabled] of [[true,true],[false,false],[false,true]]){
     r.seed=1;delete r.mewSpawned;
   }
   const location=R.install(r,trial);
-  r.musicBox=enabled;
+  if(!enabled)RescueItems.consume(trial,122);
   const center=R.floor.tiles.findIndex((t,k)=>t===1&&[56,57].every(offset=>{
     const j=k+offset;
     return R.floor.tiles[j]===1&&!R.floor.objects[j]&&R.floor.loot[j]==null&&j!==R.floor.goal&&Math.abs(j-R.floor.start)>120;
@@ -66,10 +66,9 @@ async function checkBag(){
   await RescueScreen.event(p,"bag",{
     choose:async(q,x,y,items)=>{
       assert(!items.includes("Rock Part"));
-      assert(items.includes("Music Box"));
-      return items.indexOf("Music Box");
+      assert(items.includes("Music Box"));return items.indexOf("Music Box");
     },
-    say:async text=>description=text
+    confirm:async()=>false,say:async text=>description=text
   });
   assert.match(description,/enchanting music box/);
   restored.run.taken.push(789);

@@ -54,7 +54,7 @@ for(const [i,t] of D.stars.entries()){
   assert(!M.teach(s,hero,tm.id));
   assert.deepEqual(s.tms,[tm.id]);
   assert.equal(s.usedTMs,1);
-  s.story.push("Cut");
+  RescueItems.receive(s,224);
   assert(M.teach(s,hero,cut.id));
   assert(M.owned(s,cut));
   assert(!M.learn(s,hero,"Sleep Powder",3));

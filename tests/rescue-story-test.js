@@ -228,6 +228,7 @@ async function clear(id){
   assert.match(story.objective(restoredTeam),/Solar Cave B20F/);
   for(const [key,hint] of [["Surf",/Southern Island/],["Southern Island",/theft/],["Kecleon robbery",/Northern Range 25F/]]){
     assert(story.lock(restoredTeam,29));
+    if(key==="Surf")RescueItems.receive(restoredTeam,226);
     story.advance(restoredTeam,key);
     assert.match(story.objective(restoredTeam),hint);
   }
@@ -286,9 +287,11 @@ async function clear(id){
   for(const [id,qty] of [...RescueBag.slots(s)])assert(RescueBag.store(s,id,qty),RescueItems.label(id));
   assert(Rescue.itemCount(s)<=3,JSON.stringify(RescueBag.slots(s)));
   await clear(21);await clear(7);
+  locked(34);assert(RescueBag.withdraw(s,226,1));
   for(const id of [34,37,35,60])await clear(id);
   locked(23);await clear(60);await talk("Western expedition");await talk("Farewell");await clear(23);await clear(53);await clear(27);
-  await clear(26);await clear(62);await clear(92);
+  await clear(26);assert(RescueBag.store(s,226,1));await clear(62);await clear(92);
+  for(const id of [225,226,230,231])assert(RescueBag.withdraw(s,id,1));
   const encounters=Object.keys(RescueScenes).filter(k=>k.startsWith("encounter"));
   for(const key of encounters){
     const opening=story.scene(s,key)[0];

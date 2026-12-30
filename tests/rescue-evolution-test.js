@@ -138,7 +138,7 @@ for(const [zone,depth,item] of [
   const opened=reload(s);
   R.install(opened.run,opened);
   assert(!R.floor.treasure.locked);
-  if(item==="Dive")s.story.push(item);
+  if(item==="Dive")RescueStory.give(s,item);
   const receipt=E.collect(s,f);
   if(zone===36)assert.equal(receipt,item==="Dive"?"Picked up the Link Cable and put it in the Toolbox.":"Picked up the "+item+".");
   else assert.match(receipt,/Found/);

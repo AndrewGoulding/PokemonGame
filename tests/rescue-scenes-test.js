@@ -262,7 +262,7 @@ console.log("Boss retries, rematches and empty floors passed.");
   let t=R.load({hero:"Charmander",partner:"Squirtle",leader:"Squirtle",levels:{Squirtle:100},
     cleared:[7,17],story:["friends","Team formation","Clear Wing","Red Hill"]});
   assert.match(S.lock(t,34),/Surf/);
-  S.give(t,"Surf");
+  S.give(t,"Surf");RescueItems.receive(t,226);
   const hit={attacker:F.leader(t),boss:true,dx:1,dy:0};
   for(const [zone,boss,wing,next] of [[34,"Entei","Red Wing",37],[37,"Raikou","Sunset Wing",35],
       [35,"Suicune","Rainbow Wing",60],[60,"Ho-Oh",null,23]]){
@@ -316,7 +316,7 @@ console.log("Boss retries, rematches and empty floors passed.");
     cleared:[0,1,2,3,4,5,7,8,9,11,13,42,15,17,19,20,21,27,28,29,34,35,36,37,60],
     story:["Team formation","Luminous Cave","Lugia","Meteor report","Deoxys","Clear Wing","Red Hill","Farewell","Ho-Oh"]});
   assert.match(S.lock(t,23),/Surf/);
-  S.give(t,"Surf");
+  S.give(t,"Surf");RescueItems.receive(t,226);
   assert.match(S.objective(t),/Charizard/);
   S.advance(t,"Western expedition");
   assert.equal(S.lock(t,23),"");

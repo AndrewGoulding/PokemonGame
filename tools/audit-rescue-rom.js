@@ -427,6 +427,17 @@ assert.equal(word(0x860ca),0x2d13);
 assert.equal(word(0x86116),0x2d03);
 assert.deepEqual(D.floors[26].flatMap((row,i)=>i&&row[2]===D.floors[26][i-1][2]?[]:[[i+1,row[2]]]),
   [[1,3],[14,7],[30,12],[40,30],[50,31],[60,40],[70,45],[80,57],[90,58]]);
+// Four mask bits in B24E order. Each HM points at the matching move record.
+for(const [i,name] of ["Fly","Dive","Waterfall","Surf"].entries()){
+  const id=rom[0x108f4a+i];
+  assert.equal(RescueItems.hmId(name),id);
+  assert.equal(RescueCombat.items[id].move,word(0x108f42+2*i));
+}
+const gated=Object.keys(Rescue.zones).filter(z=>rom[0x109d30+16*z+11]);
+assert.equal(gated.length,12);
+for(const z of gated)assert.equal(Rescue.rules(z).requires,rom[0x109d30+16*z+11]);
+assert.equal(namingText(0x100450),"The Music Box played a beautiful melody~2c\nthen crumbled away...");
+console.log("All 12 HM gates, four HM/move pairs and the Music Box use message matched B24E.");
 // The initial spawn pass checks the Music Box (122) and Mew (151).
 assert.equal(word(0x6b6e6),0x207a);
 assert.equal(word(0x6b6f2),0x2097);

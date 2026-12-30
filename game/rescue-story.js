@@ -10,6 +10,7 @@ window.RescueStory=(()=>{
   function give(s,key){
     if(has(s,key))return;
     s.story.push(key);
+    if(key==="Dive"&&!RescueItems.owned(s,231))RescueBag.reward(s,231,1);
     if(key==="Legendary Island")give(s,"Vortex Stone");
     if(key==="friends"&&has(s,"Magnemite waiting")){
       s.story.splice(s.story.indexOf("Magnemite waiting"),1);
@@ -133,7 +134,22 @@ window.RescueStory=(()=>{
   const plains=s=>clear(s,28)||area(s,"Sky Blue Plains");
   const water=(s,id)=>RescueFriends.rosterParty(s).slice(0,RescueRules.dungeons[id].party).some(n=>
     RescueBattle.profiles[RescueFriends.speciesName(n)]?.types.includes("Water"))?"":"Bring a Water-type Pokémon on the departing team.";
-  const surf=s=>has(s,"Surf")?"":"Find Surf on Solar Cave B20F. Bring a leader who can cross water.";
+  function hmRequirement(s,id,bits){
+    // B24E 0x108F42 and 0x108F4A pair moves with HMs in mask order.
+    for(const [bit,name] of [[1,"Fly"],[2,"Dive"],[4,"Waterfall"],[8,"Surf"]]){
+      if(!(bits&bit)||bit===1&&!done(s,17))continue;
+      const team=RescueFriends.rosterParty(s).slice(0,RescueRules.dungeons[id].party);
+      const item=RescueItems.hmId(name);
+      if(RescueItems.carried(s,item,team)||team.some(n=>RescueMoves.known(s,n).includes(name)))continue;
+      if(s.storage[item])return "Withdraw "+name+" from Kangaskhan Storage or bring a teammate who knows it.";
+      if(RescueItems.owned(s,item))return "Bring "+name+" on the departing team or take it from its holder.";
+      if(bit===1)return "Find Fly on Wyvern Hill 30F.";
+      if(bit===2)return need(s,"Dive")||"Bring Dive or a teammate who knows it. Find a replacement in Solar Cave B10F.";
+      if(bit===4)return "Find Waterfall on Solar Cave B15F.";
+      return surfHint;
+    }
+  }
+  const surfHint="Find Surf on Solar Cave B20F. Bring a leader who can cross water.";
   const fleeing=s=>has(s,"Fugitives")&&!done(s,13);
   function campRoute(s){
     return [8,9,11,13].find(id=>!done(s,id));
@@ -170,12 +186,10 @@ window.RescueStory=(()=>{
     if(fleeing(s)&&![8,9,11,13,47,48].includes(id))return "Find Ninetales on Mt. Freeze before returning to the square.";
     if(id===47&&done(s,9))return "Rock Path was a detour before Mt. Blaze.";
     if(id===48&&done(s,13))return "Snow Path was a detour before Mt. Freeze.";
-    if(id===17&&done(s,17)&&!has(s,"Fly"))return "Find Fly on Wyvern Hill 30F.";
     const bits=RescueRules.dungeons[id]?.requires||0;
     if((bits&16)&&!done(s,17))return clear(s,17);
-    if((bits&2)&&!has(s,"Dive"))return need(s,"Dive");
-    if((bits&4)&&!has(s,"Waterfall"))return "Find Waterfall on Solar Cave B15F.";
-    if((bits&8)&&!has(s,"Surf"))return surf(s);
+    const missing=bits&&hmRequirement(s,id,bits);
+    if(missing)return missing;
     // Preserve destinations already cleared on saves from before the campaign.
     if(done(s,id))return bits&16?water(s,id):"";
     if(id===47)return fleeing(s)?"":clear(s,8);
@@ -206,23 +220,23 @@ window.RescueStory=(()=>{
       case 20:return clear(s,19)||clear(s,28)||Object.values(birds).filter(n=>!has(s,n)).map(n=>
         "Return to "+Rescue.zones[Object.keys(birds).find(i=>birds[i]===n)].name+" to recruit "+n+".")[0]||need(s,"Legendary Island")||water(s,id);
       case 21:return clear(s,20)||(!has(s,"Lugia")?"Return to Silver Trench B99F to recruit Lugia.":need(s,"Meteor report"));
-      case 23:return clear(s,60)||need(s,"Ho-Oh")||need(s,"Western expedition")||surf(s);
-      case 26:return plains(s)||surf(s)||need(s,"Save Medicham");
+      case 23:return clear(s,60)||need(s,"Ho-Oh")||need(s,"Western expedition");
+      case 26:return plains(s)||need(s,"Save Medicham");
       case 27:return clear(s,19)||need(s,"Relic mail")||need(s,"Relic rumor")||need(s,"Shiftry");
       case 28:return clear(s,29);
-      case 29:return surf(s)||area(s,"Southern Island")||need(s,"Kecleon robbery");
+      case 29:return (!has(s,"Surf")&&surfHint)||area(s,"Southern Island")||need(s,"Kecleon robbery");
       case 31:return area(s,"Furnace Desert");
       case 32:return area(s,"Boulder Cave");
       case 33:return area(s,"Dragon Cave");
-      case 34:return surf(s)||(has(s,"Red Hill")?"":"Meet Spinda in the square and revisit Xatu in Great Canyon.");
-      case 37:return clear(s,34)||surf(s);
-      case 35:return clear(s,37)||surf(s);
-      case 60:return clear(s,35)||surf(s);
+      case 34:return has(s,"Red Hill")?"":"Meet Spinda in the square and revisit Xatu in Great Canyon.";
+      case 37:return clear(s,34);
+      case 35:return clear(s,37);
+      case 60:return clear(s,35);
       case 38:return area(s,"Secretive Forest");
       case 40:return has(s,"9-Tail Crest")?need(s,"Murky escort"):"Rescue Medicham on Wish Cave B20F, then escort Gengar up Mt. Freeze.";
       case 41:return area(s,"Serene Sea")||need(s,"Dive");
       case 59:return area(s,"Serene Sea")||water(s,id);
-      case 56:return has(s,"Waterfall")?"":"Find Waterfall on Solar Cave B15F.";
+      case 56:return "";
       case 57:return area(s,"Aged Chamber AN")||area(s,"Aged Chamber O?");
       case 58:case 62:return plains(s);
       default:return "No route available.";
@@ -427,7 +441,7 @@ window.RescueStory=(()=>{
     const hints={"Gengar missing":"Talk to Team Meanies in the Square tomorrow.","Freeze rumor":"Check for Gengar tomorrow.",Pond:"Return to the pond tomorrow.","Pond plan":"Return to the pond tomorrow.",
       Ekans:"Check the bulletin board tomorrow.","Save Medicham":"Reach Wish Cave B20F.",
       "Relic mail":"Ask Lombre in Pokémon Square about the ruins.",friends:"Friend Areas and the first dojo mazes are open.",
-      "Team Meanies":"More dojo mazes are open.",Dive:"Your team now carries HM Dive permanently. Solar Cave is also open.",
+      "Team Meanies":"More dojo mazes are open.",Dive:"You received HM Dive. Solar Cave is also open.",
       Underground:"Go to Magma Cavern to rescue Alakazam's team.",Escort:"Take Gengar to the peak of Mt. Freeze."};
     const list=[],h=k=>has(s,k),c=i=>done(s,i);
     function offer(key,label){
@@ -560,7 +574,7 @@ window.RescueStory=(()=>{
       if((has(s,"Gengar missing")||done(s,40))&&!has(s,"Gardevoir"))return wishHint(s);
       if(!has(s,"Luminous Cave"))return "Visit Whiscash Pond north of Pokémon Square.";
       if(!has(s,"Team formation"))return "Return to the rescue team base to discuss choosing a leader.";
-      if(!done(s,19))return lock(s,19)||"Explore Stormy Sea. Your team has HM Dive.";
+      if(!done(s,19))return lock(s,19)||"Explore Stormy Sea.";
       if(!done(s,27))return lock(s,27)||"Explore the Buried Relic southeast of Pokémon Square.";
       if(!done(s,29))return lock(s,29)||"Track the thief to Northern Range 25F.";
       if(!done(s,28))return lock(s,28)||"Rescue Latias on Pitfall Valley B25F.";
@@ -635,22 +649,29 @@ window.RescueStory=(()=>{
     return [reward==="Poké"?"Job complete! Earned 500 Poké.":reward==="Marill"?
       "Marill made it home safely!":"Received the Friend Area "+reward+"!",objective(s)];
   }
-  const parts={15:"Rock Part",25:"Ice Part",35:"Steel Part"};
   function relicItems(s){
-    return has(s,"Music Box")?["Music Box"]:Object.values(parts).filter(item=>has(s,item));
+    return RescueItems.relics.filter(id=>RescueItems.carried(s,id)).map(RescueItems.label);
+  }
+  function assemble(s,staged=false){
+    const ids=Object.values(RescueItems.parts);
+    if(!s.run||!ids.every(id=>RescueBag.amount(s,id)))return;
+    for(const id of ids)RescueItems.consume(s,id);
+    RescueItems.receive(s,122);
+    give(s,"Music Box");
+    return scene(s,"musicBox",staged);
   }
   function floorEvent(s,{zone,depth},staged=false){
-    const item=zone===27&&parts[depth];
-    if(item){
-      if(has(s,item)||has(s,"Music Box"))return;
+    const id=zone===27&&RescueItems.parts[depth];
+    if(id){
+      const item=RescueItems.label(id);
+      if(RescueItems.carried(s,id)||RescueItems.carried(s,122))return;
       const guard=Object.keys(RescueRules.bosses).find(n=>RescueRules.bosses[n].zone===zone&&RescueRules.bosses[n].from===depth);
       if(s.run?.pending?.includes(guard))return;
+      if(!RescueBag.fits(s,id))return null;
+      RescueItems.receive(s,id);
       give(s,item);
       const lines=scene(s,"part"+depth,staged);
-      if(relicItems(s).length===3){
-        give(s,"Music Box");
-        lines.push(...scene(s,"musicBox",staged));
-      }
+      lines.push(...(assemble(s,staged)||[]));
       return lines;
     }
     if(zone===26&&depth===20&&!done(s,26)&&!has(s,"Wish Stone")){
@@ -720,5 +741,5 @@ window.RescueStory=(()=>{
     }
     return [...lines,...loot];
   }
-  return {displayName,heroName,partnerName,teamName,teamNameLimit,advance,relicNews,heard,visitorSpecies,squareTalk,shopGreeting,officeTalk,ekansWaiting,pondLocals,dojoOpen,dojoSpeech,baseTalk,firstMail,pendingMorning,yardGuests,pondTalk,talkKind,nextDay,approach,encounter,escort,scene,load,has,give,at,site,fleeing,campRoute,ordinary,setback,shop,events,jobs,credit,finishJob,objective,lock,relicItems,floorEvent,finish};
+  return {displayName,heroName,partnerName,teamName,teamNameLimit,advance,relicNews,heard,visitorSpecies,squareTalk,shopGreeting,officeTalk,ekansWaiting,pondLocals,dojoOpen,dojoSpeech,baseTalk,firstMail,pendingMorning,yardGuests,pondTalk,talkKind,nextDay,approach,encounter,escort,scene,load,has,give,at,site,fleeing,campRoute,ordinary,setback,shop,events,jobs,credit,finishJob,objective,lock,assemble,relicItems,floorEvent,finish};
 })();

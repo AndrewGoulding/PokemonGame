@@ -19,9 +19,9 @@ async function main(){
   const recover=resume==="recover";
   let source=fs.readFileSync(resume?file(recover?"solar10":resume):process.argv[2]||require("node:path").join(__dirname,"out/relic/buried.json"),"utf8");
   if(recover){
-    // The normal browser save keeps Dive permanently. Exercise the missing-HM branch separately.
+    // Simulate a lost HM without erasing the Whiscash storyline.
     const raw=JSON.parse(source),t=raw.realms.rescue;
-    t.story=t.story.filter(key=>key!=="Dive");
+    t.item231=0;t.bag=t.bag.filter(row=>row[0]!==231);
     source=JSON.stringify(raw);
   }
   const s=await T.start(null,null,{out,storage:{"pokemon-sound":"off"},save:resume?source:prepare(source),
@@ -32,7 +32,7 @@ async function main(){
     const p=await s.eval(()=>{
       const t=Game.player.realms.rescue,{map,x,y,facing}=Overworld.position();
       return {map,x,y,facing,set:RescueDirector.set,frame:RescueDirector.frame,text:document.getElementById("textbox").textContent,menu:GbaMenus.showing,idle:Overworld.idle(),zone:t.run?.zone,depth:t.run?.depth,
-        story:t.story,cleared:t.cleared,keys:t.item123||0,link:t.item118||0,seeds:t.reviverSeeds,
+        story:t.story,cleared:t.cleared,dive:t.item231,keys:t.item123||0,link:t.item118||0,seeds:t.reviverSeeds,
         north:RescueStory.lock(t,29),valley:RescueStory.lock(t,28)};
     });
     const text=p.text.replace(/\s+/g," ");
@@ -77,10 +77,10 @@ async function main(){
     }
     if(recover){
       const before=await state();
-      assert(!before.story.includes("Dive"));
+      assert(before.story.includes("Dive")&&!before.dive);
       await dungeon(36,"recover",9,11);
       const after=await state();
-      assert(after.story.includes("Dive")&&after.link===before.link&&after.keys===before.keys-1);
+      assert(after.dive===1&&after.link===before.link&&after.keys===before.keys-1);
       assert.deepEqual(missing,[]);
       assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
       return;
