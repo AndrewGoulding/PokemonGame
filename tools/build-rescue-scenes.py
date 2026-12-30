@@ -850,6 +850,7 @@ question('Escort', 0x1dbd10, 'refuseFreeze', 'Gengar')
 add('refuseFreeze', 0x1dbc70, '9-13', 'Gengar')
 question('refuseFreeze', 0x1dbea0, 'refuseFreeze', 'Gengar')
 add('Escort', 0x1dbc70, '8 14-17', 'Gengar')
+add('freezeReturn', 0x1dc730, '0-2', 'Gengar')
 add('9-Tail Crest', 0x2567b4, '0-42', 'Gengar Ninetales')
 raw('Murky escort', 0x1dcaa4, 'Gengar')
 question('Murky escort', 0x1dcab4, 'refuseMurky', 'Gengar')
@@ -1462,6 +1463,62 @@ for zone,m,wing,charge,burst,transform,take in [
     steps.insert(at,['cue',9])
     steps=actions[take][2]
     steps.insert(steps.index(['wait',20])+1,['cue',10])
+
+# Team Meanies: the question already launched both actors. Only the
+# affirmative branch plays Medicham's startled reaction before the common tail.
+opening=beats['Gengar missing'][0][2]
+joke=beats['joking'][0][2]
+assert joke[:len(opening)]==opening
+del joke[:len(opening)]
+beats['notSeen'][0][2].append(['resume',1,7,2])
+
+# At the base the alternate sectors are scripts for the same Gengar.
+# Run their entry paths at the branch, including repeated refusals.
+for key,refusal,yes,no,accept,leave in [
+    ('Escort','refuseFreeze',9,3,0x1dbd64,0x1dbe34),
+    ('Murky escort','refuseMurky',2,2,0x1dcb08,0x1dcc58)]:
+    cast=sets[beats[key][0][0]]
+    visitor=cast[1]
+    visitor[4]=0
+    for branch,page,at in [(key,yes,accept),(refusal,no,leave)]:
+        op,sector,arg,_,_=command(at)
+        assert op==12 and arg==-1
+        actor=next(a for a in cast[2:] if a[4]==sector)
+        if branch==key:visitor[5].update({7:actor[5][7]})
+        cue=10+sector
+        visitor[5][cue]=[[['place',*actor[2:4],0],*actor[5]['entry'][0]]]
+        steps=beats[branch][page][2]
+        pos=steps.index(['await',5])
+        steps[pos:pos]=[['resume',1,cue,0],['cue',cue]]
+    del cast[2:]
+
+# Gengar starts walking before the leader sends the first cue.
+for ident,start in [('203/1',0x257a0c),('220/1',0x26be2c)]:
+    sets[ident][1][5]=actor_actions(start,sources[start][4],True)
+
+# The curse breaks in two phases on Gengar and a final flash on the dais.
+for ident,index,addresses in [('220/1',9,[0x26c03c]),('220/2',1,[0x26d2c0,0x26d2e0])]:
+    effects=groundEffects[ident]={}
+    steps=sets[ident][1][5][7][index]
+    for at in addresses:
+        op,_,_,fx,_=command(at)
+        assert op==0x56 and rom[at+16]==0xde
+        effects[fx]=effect_track(fx)
+        pos=steps.index(['endReaction'])
+        steps[pos:pos+1]=[['effect',fx],['awaitEffect']]
+effect_controller(scene_objects(220,2)[1],'220/2',groundEffects['220/2'])
+assert command(0x26c828)[:3]==(12,1,-1)
+steps=beats['40'][23][2]
+steps.insert(steps.index(movement(0x26c838,0)),['enter',1])
+assert command(0x1dd5a0)[3]==9
+exits['40'][50]=[movement(0x1dd780,0)]
+
+# The full-area retry shares a talk script with other recruits. Bind it
+# to Gardevoir at her Square station rather than the first script user.
+for key in ('roomPrompt','roomReady','noRoom','stillFull'):
+    for beat in beats[key].values():beat[0]='1/52'
+if not any(b[0]=='1/39' for pages in beats.values() for b in pages.values()):
+    del sets['1/39']
 
 # Dungeon pickup and corridor messages used in Solar Cave.
 def dungeon_text(at):

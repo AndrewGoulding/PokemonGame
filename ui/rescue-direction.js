@@ -3,7 +3,17 @@
 window.RescueDirector=(()=>{
   "use strict";
   const images=new Map();
-  let current;
+  let current,continuing=false;
+  // Keep the same station and cue counters across external choice menus.
+  async function sequence(s,run){
+    if(continuing)return run();
+    continuing=true;
+    try{
+      const result=await run();
+      await transition(s,null);
+      return result;
+    }finally{continuing=false;current=null;}
+  }
   function background(s,id,set){
     if(id!==101&&id!==104)return "rescue/scenes/"+id;
     const style=Rescue.baseStyle(s),finished=set==="101/78"||s.story.includes("base");
@@ -365,7 +375,7 @@ window.RescueDirector=(()=>{
           if(a)a.active=true;
           // These are walk-up conversations. The player comes from the live
           // map and has no slot in the NPC station. Keep script indices intact.
-          if(a&&!current.listener&&["Medicham","Lombre","Dive","Relic rumor","Shiftry"].includes(key)){
+          if(a&&!current.listener&&(["1/51","1/52"].includes(set)||["Medicham","Lombre","Dive","Relic rumor","Shiftry"].includes(key))){
             const name=RescueFriends.speciesName(RescueFriends.leader(s));
             const side=key==="Shiftry";
             a.dir=side?2:0;
@@ -409,9 +419,9 @@ window.RescueDirector=(()=>{
           }
         }
       }
-      await transition(s,null);
+      if(!continuing)await transition(s,null);
       return response;
-    }finally{current=null;}
+    }finally{if(!continuing)current=null;}
   }
   const poseRates={0x100:0,0x200:0.5,0x300:1,0x400:2,0x800:0};
   function draw(g,actor){
@@ -489,5 +499,5 @@ window.RescueDirector=(()=>{
     g.restore();
     return true;
   }
-  return {draw,play,setup,perform,get set(){return current?.set;},get frame(){return current?.frame;},get active(){return !!current;}};
+  return {draw,play,sequence,setup,perform,get set(){return current?.set;},get frame(){return current?.frame;},get active(){return !!current;}};
 })();

@@ -20,6 +20,20 @@ async function main(){
     await s.shot(name);
     fs.writeFileSync(file(name),await s.eval(()=>Player.serialize(Game.player)));
   }
+  if(process.env.GENGAR_SCENES){
+    const press=s.press,seen=new Set();
+    s.press=async(...args)=>{
+      const [set,text,menu]=await s.eval(()=>[RescueDirector.set,document.getElementById("textbox").textContent,GbaMenus.showing]);
+      if(set&&text){
+        const key=set.replace("/","-")+"-"+(menu==="multichoice"?"choice":
+          text.match(/Ninetales:|Gardevoir:|Mobile Scarf|Gengar:|Judge:|newest member/i)?.[0].replace(/:$/,"")||"first");
+        if(!seen.has(key)){
+          seen.add(key);console.log(key,text);await s.shot(key);
+        }
+      }
+      return press(...args);
+    };
+  }
   const {advance,idle,walk,dungeon,destination}=controls(s,state,save);
   const has=async key=>(await state()).story.includes(key);
   async function square(){
@@ -64,7 +78,7 @@ async function main(){
     await dungeon(zone,label,p.zone?p.depth-1+(p.zone===14?15:0):0);
   }
   try{
-    await s.page.emulateMedia({reducedMotion:"reduce"});
+    if(!process.env.GENGAR_SCENES)await s.page.emulateMedia({reducedMotion:"reduce"});
     await s.boot();await s.wait(1000);
     if(!await has("Gengar missing")){
       await square();
@@ -81,9 +95,11 @@ async function main(){
     if(!await has("Freeze rumor"))await visit("Freeze rumor");
     if(!await has("Freeze day"))await trip(0,"day2");
     if(!await has("Escort"))await visit("Escort");
+    if(process.env.GENGAR_STOP==="Escort")return;
     if(!await has("9-Tail Crest"))await trip(13,"summit");
     assert(await has("9-Tail Crest"));
     if(!await has("Murky escort"))await visit("Murky escort");
+    if(process.env.GENGAR_STOP==="Murky escort")return;
     if(!(await state()).cleared.includes(40)){
       const scarves=()=>s.eval(()=>{
         const t=Game.player.realms.rescue;
@@ -98,8 +114,10 @@ async function main(){
     if(!await has("Gardevoir"))await visit("Gardevoir");
     assert.equal(await s.eval(()=>RescueFriends.members(Player.load(JSON.parse(Player.serialize(Game.player))).player.realms.rescue).filter(n=>n==="Gardevoir").length),1);
     assert.equal(await s.eval(()=>RescueFriends.level(Game.player.realms.rescue,"Gardevoir")),25);
+  }finally{
+    await s.shot("last");await s.close();
     assert.deepEqual(missing,[]);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
-  }finally{await s.shot("last");await s.close();}
+  }
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

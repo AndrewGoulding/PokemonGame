@@ -213,6 +213,34 @@ for(const branch of ["playAlong","feelFine"]){
   assert.equal(stage.fade.alpha,1);
   assert(!stage.light);
 }
+// Follow the summit and both dais stations through the reveal. Effects
+// are transient, so sample the actual frames rather than just the last pose.
+for(const [key,set,expected] of [["9-Tail Crest","203/1",[]],["dais","220/1",[418]],["40","220/2",[418,419,420]]]){
+  const stage=R.setup(s,set),effects=new Set();
+  const [,gengar,guest,fox]=stage.actors;
+  for(const frame of R.perform(stage,null,D.transitions[set][0])){ /* entrance */ }
+  for(const [page,[station,index,steps]] of Object.entries(D.beats[key])){
+    if(station!==set)break;
+    for(const frame of R.perform(stage,stage.actors[index],steps)){
+      for(const actor of [...stage.actors,...stage.controllers])if(actor.effect)effects.add(actor.effect.id);
+    }
+    if(key==="9-Tail Crest"){
+      if(+page===0)assert(gengar.y<252);
+      assert.equal(guest.active,+page>=2);
+    }
+    if(key==="dais"&&+page===0)assert(gengar.y<252);
+    if(key==="40"){
+      assert.equal(guest.active,+page>=23);
+      if(+page===24)assert.deepEqual([guest.name,guest.pose,fox.name,fox.y],["Gardevoir",22,"Ninetales",196]);
+    }
+  }
+  assert.deepEqual([...effects],expected);
+}
+assert.equal(S.scene(s,"freezeReturn").length,3);
+for(const key of ["roomPrompt","roomReady","noRoom","stillFull"]){
+  const [set,index]=D.beats[key][0];
+  assert.equal(R.setup(s,set).actors[index].name,"Gardevoir");
+}
 const graph=D.trial,seen=new Set(),queue=[2];
 while(queue.length){
   const label=queue.pop();
@@ -266,6 +294,16 @@ global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
     assert.equal(Rescue.load({teamName:"  First\nLight!! "}).teamName,"FirstLight");
     for(const teamName of ["   ",{},42])assert.equal(Rescue.load({teamName}).teamName,undefined);
   }
+  await R.sequence(s,async()=>{
+    const speak=key=>R.play(s,S.scene(s,key,true),async()=>{});
+    await speak("trial");
+    const before=R.frame;
+    assert.equal(R.set,"163/3");
+    await speak("protect");
+    assert.equal(R.set,"163/3");
+    assert(R.frame>=before);
+  });
+  assert(!R.active);
   for(const [key,answers,expected] of [[0,[1,0],"refuse"],[7,[0,0,1],"tickle"],[7,[1,1,1],"attack"],
     [4,[1],"stomach"],[4,[0,1],"stomach"],[4,[0,0,1],"stomach"],[4,[0,0,0],"brave"],
     [7,[0,0,0,0,0,0,1],"carryUs"],[7,[0,1,0,0,0,1],"guts"],
@@ -283,7 +321,7 @@ global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
     ["Fugitives",[1,0],null],[11,[0,1],null],
     ["Lombre",[0],"seaStory"],["Lombre",[1],"declineLombre"],
     ["formation",[1,0],"formationNo"],[42,[1,1,0],"refuseDeal"],["handover",[0],"giveChestnut"],["handover",[1],"keepChestnut"],
-    ["Escort",[1,0],"refuseFreeze"],["Murky escort",[1,0],"refuseMurky"]]){
+    ["Escort",[1,1,0],"refuseFreeze"],["Murky escort",[1,1,0],"refuseMurky"]]){
     const spoken=[];
     await R.play(s,S.scene(s,key,true),async text=>spoken.push(text),async()=>{
       assert(answers.length);

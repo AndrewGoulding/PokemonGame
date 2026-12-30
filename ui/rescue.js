@@ -1353,6 +1353,7 @@ window.RescueScreen=(()=>{
         return m+"   PP "+M.pp(s,n,m)+"/"+M.info.get(m).pp+"\n"+move.type+" / "+move.category+"\n"+move.description;
       })]);
     }
+    const sequence=run=>staged?RescueDirector.sequence(s,run):run();
     async function trial(){
       await say([...scene("dais"),...scene("trial")]);
       let label=2;
@@ -1379,15 +1380,7 @@ window.RescueScreen=(()=>{
           if(answer!=="seaStory")return;
         }
       }else if(entry.key==="Gardevoir"){
-        const waiting=story.has(s,"Gardevoir waiting"),area=F.home("Gardevoir");
-        if(!waiting)await say(scene("invitation"));
-        const prompt=story.scene(s,waiting?"roomPrompt":"joinPrompt")[0];
-        if(!await confirm(prompt))return say(scene(waiting?"stillFull":"declined"));
-        if(F.members(s).filter(n=>F.home(n)===area).length>=area.capacity){
-          story.give(s,"Gardevoir waiting");
-          return say(scene(waiting?"noRoom":"areaFull"));
-        }
-        await say(waiting?scene("roomReady"):entry.lines);
+        return sequence(inviteGardevoir);
       }else if(entry.key==="Freeze rumor"){
         const who=await choose("Talk to whom?",0,0,["Medicham","Ekans"]);
         if(who<0)return;
@@ -1397,6 +1390,19 @@ window.RescueScreen=(()=>{
       if(entry.key==="Fugitives"){
         await warp(Rescue.home(s));
         await say(s.partner+": Take the north trail or use START > Dungeons. The south trail leads to the hub.");
+      }
+      async function inviteGardevoir(){
+        const waiting=story.has(s,"Gardevoir waiting"),area=F.home("Gardevoir");
+        if(waiting&&staged)await say([{...scene("roomPrompt")[0],silent:true}]);
+        if(!waiting)await say(scene("invitation"));
+        const prompt=story.scene(s,waiting?"roomPrompt":"joinPrompt")[0];
+        if(!await confirm(prompt))return say(scene(waiting?"stillFull":"declined"));
+        if(F.members(s).filter(n=>F.home(n)===area).length>=area.capacity){
+          story.give(s,"Gardevoir waiting");
+          return say(scene(waiting?"noRoom":"areaFull"));
+        }
+        await say(waiting?scene("roomReady"):entry.lines);
+        story.advance(s,entry.key);
       }
     }
     async function areas(){
@@ -2223,7 +2229,7 @@ window.RescueScreen=(()=>{
         const guests=first&&id===17?F.party(s).slice(2,4).map(n=>F.identity(s,n).split(" #")[0]):[];
         // Finish the judge's questions before committing a Murky Cave clear.
         const judgment=first&&id===40&&r.depth===Rescue.floorCount(40);
-        if(judgment)await trial();
+        if(judgment)await sequence(trial);
         const destination=Rescue.advance(s);
         if(destination)return nextFloor(destination);
         const lines=story.finish(s,id,first,r,staged);

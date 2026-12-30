@@ -567,6 +567,12 @@ window.RescueStory=(()=>{
     const key=id===47&&fleeing(s)&&!done(s,8)?"rockLapis":
       id===48?(done(s,11)?"snowFreeze":"snowForest"):id;
     const lines=(first||id===47||id===48)&&id!==17?scene(s,key,staged):[];
+    // Gengar hands over the Mobile Scarf before saying goodbye at the base.
+    if(first&&id===40&&loot.length){
+      const goodbye=lines[44],text=loot.shift();
+      lines.splice(44,0,staged?{...goodbye,text,index:null}:text);
+      if(staged)lines[45]={...goodbye,beat:[goodbye.beat[0],0,[]]};
+    }
     if(first&&id===29)lines.unshift(...scene(s,"fallenLatios",staged));
     if(first&&id===28)lines.unshift(...scene(s,"rescueLatias",staged));
     if(first&&guidance[id])lines.push(guidance[id]);
@@ -585,7 +591,7 @@ window.RescueStory=(()=>{
       give(s,"Red Hill");lines.push(...scene(s,"Red Hill",staged));
     }
     if(id===13&&has(s,"Escort")&&!has(s,"9-Tail Crest")){
-      give(s,"9-Tail Crest");lines.push(...scene(s,"9-Tail Crest",staged),
+      give(s,"9-Tail Crest");lines.push(...scene(s,"9-Tail Crest",staged),...scene(s,"freezeReturn",staged),
         "Meet Gengar beside Butterfree in Pokémon Square before leaving for Murky Cave.");
     }
     if(id===53)give(s,"Smeargle rescued");
