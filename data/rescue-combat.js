@@ -167,7 +167,7 @@ window.RescueCombatData={
   ],
   split:{"Physical":["Normal","Fighting","Poison","Ground","Flying","Bug","Rock","Ghost","Steel"],"Special":["Fire","Water","Grass","Electric","Ice","Psychic","Dragon","Dark"]},
   multipliers:{"super_effective":1.5,"neutral":1,"not_very_effective":0.9,"immune_or_little_effect":0.5,"note":"In Red/Blue Rescue Team, type matchups are softer than mainline games (no 0x immunity; resistances are 0.9x and immunities are 0.5x)."},
-  mod:{"stab":1.5,"critical_hit":1.5,"weather_boost":1.5,"weather_penalty":0.5,"burn_physical_penalty":0.8,"reflect_or_light_screen":0.5,"random_variance_range":[0.875,1],"regular_attack":"Typeless physical attack; 0 PP cost, 0% base crit rate."},
+  mod:{"stab":1.5,"critical_hit":1.5,"weather_boost":1.5,"weather_penalty":0.5,"burn_physical_penalty":1,"reflect_or_light_screen":0.5,"random_variance_range":[0.875,1.1249847412109375],"regular_attack":"Typeless physical attack; 0 PP cost, 0% base crit rate."},
   items:[
     {"name":"Nothing","price":0,"sell":0,"category":2,"move":0,"description":"No information available."},
     {"name":"Stick","price":2,"sell":1,"category":0,"move":0,"description":"A throwing item that inflicts damage if it hits."},

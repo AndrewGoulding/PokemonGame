@@ -2,7 +2,7 @@
 // Attack and defense tables use 8 fractional bits in the supplied B24E ROM.
 window.RescueCombat=(()=>{
   "use strict";
-  const D=RescueCombatData,{mod,multipliers:mult,items}=D;
+  const D=RescueCombatData,{multipliers:mult,items}=D;
   // Rescue Team uses the pre-Gen IV type split. Typeless actions use
   // the physical stat pair. Support routines still bypass damage.
   const category=type=>D.split.Special.includes(type)?"Special":"Physical";
@@ -87,14 +87,16 @@ window.RescueCombat=(()=>{
   const stages=["atk","def","spAtk","spDef","accuracy","evasion","speed"];
   const timers=["constricted","wrapping","cower","reflectMoves","conversion","blind","invisible","mobile","decoy","reflect","screen","safeguard","protect","seeded","coat","snatch","taunt","encore",
     "yawn","perish","paused","bound","rooted","wrapped","sleepless","endure","counter","mirror","mist",
-    "focus","whiff","wish","truant","silence","sure","charge","flash","speedTurns","identified","destiny","rage","curse"];
+    "focus","whiff","wish","truant","silence","sure","charge","speedTurns","identified","destiny","rage","curse"];
   const charging=name=>name!=="Charge"&&moves.get(name)?.target===0x74;
   const airborne=["Sky Uppercut","Twister","Gust","Thunder"];
   const counters={Fly:airborne,Bounce:airborne,Dig:["Earthquake","Magnitude"],Dive:["Whirlpool","Surf"]};
   // B24E 080F51A4. Quarter thresholds are inclusive. Preserve the 24.8 fractions.
-  function moveMultiplier(a,b,name,weather){
+  function moveMultiplier(a,b,name,weather,strike=0){
     const band=a.hp*4<=a.max?0:a.hp*2<=a.max?1:a.hp*4<=a.max*3?2:3;
     switch(name){
+      case "Rollout":case "Ice Ball":return 1+strike/2;
+      case "Triple Kick":return 1+strike;
       case "Flail":case "Reversal":return [8,4,2,1][band];
       case "Water Spout":case "Eruption":return [25,51,128,256][band]/256;
       case "Facade":return major.some(n=>afflicted(a.fx,n))?2:1;
@@ -119,6 +121,7 @@ window.RescueCombat=(()=>{
     }
     for(const k of stages)if(raw?.[k])fx[k]=clamp(raw[k]|0,-10,10);
     for(const k of timers)if(raw?.[k]>0)fx[k]=k==="mobile"&&raw[k]===127?127:clamp(raw[k]|0,1,99);
+    if(raw?.flash>0)fx.flash=clamp(raw.flash|0,1,2);
     if(raw?.speedBoostFrames>0)fx.speedBoostFrames=clamp(raw.speedBoostFrames|0,0,249);
     if(raw?.speedBoost>0)fx.speedBoost=clamp(raw.speedBoost|0,1,3);
     if(fx.decoy&&[0,1].includes(raw.decoySide))fx.decoySide=raw.decoySide;
@@ -343,51 +346,69 @@ window.RescueCombat=(()=>{
     else return;
     return true;
   }
-  // CalcDamage (B24E). Team members use level. Enemies instead use
-  // one third of their ability-adjusted attack before power, stages and gear.
+  // B24E CalcDamage uses signed 48.16. Split the integer part off so
+  // even squaring a boosted attack stays within JS's exact integer range.
+  const one=0x10000;
+  function mul(x,y){
+    const hi=Math.floor(x/one);
+    return hi*y+Math.floor(((x-hi*one)*y+0x8000)/one);
+  }
+  function baseFixed(attack,defense,level,wildAttack){
+    const bonus=wildAttack==null?level*0xaaaa:Math.round(wildAttack*one/3);
+    const x=(attack-defense)*8192+bonus;
+    return clamp(mul(mul(x,x),0xccc)+2*x+(10-defense)*one,one,999*one);
+  }
   function baseDamage(attack,power,defense,level,wildAttack){
-    const bonus=wildAttack==null?level*0xaaaa:Math.round(wildAttack*65536/3);
-    const x=(clamp(attack+power,0,999)-defense)*8192+bonus;
-    const square=Math.round(x*x/65536);
-    return clamp((Math.round(square*0xccc/65536)+2*x)/65536-defense+10,1,999);
+    return baseFixed(clamp(attack+power,0,999),defense,level,wildAttack)/one;
   }
-  function beforeVariance(a,b,move,critical,weather){
+  const form=(u,defending)=>u.name==="Deoxys S"?-2:
+    (u.name==="Deoxys A"?2:u.name==="Deoxys D"?-2:0)*(defending?-1:1);
+  function matchup(type,b){
+    let scale=one,advantage=0;
+    for(const t of b.types){
+      if(t==="Ghost"&&b.fx.identified&&(type==="Normal"||type==="Fighting"))continue;
+      const v=effectiveness(type,[t]);
+      // The numeric multiplier and the combined effectiveness category
+      // are separate. A resistance paired with a weakness is neutral.
+      if(v<1){scale=mul(scale,v===0.5?0x8000:0xe666);advantage-=v===0.5?2:1;}
+      if(v>1){scale=mul(scale,0x18000);advantage++;}
+    }
+    return {scale,superEffective:advantage>0};
+  }
+  function modifiedFixed(a,b,move,critical,weather){
     const type=move.type,special=(move.category??category(type))==="Special",off=special?"spAtk":"atk",def=special?"spDef":"def";
-    let attack=staged(a[off]+move.power,attackStages,a.fx[off])+(a.gear===(special?33:19)?12:a.gear===43?8:0);
-    let defense=staged(b[def],defenseStages,b.fx[def])+(b.gear===(special?34:30)?8:0);
-    let boost=has(a,"Guts")&&impaired(a.fx)?2:1;
-    if(special&&a.partnerPower)boost*=1.5;
+    const atkStage=(a.fx[off]||0)+form(a,false)+(type==="Fire"?Math.min(2,a.fx.flash||0):0);
+    const defStage=(b.fx[def]||0)+form(b,true)+Number(!special&&b.fx.charging==="Skull Bash");
+    const attack=staged(a[off]+move.power,attackStages,atkStage)+(a.gear===(special?33:19)?12:a.gear===43?8:0);
+    let defense=staged(b[def],defenseStages,defStage)+(b.gear===(special?34:30)?8:0);
+    let num=has(a,"Guts")&&impaired(a.fx)?2:1,den=1;
+    if(special&&a.partnerPower){num*=3;den*=2;}
     if(!special){
-      if(has(a,"Hustle"))boost*=1.5;
-      if(move.powerBoost)boost*=1.5;
-      if(has(b,"Intimidate"))boost*=0.8;
-      if(has(b,"Marvel Scale")&&impaired(b.fx))defense=Math.trunc(defense*1.5);
+      if(has(a,"Hustle")){num*=3;den*=2;}
+      if(move.powerBoost){num*=3;den*=2;}
+      if(has(b,"Intimidate")){num*=4;den*=5;}
+      if(has(b,"Marvel Scale")&&impaired(b.fx))defense=Math.trunc(defense*3/2);
     }
-    attack=Math.trunc(attack*boost);
-    let value=baseDamage(attack,0,defense,a.level,a.side?Math.trunc(a[off]*boost):undefined);
-    if(move===moves.get("attack")||move.regular)value*=0.5;
-    if(a.fx.flash&&type==="Fire")value*=1.5;
-    if(a.fx.charge&&type==="Electric")value*=2;
-    if(a.types.includes(type))value*=mod.stab;
-    value*=effectiveness(type,b.fx.identified?b.types.filter(t=>t!=="Ghost"):b.types);
-    if(critical)value*=mod.critical_hit;
-    if(![a,b].some(u=>has(u,"Cloud Nine")||has(u,"Air Lock"))&&a.gear!==45){
-      if(weather==="fog"&&type==="Electric")value*=0.5;
-      if(weather==="cloudy"&&type!=="Normal")value*=0.75;
-      if(weather==="sun"||weather==="rain"){
-        if(type==="Fire"||type==="Water")value*=(type==="Fire")===(weather==="sun")?mod.weather_boost:mod.weather_penalty;
-      }
-    }
-    if(move.weatherBoost)value*=2;
-    if(move.sport&&!(type==="Electric"&&weather==="fog"&&a.gear!==45))value*=0.5;
-    if(!special&&afflicted(a.fx,"Burned"))value*=mod.burn_physical_penalty;
-    if(b.fx[special?"screen":"reflect"])value*=mod.reflect_or_light_screen;
-    if(has(b,"Thick Fat")&&["Ice","Fire"].includes(type))value*=0.5;
-    if(a.hp*4<=a.max&&has(a,({Fire:"Blaze",Water:"Torrent",Grass:"Overgrow",Bug:"Swarm"})[type]))value*=2;
-    return value*(move.multiplier??1);
+    const boost=v=>Math.trunc(v*num/den);
+    const base=baseFixed(boost(clamp(attack,0,999)),defense,a.level,a.side?boost(a[off]):undefined);
+    let {scale}=matchup(type,b);
+    if(has(b,"Thick Fat")&&["Ice","Fire"].includes(type))scale=mul(scale,0x8000);
+    if(a.hp*4<=a.max&&has(a,({Fire:"Blaze",Water:"Torrent",Grass:"Overgrow",Bug:"Swarm"})[type]))scale*=2;
+    if(a.types.includes(type))scale=mul(scale,0x18000);
+    if(a.gear===45||[a,b].some(u=>has(u,"Cloud Nine")||has(u,"Air Lock")))weather=undefined;
+    if((weather==="sun"||weather==="rain")&&(type==="Fire"||type==="Water"))
+      scale=mul(scale,(type==="Fire")===(weather==="sun")?0x18000:0x8000);
+    if(weather==="cloudy"&&type!=="Normal")scale=mul(scale,0xc000);
+    if(move.sport||weather==="fog"&&type==="Electric")scale=mul(scale,0x8000);
+    if(a.fx.charge&&type==="Electric")scale*=2;
+    if(b.fx[special?"screen":"reflect"])scale=mul(scale,0x8000);
+    if(critical)scale=mul(scale,0x18000);
+    const factor=move===moves.get("attack")||move.regular?0x8000:move.weatherBoost?2*one:(move.multiplier??1)*one;
+    return mul(mul(base,scale),factor);
   }
+  function beforeVariance(...args){return modifiedFixed(...args)/one;}
   function damage(a,b,move,critical,weather,variance){
-    return Math.max(1,Math.round(beforeVariance(a,b,move,critical,weather)*variance));
+    return Math.round(mul(modifiedFixed(a,b,move,critical,weather),Math.round(variance*one))/one);
   }
   const addedStats={
     "Iron Tail":"def","Crush Claw":"def",Acid:"def",Crunch:"spDef",Psychic:"spDef",
@@ -499,7 +520,7 @@ window.RescueCombat=(()=>{
     const accuracy=base=>accuracyFor(a,b,field,base,name,special,climate);
     const roll=random.int??(n=>Math.floor(random()*n));
     const fixed=ohko.includes(name)||["Seismic Toss","Night Shade","Sonicboom","Dragon Rage","Super Fang","Vacuum-Cut","Vacuum Cut","Magnitude"].includes(name);
-    const critBoost=a.skills?.includes(1)&&effectiveness(type,b.types)>1?2:1;
+    const advantage=a.skills?.includes(1)&&matchup(type,b).superEffective;
     const repetitions=move.strikes||(/two to five/i.test(move.description)?2+roll(4):1);
     const stopOnMiss=["Rollout","Ice Ball","Triple Kick"].includes(name);
     if(!diverted&&b.fx.protect&&a!==b)return out;
@@ -515,33 +536,36 @@ window.RescueCombat=(()=>{
       if(effect!==undefined)return {...out,affected:effect};
       let critical=false,amount=0;
       if(!fixed){
-        if(regular&&has(b,"Wonder Guard"))amount=1;
+        if(regular&&has(b,"Wonder Guard")||!a.leader&&a.fx.hungry)amount=1;
         else{
           // CalcDamage draws for power regardless of ability. Armor bypasses
           // the critical draw, but zero critical odds still consume it.
           const power=roll(100);
           const boost=!special&&(has(a,"Pure Power")||has(a,"Huge Power"))&&power<33;
-          const odds=a.fx.focus?999:(a.side||regular?0:move.crit*critBoost)+(a.gear===12?40:0)+(b.gear===13?40:0);
+          const odds=a.fx.focus?999:advantage?40:(a.side||regular?0:move.crit)+(a.gear===12?40:0)+(b.gear===13?40:0);
           critical=!has(b,"Shell Armor")&&!has(b,"Battle Armor")&&roll(100)<odds;
           const variance=(0xe000+roll(0x4000))/65536;
-          amount=damage(a,b,boost?{...move,powerBoost:true,regular}:move,critical,climate,variance);
+          const factor=stopOnMiss?moveMultiplier(a,b,name,climate,i):
+            name==="Spit Up"?a.fx.stockpile:move.multiplier;
+          amount=damage(a,b,{...move,powerBoost:boost,regular,multiplier:factor},critical,climate,variance);
+          if(!amount)critical=false;
+          if(name==="Spit Up")delete a.fx.stockpile;
         }
         // TryHitTarget runs the second check after calculating damage.
         const second=roll(100);
-        if(!sure&&second>=accuracy(move.accuracy)){
+        if(!sure&&a!==b&&second>=accuracy(move.accuracy)){
           if(stopOnMiss)break;
           continue;
         }
       }
       if(turns(b.fx,"Sleep")===127)cure(b.fx,"Sleep");
-      if(type==="Fire"&&has(b,"Flash Fire")){b.fx.flash=99;return out;}
-      if(type==="Ground"&&has(b,"Levitate")||!regular&&has(b,"Wonder Guard")&&effectiveness(type,b.types)<=1)return out;
+      if(type==="Fire"&&has(b,"Flash Fire")){b.fx.flash=Math.min(2,(b.fx.flash||0)+1);return out;}
+      if(type==="Ground"&&has(b,"Levitate")||!regular&&has(b,"Wonder Guard")&&!matchup(type,b).superEffective)return out;
       if(type==="Water"&&has(b,"Water Absorb")||type==="Electric"&&has(b,"Volt Absorb")){
-        b.hp=Math.min(b.max,b.hp+Math.ceil(b.max/4));return out;
+        b.hp=Math.min(b.max,b.hp+amount);return out;
       }
       if(ohko.includes(name)&&(has(b,"Sturdy")||name==="Fissure"&&b.types.includes("Flying")))return out;
-      if(["Rollout","Ice Ball","Triple Kick"].includes(name))amount*=i+1;
-      if(name==="Spit Up"){amount*=a.fx.stockpile;delete a.fx.stockpile;}
+      if(!fixed&&!amount){if(stopOnMiss)break;continue;}
       if(ohko.includes(name))amount=b.hp;
       if(["Seismic Toss","Night Shade"].includes(name))amount=a.level;
       if(name==="Sonicboom")amount=55;
@@ -695,31 +719,11 @@ window.RescueCombat=(()=>{
     if(id<7){
       if(a.leader||!a.fx.hungry){
         const powerRoll=roll(100);
-        const form=u=>u.name==="Deoxys A"?1:u.name==="Deoxys D"?-1:0;
-        const speed=u=>u.name==="Deoxys S"?-2:0;
-        const atkStage=(a.fx.atk||0)+2*form(a)+speed(a);
-        const defStage=(b.fx.def||0)-2*form(b)+speed(b)+Number(b.fx.charging==="Skull Bash");
-        let atk=staged(a.atk+move.power,attackStages,atkStage)+(a.gear===19?12:a.gear===43?8:0);
-        let def=staged(b.def,defenseStages,defStage)+(b.gear===30?8:0);
-        let numerator=has(a,"Guts")&&impaired(a.fx)?2:1,denominator=1;
-        if(powerRoll<33&&(has(a,"Huge Power")||has(a,"Pure Power"))){numerator*=3;denominator*=2;}
-        if(has(a,"Hustle")){numerator*=3;denominator*=2;}
-        if(has(b,"Intimidate")){numerator*=4;denominator*=5;}
-        const boosted=value=>Math.trunc(value*numerator/denominator);
-        atk=boosted(clamp(atk,0,999));
-        if(has(b,"Marvel Scale")&&impaired(b.fx))def=Math.trunc(def*3/2);
-        // CalcDamage uses signed 48.16, rounding each multiplication separately.
-        const mul=(x,y)=>Math.floor((x*y+0x8000)/0x10000);
-        const bonus=a.side?Math.round(boosted(a.atk)*65536/3):a.level*0xaaaa;
-        const x=(atk-def)*8192+bonus;
-        const base=clamp(mul(mul(x,x),0xccc)+2*x+(10-def)*65536,65536,999*65536);
-        let scale=65536;
-        if(RescueEffects.sky(a,r)==="cloudy"&&![a,b].some(u=>has(u,"Cloud Nine")||has(u,"Air Lock")))scale=49152;
-        if(b.fx.reflect)scale/=2;
+        const powerBoost=powerRoll<33&&(has(a,"Huge Power")||has(a,"Pure Power"));
         const odds=a.fx.focus?999:(a.side?0:move.crit)+(a.gear===12?40:0)+(b.gear===13?40:0);
         critical=!has(b,"Shell Armor")&&!has(b,"Battle Armor")&&roll(100)<odds;
-        if(critical)scale=mul(scale,0x18000);
-        amount=Math.round(mul(mul(base,scale),0xe000+roll(0x4000))/65536);
+        amount=damage(a,b,{...move,powerBoost},critical,RescueEffects.sky(a,r),(0xe000+roll(0x4000))/one);
+        if(!amount)critical=false;
       }
       // TryHitTarget checks accuracy even for self-hits after reflection.
       const check=roll(100);
@@ -730,7 +734,19 @@ window.RescueCombat=(()=>{
     b.hp=Math.max(0,b.hp-amount);
     return {critical};
   }
-  function tick(u,field,random=RescueRng.stream(field),team=false){
+  function regenerate(u,field){
+    const fx=u.fx;
+    // Each of the 419 normal B24E species has regenSpeed 100, returned doubled.
+    if(u.hp&&(!u.leader||field.belly)&&!afflicted(fx,"Poisoned")&&!afflicted(fx,"Badly poisoned")){
+      const rate=Math.max(30,200-(u.gear===10?100:0)-(fx.wish?220:0)-
+        (has(u,"Rain Dish")&&RescueEffects.sky(u,field)==="rain"?150:0));
+      const points=(fx.fraction||0)+u.max;
+      u.hp=Math.min(u.max,u.hp+Math.floor(points/rate));
+      fx.fraction=points%rate;
+    }
+  }
+  function tick(u,field,random=RescueRng.stream(field),team=false,exposed=true){
+    if(team)regenerate(u,field);
     const fx=u.fx;
     if(fx.yawn===1&&!u.skills?.includes(17))inflict(u,"Sleep");
     if(fx.wakingDamage){u.hp=Math.max(0,u.hp-fx.wakingDamage);delete fx.wakingDamage;}
@@ -739,7 +755,7 @@ window.RescueCombat=(()=>{
       if(fx.speedBoost)fx.speed=fx.speedBoost;
       else delete fx.speed;
     }
-    RescueEffects.exposure(u,field);
+    if(exposed)RescueEffects.exposure(u,field);
     if(!u.hp)return;
     // The ability roll precedes the ability check in DungeonTurnEffects.
     const roll=random.int?random.int(100):Math.floor(random()*100);
@@ -770,19 +786,11 @@ window.RescueCombat=(()=>{
     if(fx.rooted)periodic("rootedClock",5,10);
     if(fx.curse)periodic("curseClock",10,-Math.max(1,Math.floor(u.max/4)));
     if(fx.seeded)periodic("seededClock",2,-10);
-    // Each of the 419 normal B24E species has regenSpeed 100, returned doubled.
-    if(team&&u.hp&&(!u.leader||field.belly)&&!afflicted(fx,"Poisoned")&&!afflicted(fx,"Badly poisoned")){
-      const rate=Math.max(30,200-(u.gear===10?100:0)-(fx.wish?220:0)-
-        (has(u,"Rain Dish")&&RescueEffects.sky(u,field)==="rain"?150:0));
-      const points=(fx.fraction||0)+u.max;
-      u.hp=Math.min(u.max,u.hp+Math.floor(points/rate));
-      fx.fraction=points%rate;
-    }
     for(const k of timers)if(fx[k]&&fx[k]!==127&&!--fx[k]){
       delete fx[k];delete fx[k+"Clock"];
     }
   }
-  function turn(s,enemy,random=RescueRng.stream(s.run)){
+  function hunger(s){
     const r=s.run,n=RescueFriends.leader(s),held=gear(s);
     // B24E 080F54F4 (indices 8..11), 080F60DC. Energy Saver and
     // Stamina Band stack. Tight Belt still pays for linked attacks.
@@ -793,6 +801,10 @@ window.RescueCombat=(()=>{
     r.belly=Math.max(0,r.belly-Math.floor(r.hunger/10)-linked);
     r.hunger=r.belly?r.hunger%10:0;
     r.regen=(r.regen+1)%6;
+  }
+  function turn(s,enemy,random=RescueRng.stream(s.run)){
+    const r=s.run,n=RescueFriends.leader(s),held=gear(s);
+    hunger(s);
     const hero=unit(n,RescueFriends.level(s,n),r.hp,r.fx,held,s);
     hero.leader=true;
     const drain=enemy?.fx.seeded&&!(enemy.fx.seededClock>1),reverse=r.fx.seeded&&!(r.fx.seededClock>1);
@@ -843,5 +855,5 @@ window.RescueCombat=(()=>{
     if(change&&change[1]<0&&(fx[change[0]]||0)<=(change[0]==="speed"?-1:-10))return true;
     return !!conditions[name]&&afflicted(fx,conditions[name])||!!fx[locks[name]];
   }
-  return {change,unit,invulnerable:u=>!!counters[u.fx.charging],impaired,afflicted,statuses,turns,setTurns,duration,reconcile,moveMultiplier,restore,tick,repeats,statusMove,statusText,allowed,charging,inRange,climate,baseDamage,beforeVariance,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,grimy,foodEffect,orb,projectiles,projectileHit,projectileDamage,throwItem};
+  return {change,unit,accuracyFor,invulnerable:u=>!!counters[u.fx.charging],impaired,afflicted,statuses,turns,setTurns,duration,reconcile,moveMultiplier,restore,regenerate,hunger,tick,repeats,statusMove,statusText,allowed,charging,inRange,climate,baseDamage,beforeVariance,damage,effectiveness,hit,inflict,blocked,cure,turn,round,restoreRun,gear,equip,gearIDs,foodIDs,orbIDs,stock,key,items,eat,grimy,foodEffect,orb,projectiles,projectileHit,projectileDamage,throwItem};
 })();

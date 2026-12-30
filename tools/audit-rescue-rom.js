@@ -129,6 +129,63 @@ assert.deepEqual(RescueAI.regularWeights,Array.from({length:5},(_,i)=>word(0xf4e
   }
   console.log("882 damage stage combinations, held-item hunger and link costs matched.");
 }
+// Static ROM oracle for the live scheduler, accuracy stages and damage path.
+// Use BigInt here so this reference does not depend on JS Number rounding.
+{
+  const C=RescueCombat,read=i=>rom.readUInt32LE(i);
+  const actors=Array.from({length:5},(_,stage)=>({stage,fx:{speed:stage-1}}));
+  for(let t=0;t<6;t++){
+    const actual=RescueAI.schedule(actors,t);
+    for(let phase=0;phase<4;phase++){
+      const expected=actors.filter(a=>word(0xf6860+2*(25*a.stage+t*4+phase)));
+      assert.deepEqual(actual.filter(x=>x.slot===4-phase).map(x=>x.actor),expected);
+    }
+  }
+  const a=C.unit("Charmander",40),b=C.unit("Rattata",20);
+  a.abilities=[];b.abilities=[];
+  for(let i=0;i<21;i++)for(let j=0;j<21;j++){
+    a.fx.accuracy=i-10;b.fx.evasion=j-10;
+    const first=83*read(0xf50f4+4*i)>>8;
+    assert.equal(C.accuracyFor(a,b,{},83),first*read(0xf5148+4*j)>>8);
+  }
+  a.fx={};b.fx={};
+  for(let i=0;i<5;i++)
+    assert.equal(C.moveMultiplier(a,b,"Rollout",null,i)*256,read(0x106a58+i*4));
+  const types="None Normal Fire Water Grass Electric Ice Fighting Poison Ground Flying Psychic Bug Rock Ghost Dragon Dark Steel".split(" ");
+  const factors=[0x106f40,0x106f48,0x106f08,0x106f50].map(read);
+  const mul=(x,y)=>(x*y+32768n)>>16n;
+  const raw=BigInt(Math.round(C.baseDamage(77,7,13,40)*65536));
+  a.atk=a.spAtk=77;b.def=b.spDef=13;
+  let count=0;
+  for(const type of types.slice(1))for(const target of types.slice(1)){
+    const row=types.indexOf(type)*18+types.indexOf(target);
+    const ghost=target==="Ghost"&&["Normal","Fighting"].includes(type);
+    const factor=BigInt(factors[ghost?0:word(0xf522c+2*row)]);
+    a.types=[type];b.types=[target];
+    const move={type,power:7,multiplier:51/256};
+    for(const critical of [false,true])for(const screen of [false,true]){
+      b.fx.reflect=b.fx.screen=screen;
+      let scale=mul(factor,BigInt(read(0x106f18)));
+      if(type!=="Normal")scale=mul(scale,BigInt(read(0x106f68)));
+      if(screen)scale=mul(scale,BigInt(read(0x106f20)));
+      if(critical)scale=mul(scale,BigInt(read(0x106f18)));
+      const expected=mul(mul(raw,scale),BigInt(read(0xf51b8))*256n);
+      assert.equal(C.beforeVariance(a,b,move,critical,"cloudy")*65536,Number(expected),type+" vs "+target);
+      for(const v of [0xe000,0xffff,0x10000,0x11fff]){
+        assert.equal(C.damage(a,b,move,critical,"cloudy",v/65536),Number((mul(expected,BigInt(v))+32768n)>>16n));
+        count++;
+      }
+    }
+  }
+  for(const [i,status] of ["Burned","Poisoned","Badly poisoned"].entries()){
+    const u=C.unit("Rattata",20,100,{status});
+    u.max=100;
+    C.tick(u,{},()=>0.5);
+    assert.equal(u.fx.ailmentClock,word(0xf4f32+i*2));
+    assert.equal(100-u.hp,word(i===2?0xf4fc8:0xf4f70+i*2));
+  }
+  console.log(count+" damage comparisons, 441 accuracy pairs, residual damage and all 120 speed slots matched B24E.");
+}
 // HP argument in r1 before each B24E SetupBossFightHP call. Most callers
 // shift an immediate, while the beasts and Deoxys also use literal loads.
 for(const [zone,pc,depth] of [

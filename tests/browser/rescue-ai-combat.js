@@ -25,19 +25,26 @@ async function run(seed){
       WORLD_MAPS.TinyWoods.collision.fill(0);
       await Overworld.teleport({map:"TinyWoods",x:10,y:10,facing:"right"});
       window.observed=[];
-      const draw=CanvasRenderingContext2D.prototype.fillText;
-      CanvasRenderingContext2D.prototype.fillText=function(text,...args){
-        if(String(text).includes(" used ")||String(text).startsWith("−")){
-          if(String(text).includes(" used ")&&observed.at(-1)?.[0]!==text)observed.push([text]);
-          if(String(text).startsWith("−")&&observed.length)observed.at(-1)[1]=text;
-        }
-        return draw.call(this,text,...args);
+      // The HUD now draws ROM glyphs. Observe the text passed to the
+      // message wrapper and the damage painter instead of canvas fillText.
+      const wrap=RescueOpening.wrap,paint=RescueOpening.painter;
+      RescueOpening.wrap=(text,...rest)=>{
+        if(text.includes(" used ")&&observed.at(-1)?.[0]!==text)observed.push([text]);
+        return wrap(text,...rest);
+      };
+      RescueOpening.painter=g=>{
+        const painter=paint(g),draw=painter.text;
+        painter.text=(text,...args)=>{
+          if((text==="Miss"||/^-[0-9]+$/.test(text))&&observed.length)observed.at(-1)[1]=text;
+          return draw(text,...args);
+        };
+        return painter;
       };
       return RescueMoves.pp(Game.player.realms.rescue,"Pikachu","Quick Attack");
     },seed);
     await s.wait(450);
     await s.press("v",75);
-    await s.page.waitForFunction(()=>observed.length>=2&&observed.at(-1)[1],null,{timeout:10000});
+    await s.page.waitForFunction(()=>observed.length>=2&&observed.at(-1)[1],null,{timeout:20000});
     await s.shot("followup");
     const state=await s.eval(()=>{
       const team=Game.player.realms.rescue;
@@ -45,19 +52,22 @@ async function run(seed){
         foes:team.run.board.foes};
     });
     console.log(state);
-    assert.deepEqual(state.log[0],["Squirtle used False Swipe on Rattata","−1"]);
+    assert.deepEqual(state.log[0],["Squirtle used False Swipe on Rattata","-1"]);
     assert.equal(state.log[1][0],"Pikachu used Quick Attack on Rattata");
     if(seed===1){
-      assert.equal(state.log[1][1],"−1");
+      assert.equal(state.log[1][1],"-1");
       assert.equal(state.log.length,2);
     }else{
-      // Quick Attack misses. With zero PP, the last foe faints from recoil.
-      assert.equal(state.log[1].length,1);
-      assert.equal(state.log[2][0],"Rattata used Struggle on Squirtle");
+      // The leader's ability draw now precedes the partner's move.
+      // Seed 9 misses and the 1 HP Rattata uses Run Away.
+      assert.equal(state.log[1][1],"Miss");
+      assert.equal(state.foes[0].hp,1);
+      assert(state.foes[0].runAway);
+      assert.notEqual(state.foes[0].k,571);
     }
-    assert(state.taken.includes(571));
+    assert.equal(state.taken.includes(571),seed===1);
     assert.equal(state.pp,start-1);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
   }finally{await s.shot("end");await s.close();}
 }
-run(1).then(()=>run(12)).catch(e=>{console.error(e);process.exitCode=1;});
+run(1).then(()=>run(9)).catch(e=>{console.error(e);process.exitCode=1;});

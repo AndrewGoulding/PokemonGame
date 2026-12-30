@@ -37,17 +37,18 @@ window.RescueAI=(()=>{
   // B24E 080F6860. Each bit marks an actor's eligible fractional
   // turn. There are six normal turns per 24-phase cycle.
   const phases=[0x808080,0x888888,0xaaaaaa,0xeeeeee,0xffffff];
-  function schedule(actors,turn,phase=4){
-    const order=[];
+  // CalcSpeedStage is read immediately before each actor, including
+  // changes made earlier in the same fractional turn.
+  function* liveOrder(actors,turn,phase=4){
     for(let slot=phase;slot>=1;slot--){
       const bit=1<<((turn%6)*4+4-slot);
       for(const actor of actors){
         const stage=Math.max(0,Math.min(4,1+Number(!!actor.guard)+Number(!!actor.snowBoost)+(actor.fx.speed||0)));
-        if(phases[stage]&bit)order.push({actor,slot});
+        if(phases[stage]&bit)yield {actor,slot};
       }
     }
-    return order;
   }
+  const schedule=(...args)=>Array.from(liveOrder(...args));
   function geometry(f,actors,u,v,m,pierce=false){
     const dx=v.x-u.x,dy=v.y-u.y,d=distance(u,v),sx=Math.sign(dx),sy=Math.sign(dy);
     const group=(m.target>>4)&15;
@@ -601,10 +602,9 @@ window.RescueAI=(()=>{
     }
     if(primary&&!list.includes(primary))list.push(primary);
     if(r.thief)for(const u of list)if(u.side&&u.name===RescueFloor.keeperName)u.guard=true;
-    const allies=list.filter(u=>!u.side);
-    for(const u of allies){
+    for(const u of list){
       const complement=u.abilities.includes("Plus")?"Minus":u.abilities.includes("Minus")?"Plus":null;
-      if(complement)u.partnerPower=allies.some(v=>v!==u&&v.abilities.includes(complement));
+      if(complement)u.partnerPower=list.some(v=>v!==u&&v.side===u.side&&v.hp&&v.abilities.includes(complement));
     }
     return {s,f,list,hero,primary};
   }
@@ -792,44 +792,75 @@ window.RescueAI=(()=>{
     const {s,list,hero,primary,f}=ctx,r=s.run;
     const report=ctx.report={notes:[],xp:0,prompts:[]};
     RescueEffects.refresh(r,list);
+    // Keep the board and the persistent team in sync between actors.
+    // Residual damage is not reduced by training or credited to a move.
+    function commit(u,before){
+      if(u.side){
+        if(u.primary&&!u.hp)report.indirect=true;
+        return;
+      }
+      const n=u.name;
+      if(u.hp<before){
+        const result=Rescue.takeDamage(s,n,before-u.hp);
+        if(result==="revived"){
+          report.notes.push("Revived!");
+          if(!u.leader)u.fx=(r.allyFx??={})[n]={};
+        }
+        u.hp=u.leader?r.hp:result==="lost"||result==="failed"?0:r.recruitHP?.[n]??r.allyHP?.[n]??0;
+      }else if(u.leader)r.hp=u.hp;
+      else if(r.pending?.includes(n))r.recruitHP[n]=u.hp;
+      else (r.allyHP??={})[n]=u.hp;
+    }
     let acted=false;
     while(!acted&&r.hp){
-      for(const {actor,slot} of schedule(list,r.turns,r.phase)){
-        if(r.escortFailed||r.partnerFailed)break;
-        if(!hero.hp||!actor.hp)continue;
-        if(actor!==hero){
-          if(!actor.swapped)auto(ctx,actor,random);
-          continue;
-        }
-        // Pause at the next leader input. Belly and effect timers tick only
-        // when every actor in the last sub-turn has had a chance to act.
-        if(acted){
+      for(const {actor:u,slot} of liveOrder(list,r.turns,r.phase)){
+        if(!r.hp||primary?.hp===0)break;
+        if(!u.hp)continue;
+        // Stop before spending any RNG or regeneration on the next input.
+        if(u===hero&&acted){
           r.phase=slot;
           if(!f.standalone){store(ctx);RescueFloor.flush(ctx);}
           return report;
         }
-        acted=true;
-        if(!primary||primary.hp)act();
-        r.windActions=(r.windActions??r.turns)+1;
-        const left=Rescue.rules(r.zone)?.turns-r.windActions;
-        if(left<=0){report.timeout=true;break;}
-        if([249,149,49].includes(left))report.wind=left;
-      }
-      if(report.timeout)break;
-      delete r.phase;
-      const alive=primary?.hp;
-      if(C.turn(s,primary,random)==="revived")report.notes.push("Revived!");
-      if(alive&&!primary.hp)report.indirect=true;
-      for(const u of list){
-        if(u.side&&!u.primary&&u.hp)C.tick(u,r,random);
-        if(!u.side&&u.hp){
-          if(u.leader)u.hp=r.hp;
-          else if(!F.party(s).includes(u.name))u.hp=0;
-          else u.hp=r.recruitHP?.[u.name]??r.allyHP?.[u.name]??u.hp;
+        if(!u.side){
+          const before=u.hp;
+          C.regenerate(u,r);
+          commit(u,before);
+        }
+        if(u===hero){
+          acted=true;
+          act();
+          r.windActions=(r.windActions??r.turns)+1;
+          const left=Rescue.rules(r.zone)?.turns-r.windActions;
+          if(left<=0){report.timeout=true;break;}
+          if([249,149,49].includes(left))report.wind=left;
+          C.hunger(s);
+        }else if(!u.swapped)auto(ctx,u,random);
+        delete u.swapped;
+        if(!u.hp||!r.hp)continue;
+        // DoEndOfTurnEffects runs for the acting monster. A slow actor
+        // skips these rolls and a fast actor gets one per eligible action.
+        const before=u.hp,drain=u.fx.seeded&&!(u.fx.seededClock>1);
+        C.tick(u,r,random,false,false);
+        if(u.leader&&!r.belly)u.hp=Math.max(0,u.hp-1);
+        commit(u,before);
+        const recipient=u===hero?primary:u===primary?hero:null;
+        if(drain&&recipient?.hp&&(!recipient.leader||r.belly)){
+          const hp=recipient.hp;
+          recipient.hp=Math.min(recipient.max,hp+10);
+          commit(recipient,hp);
         }
         if(u.hp&&u.fx.speedBoostFrames===0&&u.abilities.includes("Speed Boost"))
           report.notes.push(u.name+" activated Speed Boost!");
-        delete u.swapped;
+      }
+      if(report.timeout)break;
+      delete r.phase;
+      // Weather uses the floor clock, independently of movement speed.
+      for(const u of list){
+        if(!u.hp||!r.hp)continue;
+        const hp=u.hp;
+        RescueEffects.exposure(u,r);
+        if(hp!==u.hp)commit(u,hp);
       }
       RescueEffects.advance(r);
       RescueEffects.refresh(r,list);

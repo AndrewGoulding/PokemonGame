@@ -6,7 +6,7 @@ const cents=n=>Number(n.toFixed(2));
 assert.equal(examples.length,5);
 // B24E CalcDamage, using the stat inputs from the earlier log-model fixtures.
 const results=[[24.17,24.17,21,27],[12.32,27.71,24,31],[10.05,33.91,30,38],
-               [11.51,38.85,34,44],[13.32,5.33,5,6]];
+               [11.51,38.85,34,44],[13.32,6.66,6,7]];
 for(const [i,e] of examples.entries()){
   const [base,modified,low,high]=results[i];
   const {attacker,defender,move,modifiers:m,inputs:{A,P,D:def,L}}=e;
@@ -24,15 +24,15 @@ for(const [i,e] of examples.entries()){
 }
 assert.equal(C.baseDamage(1,1,255,1),1);
 assert.equal(C.baseDamage(1,1,1000,1),1);
-assert.equal(C.damage(C.unit("Charmander",1),C.unit("Gastly",100),{type:"Normal",power:1},false,null,0.875),1);
+assert.equal(C.damage(C.unit("Charmander",1),C.unit("Gastly",100),{type:"Normal",power:1},false,null,0.875),0);
 console.log("All five B24E base values, modified values and damage ranges passed.");
 {
   const a=C.unit("Bulbasaur",10),b=C.unit("Pidgey",8),basic=D.moves[RescueLearnsets.moves.findIndex(([n])=>n==="attack")];
   const full=C.beforeVariance(a,b,{...basic},false);
-  assert.equal(C.beforeVariance(a,b,basic,false),full/2);
+  assert.equal(C.beforeVariance(a,b,basic,false),Math.round(full*32768)/65536);
   a.side=1;
   const wild=C.beforeVariance(a,b,basic,false);
   a.level=70;
   assert.equal(C.beforeVariance(a,b,basic,false),wild);
-  assert.equal(wild,C.baseDamage(a.atk,basic.power,b.def,70,a.atk)/2);
+  assert.equal(wild,Math.round(C.baseDamage(a.atk,basic.power,b.def,70,a.atk)*32768)/65536);
 }

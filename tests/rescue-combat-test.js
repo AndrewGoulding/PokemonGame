@@ -25,7 +25,7 @@ assert.equal(C.effectiveness("Fire",["Water","Dragon"]),0.81);
   const base=calc(fire),physical=calc(normal),half=Math.round(C.beforeVariance(a,b,fire,false)/2);
   assert(calc(fire,true)>base&&calc(fire,false,"rain")<base&&calc(fire,false,"sun")>base);
   a.fx.status="Burned";
-  assert(calc(normal)<physical);
+  assert.equal(calc(normal),physical); // B24E burn deals periodic damage only.
   assert.equal(calc(fire),base);
   b.fx.screen=5;
   assert.equal(calc(fire),half);
