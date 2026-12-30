@@ -124,19 +124,25 @@ window.Kart = (() => {
   const points=[9,6,3,1,0,0,0,0];
   const names=["Green shell","3 green shells","Red shell","3 red shells","Spiny shell","Banana",null,
     "Mushroom",null,null,"Star","Boo","Lightning"];
-  const hz=KartMotion.hz;
+  const hz=KartMotion.hz,trialEngine=2;
   function place(k,p){
     k.x=p.x;k.y=p.y;
     k.motion.heading=Math.round((p.angle+Math.PI/2)*65536/(2*Math.PI))&65535;
+    k.wall=null;k.motion.accel=0;
+    k.motion.travel=k.motion.heading;k.motion.previousSlip=0;
     k.angle=p.angle;
   }
-  function start(index,driver,trial,engine=1,seed=Math.floor(Math.random()*4294967296),score=[]){
+  function start(index,driver,trial,engine=trial?trialEngine:1,seed=Math.floor(Math.random()*4294967296),score=[]){
     const track=course(index),raw=track.raw;
     function racer(id,slot){
       const [,x,y]=raw.grid.find(([kind])=>kind===129+slot);
       const k={id,motion:KartMotion.setup(id,engine),coins:trial?0:2+(slot>>1),boost:0,hit:0,star:0,ghost:0,
         shrink:0,item:null,uses:0,speed:0,air:0,charge:0};
-      place(k,{x:x*2+1,y:y*2+1,angle:-Math.PI/2});
+      // Time Trial starts between the two front markers, not in GP slot 1.
+      if(trial){
+        const [left,right]=[137,138].map(id=>raw.grid.find(([kind])=>kind===id));
+        place(k,{x:left[1]+right[1]+1,y:left[2]+right[2]+1,angle:-Math.PI/2});
+      }else place(k,{x:x*2+1,y:y*2+1,angle:-Math.PI/2});
       k.priority=4;
       k.line=raw.plan[slot*5];
       k.slot=track.locate(k.x,k.y,0,200);
@@ -168,6 +174,7 @@ window.Kart = (() => {
     if(k.star||k.ghost||k.hit||k.air||k.invulnerable)return;
     k.invulnerable=duration+90;
     k.hit=duration;k.coins=Math.max(0,k.coins-3);
+    k.motion.accel=0;k.motion.sliding=false;k.motion.previousSlip=0;k.wall=null;
     k.motion.velocity>>=2;k.boost=k.dash=0;k.charge=k.motion.skid=k.motion.slip=0;
   }
   // AMKE 43840, 43c18, 44028. Keep the item stream local to this race.
@@ -246,6 +253,7 @@ window.Kart = (() => {
     const tangent=Math.trunc((vy*nx-vx*ny)/2);
     const x=clamp(Math.trunc(nx*outward-ny*tangent),-1024,1024);
     const y=clamp(Math.trunc(ny*outward+nx*tangent),-1024,1024);
+    k.motion.accel=0;
     k.hit=KART_ROM.contact.cool;
     k.boost=k.dash=0;
     if(k===player){
@@ -494,7 +502,8 @@ window.Kart = (() => {
     const centre=r.track.at(r.d),surface=r.track.tile(centre.x,centre.y);
     place(r,retreat&&surface>=0x40&&surface<0x54?centre:r.safe);
     r.motion.velocity=r.motion.accel=r.motion.steer=0;
-    r.motion.skid=r.motion.slip=0;
+    r.motion.skid=r.motion.slip=0;r.motion.sliding=false;
+    r.pendingHop=r.hopping=false;r.vz=0;
     r.invulnerable=150;
     r.hit=45;r.boost=r.dash=r.charge=r.air=r.speed=0;
     r.coins=Math.max(0,r.coins-3);
@@ -502,36 +511,44 @@ window.Kart = (() => {
   function drive(r,k){
     const t=r.track,m=r.motion,tile=t.tile(r.x,r.y);
     if(k.reset){recover(r);return;}
-    const turn=!!k.left!==!!k.right;
-    if(k.b&&!r.held&&!r.air&&r.speed>8)KartMotion.launch(r);
-    r.held=k.b;
-    const drift=k.b&&turn&&!r.hit&&m.velocity>=448*65536;
-    if(!k.b&&r.charge>=.75)r.boost=Math.max(r.boost,KART_ROM.timers.skid);
-    KartMotion.slide(m,drift?(k.right?1:-1):0,drift?7:tile===0x4e?6:0);
-    if(!k.b)m.skid=0;
-    r.charge=Math.min(1,Math.abs(m.skid)/0x7a00);
-    const grip=drift?2:tile===0x4e?1:0;
-    const {dx,dy}=KartMotion.step(m,r.hit?{}:k,tile,r.coins,r.dash?"dash":r.boost||r.star,grip,r.air,r.shrink);
-    r.angle=m.heading*Math.PI/32768-Math.PI/2;
-    const x=r.x+dx,y=r.y+dy;
-    const next=t.tile(x,y);
+    const wall=r.wall;
+    const {dx,dy}=wall?{dx:wall.x/1024,dy:wall.y/1024}:KartMotion.displacement(m);
+    const x=r.x+dx,y=r.y+dy,next=t.tile(x,y);
     if(next>=128&&!r.air){
-      if(next===0x84||next===0x82)t.breakWall(x,y);
       if(tile>=128){recover(r);return;}
-      // Reflect the heading at the contacted wall, leaving room to steer away.
-      KartMotion.rebound(m,dx,dy,t.tile(x,r.y)>=128);
-      r.angle=m.heading*Math.PI/32768-Math.PI/2;
-    }else{
-      r.x=x;r.y=y;
-      if(!r.air){
-        if(next>=0x20&&next<=0x2a){recover(r);return;}
-        if(next===0x10||next===0x12){
-          r.lastRamp=r.frames;
-          KartMotion.launch(r,next,t.raw.theme);
-        }
-        if(next===0x16)r.boost=r.dash=KART_ROM.timers.pad;
-        if(next!==tile&&(next===0x14||next===0x1c))hit(r,25);
+      const vertical=t.tile(x,r.y)>=128;
+      if(next===0x84||next===0x82)t.breakWall(x,y);
+      r.wall={x:dx*(vertical?-1024:1024),y:dy*(vertical?1024:-1024),vertical,frames:0};
+      r.charge=0;
+    }else if(wall){
+      if(!wall.frames)KartMotion.rebound(m,wall);
+      if(++wall.frames>=8){
+        m.heading=m.travel;m.previousSlip=m.slip=m.steer=m.accel=0;
+        r.angle=m.heading*Math.PI/32768-Math.PI/2;
+        r.wall=null;
       }
+    }else{
+      const turn=r.hit?0:+!!k.right-+!!k.left;
+      const drift=k.b&&turn&&m.velocity>=448*65536;
+      if(k.b&&!r.held&&!r.air&&!r.hopping&&r.speed>8)r.pendingHop=true;
+      r.held=k.b;
+      if(!k.b&&r.charge>=.75)r.boost=Math.max(r.boost,KART_ROM.timers.skid);
+      const grip=drift?2:next===0x4e?1:0;
+      KartMotion.step(m,r.hit?{}:k,next,r.coins,r.dash?"dash":r.boost||r.star,grip,r.air&&!r.hopping,r.shrink);
+      KartMotion.traction(m,turn,drift?7:next===0x4e?6:next>=0x54?4:2);
+      if(!k.b)m.skid=0;
+      r.charge=Math.min(1,Math.abs(m.skid)/0x7a00);
+      r.angle=m.heading*Math.PI/32768-Math.PI/2;
+    }
+    r.x=x;r.y=y;
+    if(!r.air&&next<128){
+      if(next>=0x20&&next<=0x2a){recover(r);return;}
+      if(next===0x10||next===0x12){
+        r.lastRamp=r.frames;
+        KartMotion.launch(r,next,t.raw.theme);
+      }
+      if(next===0x16)r.boost=r.dash=KART_ROM.timers.pad;
+      if(next!==tile&&(next===0x14||next===0x1c))hit(r,25);
     }
     const slot=t.locate(r.x,r.y,r.slot),p=t.path[slot];
     const delta=wrap(p.d-t.path[r.slot].d+t.length/2,t.length)-t.length/2;
@@ -605,6 +622,7 @@ window.Kart = (() => {
       const speed=k.motion.velocity>>16;
       const vx=clamp(Math.trunc(speed*Math.cos(k.angle)+impulse*nx),-cfg.cap,cfg.cap);
       const vy=clamp(Math.trunc(speed*Math.sin(k.angle)+impulse*ny),-cfg.cap,cfg.cap);
+      k.motion.accel=0;
       k.bump=cfg.cool;
       if(k===player){
         k.coins=Math.max(0,k.coins-1);
@@ -672,10 +690,11 @@ window.Kart = (() => {
       }
       const route=t.lines[b.line];
       const pos=route.at(b.d*route.length/t.length);
-      // Ease the starting grid and line changes into the new guide.
+      // Scale guide correction by speed so slow starters keep their lanes
+      // instead of converging and colliding before they leave the grid.
       b.x+=dy*Math.cos(b.angle);b.y+=dy*Math.sin(b.angle);
       const step=Math.hypot(pos.x-b.x,pos.y-b.y);
-      const fraction=step?Math.min(1,.18/step):1;
+      const fraction=step?Math.min(1,.18*Math.min(1,dy)/step):1;
       b.x+=(pos.x-b.x)*fraction;b.y+=(pos.y-b.y)*fraction;
       if(b.bump){b.x+=b.pushX*b.bump/KART_ROM.contact.cool;b.y+=b.pushY*b.bump/KART_ROM.contact.cool;}
     }
@@ -695,5 +714,5 @@ window.Kart = (() => {
     wallet.kingdomCoins+=earned;
     return earned;
   }
-  return {trialEngine:1,routes,cups,points,drivers,gate,spawn,start,tick,time,wrap,names,hz,collect};
+  return {trialEngine,routes,cups,points,drivers,gate,spawn,start,tick,time,wrap,names,hz,collect};
 })();

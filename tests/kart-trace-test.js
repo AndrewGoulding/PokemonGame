@@ -1,39 +1,38 @@
 "use strict";
-// Print differences without treating existing gameplay discrepancies as successes
-// in strict mode. Replay exactly the same movement code in Node and Chromium.
+// Replay the same movement code in Node and Chromium. All reference fields are required.
 const assert=require("node:assert/strict");
 const path=require("node:path");
 const trace=require("./fixtures/kart-peach-trial.json");
 const scripts=["data/kart-rom.js","data/kart-lines.js","game/kart-motion.js","game/kart.js"];
 const maps=()=>({RealmHub:{signs:[]}});
 function replay(trace){
-  const runs={};
+  const runs={},cpu={};
+  const peach=Kart.cups[0].indices[0];
   for(const [name,{inputs}] of Object.entries(trace.runs)){
-    for(const diagnostic of [false,true]){
-      const r=Kart.start(Kart.cups[0].indices[0],0,true,diagnostic?2:Kart.trialEngine,1);
-      if(r.track.id!=="24"||Kart.drivers[r.driver][0]!=="Mario")throw Error("Wrong trial");
-      // Isolate the effect of the starting position and acceleration table.
-      // Only the diagnostic changes the grid and engine for this replay.
-      if(diagnostic){
-        r.x=trace.initial[0]/262144;r.y=trace.initial[1]/262144;
-        r.slot=r.track.locate(r.x,r.y,r.slot);
-      }
-      function read(){
-        const m=r.motion;
-        return [Math.round(r.x*262144),Math.round(r.y*262144),m.velocity,m.accel,m.steer,m.heading,m.slip];
-      }
-      const samples=[read()];
-      for(const [count,...buttons] of inputs){
-        const keys=Object.fromEntries(buttons.map(k=>[k,true]));
-        for(let i=0;i<count;i++){
-          Kart.tick(r,keys);
-          samples.push(read());
-        }
-      }
-      runs[name+(diagnostic?"-aligned":"")]=samples;
+    const r=Kart.start(peach,0,true,Kart.trialEngine,1);
+    if(r.track.id!=="24"||Kart.drivers[r.driver][0]!=="Mario")throw Error("Wrong trial");
+    function read(){
+      const m=r.motion;
+      return [Math.round(r.x*262144),Math.round(r.y*262144),m.velocity,m.accel,
+        m.steer,m.heading,m.slip,r.air*256,r.vz||0];
     }
+    const samples=[read()];
+    for(const [count,...buttons] of inputs){
+      const keys=Object.fromEntries(buttons.map(k=>[k,true]));
+      for(let i=0;i<count;i++){
+        Kart.tick(r,keys);
+        samples.push(read());
+      }
+    }
+    runs[name]=samples;
   }
-  return runs;
+  const gp=Kart.start(peach,0,false,0,1);
+  for(const b of gp.bots)cpu[b.id]=[];
+  for(let i=0;i<40;i++){
+    Kart.tick(gp,{});
+    for(const b of gp.bots)cpu[b.id].push(b.motion.velocity);
+  }
+  return {runs,cpu};
 }
 async function inBrowser(){
   const {chromium}=require(process.env.PLAYWRIGHT_PATH||"playwright");
@@ -54,36 +53,36 @@ async function inBrowser(){
     assert.deepEqual(await inBrowser(),results);
     console.log("Chromium and Node produced identical frame samples.");
   }
-  let mismatch=false;
-  assert.deepEqual(trace.fields,["x","y","velocity","accel","steer","heading","slip"]);
+  assert.deepEqual(Object.keys(trace.cpu),["1","2","3","4","5","6","7"]);
+  assert.deepEqual(results.cpu,trace.cpu,"50cc CPU starting velocities");
+  console.log("Seven 50cc CPU drivers matched the first 40 frames of acceleration.");
+  assert.deepEqual(Object.keys(trace.runs).sort(),["brake","drift","hop","left","straight","turn","wall"]);
+  assert.deepEqual(trace.fields,["x","y","velocity","accel","steer","heading","slip","height","verticalSpeed"]);
   for(const [name,{samples}] of Object.entries(trace.runs)){
     assert.equal(samples.length,120);
-    assert.deepEqual(samples.slice(0,60),trace.runs.straight.samples.slice(0,60));
+    assert.deepEqual(samples.slice(0,40),trace.runs.straight.samples.slice(0,40));
     const expected=[trace.initial,...samples];
     // Independent consistency checks on the captured fields. These relationships
     // describe the recorded inputs only, before any contact or speed cap.
     for(let frame=1;frame<expected.length;frame++){
+      if(name==="wall"&&frame>=118)break;
       const [x,y,v,a,steer,heading]=expected[frame-1],next=expected[frame];
       assert.equal(next[2],v+a,name+" velocity at "+frame);
-      assert.equal(next[5],heading+Math.trunc(steer/8),name+" heading at "+frame);
-      if(name!=="turn"){
+      assert.equal(next[5],(heading+Math.trunc(steer/8))&65535,name+" heading at "+frame);
+      if(["straight","brake","hop"].includes(name)){
         assert.equal(next[0],x);
         assert.equal(next[1],y-256*(v>>16),name+" displacement at "+frame);
       }
     }
-    for(const key of [name,name+"-aligned"]){
-      const actual=results[key];
-      assert.equal(actual.length,expected.length);
-      assert(actual.every(row=>row.length===trace.fields.length&&row.every(Number.isSafeInteger)));
-      const diffs=[];
-      for(const [i,field] of trace.fields.entries()){
-        const f=expected.findIndex((row,j)=>row[i]!==actual[j][i]);
-        if(f<0)continue;
-        if(key===name)mismatch=true;
-        diffs.push(field+"@"+f+" "+expected[f][i]+"/"+actual[f][i]);
+    const actual=results.runs[name];
+    assert.equal(actual.length,expected.length);
+    for(const [frame,row] of actual.entries()){
+      assert.equal(row.length,trace.fields.length);
+      for(const [i,value] of row.entries()){
+        assert(Number.isSafeInteger(value));
+        assert.equal(value,expected[frame][i],name+" "+trace.fields[i]+" at frame "+frame);
       }
-      console.log(key+" first differences (ROM/JS): "+(diffs.join(", ")||"none"));
     }
+    console.log(name+": matched all "+samples.length+" frames.");
   }
-  if(process.argv.includes("--strict"))assert(!mismatch,"Time Trial diverged from AMKE");
 })().catch(e=>{console.error(e);process.exitCode=1;});

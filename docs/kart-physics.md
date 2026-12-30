@@ -31,6 +31,7 @@ for driver in 0 1 2 3 4 5 6 7 8; do
   node tests/kart-test.js --gp --driver=$driver || exit 1
 done
 node tests/kart-test.js --cpu
+node tests/kart-trace-test.js --browser
 node tests/browser/kart-cups.js
 node tests/browser/kart.js
 node tests/browser/kart-drivers.js
@@ -45,7 +46,9 @@ The nine driver runs cover 360 Time Trials and 1,080 Grand Prix races.
 The separate `--cpu` sweep parks the trainer on the grid and requires all
 seven opponents to finish each of the 120 course and class combinations
 within 16,000 frames. This catches a stalled opponent even if the player
-would normally cross the line first.
+would normally cross the line first. The automated player brakes earlier
+on ice and has a 32,000-frame budget for Snow Land and both Vanilla Lakes.
+The player budget on other tracks remains 16,000 frames.
 
 ## US file offsets
 
@@ -135,8 +138,8 @@ order approximate rival priority. Leader pace uses the player's place
 as a proxy for race difficulty. CPU item tactics and recovery still
 differ from the cartridge.
 
-The browser approximates contact geometry, lateral recoil, low-speed
-and boosted wall impacts, spinouts and some actor damage responses.
+Contact geometry, lateral recoil, steering after the initial wall rebound,
+spinouts and some actor damage responses remain approximate.
 Star knockouts share an animation. Broken Pier uses a separate seeded
 stream for starting phases. Skid activation, projectile targeting and
 the order of random draws can also differ. Static ROM comparisons
@@ -147,9 +150,9 @@ not establish frame-by-frame equivalence.
 
 1. **Measure the first frame that differs.** Record the supplied US game
    and the browser with the same course, driver, class, starting state
-   and frame-indexed inputs. Start with a 100cc Peach Circuit time trial
-   using Mario. Log buttons, velocity, heading, steering, slip, height,
-   position, surface, checkpoint, boost and hit timers each frame. Compare
+   and frame-indexed inputs. Extend the Peach Circuit comparisons below
+   to more tracks and drivers. Add surface, checkpoint, boost and hit
+   timers to the recorded fields. Compare
    in the same units and at the same point in the update cycle. Save the
    shortest input sequence that reproduces each mismatch as a regression
    test. Check rendering at 30, 60 and 120 Hz against the same simulation.
@@ -182,62 +185,61 @@ each comparison, record the reference input, first differing frame and
 remaining differences. Keep the trainer appearance, controls and RPG
 rewards separate from physics comparisons.
 
-### First reference run on Peach Circuit
+### Peach Circuit reference tests
 
-Use the checked-in numeric samples to compare Mario in Time Trial with
-the supplied US game. The first command needs only Node. The second
-also runs the same input sequence in Chromium using Playwright.
+Run the included samples with Node alone or add a Chromium replay.
 
 ```sh
 node tests/kart-trace-test.js
 CHROMIUM=/usr/bin/chromium node tests/kart-trace-test.js --browser
 ```
 
-By default the test checks the reference data, replay determinism and
-optionally browser agreement. It reports the first difference for each
-field as `field@frame ROM/JS`. Add `--strict` to fail on any difference
-from the cartridge. Strict mode currently fails.
+Both commands require exact agreement with every recorded field and
+report the first mismatch. The Node test is also part of `npm test`.
+The Chromium replay uses the same game scripts and frame inputs.
+The separate `tests/browser/kart.js` test drives the menus and race UI.
 
 To regenerate `tests/fixtures/kart-peach-trial.json`, run this from the
 repository root with the supplied ZIP and an mGBA 0.10.5 libretro core.
 The capture uses the state layout and boot timing of the Debian amd64
-0.10.5+dfsg-1 build. It reads numeric fields only. The game itself has
-no emulator dependency.
+0.10.5+dfsg-1 build. Only numeric samples are retained. The browser game
+does not require an emulator.
 
 ```sh
 python3 tools/capture-kart-trace.py /path/to/mgba_libretro.so
 ```
 
-The three 120-frame runs begin at rest after the start signal. Each
-holds gas for 60 frames. One continues straight, one adds right for 30
-frames then releases it, and one coasts for 15 frames, brakes for 30 and
-coasts for 15. Frame zero precedes the first input. Positions use 16.16
-texture pixels, velocity and acceleration use the kart's 16.16 units,
-and headings use 65,536 units per revolution.
+Each of seven Mario Time Trials begins at rest after the starting signal
+and lasts 120 frames. The tests compare position, velocity, acceleration,
+steering, heading, slip, height and vertical speed. Position and height
+use 16.16 texture pixels. Velocity and acceleration use the kart's 16.16
+units. Vertical speed uses 1/256 pixel per frame. One revolution is 65,536
+heading units. The realm's hop button corresponds to R on the cartridge.
 
-| Check | US game | Browser before physics changes |
+| Run | Input after the initial acceleration | What the recording checks |
 | --- | --- | --- |
-| Initial position in texture pixels | (888, 612) | (868, 620) |
-| First throttle acceleration | 6 | 4 |
-| First nonzero velocity | Frame 2 | Frame 1 |
-| First forward displacement | Frame 3 | Frame 1 |
-| First right turn in heading | Frame 62 | Frame 61 |
-| Slip on frame 77 of the turn | −128 | 0 |
+| Straight | Hold gas throughout | Forward movement begins on frame 3 |
+| Brake | Coast on frame 61, brake on 76, coast on 106 | Delayed acceleration and deceleration |
+| Turn | Steer right on frames 61–90 | Heading changes on 62 and natural slip begins on 77 |
+| Left | Steer left on frames 86–105 | Opposite steering, slip and release |
+| Hop | Tap hop on frame 61 | Vertical speed starts on 62, landing on 79 |
+| Drift | Hold hop and right on frames 61–90 | Steering while airborne, slide buildup and release |
+| Wall | Steer right on frames 41–85 | Wall contact on 118 and the first two rebound frames |
 
-The diagnostic replay marked `-aligned` sets the initial coordinates
-to the reference and uses engine index 2 instead of the current index 1.
-It matches the acceleration samples for the straight and braking runs,
-and through frame 100 of the turn. This isolates a table difference.
-It does not establish the correct class for every Time Trial setting.
+Time Trials use the midpoint of grid markers 137 and 138. On Peach Circuit
+this is (888, 612) in texture pixels. The 150cc table reproduces Mario's
+initial acceleration of 6. The simulation consumes the previous velocity
+vector before integrating acceleration. Heading follows the previous
+steering input, and the travel vector also carries forward slip. Ordinary
+turns can break traction without the player pressing hop.
 
-The recorded velocity equals the previous velocity plus the previous
-acceleration on all 360 frames. The straight and brake runs also move
-by the previous whole speed, and the turn uses the previous steering
-value for yaw. The browser currently applies new values immediately.
-Next, test the update order and grid independently before tuning skid
-thresholds. The right turn develops slip without a hop input.
+For the 50cc Grand Prix, the tests compare all seven opponents' velocities
+by driver for the first 40 frames while Mario stays on the grid. Guide
+correction scales with speed to avoid premature contact between adjacent
+starters. This test does not compare CPU positions or full racing lines.
 
-These samples cover one driver and one track after the countdown.
-They do not test starting boosts, real-time input delivery at different
-refresh rates, drift buttons, jumps, collisions, opponents or items.
-Surface, height, checkpoints and effect timers still need reference fields.
+Separate headless tests exercise ramp launches, boosted and low-speed
+rebounds, airborne contact, Star hits and CPU collisions. These checks
+complement the short recordings. They do not establish exact behavior
+for other tracks, drivers, course objects, the entire rebound, mini-turbo
+timing, countdown starts or real-time input delivery.

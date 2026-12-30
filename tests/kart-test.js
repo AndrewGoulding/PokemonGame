@@ -53,7 +53,9 @@ assert(!World.blockAt("RealmHub",Kart.gate.x,Kart.gate.y-1).collision);
 assert(World.blockAt("RealmHub",Kart.gate.x,Kart.gate.y).collision);
 function drive(r){
   let best=r.d,lastProgress=0;
-  for(let frame=0;frame<16000&&!r.done;frame++){
+  // The test driver brakes earlier on ice, so allow long icy courses more time.
+  const budget=[12,18,36].includes(+r.track.id)?32000:16000;
+  for(let frame=0;frame<budget&&!r.done;frame++){
     if(r.d>best+20){best=r.d;lastProgress=frame;}
     // If the test driver circles or keeps falling, approach more slowly.
     if(frame-lastProgress>850){
@@ -63,7 +65,8 @@ function drive(r){
     const target=r.track.at(r.d+(stuck?7:Math.max(8,r.speed*.36)));
     const a=Math.atan2(target.y-r.y,target.x-r.x)-r.angle;
     const error=Math.atan2(Math.sin(a),Math.cos(a))-r.motion.steer*.000082;
-    const slow=stuck?r.speed>(Math.abs(error)>.55?7:22):Math.abs(error)>.36&&r.speed>25;
+    const ice=r.track.tile(r.x,r.y)===0x4e;
+    const slow=ice? r.speed>(stuck?10:Math.abs(error)>.18?12:24):stuck?r.speed>(Math.abs(error)>.55?7:22):Math.abs(error)>.36&&r.speed>25;
     Kart.tick(r,{use:!r.trial&&frame%30===1,a:!slow,brake:slow,left:error<-.055,right:error>.055});
   }
 }
@@ -84,6 +87,10 @@ for(let i=0;i<Kart.routes.length;i++){
   assert.equal(gp.money.length,50);
   assert(gp.boxes.length>0);
   assert.equal(gp.motion.spec,KART_ROM.drivers[driver===8?0:driver]);
+  for(let j=0;j<2;j++){
+    Kart.tick(gp,{a:true});
+    assert.equal(gp.y,gp.safe.y);
+  }
   Kart.tick(gp,{a:true});
   assert(gp.y<gp.safe.y);
 }
@@ -154,15 +161,18 @@ for(let i=0;i<8;i++){
     const m=KartMotion.setup(i,cc);
     assert.equal(m.limit,rom.readInt32LE(0xebf58+4*i)+rom.readInt16LE(0xec7c0+2*cc));
     for(let band=0;band<16;band++){
-      m.velocity=(band*64)<<16;
+      m.velocity=(band*64)<<16;m.accel=0;
       const old=m.velocity;
       KartMotion.step(m,{a:true},64,64,false);
       if(old<(m.limit+66)*65536){
         const gas=rom.readInt16LE(0xebf78+i*32+2*band);
-        assert.equal(m.velocity-old,gas*(cc===2?24:16)*256);
+        assert.equal(m.velocity,old);
+        assert.equal(m.accel,gas*(cc===2?24:16)*256);
       }
     }
     m.velocity=512<<16;m.accel=0;
+    KartMotion.step(m,{brake:true},64,0,false);
+    assert.equal(m.accel,-16*65536);
     KartMotion.step(m,{brake:true},64,0,false);
     assert.equal(m.velocity>>16,496);
     KartMotion.step(m,{left:true},64,0,false);
@@ -173,13 +183,15 @@ console.log("AMKE acceleration, speed limits, steering and braking passed.");
 const m=KartMotion.setup(8);
 m.velocity=800<<16;
 KartMotion.step(m,{a:true},0x5a,0,false);
+assert.equal(m.accel,-24*65536);
+KartMotion.step(m,{a:true},0x40,0,"dash");
 assert.equal(m.velocity>>16,776);
 KartMotion.step(m,{a:true},0x40,0,"dash");
 assert.equal(m.velocity>>16,826);
 KartMotion.slide(m,1,7);
-assert.equal(m.slip,-352);
+assert.equal(m.slip,-640);
 KartMotion.slide(m,-1,7);
-assert.equal(m.slip,288);
+assert.equal(m.slip,0);
 assert.deepEqual([0,4,5,20,21,36,37,64,99].map(KartMotion.coinBonus),
   [0,2,0,30,39,54,52.5,66,0]);
 
@@ -327,6 +339,30 @@ for(let cc=0;cc<3;cc++){
   KartMotion.launch(kart,0x10,12);
   assert.equal(motion.velocity>>16,Math.trunc(928*rom.readInt32LE(0xe645c+200*4)/32768));
 }
+// Check the small ramp threshold, both ballistic arcs and final rest.
+// Use the cartridge sine table and an independent closed-form height.
+for(const tile of [0x10,0x12]){
+  for(const speed of [383,384,960]){
+    const kart={motion:KartMotion.setup(0,2),air:0,vz:0};
+    kart.motion.velocity=speed*65536;
+    KartMotion.launch(kart,tile,4);
+    if(tile===0x12&&speed<384){
+      assert.deepEqual([kart.air,kart.vz,kart.motion.velocity],[0,0,speed*65536]);
+      continue;
+    }
+    const angle=tile===0x10?56:52,start=tile===0x10?640:1;
+    const launch=tile===0x10?Math.max(736,speed):speed;
+    const vertical=Math.trunc(launch*rom.readInt32LE(0xe645c+angle*4)/32768);
+    assert.equal(kart.vz,vertical);
+    for(let frame=1;frame<=64;frame++){
+      KartMotion.fall(kart);
+      const height=start+frame*vertical-13*frame*(frame+1);
+      assert.equal(kart.air,Math.max(0,height));
+      assert.equal(kart.vz,height>0?vertical-26*frame:0);
+    }
+    assert.equal(kart.air,0);
+  }
+}
 const park=trial(43),rock=park.hazards.find(h=>h.type==="boulder"&&h.variant===0);
 advance(park,112);
 assert(rock.hidden);
@@ -355,9 +391,18 @@ for(let cc=0;cc<3;cc++){
   }
 }
 const wall=KartMotion.setup(0,1);
-KartMotion.rebound(wall,.25,-.5,true);
-assert.equal(wall.velocity,Math.trunc(Math.hypot(128,480))*65536);
-assert(wall.heading>49152);
+for(const [speed,x,y,vertical,expected] of [
+  [600,-256,-512,true,[-128,-480]],
+  [600,512,256,false,[480,128]],
+  [100,-90,0,true,[-256,0]],
+  [1500,-1300,140,true,[-325,35]]
+]){
+  wall.velocity=speed*65536;
+  const contact={x,y,vertical};
+  KartMotion.rebound(wall,contact);
+  assert.deepEqual([contact.x,contact.y],expected);
+  assert.equal(wall.velocity,Math.max(...expected.map(Math.abs))*65536);
+}
 const contactRace=Kart.start(peach,8,false,1,42,[0,0,9]);
 assert.equal(contactRace.bots[2].priority,8);
 const rival=contactRace.bots[0];
@@ -369,6 +414,29 @@ assert.equal(rival.bump,8);
 assert.equal(contactRace.coins,coinsBefore-1);
 advance(contactRace,1);
 assert.equal(contactRace.coins,coinsBefore-1);
+// A kart above the contact plane clears the other driver. A grounded
+// Star hit cancels queued gas and cannot take a coin from the attacker.
+for(const airborne of [false,true]){
+  const race=Kart.start(peach,0,false,1,42),bot=race.bots[0];
+  bot.x=race.x+1;bot.y=race.y;
+  if(airborne){race.air=KART_ROM.contact.height+KART_ROM.jump.gravity+1;race.vz=0;}
+  else race.star=20;
+  const coins=race.coins;
+  Kart.tick(race,{a:true});
+  assert.equal(race.coins,coins);
+  assert.equal(bot.hit,airborne?0:42);
+  if(!airborne)assert.equal(bot.motion.accel,0);
+}
+// Two opponents can collide without the player, once per cooldown.
+{
+  const race=Kart.start(peach,0,false,1,42),[a,b]=race.bots;
+  b.x=a.x+1;b.y=a.y;
+  Kart.tick(race,{});
+  assert.equal(a.bump,KART_ROM.contact.cool);
+  assert.equal(b.bump,a.bump);
+  Kart.tick(race,{});
+  assert.equal(a.bump,KART_ROM.contact.cool-1);
+}
 const fortress=trial(42);
 const moving=v=>fortress.hazards.find(h=>h.code===0x810000+v);
 const walker=fortress.hazards.find(h=>h.code===0xa10001);

@@ -45,7 +45,7 @@ def capture(core):
         def field(offset, fmt='i'):
             return struct.unpack_from('<' + fmt, state, base + offset)[0]
         return [field(0), field(4), field(0xbc), field(0xc0), field(0x88, 'h'),
-                field(0x7c, 'H'), field(0x80, 'h')]
+                field(0x7c, 'H'), field(0x80, 'h'), field(8), field(0x52, 'h')]
 
     def frames(n, *keys):
         held.clear()
@@ -55,29 +55,36 @@ def capture(core):
 
     # Fresh boot, Single Player, Time Trial, Mario, Peach Circuit, no ghost.
     frames(300)
-    for key, delay in [(3, 100), (8, 70), (8, 70), (8, 70), (7, 50), (8, 150),
-                       (8, 300), (4, 30), (6, 30), (8, 90), (8, 300), (8, 100),
-                       (8, 100), (8, 100+300+75+20)]:
-        frames(4, key)
-        frames(delay)
     lib.retro_serialize_size.restype = size
     length = lib.retro_serialize_size()
     if length != 462912:
         raise RuntimeError(f'Unexpected mGBA state layout {length}')
     state = C.create_string_buffer(length)
 
+    sample()
+    boot = state.raw
+    for key, delay in [(3, 100), (8, 70), (8, 70), (8, 70), (7, 50), (8, 150),
+                       (8, 300), (4, 30), (6, 30), (8, 90), (8, 300), (8, 100),
+                       (8, 100), (8, 100+300+75+20)]:
+        frames(4, key)
+        frames(delay)
     initial = sample()
-    if initial != [888 << 16, 612 << 16, 0, 0, 0, 0, 0]:
+    if initial != [888 << 16, 612 << 16, 0, 0, 0, 0, 0, 0, 0]:
         raise RuntimeError(f'Unexpected starting state {initial}')
     start = state.raw
-    keys = {'a': 8, 'right': 7, 'brake': 0}
+    keys = {'a': 8, 'right': 7, 'brake': 0, 'left': 6, 'b': 11}
     scenarios = {
+        # 'b' is the realm hop/drift control, mapped to the cartridge's R.
+        'hop': [[60, 'a'], [1, 'a', 'b'], [59, 'a']],
+        'drift': [[60, 'a'], [30, 'a', 'right', 'b'], [30, 'a']],
+        'left': [[85, 'a'], [20, 'a', 'left'], [15, 'a']],
+        'wall': [[40, 'a'], [45, 'a', 'right'], [35, 'a']],
         'straight': [[120, 'a']],
         'turn': [[60, 'a'], [30, 'a', 'right'], [30, 'a']],
         'brake': [[60, 'a'], [15], [30, 'brake'], [15]],
     }
     result = dict(initial=initial, fields=['x', 'y', 'velocity', 'accel', 'steer',
-                                          'heading', 'slip'], runs={})
+                                          'heading', 'slip', 'height', 'verticalSpeed'], runs={})
     for name, sequence in scenarios.items():
         if not lib.retro_unserialize(C.c_char_p(start), size(length)):
             raise RuntimeError('mGBA failed to restore starting state')
@@ -87,6 +94,28 @@ def capture(core):
                 frames(1, *(keys[b] for b in buttons))
                 samples.append(sample())
         result['runs'][name] = dict(inputs=sequence, samples=samples)
+    # Repeat the menu path from boot, choosing 50cc Grand Prix. The CPU
+    # lineup can differ from the realm, so keep samples indexed by driver.
+    if not lib.retro_unserialize(C.c_char_p(boot), size(length)):
+        raise RuntimeError('Failed to restore title screen')
+    for key, delay in [(3, 100), (8, 70), (8, 70), (8, 70), (8, 100), (8, 300),
+                       (4, 30), (6, 30), (8, 90), (8, 300), (8, 100), (8, 100)]:
+        frames(4, key)
+        frames(delay)
+    frames(200+150+80+218)
+    sample()
+    bases = [0x1cb98 + i*0x1a0 for i in range(1, 8)]
+    def cpu_speed(base):
+        return struct.unpack_from('<i', state, base+0xbc)[0]
+    drivers = [struct.unpack_from('<B', state, base+0x4c)[0] for base in bases]
+    if sorted(drivers) != list(range(1, 8)) or any(map(cpu_speed, bases)):
+        raise RuntimeError('Unexpected CPU starting grid')
+    result['cpu'] = {str(i): [] for i in sorted(drivers)}
+    for _ in range(40):
+        frames(1)
+        sample()
+        for driver, base in zip(drivers, bases):
+            result['cpu'][str(driver)].append(cpu_speed(base))
     lib.retro_unload_game()
     lib.retro_deinit()
     return result
@@ -102,5 +131,6 @@ if __name__ == '__main__':
                     + ', "samples": [\n' + frames + '\n    ]}')
     text = ('{\n  "fields": ' + json.dumps(data['fields'])
             + ',\n  "initial": ' + json.dumps(data['initial'])
+            + ',\n  "cpu": ' + json.dumps(data['cpu'])
             + ',\n  "runs": {\n' + ',\n'.join(rows) + '\n  }\n}\n')
     Path('tests/fixtures/kart-peach-trial.json').write_text(text)

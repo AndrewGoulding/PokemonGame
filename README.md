@@ -25,7 +25,7 @@ four-race Grand Prix with seven opponents or **TRIAL** for a timed run.
 Pick **your trainer’s name** at the top of the driver list to race in your
 current outfit. All 17 playable races use Mario’s handling profile. Each
 of the eight other drivers has their own profile. GP offers 50cc, 100cc
-and 150cc. Trials use 100cc and start with three mushrooms.
+and 150cc. Trials use the 150cc handling table and start with three mushrooms.
 
 Hold **Z** (A) for gas. Steer with Left and Right, brake with Down, and
 press Up to use an item. Tap **X** (B) to hop or hold it through a turn

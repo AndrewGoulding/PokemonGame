@@ -8,7 +8,7 @@ window.KartMotion=(()=>{
     return {spec,reduced:rom.reduced[engine],limit:spec.limit+rom.engine[engine],
       gas:spec.gas.map(n=>n*(engine===2?24:16)),
       surface:spec.surface.map(n=>16*n+rom.engine[engine]),
-      velocity:0,accel:0,steer:0,heading:0,slip:0,skid:0};
+      velocity:0,accel:0,steer:0,heading:0,travel:0,previousSlip:0,slip:0,skid:0,sliding:false,engine};
   }
   function coinBonus(n){
     // 37fe6–3803a
@@ -18,26 +18,42 @@ window.KartMotion=(()=>{
   // 3901c–391be and 39690. Slip changes travel direction relative to
   // the nose of the kart. Countersteering unwinds it faster.
   function slide(m,turn,profile){
-    const [,build,limit,rate,,counter,release]=rom.skid[profile];
+    const [,build,limit,rate,release,counter]=rom.skid[profile];
     if(turn){
-      const opposite=turn*m.slip>0;
-      m.skid+=turn*(build+(opposite?224:0));
+      const opposite=turn*m.slip>0||(turn===1&&m.slip===0);
+      m.skid+=turn*(opposite?-build-224:build);
       m.slip-=turn*(opposite?counter:rate);
       m.slip=Math.max(-limit,Math.min(limit,m.slip));
     }else{
-      m.slip=Math.sign(m.slip)*Math.max(0,Math.abs(m.slip)-release);
+      // 396fa–3972e skips the store when release would cross zero.
+      if(Math.abs(m.slip)>=release)m.slip-=Math.sign(m.slip)*release;
       m.skid=Math.sign(m.skid)*Math.max(0,Math.abs(m.skid)-build-224);
     }
   }
+  // At the start of a frame the displacement is already committed. The
+  // next vector uses the old heading and slip, then yaw and throttle update.
+  function displacement(m){
+    const speed=m.velocity>>16,a=Math.trunc((m.travel<<16>>16)/64);
+    return {dx:Math.trunc(speed*rom.sine[a&1023]/32768)/1024,
+      dy:Math.trunc(-speed*rom.sine[(256-a)&1023]/32768)/1024};
+  }
   function step(m,input,tile,coins,boost,grip=0,air=false,shrink=false){
     const {spec}=m,turn=+!!input.right-+!!input.left;
-    let v=m.velocity>>16;
     const limit=m.limit+coinBonus(coins);
+    m.velocity=Math.max(0,Math.min(2016*Q,m.velocity+m.accel));
+    const v=m.velocity>>16;
+    m.travel=(m.heading+m.previousSlip)&65535;
+    m.previousSlip=m.slip;
+    m.previousSteer=m.steer;
+    const yaw=v<112?turn*rom.slow[v>>4]:Math.trunc(m.steer/8);
+    m.heading=(m.heading+yaw)&65535;
     // 38afc–38bee, including the faster countersteer rate.
     const [max,reverse,rate,center]=spec.steering[grip];
     const signed=m.steer*turn;
     if(turn)m.steer=turn*(signed<0?signed+reverse:signed>=max?max:signed+rate);
     else m.steer=Math.sign(m.steer)*Math.max(0,Math.abs(m.steer)-center);
+
+    if(v<112)m.steer=0;
 
     // 3876c–388d8. The braking paths replace the high halfword only.
     const band=(v>>8)&7, lower=m.accel&65535;
@@ -63,16 +79,22 @@ window.KartMotion=(()=>{
       m.steer+=Math.trunc(m.steer*drag/Q);
       m.accel=air?0xc000:m.gas[Math.min(v,1023)>>6]<<8;
     }
-    // 38628, 38a08 and 38200. Truncate signed products toward zero.
-    if(m.velocity+m.accel<=0)m.velocity=m.accel=0;
-    const yaw=v<112?turn*rom.slow[v>>4]:Math.trunc(m.steer/8);
-    if(v<112)m.steer=0;
-    m.heading=(m.heading+yaw)&65535;
-    m.velocity=Math.min(2016*Q,m.velocity+m.accel);
-    v=m.velocity>>16;
-    const a=Math.trunc(((m.heading+m.slip)<<16>>16)/64);
-    return {dx:Math.trunc(v*rom.sine[a&1023]/32768)/1024,
-      dy:Math.trunc(-v*rom.sine[(256-a)&1023]/32768)/1024};
+    if(!m.velocity&&m.accel<0)m.accel=0;
+  }
+
+  // 38ef4–38f5a. A hard turn can break traction below the normal
+  // threshold. The skid state begins on the following frame.
+  function traction(m,turn,profile){
+    if(m.sliding){
+      slide(m,turn,profile);
+      if(!m.slip||m.velocity<256*Q)m.sliding=false;
+    }else{
+      const excess=(m.velocity>>16)+(m.engine===2?288:0)-m.limit;
+      m.sliding=!!turn&&m.velocity>=256*Q&&(excess>=0||
+        (excess>=rom.skid[profile][0]&&Math.abs(m.previousSteer)>=768));
+      m.skid=0;
+      if(m.slip)slide(m,0,profile);
+    }
   }
   // 39aa4 (hop), 39904 (resolve the launch vector), 3a58c (gravity).
   // Height and vertical speed are in 1/256 pixel units.
@@ -80,6 +102,7 @@ window.KartMotion=(()=>{
     const m=k.motion,{hop,angles}=rom.jump;
     let v=m.velocity>>16;
     if(tile===0x12&&v<384)return;
+    k.hopping=tile==null;
     if(tile===0x10||tile===0x12){
       if(tile===0x10)v=Math.min(theme===12?928:2016,Math.max(736,v));
       const a=angles[(tile-16)/2]>>6;
@@ -88,14 +111,19 @@ window.KartMotion=(()=>{
       k.air=tile===0x10?640:1;
     }else{
       k.vz=hop;
-      k.air=1;
+      k.air=0;
     }
   }
   function fall(k){
-    if(!k.air)return;
+    if(k.pendingHop){
+      k.pendingHop=false;
+      if(!k.air)launch(k);
+      return;
+    }
+    if(!k.air&&!k.hopping)return;
     k.vz-=rom.jump.gravity;
     k.air=Math.max(0,k.air+k.vz);
-    if(!k.air)k.vz=0;
+    if(!k.air){k.vz=0;k.hopping=false;}
   }
   // AMKE 3bd68–3be34. The low two bits of each waypoint select a
   // target in the current pace row. CPU throttle has 16 bands per driver.
@@ -120,13 +148,35 @@ window.KartMotion=(()=>{
     m.heading=(m.heading+(delta>=512?rate:delta< -512?-rate:delta))&65535;
     return m.heading*Math.PI/32768-Math.PI/2;
   }
-  // 3b5bc–3b694. Preserve the component along the wall on glancing hits.
-  function rebound(m,dx,dy,vertical){
-    const component=(v,axis)=>Math.trunc(v*1024*rom.wall[axis][vertical?0:2]/256);
-    const x=component(dx,0)*(vertical?-1:1),y=component(dy,1)*(vertical?1:-1);
-    if(!x&&!y){m.velocity=0;return;}
-    m.heading=Math.round(Math.atan2(x,-y)*32768/Math.PI)&65535;
-    m.velocity=Math.trunc(Math.hypot(x,y))*Q;
+  // Convert the rebound vector to 16-bit turns with GBA fixed-point
+  // arctangent rounding. Work in the first octant before restoring signs.
+  function direction(x,y){
+    const ax=Math.abs(x),ay=Math.abs(y);
+    const ratio=Math.trunc(Math.min(ax,ay)*16384/Math.max(1,ax,ay));
+    const a=-((ratio*ratio)>>14);
+    let poly=0xa9;
+    for(const c of [0x390,0x91c,0xfb6,0x16aa,0x2081,0x3651,0xa2f9])
+      poly=((poly*a)>>14)+c;
+    let angle=(ratio*poly)>>16;
+    if(ax>ay)angle=16384-angle;
+    if(y>0)angle=32768-angle;
+    return (x<0?-angle:angle)&65535;
   }
-  return {setup,step,cpuStep,cpuTurn,rebound,slide,hz,coinBonus,launch,fall};
+  // AMKE 3b5bc–3b694. The first frame reflects the incoming components.
+  // The next applies surface damping, a low-speed kick or high-speed loss.
+  function rebound(m,wall){
+    const {x,y,vertical}=wall;
+    const speed=Math.max(Math.abs(x),Math.abs(y));
+    function damp(v,axis){
+      if(speed<192)return Math.sign(v)*256;
+      if(m.velocity>=1280*Q)return Math.trunc(v/4);
+      return Math.trunc(v*rom.wall[axis][vertical?0:2]/256);
+    }
+    wall.x=damp(x,0);wall.y=damp(y,1);
+    m.travel=direction(wall.x,wall.y);
+    m.slip=(m.travel-m.heading)<<16>>16;
+    m.velocity=Math.max(Math.abs(wall.x),Math.abs(wall.y))*Q;
+    m.sliding=false;m.skid=0;
+  }
+  return {setup,displacement,traction,step,cpuStep,cpuTurn,rebound,slide,hz,coinBonus,launch,fall};
 })();
