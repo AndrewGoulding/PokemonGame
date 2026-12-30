@@ -1258,9 +1258,17 @@ out = Path(__file__).resolve().parents[1] / 'data/rescue-scenes.js'
 scenes['recruitName']=[rom[at:rom.index(0,at)].decode('ascii') for at in (0xfa05c,0xfa094)]
 assert all('nickname' in line for line in scenes['recruitName'])
 # Smeargle's two recruitment paths and HABITAT_TALK_S01E02A.
-for key,at,n in [('artistName',0x1d6b80,2),('artistRetryName',0x16b8a0,1)]:
+# Ground recruitment scripts bind different actor registers to the newcomer.
+for key,at,n,name in [
+    ('artistName',0x1d6b80,2,'Smeargle'),('artistRetryName',0x16b8a0,1,'Smeargle'),
+    ('GardevoirName',0x178e6c,1,'Gardevoir'),('GardevoirRetryName',0x16b8a0,1,'Gardevoir'),
+    ('MagnemiteName',0x13fd74,4,'Magnemite'),('AbsolName',0x250be4,3,'Absol'),
+    ('LatiosName',0x1764b8,5,'Latios'),('LatiasName',0x176548,6,'Latias'),
+    ('wishName',0x1db8f0,2,'@first')
+]:
     assert rom[at]==0xd3 and rom[at+64]==0x3d
-    scenes[key]=[operand(at+12,['@hero']*n+['Smeargle'])]
+    scenes[key]=[operand(at+12,['@hero']*n+[name])]
+    assert scenes[key]==['Give a nickname to '+name+'?']
 assert command(0x11f45c)[:4]==(0xd5,0,1,1)
 assert command(0x11f52c)[:4]==(0xa6,0,42,1)
 for key,start,count in [('flagPending',0x11f3dc,3),('flagOffer',0x11f44c,2),

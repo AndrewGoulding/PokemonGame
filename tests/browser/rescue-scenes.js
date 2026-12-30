@@ -16,7 +16,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     throw Error("Gardevoir did not ask to join");
   }
   try{
-    await s.boot();
+    await s.page.emulateMedia({reducedMotion:"reduce"});await s.boot();
     assert(!await recruit());
     await talk();
     await s.shot("invitation");
@@ -26,11 +26,20 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert(!await recruit());
     await talk();
     await s.press("z");
-    for(let i=0;i<30&&!await recruit();i++)await s.press("z");
+    for(let i=0;i<100;i++){
+      if(await s.eval(()=>GbaMenus.showing==="yesno"&&document.getElementById("textbox").textContent.includes("nickname")))break;
+      await s.press("z",75);
+    }
+    await s.wait(350);await s.shot("nickname-offer");
+    await s.press("z");await s.page.waitForSelector(".naming-canvas");await s.wait(950);
+    await s.press("z");await s.press("ArrowRight");await s.press("z");
+    await s.press("m");await s.shot("nickname");await s.press("z");
+    await s.page.waitForFunction(()=>RescueFriends.members(Game.player.realms.rescue).includes("Gardevoir"));
     assert(await recruit());
     await s.page.waitForFunction(()=>Overworld.idle());
     assert(await s.eval(()=>Save.write(Game.player).ok));
-    await s.page.reload();await s.boot();
+    await s.page.reload({timeout:120000});await s.boot();
+    assert.equal(await s.eval(()=>RescueStory.displayName(Game.player.realms.rescue,"Gardevoir")),"AB");
     assert(await recruit());
     assert.equal(await s.eval(()=>RescueFriends.level(Game.player.realms.rescue,"Gardevoir")),25);
     assert(!await s.eval(()=>RescueStory.events(Game.player.realms.rescue).some(e=>e.key==="Gardevoir")));

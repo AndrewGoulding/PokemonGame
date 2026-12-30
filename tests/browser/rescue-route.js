@@ -8,6 +8,7 @@ function controls(s,state,save,legends=false,wish){
     for(let i=0;i<max;i++){
       const p=await state();
       if(test(p))return p;
+      if(p.menu==="yesno"&&await s.eval(()=>document.getElementById("textbox").textContent.includes("Give a nickname to")))await s.press("ArrowDown");
       if(i%200===0)console.log(i,p.map,p.x,p.y,p.menu);
       await s.press("z",60);
     }
@@ -70,12 +71,20 @@ function controls(s,state,save,legends=false,wish){
       }
       if(a.busy){
         const p=await state();
-        if(zone===53&&a.naming){
+        if((zone===53||zone===28)&&a.naming){
           await s.wait(950);
           await s.press("z");await s.press("ArrowRight");await s.press("z");
           await s.press("m");await s.shot("nickname");await s.press("z");
           await s.page.waitForSelector(".naming-canvas",{state:"detached",timeout:5000});
           continue;
+        }
+        if(zone===28&&p.menu==="yesno"&&p.cleared.includes(28)&&p.text?.includes("nickname")){
+          const name=captured.has("Latios")?"Latias":"Latios";
+          assert(p.text.includes(name),p.text);
+          captured.add(name);
+          await s.shot(name+"-offer");
+          if(name==="Latias")await s.press("ArrowDown");
+          await s.press("z");continue;
         }
         if(zone===53&&p.menu==="yesno"&&!captured.has("artist")&&
             await s.eval(()=>document.getElementById("textbox").textContent.includes("nickname"))){
@@ -103,7 +112,7 @@ function controls(s,state,save,legends=false,wish){
           await s.shot("wish-"+wish);
         }
         // Keep species names on automated dungeon routes.
-        if(p.zone!=null&&p.menu==="yesno"&&await s.eval(()=>document.getElementById("textbox").textContent.includes("Give it a nickname"))){
+        if(p.menu==="yesno"&&zone!==53&&await s.eval(()=>document.getElementById("textbox").textContent.includes("nickname"))){
           await s.press("ArrowDown");await s.press("z");continue;
         }
         if(legends&&p.menu==="yesno"){

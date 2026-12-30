@@ -1085,12 +1085,25 @@ window.RescueScreen=(()=>{
         await say(retry);
       }
     }
-    async function nameArtist(retry=false){
-      const prompt=RescueScenes[retry?"artistRetryName":"artistName"][0];
-      if(!actions.enterTeamName||!await confirm(prompt))return;
-      const value=await actions.enterTeamName("",story.teamNameLimit,"SMEARGLE'S NICKNAME?");
+    async function nameStoryMember(name,key=name+"Name"){
+      if(!actions.enterTeamName)return;
+      const prompt=story.scene(s,key,false,[name])[0];
+      if(!await confirm(prompt))return;
+      const value=await actions.enterTeamName("",story.teamNameLimit,name.toUpperCase()+"'S NICKNAME?");
       const nick=story.teamName(value);
-      if(nick)s.artistName=nick;
+      if(!nick)return;
+      if(name==="Smeargle")s.artistName=nick;
+      else (s.nicknames??={})[name]=nick;
+    }
+    // Keep the camera and actor cues alive while the naming screen is open.
+    async function joiningScene(lines,key,index,names){
+      const at=lines.findIndex(page=>staged?page.key==key&&page.index===index:page===RescueScenes[key][index]);
+      if(at<0||!actions.enterTeamName)return say(lines);
+      await sequence(async()=>{
+        await say(lines.slice(0,at+1));
+        for(const name of names)await nameStoryMember(name,name==="Smeargle"?"artistName":name+"Name");
+        if(at+1<lines.length)await say(lines.slice(at+1));
+      });
     }
     async function teamFlag(){
       const artist=displayName("Smeargle");
@@ -1490,6 +1503,8 @@ window.RescueScreen=(()=>{
           await say(scene(answer));
           if(answer!=="seaStory")return;
         }
+      }else if(entry.key==="friends"){
+        await joiningScene(entry.lines,"friends",34,["Magnemite"]);
       }else if(entry.key==="Gardevoir"||entry.key==="Smeargle joined"){
         return sequence(inviteVisitor);
       }else if(entry.key==="Freeze rumor"){
@@ -1515,7 +1530,7 @@ window.RescueScreen=(()=>{
           return say(scene(waiting?retry("noRoom"):"areaFull"));
         }
         await say(waiting?scene(retry("roomReady")):entry.lines);
-        if(artist)await nameArtist(true);
+        await nameStoryMember(name,artist?"artistRetryName":waiting?"GardevoirRetryName":"GardevoirName");
         story.advance(s,entry.key);
       }
     }
@@ -2361,20 +2376,20 @@ window.RescueScreen=(()=>{
         const destination=Rescue.advance(s);
         if(destination)return nextFloor(destination);
         const lines=story.finish(s,id,first,r,staged);
+        const priorRecruits=s.recruits.length;
         if(r.wish===4)lines.push(records.surprise(s));
         if(first&&id===0&&staged)await say(lines.splice(0));
         // The verdict is at the dais. The reunion and reward are back at base.
         if(judgment)await say(lines.splice(0,RescueDirection.verdictLength));
         if(id===13&&r.escort==="Gengar #9999")await say(lines.splice(0,RescueScenes["9-Tail Crest"].length));
         await warp(Rescue.home(s));
-        if(id===53&&first&&!story.has(s,"Smeargle waiting")&&actions.enterTeamName){
-          // B24E 1D6B80 comes after the joining message, before the farewell.
-          const end=staged?lines.findIndex(page=>page.index===38):38;
-          await sequence(async()=>{
-            await say(lines.splice(0,end));
-            await nameArtist();
-            await say(lines.splice(0,1));
-          });
+        if(first&&id===11)await joiningScene(lines.splice(0),11,53,["Absol"]);
+        if(first&&id===28)await joiningScene(lines.splice(0),28,22,["Latios","Latias"]);
+        if(first&&id===53&&!story.has(s,"Smeargle waiting"))
+          await joiningScene(lines.splice(0),53,37,["Smeargle"]);
+        if(r.wish===4&&s.recruits.length>priorRecruits){
+          await say(lines.splice(0));
+          await nameStoryMember(s.recruits.at(-1),"wishName");
         }
         if(first&&id===15&&staged){
           // The Square send-off comes between Xatu's warning and the dream.

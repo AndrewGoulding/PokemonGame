@@ -150,6 +150,10 @@ async function main(){
       assert(!north.story.includes("Latios")&&!north.story.includes("Latias"));
       if(resume?.startsWith("valley"))await dungeon(28,"valley",+resume.slice(6)-1);
       else await enter(28,"valley");
+      assert.deepEqual(await s.eval(()=>{
+        const team=Player.load(JSON.parse(Player.serialize(Game.player))).player.realms.rescue;
+        return ["Latios","Latias"].map(n=>RescueStory.displayName(team,n));
+      }),["AB","Latias"]);
     }
     if(["valley24","valley25"].includes(resume))stop("wing","gem","square49");
     assert.deepEqual(await s.eval(()=>{

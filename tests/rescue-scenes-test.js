@@ -171,7 +171,11 @@ console.log("Boss retries, rematches and empty floors passed.");
   state.recruits=Array.from({length:area.capacity},(_,i)=>i?resident+" #"+(i+1):resident);
   async function offer(yes,expected){
     const lines=[];
-    await RescueScreen.event(p,"visitor",{confirm:async()=>yes,say:async v=>lines.push(...v)});
+    await RescueScreen.event(p,"visitor",{
+      confirm:async q=>{lines.push(q);return yes;},say:async v=>lines.push(...v),
+      enterTeamName:async()=>"Hope"
+    });
+    assert.equal(lines.includes("Give a nickname to Gardevoir?"),expected==="roomReady");
     assert(lines.includes(S.scene(state,expected)[0]),expected);
   }
   await offer(true,"areaFull");
@@ -184,6 +188,7 @@ console.log("Boss retries, rematches and empty floors passed.");
   assert(F.members(state).includes("Gardevoir"));
   assert(!S.has(clone(state),"Gardevoir waiting"));
   assert.equal(F.level(clone(state),"Gardevoir"),25);
+  assert.equal(S.displayName(clone(state),"Gardevoir"),"Hope");
   assert(!S.at(state,"visitor").some(e=>e.key==="Gardevoir"));
   console.log("Gardevoir's full-area, retry and eventual recruitment branches passed.");
 })();

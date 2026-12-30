@@ -5019,6 +5019,27 @@ window.RescueScenes={
   "artistRetryName": [
     "Give a nickname to Smeargle?"
   ],
+  "GardevoirName": [
+    "Give a nickname to Gardevoir?"
+  ],
+  "GardevoirRetryName": [
+    "Give a nickname to Gardevoir?"
+  ],
+  "MagnemiteName": [
+    "Give a nickname to Magnemite?"
+  ],
+  "AbsolName": [
+    "Give a nickname to Absol?"
+  ],
+  "LatiosName": [
+    "Give a nickname to Latios?"
+  ],
+  "LatiasName": [
+    "Give a nickname to Latias?"
+  ],
+  "wishName": [
+    "Give a nickname to @first?"
+  ],
   "flagPending": [
     "I will dedicate myself to creating a fantastic new design. Please check the rescue team flag later!",
     "If my design fails to impress you, please let me know.",
