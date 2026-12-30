@@ -47,7 +47,10 @@ beat("Elm's Lab: a starter", async (g) => {
     return elm?.x === 3 && elm.y === 3 && elm.facing === "down";
   });
   await Promise.all([atPC, g.mash()]);
-  const balls = (await g.people()).filter(p => p.id?.startsWith("ElmBall_"));
+  const people = await g.people();
+  const ethan = people.filter(p => p.id === "ElmLabEthan");
+  if (ethan.length !== 1 || ethan[0].x !== 5 || ethan[0].y !== 5) throw Error("Ethan didn't join the player at Elm's desk");
+  const balls = people.filter(p => p.id?.startsWith("ElmBall_"));
   if (balls.length !== 3) throw Error("Missing starter Poké Balls");
   await g.talk("ElmBall_Chikorita");
   await g.expect("FLAG_GOT_STARTER", "FLAG_GOT_POKEGEAR");

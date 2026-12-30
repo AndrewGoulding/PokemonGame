@@ -454,6 +454,10 @@
 
           // The starter (Elm's Lab), and the rest of Johto's story's gifts.
           case "ElmApproach": await env.approachElm(); break;
+          case "EthanBattle":
+            await flush();
+            if (starterRecord) await env.ethanBattle(starterRecord);
+            break;
           case "ChooseStarter": {
             await flush();
             starterRecord = await env.chooseStarter(ctx.person?.starter);

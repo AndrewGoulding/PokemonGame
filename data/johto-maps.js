@@ -234,6 +234,10 @@ window.JOHTO_TOWN_MAP = {"id":"JOHTO","label":"Johto","image":"assets/town-map/j
   lab.labels.scr_seq_T20R0101_011 = lab.cmds.length;
   lab.cmds.push(["ScrCmd_609"], ["LockAll"], ["GoToIfSet", "FLAG_ELMS_LAB_PREVENT_PLAYER_ESCAPE", "_0197"],
     ["ElmApproach"], ["GoTo", "_0145"]);
+  // After naming and walking back to Elm, use the unused follower cue for Ethan.
+  const gearIntro = lab.cmds.findIndex(c => c[1] === "msg_0543_T20R0101_00010");
+  if (lab.cmds[gearIntro - 1]?.[0] !== "FollowingPokemonMovement") throw Error("Missing lab battle cue");
+  lab.cmds[gearIntro - 1] = ["EthanBattle"];
   room.sceneMoves = Object.assign({}, room.sceneMoves, {
     "obj_T20R0101_doctor _01F4": ["emote_exclamation_mark", "to:3,3", "face_down", "delay_32"],
     "obj_T20R0101_doctor _0204": ["to:6,4", "face:player"],

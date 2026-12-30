@@ -1250,7 +1250,9 @@
       chosen = opts.chosen || await chooseBattleTeam(3);
       if (!chosen) return "cancelled";
     }
-    const own = DoubleBattle.team(player.party, chosen);
+    // A new starter can battle straight from the lab even if it went to a PC box.
+    const roster = opts.battleParty || player.party;
+    const own = DoubleBattle.team(roster, chosen);
     // The battle theme (wild, trainer, or Gym Leader), and the one for winning
     // (in Johto, HGSS's: johtoBattleMusic).
     const leader = !wild && /^Leader /.test(foe.name);
@@ -1345,7 +1347,7 @@
     // (A tag battle: only the three you chose; your partner's are theirs.)
     const leveledUp = [], critical = [];
     const opened = [];
-    DoubleBattle.syncBack(player.party, chosen, b.sides.p1.pokemon, (record, mon) => {
+    DoubleBattle.syncBack(roster, chosen, b.sides.p1.pokemon, (record, mon) => {
       Party.syncFromBattle(record, mon);
       // (Colosseum's heart gauge: a Shadow Pokémon's heart opens by its nature's amount once for a battle it's sent out
       // in, for each time it's called out of Hyper Mode, and for each Scent used on it; Hyper Mode lasts from one battle
@@ -1432,7 +1434,7 @@
     if (opts.safari) {
       // (No one fought: no blacking out, no evolving.)
     } else if ((result.outcome === "lost" || !canBattle()) && opts.noBlackout) {
-      player.party.forEach(Party.heal);
+      roster.forEach(Party.heal);
     } else if (result.outcome === "lost" || !canBattle()) {
       await blackout(wild ? null : foe);
     } else {
@@ -5669,6 +5671,8 @@
   }
 
   function extraPeople(map) {
+    if (map==="NewBarkTown_ElmsLab" && johto.flag("FLAG_ELMS_LAB_PREVENT_PLAYER_ESCAPE") && !johto.flag("FLAG_GOT_STARTER"))
+      return [labEthan];
     if (map==="RD_40" && player.flags.duelSolomonSoulTaken) return DominoStory.island;
     if (map==="SC_22" && player.flags.duelSolomonHome) return [DominoStory.kaiba];
     const out = megaStoneBalls(map).concat(OLD_GAME_BALLS.filter((b) => b.map === map), isHoenn(map) ? hoennDecor.overlay(map).people : [], map === PYRAMID_FLOOR ? pyramidPeople() : []);
@@ -13442,7 +13446,9 @@
     approachElm: async () => {
       await walkTo("player", { x: 6, y: 5 }, "up");
       Overworld.follower.behind();
+      await meetEthan();
     },
+    ethanBattle,
     chooseStarter: johtoStarter,
     nickname: async (i) => {
       const r = typeof i === "object" ? i : player.party[i];   // (or a Pokémon not in your party: the contest's bug)
@@ -14509,6 +14515,51 @@
   });
   // The same record is used by the naming scene even when sent to storage.
   const JOHTO_STARTERS = ["Chikorita", "Cyndaquil", "Totodile"];
+  const labEthan = {id:23, localId:"ElmLabEthan", x:5, y:5, movement:"face_up",
+    sprite:"hgss_hero", width:32, height:32, frames:9, offsetX:-8,
+    text:["Ethan: You pick first! I want to see which one likes you."]};
+  async function meetEthan() {
+    const id = labEthan.localId;
+    Overworld.addObject(id, {x:6,y:11,facing:"up"}, labEthan);
+    // Take the left aisle so the follower can stay behind the player.
+    await walkTo(id, {x:5,y:9}, null, "fast_");
+    await walkTo(id, labEthan, "right", "fast_");
+    await Overworld.act([{who:"player",moves:["face_left"]}]);
+    await say(["Ethan: Hey, wait up! I'm Ethan.",
+      "You're {PLAYER}, the Champion of Kanto! I watched your League match with my mom.",
+      "I tried to write down every move, but I got so excited I forgot to turn the page!",
+      "Professor Elm said I could pick a partner today, too. You go first!"]);
+    await Overworld.act([{who:"player",moves:["face_up"]},{who:id,moves:["face_up"]}]);
+  }
+  async function ethanBattle(starter) {
+    const id = labEthan.localId;
+    const species = {Chikorita:"Totodile", Cyndaquil:"Chikorita", Totodile:"Cyndaquil"}[starter.species];
+    if (!Overworld.personPosition(id)) Overworld.addObject(id, {...labEthan,facing:"up"}, labEthan);
+    await walkTo(id, {x:8+JOHTO_STARTERS.indexOf(species),y:5}, "up");
+    await Overworld.act([{who:"player",moves:["face_right"]}]);
+    await say("Ethan: Look! "+species+" keeps peeking out at me. Want to be my partner?");
+    Overworld.removeObject("ElmBall_" + species);
+    cry(species);
+    await say("Ethan chose "+species+"!");
+    await walkTo(id, {x:7,y:5}, "left");
+    await say(["Ethan: Our very first battle, and it's against the Champion!",
+      "Let's give our new partners a turn. Just "+species+" and "+starter.species+"!"]);
+    const outcome = await battle("trainer", {
+      foe:{name:"Pokémon Trainer Ethan",pic:"hgss_ethan",team:[Party.create(species,5)]},
+      battleParty:[starter], noBlackout:true, noGimmicks:true, prizeClass:"Pokémon Trainer",
+      defeatText:["Wow! You two already make a great team!"]
+    });
+    Party.heal(starter);
+    show("world"); await Overworld.resume();
+    await say([outcome==="won" ? "Ethan: I knew I'd learn something from you!" :
+      "Ethan: We did it, "+species+"! I think I'm even more surprised than you are!",
+      "Professor Elm: Good work, both of you! I've healed your Pokémon.",
+      "Ethan: Let's battle again when we've both got a few more stories to tell!"]);
+    await walkTo(id, {x:6,y:11}, "down");
+    Overworld.removeObject(id);
+    for (const name of JOHTO_STARTERS) Overworld.removeObject("ElmBall_" + name);
+    await Overworld.act([{who:"player",moves:["face_up"]}]);
+  }
   async function johtoStarter(species) {
     const i = JOHTO_STARTERS.indexOf(species);
     if (i < 0) return null;
@@ -14524,7 +14575,7 @@
     const record = Party.create(species, 5);
     const where = Player.receive(player, record);
     if (!where) return null;
-    for (const name of JOHTO_STARTERS) Overworld.removeObject("ElmBall_" + name);
+    Overworld.removeObject("ElmBall_" + species);
     if (where !== "party") await say(species + " was sent to " + where + ".");
     return record;
   }
