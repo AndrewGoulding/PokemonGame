@@ -400,7 +400,7 @@
         // (A TM you already have: "-----" for its price, and it can't be had twice, as at the Poké Marts.)
         const owned = ([what]) => counter === "TMs" && Player.itemCount(env.player, env.machineFor(what)) > 0;
         const v = await env.multichoice(P("WhichPrize")[0], menu.left, 0, list.map((p, i) => short(p) + "{CLEAR_TO " + menu.at(i) + "}{FONT_SMALL}" +
-          (counter === "Mons" ? " " : "") + (owned(p) ? "-----" : env.plainCoins(p[1]) + " Coins")).concat(["No thanks"]));
+          (counter === "Mons" ? " " : "") + (owned(p) ? "-----" : env.plainCoins(p[1]) + " Coins")).concat(["No thanks"]), { fullHeight: list.length > 5 });
         Screen.say("");
         if (v < 0 || v >= list.length) return;
         const [what, price, level] = list[v];

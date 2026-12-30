@@ -6335,10 +6335,10 @@
   // sit in; you play them, and three others sit down after.
   const MAHJONG_BUY_IN = 250;
 
-  // The Prize Room's three counters (FireRed's prizes and prices). A TM
+  // The Prize Room uses FireRed prices plus LeafGreen’s Pinsir. A TM
   // prize is the TM of this game with that move.
   const PRIZES = {
-    Mons: [["Abra", 180, 9], ["Clefairy", 500, 8], ["Dratini", 2800, 18], ["Scyther", 5500, 25], ["Porygon", 9999, 26]],
+    Mons: [["Abra", 180, 9], ["Clefairy", 500, 8], ["Dratini", 2800, 18], ["Scyther", 5500, 25], ["Pinsir", 2500, 18], ["Porygon", 9999, 26]],
     TMs: [["Ice Beam", 4000], ["Iron Tail", 3500], ["Thunderbolt", 4000], ["Shadow Ball", 4500], ["Flamethrower", 4000]],
     Items: [["smoke-ball", 800], ["miracle-seed", 1000], ["charcoal", 1000], ["mystic-water", 1000], ["yellow-flute", 1600]]
   };
