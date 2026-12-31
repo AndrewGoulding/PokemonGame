@@ -222,8 +222,20 @@ for (const exit of WORLD_MAPS.SC_37.warps) {
   if (exit.map === "SC_20") exit.warp = 2;
 }
 
-// The arena's south stairs return to the Domino map.
-WORLD_MAPS.SC_57.triggers.push({x:7,y:7,script:"Domino_WorldMap"});
+// The north door leads to the finals floor. Leave through the south doors.
+{
+  const arena=WORLD_MAPS.SC_57;
+  const collision=Array.from({length:150},(_,i)=>{
+    const x=i%15,y=Math.floor(i/15);
+    if(y===2||y===9)return +(x!==7);
+    return +(y<3||x<1||x>13||((x<6||x>8)&&y<=5)||((x<=2||x>=12)&&y>=7));
+  });
+  WORLD_MAPS.SC_Reception={...arena,name:"SC_Reception",title:"Arena Reception",top:false,
+    collision,elevation:Array(150).fill(3),behavior:Array(150).fill(0),warps:[],people:[],signs:[],
+    triggers:[{x:7,y:2,script:"Domino_ArenaEnter"},{x:7,y:9,script:"Domino_WorldMap"}]};
+  arena.triggers.push({x:7,y:7,script:"Domino_ArenaExit"});
+  Object.assign(SACRED_CARDS.areas.find(a=>a.map==="SC_57"),{map:"SC_Reception",x:7,y:8,facing:"up",noWayBack:false});
+}
 
 // Keep tournament exits and actors separate from the original Reshef destinations.
 WORLD_MAPS.SC_57.title="Tournament Arena";

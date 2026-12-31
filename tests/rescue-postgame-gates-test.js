@@ -80,7 +80,7 @@ for(const [id,clear,recruit,key] of [[21,20,"Lugia","Meteor report"],[23,60,"Ho-
   assert.equal(RescueFriends.level(s,"Latios"),30);
 }
 {
-  const s=team({cleared:[0,1,2,3,4,5,7,8,9,11,13,42,15,17]},["base","Sky Blue Plains"]);
+  const s=team({cleared:[0,1,2,3,4,5,7,8,9,11,13,42,15,17,23]},["base","Sky Blue Plains"]);
   assert(offered(s,"Smeargle"));
   assert.match(S.lock(s,53),/bulletin board/);
   S.advance(s,"Smeargle");

@@ -6,6 +6,30 @@ require("../ui/rescue");
 const B=RescueBag;
 const team=()=>Rescue.load({hero:"Pikachu",partner:"Squirtle",story:["friends"],training:2});
 (async()=>{
+  const plain=text=>text.replaceAll("#W","").replace(/\s+/g," ");
+  assert.deepEqual(RescueDirection.dojoNotices.map(plain),RescueScenes.dojoClosed);
+  assert.match(RescueDirection.dojoNotices[1],/#W\n/);
+  const courses=Rescue.groups.at(-1)[1];
+  assert.equal(courses.length,21);
+  for(const zone of courses){
+    const t=team();
+    Rescue.begin(t,zone,1);
+    for(let floor=1;floor<=Rescue.floorCount(zone);floor++){
+      if(floor>1)Rescue.advance(t);
+      const pages=RescueStory.encounter(t,true);
+      if(floor<Rescue.floorCount(zone)){
+        assert.equal(pages.length,0);
+        continue;
+      }
+      assert.equal(pages.length,1,"Missing final opponent briefing in "+zone);
+      assert.equal(pages[0].fieldText,"Defeat the opposing team to win!\nBe careful--your opponents are tough!");
+      assert.equal(plain(pages[0].fieldText),pages[0].text);
+      assert(Rescue.floor.guardSpawns.length>0);
+      const saved=Rescue.load(JSON.parse(JSON.stringify(t)));
+      assert.equal(saved.run.zone,zone);
+      assert.equal(saved.run.depth,floor);
+    }
+  }
   const s=team(),p={realms:{rescue:s}},lines=[];
   const act=(name,...inputs)=>RescueScreen.event(p,name,{
     say:async pages=>lines.push(...[].concat(pages)),

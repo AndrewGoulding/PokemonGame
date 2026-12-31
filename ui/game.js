@@ -3753,7 +3753,13 @@
     if (!lots) return;
     const n=pay*lots, received=Realms.proceeds(from,to,n);
     if (!await confirm("Exchange "+amount(from,n)+"\nfor "+amount(to,received)+"?")) return;
-    if (Realms.convert(player,from,to,n)) await say([from,to].map(k=>menuLabels[k]+" "+balance(k)).join("\n"));
+    const before=Barter.xp(player), level=Barter.level(player);
+    if(Realms.convert(player,from,to,n)){
+      const pages=[[from,to].map(k=>menuLabels[k]+" "+balance(k)).join("\n")];
+      const gain=Barter.xp(player)-before;
+      if(gain)pages.push("Earned "+gain+" Barter XP!"+(Barter.level(player)>level?"\nBarter rose to Lv. "+Barter.level(player)+"!":""));
+      await say(pages);
+    }
   }
 
   async function kameVisit() {
@@ -4314,6 +4320,15 @@
       return;
     }
     if (script === "Domino_WorldMap") return dominoMap();
+    if (script === "Domino_ArenaExit") return realmWarp({map:"SC_Reception",x:7,y:3,facing:"down"});
+    if (script === "Domino_ArenaEnter") {
+      await realmWarp({map:"SC_57",x:7,y:6,facing:"up"});
+      if (!player.flags.duelFinalsSeen) {
+        await DominoStory.finals(player.flags);
+        await persist();
+      }
+      return;
+    }
     if (script === "SacredCards_Fountain" || script === "SacredCards_BackToTown") return duelDestinations();
     if (script === "KameGame_Grandpa") return duelActivity("kame");
     if (KameGame.isClassmate(script)) {
@@ -4599,7 +4614,7 @@
     { map: "DH_00", name: "Domino High School", x: 44, y: 57, arrive: { x: 7, y: 8, facing: "up" }, maps: /^DH_/ },
     { map: "RD_06", name: "Kame Game Shop", x: 106, y: 69, arrive: { x: 13, y: 6, facing: "left" }, maps: /^RD_0[67]$/ },
     { map: "SC_22", unlock: "duelKaibaCorp", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 7, y: 8, facing: "up" }, maps: KAIBA_CORP },
-    { map: "SC_57", unlock: "duelTournament", name: "Tournament Arena", x: 106, y: 18, arrive: {x:7,y:6,facing:"up"}, maps: /^SC_57$/, preview:"assets/world/maps/SC_57.png" },
+    { map: "SC_Reception", unlock: "duelTournament", name: "Tournament Arena", x: 106, y: 18, arrive: {x:7,y:8,facing:"up"}, maps: /^SC_(57|Reception)$/, preview:"assets/world/maps/SC_57.png" },
     { map: "RD_24", unlock: "duelSolomonSoulTaken", name: "Domino Docks", x: 145, y: 100, arrive: {x:6,y:8,facing:"up"}, maps: /^(RD_(24|40|41|42)|DK_\w+)$/, preview:"assets/world/maps/RD_24.png" }
   ];
   async function dominoMap({viewOnly=false}={}) {
@@ -4656,9 +4671,6 @@
       await DominoStory.tower(f);
     }
     await realmWarp({map:to.map,...to.arrive});
-    if (to.map==="SC_57" && !f.duelFinalsSeen) await DominoStory.finals(f);
-    else return;
-    await persist();
   }
 
   async function startMenu() {

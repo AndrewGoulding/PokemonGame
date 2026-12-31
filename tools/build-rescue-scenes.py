@@ -1513,6 +1513,12 @@ assert command(0x199768)[:2]==(0x3b,14)
 assert [command(0x199778+i*16) for i in range(5)]==[(0xcc,0,0,n,0) for n in range(1,6)]
 assert command(0x1997e8)==(0x3c,44,0,73,0)
 scenes['dojoClosed']=[operand(a,[]) for a in (0x199574,0x199584,0x199594)]
+def dojo_notice(at):
+    text = rom[at:rom.index(0,at)].decode('ascii')
+    assert all(row.startswith('#+') for row in text.split('\n'))
+    return formatted(text, [])
+
+dojo_notices = [dojo_notice(ptr(a)) for a in (0x199574,0x199584,0x199594)]
 dojo_dialogue=[]
 dojo_doll=rom[0xe0778:rom.index(0,0xe0778)].decode('ascii').replace('$n0','@leader')
 dojo_doll=re.sub(r'#C.|#R|#\+','',dojo_doll)
@@ -1542,7 +1548,7 @@ shared = {
 }
 
 
-relicPages = {}
+centeredPages = {}
 fieldPages = {}
 wishPages = {}
 def encounter(zone, boss, first, last, slots=None, pointers=None):
@@ -1567,7 +1573,7 @@ def encounter(zone, boss, first, last, slots=None, pointers=None):
         if str(zone).startswith('part') or zone == 'musicBox':
             for page in text.split('#P'):
                 assert page.startswith('#+')
-                relicPages.setdefault(zone, []).append('#W'.join(
+                centeredPages.setdefault(zone, []).append('#W'.join(
                     '\n'.join(clean_page(row) for row in part.split('\n')) for part in page.split('#W')))
         return [clean_page(page) for page in (text.split('#P') if paged else [text])]
 
@@ -1771,6 +1777,7 @@ for at,target in [(0x8cc4a,0x86448),(0x8cc4e,0x86598),
 # The maze controller faces the party north before its ten-frame pause.
 assert ptr(0x106728)==0x10672c
 encounter('encounterMaze','',0x10672c,0x10672c)
+centeredPages['encounterMaze']=[dojo_notice(0x10672c)]
 encounter('rescueSmeargle','Smeargle',0x106898,0x106940)
 assert ptr(0x106984)==0x103e40
 encounter('empty53','',0x103e40,0x103e40)
@@ -2250,7 +2257,7 @@ for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
             assert word(pos)&65535 == count and m not in cycles
             cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
             assert all(0 < delay < 256 for delay in cycles[m])
-data += 'window.RescueDirection=' + json.dumps(dict(partnerSpeech=partnerSpeech,groundSpeech=groundSpeech,wishPages=wishPages,fieldPages=fieldPages,bossPages=bossPages,latiosPages=latiosPages,latiosEffects={i:effect_track(i) for i in (445,323)},relicPages=relicPages,joinPrompt=rom[0xf9fa8:rom.index(0,0xf9fa8)].decode('ascii'),caveDialogue=caveDialogue,facePositions=face_positions,portraits=portraits,dojoDialogue=dojo_dialogue,dojoDoll=dojo_doll,linkFull=link_full,linkDialogue=link_dialogue,clubDialogue=club_dialogue,clubAreas=club_areas,shopDialogue=shop_dialogue,bankDialogue=bank_dialogue,bankLabels=bank_labels,storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(partnerSpeech=partnerSpeech,groundSpeech=groundSpeech,wishPages=wishPages,fieldPages=fieldPages,bossPages=bossPages,latiosPages=latiosPages,latiosEffects={i:effect_track(i) for i in (445,323)},centeredPages=centeredPages,joinPrompt=rom[0xf9fa8:rom.index(0,0xf9fa8)].decode('ascii'),caveDialogue=caveDialogue,facePositions=face_positions,portraits=portraits,dojoNotices=dojo_notices,dojoDialogue=dojo_dialogue,dojoDoll=dojo_doll,linkFull=link_full,linkDialogue=link_dialogue,clubDialogue=club_dialogue,clubAreas=club_areas,shopDialogue=shop_dialogue,bankDialogue=bank_dialogue,bankLabels=bank_labels,storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:

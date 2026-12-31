@@ -1,5 +1,5 @@
 // One skill on the trainer save, shared by the realm wallets. Only settled
-// purchases and sales earn XP. Quotes, gifts and currency exchanges never do.
+// purchases and sales earn XP. Quotes and gifts never do.
 window.Barter=(()=>{
   "use strict";
   // Keep earned XP on existing saves. Each step costs 8% more than the last.
@@ -18,6 +18,9 @@ window.Barter=(()=>{
     p.flags.barterXp=Math.min(LEVELS[99],before+amount);
     return p.flags.barterXp-before;
   }
+  // Exchange rates are reversible. Use the same value on either side and
+  // limit each trade so a large wallet cannot max out the skill in one go.
+  const exchange=(p,value)=>award(p,Math.min(10,Math.ceil(value/1000)));
   const service=(p,served)=>award(p,3*served);
   function earn(p,n,total){
     if(!p?.flags||!Number.isSafeInteger(n)||n<=0||!Number.isSafeInteger(total)||total<=0)return;
@@ -37,5 +40,5 @@ window.Barter=(()=>{
     return "Lv. "+lv+(lv===100?"  MAX":"");
   }
   const required=(p,n)=>"You need Barter Lv. "+n+" to buy this business. You're Lv. "+level(p)+". Buy or sell items to level up.";
-  return {LEVELS,xp,level,percent,buy,sell,profit,earn,service,required,progress,martPrice};
+  return {LEVELS,xp,level,percent,buy,sell,profit,earn,exchange,service,required,progress,martPrice};
 })();

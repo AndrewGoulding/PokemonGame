@@ -545,16 +545,16 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "wishDeclined",2,2,Check playback,
 "wishCrest",11,11,Check playback,
 "wishMoney",5,5,Check playback,
-"dojoClosed",3,0,Check alternate staging or text only,
-"dojo0",1,0,Check alternate staging or text only,
-"dojo1",1,0,Check alternate staging or text only,
+"dojoClosed",3,0,Check alternate staging or text only,Construction notice timing test
+"dojo0",1,0,Check alternate staging or text only,Chromium rescue-dojo.js
+"dojo1",1,0,Check alternate staging or text only,Chromium rescue-dojo.js
 "dojo2",1,0,Check alternate staging or text only,
-"dojo3",1,0,Check alternate staging or text only,
-"dojo4",1,0,Check alternate staging or text only,
-"dojo5",3,0,Check alternate staging or text only,
+"dojo3",1,0,Check alternate staging or text only,Chromium rescue-dojo.js
+"dojo4",1,0,Check alternate staging or text only,Chromium rescue-dojo.js
+"dojo5",3,0,Check alternate staging or text only,Chromium rescue-dojo-timeout.js
 "dojo6",3,0,Check alternate staging or text only,
-"dojo7",8,0,Check alternate staging or text only,
-"dojo8",2,0,Check alternate staging or text only,
+"dojo7",8,0,Check alternate staging or text only,Chromium rescue-dojo.js
+"dojo8",2,0,Check alternate staging or text only,Chromium rescue-dojo.js
 "dojo9",11,0,Check alternate staging or text only,
 "dojo10",1,0,Check alternate staging or text only,
 "dojo11",1,0,Check alternate staging or text only,
@@ -609,7 +609,7 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "encounter20",7,0,Hidden opening and boss reveal,Chromium rescue-birds.js Lugia98
 "encounter19",10,0,Check alternate staging or text only,Chromium rescue-kyogre-scenes.js
 "encounter21",7,0,Hidden opening and boss reveal,Chromium rescue-meteor.js Deoxys19
-"encounterMaze",1,0,Check alternate staging or text only,
+"encounterMaze",1,0,Check alternate staging or text only,All 21 course briefings + Chromium rescue-dojo.js
 "rescueSmeargle",4,0,Check alternate staging or text only,Chromium rescue-postgame.js 53 + direction test
 "empty53",2,0,Check alternate staging or text only,Scene test for full area and retry
 "dungeonClear",1,0,Check alternate staging or text only,

@@ -121,6 +121,12 @@ The opening postgame sequence runs from the first morning after the credits to t
 - `tests/browser/rescue-flag.js` follows the named recruit in Sky Blue Plains through both flag choices, the pending design, a reload, a Tiny Woods day change and another reload. The scene suite checks all 16 designs including wraparound.
 - Additional browser checks use independent saves on the penultimate floor of each optional route. They grant the required Friend Areas and invitations and supply Waterfall for Waterfall Pond. The Fantasy Strait run ended without a clear on B30F with seed 1. Seed 2 reached the clear message and returned to base.
 
+## Phase 14 progress
+
+- Makuhita Dojo uses the three construction notices from B24E (message operands at 0x199574, 0x199584 and 0x199594). A board marks the interaction point before Makuhita arrives. The final opponent briefing (0x10672C) retains both centered lines, with the party facing north for ten frames before the message.
+- The Dojo suite checks all 21 course briefings on their final floors and reloads each run. Chromium covers all three floors of Normal Maze, the Bonsly Doll and Ginseng ceremony, and the timeout return with inventory intact. Team mazes use separate 2F checkpoints. The records suite checks repeat reward prevention.
+- A request accepted before Sky Tower no longer displaces the early postgame objectives. The Howling Forest reminder takes priority over optional rematches after Western Cave.
+
 ## What passed on this checkout
 
 | Check | Evidence and boundary |

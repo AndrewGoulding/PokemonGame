@@ -462,8 +462,8 @@ window.DominoStory = (() => {
     } finally { sailing=false; pier.top=top; }
   }
   // Compensate for the closer camera, both during the finals and on return visits.
-  const finalistScale = 22/32;
-  const arenaScale = sprite => sprite==="rd_weevil" || sprite==="rd_rex" ? finalistScale : 24/32;
+  const finalistScale = 16/32;
+  const arenaScale = sprite => sprite==="rd_weevil" || sprite==="rd_rex" ? finalistScale : 18/32;
   const arena = [
     {...actor("rd_weevil",6,5,"down"),drawScale:finalistScale,script:"Domino_Practice_weevil",id:93},
     {...actor("rd_rex",8,5,"down"),drawScale:finalistScale,script:"Domino_Practice_rex",id:94}

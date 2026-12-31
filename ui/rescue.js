@@ -512,6 +512,13 @@ window.RescueScreen=(()=>{
     if(map===Rescue.office)return actor(g,"Pelipper",x+24*16,y+16*16);
     if(map===Rescue.dojo){
       if(RescueStory.dojoOpen(p.realms.rescue))actor(g,"Makuhita",x+17*16,y+14*16);
+      else{
+        const a=x+17*16,b=y+14*16;
+        for(const [dx,dy,w,h,color] of [[6,5,4,11,"#573523"],[0,0,16,12,"#49291b"],[1,1,14,10,"#c98843"],
+          [3,2,10,8,"#ffe6a2"],[4,4,8,1,"#875331"],[4,6,6,1,"#875331"],[4,8,7,1,"#875331"]]){
+          g.fillStyle=color;g.fillRect(a+dx,b+dy,w,h);
+        }
+      }
       return;
     }
     if(map===Rescue.pond){
@@ -824,7 +831,7 @@ window.RescueScreen=(()=>{
     }
   }
   const pauses={
-    encounterMaze:{0:10},encounter26:{6:10},wishAwake:{7:10},wishSleep:{4:10},
+    encounterMaze:{},encounter26:{6:10},wishAwake:{7:10},wishSleep:{4:10},
     empty26:{1:10},encounter23:{1:10,4:10},empty23:{1:10},empty34:{1:10},empty37:{1:10},empty35:{1:10},empty60:{1:10},
     rematch6:{4:10},rematch10:{6:10},rematch12:{0:10,5:40},encounter20:{3:10},
     empty6:{1:10},empty10:{1:10},empty12:{1:10},empty20:{1:10},empty21:{1:10},encounter21:{6:10},
@@ -940,6 +947,8 @@ window.RescueScreen=(()=>{
       for(const page of pages){
         const {key,index}=page;
         tableau={key,index,fx};
+        // B24E turns the party north and waits before announcing the opponents.
+        if(key==="encounterMaze")await wait(10);
         if(key==="encounter29"&&!index){
           tableau.notice=RescueDirection.latiosEffects[445][2]+30+24+2;
           await animate(tableau.notice+32);
@@ -3041,7 +3050,10 @@ window.RescueScreen=(()=>{
       case "Wigglytuff":return areas();
       case "Gulpin":return gulpin();
       case "Makuhita":{
-        if(!story.dojoOpen(s))return say(scene("dojoClosed"));
+        if(!story.dojoOpen(s)){
+          if(!staged)return say(scene("dojoClosed"));
+          return RescueOpening.field("dialogue",view=>view.say(RescueDirection.dojoNotices,false,true));
+        }
         if(await dojoResult(false))return;
         return dojoMenu();
       }

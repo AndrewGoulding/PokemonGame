@@ -13,7 +13,9 @@ const T=require("./lib"),assert=require("node:assert/strict");
       for(let i=0;i<20;i++){
         const pos=await at();
         if(pos[axis]===target)return;
-        await s.walk(dir,1);
+        // Use a single tap. A held direction can cover two tiles at full speed.
+        await s.press("Arrow"+dir[0].toUpperCase()+dir.slice(1),80);
+        await s.wait(250);
       }
       throw Error(JSON.stringify(await at()));
     }
@@ -46,7 +48,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.shot("exchange");
     await press("z");
     await waitMenu("yesno");await press("z");
-    await dismiss();
+    await dismiss();await dismiss();
     assert.equal((await s.player()).realms.dp,123);
     await s.press("z");await waitMenu("multichoice");await press("ArrowDown","z");
     await waitMenu("exchange");
@@ -54,7 +56,8 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert.equal(await s.eval(()=>GbaMenus.showing),"exchange");
     await press("Backspace","Backspace","1","2","Enter");
     await waitMenu("yesno");await press("z");
-    await dismiss();
+    await dismiss();await dismiss();
+    assert.equal((await s.player()).flags.barterXp,2);
     assert.equal((await s.player()).realms.dp,11);
     assert.equal((await s.player()).money,478);
     await go("left","x",11);await s.press("ArrowUp");

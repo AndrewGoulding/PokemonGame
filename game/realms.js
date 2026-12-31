@@ -135,6 +135,7 @@ window.Realms = (() => {
     if(!Number.isSafeInteger(credit) || credit<=0)return false;
     wallet(p,from)[field(from)]-=n;
     wallet(p,to)[field(to)]+=credit;
+    Barter.exchange(p,from==="money"?n:credit);
     return true;
   }
   // Keep the original two-way counter API for existing callers.

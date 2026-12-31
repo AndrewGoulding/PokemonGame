@@ -62,7 +62,7 @@ window.RescueStory=(()=>{
       if(!staged)return result.push(render());
       const prompt=D.questions[key]?.[i];
       const question=prompt&&[prompt[0].map(label=>label.replaceAll("@partner",()=>partner)),prompt[1]];
-      const fieldText=D.relicPages[key]&&render(D.relicPages[key][i]);
+      const fieldText=D.centeredPages[key]&&render(D.centeredPages[key][i]);
       const speech=script&&render(script);
       result.push({get text(){return render();},speech,fieldText,key,index:i,card:D.cards[key]?.[i],question,beat:first?D.beats[key]?.[i]:null});
     }
@@ -637,7 +637,7 @@ window.RescueStory=(()=>{
       if((has(s,"Gengar missing")||done(s,40))&&!has(s,"Gardevoir"))return wishHint(s);
       // A request accepted at the Post Office can precede legendary rematches.
       if(has(s,"Smeargle waiting"))return "Make room in Sky Blue Plains and speak to Smeargle in Pokémon Square.";
-      if(has(s,"Smeargle")&&!done(s,53))return lock(s,53)||"Find Smeargle in Howling Forest on 15F.";
+      if(done(s,23)&&has(s,"Smeargle")&&!done(s,53))return lock(s,53)||"Find Smeargle in Howling Forest on 15F.";
       if(!has(s,"Luminous Cave"))return "Visit Whiscash Pond north of Pokémon Square.";
       if(!has(s,"Team formation"))return "Return to the rescue team base to discuss choosing a leader.";
       if(!done(s,19))return lock(s,19)||"Explore Stormy Sea.";

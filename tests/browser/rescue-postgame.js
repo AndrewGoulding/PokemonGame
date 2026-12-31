@@ -65,6 +65,7 @@ async function main(){
       await dungeon(zone,info.name,info.total-2);
       const t=await state();
       assert(t.cleared.includes(zone));
+      if(zone>=92&&zone<=95)assert(t.story.includes("Maze prize "+zone));
       if(zone===53){
         assert(t.story.includes("Smeargle rescued"));
         assert.equal(await s.eval(()=>Player.load(JSON.parse(Player.serialize(Game.player))).player.realms.rescue.artistName),"AB");

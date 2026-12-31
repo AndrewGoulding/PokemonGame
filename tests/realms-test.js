@@ -94,11 +94,13 @@ for (const y of [12,13]) {
   const local=["dp","yen","shinyObjects","kingdomCoins","poke"];
   assert.equal(Realms.exchangeRoutes.length,10);
   for(const [key,price,qty] of [["dp",2,1],["yen",1,50],["shinyObjects",50,1],["kingdomCoins",20,1],["poke",1,1]]){
+    const xp=Barter.xp(p);
     p.money=5*price+price-1;
     assert.equal(Realms.exchangeLimit(p,"money",key),5*price);
     if(price>1)assert(!Realms.convert(p,"money",key,price+1));
     assert.equal(Realms.proceeds("money",key,price),qty);
     assert(Realms.convert(p,"money",key,5*price));
+    assert.equal(Barter.xp(p),xp+1);
     assert.equal(p.money,price-1);
     if(key==="shinyObjects")assert.equal(reload(),5);
     const before=JSON.stringify(p);
@@ -114,6 +116,7 @@ for (const y of [12,13]) {
     assert(!Realms.convert(p,key,"money",qty));
     p.money=price-1;
     assert(Realms.convert(p,key,"money",5*qty));
+    assert.equal(Barter.xp(p),xp+2);
     assert.equal(p.money,6*price-1);
   }
   p.money=100;
@@ -425,7 +428,7 @@ assert.deepEqual(legacy.realms.decks,r.decks);
 })().catch(e=>{console.error(e);process.exitCode=1;});
 
 const maps=Object.values(WORLD_MAPS).filter(m=>m.realm==="yugioh");
-assert.equal(maps.length,129);
+assert.equal(maps.length,130);
 require("../ui/follower");
 const trainer=Player.create("TEST");
 trainer.party=[Party.create("Pikachu",10)];
@@ -445,15 +448,22 @@ for(const dest of [...SACRED_CARDS.areas,...RESHEF.areas,TIME_MACHINE.under,TIME
   assert(!World.blockAt(dest.map,dest.x,dest.y).collision,dest.map);
 const reachable=new Set([TIME_MACHINE.under.map,TIME_MACHINE.street.map,SACRED_CARDS.arrive.map,
   ...SACRED_CARDS.areas.map(a=>a.map),...RESHEF.areas.map(a=>a.map),...Realms.kingdom.sites.map(s=>s.map)]);
-for(const name of reachable)for(const w of WORLD_MAPS[name].warps)if(w.map)reachable.add(w.map);
+for(const name of reachable){
+  for(const w of WORLD_MAPS[name].warps)if(w.map)reachable.add(w.map);
+  if(WORLD_MAPS[name].triggers.some(t=>t.script==="Domino_ArenaEnter"))reachable.add("SC_57");
+}
 assert.deepEqual(maps.filter(m=>!reachable.has(m.name)).map(m=>m.name),[]);
-console.log("All 129 Duel Monsters maps have assets and routes in the travel and warp data.");
+console.log("All 130 Duel Monsters maps have assets and routes in the travel and warp data.");
 
 // Trace walking and warp routes backwards from travel points. A view-only
 // Start map means every arrival and every reachable step must have a way out.
 {
   const key = p => [p.map,p.x,p.y].join("/");
   const exits = new Set(), incoming = new Map();
+  assert(World.triggersAt("SC_57",7,7).some(t=>t.script==="Domino_ArenaExit"));
+  assert(World.triggersAt("SC_Reception",7,2).some(t=>t.script==="Domino_ArenaEnter"));
+  incoming.set("SC_Reception/7/3",["SC_57/7/7"]);
+  incoming.set("SC_57/7/6",["SC_Reception/7/2"]);
   const travel = /^(Domino_WorldMap|Domino_Island_travel|SacredCards_(Fountain|BackToTown)|Domino_Manhole)$/;
   for (const m of maps) {
     for (let x=0;x<m.width;x++) for (let y=0;y<m.height;y++) {

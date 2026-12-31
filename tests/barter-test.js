@@ -6,6 +6,21 @@ const set=level=>p.flags.barterXp=Barter.LEVELS[level-1];
 const reload=p=>Player.load(JSON.parse(Player.serialize(p))).player;
 assert.equal(B.level(p),1);
 assert.equal(B.LEVELS.length,100);
+{
+  const trader=Player.create("TRADE");
+  Realms.enter(trader,"hub");
+  trader.location={map:"RealmHub",x:17,y:5};
+  trader.money=50000;
+  trader.flags.barterXp=B.LEVELS[1]-2;
+  assert(!Realms.convert(trader,"money","dp",1001));
+  assert.equal(B.xp(trader),148);
+  assert(Realms.convert(trader,"money","dp",1002));
+  assert.equal(B.level(trader),2);
+  assert(Realms.convert(trader,"dp","money",501));
+  assert.equal(B.xp(trader),152);
+  assert(Realms.convert(trader,"money","dp",50000));
+  assert.equal(B.xp(reload(trader)),162);
+}
 assert.equal(B.LEVELS[1],150);
 for(let i=1;i<100;i++){
   p.flags.barterXp=B.LEVELS[i]-1;

@@ -71,7 +71,7 @@ function controls(s,state,save,legends=false,wish){
         assert.equal(last,rescue?19:emptyCave||zone===62||zone===53?total-1:total);
         assert.equal(answers.length,0,"Missing recruitment prompt");
         if(zone===26&&!rescue&&!emptyCave&&(wish===undefined||wish===2))assert(captured.has("Jirachi offer"));
-        assert.equal(a.map,"RescueBase");
+        assert.equal(a.map,zone>=75?"MakuhitaDojo":"RescueBase");
         if(zone===28)assert.equal(invitations,process.env.SOLAR_ACCEPT?1:3,"Expected the invitation, second offer and final decision");
         await save(label);
         return;
