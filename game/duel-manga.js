@@ -560,10 +560,17 @@
     const field=(name,can,def)=>define(name,{activate:{can,resolve:()=>{}},...def});
     const hit=async(d,z,n)=>{
       if(!alive(d,z)||n<=0)return;
-      if(n>=d.battleValue(z))await d.destroy(z,"effect");
-      else await d.addTemp(z,z.defense?{def:-n}:{atk:-n});
+      // Like Dark Jeroid, leave a persistent modifier on this field instance.
+      await gain(d,z,{atk:-n});
     };
-    const token=(d,z)=>({...d.stats(z),name:d.name(z.card),copyNo:z.card.token?.copyNo||z.card.no});
+    const token=(d,z)=>{
+      const copyNo=z.card.token?.copyNo||z.card.no;
+      // Start continuous stat effects from base values, so e.g. Seraphim
+      // Gardna counts the Fairies on the field exactly once.
+      const stats={...d.stats(z),name:d.name(z.card),copyNo};
+      if(D.effectOf(copyNo)?.selfStats)Object.assign(stats,{atk:C.atk(copyNo),def:C.def(copyNo),level:C.level(copyNo)});
+      return stats;
+    };
     const changeTarget=(d,z)=>{if(d.attack){d.attack.target=z;d.attack.redirected=!!z;}};
     const halves=async(d,l)=>{await d.payLp(l.p,half(d.players[l.p].lp));return true;};
 
@@ -635,7 +642,7 @@
       const m=await zone(d,l.p,[...sets(d,1-l.p),...sets(d,l.p)],"Send which Set card to the GY?");
       if(m)await d.sendToGrave(m.card,"effect");
     },turn);
-    const forest=(d,z)=>z.faceUp&&!z.negated&&level(d,z)<=4&&(is(z.card,"Leprechaun")||["Beast","Insect","Plant"].some(t=>H.isType(d,z,t)));
+    const forest=(d,z)=>z.faceUp&&!z.negated&&level(d,z)<=4&&(H.attrOf(d,z)===A.EARTH||["Beast","Insect","Plant"].some(t=>H.isType(d,z,t)));
     field("Deep Forest",any,{onEvent:async(d,z,p,e)=>{
       if(e.type==="attack"&&e.target&&forest(d,e.target)&&await d.yesNo(1-e.p,"Hide in Deep Forest?"))H.negateAttack(d);
     }});
@@ -668,7 +675,7 @@
       (d,l)=>{d.flags.counterPhase=l.p;}, "any");
     define("Strike Back",{atBattleStart:true,opponentHand:true});
     attack("Forced Withdrawal",any,async(d,l,a)=>{H.negateAttack(d);if(alive(d,a.attacker))await d.toHand(a.attacker.card,"effect");});
-    attack("Polarizing Prism",any,async(d,l,a)=>{H.negateAttack(d);await d.destroy(a.attacker,"effect");});
+    attack("Polarizing Prism",any,async(d,l,a)=>{H.negateAttack(d);await hit(d,a.attacker,d.atkOf(a.attacker));});
     attack("Shadow Shield",(d,l,a)=>a.target, d=>changeTarget(d,null));
     attack("Blue on Blue",(d,l,a)=>d.monsters(a.p).length>1,async(d,l,a)=>{
       const t=await zone(d,l.p,d.monsters(a.p).filter(m=>m!==a.attacker),"Force battle with which monster?");
@@ -793,8 +800,8 @@
       const c=await pick(d,p,d.players[p].hand,c=>basic(c)&&C.level(c.no)<=4),m=await zone(d,p,d.monsters(p),"Return which monster?");
       if(m&&c){await d.toHand(m.card,"effect");await summon(d,p,c);}
     });
-    activate("Chronic Déjà Vu",(d,l)=>l.event.p!==l.p&&l.event.zone.faceUp&&!d.monsters(l.p).length&&room(d,l.p),
-      (d,l)=>{if(alive(d,l.event.zone))return d.summonToken(l.p,token(d,l.event.zone));},summons);
+    activate("Chronic Déjà Vu",(d,l)=>l.event.p!==l.p&&l.event.zone.faceUp&&!d.monsters(l.p).length&&d.canSummonToken(l.p,d.stats(l.event.zone)),
+      (d,l)=>{if(alive(d,l.event.zone))return d.summonToken(l.p,token(d,l.event.zone),{copyEffects:true});},summons);
     // A bounded subset-sum search keeps every selectable card part of a legal total.
     function possible(cards,n,slots){
       const sums=new Map([[0,0]]);
@@ -849,14 +856,15 @@
       await d.banish(z.card,"effect");
       z.card.rReturn={p,i,defense:z.defense,turn:d.turn+1};
     },turn);
-    activate("Refracting Prism",(d,l)=>d.monsters(l.p).length===1&&H.up(d,l.p).length&&room(d,l.p)&&d.monsters(1-l.p).length>1,async(d,{p})=>{
+    activate("Refracting Prism",(d,l)=>d.monsters(l.p).length===1&&H.up(d,l.p).length&&d.canSummonToken(l.p,d.stats(H.up(d,l.p)[0]))&&d.monsters(1-l.p).length>1,async(d,{p})=>{
       const z=H.up(d,p)[0];if(!z)return;
       const n=Math.min(free(d,p)+1,d.monsters(1-p).length);if(n<2)return;
-      const stats=token(d,z);
+      const stats={...token(d,z),...d.stats(z)};
+      if(!d.canSummonToken(p,stats))return;
       stats.atk=Math.floor(stats.atk/n);stats.def=Math.floor(stats.def/n);
       await d.addTemp(z,{setAtk:stats.atk,setDef:stats.def});
       for(let i=1;i<n&&room(d,p);i++){
-        const m=await d.summonToken(p,{...stats},{defense:z.defense});if(m)m.data.sendAtEnd=d.turn;
+        const m=await d.summonToken(p,{...stats},{defense:z.defense,copyEffects:true,split:true});if(m)m.data.sendAtEnd=d.turn;
       }
     },turn);
 
@@ -1007,6 +1015,7 @@
   const infected=ev=>ev?.type==="battle-destroyed"&&ev.destroyedAtk<=500&&
     ((ev.destroyedStats?.attribute===A.DARK&&ev.destroyedStats.type===T("Fiend"))||is(ev.card,"Peten the Dark Clown"));
   async function infect(d,p){
+    if(d.vaccinated(1-p))return;
     const deck=d.players[1-p].deck;
     const sample=deck.slice();
     D.shuffle(d,sample);

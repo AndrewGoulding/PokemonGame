@@ -461,7 +461,7 @@
       const l = this.locate(z);
       if (!l) return false;
       if(why==="effect"&&l.i<5){
-        const source=this.reactionSource?.card;
+        const source=(this.reactionSource||this.effectLink)?.card;
         if(this.ignoresTrap(z))return false;
         if(source?.no&&/Virus/.test(CardInfo.name(source.no))&&this.hasEquip(z,"vaccinated"))return false;
         if(this.players[l.p].flags.magicBarrier===this.turn&&source?.no&&
@@ -504,7 +504,10 @@
         const t=await this.pickZone(z.data.necromancy,"Reduce which monster’s ATK?",(m,q)=>q===l.p&&m.faceUp,{area:"monster"});
         if(t)await this.addLink(t,{kind:"self",stats:{atk:-600}});
       }
-      if (e && e.onDestroyed && (wasUp || why === "battle" || e.destroyedSet) && !z.negated && !(this.players[c.owner].grave.includes(c)&&this.liveWith("sealGrave"))) await this.trigger(e.onDestroyed,z, l.p, why, by);
+      // Battle recruiters and similar copies need an actual Graveyard arrival.
+      const missedGrave = c.token && c.no && e?.onDestroyed &&
+        /sent (?:from the field )?to (?:the |your )?(?:Graveyard|GY)/i.test(window.DuelMonsters.text(c.no));
+      if (!missedGrave && e && e.onDestroyed && (wasUp || why === "battle" || e.destroyedSet) && !z.negated && !(this.players[c.owner].grave.includes(c)&&this.liveWith("sealGrave"))) await this.trigger(e.onDestroyed,z, l.p, why, by);
       if(why==="battle")c.battleLoss=this.turn;
       await this.event({ type: why === "battle" ? "battle-destroyed" : "destroyed", card: c, p: l.p, by, destroyedAtk, destroyedStats, wasUp, source:(this.reactionSource||this.effectLink||this.curLink)?.p });
       return true;
@@ -651,7 +654,7 @@
       if(how==="flip"){flags.flips=flags.flipTurn===this.turn?flags.flips+1:1;flags.flipTurn=this.turn;}
       if (!suppressSummonEffects && e?.onSummon && !z.negated && z.faceUp && flags.storm!==this.turn && this.flags.revealed?.[z.card.no]!==this.turn &&
           (flags.water?.turn!==this.turn||flags.water.zone===z))await this.trigger(e.onSummon,z,p,how);
-      await this.event({ type: how === "flip" ? "flip-summoned" : how === "special" ? "special-summoned" : "summoned", p, zone: z, card: z.card, suppressSummonEffects, byEffect:!!this.effectLink });
+      await this.event({ type: how === "flip" ? "flip-summoned" : how === "special" ? "special-summoned" : "summoned", p, zone: z, card: z.card, token: !!z.card.token, suppressSummonEffects, byEffect:!!this.effectLink });
     },
     // A face-down monster turned face up (by a Flip Summon, an attack or an effect): its flip effect.
     async flipUp(z, how, noEffect) {
@@ -687,14 +690,22 @@
       await this.emit({ type: "position", zone: z, p: this.controllerOf(z), defense: true });
     },
     // Tokens: a card made for the duel (its stats given), gone when it leaves the field.
-    async summonToken(p, stats, opts) {
-      if(!this.allowedSummon(p,stats.attribute,stats.type,false)||this.liveWith("noSpecials"))return null;
+    canSummonToken(p,stats) {
       const f=this.players[p].flags;
-      if(f.noSpecialTurn===this.turn||f.valkyrieTurn===this.turn||(f.fairyTurn===this.turn&&stats.type!==17))return null;
-      if(this.liveWith("onlySet",p)||f.yowie===this.turn&&f.specialTurn===this.turn)return null;
+      return this.freeMonsterZone(p)>=0 && this.allowedSummon(p,stats.attribute,stats.type,false) &&
+        !this.liveWith("noSpecials") && !this.liveWith("onlySet",p) && !f.noSpecialSummon &&
+        f.noSpecialTurn!==this.turn && f.valkyrieTurn!==this.turn &&
+        (f.fairyTurn!==this.turn || stats.type===17) && !(f.yowie===this.turn && f.specialTurn===this.turn);
+    },
+    async summonToken(p, stats, opts) {
+      if(!this.canSummonToken(p,stats))return null;
+      const f=this.players[p].flags;
       f.specialCount=f.specialTurn===this.turn?f.specialCount+1:1;
       f.nonValkyrieTurn=this.turn;
-      const c = { uid: uidNext++, no: 0, owner: p, token: Object.assign({ name: "Token", atk: 0, def: 0, level: 1, type: 0, attribute: 0 }, stats) };
+      // Effect copies use the original effect registry but remain Tokens.
+      // They never enter a pile or acquire the original's proper-summon status.
+      const copy = opts?.copyEffects && stats.copyNo;
+      const c = { uid: uidNext++, no: copy || 0, owner: p, token: Object.assign({ name: "Token", atk: 0, def: 0, level: 1, type: 0, attribute: 0 }, stats) };
       const i = this.freeMonsterZone(p);
       if (i < 0) return null;
       const z = newZone(c, { faceUp: true, defense: !!(opts && opts.defense), placedTurn: this.turn, summonedBy: "special" });
@@ -702,7 +713,10 @@
       z.data.cannotTribute = !!(opts && opts.noTribute);
       this.players[p].zones[i] = z;
       await this.emit({ type: "summon", p, i, zone: z, card: c, how: "token" });
-      await this.event({ type: "special-summoned", p, zone: z, card: c, token: true, byEffect:!!this.effectLink });
+      if (copy) {
+        if (opts.split) await this.addTemp(z,{setAtk:stats.atk,setDef:stats.def});
+        await this.summoned(p,z,"special");
+      } else await this.event({ type: "special-summoned", p, zone: z, card: c, token: true, byEffect:!!this.effectLink });
       return z;
     },
     async takeControl(z, p) {
@@ -760,6 +774,14 @@
     // Equip `card` (in zone eq) to monster zone z.
     ignoresTrap(z,card=this.reactionSource?.card) {
       return !!card?.no&&CardInfo.isTrap(card.no)&&!!z&&this.hasEquip(z,"trapCharm");
+    },
+    // A live Vaccination protects its host, and that monster's controller
+    // when a Virus acts on a player, hand, draw or Deck instead of a monster.
+    vaccinated(p) {
+      return this.monsters(p).some(z=>z.faceUp && this.hasEquip(z,"vaccinated"));
+    },
+    virusTargets(p) {
+      return this.monsters(p).filter(z=>!this.hasEquip(z,"vaccinated"));
     },
     hasEquip(z,prop) {
       return z.links.some(k=>k.kind==="equip"&&(prop==="syncProtection"?
@@ -992,7 +1014,9 @@
     negated(kind, except) {
       for (const q of [0, 1]) for (const z of this.allZones(q)) {
         if (!z.faceUp || z.negated || z === except) continue;
-        const e = effectOf(z.card.no);
+        // A Spell cannot supply its own negation. Resolving Synchronic
+        // Ability here for Spell checks would ask whether it negates itself.
+        const e = this.fieldEffect(z,kind==="spell");
         if (e && (kind === "trap" ? e.negatesTraps : e.negatesSpells)) return true;
       }
       return false;
@@ -1007,10 +1031,10 @@
     },
     // Copies are scoped to the recipient zone. Keep its printed name, stats,
     // summon rules and original effects, and discard inherited hooks on exit.
-    fieldEffect(z) {
+    fieldEffect(z,skipSync=false) {
       const own=effectOf(z.card.no);
       const inherited=z.data?.medicine;
-      const sync=z.links?.find(k=>k.kind==="equip"&&k.from?.data.sync&&this.live(k.from));
+      const sync=skipSync ? null : z.links?.find(k=>k.kind==="equip"&&k.from?.data.sync&&this.live(k.from));
       if(!inherited&&!sync)return own;
       return Object.assign({},effectOf(inherited),effectOf(sync?.from.data.sync),own);
     },
@@ -3924,7 +3948,7 @@
     for (const c of cs || []) await d.banish(c, "cost"); if (cs && cs.length && link.zone && d.locate(link.zone)) link.zone.links.push({ kind: "self", stats: { atk: 300 * cs.length }, until: d.turn + 1 }); } } });
   define("Gray Wing", { ignition: { can: (d, ctx) => d.phase === "main1" && ctx.p === d.turnPlayer && once(ctx.zone, d) && d.players[ctx.p].hand.length > 0, cost: discardCost(), resolve: async (d, link) => { if (link.zone) link.zone.data.twiceTurn = d.turn; } } });
   define("Tribe-Infecting Virus", { ignition: { repeatable: true, can: (d, ctx) => d.players[ctx.p].hand.length > 0 && up(d).length > 0, cost: discardCost(), resolve: async (d, link) => {
-    const o = await d.choose(link.p, "Declare a Type.", DM.TYPESLIST()); if (o) await H.destroyAll(d, up(d).filter((z) => H.typeOf(d, z) === o.value)); } } });
+    const o = await d.choose(link.p, "Declare a Type.", DM.TYPESLIST()); if (o) await H.destroyAll(d, up(d).filter((z) => H.typeOf(d, z) === o.value && !d.hasEquip(z,"vaccinated"))); } } });
   define("Magical Scientist", { ignition: { repeatable: true, can: (d, ctx) => d.players[ctx.p].lp > 1000 && H.canSummonHere(d, ctx.p) && d.players[ctx.p].fusion.some((c) => C.level(c.no) <= 6),
     cost: async (d, link) => { await d.payLp(link.p, 1000); return true; },
     resolve: async (d, link) => { const c = await d.pickCard(link.p, "Special Summon which Fusion Monster?", d.players[link.p].fusion, (c) => C.level(c.no) <= 6); const z = c ? await ss(d, link.p, c) : null; if (z) { z.data.noDirect = true; z.data.toExtraAtEnd = d.turn; } } } });
@@ -5816,7 +5840,7 @@
       if (how === "flip") { z.data.xFlipTurn = this.turn; if (z.data.xFanned === this.turn) { z.data.xFanned = null; await this.destroy(z, "effect"); return; } }
       drain(this);
       if (!z.negated) return o.summoned.call(this, p, z, how, suppressSummonEffects);
-      await this.event({ type: how === "flip" ? "flip-summoned" : how === "special" ? "special-summoned" : "summoned", p, zone: z, card: z.card, suppressSummonEffects, byEffect:!!this.effectLink });
+      await this.event({ type: how === "flip" ? "flip-summoned" : how === "special" ? "special-summoned" : "summoned", p, zone: z, card: z.card, token: !!z.card.token, suppressSummonEffects, byEffect:!!this.effectLink });
     };
     d.fullStats = function (z, base, raw) { return this.flags.xReverse === this.turn || equipsOff(this) ? fullStatsX.call(this, z, base, raw) : o.fullStats.call(this, z, base, raw); };
     // (A Feint Plan, Staunch Defender)
@@ -6204,11 +6228,13 @@
       const z = await d.pickZone(link.p, "Tribute which DARK monster with 1000 or less ATK?", (x, q) => q === link.p && H.attrOf(d, x) === ATTR.DARK && d.atkOf(x) <= 1000, { sides: [link.p], area: "monster", cancel: true });
       if (!z) return false; await d.sendToGrave(z.card, "tribute"); return true; },
     resolve: async (d, link) => {
-      const q = 1 - link.p, pl = d.players[q];
-      pl.flags.xNoDamage = d.turn + 1;
-      await show(d, link.p, "Their hand and monsters:", pl.hand.concat(d.monsters(q).map((z) => z.card)));
-      for (const c of pl.hand.filter((c) => C.isMonster(c.no) && C.atk(c.no) >= 1500)) await d.sendToGrave(c, "destroyed");
-      await H.destroyAll(d, d.monsters(q).filter((z) => d.atkOf(z) >= 1500));
+      const q = 1 - link.p, pl = d.players[q], protectedPlayer = d.vaccinated(q);
+      if (!protectedPlayer) pl.flags.xNoDamage = d.turn + 1;
+      const visible = (protectedPlayer ? [] : pl.hand).concat(d.virusTargets(q).map(z=>z.card));
+      if (visible.length) await show(d, link.p, protectedPlayer ? "Their monsters:" : "Their hand and monsters:", visible);
+      if (!protectedPlayer) for (const c of pl.hand.filter((c) => C.isMonster(c.no) && C.atk(c.no) >= 1500)) await d.sendToGrave(c, "destroyed");
+      await H.destroyAll(d, d.virusTargets(q).filter((z) => d.atkOf(z) >= 1500));
+      if (protectedPlayer) return;
       const cs = await d.pickCards(q, "Destroy up to 3 monsters with 1500 or more ATK in your Deck?", pl.deck, (c) => C.isMonster(c.no) && C.atk(c.no) >= 1500, { count: 3, min: 0 });
       for (const c of cs || []) await d.sendToGrave(c, "destroyed");
       DM.shuffle(d, pl.deck); } } });
@@ -6222,7 +6248,9 @@
       for (const z of zs) await d.sendToGrave(z.card, "tribute");
       link.data.n = zs.length; return true; },
     resolve: async (d, link) => {
-      const q = 1 - link.p, cs = await d.pickCards(q, "Send " + link.data.n + " Spell Cards from your Deck to the Graveyard.", d.players[q].deck, (c) => C.isSpell(c.no), { count: link.data.n });
+      const q = 1 - link.p;
+      if (d.vaccinated(q)) return;
+      const cs = await d.pickCards(q, "Send " + link.data.n + " Spell Cards from your Deck to the Graveyard.", d.players[q].deck, (c) => C.isSpell(c.no), { count: link.data.n });
       for (const c of cs || []) await d.sendToGrave(c, "effect"); DM.shuffle(d, d.players[q].deck); } } });
 
   // ----- Destruction -----
@@ -7553,7 +7581,7 @@
         const p = except && this.locate(except) ? this.controllerOf(except) : this.e51P;
         for (const q of [0, 1]) for (const z of this.allZones(q)) {
           if (!z.faceUp || z.negated || z === except) continue;
-          const e = effectOf(z.card.no);
+          const e = this.fieldEffect(z);
           if (e && e.negatesTraps && !(p != null && q === p && amplified(this, z))) return true;
         }
         return false;
@@ -8546,7 +8574,7 @@
     const f = d.players[p].flags;
     if (c.x5Lure) { c.x5Lure = false; await d.emit({ type: "reveal", p, card: c }); await d.sendToGrave(c, "effect"); return; }
     if (f.x5Show && f.x5Show.left > 0) await show(d, 1 - p, "The card your opponent drew:", [c]);
-    if (f.x5Virus && d.turn <= f.x5Virus.until) {
+    if (f.x5Virus && d.turn <= f.x5Virus.until && !d.vaccinated(p)) {
       await show(d, f.x5Virus.by, "The card your opponent drew:", [c]);
       if (C.isMonster(c.no) && C.atk(c.no) <= 1500 && d.players[p].hand.includes(c)) await d.sendToGrave(c, "destroyed");
     }
@@ -8950,12 +8978,13 @@
       const z = await d.pickZone(link.p, "Tribute which DARK monster with 2000 or more ATK?", (x, q) => q === link.p && x.faceUp && H.attrOf(d, x) === ATTR.DARK && d.atkOf(x) >= 2000 && !x.data.cannotTribute, { sides: [link.p], area: "monster", cancel: true });
       if (!z) return false; await d.sendToGrave(z.card, "tribute"); return true; },
     resolve: async (d, link) => {
-      const q = 1 - link.p, pl = d.players[q];
-      await show(d, link.p, "Their hand and monsters:", pl.hand.concat(d.monsters(q).map((z) => z.card)));
-      for (const c of pl.hand.filter((c) => C.isMonster(c.no) && C.atk(c.no) <= 1500)) await d.sendToGrave(c, "destroyed");
-      await H.destroyAll(d, d.monsters(q).filter((z) => (z.faceUp ? d.atkOf(z) : C.atk(z.card.no)) <= 1500));
+      const q = 1 - link.p, pl = d.players[q], protectedPlayer = d.vaccinated(q);
+      const visible = (protectedPlayer ? [] : pl.hand).concat(d.virusTargets(q).map(z=>z.card));
+      if (visible.length) await show(d, link.p, protectedPlayer ? "Their monsters:" : "Their hand and monsters:", visible);
+      if (!protectedPlayer) for (const c of pl.hand.filter((c) => C.isMonster(c.no) && C.atk(c.no) <= 1500)) await d.sendToGrave(c, "destroyed");
+      await H.destroyAll(d, d.virusTargets(q).filter((z) => (z.faceUp ? d.atkOf(z) : C.atk(z.card.no)) <= 1500));
       // (until the end of their 3rd turn after this one)
-      pl.flags.x5Virus = { by: link.p, until: d.turn + (d.turnPlayer === link.p ? 5 : 6) };
+      if (!protectedPlayer) pl.flags.x5Virus = { by: link.p, until: d.turn + (d.turnPlayer === link.p ? 5 : 6) };
     } } });
   define("Forced Ceasefire", { activate: { can: (d, ctx) => handCount(d, ctx) > 0, cost: discardCost(null, "Discard which card?"), resolve: async (d) => { d.flags.noTrapsTurn = d.turn; } } });
   define("Penalty Game!", { activate: { can: (d, ctx) => d.players[1 - ctx.p].hand.length === 4, resolve: async (d, link) => {
@@ -10305,16 +10334,16 @@
     resolve:(d,{p})=>H.destroyAll(d,d.allZones(1-p))
   }});
   D.virusCheck=async(d,q,cards)=>{
-    if(!cards.length)return;
+    if(!cards.length || d.vaccinated(q))return;
     await d.ask(1-q,{type:"cards",prompt:"Doom Virus Dragon",min:1,max:1,options:cards.map(card=>({label:d.name(card),card}))});
     for(const c of cards)if(d.players[q].hand.includes(c)&&C.isMonster(c.no)&&C.atk(c.no)>=1500)await d.sendToGrave(c,"destroyed");
   };
   define("Doom Virus Dragon",{namedSummonOnly:true,onSummon:async(d,z,p,how)=>{
     if(how!=="special")return;
     const q=1-p,pl=d.players[q];
-    pl.flags.virusThrough=d.turn+(d.turnPlayer===p?5:6);
-    await D.virusCheck(d,q,pl.hand.concat(d.monsters(q).map(m=>m.card)));
-    await H.destroyAll(d,d.monsters(q).filter(m=>(m.faceUp?d.atkOf(m):C.atk(m.card.no))>=1500));
+    if(!d.vaccinated(q))pl.flags.virusThrough=d.turn+(d.turnPlayer===p?5:6);
+    await D.virusCheck(d,q,pl.hand.concat(d.virusTargets(q).map(m=>m.card)));
+    await H.destroyAll(d,d.virusTargets(q).filter(m=>(m.faceUp?d.atkOf(m):C.atk(m.card.no))>=1500));
   }});
 
   const arm=async(d,z,p,m,stats)=>{

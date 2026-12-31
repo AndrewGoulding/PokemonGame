@@ -461,7 +461,7 @@ function setup(response){
     const {d,put,a}=setup("Chronic Déjà Vu");
     put("Chronic Déjà Vu",0,5).faceUp=false;
     await d.specialSummon(1,card("Seraphim Gardna",1));
-    const m=d.monsters(0)[0];assert(m.card.token);assert.equal(d.defOf(m),2000);assert.equal(d.defOf(d.monsters(1)[0]),2300);
+    const m=d.monsters(0)[0];assert(m.card.token);assert.equal(d.defOf(m),2300);assert.equal(d.defOf(d.monsters(1)[0]),2300);
   }
   {
     const {d,put,a}=setup("Forceful Deal");
@@ -488,6 +488,184 @@ function setup(response){
     const draw=card("Jar of Greed");a.hand.push(draw);a.deck.push(card("Silver Fang"));
     await d.doAction(0,d.mainActions(0).find(o=>o.card===draw&&o.act==="activate"));
     assert.equal(a.hand.length,1);assert.equal(a.flags.crossCounter,undefined);
+  }
+  // Manga hits are persistent ATK losses. Neither position nor reaching zero kills a monster.
+  {
+    const {d,put,act}=setup();
+    const mage=put("Dark Magician"),weak=put("Kuriboh",1),wall=put("Material Armadillo",1),strong=put("Material Lion",1);
+    wall.defense=true;
+    await act("Flames of the Archfiend");
+    await d.finishTurn();
+    assert.equal(d.atkOf(mage),2500);assert.equal(d.monsters(1).length,3);
+    assert.deepEqual([d.atkOf(weak),d.atkOf(wall),d.defOf(wall),d.atkOf(strong)],[0,0,2000,800]);
+  }
+  {
+    const {d,put}=setup();
+    const m=put("Grenadier"),wall=put("Material Armadillo",1),weak=put("Kuriboh",1),other=put("Material Lion",1);
+    wall.defense=weak.defense=true;
+    await d.attackWith(0,m,wall);await d.finishTurn();
+    assert.equal(d.atkOf(wall),500);assert(d.locate(weak));assert.equal(d.atkOf(weak),0);
+    assert.equal(d.defOf(weak),200);assert.equal(d.atkOf(other),1300);
+  }
+  {
+    const {d,put}=setup("Polarizing Prism");
+    put("Polarizing Prism",0,5).faceUp=false;
+    const m=put("Material Lion",1);
+    d.turnPlayer=1;d.phase="battle";await d.attackWith(1,m,null);await d.finishTurn();
+    assert(d.locate(m));assert.equal(d.atkOf(m),0);
+  }
+  {
+    const {d,put}=setup("Power Collapse");
+    put("Power Collapse",0,5).faceUp=false;
+    const m=put("Blue-Eyes White Dragon"),wall=put("Material Armadillo",1),other=put("Material Bat",1);
+    wall.defense=other.defense=true;
+    d.phase="battle";await d.attackWith(0,m,wall);await d.finishTurn();
+    assert(d.locate(other));assert.equal(d.atkOf(other),200);assert.equal(d.defOf(other),1700);
+  }
+  for(const [name,hides] of [["Grenadier",true],["Leprechaun",true],["Material Bat",false],["Silver Fang",true],["Blue-Eyes White Dragon",false]]){
+    const {d,put,act}=setup();
+    const m=put(name),att=put("Blue-Eyes White Dragon",1);
+    await act("Deep Forest");d.turnPlayer=1;d.phase="battle";
+    await d.attackWith(1,att,m);assert.equal(!!d.locate(m),hides,name);
+  }
+  // A Virus can still hit an unprotected monster next to the vaccinated host.
+  const viruses=["Tribe-Infecting Virus","Crush Card Virus","Virus Cannon","Deck Devastation Virus","Doom Virus Dragon","Deck Destruction Virus"];
+  assert.deepEqual(YUGIOH_CARDS.cards.filter(c=>c&&/virus/i.test(c[0])).map(c=>c[0]).sort(),viruses.slice().sort());
+  for(const name of viruses){
+    const {d,put,act,a}=setup();
+    const low=name==="Deck Devastation Virus";
+    const creature=low?"Kuriboh":"Blue-Eyes White Dragon";
+    const safe=put(creature),exposed=put(creature);
+    const vaccine=await act("Vaccination");
+    const hand=card(creature);a.hand.push(hand);
+    a.deck.push(card("Dark Hole"),card("Monster Reborn"),card(creature));
+    const link={card:card(name,1),p:1,data:{n:2},event:{type:"battle-destroyed",destroyedAtk:500,card:card("Peten the Dark Clown")}};
+    const e=D.effectOf(N(name));
+    const resolve=async()=>{
+      if(name==="Doom Virus Dragon")await e.onSummon(d,put(name,1),1,"special");
+      else if(e.ignition)await e.ignition.resolve(d,link);
+      else await e.activate.resolve(d,link);
+    };
+    await resolve();
+    assert(d.locate(safe),name);assert(a.hand.includes(hand),name);assert.equal(a.deck.length,3,name);
+    assert(!a.flags.virusThrough&&!a.flags.x5Virus);
+    if(!["Virus Cannon","Deck Destruction Virus"].includes(name))assert(!d.locate(exposed),name);
+    await d.destroy(vaccine,"effect");await resolve();
+    if(["Virus Cannon","Deck Destruction Virus"].includes(name))assert(a.deck.length<3,name);
+    else assert(!d.locate(safe),name);
+  }
+  for(const name of ["Deck Devastation Virus","Doom Virus Dragon"]){
+    const {d,put,act,a}=setup();
+    put("Silver Fang");const eq=await act("Vaccination");
+    const doom=name==="Doom Virus Dragon";
+    if(doom)a.flags.virusThrough=d.turn+3;else a.flags.x5Virus={by:1,until:d.turn+3};
+    const creature=doom?"Dark Magician":"Kuriboh";
+    a.deck.push(card(creature),card(creature));await d.drawCards(0,1);
+    assert.equal(a.hand.length,1,name);await d.destroy(eq,"effect");await d.drawCards(0,1);
+    assert.equal(a.hand.length,1,name);
+  }
+  // Copy field abilities, including activated effects, summon triggers and stat recalculation.
+  {
+    const {d,put,act,b}=setup();
+    const original=put("Speed Jaguar");for(let i=0;i<3;i++)put("Material Lion",1);
+    await act("Refracting Prism");
+    assert.equal(d.monsters(0).length,3);
+    for(const z of d.monsters(0)){
+      assert(d.live(z).battleDamage);assert.equal(d.atkOf(z),333);
+      const lp=b.lp;await d.attackWith(0,z,null);assert.equal(lp-b.lp,666);
+    }
+    await d.finishTurn();assert.deepEqual(d.monsters(0),[original]);
+  }
+  {
+    const {d,put,act}=setup();
+    put("Seraphim Gardna");put("Seraphim Saber",1);put("Seraphim Blaster",1);
+    await act("Refracting Prism");
+    for(const z of d.monsters(0))assert.equal(d.defOf(z),1300);
+  }
+  {
+    const {d,put,act}=setup();
+    put("Jinzo");put("Material Lion",1);put("Material Bat",1);
+    await act("Refracting Prism");await d.destroy(d.monsters(0)[0],"effect");
+    assert(d.stopped("trap",1));assert(d.negated("trap"));
+    await d.finishTurn();assert(!d.stopped("trap",1));
+  }
+  {
+    const {d,put,use,a}=setup("Chronic Déjà Vu");
+    put("Chronic Déjà Vu",0,5).faceUp=false;
+    await d.specialSummon(1,card("Exiled Force",1));
+    const m=d.monsters(0)[0];await use(m);
+    assert(!d.locate(m));assert(!a.grave.includes(m.card));assert.equal(d.monsters(1).length,0);
+  }
+  {
+    const {d,put}=setup("Chronic Déjà Vu");
+    put("Chronic Déjà Vu",0,5).faceUp=false;
+    await d.specialSummon(1,card("Dark Jeroid",1));
+    assert.equal(d.atkOf(d.monsters(0)[0]),0);
+  }
+  // Tokens vanish. Only the real cards can satisfy a sent-to-Graveyard condition.
+  for(const name of ["Sangan","Witch of the Black Forest","Mystic Tomato","Pyramid Turtle","Newdoria"]){
+    const {d,put,act,a}=setup();
+    const real=put(name),enemy=put("Material Lion",1);put("Material Bat",1);
+    a.deck.push(card(name==="Pyramid Turtle"?"Dragon Zombie":"Kuriboh"));
+    await act("Refracting Prism");const copy=d.monsters(0)[1];
+    await d.destroy(copy,"battle",enemy);
+    assert(!a.grave.includes(copy.card));assert.equal(a.deck.length,1,name);assert(d.locate(enemy));
+    await d.destroy(real,"battle",enemy);
+    assert(a.grave.includes(real.card));
+    if(name==="Newdoria")assert(!d.locate(enemy));else assert.equal(a.deck.length,0,name);
+  }
+  for(const restriction of ["noSpecialSummon","noSpecialTurn","Jowgen the Spiritualist"]){
+    const {d,put,a}=setup();
+    const m=put("Material Lion");put("Material Bat",1);put("Material Armadillo",1);
+    if(restriction==="Jowgen the Spiritualist")put(restriction,1);
+    else a.flags[restriction]=restriction==="noSpecialTurn"?d.turn:true;
+    a.hand.push(card("Refracting Prism"));
+    assert(!d.mainActions(0).some(o=>o.act==="activate"&&o.card===a.hand[0]));
+    assert.equal(d.atkOf(m),1800);
+  }
+  // Summoning a Token is not a proper Fusion or Ritual Summon of the source.
+  for(const name of ["Doom Virus Dragon","Black Luster Soldier","The Wicked Eraser"]){
+    const {d,put,act,a}=setup();
+    const real=put(name);put("Material Lion",1);put("Material Bat",1);
+    await act("Refracting Prism");const copy=d.monsters(0)[1];
+    assert(copy.card.token&&!copy.card.proper);
+    await d.sendToGrave(real.card,"effect");assert(!await d.specialSummon(0,real.card),name);
+    assert(a.grave.includes(real.card));assert(!a.grave.includes(copy.card));
+  }
+  // Inherited field text expires when its host leaves. The original keeps its
+  // own Graveyard trigger and the recipient keeps its own revival conditions.
+  {
+    const {d,put,act,a}=setup();
+    put("Sangan");a.deck.push(card("Kuriboh"),card("Silver Fang"));
+    const m=await act("Krepaal","summon");
+    assert.equal(a.deck.length,1);
+    await act("Medicine Eater");d.turn++;
+    await d.destroy(m,"effect");assert.equal(a.deck.length,1);
+    const revived=await d.specialSummon(0,m.card);assert(revived);
+    assert(!revived.data.medicine);assert.equal(d.atkOf(revived),2200);
+  }
+  {
+    const {d,put,act}=setup();
+    put("Jinzo");const m=await act("Krepaal","summon");await act("Medicine Eater");
+    assert(!d.negated("spell"));
+    assert(d.stopped("trap",1));assert(d.negated("trap"));
+    await d.destroy(m,"effect");assert(!d.negated("trap"));
+  }
+  {
+    const {d,put,act}=setup();
+    const host=put("Mechanicalchaser"),source=put("Jinzo");
+    const eq=await act("Synchronic Ability");await d.destroy(source,"effect");
+    assert(d.stopped("trap",1));assert(d.negated("trap"));
+    await d.destroy(eq,"effect");assert(!d.negated("trap"));assert(d.locate(host));
+  }
+  {
+    const {d,put,act,a}=setup();
+    const host=put("Kuriboh"),source=put("The Wicked Eraser");
+    await act("Synchronic Ability");assert(d.live(host).noSpecial);
+    await d.sendToGrave(host.card,"effect");await d.sendToGrave(source.card,"effect");
+    assert(!await d.specialSummon(0,source.card));
+    const revived=await d.specialSummon(0,host.card);assert(revived);
+    assert(!d.live(revived)?.noSpecial);
   }
   // Exercise the inventory entry point, including a duplicate request during a skip.
   {
