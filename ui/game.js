@@ -4713,17 +4713,11 @@
         if(Rescue.places.includes(player.location.map))items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Choose your destination."});
         if(player.location.map===Rescue.camp)items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Continue along the mountain trail."});
         if(player.location.map===Rescue.woods){
-          items.splice(items.findIndex(i=>i.key==="save"),1);
-          const floor=Rescue.floor;
-          if(floor&&!floor.target&&!floor.autoClear&&!floor.guards.length&&
-            floor.goal===player.location.y*56+player.location.x&&!Rescue.mirageActive(player.realms.rescue.run,floor))
-            items.splice(-1,0,{key:"stairs",label:"Stairs",help:"Proceed to the next floor."});
-          items.splice(-1,0,{key:"rescueOthers",label:"Others",help:"Check messages, missions and recruitment."});
-          items.splice(1,0,{key:"rescueSuspend",label:"Quicksave",help:"Quicksave or Give Up."});
-          items.splice(2,0,{key:"rescueActions",label:"Actions",help:"Use or set moves, aim, wait or change leader."});
-          items.splice(2,0,{key:"rescueTactics",label:"Tactics",help:"Set IQ skills, tactics and moves."});
-          if(Rescue.rules(player.realms.rescue.run.zone))
-            items.splice(2,0,{key:"rescueRules",label:"Rules",help:"Check this floor’s limits and recruitment rules."});
+          // B24E 080FE97C. Access stairs and dropped items via Ground.
+          items.splice(0,items.length,
+            {key:"rescueActions",label:"Moves"},{key:"rescueBag",label:"Items"},
+            {key:"rescueTactics",label:"Team"},{key:"rescueOthers",label:"Others"},
+            {key:"rescueGround",label:"Ground"});
         }
       }
       for (const it of items) it.help = it.help || START_HELP[it.key];
@@ -4737,7 +4731,7 @@
       const v = r.key;
       if (v === "exit") return;
       if (v==="rescueOthers")return rescueEvent("others");
-      if (v==="stairs")return rescueEvent("goal");
+      if (v==="rescueGround")return rescueEvent("ground");
       if (v==="dungeons")return rescueEvent(v);
       if (v==="rescueQuiz"){
         if(await RescueOpening.run(player.realms.rescue))Overworld.follower.refresh();
@@ -4748,8 +4742,7 @@
       if (v==="rescueRecords")return rescueEvent("records");
       if (v==="rescueJobs")return rescueEvent("jobs");
       if (v==="rescueTactics")return rescueEvent("tactics");
-      if (v==="rescueRules")return rescueEvent("rules");
-      if (v==="rescueBag" || v==="rescueSuspend")return rescueEvent(v==="rescueBag"?"bag":"suspend");
+      if (v==="rescueBag")return rescueEvent("bag");
       if (v === "streetItems") {await streetInventory();return persist();}
       if (v === "ultimax") {
         clearMenu();

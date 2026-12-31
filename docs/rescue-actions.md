@@ -1,6 +1,8 @@
 # Dungeon controls and action timing
 
-Open **Start → Actions** to choose a move, register it, face a direction, attack, wait or switch to an eligible teammate. The gold arrow shows the current direction. Dungeon actors use the eight-direction AX animations where available.
+Open **Start → Moves** to choose a move, register it, face a direction, attack, wait or switch to an eligible teammate. The gold arrow shows the current direction. Dungeon actors use the eight-direction AX animations where available.
+
+Use **Team** for tactics and IQ skills. **Others** includes game options, Quicksave or Give Up, the message log, mission objectives, hints, rules and unlocked jobs. **Ground** reopens the stairs or the item underfoot. On Tiny Woods B3F, take the stairs and choose **Proceed** to reach Caterpie in the clearing.
 
 | Input | Dungeon action |
 | --- | --- |
@@ -11,7 +13,7 @@ Open **Start → Actions** to choose a move, register it, face a direction, atta
 | L + Z or V | Use this leader's set move or linked group. |
 | X + Z or period | Wait while the leader has Belly remaining. |
 | Hold X while moving | Run while the leader has Belly remaining. |
-| Rescue Bag | Select a projectile or Blast Seed to use it in the direction shown. |
+| Start → Items | Select a projectile or Blast Seed to use it in the direction shown. |
 
 Wild enemies occupy their tiles during combat. The leader can move away, attack or choose another action on the next input. Movement, attacks and waiting share the team and enemy turn scheduler. Leader changes require the campaign's team formation unlock and the dungeon's switch flag. The camera moves to the new leader's tile. HP, effects and held items stay with the individual.
 

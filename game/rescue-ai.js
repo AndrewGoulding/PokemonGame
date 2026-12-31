@@ -682,6 +682,7 @@ window.RescueAI=(()=>{
     (report.animations??=[]).push({noteIndex:report.notes.length,from:point(u),to:point(target),move:move||"Attack",
       label:result.missed?"Miss":result.blocked?"Blocked":amount>0?"−"+amount:amount<0?"+"+(-amount):"",
       fainted:target.hp===0,before,hp:target.hp,max:target.max});
+    return report.animations.at(-1);
   }
   // B24E 0806A458 keeps the current target when surrounded.
   function damageFacing(ctx,attacker,target){
@@ -755,7 +756,7 @@ window.RescueAI=(()=>{
       if(result.sleepTarget&&!ctx.responding)(ctx.sleepReplies??=new Set()).add(target);
       if(name==="Overheat"&&result.hits)overheat=true;
       if(target.hp<before)damageFacing(ctx,u,target);
-      record(report,u,target,ctx.bideRelease?"Bide":name,before,result);
+      const animation=record(report,u,target,ctx.bideRelease?"Bide":name,before,result);
       if(target.hp<before&&target.abilities.includes("Illuminate")){
         if(r.thief)r.guardTurn=r.turns+1;
         else r.wildClock=RescueSquare.intervals[0]-1;
@@ -771,9 +772,14 @@ window.RescueAI=(()=>{
         else if(result.intercepted)report.notes.push("Intercepted!");
         else if(result.hits>1)report.notes.push(result.hits+" hits!");
         else if(result.critical)report.notes.push("Critical hit!");
-      }else if(result.damage)report.notes.push((name||"Attack")+" -"+result.damage);
+      }
+      // B24E 080F9A3C. A normal hit reports damage without a move announcement.
+      if(result.damage){
+        const victim=target.side?target.name:RescueStory.displayName(s,target.name);
+        animation.damageText=victim+" took "+result.damage+" damage!";
+        report.notes.push(animation.damageText);
+      }
       if(!u.side&&target.side&&result.damage&&kind!=="attack"&&target.credit!=="linked")target.credit=kind;
-      if(u.leader&&result.damage)report.notes.push(target.name+" -"+result.damage);
       if(!target.hp&&target.side){
         if(target===primary){report.finisher=u.name;report.indirect=!!u.side;}
         else if(!u.side){

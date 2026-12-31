@@ -341,8 +341,8 @@ window.RescueOpening=(()=>{
       });
     }
     // B24E dungeon inventory has two ten-slot pages followed by single items.
-    async function dungeonItems(pages,icon){
-      let page=0,cursor=0,choice=-1;
+    async function dungeonItems(pages,icon,page=0){
+      let cursor=0,choice=-1;
       const current=()=>pages[page].rows[cursor];
       function paint(){
         const {title,rows}=pages[page],row=current();
@@ -643,15 +643,51 @@ window.RescueOpening=(()=>{
     async function commands(items,cursor,s){
       cursor=Math.max(0,Math.min(cursor,items.length-1));
       const r=s.run,leader=RescueFriends.leader(s);
-      const heading=r?Rescue.zones[r.zone].name+" "+Rescue.label(r):"Team "+(s.teamName||"Rescue");
-      const stats=[...wrap(heading,116),...wrap(RescueStory.displayName(s,leader)+"  Lv. "+RescueFriends.level(s,leader),116)];
-      if(r)stats.push("HP "+r.hp+"/"+Rescue.leaderStats(s)[0],"Belly "+r.belly);
-      stats.push("Money "+s.money+" Poké");
+      const heading=r?Rescue.zones[r.zone].name:"Team "+(s.teamName||"Rescue");
+      const stats=[...wrap(heading,116),...wrap(RescueStory.displayName(s,leader)+"  Lv. "+RescueFriends.level(s,leader),116),"Money "+s.money+" Poké"];
+      // The dungeon uses three translucent windows, unlike the town menu.
+      const party=r?RescueFriends.party(s).slice(0,4):[];
+      function dungeonMenu(frame){
+        const border=["#7868f8","#f87050","#58c888"][s.windows||0];
+        function panel(x,y,w,h){
+          rect(x+2,y,w-4,h,border);
+          rect(x,y+2,2,h-4,border);
+          rect(x+w-2,y+2,2,h-4,border);
+          g.clearRect(x+7,y+3,w-14,h-6);
+          rect(x+7,y+3,w-14,h-6,"#08183888");
+          rect(x+7,y+3,w-14,1,"#282058");
+          rect(x+7,y+h-4,w-14,1,"#b8c0ff");
+        }
+        function fit(label,x,y,max){
+          g.save();g.translate(x,y);g.scale(Math.min(1,max/Math.max(1,width(label))),1);
+          text(label,0,0);g.restore();
+        }
+        panel(8,16,64,72);
+        items.forEach((item,i)=>{
+          const y=24+12*i;
+          if(i===cursor)pointer(15+((frame>>4)&1),y);
+          text(item.label,24,y);
+        });
+        panel(72,24,152,32);
+        fit(heading,148-Math.min(130,width(heading))/2|0,33,130);
+        panel(8,96,224,64);
+        party.forEach((n,i)=>{
+          const max=RescueProgress.stats(n,RescueFriends.level(s,n),s).hp;
+          const hp=n===leader?r.hp:r.recruitHP?.[n]??r.allyHP?.[n]??max;
+          fit(RescueStory.displayName(s,n),19,103+12*i,62);
+          const value=hp+"/"+max;
+          fit(value,124-Math.min(42,width(value)),103+12*i,42);
+        });
+        const minutes=Math.floor((window.Game.player.playTimeMs||0)/60000);
+        ["Belly "+r.belly+"/"+r.maxBelly,"Money "+s.money+" P","Weather: "+RescueEffects.label(r),
+          "Play: "+Math.floor(minutes/60)+":"+String(minutes%60).padStart(2,"0")].forEach((line,i)=>fit(line,131,103+12*i,92));
+      }
       const setCursor=()=>{
         canvas.dataset.cursor=cursor;
         canvas.setAttribute("aria-label",items[cursor].label);
       };
       show("start",heading,frame=>{
+        if(r)return dungeonMenu(frame);
         box(4,3,96,12+14*items.length);
         items.forEach((item,i)=>{
           const y=9+14*i;

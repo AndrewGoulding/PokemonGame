@@ -66,7 +66,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       await press("ArrowDown");await press("z");await menu("dialogue");await shot("info");await press("z");
       await menu("multichoice");await press("x");await idle();
       assert.equal(await s.eval(()=>Game.player.realms.rescue.run.depth),1);
-      await s.wait(450);await press("Escape");await menu("start");await select("Stairs");await press("z");await menu("multichoice");await press("z");
+      await s.wait(450);await press("Escape");await menu("start");await select("Ground");await press("z");await menu("multichoice");await press("z");
       await s.page.waitForFunction(()=>Game.player.realms.rescue.run.depth===2);
       await idle();await shot(zone?"steel-2f":"woods-b2f");
       console.log("Traversed",zone);

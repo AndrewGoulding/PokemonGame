@@ -56,12 +56,12 @@ async function menu(label,check){
   await RescueScreen.event(p,"ai",{},1,{prompts:[],animations:[
     {from:hero,to:foe,move:"Attack",noteIndex:0},
     {from:ally,to:foe,move:"Bubble",noteIndex:1}
-  ],notes:["Miss!","Aron -8"]});
+  ],notes:["Miss!","Aron took 8 damage!"]});
   assert.equal(r.messages.length,20);
-  assert.deepEqual(r.messages.slice(-4),["Pikachu used Attack on Aron!","Miss!","Squirtle used Bubble on Aron!","Aron -8"]);
+  assert.deepEqual(r.messages.slice(-3),["Miss!","Squirtle used Bubble!","Aron took 8 damage!"]);
   await RescueScreen.event(p,"floorEvent",{say:async()=>{}},1,{message:"Monster House!"});
   assert.equal(r.messages.at(-1),"Monster House!");
-  assert.equal(r.messages[0],"Turn 5");
+  assert.equal(r.messages[0],"Turn 4");
   const t=Rescue.load({...s,story:[...s.story,"Mt. Cleft"]});
   t.run.pending=["Aron #2"];
   const [,joined]=RescueFriends.search(t,Rescue.floor);

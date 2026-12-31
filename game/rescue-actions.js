@@ -47,7 +47,7 @@ window.RescueActions=(()=>{
     }
     if(action==="setMove")move=r.setMoves?.[n];
     if(action==="setMove"||action==="move"){
-      if(!options(s).includes(move))return {error:"Set a move from Actions first."};
+      if(!options(s).includes(move))return {error:"Set a move from Moves first."};
       const group=M.links(s,n).find(g=>g[0]===move)||[move];
       if(!r.fx.charging&&!group.some(m=>M.pp(s,n,m)>0&&C.allowed(r.fx,m)))return {error:"That move is unavailable."};
     }

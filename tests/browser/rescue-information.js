@@ -46,7 +46,8 @@ const T=require("./lib"),assert=require("node:assert/strict");
       await shot("hint-"+i,name);
     }
     await key("x");await shot("topics","Hints");await key("x");await shot("back","Others");
-    await key("ArrowDown");await key("z");await shot("settings");
+    for(let i=0;i<3;i++)await key("ArrowDown");
+    await key("z");await shot("settings");
     for(let i=0;i<6;i++){await key("ArrowRight");if(i<5)await key("ArrowDown");}
     await shot("changed");await key("x");await idle();
     assert.deepEqual(await s.eval(()=>{

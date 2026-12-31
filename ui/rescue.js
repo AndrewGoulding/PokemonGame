@@ -938,15 +938,19 @@ window.RescueScreen=(()=>{
     g.save();
     if(r.fx.blind){g.fillStyle="#000";g.fillRect(0,0,240,g.canvas.height);}
     RescueVisuals.line(g,s,displayHP??r.hp,Rescue.leaderStats(s)[0]);
-    if(s.mapStyle===2){g.fillStyle="#141c32dc";g.fillRect(179,10,60,36);}
+    if(s.mapStyle&&!r.fx.blind&&!window.GbaMenus?.showing)drawMap(g,p,s,r,f);
     const {box,text}=RescueOpening.painter(g);
     if(r.weather||r.belly<20){
       g.fillStyle="#141c32dc";g.fillRect(2,9,150,12);g.fillStyle="#fff2b3";
       text("Belly "+r.belly+(r.weather?"  "+RescueEffects.label(r):""),6,10,"#fff2b3");
     }
-    if(strike||feedback?.run===r&&feedback.until>performance.now()){
-      const message=strike?.flight?strike.from.name+" threw "+RescueItems.label(strike.flight.id)+"!":
-        strike?strike.from.name+" used "+strike.move+(strike.to.name?" on "+strike.to.name:""):feedback.text;
+    let message;
+    if(strike?.flight)message=strike.from.name+" threw "+RescueItems.label(strike.flight.id)+"!";
+    else if(strike?.move==="Attack"){
+      if(strike.tick>=strike.impact)message=strike.damageText;
+    }else if(strike)message=strike.from.name+" used "+strike.move+"!";
+    else if(feedback?.run===r&&feedback.until>performance.now())message=feedback.text;
+    if(message){
       const lines=RescueOpening.wrap(message,214).slice(-2),y=148-13*lines.length;
       box(4,y,232,13*lines.length+11);
       lines.forEach((line,i)=>text(line,12,y+5+i*13));
@@ -957,12 +961,6 @@ window.RescueScreen=(()=>{
       g.fillStyle="#ffcf5c";const left=limit-(r.windActions??r.turns);
       text(left+(left===1?" turn left":" turns left"),6,22,"#ffcf5c");
     }
-    const vision=r.fx.blind?0:(r.vision||0)|(C.gear(s)===17?3:0);
-    const showExit=!f.autoClear&&!Rescue.mirageActive(r,f);
-    const known=k=>(vision&4)||f.explored.has(+k);
-    const here=p.location.y*56+p.location.x,room=f.rooms[here];
-    const near=k=>!r.fx.blind&&(room&&room===f.rooms[k]||
-      Math.max(Math.abs(k%56-p.location.x),Math.abs(Math.floor(k/56)-p.location.y))<=(f.params?.darkness||2));
     g.translate(0,8);
     const cue=RescueFloor.cue(f,r,p.location.y*56+p.location.x);
     const warning=cue==="kecleon_shop_thief"?"THIEF!":r.basket?.length?"Owe "+RescueFloor.price(f,r)+"P":
@@ -970,29 +968,50 @@ window.RescueScreen=(()=>{
     if(warning){
       g.fillStyle="#542032";g.fillRect(2,26,98,14);text(warning,6,27,"#ffe287");
     }
-    if(s.mapStyle===0){g.restore();return;}
-    f.tiles.forEach((t,k)=>{
-      if(!known(k)||t!==1&&t!==2)return;
-      g.fillStyle=showExit&&k===f.goal?"#ffde47":"#93bfbd";
-      g.fillRect(181+k%56,4+Math.floor(k/56),1,1);
+    g.restore();
+  }
+
+  // The GBA map is a four-pixel grid over the field. Only exposed edges
+  // of revealed floor tiles have lines. Doors join rooms to corridors.
+  function drawMap(g,p,s,r,f){
+    const vision=(r.vision||0)|(C.gear(s)===17?3:0);
+    const known=k=>(vision&4)||f.explored.has(k);
+    const open=k=>known(k)&&(f.tiles[k]===1||f.tiles[k]===2);
+    const here=p.location.y*56+p.location.x,room=f.rooms[here];
+    const near=k=>room&&room===f.rooms[k]||
+      Math.max(Math.abs(k%56-p.location.x),Math.abs(Math.floor(k/56)-p.location.y))<=(f.params?.darkness||2);
+    g.save();
+    g.translate(8,16);
+    if(s.mapStyle===2){g.fillStyle="#08103099";g.fillRect(0,0,224,128);}
+    g.fillStyle="#fff";
+    f.tiles.forEach((tile,k)=>{
+      if(!open(k))return;
+      const x=k%56*4,y=Math.floor(k/56)*4;
+      if(!open(k-56))g.fillRect(x,y,4,1);
+      if(!open(k+56))g.fillRect(x,y+3,4,1);
+      if(!open(k-1))g.fillRect(x,y,1,4);
+      if(!open(k+1))g.fillRect(x+3,y,1,4);
     });
-    for(const [k,kind] of Object.entries(f.objects)){
-      const item=kind==="Money"||kind==="Berry";
-      if(!near(k)&&!(vision&(item?1:2)))continue;
-      g.fillStyle=item?"#55f7ff":"#ff763b";
-      g.fillRect(181+k%56,4+Math.floor(k/56),2,2);
+    function mark(k,color){
+      const x=k%56*4,y=Math.floor(k/56)*4;
+      g.fillStyle=color;
+      g.fillRect(x+1,y,2,4);g.fillRect(x,y+1,4,2);
     }
-    for(const k of Object.keys(f.loot||{})){
-      if(!near(k)&&!(vision&1))continue;
-      if(f.tiles[k]){g.fillStyle="#55f7ff";g.fillRect(181+k%56,4+Math.floor(k/56),2,2);}
+    if(!f.autoClear&&!Rescue.mirageActive(r,f)&&known(f.goal)){
+      const x=f.goal%56*4,y=Math.floor(f.goal/56)*4;
+      g.fillStyle="#00e8ff";g.fillRect(x,y,4,4);
     }
-    g.fillStyle="#ffdc4a";
-    if(showExit&&vision&4)g.strokeRect(178+f.goal%56,1+Math.floor(f.goal/56),7,7);
-    if(showExit&&known(f.goal))g.fillRect(180+f.goal%56,3+Math.floor(f.goal/56),3,3);
-    if(f.client!=null){g.fillStyle="#76ff88";g.fillRect(180+f.client%56,3+Math.floor(f.client/56),3,3);}
-    g.fillStyle="#ffcd54";
-    for(const {k} of r.board?.allies||Rescue.arrival||[])g.fillRect(181+k%56,4+Math.floor(k/56),2,2);
-    g.fillStyle="#fd5281";g.fillRect(180+(bossScene?.hero.x??p.location.x),3+(bossScene?.hero.y??p.location.y),3,3);
+    for(const key of Object.keys(f.loot||{})){
+      const k=+key;
+      if(f.tiles[k]&&(near(k)||vision&1))mark(k,"#3080ff");
+    }
+    for(const [key,kind] of Object.entries(f.objects)){
+      const item=kind==="Money"||kind==="Berry",k=+key;
+      if(near(k)||vision&(item?1:2))mark(k,item?"#3080ff":"#f80000");
+    }
+    if(f.client!=null)mark(f.client,"#ff80ff");
+    for(const {k} of r.board?.allies||Rescue.arrival||[])mark(k,"#00e000");
+    mark(bossScene?bossScene.hero.y*56+bossScene.hero.x:here,"#fff000");
     g.restore();
   }
 
@@ -1133,8 +1152,6 @@ window.RescueScreen=(()=>{
       if(approach.length)await say(approach);
       if(zone>=75)await dojoTalk(4,Rescue.zones[zone].name);
       const entry=Rescue.begin(s,zone);
-      if(zone===0&&!s.cleared.includes(0)&&staged)
-        feedback={run:s.run,until:performance.now()+7000,text:"Z Attack   C + direction Face   Start Moves"};
       return warp(entry);
     }
     const story=RescueStory,F=RescueFriends,I=RescueItems,B=RescueBag;
@@ -1585,7 +1602,7 @@ window.RescueScreen=(()=>{
       const view=RescueOpening.toolbox();
       try{
         for(;;){
-          const selected=await view.dungeonItems(pages,drawItem);
+          const selected=await view.dungeonItems(pages,drawItem,offset?.ground?pages.findIndex(p=>p.title==="Ground"):0);
           if(!selected)return;
           let {row,action}=selected;
           if(!action)return row.name;
@@ -1706,8 +1723,8 @@ window.RescueScreen=(()=>{
       if(report.error)return say(report.error);
       if(report.timeout)return timeout();
       if(!r.hp)return failure();
-      if(!report.notes.length&&!report.animations?.length&&action!=="item")log([action==="wait"?"Waited":"Swing"]);
-      if(action!=="item"||report.notes.length)feedback={run:r,until:performance.now()+1800,text:report.notes.join(" • ")||(action==="wait"?"Waited":"Swing")};
+      if(action==="wait"&&!report.notes.length&&!report.animations?.length)report.notes.push("Waited");
+      feedback=report.notes.length?{run:r,until:performance.now()+1800,text:report.notes.join(" • ")}:null;
       return reportActions(report);
     }
     function announce(message){
@@ -1790,8 +1807,9 @@ window.RescueScreen=(()=>{
         const end=hit.noteIndex??note;
         log(notes.slice(note,end));
         note=end;
+        if(!hit.flight&&hit.move==="Attack")continue;
         const move=hit.flight?("threw "+RescueItems.label(hit.flight.id)):("used "+hit.move);
-        log([hit.from.name+" "+move+(hit.to.name?" on "+hit.to.name:"")+"!"]);
+        log([hit.from.name+" "+move+"!"]);
       }
       log(notes.slice(note));
       log((report.defeated||[]).map(foe=>foe.name+" fainted!"));
@@ -2472,7 +2490,7 @@ window.RescueScreen=(()=>{
           return;
         }
         const count=Rescue.floorCount(id);
-        if(await confirm("Enter "+zones[id].name+"?\n"+count+" floors. START for the menu."))return depart(id);
+        if(await confirm("Enter "+zones[id].name+"?\n"+count+" floors."))return depart(id);
       }
     }
     async function fight(foe,level,boss=false){
@@ -2920,7 +2938,6 @@ window.RescueScreen=(()=>{
         if(story.fleeing(s))return say(story.lock(s,0));
         if(!s.cleared.includes(0))await say(["Butterfree: My Caterpie fell into a cavern!","He's too young to crawl out by himself!"]);
         if(!await confirm(s.request?.zone===0?"Depart for your Tiny Woods rescue job?":"Enter Tiny Woods to rescue Caterpie?"))return;
-        if(!s.cleared.includes(0))await say(["Find the stairs on the map. You're the pink dot.","Step onto berries to collect them. Use START for the menu."]);
         return depart(0);
       case "PurpleKecleon":
       case "Kecleon":return shop();
@@ -2979,7 +2996,8 @@ window.RescueScreen=(()=>{
         const d=Rescue.floorRules(r),f=Rescue.floor;
         const options=["Game Options","Quicksave or Give Up","Message log","Mission objectives"];
         if(d.recruit&&story.has(s,"friends")&&!story.fleeing(s))options.push("Recruitment search");
-        options.push("Hints");
+        options.push("Hints","Rules");
+        if(s.cleared.includes(1))options.push("Job List");
         const disabled=fixedRoom(f)&&options.includes("Recruitment search")?[options.indexOf("Recruitment search")]:[];
         const history=()=>r.messages?.length?
           information([["Message log",r.messages.flatMap(line=>RescueOpening.wrap(line,207))]],0,true):
@@ -2992,6 +3010,8 @@ window.RescueScreen=(()=>{
           if(!title)return;
           if(title==="Game Options")return actions.optionActions();
           if(title==="Quicksave or Give Up")return event(p,"suspend",actions);
+          if(title==="Rules")return event(p,"rules",actions);
+          if(title==="Job List")return jobList();
           if(title==="Message log")await history();
           else if(title==="Mission objectives"){
             const lines=J.active(s,Rescue.entrance(r.zone)).map(j=>J.place(j)+" • "+J.task(j)+
@@ -3082,6 +3102,13 @@ window.RescueScreen=(()=>{
       case "timeout":return timeout();
       case "bagFull":return say("Your bag is full.");
       case "illusion":return say("Defeat the Deoxys illusion before taking the stairs!");
+      case "ground":{
+        const f=Rescue.floor,k=p.location.y*56+p.location.x;
+        if(k===f.goal&&!f.target&&!f.autoClear&&!f.guards.length&&!Rescue.mirageActive(r,f))
+          return event(p,"goal",actions);
+        if(RescueFloor.ground(f,k))return event(p,"bag",actions,1,{ground:true});
+        return say("There is nothing at "+displayName(F.leader(s))+"’s feet.");
+      }
       case "bag":{
         const rows=B.slots(s);
         const list=["Manage bag",...rows,"Check moves"];
@@ -3232,7 +3259,7 @@ window.RescueScreen=(()=>{
         }
         if(r.zone===62&&r.depth===99){
           if(!story.has(s,"Celebi"))await inviteCelebi();
-        }else if(target&&target!=="Smeargle"&&target!=="Medicham"&&target!=="Latias"&&target!=="Caterpie"&&!guards.length&&(r.revisit||![1,4,7].includes(r.zone)))await say("You found "+target+"!");
+        }else if(target&&target!=="Smeargle"&&target!=="Medicham"&&target!=="Latias"&&!guards.length&&(r.revisit||![1,4,7].includes(r.zone)))await say("You found "+target+"!");
         if(r.job&&r.depth===2){
           const lines=story.finishJob(s,r.job);
           await warp(Rescue.home(s));

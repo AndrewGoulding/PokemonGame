@@ -198,6 +198,7 @@ for(const damageTurn of [true,false]){
   f.standalone=true;
   const ctx=A.scene(s,f,{map:R.woods,x:4,y:4},foe,pp,{dx:1,dy:0});
   const report=A.battle(s,foe,null,pp,null,roll,ctx);
-  assert.deepEqual(report.notes,["Attack -10"]);
+  assert.deepEqual(report.notes,["Bulbasaur took 10 damage!"]);
+  assert.equal(report.animations[0].damageText,report.notes[0]);
   assert.equal(s.run.aim,damageTurn?2:6);
 }

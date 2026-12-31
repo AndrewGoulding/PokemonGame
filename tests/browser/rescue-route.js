@@ -26,14 +26,16 @@ function controls(s,state,save,legends=false,wish){
     }
     throw Error(JSON.stringify(await state()));
   };
-  let actionsSelected=false;
   async function register(move){
     const index=await s.eval(m=>RescueActions.options(Game.player.realms.rescue).indexOf(m),move);
     assert(index>=0,move);
     await s.wait(320);
     await s.press("Escape");
     await s.wait(450);
-    if(!actionsSelected)for(let i=0;i<4;i++)await s.press("ArrowDown");
+    for(let i=0;i<5;i++){
+      if(await s.eval(()=>document.querySelector(".rescue-opening")?.getAttribute("aria-label")==="Moves"))break;
+      await s.press("ArrowDown");
+    }
     await s.press("z");
     for(const name of ["actions","moves"]){
       await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice",null,{timeout:5000});
@@ -47,7 +49,6 @@ function controls(s,state,save,legends=false,wish){
       const t=Game.player.realms.rescue;
       return t.run.setMoves?.[RescueFriends.leader(t)];
     }),move);
-    actionsSelected=true;
   }
   async function dungeon(zone,label,last=0,stopAt=null,answers=[]){
     let prev="",repeat=0,invitations=0;

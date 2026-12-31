@@ -28,8 +28,14 @@ const T=require("./lib"),assert=require("node:assert/strict");
     if(first)await s.press("ArrowDown");
     await s.press("z");
   }
-  const suspend=async first=>{
-    await start(first);
+  const suspend=async ()=>{
+    await s.press("Escape");await menu("start");await s.wait(350);
+    for(let i=0;i<5;i++){
+      if(await s.eval(()=>document.querySelector(".rescue-opening")?.getAttribute("aria-label")==="Others"))break;
+      await s.press("ArrowDown");
+    }
+    await s.press("z");await menu("multichoice");
+    await s.press("ArrowDown");await s.press("z");
     await s.page.waitForSelector('.rescue-opening[data-mode="choice"]',{timeout:5000});
   };
   try{
@@ -50,9 +56,9 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.page.waitForFunction(()=>Game.player.realms.rescue.run.windActions>0);
     await idle();await s.wait(300);
     const before=await state();assert(before.wind>0);
-    await suspend(false);await s.shot("suspend-menu");await s.press("x");await idle();
+    await suspend();await s.shot("suspend-menu");await s.press("x");await idle();
     assert.deepEqual(await state(),before);
-    await suspend(false);await s.press("z");
+    await suspend();await s.press("z");
     await until(()=>GbaMenus.showing==="yesno");
     await s.shot("quicksave");await s.press("z");
     assert.equal((await saved()).kind,"quick");
@@ -72,7 +78,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert.equal((await saved()).kind,"interrupted");
     assert.deepEqual(await state(),before);
     await s.wait(650);await s.shot("resumed");console.log("Resumed",before.zone,before.depth,before.turns);
-    await suspend(true);await s.press("ArrowDown");await s.press("z");
+    await suspend();await s.press("ArrowDown");await s.press("z");
     await until(()=>GbaMenus.showing==="yesno");await s.shot("give-up");
     await s.press("z");await until(()=>!Game.player.realms.rescue.run&&Overworld.idle());
     await s.shot("return");
