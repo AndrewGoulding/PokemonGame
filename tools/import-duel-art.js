@@ -8,6 +8,7 @@ require("../data/duel-anime");
 require("../data/duel-manga");
 require("../data/duel-video-games");
 require("../data/duel-toei");
+require("../data/duel-game-prints");
 const root=path.resolve(__dirname,"..");
 function importArt(source,dest=root){
   const byName=new Map();

@@ -500,10 +500,17 @@
       if(CardInfo.isSpell(z.card.no)||CardInfo.isTrap(z.card.no))this.players[z.card.owner].flags.lostBackRow=this.turn;
       await this.emit({ type: "destroy", zone: z, p: l.p, i: l.i, why });
       const c = z.card, wasUp = z.faceUp;
+      // A delayed destruction window must only offer triggers already in the GY.
+      const batch = this.destroyBatch?.zones.includes(z) ? this.destroyBatch : null;
+      const waiting = batch?.waiting ?? this.players.flatMap(pl =>
+        pl.grave.filter(card => effectOf(card.no)?.waitForDestruction));
+      if (batch) batch.waiting = waiting;
       if(l.i<5&&this.phase==="battle")this.players[l.p].flags.mirage?.lost.push(z);
       c.destroyedTurn = this.turn; if (why === "battle") c.battleDestroyedTurn = this.turn;
       if (why === "battle" && c.token && c.token.burn) await this.damage(1 - l.p, c.token.burn, "effect");
       await this.sendToGrave(c, why === "battle" ? "battle" : "destroyed");
+      const graveTriggers = destroyedStats && (why === "battle" || why === "effect") &&
+        this.players[c.owner].grave.includes(c) ? waiting : [];
       if(z.data.necromancy!=null){
         const t=await this.pickZone(z.data.necromancy,"Reduce which monster’s ATK?",(m,q)=>q===l.p&&m.faceUp,{area:"monster"});
         if(t)await this.addLink(t,{kind:"self",stats:{atk:-600}});
@@ -513,7 +520,7 @@
         /sent (?:from the field )?to (?:the |your )?(?:Graveyard|GY)/i.test(window.DuelMonsters.text(c.no));
       if (!missedGrave && e && e.onDestroyed && (wasUp || why === "battle" || e.destroyedSet) && !z.negated && !(this.players[c.owner].grave.includes(c)&&this.liveWith("sealGrave"))) await this.trigger(e.onDestroyed,z, l.p, why, by, l.i);
       if(why==="battle")c.battleLoss=this.turn;
-      await this.event({ type: why === "battle" ? "battle-destroyed" : "destroyed", card: c, p: l.p, by, destroyedAtk, destroyedStats, wasUp, source:(this.reactionSource||this.effectLink||this.curLink)?.p });
+      await this.event({ type: why === "battle" ? "battle-destroyed" : "destroyed", card: c, p: l.p, by, destroyedAtk, destroyedStats, wasUp, graveTriggers, source:(this.reactionSource||this.effectLink||this.curLink)?.p });
       return true;
     },
     async drawCards(p, n, drawPhase) {
@@ -593,6 +600,7 @@
       const from = this.take(c);
       const z = newZone(c, { faceUp: opts.faceUp !== false, defense: !!opts.defense, placedTurn: this.turn, summonedBy: opts.how || "normal" });
       if(opts.negate)z.negated=true;
+      if(opts.banishOnLeave)z.data.banishOnLeave=true;
       if(opts.sealFire){z.negated=true;z.data.base={attribute:window.DuelMonsters.ATTR.FIRE};}
       z.data.fromPile = from && from.pile;
       this.players[p].zones[i] = z;
@@ -1692,8 +1700,14 @@
         if (this.over || this.flags.endBattle) return;
         const forced=this.monsters(q).find(m=>m.faceUp&&(m.data.forceAttacks===this.turn||this.live(m)?.rook));
         const attackers = this.monsters(p).filter((z) => this.canAttack(z, p));
+        const required = m => {
+          const mark = m.data.attackOrder;
+          const t = mark?.target;
+          return mark?.turn === this.turn && t?.faceUp && this.monsters(q).includes(t) &&
+            this.canBeAttacked(t,q,m) ? t : null;
+        };
         const opts = attackers.map((z) => ({ label: this.name(z.card) + " attacks", zone: z })).concat([{ label: "End Battle Phase", end: true }, { label: "End Turn", endTurn: true }]);
-        if((forced&&attackers.some(m=>this.canBeAttacked(forced,q,m)))||
+        if(attackers.some(required)||(forced&&attackers.some(m=>this.canBeAttacked(forced,q,m)))||
           ((this.flags.berserk===this.turn||this.liveWith("mustBattle",q))&&attackers.some(m=>!this.monsters(q).length||this.monsters(q).some(t=>this.canBeAttacked(t,q,m)))))opts.splice(attackers.length);
         // Use the same timing, speed, set-turn and zone checks as response windows.
         for (const action of this.responses(p, null, [])) {
@@ -1711,12 +1725,13 @@
         if (!o || o.end) return;
         if (o.act) { await this.doAction(p, o); continue; }
         const att = o.zone;
-        const targets = (forced?[forced]:this.monsters(q)).filter((z) => this.canBeAttacked(z, q, att));
+        const mandatory = required(att) || forced;
+        const targets = (mandatory?[mandatory]:this.monsters(q)).filter((z) => this.canBeAttacked(z, q, att));
         let target = null;
         const ae = this.fieldEffect(att), direct = (this.hasEquip(att,"chameleon")&&[0,1].some(r=>this.fieldZone(r)?.faceUp&&CardInfo.isSpell(this.fieldZone(r).card.no))) || att.data.directTurn === this.turn || (ae && ae.directAttack && !att.negated && (typeof ae.directAttack !== "function" || ae.directAttack(this, att, p)));
         if (this.monsters(q).length) {
           const opts2 = targets.map((z) => ({ label: z.faceUp ? this.name(z.card) : "Face-down monster", zone: z }));
-          if (!(this.players[q].flags.rMirage>=this.turn)&&this.players[q].flags.windTurn!==this.turn&&!forced&&this.players[p].flags.brave!==this.turn&&(direct||this.monsters(q).every(t=>t.data.message||t.data.chainedMagician||this.hasEquip(t,"kite")||this.hasEquip(t,"bypass")))) opts2.push({ label: "Attack directly", direct: true });
+          if (!(this.players[q].flags.rMirage>=this.turn)&&this.players[q].flags.windTurn!==this.turn&&!mandatory&&this.players[p].flags.brave!==this.turn&&(direct||this.monsters(q).every(t=>t.data.message||t.data.chainedMagician||this.hasEquip(t,"kite")||this.hasEquip(t,"bypass")))) opts2.push({ label: "Attack directly", direct: true });
           if (!opts2.length) { att.attacks = 99; continue; }
           const r2 = await this.ask(p, { type: "attack-target", prompt: "Attack which monster?", attacker: att, cancel: true, options: opts2 });
           const o2 = opts2[r2];
@@ -1925,6 +1940,8 @@
       await window.DuelMonsters.rCalculation?.(this,A,res,att,target);
       if(this.hasEquip(att,"battleProtection")||this.hasEquip(att,"syncProtection"))res.attackerDies=false;
       if(this.hasEquip(target,"battleProtection")||this.hasEquip(target,"syncProtection"))res.targetDies=false;
+      if (this.live(att)?.protectBothInBattle || this.live(target)?.protectBothInBattle)
+        res.targetDies = res.attackerDies = false;
       if (te && te.battleImmune && !target.negated && te.battleImmune(this, target, q, att)) res.targetDies = false;
       if (ae && ae.battleImmune && !att.negated && ae.battleImmune(this, att, p, target)) res.attackerDies = false;
       for (const [z, k] of [[target, "targetDies"], [att, "attackerDies"]]) { const sh = z.data.shield; if (sh && this.locate(sh) && this.live(sh)) res[k] = false; }
@@ -2106,6 +2123,10 @@
       if (opts?.area === "monster" && controller?.equipSide && link.card && C.icon(link.card.no) === ICON.EQUIP) {
         const side = controller.equipSide(link.card.no, link.p);
         opts = { ...opts, sides: (opts.sides || [0, 1]).filter(q => q === side) };
+      }
+      if (opts?.multiple) {
+        link.targets = await d.pickZones(link.p, prompt, filter, opts) || [];
+        return link.targets.length > 0;
       }
       if (link.selecting) {
         link.selected = await d.pickZone(link.p, prompt, filter, { ...opts, cancel: true });

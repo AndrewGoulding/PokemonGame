@@ -6,6 +6,7 @@ require("../data/duel-anime");
 require("../data/duel-manga");
 require("../data/duel-video-games");
 require("../data/duel-toei");
+require("../data/duel-game-prints");
 require("../game/duel-engine");
 require("../game/duel-anime");
 require("../game/duel-manga");
@@ -17,7 +18,7 @@ const DM=DuelMonsters, cards=YUGIOH_CARDS.cards;
 const tiers=["common","rare","super","ultra","secret"];
 const seen=new Set();
 const unlocks={redeyes:1,darkhole:1,spellbinding:1,darkmagician:5,greed:10,mirrorforce:10,blueeyes:15,chaos:20,slifer:25};
-const sizes=[330,324,194,315,318,192,314,312,299];
+const sizes=[330,324,194,316,318,192,315,313,300];
 const prices=[150,300,550,700,850,1000];
 assert.deepEqual(KameGame.PACK_SETS,Object.keys(unlocks));
 assert.deepEqual(Object.values(YUGIOH_SETS).map(s=>s.name),
@@ -101,7 +102,7 @@ for(const key of KameGame.PACK_SETS){
     }
   }
 }
-assert.equal(seen.size,2598);
+assert.equal(seen.size,2602);
 const levelTen=9*(50+5*8);
 assert.deepEqual(KameGame.award({exp:levelTen-1},{winner:1}).opened,["greed","mirrorforce"]);
 const oldSave={area:"duel",trunk:{}};

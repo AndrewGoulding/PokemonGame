@@ -1,18 +1,18 @@
 "use strict";
 const assert = require("node:assert/strict");
 global.window = global;
-for (const f of ["data/duel-cards","data/duel-anime","data/duel-manga","data/duel-video-games","data/duel-toei",
+for (const f of ["data/duel-cards","data/duel-anime","data/duel-manga","data/duel-video-games","data/duel-toei","data/duel-game-prints",
   "game/duel-engine","game/duel-anime","game/duel-manga","game/duel-video-games","game/duel","game/kame-game"]) require("../"+f);
 const D = DuelMonsters, N = D.numberOf;
 const ids = YUGIOH_CARDS.videoGames.concat(YUGIOH_CARDS.toei);
-assert.deepEqual(ids, Array.from({length:58}, (_, i) => 2729 + i));
+assert.deepEqual(ids.slice().sort((a,b)=>a-b), Array.from({length:62}, (_, i) => 2729 + i));
 for (const id of ids) {
   assert.equal(N(D.card.name(id)), id);
   assert(D.playable(id) && KameGame.packOf(id));
 }
 assert.deepEqual(ids.filter(i => D.card.icon(i) === D.ICON.RITUAL).map(D.card.name), ["Contract of Mask"]);
 for (const name of ["Puppet Ritual","Zombie Master","Curse of Tri-Horned Dragon","Gate Guardian Ritual","Ultimate Dragon",
-  "Talons of Shurilane","Soul Scissors","Soulicer Crystal","Icy Snow Crystal","Light Law Medium","Gremlin"])
+  "Icy Snow Crystal","Gremlin"])
   assert(!ids.includes(N(name)));
 function card(name,p=0) {
   assert(N(name),name);
@@ -40,6 +40,113 @@ function setup(trap) {
   return {d,a,b,put,cast,action};
 }
 (async()=>{
+  {
+    const {d,a,b,put}=setup("Soul Scissors");
+    const scissors=put("Soul Scissors"), other=card("Soul Scissors");
+    await d.destroy(scissors,"effect");
+    assert(a.grave.includes(scissors.card));
+    a.grave.push(other);
+    const victim=put("Dark Magician",1);
+    await d.destroy(put("King Rex"),"effect");
+    const revived=d.monsters(0)[0];
+    assert.equal(revived.card,scissors.card);
+    assert(b.grave.includes(victim.card));
+    assert(a.grave.includes(other));
+    await d.toHand(revived.card);
+    assert(a.banished.includes(revived.card));
+    const spare=put("Ghost",1);
+    await d.specialSummon(0,other);
+    assert(d.locate(spare),"second copy cannot use the same effect");
+  }
+  {
+    const {d,a,b,put}=setup("Soul Scissors");
+    d.turnPlayer=1;
+    d.phase="battle";
+    const c=card("Soul Scissors"), attacker=put("Dark Magician",1);
+    a.grave.push(c);
+    await d.attackWith(1,attacker,put("King Rex"));
+    assert.equal(d.monsters(0)[0].card,c);
+    assert(b.grave.includes(attacker.card));
+    await d.destroy(d.monsters(0)[0],"effect");
+    assert(a.banished.includes(c));
+  }
+  {
+    const {d,a,put}=setup();
+    const c=card("Soulicer Crystal");
+    a.hand.push(c);
+    const play=act=>d.mainActions(0).find(o=>o.act===act && (o.card||o.zone?.card)===c);
+    put("Dark Magician",1);
+    assert(!play("hand-effect"));
+    const t=put("Light Law Medium",1);
+    await d.doAction(0,play("hand-effect"));
+    const crystal=d.monsters(0)[0];
+    assert.equal(crystal.card,c);
+    await d.doAction(0,play("ignition"));
+    assert(t.negated);
+    assert(!play("ignition"));
+    await d.destroy(crystal,"effect");
+    assert(d.locate(crystal));
+    await d.destroy(crystal,"battle");
+    assert(a.grave.includes(c));
+  }
+  {
+    const {d,a,b,put}=setup("Talons of Shurilane");
+    const c=card("Talons of Shurilane"), fiend=put("Kuriboh");
+    a.hand.push(c);
+    d.turnPlayer=0;
+    assert(!d.responses(0,{type:"phase"},[]).some(o=>o.card===c));
+    d.turnPlayer=1;
+    await d.event({type:"phase"});
+    assert(a.hand.includes(fiend.card));
+    const talons=d.monsters(0)[0];
+    assert.equal(talons.card,c);
+    const dragon=put("Blue-Eyes White Dragon",1);
+    d.phase="battle";
+    await d.attackWith(1,dragon,talons);
+    assert(d.locate(talons) && d.locate(dragon));
+    assert.equal(a.lp,7100);
+    const wolf=put("Silver Fang",1);
+    await d.attackWith(1,wolf,talons);
+    assert(d.locate(wolf));
+    d.phase="main1";
+    const spell=card("Change of Heart",1);
+    b.hand.push(spell);
+    await d.doAction(1,d.mainActions(1).find(o=>o.card===spell && o.act==="activate"));
+    assert(a.hand.includes(c) && b.grave.includes(dragon.card));
+  }
+  {
+    const {d,a,b,put}=setup("Light Law Medium");
+    d.phase="battle";
+    d.turnPlayer=0;
+    const attacker=put("Dark Magician"), spare=put("King Rex");
+    put("Silver Fang",1);
+    const medium=put("Light Law Medium",1);
+    await d.addTemp(attacker,{atk:500});
+    const choose=d.opts.controllers[0].choose;
+    let attacks=0;
+    d.opts.controllers[0].choose=(duel,r)=>{
+      if(r.type==="zones" && r.max===2) return [0];
+      if(r.type==="battle"){
+        const end=r.options.findIndex(o=>o.end);
+        if(!attacks) { assert.equal(end,-1); return 0; }
+        assert(end>=0);
+        return end;
+      }
+      if(r.type==="attack-target"){
+        assert.deepEqual(r.options.map(o=>o.zone),[medium]);
+        attacks++;
+        return 0;
+      }
+      return choose(duel,r);
+    };
+    await d.battleActions(0);
+    assert.equal(attacks,1);
+    assert.equal(a.lp,6750);
+    assert.equal(b.lp,8000);
+    assert(d.locate(medium) && !spare.data.attackOrder);
+    await d.attackWith(0,spare,medium);
+    assert(b.grave.includes(medium.card));
+  }
   for (const [name,monster] of [["Hightide","Angler Fat Fish"],["Hightide","Southern Ocean Diabolos"],
     ["Winged Trumpeter","Legend Nymph"],["Fiend Castle","Spectre"]]) {
     const {d,put,cast,a,action}=setup();

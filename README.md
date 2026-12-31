@@ -486,7 +486,7 @@ In the Trunk or Card catalog, press A on a card and choose Sources to see
 which booster packs contain it and which duelists can drop it.
 Students are listed by location at Domino High.
 
-The nine sets contain 2,598 distinct cards. **Cards** counts different
+The nine sets contain 2,602 distinct cards. **Cards** counts different
 cards in your Trunk. **Copies** counts up to three of each. A fourth copy
 can be sold without changing either counter. The percentage tracks distinct
 cards. Press Start to read the theme or Select to browse the full list.
@@ -508,12 +508,12 @@ opening boosters, including those bought with tokens.
 | 1 | Kuriboh | Tier 1 Monsters | 150 | 330 | 990 |
 | 1 | Polymerization | Tier 1 Spells | 150 | 324 | 972 |
 | 1 | Spellbinding Circle | Tier 1 Traps | 150 | 194 | 582 |
-| 5 | Dark Magician | Tier 2 Monsters | 300 | 315 | 945 |
+| 5 | Dark Magician | Tier 2 Monsters | 300 | 316 | 948 |
 | 10 | Pot of Greed | Tier 2 Spells | 550 | 318 | 954 |
 | 10 | Mirror Force | Tier 2 Traps | 550 | 192 | 576 |
-| 15 | Blue-Eyes White Dragon | Tier 3 Monsters | 700 | 314 | 942 |
-| 20 | Chaos Sorcerer | Tier 4 Monsters | 850 | 312 | 936 |
-| 25 | Slifer the Sky Dragon | Tier 5 Monsters | 1,000 | 299 | 897 |
+| 15 | Blue-Eyes White Dragon | Tier 3 Monsters | 700 | 315 | 945 |
+| 20 | Chaos Sorcerer | Tier 4 Monsters | 850 | 313 | 939 |
+| 25 | Slifer the Sky Dragon | Tier 5 Monsters | 1,000 | 300 | 900 |
 
 Duelist Level caps at 99. Older saves keep all cards and decks. Unopened
 packs with a continuing set ID draw from its new list at the listed level.

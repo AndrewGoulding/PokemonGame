@@ -1,6 +1,6 @@
 # Duel Monsters card audit
 
-The nine boosters contain **2,598 distinct cards**. The [printed card list](duel-card-audit.csv) covers 1,968 original cards and 143 Duel Memories additions. The [anime tracker](duel-anime.csv) lists 255 playable cards with their booster and rarity. The [manga tracker](duel-manga.csv) covers 82 more printed cards from Duelist, Millennium World and Yu-Gi-Oh! R. Eight reuse existing IDs and 74 use IDs 2563–2636. Seven original manga adaptations use IDs 2641–2647. Another 81 Yu-Gi-Oh! R adaptations use IDs 2648–2728. The Set column uses the booster save key.
+The nine boosters contain **2,602 distinct cards**. The [printed card list](duel-card-audit.csv) covers 1,968 original cards and 143 Duel Memories additions. The [anime tracker](duel-anime.csv) lists 255 playable cards with their booster and rarity. The [manga tracker](duel-manga.csv) covers 82 more printed cards from Duelist, Millennium World and Yu-Gi-Oh! R. Eight reuse existing IDs and 74 use IDs 2563–2636. Seven original manga adaptations use IDs 2641–2647. Another 81 Yu-Gi-Oh! R adaptations use IDs 2648–2728. The Set column uses the booster save key.
 
 Printed stats and effect text follow the local YGOPRODeck snapshot. The tracker links to Konami where the snapshot includes an ID. Card of Last Will is a non-tournament promo. Lycanthrope can be Ritual Summoned with Earth Chant. The tracker also includes four Pyramid of Light cards with IDs 2637–2640. Each movie row links to the card reference and notes how the film’s rules were applied. Run `node tests/duel-manga-test.js` and `node tests/duel-memories-simulation.js --manga` for the manga and movie batches. See the [shop guide](../README.md#duel-monsters) for levels, prices and sizes.
 
@@ -10,7 +10,7 @@ In the [per-card results](duel-card-audit.csv), filter Status by **added** to se
 
 ## Early video games and Toei
 
-The [video game list](duel-video-games.csv) covers 36 cards, IDs 2729–2764. The [Toei list](duel-toei.csv) adds 22 monsters from the series and film, IDs 2765–2786. Use the suggested filenames with the [art importer](../tools/import-duel-art.js). The game shows its standard crest until an illustration is available.
+The [video game list](duel-video-games.csv) covers 40 cards, IDs 2729–2764 and 2787–2790. The [Toei list](duel-toei.csv) adds 22 monsters from the series and film, IDs 2765–2786. Use the suggested filenames with the [art importer](../tools/import-duel-art.js). The game shows its standard crest until an illustration is available.
 
 * The 26 Normal Monsters use the levels, types and stats from Dark Duel Stories and Duel Monsters 4. Their descriptions are original. Forest maps to EARTH, Thunder to LIGHT, and Shadow and Fiend to DARK. The two Dreams monsters use LIGHT for Legend Nymph and DARK for Beauty Lip.
 * Winged Trumpeter, Fiend Castle and Hightide are single-target Equip Spells with a 500 ATK/DEF bonus. Bear Trap and Invisible Wire use the Forbidden Memories attack limits of 1500 and 2000. Beckon to Darkness follows Duel Monsters 4 and compares current ATK among face-up opposing monsters.
@@ -19,7 +19,7 @@ The [video game list](duel-video-games.csv) covers 36 cards, IDs 2729–2764. Th
 
 * [Carat Idol](https://yugipedia.com/wiki/Carat_Idol) uses its Duelists of the Roses stats and the Spellcaster type from Capsule Monster Coliseum. Our field has five columns. During its controller’s Standby Phase, the face-up defending Idol draws cards one space toward its column within each row. Battle destruction applies Crush once to adjacent face-up monsters with at least 1500 ATK, including diagonals across the field.
 * The [Toei cards](https://yugipedia.com/wiki/List_of_Yu-Gi-Oh!_(Toei)_cards) use the documented Levels, ATK and DEF. Types and attributes are adaptations. [Chimera](https://yugipedia.com/wiki/Chimera_(Toei)) leaves Wasteland in the opposing monster’s zone after damage calculation. The amber outline marks where Dinosaurs, Zombies and Rocks gain 200 ATK and DEF for the rest of the duel. The other 21 are Normal Monsters.
-* Later printings exclude Talons of Shurilane, Soul Scissors, Soulicer Crystal and Light Law Medium. Zombie Master also conflicts with a printed name. [Gremlin](https://yugipedia.com/wiki/Gremlin) shares Feral Imp’s Japanese name. Eight Toei entries with incomplete stats remain outside the pool.
+* The final four use official printed stats and effects for Talons of Shurilane, Soul Scissors, Soulicer Crystal and Light Law Medium. Zombie Master also conflicts with a printed name. [Gremlin](https://yugipedia.com/wiki/Gremlin) shares Feral Imp’s Japanese name. Eight Toei entries with incomplete stats remain outside the pool.
 
 Run `node tests/duel-video-games-test.js` to check the new cards.
 
