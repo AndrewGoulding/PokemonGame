@@ -393,6 +393,8 @@ window.DuelCircuit=(()=>{
         await say(["Clear three sectors. Choose a route and defeat each boss. Lose one duel and the run ends.",
           "Draft one card per pack until you have 40 Main Deck cards. Start with 8,000 LP and 0 DP. Your regular Trunk is offline. LP carries between duels.",
           "Relic odds are 55% Common, 30% Rare, 12% Epic and 3% Legendary. Elites drop Rare or better. Bosses drop Epic or better.",
+          "Earn 40 Duelist EXP for a win, 75 for an elite, 125 for a boss or 15 for a loss.",
+          "At the end, earn 10 more EXP per win, 50 per sector cleared and 100 for a full clear.",
           "Clear all three sectors to keep your starter deck and get your entry fee back.",
           "Win or lose, keep cards earned after the draft and all DP earned, even DP spent in shops. Relic powers last for one run.",
           "Use B on the map to pause. Save normally outside and return here to resume."]);
@@ -494,8 +496,9 @@ window.DuelCircuit=(()=>{
           result=await DuelScreen.open({cards:YUGIOH_CARDS,deck:r.deck.main.slice(),you:player.name,
             foe:{name:foe.name,deck:foe.deck.slice()},startLP:[R.entryLP(r),foe.lp],circuitRelics:r.relics});
         }finally{DuelScreen.close();}
-        const stage=r.stage,drops=R.settle(r,result);
+        const stage=r.stage,{drops,progress}=R.finishDuel(player,r,result);
         await persist();
+        if(progress)await RealmScreen.showProgress(progress);
         if(r.encounter)await say("Draw! Replay this encounter.");
         await show(drops);
         if(stage!==r.stage)await say("Sector clear! Next stop is "+R.titles[r.stage]+".");
@@ -518,6 +521,7 @@ window.DuelCircuit=(()=>{
     }
     const prize=R.bank(player,r);
     await persist();
+    if(prize.progress)await RealmScreen.showProgress(prize.progress,"Circuit bonus");
     await say([r.end==="won"?"All three sectors cleared! Circuit victories: "+f.circuitRecord.clears:
       r.end==="lost"?"Defeat. The circuit has ended.":"You retired from the circuit.",
       ...(r.end==="won"?[prize.refund?"You won your starter deck and a "+prize.refund+" DP entry refund!":"Your starter deck is yours to keep!"]:[]),

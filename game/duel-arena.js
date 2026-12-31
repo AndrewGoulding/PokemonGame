@@ -95,7 +95,7 @@ window.DuelArena=(()=>{
       const early=event.field?.length>1;
       const prize=event.field ? (draft?(early?3500:7000):(early?3000:5500)) : 2*fees[event.mode];
       dp=win?prize:0;
-      exp=draft?(win?150:50):(win?100:25);
+      exp=draft?KameGame.duelExp(result,150,50):KameGame.duelExp(result);
       tokens=win?1:0;
       if(win && event.field?.length>1){
         // Replace the round object so a stale result cannot pay twice.

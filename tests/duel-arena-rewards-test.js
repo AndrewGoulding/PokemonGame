@@ -44,9 +44,9 @@ for(const mode of ["Draft","Sealed"])for(const winner of [0,1]){
   event=p.flags.duelLimited;
   assert(!A.settle(p,event,{winner:null}));
   assert.deepEqual(balance(p),[0,0,0]);
-  A.settle(p,event,{winner});
+  A.settle(p,event,{winner,matchScore:winner?[1,2]:[2,1]});
   assert(!A.settle(p,event,{winner}));
-  const expected=mode==="Draft"?[[8000,150,1],[0,50,0]]:[[6000,100,1],[0,25,0]];
+  const expected=mode==="Draft"?[[8000,350,1],[0,250,0]]:[[6000,225,1],[0,150,0]];
   assert.deepEqual(balance(p),expected[winner]);
   assert.equal(count(p),prior+event.pools[0].length);
 }
@@ -95,6 +95,10 @@ global.CardShop={results(){},close(){}};
 global.Screen={read(){}};
 global.TrunkScreen={close(){}};
 (async()=>{
+  const regular=entrant(0);
+  global.DuelScreen={close(){}};
+  await RealmScreen.open(canvas,regular,"match",A.opponent("yugi"),null,async()=>({winner:0,matchScore:[2,1]}));
+  assert.deepEqual(balance(regular).slice(0,2),[2000,225]);
   const totals=[[0,25,0],[2000,125,0],[4000,225,1],[9000,400,3]];
   for(let wins=0;wins<=3;wins++){
     const p=entrant(2000),prior=count(p);

@@ -236,10 +236,15 @@ window.KameGame = (() => {
       return {no,isNew};
     });
   }
+  // Best-of-three pays prizes once, but each decided game earns EXP.
+  function duelExp(result,win=100,loss=25){
+    const [wins,losses]=result.matchScore??[Number(result.winner===0),Number(result.winner===1)];
+    return wins*win+losses*loss;
+  }
   function award(r,result,student=false,rng=Math.random) {
     const packToken = result.winner === 0 && rng() < PACK_DROP && count(r.packTokens) < Number.MAX_SAFE_INTEGER;
     if (packToken) r.packTokens = count(r.packTokens) + 1;
-    return {...addExp(r,result.winner===0 ? (student?60:100) : 25),packToken};
+    return {...addExp(r,duelExp(result,student?60:100)),packToken};
   }
   function addExp(r,exp){
     const was=duelistLevel(r).lv;
@@ -248,5 +253,5 @@ window.KameGame = (() => {
     return {exp,was,lv,opened:PACK_SETS.filter(k=>packLevel(k)>was && packLevel(k)<=lv)};
   }
   return {PRICE,completion,packPrice,PACK_SETS,PACK_CARDS,SELL_DP,PACK_DROP,duelistLevel,packsSold,
-    rarityRank,available,sell,sellExtras,packSellPrice,sellPacks,RARITY_NAME,rarityOf,packOf,classmate,isClassmate,opponentDeck,sources,DUEL_DROP,restore,welcome,buy,rollPacks,open,award,addExp};
+    rarityRank,available,sell,sellExtras,packSellPrice,sellPacks,RARITY_NAME,rarityOf,packOf,classmate,isClassmate,opponentDeck,sources,DUEL_DROP,restore,welcome,buy,rollPacks,open,award,addExp,duelExp};
 })();

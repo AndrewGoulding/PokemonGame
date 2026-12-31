@@ -1,10 +1,10 @@
 window.RealmScreen = (() => {
   "use strict";
   const gold="#ffda83",mint="#7ff5dd",ink="#10172e",white="#fff8e3";
-  async function showProgress(progress){
+  async function showProgress(progress,label){
     if(progress.dp)await Screen.read("You got "+progress.dp+" DP!");
     if(progress.tokens)await Screen.read("You got "+progress.tokens+" Pack Token"+(progress.tokens===1?"":"s")+"!");
-    await Screen.read("You got "+progress.exp+" Duelist EXP!");
+    if(progress.exp)await Screen.read((label?label+"\n":"You got ")+progress.exp+" Duelist EXP!");
     if(progress.lv>progress.was)await Screen.read("Your Duelist Level went up to "+progress.lv+"!");
     for(const key of progress.opened)await Screen.read("New at Kame Game!\n"+YUGIOH_SETS[key].name+" packs");
   }

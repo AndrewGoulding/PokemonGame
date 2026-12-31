@@ -4410,7 +4410,7 @@
       const status=(result.winner==null?"Draw. ":"")+"You "+score[0]+" - "+score[1]+" "+opts.foe.name;
       if(score.includes(2)){
         await say(status+". "+(score[0]===2?"You won the match!":"You lost the match."));
-        return result;
+        return {...result,matchScore:score};
       }
       for(;;){
         const action=await multichoice(status,0,0,["Next duel","Side deck","Reset deck"]);

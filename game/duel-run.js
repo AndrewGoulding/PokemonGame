@@ -258,6 +258,15 @@ window.DuelRun=(()=>{
     }
     return drops;
   }
+  // Settle the live encounter and credit the permanent Duelist profile together.
+  function finishDuel(player,run,result,rng=Math.random){
+    if(player.flags.duelRun!==run||run.end||!run.encounter)return;
+    const {node}=run.encounter;
+    const drops=settle(run,result,rng);
+    if(run.encounter)return {drops}; // A replay cannot award EXP.
+    const exp=run.end==="lost"?15:node.boss?125:node.kind==="elite"?75:40;
+    return {drops,progress:KameGame.addExp(player.realms,exp)};
+  }
   function bank(player,run){
     if(!run.end||player.flags.duelRun!==run)return;
     const r=player.realms,won=run.end==="won",drafted=Array.isArray(run.starter);
@@ -272,7 +281,11 @@ window.DuelRun=(()=>{
     if(won)record.clears++;
     record.relics=[...new Set([...record.relics,...run.relics])];
     delete player.flags.duelRun;
-    return {dp,count:cards.length,refund,capped:dp<total};
+    // The final boss ends the run without incrementing the zero-based stage.
+    const sectors=won?titles.length:run.stage;
+    const bonus=10*run.wins+50*sectors+(won?100:0);
+    return {dp,count:cards.length,refund,capped:dp<total,
+      progress:bonus?KameGame.addExp(r,bonus):null};
   }
   // Retire discontinued relics when reopening a saved circuit or its records.
   function refreshRelics(flags){
@@ -280,5 +293,5 @@ window.DuelRun=(()=>{
       if(data?.relics)data.relics=data.relics.filter(key=>Object.hasOwn(relics,key));
     }
   }
-  return {stock,marketPrice,cardCount,boosterChance,refreshRelics,entryFee,start,starterChoices,draftCard,routes,visit,buy,price,settle,bank,titles,relics,rarity,foe,choose,maxLP,entryLP};
+  return {stock,marketPrice,cardCount,boosterChance,refreshRelics,entryFee,start,starterChoices,draftCard,routes,visit,buy,price,settle,finishDuel,bank,titles,relics,rarity,foe,choose,maxLP,entryLP};
 })();
