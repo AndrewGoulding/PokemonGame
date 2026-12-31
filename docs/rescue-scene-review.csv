@@ -10,8 +10,8 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "9",59,52,Check branch and key mapping,Four Moltres cries in direction test
 "11",97,92,Check branch and key mapping,
 "13",241,235,Check branch and key mapping,Chromium charge through Ninetales intervention
-"15",12,12,Check playback,
-"17",13,13,Check playback,
+"15",13,13,Check playback,Chromium rescue-summit.js
+"17",13,13,Check playback,Chromium rescue-summit.js
 "28",23,23,Check playback,
 "29",52,52,Check playback,
 "34",15,15,Check playback,
@@ -175,7 +175,7 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "progress",5,0,Check alternate staging or text only,
 "base",29,18,Check branch and key mapping,
 "Rescue party",60,60,Check playback,
-"Underground",89,89,Check playback,
+"Underground",89,89,Check playback,Direction test for Gengar departure
 "refuseRescue",2,2,Check playback,
 "beforeMagma",32,32,Check playback,
 "magmaMorning",8,8,Check playback,
@@ -197,12 +197,13 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "failed18",2,2,Check playback,
 "towerView",1,0,Check alternate staging or text only,
 "towerFarewell",4,4,Check playback,
-"impact",1,1,Check playback,
-"limbo",30,30,Check playback,
-"saved",17,17,Check playback,
+"impact",1,1,Check playback,Chromium rescue-summit.js
+"shockWaves",6,6,Check playback,Chromium rescue-summit.js
+"limbo",30,30,Check playback,Chromium rescue-summit.js
+"saved",18,18,Check playback,Chromium rescue-summit.js
 "oneSafe",2,2,Check playback,
 "bothSafe",2,2,Check playback,
-"peace",3,3,Check playback,
+"peace",3,3,Check playback,Chromium rescue-summit.js
 "farewell",47,47,Check playback,
 "loss",24,24,Check playback,
 "evolution",37,37,Check playback,

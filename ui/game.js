@@ -13569,7 +13569,7 @@
       Overworld.follower.behind();
       await meetEthan();
     },
-    ethanBattle,
+    ethanBattle, unionEthanBattle,
     chooseStarter: johtoStarter,
     nickname: async (i) => {
       const r = typeof i === "object" ? i : player.party[i];   // (or a Pokémon not in your party: the contest's bug)
@@ -14652,9 +14652,31 @@
       "Professor Elm said I could pick a partner today, too. You go first!"]);
     await Overworld.act([{who:"player",moves:["face_up"]},{who:id,moves:["face_up"]}]);
   }
+  async function unionEthanBattle(choice) {
+    if (!canBattle()) return "lost";
+    const id = "UnionEthan", below = Overworld.position().y === 7;
+    const start = {x:28,y:6,facing:"right"};
+    Overworld.addObject(id, start, {...labEthan,...start,localId:id,movement:"face_right"});
+    await walkTo(id, {x:31,y:6}, below ? "down" : "right", "fast_");
+    await Overworld.act([{who:"player",moves:[below ? "face_up" : "face_left"]}]);
+    await say(["Ethan: Hey, {PLAYER}! I thought I heard footsteps!",
+      "Remember our battle at the lab? I've made a few friends since then. Let's have a rematch!"]);
+    const team = JohtoScript.ethanRoster(choice).union.map(([species,level]) => Party.create(species,level));
+    const outcome = await battle("trainer", {
+      foe:{name:"Pokémon Trainer Ethan",pic:"hgss_ethan",team}, noGimmicks:true,
+      prizeClass:"Pokémon Trainer", defeatText:["You got us! We still have some training to do!"]
+    });
+    if (outcome !== "lost") {
+      show("world"); await Overworld.resume();
+      await say("Ethan: I'm heading for Azalea Town. See you on the other side!");
+      await walkTo(id, start, "left");
+      Overworld.removeObject(id);
+    }
+    return outcome;
+  }
   async function ethanBattle(starter) {
     const id = labEthan.localId;
-    const species = {Chikorita:"Totodile", Cyndaquil:"Chikorita", Totodile:"Cyndaquil"}[starter.species];
+    const species = JohtoScript.ethanRoster(starter.species).first;
     if (!Overworld.personPosition(id)) Overworld.addObject(id, {...labEthan,facing:"up"}, labEthan);
     await walkTo(id, {x:8+JOHTO_STARTERS.indexOf(species),y:5}, "up");
     await Overworld.act([{who:"player",moves:["face_right"]}]);

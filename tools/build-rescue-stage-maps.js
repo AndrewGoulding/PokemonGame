@@ -20,12 +20,12 @@ for(let i=0x1890018;i<=0x1891538;i+=8)files.set(name(i),ptr(i+4));
 // Dungeon stages with a floor mask use the game terrain atlas for the
 // surrounding walls. Keep the cutscene's original grid and floor tiles.
 const terrain=readPng(dir+"/../terrain.png");
-const biomes={181:1,183:2,185:3,187:4,196:8,197:8,199:9,200:9,202:10,203:10,206:11,209:12};
+const biomes={181:1,183:2,185:3,187:4,196:8,197:8,199:9,200:9,202:10,203:10};
 // Checkpoint masks also appear before Magma Cavern Pit and Sky Tower Summit.
 // Use the same floor tiles and neighbour masks as the playable dungeon.
 function mountain(id,grid,w,h){
-  const zone={179:0,190:6,196:10,197:10,199:12,200:12,202:14,203:14,205:16,208:18,212:34,213:37,214:35,217:29}[id];
-  const summit=[190,197,200,203,217].includes(id);
+  const zone={179:0,190:6,196:10,197:10,199:12,200:12,202:14,203:14,205:16,206:16,208:18,209:18,212:34,213:37,214:35,217:29}[id];
+  const summit=[190,197,200,203,206,209,217].includes(id);
   const floors=window.RescueVerified.floors[zone];
   const theme=floors.at(summit?-1:0)[window.RescueVerified.fields.indexOf("tileset")];
   const sheet=readPng(dir+"/../cells/"+theme+".png");
@@ -33,9 +33,10 @@ function mountain(id,grid,w,h){
   if(summit){
     // Align the arena centre with the ground actors. At Mt. Freeze
     // retain the southern passage where the team enters from below.
-    const dx=(sheet.width-w)/2,dy=id===203?12:(sheet.height-h)/2;
+    const dx=(sheet.width-w)/2,dy=id===203?12:id===209?84:(sheet.height-h)/2;
     for(let y=0;y<h;y++){
-      const at=4*((y+dy)*sheet.width+dx);
+      // The Sky Tower platform sits below centre in the atlas. Extend the sky at its edge.
+      const at=4*(Math.min(y+dy,sheet.height-1)*sheet.width+dx);
       pixels.set(sheet.rgba.subarray(at,at+4*w),4*y*w);
     }
   }else{
@@ -92,7 +93,7 @@ function extract(id,frame,plane){
     }
     layers.push(grid);
   }
-  if([179,190,196,197,199,200,202,203,205,208,212,213,214,217].includes(id))return mountain(id,layers[0],w*8,h*8);
+  if([179,190,196,197,199,200,202,203,205,206,208,209,212,213,214,217].includes(id))return mountain(id,layers[0],w*8,h*8);
   const pixels=new Uint8Array(w*h*64*4);
   layers.reverse();
   if(plane!=null){assert.equal(layers.length,2);layers.splice(1-plane,1);}

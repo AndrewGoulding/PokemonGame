@@ -56,6 +56,15 @@ This pass covers the Mt. Thunder rescue, Great Canyon and the fugitive journey t
 - The Mt. Blaze scene includes the four cries and the partner’s reaction after takeoff. The Mt. Freeze confrontation follows the fight from 0x2582E8 to the whiteout before Ninetales interrupts.
 - Run `node tests/rescue-direction-test.js` for both choices, movement, and transition checks. [The Chromium test](../tests/browser/rescue-thunder-trail.js) uses a prepared Mudkip team with a nicknamed Charmander. It advances intervening lines automatically, checks selected scenes with reduced motion and plays the Mt. Freeze confrontation at normal speed. This is a script comparison and targeted playback check. Continuous keyboard play and frame-by-frame comparison remain open.
 
+## Phase 5 progress
+
+This pass follows the rescue teams from the Pokémon Square crisis through the main story ending.
+
+- In station 1/28, Gengar waits for Blastoise to get up. Cue 9 at 0x15C210 no longer advances his departure before his final warning.
+- Magma Cavern uses arena 70. Groudon cries at 0x25EC28, then three flashes reveal Team ACT. Alakazam leads the retreat after the quake.
+- Sky Tower uses arena 71. Station 209/1 plays before panorama 173/2. The shock waves, partner reactions and look upward precede the meteor reveal. Effects 111, 112, 307 and 308 carry the blast through the impact. Xatu cries at 0x222390 before answering the partner.
+- Run `node tests/rescue-direction-test.js` to check the cues and partner variants. `node tests/browser/rescue-summit.js` plays selected sequences in Chromium with reduced motion and automatic dialogue advancement. This verifies playback independently of dungeon traversal.
+
 ## What passed on this checkout
 
 | Check | Evidence and boundary |
@@ -64,7 +73,7 @@ This pass covers the Mt. Thunder rescue, Great Canyon and the fugitive journey t
 | Entry rules | Compared 10 fields per section at 0x109D30, stride 16. All 72 playable sections matched for recruitment, rescue allowance, bag and party limits, level reset, money, leader switching, checkpoint, HM mask and turn limit. All 12 nonzero entrance masks matched. Enforcement and forced saving are separate issues. |
 | Data and mechanics | 419 growth profiles at 100 levels, 56 quiz group assignments, 140 scoring vectors and 26 starter outcomes matched. Verified 413 move records and 240 item records on selected fields, 211 menu entries, 882 damage stage combinations, 410 move multiplier checks and 1,104 evolution decisions against stored reference cases. The neutral support probe hit zero explicit fallbacks. Conditional failures still need specific tests. |
 | Projectiles and turns | The ROM checks matched three arc tables, curve directions, landing offsets, targeting data and power instructions. Projectile tests passed. The trace test matched 55 terrain, spawn, draw-order and final-state cases plus selected combat branches. |
-| Story and records | Fresh scene extraction matched 676 event keys, 4,406 message entries, 187 sets, 3,158 staged entries and 433 voice groups. Story gates, jobs, evolution, retention, records, wishes and selected map/event tests passed. The story test forces eligible recruit rolls, fixes random draws, grants resources and shortens traversal. |
+| Story and records | Fresh scene extraction matched 684 event keys, 4,493 message entries, 188 sets, 3,246 staged entries and 462 voice groups. Story gates, jobs, evolution, retention, records, wishes and selected map/event tests passed. The story test forces eligible recruit rolls, fixes random draws, grants resources and shortens traversal. |
 | Historical browser evidence | [Route notes](rescue-actions.md) document separate 99-floor Purity Forest and Joyous Tower clears, returned levels, Celebi and reloads. Other routes include prepared saves, accelerated movement, seeded fights and last-floor checks. The checkout contains 70 Rescue browser scripts. I did not rerun them or start a new campaign for this audit. |
 
 ## Prioritized checklist

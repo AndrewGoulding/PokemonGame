@@ -2,6 +2,23 @@
 (() => {
   "use strict";
   const maps = window.WORLD_MAPS;
+  for (const id of ["DarkCave_Route31Side", "DarkCave_Route45Side"]) maps[id].dark = true;
+  const center = maps.Route32_PokemonCenter_1F;
+  Object.assign(center.people.find(p => p.localId === "obj_R32PC0101_gsmiddleman1"), {x:4,y:7});
+  // Everyone already owns the universal rod. Use the fishermen's repeat dialogue.
+  const zones = window.JOHTO_SCRIPTS.zones;
+  for (const [zone, label, advice] of [
+    [zones.R32PC0101, "scr_seq_R32PC0101_001", "_008C"],
+    [zones.T26R0601, "scr_seq_T26R0601_000", "_008E"]
+  ]) zone.cmds[zone.labels[label]+3] = ["GoTo", advice];
+
+  // Both first steps from the Route 32 entrance, clear of the warp itself.
+  const cave = zones.D25R0101;
+  cave.labels.UnionEthan = cave.cmds.length;
+  cave.cmds.push(["UnionEthan"], ["End"]);
+  for (const [x,y] of [[31,7],[32,6]]) maps.UnionCave_1F.triggers.push({
+    x,y,script:"hgss:D25R0101:UnionEthan?VAR_UNION_ETHAN=0"
+  });
   // Water-only maps use the land route at the same point in the journey.
   const fishingLand = {
     NewBarkTown:"Route29", CherrygroveCity:"Route30", VioletCity:"Route31",

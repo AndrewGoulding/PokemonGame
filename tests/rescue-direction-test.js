@@ -650,3 +650,37 @@ for(const partner of ["Squirtle","Pikachu","Torchic"]){
   }
 }
 console.log("Early story entrances and Mt. Steel recruitment choices passed.");
+// Check the pre-meteor station and the final cue after the last message.
+for(const [key,set,expected] of [[15,"206/1",[103]],["shockWaves","209/1",[]],[17,"209/2",[111,112,307,308]],["impact","209/3",[308]]]){
+  const stage=R.setup(s,set),seen=new Set();
+  function advance(actor,steps){
+    for(const frame of R.perform(stage,actor,steps))
+      for(const c of stage.controllers)if(c.effect)seen.add(c.effect.id);
+  }
+  advance(null,D.transitions[set][0]);
+  for(const [station,index,steps] of Object.values(D.beats[key])){
+    assert.equal(station,set);
+    advance(stage.actors[index],steps);
+  }
+  const exit=D.exits[key]?.[RescueScenes[key].length-1];
+  if(exit)advance(stage.actors[0],exit);
+  assert.deepEqual([...seen],expected);
+}
+for(const partner of ["Squirtle","Charmander","Chikorita"]){
+  const lines=S.scene({...s,partner},"shockWaves");
+  assert.equal(lines.length,6);
+  assert(lines[2].startsWith(partner+":"));
+  assert.match(lines[4],/Rayquaza: These are shock waves/);
+  assert.match(lines[5],/Look straight up, Rayquaza!/);
+}
+assert.match(RescueScenes[15][0],/^Grga/);
+assert.match(RescueScenes.saved[15],/^Kwa/);
+{
+  const stage=R.setup(s,"1/28"),gengar=stage.actors.find(a=>a.name==="Gengar");
+  for(const [i,[,owner,steps]] of Object.entries(D.beats.Underground)){
+    for(const frame of R.perform(stage,stage.actors[owner],steps)){}
+    if(+i===82)assert.equal(gengar.y,308);
+    if(+i===83)assert.equal(gengar.y,172);
+  }
+}
+console.log("Pokémon Square, Magma Cavern and Sky Tower finale passed.");

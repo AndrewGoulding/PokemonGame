@@ -304,7 +304,7 @@ def messages(start,notes=False):
             yield op, actor, msg, i-12
 
 
-def add(key, offset, ranges, names='', unknown='', cries=None):
+def add(key, offset, ranges, names='', unknown='', cries=None, prev=None):
     actors = ['@hero', '@partner', *names.split()]
     actors[1] = {'retellYes':'Whiscash', 'noChestnut':'Mankey', 'Whiscash':'Whiscash', 'Medicham':'Medicham', 'Lombre':'Lombre', 'seaStory':'Lombre',
                  'Dive':'Whiscash', 'Legendary Island':'Moltres',
@@ -316,7 +316,6 @@ def add(key, offset, ranges, names='', unknown='', cries=None):
     for part in ranges.split():
         a, *z = map(int, part.split('-'))
         indices.extend(range(a, (z or [a])[0]+1))
-    prev = None
     for j, (op, actor, msg, at) in enumerate(commands):
         if j in indices:
             if cries and j in cries:
@@ -352,14 +351,14 @@ def operand(at, actors):
     return clean(rom[p:rom.index(0, p)].decode('latin1'), actors)
 
 
-def raw(key, at, speaker='', actors=('@hero','@partner','Gengar')):
+def raw(key, at, speaker='', actors=('@hero','@partner','Gengar'), prev=None):
     lines = scenes.setdefault(str(key), [])
     if rom[at-12] == 0x39:
         # Preserve the preceding WAIT instruction between narration cards.
         prev = command(at-28)
         cards.setdefault(str(key), {})[len(lines)] = prev[2] if prev[0] == 0xdb else 0
     else:
-        stage(key, len(lines), at-12, None, actors)
+        stage(key, len(lines), at-12, prev, actors)
     lines.append((speaker + ': ' if speaker else '') + operand(at, actors))
 
 
@@ -953,13 +952,28 @@ question('Underground', 0x15b85c, 'refuseRescue', '@partner')
 add('refuseRescue', 0x15a85c, '40', rescuers)
 question('refuseRescue', 0x15b85c, 'refuseRescue', '@partner')
 add('Underground', 0x15a85c, '41-44 46-55 57-59 63-64 67-100', rescuers)
+# Gengar waits on cue 6 at 15e838. The simultaneous release of 9
+# during Blastoise's recovery is for the crowd. Consume no Gengar turn.
+assert command(0x15e838)[2]==6 and command(0x15c210)[2]==9
+gengar = next(a for a in sets['1/28'] if a[0]==94)
+turns = gengar[5][9]
+assert turns[-2]==[['to',512,172,768,False]]
+turns.insert(14, [])
 add('beforeMagma', 0x2130e8, '0-31')
 entrance('magmaMorning',0x1c50fc,0x1c52dc,'Alakazam')
 entrance('entry15',0x25d2f4,0x25d3c4,'Groudon')
 entrance('return15',0x25d8b4,0x25d8b4,'Alakazam')
 entrance('failed15',0x1c5730,0x1c5790,'')
 entrance('failed16',0x25e3f0,0x25e430,'')
-add(15, 0x25ed34, '0-11', 'Groudon Alakazam Charizard Tyranitar')
+add(15, 0x25ed34, '0-11', 'Groudon Alakazam Charizard Tyranitar', cries={0:0x25ec28})
+
+# The rescue team flees the pit, then the station fades out. Likewise
+# finish the summit reactions before cutting to each meteor panorama.
+def finish_station(key, start, stop):
+    assert command(stop)[:3]==(0xe4,0,3)
+    exits.setdefault(str(key),{})[len(scenes[str(key)])-1]=[
+        step for i in range(start,stop,16) if (step:=movement(i,0))]
+finish_station(15,0x25f0b8,0x25f118)
 # Xatu speaks by telepathy. The following station reuses slot 7 for Rayquaza.
 add('homecoming', 0x164224, '0-16 19-30', 'Lombre Caterpie Shiftry Blastoise Octillery Golem Alakazam Xatu')
 add('star', 0x166cdc, '0-14 16-19 22-27', '- - - Blastoise - Rayquaza Alakazam Xatu')
@@ -980,10 +994,18 @@ entrance('failed18',0x261c40,0x261c80,'')
 raw('towerView',0x2299c8,'@partner')
 add('towerFarewell',0x221468,'0-3','Alakazam Xatu')
 raw('impact',0x263b08,'@partner')
+# D13P03 group 1 is the shock wave before the first view of the star.
+# Each cry has its own movement interval. Don't replay the first flash.
+assert rom[0x26227c]==rom[0x26238c]==0x36
+raw('shockWaves',0x262288)
+raw('shockWaves',0x262398,prev=0x26227c)
+add('shockWaves',0x262518,'0-3','Rayquaza',prev=0x26238c)
+finish_station('shockWaves',0x26264c,0x2626ac)
 add(17, 0x262fe8, '0-3 5-13', 'Rayquaza')
+finish_station(17,0x2632dc,0x26333c)
 add('limbo', 0x22a2d4, '0-29', '- - Gengar')
 summit = 'Alakazam Xatu Lombre Gardevoir Caterpie Snubbull Octillery'
-add('saved', 0x221f6c, '0-16', summit)
+add('saved', 0x221f6c, '0-16', summit, cries={15:0x222390})
 add('oneSafe', 0x221f6c, '17-18', 'Alakazam Xatu - - - - @first')
 add('bothSafe', 0x221f6c, '19-20', 'Alakazam Xatu - - - - @first @second')
 add('peace', 0x221f6c, '21-23', summit)
@@ -1857,6 +1879,9 @@ assert ['call',40] in partner
 # also has an entry script before the first movement cue.
 for start,(m,g,players,index,links) in sources.items():
     ident = f'{m}/{g}'
+    if index==0 and ident in ('206/1','209/1','209/2','209/3'):
+        for actor,source in zip(sets[ident][1:], [a for a in players[1:] if a[0]]):
+            actor[5]=actor_actions(source[4],links,True)
     if index==0 and (193<=m<=203 or m in (205,208)) and ident in sets and players[1][0]==-2 and players[0][0]==-1:
         sets[ident][1][5] = actor_actions(players[1][4],links,True)
 
@@ -1930,7 +1955,7 @@ cameras['101/83'].append([*point(obj+4),0,{8:[[['effect',99]]+[trail]*count+[['e
 # Each controller owns its own sprite and completion signal.
 def effect_controller(obj,ident,effects):
     # Actor cues start each phase independently of the camera.
-    assert rom[obj] in (4,5,67)
+    assert rom[obj] in (3,4,5,67)
     script=ptr(obj+8)
     cues={}
     steps=[]
@@ -1939,7 +1964,7 @@ def effect_controller(obj,ident,effects):
         op,mode,arg,x,y=command(i)
         if op in (0xef,0xf0,0xf1,0xf6):break
         if op==0xe3:
-            if arg in cues and ident!='158/2':break
+            if arg in cues and ident not in ('158/2','209/2'):break
             steps=[]
             cues.setdefault(arg,[]).append(steps)
         elif op==0x56:
@@ -1968,6 +1993,18 @@ for start,(m,g,players,index,links) in sources.items():
         sets['158/2'][index][5]=actor_actions(start,links,True)
 
 groundEffects={'158/2':islandEffects,'218/1':gemEffects,'101/83':{99:effect_track(99)}}
+# Three separate flashes reveal Team ACT. Rayquaza charges, releases
+# the blast and the beam continues into the impact station.
+for m,g,expected in [(206,1,{103}),(209,2,{111,112,307,308}),(209,3,{308})]:
+    ident=f'{m}/{g}'
+    effects=groundEffects[ident]={}
+    for obj in scene_objects(m,g)[1:]:
+        effect_controller(obj,ident,effects)
+    assert set(effects)==expected
+release=sets['209/2'][2][5][7][3]
+assert release[0]==['signal',8]
+release[0]=['broadcast',8]
+
 # A field has two object sectors. The leader places the original wing
 # on cue 6. Sector 1 takes its place under the white flash, then clears
 # when the leader steps forward. Sector 1 also owns the elemental burst.

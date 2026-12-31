@@ -645,6 +645,11 @@
 
           // The starter (Elm's Lab), and the rest of Johto's story's gifts.
           case "ElmApproach": await env.approachElm(); break;
+          case "UnionEthan":
+            await flush();
+            if (!getVar("VAR_UNION_ETHAN") && await env.unionEthanBattle(state().starter) === "won")
+              setVar("VAR_UNION_ETHAN", 1);
+            return;
           case "EthanBattle":
             await flush();
             if (starterRecord) await env.ethanBattle(starterRecord);
@@ -1038,5 +1043,14 @@
     return { run, scriptOf, triggerDue, transition, frameScript, flag, setFlag, getVar, setVar, resetTemp, zoneOf, state, placed };
   }
 
-  window.JohtoScript = { create };
+  function ethanRoster(choice) {
+    const [first, middle, last] = ({
+      Chikorita:["Totodile","Croconaw","Feraligatr"],
+      Cyndaquil:["Chikorita","Bayleef","Meganium"],
+      Totodile:["Cyndaquil","Quilava","Typhlosion"]
+    })[choice] || ["Totodile","Croconaw","Feraligatr"];
+    return {first, union:[["Poliwag",12],["Sudowoodo",13],["Flaaffy",15],[middle,16]],
+      final:[last,"Ambipom","Politoed","Sudowoodo","Sunflora","Ampharos"]};
+  }
+  window.JohtoScript = { create, ethanRoster };
 })();

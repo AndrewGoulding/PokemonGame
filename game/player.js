@@ -273,13 +273,16 @@
     if (finish) pendingReceipts.delete(player);
     return result;
   }
+  const legacyRods = new Set(["old-rod", "good-rod", "super-rod"]);
   // Transfers and screens with their own receipt use storeItem directly.
   function storeItem(player, item, n = 1) {
+    if (legacyRods.has(item)) item = "fishing-rod";
     const before = itemCount(player, item);
-    player.bag[item] = Math.min(MAX_ITEM_COUNT, before + (n ?? 1));
+    player.bag[item] = Math.min(item === "fishing-rod" ? 1 : MAX_ITEM_COUNT, before + (n ?? 1));
     return player.bag[item] - before;
   }
   function addItem(player, item, n) {
+    if (legacyRods.has(item)) item = "fishing-rod";
     const before = itemCount(player, item);
     const added = storeItem(player, item, n);
     const pending = pendingReceipts.get(player);
@@ -419,7 +422,10 @@
     });
     player.bag = {};
     const RENAMED = renamedItems(data.version);
-    for (const r of player.party.concat(boxed(player))) if (r.item) r.item = RENAMED[r.item] || r.item;
+    for (const r of player.party.concat(boxed(player))) if (r.item) {
+      r.item = RENAMED[r.item] || r.item;
+      if (r.item === "fishing-rod") r.item = null;
+    }
     // (A save made in one of the other realms the game once had: its bag was that realm's, your own put away in
     // flags.realmBags.pokemon; your own back.)
     const f0 = data.flags || {}, bag = f0.bagRealm && f0.realmBags ? f0.realmBags.pokemon || {} : data.bag;
@@ -435,7 +441,7 @@
     player.pcItems = {};
     for (let [item, n] of Object.entries(data.pcItems || STARTING_PC_ITEMS)) {
       item = RENAMED[item] || item;
-      if (window.ITEMS[item] && n > 0) player.pcItems[item] = Math.min(MAX_ITEM_COUNT, n | 0);
+      if (item !== "fishing-rod" && window.ITEMS[item] && n > 0) player.pcItems[item] = Math.min(MAX_ITEM_COUNT, n | 0);
     }
     const dex = data.pokedex || {};
     for (const s of dex.seen || []) markSeen(player, s);
@@ -459,6 +465,8 @@
     if (stash && stash.bag) {
       const bag = {};
       for (const [item, n] of Object.entries(stash.bag)) bag[RENAMED[item] || item] = Math.max(bag[RENAMED[item] || item] || 0, n);
+      bag["fishing-rod"] = 1;
+      delete player.bag["fishing-rod"];
       stash.bag = bag;
     }
     // (Saved mid-Cup at the Pokémon Stadium, your Pokémon scaled to the Cup's level: yours are back.)
@@ -625,7 +633,7 @@
   // key items and the HMs: KEPT_KEY_ITEMS are the tools that stay), the PC's items, the money, the skills' XP
   // (mining, fishing, farming), the Pokédex's seen and caught, the PC's boxes with the party put in them (healed, in the first empty slots; any
   // that don't fit stay in the party), and the Trainer ID your Pokémon know you by.
-  const KEPT_KEY_ITEMS = new Set(["berry-pouch", "bicycle", "exp-share", "fishing-rod", "old-rod", "good-rod", "super-rod", "mega-ring",
+  const KEPT_KEY_ITEMS = new Set(["berry-pouch", "bicycle", "exp-share", "fishing-rod", "mega-ring",
     "town-map", "coin-case", "powder-jar", "vs-seeker", "explorer-kit", "itemfinder", "zygarde-cube", "z-ring", "dynamax-band", "tera-orb",
     "soot-sack", "vs-recorder", "apricorn-box", "wailmer-pail"]);
   const storyItem = (id) => /^hm\d/.test(id) || (window.ITEMS[id] && window.ITEMS[id].category === "key-items" && !KEPT_KEY_ITEMS.has(id));
