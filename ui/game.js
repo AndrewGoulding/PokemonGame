@@ -13378,11 +13378,11 @@
     act: (tracks) => johtoAct(tracks),
     here: johtoHere, there: johtoThere, warpIndex: johtoWarpIndex,
     // (Someone a flag hid, onto the map where it has them, or where the map's script put them.)
-    show: (id) => {
+    show: (id, position) => {
       const def = (window.WORLD_MAPS[player.location.map] || { people: [] }).people.find((p) => p.localId === id);
       if (!def) return;
-      const at = johto.placed(id) || { x: def.x, y: def.y, facing: (/^face_(\w+)/.exec(def.movement || "") || [, "down"])[1] };
-      Overworld.addObject(id, { x: at.x, y: at.y, facing: at.facing });
+      const at = position || johto.placed(id) || { x: def.x, y: def.y, facing: (/^face_(\w+)/.exec(def.movement || "") || [, "down"])[1] };
+      Overworld.addObject(id, { x: at.x, y: at.y, facing: at.facing }, def.girlLook && johtoEnv.isGirl() ? def.girlLook : null);
     },
     hide: (id) => Overworld.removeObject(id),
     // (Beyond the map's edge too: Silver comes into Cherrygrove from Route 29's side, off its east edge.)

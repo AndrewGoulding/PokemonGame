@@ -143,9 +143,71 @@
       return pages.map((s) => s.replace(/\{BUF(\d+)\}/g, (m, n) => (buffers[n] != null ? buffers[n] : n === "0" ? p.name : "")));
     }
 
+    // These two scenes use the local map lanes rather than HGSS matrix coordinates.
+    const track = (who, ...localMoves) => ({who, localMoves});
+    async function violetGate() {
+      if (getVar("VAR_UNK_4132")) return;
+      const friend = "obj_R31R0101_var_1", marill = "obj_R31R0101_tsure_poke_static_marill";
+      const {y} = env.personAt("player"), girl = env.isGirl();
+      const message = n => env.say(text("msg_0379_R31R0101_0000" + (n + Number(girl))));
+      const entrance = {x:11, y:5, facing:"left"};
+      buffers[0] = env.player().name;
+      env.music(girl ? "gs_e_support_m" : "gs_e_support_f");
+      try {
+        env.show(friend, entrance);
+        await env.act([track(friend,"walk_left"),track("player","face_right")]);
+        env.show(marill, entrance);
+        const across = Array(4).fill("walk_left");
+        await env.act([track(friend,...across),track(marill,...across)]);
+        if (y !== 5) await env.act([track(friend,y === 4 ? "walk_up" : "walk_down","face_left")]);
+        await message(2);
+        if (!env.hasItem("vs-recorder",1)) await env.giveItem("vs-recorder",1,"received");
+        await message(4);
+        await env.act([track(friend,"face:"+marill)]);
+        await message(6);
+        env.close();
+        // Pass the player in a different row. The counter blocks row 4 at x=7.
+        const lane = y === 5 ? 6 : 5;
+        await env.act([track(friend,"to:6,"+lane),track(marill,"to:7,"+lane)]);
+        await env.act([track("player","face_left"),track(friend,"to:1,"+lane,"to:1,5"),track(marill,"to:2,"+lane)]);
+        env.hide(friend);
+        await env.act([track(marill,"to:1,5")]);
+        setVar("VAR_UNK_4132",1);
+      } finally {
+        env.hide(friend);
+        env.hide(marill);
+        env.music(null);
+      }
+    }
+
+    async function route32Stop() {
+      const man = "obj_R32_gsmiddleman1", at = env.personAt(man), player = env.personAt("player");
+      if (!at || getVar("VAR_UNK_408D")) return;
+      const steps = player.x - at.x - 1;
+      buffers[0] = env.player().name;
+      await env.act([track(man,"face_right","emote_exclamation_mark",...Array(steps).fill("walk_right")),track("player","face_left")]);
+      await env.say(text("msg_0380_R32_00000"));
+      const badge = env.hasBadge(0), blocked = !badge || !flag("FLAG_GOT_EGG_FROM_ELMS_ASSISTANT");
+      if (blocked) {
+        await env.say(text(badge ? "msg_0380_R32_00002" : "msg_0380_R32_00004"));
+      } else {
+        if (!flag("FLAG_UNK_074")) {
+          await env.say(text("msg_0380_R32_00005"));
+          if (await env.giveItem("miracle-seed",1,"received")) setFlag("FLAG_UNK_074",true);
+        }
+        setVar("VAR_UNK_408D",1);
+      }
+      env.close();
+      const back = [track(man,...Array(steps).fill("walk_left"),"face_right")];
+      if (blocked) back.push(track("player","walk_up","face_up"));
+      await env.act(back);
+    }
+
     // ---------- Running a script ----------
     // `label`: a label of the zone's (scr_seq_R30_009, _0148, ...).
     async function run(zone, label, ctx) {
+      if (label === "scr_seq_R31R0101_000") return violetGate();
+      if (label === "scr_seq_R32_002") return route32Stop();
       ctx = ctx || {};
       const z = DATA().zones[zone];
       if (!z || !(label in z.labels)) return;
