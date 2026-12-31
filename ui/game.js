@@ -94,7 +94,7 @@
     get SILPH_RIVAL_TEAM() { return SILPH_RIVAL_TEAM; },
     get SILPH_WORKERS() { return SILPH_WORKERS; },
     get SPECIAL() { return SPECIAL; },
-    timeMachine, realmEvent, restaurant,
+    timeMachine, realmEvent, restaurant, restaurantGuest,
     get FINAL_STAGE() { return FINAL_STAGE; },
     get STAGE_TWO() { return STAGE_TWO; },
     get STARTER_BALLS() { return STARTER_BALLS; },
@@ -4297,6 +4297,22 @@
     if (a) await realmWarp({map:a.map,x:a.x,y:a.y,facing:a.facing || "down"});
   }
 
+  async function restaurantGuest(person){
+    const visit=player.flags.restaurantVisit;
+    const trainer=RaidDens.leaders(player.flags).find(t=>t.name===visit?.name);
+    if(!trainer)return;
+    const name=trainer.label;
+    if(visit.battled)return say(name+": Great food and a great battle! I’ll be back for seconds.");
+    await say(name+": These Lava Cookies are delicious! I had to order another plate.");
+    if(!await confirm(name+": How about a Pokémon battle while I wait?"))return;
+    if(!canBattle())return say(name+": Let your Pokémon rest first!");
+    const team=RaidDens.strongestTeam(trainer).map(m=>m.ivs?m:
+      Object.assign(Party.create(m.species,m.level),m.item?{item:m.item}:{}));
+    const result=await battle("trainer",{foe:{name,pic:person.pic,team},
+      defeatText:[name+": What a battle! My cookies must be ready by now."]});
+    if(result==="won")visit.battled=true;
+  }
+
   async function restaurant(greeting){
     const R=CeladonRestaurant;
     if(!player.flags.gameClear){
@@ -4987,6 +5003,7 @@
   for (const map of Object.values(WORLD_MAPS)) if (["hub","yugioh","kamurocho","bikini","alefgard"].includes(map.realm))
     for (const obj of [...map.signs,...map.triggers,...map.people]) if (obj.script) SPECIAL.add(obj.script);
   for (const id of ["Machine","Sign","Scientist"]) SPECIAL.add("TimeMachine_EventScript_"+id);
+  SPECIAL.add("CeladonRestaurant_Guest");
   for (const d of RaidDens.DENS) SPECIAL.add(d.script);
   // (Realgam Tower's Admins, Orre's: realgamAdmin(); the door on to its Colosseum, realgamDoor().)
   for (const a of Orre.REALGAM_ADMINS) SPECIAL.add(a.script);
@@ -5720,6 +5737,7 @@
   }
 
   function extraPeople(map) {
+    if(map==="CeladonCity_Restaurant")return [CeladonRestaurant.guest(player)].filter(Boolean);
     if (map==="NewBarkTown_ElmsLab" && johto.flag("FLAG_ELMS_LAB_PREVENT_PLAYER_ESCAPE") && !johto.flag("FLAG_GOT_STARTER"))
       return [labEthan];
     if (map==="RD_40" && player.flags.duelSolomonSoulTaken) return DominoStory.island;
@@ -15017,6 +15035,7 @@
         adjustWild: (mon, table) => { SinnohDaily.apply(player); const m = roamerWild(Encounters.leadWild(mon, leadMon(), table), table); return !m ? m : player.location.map === "BattleFrontier_BattlePikeRoomWildMons" ? hoennFrontier.pikeWild(m) : player.location.map === PYRAMID_FLOOR ? hoennFrontier.pyramidWild(m) : m; }, allowWild: (mon) => !DexNav.active(player) && !SinnohPark.suppresses(player) && !SinnohRadar.suppresses(player) && !Sevii.tanobyLocked(player.flags, player.location.map) &&
           !JohtoAlph.locked(player.location.map, alphSolved()) && repelAllows(mon),
         onMap: (m) => {
+          CeladonRestaurant.visit(player,m);
           // Crossing the apron or reloading a save is still the same visit.
           if (player.flags.duelKaibaAway && !KAIBA_CORP.test(m)) delete player.flags.duelKaibaAway;
           Kalos.visit(player,m);

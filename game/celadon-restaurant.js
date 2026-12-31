@@ -94,9 +94,39 @@ window.CeladonRestaurant=(()=>{
     }
     maps.CeladonCity_Restaurant=room;
   }
+  // Keep even an empty visit stable through reloads and room renovations.
+  const seats=[{x:1,y:6,movement:"face_down"},{x:3,y:3,movement:"face_left"}];
+  function visit(p,map,random=Math.random){
+    const f=p.flags;
+    if(map!=="CeladonCity_Restaurant"){
+      delete f.restaurantVisit;
+      return;
+    }
+    if(f.restaurantVisit)return;
+    const guests=RaidDens.leaders(f);
+    const visit=f.restaurantVisit={};
+    if(!guests.length || random()>=0.30)return;
+    visit.name=guests[Math.floor(random()*guests.length)].name;
+    visit.seat=Math.floor(random()*seats.length);
+  }
+  const specialLooks={
+    Blue:["blue",9,"rival_late"],Red:["red_normal",9,"red"],Leaf:["green_normal",9,"green"],
+    Koichi:["black_belt",10,"black_belt"],"Professor Oak":["prof_oak",9,"prof_oak"]
+  };
+  function guest(p){
+    const visit=p.flags.restaurantVisit;
+    if(!visit?.name)return;
+    const trainer=RaidDens.leaders(p.flags).find(t=>t.name===visit.name);
+    if(!trainer)return;
+    const [sprite,frames,pic]=specialLooks[trainer.name] ||
+      [trainer.name.toLowerCase().replace(". ","_"),trainer.name==="Lorelei"?9:3,
+       WORLD_TRAINERS[trainer.ids[0]].pic];
+    return {id:100,...seats[visit.seat],sprite,width:16,height:32,frames,
+      script:"CeladonRestaurant_Guest",trainerName:trainer.label,pic};
+  }
   function open(shop={}){
     // Seating expands the physical restaurant only. Every shift has six tables.
-    const cols=3, foods=3+(shop.menu||0), patience=2000*(shop.staff||0);
+    const cols=3, foods=2+(shop.menu||0), patience=2000*(shop.staff||0);
     return {cols,foods,patience,staff:shop.staff||0,assisted:0,serviceIn:serviceInterval,
       tipBonus:bonus(shop,"tip"),time:duration,tray:null,served:0,missed:0,streak:0,tips:0,
       tables:Array.from({length:cols*2},(_,i)=>{
@@ -174,5 +204,5 @@ window.CeladonRestaurant=(()=>{
     }
     return "+"+complete(s,t);
   }
-  return {price,serviceInterval,serviceChance,stepsPerPayout,income,buy,migrate,step,collect,invest,upgrades,rate,syncMap,aisle,strip,open,advance,serve,nextTip};
+  return {price,serviceInterval,serviceChance,stepsPerPayout,income,buy,migrate,step,collect,invest,upgrades,rate,syncMap,visit,guest,aisle,strip,open,advance,serve,nextTip};
 })();

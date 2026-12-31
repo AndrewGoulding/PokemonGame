@@ -227,7 +227,8 @@
   const top = (t) => Math.max(...t.map((r) => r.level));
   const sum = (t) => t.reduce((n, r) => n + r.level, 0);
   const highest = (teams) => teams.filter((t) => t.length).sort((a, b) => top(b) - top(a) || sum(b) - sum(a))[0] || [];
-  const teamOf = (L) => highest(teamsOf(L)).map((r) => r.species);
+  const strongestTeam = (L) => highest(teamsOf(L));
+  const teamOf = (L) => strongestTeam(L).map((r) => r.species);
   // (ui/game.js: { name: () => [team, ...] } for their teams as it battles them; and names shown: { Blue: () => your rival's }.)
   const setTeams = (teams, labels) => { TEAMS = teams || {}; LABELS = labels || {}; };
   const label = (name) => (LABELS[name] ? LABELS[name]() : name);
@@ -455,5 +456,5 @@
     return { money: R.money, items: Object.entries(got) };
   }
 
-  window.RaidDens = { oakTeam, dojoTeam, LEADERS, OTHERS, leaders, allies, allyRecord, setTeams, teamOf, ALLY_HP: 2.5, DENS, byScript, active, maxStars, rollStars, start, finish, boss, movesetFor, joinedText, rewards, POOLS, isKanto, RAID_MOVES, BADGES, LEVELS, IVS, HP, TURNS, LURE_STARS, REWARDS, SHARDS };
+  window.RaidDens = { oakTeam, dojoTeam, LEADERS, OTHERS, leaders, allies, allyRecord, setTeams, teamOf, strongestTeam, ALLY_HP: 2.5, DENS, byScript, active, maxStars, rollStars, start, finish, boss, movesetFor, joinedText, rewards, POOLS, isKanto, RAID_MOVES, BADGES, LEVELS, IVS, HP, TURNS, LURE_STARS, REWARDS, SHARDS };
 })();

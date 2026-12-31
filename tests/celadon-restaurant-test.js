@@ -70,7 +70,7 @@ assert.equal(upgraded.tables.length,6);
 assert.equal(R.rate(shop),9000);
 assert.equal(upgraded.tables[0].wait,22000);
 assert.equal(upgraded.patience,4000);
-assert.equal(upgraded.foods,5);
+assert.equal(upgraded.foods,4);
 R.advance(upgraded,8001,()=>0.9);
 for(let i=0;i<5;i++){
   assert.equal(R.serve(upgraded,6+upgraded.tables[i].dish),"Picked up");
@@ -81,6 +81,7 @@ assert.equal(R.nextTip(upgraded),1700);
 // Each waitress rolls independently at the same fixed time, even when
 // a frame crosses the boundary. Served tables cannot pay twice.
 const staffed=R.open({staff:2});
+staffed.tables[2].dish=1; // Two orders distinct from the player’s tray.
 R.serve(staffed,6);
 R.advance(staffed,4999,()=>0);
 assert.equal(staffed.assisted,0);
@@ -150,7 +151,7 @@ for(const i of [0,1]){
   R.serve(s,i);
 }
 assert.equal(s.tips,900);
-R.serve(s,6);
+R.serve(s,7);
 R.serve(s,2);
 assert.equal(s.missed,1);
 assert.equal(s.streak,0);
@@ -160,3 +161,30 @@ assert.equal(s.time,0);
 assert.equal(R.serve(s,6),undefined);
 assert.equal(s.tips,900);
 console.log("Champion gate, purchase, collection, upgrades, map expansion, save, wallet cap, serving and timeouts passed.");
+
+const diner=Player.create("RED"),restaurant="CeladonCity_Restaurant";
+const flags=diner.flags;
+R.visit(diner,restaurant,()=>0);
+assert.equal(R.guest(diner),undefined);
+for(const t of RaidDens.LEADERS)flags[t.id]=true;
+for(const t of RaidDens.OTHERS)if(t.flags)flags[t.flags[0]]=true;
+flags.gameClear=true;
+flags.dojoRematch={TRAINER_BLACK_BELT_KOICHI:true};
+const guests=RaidDens.leaders(flags);
+assert.equal(guests.length,16);
+R.visit(diner,"CeladonCity");
+R.visit(diner,restaurant,()=>0.30);
+assert.equal(R.guest(diner),undefined);
+for(const [i,t] of guests.entries()){
+  R.visit(diner,"CeladonCity");
+  const rolls=[0.29,(i+0.5)/guests.length,i%2/2];
+  R.visit(diner,restaurant,()=>rolls.shift());
+  R.visit(diner,restaurant,()=>{throw Error("rerolled during visit");});
+  const guest=R.guest(diner);
+  assert.equal(guest.trainerName,t.label);
+  assert(!room.people.some(n=>n.x===guest.x&&n.y===guest.y));
+  assert(require("node:fs").existsSync("assets/world/sprites/"+guest.sprite+".png"),guest.sprite);
+  assert(require("node:fs").existsSync(guest.pic==="prof_oak"?"assets/intro/oak-speech-oak.png":"assets/sprites/trainers/front/"+guest.pic+".png"),guest.pic);
+  assert(RaidDens.strongestTeam(t).length>0,t.name);
+}
+console.log("Restaurant visits and all 16 guest trainers passed.");

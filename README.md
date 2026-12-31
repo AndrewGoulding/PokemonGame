@@ -1016,8 +1016,13 @@ payout and every successful order's tip by the amounts shown below.
 | Decor | ₽15,000 | ₽30,000 | ₽500 | ₽100 |
 | Waitresses | ₽30,000 | ₽55,000 | ₽1,000 | ₽150 |
 
+Each time you enter, there’s a 30% chance that one of your unlocked
+raid invitees is dining at a table. Talk to them for an optional battle.
+You can win once per visit. Reloading a save keeps the same guest.
+
 Seating expands the dining room. The minigame always uses six tables.
-Menu upgrades add malasadas and Moomoo Milk. Decor adds a red carpet
+The kitchen starts with Lava Cookies and Lemonade. Menu upgrades add
+malasadas and Moomoo Milk. Decor adds a red carpet
 and window boxes. Each waitress walks her own route and gives customers
 two extra seconds of patience. Every five seconds during a shift, each
 waitress has a 35% chance to serve the most urgent order that doesn’t

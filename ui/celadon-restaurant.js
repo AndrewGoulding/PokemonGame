@@ -1,6 +1,6 @@
 window.RestaurantScreen=(()=>{
   "use strict";
-  const dishes=["Cookie","Lemonade","Ice cream","Malasada","Milk"];
+  const dishes=["Cookie","Lemonade","Malasada","Milk"];
   function picture(path){
     const image=new Image();
     image.src="assets/"+path+".png";
@@ -9,7 +9,7 @@ window.RestaurantScreen=(()=>{
   function run(root,shop){
     const R=CeladonRestaurant,s=R.open(shop);
     const count=s.tables.length,widths=[s.cols,s.cols,s.foods],starts=[0,s.cols,count];
-    const food=["lava-cookie","lemonade","casteliacone","big-malasada","moomoo-milk"].map(id=>picture("sprites/items/medicine/"+id));
+    const food=["lava-cookie","lemonade","big-malasada","moomoo-milk"].map(id=>picture("sprites/items/medicine/"+id));
     const people=["boy","beauty","man","worker_m","woman_1","cooltrainer_m","chef"].map(id=>picture("world/sprites/"+id));
     root.innerHTML='<div class="dig" style="padding:0"><canvas class="dig-top" width="480" height="384" aria-label="Celadon restaurant shift" style="display:block;width:100%;image-rendering:pixelated;touch-action:none"></canvas></div>';
     const canvas=root.firstChild.firstChild,g=canvas.getContext("2d");
@@ -54,13 +54,13 @@ window.RestaurantScreen=(()=>{
       for(let i=0;i<count+s.foods;i++){
         const row=i>=count?2:Math.floor(i/s.cols);
         g.save();
-        g.translate((i-starts[row])*480/widths[row],48+80*row);
-        g.scale(3/widths[row],1);
+        const cell=480/widths[row],w=cell-12;
+        g.translate((i-starts[row])*cell,48+80*row);
         const x=6,y=0,t=s.tables[i];
         const selected=cursor===i;
-        box(x,y+4,148,68,"#733e37");
-        box(x,y,148,68,selected?"#14494d":"#b37452");
-        box(x+4,y+4,140,60,selected?"#ffdf68":t?"#fff1d0":"#c9eee0");
+        box(x,y+4,w,68,"#733e37");
+        box(x,y,w,68,selected?"#14494d":"#b37452");
+        box(x+4,y+4,w-8,60,selected?"#ffdf68":t?"#fff1d0":"#c9eee0");
         if(t){
           if(t.wait>0){
             person(i%6,x+8,y-10);
@@ -73,8 +73,8 @@ window.RestaurantScreen=(()=>{
             label("+₽"+t.autoTip,x+74,y+50,"#14675f",18);
           }else label("Table "+(i+1),x+74,y+39,"#997566");
         }else{
-          plate(i-count,x+9,y+16);
-          label(dishes[i-count],x+99,y+40);
+          plate(i-count,cell/2-22,y+6);
+          label(dishes[i-count],cell/2,y+60);
         }
         if(selected){
           box(x+5,y+5,14,14,"#14494d");
