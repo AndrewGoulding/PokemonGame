@@ -4301,15 +4301,15 @@
     const visit=player.flags.restaurantVisit;
     const trainer=RaidDens.leaders(player.flags).find(t=>t.name===visit?.name);
     if(!trainer)return;
-    const name=trainer.label;
-    if(visit.battled)return say(name+": Great food and a great battle! I’ll be back for seconds.");
-    await say(name+": These Lava Cookies are delicious! I had to order another plate.");
-    if(!await confirm(name+": How about a Pokémon battle while I wait?"))return;
-    if(!canBattle())return say(name+": Let your Pokémon rest first!");
+    const lines=CeladonRestaurant.guestDialogue(trainer);
+    if(visit.battled)return say(lines.after);
+    await say(lines.greeting);
+    if(!await confirm(lines.challenge))return;
+    if(!canBattle())return say(lines.rest);
     const team=RaidDens.strongestTeam(trainer).map(m=>m.ivs?m:
       Object.assign(Party.create(m.species,m.level),m.item?{item:m.item}:{}));
-    const result=await battle("trainer",{foe:{name,pic:person.pic,team},
-      defeatText:[name+": What a battle! My cookies must be ready by now."]});
+    const result=await battle("trainer",{foe:{name:trainer.label,pic:person.pic,team},
+      defeatText:[lines.defeat]});
     if(result==="won")visit.battled=true;
   }
 

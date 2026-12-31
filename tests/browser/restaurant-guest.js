@@ -15,7 +15,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       dialogue+=await s.text();
     }
     assert.match(dialogue,/delicious/);
-    assert.match(dialogue,/Pokémon battle/);
+    assert.match(dialogue,/rock-solid Pokémon\s+battle/);
     assert(await s.eval(()=>!!document.querySelector("#field:not(.hidden)")));
     await s.wait(1000);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);

@@ -109,6 +109,126 @@ window.CeladonRestaurant=(()=>{
     visit.name=guests[Math.floor(random()*guests.length)].name;
     visit.seat=Math.floor(random()*seats.length);
   }
+  // Use the roster name as the key so a renamed rival keeps Blue's lines.
+  const guestLines={
+    Brock:[
+      "These Lava Cookies are delicious! How does the chef get that crunch without burning the edges?",
+      "Up for a rock-solid Pokémon battle?",
+      "Give your team a rest. I’ll save you a cookie.",
+      "You cracked my defense right down the middle!",
+      "I got the recipe! Now to bake enough for everyone back in Pewter."
+    ],
+    Misty:[
+      "That first sip of Lemonade after a hundred laps... Nothing beats it!",
+      "Race you to the first knockout?",
+      "Your team looks tired. Take a breather by the pool!",
+      "Whoa! You left me in your wake!",
+      "I’m taking a pitcher back to the Gym. My sisters can get their own!"
+    ],
+    "Lt. Surge":[
+      "Now THAT’S a breakfast! One bite and I’m charged up for the day!",
+      "Think your squad can take a little voltage?",
+      "Get those troops some rest first!",
+      "Lights out! You got me, kid!",
+      "Raichu heard the cookie tin open from clear across the street!"
+    ],
+    Erika:[
+      "The chef added a little mint to my Lemonade. What a lovely fragrance.",
+      "Shall we have a battle before I doze off?",
+      "Your Pokémon could use a nap, too. Let them rest.",
+      "Oh my! I’m wide awake now!",
+      "I think I’ll grow some of that mint at the Gym."
+    ],
+    Koga:[
+      "I came in unnoticed. Then the aroma of these cookies gave me away. My stomach growled!",
+      "Can you spot a ninja’s next move in battle?",
+      "A wise ninja knows when to rest. Tend to your team.",
+      "Fwahaha! You saw through my feint!",
+      "Janine would love these. I’ll slip a few into her lunch."
+    ],
+    Sabrina:[
+      "I foresaw every dish on the menu. Somehow the first bite still surprised me. It’s wonderful.",
+      "Our battle is less clear. Shall we find out who wins?",
+      "I see your Pokémon resting first. Come back then.",
+      "So that was the move I couldn’t see.",
+      "I see an empty plate in my future. And a second helping."
+    ],
+    Blaine:[
+      "Quiz time! What comes out of a volcano and tastes fantastic with tea? A Lava Cookie!",
+      "Ready for the practical exam? One heated battle!",
+      "Pop quiz! Where should a tired team go? A Pokémon Center!",
+      "Correct! Full marks for that finish!",
+      "I asked for a cookie fresh from the oven. I like a challenge!"
+    ],
+    Lorelei:[
+      "They chill the glass before pouring the Lemonade. It stays ice-cold to the last drop!",
+      "Care for a battle on the rocks?",
+      "Let your Pokémon recover. I can wait for the ice to melt.",
+      "You kept your cool better than I did!",
+      "Look at that little ice cube. It’s shaped like a Lapras!"
+    ],
+    Bruno:[
+      "I hiked all the way here from Mt. Ember for this meal. Worth every step!",
+      "Hoo hah! Will you train with me?",
+      "Recovery is part of training. Rest your team first.",
+      "Such power! I must train harder!",
+      "Machamp ordered four plates. I thought we were sharing."
+    ],
+    Agatha:[
+      "Ha! Oak used to sneak these cookies into the lab. They’re every bit as good as I remember.",
+      "Well, youngster? Going to give this old lady a battle?",
+      "You call that a fit team? Off to the Pokémon Center with you!",
+      "Ha! You’ve got some bite after all!",
+      "Gengar, come out of that shadow! I know who took my last cookie."
+    ],
+    Lance:[
+      "Dragonite spotted this place from the air. After that meal, I trust its judgment.",
+      "Would you face my dragons in battle?",
+      "Your partners need care. A good Trainer puts them first.",
+      "You and your Pokémon fought as one!",
+      "Dragonite’s already waiting by the door for our takeout."
+    ],
+    Blue:[
+      "I found the best food in Celadon before you did! What do you mean, you know the chef?",
+      "Bet I can beat you before my next order gets here. You in?",
+      "Go heal your team! I want bragging rights when I win.",
+      "What?! My order isn’t even ready yet!",
+      "Fine, you won. I still got the last cookie. Smell ya later!"
+    ],
+    Red:[
+      "... ... ...\n...Great cookies.",
+      "...Battle?",
+      "...Pokémon Center first.",
+      "...!\n...Good match.",
+      "... ... ...\nPikachu wants another one."
+    ],
+    Leaf:[
+      "I packed these cookies for the walk back to Pallet. They were so good I only made it to the door!",
+      "One more battle before I hit the road?",
+      "Let’s get your team feeling better before we start.",
+      "I almost had you! Just like old times.",
+      "I bought another bag for the trip. Hold it for me, will you?"
+    ],
+    Koichi:[
+      "Such a delicate crust! It takes a steady hand to make a cookie this good.",
+      "Will you spar with the master of the Fighting Dojo?",
+      "A student must know when to rest. Heal your team first.",
+      "I bow to your technique!",
+      "My students can split a brick, but can they split a cookie evenly?"
+    ],
+    "Professor Oak":[
+      "Remarkable! These cookies taste even better than the ones I had in Lavaridge.",
+      "Shall we study your battle technique firsthand?",
+      "First things first! Your Pokémon need a trip to the Pokémon Center.",
+      "Splendid! I’ll have to revise my notes!",
+      "My research suggests a second cookie is in order. Just to be sure!"
+    ]
+  };
+  function guestDialogue(trainer){
+    const [greeting,challenge,rest,defeat,after]=guestLines[trainer.name].map(line=>trainer.label+": "+line);
+    return {greeting,challenge,rest,defeat,after};
+  }
+
   const specialLooks={
     Blue:["blue",9,"rival_late"],Red:["red_normal",9,"red"],Leaf:["green_normal",9,"green"],
     Koichi:["black_belt",10,"black_belt"],"Professor Oak":["prof_oak",9,"prof_oak"]
@@ -204,5 +324,5 @@ window.CeladonRestaurant=(()=>{
     }
     return "+"+complete(s,t);
   }
-  return {price,serviceInterval,serviceChance,stepsPerPayout,income,buy,migrate,step,collect,invest,upgrades,rate,syncMap,visit,guest,aisle,strip,open,advance,serve,nextTip};
+  return {price,serviceInterval,serviceChance,stepsPerPayout,income,buy,migrate,step,collect,invest,upgrades,rate,syncMap,visit,guest,guestDialogue,aisle,strip,open,advance,serve,nextTip};
 })();

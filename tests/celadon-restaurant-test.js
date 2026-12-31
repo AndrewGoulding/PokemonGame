@@ -175,7 +175,14 @@ assert.equal(guests.length,16);
 R.visit(diner,"CeladonCity");
 R.visit(diner,restaurant,()=>0.30);
 assert.equal(R.guest(diner),undefined);
+const guestText=new Set();
 for(const [i,t] of guests.entries()){
+  const lines=R.guestDialogue({...t,label:"Guest"});
+  for(const key of ["greeting","challenge","rest","defeat","after"]){
+    assert(lines[key].startsWith("Guest: "));
+    assert(!guestText.has(lines[key]),t.name+" repeated "+key);
+    guestText.add(lines[key]);
+  }
   R.visit(diner,"CeladonCity");
   const rolls=[0.29,(i+0.5)/guests.length,i%2/2];
   R.visit(diner,restaurant,()=>rolls.shift());
