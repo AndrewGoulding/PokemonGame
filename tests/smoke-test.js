@@ -3067,7 +3067,8 @@ if (window.JOHTO_TOWN_MAP) {
   }
   assert(/scalePersonSheet\(rgba, W, 32, order\.length\)/.test(fs.readFileSync(path.join(root, "tools/build-johto.js"), "utf8")), "the build scales HGSS's people");
   for (const n of ["hgss_gsboy1", "hgss_gsman1", "hgss_pcwoman1"]) assert(fs.existsSync(path.join(root, "assets/world/sprites", n + ".png")), n + ": HGSS's own sheet");
-  assert(J.filter((n) => !/_PokemonCenter_2F$/.test(n)).every((n) => WORLD_MAPS[n].people.every((p) => /^hgss_/.test(p.sprite) || ["item_ball", "cut_tree", "rock_smash_rock"].includes(p.sprite) || p.apricorn)), "Johto's people all in HGSS's sprites");
+  const towerSprites = {obj_D17R0110_hou_obj01:"follow/250", obj_D40R0107_lug_obj01:"follow/249"};
+  assert(J.filter((n) => !/_PokemonCenter_2F$/.test(n)).every((n) => WORLD_MAPS[n].people.every((p) => /^hgss_/.test(p.sprite) || (p.sprite && towerSprites[p.localId] === p.sprite) || ["item_ball", "cut_tree", "rock_smash_rock"].includes(p.sprite) || p.apricorn)), "Johto's people all in HGSS's sprites");
   // (The maps are HGSS's own, seen from above: the gatehouses and Pokémon Centers HGSS's rooms (their
   // nurses healing as Kanto's), nothing painted in FireRed's style any more.)
   for (const n of J.filter((n) => /Gatehouse$/.test(n))) assert(WORLD_MAPS[n].hgss || WORLD_MAPS[n].width === 32, n + " is HGSS's own gatehouse, or Heart & Soul's");

@@ -65,3 +65,35 @@
   for (let x = guard.x + 1; !route.collision[guard.y * route.width + x]; x++)
     route.triggers.push({...trigger, x, y:guard.y});
 })();
+
+// The imported maps omit the two large legendary objects. Use the existing
+// nine-frame field sheets and the original local IDs referenced by HGSS.
+(() => {
+  const maps = window.WORLD_MAPS;
+  function stationary(map, localId, x, y, sprite, size, script, hgssFlag) {
+    const people = maps[map].people;
+    people.push({ id: Math.max(-1,...people.map(p=>p.id))+1, localId, x, y,
+      movement:"face_down", script, hgssFlag, sprite,
+      width:size, height:size, frames:9, offsetX:(16-size)/2 });
+  }
+  stationary("Route42","johto_raikou",64,12,"hgss_follower_mon_static_raikou",32,"hgss:R42:Raikou","FLAG_HIDE_STATIC_RAIKOU");
+  stationary("BurnedTower_B1F","johto_entei",8,9,"hgss_follower_mon_static_entei",32,"hgss:D18R0102:Entei","FLAG_HIDE_STATIC_ENTEI");
+  stationary("BellTower_Roof","obj_D17R0110_hou_obj01",10,8,"follow/250",64,"hgss:D17R0110:scr_seq_D17R0110_000","FLAG_HIDE_BELL_TOWER_HO_OH");
+  stationary("WhirlIslands_B3F_LugiaCave","obj_D40R0107_lug_obj01",29,30,"follow/249",64,"hgss:D40R0107:scr_seq_D40R0107_000","FLAG_HIDE_WHIRL_ISLAND_LUGIA");
+
+  // The original Route 42 trigger sits under a Cut tree. Also allow talking
+  // to Suicune directly after reaching the Apricorn grove.
+  maps.Route42.people.find(p=>p.localId==="obj_R42_tsure_poke_static_suicune").script="hgss:R42:scr_seq_R42_001";
+  // HeartGold uses the shared Kimono Girls scene variable for Ho-Oh only.
+  const cave = maps.WhirlIslands_B3F_LugiaCave;
+  cave.triggers = cave.triggers.filter(t=>!t.script.startsWith("hgss:D40R0107:scr_seq_D40R0107_005"));
+  for (const x of [28,29,30]) cave.triggers.push({x,y:34,script:"hgss:D40R0107:SilverWing"});
+
+  const messages = window.JOHTO_SCRIPTS.messages;
+  messages.msg_0061_D18R0102_00001.push(
+    "I saw Entei head west through\nthis basement.",
+    "Raikou headed for the eastern\nentrance to Mt. Mortar on Route 42.");
+  messages.msg_0399_R42_00009.push(
+    "Wait! Suicune turned back toward\nEcruteak!",
+    "Let's check the north side of the\nBurned Tower basement.");
+})();

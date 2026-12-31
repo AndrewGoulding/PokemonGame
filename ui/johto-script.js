@@ -203,9 +203,94 @@
       await env.act(back);
     }
 
+    // The old roaming save stored only beasts still at large. An empty object
+    // means both were caught, whereas an absent object is a pre-roaming save.
+    function placeLegends(map) {
+      const flags = env.player().flags;
+      if (flags.johtoRoamers) {
+        for (const name of ["Raikou","Entei"]) {
+          if (!flags.johtoRoamers[name]) setFlag("FLAG_CAUGHT_"+name.toUpperCase(),true);
+        }
+        setFlag("FLAG_HIDE_BURNED_TOWER_B1F_RAIKOU",true);
+        delete flags.johtoRoamers;
+      }
+      const released = getVar("VAR_UNK_40A1") === 1 || flag("FLAG_HIDE_BURNED_TOWER_B1F_RAIKOU");
+      // Losing to Eusine interrupts the imported script after Suicune leaves.
+      // Restore that sighting on the next visit so the chase cannot stall.
+      if (map === "CianwoodCity" && getVar("VAR_UNK_4076") === 2 &&
+          !getVar("VAR_UNK_4092") && !getVar("VAR_UNK_4070") && !flag("FLAG_CAUGHT_SUICUNE")) {
+        setVar("VAR_UNK_4076",1);
+        setFlag("FLAG_HIDE_CIANWOOD_SUICUNE",false);
+        setFlag("FLAG_HIDE_CIANWOOD_EUSINE",true);
+      }
+      if (map === "Route42") setFlag("FLAG_HIDE_STATIC_RAIKOU", !released || flag("FLAG_CAUGHT_RAIKOU"));
+      if (map === "BurnedTower_B1F") {
+        setFlag("FLAG_HIDE_STATIC_ENTEI", !released || flag("FLAG_CAUGHT_ENTEI"));
+        // Route 42 is the last sighting available on Johto's side of the border.
+        setFlag("FLAG_HIDE_BURNED_TOWER_STATIC_SUICUNE", !getVar("VAR_UNK_4070") || flag("FLAG_CAUGHT_SUICUNE"));
+      }
+      if (map === "BellTower_Roof") {
+        const welcomed = getVar("VAR_UNK_40FA") === 2 || flag("FLAG_UNK_10A") || flag("FLAG_UNK_108");
+        setFlag("FLAG_HIDE_BELL_TOWER_HO_OH", !welcomed || flag("FLAG_CAUGHT_HO_OH"));
+        setFlag("FLAG_HIDE_BELL_TOWER_SUMMIT_KIMONO_GIRLS", welcomed || getVar("VAR_UNK_40FA") !== 1);
+      }
+      if (map === "WhirlIslands_B3F_LugiaCave") {
+        setFlag("FLAG_HIDE_WHIRL_ISLAND_LUGIA", !flag("FLAG_UNK_10B") || flag("FLAG_CAUGHT_LUGIA"));
+      }
+    }
+
+    async function beast(name, person) {
+      const caught = "FLAG_CAUGHT_"+name.toUpperCase();
+      if (flag(caught) || flag(person.hgssFlag)) return;
+      await env.facePlayer(person);
+      env.cry(name);
+      if (await env.wildBattle(name,40) === "caught") {
+        setFlag(caught,true);
+        setFlag(person.hgssFlag,true);
+        env.hide(person.localId);
+      }
+    }
+
+    async function welcomeHoOh() {
+      if (getVar("VAR_UNK_40FA") !== 1 || flag("FLAG_CAUGHT_HO_OH")) return;
+      const dancers = window.WORLD_MAPS.BellTower_Roof.people.filter(p=>p.localId.startsWith("obj_D17R0110_dancer"));
+      buffers[0] = env.player().name;
+      await env.say(text("msg_0058_D17R0110_00000"));
+      env.close();
+      await env.act(dancers.map(p=>track(p.localId,"walk_in_place_left","walk_in_place_up","walk_in_place_right","walk_in_place_down","face_up")));
+      await env.fade(true);
+      setFlag("FLAG_UNK_10A",true);
+      setVar("VAR_UNK_40FA",2);
+      setFlag("FLAG_HIDE_BELL_TOWER_HO_OH",false);
+      env.show("obj_D17R0110_hou_obj01");
+      env.cry("Ho-Oh");
+      await env.fade(false);
+      await env.say(text("msg_0058_D17R0110_00002"));
+      await env.fade(true);
+      setFlag("FLAG_HIDE_BELL_TOWER_SUMMIT_KIMONO_GIRLS",true);
+      for (const p of dancers) env.hide(p.localId);
+      await env.fade(false);
+    }
+
+    async function silverWing() {
+      if (!triggerDue("hgss:D40R0107:SilverWing")) return;
+      await env.say(["A silver feather glimmers at the water's edge.","The Silver Wing shines in your hand!"]);
+      env.close();
+      await env.fade(true);
+      setFlag("FLAG_UNK_094",true);
+      setFlag("FLAG_UNK_10B",true);
+      setFlag("FLAG_HIDE_WHIRL_ISLAND_LUGIA",false);
+      env.show("obj_D40R0107_lug_obj01");
+      env.cry("Lugia");
+      await env.fade(false);
+    }
+
     // ---------- Running a script ----------
     // `label`: a label of the zone's (scr_seq_R30_009, _0148, ...).
     async function run(zone, label, ctx) {
+      if (label === "Raikou" || label === "Entei") return beast(label,ctx.person);
+      if (label === "scr_seq_D17R0110_006") return welcomeHoOh();
+      if (label === "SilverWing") return silverWing();
       if (label === "scr_seq_R31R0101_000") return violetGate();
       if (label === "scr_seq_R32_002") return route32Stop();
       ctx = ctx || {};
@@ -545,8 +630,7 @@
           case "NameRival": state().rival = "Silver"; setVar(a[0], 0); break;
           case "HealParty": env.healParty(); break;
           case "GiveTogepiEgg": await env.giveEgg("Togepi"); break;
-          // (The Burned Tower's beasts, off to roam Johto: HGSS's ROAMER_RAIKOU, ROAMER_ENTEI.)
-          case "CreateRoamer": if (env.createRoamer) env.createRoamer(+getVar(a[0])); break;
+          case "CreateRoamer": break; // Stationary encounters after the Burned Tower scene.
           case "TakeItemNoCheck": itemVars(a[0], a[1]); setVar("VAR_SPECIAL_RESULT", env.takeItem(getVar(a[0]), +getVar(a[1]) || 1) ? 1 : 0); break;
           case "GetPlayerGender": setVar(a[0], env.isGirl() ? 1 : 0); break;
           case "GetWeekday": { const d = contestWeekday(zone, C, pc, state()); setVar(a[0], d ?? state().gear?.schedule ?? gameTime().weekday); break; }
@@ -713,6 +797,11 @@
               return;
             }
             lastBattle = await env.wildBattle(species, +getVar(a[1]) || 5);
+            if (["Suicune","Ho-Oh","Lugia"].includes(species) && lastBattle !== "caught") {
+              setFlag("FLAG_ENGAGING_STATIC_POKEMON",false);
+              if (lastBattle === "lost") return;
+              break; // Keep the actor for a retry, but allow the story to advance.
+            }
             if (lastBattle === "lost") return;
             // (The field coming back after a static Pokémon's battle: the map's OnLoad script, as HGSS runs it,
             // which hides whoever was fought, as Route 36's Sudowoodo.)
@@ -824,6 +913,8 @@
     }
     // A step's trigger: only while its var has its value.
     function triggerDue(script) {
+      if (script === "hgss:D40R0107:SilverWing")
+        return !!env.player().flags.johtoLeagueClear && !flag("FLAG_UNK_10B") && !flag("FLAG_CAUGHT_LUGIA");
       const m = /\?(\w+)=(-?\d+)$/.exec(script || "");
       return !m || +getVar(m[1]) === +m[2];
     }
@@ -834,6 +925,7 @@
     // into view: who's out, and where.)
     function transition(map) {
       resetTemp();
+      if (["Route42","BurnedTower_B1F","CianwoodCity","BellTower_Roof","WhirlIslands_B3F_LugiaCave"].includes(map)) placeLegends(map);
       const zone = zoneOf(map), z = zone && DATA().zones[zone];
       if (!z) return;
       for (const label of [z.hdr.transition, z.hdr.resume]) if (label && label in z.labels) runQuick(zone, z, label, map);

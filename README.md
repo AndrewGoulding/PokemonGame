@@ -3114,8 +3114,20 @@ Johto's wild Pokémon are HeartGold's and SoulSilver's: a slot where they differ
 `tools/build-johto.js`): the Ruins of Alph's Natu and Smeargle are Lv. 7-11 (HGSS's 18-24, reached
 right after Violet City), and three Pokémon HGSS keeps off Johto's routes are on them: Houndour
 on Route 37 (Lv. 14, 10%), Slugma on Route 42 (Lv. 16, 10%) and Larvitar on Route 45
-(Lv. 20, 5%). Raikou and Entei roam Johto after the Burned Tower (HGSS's
-CreateRoamer): 1 in 16 wild battles in its grass outdoors, Lv. 40, until caught. New Bark Town's Pokémon Center (below) is Heart & Soul's Cherrygrove Center, drawn into the town's map south of Elm's lab. Without `--hns` the build draws
+(Lv. 20, 5%).
+
+Johto's five stationary legendary encounters can be retried until caught.
+
+* After the beasts scatter, return to the west side of Burned Tower B1F for Entei
+  (Lv. 40). Raikou (Lv. 40) waits on Route 42 by Mt. Mortar's eastern entrance.
+* Follow Suicune to northern Cianwood City and the Apricorn grove on Route 42.
+  Return to the north side of Burned Tower B1F for Suicune (Lv. 40).
+* Defeat the five Kimono Girls in Ecruteak's Dance Theater and climb Bell Tower
+  for the rooftop ceremony and Ho-Oh (Lv. 45).
+* After winning the Johto League, enter Lugia's chamber in the Whirl Islands.
+  The Silver Wing event brings out Lugia (Lv. 70).
+
+New Bark Town's Pokémon Center (below) is Heart & Soul's Cherrygrove Center, drawn into the town's map south of Elm's lab. Without `--hns` the build draws
 every map from HGSS as below. None of Heart & Soul's or HGSS's source is in this repository; the
 built pictures and data are.
 
