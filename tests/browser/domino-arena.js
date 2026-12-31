@@ -86,13 +86,20 @@ const T=require("./lib"),assert=require("node:assert/strict");
           .sort((a,b)=>YUGIOH_CARDS.cards[b][6]-YUGIOH_CARDS.cards[a][6]||a-b)[1]);
         await keys("z");
         assert.equal(await s.eval(()=>Game.player.flags.duelLimited.pools[0][1]),expected);
+        // Picks stay alphabetical while the pack stays sorted by attack.
+        const view=()=>s.eval(()=>Game.player.flags.duelLimited.pickView);
+        assert.deepEqual(await view(),{sort:2,picksSort:1,filter:0,grid:false});
+        await s.shot("sorted-picks");
+        await keys("ArrowRight","s","z","ArrowLeft"); // Reconfirm the saved right sort.
         await keys("x","ArrowUp","z");
         await s.page.waitForFunction(()=>GbaMenus.showing==="yesno",null,{timeout:5000});
         await keys("x");
         assert.equal(await s.eval(()=>Game.player.flags.duelLimited.pools[0].length),2);
+        assert.equal((await view()).picksSort,1);
         for(let i=0;i<80 && !await s.eval(()=>Game.player.flags.duelLimited.deck);i++)await s.press("z",75);
       }
       await menu();
+      if(mode==="Draft")assert.equal(await s.eval(()=>Game.player.flags.duelLimited.pickView.picksSort),1);
       const pool=await s.eval(()=>Game.player.flags.duelLimited.pools[0]);
       assert(pool.length>=40);
       await editDeck();

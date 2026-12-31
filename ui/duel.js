@@ -76,7 +76,7 @@
     { name: "ICON", key: (n, c) => (c[2] === "spell" || c[2] === "trap" ? c[8] + (c[2] === "trap" ? 10 : 0) : 99) },
     { name: "LEVEL", key: (n, c) => -c[5] },
     { name: "QUANTITY", key: (n) => -(st.opts.trunk[n] || 0) },
-    { name: "RARITY", key: n=>st.opts.limited?ArenaDraft.rarityRank(st.opts.limited,n,st.opts.draft && !st.review ? "pack" : null):KameGame.rarityRank(n) }
+    { name: "RARITY", key: (n, card, col)=>st.opts.limited?ArenaDraft.rarityRank(st.opts.limited,n,st.opts.draft && col === 0 ? "pack" : null):KameGame.rarityRank(n) }
   ];
   const draftOptions = ["Sort", "Filter", "Change view", "Card details", "Pause draft"];
   const listOptions = () => st.opts.draft ? draftOptions : ["Card details", "Sources"];
@@ -90,8 +90,8 @@
   const card = (n) => st.opts.cards.cards[n];
   const inDeck = (n) => st.deck.main.filter((m) => m === n).length + st.deck.side.filter((m) => m === n).length;
   const isFusion = (n) => card(n)[2] === "fusion";
-  function sorted(list) {
-    const s = SORTS[st.sort], key = (n) => s.key(n, card(n));
+  function sorted(list, col, sort = st.sort) {
+    const s = SORTS[sort], key = (n) => s.key(n, card(n), col);
     return list.slice().sort((a, b) => { const ka = key(a), kb = key(b); return ka < kb ? -1 : ka > kb ? 1 : a - b; });
   }
   // (The trunk: each card you have, once; the deck: each copy in it, its main deck's and Fusion Deck's, or its side deck's.)
@@ -103,16 +103,18 @@
   const deckAll = () => (st.side ? st.deck.side : st.deck.main).slice();
   function viewPicks() {
     // Keep the pack visible and restore its exact cursor and filters on return.
-    const review = {picker:st, pack:column(0), recent:true};
-    st = {...st, review, col:1, filter:0, cur:[{...st.cur[0]}, {i:0, top:0}]};
+    const review = {picker:st, pack:column(0)};
+    st = {...st, review, col:1, filter:0, sort:st.picksSort ?? st.sort, cur:[{...st.cur[0]}, {i:0, top:0}]};
   }
   function column(c) {
     if (st.review && c === 0) return st.review.pack;
     // A pack filter must never hide cards the player has already picked.
-    if (st.opts.draft && c === 1 && !st.review) return deckAll().reverse();
-    const all = c === 0 ? trunkAll() : deckAll(), f = FILTERS[st.filter];
-    const visible = all.filter(n => f.test(card(n)));
-    return st.review?.recent ? visible.reverse() : sorted(visible);
+    const picks = st.opts.draft && c === 1;
+    const all = c === 0 ? trunkAll() : deckAll();
+    const filter = FILTERS[picks && !st.review ? 0 : st.filter];
+    const visible = all.filter(n => filter.test(card(n)));
+    if (picks && st.picksSort == null) return visible.reverse();
+    return sorted(visible, c, picks ? st.picksSort : st.sort);
   }
   function counts(c) {
     const all = c === 0 ? trunkAll() : deckAll();
@@ -498,7 +500,7 @@
       return key === "a" || key === "b" ? key : undefined;
     });
     se();
-    if (k === "a" && st.review) st.review.recent = false;
+    if (k === "a" && st.review) st.review.picker.picksSort = st.picksSort = st.sortMenu.i;
     if (k === "a") { st.sort = st.sortMenu.i; st.cur[0].i = st.cur[1].i = 0; st.cur[0].top = st.cur[1].top = 0; }
     st.sortMenu = null; clamp(); paint();
   }
@@ -571,6 +573,7 @@
     const view = opts.draft?.pickView;
     if (view) {
       st.sort = SORTS[view.sort] ? view.sort : 0;
+      if (SORTS[view.picksSort]) st.picksSort = view.picksSort;
       st.grid = !!view.grid;
       // Never hide the entire next pack behind a filter from the last pick.
       if (FILTERS[view.filter] && counts(0)[view.filter]) st.filter = view.filter;
@@ -649,6 +652,7 @@
       if (key === "sort") { se(); await sortMenu(); continue; }
       if (opts.draft && (key==="pick" || key==="pause")) {
         opts.draft.pickView = {sort:st.sort, filter:st.filter, grid:st.grid};
+        if (st.picksSort != null) opts.draft.pickView.picksSort = st.picksSort;
         const result = key==="pause" ? "pause" : current();
         se(); close(); return result;
       }
