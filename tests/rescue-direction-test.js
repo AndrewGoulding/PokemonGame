@@ -15,6 +15,11 @@ for(const [name,style] of Object.entries({Squirtle:1,Totodile:1,Charmander:2,Bul
       assert.equal(lines[i],expected.replaceAll("@partner",name).replaceAll("@hero","Pikachu"),key+" "+name);
     }
   }
+  for(const key of ["Smeargle",53]){
+    for(const {speech,text} of S.scene(s,key,true)){
+      assert.equal(speech.replaceAll("#W","").replace(/\s+/g," "),text,name+" "+key);
+    }
+  }
   for(const key of Object.keys(RescueScenes)){
     const lines=S.scene(s,key,true);
     assert.deepEqual(lines.map(x=>x.text),S.scene(s,key));
@@ -265,7 +270,7 @@ for(const branch of ["playAlong","feelFine"]){
   assert.equal(stage.fade.alpha,1);
   assert(!stage.light);
 }
-for(const [key,rows] of Object.entries(D.escortSpeech)){
+for(const [key,rows] of Object.entries(D.groundSpeech)){
   for(const [i,raw] of Object.entries(rows))
     assert.equal(raw.replaceAll("#W","").replace(/\s+/g," "),RescueScenes[key][i]);
 }
@@ -301,6 +306,13 @@ for(const key of ["roomPrompt","roomReady","noRoom","stillFull"]){
   const [set,index]=D.beats[key][0];
   assert.equal(R.setup(s,set).actors[index].name,"Gardevoir");
 }
+assert.equal(D.fieldPages.rescueSmeargle.length,4);
+for(const [i,line] of D.fieldPages.rescueSmeargle.entries())
+  assert.equal(line.replaceAll("#W","").replace(/\s+/g," "),RescueScenes.rescueSmeargle[i]);
+assert.match(D.fieldPages.rescueSmeargle[3],/rescue me\?#W\nAm I glad/);
+assert.match(D.groundSpeech.flagOffer[1],/^Oh\?#W/);
+assert.match(D.groundSpeech.flagRequest[0],/#W\n/);
+assert.match(D.partnerSpeech.Smeargle[0][0][1],/#W\nCan you read/);
 // The Smeargle at the flag replaces the original actor at the base.
 {
   const stage=R.setup(s,"101/79");

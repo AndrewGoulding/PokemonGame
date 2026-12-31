@@ -965,7 +965,7 @@ window.RescueScreen=(()=>{
         if(descent&&key==="rematch6")await wait(30);
         if(wish){
           await say([wish[index]]);
-        }else if(field){
+        }else if(field||key==="rescueSmeargle"){
           await say([RescueDirection.fieldPages[key][index]]);
         }else if(RescueDirection.bossPages[key]){
           await say([RescueDirection.bossPages[key][index]]);
@@ -1372,11 +1372,13 @@ window.RescueScreen=(()=>{
     }
     async function teamFlag(){
       const artist=displayName("Smeargle");
-      const speech=key=>RescueScenes[key].map(text=>artist+": "+text);
+      const speech=key=>RescueScenes[key].map((text,i)=>artist+": "+(staged?RescueDirection.groundSpeech[key][i]:text));
       if(s.flagPending)return say(speech("flagPending"));
       const [hello,question]=speech("flagOffer");
       await say(hello);
-      if(await choose(question,0,0,RescueScenes.flagOptions)!==1)return say(speech("flagKeep"));
+      const parts=question.split("#W");
+      if(parts.length>1)await say(parts.slice(0,-1).join("#W"));
+      if(await choose(parts.join(""),0,0,RescueScenes.flagOptions)!==1)return say(speech("flagKeep"));
       await say(speech("flagRequest"));
       s.flagPending=true;
     }

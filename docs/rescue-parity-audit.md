@@ -114,6 +114,13 @@ The opening postgame sequence runs from the first morning after the credits to t
 - The browser route starts from a Jirachi recruitment save, reads the Post Office notice (0x18EC28), clears Tiny Woods twice with a visit to the Square between outings and accepts the first escort (0x1DBC70). Gengar is available outside the base for both escort requests.
 - Prepared checkpoints at Mt. Freeze Peak 4F and Murky Cave B18F cover the 9-Tail Crest (0x2567B4), second request (0x1DC8B4), dais (0x26AC5C), trial (0x2169D0), verdict (0x26C2F4), Mobile Scarf (0x1DD47C) and invitation (0x178D58). Continuous traversal of both escorts remains open.
 
+## Phase 13 progress
+
+- Smeargle’s request at the Post Office (B24E 0x18D824), rescue on Howling Forest 15F (0x106898), return to base (0x1D5D8C) and team flag conversation (0x11F3DC) now retain the cartridge line breaks and inline pauses. The extractor keeps separate dialogue for each partner style. The objective follows an accepted request through recruitment, including a full Sky Blue Plains.
+- Run `FOREST_SCENES=1 node tests/browser/rescue-postgame.js path/to/Gardevoir.json 53` to accept the request at the board, resume on 14F, rescue Smeargle and check the nickname after serialization. The scene suite covers the full-area branch, refusing the retry, returning after making room and revisiting the empty floor.
+- `tests/browser/rescue-flag.js` follows the named recruit in Sky Blue Plains through both flag choices, the pending design, a reload, a Tiny Woods day change and another reload. The scene suite checks all 16 designs including wraparound.
+- Additional browser checks use independent saves on the penultimate floor of each optional route. They grant the required Friend Areas and invitations and supply Waterfall for Waterfall Pond. The Fantasy Strait run ended without a clear on B30F with seed 1. Seed 2 reached the clear message and returned to base.
+
 ## What passed on this checkout
 
 | Check | Evidence and boundary |

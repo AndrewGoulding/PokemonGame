@@ -80,6 +80,19 @@ for(const [id,clear,recruit,key] of [[21,20,"Lugia","Meteor report"],[23,60,"Ho-
   assert.equal(RescueFriends.level(s,"Latios"),30);
 }
 {
+  const s=team({cleared:[0,1,2,3,4,5,7,8,9,11,13,42,15,17]},["base","Sky Blue Plains"]);
+  assert(offered(s,"Smeargle"));
+  assert.match(S.lock(s,53),/bulletin board/);
+  S.advance(s,"Smeargle");
+  assert.equal(S.lock(reload(s),53),"");
+  assert.match(S.objective(reload(s)),/Howling Forest on 15F/);
+  s.cleared.push(53);
+  S.give(s,"Smeargle waiting");
+  assert.match(S.objective(reload(s)),/Make room in Sky Blue Plains/);
+  S.advance(s,"Smeargle joined");
+  assert.doesNotMatch(S.objective(reload(s)),/Smeargle/);
+}
+{
   // Early saves can have a forest clear without the later rescue marker.
   const s=team({cleared:[17,53],levels:{Smeargle:31},moves:{Smeargle:["Tackle"]}},["Smeargle"]);
   S.finish(s,53,false);

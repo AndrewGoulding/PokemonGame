@@ -31,7 +31,7 @@ const {controls}=require("./rescue-route");
     });
     await s.press("z");
     await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice");
-    assert.match(await s.eval(()=>document.getElementById("textbox").textContent),/^AB:/);
+    assert.match(await s.eval(()=>document.querySelector(".rescue-opening").getAttribute("aria-label")),/^AB:/);
     if(index)await s.press("ArrowDown");
     await s.shot("resident");await s.press("z");
   }

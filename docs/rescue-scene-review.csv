@@ -20,7 +20,7 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "40",51,51,Check playback,Chromium rescue-gengar.js + direction test
 "42",88,84,Check branch and key mapping,
 "47",4,4,Check playback,
-"53",39,39,Check playback,
+"53",39,39,Check playback,Chromium rescue-postgame.js 53 + direction test
 "awake",33,28,Check branch and key mapping,
 "refuse",3,3,Check playback,
 "checkMail",2,0,Check alternate staging or text only,
@@ -209,8 +209,8 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "evolution",37,37,Check playback,Chromium rescue-sea-story.js
 "formation",20,20,Check playback,Chromium rescue-sea-story.js
 "formationNo",4,4,Check playback,Chromium rescue-sea-story.js
-"Smeargle",13,13,Check playback,
-"smeargleFull",3,3,Check playback,
+"Smeargle",13,13,Check playback,Chromium rescue-postgame.js 53 + direction test
+"smeargleFull",3,3,Check playback,Scene test for full area and retry
 "Medicham",6,6,Check playback,Chromium rescue-sea-story.js
 "Lombre",3,3,Check playback,Chromium rescue-sea-story.js
 "declineLombre",1,1,Check playback,Chromium rescue-sea-story.js
@@ -610,8 +610,8 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "encounter19",10,0,Check alternate staging or text only,Chromium rescue-kyogre-scenes.js
 "encounter21",7,0,Hidden opening and boss reveal,Chromium rescue-meteor.js Deoxys19
 "encounterMaze",1,0,Check alternate staging or text only,
-"rescueSmeargle",4,0,Check alternate staging or text only,
-"empty53",2,0,Check alternate staging or text only,
+"rescueSmeargle",4,0,Check alternate staging or text only,Chromium rescue-postgame.js 53 + direction test
+"empty53",2,0,Check alternate staging or text only,Scene test for full area and retry
 "dungeonClear",1,0,Check alternate staging or text only,
 "encounter62",3,0,Check alternate staging or text only,
 "celebiOffer",3,0,Check alternate staging or text only,
@@ -665,8 +665,8 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "longName",1,0,Check alternate staging or text only,
 "emptyName",1,0,Check alternate staging or text only,
 "recruitName",2,0,Check alternate staging or text only,
-"artistName",1,0,Check alternate staging or text only,
-"artistRetryName",1,0,Check alternate staging or text only,
+"artistName",1,0,Check alternate staging or text only,Chromium rescue-postgame.js 53 + direction test
+"artistRetryName",1,0,Check alternate staging or text only,Scene test for full area and retry
 "GardevoirName",1,0,Check alternate staging or text only,
 "GardevoirRetryName",1,0,Check alternate staging or text only,
 "MagnemiteName",1,0,Check alternate staging or text only,
@@ -674,15 +674,15 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "LatiosName",1,0,Check alternate staging or text only,
 "LatiasName",1,0,Check alternate staging or text only,
 "wishName",1,0,Check alternate staging or text only,
-"flagPending",3,0,Check alternate staging or text only,
-"flagOffer",2,0,Check alternate staging or text only,
-"flagOptions",2,0,Check alternate staging or text only,
-"flagKeep",1,0,Check alternate staging or text only,
-"flagRequest",4,0,Check alternate staging or text only,
-"smeargleRoomPrompt",1,1,Check playback,
-"smeargleRoomReady",2,2,Check playback,
-"smeargleNoRoom",4,4,Check playback,
-"smeargleStillFull",4,4,Check playback,
+"flagPending",3,0,Check alternate staging or text only,Chromium rescue-flag.js + reload
+"flagOffer",2,0,Check alternate staging or text only,Chromium rescue-flag.js + reload
+"flagOptions",2,0,Check alternate staging or text only,Chromium rescue-flag.js + reload
+"flagKeep",1,0,Check alternate staging or text only,Chromium rescue-flag.js + reload
+"flagRequest",4,0,Check alternate staging or text only,Chromium rescue-flag.js + reload
+"smeargleRoomPrompt",1,1,Check playback,Scene test for full area and retry
+"smeargleRoomReady",2,2,Check playback,Scene test for full area and retry
+"smeargleNoRoom",4,4,Check playback,Scene test for full area and retry
+"smeargleStillFull",4,4,Check playback,Scene test for full area and retry
 "ordinaryWake",0,1,Check alternate message key,
 "diveGift",0,1,Check alternate message key,Chromium rescue-sea-story.js
 "reunion",0,1,Check alternate message key,

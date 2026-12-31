@@ -54,7 +54,7 @@ window.RescueStory=(()=>{
     const partner=partnerName(s);
     const names={area:guests[0]||"Friend Area",first:guests[0]||"teammate",second:guests[1]||"teammate",hero:recipient,partner,species,get team(){return s.teamName||hero+" & "+partner;}};
     const lines=RescueScenes[key]||[],result=[];
-    function emit(line,i,first=true){
+    function emit(line,i,first=true,script=D.groundSpeech[key]?.[i]){
       // Gengar recalls the original hero's dream, then thanks the current leader at base.
       const thanks=+key===40&&i===42;
       // The founding scene names the team after its pages have been queued.
@@ -63,7 +63,6 @@ window.RescueStory=(()=>{
       const prompt=D.questions[key]?.[i];
       const question=prompt&&[prompt[0].map(label=>label.replaceAll("@partner",()=>partner)),prompt[1]];
       const fieldText=D.relicPages[key]&&render(D.relicPages[key][i]);
-      const script=D.escortSpeech[key]?.[i];
       const speech=script&&render(script);
       result.push({get text(){return render();},speech,fieldText,key,index:i,card:D.cards[key]?.[i],question,beat:first?D.beats[key]?.[i]:null});
     }
@@ -77,7 +76,8 @@ window.RescueStory=(()=>{
       let consumed=0;
       while(consumed<group[1].length&&lines[i+consumed]==="@partner: "+group[1][consumed])consumed++;
       if(!consumed)throw Error("Unmatched voice at "+key+"/"+i);
-      (group[kind]||group[0]).forEach((line,j)=>emit("@partner: "+line,i,!j));
+      const spoken=D.partnerSpeech[key]?.[i],timed=spoken?.[kind]||spoken?.[0];
+      (group[kind]||group[0]).forEach((line,j)=>emit("@partner: "+line,i,!j,timed?"@partner: "+timed[j]:null));
       // A multi-page speech may end with a camera return. Keep it on
       // the final spoken page even if this partner uses fewer lines.
       const last=i+consumed-1;
@@ -624,7 +624,6 @@ window.RescueStory=(()=>{
     if(!has(s,"Celebi"))return "Return to Purity Forest 99F for another chance to invite Celebi.";
     if(!done(s,58))return lock(s,58)||"Climb Joyous Tower to 99F. You can bring items, but store your money before leaving.";
     if(!done(s,53))return lock(s,53)||"Find Smeargle in Howling Forest on 15F.";
-    if(has(s,"Smeargle waiting"))return "Make room in Sky Blue Plains and speak to Smeargle in Pokémon Square.";
     const ids=[31,32,33,38,41,56,57,59,43,44,45,46].filter(id=>!done(s,id));
     const open=ids.find(id=>!lock(s,id));
     if(open)return "Explore "+Rescue.zones[open].name+".";
@@ -636,6 +635,9 @@ window.RescueStory=(()=>{
     if(id===undefined){
       // The escort quest can be played before the optional legendary rematches.
       if((has(s,"Gengar missing")||done(s,40))&&!has(s,"Gardevoir"))return wishHint(s);
+      // A request accepted at the Post Office can precede legendary rematches.
+      if(has(s,"Smeargle waiting"))return "Make room in Sky Blue Plains and speak to Smeargle in Pokémon Square.";
+      if(has(s,"Smeargle")&&!done(s,53))return lock(s,53)||"Find Smeargle in Howling Forest on 15F.";
       if(!has(s,"Luminous Cave"))return "Visit Whiscash Pond north of Pokémon Square.";
       if(!has(s,"Team formation"))return "Return to the rescue team base to discuss choosing a leader.";
       if(!done(s,19))return lock(s,19)||"Explore Stormy Sea.";
