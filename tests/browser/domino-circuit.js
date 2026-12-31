@@ -45,16 +45,24 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await press();await dismiss(()=>GbaMenus.showing==="yesno");await press();
     await wait(()=>Game.player.flags.duelRun?.draft?.pack.length===9);
     await s.wait(450);await s.shot("draft");
+    const first=await s.eval(()=>Game.player.flags.duelRun.draft.pack[8]);
+    await press("ArrowLeft");await press("ArrowUp");
+    await press("m");await press("ArrowDown");await press("x");
     await press();await wait(()=>Game.player.flags.duelRun.starter.length===1);
+    assert.equal(await s.eval(()=>Game.player.flags.duelRun.starter[0]),first);
     const paused=await s.eval(()=>Game.player.flags.duelRun.draft.pack);
-    await press("x");for(let i=0;i<4;i++)await press("ArrowDown");
+    await press("ArrowRight");await press("x");await menu();
+    await press("ArrowDown");await press();await s.wait(300);await s.shot("draft-list");
+    await press("x");await press();await map();
+    await press("x");await menu();await press("ArrowDown");await press("ArrowDown");
     await press();await dismiss(()=>GbaMenus.showing==="yesno");await press();await wait(()=>Overworld.idle());
     await s.wait(450);await press();await s.wait(450);
     assert.deepEqual(await s.eval(()=>Game.player.flags.duelRun.draft.pack),paused);
+    assert.equal(await s.eval(()=>Game.player.flags.duelRun.draft.cursor),1);
     for(let i=0;i<70&&await s.eval(()=>!!Game.player.flags.duelRun.draft);i++){
       if(i===36){
         await s.shot("draft-totals");
-        await press("x");await s.shot("draft-breakdown");await press("x");
+        await press("x");await menu();await s.shot("draft-breakdown");await press("x");await map();
       }
       await press();
     }

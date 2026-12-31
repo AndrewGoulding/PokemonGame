@@ -145,11 +145,91 @@ window.DuelCircuit=(()=>{
     }
     return {c,box,text,lines,image,white,mint,gold,blue};
   }
+  function cardInfo(no){
+    const data=YUGIOH_CARDS;
+    const [name,description,kind,type,attribute,level,atk,def,icon]=data.cards[no];
+    const monster=DuelMonsters.card.isMonster(no);
+    const info=monster?[data.attributes[attribute],data.types[type],kind.toUpperCase(),"Lv. "+level]:
+      [data.icons[icon]||"Normal",kind.toUpperCase()];
+    return {name,description,monster,info:info.filter(Boolean).join(" • "),atk,def,
+      rarity:KameGame.RARITY_NAME[KameGame.rarityOf(no)]};
+  }
+  function thumbnail(view,no,name,x,y,w,h,size,on){
+    const {c,box,text,image,white,mint,blue}=view;
+    box(x,y,w,h,on?mint:"#203957");
+    box(x+2,y+2,w-4,h-4,on?"#194563":"#11263f");
+    YUGIOH_CARDS.drawArt(c,image,no,x+(w-size)/2,y+(h-size-17)/2,size,size);
+    c.font="bold 13px sans-serif";
+    let short=name;
+    if(c.measureText(short).width>w-8){
+      while(short && c.measureText(short+"…").width>w-8)short=short.slice(0,-1);
+      short+="…";
+    }
+    text(short,x+4,y+h-6,13,on?white:blue,w-8);
+  }
+  async function starterGrid(canvas,r,tally,main){
+    const draft=r.draft,pack=draft.pack,allowed=new Set(R.starterChoices(r));
+    let cursor=draft.cursor??pack.findIndex(no=>allowed.has(no)),reading=false,offset=0,limit=0,visible=true;
+    const view=panel(canvas,()=>{if(visible)paint();});
+    const {c,box,text,lines,white,mint,gold,blue}=view;
+    function paint(){
+      c.save();c.setTransform(canvas.width/480,0,0,canvas.height/384,0,0);
+      c.imageSmoothingEnabled=false;
+      box(0,0,480,384,"#091528");
+      text(YUGIOH_SETS[draft.key].name,10,26,17,white,213);
+      text("M "+tally.monsters,236,26,15,gold);
+      text("S "+tally.spells,282,26,15,mint);
+      text("T "+tally.traps,326,26,15,"#ff9ed9");
+      text("Main "+main+"/40",470,26,15,white,96,true);
+      for(const [i,no] of pack.entries()){
+        const x=8+i%3*93,y=39+Math.floor(i/3)*103;
+        thumbnail(view,no,YUGIOH_CARDS.cards[no][0],x,y,89,99,74,cursor===i);
+        if(!allowed.has(no)){
+          box(x+3,y+3,83,75,"rgba(6,12,30,.7)");
+          text("LIMIT",x+23,y+45,15,"#ff9ed9");
+        }
+      }
+      const no=pack[cursor],card=cardInfo(no);
+      box(290,39,182,305,"#142844");
+      const title=lines(card.name,164);
+      title.slice(0,2).forEach((line,i)=>text(i?title.slice(1).join(" "):line,299,62+i*18,15,white,164));
+      text(card.rarity,299,103,14,gold,106);
+      text("×"+(r.trunk[no]||0)+" / 3",463,103,14,mint,54,true);
+      const info=lines(card.info,164);
+      info.forEach((line,i)=>text(line,299,125+i*17,14,blue,164));
+      let top=125+info.length*17;
+      if(card.monster){text("ATK "+card.atk+"   DEF "+card.def,299,top+3,14,gold,164);top+=21;}
+      box(299,top-6,164,1,reading?mint:"#38506d");
+      const desc=lines(card.description,164),rows=Math.floor((323-top)/18);
+      limit=Math.max(0,desc.length-rows);
+      desc.slice(offset,offset+rows).forEach((line,i)=>text(line,299,top+12+i*18,15,white,164));
+      if(limit)text(reading?"↑ ↓ Scroll":"START  Read more",299,332,13,mint);
+      box(0,350,480,34,"#142844");
+      text(reading?"↑ ↓ Scroll     B Back to pack":"D-pad Move     A Pick     START Details     B Options",12,372,14,blue);
+      c.restore();
+    }
+    canvas.classList.remove("hidden");
+    try{
+      paint();
+      return await GbaMenus.keys(k=>{
+        if(reading){
+          if(k==="up"||k==="down")offset=Math.min(limit,Math.max(0,offset+(k==="up"?-1:1)));
+          if(k==="b"||k==="start"){reading=false;offset=0;}
+        }else if(k==="b"){draft.cursor=cursor;return "menu";}
+        else if(k==="a"&&allowed.has(pack[cursor]))return pack[cursor];
+        else if(k==="start")reading=true;
+        else if(k==="left"||k==="right")cursor=cursor-cursor%3+(cursor+(k==="left"?2:1))%3;
+        else if(k==="up"||k==="down")cursor=(cursor+(k==="up"?6:3))%9;
+        paint();
+      });
+    }finally{visible=false;canvas.classList.add("hidden");}
+  }
   // All card rewards share the same preview. Browsing never credits the run.
   async function rewardView(canvas,r,options,kind,progress){
     const packs=kind==="pack",gift=kind==="gift";
     let cursor=0,offset=0,limit=0,visible=true;
-    const {c,box,text,lines,image,white,mint,gold,blue}=panel(canvas,()=>{if(visible)paint();});
+    const view=panel(canvas,()=>{if(visible)paint();});
+    const {c,box,text,lines,white,mint,gold,blue}=view;
     const data=YUGIOH_CARDS;
     const entries=options.map(value=>{
       const set=packs?YUGIOH_SETS[value]:null;
@@ -164,20 +244,13 @@ window.DuelCircuit=(()=>{
       text(packs?"Pack Scanner":gift?"Signal Amplifier":"Collector's Binder",14,27,19);
       text(packs?"Choose a pack":gift?"Three-card gift":progress,466,27,15,mint,190,true);
       for(const [i,e] of entries.entries()){
-        const x=240-77*entries.length+154*i,on=i===cursor;
-        box(x,41,148,127,on?mint:"#203957");
-        box(x+2,43,144,123,on?"#194563":"#11263f");
-        data.drawArt(c,image,e.no,x+27,49,94,94);
-        text(e.name,x+7,160,13,on?white:blue,134);
+        thumbnail(view,e.no,e.name,240-77*entries.length+154*i,41,148,127,94,i===cursor);
       }
       const {no,card,set,name}=entries[cursor];
-      const [,,kind,type,attribute,level,atk,def,icon]=card;
-      const monster=DuelMonsters.card.isMonster(no);
-      const info=monster?[data.attributes[attribute],data.types[type],kind.toUpperCase(),"Lv. "+level]:
-        [data.icons[icon]||"Normal",kind.toUpperCase()];
+      const {monster,info,atk,def,rarity}=cardInfo(no);
       text(name,14,193,18,white,330);
-      text(packs?"9 cards":KameGame.RARITY_NAME[KameGame.rarityOf(no)],466,193,14,gold,113,true);
-      text(packs?set.text:info.filter(Boolean).join(" • "),14,216,14,blue,308);
+      text(packs?"9 cards":rarity,466,193,14,gold,113,true);
+      text(packs?set.text:info,14,216,14,blue,308);
       if(!packs){
         text("In run  ×"+(r.trunk[no]||0),466,216,14,mint,110,true);
         if(monster)text("ATK "+atk+"     DEF "+def,14,238,15,gold);
@@ -342,9 +415,21 @@ window.DuelCircuit=(()=>{
       const main=DuelClub.mainCount(r.deck.main);
       const spells=r.deck.main.filter(DuelMonsters.card.isSpell).length;
       const traps=r.deck.main.filter(DuelMonsters.card.isTrap).length;
-      const choice=await TrunkScreen.open({mode:"draft",cards:YUGIOH_CARDS,trunk:r.trunk,deck:r.deck,
-        draft:r.draft,only:R.starterChoices(r),title:YUGIOH_SETS[r.draft.key].name,
-        draftCounts:{monsters:main-spells-traps,spells,traps},rightTitle:"Main "+main+"/40"});
+      const tally={monsters:main-spells-traps,spells,traps};
+      let choice=await starterGrid(canvas,r,tally,main);
+      if(choice==="menu"){
+        const action=await menu("Monsters "+tally.monsters+"   Spells "+spells+"   Traps "+traps+
+          "\nLow-level "+r.deck.main.filter(ArenaDraft.starter).length+"   Fusion "+(r.deck.main.length-main)+"/20",
+          ["Back to pack","Picks & filters","Pause draft"]);
+        if(action===2)choice="pause";
+        else if(action===1){
+          clear();
+          choice=await TrunkScreen.open({mode:"draft",cards:YUGIOH_CARDS,trunk:r.trunk,deck:r.deck,
+            draft:r.draft,only:R.starterChoices(r),title:YUGIOH_SETS[r.draft.key].name,
+            draftCounts:tally,rightTitle:"Main "+main+"/40"});
+          if(choice==="grid")continue;
+        }else continue;
+      }
       if(choice==="pause"){
         if(await confirm("Pause here and resume with this pack later?"))return persist();
         continue;

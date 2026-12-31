@@ -79,7 +79,7 @@
     { name: "RARITY", key: (n, card, col)=>st.opts.limited?ArenaDraft.rarityRank(st.opts.limited,n,st.opts.draft && col === 0 ? "pack" : null):KameGame.rarityRank(n) }
   ];
   const draftOptions = ["Sort", "Filter", "Change view", "Card details", "Pause draft"];
-  const listOptions = () => st.opts.draft ? draftOptions : ["Card details", "Sources"];
+  const listOptions = () => st.opts.draftCounts ? ["Back to pack", ...draftOptions] : st.opts.draft ? draftOptions : ["Card details", "Sources"];
   const COMMANDS = ["TO MAIN DECK", "FILTER", "SORT", "CHANGE VIEW", "DECK MODE", "EXIT", "TO SIDE DECK", "INVENTORY", "DECKS", "SOURCES"];
   // (the menu's second row: TO SIDE DECK, and INVENTORY and DECKS when the Trunk has them)
   const row2 = () => [6].concat(st.opts.inventory ? [7] : [], st.opts.decks ? [8] : [], current() != null ? [9] : []);
@@ -335,7 +335,7 @@
       tooltip(top, g, label, x + 12, 50);
     }
     if (st.listMenu != null) {
-      const items = listOptions(), height = 10 + 17 * items.length, y = Math.floor((H - height) / 2);
+      const items = listOptions(), height = 10 + 17 * items.length, y = Math.floor(((tally ? 128 : H) - height) / 2);
       g.fillStyle = "#c8a020"; g.fillRect(72, y, 96, height);
       g.fillStyle = BLUE_BOX; g.fillRect(73, y+1, 94, height-2);
       items.forEach((label, i) =>
@@ -620,6 +620,7 @@
             st.listMenu = null;
             if (k === "a") {
               if (item === "Sort") return "sort";
+              if (item === "Back to pack") return "grid";
               if (item === "Pause draft") return "pause";
               if (item === "Filter") st.bar = true;
               else if (item === "Change view") { st.grid = !st.grid; clamp(); }
@@ -669,10 +670,10 @@
       }, { shoulders: true });
       if (key === "close-detail") { st.detail = st.sources = null; paint(); continue; }
       if (key === "sort") { se(); await sortMenu(); continue; }
-      if (opts.draft && (key==="pick" || key==="pause")) {
+      if (opts.draft && (key==="pick" || key==="pause" || key==="grid")) {
         opts.draft.pickView = {sort:st.sort, filter:st.filter, grid:st.grid};
         if (st.picksSort != null) opts.draft.pickView.picksSort = st.picksSort;
-        const result = key==="pause" ? "pause" : current();
+        const result = key==="pick" ? current() : key;
         se(); close(); return result;
       }
       if (key === "leave") { se(); const d = st.deck; close(); return d; }

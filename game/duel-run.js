@@ -65,6 +65,7 @@ window.DuelRun=(()=>{
       !(fusionFull&&YUGIOH_CARDS.cards[no][2]==="fusion"));
   }
   function openStarterPack(run,rng){
+    delete run.draft.cursor;
     // Skip packs with no legal pick. Visiting each set once also bounds retries.
     for(const key of DuelArena.shuffled(KameGame.PACK_SETS,rng)){
       run.draft.key=key;
