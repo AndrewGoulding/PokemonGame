@@ -76,9 +76,9 @@
     { name: "ICON", key: (n, c) => (c[2] === "spell" || c[2] === "trap" ? c[8] + (c[2] === "trap" ? 10 : 0) : 99) },
     { name: "LEVEL", key: (n, c) => -c[5] },
     { name: "QUANTITY", key: (n) => -(st.opts.trunk[n] || 0) },
-    { name: "RARITY", key: n=>st.opts.limited?ArenaDraft.rarityRank(st.opts.limited,n,st.opts.draft?"pack":null):KameGame.rarityRank(n) }
+    { name: "RARITY", key: n=>st.opts.limited?ArenaDraft.rarityRank(st.opts.limited,n,st.opts.draft && !st.review ? "pack" : null):KameGame.rarityRank(n) }
   ];
-  const draftOptions = ["Sort", "Filter", "Change view", "Card details", "Pause draft"];
+  const draftOptions = ["Sort", "Filter", "Change view", "Card details", "View picks", "Pause draft"];
   const listOptions = () => st.opts.draft ? draftOptions : ["Card details", "Sources"];
   const COMMANDS = ["TO MAIN DECK", "FILTER", "SORT", "CHANGE VIEW", "DECK MODE", "EXIT", "TO SIDE DECK", "INVENTORY", "DECKS", "SOURCES"];
   // (the menu's second row: TO SIDE DECK, and INVENTORY and DECKS when the Trunk has them)
@@ -101,7 +101,13 @@
     : Object.keys(st.opts.trunk).map(Number).filter((n) => st.opts.trunk[n] > 0 && inGame(n)));
   const RARITY_NAME = KameGame.RARITY_NAME;
   const deckAll = () => (st.side ? st.deck.side : st.deck.main).slice();
+  function viewPicks() {
+    // Keep the pack visible and restore its exact cursor and filters on return.
+    const review = {picker:st, pack:column(0)};
+    st = {...st, review, col:1, filter:0, cur:[{...st.cur[0]}, {i:0, top:0}]};
+  }
   function column(c) {
+    if (st.review && c === 0) return st.review.pack;
     const all = c === 0 ? trunkAll() : deckAll(), f = FILTERS[st.filter];
     return sorted(all.filter((n) => f.test(card(n))));
   }
@@ -206,7 +212,7 @@
     if (st.detail != null) { paintDetail(g, top, st.detail); return finish(g, null, top); }
     draw(g, "bg", 0, 0); draw(g, "bar", 0, 0);
     // The top: "Trunk", the deck's counts (its main deck, Fusion Deck and side deck) and its name.
-    fitText(s, st.opts.title || "Trunk", 3, 0, 82, WHITE, SHADE);
+    fitText(s, st.review ? "B  Back to pack" : st.opts.title || "Trunk", 3, 0, 82, WHITE, SHADE);
     const fus = st.deck.main.filter(isFusion).length;
     if (!st.opts.mode) { digits(g, st.deck.main.length - fus, 111, 3); digits(g, fus, 135, 3); digits(g, st.deck.side.length, 159, 3); }
     const dn = st.opts.mode ? st.opts.rightTitle || "Owned" : st.side ? "Side Deck" : st.deck.name || st.opts.deckName || "Deck";
@@ -215,9 +221,11 @@
     counts(st.col).forEach((v, i) => digits(g, v, COUNT_AT[i][0], COUNT_AT[i][1]));
     sortIcon(g, st.sort, 200, 16);
     // The columns.
-    if (st.opts.draft) {
+    if (st.review) {
+      if (!column(1).length) fitText(s, st.deck.main.length ? "No matches" : "No picks yet", 123, 33, 112, WHITE, SHADE);
+    } else if (st.opts.draft) {
       const d=st.opts.draft;
-      const lines=["A  Pick     B  Options","START  Details","Low-level monsters  "+d.pools[0].filter(ArenaDraft.starter).length,
+      const lines=["A  Pick     B  Options","START Details   > Picks","Low-level monsters  "+d.pools[0].filter(ArenaDraft.starter).length,
         d.last?"Rival picked":"You pick first",d.last?card(d.last)[0]:""];
       lines.forEach((line,i)=>fitText(s,line,123,33+16*i,112,i===4?YELLOW:WHITE,SHADE));
     } else if (st.opts.mode) {
@@ -227,7 +235,7 @@
         const v = String(t[k] || 0); s.text(v, 237 - s.textWidth(v), 33 + 16 * r, YELLOW, SHADE);
       });
     }
-    for (const c of st.opts.mode ? [0] : [0, 1]) {
+    for (const c of st.opts.mode && !st.review ? [0] : [0, 1]) {
       const list = column(c), m = st.cur[c], x0 = c === 0 ? 0 : 120;
       if (c === 0 && st.grid) {
         for (let k = 0; k < ROWS * GRID; k++) {
@@ -249,7 +257,7 @@
       }
       // (Where you are in the column: the orange mark down its edge.)
       const pages = Math.max(1, list.length), at = list.length ? m.i / Math.max(1, list.length - 1) : 0;
-      if (c === 0 && pages > (st.grid ? ROWS * GRID : ROWS)) { g.fillStyle = "#f86030"; g.fillRect(113, 33 + Math.round(at * 70), 6, 8); }
+      if ((c === 0 || st.review) && pages > (c === 0 && st.grid ? ROWS * GRID : ROWS)) { g.fillStyle = "#f86030"; g.fillRect(x0 + 113, 33 + Math.round(at * 70), 6, 8); }
     }
     // The card under the cursor.
     const n = current();
@@ -261,7 +269,7 @@
       for (let i = 0; i < 4; i++) draw(g, "digit-" + num[i], 48 + 8 * i, 120);
       for (let i = 0; i < c[5]; i++) draw(g, "star", 88 + 8 * i, 120);
       fitText(s, c[0], 48, 128, 188, WHITE, SHADE);
-      const rar = st.opts.limited ? ArenaDraft.rarity(st.opts.limited,n,st.opts.draft?"pack":null) : RARITY_NAME[(window.YUGIOH_RARITY || "")[n]];
+      const rar = st.opts.limited ? ArenaDraft.rarity(st.opts.limited,n,st.opts.draft && !st.review ? "pack" : null) : RARITY_NAME[(window.YUGIOH_RARITY || "")[n]];
       if (rar) s.text(rar, 237 - s.textWidth(rar, "small"), 118, rar === "Common" ? WHITE : YELLOW, SHADE, "small");
       draw(g, "in-trunk", 48, 144); draw(g, "in-deck", 48, 152);
       digits(g, st.opts.trunk[n] || 0, 72, 144, true); digits(g, inDeck(n), 72, 152, true);
@@ -586,7 +594,8 @@
             if (k === "a") {
               if (item === "Sort") return "sort";
               if (item === "Pause draft") return "pause";
-              if (item === "Filter") st.bar = true;
+              if (item === "View picks") viewPicks();
+              else if (item === "Filter") st.bar = true;
               else if (item === "Change view") { st.grid = !st.grid; clamp(); }
               else if (current() != null) showCard(current(), item === "Sources");
             }
@@ -605,6 +614,17 @@
           if (k === "a") return "command";
           if (k === "b") { st.menu = null; paint(); return undefined; }
           return undefined;
+        }
+        if (st.review && (k === "left" || k === "b")) {
+          st = st.review.picker; se(); paint(); return undefined;
+        }
+        if (st.review && k === "a") {
+          if (current() != null) { showCard(current()); se(); paint(); }
+          return undefined;
+        }
+        if (opts.draft && !st.review && k === "right" &&
+            (!st.grid || st.cur[0].i % GRID === GRID-1 || st.cur[0].i+1 >= column(0).length)) {
+          viewPicks(); se(); paint(); return undefined;
         }
         if (k === "up" || k === "down" || k === "left" || k === "right") {
           if (move(k === "up" ? -1 : k === "down" ? 1 : 0, k === "left" ? -1 : k === "right" ? 1 : 0)) { se(); paint(); }

@@ -11,6 +11,8 @@ Eight distinct commons surround one Rare or higher in position five. Each pack i
 
 During a Draft, press A to take the highlighted card. B opens Options for sorting, filtering, switching views, reading card details or pausing. B closes a submenu. Only Pause draft asks for confirmation. START opens card details, L opens filters and R opens sorting. The picker keeps your sort and view across picks and resets the filter to All when it would hide every available card.
 
+Press Right at the edge of the pack or choose **B → View picks** to browse your drafted cards alongside the current pack. Each copy has its own row. A opens details, L filters and R sorts your picks. B or Left returns to the same pack selection without taking a card.
+
 ## Arena formats
 
 New Draft and Sealed events start with an empty player deck. Use Edit deck to choose 40 main deck cards from your own pool. Later tournament rounds preserve your deck.

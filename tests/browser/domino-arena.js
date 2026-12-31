@@ -66,6 +66,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       if(mode==="Draft"){
         await s.wait(500);await s.shot("pick");
         const keys=async(...list)=>{for(const k of list)await s.press(k);};
+        await keys("ArrowRight","z","ArrowLeft"); // Empty picks cannot draft a card.
         await keys("x","z","ArrowRight","ArrowRight","z"); // Sort by attack.
         await keys("x","ArrowDown","z","ArrowRight","ArrowLeft","z"); // Filter and return to All.
         await keys("x","ArrowDown","ArrowDown","z"); // Grid.
@@ -75,10 +76,19 @@ const T=require("./lib"),assert=require("node:assert/strict");
         assert(!await s.eval(()=>GbaMenus.showing==="yesno"));
         await keys("z");
         assert.deepEqual(await s.eval(()=>Game.player.flags.duelLimited.pickView),{sort:2,filter:0,grid:true});
+        const beforeReview=await s.eval(()=>Game.player.flags.duelLimited);
+        await keys("ArrowRight","x","ArrowUp","ArrowUp","z"); // Second pack card, then View picks.
+        await s.shot("view-picks");
+        await keys("z","x","s","ArrowLeft","z","a","ArrowRight","z","x");
+        assert.deepEqual(await s.eval(()=>Game.player.flags.duelLimited),beforeReview);
+        const expected=await s.eval(()=>ArenaDraft.choices(Game.player.flags.duelLimited)
+          .sort((a,b)=>YUGIOH_CARDS.cards[b][6]-YUGIOH_CARDS.cards[a][6]||a-b)[1]);
+        await keys("z");
+        assert.equal(await s.eval(()=>Game.player.flags.duelLimited.pools[0][1]),expected);
         await keys("x","ArrowUp","z");
         await s.page.waitForFunction(()=>GbaMenus.showing==="yesno",null,{timeout:5000});
         await keys("x");
-        assert.equal(await s.eval(()=>Game.player.flags.duelLimited.pools[0].length),1);
+        assert.equal(await s.eval(()=>Game.player.flags.duelLimited.pools[0].length),2);
         for(let i=0;i<80 && !await s.eval(()=>Game.player.flags.duelLimited.deck);i++)await s.press("z",75);
       }
       await menu();
