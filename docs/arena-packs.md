@@ -11,6 +11,8 @@ Eight distinct commons surround one Rare or higher in position five. Each pack i
 
 ## Arena formats
 
+New Draft and Sealed events start with an empty player deck. Choose Edit deck to build manually or Auto-build to request a deck. Later tournament rounds preserve your deck.
+
 Single matches are first to two wins. Draws do not count. Between games, regular matches allow swaps with the registered side deck while retaining main, Fusion and side deck sizes. Draft and Sealed allow swaps from the entire unused event pool. Changes last for that match.
 
 Regular tournaments have eight seats including the player. Named opponents get preference among previously faced duelists. In limited tournaments, two of eight anonymous NPCs play a preliminary duel. The remaining seven join the player in a three-round knockout bracket. Each round takes one win. Other tables simulate results randomly. Winners carry their pools forward and add three shared Draft packs per pairing or three Sealed packs per player before the semifinal and final.

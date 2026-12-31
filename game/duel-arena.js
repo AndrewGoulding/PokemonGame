@@ -197,7 +197,7 @@ window.ArenaDraft=(()=>{
   };
   function finish(state){
     state.size=40;
-    state.deck=state.previous||{main:build(state.pools[0],state.code),side:[],name:state.mode};
+    state.deck=state.previous||{main:[],side:[],name:state.mode};
     delete state.previous;
     state.foe=build(state.pools[1],state.code);
   }

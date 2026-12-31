@@ -39,6 +39,12 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert.equal(await s.eval(()=>new Set(matches.map(m=>m[0])).size),3);
     const balance=()=>s.eval(()=>{const {dp,exp,packTokens}=Game.player.realms;return [dp,exp,packTokens];});
     assert.deepEqual(await balance(),[17000,400,3]);
+    async function requestBuild(){
+      assert.deepEqual(await s.eval(()=>Game.player.flags.duelLimited.deck.main),[]);
+      await choose(1); // One step down from Edit deck explicitly selects Auto-build.
+      await menu();
+      assert.equal(await s.eval(()=>DuelClub.mainCount(Game.player.flags.duelLimited.deck.main)),40);
+    }
     for(const mode of ["Sealed","Draft"]){
       const before=await s.eval(()=>Game.player.realms.trunk);
       await talk();await choose(0);await choose(mode==="Draft"?1:2);await choose(0);
@@ -50,6 +56,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       await menu();
       const pool=await s.eval(()=>Game.player.flags.duelLimited.pools[0]);
       assert(pool.length>=40);
+      await requestBuild();
       for(const no of pool)before[no]=(before[no]||0)+1;
       assert.deepEqual(await s.eval(()=>Game.player.realms.trunk),before);
       await choose(0);await until(()=>GbaMenus.showing==="multichoice");await choose(0);await idle();
@@ -87,6 +94,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     for(const length of [7,3,1]){
       await until(()=>GbaMenus.showing==="multichoice");
       assert.equal(await s.eval(()=>Game.player.flags.duelLimited.field.length),length);
+      if(length===7)await requestBuild();
       await choose(0);
     }
     await idle();

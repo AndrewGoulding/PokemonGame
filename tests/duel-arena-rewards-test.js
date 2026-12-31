@@ -38,6 +38,7 @@ for(const mode of ["Draft","Sealed"])for(const winner of [0,1]){
   const prior=count(p);
   let event=A.register(p,mode,"LOB");
   while(!event.deck)ArenaDraft.pick(event,ArenaDraft.choices(event)[0]);
+  event.deck.main=ArenaDraft.build(event.pools[0],event.code);
   ArenaDraft.collect(event,p.realms);
   p=Player.load(JSON.parse(Player.serialize(p))).player;
   event=p.flags.duelLimited;
@@ -62,6 +63,10 @@ for(const mode of ["Draft","Sealed"]){
     assert(event.field.every(n=>/^Duelist [1-8]$/.test(n.name)));
     while(!event.deck)ArenaDraft.pick(event,ArenaDraft.choices(event)[0]);
     if(last)assert.deepEqual(event.deck,last);
+    else{
+      assert.deepEqual(event.deck.main,[]);
+      event.deck.main=ArenaDraft.build(event.pools[0],event.code).reverse();
+    }
     last=event.deck;
     ArenaDraft.collect(event,p.realms);
     assert.deepEqual(event.pools[0].slice(0,kept.length),kept);

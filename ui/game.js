@@ -4489,7 +4489,7 @@
       const title=field?arenaRound(field.length)+" vs. "+rival:mode+" match";
       const items=["Duel","Edit deck","Auto-build","Return later"];
       if(field)items.push("View bracket");
-      const choice=await multichoice(title+" • "+count+"/40",0,0,items);
+      const choice=await multichoice(title+" • "+count+"/40",0,0,items,{cursor:count===40?0:1});
       if(choice===4){
         const names=["{PLAYER}",...field.map(k=>k.name)];
         await say(names.flatMap((n,i)=>i%2?[]:[n+" vs. "+names[i+1]]));
