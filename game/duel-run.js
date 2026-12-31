@@ -101,12 +101,12 @@ window.DuelRun=(()=>{
       run.dp+=n;
       messages.push("You earned "+n+" DP.");
     }else if(type==="pack"){
-      const sets=Object.keys(ARENA_PACKS);
+      const sets=KameGame.PACK_SETS;
       if(has(run,"Pack Scanner"))return {choice:"pack",options:DuelArena.shuffled(sets,rng).slice(0,3),messages};
       return reward(run,"open",pick(sets,rng),rng);
     }else if(type==="open"){
-      cards.push(...ArenaDraft.openPack(n,rng).pack);
-      messages.push("Opened a "+ARENA_PACKS[n].name+" pack!");
+      cards.push(...KameGame.rollPacks(run.trunk,n,1,rng));
+      messages.push("Opened a "+YUGIOH_SETS[n].name+" pack!");
     }else if(type==="cards")cards.push(...n);
     DuelClub.gain(run,cards);
     run.earned.push(...cards);
@@ -131,7 +131,7 @@ window.DuelRun=(()=>{
     if(choice==="pack")return reward(run,"open",value,rng);
     if(choice==="card")return reward(run,"cards",[value],rng);
     const [story,type,n]=value;
-    const prize=type==="gift"?reward(run,"cards",ArenaDraft.openPack(pick(Object.keys(ARENA_PACKS),rng),rng).pack.slice(3,6),rng):
+    const prize=type==="gift"?reward(run,"cards",KameGame.rollPacks(run.trunk,pick(KameGame.PACK_SETS,rng),1,rng).slice(0,3),rng):
       reward(run,type,n,rng);
     prize.messages.unshift(story);
     return prize;

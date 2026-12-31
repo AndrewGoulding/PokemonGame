@@ -58,10 +58,21 @@ for(const drop of choices.slice(1)){
   assert.equal(new Set(options).size,3);
   const claim=R.choose(drops,drop,2);
   if(choice==="card")assert.deepEqual(claim.cards,[options[2]]);
-  else assert(claim.cards.every(no=>ARENA_PACKS[options[2]].ids.includes(no)));
+  else assert(claim.cards.every(no=>KameGame.packOf(no)===options[2]));
   assert.throws(()=>R.choose(drops,drop,0));
 }
 assert.equal(drops.earned.length,13);
+for(const [i,key] of KameGame.PACK_SETS.entries()){
+  const r=run();
+  r.dp=650;r.market=true;
+  const roll=()=>(i+.5)/KameGame.PACK_SETS.length;
+  const prize=R.buy(r,"pack",roll);
+  assert.equal(prize.cards.length,9);
+  assert(prize.messages[0].includes(YUGIOH_SETS[key].name));
+  assert(prize.cards.every(no=>KameGame.packOf(no)===key&&D.playable(no)));
+  assert.deepEqual(r.earned,prize.cards);
+  assert.equal(r.dp,0);
+}
 const signal=run("Signal Amplifier","Pack Scanner");
 signal.map[0][0].kind="event";
 const [offer]=R.visit(signal,signal.map[0][0],()=>0);

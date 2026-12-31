@@ -32,6 +32,16 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await press();await menu();await s.shot("starters");
     await press();await dismiss(()=>GbaMenus.showing==="yesno");await press();await map();
     await s.shot("start");
+    await press("x");await menu();await press("ArrowDown");await press("ArrowDown");await press();
+    await map();await s.shot("empty-inventory");await press("x");await map();
+    await s.eval(()=>{
+      Game.player.flags.duelRun.relics=["Cursed Amulet","Golden Coffin","Repair chip","Magic Barrier","Heart of the Cards","Dragon Seal"];
+      document.dispatchEvent(new KeyboardEvent("keydown",{key:"Select"}));
+    });
+    await s.wait(250);await s.shot("inventory");
+    await press("ArrowRight");await s.shot("inventory-page2");
+    await press("x");await map();
+    await s.eval(()=>{Game.player.flags.duelRun.relics=[];});
     await press();await menu();await press();
     await dismiss(()=>Game.player.flags.duelRun?.path.length===1&&!document.querySelector("#overlay-full").classList.contains("hidden"));
     await s.shot("route");

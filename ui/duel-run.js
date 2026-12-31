@@ -72,8 +72,52 @@ window.DuelCircuit=(()=>{
     const [name,color,hint]=info[selected.kind],boss=YUGIOH_DUELISTS[r.map.at(-1)[0].boss];
     text(name,16,311,18,color);text("Boss  /  "+boss.name,464,311,15,"#ff91a8","right",330);
     text(typeof hint==="function"?hint(r):hint,16,334,15);
-    text("↑ ↓   Route       A   Enter       B   Menu       START   Deck",16,368,14,muted);
+    text("↑ ↓ Route    A Enter    B Menu    START Deck    SELECT Relics",16,368,14,muted);
     c.restore();
+  }
+  async function inventory(canvas,keys,records=false){
+    const colors={Common:"#acd5ec",Rare:"#60edc8",Epic:"#d2a2ff",Legendary:"#ffce68"};
+    const list=keys.slice().sort((a,b)=>a.localeCompare(b));
+    const pages=Math.max(1,Math.ceil(list.length/5));
+    let page=0;
+    const c=canvas.getContext("2d");
+    function paint(){
+      c.save();c.setTransform(canvas.width/480,0,0,canvas.height/384,0,0);
+      function box(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h);}
+      function label(str,x,y,size,color,right=false,width=440){
+        c.font="bold "+size+"px sans-serif";c.fillStyle=color;
+        c.textAlign=right?"right":"left";c.fillText(str,x,y,width);
+      }
+      box(0,0,480,384,"#091528");
+      box(0,0,480,48,"#102d48");
+      label(records?"Relic records":"Relic inventory",16,31,21,"#f1f7ff");
+      label(list.length+(records?" discovered":" active"),464,30,15,"#67f7dc",true);
+      if(!list.length){
+        label("No relics yet",20,177,20,"#f1f7ff");
+        label("Defeat an elite, visit a market or follow a signal.",20,205,15,"#acd5ec");
+      }
+      list.slice(page*5,page*5+5).forEach((key,i)=>{
+        const y=56+i*58,tier=R.rarity[key],color=colors[tier];
+        box(12,y,456,54,"#142844");box(12,y,4,54,color);
+        label(key,26,y+21,16,"#f1f7ff",false,310);
+        label(tier,456,y+21,13,color,true);
+        label(R.relics[key],26,y+43,14,"#c7dbed",false,430);
+      });
+      if(pages>1)label("←  →   Page "+(page+1)+" / "+pages,16,369,15,"#acd5ec");
+      label("B   Back",464,369,15,"#67f7dc",true);
+      c.restore();
+    }
+    canvas.classList.remove("hidden");
+    try{
+      paint();
+      await GbaMenus.keys(k=>{
+        if(k==="b"||k==="select")return true;
+        if(["up","down","left","right"].includes(k)){
+          page=(page+(k==="up"||k==="left"?-1:1)+pages)%pages;
+          paint();
+        }
+      });
+    }finally{canvas.classList.add("hidden");}
   }
   async function route(canvas,r){
     const choices=R.routes(r);
@@ -82,7 +126,7 @@ window.DuelCircuit=(()=>{
     try{
       draw(canvas,r,choices[i]);
       return await GbaMenus.keys(k=>{
-        if(k==="b"||k==="start")return k;
+        if(k==="b"||k==="start"||k==="select")return k;
         if(k==="a")return choices[i];
         if(["up","down","left","right"].includes(k)){
           i=(i+(k==="up"||k==="left"?-1:1)+choices.length)%choices.length;
@@ -95,17 +139,6 @@ window.DuelCircuit=(()=>{
     const f=player.flags;
     R.refreshRelics(f);
     let r=f.duelRun;
-    async function browse(keys){
-      if(!keys.length)return say("No relics yet. Defeat an elite or visit a market.");
-      const list=keys.slice().sort();
-      let cursor=0;
-      while(true){
-        cursor=await menu("Relics • "+list.length+" collected",[...list,"Back"],{shown:6,cursor});
-        const key=list[cursor];
-        if(!key)return;
-        await say(R.rarity[key]+" • "+key+"\n"+R.relics[key]);
-      }
-    }
     while(!r){
       const index=await menu("Duel Computer • Start a circuit?",["Yugi Evolution","Kaiba","Rules","Records","Exit"]);
       if(index===2){
@@ -120,7 +153,7 @@ window.DuelCircuit=(()=>{
       if(index===3){
         const {clears=0,relics=[]}=f.circuitRecord||{};
         await say("Circuit victories: "+clears+"\nRelics found: "+relics.length+"/"+Object.keys(R.relics).length);
-        if(relics.length)await browse(relics);
+        if(relics.length){clear();await inventory(canvas,relics,true);}
         continue;
       }
       if(index!==0&&index!==1)return;
@@ -140,7 +173,7 @@ window.DuelCircuit=(()=>{
           if(!drop.choice)break;
           const {choice,options}=drop;
           const title={card:"Collector's Binder • Pick a card.",pack:"Pack Scanner • Pick a set.",event:"Signal Amplifier • Pick a reward."}[choice];
-          const labels=options.map(o=>choice==="card"?YUGIOH_CARDS.cards[o][0]:choice==="pack"?ARENA_PACKS[o].name:o[3]);
+          const labels=options.map(o=>choice==="card"?YUGIOH_CARDS.cards[o][0]:choice==="pack"?YUGIOH_SETS[o].name:o[3]);
           const index=await menu(title,labels,{ignoreB:true});
           drop=R.choose(r,drop,index);
           await persist();
@@ -187,11 +220,12 @@ window.DuelCircuit=(()=>{
       }
       clear();
       const node=await route(canvas,r);
+      if(node==="select"){await inventory(canvas,r.relics);continue;}
       if(node==="start"){await edit();continue;}
       if(node==="b"){
-        const action=await menu("Duel Circuit • "+r.lp+" LP",["Continue","Edit deck","Relics","Pause","End run"]);
+        const action=await menu("Duel Circuit • "+r.lp+" LP",["Continue","Edit deck","Inventory","Pause","End run"]);
         if(action===1)await edit();
-        if(action===2)await browse(r.relics);
+        if(action===2){clear();await inventory(canvas,r.relics);}
         if(action===3)return persist();
         if(action===4&&await confirm("End this run and collect your rewards?"))r.end="retired";
         continue;

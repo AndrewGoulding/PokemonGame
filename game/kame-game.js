@@ -202,12 +202,11 @@ window.KameGame = (() => {
     if(!tokens)Barter.earn(p,total,cost);
     return true;
   }
-  function open(r,key,n,rng=Math.random) {
-    if (r.area!=="duel" || !packsSold(r).includes(key) || !count(n) || n>99 || n>count(r.packs?.[key])) return [];
+  function rollPacks(trunk,key,n,rng=Math.random) {
     // Roll the usual nine slots first. Only replace fourth or later copies,
     // within their original rarity. Track pending pulls without mutating the
     // save until the whole batch has passed validation.
-    const ids=[], owned={...r.trunk}, pools={};
+    const ids=[], owned={...trunk}, pools={};
     for(const id of packIds[key]){
       const rank=rarityOf(id);
       (pools[rank] ||= []).push(id);
@@ -223,6 +222,11 @@ window.KameGame = (() => {
       ids.push(id);
       owned[id]=(owned[id]||0)+1;
     }
+    return ids;
+  }
+  function open(r,key,n,rng=Math.random) {
+    if (r.area!=="duel" || !packsSold(r).includes(key) || !count(n) || n>99 || n>count(r.packs?.[key])) return [];
+    const ids=rollPacks(r.trunk,key,n,rng);
     if(!ids.every(no=>no && DuelMonsters.playable(no))) return [];
     r.packs[key]-=n;
     if (!r.packs[key]) delete r.packs[key];
@@ -244,5 +248,5 @@ window.KameGame = (() => {
     return {exp,was,lv,opened:PACK_SETS.filter(k=>packLevel(k)>was && packLevel(k)<=lv)};
   }
   return {PRICE,completion,packPrice,PACK_SETS,PACK_CARDS,SELL_DP,PACK_DROP,duelistLevel,packsSold,
-    rarityRank,available,sell,sellExtras,packSellPrice,sellPacks,RARITY_NAME,rarityOf,packOf,classmate,isClassmate,opponentDeck,sources,DUEL_DROP,restore,welcome,buy,open,award,addExp};
+    rarityRank,available,sell,sellExtras,packSellPrice,sellPacks,RARITY_NAME,rarityOf,packOf,classmate,isClassmate,opponentDeck,sources,DUEL_DROP,restore,welcome,buy,rollPacks,open,award,addExp};
 })();
