@@ -77,8 +77,9 @@ const T=require("./lib"),assert=require("node:assert/strict");
         await keys("z");
         assert.deepEqual(await s.eval(()=>Game.player.flags.duelLimited.pickView),{sort:2,filter:0,grid:true});
         const beforeReview=await s.eval(()=>Game.player.flags.duelLimited);
-        await keys("ArrowRight","x","ArrowUp","ArrowUp","z"); // Second pack card, then View picks.
-        await s.shot("view-picks");
+        await s.shot("visible-picks"); // The pick appears before switching columns.
+        await keys("x","ArrowDown","ArrowDown","z"); // Return to list view.
+        await keys("ArrowDown","ArrowRight"); // Second pack card, then focus picks.
         await keys("z","x","s","ArrowLeft","z","a","ArrowRight","z","x");
         assert.deepEqual(await s.eval(()=>Game.player.flags.duelLimited),beforeReview);
         const expected=await s.eval(()=>ArenaDraft.choices(Game.player.flags.duelLimited)
