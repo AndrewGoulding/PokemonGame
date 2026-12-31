@@ -1362,6 +1362,13 @@
     async choose(d, req) {
       if (!st) return req.max > 1 ? [] : 0;
       switch (req.type) {
+        case "mulligan": {
+          for(;;){
+            const choice=await ask("Heart of the Cards",["Keep hand","Redraw","View hand"],false);
+            if(choice!==2)return choice;
+            await cardList("Opening hand",d.players[0].hand);
+          }
+        }
         case "main": case "battle": { const r = await fieldTurn(req); st.cursorOn = false; paint(); return r; }
         case "attack-target": return attackTarget(req);
         case "zones": return pickZones(req);
@@ -1400,7 +1407,7 @@
   async function open(opts) {
     const DM = DMon();
     st = { opts, cur: { r: 0, i: 0 }, lp: opts.startLP?.slice() || [8000, 8000], cursorOn: false, blink: false, menu: null, message: null, detail: null, detailTop: 0, list: null, pick: null };
-    const duel = DM.create({ decks: [opts.deck, opts.foe.deck], startLP:opts.startLP, controllers: [human, DM.ai()], names: [opts.you || "You", opts.foe.name],
+    const duel = DM.create({ decks: [opts.deck, opts.foe.deck], startLP:opts.startLP, circuitRelics:opts.circuitRelics, controllers: [human, DM.ai()], names: [opts.you || "You", opts.foe.name],
       tag: opts.tag?.map(seat => ({...seat, controller: DM.ai()})), onEvent });
     st.duel = duel;
     canvas.classList.remove("hidden");
@@ -1414,7 +1421,7 @@
     paint();
     await keys((k) => (k === "a" || k === "b" ? true : undefined));
     close();
-    return opts.startLP ? {...result,lp:duel.players.map(p=>p.lp)} : result;
+    return opts.startLP ? {...result,lp:duel.players.map(p=>p.lp),hurt:!!duel.circuit?.hurt} : result;
   }
   function close() {
     st = null;

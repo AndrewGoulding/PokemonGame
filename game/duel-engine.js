@@ -173,6 +173,7 @@
       });
     }
     Object.assign(d, API);
+    if(opts.circuitRelics?.length)d.circuit=CircuitRelics.duel(opts.circuitRelics);
     d.pendingEquipLoss = []; d.pendingEvents = []; d.resolving = 0;
     return d;
   }
@@ -218,7 +219,11 @@
       // of other cards (GetZoneCardStats computes one zone at a time).)
       const raw = this.inStats;
       this.inStats = true;
-      try { return this.fullStats(z, base, raw); } finally { if (!raw) this.inStats = false; }
+      try {
+        const stats=this.fullStats(z, base, raw);
+        if(this.circuit && this.controllerOf(z)===0)this.circuit.boost(this,z,stats);
+        return stats;
+      } finally { if (!raw) this.inStats = false; }
     },
     fullStats(z, base, raw) {
       const no = z.card.no;
@@ -573,7 +578,7 @@
       }
       source.burnChecked=true;
     },
-    async damage(p, n, why) {
+    async damage(p, n, why, direct=false) {
       const src=this.reactionSource;
       if(why!=="battle"&&this.players[p].flags.rMirage>=this.turn&&src?.p===1-p&&src.card&&!CardInfo.isMonster(src.card.no))return;
       if (n <= 0 || this.damagePrevented(p) || (why!=="battle"&&this.effectLink?.zeroDamage)) return;
@@ -581,11 +586,19 @@
       if (why === "battle" && pl.flags.noBattleDamage) return;
       if (why !== "battle" && this.liveWith("noEffectDamage", p)) return;
       if(why!=="battle"&&!this.reactionSource?.burnChecked)await this.checkBurn(p,n);
+      if(this.circuit){
+        n=this.circuit.damage(p,n,why,direct);
+        if(!n)return 0;
+      }
       pl.lp = Math.max(0, pl.lp - n);
       await this.emit({ type: "lp", p, amount: -n, lp: pl.lp, why });
       this.checkWin();
       if (why !== "battle") await this.notify({ type: "effect-damage", p, amount: n, why });
       await this.event({ type: "lp-damage", p, amount: n, why, source:why==="battle"?1-p:this.reactionSource?.p });
+      if(this.circuit){
+        if(p===1&&why==="battle")await this.circuit.drain(this,n);
+        return n;
+      }
     },
     async heal(p, n, why) {
       if (n <= 0) return;
@@ -1214,7 +1227,9 @@
   // ---------- The turn ----------
   const TURN = {
     async run() {
-      for (const p of [0, 1]) await this.drawCards(p, HAND, true);
+      if(this.circuit)await this.circuit.opening(this,HAND);
+      else await this.drawCards(0,HAND,true);
+      await this.drawCards(1,HAND,true);
       await this.skills?.opening();
       while (!this.over) {
         if (this.reserves && this.turn >= 2) {
@@ -1441,10 +1456,12 @@
         if (this.over) return "end";
         const acts = this.mainActions(p);
         if (this.skills) acts.unshift(...this.skills.actions(p));
+        if(p===0&&this.circuit?.canFuse())acts.unshift({act:"skill",id:"fusion-chamber",score:100,label:"Fusion Chamber"});
         const r = await this.ask(p, { type: "main", phase: this.phase, prompt: "What will you do?", options: acts });
         const a = acts[r] || acts[acts.length - 1];
         if (a.act === "battle" || a.act === "end" || a.act === "main2") return a.act;
-        if (a.act === "skill") await this.skills.use(p, a.id);
+        if (a.act === "skill" && a.id==="fusion-chamber") await this.circuit.fuse(this);
+        else if (a.act === "skill") await this.skills.use(p, a.id);
         else await this.doAction(p, a);
       }
     },
@@ -2064,7 +2081,11 @@
           if(prevent&&await prevent(this,m,r))return 0;
         }
       }
-      await this.damage(r, n, why);
+      const actual=await this.damage(r, n, why, !other && A?.p===0 && !A.target);
+      if(this.circuit){
+        if(!actual)return 0;
+        n=actual;
+      }
       if(why==="battle"){
         if(other&&this.controllerOf(other)===r){
           other.data.jarDamage=n;
@@ -5157,10 +5178,10 @@
         const prev = this.curLink; this.curLink = link;
         try { return await f.runEffect.call(this, link); } finally { this.curLink = prev; }
       },
-      async damage(p, n, why) {
+      async damage(p, n, why, direct) {
         const pain = X(this).pain;
         if (why !== "battle" && pain && this.curLink === pain.link && p === pain.victim) p = pain.to;
-        return f.damage.call(this, p, n, why);
+        return f.damage.call(this, p, n, why, direct);
       },
       async battleDamage(r, n, dealer, other, A) {
         // (Fiend's Sanctuary: the battle damage its Token's controller would take, to the other player)
@@ -5840,7 +5861,7 @@
       "takeControl", "summoned", "canActivate", "mainActions", "specialSummon", "summonToken"]) o[k] = d[k];
     // (the link resolving now: whose effect it is)
     d.runEffect = async function (link) { this.xLinks.push(link); try { return await o.runEffect.call(this, link); } finally { this.xLinks.pop(); } };
-    d.damage = async function (p, n, why) {
+    d.damage = async function (p, n, why, direct) {
       if (n > 0 && !this.over) {
         if ((this.players[p].flags.xNoDamage == null ? -1 : this.players[p].flags.xNoDamage) >= this.turn) return;
         const L = top(this);
@@ -5848,7 +5869,7 @@
         if (why !== "battle" && L && L.xRedirect && L.xRedirect.from === p) { if (L.xRedirect.to == null) return; p = L.xRedirect.to; }
         if (why === "battle" && n >= 2000) await damageStep(this, p, n);
       }
-      return o.damage.call(this, p, n, why);
+      return o.damage.call(this, p, n, why, direct);
     };
     // (Bad Reaction to Simochi)
     d.heal = async function (p, n, why) { if (n > 0 && this.liveWith("xSimochi", 1 - p)) return this.damage(p, n, "effect"); return o.heal.call(this, p, n, why); };
@@ -8091,11 +8112,11 @@
         x.batch = { p, cards: [] };
         try { return await o.drawCards.call(this, p, n, drawPhase); } finally { x.batch = was; }
       },
-      async damage(p, n, why) {
+      async damage(p, n, why, direct) {
         const f = this.players[p].flags;
         if (why !== "battle" && f.x52pikeru === this.turn) return;
         if (f.x52hallowed === this.turn) { const l = this.resolvingLink; if (why === "battle" || (l ? l.p !== p : this.turnPlayer !== p)) return; }
-        return o.damage.call(this, p, n, why);
+        return o.damage.call(this, p, n, why, direct);
       },
       async takeControl(z, p) { const e = this.live(z); if (e && e.noControlIf && e.noControlIf(this, z)) return false; return o.takeControl.call(this, z, p); },
       canActivate(p, c, a, ctx) {

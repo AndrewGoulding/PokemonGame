@@ -4332,7 +4332,7 @@
     if (script === "Domino_WorldMap") return dominoMap();
     if (script === "Domino_DuelComputer") return DuelCircuit.open(player,{
       say,confirm,persist,clear:()=>{Screen.say("");clearMenu();},
-      menu:(question,items)=>multichoice(question,0,0,items),canvas:$("#overlay-full")
+      menu:(question,items,opts)=>multichoice(question,0,0,items,opts),canvas:$("#overlay-full")
     });
     if (script === "Domino_Register") return arenaReception();
     if (script === "Domino_ArenaExit") return realmWarp({map:"SC_Reception",x:9,y:3,facing:"down"});

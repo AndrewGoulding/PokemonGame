@@ -38,13 +38,7 @@ window.DuelRun=(()=>{
   };
   const titles=["Relay station","Cipher vault","Summit core"];
   const bosses=[["rex","weevil","mako"],["mai","keith","bakura"],["yugi","kaiba","pegasus"]];
-  const relics={
-    "Repair chip":"Recover 400 LP after each victory.",
-    "Gold circuit":"Earn 250 extra DP per victory.",
-    "Spare sleeve":"Win an extra card after each duel.",
-    "Coolant cell":"Rest sites restore all LP.",
-    "Trade pass":"Market purchases cost half price."
-  };
+  const {descriptions:relics,rarity,maxLP,entryLP}=CircuitRelics;
   const pick=(a,rng)=>a[Math.floor(rng()*a.length)];
   const ids=names=>names.map(n=>DuelMonsters.numberOf(n));
   function layout(stage,rng){
@@ -94,46 +88,74 @@ window.DuelRun=(()=>{
   function reward(run,type,n,rng=Math.random){
     const cards=[],messages=[];
     if(type==="relic"){
-      const options=Object.keys(relics).filter(k=>!has(run,k));
-      if(!options.length)return reward(run,"dp",600,rng);
-      const key=pick(options,rng);
+      const key=CircuitRelics.roll(run,n,rng);
+      if(!key)return reward(run,"dp",600,rng);
       run.relics.push(key);
-      messages.push(key+" acquired! "+relics[key]);
+      if(key==="Reinforced Duel Disk")run.lp+=2000;
+      messages.push(rarity[key]+" relic • "+key+"! "+relics[key]);
     }else if(type==="hp"){
-      const gain=Math.min(8000-run.lp,n);
+      const gain=Math.min(maxLP(run)-run.lp,n);
       run.lp+=gain;
       messages.push("Recovered "+gain+" LP. You have "+run.lp+" LP.");
     }else if(type==="dp"){
+      if(has(run,"Lucky Coin")&&rng()<.2){n*=2;messages.push("Lucky Coin doubled your reward!");}
       run.dp+=n;
       messages.push("You earned "+n+" DP.");
     }else if(type==="pack"){
-      const code=pick(Object.keys(ARENA_PACKS),rng);
-      cards.push(...ArenaDraft.openPack(code,rng).pack);
-      messages.push("Opened a "+ARENA_PACKS[code].name+" pack!");
+      const sets=Object.keys(ARENA_PACKS);
+      if(has(run,"Pack Scanner"))return {choice:"pack",options:DuelArena.shuffled(sets,rng).slice(0,3),messages};
+      return reward(run,"open",pick(sets,rng),rng);
+    }else if(type==="open"){
+      cards.push(...ArenaDraft.openPack(n,rng).pack);
+      messages.push("Opened a "+ARENA_PACKS[n].name+" pack!");
     }else if(type==="cards")cards.push(...n);
     DuelClub.gain(run,cards);
     run.earned.push(...cards);
     return {cards,messages};
   }
+  function signal(run,rng){
+    const events=[
+      ["A sponsor wires you a bonus.","dp",900,"900 DP"],
+      ["You find a sealed case under the console.","pack",1,"Booster pack"],
+      ["A technician offers you a prototype.","relic",0,"Random relic"],
+      ["A collector leaves you three cards.","gift",3,"Three cards"],
+      run.lp<maxLP(run)?["A service drone patches your duel disk.","hp",1500,"Heal 1,500 LP"]:
+        ["A service drone pays a rebate.","dp",650,"650 DP"]
+    ];
+    const drop={choice:"event",options:DuelArena.shuffled(events,rng).slice(0,2),messages:[]};
+    return has(run,"Signal Amplifier")?drop:choose(run,drop,0,rng);
+  }
+  function choose(run,drop,index,rng=Math.random){
+    if(!drop.choice||!drop.options[index])throw Error("Invalid circuit reward");
+    const choice=drop.choice,value=drop.options[index];
+    delete drop.choice;
+    if(choice==="pack")return reward(run,"open",value,rng);
+    if(choice==="card")return reward(run,"cards",[value],rng);
+    const [story,type,n]=value;
+    const prize=type==="gift"?reward(run,"cards",ArenaDraft.openPack(pick(Object.keys(ARENA_PACKS),rng),rng).pack.slice(3,6),rng):
+      reward(run,type,n,rng);
+    prize.messages.unshift(story);
+    return prize;
+  }
+  function victoryCards(run,deck,count,rng){
+    const pool=DuelArena.shuffled(deck,rng);
+    if(!has(run,"Collector's Binder"))return [reward(run,"cards",pool.slice(0,count),rng)];
+    return Array.from({length:count},()=>{
+      const options=[];
+      while(options.length<3&&pool.length){
+        const i=pool.findIndex(no=>!options.includes(no));
+        options.push(...pool.splice(i<0?0:i,1));
+      }
+      return {choice:"card",options,messages:[]};
+    });
+  }
   function visit(run,node,rng=Math.random){
     if(!routes(run).includes(node))throw Error("Unreachable circuit node");
     const rewards=[];
     switch(node.kind){
-      case "rest": rewards.push(reward(run,"hp",has(run,"Coolant cell")?8000:2500,rng));break;
+      case "rest": rewards.push(reward(run,"hp",has(run,"Coolant cell")?maxLP(run):2500,rng));break;
       case "cache":rewards.push(reward(run,"pack",1,rng));break;
-      case "event":{
-        const [story,type,n]=pick([
-          ["A sponsor wires you a bonus.","dp",900],
-          ["You find a sealed case under the console.","pack",1],
-          ["A technician offers you a prototype.","relic",1],
-          ["A collector leaves you three cards.","cards",ArenaDraft.openPack(pick(Object.keys(ARENA_PACKS),rng),rng).pack.slice(3,6)],
-          ["A service drone patches your duel disk.",run.lp<8000?"hp":"dp",run.lp<8000?1500:650]
-        ],rng);
-        const drop=reward(run,type,n,rng);
-        drop.messages.unshift(story);
-        rewards.push(drop);
-        break;
-      }
+      case "event":rewards.push(signal(run,rng));break;
       case "market":run.market=true;break;
       default:run.encounter={node,foe:foe(run,node,rng)};return rewards;
     }
@@ -142,14 +164,14 @@ window.DuelRun=(()=>{
   }
   function buy(run,type,rng=Math.random){
     const base={pack:650,relic:1000,hp:400}[type],cost=price(run,base);
-    if(!run.market || !base || cost>run.dp || (type==="hp" && run.lp===8000) ||
+    if(!run.market || !base || cost>run.dp || (type==="hp" && run.lp===maxLP(run)) ||
        (type==="relic" && run.relics.length===Object.keys(relics).length))return;
     run.dp-=cost;
-    return reward(run,type,1500,rng);
+    return reward(run,type,type==="relic"?0:1500,rng);
   }
   function settle(run,result,rng=Math.random){
     const {foe,node}=run.encounter;
-    run.lp=Math.max(0,Math.min(8000,result.lp[0]));
+    run.lp=Math.max(0,Math.min(maxLP(run),result.lp[0]));
     if(result.winner===1 || !run.lp){run.end="lost";delete run.encounter;return [];}
     if(result.winner!==0)return []; // Replay a draw against the same deck.
     delete run.encounter;
@@ -157,11 +179,11 @@ window.DuelRun=(()=>{
     run.wins++;
     const big=node.kind==="elite"||node.kind==="boss";
     const dp=(node.boss?1400:big?800:400)+run.stage*150+(has(run,"Gold circuit")?250:0);
-    const drops=[reward(run,"dp",dp,rng),reward(run,"cards",
-      DuelArena.shuffled(foe.deck,rng).slice(0,(big?2:1)+(has(run,"Spare sleeve")?1:0)),rng)];
-    if(has(run,"Repair chip")&&run.lp<8000)drops.push(reward(run,"hp",400,rng));
-    if(big||rng()<.35)drops.push(reward(run,"pack",1,rng));
-    if(big)drops.push(reward(run,"relic",1,rng));
+    const drops=[reward(run,"dp",dp,rng),...victoryCards(run,foe.deck,(big?2:1)+(has(run,"Spare sleeve")?1:0),rng)];
+    if(has(run,"Repair chip")&&run.lp<maxLP(run))drops.push(reward(run,"hp",400,rng));
+    if(has(run,"Perfect Victory")&&result.hurt===false&&run.lp<maxLP(run))drops.push(reward(run,"hp",1000,rng));
+    if(big||rng()<(has(run,"Treasure Detector") ? .6 : .35))drops.push(reward(run,"pack",1,rng));
+    if(big)drops.push(reward(run,"relic",node.boss?2:1,rng));
     if(node.boss){
       if(run.stage===titles.length-1)run.end="won";
       else {run.map=layout(++run.stage,rng);run.path=[];}
@@ -180,5 +202,5 @@ window.DuelRun=(()=>{
     delete player.flags.duelRun;
     return {dp,count:cards.length};
   }
-  return {start,routes,visit,buy,price,settle,bank,titles,relics,foe};
+  return {start,routes,visit,buy,price,settle,bank,titles,relics,rarity,foe,choose,maxLP,entryLP};
 })();

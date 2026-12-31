@@ -10,6 +10,9 @@ function player(){
   DuelClub.prepare(p.realms);p.realms.dp=9000;
   return p;
 }
+function claim(r,drops){
+  for(let drop of drops)while(drop.choice)drop=R.choose(r,drop,0,rng);
+}
 const count=r=>Object.values(r.trunk).reduce((s,n)=>s+n,0);
 assert.equal(World.signAt("SC_22",5,5).script,"Domino_DuelComputer");
 for(const starter of ["yugi","kaiba"]){
@@ -35,13 +38,13 @@ for(let trial=0;trial<24;trial++){
     kinds.add(node.kind);
     assert.throws(()=>R.visit(r,{},rng));
     const lp=r.lp;
-    R.visit(r,node,rng);
-    if(node.kind==="rest")assert.equal(r.lp,Math.min(8000,lp+(r.relics.includes("Coolant cell")?8000:2500)));
+    claim(r,R.visit(r,node,rng));
+    if(node.kind==="rest")assert.equal(r.lp,Math.min(R.maxLP(r),lp+(r.relics.includes("Coolant cell")?R.maxLP(r):2500)));
     if(r.market){
       const dp=r.dp,n=count(r);
       const cost=R.price(r,650);
       if(dp>=cost){
-        R.buy(r,"pack",rng);
+        claim(r,[R.buy(r,"pack",rng)]);
         assert.equal(r.dp,dp-cost);assert.equal(count(r),n+9);
       }
       delete r.market;
@@ -57,8 +60,9 @@ for(let trial=0;trial<24;trial++){
         bosses.add(foe.name);clears++;
       }else assert(!Object.values(YUGIOH_DUELISTS).some(v=>v.name===foe.name));
       const lp=Math.max(1,r.lp-350),heal=r.relics.includes("Repair chip")?400:0;
-      R.settle(r,{winner:0,lp:[lp,0]},rng);
-      assert.equal(r.lp,Math.min(8000,lp+heal));
+      const oldMax=R.maxLP(r);
+      claim(r,R.settle(r,{winner:0,lp:[lp,0],hurt:true},rng));
+      assert.equal(r.lp,Math.min(R.maxLP(r),lp+heal+R.maxLP(r)-oldMax));
     }
     assert.equal(count(r),50+r.earned.length);
     assert.equal(count(p.realms),before);

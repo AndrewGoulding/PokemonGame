@@ -42,7 +42,7 @@ window.DuelCircuit=(()=>{
     text("KC   /   DUEL CIRCUIT   "+(r.stage+1)+" OF 3",15,19,12,mint);
     text(R.titles[r.stage],14,45,21);
     text(r.lp+" LP",306,24,17,mint,"right");text(r.dp+" DP",462,24,17,"#ffda81","right");
-    box(211,34,95,6,"#293955");box(211,34,95*r.lp/8000,6,r.lp<=2000?"#ff6687":mint);
+    box(211,34,95,6,"#293955");box(211,34,95*r.lp/R.maxLP(r),6,r.lp<=2000?"#ff6687":mint);
     text(r.relics.length+" relics   /   "+r.wins+(r.wins===1?" win":" wins"),462,45,13,muted,"right");
     for(const row of r.map)for(const n of row)for(const j of n.next){
       const m=r.map[n.col+1][j], [x,y]=pos(n),[xx,yy]=pos(m);
@@ -94,11 +94,23 @@ window.DuelCircuit=(()=>{
   async function open(player,{say,menu,confirm,persist,clear,canvas}){
     const f=player.flags;
     let r=f.duelRun;
+    async function browse(keys){
+      if(!keys.length)return say("No relics yet. Defeat an elite or visit a market.");
+      const list=keys.slice().sort();
+      let cursor=0;
+      while(true){
+        cursor=await menu("Relics • "+list.length+" collected",[...list,"Back"],{shown:6,cursor});
+        const key=list[cursor];
+        if(!key)return;
+        await say(R.rarity[key]+" • "+key+"\n"+R.relics[key]);
+      }
+    }
     while(!r){
       const index=await menu("Duel Computer • Start a circuit?",["Yugi Evolution","Kaiba","Rules","Records","Exit"]);
       if(index===2){
         await say(["Clear three sectors. Choose a route and defeat each boss. Lose one duel and the run ends.",
           "Start with a loaner deck, 8,000 LP and 0 DP. Your regular Trunk is offline. LP carries between duels.",
+          "Relic odds are 55% Common, 30% Rare, 12% Epic and 3% Legendary. Elites drop Rare or better. Bosses drop Epic or better.",
           "Clear all three sectors to keep all 50 cards from your original starter deck.",
           "Keep every card you find and your unspent DP, even after a loss. Relic powers last for one run.",
           "Use B on the map to pause. Save normally outside and return here to resume."]);
@@ -106,8 +118,8 @@ window.DuelCircuit=(()=>{
       }
       if(index===3){
         const {clears=0,relics=[]}=f.circuitRecord||{};
-        await say(["Circuit victories: "+clears+"\nRelics found: "+relics.length+"/"+Object.keys(R.relics).length,
-          ...relics.map(k=>k+" • "+R.relics[k])]);
+        await say("Circuit victories: "+clears+"\nRelics found: "+relics.length+"/"+Object.keys(R.relics).length);
+        if(relics.length)await browse(relics);
         continue;
       }
       if(index!==0&&index!==1)return;
@@ -121,8 +133,18 @@ window.DuelCircuit=(()=>{
       await persist();
     }
     async function show(drops){
-      for(const {messages,cards} of drops){
-        if(messages.length)await say(messages);
+      for(let drop of drops){
+        while(drop){
+          if(drop.messages.length)await say(drop.messages);
+          if(!drop.choice)break;
+          const {choice,options}=drop;
+          const title={card:"Collector's Binder • Pick a card.",pack:"Pack Scanner • Pick a set.",event:"Signal Amplifier • Pick a reward."}[choice];
+          const labels=options.map(o=>choice==="card"?YUGIOH_CARDS.cards[o][0]:choice==="pack"?ARENA_PACKS[o].name:o[3]);
+          const index=await menu(title,labels,{ignoreB:true});
+          drop=R.choose(r,drop,index);
+          await persist();
+        }
+        const cards=drop.cards;
         if(cards.length){
           clear();
           try{await CardShop.results({title:"Circuit rewards",cards:cards.map(no=>({no,count:1}))});}
@@ -141,7 +163,7 @@ window.DuelCircuit=(()=>{
       }
       if(r.encounter){
         const {foe}=r.encounter;
-        const choice=await menu(foe.name+" • "+foe.lp+" LP\nYou • "+r.lp+" LP",["Duel","Edit deck","Pause","End run"]);
+        const choice=await menu(foe.name+" • "+foe.lp+" LP\nYou • "+R.entryLP(r)+" LP",["Duel","Edit deck","Pause","End run"]);
         if(choice===1){await edit();continue;}
         if(choice===3){
           if(await confirm("End this run and collect your rewards?"))r.end="retired";
@@ -153,7 +175,7 @@ window.DuelCircuit=(()=>{
         let result;
         try{
           result=await DuelScreen.open({cards:YUGIOH_CARDS,deck:r.deck.main.slice(),you:player.name,
-            foe:{name:foe.name,deck:foe.deck.slice()},startLP:[r.lp,foe.lp]});
+            foe:{name:foe.name,deck:foe.deck.slice()},startLP:[R.entryLP(r),foe.lp],circuitRelics:r.relics});
         }finally{DuelScreen.close();}
         const stage=r.stage,drops=R.settle(r,result);
         await persist();
@@ -168,7 +190,7 @@ window.DuelCircuit=(()=>{
       if(node==="b"){
         const action=await menu("Duel Circuit • "+r.lp+" LP",["Continue","Edit deck","Relics","Pause","End run"]);
         if(action===1)await edit();
-        if(action===2)await say(r.relics.length?r.relics.map(k=>k+" • "+R.relics[k]):"No relics yet. Defeat an elite or visit a market.");
+        if(action===2)await browse(r.relics);
         if(action===3)return persist();
         if(action===4&&await confirm("End this run and collect your rewards?"))r.end="retired";
         continue;
