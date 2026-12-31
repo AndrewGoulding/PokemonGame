@@ -129,7 +129,6 @@ window.RescueMoves=(()=>{
   function advance(s,n,old,lv,prompts){
     const dest=record(s,n);
     (dest.moves??={})[n]??=wild(n,old);
-    if(n!==RescueFriends.leader(s))return;
     for(const m of pool(n,lv,old)){
       if(known(s,n).includes(m))continue;
       if(!learn(s,n,m))prompts?.push([n,m]);

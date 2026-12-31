@@ -1,0 +1,140 @@
+outing,dungeon,seed,mudkip_start_level,charmander_start_level,last_floor,actions,outcome
+1,Mt. Steel,394524892,6,6,1,119,defeat
+2,Mt. Steel,4218139277,6,6,1,16,defeat
+3,Mt. Steel,2118137821,6,6,1,58,defeat
+4,Mt. Steel,3942099165,7,7,1,29,defeat
+5,Mt. Steel,4094401687,7,7,2,24,defeat
+6,Mt. Steel,1555123909,7,7,3,61,defeat
+7,Mt. Steel,2897904408,7,7,2,73,defeat
+8,Mt. Steel,2312664351,8,8,2,85,defeat
+9,Mt. Steel,705747095,8,8,1,180,defeat
+10,Mt. Steel,535294625,8,8,2,183,defeat
+11,Mt. Steel,2300969968,9,9,5,543,defeat
+12,Mt. Steel,416898926,9,9,7,771,defeat
+13,Mt. Steel,3503560150,10,10,9,783,defeat
+14,Mt. Steel,1318968943,11,11,9,336,defeat
+15,Mt. Steel,535359984,11,11,9,210,clear
+16,Tiny Woods,2944855297,11,11,2,65,board outing
+17,Thunderwave Cave,1848672218,11,11,4,94,board outing
+18,Tiny Woods,1677654783,11,11,2,15,board outing
+19,Tiny Woods,4081102516,11,11,2,28,board outing
+20,Tiny Woods,2747259358,11,11,2,79,board outing
+21,Sinister Woods,4239413104,11,11,13,430,defeat
+22,Sinister Woods,3895009778,11,11,13,489,defeat
+23,Sinister Woods,759985674,12,12,13,448,defeat
+24,Sinister Woods,3869909743,12,12,13,379,defeat
+25,Sinister Woods,3179708495,13,12,8,233,defeat
+26,Sinister Woods,3589544516,13,12,9,465,defeat
+27,Sinister Woods,184387575,13,13,13,554,defeat
+28,Sinister Woods,1956647884,13,13,13,318,defeat
+29,Sinister Woods,2959021521,14,13,13,512,defeat
+30,Sinister Woods,147801589,14,14,13,348,defeat
+31,Sinister Woods,1024768591,14,14,13,585,defeat
+32,Sinister Woods,1802976674,15,14,13,356,defeat
+33,Sinister Woods,683227049,15,14,13,263,defeat
+34,Sinister Woods,784075952,15,15,13,358,defeat
+35,Sinister Woods,2213396489,15,15,13,378,defeat
+36,Sinister Woods,3457061712,15,15,13,383,defeat
+37,Sinister Woods,3070683648,16,15,13,385,defeat
+38,Sinister Woods,603233536,16,16,13,373,defeat
+39,Sinister Woods,3745939776,16,16,13,328,defeat
+40,Sinister Woods,2601337610,16,16,13,401,clear
+41,Silent Chasm,832534476,17,16,9,197,clear
+42,Mt. Thunder,1336621634,17,17,13,397,defeat
+43,Mt. Thunder,2229034687,17,17,6,235,defeat
+44,Mt. Thunder,1437480046,17,17,3,104,defeat
+45,Mt. Thunder,2554013310,17,17,13,637,defeat
+46,Mt. Thunder,2986288505,17,17,13,425,defeat
+47,Mt. Thunder,3995892246,18,17,13,405,defeat
+48,Mt. Thunder,2474357383,18,18,13,391,defeat
+49,Mt. Thunder,1783967885,18,18,13,837,defeat
+50,Mt. Thunder,1193527383,18,18,13,357,defeat
+51,Mt. Thunder,3425867159,19,18,13,722,defeat
+52,Mt. Thunder,3752316144,19,19,13,305,defeat
+53,Mt. Thunder,611985826,19,19,13,527,defeat
+54,Mt. Thunder,831781300,19,19,13,471,defeat
+55,Mt. Thunder,3408340313,20,20,13,577,defeat
+56,Mt. Thunder,3795097118,20,20,13,398,defeat
+57,Mt. Thunder,432522978,20,20,13,497,defeat
+58,Mt. Thunder,2951432939,20,20,13,451,defeat
+59,Mt. Thunder,2493290729,20,20,13,510,defeat
+60,Mt. Thunder,3217400010,20,21,13,250,defeat
+61,Mt. Thunder,2507965246,21,21,13,306,clear
+62,Great Canyon,2002339571,21,21,12,203,clear
+63,Lapis Cave,2491940953,21,21,14,128,clear
+64,Mt. Blaze,3086183880,21,21,14,418,defeat
+65,Mt. Blaze,4014710509,21,22,15,334,defeat
+66,Mt. Blaze,997872209,22,22,15,347,defeat
+67,Mt. Blaze,1042101387,22,22,13,372,defeat
+68,Mt. Blaze,2144311061,22,22,15,416,defeat
+69,Mt. Blaze,2470867292,22,22,15,515,defeat
+70,Mt. Blaze,849256713,22,23,15,349,defeat
+71,Mt. Blaze,1435569952,23,23,15,314,defeat
+72,Mt. Blaze,1316294635,23,23,15,337,defeat
+73,Mt. Blaze,668570826,23,23,15,380,defeat
+74,Mt. Blaze,2910773832,23,23,15,532,defeat
+75,Mt. Blaze,635635724,23,24,15,339,defeat
+76,Mt. Blaze,1298411476,23,24,15,408,defeat
+77,Mt. Blaze,2559763320,24,24,15,286,defeat
+78,Mt. Blaze,2633637965,24,24,15,292,clear
+79,Frosty Forest,2347839462,24,25,14,252,defeat
+80,Frosty Forest,955801454,24,25,14,387,defeat
+81,Frosty Forest,116312386,24,25,14,271,defeat
+82,Frosty Forest,1291648315,25,25,14,269,defeat
+83,Frosty Forest,1696419504,25,26,14,367,defeat
+84,Frosty Forest,4141096518,25,26,14,389,defeat
+85,Frosty Forest,1818546559,25,26,14,245,defeat
+86,Frosty Forest,891712410,25,26,14,461,defeat
+87,Frosty Forest,1095353993,26,26,14,320,defeat
+88,Frosty Forest,314357556,26,27,14,556,defeat
+89,Frosty Forest,2633802885,26,27,14,296,defeat
+90,Frosty Forest,2185485716,26,27,14,315,defeat
+91,Frosty Forest,202516186,26,27,14,321,clear
+92,Mt. Freeze,3724424117,26,27,20,382,clear
+93,Tiny Woods,419487949,27,28,2,77,board outing
+94,Tiny Woods,1467878979,27,28,3,70,board outing
+95,Tiny Woods,2691251005,27,28,2,56,board outing
+96,Tiny Woods,210266573,27,28,2,41,board outing
+97,Uproar Forest,2788967623,27,28,10,204,clear
+98,Uproar Forest,818847330,27,28,10,287,second Chestnut
+99,Mt. Steel,4128650950,27,28,5,176,board outing
+100,Tiny Woods,114651211,27,28,2,50,board outing
+101,Mt. Steel,3108938793,27,28,6,291,board outing
+102,Tiny Woods,107583676,27,28,2,19,board outing
+103,Sinister Woods,627669609,27,28,7,119,board outing
+104,Thunderwave Cave,490129208,27,28,5,120,board outing
+105,Magma Cavern,4267305799,27,28,26,946,defeat
+106,Magma Cavern,1566724253,28,29,13,404,defeat
+107,Magma Cavern,3885407517,29,29,26,817,clear
+108,Sky Tower,3518394367,29,30,22,657,defeat
+109,Sky Tower,3333542599,30,30,24,740,defeat
+110,Sky Tower,3412394685,30,31,26,704,defeat
+111,Sky Tower,2826655072,31,31,22,575,defeat
+112,Sky Tower,2451905215,31,31,26,776,defeat
+113,Sky Tower,532034060,31,32,22,464,defeat
+114,Sky Tower,2921682601,32,32,18,647,defeat
+115,Sky Tower,567970896,32,32,20,464,defeat
+116,Sky Tower,3511482833,32,32,6,131,defeat
+117,Sky Tower,3364854343,32,32,21,845,defeat
+118,Sky Tower,2446606005,33,33,24,601,defeat
+119,Sky Tower,1209195292,33,33,19,577,defeat
+120,Sky Tower,1733992601,33,33,26,899,defeat
+121,Sky Tower,311117810,34,34,9,493,defeat
+122,Sky Tower,1700450170,34,34,26,755,defeat
+123,Sky Tower,4029953594,34,34,34,1063,defeat
+124,Sky Tower,3658102656,35,34,4,54,defeat
+125,Sky Tower,1527942941,35,34,3,73,defeat
+126,Sky Tower,3060268966,35,34,22,631,defeat
+127,Sky Tower,4072948581,35,34,31,1091,defeat
+128,Sky Tower,762519231,35,35,34,837,defeat
+129,Sky Tower,3414137957,36,35,31,856,defeat
+130,Sky Tower,3520774379,36,35,34,1027,defeat
+131,Sky Tower,393033292,36,35,5,96,defeat
+132,Sky Tower,2623990998,36,35,18,663,defeat
+133,Sky Tower,2071344468,36,36,34,881,defeat
+134,Sky Tower,2161187830,37,36,20,533,defeat
+135,Sky Tower,3245081963,37,36,31,794,defeat
+136,Sky Tower,3942552546,37,36,34,1047,defeat
+137,Sky Tower,699424389,37,37,25,677,defeat
+138,Sky Tower,2531211051,37,37,24,806,defeat
+139,Sky Tower,3784399750,38,37,34,834,clear

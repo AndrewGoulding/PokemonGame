@@ -1069,7 +1069,7 @@ window.RescueScreen=(()=>{
       await warp(id>=75?returnToDojo:Rescue.home(s));
       if(id>=75)return dojoTalk(5);
       await say([...(fainted?[]:[reason||(r.escortFailed?"Your escort client fainted.":r.partnerFailed?displayName(s.partner)+" fainted.":"You fainted.")]),
-        "Lost "+loss.money+" Poké, "+loss.lost.length+" bag slots and "+loss.equipment.length+" held items.",
+        "Lost "+loss.money+" Poké, "+loss.lost.length+" bag slot"+(loss.lost.length===1?"":"s")+" and "+loss.equipment.length+" held item"+(loss.equipment.length===1?"":"s")+".",
         ...(r.pending?.length?["Temporary recruits left the team."]:[])]);
       if(r.zone===0&&!s.cleared.includes(0))await say(scene("woodsDefeat"));
       const retry=story.setback(s,r.zone,staged);

@@ -4253,7 +4253,6 @@
       return;
     }
     if (script === "RealmHub_MysteryDungeon") {
-      if (!await confirm("Enter the Mystery Dungeon world?"))return;
       if (!r.rescue.hero && !await RescueOpening.run(r.rescue))return;
       if(!r.rescue.cleared.includes(0))await rescueEvent("intro");
       else await realmWarp(Rescue.home(r.rescue));

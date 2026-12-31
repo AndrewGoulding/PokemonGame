@@ -147,7 +147,7 @@ function controls(s,state,save,legends=false,wish){
           captured.add("sendoff");
           await s.shot("sendoff");
         }
-        if(zone===17&&p.cleared.includes(17)&&!p.menu){
+        if(zone===17&&p.cleared.includes(17)&&(!p.menu||p.menu==="dialogue")){
           const {text,set}=await s.eval(()=>({text:(document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent),set:RescueDirector.set}));
           if(set==="101/68"&&!captured.has("reunion")){
             assert.equal(text,"","The last line before the credits must be cleared");
@@ -155,7 +155,7 @@ function controls(s,state,save,legends=false,wish){
             await s.page.waitForFunction(()=>RescueDirector.set==="101/68"&&RescueDirector.frame>=1570,null,{timeout:40000});
             await s.shot("reunion");
           }
-          if(set==="177/1"&&!captured.has("end-card")){
+          if(set==="177/1"&&!p.menu&&!captured.has("end-card")){
             assert.equal(text,"");
             assert(captured.has("reunion"));
             captured.add("end-card");
@@ -268,7 +268,7 @@ function controls(s,state,save,legends=false,wish){
       if(!smoke&&[15,17,19].includes(zone)&&a.attack&&a.pp===0){
         const move=await s.eval(()=>{
           const t=Game.player.realms.rescue;
-          return RescueActions.options(t).find(m=>["Scratch","Metal Claw","Ember"].includes(m)&&RescueMoves.pp(t,t.hero,m)>0);
+          return RescueActions.options(t).find(m=>["Scratch","Metal Claw","Ember","Water Gun","Tackle","Mud-Slap"].includes(m)&&RescueMoves.pp(t,t.hero,m)>0);
         });
         if(move){await register(move);continue;}
       }

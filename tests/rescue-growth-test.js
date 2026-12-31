@@ -20,6 +20,23 @@ for(const name of F.species){
   assert.equal(G.gain(state,name,10000),0);
   assert.equal(G.total(state,name),curve[99]);
 }
+// A partner learns at the same thresholds even while the hero leads.
+{
+  const team=Rescue.load({hero:"Mudkip",partner:"Charmander",levels:{Mudkip:6,Charmander:6}});
+  Rescue.begin(team,2);
+  const prompts=[],moves=()=>RescueMoves.known(team,"Charmander");
+  const reach=level=>G.gain(team,"Charmander",RescueGrowth.Charmander[1][level-1]-G.total(team,"Charmander"),prompts);
+  reach(7);
+  assert.deepEqual(moves(),["Growl","Scratch","Ember"]);
+  reach(13);
+  assert.deepEqual(moves(),["Growl","Scratch","Ember","Metal Claw"]);
+  assert.deepEqual(prompts,[]);
+  reach(19);
+  assert.deepEqual(prompts,[["Charmander","Rage"],["Charmander","Smokescreen"]]);
+  assert(!moves().includes("Rage"));
+  assert(RescueMoves.learn(team,...prompts[1],0));
+  assert.deepEqual(Rescue.load(JSON.parse(JSON.stringify(team))).moves.Charmander,["Smokescreen","Scratch","Ember","Metal Claw"]);
+}
 const s=Rescue.load({hero:"Bulbasaur",partner:"Pikachu",wins:{Bulbasaur:2}});
 assert.equal(G.total(s,"Bulbasaur"),4);
 Rescue.begin(s,1);

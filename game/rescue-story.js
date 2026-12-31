@@ -128,6 +128,7 @@ window.RescueStory=(()=>{
   }
   function need(s,key){
     if(has(s,key))return "";
+    if(["Dugtrio","Team Meanies","Caterpie"].includes(key))return "Talk to "+visitorSpecies[key]+" outside the rescue team base.";
     if(key==="Dive"&&!has(s,"Lombre"))return has(s,"Medicham")?
       "Ask Lombre in Pokémon Square what happened at sea.":"Talk to Medicham outside the rescue team base.";
     if(key==="Ho-Oh")return area(s,"Rainbow Peak")||"Return to Mt. Faraway 40F to recruit Ho-Oh. Leave four size stars free.";
@@ -225,7 +226,8 @@ window.RescueStory=(()=>{
       if(index&& !done(s,route[index-1]))return clear(s,route[index-1]);
       switch(id){
         case 2:return pending(s,1,checks.Dugtrio)||need(s,"Dugtrio");
-        case 3:return need(s,"friends")||pending(s,2,checks["Team Meanies"]+checks.Caterpie)||need(s,"Team Meanies")||need(s,"Caterpie");
+        case 3:return need(s,"friends")||pending(s,2,checks["Team Meanies"])||need(s,"Team Meanies")||
+          pending(s,2,checks["Team Meanies"]+checks.Caterpie)||need(s,"Caterpie");
         case 8:return need(s,"Whiscash")||need(s,"Fugitives");
         case 42:return pending(s,13,checks["Punish bad Mankey"])||need(s,"Punish bad Mankey");
         case 15:return pending(s,42,checks["Rescue party"])||need(s,"Rescue party")||pending(s,42,checks["Rescue party"]+checks.Underground)||need(s,"base")||need(s,"Underground");

@@ -13,10 +13,19 @@ This document supersedes the backlog in [the historical audit](rescue-completion
 - [x] Start with an empty Rescue slot at the Hub. Take the quiz, rescue Caterpie on Tiny Woods 3F, name the team and open the first letter.
 - [x] Retry Thunderwave Cave after defeat, rescue Magnemite on B5F, then visit Pokémon Square and finish the Pelipper Post Office board tutorial. Mudkip and Charmander reached the board with both tours recorded.
 - [x] Check the Tiny Woods defeat separately. A Totodile team fainted on 2F, spoke to Butterfree again and rescued Caterpie on the retry.
-- [ ] Complete two board jobs, check Dugtrio's visit and follow the Mt. Steel rescue through the return to base.
-- [ ] Continue to credits and verify an uninterrupted run.
+- [x] Accept and activate both Tiny Woods jobs at the board. Rescue Nincada on 2F and Pidgey on 3F in one trip. Check that both jobs count, speak to Dugtrio in the yard, and enter Mt. Steel using keyboard controls.
+- [x] Follow the same team's progression from Dugtrio to the first postgame morning through the game engine. Check the summit reload, credits save, reunion and one-time morning.
+- [ ] Verify every intervening town walk and staged scene in one continuous keyboard run.
 
 Run `CHROMIUM=/usr/bin/chromium node tests/browser/rescue-campaign.js` for the opening through the board. The driver reads the floor for navigation and uses keyboard inputs. It writes screenshots and serialized test saves under `RESCUE_OUT` (default `/tmp/rescue-campaign`). On defeat it stops after saving. Pass the resulting `defeat-0.json` or `defeat-1.json` path as the first argument to play the retry. The recorded run used checkpoint reloads, including a return to the cave entrance and a subsequent reload after defeat. No dungeon floors or story flags were granted.
+
+### Continuation from the board
+
+Run `node tests/browser/rescue-steel.js path/to/office.json` with the same Chromium settings for the board, yard and Mt. Steel. This route expects two rescue jobs at the top of the board for Tiny Woods 2F and 3F. It leaves other boards unchanged. Pass the resulting `defeat-2.json` to retry from base. The first browser attempt ended on 3F. A separate run from the earned 9F checkpoint (seed 1421468142) beat Skarmory with Water Gun and returned to base in Chromium. The objective now points to Dugtrio in the yard and separates the three jobs before Gengar from the two before Caterpie.
+
+The [engine run](rescue-campaign-run.csv) starts at the earned Dugtrio checkpoint with Mudkip and Charmander at level 6. It follows the same floor planner as the browser, validates movement with RescueActions.step, resolves turns with Rescue.step and RescueScreen.event, takes generated board jobs and keeps losses and earned EXP. It calls town interactions directly and uses text mode for scenes. It does not validate town navigation, animation or input timing. No levels, items, recruits, story flags or dungeon floors were granted. The log counts movement, attack and wait decisions, including failed expeditions. The route uses little item management, so its defeat count is not an estimate of player difficulty.
+
+After the partner move fix, Charmander learned Ember and Metal Claw. The team cleared Mt. Steel, Team Meanies, the fugitive route, both Chestnut deliveries and Magma Cavern before reaching Sky Tower. The final expedition used seed 3784399750. Reloading the earned 34F save and defeating Rayquaza produced one reunion. Reloading the credits save and dispatching the morning twice produced one postgame introduction. Chromium also replayed 34F from that summit checkpoint through the credits, reunion and END card. The first browser attempt exhausted Tackle and fell back to basic attacks. Switching to Mud-Slap instead won the fight. Continuing the in-game save started at the base with the postgame narration. The walk to Whiscash Pond unlocked Luminous Cave and returning to base unlocked team formation.
 
 ## What passed on this checkout
 

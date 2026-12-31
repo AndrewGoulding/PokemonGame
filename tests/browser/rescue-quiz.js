@@ -27,7 +27,8 @@ const T=require("./lib"),assert=require("node:assert/strict");
       });
       return ok&&state.hero&&state.partner&&previews===2;
     }));
-    await until(()=>document.querySelector(".rescue-opening")?.getAttribute("aria-label")?.includes("Welcome!"));
+    await s.press("z");
+    await s.page.waitForSelector('.rescue-opening[aria-label*="Welcome!"]',{timeout:10000});
     await s.shot("welcome");
     assert(await s.eval(()=>{
       const screen=document.querySelector(".screen"),opening=screen.querySelector(".rescue-opening");
