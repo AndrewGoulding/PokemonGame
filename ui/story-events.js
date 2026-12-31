@@ -1143,8 +1143,10 @@
         case "CeladonCity_DepartmentStore_2F_EventScript_ClerkTMs":
           await env.mart(env.CELADON_TMS);
           return;
-        case "CeladonCity_DepartmentStore_2F_EventScript_ClerkItems":
         case "CeladonCity_DepartmentStore_4F_EventScript_Clerk":
+          await env.mart([...new Set([...ev.person.mart, "moon-stone", "sun-stone", "shiny-stone", "dusk-stone", "dawn-stone", "ice-stone"])]);
+          return;
+        case "CeladonCity_DepartmentStore_2F_EventScript_ClerkItems":
         case "CeladonCity_DepartmentStore_5F_EventScript_ClerkXItems":
           await env.mart(ev.person.mart);
           return;

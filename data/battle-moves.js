@@ -288,9 +288,161 @@
     if (m.flags.nosketch || user.moves.some((x) => x.id === m.id)) return false;
     const i = user.moves.findIndex((x) => x.id === "sketch");
     if (i < 0) return false;
-    const pp = Math.floor((window.MOVES[m.name].pp * 8) / 5);
+    const pp = window.MOVES[m.name].pp;
     user.moves[i] = { id: m.id, name: m.name, pp, maxpp: pp };
     b.add("-activate", user, "move: Sketch", m.name);
+    return "done";
+  };
+
+  // Type changes last until switching. Forest's Curse and Trick-or-Treat
+  // replace one another without discarding either of the original types.
+  function changeTypes(b, mon, types, added) {
+    if (/^(Arceus|Silvally)(-|$)/.test(mon.baseSpecies) || mon.types.join() === types.join() || !mon.setType(types)) return false;
+    if (added) mon.volatiles.addedtype = { type: added };
+    else delete mon.volatiles.addedtype;
+    b.add("-start", mon, "typechange", mon.types.join("/"));
+    return "done";
+  }
+  status.soak = (b, user, target) => changeTypes(b, target, ["Water"]);
+  status.reflecttype = (b, user, target) => changeTypes(b, user, target.types, target.volatiles.addedtype?.type);
+  status.forestscurse = status.trickortreat = (b, user, target, move) => {
+    const type = move.id === "forestscurse" ? "Grass" : "Ghost";
+    if (target.hasType(type)) return false;
+    return changeTypes(b, target, target.types.filter(t => t !== target.volatiles.addedtype?.type).concat(type), type);
+  };
+  status.camouflage = (b, user) => {
+    const types = { GrassyTerrain: "Grass", ElectricTerrain: "Electric", MistyTerrain: "Fairy", PsychicTerrain: "Psychic" };
+    return changeTypes(b, user, [types[b.field.terrain] || "Normal"]);
+  };
+  status.conversion = (b, user) => {
+    const type = b.getActiveMove(user.moves[0].name).type;
+    return !user.hasType(type) && changeTypes(b, user, [type]);
+  };
+  status.conversion2 = (b, user, target) => {
+    if (!target.lastMove) return false;
+    const row = window.TYPE_CHART[target.lastMoveType || b.getActiveMove(target.lastMove).type] || {};
+    const choices = Object.keys(row).filter(t => row[t] < 1 && !user.hasType(t));
+    return choices.length ? changeTypes(b, user, [b.sample(choices)]) : false;
+  };
+
+  // End both old abilities before starting either new one, so entry effects
+  // such as Intimidate see the completed swap.
+  const abilityFlags = mon => window.ABILITIES[mon.ability]?.flags || {};
+  function replaceAbilities(b, move, changes) {
+    for (const [mon] of changes) b.runEvent("onEnd", mon, { only: "ability" });
+    for (const [mon, ability] of changes) {
+      if (mon.mega) mon.volatiles.preSwapAbility ||= { name: mon.ability };
+      mon.ability = ability;
+      mon.abilityState = {};
+      b.add("-ability", mon, ability, "[from] move: " + move.name);
+    }
+    for (const [mon] of changes) {
+      b.runEvent("onStart", mon, { only: "ability" });
+      if (mon.hasAbility("Insomnia") && mon.status === "slp") mon.cureStatus();
+    }
+    return "done";
+  }
+  status.skillswap = (b, user, target, move) => {
+    if ([user, target].some(m => !m.ability || abilityFlags(m).failskillswap)) return false;
+    return replaceAbilities(b, move, [[user, target.ability], [target, user.ability]]);
+  };
+  status.roleplay = (b, user, target, move) => {
+    if (!target.ability || user.ability === target.ability || abilityFlags(user).cantsuppress || abilityFlags(target).failroleplay) return false;
+    return replaceAbilities(b, move, [[user, target.ability]]);
+  };
+  status.entrainment = status.simplebeam = status.worryseed = (b, user, target, move) => {
+    const ability = move.id === "simplebeam" ? "Simple" : move.id === "worryseed" ? "Insomnia" : user.ability;
+    if (!ability || target.ability === ability || target.ability === "Truant" || abilityFlags(target).cantsuppress) return false;
+    if (move.id === "entrainment" && abilityFlags(user).noentrain) return false;
+    return replaceAbilities(b, move, [[target, ability]]);
+  };
+
+  const swapStats = { power: ["atk", "spa"], guard: ["def", "spd"] };
+  status.guardswap = status.powerswap = status.heartswap = status.psychup = status.topsyturvy = (b, user, target, move) => {
+    const keys = swapStats[move.id.slice(0, 5)] || Object.keys(target.boosts);
+    if (move.id === "topsyturvy" && !keys.some(k => target.boosts[k])) return false;
+    for (const k of keys) {
+      if (move.id === "psychup") user.boosts[k] = target.boosts[k];
+      else if (move.id === "topsyturvy") target.boosts[k] = -target.boosts[k] || 0;
+      else [user.boosts[k], target.boosts[k]] = [target.boosts[k], user.boosts[k]];
+    }
+    b.add("-activate", user, "move: " + move.name, "[of] " + target.ident);
+    return "done";
+  };
+  status.guardsplit = status.powersplit = (b, user, target, move) => {
+    for (const k of swapStats[move.id.slice(0, 5)]) {
+      const value = Math.floor((user.stats[k] + target.stats[k]) / 2);
+      for (const m of [user, target]) {
+        m.volatiles.splitStats ||= {};
+        m.volatiles.splitStats[k] ??= m.stats[k];
+        m.stats[k] = value;
+      }
+    }
+    b.add("-activate", user, "move: " + move.name, "[of] " + target.ident);
+    return "done";
+  };
+  status.flowershield = status.rototiller = status.magneticflux = status.venomdrench = (b, user, target, move) => {
+    const boosts = { flowershield: { def: 1 }, rototiller: { atk: 1, spa: 1 }, magneticflux: { def: 1, spd: 1 }, venomdrench: { atk: -1, spa: -1, spe: -1 } };
+    let changed = false;
+    for (const m of b.getActives()) {
+      if (move.id === "venomdrench") {
+        if (m !== target || !["tox", "psn"].includes(m.status)) continue;
+      } else if (move.id === "magneticflux") {
+        if (m.side !== user.side || !(m.hasAbility("Plus") || m.hasAbility("Minus"))) continue;
+      } else if (!m.hasType("Grass") || (move.id === "rototiller" && !m.isGrounded())) continue;
+      if (b.boost(m, { ...boosts[move.id] }, user, E("Move", move.id, move.name))) changed = true;
+    }
+    return changed ? "done" : false;
+  };
+  status.healpulse = (b, user, target, move) => {
+    const hp = user.hasAbility("Mega Launcher") ? Math.floor((3 * target.maxhp + 1) / 4) : Math.ceil(target.maxhp / 2);
+    return b.heal(target, hp, user, E("Move", move.id, move.name)) ? "done" : false;
+  };
+  status.psychoshift = (b, user, target, move) => {
+    if (!user.status || target.status || !b.trySetStatus(target, user.status, user, E("Move", move.id, move.name))) return false;
+    user.cureStatus();
+    return "done";
+  };
+  status.spite = (b, user, target) => {
+    const slot = target.moves.find(m => m.id === target.lastMove);
+    if (!slot?.pp) return false;
+    const lost = Math.min(4, slot.pp);
+    slot.pp -= lost;
+    b.add("-activate", target, "move: Spite", slot.name, lost);
+    return "done";
+  };
+  status.lockon = status.mindreader = (b, user, target, move) => {
+    if (user.volatiles.lockon?.until >= b.turn) return false;
+    user.volatiles.lockon = { target, until: b.turn + 1 };
+    b.add("-activate", user, "move: " + move.name, "[of] " + target.ident);
+    return "done";
+  };
+  status.happyhour = (b, user) => {
+    user.side.happyHour = true;
+    b.add("-activate", user, "move: Happy Hour");
+    return "done";
+  };
+  status.bestow = (b, user, target) => {
+    const held = user.item;
+    if (!held || target.item || /-mail$/.test(held) || window.Damage.lockedMask(target, held)) return false;
+    const locked = { Kyogre: "blue-orb", Groudon: "red-orb", Giratina: "griseous-orb" };
+    for (const m of [user, target]) {
+      const species = m.baseSpecies.split("-")[0];
+      if (locked[species] === held || (species === "Arceus" && /-plate$/.test(held)) ||
+          (species === "Genesect" && /-drive$/.test(held)) ||
+          (species !== "Rayquaza" && b.megaForme(m, held))) return false;
+    }
+    const item = b.takeItem(user);
+    if (!item) return false;
+    target.item = item;
+    b.add("-item", target, item, "[from] move: Bestow", "[of] " + user.ident);
+    return "done";
+  };
+  status.recycle = (b, user) => {
+    if (user.item || !user.recyclableItem) return false;
+    user.item = user.recyclableItem;
+    user.recyclableItem = "";
+    b.add("-item", user, user.item, "[from] move: Recycle");
     return "done";
   };
 

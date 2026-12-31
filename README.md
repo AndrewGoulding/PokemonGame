@@ -1008,15 +1008,23 @@ too, and mining's messages in the text box.
 ## Celadon restaurant
 
 After becoming Kanto Champion, talk to the chef in the Celadon City restaurant
-to buy it for ₽100,000. Every 10 minutes of play earns ₽2,500 automatically,
-up to the wallet limit. Saving preserves progress toward the next deposit.
-The chef also shows your total deposits and best shift.
+to buy it for ₽100,000. The chef holds your profits until you choose
+**Collect profits**. Every 10 minutes of play earns ₽2,500 at the starting
+rate. Saving preserves both uncollected profits and partial periods.
+If your wallet fills up, the chef keeps the remainder for your next visit.
+
+Choose **Investments** to expand the dining room or menu. Each seating
+upgrade adds two tables in the room and in the minigame. Menu upgrades
+add malasadas and Moomoo Milk. Each upgrade raises tips by ₽100 per order
+and increases the rate for the next payout. Fully upgraded, the restaurant
+earns ₽6,000 every 10 minutes.
 
 Work a 60-second shift for tips. Use the D-pad and A or tap the kitchen
-counter for a cookie, lemonade or ice cream. Deliver it to a matching table
-before the patience bar empties. Tips start at ₽400 and rise by ₽100 per
+counter to pick up a dish. Deliver it to a matching table before the
+patience bar empties. Base tips start at ₽400 and rise by ₽100 per
 consecutive correct order up to ₽800. A wrong or expired order breaks the
-streak. Press B to finish early and keep earned tips.
+streak. Press B to pause, then A to end early and keep your tips or B to
+resume.
 
 ## Overworld maps
 

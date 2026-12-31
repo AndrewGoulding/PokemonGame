@@ -98,7 +98,20 @@
   const mapImage = (name, part) => { const m = World.map(name); return image((m?.imageRoot || "assets/world/maps/") + ((m && m.image) || name) + (part ? "-" + part : "") + ".png"); };
   // Crop before drawing so large cave images and adjoining routes share
   // exact pixel edges. Keep source and destination sizes identical.
-  function drawMapLayer(img, x, y) {
+  function drawMapLayer(name, img, x, y) {
+    const count = World.map(name)?.expansion;
+    if (name === "CeladonCity_Restaurant" && count) {
+      const split = CeladonRestaurant.aisle * TILE, width = CeladonRestaurant.strip * TILE;
+      const h = img.naturalHeight, rest = img.naturalWidth - split;
+      g.drawImage(img, 0, 0, split, h, x, y, split, h);
+      for (let i = 0; i < count; i++) {
+        const dx = x + split + width * i;
+        g.drawImage(img, 3*TILE, 0, width, 2*TILE, dx, y, width, 2*TILE);
+        g.drawImage(img, 0, 2*TILE, width, h-2*TILE, dx, y+2*TILE, width, h-2*TILE);
+      }
+      g.drawImage(img, split, 0, rest, h, x + split + count*width, y, rest, h);
+      return;
+    }
     const left = Math.max(0, x), top = Math.max(0, y);
     const w = Math.min(VIEW_W, x + img.naturalWidth) - left;
     const h = Math.min(VIEW_H, y + img.naturalHeight) - top;
@@ -2323,7 +2336,7 @@
     }
     for (const [name, ox, oy] of layers) {
       const img = mapImage(name);
-      if (ready(img)) drawMapLayer(img, ox - camX, oy - camY);
+      if (ready(img)) drawMapLayer(name, img, ox - camX, oy - camY);
       // The copied Center roof includes the bottoms of trees from Cherrygrove.
       // Restore the grass behind it before the town's upper roof layer is drawn.
       if (name === "NewBarkTown" && ready(img) && World.map(name).pokecenterDoor) {
@@ -2459,9 +2472,9 @@
           for (const pt of on) g.rect(ox - camX + pt.x * TILE, oy - camY + pt.y * TILE, pt.w * TILE, pt.h * TILE);
           for (const [x, y] of set) g.rect(ox - camX + x * TILE, oy - camY + y * TILE, TILE, TILE);
           g.clip("evenodd");
-          drawMapLayer(img, ox - camX, oy - camY);
+          drawMapLayer(name, img, ox - camX, oy - camY);
           g.restore();
-        } else drawMapLayer(img, ox - camX, oy - camY);
+        } else drawMapLayer(name, img, ox - camX, oy - camY);
       }
       drawTreads(m, ox - camX, oy - camY, true);
       drawPatches(name, ox - camX, oy - camY, "-top");
@@ -2531,6 +2544,7 @@
 
   // Shows the world and lets the player walk until something needs the game.
   async function explore(context) {
+    window.CeladonRestaurant?.syncMap(context.player);
     ctx = context;
     const loc = ctx.player.location;
     const sameMap = me.map === loc.map;

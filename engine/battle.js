@@ -1339,6 +1339,7 @@
       if (!mon.item) return;
       // (Gen 9's Cud Chew: a Berry it eats, eaten again at the end of next turn.)
       if (/-berry$/.test(mon.item) && mon.hasAbility("Cud Chew")) mon.cudChew = { item: mon.item, turns: 2 };
+      if (mon.item !== "air-balloon") mon.recyclableItem = mon.item;
       mon.lastItem = mon.item; mon.item = ""; mon.usedItemThisTurn = true;
       delete mon.volatiles.choicelock;
       this.runEvent("onAfterUseItem", mon, { only: "ability" });
@@ -1454,6 +1455,9 @@
             if (old.volatiles[id]) carried.volatiles[id] = old.volatiles[id];
           }
         }
+        if (old.volatiles.splitStats) Object.assign(old.stats, old.volatiles.splitStats);
+        if (old.volatiles.preSwapAbility) old.ability = old.volatiles.preSwapAbility.name;
+        for (const m of this.getActives()) if (m.volatiles.lockon?.target === old) delete m.volatiles.lockon;
         this.restoreForme(old);
         if (old.baseSpecies === "Castform" && old.species !== "Castform")
           this.abilityForme(old, "Castform", null, true);
@@ -3355,6 +3359,7 @@
         this._redirectedBy = null;
       }
       user.lastMove = move.id;
+      user.lastMoveType = move.type;
       user.moveThisTurn = true;
       if ((user.item.indexOf("choice-") === 0 || user.hasAbility("Gorilla Tactics")) && !o.bounced && move.id !== "struggle" && !user.dynamaxed) {
         user.volatiles.choicelock = { moveId: move.id };
@@ -3605,7 +3610,7 @@
       if (this.doubles && !target) { this.add("-notarget", user); return; }
       if (!target || target.fainted || target === user || target.side === user.side
           || target.volatiles.substitute || this.field.pseudo.gravity) { this.add("-fail", user); return; }
-      if (this.isInvulnerable(target, move)) { this.add("-miss", user, target); return; }
+      if (!this.lockedOn(user, target) && this.isInvulnerable(target, move)) { this.add("-miss", user, target); return; }
       if (this.isProtected(target, user, move) || this.sideGuarded(target, user, move)) return;
       const weight = target.weight * (target.hasAbility("Heavy Metal") ? 2 : target.hasAbility("Light Metal") ? 0.5 : 1);
       if (weight >= 200) { this.add("-fail", target, "move: Sky Drop", "[heavy]"); return; }
@@ -3681,6 +3686,10 @@
       return false;
     }
 
+    lockedOn(user, target) {
+      const lock = user.volatiles.lockon;
+      return lock?.target === target && lock.until >= this.turn;
+    }
     accuracyCheck(user, target, move) {
       let acc = move.acc;
       if (acc === null || acc === true || acc === undefined) return true;
@@ -3688,6 +3697,7 @@
         if (user.level < target.level) { this.add("-immune", target, "[ohko]"); return false; }
         acc = 30 + (user.level - target.level);
       }
+      if (this.lockedOn(user, target)) return true;
       for (const m of this.getActives()) {
         const r = this.callAbility(m, "onAnyAccuracy", { source: user, target }, acc, move);
         if (r === true) return true;
@@ -3724,7 +3734,7 @@
       this._breakAbilityOf = brk ? target : null;
       try {
         if (!isSelf) {
-          if (this.isInvulnerable(target, move)) { this.add("-miss", user, target); return false; }
+          if (!this.lockedOn(user, target) && this.isInvulnerable(target, move)) { this.add("-miss", user, target); return false; }
           // (Max Guard stops everything, Max Moves too.)
           if (target.volatiles.maxguard && !move.breaksProtect) {
             this.add("-activate", target, "move: Max Guard");
