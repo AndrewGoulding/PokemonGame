@@ -276,10 +276,11 @@
       // (how much of the pack you have)
       if (opts.comp) {
         const {unique,copies,total}=opts.comp(order[i]);
-        const percent=Math.floor(100*unique/total)+"%";
+        const copyGoal=total*3;
+        const percent=Math.floor(100*copies/copyGoal)+"%";
         top.text(percent,220-top.textWidth(percent),63,YELLOW,SHADE);
         progressText(top,"Cards",unique,total,145,220,80);
-        if(!extra) progressText(top,"Copies",copies,total*3,140,220,96);
+        if(!extra) progressText(top,"Copies",copies,copyGoal,140,220,96);
       }
       draw(g, "basket", 70, 96);
       if (n > 0 || (total() < 99 && opts.money() - cost() >= price(order[i]))) draw(g, "left", 80, 100);   // (clear of the tens digit)

@@ -490,8 +490,9 @@ Students are listed by location at Domino High.
 
 The nine sets contain 2,602 distinct cards. **Cards** counts different
 cards in your Trunk. **Copies** counts up to three of each. A fourth copy
-can be sold without changing either counter. The percentage tracks distinct
-cards. Press Start to read the theme or Select to browse the full list.
+can be sold without changing either counter. The shop reaches 100% when you
+own three of every card in the set. Press Start to read the theme or
+Select to browse the full list.
 
 Each pack draws eight Commons and one Rare or better. The last card
 has a 54/72 chance of being Rare, 12/72 Super Rare, 5/72 Ultra Rare and
