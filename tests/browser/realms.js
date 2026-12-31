@@ -1,7 +1,7 @@
 "use strict";
 const T=require("./lib"),assert=require("node:assert/strict");
 (async()=>{
-  const s=await T.start(p=>{p.realms.rescue.hero="Pikachu";p.realms.rescue.story=["awake"];p.realms.rescue.cleared=[0];p.money=500;p.flags.starter="Charmander";},{map:"PalletTown",x:3,y:12,facing:"left"},{out:"/tmp/realms",onMissing:path=>console.log("Missing",path)});
+  const s=await T.start(p=>{p.realms.rescue.hero="Pikachu";p.realms.rescue.story=["awake","squareTour"];p.realms.rescue.cleared=[0];p.money=500;p.flags.starter="Charmander";},{map:"PalletTown",x:3,y:12,facing:"left"},{out:"/tmp/realms",onMissing:path=>console.log("Missing",path)});
   try{
     await s.boot();
     const before=await s.player();
@@ -56,6 +56,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await waitMenu("yesno");await press("z");
     await dismiss();
     assert.equal((await s.player()).realms.dp,11);
+    assert.equal((await s.player()).money,478);
     await go("left","x",11);await s.press("ArrowUp");
     await arrive("KameGame_Underground");
     await s.shot("underground");
@@ -108,7 +109,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await arrive("PalletTown_TimeMachine");
     const after=await s.player();
     assert.equal(after.realms.area,"pokemon");
-    assert.equal(after.money,489);
+    assert.equal(after.money,478);
     assert.deepEqual(after.bag,before.bag);
     assert.deepEqual(after.location,{map:"PalletTown_TimeMachine",x:3,y:17,facing:"down"});
     console.log("Realm round trip passed");

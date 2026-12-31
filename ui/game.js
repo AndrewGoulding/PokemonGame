@@ -3708,33 +3708,36 @@
 
   async function exchangeCounter() {
     const r = player.realms;
-    const labels = {money:"Cash",dp:"DP",yen:"Yen",kingdomCoins:"Coins",poke:"Poké",shinyObjects:"Shiny Objects"};
+    const labels = {money:"Pokédollars",dp:"DP",yen:"yen",kingdomCoins:"Coins",poke:"Poké",shinyObjects:"Shiny Objects"};
+    const singular = {money:"Pokédollar",kingdomCoins:"Coin",shinyObjects:"Shiny Object"};
+    const amount=(key,n)=>n+" "+(n===1 && singular[key] || labels[key]);
     const routes = Realms.exchangeRoutes;
     const balance=k=>k==="money"?player.money:k==="poke"?r.rescue.money:r[k];
-    const menuLabels={...labels,shinyObjects:"Shiny Obj."};
-    const choice = await multichoice("Exchange cash for realm currency\nor trade it back for cash.", 12, 0,
-      routes.map(([from,to]) => menuLabels[from]+" to "+menuLabels[to]),{shown:6,under:surface=>{
+    const menuLabels={...labels,yen:"Yen",shinyObjects:"Shiny Obj."};
+    const choice = await multichoice("Buy and sell realm currencies\nwith Pokédollars.", 15, 0,
+      routes.map(({from,to}) => from==="money"?"Buy "+menuLabels[to]:"Sell "+menuLabels[from]),{shown:6,under:surface=>{
         const ink=[21,34,56],gold=[255,210,82],white=[255,255,240];
-        surface.fill(2,2,90,112,ink);
+        surface.fill(2,2,114,112,ink);
         for(const [i,k] of Object.keys(labels).entries()){
           surface.text(menuLabels[k],5,3+18*i,gold,ink);
           const value=String(balance(k));
-          surface.text(value,Math.max(38,89-surface.textWidth(value)),3+18*i,white,ink);
+          surface.text(value,113-surface.textWidth(value),3+18*i,white,ink);
         }
       }});
     if (!routes[choice]) return;
-    const [from,to] = routes[choice], max = Realms.exchangeLimit(player,from,to);
-    if (from==="yen" && r.yen<Realms.YEN_RATE) return say("Exchange at least 100 yen at a time.");
-    if (!max) return say("No funds available or wallet full.");
-    const rate={money:"1 Cash",dp:"1 DP",kingdomCoins:"1 Coin",poke:"1 Poké",shinyObjects:"1 Shiny Object",yen:"100 yen"};
-    Screen.say(rate[from]+" = "+rate[to]+"\n"+(from==="yen"?"Enter the number of 100 yen units.":"Use the D-pad or type an amount."));
+    const {from,to,pay,receive}=routes[choice], max = Realms.exchangeLimit(player,from,to);
+    if (balance(from)<pay) return say("You need at least "+amount(from,pay)+".");
+    if (!max) return say("No room in the receiving wallet.");
+    // Enter the side of the trade measured in single units.
+    const input=pay>1 || (receive===1 && from==="money") ? to : from;
+    Screen.say(amount(from,pay)+" = "+amount(to,receive)+"\nEnter how much to "+(input===from?"spend.":"receive."));
     clearMenu();
-    const unit=from==="yen"?Realms.YEN_RATE:1;
-    const n=unit*await GbaMenus.exchangeAmount($("#overlay"), {
-      max:max/unit,unit:from==="shinyObjects"?"Shiny Obj.":unit===1?labels[from]:"Yen x100",frame:GameOptions.get().frame
+    const lots=await GbaMenus.exchangeAmount($("#overlay"), {
+      max:max/pay,unit:menuLabels[input],frame:GameOptions.get().frame
     });
-    const received=Realms.proceeds(from,to,n);
-    if (!n || !await confirm("Exchange "+n+" "+labels[from]+"\nfor "+received+" "+labels[to]+"?")) return;
+    if (!lots) return;
+    const n=pay*lots, received=Realms.proceeds(from,to,n);
+    if (!await confirm("Exchange "+amount(from,n)+"\nfor "+amount(to,received)+"?")) return;
     if (Realms.convert(player,from,to,n)) await say([from,to].map(k=>menuLabels[k]+" "+balance(k)).join("\n"));
   }
 

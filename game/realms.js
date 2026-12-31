@@ -30,7 +30,7 @@ window.Realms = (() => {
       x>=0 && x<map.width && y>=0 && y<map.height && !map.collision[y*map.width+x];
   }
   const spawn=area=>area==="hub"?TIME_MACHINE.hub:area==="alefgard"?Alefgard.spawn:{x:7,y:5};
-  const MAX_YEN=999999999, YEN_RATE=100;
+  const MAX_YEN=999999999, YEN_RATE=50;
   const cap=key=>key==="yen"?MAX_YEN:key==="poke"?RescueBag.maxMoney:Player.MAX_MONEY;
   const balance=(n,key)=>Number.isSafeInteger(n) && n>=0 ? Math.min(cap(key),n) : 0;
   function load(raw,oldBag) {
@@ -103,30 +103,36 @@ window.Realms = (() => {
       r.area==="bikini"?{...BikiniBottom.spawn}:
       r.area==="kamurocho"?{...KAMUROCHO.sewer}:{...TIME_MACHINE.under};
   }
-  // Cash is the existing Pokémon wallet. Only these pairs can be quoted or traded.
-  const exchangeRoutes=Object.freeze(["dp","yen","shinyObjects","kingdomCoins","poke"].flatMap(key=>[
-    Object.freeze(["money",key]),Object.freeze([key,"money"])
+  // Each trade uses whole lots. Reverse the same pair for sales so the
+  // displayed quote, wallet caps and actual credit always agree.
+  const exchangeRoutes=Object.freeze([
+    ["dp",2,1],["yen",1,YEN_RATE],["shinyObjects",50,1],["kingdomCoins",20,1],["poke",1,1]
+  ].flatMap(([key,price,quantity])=>[
+    Object.freeze({from:"money",to:key,pay:price,receive:quantity}),
+    Object.freeze({from:key,to:"money",pay:quantity,receive:price})
   ]));
-  const canExchange=(from,to)=>exchangeRoutes.some(([a,b])=>a===from && b===to);
+  const route=(from,to)=>exchangeRoutes.find(r=>r.from===from && r.to===to);
   const wallet=(p,key)=>key==="money"?p:key==="poke"?p.realms.rescue:p.realms;
   const field=key=>key==="poke"?"money":key;
   function exchangeLimit(p,from,to) {
-    if(!canExchange(from,to))return 0;
+    const trade=route(from,to);
+    if(!trade)return 0;
     const funds=wallet(p,from)[field(from)], held=wallet(p,to)[field(to)];
     if(balance(funds,from)!==funds || balance(held,to)!==held)return 0;
-    const unit=from==="yen"?YEN_RATE:1;
-    return unit*Math.min(Math.floor(funds/unit),Math.floor((cap(to)-held)/(to==="yen"?YEN_RATE:1)));
+    const {pay,receive}=trade;
+    return pay*Math.min(Math.floor(funds/pay),Math.floor((cap(to)-held)/receive));
   }
   function proceeds(from,to,n){
-    if(!canExchange(from,to))return 0;
-    return from==="yen"?n/YEN_RATE:to==="yen"?n*YEN_RATE:n;
+    const trade=route(from,to);
+    if(!trade || !Number.isSafeInteger(n) || n<=0 || n%trade.pay)return 0;
+    return n/trade.pay*trade.receive;
   }
   function convert(p,from,to,n) {
     const at=p.location;
     if (p.realms.area!=="hub" || at.map!=="RealmHub" || at.y!==5 || ![16,17].includes(at.x) ||
         !Number.isSafeInteger(n) || n<1 || n>exchangeLimit(p,from,to)) return false;
     const credit=proceeds(from,to,n);
-    if(!Number.isSafeInteger(credit))return false;
+    if(!Number.isSafeInteger(credit) || credit<=0)return false;
     wallet(p,from)[field(from)]-=n;
     wallet(p,to)[field(to)]+=credit;
     return true;

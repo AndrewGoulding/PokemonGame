@@ -12,8 +12,8 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.press("z");await menu("yesno");await s.shot("yen-quote");await s.press("z");
     await s.page.waitForSelector("#textbox.more",{timeout:8000});
     const p=await s.player();
-    assert.deepEqual([p.realms.yen,p.realms.dp,p.money],[34,5,47]);
+    assert.deepEqual([p.realms.yen,p.realms.dp,p.money],[34,5,59]);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
-    console.log("Exchange converts 1,200 yen to 12 cash and retains 34 yen.");
+    console.log("Exchange converts 1,200 yen to 24 Pokédollars and retains 34 yen.");
   }finally{await s.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
