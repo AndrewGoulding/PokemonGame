@@ -18,17 +18,16 @@
   add("Route31", [["Cleffa",4]]);
   add("Route32", [["Igglybuff",6]]);
   add("Route33", [["Togepi",7]]);
-  add("IlexForest", [["Aipom",8],["Pineco",8],["Celebi",30,1]]);
+  add("IlexForest", [["Aipom",8],["Pineco",8]]);
   add("Route34", [["Furret",15],["Ledian",18],["Ariados",22]]);
   add("Route35", [["Heracross",14],["Skiploom",18]]);
   add("NationalPark", [["Sunflora",15],["Bellossom",16],["Bayleef",16]]);
   add("Route36", [["Sudowoodo",20],["Togetic",18]]);
   add("Route37", [["Murkrow",15],["Quilava",16]]);
   add("BurnedTower_1F", [["Magby",14]]);
-  add("BurnedTower_B1F", [["Entei",40,1]]);
   add("Route38", [["Elekid",16],["Granbull",23]]);
   add("Route39", [["Espeon",20],["Umbreon",20],["Blissey",24,1]]);
-  add("Route42", [["Raikou",40,1],["Ampharos",30]]);
+  add("Route42", [["Ampharos",30]]);
   add("Route43", [["Croconaw",18]]);
   add("Route44", [["Forretress",31],["Scizor",28]]);
   add("Route45", [["Donphan",25],["Ursaring",30]]);
@@ -44,14 +43,12 @@
   add("CliffCave", [["Shuckle",23],["Typhlosion",36,1]]);
   add("BellTower_5F", [["Xatu",25]]);
   add("BellTower_7F", [["Porygon2",30]]);
-  add("BellTower_9F", [["Ho-Oh",45,1]]);
-  add("WhirlIslands_B3F", [["Lugia",45,1]]);
 
   add("Route40", [["Chinchou",17],["Remoraid",18]], true);
   add("Route41", [["Lanturn",27],["Qwilfish",21],["Kingdra",35,1]], true);
   add("OlivineCity", [["Corsola",18]], true);
   add("Route47", [["Octillery",27]], true);
-  add("LakeOfRage", [["Suicune",40,1],["Politoed",25]], true);
+  add("LakeOfRage", [["Politoed",25]], true);
 })();
 
 // Place the story events on the walkable lanes of the Heart & Soul maps.

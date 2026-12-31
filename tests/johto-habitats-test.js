@@ -33,10 +33,11 @@ for (const m of Object.values(WORLD_MAPS)) {
 }
 const johto = Object.keys(DEX).filter(name=>DEX[name].id>=152 && DEX[name].id<=251);
 assert.equal(johto.length,100);
-assert.deepEqual(johto.filter(name=>!seen.has(name)),[]);
+assert.deepEqual(johto.filter(name=>!seen.has(name)).sort(),
+  ["Celebi","Entei","Ho-Oh","Lugia","Raikou","Suicune"]);
 for(const map of ["DarkCave_Route31Side","DarkCave_Route45Side"]) {
   const encounters=Array.from({length:100},(_,roll)=>World.pickWild(WORLD_MAPS[map],()=>(roll+0.5)/100));
   assert.equal(encounters.filter(slot=>slot.species==="Larvitar").length,5);
   assert(encounters.some(slot=>slot.species===(map.includes("31")?"Dunsparce":"Wobbuffet")));
 }
-console.log("All 100 Johto species have habitat tiles. Larvitar is 5% on both sides of Dark Cave.");
+console.log("All 94 non-legendary, non-mythical Johto species have habitat tiles. Larvitar is 5% on both sides of Dark Cave.");
