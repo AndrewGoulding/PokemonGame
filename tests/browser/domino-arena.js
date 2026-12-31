@@ -37,13 +37,20 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert.equal(await s.eval(()=>Game.player.flags.duelArenaTitles),1);
     assert.equal(await s.eval(()=>new Set(matches.map(m=>m[0])).size),3);
     for(const mode of ["Sealed","Draft"]){
+      const before=await s.eval(()=>Game.player.realms.trunk);
       await talk();await choose(1);await choose(mode==="Draft"?0:1);await choose(0);
       await until(()=>GbaMenus.showing==="yesno");await s.press("z");
       if(mode==="Draft"){
         await s.wait(500);await s.shot("pick");
         for(let i=0;i<54;i++)await s.press("z",65);
       }
+      await menu();
+      const pool=await s.eval(()=>Game.player.flags.duelLimited.pools[0]);
+      assert.equal(pool.length,54);
+      for(const no of pool)before[no]=(before[no]||0)+1;
+      assert.deepEqual(await s.eval(()=>Game.player.realms.trunk),before);
       await choose(0);await idle();
+      assert.deepEqual(await s.eval(()=>Game.player.realms.trunk),before);
       assert.deepEqual(await s.eval(()=>matches.at(-1)),[mode+" rival",40,40]);
       assert(!await s.eval(()=>Game.player.flags.duelLimited));
     }

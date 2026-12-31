@@ -17,6 +17,8 @@ for(const code of codes){
   }
   for(const mode of ["Draft","Sealed"])for(let i=0;i<15;i++){
     let state=ArenaDraft.start(mode,code,rng);
+    const wallet={trunk:{[ids[0]]:4}}, expected={...wallet.trunk};
+    ArenaDraft.collect(state,wallet);
     if(mode==="Draft"){
       for(let step=0;step<54;step++){
         const {pack,pools,round}=state;
@@ -28,11 +30,25 @@ for(const code of codes){
         const no=pack[Math.floor(rng()*pack.length)];
         ArenaDraft.pick(state,no,rng);
         assert.equal(pools[0].at(-1),no);
-        if(step===24)state=JSON.parse(JSON.stringify(state));
+        ArenaDraft.collect(state,wallet);
+        expected[no]=(expected[no]||0)+1;
+        if(step===24){
+          state=JSON.parse(JSON.stringify(state));
+          ArenaDraft.collect(state,wallet);
+          assert.deepEqual(wallet.trunk,expected);
+        }
       }
       assert.equal(state.round,12);
       assert.equal(state.pack.length,0);
     }
+    if(mode==="Sealed")for(const no of state.pools[0])expected[no]=(expected[no]||0)+1;
+    ArenaDraft.collect(state,wallet);
+    assert.deepEqual(wallet.trunk,expected);
+    // Loading a pre-update event credits only the human pool, once.
+    const old={trunk:{}}, legacy={pools:state.pools};
+    ArenaDraft.collect(legacy,old);
+    ArenaDraft.collect(legacy,old);
+    assert.equal(Object.values(old.trunk).reduce((a,b)=>a+b),54);
     for(const [p,pool] of state.pools.entries()){
       assert.equal(pool.length,54);
       assert(pool.every(n=>ids.includes(n)&&pool.filter(m=>m===n).length<=3));

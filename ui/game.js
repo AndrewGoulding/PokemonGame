@@ -4389,8 +4389,9 @@
     const f=player.flags, D=ArenaDraft;
     let state=f.duelLimited;
     if(state){
+      D.collect(state,player.realms);
       const action=await multichoice(state.mode+" • "+ARENA_PACKS[state.code].name,0,0,["Resume","Abandon","Back"]);
-      if(action===1&&await confirm("Discard your temporary cards and start over?")){
+      if(action===1&&await confirm("Leave this event? You keep the cards already in your Trunk.")){
         delete f.duelLimited;
         await persist();
         state=null;
@@ -4404,8 +4405,10 @@
       const code=codes[index];
       if(!code)return;
       const rules=mode==="Draft"?"Take turns picking from 12 shared packs. You get first pick in odd packs.":"You and your rival each open six packs. Build from your own 54 cards.";
-      if(!await confirm(rules+" Cards are temporary. Play for free?"))return;
+      const keep=mode==="Draft"?"Keep only your picks.":"Keep all 54 cards.";
+      if(!await confirm(rules+" "+keep+" Play for free?"))return;
       state=f.duelLimited=D.start(mode,code);
+      D.collect(state,player.realms);
       if(mode==="Sealed"){
         for(let i=0;i<6;i++){
           await CardShop.results({title:code+" • Pack "+(i+1)+"/6",cards:state.pools[0].slice(i*9,i*9+9).map(no=>({no,count:1}))});
@@ -4425,6 +4428,7 @@
         continue;
       }
       D.pick(state,pick);
+      D.collect(state,player.realms);
       trunk[pick]=(trunk[pick]||0)+1;
     }
     for(;;){

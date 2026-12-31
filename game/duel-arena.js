@@ -123,5 +123,13 @@ window.ArenaDraft=(()=>{
     state.last=state.pack.reduce((best,n)=>score(n)>score(best)?n:best);
     take(1,state.last);
   }
-  return {start,pick,build,starter};
+  // The event pool stays separate for deck construction. Only the player's
+  // pool earns permanent copies. Old paused events have no credited count.
+  function collect(state,realms){
+    const pool=state.pools[0], from=state.credited??0;
+    if(from>=pool.length)return;
+    DuelClub.gain(realms,pool.slice(from));
+    state.credited=pool.length;
+  }
+  return {start,pick,build,starter,collect};
 })();
