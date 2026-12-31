@@ -39,13 +39,13 @@ assert.equal(shop.pending,R.income-10);
 const room=WORLD_MAPS.CeladonCity_Restaurant;
 walk(saved,R.stepsPerPayout);
 for(const key of ["seating","menu","decor","staff"]){
-  for(let i=1;i<=2;i++){
+  for(let i=1;i<=R.upgrades[key].cost.length;i++){
     const before=saved.money,rate=R.rate(shop),tip=R.nextTip(R.open(shop));
     assert(R.invest(saved,key));
     assert.equal(before-saved.money,R.upgrades[key].cost[i-1]);
     assert(R.rate(shop)>rate);
     assert(R.nextTip(R.open(shop))>tip);
-    assert.equal(R.open(shop).tables.length,6);
+    assert.equal(R.open(shop).tables.length,6+2*shop.seating);
     R.syncMap(saved);
     const expanded=WORLD_MAPS.CeladonCity_Restaurant;
     const offset=shop.seating*5;
@@ -66,20 +66,25 @@ assert.equal(R.collect(saved),2*R.income-10);
 walk(saved,R.stepsPerPayout);
 assert.equal(R.collect(saved),R.rate(shop));
 const upgraded=R.open(Player.load(JSON.parse(Player.serialize(saved))).player.flags.celadonRestaurant);
-assert.equal(upgraded.tables.length,6);
-assert.equal(R.rate(shop),9000);
-assert.equal(upgraded.tables[0].wait,22000);
-assert.equal(upgraded.patience,4000);
+assert.equal(upgraded.tables.length,10);
+assert.equal(R.rate(shop),11000);
+assert.equal(upgraded.tables[0].wait,26000);
+assert.equal(upgraded.patience,8000);
 assert.equal(upgraded.foods,4);
 R.advance(upgraded,8001,()=>0.9);
 for(let i=0;i<5;i++){
-  assert.equal(R.serve(upgraded,6+upgraded.tables[i].dish),"Picked up");
+  assert.equal(R.serve(upgraded,10+upgraded.tables[i].dish),"Picked up");
   R.serve(upgraded,i);
 }
-assert.equal(upgraded.tips,7500);
-assert.equal(R.nextTip(upgraded),1700);
+assert.equal(upgraded.tips,9000);
+assert.equal(R.nextTip(upgraded),2000);
 // Each waitress rolls independently at the same fixed time, even when
 // a frame crosses the boundary. Served tables cannot pay twice.
+const fullTeam=R.open({staff:4,seating:2});
+R.advance(fullTeam,5000,()=>0);
+assert.equal(fullTeam.assisted,4);
+assert.equal(fullTeam.streak,4);
+assert.equal(R.open().tables.length,6);
 const staffed=R.open({staff:2});
 staffed.tables[2].dish=1; // Two orders distinct from the player’s tray.
 R.serve(staffed,6);
@@ -117,16 +122,17 @@ walk(reloaded,500);
 assert.equal(R.collect(reloaded),8000);
 assert.equal(reloaded.flags.celadonRestaurant.profits,13000);
 const staffOnly=Player.create("RED");
-staffOnly.flags.celadonRestaurant={staff:2};
+staffOnly.flags.celadonRestaurant={staff:4};
 R.syncMap(staffOnly);
 assert.equal(WORLD_MAPS.CeladonCity_Restaurant.width,room.width);
-assert.equal(WORLD_MAPS.CeladonCity_Restaurant.people.length,room.people.length+2);
+assert.equal(WORLD_MAPS.CeladonCity_Restaurant.people.length,room.people.length+4);
 for(let seating=0;seating<=2;seating++){
   staffOnly.flags.celadonRestaurant.seating=seating;
   R.syncMap(staffOnly);
   const map=WORLD_MAPS.CeladonCity_Restaurant;
   const staff=map.people.filter(n=>n.sprite==="bw2_waitress");
-  assert.equal(staff.length,2);
+  assert.equal(staff.length,4);
+  const routes=new Set();
   for(const npc of staff){
     let {x,y}=npc;
     for(const dir of npc.movement.slice("walk_sequence_".length).split("_")){
@@ -136,6 +142,9 @@ for(let seating=0;seating<=2;seating++){
         y+=dy;
         assert.equal(map.collision[y*map.width+x],0);
         assert(!World.warpAt(map.name,x,y));
+        const tile=y*map.width+x;
+        assert(!routes.has(tile),"Overlapping waitress routes");
+        routes.add(tile);
       }
     }
     assert.deepEqual([x,y],[npc.x,npc.y]);

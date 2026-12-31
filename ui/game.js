@@ -4358,7 +4358,7 @@
       if(player.money<cost){await say("You need "+money(cost)+" for that upgrade.");continue;}
       const addition={
         seating:"two more tables",menu:shop.menu?"Moomoo Milk":"malasadas",
-        decor:shop.decor?"flower boxes":"a red carpet",staff:shop.staff?"a second waitress":"a waitress"
+        decor:shop.decor?"flower boxes":"a red carpet",staff:["a waitress","a second waitress","a third waitress","a fourth waitress"][shop.staff||0]
       }[id];
       await say("Adding "+addition+" earns an extra "+money(u.extra)+" every "+R.stepsPerPayout+" steps and "+money(u.tip)+" per order.");
       if(id==="staff")await say("Each waitress adds two seconds of patience. Every "+R.serviceInterval/1000+" seconds, she has a "+Math.round(R.serviceChance*100)+"% chance to serve an order for you!");

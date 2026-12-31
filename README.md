@@ -1012,29 +1012,30 @@ Saving preserves uncollected profits and progress. Old saves convert the
 fraction of the previous ten-minute period into the same fraction of
 1,000 steps. If your wallet fills up, the chef holds the remainder.
 
-Each **Investments** option has two tiers. Each purchase raises the next
-payout and every successful order's tip by the amounts shown below.
+Each purchase under **Investments** raises the next payout and every
+successful order's tip by the amounts shown below.
 
-| Investment | First tier | Second tier | Extra per 1,000 steps | Extra per order |
-| --- | ---: | ---: | ---: | ---: |
-| Seating | ₽20,000 | ₽45,000 | ₽1,000 | ₽100 |
-| Menu | ₽15,000 | ₽35,000 | ₽750 | ₽100 |
-| Decor | ₽15,000 | ₽30,000 | ₽500 | ₽100 |
-| Waitresses | ₽30,000 | ₽55,000 | ₽1,000 | ₽150 |
+| Investment | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Extra per 1,000 steps | Extra per order |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Seating | ₽20,000 | ₽45,000 | — | — | ₽1,000 | ₽100 |
+| Menu | ₽15,000 | ₽35,000 | — | — | ₽750 | ₽100 |
+| Decor | ₽15,000 | ₽30,000 | — | — | ₽500 | ₽100 |
+| Waitresses | ₽30,000 | ₽55,000 | ₽80,000 | ₽105,000 | ₽1,000 | ₽150 |
 
 Each time you enter, there’s a 30% chance that one of your unlocked
 raid invitees is dining at a table. Talk to them for an optional battle.
 You can win once per visit. Reloading a save keeps the same guest.
 
-Seating expands the dining room. The minigame always uses six tables.
+Each seating upgrade expands the dining room and adds two tables per
+shift. You start with six tables and can expand to eight or ten.
 The kitchen starts with Lava Cookies and Lemonade. Menu upgrades add
 malasadas and Moomoo Milk. Decor adds a red carpet
 and window boxes. Each waitress walks her own route and gives customers
 two extra seconds of patience. Every five seconds during a shift, each
 waitress has a 35% chance to serve the most urgent order that doesn’t
 match your tray. These deliveries earn tips and extend your streak.
-Fully upgraded, the restaurant earns ₽9,000 per 1,000 steps
-and ₽1,300 to ₽1,700 per order.
+Fully upgraded, the restaurant earns ₽11,000 per 1,000 steps
+and ₽1,600 to ₽2,000 per order.
 
 Work a 60-second shift for tips. Use the D-pad and A or tap the kitchen
 counter to pick up a dish. Deliver it to a matching table before the

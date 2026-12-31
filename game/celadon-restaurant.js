@@ -42,7 +42,7 @@ window.CeladonRestaurant=(()=>{
     seating:{label:"More seating",cost:[20000,45000],extra:1000,tip:100},
     menu:{label:"New dish",cost:[15000,35000],extra:750,tip:100},
     decor:{label:"Decor",cost:[15000,30000],extra:500,tip:100},
-    staff:{label:"Waitress",cost:[30000,55000],extra:1000,tip:150}
+    staff:{label:"Waitress",cost:[30000,55000,80000,105000],extra:1000,tip:150}
   };
   const bonus=(shop,key)=>Object.entries(upgrades).reduce((sum,[id,u])=>sum+(shop[id]||0)*u[key],0);
   const rate=shop=>income+bonus(shop,"extra");
@@ -71,17 +71,21 @@ window.CeladonRestaurant=(()=>{
     const width=original.width+count*strip;
     const room={...original,width,expansion:count,staff,
       people:original.people.map(n=>({...n,x:n.x<aisle?n.x:n.x+strip*count}))};
-    // Patrol separate aisles without crossing the exit, chairs or kitchen.
-    // The far aisle shifts with the last pair of tables after expansion.
+    // Split the upper and lower aisles into separate loops even before
+    // the first seating upgrade. Keep the doorway and guest seats clear.
+    const leftRange=count?3:2;
     const routes=[
-      {x:4,y:3,rangeX:4,rangeY:2,movement:"walk_sequence_right_down_left_up"},
-      {x:8+strip*count,y:7,rangeX:count?1:4,rangeY:count?2:1,
-        movement:count?"walk_sequence_up_left_down_right":"walk_sequence_left_up_right_down"}
+      {x:4,y:3,rangeX:leftRange,rangeY:2,movement:"walk_sequence_right_down_left_up"},
+      {x:8+strip*count,y:7,rangeX:1,rangeY:count?2:1,movement:"walk_sequence_up_left_down_right"},
+      {x:7+strip*Math.min(count,1),y:2,rangeX:1,rangeY:2,movement:"walk_sequence_right_down_left_up"},
+      {x:4,y:7,rangeX:leftRange,rangeY:1,movement:"walk_sequence_up_right_down_left"}
     ];
+    const greetings=["I’ll help serve orders while you work!","I’ll take care of the far tables!",
+      "The drinks are ready! I’ll bring them over.","I’ll check which tables need refills."];
     for(let i=0;i<staff;i++){
       room.people.push({id:original.people.length+i,...routes[i],
         sprite:"bw2_waitress",width:32,height:32,frames:9,drawScale:0.72,script:"CeladonRestaurant_Waitress",
-        text:[i?"I’ll take care of the far tables!":"I’ll help serve orders while you work!"]});
+        text:[greetings[i]]});
     }
     for(const key of ["collision","elevation","behavior","encounter"]){
       room[key]=[];
@@ -245,8 +249,8 @@ window.CeladonRestaurant=(()=>{
       script:"CeladonRestaurant_Guest",trainerName:trainer.label,pic};
   }
   function open(shop={}){
-    // Seating expands the physical restaurant only. Every shift has six tables.
-    const cols=3, foods=2+(shop.menu||0), patience=2000*(shop.staff||0);
+    // Each expansion adds one table to each row.
+    const cols=3+(shop.seating||0), foods=2+(shop.menu||0), patience=2000*(shop.staff||0);
     return {cols,foods,patience,staff:shop.staff||0,assisted:0,serviceIn:serviceInterval,
       tipBonus:bonus(shop,"tip"),time:duration,tray:null,served:0,missed:0,streak:0,tips:0,
       tables:Array.from({length:cols*2},(_,i)=>{

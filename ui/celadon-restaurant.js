@@ -20,15 +20,23 @@ window.RestaurantScreen=(()=>{
       g.font="bold "+size+"px monospace";
       g.textAlign="center";g.fillStyle=c;g.fillText(text,x,y);
     }
-    function person(i,x,y){
+    function person(i,x,y,width=32){
       const p=people[i];
-      if(p.naturalWidth)g.drawImage(p,0,0,16,32,x,y,32,64);
+      if(p.naturalWidth)g.drawImage(p,0,0,16,32,x,y,width,width*2);
     }
-    function plate(i,x,y){
-      box(x+4,y+5,36,36,"#d7aea0");box(x,y+4,44,28,"#fff");
-      box(x+4,y,36,36,"#fff");
-      if(food[i].naturalWidth)g.drawImage(food[i],x,y-4,44,44);
+    function plate(i,x,y,size=44){
+      const rim=Math.round(size/10);
+      box(x+rim,y+rim,size-2*rim,size-rim,"#d7aea0");
+      box(x,y+rim,size,size-4*rim,"#fff");
+      box(x+rim,y,size-2*rim,size-2*rim,"#fff");
+      if(food[i].naturalWidth)g.drawImage(food[i],x,y-rim,size,size);
     }
+    // Reflow table contents without squeezing the sprites or the kitchen.
+    const layout={
+      3:{guest:32,dish:44,padding:12,font:15},
+      4:{guest:24,dish:38,padding:9,font:14},
+      5:{guest:20,dish:30,padding:6,font:12}
+    }[s.cols];
     let quitting=false,cursor=count+1,feedback="",until=s.time;
     function draw(){
       box(0,-64,480,384,"#233b40");
@@ -63,22 +71,25 @@ window.RestaurantScreen=(()=>{
         box(x+4,y+4,w-8,60,selected?"#ffdf68":t?"#fff1d0":"#c9eee0");
         if(t){
           if(t.wait>0){
-            person(i%6,x+8,y-10);
-            plate(t.dish,x+45,y+9);
-            label("#"+(i+1),x+118,y+33);
-            box(x+12,y+52,124,7,"#e2c3a8");
-            box(x+12,y+52,Math.ceil(124*Math.min(1,t.wait/t.limit)),7,t.wait<4500?"#ce4246":"#25977d");
+            const {guest,dish,padding,font}=layout;
+            person(i%6,x+padding,49-guest*2,guest);
+            plate(t.dish,x+padding+guest,29-Math.floor(dish/2),dish);
+            label("#"+(i+1),x+w-Math.max(17,2*padding+2),34,"#422738",font);
+            const bar=w-2*padding;
+            box(x+padding,52,bar,7,"#e2c3a8");
+            box(x+padding,52,Math.ceil(bar*Math.min(1,t.wait/t.limit)),7,t.wait<4500?"#ce4246":"#25977d");
           }else if(t.autoTip && t.wait<-2000){
-            label("Waitress",x+74,y+28,"#14675f");
-            label("+₽"+t.autoTip,x+74,y+50,"#14675f",18);
-          }else label("Table "+(i+1),x+74,y+39,"#997566");
+            label("Waitress",cell/2,30,"#14675f",layout.font);
+            label("+₽"+t.autoTip,cell/2,50,"#14675f",layout.font+2);
+          }else label("Table "+(i+1),cell/2,39,"#997566",layout.font);
         }else{
           plate(i-count,cell/2-22,y+6);
           label(dishes[i-count],cell/2,y+60);
         }
         if(selected){
-          box(x+5,y+5,14,14,"#14494d");
-          label("▶",x+12,y+17,"white",12);
+          const marker=t?x+w-12:x+12;
+          box(marker-7,y+5,14,14,"#14494d");
+          label("▶",marker,y+17,"white",12);
         }
         g.restore();
       }
