@@ -13,7 +13,7 @@ const tiers=["common","rare","super","ultra","secret"];
 const seen=new Set();
 const unlocks={redeyes:1,darkhole:1,spellbinding:1,darkmagician:5,greed:10,mirrorforce:10,blueeyes:15,chaos:20,slifer:25};
 const sizes=[287,292,175,287,292,174,287,287,286];
-const prices=[150,300,550,700,850,1150];
+const prices=[150,300,550,700,850,1000];
 assert.deepEqual(KameGame.PACK_SETS,Object.keys(unlocks));
 assert.deepEqual(Object.values(YUGIOH_SETS).map(s=>s.name),
   ["Kuriboh","Polymerization","Spellbinding Circle","Dark Magician","Pot of Greed","Mirror Force","Blue-Eyes White Dragon","Chaos Sorcerer","Slifer the Sky Dragon"]);

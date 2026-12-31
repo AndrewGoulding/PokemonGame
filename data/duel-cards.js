@@ -819,7 +819,7 @@ window.YUGIOH_SETS = {
     ],
   },
   slifer: {
-    level: 25, price: 1150, name: "Slifer the Sky Dragon", full: "Slifer the Sky Dragon",
+    level: 25, price: 1000, name: "Slifer the Sky Dragon", full: "Slifer the Sky Dragon",
     item: "slifer-pack", cover: "Slifer the Sky Dragon", label: "SL",
     colors: ["#743c10", "#db9824"], text: "Tier 5 Monsters",
     common: [

@@ -54,12 +54,7 @@ window.RealmScreen = (() => {
             prizes.get(no).count++;
             club.gain(r,[no]);
           }
-          const bonus=progress.animeCard;
-          if(bonus){
-            prizes.set(bonus,{no:bonus,isNew:!r.trunk[bonus],count:1});
-            club.gain(r,[bonus]);
-          }
-          await CardShop.results({title:bonus?"Duel rewards + anime bonus":foe.name+"'s cards",cards:[...prizes.values()]});
+          await CardShop.results({title:foe.name+"'s cards",cards:[...prizes.values()]});
           CardShop.close();
           await Screen.read("You got "+reward+" DP!");
           if(progress.packToken)await Screen.read("You also got a Pack Token!");

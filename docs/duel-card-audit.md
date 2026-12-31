@@ -51,9 +51,8 @@ cards. For example, the Ancient Dragon in episode 188 has a different
 effect from the printed Ancient Dragon.
 
 * **Playable** marks 256 cards. IDs 2306 through 2562, except retired ID 2521, are saved
-  with the regular collection. Win a full duel for one extra card, up to
-  three copies of each. Booster rarity also determines sorting and sale
-  value. The bonus still favors the cards with the fewest owned copies.
+  with the regular collection. Booster rarity also determines sorting and sale
+  value. Duel wins award three cards drawn from the opponent's deck.
 * **Excluded** marks Death Hand, Dragon Revival Ritual and Quick Attack.
   Loading a save removes Quick Attack from the trunk and decks without
   changing any other card ID. Five-Headed Dragon retains its Fusion summon. No entries

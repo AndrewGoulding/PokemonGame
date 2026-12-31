@@ -288,7 +288,6 @@ for(let i=0;i<12;i++)assert.equal(club.mainCount(shop.classmate("DominoHigh_Pers
   C.cards.forEach((card,no)=>{
     if(!card)return;
     const expected=opponents.filter(([,deck])=>deck.includes(no)).map(([name])=>name);
-    if(C.anime.includes(no))expected.push("Any duel win (bonus)");
     assert.deepEqual(shop.sources(no),{packs:shop.packOf(no)?[shop.packOf(no)]:[],duelists:expected},card[0]);
   });
 }
@@ -329,10 +328,10 @@ for(const [lv,size] of [[5,4],[9,4],[10,6],[14,6],[15,7],[19,7],[20,8],[24,8],[2
 assert.equal(shop.duelistLevel({exp:9999999}).lv,99);
 {
   const mixed=[{key:"darkhole",n:2},{key:"slifer",n:1}];
-  const wallet={area:"duel",exp:r.exp,dp:1449,packTokens:3,packs:{}};
+  const wallet={area:"duel",exp:r.exp,dp:1299,packTokens:3,packs:{}};
   assert(!shop.buy(wallet,mixed));
   assert.deepEqual(wallet.packs,{});
-  assert.equal(wallet.dp,1449);
+  assert.equal(wallet.dp,1299);
   wallet.dp++;
   assert(shop.buy(wallet,mixed));
   assert.equal(wallet.dp,0);

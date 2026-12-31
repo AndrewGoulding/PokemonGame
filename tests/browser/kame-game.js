@@ -33,7 +33,7 @@ const T = require("./lib"), assert = require("node:assert/strict");
     await s.shot("mixed-pack-prices");
     await press("z", "z");
     const mixed = await wallet();
-    assert.equal(mixed.dp, bought.dp - 1300);
+    assert.equal(mixed.dp, bought.dp - 1150);
     assert.equal(mixed.packTokens, 1);
     assert.deepEqual(mixed.packs, {redeyes:2, slifer:1});
     assert.deepEqual(s.errors.filter(e => !e.includes("404")), []);

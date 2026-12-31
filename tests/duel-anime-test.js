@@ -7,27 +7,26 @@ assert.equal(ids.length,256);
 const tracker=require("node:fs").readFileSync(__dirname+"/../docs/duel-anime.csv","utf8");
 const playable=[...tracker.matchAll(/^(\d+),.*?,Playable,/gm)].map(m=>Number(m[1]));
 assert.deepEqual(playable.sort((a,b)=>a-b),Array.from(ids));
-const wallet={trunk:{}};
-const win=()=>KameGame.award(wallet,{winner:0},false,()=>0.42).animeCard;
-assert.equal(KameGame.award(wallet,{winner:1}).animeCard,undefined);
-for(let i=0;i<3;i++)for(let j=0;j<ids.length;j++){
-  const n=win();
-  assert(ids.includes(n)&&D.playable(n));
-  assert.equal(N(D.card.name(n)),n);
-  if(i===0){
-    const key=KameGame.packOf(n),rank="crsux".indexOf(KameGame.rarityOf(n));
-    const list=YUGIOH_SETS[key][["common","rare","super","ultra","secret"][rank]];
-    const index=list.indexOf(D.card.name(n));
-    assert(index>=0);
-    const buyer={area:"duel",exp:999999,trunk:{},packs:{[key]:1}};
-    let call=0;
-    const pulls=KameGame.open(buyer,key,1,()=>++call===9?[.5,.5,.15,.04,0][rank]:(index+.5)/list.length);
-    assert(pulls.some(c=>c.no===n),D.card.name(n));
-  }
-  assert.equal(wallet.trunk[n]||0,i);
-  DuelClub.gain(wallet,[n]);
+for(const student of [true,false]){
+  const wallet={trunk:{}};
+  const reward=KameGame.award(wallet,{winner:0},student,()=>0);
+  assert(!("animeCard" in reward));
+  assert.equal(reward.exp,student?60:100);
+  assert.equal(wallet.packTokens,1);
+  assert.deepEqual(wallet.trunk,{});
 }
-assert.equal(win(),undefined);
+for(const n of ids){
+  assert(D.playable(n));
+  assert.equal(N(D.card.name(n)),n);
+  const key=KameGame.packOf(n),rank="crsux".indexOf(KameGame.rarityOf(n));
+  const list=YUGIOH_SETS[key][["common","rare","super","ultra","secret"][rank]];
+  const index=list.indexOf(D.card.name(n));
+  assert(index>=0);
+  const buyer={area:"duel",exp:999999,trunk:{},packs:{[key]:1}};
+  let call=0;
+  const pulls=KameGame.open(buyer,key,1,()=>++call===9?[.5,.5,.15,.04,0][rank]:(index+.5)/list.length);
+  assert(pulls.some(c=>c.no===n),D.card.name(n));
+}
 const card=(name,p=0)=>{assert(N(name),name);return D.newCard(N(name),p);};
 const controller={choose(d,r){
   if(r.type==="respond")return r.options.findIndex(o=>o.pass);
@@ -1186,5 +1185,5 @@ function setup(){
     const {a,b,play}=setup();b.hand.push(card("Glassman",1));
     await play("Card Exchange");assert.equal(a.hand.length,1);assert.equal(b.hand.length,0);
   }
-  console.log("Anime cards, effects, win bonuses and duplicate limits passed.");
+  console.log("Anime cards, effects, booster pulls and duel rewards passed.");
 })().catch(e=>{console.error(e);process.exitCode=1;});

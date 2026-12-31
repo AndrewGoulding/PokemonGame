@@ -431,11 +431,9 @@ A win earns three cards from the opponent's deck,
 plus 2,000 DP and 100 EXP against those four rivals or 800 DP and 60 EXP
 against other student duelists. A loss, concession or draw earns 25 EXP.
 
-Each full duel win also earns one [anime bonus card](docs/duel-anime.csv).
-The pool includes 71 monsters, 123 Spells and 62 Traps. You get a
-random card from those you own the fewest copies of. Once you have three
-of each, the bonus stops. These cards use initial crests until artwork
-is available. They also appear in boosters and count toward both collection totals.
+The boosters include all 256 [anime-only cards](docs/duel-anime.csv).
+These cards count toward both collection totals and use initial crests
+until artwork is available.
 
 On the duel field, press A over either Graveyard to browse it. Use Up and
 Down to select a card, then A or Start to open its details. Up and Down
@@ -444,7 +442,7 @@ returns to the field.
 
 Talk to Solomon at Kame Game to buy booster packs. He gives you
 10 Pack Tokens on your first visit. A nine-card pack costs 150 DP at
-level 1. Prices rise with each unlock level, up to 1,150 DP at level 25.
+level 1. Prices rise with each unlock level, up to 1,000 DP at level 25.
 You can also pay one Pack Token for any unlocked pack. Choose a set with
 Up or Down, adjust quantities with Left or Right, then press A to confirm
 the basket. Duel wins also have a 5% chance to award one Pack Token.
@@ -495,7 +493,7 @@ card is always one of the set's Secret Rares.
 | 10 | Mirror Force | Tier 2 Traps | 550 | 174 | 522 |
 | 15 | Blue-Eyes White Dragon | Tier 3 Monsters | 700 | 287 | 861 |
 | 20 | Chaos Sorcerer | Tier 4 Monsters | 850 | 287 | 861 |
-| 25 | Slifer the Sky Dragon | Tier 5 Monsters | 1,150 | 286 | 858 |
+| 25 | Slifer the Sky Dragon | Tier 5 Monsters | 1,000 | 286 | 858 |
 
 Duelist Level caps at 99. Older saves keep all cards and decks. Unopened
 packs with a continuing set ID draw from its new list at the listed level.
