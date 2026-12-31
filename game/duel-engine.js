@@ -1415,7 +1415,7 @@
     equip: true,
     activate: {
       can: (d, ctx) => H.any(d, (z) => H.isMon(d, z) && z.faceUp && filter(d, z, ctx.p), { area: "monster" }),
-      target: (d, link) => H.target(d, link, "Equip " + d.name(link.card) + " to which monster?", (z) => z.faceUp && filter(d, z, link.p), { area: "monster" }),
+      targetFirst: true, target: (d, link) => H.target(d, link, "Equip " + d.name(link.card) + " to which monster?", (z) => z.faceUp && filter(d, z, link.p), { area: "monster" }),
       resolve: async (d, link) => {
         const t = H.t(d, link);
         if (!t || !t.faceUp || !link.zone || !d.locate(link.zone)) { if (link.zone) link.zone.data.discard = true; return; }
@@ -1790,7 +1790,7 @@
     target: (d, link) => pickMon(d, link, "Take control of which monster?", null, [1 - link.p]),
     resolve: async (d, link) => { const z = t0(d, link); if (z && (await d.takeControl(z, link.p))) z.data.returnAtEnd = { to: 1 - link.p, turn: d.turn }; } } });
   define("Snatch Steal", { equip: true, activate: { can: (d, ctx) => up(d, 1 - ctx.p).length > 0 && d.freeMonsterZone(ctx.p) >= 0,
-    target: (d, link) => pickMon(d, link, "Take control of which monster?", (z) => z.faceUp, [1 - link.p]),
+    targetFirst: true, target: (d, link) => pickMon(d, link, "Take control of which monster?", (z) => z.faceUp, [1 - link.p]),
     resolve: async (d, link) => { const z = t0(d, link); if (!z || !link.zone || !d.locate(link.zone)) { if (link.zone) link.zone.data.discard = true; return; }
       if (await d.takeControl(z, link.p)) { d.equip(link.zone, z, null); z.data.stolenBy = link.zone; z.data.returnTo = 1 - link.p; } else link.zone.data.discard = true; } },
     standby: async (d, z, p) => { if (d.turnPlayer !== p) await d.heal(1 - p, 1000); },
@@ -2648,7 +2648,7 @@
         const o = await d.choose(link.p, "Close which Monster Card Zone?", opts);
         if (o) (d.flags.closed = d.flags.closed || []).push({ src: link.zone, p: o.value.p, i: o.value.i });
       } } } });
-  define("Scroll of Bewitchment", { equip: true, activate: { can: (d) => up(d).length > 0, target: (d, link) => pickMon(d, link, "Equip Scroll of Bewitchment to which monster?", (z) => z.faceUp),
+  define("Scroll of Bewitchment", { equip: true, activate: { can: (d) => up(d).length > 0, targetFirst: true, target: (d, link) => pickMon(d, link, "Equip Scroll of Bewitchment to which monster?", (z) => z.faceUp),
     resolve: async (d, link) => { const t = t0(d, link); if (!t || !link.zone || !d.locate(link.zone)) { if (link.zone) link.zone.data.discard = true; return; }
       const o = await d.choose(link.p, "Declare an Attribute.", [1, 2, 3, 4, 5, 6].map((a) => ({ label: window.YUGIOH_CARDS.attributes[a], value: a })));
       d.equip(link.zone, t, { attribute: o ? o.value : ATTR.DARK }); await d.event({ type: "equipped", p: link.p, card: link.card, zone: t }); } } });
@@ -2750,7 +2750,7 @@
       for (const c of d.players[q].grave.filter((c) => C.isMonster(c.no) && isT(c.no, "Machine"))) await d.banish(c, "effect"); } } });
 
   // ===== Traps =====
-  define("Metalmorph", { activate: { stays: true, can: (d, ctx) => up(d).length > 0, target: (d, link) => pickMon(d, link, "Equip Metalmorph to which monster?", (z) => z.faceUp),
+  define("Metalmorph", { activate: { stays: true, can: (d, ctx) => up(d).length > 0, targetFirst: true, target: (d, link) => pickMon(d, link, "Equip Metalmorph to which monster?", (z) => z.faceUp),
     resolve: async (d, link) => { const t = t0(d, link); if (!t || !t.faceUp || !link.zone || !d.locate(link.zone)) { if (link.zone) link.zone.data.discard = true; return; } d.equip(link.zone, t, { atk: 300, def: 300 }); await d.event({ type: "equipped", p: link.p, card: link.card, zone: t }); } },
     equipBattleStats: (d, z, p, o, attacking) => (attacking && o ? { atk: Math.floor(d.atkOf(o) / 2) } : null) });
   define("Tragedy", { activate: { when: "position", can: (d, ctx) => ctx.event.p !== ctx.p && ctx.event.zone && ctx.event.zone.faceUp && ctx.event.zone.defense, resolve: async (d, link) => H.destroyAll(d, d.monsters(1 - link.p).filter((z) => z.defense)) } });
@@ -3647,7 +3647,7 @@
   // ----- Leaving the field, and from the hand or Deck to the Graveyard -----
   define("Archfiend of Gilfer", { onToGrave: async (d, c, p) => {
     if (d.freeSpellZone(p) < 0 || !up(d).length || !(await d.yesNo(p, "Equip Archfiend of Gilfer to a monster (500 ATK less)?"))) return;
-    const t = await d.pickZone(p, "Equip Archfiend of Gilfer to which monster?", (x) => x.faceUp, { area: "monster" }); if (t && inGrave(d, c)) await equipCard(d, p, c, t, { atk: -500 }); } });
+    const t = await d.pickZone(p, "Equip Archfiend of Gilfer to which monster?", (x) => x.faceUp, { area: "monster", cancel: true }); if (t && inGrave(d, c)) await equipCard(d, p, c, t, { atk: -500 }); } });
   define("Amazoness Chain Master", { onDestroyed: async (d, z, p, why) => {
     const q = 1 - p, h = d.players[q].hand;
     if (why !== "battle" || !inGrave(d, z.card) || d.players[p].lp <= 1500 || !h.length || !(await d.yesNo(p, "Pay 1500 LP to look at their hand and take a monster?"))) return;
@@ -4431,7 +4431,7 @@
   }
   const equipX = (filter, stats, extra) => Object.assign({ equip: true, equipOk: filter, activate: {
     can: (d, ctx) => H.any(d, (z) => z.faceUp && filter(d, z, ctx.p), { area: "monster" }),
-    target: (d, link) => H.target(d, link, "Equip " + d.name(link.card) + " to which monster?", (z) => z.faceUp && filter(d, z, link.p), { area: "monster" }),
+    targetFirst: true, target: (d, link) => H.target(d, link, "Equip " + d.name(link.card) + " to which monster?", (z) => z.faceUp && filter(d, z, link.p), { area: "monster" }),
     resolve: async (d, link) => { await attach(d, link, t0(d, link), stats); } } }, extra);
   const anyMon = () => true, nonMachine = (d, z) => !H.isType(d, z, "Machine"), warrior = (d, z) => H.isType(d, z, "Warrior");
   const equipped = (s, z) => s.equippedTo === z;
@@ -5123,12 +5123,20 @@
 
   // ----- Answering an attack -----
   define("Kunai with Chain", { activate: { stays: true, can: (d, ctx) => (theirs(ctx) && ctx.event.type === "attack" && !!d.attack) || up(d, ctx.p).length > 0,
+    targetFirst: true,
     target: async (d, link) => {
-      const a = link.event && link.event.type === "attack" && d.attack && d.attack.p !== link.p && d.locate(d.attack.attacker) ? d.attack.attacker : null, mine2 = up(d, link.p).length > 0;
-      const o = await d.choose(link.p, "Kunai with Chain:", [a && { label: "Change the attacker to Defense Position", v: 1 }, mine2 && { label: "Equip it to your monster (+500 ATK)", v: 2 }, a && mine2 && { label: "Both", v: 3 }].filter(Boolean));
-      if (!o) return false;
-      link.data.att = o.v & 1 ? a : null;
-      link.data.eq = o.v & 2 ? await d.pickZone(link.p, "Equip Kunai with Chain to which monster?", (x, q) => q === link.p && x.faceUp, { sides: [link.p], area: "monster" }) : null;
+      // Reuse the chosen mode and both targets when the trap is committed.
+      if (!link.selected) {
+        const a = link.event && link.event.type === "attack" && d.attack && d.attack.p !== link.p && d.locate(d.attack.attacker) ? d.attack.attacker : null, mine2 = up(d, link.p).length > 0;
+        const o = await d.choose(link.p, "Kunai with Chain:", [a && { label: "Change the attacker to Defense Position", v: 1 }, mine2 && { label: "Equip it to your monster (+500 ATK)", v: 2 }, a && mine2 && { label: "Both", v: 3 }].filter(Boolean));
+        if (!o) return false;
+        link.data.att = o.v & 1 ? a : null;
+        link.data.eq = o.v & 2 ? await d.pickZone(link.p, "Equip Kunai with Chain to which monster?", (x, q) => q === link.p && x.faceUp, { sides: [link.p], area: "monster", cancel: !!link.selecting }) : null;
+        if (link.selecting) {
+          link.selected = o.v & 2 ? link.data.eq : link.data.att;
+          return false;
+        }
+      }
       link.targets = [link.data.att, link.data.eq].filter(Boolean);
       return link.targets.length > 0; },
     resolve: async (d, link) => {
@@ -5448,7 +5456,7 @@
     const o = (await d.choose(1 - link.p, "Destroy all face-up monsters of which Attribute?", [a, b])) || a;
     await H.destroyAll(d, up(d).filter((z) => H.attrOf(d, z) === o.v)); } } });
   define("Needle Ceiling", { activate: { can: (d) => mons(d).length >= 4, resolve: async (d) => H.destroyAll(d, up(d)) } });
-  define("Blast with Chain", { activate: { stays: true, can: (d, ctx) => up(d, ctx.p).length > 0, target: (d, link) => pickMon(d, link, "Equip Blast with Chain to which monster?", (z) => z.faceUp, [link.p]),
+  define("Blast with Chain", { activate: { stays: true, can: (d, ctx) => up(d, ctx.p).length > 0, targetFirst: true, target: (d, link) => pickMon(d, link, "Equip Blast with Chain to which monster?", (z) => z.faceUp, [link.p]),
     resolve: async (d, link) => {
       const t = t0(d, link);
       if (!t || !t.faceUp || !link.zone || !d.locate(link.zone)) { if (link.zone) link.zone.data.discard = true; return; }
@@ -5487,7 +5495,7 @@
   define("Energy Drain", { activate: { can: (d, ctx) => up(d, ctx.p).length > 0, target: (d, link) => pickMon(d, link, "Give which of your monsters more ATK and DEF?", (z) => z.faceUp, [link.p]),
     resolve: async (d, link) => { const z = t0(d, link), n = 200 * d.players[1 - link.p].hand.length; if (z && z.faceUp && n) d.addTemp(z, { atk: n, def: n }, link.card); } } });
   define("D. Tribe", { activate: { can: (d, ctx) => d.monsters(ctx.p).length > 0, resolve: async (d, link) => { for (const z of d.monsters(link.p)) d.addTemp(z, { type: typeNo("Dragon") }, link.card); } } });
-  define("Collected Power", { activate: { can: (d) => up(d).length > 0 && H.st(d).some((z) => z.equippedTo), target: (d, link) => pickMon(d, link, "Equip all the Equip Cards to which monster?", (z) => z.faceUp),
+  define("Collected Power", { activate: { can: (d) => up(d).length > 0 && H.st(d).some((z) => z.equippedTo), targetFirst: true, target: (d, link) => pickMon(d, link, "Equip all the Equip Cards to which monster?", (z) => z.faceUp),
     resolve: async (d, link) => {
       const t = t0(d, link);
       if (!t || !t.faceUp) return;
@@ -5957,7 +5965,7 @@
     selfStats: (d, z) => { const s = absorbed(d, z); return s ? { setAtk: C.atk(s.card.no), setDef: C.def(s.card.no) } : null; },
     ignition: {
       can: (d, ctx) => mine(d, ctx) && once(ctx.zone, d) && !absorbed(d, ctx.zone) && d.monsters(1 - ctx.p).length > 0 && d.freeSpellZone(ctx.p) >= 0,
-      target: (d, link) => H.target(d, link, "Equip which monster to " + name + "?", (z, q) => q !== link.p, { area: "monster", sides: [1 - link.p] }),
+      targetFirst: true, target: (d, link) => H.target(d, link, "Equip which monster to " + name + "?", (z, q) => q !== link.p, { area: "monster", sides: [1 - link.p] }),
       resolve: async (d, link) => {
         const t = t0(d, link), z = link.zone;
         if (!t || !z || !d.locate(z) || !z.faceUp || d.controllerOf(t) === link.p || absorbed(d, z)) return;
@@ -6928,7 +6936,7 @@
   define("Spell Economics", { e51SpellEcon: true, activate: Object.assign({ stays: true }, noop) });
   define("Sword of the Soul-Eater", { equipOk: (d, z, p) => ctl(d, z) === p && upNormal(z, 3), activate: {
     can: (d, ctx) => up(d, ctx.p).some((z) => upNormal(z, 3)),
-    target: (d, link) => H.target(d, link, "Equip Sword of the Soul-Eater to which Normal Monster?", (z, q) => q === link.p && upNormal(z, 3), { sides: [link.p], area: "monster" }),
+    targetFirst: true, target: (d, link) => H.target(d, link, "Equip Sword of the Soul-Eater to which Normal Monster?", (z, q) => q === link.p && upNormal(z, 3), { sides: [link.p], area: "monster" }),
     resolve: async (d, link) => {
       const t = t0(d, link), eq = link.zone;
       if (!t || !upNormal(t, 3) || !eq || !d.locate(eq)) { if (eq) eq.data.discard = true; return; }

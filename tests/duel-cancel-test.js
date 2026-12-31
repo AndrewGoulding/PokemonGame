@@ -69,7 +69,62 @@ async function cancelResponse() {
   assert.equal(me.hand.length,1);
   assert(!d.log.some(e=>e.type==="activate"));
 }
+async function checkEquip(name,from) {
+  let cancel=true,picks=0;
+  const player={choose(d,req) {
+    if(req.type==="respond") return req.options.findIndex(o=>o.pass);
+    if(req.type==="zones") {
+      assert(req.cancel,name);
+      picks++;
+      return cancel?-1:0;
+    }
+    return 0;
+  }};
+  const d=D.create({decks:[[],[]],controllers:[player,D.ai()]});
+  d.turn=2;d.phase="main1";
+  const me=d.players[0], c=card(name), target=me.zones[0]=D.newZone(card("Blue-Eyes White Dragon"));
+  const action={act:"activate",from,card:c};
+  if(from==="hand") me.hand.push(c);
+  else action.zone=me.zones[5]=D.newZone(c,{faceUp:false});
+  const before=JSON.stringify(d.players);
+  await d.doAction(0,action);
+  assert.equal(picks,1,name);
+  assert.equal(JSON.stringify(d.players),before,name);
+  assert.equal(d.log.length,0);
+  assert.equal(d.chain.length,0);
+  cancel=false;
+  await d.doAction(0,action);
+  assert.equal(picks,2,name);
+  assert.equal(me.zones[5].equippedTo,target,name);
+}
+async function checkGilfer(cancel) {
+  const prompts=[];
+  const player={choose(d,req) {
+    prompts.push(req.type);
+    if(req.type==="yesno") return 0;
+    assert.equal(req.type,"zones");
+    assert(req.cancel);
+    return cancel?-1:0;
+  }};
+  const d=D.create({decks:[[],[]],controllers:[player,D.ai()]});
+  const me=d.players[0], c=card("Archfiend of Gilfer");
+  const target=me.zones[0]=D.newZone(card("Blue-Eyes White Dragon"));
+  me.hand.push(c);
+  await d.sendToGrave(c,"effect");
+  assert.deepEqual(prompts,["yesno","zones"]);
+  assert.equal(me.grave.includes(c),cancel);
+  assert.equal(d.atkOf(target),cancel?3000:2500);
+  if(cancel) assert(!me.zones[5]);
+  else assert.equal(me.zones[5].equippedTo,target);
+}
 (async()=>{
+  await checkGilfer(true);
+  await checkGilfer(false);
+  await checkEquip("Axe of Despair","hand");
+  await checkEquip("Black Pendant","field");
+  await checkEquip("Metalmorph","field");
+  await checkEquip("Kunai with Chain","field");
+  console.log("Equip selections cancel cleanly and confirmed targets still equip.");
   await cancelResponse();
   await check("Raigeki Break","field");
   await check("Tribute to the Doomed","hand",me=>{
