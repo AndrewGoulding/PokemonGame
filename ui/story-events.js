@@ -2199,7 +2199,7 @@
       if (script==="Domino_Kaiba" || script==="Domino_KingdomYugi" || script==="Domino_Weevil") return true;
       if (script==="enter:RD_07") {
         const f=env.player.flags;
-        return Realms.tapePending(f) || (!!f.duelInvited && !f.duelSolomonTaken);
+        return Realms.tapePending(f) || Realms.invitationPending(f) || (!!f.duelInvited && !f.duelSolomonTaken);
       }
       // Every Paldea story NPC uses sv: scripts. Without registering this
       // prefix here, the overworld's interaction layer treats the character as

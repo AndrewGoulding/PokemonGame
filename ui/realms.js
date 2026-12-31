@@ -253,6 +253,20 @@ window.DominoStory = (() => {
     f.duelKaibaAway=true;
   }
 
+  async function invitation(say) {
+    guest("rd_joey",5,6,"right");
+    guest("rd_yugi",6,5,"down");
+    guest("rd_tea",7,5,"down");
+    guest("sc_person_49",8,6,"left");
+    await Overworld.act([{who:"player",moves:["walk_up","walk_up","face_up"]}]);
+    await say(["Joey: You beat Kaiba, {PLAYER}?! I gotta hear how you pulled that off!",
+      "Téa: Joey, the finals are about to start!",
+      "Tristan: I'll get us seats. You two can talk decks on the way.",
+      "Yugi: Meet us at the Tournament Arena, {PLAYER}! We'll save you a spot.",
+      "Tournament Arena is now on your Domino City map."]);
+    Overworld.refreshPeople();
+  }
+
   async function finals(f,say) {
     guest("rd_yugi",6,6,"up");
     guest("rd_joey",8,6,"up");
@@ -399,5 +413,5 @@ window.DominoStory = (() => {
     await speech("Weevil",10,8,"Afraid? I won the finals! Just wait until my little friend here grows wings.",["Petit Moth","Cocoon of Evolution","Great Moth"]);
     await say("Joey: Remember the finals, {PLAYER}? Don't give that cocoon time to hatch!");
   }
-  return {kaiba,tower,finals,videotape,voyage,drawDeck,island,opening,weevilIntro};
+  return {kaiba,tower,invitation,finals,videotape,voyage,drawDeck,island,opening,weevilIntro};
 })();

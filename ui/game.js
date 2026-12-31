@@ -3747,6 +3747,12 @@
       await persist();
       return;
     }
+    if (Realms.invitationPending(f)) {
+      await DominoStory.invitation(say);
+      f.duelTournament = true;
+      await persist();
+      return;
+    }
     if (!f.duelInvited || f.duelSolomonTaken) return;
     const guest = (name,x,y,facing) => Overworld.addObject(name,{x,y,facing},
       {sprite:"rd_"+name,width:32,height:32,frames:9});
@@ -4212,12 +4218,7 @@
     if (script === "Domino_Kaiba" && player.flags.duelSolomonHome && !player.flags.duelKaibaAway) {
       if (!await confirm(YUGIOH_DUELISTS.kaiba.ask)) return;
       const result=await duelActivity("match",YUGIOH_DUELISTS.kaiba);
-      if (Realms.finishKaibaDuel(player.flags,result)) {
-        await say(["Chapter 2: The Tournament Finals",
-          "Joey: {PLAYER}! The finals are starting! Meet us at the Tournament Arena!",
-          "Tournament Arena is now on your Domino City map."]);
-        await persist();
-      }
+      if (Realms.finishKaibaDuel(player.flags,result)) await persist();
       return;
     }
     if (script === "Domino_WorldMap") return dominoMap();

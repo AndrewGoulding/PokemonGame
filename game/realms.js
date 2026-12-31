@@ -174,11 +174,12 @@ window.Realms = (() => {
     flags.duelInvited = true;
     return true;
   }
+  const invitationPending = f => !!f.duelKaibaDefeated && !f.duelTournament;
   const tapePending = f => !!f.duelFinalsSeen && !f.duelSolomonSoulTaken;
   const clerkOnDuty = f => !!f.duelSolomonSoulTaken || (f.duelSolomonTaken && !f.duelSolomonHome);
   function finishKaibaDuel(f,result) {
-    if (!f.duelSolomonHome || f.duelTournament || !result || result.reason==="conceded") return false;
-    f.duelTournament = true;
+    if (!f.duelSolomonHome || f.duelTournament || f.duelKaibaDefeated || result?.winner!==0 || result.reason==="conceded") return false;
+    f.duelKaibaDefeated = true;
     return true;
   }
   const destinations={
@@ -230,5 +231,5 @@ window.Realms = (() => {
       p.location={...TIME_MACHINE.hub};
     }
   }
-  return {kingdom,destinations,reset,MAX_YEN,YEN_RATE,proceeds,resume,load,enter,limit,exchange,exchangeRoutes,exchangeLimit,convert,schoolResult,tapePending,clerkOnDuty,finishKaibaDuel};
+  return {kingdom,destinations,reset,MAX_YEN,YEN_RATE,proceeds,resume,load,enter,limit,exchange,exchangeRoutes,exchangeLimit,convert,schoolResult,invitationPending,tapePending,clerkOnDuty,finishKaibaDuel};
 })();

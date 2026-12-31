@@ -1337,6 +1337,13 @@
     async destroyAll(d, zones, why) { let n = 0; for (const z of zones.slice()) if (d.locate(z) && (await d.destroy(z, why || "effect"))) n++; return n; },
     // Pick a target zone for link (its chainB): stored in link.targets; false if there's none.
     async target(d, link, prompt, filter, opts) {
+      // Use the same controller preference in the activation probe and the
+      // actual pick. Never widen the card's own legal targeting restrictions.
+      const controller = d.opts.controllers?.[link.p];
+      if (opts?.area === "monster" && controller?.equipSide && link.card && C.icon(link.card.no) === ICON.EQUIP) {
+        const side = controller.equipSide(link.card.no, link.p);
+        opts = { ...opts, sides: (opts.sides || [0, 1]).filter(q => q === side) };
+      }
       if (link.selecting) {
         link.selected = await d.pickZone(link.p, prompt, filter, { ...opts, cancel: true });
         return false; // Stop the target hooks until activation.
@@ -8752,6 +8759,11 @@
     k.lpCost = /pay \d+ (life points|lp)/i.test(t);
     return (kinds[no] = k);
   }
+  // Equip text can mention destruction or a DEF penalty even on a boost.
+  // Only deliberate debuffs and control effects belong on the opposing field.
+  const hostileEquips = new Set(["Snatch Steal", "Falling Down", "Mask of the Accursed",
+    "Germ Infection", "Paralyzing Potion", "Ekibyo Drakmord", "Flint", "Nitro Unit"].map(DM.numberOf));
+  const equipSide = (no, p) => hostileEquips.has(no) ? 1 - p : p;
   const effect = (no) => DM.effectOf(no) || {};
   function monValue(d, z) {
     const s = d.stats(z), e = effect(z.card.no);
@@ -8805,7 +8817,7 @@
       if (k.clearTheirs) return theirs.length ? 4500 : -1;
       if (k.clearST) return theirST > 0 ? 3500 : -1;
       if (C.icon(no) === ICON.FIELD) return d.players[p].zones[10] ? -1 : 700;
-      if (C.icon(no) === ICON.EQUIP) return k.harm ? (theirs.length ? 900 : -1) : (mine.some((z) => z.faceUp) ? 900 : -1);
+      if (C.icon(no) === ICON.EQUIP) return d.monsters(equipSide(no, p)).some(z => z.faceUp) ? 900 : -1;
       if (k.take) return theirs.length && d.freeMonsterZone(p) >= 0 ? 3000 : -1;
       if (k.revive) return d.freeMonsterZone(p) >= 0 ? 3000 : -1;
       if (C.icon(no) === ICON.RITUAL || /fusion/i.test(text(no))) return 2500;
@@ -8987,7 +8999,7 @@
     }
 
     return {
-      ai: true,
+      ai: true, equipSide,
       choose(d, req) {
         const p = req.player;
         switch (req.type) {

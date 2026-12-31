@@ -10,10 +10,10 @@ const T=require("./lib"),assert=require("node:assert/strict");
     DuelClub.gain(p.realms,deck);
     p.realms.decks[0].main=deck;
   },{map:"RD_06",x:13,y:6,facing:"right"},{out:"/tmp/finals"});
-  const until=async fn=>{
+  const until=async (fn,arg)=>{
     for(let i=0;i<130;i++){
       if(s.errors.some(e=>e.includes("Error:"))) throw Error(s.errors.join("\n"));
-      if(await s.eval(fn))return;
+      if(await s.eval(fn,arg))return;
       await s.press("z",70);
     }
     throw Error(JSON.stringify(await s.eval(()=>[Overworld.position(),document.body.innerText,Overworld.debugPeople().people])));
@@ -48,15 +48,34 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.eval(()=>Screen.setCharDelay(1));
     assert(!(await s.player()).flags.duelTournament);
     await s.eval(()=>{
-      DuelScreen.open=async({foe})=>{window.kaiba=foe;return {winner:1,reason:"lp"};};
+      DuelScreen.open=async({foe})=>{window.kaiba=foe;return {winner:0,reason:"lp"};};
       return Overworld.teleport({map:"SC_22",x:9,y:6,facing:"up"});
     });
     await s.press("z");
-    await until(()=>Game.player.flags.duelTournament && Overworld.idle());
+    await until(()=>Game.player.flags.duelKaibaDefeated && Overworld.idle());
+    assert(!(await s.player()).flags.duelTournament);
     assert.equal(await s.eval(()=>DuelClub.mainCount(kaiba.deck)),40);
     assert.equal(await s.eval(()=>kaiba.name),"Seto Kaiba");
     await s.eval(()=>Overworld.teleport({map:"SC_22",x:7,y:8,facing:"down"}));
-    await s.walk("down",1);await map();await s.press("ArrowUp");await s.wait(400);await s.shot("arena-map");
+    await s.walk("down",1);await map();
+    assert.equal(await s.eval(()=>document.querySelectorAll(".dm-marker").length),3);
+    await s.press("ArrowLeft");await s.press("z");
+    await s.page.waitForFunction(()=>Overworld.position().map==="RD_06" && Overworld.idle());
+    await s.eval(()=>Overworld.teleport({map:"RD_06",x:8,y:5,facing:"up"}));
+    await s.walk("up",1);
+    for(const speaker of ["Joey","Téa","Tristan","Yugi"]){
+      await until(name=>document.querySelector("#textbox").textContent.includes(name+":"),speaker);
+      if(speaker==="Joey"){
+        for(const id of ["rd_joey","rd_tea","sc_person_49","rd_yugi"])
+          assert(await s.eval(id=>Overworld.personPosition(id),id));
+        await s.eval(()=>Screen.printed());await s.shot("shop-friends");
+      }
+      assert(!(await s.player()).flags.duelTournament);
+    }
+    await until(()=>Game.player.flags.duelTournament && Overworld.idle());
+    assert(!await s.eval(()=>Overworld.personPosition("rd_yugi")));
+    await s.eval(()=>Overworld.teleport({map:"RD_06",x:13,y:6,facing:"right"}));
+    await s.walk("right",1);await map();await s.press("ArrowUp");await s.wait(400);await s.shot("arena-map");
     assert.equal(await s.eval(()=>document.querySelector(".dm-name").textContent),"Tournament Arena");
     await s.press("z");
     await s.page.waitForFunction(()=>Overworld.position().map==="SC_57");

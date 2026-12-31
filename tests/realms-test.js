@@ -519,9 +519,15 @@ for(const winner of [-1,0,1]) {
   assert(!Realms.finishKaibaDuel(f));
   assert(!Realms.finishKaibaDuel(f,{winner:1,reason:"conceded"}));
   assert(!f.duelTournament);
-  assert(Realms.finishKaibaDuel(f,{winner,reason:"lp"}));
-  assert(f.duelTournament);
+  assert.equal(Realms.finishKaibaDuel(f,{winner,reason:"lp"}),winner===0);
+  const save=Player.create("LANA");
+  Object.assign(save.flags,f);
+  const restored=Player.load(JSON.parse(Player.serialize(save))).player.flags;
+  assert.equal(Realms.invitationPending(restored),winner===0);
+  assert(!Realms.invitationPending({...f,duelTournament:true}));
+  assert(!f.duelTournament);
   assert(!Realms.finishKaibaDuel(f,{winner,reason:"lp"}));
+  assert(!Realms.finishKaibaDuel({...f,duelTournament:true},{winner:0,reason:"lp"}));
 }
 
 // A save made after the finals in the previous release already qualifies.
