@@ -114,10 +114,16 @@
     p.fillStyle = "#101010"; p.fillRect(3, 80, pw - 6, 3);
     const bars = ["#e83030", "#f0d020", "#3050e8"];
     bars.forEach((b, i) => { p.fillStyle = b; p.fillRect(5 + 5 * i, 80, 3, 3); });
-    const s = window.GbaMenus.Surface();
-    const label = set.label;
-    s.text(label, Math.round(pw / 2 - s.textWidth(label) / 2), 62, WHITE, SHADE);
-    p.drawImage(s.canvas(), 0, 0, pw, ph, 0, 0, pw, ph);
+    // The label is static across thousands of reveal frames. Keep only its small strip.
+    if (!pack.labels) pack.labels = new Map();
+    if (!pack.labels.has(set.label)) {
+      const s = window.GbaMenus.Surface();
+      s.text(set.label, Math.round(pw / 2 - s.textWidth(set.label) / 2), 62, WHITE, SHADE);
+      const strip = Object.assign(document.createElement("canvas"), { width: pw, height: 22 });
+      strip.getContext("2d").putImageData(new ImageData(s.px, W, H), 0, -58);
+      pack.labels.set(set.label, strip);
+    }
+    p.drawImage(pack.labels.get(set.label), 0, 58);
     const k = scale || 1;
     g.drawImage(off, 0, 0, pw, ph, Math.round(x), Math.round(y), Math.round(pw * k), Math.round(ph * k));
   }
@@ -276,7 +282,7 @@
         if(!extra) progressText(top,"Copies",copies,total*3,140,220,96);
       }
       draw(g, "basket", 70, 96);
-      if (n > 0) draw(g, "left", 80, 100);   // (clear of the tens digit)
+      if (n > 0 || (total() < 99 && opts.money() - cost() >= price(order[i]))) draw(g, "left", 80, 100);   // (clear of the tens digit)
       digits(g, n, 112, 96, "big", 2);
       draw(g, "right", 113, 100);
       if (help) draw(g, "help", 96, 128); else draw(g, "select", 216, 128);
@@ -301,6 +307,8 @@
         const most = n + Math.max(0, Math.min(99 - total(), remaining));
         // (Held against the most there can be, it stays there quietly: only a fresh press buzzes.)
         const put = (m) => { if (m === n) { if (!(e && e.repeat)) se("se_failure"); return; } if (m) basket[here] = m; else delete basket[here]; se(); repaint(); };
+        // A fresh Left at zero fills the remaining basket. Holding Left to clear it stops at zero.
+        if (key === "left" && !n && !e?.repeat) { put(most); return undefined; }
         if (key === "left" || key === "right") { put(Math.max(0, Math.min(key === "left" ? n - 1 : n + 1, most))); return undefined; }
         if (key === "r") { put(most); return undefined; }
         if (key === "l") { put(0); return undefined; }
@@ -495,8 +503,31 @@
     const cards = opts.cards, C = cardsData().cards;
     let cur = 0, topRow = 0, blink = 0, detail = null, detailTop = 0;
     const ROWS = 5;
+    // Keep results navigable even if a scan, font or offscreen canvas fails to render.
+    // The cards have already been credited, so never retry the purchase or roll.
+    let simple = false;
     const paint = () => {
       st.paint = paint;
+      if (!simple) {
+        try { return render(); }
+        catch (error) {
+          console.warn("Using plain booster results", error);
+          simple = true;
+          detail = null;
+        }
+      }
+      out.fillStyle = "#162036"; out.fillRect(0, 0, canvas.width, canvas.height);
+      out.font = "bold 22px sans-serif"; out.fillStyle = "white";
+      out.fillText(opts.title, 16, 34, 448);
+      for (let i = topRow; i < Math.min(cards.length, topRow + ROWS); i++) {
+        const c = cards[i];
+        out.fillStyle = i === cur ? "#ffcc68" : "white";
+        out.fillText((c.isNew ? "NEW " : "") + C[c.no][0] + " ×" + (c.count || 1), 16, 80 + 42 * (i - topRow), 448);
+      }
+      out.fillStyle = "white";
+      out.fillText((cur + 1) + "/" + cards.length + "     ↑ ↓ Scroll     A/B Close", 16, 298, 448);
+    };
+    const render = () => {
       const g = surface(), top = window.GbaMenus.Surface();
       if (detail != null) {
         const s = window.GbaMenus.Surface();
@@ -533,7 +564,10 @@
       present(g, top);
     };
     paint();
-    const timer = setInterval(() => { blink++; if (detail == null) paint(); }, 1000 / 30);
+    const timer = cards.some(c => c.isNew) ? setInterval(() => {
+      blink = (blink + 1) % 40;
+      if (!simple && detail == null && (blink === 0 || blink === 28)) paint();
+    }, 1000 / 30) : null;
     try {
       for (;;) {
         const k = await window.GbaMenus.keys((key, event) => {
@@ -548,7 +582,7 @@
             if (m !== cur) { cur = m; if (cur < topRow) topRow = cur; if (cur >= topRow + ROWS) topRow = cur - ROWS + 1; se(); paint(); }
             return undefined;
           }
-          if (key === "start" && cards[cur]) { detail = cards[cur].no; detailTop = 0; se(); paint(); return undefined; }
+          if (!simple && key === "start" && cards[cur]) { detail = cards[cur].no; detailTop = 0; se(); paint(); return undefined; }
           return key === "a" || key === "b" || key === "r" ? key : undefined;
         }, { shoulders: true });
         se();

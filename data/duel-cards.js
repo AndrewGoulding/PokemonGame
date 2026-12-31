@@ -958,34 +958,35 @@ window.YUGIOH_CARDS.drawCrest = function(g,n,x,y,w,h) {
 // Render the illustration quad from an anime frame once, at native card resolution.
 window.YUGIOH_CARDS.scenePanels = new Map();
 window.YUGIOH_CARDS.scenePanel = function(n,img) {
-  const canvas=document.createElement("canvas");
-  const w=canvas.width=img.naturalWidth, h=canvas.height=img.naturalHeight;
-  const ctx=canvas.getContext("2d");
-  ctx.drawImage(img,0,0);
-  const src=ctx.getImageData(0,0,w,h).data;
-  canvas.width=canvas.height=80;
-  const panel=ctx.createImageData(80,80);
+  // Local files can be drawn but browsers may forbid reading their pixels.
+  // Map each output scanline to the segment between the two sloping edges.
+  // Supersample before shrinking to keep diagonal outlines smooth.
+  const size=160, w=img.naturalWidth/120, h=img.naturalHeight/120;
   const corners=this.scenes[n];
   const [ax,ay,bx,by,cx,cy,dx,dy]=corners.length?corners:[0,0,120,0,120,120,0,120];
-  // Interpolate between the left and right edges. Average subpixel samples
-  // so thin outlines survive when a large illustration fills a small panel.
-  const samples=Math.min(6,Math.max(2,Math.ceil(Math.max(w,h)/80)));
-  const weight=1/(samples*samples);
-  const pixels=new Float32Array(panel.data.length);
-  for(let j=0;j<80*samples;j++){
-    const v=(j+.5)/(80*samples);
+  const work=document.createElement("canvas");
+  work.width=work.height=size;
+  const ctx=work.getContext("2d");
+  const downX=((dx-ax)+(cx-bx))*w/(2*size), downY=((dy-ay)+(cy-by))*h/(2*size);
+  for(let row=0;row<size;row++){
+    const v=(row+.5)/size;
     const left=ax+(dx-ax)*v, top=ay+(dy-ay)*v;
-    const spanX=bx+(cx-bx)*v-left, spanY=by+(cy-by)*v-top;
-    const row=Math.floor(j/samples)*80;
-    for(let i=0;i<80*samples;i++){
-      const u=(i+.5)/(80*samples);
-      const x=Math.floor((left+u*spanX)*w/120), y=Math.floor((top+u*spanY)*h/120);
-      const from=4*(y*w+x), to=4*(row+Math.floor(i/samples));
-      for(let c=0;c<4;c++)pixels[to+c]+=src[from+c]*weight;
-    }
+    const acrossX=(bx+(cx-bx)*v-left)*w/size, acrossY=(by+(cy-by)*v-top)*h/size;
+    // Invert the output-to-image transform for drawImage, aligning pixel centers.
+    const mapping=new DOMMatrix([acrossX,acrossY,downX,downY,left*w,top*h]);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0,row,size,1);
+    ctx.clip();
+    ctx.translate(0,row+.5);
+    const m=mapping.inverse();
+    ctx.transform(m.a,m.b,m.c,m.d,m.e,m.f);
+    ctx.drawImage(img,0,0);
+    ctx.restore();
   }
-  panel.data.set(pixels);
-  ctx.putImageData(panel,0,0);
+  const canvas=document.createElement("canvas");
+  canvas.width=canvas.height=80;
+  canvas.getContext("2d").drawImage(work,0,0,80,80);
   this.scenePanels.set(n,canvas);
   return canvas;
 };
