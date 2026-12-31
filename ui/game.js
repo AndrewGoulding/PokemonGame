@@ -3708,13 +3708,11 @@
 
   async function exchangeCounter() {
     const r = player.realms;
-    const labels = {money:"Pokédollars",dp:"DP",yen:"Yen",kingdomCoins:"Coins",poke:"Poké",shinyObjects:"Shiny Objects"};
-    const routes = [["money","dp"],["dp","money"],["money","yen"],["yen","money"],["dp","yen"],["yen","dp"],
-      ["money","shinyObjects"],["shinyObjects","money"],["dp","shinyObjects"],["shinyObjects","dp"],["yen","shinyObjects"],["shinyObjects","yen"],
-      ["kingdomCoins","yen"],["yen","kingdomCoins"],["poke","yen"],["yen","poke"]];
+    const labels = {money:"Cash",dp:"DP",yen:"Yen",kingdomCoins:"Coins",poke:"Poké",shinyObjects:"Shiny Objects"};
+    const routes = Realms.exchangeRoutes;
     const balance=k=>k==="money"?player.money:k==="poke"?r.rescue.money:r[k];
-    const menuLabels={...labels,money:"Cash",shinyObjects:"Shiny Obj."};
-    const choice = await multichoice("Choose a trade. 100 yen = 1 unit.", 12, 0,
+    const menuLabels={...labels,shinyObjects:"Shiny Obj."};
+    const choice = await multichoice("Exchange cash for realm currency\nor trade it back for cash.", 12, 0,
       routes.map(([from,to]) => menuLabels[from]+" to "+menuLabels[to]),{shown:6,under:surface=>{
         const ink=[21,34,56],gold=[255,210,82],white=[255,255,240];
         surface.fill(2,2,90,112,ink);
@@ -3728,7 +3726,7 @@
     const [from,to] = routes[choice], max = Realms.exchangeLimit(player,from,to);
     if (from==="yen" && r.yen<Realms.YEN_RATE) return say("Exchange at least 100 yen at a time.");
     if (!max) return say("No funds available or wallet full.");
-    const rate={money:"1 Pokédollar",dp:"1 DP",kingdomCoins:"1 Coin",poke:"1 Poké",shinyObjects:"1 Shiny Object",yen:"100 yen"};
+    const rate={money:"1 Cash",dp:"1 DP",kingdomCoins:"1 Coin",poke:"1 Poké",shinyObjects:"1 Shiny Object",yen:"100 yen"};
     Screen.say(rate[from]+" = "+rate[to]+"\n"+(from==="yen"?"Enter the number of 100 yen units.":"Use the D-pad or type an amount."));
     clearMenu();
     const unit=from==="yen"?Realms.YEN_RATE:1;

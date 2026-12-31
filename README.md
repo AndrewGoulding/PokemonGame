@@ -124,8 +124,11 @@ the sewer beneath Kamurocho. Use the clock-topped Time Machine in
 either sewer to return to the hub. Press Start in Kamurocho to see your
 yen balance.
 
-At the striped stall on the right, face the counter and press A. You can
-exchange **1 Shiny Object = 1 DP = 1 Pokédollar = 100 yen** in either direction.
+At the striped stall on the right, face the counter and press A. All trades
+use **Cash** from your Pokémon wallet. One Cash buys 1 DP, 100 yen,
+1 Shiny Object, 1 Mushroom Kingdom Coin or 1 Rescue Team Poké.
+The same rates apply in reverse. To trade DP for yen, exchange DP for
+Cash first, then exchange Cash for yen.
 Bikini Bottom shows your Shiny Objects in the Start menu and on your Trainer Card.
 Existing Clams convert one for one. You can hold up to 9,999,999 Shiny Objects. When spending yen, enter the number of 100-yen units. Smaller
 remainders stay in your wallet. The yen limit is ¥999,999,999. Use Left

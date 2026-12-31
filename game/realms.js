@@ -103,17 +103,22 @@ window.Realms = (() => {
       r.area==="bikini"?{...BikiniBottom.spawn}:
       r.area==="kamurocho"?{...KAMUROCHO.sewer}:{...TIME_MACHINE.under};
   }
-  const currencies=["money","dp","yen","shinyObjects","kingdomCoins","poke"];
+  // Cash is the existing Pokémon wallet. Only these pairs can be quoted or traded.
+  const exchangeRoutes=Object.freeze(["dp","yen","shinyObjects","kingdomCoins","poke"].flatMap(key=>[
+    Object.freeze(["money",key]),Object.freeze([key,"money"])
+  ]));
+  const canExchange=(from,to)=>exchangeRoutes.some(([a,b])=>a===from && b===to);
   const wallet=(p,key)=>key==="money"?p:key==="poke"?p.realms.rescue:p.realms;
   const field=key=>key==="poke"?"money":key;
   function exchangeLimit(p,from,to) {
-    if(from===to || !currencies.includes(from) || !currencies.includes(to))return 0;
+    if(!canExchange(from,to))return 0;
     const funds=wallet(p,from)[field(from)], held=wallet(p,to)[field(to)];
     if(balance(funds,from)!==funds || balance(held,to)!==held)return 0;
     const unit=from==="yen"?YEN_RATE:1;
     return unit*Math.min(Math.floor(funds/unit),Math.floor((cap(to)-held)/(to==="yen"?YEN_RATE:1)));
   }
   function proceeds(from,to,n){
+    if(!canExchange(from,to))return 0;
     return from==="yen"?n/YEN_RATE:to==="yen"?n*YEN_RATE:n;
   }
   function convert(p,from,to,n) {
@@ -219,5 +224,5 @@ window.Realms = (() => {
       p.location={...TIME_MACHINE.hub};
     }
   }
-  return {kingdom,destinations,reset,MAX_YEN,YEN_RATE,proceeds,resume,load,enter,limit,exchange,exchangeLimit,convert,schoolResult,tapePending,clerkOnDuty,finishKaibaDuel};
+  return {kingdom,destinations,reset,MAX_YEN,YEN_RATE,proceeds,resume,load,enter,limit,exchange,exchangeRoutes,exchangeLimit,convert,schoolResult,tapePending,clerkOnDuty,finishKaibaDuel};
 })();

@@ -7,13 +7,13 @@ const T=require("./lib"),assert=require("node:assert/strict");
   try{
     await s.boot();
     await s.press("z");await menu("multichoice");await s.shot("rate");
-    for(let i=0;i<5;i++)await s.press("ArrowDown");
+    for(let i=0;i<3;i++)await s.press("ArrowDown");
     await s.press("z");await menu("exchange");await s.press("m");await s.wait(600);await s.shot("yen-amount");
     await s.press("z");await menu("yesno");await s.shot("yen-quote");await s.press("z");
     await s.page.waitForSelector("#textbox.more",{timeout:8000});
     const p=await s.player();
-    assert.deepEqual([p.realms.yen,p.realms.dp,p.money],[34,17,35]);
+    assert.deepEqual([p.realms.yen,p.realms.dp,p.money],[34,5,47]);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
-    console.log("Exchange converts 1,200 yen to 12 DP and retains 34 yen.");
+    console.log("Exchange converts 1,200 yen to 12 cash and retains 34 yen.");
   }finally{await s.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
