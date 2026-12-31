@@ -12,7 +12,17 @@ const win=(r,kind="duel",roll=.4,hurt=false)=>{
   r.encounter={node,foe:{deck:r.deck.main}};
   return R.settle(r,{winner:0,lp:[r.lp,0],hurt},()=>roll);
 };
-assert.equal(Object.keys(R.relics).length,45);
+assert.equal(Object.keys(R.relics).length,42);
+const retired=["Monster Beacon","Magician's Manuscript","Fusion Chamber"];
+for(const key of retired)assert(!R.relics[key]);
+const saved={duelRun:run(...retired,"Coolant cell"),circuitRecord:{clears:1,relics:["Trade pass",...retired]}};
+R.refreshRelics(saved);
+assert.deepEqual(saved.circuitRecord,{clears:1,relics:["Trade pass"]});
+assert.deepEqual(saved.duelRun.relics,["Coolant cell"]);
+const rest=saved.duelRun;
+rest.lp=1000;rest.map[0][0].kind="rest";
+R.visit(rest,rest.map[0][0]);assert.equal(rest.lp,5000);
+assert.equal(R.price(run("Trade pass"),650),455);
 const counts={};
 for(let i=0;i<100;i++){
   const tier=R.rarity[L.roll(run(),0,()=>(i+.5)/100)];
@@ -28,8 +38,8 @@ assert.equal(L.roll(exhausted),null);
 assert.equal(L.roll(run(...all.filter(k=>k!=="Dragon Seal")),2),null);
 const disk=run(...all.filter(k=>k!=="Reinforced Duel Disk"));
 disk.dp=1000;disk.market=true;R.buy(disk,"relic");
-assert.equal(disk.lp,10000);assert.equal(R.maxLP(disk),10000);
-assert.equal(R.entryLP(disk),9700);disk.lp=123;assert.equal(R.entryLP(disk),1);
+assert.equal(disk.lp,8000);assert.equal(R.maxLP(disk),10000);
+assert.equal(R.entryLP(disk),7500);disk.lp=123;assert.equal(R.entryLP(disk),1);
 const lucky=run("Lucky Coin","Gold circuit");
 win(lucky,"duel",.19);assert.equal(lucky.dp,1300);
 const drops=run("Collector's Binder","Pack Scanner","Treasure Detector","Spare sleeve");
@@ -53,7 +63,7 @@ const pack=R.choose(signal,offer,0);
 assert.equal(pack.choice,"pack");
 R.choose(signal,pack,1);assert.equal(signal.earned.length,9);
 const perfect=run("Perfect Victory","Repair chip");perfect.lp=3100;
-win(perfect);assert.equal(perfect.lp,4500);win(perfect,"duel",.4,true);assert.equal(perfect.lp,4900);
+win(perfect);assert.equal(perfect.lp,4350);win(perfect,"duel",.4,true);assert.equal(perfect.lp,4600);
 (async()=>{
   const d=duel("Emergency Shield","Magic Barrier","Vampire Fang","First Strike");
   const hero=d.players[0],foe=d.players[1],att=hero.zones[0]=zone("Dark Magician");
@@ -63,42 +73,43 @@ win(perfect);assert.equal(perfect.lp,4500);win(perfect,"duel",.4,true);assert.eq
   hero.flags.noBattleDamage=false;
   await d.damage(0,400,"battle");assert.equal(hero.lp,7500);assert(!d.circuit.hurt);
   await d.damage(0,900,"battle");assert.equal(hero.lp,6600);
-  await d.damage(0,800,"effect");assert.equal(hero.lp,6000);assert(d.circuit.hurt);
+  await d.damage(0,800,"effect");assert.equal(hero.lp,5920);assert(d.circuit.hurt);
   const direct={p:0,attacker:att,target:null};
   assert.equal(await d.battleDamage(1,2500,att,null,{...direct,noBattleDamage:true}),0);
   assert.equal(await d.battleDamage(1,2500,att,null,direct),3000);
-  assert.equal(foe.lp,5000);assert.equal(hero.lp,6300);
+  assert.equal(foe.lp,5000);assert.equal(hero.lp,6070);
   assert.equal(await d.battleDamage(1,2500,att,null,direct),2500);
-  assert.equal(hero.lp,6500);
+  assert.equal(hero.lp,6195);
+  await d.damage(1,1000,"battle");assert.equal(hero.lp,6220);
   const buff=duel("Spellcaster Seal","Warrior's Crest","Cursed Amulet","Underdog's Resolve","Fortress Core");
   const m=buff.players[0].zones[0]=zone("Dark Magician");
-  assert.equal(buff.atkOf(m),3250);
+  assert.equal(buff.atkOf(m),3200);
   buff.players[0].lp=1999;m.defense=true;
-  assert.equal(buff.atkOf(m),3650);assert.equal(buff.defOf(m),2650);
+  assert.equal(buff.atkOf(m),3500);assert.equal(buff.defOf(m),2600);
   assert.equal(buff.atkOf(buff.players[1].zones[0]=zone("Dark Magician",1)),2500);
   for(const [name,type] of [["Battle Ox","Beast-Warrior"],["Summoned Skull","Fiend"],["Skull Servant","Zombie"]]){
     const test=duel(type+" Seal"),z=test.players[0].zones[0]=zone(name);
-    assert.equal(test.atkOf(z),D.card.atk(z.card.no)+250);
-    assert.equal(test.defOf(z),D.card.def(z.card.no)+250);
+    assert.equal(test.atkOf(z),D.card.atk(z.card.no)+200);
+    assert.equal(test.defOf(z),D.card.def(z.card.no)+200);
   }
-  const hand=duel("Heart of the Cards","Monster Beacon","Magician's Manuscript","Golden Coffin","Fusion Chamber");
+  const hand=duel("Heart of the Cards","Golden Coffin");
   const pl=hand.players[0];
   pl.deck=[...Array.from({length:15},()=>card("Dark Magician")),card("Pot of Greed"),card("Kuriboh")];
   const originals=pl.deck.slice();
   function check(){
     assert.equal(pl.hand.length,6);
-    for(const n of ["Pot of Greed","Kuriboh"])assert(pl.hand.some(c=>c.no===D.numberOf(n)));
+    if(prompts===0)assert(pl.hand.every(c=>c.no===D.numberOf("Dark Magician")));
     assert.deepEqual(new Set(pl.deck.concat(pl.hand)),new Set(originals));
   }
   let prompts=0;
   hand.opts.controllers[0]={choose:(_,req)=>{
-    if(req.type==="mulligan"){prompts++;check();return 1;}
-    const at=req.options.findIndex(o=>o.id==="fusion-chamber");
-    return at>=0?at:req.options.findIndex(o=>o.act==="end");
+    if(req.type==="mulligan"){check();prompts++;return 1;}
+    assert(!req.options.some(o=>o.id==="fusion-chamber"));
+    return req.options.findIndex(o=>o.act==="end");
   }};
   await hand.circuit.opening(hand,5);check();assert.equal(prompts,1);
   hand.phase="main1";await hand.mainPhase(0);await hand.mainPhase(0);
-  assert.equal(pl.hand.filter(c=>c.no===D.numberOf("Polymerization")).length,1);
+  assert.equal(pl.hand.filter(c=>c.no===D.numberOf("Polymerization")).length,0);
   assert(!duel().circuit);
-  console.log("Relic rarity, choices, LP, damage, type bonuses, opening hands and Fusion Chamber passed.");
+  console.log("Relic rarity, choices, LP, damage, type bonuses, opening hands and save migration passed.");
 })().catch(e=>{console.error(e);process.exitCode=1;});

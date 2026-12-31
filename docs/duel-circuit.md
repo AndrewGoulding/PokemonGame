@@ -32,7 +32,7 @@ On defeat, retirement or victory, all earned cards and unspent DP move to the re
 
 These are initial odds, rounded to one decimal place. Each relic drops once per run. When you own every relic in a tier, the remaining eligible tiers share its chance in proportion to their weights. If no eligible relic remains, a relic drop gives 600 DP.
 
-The 20 Rare monster type seals share two slots in the Rare pool. If a seal drops, it favors types in your current main deck. Each seal adds 250 ATK and DEF to your monsters of that type and stacks with other bonuses.
+The 20 Rare monster type seals share two slots in the Rare pool. If a seal drops, it favors types in your current main deck. Each seal adds 200 ATK and DEF to your monsters of that type and stacks with other bonuses.
 
 ## Relic effects
 
@@ -40,11 +40,11 @@ The 20 Rare monster type seals share two slots in the Rare pool. If a seal drops
 
 | Relic | Effect |
 |---|---|
-| Repair chip | Recover 400 LP after each victory. |
+| Repair chip | Recover 250 LP after each victory. |
 | Gold circuit | Earn 250 extra DP per victory. |
 | Spare sleeve | Win an extra card after each victory. |
 | Emergency Shield | Reduce the first battle damage you take each duel by 500. |
-| Magic Barrier | Reduce effect damage you take by 25%. |
+| Magic Barrier | Reduce effect damage you take by 15%. |
 | Fortress Core | Your Defense Position monsters gain 300 DEF. |
 | Treasure Detector | Regular duels have a 60% booster drop chance. |
 | Lucky Coin | Each DP prize has a 20% chance to double. |
@@ -54,25 +54,23 @@ The 20 Rare monster type seals share two slots in the Rare pool. If a seal drops
 
 | Relic | Effect |
 |---|---|
-| Coolant cell | Rest sites restore all LP. |
+| Coolant cell | Rest sites restore 4,000 LP. |
 | Warrior's Crest | Your Normal Monsters gain 200 ATK. |
-| Underdog's Resolve | Below 2,000 LP, your monsters gain 400 ATK. |
+| Underdog's Resolve | Below 2,000 LP, your monsters gain 300 ATK. |
 | First Strike | Your first successful direct attack each duel deals 500 extra damage. |
-| Magician's Manuscript | Open with a Spell if your deck has one. |
-| Vampire Fang | Recover 10% of battle damage dealt, up to 500 LP per duel. |
-| Cursed Amulet | Your monsters gain 300 ATK. Start each duel down 300 LP, with at least 1 LP. |
+| Vampire Fang | Recover 5% of battle damage dealt, up to 300 LP per duel. |
+| Cursed Amulet | Your monsters gain 300 ATK. Start each duel down 500 LP, with at least 1 LP. |
 | Pack Scanner | Choose from three sets for each booster. |
 | Signal Amplifier | Choose between two rewards at each signal. |
-| Monster type seals (20) | Matching monsters gain 250 ATK and DEF. |
+| Monster type seals (20) | Matching monsters gain 200 ATK and DEF. |
 
 ### Epic
 
 | Relic | Effect |
 |---|---|
-| Trade pass | Market purchases cost half price. |
-| Reinforced Duel Disk | Raise your LP limit to 10,000 and immediately recover 2,000 LP. |
+| Trade pass | Market purchases cost 30% less. |
+| Reinforced Duel Disk | Raise your LP limit to 10,000. |
 | Heart of the Cards | You may redraw your entire opening hand once per duel. |
-| Monster Beacon | Open with a Level 4 or lower Normal Summon if available. |
 | Collector's Binder | Choose each victory card from three opponent cards. |
 
 ### Legendary
@@ -80,4 +78,3 @@ The 20 Rare monster type seals share two slots in the Rare pool. If a seal drops
 | Relic | Effect |
 |---|---|
 | Golden Coffin | Start each duel with one extra card. |
-| Fusion Chamber | Once per duel, use the Main Phase menu to add a temporary Polymerization to your hand. |

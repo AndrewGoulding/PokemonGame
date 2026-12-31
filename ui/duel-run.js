@@ -71,7 +71,7 @@ window.DuelCircuit=(()=>{
     box(0,286,480,98,"#091528");
     const [name,color,hint]=info[selected.kind],boss=YUGIOH_DUELISTS[r.map.at(-1)[0].boss];
     text(name,16,311,18,color);text("Boss  /  "+boss.name,464,311,15,"#ff91a8","right",330);
-    text(selected.kind==="rest"&&r.relics.includes("Coolant cell")?"Restore all LP.":hint,16,334,15);
+    text(selected.kind==="rest"&&r.relics.includes("Coolant cell")?"Restore 4,000 LP.":hint,16,334,15);
     text("↑ ↓   Route       A   Enter       B   Menu       START   Deck",16,368,14,muted);
     c.restore();
   }
@@ -93,6 +93,7 @@ window.DuelCircuit=(()=>{
   }
   async function open(player,{say,menu,confirm,persist,clear,canvas}){
     const f=player.flags;
+    R.refreshRelics(f);
     let r=f.duelRun;
     async function browse(keys){
       if(!keys.length)return say("No relics yet. Defeat an elite or visit a market.");

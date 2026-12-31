@@ -39,7 +39,7 @@ for(let trial=0;trial<24;trial++){
     assert.throws(()=>R.visit(r,{},rng));
     const lp=r.lp;
     claim(r,R.visit(r,node,rng));
-    if(node.kind==="rest")assert.equal(r.lp,Math.min(R.maxLP(r),lp+(r.relics.includes("Coolant cell")?R.maxLP(r):2500)));
+    if(node.kind==="rest")assert.equal(r.lp,Math.min(R.maxLP(r),lp+(r.relics.includes("Coolant cell")?4000:2500)));
     if(r.market){
       const dp=r.dp,n=count(r);
       const cost=R.price(r,650);
@@ -59,10 +59,10 @@ for(let trial=0;trial<24;trial++){
         assert.deepEqual(foe.deck,KameGame.opponentDeck(rival));
         bosses.add(foe.name);clears++;
       }else assert(!Object.values(YUGIOH_DUELISTS).some(v=>v.name===foe.name));
-      const lp=Math.max(1,r.lp-350),heal=r.relics.includes("Repair chip")?400:0;
+      const lp=Math.max(1,r.lp-350),heal=r.relics.includes("Repair chip")?250:0;
       const oldMax=R.maxLP(r);
       claim(r,R.settle(r,{winner:0,lp:[lp,0],hurt:true},rng));
-      assert.equal(r.lp,Math.min(R.maxLP(r),lp+heal+R.maxLP(r)-oldMax));
+      assert.equal(r.lp,Math.min(oldMax,lp+heal));
     }
     assert.equal(count(r),50+r.earned.length);
     assert.equal(count(p.realms),before);

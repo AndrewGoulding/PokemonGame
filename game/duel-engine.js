@@ -1456,12 +1456,10 @@
         if (this.over) return "end";
         const acts = this.mainActions(p);
         if (this.skills) acts.unshift(...this.skills.actions(p));
-        if(p===0&&this.circuit?.canFuse())acts.unshift({act:"skill",id:"fusion-chamber",score:100,label:"Fusion Chamber"});
         const r = await this.ask(p, { type: "main", phase: this.phase, prompt: "What will you do?", options: acts });
         const a = acts[r] || acts[acts.length - 1];
         if (a.act === "battle" || a.act === "end" || a.act === "main2") return a.act;
-        if (a.act === "skill" && a.id==="fusion-chamber") await this.circuit.fuse(this);
-        else if (a.act === "skill") await this.skills.use(p, a.id);
+        if (a.act === "skill") await this.skills.use(p, a.id);
         else await this.doAction(p, a);
       }
     },

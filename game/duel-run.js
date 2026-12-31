@@ -84,14 +84,13 @@ window.DuelRun=(()=>{
     return {name:(elite?"Ace ":"Duelist ")+(10+Math.floor(rng()*90)),deck,lp:2000+run.stage*1500+(elite?1500:0)};
   }
   const has=(r,name)=>r.relics.includes(name);
-  const price=(r,n)=>has(r,"Trade pass")?n/2:n;
+  const price=(r,n)=>has(r,"Trade pass")?Math.round(n*.7):n;
   function reward(run,type,n,rng=Math.random){
     const cards=[],messages=[];
     if(type==="relic"){
       const key=CircuitRelics.roll(run,n,rng);
       if(!key)return reward(run,"dp",600,rng);
       run.relics.push(key);
-      if(key==="Reinforced Duel Disk")run.lp+=2000;
       messages.push(rarity[key]+" relic • "+key+"! "+relics[key]);
     }else if(type==="hp"){
       const gain=Math.min(maxLP(run)-run.lp,n);
@@ -153,7 +152,7 @@ window.DuelRun=(()=>{
     if(!routes(run).includes(node))throw Error("Unreachable circuit node");
     const rewards=[];
     switch(node.kind){
-      case "rest": rewards.push(reward(run,"hp",has(run,"Coolant cell")?maxLP(run):2500,rng));break;
+      case "rest": rewards.push(reward(run,"hp",has(run,"Coolant cell")?4000:2500,rng));break;
       case "cache":rewards.push(reward(run,"pack",1,rng));break;
       case "event":rewards.push(signal(run,rng));break;
       case "market":run.market=true;break;
@@ -180,7 +179,7 @@ window.DuelRun=(()=>{
     const big=node.kind==="elite"||node.kind==="boss";
     const dp=(node.boss?1400:big?800:400)+run.stage*150+(has(run,"Gold circuit")?250:0);
     const drops=[reward(run,"dp",dp,rng),...victoryCards(run,foe.deck,(big?2:1)+(has(run,"Spare sleeve")?1:0),rng)];
-    if(has(run,"Repair chip")&&run.lp<maxLP(run))drops.push(reward(run,"hp",400,rng));
+    if(has(run,"Repair chip")&&run.lp<maxLP(run))drops.push(reward(run,"hp",250,rng));
     if(has(run,"Perfect Victory")&&result.hurt===false&&run.lp<maxLP(run))drops.push(reward(run,"hp",1000,rng));
     if(big||rng()<(has(run,"Treasure Detector") ? .6 : .35))drops.push(reward(run,"pack",1,rng));
     if(big)drops.push(reward(run,"relic",node.boss?2:1,rng));
@@ -202,5 +201,11 @@ window.DuelRun=(()=>{
     delete player.flags.duelRun;
     return {dp,count:cards.length};
   }
-  return {start,routes,visit,buy,price,settle,bank,titles,relics,rarity,foe,choose,maxLP,entryLP};
+  // Retire discontinued relics when reopening a saved circuit or its records.
+  function refreshRelics(flags){
+    for(const data of [flags.duelRun,flags.circuitRecord]){
+      if(data?.relics)data.relics=data.relics.filter(key=>Object.hasOwn(relics,key));
+    }
+  }
+  return {refreshRelics,start,routes,visit,buy,price,settle,bank,titles,relics,rarity,foe,choose,maxLP,entryLP};
 })();
