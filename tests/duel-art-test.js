@@ -2,7 +2,16 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),os=require("node:os"),path=require("node:path");
 const importArt=require("../tools/import-duel-art");
 require("../data/duel-art");
+require("../data/duel-scenes");
 const files=YUGIOH_CARDS.artFiles;
+const scenes=YUGIOH_CARDS.scenes;
+assert.equal(Object.keys(scenes).length,246);
+for(const [id,quad] of Object.entries(scenes)){
+  assert(YUGIOH_CARDS.anime.includes(+id));
+  assert(quad.length===0 || quad.length===8);
+  assert(quad.every(v=>v>=0 && v<=120));
+  assert(fs.existsSync(path.join(__dirname,"../assets/yugioh/cards/scenes",id+".png")));
+}
 assert.equal(Object.keys(files).filter(id=>YUGIOH_CARDS.memories.includes(+id)).length,140);
 const unique=new Set();
 for(const id of YUGIOH_CARDS.memories.filter(n=>n>2165)){
@@ -31,6 +40,13 @@ try{
   let drawn;
   const image=url=>({url,complete:true,naturalWidth:320,naturalHeight:320});
   const draw=n=>C.drawArt({drawImage:(img,...coords)=>drawn=[img.url,...coords]},image,n,0,0,80,80,4);
+  // A clean replacement should override even a previously rendered scene.
+  C.scenePanels.set(2343,{url:"cached"});
+  draw(2343);
+  assert.equal(drawn[0],"assets/yugioh/cards/individual/2343.png");
+  C.scenePanels.set(2306,{url:"cached"});
+  draw(2306);
+  assert.deepEqual(drawn,["cached",4,0,72,80,0,0,80,80]);
   draw(2166);
   assert.deepEqual(drawn,["assets/yugioh/cards/individual/2166.png",16,0,288,320,0,0,80,80]);
   draw(1);

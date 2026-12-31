@@ -432,8 +432,8 @@ plus 2,000 DP and 100 EXP against those four rivals or 800 DP and 60 EXP
 against other student duelists. A loss, concession or draw earns 25 EXP.
 
 The boosters include all 256 [anime-only cards](docs/duel-anime.csv).
-These cards count toward both collection totals and use initial crests
-until artwork is available.
+These cards count toward both collection totals. The game displays the supplied
+illustrations at 80×80 and uses initials where artwork is missing.
 
 On the duel field, press A over either Graveyard to browse it. Use Up and
 Down to select a card, then A or Start to open its details. Up and Down

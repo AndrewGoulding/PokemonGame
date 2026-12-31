@@ -955,10 +955,54 @@ window.YUGIOH_CARDS.drawCrest = function(g,n,x,y,w,h) {
   g.restore();return true;
 };
 
+// Render the illustration quad from an anime frame once, at native card resolution.
+window.YUGIOH_CARDS.scenePanels = new Map();
+window.YUGIOH_CARDS.scenePanel = function(n,img) {
+  const canvas=document.createElement("canvas");
+  const w=canvas.width=img.naturalWidth, h=canvas.height=img.naturalHeight;
+  const ctx=canvas.getContext("2d");
+  ctx.drawImage(img,0,0);
+  const src=ctx.getImageData(0,0,w,h).data;
+  canvas.width=canvas.height=80;
+  const panel=ctx.createImageData(80,80);
+  const corners=this.scenes[n];
+  const [ax,ay,bx,by,cx,cy,dx,dy]=corners.length?corners:[0,0,120,0,120,120,0,120];
+  // Interpolate between the left and right edges. Average subpixel samples
+  // so thin outlines survive when a large illustration fills a small panel.
+  const samples=Math.min(6,Math.max(2,Math.ceil(Math.max(w,h)/80)));
+  const weight=1/(samples*samples);
+  const pixels=new Float32Array(panel.data.length);
+  for(let j=0;j<80*samples;j++){
+    const v=(j+.5)/(80*samples);
+    const left=ax+(dx-ax)*v, top=ay+(dy-ay)*v;
+    const spanX=bx+(cx-bx)*v-left, spanY=by+(cy-by)*v-top;
+    const row=Math.floor(j/samples)*80;
+    for(let i=0;i<80*samples;i++){
+      const u=(i+.5)/(80*samples);
+      const x=Math.floor((left+u*spanX)*w/120), y=Math.floor((top+u*spanY)*h/120);
+      const from=4*(y*w+x), to=4*(row+Math.floor(i/samples));
+      for(let c=0;c<4;c++)pixels[to+c]+=src[from+c]*weight;
+    }
+  }
+  panel.data.set(pixels);
+  ctx.putImageData(panel,0,0);
+  this.scenePanels.set(n,canvas);
+  return canvas;
+};
+
 // Use one artwork path for the shop, trunk, duel board and story cards.
 // Individual files are square illustration panels supplied separately.
 window.YUGIOH_CARDS.drawArt = function(g, image, n, x, y, w, h, crop=0) {
   const file=this.artFiles?.[n];
+  if(!file && this.scenes?.[n]){
+    let panel=this.scenePanels.get(n);
+    if(!panel){
+      const frame=image("assets/yugioh/cards/scenes/"+n+".png");
+      if(!frame.complete || !frame.naturalWidth)return this.drawCrest(g,n,x,y,w,h);
+      panel=this.scenePanel(n,frame);
+    }
+    return g.drawImage(panel,crop,0,80-2*crop,80,x,y,w,h);
+  }
   if(!file && n>2165)return this.drawCrest(g,n,x,y,w,h);
   const sheet=String(Math.floor(n/this.perSheet)).padStart(2,"0");
   const img=image("assets/yugioh/cards/"+(file?"individual/"+file:sheet+".png"));

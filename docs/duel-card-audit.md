@@ -24,6 +24,8 @@ Of 295 matching links after deduplication by page, 22 were Monster Tokens (inclu
 
 The [artwork checklist](duel-art-checklist.csv) lists the 140 supplied illustrations, suggested filenames and direct links to the printed cards in Konami’s database. The original GX Duel Academy sheets already cover Silent Swordsman LV5, Silent Swordsman LV7 and Spell Absorption.
 
+For anime screenshots, `data/duel-scenes.js` maps the four illustration corners within each original file in `assets/yugioh/cards/scenes/`. The renderer caches the 80×80 panel on first use. A square illustration imported for the same ID takes priority over the screenshot.
+
 Use square illustration panels without borders or card text. The game displays them at up to 80×80 pixels. Save PNG, JPEG or WebP files named by game ID or card name in a folder, then run `node tools/import-duel-art.js <folder>` from the repository root. The importer copies supplied files to `assets/yugioh/cards/individual/` and updates `data/duel-art.js`. Commit both together. Missing artwork retains the monogram crest in the shop, trunk, duel and story views.
 
 ## Using the new effects
