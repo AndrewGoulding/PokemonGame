@@ -195,6 +195,7 @@ window.RescueDirector=(()=>{
   function* motion(stage,a,steps,signals){
     for(const [op,x,y,z,flag,limit] of steps){
       if(op==="resume"){stage.actors[x].next[y]=z;continue;}
+      if(op==="enter"){signals.broadcast("entry",x);continue;}
       if(op==="broadcast"){signals.broadcast(x);continue;}
       if(op==="hide"){a.active=false;continue;}
       if(op==="effect"){
@@ -335,6 +336,11 @@ window.RescueDirector=(()=>{
     }
   }
   function animate(sequence){
+    // Run the same cues to completion without drawing intermediate motion.
+    if(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches){
+      while(!sequence.next().done){}
+      return;
+    }
     return new Promise((resolve,reject)=>{
       const start=performance.now();
       let frame=0;
@@ -500,17 +506,24 @@ window.RescueDirector=(()=>{
           await animate(perform(current,a,steps));
         }
         if(entry.silent)continue;
+        let portrait;
         if(current){
           const speaker=current.actors.find(a=>a.name&&(current.set!=="101/17"||a.active)&&text.startsWith((a.leader&&RescueStory.heroName(s)||a.partner&&RescueStory.partnerName(s)||a.name)+": "));
           // Offscreen calls can precede the actual entrance (e.g. Butterfree).
           if(speaker&&(speaker.active||!speaker.cues.entry?.[0].length)){
             speaker.active=true;current.focus=speaker;
+            const cue=RescueDirection.portraits[key]?.[index];
+            if(cue)portrait={name:speaker.name,cue};
           }
         }
         if(entry.claim&&!await entry.claim())continue;
         const receipt=entry.receipt&&window.RescueOpening?.painter&&window.Screen?.readPage&&receiptPage(s,entry);
         if(receipt)await readReceipt(receipt,text);
-        else await say(text);
+        else{
+          if(portrait)current.portrait=portrait;
+          try{await say(text);}
+          finally{if(current)delete current.portrait;}
+        }
         const exit=RescueDirection.exits[key]?.[index];
         if(exit&&beat&&!entry.question&&queue[0]?.beat?.[0]!==beat[0]&&(queue[0]?.key!==key||beat[0]==="101/83")){
           window.Screen?.say?.("");
@@ -549,6 +562,7 @@ window.RescueDirector=(()=>{
     g.save();
     g.imageSmoothingEnabled=false;
     g.fillStyle=current.card?"#080918":"#11132d";g.fillRect(0,0,240,192);
+    g.beginPath();g.rect(0,0,240,160);g.clip();
     const visible=actors.filter(a=>a.active&&a.name);
     if(current.listener)visible.push(current.listener);
     const lead=focus||visible[0];
@@ -629,5 +643,5 @@ window.RescueDirector=(()=>{
     g.restore();
     return true;
   }
-  return {draw,drawFlag,play,sequence,setup,perform,get set(){return current?.set;},get frame(){return current?.frame;},get active(){return !!current;}};
+  return {draw,drawFlag,play,sequence,setup,perform,get portrait(){return current?.portrait;},get set(){return current?.set;},get frame(){return current?.frame;},get active(){return !!current;}};
 })();

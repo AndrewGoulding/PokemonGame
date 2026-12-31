@@ -39,6 +39,13 @@ This pass covers the early campaign through Silent Chasm and the transition to t
 
 Run `node tests/rescue-continuity-test.js`, `node tests/rescue-direction-test.js` and `node tests/browser/rescue-bosses.js 2`. The checklist below keeps broader comparisons open.
 
+## Phase 3 progress
+
+- The US B24E extraction now records 21 portrait anchors, 329 expressions for 73 species IDs and 893 message cues. The director uses the current speaker's species and the script's position and orientation. Dialogue without a matching visible speaker, cue or image keeps the text transcript. Cue counts describe the script data, not a visual check of every branch.
+- The [Tiny Woods test](../tests/browser/rescue-caterpie.js) starts with a prepared Mudkip and Charmander team on seed 351, moves to B3F and approaches the stairs. Compare the first cry, the second line and the partner's entrance against the B24E B3F stair save. The scene uses the plain Tiny Woods tiles and places Caterpie's crying face at (56, 8) and Charmander's normal face at (184, 64). Browser text advances by page in the 240 × 192 host.
+- Reduced motion processes the same ground cues without rendering the in-between frames. Damage appears for the full impact interval. The [accessibility test](../tests/browser/rescue-accessibility.js) exercises speaker changes, long words, mute and missing audio. The [sprite test](../tests/browser/rescue-sprites.js) rendered 419 species and form names and 116 effect atlases with sound disabled.
+- The scene extractor check and ROM audit matched the supplied B24E file. The floor audit used preseed 1 across 1,491 floors. All 60 Rescue headless scripts and the game smoke test passed. Chromium checks used prepared saves for Caterpie, scene direction, camp refusal and retry, presentation, projectiles, sprites and accessibility. The camp check now reads the canvas transcript and selects Others, Quicksave or Give Up, then Give Up. The on-screen A and B buttons were exercised with pointer input. An uninterrupted campaign, physical gamepad checks, a visual comparison of every scene and playback with the optional soundtrack installed remain open.
+
 ## What passed on this checkout
 
 | Check | Evidence and boundary |

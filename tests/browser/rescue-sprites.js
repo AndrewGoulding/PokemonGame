@@ -7,7 +7,7 @@ const assert=require("node:assert/strict"),T=require("./lib");
     const team=p.realms.rescue;
     Object.assign(team,{hero:"Pikachu",partner:"Squirtle"});
     p.location=Rescue.begin(team,0);
-  },null,{out:"/tmp/rescue-sprites",onMissing:path=>{if(path!=="/favicon.ico")missing.push(path);}});
+  },null,{out:"/tmp/rescue-sprites",storage:{"pokemon-sound":"off"},onMissing:path=>{if(path!=="/favicon.ico")missing.push(path);}});
   try{
     await s.boot();
     await s.wait(2000);

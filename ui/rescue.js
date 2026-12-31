@@ -52,10 +52,12 @@ window.RescueScreen=(()=>{
         const dx=to.x-from.x,dy=to.y-from.y;
         const path=hit.flight?.path;
         const heading=path?direction(path[1].x-path[0].x,path[1].y-path[0].y):direction(dx,dy);
-        const [attack]=await Promise.all([RescueSprites.attack(from.name,heading,hit.move),
+        // With motion disabled, spend the entire interval on the result.
+        // Long projectiles otherwise leave only a few frames for the damage.
+        const [attack]=await Promise.all([reduced?{impact:0,launch:0,length:0}:RescueSprites.attack(from.name,heading,hit.move),
           to.name&&RescueSprites.load(to.name)?.ready]);
         const pose={...attack};
-        if(path){
+        if(path&&!reduced){
           pose.launch=hit.flight.continuation?0:pose.launch;
           pose.impact=pose.launch+(hit.flight.arc?24:Math.min(60,6*(path.length-1)));
           pose.source=pose.projectile=undefined;

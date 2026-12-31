@@ -11,7 +11,11 @@ window.RescueOpening=(()=>{
       let line="";
       for(const word of part.split(" ")){
         if(line&&width(line+" "+word)>max){lines.push(line);line="";}
-        line+=(line?" ":"")+word;
+        if(line)line+=" ";
+        for(const c of word){
+          if(width(line+c)>max){lines.push(line);line="";}
+          line+=c;
+        }
       }
       lines.push(line);
     }
@@ -73,12 +77,27 @@ window.RescueOpening=(()=>{
     }
     return {rect,box,text,pointer};
   }
+  let storyAtlas;
+  function storyFace(info){
+    if(!info)return;
+    const [mode,value]=info.cue;
+    const id=Object.keys(RescueOpeningData.portraitSlots).find(i=>RescueLearnsets.species[i]?.[0]===info.name);
+    const cell=RescueOpeningData.portraitSlots[id]?.[value&63];
+    if(cell==null)return;
+    if(!storyAtlas){
+      storyAtlas=new Image();
+      storyAtlas.src="assets/world/rescue/scenes/portraits.png";
+    }
+    const [x,y,flip]=RescueDirection.facePositions[mode];
+    return {cell,x:x*8,y:y*8,flip};
+  }
   function display(interview,speaker,field=false){
     const canvas=Object.assign(document.createElement("canvas"),{width:240,height:192,className:"rescue-opening"});
     canvas.setAttribute("role","group");
     const g=canvas.getContext("2d"),background=interview?portal(g):null;
     const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
     const {rect,box,text,pointer}=painter(g);
+    const story=field&&storyFace(window.RescueDirector?.portrait);
     const shop=speaker==="Kecleon"||speaker==="PurpleKecleon";
     const normal=speaker==="Gulpin"?61:shop?(speaker==="Kecleon"?57:59):speaker?RescueDirection.clientFaces.indexOf(speaker):-1;
     let faceIndex=normal;
@@ -124,15 +143,35 @@ window.RescueOpening=(()=>{
         let visible="";
         for(const part of page.split("#W")){
           visible+=part;
-          const rows=wrap(visible,216),pageSize=field?4:10;
+          const rows=wrap(visible,story?208:216),pageSize=field?4:10;
           for(let i=0;i<rows.length;i+=pageSize){
-            const lines=rows.slice(i,i+pageSize);
+            const lines=rows.slice(i,i+pageSize),firstPage=i===0;
             show(opening?"intro":"dialogue",visible,frame=>{
-              const y=field?175-lines.length*14:speaker?172-lines.length*14:96-lines.length*7;
+              // Keep staged speech inside the original 160-line picture.
+              const y=story?153-Math.max(2,lines.length)*14:field?175-lines.length*14:speaker?172-lines.length*14:96-lines.length*7;
+              if(story&&storyAtlas.naturalWidth){
+                const {cell,x,flip}=story,top=Math.min(story.y,y-58);
+                box(x-4,top-4,48,48);
+                g.save();
+                g.translate(x+(flip?40:0),top);
+                if(flip)g.scale(-1,1);
+                g.drawImage(storyAtlas,(cell%16)*40,(cell>>4)*40,40,40,0,0,40,40);
+                g.restore();
+                canvas.dataset.portrait=String(cell);
+              }
               if(speaker)portrait(y-9);
-              if(!opening)box(4,y-9,232,lines.length*14+22);
-              lines.forEach((line,i)=>text(line,field?12:120,y+14*i,white,!field));
-              const top=y+14*lines.length+2+((frame>>4)&1);
+              if(story)box(8,y-5,224,165-y);
+              else if(!opening)box(4,y-9,232,lines.length*14+22);
+              lines.forEach((line,i)=>{
+                const split=story&&!i&&firstPage?line.indexOf(":"):-1;
+                if(split<0)text(line,field?12:120,y+14*i,white,!field);
+                else{
+                  const name=line.slice(0,split+1);
+                  text(name,12,y,gold);
+                  text(line.slice(split+1),12+width(name),y);
+                }
+              });
+              const top=(story?151:y+14*lines.length+2)+((frame>>4)&1);
               pointer(116,top-2,0);
             });
             await wait();

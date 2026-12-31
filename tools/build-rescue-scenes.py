@@ -217,6 +217,31 @@ def clean(msg, actors):
     return ' '.join(msg.replace('$t','@team').split())
 
 
+# Message face anchors are tile coordinates and a direction flag.
+face_positions = [struct.unpack_from('<hhh',rom,0x107544+i*8) for i in range(21)]
+portraits = {}
+def portrait(key, n, at, start):
+    op, _, slot, _, _ = command(at)
+    if op in (0xd0,0xd1):
+        slot = 1
+    elif op == 0x33:
+        slot = 0
+    elif op != 0x34 or slot < 0:
+        return
+    expression = None
+    for i in range(at-16,start-1,-16):
+        code, mode, actor, value, _ = command(i)
+        if code != 0x2e or actor != slot:
+            continue
+        if mode == 21:
+            if expression is None:
+                expression = value
+        elif mode < len(face_positions):
+            if expression is not None and 0 <= expression < 128:
+                portraits.setdefault(str(key),{})[n] = [mode,expression]
+            return
+
+
 def stage(key, n, at, prev, actors):
     start = starts[bisect_right(starts, at)-1]
     map_id, group, players, index, links = sources[start]
@@ -224,6 +249,7 @@ def stage(key, n, at, prev, actors):
     # alternative map entrances, not actors for the newspaper.
     if key in ('Relic mail','checkMail','firstRequest','askAgain','acceptFirst') or (at-start)%16 or not players:
         return
+    portrait(key,n,at,start)
     ident = str(map_id)+'/'+str(group)
     if ident not in sets:
         sets[ident] = [[*a[:4], a[5], actor_actions(a[4], links, a[5]), a[6]] for a in players if a[0]]
@@ -1975,7 +2001,7 @@ for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
             assert word(pos)&65535 == count and m not in cycles
             cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
             assert all(0 < delay < 256 for delay in cycles[m])
-data += 'window.RescueDirection=' + json.dumps(dict(dojoDialogue=dojo_dialogue,dojoDoll=dojo_doll,linkFull=link_full,linkDialogue=link_dialogue,clubDialogue=club_dialogue,clubAreas=club_areas,shopDialogue=shop_dialogue,bankDialogue=bank_dialogue,bankLabels=bank_labels,storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(facePositions=face_positions,portraits=portraits,dojoDialogue=dojo_dialogue,dojoDoll=dojo_doll,linkFull=link_full,linkDialogue=link_dialogue,clubDialogue=club_dialogue,clubAreas=club_areas,shopDialogue=shop_dialogue,bankDialogue=bank_dialogue,bankLabels=bank_labels,storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:
