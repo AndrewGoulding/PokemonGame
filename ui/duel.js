@@ -370,14 +370,21 @@
     out.drawImage(off, 0, 0, W * 2, H * 2);
   }
   // START: the card itself, as the game shows it: its picture in its frame, and its text beside it.
-  function paintDetail(g, s, n) {
-    const c = card(n), C = st.opts.cards;
+  function paintDetail(g, s, n, token) {
+    const c = token?.row || card(n), C = st.opts.cards;
     g.fillStyle = "#383838"; g.fillRect(0, 0, W, H);
     g.fillStyle = KIND_COLOUR[c[2]]; g.fillRect(4, 4, 104, 136);
     g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(4, 138, 104, 2); g.fillRect(106, 4, 2, 136);
     g.fillStyle = "#f0e8c8"; g.fillRect(8, 8, 96, 14);
     g.fillStyle = "#202020"; g.fillRect(15, 33, 82, 82);
-    art(g, n, 16, 34, 80, 80);
+    if (!token || token.artNo) art(g, token?.artNo || n, 16, 34, 80, 80);
+    else {
+      for (const [radius, color] of [[32, "#e7cc80"], [28, "#644930"], [25, "#b88a4a"]]) {
+        g.fillStyle = color;
+        g.beginPath(); g.arc(56, 74, radius, 0, 2 * Math.PI); g.fill();
+      }
+      fitText(s, "TOKEN", 37, 68, 38, [255, 248, 210], [80, 48, 32], "small");
+    }
     g.fillStyle = "#f0e8c8"; g.fillRect(8, 118, 96, 18);
     const attr = c[2] === "spell" ? 7 : c[2] === "trap" ? 8 : c[4];
     if (attr) draw(g, c[2] === "spell" || c[2] === "trap" ? "attr-" + attr : attrIcon(attr), 88, 7);
@@ -386,7 +393,7 @@
     g.fillStyle = "#f8f040"; g.fillRect(112, 0, 128, 14);
     g.fillStyle = "#909090"; g.fillRect(0, 144, W, 16);
     const kind = c[2] === "spell" || c[2] === "trap" ? (C.icons[c[8]] ? C.icons[c[8]] + " " : "") + (c[2] === "spell" ? "Spell" : "Trap")
-      : C.types[c[3]] + (c[2] === "normal" ? "" : "/" + c[2][0].toUpperCase() + c[2].slice(1));
+      : (C.types[c[3]] || "Monster") + (token ? "/Token" : c[2] === "normal" ? "" : "/" + c[2][0].toUpperCase() + c[2].slice(1));
     s.text(st.sources ? "Sources" : kind, 115, 0, [40, 40, 40], [200, 190, 60]);
     // (Its name small enough to fit its band, its stats, and its text wrapped beside it.)
     fitText(s, c[0], 10, 9, 76, [32, 32, 32], [200, 190, 160], "small");
@@ -632,10 +639,10 @@
     canvas.classList.add("hidden");
   }
   // (The card itself, for another screen (DuelScreen's START): drawn as here, from line `topLine` of its text; how many lines it has.)
-  function detail(g, s, n, cards, topLine) {
+  function detail(g, s, n, cards, topLine, token) {
     const saved = st;
     st = { opts: { cards }, detailTop: topLine || 0 };
-    try { paintDetail(g, s, n); return st.detailLines; } finally { st = saved; }
+    try { paintDetail(g, s, n, token); return st.detailLines; } finally { st = saved; }
   }
   window.TrunkScreen = { open, close, detail, fitText, attrIcon };
 })();
@@ -711,7 +718,7 @@
     let right = phases[d.phase] || "Turn " + (d.turn + 1);
     let hint = d.turnPlayer ? "Opponent's turn" : "A  Action     B  Detail     START  Phases";
     if (st.detail != null) {
-      title = cardOf(st.detail)[0];
+      title = selectedCard(st.detail)[0];
       right = "";
       hint = "Up/Down  Scroll     B  Back";
     } else if (list) {
@@ -795,6 +802,16 @@
 
   let st = null, timer = 0;
   const DMon = () => window.DuelMonsters;
+  // Ordinary tokens share number zero. Resolve the selected zone, never a
+  // global card entry, so two tokens can have different names and stats.
+  function selectedCard(no) {
+    if (no !== 0) return cardOf(no);
+    const z = st.infoZone, token = z?.card.token;
+    if (!token) return null;
+    const v = st.duel.stats(z);
+    return [token.name, "This Token disappears when it leaves the field.",
+      "normal", v.type, v.attribute, v.level, st.duel.atkOf(z), st.duel.defOf(z)];
+  }
   const cardOf = (no) => st.opts.cards.cards[no];
   const kindOf = (no) => (cardOf(no) || [])[2] || "normal";
   const isMonster = (no) => ["normal", "effect", "fusion", "ritual"].includes(kindOf(no));
@@ -883,8 +900,8 @@
   }
   function info(g, s, no) {
     draw(g, "info", 0, 145);
-    if (!no) return;
-    const c = cardOf(no);
+    const c = selectedCard(no);
+    if (!c) return;
     const stars = st.infoZone?.faceUp && st.infoZone.card.no === no ? st.infoZone.counters?.life : null;
     window.TrunkScreen.fitText(s, c[0], 2, 145, stars == null ? 148 : 105, NAME_BLUE, NAME_SHADE);
     if (stars != null) s.text("Life " + stars, 110, 147, NAME_BLUE, NAME_SHADE, "small");
@@ -912,7 +929,8 @@
     g.imageSmoothingEnabled = false;
     g.clearRect(0, 0, W, H);
     if (st.detail != null) {
-      st.detailLines = window.TrunkScreen.detail(g, s, st.detail, st.opts.cards, st.detailTop);
+      st.detailLines = window.TrunkScreen.detail(g, s, st.detail, st.opts.cards, st.detailTop,
+        st.detail === 0 ? { row: selectedCard(0), artNo: st.infoZone.card.token.artNo } : null);
       return finish(g, s, top);
     }
     const d = st.duel;
@@ -1082,7 +1100,7 @@
   async function keys(fn) {
     for (;;) {
       const result = await window.GbaMenus.keys(fn);
-      if (!result?.inspect) return result;
+      if (result?.inspect == null) return result;
       await showDetail(result.inspect);
     }
   }

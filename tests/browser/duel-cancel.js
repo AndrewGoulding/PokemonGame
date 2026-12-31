@@ -33,6 +33,25 @@ const T=require("./lib"),assert=require("node:assert/strict");
       D.create=opts=>{
         const d=create(opts);
         d.run=async()=>{
+          // An ordinary token has no catalog number. Inspecting it must not
+          // consume the attack selection or disclose the adjacent set card.
+          d.phase="battle";
+          const hidden=d.players[1].zones[0]=D.newZone(D.newCard(D.numberOf("Kuriboh"),1),{faceUp:false});
+          const token=d.players[1].zones[1]=D.newZone({no:0,owner:1,uid:-1,token:{
+            name:"Cell Division Token",atk:800,def:600,level:3,type:1,attribute:1,artNo:D.numberOf("Basic Insect")
+          }},{faceUp:true});
+          const {fitText,detail}=TrunkScreen;
+          TrunkScreen.fitText=(surface,name,...args)=>{
+            window.hovered=name;
+            return fitText(surface,name,...args);
+          };
+          TrunkScreen.detail=(...args)=>{
+            window.inspection=args[5]?.row || "unexpected";
+            return detail(...args);
+          };
+          window.attackChoice=await d.ask(0,{type:"attack-target",options:[{zone:hidden},{zone:token}]});
+          Object.assign(TrunkScreen,{fitText,detail});
+          d.players[1].zones[1]=null;
           const zone=d.players[0].zones[0]=D.newZone(D.newCard(D.numberOf("Blowback Dragon"),0));
           d.players[1].zones[0]=D.newZone(D.newCard(D.numberOf("Kuriboh"),1));
           d.phase="main1";
@@ -55,7 +74,21 @@ const T=require("./lib"),assert=require("node:assert/strict");
       };
       window.match=DuelScreen.open({cards:YUGIOH_CARDS,deck:[],foe:{name:"Test",deck:[]}});
     });
-    await s.page.waitForFunction(()=>window.targeting);
+    await s.page.waitForFunction(()=>window.hovered==="Cell Division Token",null,{timeout:8000});
+    await s.press("m");
+    const row=await s.eval(()=>window.inspection);
+    assert.equal(row[0],"Cell Division Token");
+    assert.deepEqual(row.slice(5),[3,800,600]);
+    assert.equal(await s.eval(()=>window.attackChoice),undefined);
+    await s.press("x");
+    await s.press("ArrowRight");
+    await s.eval(()=>{window.inspection=null;});
+    await s.press("m");
+    assert.equal(await s.eval(()=>window.inspection),null);
+    await s.press("ArrowLeft");
+    await s.press("z");
+    await s.page.waitForFunction(()=>window.targeting,null,{timeout:5000});
+    assert.equal(await s.eval(()=>window.attackChoice),1);
     await s.shot("destroy-prompt");
     await s.press("x");
     await s.page.waitForFunction(()=>window.cancelled!=null,null,{timeout:5000});

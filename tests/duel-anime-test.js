@@ -223,6 +223,8 @@ function setup(){
     const {d,put,play,a}=setup();
     put("Pheromone Wasp");
     await play("Cell Division");assert.equal(a.zones[1].card.token.atk,800);
+    assert.equal(a.zones[1].card.no,0);
+    assert.equal(a.zones[1].card.token.artNo,D.numberOf("Pheromone Wasp"));
     put("Dark Magician Girl",0,2);
     await play("Magical Pigeon");assert.equal(d.monsters(0).length,4);
     await D.returnPigeons(d,0);assert.equal(d.monsters(0).length,3);

@@ -378,7 +378,7 @@
     const stats=current?d.stats(z):z.card.token||{
       atk:C.atk(no),def:C.def(no),level:C.level(no),type:C.type(no),attribute:C.attribute(no)
     };
-    return {...stats,name:title};
+    return {...stats,name:title,artNo:z.card.token?.artNo || no};
   }
   async function summonCopy(d,p,stats){
     if(!free(d,p))return;

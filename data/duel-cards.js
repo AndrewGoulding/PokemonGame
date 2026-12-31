@@ -266,6 +266,117 @@ window.YUGIOH_DUELISTS = {
   },
   classmates: { name: "Student", win: "Ha! I knew my deck was good!", lose: "Aw, you win. Here, take these cards.", ask: "Want to duel? I just opened some\nnew packs!" }
 };
+// Duel Monsters episodes 1–40. See docs/duelist-kingdom-decks.csv for
+// individual appearances. Sparse NPC pools can exceed three copies here
+// without changing the player's deck rules. The brothers share their tag pool.
+// Tristan also uses modest support from episodes 106 and 218.
+(function () {
+  const kingdom = {
+    yugi: [
+      [1, "Dark Magician"], [1, "Gaia The Fierce Knight"], [1, "Curse of Dragon"], [1, "Summoned Skull"],
+      [1, "Catapult Turtle"], [2, "Celtic Guardian"], [2, "Giant Soldier of Stone"], [2, "Mystical Elf"],
+      [2, "Feral Imp"], [2, "Beaver Warrior"], [2, "Kuriboh"], [1, "Koumori Dragon"], [1, "Sangan"],
+      [1, "Silver Fang"], [1, "Griffore"], [1, "Mammoth Graveyard"], [1, "Exodia the Forbidden One"],
+      [1, "Left Arm of the Forbidden One"], [1, "Right Arm of the Forbidden One"],
+      [1, "Left Leg of the Forbidden One"], [1, "Right Leg of the Forbidden One"], [1, "Multiply"],
+      [1, "Mirror Force"], [1, "Spellbinding Circle"], [1, "Monster Reborn"],
+      [1, "Swords of Revealing Light"], [1, "Polymerization"], [1, "Horn of the Unicorn"], [1, "De-Spell"],
+      [1, "Magical Hats"], [1, "Mystic Box"], [1, "Book of Secret Arts"], [1, "Brain Control"],
+      [1, "Makiu, the Magical Mist"], [1, "Gaia the Dragon Champion"]
+    ],
+    joey: [
+      [3, "Baby Dragon"], [3, "Time Wizard"], [2, "Tiger Axe"], [2, "Armored Lizard"], [2, "Kojikocy"],
+      [2, "Axe Raider"], [2, "Masaki the Legendary Swordsman"], [2, "Battle Warrior"], [2, "Copycat"],
+      [2, "Destroyer Golem"], [1, "Glassman"], [1, "Leogun"], [1, "Battle Steer"], [1, "Red-Eyes B. Dragon"],
+      [2, "Lava Battleguard"], [2, "Swamp Battleguard"], [3, "Kunai with Chain"], [2, "Shield & Sword"],
+      [2, "Salamandra"], [2, "Graverobber"], [1, "Dragon Nails"]
+    ],
+    tea: [
+      [6, "Happy Lover"], [5, "Petit Angel"], [5, "Shining Friendship"], [5, "Fairy's Gift"],
+      [3, "Magician of Faith"], [5, "Silver Bow and Arrow"], [4, "Elf's Light"], [3, "Waboku"],
+      [2, "De-Spell"], [2, "Breath of Light"]
+    ],
+    tristan: [
+      [20, "Cyber Commander"], [8, "Lava Battleguard"], [1, "Command Angel"], [3, "Swamp Battleguard"],
+      [2, "Launcher Spider"], [4, "Block Attack"], [2, "The A. Forces"]
+    ],
+    kaiba: [
+      [3, "Blue-Eyes White Dragon"], [3, "Hitotsu-Me Giant"], [3, "Saggi the Dark Clown"],
+      [3, "Mystic Horseman"], [3, "Battle Ox"], [2, "La Jinn the Mystical Genie of the Lamp"],
+      [2, "Ryu-Kishin Powered"], [2, "Grappler"], [2, "Judge Man"], [1, "Swordstalker"], [1, "Rude Kaiser"],
+      [2, "Ancient Lamp"], [2, "Polymerization"], [2, "De-Spell"], [2, "Gift of The Mystical Elf"],
+      [1, "Monster Reborn"], [1, "Mesmeric Control"], [2, "Negate Attack"], [1, "Shadow Spell"],
+      [2, "Negative Energy Generator"], [1, "Rabid Horseman"], [1, "Blue-Eyes Ultimate Dragon"]
+    ],
+    weevil: [
+      [7, "Basic Insect"], [5, "Killer Needle"], [4, "Gokibore"], [4, "Big Insect"], [4, "Kamakiriman"],
+      [4, "Hercules Beetle"], [3, "Cocoon of Evolution"], [5, "Laser Cannon Armor"],
+      [3, "Lev. 2 Power Boost"], [1, "Parasite Worm"]
+    ],
+    rex: [
+      [7, "Two-Headed King Rex"], [7, "Crawling Dragon #2"], [7, "Uraby"], [6, "Trakodon"], [3, "Megazowler"],
+      [3, "Sword Arm of Dragon"], [1, "Red-Eyes B. Dragon"], [2, "Serpent Night Dragon"], [4, "Dragon Nails"]
+    ],
+    phantom: [
+      [11, "Hitotsu-Me Giant"], [10, "Grappler"], [11, "Mystic Horseman"], [3, "Blue-Eyes White Dragon"],
+      [5, "Negate Attack"]
+    ],
+    mako: [
+      [14, "Fiend Kraken"], [14, "Jellyfish"], [6, "Great White Terror"], [6, "Kairyu-Shin"]
+    ],
+    mai: [
+      [17, "Harpie Lady"], [3, "Harpie Lady Sisters"], [2, "Harpie's Pet Dragon"], [4, "Elegant Egotist"],
+      [3, "Cyber Shield"], [3, "Rose Whip"], [2, "Shadow of Eyes"], [1, "De-Spell"],
+      [1, "Harpie's Feather Duster"], [2, "Mirror Wall"], [2, "Monster Reborn"]
+    ],
+    panik: [
+      [24, "Castle of Dark Illusions"], [4, "Metal Guardian"], [4, "Reaper of the Cards"],
+      [4, "Dark Chimera"], [4, "King of Yamimakai"]
+    ],
+    bakura: [
+      [5, "Lady of Faith"], [5, "Electric Lizard"], [4, "Man-Eater Bug"], [2, "Morphing Jar"],
+      [5, "White Magical Hat"], [3, "Mask of Darkness"], [4, "Happy Lover"], [4, "Doma The Angel of Silence"],
+      [2, "Change of Heart"], [3, "Just Desserts"], [3, "Chain Energy"]
+    ],
+    bonz: [
+      [5, "The Snake Hair"], [5, "Crass Clown"], [5, "Armored Zombie"], [5, "Clown Zombie"],
+      [5, "Dragon Zombie"], [2, "Crawling Dragon"], [2, "Zanki"], [3, "Pumpking the King of Ghosts"],
+      [5, "Call of the Haunted"], [3, "Stop Defense"]
+    ],
+    para: [
+      [18, "Jirai Gumo"], [5, "Shadow Ghoul"], [4, "Monster Tamer"], [3, "Labyrinth Wall"],
+      [2, "Magical Labyrinth"], [2, "Wall Shadow"], [1, "Sanga of the Thunder"], [1, "Suijin"],
+      [1, "Kazejin"], [1, "Gate Guardian"], [2, "Remove Trap"]
+    ],
+    dox: [
+      [18, "Jirai Gumo"], [4, "Dungeon Worm"], [4, "Labyrinth Wall"], [2, "Sanga of the Thunder"],
+      [2, "Suijin"], [2, "Kazejin"], [1, "Gate Guardian"], [4, "Invigoration"], [3, "Riryoku"]
+    ],
+    keith: [
+      [17, "Blast Sphere"], [2, "Pendulum Machine"], [2, "Ancient Tool"], [2, "Gatekeeper"],
+      [1, "Sword Slasher"], [2, "Barrel Dragon"], [1, "Slot Machine"], [1, "Launcher Spider"], [1, "Zoa"],
+      [1, "Metalzoa"], [2, "Metalmorph"], [2, "Stop Defense"], [2, "7 Completed"], [2, "Pillager"],
+      [2, "Time Machine"]
+    ],
+    pegasus: [
+      [3, "Toon World"], [3, "Toon Mermaid"], [2, "Toon Summoned Skull"], [1, "Manga Ryu-Ran"],
+      [1, "Blue-Eyes Toon Dragon"], [3, "Dark Rabbit"], [2, "Red Archery Girl"], [2, "Toon Alligator"],
+      [2, "Dark-Eyes Illusionist"], [2, "Dragon Piper"], [2, "Jigen Bakudan"], [2, "Thousand-Eyes Idol"],
+      [3, "Relinquished"], [3, "Black Illusion Ritual"], [2, "Polymerization"], [2, "Shine Palace"],
+      [1, "Prophecy"], [1, "Dragon Capture Jar"], [1, "Trap Displacement"], [1, "Gorgon's Eye"],
+      [1, "Tears of a Mermaid"], [1, "Thousand-Eyes Restrict"]
+    ],
+  };
+  for (const [key, rows] of Object.entries(kingdom)) {
+    const rival = window.YUGIOH_DUELISTS[key];
+    rival.decksByArc = {
+      duelistKingdom: rows.flatMap(([count, name]) => Array(count).fill(name)),
+      later: rival.deck
+    };
+    // Story, rematches, drops and the card finder all use this same list.
+    rival.deck = rival.decksByArc.duelistKingdom;
+  }
+})();
 // Duel Monsters' cards beyond GX Duel Academy's (tools/build-extra-cards.py): cards 1201 on.
 (function () {
   const C = window.YUGIOH_CARDS;

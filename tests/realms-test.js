@@ -561,12 +561,12 @@ for (const start of [exit,{map:"SC_23",x:8,y:0},{map:"SC_23",x:9,y:0}]) {
     const rival=YUGIOH_DUELISTS[key], ids=club.duelDeck(rival.deck);
     assert(rival.deck.every(n=>DM.numberOf(n) && DM.playable(DM.numberOf(n))),key);
     assert.equal(club.mainCount(ids),40,key);
-    assert(ids.every(id=>ids.filter(other=>other===id).length<=3),key);
+    assert.deepEqual(ids,rival.deck.map(n=>DM.numberOf(n)),key);
   }
   const deck=YUGIOH_DUELISTS.weevil.deck;
   assert.equal(deck.length,40);
   assert.deepEqual(club.duelDeck(deck),deck.map(name=>DM.numberOf(name)));
-  assert(shop.sources(DM.numberOf("Great Moth")).duelists.includes("Weevil Underwood"));
+  assert(shop.sources(DM.numberOf("Basic Insect")).duelists.includes("Weevil Underwood"));
 }
 
 // Only the first win over each of the four friends counts, in any order.

@@ -12,6 +12,7 @@ require("../game/duel-anime");
 require("../game/duel-manga");
 require("../game/duel-video-games");
 require("../game/duel");
+require("../game/barter");
 require("../game/kame-game");
 
 const DM=DuelMonsters, cards=YUGIOH_CARDS.cards;
@@ -146,12 +147,10 @@ for (const foe of DuelClub.rivals) {
   // A missing card must fail here, even if duelDeck could fill the gap with another copy.
   assert.deepEqual(ids,foe.deck.map(name=>DM.numberOf(name)),foe.name);
   assert.equal(DuelClub.mainCount(ids),40,foe.name);
-  const copies=new Map();
+  assert.equal(foe.deck,foe.decksByArc.duelistKingdom);
   for (const id of ids) {
     assert(seen.has(id),foe.name+" reward "+cards[id][0]);
-    const name=DM.effectOf(id)?.alias||cards[id][0];
-    copies.set(name,(copies.get(name)||0)+1);
-    assert(copies.get(name)<=3,foe.name+" copies of "+name);
+    assert(KameGame.sources(id).duelists.includes(foe.name),foe.name);
   }
 }
 for (const [key,combo] of Object.entries({
@@ -165,8 +164,19 @@ for (const [key,combo] of Object.entries({
   pegasus:["Relinquished","Black Illusion Ritual","Thousand-Eyes Idol","Thousand-Eyes Restrict"]
 })) {
   const foe=YUGIOH_DUELISTS[key];
-  for (const name of combo) assert(KameGame.sources(DM.numberOf(name)).duelists.includes(foe.name),key+" "+name);
+  for (const name of combo) assert(foe.decksByArc.later.includes(name),key+" "+name);
 }
+for (const [key, name] of Object.entries({
+  kaiba:"The Fang of Critias", joey:"Roll of Fate", yugi:"The Eye of Timaeus",
+  rex:"Kaitoptera", mai:"Harpie Lady Sparrow Formation", weevil:"Cell Division"
+})) {
+  const foe=YUGIOH_DUELISTS[key];
+  assert(!foe.deck.includes(name),key);
+  assert(!KameGame.sources(DM.numberOf(name)).duelists.includes(foe.name),key);
+}
+const tristan=YUGIOH_DUELISTS.tristan.deck;
+assert(tristan.filter(n=>n==="Cyber Commander"||n==="Lava Battleguard").length>20);
+assert.equal(tristan.filter(n=>n==="Command Angel").length,1); // Two protect each other from attacks.
 for (let i=0; i<12; i++) {
   const deck=KameGame.classmate("DominoHigh_Person"+i).nos;
   assert.equal(deck.length,40);
