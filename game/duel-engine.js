@@ -611,7 +611,7 @@
         if (speed < minSpeed) continue;
         if (CardInfo.isTrap(no) && ((z.placedTurn === this.turn && !this.liveWith("trapsSameTurn", p) && !this.skills?.trap(p, z)) || this.stopped("trap", p))) continue;
         if (CardInfo.isSpell(no) && (CardInfo.icon(no) !== ICON.QUICK || z.faceUp || z.placedTurn === this.turn)) continue;
-        if (z.faceUp && !a.repeatable) continue;
+        if (z.faceUp && (!a.repeatable || chain?.some(link => link.zone === z))) continue;
         if (!this.canActivate(p, z.card, a, { zone: z, event: ev, chain, last })) continue;
         out.push({ label: this.name(z.card), card: z.card, zone: z, from: "field" });
       }
@@ -655,9 +655,9 @@
         const ev = ctx.event;
         const last = ctx.last;
         const ok = [].concat(a.when).some((w) => w === "main" ? !ev && !last && this.isMain() && p === this.turnPlayer
-          : w === "any" ? !ev || !ev.damageStep   // (not the Damage Step's window: only what says so answers there)
-          : w === "chain" ? !!last
-          : !!ev && !last && ev.type === w);
+          : w === "any" ? !this.inDamageStep && !ev?.damageStep
+          : w === "chain" ? !!last && (!this.inDamageStep || CardInfo.isMonster(c.no) || CardInfo.icon(c.no) === ICON.COUNTER)
+          : !!ev && ev.type === w && (!last || w === "attack" || w === "before-damage"));
         if (!ok) return false;
       } else if (ctx.event || ctx.last) return false;
       try { if (a.can && !a.can(this, Object.assign({ p, card: c }, ctx))) return false; } catch (e) { return false; }
@@ -726,7 +726,7 @@
         selected = draft.selected;
         if (!selected) return null;
       }
-      if (o.mainHand && !(await this.handCost(p))) return null;
+      if (o.from === "hand" && !(await this.handCost(p))) return null;
       if (o.ignition && z) z.data.usedTurn = this.turn;
       if (o.from === "hand-quick" || o.from === "hand-effect") {
         if (o.from === "hand-quick") await this.discard(p, c, "cost");
@@ -751,16 +751,19 @@
     },
     // Each link answerable by the other player, then by each in turn, then resolved from the last back.
     async buildChain(chain, ev) {
+      // An attack declaration and the window before calculation stay open for
+      // the entire chain, even if the turn player activates a card first.
+      const timing = ev?.type === "attack" || ev?.type === "before-damage" ? ev : null;
       let passes = 0, who = 1 - chain[chain.length - 1].p;
       while (passes < 2 && chain.length < 16 && !this.over) {
-        const opts = this.responses(who, null, chain);
+        const opts = this.responses(who, timing, chain);
         let o = null;
         if (opts.length) {
           const r = await this.ask(who, { type: "respond", prompt: describeLink(this, chain[chain.length - 1]), link: chain[chain.length - 1], options: opts.concat([{ label: "Don't respond", pass: true }]) });
           o = r != null && r >= 0 ? opts[r] : null;
         }
         if (!o) { passes++; who = 1 - who; continue; }
-        const link = await this.activate(who, o, chain[chain.length - 1], null);
+        const link = await this.activate(who, o, chain[chain.length - 1], timing);
         if (!link) continue;
         passes = 0;
         chain.push(link);
@@ -1068,7 +1071,6 @@
           const e = effectOf((a.card || a.zone.card).no);
           const eff = a.act === "ignition" ? e.ignition : a.act === "hand-effect" ? e.handActivate : null;
           const o = { card: a.card || a.zone.card, zone: a.zone, from: a.act === "activate" ? a.from : a.act === "hand-effect" ? "hand-effect" : "monster", eff };
-          o.mainHand = a.act === "activate" && a.from === "hand";
           o.ignition = a.act === "ignition";
           const link = await this.activate(p, o, null, null);
           if (!link) return;
@@ -1085,12 +1087,12 @@
         if (this.over || this.flags.endBattle) return;
         const attackers = this.monsters(p).filter((z) => this.canAttack(z, p));
         const opts = attackers.map((z) => ({ label: CardInfo.name(z.card.no) + " attacks", zone: z })).concat([{ label: "End Battle Phase", end: true }, { label: "End Turn", endTurn: true }]);
-        // Between attacks, set Traps can start a chain without a triggering event.
+        // Use the same timing, speed, set-turn and zone checks as response windows.
         for (const action of this.responses(p, null, [])) {
-          if (action.from === "field" && !action.zone.faceUp && CardInfo.isTrap(action.card.no))
+          if (action.from === "hand" || action.from === "field")
             opts.push({ ...action, act: "activate" });
         }
-        const r = await this.ask(p, { type: "battle", prompt: "Attack or activate a Trap?", options: opts });
+        const r = await this.ask(p, { type: "battle", prompt: "Attack or activate a card?", options: opts });
         const o = opts[r];
         if (o && o.endTurn) return "end";
         if (!o || o.end) return;
@@ -1162,6 +1164,14 @@
       if (A.target && !this.locate(A.target)) return;   // (its target gone: the attack stops, as EDS's replay check)
       target = A.target;
       if (target && target.data && this.controllerOf(target) !== q) return;
+      // Keep the Damage Step restrictions through flips, chains and destruction triggers.
+      const previous = this.inDamageStep;
+      this.inDamageStep = true;
+      try { await this.resolveBattleDamage(A, ae0); }
+      finally { this.inDamageStep = previous; this.attack = null; }
+    },
+    async resolveBattleDamage(A, ae0) {
+      const { attacker: att, target, p } = A, q = 1 - p;
       // (a face-down defender is turned face up: its flip effect)
       if (target && !target.faceUp) { target.data.attackedFaceDown = this.turn; await this.flipUp(target, "attacked", !!(ae0 && ae0.noFlipInBattle && !att.negated)); if (this.over || !this.locate(att) || !this.locate(target)) return; }
       const ae = att.negated ? null : effectOf(att.card.no);
@@ -1609,15 +1619,15 @@
   define("Rising Energy", Object.assign(quickBoost({ atk: 1500 }, "Give which monster +1500 ATK?"), { }));
   DM.EFFECTS[N("Rising Energy")].activate.cost = async (d, link) => !!(await H.discardOne(d, link.p, "Discard a card for Rising Energy."));
   DM.EFFECTS[N("Rising Energy")].activate.can = (d, ctx) => d.players[ctx.p].hand.length > (ctx.fromHand ? 1 : 0) && any(d, (z) => isMon(d, z) && z.faceUp, { area: "monster" });
-  for (const [n, sign] of [["Graceful Dice", 1], ["Skull Dice", -1]]) define(n, { activate: { resolve: async (d, link) => {
+  for (const [n, sign] of [["Graceful Dice", 1], ["Skull Dice", -1]]) define(n, { activate: { can: (d, ctx) => up(d, sign > 0 ? ctx.p : 1 - ctx.p).length > 0, resolve: async (d, link) => {
     const v = (await H.die(d, link.p)) * 100 * sign, q = sign > 0 ? link.p : 1 - link.p;
     for (const z of up(d, q)) d.addTemp(z, { atk: v, def: v }, link.card);
   } } });
   define("Curse of Aging", { activate: { can: (d, ctx) => d.players[ctx.p].hand.length > 0, cost: async (d, link) => !!(await H.discardOne(d, link.p)),
     resolve: async (d, link) => { for (const z of up(d, 1 - link.p)) d.addTemp(z, { atk: -500, def: -500 }, link.card); } } });
-  define("The Big March of Animals", { activate: { resolve: async (d, link) => {
+  define("The Big March of Animals", { activate: { can: (d, ctx) => up(d, ctx.p).some(z => H.isType(d, z, "Beast")), resolve: async (d, link) => {
     const beasts = up(d, link.p).filter((z) => H.isType(d, z, "Beast")); for (const z of beasts) d.addTemp(z, { atk: 200 * beasts.length }, link.card); } } });
-  define("Limiter Removal", { activate: { resolve: async (d, link) => {
+  define("Limiter Removal", { activate: { can: (d, ctx) => up(d, ctx.p).some(z => H.isType(d, z, "Machine")), resolve: async (d, link) => {
     for (const z of up(d, link.p).filter((z) => H.isType(d, z, "Machine"))) { d.addTemp(z, { atkMult: 2 }, link.card); z.data.destroyAtEnd = d.turn; } } } });
 
   // ----- Destruction -----
@@ -1978,7 +1988,7 @@
     resolve: async (d, link) => { const z = t0(d, link); if (z && (await d.destroy(z, "effect"))) { const c = z.card; if (d.players[c.owner].grave.includes(c)) await d.banish(c); } } } });
   define("De-Spell", { activate: { can: (d, ctx) => H.st(d).some((z) => z !== ctx.zone && (!z.faceUp || C.isSpell(z.card.no))), targetFirst: true, target: (d, link) => pickST(d, link, "Destroy which Spell Card?", (z) => z !== link.zone && (!z.faceUp || C.isSpell(z.card.no))),
     resolve: async (d, link) => { const z = t0(d, link); if (!z) return; if (C.isSpell(z.card.no)) await d.destroy(z, "effect"); else await d.emit({ type: "reveal", p: d.controllerOf(z), card: z.card }); } } });
-  define("Sebek's Blessing", { activate: { when: "battle-damage", can: (d, ctx) => ctx.event && ctx.event.p !== ctx.p && ctx.event.direct !== false, resolve: async (d, link) => d.heal(link.p, link.event.amount) } });
+  define("Sebek's Blessing", { activate: { when: "battle-damage", can: (d, ctx) => ctx.event && ctx.event.p !== ctx.p && ctx.event.direct === true, resolve: async (d, link) => d.heal(link.p, link.event.amount) } });
   define("Order to Charge", { activate: { can: (d, ctx) => up(d, ctx.p).some((z) => C.kind(z.card.no) === "normal") && d.monsters(1 - ctx.p).length > 0,
     target: (d, link) => pickMon(d, link, "Tribute which Normal Monster?", (z) => z.faceUp && C.kind(z.card.no) === "normal", [link.p]),
     resolve: async (d, link) => { const z = t0(d, link); if (!z) return; await d.sendToGrave(z.card, "tribute"); const t = await d.pickZone(link.p, "Destroy which monster?", (x, q) => q !== link.p, { sides: [1 - link.p], area: "monster" }); if (t) await d.destroy(t, "effect"); } } });
@@ -2014,7 +2024,7 @@
   define("Negate Attack", onAttack(async (d) => { H.negateAttack(d); H.endBattle(d); }));
   define("Magic Cylinder", onAttack(async (d, link) => { const a = d.attack && d.attack.attacker; H.negateAttack(d); if (a && d.locate(a)) await d.damage(1 - link.p, d.atkOf(a), "effect"); }));
   define("Draining Shield", onAttack(async (d, link) => { const a = d.attack && d.attack.attacker; H.negateAttack(d); if (a && d.locate(a)) await d.heal(link.p, d.atkOf(a)); }));
-  define("Enchanted Javelin", onAttack(async (d, link) => { const a = d.attack && d.attack.attacker; if (a && d.locate(a)) await d.heal(link.p, d.atkOf(a)); }));
+  define("Enchanted Javelin", onAttack(async (d, link) => { const a = d.attack && d.attack.attacker; if (a && d.locate(a)) await d.heal(link.p, d.atkOf(a)); }, { can: d => !!d.attack }));
   define("Sakuretsu Armor", onAttack(async (d) => { const a = d.attack && d.attack.attacker; if (a && d.locate(a)) await d.destroy(a, "effect"); }));
   define("Widespread Ruin", onAttack(async (d, link) => { const zs = d.monsters(1 - link.p).filter((z) => z.faceUp && !z.defense); if (!zs.length) return;
     const hi = Math.max(...zs.map((z) => d.atkOf(z))); await d.destroy(zs.find((z) => d.atkOf(z) === hi), "effect"); }));
@@ -2022,7 +2032,7 @@
   define("Malevolent Catastrophe", onAttack(async (d, link) => H.destroyAll(d, H.st(d).filter((z) => z !== link.zone))));
   define("Waboku", { activate: { resolve: async (d, link) => { d.players[link.p].flags.waboku = d.turn; } } });
   define("Threatening Roar", { activate: { resolve: async (d, link) => { d.players[1 - link.p].flags.noAttackTurn = d.turn; if (d.attack && d.attack.p !== link.p) H.negateAttack(d); } } });
-  define("Mask of Weakness", { activate: { when: "attack", can: (d, ctx) => theirs(ctx) && !!d.attack, resolve: async (d) => { const a = d.attack && d.attack.attacker; if (a && d.locate(a)) d.addTemp(a, { atk: -700 }); } } });
+  define("Mask of Weakness", { activate: { when: "attack", can: d => !!d.attack, resolve: async (d) => { const a = d.attack && d.attack.attacker; if (a && d.locate(a)) d.addTemp(a, { atk: -700 }); } } });
   define("A Hero Emerges", onAttack(async (d, link) => { const h = d.players[link.p].hand; if (!h.length) return; const c = h[Math.floor(d.rng() * h.length)];
     if (C.isMonster(c.no) && !C.isExtra(c.no) && H.canSummonHere(d, link.p)) await d.specialSummon(link.p, c, { how: "special", position: "choose" }); else await d.sendToGrave(c, "effect"); }));
 
@@ -5073,6 +5083,7 @@
     // (Judgment of the Pharaoh, Cursed Seal of the Forbidden Spell)
     d.canActivate = function (p, c, a, ctx) {
       const f = this.players[p].flags;
+      if (ctx.fromHand && C.icon(c.no) === ICON.QUICK && full(this, p)) return false;
       if (f.xNoMonEff === this.turn && C.isMonster(c.no)) return false;
       if (f.xNoST === this.turn && (C.isSpell(c.no) || C.isTrap(c.no))) return false;
       if (f.xSealed && C.isSpell(c.no) && f.xSealed.includes(c.no)) return false;
@@ -5180,7 +5191,7 @@
     const [m, o] = d.controllerOf(A.attacker) === p ? [A.attacker, A.target] : [A.target, A.attacker];
     return d.controllerOf(m) === p && d.controllerOf(o) === 1 - p && H.isType(d, m, "Fiend") ? o : null;
   };
-  define("Bark of Dark Ruler", { activate: { when: "attack", can: (d, ctx) => !!barkPair(d, ctx.p) && d.players[ctx.p].lp > 100,
+  define("Bark of Dark Ruler", { activate: { when: "before-damage", can: (d, ctx) => !!barkPair(d, ctx.p) && d.players[ctx.p].lp > 100,
     cost: async (d, link) => {
       const o = barkPair(d, link.p), lp = d.players[link.p].lp;
       if (!o) return false;
@@ -5240,7 +5251,14 @@
     const o = await d.choose(q, "Call the type of a random card in their hand.", KINDS);
     await d.emit({ type: "reveal", p, card: c });
     if (!o || o.v !== kindOf(c)) { H.negateAttack(d); if (d.locate(A.attacker)) await d.toHand(A.attacker.card, "effect"); } }) }));
-  define("Mirror Wall", stays({ aura: (d, src, sp, z) => ((src.data.walled || []).includes(z) ? { atkMult: 0.5 } : null),
+  define("Mirror Wall", stays({
+    activate: {
+      can: (d, ctx) => ctx.event?.type !== "before-damage" || d.attack?.p === 1 - ctx.p,
+      resolve: async (d, link) => {
+        if (d.attack?.p === 1 - link.p) link.zone.data.walled = [d.attack.attacker];
+      }
+    },
+    aura: (d, src, sp, z) => ((src.data.walled || []).includes(z) ? { atkMult: 0.5 } : null),
     onEvent: onDeclared(async (d, z, p, A) => { (z.data.walled = z.data.walled || []).push(A.attacker); }), standby: payOrDestroy(2000) }));
 
   // ----- Answering a summon -----
@@ -8674,6 +8692,18 @@
     if (!a) continue;
     // (Traps and Quick-Play Spells: in your Main Phase, or in answer to anything, unless they say when)
     if (!a.when && (C.isTrap(+no) || C.icon(+no) === DM.ICON.QUICK)) a.when = ["main", "any"];
+  }
+  // Direct ATK/DEF modifiers can also start or join a chain before calculation.
+  // Preserve each card's other timing requirements (e.g. an attacking monster).
+  for (const name of [
+    "Rush Recklessly", "The Reliable Guardian", "Reinforcements", "Castle Walls",
+    "Snake Fang", "Rising Energy", "Graceful Dice", "Skull Dice", "Curse of Aging",
+    "The Big March of Animals", "Limiter Removal", "Pyramid Energy", "Unity", "Shrink",
+    "Deal of Phantom", "Energy Drain", "Micro Ray", "Mask of Weakness", "Shadow Spell",
+    "Kunai with Chain", "Blast with Chain", "Rare Metalmorph", "Aqua Chorus", "Mirror Wall"
+  ]) {
+    const a = DM.effectOf(DM.numberOf(name)).activate;
+    a.when = [].concat(a.when, "before-damage");
   }
   // A card with something to do: a Spell or Trap that can be activated, or a monster with an effect.
   DM.playable = (no) => {

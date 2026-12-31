@@ -1,0 +1,116 @@
+"use strict";
+const assert = require("node:assert/strict");
+global.window = global;
+require("../data/duel-cards");
+require("../game/duel-engine");
+const D = DuelMonsters, C = D.card;
+const card = (name, p = 0) => D.newCard(D.numberOf(name), p);
+const set = name => D.newZone(card(name), {faceUp:false, placedTurn:1});
+function duel(choose) {
+  const d = D.create({decks:[[],[]], controllers:[{choose},D.ai()]});
+  d.turn = 3;
+  d.phase = "battle";
+  d.players[0].zones[0] = D.newZone(card("Blue-Eyes White Dragon"));
+  return d;
+}
+const names = options => options.filter(o => o.card).map(o => C.name(o.card.no)).sort();
+
+async function catalog() {
+  let count = 0, actions;
+  const d = duel((d, req) => {
+    assert.equal(req.type,"battle");
+    actions = req.options.filter(o => o.act === "activate");
+    return req.options.findIndex(o => o.end);
+  });
+  const me = d.players[0];
+  d.players[1].zones[0] = D.newZone(card("Dark Magician",1));
+  for (const no of Object.keys(YUGIOH_CARDS.cards).map(Number)) {
+    if (!D.playable(no) || !(C.isTrap(no) || C.isSpell(no) && C.icon(no) === D.ICON.QUICK)) continue;
+    count++;
+    const c = D.newCard(no,0), a = D.effectOf(no).activate;
+    const zone = me.zones[5] = D.newZone(c,{faceUp:false,placedTurn:d.turn});
+    await d.battlePhase(0);
+    assert.equal(actions.length,0,C.name(no));
+    zone.placedTurn--;
+    await d.battlePhase(0);
+    assert.equal(actions.length,Number(d.canActivate(0,c,a,{zone})),C.name(no));
+    me.zones[5] = null;
+    me.hand.push(c);
+    await d.battlePhase(0);
+    assert.equal(actions.length,Number(C.isSpell(no) && d.canActivate(0,c,a,{fromHand:true})),C.name(no));
+    me.hand.pop();
+  }
+  assert(count > 300);
+  console.log("Checked hand and set-card Battle Phase menus for",count,"playable Traps and Quick-Play Spells.");
+}
+
+async function timing() {
+  const d = duel(), me = d.players[0];
+  me.hand.push(card("Rush Recklessly"),card("Dark Hole"),card("Sebek's Blessing"));
+  const choices = (event,chain=[]) => names(d.responses(0,event,chain));
+  me.zones.splice(5,4,...["Mirror Force","Draining Shield","Embodiment of Apophis","Waboku"].map(set));
+  assert.deepEqual(choices(null),["Rush Recklessly","Waboku"]);
+  d.attack = {attacker:me.zones[0],p:0,target:null};
+  assert.deepEqual(choices({type:"attack",p:0}),["Rush Recklessly","Waboku"]);
+  me.zones[9] = set("Reinforcements");
+  assert.deepEqual(choices(null),["Reinforcements","Waboku"]);
+  me.zones[5] = null;
+  me.zones[6] = set("Mirror Wall");
+  assert.deepEqual(choices({type:"before-damage",damageStep:true,p:0}),["Reinforcements","Rush Recklessly"]);
+  d.inDamageStep = true;
+  assert.deepEqual(choices({type:"before-damage",damageStep:true},[{card:card("Shrink",1),speed:2,p:1}]),["Reinforcements","Rush Recklessly"]);
+  assert.deepEqual(choices(null,[{card:card("Magic Jammer",1),speed:3,p:1}]),[]);
+  assert.deepEqual(choices({type:"battle-damage",p:1}),[]);
+  assert.deepEqual(choices({type:"battle-damage",p:1,direct:true}),["Sebek's Blessing"]);
+  d.inDamageStep = false;
+  me.zones[5] = set("Trap Jammer");
+  assert.deepEqual(choices(null,[{card:card("Mirror Force",1),speed:2,p:1}]),["Mirror Wall","Reinforcements","Trap Jammer","Waboku"]);
+  d.players[1].zones[0] = D.newZone(card("Jinzo",1));
+  assert.deepEqual(choices(null),[]);
+}
+
+async function attackChain() {
+  const d = duel((d,req) => {
+    if (req.type === "zones") return 0;
+    assert.equal(req.type,"respond");
+    const name = req.link ? "Trap Jammer" : "Rush Recklessly";
+    return req.options.findIndex(o => o.card && C.name(o.card.no) === name);
+  });
+  const me = d.players[0], foe = d.players[1];
+  me.hand.push(card("Rush Recklessly"));
+  me.zones[5] = set("Trap Jammer");
+  foe.zones[5] = D.newZone(card("Mirror Force",1),{faceUp:false,placedTurn:2});
+  d.opts.controllers[1] = {choose(d,req) {
+    assert.equal(req.type,"respond");
+    assert.deepEqual(names(req.options),["Mirror Force"]);
+    return 0;
+  }};
+  await d.attackWith(0,me.zones[0],null);
+  assert.equal(foe.lp,4300);
+  assert.equal(foe.grave.length,1);
+  assert.equal(me.grave.length,2);
+}
+
+async function attack(from) {
+  const d = duel((d,req) => {
+    if (req.type === "zones") return 0;
+    if (req.type === "respond") return req.options.findIndex(o => o.pass);
+    assert.equal(req.type,"battle");
+    if (d.atkOf(d.players[0].zones[0]) === 3000)
+      return req.options.findIndex(o => o.act === "activate" && o.from === from);
+    return req.options.findIndex(o => d.players[0].zones[0].attacks ? o.end : o.zone === d.players[0].zones[0]);
+  });
+  if (from === "field") d.players[0].zones[5] = set("Rush Recklessly");
+  else d.players[0].hand.push(card("Rush Recklessly"));
+  await d.battlePhase(0);
+  assert.equal(d.players[1].lp,4300);
+  assert.equal(d.players[0].grave.length,1);
+}
+(async()=>{
+  await catalog();
+  await timing();
+  await attackChain();
+  await attack("hand");
+  await attack("field");
+  console.log("Battle timing, restrictions, chains and attack damage passed.");
+})();

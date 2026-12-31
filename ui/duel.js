@@ -1287,12 +1287,16 @@
         }
         case "yesno": { const r = await ask(req.prompt, ["Yes", "No"], false); return r; }
         case "respond": {
-          // Allow damage modifiers before calculation on either player's attack.
           const ev = req.event, pass = req.options.length - 1;
-          // (and your own card's effect on being added from your Deck: Watapon's)
-          if (req.link ? req.link.p !== 1 : !(ev && (ev.type === "before-damage" || (ev.p === 1 && /^(summoned|flip-summoned|special-summoned|attack)$/.test(ev.type)) || (ev.p === 0 && ev.type === "added-from-deck")))) return pass;
+          // During our Battle Phase the engine filters legal responses, including
+          // attack declarations, our own chains and effects triggered by damage.
+          const ownBattle = d.phase === "battle" && d.turnPlayer === 0;
+          const usual = req.link ? req.link.p === 1 : ev && (
+            (ev.p === 1 && /^(summoned|flip-summoned|special-summoned|attack|before-damage)$/.test(ev.type)) ||
+            (ev.p === 0 && ev.type === "added-from-deck"));
+          if (!ownBattle && !usual) return pass;
           const labels = req.options.map((o) => (o.pass ? "Don't" : o.label));
-          const r = await ask(req.prompt + "\nActivate a card?", labels, false);
+          const r = await ask(req.prompt + "\nActivate a card?", labels, ownBattle);
           return r < 0 ? req.options.length - 1 : r;
         }
         default: { const r = await ask(req.prompt, req.options.map((o) => o.label), false); return r < 0 ? 0 : r; }
