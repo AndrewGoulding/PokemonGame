@@ -31,6 +31,21 @@ for (const m of Object.values(WORLD_MAPS)) {
     }
   }
 }
+for (const version of [0.25,0.75]) for (const time of [0,0.5,0.99]) {
+  let houndour = 0;
+  for (let roll=0;roll<100;roll++) {
+    const rng = [(roll+0.5)/100];
+    const wild = WORLD_MAPS.Route36.wild;
+    let start=0;
+    const index=wild.weights.findIndex(weight=>(start+=weight)>roll);
+    if (wild.slots[index].alt) rng.push(version);
+    rng.push(time,0);
+    const {species} = World.pickWild(WORLD_MAPS.Route36,()=>rng.shift());
+    assert(!species.startsWith("Nidoran"));
+    if (species==="Houndour") houndour++;
+  }
+  assert.equal(houndour,5);
+}
 const johto = Object.keys(DEX).filter(name=>DEX[name].id>=152 && DEX[name].id<=251);
 assert.equal(johto.length,100);
 assert.deepEqual(johto.filter(name=>!seen.has(name)).sort(),

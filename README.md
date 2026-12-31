@@ -4,6 +4,8 @@ A browser Pokémon game built on a Gen 6 battle engine (single, double and tag
 battles). Plain JavaScript,
 no build step and no dependencies.
 
+[National Pokédex guide · Where to find Pokémon #001–386](docs/pokedex-386.md)
+
 ## Realm Hub
 
 After choosing your starter, walk west through the gap in Pallet Town’s

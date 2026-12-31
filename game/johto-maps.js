@@ -1,4 +1,4 @@
-// Supplement the generated HGSS tables without removing any version or time-of-day slot.
+// Local encounter adjustments to the generated HGSS tables.
 (() => {
   "use strict";
   const maps = window.WORLD_MAPS;
@@ -22,7 +22,21 @@
   add("Route34", [["Furret",15],["Ledian",18],["Ariados",22]]);
   add("Route35", [["Heracross",14],["Skiploom",18]]);
   add("NationalPark", [["Sunflora",15],["Bellossom",16],["Bayleef",16]]);
-  add("Route36", [["Sudowoodo",20],["Togetic",18]]);
+  // Both versions put Nidoran in the first four slots and in morning
+  // alternatives. Redistribute their share among the other local species.
+  Object.assign(maps.Route36.wild, {
+    weights: [40,24,13,12,5,3,3],
+    slots: [
+      {species:"Pidgey", night:"Hoothoot", min:13, max:13},
+      {species:"Growlithe", alt:"Vulpix", min:13, max:13},
+      {species:"Stantler", min:13, max:13},
+      {species:"Growlithe", morning:"Pidgey", night:"Hoothoot",
+       alt:"Vulpix", altMorning:"Pidgey", altNight:"Hoothoot", min:15, max:15},
+      {species:"Houndour", min:12, max:12},
+      {species:"Sudowoodo", min:20, max:20},
+      {species:"Togetic", min:18, max:18}
+    ]
+  });
   add("Route37", [["Murkrow",15],["Quilava",16]]);
   add("BurnedTower_1F", [["Magby",14]]);
   add("Route38", [["Elekid",16],["Granbull",23]]);
