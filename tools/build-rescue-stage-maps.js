@@ -20,12 +20,12 @@ for(let i=0x1890018;i<=0x1891538;i+=8)files.set(name(i),ptr(i+4));
 // Dungeon stages with a floor mask use the game terrain atlas for the
 // surrounding walls. Keep the cutscene's original grid and floor tiles.
 const terrain=readPng(dir+"/../terrain.png");
-const biomes={181:1,183:2,185:3,187:4,190:5,196:8,197:8,199:9,200:9,202:10,203:10,206:11,209:12};
+const biomes={181:1,183:2,185:3,187:4,196:8,197:8,199:9,200:9,202:10,203:10,206:11,209:12};
 // Checkpoint masks also appear before Magma Cavern Pit and Sky Tower Summit.
 // Use the same floor tiles and neighbour masks as the playable dungeon.
 function mountain(id,grid,w,h){
-  const zone={179:0,196:10,197:10,199:12,200:12,202:14,203:14,205:16,208:18,212:34,213:37,214:35,217:29}[id];
-  const summit=[197,200,203,217].includes(id);
+  const zone={179:0,190:6,196:10,197:10,199:12,200:12,202:14,203:14,205:16,208:18,212:34,213:37,214:35,217:29}[id];
+  const summit=[190,197,200,203,217].includes(id);
   const floors=window.RescueVerified.floors[zone];
   const theme=floors.at(summit?-1:0)[window.RescueVerified.fields.indexOf("tileset")];
   const sheet=readPng(dir+"/../cells/"+theme+".png");
@@ -92,7 +92,7 @@ function extract(id,frame,plane){
     }
     layers.push(grid);
   }
-  if([179,196,197,199,200,202,203,205,208,212,213,214,217].includes(id))return mountain(id,layers[0],w*8,h*8);
+  if([179,190,196,197,199,200,202,203,205,208,212,213,214,217].includes(id))return mountain(id,layers[0],w*8,h*8);
   const pixels=new Uint8Array(w*h*64*4);
   layers.reverse();
   if(plane!=null){assert.equal(layers.length,2);layers.splice(1-plane,1);}

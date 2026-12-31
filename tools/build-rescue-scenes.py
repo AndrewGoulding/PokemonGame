@@ -135,6 +135,9 @@ def movement(i, links):
         return ['to', *dest, arg, op == 0x63]
     if op in (0x61,0x62,0x69,0x6a) and 0 < arg <= 5120:
         return ['walk' if op in (0x62,0x6a) else 'to', x, y, arg, op < 0x69]
+    # At Mt. Freeze both opponents move for the duration of the whiteout.
+    if op == 0x72 and i in (0x2586d8,0x259050):
+        return ['drift',x,y,arg,True]
     if op in (0x7e,0x84) and arg > 0:
         return ['slide',x,y,arg,op == 0x7e]
     if op in (0x68,0x70) and arg > 0:
@@ -149,7 +152,7 @@ def movement(i, links):
         return ['call', arg]
     if op == 0xe3:
         return ['await', arg]
-    if op == 0xe4 or (op == 0xe5 and i in (0x1d89a8,0x1d8cf8)):
+    if op == 0xe4 or (op == 0xe5 and i in (0x1d89a8,0x1d8cf8,0x1bbf3c,0x1bbf4c,0x1bc14c,0x258568,0x2585a8,0x259dc8,0x259df8,0x259e98)):
         return ['cue', arg]
 
 
@@ -226,6 +229,8 @@ def portrait(key, n, at, start):
         slot = 1
     elif op == 0x33:
         slot = 0
+    elif op == 0xd5:
+        slot = command(at)[3]
     elif op != 0x34 or slot < 0:
         return
     expression = None
@@ -237,7 +242,11 @@ def portrait(key, n, at, start):
             if expression is None:
                 expression = value
         elif mode < len(face_positions):
-            if expression is not None and 0 <= expression < 128:
+            # A placement supplies an initial expression. Mode 21 updates
+            # only that expression, including -2 to suppress the portrait.
+            if expression is None:
+                expression = value
+            if 0 <= expression < 128:
                 portraits.setdefault(str(key),{})[n] = [mode,expression]
             return
 
@@ -295,7 +304,7 @@ def messages(start,notes=False):
             yield op, actor, msg, i-12
 
 
-def add(key, offset, ranges, names='', unknown=''):
+def add(key, offset, ranges, names='', unknown='', cries=None):
     actors = ['@hero', '@partner', *names.split()]
     actors[1] = {'retellYes':'Whiscash', 'noChestnut':'Mankey', 'Whiscash':'Whiscash', 'Medicham':'Medicham', 'Lombre':'Lombre', 'seaStory':'Lombre',
                  'Dive':'Whiscash', 'Legendary Island':'Moltres',
@@ -310,6 +319,10 @@ def add(key, offset, ranges, names='', unknown=''):
     prev = None
     for j, (op, actor, msg, at) in enumerate(commands):
         if j in indices:
+            if cries and j in cries:
+                prev = cries[j]
+                assert command(prev)[0]==0x36 and prev<at
+                raw(key,prev+12)
             who = {0x33: '@hero', 0xd0: '@partner'}.get(op, '')
             if op == 0x33 and offset in (0x26ac5c, 0x2169d0, 0x26c2f4):
                 who = 'Judge'
@@ -356,9 +369,9 @@ def narrate(key, at, count, actors=('@hero','@partner','Mankey','Wobbuffet','Man
         raw(key, i, actors=actors)
 
 
-def menu(key, at, refusal=None, accept=None):
+def menu(key, at, refusal=None, accept=None, actors=()):
     assert rom[at-12] == rom[at+4] == 0xd9
-    choices = [operand(i, []) for i in (at, at+16)]
+    choices = [operand(i, actors) for i in (at, at+16)]
     questions.setdefault(str(key), {})[len(scenes[str(key)])-1] = [choices, [accept, refusal]]
 
 
@@ -676,12 +689,36 @@ question('snack', 0x1b46dc, 'stomach', 'Tyranitar', 'brave')
 add('brave', 0x1b3e6c, '30-31', briefing)
 add('stomach', 0x1b3e6c, '34-35 38-39', briefing)
 add(4, 0x1b3e6c, '42-49', briefing)
-add(5, 0x23ac94, '4-13 18-29 32-42 49-53', 'Zapdos Alakazam Charizard Tyranitar Shiftry')
+add(5, 0x23ac94, '0-53', 'Zapdos Alakazam Charizard Tyranitar Shiftry')
 add(7, 0x23f004, '0-11', 'Xatu Gengar', 'Xatu')
+# The question uses a shared D1 line, outside the regular voice groups.
+raw(7,0x23f484,'@partner')
 wake = len(scenes['7'])-1
-add('tickle', 0x23f004, '12-27', 'Xatu Gengar', 'Xatu')
-add('attack', 0x23f004, '28-33 35-36', 'Xatu Gengar', 'Xatu')
+# Xatu's shout (0x36) falls between his pose change and the partner's
+# startled jump. Preserve the wait on each side without replaying the cry.
+for key, indices, shout, reply in [('tickle','12-26',0x23fab8,0x23fb38),
+                                   ('attack','28-33 35',0x23fe88,0x23ff18)]:
+    add(key,0x23f004,indices,'Xatu Gengar','Xatu')
+    assert command(shout)[0]==0x36
+    raw(key,shout+12)
+    stage(key,len(scenes[key]),reply,shout,[])
+    scenes[key].append('@partner: '+operand(reply+12,[]))
+# Variable 57 switches both actor scripts to their attack handlers.
+# Partner label 0 is inside a handler, so start at the jump reaction.
+assert command(0x23fba8)[2:4]==(57,1)
+assert command(0x241bd0)[2:]==(0,57,1) and command(0x242570)[2:]==(0,57,1)
+partner = sets['192/2'][1][5][6]
+assert partner[19]==[['call',38],['call',43],['signal',5]]
+partner.append(partner[19][1:])
+beats['attack'][0][2]=[['wait',10],['resume',1,6,len(partner)-1],['cue',6],['await',5],
+                       ['resume',1,6,20],['resume',2,7,4]]
 add(7, 0x23f004, '37-78', 'Xatu Gengar', 'Xatu')
+# Both branches rejoin after the attack-specific handler at label 1.
+assert command(0x242120)[:3]==(0xf4,0,1)
+beats['7'][wake+1][2].insert(0,['resume',1,6,24])
+# Gengar slips away before the next morning.
+assert command(0x2408c8)[:3]==(0xe4,0,8)
+exits.setdefault('7',{})[len(scenes['7'])-1]=[movement(i,0) for i in range(0x2408b8,0x2408e8,16)]
 # Morning after Great Canyon. The greeting reuses an earlier string.
 balance = 'Pelipper Xatu'
 raw(7, 0x1b7bec, '@partner')
@@ -757,13 +794,41 @@ add('Fugitives', 0x1485a0, '1-13', crowd)
 add('Fugitives', 0x1485a0, '14-32 34-50', crowd)
 question('Fugitives', 0x1495e0, None, 'Townsfolk')
 add('Fugitives', 0x1485a0, '51-61', crowd)
-add('Fugitives', 0x1bb7a8, '29-49 52-55 61 63-70', 'Alakazam - - Caterpie')
+# The team flees the square together. Both greetings go to label 1.
+# Labels 2 and 3 have separate reactions, then rejoin at label 4.
+yard_cast = 'Alakazam Charizard Tyranitar Caterpie Ninetales Gardevoir'
+add('Fugitives', 0x1bb7a8, '0-5', yard_cast)
+menu('Fugitives',0x1bb918,actors=['@hero','@partner'])
+add('Fugitives', 0x1bb7a8, '6', yard_cast)
+menu('Fugitives',0x1bb9a8,'teamTired','teamDoubt')
+add('teamDoubt', 0x1bb7a8, '7-9', yard_cast)
+add('teamTired', 0x1bb7a8, '10-13', yard_cast)
+add('Fugitives', 0x1bb7a8, '14-20 24-25 28-55 61 63-70', yard_cast)
+for addr, ident in [(0x1bb6cc,'101/48'),(0x23ac18,'190/1'),(0x23ef68,'192/2')]:
+    _,_,actors,_,links = sources[addr]
+    for actor, source in zip(sets[ident],(a for a in actors if a[0])):
+        if source[0] != -1 and not source[5]:
+            actor[5] = actor_actions(source[4],links,True)
 question('Fugitives', 0x1bc898, None, '@partner')
 add('Fugitives', 0x1bb7a8, '71-72 75-77', 'Alakazam - - Caterpie')
 sendoff = 'Caterpie Metapod Diglett Jumpluff Jumpluff'
 add('departure', 0x1c0378, '0-8', sendoff, 'Caterpie')
 add('departure', 0x1c0378, '9-24', sendoff, 'Diglett')
 add('departure', 0x1c0378, '25-27', sendoff)
+# Pelipper arrives above the group. His flyover and landing each release
+# six actors before signaling completion to the hero on cue 5.
+_,_,actors,_,links=sources[0x1c02fc]
+postman=sets['101/53'][4]
+assert postman[0]==304 and actors[4][4]==0x1c1a94
+postman[5]=actor_actions(actors[4][4],links,True)
+delivery,fly_away=postman[5][10]
+assert [v for op,v,*_ in delivery if op=='signal']==[6,7,8,9,11,12,5]*2+[5]
+for action in delivery:
+    if action[0]=='signal' and action[1]!=5:
+        action[0]='broadcast'
+fly_away.append(['hide'])
+# Both teammates run south as the camera follows and the scene fades.
+beats['departure']['departure']=['101/53',0,[movement(i,links) for i in range(0x1c0e6c,0x1c0eac,16)]]
 narrate('departure', 0x218224, 3)
 narrate('departure', 0x218674, 1)
 narrate('departure', 0x218714, 2)
@@ -809,7 +874,8 @@ entrance('8',0x245608,0x245648,'Pursuers')
 add(8, 0x24625c, '0-5')
 entrance('8',0x2466a0,0x2467d0,'')
 add(47, 0x24625c, '12-15')
-add(9, 0x24991c, '0-3 6-10 16-18 21-29 32-39 41-43 47-55', 'Moltres')
+add(9, 0x24991c, '0-3 6-10 16-18 21-29 32-39 41-43 47-58', 'Moltres',
+    cries={25:0x249d20,39:0x24a090,50:0x24a340,55:0x24a500})
 narrate(9, 0x219914, 7)
 entrance('9',0x24c2fc,0x24c3ac,'')
 add(11, 0x24fd30, '0-2 6-10 12-17 19-22 27-62', 'Articuno Absol', 'Absol')
@@ -823,6 +889,13 @@ add(11, 0x2525e4, '14-20 26 28-29', 'Gardevoir Ninetales')
 entrance('13',0x257f94,0x2582d4,'Alakazam Charizard Tyranitar Ninetales')
 assert command(0x258074-12)[:3]==(0x0c,1,-1)
 assert ['enter',1] in beats['13'][5][2]
+# The normal exit scanner stops at the first two-frame flash, midway
+# through the fight. Continue to the station change before Ninetales speaks.
+assert command(0x2586f8)[:3]==(0xe4,0,3)
+links=sources[0x257ee8][4]
+clash=[step for i in range(0x2582e8,0x2586f8,16) if (step:=movement(i,links))]
+assert [a[1] for a in clash if a[0]=='fade']==[2,3,2,3,90]
+exits['13'][len(scenes['13'])-1]=clash
 add(13, 0x2596e4, '0-29 31-37 40-54 56-77 79-85', 'Alakazam Charizard Tyranitar Ninetales Gardevoir','Ninetales')
 narrate(13,0x25949c,5,('@hero','@partner','Ninetales','Groudon'))
 narrate(13, 0x14da68, 1)
@@ -1233,6 +1306,8 @@ for start,(map_id,group,players,index,links) in sorted(sources.items()):
         if op == 0x2d and mode == 9:
             actors[arg] = '@partner' if x == 34 else locals_by_id[word(0x11e63c+12*x)>>16]
         if op == 0x34:
+            if (map_id,group)==(101,53):
+                portrait('local101-53-'+str(index),len(lines),i,start)
             line = operand(i+12,actors)
             assert actors[arg] and not re.search(r'[~#$]',line), (hex(i),line)
             lines.append(actors[arg]+': '+line)

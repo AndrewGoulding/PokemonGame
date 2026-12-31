@@ -4,12 +4,12 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "2",59,59,Check playback,Chromium rescue-bosses.js 2 + direction test
 "3",49,49,Check playback,Direction test for sector entrances
 "4",56,56,Check playback,Direction test for sector entrances
-"5",38,38,Check playback,
-"7",83,83,Check playback,
+"5",54,54,Check playback,Chromium summit and Shiftry entrance
+"7",84,84,Check playback,Chromium partner prompt and attack branch
 "8",17,17,Check playback,
-"9",52,45,Check branch and key mapping,
+"9",59,52,Check branch and key mapping,Four Moltres cries in direction test
 "11",97,92,Check branch and key mapping,
-"13",241,235,Check branch and key mapping,
+"13",241,235,Check branch and key mapping,Chromium charge through Ninetales intervention
 "15",12,12,Check playback,
 "17",13,13,Check playback,
 "28",23,23,Check playback,
@@ -91,8 +91,8 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "snack",2,2,Check playback,
 "brave",2,2,Check playback,
 "stomach",4,4,Check playback,
-"tickle",16,16,Check playback,
-"attack",8,8,Check playback,
+"tickle",17,17,Check playback,Direction test for Xatu reaction
+"attack",9,9,Check playback,Direction test and Chromium cry
 "worried",4,4,Check playback,
 "unconcerned",9,9,Check playback,
 "knowBalance",2,2,Check playback,
@@ -122,8 +122,10 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "takeCare",3,3,Check playback,
 "cleared",3,3,Check playback,
 "Whiscash",62,62,Check playback,
-"Fugitives",107,107,Check playback,
-"departure",34,28,Check branch and key mapping,
+"Fugitives",126,126,Check playback,Chromium partner prompts and yard entrance
+"teamDoubt",3,3,Check playback,Direction test for partner response
+"teamTired",4,4,Check playback,Direction test for partner response
+"departure",34,29,Check branch and key mapping,Chromium farewell and direction test for Pelipper
 "lapisArrival",12,12,Check playback,
 "camp8",1,1,Check playback,
 "camp8Wait",1,1,Check playback,

@@ -58,7 +58,10 @@ window.RescueStory=(()=>{
     function emit(line,i,first=true){
       // The founding scene names the team after its pages have been queued.
       const render=()=>line.replace(/@(hero|partner|species|team|first|second|area)\b/g,(_,k)=>names[k]);
-      result.push(staged?{get text(){return render();},key,index:i,card:D.cards[key]?.[i],question:D.questions[key]?.[i],beat:first?D.beats[key]?.[i]:null}:render());
+      if(!staged)return result.push(render());
+      const prompt=D.questions[key]?.[i];
+      const question=prompt&&[prompt[0].map(label=>label.replaceAll("@partner",()=>partner)),prompt[1]];
+      result.push({get text(){return render();},key,index:i,card:D.cards[key]?.[i],question,beat:first?D.beats[key]?.[i]:null});
     }
     for(let i=0;i<lines.length;i++){
       const group=D.voices[key]?.[i];
@@ -479,6 +482,14 @@ window.RescueStory=(()=>{
           const replies=["local101-53-2","local101-53-5"].flatMap(k=>scene(s,k,staged));
           // Both friends call out before the partner's final reply.
           const at=staged?farewell.findIndex(line=>line.index===25):25;
+          if(staged){
+            // The friends call after the team starts walking away. The
+            // response can have a different page count for each partner.
+            replies[0].beat=farewell[at].beat;
+            farewell[at].beat=null;
+            farewell.splice(farewell.findIndex(page=>page.card!=null),0,
+              {silent:true,beat:D.beats.departure.departure});
+          }
           farewell.splice(at,0,...replies);
           return [...scene(s,key,staged),...farewell,...scene(s,"lapisArrival",staged)];
         }

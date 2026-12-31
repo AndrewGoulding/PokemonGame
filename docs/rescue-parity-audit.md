@@ -46,6 +46,16 @@ Run `node tests/rescue-continuity-test.js`, `node tests/rescue-direction-test.js
 - Reduced motion processes the same ground cues without rendering the in-between frames. Damage appears for the full impact interval. The [accessibility test](../tests/browser/rescue-accessibility.js) exercises speaker changes, long words, mute and missing audio. The [sprite test](../tests/browser/rescue-sprites.js) rendered 419 species and form names and 116 effect atlases with sound disabled.
 - The scene extractor check and ROM audit matched the supplied B24E file. The floor audit used preseed 1 across 1,491 floors. All 60 Rescue headless scripts and the game smoke test passed. Chromium checks used prepared saves for Caterpie, scene direction, camp refusal and retry, presentation, projectiles, sprites and accessibility. The camp check now reads the canvas transcript and selects Others, Quicksave or Give Up, then Give Up. The on-screen A and B buttons were exercised with pointer input. An uninterrupted campaign, physical gamepad checks, a visual comparison of every scene and playback with the optional soundtrack installed remain open.
 
+## Phase 4 progress
+
+This pass covers the Mt. Thunder rescue, Great Canyon and the fugitive journey through the confrontation at Mt. Freeze. The [scene sheet](rescue-scene-review.csv) records the individual checks. The B24E extractor now reads the initial expression on portrait placement as well as subsequent changes. It records 2,318 portrait cues across the game. Some cues have no matching visible actor or picture.
+
+- At Mt. Thunder, scene 190/1 uses the summit arena from tileset 66 and the full message sequence starting at 0x23AC88. Shiftry enters after Zapdos flies off.
+- At the Hill of the Ancients, the shared prompt at 0x23F478 precedes the two choices. Variable 57 selects separate partner and Xatu reactions. Both branches include Xatu’s cry and rejoin at the same cue.
+- The yard conversation beginning at 0x1BB79C includes the two greetings and the two different responses to the hero’s doubts. The two silent answers in the square both go to label 35. The alternatives at 0x1BC89C both go to label 18. During the farewell, Pelipper’s two sets of signals turn the onlookers and advance the partner’s movement script.
+- The Mt. Blaze scene includes the four cries and the partner’s reaction after takeoff. The Mt. Freeze confrontation follows the fight from 0x2582E8 to the whiteout before Ninetales interrupts.
+- Run `node tests/rescue-direction-test.js` for both choices, movement, and transition checks. [The Chromium test](../tests/browser/rescue-thunder-trail.js) uses a prepared Mudkip team with a nicknamed Charmander. It advances intervening lines automatically, checks selected scenes with reduced motion and plays the Mt. Freeze confrontation at normal speed. This is a script comparison and targeted playback check. Continuous keyboard play and frame-by-frame comparison remain open.
+
 ## What passed on this checkout
 
 | Check | Evidence and boundary |

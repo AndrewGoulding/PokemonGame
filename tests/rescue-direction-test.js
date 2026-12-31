@@ -330,6 +330,47 @@ assert.equal(s.jobs[2],3);
 assert(!S.events(s).some(e=>e.key==="Caterpie"));
 S.credit(s);S.credit(s);
 assert(S.events(s).some(e=>e.key==="Caterpie"));
+// Follow the B24E signals through the partner choices and the send-off.
+{
+  const team=Rescue.load({hero:"Mudkip",partner:"Charmander",cleared:[0,1,2,3,4,5,7],story:["Whiscash"]});
+  function run(stage,steps){
+    for(const frame of R.perform(stage,stage.actors[0],steps))assert(stage.frame<10000);
+  }
+  const thunder=R.setup(team,"190/1");
+  assert.equal(S.scene(team,5)[0],"Zapdos: Gyaoooh!");
+  assert(!thunder.actors.at(-1).active);
+  for(let i=0;i<=10;i++)run(thunder,D.beats[5][i][2]);
+  assert(thunder.actors.at(-1).active);
+  assert.equal(thunder.actors[2].height,128);
+  for(const branch of ["tickle","attack"]){
+    const hill=R.setup(team,"192/2");
+    for(let i=0;i<=D.wake;i++)run(hill,D.beats[7][i][2]);
+    assert.match(S.scene(team,7)[D.wake],/what should we do/);
+    for(const [,owner,steps] of Object.values(D.beats[branch]))run(hill,steps);
+    assert.equal(hill.actors[2].next[7],6);
+    assert.match(S.scene(team,branch).at(-2),/^Kwa+ah!/);
+    run(hill,D.beats[7][D.wake+1][2]);
+    assert.equal(hill.actors[1].next[6],24);
+  }
+  const yard=R.setup(team,"101/53");
+  const pages=S.events(team,true).find(v=>v.key==="Fugitives").lines;
+  for(const page of pages){
+    if(page.beat?.[0]==="101/53")run(yard,page.beat[2]);
+    if(page.key==="local101-53-2"){
+      assert(!yard.actors[4].active);
+      assert(Math.abs(yard.actors[0].y-yard.actors[1].y)<32);
+      assert.equal(yard.actors[1].next[6],14);
+    }
+  }
+  assert.equal(yard.actors[1].next[6],15);
+  assert.equal(yard.fade.alpha,1);
+  assert.equal(S.scene(team,9).filter(v=>/^Gya+ah!/.test(v)).length,4);
+  const peak=R.setup(team,"203/2");
+  for(let i=0;i<18;i++)run(peak,D.beats[13][i][2]);
+  run(peak,D.exits[13][17]);
+  assert.equal(peak.fade.alpha,1);
+  assert.equal(peak.fade.frames,90);
+}
 global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
 (async()=>{
   {
@@ -375,7 +416,7 @@ global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
     ["Underground",[1,0],"refuseRescue"],["Underground",[0],null],
     ...[8,9,11,13].flatMap(id=>[["camp"+id,[1],"camp"+id+"Wait"],
       ["camp"+id,[0,0],"camp"+id+"Go"],["camp"+id,[0,1],"camp"+id+"Side"]]),
-    ["Fugitives",[1,0],null],[11,[0,1],null],
+    ["Fugitives",[1,0,0,0],"teamDoubt"],["Fugitives",[0,1,1,1],"teamTired"],[11,[0,1],null],
     ["Lombre",[0],"seaStory"],["Lombre",[1],"declineLombre"],
     ["formation",[1,0],"formationNo"],[42,[1,1,0],"refuseDeal"],["handover",[0],"giveChestnut"],["handover",[1],"keepChestnut"],
     ["Escort",[1,1,0],"refuseFreeze"],["Murky escort",[1,1,0],"refuseMurky"]]){

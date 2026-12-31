@@ -295,15 +295,15 @@ window.RescueDirector=(()=>{
         }
         a.moving=false;
       }
-      if(op==="to"||op==="walk"||op==="glide"||op==="slide"){
+      if(op==="to"||op==="walk"||op==="glide"||op==="slide"||op==="drift"){
         const absolute=op==="to"||op==="glide";
         const dx=absolute?(x??a.x)-a.x:x,dy=absolute?(y??a.y)-a.y:y;
         const fromX=a.x,fromY=a.y;
         // Speed commands clamp each axis independently in 24.8 fixed point.
         // Timed commands instead interpolate both axes over the same duration.
-        const timed=op==="glide"||op==="slide";
+        const timed=op==="glide"||op==="slide"||op==="drift";
         const length=timed?Math.hypot(dx,dy):Math.max(Math.abs(dx),Math.abs(dy));
-        const frames=op==="glide"&&!flag?z:timed?Math.max(1,Math.floor(length*256/z)):Math.ceil(length*256/z);
+        const frames=op==="drift"||(op==="glide"&&!flag)?z:timed?Math.max(1,Math.floor(length*256/z)):Math.ceil(length*256/z);
         const keepFacing=op!=="glide"&&flag;
         a.moving=true;
         for(let t=1;t<=frames;t++){
@@ -372,6 +372,9 @@ window.RescueDirector=(()=>{
     // Start the station clock only once the new background is available.
     const [reactions]=await Promise.all([globalThis.RescueSprites?.reactions(),stage.image.decode?.(),stage.yard?.decode?.(),
       ...stage.actors.filter(a=>a.name).map(a=>globalThis.RescueSprites?.load(a.name)?.ready)]);
+    // Ninetales interrupts the clash before the whiteout lifts.
+    if(set==="203/3"&&!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+      stage.fade={alpha:1,color:0xffffff,remaining:0,frames:90};
     // The first three lines come from the darkness before the rescue party enters.
     if(set==="218/1")stage.fade={alpha:1,color:0,remaining:0,frames:30};
     const effects=set==="101/68"?RescueDirection.reunionEffects:RescueDirection.groundEffects[set];
@@ -525,7 +528,11 @@ window.RescueDirector=(()=>{
           finally{if(current)delete current.portrait;}
         }
         const exit=RescueDirection.exits[key]?.[index];
-        if(exit&&beat&&!entry.question&&queue[0]?.beat?.[0]!==beat[0]&&(queue[0]?.key!==key||beat[0]==="101/83")){
+        // These stations finish with scripted movement before the next
+        // station in the same event. A second voice page has no beat.
+        const nextSet=queue[0]?.beat?.[0];
+        const changingStation=beat?.[0]==="101/83"||(nextSet&&["192/2","203/2"].includes(beat?.[0]));
+        if(exit&&beat&&!entry.question&&nextSet!==beat[0]&&(queue[0]?.key!==key||changingStation)){
           window.Screen?.say?.("");
           await animate(perform(current,current.actors[beat[1]],exit));
         }
