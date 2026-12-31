@@ -645,6 +645,7 @@ window.RescueAI=(()=>{
       if(runAway(u,true))spot.runAway=true;
       // Keep the AI's previous path node separate from this turn's visual step.
       if(u.movedFrom!=null)Object.defineProperty(spot,"movedFrom",{value:u.movedFrom});
+      if(u.followTile&&spot.k===index(f,u.followTile))Object.defineProperty(spot,"followed",{value:true});
       if(u.trail)spot.trail=u.trail;
       if(u.side&&u.credit)spot.credit=u.credit;
       if(u.facing!=null)spot.facing=u.facing;
@@ -666,7 +667,7 @@ window.RescueAI=(()=>{
     if(delta>0){
       const damage=Math.max(1,delta-s.training);
       const result=Rescue.takeDamage(s,n,damage);
-      if(!result&&u.hp>0&&u.gear===16)RescueProgress.gain(s,n,damage,report.prompts);
+      if(!result&&u.hp>0&&u.gear===16)RescueProgress.gain(s,n,damage,report.prompts,report.levelUps);
       if(result==="revived"&&!u.leader)u.fx=(r.allyFx??={})[n]={};
       if(result==="lost"||result==="fallen"||result==="revived"||!report.result)
         Object.assign(report,{damage,result,target:n});
@@ -677,7 +678,7 @@ window.RescueAI=(()=>{
   }
   // Transient turn log. The board may have removed a KO by the time it is painted.
   function record(report,u,target,move,before,result={}){
-    const point=a=>({name:a.name,x:a.x,y:a.y,leader:!!a.leader,ally:a.side===0});
+    const point=a=>({id:a.id,name:a.name,x:a.x,y:a.y,leader:!!a.leader,ally:a.side===0});
     const amount=before-(target.hp??before);
     (report.animations??=[]).push({noteIndex:report.notes.length,from:point(u),to:point(target),move:move||"Attack",
       label:result.missed?"Miss":result.blocked?"Blocked":amount>0?"−"+amount:amount<0?"+"+(-amount):"",
@@ -829,14 +830,9 @@ window.RescueAI=(()=>{
     reward.record({kind:target.credit||kind,...result});
     (report.defeated??=[]).push({name:target.name,level:target.level,pp:target.pp,...(ctx.f.guardSpawns?.includes(target.id)?{boss:true}:{}),
       attacker:u.name,dx:target.x-hero.x,dy:target.y-hero.y});
-    const payout=reward.finish("party",report.prompts);
+    const payout=reward.finish("party",report.prompts,report.levelUps);
     report.animations.at(-1).reward=payout;
-    const {xp,promoted}=payout;
-    report.xp+=xp;
-    for(const member of promoted){
-      const name=RescueStory.displayName(s,member),level=RescueProgress.level(s,member);
-      (report.levelUps??=[]).push(name+" Lv. "+level+": "+RescueDialogue.line(s,member,"dungeon_level_up"));
-    }
+    report.xp+=payout.xp;
   }
   function auto(ctx,u,random){
     const {s,f,list}=ctx;
@@ -920,7 +916,7 @@ window.RescueAI=(()=>{
   }
   function cycle(ctx,act,random){
     const {s,list,hero,primary,f}=ctx,r=s.run;
-    const report=ctx.report={notes:[],xp:0,prompts:[]};
+    const report=ctx.report={notes:[],xp:0,prompts:[],levelUps:[]};
     RescueEffects.refresh(r,list);
     // Keep the board and the persistent team in sync between actors.
     // Residual damage is not reduced by training or credited to a move.

@@ -143,8 +143,8 @@ window.RescueVisuals=(()=>{
     if(level===100){tile(0x294,56);tile(0x295,64);}else digits(level,64);
     tile(0x2bb,72);tile(0x2bc,80);digits(hp,104);tile(0x2bd,112);digits(max,136);
     const width=Math.min(max,96),fill=Math.floor(Math.max(0,Math.min(hp,max))*width/max);
-    g.fillStyle=data.colors[3];g.fillRect(144,1,width,6);
-    g.fillStyle=data.colors[0];g.fillRect(144,2,width,4);
+    g.fillStyle="#f8f8f8";g.fillRect(144,1,width,6);
+    g.fillStyle="#f88058";g.fillRect(144,2,width,4);
     g.fillStyle="#58f858";g.fillRect(144,2,fill,4);
   }
   return {teamShadow,weather,weatherEffect,preload,register,anchor,background,screen,status,line,clock,hz,reduced};

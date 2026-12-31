@@ -47,9 +47,10 @@ const T=require("./lib"),assert=require("node:assert/strict");
     }
     await key("x");await shot("topics","Hints");await key("x");await shot("back","Others");
     for(let i=0;i<3;i++)await key("ArrowDown");
-    await key("z");await shot("settings");
-    for(let i=0;i<6;i++){await key("ArrowRight");if(i<5)await key("ArrowDown");}
-    await shot("changed");await key("x");await idle();
+    await key("z");await key("z");await shot("settings");
+    for(let i=0;i<5;i++){await key("ArrowRight");if(i<4)await key("ArrowDown");}
+    await shot("changed");await key("x");await key("ArrowDown");await key("z");
+    await key("ArrowRight");await key("x");await key("x");await idle();
     assert.deepEqual(await s.eval(()=>{
       const t=Game.player.realms.rescue;
       return Rescue.dungeonOptions.map(([,k])=>t[k]);

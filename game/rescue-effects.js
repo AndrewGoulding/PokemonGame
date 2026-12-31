@@ -256,13 +256,13 @@ window.RescueEffects=(()=>{
     stats[key]=(stats[key]||0)+gain;
     u[field]+=gain;
   }
-  function changeLevel(s,u,delta,prompts){
+  function changeLevel(s,u,delta,prompts,levelUps){
     const n=u.name,lv=Math.min(100,Math.max(1,u.level+delta));
     if(lv===u.level)return;
     const curve=RescueGrowth[F.speciesName(n)][1];
     const old=RescueProgress.stats(n,u.level,u.side?undefined:s);
     if(u.side)u.fx.itemLevel=lv;
-    else if(delta>0)RescueProgress.gain(s,n,curve[lv-1]-RescueProgress.total(s,n),prompts);
+    else if(delta>0)RescueProgress.gain(s,n,curve[lv-1]-RescueProgress.total(s,n),prompts,levelUps);
     else{
       const dest=RescueIQ.record(s,n);
       (dest.levels??={})[n]=lv;
@@ -337,7 +337,7 @@ window.RescueEffects=(()=>{
       case 69:C.inflict(u,"Sleep",hero,roll,list);break;
       case 71:if(Rescue.floorRules(r)?.warpSeeds!==false)warp(ctx,u,roll);break;
       case 72:C.cure(fx,"Frozen");u.hp=Math.max(0,u.hp-(f.guards?.length?15:20));break;
-      case 74:changeLevel(s,u,1,report.prompts);break;
+      case 74:changeLevel(s,u,1,report.prompts,report.levelUps);break;
       case 75:C.cure(fx,"Sleep");delete fx.yawn;fx.sleepless=5;break;
       case 77:
         if(!u.side){

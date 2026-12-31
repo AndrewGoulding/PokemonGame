@@ -56,7 +56,7 @@ window.RescueProgress=(()=>{
     if(raw?.levels?.[name])dest.levels[name]=lv;
     if(xp>floor&&lv<100)(dest.exp??={})[name]=Math.min(next-1,xp);
   }
-  function gain(s,name,amount,prompts){
+  function gain(s,name,amount,prompts,levelUps){
     const dest=record(s,name),curve=table(name),old=level(s,name);
     if(old===100||!Number.isSafeInteger(amount)||amount<=0)return 0;
     const xp=Math.min(curve[99],total(s,name)+amount);
@@ -65,6 +65,15 @@ window.RescueProgress=(()=>{
     if(xp>curve[lv-1])(dest.exp??={})[name]=xp;
     else if(dest.exp)delete dest.exp[name];
     if(lv===old)return 0;
+    if(levelUps){
+      const before=stats(name,old,s),after=stats(name,lv,s);
+      const gains=[];
+      for(const [key,label] of Object.entries({hp:"HP",atk:"Attack",def:"Defense",spAtk:"Sp. Atk.",spDef:"Sp. Def."})){
+        const increase=after[key]-before[key];
+        if(increase>0)gains.push(label+" went up "+increase+"!");
+      }
+      levelUps.push({name,lv,gains});
+    }
     RescueMoves.advance(s,name,old,lv,prompts);
     dest.levels[name]=lv;
     if(s.run){
@@ -91,20 +100,20 @@ window.RescueProgress=(()=>{
       if(damage>0&&(kind==="move"||kind==="linked"))
         usage=kind==="linked"?"linked_move":"single_move";
     }
-    function finish(cause="party",prompts){
+    function finish(cause="party",prompts,levelUps){
       const xp=reward(foe,lv,cause==="environment"?"indirect_environment_ko":usage);
       const active=RescueFriends.party(s);
       const recipients=members.filter(name=>xp>0&&active.includes(name)&&level(s,name)<100);
-      const promoted=recipients.filter(name=>gain(s,name,xp,prompts)>0);
+      const promoted=recipients.filter(name=>gain(s,name,xp,prompts,levelUps)>0);
       return {xp,promoted,recipients};
     }
     return {record,finish};
   }
-  function joySeed(s,name,prompts){
+  function joySeed(s,name,prompts,levelUps){
     if(!s.joySeeds||!RescueFriends.party(s).includes(name))return false;
     const lv=level(s,name);
     if(lv>=100)return false;
-    gain(s,name,table(name)[lv]-total(s,name),prompts);
+    gain(s,name,table(name)[lv]-total(s,name),prompts,levelUps);
     RescueItems.consume(s,74);
     return true;
   }

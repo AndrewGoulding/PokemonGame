@@ -143,7 +143,7 @@ window.RescueOpening=(()=>{
         let visible="";
         for(const part of page.split("#W")){
           visible+=part;
-          const rows=wrap(visible,story?208:216),pageSize=field?4:10;
+          const rows=wrap(visible,field||story?200:216),pageSize=field?(story?4:6):10;
           for(let i=0;i<rows.length;i+=pageSize){
             const lines=rows.slice(i,i+pageSize),firstPage=i===0;
             show(opening?"intro":"dialogue",visible,frame=>{
@@ -160,15 +160,21 @@ window.RescueOpening=(()=>{
                 canvas.dataset.portrait=String(cell);
               }
               if(speaker)portrait(y-9);
+              if(field&&!story&&Game.player.realms.rescue.run&&!opening){
+                const top=192-Math.max(40,lines.length*12+8);
+                panel(8,top,224,192-top);
+                lines.forEach((line,i)=>text(line,20,top+4+12*i));
+                return;
+              }
               if(story)box(8,y-5,224,165-y);
               else if(!opening)box(4,y-9,232,lines.length*14+22);
               lines.forEach((line,i)=>{
                 const split=story&&!i&&firstPage?line.indexOf(":"):-1;
-                if(split<0)text(line,field&&!center?12:120,y+14*i,white,!field||center);
+                if(split<0)text(line,field&&!center?20:120,y+14*i,white,!field||center);
                 else{
                   const name=line.slice(0,split+1);
-                  text(name,12,y,gold);
-                  text(line.slice(split+1),12+width(name),y);
+                  text(name,20,y,gold);
+                  text(line.slice(split+1),20+width(name),y);
                 }
               });
               const top=(story?151:y+14*lines.length+2)+((frame>>4)&1);
@@ -380,6 +386,114 @@ window.RescueOpening=(()=>{
       });
     }
     // B24E dungeon inventory has two ten-slot pages followed by single items.
+    // Dungeon windows use a 12-pixel baseline and share a border with
+    // their title tab. A second choice window leaves the list visible.
+    function panel(x,y,w,h){
+      const border=["#7868f8","#f87050","#58c888"][Game.player.realms.rescue.windows||0];
+      rect(x+2,y,w-4,h,border);
+      rect(x,y+2,2,h-4,border);
+      rect(x+w-2,y+2,2,h-4,border);
+      g.clearRect(x+7,y+3,w-14,h-6);
+      rect(x+7,y+3,w-14,h-6,"#08183888");
+      rect(x+7,y+3,w-14,1,"#282058");
+      rect(x+7,y+h-4,w-14,1,"#b8c0ff");
+    }
+    function fit(label,x,y,max,color=white){
+      g.save();g.translate(x,y);g.scale(Math.min(1,max/Math.max(1,width(label))),1);
+      text(label,0,0,color);g.restore();
+    }
+    function tab(title,w=96){
+      panel(16,10,w,22);
+      fit(title,25,14,w-18);
+    }
+    function side(actions,choice,frame,x=168,disabled=[]){
+      panel(x,24,232-x,12+actions.length*12);
+      actions.forEach((a,i)=>{
+        if(choice===i)pointer(x+7+((frame>>4)&1),30+i*12);
+        fit(a,x+16,30+i*12,208-x,disabled.includes(a)?"#8496ae":white);
+      });
+    }
+    function dungeonList(title,items,opts){
+      let cursor=opts.cursor||0,choice=-1,shift=false;
+      const {moves,team,settings}=opts,shown=Math.min(items.length,opts.shown||11);
+      const actions=()=>opts.actions?.[cursor];
+      show("choice",title,frame=>{
+        if(opts.stairs){
+          tab(title);
+          panel(8,24,160,32);text(title,24,34);
+          side(items,cursor,frame);
+          return;
+        }
+        const start=Math.min(items.length-shown,Math.max(0,cursor-shown+1));
+        const w=team?128:settings?208:opts.w||160;
+        if(!team)tab(title,moves?120:96);
+        panel(8,team?16:24,w,moves?64:Math.max(opts.minHeight||0,16+shown*12));
+        items.slice(start,start+shown).forEach((label,j)=>{
+          const i=j+start,y=(team?24:32)+j*12;
+          if(i===cursor)pointer(15+((frame>>4)&1),y);
+          if(moves){
+            const {pp,active,linked}=moves[i];
+            if(active)text("*",24,y,gold);
+            fit(label,linked?38:32,y,linked?72:78,"#58f858");
+            text(pp,151-width(pp),y);
+          }else if(team){
+            if(!i)text("*",24,y,gold);
+            fit(label,32,y,71,"#f8f800");
+            ["0110110","1111111","1111111","0111110","0011100","0001000"].forEach((bits,y1)=>{
+              for(let j=0;j<7;j++)if(bits[j]==="1")rect(106+j,y+3+y1,1,1,team[i]);
+            });
+          }else if(settings){
+            const row=settings[i];
+            text(label,24,y);
+            row.values.forEach((v,j)=>{
+              const x=96+Math.floor(112*j/row.values.length);
+              text(v,x,y);
+              if(j===row.value)rect(x,y+11,width(v),1,white);
+            });
+          }else fit(label,24,y,w-26,opts.disabled?.includes(i)?"#8496ae":white);
+        });
+        if(moves){
+          if(opts.multiple){
+            g.save();g.translate(150,0);g.scale(-1,1);pointer(4,19);g.restore();
+            pointer(153,19);
+          }
+          if(choice<0){
+            panel(8,104,224,40);
+            text(shift?"Up / Down: Shift moves":"R + Up / Down: Shift moves",20,111);
+            text("SELECT: Switch set moves",20,123);
+          }
+        }
+        if(choice>=0)side(actions(),choice,frame,team?136:168);
+      });
+      return GbaMenus.keys(k=>{
+        if(choice>=0){
+          if(k==="b")choice=-1;
+          else if(k==="a")return {cursor,action:actions()[choice]};
+          else if(k==="up"||k==="down")choice=(choice+actions().length+(k==="up"?-1:1))%actions().length;
+          return;
+        }
+        if(k==="b")return -1;
+        if(k==="a"&&!opts.disabled?.includes(cursor)){
+          if(actions())choice=0;
+          else return cursor;
+        }
+        if(k==="left"||k==="right"){
+          const delta=k==="left"?-1:1;
+          if(moves)return {page:delta};
+          opts.adjust?.(cursor,delta);
+        }
+        if(moves&&k==="r")shift=!shift;
+        if(moves&&k==="select")return {cursor,action:"Toggle"};
+        if(moves&&k==="start")return {cursor,action:"Info"};
+        if(k==="up"||k==="down"){
+          const delta=k==="up"?-1:1;
+          if(shift)return {cursor,delta};
+          do{cursor=(cursor+items.length+delta)%items.length;}while(moves?.[cursor].linked);
+          canvas.dataset.cursor=cursor;
+          canvas.setAttribute("aria-label",title+" "+items[cursor]);
+        }
+      },{linkShop:!!moves});
+    }
     async function dungeonItems(pages,icon,page=0){
       let cursor=0,choice=-1;
       const current=()=>pages[page].rows[cursor];
@@ -387,27 +501,17 @@ window.RescueOpening=(()=>{
         const {title,rows}=pages[page],row=current();
         const actions=row.actions;
         show(choice<0?"items":"item-actions",[title,row.name,...(choice<0?[]:actions)].join("\n"),frame=>{
-          const arrow=11+((frame>>4)&1);
-          box(4,4,164,26+rows.length*13);
-          text(title,14,10,blue);
-          text("< "+(page+1)+"/"+pages.length+" >",138,10,gold,true);
+          tab(title);
+          panel(8,24,160,16+rows.length*12);
+          text("< "+(page+1)+"/"+pages.length+" >",116,14);
           rows.forEach((v,i)=>{
-            const y=24+i*13;
-            if(i===cursor)pointer(arrow,y);
-            if(v.id)icon(g,v.id,17,y-2);
-            text(v.name,34,y,v.sticky?"#ffa097":i===cursor?gold:white);
-            if(v.qty>1)text(String(v.qty),159-width(String(v.qty)),y,blue);
+            const y=32+i*12;
+            if(i===cursor)pointer(15+((frame>>4)&1),y);
+            if(v.id)icon(g,v.id,21,y-2);
+            fit(v.name,38,y,v.qty>1?96:118,v.sticky?"#ffa097":white);
+            if(v.qty>1)text(String(v.qty),157-width(String(v.qty)),y,blue);
           });
-          if(choice>=0){
-            box(169,20,67,12+actions.length*14);
-            actions.forEach((a,i)=>{
-              if(choice===i)pointer(174+((frame>>4)&1),26+i*14);
-              text(a,182,26+i*14,row.disabled?.includes(a)?"#8496ae":choice===i?gold:white);
-            });
-          }
-          box(4,162,232,26);
-          text(row.sticky?"Sticky":row.hint||"A  Choose",14,169,row.sticky?"#ffa097":blue);
-          text(row.id?"START  Info":"B  Back",222-width(row.id?"START  Info":"B  Back"),169,gold);
+          if(choice>=0)side(actions,choice,frame,168,row.disabled);
         });
       }
       for(;;){
@@ -437,12 +541,10 @@ window.RescueOpening=(()=>{
         const lines=wrap(body,210);
         for(let i=0;i<lines.length;i+=9){
           show("item-info",row.name+"\n"+body,()=>{
-            box(4,12,232,166);
-            icon(g,row.id,12,18);
-            text(row.name,32,20,gold);
-            rect(14,36,212,1,blue);
-            lines.slice(i,i+9).forEach((line,j)=>text(line,14,42+13*j));
-            text(i+9<lines.length?"Next":"Back",202,159,blue);
+            tab(row.name,144);
+            panel(8,24,224,128);
+            lines.slice(i,i+9).forEach((line,j)=>fit(line,20,32+12*j,198));
+            if(i+9<lines.length)pointer(215,136,0);
           });
           if(await GbaMenus.keys(k=>k==="a"?false:k==="b"?true:undefined))break;
         }
@@ -535,6 +637,7 @@ window.RescueOpening=(()=>{
       for(;tick<62;tick++)await new Promise(resolve=>requestAnimationFrame(resolve));
     }
     async function choose(prompt,left,top,items,opts={}){
+      if(opts.dungeon)return dungeonList(prompt,items,opts);
       if(opts.rows)return linkList(prompt,items,opts);
       if(opts.club||opts.courses)return pagedList(prompt,items,opts);
       if(opts.questionId!=null){
@@ -547,7 +650,7 @@ window.RescueOpening=(()=>{
       let cursor=Math.min(items.length-1,Math.max(0,opts.cursor||0));
       if(opts.render){
         // Destination atlas and journal pages share the Rescue Team font.
-        const surface={g,rect,box,text,width};
+        const surface={g,rect,box,text,width,panel,tab,fit};
         show("pages",items[cursor],()=>opts.render(surface,cursor));
         return GbaMenus.keys(k=>{
           if(k==="a")return cursor;
@@ -701,20 +804,6 @@ window.RescueOpening=(()=>{
       // The dungeon uses three translucent windows, unlike the town menu.
       const party=r?RescueFriends.party(s).slice(0,4):[];
       function dungeonMenu(frame){
-        const border=["#7868f8","#f87050","#58c888"][s.windows||0];
-        function panel(x,y,w,h){
-          rect(x+2,y,w-4,h,border);
-          rect(x,y+2,2,h-4,border);
-          rect(x+w-2,y+2,2,h-4,border);
-          g.clearRect(x+7,y+3,w-14,h-6);
-          rect(x+7,y+3,w-14,h-6,"#08183888");
-          rect(x+7,y+3,w-14,1,"#282058");
-          rect(x+7,y+h-4,w-14,1,"#b8c0ff");
-        }
-        function fit(label,x,y,max){
-          g.save();g.translate(x,y);g.scale(Math.min(1,max/Math.max(1,width(label))),1);
-          text(label,0,0);g.restore();
-        }
         panel(8,16,64,72);
         items.forEach((item,i)=>{
           const y=24+12*i;
@@ -813,6 +902,28 @@ window.RescueOpening=(()=>{
       update(i,row.value);
     }
     return field("option",async view=>{
+      if(Game.player.realms.rescue.run){
+        const select=(title,items,opts={})=>view.choose(title,0,0,items,{dungeon:true,...opts});
+        let group=0;
+        for(;;){
+          group=await select("Game Options",["Dungeon","Others","Default","System"],{cursor:group,w:120});
+          if(group<0)return;
+          if(group===2){
+            if(await select("Default",["Reset options","Cancel"])===0)
+              Rescue.dungeonOptions.forEach((row,i)=>{rows[i].value=row[3];update(i,row[3]);});
+            continue;
+          }
+          const first=group===0?0:group===1?5:6,subset=rows.slice(first,[5,6,6,rows.length][group]);
+          let cursor=0;
+          for(;;){
+            cursor=await select(["Dungeon","Others","","System"][group],subset.map((row,i)=>group===3?labels[first+i]:row.name),
+              {cursor,settings:group===3?null:subset,adjust:(i,d)=>adjust(first+i,d),w:208});
+            if(cursor<0)break;
+            if(!subset[cursor].values)return subset[cursor].action;
+            adjust(first+cursor,1);
+          }
+        }
+      }
       let cursor=0;
       for(;;){
         cursor=await view.choose("Options  •  Left / Right to change",0,0,labels,{cursor,adjust});
@@ -821,5 +932,5 @@ window.RescueOpening=(()=>{
       }
     });
   }
-  return {wrap,field,say,confirm,choose,start,options,run,hero,painter,width,toolbox:speaker=>display(false,speaker)};
+  return {wrap,field,say,confirm,choose,start,options,run,hero,painter,width,toolbox:(speaker,field=false)=>display(false,speaker,field)};
 })();

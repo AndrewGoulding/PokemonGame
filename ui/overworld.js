@@ -2527,7 +2527,7 @@
       drawPatches(name, ox - camX, oy - camY, "");
       drawMetatiles(name, ox - camX, oy - camY, false);
       drawTracks(name, ox - camX, oy - camY);
-      if (window.RescueScreen?.owns(name)) RescueScreen.draw(g,name,ox-camX,oy-camY,ctx.player);
+      if (window.RescueScreen?.owns(name)) RescueScreen.draw(g,name,ox-camX,oy-camY,ctx.player,me.move,dungeonKeys.has("c"));
       else if (ctx.drawMap) ctx.drawMap(g, name, ox - camX, oy - camY);
     }
     g.filter = "none";
@@ -2623,7 +2623,7 @@
     const lift = me.lift || 0;
     const meSunk = !me.move && me.avatar === "walk" && !lift ? sunkAt(me.map, me.x, me.y) : 0;
     if (!me.hidden && window.RescueScreen?.owns(me.map))
-      sprites.push({y:py,over:false,draw:()=>RescueScreen.hero(g,ctx.player.realms.rescue,px-camX,py-camY,me.facing,!!me.move)});
+      sprites.push({y:py,over:false,draw:()=>RescueScreen.hero(g,ctx.player.realms.rescue,px-camX,py-camY,me.facing,!!me.move,dungeonKeys.has("c"),dungeonKeys.has("r"))});
     else if (!me.hidden && !(fly && fly.player !== undefined)) sprites.push({ y: py, over: !!onEscalator || meOver || lift >= 16, draw: () => drawSprite(sheet, w, 32, frame, me.facing === "right", px - camX + dx, py - camY - hop + bob + dy - lift, meSunk, true, null, arena ? 21/32 : m.realm==="yugioh" ? 38/32 : 1),
       refl: () => !lift && drawReflection(sheet, w, 32, frame, me.facing === "right", px - camX + dx, py - camY - hop + bob + dy,
         [[me.x, me.y]].concat(me.move && (me.move.tmap || me.map) === me.map ? [[me.move.tx, me.move.ty]] : []), camX, camY) });

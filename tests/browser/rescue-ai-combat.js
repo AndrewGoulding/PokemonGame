@@ -25,11 +25,19 @@ async function run(seed){
       WORLD_MAPS.TinyWoods.collision.fill(0);
       await Overworld.teleport({map:"TinyWoods",x:10,y:10,facing:"right"});
       window.observed=[];
+      // A KO on the second hit must not remove the target from the first.
+      window.targetFrames=0;
+      const drawSprite=RescueSprites.draw;
+      RescueSprites.draw=(g,name,...args)=>{
+        if(name==="Rattata"&&observed.length===1)targetFrames++;
+        return drawSprite(g,name,...args);
+      };
       // The HUD now draws ROM glyphs. Observe the text passed to the
       // message wrapper and the damage painter instead of canvas fillText.
       const wrap=RescueOpening.wrap,paint=RescueOpening.painter;
       RescueOpening.wrap=(text,...rest)=>{
         if(text.includes(" used ")&&observed.at(-1)?.[0]!==text)observed.push([text]);
+        if(text==="The move missed Rattata!")observed.at(-1)[1]=text;
         return wrap(text,...rest);
       };
       RescueOpening.painter=g=>{
@@ -48,10 +56,11 @@ async function run(seed){
     await s.shot("followup");
     const state=await s.eval(()=>{
       const team=Game.player.realms.rescue;
-      return {log:observed,taken:team.run.taken,pp:RescueMoves.pp(team,"Pikachu","Quick Attack"),
+      return {targetFrames,log:observed,taken:team.run.taken,pp:RescueMoves.pp(team,"Pikachu","Quick Attack"),
         foes:team.run.board.foes};
     });
     console.log(state);
+    assert(state.targetFrames>0);
     assert.deepEqual(state.log[0],["Squirtle used False Swipe!","-1"]);
     assert.equal(state.log[1][0],"Pikachu used Quick Attack!");
     if(seed===1){
@@ -60,7 +69,7 @@ async function run(seed){
     }else{
       // The leader's ability draw now precedes the partner's move.
       // Seed 9 misses and the 1 HP Rattata uses Run Away.
-      assert.equal(state.log[1][1],"Miss");
+      assert.equal(state.log[1][1],"The move missed Rattata!");
       assert.equal(state.foes[0].hp,1);
       assert(state.foes[0].runAway);
       assert.notEqual(state.foes[0].k,571);

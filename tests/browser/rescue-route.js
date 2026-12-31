@@ -37,13 +37,14 @@ function controls(s,state,save,legends=false,wish){
       await s.press("ArrowDown");
     }
     await s.press("z");
-    for(const name of ["actions","moves"]){
+    for(const name of ["moves","actions"]){
       await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice",null,{timeout:5000});
       await s.wait(250);
       for(let i=0;i<(name==="actions"?1:index);i++)await s.press("ArrowDown");
       await s.shot(name);
       await s.press("z");
     }
+    await s.press("x");
     await advance(idle,25);
     assert.equal(await s.eval(()=>{
       const t=Game.player.realms.rescue;

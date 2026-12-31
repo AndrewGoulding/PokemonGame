@@ -220,12 +220,13 @@ async function main(){
         if(a.registered){await tap("v");await s.wait(45);continue;}
         await s.wait(65);
         if(a.d!=null)await s.eval(chord,{d:a.d,turnOnly:true});
-        await tap("Escape");await choice(4-cursor);cursor=4;await choice(a.register?1:0);await choice(a.move);
+        await tap("Escape");await choice(-cursor);cursor=0;await choice(a.move);await choice(a.register?1:0);
+        if(a.register)await tap("x");
         continue;
       }
       if(a.use!=null||a.trash!=null){
         console.log("Item",JSON.stringify(a));
-        await s.wait(140);await tap("Escape");await choice(-cursor);cursor=0;
+        await s.wait(140);await tap("Escape");await choice(1-cursor);cursor=1;
         await s.page.waitForSelector('.rescue-opening[data-mode="items"]',{timeout:5000});
         if(a.use!=null){
           if(a.use>=10)await tap("ArrowRight");

@@ -63,3 +63,19 @@ const xp=G.total(loaded,"Rattata");
 F.settle(loaded);delete loaded.run;
 assert.equal(G.total(Rescue.load(loaded),"Rattata"),xp);
 console.log("All playable growth curves, stat gains, EXP thresholds, partial wins and recruitment passed.");
+
+// Both the leader and the partner report the actual gains at promotion.
+{
+  const team=Rescue.load({hero:"Bulbasaur",partner:"Pikachu"});
+  Rescue.begin(team,0);
+  const gains=[];
+  for(const name of F.party(team)){
+    const lv=F.level(team,name),old=G.stats(name,lv,team);
+    G.gain(team,name,RescueGrowth[name][1][lv]-G.total(team,name),[],gains);
+    const next=G.stats(name,lv+1,team);
+    const expected=Object.entries({hp:"HP",atk:"Attack",def:"Defense",spAtk:"Sp. Atk.",spDef:"Sp. Def."})
+      .filter(([key])=>next[key]>old[key]).map(([key,label])=>label+" went up "+(next[key]-old[key])+"!");
+    assert.deepEqual(gains.at(-1),{name,lv:lv+1,gains:expected});
+  }
+  assert.equal(gains.length,2);
+}

@@ -70,7 +70,22 @@ const assert=require("node:assert/strict"),T=require("./lib");
       const team=Game.player.realms.rescue;
       clear();v.line(g,team,50,200,0);
       const rgb=x=>[...g.getImageData(x,3,1,1).data].slice(0,3).join();
-      if(rgb(167)===rgb(168)||rgb(144)!==rgb(167))throw Error("HP bar fill");
+      if(rgb(167)!=="88,248,88"||rgb(168)!=="248,128,88"||rgb(144)!==rgb(167))throw Error("HP bar fill");
+      const f=Rescue.floor,goal=f.goal,x=8+goal%56*4,y=16+Math.floor(goal/56)*4;
+      const style=team.mapStyle,known=f.explored.has(goal);
+      try{
+        team.mapStyle=1;
+        f.explored.add(goal);
+        clear();RescueScreen.hud(g,Game.player);
+        const pixels=g.getImageData(x,y,4,4).data;
+        for(let i=0;i<16;i++){
+          const cyan=pixels[i*4]===0&&pixels[i*4+1]===224&&pixels[i*4+2]===224;
+          if(cyan===[5,6,9,10].includes(i))throw Error("Stairs should have a hollow cyan marker");
+        }
+      }finally{
+        team.mapStyle=style;
+        if(!known)f.explored.delete(goal);
+      }
       const reactions=await RescueSprites.reactions();
       for(const fx of reactions){
         clear();
