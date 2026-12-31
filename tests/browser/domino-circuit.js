@@ -37,7 +37,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.shot("route");
     assert.equal(await s.eval(()=>Game.player.realms.dp),1234);
     const earned=await s.eval(()=>Game.player.flags.duelRun.earned.length);
-    assert(earned>=1);
+    assert(earned===3 || earned===12);
     await press("x");await menu();
     for(let i=0;i<3;i++)await press("ArrowDown");
     await press();await wait(()=>Overworld.idle());await s.wait(400);

@@ -136,7 +136,10 @@ window.DuelRun=(()=>{
     prize.messages.unshift(story);
     return prize;
   }
-  function victoryCards(run,deck,count,rng){
+  const cardCount=run=>has(run,"Spare sleeve")?4:3;
+  const boosterChance=run=>has(run,"Treasure Detector")?60:10;
+  function victoryCards(run,deck,rng){
+    const count=cardCount(run);
     const pool=DuelArena.shuffled(deck,rng);
     if(!has(run,"Collector's Binder"))return [reward(run,"cards",pool.slice(0,count),rng)];
     return Array.from({length:count},()=>{
@@ -178,10 +181,10 @@ window.DuelRun=(()=>{
     run.wins++;
     const big=node.kind==="elite"||node.kind==="boss";
     const dp=(node.boss?1400:big?800:400)+run.stage*150+(has(run,"Gold circuit")?250:0);
-    const drops=[reward(run,"dp",dp,rng),...victoryCards(run,foe.deck,(big?2:1)+(has(run,"Spare sleeve")?1:0),rng)];
+    const drops=[reward(run,"dp",dp,rng),...victoryCards(run,foe.deck,rng)];
     if(has(run,"Repair chip")&&run.lp<maxLP(run))drops.push(reward(run,"hp",250,rng));
     if(has(run,"Perfect Victory")&&result.hurt===false&&run.lp<maxLP(run))drops.push(reward(run,"hp",1000,rng));
-    if(big||rng()<(has(run,"Treasure Detector") ? .6 : .35))drops.push(reward(run,"pack",1,rng));
+    if(big||rng()<boosterChance(run)/100)drops.push(reward(run,"pack",1,rng));
     if(big)drops.push(reward(run,"relic",node.boss?2:1,rng));
     if(node.boss){
       if(run.stage===titles.length-1)run.end="won";
@@ -207,5 +210,5 @@ window.DuelRun=(()=>{
       if(data?.relics)data.relics=data.relics.filter(key=>Object.hasOwn(relics,key));
     }
   }
-  return {refreshRelics,start,routes,visit,buy,price,settle,bank,titles,relics,rarity,foe,choose,maxLP,entryLP};
+  return {cardCount,boosterChance,refreshRelics,start,routes,visit,buy,price,settle,bank,titles,relics,rarity,foe,choose,maxLP,entryLP};
 })();

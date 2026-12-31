@@ -3,11 +3,11 @@ window.DuelCircuit=(()=>{
   "use strict";
   const R=DuelRun;
   const info={
-    duel:["Duel","#79dcff","Defeat a duelist for cards and DP."],
+    duel:["Duel","#79dcff",r=>R.cardCount(r)+" cards and DP. "+R.boosterChance(r)+"% chance of a booster."],
     elite:["Elite","#ff9773","A tougher duel for a relic and a booster."],
     event:["Signal","#cfadff","Investigate an unexpected transmission."],
     cache:["Cache","#ffd278","Open a free nine-card booster."],
-    rest:["Rest","#6df8ba","Restore 2,500 LP."],
+    rest:["Rest","#6df8ba",r=>r.relics.includes("Coolant cell")?"Restore 4,000 LP.":"Restore 2,500 LP."],
     market:["Market","#f7be70","Spend run DP on packs, repairs or relics."],
     boss:["Boss","#ff6584","Win to clear this sector."]
   };
@@ -71,7 +71,7 @@ window.DuelCircuit=(()=>{
     box(0,286,480,98,"#091528");
     const [name,color,hint]=info[selected.kind],boss=YUGIOH_DUELISTS[r.map.at(-1)[0].boss];
     text(name,16,311,18,color);text("Boss  /  "+boss.name,464,311,15,"#ff91a8","right",330);
-    text(selected.kind==="rest"&&r.relics.includes("Coolant cell")?"Restore 4,000 LP.":hint,16,334,15);
+    text(typeof hint==="function"?hint(r):hint,16,334,15);
     text("↑ ↓   Route       A   Enter       B   Menu       START   Deck",16,368,14,muted);
     c.restore();
   }

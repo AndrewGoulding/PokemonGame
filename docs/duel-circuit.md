@@ -14,8 +14,8 @@ Each sector has seven stops. LP carries between duels and sectors, capped at 8,0
 
 Bosses use their regular character decks. Circuit victories leave story flags, tournament eligibility and ordinary duel rewards alone.
 
-- Regular victories drop DP and a card from the opponent's deck, with a 35% chance of a booster.
-- Elites and bosses award DP, two cards, a booster and a relic.
+- Regular victories drop DP and three cards from the opponent's deck, with a 10% chance of a booster.
+- Elites and bosses award DP, three cards from the opponent's deck, a booster and a relic.
 - Caches award a nine-card pack. Signals can award DP, a relic, healing, cards or a pack.
 - Rest sites recover 2,500 LP. Markets sell packs for 650 DP, 1,500 LP repairs for 400 DP and relics for 1,000 DP before discounts.
 - Packs open immediately. Use Edit deck to add rewards to your deck.

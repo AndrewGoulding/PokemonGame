@@ -40,11 +40,18 @@ const disk=run(...all.filter(k=>k!=="Reinforced Duel Disk"));
 disk.dp=1000;disk.market=true;R.buy(disk,"relic");
 assert.equal(disk.lp,8000);assert.equal(R.maxLP(disk),10000);
 assert.equal(R.entryLP(disk),7500);disk.lp=123;assert.equal(R.entryLP(disk),1);
+for(const [kind,roll,dp,total] of [["duel",.1,400,3],["duel",.099,400,12],["elite",.9,800,12],["boss",.9,1400,12]]){
+  const r=run(),rewards=win(r,kind,roll);
+  assert.equal(r.dp,dp);
+  assert.equal(rewards[1].cards.length,3);
+  assert(rewards[1].cards.every(n=>r.deck.main.includes(n)));
+  assert.equal(r.earned.length,total);
+}
 const lucky=run("Lucky Coin","Gold circuit");
 win(lucky,"duel",.19);assert.equal(lucky.dp,1300);
 const drops=run("Collector's Binder","Pack Scanner","Treasure Detector","Spare sleeve");
 const choices=win(drops);
-assert.deepEqual(choices.map(x=>x.choice),[undefined,"card","card","pack"]);
+assert.deepEqual(choices.map(x=>x.choice),[undefined,"card","card","card","card","pack"]);
 assert.equal(drops.earned.length,0);
 for(const drop of choices.slice(1)){
   const {choice,options}=drop;
@@ -54,7 +61,7 @@ for(const drop of choices.slice(1)){
   else assert(claim.cards.every(no=>ARENA_PACKS[options[2]].ids.includes(no)));
   assert.throws(()=>R.choose(drops,drop,0));
 }
-assert.equal(drops.earned.length,11);
+assert.equal(drops.earned.length,13);
 const signal=run("Signal Amplifier","Pack Scanner");
 signal.map[0][0].kind="event";
 const [offer]=R.visit(signal,signal.map[0][0],()=>0);
