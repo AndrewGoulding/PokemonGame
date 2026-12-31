@@ -52,8 +52,8 @@ async function run(seed){
         foes:team.run.board.foes};
     });
     console.log(state);
-    assert.deepEqual(state.log[0],["Squirtle used False Swipe on Rattata","-1"]);
-    assert.equal(state.log[1][0],"Pikachu used Quick Attack on Rattata");
+    assert.deepEqual(state.log[0],["Squirtle used False Swipe!","-1"]);
+    assert.equal(state.log[1][0],"Pikachu used Quick Attack!");
     if(seed===1){
       assert.equal(state.log[1][1],"-1");
       assert.equal(state.log.length,2);

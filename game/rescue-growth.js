@@ -94,8 +94,9 @@ window.RescueProgress=(()=>{
     function finish(cause="party",prompts){
       const xp=reward(foe,lv,cause==="environment"?"indirect_environment_ko":usage);
       const active=RescueFriends.party(s);
-      const promoted=members.filter(name=>active.includes(name)&&gain(s,name,xp,prompts)>0);
-      return {xp,promoted};
+      const recipients=members.filter(name=>xp>0&&active.includes(name)&&level(s,name)<100);
+      const promoted=recipients.filter(name=>gain(s,name,xp,prompts)>0);
+      return {xp,promoted,recipients};
     }
     return {record,finish};
   }

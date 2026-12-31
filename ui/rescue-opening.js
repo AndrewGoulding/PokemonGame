@@ -47,10 +47,10 @@ window.RescueOpening=(()=>{
   arrows.src="assets/world/rescue/presentation/cursors.png";
   function painter(g){
     const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
-    function box(x,y,w,h){
-      rect(x+2,y+2,w,h,"#07132dbb");
+    function box(x,y,w,h,dungeon=false){
+      if(!dungeon)rect(x+2,y+2,w,h,"#07132dbb");
       const color=window.Game?.player?.realms?.rescue?.windows||0;
-      rect(x+2,y+2,w-4,h-4,["#204868","#803820","#288048"][color]);
+      rect(x+2,y+2,w-4,h-4,["#204868","#803820","#288048"][color]+(dungeon?"88":""));
       if(!border.naturalWidth)return;
       g.imageSmoothingEnabled=false;
       for(let j=0;j<3;j++)for(let i=0;i<3;i++)if(i!==1||j!==1)
@@ -565,6 +565,20 @@ window.RescueOpening=(()=>{
       const w=opts.prices?220:Math.min(232,Math.max(65,...items.map(item=>width(item)+(opts.marked?36:26)))),h=shown*14+10;
       const disabled=i=>opts.disabled?.includes(i);
       show("choice",prompt||items[cursor],frame=>{
+        if(opts.battle){
+          // Scripted fights share the field HUD and lower battle window.
+          const w=Math.min(156,Math.max(104,...items.map(label=>width(label)+28)));
+          box(16,10,w,20,true);
+          text(prompt,24,14,gold);
+          box(8,26,w+8,items.length*12+12,true);
+          items.forEach((label,i)=>{
+            const y=32+i*12,[move,pp]=label.split("  ");
+            if(i===cursor)pointer(15+((frame>>4)&1),y);
+            text(move,25,y,pp?"#58f858":white);
+            if(pp)text(pp,6+w-width(pp),y);
+          });
+          return;
+        }
         const face=opts.portraits?.[cursor]||opts.portraits?.[0];
         const x=face||opts.prices?10:speaker?232-w:Math.floor((240-w)/2),topY=opts.prices?32:opts.account?Math.max(51,Math.floor((y-h)/2)):Math.floor((y-h)/2);
         if(opts.account)balances(opts.account);

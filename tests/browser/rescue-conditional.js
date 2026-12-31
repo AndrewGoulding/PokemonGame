@@ -66,7 +66,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
         });
         console.log("release",result);
         assert(!result.fx.bide&&!result.fx.bideDamage);
-        assert(result.log.some(l=>l==="Squirtle used Bide on Rattata!"));
+        assert(result.log.some(l=>l==="Squirtle used Bide!"));
         assert(!result.foes.length||result.foes[0].hp<state.foe.hp);
       }
     }

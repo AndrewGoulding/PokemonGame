@@ -409,7 +409,7 @@ window.RescueCombat=(()=>{
       if(v<1){scale=mul(scale,v===0.5?0x8000:0xe666);advantage-=v===0.5?2:1;}
       if(v>1){scale=mul(scale,0x18000);advantage++;}
     }
-    return {scale,superEffective:advantage>0};
+    return {scale,advantage,superEffective:advantage>0};
   }
   function modifiedFixed(a,b,move,critical,weather){
     const type=move.type,special=(move.category??category(type))==="Special",off=special?"spAtk":"atk",def=special?"spDef":"def";
@@ -619,6 +619,7 @@ window.RescueCombat=(()=>{
       if(name==="Magnitude")amount=[5,10,15,25,30,35,40][ctx?.magnitude??roll(7)]*(b.fx.charging==="Dig"?2:1);
       if(name==="Super Fang")amount=Math.max(1,Math.floor(b.hp/2));
       const dealt=Math.min(amount,b.hp-(b.fx.endure||name==="False Swipe"?1:0));
+      if(!fixed&&!regular&&dealt&&!out.hits)out.effectiveness=matchup(type,b).advantage;
       storeBide(b,amount);
       b.hp-=dealt;out.damage+=dealt;out.hits++;out.critical||=critical;
       if(!dealt)continue;

@@ -37,14 +37,93 @@ window.RescueScreen=(()=>{
   const tracks=new WeakMap();
   const direction=(dx,dy)=>RescueResidents.directions.findIndex(([x,y])=>x===Math.sign(dx)&&y===Math.sign(dy));
   let focus;
+  // B24E 0xF9CD8 and 0xF9E48. Use the party at the instant EXP was
+  // awarded, before any recruitment or party changes later in the turn.
+  function victoryLines(s,foe,{xp,recipients}){
+    return [foe+" was defeated!",...recipients.map(n=>RescueStory.displayName(s,n)+" gained "+xp+" Exp. Points!")];
+  }
+  // Build one transcript for playback and the saved log. noteIndex marks
+  // where this hit's results begin in the simulation's ordered notes.
+  function battleFrames(s,report){
+    const hits=report.animations||[],notes=report.notes||[];
+    const frames=hits.map((hit,i)=>{
+      const actor=hit.from.ally||hit.from.leader?RescueStory.displayName(s,hit.from.name):hit.from.name;
+      const before=[];
+      if(hit.flight){
+        if(!hit.flight.continuation)before.push(actor+" threw the "+RescueItems.label(hit.flight.id)+"!");
+      }else if(hit.move!=="Attack")before.push(actor+" used "+hit.move+"!");
+      return {hit,before,impact:notes.slice(hit.noteIndex??0,hits[i+1]?.noteIndex??notes.length),finish:hit.reward?victoryLines(s,hit.to.name,hit.reward):[]};
+    });
+    return {intro:notes.slice(0,hits.length?hits[0].noteIndex??0:notes.length),frames};
+  }
+  // B24E Tiny Woods: a three-row translucent window, 12 pixels per line.
+  // Delay each scroll independently of input so fast turns stay responsive.
+  let feedback;
+  function showBattle(s,lines,hit){
+    if(!lines.length)return;
+    const now=performance.now(),run=s.run;
+    if(feedback?.run!==run||feedback.floor!==Rescue.floor||feedback.until<=now)
+      feedback={run,floor:Rescue.floor,rows:[],next:now};
+    const colors=new Map(RescueFriends.party(s).map(n=>[RescueStory.displayName(s,n),"#f8f800"]));
+    if(hit){
+      for(const a of [hit.from,hit.to])if(a.name&&!a.ally&&!a.leader)colors.set(a.name,"#00f8f8");
+      if(hit.move&&hit.move!=="Attack")colors.set(hit.flight?RescueItems.label(hit.flight.id):hit.move,"#58f858");
+    }
+    for(const message of lines){
+      const spans=[];
+      for(const [word,color] of colors){
+        if(!word)continue;
+        const start=message.indexOf(word);
+        if(start===0||start>0&&[" used "," threw the "," missed "," effect on "].some(v=>message.slice(0,start).endsWith(v)))
+          spans.push({start,end:start+word.length,color});
+      }
+      let offset=0;
+      for(const line of RescueOpening.wrap(message,200)){
+        const start=message.indexOf(line,offset);
+        offset=start+line.length;
+        const at=Math.max(now,feedback.next);
+        feedback.rows.push({line,spans,start,at});
+        feedback.next=at+150;
+      }
+    }
+    feedback.until=feedback.next+3400;
+  }
+  function drawBattle(g,r,paint){
+    const now=performance.now();
+    if(feedback?.run!==r||feedback.floor!==Rescue.floor||feedback.until<=now)return;
+    const rows=feedback.rows;
+    while(rows.length>3&&rows[3].at+100<=now)rows.shift();
+    const scroll=rows[3]&&rows[3].at<=now;
+    const dy=scroll?(RescueVisuals.reduced?.matches?12:Math.floor((now-rows[3].at)*12/100)):0;
+    const y=g.canvas.height-40;
+    paint.box(8,y,224,40,true);
+    g.save();g.beginPath();g.rect(16,y+2,208,36);g.clip();
+    for(let i=0;i<Math.min(rows.length,4);i++){
+      const {line,spans,start,at}=rows[i];
+      if(at>now)break;
+      const top=y+2+12*i-dy;
+      paint.text(line,20,top,"#f8f8f8");
+      for(const span of spans){
+        const left=Math.max(0,span.start-start),right=Math.min(line.length,span.end-start);
+        if(right>left)paint.text(line.slice(left,right),20+RescueOpening.width(line.slice(0,left)),top,span.color);
+      }
+    }
+    g.restore();
+  }
   async function animate(report,player,staged){
-    if(!staged||player.location.map!==woods||!report.animations?.length)return;
+    const s=player.realms.rescue,r=s.run;
+    const {intro,frames}=battleFrames(s,report);
+    const lines=intro.concat(frames.flatMap(f=>[...f.before,...f.impact,...f.finish]));
+    if(r&&lines.length)r.messages=[...(r.messages||[]),...lines].slice(-Rescue.logLimit);
+    if(!staged||player.location.map!==woods||!r)return;
+    showBattle(s,intro);
+    if(!frames.length)return;
     const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     // The simulation has already resolved this turn. Advance the displayed
     // HP at each impact, keeping the saved run independent of playback.
     displayHP=report.animations.find(hit=>hit.to.leader)?.before;
     try{
-      for(const hit of report.animations){
+      for(const {hit,before,impact,finish} of frames){
         const near=a=>Math.abs(a.x-player.location.x)<=5&&Math.abs(a.y-player.location.y)<=4;
         focus=player.realms.rescue.look&&[hit.from,hit.to].find(a=>a.ally&&!a.leader&&!near(a));
         if(!focus&&(hit.flight?!hit.flight.path.some(near):!near(hit.from)&&!near(hit.to)))continue;
@@ -65,17 +144,24 @@ window.RescueScreen=(()=>{
         const bg=pose.background,lead=bg?.slot===0?bg.length:0;
         const duration=lead+Math.max(30,bg?.slot===1?pose.launch+bg.length:0,pose.length,pose.impact+17,
           pose.impact+Math.min(42,pose.target?.length||0),pose.launch+Math.min(42,pose.source?.length||0));
+        showBattle(s,before,hit);
+        let landed=false;
         strike={...hit,...pose,heading,dx,dy,t:0,tick:-lead,reduced};
         await new Promise(done=>{
           const start=performance.now();
           function frame(now){
             strike.t=Math.max(0,Math.min(1,(now-start)/(reduced?290:duration*1000/RescueVisuals.hz)));
             strike.tick=strike.t*duration-lead;
-            if(to.leader&&strike.tick>=strike.impact)displayHP=hit.hp;
+            if(!landed&&strike.tick>=strike.impact){
+              landed=true;
+              if(to.leader)displayHP=hit.hp;
+              showBattle(s,impact,hit);
+            }
             if(strike.t<1)requestAnimationFrame(frame);else done();
           }
           requestAnimationFrame(frame);
         });
+        showBattle(s,finish,hit);
       }
     }finally{strike=null;focus=null;displayHP=undefined;}
   }
@@ -171,7 +257,7 @@ window.RescueScreen=(()=>{
       RescueSprites.effect(g,tableau.fx[323],x,y,tableau.tick-87);
   }
   function impact(g,x,y){
-    const {to,dx,dy,t,label,fainted,hp,max,reduced,tick,impact}=strike;
+    const {to,dx,dy,t,label,fainted,reduced,tick,impact}=strike;
     const landed=tick>=impact;
     const a=x+to.x*16+8,b=y+to.y*16+6;
     g.save();
@@ -211,13 +297,8 @@ window.RescueScreen=(()=>{
         for(let i=0;i<16;i++){g.rotate(Math.PI/8);g.lineTo(i%2?3:11,0);}
         g.fill();g.rotate(-t*2);g.translate(-a,-b);
       }
-      if(max){
-        g.fillStyle="#242038";g.fillRect(a-8,b+8,16,3);
-        g.fillStyle="#7bfa73";g.fillRect(a-7,b+9,14*Math.max(0,hp/max),1);
-      }
-
-      const top=b-10-(reduced?0:Math.round(t*8));
-      RescueOpening.painter(g).text(label.replace("−","-"),Math.round(a),Math.round(top)-10,"#fff7bd",true);
+      const top=b-13-(reduced?0:Math.round(Math.sin((tick-impact)/12)*4));
+      RescueOpening.painter(g).text(label.replace("−","-"),Math.round(a),Math.round(top),"#f8f800",true);
     }
     g.restore();
   }
@@ -1005,7 +1086,6 @@ window.RescueScreen=(()=>{
       }
     }finally{tableau=undefined;}
   }
-  let feedback;
   function hud(g,p){
     const s=p.realms.rescue,r=s.run,f=Rescue.floor;
     if(tableau)return tableau.returning?undefined:drawTableau(g,tableau);
@@ -1022,17 +1102,7 @@ window.RescueScreen=(()=>{
       g.fillStyle="#141c32dc";g.fillRect(2,9,150,12);g.fillStyle="#fff2b3";
       text("Belly "+r.belly+(r.weather?"  "+RescueEffects.label(r):""),6,10,"#fff2b3");
     }
-    let message;
-    if(strike?.flight)message=strike.from.name+" threw "+RescueItems.label(strike.flight.id)+"!";
-    else if(strike?.move==="Attack"){
-      if(strike.tick>=strike.impact)message=strike.damageText;
-    }else if(strike)message=strike.from.name+" used "+strike.move+"!";
-    else if(feedback?.run===r&&feedback.until>performance.now())message=feedback.text;
-    if(message){
-      const lines=RescueOpening.wrap(message,214).slice(-2),y=148-13*lines.length;
-      box(4,y,232,13*lines.length+11);
-      lines.forEach((line,i)=>text(line,12,y+5+i*13));
-    }
+    drawBattle(g,r,{box,text});
     const limit=Rescue.rules(r.zone)?.turns;
     if(limit&&limit-(r.windActions??r.turns)<=100){
       g.fillStyle="#141c32dc";g.fillRect(2,21,100,13);
@@ -1801,6 +1871,8 @@ window.RescueScreen=(()=>{
     }
     async function floorAction(action,move,source){
       const report=RescueActions.act(s,p.location,action,move,source);
+      if(report.error)return say(report.error);
+      if(action==="wait"&&!report.notes.length&&!report.animations?.length)report.notes.push("Waited");
       await animate(report,p,staged);
       if(report.to)await warp({...p.location,...report.to});
       if(report.talk){
@@ -1809,11 +1881,8 @@ window.RescueScreen=(()=>{
         const mood=line(key,fraction<=0.25?"dungeon_hp_low":fraction<=0.5?"dungeon_hp_half":"dungeon_hp_high");
         return say(displayName(key)+" • HP "+(hp??max)+"/"+max+"\n"+mood);
       }
-      if(report.error)return say(report.error);
       if(report.timeout)return timeout();
       if(!r.hp)return failure();
-      if(action==="wait"&&!report.notes.length&&!report.animations?.length)report.notes.push("Waited");
-      feedback=report.notes.length?{run:r,until:performance.now()+1800,text:report.notes.join(" • ")}:null;
       return reportActions(report);
     }
     function announce(message){
@@ -1889,28 +1958,23 @@ window.RescueScreen=(()=>{
       if(!r||!lines?.length)return;
       r.messages=[...(r.messages||[]),...lines].slice(-Rescue.logLimit);
     }
+    // Let the last line scroll into view before a forced dialogue or map
+    // transition. Ordinary field turns never wait for a confirmation.
+    async function beforeDialogue(){
+      if(!staged||feedback?.run!==r||feedback.floor!==Rescue.floor)return;
+      const delay=feedback.next+650-performance.now();
+      if(delay>0)await new Promise(resolve=>setTimeout(resolve,delay));
+    }
     async function reportActions(report){
-      // Insert each action immediately before its own outcome.
-      let note=0;
-      const notes=report.notes||[];
-      for(const hit of report.animations||[]){
-        const end=hit.noteIndex??note;
-        log(notes.slice(note,end));
-        note=end;
-        if(!hit.flight&&hit.move==="Attack")continue;
-        const move=hit.flight?("threw "+RescueItems.label(hit.flight.id)):("used "+hit.move);
-        log([hit.from.name+" "+move+"!"]);
-      }
-      log(notes.slice(note));
-      log((report.defeated||[]).map(foe=>foe.name+" fainted!"));
-      if(report.xp)log(["Team gained "+report.xp+" EXP!"]);
       const assembly=story.assemble(s,staged);
       if(assembly)await dungeonScene(assembly,say);
       // The last hit can come from a partner while the leader is walking.
       for(const foe of report.defeated||[]){
         J.seen(s,foe.name);
         await revealStairs(foe.name);
-        if(r.hp&&F.offer(s,foe.name,foe)&&await confirm(joinPrompt(foe.name))){
+        if(r.hp&&F.offer(s,foe.name,foe)){
+          await beforeDialogue();
+          if(!await confirm(joinPrompt(foe.name)))continue;
           const key=F.accept(s,foe.name,foe.level,M.enemy(Rescue.floor,foe.name,foe.level));
           if(key){
             if(r.levels[key]===foe.level)(r.movePP??={})[key]=foe.pp;
@@ -1927,19 +1991,21 @@ window.RescueScreen=(()=>{
       }
       if(report.result==="lost"||report.result==="fallen")await say(report.target+" fainted!");
       if(report.result==="revived")await say(report.target+" was revived!");
-      if(report.xp)await say("Team gained "+report.xp+" EXP!");
       if(report.levelUps?.length){
+        await beforeDialogue();
         log(report.levelUps);
         await say(report.levelUps);
       }
       await lessons(report.prompts);
       const f=Rescue.floor;
       if(r.hp&&s.run===r&&f.teamBoss&&f.guardSpawns.every(id=>r.taken.includes(id))){
+        await beforeDialogue();
         await event(p,"goal",actions);
         return true;
       }
       if(r.hp&&s.run===r&&f.soloBoss&&r.taken.includes(f.guardSpawns[0])){
-        await say("Defeated "+f.guards[0][0]+"!");
+        if(staged)await beforeDialogue();
+        else await say("Defeated "+f.guards[0][0]+"!");
         await offerWish(f.guards[0][0]);
         if(r.wishDrops&&Object.keys(r.wishDrops).length){
           delete f.autoClear;delete f.soloBoss; // Show the warp and allow collection before leaving.
@@ -2596,7 +2662,7 @@ window.RescueScreen=(()=>{
     }
     async function fight(foe,level,boss=false){
       J.seen(s,foe);
-      const before=r.hp,exp=RescueProgress.encounter(s,foe,level);
+      const exp=RescueProgress.encounter(s,foe,level);
       const leader=F.leader(s),enemy=M.enemy(Rescue.floor,foe,level);
       const state=offset?.state;
       const enemyPP=M.enemyPP(Rescue.floor,foe,level,state?.pp);
@@ -2607,20 +2673,19 @@ window.RescueScreen=(()=>{
       const ctx=offset&&p.location?.map===Rescue.woods&&Rescue.floor?
         RescueAI.scene(s,Rescue.floor,p.location,opponent,enemyPP,offset):undefined;
       if(name==="goal"&&boss&&ctx)bossScene=ctx;
-      let indirect=false,last="",attacker=leader;
+      let indirect=false,attacker=leader;
       while(opponent.hp>0&&r.hp>0){
-        const [maxHP]=Rescue.leaderStats(s);
         const attacks=M.known(s,leader).filter(m=>C.allowed(r.fx,m)&&M.pp(s,leader,m)>0&&!M.links(s,leader).some(g=>g.slice(1).includes(m)));
         const moves=attacks.map(m=>{
           const chain=M.links(s,leader).find(g=>g[0]===m);
-          return m+(chain?" +"+(chain.length-1):"")+"  "+M.pp(s,leader,m);
+          return m+(chain?" +"+(chain.length-1):"")+"  "+M.pp(s,leader,m)+"/"+M.info.get(m).pp;
         });
         moves.push(C.allowed(r.fx,null)?"Regular attack":"Wait");
         if(s.berries&&!B.blocked(s,55)&&r.hp<maxHP)moves.push("Oran Berry");
         const supplies=[...C.foodIDs,...C.projectiles,72,...I.additional.filter(i=>[2,3].includes(C.items[i].category))].filter(i=>s[C.key(i)]&&!B.blocked(s,i));
         if(supplies.length)moves.push("Items");
         const release=r.fx.charging;
-        const move=release?0:await choose(foe+" Lv."+level+" HP "+opponent.hp+" "+C.statusText(opponent.fx)+"\nHP "+r.hp+"/"+maxHP+" "+(C.statusText(r.fx)||last),0,0,moves);
+        const move=release?0:await choose(displayName(leader)+"'s moves",0,0,moves,{battle:true});
         if(move<0)continue;
         let item;
         if(!release&&moves[move]==="Items"){
@@ -2645,15 +2710,12 @@ window.RescueScreen=(()=>{
         if(counter.timeout){await timeout();return false;}
         if(counter.prompts.length)await lessons(counter.prompts);
         if(counter.finisher)attacker=counter.finisher;
-        last=counter.notes.join(" ");
         indirect=!!counter.indirect;
         if(counter.result==="revived")await say(counter.target+" was revived by a Reviver Seed!");
         if(counter.result==="fallen")await say(counter.target+" fainted!");
         if(counter.result==="lost"){
           window.Overworld?.follower.refresh();
           await say(counter.target+" fainted and left the team.");
-        }else if(counter.damage&&counter.target!==F.leader(s)&&!counter.result){
-          await say(counter.target+" took "+counter.damage+" damage. HP left: "+(r.recruitHP?.[counter.target]??r.allyHP?.[counter.target]));
         }
       }
       if(!r.hp){
@@ -2661,7 +2723,14 @@ window.RescueScreen=(()=>{
         return false;
       }
       const prompts=[];
-      const {xp,promoted}=exp.finish(indirect?"environment":"party",prompts);
+      const award=exp.finish(indirect?"environment":"party",prompts);
+      const {promoted}=award;
+      const results=victoryLines(s,foe,award);
+      log(results);
+      if(staged){
+        showBattle(s,results,{from:{name:leader,leader:true},to:{name:foe}});
+        await beforeDialogue();
+      }
       // Encounters start when stepping into the adjacent enemy's cell.
       const hit={boss,status:indirect,attacker,...offset};
       if(F.offer(s,foe,hit)&&await confirm(joinPrompt(foe))){
@@ -2681,7 +2750,7 @@ window.RescueScreen=(()=>{
       await revealStairs(foe);
       if(boss)await offerWish(foe);
       const messages=promoted.map(member=>displayName(member)+" Lv. "+F.level(s,member)+": "+line(member,"dungeon_level_up"));
-      await say(["Defeated "+foe+"! +"+xp+" EXP.\nHP "+before+" to "+r.hp+".",...messages]);
+      if(messages.length)await say(messages);
       await lessons(prompts);
       return true;
     }

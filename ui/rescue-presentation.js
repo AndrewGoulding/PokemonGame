@@ -133,7 +133,7 @@ window.RescueVisuals=(()=>{
     function tile(id,x){g.drawImage(hud,(id-0x278)*8,row*8,8,8,x,0,8,8);}
     function digits(n,end){
       for(const digit of String(Math.min(999,Math.max(0,n|0))).split("").reverse()){
-        tile(0x2bf+Number(digit),end);end-=8;
+        tile((row===2||row===3?0x2bf:0x288)+Number(digit),end);end-=8;
       }
     }
     if(!RescueData.zones[r.zone].up)tile(0x2be,8);
@@ -145,7 +145,7 @@ window.RescueVisuals=(()=>{
     const width=Math.min(max,96),fill=Math.floor(Math.max(0,Math.min(hp,max))*width/max);
     g.fillStyle=data.colors[3];g.fillRect(144,1,width,6);
     g.fillStyle=data.colors[0];g.fillRect(144,2,width,4);
-    g.fillStyle=data.colors[2];g.fillRect(144,2,fill,4);
+    g.fillStyle="#58f858";g.fillRect(144,2,fill,4);
   }
   return {teamShadow,weather,weatherEffect,preload,register,anchor,background,screen,status,line,clock,hz,reduced};
 })();

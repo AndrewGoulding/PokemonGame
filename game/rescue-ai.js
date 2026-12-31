@@ -706,6 +706,26 @@ window.RescueAI=(()=>{
     if(name&&u.hp&&v.hp&&!C.charging(name)&&C.repeats(u,v,ctx.s.run))
       resolve(ctx,u,v,name,kind,random,true);
   }
+  // B24E 0xFA138, 0xFB244 and 0xFC078. Read the applied changes,
+  // including secondary effects, before the next actor ticks their status.
+  const battleStats={atk:"Attack",def:"Defense",spAtk:"Sp. Atk.",spDef:"Sp. Def.",accuracy:"Accuracy",evasion:"Evasion"};
+  const ailments={Sleep:"fell asleep",Paralyzed:"became paralyzed",Burned:"sustained a burn",
+    Poisoned:"was poisoned","Badly poisoned":"was badly poisoned",Frozen:"became frozen",
+    Confused:"became confused",Cringing:"cringed",Infatuated:"became infatuated"};
+  function effectNotes(s,actor,old,notes){
+    const name=actor.side?actor.name:RescueStory.displayName(s,actor.name),fx=actor.fx;
+    for(const [key,label] of Object.entries(battleStats)){
+      const change=(fx[key]||0)-(old[key]||0);
+      if(change)notes.push(name+"'s "+label+(change>0?" rose":" fell")+(Math.abs(change)>1?" sharply!":" slightly!"));
+    }
+    const speed=n=>Math.max(-1,Math.min(3,n||0));
+    if(speed(fx.speed)!==speed(old.speed))
+      notes.push(name+[" was slowed!"," returned to normal speed!","'s at double speed!","'s at triple speed!","'s at quadruple speed!"][1+speed(fx.speed)]);
+    for(const status of C.statuses(fx)){
+      if(ailments[status]&&!C.afflicted(old,status))notes.push(name+" "+ailments[status]+"!");
+    }
+    if(actor.hp>old.hp)notes.push(name+" recovered "+(actor.hp-old.hp)+" HP!");
+  }
   function resolve(ctx,u,v,name,kind,random,repeat){
     const {s,f,list,report,primary,exp}=ctx,r=s.run,m=moves.get(name||"attack");
     if(name==="Magnitude")ctx.magnitude=random.int?random.int(7):Math.floor(random()*7);
@@ -748,6 +768,8 @@ window.RescueAI=(()=>{
       // Self and allied support effects are applied to each recipient.
       const support=!stolen&&!intercepted&&target.side===u.side&&[0x31,0x231,0x61,0x261,0x36].includes(m.target);
       const hitContext=stolen?{...ctx,snatcher}:intercepted?{...ctx,lightningrod:rod}:ctx;
+      const previous=new Map();
+      for(const actor of [u,target])previous.set(actor,{...actor.fx,extra:{...actor.fx.extra},hp:actor.hp});
       const result=support?C.hit(target,u,name,r,random,undefined,ctx):C.hit(u,target,name,r,random,undefined,hitContext);
       if(result.returned){
         report.notes.push(target.name+" returned "+name+"!");
@@ -761,24 +783,28 @@ window.RescueAI=(()=>{
         if(r.thief)r.guardTurn=r.turns+1;
         else r.wildClock=RescueSquare.intervals[0]-1;
       }
+      const changes=[];
+      for(const [actor,old] of previous)effectNotes(s,actor,old,changes);
       if(!target.side)sync(s,target,before,report);
       if(target!==u&&!u.side)sync(s,u,own,report);
       if(result.hits&&target.abilities.includes("Pressure"))pressure=true;
       if((!u.side&&target===primary)||(u.leader&&result.affected))
         exp?.record({kind:result.affected&&kind!=="linked"?"self":kind,...result});
-      if(u.leader){
-        if(result.blocked)report.notes.push("Blocked!");
-        else if(result.missed)report.notes.push("Miss!");
-        else if(result.intercepted)report.notes.push("Intercepted!");
-        else if(result.hits>1)report.notes.push(result.hits+" hits!");
-        else if(result.critical)report.notes.push("Critical hit!");
-      }
-      // B24E 080F9A3C. A normal hit reports damage without a move announcement.
+      // B24E 0xF9368, 0xF9604–0xF9674 and 0xF9A3C. Both teams
+      // report outcomes. A regular attack has no move announcement.
+      const victim=target.side?target.name:RescueStory.displayName(s,target.name);
+      if(result.blocked)report.notes.push("It had no effect on "+victim+"!");
+      else if(result.missed)report.notes.push("The move missed "+victim+"!");
+      else if(result.intercepted)report.notes.push("Intercepted!");
+      if(result.critical)report.notes.push("A critical hit!");
+      if(result.effectiveness>0)report.notes.push("It's super effective!");
+      else if(result.effectiveness<0)report.notes.push(result.effectiveness<-1?"It has little effect...":"It's not very effective...");
+      if(result.hits>1)report.notes.push(result.hits+" hits!");
       if(result.damage){
-        const victim=target.side?target.name:RescueStory.displayName(s,target.name);
         animation.damageText=victim+" took "+result.damage+" damage!";
         report.notes.push(animation.damageText);
       }
+      report.notes.push(...changes);
       if(!u.side&&target.side&&result.damage&&kind!=="attack"&&target.credit!=="linked")target.credit=kind;
       if(!target.hp&&target.side){
         if(target===primary){report.finisher=u.name;report.indirect=!!u.side;}
@@ -803,7 +829,9 @@ window.RescueAI=(()=>{
     reward.record({kind:target.credit||kind,...result});
     (report.defeated??=[]).push({name:target.name,level:target.level,pp:target.pp,...(ctx.f.guardSpawns?.includes(target.id)?{boss:true}:{}),
       attacker:u.name,dx:target.x-hero.x,dy:target.y-hero.y});
-    const {xp,promoted}=reward.finish("party",report.prompts);
+    const payout=reward.finish("party",report.prompts);
+    report.animations.at(-1).reward=payout;
+    const {xp,promoted}=payout;
     report.xp+=xp;
     for(const member of promoted){
       const name=RescueStory.displayName(s,member),level=RescueProgress.level(s,member);
@@ -1105,6 +1133,7 @@ window.RescueAI=(()=>{
     }
     record(report,hero,u,"Throw",before,result);
     if(result?.missed||result?.blocked)report.notes.push(u.name+" took no damage.");
+    else if(result?.damage)report.notes.push(u.name+" took "+result.damage+" damage!");
     else if(u.level!==oldLevel)report.notes.push(u.name+" reached Lv. "+u.level+"!");
     else if(stat&&u[stat]>oldStat){
       const label=["Attack","Sp. Atk","Defense","Sp. Def"][id-78];
@@ -1140,7 +1169,7 @@ window.RescueAI=(()=>{
           const before=unit.hp;
           C.throwItem(s,move,unit,dx,dy);
           record(ctx.report,hero,unit,"Blast Seed",before);
-          ctx.report.notes.push(unit.name+" -"+(before-unit.hp));
+          ctx.report.notes.push(unit.name+" took "+(before-unit.hp)+" damage!");
           if(!unit.hp)defeat(ctx,hero,unit,"attack",{damage:before});
         }else{
           RescueItems.consume(s,move);
@@ -1178,9 +1207,9 @@ window.RescueAI=(()=>{
         if(target)execute(ctx,hero,target,name,kind,random,called);
         else{
           if(release)delete hero.fx.charging;
+          record(ctx.report,hero,{x:hero.x+dx,y:hero.y+dy,hp:1},name,1,{missed:true});
           if(!name)ctx.report.swing=true;
           else ctx.report.notes.push("No target in range.");
-          record(ctx.report,hero,{x:hero.x+dx,y:hero.y+dy,hp:1},name,1,{missed:true});
         }
       }
     },random);

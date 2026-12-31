@@ -83,9 +83,16 @@ function fight(){
 }
 {
   const {s,r,foe}=fight();
+  r.fx.sure=1;
+  const report=C.round(s,foe,["Growl"],{});
+  assert(report.notes.includes("Rattata's Attack fell slightly!"));
+}
+{
+  const {s,r,foe}=fight();
   // String Shot on an even turn removes the foe's upcoming action.
   r.fx.sure=1;
-  C.round(s,foe,["String Shot"],{});
+  const report=C.round(s,foe,["String Shot"],{});
+  assert(report.notes.includes("Rattata was slowed!"));
   assert.equal(foe.fx.speed,-1);
   assert.equal(foe.fx.bound,10);
   verify(r,[100,100]);

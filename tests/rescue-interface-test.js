@@ -39,6 +39,12 @@ async function menu(label,check){
   assert.equal(Rescue.mission({run:{zone:6}}),"Rescue Shiftry.");
   assert.equal(Rescue.mission({run:{zone:26,medichamSaved:true}}),"Just go!");
   const rng=r.rng;
+  const belly=r.belly;
+  r.belly=0;
+  let warning;
+  await RescueScreen.event(p,"wait",{say:async line=>{warning=line;}});
+  assert.equal(warning,"You're too hungry to wait.");
+  r.belly=belly;
   r.messages=Array.from({length:20},(_,i)=>"Turn "+i);
   assert.equal(await menu("Message log"),1);
   assert(await menu("Mission objectives"));

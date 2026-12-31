@@ -29,21 +29,43 @@ const T=require("./lib"),assert=require("node:assert/strict");
       f.spawns=[572];f.objects={572:"Rattata"};f.levels={572:1};
       r.board.foes=[{id:572,k:572,hp:1}];r.rng=12;
       window.framesSeen=[];
-      const orig=CanvasRenderingContext2D.prototype.fillText;
-      CanvasRenderingContext2D.prototype.fillText=function(label,...args){
-        if(String(label).includes(" used ")||String(label).startsWith("−"))
-          framesSeen.push([label,document.getElementById("textbox").textContent]);
-        return orig.call(this,label,...args);
+      const paint=RescueOpening.painter;
+      RescueOpening.painter=g=>{
+        const view=paint(g),text=view.text;
+        view.text=(label,...args)=>{
+          framesSeen.push([label,...args]);
+          return text(label,...args);
+        };
+        return view;
       };
     });
     await s.wait(350);await s.shot("facing");
     await s.press("z",60);await s.wait(120);await s.shot("strike");
-    await s.wait(1800);
+    await s.page.waitForFunction(()=>framesSeen.some(([v])=>v.includes("Exp. Points!")),null,{timeout:15000});
+    await s.wait(650);
     const frames=await s.eval(()=>framesSeen);
-    assert(frames.some(([v])=>v.includes("Pikachu used Attack on Rattata")),JSON.stringify(frames.slice(0,2)));
-    assert(frames.some(([v])=>v==="−1"));
-    assert(frames.every(([,box])=>!box.includes("EXP")));
-    await s.page.waitForFunction(()=>document.getElementById("textbox").textContent.includes("EXP"),null,{timeout:5000});
+    assert(!frames.some(([v])=>v.includes("used Attack")));
+    assert(frames.some(([v])=>v==="-1"));
+    const log=await s.eval(()=>Game.player.realms.rescue.run.messages);
+    assert.deepEqual(log.slice(-4,-2),["Rattata took 1 damage!","Rattata was defeated!"]);
+    assert(/^Pikachu gained [0-9]+ Exp. Points!$/.test(log.at(-2)));
+    assert(/^Squirtle gained [0-9]+ Exp. Points!$/.test(log.at(-1)));
+    for(const line of log.slice(-4))assert(frames.some(([v])=>v===line),line);
+    assert(frames.some(([v,x,y,color])=>v==="Rattata"&&color==="#00f8f8"));
+    assert(frames.some(([v,x,y,color])=>v==="Pikachu"&&color==="#f8f800"));
+    assert(await s.eval(()=>Overworld.idle()));
+    await s.shot("rewards");
+    await s.eval(()=>{
+      window.choice=RescueOpening.choose("Pikachu's moves",0,0,
+        ["Thundershock  20/20","Regular attack","Items"],{battle:true});
+    });
+    await s.wait(180);await s.shot("commands");
+    await s.press("ArrowDown");await s.press("z");
+    assert.equal(await s.eval(()=>window.choice),1);
+    await s.wait(3600);
+    await s.eval(()=>{framesSeen.length=0;});
+    await s.wait(350);
+    assert(!await s.eval(()=>framesSeen.some(([v])=>v.includes("Exp. Points!"))));
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
     console.log("Partner followed, attack and damage rendered before EXP.");
   }finally{await s.shot("end");await s.close();}
