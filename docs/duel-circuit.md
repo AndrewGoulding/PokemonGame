@@ -8,6 +8,8 @@ All nine cards appear in a 3×3 grid. Move with the D-pad to see the highlighted
 
 Start with 8,000 LP and zero DP. Use Up or Down to highlight a connected node, A to enter, START to edit your deck and B for the circuit menu. Choose Inventory or press SELECT on the map to see your active relics, rarities and effects. Use Left or Right to change pages and B to return. Pause on the map or before a duel, save the game normally in the overworld and return to the computer to resume.
 
+During a duel, the header shows your active relic count. Press SELECT while choosing an action or responding to a card, or open START and select **Relics**. Use Left and Right to change pages. B or SELECT returns to the pending decision.
+
 Each sector has seven stops. LP carries between duels and sectors, capped at 8,000 unless you have Reinforced Duel Disk. A duel loss, including a concession, ends the run. A draw with LP remaining lets you replay that opponent.
 
 | Sector | Duel | Elite | Boss | Possible bosses |

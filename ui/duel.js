@@ -810,6 +810,10 @@
     } else if (st.cursorOn && here()?.k === "grave") {
       hint = "A  Browse Graveyard     B  Top card";
     }
+    if (st.opts.circuitRelics) {
+      const count = st.opts.circuitRelics.length;
+      right = (st.waiting ? "SELECT " : "") + "Relics " + count + (right ? "   " + right : "");
+    }
     const s = window.GbaMenus.Surface(32);
     s.fill(0, 0, W, 32, [16, 24, 56]);
     s.fill(0, 0, W, 15, [32, 56, 104]);
@@ -1175,9 +1179,25 @@
   // ---------- Your choices (the duel's controller for you) ----------
   // Release the parent input handler before opening a detail screen. Otherwise
   // it consumes the scroll and close keys meant for the card.
+  async function viewRelics() {
+    canvas.classList.add("hidden");
+    try {
+      await DuelCircuit.inventory(document.getElementById("overlay-full"), st.opts.circuitRelics);
+    } finally {
+      canvas.classList.remove("hidden");
+      paint();
+    }
+  }
   async function keys(fn) {
     for (;;) {
-      const result = await window.GbaMenus.keys(fn);
+      st.waiting = true;
+      const result = await window.GbaMenus.keys((k,e) =>
+        k === "select" && st.opts.circuitRelics ? viewRelics : fn(k,e));
+      st.waiting = false;
+      if (result === viewRelics) {
+        await viewRelics();
+        continue;
+      }
       if (result?.inspect == null) return result;
       await showDetail(result.inspect);
     }
@@ -1327,8 +1347,14 @@
         }
         const eye=st.duel.skills?.has(0,"eye");
         if (eye) labels.push("Their hand");
+        const relicIndex = labels.length;
+        if (st.opts.circuitRelics) labels.push("Relics (" + st.opts.circuitRelics.length + ")");
         if(!labels.length)continue;
         const r = await menu(labels, 16, 48);
+        if (r === relicIndex && st.opts.circuitRelics) {
+          await viewRelics();
+          continue;
+        }
         if (eye && r===opts.length) {
           await cardList("Their hand",st.duel.players[1].hand);
           continue;

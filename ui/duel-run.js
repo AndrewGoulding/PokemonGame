@@ -523,5 +523,5 @@ window.DuelCircuit=(()=>{
       "Your starter deck is yours to keep!",
       "You kept "+prize.count+" cards and "+prize.dp+" DP. Your regular Trunk is online again."]);
   }
-  return {open,terminal};
+  return {open,terminal,inventory};
 })();
