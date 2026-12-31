@@ -15297,9 +15297,8 @@
               !(map===Rescue.base&&key===team.partner&&RescueStory.firstMail(team)));
             return party.map(key=>{
               const species=RescueFriends.speciesName(key);
-              if(!species.startsWith("Unown "))return follower.look(map,{species});
-              return {...follower.look(map,{species:"Unown"}),sprite:"follow/"+Rescue.stats[species][2],species};
-            }).filter(Boolean);
+              return {species,rescueMember:species};
+            });
           }
           if(!["hub","kamurocho","bikini","alefgard"].includes(WORLD_MAPS[map]?.realm))return follower.look(map);
           return UltimaxParty.roster(player).slice(0,4).filter(f=>f.key!=="player").map(f=>

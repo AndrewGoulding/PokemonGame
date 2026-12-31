@@ -265,9 +265,8 @@ window.Rescue = (() => {
   path(16,16,24,25,yard);
   path(15,15,17,18,yard);
   for(const y of [22,23])sign(7,y,"west",yard);
-  sign(17,13,"frontDoor",yard);
+  path(17,17,13,13,yard); // Walk into the doorway from the front step.
   sign(15,16,"mailbox",yard);
-  sign(19,20,"builder",yard);
   sign(17,27,"dungeons",yard);
   // Leave the approach to the mailbox and the south trail clear.
   function yardPeople(s){
@@ -286,6 +285,8 @@ window.Rescue = (() => {
     }
     for(const {key} of story.yardGuests(s))place(story.visitorSpecies[key],"yard:"+key);
     for(const key of story.baseTalk(s))place(RescueScenes[key][0].split(":")[0],"yardTalk:"+key);
+    if(s.cleared.includes(42)&&!story.has(s,"base"))
+      people.push({name:"Mankey",x:19,y:20,dir:"down",action:"builder"});
     return people;
   }
   path(8,12,7,12,inside);
@@ -410,6 +411,7 @@ window.Rescue = (() => {
   }
   const exits=[
     [town,7,7,20,20,base,25,22,"left"],[base,26,26,22,23,town,8,20,"right"],
+    [base,17,17,13,13,room,10,14,"up"],
     [room,10,10,15,15,base,17,14,"down"],
     [town,52,52,19,20,office,8,20,"right"],[office,7,7,19,20,town,51,20,"left"],
     [town,31,33,8,8,pond,14,32,"up"],[pond,13,14,33,33,town,32,9,"down"],

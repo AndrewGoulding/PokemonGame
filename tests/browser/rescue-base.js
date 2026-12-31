@@ -4,7 +4,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
   const missing=new Set();
   const s=await T.start(p=>{
     p.realms.area="hub";
-    Object.assign(p.realms.rescue,{hero:"Pikachu",partner:"Squirtle",cleared:[0,1],story:["awake"]});
+    Object.assign(p.realms.rescue,{hero:"Pikachu",partner:"Squirtle",cleared:[0,1],story:["awake","squareTour"]});
   },{map:"MysteryDungeon",x:8,y:20,facing:"left"},{storage:{"pokemon-sound":"off"},out:"/tmp/rescue-base",init:()=>performance.setResourceTimingBufferSize(10000),onMissing:path=>{if(path!=="/favicon.ico")missing.add(path);}});
   const place=async(x,y,facing="up")=>s.eval(async pos=>Overworld.teleport({...pos,map:Overworld.position().map}),{x,y,facing});
   const arrive=async map=>s.page.waitForFunction(m=>Overworld.position().map===m&&Overworld.idle(),map,{timeout:12000});
@@ -27,7 +27,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.boot();await s.walk("left",1);await arrive("RescueBase");
     await place(17,15);await s.wait(3200);await s.shot("base");
     await checkStyles(false);
-    await s.walk("up",1);await s.press("z");await arrive("RescueBaseRoom");
+    await s.walk("up",2);await arrive("RescueBaseRoom");
     await place(10,7);await s.wait(3200);await checkStyles(true);
     await s.press("z");await until(()=>GbaMenus.showing==="yesno");
     await s.press("z");await until(()=>Overworld.idle());

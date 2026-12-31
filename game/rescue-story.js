@@ -749,16 +749,6 @@ window.RescueStory=(()=>{
       give(s,"Wish Stone");return scene(s,"rescueMedicham",staged);
     }
   }
-  const guidance={
-    1:"Head east from the square to the Post Office and take rescue jobs from the board outside.",
-    2:"Visit Wigglytuff for Friend Areas.",
-    7:"Whiscash has a legend to tell at the pond.",
-    11:"The truth awaits on Mt. Freeze.",
-    13:"Rescue jobs are waiting at the Post Office.",
-    42:"Mankey: No more work until we get two more Chestnuts! Look on B9F of Uproar Forest.",
-    19:"The sea calms. Check the mailbox at your base for news of an ancient ruin.",
-    40:"Meet Gardevoir in Pokémon Square."
-  };
   function finish(s,id,first,run,staged=false){
     const loot=[];
     if(first&&RescueScenePayments[id]){
@@ -795,7 +785,7 @@ window.RescueStory=(()=>{
     }
     if(first&&id===29)lines.unshift(...scene(s,"fallenLatios",staged));
     if(first&&id===28)lines.unshift(...scene(s,"rescueLatias",staged));
-    if(first&&guidance[id])lines.push(guidance[id]);
+    if(first&&id===42)lines.push("Mankey: No more work until we get two more Chestnuts! Look on B9F of Uproar Forest.");
     if(id===23||id===26){
       const hint=id===26?wishHint(s):afterWestern(s);
       if(hint)lines.push(hint);

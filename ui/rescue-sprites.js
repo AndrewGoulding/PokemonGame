@@ -98,6 +98,13 @@ window.RescueSprites=(()=>{
     g.restore();
     return i/5;
   }
+  // One left/right walking cycle spans two steps. Match each species' AX
+  // timings to distance travelled so single steps and running stay in phase.
+  function stride(name,dir,move,parity){
+    const track=load(name)?.tracks?.[0]?.[heading(dir)];
+    if(!track)return 0;
+    return ((parity?0:1)+Math.min(1,move.t/move.dist))*timing(track).length/2;
+  }
   async function object(file,index){
     const atlas=await request("fx"+file).ready;
     const track=atlas?.tracks[index]?.[0];
@@ -107,5 +114,5 @@ window.RescueSprites=(()=>{
     const atlas=await request("fx1").ready;
     return atlas?.tracks.slice(0,7).map(([track])=>({atlas,track,...timing(track)}))||[];
   }
-  return {object,reactions,load,register,attack,draw,effect};
+  return {object,reactions,load,register,attack,draw,stride,effect};
 })();

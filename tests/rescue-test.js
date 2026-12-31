@@ -12,6 +12,9 @@ const styles=RescueQuiz.names.map(hero=>Rescue.baseStyle({hero}));
 assert.deepEqual(styles,[1,2,3,4,4,3,5,5,4,1,2,3,1,2,3,4]);
 assert.equal(Rescue.home(Rescue.load()).map,Rescue.town);
 assert.equal(Rescue.home(Rescue.load({cleared:[0]})).map,Rescue.base);
+assert.equal(Rescue.travel({map:Rescue.base,x:17,y:13}).map,Rescue.room);
+assert(!World.blockAt(Rescue.base,19,20).collision);
+assert(!World.signAt(Rescue.base,19,20));
 const square=WORLD_MAPS.MysteryDungeon;
 const town=reach(Rescue.spawn.y*square.width+Rescue.spawn.x,square.width,square.collision.map(t=>1-t));
 for(const sign of square.signs){

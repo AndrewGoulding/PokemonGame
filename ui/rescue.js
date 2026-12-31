@@ -301,7 +301,16 @@ window.RescueScreen=(()=>{
     }
     g.restore();
   }
-  function hero(g,s,x,y,dir,moving,aiming,diagonal){
+  // Ground actors share the cutscene's AX animation clock and foot anchor.
+  function groundActor(g,name,x,y,dir,move,parity){
+    g.save();
+    g.fillStyle="#10142865";g.beginPath();g.ellipse(x+8,y+16,8,3,0,0,2*Math.PI);g.fill();
+    actor(g,name,x,y,dir,!!move,move?0:7,move?RescueSprites.stride(name,dir,move,parity):RescueVisuals.clock());
+    g.restore();
+  }
+  function hero(g,s,x,y,dir,move,aiming,diagonal,parity){
+    if(!s.run)return groundActor(g,RescueFriends.leader(s),x,y,dir,move,parity);
+    const moving=!!move;
     // The field cursor is on the boss tile. Draw the combatants together
     // from the scheduler's positions in draw() until the encounter ends.
     if(bossScene?.s===s&&s.run)return;
@@ -510,13 +519,7 @@ window.RescueScreen=(()=>{
       RescueOpening.painter(g).text(icon,x+243,y+237,"#ffdf56");
     }
     for(const npc of Rescue.residents(s,Rescue.base))
-      actor(g,npc.name,x+npc.x*16,y+npc.y*16,npc.dir);
-    if(building)actor(g,"Mankey",x+304,y+320);
-    else{
-      g.fillStyle="#724532";g.fillRect(x+311,y+326,3,9);g.fillRect(x+304,y+320,17,10);
-      g.fillStyle="#ffd777";g.fillRect(x+305,y+321,15,8);
-      g.fillStyle="#915939";g.fillRect(x+308,y+323,9,1);g.fillRect(x+308,y+326,6,1);
-    }
+      groundActor(g,npc.name,x+npc.x*16,y+npc.y*16,npc.dir);
   }
   const areaImages=new Map();
   function artwork(id){
@@ -643,7 +646,7 @@ window.RescueScreen=(()=>{
     if(map===Rescue.base||map===Rescue.room)return drawBase(g,x,y,p.realms.rescue,map===Rescue.room);
     if(map===Rescue.office||map===Rescue.pond){
       for(const npc of Rescue.residents(p.realms.rescue,map))
-        actor(g,npc.name,x+npc.x*16,y+npc.y*16,npc.dir);
+        groundActor(g,npc.name,x+npc.x*16,y+npc.y*16,npc.dir);
     }
     if(map===Rescue.office)return actor(g,"Pelipper",x+24*16,y+16*16);
     if(map===Rescue.dojo){
@@ -670,8 +673,8 @@ window.RescueScreen=(()=>{
     }
     if(map===town){
       for(const npc of Rescue.squarePeople(p.realms.rescue))
-        actor(g,npc.name,x+npc.x*16,y+npc.y*16,npc.dir);
-      actor(g,visitor(p.realms.rescue),x+35*16,y+15*16);
+        groundActor(g,npc.name,x+npc.x*16,y+npc.y*16,npc.dir);
+      groundActor(g,visitor(p.realms.rescue),x+35*16,y+15*16);
       for(const [tx,ty,name,,cx,cy] of stalls){
         const purple=name==="PurpleKecleon";
         g.save();
@@ -3255,7 +3258,7 @@ window.RescueScreen=(()=>{
         if(J.refresh(s).mail.length||s.records.inbox.length)return board("mail");
         if(s.request)return say("Accepted rescue: "+Rescue.zones[s.request.zone].name+", floor 2. Take the south trail to depart.");
         if(records.issues(s).length||s.missions.list.length)return board("mail");
-        return say(["No new mail. The Pelipper Post Office board is east of Pokémon Square.",story.objective(s)]);
+        return say("No new mail.");
       }
       case "travel":{
         if(F.maps[p.location.map])return event(p,"areaList",actions);
@@ -3818,5 +3821,5 @@ window.RescueScreen=(()=>{
       default:if(Rescue.stats[name])return fight(name,level,!!offset?.boss);
     }
   }
-  return {forestCamera,get focus(){return focus;},get showingGang(){return !!gangScene;},drawScene,owns,track,draw,camera,drawArea,hero,quiz,hud,event,drawCave,get inCave(){return inCave;}};
+  return {forestCamera,get focus(){return focus;},get showingGang(){return !!gangScene;},drawScene,owns,track,draw,camera,drawArea,hero,groundActor,quiz,hud,event,drawCave,get inCave(){return inCave;}};
 })();
