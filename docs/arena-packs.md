@@ -11,7 +11,7 @@ Eight distinct commons surround one Rare or higher in position five. Each pack i
 
 ## Arena formats
 
-New Draft and Sealed events start with an empty player deck. Choose Edit deck to build manually or Auto-build to request a deck. Later tournament rounds preserve your deck.
+New Draft and Sealed events start with an empty player deck. Use Edit deck to choose 40 main deck cards from your own pool. Later tournament rounds preserve your deck.
 
 Single matches are first to two wins. Draws do not count. Between games, regular matches allow swaps with the registered side deck while retaining main, Fusion and side deck sizes. Draft and Sealed allow swaps from the entire unused event pool. Changes last for that match.
 

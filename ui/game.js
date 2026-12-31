@@ -4487,18 +4487,15 @@
       }
       const count=DuelClub.mainCount(state.deck.main);
       const title=field?arenaRound(field.length)+" vs. "+rival:mode+" match";
-      const items=["Duel","Edit deck","Auto-build","Return later"];
+      const items=["Duel","Edit deck","Return later"];
       if(field)items.push("View bracket");
       const choice=await multichoice(title+" • "+count+"/40",0,0,items,{cursor:count===40?0:1});
-      if(choice===4){
+      if(choice===3){
         const names=["{PLAYER}",...field.map(k=>k.name)];
         await say(names.flatMap((n,i)=>i%2?[]:[n+" vs. "+names[i+1]]));
       }else if(choice===1){
         Screen.say("");clearMenu();
         await TrunkScreen.open({cards:YUGIOH_CARDS,trunk,deck:state.deck,title:"Your pool",limited:state});
-      }else if(choice===2){
-        state.deck.main=D.build(pool,code);
-        state.deck.side=[];
       }else if(choice===0){
         if(count!==40){await say("Use exactly 40 main deck cards. Fusion cards are separate.");continue;}
         Screen.say("");clearMenu();

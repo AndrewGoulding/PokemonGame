@@ -39,9 +39,23 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert.equal(await s.eval(()=>new Set(matches.map(m=>m[0])).size),3);
     const balance=()=>s.eval(()=>{const {dp,exp,packTokens}=Game.player.realms;return [dp,exp,packTokens];});
     assert.deepEqual(await balance(),[17000,400,3]);
-    async function requestBuild(){
+    async function editDeck(){
       assert.deepEqual(await s.eval(()=>Game.player.flags.duelLimited.deck.main),[]);
-      await choose(1); // One step down from Edit deck explicitly selects Auto-build.
+      // Simulate taking the first 40 eligible cards in the manual editor.
+      await s.eval(()=>{
+        const open=TrunkScreen.open;
+        TrunkScreen.open=async({deck,limited})=>{
+          TrunkScreen.open=open;
+          const used={};
+          for(const n of limited.pools[0]){
+            if(!DuelClub.mainCount([n]) || used[n]>=3)continue;
+            used[n]=(used[n]||0)+1;
+            deck.main.push(n);
+            if(deck.main.length===40)break;
+          }
+        };
+      });
+      await choose(0);
       await menu();
       assert.equal(await s.eval(()=>DuelClub.mainCount(Game.player.flags.duelLimited.deck.main)),40);
     }
@@ -56,7 +70,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       await menu();
       const pool=await s.eval(()=>Game.player.flags.duelLimited.pools[0]);
       assert(pool.length>=40);
-      await requestBuild();
+      await editDeck();
       for(const no of pool)before[no]=(before[no]||0)+1;
       assert.deepEqual(await s.eval(()=>Game.player.realms.trunk),before);
       await choose(0);await until(()=>GbaMenus.showing==="multichoice");await choose(0);await idle();
@@ -94,7 +108,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     for(const length of [7,3,1]){
       await until(()=>GbaMenus.showing==="multichoice");
       assert.equal(await s.eval(()=>Game.player.flags.duelLimited.field.length),length);
-      if(length===7)await requestBuild();
+      if(length===7)await editDeck();
       await choose(0);
     }
     await idle();
