@@ -202,7 +202,7 @@ function controls(s,state,save,legends=false,wish){
         if([28,29,36].includes(zone)){
           if(last%5===0||[11,16,19,24].includes(last))await save(label+last);
           if(zone===29&&last===25){assert.equal(a.target,"Latios");assert.equal(a.bosses,1);}
-          if(zone===28&&last===25)assert.equal(a.target,"Latias");
+          if(zone===28&&last===25)assert.equal(a.target,undefined);
         }
         if(zone===42&&last===10)assert.equal(a.bosses,label==="forest"?3:undefined);
         if(zone===27){

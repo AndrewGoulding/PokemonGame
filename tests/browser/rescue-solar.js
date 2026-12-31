@@ -62,7 +62,8 @@ async function main(){
   }
   const {dungeon,enter,walk,advance,idle}=controls(s,state,save);
   try{
-    await s.page.emulateMedia({reducedMotion:"reduce"});
+    // The Teleport Gem and the siblings’ escape happen between dialogue pages.
+    await s.page.emulateMedia({reducedMotion:"no-preference"});
     await s.boot();await s.wait(1200);
     // Stop after a checkpoint when verifying individual scenes from prior saves.
     const stop=(...keys)=>{

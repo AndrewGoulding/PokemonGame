@@ -1584,9 +1584,27 @@ encounter(60, 'Ho-Oh', 0x104ae0, 0x104cc0)
 # Both 0x8AB82 and 0x8ABF0 use the same last two challenge records.
 for table, opening in [(0x8abcc,0x104e6c),(0x8ac30,0x104f70)]:
     assert [ptr(ptr(i)+8) for i in range(table,table+12,4)] == [opening,0x104f08,0x104f3c]
+# Northern Range 25F. The retry jumps straight to the second speech.
+assert word(0x8abc8)==0x1bd and word(0x8abc4)==0x007000fc
+assert word(0x862d8)==0x143
+for at,frames in [(0x8ab54,30),(0x8ab68,2),(0x8ab76,32),(0x8ab9c,10),(0x8ac0a,10)]:
+    assert rom[at:at+4]==bytes([frames,0x20,0x46,0x21])
+for at in (0x8ab88,0x8ab92,0x8abf6,0x8ac00):
+    assert word(at)==0xf000 | ((0xf800+(0x8ac50-at-4)//2)<<16)
+assert rom[0x8ab62:0x8ab64]==bytes.fromhex('1821')
+assert rom[0x8abb4:0x8abb6]==rom[0x8ac22:0x8ac24]==bytes.fromhex('1021')
 encounter(29, 'Latios', 0x104e6c, 0x104f3c)
 encounter('retry29', 'Latios', 0x104f70, 0x104f70)
 scenes['retry29'].extend(scenes['encounter29'][-2:])
+latiosPages={}
+for key,head in [('encounter29',0x104e60),('retry29',0x104f64)]:
+    pages=[]
+    for record in (head,0x104efc,0x104f30):
+        at=ptr(record+8)
+        raw=rom[at:rom.index(0,at)].decode('latin1').replace('~27',"'").replace('$m2','Latios')
+        pages.extend('Latios: '+line.strip() for line in raw.split('#P'))
+    assert [' '.join(line.replace('#W','').split()) for line in pages]==scenes[key]
+    latiosPages[key]=pages
 assert ptr(ptr(0x8ac4c)+8) == 0x100d48
 # Guardian openings face the team north (direction 4).
 for at in (0x8b13e,0x8b172,0x8b1a6):
@@ -2133,8 +2151,9 @@ exits['40'][50]=[movement(0x1dd780,0)]
 # Dungeon pickup and corridor messages used in Solar Cave.
 def dungeon_text(at):
     return ' '.join(rom[at:rom.index(0,at)].decode('latin1').split())
-solarText=[dungeon_text(i) for i in (0xfddb0,0xf8fb0,0xf8fc8)]
-assert all('$i0' in msg for msg in solarText[1:])
+solarText=[dungeon_text(i) for i in (0xfddb0,0xf8fb0,0xf8fc8,0xf8d48)]
+assert all('$i0' in msg for msg in solarText[1:3])
+assert solarText[3]=='The Toolbox is full.'
 # Animated tile banks have a four-byte delay record per frame.
 def filename(i):
     return rom[ptr(i):ptr(i)+8].split(b'\0')[0]
@@ -2151,7 +2170,7 @@ for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
             assert word(pos)&65535 == count and m not in cycles
             cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
             assert all(0 < delay < 256 for delay in cycles[m])
-data += 'window.RescueDirection=' + json.dumps(dict(relicPages=relicPages,joinPrompt=rom[0xf9fa8:rom.index(0,0xf9fa8)].decode('ascii'),caveDialogue=caveDialogue,facePositions=face_positions,portraits=portraits,dojoDialogue=dojo_dialogue,dojoDoll=dojo_doll,linkFull=link_full,linkDialogue=link_dialogue,clubDialogue=club_dialogue,clubAreas=club_areas,shopDialogue=shop_dialogue,bankDialogue=bank_dialogue,bankLabels=bank_labels,storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(latiosPages=latiosPages,latiosEffects={i:effect_track(i) for i in (445,323)},relicPages=relicPages,joinPrompt=rom[0xf9fa8:rom.index(0,0xf9fa8)].decode('ascii'),caveDialogue=caveDialogue,facePositions=face_positions,portraits=portraits,dojoDialogue=dojo_dialogue,dojoDoll=dojo_doll,linkFull=link_full,linkDialogue=link_dialogue,clubDialogue=club_dialogue,clubAreas=club_areas,shopDialogue=shop_dialogue,bankDialogue=bank_dialogue,bankLabels=bank_labels,storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:

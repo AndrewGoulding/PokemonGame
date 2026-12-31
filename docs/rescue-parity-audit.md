@@ -82,6 +82,13 @@ The opening postgame sequence runs from the first morning after the credits to t
 - The ordinary recruitment prompt uses the two lines at 0xF9FA8. The B37F Mew test covers declining, keeping the default name, entering a nickname and reloading. Recruitment returns the team home without granting a B99F clear.
 - Chromium checks use prepared saves in `rescue-kyogre-scenes.js`, `rescue-relic-mail.js`, `rescue-relic-scenes.js` and `rescue-mew.js`. The continuous save check remains open.
 
+## Phase 8 progress
+
+- Solar Cave keeps Dive on B10F, Waterfall on B15F and Surf on B20F. The Ground command can retry a fixed pickup after freeing Toolbox space. The full message comes from 0xF8D48. The Surf regression covers a full Toolbox, reload, collection and the next morning with Southern Island already owned.
+- The theft starts at the base and continues in Pokémon Square. Northern Range 25F uses the opening effect at 0x8AB44, the 24-frame camera move and Latios’s reaction at 0x8AB72. The shorter retry at 0x8ABD8 goes directly into dialogue. Both encounters retain the two flashes and the cartridge’s mid-page waits.
+- Pitfall Valley B25F ends at stairs. Latias appears in the subsequent rescue scene (0x26A164). The reunion follows in Pokémon Square (0x175894). The first rescue no longer adds a generic clear message after the nickname prompts.
+- Browser checks use prepared checkpoints. The Northern Range and Pitfall Valley runs cover the boss, both ground scenes, the Teleport Gem, the reunion, declining twice, accepting both recruits and nickname persistence. A continuous campaign remains open.
+
 ## What passed on this checkout
 
 | Check | Evidence and boundary |

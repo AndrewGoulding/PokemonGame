@@ -102,6 +102,8 @@ window.RescueScreen=(()=>{
     }else if(arrival)dir=4;
     // All three guardian scripts call 0x85930(4) to face the team north.
     if((tableau?.key.startsWith("encounter")||tableau?.key==="retry29")&&(leader||!Rescue.floor.guardSpawns?.includes(state?.k)))dir=4;
+    const latios=!team&&name==="Latios"&&RescueDirection.latiosPages[tableau?.key];
+    if(latios)dir=0;
     const asleep=C.afflicted(fx,"Sleep");
     let action=asleep?5:moving?0:7,tick=performance.now()*.06,loop=true;
     const field=fieldScenes[tableau?.key];
@@ -161,6 +163,9 @@ window.RescueScreen=(()=>{
       shadow=water?"water":"land";
     }
     actor(g,name,x,y,dir,moving,action,tick,loop,fx,low,shadow);
+    if(latios&&!tableau.index&&tableau.tick!=null){
+      RescueSprites.effect(g,tableau.fx[323],x,y,tableau.tick-tableau.notice);
+    }
     if(leader&&tableau?.key==="encounter62"&&!tableau.index&&tableau.tick>=87)
       RescueSprites.effect(g,tableau.fx[323],x,y,tableau.tick-87);
   }
@@ -629,6 +634,10 @@ window.RescueScreen=(()=>{
       actor(g,RescueMissions.species(RescueMissions.objective(p.realms.rescue).target),cx,cy);
       g.fillStyle="#ffdc44";g.fillRect(cx+7,cy-13,3,6);g.fillRect(cx+7,cy-5,3,2);
     }
+    // 0x8ABC4 gives dungeon coordinates in 24px cells, before the camera pan.
+    if(tableau?.key==="encounter29"&&!tableau.index&&tableau.tick!=null){
+      RescueSprites.effect(g,tableau.fx[445],x+252/1.5-8,y+112/1.5-16,tableau.tick);
+    }
     const a=x+f.goal%56*16,b=y+Math.floor(f.goal/56)*16;
     if(forestTimes[tableau?.key])forestActor(g,a,b,tableau);
     else if(tableau?.key==="rescueMedicham")wishActor(g,a,b,tableau);
@@ -683,6 +692,13 @@ window.RescueScreen=(()=>{
     // The Stormy Sea camera shifts 16 source pixels north of the leader
     // (0x8C16E). Dungeon cells render at 16 rather than 24 pixels.
     if(tableau?.key==="encounter19"||tableau?.key==="empty19")return 11;
+    if(tableau?.key==="encounter29"){
+      const {index,tick,notice,ending}=tableau,f=Rescue.floor;
+      // Aim 32 source pixels below Latios. The field uses 16px cells at 1.5x.
+      const shift=(Math.floor(f.start/56)-Math.floor((f.guardSpawns?.[0]??f.goal)/56))*16-32/1.5;
+      const fraction=ending?1-tick/16:!index&&tick!=null?(tick-notice+26)/24:1;
+      return Math.round(shift*Math.max(0,Math.min(1,fraction)));
+    }
     if(!forestTimes[tableau?.key])return 0;
     const {key,index,tick}=tableau,t=tick??Infinity;
     if(key==="encounter62")return 10-forestApproach(index,tick);
@@ -813,7 +829,7 @@ window.RescueScreen=(()=>{
       drawItem(g,index,112,60);
     }else if(key==="encounter29"||key==="retry29"){
       // 0x8AC50 flashes all three channels before each of the two shared lines.
-      if(tick!=null){
+      if(index>0&&!tableau.ending&&tick!=null){
         const intensity=tick<21?Math.max(150,250-tick*10):Math.max(0,250-(tick-21)*10);
         g.fillStyle="rgba(255,255,255,"+intensity/510+")";
         g.fillRect(0,0,240,192);
@@ -877,6 +893,9 @@ window.RescueScreen=(()=>{
     const first=pages[0]?.key;
     if(!forestTimes[first]&&!wishTimes[first]&&!alarmKeys.includes(first)&&!relicTiles[first]&&!pauses[first]&&!fieldScenes[first])return say(pages);
     const fx={};
+    if(first==="encounter29"){
+      await Promise.all([445,323].map(async id=>{fx[id]=await RescueSprites.object(...RescueDirection.latiosEffects[id]);}));
+    }
     if(forestTimes[first]){
       for(const id of first==="celebiRefused"?[62]:["encounter62","rescueSmeargle"].includes(first)?[323]:[])
         fx[id]=await RescueSprites.object(...RescueDirection.wishEffects[id]);
@@ -904,6 +923,10 @@ window.RescueScreen=(()=>{
       for(const page of pages){
         const {key,index}=page;
         tableau={key,index,fx};
+        if(key==="encounter29"&&!index){
+          tableau.notice=RescueDirection.latiosEffects[445][2]+30+24+2;
+          await animate(tableau.notice+32);
+        }
         const duration=(forestTimes[key]||wishTimes[key])?.[index];
         if(duration)await animate(duration);
         const wave=key==="encounter19"&&(index===4||index>=7)||key==="encounter20"&&[2,3].includes(index)||
@@ -923,7 +946,9 @@ window.RescueScreen=(()=>{
         else if(key==="encounter20"&&index===6)await animate(24);
         else if(wave||assemble||flash)await animate(wave?73:flash?57:60);
         if(descent&&key==="rematch6")await wait(30);
-        if(alarmKeys.includes(key)||page.fieldText){
+        if(RescueDirection.latiosPages[key]){
+          await say([RescueDirection.latiosPages[key][index]]);
+        }else if(alarmKeys.includes(key)||page.fieldText){
           await RescueOpening.field("dialogue",view=>view.say(page.fieldText||page.text,false,true));
         }else await say([page]);
         if(key==="rescueSmeargle"&&index===3||key==="rescueMedicham"&&index===5||key==="wishPower"&&index===1){
@@ -936,6 +961,10 @@ window.RescueScreen=(()=>{
         }
         const pause=(alarmKeys.includes(key)||relicTiles[key])&&index===3?10:pauses[key]?.[index];
         if(pause)await wait(pause);
+        if(key==="encounter29"&&index===6){
+          tableau.ending=true;
+          await animate(16);
+        }
         if(field&&index===RescueScenes[key].length-1)await wait(10);
       }
     }finally{tableau=undefined;}
@@ -3137,6 +3166,7 @@ window.RescueScreen=(()=>{
         const f=Rescue.floor,k=p.location.y*56+p.location.x;
         if(k===f.goal&&!f.target&&!f.autoClear&&!f.guards.length&&!Rescue.mirageActive(r,f))
           return event(p,"goal",actions);
+        if(f.treasure?.k===k&&!f.treasure.locked)return event(p,"treasure",actions);
         if(RescueFloor.ground(f,k))return event(p,"bag",actions,1,{ground:true});
         return say("There is nothing at "+displayName(F.leader(s))+"’s feet.");
       }
@@ -3290,7 +3320,7 @@ window.RescueScreen=(()=>{
         }
         if(r.zone===62&&r.depth===99){
           if(!story.has(s,"Celebi"))await inviteCelebi();
-        }else if(target&&target!=="Smeargle"&&target!=="Medicham"&&target!=="Latias"&&!guards.length&&(r.revisit||![1,4,7].includes(r.zone)))await say("You found "+target+"!");
+        }else if(target&&target!=="Smeargle"&&target!=="Medicham"&&!guards.length&&(r.revisit||![1,4,7].includes(r.zone)))await say("You found "+target+"!");
         if(r.job&&r.depth===2){
           const lines=story.finishJob(s,r.job);
           await warp(Rescue.home(s));
@@ -3382,7 +3412,7 @@ window.RescueScreen=(()=>{
           await morning();
         }
 
-        if(!summary&&!lines.length&&!r.completed)lines.push(Rescue.zones[id].name+" cleared!");
+        if(!summary&&!lines.length&&!r.completed&&!(first&&id===28))lines.push(Rescue.zones[id].name+" cleared!");
         return rewards([...lines,...(r.receipt||[])],ordinary?"success":null);
       }
       default:if(Rescue.stats[name])return fight(name,level,!!offset?.boss);

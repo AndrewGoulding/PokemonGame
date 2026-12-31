@@ -561,6 +561,11 @@ for(const [key,set] of [["fallenLatios","217/1"],["rescueLatias","218/1"]]){
 assert.equal(RescueScenes.encounter29.length,7);
 assert.deepEqual(RescueScenes.retry29.slice(-2),RescueScenes.encounter29.slice(-2));
 assert.equal(RescueScenes.retry29.length,5);
+assert.deepEqual(D.latiosEffects[445],[32,1,26,false]);
+assert.deepEqual(D.latiosEffects[323],D.wishEffects[323]);
+assert.equal(D.latiosPages.encounter29.filter(page=>page.includes("#W")).length,2);
+assert.equal(D.latiosPages.retry29.filter(page=>page.includes("#W")).length,1);
+assert.deepEqual(D.latiosPages.retry29.slice(-2),D.latiosPages.encounter29.slice(-2));
 assert.equal(RescueScenes.empty29.length,2);
 {
   const stage=R.setup(s,"158/2"),[lead,ice,lightning,fire]=stage.actors,seen=new Set();

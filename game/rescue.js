@@ -447,12 +447,11 @@ window.Rescue = (() => {
     const scripted=run.revisit&&[2,3,29,42].includes(zone);
     const levels={},guards=scripted?[]:bosses.map(([id,level])=>[species[id][0],level])
       .filter(([name])=>!run.recruitedLegends?.includes(name));
-    // These clients appear in separate ground scenes after the last stairs.
-    const rescueTarget={28:run.revisit?undefined:"Latias"};
+    // Latias appears in ground station 218/1 after the B25F stairs.
     // The Pit rescue plays on entry. Its stairs are a separate tile.
-    const noGuest=[0,1,4,7].includes(zone)||zone===16&&depth===2||zone===26&&depth===20&&run.medichamSaved||
+    const noGuest=[0,1,4,7,28].includes(zone)||zone===16&&depth===2||zone===26&&depth===20&&run.medichamSaved||
       zone===62&&run.recruitedLegends?.includes("Celebi")||zone===53&&run.revisit;
-    const target=noGuest?undefined:guest?species[guest][0]:guards[0]?.[0]||(depth===zones[zone].floors.length?rescueTarget[zone]:undefined);
+    const target=noGuest?undefined:guest?species[guest][0]:guards[0]?.[0];
     let state=(seed+Math.imul(depth,0x9e3779b9)+Math.imul(zone,0x85ebca6b))>>>0;
     const shared=run.sharedRng&&run.mapparam===2;
     if(shared)generator.rng=RescueRng.floorSeed(seed,(run.floorOffset||0)+depth);

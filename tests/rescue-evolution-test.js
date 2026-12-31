@@ -148,6 +148,26 @@ for(const [zone,depth,item] of [
   assert(!R.floor.treasure);
 }
 (async()=>{
+  // A fixed HM is separate from random floor loot. Retry it from Ground
+  // after a save and a full Toolbox, without walking off the island.
+  const full=create();
+  RescueStory.give(full,"Southern Island");
+  R.begin(full,36,14);full.run.depth=20;R.install(full.run,full);
+  for(let i=0;i<20&&RescueBag.fits(full,55);i++)I.receive(full,55);
+  const k=R.floor.treasure.k;
+  const player={realms:{rescue:full},location:{x:k%56,y:Math.floor(k/56)}};
+  const messages=[],actions={say:async text=>messages.push(text)};
+  await RescueScreen.event(player,"treasure",actions);
+  assert.deepEqual(messages,["The Toolbox is full."]);
+  assert(R.floor.treasure&&!full.item226);
+  const saved=player.realms.rescue=reload(full);
+  R.install(saved.run,saved);
+  I.consume(saved,55);
+  await RescueScreen.event(player,"ground",actions);
+  assert.equal(messages.at(-1),"Picked up the Surf.");
+  assert(!R.floor.treasure&&saved.item226===1);
+  R.advance(saved);
+  assert.equal(RescueStory.pendingMorning(reload(saved)),"Kecleon robbery");
   const locked=create();
   I.receive(locked,123);
   R.begin(locked,36);locked.run.depth=15;R.install(locked.run,locked);

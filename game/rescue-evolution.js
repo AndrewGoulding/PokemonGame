@@ -144,7 +144,7 @@ window.RescueEvolution=(()=>{
     const {k,item}=f.treasure;
     const reward=prize(s,item),hm=typeof reward==="string";
     const id=hm?I.hmId(reward):reward;
-    if(!RescueBag.fits(s,id))return "Your bag is full.";
+    if(!RescueBag.fits(s,id))return s.run.zone===36?RescueDirection.solarText[3]:"Your bag is full.";
     I.receive(s,id);
     if(hm)RescueStory.give(s,reward);
     (s.run.spent??=[]).push(k);

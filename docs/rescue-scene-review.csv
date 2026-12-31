@@ -12,8 +12,8 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "13",241,235,Check branch and key mapping,Chromium charge through Ninetales intervention
 "15",13,13,Check playback,Chromium rescue-summit.js
 "17",13,13,Check playback,Chromium rescue-summit.js
-"28",23,23,Check playback,
-"29",52,52,Check playback,
+"28",23,23,Check playback,Chromium rescue-solar.js
+"29",52,52,Check playback,Chromium rescue-solar.js
 "34",15,15,Check playback,
 "35",19,19,Check playback,
 "37",16,16,Check playback,
@@ -216,7 +216,7 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "declineLombre",1,1,Check playback,Chromium rescue-sea-story.js
 "seaStory",12,12,Check playback,Chromium rescue-sea-story.js
 "Dive",18,18,Check playback,Chromium rescue-sea-story.js
-"Kecleon robbery",31,31,Check playback,
+"Kecleon robbery",31,31,Check playback,Chromium rescue-postgame-gates.js
 "spindaArrival",6,6,Check playback,
 "Clear Wing",40,40,Check playback,
 "Relic mail",8,0,Check alternate staging or text only,Chromium rescue-relic-mail.js
@@ -224,10 +224,10 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "Shiftry",6,6,Check playback,
 "Alakazam",8,8,Check playback,
 "declineIsland",2,2,Check playback,
-"fallenLatios",4,4,Check playback,
-"rescueLatias",5,5,Check playback,
-"reconsider",2,2,Check playback,
-"rareFriends",8,8,Check playback,
+"fallenLatios",4,4,Check playback,Chromium rescue-solar.js
+"rescueLatias",5,5,Check playback,Chromium rescue-solar.js
+"reconsider",2,2,Check playback,Chromium rescue-solar.js
+"rareFriends",8,8,Check playback,Chromium rescue-solar.js
 "Legendary Island",14,14,Check playback,
 "Meteor report",41,41,Check playback,
 "Red Hill",21,21,Check playback,
@@ -580,8 +580,8 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "encounter37",8,0,Check alternate staging or text only,
 "encounter35",8,0,Check alternate staging or text only,
 "encounter60",12,0,Check alternate staging or text only,
-"encounter29",7,0,Check alternate staging or text only,
-"retry29",5,0,Check alternate staging or text only,
+"encounter29",7,0,Check alternate staging or text only,Chromium rescue-solar.js
+"retry29",5,0,Check alternate staging or text only,ROM extraction and direction test
 "encounter27-15",4,0,Check alternate staging or text only,Chromium rescue-relic-scenes.js
 "encounter27-25",4,0,Check alternate staging or text only,Chromium rescue-relic-scenes.js
 "encounter27-35",4,0,Check alternate staging or text only,Chromium rescue-relic-scenes.js
