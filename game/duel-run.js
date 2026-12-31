@@ -156,7 +156,11 @@ window.DuelRun=(()=>{
         ["A service drone pays a rebate.","dp",650,"650 DP"]
     ];
     const drop={choice:"event",options:DuelArena.shuffled(events,rng).slice(0,2),messages:[]};
-    return has(run,"Signal Amplifier")?drop:choose(run,drop,0,rng);
+    const amplified=has(run,"Signal Amplifier");
+    if(drop.options.slice(0,amplified?2:1).some(o=>o[1]==="gift")){
+      drop.gift=KameGame.rollPacks(run.trunk,pick(KameGame.PACK_SETS,rng),1,rng).slice(0,3);
+    }
+    return amplified?drop:choose(run,drop,0,rng);
   }
   function choose(run,drop,index,rng=Math.random){
     if(!drop.choice||!drop.options[index])throw Error("Invalid circuit reward");
@@ -165,7 +169,7 @@ window.DuelRun=(()=>{
     if(choice==="pack")return reward(run,"open",value,rng);
     if(choice==="card")return reward(run,"cards",[value],rng);
     const [story,type,n]=value;
-    const prize=type==="gift"?reward(run,"cards",KameGame.rollPacks(run.trunk,pick(KameGame.PACK_SETS,rng),1,rng).slice(0,3),rng):
+    const prize=type==="gift"?reward(run,"cards",drop.gift,rng):
       reward(run,type,n,rng);
     prize.messages.unshift(story);
     return prize;

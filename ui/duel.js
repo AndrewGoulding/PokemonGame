@@ -1205,10 +1205,10 @@
     st.detail = null; paint();
   }
   // A question and its answers as bars, under the question's box.
-  async function ask(prompt, labels, cancel) {
+  async function ask(prompt, labels, cancel, detail) {
     st.message = prompt; paint();
     const lines = String(prompt).split("\n").length;
-    const r = await menu(labels, 72, 46 + 14 * lines, { cancel });
+    const r = await menu(labels, 72, 46 + 14 * lines, { cancel, detail });
     st.message = null; paint();
     return r;
   }
@@ -1415,7 +1415,7 @@
           });
           if (!ownBattle && !usual && !mangaResponse) return pass;
           const labels = req.options.map((o) => (o.pass ? "Don't" : o.label));
-          const r = await ask(req.prompt + "\nActivate a card?", labels, ownBattle);
+          const r = await ask(req.prompt + "\nActivate?  START: Details", labels, ownBattle, i => req.options[i].card?.no);
           return r < 0 ? req.options.length - 1 : r;
         }
         default: { const r = await ask(req.prompt, req.options.map((o) => o.label), false); return r < 0 ? 0 : r; }

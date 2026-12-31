@@ -119,14 +119,12 @@ window.DuelCircuit=(()=>{
       });
     }finally{canvas.classList.add("hidden");}
   }
-  async function market(canvas,r,confirm,say,persist,show,clear){
-    const tabs=["card","pack","relic","hp"],titles=["Cards","Packs","Relics","Repair"];
+  function panel(canvas,repaint){
     const c=canvas.getContext("2d"),images={},white="#f1f7ff",mint="#67f7dc",gold="#ffda81",blue="#accbe0";
-    let tab=0,row=0,visible=false,detail=false,offset=0,limit=0;
     const image=url=>{
       if(!images[url]){
         const img=images[url]=new Image();
-        img.onload=()=>{if(visible)paint();};
+        img.onload=repaint;
         img.src=url;
       }
       return images[url];
@@ -145,6 +143,75 @@ window.DuelCircuit=(()=>{
       }
       return out;
     }
+    return {c,box,text,lines,image,white,mint,gold,blue};
+  }
+  // All card rewards share the same preview. Browsing never credits the run.
+  async function rewardView(canvas,r,options,kind,progress){
+    const packs=kind==="pack",gift=kind==="gift";
+    let cursor=0,offset=0,limit=0,visible=true;
+    const {c,box,text,lines,image,white,mint,gold,blue}=panel(canvas,()=>{if(visible)paint();});
+    const data=YUGIOH_CARDS;
+    const entries=options.map(value=>{
+      const set=packs?YUGIOH_SETS[value]:null;
+      const no=set?DuelMonsters.numberOf(set.cover):value;
+      const card=data.cards[no];
+      return {no,card,set,name:set?set.name:card[0]};
+    });
+    function paint(){
+      c.save();c.setTransform(canvas.width/480,0,0,canvas.height/384,0,0);
+      c.imageSmoothingEnabled=false;
+      box(0,0,480,384,"#091528");
+      text(packs?"Pack Scanner":gift?"Signal Amplifier":"Collector's Binder",14,27,19);
+      text(packs?"Choose a pack":gift?"Three-card gift":progress,466,27,15,mint,190,true);
+      for(const [i,e] of entries.entries()){
+        const x=240-77*entries.length+154*i,on=i===cursor;
+        box(x,41,148,127,on?mint:"#203957");
+        box(x+2,43,144,123,on?"#194563":"#11263f");
+        data.drawArt(c,image,e.no,x+27,49,94,94);
+        text(e.name,x+7,160,13,on?white:blue,134);
+      }
+      const {no,card,set,name}=entries[cursor];
+      const [,,kind,type,attribute,level,atk,def,icon]=card;
+      const monster=DuelMonsters.card.isMonster(no);
+      const info=monster?[data.attributes[attribute],data.types[type],kind.toUpperCase(),"Lv. "+level]:
+        [data.icons[icon]||"Normal",kind.toUpperCase()];
+      text(name,14,193,18,white,330);
+      text(packs?"9 cards":KameGame.RARITY_NAME[KameGame.rarityOf(no)],466,193,14,gold,113,true);
+      text(packs?set.text:info.filter(Boolean).join(" • "),14,216,14,blue,308);
+      if(!packs){
+        text("In run  ×"+(r.trunk[no]||0),466,216,14,mint,110,true);
+        if(monster)text("ATK "+atk+"     DEF "+def,14,238,15,gold);
+      }
+      const desc=lines(packs?"Eight Commons and one Rare or better. Opens when selected.":card[1],437);
+      const rows=monster&&!packs?5:6;
+      limit=Math.max(0,desc.length-rows);
+      desc.slice(offset,offset+rows).forEach((line,i)=>text(line,14,340-(rows-1-i)*20,15,white,437));
+      if(offset)text("▲",456,259,12,mint);
+      if(offset<limit)text("▼",456,339,12,mint);
+      box(0,350,480,34,"#142844");
+      text("← → Browse"+(limit?"    ↑ ↓ Scroll":""),14,372,14,blue);
+      text(gift?"A Take all    B Back":packs?"A Open pack":"A Take card",466,372,14,mint,205,true);
+      c.restore();
+    }
+    canvas.classList.remove("hidden");
+    try{
+      paint();
+      return await GbaMenus.keys(k=>{
+        if(k==="a")return cursor;
+        if(k==="b"&&gift)return -1;
+        if(k==="left"||k==="right"){
+          cursor=(cursor+(k==="left"?-1:1)+entries.length)%entries.length;
+          offset=0;
+        }
+        if(k==="up"||k==="down")offset=Math.min(limit,Math.max(0,offset+(k==="up"?-1:1)));
+        paint();
+      });
+    }finally{visible=false;canvas.classList.add("hidden");}
+  }
+  async function market(canvas,r,confirm,say,persist,show,clear){
+    const tabs=["card","pack","relic","hp"],titles=["Cards","Packs","Relics","Repair"];
+    let tab=0,row=0,visible=false,detail=false,offset=0,limit=0;
+    const {c,box,text,lines,image,white,mint,gold,blue}=panel(canvas,()=>{if(visible)paint();});
     const stock=()=>tab===3?["Repair 1,500 LP"]:r.market[tabs[tab]];
     const name=item=>tab===0?YUGIOH_CARDS.cards[item][0]:tab===1?YUGIOH_SETS[item].name:item;
     function paint(){
@@ -291,14 +358,24 @@ window.DuelCircuit=(()=>{
       await persist();
     }
     async function show(drops){
+      const total=drops.filter(d=>d.choice==="card").length;
+      let pick=0;
       for(let drop of drops){
         while(drop){
           if(drop.messages.length)await say(drop.messages);
           if(!drop.choice)break;
           const {choice,options}=drop;
-          const title={card:"Collector's Binder • Pick a card.",pack:"Pack Scanner • Pick a set.",event:"Signal Amplifier • Pick a reward."}[choice];
-          const labels=options.map(o=>choice==="card"?YUGIOH_CARDS.cards[o][0]:choice==="pack"?YUGIOH_SETS[o].name:o[3]);
-          const index=await menu(title,labels,{ignoreB:true});
+          let index;
+          if(choice==="event"){
+            index=await menu("Signal Amplifier • Pick a reward.",options.map(o=>o[3]),{ignoreB:true});
+            if(options[index][1]==="gift"){
+              clear();
+              if(await rewardView(canvas,r,drop.gift,"gift")===-1)continue;
+            }
+          }else{
+            clear();
+            index=await rewardView(canvas,r,options,choice,choice==="card"?"Pick "+(++pick)+" / "+total:"");
+          }
           drop=R.choose(r,drop,index);
           await persist();
         }

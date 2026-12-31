@@ -26,6 +26,12 @@ Bosses use their regular character decks. Circuit victories leave story flags, t
 
 On defeat, retirement or victory, all earned cards and unspent DP move to the regular Trunk and wallet, subject to the wallet limit. You also keep every starter pick on all three outcomes, including Fusion Monsters and cards you removed from your deck. Runs started before the draft update keep their original starter deck and require no new fee. Records keeps the list of discovered relics and completed circuits. Relic powers reset for each new run.
 
+## Comparing rewards
+
+Collector’s Binder shows all three cards at once. Move Left or Right to compare each card’s artwork, rarity, stats, effect and copies in your run. Scroll long text with Up or Down. Press A to take the highlighted card.
+
+Pack Scanner shows each pack’s cover and specialty. With Signal Amplifier, select the three-card gift to inspect all three before deciding. Press A to take the group or B to return to the two offers.
+
 ## Circuit market
 
 Each market offers nine different cards, five different base-game packs and three relics you do not own (or all remaining relics if fewer than three). Stock is saved for that visit. Each item can be bought once, and repairs are repeatable. Purchased packs open immediately. Pack Scanner still applies to random booster rewards.

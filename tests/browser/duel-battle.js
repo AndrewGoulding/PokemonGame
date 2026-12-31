@@ -30,6 +30,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await wait("respond","attack",3000);
     await s.press("x");
     await wait("respond","before-damage",3000);
+    await s.press("m");await s.wait(800);await s.shot("response-details");await s.press("x");
     await s.press("z");
     await wait("zones",null,3000);
     await s.press("z");

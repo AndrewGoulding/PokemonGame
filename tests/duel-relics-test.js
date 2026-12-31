@@ -117,6 +117,17 @@ assert.equal(offer.options.length,2);
 const pack=R.choose(signal,offer,0);
 assert.equal(pack.choice,"pack");
 R.choose(signal,pack,1);assert.equal(signal.earned.length,9);
+for(const takeGift of [true,false]){
+  const r=run("Signal Amplifier");
+  r.map[0][0].kind="event";
+  const [offer]=R.visit(r,r.map[0][0],()=>.5);
+  const i=offer.options.findIndex(o=>o[1]==="gift");
+  assert(i>=0);
+  assert.equal(offer.gift.length,3);
+  assert.equal(r.earned.length,0);
+  R.choose(r,offer,takeGift?i:1-i);
+  assert.deepEqual(r.earned,takeGift?offer.gift:[]);
+}
 const perfect=run("Perfect Victory","Repair chip");perfect.lp=3100;
 win(perfect);assert.equal(perfect.lp,4350);win(perfect,"duel",.4,true);assert.equal(perfect.lp,4600);
 (async()=>{
