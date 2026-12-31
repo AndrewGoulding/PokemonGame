@@ -1085,10 +1085,16 @@
         if (this.over || this.flags.endBattle) return;
         const attackers = this.monsters(p).filter((z) => this.canAttack(z, p));
         const opts = attackers.map((z) => ({ label: CardInfo.name(z.card.no) + " attacks", zone: z })).concat([{ label: "End Battle Phase", end: true }, { label: "End Turn", endTurn: true }]);
-        const r = await this.ask(p, { type: "battle", prompt: "Which monster will attack?", options: opts });
+        // Between attacks, set Traps can start a chain without a triggering event.
+        for (const action of this.responses(p, null, [])) {
+          if (action.from === "field" && !action.zone.faceUp && CardInfo.isTrap(action.card.no))
+            opts.push({ ...action, act: "activate" });
+        }
+        const r = await this.ask(p, { type: "battle", prompt: "Attack or activate a Trap?", options: opts });
         const o = opts[r];
         if (o && o.endTurn) return "end";
         if (!o || o.end) return;
+        if (o.act === "activate") { await this.doAction(p, o); continue; }
         const att = o.zone;
         const targets = this.monsters(q).filter((z) => this.canBeAttacked(z, q, att));
         let target = null;
@@ -2750,7 +2756,7 @@
       for (const c of d.players[q].grave.filter((c) => C.isMonster(c.no) && isT(c.no, "Machine"))) await d.banish(c, "effect"); } } });
 
   // ===== Traps =====
-  define("Metalmorph", { activate: { stays: true, can: (d, ctx) => up(d).length > 0, targetFirst: true, target: (d, link) => pickMon(d, link, "Equip Metalmorph to which monster?", (z) => z.faceUp),
+  define("Metalmorph", { activate: { when: ["any", "before-damage"], stays: true, can: (d, ctx) => up(d).length > 0, targetFirst: true, target: (d, link) => pickMon(d, link, "Equip Metalmorph to which monster?", (z) => z.faceUp),
     resolve: async (d, link) => { const t = t0(d, link); if (!t || !t.faceUp || !link.zone || !d.locate(link.zone)) { if (link.zone) link.zone.data.discard = true; return; } d.equip(link.zone, t, { atk: 300, def: 300 }); await d.event({ type: "equipped", p: link.p, card: link.card, zone: t }); } },
     equipBattleStats: (d, z, p, o, attacking) => (attacking && o ? { atk: Math.floor(d.atkOf(o) / 2) } : null) });
   define("Tragedy", { activate: { when: "position", can: (d, ctx) => ctx.event.p !== ctx.p && ctx.event.zone && ctx.event.zone.faceUp && ctx.event.zone.defense, resolve: async (d, link) => H.destroyAll(d, d.monsters(1 - link.p).filter((z) => z.defense)) } });
@@ -8848,7 +8854,7 @@
       let bestScore = 0, best = req.options.findIndex((o) => o.end);
       req.options.forEach((o, i) => {
         // (an attacker it can't pay for, or that didn't get to attack, isn't tried a third time)
-        if (o.end || o.endTurn || (attacks.get(o.zone) || 0) >= 2) return;
+        if (o.act === "activate" || o.end || o.endTurn || (attacks.get(o.zone) || 0) >= 2) return;
         const att = o.zone, targets = d.monsters(q).filter((z) => d.canBeAttacked(z, q, att));
         const ae = effect(att.card.no);
         const options = d.monsters(q).length ? targets.slice() : [null];
