@@ -46,7 +46,7 @@ for(const mode of ["Draft","Sealed"])for(const winner of [0,1]){
   assert.deepEqual(balance(p),[0,0,0]);
   A.settle(p,event,{winner});
   assert(!A.settle(p,event,{winner}));
-  const expected=mode==="Draft"?[[1500,150,1],[0,50,0]]:[[1000,100,1],[0,25,0]];
+  const expected=mode==="Draft"?[[7000,150,1],[0,50,0]]:[[5500,100,1],[0,25,0]];
   assert.deepEqual(balance(p),expected[winner]);
   assert.equal(count(p),prior+event.pools[0].length);
 }
@@ -82,12 +82,13 @@ for(const mode of ["Draft","Sealed"]){
     assert.equal(count(p),prior+kept.length);
     assert.equal(event.finishes[0].length,kept.length);
     assert.equal(DuelClub.mainCount(event.foe),40);
-    assert(A.settle(p,event,{winner:0}));
+    const prize=A.settle(p,event,{winner:0});
+    assert.equal(prize.dp,mode==="Draft"?(length===1?7000:3500):(length===1?5500:3000));
     assert(!A.settle(p,event,{winner:0}));
   }
   assert.equal(p.flags.duelArenaTitles,1);
   assert(!p.flags.duelLimited);
-  assert.deepEqual(balance(p),mode==="Draft"?[4500,450,3]:[3000,300,3]);
+  assert.deepEqual(balance(p),mode==="Draft"?[14000,450,3]:[11500,300,3]);
 }
 const canvas={classList:{add(){},remove(){}},getContext:()=>({save(){},setTransform(){},restore(){}})};
 global.CardShop={results(){},close(){}};

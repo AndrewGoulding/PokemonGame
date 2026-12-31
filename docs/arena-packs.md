@@ -9,6 +9,8 @@ Eight distinct commons surround one Rare or higher in position five. Each pack i
 - Sealed starts with six packs each. If either player falls short, both open one additional pack each until both qualify. All pulls go into the collection.
 - Draft starts with 12 shared packs. Each player can pick at most three of a card across the event. If a player has no available pick, the other player picks. Cards blocked for both players are discarded. More shared packs open until both players qualify. Only the player's picks go into their collection.
 
+During a Draft, press A to take the highlighted card. B opens Options for sorting, filtering, switching views, reading card details or pausing. B closes a submenu. Only Pause draft asks for confirmation. START opens card details, L opens filters and R opens sorting. The picker keeps your sort and view across picks and resets the filter to All when it would hide every available card.
+
 ## Arena formats
 
 New Draft and Sealed events start with an empty player deck. Use Edit deck to choose 40 main deck cards from your own pool. Later tournament rounds preserve your deck.
@@ -17,7 +19,12 @@ Single matches are first to two wins. Draws do not count. Between games, regular
 
 Regular tournaments have eight seats including the player. Named opponents get preference among previously faced duelists. In limited tournaments, two of eight anonymous NPCs play a preliminary duel. The remaining seven join the player in a three-round knockout bracket. Each round takes one win. Other tables simulate results randomly. Winners carry their pools forward and add three shared Draft packs per pairing or three Sealed packs per player before the semifinal and final.
 
-Regular single matches are free. Regular tournaments cost 2,000 DP. Draft costs 4,000 DP and Sealed costs 3,000 DP once per event. Limited rewards apply once per single match or once per tournament round.
+Regular single matches are free. Regular tournaments cost 2,000 DP. Draft costs 4,000 DP and Sealed costs 3,000 DP once per event. Limited rewards apply once per single match or once per tournament round. Losses and draws pay no DP.
+
+| Format | Match win | Quarterfinal win | Semifinal win | Final win | Net DP for winning the tournament after entry |
+|---|---:|---:|---:|---:|---:|
+| Draft | 7,000 | 3,500 | 3,500 | 7,000 | 10,000 |
+| Sealed | 5,500 | 3,000 | 3,000 | 5,500 | 8,500 |
 
 | Sets | Rare | Super Rare | Ultra Rare | Secret Rare | Ultimate Rare |
 |---|---:|---:|---:|---:|---:|

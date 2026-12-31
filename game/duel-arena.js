@@ -91,7 +91,11 @@ window.DuelArena=(()=>{
       advance(f,result);
     }else if(event===f.duelLimited && event.deck){
       const draft=event.mode==="Draft";
-      dp=win?(draft?1500:1000):0;
+      // A match win or title pays the full prize. Earlier knockout rounds
+      // are single duels and pay a smaller prize each.
+      const early=event.field?.length>1;
+      const prize=draft?(early?3500:7000):(early?3000:5500);
+      dp=win?prize:0;
       exp=draft?(win?150:50):(win?100:25);
       tokens=win?1:0;
       if(win && event.field?.length>1){
@@ -287,6 +291,7 @@ window.ArenaDraft=(()=>{
     const next=deal(state.mode,state.code,[state.pools[0].slice(),field[0].pool.slice()],rng,true);
     next.field=field;
     next.credited=state.credited;
+    next.pickView=state.pickView;
     next.finishes[0].splice(0,state.pools[0].length,...state.finishes[0]);
     if(next.deck)next.deck=state.deck;
     else next.previous=state.deck;

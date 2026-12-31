@@ -78,6 +78,8 @@
     { name: "QUANTITY", key: (n) => -(st.opts.trunk[n] || 0) },
     { name: "RARITY", key: n=>st.opts.limited?ArenaDraft.rarityRank(st.opts.limited,n,st.opts.draft?"pack":null):KameGame.rarityRank(n) }
   ];
+  const draftOptions = ["Sort", "Filter", "Change view", "Card details", "Pause draft"];
+  const listOptions = () => st.opts.draft ? draftOptions : ["Card details", "Sources"];
   const COMMANDS = ["TO MAIN DECK", "FILTER", "SORT", "CHANGE VIEW", "DECK MODE", "EXIT", "TO SIDE DECK", "INVENTORY", "DECKS", "SOURCES"];
   // (the menu's second row: TO SIDE DECK, and INVENTORY and DECKS when the Trunk has them)
   const row2 = () => [6].concat(st.opts.inventory ? [7] : [], st.opts.decks ? [8] : [], current() != null ? [9] : []);
@@ -215,7 +217,7 @@
     // The columns.
     if (st.opts.draft) {
       const d=st.opts.draft;
-      const lines=["A  Pick     B  Pause","START  Details","Low-level monsters  "+d.pools[0].filter(ArenaDraft.starter).length,
+      const lines=["A  Pick     B  Options","START  Details","Low-level monsters  "+d.pools[0].filter(ArenaDraft.starter).length,
         d.last?"Rival picked":"You pick first",d.last?card(d.last)[0]:""];
       lines.forEach((line,i)=>fitText(s,line,123,33+16*i,112,i===4?YELLOW:WHITE,SHADE));
     } else if (st.opts.mode) {
@@ -312,11 +314,12 @@
       tooltip(top, g, label, x + 12, 50);
     }
     if (st.listMenu != null) {
-      g.fillStyle = "#c8a020"; g.fillRect(72, 58, 96, 44);
-      g.fillStyle = BLUE_BOX; g.fillRect(73, 59, 94, 42);
-      ["Card details", "Sources"].forEach((label, i) =>
-        top.text(label, 85, 62 + i * 17, i === st.listMenu ? YELLOW : WHITE, SHADE));
-      top.text(">", 75, 62 + st.listMenu * 17, YELLOW, SHADE);
+      const items = listOptions(), height = 10 + 17 * items.length, y = Math.floor((H - height) / 2);
+      g.fillStyle = "#c8a020"; g.fillRect(72, y, 96, height);
+      g.fillStyle = BLUE_BOX; g.fillRect(73, y+1, 94, height-2);
+      items.forEach((label, i) =>
+        top.text(label, 85, y+4 + i * 17, i === st.listMenu ? YELLOW : WHITE, SHADE));
+      top.text(">", 75, y+4 + st.listMenu * 17, YELLOW, SHADE);
     }
     if (st.sortMenu) {
       draw(g, "sort-menu", 16, 64);
@@ -552,6 +555,13 @@
     deck.main = deck.main || []; deck.side = deck.side || [];
     st = { opts, deck, col: 0, cur: [{ i: 0, top: 0 }, { i: 0, top: 0 }], filter: 0, sort: 0, bar: false, grid: false, side: false,
       menu: null, sortMenu: null, deckList: null, message: null, detail: null, detailTop: 0 };
+    const view = opts.draft?.pickView;
+    if (view) {
+      st.sort = SORTS[view.sort] ? view.sort : 0;
+      st.grid = !!view.grid;
+      // Never hide the entire next pack behind a filter from the last pick.
+      if (FILTERS[view.filter] && counts(0)[view.filter]) st.filter = view.filter;
+    }
     clamp();
     canvas.classList.remove("hidden");
     paint();
@@ -568,10 +578,18 @@
           return undefined;
         }
         if (st.listMenu != null) {
-          if (k === "up" || k === "down") st.listMenu = 1 - st.listMenu;
+          const items = listOptions();
+          if (k === "up" || k === "down") st.listMenu = (st.listMenu + (k === "up" ? -1 : 1) + items.length) % items.length;
           else if (k === "a" || k === "b") {
-            if (k === "a") showCard(current(), st.listMenu === 1);
+            const item = items[st.listMenu];
             st.listMenu = null;
+            if (k === "a") {
+              if (item === "Sort") return "sort";
+              if (item === "Pause draft") return "pause";
+              if (item === "Filter") st.bar = true;
+              else if (item === "Change view") { st.grid = !st.grid; clamp(); }
+              else if (current() != null) showCard(current(), item === "Sources");
+            }
           } else return undefined;
           se(); paint(); return undefined;
         }
@@ -592,6 +610,8 @@
           if (move(k === "up" ? -1 : k === "down" ? 1 : 0, k === "left" ? -1 : k === "right" ? 1 : 0)) { se(); paint(); }
           return undefined;
         }
+        if (opts.draft && k === "b") { st.listMenu = 0; se(); paint(); return undefined; }
+        if (opts.draft && k === "l") { st.bar = true; se(); paint(); return undefined; }
         if (st.opts.mode === "list" && k === "a" && current() != null) { st.listMenu = 0; se(); paint(); return undefined; }
         if (st.opts.mode && (k === "a" || k === "b")) return k === "a" ? (current() != null ? "pick" : undefined) : "leave";
         if (st.opts.mode && (k === "select" || k === "r")) return "sort";
@@ -603,9 +623,10 @@
       }, { shoulders: true });
       if (key === "close-detail") { st.detail = st.sources = null; paint(); continue; }
       if (key === "sort") { se(); await sortMenu(); continue; }
-      if (opts.draft && (key==="pick" || key==="leave")) {
-        const no=key==="pick"?current():null;
-        se(); close(); return no;
+      if (opts.draft && (key==="pick" || key==="pause")) {
+        opts.draft.pickView = {sort:st.sort, filter:st.filter, grid:st.grid};
+        const result = key==="pause" ? "pause" : current();
+        se(); close(); return result;
       }
       if (key === "leave") { se(); const d = st.deck; close(); return d; }
       if (key === "pick") {

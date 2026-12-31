@@ -4477,8 +4477,9 @@
         const pick=await TrunkScreen.open({cards:YUGIOH_CARDS,trunk,only:D.choices(state),mode:"draft",
           deck:{main:pool,side:[]},title:code+" "+state.round+(state.round>state.target?" extra":"/"+state.target),
           rightTitle:"Picked "+pool.length,draft:state,limited:state});
-        if(pick==null){
+        if(pick==="pause"){
           if(await confirm("Pause the draft and resume here later?"))return persist();
+          Screen.say("");clearMenu();
           continue;
         }
         D.pick(state,pick);
