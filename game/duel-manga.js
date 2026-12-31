@@ -1,4 +1,4 @@
-// Printed Duelist, Millennium World and R cards. Shared timing hooks are in duel-engine.
+// Duelist, Millennium World, R and Pyramid of Light cards. Shared timing hooks are in duel-engine.
 (() => {
   "use strict";
   const D=DuelMonsters,{card:C,H,define,numberOf:N,ATTR:A,typeNo:T,ICON:I}=D;
@@ -541,6 +541,80 @@
       if(z.data.gear===d.turn||!gy.some(spell)||!await d.yesNo(p,"Banish a Spell to gain ATK?"))return;
       z.data.gear=d.turn;await d.banish(await pick(d,p,gy,spell),"cost");await d.addTemp(z,{atk:Math.floor(d.defOf(z)/2)});
     }});
+  // Pyramid of Light. Peten is a Spellcaster, but triggers the Virus in the film.
+  const infected=ev=>ev?.type==="battle-destroyed"&&ev.destroyedAtk<=500&&
+    ((ev.destroyedStats?.attribute===A.DARK&&ev.destroyedStats.type===T("Fiend"))||is(ev.card,"Peten the Dark Clown"));
+  async function infect(d,p){
+    const deck=d.players[1-p].deck;
+    const sample=deck.slice();
+    D.shuffle(d,sample);
+    for(const c of sample.slice(0,10))if(deck.includes(c))await d.sendToGrave(c,"effect");
+  }
+  define("Deck Destruction Virus",{
+    activate:{when:"battle-destroyed",can:(d,l)=>infected(l.event),resolve:(d,l)=>infect(d,l.p)},
+    onEvent:(d,z,p,ev)=>{if(infected(ev))return infect(d,p);}
+  });
+  define("Fallout",{fastSpell:true,activate:{
+    speed:2,when:"special-summoned",
+    can:(d,l)=>l.event.p===l.p&&l.event.zone.faceUp&&d.locate(l.event.zone)?.p===l.p,
+    resolve:async(d,{event,p})=>{
+      if(event.zone.faceUp&&d.locate(event.zone)?.p===p)await gain(d,event.zone,{atk:4000,def:4000});
+      d.players[p].flags.falloutTurns=5;
+    }
+  }});
+  function matchingDeck(d,q,z){
+    const race=d.stats(z).type;
+    return d.players[q].deck.filter(c=>mon(c)&&C.type(c.no)===race&&!D.summonRule(c.no)&&
+      !D.effectOf(c.no)?.noSpecial&&d.allowedSummon(q,C.attribute(c.no),race,false));
+  }
+  const forcedChoices=(d,q)=>H.up(d,q).filter(z=>matchingDeck(d,q,z).length);
+  define("Obligatory Summon",{activate:{
+    can:(d,{p})=>H.canSummonHere(d,1-p)&&d.players[1-p].flags.noDeckTurn!==d.turn&&forcedChoices(d,1-p).length,
+    resolve:async(d,{p})=>{
+      const q=1-p;
+      const z=await zone(d,p,forcedChoices(d,q),"Match which monster's Type?");
+      if(!z)return;
+      const pool=matchingDeck(d,q,z);
+      while(pool.length&&room(d,q)&&!d.over){
+        const c=await pick(d,q,pool,()=>true,"Choose a monster to Special Summon.");
+        if(!c)break;
+        pool.splice(pool.indexOf(c),1);
+        if(d.players[q].deck.includes(c))await summon(d,q,c,{suppressSummonEffects:true});
+      }
+      D.shuffle(d,d.players[q].deck);
+    }
+  }});
+  // Check timing for the borrowed card against the original response window.
+  function reversible(d,p,event,last){
+    return back(d,1-p).filter(z=>{
+      if(z.faceUp||is(z.card,"Reverse of Reverse"))return false;
+      const a=D.effectOf(z.card.no)?.activate;
+      if(!a||((trap(z.card)||C.icon(z.card.no)===I.QUICK)&&z.placedTurn===d.turn))return false;
+      if(!a.when&&(!d.isMain()||d.turnPlayer!==p))return false;
+      if(C.icon(z.card.no)===I.FIELD&&d.players[p].zones[10])return false;
+      return d.canActivate(p,z.card,a,{zone:z,event,last});
+    });
+  }
+  define("Reverse of Reverse",{activate:{
+    when:["main","any"],
+    can:(d,l)=>!d.players[l.p].hand.length&&d.allZones(l.p).length===1&&reversible(d,l.p,l.event,l.last).length,
+    resolve:async(d,{p,event,prev})=>{
+      const choices=reversible(d,p,event,prev);
+      const z=await zone(d,p,choices,"Activate which Set card?");
+      const src=z&&d.locate(z);
+      if(!src)return;
+      const i=C.icon(z.card.no)===I.FIELD?10:d.freeSpellZone(p);
+      if(i<0)return;
+      d.players[src.p].zones[src.i]=null;
+      d.players[p].zones[i]=z;
+      const link=await d.activate(p,{card:z.card,zone:z,from:"field"},prev,event);
+      if(link)await d.buildChain([link],event);
+      else {
+        d.players[p].zones[i]=null;
+        d.players[src.p].zones[src.i]=z;
+      }
+    }
+  }});
 })();
 
 // Hidden-zone triggers run once per card present when the event started.

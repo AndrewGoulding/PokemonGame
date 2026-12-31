@@ -1,4 +1,4 @@
-// Printed cards from the original manga and R. IDs are permanent save keys.
+// Cards from the original manga, R and Pyramid of Light. IDs are permanent save keys.
 (() => {
   "use strict";
   const catalog=window.YUGIOH_CARDS;
@@ -85,6 +85,10 @@
     [2107, "greed", "c", "Union Attack"],
     [2108, "blueeyes", "u", "Vampire's Curse"],
     [2164, "slifer", "c", "Van'Dalgyon the Dark Dragon Lord"],
+    [2637, "mirrorforce", "c", "Deck Destruction Virus", "trap", "Continuous", "", 0, -1, -1, "When a DARK Fiend or Peten the Dark Clown with 500 or less ATK is destroyed by battle: Send 10 random cards from your opponent's Deck to the Graveyard. Repeat this effect each time another such monster is destroyed by battle."],
+    [2638, "greed", "r", "Fallout", "spell", "Normal", "", 0, -1, -1, "When you Special Summon a monster: It gains 4000 ATK and DEF. Skip the Draw Phase, Main Phases and Battle Phase of your next 5 turns."],
+    [2639, "greed", "c", "Obligatory Summon", "spell", "Normal", "", 0, -1, -1, "Choose a face-up monster your opponent controls. They Special Summon as many monsters of its Type as possible from their Deck. Negate the effects of those monsters that activate on Summon."],
+    [2640, "mirrorforce", "c", "Reverse of Reverse", "trap", "Normal", "", 0, -1, -1, "If you have no cards in hand and this is the only card you control: Activate a Set Spell or Trap your opponent controls as your own, meeting its activation requirements and paying its costs."],
   ];
   catalog.manga=[];
   const rarity=window.YUGIOH_RARITY.split("");

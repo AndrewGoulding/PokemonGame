@@ -458,7 +458,8 @@
       }
       if (why === "battle" && l.i < 5) { const u = z.links.find((k) => k.kind === "equip" && k.from.data.union && this.locate(k.from)); if (u) { await this.destroy(u.from, "effect"); return false; } }
       if (await this.skills?.protect(l.p, z)) return false;
-      const destroyedAtk=l.i<5?this.atkOf(z):0;
+      const destroyedStats=l.i<5?this.stats(z):null;
+      const destroyedAtk=destroyedStats?.atk??0;
       if(CardInfo.isSpell(z.card.no)||CardInfo.isTrap(z.card.no))this.players[z.card.owner].flags.lostBackRow=this.turn;
       await this.emit({ type: "destroy", zone: z, p: l.p, i: l.i, why });
       const c = z.card, wasUp = z.faceUp;
@@ -472,7 +473,7 @@
       }
       if (e && e.onDestroyed && (wasUp || why === "battle" || e.destroyedSet) && !z.negated && !(this.players[c.owner].grave.includes(c)&&this.liveWith("sealGrave"))) await this.trigger(e.onDestroyed,z, l.p, why, by);
       if(why==="battle")c.battleLoss=this.turn;
-      await this.event({ type: why === "battle" ? "battle-destroyed" : "destroyed", card: c, p: l.p, by, destroyedAtk, wasUp, source:(this.reactionSource||this.effectLink||this.curLink)?.p });
+      await this.event({ type: why === "battle" ? "battle-destroyed" : "destroyed", card: c, p: l.p, by, destroyedAtk, destroyedStats, wasUp, source:(this.reactionSource||this.effectLink||this.curLink)?.p });
       return true;
     },
     async drawCards(p, n, drawPhase) {
@@ -589,7 +590,7 @@
       flags.specialTurn=this.turn;
       if(fromDeck)flags.deckSummonTurn=this.turn;
       if (own && !opts.ignoreConditions) c.proper = true;
-      await this.summoned(p, z, "special");
+      await this.summoned(p, z, "special", opts.suppressSummonEffects);
       return z;
     },
     allowedSummon(p,attr,type,hand,normal=false) {
@@ -601,7 +602,7 @@
     monsterLock(){
       return [0,1].some(q=>this.monsters(q).some(m=>m.data.tributes&&m.summonedBy==="normal"&&this.live(m)?.angelLock));
     },
-    async summoned(p, z, how) {
+    async summoned(p, z, how, suppressSummonEffects=false) {
       if(this.players.some(pl=>this.watches(pl.id,"watchSummon"))&&!this.resolving){
         const ev={type:"summon-attempt",p,zone:z,card:z.card};
         await this.respondWindow(ev);
@@ -612,9 +613,9 @@
       const e = effectOf(z.card.no);
       const flags=this.players[p].flags;
       if(how==="flip"){flags.flips=flags.flipTurn===this.turn?flags.flips+1:1;flags.flipTurn=this.turn;}
-      if (e?.onSummon && !z.negated && z.faceUp && flags.storm!==this.turn && this.flags.revealed?.[z.card.no]!==this.turn &&
+      if (!suppressSummonEffects && e?.onSummon && !z.negated && z.faceUp && flags.storm!==this.turn && this.flags.revealed?.[z.card.no]!==this.turn &&
           (flags.water?.turn!==this.turn||flags.water.zone===z))await this.trigger(e.onSummon,z,p,how);
-      await this.event({ type: how === "flip" ? "flip-summoned" : how === "special" ? "special-summoned" : "summoned", p, zone: z, card: z.card, byEffect:!!this.effectLink });
+      await this.event({ type: how === "flip" ? "flip-summoned" : how === "special" ? "special-summoned" : "summoned", p, zone: z, card: z.card, suppressSummonEffects, byEffect:!!this.effectLink });
     },
     // A face-down monster turned face up (by a Flip Summon, an attack or an effect): its flip effect.
     async flipUp(z, how, noEffect) {
@@ -799,6 +800,7 @@
       if (this.over) return;
       for (const p of [0, 1]) for (const z of this.allZones(p).slice()) {
         const e = effectOf(z.card.no);
+        if (ev.suppressSummonEffects && ev.zone===z) continue;
         if (e && e.onEvent && this.live(z) && this.locate(z)) await this.trigger(e.onEvent,z, p, ev);
         if (this.over) return;
       }
@@ -1128,15 +1130,21 @@
       await this.emit({ type: "turn", p, turn: this.turn });
       await this.skills?.turnStart();
       if (pl.flags.skipTurn) { pl.flags.skipTurn = false; return; }
-      // Draw Phase
-      this.phase = "draw"; await this.emit({ type: "phase", phase: "draw", p });
-      if (pl.flags.skipDraw) pl.flags.skipDraw = false;
-      else if (pl.flags.skipDraws > 0) pl.flags.skipDraws--;
-      else if (!skipDraw && !this.liveWith("preventDraw",p) && !(await this.skills?.replaceDraw(p)) && !(await this.replaceNormalDraw(p))) {
-        await this.drawCards(p, this.liveWith("doubleDraw",p)?2:1, true);
-        const card = pl.hand[pl.hand.length - 1];
-        await this.event({ type: "drew", p, card, drawPhase: true });
-        if (!this.over) await this.skills?.afterDraw(p, card);
+      // Fallout leaves Standby and End Phase upkeep intact, including during Turn Jump.
+      if (pl.flags.falloutTurns > 0) {
+        pl.flags.falloutTurns--;
+        pl.flags.falloutSkipped = this.turn;
+      } else {
+        // Draw Phase
+        this.phase = "draw"; await this.emit({ type: "phase", phase: "draw", p });
+        if (pl.flags.skipDraw) pl.flags.skipDraw = false;
+        else if (pl.flags.skipDraws > 0) pl.flags.skipDraws--;
+        else if (!skipDraw && !this.liveWith("preventDraw",p) && !(await this.skills?.replaceDraw(p)) && !(await this.replaceNormalDraw(p))) {
+          await this.drawCards(p, this.liveWith("doubleDraw",p)?2:1, true);
+          const card = pl.hand[pl.hand.length - 1];
+          await this.event({ type: "drew", p, card, drawPhase: true });
+          if (!this.over) await this.skills?.afterDraw(p, card);
+        }
       }
       if (this.over) return;
       // Standby Phase: its upkeep (maintenance costs and standby effects)
@@ -1207,6 +1215,7 @@
     async playTurn() {
       const p=this.turnPlayer,pl=this.players[p];
       if(!await this.beginTurn())return;
+      if(pl.flags.falloutSkipped===this.turn)return this.finishTurn();
       // Main Phase 1, Battle Phase, Main Phase 2
       this.phase = "main1"; await this.emit({ type: "phase", phase: "main1", p });
       const next = await this.mainPhase(p);
@@ -5701,11 +5710,11 @@
       drain(this);
     };
     // (a negated monster (Skill Drain) summoned without its summon effect)
-    d.summoned = async function (p, z, how) {
+    d.summoned = async function (p, z, how, suppressSummonEffects=false) {
       if (how === "flip") { z.data.xFlipTurn = this.turn; if (z.data.xFanned === this.turn) { z.data.xFanned = null; await this.destroy(z, "effect"); return; } }
       drain(this);
-      if (!z.negated) return o.summoned.call(this, p, z, how);
-      await this.event({ type: how === "flip" ? "flip-summoned" : how === "special" ? "special-summoned" : "summoned", p, zone: z, card: z.card, byEffect:!!this.effectLink });
+      if (!z.negated) return o.summoned.call(this, p, z, how, suppressSummonEffects);
+      await this.event({ type: how === "flip" ? "flip-summoned" : how === "special" ? "special-summoned" : "summoned", p, zone: z, card: z.card, suppressSummonEffects, byEffect:!!this.effectLink });
     };
     d.fullStats = function (z, base, raw) { return this.flags.xReverse === this.turn || equipsOff(this) ? fullStatsX.call(this, z, base, raw) : o.fullStats.call(this, z, base, raw); };
     // (A Feint Plan, Staunch Defender)
@@ -7499,8 +7508,8 @@
       // (Dust Barrier)
       async destroy(z, why, by) { if (why !== "battle" && dustBarred(this, z, resolving(this))) return false; return o.destroy.call(this, z, why, by); },
       // (Dora of Fate: the Normal Summon a Level lower)
-      async summoned(p, z, how) {
-        await o.summoned.call(this, p, z, how);
+      async summoned(p, z, how, suppressSummonEffects=false) {
+        await o.summoned.call(this, p, z, how, suppressSummonEffects);
         const f = this.players[p].flags;
         if (how !== "normal" || !f.e51Dora || this.over || !this.locate(z)) return;
         for (const x of f.e51Dora.filter((x) => x.turn === this.turn && x.level - 1 === this.stats(z).level)) {

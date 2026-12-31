@@ -4,8 +4,8 @@ global.window=global;
 for(const f of ["data/duel-cards","data/duel-anime","data/duel-manga","game/duel-engine","game/duel-anime","game/duel-manga","game/duel","game/kame-game","ui/kame-game"])require("../"+f);
 const D=DuelMonsters,N=D.numberOf;
 const ids=YUGIOH_CARDS.manga;
-assert.equal(ids.length,82);
-assert.deepEqual(ids.slice(74),[1102,1072,1103,2106,2165,2107,2108,2164]);
+assert.equal(ids.length,86);
+assert.deepEqual(ids.slice(74,82),[1102,1072,1103,2106,2165,2107,2108,2164]);
 for(const id of ids){
   assert(D.playable(id)&&D.effectOf(id)&&KameGame.packOf(id));
   assert.equal(N(D.card.name(id)),id);
@@ -189,6 +189,69 @@ function setup(response){
     const {d,put,a,act}=setup();const c=card("Puppet Queen");a.hand.push(c);
     const m=card("Silver Fang",1);d.players[1].deck.push(m);
     await d.toHand(m,"search");assert(d.zoneOf(c));
+  }
+  {
+    const {d,put,b}=setup("Deck Destruction Virus");
+    const virus=put("Deck Destruction Virus",0,5);virus.faceUp=false;
+    b.deck=Array.from({length:24},()=>card("Silver Fang",1));
+    await d.destroy(put("Silver Fang"),"battle");
+    assert(!virus.faceUp);
+    await d.destroy(put("Peten the Dark Clown"),"battle");
+    assert(virus.faceUp);assert.equal(b.deck.length,14);
+    await d.destroy(put("Kuriboh"),"effect");assert.equal(b.deck.length,14);
+    await d.destroy(put("Kuriboh"),"battle");assert.equal(b.deck.length,4);
+    await d.destroy(put("Kuriboh"),"battle");assert.equal(b.grave.length,24);
+  }
+  {
+    const {d,a}=setup("Fallout");
+    a.hand.push(card("Fallout"));
+    assert(!d.mainActions(0).some(o=>o.act==="activate"));
+    const m=await d.specialSummon(0,card("Silver Fang"));
+    assert.equal(d.atkOf(m),5200);assert.equal(d.defOf(m),4800);
+    const phases=[];
+    d.emit=async ev=>{if(ev.type==="phase")phases.push(ev.phase);};
+    a.deck=[card("Silver Fang")];
+    for(let i=0;i<5;i++){d.turn+=2;await d.playTurn();}
+    assert.deepEqual(phases,Array(5).fill(["standby","end"]).flat());
+    d.turn+=2;await d.beginTurn();assert.equal(a.hand.length,1);
+  }
+  {
+    const {d,put,act,b}=setup();
+    put("Dark Magician",1);
+    b.deck=["Dark Magician of Chaos","Dark Magician Girl","Silver Fang"].map(n=>card(n,1));
+    b.grave.push(card("Sparks",1));
+    await act("Obligatory Summon");
+    assert.equal(d.monsters(1).length,3);
+    await d.finishTurn();
+    assert.equal(b.hand.length,0);
+    assert.deepEqual(b.deck.map(c=>d.name(c)),["Silver Fang"]);
+    assert(d.monsters(1).every(z=>!z.negated));
+  }
+  {
+    const {d,put,a,b}=setup();
+    const rev=put("Reverse of Reverse",0,5);rev.faceUp=false;
+    const ret=put("Return from the Different Dimension",1,5);ret.faceUp=false;
+    const active=()=>d.mainActions(0).find(o=>o.zone===rev);
+    assert(!active());
+    a.banished.push(card("Silver Fang"));
+    a.hand.push(card("Kuriboh"));assert(!active());a.hand.pop();
+    const lp=a.lp;
+    assert(active());await d.doAction(0,active());
+    assert.equal(a.lp,lp/2);assert.equal(b.lp,lp);
+    assert.equal(d.monsters(0).length,1);
+    assert(b.grave.includes(ret.card));assert(a.grave.includes(rev.card));
+  }
+  {
+    const {d,put,a,b}=setup();
+    const rev=put("Reverse of Reverse",0,5);rev.faceUp=false;
+    const spell=put("Sparks",1,5);spell.faceUp=false;
+    const other=put("Kuriboh");
+    assert(!d.mainActions(0).some(o=>o.zone===rev));
+    await d.sendToGrave(other.card,"effect");
+    const lp=b.lp;
+    await d.doAction(0,d.mainActions(0).find(o=>o.zone===rev));
+    assert.equal(b.lp,lp-200);assert.equal(a.lp,lp);
+    assert(b.grave.includes(spell.card));
   }
   // Exercise the inventory entry point, including a duplicate request during a skip.
   {
