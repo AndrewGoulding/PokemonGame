@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 global.window=global;
 for(const file of ["data/duel-cards","data/duel-anime","game/duel-engine","game/duel-anime","game/duel","game/kame-game"])require("../"+file);
 const D=DuelMonsters,N=D.numberOf,ids=YUGIOH_CARDS.anime;
-assert.equal(ids.length,121);
+assert.equal(ids.length,136);
 const tracker=require("node:fs").readFileSync(__dirname+"/../docs/duel-anime.csv","utf8");
 const playable=[...tracker.matchAll(/^(\d+),.*?,Playable,/gm)].map(m=>Number(m[1]));
 assert.deepEqual(playable.sort((a,b)=>a-b),Array.from(ids));
@@ -390,6 +390,147 @@ function setup(){
     await d.attackWith(1,attacker,null);
     assert(d.locate(attacker));assert(b.grave.some(c=>c.no===N("Snowfall Sword")));
     assert(a.lp<8000);assert.equal(b.lp,8000);
+  }
+  {
+    const {d,a,put,play}=setup();
+    const shield=card("Advanced Shield");
+    a.hand.push(shield);
+    assert(!d.mainActions(0).some(o=>o.card===shield&&o.act==="summon"));
+    assert(!await d.specialSummon(0,shield));
+    put("Armored Centipede");
+    assert(!await d.specialSummon(0,shield));
+    a.deck.push(...["Advanced Shield","Buster Knuckle","Burning Knuckle","Over Boost","Double Cloth Armor"].map(n=>card(n)));
+    await play("Armored Gravitation");
+    assert.equal(d.monsters(0).length,5);
+    assert.equal(a.deck[0].no,N("Double Cloth Armor"));
+    assert.equal(a.zones[2].card.no,N("Advanced Shield"));
+    assert(!d.canAttack(a.zones[2],0));
+    assert.equal(d.atkOf(a.zones[1]),800);
+    assert(d.monsters(0).slice(1).every(z=>!z.defense&&z.data.sendAtEnd===d.turn));
+  }
+  {
+    const {d,a,b,put}=setup();
+    const k=put("Buster Knuckle"),other=put("Burning Knuckle",0,1);
+    const t=put("Tom Thumb",1);t.defense=true;
+    const loss=400-d.defOf(t);
+    await d.attackWith(0,k,t);
+    assert.equal(b.lp,8000-loss);
+    await d.sendToGrave(k.card,"effect");
+    assert(!d.canAttack(other,0));
+    d.turn+=2;
+    assert(d.canAttack(other,0));
+    const enemy=put("Ruby Dragon",1);
+    await d.attackWith(0,other,enemy);
+    assert(!d.locate(other));assert.equal(d.atkOf(enemy),1400);
+  }
+  {
+    const {d,put,a,b}=setup();
+    const first=put("Buster Knuckle",1),second=put("Double Cloth Armor",1,1);
+    const att=put("Ruby Dragon");
+    await d.attackWith(0,att,first);
+    assert(d.locate(first));assert(!d.locate(second));assert(!d.locate(att));
+    assert.equal(a.lp,7200);assert.equal(b.lp,8000);
+  }
+  {
+    const {d,put,a,b}=setup();
+    const pile=put("Buster Pyle");
+    await d.attackWith(0,pile,put("Blue-Eyes White Dragon",1));
+    assert(d.locate(pile));assert.equal(a.lp,8000);assert.equal(b.lp,7500);
+    assert.equal(d.monsters(1).length,0);
+  }
+  {
+    const {d,put,a,b}=setup();
+    const blow=put("Big Bang Blow",1);put("Silver Fang",1,1);
+    await d.attackWith(0,put("Ruby Dragon"),blow);
+    assert.equal(a.lp,5200);assert.equal(b.lp,3600);
+    assert.equal(d.monsters(1).length+d.monsters(0).length,0);
+  }
+  {
+    const {d,a,put}=setup();
+    const z=put("Psychic Armor Head");
+    a.deck.push(card("Silver Fang"),card("Active Guard"));
+    assert(await d.replaceNormalDraw(0));assert.equal(a.hand[0].no,N("Active Guard"));
+    await d.sendToGrave(z.card,"effect");
+    await D.effectOf(z.card.no).graveStandby(d,z.card,0);
+    assert.equal(a.zones[0].card,z.card);assert(!a.zones[0].defense);
+  }
+  {
+    const {d,a,put}=setup();
+    const guard=put("Active Guard"),jet=put("Jet Gauntlet",0,1);
+    const enemy=put("Ruby Dragon",1);
+    for(const zone of [guard,jet]){
+      const o=d.mainActions(0).find(o=>o.act==="ignition"&&o.zone===zone);
+      assert(o);await d.doAction(0,o);
+    }
+    await d.damage(0,1000,"effect");assert.equal(a.lp,8000);
+    assert.equal(guard.data.destroyAtEnd,d.turn);
+    assert(!d.locate(jet)&&!d.locate(enemy));
+    d.turn++;await d.damage(0,1000,"effect");assert.equal(a.lp,7000);
+  }
+  {
+    const {d,a,put}=setup();
+    const shield=put("Black Hole Shield");
+    d.opts.controllers[0]={choose(d,r){
+      if(r.type==="respond"){
+        const i=r.options.findIndex(o=>o.zone===shield);
+        if(i>=0)return i;
+      }
+      return controller.choose(d,r);
+    }};
+    d.turnPlayer=1;d.phase="battle";
+    await d.attackWith(1,put("Ruby Dragon",1),put("Tom Thumb",0,1));
+    assert.equal(a.lp,8000);assert(a.grave.includes(shield.card));
+  }
+  {
+    const {d,a,play}=setup();
+    a.deck.push(...["Advanced Shield","Buster Knuckle","Silver Fang","Advanced Shield",
+      "Over Boost","Buster Pyle","Active Guard","Jet Gauntlet","Ruby Dragon","Tom Thumb","Dark Hole"].map(n=>card(n)));
+    await play("Full Armor Gravitation");
+    assert.equal(a.deck.length,1);assert.equal(a.banished.length,5);
+    assert.equal(d.monsters(0).length,5);assert.equal(a.zones[0].card.no,N("Buster Knuckle"));
+    assert.equal(a.zones[1].card.no,N("Advanced Shield"));
+  }
+  {
+    const {d,a,play,trap}=setup();
+    a.grave.push(...["Buster Knuckle","Over Boost","Jet Gauntlet","Active Guard","Black Hole Shield"].map(n=>card(n)));
+    a.deck.push(card("Silver Fang"));
+    d.mainPhase=async()=>{
+      await trap("Magnet Armor");await play("Phoenix Gravitation");
+      assert.equal(d.monsters(0).length,5);
+      assert.equal(a.zones[0].data.destroyAtEnd,d.turn);
+      return "end";
+    };
+    await d.playTurn();
+    assert.equal(d.monsters(0).length,0);
+    assert.equal(a.grave.filter(c=>c.destroyedTurn===d.turn).length,1);
+    assert.equal(a.grave.filter(c=>D.card.isMonster(c.no)).length,5);
+  }
+  {
+    const {d,b,put}=setup();
+    const k=put("Buster Knuckle"),source=put("Over Boost",0,1);
+    put("Ruby Dragon",1);
+    d.opts.controllers[0]={choose(d,r){
+      if(r.type==="battle")return r.options.findIndex(o=>k.attacks?o.end:o.zone===k);
+      if(r.type==="attack-target")return r.options.findIndex(o=>o.direct);
+      return controller.choose(d,r);
+    }};
+    d.phase="battle";await d.battlePhase(0);
+    assert.equal(b.lp,7600);assert.equal(source.data.destroyAtEnd,d.turn);
+  }
+  {
+    // Big Bang Blow destroys both Knuckles at their pre-destruction ATK.
+    const {d,a,b,put}=setup();
+    const blow=put("Big Bang Blow");
+    put("Buster Knuckle",0,1);put("Burning Knuckle",0,2);
+    a.lp=b.lp=800;
+    await d.destroy(blow,"battle");
+    assert.equal(a.lp,0);assert.equal(b.lp,0);assert.equal(d.over.winner,-1);
+  }
+  {
+    const {d,put}=setup();
+    const t=put("Over Boost",1),other=put("Over Boost",1,1);
+    await d.attackWith(0,put("Ruby Dragon"),t);
+    assert(!d.locate(t));assert(d.locate(other));
   }
   console.log("Anime cards, effects, win bonuses and duplicate limits passed.");
 })().catch(e=>{console.error(e);process.exitCode=1;});

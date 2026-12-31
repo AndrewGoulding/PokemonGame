@@ -158,14 +158,14 @@ ID,Name,Category,Status,Episode links,Source,Property,Attribute,Level,Type,ATK,D
 ,Divine Wind,Trap,Review,163 174 184,https://yugipedia.com/wiki/Divine_Wind,Counter,,,,,
 ,Excalibur,Spell,Review,164 175,https://yugipedia.com/wiki/Excalibur,Equip,,,,,
 ,Orichalcos Gigas,Monster,Review,164 177 178 180 184,https://yugipedia.com/wiki/Orichalcos_Gigas,,,4,,400,1500
-,Active Guard,Monster,Review,165 169 170 171 172 183 184,https://yugipedia.com/wiki/Active_Guard_(anime),,EARTH,4,Machine,0,2500
-,Armored Gravitation,Spell,Review,165 169,https://yugipedia.com/wiki/Armored_Gravitation,Normal,,,,,
-,Big Bang Blow,Monster,Review,165 169 171 172,https://yugipedia.com/wiki/Big_Bang_Blow_(anime),,EARTH,4,Machine,0,0
+2427,Active Guard,Monster,Playable,165 169 170 171 172 183 184,https://yugipedia.com/wiki/Active_Guard_(anime),,EARTH,4,Machine,0,2500
+2428,Armored Gravitation,Spell,Playable,165 169,https://yugipedia.com/wiki/Armored_Gravitation,Normal,,,,,
+2429,Big Bang Blow,Monster,Playable,165 169 171 172,https://yugipedia.com/wiki/Big_Bang_Blow_(anime),,EARTH,4,Machine,0,0
 ,Diamond Head Dragon,Monster,Review,165 193 197,https://yugipedia.com/wiki/Diamond_Head_Dragon,,LIGHT,8,Dragon,0,2800
-,Double Cloth Armor,Monster,Review,165,https://yugipedia.com/wiki/Double_Cloth_Armor_(anime),,EARTH,6,Machine,0,0
-,Magnet Armor,Trap,Review,165,https://yugipedia.com/wiki/Magnet_Armor,Normal,,,,,
-,Over Boost,Monster,Review,165 169 170 171 172 183 184,https://yugipedia.com/wiki/Over_Boost_(anime),,EARTH,4,Machine,0,1000
-,Psychic Armor Head,Monster,Review,165 169 170 171 172 173 183 184,https://yugipedia.com/wiki/Psychic_Armor_Head_(anime),,EARTH,4,Machine,0,500
+2430,Double Cloth Armor,Monster,Playable,165,https://yugipedia.com/wiki/Double_Cloth_Armor_(anime),,EARTH,6,Machine,0,0
+2431,Magnet Armor,Trap,Playable,165,https://yugipedia.com/wiki/Magnet_Armor,Normal,,,,,
+2432,Over Boost,Monster,Playable,165 169 170 171 172 183 184,https://yugipedia.com/wiki/Over_Boost_(anime),,EARTH,4,Machine,0,1000
+2433,Psychic Armor Head,Monster,Playable,165 169 170 171 172 173 183 184,https://yugipedia.com/wiki/Psychic_Armor_Head_(anime),,EARTH,4,Machine,0,500
 ,Trap Buster,Monster,Review,165 169 171,https://yugipedia.com/wiki/Trap_Buster,,EARTH,4,Machine,0,2000
 2376,KC-1 Crayton,Monster,Playable,166,https://yugipedia.com/wiki/KC-1_Crayton,,EARTH,4,Machine,1500,1200
 2377,Tank Corps,Trap,Playable,166,https://yugipedia.com/wiki/Tank_Corps,Normal,,,,,
@@ -177,21 +177,21 @@ ID,Name,Category,Status,Episode links,Source,Property,Attribute,Level,Type,ATK,D
 2381,Soldier Revolt,Trap,Playable,167,https://yugipedia.com/wiki/Soldier_Revolt,Normal,,,,,
 2382,Toy Robot Box,Spell,Playable,167,https://yugipedia.com/wiki/Toy_Robot_Box,Quick-Play,,,,,
 ,Extinction Fist,Trap,Review,169 171 172 173,https://yugipedia.com/wiki/Extinction_Fist,Normal,,,,,
-,Full Armor Gravitation,Spell,Review,169 170,https://yugipedia.com/wiki/Full_Armor_Gravitation,Normal,,,,,
-,Advanced Shield,Monster,Review,170,https://yugipedia.com/wiki/Advanced_Shield_(anime),,EARTH,4,Machine,1000,0
+2434,Full Armor Gravitation,Spell,Playable,169 170,https://yugipedia.com/wiki/Full_Armor_Gravitation,Normal,,,,,
+2435,Advanced Shield,Monster,Playable,170,https://yugipedia.com/wiki/Advanced_Shield_(anime),,EARTH,4,Machine,1000,0
 2334,Brigadier of Landstar,Monster,Playable,170 171 185 187 188 190,https://yugipedia.com/wiki/Brigadier_of_Landstar,,EARTH,3,Warrior,900,1200
-,Burning Knuckle,Monster,Review,170 171 172 183 184,https://yugipedia.com/wiki/Burning_Knuckle_(anime),,EARTH,3,Machine,0,1000
-,Buster Knuckle,Monster,Review,170,https://yugipedia.com/wiki/Buster_Knuckle_(anime),,EARTH,3,Machine,0,0
-,Buster Pyle,Monster,Review,170 171,https://yugipedia.com/wiki/Buster_Pyle_(anime),,EARTH,4,Machine,0,0
+2436,Burning Knuckle,Monster,Playable,170 171 172 183 184,https://yugipedia.com/wiki/Burning_Knuckle_(anime),,EARTH,3,Machine,0,1000
+2437,Buster Knuckle,Monster,Playable,170,https://yugipedia.com/wiki/Buster_Knuckle_(anime),,EARTH,3,Machine,0,0
+2438,Buster Pyle,Monster,Playable,170 171,https://yugipedia.com/wiki/Buster_Pyle_(anime),,EARTH,4,Machine,0,0
 ,Data Brain,Spell,Review,170 171,https://yugipedia.com/wiki/Data_Brain,Equip,,,,,
-,Jet Gauntlet,Monster,Review,170 172 183 184,https://yugipedia.com/wiki/Jet_Gauntlet_(anime),,EARTH,4,Machine,0,1500
+2439,Jet Gauntlet,Monster,Playable,170 172 183 184,https://yugipedia.com/wiki/Jet_Gauntlet_(anime),,EARTH,4,Machine,0,1500
 2383,Aura Armor,Trap,Playable,171 172,https://yugipedia.com/wiki/Aura_Armor,Normal,,,,,
-,Black Hole Shield,Monster,Review,171,https://yugipedia.com/wiki/Black_Hole_Shield_(anime),,EARTH,4,Machine,0,0
+2440,Black Hole Shield,Monster,Playable,171,https://yugipedia.com/wiki/Black_Hole_Shield_(anime),,EARTH,4,Machine,0,0
 ,Player Token,Token,Token,171 172 183 184,https://yugipedia.com/wiki/Player_Token,,,,,,
 2335,Roll of Fate,Spell,Playable,171 188 191,https://yugipedia.com/wiki/Roll_of_Fate,Normal,,,,,
 ,Aero Nail,Spell,Review,172 173,https://yugipedia.com/wiki/Aero_Nail,Equip,,,,,
 ,Big Bang Dragon Blow,Spell,Review,172 183 184,https://yugipedia.com/wiki/Big_Bang_Dragon_Blow,Equip,,,,,
-,Phoenix Gravitation,Spell,Review,172,https://yugipedia.com/wiki/Phoenix_Gravitation,Normal,,,,,
+2441,Phoenix Gravitation,Spell,Playable,172,https://yugipedia.com/wiki/Phoenix_Gravitation,Normal,,,,,
 ,Take One Chance,Trap,Review,172,https://yugipedia.com/wiki/Take_One_Chance,Normal,,,,,
 2384,Vow of Tribe,Trap,Playable,172 173,https://yugipedia.com/wiki/Vow_of_Tribe,Normal,,,,,
 2385,Guardian Force,Trap,Playable,174,https://yugipedia.com/wiki/Guardian_Force,Counter,,,,,

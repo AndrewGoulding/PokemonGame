@@ -50,11 +50,11 @@ means it was not identified. The same title can describe two different
 cards. For example, the Ancient Dragon in episode 188 has a different
 effect from the printed Ancient Dragon.
 
-* **Playable** marks the first 121 cards. IDs 2306 through 2426 are saved
+* **Playable** marks the first 136 cards. IDs 2306 through 2441 are saved
   with the regular collection. Win a full duel for one extra card, up to
   three copies of each. Normal monsters are Common and the others Rare for
   sorting and sale. These provisional rarities do not affect drop chances.
-* **Review** marks 138 remaining candidates. Some require new mechanics or
+* **Review** marks 123 remaining candidates. Some require new mechanics or
   have incomplete descriptions or stats. They are excluded from rewards
   and decks until implemented.
 * **Token** covers 22 effect-generated objects. **Non-deck** covers nine
@@ -68,7 +68,16 @@ tokens such as Tank and Shield during duels. Tokens never drop as rewards.
 The third batch adds 3 monsters, 13 Spells and 6 Traps. Blocken can
 redirect a battle and call Lengard when it leaves the field. The Spirit
 Token created by Vessel of Illusion uses the destroyed Spirit’s original
-stats. The [artwork checklist](duel-anime-art.csv) lists the 121 playable
+stats.
+
+The fourth batch adds 11 Armor monsters, 3 Spells and 1 Trap from episodes
+165–172. Only one Armor monster may attack per turn, even if it leaves the
+field. When an Armor monster is attacked, its controller may redirect to
+another face-up Armor monster with a different name. Armored Gravitation
+and Phoenix Gravitation send their summons to the GY in the End Phase.
+Magnet Armor destroys its summon instead.
+
+The [artwork checklist](duel-anime-art.csv) lists the 136 playable
 cards by ID, with episode references and suggested filenames. Use square
 illustrations you have permission to use. The existing panels are 80×80.
 The importer also accepts larger square PNG, JPEG and WebP files.

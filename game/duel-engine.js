@@ -932,6 +932,13 @@
       await this.emit({ type: "over", winner: this.over.winner, reason: this.over.reason });
       return this.over;
     },
+    async replaceNormalDraw(p) {
+      for(const z of this.monsters(p)){
+        const replace=this.live(z)?.replaceNormalDraw;
+        if(replace&&await replace(this,z,p))return true;
+      }
+      return false;
+    },
     async playTurn() {
       const p = this.turnPlayer, pl = this.players[p];
       pl.normalSummoned = false; pl.flags.spellThisTurn = false;
@@ -943,7 +950,7 @@
       this.phase = "draw"; await this.emit({ type: "phase", phase: "draw", p });
       if (pl.flags.skipDraw) pl.flags.skipDraw = false;
       else if (pl.flags.skipDraws > 0) pl.flags.skipDraws--;
-      else if (!(await this.skills?.replaceDraw(p))) {
+      else if (!(await this.skills?.replaceDraw(p)) && !(await this.replaceNormalDraw(p))) {
         await this.drawCards(p, this.liveWith("doubleDraw",p)?2:1, true);
         const card = pl.hand[pl.hand.length - 1];
         await this.event({ type: "drew", p, card, drawPhase: true });
@@ -1029,6 +1036,7 @@
         const e = effectOf(z.card.no);
         // (Spirit monsters back to the hand on the turn they came; Karate Man and Limiter Removal; Change of Heart; Power Bond)
         if (e && e.spirit && z.placedTurn === this.turn && z.faceUp) { await this.toHand(z.card, "spirit"); continue; }
+        if (z.data.sendAtEnd === this.turn) { await this.sendToGrave(z.card, "effect"); continue; }
         if (z.data.destroyAtEnd === this.turn) { await this.destroy(z, "effect"); continue; }
         if (z.data.toExtraAtEnd === this.turn) { await this.toDeck(z.card, true, "effect"); continue; }
         if (z.data.banishAtEnd === this.turn) { await this.banish(z.card, "effect"); continue; }
@@ -1361,6 +1369,9 @@
       if (!history.attackers.includes(att.card.uid)) history.attackers.push(att.card.uid);
       if (target) att.data.attackedMonsterTurn=this.turn;
       else att.data.directAttackTurn=this.turn;
+      this.live(att)?.declareAttack?.(this,att,p,target);
+      const redirect=target&&this.live(target)?.redirectAttack;
+      if(redirect)target=await redirect(this,target,q,att);
       this.attack = { attacker: att, target, p, negated: false };
       await this.emit({ type: "attack", attacker: att, target, p });
       // (the declaration: the window for Mirror Force, Negate Attack and the rest)
@@ -1514,7 +1525,7 @@
     async battleDamage(r, n, dealer, other, A) {
       const pl = this.players[r];
       if(dealer?.data.halfDirect===this.turn&&!other&&this.monsters(r).length)n=Math.ceil(n/2);
-      if(pl.flags.fricka===this.turn)return 0;
+      if(A?.noBattleDamage||pl.flags.fricka===this.turn)return 0;
       if(A?.reduceFor===r)n=Math.floor(n/10);
       if (this.damagePrevented(r)||pl.flags.rideSafe>=this.turn||pl.flags.waboku === this.turn || (A && A.noDamageTo === r)) return 0;
       for (const s of this.allZones(r)) { const se = this.live(s); if (se && se.noBattleDamageFor && se.noBattleDamageFor(this, s, r)) return 0; }

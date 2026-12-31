@@ -704,6 +704,152 @@
     for(const c of d.players[d.turnPlayer].deck.slice(0,count))await d.sendToGrave(c,"effect");
   }});
 
+  // Armor is a series, not a name match (e.g. Armored Centipede).
+  const armor=c=>!!DM.effectOf(c.no)?.armor;
+  const suits=(d,p)=>H.up(d,p).filter(z=>armor(z.card));
+  const hasSuit=(d,p)=>suits(d,p).length>0;
+  const armorNames=["Active Guard","Big Bang Blow","Double Cloth Armor","Over Boost",
+    "Psychic Armor Head","Advanced Shield","Burning Knuckle","Buster Knuckle",
+    "Buster Pyle","Jet Gauntlet","Black Hole Shield"];
+  define(armorNames,{
+    armor:true,
+    cannotAttack:(d,z,p)=>{
+      const f=d.players[p].flags;
+      return f.armorTurn===d.turn&&f.armorAttacker!==z.card.uid;
+    },
+    directAttack:(d,z,p)=>!!d.liveWith("armorDirect",p),
+    declareAttack:(d,z,p,target)=>{
+      const f=d.players[p].flags;
+      f.armorTurn=d.turn;f.armorAttacker=z.card.uid;
+      if(!target&&d.monsters(1-p).length&&z.data.directTurn!==d.turn){
+        const source=d.liveWith("armorDirect",p);
+        if(source)source.data.destroyAtEnd=d.turn;
+      }
+    },
+    redirectAttack:async(d,z,p,att)=>{
+      const others=suits(d,p).filter(t=>t.card.no!==z.card.no&&d.canBeAttacked(t,p,att));
+      if(!others.length||!await d.yesNo(p,"Redirect to another Armor monster?"))return z;
+      return await d.pickZone(p,"Which Armor takes the attack?",m=>others.includes(m),monsters)||z;
+    }
+  });
+  define("Over Boost",{armorDirect:true});
+  define("Advanced Shield",{normalIf:hasSuit,flipIf:hasSuit,summonIf:hasSuit,cannotAttack:()=>true});
+  define("Double Cloth Armor",{cannotAttack:(d,z,p)=>d.turnPlayer===p,
+    onBattle:async(d,z,p,att)=>{
+      if(d.turnPlayer===p)return;
+      const atk=d.atkOf(att);
+      if(await d.destroy(att,"effect"))await d.damage(1-p,Math.floor(atk/2),"effect");
+      if(d.locate(z))await d.destroy(z,"effect");
+    }
+  });
+  define("Psychic Armor Head",{
+    replaceNormalDraw:async(d,z,p)=>{
+      const cards=H.deckMon(d,p,armor);
+      if(!cards.length||!await d.yesNo(p,"Search for Armor instead of drawing?"))return false;
+      const c=await d.pickCard(p,"Choose an Armor monster.",cards);
+      if(!c)return false;
+      await d.toHand(c,"search");await d.emit({type:"reveal",p,card:c});
+      DM.shuffle(d,d.players[p].deck);
+      return true;
+    },
+    graveStandby:async(d,c,p)=>{
+      if(d.turnPlayer===p&&free(d,p)&&await d.yesNo(p,"Revive Psychic Armor Head?"))
+        await d.specialSummon(p,c,{defense:false});
+    }
+  });
+  const armorQuick=(title,eff)=>{
+    const action={speed:2,battleAction:true,when:"any",...eff};
+    define(title,{quick:action,ignition:action});
+  };
+  armorQuick("Active Guard",{
+    can:(d,{p,zone,chain})=>!d.damagePrevented(p)&&!chain?.some(l=>l.zone===zone),
+    resolve:(d,{p,zone})=>{
+      d.players[p].flags.safeThrough=d.turn;
+      if(d.locate(zone))zone.data.destroyAtEnd=d.turn;
+    }
+  });
+  armorQuick("Jet Gauntlet",{
+    can:(d,{p})=>d.players[p].flags.guardTurn!==d.turn&&H.up(d,1-p).some(z=>!z.defense),
+    targetFirst:true,
+    target:(d,l)=>H.target(d,l,"Destroy which attacker?",(z,q)=>q!==l.p&&z.faceUp&&!z.defense,monsters),
+    cost:(d,l)=>d.destroy(l.zone,"cost"),
+    resolve:async(d,l)=>{
+      const z=H.t(d,l);
+      if(z?.faceUp&&!z.defense&&d.controllerOf(z)!==l.p)await d.destroy(z,"effect");
+    }
+  });
+  define("Black Hole Shield",{quick:{
+    speed:2,when:"before-damage",
+    can:(d,{p,zone})=>!!d.attack&&d.tributable(p).includes(zone),
+    cost:async(d,l)=>{await d.sendToGrave(l.card,"tribute");return true;},
+    resolve:d=>{if(d.attack)d.attack.noBattleDamage=true;}
+  }});
+  define("Big Bang Blow",{onDestroyed:async(d,z,p,why)=>{
+    if(why!=="battle"||!d.monsters(p).length||!await d.yesNo(p,"Destroy all monsters and damage both players?"))return;
+    // Snapshot ATK before any destruction reduces the Knuckles' shared bonus.
+    const victims=H.mons(d).map(m=>[m,d.atkOf(m)]);
+    let amount=0;
+    for(const [m,atk] of victims){
+      if(d.locate(m)&&await d.destroy(m,"effect"))amount+=atk;
+    }
+    await d.together(async()=>{
+      for(const q of [p,1-p])await d.damage(q,amount,"effect");
+    });
+  }});
+  define(["Burning Knuckle","Buster Knuckle"],{selfStats:d=>({atk:200*suits(d).length})});
+  define("Buster Knuckle",{piercing:true});
+  define("Burning Knuckle",{afterDamageCalc:{anyBattle:true,
+    resolve:(d,l,other)=>{if(d.locate(other)&&d.locate(l.zone))boost(other,-d.atkOf(l.zone));}
+  }});
+  define("Buster Pyle",{
+    battleImmune:()=>true,battleDamage:(d,z,p,r)=>r===p?{n:0}:null,
+    afterDamageCalc:{anyBattle:true,can:(d,z,p)=>d.turnPlayer===p,
+      resolve:async(d,l,other)=>{
+        if(d.locate(other)&&await d.destroy(other,"effect"))await d.damage(1-l.p,500,"effect");
+      }
+    }
+  });
+
+  // Summon supporting pieces first when Advanced Shield is one of the choices.
+  const shield=c=>name(c)==="Advanced Shield";
+  const armorPool=(d,p,pile)=>d.players[p][pile].filter(c=>armor(c)&&(pile!=="deck"||C.level(c.no)<=4));
+  function canDeploy(d,p,pile,count){
+    const pool=armorPool(d,p,pile);
+    return free(d,p)>=count&&pool.length>=count&&(hasSuit(d,p)||pool.some(c=>!shield(c)));
+  }
+  async function deploy(d,p,pile,count){
+    const pool=armorPool(d,p,pile);
+    const max=Math.min(count,free(d,p),pool.length),min=pile==="deck"?1:count;
+    if(max<min)return;
+    const chosen=[];
+    while(chosen.length<max){
+      const available=pool.filter(c=>!chosen.includes(c)&&(chosen.length||hasSuit(d,p)||!shield(c)));
+      if(!available.length)break;
+      if(chosen.length>=min&&!await d.yesNo(p,"Summon another Armor monster?"))break;
+      const c=await d.pickCard(p,"Choose an Armor monster.",available);
+      if(!c)break;
+      chosen.push(c);
+    }
+    if(chosen.length<min)return;
+    for(const c of chosen){
+      const z=await d.specialSummon(p,c,pile==="grave"&&count===4?{position:"choose"}:{defense:false});
+      if(z)z.data[count===1?"destroyAtEnd":"sendAtEnd"]=d.turn;
+    }
+    if(pile==="deck")DM.shuffle(d,d.players[p].deck);
+  }
+  normal("Armored Gravitation",(d,{p})=>canDeploy(d,p,"deck",1),(d,{p})=>deploy(d,p,"deck",4));
+  normal("Magnet Armor",(d,{p})=>canDeploy(d,p,"grave",1),(d,{p})=>deploy(d,p,"grave",1));
+  normal("Phoenix Gravitation",(d,{p})=>canDeploy(d,p,"grave",4),(d,{p})=>deploy(d,p,"grave",4));
+  normal("Full Armor Gravitation",(d,{p})=>free(d,p)&&d.players[p].deck.length>0,async(d,{p})=>{
+    const deck=d.players[p].deck;
+    for(const c of deck.slice(0,10)){
+      if(!deck.includes(c))continue;
+      await d.emit({type:"reveal",card:c,p});
+      if(armor(c)&&free(d,p))await d.specialSummon(p,c,{position:"choose"});
+      if(deck.includes(c))await d.banish(c,"effect");
+    }
+  });
+
   // These entries load after the engine's initial response-window setup.
   for(const id of YUGIOH_CARDS.anime){
     if(!C.isTrap(id)&&C.icon(id)!==DM.ICON.QUICK)continue;
