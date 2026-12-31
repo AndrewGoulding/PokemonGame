@@ -5,7 +5,7 @@ require("../data/duel-art");
 require("../data/duel-scenes");
 const files=YUGIOH_CARDS.artFiles;
 const scenes=YUGIOH_CARDS.scenes;
-assert.deepEqual(YUGIOH_CARDS.anime.filter(id=>!files[id] && !scenes[id]),[2507,2508,2530]);
+assert.deepEqual(YUGIOH_CARDS.anime.filter(id=>!files[id] && !scenes[id]),[]);
 for(const id of YUGIOH_CARDS.anime.filter(id=>files[id])){
   assert(fs.existsSync(path.join(__dirname,"../assets/yugioh/cards/individual",files[id])));
 }
