@@ -2403,6 +2403,14 @@
 
     g.fillStyle = "#000";
     g.fillRect(0, 0, VIEW_W, VIEW_H);
+    // Center the arena floor and audience together, leaving the HUD at native size.
+    const arena = me.map === "SC_57";
+    if (arena) {
+      g.save();
+      g.translate(120, 98);
+      g.scale(1.5, 1.5);
+      g.translate(-120, -96);
+    }
     // A dungeon cell is 24 pixels across. Keep HUD and menus at native scale.
     if(me.map==="TinyWoods"){
       g.save();
@@ -2545,7 +2553,7 @@
     const meSunk = !me.move && me.avatar === "walk" && !lift ? sunkAt(me.map, me.x, me.y) : 0;
     if (!me.hidden && window.RescueScreen?.owns(me.map))
       sprites.push({y:py,over:false,draw:()=>RescueScreen.hero(g,ctx.player.realms.rescue,px-camX,py-camY,me.facing,!!me.move)});
-    else if (!me.hidden && !(fly && fly.player !== undefined)) sprites.push({ y: py, over: !!onEscalator || meOver || lift >= 16, draw: () => drawSprite(sheet, w, 32, frame, me.facing === "right", px - camX + dx, py - camY - hop + bob + dy - lift, meSunk, true),
+    else if (!me.hidden && !(fly && fly.player !== undefined)) sprites.push({ y: py, over: !!onEscalator || meOver || lift >= 16, draw: () => drawSprite(sheet, w, 32, frame, me.facing === "right", px - camX + dx, py - camY - hop + bob + dy - lift, meSunk, true, null, m.realm==="yugioh" ? 1.5 : 1),
       refl: () => !lift && drawReflection(sheet, w, 32, frame, me.facing === "right", px - camX + dx, py - camY - hop + bob + dy,
         [[me.x, me.y]].concat(me.move && (me.move.tmap || me.map) === me.map ? [[me.move.tx, me.move.ty]] : []), camX, camY) });
     if (heal) drawHeal(camX, camY);   // the healing machine's balls and screen, under people
@@ -2585,6 +2593,7 @@
     sprites.filter((s) => s.over).forEach((s) => s.draw());
     drawDarkness(px - camX, py - camY, camX, camY);
     if (WX) WX.draw(weatherKind);
+    if (arena) g.restore();
     if (me.map==="TinyWoods"){g.restore();RescueScreen.hud(g,ctx.player);}
     else if (ctx.drawTracker) {
       const casting=rod && (rod.loop || (rod.hold && rod.anim===ROD_ANIMS.out));

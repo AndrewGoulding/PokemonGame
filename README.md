@@ -385,28 +385,41 @@ opens on the map. Visit it to watch Yugi challenge Kaiba. Solomon returns
 to the shop after Yugi wins. Talk to Kaiba at the right of the entrance
 to duel him whenever you like.
 
-Finish a duel against Kaiba to open the Tournament Arena. Wins, losses
-and draws count. Conceding does not. Watch Weevil and Rex in the finals,
-then walk down the center stairs to return to the map. Battle City stays locked.
-Yugi invites you back to Kame Game after the finals. Enter the shop to
-watch his videotape duel with Pegasus. The countdown advances with the
-dialogue. After Pegasus takes Solomon’s soul, the clerk runs the shop again.
-Domino Docks then opens on the city map. Select it to board with Yugi and
-his friends. After Weevil throws Exodia overboard, the ship arrives at
-Duelist Kingdom. Walk south from the landing to return to the city map.
-Later trips from the docks skip the voyage and opening ceremony.
+Beat Kaiba and return to Kame Game to meet Yugi and his friends. They
+add the Tournament Arena to the map. After watching the finals, challenge
+Weevil or Rex to practice duels. Neither affects your Star Chips.
+Walk down the center stairs to return to the map and enter Kame Game
+to see the videotape duel. Once Pegasus takes Solomon’s soul, the clerk
+runs the shop. Select Domino Docks to sail to Duelist Kingdom. Joey
+jumps in after Exodia during the crossing. Your cards stay in your Trunk.
 
-Pegasus opens the Duelist Kingdom tournament at the landing. If you saved
-there before this update, talk to Yugi on the left or Weevil on the right
-to hear the rules. You start with two Star Chips and need ten for the castle.
-Check your total in Trunk → Inventory or ask Yugi. Use Save to keep your progress.
+### Duelist Kingdom
 
-Challenge Weevil on the right for one Star Chip. Winning earns a chip,
-losing or conceding costs one, and a draw leaves your total unchanged.
-After a win, further duels against him are practice matches with no chips
-at stake. At zero, talk to Yugi to start a fresh run with your cards intact.
-Weevil is the first and currently only tournament opponent. Further opponents
-and the castle are still to come.
+Talk to Téa on the right by the lift to travel. Follow the gold arrow
+on each island map to change locations. Walk south from the landing to
+return to Domino City. Returning from the docks skips the voyage.
+
+You start with two Star Chips. Collect ten in total to qualify. Each new
+opponent stakes one chip. Losing or conceding costs one and a draw
+leaves both totals unchanged. After your first win against an opponent
+or once you reach ten chips, island duels are practice matches. Check
+Trunk → Inventory for your total. If you run out of chips or cannot
+qualify with the opponents left, Yugi at the landing can restart the
+qualifiers. You keep your cards. Use Save to keep your progress.
+
+| Location | Opponents |
+| --- | --- |
+| Landing | Weevil |
+| Shell Beach | Mako, Mai, Rex |
+| Forest Camp | Ghost of Kaiba, Panik, Bakura |
+| Bone Cave | Bonz, Para, Dox, Bandit Keith |
+
+Beat Para before Dox, then challenge Keith. The brothers play separate
+duels. At ten chips, beat Kaiba at the Castle Steps to unlock the Duel
+Hall. Defeat Mai, Keith and Joey there to earn a match against Pegasus
+in his castle. Castle matches allow retries without a chip wager.
+Beating Pegasus brings Solomon back to Kame Game. You can revisit the
+castle for a rematch.
 
 School duels are repeatable. Save from the Start menu to keep your progress.
 

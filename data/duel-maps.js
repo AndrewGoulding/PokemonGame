@@ -224,3 +224,20 @@ for (const exit of WORLD_MAPS.SC_37.warps) {
 
 // The arena's south stairs return to the Domino map.
 WORLD_MAPS.SC_57.triggers.push({x:7,y:7,script:"Domino_WorldMap"});
+
+// Keep tournament exits and actors separate from the original Reshef destinations.
+WORLD_MAPS.SC_57.title="Tournament Arena";
+WORLD_MAPS.RD_41.title="Island Lift";
+WORLD_MAPS.RD_42.title="Upper Landing";
+for (const [name,title,image,x,y] of [
+  ["DK_Beach","Shell Beach","RD_37",7,9],
+  ["DK_Woods","Forest Camp","RD_38",7,7],
+  ["DK_Cave","Bone Cave","RD_36",3,9],
+  ["DK_Gate","Castle Steps","RD_49",7,9],
+  ["DK_Hall","Duel Hall","RD_54",7,9],
+  ["DK_Throne","Pegasus Castle","RD_55",7,9]
+]) {
+  const base=WORLD_MAPS[image];
+  WORLD_MAPS[name]={...base,name,title,image,people:[],warps:[],connections:[],signs:[],hidden:[],
+    behavior:base.behavior.map(()=>0),triggers:[{x,y,script:"Domino_Island_travel"}]};
+}

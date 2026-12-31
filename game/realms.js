@@ -143,12 +143,37 @@ window.Realms = (() => {
   // Story progress survives a trip back to Domino. Each opponent pays once per run.
   const kingdom = {
     start:2, goal:10,
+    // Keys here are save data. A win counts once per run, including the original Weevil duel.
+    sites:[
+      {map:"RD_40",name:"Landing",x:7,y:8,foes:["weevil"]},
+      {map:"DK_Beach",name:"Shell Beach",x:7,y:8,foes:["mako","mai","rex"]},
+      {map:"DK_Woods",name:"Forest Camp",x:7,y:6,foes:["phantom","panik","bakura"]},
+      {map:"DK_Cave",name:"Bone Cave",x:3,y:8,foes:["bonz","para","dox","keith"]},
+      {map:"DK_Gate",name:"Castle Steps",x:7,y:8},
+      {map:"DK_Hall",name:"Duel Hall",x:7,y:8,stage:1},
+      {map:"DK_Throne",name:"Pegasus Castle",x:7,y:8,stage:4}
+    ],
+    bracket:["kaiba","mai","keith","joey","pegasus"],
+    stranded(run) {
+      const left=this.sites.flatMap(s=>s.foes||[]).filter(k=>!run.wins[k]);
+      return run.chips+left.length<this.goal;
+    },
+    accessible(run,site) {
+      return !site.stage || (run.chips>=this.goal && (run.stage||0)>=site.stage);
+    },
+    advance(run,key,result) {
+      const stage=run.stage||0;
+      if(run.chips<this.goal || this.bracket[stage]!==key || result?.winner!==0)return false;
+      run.stage=stage+1;
+      return true;
+    },
+
     enter(flags) {
       if (!flags.duelKingdomArrived) return;
       return flags.duelKingdom ||= {chips:this.start, wins:{}};
     },
     restart(run) {
-      if (run.chips !== 0) return false;
+      if (run.chips !== 0 && !this.stranded(run)) return false;
       run.chips = this.start;
       run.wins = {};
       return true;
@@ -176,7 +201,7 @@ window.Realms = (() => {
   }
   const invitationPending = f => !!f.duelKaibaDefeated && !f.duelTournament;
   const tapePending = f => !!f.duelFinalsSeen && !f.duelSolomonSoulTaken;
-  const clerkOnDuty = f => !!f.duelSolomonSoulTaken || (f.duelSolomonTaken && !f.duelSolomonHome);
+  const clerkOnDuty = f => (!!f.duelSolomonSoulTaken && !f.duelKingdomCleared) || (f.duelSolomonTaken && !f.duelSolomonHome);
   function finishKaibaDuel(f,result) {
     if (!f.duelSolomonHome || f.duelTournament || f.duelKaibaDefeated || result?.winner!==0 || result.reason==="conceded") return false;
     f.duelKaibaDefeated = true;

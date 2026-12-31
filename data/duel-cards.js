@@ -1028,3 +1028,22 @@ window.YUGIOH_CARDS.drawArt = function(g, image, n, x, y, w, h, crop=0) {
   const inset=crop*size/80;
   g.drawImage(img,sx+inset,sy,size-2*inset,size,x,y,w,h);
 };
+
+// Island duelists. DuelClub fills the main deck in order with up to three copies.
+{
+  const staples=["Monster Reborn","Trap Hole","Waboku","Mystical Space Typhoon","Fissure","Rush Recklessly"];
+  const rival=(name,cards)=>({name,deck:cards.split("|").concat(staples)});
+  Object.assign(YUGIOH_DUELISTS,{
+    rex:rival("Rex Raptor","Two-Headed King Rex|Crawling Dragon #2|Uraby|Giant Rex|Black Tyranno|Tyrant Dragon|Red-Eyes Black Dragon|Serpent Night Dragon|Sword Arm of Dragon|Megazowler|Anthrosaurus|Little D|Earthquake|Wasteland|Dragon Treasure|Sword of Deep-Seated"),
+    phantom:rival("Ghost of Kaiba","Blue-Eyes White Dragon|Battle Ox|Koumori Dragon|Ryu-Kishin Powered|Mystic Horseman|Rabid Horseman|Hitotsu-Me Giant|Grappler|Saggi the Dark Clown|La Jinn the Mystical Genie of the Lamp|Vorse Raider|Judge Man|Dragon Treasure|Polymerization|Negate Attack|The Flute of Summoning Dragon|Lord of D."),
+    mako:rival("Mako Tsunami","7 Colored Fish|Great White|Aqua Madoor|Amphibian Beast|Kairyu-Shin|The Legendary Fisherman|Aqua Serpent|Giant Red Seasnake|Star Boy|Mother Grizzly|Umi|A Legendary Ocean|Tornado Wall|Salvage|Torrential Tribute|Power of Kaishin"),
+    mai:rival("Mai Valentine","Harpie Lady|Harpie Lady Sisters|Harpie's Pet Dragon|Birdface|Harpie Lady 1|Harpie Lady 2|Harpie Lady 3|Faith Bird|Sonic Duck|Sky Scout|Elegant Egotist|Cyber Shield|Harpie's Feather Duster|Harpies' Hunting Ground|Mirror Wall|Shadow of Eyes"),
+    panik:rival("Panik","Castle of Dark Illusions|King of Yamimakai|Barox|Dark Chimera|Metal Guardian|Reaper of the Cards|Pumpking the King of Ghosts|La Jinn the Mystical Genie of the Lamp|Mystic Tomato|Giant Germ|Dark Jeroid|Yami|Yellow Luster Shield|Castle Walls|Swords of Revealing Light|Darkness Approaches"),
+    bakura:rival("Bakura","Man-Eater Bug|Morphing Jar|The Earl of Demise|Dark Necrofear|Headless Knight|Earthbound Spirit|Dark Ruler Ha Des|Giant Germ|Newdoria|Sangan|Dark Spirit of the Silent|Change of Heart|The Dark Door|Dark Sanctuary|Ectoplasmer|Dark Hole"),
+    bonz:rival("Bonz","Pumpking the King of Ghosts|Dragon Zombie|Clown Zombie|Armored Zombie|The Snake Hair|Shadow Ghoul|Pyramid Turtle|Spirit Reaper|Ryu Kokki|Regenerating Mummy|Vampire Lord|Call of the Haunted|Book of Life|Wasteland|Card of Safe Return|The Shallow Grave"),
+    para:rival("Para","Sanga of the Thunder|Kazejin|Suijin|Gate Guardian|Labyrinth Wall|Wall Shadow|Magical Labyrinth|Mystic Tomato|Giant Rat|Jirai Gumo|Shadow Ghoul|Dungeon Worm|Labyrinth Tank|Cannon Soldier|Giga-Tech Wolf|Polymerization|Monster Gate|Tribute Doll"),
+    dox:rival("Dox","Kazejin|Suijin|Sanga of the Thunder|Gate Guardian|Labyrinth Wall|Giant Rat|Mother Grizzly|Flying Kamakiri #1|Stone Statue of the Aztecs|Giant Soldier of Stone|Maha Vailo|Jirai Gumo|Shield & Sword|Castle Walls|Monster Gate|Tribute Doll"),
+    keith:rival("Bandit Keith","Mechanicalchaser|Launcher Spider|Barrel Dragon|Slot Machine|Pendulum Machine|Ground Attacker Bugroth|Blast Sphere|Cannon Soldier|Cyber Raider|Jinzo|Spear Dragon|Machine King|Metalmorph|Limiter Removal|7 Completed|Time Machine"),
+    pegasus:rival("Maximillion Pegasus","Toon Gemini Elf|Toon Goblin Attack Force|Toon Masked Sorcerer|Toon Cannon Soldier|Toon Mermaid|Toon Summoned Skull|Blue-Eyes Toon Dragon|Toon Dark Magician Girl|Relinquished|Manju of the Ten Thousand Hands|Senju of the Thousand Hands|Sonic Bird|Toon World|Toon Table of Contents|Black Illusion Ritual|Mimicat|Toon Defense|Swords of Revealing Light")
+  });
+}

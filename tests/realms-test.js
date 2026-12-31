@@ -236,7 +236,7 @@ console.log("Realm saves, exchange, inventories, duel rewards and return passed.
 // Only a subset of the full catalog belongs to the current boosters.
 const fs=require("node:fs"),path=require("node:path");
 const C=YUGIOH_CARDS,club=DuelClub,DM=DuelMonsters;
-const additions=YUGIOH_CARDS.memories.length;
+const additions=C.memories.length+C.manga.filter(id=>id>=2563).length;
 assert.equal(C.cards.filter(Boolean).length,2165+additions-3+C.anime.length);
 const enabled=C.cards.map((c,i)=>c&&DM.playable(i)?i:0).filter(Boolean);
 assert.equal(enabled.length,2096+additions-3+C.anime.length);
@@ -245,7 +245,7 @@ for(const key of club.packs){
   for(const k of ["common","rare","super","ultra","secret"])
     for(const name of YUGIOH_SETS[key][k])packIds.push(DM.numberOf(name));
 }
-assert.equal(packIds.length,1968+additions+C.anime.length);
+assert.equal(packIds.length,1968+C.memories.length+C.manga.length+C.anime.length);
 assert.deepEqual(packIds.sort((a,b)=>a-b),enabled.filter(id=>KameGame.packOf(id)));
 const animeSave=Realms.load({area:"duel",trunk:{[C.anime[0]]:1},decks:[{main:[C.anime[0]]}]});
 assert.deepEqual(animeSave.decks[0].main,[C.anime[0]]);
@@ -405,7 +405,7 @@ assert.deepEqual(legacy.realms.decks,r.decks);
 })().catch(e=>{console.error(e);process.exitCode=1;});
 
 const maps=Object.values(WORLD_MAPS).filter(m=>m.realm==="yugioh");
-assert.equal(maps.length,123);
+assert.equal(maps.length,129);
 require("../ui/follower");
 const trainer=Player.create("TEST");
 trainer.party=[Party.create("Pikachu",10)];
@@ -416,7 +416,7 @@ assert(follower.look("RealmHub"));
 assert(follower.look("PalletTown"));
 for (const m of maps.concat(WORLD_MAPS.RealmHub,WORLD_MAPS.PokemonHub,WORLD_MAPS.MysteryDungeon)) {
   for (const suffix of ["","-border",...(m.top?["-top"]:[])]) {
-    assert(fs.existsSync(path.join(__dirname,"../assets/world/maps",m.name+suffix+".png")),m.name+suffix);
+    assert(fs.existsSync(path.join(__dirname,"../assets/world/maps",(m.image||m.name)+suffix+".png")),m.name+suffix);
   }
   for (const w of m.warps) if(w.map) assert(WORLD_MAPS[w.map]?.warps[w.warp],m.name);
   for (const npc of m.people) assert(fs.existsSync(path.join(__dirname,"../assets/world/sprites",npc.sprite+".png")),npc.sprite);
@@ -424,17 +424,17 @@ for (const m of maps.concat(WORLD_MAPS.RealmHub,WORLD_MAPS.PokemonHub,WORLD_MAPS
 for(const dest of [...SACRED_CARDS.areas,...RESHEF.areas,TIME_MACHINE.under,TIME_MACHINE.street,TIME_MACHINE.hub])
   assert(!World.blockAt(dest.map,dest.x,dest.y).collision,dest.map);
 const reachable=new Set([TIME_MACHINE.under.map,TIME_MACHINE.street.map,SACRED_CARDS.arrive.map,
-  ...SACRED_CARDS.areas.map(a=>a.map),...RESHEF.areas.map(a=>a.map)]);
+  ...SACRED_CARDS.areas.map(a=>a.map),...RESHEF.areas.map(a=>a.map),...Realms.kingdom.sites.map(s=>s.map)]);
 for(const name of reachable)for(const w of WORLD_MAPS[name].warps)if(w.map)reachable.add(w.map);
 assert.deepEqual(maps.filter(m=>!reachable.has(m.name)).map(m=>m.name),[]);
-console.log("All 123 Duel Monsters maps have assets and routes in the travel and warp data.");
+console.log("All 129 Duel Monsters maps have assets and routes in the travel and warp data.");
 
 // Trace walking and warp routes backwards from travel points. A view-only
 // Start map means every arrival and every reachable step must have a way out.
 {
   const key = p => [p.map,p.x,p.y].join("/");
   const exits = new Set(), incoming = new Map();
-  const travel = /^(Domino_WorldMap|SacredCards_(Fountain|BackToTown)|Domino_Manhole)$/;
+  const travel = /^(Domino_WorldMap|Domino_Island_travel|SacredCards_(Fountain|BackToTown)|Domino_Manhole)$/;
   for (const m of maps) {
     for (let x=0;x<m.width;x++) for (let y=0;y<m.height;y++) {
       if (m.collision[y*m.width+x]) continue;
@@ -452,7 +452,7 @@ console.log("All 123 Duel Monsters maps have assets and routes in the travel and
     }
   }
   for (const to of exits) for (const from of incoming.get(to)||[]) exits.add(from);
-  for (const dest of [...SACRED_CARDS.areas,...RESHEF.areas,SACRED_CARDS.arrive,TIME_MACHINE.street])
+  for (const dest of [...SACRED_CARDS.areas,...RESHEF.areas,...Realms.kingdom.sites,SACRED_CARDS.arrive,TIME_MACHINE.street])
     assert(exits.has(key(dest)),key(dest));
   for (const [to,from] of incoming)
     assert(exits.has(to) || !from.some(k=>exits.has(k)), "No way back from "+to);
@@ -495,6 +495,44 @@ for (const start of [exit,{map:"SC_23",x:8,y:0},{map:"SC_23",x:9,y:0}]) {
   assert.equal(run.chips,10);
   assert(!rules.official(run,"next"));
   assert.equal(rules.settle(run,"next",{winner:0}),0);
+  require("../ui/realms");
+  // Check the walkable area with the actual tournament actors occupying tiles.
+  for (const site of rules.sites) {
+    const people=DominoStory.islandPeople(site.map,run);
+    const m=WORLD_MAPS[site.map], at=(x,y)=>y*m.width+x;
+    const blocked=new Set(people.map(p=>at(p.x,p.y)));
+    const reached=new Set([at(site.x,site.y)]);
+    assert(!blocked.has(at(site.x,site.y)),site.map);
+    for (const pos of reached) {
+      const x=pos%m.width, y=Math.floor(pos/m.width);
+      for (const [dx,dy] of Object.values(World.DIRS)) {
+        const i=at(x+dx,y+dy);
+        if(x+dx>=0 && x+dx<m.width && !m.collision[i] && m.collision[i]!=null && !blocked.has(i))reached.add(i);
+      }
+    }
+    for (const p of people) {
+      assert(fs.existsSync(path.join(__dirname,"../assets/world/sprites",p.sprite+".png")),p.sprite);
+      assert(!m.collision[at(p.x,p.y)],p.sprite);
+      assert(Object.values(World.DIRS).some(([dx,dy])=>reached.has(at(p.x+dx,p.y+dy))),p.sprite);
+    }
+    assert(m.triggers.some(t=>reached.has(at(t.x,t.y))),site.map);
+  }
+  const stuck={chips:1,wins:{weevil:true,mai:true,bonz:true}};
+  assert(rules.stranded(stuck) && rules.restart(stuck));
+  assert(!rules.advance(stuck,"kaiba",{winner:0}));
+  assert(!rules.advance(run,"pegasus",{winner:0}));
+  for (const key of rules.bracket) {
+    assert(!rules.advance(run,key,{winner:1}));
+    assert(rules.advance(run,key,{winner:0}));
+    assert(!rules.advance(run,key,{winner:0}));
+  }
+  assert.equal(run.chips,10);
+  for (const key of new Set(rules.sites.flatMap(site=>site.foes||[]).concat(rules.bracket))) {
+    const rival=YUGIOH_DUELISTS[key], ids=club.duelDeck(rival.deck);
+    assert(rival.deck.every(n=>DM.numberOf(n) && DM.playable(DM.numberOf(n))),key);
+    assert.equal(club.mainCount(ids),40,key);
+    assert(ids.every(id=>ids.filter(other=>other===id).length<=3),key);
+  }
   const deck=YUGIOH_DUELISTS.weevil.deck;
   assert.equal(deck.length,40);
   assert.deepEqual(club.duelDeck(deck),deck.map(name=>DM.numberOf(name)));

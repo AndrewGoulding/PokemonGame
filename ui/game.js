@@ -3982,43 +3982,114 @@
     await persist();
   }
 
+  async function islandTravel(run) {
+    const rules=Realms.kingdom;
+    const sites=rules.sites.filter(site=>rules.accessible(run,site));
+    const labels=sites.map(site=>{
+      if(!site.foes)return site.name;
+      return site.name+" "+site.foes.filter(k=>run.wins[k]).length+"/"+site.foes.length;
+    });
+    const choice=await multichoice("Star Chips: "+run.chips+"/"+rules.goal+". Where to?",0,0,[...labels,"Stay here"],{shown:6});
+    if(!sites[choice])return;
+    const {map,x,y}=sites[choice];
+    await realmWarp({map,x,y,facing:"up"});
+    if(map!=="RD_40" && !run.visited?.[map]){
+      await DominoStory.islandScene(map,say);
+      (run.visited ||= {})[map]=true;
+    }
+  }
+
+  async function castleMatch(run) {
+    const rules=Realms.kingdom, map=player.location.map;
+    const stage=run.stage||0;
+    const travel="Step on the gold arrow to travel.";
+    if(run.chips<rules.goal)return say(["Kaiba: Come back with ten Star Chips. You have "+run.chips+".",travel]);
+    if(map==="DK_Gate" && stage>0)return say(["Kaiba: Your next stop is the Duel Hall.",travel]);
+    if(map==="DK_Hall" && stage>=4)return say(["Joey: Go get Grandpa back! Head to Pegasus Castle.",travel]);
+    const key=rules.bracket[stage]||"pegasus";
+    const rematch=!!player.flags.duelKingdomCleared;
+    if(!rematch && rules.sites.find(s=>s.map===map)?.stage>stage)return say(travel);
+    const [sprite,x,y,name,line,ask,won]=DominoStory.castle[key];
+    const talk=text=>DominoStory.speech(name,x,y,text,[],key==="pegasus"?{portrait:"pegasus_2",time:"DUELIST KINGDOM",live:true}:null);
+    if(!rematch)await talk(line);
+    if(!await confirm(name+": "+(rematch?"One more game for old times' sake?":ask)))return;
+    const result=await duelActivity("match",YUGIOH_DUELISTS[key]);
+    if(!result || rematch)return;
+    if(!rules.advance(run,key,result))return say([result.winner===1?name+": You'll have to try harder than that.":"The duel ends in a draw.","Your place is safe. Speak to "+name+" to try again."]);
+    await talk(won);
+    if(key==="pegasus"){
+      await DominoStory.triumph(say);
+      player.flags.duelKingdomCleared=true;
+      await realmWarp({map:"RD_07",x:5,y:5,facing:"up"});
+      await say("Solomon: The next time a package comes from Industrial Illusions, I'm sending it straight back!");
+    }else if(key==="kaiba" || key==="joey"){
+      await say([key==="joey"?"Croquet: Pegasus Castle is open to the champion.":"The Duel Hall is open.",travel]);
+    }else{
+      await Overworld.act([{who:sprite,moves:["walk_right","walk_right","walk_right"]}]);
+      Overworld.refreshPeople();
+      await say(key==="mai"?"Croquet: Bandit Keith, take your place.":"Croquet: A spare card up his sleeve! Keith is disqualified. Joey Wheeler, come forward!");
+    }
+    await persist();
+  }
+
   async function islandDuelist(script) {
     const f=player.flags, rules=Realms.kingdom;
-    await kingdomOpening(); // Saves already at the landing before the ceremony was added.
+    await kingdomOpening();
     const run=f.duelKingdom;
     if (!run) return;
+    const key=script==="Domino_Weevil"?"weevil":script.slice("Domino_Island_".length);
     const status=()=>"Star Chips: "+run.chips+" / "+rules.goal;
-    if (!run.chips) {
-      if (script==="Domino_Weevil") return say("Weevil: Empty glove! Go see Yugi on the left.");
-      if (await confirm("Yugi: Start a new tournament run with "+rules.start+" Star Chips?")) {
-        rules.restart(run);
-        await say(["Yugi: A fresh start! Your cards are still yours.",status()]);
-        await persist();
-      }
-      return;
-    }
+    if(key==="travel")return islandTravel(run);
+    if(key==="castle")return castleMatch(run);
+    if(key==="support")return say(f.duelKingdomCleared?"Yugi: Grandpa's back behind the counter. You should see how happy he is!":
+      player.location.map==="DK_Hall"?"Yugi: You can retry any of these matches. Keep a Trap handy for Joey's Time Wizard!":
+      "Yugi: Don't let his Toons slip past you. Save something to destroy Toon World.");
     if (script==="Domino_KingdomYugi") {
-      await say([status(),"Yugi: You need "+rules.goal+" chips for the castle. You stake one per duel. A draw is safe, but conceding costs a chip.",
-        run.wins.weevil ? "Yugi: You beat Weevil! You can practice with him without risking any chips." :
-          "Yugi: Weevil's over to the right. Don't let his insects get the jump on you."]);
+      if (!run.chips || rules.stranded(run)) {
+        if (await confirm("Yugi: Too few chips left to qualify. Start again with "+rules.start+" Star Chips?")) {
+          rules.restart(run);
+          await say(["Yugi: A fresh start! Your cards are still yours.",status()]);
+          await persist();
+        }
+        return;
+      }
+      await say([status(),f.duelKingdomCleared?"Yugi: We did it! Grandpa's safe at home.":run.chips>=rules.goal?
+        "Yugi: You're qualified! Talk to Téa to head to "+(run.stage>=4?"Pegasus Castle":run.stage?"the Duel Hall":"the Castle Steps")+".":
+        "Yugi: Find Téa by the lift to explore. Win one chip per opponent. Rematches are for practice."]);
       return;
     }
-    if (!f.duelWeevilMet) {
+    if (!run.chips) return say("Empty glove! Talk to Yugi at the landing to start a new run.");
+    const weevil=key==="weevil";
+    if(!weevil && !DominoStory.trail[key])return;
+    const official=rules.official(run,key);
+    if(official && key==="dox" && !run.wins.para)return say("Dox: My brother Para guards the first lock. Look below the stairs.");
+    if(official && key==="keith" && !run.wins.dox)return say("Keith: Get past Para and Dox first. Then we'll talk.");
+    const [,x,y,name,line,ask,won]=weevil?[null,10,8,"Weevil","","Duel me?","My insects lost?! Fine. Take my Star Chip."]:DominoStory.trail[key];
+    if (weevil && !f.duelWeevilMet) {
       await DominoStory.weevilIntro(say);
       f.duelWeevilMet=true;
-      await persist();
+    }else if(!weevil && !run.met?.[key]){
+      await DominoStory.speech(name,x,y,line);
+      (run.met ||= {})[key]=true;
     }
-    const official=rules.official(run,"weevil");
-    const ask=official ? "Weevil: One Star Chip each! Duel me?\n"+status() : "Weevil: Practice duel? No Star Chips at stake.";
-    if (!await confirm(ask)) return;
-    const result=await duelActivity("match",YUGIOH_DUELISTS.weevil);
+    if (!await confirm(name+": "+(official?ask+" One chip each.\n"+status():"Practice duel? No chips at stake.")))return;
+    const result=await duelActivity("match",YUGIOH_DUELISTS[key]);
     if (!result || !official) return;
-    const change=rules.settle(run,"weevil",result);
-    if (change>0) await say(["Weevil: My insects lost?! Fine. Take my Star Chip.",
-      "Joey: That's for Exodia! Way to go, {PLAYER}!",status()]);
-    else if (change<0) await say(["Weevil: Another Star Chip for my collection!",status(),
-      run.chips ? "Yugi: You can challenge him again." : "You're out of Star Chips. Talk to Yugi on the left to start a new run."]);
-    else await say(["A draw! Both duelists keep their chips.",status()]);
+    const change=rules.settle(run,key,result);
+    if(change>0){
+      await say([name+": "+won,status()]);
+      if(weevil)await say("Joey: That's for Exodia! Way to go, {PLAYER}!");
+      if(key==="phantom" || key==="bakura")Overworld.refreshPeople();
+      if(key==="phantom")await say(["The disguise slips. A tournament eliminator hands you Kaiba's deck.",
+        "Tristan: That message on the terminal… It's from Kaiba! He shut down the hologram from Domino. He's alive!"]);
+      if(key==="panik")await say("Mai: You got my glove back! Next time I'll win those chips myself.");
+      if(key==="bakura")await say("Téa: The Ring's stopped glowing. It's really Bakura again!");
+      if(key==="rex")await say("Joey: Time Wizard pulled it off! Rex handed over his Red-Eyes. I promised I'd take it all the way to the finals.");
+      if(run.chips===rules.goal)await say("Your glove is full! Travel to the Castle Steps and challenge Kaiba.");
+    }else if(change<0){
+      await say([name+": That chip's mine!",status(),!run.chips || rules.stranded(run)?
+        "Talk to Yugi at the landing to restart the qualifiers.":"You can challenge "+name+" again."]);
+    }else await say(["A draw! Both duelists keep their chips.",status()]);
     await persist();
   }
 
@@ -4209,7 +4280,13 @@
       await realmWarp(TIME_MACHINE.under, ["You step into the golden light…", "The world turns inside out…"]);
       return;
     }
-    if (script === "Domino_KingdomYugi" || script === "Domino_Weevil") return islandDuelist(script);
+    if (script.startsWith("Domino_Practice_")) {
+      const key=script.slice("Domino_Practice_".length);
+      const ask=key==="rex"?"Rex: Think you can crack a dinosaur's hide? Duel me!":"Weevil: Want a lesson from the champ? Let's duel!";
+      if (await confirm(ask)) await duelActivity("match",YUGIOH_DUELISTS[key]);
+      return;
+    }
+    if (script.startsWith("Domino_Island_") || script === "Domino_KingdomYugi" || script === "Domino_Weevil") return islandDuelist(script);
     if (script === "Domino_TimeMachine") return returnToHub();
     if (script === "Domino_Manhole" || script === "Domino_ManholeUp") {
       const down = script === "Domino_Manhole";
@@ -4508,7 +4585,7 @@
     { map: "RD_06", name: "Kame Game Shop", x: 106, y: 69, arrive: { x: 13, y: 6, facing: "left" }, maps: /^RD_0[67]$/ },
     { map: "SC_22", unlock: "duelKaibaCorp", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 7, y: 8, facing: "up" }, maps: KAIBA_CORP },
     { map: "SC_57", unlock: "duelTournament", name: "Tournament Arena", x: 106, y: 18, arrive: {x:7,y:6,facing:"up"}, maps: /^SC_57$/, preview:"assets/world/maps/SC_57.png" },
-    { map: "RD_24", unlock: "duelSolomonSoulTaken", name: "Domino Docks", x: 145, y: 100, arrive: {x:6,y:8,facing:"up"}, maps: /^RD_(24|40|41|42)$/, preview:"assets/world/maps/RD_24.png" }
+    { map: "RD_24", unlock: "duelSolomonSoulTaken", name: "Domino Docks", x: 145, y: 100, arrive: {x:6,y:8,facing:"up"}, maps: /^(RD_(24|40|41|42)|DK_\w+)$/, preview:"assets/world/maps/RD_24.png" }
   ];
   async function dominoMap({viewOnly=false}={}) {
     const loc = player.location, PLACES = DOMINO_PLACES.filter(p=>!p.unlock || player.flags[p.unlock]);
@@ -4564,7 +4641,7 @@
       await DominoStory.tower(f);
     }
     await realmWarp({map:to.map,...to.arrive});
-    if (to.map==="SC_57" && !f.duelFinalsSeen) await DominoStory.finals(f,say);
+    if (to.map==="SC_57" && !f.duelFinalsSeen) await DominoStory.finals(f);
     else return;
     await persist();
   }
@@ -5747,7 +5824,9 @@
     if(map==="CeladonCity_Restaurant")return [CeladonRestaurant.guest(player)].filter(Boolean);
     if (map==="NewBarkTown_ElmsLab" && johto.flag("FLAG_ELMS_LAB_PREVENT_PLAYER_ESCAPE") && !johto.flag("FLAG_GOT_STARTER"))
       return [labEthan];
-    if (map==="RD_40" && player.flags.duelSolomonSoulTaken) return DominoStory.island;
+    if (map==="SC_57" && player.flags.duelFinalsSeen) return DominoStory.arena;
+    if ((map==="RD_40" || map==="RD_42" || map.startsWith("DK_")) && player.flags.duelSolomonSoulTaken)
+      return DominoStory.islandPeople(map,player.flags.duelKingdom);
     if (map==="SC_22" && player.flags.duelSolomonHome && !player.flags.duelKaibaAway) return [DominoStory.kaiba];
     const out = megaStoneBalls(map).concat(OLD_GAME_BALLS.filter((b) => b.map === map), isHoenn(map) ? hoennDecor.overlay(map).people : [], map === PYRAMID_FLOOR ? pyramidPeople() : []);
     if(window.TeamFashion&&TeamFashion.vendors.some(v=>v.map===map&&TeamFashion.unlocked(player,v.id))){const present=(WORLD_MAPS[map]?.people||[]).flatMap(a=>{const v=visible(a,map);return v?[v===true?a:{...a,...v}]:[];});out.push(...TeamFashion.people(map,player,out,present));}
@@ -14985,7 +15064,7 @@
         canSurf: () => !!FieldMoves.user(player, "Surf"), strength: () => strengthOn, boulderPushed: (map, def) => window.UnovaRecords?.boulder(player, map, def.localId || def.id),
         // (Johto's Gyms: Ecruteak's darkness, Violet's lift.)
         iceBlockStopped: def => { if (Sinnoh.snowballStopped(player, def, Overworld.personPosition(def.localId))) { applyPatches(player.location.map); Overworld.removePerson(def); } },
-        darkness: (map) => Sinnoh.darkness(map) || (map === PYRAMID_FLOOR ? hoennFrontier.pyramidDark() : gymmicks.darkness(map)), drawMap: (g, map, x, y) => { KartScreen.gate(g,map,x,y); AlefgardScreen.draw(g,map,x,y,player); BikiniBottom.draw(g,map,x,y,player.realms); if(map==="RealmHub")UltimaxScreen.drawPc(g,x,y); if (map==="RD_24") DominoStory.drawDeck(g,x,y); gymmicks.drawMap(g, map, x, y); johtoSafari.drawMap(g, map, x, y); SinnohRadar.draw(g,map,x,y,player); Unova.draw(g,map,x,y,player); if(window.CivicMapArt)CivicMapArt.draw(g,map,x,y); if(window.RegionAmbience)RegionAmbience.render(g,map,x,y); if(window.GalarArt)GalarArt.draw(g,map,x,y); if(window.AlolaArt)AlolaArt.draw(g,map,x,y); if(window.PaldeaArt)PaldeaArt.draw(g,map,x,y); if(window.RegionTerrainDetail)RegionTerrainDetail.draw(g,map,x,y); if(window.RegionInteriorTiles)RegionInteriorTiles.draw(g,map,x,y); if(window.AuthoredRegionArt)AuthoredRegionArt.draw(g,map,x,y); },
+        darkness: (map) => Sinnoh.darkness(map) || (map === PYRAMID_FLOOR ? hoennFrontier.pyramidDark() : gymmicks.darkness(map)), drawMap: (g, map, x, y) => { KartScreen.gate(g,map,x,y); AlefgardScreen.draw(g,map,x,y,player); BikiniBottom.draw(g,map,x,y,player.realms); if(map==="RealmHub")UltimaxScreen.drawPc(g,x,y); if (map==="RD_24") DominoStory.drawDeck(g,x,y); if(map.startsWith("DK_"))DominoStory.drawExit(g,map,x,y); gymmicks.drawMap(g, map, x, y); johtoSafari.drawMap(g, map, x, y); SinnohRadar.draw(g,map,x,y,player); Unova.draw(g,map,x,y,player); if(window.CivicMapArt)CivicMapArt.draw(g,map,x,y); if(window.RegionAmbience)RegionAmbience.render(g,map,x,y); if(window.GalarArt)GalarArt.draw(g,map,x,y); if(window.AlolaArt)AlolaArt.draw(g,map,x,y); if(window.PaldeaArt)PaldeaArt.draw(g,map,x,y); if(window.RegionTerrainDetail)RegionTerrainDetail.draw(g,map,x,y); if(window.RegionInteriorTiles)RegionInteriorTiles.draw(g,map,x,y); if(window.AuthoredRegionArt)AuthoredRegionArt.draw(g,map,x,y); },
         faced: (map, x, y, surfing) => johtoSafari.faced(map, x, y, surfing),
         boulderFell: (def) => {
           // (3F's boulder through the hole: it's on 2F now.)
