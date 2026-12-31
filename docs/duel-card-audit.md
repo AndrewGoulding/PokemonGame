@@ -10,7 +10,7 @@ In the [per-card results](duel-card-audit.csv), filter Status by **added** to se
 
 ## Early video games and Toei
 
-The [video game list](duel-video-games.csv) covers 40 cards, IDs 2729–2764 and 2787–2790. The [Toei list](duel-toei.csv) adds 22 monsters from the series and film, IDs 2765–2786. Use the suggested filenames with the [art importer](../tools/import-duel-art.js). The game shows its standard crest until an illustration is available.
+The [video game list](duel-video-games.csv) covers 40 cards, IDs 2729–2764 and 2787–2790. The [Toei list](duel-toei.csv) adds 22 monsters from the series and film, IDs 2765–2786. Use the suggested filenames with the [art importer](../tools/import-duel-art.js). The game shows its standard crest until an illustration is available. Mask of Shine & Dark (2762) is the only video game card awaiting art. The renderer selects illustration panels from the supplied screenshots by ID and source dimensions. Square replacements bypass those settings.
 
 * The 26 Normal Monsters use the levels, types and stats from Dark Duel Stories and Duel Monsters 4. Their descriptions are original. Forest maps to EARTH, Thunder to LIGHT, and Shadow and Fiend to DARK. The two Dreams monsters use LIGHT for Legend Nymph and DARK for Beauty Lip.
 * Winged Trumpeter, Fiend Castle and Hightide are single-target Equip Spells with a 500 ATK/DEF bonus. Bear Trap and Invisible Wire use the Forbidden Memories attack limits of 1500 and 2000. Beckon to Darkness follows Duel Monsters 4 and compares current ATK among face-up opposing monsters.

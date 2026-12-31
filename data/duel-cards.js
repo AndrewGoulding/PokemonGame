@@ -991,11 +991,18 @@ window.YUGIOH_CARDS.scenePanel = function(n,img) {
 
 // Use one artwork path for the shop, trunk, duel board and story cards.
 // Crop these specific scans only. Square replacements use the full image.
-window.YUGIOH_CARDS.artSquares = {
+// Source dimensions, then panel x, y, width and optional height. Some early
+// game screens have portrait panels with sprites extending past the frame.
+window.YUGIOH_CARDS.artPanels = {
   2319: [463, 662, 13, 40, 436],
   2357: [740, 1079, 94, 203, 552],
   2397: [740, 1079, 94, 203, 552],
-  2544: [813, 1185, 103, 222, 606]
+  2544: [813, 1185, 103, 222, 606],
+  ...Object.fromEntries([2729,2730,2731,2732,2733,2755].map(id=>[id,[160,144,9,17,62,78]])),
+  ...Object.fromEntries(Array.from({length:21},(_,i)=>[2734+i,[320,288,18,34,124,156]])),
+  ...Object.fromEntries([2756,2759,2760,2761,2763].map(id=>[id,[240,160,16,54,80]])),
+  ...Object.fromEntries([2757,2758,2764].map(id=>[id,[273,302,135,72,112,126]])),
+  ...Object.fromEntries([2787,2788,2789,2790].map(id=>[id,[813,1185,98,218,616]]))
 };
 window.YUGIOH_CARDS.drawArt = function(g, image, n, x, y, w, h, crop=0) {
   const file=this.artFiles?.[n];
@@ -1016,15 +1023,16 @@ window.YUGIOH_CARDS.drawArt = function(g, image, n, x, y, w, h, crop=0) {
     return;
   }
   const k=n%this.perSheet;
-  const scan=file && this.artSquares[n];
+  const scan=file && this.artPanels[n];
   let size=file?Math.min(img.naturalWidth,img.naturalHeight):80;
   let sx=file?(img.naturalWidth-size)/2:k%this.across*80;
   let sy=file?(img.naturalHeight-size)/2:Math.floor(k/this.across)*80;
+  let panelHeight=size;
   if(scan && img.naturalWidth===scan[0] && img.naturalHeight===scan[1]){
-    [,,sx,sy,size]=scan;
+    [,,sx,sy,size,panelHeight=size]=scan;
   }
   const inset=crop*size/80;
-  g.drawImage(img,sx+inset,sy,size-2*inset,size,x,y,w,h);
+  g.drawImage(img,sx+inset,sy,size-2*inset,panelHeight,x,y,w,h);
 };
 
 // Island duelists. DuelClub fills the main deck in order with up to three copies.

@@ -5,11 +5,15 @@ require("../data/duel-art");
 require("../data/duel-scenes");
 const files=YUGIOH_CARDS.artFiles;
 const scenes=YUGIOH_CARDS.scenes;
-for(const [id,[naturalWidth,naturalHeight,x,y,size]] of Object.entries(YUGIOH_CARDS.artSquares)){
+for(const [id,[naturalWidth,naturalHeight,x,y,size,height=size]] of Object.entries(YUGIOH_CARDS.artPanels)){
   let drawn;
   YUGIOH_CARDS.drawArt({drawImage:(img,...args)=>drawn=args},()=>({complete:true,naturalWidth,naturalHeight}),+id,0,0,80,80);
-  assert.deepEqual(drawn,[x,y,size,size,0,0,80,80]);
-  assert(x+size<=naturalWidth && y+size<=naturalHeight);
+  assert.deepEqual(drawn,[x,y,size,height,0,0,80,80]);
+  assert(x+size<=naturalWidth && y+height<=naturalHeight);
+}
+for(const id of YUGIOH_CARDS.videoGames){
+  if(id===2762 && !files[id])continue; // Mask of Shine & Dark still uses the crest.
+  assert(files[id] && fs.existsSync(path.join(__dirname,"../assets/yugioh/cards/individual",files[id])),String(id));
 }
 assert.deepEqual(YUGIOH_CARDS.anime.filter(id=>!files[id] && !scenes[id]),[]);
 for(const id of YUGIOH_CARDS.anime.filter(id=>files[id])){
