@@ -4330,6 +4330,10 @@
       return;
     }
     if (script === "Domino_WorldMap") return dominoMap();
+    if (script === "Domino_DuelComputer") return DuelCircuit.open(player,{
+      say,confirm,persist,clear:()=>{Screen.say("");clearMenu();},
+      menu:(question,items)=>multichoice(question,0,0,items),canvas:$("#overlay-full")
+    });
     if (script === "Domino_Register") return arenaReception();
     if (script === "Domino_ArenaExit") return realmWarp({map:"SC_Reception",x:9,y:3,facing:"down"});
     if (script === "Domino_ArenaEnter") {
@@ -15302,7 +15306,7 @@
         canSurf: () => !!FieldMoves.user(player, "Surf"), strength: () => strengthOn, boulderPushed: (map, def) => window.UnovaRecords?.boulder(player, map, def.localId || def.id),
         // (Johto's Gyms: Ecruteak's darkness, Violet's lift.)
         iceBlockStopped: def => { if (Sinnoh.snowballStopped(player, def, Overworld.personPosition(def.localId))) { applyPatches(player.location.map); Overworld.removePerson(def); } },
-        darkness: (map) => Sinnoh.darkness(map) || (map === PYRAMID_FLOOR ? hoennFrontier.pyramidDark() : gymmicks.darkness(map)), drawMap: (g, map, x, y) => { KartScreen.gate(g,map,x,y); AlefgardScreen.draw(g,map,x,y,player); BikiniBottom.draw(g,map,x,y,player.realms); if(map==="RealmHub")UltimaxScreen.drawPc(g,x,y); if (map==="RD_24") DominoStory.drawDeck(g,x,y); if(map.startsWith("DK_"))DominoStory.drawExit(g,map,x,y); gymmicks.drawMap(g, map, x, y); johtoSafari.drawMap(g, map, x, y); SinnohRadar.draw(g,map,x,y,player); Unova.draw(g,map,x,y,player); if(window.CivicMapArt)CivicMapArt.draw(g,map,x,y); if(window.RegionAmbience)RegionAmbience.render(g,map,x,y); if(window.GalarArt)GalarArt.draw(g,map,x,y); if(window.AlolaArt)AlolaArt.draw(g,map,x,y); if(window.PaldeaArt)PaldeaArt.draw(g,map,x,y); if(window.RegionTerrainDetail)RegionTerrainDetail.draw(g,map,x,y); if(window.RegionInteriorTiles)RegionInteriorTiles.draw(g,map,x,y); if(window.AuthoredRegionArt)AuthoredRegionArt.draw(g,map,x,y); },
+        darkness: (map) => Sinnoh.darkness(map) || (map === PYRAMID_FLOOR ? hoennFrontier.pyramidDark() : gymmicks.darkness(map)), drawMap: (g, map, x, y) => { KartScreen.gate(g,map,x,y); AlefgardScreen.draw(g,map,x,y,player); BikiniBottom.draw(g,map,x,y,player.realms); if(map==="RealmHub")UltimaxScreen.drawPc(g,x,y); if(map==="SC_22")DuelCircuit.terminal(g,x,y); if (map==="RD_24") DominoStory.drawDeck(g,x,y); if(map.startsWith("DK_"))DominoStory.drawExit(g,map,x,y); gymmicks.drawMap(g, map, x, y); johtoSafari.drawMap(g, map, x, y); SinnohRadar.draw(g,map,x,y,player); Unova.draw(g,map,x,y,player); if(window.CivicMapArt)CivicMapArt.draw(g,map,x,y); if(window.RegionAmbience)RegionAmbience.render(g,map,x,y); if(window.GalarArt)GalarArt.draw(g,map,x,y); if(window.AlolaArt)AlolaArt.draw(g,map,x,y); if(window.PaldeaArt)PaldeaArt.draw(g,map,x,y); if(window.RegionTerrainDetail)RegionTerrainDetail.draw(g,map,x,y); if(window.RegionInteriorTiles)RegionInteriorTiles.draw(g,map,x,y); if(window.AuthoredRegionArt)AuthoredRegionArt.draw(g,map,x,y); },
         faced: (map, x, y, surfing) => johtoSafari.faced(map, x, y, surfing),
         boulderFell: (def) => {
           // (3F's boulder through the hole: it's on 2F now.)

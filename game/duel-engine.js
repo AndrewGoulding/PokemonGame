@@ -147,7 +147,7 @@
     const d = {
       opts, rng, turn: 0, turnPlayer: opts.first || 0, phase: "draw", over: null, log: [],
       players: [0, 1].map((p) => ({
-        id: p, name: (opts.names || ["Player", "CPU"])[p], lp: LP, hand: [], deck: [], grave: [], fusion: [], banished: [],
+        id: p, name: (opts.names || ["Player", "CPU"])[p], lp: opts.startLP?.[p] ?? LP, hand: [], deck: [], grave: [], fusion: [], banished: [],
         zones: new Array(11).fill(null), normalSummoned: false, flags: {}, lpPaid: 0
       })),
       chain: [], temp: [], flags: {}, attack: null,

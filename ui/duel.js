@@ -1399,8 +1399,8 @@
 
   async function open(opts) {
     const DM = DMon();
-    st = { opts, cur: { r: 0, i: 0 }, lp: [8000, 8000], cursorOn: false, blink: false, menu: null, message: null, detail: null, detailTop: 0, list: null, pick: null };
-    const duel = DM.create({ decks: [opts.deck, opts.foe.deck], controllers: [human, DM.ai()], names: [opts.you || "You", opts.foe.name],
+    st = { opts, cur: { r: 0, i: 0 }, lp: opts.startLP?.slice() || [8000, 8000], cursorOn: false, blink: false, menu: null, message: null, detail: null, detailTop: 0, list: null, pick: null };
+    const duel = DM.create({ decks: [opts.deck, opts.foe.deck], startLP:opts.startLP, controllers: [human, DM.ai()], names: [opts.you || "You", opts.foe.name],
       tag: opts.tag?.map(seat => ({...seat, controller: DM.ai()})), onEvent });
     st.duel = duel;
     canvas.classList.remove("hidden");
@@ -1414,7 +1414,7 @@
     paint();
     await keys((k) => (k === "a" || k === "b" ? true : undefined));
     close();
-    return result;
+    return opts.startLP ? {...result,lp:duel.players.map(p=>p.lp)} : result;
   }
   function close() {
     st = null;

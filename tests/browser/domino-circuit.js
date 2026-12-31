@@ -1,0 +1,61 @@
+"use strict";
+const T=require("./lib"),assert=require("node:assert/strict");
+(async()=>{
+  const s=await T.start(p=>{
+    Realms.enter(p,"hub");Realms.enter(p,"duel");
+    Object.assign(p.flags,{duelKaibaCorp:true,duelSolomonHome:true});
+    p.realms.dp=1234;
+  },{map:"SC_22",x:5,y:6,facing:"up"},{out:"/tmp/circuit"});
+  const press=k=>s.press(k||"z",100);
+  const wait=fn=>s.page.waitForFunction(fn,null,{timeout:6500});
+  const menu=()=>wait(()=>GbaMenus.showing==="multichoice");
+  const map=()=>wait(()=>Game.player.flags.duelRun&&!document.querySelector("#overlay-full").classList.contains("hidden")&&!GbaMenus.showing);
+  async function dismiss(fn){
+    for(let i=0;i<30;i++){
+      if(await s.eval(fn))return;
+      await press();
+    }
+    throw Error("Text did not finish");
+  }
+  try{
+    await s.boot();
+    await s.eval(()=>{
+      Screen.setCharDelay(1);
+      window.matches=[];
+      DuelScreen.open=async opts=>{
+        matches.push([opts.startLP,opts.deck.length,opts.foe.name]);
+        return matches.length===1?{winner:0,lp:[6345,0]}:{winner:1,lp:[0,500]};
+      };
+      CardShop.results=async()=>{};
+    });
+    await s.shot("terminal");
+    await press();await menu();await s.shot("starters");
+    await press();await dismiss(()=>GbaMenus.showing==="yesno");await press();await map();
+    await s.shot("start");
+    await press();await menu();await press();
+    await dismiss(()=>Game.player.flags.duelRun?.path.length===1&&!document.querySelector("#overlay-full").classList.contains("hidden"));
+    await s.shot("route");
+    assert.equal(await s.eval(()=>Game.player.realms.dp),1234);
+    const earned=await s.eval(()=>Game.player.flags.duelRun.earned.length);
+    assert(earned>=1);
+    await press("x");await menu();
+    for(let i=0;i<3;i++)await press("ArrowDown");
+    await press();await wait(()=>Overworld.idle());await s.wait(400);
+    await press();await map();
+    const lane=await s.eval(()=>DuelRun.routes(Game.player.flags.duelRun).findIndex(n=>n.kind==="duel"));
+    for(let i=0;i<lane;i++)await press("ArrowDown");
+    await press();await menu();await press();
+    await dismiss(()=>Overworld.idle());
+    const result=await s.eval(()=>[matches,Game.player.realms.dp,!!Game.player.flags.duelRun]);
+    assert.deepEqual(result[0].map(row=>row.slice(0,2)),[[[8000,2000],50],[[6345,2000],50]]);
+    assert.deepEqual(result.slice(1),[1634,false]);
+    await s.wait(450);await press();await menu();
+    for(let i=0;i<3;i++)await press("ArrowDown");
+    await press();await dismiss(()=>GbaMenus.showing==="multichoice");
+    assert.equal(await s.eval(()=>Game.player.flags.circuitRecord.clears),0);
+    await press("x");await wait(()=>Overworld.idle());
+    assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
+    console.log("Duel terminal, route, LP carry, pause, resume, loss and banking passed");
+  }catch(e){await s.shot("failure");console.error(e,s.errors.slice(-4),await s.text());process.exitCode=1;}
+  finally{await s.close();}
+})();
