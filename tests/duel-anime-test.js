@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 global.window=global;
 for(const file of ["data/duel-cards","data/duel-anime","game/duel-engine","game/duel-anime","game/duel","game/kame-game"])require("../"+file);
 const D=DuelMonsters,N=D.numberOf,ids=YUGIOH_CARDS.anime;
-assert.equal(ids.length,172);
+assert.equal(ids.length,212);
 const tracker=require("node:fs").readFileSync(__dirname+"/../docs/duel-anime.csv","utf8");
 const playable=[...tracker.matchAll(/^(\d+),.*?,Playable,/gm)].map(m=>Number(m[1]));
 assert.deepEqual(playable.sort((a,b)=>a-b),Array.from(ids));
@@ -707,6 +707,207 @@ function setup(){
     const c=card("Ruby Dragon");a.grave.push(c);a.deck.push(card("Diamond Head Dragon"));
     await d.specialSummon(0,c);
     assert.equal(a.zones[0].card.no,N("Diamond Head Dragon"));assert.equal(d.atkOf(a.zones[0]),2600);
+  }
+  {
+    const {d,a,put,play}=setup();
+    a.hand.push(card("Dark Magician"));a.deck.push(card("Mirror Knight Calling"));
+    await play("Orichalcos Mirror");
+    assert.equal(d.monsters(0).length,5);
+    const m=a.zones[1];
+    await d.attackWith(1,put("Blue-Eyes White Dragon",1),m);
+    assert.equal(m.counters.shield,0);assert(d.locate(m));assert(!d.monsters(1).length);
+    await use(d,a.zones[0]);assert.equal(m.counters.shield,1);
+  }
+  for(const order of [["Temple of the Kings","Seal of Serket","Cup of Sealed Soul"],["Cup of Sealed Soul","Seal of Serket","Temple of the Kings"]]){
+    const {d,a,play}=setup();
+    a.deck.push(card("Mystical Beast of Serket"));
+    for(const n of order)await play(n);
+    assert.equal(d.name(a.zones[0].card),"Mystical Beast of Serket");assert.equal(a.grave.length,2);
+  }
+  {
+    const {d,a,put,play}=setup();
+    await play("Ancient Key");await play("Ancient Gate");await play("Ancient Tome");
+    put("Ancient Giant",0,2);a.deck.push(card("Ancient Dragon"));
+    await play("Ancient City");await use(d,a.zones[10]);
+    assert(d.monsters(0).some(z=>d.name(z.card)==="Ancient Dragon"));
+  }
+  {
+    const {d,a,put,play}=setup();
+    const m=put("Orichalcos Gigas");
+    a.deck.push(card("Kuriboh"));await d.drawCards(0,1);assert.equal(a.hand.length,0);
+    await d.destroy(m,"effect");assert.equal(d.atkOf(a.zones[0]),900);assert(!d.canAttack(a.zones[0],0));
+    await play("Time Travel");assert(d.closed(0,0));assert.equal(d.freeMonsterZone(0),1);
+    d.turnPlayer=1;d.players[1].deck.push(card("Kuriboh",1));
+    d.mainPhase=async()=>"end";await d.playTurn();
+    assert.equal(a.zones[0].card,m.card);assert(!d.closed(0,0));
+  }
+  {
+    const {d,a,put,play}=setup();
+    const z=put("Vampiric Leech"),m=put("Silver Fang",0,1);
+    d.turn=0;assert(d.mainActions(0).some(o=>o.act==="battle"));assert(d.canAttack(z,0));assert(!d.canAttack(m,0));
+    d.turn=2;
+    await play("Lightning Saber");assert.equal(d.atkOf(z),D.card.atk(z.card.no)+300);
+    const g=put("Backup Gardna",0,2);await use(d,g);assert.equal(d.atkOf(m),1500);
+    await d.attackWith(0,m,put("Kuriboh",1));assert.equal(d.atkOf(m),750);assert(d.canAttack(m,0));
+    d.phase="main2";a.flags.battledTurn=d.turn;await play("Impact Revive");
+    assert.equal(d.atkOf(d.monsters(1)[0]),800);assert(d.mainActions(0).some(o=>o.act==="battle"));
+  }
+  {
+    const {d,a,b,put,play}=setup();
+    const z=put("Silver Fang",1);
+    a.deck.push(card("Nibelung's Ring"),...Array.from({length:5},()=>card("Kuriboh")));
+    await play("Nibelung's Treasure");
+    assert.equal(a.hand.length,5);assert(!d.canAttack(z,1));assert(!d.tributable(1).length);
+    b.deck.push(card("Kuriboh",1),card("Silver Fang",1));
+    assert(await d.replaceNormalDraw(1));assert.equal(b.hand.length,1);
+    await d.destroy(z,"battle");assert.equal(a.deck.length,1);
+  }
+  {
+    const {d,a,put,trap}=setup();
+    const m=put("Dark Magician",1);await trap("Ground Erosion");
+    const z=a.zones[5];z.counters.time=2;await use(d,z);
+    assert(m.negated);assert.equal(d.atkOf(m),1500);
+    await d.takeControl(m,0);assert.equal(d.atkOf(m),2500);assert(!m.negated);
+  }
+  {
+    const {d,a,put,play,trap}=setup();
+    a.deck.push(card("Kuriboh"),card("Silver Fang"),card("Dark Magician"));
+    await play("Graceful Charity");assert.equal(a.hand.length,1);
+    await trap("Disgraceful Charity");assert.equal(a.hand.length,3);
+    const z=put("Orichalcos Malevolence"),t=put("Silver Fang",1);t.defense=true;
+    await use(d,z);assert(!t.defense);
+  }
+  {
+    const {d,a,b,put}=react("Chaos Barrier Field");
+    const x=put("Blue-Eyes White Dragon",1),y=put("Silver Fang",1,1),lp=b.lp;
+    await d.attackWith(1,x,null);assert(!d.locate(y));assert.equal(b.lp,lp-1800);assert.equal(a.lp,lp);
+  }
+  {
+    const {d,put}=react("Tears of a Mermaid");
+    const z=put("Silver Fang",1);z.faceUp=false;await d.flipUp(z,"effect");assert(!d.canAttack(z,1));
+  }
+  {
+    const {d,a,put,play}=setup();
+    a.deck.push(card("Orichalcos Mirror"));await play("Altar of Mist");
+    const altar=a.zones[5];assert(!await d.destroy(altar,"effect"));
+    for(let i=0;i<3;i++)await d.live(altar).standby(d,altar,0);
+    assert.equal(d.name(a.hand[0]),"Orichalcos Mirror");
+    const m=put("Heavy Metal King",1);m.defense=true;m.faceUp=false;
+    await play("Short Circuit");assert(m.faceUp&&!m.defense);d.turn++;
+    assert(!d.canAttack(m,1));assert(!d.mainActions(1).some(o=>o.act==="position"));d.turn++;
+    assert(d.canAttack(m,1));
+  }
+  {
+    const {d,a,b,put,play}=setup();
+    const z=put("Heavy Metal King"),m=put("Blue-Eyes White Dragon",1);
+    await d.attackWith(0,z,m);assert(!d.locate(m));assert.equal(d.atkOf(z),2050);
+    const lp=a.lp;await play("Magical Alms");assert.equal(a.lp,lp+1000);
+  }
+  {
+    const {d,a,put,play}=setup();
+    const z=put("Harpie Lady");await play("Aero Nail");assert.equal(d.atkOf(z),1600);
+    await d.destroy(a.zones[5],"effect");assert.equal(d.atkOf(z),1600);
+    const eel=put("Plasma Eel",1);await d.summoned(1,eel,"normal");
+    assert(!d.tributable(0).length);
+    const s=d.players[1].zones[5];d.live(s).endPhase(d,s,1);assert.equal(d.atkOf(z),1100);
+  }
+  {
+    const {d,a,put,play}=setup();
+    const m=put("Ninja Master Shogun"),other=put("Kuriboh",0,1);
+    await play("Great Kite of Ninja");assert(!d.canBeAttacked(m,0));
+    await use(d,a.zones[5]);assert(!d.locate(other));assert.equal(m.data.directTurn,d.turn);
+  }
+  {
+    const {d,a,put,play}=setup();
+    const m=put("Silver Fang",1);await play("Mask of Brutality");await play("Masquerade");
+    assert.equal(d.controllerOf(m),0);
+    const s=put("Lightning Saber",1,5);d.equip(s,m,{atk:300});await play("Cursebreaker");assert(!d.locate(s));
+  }
+  {
+    const {d,a,put}=setup();
+    a.hand.push(card("Orichalcos Kyutora"));a.deck.push(card("Orichalcos Shunoros"));
+    const lp=a.lp;await d.doAction(0,d.mainActions(0).find(o=>o.act==="special-hand"));
+    assert.equal(a.lp,lp-500);const m=a.zones[0];
+    await d.attackWith(1,put("Blue-Eyes White Dragon",1),m);
+    assert.equal(a.lp,lp-500);assert.equal(d.name(a.zones[0].card),"Orichalcos Shunoros");
+  }
+  {
+    const {d,a,put}=react("Revenge Sacrifice");
+    a.hand.push(card("Heavy Metal King"));
+    await d.attackWith(1,put("Silver Fang",1),put("Kuriboh"));
+    assert(!d.monsters(1).length);assert.equal(d.name(a.zones[0].card),"Heavy Metal King");
+  }
+  {
+    const {d,a,put}=react("Summoning Clock");
+    const c=card("Dian Keto the Cure Master",1);d.players[1].hand.push(c);
+    await d.doAction(1,{card:c,act:"activate",from:"hand"});
+    const clock=a.zones[5];assert(clock.faceUp);
+    d.turnPlayer=0;d.phase="main1";put("Silver Fang");
+    for(let i=0;i<2;i++){a.hand.push(card("Kuriboh"));d.live(clock).standby(d,clock,0);}
+    await use(d,clock);assert.equal(d.monsters(0).length,2);assert(!d.locate(clock));
+  }
+  {
+    const {d,a,put,play}=setup();
+    const m=put("Silver Fang");put("Silver Fang",0,1);
+    const t=put("Heavy Metal King",1);await play("Brave Attack");
+    d.battleActions=async()=>{await d.attackWith(0,m,t);assert(!d.canAttack(a.zones[1],0));};
+    await d.battlePhase(0);assert(!d.locate(t));assert(!d.monsters(0).length);
+  }
+  {
+    const {d,a,put,play}=setup();
+    await play("Attrition");
+    const z=put("Silver Fang"),t=put("Dark Magician",1);t.defense=true;
+    await d.attackWith(0,z,t);assert.equal(d.atkOf(z),300);
+  }
+  {
+    const {d,put}=setup();
+    const z=put("Forest Wolf"),m=put("Kuriboh",1);await d.attackWith(0,z,m);
+    assert.equal(d.players[0].zones[5].card,m.card);await d.destroy(z,"effect");
+    assert.equal(d.players[1].zones[0].card,m.card);
+  }
+  {
+    const {d,put,play,a}=setup();
+    const m=put("Petit Moth");await play("Lev. 2 Power Boost");await play("Lightning Saber");
+    assert.equal(d.atkOf(m),D.card.atk(m.card.no)+900);
+    await play("Sinister Justice");const lp=a.lp;
+    await d.attackWith(0,put("Rare Fish",0,1),null);assert.equal(a.lp,lp+800);
+  }
+  for(const n of ["Nightmare's Chains","Trap Displacement"]){
+    const {d,put}=react(n);
+    const z=put("Dark Magician"),m=put("Silver Fang",1),s=put("Shadow Spell",1,5);s.faceUp=false;
+    await d.doAction(1,{act:"activate",card:s.card,zone:s,from:"field"});
+    assert.equal(d.atkOf(z),2500);
+    if(n==="Trap Displacement")assert.equal(d.atkOf(m),500);
+    else assert(!d.canAttack(z,0));
+  }
+  for(const n of ["Clone Dragon","Ruklamba the Spirit King"]){
+    const {d,a,put}=react(n);a.zones[5]=null;a.hand.push(card(n));
+    d.phase="main1";d.turnPlayer=0;
+    if(n==="Clone Dragon"){
+      await d.summoned(0,put("Silver Fang"),"normal");
+      assert.equal(d.atkOf(a.zones[1]),1200);
+      const lp=a.lp;await d.attackWith(0,a.zones[1],null);assert.equal(a.lp,lp-1000);
+    }else{
+      await d.damage(0,1000,"effect");assert.equal(d.name(a.zones[0].card),n);
+      a.hand.push(card("Kuriboh"),card("Silver Fang"));
+      await use(d,a.zones[0]);assert.equal(d.monsters(0).length,2);
+    }
+  }
+  {
+    const {d,a,put,play}=setup();
+    a.deck.push(card("Kuriboh"));
+    const m=put("Dark Magician");put("Silver Fang",1);
+    let battles=0;
+    d.mainPhase=async()=>{
+      if(d.phase==="main2")await play("Impact Revive");
+      return "battle";
+    };
+    d.battleActions=async()=>{
+      battles++;
+      assert(d.canAttack(m,0));
+      await d.attackWith(0,m,d.monsters(1)[0]);
+    };
+    await d.playTurn();assert.equal(battles,2);assert.equal(d.phase,"end");
   }
   console.log("Anime cards, effects, win bonuses and duplicate limits passed.");
 })().catch(e=>{console.error(e);process.exitCode=1;});

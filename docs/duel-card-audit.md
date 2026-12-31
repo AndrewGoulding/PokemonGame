@@ -50,11 +50,11 @@ means it was not identified. The same title can describe two different
 cards. For example, the Ancient Dragon in episode 188 has a different
 effect from the printed Ancient Dragon.
 
-* **Playable** marks the first 172 cards. IDs 2306 through 2477 are saved
+* **Playable** marks the first 212 cards. IDs 2306 through 2517 are saved
   with the regular collection. Win a full duel for one extra card, up to
   three copies of each. Normal monsters are Common and the others Rare for
   sorting and sale. These provisional rarities do not affect drop chances.
-* **Review** marks 87 remaining candidates. Some require new mechanics or
+* **Review** marks 47 remaining candidates. Some require new mechanics or
   have incomplete descriptions or stats. They are excluded from rewards
   and decks until implemented.
 * **Token** covers 22 effect-generated objects. **Non-deck** covers nine
@@ -88,10 +88,25 @@ and Ninja Commando Kabuki as DARK Warriors like Ikusa and Shogun. Kabuki
 also uses Ikusa’s Level 3. Katana is a Normal Monster. Star Blaster does
 nothing further when the roll misses. Nightmare Mirror negates the attack
 and inflicts 1,000 damage after a discard. Ancient Tome allows one exchange
-per Main Phase. Ancient Key provides its two tokens while Ancient Gate and
-Ancient City are still under review.
+per Main Phase. Ancient Key provides its two tokens and enables Ancient Gate.
 
-The [artwork checklist](duel-anime-art.csv) lists the 172 playable
+IDs 2478–2517 add 11 monsters, 22 Spells and seven Traps. Where the episode
+references leave details unclear, the game uses the following interpretations.
+
+* Heavy Metal King is a Level 5 DARK Machine. Gigas is an EARTH Rock,
+  Kyutora a LIGHT Rock, Malevolence a DARK Fiend and Mirror Knight Calling
+  a DARK Spellcaster. Clone Dragon starts at 0/0 before copying stats.
+* Cup and Seal stay on the field until all three Serket pieces are present.
+  Ancient City uses Gate, Giant and Tome to summon Ancient Dragon from the
+  hand, Deck or Graveyard. The Mirror ritual uses the Deck and fills up to
+  four available monster zones with shielded tokens.
+* Cursebreaker removes opposing Equip Spells and temporary Spell modifiers
+  on your monsters. Magical Alms asks for a prediction on activation and
+  each Standby Phase, capped at five or hand size plus one, whichever is lower.
+  Ground Erosion lasts while its target stays in that zone. Impact Revive
+  offers one extra Battle Phase from Main Phase 2.
+
+The [artwork checklist](duel-anime-art.csv) lists the 212 playable
 cards by ID, with episode references and suggested filenames. Use square
 illustrations you have permission to use. The existing panels are 80×80.
 The importer also accepts larger square PNG, JPEG and WebP files.

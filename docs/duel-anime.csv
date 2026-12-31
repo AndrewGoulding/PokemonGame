@@ -3,7 +3,7 @@ ID,Name,Category,Status,Episode links,Source,Property,Attribute,Level,Type,ATK,D
 2307,Sun Shower,Trap,Playable,2,https://yugipedia.com/wiki/Sun_Shower,Normal,,,,,
 ,Duelist's Glove,Ticket,Non-deck,3,https://yugipedia.com/wiki/Duelist%27s_Glove,,,,,,
 ,Glory of the King's Opposite Hand,Ticket,Non-deck,3 28 29 31 35,https://yugipedia.com/wiki/Glory_of_the_King%27s_Opposite_Hand,,,,,,
-,Lev. 2 Power Boost,Spell,Review,4 196,https://yugipedia.com/wiki/Lev._2_Power_Boost,Equip,,,,,
+2478,Lev. 2 Power Boost,Spell,Playable,4 196,https://yugipedia.com/wiki/Lev._2_Power_Boost,Equip,,,,,
 2405,Parasite Worm,Trap,Playable,4 5,https://yugipedia.com/wiki/Parasite_Worm,Normal,,,,,
 ,Weevil Underwood,Monster,Non-deck,5,https://yugipedia.com/wiki/Weevil_Underwood_(card),,,,,,
 2308,Great White Terror,Monster,Playable,7,https://yugipedia.com/wiki/Great_White_Terror,,WATER,5,Aqua,1500,1200
@@ -14,8 +14,8 @@ ID,Name,Category,Status,Episode links,Source,Property,Attribute,Level,Type,ATK,D
 2311,Negative Energy,Spell,Playable,26 27,https://yugipedia.com/wiki/Negative_Energy,Normal,,,,,
 2406,Prophecy,Trap,Playable,26 27,https://yugipedia.com/wiki/Prophecy_(card),Normal,,,,,
 2312,Pillager,Spell,Playable,32,https://yugipedia.com/wiki/Pillager,Normal,,,,,
-,Tears of a Mermaid,Trap,Review,35 60 102 106,https://yugipedia.com/wiki/Tears_of_a_Mermaid,Normal,,,,,
-,Trap Displacement,Trap,Review,36 106,https://yugipedia.com/wiki/Trap_Displacement,Normal,,,,,
+2479,Tears of a Mermaid,Trap,Playable,35 60 102 106,https://yugipedia.com/wiki/Tears_of_a_Mermaid,Normal,,,,,
+2517,Trap Displacement,Trap,Playable,36 106,https://yugipedia.com/wiki/Trap_Displacement,Normal,,,,,
 ,Magical Neutralizing Force Field,Spell,Review,37 60 66 102 106,https://yugipedia.com/wiki/Magical_Neutralizing_Force_Field,Normal,,,,,
 ,Cecelia Pegasus,Monster,Non-deck,40,https://yugipedia.com/wiki/Cecelia_Pegasus_(card),,,,,,
 ,The Ties of Friendship,Non-game,Non-deck,41 42 155,https://yugipedia.com/wiki/The_Ties_of_Friendship,,,,,,
@@ -26,12 +26,12 @@ ID,Name,Category,Status,Episode links,Source,Property,Attribute,Level,Type,ATK,D
 ,Mighty Mage,Dungeon Dice Monsters,Other game,47 48 49,https://yugipedia.com/wiki/Mighty_Mage_(anime),,,,,,
 ,Warp Vortex,Dungeon Dice Monsters,Other game,48 49,https://yugipedia.com/wiki/Warp_Vortex_(anime),,,,,,
 ,Monster Cannon,Dungeon Dice Monsters,Other game,49,https://yugipedia.com/wiki/Monster_Cannon,,,,,,
-,Heavy Metal King,Monster,Review,53,https://yugipedia.com/wiki/Heavy_Metal_King,,,,,2050,1800
+2480,Heavy Metal King,Monster,Playable,53,https://yugipedia.com/wiki/Heavy_Metal_King,,DARK,5,Machine,2050,1800
 ,Death Hand,Monster,Review,55,https://yugipedia.com/wiki/Death_Hand,,,,,,
 2407,Beckon to the Dark,Spell,Playable,60 61 140,https://yugipedia.com/wiki/Beckon_to_the_Dark_(anime),Normal,,,,,
 2314,Doll of Demise,Monster,Playable,60 61 74 104,https://yugipedia.com/wiki/Doll_of_Demise_(anime),,DARK,4,Fiend,1600,1700
-,Cursebreaker,Spell,Review,61,https://yugipedia.com/wiki/Cursebreaker,Normal,,,,,
-,Nightmare's Chains,Trap,Review,61,https://yugipedia.com/wiki/Nightmare%27s_Chains,Normal,,,,,
+2516,Cursebreaker,Spell,Playable,61,https://yugipedia.com/wiki/Cursebreaker,Normal,,,,,
+2481,Nightmare's Chains,Trap,Playable,61,https://yugipedia.com/wiki/Nightmare%27s_Chains,Normal,,,,,
 2350,Shadow Balance,Trap,Playable,62,https://yugipedia.com/wiki/Shadow_Balance,Normal,,,,,
 ,Parasite Token,Token,Token,63 64,https://yugipedia.com/wiki/Parasite_Token,,,,,,
 ,Reckless Parasite,Spell,Review,63 64 74,https://yugipedia.com/wiki/Reckless_Parasite,Continuous,,,,,
@@ -45,11 +45,11 @@ ID,Name,Category,Status,Episode links,Source,Property,Attribute,Level,Type,ATK,D
 ,Spell Transfer,Spell,Review,71,https://yugipedia.com/wiki/Spell_Transfer,Normal,,,,,
 2316,Card Exchange,Spell,Playable,72 73 109,https://yugipedia.com/wiki/Card_Exchange,Normal,,,,,
 2408,Mask of Impregnability,Spell,Playable,72,https://yugipedia.com/wiki/Mask_of_Impregnability,Normal,,,,,
-,Masquerade,Spell,Review,73,https://yugipedia.com/wiki/Masquerade_(card),Normal,,,,,
-,Attrition,Spell,Review,76 77 78,https://yugipedia.com/wiki/Attrition,Continuous,,,,,
+2482,Masquerade,Spell,Playable,73,https://yugipedia.com/wiki/Masquerade_(card),Normal,,,,,
+2483,Attrition,Spell,Playable,76 77 78,https://yugipedia.com/wiki/Attrition,Continuous,,,,,
 2409,Spiritualistic Medium,Spell,Playable,79,https://yugipedia.com/wiki/Spiritualistic_Medium,Normal,,,,,
 2317,Grave Arm,Spell,Playable,80 91,https://yugipedia.com/wiki/Grave_Arm,Normal,,,,,
-,Great Kite of Ninja,Spell,Review,80,https://yugipedia.com/wiki/Great_Kite_of_Ninja,Equip,,,,,
+2484,Great Kite of Ninja,Spell,Playable,80,https://yugipedia.com/wiki/Great_Kite_of_Ninja,Equip,,,,,
 2318,Kunoichi Ayame the Ninja Girl,Monster,Playable,80,https://yugipedia.com/wiki/Kunoichi_Ayame_the_Ninja_Girl,,WATER,2,Warrior,300,300
 2443,Ninja Commander Ikusa,Monster,Playable,80,https://yugipedia.com/wiki/Ninja_Commander_Ikusa,,DARK,3,Warrior,700,700
 2444,Ninja Commando Kabuki,Monster,Playable,80,https://yugipedia.com/wiki/Ninja_Commando_Kabuki,,DARK,3,Warrior,700,700
@@ -58,27 +58,27 @@ ID,Name,Category,Status,Episode links,Source,Property,Attribute,Level,Type,ATK,D
 2442,Ninja Soldier Katana,Monster,Playable,80,https://yugipedia.com/wiki/Ninja_Soldier_Katana,,DARK,3,Warrior,400,400
 ,Evil Ghost of Dark Sanctuary,Monster,Non-deck,83,https://yugipedia.com/wiki/Evil_Ghost_of_Dark_Sanctuary,,,,,,
 2410,Eye of Ujat,Trap,Playable,86,https://yugipedia.com/wiki/Eye_of_Ujat,Normal,,,,,
-,Cup of Sealed Soul,Spell,Review,87 108 109 124,https://yugipedia.com/wiki/Cup_of_Sealed_Soul,Normal,,,,,
-,Seal of Serket,Spell,Review,87 124,https://yugipedia.com/wiki/Seal_of_Serket,Normal,,,,,
+2485,Cup of Sealed Soul,Spell,Playable,87 108 109 124,https://yugipedia.com/wiki/Cup_of_Sealed_Soul,Normal,,,,,
+2486,Seal of Serket,Spell,Playable,87 124,https://yugipedia.com/wiki/Seal_of_Serket,Normal,,,,,
 2320,Fearful Earthbound,Trap,Playable,96,https://yugipedia.com/wiki/Fearful_Earthbound,Continuous,,,,,
 ,Joyful Doom,Trap,Review,96 97,https://yugipedia.com/wiki/Joyful_Doom,Normal,,,,,
 2321,Ashingray,Monster,Playable,99 100 101 104 108 109 159,https://yugipedia.com/wiki/Ashingray,,WIND,3,Winged Beast,500,500
-,Ruklamba the Spirit King,Monster,Review,100 101,https://yugipedia.com/wiki/Ruklamba_the_Spirit_King_(anime),,DARK,8,Fiend,1000,2000
+2487,Ruklamba the Spirit King,Monster,Playable,100 101,https://yugipedia.com/wiki/Ruklamba_the_Spirit_King_(anime),,DARK,8,Fiend,1000,2000
 2446,Rainbow Blessing,Spell,Playable,101,https://yugipedia.com/wiki/Rainbow_Blessing,Equip,,,,,
 2322,Rainbow Snake Eingana,Monster,Playable,101,https://yugipedia.com/wiki/Rainbow_Snake_Eingana,,WATER,7,Sea Serpent,2200,2400
 2352,Defender Iceberg,Monster,Playable,103,https://yugipedia.com/wiki/Defender_Iceberg,,WATER,6,Aqua,0,2450
-,Revenge Sacrifice,Spell,Review,103 112,https://yugipedia.com/wiki/Revenge_Sacrifice,Quick-Play,,,,,
-,Sinister Justice,Spell,Review,104 105 108 109,https://yugipedia.com/wiki/Sinister_Justice,Continuous,,,,,
+2488,Revenge Sacrifice,Spell,Playable,103 112,https://yugipedia.com/wiki/Revenge_Sacrifice,Quick-Play,,,,,
+2489,Sinister Justice,Spell,Playable,104 105 108 109,https://yugipedia.com/wiki/Sinister_Justice,Continuous,,,,,
 2411,Arduous Decision,Spell,Playable,105,https://yugipedia.com/wiki/Arduous_Decision,Normal,,,,,
 2447,Burning Soul Sword,Spell,Playable,105 111,https://yugipedia.com/wiki/Burning_Soul_Sword,Equip,,,,,
 2353,Leading Question,Spell,Playable,105 108 109,https://yugipedia.com/wiki/Leading_Question,Continuous,,,,,
 2354,Command Angel,Monster,Playable,106 107 200,https://yugipedia.com/wiki/Command_Angel_(anime),,FIRE,4,Fairy,1200,1900
 2323,Rare Metal Soul,Spell,Playable,106 107,https://yugipedia.com/wiki/Rare_Metal_Soul,Quick-Play,,,,,
-,Short Circuit,Spell,Review,106,https://yugipedia.com/wiki/Short_Circuit_(DM),Normal,,,,,
+2490,Short Circuit,Spell,Playable,106,https://yugipedia.com/wiki/Short_Circuit_(DM),Normal,,,,,
 ,Recycling Plant,Spell,Review,107,https://yugipedia.com/wiki/Recycling_Plant,Normal,,,,,
 2448,Mask of Perplexity,Trap,Playable,108,https://yugipedia.com/wiki/Mask_of_Perplexity,Normal,,,,,
 2324,Watch Tranquilizer,Spell,Playable,108,https://yugipedia.com/wiki/Watch_Tranquilizer,Normal,,,,,
-,Altar of Mist,Spell,Review,112 113,https://yugipedia.com/wiki/Altar_of_Mist,Normal,,,,,
+2491,Altar of Mist,Spell,Playable,112 113,https://yugipedia.com/wiki/Altar_of_Mist,Normal,,,,,
 ,Dragon Revival Ritual,Spell,Review,113,https://yugipedia.com/wiki/Dragon_Revival_Ritual,Ritual,,,,,
 2449,Silver Dollar,Trap,Playable,113 191,https://yugipedia.com/wiki/Silver_Dollar,Normal,,,,,
 2325,Aeris,Monster,Playable,114 115 116 159 196,https://yugipedia.com/wiki/Aeris_(anime),,LIGHT,4,Fairy,1800,1400
@@ -88,19 +88,19 @@ ID,Name,Category,Status,Episode links,Source,Property,Attribute,Level,Type,ATK,D
 2355,Last Tusk Mammoth,Monster,Playable,115 116,https://yugipedia.com/wiki/Last_Tusk_Mammoth_(anime),,EARTH,3,Dinosaur,800,1200
 2356,Matter Leveler,Spell,Playable,116,https://yugipedia.com/wiki/Matter_Leveler,Equip,,,,,
 2450,Next World,Spell,Playable,117,https://yugipedia.com/wiki/Next_World,Normal,,,,,
-,Chaos Barrier Field,Trap,Review,118,https://yugipedia.com/wiki/Chaos_Barrier_Field,Normal,,,,,
+2492,Chaos Barrier Field,Trap,Playable,118,https://yugipedia.com/wiki/Chaos_Barrier_Field,Normal,,,,,
 2357,Flaming Fist,Spell,Playable,118,https://yugipedia.com/wiki/Flaming_Fist,Normal,,,,,
 2329,Ground Breaking,Trap,Playable,118,https://yugipedia.com/wiki/Ground_Breaking,Normal,,,,,
 ,Spirit Token,Token,Token,118,https://yugipedia.com/wiki/Spirit_Token,,,,,,
 2412,Vessel of Illusion,Trap,Playable,118,https://yugipedia.com/wiki/Vessel_of_Illusion,Normal,,,,,
 2358,Dark Wall of Wind,Spell,Playable,125 126 138 139,https://yugipedia.com/wiki/Dark_Wall_of_Wind,Quick-Play,,,,,
-,Plasma Eel,Monster,Review,125 126 127 135,https://yugipedia.com/wiki/Plasma_Eel,,DARK,4,Machine,500,1200
+2493,Plasma Eel,Monster,Playable,125 126 127 135,https://yugipedia.com/wiki/Plasma_Eel,,DARK,4,Machine,500,1200
 2451,Nightmare Mirror,Trap,Playable,126 127,https://yugipedia.com/wiki/Nightmare_Mirror,Normal,,,,,
 2359,Power Balance,Trap,Playable,129 131,https://yugipedia.com/wiki/Power_Balance,Normal,,,,,
 ,Spell Sanctuary,Spell,Review,129 130 131 132 133 134 137 200,https://yugipedia.com/wiki/Spell_Sanctuary,Continuous,,,,,
 2360,Card Guard,Spell,Playable,131 196,https://yugipedia.com/wiki/Card_Guard_(anime),Quick-Play,,,,,
 2361,Command Silencer,Spell,Playable,131 160,https://yugipedia.com/wiki/Command_Silencer,Quick-Play,,,,,
-,Disgraceful Charity,Trap,Review,131,https://yugipedia.com/wiki/Disgraceful_Charity,Normal,,,,,
+2494,Disgraceful Charity,Trap,Playable,131,https://yugipedia.com/wiki/Disgraceful_Charity,Normal,,,,,
 2452,Necromancy,Spell,Playable,131 157 158 198,https://yugipedia.com/wiki/Necromancy,Normal,,,,,
 ,Spell Textbook,Spell,Review,131 224,https://yugipedia.com/wiki/Spell_Textbook,Quick-Play,,,,,
 2362,Sword of Soul,Monster,Playable,131,https://yugipedia.com/wiki/Sword_of_Soul,,LIGHT,4,Fairy,0,1900
@@ -108,13 +108,13 @@ ID,Name,Category,Status,Episode links,Source,Property,Attribute,Level,Type,ATK,D
 ,Clone Token,Token,Token,132 149,https://yugipedia.com/wiki/Clone_Token_(anime),,,,,,
 2413,Magician's Selection,Trap,Playable,133,https://yugipedia.com/wiki/Magician%27s_Selection,Normal,,,,,
 2414,Ragnarok,Spell,Playable,138 139 141 142,https://yugipedia.com/wiki/Ragnarok,Quick-Play,,,,,
-,Vampiric Leech,Monster,Review,138,https://yugipedia.com/wiki/Vampiric_Leech,,EARTH,4,Insect,500,1200
+2495,Vampiric Leech,Monster,Playable,138,https://yugipedia.com/wiki/Vampiric_Leech,,EARTH,4,Insect,500,1200
 ,Zombie's Jewel,Trap,Review,138 139,https://yugipedia.com/wiki/Zombie%27s_Jewel,Normal,,,,,
 ,Metal Fiend Token,Token,Token,139,https://yugipedia.com/wiki/Metal_Fiend_Token_(anime),,,,,,
 ,Class System,Spell,Review,140 141,https://yugipedia.com/wiki/Class_System,Quick-Play,,,,,
 ,Slime Token,Token,Token,140,https://yugipedia.com/wiki/Slime_Token_(Metal_Reflect_Slime),,,,,,
 ,Surprise Attack from Beyond,Spell,Review,141,https://yugipedia.com/wiki/Surprise_Attack_from_Beyond,Normal,,,,,
-,Brave Attack,Spell,Review,146 174,https://yugipedia.com/wiki/Brave_Attack,Normal,,,,,
+2496,Brave Attack,Spell,Playable,146 174,https://yugipedia.com/wiki/Brave_Attack,Normal,,,,,
 ,Bronze Knight Token,Token,Token,146,https://yugipedia.com/wiki/Bronze_Knight_Token,,,,,,
 2363,Bronze Knights,Spell,Playable,146 159,https://yugipedia.com/wiki/Bronze_Knights,Quick-Play,,,,,
 ,Magical Academy,Spell,Review,146,https://yugipedia.com/wiki/Magical_Academy,Quick-Play,,,,,
@@ -130,7 +130,7 @@ ID,Name,Category,Status,Episode links,Source,Property,Attribute,Level,Type,ATK,D
 2368,Harpie Lady Sparrow Formation,Trap,Playable,152 153 154 172,https://yugipedia.com/wiki/Harpie_Lady_Sparrow_Formation,Normal,,,,,
 2455,Nighmare Tri-Mirror,Trap,Playable,152 172,https://yugipedia.com/wiki/Nighmare_Tri-Mirror,Normal,,,,,
 2456,Compensation Mediation,Trap,Playable,153 159 191,https://yugipedia.com/wiki/Compensation_Mediation,Normal,,,,,
-,Backup Gardna,Monster,Review,156 157 158 159 160 174 175 176 197,https://yugipedia.com/wiki/Backup_Gardna_(anime),,DARK,4,Warrior,500,2200
+2497,Backup Gardna,Monster,Playable,156 157 158 159 160 174 175 176 197,https://yugipedia.com/wiki/Backup_Gardna_(anime),,DARK,4,Warrior,500,2200
 2330,Pump Up,Spell,Playable,156,https://yugipedia.com/wiki/Pump_Up,Normal,,,,,
 2369,Purity of the Cemetery,Spell,Playable,156 157 158 175,https://yugipedia.com/wiki/Purity_of_the_Cemetery,Continuous,,,,,
 2370,Rescuer from the Grave,Spell,Playable,156 175,https://yugipedia.com/wiki/Rescuer_from_the_Grave,Normal,,,,,
@@ -157,7 +157,7 @@ ID,Name,Category,Status,Episode links,Source,Property,Attribute,Level,Type,ATK,D
 ,Selection Token,Token,Token,162,https://yugipedia.com/wiki/Selection_Token,,,,,,
 ,Divine Wind,Trap,Review,163 174 184,https://yugipedia.com/wiki/Divine_Wind,Counter,,,,,
 2463,Excalibur,Spell,Playable,164 175,https://yugipedia.com/wiki/Excalibur,Equip,,,,,
-,Orichalcos Gigas,Monster,Review,164 177 178 180 184,https://yugipedia.com/wiki/Orichalcos_Gigas,,,4,,400,1500
+2498,Orichalcos Gigas,Monster,Playable,164 177 178 180 184,https://yugipedia.com/wiki/Orichalcos_Gigas,,EARTH,4,Rock,400,1500
 2427,Active Guard,Monster,Playable,165 169 170 171 172 183 184,https://yugipedia.com/wiki/Active_Guard_(anime),,EARTH,4,Machine,0,2500
 2428,Armored Gravitation,Spell,Playable,165 169,https://yugipedia.com/wiki/Armored_Gravitation,Normal,,,,,
 2429,Big Bang Blow,Monster,Playable,165 169 171 172,https://yugipedia.com/wiki/Big_Bang_Blow_(anime),,EARTH,4,Machine,0,0
@@ -189,7 +189,7 @@ ID,Name,Category,Status,Episode links,Source,Property,Attribute,Level,Type,ATK,D
 2440,Black Hole Shield,Monster,Playable,171,https://yugipedia.com/wiki/Black_Hole_Shield_(anime),,EARTH,4,Machine,0,0
 ,Player Token,Token,Token,171 172 183 184,https://yugipedia.com/wiki/Player_Token,,,,,,
 2335,Roll of Fate,Spell,Playable,171 188 191,https://yugipedia.com/wiki/Roll_of_Fate,Normal,,,,,
-,Aero Nail,Spell,Review,172 173,https://yugipedia.com/wiki/Aero_Nail,Equip,,,,,
+2499,Aero Nail,Spell,Playable,172 173,https://yugipedia.com/wiki/Aero_Nail,Equip,,,,,
 ,Big Bang Dragon Blow,Spell,Review,172 183 184,https://yugipedia.com/wiki/Big_Bang_Dragon_Blow,Equip,,,,,
 2441,Phoenix Gravitation,Spell,Playable,172,https://yugipedia.com/wiki/Phoenix_Gravitation,Normal,,,,,
 ,Take One Chance,Trap,Review,172,https://yugipedia.com/wiki/Take_One_Chance,Normal,,,,,
@@ -204,14 +204,14 @@ ID,Name,Category,Status,Episode links,Source,Property,Attribute,Level,Type,ATK,D
 2336,Altar of Restoration,Spell,Playable,176,https://yugipedia.com/wiki/Altar_of_Restoration,Normal,,,,,
 2387,Reduction Barrier,Trap,Playable,176,https://yugipedia.com/wiki/Reduction_Barrier,Normal,,,,,
 2416,Spider Web,Spell,Playable,176,https://yugipedia.com/wiki/Spider_Web_(anime),Normal,,,,,
-,Orichalcos Kyutora,Monster,Review,177 178 179 180,https://yugipedia.com/wiki/Orichalcos_Kyutora_(anime),,,3,,500,500
+2500,Orichalcos Kyutora,Monster,Playable,177 178 179 180,https://yugipedia.com/wiki/Orichalcos_Kyutora_(anime),,LIGHT,3,Rock,500,500
 2417,Reflect Energy,Spell,Playable,177 178,https://yugipedia.com/wiki/Reflect_Energy,Quick-Play,,,,,
 2388,Attack Guidance Barrier,Trap,Playable,178 179 182,https://yugipedia.com/wiki/Attack_Guidance_Barrier,Normal,,,,,
-,Mirror Knight Calling,Monster,Review,178,https://yugipedia.com/wiki/Mirror_Knight_Calling,,,6,,0,0
+2501,Mirror Knight Calling,Monster,Playable,178,https://yugipedia.com/wiki/Mirror_Knight_Calling,,DARK,6,Spellcaster,0,0
 ,Mirror Knight Token,Token,Token,178 179 180,https://yugipedia.com/wiki/Mirror_Knight_Token,,,,,,
 ,Orichalcos Deuteros,Spell,Review,178 179 180 181 184,https://yugipedia.com/wiki/Orichalcos_Deuteros,Field,,,,,
-,Orichalcos Mirror,Spell,Review,178,https://yugipedia.com/wiki/Orichalcos_Mirror,Ritual,,,,,
-,Orichalcos Malevolence,Monster,Review,179 180 185,https://yugipedia.com/wiki/Orichalcos_Malevolence,,,4,,1500,1000
+2502,Orichalcos Mirror,Spell,Playable,178,https://yugipedia.com/wiki/Orichalcos_Mirror,Ritual,,,,,
+2503,Orichalcos Malevolence,Monster,Playable,179 180 185,https://yugipedia.com/wiki/Orichalcos_Malevolence,,DARK,4,Fiend,1500,1000
 ,Orichalcos Tritos,Spell,Review,179 180 181 184,https://yugipedia.com/wiki/Orichalcos_Tritos,Field,,,,,
 2466,Twin Bow Centaur,Spell,Playable,179,https://yugipedia.com/wiki/Twin_Bow_Centaur,Continuous,,,,,
 2389,Ambush Shield,Trap,Playable,180 221 222,https://yugipedia.com/wiki/Ambush_Shield,Normal,,,,,
@@ -219,15 +219,15 @@ ID,Name,Category,Status,Episode links,Source,Property,Attribute,Level,Type,ATK,D
 ,Orichalcos Aristeros,Monster,Review,180 181 184,https://yugipedia.com/wiki/Orichalcos_Aristeros,,,4,,0,
 ,Orichalcos Dexia,Monster,Review,180 181 184,https://yugipedia.com/wiki/Orichalcos_Dexia,,,4,,0,
 2390,Wish of Final Effort,Trap,Playable,180 181,https://yugipedia.com/wiki/Wish_of_Final_Effort,Normal,,,,,
-,Impact Revive,Spell,Review,181 182,https://yugipedia.com/wiki/Impact_Revive,Normal,,,,,
+2504,Impact Revive,Spell,Playable,181 182,https://yugipedia.com/wiki/Impact_Revive,Normal,,,,,
 2418,Soul Shield,Trap,Playable,181 224,https://yugipedia.com/wiki/Soul_Shield,Normal,,,,,
-,Ancient City,Spell,Review,187 188,https://yugipedia.com/wiki/Ancient_City,Field,,,,,
+2505,Ancient City,Spell,Playable,187 188,https://yugipedia.com/wiki/Ancient_City,Field,,,,,
 2391,Ancient Giant,Monster,Playable,187 188,https://yugipedia.com/wiki/Ancient_Giant,,EARTH,5,Rock,2200,1100
 2467,Ancient Key,Spell,Playable,187 188,https://yugipedia.com/wiki/Ancient_Key,Continuous,,,,,
 ,Stone Giant,Token,Token,187 188,https://yugipedia.com/wiki/Stone_Giant,,,,,,
 ,The Legendary Gambler,Trap,Review,187 188,https://yugipedia.com/wiki/The_Legendary_Gambler,Continuous,,,,,
 2337,Ancient Dragon,Monster,Playable,188,https://yugipedia.com/wiki/Ancient_Dragon_(DM_anime),,DARK,8,Dragon,2800,2100
-,Ancient Gate,Spell,Review,188,https://yugipedia.com/wiki/Ancient_Gate,Normal,,,,,
+2506,Ancient Gate,Spell,Playable,188,https://yugipedia.com/wiki/Ancient_Gate,Normal,,,,,
 2468,Ancient Tome,Spell,Playable,188,https://yugipedia.com/wiki/Ancient_Tome,Continuous,,,,,
 2338,Grappler of Landstar,Monster,Playable,188 191,https://yugipedia.com/wiki/Grappler_of_Landstar,,EARTH,3,Warrior,1000,500
 2339,Knight of Landstar,Monster,Playable,188,https://yugipedia.com/wiki/Knight_of_Landstar,,EARTH,3,Warrior,1000,1200
@@ -240,32 +240,32 @@ ID,Name,Category,Status,Episode links,Source,Property,Attribute,Level,Type,ATK,D
 2394,Goddess Erda's Guidance,Spell,Playable,190,https://yugipedia.com/wiki/Goddess_Erda%27s_Guidance,Normal,,,,,
 2341,Hyper Refresh,Spell,Playable,190 191,https://yugipedia.com/wiki/Hyper_Refresh,Quick-Play,,,,,
 ,Landstar Shot,Spell,Review,190,https://yugipedia.com/wiki/Landstar_Shot,Equip,,,,,
-,Nibelung's Ring,Spell,Review,190 191 194 195,https://yugipedia.com/wiki/Nibelung%27s_Ring,Equip,,,,,
+2507,Nibelung's Ring,Spell,Playable,190 191 194 195,https://yugipedia.com/wiki/Nibelung%27s_Ring,Equip,,,,,
 2395,Wotan's Judgment,Trap,Playable,190 191 195,https://yugipedia.com/wiki/Wotan%27s_Judgment,Counter,,,,,
 2471,Enchanted Sword Nothung,Spell,Playable,191 195,https://yugipedia.com/wiki/Enchanted_Sword_Nothung,Equip,,,,,
-,Nibelung's Treasure,Spell,Review,191 193 194 195,https://yugipedia.com/wiki/Nibelung%27s_Treasure,Normal,,,,,
+2508,Nibelung's Treasure,Spell,Playable,191 193 194 195,https://yugipedia.com/wiki/Nibelung%27s_Treasure,Normal,,,,,
 2420,Rainbow Bridge Bifrost,Spell,Playable,191,https://yugipedia.com/wiki/Rainbow_Bridge_Bifrost_(DM),Normal,,,,,
 2342,Swan Maiden,Spell,Playable,191,https://yugipedia.com/wiki/Swan_Maiden,Normal,,,,,
 2472,Curse of Thorns,Spell,Playable,192 193,https://yugipedia.com/wiki/Curse_of_Thorns,Continuous,,,,,
-,Forest Wolf,Monster,Review,192 196 197 198,https://yugipedia.com/wiki/Forest_Wolf,,EARTH,3,Beast,1800,300
+2509,Forest Wolf,Monster,Playable,192 196 197 198,https://yugipedia.com/wiki/Forest_Wolf,,EARTH,3,Beast,1800,300
 2473,100-Year Awakening,Spell,Playable,193 196 197,https://yugipedia.com/wiki/100-Year_Awakening,Normal,,,,,
 2421,Flying Dragon Whirl,Spell,Playable,193,https://yugipedia.com/wiki/Flying_Dragon_Whirl,Quick-Play,,,,,
 2396,Giant's Training,Spell,Playable,193,https://yugipedia.com/wiki/Giant%27s_Training,Normal,,,,,
 2397,Globerman,Monster,Playable,193,https://yugipedia.com/wiki/Globerman,,EARTH,8,Warrior,2600,2000
-,Lightning Saber,Spell,Review,193,https://yugipedia.com/wiki/Lightning_Saber,Equip,,,,,
+2510,Lightning Saber,Spell,Playable,193,https://yugipedia.com/wiki/Lightning_Saber,Equip,,,,,
 2343,Ruby Dragon,Monster,Playable,193,https://yugipedia.com/wiki/Ruby_Dragon,,WIND,4,Dragon,1600,1300
 2422,Snowfall Sword,Spell,Playable,193,https://yugipedia.com/wiki/Snowfall_Sword,Quick-Play,,,,,
 2475,Spinning Wheel Spindle,Spell,Playable,193 196 197 198,https://yugipedia.com/wiki/Spinning_Wheel_Spindle,Normal,,,,,
 2474,Thorn Princess,Monster,Playable,193 196 197,https://yugipedia.com/wiki/Thorn_Princess,,EARTH,4,Spellcaster,400,1200
 2344,Tom Thumb,Monster,Playable,193 196 197,https://yugipedia.com/wiki/Tom_Thumb,,EARTH,1,Spellcaster,100,100
-,Clone Dragon,Monster,Review,194,https://yugipedia.com/wiki/Clone_Dragon,,LIGHT,4,Dragon,,
+2511,Clone Dragon,Monster,Playable,194,https://yugipedia.com/wiki/Clone_Dragon,,LIGHT,4,Dragon,0,0
 2398,Flat Lv 4,Trap,Playable,194,https://yugipedia.com/wiki/Flat_Lv_4,Normal,,,,,
-,Magical Alms,Spell,Review,195,https://yugipedia.com/wiki/Magical_Alms,Continuous,,,,,
+2512,Magical Alms,Spell,Playable,195,https://yugipedia.com/wiki/Magical_Alms,Continuous,,,,,
 2345,Forest Hunter,Monster,Playable,196 197 198,https://yugipedia.com/wiki/Forest_Hunter,,EARTH,3,Warrior,1200,800
 2346,Little Red Riding Hood,Monster,Playable,196 197 198,https://yugipedia.com/wiki/Little_Red_Riding_Hood,,EARTH,3,Fairy,800,1200
 2399,Seven Kid Goats,Monster,Playable,196,https://yugipedia.com/wiki/Seven_Kid_Goats,,EARTH,3,Beast,700,700
 2476,Dark Magic Retribution,Trap,Playable,198,https://yugipedia.com/wiki/Dark_Magic_Retribution,Normal,,,,,
-,Time Travel,Spell,Review,198,https://yugipedia.com/wiki/Time_Travel,Normal,,,,,
+2513,Time Travel,Spell,Playable,198,https://yugipedia.com/wiki/Time_Travel,Normal,,,,,
 ,Doppelganger Token,Token,Token,200,https://yugipedia.com/wiki/Doppelganger_Token_(anime),,,,,,
 ,Mirror Tablet,Trap,Review,200,https://yugipedia.com/wiki/Mirror_Tablet,Normal,,,,,
 2400,Rebirth Tablet,Trap,Playable,200,https://yugipedia.com/wiki/Rebirth_Tablet,Normal,,,,,
@@ -286,8 +286,8 @@ ID,Name,Category,Status,Episode links,Source,Property,Attribute,Level,Type,ATK,D
 2403,Necro Wall,Monster,Playable,217 218 224,https://yugipedia.com/wiki/Necro_Wall,,DARK,3,Zombie,0,0
 ,Necro Wall Token,Token,Token,217 218,https://yugipedia.com/wiki/Necro_Wall_Token,,,,,,
 ,Bounce Spell,Spell,Review,221,https://yugipedia.com/wiki/Bounce_Spell,Quick-Play,,,,,
-,Ground Erosion,Trap,Review,221 222,https://yugipedia.com/wiki/Ground_Erosion,Continuous,,,,,
-,Summoning Clock,Trap,Review,221,https://yugipedia.com/wiki/Summoning_Clock,Continuous,,,,,
+2514,Ground Erosion,Trap,Playable,221 222,https://yugipedia.com/wiki/Ground_Erosion,Continuous,,,,,
+2515,Summoning Clock,Trap,Playable,221,https://yugipedia.com/wiki/Summoning_Clock,Continuous,,,,,
 ,Tricky Token,Token,Token,221,https://yugipedia.com/wiki/Tricky_Token_(anime),,,,,,
 ,Mirage Ruler,Trap,Review,222,https://yugipedia.com/wiki/Mirage_Ruler,Continuous,,,,,
 ,Mirage Spell,Spell,Review,222,https://yugipedia.com/wiki/Mirage_Spell,Quick-Play,,,,,
