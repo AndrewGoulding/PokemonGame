@@ -162,7 +162,9 @@ window.DominoStory = (() => {
     localId:sprite,movement:"face_"+facing});
   const kaiba = {...actor("rd_kaiba",9,5,"left"),script:"Domino_Kaiba",id:90};
   function guest(sprite,x,y,facing) {
-    Overworld.addObject(sprite,{x,y,facing},actor(sprite,x,y,facing));
+    const look=actor(sprite,x,y,facing);
+    if(Overworld.position().map==="SC_57") look.drawScale=arenaScale(sprite);
+    Overworld.addObject(sprite,{x,y,facing},look);
   }
   async function speech(name,x,y,text,cards=[],tape=null,toss=false) {
     Screen.say("");
@@ -174,8 +176,9 @@ window.DominoStory = (() => {
     bubble.style.bottom=(100-(y*16-8)/192*100)+"%";
     bubble.style.setProperty("--speaker",((x+.5)*100/15-10)/.8+"%");
     if (Overworld.position().map==="SC_57") {
+      layer.classList.add("duel-arena");
       bubble.style.bottom="76%";
-      bubble.style.setProperty("--speaker",50+(x-7)*12.5+"%");
+      bubble.style.setProperty("--speaker",Math.max(4,Math.min(96,50+(x-7)*100/6))+"%");
     }
     const title=document.createElement("strong");
     title.textContent=name;
@@ -458,9 +461,12 @@ window.DominoStory = (() => {
       await Overworld.fadeToBlack();
     } finally { sailing=false; pier.top=top; }
   }
+  // Compensate for the closer camera, both during the finals and on return visits.
+  const finalistScale = 22/32;
+  const arenaScale = sprite => sprite==="rd_weevil" || sprite==="rd_rex" ? finalistScale : 24/32;
   const arena = [
-    {...actor("rd_weevil",6,5,"down"),script:"Domino_Practice_weevil",id:93},
-    {...actor("rd_rex",8,5,"down"),script:"Domino_Practice_rex",id:94}
+    {...actor("rd_weevil",6,5,"down"),drawScale:finalistScale,script:"Domino_Practice_weevil",id:93},
+    {...actor("rd_rex",8,5,"down"),drawScale:finalistScale,script:"Domino_Practice_rex",id:94}
   ];
   const island = [
     {...actor("rd_yugi",4,8,"right"), script:"Domino_KingdomYugi", id:91},
