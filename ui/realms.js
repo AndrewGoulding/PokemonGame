@@ -1,7 +1,14 @@
 window.RealmScreen = (() => {
   "use strict";
   const gold="#ffda83",mint="#7ff5dd",ink="#10172e",white="#fff8e3";
-  async function open(canvas,p,mode,rival) {
+  async function showProgress(progress){
+    if(progress.dp)await Screen.read("You got "+progress.dp+" DP!");
+    if(progress.tokens)await Screen.read("You got "+progress.tokens+" Pack Token"+(progress.tokens===1?"":"s")+"!");
+    await Screen.read("You got "+progress.exp+" Duelist EXP!");
+    if(progress.lv>progress.was)await Screen.read("Your Duelist Level went up to "+progress.lv+"!");
+    for(const key of progress.opened)await Screen.read("New at Kame Game!\n"+YUGIOH_SETS[key].name+" packs");
+  }
+  async function open(canvas,p,mode,rival,round) {
     const r=p.realms,g=canvas.getContext("2d"),D=QuickDuel;
     let cursor=0,notice="",duel,guard=false;
     const rect=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
@@ -42,10 +49,14 @@ window.RealmScreen = (() => {
         const tag=opponent.tag?.map(seat);
         const result=await DuelScreen.open({cards,deck:deck.main.slice(),foe,you:p.name,tag});
         const student=!!opponent.nos;
-        const progress=KameGame.award(r,result,student);
+        const progress=round?DuelArena.settle(p,round,result):KameGame.award(r,result,student);
+        if(!progress)return result;
         if(result.winner===0){
-          const reward=Math.min(student?800:2000,Player.MAX_MONEY-r.dp);
-          r.dp+=reward;
+          if(!round){
+            progress.dp=Math.min(student?800:2000,Player.MAX_MONEY-r.dp);
+            r.dp+=progress.dp;
+            progress.tokens=progress.packToken?1:0;
+          }
           const prizePool=tag ? foe.deck.concat(tag[1].deck) : foe.deck;
           const weighted=prizePool.map(no=>[no,KameGame.DUEL_DROP[KameGame.rarityOf(no)]]);
           const total=weighted.reduce((sum,[,weight])=>sum+weight,0);
@@ -59,12 +70,8 @@ window.RealmScreen = (() => {
           }
           await CardShop.results({title:(tag ? foe.name+" & "+tag[1].name : foe.name)+"'s cards",cards:[...prizes.values()]});
           CardShop.close();
-          await Screen.read("You got "+reward+" DP!");
-          if(progress.packToken)await Screen.read("You also got a Pack Token!");
         }
-        await Screen.read("You got "+progress.exp+" Duelist EXP!");
-        if(progress.lv>progress.was)await Screen.read("Your Duelist Level went up to "+progress.lv+"!");
-        for(const key of progress.opened)await Screen.read("New at Kame Game!\n"+YUGIOH_SETS[key].name+" packs");
+        await showProgress(progress);
         return result;
       }
     }
@@ -156,7 +163,7 @@ window.RealmScreen = (() => {
       g.restore();canvas.classList.add("hidden");
     }
   }
-  return {open};
+  return {open,showProgress};
 })();
 
 // Spectator scenes use the overworld actors and the same card sheets as the duel field.

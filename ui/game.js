@@ -4406,9 +4406,12 @@
       if(!code)return;
       const rules=mode==="Draft"?"Take turns picking from 12 shared packs. You get first pick in odd packs.":"You and your rival each open six packs. Build from your own 54 cards.";
       const keep=mode==="Draft"?"Keep only your picks.":"Keep all 54 cards.";
-      if(!await confirm(rules+" "+keep+" Play for free?"))return;
-      state=f.duelLimited=D.start(mode,code);
-      D.collect(state,player.realms);
+      const fee=DuelArena.fees[mode];
+      if(player.realms.dp<fee)return say(mode+" costs "+fee+" DP. You have "+player.realms.dp+" DP.");
+      if(!await confirm(rules+" "+keep+" Enter for "+fee+" DP?"))return;
+      state=DuelArena.register(player,mode,code);
+      if(!state)return;
+      await persist();
       if(mode==="Sealed"){
         for(let i=0;i<6;i++){
           await CardShop.results({title:code+" • Pack "+(i+1)+"/6",cards:state.pools[0].slice(i*9,i*9+9).map(no=>({no,count:1}))});
@@ -4446,7 +4449,8 @@
         const result=await DuelScreen.open({cards:YUGIOH_CARDS,deck:state.deck.main.slice(),
           foe:{name:state.mode+" rival",deck:state.foe.slice()},you:player.name});
         if(result.winner==null){await say("A draw! You may replay this match.");continue;}
-        delete f.duelLimited;
+        const progress=DuelArena.settle(player,state,result);
+        if(progress)await RealmScreen.showProgress(progress);
         return persist();
       }else return persist();
     }
@@ -4461,8 +4465,13 @@
     if(pick!==0)return;
     if(!f.duelBracket){
       if(count<8)return say("Face eight different duelists to enter. You've faced "+count+" so far. Wins and losses both count!");
-      if(!await confirm("Eight duelists, three rounds. Lose once and you're out. Enter with your current deck?"))return;
-      arena.enter(f);
+      DuelClub.prepare(player.realms);
+      if(DuelClub.mainCount(player.realms.decks[player.realms.deckSlot].main)<40)
+        return say("Build a 40-card main deck before entering.");
+      const fee=arena.fees.Tournament;
+      if(player.realms.dp<fee)return say("Entry costs "+fee+" DP. You have "+player.realms.dp+" DP.");
+      if(!await confirm("Eight duelists, three rounds. Lose once and you're out. Enter for "+fee+" DP?"))return;
+      if(!arena.register(player,"Tournament"))return;
       await persist();
     }
     while(f.duelBracket){
@@ -4480,7 +4489,7 @@
         return persist();
       }
       if(action!==0)return;
-      const result=await duelActivity("match",foe,true);
+      const result=await duelActivity("match",foe,draw);
       if(!result)return;
       if(result.winner==null){await say("A draw! Replay this round.");continue;}
       if(result.winner===1)return say(foe.name+" advances. Thanks for playing!");
@@ -4488,16 +4497,15 @@
     }
   }
 
-  async function duelActivity(mode,rival,tournament=false) {
+  async function duelActivity(mode,rival,round) {
     Screen.say(""); clearMenu();
     let result;
     try {
       if (mode==="kame") await KameScreen.shop(player);
       else if (mode==="trunk") await KameScreen.trunk(player.realms,player.flags.duelKingdom);
-      else result = await RealmScreen.open($("#overlay-full"), player, mode, rival);
+      else result = await RealmScreen.open($("#overlay-full"), player, mode, rival, round);
       if(mode==="match" && result){
         DuelArena.record(player.flags,rival);
-        if(tournament)DuelArena.advance(player.flags,result);
       }
     } finally {
       CardShop.close();

@@ -5,6 +5,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     Realms.enter(p,"hub");Realms.enter(p,"duel");
     Object.assign(p.flags,{duelTournament:true,duelFinalsSeen:true});
     DuelClub.prepare(p.realms);
+    Object.assign(p.realms,{dp:10000,exp:0,packTokens:0});
     const deck=KameGame.classmate("DominoHigh_Person7").nos;
     DuelClub.gain(p.realms,deck);p.realms.decks[0].main=deck;
   },{map:"SC_Reception",x:14,y:7,facing:"up"},{out:"/tmp/arena-play"});
@@ -36,6 +37,8 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await idle();
     assert.equal(await s.eval(()=>Game.player.flags.duelArenaTitles),1);
     assert.equal(await s.eval(()=>new Set(matches.map(m=>m[0])).size),3);
+    const balance=()=>s.eval(()=>{const {dp,exp,packTokens}=Game.player.realms;return [dp,exp,packTokens];});
+    assert.deepEqual(await balance(),[17000,400,3]);
     for(const mode of ["Sealed","Draft"]){
       const before=await s.eval(()=>Game.player.realms.trunk);
       await talk();await choose(1);await choose(mode==="Draft"?0:1);await choose(0);
@@ -53,6 +56,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       assert.deepEqual(await s.eval(()=>Game.player.realms.trunk),before);
       assert.deepEqual(await s.eval(()=>matches.at(-1)),[mode+" rival",40,40]);
       assert(!await s.eval(()=>Game.player.flags.duelLimited));
+      assert.deepEqual(await balance(),mode==="Sealed"?[15000,500,4]:[12500,650,5]);
     }
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
   }catch(e){await s.shot("failure");console.error(s.errors.filter(e=>!e.includes("404")),e);process.exitCode=1;}

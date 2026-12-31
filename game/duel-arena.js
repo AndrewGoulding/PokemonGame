@@ -51,7 +51,50 @@ window.DuelArena=(()=>{
     flags.duelBracket=[];
     for(let i=1;i<draw.length;i+=2)flags.duelBracket.push(draw[i+(rng()<.5?0:1)]);
   }
-  return {roster,record,opponent,enter,advance,shuffled};
+  const fees={Tournament:2000,Draft:4000,Sealed:3000};
+  function register(player,mode,code){
+    const {flags:f,realms:r}=player, fee=fees[mode];
+    if(!fee || !(r.dp>=fee))return;
+    let event;
+    if(mode==="Tournament"){
+      DuelClub.prepare(r);
+      if(f.duelBracket || DuelClub.mainCount(r.decks[r.deckSlot].main)<40)return;
+      event=enter(f);
+      if(!event)return;
+    }else{
+      if(f.duelLimited || !ARENA_PACKS[code])return;
+      event=f.duelLimited=ArenaDraft.start(mode,code);
+      ArenaDraft.collect(event,r);
+    }
+    r.dp-=fee;
+    return event;
+  }
+  // Settle once against the exact round or pool that started the match.
+  // Earlier tournament wins have already paid 2,000 DP and 100 EXP each.
+  function settle(player,event,result){
+    if(!event || ![0,1].includes(result?.winner))return;
+    const {flags:f,realms:r}=player, win=result.winner===0;
+    let dp,exp,tokens;
+    if(event===f.duelBracket){
+      const final=event.length===1;
+      dp=win?(final?5000:2000):0;
+      exp=win?(final?200:100):25;
+      tokens=final?(win?3:1):0;
+      advance(f,result);
+    }else if(event===f.duelLimited && event.deck){
+      const draft=event.mode==="Draft";
+      dp=win?(draft?1500:1000):0;
+      exp=draft?(win?150:50):(win?100:25);
+      tokens=win?1:0;
+      delete f.duelLimited;
+    }else return;
+    dp=Math.min(dp,Player.MAX_MONEY-r.dp);
+    tokens=Math.min(tokens,Number.MAX_SAFE_INTEGER-(r.packTokens||0));
+    r.dp+=dp;
+    r.packTokens=(r.packTokens||0)+tokens;
+    return {...KameGame.addExp(r,exp),dp,tokens};
+  }
+  return {roster,record,opponent,enter,advance,shuffled,fees,register,settle};
 })();
 
 // Limited play uses temporary pools. Each pack has nine distinct cards,

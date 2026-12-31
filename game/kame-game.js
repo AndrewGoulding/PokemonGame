@@ -235,12 +235,14 @@ window.KameGame = (() => {
   function award(r,result,student=false,rng=Math.random) {
     const packToken = result.winner === 0 && rng() < PACK_DROP && count(r.packTokens) < Number.MAX_SAFE_INTEGER;
     if (packToken) r.packTokens = count(r.packTokens) + 1;
+    return {...addExp(r,result.winner===0 ? (student?60:100) : 25),packToken};
+  }
+  function addExp(r,exp){
     const was=duelistLevel(r).lv;
-    const exp=result.winner===0 ? (student?60:100) : 25;
     r.exp=(r.exp||0)+exp;
     const lv=duelistLevel(r).lv;
-    return {exp,was,lv,packToken,opened:PACK_SETS.filter(k=>packLevel(k)>was && packLevel(k)<=lv)};
+    return {exp,was,lv,opened:PACK_SETS.filter(k=>packLevel(k)>was && packLevel(k)<=lv)};
   }
   return {PRICE,completion,packPrice,PACK_SETS,PACK_CARDS,SELL_DP,PACK_DROP,duelistLevel,packsSold,
-    rarityRank,available,sell,sellExtras,packSellPrice,sellPacks,RARITY_NAME,rarityOf,packOf,classmate,isClassmate,opponentDeck,sources,DUEL_DROP,restore,welcome,buy,open,award};
+    rarityRank,available,sell,sellExtras,packSellPrice,sellPacks,RARITY_NAME,rarityOf,packOf,classmate,isClassmate,opponentDeck,sources,DUEL_DROP,restore,welcome,buy,open,award,addExp};
 })();
