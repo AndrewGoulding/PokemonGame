@@ -197,6 +197,7 @@ window.DominoStory = (() => {
       const pic=document.createElement("canvas");
       pic.width=pic.height=80;
       pic.setAttribute("aria-label",card);
+      if(C.drawCrest?.(pic.getContext("2d"),no,0,0,80,80)){layer.append(pic);continue;}
       const sheet=new Image();
       sheet.onload=()=>pic.getContext("2d").drawImage(sheet,k%C.across*80,Math.floor(k/C.across)*80,80,80,0,0,80,80);
       sheet.src="assets/yugioh/cards/"+String(Math.floor(no/C.perSheet)).padStart(2,"0")+".png";

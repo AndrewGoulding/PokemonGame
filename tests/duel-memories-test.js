@@ -6,6 +6,24 @@ require("../game/duel-engine");
 require("../game/duel");
 require("../game/kame-game");
 const D=DuelMonsters,N=D.numberOf;
+// Check the published audit against the actual save IDs and shop inventory.
+const rows=require("node:fs").readFileSync(require("node:path").join(__dirname,"../docs/duel-card-audit.csv"),"utf8").trimEnd().split("\n").slice(1);
+const ids=new Set(),added=[];
+for(const row of rows){
+  const id=Number(row.split(",",1)[0]),name=YUGIOH_CARDS.cards[id][0],pack=KameGame.packOf(id);
+  const quoted=/[",]/.test(name)?'"'+name.replaceAll('"','""')+'"':name;
+  const status=pack==="memories"?"added":"existing";
+  assert(row.startsWith([id,quoted,pack,status,""].join(",")),name);
+  assert(!ids.has(id)&&D.playable(id)&&N(name)===id,name);
+  ids.add(id);
+  if(status==="added"){
+    added.push(id);assert(D.effectOf(id),name);
+    assert(row.includes("https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_"),name);
+  }
+}
+assert.equal(added.length,143);
+assert.equal(ids.size,1968+added.length);
+assert.deepEqual(ids,new Set(Object.keys(YUGIOH_CARDS.packById).map(Number)));
 const card=(name,p=0)=>{assert(N(name),name);return D.newCard(N(name),p);};
 const controller={choose(d,r){
   if(r.type==="respond")return r.options.findIndex(o=>o.pass);
@@ -317,8 +335,7 @@ function setup(){
   }
   {
     const {a,d,play,put}=setup();
-    put("Summoned Skull");
-    a.zones[0]=D.newZone(card("Curse of Dragon"),{placedTurn:1});
+    put("Curse of Dragon");
     for(const n of ["Kuribah","Kuribee","Kuriboo","Kuribeh","Kuriboh","Kuribabylon"])a.deck.push(card(n));
     await play("Five Star Twilight");assert.equal(d.monsters(0).length,5);
     await d.doAction(0,d.mainActions(0).find(o=>o.act==="ignition"&&o.zone.card.no===N("Kuribah")));
@@ -351,6 +368,114 @@ function setup(){
     await d.doAction(0,d.mainActions(0).find(o=>o.act==="activate"));
     assert.equal(a.hand[0].no,N("Goddess Urd's Verdict"));
     await play("Valkyrie's Embrace");assert(a.zones[0].defense);assert.equal(b.banished.length,1);
+  }
+  {
+    const {d,a,put,play}=setup();
+    put("Iron Hans");a.hand.push(...["The Fang of Critias","The Eye of Timaeus","The Claw of Hermos"].map(n=>card(n)));
+    for(const n of ["Critias","Hermos","Timaeus"])a.deck.push(card("Legendary Knight "+n));
+    const boss=card("Timaeus the Knight of Destiny");a.fusion.push(boss);const lp=a.lp;
+    await play("Legend of Heart");
+    assert.equal(a.lp,lp-2000);assert.equal(a.banished.length,3);
+    assert.equal(d.monsters(0).length,3);
+    assert(!D.fusionsFrom(d,0,d.monsters(0).map(m=>m.card)).length);
+    await d.doAction(0,d.mainActions(0).find(o=>o.act==="contact"));
+    assert.equal(a.zones[0].card,boss);
+    await d.destroy(a.zones[0],"battle");assert.equal(d.monsters(0).length,3);
+  }
+  {
+    const {d,a,b,put}=setup();
+    put("Dark Sanctuary",10);const board=put("Destiny Board",5);d.turnPlayer=1;
+    for(const letter of "INAL")a.deck.push(card('Spirit Message "'+letter+'"'));
+    for(let i=0;i<4;i++)await d.live(board).endPhase(d,board,0);
+    assert.equal(d.monsters(0).length,4);assert.equal(d.over?.winner,0);
+  }
+  {
+    const {d,a,b,put}=setup();
+    const m=put("Iron Knight",0,1);
+    await d.specialSummon(0,card("Holding Arms"));
+    const arms=a.zones[0];assert(m.negated);assert(!d.canAttack(m,1));
+    assert(!await d.destroy(arms,"effect"));await d.toHand(arms.card,"effect");
+    assert(!m.negated);assert(d.canAttack(m,1));
+  }
+  {
+    const {d,a,b,put,play}=setup();
+    put("Golden Castle of Stromberg",10);
+    a.deck.push(card("Pumpkin Carriage"),card("Glass Slippers"));
+    await d.specialSummon(0,card("Prinzessin"));
+    const princess=a.zones[0];assert.equal(d.atkOf(princess),1300);
+    assert(!await d.destroy(a.zones[10],"effect"));
+    const m=put("Iron Hans",0,1);d.opts.controllers[0]={choose:(d,r)=>r.type==="zones"?r.options.findIndex(o=>o.zone===m):0};await d.live(princess).onBattleDamage(d,princess,0,null);
+    assert.equal(d.atkOf(m),200);assert(!d.canAttack(m,1));
+  }
+  {
+    const {d,a,b,put,play}=setup();
+    const z=put("Dark Magician");await play("Dragon Nails");
+    assert.equal(d.atkOf(z),3100);await d.destroy(z,"battle");
+    assert.equal(a.zones[0].card,z.card);assert.equal(d.atkOf(a.zones[0]),3100);
+    await d.destroy(a.zones[5],"effect");assert.equal(a.banished.length,1);
+  }
+  {
+    const {d,a,b,put,play}=setup();
+    const z=put("Kuriboh"),m=put("Dark Magician",0,1);
+    a.grave.push(card("Kuriboh"));b.grave.push(card("Kuriboh",1));
+    a.hand.push(card("Blue-Eyes White Dragon"));
+    await play("Tribute Burial");
+    const choice=d.mainActions(0).find(o=>o.burial);assert(choice);await d.doAction(0,choice);
+    assert.equal(a.banished.length,1);assert.equal(b.banished.length,1);assert(d.locate(z));
+    assert.equal(d.monsters(0).length,2);
+  }
+  {
+    const {d,a,b,put,play}=setup();
+    put("Toon World",5);put("Toon Goblin Attack Force");b.grave.push(card("Mirror Force",1));
+    await play("Mimicat");
+    const mirror=a.zones.find(t=>t?.card.no===N("Mirror Force"));assert(mirror&&!mirror.faceUp);
+    assert.equal(mirror.card.owner,1);
+  }
+  {
+    const {d,a,b,put}=setup();
+    const victim=put("Kuriboh",0,1);put("Doomcaliber Knight",1,1);put("Orgoth the Relentless");
+    await d.doAction(0,d.mainActions(0).find(o=>o.act==="ignition"));
+    assert.equal(b.grave.length,1);assert(!a.zones[0]);assert(d.locate(victim));
+  }
+  {
+    const {d,a,b,put}=setup();
+    const m=put("Penguin Torpedo");const enemy=put("Kuriboh",0,1);
+    await d.attackWith(0,m,null);
+    assert.equal(d.controllerOf(enemy),0);assert(!d.canAttack(enemy,0));assert(!d.locate(m));
+  }
+  {
+    // A Battle Step hand effect must appear as an activation, never an attacker.
+    const {d,a}=setup();a.hand.push(card("Juragedo"));d.phase="battle";
+    const ai=D.ai(),lp=a.lp;
+    d.opts.controllers[0]={choose(duel,r){
+      if(r.type==="battle"){
+        const i=ai.choose(duel,r);
+        assert(r.options[i]?.end||r.options[i]?.zone&&!r.options[i].act);
+        const hand=r.options.findIndex(o=>o.act==="hand-effect");
+        if(hand>=0)return hand;
+        return r.options.findIndex(o=>o.end);
+      }
+      return controller.choose(duel,r);
+    }};
+    await d.battlePhase(0);
+    assert.equal(a.lp,lp+1000);assert.equal(a.zones[0].card.no,N("Juragedo"));
+  }
+  {
+    const {d,a,b,put}=setup();
+    const trap=put("Dark Spell Regeneration",0);
+    d.take(trap.card);a.grave.push(trap.card,card("The Winged Dragon of Ra"));
+    a.hand.push(card("Monster Reborn"));put("Iron Hans",0,1);
+    const o=d.mainActions(0).find(o=>o.act==="grave-effect");assert(o);
+    await d.doAction(0,o);
+    assert.equal(a.zones[0].card.no,N("The Winged Dragon of Ra"));
+    assert.equal(b.grave.length,1);assert.equal(a.banished[0],trap.card);
+  }
+  {
+    const {d,a,put,play}=setup();
+    const z=put("Dark Magician");
+    const trap=put("Black Illusion",5);trap.faceUp=false;trap.placedTurn=1;
+    await d.doAction(0,d.mainActions(0).find(o=>o.act==="activate"));
+    assert(z.negated);assert(!await d.destroy(z,"battle"));
   }
   console.log("Duel Memories sources, triggers, summons, targeting and costs passed");
 })();

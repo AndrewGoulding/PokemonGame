@@ -1199,8 +1199,8 @@
   }
   function actionLabel(o) {
     switch (o.act) {
-      case "summon": return o.discount ? "Skill Summon" : "Summon"; case "set-monster": case "set-spell": return "Set";
-      case "activate": return "Activate"; case "ignition": case "hand-effect": return "Use effect";
+      case "summon": return o.free || o.burial || o.slime ? o.label : o.discount ? "Skill Summon" : "Summon"; case "set-monster": case "set-spell": return "Set";
+      case "activate": return "Activate"; case "ignition": case "hand-effect": return o.eff?.granted ? "Sword effect" : "Use effect";
       case "special-hand": return "Special Summon"; case "flip-summon": return "Flip Summon";
       case "position": return o.zone.defense ? "Attack Position" : "Defense Position";
       default: return o.zone && o.label && /attacks$/.test(o.label) ? "Attack" : o.label;
