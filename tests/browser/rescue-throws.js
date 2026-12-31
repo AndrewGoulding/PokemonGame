@@ -19,7 +19,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
   });
   async function toss(turn,name){
     await s.wait(490);
-    await s.press("Backspace");
+    await s.press("i");
     await s.page.waitForSelector('.rescue-opening[data-mode="items"]',{timeout:6000});
     await s.press("z");await s.press("ArrowUp");await s.press("ArrowUp");
     const label=await s.eval(()=>document.querySelector(".rescue-opening")?.getAttribute("aria-label"));
@@ -50,7 +50,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert(!(await toss(11,"Apple")).fx.hungry);
     // Give the last Protein to Squirtle and accept the held Gummi in exchange.
     await s.wait(500);
-    for(const key of ["Backspace","z","ArrowDown","z","ArrowDown","z","z"])await s.press(key);
+    for(const key of ["i","z","ArrowDown","z","ArrowDown","z","z"])await s.press(key);
     await s.page.waitForFunction(()=>Game.player.realms.rescue.run.windActions===12,null,{timeout:8000});
     await s.wait(600);await s.shot("item-master");
     const final=await state();

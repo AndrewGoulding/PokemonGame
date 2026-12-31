@@ -19,16 +19,16 @@ const T=require("./lib"),assert=require("node:assert/strict");
   const idle=()=>until(()=>Overworld.idle());
   const shot=async name=>{await s.eval(()=>Screen.printed());await s.wait(180);await s.shot(name);};
   try{
-    await s.boot();
-    await s.press("z");await until(()=>document.getElementById("textbox").textContent.includes("Mailbox"));
+    await s.boot();await place(15,17,"left");
+    await s.press("z");await until(()=>(document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent).includes("Mailbox"));
     await shot("partner");await idle();
     await place(16,16,"left");await s.press("z");
-    await until(()=>document.getElementById("textbox").textContent.includes("warning tag"));
+    await until(()=>(document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent).includes("warning tag"));
     await shot("tag");await idle();
     await place(15,17);await s.press("z");
     await until(()=>GbaMenus.showing==="multichoice");
     await s.shot("mail");await s.press("ArrowDown");await s.press("z");
-    await until(()=>document.getElementById("textbox").textContent.includes("Why?"));await shot("why");
+    await until(()=>(document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent).includes("Why?"));await shot("why");
     await until(()=>GbaMenus.showing==="multichoice");await s.press("z");
     await until(()=>Game.player.realms.rescue.run?.zone===1&&Overworld.idle());
     await s.shot("thunderwave");
@@ -39,7 +39,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       t.story.push("friends","Team Meanies");
       await Overworld.teleport({map:"RescueBase",x:15,y:20,facing:"up"});
     });
-    await s.press("z");await until(()=>document.getElementById("textbox").textContent.includes("Wynaut"));
+    await s.press("z");await until(()=>(document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent).includes("Wynaut"));
     await shot("builders");await idle();
     await s.eval(()=>{
       const t=Game.player.realms.rescue;
@@ -47,7 +47,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       t.story.push("base","Luminous Cave","Team formation");
     });
     await s.press("z");
-    await until(()=>document.getElementById("textbox").textContent.includes("Medicham"));
+    await until(()=>(document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent).includes("Medicham"));
     await shot("medicham");await until(()=>Game.player.realms.rescue.story.includes("Medicham")&&Overworld.idle());
     assert(await s.eval(()=>{
       const t=Game.player.realms.rescue;
@@ -56,7 +56,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       return t.baseMorning==="Meteor report"&&Save.write(Game.player).ok;
     }));
     await s.page.reload();await s.boot();
-    await until(()=>document.getElementById("textbox").textContent.includes("Xatu"));
+    await until(()=>(document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent).includes("Xatu"));
     await shot("morning");await until(()=>Game.player.realms.rescue.story.includes("Meteor report")&&Overworld.idle());
     assert(await s.eval(()=>{
       const t=Game.player.realms.rescue;

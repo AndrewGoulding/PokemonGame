@@ -251,7 +251,7 @@ function controls(s,state,save,legends=false,wish){
         });
         if(slot>=0){
           await s.wait(350);
-          await s.press("Backspace");
+          await s.press("i");
           await s.page.waitForSelector('.rescue-opening[data-mode="items"]',{timeout:5000});
           if(slot>=10)await s.press("ArrowRight");
           for(let j=0;j<slot%10;j++)await s.press("ArrowDown",70);

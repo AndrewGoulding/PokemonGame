@@ -68,6 +68,8 @@ window.RescueDirector=(()=>{
     if(set==="178/2")actors[1].sleep=true;
     // The partner dozes off outside the base until the first reaction.
     if(set==="101/18"){
+      // The ground script starts Pelipper airborne before cue 7 lowers it.
+      actors.find(a=>a.name==="Pelipper").height=RescueRecordData.delivery.high;
       const partner=actors[1];
       partner.sleep=true;
       const [wake,...later]=partner.cues[6];

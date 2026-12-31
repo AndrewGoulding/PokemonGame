@@ -26,7 +26,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       delete f.traps[k];delete f.loot[k];RescueFloor.drop(t.run,f,k,221);
     });
     for(const [page,steps,vision] of [["ground",2,4],["held",2,6],["bag",0,7]]){
-      await press("Backspace");await mode("items");
+      await press("i");await mode("items");
       if(steps)await press("ArrowRight");
       await press("z");await mode("item-actions");
       for(let i=0;i<steps;i++)await press("ArrowDown");

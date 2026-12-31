@@ -4,8 +4,8 @@ window.Rescue = (() => {
   // B24E 080FF774 and 080FF7EC. Red omits the eighth (touch) entry.
   // The two control descriptions use the browser's keyboard bindings.
   const hints=[
-    ["Controls", "V or L + Z   Use set move\nL + X   Display message log\nT   Throw set item\nR + directions   Move diagonally\nC + direction   Turn in place\nPeriod   Wait one turn\nEscape   Open the dungeon menu"],
-    ["Orientation", "Avoid attacks by moving diagonally.\nHold R and two directions to move\nonly diagonally.\nTo face a target without taking a\nstep, hold C and press a direction."],
+    ["Controls", "Y, V or L + Z   Use set move\nL + X   Display message log\nT   Throw set item\nI   Open Toolbox\nR + directions   Move diagonally\nSelect/C + direction   Turn in place\nPeriod   Wait one turn\nEscape   Open the dungeon menu"],
+    ["Orientation", "Avoid attacks by moving diagonally.\nHold R and two directions to move\nonly diagonally.\nTo face a target without taking a\nstep, hold Select (Backspace) or C\nand press a direction."],
     ["Seeds", "Seeds can be thrown.\nThey are usually for eating, but throw\nthem at foes to get the same effect.\nIf you have any Seeds you don't want\nto eat, try throwing them at foes.\nYou can also throw them at partners.\nIf they hit, their effects will be felt."],
     ["Moves", "Normal-, Steel-, Poison-, Ground-,\nFlying-, Bug-, Rock-, Ghost-, and\nFighting-type moves are based on\nAttack and Defense. Fire-, Dark-,\nWater-, Grass-, Electric-, Ice-,\nPsychic-, and Dragon-type moves\nare based on Sp. Atk. and Sp. Def."],
     ["Range", "All moves have a range of effect.\nA move that affects a room, such as\nGrowl, reaches 2 tiles when in a\ncorridor. However, if the visibility is\nlimited to only 1 tile, the move's\nrange will be likewise restricted.\nCheck the descriptions of moves!"],
@@ -279,7 +279,11 @@ window.Rescue = (() => {
       people.push({name,x,y,dir:"down",action});
       seen.add(name);
     }
-    if(story.firstMail(s))place(s.partner,"checkMail");
+    if(story.firstMail(s)){
+      // Wait beside the mailbox, leaving the path from the door clear.
+      people.push({name:s.partner,x:14,y:17,dir:"right",action:"checkMail"});
+      seen.add(s.partner);
+    }
     for(const {key} of story.yardGuests(s))place(story.visitorSpecies[key],"yard:"+key);
     for(const key of story.baseTalk(s))place(RescueScenes[key][0].split(":")[0],"yardTalk:"+key);
     return people;
@@ -464,7 +468,7 @@ window.Rescue = (() => {
     const tiles=Array(width*height).fill(0), cells=[], rooms=[];
     const params=[1,2].includes(run.mapparam)&&(zone<75||run.mazeLayout)&&RescueFloor.params(zone,depth);
     // Legacy rows used music IDs in place of B24E tilesets.
-    const theme=[5,6,7,9,10,11,12,13,14,17,18,19,20,21,23,26,27,28,29,31,32,33,34,35,36,37,38,40,41,43,44,45,46,53,56,57,58,59,60,62].includes(zone)?(params||RescueFloor.params(zone,depth)).tileset:legacyTheme;
+    const theme=[1,5,6,7,9,10,11,12,13,14,17,18,19,20,21,23,26,27,28,29,31,32,33,34,35,36,37,38,40,41,43,44,45,46,53,56,57,58,59,60,62].includes(zone)?(params||RescueFloor.params(zone,depth)).tileset:legacyTheme;
     const procedural=params&&zone!==21&&!params.fixed_room_id&&!guards.length;
     if(params&&shared&&run.romLayout&&RescueLayout.available){
       const result=RescueLayout.floor(generator,params,zone,depth,enemies,{theme,guards,target},run.enemyRng);

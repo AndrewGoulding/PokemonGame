@@ -9,7 +9,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
   },null,{out:"/tmp/rescue-music-box",storage:{"pokemon-sound":"off"}});
   try{
     await s.boot();
-    await s.press("Backspace");
+    await s.press("i");
     await s.page.waitForSelector('.rescue-opening[data-mode="items"]');
     await s.press("z");
     await s.page.waitForSelector('.rescue-opening[data-mode="item-actions"]');

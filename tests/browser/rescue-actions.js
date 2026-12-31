@@ -8,7 +8,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     Object.assign(team,{hero:"Pikachu",partner:"Squirtle",moves:{Pikachu:["Quick Attack"]}});
     p.location=Rescue.begin(team,1);
     RescueActions.set(team,"Quick Attack");
-  },null,{out:"/tmp/rescue-actions",onMissing:path=>{if(path!=="/favicon.ico")missing.add(path);}});
+  },null,{out:"/tmp/rescue-actions",storage:{"pokemon-sound":"off"},onMissing:path=>{if(path!=="/favicon.ico")missing.add(path);}});
   const state=()=>s.eval(()=>{
     const team=Game.player.realms.rescue;
     return {...Overworld.position(),aim:team.run.aim,turn:team.run.windActions||0,
@@ -28,6 +28,10 @@ const T=require("./lib"),assert=require("node:assert/strict");
       await Overworld.teleport({map:"TinyWoods",x:10,y:10,facing:"down"});
     });
     const key=s.page.keyboard;
+    await key.down("Backspace");await s.press("ArrowDown");await key.up("Backspace");
+    const aimed=await state();
+    assert.deepEqual([aimed.y,aimed.aim,aimed.turn],[10,0,0]);
+    assert.equal(await s.eval(()=>!!GbaMenus.showing),false);
     await key.down("c");await s.press("ArrowRight");await key.up("c");
     const turned=await state();
     assert.equal(turned.aim,2);assert.equal(turned.turn,0);assert.equal(turned.x,10);
@@ -35,7 +39,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await key.up("ArrowDown");await key.up("r");await s.wait(550);
     const moved=await state();
     assert.deepEqual([moved.x,moved.y,moved.aim,moved.turn],[11,11,1,1]);
-    await s.press("v");await s.page.waitForFunction(()=>Overworld.idle());
+    await s.press("y");await s.page.waitForFunction(()=>Overworld.idle());
     await s.wait(250); // shared key debounce starts after the animation
     assert.equal((await state()).pp,turned.pp-1);
     await s.press(".");await s.wait(250);

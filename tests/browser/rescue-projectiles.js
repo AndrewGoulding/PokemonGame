@@ -27,7 +27,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       return Game.player.realms.rescue.run.hp;
     });
     for(const turn of [1,2]){
-      await s.press("Backspace");
+      await s.press("i");
       await s.page.waitForSelector('.rescue-opening[data-mode="items"]',{timeout:6000});
       await s.press("z");await s.shot("menu-"+turn);await s.press("z");
       await s.page.waitForFunction(i=>window.shots.length===i,turn,{timeout:8000});

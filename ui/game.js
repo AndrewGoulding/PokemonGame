@@ -15292,7 +15292,9 @@
         follower: (map) => {
           if(RescueScreen.owns(map)){
             if(RescueFriends.maps[map]||map===Rescue.woods)return [];
-            const party=RescueFriends.party(player.realms.rescue).slice(1);
+            const team=player.realms.rescue;
+            const party=RescueFriends.party(team).slice(1).filter(key=>
+              !(map===Rescue.base&&key===team.partner&&RescueStory.firstMail(team)));
             return party.map(key=>{
               const species=RescueFriends.speciesName(key);
               if(!species.startsWith("Unown "))return follower.look(map,{species});
@@ -15403,7 +15405,6 @@
         }
       }
       else if (ev.type === "rescue") await rescueEvent(ev.kind,ev.level,ev.offset);
-      else if (ev.type==="select" && RescueScreen.owns(player.location.map)) await rescueEvent("bag");
       else if (ev.type === "alefgard-fight") await alefgardFight(ev.landmark);
       else if (ev.type === "alefgard-room") await alefgardInterior(ev.sign);
       else if (ev.type === "street-fight") await streetFight(ev.foes);

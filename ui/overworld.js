@@ -416,6 +416,7 @@
   let ignoreInputUntil = 0;
 
   const dungeonKeys=new Set();
+  const aimingInPlace=()=>dungeonKeys.has("c")||dungeonKeys.has("select");
   let dungeonCommand;
   const inDungeon=()=>me.map==="TinyWoods"&&ctx?.player.realms?.rescue?.run;
   const KEY_DIRS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
@@ -423,13 +424,20 @@
 
   document.addEventListener("keydown", (e) => {
     if (!running || paused) return;
+    if(e.key.toLowerCase()==="i"&&window.RescueScreen?.owns(me.map)){
+      if(!e.repeat&&performance.now()>=ignoreInputUntil)pressedSelect=true;
+      e.preventDefault();return;
+    }
+    if(e.key==="Select"&&window.RescueScreen?.owns(me.map)){
+      dungeonKeys.add("select");e.preventDefault();return;
+    }
     if(inDungeon()){
       const key=e.key.toLowerCase();
       if(["r","l","c"].includes(key)){dungeonKeys.add(key);e.preventDefault();return;}
       if(!e.repeat&&performance.now()>=ignoreInputUntil){
         if(key==="x"&&dungeonKeys.has("l"))dungeonCommand="messageLog";
         if(key==="t")dungeonCommand="setItem";
-        if(key==="."||key==="v")dungeonCommand=key==="."?"wait":"setMove";
+        if(key==="."||key==="v"||key==="y")dungeonCommand=key==="."?"wait":"setMove";
         if(["z"," ","enter"].includes(key))dungeonCommand=bDown?"wait":dungeonKeys.has("l")?"setMove":"attack";
         if(dungeonCommand){e.preventDefault();return;}
       }
@@ -2041,7 +2049,7 @@
     if (pendingEvent) { const ev = pendingEvent; pendingEvent = null; return finish(ev); }
     if (pressedMenu) { pressedMenu = false; return finish({ type: "menu" }); }
     if (pressedNav) return finish({ type:"dexnav" });
-    if (pressedSelect) { pressedSelect = false; return finish({ type: "select" }); }
+    if (pressedSelect) { pressedSelect = false; return finish(window.RescueScreen?.owns(me.map)?{type:"rescue",kind:"bag"}:{type:"select"}); }
     if(inDungeon()){
       const s=ctx.player.realms.rescue;
       const d=RescueActions.direction(held,dungeonKeys.has("r"));
@@ -2051,7 +2059,7 @@
         savePosition();
       }
       if(dungeonCommand)return finish({type:"rescue",kind:dungeonCommand});
-      if(d<0||dungeonKeys.has("c")){me.carry=0;return;}
+      if(d<0||aimingInPlace()){me.carry=0;return;}
       const dest=RescueActions.step(s,me,d);
       if(dest){
         startStep(dest,me.facing,false,(bDown&&s.run.belly?RUN_SPEED:WALK_SPEED)*(s.fast?2:1));
@@ -2061,6 +2069,10 @@
     }
     if (pressedA) { pressedA = false; return interact(); }
     const dir = heldDir();
+    if(dungeonKeys.has("select")&&window.RescueScreen?.owns(me.map)){
+      if(dir){me.facing=dir;savePosition();}
+      me.turnTimer=me.carry=0;return;
+    }
     if (me.avatar === "bike" && World.isPullDown(World.blockAt(me.map, me.x, me.y).behavior)) return slope(dir);
     if (me.avatar === "bike" && bikeHop(dir)) return;
     // On a current, it carries you (World.currentStep) wherever you press.
@@ -2444,7 +2456,7 @@
       if (me.move.bikeHop) hop = -JUMP_Y_LOW[Math.min(15, Math.floor(t))];
       else if (me.move.jump || me.move.dismount || me.move.hop) hop = Math.sin((t / me.move.dist) * Math.PI) * (me.move.jump ? 10 : 6);
     }
-    if(window.RescueScreen?.drawScene?.(g)){hideAreaName();drawOverlays();return;}
+    if(window.RescueScreen?.drawScene?.(g,me.map)){hideAreaName();drawOverlays();return;}
     if(window.RescueScreen?.inCave){
       RescueScreen.drawCave(g,ctx.player.realms.rescue);
       drawOverlays();
@@ -2527,7 +2539,7 @@
       drawPatches(name, ox - camX, oy - camY, "");
       drawMetatiles(name, ox - camX, oy - camY, false);
       drawTracks(name, ox - camX, oy - camY);
-      if (window.RescueScreen?.owns(name)) RescueScreen.draw(g,name,ox-camX,oy-camY,ctx.player,me.move,dungeonKeys.has("c"));
+      if (window.RescueScreen?.owns(name)) RescueScreen.draw(g,name,ox-camX,oy-camY,ctx.player,me.move,aimingInPlace());
       else if (ctx.drawMap) ctx.drawMap(g, name, ox - camX, oy - camY);
     }
     g.filter = "none";
@@ -2623,7 +2635,7 @@
     const lift = me.lift || 0;
     const meSunk = !me.move && me.avatar === "walk" && !lift ? sunkAt(me.map, me.x, me.y) : 0;
     if (!me.hidden && window.RescueScreen?.owns(me.map))
-      sprites.push({y:py,over:false,draw:()=>RescueScreen.hero(g,ctx.player.realms.rescue,px-camX,py-camY,me.facing,!!me.move,dungeonKeys.has("c"),dungeonKeys.has("r"))});
+      sprites.push({y:py,over:false,draw:()=>RescueScreen.hero(g,ctx.player.realms.rescue,px-camX,py-camY,me.facing,!!me.move,aimingInPlace(),dungeonKeys.has("r"))});
     else if (!me.hidden && !(fly && fly.player !== undefined)) sprites.push({ y: py, over: !!onEscalator || meOver || lift >= 16, draw: () => drawSprite(sheet, w, 32, frame, me.facing === "right", px - camX + dx, py - camY - hop + bob + dy - lift, meSunk, true, null, arena ? 21/32 : m.realm==="yugioh" ? 38/32 : 1),
       refl: () => !lift && drawReflection(sheet, w, 32, frame, me.facing === "right", px - camX + dx, py - camY - hop + bob + dy,
         [[me.x, me.y]].concat(me.move && (me.move.tmap || me.map) === me.map ? [[me.move.tx, me.move.ty]] : []), camX, camY) });

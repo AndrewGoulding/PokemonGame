@@ -531,6 +531,54 @@ window.RescueScreen=(()=>{
   function camera(focus,size,view){
     return size<view?Math.floor((view-size)/2):Math.min(0,Math.max(view-size,Math.round(view/2-focus)));
   }
+  let departing=false,journey;
+  // B24E AnimateMonPath: one second at each end and two pixels per frame.
+  async function travelMap(s,zone){
+    if(typeof document==="undefined"||globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches)return;
+    const map=artwork("map"),leader=RescueFriends.leader(s);
+    try{await Promise.all([map.decode(),RescueSprites.load(leader)?.ready]);}
+    catch{return;}
+    const [x,y]=RescueVerified.pins[63], [tx,ty]=RescueVerified.pins[zone];
+    const frames=Math.max(1,Math.floor(Math.max(Math.abs(tx-x),Math.abs(ty-y))/2));
+    const start=performance.now();
+    let skip=0;
+    const advance=e=>{
+      const frame=(performance.now()-start)*.06;
+      if(frame>=60&&frame<60+frames&&["z","x","b"," "].includes(e.key.toLowerCase()))skip=60+frames-frame;
+    };
+    document.addEventListener("keydown",advance);
+    try{
+      journey=g=>{
+        const frame=Math.floor((performance.now()-start)*.06+skip);
+        const t=Math.min(frames,Math.max(0,frame-60))/frames;
+        const px=x+Math.trunc((tx-x)*t),py=y+Math.trunc((ty-y)*t);
+        const dx=Math.max(0,Math.min(240,Math.max(px-192,Math.min(x-120,px-48))));
+        const dy=Math.max(0,Math.min(160,Math.max(py-112,Math.min(y-80,py-48))));
+        g.drawImage(map,dx,dy,240,160,0,0,240,160);
+        const {rect,box,text}=RescueOpening.painter(g);
+        for(const i of new Set([...s.cleared,zone,63])){
+          const pin=RescueVerified.pins[i];
+          if(!pin)continue;
+          rect(pin[0]-dx-2,pin[1]-dy-2,5,5,"#172339");
+          rect(pin[0]-dx-1,pin[1]-dy-1,3,3,i===zone?"#ffdf56":"#fff");
+        }
+        const dir=(Math.round(Math.atan2(tx-x,ty-y)*4/Math.PI)+8)%8;
+        actor(g,leader,px-dx-8,py-dy-16,dir,true,0,frame);
+        if(t===1){
+          const top=py-dy<=80?132:4;
+          box(92,top,136,24);text(Rescue.zones[zone].name,160,top+6,"#fff",true);
+        }
+      };
+      while((performance.now()-start)*.06+skip<120+frames)await new Promise(requestAnimationFrame);
+    }finally{document.removeEventListener("keydown",advance);journey=null;}
+  }
+  function drawScene(g,map){
+    if(window.RescueDirector?.draw(g,actor))return true;
+    if(!departing||map===woods)return false;
+    g.save();g.fillStyle="black";g.fillRect(0,0,240,192);
+    if(journey)journey(g);
+    g.restore();return true;
+  }
   async function atlas(areas,s){
     const map=artwork("map");
     await map.decode();
@@ -1365,6 +1413,16 @@ window.RescueScreen=(()=>{
         if(d.saveRequired&&!await actions.saveRescue("departure",zone))return;
       }
       if(jobs.length)await say(jobs.map(j=>J.place(j)+" — "+J.task(j)));
+      if(!staged)return enterDungeon(zone);
+      // Keep an opaque backing under the approach scene until teleport
+      // changes the actual field map. The old yard still renders during fades.
+      departing=true;
+      try{
+        if(zone===1&&!s.cleared.includes(1)&&!story.has(s,"entry1"))await travelMap(s,zone);
+        return await enterDungeon(zone);
+      }finally{departing=false;journey=null;}
+    }
+    async function enterDungeon(zone){
       const approach=story.approach(s,zone,staged);
       if(approach.length)await say(approach);
       if(zone>=75)await dojoTalk(4,Rescue.zones[zone].name);
@@ -3433,8 +3491,8 @@ window.RescueScreen=(()=>{
           const choice=await pick(displayName(n)+" • "+(r.setMoves?.[n]||"No set move"),
             ["Use move","Set move","Attack","Wait","Face",...(leaders.length?["Leader"]:[]),"Controls"]);
           if(!choice)return;
-          if(choice==="Controls")return say(["Arrows or WASD to move. Hold R for diagonals only. Hold C to turn in place.",
-            "Z attacks or checks for a trap. V or L + Z uses the set move. T throws the set item. Period or X + Z waits."]);
+          if(choice==="Controls")return say(["Arrows or WASD to move. Hold R for diagonals only. Hold Select or C to turn in place.",
+            "Z attacks or checks for a trap. Y, V or L + Z uses the set move. T throws the set item. Period or X + Z waits."]);
           if(choice==="Leader"){
             const who=await pick("Switch to whom?",leaders);
             if(!who)return;
@@ -3450,7 +3508,7 @@ window.RescueScreen=(()=>{
           if(choice==="Use move"||choice==="Set move"){
             move=await pick(choice,A.options(s),m=>(m===r.setMoves?.[n]?"* ":"")+m+"   "+M.pp(s,n,m)+" PP");
             if(!move)return;
-            if(choice==="Set move"){A.set(s,move);return say(move+" set. Press V to use it.");}
+            if(choice==="Set move"){A.set(s,move);return say(move+" set. Press Y or V to use it.");}
             action="move";
           }else action=choice.toLowerCase();
         }
@@ -3711,7 +3769,9 @@ window.RescueScreen=(()=>{
         const lines=story.finish(s,id,first,r,staged);
         // Check before joining scenes consume their lines.
         const ordinary=id<75&&r.wish==null&&!r.escort&&(!first||(!lines.length&&id!==17));
-        if(first&&id===0&&staged)await say(lines.splice(0));
+        // Play the cave rescue before loading the base underneath the scene.
+        const openingRescue=first&&staged&&(id===0||id===1);
+        if(openingRescue)await say(lines.splice(0));
         // The verdict is at the dais. The reunion and reward are back at base.
         if(judgment)await say(lines.splice(0,RescueDirection.verdictLength));
         if(id===13&&r.escort==="Gengar #9999")await say(lines.splice(0,RescueScenes["9-Tail Crest"].length));
@@ -3752,11 +3812,11 @@ window.RescueScreen=(()=>{
           await morning();
         }
 
-        if(!summary&&!lines.length&&!r.completed&&!(first&&id===28))lines.push(Rescue.zones[id].name+" cleared!");
+        if(!openingRescue&&id!==0&&!summary&&!lines.length&&!r.completed&&!(first&&id===28))lines.push(Rescue.zones[id].name+" cleared!");
         return rewards([...lines,...(r.receipt||[])],ordinary?"success":null);
       }
       default:if(Rescue.stats[name])return fight(name,level,!!offset?.boss);
     }
   }
-  return {forestCamera,get focus(){return focus;},get showingGang(){return !!gangScene;},drawScene:g=>window.RescueDirector?.draw(g,actor),owns,track,draw,camera,drawArea,hero,quiz,hud,event,drawCave,get inCave(){return inCave;}};
+  return {forestCamera,get focus(){return focus;},get showingGang(){return !!gangScene;},drawScene,owns,track,draw,camera,drawArea,hero,quiz,hud,event,drawCave,get inCave(){return inCave;}};
 })();

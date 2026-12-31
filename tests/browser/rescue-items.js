@@ -18,7 +18,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     const t=Game.player.realms.rescue,r=t.run,k=Game.player.location.y*56+Game.player.location.x;
     return {bag:t.bag,held:t.held,set:r.setItem,turn:r.windActions||0,belly:r.belly,ground:Rescue.floor.loot[k]};
   });
-  const open=async()=>{await s.wait(600);await press("Backspace");await mode("items");};
+  const open=async()=>{await s.wait(600);await press("i");await mode("items");};
   const down="ArrowDown",right="ArrowRight";
   try{
     await s.page.emulateMedia({reducedMotion:"reduce"});

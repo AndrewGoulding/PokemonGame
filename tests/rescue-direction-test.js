@@ -64,6 +64,14 @@ for(const [set,beat] of [["178/2",D.beats.woodsDefeat[1]],["101/18",D.beats[0][4
   Array.from(R.perform(stage,hero,beat[2]));
   assert(!hero.sleep&&!partner.sleep);
 }
+{
+  const stage=R.setup(s,"101/18"),bird=stage.actors.find(a=>a.name==="Pelipper");
+  assert.equal(bird.height,48);
+  Array.from(R.perform(stage,bird,bird.cues[7][0]));
+  assert.deepEqual([bird.x,bird.y,bird.height],[252,280,8]);
+  Array.from(R.perform(stage,bird,bird.cues[7][1]));
+  assert.equal(bird.height,48);
+}
 for(const refusals of [0,1,2]){
   const stage=R.setup(s,"101/17");
   const play=([,owner,steps])=>{
