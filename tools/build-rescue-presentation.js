@@ -10,6 +10,21 @@ const dir="assets/world/rescue/presentation/";
 fs.mkdirSync(dir,{recursive:true});
 const data={poses:Array.from({length:53},(_,i)=>h(0x117f64+i*2)),backgrounds:[],moves:{},statuses:[null]};
 const rgb=p=>[...rom.subarray(p,p+3)];
+// B24E zmappat. Each 4x4 symbol occupies one quadrant of an 8x8
+// tile. The first quadrant stores alternating mask and pixel words.
+const map=ptr(ptr(0x3b0e4c)+4),mapPatterns=ptr(map),mapPalette=ptr(map+4);
+data.mapColors=Array.from({length:16},(_,i)=>i===14?"#204868":
+  "#"+rgb(mapPalette+i*4).map(c=>(c&248).toString(16).padStart(2,"0")).join(""));
+data.mapTiles=Array.from({length:112},(_,i)=>{
+  const p=ptr(mapPatterns+i*16);
+  return Array.from({length:16},(_,n)=>(u(p+4+(n>>2)*8)>>>((n&3)*4)&15).toString(16)).join("");
+});
+data.tacticLevels=Array.from({length:12},(_,i)=>h(0x10a378+2*i));
+data.trapDescriptions=Array.from({length:20},(_,i)=>{
+  const start=ptr(0xf8130+i*4);
+  return rom.toString("latin1",start,rom.indexOf(0,start)).replace(/#c.|#r/g,"")
+    .replace(/~([0-9a-f]{2})/gi,(_,v)=>String.fromCharCode(parseInt(v,16)));
+});
 function tile(buf,width,x,y,start,pal,flags=0){
   for(let j=0;j<8;j++)for(let i=0;i<8;i++){
     const n=(flags&1024?7-i:i)+(flags&2048?7-j:j)*8;

@@ -86,6 +86,39 @@ const assert=require("node:assert/strict"),T=require("./lib");
         team.mapStyle=style;
         if(!known)f.explored.delete(goal);
       }
+      // Isolate each symbol on an already revealed floor cell, then
+      // sample the actual canvas, including transparent portions.
+      const k=goal<500?850:450;
+      const player=Game.player,r=team.run;
+      const original={board:r.board,revealed:r.revealed,vision:r.vision},saved={};
+      for(const key of ["traps","objects","loot","shop","treasure","client"])saved[key]=f[key];
+      const prev=f.tiles[k],wasKnown=f.explored.has(k);
+      const check=pattern=>{
+        clear();RescueScreen.hud(g,player);
+        const pixels=g.getImageData(8+k%56*4,16+Math.floor(k/56)*4,4,4).data;
+        for(let i=0;i<16;i++){
+          const value=pixels[i*4+3]?"#"+Array.from(pixels.slice(i*4,i*4+3),v=>v.toString(16).padStart(2,"0")).join(""):"";
+          const want=pattern[i]==="0"?"":RescuePresentation.mapColors[parseInt(pattern[i],16)];
+          if(value!==want)throw Error(pattern+" at "+i+" got "+value+" expected "+want);
+        }
+      };
+      try{
+        team.mapStyle=1;
+        Object.assign(f,{loot:{},objects:{},traps:{},shop:null,client:null,treasure:null});
+        f.tiles[k]=1;f.explored.add(k);
+        r.board={foes:[],allies:[]};r.revealed=[k];r.vision=2;
+        for(let id=1;id<=20;id++){
+          f.traps[k]=id;
+          check(id===18?"0000055005500000":"2002022002202002");
+        }
+        f.loot[k]=55;check("2002022002202002");
+        r.revealed=[];check("0550555555550550");
+        f.objects[k]="Rattata";check("0220222222220220");
+        r.board.allies.push({k});check("0660666666660660");
+      }finally{
+        Object.assign(f,saved);f.tiles[k]=prev;if(!wasKnown)f.explored.delete(k);
+        Object.assign(r,original);team.mapStyle=style;
+      }
       const reactions=await RescueSprites.reactions();
       for(const fx of reactions){
         clear();

@@ -1091,6 +1091,7 @@
         ...Rescue.dungeonOptions.map(([name,key,values,initial])=>({
           name,key,values,value:Number(team[key]??initial)
         })),
+        ...(team.run?[{name:"Rules",action:"rules"},...(team.cleared.includes(1)?[{name:"Job List",action:"dungeonJobs"}]:[])]:[]),
         ...rows.filter(row=>!row.key||["sound","volume"].includes(row.key))
       ];
       return RescueOpening.options(settings,(i,value)=>{
@@ -1112,6 +1113,7 @@
     const v = await optionScreen(false);
     if (v === "debug") return debugMenu();
     if (v === "quick") return rescueEvent("suspend");
+    if (v === "rules" || v === "dungeonJobs") return rescueEvent(v);
     if (v === "save") await saveGame();
     else if (v === "download") {
       downloadSave();

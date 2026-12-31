@@ -33,9 +33,28 @@ const T=require("./lib"),assert=require("node:assert/strict");
     }
     await press("x","ArrowDown","z","ArrowUp","z");
     assert.equal(await label(),"Tactics");await s.shot("tactics");
-    await press("x","x");await open("Ground");await s.shot("ground");
+    await press("ArrowDown","z");await s.shot("switch");
+    await press("z");
+    assert.equal(await s.eval(()=>Game.player.realms.rescue.run.tactics.Charmander),2);
+    await press("z","ArrowDown","z");
+    assert.equal(await label(),"Go after foes");
+    await press("x","x","z","ArrowUp","ArrowUp","z");
+    assert.equal(await label(),"IQ Skills");
+    await press("z","ArrowDown","z");await s.shot("iq-info");
+    await press("x","x","x");await open("Ground");await s.shot("ground");
     assert.match(await label(),/feet/);
     await press("x");
+    await s.eval(()=>{
+      const p=Game.player,k=p.location.y*56+p.location.x;
+      Rescue.floor.traps[k]=18;
+      p.realms.rescue.run.fx.atk=-2;
+    });
+    await open("Ground");assert.equal(await label(),"Tile underfoot");
+    await s.shot("wonder");await press("ArrowDown","z");
+    assert.equal(await label(),"Wonder Tile");
+    await press("x","z");
+    assert.equal(await s.eval(()=>Game.player.realms.rescue.run.fx.atk),undefined);
+    await press("z");
     assert.deepEqual(s.errors.filter(x=>!x.includes("404")),[]);
     console.log("Dungeon moves, team and ground passed.");
   }finally{await s.shot("last");await s.close();}

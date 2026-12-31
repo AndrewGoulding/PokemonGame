@@ -686,7 +686,7 @@ window.RescueScreen=(()=>{
     }
     for(const [tile,id] of Object.entries(f.traps||{})){
       const k=+tile;
-      if(id!==18&&!run.fx.eyedrops&&!run.revealed?.includes(k)&&C.gear(p.realms.rescue)!==26)continue;
+      if(!visibleTrap(p.realms.rescue,k,id))continue;
       const a=x+k%56*16,b=y+Math.floor(k/56)*16;
       feature(g,id-1,a,b); // Browser trap IDs are one-based.
     }
@@ -1157,60 +1157,72 @@ window.RescueScreen=(()=>{
     g.restore();
   }
 
-  // The GBA map is a four-pixel grid over the field. Only exposed edges
-  // of revealed floor tiles have lines. Doors join rooms to corridors.
+  // B24E zmappat selects one symbol per tile, with actors taking priority
+  // over floor objects. The leader flashes separately over the terrain.
+  let mapAtlas;
   function drawMap(g,p,s,r,f){
+    if(!mapAtlas){
+      const {mapTiles,mapColors}=RescuePresentation;
+      mapAtlas=document.createElement("canvas");
+      mapAtlas.width=mapTiles.length*4;mapAtlas.height=4;
+      const ctx=mapAtlas.getContext("2d");
+      mapTiles.forEach((pattern,i)=>{
+        for(let j=0;j<16;j++){
+          const color=parseInt(pattern[j],16);
+          if(color){ctx.fillStyle=mapColors[color];ctx.fillRect(i*4+j%4,j>>2,1,1);}
+        }
+      });
+    }
     const vision=(r.vision||0)|(C.gear(s)===17?3:0);
     const known=k=>(vision&4)||f.explored.has(k);
-    const open=k=>known(k)&&(f.tiles[k]===1||f.tiles[k]===2);
+    const open=k=>f.tiles[k]===1||f.tiles[k]===2;
     const here=p.location.y*56+p.location.x,room=f.rooms[here];
     const near=k=>room&&room===f.rooms[k]||
       Math.max(Math.abs(k%56-p.location.x),Math.abs(Math.floor(k/56)-p.location.y))<=(f.params?.darkness||2);
-    g.save();
-    g.translate(8,16);
-    if(s.mapStyle===2){g.fillStyle="#08103099";g.fillRect(0,0,224,128);}
-    g.fillStyle="#f8f8f8";
-    f.tiles.forEach((tile,k)=>{
-      if(!open(k))return;
-      const x=k%56*4,y=Math.floor(k/56)*4;
-      if(!open(k-56))g.fillRect(x,y,4,1);
-      if(!open(k+56))g.fillRect(x,y+3,4,1);
-      if(!open(k-1))g.fillRect(x,y,1,4);
-      if(!open(k+1))g.fillRect(x+3,y,1,4);
-    });
-    function mark(k,color){
-      const x=k%56*4,y=Math.floor(k/56)*4;
-      g.fillStyle=color;
-      g.fillRect(x+1,y,2,4);g.fillRect(x,y+1,4,2);
-    }
-    function outline(k,color){
-      const x=k%56*4,y=Math.floor(k/56)*4;
-      g.fillStyle=color;
-      g.fillRect(x,y,4,1);g.fillRect(x,y+3,4,1);
-      g.fillRect(x,y+1,1,2);g.fillRect(x+3,y+1,1,2);
+    const markers=new Map();
+    if(!f.target&&!f.autoClear&&!Rescue.mirageActive(r,f)&&known(f.goal))
+      markers.set(f.goal,fixedRoom(f)?5:6);
+    if(f.treasure&&!f.treasure.locked&&(known(f.treasure.k)||vision&1))markers.set(f.treasure.k,3);
+    for(const key of Object.keys({...f.loot,...f.shop?.goods})){
+      const k=+key;
+      if(f.tiles[k]&&!r.basket?.includes(k)&&(known(k)||vision&1))markers.set(k,3);
     }
     for(const [tile,id] of Object.entries(f.traps||{})){
       const k=+tile;
-      if(known(k)&&(id===18||r.fx.eyedrops||r.revealed?.includes(k)||C.gear(s)===26))
-        outline(k,id===18?"#e0e000":"#e00000");
-    }
-    if(f.treasure&&known(f.treasure.k))outline(f.treasure.k,"#f8c000");
-    if(!f.target&&!f.autoClear&&!Rescue.mirageActive(r,f)&&known(f.goal))outline(f.goal,"#00e0e0");
-    if(f.target&&known(f.goal))mark(f.goal,"#f880f8");
-    for(const key of Object.keys({...f.loot,...f.shop?.goods})){
-      const k=+key;
-      if(f.tiles[k]&&!r.basket?.includes(k)&&(near(k)||vision&1))mark(k,"#0080e0");
+      if(known(k)&&visibleTrap(s,k,id))markers.set(k,id===18?7:4);
     }
     for(const [key,kind] of Object.entries(f.objects)){
-      const item=kind==="Money"||kind==="Berry",k=+key;
-      if(near(k)||vision&(item?1:2))mark(k,item?"#0080e0":"#e00000");
+      const k=+key;
+      if(kind==="Money"||kind==="Berry"){
+        if(known(k)||vision&1)markers.set(k,3);
+      }else if(near(k)||vision&2)markers.set(k,2);
     }
-    if(f.client!=null)mark(f.client,"#ff80ff");
-    for(const {k} of r.board?.allies||Rescue.arrival||[])mark(k,"#e0e000");
-    mark(bossScene?bossScene.hero.y*56+bossScene.hero.x:here,"#f8f8f8");
+    if(f.shop&&!r.thief&&near(f.shop.keeper))markers.set(f.shop.keeper,10);
+    if(f.target&&!f.guardSpawns&&known(f.goal))markers.set(f.goal,10);
+    if(f.client!=null)markers.set(f.client,10);
+    for(const {k} of r.board?.allies||Rescue.arrival||[])markers.set(k,10);
+    const leader=bossScene?bossScene.hero.y*56+bossScene.hero.x:here;
+    markers.delete(leader);
+    const offset=s.mapStyle===2?0:64;
+    function stamp(k,id){
+      g.drawImage(mapAtlas,(offset+id)*4,0,4,4,k%56*4,Math.floor(k/56)*4,4,4);
+    }
+    g.save();g.translate(8,16);
+    f.tiles.forEach((tile,k)=>{
+      const marker=markers.get(k);
+      if(marker)return stamp(k,marker);
+      if(!known(k)||!open(k))return;
+      const edges=(!open(k+56)?1:0)|(k%56===55||!open(k+1)?2:0)|
+        (!open(k-56)?4:0)|(k%56===0||!open(k-1)?8:0);
+      stamp(k,(f.explored.has(k)?16:32)+edges);
+    });
+    if(RescueVisuals.reduced?.matches||!(RescueVisuals.clock()&8))stamp(leader,8);
     g.restore();
   }
-
+  function visibleTrap(s,k,id){
+    const r=s.run;
+    return id===18||r.fx.eyedrops||r.revealed?.includes(k)||C.gear(s)===26;
+  }
   // B24E item receipt states 6–15. The newly received item stays pending
   // until a slot is available or the player confirms throwing it away.
   async function overflow(s,items,slotLabel,view){
@@ -1366,15 +1378,26 @@ window.RescueScreen=(()=>{
       const offsets=tabs.map(([,lines])=>bottom?Math.max(0,lines.length-8):0);
       return choose(null,0,0,tabs.map(([title])=>title),{fullHeight:true,horizontal:true,cursor,
         scroll(i,d){offsets[i]=Math.max(0,Math.min(tabs[i][1].length-8,offsets[i]+d));},
-        render({g,box,text,width,panel,tab,fit},i){
+        render({g,box,text,width,panel,tab,fit,pointer,rect},i){
           const [title,lines]=tabs[i],start=offsets[i],gold="#ffdf56";
           if(r&&panel){
             const plain=["Mission objectives","Message log"].includes(title),y=plain?16:24;
-            if(!plain)tab(title,128);
-            panel(8,y,224,128);
-            if(tabs.length>1)text("< "+(i+1)+"/"+tabs.length+" >",166,14);
-            lines.slice(start,start+8).forEach((line,j)=>fit(line,21,y+8+j*13,197));
-            if(start||lines.length>8)text((start+1)+"-"+Math.min(start+8,lines.length)+"/"+lines.length,171,y+111,gold);
+            const compact=["Stats","Potential recruits"].includes(tabs[0][0]);
+            const hints=tabs[0][0]===Rescue.hints[0][0];
+            const w=compact?160:hints?208:224,h=compact||hints?112:128;
+            if(!plain)tab(title,compact||hints?96:128,i,tabs.length);
+            panel(8,y,w,h);
+            if(i>0){
+              g.save();g.translate(w-14,y-4);g.scale(-1,1);pointer(0,0);g.restore();
+            }
+            if(i+1<tabs.length)pointer(w-13,y-4);
+            lines.slice(start,start+8).forEach((line,j)=>{
+              const range=start+j===tabs[i][2];
+              if(range)rect(20,y+4+j*12,w-24,1,"#b8c0ff");
+              fit(line,21,y+8+j*12,w-26);
+            });
+            if(start)pointer(w-5,y+5,0,true);
+            if(start+8<lines.length)pointer(w-5,y+h-16,0);
             return;
           }
           box(3,3,234,186);
@@ -1790,7 +1813,7 @@ window.RescueScreen=(()=>{
       };
       const pages=[];
       for(let i=0;i<rows.length;i+=10){
-        pages.push({title:"Items",rows:rows.slice(i,i+10).map(slot=>{
+        pages.push({title:i?"Team Toolbox B":"Team Toolbox A",toolbox:true,rows:rows.slice(i,i+10).map(slot=>{
           const row=entry(slot),id=row.id;
           const actions=C.projectiles.includes(id)?["Throw",r.setItem===id?"Deselect":"Set"]:
             [54,118,124].includes(id)||I.hms.includes(id)?[]:[I.verb(id)];
@@ -1810,7 +1833,7 @@ window.RescueScreen=(()=>{
           ...(f.sticky?.includes(k)?[...useActions(ground),"Throw"]:[])]}]});
       for(const n of members){
         const id=B.held(s,n);
-        if(id)pages.push({title:displayName(n),rows:[{...entry([id,B.heldQty(s,n),r.stickyHeld?.includes(n)]),
+        if(id)pages.push({title:displayName(n)+"'s item",rows:[{...entry([id,B.heldQty(s,n),r.stickyHeld?.includes(n)]),
           owner:n,hint:"Held item",actions:["Take",...(rows.length?["Swap"]:[]),...(n===F.leader(s)?[...useActions(id),"Throw"]:[]),"Info"],
           disabled:r.stickyHeld?.includes(n)?["Take","Swap",...useActions(id),"Throw"]:[]}]});
       }
@@ -1819,9 +1842,13 @@ window.RescueScreen=(()=>{
       const view=RescueOpening.toolbox(null,true);
       try{
         for(;;){
-          const selected=await view.dungeonItems(pages,drawItem,offset?.ground?pages.findIndex(p=>p.title==="Ground"):0);
+          const selected=await view.dungeonItems(pages,drawItem,offset?.ground?pages.findIndex(p=>p.title==="Ground"):0,!!offset?.ground);
           if(!selected)return;
           let {row,action}=selected;
+          if(action==="Sort"){
+            B.sort(s);
+            return {sorted:true};
+          }
           if(!action)return row.name;
           const {id,owner}=row;
           if(action==="Set"||action==="Deselect"){
@@ -1845,7 +1872,7 @@ window.RescueScreen=(()=>{
           }
           let member=owner;
           if(action==="Give"){
-            const i=await view.choose("Give to whom?",0,0,members.map(n=>displayName(n)+(B.held(s,n)?"  "+I.label(B.held(s,n)):"")));
+            const i=await view.choose("Give to whom?",0,0,members.map(n=>displayName(n)+(B.held(s,n)?"  "+I.label(B.held(s,n)):"")),{dungeon:true,w:208});
             if(i<0)continue;
             member=members[i];
             if(B.held(s,member)&&await view.choose("Swap held items?",0,0,["Yes","No"])!==0)continue;
@@ -1938,8 +1965,10 @@ window.RescueScreen=(()=>{
           active:leader?r.setMoves?.[n]===m:!r.disabled?.[n]?.includes(m),
           linked:!groups.some(g=>g[0]===m),pp:M.pp(s,n,m)+"/"+M.info.get(m).pp
         }));
-        const actions=moves.map(row=>leader?["Use",row.active?"Deselect":"Set","Info"]:[row.active?"Switch off":"Switch on","Info"]);
-        const selected=await fieldList(displayName(n)+"'s moves",items,{cursor,moves,actions,multiple:team.length>1});
+        const actions=moves.map(row=>leader?["Use",row.active?"Deselect":"Set","Info"]:["Switch","Info"]);
+        const unavailable=items.map(m=>leader&&!r.fx.charging&&
+          !groups.find(g=>g.includes(m)).some(v=>M.pp(s,n,v)>0&&C.allowed(r.fx,v))?["Use"]:[]);
+        const selected=await fieldList(displayName(n)+"'s moves",items,{cursor,moves,actions,unavailable,multiple:team.length>1});
         if(selected===-1)return;
         if(selected.page){page=(page+team.length+selected.page)%team.length;cursor=0;continue;}
         cursor=selected.cursor;
@@ -1956,7 +1985,7 @@ window.RescueScreen=(()=>{
             const range=["Foe in front","Foe in front","Around user","Room","Two tiles","Straight line","Floor","User"][(data.target>>4)&7];
             const lines=RescueOpening.wrap(data.description.replace(/#C.|#R/g,""),195);
             while(lines.length<5)lines.push("");
-            return [move,[...lines,"Range          "+range,"Type             "+data.type]];
+            return [move,[...lines,"Range          "+range,"Type             "+data.type],lines.length];
           }));
         }else if(leader){
           if(moves[cursor].active)delete r.setMoves[n];
@@ -1968,13 +1997,26 @@ window.RescueScreen=(()=>{
         }
       }
     }
+    async function switchList(title,ids,label,active,description,toggle){
+      let cursor=0;
+      while(ids.length){
+        const result=await fieldList(title,ids.map(label),{cursor,shown:8,minHeight:112,
+          marks:ids.map(active),actions:ids.map(()=>["Switch","Info"])});
+        if(result===-1)return;
+        cursor=result.cursor;
+        const id=ids[cursor];
+        if(result.action==="Info")await information([[label(id),RescueOpening.wrap(description(id),194)]]);
+        else toggle(id);
+      }
+    }
     async function dungeonTeam(){
       const leader=F.leader(s),members=F.party(s).filter(n=>n!==r.escort&&r.allyHP?.[n]!==0);
       const hp=n=>n===leader?r.hp:r.recruitHP?.[n]??r.allyHP?.[n]??stats(n).hp;
       const stats=n=>RescueProgress.stats(n,F.level(s,n),s);
       const team=members.map(n=>hp(n)*4<=stats(n).hp?"#f88058":"#f8f800");
       const actions=members.map(n=>n===leader?["Summary","Moves","Check IQ"]:
-        ["Summary","Moves","Talk","Check IQ","Tactics",...(RescueActions.candidates(s).includes(n)?["Leader"]:[])]);
+        ["Summary","Moves","Talk","Check IQ","Tactics",...(r.pending?.includes(n)?["Farewell"]:[]),
+          ...(RescueActions.candidates(s).includes(n)?["Leader"]:[])]);
       let cursor=0;
       for(;;){
         const reply=await fieldList("Team",members.map(displayName),{cursor,team,actions});
@@ -2004,10 +2046,18 @@ window.RescueScreen=(()=>{
           case "Moves":return dungeonMoves(n);
           case "Talk":return say(displayName(n)+": "+line(n,ratio<=.25?"dungeon_hp_low":ratio<=.5?"dungeon_hp_half":"dungeon_hp_high"));
           case "Check IQ":await skills(n);break;
+          case "Farewell":{
+            const who=displayName(n);
+            if(!await confirm("Say farewell to "+who+" and dismiss it from the team?"))break;
+            if(!F.dismiss(s,n))return say("This team member is protected.");
+            if(r.board)r.board.allies=r.board.allies.filter(a=>a.name!==n);
+            return say(who+" left the team.");
+          }
           case "Tactics":{
-            const list=RescueAI.tactics,current=r.tactics?.[n]??0;
-            const next=await fieldList("Tactics",list.map((t,i)=>(i===current?"* ":"   ")+t.name),{cursor:current,minHeight:112});
-            if(next>=0&&await confirm(list[next].description))(r.tactics??={})[n]=next;
+            const list=RescueAI.tactics;
+            const ids=[...list.keys()].filter(i=>RescuePresentation.tacticLevels[i]<=F.level(s,leader));
+            await switchList("Tactics",ids,i=>list[i].name,i=>(r.tactics?.[n]??0)===i,
+              i=>list[i].description,i=>{(r.tactics??={})[n]=i;});
             break;
           }
           case "Leader":{
@@ -2336,13 +2386,16 @@ window.RescueScreen=(()=>{
     async function skills(n,view){
       const message=view?.say||say;
       const ask=view?async q=>await view.choose(q,0,0,["Yes","No"])===0:confirm;
-      const select=view?async(q,list,format)=>list[await view.choose(q,0,0,list.map(format),{shown:7})]:
-        staged&&r?async(q,list,format)=>list[await fieldList("IQ Skills",list.map(format),{shown:8})]:pick;
+      const select=view?async(q,list,format)=>list[await view.choose(q,0,0,list.map(format),{shown:7})]:pick;
       const Q=RescueIQ,iq=Q.points(s,n);
       const ids=staged&&r?Q.ids.filter(i=>Q.unlocked(s,n,i)):Q.ids;
       if(!ids.length)return message("No IQ skills available.");
+      if(staged&&r)return switchList("IQ Skills",ids,i=>RescueLearnsets.skills[i],i=>Q.has(s,n,i),
+        i=>RescueIQData.skills[i].description,i=>{
+          M.toggle(s,n,i);
+          if(n===F.leader(s)&&[12,13,20].includes(i))Rescue.updateTerrain(s);
+        });
       const id=await select(displayName(n)+"   IQ "+iq+"   "+M.stars(iq)+" stars",ids,i=>{
-        if(staged&&r)return (Q.has(s,n,i)?"* ":"   ")+RescueLearnsets.skills[i];
         const status=Q.unlocked(s,n,i)?(Q.has(s,n,i)?"On":"Off"):RescueIQData.skills[i].points;
         return status+" "+RescueLearnsets.skills[i];
       });
@@ -3325,8 +3378,7 @@ window.RescueScreen=(()=>{
         const d=Rescue.floorRules(r),f=Rescue.floor;
         const options=["Game Options","Quicksave or Give Up","Message log","Mission objectives"];
         if(d.recruit&&story.has(s,"friends")&&!story.fleeing(s))options.push("Recruitment search");
-        options.push("Hints","Rules");
-        if(s.cleared.includes(1))options.push("Job List");
+        options.push("Hints");
         const disabled=fixedRoom(f)&&options.includes("Recruitment search")?[options.indexOf("Recruitment search")]:[];
         const history=()=>r.messages?.length?
           information([["Message log",r.messages.flatMap(line=>RescueOpening.wrap(line,207))]],0,true):
@@ -3339,8 +3391,6 @@ window.RescueScreen=(()=>{
           if(!title)return;
           if(title==="Game Options")return actions.optionActions();
           if(title==="Quicksave or Give Up")return event(p,"suspend",actions);
-          if(title==="Rules")return event(p,"rules",actions);
-          if(title==="Job List")return jobList();
           if(title==="Message log")await history();
           else if(title==="Mission objectives"){
             const lines=J.active(s,Rescue.entrance(r.zone)).map(j=>J.place(j)+" • "+J.task(j)+
@@ -3360,6 +3410,7 @@ window.RescueScreen=(()=>{
           }
         }
       }
+      case "dungeonJobs":return jobList();
       case "rules":{
         const d=Rescue.floorRules(r);
         const lines=[d.name+" "+Rescue.label(r)+"\n"+(d.turns-(r.windActions??r.turns))+" turns left",
@@ -3437,6 +3488,22 @@ window.RescueScreen=(()=>{
         if(k===f.goal&&!f.target&&!f.autoClear&&!f.guards.length&&!Rescue.mirageActive(r,f))
           return event(p,"goal",actions);
         if(f.treasure?.k===k&&!f.treasure.locked)return event(p,"treasure",actions);
+        const trap=f.traps?.[k];
+        if(trap&&visibleTrap(s,k,trap)){
+          const label=RescueFollowups.traps[trap][0];
+          for(;;){
+            const choice=await fieldList("Tile underfoot",["Trigger","Info"],{underfoot:label});
+            if(choice<0)return;
+            if(choice===1){
+              await information([[label,RescueOpening.wrap(RescuePresentation.trapDescriptions[trap-1],196)]]);
+              continue;
+            }
+            const result=RescueFloor.trap(p,f,k,trap);
+            await event(p,"floorEvent",actions,1,result);
+            if(s.run===r&&r.hp&&!result.pit)return floorAction("item");
+            return;
+          }
+        }
         if(RescueFloor.ground(f,k))return event(p,"bag",actions,1,{ground:true});
         return say("There is nothing at your feet.");
       }
@@ -3445,7 +3512,11 @@ window.RescueScreen=(()=>{
         const list=["Manage bag",...rows,"Check moves"];
         if(M.machines.some(m=>m.hm&&M.owned(s,m)))list.push("TM / HM");
         if(r?.pending?.length)list.push("New recruits");
-        const action=r&&staged?await dungeonBag(rows,list.filter(v=>typeof v==="string")):await pick("Bag "+B.count(s)+"/20 • "+s.money+"P"+(r?" • Belly "+r.belly:""),list,
+        let action;
+        if(r&&staged){
+          const extra=list.filter(v=>typeof v==="string");
+          do{action=await dungeonBag(B.slots(s),extra);}while(action?.sorted);
+        }else action=await pick("Bag "+B.count(s)+"/20 • "+s.money+"P"+(r?" • Belly "+r.belly:""),list,
           v=>typeof v==="string"?v:slotLabel(v));
         if(!action)return;
         if(action.command)return floorAction(action.command,action.id,action.source);
@@ -3573,7 +3644,7 @@ window.RescueScreen=(()=>{
         // Automatic story and boss events are not player stair actions.
         if(staged&&!autoClear&&!target&&!guards.length&&p.location.y*56+p.location.x===goal){
           for(;;){
-            const choice=await fieldList("Stairs",["Proceed","Info"],{stairs:true});
+            const choice=await fieldList("Stairs",["Proceed","Info"],{underfoot:"Stairs"});
             if(choice<0)return;
             if(!choice)break;
             await say("Stairs leading to the next floor.\nIf you are on the final floor, you will\nescape from the dungeon.");
