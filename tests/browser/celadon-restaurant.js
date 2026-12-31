@@ -28,8 +28,18 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.wait(500);
     assert.equal((await s.player()).money,10900);
     assert(await s.eval(()=>Save.write(Game.player).ok));
-    await s.page.reload();await s.boot();
+    await s.page.reload();
+    await s.eval(()=>WORLD_MAPS.CeladonCity_Restaurant.people[0].movement="face_up");
+    await s.boot();
     assert.equal((await s.player()).flags.celadonRestaurant.best,2);
+    assert.equal((await s.player()).flags.celadonRestaurant.controlsSeen,true);
+    // Even a first shift with no completed orders should count.
+    await s.eval(()=>Game.player.flags.celadonRestaurant.best=0);
+    for(let i=0;i<30&&!await board.count();i++){
+      await s.press("z",75);
+      assert.doesNotMatch(await s.text(),/Serve for 60|D-pad|Serve before/);
+    }
+    assert(await board.count(),await s.text());
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
     console.log("Chef purchase, keyboard and touch targets, tips and reload passed.");
   }catch(e){await s.shot("celadon-error");console.log(s.errors,await s.text());throw e;}

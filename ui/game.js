@@ -4374,9 +4374,13 @@
       }
       await say(id==="staff"?"Our new waitress is ready to help!":"All set! We’ve added "+addition+".");
     }
-    const base=R.nextTip(R.open(shop));
-    await say(["Serve for 60 seconds! Use the D-pad to move. Press A at the counter to pick up food, then A at a matching table. You can also tap a dish or table.",
-      "Serve before the bar runs out! Each order earns "+money(base)+" to "+money(base+400)+" in a streak. Press B to pause or end early."]);
+    // Older saves with a recorded score have already seen the tutorial.
+    if(!shop.controlsSeen && !shop.best){
+      const base=R.nextTip(R.open(shop));
+      await say(["Serve for 60 seconds! Use the D-pad to move. Press A at the counter to pick up food, then A at a matching table. You can also tap a dish or table.",
+        "Serve before the bar runs out! Each order earns "+money(base)+" to "+money(base+400)+" in a streak. Press B to pause or end early."]);
+      shop.controlsSeen=true;
+    }
     Screen.say("");clearMenu();show("scene");
     let shift;
     try{shift=await RestaurantScreen.run(scene,shop);}
