@@ -249,7 +249,11 @@
         if(bonus?.atk>0&&l.kind==="equip"&&CardInfo.isSpell(l.from.card.no)&&this.hasEquip(z,"tripleEquip"))apply({atk:2*bonus.atk});
       }
       for (const t of this.temp) if (t.zone === z && t.stats) apply(t.stats);
-      if (self && self.i < 5) this.skills?.boost(self.p, s);
+      if (self && self.i < 5) {
+        const terrain = this.players[self.p].terrain?.[self.i];
+        if (terrain?.types.includes(s.type)) apply(terrain.bonus);
+        this.skills?.boost(self.p, s);
+      }
       s.atk = Math.max(0, Math.round(s.atk * mult.atk)); s.def = Math.max(0, Math.round(s.def * mult.def));
       if (this.flags.swapAtkDef) [s.atk, s.def] = [s.def, s.atk];
       return s;
@@ -507,7 +511,7 @@
       // Battle recruiters and similar copies need an actual Graveyard arrival.
       const missedGrave = c.token && c.no && e?.onDestroyed &&
         /sent (?:from the field )?to (?:the |your )?(?:Graveyard|GY)/i.test(window.DuelMonsters.text(c.no));
-      if (!missedGrave && e && e.onDestroyed && (wasUp || why === "battle" || e.destroyedSet) && !z.negated && !(this.players[c.owner].grave.includes(c)&&this.liveWith("sealGrave"))) await this.trigger(e.onDestroyed,z, l.p, why, by);
+      if (!missedGrave && e && e.onDestroyed && (wasUp || why === "battle" || e.destroyedSet) && !z.negated && !(this.players[c.owner].grave.includes(c)&&this.liveWith("sealGrave"))) await this.trigger(e.onDestroyed,z, l.p, why, by, l.i);
       if(why==="battle")c.battleLoss=this.turn;
       await this.event({ type: why === "battle" ? "battle-destroyed" : "destroyed", card: c, p: l.p, by, destroyedAtk, destroyedStats, wasUp, source:(this.reactionSource||this.effectLink||this.curLink)?.p });
       return true;

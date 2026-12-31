@@ -1,17 +1,18 @@
 "use strict";
 const assert = require("node:assert/strict");
 global.window = global;
-for (const f of ["data/duel-cards","data/duel-anime","data/duel-manga","data/duel-video-games",
+for (const f of ["data/duel-cards","data/duel-anime","data/duel-manga","data/duel-video-games","data/duel-toei",
   "game/duel-engine","game/duel-anime","game/duel-manga","game/duel-video-games","game/duel","game/kame-game"]) require("../"+f);
 const D = DuelMonsters, N = D.numberOf;
-const ids = YUGIOH_CARDS.videoGames;
-assert.deepEqual(ids, Array.from({length:35}, (_, i) => 2729 + i));
+const ids = YUGIOH_CARDS.videoGames.concat(YUGIOH_CARDS.toei);
+assert.deepEqual(ids, Array.from({length:58}, (_, i) => 2729 + i));
 for (const id of ids) {
   assert.equal(N(D.card.name(id)), id);
   assert(D.playable(id) && KameGame.packOf(id));
 }
 assert.deepEqual(ids.filter(i => D.card.icon(i) === D.ICON.RITUAL).map(D.card.name), ["Contract of Mask"]);
-for (const name of ["Puppet Ritual","Zombie Master","Curse of Tri-Horned Dragon","Gate Guardian Ritual","Ultimate Dragon"])
+for (const name of ["Puppet Ritual","Zombie Master","Curse of Tri-Horned Dragon","Gate Guardian Ritual","Ultimate Dragon",
+  "Talons of Shurilane","Soul Scissors","Soulicer Crystal","Icy Snow Crystal","Light Law Medium","Gremlin"])
   assert(!ids.includes(N(name)));
 function card(name,p=0) {
   assert(N(name),name);
@@ -89,5 +90,59 @@ function setup(trap) {
   assert(!action(contract));
   a.hand[0]=card("Contract with the Abyss");
   assert(!action(a.hand[0]));
-  console.log("Video game boosters, Equip targets, attack traps, removal and Ritual Summons passed.");
+  {
+    const {d,a,b,put}=setup();
+    d.phase="battle";
+    d.turnPlayer=0;
+    const chimera=put("Chimera"), rex=put("King Rex",1);
+    await d.attackWith(0,chimera,rex);
+    assert(a.grave.includes(chimera.card));
+    assert.equal(d.atkOf(rex),1400);
+    assert.equal(d.defOf(rex),900);
+    await d.destroy(rex,"effect");
+    assert.equal(d.atkOf(put("Bloody Zombie",1)),900);
+    assert.equal(d.atkOf(put("King Rex",1)),1200);
+    assert.equal(d.atkOf(put("King Rex")),1200);
+    await d.destroy(b.zones[0],"effect");
+    assert.equal(d.atkOf(put("Hellcat",1)),500);
+  }
+  {
+    const {d,a,b}=setup();
+    const idol=a.zones[1]=D.newZone(card("Carat Idol"),{defense:true});
+    const far=a.zones[4]=D.newZone(card("Ghost"));
+    const enemy=b.zones[0]=D.newZone(card("Hellcat",1));
+    const trap=b.zones[5]=D.newZone(card("Mirror Force",1),{faceUp:false});
+    const pull=D.effectOf(idol.card.no).standby;
+    d.turnPlayer=1;
+    pull(d,idol,0);
+    assert.equal(a.zones[4],far);
+    d.turnPlayer=0;
+    pull(d,idol,0);
+    assert.equal(a.zones[3],far);
+    assert.equal(b.zones[1],enemy);
+    assert.equal(b.zones[6],trap);
+    assert(!trap.faceUp);
+    pull(d,idol,0);
+    pull(d,idol,0);
+    assert.equal(a.zones[2],far);
+    assert.equal(b.zones[3],enemy);
+    assert.equal(b.zones[8],trap);
+  }
+  for (const battle of [true,false]) {
+    const {d,a,b}=setup();
+    const idol=b.zones[1]=D.newZone(card("Carat Idol",1));
+    const attacker=a.zones[3]=D.newZone(card("Blue-Eyes White Dragon"),{placedTurn:1});
+    const adjacent=b.zones[0]=D.newZone(card("Dark Zora",1));
+    const weak=a.zones[4]=D.newZone(card("King Rex"));
+    const far=a.zones[0]=D.newZone(card("Dark Magician"));
+    d.turnPlayer=0;
+    d.phase="battle";
+    if (battle) await d.attackWith(0,attacker,idol);
+    else await d.destroy(idol,"effect");
+    assert(b.grave.includes(idol.card));
+    assert.equal(a.grave.includes(attacker.card),battle);
+    assert.equal(b.grave.includes(adjacent.card),battle);
+    assert(d.locate(far) && d.locate(weak));
+  }
+  console.log("Video game and Toei boosters, Equip targets, attack traps, removal, Ritual Summons and terrain passed.");
 })();

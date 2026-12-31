@@ -5,6 +5,7 @@ require("../data/duel-cards");
 require("../data/duel-anime");
 require("../data/duel-manga");
 require("../data/duel-video-games");
+require("../data/duel-toei");
 require("../game/duel-engine");
 require("../game/duel-anime");
 require("../game/duel-manga");

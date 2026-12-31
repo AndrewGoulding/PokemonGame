@@ -924,6 +924,7 @@
       if (pl.fusion.length) draw(g, F.pile.fusion[0], F.pile.fusion[1], F.pile.fusion[2]);
       for (const k of ["grave", "banished"]) { const c = pl[k][pl[k].length - 1]; if (c) fieldCard(g, F[k], c.no, !c.faceDown, false); }
       for (let i = 0; i < 11; i++) {
+        if (i < 5 && pl.terrain?.[i]) outline(g, F.mon[i], "#e9ae53");
         const z = pl.zones[i];
         if (!z) continue;
         const q = i < 5 ? F.mon[i] : i < 10 ? F.st[i - 5] : F.field;

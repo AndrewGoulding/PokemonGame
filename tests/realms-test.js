@@ -236,7 +236,7 @@ console.log("Realm saves, exchange, inventories, duel rewards and return passed.
 // Only a subset of the full catalog belongs to the current boosters.
 const fs=require("node:fs"),path=require("node:path");
 const C=YUGIOH_CARDS,club=DuelClub,DM=DuelMonsters;
-const additions=C.memories.length+C.videoGames.length+C.manga.filter(id=>id>=2563).length;
+const additions=C.memories.length+C.videoGames.length+C.toei.length+C.manga.filter(id=>id>=2563).length;
 assert.equal(C.cards.filter(Boolean).length,2165+additions-3+C.anime.length);
 const enabled=C.cards.map((c,i)=>c&&DM.playable(i)?i:0).filter(Boolean);
 assert.equal(enabled.length,2096+additions-3+C.anime.length);
@@ -245,7 +245,7 @@ for(const key of club.packs){
   for(const k of ["common","rare","super","ultra","secret"])
     for(const name of YUGIOH_SETS[key][k])packIds.push(DM.numberOf(name));
 }
-assert.equal(packIds.length,1968+C.memories.length+C.videoGames.length+C.manga.length+C.anime.length);
+assert.equal(packIds.length,1968+C.memories.length+C.videoGames.length+C.toei.length+C.manga.length+C.anime.length);
 assert.deepEqual(packIds.sort((a,b)=>a-b),enabled.filter(id=>KameGame.packOf(id)));
 const animeSave=Realms.load({area:"duel",trunk:{[C.anime[0]]:1},decks:[{main:[C.anime[0]]}]});
 assert.deepEqual(animeSave.decks[0].main,[C.anime[0]]);

@@ -1,4 +1,4 @@
-// Original-series game cards. The last two monsters use The Sacred Cards' Ritual classification.
+// Original-series game cards. The two Ritual Monsters use The Sacred Cards' Ritual classification.
 window.YUGIOH_CARDS.videoGames = window.YUGIOH_CARDS.registerExpansion([
   // Dark Duel Stories
   [2729, "darkmagician", "s", "Ooashi", "normal", "Beast", "DARK", 4, 1300, 1000, "Its enormous footprints end where the forest begins."],
@@ -38,5 +38,7 @@ window.YUGIOH_CARDS.videoGames = window.YUGIOH_CARDS.registerExpansion([
   // The Sacred Cards
   [2761, "blueeyes", "r", "Psycho-Puppet", "ritual", "Fiend", "DARK", 7, 2000, 2350, "You can Ritual Summon this card with \"Contract with the Abyss\"."],
   [2762, "darkmagician", "u", "Mask of Shine & Dark", "ritual", "Spellcaster", "DARK", 6, 2000, 1800, "You can Ritual Summon this card with \"Contract of Mask\"."],
-  [2763, "darkhole", "r", "Contract of Mask", "spell", "Ritual", "", 0, -1, -1, "Ritual Summon \"Mask of Shine & Dark\" from your hand. Tribute monsters from your hand or field whose total Levels equal 6 or more."]
+  [2763, "darkhole", "r", "Contract of Mask", "spell", "Ritual", "", 0, -1, -1, "Ritual Summon \"Mask of Shine & Dark\" from your hand. Tribute monsters from your hand or field whose total Levels equal 6 or more."],
+  // The Duelists of the Roses. Use the Spellcaster typing from Capsule Monster Coliseum.
+  [2764, "chaos", "r", "Carat Idol", "effect", "Spellcaster", "LIGHT", 9, 2600, 3100, "During your Standby Phase, if this card is in face-up Defense Position: Move cards in each Monster and Spell/Trap row 1 space toward its column where possible. If destroyed by battle: Destroy face-up monsters with 1500 or more ATK in the adjacent Monster Zones, including across the field and diagonally."]
 ]);
