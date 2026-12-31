@@ -991,7 +991,13 @@ window.YUGIOH_CARDS.scenePanel = function(n,img) {
 };
 
 // Use one artwork path for the shop, trunk, duel board and story cards.
-// Individual files are square illustration panels supplied separately.
+// Crop these specific scans only. Square replacements use the full image.
+window.YUGIOH_CARDS.artSquares = {
+  2319: [463, 662, 13, 40, 436],
+  2357: [740, 1079, 94, 203, 552],
+  2397: [740, 1079, 94, 203, 552],
+  2544: [813, 1185, 103, 222, 606]
+};
 window.YUGIOH_CARDS.drawArt = function(g, image, n, x, y, w, h, crop=0) {
   const file=this.artFiles?.[n];
   if(!file && this.scenes?.[n]){
@@ -1011,9 +1017,13 @@ window.YUGIOH_CARDS.drawArt = function(g, image, n, x, y, w, h, crop=0) {
     return;
   }
   const k=n%this.perSheet;
-  const size=file?Math.min(img.naturalWidth,img.naturalHeight):80;
-  const sx=file?(img.naturalWidth-size)/2:k%this.across*80;
-  const sy=file?(img.naturalHeight-size)/2:Math.floor(k/this.across)*80;
+  const scan=file && this.artSquares[n];
+  let size=file?Math.min(img.naturalWidth,img.naturalHeight):80;
+  let sx=file?(img.naturalWidth-size)/2:k%this.across*80;
+  let sy=file?(img.naturalHeight-size)/2:Math.floor(k/this.across)*80;
+  if(scan && img.naturalWidth===scan[0] && img.naturalHeight===scan[1]){
+    [,,sx,sy,size]=scan;
+  }
   const inset=crop*size/80;
   g.drawImage(img,sx+inset,sy,size-2*inset,size,x,y,w,h);
 };

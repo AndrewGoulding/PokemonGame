@@ -1,6 +1,6 @@
 # Duel Monsters card audit
 
-The nine boosters contain **2,367 distinct cards**. The [printed card list](duel-card-audit.csv) covers 1,968 original cards and 143 Duel Memories additions. The [anime tracker](duel-anime.csv) lists the other 256 playable cards with their booster and rarity. Both files use the stable save key for the Booster column. See the [shop guide](../README.md#duel-monsters) for levels, prices and sizes.
+The nine boosters contain **2,366 distinct cards**. The [printed card list](duel-card-audit.csv) covers 1,968 original cards and 143 Duel Memories additions. The [anime tracker](duel-anime.csv) lists the other 255 playable cards with their booster and rarity. Both files use the stable save key for the Booster column. See the [shop guide](../README.md#duel-monsters) for levels, prices and sizes.
 
 The monster sets progress through redeyes, darkmagician, blueeyes, chaos and slifer. The spell sets are darkhole and greed. The trap sets are spellbinding and mirrorforce. Each card belongs to exactly one set. Later monster sets raise typical attack and defense after weighting by slot odds. Placement accounts for tribute and material requirements, removal, card advantage and synergy. The balance test measures printed stats and checks specific high-impact cards. Effects can perform differently in specialized decks.
 
@@ -52,11 +52,11 @@ means it was not identified. The same title can describe two different
 cards. For example, the Ancient Dragon in episode 188 has a different
 effect from the printed Ancient Dragon.
 
-* **Playable** marks 256 cards. IDs 2306 through 2562, except retired ID 2521, are saved
+* **Playable** marks 255 cards. IDs 2306 through 2562, except retired IDs 2416 and 2521, are saved
   with the regular collection. Booster rarity also determines sorting and sale
   value. Duel wins award three cards drawn from the opponent's deck.
-* **Excluded** marks Death Hand, Dragon Revival Ritual and Quick Attack.
-  Loading a save removes Quick Attack from the trunk and decks without
+* **Excluded** marks Death Hand, Dragon Revival Ritual, Spider Web and Quick Attack.
+  Loading a save removes Spider Web and Quick Attack from the trunk and decks without
   changing any other card ID. Five-Headed Dragon retains its Fusion summon. No entries
   in this tracker remain under review.
 * **Token** covers 22 effect-generated objects. **Non-deck** covers nine
@@ -140,7 +140,7 @@ choices adapt incomplete episode information to this game.
   follow-up checks such as Slifer’s destruction check. Divine Wind interrupts
   the damaging monster effect, including triggered effects. Costs remain paid.
 
-The [artwork checklist](duel-anime-art.csv) lists the 256 playable
+The [artwork checklist](duel-anime-art.csv) lists the 255 playable
 cards by ID, with episode references and suggested filenames. Use square
 illustrations you have permission to use. The existing panels are 80×80.
 The importer also accepts larger square PNG, JPEG and WebP files.

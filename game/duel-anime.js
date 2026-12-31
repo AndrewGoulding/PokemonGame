@@ -198,8 +198,8 @@
     when:["destroyed","battle-destroyed"],
     can:(d,l)=>!!(l.event.card?.token||C.isMonster(l.event.card?.no))&&can(d,l),resolve
   }});
-  const counter=(title,test)=>define(title,{activate:{
-    when:"chain",can:(d,l)=>!!l.last&&l.last.p!==l.p&&test(d,l.last,l.p),
+  const counter=(title,test,allowOwnChain=false)=>define(title,{activate:{
+    when:"chain",allowOwnChain,can:(d,l)=>!!l.last&&(allowOwnChain||l.last.p!==l.p)&&test(d,l.last,l.p),
     resolve:async(d,{prev})=>{
       prev.negated=true;
       if(prev.zone&&d.locate(prev.zone))await d.destroy(prev.zone,"negated");
@@ -229,8 +229,9 @@
     auraSelf:true,aura:(d,z,p,t,q)=>p===q&&H.isMon(d,t)&&H.isType(d,t,"Fairy")?{atk:400}:null
   });
   define("Defender Iceberg",{
+    globalAttackProtection:true,
     protectsFromAttack:(d,z,p,t)=>t!==z&&["Fish","Aqua","Sea Serpent"].some(type=>H.isType(d,t,type)),
-    onAttacked:(d,z,p,att,res)=>{if(z.defense&&res.damageTo===1-p)res.amount=0;}
+    skipCalculation:(d,z,atk)=>z.defense&&atk<d.defOf(z)
   });
   define("Last Tusk Mammoth",{shareBattleDamage:true});
   define("Ancient Giant",{endPhase:async(d,z,p)=>{
@@ -263,7 +264,11 @@
   define("Matter Leveler",{...DM.equip((d,z)=>name(z.card)==="Gradius",{}),
     equipBattleStats:(d,z,p,t,attacking)=>attacking&&t.defense?{setAtk:d.defOf(t)+100}:null});
   setOnly("Leading Question",()=>true,noop);
-  define("Leading Question",{fusionBattleBoost:800});
+  define("Leading Question",{aura:(d,s,p,z,q,stats)=>{
+    const battle=d.attack||d.damageBattle;
+    if(p===q&&battle?.target&&!battle.negated&&(z===battle.attacker||z===battle.target)&&
+       C.kind(z.card.no)==="fusion"&&stats.level<=4)return {atk:800};
+  }});
   setOnly("Charm of Lamentation",()=>true,noop);
   define("Charm of Lamentation",{drawIfSurvived:true});
   setOnly("Narrow Corridor",()=>true,noop);
@@ -484,7 +489,7 @@
       await d.emit({type:"skip",p:d.turnPlayer,phase:"to-end"});
     }
   }});
-  counter("Jurassic Heart",(d,prev)=>C.isTrap(prev.card.no)&&prev.targets?.some(z=>H.isType(d,z,"Dinosaur")));
+  counter("Jurassic Heart",(d,prev)=>C.isTrap(prev.card.no)&&prev.targets?.some(z=>H.isType(d,z,"Dinosaur")),true);
   counter("Guardian Force",(d,prev,p)=>C.isSpell(prev.card.no)&&d.monsters(p).some(z=>guardian(d,z)));
   const ownLoss=(d,l)=>l.p===l.event.p;
   onDestruction("Wish of Final Effort",ownLoss,(d,l)=>d.heal(l.p,l.event.destroyedAtk??C.atk(l.event.card.no),"effect"));
@@ -539,7 +544,7 @@
   }});
   atAttack("Contagion of Madness",(d,{p})=>{if(d.attack)d.attack.shareWith=p;});
   const ladies=d=>H.up(d).filter(z=>["Harpie Lady","Cyber Harpie Lady","Harpie Lady 1","Harpie Lady 2","Harpie Lady 3"].includes(name(z.card)));
-  atAttack("Harpie Lady Sparrow Formation",(d,{p})=>{if(d.attack)d.attack.noDamageTo=p;},d=>ladies(d).length>=2);
+  atAttack("Harpie Lady Sparrow Formation",d=>H.negateAttack(d),d=>ladies(d).length>=2);
   define("Reduction Barrier",{activate:{when:"before-damage",
     can:d=>!!d.attack,resolve:(d,{p})=>{if(d.attack)d.attack.reduceFor=p;}
   }});
@@ -631,11 +636,6 @@
       await H.destroyAll(d,d.monsters(1-p).slice());
     });
   normal("Obedience",()=>true,d=>{d.flags.obedience=d.turn;});
-  const webCards=(d,p)=>d.players[1-p].grave.filter(c=>c.graveTurn===d.turn-1);
-  normal("Spider Web",(d,{p})=>webCards(d,p).length>0,async(d,{p})=>{
-    const c=await d.pickCard(p,"Take a card from last turn.",webCards(d,p));
-    if(c)await give(d,c,p);
-  });
   const energySource=(d,p,z)=>H.up(d,p).some(t=>t!==z);
   define("Reflect Energy",{activate:{
     can:(d,{p})=>d.tributable(p).some(z=>energySource(d,p,z)),
@@ -646,10 +646,18 @@
       if(z?.faceUp&&d.controllerOf(z)===l.p)await d.damage(1-l.p,d.atkOf(z),"effect");
     }
   }});
+  const threatened=(d,p,e)=>e.res.attackerDies&&d.controllerOf(e.attacker)===p?"attackerDies":
+    e.res.targetDies&&d.controllerOf(e.target)===p?"targetDies":null;
   define("Soul Shield",{battleRescue:true,activate:{
-    when:"battle-loss",can:(d,{p,event:e})=>d.players[p].lp>1&&e.res[p===e.p?"attackerDies":"targetDies"],
+    when:"battle-loss",can:(d,{p,event:e})=>d.players[p].lp>1&&!!threatened(d,p,e),
     cost:async(d,{p})=>{await d.payLp(p,Math.floor(d.players[p].lp/2));return true;},
-    resolve:(d,{p,event:e})=>{e.res[p===e.p?"attackerDies":"targetDies"]=false;H.endBattle(d);}
+    resolve:(d,{p,event:e})=>{
+      const loss=threatened(d,p,e);
+      if(!loss)return;
+      e.res[loss]=false;
+      if(e.res.damageTo===p)e.res.amount=0;
+      H.endBattle(d);
+    }
   }});
   define("Kung Fu Nyan Nyan",{
     standby:async(d,z,p)=>{
@@ -1588,7 +1596,14 @@
   }
   normal("Magical Neutralizing Force Field",()=>true,async(d,{p})=>{
     const side=await d.choose(p,"Neutralize Spells on which side?",["Mine","Opponent"]);
-    d.players[side==="Mine"?p:1-p].flags.nullSpells=d.turn;
+    const q=side==="Mine"?p:1-p;
+    for(const s of d.allZones(q))if(s.faceUp&&C.isSpell(s.card.no))s.negated=true;
+    const affected=d.monsters(q);
+    for(const z of affected){
+      for(const link of z.links)if(link.kind==="equip"&&C.isSpell(link.from.card.no))link.from.negated=true;
+      z.links=z.links.filter(l=>l.kind==="equip"||!l.spellModifier);
+    }
+    d.temp=d.temp.filter(t=>!affected.includes(t.zone)||!t.spellModifier);
   });
   setOnly("Masked Doll",()=>true,noop);define("Masked Doll",{maskGuard:true});
   setOnly("Limit Tribute",()=>true,noop);define("Limit Tribute",{limitTribute:true});
@@ -1666,8 +1681,13 @@
       if(m){m.links.push({kind:"self",stats:{level:2,atk:500}});m.data.academy=d.turn;}
     }
   }});
-  const recyclePool=(d,p)=>DM.fusionsFrom(d,p,H.graveMon(d,p,c=>C.type(c.no)===DM.typeNo("Machine")));
-  normal("Recycling Plant",(d,{p})=>free(d,p)&&recyclePool(d,p).length,async(d,{p})=>{
+  const recyclePool=(d,p)=>{
+    const machine=c=>C.type(c.no)===DM.typeNo("Machine");
+    const field=d.monsters(p).filter(z=>!z.card.token&&(z.faceUp?H.isType(d,z,"Machine"):machine(z.card))).map(z=>z.card);
+    return DM.fusionsFrom(d,p,field.concat(H.graveMon(d,p,machine)))
+      .filter(x=>free(d,p)||x.materials.some(c=>field.includes(c)));
+  };
+  normal("Recycling Plant",(d,{p})=>recyclePool(d,p).length,async(d,{p})=>{
     const o=await d.choose(p,"Fuse which Machine materials?",recyclePool(d,p).map(x=>({label:name(x.fusion),x})));
     if(!o)return;
     const materials=await DM.fusionMaterials(d,p,o.x);
@@ -1886,7 +1906,7 @@
   for(const i of [1,2])define(seals[i],{
     activate:{can:(d,l)=>!!piece(d,l.p,seals[i-1]),resolve:noop},
     aura:(d,s,p,z,q)=>p===q?{atk:500}:null,
-    noExtraDeck:true,tritos:i===2,
+    noExtraDeck:true,tritos:i===2,fieldAlias:DM.numberOf(seals[0]),
     cannotBeDestroyed:DM.effectOf(DM.numberOf(seals[0])).cannotBeDestroyed,
     protectsFromAttack:DM.effectOf(DM.numberOf(seals[0])).protectsFromAttack,
     ignition:{can:(d,l)=>l.zone.data.usedTurn!==d.turn&&d.monsters(l.p).length>0,
@@ -1924,6 +1944,6 @@
     if(!C.isTrap(id)&&C.icon(id)!==DM.ICON.QUICK)continue;
     const a=DM.effectOf(id).activate;
     a.when??=["main","any"];
-    if(["Rare Metal Soul","Infestation","Ambush Shield"].includes(C.name(id)))a.when.push("before-damage");
+    if(["Rare Metal Soul","Infestation","Ambush Shield","Energy Drain (DM)"].includes(C.name(id)))a.when.push("before-damage");
   }
 })();

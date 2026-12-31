@@ -1293,8 +1293,9 @@
           // During our Battle Phase the engine filters legal responses, including
           // attack declarations, our own chains and effects triggered by damage.
           const ownBattle = d.phase === "battle" && d.turnPlayer === 0;
-          const usual = req.link ? req.link.p === 1 : ev && (
-            (ev.p === 1 && /^(summoned|flip-summoned|special-summoned|attack|before-damage|hand-gain)$/.test(ev.type)) ||
+          const usual = req.link ? req.link.p === 1 ||
+            req.options.some(o=>o.card && DMon().effectOf(o.card.no)?.activate?.allowOwnChain) : ev && (
+            (ev.p === 1 && /^(summoned|flip-summoned|special-summoned|attack|before-damage|battle-loss|hand-gain)$/.test(ev.type)) ||
             (ev.p === 0 && (/^(added-from-deck|would-destroy|monster-burn|stats-changing)$/.test(ev.type))));
           if (!ownBattle && !usual) return pass;
           const labels = req.options.map((o) => (o.pass ? "Don't" : o.label));

@@ -1,9 +1,16 @@
 "use strict";
 const assert=require("node:assert/strict");
 global.window=global;
-for(const file of ["data/duel-cards","data/duel-anime","game/duel-engine","game/duel-anime","game/duel","game/kame-game"])require("../"+file);
+for(const file of ["data/duel-cards","data/duel-anime","data/duel-skill-list","game/duel-engine","game/duel-anime","game/duel","game/kame-game"])require("../"+file);
 const D=DuelMonsters,N=D.numberOf,ids=YUGIOH_CARDS.anime;
-assert.equal(ids.length,256);
+assert.equal(ids.length,255);
+{
+  const saved={trunk:{2415:1,2416:2,2417:1,2521:1}};
+  DuelClub.restore(saved,{decks:[{main:[2415,2416,2521],side:[2416,2417]}]});
+  assert.deepEqual(saved.trunk,{2415:1,2417:1});
+  assert.deepEqual(saved.decks[0].main,[2415]);
+  assert.deepEqual(saved.decks[0].side,[2417]);
+}
 const tracker=require("node:fs").readFileSync(__dirname+"/../docs/duel-anime.csv","utf8");
 const playable=[...tracker.matchAll(/^(\d+),.*?,Playable,/gm)].map(m=>Number(m[1]));
 assert.deepEqual(playable.sort((a,b)=>a-b),Array.from(ids));
@@ -316,10 +323,64 @@ function setup(){
     assert.equal(d.monsters(1).length,0);assert.equal(b.lp,5200);assert.equal(a.lp,8000);
   }
   {
+    const {d,a,put}=react("Energy Drain (DM)");
+    const attacker=put("Ruby Dragon",1);
+    a.deck.push(card("Glassman"));
+    await d.attackWith(1,attacker,null);
+    assert.equal(a.lp,8000);assert.equal(d.atkOf(attacker),0);assert.equal(a.hand.length,1);
+  }
+  {
+    const {d,put}=setup();
+    const ice=put("Defender Iceberg"),att=put("Silver Fang",1);
+    ice.defense=true;
+    assert(!d.canBeAttacked(put("7 Colored Fish",0,1),0,att));
+    assert(!d.canBeAttacked(put("Sea Serpent Warrior of Darkness",1,1),1,ice));
+    assert(d.canBeAttacked(ice,0,att));
+    await d.attackWith(1,att,ice);
+    assert(!d.log.some(e=>e.type==="damage-calc"));
+    await d.attackWith(1,put("Blue-Eyes White Dragon",1,2),ice);assert(!d.locate(ice));
+  }
+  {
+    const {d,put,play}=setup();
+    const fusion=put("Kamionwizard");
+    await play("Leading Question");
+    const values=[];
+    d.opts.onEvent=(d,e)=>{if(e.type==="attack")values.push(d.atkOf(fusion));};
+    for(let i=0;i<2;i++){
+      const target=put("Ruby Dragon",1);
+      await d.attackWith(0,fusion,target);
+      assert(!d.locate(target));assert.equal(d.atkOf(fusion),1300);
+    }
+    await d.attackWith(0,fusion,null);
+    assert.deepEqual(values,[2100,2100,1300]);
+  }
+  {
+    const {d,put}=react("Harpie Lady Sparrow Formation");
+    const target=put("Harpie Lady");put("Cyber Harpie Lady",0,1);
+    await d.attackWith(1,put("Blue-Eyes White Dragon",1),target);
+    assert(d.locate(target));assert(!d.log.some(e=>e.type==="damage-calc"));
+  }
+  {
+    const {d,put}=react("Jurassic Heart");
+    d.phase="main1";
+    const target=put("Gilasaurus",1);
+    const link={p:0,card:card("Trap Hole"),targets:[target],speed:2,resolve:()=>assert.fail("Trap resolved")};
+    await d.buildChain([link],null);
+    assert(link.negated);
+  }
+  {
+    const {d,a,put,play}=setup();
+    put("Giga-Tech Wolf");
+    for(let i=1;i<5;i++)put("Silver Fang",0,i);
+    a.grave.push(card("Cannon Soldier"));a.fusion.push(card("Labyrinth Tank"));
+    await play("Recycling Plant");
+    assert.equal(a.banished.length,2);assert.equal(d.name(a.zones[0].card),"Labyrinth Tank");
+  }
+  {
     const {d,put,a}=react("Soul Shield");
     const target=put("Silver Fang");
     await d.attackWith(1,put("Ruby Dragon",1),target);
-    assert(d.locate(target));assert.equal(a.lp,3600);assert(d.flags.endBattle);
+    assert(d.locate(target));assert.equal(a.lp,4000);assert(d.flags.endBattle);
   }
   {
     const {d,a,put}=react("Eye of Ujat");
@@ -355,8 +416,7 @@ function setup(){
     const z=put("Silver Fang",1);z.defense=true;z.faceUp=false;
     await play("Negate Defense");assert(z.faceUp&&z.data.positionLocked&&!z.defense);
     await play("Beckon to the Dark");assert(!d.locate(z));
-    d.turn++;await play("Spider Web");assert(a.hand.includes(z.card));
-    await d.sendToGrave(z.card,"effect");assert(b.grave.includes(z.card));
+    assert(b.grave.includes(z.card));assert.equal(N("Spider Web"),0);assert(!D.playable(2416));
   }
   {
     const {d,put,a,play}=setup();
@@ -1143,7 +1203,11 @@ function setup(){
   }
   {
     const {d,a,b,put,play}=setup();put("Silver Fang");const lp=a.lp;
-    for(const n of ["The Seal of Orichalcos","Orichalcos Deuteros","Orichalcos Tritos"])await play(n);
+    for(const n of ["The Seal of Orichalcos","Orichalcos Deuteros","Orichalcos Tritos"]){
+      await play(n);
+      assert.equal(d.countOnField(N("The Seal of Orichalcos"),0),1);
+      assert.equal(d.atkOf(a.zones[0]),1700);
+    }
     await use(d,a.zones[10]);assert.equal(a.lp,lp+500);assert.equal(d.atkOf(a.zones[0]),1700);
     const c=card("Dark Hole",1);b.hand.push(c);await d.doAction(1,{act:"activate",card:c,from:"hand"});
     assert(!a.zones[0]);
@@ -1206,8 +1270,12 @@ function setup(){
     const mask=a.zones[6],lp=a.lp;await d.live(mask).standby(d,mask,0);assert.equal(a.lp,lp);assert.equal(d.atkOf(z),2100);
   }
   {
-    const {d,a,put,play}=setup();const m=put("Glassman");
-    await play("Magical Neutralizing Force Field");await play("Dark Hole");assert(d.locate(m));
+    const {d,a,put,play}=setup();const m=put("Necro Mannequin");
+    await play("Negative Energy");await play("Pump Up");await play("Mask of Brutality");
+    const mask=a.zones[5];assert(d.atkOf(m)>1100);
+    await play("Magical Neutralizing Force Field");
+    assert(d.locate(mask)&&!d.live(mask));assert.equal(d.atkOf(m),500);
+    await play("Dark Hole");assert(!d.locate(m));
   }
   {
     const {d,a,b,put,play}=setup();a.deck.push(card("Dark Hole"));b.deck.push(card("Sparks",1));

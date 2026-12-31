@@ -49,8 +49,8 @@
     [2348, "Necro Mannequin", "normal", "Zombie", "DARK", 3, 500, 500, "Normal Monster. Appears in Duel Monsters episode 217."],
     [2349, "Awakening from Beyond", "spell", "Normal", "Return a monster from your GY to your hand. Your opponent may draw 2 cards."],
     [2350, "Shadow Balance", "trap", "Normal", "When your opponent Summons and controls more monsters than you, they choose and destroy monsters until you control equal numbers."],
-    [2351, "Energy Drain (DM)", "spell", "Normal", "Target an opposing face-up monster. Set its ATK to 0 and draw a card."],
-    [2352, "Defender Iceberg", "effect", "Aqua", "WATER", 6, 0, 2450, "Other Aqua, Fish and Sea Serpent monsters you control cannot be attacked. An attacker weaker than this defending card’s DEF deals and takes no battle damage."],
+    [2351, "Energy Drain (DM)", "spell", "Quick-Play", "Target an opposing face-up monster. Set its ATK to 0 and draw a card."],
+    [2352, "Defender Iceberg", "effect", "Aqua", "WATER", 6, 0, 2450, "Other Aqua, Fish and Sea Serpent monsters on either field cannot be attacked. If this Defense Position card is attacked by a monster with less ATK than its DEF, skip damage calculation."],
     [2353, "Leading Question", "spell", "Continuous", "Your Level 4 or lower Fusion Monsters gain 800 ATK while battling another monster."],
     [2354, "Command Angel", "effect", "Fairy", "FIRE", 4, 1200, 1900, "Your Fairies gain 400 ATK. While you control another monster, this card cannot be attacked."],
     [2355, "Last Tusk Mammoth", "effect", "Dinosaur", "EARTH", 3, 800, 1200, "When you take battle damage involving this card, your opponent takes the same damage."],
@@ -66,12 +66,12 @@
     [2365, "Charm of Lamentation", "spell", "Continuous", "During your Battle Phase, draw one card after your monster battles a monster that survives."],
     [2366, "Aetonyx Flame", "spell", "Normal", "Destroy every monster except FIRE Fiends. You may then Special Summon a FIRE Fiend from your GY. You cannot attack this turn."],
     [2367, "Contagion of Madness", "spell", "Quick-Play", "When your opponent attacks, they also take half the battle damage you take from that attack."],
-    [2368, "Harpie Lady Sparrow Formation", "trap", "Normal", "If at least two Harpie Ladies are face-up on the field, prevent the battle damage you would take from this attack."],
+    [2368, "Harpie Lady Sparrow Formation", "trap", "Normal", "If at least two Harpie Ladies are face-up on the field, negate your opponent’s attack."],
     [2369, "Purity of the Cemetery", "spell", "Continuous", "Requires no monsters in your GY. During each opposing Standby Phase deal 100 damage per monster in their GY. Destroy this if a monster enters your GY."],
     [2370, "Rescuer from the Grave", "spell", "Normal", "From your GY when your opponent attacks, banish five cards from your GY to negate the attack and end the Battle Phase."],
     [2371, "Pheromone Wasp", "effect", "Insect", "WIND", 3, 800, 800, "After dealing direct battle damage, you may Special Summon a Level 4 or lower Insect from your Deck."],
     [2372, "Cell Division", "spell", "Normal", "Target a face-up Level 3 or lower Insect. Summon a Cell Division Token with its original stats, Level, Type and Attribute."],
-    [2373, "Jurassic Heart", "trap", "Counter", "Negate and destroy an opposing Trap targeting a Dinosaur."],
+    [2373, "Jurassic Heart", "trap", "Counter", "Negate and destroy a Trap targeting a Dinosaur."],
     [2374, "Celebration of Creation", "trap", "Normal", "When a card effect Special Summons a monster on your opponent’s turn, end their turn."],
     [2375, "Natural Selection", "trap", "Normal", "During your opponent’s turn, destroy a face-up opposing monster. Summon a Selection Token with its stats, Level, Type and Attribute. Destroy the Token in the End Phase."],
     [2376, "KC-1 Crayton", "effect", "Machine", "EARTH", 4, 1500, 1200, "Gains 500 ATK per Tank Token you control."],
@@ -114,9 +114,8 @@
     [2413, "Magician's Selection", "trap", "Normal", "When your opponent attacks while you control a face-up Spellcaster, negate the attack and destroy their face-up monster with the lowest ATK. You choose ties."],
     [2414, "Ragnarok", "spell", "Quick-Play", "If at least two of Dark Sage, Dark Magician, Dark Magician Girl or Magician of Black Chaos are face-up on the field, banish all monsters in your hand, Deck and GY, then destroy all opposing monsters."],
     [2415, "Obedience", "spell", "Normal", "This turn, when a monster tied for the highest ATK on the field attacks a Defense Position monster, change the defender to face-up Attack Position."],
-    [2416, "Spider Web", "spell", "Normal", "Add a card sent to your opponent’s GY during the previous turn to your hand."],
     [2417, "Reflect Energy", "spell", "Quick-Play", "Tribute a monster to deal damage equal to the ATK of another face-up monster you control."],
-    [2418, "Soul Shield", "trap", "Normal", "Pay half your LP to prevent a monster you control from being destroyed by battle and end the Battle Phase. Damage still applies."],
+    [2418, "Soul Shield", "trap", "Normal", "When your monster would be destroyed by battle, pay half your LP to save it, prevent battle damage to you and end the Battle Phase."],
     [2419, "Kung Fu Nyan Nyan", "effect", "Warrior", "EARTH", 4, 1700, 1000, "During your Standby Phase, if this Attack Position monster did not attack last turn you controlled it, it gains 300 ATK. If it attacks after gaining ATK this way, it loses 300 ATK in the End Phase."],
     [2420, "Rainbow Bridge Bifrost", "spell", "Normal", "If you control a face-up Valkyrie, a face-up Valkyrie gains 500 ATK per opposing banished monster this turn."],
     [2421, "Flying Dragon Whirl", "spell", "Quick-Play", "Send up to four Dragons from your Deck to the GY. A face-up monster you control gains 300 ATK for each until the End Phase."],
@@ -217,13 +216,13 @@
     [2516, "Cursebreaker", "spell", "Normal", "Negate pending opposing Spells, destroy opposing face-up Spells and clear their temporary Spell modifiers on your monsters. Can chain to an opposing Spell."],
     [2517, "Trap Displacement", "trap", "Normal", "When an opposing Trap targets your monster, redirect it to a face-up monster your opponent controls."],
     [2518, "Glassman", "normal", "Rock", "LIGHT", 3, 1100, 1000, "Normal Monster. Appears in Duel Monsters episode 18."],
-    [2519, "Magical Neutralizing Force Field", "spell", "Normal", "Choose a side. Negate other Spells on that side and Spells targeting its cards this turn."],
+    [2519, "Magical Neutralizing Force Field", "spell", "Normal", "Choose a side. Negate existing face-up Spells there and remove current Spell modifiers from its monsters."],
     [2520, "Reckless Parasite", "spell", "Continuous", "Summon Parasite Paracide from the opponent’s Deck to their field. Equip their current and newly Summoned monsters with Parasite Tokens while both cards remain. Equipped monsters become Insects and cannot be Tributed."],
     [2522, "Masked Doll", "spell", "Continuous", "You pay no Mask of Brutality maintenance and take no damage from Mask of Dispel or Mask of the Accursed."],
     [2523, "Curse Transfer", "trap", "Normal", "When your opponent activates a Trap, take over its effect and choose its targets again."],
     [2524, "Spell Transfer", "spell", "Normal", "Chain to an opposing Spell. Take over its effect and choose targets again, then you may draw 1."],
     [2525, "Joyful Doom", "trap", "Normal", "On an opposing Tribute Summon, gain the combined ATK of the Tributes. Treat their ATK as zero for that Summon."],
-    [2526, "Recycling Plant", "spell", "Normal", "Fusion Summon using Machine monsters from your GY. Banish the materials. The Fusion Monster can attack this turn."],
+    [2526, "Recycling Plant", "spell", "Normal", "Fusion Summon using Machine monsters from your field or GY. Banish the materials. The Fusion Monster can attack this turn."],
     [2527, "Spell Sanctuary", "spell", "Continuous", "Each player searches for a Spell. Both players may use normal-speed Spells during opposing turns."],
     [2528, "Spell Textbook", "spell", "Quick-Play", "Discard your hand. Shuffle your Deck and draw 1. If it is a Spell, you may activate it now."],
     [2529, "Thirst for Compensation", "spell", "Quick-Play", "When your opponent adds cards to hand outside the normal draw, Special Summon up to that many Level 4 or lower monsters from your hand."],
@@ -244,8 +243,8 @@
     [2544, "Big Bang Dragon Blow", "spell", "Equip", "Use The Claw of Hermos with Big Bang Blow to equip this card from hand, Deck or your Set cards to a face-up monster you control. During either turn, Tribute 1 monster to destroy all opposing monsters and inflict their combined ATK as damage."],
     [2545, "Take One Chance", "trap", "Normal", "Randomly pick a card in your GY. Immediately play it if possible."],
     [2546, "Guardian Formation", "trap", "Normal", "When your Guardian is attacked, move it to a free zone, stop that attack and optionally activate an Equip Spell from your Deck."],
-    [2547, "Orichalcos Deuteros", "spell", "Field", "Upgrade The Seal of Orichalcos. Your monsters gain 500 ATK. Once per turn gain 500 LP per monster you control. Tribute a monster to negate an attack and destroy its attacker."],
-    [2548, "Orichalcos Tritos", "spell", "Field", "Upgrade Orichalcos Deuteros. Retain its benefits. You may negate Spell and Trap effects that target your monsters."],
+    [2547, "Orichalcos Deuteros", "spell", "Field", "Upgrade The Seal of Orichalcos. Also counts as The Seal of Orichalcos on the field. Your monsters gain 500 ATK. Once per turn gain 500 LP per monster you control. Tribute a monster to negate an attack and destroy its attacker."],
+    [2548, "Orichalcos Tritos", "spell", "Field", "Upgrade Orichalcos Deuteros. Also counts as The Seal of Orichalcos on the field. Retain its benefits. You may negate Spell and Trap effects that target your monsters."],
     [2549, "Martyr Curse", "trap", "Normal", "When your monster is destroyed, force one of your monsters to battle an opposing monster. Suppress that opposing monster’s effects during battle."],
     [2550, "Orichalcos Aristeros", "effect", "Machine", "LIGHT", 4, 0, 0, "Summon with Shunoros. While Shunoros is present, cannot be destroyed. Redirect an attack here. During that battle its DEF becomes the attacker’s ATK plus 300. Subtract that DEF from Shunoros’s ATK."],
     [2551, "Orichalcos Dexia", "effect", "Machine", "LIGHT", 4, 0, 0, "Summon with Shunoros. While Shunoros is present, cannot be destroyed. In battle its ATK becomes the opposing battle value plus 300. Subtract that ATK from Shunoros’s ATK."],
@@ -261,8 +260,8 @@
     [2561, "Mirage Ruler", "trap", "Continuous", "On an opposing attack, activate this Trap. When all your monsters fall in battle, Tribute it to restore the monsters destroyed this Battle Phase and your starting battle LP, then pay 1000 LP."],
     [2562, "Mirage Spell", "spell", "Quick-Play", "When an opponent’s card effect would change your monster’s ATK or DEF, prevent that change and gain LP equal to the total change instead."],
   ];
-  // Save files use permanent card IDs. Keep the retired slot empty.
-  catalog.retiredAnime=[2521];
+  // Save files use permanent card IDs. Keep the retired slots empty.
+  catalog.retiredAnime=[2416,2521];
   catalog.anime=[];
   for(const [id,name,kind,property,...rest] of rows){
     if(catalog.retiredAnime.includes(catalog.cards.length)){
@@ -303,7 +302,7 @@
       rare: [2362, 2432, 2435, 2436, 2445],
     },
     greed: {
-      common: [2310, 2351, 2360, 2369, 2370, 2379, 2386, 2392, 2394, 2396, 2404, 2407, 2408, 2409, 2411, 2414, 2415, 2416, 2417, 2420, 2422, 2423, 2434, 2441, 2452, 2453, 2458, 2467, 2468, 2470, 2471, 2472, 2473, 2491, 2499, 2505, 2506, 2510, 2513, 2519, 2520, 2528, 2543, 2544],
+      common: [2310, 2351, 2360, 2369, 2370, 2379, 2386, 2392, 2394, 2396, 2404, 2407, 2408, 2409, 2411, 2414, 2415, 2417, 2420, 2422, 2423, 2434, 2441, 2452, 2453, 2458, 2467, 2468, 2470, 2471, 2472, 2473, 2491, 2499, 2505, 2506, 2510, 2513, 2519, 2520, 2528, 2543, 2544],
       rare: [2317, 2361, 2365, 2380, 2421, 2426, 2450, 2457, 2466, 2488, 2496, 2502, 2507, 2526, 2529, 2533, 2536, 2555, 2559, 2562],
       super: [2311, 2327, 2330, 2366, 2463, 2475, 2504, 2524, 2527, 2532, 2534, 2547, 2548, 2556, 2558, 2560],
       ultra: [2312, 2316, 2326, 2328, 2335, 2336, 2428],

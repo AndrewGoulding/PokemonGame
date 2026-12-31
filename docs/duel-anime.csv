@@ -39,7 +39,7 @@ ID,Name,Category,Status,Episode links,Source,Property,Attribute,Level,Type,ATK,D
 ,Insect Monster Token,Token,Token,64 161 162,https://yugipedia.com/wiki/Insect_Monster_Token_(anime),,,,,,,,
 2315,Soldier Ant,Monster,Playable,64,https://yugipedia.com/wiki/Soldier_Ant_(anime),,EARTH,4,Insect,500,1200,redeyes,common
 ,Quick Attack,Spell,Excluded,65 99 105 115 118 137,https://yugipedia.com/wiki/Quick_Attack,Normal,,,,,,,
-2351,Energy Drain (DM),Spell,Playable,69,https://yugipedia.com/wiki/Energy_Drain_(DM),Normal,,,,,,greed,common
+2351,Energy Drain (DM),Spell,Playable,69,https://yugipedia.com/wiki/Energy_Drain_(DM),Quick-Play,,,,,,greed,common
 2522,Masked Doll,Spell,Playable,70 71 72 73 108 109,https://yugipedia.com/wiki/Masked_Doll,Continuous,,,,,,darkhole,common
 2523,Curse Transfer,Trap,Playable,71,https://yugipedia.com/wiki/Curse_Transfer,Normal,,,,,,mirrorforce,rare
 2524,Spell Transfer,Spell,Playable,71,https://yugipedia.com/wiki/Spell_Transfer,Normal,,,,,,greed,super
@@ -203,7 +203,7 @@ ID,Name,Category,Status,Episode links,Source,Property,Attribute,Level,Type,ATK,D
 2465,Spirit Hunting,Trap,Playable,175 176,https://yugipedia.com/wiki/Spirit_Hunting,Normal,,,,,,mirrorforce,super
 2336,Altar of Restoration,Spell,Playable,176,https://yugipedia.com/wiki/Altar_of_Restoration,Normal,,,,,,greed,ultra
 2387,Reduction Barrier,Trap,Playable,176,https://yugipedia.com/wiki/Reduction_Barrier,Normal,,,,,,spellbinding,common
-2416,Spider Web,Spell,Playable,176,https://yugipedia.com/wiki/Spider_Web_(anime),Normal,,,,,,greed,common
+,Spider Web,Spell,Excluded,176,https://yugipedia.com/wiki/Spider_Web_(anime),Normal,,,,,,,
 2500,Orichalcos Kyutora,Monster,Playable,177 178 179 180,https://yugipedia.com/wiki/Orichalcos_Kyutora_(anime),,LIGHT,3,Rock,500,500,chaos,common
 2417,Reflect Energy,Spell,Playable,177 178,https://yugipedia.com/wiki/Reflect_Energy,Quick-Play,,,,,,greed,common
 2388,Attack Guidance Barrier,Trap,Playable,178 179 182,https://yugipedia.com/wiki/Attack_Guidance_Barrier,Normal,,,,,,spellbinding,common

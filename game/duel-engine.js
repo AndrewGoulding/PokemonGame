@@ -253,7 +253,7 @@
     // The value a monster battles with: its ATK in Attack Position, its DEF in Defense Position.
     battleValue(z) { return z.defense ? this.defOf(z) : this.atkOf(z); },
     countOnField(no, p) {
-      return [0, 1].filter((q) => p == null || q === p).reduce((n, q) => n + this.allZones(q).filter((z) => z.faceUp && (z.card.no === no || z.card.token?.copyNo === no)).length, 0);
+      return [0, 1].filter((q) => p == null || q === p).reduce((n, q) => n + this.allZones(q).filter((z) => z.faceUp && (z.card.no === no || z.card.token?.copyNo === no || this.live(z)?.fieldAlias === no)).length, 0);
     },
     // Something an effect does, for the screen and the log.
     async emit(ev) {
@@ -429,8 +429,6 @@
       const l = this.locate(z);
       if (!l) return false;
       if(z.card.token?.mirror&&z.counters.shield){z.counters.shield--;return false;}
-      if(l.i<5&&why==="effect"&&this.effectLink?.card&&CardInfo.isSpell(this.effectLink.card.no)&&
-        this.players[l.p].flags.nullSpells===this.turn)return false;
       if(l.i<5&&(why==="battle"||why==="effect")){
         const batch=this.destroyBatch&&this.destroyBatch.source===this.effectLink?this.destroyBatch.zones:null;
         if(z.data.selfTributeTurn!==this.turn&&this.watches(l.p,"watchDestruction")){
@@ -662,6 +660,8 @@
     addLink(z, link) { return this.applyModifier(z,link,false); },
     applyModifier(z,mod,temporary) {
       const source=this.reactionSource,p=this.controllerOf(z);
+      const origin=mod.src||mod.from?.card||source?.card;
+      if(mod.stats&&origin?.no&&CardInfo.isSpell(origin.no))mod.spellModifier=true;
       const push=()=>{(temporary?this.temp:z.links).push(mod);};
       if(!mod.stats||!z.faceUp||p<0||source?.p!==1-p||!this.monsters(p).includes(z)||!this.watches(p,"watchStats")){
         push();return;
@@ -715,8 +715,6 @@
       const lc = link.card && !link.card.token ? link.card.no : 0;
       if(lc&&!CardInfo.isMonster(lc)){
         const q=1-link.p;
-        if(CardInfo.isSpell(lc)&&(this.players[link.p].flags.nullSpells===this.turn||
-          link.targets?.some(t=>t?.links&&this.players[this.controllerOf(t)]?.flags.nullSpells===this.turn)))return;
         if(link.targets?.some(t=>t?.links&&(this.hasEquip(t,"kite")||
           (this.controllerOf(t)===q&&(t.data.academy===this.turn||
           (CardInfo.isTrap(lc)&&this.live(t)?.armor&&this.liveWith("trapBuster",q)))))))return;
@@ -918,7 +916,7 @@
       if (!z || !z.faceUp || z.negated || this.flags.swordNames?.[z.card.no]>=this.turn) return null;
       const no = z.card.no;
       if (CardInfo.isTrap(no) && this.negated("trap", z)) return null;
-      if (CardInfo.isSpell(no) && (this.players[this.controllerOf(z)]?.flags.nullSpells===this.turn||this.negated("spell", z))) return null;
+      if (CardInfo.isSpell(no) && this.negated("spell", z)) return null;
       return effectOf(no);
     },
     // Activate a card: onto the field (a Spell from the hand to a free zone; a set card face up), its cost and
@@ -1540,9 +1538,10 @@
       if (att?.data.asura?.turn===this.turn && att.data.asura.hit.includes(z) && !att.negated) return false;
       if (z.data.cannotBeAttacked||z.data.chainedMagician) return false;
       if(z.card.token?.name!=="Robot Token"&&this.monsters(q).some(t=>t.card.token?.name==="Robot Token"))return false;
-      for (const s of this.allZones(q)) {
+      for (const side of [q,1-q]) for (const s of this.allZones(side)) {
         const e = effectOf(s.card.no);
-        if (e && e.protectsFromAttack && s.faceUp && !s.negated && e.protectsFromAttack(this, s, q, z, att)) return false;
+        if (e?.protectsFromAttack && (side===q||e.globalAttackProtection) && this.live(s) &&
+            e.protectsFromAttack(this, s, side, z, att)) return false;
       }
       return true;
     },
@@ -1642,6 +1641,12 @@
       }
     },
     async resolveBattleDamage(A, ae0) {
+      const previous=this.damageBattle;
+      this.damageBattle=A;
+      try { await this.damageStep(A,ae0); }
+      finally { this.damageBattle=previous; }
+    },
+    async damageStep(A, ae0) {
       const { attacker: att, target, p } = A, q = target&&A.redirected?this.controllerOf(target):1-p;
       if(target)for(const [m,other] of [[att,target],[target,att]]){
         for(const link of m.links)if(link.kind==="equip"){
@@ -1682,25 +1687,23 @@
       if (ae && ae.onBattle) { await this.trigger(ae.onBattle,att, p, target); if (!this.locate(att) || !this.locate(target)) return; }
       if (te && te.onBattle) { await this.trigger(te.onBattle,target, q, att); if (!this.locate(att) || !this.locate(target)) return; }
       // (the Damage Step's own changes: Kinetic Soldier, Steamroid, Metalmorph, Injection Fairy Lily...)
-      A.calculated=true;
       const bt = [];
       for (const [z, r, o, attacking] of [[att, p, target, true], [target, q, att, false]]) {
         const ze = z.negated ? null : effectOf(z.card.no);
-        if(CardInfo.kind(z.card.no)==="fusion"&&this.stats(z).level<=4){
-          for(const source of this.allZones(r)){
-            const atk=this.live(source)?.fusionBattleBoost;
-            if(atk){const bonus={zone:z,stats:{atk}};this.temp.push(bonus);bt.push(bonus);}
-          }
-        }
         const mods = [ze && ze.battleStats && ze.battleStats(this, z, r, o, attacking)];
         if(z.card.token?.mirror&&z.counters.shield)mods.push({setAtk:this.atkOf(o)});
-        for (const l of z.links) if (l.kind === "equip" && l.from) { const le = effectOf(l.from.card.no); if (le && le.equipBattleStats) mods.push(le.equipBattleStats(this, z, r, o, attacking)); }
+        for (const l of z.links) if (l.kind === "equip" && l.from) { const le = this.live(l.from); if (le && le.equipBattleStats) mods.push(le.equipBattleStats(this, z, r, o, attacking)); }
         for (const m of mods) if (m) { const t = { zone: z, stats: m }; this.temp.push(t); bt.push(t); }
         if (ze && ze.battleAsk && !z.negated) { const m = await ze.battleAsk(this, z, r, o, attacking); if (m) { const t = { zone: z, stats: m }; this.temp.push(t); bt.push(t); } }
       }
       let a = this.atkOf(att);
       if(this.players[p].flags.brave===this.turn)for(const m of this.monsters(p))if(m!==att&&m.faceUp&&!m.defense)a+=this.atkOf(m);
       if (A.atkBonus) a += A.atkBonus;
+      if(this.live(target)?.skipCalculation?.(this,target,a)){
+        this.temp=this.temp.filter(t=>!bt.includes(t));
+        return;
+      }
+      A.calculated=true;
       const res = { attackerDies: false, targetDies: false, damageTo: null, amount: 0 };
       if (!target.defense) {
         const t = this.atkOf(target);
