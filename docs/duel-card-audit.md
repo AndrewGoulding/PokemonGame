@@ -50,11 +50,11 @@ means it was not identified. The same title can describe two different
 cards. For example, the Ancient Dragon in episode 188 has a different
 effect from the printed Ancient Dragon.
 
-* **Playable** marks the first 136 cards. IDs 2306 through 2441 are saved
+* **Playable** marks the first 172 cards. IDs 2306 through 2477 are saved
   with the regular collection. Win a full duel for one extra card, up to
   three copies of each. Normal monsters are Common and the others Rare for
   sorting and sale. These provisional rarities do not affect drop chances.
-* **Review** marks 123 remaining candidates. Some require new mechanics or
+* **Review** marks 87 remaining candidates. Some require new mechanics or
   have incomplete descriptions or stats. They are excluded from rewards
   and decks until implemented.
 * **Token** covers 22 effect-generated objects. **Non-deck** covers nine
@@ -77,7 +77,21 @@ another face-up Armor monster with a different name. Armored Gravitation
 and Phoenix Gravitation send their summons to the GY in the End Phase.
 Magnet Armor destroys its summon instead.
 
-The [artwork checklist](duel-anime-art.csv) lists the 136 playable
+The fifth batch adds 8 monsters, 18 Spells and 10 Traps. It includes
+the Ninja summons from episode 80, Fire Whip and Gorlag, the Dragon Lady
+and Thorn Princess summon chains, and delayed revivals. The engine checks
+Spinning Wheel Spindle during the third subsequent Standby Phase. Taking
+the target out of the GY cancels its scheduled revival.
+
+Some episode details are incomplete. The game treats Ninja Soldier Katana
+and Ninja Commando Kabuki as DARK Warriors like Ikusa and Shogun. Kabuki
+also uses Ikusa’s Level 3. Katana is a Normal Monster. Star Blaster does
+nothing further when the roll misses. Nightmare Mirror negates the attack
+and inflicts 1,000 damage after a discard. Ancient Tome allows one exchange
+per Main Phase. Ancient Key provides its two tokens while Ancient Gate and
+Ancient City are still under review.
+
+The [artwork checklist](duel-anime-art.csv) lists the 172 playable
 cards by ID, with episode references and suggested filenames. Use square
 illustrations you have permission to use. The existing panels are 80×80.
 The importer also accepts larger square PNG, JPEG and WebP files.

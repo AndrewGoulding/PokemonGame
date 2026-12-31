@@ -310,6 +310,7 @@
           const i = pl[pile].indexOf(c);
           if (i >= 0) {
             pl[pile].splice(i, 1);
+            if (pile === "grave") delete c.spindle;
             if (pile === "banished") { delete c.faceDown; delete c.sarcophagus; delete c.hammer; }
             return { pile, p: pl.id };
           }
@@ -354,7 +355,7 @@
       await this.emit({ type: banishInstead ? "banish" : "to-grave", card: c, from, why });
       await this.afterLeave(c, from, why);
       const e = effectOf(c.no);
-      if (!banishInstead && e && e.onToGrave) await e.onToGrave(this, c, c.owner, from, why);
+      if (!banishInstead && e && e.onToGrave && !this.liveWith("sealGrave")) await e.onToGrave(this, c, c.owner, from, why);
       await this.notify({ type: banishInstead ? "banished" : "sent-to-grave", card: c, p: c.owner, from, why });
       if (from && from.zone != null && from.zone < 5) await this.event({ type: "monster-to-grave", card: c, p: from.p, why });
       return from;
@@ -414,6 +415,10 @@
         const eq=z.links.find(k=>k.kind==="equip"&&this.live(k.from)?.substitute);
         if(eq){await this.destroy(eq.from,"effect");return false;}
       }
+      if(why==="battle"&&l.i<5)for(const source of this.allZones(l.p)){
+        const protect=this.live(source)?.saveFromBattle;
+        if(protect&&await protect(this,source,l.p,z))return false;
+      }
       if (why === "battle" && l.i < 5) { const u = z.links.find((k) => k.kind === "equip" && k.from.data.union && this.locate(k.from)); if (u) { await this.destroy(u.from, "effect"); return false; } }
       if (await this.skills?.protect(l.p, z)) return false;
       const destroyedAtk=l.i<5?this.atkOf(z):0;
@@ -423,7 +428,11 @@
       c.destroyedTurn = this.turn; if (why === "battle") c.battleDestroyedTurn = this.turn;
       if (why === "battle" && c.token && c.token.burn) await this.damage(1 - l.p, c.token.burn, "effect");
       await this.sendToGrave(c, why === "battle" ? "battle" : "destroyed");
-      if (e && e.onDestroyed && (wasUp || why === "battle") && !z.negated) await e.onDestroyed(this, z, l.p, why, by);
+      if(z.data.necromancy!=null){
+        const t=await this.pickZone(z.data.necromancy,"Reduce which monster’s ATK?",(m,q)=>q===l.p&&m.faceUp,{area:"monster"});
+        if(t)t.links.push({kind:"self",stats:{atk:-600}});
+      }
+      if (e && e.onDestroyed && (wasUp || why === "battle") && !z.negated && !(this.players[c.owner].grave.includes(c)&&this.liveWith("sealGrave"))) await e.onDestroyed(this, z, l.p, why, by);
       await this.event({ type: why === "battle" ? "battle-destroyed" : "destroyed", card: c, p: l.p, by, destroyedAtk, source:(this.effectLink||this.curLink)?.p });
       return true;
     },
@@ -435,6 +444,7 @@
         const c = pl.deck.shift();
         pl.hand.push(c);
         await this.emit({ type: "draw", p, card: c });
+        for(const z of this.allZones(p))if(this.live(z)?.breakOnDraw)await this.destroy(z,"effect");
         if (pl.flags.virusThrough >= this.turn) await window.DuelMonsters.virusCheck(this,p,[c]);
       }
       this.checkWin();
@@ -481,6 +491,7 @@
       if (i < 0) return null;
       const from = this.take(c);
       const z = newZone(c, { faceUp: opts.faceUp !== false, defense: !!opts.defense, placedTurn: this.turn, summonedBy: opts.how || "normal" });
+      if(opts.sealFire){z.negated=true;z.data.base={attribute:window.DuelMonsters.ATTR.FIRE};}
       z.data.fromPile = from && from.pile;
       this.players[p].zones[i] = z;
       await this.emit({ type: "summon", p, i, zone: z, card: c, how: opts.how || "normal", from });
@@ -526,7 +537,8 @@
       z.data.summonKind = how;
       const e = effectOf(z.card.no);
       const flags=this.players[p].flags;
-      if (e?.onSummon && z.faceUp && flags.storm!==this.turn && this.flags.revealed?.[z.card.no]!==this.turn &&
+      if(how==="flip"){flags.flips=flags.flipTurn===this.turn?flags.flips+1:1;flags.flipTurn=this.turn;}
+      if (e?.onSummon && !z.negated && z.faceUp && flags.storm!==this.turn && this.flags.revealed?.[z.card.no]!==this.turn &&
           (flags.water?.turn!==this.turn||flags.water.zone===z))await e.onSummon(this,z,p,how);
       await this.event({ type: how === "flip" ? "flip-summoned" : how === "special" ? "special-summoned" : "summoned", p, zone: z, card: z.card, byEffect:!!this.effectLink });
     },
@@ -693,7 +705,7 @@
         if (!e || !e.handQuick || minSpeed>2 || !this.canActivate(p, c, e.handQuick, { event: ev, chain, last, fromHand: true })) continue;
         out.push({ label: this.name(c), card: c, from: e.handQuick.keep ? "hand-effect" : "hand-quick", eff: e.handQuick });
       }
-      for(const card of this.players[p].grave){
+      if(!this.liveWith("sealGrave"))for(const card of this.players[p].grave){
         const eff=effectOf(card.no)?.graveQuick;
         if(eff && eff.speed>=minSpeed && this.canActivate(p,card,eff,{event:ev,chain,last}))
           out.push({label:this.name(card),card,from:"grave",eff});
@@ -718,7 +730,7 @@
     },
     // Can this card's effect be activated now (its prepare handler, and the rules round it)?
     canActivate(p, c, a, ctx) {
-      if (ctx.zone?.data.lockedThrough>=this.turn) return false;
+      if (ctx.zone?.data.boundEffects || ctx.zone?.data.lockedThrough>=this.turn) return false;
       const water=this.players[p].flags.water;
       if(CardInfo.isMonster(c.no)&&(this.flags.revealed?.[c.no]===this.turn||
           (water?.turn===this.turn&&(!ctx.zone||ctx.zone!==water.zone))))return false;
@@ -933,7 +945,7 @@
       return this.over;
     },
     async replaceNormalDraw(p) {
-      for(const z of this.monsters(p)){
+      for(const z of this.allZones(p)){
         const replace=this.live(z)?.replaceNormalDraw;
         if(replace&&await replace(this,z,p))return true;
       }
@@ -961,6 +973,12 @@
       this.phase = "standby"; await this.emit({ type: "phase", phase: "standby", p });
       if (pl.flags.skipStandby) pl.flags.skipStandby = false;
       else {
+        for(const c of this.players.flatMap(side=>side.grave)){
+          const h=c.spindle;
+          if(!h||h.turn>this.turn)continue;
+          delete c.spindle;
+          await this.specialSummon(h.p,c,{defense:false});
+        }
         for (const c of this.players.flatMap(side=>side.banished)) {
           const h=c.hammer;
           if(!h||h.turn>this.turn)continue;
@@ -978,7 +996,7 @@
         }
         for (const q of [p, 1 - p]) for (const c of this.players[q].grave.slice()) {
           const e = effectOf(c.no);
-          if (e && e.graveStandby && this.players[q].grave.includes(c)) await e.graveStandby(this, c, q);
+          if (e && e.graveStandby && this.players[q].grave.includes(c) && !this.liveWith("sealGrave")) await e.graveStandby(this, c, q);
         }
       }
       await this.event({ type: "standby", p });
@@ -1030,6 +1048,7 @@
       for (const q of [p, 1 - p]) for (const z of this.allZones(q).slice()) {
         const e = effectOf(z.card.no);
         if (e && e.endPhase && z.faceUp && !z.negated && this.locate(z)) await e.endPhase(this, z, q);
+        if(q===p&&z.data.idleBurn&&!z.defense&&!z.attackedThisTurn)await this.damage(q,z.data.idleBurn,"effect");
         if (this.over) return;
       }
       for (const q of [0, 1]) for (const z of this.monsters(q).slice()) {
@@ -1075,7 +1094,7 @@
       const pl = this.players[p], acts = [];
       const noSummon = pl.flags.noSummonTurn === this.turn || this.players[1 - p].flags.noSummonFor === this.turn;
       const blockSpecial = noSummon || pl.flags.noSpecialTurn===this.turn || (pl.flags.yowie===this.turn&&pl.flags.specialTurn===this.turn);
-      for(const card of pl.grave){
+      if(!this.liveWith("sealGrave"))for(const card of pl.grave){
         const eff=effectOf(card.no)?.graveMain;
         if(eff && this.canActivate(p,card,eff,{}))acts.push({act:"grave-effect",card,eff,label:this.name(card)});
       }
@@ -1265,6 +1284,15 @@
     },
     // ---------- Battle Phase (BattlePhase_Run's stages) ----------
     async battlePhase(p) {
+      const result=await this.battleActions(p);
+      if(!this.over)for(const q of [p,1-p])for(const z of this.monsters(q).slice()){
+        if(!this.locate(z)||this.over)continue;
+        if(z.data.destroyAfterPhase)await this.destroy(z,"effect");
+        else await this.live(z)?.finishBattle?.(this,z,q);
+      }
+      return result;
+    },
+    async battleActions(p) {
       const q = 1 - p;
       const start={type:"battle-start",p};
       if(this.liveWith("battleStart")||this.players.some(pl=>pl.grave.some(c=>effectOf(c.no)?.graveQuick)||
