@@ -191,3 +191,31 @@ for(const key of progression){
   }
   previous=stats;
 }
+// Force a particular premium slot, then exercise both branches of duplicate
+// protection without needing a probabilistic assertion.
+for (const key of KameGame.PACK_SETS) {
+  const set=YUGIOH_SETS[key];
+  for (const [rank,roll] of [["rare",.5],["super",.15],["ultra",.04],["secret",0]]) {
+    const pool=set[rank].map(DM.numberOf);
+    function open(copies,chance){
+      const trunk=Object.fromEntries(pool.map((id,i)=>[id,copies[i]??3]));
+      const r={area:"duel",exp:999999,packs:{[key]:1},trunk};
+      const rolls=[...Array.from({length:8},(_,i)=>(i+.5)/set.common.length),roll,0,chance,0];
+      return KameGame.open(r,key,1,()=>rolls.shift()).at(-1);
+    }
+    assert.deepEqual(open([3,2,0],.499),{no:pool[2],isNew:true});
+    assert.deepEqual(open([3,2,0],.5),{no:pool[0],isNew:false});
+    assert.equal(open([7,1],0).no,pool[1]);
+    assert.equal(open([2,0],0).no,pool[0]);
+    assert.equal(open([],0).no,pool[0]);
+  }
+  const r={area:"duel",exp:999999,packs:{[key]:99},trunk:{}};
+  const pulls=KameGame.open(r,key,99,()=>0);
+  assert.equal(pulls.length,891);
+  assert.deepEqual(pulls.slice(0,3).map(c=>c.no),Array(3).fill(DM.numberOf(set.common[0])));
+  assert.equal(pulls[3].isNew,true);
+  assert.equal(new Set(pulls.map(c=>c.no)).size,set.common.length+set.secret.length);
+  assert.equal(pulls.filter(c=>c.isNew).length,set.common.length+set.secret.length);
+  assert.equal(Object.values(r.trunk).reduce((a,b)=>a+b,0),891);
+  assert(pulls.every((c,i)=>KameGame.packOf(c.no)===key && KameGame.rarityOf(c.no)===(i%9===8?"x":"c")));
+}

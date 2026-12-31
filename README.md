@@ -496,6 +496,13 @@ has a 54/72 chance of being Rare, 12/72 Super Rare, 5/72 Ultra Rare and
 1/72 Secret Rare. Each set contains only the listed card type. The cover
 card is always one of the set's Secret Rares.
 
+When a pull would give you a fourth or later copy, it has a 50% chance
+to switch to a missing card of the same rarity in that set. If you own
+every card of that rarity, the replacement favors cards with only one
+or two copies. If all have three copies, the original pull stands.
+This counts earlier cards in the same pack and batch. It applies to
+opening boosters, including those bought with tokens.
+
 | Duelist level | Set | Type | DP | Cards | Copies |
 | ---: | --- | --- | ---: | ---: | ---: |
 | 1 | Kuriboh | Tier 1 Monsters | 150 | 303 | 909 |

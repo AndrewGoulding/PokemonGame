@@ -190,8 +190,25 @@ window.KameGame = (() => {
   }
   function open(r,key,n,rng=Math.random) {
     if (r.area!=="duel" || !packsSold(r).includes(key) || !count(n) || n>99 || n>count(r.packs?.[key])) return [];
-    const ids=[];
-    for(let i=0;i<n;i++) for(const name of pullPack(YUGIOH_SETS[key],rng)) ids.push(DuelMonsters.numberOf(name));
+    // Roll the usual nine slots first. Only replace fourth or later copies,
+    // within their original rarity. Track pending pulls without mutating the
+    // save until the whole batch has passed validation.
+    const ids=[], owned={...r.trunk}, pools={};
+    for(const id of packIds[key]){
+      const rank=rarityOf(id);
+      (pools[rank] ||= []).push(id);
+    }
+    for(let i=0;i<n;i++) for(const name of pullPack(YUGIOH_SETS[key],rng)){
+      let id=DuelMonsters.numberOf(name);
+      if(owned[id]>=3 && rng()<0.5){
+        const pool=pools[rarityOf(id)];
+        const missing=pool.filter(no=>!owned[no]);
+        const choices=missing.length ? missing : pool.filter(no=>owned[no]<3);
+        if(choices.length) id=choices[Math.floor(rng()*choices.length)];
+      }
+      ids.push(id);
+      owned[id]=(owned[id]||0)+1;
+    }
     if(!ids.every(no=>no && DuelMonsters.playable(no))) return [];
     r.packs[key]-=n;
     if (!r.packs[key]) delete r.packs[key];
