@@ -53,7 +53,7 @@ window.YUGIOH_DUELISTS = {
   weevil: { name: "Weevil Underwood", deck: [
     "Petit Moth", "Petit Moth", "Petit Moth", "Cocoon of Evolution", "Cocoon of Evolution", "Great Moth",
     "Insect Queen", "Pinch Hopper", "Pinch Hopper", "Howling Insect", "Howling Insect", "Howling Insect",
-    "Insect Knight", "Insect Knight", "Neo Bug", "Neo Bug", "Arsenal Bug", "Arsenal Bug",
+    "Girochin Kuwagata", "Neo Bug", "Neo Bug", "Neo Bug", "Arsenal Bug", "Arsenal Bug",
     "Man-Eater Bug", "Man-Eater Bug", "Swarm of Scarabs", "Swarm of Locusts", "Bladefly", "Parasite Paracide",
     "Forest", "Forest", "Insect Imitation", "Insect Imitation", "Insect Armor with Laser Cannon",
     "Insect Armor with Laser Cannon", "Insect Barrier", "Monster Reborn", "Mystical Space Typhoon",
