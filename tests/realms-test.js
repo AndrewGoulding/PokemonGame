@@ -478,15 +478,44 @@ for(const name of reachable){
 assert.deepEqual(maps.filter(m=>!reachable.has(m.name)).map(m=>m.name),[]);
 console.log("All 130 Duel Monsters maps have assets and routes in the travel and warp data.");
 
+// Track distinct opponents, including a tag match, without counting introductions.
+{
+  const p=Player.create("RED"), f=p.flags;
+  f.duelTournament=true;
+  f.duelKingdom={wins:{weevil:true},stage:0};
+  f.duelSchoolMet={rex:true};
+  DuelArena.record(f,YUGIOH_DUELISTS.weevil);
+  DuelArena.record(f,KameGame.classmate("DominoHigh_Person4"));
+  assert.equal(DuelArena.roster(f).length,7);
+  assert(!DuelArena.enter(f));
+  DuelArena.record(f,{tag:[YUGIOH_DUELISTS.joey,YUGIOH_DUELISTS.dox]});
+  assert.equal(DuelArena.roster(f).length,9);
+  const bracket=DuelArena.enter(f);
+  assert.equal(new Set(bracket).size,7);
+  DuelArena.advance(f,{winner:null});
+  assert.deepEqual(f.duelBracket,bracket);
+  DuelArena.advance(f,{winner:0},()=>0);
+  assert.deepEqual(f.duelBracket,[bracket[1],bracket[3],bracket[5]]);
+  p.location={map:"SC_Reception",x:3,y:6,facing:"up"};
+  f.duelLimited=ArenaDraft.start("Draft","LOB");
+  ArenaDraft.pick(f.duelLimited,f.duelLimited.pack[0]);
+  const loaded=Player.load(JSON.parse(Player.serialize(p))).player;
+  assert.equal(loaded.location.x,9);
+  assert.deepEqual(loaded.flags.duelBracket,f.duelBracket);
+  assert.deepEqual(loaded.flags.duelLimited,f.duelLimited);
+  DuelArena.advance(f,{winner:1});
+  assert(!f.duelBracket);
+}
+
 // Trace walking and warp routes backwards from travel points. A view-only
 // Start map means every arrival and every reachable step must have a way out.
 {
   const key = p => [p.map,p.x,p.y].join("/");
   const exits = new Set(), incoming = new Map();
   assert(World.triggersAt("SC_57",7,7).some(t=>t.script==="Domino_ArenaExit"));
-  assert(World.triggersAt("SC_Reception",7,2).some(t=>t.script==="Domino_ArenaEnter"));
-  incoming.set("SC_Reception/7/3",["SC_57/7/7"]);
-  incoming.set("SC_57/7/6",["SC_Reception/7/2"]);
+  assert(World.triggersAt("SC_Reception",9,2).some(t=>t.script==="Domino_ArenaEnter"));
+  incoming.set("SC_Reception/9/3",["SC_57/7/7"]);
+  incoming.set("SC_57/7/6",["SC_Reception/9/2"]);
   const travel = /^(Domino_WorldMap|Domino_Island_travel|SacredCards_(Fountain|BackToTown)|Domino_Manhole)$/;
   for (const m of maps) {
     for (let x=0;x<m.width;x++) for (let y=0;y<m.height;y++) {

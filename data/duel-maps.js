@@ -225,19 +225,25 @@ for (const exit of WORLD_MAPS.SC_37.warps) {
 // The north door leads to the finals floor. Leave through the south doors.
 {
   const arena=WORLD_MAPS.SC_57;
-  const collision=Array.from({length:150},(_,i)=>{
-    const x=i%15,y=Math.floor(i/15);
-    if(y===2||y===9)return +(x!==7);
-    return +(y<3||x<1||x>13||((x<6||x>8)&&y<=5)||((x<=2||x>=12)&&y>=7));
+  const width=19,height=13, size=width*height;
+  const collision=Array.from({length:size},(_,i)=>{
+    const x=i%width,y=Math.floor(i/width);
+    if(y===2||y===12)return +(x!==9);
+    return +(y<3 || x<1 || x>17 || (x>=12&&x<=16&&y<=6) ||
+      (x<=5&&y>=5&&y<=7) || (y>=11&&(x<5||x>13)));
   });
+  const behavior=Array(size).fill(0);
+  behavior[6*width+14]=0x80; // MB.COUNTER
   WORLD_MAPS.SC_Reception={...arena,name:"SC_Reception",title:"Arena Reception",top:false,
-    collision,elevation:Array(150).fill(3),behavior:Array(150).fill(0),warps:[],people:[],signs:[],
-    triggers:[{x:7,y:2,script:"Domino_ArenaEnter"},{x:7,y:9,script:"Domino_WorldMap"}]};
+    width,height,fixedCamera:false,collision,elevation:Array(size).fill(3),behavior,encounter:Array(size).fill(0),
+    warps:[],signs:[],people:[{id:1,localId:"ArenaHost",sprite:"rd_person_033",width:32,height:32,
+      frames:9,x:14,y:5,movement:"face_down",script:"Domino_Register"}],
+    triggers:[{x:9,y:2,script:"Domino_ArenaEnter"},{x:9,y:12,script:"Domino_WorldMap"}]};
   // Open the upper lip of the oval and both ends of the duel platform.
   for(const [y,left,right] of [[3,6,8],[4,5,9],[5,4,10]])
     arena.collision.fill(0,y*arena.width+left,y*arena.width+right+1);
   arena.triggers.push({x:7,y:7,script:"Domino_ArenaExit"});
-  Object.assign(SACRED_CARDS.areas.find(a=>a.map==="SC_57"),{map:"SC_Reception",x:7,y:8,facing:"up",noWayBack:false});
+  Object.assign(SACRED_CARDS.areas.find(a=>a.map==="SC_57"),{map:"SC_Reception",x:9,y:10,facing:"up",noWayBack:false});
 }
 
 // Keep tournament exits and actors separate from the original Reshef destinations.

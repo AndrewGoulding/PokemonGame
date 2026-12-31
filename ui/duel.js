@@ -213,7 +213,12 @@
     counts(st.col).forEach((v, i) => digits(g, v, COUNT_AT[i][0], COUNT_AT[i][1]));
     sortIcon(g, st.sort, 200, 16);
     // The columns.
-    if (st.opts.mode) {
+    if (st.opts.draft) {
+      const d=st.opts.draft;
+      const lines=["A  Pick     B  Pause","START  Details","Low-level monsters  "+d.pools[0].filter(ArenaDraft.starter).length,
+        d.last?"Rival picked":"You pick first",d.last?card(d.last)[0]:""];
+      lines.forEach((line,i)=>fitText(s,line,123,33+16*i,112,i===4?YELLOW:WHITE,SHADE));
+    } else if (st.opts.mode) {
       const t = st.opts.rarityValues();
       ["c", "r", "s", "u", "x"].forEach((k, r) => {
         s.text(RARITY_NAME[k], 123, 33 + 16 * r, WHITE, SHADE);
@@ -598,6 +603,10 @@
       }, { shoulders: true });
       if (key === "close-detail") { st.detail = st.sources = null; paint(); continue; }
       if (key === "sort") { se(); await sortMenu(); continue; }
+      if (opts.draft && (key==="pick" || key==="leave")) {
+        const no=key==="pick"?current():null;
+        se(); close(); return no;
+      }
       if (key === "leave") { se(); const d = st.deck; close(); return d; }
       if (key === "pick") {
         const a = opts.action(current());

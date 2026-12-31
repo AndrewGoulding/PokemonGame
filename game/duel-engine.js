@@ -1543,7 +1543,10 @@
       acts.push({ act: "end", label: "End Turn" });
       if(!blockSpecial&&!this.liveWith("noSpecials")&&!this.liveWith("noExtraDeck",p)&&pl.flags.noExtraTurn!==this.turn&&pl.flags.noDeckTurn!==this.turn){
         for(const c of pl.fusion){
-          const materials=effectOf(c.no)?.contact?.(this,p);
+          // XYZ Union Fusions use a boolean marker and their own action builder.
+          const e=effectOf(c.no);
+          if(typeof e?.contact!=="function")continue;
+          const materials=e.contact(this,p);
           if(materials?.length)acts.push({act:"contact",card:c,zone:materials[0],label:CardInfo.name(c.no)});
         }
       }

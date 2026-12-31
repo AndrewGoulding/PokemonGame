@@ -1,0 +1,127 @@
+// Arena opponents are keyed by character or by a specific Domino High student.
+window.DuelArena=(()=>{
+  "use strict";
+  const students=()=>["DH_00","DH_01","DH_02"].flatMap(map=>
+    WORLD_MAPS[map].people.filter(p=>KameGame.isClassmate(p.script)).map(p=>p.script));
+  function roster(flags){
+    const ids=new Set(flags.duelFaced||[]);
+    const won=wins=>Object.keys(wins||{}).filter(key=>wins[key]);
+    for(const key of won(flags.duelSchoolWins).concat(won(flags.duelKingdom?.wins)))ids.add(key);
+    if(flags.duelInvited||flags.duelTournament)
+      for(const key of ["yugi","tea","joey","tristan"])ids.add(key);
+    if(flags.duelKaibaDefeated||flags.duelTournament)ids.add("kaiba");
+    for(const key of Realms.kingdom.bracket.slice(0,flags.duelKingdom?.stage||0))ids.add(key);
+    const known=students();
+    return [...ids].filter(key=>Array.isArray(YUGIOH_DUELISTS[key]?.deck)||known.includes(key));
+  }
+  function record(flags,rival){
+    const keys=rival.tag ? ["para","dox"] : [rival.studentId ||
+      Object.keys(YUGIOH_DUELISTS).find(k=>YUGIOH_DUELISTS[k]===rival)];
+    flags.duelFaced=[...new Set([...(flags.duelFaced||[]),...keys.filter(Boolean)])];
+  }
+  function opponent(key){
+    if(!KameGame.isClassmate(key))return YUGIOH_DUELISTS[key];
+    const student=KameGame.classmate(key);
+    return {...student,name:"Student "+(students().indexOf(key)+1)};
+  }
+  function shuffled(items,rng=Math.random){
+    const out=items.slice();
+    for(let i=out.length-1;i>0;i--){
+      const j=Math.floor(rng()*(i+1));
+      [out[i],out[j]]=[out[j],out[i]];
+    }
+    return out;
+  }
+  function enter(flags,rng){
+    const pool=roster(flags);
+    if(pool.length<8)return;
+    // The player occupies the first slot. Store the other seven and their pairings.
+    return flags.duelBracket=shuffled(pool,rng).slice(0,7);
+  }
+  function advance(flags,result,rng=Math.random){
+    const draw=flags.duelBracket;
+    if(!draw||result?.winner==null)return;
+    if(result.winner===1){delete flags.duelBracket;return;}
+    if(draw.length===1){
+      flags.duelArenaTitles=(flags.duelArenaTitles||0)+1;
+      delete flags.duelBracket;
+      return;
+    }
+    // Simulate the other tables by picking one winner per pair.
+    flags.duelBracket=[];
+    for(let i=1;i<draw.length;i+=2)flags.duelBracket.push(draw[i+(rng()<.5?0:1)]);
+  }
+  return {roster,record,opponent,enter,advance,shuffled};
+})();
+
+// Limited play uses temporary pools. Each pack has nine distinct cards,
+// at least four low-level summons and at most one Fusion. Collate at most
+// three copies across a draft (or each sealed pool) so 40 are always legal.
+window.ArenaDraft=(()=>{
+  "use strict";
+  const card=n=>YUGIOH_CARDS.cards[n];
+  const fusion=n=>card(n)[2]==="fusion";
+  const starter=n=>card(n)[5]>0 && card(n)[5]<=4 && !fusion(n) &&
+    card(n)[2]!=="ritual" && !DuelMonsters.effectOf(n)?.specialOnly;
+  function openPack(code,pulled,rng){
+    const pool=DuelArena.shuffled(ARENA_PACKS[code].ids.filter(n=>(pulled[n]||0)<3),rng);
+    const pack=pool.filter(starter).slice(0,4);
+    for(const n of pool){
+      if(pack.includes(n)||fusion(n)&&pack.some(fusion))continue;
+      pack.push(n);
+      if(pack.length===9)break;
+    }
+    for(const n of pack)pulled[n]=(pulled[n]||0)+1;
+    return DuelArena.shuffled(pack,rng);
+  }
+  function value(n){
+    const c=card(n);
+    if(fusion(n))return -1;
+    if(starter(n))return Math.max(c[6],c[7]*.78)+300;
+    if(c[2]==="spell"||c[2]==="trap")return 1250-KameGame.rarityRank(n)*120;
+    return c[2]==="ritual"||DuelMonsters.effectOf(n)?.specialOnly?50:c[6]-c[5]*170;
+  }
+  function build(pool){
+    const sorted=pool.slice().sort((a,b)=>value(b)-value(a));
+    const monsters=sorted.filter(starter).slice(0,18);
+    const rest=sorted.filter(n=>!fusion(n));
+    for(const n of monsters)rest.splice(rest.indexOf(n),1);
+    return monsters.concat(rest.slice(0,40-monsters.length),sorted.filter(fusion));
+  }
+  function finish(state){
+    state.deck={main:build(state.pools[0]),side:[],name:state.mode};
+    state.foe=build(state.pools[1]);
+  }
+  function start(mode,code,rng=Math.random){
+    const state={mode,code,pools:[[],[]],pack:[],round:1,pulled:{}};
+    if(mode==="Sealed"){
+      for(const pool of state.pools){
+        const counts={};
+        for(let i=0;i<6;i++)pool.push(...openPack(code,counts,rng));
+      }
+      finish(state);
+    }else state.pack=openPack(code,state.pulled,rng);
+    return state;
+  }
+  function pick(state,no,rng=Math.random){
+    if(!state.pack.includes(no))throw Error("Card outside draft pack");
+    state.last=null;
+    function take(p,n){
+      state.pools[p].push(n);
+      state.pack.splice(state.pack.indexOf(n),1);
+      if(!state.pack.length){
+        if(state.round===12)return finish(state);
+        state.round++;
+        state.pack=openPack(state.code,state.pulled,rng);
+      }
+    }
+    // Odd-sized packs alternate the opening pick naturally. A human pick
+    // always gives the CPU exactly one pick, possibly from the next pack.
+    take(0,no);
+    const ai=state.pools[1],need=ai.filter(starter).length<Math.ceil(ai.length*.42);
+    const score=n=>value(n)+(need&&starter(n)?600:0);
+    state.last=state.pack.reduce((best,n)=>score(n)>score(best)?n:best);
+    take(1,state.last);
+  }
+  return {start,pick,build,starter};
+})();

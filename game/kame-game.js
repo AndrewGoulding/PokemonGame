@@ -60,7 +60,7 @@ window.KameGame = (() => {
   const DUEL_DROP = { c: 30, r: 10, s: 4, u: 2, x: 1 };
   function classmate(script) {
     const c = window.YUGIOH_DUELISTS.classmates, name = c.name;
-    return { name, ask: c.ask, win: name + ": " + c.win, lose: name + ": " + c.lose, nos: boosterDeck(script) };
+    return { studentId:script, name, ask: c.ask, win: name + ": " + c.win, lose: name + ": " + c.lose, nos: boosterDeck(script) };
   }
   const isClassmate = script => /^DominoHigh_Person([0-9]|1[01])$/.test(script);
   const opponentDeck = opponent => opponent.nos || DuelClub.duelDeck(opponent.deck);

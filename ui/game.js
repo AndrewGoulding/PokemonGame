@@ -4330,7 +4330,8 @@
       return;
     }
     if (script === "Domino_WorldMap") return dominoMap();
-    if (script === "Domino_ArenaExit") return realmWarp({map:"SC_Reception",x:7,y:3,facing:"down"});
+    if (script === "Domino_Register") return arenaReception();
+    if (script === "Domino_ArenaExit") return realmWarp({map:"SC_Reception",x:9,y:3,facing:"down"});
     if (script === "Domino_ArenaEnter") {
       await realmWarp({map:"SC_57",x:7,y:6,facing:"up"});
       if (!player.flags.duelFinalsSeen) {
@@ -4384,13 +4385,116 @@
     await realmWarp(TIME_MACHINE.hub, ["The Time Machine whirs to life…","…and you come out in the Realm Hub."]);
   }
 
-  async function duelActivity(mode,rival) {
+  async function arenaDraft(){
+    const f=player.flags, D=ArenaDraft;
+    let state=f.duelLimited;
+    if(state){
+      const action=await multichoice(state.mode+" • "+ARENA_PACKS[state.code].name,0,0,["Resume","Abandon","Back"]);
+      if(action===1&&await confirm("Discard your temporary cards and start over?")){
+        delete f.duelLimited;
+        await persist();
+        state=null;
+      }else if(action!==0)return;
+    }
+    if(!state){
+      const mode=["Draft","Sealed"][await multichoice("Choose a format.",0,0,["Draft","Sealed","Back"])];
+      if(!mode)return;
+      const codes=Object.keys(ARENA_PACKS);
+      const index=await multichoice("Which set will you play?",0,0,[...codes.map(k=>ARENA_PACKS[k].name),"Back"],{shown:6});
+      const code=codes[index];
+      if(!code)return;
+      const rules=mode==="Draft"?"Take turns picking from 12 shared packs. You get first pick in odd packs.":"You and your rival each open six packs. Build from your own 54 cards.";
+      if(!await confirm(rules+" Cards are temporary. Play for free?"))return;
+      state=f.duelLimited=D.start(mode,code);
+      if(mode==="Sealed"){
+        for(let i=0;i<6;i++){
+          await CardShop.results({title:code+" • Pack "+(i+1)+"/6",cards:state.pools[0].slice(i*9,i*9+9).map(no=>({no,count:1}))});
+          CardShop.close();
+        }
+      }
+    }
+    const pool=state.pools[0],trunk={};
+    for(const no of pool)trunk[no]=(trunk[no]||0)+1;
+    Screen.say(""); clearMenu();
+    while(!state.deck){
+      const pick=await TrunkScreen.open({cards:YUGIOH_CARDS,trunk,only:state.pack,mode:"draft",
+        deck:{main:pool,side:[]},title:state.code+" "+state.round+"/12",rightTitle:"Picked "+pool.length+"/54",
+        draft:state});
+      if(pick==null){
+        if(await confirm("Pause the draft and resume here later?"))return persist();
+        continue;
+      }
+      D.pick(state,pick);
+      trunk[pick]=(trunk[pick]||0)+1;
+    }
+    for(;;){
+      const count=DuelClub.mainCount(state.deck.main);
+      const choice=await multichoice(state.mode+" • "+count+"/40 cards ready",0,0,["Duel","Edit deck","Auto-build","Return later"]);
+      if(choice===1){
+        Screen.say("");clearMenu();
+        await TrunkScreen.open({cards:YUGIOH_CARDS,trunk,deck:state.deck,title:"Your pool"});
+      }else if(choice===2){
+        state.deck.main=D.build(pool);
+        state.deck.side=[];
+      }else if(choice===0){
+        if(count!==40){await say("Use exactly 40 main deck cards. Fusion cards are separate.");continue;}
+        Screen.say("");clearMenu();
+        const result=await DuelScreen.open({cards:YUGIOH_CARDS,deck:state.deck.main.slice(),
+          foe:{name:state.mode+" rival",deck:state.foe.slice()},you:player.name});
+        if(result.winner==null){await say("A draw! You may replay this match.");continue;}
+        delete f.duelLimited;
+        return persist();
+      }else return persist();
+    }
+  }
+
+  async function arenaReception(){
+    const f=player.flags, arena=DuelArena;
+    const count=arena.roster(f).length;
+    const tournament=f.duelBracket?"Resume tournament":count>=8?"Tournament":"Tournament ("+count+"/8 locked)";
+    const pick=await multichoice("Welcome to the Tournament Arena!",0,0,[tournament,"Draft Play","Leave"]);
+    if(pick===1)return arenaDraft();
+    if(pick!==0)return;
+    if(!f.duelBracket){
+      if(count<8)return say("Face eight different duelists to enter. You've faced "+count+" so far. Wins and losses both count!");
+      if(!await confirm("Eight duelists, three rounds. Lose once and you're out. Enter with your current deck?"))return;
+      arena.enter(f);
+      await persist();
+    }
+    while(f.duelBracket){
+      const draw=f.duelBracket, foe=arena.opponent(draw[0]);
+      const round={7:"Quarterfinal",3:"Semifinal",1:"Final"}[draw.length];
+      const action=await multichoice(round+" against "+foe.name,0,0,["Duel","View bracket","Return later","Withdraw"]);
+      if(action===1){
+        const names=["{PLAYER}",...draw.map(k=>arena.opponent(k).name)];
+        await say(names.flatMap((n,i)=>i%2?[]:[n+" vs. "+names[i+1]]));
+        continue;
+      }
+      if(action===3){
+        if(!await confirm("Withdraw and lose your place in this tournament?"))continue;
+        delete f.duelBracket;
+        return persist();
+      }
+      if(action!==0)return;
+      const result=await duelActivity("match",foe,true);
+      if(!result)return;
+      if(result.winner==null){await say("A draw! Replay this round.");continue;}
+      if(result.winner===1)return say(foe.name+" advances. Thanks for playing!");
+      if(!f.duelBracket)return say("Congratulations, {PLAYER}! You're the tournament champion! Titles won: "+f.duelArenaTitles);
+    }
+  }
+
+  async function duelActivity(mode,rival,tournament=false) {
     Screen.say(""); clearMenu();
     let result;
     try {
       if (mode==="kame") await KameScreen.shop(player);
       else if (mode==="trunk") await KameScreen.trunk(player.realms,player.flags.duelKingdom);
       else result = await RealmScreen.open($("#overlay-full"), player, mode, rival);
+      if(mode==="match" && result){
+        DuelArena.record(player.flags,rival);
+        if(tournament)DuelArena.advance(player.flags,result);
+      }
     } finally {
       CardShop.close();
       TrunkScreen.close();
@@ -4624,7 +4728,7 @@
     { map: "DH_00", name: "Domino High School", x: 44, y: 57, arrive: { x: 7, y: 8, facing: "up" }, maps: /^DH_/ },
     { map: "RD_06", name: "Kame Game Shop", x: 106, y: 69, arrive: { x: 13, y: 6, facing: "left" }, maps: /^RD_0[67]$/ },
     { map: "SC_22", unlock: "duelKaibaCorp", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 7, y: 8, facing: "up" }, maps: KAIBA_CORP },
-    { map: "SC_Reception", unlock: "duelTournament", name: "Tournament Arena", x: 106, y: 18, arrive: {x:7,y:8,facing:"up"}, maps: /^SC_(57|Reception)$/, preview:"assets/world/maps/SC_57.png" },
+    { map: "SC_Reception", unlock: "duelTournament", name: "Tournament Arena", x: 106, y: 18, arrive: {x:9,y:10,facing:"up"}, maps: /^SC_(57|Reception)$/, preview:"assets/world/maps/SC_57.png" },
     { map: "RD_24", unlock: "duelSolomonSoulTaken", name: "Domino Docks", x: 145, y: 100, arrive: {x:6,y:8,facing:"up"}, maps: /^(RD_(24|40|41|42)|DK_\w+)$/, preview:"assets/world/maps/RD_24.png" }
   ];
   async function dominoMap({viewOnly=false}={}) {
@@ -4658,7 +4762,7 @@
     if (viewOnly) return;
     if (selected < 0 || selected === here) {
       if (WORLD_MAPS[loc.map].triggers.some(t=>t.x===loc.x && t.y===loc.y && (t.script==="Domino_WorldMap" || (["RD_06","RD_40"].includes(loc.map) && t.script==="SacredCards_BackToTown")))) {
-        const dir=loc.y===0?"down":loc.y===9 || loc.map==="SC_57"?"up":loc.x===0?"right":"left";
+        const dir=loc.y===0?"down":loc.y===WORLD_MAPS[loc.map].height-1 || loc.map==="SC_57"?"up":loc.x===0?"right":"left";
         await Overworld.act([{who:"player",moves:["walk_"+dir]}]);
       }
       return;

@@ -191,7 +191,52 @@
 
   // Crop before drawing so large cave images and adjoining routes share
   // exact pixel edges. Keep source and destination sizes identical.
+  // Build the arena lobby from Domino's glass entrance and school lounge.
+  let reception;
+  function drawReception(x,y) {
+    if (!reception) {
+      const hall=mapImage("SC_20"), lounge=mapImage("DH_01");
+      if(!ready(hall)||!ready(lounge))return;
+      reception=document.createElement("canvas");
+      reception.width=304;reception.height=208;
+      const c=reception.getContext("2d");
+      c.imageSmoothingEnabled=false;
+      const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
+      for(let i=0;i<304;i+=32)for(let j=0;j<208;j+=32)c.drawImage(hall,43,90,32,32,i,j,32,32);
+      c.drawImage(hall,0,0,240,76,0,0,304,64);
+      for (const i of [0,295]){
+        rect(i,0,9,208,"#374963");rect(i+2,0,5,208,"#9daabd");
+        for(let j=0;j<208;j+=32)rect(i+1,j,7,2,"#d2e0e7");
+      }
+      // The runner lines up with both doors.
+      rect(128,65,48,143,"#293e6c");
+      for(const i of [130,172])rect(i,65,2,143,"#d9bc72");
+      for(let j=66;j<208;j+=16)rect(133,j,38,1,"#354c7e");
+      for (const [j,dir] of [[74,-1],[197,1]])for(let i=0;i<6;i++)
+        rect(151-i,j-i*dir,2+i*2,2,"#f7e3a4");
+      c.drawImage(hall,0,125,81,35,0,173,81,35);
+      c.drawImage(hall,158,125,82,35,222,173,82,35);
+      // Lounge seats and the registration counter sit outside the central aisle.
+      c.drawImage(lounge,110,98,69,57,23,78,69,57);
+      c.drawImage(lounge,22,84,24,71,8,68,24,71);
+      const panel=(x,y,w,label)=>{
+        rect(x,y,w,14,"#37425d");rect(x+1,y+1,w-2,12,"#aebbd1");rect(x+2,y+2,w-4,10,"#1c315a");
+        c.textAlign="center";c.font="bold 8px monospace";c.fillStyle="#fff0b0";c.fillText(label,x+w/2,y+10);
+      };
+      panel(125,6,54,"ARENA");
+      panel(204,42,56,"SIGN UP");
+      panel(29,42,55,"LOUNGE");
+      c.drawImage(lounge,145,57,60,26,192,86,80,26);
+      rect(201,82,15,11,"#364059");rect(202,83,13,8,"#7793ad");
+      rect(207,93,3,3,"#444459");rect(203,95,11,2,"#414357");
+      rect(249,91,13,7,"#92a0b1");rect(249,90,12,7,"#f7f5ec");
+      rect(250,91,10,1,"#9ba6ba");rect(250,93,9,1,"#9ba6ba");
+      c.drawImage(lounge,24,103,20,52,273,66,17,44);
+    }
+    g.drawImage(reception,x,y);
+  }
   function drawMapLayer(name, img, x, y) {
+    if(name==="SC_Reception")return drawReception(x,y);
     const count = World.map(name)?.expansion;
     if (name === "CeladonCity_Restaurant" && count) {
       const split = CeladonRestaurant.aisle * TILE, width = CeladonRestaurant.strip * TILE;
@@ -2414,15 +2459,19 @@
     // Bike acceleration and carried movement can land on half pixels.
     // Snap once for the border, both maps, animated cells and upper layers.
     const focus=me.map==="TinyWoods"&&RescueScreen.focus;
-    const camX = Math.round((m.fixedCamera ? (m.width * TILE - VIEW_W) / 2 : (focus?focus.x*TILE:px) - PLAYER_X) + panX);
+    let camX = Math.round((m.fixedCamera ? (m.width * TILE - VIEW_W) / 2 : (focus?focus.x*TILE:px) - PLAYER_X) + panX);
     // Ease the camera toward the roof when approaching the team base or Conch Street.
     const gang = me.map==="TinyWoods" && RescueScreen.showingGang;
     const lookUp = gang ? 16 : me.map==="TinyWoods" ? RescueScreen.forestCamera() : me.map==="RescueBase" ? Math.max(0,Math.min(56,Math.round((352-py)/2))) :
       me.map==="BikiniBottom" ? Math.max(0,Math.min(32,Math.round((224-py)/3))) : 0;
-    const camY = Math.round((m.fixedCamera ? (m.height * TILE - VIEW_H) / 2 : (focus?focus.y*TILE:py) - PLAYER_Y - lookUp) + panY);
+    let camY = Math.round((m.fixedCamera ? (m.height * TILE - VIEW_H) / 2 : (focus?focus.y*TILE:py) - PLAYER_Y - lookUp) + panY);
 
     g.fillStyle = "#000";
     g.fillRect(0, 0, VIEW_W, VIEW_H);
+    if(me.map==="SC_Reception"){
+      camX=Math.max(0,Math.min(camX,m.width*TILE-VIEW_W));
+      camY=Math.max(0,Math.min(camY,m.height*TILE-VIEW_H));
+    }
     // Center the arena floor and audience together, leaving the HUD at native size.
     const arena = me.map === "SC_57";
     if (arena) {
@@ -2583,6 +2632,9 @@
     sprites.forEach((s) => s.refl && s.refl());   // (their reflections in the water, under everyone)
     sprites.sort((a, b) => a.y - b.y);
     sprites.filter((s) => !s.over).forEach((s) => s.draw());
+    // Draw the edge of the desk in front of the attendant.
+    if(me.map==="SC_Reception" && reception)
+      g.drawImage(reception,220,89,24,9,220-camX,89-camY,24,9);
 
     if (shade) g.filter = SHADE;
     for (const [name, ox, oy] of layers) {

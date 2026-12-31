@@ -513,6 +513,11 @@
       const door = window.WORLD_MAPS[mart1F].warps[0];
       loc = { map: mart1F, x: door.x, y: door.y - 1, facing: "up" };
     }
+    // The new lounge and registration desk cover part of the old lobby.
+    if(loc?.map==="SC_Reception" && window.WORLD_MAPS?.SC_Reception){
+      const lobby=WORLD_MAPS.SC_Reception;
+      if(lobby.collision[loc.y*lobby.width+loc.x])loc={map:loc.map,x:9,y:10,facing:"up"};
+    }
     // The smaller Celadon farm may put an old save outside the map or
     // on a fence, plot, caretaker or den. Return those players to the gate.
     if (loc && loc.map === "CeladonCity_BerryFarm" && window.WORLD_MAPS?.[loc.map]) {
