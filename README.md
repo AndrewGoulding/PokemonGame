@@ -35,11 +35,17 @@ and START pauses. Walk left to revisit earlier terrain in the same area.
 Press B while paused to return to the map. Cleared
 stages are marked on the map and recorded with your normal manual save.
 
-The stage program and graphics come from the supplied Classic NES Series
-release of Super Mario Bros. The four maps adapt the supplied SMB3 overworlds.
-To rebuild, run `node tools/build-kingdom.js <game.gba> <map.nes>` with
-the unpacked files. The local JSNES 2.0.0 runtime by Ben Firshman is
-[Apache-2.0 licensed](vendor/jsnes/LICENSE). The build omits the NES audio.
+The platform stages run directly in JavaScript at 60 simulation steps per
+second. `game/kingdom.js` handles physics, collisions and actors, and
+`ui/kingdom.js` draws the map and stages on Canvas. The browser loads
+only tile data, artwork and actor placements from `data/kingdom.js`.
+Press Down on an entrance pipe to enter a bonus room. Walk or swim
+right into a side pipe to exit.
+
+To rebuild the artwork and layouts from the supplied Classic NES Series
+and SMB3 files, run `node tools/build-kingdom.js <game.gba> <map.nes>`.
+The offline extractor uses [JSNES 2.0.0](tools/vendor/jsnes/LICENSE)
+by Ben Firshman. The game needs no cartridge or emulator at runtime.
 
 In the kart lobby choose **CUP** for a
 four-race Grand Prix with seven opponents or **TRIAL** for a timed run.

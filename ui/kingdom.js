@@ -30,9 +30,91 @@ window.KingdomScreen = (() => {
   }
   const keys = {arrowup:"up",arrowdown:"down",arrowleft:"left",arrowright:"right",
     select:"worlds",backspace:"worlds",w:"up",s:"down",a:"left",d:"right",z:"jump",x:"run",enter:"pause",start:"pause",escape:"pause",m:"pause"};
-  const buttons = {jump:0,run:1,up:4,down:5,left:6,right:7};
+  // Draw from the shared artwork atlas at the game's pixel resolution.
+  function render(g,sheet,s) {
+    const {p,camera,level,tick}=s;
+    const sky=level.sky;
+    g.fillStyle="rgb("+(sky&255)+","+((sky>>8)&255)+","+(sky>>16)+")";
+    g.fillRect(0,0,256,240);
+    function sprite(id,x,y,palette=0,flip=false) {
+      if(flip) {g.save();g.translate(x+8,y);g.scale(-1,1);x=y=0;}
+      g.drawImage(sheet,(id%64)*8,palette*32+(id>>6)*8,8,8,x,y,8,8);
+      if(flip) g.restore();
+    }
+    function figure(ids,x,y,palette,flip=false) {
+      for(let i=0;i<ids.length;i++) {
+        const id=ids[i];
+        sprite(Math.abs(id),x+8*((i&1)^Number(flip)),y-4*ids.length+8*(i>>1),palette,flip!==(id<0));
+      }
+    }
+    g.save();
+    g.beginPath();g.rect(0,32,256,208);g.clip();
+    g.translate(-camera,32);
+    for(let x=camera>>4;x<Math.min(s.columns,(camera>>4)+17);x++) for(let y=0;y<13;y++) {
+      const i=x*13+y, cell=s.cells[i];
+      if(!cell) continue;
+      const art=cell>>8, bump=s.bumps.find(b=>b.i===i);
+      const offset=bump?Math.round(5*Math.sin(bump.age*Math.PI/12)):0;
+      g.drawImage(sheet,(art%32)*16,160+(art>>5)*16,16,16,x*16,y*16-offset,16,16);
+    }
+    if(!s.castle && s.room!=="bonus" && !(s.room==="main" && s.stage===2 && s.world!==3)) {
+      const x=level.goal*16+9,y=s.phase==="clear"?Math.min(139,14+(70-s.delay)*4):14;
+      g.fillStyle="white";g.beginPath();g.moveTo(x,y);g.lineTo(x-15,y+7);g.lineTo(x,y+14);g.fill();
+      g.fillStyle="#009a43";g.fillRect(x-7,y+5,4,4);
+    }
+    for(const a of s.actors) {
+      const x=Math.round(a.x),y=Math.round(a.y),f=(a.age>>3)&1,flip=a.vx>0;
+      if(x<camera-64 || x>camera+272) continue;
+      switch(a.kind) {
+        case "lift":
+          for(let j=0;j<a.w;j+=8) sprite(0x5b,x+j,y,2);
+          break;
+        case "bar":
+          for(let j=1;j<=a.length;j++) sprite(100,Math.round(x+8*j*Math.cos(a.angle||0))-4,Math.round(y+8*j*Math.sin(a.angle||0))-4,2,!!f);
+          break;
+        case "goomba":figure([112,113,114,115],x,y,3,!!f);break;
+        case "turtle":case "hopper":case "wings":
+          figure(f?[160,161,162,163,164,-164]:[165,166,167,168,169,-169],x,y,a.red?2:1,flip);
+          if(a.kind!=="turtle") sprite(f?105:107,x+7,y-22,1);
+          break;
+        case "shell":figure([142,-142,143,-143],x,y,1);break;
+        case "fish":figure(f?[178,179,180,181]:[182,179,183,181],x,y,2);break;
+        case "squid":figure([220,-220,221,-221,222,-222],x,y,3);break;
+        case "lava":figure([252,252,250,-250,251,-251],x,y,2);break;
+        case "plant":
+          g.save();g.beginPath();g.rect(x,y-24,16,24);g.clip();
+          figure([236,-236,237,-237,238,-238],x,y+24-Math.round(a.h),1);g.restore();break;
+        case "boss":
+          figure([191,190,193,192,194,252],x,y-8,1);
+          figure(f?[196,195,198,197,200,199]:[196,195,204,203,200,199],x+16,y,1);
+          break;
+        case "hammer":figure([122,123,218,219,216,-216],x,y,1,flip);break;
+        case "cloud":figure([185,184,187,186,188,-188],x,y,1);break;
+        case "spiny":figure([150,151,152,153],x,y,2,flip);break;
+        case "mushroom":case "life":figure([118,119,120,121],x,y,a.kind==="life"?1:2);break;
+        case "flower":figure([214,-214,217,-217],x,y,1+f);break;
+        case "star":figure([141,-141,228,-228],x,y,f+1);break;
+      }
+    }
+    for(const shot of s.shots) sprite(shot.kind==="hammer"?0x7b:100,Math.round(shot.x),Math.round(shot.y)-8,2,!!(tick&4));
+    const frame=p.ground?(Math.abs(p.vx)<.1?3:tick>>3&1):4;
+    const small=[[50,51,52,53],[54,55,56,57],null,[58,55,79,-79],[50,65,66,67]];
+    const big=[8,16,24,0,32][frame];
+    if(!p.safe || tick&4) {
+      const ids=s.phase==="death"?[158,-158,159,-159]:p.h>15?Array.from({length:8},(_,i)=>big+i):small[frame];
+      figure(ids,Math.round(p.x)-2,Math.round(p.y),p.star?(tick>>2)%4:p.power===2?4:0,p.face<0);
+    }
+    g.restore();
+    g.fillStyle="white";g.font="bold 9px monospace";g.textAlign="center";
+    const hud=[[36,"MARIO",String(s.score).padStart(6,"0")],[99,"COINS",s.coins],
+      [157,"WORLD",s.world+"-"+s.stage],[218,"TIME",Math.ceil(s.time/24)]];
+    for(const [x,title,value] of hud) {g.fillText(title,x,18);g.fillText(value,x,28);}
+    g.fillStyle="#171324";g.fillRect(9,36,40,13);
+    g.fillStyle="white";g.fillText("LIFE "+s.lives,29,46);
+  }
+
   async function open(canvas,player,fromKart,sfx) {
-    const maps = await Promise.all(KINGDOM_DATA.maps.map(async src=>{
+    const [sheet,...maps] = await Promise.all([KINGDOM_DATA.sheet,...KINGDOM_DATA.maps].map(async src=>{
       const image=new Image();
       image.src=src;
       await image.decode();
@@ -45,9 +127,9 @@ window.KingdomScreen = (() => {
     const g = canvas.getContext("2d");
     const screen = document.createElement("canvas");
     screen.width=256; screen.height=240;
-    const video = screen.getContext("2d"), frame = video.createImageData(256,240);
-    const pixels = new Uint32Array(frame.data.buffer);
-    let buffer, node=fromKart?5:0, target=null, [x,y]=points[node];
+    const video = screen.getContext("2d");
+    video.imageSmoothingEnabled=false;
+    let node=fromKart?5:0, target=null, [x,y]=points[node];
     let locked=false, game=null, paused=false, result="", last=performance.now(), elapsed=0, destination;
     const held = new Set();
     const ink="#161327", gold="#ffda59", mint="#89fff1";
@@ -145,7 +227,7 @@ window.KingdomScreen = (() => {
       if(choice!==null) picker();
     }
     function release() {
-      for (const k of held) game?.button(buttons[k],false);
+      for (const k of held) game?.button(k,false);
       held.clear();
     }
     function blur() {
@@ -155,7 +237,7 @@ window.KingdomScreen = (() => {
     function play() {
       release();
       result=""; paused=false;
-      game=Kingdom.start(node,f=>{buffer=f;},world+1);
+      game=Kingdom.start(node,world+1,sfx);
       elapsed=0;
       last=performance.now();
     }
@@ -164,7 +246,7 @@ window.KingdomScreen = (() => {
       if (!action) return;
       e.stopImmediatePropagation(); e.preventDefault();
       if(e.type==="keyup") {
-        if(held.delete(action)) game?.button(buttons[action],false);
+        if(held.delete(action)) game?.button(action,false);
         return;
       }
       if(e.repeat) return;
@@ -179,7 +261,7 @@ window.KingdomScreen = (() => {
         } else if(action==="pause") blur();
         else {
           held.add(action);
-          game.button(buttons[action],true);
+          game.button(action,true);
         }
         return;
       }
@@ -237,8 +319,7 @@ window.KingdomScreen = (() => {
       }
     }
     function drawStage() {
-      for(let i=0;i<pixels.length;i++) pixels[i]=buffer[i]|0xff000000;
-      video.putImageData(frame,0,0);
+      render(video,sheet,game.state);
       g.drawImage(screen,8,8,240,224,0,0,480,358);
       g.fillStyle=ink;
       g.fillRect(0,358,480,26);

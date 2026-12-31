@@ -9,16 +9,16 @@ const {chromium}=require(process.env.PLAYWRIGHT_PATH || "playwright");
   try {
     const page=await browser.newPage({viewport:{width:480,height:384}});
     await page.setContent('<body style="margin:0"><canvas width="480" height="384"></canvas>');
-    for(const file of ["data/kingdom.js","ui/kingdom.js"])
+    for(const file of ["data/kingdom.js","game/kingdom.js","ui/kingdom.js"])
       await page.addScriptTag({path:path.join(__dirname,"../..",file)});
     await page.evaluate(()=>{
       window.player={flags:{}};
       window.outcome="Game over";
       window.starts=[];
-      window.Kingdom={start(stage,render,world){
+      const start=Kingdom.start;
+      window.Kingdom={start(stage,world){
         starts.push(world+"-"+stage);
-        render(new Uint32Array(256*240));
-        return {step:()=>outcome};
+        return {...start(stage,world),step:()=>outcome};
       }};
       const canvas=document.querySelector("canvas");
       window.labels=new Set();
