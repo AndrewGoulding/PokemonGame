@@ -5,6 +5,8 @@
 
   function create(env) {
     function visible(person, map) {
+      // Keep the chef at the same station even when an investment rebuilds the room.
+      if(person.script==="CeladonCity_Restaurant_EventScript_Chef")return {movement:"face_up"};
       // The ticket barrier has one walkable tile. Staff it until Goldenrod.
       if (person.localId === "obj_T11R0601_policeman" && !MagnetTrain.open(env.player))
         return { x: 27, y: 9, movement: "face_down" };
@@ -1217,7 +1219,7 @@
         case "CeladonRestaurant_Waitress":
           return env.say(ev.person.text);
         case "CeladonCity_Restaurant_EventScript_Chef":
-          return env.restaurant(ev.person.text);
+          return env.restaurant(ev.person);
         case "CeladonCity_Restaurant_EventScript_CoinCaseMan":
           if (f.gotCoinCase) { await env.say(env.T("CeladonCity_Restaurant_Text_ThoughtIdWinItBack")); return; }
           await env.say(env.T("CeladonCity_Restaurant_Text_TakeThisImBusted"));

@@ -336,6 +336,7 @@
     pendingEquipLoss: null,
     toPile(c, pile, owner, top) {
       if (c.token) return;
+      if(pile==="grave")c.graveTurn=this.turn;
       if (pile !== "grave" && pile !== "banished") c.proper = false;   // (back in the hand or a deck: to be summoned properly again)
       const pl = this.players[owner == null ? c.owner : owner];
       // (a Fusion Monster back to the deck or the hand goes to the Fusion Deck)
@@ -909,6 +910,7 @@
       case "attack": return d.name(ev.attacker.card) + " attacks" + (ev.target ? " " + (ev.target.faceUp ? d.name(ev.target.card) : "a face-down monster") : " directly") + ".";
       case "set": return who(ev.p) + " set a card.";
       case "added-from-deck": return who(ev.p) + " added " + n + " from the Deck to the hand.";
+      case "battle-loss": return "A monster would be destroyed in battle. Respond?";
       case "before-damage": return "Damage calculation: " + d.name(ev.attacker.card) + " attacks" + (ev.target ? " " + (ev.target.faceUp ? d.name(ev.target.card) : "a face-down monster") : " directly") + ".";
       case "phase": return who(d.turnPlayer) + "'s " + ev.phase + ".";
       default: return "Respond to " + ev.type.replace(/-/g, " ") + "?";
@@ -1006,6 +1008,7 @@
           toEnd=(await this.battlePhase(p))==="end";
         }
       }
+      this.temp=this.temp.filter(t=>t.until!=="battle-end");
       if ((next === "battle" && this.turn > 0 && !noBattle && !toEnd) || next === "main2") {
         this.phase = "main2"; await this.emit({ type: "phase", phase: "main2", p });
         await this.mainPhase(p);
@@ -1392,6 +1395,11 @@
         }
       }
       if(target&&this.live(att)?.startAttackDamage&&await this.live(att).startAttackDamage(this,att,target))return;
+      if(this.flags.obedience===this.turn&&target?.defense&&
+          [0,1].every(q=>this.monsters(q).every(m=>!m.faceUp||this.atkOf(m)<=this.atkOf(att)))){
+        await this.changePosition(target,false);
+        if(!this.locate(target)||!this.locate(att)||this.over)return;
+      }
       // (a face-down defender is turned face up: its flip effect)
       if (target && !target.faceUp) { target.data.attackedFaceDown = this.turn; await this.flipUp(target, "attacked", !!(ae0 && ae0.noFlipInBattle && !att.negated)); if (this.over || !this.locate(att) || !this.locate(target)) return; }
       const ae = att.negated ? null : effectOf(att.card.no);
@@ -1457,6 +1465,9 @@
       // (Continuous Destruction Punch and the like: the field's cards on a battle's result)
       for (const r of [0, 1]) for (const s of this.allZones(r)) { const se = this.live(s); if (se && se.battleResult) se.battleResult(this, s, r, att, target, res, p); }
       this.temp = this.temp.filter((t) => !bt.includes(t));
+      if((res.targetDies||res.attackerDies)&&this.players.some(pl=>this.allZones(pl.id).some(z=>effectOf(z.card.no)?.battleRescue))){
+        await this.event({type:"battle-loss",damageStep:true,p,attacker:att,target,res});
+      }
       att.data.jarDamage=target.data.jarDamage=0;
       if (res.damageTo != null && res.amount > 0) {
         const dealer = res.damageTo === q ? att : target;
@@ -1519,6 +1530,12 @@
         for (const f of mods) if (f) { const m = f(this, z, zp, r, n, z === dealer, other); if (m) { if (m.to != null) r = m.to; if (m.n != null) n = m.n; if (m.why) why = m.why; } }
       }
       if (n <= 0) return 0;
+      if(why==="battle"&&other&&this.controllerOf(other)===r){
+        for(const m of this.monsters(r)){
+          const prevent=this.live(m)?.preventBattleDamage;
+          if(prevent&&await prevent(this,m,r))return 0;
+        }
+      }
       await this.damage(r, n, why);
       if(why==="battle"){
         if(other&&this.controllerOf(other)===r){

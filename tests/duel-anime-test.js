@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 global.window=global;
 for(const file of ["data/duel-cards","data/duel-anime","game/duel-engine","game/duel-anime","game/duel","game/kame-game"])require("../"+file);
 const D=DuelMonsters,N=D.numberOf,ids=YUGIOH_CARDS.anime;
-assert.equal(ids.length,99);
+assert.equal(ids.length,121);
 const tracker=require("node:fs").readFileSync(__dirname+"/../docs/duel-anime.csv","utf8");
 const playable=[...tracker.matchAll(/^(\d+),.*?,Playable,/gm)].map(m=>Number(m[1]));
 assert.deepEqual(playable.sort((a,b)=>a-b),Array.from(ids));
@@ -290,6 +290,106 @@ function setup(){
     assert.equal(d.atkOf(t),0);assert.equal(a.hand.length,1);
     await play("Card Guard");assert(!await d.destroy(put("Tom Thumb"),"effect"));
     d.turn++;assert(await d.destroy(a.zones[0],"battle"));
+  }
+  {
+    const {d,put,a,b}=react("Parasite Worm");
+    put("Silver Fang",1,1);
+    await d.attackWith(1,put("Ruby Dragon",1),null);
+    assert.equal(d.monsters(1).length,0);assert.equal(b.lp,5200);assert.equal(a.lp,8000);
+  }
+  {
+    const {d,put,a}=react("Soul Shield");
+    const target=put("Silver Fang");
+    await d.attackWith(1,put("Ruby Dragon",1),target);
+    assert(d.locate(target));assert.equal(a.lp,3600);assert(d.flags.endBattle);
+  }
+  {
+    const {d,a,put}=react("Eye of Ujat");
+    const attacker=put("Ruby Dragon",1);
+    await d.attackWith(1,attacker,null);
+    assert.equal(d.controllerOf(attacker),0);assert.equal(a.lp,8000);assert.equal(attacker.data.returnAtEnd.to,1);
+  }
+  {
+    const {d,put,a}=react("Magician's Selection");
+    const mage=put("Dark Magician"),small=put("Tom Thumb",1,1);
+    await d.attackWith(1,put("Blue-Eyes White Dragon",1),mage);
+    assert(!d.locate(small));assert(d.locate(mage));assert.equal(a.lp,8000);
+  }
+  {
+    const {d,put,a}=react("Vessel of Illusion");
+    await d.destroy(put("Inaba White Rabbit"),"effect");
+    assert.equal(a.zones[0].card.token.name,"Spirit Token");assert.equal(d.atkOf(a.zones[0]),700);
+  }
+  {
+    const {d,put,a}=setup();
+    const target=put("Silver Fang"),block=put("Blocken",0,1);
+    a.deck.push(card("Lengard"));
+    await d.attackWith(1,put("Ruby Dragon",1),target);
+    assert(d.locate(target));assert(!d.locate(block));assert.equal(a.lp,6500);
+    assert(d.monsters(0).some(z=>z.card.no===N("Lengard")));
+    await d.attackWith(1,put("Ruby Dragon",1,1),target);
+    assert.equal(a.lp,6500);assert.equal(d.monsters(0).length,0);
+  }
+  {
+    const {d,a,b,play,trap,put}=setup();
+    b.hand.push(card("Blue-Eyes White Dragon",1));
+    await trap("Prophecy");assert.equal(a.hand[0].owner,1);
+    const z=put("Silver Fang",1);z.defense=true;z.faceUp=false;
+    await play("Negate Defense");assert(z.faceUp&&z.data.positionLocked&&!z.defense);
+    await play("Beckon to the Dark");assert(!d.locate(z));
+    d.turn++;await play("Spider Web");assert(a.hand.includes(z.card));
+    await d.sendToGrave(z.card,"effect");assert(b.grave.includes(z.card));
+  }
+  {
+    const {d,put,a,play}=setup();
+    const z=put("Silver Fang");
+    a.deck.push(card("Ruby Dragon"),card("Blue-Eyes White Dragon"));
+    await play("Flying Dragon Whirl");assert.equal(d.atkOf(z),1800);assert.equal(a.deck.length,0);
+    a.hand.push(card("Tom Thumb"));
+    await play("Spiritualistic Medium");assert.equal(d.atkOf(z),2300);assert.equal(a.hand.length,0);
+  }
+  {
+    const {d,a,b,play,put}=setup();
+    a.deck.push(card("Ruby Dragon"),card("Dark Hole"));await play("Arduous Decision");
+    assert.equal(a.zones[0].card.no,N("Ruby Dragon"));assert.equal(a.deck.length,0);
+    put("Silver Fang",0,1);await play("Reflect Energy");assert.equal(b.lp,6800);
+    await play("Mask of Impregnability");await d.attackWith(0,a.zones[1],null);assert.equal(b.lp,6800);
+  }
+  {
+    const {d,put,play,a,b}=setup();
+    put("Dark Magician");put("Dark Magician Girl",0,1);put("Silver Fang",1);
+    a.hand.push(card("Silver Fang"));a.deck.push(card("Ruby Dragon"));a.grave.push(card("Tom Thumb"));
+    await play("Ragnarok");assert.equal(a.banished.length,3);assert.equal(d.monsters(1).length,0);
+    b.banished.push(card("Silver Fang",1));
+    const z=put("Valkyrie Zweite",0,2);await play("Rainbow Bridge Bifrost");assert.equal(d.atkOf(z),2100);
+    await play("Counterbalance");
+    a.deck.push(...Array.from({length:8},()=>card("Silver Fang")));
+    await D.effectOf(N("Counterbalance")).endPhase(d);assert.equal(a.deck.length,1);
+  }
+  {
+    const {d,put,play,b}=setup();
+    const z=put("Kung Fu Nyan Nyan"),e=D.effectOf(z.card.no);
+    e.endPhase(d,z,0);d.turn+=2;e.standby(d,z,0);assert.equal(d.atkOf(z),2000);
+    const t=put("Silver Fang",1);t.defense=true;
+    await play("Obedience");await d.attackWith(0,z,t);
+    assert.equal(b.lp,7200);e.endPhase(d,z,0);assert.equal(d.atkOf(z),1700);
+  }
+  {
+    const {d,a,b,put}=react("Parasite Worm");
+    const attacker=put("Kung Fu Nyan Nyan",1);
+    const equip=put("Axe of Despair",1,5);
+    d.equip(equip,attacker,{atk:1000});
+    b.hand.push(card("Snowfall Sword",1));
+    d.opts.controllers[1]={choose(d,r){
+      if(r.type==="respond"){
+        const i=r.options.findIndex(o=>o.card?.no===N("Snowfall Sword"));
+        if(i>=0)return i;
+      }
+      return controller.choose(d,r);
+    }};
+    await d.attackWith(1,attacker,null);
+    assert(d.locate(attacker));assert(b.grave.some(c=>c.no===N("Snowfall Sword")));
+    assert(a.lp<8000);assert.equal(b.lp,8000);
   }
   console.log("Anime cards, effects, win bonuses and duplicate limits passed.");
 })().catch(e=>{console.error(e);process.exitCode=1;});

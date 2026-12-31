@@ -4315,10 +4315,10 @@
     if(result==="won")visit.battled=true;
   }
 
-  async function restaurant(greeting){
+  async function restaurant(chef){
     const R=CeladonRestaurant;
     if(!player.flags.gameClear){
-      await say(greeting);
+      await say(chef.text);
       return say("I’d sell this place to the Kanto Champion someday!");
     }
     if(!player.flags.celadonRestaurant){
@@ -4373,6 +4373,7 @@
         R.syncMap(player);
         Screen.say("");clearMenu();
         await Overworld.teleport(loc);
+        await Overworld.act([{who:"#"+chef.id,moves:["face_player"]}]);
       }
       await say(id==="staff"?"Our new waitress is ready to help!":"All set! We’ve added "+addition+".");
     }

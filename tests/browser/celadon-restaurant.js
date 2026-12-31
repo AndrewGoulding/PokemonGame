@@ -6,9 +6,15 @@ const T=require("./lib"),assert=require("node:assert/strict");
     p.flags.gameClear=true;
   },{map:"CeladonCity_Restaurant",x:12,y:6,facing:"down"});
   try{
-    // Keep the wandering chef at his starting tile for this interaction.
-    await s.eval(()=>WORLD_MAPS.CeladonCity_Restaurant.people[0].movement="face_up");
     await s.boot();
+    const atStation=()=>s.eval(()=>{
+      const chef=Overworld.people().find(p=>p.def.sprite==="chef");
+      return chef.x===12&&chef.y===7&&!chef.move&&chef.facing==="up";
+    });
+    assert(await atStation());
+    await s.press("z");
+    await s.wait(3200);
+    assert(await atStation());
     const board=s.page.locator('canvas[aria-label="Celadon restaurant shift"]');
     for(let i=0;i<60&&!await board.count();i++)await s.press("z",75);
     assert(await board.count(),await s.text());
@@ -29,7 +35,6 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert.equal((await s.player()).money,10900);
     assert(await s.eval(()=>Save.write(Game.player).ok));
     await s.page.reload();
-    await s.eval(()=>WORLD_MAPS.CeladonCity_Restaurant.people[0].movement="face_up");
     await s.boot();
     assert.equal((await s.player()).flags.celadonRestaurant.best,2);
     assert.equal((await s.player()).flags.celadonRestaurant.controlsSeen,true);

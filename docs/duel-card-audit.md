@@ -50,11 +50,11 @@ means it was not identified. The same title can describe two different
 cards. For example, the Ancient Dragon in episode 188 has a different
 effect from the printed Ancient Dragon.
 
-* **Playable** marks the first 99 cards. IDs 2306 through 2404 are saved
+* **Playable** marks the first 121 cards. IDs 2306 through 2426 are saved
   with the regular collection. Win a full duel for one extra card, up to
   three copies of each. Normal monsters are Common and the others Rare for
   sorting and sale. These provisional rarities do not affect drop chances.
-* **Review** marks 160 remaining candidates. Some require new mechanics or
+* **Review** marks 138 remaining candidates. Some require new mechanics or
   have incomplete descriptions or stats. They are excluded from rewards
   and decks until implemented.
 * **Token** covers 22 effect-generated objects. **Non-deck** covers nine
@@ -64,6 +64,14 @@ effect from the printed Ancient Dragon.
 The second batch adds 12 monsters, 23 Spells and 20 Traps. Energy Drain
 (DM) has a separate ID from the printed Energy Drain. Effects generate
 tokens such as Tank and Shield during duels. Tokens never drop as rewards.
+
+The third batch adds 3 monsters, 13 Spells and 6 Traps. Blocken can
+redirect a battle and call Lengard when it leaves the field. The Spirit
+Token created by Vessel of Illusion uses the destroyed Spirit’s original
+stats. The [artwork checklist](duel-anime-art.csv) lists the 121 playable
+cards by ID, with episode references and suggested filenames. Use square
+illustrations you have permission to use. The existing panels are 80×80.
+The importer also accepts larger square PNG, JPEG and WebP files.
 
 The effects use the episode cards as interpreted for the existing engine.
 For example, Roll of Fate banishes from the top after drawing, and Deepest

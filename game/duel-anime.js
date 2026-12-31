@@ -549,6 +549,161 @@
     resolve:(d,l)=>{const z=H.t(d,l);if(z?.faceUp)boost(z,l.data.def);}
   }});
 
+  // Original-series batch three.
+  atAttack("Parasite Worm",async(d,{p})=>{
+    let total=0;
+    for(const z of d.monsters(1-p).slice()){
+      if(!d.locate(z))continue;
+      const atk=d.atkOf(z);
+      if(await d.destroy(z,"effect"))total+=atk;
+    }
+    if(total)await d.damage(1-p,total,"effect");
+  });
+  normal("Prophecy",(d,{p})=>d.players[1-p].hand.length>0,async(d,{p})=>{
+    const cards=d.players[1-p].hand;
+    if(!cards.length)return;
+    const c=cards[Math.floor(d.rng()*cards.length)];
+    const guess=await d.choose(p,"Predict the card’s ATK.",["Above 2000","Below 2000"]);
+    await d.emit({type:"reveal",card:c,p:1-p});
+    const atk=C.atk(c.no);
+    if(C.isMonster(c.no)&&atk>=0&&(guess==="Above 2000"?atk>2000:atk<2000)&&
+      await d.yesNo(p,"Take "+name(c)+"?"))await give(d,c,p);
+  });
+  targeted("Beckon to the Dark",(d,z,q,p)=>q!==p,(d,z)=>d.sendToGrave(z.card,"effect"));
+  normal("Mask of Impregnability",()=>true,d=>{
+    for(const pl of d.players)pl.flags.fricka=d.turn;
+  });
+  define("Spiritualistic Medium",{activate:{
+    can:(d,l)=>d.phase==="main1"&&hand(d,l).length>0&&H.up(d).length>0,
+    targetFirst:true,target:(d,l)=>H.target(d,l,"Boost which monster?",z=>z.faceUp,monsters),
+    cost:async(d,l)=>{
+      const cards=hand(d,l);
+      const picked=await d.pickCards(l.p,"Discard for 500 ATK each.",cards,null,{min:1,count:cards.length});
+      if(!picked?.length)return false;
+      l.data.count=picked.length;
+      for(const c of picked)await d.discard(l.p,c,"cost");
+      return true;
+    },
+    resolve:(d,l)=>{
+      const z=H.t(d,l);
+      if(z?.faceUp)d.temp.push({zone:z,stats:{atk:500*l.data.count},src:l.card,until:"battle-end"});
+    }
+  }});
+  atAttack("Eye of Ujat",async(d,{p,event})=>{
+    const z=event.attacker;
+    if(d.locate(z)&&d.controllerOf(z)!==p&&await d.takeControl(z,p)){
+      z.data.returnAtEnd={to:1-p,turn:d.turn};
+      H.negateAttack(d);
+    }
+  },(d,{p})=>d.freeMonsterZone(p)>=0);
+  normal("Arduous Decision",(d,{p})=>free(d,p)&&d.players[p].deck.length>=2,async(d,{p})=>{
+    const pair=d.players[p].deck.slice(0,2);
+    if(pair.length!==2)return;
+    const side=await d.choose(1-p,"Choose a hand.",["Left","Right"]);
+    const chosen=pair[side==="Right"?1:0];
+    if(C.isMonster(chosen.no))await d.specialSummon(p,chosen,{ignoreConditions:true,position:"choose"});
+    for(const c of pair)if(d.players[p].deck.includes(c))await d.sendToGrave(c,"effect");
+  });
+  onDestruction("Vessel of Illusion",(d,l)=>spirit(l.event.card)&&free(d,l.p),
+    (d,{p,event})=>summonCopy(d,p,copyToken(d,{card:event.card},"Spirit Token",false)));
+  atAttack("Magician's Selection",async(d,{p})=>{
+    H.negateAttack(d);
+    const enemy=H.up(d,1-p);
+    const low=Math.min(...enemy.map(z=>d.atkOf(z)));
+    const z=await d.pickZone(p,"Destroy the weakest monster.",t=>enemy.includes(t)&&d.atkOf(t)===low,monsters);
+    if(z)await d.destroy(z,"effect");
+  },(d,{p})=>H.up(d,p).some(z=>H.isType(d,z,"Spellcaster")));
+  const sages=["Dark Sage","Dark Magician","Dark Magician Girl","Magician of Black Chaos"];
+  normal("Ragnarok",(d,{p})=>H.up(d).filter(z=>sages.includes(name(z.card))).length>=2&&d.monsters(1-p).length>0,
+    async(d,{p})=>{
+      const pl=d.players[p];
+      for(const c of [...pl.hand,...pl.deck,...pl.grave])if(C.isMonster(c.no))await d.banish(c,"effect");
+      await H.destroyAll(d,d.monsters(1-p).slice());
+    });
+  normal("Obedience",()=>true,d=>{d.flags.obedience=d.turn;});
+  const webCards=(d,p)=>d.players[1-p].grave.filter(c=>c.graveTurn===d.turn-1);
+  normal("Spider Web",(d,{p})=>webCards(d,p).length>0,async(d,{p})=>{
+    const c=await d.pickCard(p,"Take a card from last turn.",webCards(d,p));
+    if(c)await give(d,c,p);
+  });
+  const energySource=(d,p,z)=>H.up(d,p).some(t=>t!==z);
+  define("Reflect Energy",{activate:{
+    can:(d,{p})=>d.tributable(p).some(z=>energySource(d,p,z)),
+    cost:async(d,{p})=>!!await tribute(d,p,z=>energySource(d,p,z)),
+    target:(d,l)=>H.target(d,l,"Whose ATK becomes damage?",(z,q)=>q===l.p&&z.faceUp,monsters),
+    resolve:async(d,l)=>{
+      const z=H.t(d,l);
+      if(z?.faceUp&&d.controllerOf(z)===l.p)await d.damage(1-l.p,d.atkOf(z),"effect");
+    }
+  }});
+  define("Soul Shield",{battleRescue:true,activate:{
+    when:"battle-loss",can:(d,{p,event:e})=>d.players[p].lp>1&&e.res[p===e.p?"attackerDies":"targetDies"],
+    cost:async(d,{p})=>{await d.payLp(p,Math.floor(d.players[p].lp/2));return true;},
+    resolve:(d,{p,event:e})=>{e.res[p===e.p?"attackerDies":"targetDies"]=false;H.endBattle(d);}
+  }});
+  define("Kung Fu Nyan Nyan",{
+    standby:(d,z,p)=>{
+      if(p===d.turnPlayer&&!z.defense&&z.data.rested){
+        boost(z,300);
+        z.data.training=(z.data.training||0)+1;
+        z.data.rested=false;
+      }
+    },
+    endPhase:(d,z,p)=>{
+      if(p!==d.turnPlayer)return;
+      z.data.rested=!z.attackedThisTurn;
+      if(!z.data.rested&&z.data.training){boost(z,-300);z.data.training--;}
+    }
+  });
+  const valk=z=>z.faceUp&&DM.isValkyrie(z.card);
+  targeted("Rainbow Bridge Bifrost",(d,z,q,p)=>valk(z)&&H.up(d,p).some(valk),
+    (d,z,l)=>d.addTemp(z,{atk:500*d.players[1-l.p].banished.filter(c=>C.isMonster(c.no)).length},l.card));
+  const dragons=(d,p)=>H.deckMon(d,p,c=>C.type(c.no)===DM.typeNo("Dragon"));
+  define("Flying Dragon Whirl",{activate:{
+    can:(d,{p})=>H.up(d,p).length>0&&dragons(d,p).length>0,
+    targetFirst:true,target:(d,l)=>H.target(d,l,"Choose your monster.",(z,q)=>z.faceUp&&q===l.p,monsters),
+    resolve:async(d,l)=>{
+      const z=H.t(d,l);
+      if(!z?.faceUp)return;
+      const chosen=await d.pickCards(l.p,"Send up to four Dragons.",dragons(d,l.p),null,{min:1,count:4});
+      let sent=0;
+      for(const c of chosen||[]){
+        await d.sendToGrave(c,"effect");
+        if(d.players[l.p].grave.includes(c))sent++;
+      }
+      DM.shuffle(d,d.players[l.p].deck);
+      if(d.locate(z))d.addTemp(z,{atk:300*sent},l.card);
+    }
+  }});
+  counter("Snowfall Sword",(d,prev,p)=>{
+    const a=d.attack?.attacker;
+    return (C.isSpell(prev.card.no)||C.isTrap(prev.card.no))&&a&&d.attack.p===p&&H.isType(d,a,"Warrior")&&
+      a.links.some(k=>k.kind==="equip"&&C.isSpell(k.from.card.no));
+  });
+  targeted("Negate Defense",(d,z,q,p)=>q!==p&&z.defense,async(d,z)=>{
+    await d.changePosition(z,false);
+    if(d.locate(z))z.data.positionLocked=true;
+  });
+  define("Blocken",{
+    onEvent:async(d,z,p,e)=>{
+      if(e.type==="attack"&&e.p!==p&&d.attack?.target&&d.attack.target!==z&&
+          d.controllerOf(d.attack.target)===p&&await d.yesNo(p,"Redirect this attack to Blocken?")){
+        d.attack.target=e.target=z;
+      }
+    },
+    onLeave:async(d,z,p)=>{
+      const match=c=>name(c)==="Lengard";
+      if(free(d,p)&&H.deckMon(d,p,match).length)await summonDeck(d,p,match,{defense:false});
+    }
+  });
+  define("Lengard",{preventBattleDamage:async(d,z,p)=>
+    await d.yesNo(p,"Destroy Lengard to prevent battle damage?")&&await d.destroy(z,"effect")});
+  setOnly("Counterbalance",()=>true,noop);
+  define("Counterbalance",{endPhase:async d=>{
+    const count=d.players.reduce((n,pl)=>n+d.monsters(pl.id).length+pl.banished.filter(c=>C.isMonster(c.no)).length,0);
+    for(const c of d.players[d.turnPlayer].deck.slice(0,count))await d.sendToGrave(c,"effect");
+  }});
+
   // These entries load after the engine's initial response-window setup.
   for(const id of YUGIOH_CARDS.anime){
     if(!C.isTrap(id)&&C.icon(id)!==DM.ICON.QUICK)continue;
