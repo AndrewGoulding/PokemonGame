@@ -409,7 +409,9 @@ Talk to Yugi, Joey, Téa or Tristan at school for an
 8,000 LP duel. You start with an empty Trunk and empty deck slots.
 Visit Solomon for your first packs and build a main deck of at least 40 cards.
 Use the arrows to move, A to act, B to inspect a field card, and Start to
-change phases or concede. A win earns three cards from the opponent's deck,
+change phases. To concede, move the cursor to your main deck at the bottom
+right, press A and choose Concede. B cancels the prompt.
+A win earns three cards from the opponent's deck,
 plus 2,000 DP and 100 EXP against those four rivals or 800 DP and 60 EXP
 against other student duelists. A loss, concession or draw earns 25 EXP.
 

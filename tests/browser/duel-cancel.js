@@ -13,9 +13,21 @@ const T=require("./lib"),assert=require("node:assert/strict");
       assert((await s.player()).flags.duelSchoolMet?.[key],key);
       await s.press("z");
       await s.page.waitForFunction(()=>GbaMenus.showing==="yesno",null,{timeout:8000});
+      const invite=await s.eval(()=>document.querySelector("#textbox").textContent);
+      assert(invite.startsWith((await s.eval(k=>YUGIOH_DUELISTS[k].name,key))+": "),invite);
+      assert.match(invite,/duel/i);
       await s.press("x");
       await s.page.waitForFunction(()=>Overworld.idle());
     }
+    await s.eval(()=>{
+      Game.player.flags.duelSolomonHome=true;
+      return Overworld.teleport({map:"SC_22",x:9,y:6,facing:"up"});
+    });
+    await s.press("z");
+    await s.page.waitForFunction(()=>GbaMenus.showing==="yesno",null,{timeout:8000});
+    assert.match(await s.eval(()=>document.querySelector("#textbox").textContent),/^Kaiba:.*duel/is);
+    await s.press("x");
+    await s.page.waitForFunction(()=>Overworld.idle());
     await s.eval(()=>{
       const D=DuelMonsters, create=D.create;
       D.create=opts=>{

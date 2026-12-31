@@ -965,6 +965,8 @@
     mine.forEach((c, i) => { const up = h && h.hand === i && st.cursorOn; draw(g, "hand-" + kindOf(c.no), handX(i, mine.length), up ? 113 : 122); });
     st.infoZone = st.pick ? st.pick.list[st.pick.at].zone || null : h && h.zone || null;
     info(g, s, st.show != null ? st.show : st.pick ? null : (seen(h) || {}).no);
+    if (st.cursorOn && !st.pick && !st.menu && h?.k==="deck" && h.p===0 && !seen(h))
+      s.text("A  Concede", 2, 145, NAME_BLUE, NAME_SHADE);
     if (st.showText && st.show == null) s.text(st.showText, 2, 145, NAME_BLUE, NAME_SHADE);
     // The cursor: down at the hand, or at a zone (or at the one being picked).
     if (st.pick) { const e = st.pick.list[st.pick.at]; draw(g, "cursor", Math.round(e.x) - 6, Math.round(e.y) - 6); }
@@ -1227,20 +1229,20 @@
         }
         const eye=st.duel.skills?.has(0,"eye");
         if (eye) labels.push("Their hand");
-        const r = await menu([...labels,"Concede"], 16, 48);
+        const r = await menu(labels, 16, 48);
         if (eye && r===opts.length) {
           await cardList("Their hand",st.duel.players[1].hand);
           continue;
         }
         if (r>=0 && opts[r]?.o.act==="skill" && await ask("Use "+opts[r].o.label+"?",["Yes","No"],true)!==0) continue;
-        if (r === labels.length) {
-          if (await menu(["Keep playing","Concede"],16,48)===1) throw surrender;
-          continue;
-        }
         if (r >= 0) return opts[r].k;
         continue;
       }
       if (!e) continue;
+      if (e.k === "deck" && e.p === 0) {
+        if (await menu(["Keep playing","Concede"],112,56)===1) throw surrender;
+        continue;
+      }
       if (e.k === "grave" || e.k === "banished") {
         const pl = st.duel.players[e.p];
         await cardList((e.p ? st.opts.foe.name + "'s " : "Your ") + (e.k === "grave" ? "Graveyard" : "removed cards"), pl[e.k].filter(c=>!c.faceDown).reverse());

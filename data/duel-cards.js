@@ -10,7 +10,7 @@ window.YUGIOH_DUELISTS = {
   // Fang and Feral Imp against Weevil, the Mythical Beasts he played against Bakura, Gate Guardian against Para and
   // Dox, Black Luster Soldier and Magical Hats against Kaiba at the castle, Big Shield Gardna, Catapult Turtle, Change
   // of Heart, Spellbinding Circle and Swords of Revealing Light.)
-  yugi: { name: "Yugi", win: "Yugi: Good game! Believe in the heart\nof the cards, and you'll get stronger.", lose: "Yugi: Wow, you're good! Here, take\nthese cards. You've earned them.",
+  yugi: { name: "Yugi", ask: "Yugi: I saved you a seat!\nWant to duel before the bell rings?", win: "Yugi: Good game! Believe in the heart\nof the cards, and you'll get stronger.", lose: "Yugi: Wow, you're good! Here, take\nthese cards. You've earned them.",
     deck: ["Dark Magician", "Celtic Guardian", "Curse of Dragon", "Gaia The Fierce Knight", "Gaia the Dragon Champion", "Feral Imp", "Giant Soldier of Stone",
       "Silver Fang", "Summoned Skull", "Kuriboh", "Mystical Elf", "Beaver Warrior", "Big Shield Gardna", "Catapult Turtle", "Gazelle the King of Mythical Beasts",
       "Berfomet", "Chimera the Flying Mythical Beast", "Gate Guardian", "Sanga of the Thunder", "Kazejin", "Suijin", "Black Luster Soldier", "Black Luster Ritual",
@@ -21,24 +21,24 @@ window.YUGIOH_DUELISTS = {
   // Time Wizard and Baby Dragon for Thousand Dragon, Alligator's Sword, Garoozis, Axe Raider, Panther Warrior, Rocket
   // Warrior and Swordsman of Landstar, the Battleguards, Armored Lizard, Shield & Sword, Metalmorph against Bandit
   // Keith, and the dice.)
-  joey: { name: "Joey", win: "Joey: Yeah! Did ya see that? Nobody\nbeats Joey Wheeler!", lose: "Joey: Aw, man! Okay, okay, ya got me.\nHere, take these. Fair's fair!",
+  joey: { name: "Joey", ask: "Joey: I got a new combo!\nWanna duel and see it in action?", win: "Joey: Yeah! Did ya see that? Nobody\nbeats Joey Wheeler!", lose: "Joey: Aw, man! Okay, okay, ya got me.\nHere, take these. Fair's fair!",
     deck: ["Red-Eyes Black Dragon", "Flame Swordsman", "Masaki the Legendary Swordsman", "Flame Manipulator", "Time Wizard", "Baby Dragon", "Thousand Dragon",
       "Alligator's Sword", "Alligator's Sword Dragon", "Garoozis", "Axe Raider", "Battle Warrior", "Panther Warrior", "Rocket Warrior", "Swordsman of Landstar",
       "Swamp Battleguard", "Lava Battleguard", "Armored Lizard", "Red-Eyes Black Metal Dragon", "Metalmorph", "Salamandra", "Legendary Sword", "Shield & Sword",
       "Dragon Treasure", "Graceful Dice", "Skull Dice", "Polymerization", "Monster Reborn"] },
   // (Téa hardly duels in the first season: hers is the Magician of Faith she became in Bakura's Shadow Game, with the
   // Fairies she's known for, Happy Lover, Fairy's Gift and Shining Friendship among them.)
-  tea: { name: "Téa", win: "Téa: That was fun! Friendship's what\nmakes a deck strong.", lose: "Téa: You really know your cards! Here,\nI want you to have these.",
+  tea: { name: "Téa", ask: "Téa: My fairies are ready!\nHow about a duel?", win: "Téa: That was fun! Friendship's what\nmakes a deck strong.", lose: "Téa: You really know your cards! Here,\nI want you to have these.",
     deck: ["Magician of Faith", "Dunames Dark Witch", "Petit Angel", "Hoshiningen", "Shining Angel", "Spirit of the Harp", "Dancing Fairy", "Happy Lover",
       "Fairy's Gift", "Shining Friendship", "Fairy Guardian", "Hysteric Fairy", "Mystical Elf", "Soul of Purity and Light", "Waboku", "Rush Recklessly",
       "Dian Keto the Cure Master", "Swords of Revealing Light", "Monster Reborn", "Gift of The Mystical Elf"] },
   // (Tristan doesn't duel in the first season but for his Cyber Commander in Bakura's Shadow Game: his deck is it
   // and the machines of Duelist Kingdom, Bandit Keith's among them.)
-  tristan: { name: "Tristan", win: "Tristan: Ha! Machines never let you\ndown, pal.", lose: "Tristan: Not bad! All right, a deal's\na deal. Here.",
+  tristan: { name: "Tristan", ask: "Tristan: Think you can take on\nmy machines? Wanna duel?", win: "Tristan: Ha! Machines never let you\ndown, pal.", lose: "Tristan: Not bad! All right, a deal's\na deal. Here.",
     deck: ["Cyber Commander", "Ground Attacker Bugroth", "Cannon Soldier", "Mechanicalchaser", "Launcher Spider", "Robotic Knight", "Blast Juggler", "Slot Machine",
       "Machine King", "Barrel Dragon", "Steel Ogre Grotto #1", "Steel Ogre Grotto #2", "Limiter Removal", "Machine Conversion Factory", "Fissure", "Trap Hole",
       "Mirror Force", "Raigeki", "Dark Hole", "Monster Reborn", "Pot of Greed", "Big Bang Shot", "Megamorph"] },
-  kaiba: { name: "Seto Kaiba", deck: [
+  kaiba: { name: "Seto Kaiba", ask: "Kaiba: Think you can beat my\nBlue-Eyes? Then duel me!", deck: [
     "Blue-Eyes White Dragon", "Blue-Eyes White Dragon", "Blue-Eyes White Dragon",
     "Vorse Raider", "Vorse Raider", "Battle Ox", "Battle Ox", "Spear Dragon", "Spear Dragon",
     "Lord of D.", "Lord of D.", "Kaiser Sea Horse", "Kaiser Sea Horse", "Judge Man",

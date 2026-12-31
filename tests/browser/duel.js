@@ -103,7 +103,12 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await press("x","ArrowUp","m");
     assert.equal(await s.eval(()=>window.lastDetail),5);
     await press("x","x");
-    await press("m","ArrowUp","z","ArrowDown","z","z");
+    // From the opposing graveyard, move to our back row and then our deck.
+    await press("ArrowDown","ArrowDown",...Array(6).fill("ArrowRight"));
+    await press("z");await s.shot("concede");
+    await press("x","z","z"); // Cancel, then explicitly keep playing.
+    assert.equal((await s.player()).realms.exp,235);
+    await press("z","ArrowDown","z","z");
     await s.wait(400);await s.shot("after");
     assert.equal((await s.player()).realms.exp,260);
     await s.wait(1300);await press("z");await s.wait(2200);await s.shot("level");

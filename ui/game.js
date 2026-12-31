@@ -4210,7 +4210,7 @@
       return;
     }
     if (script === "Domino_Kaiba" && player.flags.duelSolomonHome) {
-      if (!await confirm("Duel Seto Kaiba?")) return;
+      if (!await confirm(YUGIOH_DUELISTS.kaiba.ask)) return;
       const result=await duelActivity("match",YUGIOH_DUELISTS.kaiba);
       if (Realms.finishKaibaDuel(player.flags,result)) {
         await say(["Chapter 2: The Tournament Finals",
@@ -4249,7 +4249,7 @@
         await persist();
         return;
       }
-      if (await confirm("Duel "+rival.name+"?")) {
+      if (await confirm(rival.ask)) {
         const result = await duelActivity("match",rival);
         if (Realms.schoolResult(player.flags,key,result)) {
           await say(["Yugi: You beat all four of us! I want you to meet someone.",
