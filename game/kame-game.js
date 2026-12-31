@@ -1,13 +1,22 @@
 // Kame Game rules recovered from 850f1773. All balances belong to the duel save.
 window.KameGame = (() => {
   "use strict";
-  const PRICE = 150;
+  const PRICE = window.YUGIOH_SETS.darkhole.price;
   const PACK_SETS = Object.keys(window.YUGIOH_SETS);
   const PACK_CARDS = 9, PACK_DROP = 0.05;
   const packLevel = key => window.YUGIOH_SETS[key].level;
-  // One price per unlock tier, even when multiple packs unlock together.
-  const packLevels = [...new Set(PACK_SETS.map(packLevel))].sort((a,b) => a-b);
-  const packPrice = (key, tokens=false) => tokens ? 1 : PRICE + 50 * packLevels.indexOf(packLevel(key));
+  const packPrice = (key, tokens=false) => tokens ? 1 : window.YUGIOH_SETS[key].price;
+  const packIds = {};
+  for (const [id,key] of Object.entries(window.YUGIOH_CARDS.packById)) (packIds[key] ||= []).push(Number(id));
+  function completion(y,key) {
+    const ids=packIds[key];
+    let unique=0, copies=0;
+    for(const id of ids){
+      const owned=y.trunk?.[id] || 0;
+      if(owned>0){unique++; copies+=Math.min(3,owned);}
+    }
+    return {unique,copies,total:ids.length};
+  }
   const expToNext = (lv) => 50 + 10 * (lv - 1);
   function duelistLevel(y) {
     let lv = 1, e = y.exp || 0;
@@ -88,6 +97,15 @@ window.KameGame = (() => {
   const OLD_PACK_ITEMS = ["legend-of-blue-eyes-pack", "metal-raiders-pack", "spell-ruler-pack", "pharaohs-servant-pack", "labyrinth-of-nightmare-pack",
     "ultimate-great-moth-pack", "gate-guardian-pack", "des-gardius-pack", "dark-ruler-ha-des-pack", "gilford-pack", "berserk-dragon-pack",
     "dark-magician-of-chaos-pack", "horus-pack", "blue-eyes-shining-pack", "wicked-dreadroot-pack"];
+  // One token replaces each unopened pack whose set was retired. The seven
+  // surviving keys still open directly, at or below their old unlock level.
+  const retired = {
+    insect:"insect", harpie:"harpie", trihorned:"tri-horned-dragon", ocean:"ocean",
+    fusion:"fusion", raigeki:"raigeki", traphole:"trap-hole", gate:"gate",
+    sanctuary:"sanctuary", toon:"toon", vampire:"vampire", necrofear:"dark-necrofear",
+    warrior:"warrior", skull:"summoned-skull", valley:"valley", jinzo:"jinzo",
+    exodia:"exodia", memories:"duel-memories"
+  };
   function restore(r, raw, oldBag) {
     if (!raw && !oldBag) return;
     raw ||= {};
@@ -104,6 +122,10 @@ window.KameGame = (() => {
       if (count(oldBag[item])) r.packTokens=(r.packTokens||0)+oldBag[item];
     }
     if (raw.packs || oldBag) {
+      for (const [key,item] of Object.entries(retired)) {
+        const n=count(raw.packs ? raw.packs[key] : oldBag[item+"-pack"]);
+        if (n) r.packTokens=Math.min(Number.MAX_SAFE_INTEGER,(r.packTokens||0)+n);
+      }
       r.packs = {};
       for (const k of PACK_SETS) {
         const n = raw.packs ? count(raw.packs[k]) : count(oldBag[YUGIOH_SETS[k].item]);
@@ -188,6 +210,6 @@ window.KameGame = (() => {
     const lv=duelistLevel(r).lv;
     return {exp,was,lv,packToken,opened:PACK_SETS.filter(k=>packLevel(k)>was && packLevel(k)<=lv)};
   }
-  return {PRICE,packPrice,PACK_SETS,PACK_CARDS,SELL_DP,PACK_DROP,duelistLevel,packsSold,
+  return {PRICE,completion,packPrice,PACK_SETS,PACK_CARDS,SELL_DP,PACK_DROP,duelistLevel,packsSold,
     rarityRank,available,sell,sellExtras,RARITY_NAME,rarityOf,packOf,classmate,isClassmate,opponentDeck,sources,DUEL_DROP,restore,welcome,buy,open,award};
 })();

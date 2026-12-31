@@ -6,7 +6,7 @@ global.window=global;
 require("../data/duel-cards");
 require("../game/duel-engine");
 const D=DuelMonsters;
-const ids=Object.entries(YUGIOH_CARDS.packById).filter(([,key])=>key==="memories").map(([id])=>Number(id));
+const ids=YUGIOH_CARDS.memories;
 const main=ids.filter(i=>!D.card.isExtra(i)),extra=ids.filter(i=>D.card.isExtra(i));
 let seed=937;
 const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);

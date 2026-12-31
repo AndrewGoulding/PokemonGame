@@ -12,7 +12,7 @@ const ids=new Set(),added=[];
 for(const row of rows){
   const id=Number(row.split(",",1)[0]),name=YUGIOH_CARDS.cards[id][0],pack=KameGame.packOf(id);
   const quoted=/[",]/.test(name)?'"'+name.replaceAll('"','""')+'"':name;
-  const status=pack==="memories"?"added":"existing";
+  const status=YUGIOH_CARDS.memories.includes(id)?"added":"existing";
   assert(row.startsWith([id,quoted,pack,status,""].join(",")),name);
   assert(!ids.has(id)&&D.playable(id)&&N(name)===id,name);
   ids.add(id);
@@ -44,11 +44,10 @@ function setup(){
   return {a,b,d,put,play};
 }
 (async()=>{
-  const set=YUGIOH_SETS.memories;
-  for(const name of [...set.common,...set.rare,...set.super,...set.ultra,...set.secret]){
-    const n=N(name);assert(D.playable(n),name);
-    assert.equal(KameGame.packOf(n),"memories",name);
-    assert.deepEqual(KameGame.sources(n).packs,["memories"]);
+  for(const n of added){
+    const key=KameGame.packOf(n);
+    assert(key && D.playable(n));
+    assert.deepEqual(KameGame.sources(n).packs,[key]);
   }
   {
     const {a,d}=setup();

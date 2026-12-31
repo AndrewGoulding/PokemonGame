@@ -5,19 +5,19 @@
 // its cursor; the packs (window.YUGIOH_SETS) one above another down the left, the one you're on framed in red, its
 // name, nine cards to a pack and its price beside it, and how many of it are in your basket between its arrows; your
 // money by the star at the top right (where GX shows its Duel Points), what the basket costs and how many packs are
-// in it, and how much of the pack you have ("Comp."). The basket holds any of the packs at once: up and down pick a
+// in it, and how much of the pack you have (unique cards and copies). The basket holds any of the packs at once: up and down pick a
 // pack, left and right how many of it, R adds as many more of it as you can pay for, L takes it out; START tells you
 // about the pack and SELECT asks: its CARD LIST (every card in the pack on the Trunk's screen, sortable, and how many
 // of each rarity you have) or the help bar; A buys the whole basket, after "Is this okay?". Each pack opens as GX
 // opens one: the pack at the bottom left, its cards popping out one by one and flying into the machine at the right
 // (A speeds it up, B skips it), then the list of what came out (GX's, grey): the set's name and how much of it you
-// have ("Comp."), the cards with NEW on those you didn't have, the one under the cursor at the bottom (START shows
+// have (unique cards and copies), the cards with NEW on those you didn't have, the one under the cursor at the bottom (START shows
 // it); A, B or R to the next pack. (The packs' pictures are drawn here: a card from the set in a pack's frame, as GX
 // makes its own as it runs.)
 //
 //   await CardShop.say(lines)                       // the room and the text box
 //   const i = await CardShop.choose(question, ["Buy packs.", ...])   // -> index, or -1 (B)
-//   await CardShop.picker({ sets, order, money: () => n, price(key), perPack, comp(key) -> %, trunk: () => { no: count }, buy([{ key, n }]) -> { message } | { packs: [{ key, cards: [{ no, isNew }] }] } | { error } })
+//   await CardShop.picker({ sets, order, money: () => n, price(key), perPack, comp(key) -> {unique, copies, total}, trunk: () => { no: count }, buy([{ key, n }]) -> { message } | { packs: [{ key, cards: [{ no, isNew }] }] } | { error } })
 //   await CardShop.results({ title, cards: [{ no, isNew }], comp })   // a list of cards (a duel's prizes, too)
 //   CardShop.close()
 (function () {
@@ -59,13 +59,10 @@
     const step = colour === "big" ? 8 : 7;
     for (let i = 0; i < str.length; i++) draw(g, (colour === "big" ? "big-" : "digit-" + (colour || "w") + "-") + str[i], right - step * (str.length - i), y);
   }
-  // Reserve all three digit cells even when the selected pack is only partly collected.
-  function completion(g, top, value, edge, y, colour) {
-    const percentX = edge - top.textWidth("%");
-    const right = percentX - 2;
-    top.text("Comp.", right - 3 * 7 - 5 - top.textWidth("Comp."), y, WHITE, SHADE);
-    digits(g, value, right, y + 4, colour);
-    top.text("%", percentX, y, [248, 88, 72], SHADE);
+  function progressText(top, label, value, max, left, right, y) {
+    const text=value+"/"+max;
+    top.text(label, left, y, YELLOW, SHADE);
+    top.text(text, right-top.textWidth(text), y, WHITE, SHADE);
   }
   function art(g, n, x, y, w, h, crop) {
     window.YUGIOH_CARDS.drawArt(g, image, n, x, y, w, h, crop);
@@ -140,6 +137,7 @@
     g.drawImage(panels, 0, 0, W, 80, 0, 0, W, 80);
     g.drawImage(panels, 0, 64, W, 16, 0, 80, W, 16);
     g.drawImage(panels, 0, 96, W, H - 96, 0, 96, W, H - 96);
+    g.drawImage(panels, 130, 64, 94, 16, 130, 96, 94, 16);
     g.restore();
   }
   function textbox(g, top, lines, cursor) {
@@ -238,10 +236,16 @@
       // (the pack: its name, its cards and its price; how many)
       const set = st.sets[order[i]];
       top.text(set.name, 74, 63, WHITE, SHADE);
-      draw(g, "cards-x", 72, 84); digits(g, per, 102, 84, "w", 2);
-      draw(g, "price", 107, 84); digits(g, price(order[i]), 147, 84, "w");
+      draw(g, "cards-x", 68, 84); digits(g, per, 98, 84, "w", 2);
+      draw(g, "price", 102, 84); digits(g, price(order[i]), 141, 84, "w");
       // (how much of the pack you have)
-      if (opts.comp) completion(g, top, opts.comp(order[i]), 220, 80, "w");
+      if (opts.comp) {
+        const {unique,copies,total}=opts.comp(order[i]);
+        const percent=Math.floor(100*unique/total)+"%";
+        top.text(percent,220-top.textWidth(percent),63,YELLOW,SHADE);
+        progressText(top,"Cards",unique,total,145,220,80);
+        if(!extra) progressText(top,"Copies",copies,total*3,140,220,96);
+      }
       draw(g, "basket", 70, 96);
       if (n > 0) draw(g, "left", 80, 100);   // (clear of the tens digit)
       digits(g, n, 112, 96, "big", 2);
@@ -472,7 +476,11 @@
       }
       draw(g, "result-bg", 0, 0);
       top.text(opts.title, 3, 0, WHITE, SHADE);
-      if (opts.comp != null) completion(g, top, opts.comp, 237, 0, "r");
+      if (opts.comp) {
+        const {unique,copies,total}=opts.comp;
+        progressText(top,"Cards",unique,total,8,92,16);
+        progressText(top,"Copies",copies,total*3,139,232,16);
+      }
       if (opts.packKey) pack(g, opts.packKey, 12, 36, false, 0.8); else if (cards[cur]) { g.fillStyle = "#101010"; g.fillRect(13, 39, 42, 42); art(g, cards[cur].no, 14, 40, 40, 40); }
       for (let r = 0; r < ROWS; r++) {
         const c = cards[topRow + r];

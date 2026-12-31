@@ -1,6 +1,17 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),os=require("node:os"),path=require("node:path");
 const importArt=require("../tools/import-duel-art");
+require("../data/duel-art");
+const files=YUGIOH_CARDS.artFiles;
+assert.equal(Object.keys(files).length,140);
+const unique=new Set();
+for(const id of YUGIOH_CARDS.memories.filter(n=>n>2165)){
+  const image=fs.readFileSync(path.join(__dirname,"../assets/yugioh/cards/individual",files[id]));
+  assert.equal(image.readUInt32BE(16),80);
+  assert.equal(image.readUInt32BE(20),80);
+  unique.add(image.toString("base64"));
+}
+assert.equal(unique.size,140);
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),"duel-art-"));
 try{
   const source=path.join(tmp,"input");

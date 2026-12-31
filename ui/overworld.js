@@ -103,13 +103,25 @@
     if (name === "CeladonCity_Restaurant" && count) {
       const split = CeladonRestaurant.aisle * TILE, width = CeladonRestaurant.strip * TILE;
       const h = img.naturalHeight, rest = img.naturalWidth - split;
+      const wall = 2*TILE, extra = width*count;
       g.drawImage(img, 0, 0, split, h, x, y, split, h);
+      g.drawImage(img, split, 0, rest, h, x + split + extra, y, rest, h);
       for (let i = 0; i < count; i++) {
         const dx = x + split + width * i;
-        g.drawImage(img, 3*TILE, 0, width, 2*TILE, dx, y, width, 2*TILE);
-        g.drawImage(img, 0, 2*TILE, width, h-2*TILE, dx, y+2*TILE, width, h-2*TILE);
+        // Column zero is shaded by the outside wall. Use a clean aisle
+        // tile next to each new table, including the floor below the chairs.
+        g.drawImage(img, 4*TILE, wall, TILE, h-wall, dx, y+wall, TILE, h-wall);
+        g.drawImage(img, TILE, wall, width-TILE, h-wall, dx+TILE, y+wall, width-TILE, h-wall);
       }
-      g.drawImage(img, split, 0, rest, h, x + split + count*width, y, rest, h);
+      // Rebuild the entire window run between the posters and kitchen.
+      // Each four-tile repeat contains a complete pair and two blank edges.
+      const end = 11*TILE + extra;
+      const repeat = 4*TILE;
+      for (let dx = 3*TILE; dx < end; dx += repeat) {
+        const w = Math.min(repeat, end-dx);
+        const source = w < repeat ? 9*TILE : 3*TILE;
+        g.drawImage(img, source, 0, w, wall, x+dx, y, w, wall);
+      }
       return;
     }
     const left = Math.max(0, x), top = Math.max(0, y);

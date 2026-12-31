@@ -438,7 +438,7 @@ returns to the field.
 
 Talk to Solomon at Kame Game to buy booster packs. He gives you
 10 Pack Tokens on your first visit. A nine-card pack costs 150 DP at
-level 1. Each new unlock tier costs 50 DP more, up to 1,150 DP at level 45.
+level 1. Each later set costs more, up to 1,150 DP at level 45.
 You can also pay one Pack Token for any unlocked pack. Choose a set with
 Up or Down, adjust quantities with Left or Right, then press A to confirm
 the basket. Duel wins also have a 5% chance to award one Pack Token.
@@ -469,46 +469,36 @@ In the Trunk or Card catalog, press A on a card and choose Sources to see
 which booster packs contain it and which duelists can drop it.
 Students are listed by location at Domino High.
 
-Each of the 24 themed sets contains 82 distinct cards. There are 45 Commons,
-20 Rares, 10 Super Rares, 5 Ultra Rares and 2 Secret Rares per set. Each
-booster draws eight Commons and one Rare or better. Press Start in the
-shop to read the theme or Select to browse the full card list.
+The seven sets contain 2,111 distinct cards. **Cards** counts different
+cards in your Trunk. **Copies** counts up to three of each. A fourth copy
+can be sold without changing either counter. The percentage tracks distinct
+cards. Press Start to read the theme or Select to browse the full list.
 
-| Duelist Level | DP per pack | New packs |
-| --- | ---: | --- |
-| 1 | 150 | Dark Hole, Spellbinding Circle, Red-Eyes Black Dragon |
-| 5 | 200 | Dark Magician |
-| 6 | 250 | Insect Queen |
-| 8 | 300 | Harpie Lady |
-| 10 | 350 | Tri-Horned Dragon |
-| 11 | 400 | A Legendary Ocean |
-| 13 | 450 | Polymerization |
-| 15 | 500 | Raigeki, Trap Hole |
-| 16 | 550 | Gate Guardian |
-| 18 | 600 | Sanctuary in the Sky |
-| 20 | 650 | Blue-Eyes White Dragon |
-| 22 | 700 | Toon World |
-| 24 | 750 | Vampire Lord |
-| 25 | 800 | Dark Necrofear |
-| 27 | 850 | Buster Blader |
-| 30 | 900 | Summoned Skull |
-| 32 | 950 | Necrovalley |
-| 35 | 1,000 | Jinzo |
-| 38 | 1,050 | Exodia |
-| 41 | 1,100 | Chaos Emperor Dragon |
-| 45 | 1,150 | Slifer the Sky Dragon |
+Each purchase draws eight Commons and one Rare or better. Each set includes
+70 Rares, 35 Super Rares, 20 Ultra Rares and 7 Secret Rares. The remaining
+cards are Commons.
 
-Duelist Level caps at 99. Token trades for individual cards unlock with
-the set containing the card. Previously purchased packs keep their names
-and quantities and draw from the new lists.
+| Duelist level | Set | DP | Cards | Copies |
+| ---: | --- | ---: | ---: | ---: |
+| 1 | Spellcraft | 150 | 300 | 900 |
+| 1 | Trap Tactics | 150 | 300 | 900 |
+| 1 | Monster Muster | 150 | 300 | 900 |
+| 5 | Dark Magician | 300 | 303 | 909 |
+| 15 | Blue-Eyes | 550 | 303 | 909 |
+| 30 | Chaos Rising | 850 | 303 | 909 |
+| 45 | Divine Legends | 1,150 | 302 | 906 |
+
+Duelist Level caps at 99. Older saves keep all cards and decks. Unopened
+packs with a continuing set ID draw from its new list. Each retired pack
+converts to one Pack Token when the save loads.
 
 In the Trunk, the keyboard A and S keys remove and add copies.
 Choose DECKS to switch slots or EXIT to return. Use Save before quitting.
 
 The hub map, card database, sheets, deck editor, duel engine, AI and field
 come from revision `850f1773`. Its database contains 2,165 entries. The
-original availability flags exclude 69 entries from play. The 24 boosters and token trades
-offer 1,968 of the 2,096 enabled cards. They include cards first released
+original availability flags exclude 69 entries from play. The rebalanced boosters
+offer the original 1,968 cards plus 143 Duel Memories additions. They include cards first released
 in the OCG or TCG by September 29, 2004 and later printings of cards from
 the original Duel Monsters anime. Existing collections and decks retain
 their GX cards. Deck edits and the active slot persist in

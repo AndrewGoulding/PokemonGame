@@ -8,8 +8,9 @@ const root=path.resolve(__dirname,"..");
 function importArt(source,dest=root){
   const byName=new Map();
   const key=name=>name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
-  for(const [id,pack] of Object.entries(YUGIOH_CARDS.packById)){
-    if(pack!=="memories"||Number(id)<=2165)continue;
+  for(const no of YUGIOH_CARDS.memories){
+    const id=String(no);
+    if(no<=2165)continue;
     byName.set(key(YUGIOH_CARDS.cards[id][0]),id);
     byName.set(id,id);
   }

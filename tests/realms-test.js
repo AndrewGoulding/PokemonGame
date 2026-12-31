@@ -236,7 +236,7 @@ console.log("Realm saves, exchange, inventories, duel rewards and return passed.
 // Only a subset of the full catalog belongs to the current boosters.
 const fs=require("node:fs"),path=require("node:path");
 const C=YUGIOH_CARDS,club=DuelClub,DM=DuelMonsters;
-const additions=["common","rare","super","ultra","secret"].flatMap(k=>YUGIOH_SETS.memories[k]).length;
+const additions=YUGIOH_CARDS.memories.length;
 assert.equal(C.cards.filter(Boolean).length,2165+additions-3);
 const enabled=C.cards.map((c,i)=>c&&DM.playable(i)?i:0).filter(Boolean);
 assert.equal(enabled.length,2096+additions-3);
@@ -289,6 +289,11 @@ for(let i=0;i<12;i++)assert.equal(club.mainCount(shop.classmate("DominoHigh_Pers
     assert.deepEqual(shop.sources(no),{packs:shop.packOf(no)?[shop.packOf(no)]:[],duelists:expected},card[0]);
   });
 }
+const migrated=Realms.load({area:"duel",packTokens:2,packs:{memories:4,jinzo:2,redeyes:1},trunk:{1:3}});
+assert.equal(migrated.packTokens,8);
+assert.deepEqual(migrated.packs,{redeyes:1});
+assert.equal(Realms.load(migrated).packTokens,8);
+assert.equal(migrated.trunk[1],3);
 const basket=[{key:"darkhole",n:1}];
 assert.deepEqual(shop.packsSold(r),["darkhole","spellbinding","redeyes"]);
 assert(!shop.buy(r,[{key:"darkhole",n:2}]));
@@ -313,10 +318,10 @@ assert.equal(shop.award(r,{winner:0},true).exp,60);
 assert.equal(shop.award(r,{winner:0}).exp,100);
 r.exp=259;
 assert.deepEqual(shop.award(r,{winner:1}).opened,["darkmagician"]);
-for(const [lv,size] of [[5,4],[6,5],[10,7],[15,11],[20,14],[25,17],[30,19],[35,21],[45,24]]) {
+for(const [lv,size] of [[5,4],[14,4],[15,5],[29,5],[30,6],[44,6],[45,7]]) {
   r.exp=(lv-1)*(50+5*(lv-2));
   assert.equal(shop.duelistLevel(r).lv,lv);
-  assert.equal(shop.packsSold(r).length,size+(lv>=15?1:0));
+  assert.equal(shop.packsSold(r).length,size);
 }
 assert.equal(shop.duelistLevel({exp:9999999}).lv,99);
 {

@@ -8,15 +8,10 @@ require("../game/kame-game");
 
 const DM=DuelMonsters, cards=YUGIOH_CARDS.cards;
 const tiers=["common","rare","super","ultra","secret"];
-const counts=[45,20,10,5,2];
-assert.equal(KameGame.PACK_SETS.length,25);
 const seen=new Set();
-const unlocks={
-  darkhole:1, spellbinding:1, redeyes:1, darkmagician:5, insect:6, harpie:8,
-  trihorned:10, ocean:11, fusion:13, raigeki:15, traphole:15, gate:16,
-  sanctuary:18, blueeyes:20, toon:22, vampire:24, necrofear:25, warrior:27,
-  skull:30, valley:32, jinzo:35, exodia:38, chaos:41, slifer:45, memories:15
-};
+const unlocks={darkhole:1,spellbinding:1,redeyes:1,darkmagician:5,blueeyes:15,chaos:30,slifer:45};
+const sizes=[300,300,300,303,303,303,302];
+const prices=[150,300,550,850,1150];
 assert.deepEqual(KameGame.PACK_SETS,Object.keys(unlocks));
 assert.equal(KameGame.PRICE,150);
 assert.equal(KameGame.PACK_CARDS,9);
@@ -24,7 +19,7 @@ const levels=[...new Set(Object.values(unlocks))].sort((a,b)=>a-b);
 for(const key of KameGame.PACK_SETS){
   const set=YUGIOH_SETS[key];
   const lv=unlocks[key], exp=(lv-1)*(50+5*(lv-2));
-  const price=150+50*levels.indexOf(lv);
+  const price=prices[levels.indexOf(lv)];
   assert.equal(KameGame.packPrice(key),price);
   assert.equal(KameGame.packPrice(key,true),1);
   const r={area:"duel", exp, dp:price, packTokens:1, trunk:{}, packs:{[key]:1}};
@@ -49,8 +44,19 @@ for(const key of KameGame.PACK_SETS){
   assert.equal(KameGame.open(saved,key,3,()=>0.5).length,27);
   assert.equal(set.colors.length,2);
   assert(set.label && set.text);
-  if(key==="memories") assert(tiers.every(t=>set[t].length));
-  else assert.deepEqual(tiers.map(t=>set[t].length),counts,key);
+  const total=sizes[KameGame.PACK_SETS.indexOf(key)];
+  assert.deepEqual(tiers.map(t=>set[t].length),[total-132,70,35,20,7]);
+  const ids=tiers.flatMap(t=>set[t].map(DM.numberOf));
+  const trunk={[ids[0]]:8,[ids[1]]:2,[ids[2]]:1};
+  assert.deepEqual(KameGame.completion({trunk},key),{total,unique:3,copies:6});
+  assert.deepEqual(KameGame.completion({trunk:Object.fromEntries(ids.map(i=>[i,4]))},key),
+    {total,unique:total,copies:total*3});
+  if(lv===1){
+    const focus={darkhole:"spell",spellbinding:"trap",redeyes:"monster"}[key];
+    const matches=id=>focus==="monster"?!["spell","trap"].includes(cards[id][2]):cards[id][2]===focus;
+    assert(ids.filter(matches).length>total/2,key);
+    assert(set.common.map(DM.numberOf).filter(matches).length>set.common.length/2,key+" common focus");
+  }
   assert(set.secret.includes(set.cover),set.cover);
   for(const [i,tier] of tiers.entries()){
     for(const name of set[tier]){
@@ -83,7 +89,7 @@ for(const key of KameGame.PACK_SETS){
     }
   }
 }
-assert.equal(seen.size,1968+tiers.flatMap(t=>YUGIOH_SETS.memories[t]).length);
+assert.equal(seen.size,2111);
 // Compare against the complete pre-redistribution DM pool, including later
 // printings of anime cards and Ballista's earlier Japanese printing.
 const exceptions=new Set([1084,1092,2109,2117,2140,2144,2131,2132,2141]);
@@ -92,22 +98,10 @@ for(const [id,card] of cards.entries()){
   const late=id===597 || (id>=1072 && id<=1200) || (id>=2106 && id<=2165);
   assert.equal(seen.has(id),DM.playable(id) && (!late || exceptions.has(id)),card[0]);
 }
-for(const id of seen){
-  const name=cards[id][0];
-  if(KameGame.packOf(id)==="memories") continue;
-  if (/Toon|Manga Ryu-Ran/.test(name)) assert.equal(KameGame.packOf(id),"toon",name);
-  if (/Exodia|of the Forbidden One/.test(name)) assert.equal(KameGame.packOf(id),"exodia",name);
-}
-for(const [key, names] of Object.entries({
-  gate:["Sanga of the Thunder","Suijin","Kazejin"],
-  valley:["Royal Tribute","Rite of Spirit","Gravekeeper's Spy"],
-  slifer:["The Winged Dragon of Ra","Slifer the Sky Dragon","Obelisk the Tormentor"],
-  chaos:["Chaos Sorcerer","Black Luster Soldier - Envoy of the Beginning"],
-  vampire:["Pyramid Turtle","Book of Life"], ocean:["Umi","The Legendary Fisherman"],
-  harpie:["Harpies' Hunting Ground","Harpie Lady Sisters"],
-  insect:["Petit Moth","Cocoon of Evolution"], warrior:["Command Knight","Marauding Captain"],
-  fusion:["Fusion Sage","Fusion Gate"], sanctuary:["Archlord Zerato","Mystical Shine Ball"]
-})) for(const name of names) assert.equal(KameGame.packOf(DM.numberOf(name)),key,name);
+for(const name of ["Slifer the Sky Dragon","Obelisk the Tormentor","The Winged Dragon of Ra",
+  "Pot of Greed","Graceful Charity","Raigeki","Exodia the Forbidden One","Mirror Force","Jinzo",
+  "Chaos Emperor Dragon - Envoy of the End","Black Luster Soldier - Envoy of the Beginning"])
+  assert.equal(KameGame.packOf(DM.numberOf(name)),"slifer",name);
 // Pack membership also controls which cards the token shop can offer.
 for (const [id,card] of cards.entries()) {
   if (!card || !/^(Elemental HERO |Ancient Gear |Winged Kuriboh|Hero Signal$|Cyber Dragon$)/i.test(card[0])) continue;
@@ -137,10 +131,10 @@ for(const name of ["Delinquent Duo","Painful Choice","Sixth Sense","Yata-Garasu"
 }
 console.log("All pack sizes, rarity lookups, pull bands and premium Normal Monster checks passed.");
 
-// Compare the original seven monster boosters in unlock order. Weight all eight Commons and the ninth
+// Compare the monster starter and the four unlocks. Weight all eight Commons and the ninth
 // slot, then check practical attackers separately from high-cost bosses.
 // This uses printed stats; it doesn't attempt to score combos or effects.
-const originalMonsters=["redeyes","darkmagician","trihorned","blueeyes","necrofear","skull","jinzo"];
+const progression=["redeyes","darkmagician","blueeyes","chaos","slifer"];
 function profile(key){
   const set=YUGIOH_SETS[key];
   const duel=DM.create({decks:[[],[]],controllers:[{},{}]});
@@ -167,18 +161,12 @@ function profile(key){
   return {attack:attack/9,defense:defense/9,readyAttack:readyAttack/ready,attackers};
 }
 let previous;
-for(const key of originalMonsters){
+for(const key of progression){
   const stats=profile(key);
-  if(previous)for(const metric of Object.keys(stats)){
-    assert(stats[metric]>previous[metric],key+" regressed on "+metric);
+  console.log(key,Object.entries(stats).map(([k,v])=>k+"="+v.toFixed(2)).join(" "));
+  if(previous){
+    for(const metric of Object.keys(stats))assert(stats[metric]>previous[metric],key+" regressed on "+metric);
+    assert(stats.attack+stats.defense>1.05*(previous.attack+previous.defense),key+" needs a larger jump");
   }
   previous=stats;
-  console.log(key,Object.entries(stats).map(([k,v])=>k+"="+v.toFixed(2)).join(" "));
 }
-// Preserve starter answers while reserving draw denial and hand control
-// for later levels. Spell and Trap cards have no ATK/DEF to compare.
-for(const [name,key] of [
-  ["Kuriboh","redeyes"],["Satellite Cannon","necrofear"],["Yata-Garasu","necrofear"],
-  ["Terraforming","darkhole"],["The Forceful Sentry","raigeki"],
-  ["Jar of Greed","spellbinding"],["Drop Off","traphole"]
-])assert.equal(KameGame.packOf(DM.numberOf(name)),key,name);

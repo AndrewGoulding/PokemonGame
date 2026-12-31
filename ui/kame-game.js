@@ -1,12 +1,7 @@
 // The original Kame Game menus and Trunk inventory, backed by the realm wallet.
 window.KameScreen = (() => {
   "use strict";
-  const {packPrice, PACK_CARDS, SELL_DP, rarityRank, rarityOf, duelistLevel, packsSold} = KameGame;
-  function completion(y,key) {
-    const set = window.YUGIOH_SETS[key], DM = window.DuelMonsters;
-    const all = ["common", "rare", "super", "ultra", "secret"].reduce((a, k) => a.concat(set[k]), []).map((n) => DM.numberOf(n)).filter(Boolean);
-    return all.length ? Math.floor(100 * all.filter((no) => y.trunk[no] > 0).length / all.length) : 0;
-  }
+  const {completion, packPrice, PACK_CARDS, SELL_DP, rarityRank, rarityOf, duelistLevel, packsSold} = KameGame;
   async function shop(player) {
     const y=player.realms, C=YUGIOH_CARDS.cards;
     DuelClub.prepare(y);
