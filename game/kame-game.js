@@ -88,6 +88,7 @@ window.KameGame = (() => {
           if (isClassmate(script)) addOpponent(classmate(script), "Student (" + location + ")");
         }
       }
+      for(const id of window.YUGIOH_CARDS.anime || [])entry(id).duelists.push("Any duel win (bonus)");
       sourceIndex = index;
     }
     return sourceIndex.get(Number(no)) || {packs: [], duelists: []};
@@ -201,6 +202,16 @@ window.KameGame = (() => {
       return {no,isNew};
     });
   }
+  // Bonus pool is separate from booster odds and the opponent's three drops.
+  function animePrize(r,rng){
+    const ids=window.YUGIOH_CARDS.anime;
+    if(!ids?.length)return;
+    const owned=id=>r.trunk?.[id]||0;
+    const least=Math.min(...ids.map(owned));
+    if(least>=3)return;
+    const pool=ids.filter(id=>owned(id)===least);
+    return pool[Math.floor(rng()*pool.length)];
+  }
   function award(r,result,student=false,rng=Math.random) {
     const packToken = result.winner === 0 && rng() < PACK_DROP && count(r.packTokens) < Number.MAX_SAFE_INTEGER;
     if (packToken) r.packTokens = count(r.packTokens) + 1;
@@ -208,7 +219,8 @@ window.KameGame = (() => {
     const exp=result.winner===0 ? (student?60:100) : 25;
     r.exp=(r.exp||0)+exp;
     const lv=duelistLevel(r).lv;
-    return {exp,was,lv,packToken,opened:PACK_SETS.filter(k=>packLevel(k)>was && packLevel(k)<=lv)};
+    const animeCard=result.winner===0?animePrize(r,rng):undefined;
+    return {exp,was,lv,packToken,animeCard,opened:PACK_SETS.filter(k=>packLevel(k)>was && packLevel(k)<=lv)};
   }
   return {PRICE,completion,packPrice,PACK_SETS,PACK_CARDS,SELL_DP,PACK_DROP,duelistLevel,packsSold,
     rarityRank,available,sell,sellExtras,RARITY_NAME,rarityOf,packOf,classmate,isClassmate,opponentDeck,sources,DUEL_DROP,restore,welcome,buy,open,award};

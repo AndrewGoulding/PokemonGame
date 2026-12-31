@@ -4,9 +4,12 @@
 // Step hand activation that used to crash the AI's attacker scoring.
 global.window=global;
 require("../data/duel-cards");
+const anime=process.argv.includes("--anime");
+if(anime)require("../data/duel-anime");
 require("../game/duel-engine");
+if(anime)require("../game/duel-anime");
 const D=DuelMonsters;
-const ids=YUGIOH_CARDS.memories;
+const ids=anime?YUGIOH_CARDS.anime:YUGIOH_CARDS.memories;
 const main=ids.filter(i=>!D.card.isExtra(i)),extra=ids.filter(i=>D.card.isExtra(i));
 let seed=937;
 const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);

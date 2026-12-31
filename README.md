@@ -431,6 +431,12 @@ A win earns three cards from the opponent's deck,
 plus 2,000 DP and 100 EXP against those four rivals or 800 DP and 60 EXP
 against other student duelists. A loss, concession or draw earns 25 EXP.
 
+Each full duel win also earns one [anime bonus card](docs/duel-anime.csv).
+The first batch includes 20 monsters, 19 Spells and 5 Traps. You get a
+random card from those you own the fewest copies of. Once you have three
+of each, the bonus stops. These cards use initial crests until artwork
+is available. They do not affect booster completion.
+
 On the duel field, press A over either Graveyard to browse it. Use Up and
 Down to select a card, then A or Start to open its details. Up and Down
 scroll the card text. B returns to the same list position, and B again

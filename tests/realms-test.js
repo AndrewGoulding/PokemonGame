@@ -237,9 +237,9 @@ console.log("Realm saves, exchange, inventories, duel rewards and return passed.
 const fs=require("node:fs"),path=require("node:path");
 const C=YUGIOH_CARDS,club=DuelClub,DM=DuelMonsters;
 const additions=YUGIOH_CARDS.memories.length;
-assert.equal(C.cards.filter(Boolean).length,2165+additions-3);
+assert.equal(C.cards.filter(Boolean).length,2165+additions-3+C.anime.length);
 const enabled=C.cards.map((c,i)=>c&&DM.playable(i)?i:0).filter(Boolean);
-assert.equal(enabled.length,2096+additions-3);
+assert.equal(enabled.length,2096+additions-3+C.anime.length);
 const packIds=[];
 for(const key of club.packs){
   for(const k of ["common","rare","super","ultra","secret"])
@@ -247,6 +247,8 @@ for(const key of club.packs){
 }
 assert.equal(packIds.length,1968+additions);
 assert.deepEqual(packIds.sort((a,b)=>a-b),enabled.filter(id=>KameGame.packOf(id)));
+const animeSave=Realms.load({area:"duel",trunk:{[C.anime[0]]:1},decks:[{main:[C.anime[0]]}]});
+assert.deepEqual(animeSave.decks[0].main,[C.anime[0]]);
 const avian=DM.numberOf("Elemental HERO Avian");
 {
   const oldDeck=Realms.load({area:"duel",trunk:{[avian]:1},decks:[{main:[avian]}]});
@@ -286,6 +288,7 @@ for(let i=0;i<12;i++)assert.equal(club.mainCount(shop.classmate("DominoHigh_Pers
   C.cards.forEach((card,no)=>{
     if(!card)return;
     const expected=opponents.filter(([,deck])=>deck.includes(no)).map(([name])=>name);
+    if(C.anime.includes(no))expected.push("Any duel win (bonus)");
     assert.deepEqual(shop.sources(no),{packs:shop.packOf(no)?[shop.packOf(no)]:[],duelists:expected},card[0]);
   });
 }

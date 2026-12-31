@@ -1,6 +1,6 @@
 # Duel Monsters card audit
 
-The original 1,968 booster cards and 143 Duel Memories additions are now distributed across seven sets, for **2,111 obtainable cards**. See the [shop guide](../README.md#duel-monsters) for levels, prices and sizes. The Booster column uses the stable save key. The three starter keys are darkhole (Polymerization), spellbinding (Spellbinding Circle) and redeyes (Kuriboh). The other keys are darkmagician, blueeyes, chaos and slifer in unlock order.
+The original 1,968 booster cards and 143 Duel Memories additions are now distributed across seven sets, for **2,111 booster cards**. See the [shop guide](../README.md#duel-monsters) for levels, prices and sizes. The Booster column uses the stable save key. The three starter keys are darkhole (Polymerization), spellbinding (Spellbinding Circle) and redeyes (Kuriboh). The other keys are darkmagician, blueeyes, chaos and slifer in unlock order.
 
 The first sets emphasize Spells, Traps and Monsters respectively. Later sets raise typical attack and defense after weighting by slot odds. Placement accounts for tribute and material requirements, removal, card advantage and synergy. The balance test measures printed stats and checks specific high-impact cards. Effects can perform differently in specialized decks.
 
@@ -37,3 +37,32 @@ The engine resolves some triggered effects directly and handles grouped summons 
 * `node tests/duel-memories-test.js` checks every CSV entry against its game ID, booster and playability, then exercises selected effects, including multi-card sequences and end conditions.
 * `node tests/duel-battle-timing-test.js` checks Battle Phase menus and response timing. `node tests/duel-pack-balance-test.js` checks unlocks, rarity and pack behavior.
 * `node tests/duel-memories-simulation.js` runs 100 seeded AI duels using the 143 Duel Memories cards. This is a crash and loop check. It cannot prove that every possible ruling is correct.
+
+
+## Original series anime cards
+
+The [anime import tracker](duel-anime.csv) matches episode links from the
+original 224 episodes with Yugipedia’s [anime cards without a printed
+counterpart](https://yugipedia.com/wiki/Category:Anime_cards_with_no_OCG/TCG_counterpart).
+It records 295 candidates. Episode links can be mentions or cameos. Alternate
+names, new printings and missing links can affect coverage. A blank stat
+means it was not identified. The same title can describe two different
+cards. For example, the Ancient Dragon in episode 188 has a different
+effect from the printed Ancient Dragon.
+
+* **Playable** marks the first 44 cards. IDs 2306 through 2349 are saved
+  with the regular collection. Win a full duel for one extra card, up to
+  three copies of each. Normal monsters are Common and the others Rare for
+  sorting and sale. These provisional rarities do not affect drop chances.
+* **Review** marks 215 remaining candidates. Some require new mechanics or
+  have incomplete descriptions or stats. They are excluded from rewards
+  and decks until implemented.
+* **Token** covers 22 effect-generated objects. **Non-deck** covers nine
+  props, tickets and other entries outside normal play. **Other game**
+  covers five Dungeon Dice Monsters pieces.
+
+The effects use the episode cards as interpreted for the existing engine.
+For example, Roll of Fate banishes from the top after drawing, and Deepest
+Impact rounds odd remaining LP up. Run `node tests/duel-anime-test.js`
+for effect and reward checks and `node tests/duel-memories-simulation.js --anime`
+for simulated duels. These checks do not cover every possible chain.
