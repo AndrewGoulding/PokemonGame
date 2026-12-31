@@ -165,7 +165,7 @@ Game ID,Card,Booster,Status,OCG date,TCG date,Konami ID,Episode references,Examp
 164,Labyrinth Tank,chaos,existing,2000-01-27,2002-06-26,4376,1 19 20 44 46,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_001,
 165,La Jinn the Mystical Genie of the Lamp,slifer,existing,1999-08-26,2002-03-29,4385,22 23 121 135,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_022,
 166,Blue-Eyes Ultimate Dragon,slifer,existing,1999-08-26,2006-01-01,4386,22 23 24 25 30 43 44 45 54 64 98 106 108 109 118 131 134 135 164 177 178 182 218 222,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_022,
-167,Bickuribox,chaos,existing,2000-03-01,2002-06-26,4391,27 74 154,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_027,
+167,Bickuribox,redeyes,existing,2000-03-01,2002-06-26,4391,27 74 154,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_027,
 168,Harpie's Pet Dragon,chaos,existing,1999-12-09,2002-11-25,4392,2 29 30 45 50 151 153 154 164 196,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_002,
 169,Mystic Lamp,redeyes,existing,1999-09-23,2002-06-26,4393,,,
 170,Giltia the D. Knight,darkmagician,existing,1999-11-18,2002-06-26,4395,1 31 33 45 159,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_001,
@@ -249,7 +249,7 @@ Game ID,Card,Booster,Status,OCG date,TCG date,Konami ID,Episode references,Examp
 250,Lesser Dragon,darkmagician,existing,1999-05-27,2002-03-08,4567,133 148 168,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_133,
 251,Needle Worm,blueeyes,existing,1999-10-17,2003-03-01,4568,,,
 252,Great Mammoth of Goldfine,blueeyes,existing,1999-10-17,2013-10-11,4570,79,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_079,
-253,Man-Eating Black Shark,blueeyes,existing,1999-08-26,2014-12-05,4571,,,
+253,Man-Eating Black Shark,redeyes,existing,1999-08-26,2014-12-05,4571,,,
 254,Darkworld Thorns,darkmagician,existing,1999-05-27,2002-03-08,4573,,,
 255,Trakodon,blueeyes,existing,1999-07-22,2006-12-22,4576,12 16 26,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_012,
 256,Empress Judge,blueeyes,existing,1999-09-23,2002-06-26,4578,1,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_001,
@@ -296,7 +296,7 @@ Game ID,Card,Booster,Status,OCG date,TCG date,Konami ID,Episode references,Examp
 297,Novox's Prayer,darkhole,existing,2000-03-23,2002-10-01,4685,,,
 298,House of Adhesive Tape,mirrorforce,existing,2000-07-13,2002-09-16,4687,,,
 299,Eatgaboon,mirrorforce,existing,2000-07-13,2002-09-16,4688,,,
-300,Widespread Ruin,spellbinding,existing,2000-07-13,2004-03-23,4692,,,
+300,Widespread Ruin,mirrorforce,existing,2000-07-13,2004-03-23,4692,,,
 301,Turtle Oath,darkhole,existing,2000-07-13,2002-09-16,4698,,,
 302,Resurrection of Chakra,darkhole,existing,2000-03-23,2013-07-12,4700,,,
 303,Javelin Beetle Pact,darkhole,existing,2000-03-23,2007-07-26,4702,,,
@@ -376,7 +376,7 @@ Game ID,Card,Booster,Status,OCG date,TCG date,Konami ID,Episode references,Examp
 377,Dark Magic Curtain,greed,existing,2001-01-18,2007-07-26,4830,62 176 223,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_062,
 378,Insect Barrier,darkhole,existing,2000-12-14,2002-10-20,4832,63 64 74 160 161 162,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_063,
 379,Fissure,greed,existing,1999-02-04,2002-03-08,4835,114 164,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_114,
-380,Trap Hole,mirrorforce,existing,1999-02-04,2002-03-08,4836,44 159,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_044,
+380,Trap Hole,spellbinding,existing,1999-02-04,2002-03-08,4836,44 159,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_044,
 381,Polymerization,darkhole,existing,1999-03-06,2002-03-08,4837,1 5 15 16 19 21 23 24 30 33 39 44 45 50 53 54 56 65 69 73 78 79 85 88 93 94 98 99 103 104 105 107 108 109 111 112 113 115 118 131 132 133 134 137 140 148 156 159 161 163 164 177 185 188 190 192 193 196 200 223,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_001,
 382,Remove Trap,darkhole,existing,1999-03-06,2002-03-08,4838,1 21 90 96,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_001,
 383,Blue Medicine,darkhole,existing,1999-03-01,2002-09-01,4840,,,
@@ -972,7 +972,7 @@ Game ID,Card,Booster,Status,OCG date,TCG date,Konami ID,Episode references,Examp
 981,Spirit Caller,chaos,existing,2004-02-26,2004-06-01,6037,,,
 982,Man-Thro' Tro',darkmagician,existing,2004-02-26,2004-06-01,6043,,,
 983,Special Hurricane,greed,existing,2004-02-26,2004-06-01,6046,,,
-984,Order to Charge,greed,existing,2004-02-26,2004-06-01,6047,,,
+984,Order to Charge,darkhole,existing,2004-02-26,2004-06-01,6047,,,
 985,Soul Reversal,darkhole,existing,2004-02-26,2004-06-01,6050,,,
 986,7,darkhole,existing,2004-02-26,2004-06-01,6053,,,
 987,The Law of the Normal,darkhole,existing,2004-02-26,2004-06-01,6056,,,
@@ -1495,7 +1495,7 @@ Game ID,Card,Booster,Status,OCG date,TCG date,Konami ID,Episode references,Examp
 1635,Windstorm of Etaqua,mirrorforce,existing,2000-12-07,2003-11-18,5001,,,
 1636,Bite Shoes,redeyes,existing,2000-12-14,2002-10-20,4777,,,
 1637,Bombardment Beetle,darkmagician,existing,2000-12-14,2002-10-20,5138,,,
-1638,Cold Wave,darkhole,existing,2000-12-14,2002-10-20,5127,102,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_102,
+1638,Cold Wave,greed,existing,2000-12-14,2002-10-20,5127,102,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_102,
 1639,Deepsea Warrior,blueeyes,existing,2000-12-14,2002-10-20,4776,99 100 101 110 111 113,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_099,
 1640,Dimensionhole,greed,existing,2000-12-14,2002-10-20,5132,106 107,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_106,
 1641,Drill Bug,darkmagician,existing,2000-12-14,2002-10-20,4775,,,
@@ -1668,7 +1668,7 @@ Game ID,Card,Booster,Status,OCG date,TCG date,Konami ID,Episode references,Examp
 1808,Narrow Pass,spellbinding,existing,2002-05-16,2003-07-18,5545,,,
 1809,Necrovalley,greed,existing,2002-05-16,2003-07-18,5533,,,
 1810,Question,greed,existing,2002-05-16,2003-07-18,5494,126 159,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_126,
-1811,Reaper on the Nightmare,redeyes,existing,2002-05-16,2003-07-18,5528,,,
+1811,Reaper on the Nightmare,blueeyes,existing,2002-05-16,2003-07-18,5528,,,
 1812,Reasoning,greed,existing,2002-05-16,2003-07-18,5530,,,
 1813,Reversal Quiz,darkhole,existing,2002-05-16,2003-07-18,5541,,,
 1814,Rite of Spirit,mirrorforce,existing,2002-05-16,2003-07-18,5548,,,
@@ -1694,7 +1694,7 @@ Game ID,Card,Booster,Status,OCG date,TCG date,Konami ID,Episode references,Examp
 1834,Frontline Base,greed,existing,2002-07-18,2003-10-10,5602,,,
 1835,Great Phantom Thief,darkmagician,existing,2002-07-18,2003-10-10,5598,,,
 1836,Helping Robo for Combat,chaos,existing,2002-07-18,2003-10-10,5596,,,
-1837,Kaiser Colosseum,darkhole,existing,2002-07-18,2003-10-10,5605,,,
+1837,Kaiser Colosseum,greed,existing,2002-07-18,2003-10-10,5605,,,
 1838,Kiryu,blueeyes,existing,2002-07-18,2003-10-10,5583,193,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_193,
 1839,Metalsilver Armor,darkhole,existing,2002-07-18,2003-10-10,5611,,,
 1840,Neko Mane King,redeyes,existing,2002-07-18,2003-10-10,5595,153 161,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_153,
@@ -1991,7 +1991,7 @@ Game ID,Card,Booster,Status,OCG date,TCG date,Konami ID,Episode references,Examp
 2184,Gingerbread House,darkhole,added,2019-05-18,2019-07-11,14549,192,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_192,https://yugipedia.com/wiki/Gingerbread_House_(anime)
 2185,Kuribandit,darkmagician,added,2014-05-17,2014-04-25,11150,175 176,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_175,https://yugipedia.com/wiki/Kuribandit_(anime)
 2186,Orgoth the Relentless,slifer,added,2018-05-12,2018-06-28,13800,48 49 107 165,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_048,https://yugipedia.com/wiki/Orgoth_the_Relentless_(anime_DDM)
-2187,Gandora the Dragon of Destruction,redeyes,added,2005-08-28,2009-01-01,6076,217 218 224,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_217,https://yugipedia.com/wiki/Gandora_the_Dragon_of_Destruction_(anime)
+2187,Gandora the Dragon of Destruction,chaos,added,2005-08-28,2009-01-01,6076,217 218 224,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_217,https://yugipedia.com/wiki/Gandora_the_Dragon_of_Destruction_(anime)
 2188,Valkyrie Dritte,darkmagician,added,2019-09-14,2018-08-16,13992,194,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_194,https://yugipedia.com/wiki/Valkyrie_Dritte_(anime)
 2189,Valkyrie Zweite,blueeyes,added,2019-09-14,2018-08-16,13993,189 190 191 194 195,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_189,https://yugipedia.com/wiki/Valkyrie_Zweite_(anime)
 2190,Valkyrie Brunhilde,chaos,added,2019-09-14,2018-08-16,13995,191 195 196,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_191,https://yugipedia.com/wiki/Valkyrie_Brunhilde_(anime)
