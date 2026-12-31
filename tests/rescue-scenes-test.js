@@ -596,3 +596,21 @@ assert.match(S.scene(ocean,"Dive").at(-1),/Beware.*Dive/);
   }
   console.log("Mission reward storage, swaps and discard passed.");
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+// The player receives the HM at Whiscash's handoff, once, even if the
+// Toolbox is full or the event resumes after the reward.
+for(const full of [false,true]){
+  const t=R.load({hero:"Pikachu",partner:"Charmander",cleared:[17],story:["Medicham","Lombre"]});
+  if(full)t.berries=B.size;
+  const event=S.events(t,true).find(e=>e.key==="Dive");
+  const pages=event.lines;
+  assert(!RescueItems.owned(t,231));
+  assert.match(pages[11].text,/may have this/);
+  assert(pages[12].claim());
+  assert.equal(B.amount(t,231),full?0:1);
+  assert.equal(t.storage[231]||0,full?1:0);
+  assert.match(pages[12].text,full?/storage/:/HM Dive/);
+  assert(!event.lines[12].claim());
+  S.advance(t,"Dive");
+  assert.equal(B.amount(t,231)+(t.storage[231]||0),1);
+}

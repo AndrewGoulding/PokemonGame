@@ -206,16 +206,16 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "peace",3,3,Check playback,Chromium rescue-summit.js
 "farewell",47,47,Check playback,
 "loss",24,24,Check playback,
-"evolution",37,37,Check playback,
-"formation",20,20,Check playback,
-"formationNo",4,4,Check playback,
+"evolution",37,37,Check playback,Chromium rescue-sea-story.js
+"formation",20,20,Check playback,Chromium rescue-sea-story.js
+"formationNo",4,4,Check playback,Chromium rescue-sea-story.js
 "Smeargle",13,13,Check playback,
 "smeargleFull",3,3,Check playback,
-"Medicham",6,6,Check playback,
-"Lombre",3,3,Check playback,
-"declineLombre",1,1,Check playback,
-"seaStory",12,12,Check playback,
-"Dive",18,18,Check playback,
+"Medicham",6,6,Check playback,Chromium rescue-sea-story.js
+"Lombre",3,3,Check playback,Chromium rescue-sea-story.js
+"declineLombre",1,1,Check playback,Chromium rescue-sea-story.js
+"seaStory",12,12,Check playback,Chromium rescue-sea-story.js
+"Dive",18,18,Check playback,Chromium rescue-sea-story.js
 "Kecleon robbery",31,31,Check playback,
 "spindaArrival",6,6,Check playback,
 "Clear Wing",40,40,Check playback,
@@ -258,7 +258,7 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "wishBack",4,0,Check alternate staging or text only,
 "epilogue",5,0,Check alternate staging or text only,
 "saveAdventure",1,0,Check alternate staging or text only,
-"postgame",19,11,Check branch and key mapping,
+"postgame",19,11,Check branch and key mapping,Chromium rescue-sea-story.js
 "dais",43,43,Check playback,
 "trial",7,7,Check playback,
 "judge5",1,1,Check playback,
@@ -684,4 +684,5 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "smeargleNoRoom",4,4,Check playback,
 "smeargleStillFull",4,4,Check playback,
 "ordinaryWake",0,1,Check alternate message key,
+"diveGift",0,1,Check alternate message key,Chromium rescue-sea-story.js
 "reunion",0,1,Check alternate message key,

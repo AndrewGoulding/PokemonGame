@@ -684,3 +684,25 @@ assert.match(RescueScenes.saved[15],/^Kwa/);
   }
 }
 console.log("Pokémon Square, Magma Cavern and Sky Tower finale passed.");
+
+// The cave reveal uses Alakazam in slot 4 and Whiscash in slot 6.
+{
+  const team=Rescue.load({hero:"Pikachu",partner:"Squirtle",cleared:[17]});
+  const lines=S.scene(team,"evolution");
+  assert.match(lines[0],/Hi, Alakazam/);
+  assert.match(lines[10],/^Whiscash: See/);
+  assert.match(lines[13],/^Alakazam: Snubbull/);
+  assert.equal(S.scene(team,"formation",true).at(-1).index,19);
+  const stage=R.setup(team,"101/72");
+  for(const sector of [1,1,2]){
+    for(const frame of R.perform(stage,stage.actors[0],[["enter",sector]])){}
+    assert.deepEqual(stage.actors.filter(a=>a.partner&&a.active).map(a=>a.sector),[sector]);
+  }
+  const yard=R.setup(team,"101/69");
+  for(let i=13;i<=18;i++){
+    for(const frame of R.perform(yard,yard.actors[0],D.beats.postgame[i][2])){}
+  }
+  for(const frame of R.perform(yard,yard.actors[0],D.exits.postgame[18])){}
+  assert(yard.actors.every(a=>a.x>340&&a.y>320));
+  assert.match(D.caveDialogue.evolved[0],/@species.*@target/);
+}

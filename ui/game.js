@@ -14799,6 +14799,7 @@
     await say("It's an Apricorn tree, bearing\n" + article(Bag.name(item)) + "!");
     if (!Player.receiveItem(player, item)) { await say("Your Bag is full."); return; }
     picked[tree] = today;
+    await berryEnv.addFarmingXp(2);
     await sayWithJingle("mus_obtain_item", "{PLAYER} found " + article(Bag.name(item)) + "!");
     await persist();
   }

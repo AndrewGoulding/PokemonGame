@@ -2334,13 +2334,12 @@ window.RescueScreen=(()=>{
     async function discovery(){
       if(!s.cleared.includes(17)||RescueEvolution.unlocked(s))return;
       await say([...scene("evolution"),
-        "Whiscash: The entrance is just to my left. Only one Pokémon can fit at a time."]);
+        "Only one Pokémon can enter Luminous Cave at a time."]);
       story.give(s,"Luminous Cave");
     }
     async function formation(){
       if(!RescueEvolution.unlocked(s)||F.flexible(s)||s.run)return;
       await say([...scene("formation"),
-        "Visit a teammate in its Friend Area and choose Make Leader. You can also travel alone.",
         "Use START → Team to send members home or change leaders."]);
       F.unlockTeam(s);
     }
@@ -2370,7 +2369,7 @@ window.RescueScreen=(()=>{
       if(!s.cleared.includes(17))return say("The rock is solid.");
       await discovery();
       const E=RescueEvolution;
-      if(!E.solo(s))return say(["The entrance is too narrow. Come alone to enter!","Use START → Team to send your teammates home."]);
+      if(!E.solo(s))return say([...RescueDirection.caveDialogue.alone,"Use START → Team to send your teammates home."]);
       const n=F.leader(s);
       if(!await confirm("Enter Luminous Cave alone as "+displayName(n)+"?"))return;
       inCave=true;
@@ -2378,15 +2377,21 @@ window.RescueScreen=(()=>{
       finally{inCave=false;}
     }
     async function seekEvolution(n){
-      const action=await pick("Luminous Cave • "+n,["Evolve","Information","Leave"]);
-      if(action==="Information")return say(["Evolution changes your appearance, type or abilities. Your moves, IQ and stats carry over.",
-        "Some Pokémon need a higher level or IQ. Others need one or two items. Leave room in the new Friend Area.",
-        "All items offered are lost on success. EXP returns to the start of your current level."]);
-      if(action!=="Evolve")return;
+      const voice=RescueDirection.caveDialogue;
+      await say(voice.intro.slice(0,-1));
+      let prompt=voice.intro.at(-1);
+      for(;;){
+        const action=await pick(prompt,["Evolve","Information","Leave"]);
+        if(action==="Evolve")break;
+        if(action!=="Information")return say(voice.leave);
+        await say([...voice.info,"Offered items are lost on success. EXP returns to the start of your current level."]);
+        prompt=voice.repeat[0];
+      }
+      if(!RescueEvolution.options(n).length)return say(voice.final);
       const items=[];
       for(let i=0;i<2;i++){
         const bag=I.catalog.filter(id=>RescueEvolution.available(s,id)>items.filter(k=>k===id).length);
-        if(!bag.length||!await confirm(i?"Offer a second item?":"Offer an item for evolution?"))break;
+        if(!bag.length||!await confirm(i?voice.another[0]:voice.offer[0]))break;
         const id=await pick("Which item?",bag,I.label);
         if(id===undefined)return;
         items.push(id);
@@ -2396,7 +2401,10 @@ window.RescueScreen=(()=>{
       const result=RescueEvolution.evolve(s,items);
       if(result.error)return say(result.error);
       window.Overworld?.follower.refresh();
-      const lines=[before+" evolved into "+result.target+"!",displayName(result.target)+" now lives in "+F.home(result.target).name+"."];
+      const target=F.speciesName(result.target);
+      const lines=[...voice.begin,...voice.change.map(line=>line.replaceAll("@name",()=>before)),
+        voice.evolved[0].replace("@species",F.speciesName(n)).replace("@target",target),
+        displayName(result.target)+" now lives in "+F.home(target).name+"."];
       if(result.shed)lines.push(result.shed+" also joined the rescue team!");
       return say(lines);
     }

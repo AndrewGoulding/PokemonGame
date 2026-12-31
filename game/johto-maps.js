@@ -19,6 +19,19 @@
   for (const [x,y] of [[31,7],[32,6]]) maps.UnionCave_1F.triggers.push({
     x,y,script:"hgss:D25R0101:UnionEthan?VAR_UNION_ETHAN=0"
   });
+  // Some routes have more HGSS harvest spots than trees painted on
+  // the GBA map. Reuse the local 16px tree, keeping every colour and ID.
+  for (const map of Object.values(maps)) {
+    if (map.region !== "johto") continue;
+    const trees = map.people.filter(p => p.script?.startsWith("hgss_apricorn:"));
+    const source = trees.find(p => p.drawnOnMap);
+    if (!source) continue;
+    for (const tree of trees) {
+      if (tree.drawnOnMap) continue;
+      (map.apricornTiles ||= []).push([source.x,source.y,tree.x,tree.y]);
+      tree.drawnOnMap = true;
+    }
+  }
   // Water-only maps use the land route at the same point in the journey.
   const fishingLand = {
     NewBarkTown:"Route29", CherrygroveCity:"Route30", VioletCity:"Route31",

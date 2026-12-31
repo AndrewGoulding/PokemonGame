@@ -1016,13 +1016,27 @@ for selection, guest in [('0-1','Charizard'), ('2-3','Blastoise'), ('4-6','Shift
     add('farewell', 0x223dfc, selection, summit+' '+guest, 'Gardevoir' if selection=='10-25' else '')
 add('loss', 0x228000, '0-1', summit+' Charizard')
 add('loss', 0x228000, '2-14 17-25', summit+' Shiftry')
-add('evolution', 0x186068, '2-36 38-39', 'Caterpie Metapod Whiscash Granbull Lombre')
+add('evolution', 0x186068, '2-36 38-39', 'Caterpie Metapod Alakazam Granbull Whiscash')
+# Luminous Cave's voice uses separate page strings outside GroundScript.
+caveDialogue={}
+for key,at in dict(intro=0xdca34,repeat=0xdcab8,info=0xdcad0,leave=0xdcd5c,
+                   offer=0xdcd90,another=0xdcdb8,begin=0xdce38,change=0xdce68,
+                   evolved=0xdceb0,alone=0xdcedc,final=0xdcf88).items():
+    msg=rom[at:rom.index(0,at)].decode('latin1')
+    assert msg.startswith('#+')
+    caveDialogue[key]=[clean(page,['@name','@target']) for page in msg.split('#P') if page]
+assert len(caveDialogue['intro'])==3 and len(caveDialogue['change'])==2
+# The pond actors bind slots 4 and 6 independently of their positions.
+assert command(0x187f78)[:3]==(0x2d,7,4) and command(0x1882d8)[:3]==(0x2d,7,6)
+assert [a[0] for a in sets['3/29'][4:]]==[65,235,365]
+finish_station('evolution',0x1870dc,0x1870ec)
 entrance('formation',0x1c8a38,0x1c8a48,'')
 entrance('formation',0x1c8dfc,0x1c8fac,'')
 menu('formation', 0x1c8fdc, 'formationNo')
 entrance('formationNo',0x1c906c,0x1c913c,'')
 menu('formationNo', 0x1c916c, 'formationNo')
 entrance('formation',0x1c91fc,0x1c92ec,'')
+finish_station('formation',0x1c9360,0x1c9370)
 add('Smeargle', 0x18d824, '0-12', 'Smeargle')
 # The interjection reuses an earlier string, outside messages()'s forward scan.
 add(53, 0x1d5d8c, '0-3', 'Smeargle Smeargle')
@@ -1048,9 +1062,12 @@ add('Lombre', 0x16bcb0, '0-1')
 question('Lombre',0x16bd40,'declineLombre','Lombre','seaStory')
 raw('declineLombre',0x16bd90,'Lombre')
 add('seaStory',0x16bcb0,'3-14')
-# Whiscash grants HM Dive. The browser carries HMs as permanent quest items.
+# Whiscash hands over Dive between two 20-frame pauses.
 assert command(0x17ea24)[:4] == (0x3c,0x2c,0,231)
 add('Dive', 0x17e8c0, '0-17')
+assert beats['Dive'][12][2]==[['wait',20],['wait',20]]
+beats['Dive'][12][2].pop(0)
+beats['diveGift']={0:['3/3',0,[movement(0x17ea14,0)]]}
 add('Kecleon robbery', 0x1da478, '0-6')
 add('spindaArrival',0x16cfc8,'0-5','Makuhita Bellsprout Spinda','Spinda')
 exits['spindaArrival']={5:[movement(i,0) for i in range(0x16d1bc,0x16d1fc,16)]}
@@ -1222,6 +1239,8 @@ raw('saveAdventure', 0x22c00c)
 narrate('postgame', 0x1ec2e8, 8)
 add('postgame', 0x1ec638, '0-4')
 entrance('postgame',0x1c8208,0x1c8408,'Caterpie Metapod')
+# The four walk to the square together as the camera fades.
+finish_station('postgame',0x1c841c,0x1c848c)
 add('dais', 0x26ac5c, '0-42', 'Gengar Gardevoir')
 add('trial', 0x2169d0, '0-6', 'Gengar Gardevoir')
 # Compile the judge's label, question, choice and jump commands. Keep
@@ -2113,7 +2132,7 @@ for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
             assert word(pos)&65535 == count and m not in cycles
             cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
             assert all(0 < delay < 256 for delay in cycles[m])
-data += 'window.RescueDirection=' + json.dumps(dict(facePositions=face_positions,portraits=portraits,dojoDialogue=dojo_dialogue,dojoDoll=dojo_doll,linkFull=link_full,linkDialogue=link_dialogue,clubDialogue=club_dialogue,clubAreas=club_areas,shopDialogue=shop_dialogue,bankDialogue=bank_dialogue,bankLabels=bank_labels,storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(caveDialogue=caveDialogue,facePositions=face_positions,portraits=portraits,dojoDialogue=dojo_dialogue,dojoDoll=dojo_doll,linkFull=link_full,linkDialogue=link_dialogue,clubDialogue=club_dialogue,clubAreas=club_areas,shopDialogue=shop_dialogue,bankDialogue=bank_dialogue,bankLabels=bank_labels,storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:

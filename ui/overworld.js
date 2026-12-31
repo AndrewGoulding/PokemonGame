@@ -174,6 +174,21 @@
     }
   }
 
+  // The GBA tree has the same outline in both palettes. Copy only the
+  // canopy, trunk and shadow so the grass underneath keeps its colour.
+  const apricornInset = [3,2,1,1,2,1,0,0,0,1,2,4,6,4,3,4];
+  function drawApricornTile(img, sx, sy, x, y) {
+    if (x<=-TILE || y<=-TILE || x>=VIEW_W || y>=VIEW_H) return;
+    for (const left of [3,7,10]) {
+      const width = left===7 ? 2 : 3;
+      g.drawImage(img,sx+left,sy,width,1,x+left,y,width,1);
+    }
+    for (let row=1;row<TILE;row++) {
+      const inset=apricornInset[row], width=TILE-2*inset;
+      g.drawImage(img,sx+inset,sy+row,width,1,x+inset,y+row,width,1);
+    }
+  }
+
   // Crop before drawing so large cave images and adjoining routes share
   // exact pixel edges. Keep source and destination sizes identical.
   function drawMapLayer(name, img, x, y) {
@@ -326,7 +341,10 @@
       if (next.top) list.push(mapImage(c.map, "top"));
       if (next.anim) list.push(mapImage(c.map, "anim"));
     }
-    for (const p of m.people) { list.push(spriteImage(overworldLook(p).sprite)); if (p.alt) list.push(spriteImage(overworldLook(p.alt).sprite)); }
+    for (const p of m.people) {
+      if (!p.drawnOnMap) list.push(spriteImage(overworldLook(p).sprite));
+      if (p.alt) list.push(spriteImage(overworldLook(p.alt).sprite));
+    }
     return Promise.all(list.map((img) => img.loaded));
   }
 
@@ -451,6 +469,7 @@
         const v = ctx.visible ? ctx.visible(p, c.map) : true;
         if (!v) continue;
         const def = overworldLook(v === true ? p : Object.assign({}, p, v));
+        if (def.drawnOnMap) continue;
         neighbours.push({ map: c.map, def, x: def.x, y: def.y, ox, oy,
           facing: (/^face_(up|down|left|right)/.exec(def.movement || "") || [, "down"])[1] });
       }
@@ -2439,6 +2458,8 @@
       const img = mapImage(name);
       if (ready(img)) {
         drawMapLayer(name, img, ox - camX, oy - camY);
+        for (const [sx,sy,x,y] of World.map(name).apricornTiles || [])
+          drawApricornTile(img,sx*TILE,sy*TILE,ox-camX+x*TILE,oy-camY+y*TILE);
         if (name === CeladonBusinesses.room) drawCardRoom(img,ox-camX,oy-camY);
         if (name === "CeladonCity_Restaurant") {
           const shop=ctx.player.flags.celadonRestaurant;

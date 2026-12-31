@@ -12,7 +12,7 @@ const {controls}=require("./rescue-route");
   const state=()=>s.eval(()=>{
     const t=Game.player.realms.rescue;
     return {...Overworld.position(),menu:GbaMenus.showing,idle:Overworld.idle(),story:t.story,
-      set:RescueDirector.set,text:document.getElementById("textbox").textContent,lock:RescueStory.lock(t,19)};
+      set:RescueDirector.set,text:document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent,lock:RescueStory.lock(t,19)};
   });
   const {idle,walk}=controls(s,state);
   async function through(label,test,answers=[]){

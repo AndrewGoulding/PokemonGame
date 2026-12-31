@@ -65,6 +65,15 @@ This pass follows the rescue teams from the Pokémon Square crisis through the m
 - Sky Tower uses arena 71. Station 209/1 plays before panorama 173/2. The shock waves, partner reactions and look upward precede the meteor reveal. Effects 111, 112, 307 and 308 carry the blast through the impact. Xatu cries at 0x222390 before answering the partner.
 - Run `node tests/rescue-direction-test.js` to check the cues and partner variants. `node tests/browser/rescue-summit.js` plays selected sequences in Chromium with reduced motion and automatic dialogue advancement. This verifies playback independently of dungeon traversal.
 
+## Phase 6 progress
+
+The opening postgame sequence runs from the first morning after the credits to the Stormy Sea unlock.
+
+- The yard exit at 0x1C841C sends both teammates, Caterpie and Metapod toward the square. At the pond, slots 4 and 6 are Alakazam and Whiscash. The group looks toward Luminous Cave before Alakazam explains evolution.
+- Team formation reuses one visible partner across refusals and acceptance. Luminous Cave dialogue comes from the voice records at 0xDCA34 onward. The extra confirmation before consuming items remains in place.
+- Whiscash hands over HM Dive between the waits around 0x17EA24. A full Toolbox sends it to storage. The scene does not award a second copy if one is already owned.
+- Chromium runs of `tests/browser/rescue-sea-story.js` and `tests/browser/rescue-evolution.js` cover the morning, pond, team choices, Lombre's branches, Dive, and a separate solo evolution and reload. Both runs start from prepared saves.
+
 ## What passed on this checkout
 
 | Check | Evidence and boundary |
@@ -73,7 +82,7 @@ This pass follows the rescue teams from the Pokémon Square crisis through the m
 | Entry rules | Compared 10 fields per section at 0x109D30, stride 16. All 72 playable sections matched for recruitment, rescue allowance, bag and party limits, level reset, money, leader switching, checkpoint, HM mask and turn limit. All 12 nonzero entrance masks matched. Enforcement and forced saving are separate issues. |
 | Data and mechanics | 419 growth profiles at 100 levels, 56 quiz group assignments, 140 scoring vectors and 26 starter outcomes matched. Verified 413 move records and 240 item records on selected fields, 211 menu entries, 882 damage stage combinations, 410 move multiplier checks and 1,104 evolution decisions against stored reference cases. The neutral support probe hit zero explicit fallbacks. Conditional failures still need specific tests. |
 | Projectiles and turns | The ROM checks matched three arc tables, curve directions, landing offsets, targeting data and power instructions. Projectile tests passed. The trace test matched 55 terrain, spawn, draw-order and final-state cases plus selected combat branches. |
-| Story and records | Fresh scene extraction matched 684 event keys, 4,493 message entries, 188 sets, 3,246 staged entries and 462 voice groups. Story gates, jobs, evolution, retention, records, wishes and selected map/event tests passed. The story test forces eligible recruit rolls, fixes random draws, grants resources and shortens traversal. |
+| Story and records | Fresh scene extraction matched 684 event keys, 4,493 message entries, 188 sets, 3,247 staged entries and 462 voice groups. Story gates, jobs, evolution, retention, records, wishes and selected map/event tests passed. The story test forces eligible recruit rolls, fixes random draws, grants resources and shortens traversal. |
 | Historical browser evidence | [Route notes](rescue-actions.md) document separate 99-floor Purity Forest and Joyous Tower clears, returned levels, Celebi and reloads. Other routes include prepared saves, accelerated movement, seeded fights and last-floor checks. The checkout contains 70 Rescue browser scripts. I did not rerun them or start a new campaign for this audit. |
 
 ## Prioritized checklist

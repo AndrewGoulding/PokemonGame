@@ -74,7 +74,15 @@ window.RescueStory=(()=>{
       while(consumed<group[1].length&&lines[i+consumed]==="@partner: "+group[1][consumed])consumed++;
       if(!consumed)throw Error("Unmatched voice at "+key+"/"+i);
       (group[kind]||group[0]).forEach((line,j)=>emit("@partner: "+line,i,!j));
-      i+=consumed-1;
+      // A multi-page speech may end with a camera return. Keep it on
+      // the final spoken page even if this partner uses fewer lines.
+      const last=i+consumed-1;
+      if(staged&&consumed>1&&D.exits[key]?.[last]&&D.beats[key]?.[last]){
+        const page=result.at(-1);
+        page.index=last;
+        page.beat??=D.beats[key][last];
+      }
+      i=last;
     }
     return result;
   }
@@ -467,7 +475,7 @@ window.RescueStory=(()=>{
     const hints={"Gengar missing":"Talk to Team Meanies in the Square tomorrow.","Freeze rumor":"Check for Gengar tomorrow.",Pond:"Return to the pond tomorrow.","Pond plan":"Return to the pond tomorrow.",
       Ekans:"Check the bulletin board tomorrow.","Save Medicham":"Reach Wish Cave B20F.",
       "Relic mail":"Ask Lombre in Pokémon Square about the ruins.",friends:"Friend Areas and the first dojo mazes are open.",
-      "Team Meanies":"More dojo mazes are open.",Dive:"You received HM Dive. Solar Cave is also open.",
+      "Team Meanies":"More dojo mazes are open.",Dive:"Solar Cave is also open.",
       Underground:"Go to Magma Cavern to rescue Alakazam's team.",Escort:"Take Gengar to the peak of Mt. Freeze."};
     const list=[],h=k=>has(s,k),c=i=>done(s,i);
     function offer(key,label){
@@ -477,6 +485,20 @@ window.RescueStory=(()=>{
           return scene(s,"FarewellHoOh",staged);
         if(key==="Clear Wing")return [...scene(s,"spindaArrival",staged),...scene(s,key,staged)];
         if(key==="Underground")return [...scene(s,key,staged),...scene(s,"beforeMagma",staged),hints[key]];
+        if(key==="Dive"){
+          const lines=scene(s,key,staged);
+          // Resolve the gift during the conversation. Browsing the event
+          // list must never add items. Existing HMs stay where they are.
+          const gift={key:"diveGift",index:0,beat:D.beats.diveGift[0],text:"Received HM Dive!",
+            claim(){
+              if(RescueItems.owned(s,231))return false;
+              const where=RescueBag.reward(s,231,1);
+              if(where==="storage")this.text="Your Toolbox is full. HM Dive was sent to storage.";
+              return where!=="full";
+            }};
+          lines.splice(12,0,staged?gift:gift.text);
+          return [...lines,hints[key]];
+        }
         if(key==="Fugitives"){
           const farewell=scene(s,"departure",staged);
           const replies=["local101-53-2","local101-53-5"].flatMap(k=>scene(s,k,staged));

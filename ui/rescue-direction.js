@@ -131,7 +131,7 @@ window.RescueDirector=(()=>{
         if(id!=="entry"&&!actor.active&&actor.sector)continue;
         if(id==="entry"&&actor.sector!==sector)continue;
         if(actor===owner||!actor.cues[id])continue;
-        if(stage.set==="101/17"&&id==="entry"&&actor.partner){
+        if((stage.set==="101/17"||stage.set==="101/72")&&id==="entry"&&actor.partner){
           // Repeated refusals replay the reaction without spawning a copy.
           for(const other of stage.actors)if(other.partner)other.active=false;
           actor.next.entry=0;
@@ -477,7 +477,7 @@ window.RescueDirector=(()=>{
           await nameTeam();
           nameTeam=null;
         }
-        const {text,beat,key,index}=entry;
+        const {beat,key,index}=entry;
         if(entry.silent)window.Screen.say("");
         if(entry.panorama){
           await transition(s,entry.panorama);
@@ -509,9 +509,11 @@ window.RescueDirector=(()=>{
           await animate(perform(current,a,steps));
         }
         if(entry.silent)continue;
+        if(entry.claim&&!await entry.claim())continue;
+        const text=entry.text;
         let portrait;
         if(current){
-          const speaker=current.actors.find(a=>a.name&&(current.set!=="101/17"||a.active)&&text.startsWith((a.leader&&RescueStory.heroName(s)||a.partner&&RescueStory.partnerName(s)||a.name)+": "));
+          const speaker=current.actors.find(a=>a.name&&(!["101/17","101/72"].includes(current.set)||a.active)&&text.startsWith((a.leader&&RescueStory.heroName(s)||a.partner&&RescueStory.partnerName(s)||a.name)+": "));
           // Offscreen calls can precede the actual entrance (e.g. Butterfree).
           if(speaker&&(speaker.active||!speaker.cues.entry?.[0].length)){
             speaker.active=true;current.focus=speaker;
@@ -519,7 +521,6 @@ window.RescueDirector=(()=>{
             if(cue)portrait={name:speaker.name,cue};
           }
         }
-        if(entry.claim&&!await entry.claim())continue;
         const receipt=entry.receipt&&window.RescueOpening?.painter&&window.Screen?.readPage&&receiptPage(s,entry);
         if(receipt)await readReceipt(receipt,text);
         else{
