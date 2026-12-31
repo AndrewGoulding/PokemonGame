@@ -2543,10 +2543,10 @@ if (window.JOHTO_TOWN_MAP) {
   assert(WORLD_MAPS.Route34.people.some((p) => p.script === "Johto_DaycareMan") && WORLD_MAPS.Route34_Daycare.people.some((p) => p.script === "Johto_DaycareLady"),
     "Route 34's Day-Care couple at work");
   assert(/johto: \{ list: "johtoDayCare", eggs: "johtoDayCareEggs"/.test(readGameSource()), "its own Day-Care, not Four Island's");
-  // (This game's changes: the Ruins of Alph's grass at Lv. 7-11; Houndour, Slugma and Larvitar on Johto's routes.)
-  assert(WORLD_MAPS.RuinsOfAlph.wild.slots.every((s) => s.min >= 7 && s.max <= 11), "the Ruins of Alph at Lv. 7-11");
-  assert(WORLD_MAPS.Route37.wild.slots.some((s) => s.species === "Houndour") && WORLD_MAPS.Route42.wild.slots.some((s) => s.species === "Slugma")
-    && WORLD_MAPS.Route45.wild.slots.some((s) => s.species === "Larvitar"), "Houndour, Slugma and Larvitar on Johto's routes");
+  assert.deepStrictEqual(WORLD_MAPS.RuinsOfAlph.wild.slots.map(s=>s.min),[8,10,8,10,7,7,11,11,8,10,8,10]);
+  assert.equal(WORLD_MAPS.Route37.wild.slots[6].species,"Growlithe");
+  assert.equal(WORLD_MAPS.Route42.wild.slots[6].species,"Spearow");
+  assert.equal(WORLD_MAPS.Route45.wild.slots[7].species,"Phanpy");
   assert(!Object.values(WORLD_MAPS).some((m) => m.region !== "johto" && !EAST.test(m.name) && m.connections.some((c) => J.includes(c.map))), "nothing in Kanto leads to Johto");
   // (Johto's maps are Pokémon Heart & Soul's (tools/lib/hns-johto.js), HGSS's events moved onto them: places by what's there.)
   const NB = WORLD_MAPS.NewBarkTown, west = [...Array(NB.height).keys()].find((y) => !NB.collision[y * NB.width]);

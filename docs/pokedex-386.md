@@ -153,7 +153,7 @@ Search by name or three-digit number. Each section follows National Pokédex ord
 | 128 | Tauros | Kanto · Safari Zone North (Land)<br>Kanto · Safari Zone West (Land)<br>Johto · Route 38 (Land) | — |
 | 129 | Magikarp | Kanto · Pallet Town (Fishing)<br>Kanto · Viridian City (Fishing)<br>Kanto · Route 22 (Fishing) | — |
 | 130 | Gyarados | Kanto · Route 6 (Fishing)<br>Kanto · Vermilion City (Fishing)<br>Kanto · SSAnne Exterior (Fishing) | Magikarp → Lv. 20 |
-| 131 | Lapras | Kanto · Silph Co. 7F, talk to the worker after the rival battle<br>Kanto · Icefall Cave · Back Icefall Cave Back (Surf)<br>Sinnoh · Victory Road (Surf)<br>Paldea · Terarium · Coastal Biome (Land) | — |
+| 131 | Lapras | Kanto · Silph Co. 7F, talk to the worker after the rival battle<br>Kanto · Icefall Cave Back (Surf)<br>Sinnoh · Victory Road (Surf)<br>Paldea · Terarium · Coastal Biome (Land) | — |
 | 132 | Ditto | Kanto · Route 13 (Land)<br>Kanto · Route 14 (Land)<br>Kanto · Route 15 (Land) | — |
 | 133 | Eevee | Kanto · Celadon Mansion rooftop room, Lv. 25<br>Sinnoh · Route 212 (Land)<br>Unova · Castelia · Secluded Garden (Land)<br>Alola · Akala Route 4 (Land) | — |
 | 134 | Vaporeon | — | Eevee + Water Stone |
@@ -180,102 +180,102 @@ Search by name or three-digit number. Each section follows National Pokédex ord
 | No. | Pokémon | Where to look | Evolution or breeding |
 |---|---|---|---|
 | 152 | Chikorita | Johto · Choose at Elm’s lab in New Bark Town<br>Johto · Ilex Forest (Land 5%) | — |
-| 153 | Bayleef | Johto · National Park (Land) | Chikorita → Lv. 16 |
-| 154 | Meganium | Johto · Route 48 (Land) | Bayleef → Lv. 32 |
+| 153 | Bayleef | — | Chikorita → Lv. 16 |
+| 154 | Meganium | — | Bayleef → Lv. 32 |
 | 155 | Cyndaquil | Johto · Choose at Elm’s lab in New Bark Town<br>Johto · Burned Tower B1F (Land 5%) | — |
-| 156 | Quilava | Johto · Route 37 (Land) | Cyndaquil → Lv. 14 |
-| 157 | Typhlosion | Johto · Cliff Cave (Land) | Quilava → Lv. 36 |
+| 156 | Quilava | — | Cyndaquil → Lv. 14 |
+| 157 | Typhlosion | — | Quilava → Lv. 36 |
 | 158 | Totodile | Johto · Choose at Elm’s lab in New Bark Town<br>Johto · Route 32 (Land 5%) | — |
-| 159 | Croconaw | Johto · Route 43 (Land) | Totodile → Lv. 18 |
-| 160 | Feraligatr | Johto · Route 47 (Land) | Croconaw → Lv. 30 |
+| 159 | Croconaw | — | Totodile → Lv. 18 |
+| 160 | Feraligatr | — | Croconaw → Lv. 30 |
 | 161 | Sentret | Johto · Route 29 (Land)<br>Kanto · Five Isle Meadow (Land)<br>Kanto · Water Path (Land) | — |
-| 162 | Furret | Johto · Route 34 (Land) | Sentret → Lv. 15 |
+| 162 | Furret | — | Sentret → Lv. 15 |
 | 163 | Hoothoot | Johto · Route 29 (Land)<br>Johto · Route 30 (Land)<br>Johto · Route 31 (Land) | — |
 | 164 | Noctowl | Johto · Route 43 (Land)<br>Johto · Route 47 (Land)<br>Sinnoh · Route 210 (Land) | Hoothoot → Lv. 20 |
 | 165 | Ledyba | Johto · Route 30 (Land)<br>Johto · Route 31 (Land)<br>Johto · Route 37 (Land) | — |
-| 166 | Ledian | Johto · Route 34 (Land)<br>Sinnoh · Route 229 (Land) | Ledyba → Lv. 18 |
+| 166 | Ledian | Sinnoh · Route 229 (Land) | Ledyba → Lv. 18 |
 | 167 | Spinarak | Johto · Route 30 (Land)<br>Johto · Route 31 (Land)<br>Johto · Route 37 (Land) | — |
-| 168 | Ariados | Johto · Route 34 (Land)<br>Sinnoh · Route 229 (Land) | Spinarak → Lv. 22 |
-| 169 | Crobat | Johto · Dark Cave Route 45 side (Land) | Level up Golbat at 220+ friendship |
-| 170 | Chinchou | Johto · New Bark Town (Fishing)<br>Johto · Route 40 (Surf)<br>Johto · Route 41 (Fishing) | — |
-| 171 | Lanturn | Johto · New Bark Town (Fishing)<br>Johto · Route 41 (Surf)<br>Johto · Route 41 (Fishing) | Chinchou → Lv. 27 |
-| 172 | Pichu | Johto · Route 30 (Land)<br>Sinnoh · Trophy Garden (Land) | Breed Pikachu with Ditto |
-| 173 | Cleffa | Johto · Route 31 (Land) | Breed Clefairy with Ditto |
-| 174 | Igglybuff | Johto · Route 32 (Land) | Breed Jigglypuff with Ditto |
-| 175 | Togepi | Sevii · Hatch the Water Labyrinth Egg<br>Johto · Route 33 (Land)<br>Sinnoh · Route 230 (Land) | — |
-| 176 | Togetic | Johto · Route 36 (Land) | Level up Togepi at 220+ friendship |
+| 168 | Ariados | Sinnoh · Route 229 (Land) | Spinarak → Lv. 22 |
+| 169 | Crobat | — | Level up Golbat at 220+ friendship |
+| 170 | Chinchou | Johto · New Bark Town (Fishing)<br>Johto · Route 41 (Fishing)<br>Johto · Route 47 (Fishing) | — |
+| 171 | Lanturn | Johto · New Bark Town (Fishing)<br>Johto · Route 41 (Fishing)<br>Johto · Route 47 (Fishing) | Chinchou → Lv. 27 |
+| 172 | Pichu | Sinnoh · Trophy Garden (Land) | Breed Pikachu with Ditto |
+| 173 | Cleffa | — | Breed Clefairy with Ditto |
+| 174 | Igglybuff | — | Breed Jigglypuff with Ditto |
+| 175 | Togepi | Sevii · Hatch the Water Labyrinth Egg<br>Sinnoh · Route 230 (Land) | — |
+| 176 | Togetic | — | Level up Togepi at 220+ friendship |
 | 177 | Natu | Johto · Ruins of Alph (Land)<br>Kanto · Ruin Valley (Land)<br>Hoenn · Safari Zone North (Land) | — |
-| 178 | Xatu | Johto · Bell Tower 5F (Land)<br>Hoenn · Safari Zone North (Land) | Natu → Lv. 25 |
+| 178 | Xatu | Hoenn · Safari Zone North (Land) | Natu → Lv. 25 |
 | 179 | Mareep | Johto · Route 32 (Land)<br>Johto · Route 42 (Land)<br>Johto · Route 43 (Land) | — |
 | 180 | Flaaffy | Johto · Route 42 (Land)<br>Johto · Route 43 (Land)<br>Sinnoh · Route 222 (Land) | Mareep → Lv. 15 |
-| 181 | Ampharos | Johto · Route 42 (Land) | Flaaffy → Lv. 30 |
-| 182 | Bellossom | Johto · National Park (Land) | Gloom + Sun Stone |
+| 181 | Ampharos | — | Flaaffy → Lv. 30 |
+| 182 | Bellossom | — | Gloom + Sun Stone |
 | 183 | Marill | Johto · Mt. Mortar 1F Entrance (Land)<br>Kanto · Ruin Valley (Land)<br>Hoenn · Petalburg City (Surf) | Level up Azurill at 220+ friendship |
-| 184 | Azumarill | Johto · Mt. Mortar B1F (Land)<br>Sinnoh · Victory Road 3 (Land)<br>Sinnoh · Victory Road (Land) | Marill → Lv. 18 |
-| 185 | Sudowoodo | Johto · Route 36 (Land)<br>Sinnoh · Route 221 (Land) | — |
-| 186 | Politoed | Johto · Lake of Rage (Surf) | Trade Poliwhirl holding King's Rock |
+| 184 | Azumarill | Sinnoh · Victory Road 3 (Land)<br>Sinnoh · Victory Road (Land)<br>Sinnoh · Victory Road · B1F (Land) | Marill → Lv. 18 |
+| 185 | Sudowoodo | Johto · Use the SquirtBottle on the tree blocking Route 36<br>Sinnoh · Route 221 (Land) | — |
+| 186 | Politoed | — | Trade Poliwhirl holding King's Rock |
 | 187 | Hoppip | Johto · Route 32 (Land)<br>Johto · Route 33 (Land)<br>Johto · Route 48 (Land) | — |
-| 188 | Skiploom | Johto · Route 35 (Land) | Hoppip → Lv. 18 |
-| 189 | Jumpluff | Johto · Route 47 (Land) | Skiploom → Lv. 27 |
-| 190 | Aipom | Johto · Ilex Forest (Land)<br>Hoenn · Safari Zone Northeast (Land)<br>Hoenn · Safari Zone Southeast (Land) | — |
+| 188 | Skiploom | — | Hoppip → Lv. 18 |
+| 189 | Jumpluff | — | Skiploom → Lv. 27 |
+| 190 | Aipom | Hoenn · Safari Zone Northeast (Land)<br>Hoenn · Safari Zone Southeast (Land) | — |
 | 191 | Sunkern | Johto · National Park (Land)<br>Hoenn · Safari Zone Northeast (Land)<br>Hoenn · Safari Zone Southeast (Land) | — |
-| 192 | Sunflora | Johto · National Park (Land) | Sunkern + Sun Stone |
+| 192 | Sunflora | — | Sunkern + Sun Stone |
 | 193 | Yanma | Johto · Route 35 (Land)<br>Kanto · Ruin Valley (Land)<br>Sinnoh · Great Marsh (Land) | — |
 | 194 | Wooper | Johto · Route 32 (Land)<br>Johto · Ruins of Alph (Surf)<br>Johto · Union Cave 1F (Surf) | — |
 | 195 | Quagsire | Johto · Route 32 (Surf)<br>Johto · Ruins of Alph (Surf)<br>Johto · Union Cave 1F (Surf) | Wooper → Lv. 20 |
-| 196 | Espeon | Johto · Route 39 (Land) | Eevee + Sun Stone |
-| 197 | Umbreon | Johto · Route 39 (Land) | Eevee + Moon Stone |
-| 198 | Murkrow | Johto · Route 37 (Land)<br>Kanto · Lost Cave Lost Cave Room 1 (Land)<br>Kanto · Lost Cave Lost Cave Room 2 (Land) | — |
-| 199 | Slowking | Johto · Slowpoke Well B2F (Land) | Trade Slowpoke holding King's Rock |
-| 200 | Misdreavus | Johto · Cliff Cave (Land)<br>Kanto · Lost Cave Lost Cave Room 1 (Land)<br>Kanto · Lost Cave Lost Cave Room 2 (Land) | — |
+| 196 | Espeon | — | Eevee + Sun Stone |
+| 197 | Umbreon | — | Eevee + Moon Stone |
+| 198 | Murkrow | Kanto · Lost Cave Room 1 (Land)<br>Kanto · Lost Cave Room 2 (Land)<br>Kanto · Lost Cave Room 3 (Land) | — |
+| 199 | Slowking | — | Trade Slowpoke holding King's Rock |
+| 200 | Misdreavus | Johto · Cliff Cave (Land)<br>Kanto · Lost Cave Room 1 (Land)<br>Kanto · Lost Cave Room 2 (Land) | — |
 | 201 | Unown | Johto · Solve a Ruins of Alph chamber puzzle to unlock forms in the underground hall<br>Johto · Ruins of Alph Underground Hall (Land)<br>Kanto · Tanoby Ruins Monean Chamber (Land)<br>Kanto · Tanoby Ruins Liptoo Chamber (Land) | — |
 | 202 | Wobbuffet | Johto · Dark Cave Route 45 side (Land)<br>Kanto · Ruin Valley (Land)<br>Kanto · Cerulean Cave · 1F (Land) | Wynaut → Lv. 15 |
 | 203 | Girafarig | Johto · Route 43 (Land)<br>Johto · Route 48 (Land)<br>Hoenn · Safari Zone South (Land) | — |
-| 204 | Pineco | Johto · Ilex Forest (Land)<br>Hoenn · Safari Zone Northeast (Land) | — |
-| 205 | Forretress | Johto · Route 44 (Land) | Pineco → Lv. 31 |
+| 204 | Pineco | Hoenn · Safari Zone Northeast (Land) | — |
+| 205 | Forretress | — | Pineco → Lv. 31 |
 | 206 | Dunsparce | Johto · Dark Cave Route 31 side (Land)<br>Johto · Dark Cave Route 31 side (Rock Smash)<br>Kanto · Three Island Port (Land) | — |
 | 207 | Gligar | Johto · Route 45 (Land)<br>Hoenn · Safari Zone Southeast (Land)<br>Sinnoh · Route 206 (Land) | — |
 | 208 | Steelix | Johto · Cliff Cave (Land)<br>Kanto · Mt. Silver Cave Moltres Chamber (Land)<br>Sinnoh · Victory Road (Land) | Trade Onix holding Metal Coat |
 | 209 | Snubbull | Johto · Route 38 (Land)<br>Hoenn · Safari Zone Southeast (Land) | — |
-| 210 | Granbull | Johto · Route 38 (Land) | Snubbull → Lv. 23 |
-| 211 | Qwilfish | Johto · Route 32 (Fishing)<br>Johto · Route 41 (Surf)<br>Kanto · Five Isle Meadow (Fishing) | — |
-| 212 | Scizor | Johto · Route 44 (Land) | Trade Scyther holding Metal Coat |
-| 213 | Shuckle | Johto · Cianwood City (Rock Smash)<br>Johto · Cliff Cave (Land)<br>Hoenn · Safari Zone Northeast (Rock Smash) | — |
-| 214 | Heracross | Johto · Route 35 (Land)<br>Kanto · Pattern Bush (Land)<br>Hoenn · Safari Zone North (Land) | — |
-| 215 | Sneasel | Johto · Ice Path B1F (Land)<br>Kanto · Icefall Cave · 1F Icefall Cave 1F (Land)<br>Kanto · Icefall Cave · B1F Icefall Cave B1F (Land) | — |
+| 210 | Granbull | — | Snubbull → Lv. 23 |
+| 211 | Qwilfish | Johto · Route 32 (Fishing)<br>Kanto · Five Isle Meadow (Fishing)<br>Kanto · Memorial Pillar (Fishing) | — |
+| 212 | Scizor | — | Trade Scyther holding Metal Coat |
+| 213 | Shuckle | Johto · Cianwood City (Rock Smash)<br>Hoenn · Safari Zone Northeast (Rock Smash)<br>Unova · Seaside Cave · East Tunnel (Land) | — |
+| 214 | Heracross | Kanto · Pattern Bush (Land)<br>Hoenn · Safari Zone North (Land)<br>Unova · Route 12 (Land) | — |
+| 215 | Sneasel | Kanto · Icefall Cave 1F (Land)<br>Kanto · Icefall Cave B1F (Land)<br>Kanto · Route 28 (Land) | — |
 | 216 | Teddiursa | Johto · Route 45 (Land)<br>Kanto · Mt. Silver Cave 1F (Land)<br>Kanto · Mt. Silver Cave Lower Mountainside (Land) | — |
-| 217 | Ursaring | Johto · Route 45 (Land)<br>Kanto · Route 28 (Land)<br>Kanto · Mt. Silver (Land) | Teddiursa → Lv. 30 |
-| 218 | Slugma | Johto · Route 42 (Land)<br>Kanto · Mt Ember Ruby Path B1F (Land)<br>Kanto · Mt Ember Ruby Path B1F Stairs (Land) | — |
-| 219 | Magcargo | Johto · Route 47 (Land)<br>Kanto · Mt Ember Ruby Path B3F (Rock Smash)<br>Sinnoh · Stark Mountain · Galactic Return (Land) | Slugma → Lv. 38 |
+| 217 | Ursaring | Kanto · Route 28 (Land)<br>Kanto · Mt. Silver (Land)<br>Kanto · Mt. Silver Cave 1F (Land) | Teddiursa → Lv. 30 |
+| 218 | Slugma | Kanto · Mt Ember Ruby Path B1F (Land)<br>Kanto · Mt Ember Ruby Path B1F Stairs (Land)<br>Kanto · Mt Ember Ruby Path B2F (Land) | — |
+| 219 | Magcargo | Kanto · Mt Ember Ruby Path B3F (Rock Smash)<br>Sinnoh · Stark Mountain · Galactic Return (Land)<br>Sinnoh · Stark Mountain · Buck’s Expedition (Land) | Slugma → Lv. 38 |
 | 220 | Swinub | Johto · Ice Path 1F (Land)<br>Johto · Ice Path B1F (Land)<br>Johto · Ice Path B2F (Land) | — |
-| 221 | Piloswine | Johto · Ice Path B3F (Land)<br>Sinnoh · Route 217 (Land)<br>Unova · Giant Chasm · Forest (Land) | Swinub → Lv. 33 |
+| 221 | Piloswine | Sinnoh · Route 217 (Land)<br>Unova · Giant Chasm · Forest (Land)<br>Unova · Giant Chasm · Inner Cave (Land) | Swinub → Lv. 33 |
 | 222 | Corsola | Johto · Cherrygrove City (Fishing)<br>Johto · Route 34 (Fishing)<br>Johto · Cianwood City (Fishing) | — |
-| 223 | Remoraid | Johto · Route 44 (Fishing)<br>Johto · Route 40 (Surf)<br>Kanto · Five Isle Meadow (Fishing) | — |
-| 224 | Octillery | Johto · Route 47 (Surf)<br>Hoenn · Safari Zone Southeast (Fishing)<br>Sinnoh · Route 230 (Fishing) | Remoraid → Lv. 25 |
+| 223 | Remoraid | Johto · Route 44 (Fishing)<br>Kanto · Five Isle Meadow (Fishing)<br>Kanto · Memorial Pillar (Fishing) | — |
+| 224 | Octillery | Hoenn · Safari Zone Southeast (Fishing)<br>Sinnoh · Route 230 (Fishing)<br>Sinnoh · Route 213 (Fishing) | Remoraid → Lv. 25 |
 | 225 | Delibird | Johto · Ice Path 1F (Land)<br>Johto · Ice Path B1F (Land)<br>Johto · Ice Path B2F (Land) | — |
 | 226 | Mantine | Johto · Route 41 (Surf)<br>Galar · Workout Sea (Land) | — |
 | 227 | Skarmory | Johto · Route 45 (Land)<br>Kanto · Sevault Canyon (Land)<br>Hoenn · Route 113 (Land) | — |
-| 228 | Houndour | Johto · Route 36 (Land 5%)<br>Johto · Route 37 (Land)<br>Hoenn · Safari Zone Northeast (Land) | — |
-| 229 | Houndoom | Johto · Route 48 (Land) | Houndour → Lv. 24 |
-| 230 | Kingdra | Johto · Route 41 (Surf)<br>Paldea · Terarium · Coastal Biome (Land) | Trade Seadra holding Dragon Scale |
+| 228 | Houndour | Johto · Route 36 (Land 5%)<br>Hoenn · Safari Zone Northeast (Land)<br>Sinnoh · Route 214 (Land) | — |
+| 229 | Houndoom | — | Houndour → Lv. 24 |
+| 230 | Kingdra | Paldea · Terarium · Coastal Biome (Land) | Trade Seadra holding Dragon Scale |
 | 231 | Phanpy | Johto · Route 45 (Land)<br>Kanto · Sevault Canyon Entrance (Land)<br>Kanto · Sevault Canyon (Land) | — |
-| 232 | Donphan | Johto · Route 45 (Land)<br>Kanto · Route 28 (Land)<br>Kanto · Mt. Silver (Land) | Phanpy → Lv. 25 |
-| 233 | Porygon2 | Johto · Bell Tower 7F (Land) | Trade Porygon holding Up-Grade |
+| 232 | Donphan | Kanto · Route 28 (Land)<br>Kanto · Mt. Silver (Land)<br>Kanto · Mt. Silver Cave 1F (Land) | Phanpy → Lv. 25 |
+| 233 | Porygon2 | — | Trade Porygon holding Up-Grade |
 | 234 | Stantler | Johto · Route 36 (Land)<br>Johto · Route 37 (Land)<br>Hoenn · Safari Zone Southeast (Land) | — |
 | 235 | Smeargle | Johto · Ruins of Alph (Land)<br>Hoenn · Artisan Cave 1F (Land)<br>Hoenn · Artisan Cave B1F (Land) | — |
-| 236 | Tyrogue | Johto · Mt. Mortar 1F Back (Land)<br>Galar · Rolling Fields · Wild Area (Land) | Breed Hitmonlee with Ditto |
-| 237 | Hitmontop | Johto · Mt. Mortar 2F (Land) | Tyrogue → Lv. 20 (Attack = Defense) |
-| 238 | Smoochum | Johto · Ice Path 1F (Land)<br>Sinnoh · Snowpoint Temple · 1F (Land) | Breed Jynx with Ditto |
-| 239 | Elekid | Johto · Route 38 (Land) | Breed Electabuzz with Ditto |
-| 240 | Magby | Johto · Burned Tower 1F (Land)<br>Unova · Virbank Complex (Land)<br>Unova · Virbank Complex · Work Yard (Land) | Breed Magmar with Ditto |
+| 236 | Tyrogue | Galar · Rolling Fields · Wild Area (Land) | Breed Hitmonlee with Ditto |
+| 237 | Hitmontop | — | Tyrogue → Lv. 20 (Attack = Defense) |
+| 238 | Smoochum | Sinnoh · Snowpoint Temple · 1F (Land) | Breed Jynx with Ditto |
+| 239 | Elekid | — | Breed Electabuzz with Ditto |
+| 240 | Magby | Unova · Virbank Complex (Land)<br>Unova · Virbank Complex · Work Yard (Land) | Breed Magmar with Ditto |
 | 241 | Miltank | Johto · Route 38 (Land)<br>Johto · Route 39 (Land)<br>Johto · Route 47 (Land) | — |
-| 242 | Blissey | Johto · Route 39 (Land) | Level up Chansey at 220+ friendship |
+| 242 | Blissey | — | Level up Chansey at 220+ friendship |
 | 243 | Raikou | Johto · After Burned Tower, check Route 42 near Mt. Mortar’s eastern entrance | — |
 | 244 | Entei | Johto · After the beasts awaken, check western Burned Tower B1F | — |
 | 245 | Suicune | Johto · Follow it to northern Cianwood and Route 42’s Apricorn grove, then northern Burned Tower B1F | — |
-| 246 | Larvitar | Johto · Route 45 (Land)<br>Johto · Dark Cave Route 45 side (Land 5%)<br>Johto · Dark Cave Route 31 side (Land 5%) | — |
-| 247 | Pupitar | Johto · Mt. Mortar 2F (Land)<br>Kanto · Mt. Silver Cave Expert Belt Chamber (Land)<br>Unova · Route 15 (Land) | Larvitar → Lv. 30 |
-| 248 | Tyranitar | Johto · Mt. Mortar 2F (Land) | Pupitar → Lv. 55 |
+| 246 | Larvitar | Johto · Dark Cave Route 45 side (Land 5%)<br>Johto · Dark Cave Route 31 side (Land 5%)<br>Kanto · Sevault Canyon (Land) | — |
+| 247 | Pupitar | Kanto · Mt. Silver Cave Expert Belt Chamber (Land)<br>Unova · Route 15 (Land) | Larvitar → Lv. 30 |
+| 248 | Tyranitar | — | Pupitar → Lv. 55 |
 | 249 | Lugia | Johto · Whirl Islands B3F with the Silver Wing, Lv. 45 [↗](#special-encounters) | — |
 | 250 | Ho-Oh | Johto · Bell Tower roof with the Rainbow Wing, Lv. 45 [↗](#special-encounters) | — |
 | 251 | Celebi | Johto · After winning the Johto League, get the GS Ball from Oak in Pallet Town and use it at Ilex Forest shrine | — |

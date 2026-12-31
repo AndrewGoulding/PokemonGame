@@ -3111,12 +3111,13 @@ Contest's ten contestants are in the National Park only when the judging lines t
 Irwin battles with his strongest Voltorb (Electrode, later), Mr. Mime, Drowzee (Hypno) and Magnemite (Magneton).
 Everyone in Johto has HGSS's own sprite (`hgss_*`); you can't ride the
 Bicycle in Johto's buildings (its Pokémon Centers included), as in Kanto.
-Johto's wild Pokémon are HeartGold's and SoulSilver's: a slot where they differ is either, as likely
-(Skarmory, Teddiursa, Ledyba...), with this game's changes for a smoother level curve (`WILD_CHANGES` in
-`tools/build-johto.js`): the Ruins of Alph's Natu and Smeargle are Lv. 7-11 (HGSS's 18-24, reached
-right after Violet City), and three Pokémon HGSS keeps off Johto's routes are on them: Houndour
-on Route 37 (Lv. 14, 10%), Slugma on Route 42 (Lv. 16, 10%) and Larvitar on Route 45
-(Lv. 20, 5%).
+Johto uses the combined HeartGold and SoulSilver encounter tables. The game
+chooses between the versions equally and pools time-of-day variants. The
+grass and cave exceptions are the three 5% starters listed above, Natu and
+Smeargle at Lv. 7–11 outside the Ruins of Alph, Larvitar
+in Dark Cave (5% at Lv. 4 on the Route 31 side and Lv. 23 on the Route 45
+side), and Route 36, where both Nidoran are removed and Houndour appears
+at Lv. 12 with a 5% chance.
 
 Johto's five stationary legendary encounters can be retried until caught.
 

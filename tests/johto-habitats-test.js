@@ -1,12 +1,17 @@
 "use strict";
 const assert = require("node:assert/strict");
 require("./browser/lib").loadHeadless();
-const seen = new Set();
+// Only these land tables need custom weights on top of the HGSS data.
+const custom = new Set(["Route36","DarkCave_Route31Side","DarkCave_Route45Side"]);
 for (const m of Object.values(WORLD_MAPS)) {
   if (m.region !== "johto") continue;
   for (const t of [m.wild,m.water]) {
     if (!t) continue;
     const surf = t === m.water;
+    if (surf || !custom.has(m.name)) {
+      assert.equal(t.slots.length, surf ? 5 : 12,m.name);
+      assert.equal(t.weights,undefined,m.name);
+    }
     const tile = m.behavior.findIndex((behavior,i) => !m.collision[i] &&
       (surf ? World.isSurfable(behavior) : World.isGrass({behavior,encounter:m.encounter[i]})));
     if (tile < 0 || !t.rate) continue;
@@ -25,7 +30,7 @@ for (const m of Object.values(WORLD_MAPS)) {
           {surf,lure:true,rng:()=>rng.shift()});
         assert.equal(encounter?.slot,slot,m.name);
         assert(Number.isFinite(encounter.level),encounter.species);
-        seen.add(encounter.species);
+        if (m.name==="Route36") assert(["Pidgey","Hoothoot","Growlithe","Vulpix","Stantler","Houndour"].includes(encounter.species));
       }
       roll += weights[slot];
     }
@@ -46,13 +51,15 @@ for (const version of [0.25,0.75]) for (const time of [0,0.5,0.99]) {
   }
   assert.equal(houndour,5);
 }
-const johto = Object.keys(DEX).filter(name=>DEX[name].id>=152 && DEX[name].id<=251);
-assert.equal(johto.length,100);
-assert.deepEqual(johto.filter(name=>!seen.has(name)).sort(),
-  ["Celebi","Entei","Ho-Oh","Lugia","Raikou","Suicune"]);
+for (const [map,starter] of Object.entries({IlexForest:"Chikorita",Route32:"Totodile",BurnedTower_B1F:"Cyndaquil"})) {
+  const slot=WORLD_MAPS[map].wild.slots[6];
+  assert.equal(slot.species,starter);
+  assert(!slot.alt && !slot.morning && !slot.night);
+  assert.equal(World.LAND_SLOT_WEIGHTS[6],5);
+}
 for(const map of ["DarkCave_Route31Side","DarkCave_Route45Side"]) {
   const encounters=Array.from({length:100},(_,roll)=>World.pickWild(WORLD_MAPS[map],()=>(roll+0.5)/100));
   assert.equal(encounters.filter(slot=>slot.species==="Larvitar").length,5);
   assert(encounters.some(slot=>slot.species===(map.includes("31")?"Dunsparce":"Wobbuffet")));
 }
-console.log("All 94 non-legendary, non-mythical Johto species have habitat tiles. Larvitar is 5% on both sides of Dark Cave.");
+console.log("Johto encounter slots and 5% exceptions passed.");

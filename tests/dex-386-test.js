@@ -16,6 +16,7 @@ for (const [map,species] of Object.entries({PetalburgWoods:"Treecko",Route104:"M
 }
 const sources = {
   "Kanto · Choose at Oak’s lab in Pallet Town": "Bulbasaur Charmander Squirtle",
+  "Johto · Use the SquirtBottle on the tree blocking Route 36": "Sudowoodo",
   "Johto · Solve a Ruins of Alph chamber puzzle to unlock forms in the underground hall": "Unown",
   "Johto · Choose at Elm’s lab in New Bark Town": "Chikorita Cyndaquil Totodile",
   "Kanto · Celadon Mansion rooftop room, Lv. 25": "Eevee",
@@ -64,7 +65,7 @@ for (const m of Object.values(WORLD_MAPS)) {
   const region = (m.region||"kanto").replace(/^./,c=>c.toUpperCase());
   const detail = m.name.split("_").slice(1).join(" ").replace(/([a-z])([A-Z0-9])/g,"$1 $2")
     .replace(/(\d)Side/,"$1 side").replace(/ (\d+)R$/," room $1");
-  const label = detail.endsWith(m.title) ? detail : m.title+(detail&&!m.title.includes(detail)?" "+detail:"");
+  const label = detail.endsWith(m.title) || detail.startsWith(m.title.replaceAll(" · "," ")) ? detail : m.title+(detail&&!m.title.includes(detail)?" "+detail:"");
   const title = region+" · "+label.replace("Digletts","Diglett’s").replace("Pokemon","Pokémon");
   for (const [key,method] of Object.entries({wild:"Wild",water:"Surf",fishing:"Fishing",rockSmash:"Rock Smash"})) {
     const table=m[key];
