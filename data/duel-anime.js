@@ -277,6 +277,76 @@
     if(id!==catalog.cards.length || Math.min(type,attr,icon)<0)throw Error("Invalid anime card: "+name);
     catalog.cards.push([name,rest.at(-1),kind,type,attr,level||0,atk??-1,def??-1,icon]);
     catalog.anime.push(id);
-    window.YUGIOH_RARITY+=kind==="normal"?"c":"r";
+    window.YUGIOH_RARITY+="-";
   }
+
+  // Use permanent IDs so a name correction also updates the booster list.
+  const boosters={
+    redeyes: {
+      common: [2309, 2315, 2318, 2334, 2338, 2339, 2344, 2348, 2442, 2518],
+      rare: [2347, 2399, 2403, 2424, 2425, 2443, 2444, 2511],
+      super: [2495],
+      ultra: [2321, 2371],
+    },
+    darkhole: {
+      common: [2313, 2324, 2341, 2349, 2353, 2356, 2357, 2367, 2372, 2382, 2446, 2461, 2464, 2478, 2482, 2483, 2484, 2485, 2486, 2490, 2516, 2522, 2531, 2537, 2553],
+      rare: [2323, 2340, 2342, 2363, 2364, 2447, 2489],
+      ultra: [2358, 2512],
+    },
+    spellbinding: {
+      common: [2307, 2329, 2332, 2368, 2373, 2384, 2387, 2388, 2390, 2460, 2479, 2481, 2525, 2542, 2546],
+      rare: [2320, 2406, 2449, 2456, 2477, 2517, 2552],
+      super: [2398, 2418],
+    },
+    darkmagician: {
+      common: [2308, 2314, 2331, 2345, 2346, 2354, 2355, 2402, 2419, 2429, 2430, 2437, 2438, 2440, 2497],
+      rare: [2362, 2432, 2435, 2436, 2445],
+    },
+    greed: {
+      common: [2310, 2351, 2360, 2369, 2370, 2379, 2386, 2392, 2394, 2396, 2404, 2407, 2408, 2409, 2411, 2414, 2415, 2416, 2417, 2420, 2422, 2423, 2434, 2441, 2452, 2453, 2458, 2467, 2468, 2470, 2471, 2472, 2473, 2491, 2499, 2505, 2506, 2510, 2513, 2519, 2520, 2528, 2543, 2544],
+      rare: [2317, 2361, 2365, 2380, 2421, 2426, 2450, 2457, 2466, 2488, 2496, 2502, 2507, 2526, 2529, 2533, 2536, 2555, 2559, 2562],
+      super: [2311, 2327, 2330, 2366, 2463, 2475, 2504, 2524, 2527, 2532, 2534, 2547, 2548, 2556, 2558, 2560],
+      ultra: [2312, 2316, 2326, 2328, 2335, 2336, 2428],
+      secret: [2306, 2508],
+    },
+    mirrorforce: {
+      common: [2319, 2350, 2359, 2381, 2383, 2385, 2389, 2393, 2395, 2400, 2401, 2405, 2410, 2412, 2413, 2431, 2448, 2451, 2455, 2476],
+      rare: [2377, 2462, 2514, 2515, 2523, 2530, 2538, 2540, 2545, 2549, 2554],
+      super: [2375, 2465, 2492, 2561],
+      ultra: [2494, 2535],
+      secret: [2374],
+    },
+    blueeyes: {
+      common: [2343, 2397, 2439, 2454, 2459, 2474, 2480, 2493, 2539, 2541, 2550, 2551],
+      rare: [2352, 2391, 2487],
+      super: [2501],
+    },
+    chaos: {
+      common: [2333, 2427, 2500],
+      rare: [2337, 2498],
+      super: [2376, 2557],
+      ultra: [2469],
+      secret: [2433],
+    },
+    slifer: {
+      common: [2325, 2503],
+      rare: [2378, 2509],
+      ultra: [2322],
+    },
+  };
+  const codes={common:"c",rare:"r",super:"s",ultra:"u",secret:"x"};
+  const rarity=window.YUGIOH_RARITY.split("");
+  const pending=new Set(catalog.anime);
+  for(const [key,tiers] of Object.entries(boosters)){
+    for(const [tier,ids] of Object.entries(tiers)){
+      for(const id of ids){
+        if(!pending.delete(id))throw Error("Invalid or duplicate anime booster ID: "+id);
+        catalog.packById[id]=key;
+        window.YUGIOH_SETS[key][tier].push(catalog.cards[id][0]);
+        rarity[id]=codes[tier];
+      }
+    }
+  }
+  if(pending.size)throw Error("Missing anime booster IDs: "+[...pending]);
+  window.YUGIOH_RARITY=rarity.join("");
 })();

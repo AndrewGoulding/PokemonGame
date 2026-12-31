@@ -34,7 +34,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert.deepEqual(bought.realms.trunk,{});
     assert.equal(bought.realms.dp,0);
     assert.equal(bought.realms.packTokens,10);
-    assert.equal(bought.realms.packs.darkhole,1);
+    assert.equal(bought.realms.packs.redeyes,1);
     assert.equal(bought.money,before.money);
     assert.deepEqual(bought.bag,before.bag);
     await press("z","x","x","z");

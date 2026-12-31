@@ -27,15 +27,15 @@ const T = require("./lib"), assert = require("node:assert/strict");
     const bought = await wallet();
     assert.equal(bought.packTokens, 1);
     assert.equal(bought.dp, 1300 + 5*price);
-    assert.equal(bought.packs.darkhole, 1);
-    // Add a level 1 pack, wrap to level 30, and try adding two copies.
+    assert.equal(bought.packs.redeyes, 1);
+    // Add a level 1 pack, wrap to level 25, and try adding two copies.
     await press("z", "x", "z", "z", "ArrowRight", "ArrowUp", "ArrowRight", "ArrowRight");
     await s.shot("mixed-pack-prices");
     await press("z", "z");
     const mixed = await wallet();
     assert.equal(mixed.dp, bought.dp - 1300);
     assert.equal(mixed.packTokens, 1);
-    assert.deepEqual(mixed.packs, {darkhole:2, slifer:1});
+    assert.deepEqual(mixed.packs, {redeyes:2, slifer:1});
     assert.deepEqual(s.errors.filter(e => !e.includes("404")), []);
   } finally {
     await s.shot("shop-result");

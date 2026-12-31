@@ -435,7 +435,7 @@ Each full duel win also earns one [anime bonus card](docs/duel-anime.csv).
 The pool includes 71 monsters, 123 Spells and 62 Traps. You get a
 random card from those you own the fewest copies of. Once you have three
 of each, the bonus stops. These cards use initial crests until artwork
-is available. They do not affect booster completion.
+is available. They also appear in boosters and count toward both collection totals.
 
 On the duel field, press A over either Graveyard to browse it. Use Up and
 Down to select a card, then A or Start to open its details. Up and Down
@@ -444,7 +444,7 @@ returns to the field.
 
 Talk to Solomon at Kame Game to buy booster packs. He gives you
 10 Pack Tokens on your first visit. A nine-card pack costs 150 DP at
-level 1. Each later set costs more, up to 1,150 DP at level 30.
+level 1. Prices rise with each unlock level, up to 1,150 DP at level 25.
 You can also pay one Pack Token for any unlocked pack. Choose a set with
 Up or Down, adjust quantities with Left or Right, then press A to confirm
 the basket. Duel wins also have a 5% chance to award one Pack Token.
@@ -475,27 +475,31 @@ In the Trunk or Card catalog, press A on a card and choose Sources to see
 which booster packs contain it and which duelists can drop it.
 Students are listed by location at Domino High.
 
-The seven sets contain 2,111 distinct cards. **Cards** counts different
+The nine sets contain 2,367 distinct cards. **Cards** counts different
 cards in your Trunk. **Copies** counts up to three of each. A fourth copy
 can be sold without changing either counter. The percentage tracks distinct
 cards. Press Start to read the theme or Select to browse the full list.
 
-Each purchase draws eight Commons and one Rare or better. Each set includes
-70 Rares, 35 Super Rares, 20 Ultra Rares and 7 Secret Rares. The remaining
-cards are Commons.
+Each pack draws eight Commons and one Rare or better. The last card
+has a 54/72 chance of being Rare, 12/72 Super Rare, 5/72 Ultra Rare and
+1/72 Secret Rare. Each set contains only the listed card type. The cover
+card is always one of the set's Secret Rares.
 
-| Duelist level | Set | DP | Cards | Copies |
-| ---: | --- | ---: | ---: | ---: |
-| 1 | Polymerization | 150 | 300 | 900 |
-| 1 | Spellbinding Circle | 150 | 300 | 900 |
-| 1 | Kuriboh | 150 | 300 | 900 |
-| 5 | Dark Magician | 300 | 303 | 909 |
-| 10 | Blue-Eyes White Dragon | 550 | 303 | 909 |
-| 20 | Chaos Sorcerer | 850 | 303 | 909 |
-| 30 | Slifer the Sky Dragon | 1,150 | 302 | 906 |
+| Duelist level | Set | Type | DP | Cards | Copies |
+| ---: | --- | --- | ---: | ---: | ---: |
+| 1 | Kuriboh | Tier 1 Monsters | 150 | 287 | 861 |
+| 1 | Polymerization | Tier 1 Spells | 150 | 292 | 876 |
+| 1 | Spellbinding Circle | Tier 1 Traps | 150 | 175 | 525 |
+| 5 | Dark Magician | Tier 2 Monsters | 300 | 287 | 861 |
+| 10 | Pot of Greed | Tier 2 Spells | 550 | 292 | 876 |
+| 10 | Mirror Force | Tier 2 Traps | 550 | 174 | 522 |
+| 15 | Blue-Eyes White Dragon | Tier 3 Monsters | 700 | 287 | 861 |
+| 20 | Chaos Sorcerer | Tier 4 Monsters | 850 | 287 | 861 |
+| 25 | Slifer the Sky Dragon | Tier 5 Monsters | 1,150 | 286 | 858 |
 
 Duelist Level caps at 99. Older saves keep all cards and decks. Unopened
-packs with a continuing set ID draw from its new list. Each retired pack
+packs with a continuing set ID draw from its new list at the listed level.
+This includes older Blue-Eyes packs, which now open at level 15. Each retired pack
 converts to one Pack Token when the save loads.
 
 In the Trunk, the keyboard A and S keys remove and add copies.
@@ -504,7 +508,8 @@ Choose DECKS to switch slots or EXIT to return. Use Save before quitting.
 The hub map, card database, sheets, deck editor, duel engine, AI and field
 come from revision `850f1773`. Its database contains 2,165 entries. The
 original availability flags exclude 69 entries from play. The rebalanced boosters
-offer the original 1,968 cards plus 143 Duel Memories additions. They include cards first released
+offer the original 1,968 cards, 143 Duel Memories additions and 256 anime-only
+cards. The printed cards include releases
 in the OCG or TCG by September 29, 2004 and later printings of cards from
 the original Duel Monsters anime. Existing collections and decks retain
 their GX cards. Deck edits and the active slot persist in

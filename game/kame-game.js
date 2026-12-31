@@ -99,7 +99,7 @@ window.KameGame = (() => {
     "ultimate-great-moth-pack", "gate-guardian-pack", "des-gardius-pack", "dark-ruler-ha-des-pack", "gilford-pack", "berserk-dragon-pack",
     "dark-magician-of-chaos-pack", "horus-pack", "blue-eyes-shining-pack", "wicked-dreadroot-pack"];
   // One token replaces each unopened pack whose set was retired. The seven
-  // surviving keys still open directly, at or below their old unlock level.
+  // surviving keys still open directly, once the new level is reached.
   const retired = {
     insect:"insect", harpie:"harpie", trihorned:"tri-horned-dragon", ocean:"ocean",
     fusion:"fusion", raigeki:"raigeki", traphole:"trap-hole", gate:"gate",

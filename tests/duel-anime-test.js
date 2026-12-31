@@ -14,7 +14,16 @@ for(let i=0;i<3;i++)for(let j=0;j<ids.length;j++){
   const n=win();
   assert(ids.includes(n)&&D.playable(n));
   assert.equal(N(D.card.name(n)),n);
-  assert.equal(KameGame.packOf(n),undefined);
+  if(i===0){
+    const key=KameGame.packOf(n),rank="crsux".indexOf(KameGame.rarityOf(n));
+    const list=YUGIOH_SETS[key][["common","rare","super","ultra","secret"][rank]];
+    const index=list.indexOf(D.card.name(n));
+    assert(index>=0);
+    const buyer={area:"duel",exp:999999,trunk:{},packs:{[key]:1}};
+    let call=0;
+    const pulls=KameGame.open(buyer,key,1,()=>++call===9?[.5,.5,.15,.04,0][rank]:(index+.5)/list.length);
+    assert(pulls.some(c=>c.no===n),D.card.name(n));
+  }
   assert.equal(wallet.trunk[n]||0,i);
   DuelClub.gain(wallet,[n]);
 }

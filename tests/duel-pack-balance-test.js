@@ -2,19 +2,21 @@
 const assert=require("node:assert/strict");
 global.window=global;
 require("../data/duel-cards");
+require("../data/duel-anime");
 require("../game/duel-engine");
+require("../game/duel-anime");
 require("../game/duel");
 require("../game/kame-game");
 
 const DM=DuelMonsters, cards=YUGIOH_CARDS.cards;
 const tiers=["common","rare","super","ultra","secret"];
 const seen=new Set();
-const unlocks={darkhole:1,spellbinding:1,redeyes:1,darkmagician:5,blueeyes:10,chaos:20,slifer:30};
-const sizes=[300,300,300,303,303,303,302];
-const prices=[150,300,550,850,1150];
+const unlocks={redeyes:1,darkhole:1,spellbinding:1,darkmagician:5,greed:10,mirrorforce:10,blueeyes:15,chaos:20,slifer:25};
+const sizes=[287,292,175,287,292,174,287,287,286];
+const prices=[150,300,550,700,850,1150];
 assert.deepEqual(KameGame.PACK_SETS,Object.keys(unlocks));
 assert.deepEqual(Object.values(YUGIOH_SETS).map(s=>s.name),
-  ["Polymerization","Spellbinding Circle","Kuriboh","Dark Magician","Blue-Eyes White Dragon","Chaos Sorcerer","Slifer the Sky Dragon"]);
+  ["Kuriboh","Polymerization","Spellbinding Circle","Dark Magician","Pot of Greed","Mirror Force","Blue-Eyes White Dragon","Chaos Sorcerer","Slifer the Sky Dragon"]);
 assert.equal(KameGame.PRICE,150);
 assert.equal(KameGame.PACK_CARDS,9);
 const levels=[...new Set(Object.values(unlocks))].sort((a,b)=>a-b);
@@ -47,17 +49,18 @@ for(const key of KameGame.PACK_SETS){
   assert.equal(set.colors.length,2);
   assert(set.label && set.text);
   const total=sizes[KameGame.PACK_SETS.indexOf(key)];
-  assert.deepEqual(tiers.map(t=>set[t].length),[total-132,70,35,20,7]);
+  // Scale the old 300-card rarity distribution to each type's pool.
+  const special=[70,35,20,7].map(n=>Math.round(n*total/300));
+  assert.deepEqual(tiers.map(t=>set[t].length),[total-special.reduce((a,b)=>a+b),...special]);
   const ids=tiers.flatMap(t=>set[t].map(DM.numberOf));
   const trunk={[ids[0]]:8,[ids[1]]:2,[ids[2]]:1};
   assert.deepEqual(KameGame.completion({trunk},key),{total,unique:3,copies:6});
   assert.deepEqual(KameGame.completion({trunk:Object.fromEntries(ids.map(i=>[i,4]))},key),
     {total,unique:total,copies:total*3});
-  if(lv===1){
-    const focus={darkhole:"spell",spellbinding:"trap",redeyes:"monster"}[key];
-    const matches=id=>focus==="monster"?!["spell","trap"].includes(cards[id][2]):cards[id][2]===focus;
-    assert(ids.filter(matches).length>total/2,key);
-    assert(set.common.map(DM.numberOf).filter(matches).length>set.common.length/2,key+" common focus");
+  const focus={darkhole:"spell",spellbinding:"trap",greed:"spell",mirrorforce:"trap"}[key]||"monster";
+  for(const id of ids){
+    const kind=cards[id][2];
+    assert.equal(["spell","trap"].includes(kind)?kind:"monster",focus,key+" "+cards[id][0]);
   }
   assert.equal(set.name,set.cover);
   assert.equal(set.full,set.cover);
@@ -93,7 +96,15 @@ for(const key of KameGame.PACK_SETS){
     }
   }
 }
-assert.equal(seen.size,2111);
+assert.equal(seen.size,2367);
+const levelTen=9*(50+5*8);
+assert.deepEqual(KameGame.award({exp:levelTen-1},{winner:1}).opened,["greed","mirrorforce"]);
+const oldSave={area:"duel",trunk:{}};
+KameGame.restore(oldSave,{exp:levelTen,packs:{blueeyes:1}});
+assert.equal(oldSave.packs.blueeyes,1);
+assert.deepEqual(KameGame.open(oldSave,"blueeyes",1),[]);
+oldSave.exp=14*(50+5*13);
+assert.equal(KameGame.open(oldSave,"blueeyes",1).length,9);
 // Compare against the complete pre-redistribution DM pool, including later
 // printings of anime cards and Ballista's earlier Japanese printing.
 const exceptions=new Set([1084,1092,2109,2117,2140,2144,2131,2132,2141]);
@@ -103,9 +114,13 @@ for(const [id,card] of cards.entries()){
   assert.equal(seen.has(id),DM.playable(id) && (!late || exceptions.has(id)),card[0]);
 }
 for(const name of ["Slifer the Sky Dragon","Obelisk the Tormentor","The Winged Dragon of Ra",
-  "Pot of Greed","Graceful Charity","Raigeki","Exodia the Forbidden One","Mirror Force","Jinzo",
+  "Exodia the Forbidden One","Jinzo",
   "Chaos Emperor Dragon - Envoy of the End","Black Luster Soldier - Envoy of the Beginning"])
   assert.equal(KameGame.packOf(DM.numberOf(name)),"slifer",name);
+for(const name of ["Pot of Greed","Graceful Charity","Raigeki","Negative Energy Generator"])
+  assert.equal(KameGame.packOf(DM.numberOf(name)),"greed",name);
+for(const name of ["Mirror Force","Sixth Sense","Imperial Order"])
+  assert.equal(KameGame.packOf(DM.numberOf(name)),"mirrorforce",name);
 // Pack membership also controls which cards the token shop can offer.
 for (const [id,card] of cards.entries()) {
   if (!card || !/^(Elemental HERO |Ancient Gear |Winged Kuriboh|Hero Signal$|Cyber Dragon$)/i.test(card[0])) continue;
@@ -135,7 +150,7 @@ for(const name of ["Delinquent Duo","Painful Choice","Sixth Sense","Yata-Garasu"
 }
 console.log("All pack sizes, rarity lookups, pull bands and premium Normal Monster checks passed.");
 
-// Compare the monster starter and the four unlocks. Weight all eight Commons and the ninth
+// Compare the monster starter and the four monster unlocks. Weight all eight Commons and the ninth
 // slot, then check practical attackers separately from high-cost bosses.
 // This uses printed stats; it doesn't attempt to score combos or effects.
 const progression=["redeyes","darkmagician","blueeyes","chaos","slifer"];

@@ -245,7 +245,7 @@ for(const key of club.packs){
   for(const k of ["common","rare","super","ultra","secret"])
     for(const name of YUGIOH_SETS[key][k])packIds.push(DM.numberOf(name));
 }
-assert.equal(packIds.length,1968+additions);
+assert.equal(packIds.length,1968+additions+C.anime.length);
 assert.deepEqual(packIds.sort((a,b)=>a-b),enabled.filter(id=>KameGame.packOf(id)));
 const animeSave=Realms.load({area:"duel",trunk:{[C.anime[0]]:1},decks:[{main:[C.anime[0]]}]});
 assert.deepEqual(animeSave.decks[0].main,[C.anime[0]]);
@@ -298,7 +298,7 @@ assert.deepEqual(migrated.packs,{redeyes:1});
 assert.equal(Realms.load(migrated).packTokens,8);
 assert.equal(migrated.trunk[1],3);
 const basket=[{key:"darkhole",n:1}];
-assert.deepEqual(shop.packsSold(r),["darkhole","spellbinding","redeyes"]);
+assert.deepEqual(shop.packsSold(r),["redeyes","darkhole","spellbinding"]);
 assert(!shop.buy(r,[{key:"darkhole",n:2}]));
 assert(shop.welcome(r));
 assert(!shop.welcome(r));
@@ -321,7 +321,7 @@ assert.equal(shop.award(r,{winner:0},true).exp,60);
 assert.equal(shop.award(r,{winner:0}).exp,100);
 r.exp=259;
 assert.deepEqual(shop.award(r,{winner:1}).opened,["darkmagician"]);
-for(const [lv,size] of [[5,4],[9,4],[10,5],[19,5],[20,6],[29,6],[30,7]]) {
+for(const [lv,size] of [[5,4],[9,4],[10,6],[14,6],[15,7],[19,7],[20,8],[24,8],[25,9],[30,9]]) {
   r.exp=(lv-1)*(50+5*(lv-2));
   assert.equal(shop.duelistLevel(r).lv,lv);
   assert.equal(shop.packsSold(r).length,size);

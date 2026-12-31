@@ -1,8 +1,8 @@
 # Duel Monsters card audit
 
-The original 1,968 booster cards and 143 Duel Memories additions are now distributed across seven sets, for **2,111 booster cards**. See the [shop guide](../README.md#duel-monsters) for levels, prices and sizes. The Booster column uses the stable save key. The three starter keys are darkhole (Polymerization), spellbinding (Spellbinding Circle) and redeyes (Kuriboh). The other keys are darkmagician, blueeyes, chaos and slifer in unlock order.
+The nine boosters contain **2,367 distinct cards**. The [printed card list](duel-card-audit.csv) covers 1,968 original cards and 143 Duel Memories additions. The [anime tracker](duel-anime.csv) lists the other 256 playable cards with their booster and rarity. Both files use the stable save key for the Booster column. See the [shop guide](../README.md#duel-monsters) for levels, prices and sizes.
 
-The first sets emphasize Spells, Traps and Monsters respectively. Later sets raise typical attack and defense after weighting by slot odds. Placement accounts for tribute and material requirements, removal, card advantage and synergy. The balance test measures printed stats and checks specific high-impact cards. Effects can perform differently in specialized decks.
+The monster sets progress through redeyes, darkmagician, blueeyes, chaos and slifer. The spell sets are darkhole and greed. The trap sets are spellbinding and mirrorforce. Each card belongs to exactly one set. Later monster sets raise typical attack and defense after weighting by slot odds. Placement accounts for tribute and material requirements, removal, card advantage and synergy. The balance test measures printed stats and checks specific high-impact cards. Effects can perform differently in specialized decks.
 
 In the [per-card results](duel-card-audit.csv), filter Status by **added** to see the new cards with their game IDs, print dates and episode references. **Existing** marks cards that were already obtainable. Availability checks cover every booster card. The tests exercise selected printed effects and interactions. They do not certify every ruling or verify the complete behavior of all legacy cards.
 
@@ -52,8 +52,8 @@ effect from the printed Ancient Dragon.
 
 * **Playable** marks 256 cards. IDs 2306 through 2562, except retired ID 2521, are saved
   with the regular collection. Win a full duel for one extra card, up to
-  three copies of each. Normal monsters are Common and the others Rare for
-  sorting and sale. These provisional rarities do not affect drop chances.
+  three copies of each. Booster rarity also determines sorting and sale
+  value. The bonus still favors the cards with the fewest owned copies.
 * **Excluded** marks Death Hand, Dragon Revival Ritual and Quick Attack.
   Loading a save removes Quick Attack from the trunk and decks without
   changing any other card ID. Five-Headed Dragon retains its Fusion summon. No entries
