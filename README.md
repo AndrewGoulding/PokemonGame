@@ -1018,8 +1018,11 @@ payout and every successful order's tip by the amounts shown below.
 
 Seating expands the dining room. The minigame always uses six tables.
 Menu upgrades add malasadas and Moomoo Milk. Decor adds a red carpet
-and window boxes. Each waitress gives customers two extra seconds of
-patience. Fully upgraded, the restaurant earns ₽9,000 per 1,000 steps
+and window boxes. Each waitress walks her own route and gives customers
+two extra seconds of patience. Every five seconds during a shift, each
+waitress has a 35% chance to serve the most urgent order that doesn’t
+match your tray. These deliveries earn tips and extend your streak.
+Fully upgraded, the restaurant earns ₽9,000 per 1,000 steps
 and ₽1,300 to ₽1,700 per order.
 
 Work a 60-second shift for tips. Use the D-pad and A or tap the kitchen

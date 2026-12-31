@@ -4345,7 +4345,7 @@
         decor:shop.decor?"flower boxes":"a red carpet",staff:shop.staff?"a second waitress":"a waitress"
       }[id];
       await say("Adding "+addition+" earns an extra "+money(u.extra)+" every "+R.stepsPerPayout+" steps and "+money(u.tip)+" per order.");
-      if(id==="staff")await say("Each waitress gives you two more seconds to serve every order.");
+      if(id==="staff")await say("Each waitress adds two seconds of patience. Every "+R.serviceInterval/1000+" seconds, she has a "+Math.round(R.serviceChance*100)+"% chance to serve an order for you!");
       if(!await confirm("Invest "+money(cost)+"?"))continue;
       tick();
       if(!R.invest(player,id))continue;
@@ -4368,6 +4368,7 @@
     shop.best=Math.max(shop.best,shift.served);
     const before=player.money;
     Player.addMoney(player,shift.tips);
+    if(shift.assisted)await say("Waitress orders: "+shift.assisted+". Their tips and streak bonuses are included!");
     await say("Served "+shift.served+" orders. Missed "+shift.missed+".\nTips received: "+money(player.money-before)+".");
   }
 

@@ -2,6 +2,7 @@
 window.CeladonRestaurant=(()=>{
   "use strict";
   const price=100000, stepsPerPayout=1000, income=2500, duration=60000;
+  const serviceInterval=5000, serviceChance=0.35;
   function buy(p){
     if(!p.flags.gameClear||p.flags.celadonRestaurant||p.money<price)return false;
     Player.addMoney(p,-price);
@@ -70,11 +71,17 @@ window.CeladonRestaurant=(()=>{
     const width=original.width+count*strip;
     const room={...original,width,expansion:count,staff,
       people:original.people.map(n=>({...n,x:n.x<aisle?n.x:n.x+strip*count}))};
+    // Patrol separate aisles without crossing the exit, chairs or kitchen.
+    // The far aisle shifts with the last pair of tables after expansion.
+    const routes=[
+      {x:4,y:3,rangeX:4,rangeY:2,movement:"walk_sequence_right_down_left_up"},
+      {x:8+strip*count,y:7,rangeX:count?1:4,rangeY:count?2:1,
+        movement:count?"walk_sequence_up_left_down_right":"walk_sequence_left_up_right_down"}
+    ];
     for(let i=0;i<staff;i++){
-      // Keep the central aisle and the exit clear even before expanding.
-      room.people.push({id:original.people.length+i,x:4,y:3+4*i,movement:"face_left",
-        sprite:"bw2_waitress",width:32,height:32,frames:9,script:"CeladonRestaurant_Waitress",
-        text:[i?"I’ll check on the lower tables. You can focus on the orders!":"I’ll keep the customers happy while you serve!"]});
+      room.people.push({id:original.people.length+i,...routes[i],
+        sprite:"bw2_waitress",width:32,height:32,frames:9,drawScale:0.72,script:"CeladonRestaurant_Waitress",
+        text:[i?"I’ll take care of the far tables!":"I’ll help serve orders while you work!"]});
     }
     for(const key of ["collision","elevation","behavior","encounter"]){
       room[key]=[];
@@ -90,7 +97,8 @@ window.CeladonRestaurant=(()=>{
   function open(shop={}){
     // Seating expands the physical restaurant only. Every shift has six tables.
     const cols=3, foods=3+(shop.menu||0), patience=2000*(shop.staff||0);
-    return {cols,foods,patience,tipBonus:bonus(shop,"tip"),time:duration,tray:null,served:0,missed:0,streak:0,tips:0,
+    return {cols,foods,patience,staff:shop.staff||0,assisted:0,serviceIn:serviceInterval,
+      tipBonus:bonus(shop,"tip"),time:duration,tray:null,served:0,missed:0,streak:0,tips:0,
       tables:Array.from({length:cols*2},(_,i)=>{
         const limit=18000+patience+i*2000;
         return {dish:i%foods,limit,wait:i<cols?limit:-(i-cols+1)*4000};
@@ -101,19 +109,54 @@ window.CeladonRestaurant=(()=>{
     s.streak=0;
     t.wait=-3000;
   }
-  function advance(s,ms){
-    s.time=Math.max(0,s.time-ms);
+  function advance(s,ms,random=Math.random){
+    // Roll per waitress on shift time, independent of frame rate and pauses.
+    while(ms>0 && s.time>0){
+      const elapsed=Math.min(ms,s.time,s.serviceIn);
+      s.time-=elapsed;
+      ms-=elapsed;
+      s.serviceIn-=elapsed;
+      advanceTables(s,elapsed,random);
+      if(s.serviceIn===0){
+        s.serviceIn=serviceInterval;
+        if(s.time>0)assist(s,random);
+      }
+    }
+  }
+  function advanceTables(s,ms,random){
     for(const t of s.tables){
       if(t.wait>0){
         t.wait-=ms;
         if(t.wait<=0)miss(s,t);
       }else if((t.wait+=ms)>=0){
-        t.dish=Math.floor(Math.random()*s.foods);
+        t.autoTip=0;
+        t.dish=Math.floor(random()*s.foods);
         t.wait=t.limit=12000+s.patience+Math.ceil(s.time/10);
       }
     }
   }
   const nextTip=s=>400+s.tipBonus+100*Math.min(4,s.streak);
+  function complete(s,t){
+    const tip=nextTip(s);
+    s.served++;
+    s.streak++;
+    s.tips+=tip;
+    t.wait=-4000;
+    return tip;
+  }
+  function assist(s,random){
+    for(let i=0;i<s.staff;i++){
+      if(random()>=serviceChance)continue;
+      // Leave matching orders to the player and prioritize impatient guests.
+      let target;
+      for(const t of s.tables){
+        if(t.wait>0 && t.dish!==s.tray && (!target || t.wait<target.wait))target=t;
+      }
+      if(!target)break;
+      target.autoTip=complete(s,target);
+      s.assisted++;
+    }
+  }
   function serve(s,index){
     if(!s.time||!Number.isInteger(index)||index<0||index>=s.tables.length+s.foods)return;
     if(index>=s.tables.length){
@@ -129,12 +172,7 @@ window.CeladonRestaurant=(()=>{
       miss(s,t);
       return "Wrong order!";
     }
-    s.served++;
-    const tip=nextTip(s);
-    s.streak++;
-    s.tips+=tip;
-    t.wait=-4000;
-    return "+"+tip;
+    return "+"+complete(s,t);
   }
-  return {price,stepsPerPayout,income,buy,migrate,step,collect,invest,upgrades,rate,syncMap,aisle,strip,open,advance,serve,nextTip};
+  return {price,serviceInterval,serviceChance,stepsPerPayout,income,buy,migrate,step,collect,invest,upgrades,rate,syncMap,aisle,strip,open,advance,serve,nextTip};
 })();

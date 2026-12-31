@@ -2176,22 +2176,24 @@
   }
 
   // (`sunk`: pixels of its feet under the water of a hot spring, cut off.)
-  function drawSprite(name, w, h, frame, flip, px, py, sunk, partyMember=false, sheet=null) {
+  function drawSprite(name, w, h, frame, flip, px, py, sunk, partyMember=false, sheet=null, scale=1) {
     const img = sheet || spriteImage(name);
     if (!sheet && !ready(img)) return;
-    const x = Math.round(px), y = Math.round(py + TILE - h), sh = h - (sunk || 0);
+    // Keep source frames intact and anchor scaled NPCs at their feet.
+    const sh = h - (sunk || 0), dw = Math.round(w*scale), dh = Math.round(sh*scale);
+    const x = Math.round(px + (w-dw)/2), y = Math.round(py + TILE - h*scale);
     if (flip) {
       g.save();
-      g.translate(x + w, y);
+      g.translate(x + dw, y);
       g.scale(-1, 1);
-      g.drawImage(img, frame * w, 0, w, sh, 0, 0, w, sh);
+      g.drawImage(img, frame * w, 0, w, sh, 0, 0, dw, dh);
       g.restore();
     } else {
-      g.drawImage(img, frame * w, 0, w, sh, x, y, w, sh);
+      g.drawImage(img, frame * w, 0, w, sh, x, y, dw, dh);
     }
     if (partyMember && WORLD_MAPS[me.map]?.realm==="bikini")
       DivingHelmet.draw(g,img,w,h,frame,flip,x,y);
-    if (sunk) drawHotSpring(x + w / 2, y + sh);
+    if (sunk) drawHotSpring(x + dw / 2, y + dh);
   }
   // ---------- Reflections (Emerald's: src/field_effect_helpers.c SetUpReflection) ----------
   //
@@ -2447,7 +2449,7 @@
       }};
       const pf = p.def.frame != null ? p.def.frame : frameFor(p.facing, walking, (p.x + p.y) & 1, p.def.frames), pflip = flipProfile(p.def,p.facing) && p.def.frame == null;
       return { y: p.def.underfoot ? -Infinity : y, over, draw: () => { if (shade) g.filter = SHADE; drawSprite(p.def.sprite, p.def.width, p.def.height,
-        pf, pflip, x - camX + spriteDx(p.def), y - camY + (p.def.offsetY || 0), sunk); g.filter = "none"; },
+        pf, pflip, x - camX + spriteDx(p.def), y - camY + (p.def.offsetY || 0), sunk, false, null, p.def.drawScale); g.filter = "none"; },
         refl: () => drawReflection(p.def.sprite, p.def.width, p.def.height, pf, pflip, x - camX + spriteDx(p.def), y - camY + (p.def.offsetY || 0),
           [[p.x, p.y]].concat(p.move ? [[p.move.tx, p.move.ty]] : []), camX, camY) };
     });
