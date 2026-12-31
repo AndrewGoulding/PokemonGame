@@ -4,7 +4,7 @@ Use the cyan computer to the left of the entrance path at Kaiba Corporation. Cho
 
 Pick one card from a random nine-card base-game booster. Each pick opens a fresh random pack and discards the other cards. All nine shop sets can appear from the first pick. Draft until you have 40 Main Deck cards. Fusion Monsters go into the Fusion Deck (up to 20) and do not count toward 40. You can take up to three copies of a card. Packs with no legal pick are skipped.
 
-Your picks appear on the right. Use START for details or B for sorting, filters and **Pause draft**. Save normally outside the terminal to resume with the same pack. Only your picks and cards collected during this run are available to edit your deck.
+Your picks appear on the right. The header counts Main Deck monsters (M), spells (S) and traps (T). Press B to see the full breakdown, including low-level monsters and separate Fusion picks. Use START for details or B for sorting, filters and **Pause draft**. Save normally outside the terminal to resume with the same pack. Only your picks and cards collected during this run are available to edit your deck.
 
 Start with 8,000 LP and zero DP. Use Up or Down to highlight a connected node, A to enter, START to edit your deck and B for the circuit menu. Choose Inventory or press SELECT on the map to see your active relics, rarities and effects. Use Left or Right to change pages and B to return. Pause on the map or before a duel, save the game normally in the overworld and return to the computer to resume.
 

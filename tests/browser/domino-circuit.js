@@ -22,6 +22,18 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.eval(()=>{
       Screen.setCharDelay(1);
       window.matches=[];
+      const open=TrunkScreen.open;
+      TrunkScreen.open=opts=>{
+        if(opts.draft){
+          const counts={monsters:0,spells:0,traps:0};
+          for(const id of opts.deck.main){
+            const kind=YUGIOH_CARDS.cards[id][2];
+            if(kind!=="fusion")counts[kind==="spell"?"spells":kind==="trap"?"traps":"monsters"]++;
+          }
+          if(Object.keys(counts).some(k=>counts[k]!==opts.draftCounts?.[k]))throw Error("Incorrect draft totals");
+        }
+        return open(opts);
+      };
       DuelScreen.open=async opts=>{
         matches.push([opts.startLP,opts.deck.length,opts.foe.name]);
         return matches.length===1?{winner:0,lp:[6345,0]}:{winner:1,lp:[0,500]};
@@ -39,7 +51,13 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await press();await dismiss(()=>GbaMenus.showing==="yesno");await press();await wait(()=>Overworld.idle());
     await s.wait(450);await press();await s.wait(450);
     assert.deepEqual(await s.eval(()=>Game.player.flags.duelRun.draft.pack),paused);
-    for(let i=0;i<70&&await s.eval(()=>!!Game.player.flags.duelRun.draft);i++)await press();
+    for(let i=0;i<70&&await s.eval(()=>!!Game.player.flags.duelRun.draft);i++){
+      if(i===36){
+        await s.shot("draft-totals");
+        await press("x");await s.shot("draft-breakdown");await press("x");
+      }
+      await press();
+    }
     await map();
     const size=await s.eval(()=>Game.player.flags.duelRun.starter.length);
     assert.equal(await s.eval(()=>DuelClub.mainCount(Game.player.flags.duelRun.starter)),40);

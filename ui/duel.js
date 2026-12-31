@@ -220,6 +220,19 @@
     fitText(s, st.review ? "B  Back to pack" : st.opts.title || "Trunk", 3, 0, 82, WHITE, SHADE);
     const fus = st.deck.main.filter(isFusion).length;
     if (!st.opts.mode) { digits(g, st.deck.main.length - fus, 111, 3); digits(g, fus, 135, 3); digits(g, st.deck.side.length, 159, 3); }
+    const tally = st.opts.draftCounts;
+    if (tally) {
+      // Replace the normal deck icons with Main Deck totals for Circuit picks.
+      g.fillStyle = "#17243d"; g.fillRect(87, 0, 90, 15);
+      const badge = (x, label, count, color) => {
+        s.text(label, x, 0, color, SHADE);
+        const value = String(count);
+        s.text(value, x + 24 - s.textWidth(value), 0, WHITE, SHADE);
+      };
+      badge(90, "M", tally.monsters, YELLOW);
+      badge(120, "S", tally.spells, [96, 248, 192]);
+      badge(150, "T", tally.traps, [255, 152, 216]);
+    }
     const dn = st.opts.mode ? st.opts.rightTitle || "Owned" : st.side ? "Side Deck" : st.deck.name || st.opts.deckName || "Deck";
     s.text(dn, 237 - s.textWidth(dn), 0, WHITE, SHADE);
     // The filters' counts, for the column the cursor's in, and the sort's icon.
@@ -331,8 +344,14 @@
       if (st.opts.draft) {
         const d = st.opts.draft;
         g.fillStyle = BLUE_BOX; g.fillRect(0, 128, W, 32);
-        top.text("Low-level monsters  " + st.deck.main.filter(ArenaDraft.starter).length, 5, 128, WHITE, SHADE);
-        fitText(top, !d.pools ? "Fusion "+(st.deck.main.length-DuelClub.mainCount(st.deck.main))+"/20   Pick one per pack" : d.last ? "Rival picked " + card(d.last)[0] : "You pick first", 5, 144, W-10, YELLOW, SHADE);
+        const low = st.deck.main.filter(ArenaDraft.starter).length;
+        if (tally) {
+          fitText(top, "Monsters "+tally.monsters+"   Spells "+tally.spells+"   Traps "+tally.traps, 5, 128, W-10, WHITE, SHADE);
+          fitText(top, "Low-level monsters "+low+"   Fusion "+fus+"/20", 5, 144, W-10, YELLOW, SHADE);
+        } else {
+          top.text("Low-level monsters  " + low, 5, 128, WHITE, SHADE);
+          fitText(top, d.last ? "Rival picked " + card(d.last)[0] : "You pick first", 5, 144, W-10, YELLOW, SHADE);
+        }
       }
     }
     if (st.sortMenu) {

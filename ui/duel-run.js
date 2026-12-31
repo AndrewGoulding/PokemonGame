@@ -273,9 +273,11 @@ window.DuelCircuit=(()=>{
     while(r.draft){
       clear();
       const main=DuelClub.mainCount(r.deck.main);
+      const spells=r.deck.main.filter(DuelMonsters.card.isSpell).length;
+      const traps=r.deck.main.filter(DuelMonsters.card.isTrap).length;
       const choice=await TrunkScreen.open({mode:"draft",cards:YUGIOH_CARDS,trunk:r.trunk,deck:r.deck,
         draft:r.draft,only:R.starterChoices(r),title:YUGIOH_SETS[r.draft.key].name,
-        rightTitle:"Main "+main+"/40"});
+        draftCounts:{monsters:main-spells-traps,spells,traps},rightTitle:"Main "+main+"/40"});
       if(choice==="pause"){
         if(await confirm("Pause here and resume with this pack later?"))return persist();
         continue;
