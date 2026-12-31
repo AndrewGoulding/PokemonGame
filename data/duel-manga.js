@@ -129,7 +129,7 @@
     [2678, "spellbinding", "s", "Grazing Bullet", "trap", "Normal", "", 0, -1, -1, "When an opponent attacks your monster, stop the attack. Each player takes damage equal to their own battling monster's ATK."],
     [2679, "blueeyes", "u", "Grenadier", "effect", "Warrior", "EARTH", 4, 1500, 1100, "When this attacks, each opposing monster except the attack target loses 500 ATK."],
     [2680, "greed", "c", "Hand-to-Hand Combat", "spell", "Quick-Play", "", 0, -1, -1, "During the Battle Phase, negate other Spell and Trap activations for the rest of this phase."],
-    [2681, "spellbinding", "r", "Holy Sacrifice", "trap", "Normal", "", 0, -1, -1, "During your opponent's Battle Phase, choose one of your monsters. It absorbs battle damage you would take this phase and is destroyed instead."],
+    [2681, "spellbinding", "r", "Holy Sacrifice", "trap", "Normal", "", 0, -1, -1, "During your opponent's Battle Phase, choose one of your monsters. For the rest of this phase, it loses ATK equal to battle damage you would take, up to its remaining ATK. You take any excess damage. The ATK loss lasts while it stays on the field."],
     [2682, "blueeyes", "r", "Krepaal", "normal", "Fiend", "LIGHT", 6, 2200, 1800, "A creature of light that guards the gate to the underworld."],
     [2683, "greed", "c", "Labor Pain", "spell", "Continuous", "", 0, -1, -1, "Each player must pay 1000 LP to Normal Summon."],
     [2684, "darkhole", "r", "Laminate Armor", "spell", "Equip", "", 0, -1, -1, "Gain 1000 DEF. You can send this Equip to the Graveyard to save the monster from battle destruction and prevent its battle damage."],

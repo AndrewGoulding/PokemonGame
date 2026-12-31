@@ -918,9 +918,6 @@
     };
     D.rDamage=async(d,r,n,dealer,other,a)=>{
       const pl=d.players[r],defender=a?.target;
-      if(pl.flags.absorb&&alive(d,pl.flags.absorb)){
-        await d.destroy(pl.flags.absorb,"effect");return 0;
-      }
       if(!defender){
         const wall=d.liveWith("sand",r);
         if(wall?.data.sand){
@@ -932,6 +929,17 @@
       if(other&&a?.attacker===other&&d.hasEquip(other,"crossbow"))return 0;
       if(other&&defender===other&&d.hasEquip(other,"reflector")){
         await d.damage(1-r,half(n),"effect");n-=half(n);
+      }
+      const shield=pl.flags.absorb;
+      if(n>0&&alive(d,shield)){
+        // Set monsters report base stats until flipped. Count prior payments
+        // here too so a face-down shield cannot reuse the same ATK.
+        const spent=shield.faceUp?0:shield.links.reduce((sum,l)=>l.kind==="holySacrifice"?sum-l.stats.atk:sum,0);
+        const absorbed=Math.min(n,Math.max(0,d.atkOf(shield)-spent));
+        if(absorbed){
+          await d.addLink(shield,{kind:"holySacrifice",stats:{atk:-absorbed}});
+          n-=absorbed;
+        }
       }
       return n;
     };

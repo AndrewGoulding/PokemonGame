@@ -470,6 +470,41 @@ function setup(response){
     const m=put("Material Lion",1);await d.summoned(1,m,"normal");
     assert.equal(d.controllerOf(m),0);assert.equal(a.lp,lp/2);assert(a.grave.includes(cost.card));
   }
+  for(const faceUp of [true,false]){
+    const {d,put,a}=setup("Holy Sacrifice");
+    put("Holy Sacrifice",0,5).faceUp=false;
+    const shield=put("Material Lion"),attacker=put("Silver Fang",1),lp=a.lp;
+    shield.defense=true;shield.faceUp=faceUp;
+    d.turnPlayer=1;d.phase="battle";
+    d.battleActions=async p=>{
+      await d.event({type:"battle-start",p});
+      assert.equal(a.flags.absorb,shield);
+      await d.damage(0,100,"effect");assert.equal(a.lp,lp-100);
+      assert.equal(await d.battleDamage(0,700,attacker),0);
+      if(faceUp)assert.equal(d.atkOf(shield),1100);
+      assert.equal(await d.battleDamage(0,1500,attacker),400);
+      assert.equal(await d.battleDamage(0,300,attacker),300);
+      assert.equal(a.lp,lp-800);assert(d.locate(shield));
+    };
+    await d.battlePhase(1);await d.finishTurn();
+    if(!faceUp)await d.flipUp(shield,"effect");
+    assert.equal(d.atkOf(shield),0);assert.equal(d.defOf(shield),1500);
+  }
+  {
+    const {d,put,a}=setup("Holy Sacrifice");
+    put("Holy Sacrifice",0,5).faceUp=false;
+    const shield=put("Material Lion"),attacker=put("Silver Fang",1),victim=put("Kuriboh"),lp=a.lp;
+    d.turnPlayer=1;d.phase="battle";
+    d.battleActions=async p=>{
+      await d.event({type:"battle-start",p});
+      await d.attackWith(p,attacker,victim);
+      assert.equal(a.lp,lp);assert(!d.locate(victim));assert(d.locate(shield));
+    };
+    await d.battlePhase(1);await d.finishTurn();
+    assert.equal(d.atkOf(shield),900);assert(!a.flags.absorb);
+    assert.equal(await d.battleDamage(0,500,attacker),500);
+    assert.equal(d.atkOf(shield),900);
+  }
   {
     const {d,put,a}=setup("Shadow Guardsmen");
     put("Shadow Guardsmen",0,5).faceUp=false;
