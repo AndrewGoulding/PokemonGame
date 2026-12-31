@@ -3,7 +3,10 @@ const assert=require("node:assert/strict");
 global.window=global;
 for(const file of ["data/duel-cards","data/duel-anime","game/duel-engine","game/duel-anime","game/duel","game/kame-game"])require("../"+file);
 const D=DuelMonsters,N=D.numberOf,ids=YUGIOH_CARDS.anime;
-assert.equal(ids.length,44);
+assert.equal(ids.length,99);
+const tracker=require("node:fs").readFileSync(__dirname+"/../docs/duel-anime.csv","utf8");
+const playable=[...tracker.matchAll(/^(\d+),.*?,Playable,/gm)].map(m=>Number(m[1]));
+assert.deepEqual(playable.sort((a,b)=>a-b),Array.from(ids));
 const wallet={trunk:{}};
 const win=()=>KameGame.award(wallet,{winner:0},false,()=>0.42).animeCard;
 assert.equal(KameGame.award(wallet,{winner:1}).animeCard,undefined);
@@ -137,6 +140,156 @@ function setup(){
     const red=put("Little Red Riding Hood",0,3);
     a.deck.push(card("Knight of Landstar"));await d.destroy(red,"battle");
     assert.equal(a.zones[3].card.no,N("Knight of Landstar"));
+  }
+  // Full response windows (including the Damage Step), with an opposing
+  // attacker and one selected reaction instead of resolving traps by hand.
+  function react(n,fromGrave=false){
+    const state=setup(),{d,a,put}=state;
+    d.turnPlayer=1;d.phase="battle";
+    if(fromGrave)a.grave.push(card(n));
+    else put(n,0,5).faceUp=false;
+    d.opts.controllers[0]={choose(d,r){
+      if(r.type==="respond"){
+        const i=r.options.findIndex(o=>o.card?.no===N(n));
+        if(i>=0)return i;
+      }
+      return controller.choose(d,r);
+    }};
+    return state;
+  }
+  {
+    const {d,put,trap}=setup();
+    const z=put("KC-1 Crayton");
+    await trap("Tank Corps");
+    assert.equal(d.atkOf(z),3000);
+    const tanks=d.monsters(0).slice(1);
+    assert.equal(tanks.length,3);
+    assert(tanks.every(t=>t.card.token&&t.defense&&t.data.noTributeSummon));
+    await d.destroy(tanks[0],"battle");assert.equal(d.atkOf(z),2500);
+  }
+  {
+    const {a,d,play}=setup();
+    await play("Shield Wall");assert.equal(d.monsters(0).length,4);
+    const z=a.zones[0];await d.changePosition(z,false);
+    assert(!d.locate(z));assert(!a.grave.some(c=>c.token));
+  }
+  {
+    const {a,d,put,play}=setup();
+    const z=put("Tom Thumb");
+    a.hand.push(card("Ruby Dragon"));
+    await play("Toy Robot Box");
+    assert(!d.canBeAttacked(z,0));
+    assert(!d.canAttack(a.zones[1],0));
+    assert(d.canBeAttacked(a.zones[1],0));
+    a.deck.push(card("Air Fortress Ziggurat"));
+    await play("Sky Union");
+    const boss=d.monsters(0).find(t=>t.card.no===N("Air Fortress Ziggurat"));
+    assert(boss);
+    await d.live(boss).endPhase(d,boss,0);
+    assert.equal(d.monsters(0).length,3);
+  }
+  {
+    const {d,put,play,a}=setup();
+    const wall=put("Necro Wall");put("Necro Mannequin",0,1);
+    await d.live(wall).endPhase(d,wall,0);
+    assert.equal(a.zones[2].card.token.name,"Necro Wall Token");
+    a.hand.push(card("Aeris"));
+    await play("Bronze Knights");assert.equal(a.zones[3].card.token.name,"Bronze Knight Token");
+  }
+  {
+    const {d,put,play,a}=setup();
+    put("Pheromone Wasp");
+    await play("Cell Division");assert.equal(a.zones[1].card.token.atk,800);
+    put("Dark Magician Girl",0,2);
+    await play("Magical Pigeon");assert.equal(d.monsters(0).length,4);
+    await D.returnPigeons(d,0);assert.equal(d.monsters(0).length,3);
+    assert.equal(a.zones[2].card.no,N("Dark Magician Girl"));
+  }
+  {
+    const {d,a,put,play}=setup();
+    a.hand.push(card("Globerman"));assert(!d.mainActions(0).some(o=>o.card===a.hand[0]&&o.act==="summon"));
+    assert(!await d.specialSummon(0,a.hand[0]));
+    put("Tom Thumb");await play("Giant's Training");
+    assert.equal(a.zones[0].card.no,N("Globerman"));
+    a.grave.push(card("Trap Hole"));a.hand.push(card("Dark Hole"));
+    await play("Goddess Erda's Guidance");assert.equal(a.zones[6].card.no,N("Trap Hole"));
+    assert(!a.zones[6].faceUp);assert.equal(a.zones[6].placedTurn,d.turn);
+  }
+  {
+    const {d,a,put,play}=setup();
+    a.grave.push(card("KC-1 Crayton"),card("Knight of Landstar"));
+    await play("Junk Dealer");assert.equal(d.atkOf(a.zones[0]),750);
+    assert(!d.canAttack(a.zones[0],0));assert(!d.tributable(0).length);
+    d.turn++;
+    assert(d.canAttack(a.zones[0],0));assert.equal(d.tributable(0).length,2);
+    const angel=put("Command Angel",0,2);assert.equal(d.atkOf(angel),1600);
+    assert(!d.canBeAttacked(angel,0));
+  }
+  {
+    const {d,put}=setup();
+    d.phase="battle";d.turnPlayer=1;
+    put("Narrow Corridor",0,5);
+    const first=put("Ruby Dragon",1),second=put("Ruby Dragon",1,1),third=put("Ruby Dragon",1,2);
+    await d.attackWith(1,first,null);
+    await d.sendToGrave(first.card,"destroy");
+    assert(d.canAttack(second,1));
+    await d.attackWith(1,second,null);
+    assert(!d.canAttack(third,1));
+    d.turn+=2;
+    assert(d.canAttack(third,1));
+  }
+  for(const [n,lp] of [["Reduction Barrier",7700],["Dark Wall of Wind",8000],["Command Silencer",8000],
+    ["Contagion of Madness",5000],["Wotan's Judgment",8000],["Rescuer from the Grave",8000]]){
+    const {d,a,b,put}=react(n,n==="Rescuer from the Grave");
+    a.deck.push(card("Ruby Dragon"));a.hand.push(card("Dark Hole"));
+    a.grave.push(...Array.from({length:4},()=>card("Tom Thumb")));
+    await d.attackWith(1,put("Blue-Eyes White Dragon",1),null);
+    assert.equal(a.lp,lp,n);
+    if(n==="Contagion of Madness")assert.equal(b.lp,6500);
+    if(n==="Rescuer from the Grave")assert.equal(a.banished.length,5);
+    if(n==="Command Silencer")assert.equal(a.hand.length,2);
+    if(n==="Wotan's Judgment")assert.equal(a.deck[0].no,N("Dark Hole"));
+  }
+  {
+    const {d,a,put}=react("Aura Armor");a.lp=1800;
+    await d.attackWith(1,put("Ruby Dragon",1),null);
+    assert.equal(a.lp,900);assert.equal(d.atkOf(a.zones[0]),900);
+    await d.heal(0,400);assert.equal(d.defOf(a.zones[0]),1300);
+  }
+  {
+    const {d,a,put}=react("Attack Guidance Barrier");
+    const t=put("Ancient Giant");t.defense=true;
+    await d.attackWith(1,put("Ruby Dragon",1),put("Tom Thumb",0,1));
+    assert(d.flags.endBattle);assert.equal(a.lp,8000);assert.equal(d.defOf(t),1700);
+  }
+  {
+    const {d,a,put}=react("Wish of Final Effort");
+    await d.attackWith(1,put("Ruby Dragon",1),put("Aeris"));
+    await d.destroy(a.zones[0],"effect");
+    assert.equal(a.lp,9800);
+  }
+  {
+    const {d,a,put}=react("Rebirth Tablet");
+    await d.attackWith(1,put("Ruby Dragon",1),put("Tom Thumb"));
+    assert.equal(a.zones[0]?.card.no,N("Tom Thumb"));
+  }
+  {
+    const {d,a,b,put}=setup();
+    const att=put("Blue-Eyes White Dragon");
+    await d.attackWith(0,att,put("Last Tusk Mammoth",1));
+    assert.equal(a.lp,5800);assert.equal(b.lp,5800);
+    a.deck.push(...Array.from({length:8},()=>card("Ruby Dragon")));
+    await d.attackWith(0,att,put("Necro Jar",1));assert.equal(a.deck.length,2);
+    assert.equal(a.lp,5800);
+  }
+  {
+    const {d,a,put,play}=setup();
+    const t=put("Ruby Dragon",1);
+    a.deck.push(card("Silver Fang"));await play("Energy Drain (DM)");
+    assert.notEqual(N("Energy Drain"),N("Energy Drain (DM)"));
+    assert.equal(d.atkOf(t),0);assert.equal(a.hand.length,1);
+    await play("Card Guard");assert(!await d.destroy(put("Tom Thumb"),"effect"));
+    d.turn++;assert(await d.destroy(a.zones[0],"battle"));
   }
   console.log("Anime cards, effects, win bonuses and duplicate limits passed.");
 })().catch(e=>{console.error(e);process.exitCode=1;});

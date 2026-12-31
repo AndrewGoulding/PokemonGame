@@ -405,6 +405,7 @@
       const l = this.locate(z);
       if (!l) return false;
       const e = effectOf(z.card.no);
+      if(l.i<5&&this.players[l.p].flags.guardTurn===this.turn)return false;
       if(why==="battle"&&(z.data.blackIllusion===this.turn||
         (this.players[l.p].flags.eyeSafe===this.turn&&[18,23].includes(this.stats(z).type))))return false;
       if (e && e.cannotBeDestroyed && z.faceUp && !z.negated && e.cannotBeDestroyed(this, z, l.p, why)) return false;
@@ -414,13 +415,15 @@
       }
       if (why === "battle" && l.i < 5) { const u = z.links.find((k) => k.kind === "equip" && k.from.data.union && this.locate(k.from)); if (u) { await this.destroy(u.from, "effect"); return false; } }
       if (await this.skills?.protect(l.p, z)) return false;
+      const destroyedAtk=l.i<5?this.atkOf(z):0;
+      if(CardInfo.isSpell(z.card.no)||CardInfo.isTrap(z.card.no))this.players[z.card.owner].flags.lostBackRow=this.turn;
       await this.emit({ type: "destroy", zone: z, p: l.p, i: l.i, why });
       const c = z.card, wasUp = z.faceUp;
       c.destroyedTurn = this.turn; if (why === "battle") c.battleDestroyedTurn = this.turn;
       if (why === "battle" && c.token && c.token.burn) await this.damage(1 - l.p, c.token.burn, "effect");
       await this.sendToGrave(c, why === "battle" ? "battle" : "destroyed");
       if (e && e.onDestroyed && (wasUp || why === "battle") && !z.negated) await e.onDestroyed(this, z, l.p, why, by);
-      await this.event({ type: why === "battle" ? "battle-destroyed" : "destroyed", card: c, p: l.p, by, source:(this.effectLink||this.curLink)?.p });
+      await this.event({ type: why === "battle" ? "battle-destroyed" : "destroyed", card: c, p: l.p, by, destroyedAtk, source:(this.effectLink||this.curLink)?.p });
       return true;
     },
     async drawCards(p, n, drawPhase) {
@@ -524,7 +527,7 @@
       const flags=this.players[p].flags;
       if (e?.onSummon && z.faceUp && flags.storm!==this.turn && this.flags.revealed?.[z.card.no]!==this.turn &&
           (flags.water?.turn!==this.turn||flags.water.zone===z))await e.onSummon(this,z,p,how);
-      await this.event({ type: how === "flip" ? "flip-summoned" : how === "special" ? "special-summoned" : "summoned", p, zone: z, card: z.card });
+      await this.event({ type: how === "flip" ? "flip-summoned" : how === "special" ? "special-summoned" : "summoned", p, zone: z, card: z.card, byEffect:!!this.effectLink });
     },
     // A face-down monster turned face up (by a Flip Summon, an attack or an effect): its flip effect.
     async flipUp(z, how, noEffect) {
@@ -542,6 +545,7 @@
       if (!z.faceUp) await this.flipUp(z, "position");
       z.defense = !!defense;
       await this.emit({ type: "position", zone: z, p: this.controllerOf(z), defense: z.defense });
+      if(!z.defense&&z.card.token?.name==="Shield Token")return this.destroy(z,"effect");
       if (this.locate(z)) await this.notify({ type: "position-changed", zone: z, p: this.controllerOf(z), from: was, defense: z.defense });
     },
     // Turn a face-up monster face down (Desertapir, Tsukuyomi, Stealth Bird...).
@@ -568,7 +572,7 @@
       z.data.cannotTribute = !!(opts && opts.noTribute);
       this.players[p].zones[i] = z;
       await this.emit({ type: "summon", p, i, zone: z, card: c, how: "token" });
-      await this.event({ type: "special-summoned", p, zone: z, card: c, token: true });
+      await this.event({ type: "special-summoned", p, zone: z, card: c, token: true, byEffect:!!this.effectLink });
       return z;
     },
     async takeControl(z, p) {
@@ -1009,6 +1013,8 @@
       }
       // End Phase: end-of-turn effects, then the hand down to six
       this.phase = "end"; await this.emit({ type: "phase", phase: "end", p });
+      for(const q of [p,1-p])if(this.players[q].flags.pigeons===this.turn)
+        await window.DuelMonsters.returnPigeons(this,q);
       if(pl.flags.rideTurn===this.turn)for(const z of this.monsters(p).slice())await this.toDeck(z.card,"shuffle","effect");
       if(pl.flags.demise===this.turn)for(const c of pl.hand.slice())await this.sendToGrave(c,"effect");
       for (const q of [p, 1 - p]) for (const z of this.allZones(q).slice()) {
@@ -1140,7 +1146,7 @@
       }
       return this.liveWith("onlySet",p)?acts.filter(a=>!["summon","special-hand","contact"].includes(a.act)):acts;
     },
-    tributable(p) { return this.liveWith("noTributes") ? [] : this.monsters(p).filter((z) => !z.data.cannotTribute); },
+    tributable(p) { return this.liveWith("noTributes") ? [] : this.monsters(p).filter((z) => !z.data.cannotTribute && z.data.noTributeTurn!==this.turn); },
     // (Chain Energy: 500 LP a card played or Set from the hand)
     async handCost(p) {
       const n = [0, 1].reduce((k, q) => k + this.allZones(q).filter((z) => { const e = this.live(z); return e && e.handCost; }).length, 0) * 500;
@@ -1163,7 +1169,7 @@
             if(!choice)return;
             side=choice.q;
           }
-          const tribs = a.tributes ? await this.pickZones(p, "Tribute " + a.tributes + " monster" + (a.tributes > 1 ? "s" : "") + ".", (z, q) => q === side && !z.data.cannotTribute && !z.data.noTributeSummon && (!a.slime||this.live(z)?.tripleTribute), { sides: [side], area: "monster", count: a.tributes, cancel: true }) : [];
+          const tribs = a.tributes ? await this.pickZones(p, "Tribute " + a.tributes + " monster" + (a.tributes > 1 ? "s" : "") + ".", (z, q) => q === side && !z.data.cannotTribute && z.data.noTributeTurn!==this.turn && !z.data.noTributeSummon && (!a.slime||this.live(z)?.tripleTribute), { sides: [side], area: "monster", count: a.tributes, cancel: true }) : [];
           if (tribs === null || tribs.length < (a.tributes||0)) return;
           if (!(await this.handCost(p))) return;
           if(a.burial){
@@ -1258,7 +1264,7 @@
         if (this.over || this.flags.endBattle) return;
         const forced=this.monsters(q).find(m=>m.faceUp&&m.data.forceAttacks===this.turn);
         const attackers = this.monsters(p).filter((z) => this.canAttack(z, p));
-        const opts = attackers.map((z) => ({ label: CardInfo.name(z.card.no) + " attacks", zone: z })).concat([{ label: "End Battle Phase", end: true }, { label: "End Turn", endTurn: true }]);
+        const opts = attackers.map((z) => ({ label: this.name(z.card) + " attacks", zone: z })).concat([{ label: "End Battle Phase", end: true }, { label: "End Turn", endTurn: true }]);
         if(forced&&attackers.some(m=>this.canBeAttacked(forced,q,m)))opts.splice(attackers.length);
         // Use the same timing, speed, set-turn and zone checks as response windows.
         for (const action of this.responses(p, null, [])) {
@@ -1280,8 +1286,8 @@
         let target = null;
         const ae = effectOf(att.card.no), direct = att.data.directTurn === this.turn || (ae && ae.directAttack && !att.negated && (typeof ae.directAttack !== "function" || ae.directAttack(this, att, p)));
         if (this.monsters(q).length) {
-          const opts2 = targets.map((z) => ({ label: z.faceUp ? CardInfo.name(z.card.no) : "Face-down monster", zone: z }));
-          if (!forced&&(direct||this.monsters(q).every(t=>t.data.message))) opts2.push({ label: "Attack directly", direct: true });
+          const opts2 = targets.map((z) => ({ label: z.faceUp ? this.name(z.card) : "Face-down monster", zone: z }));
+          if (this.players[q].flags.windTurn!==this.turn&&!forced&&(direct||this.monsters(q).every(t=>t.data.message))) opts2.push({ label: "Attack directly", direct: true });
           if (!opts2.length) { att.attacks = 99; continue; }
           const r2 = await this.ask(p, { type: "attack-target", prompt: "Attack which monster?", attacker: att, cancel: true, options: opts2 });
           const o2 = opts2[r2];
@@ -1294,6 +1300,7 @@
     canBeAttacked(z, q, att) {
       if (att?.data.asura?.turn===this.turn && att.data.asura.hit.includes(z) && !att.negated) return false;
       if (z.data.cannotBeAttacked) return false;
+      if(z.card.token?.name!=="Robot Token"&&this.monsters(q).some(t=>t.card.token?.name==="Robot Token"))return false;
       for (const s of this.allZones(q)) {
         const e = effectOf(s.card.no);
         if (e && e.protectsFromAttack && s.faceUp && !s.negated && e.protectsFromAttack(this, s, q, z, att)) return false;
@@ -1319,7 +1326,7 @@
         if (se && se.noAttack && se.noAttack(this, s, q, p, z)) return false;
         if (se && se.oneAttacker && this.monsters(p).some((x) => x !== z && x.attacks > 0)) return false;
       }
-      if (!this.monsters(1 - p).length && ((e && e.noDirect && !z.negated) || z.data.noDirect)) return false;
+      if (!this.monsters(1 - p).length && (this.players[1-p].flags.windTurn===this.turn || (e && e.noDirect && !z.negated) || z.data.noDirect)) return false;
       const n = e && !z.negated && e.attacks ? (typeof e.attacks === "function" ? e.attacks(this, z, p) : e.attacks) : 1;
       let limit=z.data.twiceTurn===this.turn?Math.max(2,n):n;
       for(const link of z.links)if(link.kind==="equip"){
@@ -1342,6 +1349,13 @@
       if (ae0 && ae0.beforeAttack && !att.negated) await ae0.beforeAttack(this, att, p, target);
       if (this.over || !this.locate(att)) return;
       att.attacks++; att.attackedThisTurn = true;
+      // Keep declarations even if the attacker leaves the field.
+      const history = this.players[p].flags;
+      if (history.attackTurn !== this.turn) {
+        history.attackTurn = this.turn;
+        history.attackers = [];
+      }
+      if (!history.attackers.includes(att.card.uid)) history.attackers.push(att.card.uid);
       if (target) att.data.attackedMonsterTurn=this.turn;
       else att.data.directAttackTurn=this.turn;
       this.attack = { attacker: att, target, p, negated: false };
@@ -1357,7 +1371,13 @@
       // Keep the Damage Step restrictions through flips, chains and destruction triggers.
       const previous = this.inDamageStep;
       this.inDamageStep = true;
-      try { await this.resolveBattleDamage(A, ae0); }
+      try {
+        await this.resolveBattleDamage(A, ae0);
+        if(A.endAfter)this.flags.endBattle=true;
+        if(A.calculated&&target&&this.locate(target)&&p===this.turnPlayer&&!this.over){
+          for(const source of this.allZones(p))if(this.live(source)?.drawIfSurvived)await this.drawCards(p,1);
+        }
+      }
       finally {
         if(A.halved){A.halved.target.negated=A.halved.negated;this.temp=this.temp.filter(t=>t!==A.halfStats);}
         this.inDamageStep = previous; this.attack = null;
@@ -1399,9 +1419,16 @@
       if (ae && ae.onBattle) { await ae.onBattle(this, att, p, target); if (!this.locate(att) || !this.locate(target)) return; }
       if (te && te.onBattle) { await te.onBattle(this, target, q, att); if (!this.locate(att) || !this.locate(target)) return; }
       // (the Damage Step's own changes: Kinetic Soldier, Steamroid, Metalmorph, Injection Fairy Lily...)
+      A.calculated=true;
       const bt = [];
       for (const [z, r, o, attacking] of [[att, p, target, true], [target, q, att, false]]) {
         const ze = z.negated ? null : effectOf(z.card.no);
+        if(CardInfo.kind(z.card.no)==="fusion"&&this.stats(z).level<=4){
+          for(const source of this.allZones(r)){
+            const atk=this.live(source)?.fusionBattleBoost;
+            if(atk){const bonus={zone:z,stats:{atk}};this.temp.push(bonus);bt.push(bonus);}
+          }
+        }
         const mods = [ze && ze.battleStats && ze.battleStats(this, z, r, o, attacking)];
         for (const l of z.links) if (l.kind === "equip" && l.from) { const le = effectOf(l.from.card.no); if (le && le.equipBattleStats) mods.push(le.equipBattleStats(this, z, r, o, attacking)); }
         for (const m of mods) if (m) { const t = { zone: z, stats: m }; this.temp.push(t); bt.push(t); }
@@ -1430,6 +1457,7 @@
       // (Continuous Destruction Punch and the like: the field's cards on a battle's result)
       for (const r of [0, 1]) for (const s of this.allZones(r)) { const se = this.live(s); if (se && se.battleResult) se.battleResult(this, s, r, att, target, res, p); }
       this.temp = this.temp.filter((t) => !bt.includes(t));
+      att.data.jarDamage=target.data.jarDamage=0;
       if (res.damageTo != null && res.amount > 0) {
         const dealer = res.damageTo === q ? att : target;
         const dealt = await this.battleDamage(res.damageTo, res.amount, dealer, res.damageTo === q ? target : att, A);
@@ -1475,6 +1503,8 @@
     async battleDamage(r, n, dealer, other, A) {
       const pl = this.players[r];
       if(dealer?.data.halfDirect===this.turn&&!other&&this.monsters(r).length)n=Math.ceil(n/2);
+      if(pl.flags.fricka===this.turn)return 0;
+      if(A?.reduceFor===r)n=Math.floor(n/10);
       if (this.damagePrevented(r)||pl.flags.rideSafe>=this.turn||pl.flags.waboku === this.turn || (A && A.noDamageTo === r)) return 0;
       for (const s of this.allZones(r)) { const se = this.live(s); if (se && se.noBattleDamageFor && se.noBattleDamageFor(this, s, r)) return 0; }
       const de = dealer && !dealer.negated ? effectOf(dealer.card.no) : null;
@@ -1490,6 +1520,15 @@
       }
       if (n <= 0) return 0;
       await this.damage(r, n, why);
+      if(why==="battle"){
+        if(other&&this.controllerOf(other)===r){
+          other.data.jarDamage=n;
+          if(this.live(other)?.shareBattleDamage)await this.damage(1-r,n,"battle");
+        }
+        if(A?.shareWith===r)await this.damage(1-r,Math.floor(n/2),"battle");
+        const fist=dealer?.data.fist;
+        if(fist?.turn===this.turn&&fist.p!==r)await this.heal(fist.p,500,"effect");
+      }
       return why === "battle" ? n : 0;
     },
     // Does this attacker deal piercing damage: its own effect, an equip's (Fairy Meteor Crush, a Union), the field's (Dragon's Rage, Meteorain)?
@@ -5274,7 +5313,7 @@
       if (how === "flip") { z.data.xFlipTurn = this.turn; if (z.data.xFanned === this.turn) { z.data.xFanned = null; await this.destroy(z, "effect"); return; } }
       drain(this);
       if (!z.negated) return o.summoned.call(this, p, z, how);
-      await this.event({ type: how === "flip" ? "flip-summoned" : how === "special" ? "special-summoned" : "summoned", p, zone: z, card: z.card });
+      await this.event({ type: how === "flip" ? "flip-summoned" : how === "special" ? "special-summoned" : "summoned", p, zone: z, card: z.card, byEffect:!!this.effectLink });
     };
     d.fullStats = function (z, base, raw) { return this.flags.xReverse === this.turn || equipsOff(this) ? fullStatsX.call(this, z, base, raw) : o.fullStats.call(this, z, base, raw); };
     // (A Feint Plan, Staunch Defender)
@@ -8937,7 +8976,7 @@
     // (not the six cards GX made up, out of the game: window.YUGIOH_RARITY's "-")
     if (window.YUGIOH_RARITY && window.YUGIOH_RARITY[no] === "-") return false;
     const e = DM.EFFECTS[no];
-    if (C.isSpell(no) || C.isTrap(no)) return !!(e && e.activate);
+    if (C.isSpell(no) || C.isTrap(no)) return !!(e && (e.activate||e.graveQuick));
     return C.kind(no) !== "effect" || !!(e && Object.keys(e).length);
   };
 })();
