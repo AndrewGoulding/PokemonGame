@@ -6,8 +6,8 @@ window.RestaurantScreen=(()=>{
     image.src="assets/"+path+".png";
     return image;
   }
-  function run(root,shop){
-    const R=CeladonRestaurant,s=R.open(shop);
+  function run(root,shop,player){
+    const R=CeladonRestaurant,s=R.open(shop,player);
     const count=s.tables.length,widths=[s.cols,s.cols,s.foods],starts=[0,s.cols,count];
     const food=["lava-cookie","lemonade","big-malasada","moomoo-milk"].map(id=>picture("sprites/items/medicine/"+id));
     const people=["boy","beauty","man","worker_m","woman_1","cooltrainer_m","chef"].map(id=>picture("world/sprites/"+id));

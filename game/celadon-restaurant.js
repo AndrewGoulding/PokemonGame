@@ -1,10 +1,10 @@
 // Only completed overworld steps after purchase count toward the next payout.
 window.CeladonRestaurant=(()=>{
   "use strict";
-  const price=100000, stepsPerPayout=1000, income=2500, duration=60000;
+  const requiredLevel=10, price=100000, stepsPerPayout=1000, income=2500, duration=60000;
   const serviceInterval=5000, serviceChance=0.35;
   function buy(p){
-    if(!p.flags.gameClear||p.flags.celadonRestaurant||p.money<price)return false;
+    if(!p.flags.gameClear||Barter.level(p)<requiredLevel||p.flags.celadonRestaurant||p.money<price)return false;
     Player.addMoney(p,-price);
     p.flags.celadonRestaurant={steps:0,pending:0,profits:0,best:0};
     return true;
@@ -25,7 +25,7 @@ window.CeladonRestaurant=(()=>{
     shop.steps=(shop.steps||0)+1;
     if(shop.steps>=stepsPerPayout){
       shop.steps-=stepsPerPayout;
-      shop.pending=(shop.pending||0)+rate(shop);
+      shop.pending=(shop.pending||0)+rate(shop,p);
     }
   }
   function collect(p){
@@ -45,7 +45,7 @@ window.CeladonRestaurant=(()=>{
     staff:{label:"Waitress",cost:[30000,55000,80000,105000],extra:1000,tip:150}
   };
   const bonus=(shop,key)=>Object.entries(upgrades).reduce((sum,[id,u])=>sum+(shop[id]||0)*u[key],0);
-  const rate=shop=>income+bonus(shop,"extra");
+  const rate=(shop,p)=>Barter.profit(p,income+bonus(shop,"extra"));
   function invest(p,id){
     const shop=p.flags.celadonRestaurant;
     const cost=shop&&upgrades[id]?.cost?.[shop[id]||0];
@@ -248,11 +248,11 @@ window.CeladonRestaurant=(()=>{
     return {id:100,...seats[visit.seat],sprite,width:16,height:32,frames,
       script:"CeladonRestaurant_Guest",trainerName:trainer.label,pic};
   }
-  function open(shop={}){
+  function open(shop={},player){
     // Each expansion adds one table to each row.
     const cols=3+(shop.seating||0), foods=2+(shop.menu||0), patience=2000*(shop.staff||0);
     return {cols,foods,patience,staff:shop.staff||0,assisted:0,serviceIn:serviceInterval,
-      tipBonus:bonus(shop,"tip"),time:duration,tray:null,served:0,missed:0,streak:0,tips:0,
+      player,tipBonus:bonus(shop,"tip"),time:duration,tray:null,served:0,missed:0,streak:0,tips:0,
       tables:Array.from({length:cols*2},(_,i)=>{
         const limit=18000+patience+i*2000;
         return {dish:i%foods,limit,wait:i<cols?limit:-(i-cols+1)*4000};
@@ -289,7 +289,7 @@ window.CeladonRestaurant=(()=>{
       }
     }
   }
-  const nextTip=s=>400+s.tipBonus+100*Math.min(4,s.streak);
+  const nextTip=s=>Barter.profit(s.player,400+s.tipBonus+100*Math.min(4,s.streak));
   function complete(s,t){
     const tip=nextTip(s);
     s.served++;
@@ -328,5 +328,5 @@ window.CeladonRestaurant=(()=>{
     }
     return "+"+complete(s,t);
   }
-  return {price,serviceInterval,serviceChance,stepsPerPayout,income,buy,migrate,step,collect,invest,upgrades,rate,syncMap,visit,guest,guestDialogue,aisle,strip,open,advance,serve,nextTip};
+  return {price,requiredLevel,serviceInterval,serviceChance,stepsPerPayout,income,buy,migrate,step,collect,invest,upgrades,rate,syncMap,visit,guest,guestDialogue,aisle,strip,open,advance,serve,nextTip};
 })();

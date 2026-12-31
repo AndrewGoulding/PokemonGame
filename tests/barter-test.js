@@ -1,0 +1,61 @@
+"use strict";
+const assert=require("node:assert/strict");
+require("./browser/lib").loadHeadless();
+const p=Player.create("RED"),B=Barter,C=CeladonBusinesses,R=CeladonRestaurant;
+const set=level=>p.flags.barterXp=Mining.LEVELS[level-1];
+const reload=p=>Player.load(JSON.parse(Player.serialize(p))).player;
+assert.equal(B.level(p),1);
+assert.equal(B.buy(p,200),200);
+assert.equal(B.sell(p,100),100);
+p.money=Player.MAX_MONEY;
+p.flags.gameClear=true;
+for(const [level,b] of [[10,R],[20,C.corner],[30,C.store]]){
+  const buy=()=>b===R?R.buy(p):C.buy(p,b);
+  set(level-1);
+  assert(!buy());
+  set(level);
+  assert(buy());
+}
+const old=reload(p);
+delete old.flags.barterXp;
+const owner=reload(old);
+assert.equal(B.level(owner),1);
+assert(owner.flags.celadonRestaurant&&C.state(owner,C.corner)&&C.state(owner,C.store));
+for(const q of [owner,p]){
+  if(q===p)set(100);
+  for(let i=0;i<C.steps;i++){R.step(q);C.step(q);}
+  const factor=q===p?1.5:1;
+  for(const b of [C.store,C.corner])assert.equal(C.state(q,b).pending,b.income*factor);
+  const shop=q.flags.celadonRestaurant;
+  assert.equal(shop.pending,R.income*factor);
+  assert.equal(R.nextTip(R.open(shop,q)),400*factor);
+}
+assert.equal(B.martPrice(p,"poke-ball",200),160);
+assert.equal(B.sell(p,100),120);
+assert.match(B.progress(p),/MAX/);
+set(50);
+const y=p.realms,K=KameGame;
+y.area="duel";y.dp=0;y.packTokens=1;
+const key=K.packsSold(y)[0],basket=[{key,n:1}],start=B.xp(p);
+assert(!K.buy(y,basket,false,p));
+assert(K.buy(y,basket,true,p));
+assert.equal(B.xp(p),start);
+y.dp=K.packPrice(key,false,p);
+assert(K.buy(y,basket,false,p));assert.equal(y.dp,0);
+assert(B.xp(p)>start);
+const price=K.packSellPrice(key,p);
+assert.equal(K.sellPacks(y,key,2,p),price*2);
+const before=B.xp(p);
+const street=KamurochoStreets;
+y.area="kamurocho";y.yen=1080;
+assert(street.buy(y,25,"Staminan X",1,p));assert.equal(y.yen,0);
+assert(street.sell(y,"Staminan X",p));assert(B.xp(p)>before);
+const s=Rescue.load({hero:"Pikachu",partner:"Squirtle",market:{seed:1,tier:1,sold:0},money:450});
+const I=RescueItems,row=I.market(s)[0],xp=B.xp(p);
+assert(I.purchase(s,row.slot,p));assert.equal(s.money,0);
+assert(!I.purchase(s,row.slot,p));assert.equal(B.xp(p),xp+2);
+const slot=RescueBag.slots(s)[0],value=I.salePrice(slot,p);
+assert(!I.sellSlots(s,[slot],value+1,p));
+assert(I.sellSlots(s,[slot],value,p));assert.equal(s.money,value);
+assert.equal(B.xp(reload(p)),B.xp(p));
+console.log("Shared Barter XP, quotes, business thresholds, legacy ownership and multipliers passed.");

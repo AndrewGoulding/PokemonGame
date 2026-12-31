@@ -29,7 +29,7 @@ window.KamurochoShop=(()=>{
       g.fillStyle=color;g.font="bold "+size+"px sans-serif";g.textAlign=align;g.fillText(str,x,y,width);
     }
     function draw(){
-      const [title,rows]=groups[tab],name=rows[row][0],price=offers.get(name).price;
+      const [title,rows]=groups[tab],name=rows[row][0],price=Barter.buy(player,offers.get(name).price);
       const top=Math.floor(row/pageSize)*pageSize;
       box(0,0,240,192,ink);
       box(0,0,4,19,"#"+venue.accent);
@@ -38,7 +38,8 @@ window.KamurochoShop=(()=>{
       box(0,20,240,17,purple);
       text(groups.length>1?"◀  "+title+"  ▶":title,8,32,9);
       text((row+1)+" / "+rows.length,232,32,9,white,"right");
-      rows.slice(top,top+pageSize).forEach(([item,cost],j)=>{
+      rows.slice(top,top+pageSize).forEach(([item,base],j)=>{
+        const cost=Barter.buy(player,base);
         const y=39+14*j,chosen=top+j===row;
         box(4,y,232,14,chosen?gold:j%2?"#211e3b":ink);
         text(item,9,y+10,9,chosen?ink:white,"left",154);
@@ -69,7 +70,7 @@ window.KamurochoShop=(()=>{
       draw();
       await GbaMenus.keys((key,e)=>{
         if(e.repeat&&key==="start")return;
-        const rows=groups[tab][1],name=rows[row][0],price=offers.get(name).price;
+        const rows=groups[tab][1],name=rows[row][0],price=Barter.buy(player,offers.get(name).price);
         const max=Math.min(99,Math.floor(r.yen/price),dining?99:Player.MAX_MONEY-(r.streetItems?.[name]||0));
         notice="";
         if(quantity){
@@ -80,7 +81,7 @@ window.KamurochoShop=(()=>{
               notice=!gain?"Order declined":gain.health||gain.energy?
                 "Party +"+gain.health+" HP"+(gain.energy?" · +"+gain.energy+" energy":""):"No effect · No charge";
             }else{
-              notice=K.buy(r,venue.id,name,quantity)?"Bought "+quantity+" × "+name:"Purchase declined";
+              notice=K.buy(r,venue.id,name,quantity,player)?"Bought "+quantity+" × "+name:"Purchase declined";
             }
             quantity=0;
           }else{

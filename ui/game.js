@@ -2822,10 +2822,12 @@
       await Screen.printed();
       clearMenu();
       const { index } = await pcMenu(["Buy", "Sell", "See ya!"], { left: 2, top: 1, width: 12 });
+      const before=Barter.level(player);
       if (index === 0) await martBuy(stock, options);
       else if (index === 1) await martSell();
       else { await say("Please come again!"); return; }
       await persist();
+      if(Barter.level(player)>before)await say("Your Barter level rose to "+Barter.level(player)+"!");
       text = "Is there anything else I can do?";
     }
   }
@@ -2835,7 +2837,10 @@
     Screen.say("");
     const at = Overworld.position(), d = World.DIRS ? World.DIRS[at.facing] : null;
     const [dx, dy] = d || ({ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] })[at.facing] || [0, -1];
-    const offers=Bag.martStock(stock,options).map((x) => ({ id: x.item, name: Bag.name(x.item), price: Math.floor(x.price*UnovaFunfest.scale(player,"BARGAIN")), desc: Bag.description(x.item), icon: Bag.sprite(x.item) }));
+    const offers=Bag.martStock(stock,options).map(({item,price})=>({
+      id:item, name:Bag.name(item), desc:Bag.description(item), icon:Bag.sprite(item),
+      get price(){return Barter.martPrice(player,item,price);}
+    }));
     return ShopScreen.open({
       frame: GameOptions.get().frame,
       items: offers,
@@ -2855,6 +2860,7 @@
         Player.addMoney(player, -price);
         Player.addItem(player, id, n);
         UnovaRecords.record(player,"purchases");
+        Barter.earn(player,n,price);
         UnovaRecords.record(player,"spent",price);
         persist();
         // (A Premier Ball with ten Poké Balls, as from Ruby and Sapphire on.)
@@ -2878,8 +2884,15 @@
       female: !!(Player.LOOKS[player.look] && Player.LOOKS[player.look].girl),
       actions: () => [],
       sell: {
-        price: (id) => (Bag.isMachine(id) || Bag.isKeyItem(id) ? 0 : Bag.sellPrice(id)),
-        sell: (id, n) => { Player.removeItem(player, id, n); Player.addMoney(player, n * Bag.sellPrice(id)); persist(); },
+        room: () => Player.MAX_MONEY-player.money,
+        price: (id) => (Bag.isMachine(id) || Bag.isKeyItem(id) ? 0 : Barter.sell(player,Bag.sellPrice(id))),
+        sell: (id, n) => {
+          const total=n*Barter.sell(player,Bag.sellPrice(id));
+          if(!Player.removeItem(player,id,n))return;
+          Player.addMoney(player,total);
+          Barter.earn(player,n,total);
+          persist();
+        },
         money: () => player.money
       }
     }).then((r) => { BagScreen.close(); return r; });
@@ -3440,7 +3453,8 @@
       ["HALL OF FAME DEBUT", debut ? time(debut.playTimeMs) + (player.flags.hofBragState ? " " + "*".repeat(player.flags.hofBragState) : "") : "---"],
       ["MINING", lv(miningXp(), Mining)],
       ["FARMING", lv(farmingXp(), BerryPicking)],
-      ["FISHING", lv(fishingXp(), Fishing)]
+      ["FISHING", lv(fishingXp(), Fishing)],
+      ["BARTER", Barter.progress(player)]
     ];
     // (Over the whole 240x192 screen: the card in its middle, the pattern round it carried on above and below.)
     const canvas = $("#overlay-full");
@@ -3462,8 +3476,8 @@
         s.text("TIME", x, 96 + y, DARK, LIGHT); right(time(player.playTimeMs), r, 96 + y, DARK, LIGHT);
       } else {
         if (K) s.text(player.name, 144, 17, DARK, LIGHT); else right(player.name, 224, 17, DARK, LIGHT);
-        // (Kanto's panel is a row shorter than Hoenn's: its six rows closer together.)
-        const step = K ? 13 : 16, top0 = K ? 39 : 41;
+        // (Kanto's panel is a row shorter than Hoenn's: its rows closer together.)
+        const step = K ? 11 : 13, top0 = K ? 38 : 41;
         rows.forEach(([label, value], i) => {
           s.text(label, K ? 16 : 24, top0 + i * step, DARK, LIGHT);
           right(value, 224, top0 + i * step, RED, PINK);
@@ -3811,8 +3825,8 @@
       if(!name)return;
       const item=K.items[name];
       if(selling){
-        if(await confirm("Sell one "+name+" for "+item.value+" yen?")){
-          if(!K.sell(r,name))await say("You can't carry any more yen.");
+        if(await confirm("Sell one "+name+" for "+K.resale(name,player)+" yen?")){
+          if(!K.sell(r,name,player))await say("You can't carry any more yen.");
           else await say("Sold "+name+". You have "+r.yen+" yen.");
         }
       }else if(item.strength||item.defense){
@@ -4393,12 +4407,13 @@
 
   async function restaurant(chef){
     const R=CeladonRestaurant;
-    if(!player.flags.gameClear){
+    if(!player.flags.gameClear&&!player.flags.celadonRestaurant){
       await say(chef.text);
       return say("I’d sell this place to the Kanto Champion someday!");
     }
     if(!player.flags.celadonRestaurant){
-      await say("Interested in owning the restaurant? We earn "+money(R.income)+" every "+R.stepsPerPayout+" steps. Work a shift for extra tips!");
+      if(Barter.level(player)<R.requiredLevel)return say(Barter.required(player,R.requiredLevel));
+      await say("Interested in owning the restaurant? We earn "+money(Barter.profit(player,R.income))+" every "+R.stepsPerPayout+" steps. Work a shift for extra tips!");
       if(player.money<R.price)return say("The price is "+money(R.price)+". You have "+money(player.money)+".");
       if(!await confirm("Buy the restaurant for "+money(R.price)+"?\nYou have "+money(player.money)+"."))return;
       tick();
@@ -4408,7 +4423,7 @@
     const shop=player.flags.celadonRestaurant;
     for(;;){
       const remaining=R.stepsPerPayout-(shop.steps||0);
-      const choice=await multichoice("Ready: "+money(shop.pending||0)+"\n"+money(R.rate(shop))+" in "+remaining+(remaining===1?" step.":" steps."),0,0,
+      const choice=await multichoice("Ready: "+money(shop.pending||0)+"\n"+money(R.rate(shop,player))+" in "+remaining+(remaining===1?" step.":" steps."),0,0,
         ["Work a shift","Collect profits","Investments","Records","Leave"]);
       if(choice===0)break;
       if(choice===1){
@@ -4428,7 +4443,7 @@
         return u.label+" "+(cost?(1+(shop[id]||0))+"  "+money(cost):"MAX");
       });
 
-      const index=await multichoice("Investments     "+money(player.money)+"\n"+money(R.rate(shop))+" per "+R.stepsPerPayout+" steps",0,0,[...options,"Back"]);
+      const index=await multichoice("Investments     "+money(player.money)+"\n"+money(R.rate(shop,player))+" per "+R.stepsPerPayout+" steps",0,0,[...options,"Back"]);
       const id=ids[index],u=R.upgrades[id];
       if(!u)continue;
       const cost=u.cost[shop[id]||0];
@@ -4438,7 +4453,7 @@
         seating:"two more tables",menu:shop.menu?"Moomoo Milk":"malasadas",
         decor:shop.decor?"flower boxes":"a red carpet",staff:["a waitress","a second waitress","a third waitress","a fourth waitress"][shop.staff||0]
       }[id];
-      await say("Adding "+addition+" earns an extra "+money(u.extra)+" every "+R.stepsPerPayout+" steps and "+money(u.tip)+" per order.");
+      await say("Adding "+addition+" earns an extra "+money(Barter.profit(player,u.extra))+" every "+R.stepsPerPayout+" steps and "+money(Barter.profit(player,u.tip))+" per order.");
       if(id==="staff")await say("Each waitress adds two seconds of patience. Every "+R.serviceInterval/1000+" seconds, she has a "+Math.round(R.serviceChance*100)+"% chance to serve an order for you!");
       if(!await confirm("Invest "+money(cost)+"?"))continue;
       tick();
@@ -4455,14 +4470,14 @@
     }
     // Older saves with a recorded score have already seen the tutorial.
     if(!shop.controlsSeen && !shop.best){
-      const base=R.nextTip(R.open(shop));
+      const base=R.nextTip(R.open(shop,player));
       await say(["Serve for 60 seconds! Use the D-pad to move. Press A at the counter to pick up food, then A at a matching table. You can also tap a dish or table.",
-        "Serve before the bar runs out! Each order earns "+money(base)+" to "+money(base+400)+" in a streak. Press B to pause or end early."]);
+        "Serve before the bar runs out! Each order earns "+money(base)+" to "+money(base+Barter.profit(player,400))+" in a streak. Press B to pause or end early."]);
       shop.controlsSeen=true;
     }
     Screen.say("");clearMenu();show("scene");
     let shift;
-    try{shift=await RestaurantScreen.run(scene,shop);}
+    try{shift=await RestaurantScreen.run(scene,shop,player);}
     finally{scene.replaceChildren();show("world");await Overworld.resume();}
     shop.best=Math.max(shop.best,shift.served);
     const before=player.money;

@@ -6,12 +6,13 @@
   function create(env) {
     async function manageBusiness(b,greeting){
       const B=CeladonBusinesses,p=env.player,money=env.money;
-      if(!p.flags.gameClear){
+      if(!p.flags.gameClear&&!B.state(p,b)){
         await env.say(greeting);
         return env.say("The Kanto Champion can buy this place someday!");
       }
       if(!B.state(p,b)){
-        await env.say("The "+b.name+" earns "+money(b.income)+" every "+B.steps+" steps. You can invest to earn more!");
+        if(Barter.level(p)<b.requiredLevel)return env.say(Barter.required(p,b.requiredLevel));
+        await env.say("The "+b.name+" earns "+money(B.rate(p,b))+" every "+B.steps+" steps. You can invest to earn more!");
         if(p.money<b.price)return env.say("The price is "+money(b.price)+". You have "+money(p.money)+".");
         if(!await env.confirm("Buy the "+b.name+" for "+money(b.price)+"?\nYou have "+money(p.money)+"."))return;
         if(!B.buy(p,b))return;
@@ -41,7 +42,7 @@
           if(b===B.store&&s.tier!==i){await env.say("Purchase tier "+(s.tier+1)+" first.");continue;}
           if(p.money<u.cost){await env.say("You need "+money(u.cost)+" for that upgrade.");continue;}
           const addition=u.floor?u.label+" on "+u.floor:u.label+" table in the card room";
-          await env.say(addition+" will earn an extra "+money(u.extra)+" every "+B.steps+" steps.");
+          await env.say(addition+" will earn an extra "+money(Barter.profit(p,u.extra))+" every "+B.steps+" steps.");
           if(await env.confirm("Invest "+money(u.cost)+" in "+u.label+"?")&&B.invest(p,b,i)){
             B.syncRoom(p);
             await env.persist();

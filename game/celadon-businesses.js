@@ -2,7 +2,7 @@
 window.CeladonBusinesses=(()=>{
   "use strict";
   const store={
-    flag:"celadonStore",name:"Dept. Store",price:200000,income:5000,
+    flag:"celadonStore",name:"Dept. Store",requiredLevel:30,price:200000,income:5000,
     upgrades:[
       {label:"Basic TMs",floor:"2F",cost:25000,extra:750,counter:"ClerkTMs",
         items:["tm17","tm40","tm43","tm54","tm72","tm78"]},
@@ -19,7 +19,7 @@ window.CeladonBusinesses=(()=>{
     ]
   };
   const corner={
-    flag:"celadonGameCorner",name:"Game Corner",price:150000,income:3750,
+    flag:"celadonGameCorner",name:"Game Corner",requiredLevel:20,price:150000,income:3750,
     upgrades:[
       {id:"mahjong",label:"Mahjong",cost:50000,extra:1250,area:[15,4,4,4]},
       {id:"poker",label:"Poker",cost:80000,extra:2000,area:[1,4,7,3]},
@@ -31,9 +31,9 @@ window.CeladonBusinesses=(()=>{
   const steps=CeladonRestaurant.stepsPerPayout;
   const state=(p,b)=>p.flags[b.flag];
   const active=(p,b,i)=>b===store?i<(state(p,b)?.tier||0):!!state(p,b)?.[b.upgrades[i].id];
-  const rate=(p,b)=>b.upgrades.reduce((sum,u,i)=>sum+(active(p,b,i)?u.extra:0),b.income);
+  const rate=(p,b)=>Barter.profit(p,b.upgrades.reduce((sum,u,i)=>sum+(active(p,b,i)?u.extra:0),b.income));
   function buy(p,b){
-    if(!p.flags.gameClear||state(p,b)||p.money<b.price)return false;
+    if(!p.flags.gameClear||Barter.level(p)<b.requiredLevel||state(p,b)||p.money<b.price)return false;
     Player.addMoney(p,-b.price);
     p.flags[b.flag]={steps:0,pending:0,profits:0,tier:0};
     return true;

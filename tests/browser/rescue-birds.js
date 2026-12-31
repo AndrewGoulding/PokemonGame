@@ -55,9 +55,10 @@ async function main(){
       const zone={Zapdos:5,Moltres:9,Articuno:11,Lugia:20}[label];
       const empty=(await state()).story.includes(label);
       const pages=new Set(),press=s.press;
+      const speech=await s.eval(zone=>RescueScenes[zone===20?"encounter20":"rematch"+({5:6,9:10,11:12}[zone])],zone);
       s.press=async(...args)=>{
-        const text=await s.eval(()=>document.getElementById("textbox").textContent);
-        if((empty?/no one|isn.t here|time to go back|impossible to go/i.test(text):text.startsWith(label+":"))&&!pages.has(text)){
+        const text=await s.eval(()=>document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent);
+        if((empty?/no one|isn.t here|time to go back|impossible to go/i.test(text):text.startsWith(label+":")&&speech.includes(text.replace(/\s+/g," ")))&&!pages.has(text)){
           pages.add(text);
           console.log(label,text);
           await s.shot(label+"-speech-"+pages.size);

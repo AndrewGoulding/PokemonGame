@@ -28,7 +28,7 @@ for(const [id,stock] of Object.entries(S)){
     if(K.dineIn(id)){
       sample.yen++;
       assert(!K.buy(sample,id,name));
-      const guest={...p,realms:{...sample,ultimaxVitals:{player:{down:true,spent:10}}}};
+      const guest={...p,flags:{...p.flags},realms:{...sample,ultimaxVitals:{player:{down:true,spent:10}}}};
       const meal=K.eat(guest,id,name);
       assert(meal.health>0);assert.equal(guest.realms.yen,0);assert(!guest.realms.streetItems);
       checked++;continue;

@@ -12,6 +12,29 @@
     [zones.T26R0601, "scr_seq_T26R0601_000", "_008E"]
   ]) zone.cmds[zone.labels[label]+3] = ["GoTo", advice];
 
+  // Route 33 bends north through (53,19) on this map. Keep the HGSS
+  // dialogue and one-time flags, but route both actors on the local tiles.
+  const town=maps.AzaleaTown, entrance=zones.T23;
+  const civilian="obj_T23_gsmiddleman1_2",grunt="obj_T23_rocketm_3",guard="obj_T23_rocketm";
+  const scene="hgss:T23:scr_seq_T23_003";
+  for(const [x,y] of [[53,19],[53,18],[53,17],[53,16],[54,16],[54,15],[54,14],[55,14],[55,15]]){
+    if(!town.triggers.some(t=>t.x===x&&t.y===y))town.triggers.push({x,y,script:scene+"?VAR_UNK_4080=0"});
+  }
+  // Either participant can restart the encounter on a save past the trigger.
+  for(const npc of town.people)if([grunt,civilian].includes(npc.localId)){
+    npc.script=scene;
+    npc.text=null;
+    if(npc.localId===civilian)Object.assign(npc,{x:51,y:15});
+  }
+  entrance.labels.scr_seq_T23_003=entrance.cmds.length;
+  entrance.cmds.push(["LockAll"],["SceneMovement",grunt,"face_left"],
+    ["SceneMovement",civilian,"face_right"],["WaitMovement"],
+    ["NPCMsg","msg_0564_T23_00016"],["PlaySE",1536],["NPCMsg","msg_0564_T23_00017"],["CloseMsg"],
+    ["SceneMovement",civilian,"to:41,15"],["WaitMovement"],["HidePerson",civilian],
+    ["SceneMovement",grunt,"to:52,9","face_down"],["WaitMovement"],["HidePerson",grunt],
+    ["SetFlag","FLAG_AZALEA_HARASSED_CIVILIAN"],["SetFlag","FLAG_AZALEA_ROCKET_HARASSING_CIVILIAN"],
+    ["ClearFlag","FLAG_UNK_19F"],["ShowPerson",guard],["SetVar","VAR_UNK_4080",1],["ReleaseAll"],["End"]);
+
   // Both first steps from the Route 32 entrance, clear of the warp itself.
   const cave = zones.D25R0101;
   cave.labels.UnionEthan = cave.cmds.length;

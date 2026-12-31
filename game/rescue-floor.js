@@ -260,17 +260,19 @@ window.RescueFloor=(()=>{
     if(id!=null)collect(s,f,k);
     return drop(r,f,k,out,qty);
   }
-  function price(f,r){
-    return (r.basket||[]).reduce((sum,k)=>sum+C.items[f.shop.goods[k]].price,0);
+  function price(f,r,p){
+    return (r.basket||[]).reduce((sum,k)=>sum+Barter.buy(p,C.items[f.shop.goods[k]].price),0);
   }
-  function trade(s,f,k,action){
+  function trade(s,f,k,action,p){
     const r=s.run,id=f.shop?.goods[k];
     if(action==="return"){delete r.basket;return true;}
     if(action==="take"&&id&&roomLeft(s)&&!r.basket?.includes(k)){
       (r.basket??=[]).push(k);return true;
     }
-    if(action==="pay"&&r.basket?.length&&s.money>=price(f,r)){
-      s.money-=price(f,r);
+    if(action==="pay"&&r.basket?.length&&s.money>=price(f,r,p)){
+      const cost=price(f,r,p);
+      s.money-=cost;
+      Barter.earn(p,r.basket.length,cost);
       for(const tile of r.basket){grant(s,f.shop.goods[tile]);spend(f,r,tile);}
       delete r.basket;return true;
     }

@@ -342,11 +342,18 @@
       await waitA();
       return;
     }
+    const max=Math.min(it.qty,Math.floor((st.opts.sell.room?.()??Infinity)/unit));
+    if(!max){
+      st.prompt=wide("You can’t carry any more money.");
+      paint();
+      await waitA();
+      return;
+    }
     st.showMoney = true;
     let n = 1;
     if (it.qty > 1) {
       st.prompt = wide(it.name + "?\nHow many would you like to sell?");
-      st.menu = { kind: "count", n: 1, max: it.qty, price: unit };
+      st.menu = { kind: "count", n: 1, max, price: unit };
       paint();
       n = await menuKeys();
       st.menu = { kind: "none" };

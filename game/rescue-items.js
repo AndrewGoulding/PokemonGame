@@ -96,30 +96,31 @@ window.RescueItems=(()=>{
     const m=s.market;
     return inventory(m.seed,m.tier)[shop].filter(row=>!(m.sold&(1<<row.slot)));
   }
-  function purchase(s,slot){
+  function purchase(s,slot,p){
     if(s.run||!Number.isInteger(slot)||slot<0||slot>=12)return false;
     const row=market(s,slot>=8?1:0).find(a=>a.slot===slot);
     if(!row)return false;
-    const cost=C.items[row.id].price*row.quantity;
+    const cost=Barter.buy(p,C.items[row.id].price)*row.quantity;
     if(s.money<cost||!RescueBag.fits(s,row.id,row.quantity))return false;
     for(let i=0;i<row.quantity;i++)receive(s,row.id);
     s.money-=cost;
     s.market.sold|=1<<slot;
+    Barter.earn(p,row.quantity,cost);
     return true;
   }
   // B24E IsShoppableItem excludes Poké, the three parts and the Music Box.
-  function salePrice([id,qty]){
+  function salePrice([id,qty],p){
     const item=C.items[id];
-    return id&&![105,119,120,121,122].includes(id)&&item?.price?item.sell*qty:0;
+    return id&&![105,119,120,121,122].includes(id)&&item?.price?Barter.sell(p,item.sell)*qty:0;
   }
-  function sellSlots(s,rows,quote){
+  function sellSlots(s,rows,quote,p){
     if(s.run||!rows.length||new Set(rows).size!==rows.length)return false;
     // Validate the entire quote before consuming even one item. Multiple
     // toolbox slots can draw from the same underlying item counter.
     const quantities=new Map();
     let total=0;
     for(const row of rows){
-      const [id,qty]=row,price=salePrice(row);
+      const [id,qty]=row,price=salePrice(row,p);
       const required=(quantities.get(id)||0)+qty;
       if(!price||!s.bag.includes(row)||required>RescueBag.amount(s,id))return false;
       quantities.set(id,required);
@@ -131,6 +132,7 @@ window.RescueItems=(()=>{
       for(let i=0;i<qty;i++)consume(s,id,row);
     }
     RescueBag.credit(s,total);
+    Barter.earn(p,rows.reduce((n,row)=>n+row[1],0),total);
     return true;
   }
   function trade(s,id,sell=false){

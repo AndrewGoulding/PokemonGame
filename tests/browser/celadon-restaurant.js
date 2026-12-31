@@ -4,6 +4,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
   const s=await T.start(p=>{
     p.money=110000;
     p.flags.gameClear=true;
+    p.flags.barterXp=Mining.LEVELS[9];
   },{map:"CeladonCity_Restaurant",x:12,y:6,facing:"down"});
   try{
     await s.boot();
@@ -32,7 +33,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.press("x");
     await s.press("z");
     await s.wait(500);
-    assert.equal((await s.player()).money,10900);
+    assert.equal((await s.player()).money,10945);
     assert(await s.eval(()=>Save.write(Game.player).ok));
     await s.page.reload();
     await s.boot();

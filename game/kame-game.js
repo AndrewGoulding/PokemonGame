@@ -5,7 +5,7 @@ window.KameGame = (() => {
   const PACK_SETS = Object.keys(window.YUGIOH_SETS);
   const PACK_CARDS = 9, PACK_DROP = 0.05;
   const packLevel = key => window.YUGIOH_SETS[key].level;
-  const packPrice = (key, tokens=false) => tokens ? 1 : window.YUGIOH_SETS[key].price;
+  const packPrice = (key,tokens=false,p) => tokens ? 1 : Barter.buy(p,window.YUGIOH_SETS[key].price);
   const packIds = {};
   for (const [id,key] of Object.entries(window.YUGIOH_CARDS.packById)) (packIds[key] ||= []).push(Number(id));
   function completion(y,key) {
@@ -145,21 +145,22 @@ window.KameGame = (() => {
       d.main.filter(id => id === no).length + d.side.filter(id => id === no).length));
     return Math.max(0, count(r.trunk[no]) - used);
   }
-  function sell(r, no, n) {
+  function sell(r, no, n,p) {
     if (r.area !== "duel" || !count(no) || !count(n) || n > available(r,no)) return 0;
-    const dp = SELL_DP[YUGIOH_RARITY[no]] * n;
+    const dp = Barter.sell(p,SELL_DP[YUGIOH_RARITY[no]]) * n;
     if (!count(dp) || r.dp + dp > Player.MAX_MONEY) return 0;
     r.trunk[no] -= n;
     if (!r.trunk[no]) delete r.trunk[no];
     r.dp += dp;
+    Barter.earn(p,n,dp);
     return dp;
   }
-  function sellExtras(r) {
+  function sellExtras(r,p) {
     if (r.area !== "duel") return null;
     let total = 0, dp = 0;
     const sales = [];
     for (const [id, owned] of Object.entries(r.trunk)) {
-      const no = Number(id), price = SELL_DP[YUGIOH_RARITY[no]];
+      const no = Number(id), price = Barter.sell(p,SELL_DP[YUGIOH_RARITY[no]]);
       if (!price || count(owned) <= 3) continue;
       const n = Math.min(owned - 3, available(r,no));
       sales.push([no,n]);
@@ -170,25 +171,27 @@ window.KameGame = (() => {
     if (r.dp + dp > Player.MAX_MONEY) return null;
     for (const [no,n] of sales) r.trunk[no] -= n;
     r.dp += dp;
+    Barter.earn(p,total,dp);
     return {total,dp};
   }
-  const packSellPrice = key => Math.floor(packPrice(key)/2);
-  function sellPacks(r,key,n) {
+  const packSellPrice = (key,p) => Barter.sell(p,Math.floor(packPrice(key)/2));
+  function sellPacks(r,key,n,p) {
     if (r.area!=="duel" || !PACK_SETS.includes(key) || !count(n) || n>count(r.packs?.[key])) return 0;
-    const dp=packSellPrice(key)*n;
+    const dp=packSellPrice(key,p)*n;
     if (!count(dp) || r.dp+dp>Player.MAX_MONEY) return 0;
     r.packs[key]-=n;
     if (!r.packs[key]) delete r.packs[key];
     r.dp+=dp;
+    Barter.earn(p,n,dp);
     return dp;
   }
-  function buy(r,basket,tokens=false) {
+  function buy(r,basket,tokens=false,p) {
     if (r.area!=="duel" || !basket.length) return false;
     const offered=packsSold(r), packs={...r.packs};
     let total=0, cost=0;
     for (const {key,n} of basket) {
       if (!offered.includes(key) || !count(n) || (total+=n)>99) return false;
-      cost+=n*packPrice(key,tokens);
+      cost+=n*packPrice(key,tokens,p);
       packs[key]=(packs[key]||0)+n;
       if (!Number.isSafeInteger(packs[key])) return false;
     }
@@ -196,6 +199,7 @@ window.KameGame = (() => {
     if (count(r[currency])<cost) return false;
     r[currency]-=cost;
     r.packs=packs;
+    if(!tokens)Barter.earn(p,total,cost);
     return true;
   }
   function open(r,key,n,rng=Math.random) {

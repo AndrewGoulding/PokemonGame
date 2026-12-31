@@ -89,6 +89,12 @@ The opening postgame sequence runs from the first morning after the credits to t
 - Pitfall Valley B25F ends at stairs. Latias appears in the subsequent rescue scene (0x26A164). The reunion follows in Pokémon Square (0x175894). The first rescue no longer adds a generic clear message after the nickname prompts.
 - Browser checks use prepared checkpoints. The Northern Range and Pitfall Valley runs cover the boss, both ground scenes, the Teleport Gem, the reunion, declining twice, accepting both recruits and nickname persistence. A continuous campaign remains open.
 
+## Phase 9 progress
+
+- The Legendary Island and Vortex Stone path leads to Silver Trench. Lugia remains hidden during the first two dialogue pages. The Meteor Cave encounter also hides Deoxys until its reveal. Both use the cartridge's page waits and a 16-frame camera return. The camera distance is adapted to the local battle layout.
+- ROM references are 0x8BE3C and 0x8C0F4 for Lugia, 0x8C3E0 and 0x8C578 for Deoxys.
+- Chromium runs from prepared B98F and B19F saves covered both reveals, battles, recruitment and return to base. Lugia's recruitment enabled the Meteor Cave report. Deoxys joined with Enclosed Island. A continuous campaign remains open.
+
 ## What passed on this checkout
 
 | Check | Evidence and boundary |

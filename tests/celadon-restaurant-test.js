@@ -7,10 +7,13 @@ p.playTimeMs=1234567;
 p.flags.hoenn={f:{FLAG_SYS_GAME_CLEAR:true}};
 assert(!R.buy(p));
 p.flags.gameClear=true;
+assert(!R.buy(p));
+p.flags.barterXp=Mining.LEVELS[9];
 p.money--;
 assert(!R.buy(p));
 p.money++;
 assert(R.buy(p));
+delete p.flags.barterXp; // Existing ownership at the base payout rate.
 assert.equal(p.money,0);
 p.money=R.price;
 assert(!R.buy(p));

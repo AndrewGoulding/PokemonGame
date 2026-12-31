@@ -22,6 +22,8 @@ B.syncRoom(p);
 const room=()=>WORLD_MAPS[B.room];
 assert.equal(room().signs.length+room().people.length,0);
 p.flags.gameClear=true;
+assert(!B.buy(p,store)&&!B.buy(p,corner));
+p.flags.barterXp=Mining.LEVELS[29];
 p.money=store.price-1;
 assert(!B.buy(p,store));
 p.money=Player.MAX_MONEY;
@@ -32,6 +34,7 @@ assert(!B.invest(p,store,1));
 for(let i=0;i<B.steps-1;i++)B.step(p);
 assert.equal(B.collect(p,store),0);
 assert(B.buy(p,corner));
+delete p.flags.barterXp; // Existing ownership at the base payout rate.
 B.step(p);
 assert.equal(B.state(p,store).pending,store.income);
 assert.equal(B.state(p,corner).steps,1);

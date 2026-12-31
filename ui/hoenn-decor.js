@@ -242,8 +242,8 @@
 
     // ---------- A Decoration shop (pokemartdecoration) ----------
     async function mart(keys) {
-      const items = keys.map(byKey).filter(Boolean);
       for (;;) {
+        const items = keys.map(byKey).filter(Boolean).map(d=>({...d,price:Barter.buy(env.player(),d.price)}));
         const i = await env.choose("Money: " + env.money() + ". Which?", items.map((d) => d.name + "  " + d.price).concat(["Cancel"]));
         if (i < 0 || i >= items.length) return;
         const d = items[i];
@@ -252,6 +252,7 @@
         if (env.money() < d.price) { await env.say("You don't have enough money."); continue; }
         if (!give(d.id)) { await env.say("There's no more room for decorations of that kind."); continue; }
         env.addMoney(-d.price);
+        Barter.earn(env.player(),1,d.price);
         env.sfx("se_shop");
         await env.persist();
         await env.say("Thank you! The " + d.name + " is yours.");

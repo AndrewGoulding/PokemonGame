@@ -4,6 +4,7 @@ async function check(map,x,y,key){
   const s=await T.start(p=>{
     p.money=500000;
     p.flags.gameClear=true;
+    p.flags.barterXp=Mining.LEVELS[29];
     if(!key){
       p.flags.gotCoinCase=true;
       p.flags.coins=100;

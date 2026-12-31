@@ -139,6 +139,7 @@ window.RescueScreen=(()=>{
       dir=0;
     }
     if(tableau?.key==="encounter20"&&!leader&&name==="Lugia"){
+      if(tableau.index<2)return;
       dir=0;
       if(tableau.index===5&&tableau.tick!=null){
         action=13;tick=tableau.tick;loop=false;
@@ -692,6 +693,11 @@ window.RescueScreen=(()=>{
     // The Stormy Sea camera shifts 16 source pixels north of the leader
     // (0x8C16E). Dungeon cells render at 16 rather than 24 pixels.
     if(tableau?.key==="encounter19"||tableau?.key==="empty19")return 11;
+    if(RescueDirection.bossPages[tableau?.key]){
+      // These rooms place the boss next to the leader. Scale the ROM pan
+      // to keep both sprites above the four-line dialogue box.
+      return tableau.returning?Math.max(0,6*(1-tableau.tick/16)):6;
+    }
     if(tableau?.key==="encounter29"){
       const {index,tick,notice,ending}=tableau,f=Rescue.floor;
       // Aim 32 source pixels below Latios. The field uses 16px cells at 1.5x.
@@ -946,7 +952,9 @@ window.RescueScreen=(()=>{
         else if(key==="encounter20"&&index===6)await animate(24);
         else if(wave||assemble||flash)await animate(wave?73:flash?57:60);
         if(descent&&key==="rematch6")await wait(30);
-        if(RescueDirection.latiosPages[key]){
+        if(RescueDirection.bossPages[key]){
+          await say([RescueDirection.bossPages[key][index]]);
+        }else if(RescueDirection.latiosPages[key]){
           await say([RescueDirection.latiosPages[key][index]]);
         }else if(alarmKeys.includes(key)||page.fieldText){
           await RescueOpening.field("dialogue",view=>view.say(page.fieldText||page.text,false,true));
@@ -961,6 +969,10 @@ window.RescueScreen=(()=>{
         }
         const pause=(alarmKeys.includes(key)||relicTiles[key])&&index===3?10:pauses[key]?.[index];
         if(pause)await wait(pause);
+        if(RescueDirection.bossPages[key]&&index===6){
+          tableau.returning=true;
+          await animate(16);
+        }
         if(key==="encounter29"&&index===6){
           tableau.ending=true;
           await animate(16);
@@ -972,7 +984,7 @@ window.RescueScreen=(()=>{
   let feedback;
   function hud(g,p){
     const s=p.realms.rescue,r=s.run,f=Rescue.floor;
-    if(tableau)return drawTableau(g,tableau);
+    if(tableau)return tableau.returning?undefined:drawTableau(g,tableau);
     // The injured team stands directly behind the HP bar during Pit dialogue.
     if(!r||!f||pitScene===f||gangScene===f)return;
     g.save();
@@ -1003,7 +1015,7 @@ window.RescueScreen=(()=>{
     }
     g.translate(0,8);
     const cue=RescueFloor.cue(f,r,p.location.y*56+p.location.x);
-    const warning=cue==="kecleon_shop_thief"?"THIEF!":r.basket?.length?"Owe "+RescueFloor.price(f,r)+"P":
+    const warning=cue==="kecleon_shop_thief"?"THIEF!":r.basket?.length?"Owe "+RescueFloor.price(f,r,p)+"P":
       cue==="kecleon_shop_friendly"?"Kecleon Shop":cue==="monster_house"&&r.ambush&&r.board?.foes.some(v=>f.house.tiles.includes(v.k))?"Monster House!":"";
     if(warning){
       g.fillStyle="#542032";g.fillRect(2,26,98,14);text(warning,6,27,"#ffe287");
@@ -1140,8 +1152,8 @@ window.RescueScreen=(()=>{
     async function nextFloor(destination){
       // Avoid exposing the boss during the staircase fade before its
       // anonymous opening lines. Empty chambers use their own script.
-      const sea=staged&&r.zone===19&&r.depth===40&&Rescue.floor.guards.length;
-      if(sea)tableau={key:"encounter19",index:0};
+      const sea=staged&&[19,20,21].includes(r.zone)&&r.depth===Rescue.floorCount(r.zone)&&Rescue.floor.guards.length;
+      if(sea)tableau={key:"encounter"+r.zone,index:0};
       try{await warp(destination);}
       finally{if(sea)tableau=undefined;}
       if(r.zone===26&&r.depth===20&&Rescue.floor.target==="Medicham")return event(p,"goal",actions);
@@ -1431,7 +1443,7 @@ window.RescueScreen=(()=>{
         for(;;){
           const goods=sell?null:stock();
           const rows=sell?B.slots(s):goods.map(row=>[row.id,row.quantity]);
-          const prices=rows.map(row=>sell?I.salePrice(row):C.items[row[0]].price*row[1]);
+          const prices=rows.map(row=>sell?I.salePrice(row,p):Barter.buy(p,C.items[row[0]].price)*row[1]);
           const title=sell?"Toolbox":wares?"Kecleon Wares":"Kecleon Shop";
           cursor=await menu(title,rows.map(slotLabel),{prices,money:s.money,shown:8,cursor:Math.min(cursor,rows.length-1)});
           const row=rows[cursor];
@@ -1450,7 +1462,7 @@ window.RescueScreen=(()=>{
             :(!s.money?"broke":s.money<price?"short":null);
           if(error)await tell(error,true);
           else if(await ask(sell?"sellOne":"buyOne",price,label)===0){
-            const ok=sell?I.sellSlots(s,[row],price):I.purchase(s,goods[cursor].slot);
+            const ok=sell?I.sellSlots(s,[row],price,p):I.purchase(s,goods[cursor].slot,p);
             if(!ok)return tell(sell?"invalid":"full",true);
             await tell(sell?"sold":"bought");
             if(!sell&&!stock().length)return tell("last");
@@ -1466,12 +1478,12 @@ window.RescueScreen=(()=>{
           if(cursor===0)await browse(false);
           else if(cursor===1||cursor===2){
             const bag=B.slots(s),rows=bag.filter(I.salePrice);
-            const total=rows.reduce((sum,row)=>sum+I.salePrice(row),0);
+            const total=rows.reduce((sum,row)=>sum+I.salePrice(row,p),0);
             if(!bag.length)await tell("nothing",true);
             else if(!rows.length)await tell("noSale",true);
             else if(s.money+(cursor===2?total:1)>B.maxMoney)await tell("wallet",true);
             else if(cursor===1)await browse(true);
-            else if(await ask("sellAll",total)===0)await tell(I.sellSlots(s,rows,total)?"sold":"invalid");
+            else if(await ask("sellAll",total)===0)await tell(I.sellSlots(s,rows,total,p)?"sold":"invalid");
           }else if(cursor===3)await tell("info");
           else{await tell("bye");return;}
         }
@@ -3149,13 +3161,13 @@ window.RescueScreen=(()=>{
         const options=offer?["Buy now","Carry unpaid"]: [];
         if(r.basket?.length)options.push("Pay bill","Return goods");
         if(!options.length)return say("Kecleon: Step onto an item to see its price. Pay before leaving the red carpet!");
-        const action=await pick((offer?I.label(id)+" "+C.items[id].price+"P":"Kecleon")+"   Bill "+RescueFloor.price(f,r)+"P",options);
+        const action=await pick((offer?I.label(id)+" "+Barter.buy(p,C.items[id].price)+"P":"Kecleon")+"   Bill "+RescueFloor.price(f,r,p)+"P",options);
         if(!action)return;
         if(action==="Return goods"){RescueFloor.trade(s,f,k,"return");return say("Returned the goods.");}
-        if(action==="Buy now"&&s.money<RescueFloor.price(f,r)+C.items[id].price)return say("You need more Poké.");
+        if(action==="Buy now"&&s.money<RescueFloor.price(f,r,p)+Barter.buy(p,C.items[id].price))return say("You need more Poké.");
         if(offer&&action!=="Pay bill"&&!RescueFloor.trade(s,f,k,"take"))return say("Your bag is full.");
         if(action==="Carry unpaid")return say("Pay at Kecleon before leaving the carpet or the shop will turn hostile.");
-        return say(RescueFloor.trade(s,f,k,"pay")?"Kecleon: Thank you!":"You need more Poké.");
+        return say(RescueFloor.trade(s,f,k,"pay",p)?"Kecleon: Thank you!":"You need more Poké.");
       }
       case "held":return warp({map:Rescue.woods,x:offset.x,y:offset.y,facing:p.location.facing});
       case "exhausted":return failure();

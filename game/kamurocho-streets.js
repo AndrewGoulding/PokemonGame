@@ -58,7 +58,7 @@ window.KamurochoStreets=(()=>{
   function eat(player,id,name,count=1){
     const food=meal(id,name),r=player.realms;
     if(!food||!Number.isSafeInteger(count)||count<1||count>99)return;
-    const cost=shops[id].get(name).price*count;
+    const cost=Barter.buy(player,shops[id].get(name).price)*count;
     if(!Number.isSafeInteger(r.yen)||r.yen<cost)return;
     const party=UltimaxParty.roster(player);
     const total={health:0,energy:0};
@@ -69,6 +69,7 @@ window.KamurochoStreets=(()=>{
     }
     if(total.health||total.energy){
       r.yen-=cost;
+      Barter.earn(player,count,cost);
       UltimaxParty.saveVitals(r,party);
     }
     return total;
@@ -82,13 +83,14 @@ window.KamurochoStreets=(()=>{
     if(!--r.streetItems[name])delete r.streetItems[name];
     return true;
   }
-  function buy(r,id,name,count=1){
+  function buy(r,id,name,count=1,p){
     if(dineIn(id))return false;
     const offer=shops[id]?.get(name);
     if(!offer||!Number.isSafeInteger(count)||count<1||count>99)return false;
-    const cost=offer.price*count,held=r.streetItems?.[name]||0;
+    const cost=Barter.buy(p,offer.price)*count,held=r.streetItems?.[name]||0;
     if(!Number.isSafeInteger(r.yen)||cost>r.yen||held+count>Player.MAX_MONEY)return false;
     r.yen-=cost;
+    Barter.earn(p,count,cost);
     (r.streetItems??={})[name]=held+count;
     return true;
   }
@@ -188,13 +190,20 @@ window.KamurochoStreets=(()=>{
     }
     return {yen,item};
   }
-  function sell(r,name){
-    if(!Object.hasOwn(items,name)||!r.streetItems?.[name]||r.yen+items[name].value>Realms.MAX_YEN)return false;
-    r.yen+=items[name].value;
+  function resale(name,p){
+    let value=Barter.sell(p,items[name].value);
+    for(const shop of Object.values(shops))if(shop.has(name))value=Math.min(value,Math.max(1,Barter.buy(p,shop.get(name).price)-1));
+    return value;
+  }
+  function sell(r,name,p){
+    if(!Object.hasOwn(items,name)||!r.streetItems?.[name]||r.yen+resale(name,p)>Realms.MAX_YEN)return false;
+    const paid=resale(name,p);
+    r.yen+=paid;
+    Barter.earn(p,1,paid);
     if(!--r.streetItems[name])delete r.streetItems[name];
     if(r.gear===name&&!r.streetItems[name])delete r.gear;
     if(r.weapon===name&&!r.streetItems[name])delete r.weapon;
     return true;
   }
-  return {meal,eat,dineIn,useOutside,grace,safeTile,routes,shops,buy,restore,step,opponents,reward,items,describe,usable,use,equip,sell};
+  return {meal,eat,dineIn,useOutside,grace,safeTile,routes,shops,buy,restore,step,opponents,reward,items,describe,usable,use,equip,resale,sell};
 })();

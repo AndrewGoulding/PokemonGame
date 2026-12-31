@@ -65,7 +65,7 @@
     let coupon = opts && opts.coupon ? true : false;
     // (A piece sold in several colours, Kalos's "Logo Cap": its colour in its name.)
     const list = stock(p, shop), named = (a) => (list.filter((b) => b.name === a.name).length > 1 ? a.color + " " + a.name : a.name);
-    const items = list.map((a) => ({ id: a.id, name: named(a), get price() { return coupon ? Math.floor(a.price / 2) : a.price; },
+    const items = list.map((a) => ({ id: a.id, name: named(a), get price() { return Barter.buy(p,coupon ? Math.floor(a.price / 2) : a.price); },
       icon: typeof document === "undefined" ? null : icon(a),
       desc: named(a) + ".\n" + (WORDS[a.category] || "A piece") + " in " + a.color.toLowerCase() + ", cut for the " + (line === "female" ? "Serena" : "Calem") + " collection." }));
     return {

@@ -1685,6 +1685,24 @@ for at,target in [(0x8c472,0x8c550),(0x8c47c,0x8c4c4),(0x8c486,0x8c4c4),(0x8c57c
     delta=(target-at-4)//2
     assert word(at)==(0xf000|((delta>>11)&0x7ff))|((0xf800|(delta&0x7ff))<<16)
 encounter(21, 'Deoxys', 0x1062c0, 0x10639c)
+# Both bosses stay hidden for the first speech, then appear in the flash.
+for hide,reveal,pan,back in [(0x8be3c,0x8c0f4,0x8be50,0x8bf76),(0x8c3e0,0x8c578,0x8c3f2,0x8c4a2)]:
+    assert rom[hide:hide+4]==bytes.fromhex("0120c871")
+    assert rom[reveal:reveal+4]==bytes.fromhex("0020c871")
+    assert rom[pan:pan+2]==bytes.fromhex("0339")
+    assert rom[back:back+2]==bytes.fromhex("1021")
+bossPages={}
+for key,records in [('encounter20',[0x105e88,0x105ef8,0x105f38,0x105f74,0x105fa0,0x105fd8]),
+                    ('encounter21',records)]:
+    pages=[]
+    for record in records:
+        at=ptr(record+8)
+        for raw in rom[at:rom.index(0,at)].decode('latin1').split('#P'):
+            speaker=scenes[key][len(pages)].split(':')[0]
+            line=re.sub(r'#C.|#R','',raw.strip()).replace('~2c',',').replace('$m2',speaker)
+            pages.append(speaker+': '+line)
+    assert [' '.join(v.replace('#W','').split()) for v in pages]==scenes[key]
+    bossPages[key]=pages
 # Howling Forest 15F and Purity Forest 99F. Verify Thumb calls for
 # the camera walks, reactions, celebration and refusal against B24E.
 for at,target in [(0x8cc4a,0x86448),(0x8cc4e,0x86598),
@@ -2170,7 +2188,7 @@ for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
             assert word(pos)&65535 == count and m not in cycles
             cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
             assert all(0 < delay < 256 for delay in cycles[m])
-data += 'window.RescueDirection=' + json.dumps(dict(latiosPages=latiosPages,latiosEffects={i:effect_track(i) for i in (445,323)},relicPages=relicPages,joinPrompt=rom[0xf9fa8:rom.index(0,0xf9fa8)].decode('ascii'),caveDialogue=caveDialogue,facePositions=face_positions,portraits=portraits,dojoDialogue=dojo_dialogue,dojoDoll=dojo_doll,linkFull=link_full,linkDialogue=link_dialogue,clubDialogue=club_dialogue,clubAreas=club_areas,shopDialogue=shop_dialogue,bankDialogue=bank_dialogue,bankLabels=bank_labels,storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(bossPages=bossPages,latiosPages=latiosPages,latiosEffects={i:effect_track(i) for i in (445,323)},relicPages=relicPages,joinPrompt=rom[0xf9fa8:rom.index(0,0xf9fa8)].decode('ascii'),caveDialogue=caveDialogue,facePositions=face_positions,portraits=portraits,dojoDialogue=dojo_dialogue,dojoDoll=dojo_doll,linkFull=link_full,linkDialogue=link_dialogue,clubDialogue=club_dialogue,clubAreas=club_areas,shopDialogue=shop_dialogue,bankDialogue=bank_dialogue,bankLabels=bank_labels,storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:
