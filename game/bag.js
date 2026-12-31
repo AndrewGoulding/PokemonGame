@@ -101,6 +101,15 @@
     const m = /^(tm|hm)(\d+)$/.exec(item);
     return m[1].toUpperCase() + m[2].padStart(2, "0") + " " + machineMove(item);
   }
+  // Replace literal numbers in a region's source text before inserting
+  // item buffers, which already use the shared Bag numbering.
+  function machineText(line, moves) {
+    return line.replace(/\bTM(\d{2})\b/g, (label, n) => {
+      const move = moves[Number(n)];
+      const id = move && machines().find(item => machineMove(item) === move);
+      return id ? machineName(id).split(" ")[0] : label;
+    });
+  }
   // Sorted TM01..TM100, then HM01..HM11.
   let machineList = null;
   function machines() {
@@ -402,7 +411,7 @@
   window.Bag = {
     BP_CANDIES,
     POCKETS, get BATTLE_POCKETS() { return BATTLE_POCKETS(); }, PRICES, name, description, sprite, price, sellPrice, pocket, receipt, acquisition, isBall, isStone, isKeyItem,
-    isMachine, machineMove, machines, mintNature, capsuleAbility, patchAbility, trainableStats, lowerableStats, HYPER_TRAINING_LEVEL, zygardeCube,
+    isMachine, machineMove, machineText, machines, mintNature, capsuleAbility, patchAbility, trainableStats, lowerableStats, HYPER_TRAINING_LEVEL, zygardeCube,
     martStock, canUseOn, useOn, levelUp, expCandy, give, take, teraShardType, TERA_SHARDS_NEEDED
   };
 })();

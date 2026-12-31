@@ -143,7 +143,7 @@
     const fill = (s) => s.replace(/\b([Aa]) (?=\{STR_VAR_(\d)\})/g, (m, a, n) => (/^[AEIOU]/i.test(buffers[n] || "") ? a + "n " : m)).replace(/\{STR_VAR_(\d)\}/g, (m, n) => (buffers[n] != null ? buffers[n] : "")).replace(/\{RIVAL\}/g, rivalName());
     const pagesOf = (label) => {
       const t = DATA().t[label];
-      return t && t.length ? t.map(fill) : null;
+      return t && t.length ? t.map(line => fill(line.includes("TM") ? Bag.machineText(line, {34:"Shock Wave"}) : line)) : null;
     };
 
     // ---------- Who a script means ----------

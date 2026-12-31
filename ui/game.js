@@ -4209,7 +4209,7 @@
         await realmWarp(down ? TIME_MACHINE.under : TIME_MACHINE.street);
       return;
     }
-    if (script === "Domino_Kaiba" && player.flags.duelSolomonHome) {
+    if (script === "Domino_Kaiba" && player.flags.duelSolomonHome && !player.flags.duelKaibaAway) {
       if (!await confirm(YUGIOH_DUELISTS.kaiba.ask)) return;
       const result=await duelActivity("match",YUGIOH_DUELISTS.kaiba);
       if (Realms.finishKaibaDuel(player.flags,result)) {
@@ -4434,10 +4434,11 @@
     });
     return best;
   }
+  const KAIBA_CORP = /^SC_(22|23|40|41)$/;
   const DOMINO_PLACES = [
     { map: "DH_00", name: "Domino High School", x: 44, y: 57, arrive: { x: 7, y: 8, facing: "up" }, maps: /^DH_/ },
     { map: "RD_06", name: "Kame Game Shop", x: 106, y: 69, arrive: { x: 13, y: 6, facing: "left" }, maps: /^RD_0[67]$/ },
-    { map: "SC_22", unlock: "duelKaibaCorp", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 7, y: 8, facing: "up" }, maps: /^SC_(22|23|40|41)$/ },
+    { map: "SC_22", unlock: "duelKaibaCorp", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 7, y: 8, facing: "up" }, maps: KAIBA_CORP },
     { map: "SC_57", unlock: "duelTournament", name: "Tournament Arena", x: 106, y: 18, arrive: {x:7,y:6,facing:"up"}, maps: /^SC_57$/, preview:"assets/world/maps/SC_57.png" },
     { map: "RD_24", unlock: "duelSolomonSoulTaken", name: "Domino Docks", x: 145, y: 100, arrive: {x:6,y:8,facing:"up"}, maps: /^RD_(24|40|41|42)$/, preview:"assets/world/maps/RD_24.png" }
   ];
@@ -4490,9 +4491,12 @@
       await kingdomOpening();
       return;
     }
+    if (to.map==="SC_22" && !f.duelSolomonHome) {
+      await Overworld.teleport({map:"SC_41",x:7,y:8,facing:"up"});
+      await DominoStory.tower(f);
+    }
     await realmWarp({map:to.map,...to.arrive});
-    if (to.map==="SC_22" && !f.duelSolomonHome) await DominoStory.tower(f,say);
-    else if (to.map==="SC_57" && !f.duelFinalsSeen) await DominoStory.finals(f,say);
+    if (to.map==="SC_57" && !f.duelFinalsSeen) await DominoStory.finals(f,say);
     else return;
     await persist();
   }
@@ -5674,7 +5678,7 @@
     if (map==="NewBarkTown_ElmsLab" && johto.flag("FLAG_ELMS_LAB_PREVENT_PLAYER_ESCAPE") && !johto.flag("FLAG_GOT_STARTER"))
       return [labEthan];
     if (map==="RD_40" && player.flags.duelSolomonSoulTaken) return DominoStory.island;
-    if (map==="SC_22" && player.flags.duelSolomonHome) return [DominoStory.kaiba];
+    if (map==="SC_22" && player.flags.duelSolomonHome && !player.flags.duelKaibaAway) return [DominoStory.kaiba];
     const out = megaStoneBalls(map).concat(OLD_GAME_BALLS.filter((b) => b.map === map), isHoenn(map) ? hoennDecor.overlay(map).people : [], map === PYRAMID_FLOOR ? pyramidPeople() : []);
     if(window.TeamFashion&&TeamFashion.vendors.some(v=>v.map===map&&TeamFashion.unlocked(player,v.id))){const present=(WORLD_MAPS[map]?.people||[]).flatMap(a=>{const v=visible(a,map);return v?[v===true?a:{...a,...v}]:[];});out.push(...TeamFashion.people(map,player,out,present));}
     // Sinnoh's Centers are single-floor, so Jubilife hosts him by the lobby.
@@ -14967,6 +14971,8 @@
         adjustWild: (mon, table) => { SinnohDaily.apply(player); const m = roamerWild(Encounters.leadWild(mon, leadMon(), table), table); return !m ? m : player.location.map === "BattleFrontier_BattlePikeRoomWildMons" ? hoennFrontier.pikeWild(m) : player.location.map === PYRAMID_FLOOR ? hoennFrontier.pyramidWild(m) : m; }, allowWild: (mon) => !DexNav.active(player) && !SinnohPark.suppresses(player) && !SinnohRadar.suppresses(player) && !Sevii.tanobyLocked(player.flags, player.location.map) &&
           !JohtoAlph.locked(player.location.map, alphSolved()) && repelAllows(mon),
         onMap: (m) => {
+          // Crossing the apron or reloading a save is still the same visit.
+          if (player.flags.duelKaibaAway && !KAIBA_CORP.test(m)) delete player.flags.duelKaibaAway;
           Kalos.visit(player,m);
           Alola.visit(player,m);
           Galar.visit(player,m);

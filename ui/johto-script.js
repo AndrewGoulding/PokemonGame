@@ -149,11 +149,31 @@
 
     // ---------- Text ----------
     const buffers = {};
+    const hgTMs = {51:"Roost", 60:"Drain Punch", 62:"Silver Wind", 89:"U-turn", 91:"Flash Cannon"};
     function text(id) {
+      // Keep the question visible with Yes/No and avoid splitting the
+      // aide's sentences across the smaller Mart dialogue box.
+      if (/^msg_0557_T22FS0101_0000[23]$/.test(id)) return [
+        "I've been waiting for you, " + env.player().name + "!",
+        "Professor Elm sent me here.",
+        "Will you take care of this Egg?"
+      ];
+      if (/^msg_0557_T22FS0101_0000[56]$/.test(id)) return [
+        "Professor Elm got a phone call\nafter you left.",
+        'He said, "I can’t think of anyone\nmore suited than ' + env.player().name + '!"',
+        "He asked me to bring you the Egg.",
+        "Keep it in your party as you walk.\nA Pokémon will hatch from it!",
+        "Please take good care of it!"
+      ];
       const pages = DATA().messages[id];
       if (!pages) return null;
       const p = env.player();
-      return pages.map((s) => s.replace(/\{BUF(\d+)\}/g, (m, n) => (buffers[n] != null ? buffers[n] : n === "0" ? p.name : "")));
+      return pages.map((s) => {
+        if (s.includes("TM")) s = Bag.machineText(s, hgTMs);
+        if (id === "msg_0558_T22GYM0101_00004" && s.includes("used only once"))
+          s = "You can use a TM as many times\nas you like.";
+        return s.replace(/\{BUF(\d+)\}/g, (m, n) => (buffers[n] != null ? buffers[n] : n === "0" ? p.name : ""));
+      });
     }
 
     // These two scenes use the local map lanes rather than HGSS matrix coordinates.
@@ -498,7 +518,12 @@
           // People and movement.
           case "FacePlayer": if (ctx.person) await env.facePlayer(ctx.person); break;
           case "SceneMovement": pending.push({ who: who(a[0]), localMoves: a.slice(1) }); break;
-          case "ApplyMovement": if (z.moves[a[1]]) pending.push({ who: who(a[0]), moves: z.moves[a[1]], label: zone + ":" + a[1] }); break;
+          case "ApplyMovement":
+            // Both original exits stop at the aisle on this larger Mart map.
+            // Route around the player and shelves to the actual door.
+            if (a[0] === "obj_T22FS0101_assistantm") pending.push(track(a[0], "to:4,6", "walk_down"));
+            else if (z.moves[a[1]]) pending.push({ who: who(a[0]), moves: z.moves[a[1]], label: zone + ":" + a[1] });
+            break;
           case "WaitMovement": await flush(); break;
           case "ShowPerson": case "MakeObjectVisible": await flush(); env.show(a[0]); break;
           case "HidePerson": await flush(); env.hide(a[0]); break;

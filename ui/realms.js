@@ -224,13 +224,16 @@ window.DominoStory = (() => {
   }
 
   const exodia=["Right Leg","Right Arm","Exodia","Left Arm","Left Leg"].map(part=>part==="Exodia"?"Exodia the Forbidden One":part+" of the Forbidden One");
-  async function tower(f,say) {
+  async function tower(f) {
     guest("rd_yugi",5,5,"right");
     guest("rd_kaiba",9,5,"left");
-    await Overworld.act([{who:"player",moves:["walk_up","walk_up"]}]);
-    await say("Yugi: Where's my grandpa, Kaiba? Let him go!");
+    guest("rd_joey",3,6,"up");
+    guest("rd_tea",4,6,"up");
+    guest("sc_person_49",10,6,"up");
+    await Overworld.act([{who:"player",moves:["walk_up"]}]);
     const yugi=(line,cards)=>speech("Yugi",5,5,line,cards);
     const rival=(line,cards)=>speech("Kaiba",9,5,line,cards);
+    await yugi("Where's my grandpa, Kaiba? Let him go!");
     await rival("Beat me and he walks out of here with you.");
     await yugi("Then deal. I'm using Grandpa's deck!");
     await rival("Blue-Eyes White Dragon! Attack!",["Blue-Eyes White Dragon"]);
@@ -240,12 +243,14 @@ window.DominoStory = (() => {
     await yugi("Exodia, obliterate!",exodia);
     await Overworld.shake(8,{x:2,y:1});
     await rival("Exodia... You actually did it. I lost.");
-    guest("rd_grandpa",7,3,"down");
-    await Overworld.act([{who:"rd_grandpa",moves:["walk_down","walk_down"]}]);
-    await say(["Yugi wins the duel!","Solomon: I knew you'd take good care of my deck, Yugi. Let's go home.",
-      "Kaiba: {PLAYER}, you came all this way. Come talk to me when you're ready to duel."]);
+    // The passage on the right leads to the next cabin.
+    await Overworld.act([{who:"rd_kaiba",moves:Array(5).fill("walk_right")}]);
+    Overworld.removeObject("rd_kaiba");
+    guest("rd_grandpa",7,4,"down");
+    await Overworld.act([{who:"rd_grandpa",moves:["walk_down","face_left"]}]);
+    await speech("Solomon",7,5,"I knew you'd take good care of my deck, Yugi. Let's go home.");
     f.duelSolomonHome=true;
-    Overworld.refreshPeople();
+    f.duelKaibaAway=true;
   }
 
   async function finals(f,say) {
