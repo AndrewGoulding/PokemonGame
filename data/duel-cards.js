@@ -74,7 +74,7 @@ window.YUGIOH_DUELISTS = {
   C.formerNames = {"Winged Dragon,Guardian of the Fortress #1": 6, "Red-Eyes B. Dragon": 40, "B. Skull Dragon": 85, "Dimensional Warrior": 95, "Zera The Mant": 158, "Swordsman from a Foreign Land": 178, "Man-eating Black Shark": 253, "Trakadon": 255, "Eternal Draught": 287, "Bright Castle": 288, "Meteor B. Dragon": 319, "Dark Magic Ritual": 325, "Gamma The Magnet Warrior": 364, "Harpie's Brother": 490, "Kinetic Soldier": 519, "Amazon Archer": 578, "Dark Magician's Tome of Black Magic": 601, "Cathedral of Nobles": 607, "Makiu": 610, "Mystical Beast Serket": 612, "The Dragon dwelling in the Cave": 656, "Reversal of Graves": 671, "Hidden Soldier": 716, "Master of Dragon Soldier": 721, "F.G.D.": 722, "Vampire Orchis": 759, "Hidden Book of Spell": 804, "D. D. Warrior Lady": 820, "D. D. Trainer": 834, "D. D. Borderline": 874, "D. D. Assailant": 931, "Dangerous Machine TYPE-6": 932, "Big Core": 1056, "Elemental Hero Avian": 1106, "Elemental Hero Burstinatrix": 1107, "Elemental Hero Clayman": 1108, "Elemental Hero Sparkman": 1109, "Elemental Hero Flame Wingman": 1129, "Elemental Hero Thunder Giant": 1130};
   // (names a card's text uses for another card: Amphibious Bugroth's "Defender of the Sea", Sentinel of the Seas)
   for (const [a, t] of Object.entries({"Defender of the Sea": "Sentinel of the Seas"})) C.formerNames[a] = C.cards.findIndex((c) => c && c[0] === t);
-  C.types[21] = "Divine-Beast"; C.attributes[7] = "DIVINE";
+  C.types[21] = "Divine-Beast"; C.types[22] = "Creator God"; C.attributes[7] = "DIVINE";
 })();
 
 // One entry per set, in unlock order. All 1,968 DM-era cards occur once.
@@ -1115,6 +1115,116 @@ window.YUGIOH_SETS = {
   },
 };
 
+// Duel Memories: append only. IDs 1–2165 also occur in old saved decks.
+window.YUGIOH_CARDS.cards.push(
+  ["Ipiria", "If Summoned, draw 1 card. This effect can only be used once per turn across all copies.", "effect", 20, 5, 2, 500, 500, 0],
+  ["Trap Hole of Spikes", "When an opposing monster Normal or Special Summoned this turn attacks, destroy it. If destroyed, deal half its original ATK to your opponent.", "trap", 0, 0, 0, -1, -1, 0],
+  ["Silent Magician LV4", "When your opponent draws one or more cards, gain 1 Spell Counter (max 5). Gain 500 ATK per counter. In your next Standby Phase after reaching 5, you may send this card to the GY to Special Summon Silent Magician LV8 from your hand or Deck.", "effect", 18, 1, 4, 1000, 1000, 0],
+  ["Silent Magician LV8", "Cannot be Normal Summoned or Set. Must be Special Summoned by \"Silent Magician LV4\" and cannot be Special Summoned by other ways. Unaffected by opposing Spell effects.", "effect", 18, 1, 8, 3500, 1000, 0],
+  ["Giant Rex", "Cannot attack directly. Once per turn, if banished, you can Special Summon this card. It gains 200 ATK per Dinosaur you have banished at that time.", "effect", 9, 5, 4, 2000, 1200, 0],
+  ["Guardian Eatos", "You may Special Summon this from your hand if your GY has no monsters. Send an Equip Spell attached to this card to the GY to target and banish up to 3 opposing GY monsters. Gain 500 ATK per monster banished until this turn ends.", "effect", 17, 6, 8, 2500, 2000, 0],
+  ["Gold Sarcophagus", "Banish a card from your Deck face-up. Add that card to your hand during your second subsequent Standby Phase.", "spell", 0, 0, 0, -1, -1, 0],
+  ["Gold Moon Coin", "Give your opponent 2 cards from your hand, then draw 2. Activate only once per turn.", "spell", 0, 0, 0, -1, -1, 0],
+  ["Magicians Unite", "With at least two Attack Position Spellcasters, target one of them. Its ATK becomes 3000 this turn. Your other Spellcasters cannot attack for the rest of this turn.", "spell", 0, 0, 0, -1, -1, 0],
+  ["Toon Rollback", "Target a Toon you control. It can make a second attack in each Battle Phase this turn.", "spell", 0, 0, 0, -1, -1, 0],
+  ["Toon Mask", "With Toon World in play on your side, target an opposing face-up monster. Special Summon a Toon from your hand or Deck up to its Level, ignoring Summoning conditions.", "trap", 0, 0, 0, -1, -1, 0],
+  ["Magician's Circle", "When a Spellcaster attacks, both players Special Summon a Spellcaster with at most 2000 ATK from their own Deck in Attack Position.", "trap", 0, 0, 0, -1, -1, 0],
+  ["Dark Renewal", "When your opponent Normal or Special Summons, target a summoned monster and your Spellcaster. Send both to the GY. You may then Special Summon a DARK Spellcaster from your Deck or GY.", "trap", 0, 0, 0, -1, -1, 0],
+  ["Blockman", "Tribute this to summon one Block Token per turn of yours this spent face-up on your field. Tokens are Level 4 EARTH Rock monsters (1000/1500), appear in Defense Position and cannot attack.", "effect", 6, 5, 4, 1000, 1500, 0],
+  ["Left Arm Offering", "If you have at least 2 other cards in hand, banish your hand to search for a Spell. You cannot Set Spells or Traps the turn you activate this.", "spell", 0, 0, 0, -1, -1, 0],
+  ["Holactie the Creator of Light", "Cannot be Normal Summoned/Set. Must be Special Summoned from your hand by Tributing the original Slifer the Sky Dragon, Obelisk the Tormentor and The Winged Dragon of Ra. This Summon cannot be negated. You win when you Special Summon this card.", "effect", 22, 7, 12, -1, -1, 0],
+  ["Soul Charge", "Once per turn, target monsters in your GY. Special Summon them and lose 1000 LP per monster Summoned. You cannot conduct your Battle Phase this turn.", "spell", 0, 0, 0, -1, -1, 0],
+  ["Magnet Reverse", "Target a banished Machine or Rock you own or one in your GY that cannot be Normal Summoned or Set. Special Summon it.", "spell", 0, 0, 0, -1, -1, 5],
+  ["Gingerbread House", "Once per turn during the opposing Standby Phase, you may give opposing monsters 600 ATK permanently, then destroy those with at least 2500 ATK and gain 500 LP per destruction.", "spell", 0, 0, 0, -1, -1, 4],
+  ["Kuribandit", "During the End Phase of the turn this was Normal Summoned, you may Tribute it to excavate 5 cards. You may keep one Spell or Trap. Send the rest to the GY.", "effect", 3, 2, 3, 1000, 700, 0],
+  ["Orgoth the Relentless", "Once per turn roll three dice. Gain 100 ATK and DEF per pip until the end of the opponent's turn. Doubles of 1 or 2 prevent destruction for that time, 3 or 4 draw two cards, 5 or 6 allow a direct attack this turn. Triples give all three.", "effect", 15, 5, 7, 2500, 2450, 0],
+  ["Gandora the Dragon of Destruction", "Cannot be Special Summoned. Pay half your LP to destroy and banish every other card on the field. Gain 300 ATK per card destroyed. During the End Phase of the turn this was Normal or Flip Summoned, send it to the GY.", "effect", 1, 2, 8, 0, 0, 0],
+  ["Valkyrie Dritte", "On Normal or Special Summon you may search your Deck for a Valkyrie card other than Valkyrie Dritte once per turn. Gain 200 ATK per banished opposing monster.", "effect", 17, 1, 4, 1000, 1600, 0],
+  ["Valkyrie Zweite", "On Summon you may target and destroy an opposing monster. After damage calculation if this battled, you may target a Continuous Spell in your GY and return it to your hand. Each effect once per turn.", "effect", 17, 1, 5, 1600, 1600, 0],
+  ["Valkyrie Brunhilde", "Unaffected by opposing Spells. Gain 500 ATK per opposing monster. When your opponent attacks, you may lose exactly 1000 DEF to protect your Valkyries from battle destruction for the turn.", "effect", 17, 1, 7, 1800, 2000, 0],
+  ["Final Light", "Once per turn pay 1000 LP per differently named Valkyrie targeted in your GY. Special Summon them. Your opponent can then Special Summon up to that many monsters with at most 2000 ATK from their GY.", "spell", 0, 0, 0, -1, -1, 0],
+  ["The Seal of Orichalcos", "Activate once per Duel. Destroy your Special Summoned monsters on activation. Your monsters gain 500 ATK. With at least two face-up attackers your weakest cannot be attacked. Prevent the first effect destruction of this card each turn. You cannot Special Summon from the Extra Deck.", "spell", 0, 0, 0, -1, -1, 2],
+  ["Golden Castle of Stromberg", "During your Standby Phase banish the top 10 cards of your Deck face-down or destroy this card. Once per turn summon a monster that mentions this card from your Deck instead of Normal Summoning or Setting that turn. Destroy opposing attackers and deal half their ATK as damage.", "spell", 0, 0, 0, -1, -1, 2],
+  ["Iron Hans", "On Summon you may summon Iron Knight from your Deck once per turn. Without Golden Castle of Stromberg you then cannot summon from the Extra Deck this turn. With the Castle, gain 1000 ATK per Iron Knight you control.", "effect", 15, 5, 4, 1200, 800, 0],
+  ["Iron Knight", "Lose 1000 ATK while you control Iron Hans. If destroyed by battle or sent from the field to the GY by an effect, you may search for Iron Hans, or any Warrior if Golden Castle of Stromberg is in play. Once per turn.", "effect", 15, 5, 4, 1700, 700, 0],
+  ["Glife the Phantom Bird", "Discard to search for Golden Castle of Stromberg. Once per turn on Normal or Special Summon you may target and destroy an opposing card in a Spell or Trap Zone.", "effect", 16, 6, 4, 1500, 1500, 0],
+  ["Iron Cage", "Once per turn on activation, send one of your monsters to the GY, or an opposing one if Golden Castle of Stromberg is in play. During your Standby Phase you may target that monster in the GY, destroy this card and summon it.", "spell", 0, 0, 0, -1, -1, 4],
+  ["The Eye of Timaeus", "Also Legendary Dragon Timaeus. Once per turn target a Dark Magician monster you control. Use it as the sole Fusion Material to Fusion Summon a monster that names it.", "spell", 0, 0, 0, -1, -1, 0],
+  ["Amulet Dragon", "Dark Magician plus a Dragon. Must be Fusion Summoned using those materials or The Eye of Timaeus. On Special Summon target and banish one or more Spells from either GY. Gain 100 ATK per banished Spell. If destroyed you may target and summon a Spellcaster from your GY.", "fusion", 1, 2, 8, 2900, 2500, 0],
+  ["Dark Magician Girl the Dragon Knight", "Dark Magician Girl plus a Dragon. Must be Fusion Summoned using those materials or The Eye of Timaeus. Once per turn as a Quick Effect send a card from your hand to the GY to target and destroy a face-up card.", "fusion", 1, 2, 7, 2600, 1700, 0],
+  ["The Fang of Critias", "Also Legendary Dragon Critias. Once per turn send a matching Trap from your hand or field to the GY, revealing it if Set. Special Summon the corresponding Fusion Monster from your Extra Deck.", "spell", 0, 0, 0, -1, -1, 0],
+  ["Mirror Force Dragon", "Must be Special Summoned with \"The Fang of Critias\" using Mirror Force. Outside the Damage Step, if your opponent targets one of your monsters with an attack or effect, you may destroy every card they control.", "fusion", 1, 1, 8, 2800, 1200, 0],
+  ["Doom Virus Dragon", "Must be Special Summoned with \"The Fang of Critias\" using Crush Card Virus. On Special Summon inspect opposing monsters, hand and subsequent draws through the opponent's third turn. Destroy monsters among them with at least 1500 ATK.", "fusion", 1, 2, 4, 1900, 1500, 0],
+  ["The Claw of Hermos", "Also Legendary Dragon Hermos. Once per turn send a monster of the required Type from your hand or field to the GY, revealing it if Set, to Special Summon the matching Hermos Fusion from your Extra Deck.", "spell", 0, 0, 0, -1, -1, 0],
+  ["Red-Eyes Black Dragon Sword", "Must be Special Summoned with \"The Claw of Hermos\" using a Dragon. Equip to another face-up monster on Special Summon. Give it 1000 ATK plus 500 ATK and DEF for every Dragon on the field and in either GY.", "fusion", 1, 2, 7, 2400, 2000, 0],
+  ["Rocket Hermos Cannon", "Must be Special Summoned with \"The Claw of Hermos\" using a Warrior. Equip to another face-up monster on Special Summon. It can attack twice and deals piercing battle damage.", "fusion", 15, 1, 4, 1500, 1300, 0],
+  ["Goddess Bow", "Must be Special Summoned with \"The Claw of Hermos\" using a Warrior. Equip to another face-up monster on Special Summon. Negate the opponent's first effect activated in each Battle Phase, then the equipped monster may attack twice that phase.", "fusion", 15, 1, 4, 1500, 1600, 0],
+  ["Time Magic Hammer", "Must be Special Summoned with \"The Claw of Hermos\" using a Spellcaster. Equip to another face-up monster on Special Summon. At the start of a Damage Step against a monster you may roll a die and banish that monster until the Standby Phase that many turns later.", "fusion", 18, 1, 2, 500, 400, 0],
+  ["Tyrant Wing", "Target and equip to a Dragon. Give it 400 ATK and DEF and two attacks on monsters each Battle Phase. Destroy this card in the End Phase if that Dragon attacked a monster this turn.", "trap", 0, 0, 0, -1, -1, 0],
+  ["Tyrant Burst Dragon", "Must be Special Summoned with \"The Fang of Critias\" using Tyrant Wing. Can attack each monster your opponent controls once. You may target a face-up monster you control and equip this to it for 400 ATK and DEF and three attacks per Battle Phase.", "fusion", 1, 1, 8, 2900, 2500, 0],
+  ["Celestial Sword - Eatos", "Noble Arms. Give the equipped monster 500 ATK. When sent from the field to the GY, you may target your Guardian Eatos. It gains 500 ATK for every banished monster.", "spell", 0, 0, 0, -1, -1, 3],
+  ["The Winged Dragon of Ra - Sphere Mode", "Cannot be Special Summoned or Set. Tribute 3 monsters on either side to Normal Summon it to that side. Give control to its owner at the end of the next turn. Cannot attack or be targeted by opposing attacks or effects. Tribute to summon The Winged Dragon of Ra from your hand or Deck with 4000 ATK and DEF, ignoring conditions.", "effect", 21, 7, 10, -1, -1, 0],
+  ["The Winged Dragon of Ra - Immortal Phoenix", "Cannot be Normal Summoned or Set. Must be Special Summoned by its own effect. When Ra goes from field to your GY, summon this from your GY without a response to the effect. Unaffected by other effects. Pay 1000 LP to send a monster to the GY. At End Phase send this to the GY to summon Sphere Mode from hand, Deck or GY ignoring conditions.", "effect", 21, 7, 10, 4000, 4000, 0],
+  ["Paladin of Dark Dragon", "Ritual Summon using Dark Dragon Ritual. When attacking a Defense Position monster, destroy it at the start of the Damage Step. Once per turn Tribute this to summon a Red-Eyes monster other than Red-Eyes B. Chick from hand or Deck.", "ritual", 1, 2, 4, 1900, 1200, 0],
+  ["Dark Dragon Ritual", "Ritual Summon \"Paladin of Dark Dragon\" by Tributing at least 4 Levels from hand or field. During a later Main Phase banish this from your GY to search for a Red-Eyes Spell or Trap.", "spell", 0, 0, 0, -1, -1, 6],
+  ["Lord of the Red", "Ritual Summon using Red-Eyes Transmigration. In response to a card or effect other than Lord of the Red, you may target and destroy a monster. You may also respond by targeting and destroying a Spell or Trap. Each once per turn.", "ritual", 1, 4, 8, 2400, 2100, 0],
+  ["Red-Eyes Transmigration", "Ritual Summon \"Lord of the Red\" with at least 8 Levels by Tributing monsters from hand or field or banishing Red-Eyes monsters from your GY, except Red-Eyes B. Chick. You may combine both methods.", "spell", 0, 0, 0, -1, -1, 6],
+  ["Electromagnetic Turtle", "Once per Duel during the opposing Battle Phase, banish this card from your GY to end that Battle Phase.", "effect", 7, 1, 4, 0, 1800, 0],
+  ["Holding Legs", "On Summon return all Set Spells and Traps to their owners' hands. Banish this card from your GY to target an opposing Set Spell or Trap. It cannot be activated until the end of your opponent's next turn.", "effect", 3, 2, 4, 800, 600, 0],
+  ["Clockwork Night", "All face-up monsters become Machines. Your Machines gain 500 ATK and DEF and opposing Machines lose 500 ATK and DEF. Banish this from the GY and discard one to search for an EARTH Machine. Each effect once per turn.", "spell", 0, 0, 0, -1, -1, 4],
+  ["Berserker Soul", "Once per turn after inflicting 1500 or less direct battle damage discard your hand of at least one card. Excavate up to 8 cards one by one. Send monsters to the GY and deal 500 damage each. Stop at the first non-monster and leave it on top.", "spell", 0, 0, 0, -1, -1, 5],
+  ["Summon Dice", "Once per turn pay 1000 LP to roll a die. On 1 or 2 you may Normal Summon immediately. On 3 or 4 you may Special Summon from your GY. On 5 or 6 you may Special Summon a Level 5 or higher monster from your hand.", "spell", 0, 0, 0, -1, -1, 0],
+  ["Anti-Magic Arrows", "At the start of the Battle Phase, prevent all Spell and Trap activations and their effects from being activated for the rest of this turn. Neither player can respond to this activation.", "spell", 0, 0, 0, -1, -1, 5],
+  ["Card of Demise", "Once per turn draw until you have three cards. Your opponent takes no further damage this turn. Send your hand to the GY in the End Phase. No Special Summons for you this turn.", "spell", 0, 0, 0, -1, -1, 0],
+  ["Double Magical Arm Bind", "Tribute two monsters and target two opposing face-up monsters. Take both until your End Phase.", "trap", 0, 0, 0, -1, -1, 0],
+  ["Guarded Treasure", "Discard five cards to draw two. While active draw two instead of one for the normal draw in your Draw Phase.", "spell", 0, 0, 0, -1, -1, 4],
+  ["Harpie Lady Phoenix Formation", "Control at least three Harpie Lady or Harpie Lady Sisters. Target as many opposing monsters as possible up to that number and destroy them. Deal the highest original ATK destroyed as damage. No Battle Phase or Special Summons from Deck or Extra Deck this turn.", "spell", 0, 0, 0, -1, -1, 0],
+  ["Rebellion", "Once per turn during the Battle Phase target an opposing monster. Take it until that phase ends. Your other monsters cannot attack again this turn.", "spell", 0, 0, 0, -1, -1, 5],
+  ["Relay Soul", "Special Summon one monster from your hand. While face-up under your control it prevents damage to you. When it leaves the field your opponent wins.", "trap", 0, 0, 0, -1, -1, 0],
+  ["Ocean of Regeneration", "Once per turn target a WATER monster with 1000 ATK or less in your GY. Special Summon it and destroy it in the End Phase.", "spell", 0, 0, 0, -1, -1, 4],
+  ["Flying Elephant", "Once per opponent's turn prevent destruction by their card effect. If applied, during their End Phase gain the ability to win next turn by dealing direct battle damage.", "effect", 11, 6, 4, 1850, 1300, 0],
+  ["Dice Dungeon", "On activation you may search for Dimension Dice. At the start of each Battle Phase you may have each player roll a die for their monsters' ATK this turn. Results 1 to 6 subtract 1000, add 1000, subtract 500, add 500, halve or double ATK.", "spell", 0, 0, 0, -1, -1, 2],
+  ["Dimension Dice", "If you control a card that requires a die roll, Tribute a monster to Special Summon a monster requiring a die roll from your hand or Deck.", "spell", 0, 0, 0, -1, -1, 0],
+  ["Juragedo", "Once per turn during the Battle Step you may Special Summon this card from hand and gain 1000 LP. As a Quick Effect Tribute it to target a face-up monster you control and give it 1000 ATK until the end of the next turn.", "effect", 3, 2, 4, 1700, 1300, 0],
+  ["Multiple Destruction", "Once per turn if both hands have at least three cards return each hand to the bottom of its owner's Deck in any order. Lose 300 LP per card returned (leave at least 1 LP), then each player draws five.", "trap", 0, 0, 0, -1, -1, 0],
+  ["Blue Flame Swordsman", "Once per turn in either Battle Phase, target another Warrior you control. Lose 600 ATK to give it 600 ATK. If destroyed by your opponent and sent to your GY, you may banish this and revive a FIRE Warrior from your GY.", "effect", 15, 4, 4, 1800, 1600, 0],
+  ["Knight of Twin Swords", "Can attack monsters twice. Once per turn if you control a card requiring a die roll, Special Summon this from hand. Once per turn roll 3 dice and gain 350 ATK per pip this turn. If any match, you may Special Summon a monster from hand.", "effect", 15, 5, 3, 350, 200, 0],
+  ["Orichalcos Shunoros", "Cannot be Normal Summoned or Set. When your Normal Monster is destroyed in battle you may Special Summon this from hand. Gain 1000 ATK per opposing monster. Protect face-up Level 4 Normal Monsters from effect destruction.", "effect", 7, 2, 10, -1, 0, 0],
+  ["Royal Straight", "Send Queen's Knight, King's Knight and Jack's Knight from your hand or face-up field to the GY to Special Summon a monster mentioning all three from hand, Deck, Extra Deck or GY.", "spell", 0, 0, 0, -1, -1, 5],
+  ["Royal Straight Slasher", "Cannot be Normal Summoned or Set. Must be Special Summoned with \"Royal Straight\". With Queen's Knight, King's Knight and Jack's Knight in your GY you may send one monster of each Level 1 through 5 from hand or Deck to the GY to destroy all opposing cards. When destroyed by battle you may revive up to three LIGHT Warriors. Each effect once per turn.", "effect", 15, 1, 6, 2400, 1350, 0],
+  ["Ties of the Brethren", "Pay 2000 LP. Target your Level 4 or lower monster and summon two monsters from your Deck matching its Type, Attribute and Level. All three must have different names. No further Special Summons or Battle Phase this turn.", "spell", 0, 0, 0, -1, -1, 0],
+  ["Underworld Circle", "Once per Duel with five monsters in each GY destroy all monsters and banish all monsters from both Decks face-down. You may revive a Normal Monster. Each Standby Phase both players may revive one monster ignoring conditions, banishing it when it leaves.", "spell", 0, 0, 0, -1, -1, 4],
+  ["Five Star Twilight", "Tribute your only monster, which must be Level 5. Summon Kuribah, Kuribee, Kuriboo, Kuribeh and Kuriboh from hand, Deck or GY. They cannot be Tributed for a Tribute Summon. Once per turn.", "spell", 0, 0, 0, -1, -1, 0],
+  ["Kuribabylon", "Gain 300 ATK and DEF per Kuriboh monster you control or in your GY. Once per turn choose one effect. Summon this from hand with more monsters in your GY than your opponent, or in your Main or Battle Phase return it to hand and summon Kuribah, Kuribee, Kuriboo, Kuribeh and Kuriboh from hand or GY in Attack Position.", "effect", 3, 2, 5, 1500, 1000, 0],
+  ["Kuribah", "Treated as a Kuriboh card. Once per turn when your Kuriboh monster is destroyed in battle summon a different monster with 300 ATK and 200 DEF from your Deck. Tribute this and the other four brothers from hand or field to summon Kuribabylon from hand, Deck or GY.", "effect", 3, 2, 1, 300, 200, 0],
+  ["Kuribee", "Treated as a Kuriboh card. Once per turn when your Kuriboh monster is destroyed by battle you may search for a Spell or Trap mentioning Kuriboh. Once per turn when attacked with another Kuriboh you may set all your other monsters' ATK to 0 this turn and negate the attack.", "effect", 3, 2, 1, 300, 200, 0],
+  ["Kuriboo", "Treated as a Kuriboh card. When your opponent attacks discard this to search for a different Kuriboh monster. Once per turn as a Quick Effect discard a Trap to target and weaken an opposing face-up monster by 1500 ATK this turn.", "effect", 3, 2, 1, 300, 200, 0],
+  ["Kuribeh", "Treated as a Kuriboh card. As a Quick Effect discard to give a targeted Kuriboh monster you control 1500 ATK. Tribute this and the other four brothers from hand or field to recover Kuribandit from Deck or GY. You may then immediately Normal Summon a Fiend.", "effect", 3, 2, 1, 300, 200, 0],
+  ["Valkyrie Erste", "If Special Summoned from hand by a Spell you may target and recover Mischief of the Time Goddess from your GY. While controlling another named Valkyrie you may banish a monster from your opponent's GY to copy its original ATK this turn as a Quick Effect. Each once per turn.", "effect", 17, 1, 6, 1600, 1800, 0],
+  ["Valkyrie's Embrace", "If all your monsters are Valkyries, target your Attack Position Valkyrie and a face-up opposing monster. Switch yours to Defense and banish theirs. You can only Special Summon Valkyries this turn. Once per turn.", "spell", 0, 0, 0, -1, -1, 0],
+  ["Ride of the Valkyries", "Summon differently named Valkyries from hand. If three or more, prevent battle damage to you through the next turn. In your End Phase shuffle all your monsters into the Deck. Once per turn banish this from the GY to search for Mischief of the Time Goddess.", "spell", 0, 0, 0, -1, -1, 0],
+  ["Mischief of the Time Goddess", "At the end of your Battle Phase with only Valkyries on your field and at least one, send this to the GY and skip to your next Battle Phase. Cannot be chained or responded to. Cannot be activated again through that next turn.", "spell", 0, 0, 0, -1, -1, 5],
+  ["Loge's Flame", "While you control a Valkyrie, opposing monsters with 2000 ATK or less cannot attack. If destroyed by your opponent's effect, you may summon a Level 5 or higher Valkyrie from your hand or Deck.", "trap", 0, 0, 0, -1, -1, 4],
+  ["Apple of Enlightenment", "Target and banish opposing GY cards up to your Valkyrie count. If Set on your field and removed by an opposing effect to the GY or banishment, you may draw one card plus one per Valkyrie you control.", "trap", 0, 0, 0, -1, -1, 0],
+  ["Fortune Chariot", "Union Monster. Always a Valkyrie card. Once per turn equip to a Fairy you control or unequip and Special Summon this card. Destroy it instead of the equipped monster. Grants direct attacks at half damage when bypassing monsters.", "effect", 17, 6, 6, 1000, 2000, 0],
+  ["Pegasus Wing", "With a Union monster in your GY, target any number of your Valkyries. They can attack directly this turn but deal half battle damage when bypassing monsters.", "spell", 0, 0, 0, -1, -1, 0],
+  ["Goddess Skuld's Oracle", "If you control only Valkyrie monsters on activation, you may search for Goddess Verdande's Guidance. Once per turn inspect and reorder the top three cards of the opponent's Deck. Only Fairy monsters can be summoned by you for the rest of the turn. Activate once per turn.", "spell", 0, 0, 0, -1, -1, 4],
+  ["Goddess Verdande's Guidance", "If you control only Valkyrie monsters on activation you may search for Goddess Urd's Verdict. Once per turn declare Monster, Spell or Trap. Reveal the top opposing card. They Set it on a match, otherwise add it to hand. Activate once per turn.", "spell", 0, 0, 0, -1, -1, 4],
+  ["Goddess Urd's Verdict", "Opposing effects cannot target or destroy your Valkyries. Once per turn declare a card name and target a Set opposing card. Reveal it and banish it if correct. Otherwise banish one of your cards.", "spell", 0, 0, 0, -1, -1, 4],
+  ["Lullaby of Obedience", "Pay 2000 LP to declare a monster. If your opponent has it in their Deck they reveal a copy and choose whether to give it to your hand or let you summon it in Attack Position ignoring conditions.", "spell", 0, 0, 0, -1, -1, 0]
+);
+window.YUGIOH_SETS.memories = {
+  level: 15, name: "Duel Memories", full: "Duel Memories", item: "duel-memories-pack",
+  cover: "Silent Swordsman LV7", label: "DM",
+  text: "Cards from the original series printed after its finale.",
+  colors: ["#30234c", "#e2ab52"],
+  common: ["Spell Absorption", "Ipiria", "Trap Hole of Spikes", "Gold Moon Coin", "Magicians Unite", "Toon Rollback", "Magician's Circle", "Valkyrie Dritte", "Final Light", "Iron Hans", "Iron Knight", "Iron Cage", "Tyrant Wing", "Celestial Sword - Eatos", "Dark Dragon Ritual", "Holding Legs", "Rebellion", "Ocean of Regeneration", "Flying Elephant", "Dice Dungeon", "Dimension Dice", "Juragedo", "Blue Flame Swordsman", "Knight of Twin Swords", "Orichalcos Shunoros", "Five Star Twilight", "Kuribah", "Kuribee", "Kuriboo", "Kuribeh", "Valkyrie Erste", "Valkyrie's Embrace", "Loge's Flame", "Apple of Enlightenment", "Fortune Chariot", "Pegasus Wing", "Goddess Skuld's Oracle", "Goddess Verdande's Guidance"],
+  rare: ["Silent Magician LV4", "Giant Rex", "Toon Mask", "Blockman", "Left Arm Offering", "Magnet Reverse", "Gingerbread House", "Kuribandit", "Valkyrie Zweite", "Glife the Phantom Bird", "Rocket Hermos Cannon", "Goddess Bow", "Time Magic Hammer", "Paladin of Dark Dragon", "Red-Eyes Transmigration", "Clockwork Night", "Summon Dice", "Anti-Magic Arrows", "Double Magical Arm Bind", "Guarded Treasure", "Relay Soul", "Multiple Destruction", "Royal Straight", "Royal Straight Slasher", "Underworld Circle", "Kuribabylon", "Ride of the Valkyries", "Goddess Urd's Verdict", "Lullaby of Obedience"],
+  super: ["Silent Swordsman LV5", "Guardian Eatos", "Dark Renewal", "Soul Charge", "Valkyrie Brunhilde", "Amulet Dragon", "Dark Magician Girl the Dragon Knight", "Mirror Force Dragon", "Doom Virus Dragon", "Red-Eyes Black Dragon Sword", "Tyrant Burst Dragon", "Electromagnetic Turtle", "Berserker Soul", "Harpie Lady Phoenix Formation", "Ties of the Brethren", "Mischief of the Time Goddess"],
+  ultra: ["Silent Magician LV8", "Gold Sarcophagus", "Orgoth the Relentless", "Gandora the Dragon of Destruction", "Golden Castle of Stromberg", "The Eye of Timaeus", "The Fang of Critias", "The Claw of Hermos", "Lord of the Red", "Card of Demise"],
+  secret: ["Silent Swordsman LV7", "Holactie the Creator of Light", "The Seal of Orichalcos", "The Winged Dragon of Ra - Sphere Mode", "The Winged Dragon of Ra - Immortal Phoenix"],
+};
+
 // Use pack rarity for dismantling, crafting and duel rewards too.
 (() => {
   const rarity = window.YUGIOH_RARITY.split("");
@@ -1137,3 +1247,27 @@ window.YUGIOH_SETS = {
   window.YUGIOH_CARDS.packById = packById;
   window.YUGIOH_RARITY = rarity.join("");
 })();
+
+// Original geometric crests for cards beyond the last legacy sprite sheet.
+window.YUGIOH_CARDS.drawCrest = function(g,n,x,y,w,h) {
+  if(n<=2165 || !this.cards[n])return false;
+  const [name,,kind]=this.cards[n];
+  const hue=(n*137)%360, ink="#17152d", gold="#ffe5a1";
+  const rect=(color,...args)=>{g.fillStyle=color;g.fillRect(...args);};
+  g.save();g.translate(x,y);g.scale(w/80,h/80);
+  rect(ink,0,0,80,80);
+  for(let i=0;i<8;i++)rect('hsl('+hue+',48%,'+(18+i*4)+'%)',2+i*4,2+i*4,76-i*8,76-i*8);
+  g.translate(40,40);
+  for(let i=0;i<8;i++){
+    g.rotate(Math.PI/4);
+    rect(gold,-1,-37,2,5);
+    rect(ink,-7,-28,14,14);
+    rect(gold,-5,-26,10,10);
+  }
+  g.beginPath();g.arc(0,0,23,0,Math.PI*2);g.fillStyle=ink;g.fill();
+  g.strokeStyle=gold;g.lineWidth=2;g.stroke();
+  g.fillStyle=kind==="spell"?"#8dfadc":kind==="trap"?"#ffa4cf":gold;
+  g.font="bold 22px serif";g.textAlign="center";g.textBaseline="middle";
+  g.fillText(name.split(/[ -]/).map(s=>s[0]).join("").slice(0,2),0,1,34);
+  g.restore();return true;
+};

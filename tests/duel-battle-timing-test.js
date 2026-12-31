@@ -18,6 +18,10 @@ const names = options => options.filter(o => o.card).map(o => C.name(o.card.no))
 async function catalog() {
   let count = 0, actions;
   const d = duel((d, req) => {
+    if(req.type==="respond"){
+      assert.deepEqual(names(req.options),["Anti-Magic Arrows"]);
+      return req.options.findIndex(o=>o.pass);
+    }
     assert.equal(req.type,"battle");
     actions = req.options.filter(o => o.act === "activate");
     return req.options.findIndex(o => o.end);

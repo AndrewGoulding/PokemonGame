@@ -167,6 +167,7 @@
     for (let i = 0; i < s.length; i++) draw(g, (big ? "digit-" : "small-") + s[i], right - (s.length - i) * step - (big ? 0 : 8 - step), y);
   }
   function art(g, n, x, y, w, h) {
+    if (window.YUGIOH_CARDS?.drawCrest?.(g,n,x,y,w,h)) return;
     const C = st.opts.cards, sheet = image("assets/yugioh/cards/" + String(Math.floor(n / C.perSheet)).padStart(2, "0") + ".png");
     if (!ready(sheet)) return;
     const k = n % C.perSheet;
@@ -266,7 +267,7 @@
         if (c[8]) draw(g, c[2] + "-" + c[8], 96, 144);
       } else {
         if (c[4]) draw(g, attrIcon(c[4]), 80, 144);
-        if (c[3]) draw(g, "type-" + c[3], 96, 144);
+        if (c[3] && c[3] <= 21) draw(g, "type-" + c[3], 96, 144);
         draw(g, "atk", 120, 144); draw(g, "def", 120, 152);
         digits(g, c[6], 160, 144, true); digits(g, c[7], 160, 152, true);
       }
@@ -856,6 +857,7 @@
   function draw(g, name, x, y) { const im = P(name); if (ready(im)) g.drawImage(im, x, y); }
   function drawT(g, name, x, y) { const im = TR(name); if (ready(im)) g.drawImage(im, x, y); }
   function art(g, n, x, y, w, h) {
+    if (window.YUGIOH_CARDS?.drawCrest?.(g,n,x,y,w,h)) return;
     const C = st.opts.cards, sheet = image("assets/yugioh/cards/" + String(Math.floor(n / C.perSheet)).padStart(2, "0") + ".png");
     if (!ready(sheet)) return;
     const k = n % C.perSheet;
@@ -898,7 +900,7 @@
       return;
     }
     if (c[4]) drawT(g, window.TrunkScreen.attrIcon(c[4]), 152, 144);
-    if (c[3]) drawT(g, "type-" + c[3], 168, 144);
+    if (c[3] && c[3] <= 21) drawT(g, "type-" + c[3], 168, 144);
     draw(g, "star", 184, 144); draw(g, "stat-" + Math.min(9, c[5]), 184, 152);
     draw(g, "atk", 192, 144); draw(g, "def", 192, 152);
     const z = st.infoZone;
@@ -1245,6 +1247,14 @@
       }
       if (e.k === "grave" || e.k === "banished") {
         const pl = st.duel.players[e.p];
+        if(e.p===0&&e.k==="grave"){
+          const choices=req.options.flatMap((o,i)=>o.act==="grave-effect"?[i]:[]);
+          if(choices.length){
+            const selected=await menu(["View Graveyard",...choices.map(i=>req.options[i].label)],40,48);
+            if(selected<0)continue;
+            if(selected>0)return choices[selected-1];
+          }
+        }
         await cardList((e.p ? st.opts.foe.name + "'s " : "Your ") + (e.k === "grave" ? "Graveyard" : "removed cards"), pl[e.k].filter(c=>!c.faceDown).reverse());
         continue;
       }

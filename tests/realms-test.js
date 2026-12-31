@@ -236,15 +236,16 @@ console.log("Realm saves, exchange, inventories, duel rewards and return passed.
 // Only a subset of the full catalog belongs to the current boosters.
 const fs=require("node:fs"),path=require("node:path");
 const C=YUGIOH_CARDS,club=DuelClub,DM=DuelMonsters;
-assert.equal(C.cards.filter(Boolean).length,2165);
+const additions=["common","rare","super","ultra","secret"].flatMap(k=>YUGIOH_SETS.memories[k]).length;
+assert.equal(C.cards.filter(Boolean).length,2165+additions-3);
 const enabled=C.cards.map((c,i)=>c&&DM.playable(i)?i:0).filter(Boolean);
-assert.equal(enabled.length,2096);
+assert.equal(enabled.length,2096+additions-3);
 const packIds=[];
 for(const key of club.packs){
   for(const k of ["common","rare","super","ultra","secret"])
     for(const name of YUGIOH_SETS[key][k])packIds.push(DM.numberOf(name));
 }
-assert.equal(packIds.length,1968);
+assert.equal(packIds.length,1968+additions);
 assert.deepEqual(packIds.sort((a,b)=>a-b),enabled.filter(id=>KameGame.packOf(id)));
 const avian=DM.numberOf("Elemental HERO Avian");
 {
@@ -253,10 +254,10 @@ const avian=DM.numberOf("Elemental HERO Avian");
   assert.equal(oldDeck.trunk[avian],1);
   assert.deepEqual(oldDeck.decks[0].main,[avian]);
 }
-for(let i=0;i<Math.ceil(C.cards.length/C.perSheet);i++){
+for(let i=0;i<Math.ceil(2166/C.perSheet);i++){
   const sheet=fs.readFileSync(path.join(__dirname,"../assets/yugioh/cards",String(i).padStart(2,"0")+".png"));
   assert.equal(sheet.readUInt32BE(16),800);
-  assert(sheet.readUInt32BE(20)>=Math.ceil(Math.min(C.perSheet,C.cards.length-i*C.perSheet)/10)*80);
+  assert(sheet.readUInt32BE(20)>=Math.ceil(Math.min(C.perSheet,2166-i*C.perSheet)/10)*80);
 }
 club.prepare(r);
 assert.equal(r.decks.length,20);
@@ -315,7 +316,7 @@ assert.deepEqual(shop.award(r,{winner:1}).opened,["darkmagician"]);
 for(const [lv,size] of [[5,4],[6,5],[10,7],[15,11],[20,14],[25,17],[30,19],[35,21],[45,24]]) {
   r.exp=(lv-1)*(50+5*(lv-2));
   assert.equal(shop.duelistLevel(r).lv,lv);
-  assert.equal(shop.packsSold(r).length,size);
+  assert.equal(shop.packsSold(r).length,size+(lv>=15?1:0));
 }
 assert.equal(shop.duelistLevel({exp:9999999}).lv,99);
 {

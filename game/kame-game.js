@@ -16,7 +16,7 @@ window.KameGame = (() => {
   }
   function packsSold(y) {
     const {lv} = duelistLevel(y);
-    return PACK_SETS.filter(k => lv >= packLevel(k));
+    return PACK_SETS.filter(k => lv >= packLevel(k)).sort((a,b)=>packLevel(a)-packLevel(b));
   }
   const RARITY_NAME = { c: "Common", r: "Rare", s: "Super Rare", u: "Ultra Rare", x: "Secret Rare" };
   const SELL_DP = { c: 5, r: 20, s: 50, u: 100, x: 150 };

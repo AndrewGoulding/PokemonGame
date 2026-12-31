@@ -1,0 +1,11 @@
+# Duel Monsters card audit
+
+[Per-card results](duel-card-audit.csv) cover the 1,968 cards in the original 24 boosters and 143 additional print matches. **98 additions** are available in Duel Memories at duelist level 15. **45 candidates remain pending** outside the playable pool. Filter the Status column for pending to see their names and episode evidence. Existing means the card was already obtainable. This audit does not certify every interaction of the original effects.
+
+## How the list was checked
+
+* Compared normalized booster names with [YGOPRODeck release data](https://db.ygoprodeck.com/api/v7/cardinfo.php?misc=yes). Used the earlier available OCG or TCG date through the Japanese finale on September 29, 2004. All 1,952 named matches in that date range already had a booster. Excluded tokens, skills and an unnamed placeholder. Dates are reported as supplied and can reflect reprints.
+* The other 16 original entries include three prize cards without database matches (Masahiro, Tomohiro and Yasushi), three Rise of Destiny cards with later recorded dates (The Creator, Mokey Mokey King and Ballista of Rampart Smashing), and ten with original-series episode links.
+* Scanned links and deck lists across [episode 1](https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_001) through [episode 224](https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Episode_224). Followed anime pages to their main card pages for additional names. For example, Absorb Spell maps to Spell Absorption. Checked Silent Swordsman LV5 and LV7 and Holactie separately. Spider Web, Card Guard and Dark Illusion have misleading same-name matches. Black Illusion is the relevant printing for the last one.
+* Episode references are leads. A link may be a cameo or mention, and missing links or alternate names can hide cards. Phantom Gryphon appears as a character in episode 147 and was not counted as a duel card. Excluded unprinted anime effects, movies and spin-offs. The Konami ID can be used to look up a [printed rule](https://www.db.yugioh-card.com/yugiohdb/card_search.action?request_locale=en).
+* The new pack reuses three catalog IDs for Spell Absorption and both Silent Swordsmen. New IDs are appended to preserve saves. Newly drawn cards use original monogram crests. Run `node tests/duel-memories-test.js` and `node tests/duel-pack-balance-test.js` to verify pack integration.

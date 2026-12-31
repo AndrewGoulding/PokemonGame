@@ -9,23 +9,22 @@ require("../game/kame-game");
 const DM=DuelMonsters, cards=YUGIOH_CARDS.cards;
 const tiers=["common","rare","super","ultra","secret"];
 const counts=[45,20,10,5,2];
-assert.equal(KameGame.PACK_SETS.length,24);
+assert.equal(KameGame.PACK_SETS.length,25);
 const seen=new Set();
 const unlocks={
   darkhole:1, spellbinding:1, redeyes:1, darkmagician:5, insect:6, harpie:8,
   trihorned:10, ocean:11, fusion:13, raigeki:15, traphole:15, gate:16,
   sanctuary:18, blueeyes:20, toon:22, vampire:24, necrofear:25, warrior:27,
-  skull:30, valley:32, jinzo:35, exodia:38, chaos:41, slifer:45
+  skull:30, valley:32, jinzo:35, exodia:38, chaos:41, slifer:45, memories:15
 };
 assert.deepEqual(KameGame.PACK_SETS,Object.keys(unlocks));
 assert.equal(KameGame.PRICE,150);
 assert.equal(KameGame.PACK_CARDS,9);
-let previousLevel=1, price=150;
+const levels=[...new Set(Object.values(unlocks))].sort((a,b)=>a-b);
 for(const key of KameGame.PACK_SETS){
   const set=YUGIOH_SETS[key];
   const lv=unlocks[key], exp=(lv-1)*(50+5*(lv-2));
-  if(lv>previousLevel) price+=50;
-  previousLevel=lv;
+  const price=150+50*levels.indexOf(lv);
   assert.equal(KameGame.packPrice(key),price);
   assert.equal(KameGame.packPrice(key,true),1);
   const r={area:"duel", exp, dp:price, packTokens:1, trunk:{}, packs:{[key]:1}};
@@ -50,7 +49,8 @@ for(const key of KameGame.PACK_SETS){
   assert.equal(KameGame.open(saved,key,3,()=>0.5).length,27);
   assert.equal(set.colors.length,2);
   assert(set.label && set.text);
-  assert.deepEqual(tiers.map(t=>set[t].length),counts,key);
+  if(key==="memories") assert(tiers.every(t=>set[t].length));
+  else assert.deepEqual(tiers.map(t=>set[t].length),counts,key);
   assert(set.secret.includes(set.cover),set.cover);
   for(const [i,tier] of tiers.entries()){
     for(const name of set[tier]){
@@ -83,10 +83,10 @@ for(const key of KameGame.PACK_SETS){
     }
   }
 }
-assert.equal(seen.size,1968);
+assert.equal(seen.size,1968+tiers.flatMap(t=>YUGIOH_SETS.memories[t]).length);
 // Compare against the complete pre-redistribution DM pool, including later
 // printings of anime cards and Ballista's earlier Japanese printing.
-const exceptions=new Set([1084,1092,2109,2117,2140,2144]);
+const exceptions=new Set([1084,1092,2109,2117,2140,2144,2131,2132,2141]);
 for(const [id,card] of cards.entries()){
   if(!card) continue;
   const late=id===597 || (id>=1072 && id<=1200) || (id>=2106 && id<=2165);
@@ -94,6 +94,7 @@ for(const [id,card] of cards.entries()){
 }
 for(const id of seen){
   const name=cards[id][0];
+  if(KameGame.packOf(id)==="memories") continue;
   if (/Toon|Manga Ryu-Ran/.test(name)) assert.equal(KameGame.packOf(id),"toon",name);
   if (/Exodia|of the Forbidden One/.test(name)) assert.equal(KameGame.packOf(id),"exodia",name);
 }

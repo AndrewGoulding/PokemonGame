@@ -68,6 +68,7 @@
     top.text("%", percentX, y, [248, 88, 72], SHADE);
   }
   function art(g, n, x, y, w, h, crop) {
+    if (window.YUGIOH_CARDS?.drawCrest?.(g,n,x,y,w,h)) return;
     const C = cardsData(), sheet = image("assets/yugioh/cards/" + String(Math.floor(n / C.perSheet)).padStart(2, "0") + ".png");
     if (!ready(sheet)) return;
     const k = n % C.perSheet, sx = (k % C.across) * 80, sy = Math.floor(k / C.across) * 80;
