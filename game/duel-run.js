@@ -232,6 +232,7 @@ window.DuelRun=(()=>{
       offers.splice(offers.indexOf(item),1);
     }
     run.dp-=cost;
+    run.spentDP=(run.spentDP||0)+cost;
     if(type==="card")return reward(run,"cards",[item],rng);
     if(type==="pack")return reward(run,"open",item,rng);
     return reward(run,type,type==="hp"?1500:item,rng);
@@ -262,7 +263,8 @@ window.DuelRun=(()=>{
     const r=player.realms,won=run.end==="won",drafted=Array.isArray(run.starter);
     // Older drafts paid 5,000 DP before the fee was saved. Fixed decks were free.
     const refund=won?(run.entryFee??(drafted?5000:0)):0;
-    const dp=Math.min(run.dp+refund,Player.MAX_MONEY-r.dp);
+    const total=run.dp+(run.spentDP||0)+refund;
+    const dp=Math.min(total,Player.MAX_MONEY-r.dp);
     const cards=won?run.earned.concat(drafted?run.starter:ids(legacyLists[run.starter])):run.earned;
     DuelClub.gain(r,cards);
     r.dp+=dp;
@@ -270,7 +272,7 @@ window.DuelRun=(()=>{
     if(won)record.clears++;
     record.relics=[...new Set([...record.relics,...run.relics])];
     delete player.flags.duelRun;
-    return {dp,count:cards.length,refund,capped:dp<run.dp+refund};
+    return {dp,count:cards.length,refund,capped:dp<total};
   }
   // Retire discontinued relics when reopening a saved circuit or its records.
   function refreshRelics(flags){

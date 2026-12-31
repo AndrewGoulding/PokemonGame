@@ -63,7 +63,7 @@ for(let trial=0;trial<24;trial++){
   const original=r.deck.main.slice();
   r.deck.side.push(...r.deck.main.splice(0,5));
   r.deck.main.splice(0,5);
-  let clears=0,steps=0;
+  let clears=0,steps=0,spent=0;
   while(!r.end){
     const routes=R.routes(r);
     assert(routes.length);
@@ -78,6 +78,7 @@ for(let trial=0;trial<24;trial++){
       const cost=R.price(r,650);
       if(dp>=cost){
         claim(r,[R.buy(r,"pack",r.market.pack[0],rng)]);
+        spent+=cost;
         assert.equal(r.dp,dp-cost);assert.equal(count(r),n+9);
       }
       delete r.market;
@@ -111,8 +112,8 @@ for(let trial=0;trial<24;trial++){
   assert.deepEqual(p.realms.trunk,expected);
   assert.equal(count(p.realms),before+prize.count);
   assert.equal(prize.refund,R.entryFee);
-  assert.equal(prize.dp,R.entryFee+r.dp);
-  assert.equal(p.realms.dp,9000+r.dp);
+  assert.equal(prize.dp,R.entryFee+r.dp+spent);
+  assert.equal(p.realms.dp,9000+r.dp+spent);
   assert.equal(JSON.stringify(p.realms.decks),initial);
   assert.equal(p.flags.circuitRecord.clears,1);
   assert(!R.bank(p,r));
@@ -132,9 +133,14 @@ let p=player(),r=drafted(p);
 R.visit(r,R.routes(r)[0],rng);
 assert.equal(r.encounter.foe.lp,2000);
 R.settle(r,{winner:0,lp:[4200,0]},rng);
+const earnedDP=r.dp;
+r.market=R.stock(r,rng);
+assert(R.buy(r,"hp",null,rng));
+assert.equal(r.dp,earnedDP-400);
+delete r.market;
 R.visit(r,R.routes(r).find(n=>n.kind==="duel"),rng);
 p=Player.load(JSON.parse(Player.serialize(p))).player;r=p.flags.duelRun;
-assert.equal(r.lp,4200);
+assert.equal(r.lp,5700);
 const n=count(p.realms);
 const expectedLoss={...p.realms.trunk};
 for(const id of r.earned)expectedLoss[id]=(expectedLoss[id]||0)+1;
@@ -142,7 +148,7 @@ r.deck.main.splice(0,3);
 R.settle(r,{winner:1,lp:[4200,100]},rng);
 assert.equal(r.end,"lost");
 assert.equal(R.bank(p,r).refund,0);
-assert.equal(p.realms.dp,4000+r.dp);
+assert.equal(p.realms.dp,4000+earnedDP);
 assert.equal(count(p.realms),n+r.earned.length);
 assert.deepEqual(p.realms.trunk,expectedLoss);
 assert(!p.flags.duelRun);

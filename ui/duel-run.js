@@ -394,7 +394,7 @@ window.DuelCircuit=(()=>{
           "Draft one card per pack until you have 40 Main Deck cards. Start with 8,000 LP and 0 DP. Your regular Trunk is offline. LP carries between duels.",
           "Relic odds are 55% Common, 30% Rare, 12% Epic and 3% Legendary. Elites drop Rare or better. Bosses drop Epic or better.",
           "Clear all three sectors to keep your starter deck and get your entry fee back.",
-          "Win or lose, keep cards earned after the draft and your unspent DP. Relic powers last for one run.",
+          "Win or lose, keep cards earned after the draft and all DP earned, even DP spent in shops. Relic powers last for one run.",
           "Use B on the map to pause. Save normally outside and return here to resume."]);
         continue;
       }
@@ -483,7 +483,7 @@ window.DuelCircuit=(()=>{
         const choice=await menu(foe.name+" • "+foe.lp+" LP\nYou • "+R.entryLP(r)+" LP",["Duel","Edit deck","Pause","End run"]);
         if(choice===1){await edit();continue;}
         if(choice===3){
-          if(await confirm("Retire with earned cards and unspent DP? You give up the starter deck and entry fee."))r.end="retired";
+          if(await confirm("Retire with earned cards and all DP earned? You give up the starter deck and entry fee."))r.end="retired";
           continue;
         }
         if(choice!==0)return persist();
@@ -510,7 +510,7 @@ window.DuelCircuit=(()=>{
         if(action===1)await edit();
         if(action===2){clear();await inventory(canvas,r.relics);}
         if(action===3)return persist();
-        if(action===4&&await confirm("Retire with earned cards and unspent DP? You give up the starter deck and entry fee."))r.end="retired";
+        if(action===4&&await confirm("Retire with earned cards and all DP earned? You give up the starter deck and entry fee."))r.end="retired";
         continue;
       }
       const drops=R.visit(r,node);
