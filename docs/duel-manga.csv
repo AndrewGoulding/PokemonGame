@@ -92,3 +92,84 @@ ID,Card,Status,Set,Rarity,Source,Chapters,Konami Database,Appearance,Notes
 2645,Deja Vu,New,greed,c,Duelist,148,,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Duel_207,Restore monster cards and positions from the start of the last opposing turn. No back row rewind.
 2646,Magic Barrier,New,greed,c,Millennium World,49,,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Duel_327,Protect all allied monsters from Spell and monster effect destruction as shown against Gandora. No reflected damage.
 2647,Trap Charm,New,darkhole,c,Millennium World,47,,https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Duel_325,Implemented as an Equip Spell for ongoing Trap protection.
+2648,Agathion,New,redeyes,r,Yu-Gi-Oh! R,29,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_029,Neither player takes piercing battle damage.
+2649,All-Seeing Eye,New,darkhole,c,Yu-Gi-Oh! R,7,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_007,Look at all Set cards your opponent controls.
+2650,Alpha-Wave Emission,New,greed,r,Yu-Gi-Oh! R,"28, 29",,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_028,Monsters lose 300 ATK and cannot attack. Vaccinated monsters ignore this virus.
+2651,Amulet of Affection,New,spellbinding,c,Yu-Gi-Oh! R,"17, 18, 27",,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_017,Equip to a battling monster. Its controller takes no battle damage from battles involving it.
+2652,Antlion,New,blueeyes,r,Yu-Gi-Oh! R,5,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_005,A monster attacking this card loses 500 ATK during damage calculation.
+2653,Berserk Mode,New,darkhole,r,Yu-Gi-Oh! R,42,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_042,"Switch all monsters to Attack Position. This turn, all able monsters must attack."
+2654,Blood Curse,New,spellbinding,c,Yu-Gi-Oh! R,4,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_004,"When your monster is destroyed, Special Summon a Level 4 or lower Vampire from your Deck."
+2655,Blue on Blue,New,mirrorforce,c,Yu-Gi-Oh! R,19,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_019,"When an opponent's monster attacks, make it battle another of their monsters."
+2656,Boomerang Elf,New,chaos,u,Yu-Gi-Oh! R,"26, 27",,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_026,"Once per Battle Phase, you can redirect an attack to another legal monster."
+2657,Card Hexative,New,greed,s,Yu-Gi-Oh! R,"14, 34",,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_014,Seal all currently Set Spells and Traps your opponent controls. They cannot activate while Set.
+2658,Chameleon Colors,New,darkhole,c,Yu-Gi-Oh! R,8,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_008,"While a Field Spell is face-up, this monster can attack directly."
+2659,Chronic Déjà Vu,New,mirrorforce,s,Yu-Gi-Oh! R,28,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_028,"When your opponent Summons a face-up monster while you control no monsters, create a Token with its name, Type, Attribute, Level and stats."
+2660,Comparable Level,New,mirrorforce,c,Yu-Gi-Oh! R,30,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_030,"When your opponent Normal or Special Summons, pay half your LP to Special Summon monsters from your hand whose Levels add up to that monster's Level."
+2661,Cosmic Space,New,greed,c,Yu-Gi-Oh! R,"22, 23, 24",,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_022,Each face-up monster gets Life Stars equal to its Level. At each End Phase remove one from each. Destroy monsters that run out.
+2662,Cross Counter Trap,New,spellbinding,r,Yu-Gi-Oh! R,39,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_039,"If an opponent's effect sends this card to the Graveyard, you can activate one Trap from your hand this turn."
+2663,Cross Shift,New,darkhole,u,Yu-Gi-Oh! R,"12, 29",,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_012,Return a monster you control to hand and Special Summon a Level 4 or lower monster from your hand.
+2664,Dazzling Radiance,New,mirrorforce,r,Yu-Gi-Oh! R,27,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_027,"On your opponent's second or later attack this Battle Phase, take control of their weakest other attacker and redirect the attack to it."
+2665,Deep Forest,New,darkhole,c,Yu-Gi-Oh! R,8,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_008,"Level 4 or lower Beasts, Plants, Insects and Leprechaun can hide from attacks while their effects are active."
+2666,Delayed Summon,New,spellbinding,r,Yu-Gi-Oh! R,15,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_015,"When attacked after a turn in which you did not Summon, Normal Summon from your hand with one additional Tribute."
+2667,Disarm,New,spellbinding,u,Yu-Gi-Oh! R,Summon the Dark Ruler!!,,https://yugipedia.com/wiki/Summon_The_Dark_Ruler!!,Send a Set card to the Graveyard.
+2668,Double Evolution,New,darkhole,c,Yu-Gi-Oh! R,5,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_005,Double the stat bonuses of an active Equip Spell.
+2669,Engine Tuner,New,darkhole,s,Yu-Gi-Oh! R,"33, 34, 35, 36",,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_033,"Add half the equipped monster's DEF to its ATK. It must stay in Attack Position. If destroyed, its equip remains on the field."
+2670,Eva Abductor,New,slifer,r,Yu-Gi-Oh! R,22,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_022,"Once per turn, discard a card to take control of an opposing monster while this card is face-up. It follows this card's position and attacks."
+2671,Eva Epsilon,New,blueeyes,c,Yu-Gi-Oh! R,24,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_024,"If sent from the field to the Graveyard, you can move its remaining Life Stars to another monster."
+2672,Extra Boost,New,darkhole,r,Yu-Gi-Oh! R,20,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_020,A monster gains half its DEF as ATK. Send it to the Graveyard in the End Phase.
+2673,Fit of Rage,New,spellbinding,c,Yu-Gi-Oh! R,24,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_024,"After taking direct battle damage, equip to your monster. It gains that much ATK. Halve this bonus each End Phase."
+2674,Flames of the Archfiend,New,greed,c,Yu-Gi-Oh! R,8,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_008,"If a Spellcaster is on the field, destroy the Field Spells, deal 1000 damage to each player and hit each non-Spellcaster for 1000."
+2675,Forced Withdrawal,New,mirrorforce,c,Yu-Gi-Oh! R,12,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_012,Return an attacking monster to its owner's hand.
+2676,Forceful Deal,New,mirrorforce,u,Yu-Gi-Oh! R,3,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_003,"When your opponent Normal Summons, pay half your LP and Tribute all your monsters to take control of all opposing monsters."
+2677,Gem of Lycanthropy,New,darkhole,c,Yu-Gi-Oh! R,7,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_007,Tribute Para Mutant to Special Summon Lycanthrope from your hand or Deck as a Ritual Summon. It replaces the attack target.
+2678,Grazing Bullet,New,spellbinding,s,Yu-Gi-Oh! R,27,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_027,"When an opponent attacks your monster, stop the attack. Each player takes damage equal to their own battling monster's ATK."
+2679,Grenadier,New,blueeyes,u,Yu-Gi-Oh! R,26,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_026,"When this attacks, hit every other opposing monster except the attack target for 500."
+2680,Hand-to-Hand Combat,New,greed,c,Yu-Gi-Oh! R,17,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_017,"During the Battle Phase, negate other Spell and Trap activations for the rest of this phase."
+2681,Holy Sacrifice,New,spellbinding,r,Yu-Gi-Oh! R,26,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_026,"During your opponent's Battle Phase, choose one of your monsters. It absorbs battle damage you would take this phase and is destroyed instead."
+2682,Krepaal,New,blueeyes,r,Yu-Gi-Oh! R,Summon the Dark Ruler!!,,https://yugipedia.com/wiki/Summon_The_Dark_Ruler!!,Normal Monster
+2683,Labor Pain,New,greed,c,Yu-Gi-Oh! R,"12, 13",,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_012,Each player must pay 1000 LP to Normal Summon.
+2684,Laminate Armor,New,darkhole,r,Yu-Gi-Oh! R,18,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_018,Gain 1000 DEF. You can send this Equip to the Graveyard to save the monster from battle destruction and prevent its battle damage.
+2685,Leprechaun,New,redeyes,c,Yu-Gi-Oh! R,8,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_008,Normal Monster
+2686,Level Award,New,darkhole,c,Yu-Gi-Oh! R,43,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_043,Choose a monster and set its Level to a number from 0 to 8.
+2687,Loss of Strength,New,greed,c,Yu-Gi-Oh! R,40,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_040,Set one monster's ATK to 0. It cannot attack or be attacked while face-up.
+2688,Lyra the Giver,New,chaos,c,Yu-Gi-Oh! R,23,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_023,Tribute this card to transfer its remaining Life Stars to another monster.
+2689,Mantis Egg,New,darkhole,c,Yu-Gi-Oh! R,"12, 13",,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_012,"Activate while a Mantis is face-up. During your Standby Phase, summon a Baby Mantis Token (WIND/Insect/Level 1/500 ATK/500 DEF)."
+2690,Material Armadillo,New,blueeyes,c,Yu-Gi-Oh! R,30,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_030,Normal Monster
+2691,Material Bat,New,darkmagician,c,Yu-Gi-Oh! R,28,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_028,Normal Monster
+2692,Material Lion,New,chaos,c,Yu-Gi-Oh! R,"28, 29",,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_028,Normal Monster
+2693,Material Scorpion,New,blueeyes,c,Yu-Gi-Oh! R,28,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_028,Normal Monster
+2694,Medicine Eater,New,greed,c,Yu-Gi-Oh! R,17,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_017,"After your Tribute Summon, give the monster half the ATK and DEF of one Tribute and its on-field abilities."
+2695,Mirage,New,greed,r,Yu-Gi-Oh! R,"25, 26",,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_025,"For three turns including this one, you are protected from direct attacks and opposing Spell and Trap damage."
+2696,Neon Laser Blaster,New,darkhole,r,Yu-Gi-Oh! R,18,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_018,Gain 500 ATK and inflict piercing battle damage.
+2697,Para Mutant,New,chaos,c,Yu-Gi-Oh! R,7,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_007,Normal Monster
+2698,Pierce Musketeer,New,chaos,r,Yu-Gi-Oh! R,26,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_026,Inflicts piercing battle damage.
+2699,Poison Crossbow,New,darkhole,s,Yu-Gi-Oh! R,8,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_008,"When this monster attacks a monster, its controller takes no battle damage and the attacked monster is destroyed after damage calculation."
+2700,Polarizing Prism,New,mirrorforce,r,Yu-Gi-Oh! R,Summon the Dark Ruler!!,,https://yugipedia.com/wiki/Summon_The_Dark_Ruler!!,"When an opponent attacks, turn the attack back on the attacker, destroying it."
+2701,Power Collapse,New,darkhole,c,Yu-Gi-Oh! R,30,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_030,"When your monster attacks a Defense Position monster, apply excess ATK as a hit to another opposing monster."
+2702,Probability Change,New,mirrorforce,c,Yu-Gi-Oh! R,"5, 34",,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_005,"After a coin toss or die roll, including Roulette Spider, replace the outcome with a different one before applying the result."
+2703,Rear-Guard Action,New,spellbinding,c,Yu-Gi-Oh! R,19,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_019,"At the end of the opponent's turn, force their weakest Attack Position monster to attack."
+2704,Refracting Prism,New,greed,c,Yu-Gi-Oh! R,Summon the Dark Ruler!!,,https://yugipedia.com/wiki/Summon_The_Dark_Ruler!!,"If you control exactly one monster, split it into as many bodies as the opponent has monsters, sharing its ATK and DEF for this turn."
+2705,Relentless Attacks,New,mirrorforce,c,Yu-Gi-Oh! R,"7, 20",,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_007,"After your monster inflicts battle damage in combat with a monster, allow it one more attack this Battle Phase."
+2706,Sacrifice of Grave Goods,New,darkhole,c,Yu-Gi-Oh! R,26,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_026,"This turn, Equip Cards attached to a monster can count as additional Tributes for its Tribute Summon."
+2707,Sand Fortress,New,spellbinding,c,Yu-Gi-Oh! R,22,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_022,"Absorb up to 3000 direct battle damage in total, then destroy this card."
+2708,Seraphim Blaster,New,chaos,s,Yu-Gi-Oh! R,9,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_009,Gain 300 ATK for every other face-up Fairy.
+2709,Seraphim Gardna,New,blueeyes,s,Yu-Gi-Oh! R,9,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_009,Gain 300 DEF for every other face-up Fairy.
+2710,Seraphim Saber,New,chaos,c,Yu-Gi-Oh! R,9,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_009,Gain 300 ATK for every other face-up Fairy.
+2711,Shadow Guardsmen,New,mirrorforce,c,Yu-Gi-Oh! R,42,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_042,"During the opponent's Battle Phase, summon a Guard Token (1 ATK/1 DEF) in Defense Position for each opposing monster. Remove them when the phase ends."
+2712,Shadow Shield,New,spellbinding,c,Yu-Gi-Oh! R,9,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_009,Turn an attack on your monster into a direct attack against you.
+2713,Shield Reflector,New,darkhole,r,Yu-Gi-Oh! R,"25, 26",,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_025,"When this monster is attacked, halve the battle damage you take and inflict the prevented amount to your opponent."
+2714,Soul Barter,New,greed,r,Yu-Gi-Oh! R,"10, 44",,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_010,Send a monster you control to the Graveyard to Special Summon a different monster from your Graveyard. Stop an attack against the exchanged monster.
+2715,Speed Jaguar,New,darkmagician,c,Yu-Gi-Oh! R,17,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_017,Double battle damage dealt when this card attacks.
+2716,Spellbinding Illusion,New,mirrorforce,r,Yu-Gi-Oh! R,"6, 8, 11",,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_006,Target a face-up monster. It loses 500 ATK and its effects are negated while this Trap remains linked to it.
+2717,Spike Rhinoceros,New,chaos,c,Yu-Gi-Oh! R,"16, 17",,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_016,Normal Monster
+2718,Spirit Slayer,New,darkhole,c,Yu-Gi-Oh! R,"17, 18",,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_017,Gain 500 ATK. A monster attacked by this card loses 500 ATK during damage calculation.
+2719,Star Level Shuffle,New,greed,c,Yu-Gi-Oh! R,43,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_043,Send a monster you control to the Graveyard and Special Summon a monster of the same Level from your Graveyard.
+2720,Strike Back,New,greed,u,Yu-Gi-Oh! R,24,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_024,"During your opponent's Battle Phase, schedule a Battle Phase of your own immediately after theirs."
+2721,Summon Capture,New,greed,s,Yu-Gi-Oh! R,35,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_035,Look at your opponent's hand and Normal Summon a monster from it using your own Tributes.
+2722,Synchronic Ability,New,greed,c,Yu-Gi-Oh! R,"14, 15",,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_014,The equipped monster gains the on-field abilities of another face-up monster of the same Type while equipped.
+2723,Take Over,New,darkhole,c,Yu-Gi-Oh! R,33,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_033,"When you Special Summon, Tribute the Summoned monster and Special Summon one of the same Type from your hand."
+2724,Teletemporate,New,greed,r,Yu-Gi-Oh! R,7,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_007,Temporarily banish a monster until the next Main Phase 1. Stop a current attack involving it.
+2725,Theft Whip,New,spellbinding,c,Yu-Gi-Oh! R,26,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_026,Take an opposing Equip Spell and attach it to a legal monster you control.
+2726,Twin Gunfighter,New,slifer,c,Yu-Gi-Oh! R,"25, 26, 31",,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_025,"When attacking a monster, also inflict damage equal to this card's ATK to your opponent."
+2727,Vaccination,New,darkhole,c,Yu-Gi-Oh! R,"28, 29",,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_028,"The monster is immune to viruses. If Tributed for a Tribute Summon, this Equip passes to the Summoned monster."
+2728,Wonderbeat Elf,New,chaos,r,Yu-Gi-Oh! R,26,,https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_026,This card gains one attack for each other face-up Elf you control during your Battle Phase.

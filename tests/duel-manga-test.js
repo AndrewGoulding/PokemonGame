@@ -4,7 +4,7 @@ global.window=global;
 for(const f of ["data/duel-cards","data/duel-anime","data/duel-manga","game/duel-engine","game/duel-anime","game/duel-manga","game/duel","game/kame-game","ui/kame-game"])require("../"+f);
 const D=DuelMonsters,N=D.numberOf;
 const ids=YUGIOH_CARDS.manga;
-assert.equal(ids.length,93);
+assert.equal(ids.length,174);
 assert.deepEqual(ids.slice(74,82),[1102,1072,1103,2106,2165,2107,2108,2164]);
 for(const id of ids){
   assert(D.playable(id)&&(D.card.kind(id)==="normal"||D.effectOf(id))&&KameGame.packOf(id));
@@ -294,6 +294,200 @@ function setup(response){
     assert(d.locate(m)&&!d.locate(other)&&!d.locate(mirror));
     await d.destroy(charm,"effect");assert(!d.canAttack(m,0));
     await d.destroy(bind,"effect");assert(d.canAttack(m,0));
+  }
+  // Yu-Gi-Oh! R — exercise the actual summon, attack and response paths.
+  {
+    const {d,put,act}=setup();
+    const a=put("Seraphim Blaster"),b=put("Seraphim Gardna"),c=put("Seraphim Saber",1);
+    assert.equal(d.atkOf(a),2400);assert.equal(d.defOf(b),2600);assert.equal(d.atkOf(c),2200);
+    await act("Alpha-Wave Emission");assert.equal(d.atkOf(a),2100);assert(!d.canAttack(a,0));
+    await act("Vaccination");assert.equal(d.atkOf(a),2400);assert(d.canAttack(a,0));
+    const m=await act("Krepaal","summon");assert(d.hasEquip(m,"vaccinated"));assert.equal(d.atkOf(m),2200);
+  }
+  {
+    const {d,put,act,use}=setup();
+    const giver=put("Lyra the Giver"),m=put("Eva Epsilon"),k=put("Kuriboh",1);
+    await act("Cosmic Space");assert.equal(m.counters.life,4);
+    await use(giver);assert.equal(m.counters.life,8);
+    await d.finishTurn();assert(!d.locate(k));assert.equal(m.counters.life,7);
+    const a=await d.specialSummon(0,card("Silver Fang"));assert.equal(a.counters.life,3);
+    await d.destroy(m,"effect");assert.equal(a.counters.life,10);
+    await d.destroy(d.fieldZone(0),"effect");assert.equal(a.counters.life,undefined);
+  }
+  {
+    const {d,put,act,b}=setup();
+    const jaguar=put("Speed Jaguar"),lp=b.lp;
+    const z=await act("Krepaal","summon");
+    await act("Medicine Eater");assert(!d.locate(jaguar));
+    assert.equal(d.atkOf(z),2700);assert.equal(d.defOf(z),2200);
+    await d.attackWith(0,z,null);assert.equal(b.lp,lp-5400);
+  }
+  {
+    const {d,put,act,b}=setup();
+    const m=put("Silver Fang"),j=put("Speed Jaguar"),lp=b.lp;
+    const eq=await act("Synchronic Ability");
+    await d.attackWith(0,m,null);assert.equal(b.lp,lp-2400);
+    await d.destroy(eq,"effect");assert(!d.live(m)?.battleDamage);assert(d.live(j).battleDamage);
+  }
+  {
+    const {d,put,act}=setup();
+    const m=put("Silver Fang");
+    await act("Neon Laser Blaster");assert(d.pierces(m,0));assert.equal(d.atkOf(m),1700);
+    await act("Double Evolution");assert.equal(d.atkOf(m),2200);
+    await act("Sacrifice of Grave Goods");
+    const dragon=await act("Blue-Eyes White Dragon","summon",o=>o.goods===m);
+    assert.equal(dragon.data.tributes,2);assert(!d.locate(m));
+  }
+  {
+    const {d,put,a,b}=setup("Comparable Level");
+    put("Comparable Level",0,5).faceUp=false;
+    a.hand.push(card("Kuriboh"),card("Silver Fang"),card("Blue-Eyes White Dragon"));
+    const lp=a.lp;await d.specialSummon(1,card("Material Bat",1));
+    assert.equal(a.lp,lp/2);assert.equal(d.monsters(0).length,2);
+    assert.equal(a.hand.length,1);assert.equal(b.hand.length,0);
+  }
+  {
+    const {d,put,a}=setup("Probability Change");
+    put("Probability Change",0,5).faceUp=false;
+    const rolled=await D.H.die(d,0);
+    assert.notEqual(rolled,2);assert.equal(a.grave.length,1);
+  }
+  {
+    const {d,put,act,b}=setup();
+    const m=put("Material Lion",1);
+    await act("Teletemporate");assert(b.banished.includes(m.card));
+    d.turn++;d.turnPlayer=1;d.mainPhase=async()=>"end";b.deck.push(card("Kuriboh",1));
+    await d.playTurn();assert.equal(b.zones[0].card,m.card);assert.equal(b.banished.length,0);
+  }
+  {
+    const {d,put,act,a}=setup();
+    const lp=a.lp;await act("Labor Pain");
+    await act("Silver Fang","summon");assert.equal(a.lp,lp-1000);
+    d.players[1].lp=1000;const c=card("Material Lion",1);d.players[1].hand.push(c);
+    assert(!d.mainActions(1).some(o=>o.act==="summon"&&o.card===c));
+  }
+  {
+    const {d,put,a,b}=setup("Forced Withdrawal");
+    put("Forced Withdrawal",0,5).faceUp=false;
+    const m=put("Material Scorpion",1);
+    const lp=a.lp;await d.attackWith(1,m,null);
+    assert(b.hand.includes(m.card));assert.equal(lp,a.lp);
+  }
+  {
+    const {d,put,act,a}=setup();
+    const wall=card("Sand Fortress");a.hand.push(wall);
+    await d.doAction(0,d.mainActions(0).find(o=>o.act==="set-spell"&&o.card===wall));
+    assert.equal(a.zones[10].card,wall);d.turn+=2;
+    await d.doAction(0,d.mainActions(0).find(o=>o.act==="activate"&&o.card===wall));
+    const m=put("Material Lion",1),lp=a.lp;
+    await d.attackWith(1,m,null);assert.equal(a.lp,lp);
+    await d.attackWith(1,m,null);assert.equal(a.lp,lp-600);assert(a.grave.includes(wall));
+  }
+  {
+    const {d,put,act}=setup();
+    const m=put("Material Lion"),a=put("Material Bat",1),b=put("Material Armadillo",1);
+    await act("Refracting Prism");assert.equal(d.monsters(0).length,2);
+    assert.equal(d.atkOf(m),900);await d.finishTurn();
+    assert.equal(d.monsters(0).length,1);assert.equal(d.atkOf(m),1800);
+  }
+  {
+    const {d,put,act,a}=setup();
+    const m=put("Material Lion");
+    const eq=await act("Engine Tuner");assert.equal(d.atkOf(m),2550);
+    await d.changePosition(m,true);assert(!m.defense);
+    await d.destroy(m,"effect");assert(d.locate(eq));assert(!eq.equippedTo);
+  }
+  {
+    const {d,put,act,b}=setup();
+    const m=put("Mirror Force",1,5);m.faceUp=false;
+    await act("Card Hexative");
+    const n=put("Forced Withdrawal",1,6);n.faceUp=false;
+    const attacker=put("Silver Fang");
+    d.attack={p:0,attacker};const opts=d.responses(1,{type:"attack",p:0,attacker},[]);
+    assert(opts.some(o=>o.zone===n));assert(!opts.some(o=>o.zone===m));
+  }
+  {
+    const {d,put,a}=setup("Strike Back");
+    const trap=put("Strike Back",0,5);trap.faceUp=false;
+    const phases=[];
+    d.phase="battle";d.turnPlayer=1;
+    d.battleActions=async p=>{phases.push(p);await d.event({type:"battle-start",p});};
+    await d.battlePhase(1);
+    assert.deepEqual(phases,[1,0]);assert.equal(d.turnPlayer,1);
+    assert(a.grave.includes(trap.card));assert(!d.flags.striking);
+  }
+  {
+    const {d,put,act,a,b}=setup();
+    const thief=put("Eva Abductor"),m=put("Spike Rhinoceros",1);
+    a.hand.push(card("Kuriboh"));
+    const action=d.mainActions(0).find(o=>o.act==="ignition"&&o.zone===thief);
+    await d.doAction(0,action);assert.equal(d.controllerOf(m),0);
+    await d.changePosition(thief,true);assert(m.defense);
+    await d.destroy(thief,"effect");assert.equal(d.controllerOf(m),1);
+  }
+  {
+    const {d,put,act,b}=setup();
+    put("Material Bat");put("Material Scorpion");
+    const c=card("Blue-Eyes White Dragon",1);b.hand.push(c);
+    await act("Summon Capture");
+    assert.equal(d.zoneOf(c).p,0);assert.equal(d.zoneOf(c).z.data.tributes,2);
+    await d.destroy(d.zoneOf(c).z,"effect");assert(b.grave.includes(c));
+  }
+  {
+    const {d,put,act}=setup("Theft Whip");
+    const m=put("Silver Fang"),op=put("Material Lion",1);
+    const e=put("Neon Laser Blaster",1,5);
+    await d.equip(e,op,{atk:500});
+    const t=put("Theft Whip",0,5);t.faceUp=false;
+    await d.doAction(0,d.mainActions(0).find(o=>o.zone===t));
+    assert.equal(d.controllerOf(e),0);assert.equal(e.equippedTo,m);
+    assert.equal(d.atkOf(m),1700);assert.equal(d.atkOf(op),1800);
+  }
+  {
+    const {d,put,a}=setup("Blood Curse");
+    put("Blood Curse",0,5).faceUp=false;
+    const c=card("Vampire Lady");a.deck.push(c);
+    await d.destroy(put("Material Bat"),"battle");
+    assert.equal(d.zoneOf(c).p,0);
+  }
+  {
+    const {d,put,a}=setup("Take Over");
+    a.hand.push(card("Take Over"),card("Material Lion"));
+    await d.specialSummon(0,card("Silver Fang"));
+    assert.equal(d.name(d.monsters(0)[0].card),"Material Lion");
+    assert.equal(a.grave.length,2);
+  }
+  {
+    const {d,put,a}=setup("Chronic Déjà Vu");
+    put("Chronic Déjà Vu",0,5).faceUp=false;
+    await d.specialSummon(1,card("Seraphim Gardna",1));
+    const m=d.monsters(0)[0];assert(m.card.token);assert.equal(d.defOf(m),2000);assert.equal(d.defOf(d.monsters(1)[0]),2300);
+  }
+  {
+    const {d,put,a}=setup("Forceful Deal");
+    put("Forceful Deal",0,5).faceUp=false;
+    const cost=put("Silver Fang"),lp=a.lp;
+    const m=put("Material Lion",1);await d.summoned(1,m,"normal");
+    assert.equal(d.controllerOf(m),0);assert.equal(a.lp,lp/2);assert(a.grave.includes(cost.card));
+  }
+  {
+    const {d,put,a}=setup("Shadow Guardsmen");
+    put("Shadow Guardsmen",0,5).faceUp=false;
+    put("Silver Fang",1);put("Material Lion",1);
+    d.turnPlayer=1;d.phase="battle";
+    d.battleActions=async p=>{
+      await d.event({type:"battle-start",p});
+      assert.equal(d.monsters(0).length,2);assert(d.monsters(0).every(m=>m.defense&&d.defOf(m)===1));
+    };
+    await d.battlePhase(1);assert.equal(d.monsters(0).length,0);
+  }
+  {
+    const {d,put,a}=setup();
+    const c=put("Cross Counter Trap",0,5);c.faceUp=false;
+    await d.withSource({card:card("Heavy Storm",1),p:1},()=>d.destroy(c,"effect"));
+    const draw=card("Jar of Greed");a.hand.push(draw);a.deck.push(card("Silver Fang"));
+    await d.doAction(0,d.mainActions(0).find(o=>o.card===draw&&o.act==="activate"));
+    assert.equal(a.hand.length,1);assert.equal(a.flags.crossCounter,undefined);
   }
   // Exercise the inventory entry point, including a duplicate request during a skip.
   {

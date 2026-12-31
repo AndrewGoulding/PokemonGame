@@ -473,7 +473,7 @@ In the Trunk or Card catalog, press A on a card and choose Sources to see
 which booster packs contain it and which duelists can drop it.
 Students are listed by location at Domino High.
 
-The nine sets contain 2,459 distinct cards. **Cards** counts different
+The nine sets contain 2,540 distinct cards. **Cards** counts different
 cards in your Trunk. **Copies** counts up to three of each. A fourth copy
 can be sold without changing either counter. The percentage tracks distinct
 cards. Press Start to read the theme or Select to browse the full list.
@@ -485,15 +485,15 @@ card is always one of the set's Secret Rares.
 
 | Duelist level | Set | Type | DP | Cards | Copies |
 | ---: | --- | --- | ---: | ---: | ---: |
-| 1 | Kuriboh | Tier 1 Monsters | 150 | 301 | 903 |
-| 1 | Polymerization | Tier 1 Spells | 150 | 300 | 900 |
-| 1 | Spellbinding Circle | Tier 1 Traps | 150 | 180 | 540 |
-| 5 | Dark Magician | Tier 2 Monsters | 300 | 299 | 897 |
-| 10 | Pot of Greed | Tier 2 Spells | 550 | 301 | 903 |
-| 10 | Mirror Force | Tier 2 Traps | 550 | 181 | 543 |
-| 15 | Blue-Eyes White Dragon | Tier 3 Monsters | 700 | 301 | 903 |
-| 20 | Chaos Sorcerer | Tier 4 Monsters | 850 | 299 | 897 |
-| 25 | Slifer the Sky Dragon | Tier 5 Monsters | 1,000 | 297 | 891 |
+| 1 | Kuriboh | Tier 1 Monsters | 150 | 303 | 909 |
+| 1 | Polymerization | Tier 1 Spells | 150 | 320 | 960 |
+| 1 | Spellbinding Circle | Tier 1 Traps | 150 | 192 | 576 |
+| 5 | Dark Magician | Tier 2 Monsters | 300 | 301 | 903 |
+| 10 | Pot of Greed | Tier 2 Spells | 550 | 317 | 951 |
+| 10 | Mirror Force | Tier 2 Traps | 550 | 192 | 576 |
+| 15 | Blue-Eyes White Dragon | Tier 3 Monsters | 700 | 308 | 924 |
+| 20 | Chaos Sorcerer | Tier 4 Monsters | 850 | 308 | 924 |
+| 25 | Slifer the Sky Dragon | Tier 5 Monsters | 1,000 | 299 | 897 |
 
 Duelist Level caps at 99. Older saves keep all cards and decks. Unopened
 packs with a continuing set ID draw from its new list at the listed level.
@@ -507,7 +507,7 @@ The hub map, card database, sheets, deck editor, duel engine, AI and field
 come from revision `850f1773`. Its database contains 2,165 entries. The
 original availability flags exclude 69 entries from play. The rebalanced boosters
 offer the original 1,968 cards, 143 Duel Memories additions, 255 anime-only
-cards, 82 printed manga cards, seven original manga adaptations and four
+cards, 82 printed manga cards, seven original manga adaptations, 81 Yu-Gi-Oh! R adaptations and four
 [Pyramid of Light cards](docs/duel-manga.csv). The printed cards include releases
 in the OCG or TCG by September 29, 2004 and later printings of cards from
 the original Duel Monsters anime. Existing collections and decks retain

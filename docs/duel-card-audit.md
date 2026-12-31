@@ -1,6 +1,6 @@
 # Duel Monsters card audit
 
-The nine boosters contain **2,459 distinct cards**. The [printed card list](duel-card-audit.csv) covers 1,968 original cards and 143 Duel Memories additions. The [anime tracker](duel-anime.csv) lists 255 playable cards with their booster and rarity. The [manga tracker](duel-manga.csv) covers 82 more printed cards from Duelist, Millennium World and Yu-Gi-Oh! R. Eight reuse existing IDs and 74 use IDs 2563–2636. Seven original manga adaptations use IDs 2641–2647. The Set column uses the booster save key.
+The nine boosters contain **2,540 distinct cards**. The [printed card list](duel-card-audit.csv) covers 1,968 original cards and 143 Duel Memories additions. The [anime tracker](duel-anime.csv) lists 255 playable cards with their booster and rarity. The [manga tracker](duel-manga.csv) covers 82 more printed cards from Duelist, Millennium World and Yu-Gi-Oh! R. Eight reuse existing IDs and 74 use IDs 2563–2636. Seven original manga adaptations use IDs 2641–2647. Another 81 Yu-Gi-Oh! R adaptations use IDs 2648–2728. The Set column uses the booster save key.
 
 Printed stats and effect text follow the local YGOPRODeck snapshot. The tracker links to Konami where the snapshot includes an ID. Card of Last Will is a non-tournament promo. Lycanthrope can be Ritual Summoned with Earth Chant. The tracker also includes four Pyramid of Light cards with IDs 2637–2640. Each movie row links to the card reference and notes how the film’s rules were applied. Run `node tests/duel-manga-test.js` and `node tests/duel-memories-simulation.js --manga` for the manga and movie batches. See the [shop guide](../README.md#duel-monsters) for levels, prices and sizes.
 
@@ -176,3 +176,16 @@ These 13 candidates remain outside the boosters until more information is availa
 | [Warrior of Gardna](https://yugipedia.com/wiki/Warrior_of_Gardna) | [Duelist 11](https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Duel_070) | Level 5. The battle involves terrain bonuses and DEF is unknown. |
 | [Whirlpool](https://yugipedia.com/wiki/Whirlpool) | [Duelist 64](https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Duel_123) | Shown in a hand. Card type and effect are unknown. |
 | [White Knight (card)](https://yugipedia.com/wiki/White_Knight_(card)) | [Duelist 3](https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Duel_062) | White Magic example. No verified stats. |
+
+## Phase 5 · Yu-Gi-Oh! R
+
+Of 82 candidates, 22 monsters, 36 Spells and 23 Traps entered the nine existing boosters. [Booby Trap](https://yugipedia.com/wiki/Booby_Trap) opens a physical trapdoor in [Round 5](https://yugipedia.com/wiki/Yu-Gi-Oh!_R_-_Duel_Round_005). There is no identified duel effect to implement.
+
+The [tracker](duel-manga.csv) links each card to an appearance. Its Notes column gives the in-game rule. Where the manga leaves a Type, Attribute or activation window unspecified, the game assigns one, including Quick-Play timing for reactive Spells. The following rulings adapt mechanics to the duel engine.
+
+- **Cosmic Space** gives each face-up monster Life Stars equal to its Level. Each End Phase removes one, and reaching zero destroys the monster. Under this field Greed Quasar uses its remaining Life Stars. Otherwise its printed rule applies.
+- **Alpha-Wave Emission** uses a Field Spell for the field virus. Vaccination protects its equipped monster and transfers on a Tribute Summon.
+- **Damage to monsters** reduces the relevant battle stat for the turn. Damage meeting or exceeding that stat destroys the monster.
+- **Mirage** protects against direct attacks and opposing Spell and Trap damage for three turns. **Dazzling Radiance** handles consecutive attacks by redirecting the second or a later attack to another monster taken from the opponent.
+- **Chronic Déjà Vu** copies identity and stats into a Token without copying abilities. **Refracting Prism** divides ATK and DEF evenly for one turn. **Synchronic Ability** and **Medicine Eater** copy on-field abilities. Existing abilities take precedence when they share a trigger. Summoning conditions and effects in hidden zones stay with the original card.
+- **Probability Change** changes a coin or die result before resolution, including Roulette Spider. **Cross Counter Trap** grants one Trap activation from the hand that turn when an opposing effect sends it to the Graveyard.

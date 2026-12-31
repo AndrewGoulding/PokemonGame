@@ -885,7 +885,9 @@
     draw(g, "info", 0, 145);
     if (!no) return;
     const c = cardOf(no);
-    window.TrunkScreen.fitText(s, c[0], 2, 145, 148, NAME_BLUE, NAME_SHADE);
+    const stars = st.infoZone?.faceUp && st.infoZone.card.no === no ? st.infoZone.counters?.life : null;
+    window.TrunkScreen.fitText(s, c[0], 2, 145, stars == null ? 148 : 105, NAME_BLUE, NAME_SHADE);
+    if (stars != null) s.text("Life " + stars, 110, 147, NAME_BLUE, NAME_SHADE, "small");
     if (c[2] === "spell" || c[2] === "trap") {
       drawT(g, "attr-" + (c[2] === "spell" ? 7 : 8), 152, 144);
       if (c[8]) drawT(g, c[2] + "-" + c[8], 168, 144);
@@ -893,7 +895,7 @@
     }
     if (c[4]) drawT(g, window.TrunkScreen.attrIcon(c[4]), 152, 144);
     if (c[3] && c[3] <= 21) drawT(g, "type-" + c[3], 168, 144);
-    draw(g, "star", 184, 144); draw(g, "stat-" + Math.min(9, c[5]), 184, 152);
+    draw(g, "star", 184, 144); draw(g, "stat-" + Math.max(0, Math.min(9, st.infoZone?.faceUp && st.infoZone.card.no === no ? st.duel.stats(st.infoZone).level : c[5])), 184, 152);
     draw(g, "atk", 192, 144); draw(g, "def", 192, 152);
     const z = st.infoZone;
     const atk = z && z.card.no === no && z.faceUp ? st.duel.atkOf(z) : c[6], def = z && z.card.no === no && z.faceUp ? st.duel.defOf(z) : c[7];
@@ -1196,7 +1198,7 @@
   }
   function actionLabel(o) {
     switch (o.act) {
-      case "summon": return o.lion || o.triple || o.lowPower || o.free || o.burial || o.slime ? o.label : o.discount ? "Skill Summon" : "Summon"; case "set-monster": case "set-spell": return o.toy || o.lowPower ? o.label : "Set";
+      case "summon": return o.goods ? "Use Equip" : o.lion || o.triple || o.lowPower || o.free || o.burial || o.slime ? o.label : o.discount ? "Skill Summon" : "Summon"; case "set-monster": case "set-spell": return o.toy || o.lowPower ? o.label : "Set";
       case "activate": return "Activate"; case "ignition": case "hand-effect": return o.eff?.granted ? "Sword effect" : "Use effect";
       case "special-hand": return "Special Summon"; case "flip-summon": return "Flip Summon";
       case "position": return o.zone.defense ? "Attack Position" : "Defense Position";
