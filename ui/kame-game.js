@@ -65,23 +65,34 @@ window.KameScreen = (() => {
   async function trunk(y, kingdom) {
     DuelClub.prepare(y);
     const S = window.YUGIOH_SETS;
+    let opening=false;
     await TrunkScreen.open({ cards: window.YUGIOH_CARDS, trunk: y.trunk, decks: y.decks, slot: y.deckSlot, selectDeck: (i) => { y.deckSlot = i; },
       inventory: () => [(() => { const L = duelistLevel(y); return { label: "Duelist Level " + L.lv, count: L.lv===99 ? "MAX" : L.into + "/" + L.next + " EXP" }; })()]
         .concat(kingdom ? [{label:"Star Chips", count:kingdom.chips + "/" + Realms.kingdom.goal}] : [])
         .concat(packsSold(y).map(k => ({ label: S[k].name + " Pack", count: y.packs?.[k] || 0, pack: k })))
         .concat([{label:"Duel Points", count:y.dp}, {label:"Pack Tokens", count:y.packTokens||0}]),
       openPack: async (key, n) => {
-        const all=KameGame.open(y,key,n), list=[];
-        if(!all.length)return;
-        CardShop.setup({money:()=>y.dp,sets:S});
-        await CardShop.opening(key, all, n);
-        for (const c of all) {
-          const m = list.find((x) => x.no === c.no);
-          if (m) m.count++; else list.push({ no: c.no, isNew: c.isNew, count: 1 });
+        if(opening)return;
+        opening=true;
+        try {
+          const all=KameGame.open(y,key,n);
+          if(!all.length)return;
+          const totals=new Map();
+          for(const c of all){
+            if(!totals.has(c.no))totals.set(c.no,{...c,count:0});
+            totals.get(c.no).count++;
+          }
+          const list=[...totals.values()].sort((a,b)=>rarityRank(a.no)-rarityRank(b.no)||a.no-b.no);
+          CardShop.setup({money:()=>y.dp,sets:S});
+          // The inventory has already been updated. A failed animation
+          // must still lead to the summary without opening the packs twice.
+          try { await CardShop.opening(key,all,n); }
+          catch(error){console.warn("Booster animation interrupted",error);}
+          await CardShop.results({sets:S,title:S[key].name+(n>1?" x"+n:""),cards:list,comp:completion(y,key),packKey:key});
+        } finally {
+          opening=false;
+          CardShop.close();
         }
-        list.sort((a, b) => rarityRank(a.no) - rarityRank(b.no) || a.no - b.no);
-        await CardShop.results({ sets: S, title: S[key].name + (n > 1 ? " x" + n : ""), cards: list, comp: completion(y,key), packKey: key });
-        CardShop.close();
       } });
   }
   return {shop,trunk};

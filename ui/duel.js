@@ -1129,6 +1129,7 @@
         if (L.chosen.size >= Math.min(opts.count, n)) return [...L.chosen];
         return undefined;
       }
+      if(k==="b"&&!opts.cancel&&opts.min>0&&L.chosen?.size>=opts.min)return [...L.chosen];
       if (k === "b" || (k === "a" && !opts.count)) return opts.count ? (opts.cancel ? null : undefined) : null;
       return undefined;
     });
@@ -1172,6 +1173,10 @@
         if (chosen.length >= Math.min(need, list.length)) return need > 1 ? chosen : chosen[0];
         return undefined;
       }
+      if(k==="b"&&!req.cancel&&need>1&&req.min>0){
+        const chosen=list.filter(e=>e.chosen).map(e=>e.k);
+        if(chosen.length>=req.min)return chosen;
+      }
       if (k === "b" && req.cancel) return -1;
       return undefined;
     });
@@ -1191,7 +1196,7 @@
   }
   function actionLabel(o) {
     switch (o.act) {
-      case "summon": return o.free || o.burial || o.slime ? o.label : o.discount ? "Skill Summon" : "Summon"; case "set-monster": case "set-spell": return "Set";
+      case "summon": return o.lion || o.triple || o.lowPower || o.free || o.burial || o.slime ? o.label : o.discount ? "Skill Summon" : "Summon"; case "set-monster": case "set-spell": return o.toy || o.lowPower ? o.label : "Set";
       case "activate": return "Activate"; case "ignition": case "hand-effect": return o.eff?.granted ? "Sword effect" : "Use effect";
       case "special-hand": return "Special Summon"; case "flip-summon": return "Flip Summon";
       case "position": return o.zone.defense ? "Attack Position" : "Defense Position";
@@ -1223,6 +1228,7 @@
         }
         const eye=st.duel.skills?.has(0,"eye");
         if (eye) labels.push("Their hand");
+        if(!labels.length)continue;
         const r = await menu(labels, 16, 48);
         if (eye && r===opts.length) {
           await cardList("Their hand",st.duel.players[1].hand);
@@ -1283,7 +1289,7 @@
         case "cards": {
           const n = req.max > 1 ? req.max : 1;
           if (req.hidden) return req.max > 1 ? req.options.map((_, i) => i).slice(0, n) : Math.floor(Math.random() * req.options.length);
-          const r = await cardList(req.prompt, req.options.map((o) => o.card), { count: n, cancel: req.cancel });
+          const r = await cardList(req.prompt, req.options.map((o) => o.card), { count: n, min:req.min, cancel: req.cancel });
           if (r == null) return -1;
           return req.max > 1 ? r : r[0];
         }
@@ -1297,7 +1303,12 @@
             req.options.some(o=>o.card && DMon().effectOf(o.card.no)?.activate?.allowOwnChain) : ev && (
             (ev.p === 1 && /^(summoned|flip-summoned|special-summoned|attack|before-damage|battle-loss|hand-gain)$/.test(ev.type)) ||
             (ev.p === 0 && (/^(added-from-deck|would-destroy|monster-burn|stats-changing)$/.test(ev.type))));
-          if (!ownBattle && !usual) return pass;
+          const mangaResponse=req.options.some(o=>{
+            if(!o.card||!window.YUGIOH_CARDS.manga?.includes(o.card.no))return false;
+            const a=o.eff||DMon().effectOf(o.card.no)?.activate;
+            return req.link?a?.allowOwnChain:[].concat(a?.when).includes(ev?.type);
+          });
+          if (!ownBattle && !usual && !mangaResponse) return pass;
           const labels = req.options.map((o) => (o.pass ? "Don't" : o.label));
           const r = await ask(req.prompt + "\nActivate a card?", labels, ownBattle);
           return r < 0 ? req.options.length - 1 : r;

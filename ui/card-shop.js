@@ -32,8 +32,35 @@
   const out = canvas.getContext("2d");
   out.imageSmoothingEnabled = false;
   const images = {};
+  // An opening can request hundreds of scans. Only retain recent source
+  // images, since the rendered anime panels already have their own cache.
+  const scans = new Map();
+  let repaint = 0;
+  function loaded() {
+    if (!st.paint || repaint) return;
+    repaint = requestAnimationFrame(() => {
+      repaint = 0;
+      st.paint?.();
+    });
+  }
   function image(url) {
-    if (!images[url]) { const img = new Image(); img.src = url; img.onload = () => st.paint && st.paint(); images[url] = img; }
+    if (/cards\/(scenes|individual)\//.test(url)) {
+      let img = scans.get(url);
+      if (img) scans.delete(url);
+      else {
+        img = new Image();
+        img.onload = loaded;
+        img.src = url;
+      }
+      scans.set(url, img);
+      if (scans.size > 32) {
+        const [first, old] = scans.entries().next().value;
+        old.onload = null;
+        scans.delete(first);
+      }
+      return img;
+    }
+    if (!images[url]) { const img = new Image(); img.onload = loaded; img.src = url; images[url] = img; }
     return images[url];
   }
   const ready = (img) => img && img.complete && img.naturalWidth;
@@ -400,11 +427,12 @@
   // long as one pack's)
   async function opening(key, cards, packs) {
     show();
-    let speed = 1, skip = false, help = false;
+    st.paint = null;
+    let speed = 1, skip = false, help = false, first = 0;
     const stop = listen((k) => { if (k === "a") speed = 4; else if (k === "b" || k === "r") skip = true; else if (k === "select") help = !help; });
-    const before = document.createElement("canvas"); before.width = W; before.height = H;
-    before.getContext("2d").drawImage(canvas, 0, 0, W, H);
     try {
+      const before = document.createElement("canvas"); before.width = W; before.height = H;
+      before.getContext("2d").drawImage(canvas, 0, 0, W, H);
       const n = cards.length, step = Math.max(3, 43 / (packs || 1)), after = Math.min(17, step);
       const rise = (k) => 193 + Math.round(step * k);
       const shiftAt = (j) => (j < n ? 219 + Math.round(step * j) : 219 + Math.round(step * (n - 1) + after * (j - n + 1)));
@@ -416,9 +444,10 @@
         draw(g, "open-bg", 0, 0);
         draw(g, "machine", f < 76 ? W : Math.max(176, 236 - (f - 76)), 0);
         if (f >= 144) pack(g, key, Math.min(8, -44 + 4 * (f - 144)), f < 156 ? 36 : Math.min(116, 36 + 4 * (f - 156)), false);
-        for (let k = 0; k < n; k++) {
+        // Skip cards that have already cleared the machine, even at 4x speed.
+        while (first < n && f >= enterAt(first) + ENTER.length) first++;
+        for (let k = first; k < n && rise(k) <= f; k++) {
           const t = f - rise(k);
-          if (t < 0) continue;
           let x = 14, y, sx = 1, sy = 1, back = 0, place = -1;
           if (t < RISE.length) y = RISE[t];
           else {
@@ -507,7 +536,8 @@
     const timer = setInterval(() => { blink++; if (detail == null) paint(); }, 1000 / 30);
     try {
       for (;;) {
-        const k = await window.GbaMenus.keys((key) => {
+        const k = await window.GbaMenus.keys((key, event) => {
+          if (key === "r" && event?.repeat) return undefined;
           if (detail != null) {
             if (key === "up" || key === "down") { detailTop = Math.max(0, Math.min((st.detailLines || 0) - 11, detailTop + (key === "up" ? -1 : 1))); paint(); return undefined; }
             if (key === "a" || key === "b" || key === "start") { detail = null; se(); paint(); }
@@ -524,9 +554,13 @@
         se();
         return k;
       }
-    } finally { clearInterval(timer); }
+    } finally { clearInterval(timer); st.paint = null; }
   }
   function close() {
+    if (repaint) cancelAnimationFrame(repaint);
+    repaint = 0;
+    for (const img of scans.values()) img.onload = null;
+    scans.clear();
     st = { money: st.money, sets: st.sets };
     canvas.classList.add("hidden");
   }

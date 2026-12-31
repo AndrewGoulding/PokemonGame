@@ -5,11 +5,12 @@ const fs=require("node:fs"),path=require("node:path");
 global.window=global;
 require("../data/duel-cards");
 require("../data/duel-anime");
+require("../data/duel-manga");
 const root=path.resolve(__dirname,"..");
 function importArt(source,dest=root){
   const byName=new Map();
   const key=name=>name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g,"");
-  for(const no of YUGIOH_CARDS.memories.concat(YUGIOH_CARDS.anime)){
+  for(const no of YUGIOH_CARDS.memories.concat(YUGIOH_CARDS.anime,YUGIOH_CARDS.manga)){
     const id=String(no);
     if(no<=2165)continue;
     byName.set(key(YUGIOH_CARDS.cards[id][0]),id);

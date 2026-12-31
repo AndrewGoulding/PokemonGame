@@ -431,7 +431,7 @@ A win earns three cards from the opponent's deck,
 plus 2,000 DP and 100 EXP against those four rivals or 800 DP and 60 EXP
 against other student duelists. A loss, concession or draw earns 25 EXP.
 
-The boosters include all 255 [anime-only cards](docs/duel-anime.csv).
+The boosters include all 255 [anime-only cards](docs/duel-anime.csv) and the printed manga additions.
 These cards count toward both collection totals. The game displays the supplied
 illustrations at 80×80 and uses initials where artwork is missing.
 
@@ -473,7 +473,7 @@ In the Trunk or Card catalog, press A on a card and choose Sources to see
 which booster packs contain it and which duelists can drop it.
 Students are listed by location at Domino High.
 
-The nine sets contain 2,366 distinct cards. **Cards** counts different
+The nine sets contain 2,448 distinct cards. **Cards** counts different
 cards in your Trunk. **Copies** counts up to three of each. A fourth copy
 can be sold without changing either counter. The percentage tracks distinct
 cards. Press Start to read the theme or Select to browse the full list.
@@ -485,15 +485,15 @@ card is always one of the set's Secret Rares.
 
 | Duelist level | Set | Type | DP | Cards | Copies |
 | ---: | --- | --- | ---: | ---: | ---: |
-| 1 | Kuriboh | Tier 1 Monsters | 150 | 287 | 861 |
-| 1 | Polymerization | Tier 1 Spells | 150 | 292 | 876 |
-| 1 | Spellbinding Circle | Tier 1 Traps | 150 | 175 | 525 |
-| 5 | Dark Magician | Tier 2 Monsters | 300 | 287 | 861 |
-| 10 | Pot of Greed | Tier 2 Spells | 550 | 291 | 873 |
-| 10 | Mirror Force | Tier 2 Traps | 550 | 174 | 522 |
-| 15 | Blue-Eyes White Dragon | Tier 3 Monsters | 700 | 287 | 861 |
-| 20 | Chaos Sorcerer | Tier 4 Monsters | 850 | 287 | 861 |
-| 25 | Slifer the Sky Dragon | Tier 5 Monsters | 1,000 | 286 | 858 |
+| 1 | Kuriboh | Tier 1 Monsters | 150 | 299 | 897 |
+| 1 | Polymerization | Tier 1 Spells | 150 | 299 | 897 |
+| 1 | Spellbinding Circle | Tier 1 Traps | 150 | 180 | 540 |
+| 5 | Dark Magician | Tier 2 Monsters | 300 | 299 | 897 |
+| 10 | Pot of Greed | Tier 2 Spells | 550 | 297 | 891 |
+| 10 | Mirror Force | Tier 2 Traps | 550 | 179 | 537 |
+| 15 | Blue-Eyes White Dragon | Tier 3 Monsters | 700 | 299 | 897 |
+| 20 | Chaos Sorcerer | Tier 4 Monsters | 850 | 299 | 897 |
+| 25 | Slifer the Sky Dragon | Tier 5 Monsters | 1,000 | 297 | 891 |
 
 Duelist Level caps at 99. Older saves keep all cards and decks. Unopened
 packs with a continuing set ID draw from its new list at the listed level.
@@ -506,8 +506,8 @@ Choose DECKS to switch slots or EXIT to return. Use Save before quitting.
 The hub map, card database, sheets, deck editor, duel engine, AI and field
 come from revision `850f1773`. Its database contains 2,165 entries. The
 original availability flags exclude 69 entries from play. The rebalanced boosters
-offer the original 1,968 cards, 143 Duel Memories additions and 255 anime-only
-cards. The printed cards include releases
+offer the original 1,968 cards, 143 Duel Memories additions, 255 anime-only
+cards and 82 [printed manga cards](docs/duel-manga.csv). The printed cards include releases
 in the OCG or TCG by September 29, 2004 and later printings of cards from
 the original Duel Monsters anime. Existing collections and decks retain
 their GX cards. Deck edits and the active slot persist in
