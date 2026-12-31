@@ -1009,7 +1009,8 @@ too, and mining's messages in the text box.
 
 After becoming Kanto Champion, talk to the chef in the Celadon City restaurant
 to buy it for ₽100,000. The chef holds your profits until you choose
-**Collect profits**. Every 10 minutes of play earns ₽2,500 at the starting
+**Collect profits**. Active play in every realm counts, including time spent
+in a duel or minigame. Every 10 minutes of play earns ₽2,500 at the starting
 rate. Saving preserves both uncollected profits and partial periods.
 If your wallet fills up, the chef keeps the remainder for your next visit.
 

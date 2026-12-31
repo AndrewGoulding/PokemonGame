@@ -193,14 +193,17 @@ window.DominoStory = (() => {
     }
     const C=YUGIOH_CARDS;
     for (const card of cards) {
-      const no=DuelMonsters.numberOf(card), k=no%C.perSheet;
+      const no=DuelMonsters.numberOf(card);
       const pic=document.createElement("canvas");
       pic.width=pic.height=80;
       pic.setAttribute("aria-label",card);
-      if(C.drawCrest?.(pic.getContext("2d"),no,0,0,80,80)){layer.append(pic);continue;}
-      const sheet=new Image();
-      sheet.onload=()=>pic.getContext("2d").drawImage(sheet,k%C.across*80,Math.floor(k/C.across)*80,80,80,0,0,80,80);
-      sheet.src="assets/yugioh/cards/"+String(Math.floor(no/C.perSheet)).padStart(2,"0")+".png";
+      const img=new Image();
+      const draw=()=>C.drawArt(pic.getContext("2d"),url=>{
+        if(!img.src)img.src=url;
+        return img;
+      },no,0,0,80,80);
+      img.onload=draw;
+      draw();
       layer.append(pic);
     }
     document.querySelector(".screen").append(layer);

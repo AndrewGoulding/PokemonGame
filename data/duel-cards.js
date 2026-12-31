@@ -1316,3 +1316,22 @@ window.YUGIOH_CARDS.drawCrest = function(g,n,x,y,w,h) {
   g.fillText(name.split(/[ -]/).map(s=>s[0]).join("").slice(0,2),0,1,34);
   g.restore();return true;
 };
+
+// Use one artwork path for the shop, trunk, duel board and story cards.
+// Individual files are square illustration panels supplied separately.
+window.YUGIOH_CARDS.drawArt = function(g, image, n, x, y, w, h, crop=0) {
+  const file=this.artFiles?.[n];
+  if(!file && n>2165)return this.drawCrest(g,n,x,y,w,h);
+  const sheet=String(Math.floor(n/this.perSheet)).padStart(2,"0");
+  const img=image("assets/yugioh/cards/"+(file?"individual/"+file:sheet+".png"));
+  if(!img.complete || !img.naturalWidth){
+    if(file)this.drawCrest(g,n,x,y,w,h);
+    return;
+  }
+  const k=n%this.perSheet;
+  const size=file?Math.min(img.naturalWidth,img.naturalHeight):80;
+  const sx=file?(img.naturalWidth-size)/2:k%this.across*80;
+  const sy=file?(img.naturalHeight-size)/2:Math.floor(k/this.across)*80;
+  const inset=crop*size/80;
+  g.drawImage(img,sx+inset,sy,size-2*inset,size,x,y,w,h);
+};

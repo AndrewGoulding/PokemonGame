@@ -15165,6 +15165,12 @@
       }
     }
     lastTick = performance.now();
+    // Realm scenes (including full duels) can run without an overworld event
+    // for an entire pay period. Share tick's timestamp so saves and realm
+    // changes can never credit the same elapsed time twice.
+    window.setInterval(() => {
+      if (player?.flags.celadonRestaurant && hiddenAt === null) tick();
+    }, 1000);
     await explore();
   }
 

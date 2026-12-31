@@ -68,12 +68,7 @@
     top.text("%", percentX, y, [248, 88, 72], SHADE);
   }
   function art(g, n, x, y, w, h, crop) {
-    if (window.YUGIOH_CARDS?.drawCrest?.(g,n,x,y,w,h)) return;
-    const C = cardsData(), sheet = image("assets/yugioh/cards/" + String(Math.floor(n / C.perSheet)).padStart(2, "0") + ".png");
-    if (!ready(sheet)) return;
-    const k = n % C.perSheet, sx = (k % C.across) * 80, sy = Math.floor(k / C.across) * 80;
-    const c = crop || 0;
-    g.drawImage(sheet, sx + c, sy, 80 - 2 * c, 80, x, y, w, h);
+    window.YUGIOH_CARDS.drawArt(g, image, n, x, y, w, h, crop);
   }
   // A pack's picture, as GX frames one: its border (red for the pack you're on), the card's picture in its window,
   // and the set's panel with its name below.

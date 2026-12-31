@@ -167,11 +167,7 @@
     for (let i = 0; i < s.length; i++) draw(g, (big ? "digit-" : "small-") + s[i], right - (s.length - i) * step - (big ? 0 : 8 - step), y);
   }
   function art(g, n, x, y, w, h) {
-    if (window.YUGIOH_CARDS?.drawCrest?.(g,n,x,y,w,h)) return;
-    const C = st.opts.cards, sheet = image("assets/yugioh/cards/" + String(Math.floor(n / C.perSheet)).padStart(2, "0") + ".png");
-    if (!ready(sheet)) return;
-    const k = n % C.perSheet;
-    g.drawImage(sheet, k % C.across * 80, Math.floor(k / C.across) * 80, 80, 80, x, y, w, h);
+    window.YUGIOH_CARDS.drawArt(g, image, n, x, y, w, h);
   }
   function box(g, x, y, w, h, colour) {
     g.strokeStyle = colour; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
@@ -857,11 +853,7 @@
   function draw(g, name, x, y) { const im = P(name); if (ready(im)) g.drawImage(im, x, y); }
   function drawT(g, name, x, y) { const im = TR(name); if (ready(im)) g.drawImage(im, x, y); }
   function art(g, n, x, y, w, h) {
-    if (window.YUGIOH_CARDS?.drawCrest?.(g,n,x,y,w,h)) return;
-    const C = st.opts.cards, sheet = image("assets/yugioh/cards/" + String(Math.floor(n / C.perSheet)).padStart(2, "0") + ".png");
-    if (!ready(sheet)) return;
-    const k = n % C.perSheet;
-    g.drawImage(sheet, k % C.across * 80, Math.floor(k / C.across) * 80, 80, 80, x, y, w, h);
+    window.YUGIOH_CARDS.drawArt(g, image, n, x, y, w, h);
   }
   function box(g, s, lines, y) {
     const w = Math.max(...lines.map((l) => s.textWidth(l))) + 16, h = lines.length * 14 + 6, x = Math.round((W - w) / 2);
