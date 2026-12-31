@@ -233,6 +233,9 @@ for (const exit of WORLD_MAPS.SC_37.warps) {
   WORLD_MAPS.SC_Reception={...arena,name:"SC_Reception",title:"Arena Reception",top:false,
     collision,elevation:Array(150).fill(3),behavior:Array(150).fill(0),warps:[],people:[],signs:[],
     triggers:[{x:7,y:2,script:"Domino_ArenaEnter"},{x:7,y:9,script:"Domino_WorldMap"}]};
+  // Open the upper lip of the oval and both ends of the duel platform.
+  for(const [y,left,right] of [[3,6,8],[4,5,9],[5,4,10]])
+    arena.collision.fill(0,y*arena.width+left,y*arena.width+right+1);
   arena.triggers.push({x:7,y:7,script:"Domino_ArenaExit"});
   Object.assign(SACRED_CARDS.areas.find(a=>a.map==="SC_57"),{map:"SC_Reception",x:7,y:8,facing:"up",noWayBack:false});
 }

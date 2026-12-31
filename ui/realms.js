@@ -286,22 +286,29 @@ window.DominoStory = (() => {
     guest("rd_joey",9,6,"up");
     guest("rd_tea",4,6,"up");
     guest("sc_person_49",10,6,"up");
-    guest("rd_weevil",6,4,"right");
-    guest("rd_rex",8,4,"left");
+    guest("rd_weevil",5,4,"right");
+    guest("rd_rex",9,4,"left");
     await speech("Joey",9,6,"Over here! We saved you a seat!");
     await speech("Téa",4,6,"It's the final! Weevil Underwood against Rex Raptor.");
     await speech("Tristan",10,6,"Rex tore through all those insects. Just one cocoon left!");
-    await speech("Rex",8,4,"Two-Headed King Rex! Crack that cocoon!",["Two-Headed King Rex"]);
-    await speech("Weevil",6,4,"Too late! My Great Moth just hatched!",["Great Moth"]);
-    await speech("Rex",8,4,"My dinosaur! That was the last of my Life Points!");
+    await speech("Rex",9,4,"Two-Headed King Rex! Crack that cocoon!",["Two-Headed King Rex"]);
+    await speech("Weevil",5,4,"Too late! My Great Moth just hatched!",["Great Moth"]);
+    await speech("Rex",9,4,"My dinosaur! That was the last of my Life Points!");
     await speech("Announcer",7,4,"Your new tournament champion is Weevil Underwood!");
-    await Overworld.act(["rd_weevil","rd_rex"].map(who=>({who,moves:["walk_down","face_down"]})));
+    await Overworld.act([
+      {who:"rd_weevil",moves:["walk_right","walk_down","face_down"]},
+      {who:"rd_rex",moves:["walk_left","walk_down","face_down"]}
+    ]);
     await speech("Weevil",6,5,"Weevil Underwood. You and your friends picked the best seats to watch me win!");
     await speech("Rex",8,5,"I'm Rex Raptor. Enjoy that trophy, Weevil. I'll be back for it.");
     await speech("Yugi",5,6,"I'm Yugi. These are my friends. We all play!");
     await speech("Rex",8,5,"Then come talk to me. I've got time for another duel.");
     await Overworld.act([{who:"rd_yugi",moves:["face_right"]}]);
     await speech("Yugi",5,6,"Come back to Kame Game with me! Grandpa will want to hear how Weevil won.");
+    await Overworld.act([
+      {who:"rd_weevil",moves:["walk_up","walk_left","face_down"]},
+      {who:"rd_rex",moves:["walk_up","walk_right","face_down"]}
+    ]);
     f.duelFinalsSeen=true;
     Overworld.refreshPeople();
   }
@@ -468,8 +475,8 @@ window.DominoStory = (() => {
   const finalistScale = 16/32;
   const arenaScale = sprite => sprite==="rd_weevil" || sprite==="rd_rex" ? finalistScale : 18/32;
   const arena = [
-    {...actor("rd_weevil",6,5,"down"),drawScale:finalistScale,script:"Domino_Practice_weevil",id:93},
-    {...actor("rd_rex",8,5,"down"),drawScale:finalistScale,script:"Domino_Practice_rex",id:94}
+    {...actor("rd_weevil",5,4,"down"),drawScale:finalistScale,script:"Domino_Practice_weevil",id:93},
+    {...actor("rd_rex",9,4,"down"),drawScale:finalistScale,script:"Domino_Practice_rex",id:94}
   ];
   const island = [
     {...actor("rd_yugi",4,8,"right"), script:"Domino_KingdomYugi", id:91},
