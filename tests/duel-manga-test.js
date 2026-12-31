@@ -563,6 +563,16 @@ function setup(response){
     await act("Deep Forest");d.turnPlayer=1;d.phase="battle";
     await d.attackWith(1,att,m);assert.equal(!!d.locate(m),hides,name);
   }
+  // An earlier attack reaction can remove the target before Deep Forest checks its stats.
+  {
+    const {d,put,act}=setup();
+    const m=put("Arsenal Bug"),att=put("Blue-Eyes White Dragon",1);
+    await act("Deep Forest");
+    await d.toHand(m.card);
+    d.attack={attacker:att,target:m,p:1,negated:false};
+    await d.notify({type:"attack",attacker:att,target:m,p:1,card:att.card});
+    assert(!d.attack.negated);
+  }
   // A Virus can still hit an unprotected monster next to the vaccinated host.
   const viruses=["Tribe-Infecting Virus","Crush Card Virus","Virus Cannon","Deck Devastation Virus","Doom Virus Dragon","Deck Destruction Virus"];
   assert.deepEqual(YUGIOH_CARDS.cards.filter(c=>c&&/virus/i.test(c[0])).map(c=>c[0]).sort(),viruses.slice().sort());

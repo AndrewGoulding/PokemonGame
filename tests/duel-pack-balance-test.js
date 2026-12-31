@@ -142,7 +142,30 @@ for (const name of ["The Wicked Dreadroot","The Creator","Mokey Mokey King","Bal
   assert(seen.has(DM.numberOf(name)),name);
 }
 for (const foe of DuelClub.rivals) {
-  for (const id of DuelClub.duelDeck(foe.deck)) assert(seen.has(id),foe.name+" reward "+cards[id][0]);
+  const ids=KameGame.opponentDeck(foe);
+  // A missing card must fail here, even if duelDeck could fill the gap with another copy.
+  assert.deepEqual(ids,foe.deck.map(name=>DM.numberOf(name)),foe.name);
+  assert.equal(DuelClub.mainCount(ids),40,foe.name);
+  const copies=new Map();
+  for (const id of ids) {
+    assert(seen.has(id),foe.name+" reward "+cards[id][0]);
+    const name=DM.effectOf(id)?.alias||cards[id][0];
+    copies.set(name,(copies.get(name)||0)+1);
+    assert(copies.get(name)<=3,foe.name+" copies of "+name);
+  }
+}
+for (const [key,combo] of Object.entries({
+  joey:["Roll of Fate","Take One Chance","Aura Armor","Landstar Forces","Landstar Shot",
+    "Brigadier of Landstar","Grappler of Landstar","Knight of Landstar"],
+  yugi:["The Eye of Timaeus","Dark Magician","Amulet Dragon"],
+  kaiba:["The Fang of Critias","Tyrant Wing","Tyrant Burst Dragon"],
+  rex:["Kaitoptera","Polymerization","Horned Saurus"],
+  mai:["Harpie Lady","Harpie Lady Sparrow Formation","Aero Nail"],
+  weevil:["Parasite Paracide","Reckless Parasite","Insect Barrier"],
+  pegasus:["Relinquished","Black Illusion Ritual","Thousand-Eyes Idol","Thousand-Eyes Restrict"]
+})) {
+  const foe=YUGIOH_DUELISTS[key];
+  for (const name of combo) assert(KameGame.sources(DM.numberOf(name)).duelists.includes(foe.name),key+" "+name);
 }
 for (let i=0; i<12; i++) {
   const deck=KameGame.classmate("DominoHigh_Person"+i).nos;

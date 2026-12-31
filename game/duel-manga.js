@@ -644,7 +644,7 @@
     },turn);
     const forest=(d,z)=>z.faceUp&&!z.negated&&level(d,z)<=4&&(H.attrOf(d,z)===A.EARTH||["Beast","Insect","Plant"].some(t=>H.isType(d,z,t)));
     field("Deep Forest",any,{onEvent:async(d,z,p,e)=>{
-      if(e.type==="attack"&&e.target&&forest(d,e.target)&&await d.yesNo(1-e.p,"Hide in Deep Forest?"))H.negateAttack(d);
+      if(e.type==="attack"&&e.target&&d.locate(e.target)&&forest(d,e.target)&&await d.yesNo(1-e.p,"Hide in Deep Forest?"))H.negateAttack(d);
     }});
     field("Mantis Egg",d=>up(d).some(z=>/Mantis/.test(d.name(z.card))),{standby:(d,z,p)=>{if(d.turnPlayer===p&&room(d,p))return baby(d,p);}});
     field("Alpha-Wave Emission",any,{aura:(d,s,q,z)=>!d.hasEquip(z,"vaccinated")?{atk:-300}:null,noAttack:(d,s,q,p,z)=>!d.hasEquip(z,"vaccinated")});

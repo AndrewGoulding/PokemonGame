@@ -444,6 +444,13 @@ A win earns three cards from the opponent's deck,
 plus 2,000 DP and 100 EXP against those four rivals or 800 DP and 60 EXP
 against other student duelists. A loss, concession or draw earns 25 EXP.
 
+Each of the 17 named rivals has a 40-card main deck plus any Fusion
+Monsters. Their decks mix cards from across Duel Monsters with support
+for their strategies. For example, Joey can use Landstar Forces to swarm
+the field, equip Brigadier of Landstar with Landstar Shot, or gamble
+with Roll of Fate and Take One Chance. Check a card's sources in the
+Card Catalog to see which rivals can award it.
+
 The boosters include all 255 [anime-only cards](docs/duel-anime.csv), the manga additions and four Pyramid of Light cards.
 These cards count toward both collection totals. The game displays the supplied
 illustrations at 80×80 and uses initials where artwork is missing.
