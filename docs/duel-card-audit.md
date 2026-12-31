@@ -1,12 +1,23 @@
 # Duel Monsters card audit
 
-The nine boosters contain **2,540 distinct cards**. The [printed card list](duel-card-audit.csv) covers 1,968 original cards and 143 Duel Memories additions. The [anime tracker](duel-anime.csv) lists 255 playable cards with their booster and rarity. The [manga tracker](duel-manga.csv) covers 82 more printed cards from Duelist, Millennium World and Yu-Gi-Oh! R. Eight reuse existing IDs and 74 use IDs 2563–2636. Seven original manga adaptations use IDs 2641–2647. Another 81 Yu-Gi-Oh! R adaptations use IDs 2648–2728. The Set column uses the booster save key.
+The nine boosters contain **2,575 distinct cards**. The [printed card list](duel-card-audit.csv) covers 1,968 original cards and 143 Duel Memories additions. The [anime tracker](duel-anime.csv) lists 255 playable cards with their booster and rarity. The [manga tracker](duel-manga.csv) covers 82 more printed cards from Duelist, Millennium World and Yu-Gi-Oh! R. Eight reuse existing IDs and 74 use IDs 2563–2636. Seven original manga adaptations use IDs 2641–2647. Another 81 Yu-Gi-Oh! R adaptations use IDs 2648–2728. The Set column uses the booster save key.
 
 Printed stats and effect text follow the local YGOPRODeck snapshot. The tracker links to Konami where the snapshot includes an ID. Card of Last Will is a non-tournament promo. Lycanthrope can be Ritual Summoned with Earth Chant. The tracker also includes four Pyramid of Light cards with IDs 2637–2640. Each movie row links to the card reference and notes how the film’s rules were applied. Run `node tests/duel-manga-test.js` and `node tests/duel-memories-simulation.js --manga` for the manga and movie batches. See the [shop guide](../README.md#duel-monsters) for levels, prices and sizes.
 
 The monster sets progress through redeyes, darkmagician, blueeyes, chaos and slifer. The spell sets are darkhole and greed. The trap sets are spellbinding and mirrorforce. Each card belongs to exactly one set. Later monster sets raise typical attack and defense after weighting by slot odds. Placement accounts for tribute and material requirements, removal, card advantage and synergy. The balance test measures printed stats and checks specific high-impact cards. Effects can perform differently in specialized decks.
 
 In the [per-card results](duel-card-audit.csv), filter Status by **added** to see the new cards with their game IDs, print dates and episode references. **Existing** marks cards that were already obtainable. Availability checks cover every booster card. The tests exercise selected printed effects and interactions. They do not certify every ruling or verify the complete behavior of all legacy cards.
+
+## Early video games
+
+The [video game list](duel-video-games.csv) covers 35 additional cards, IDs 2729–2763. Use the suggested filenames with the [art importer](../tools/import-duel-art.js). The game shows its standard crest until an illustration is available.
+
+* The 26 Normal Monsters use the levels, types and stats from Dark Duel Stories and Duel Monsters 4. Their descriptions are original. Forest maps to EARTH, Thunder to LIGHT, and Shadow and Fiend to DARK. The two Dreams monsters use LIGHT for Legend Nymph and DARK for Beauty Lip.
+* Winged Trumpeter, Fiend Castle and Hightide are single-target Equip Spells with a 500 ATK/DEF bonus. Bear Trap and Invisible Wire use the Forbidden Memories attack limits of 1500 and 2000. Beckon to Darkness follows Duel Monsters 4 and compares current ATK among face-up opposing monsters.
+* Psycho-Puppet and Mask of Shine & Dark use their Ritual classification from The Sacred Cards and DARK attribute from The Duelists of the Roses. Contract of Mask summons Mask of Shine & Dark with at least six Levels. Contract with the Abyss can summon either using their exact Level total.
+* The English name check against the [printed catalog](https://db.ygoprodeck.com/api/v7/cardinfo.php?misc=yes) excluded [Puppet Ritual](https://yugipedia.com/wiki/Puppet_Ritual), a later Gimmick Puppet Spell. The eight alternate rituals for existing monsters, including Tri-Horned Dragon, are outside this import.
+
+Run `node tests/duel-video-games-test.js` to check the new cards.
 
 ## How the list was checked
 

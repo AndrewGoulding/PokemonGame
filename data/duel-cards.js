@@ -1045,3 +1045,27 @@ window.YUGIOH_CARDS.drawArt = function(g, image, n, x, y, w, h, crop=0) {
     pegasus:rival("Maximillion Pegasus","Toon Gemini Elf|Toon Goblin Attack Force|Toon Masked Sorcerer|Toon Cannon Soldier|Toon Mermaid|Toon Summoned Skull|Blue-Eyes Toon Dragon|Toon Dark Magician Girl|Relinquished|Manju of the Ten Thousand Hands|Senju of the Thousand Hands|Sonic Bird|Toon World|Toon Table of Contents|Black Illusion Ritual|Mimicat|Toon Defense|Swords of Revealing Light")
   });
 }
+
+// Expansion IDs are permanent save keys. A row without a kind reuses a catalog entry.
+window.YUGIOH_CARDS.registerExpansion = function(rows){
+  const catalog=this, ids=[];
+
+  const rarity=window.YUGIOH_RARITY.split("");
+  for(const [id,key,rank,name,kind,race,attr,level,atk,def,text] of rows){
+    if(kind){
+      const back=kind==="spell"||kind==="trap";
+      const type=back?0:catalog.types.indexOf(race);
+      const attribute=catalog.attributes.indexOf(attr);
+      const icon=back&&race!=="Normal"?catalog.icons.indexOf(race):0;
+      if(id!==catalog.cards.length||Math.min(type,attribute,icon)<0)throw Error("Bad expansion card "+name);
+      catalog.cards.push([name,text,kind,type,attribute,level,atk,def,icon]);
+    }
+    if(catalog.cards[id][0]!==name||catalog.packById[id])throw Error("Duplicate expansion card "+name);
+    ids.push(id);
+    catalog.packById[id]=key;
+    rarity[id]=rank;
+    window.YUGIOH_SETS[key][{c:"common",r:"rare",s:"super",u:"ultra",x:"secret"}[rank]].push(name);
+  }
+  window.YUGIOH_RARITY=rarity.join("");
+  return ids;
+};

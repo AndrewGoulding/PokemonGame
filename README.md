@@ -486,7 +486,7 @@ In the Trunk or Card catalog, press A on a card and choose Sources to see
 which booster packs contain it and which duelists can drop it.
 Students are listed by location at Domino High.
 
-The nine sets contain 2,540 distinct cards. **Cards** counts different
+The nine sets contain 2,575 distinct cards. **Cards** counts different
 cards in your Trunk. **Copies** counts up to three of each. A fourth copy
 can be sold without changing either counter. The percentage tracks distinct
 cards. Press Start to read the theme or Select to browse the full list.
@@ -505,13 +505,13 @@ opening boosters, including those bought with tokens.
 
 | Duelist level | Set | Type | DP | Cards | Copies |
 | ---: | --- | --- | ---: | ---: | ---: |
-| 1 | Kuriboh | Tier 1 Monsters | 150 | 303 | 909 |
-| 1 | Polymerization | Tier 1 Spells | 150 | 320 | 960 |
-| 1 | Spellbinding Circle | Tier 1 Traps | 150 | 192 | 576 |
-| 5 | Dark Magician | Tier 2 Monsters | 300 | 301 | 903 |
-| 10 | Pot of Greed | Tier 2 Spells | 550 | 317 | 951 |
+| 1 | Kuriboh | Tier 1 Monsters | 150 | 317 | 951 |
+| 1 | Polymerization | Tier 1 Spells | 150 | 324 | 972 |
+| 1 | Spellbinding Circle | Tier 1 Traps | 150 | 194 | 582 |
+| 5 | Dark Magician | Tier 2 Monsters | 300 | 310 | 930 |
+| 10 | Pot of Greed | Tier 2 Spells | 550 | 318 | 954 |
 | 10 | Mirror Force | Tier 2 Traps | 550 | 192 | 576 |
-| 15 | Blue-Eyes White Dragon | Tier 3 Monsters | 700 | 308 | 924 |
+| 15 | Blue-Eyes White Dragon | Tier 3 Monsters | 700 | 313 | 939 |
 | 20 | Chaos Sorcerer | Tier 4 Monsters | 850 | 308 | 924 |
 | 25 | Slifer the Sky Dragon | Tier 5 Monsters | 1,000 | 299 | 897 |
 

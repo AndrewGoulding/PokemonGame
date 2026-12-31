@@ -178,22 +178,5 @@
     [2727, "darkhole", "c", "Vaccination", "spell", "Equip", "", 0, -1, -1, "Virus effects cannot affect the equipped monster or its controller's hand, Deck or draws. If Tributed for a Tribute Summon, pass this Equip to the Summoned monster."],
     [2728, "chaos", "r", "Wonderbeat Elf", "effect", "Fairy", "EARTH", 4, 1700, 1600, "This card gains one attack for each other face-up Elf you control during your Battle Phase."],
   ];
-  catalog.manga=[];
-  const rarity=window.YUGIOH_RARITY.split("");
-  for(const [id,key,rank,name,kind,race,attr,level,atk,def,text] of rows){
-    if(kind){
-      const back=kind==="spell"||kind==="trap";
-      const type=back?0:catalog.types.indexOf(race);
-      const attribute=catalog.attributes.indexOf(attr);
-      const icon=back&&race!=="Normal"?catalog.icons.indexOf(race):0;
-      if(id!==catalog.cards.length||Math.min(type,attribute,icon)<0)throw Error("Bad manga card "+name);
-      catalog.cards.push([name,text,kind,type,attribute,level,atk,def,icon]);
-    }
-    if(catalog.cards[id][0]!==name||catalog.packById[id])throw Error("Duplicate manga card "+name);
-    catalog.manga.push(id);
-    catalog.packById[id]=key;
-    rarity[id]=rank;
-    window.YUGIOH_SETS[key][{c:"common",r:"rare",s:"super",u:"ultra",x:"secret"}[rank]].push(name);
-  }
-  window.YUGIOH_RARITY=rarity.join("");
+  catalog.manga=catalog.registerExpansion(rows);
 })();
