@@ -4269,7 +4269,7 @@
         const nz = await equipCard(d, link.p, link.card, t, (d2, z) => ({ atk: C.atk(link.card.no) - C.atk(z.card.no), def: C.def(link.card.no) - C.def(z.card.no) }), true);
         if (nz) { nz.data.cocoon = true; nz.data.turns = 0; } } },
     standby: async (d, z, p) => { if (z.data.cocoon && d.turnPlayer === p) z.data.turns += d.skills?.has(p, "moth") ? 2 : 1; } });
-  const moth = (ok) => ({ specialOnly: true,
+  const moth = (ok) => ({ specialOnly: true, freesZone: true,
     specialFromHand: (d, p) => up(d, p).some((z) => isName(z.card, "Petit Moth") && cocoonOf(d, z) && ok(cocoonOf(d, z).data.turns)),
     specialCost: async (d, p) => { const z = await d.pickZone(p, "Tribute which Petit Moth?", (x, q) => q === p && x.faceUp && isName(x.card, "Petit Moth") && cocoonOf(d, x) && ok(cocoonOf(d, x).data.turns), { sides: [p], area: "monster", cancel: true });
       if (!z) return false; await d.sendToGrave(z.card, "tribute"); return true; } });
@@ -9663,6 +9663,35 @@
       return 400;
     }
 
+    // The evolution window is exactly the fourth friendly Standby Phase.
+    // Plan from cards the AI owns without inspecting the order of its deck.
+    const petit = DM.numberOf("Petit Moth"), cocoon = DM.numberOf("Cocoon of Evolution");
+    const great = DM.numberOf("Great Moth"), larvae = DM.numberOf("Larvae Moth");
+    const growing = z => z.card.no === petit && z.links.some(l =>
+      l.kind === "equip" && l.from?.data.cocoon && l.from.data.turns <= 4);
+    const holds = (pl,no) => pl.hand.some(c => c.no === no);
+    function evolutionScore(d,p,a) {
+      const pl=d.players[p], no=a.card?.no, z=a.zone;
+      if (a.act==="special-hand") {
+        if (no===great) return 10000;
+        if (no===larvae && (holds(pl,great) || pl.deck.some(c=>c.no===great))) return -1;
+      }
+      if (a.act==="hand-effect" && no===cocoon) return 9000;
+      if (a.act==="position" && growing(z)) return z.defense ? -1 : 8000;
+      if (a.act==="flip-summon" && z.card.no===petit && holds(pl,cocoon) && d.freeSpellZone(p)>=0) return 7500;
+      if (a.act!=="summon" && a.act!=="set-monster") return;
+      if (a.tributes && d.monsters(p).some(growing) &&
+          d.tributable(p).filter(t=>!growing(t)).length<a.tributes) return -1;
+      if (no===petit) {
+        if (holds(pl,cocoon) && d.freeSpellZone(p)>=0) return a.act==="summon" ? 7000 : -1;
+        // Save the last copy for Cocoon when another monster can cover us.
+        if (d.monsters(p).length && pl.hand.filter(c=>c.no===petit).length===1 &&
+            pl.deck.some(c=>c.no===cocoon)) return -1;
+      }
+      if (no===cocoon && (holds(pl,petit) || pl.deck.some(c=>c.no===petit) ||
+          d.monsters(p).some(t=>t.card.no===petit && !growing(t)))) return -1;
+    }
+
     function summonScore(d, p, a) {
       const no = a.card.no, q = 1 - p, e = effect(no);
       const tribs = d.tributable(p).map((z) => monValue(d, z)).sort((x, y) => x - y).slice(0, a.tributes);
@@ -9713,7 +9742,7 @@
       if (turn !== d.turn) { turn = d.turn; tried = {}; }
       let best = -1, bestScore = -Infinity;
       req.options.forEach((a, i) => {
-        let s = mainScore(d, p, a);
+        let s = evolutionScore(d,p,a) ?? mainScore(d, p, a);
         const key = d.phase + ":" + a.label;
         if (a.act !== "battle" && a.act !== "end" && (tried[key] || 0) >= 2) s = -1;
         if (s > bestScore) { bestScore = s; best = i; }
@@ -9738,6 +9767,7 @@
       req.options.forEach((o, i) => {
         // (an attacker it can't pay for, or that didn't get to attack, isn't tried a third time)
         if (o.act || !o.zone || o.end || o.endTurn || (attacks.get(o.zone) || 0) >= 2) return;
+        if (growing(o.zone)) return;
         const att = o.zone, targets = d.monsters(q).filter((z) => d.canBeAttacked(z, q, att));
         const ae = effect(att.card.no);
         const options = d.monsters(q).length ? targets.slice() : [null];
@@ -9768,7 +9798,8 @@
       const src = source(d), k = src ? kind(src.no) : {};
       const cost = /tribute|send|discard|sacrifice|offer/i.test(req.prompt);
       let order;
-      if (cost) order = opts.sort((a, b) => (b.own - a.own) || a.v - b.v);
+      if (cost) order = opts.sort((a, b) => (b.own - a.own) ||
+        Number(growing(req.options[a.i].zone)) - Number(growing(req.options[b.i].zone)) || a.v - b.v);
       else if (k.harm || k.take) order = opts.sort((a, b) => (a.own - b.own) || b.v - a.v);
       else order = opts.sort((a, b) => (b.own - a.own) || (a.own ? b.v - a.v : a.v - b.v));
       const n = req.max > 1 ? (cost ? req.min : req.max) : 1;

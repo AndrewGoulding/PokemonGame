@@ -308,10 +308,12 @@ window.YUGIOH_DUELISTS = {
       [1, "Monster Reborn"], [1, "Mesmeric Control"], [2, "Negate Attack"], [1, "Shadow Spell"],
       [2, "Negative Energy Generator"], [1, "Rabid Horseman"], [1, "Blue-Eyes Ultimate Dragon"]
     ],
+    // Petit Moth is required for the printed Cocoon of Evolution line.
     weevil: [
-      [7, "Basic Insect"], [5, "Killer Needle"], [4, "Gokibore"], [4, "Big Insect"], [4, "Kamakiriman"],
-      [4, "Hercules Beetle"], [3, "Cocoon of Evolution"], [5, "Laser Cannon Armor"],
-      [3, "Lev. 2 Power Boost"], [1, "Parasite Worm"]
+      [3, "Basic Insect"], [3, "Killer Needle"], [3, "Gokibore"], [3, "Big Insect"], [3, "Kamakiriman"],
+      [3, "Hercules Beetle"], [3, "Petit Moth"], [3, "Cocoon of Evolution"], [3, "Great Moth"],
+      [2, "Larvae Moth"], [3, "Laser Cannon Armor"], [3, "Insect Armor with Laser Cannon"],
+      [3, "Lev. 2 Power Boost"], [2, "Parasite Worm"]
     ],
     rex: [
       [7, "Two-Headed King Rex"], [7, "Crawling Dragon #2"], [7, "Uraby"], [6, "Trakodon"], [3, "Megazowler"],
