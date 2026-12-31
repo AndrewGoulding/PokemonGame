@@ -89,8 +89,9 @@ Some episode details are incomplete. The game treats Ninja Soldier Katana
 and Ninja Commando Kabuki as DARK Warriors like Ikusa and Shogun. Kabuki
 also uses Ikusa’s Level 3. Katana is a Normal Monster. Star Blaster does
 nothing further when the roll misses. Nightmare Mirror negates the attack
-and inflicts 1,000 damage after a discard. Ancient Tome allows one exchange
-per Main Phase. Ancient Key and its two Stone Giants can be offered for Ancient
+and inflicts 1,000 damage after a discard. Ancient Tome allows repeated hand exchanges
+during your Main Phase. Backup Gardna can move eligible equipment
+more than once, including compatible Union monsters. Ancient Key and its two Stone Giants can be offered for Ancient
 Gate once both tokens have switched to Defense Position and back.
 
 IDs 2478–2517 add 11 monsters, 22 Spells and seven Traps. Where the episode
@@ -106,7 +107,7 @@ references leave details unclear, the game uses the following interpretations.
 * Cursebreaker negates pending opposing Spells, clears face-up opposing
   Spells and removes temporary opposing Spell modifiers
   on your monsters. Magical Alms asks for a prediction on activation and
-  each Standby Phase, capped at five or hand size plus one, whichever is lower.
+  each Standby Phase. Use More and Back to choose any prediction in groups of six.
   Ground Erosion lasts while its target stays in that zone. Impact Revive
   offers one extra Battle Phase from Main Phase 2.
 
@@ -129,11 +130,15 @@ choices adapt incomplete episode information to this game.
   Bang Dragon Blow from hand, Deck or a Set copy to a face-up ally. It
   stays in the main deck for compatibility with saved decks. Landstar
   Shot lowers one opposing monster’s ATK by 400 when its wearer is destroyed.
-  Reckless Parasite represents the parasites with a continuous effect.
+  Reckless Parasite puts removable Equip Tokens in available slots on the
+  affected side. Removing a token frees that monster. Removing the Spell or
+  the Paracide it summoned clears all tokens created by that copy.
 * Magical Neutralizing Force Field lasts one turn. Transfers redirect the
   pending chain link. Turn Jump runs six turn boundaries, including End
   and Standby Phase effects, without normal draws or player actions. The Legendary Gambler contests die rolls during effect
-  resolution. Mirage Spell checks stat changes after a card effect resolves.
+  resolution. Mirage Spell replaces an impending ATK or DEF modifier before
+  follow-up checks such as Slifer’s destruction check. Divine Wind interrupts
+  the damaging monster effect, including triggered effects. Costs remain paid.
 
 The [artwork checklist](duel-anime-art.csv) lists the 256 playable
 cards by ID, with episode references and suggested filenames. Use square

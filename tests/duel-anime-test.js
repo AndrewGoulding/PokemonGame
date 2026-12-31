@@ -594,6 +594,110 @@ function setup(){
     for(const z of d.monsters(0)){await d.changePosition(z,true);await d.changePosition(z,false);}
     await use(d,key);assert.equal(a.zones[5].card,c);
   }
+  // The six follow-up rulings, including the episode 163 and 222 interactions.
+  {
+    const {d,a,play}=setup();
+    a.deck.push(card("Tom Thumb"));await play("Ancient Tome");
+    a.hand.push(card("Silver Fang"));
+    await use(d,a.zones[5]);await use(d,a.zones[5]);
+    assert.equal(d.name(a.hand[0]),"Silver Fang");
+    assert.equal(d.name(a.deck[0]),"Tom Thumb");
+    await d.live(a.zones[5]).standby(d,a.zones[5],0);
+    assert(!a.hand.length);
+  }
+  {
+    const {d,a,put}=setup();
+    const g=put("Backup Gardna"),first=put("Silver Fang",1),second=put("Kuriboh",1,1);
+    const eel=put("Plasma Eel",0,5);d.equip(eel,first,null);
+    await use(d,g);assert.equal(eel.equippedTo,second);
+    assert.deepEqual(d.tributable(1),[first]);
+    await use(d,g);assert.equal(eel.equippedTo,first);
+    assert.deepEqual(d.tributable(1),[second]);
+  }
+  {
+    const {d,a,b,play}=setup();
+    const choices=["More","8"];
+    d.opts.controllers[0]={choose(d,r){
+      if(r.prompt==="How many Spells will you activate?"){const choice=choices.shift();return r.options.findIndex(o=>o.label===choice);}
+      return controller.choose(d,r);
+    }};
+    await play("Magical Alms");assert(!choices.length);
+    assert.equal(a.lp,13000);assert.equal(b.lp,12000);
+    const z=a.zones[5];await d.live(z).endPhase(d,z,0);assert.equal(a.lp,5000);
+  }
+  {
+    const {d,a,b,put,play}=setup();
+    const m=put("Silver Fang",1);b.deck.push(card("Parasite Paracide",1));
+    await play("Reckless Parasite");
+    const token=b.zones[5];assert.equal(token.equippedTo,m);
+    assert(D.card.isSpell(token.card.no));assert.equal(D.card.icon(token.card.no),D.ICON.EQUIP);
+    await d.destroy(token,"effect");assert(d.tributable(1).includes(m));
+    assert.notEqual(d.stats(m).type,D.typeNo("Insect"));assert(!b.grave.includes(token.card));
+    const next=await d.specialSummon(1,card("Tom Thumb",1));
+    assert(!d.tributable(1).includes(next));assert(d.tributable(1).includes(m));
+    await d.destroy(b.zones[1],"effect");
+    assert(d.tributable(1).includes(next));assert.equal(d.spells(1).length,0);
+  }
+  {
+    const {d,a,b,put}=react("Divine Wind");
+    d.phase="main1";
+    const turtle=put("Catapult Turtle",1),cost=put("Dark Magician Girl",1,1);
+    const action=d.mainActions(1).find(o=>o.zone===turtle&&o.act==="ignition");
+    assert(action);await d.doAction(1,action);
+    assert.equal(a.lp,8000);assert.equal(b.lp,6500);assert(b.grave.includes(cost.card));
+  }
+  {
+    const {d,a,b,put}=react("Divine Wind");
+    const germ=put("Giant Germ",1);b.deck.push(card("Giant Germ",1));
+    await d.destroy(germ,"battle");
+    assert.equal(a.lp,8000);assert.equal(b.lp,7000);assert.equal(b.deck.length,1);
+  }
+  {
+    const {d,a,b,put}=react("Divine Wind");
+    const c=card("Sparks",1);b.hand.push(c);
+    await d.doAction(1,{act:"activate",card:c,from:"hand"});
+    assert.equal(a.lp,7800);assert(a.zones[5]);
+    await d.specialSummon(1,card("Gravekeeper's Curse",1),{defense:false});
+    assert.equal(a.lp,7800);assert.equal(b.lp,7000);
+  }
+  for(const [name,amount] of [["Valkyrion the Magna Warrior",2000],["Silver Fang",1200]]){
+    const {d,a,put}=react("Mirage Spell");put("Slifer the Sky Dragon",1);
+    const m=put(name);const before=d.atkOf(m);
+    await d.summoned(0,m,"special");
+    assert(d.locate(m));assert.equal(d.atkOf(m),before);assert.equal(a.lp,8000+amount);
+  }
+  {
+    const {d,a,put}=react("Mirage Spell");const m=put("Glassman");
+    await d.runEffect({card:card("Dark Jeroid",1),p:1,resolve:async()=>{
+      await d.addTemp(m,{atk:-300,def:400});
+      assert.equal(d.atkOf(m),1100);assert.equal(d.defOf(m),1000);
+      assert.equal(a.lp,8700);
+    }});
+    await d.finishTurn();assert.equal(d.atkOf(m),1100);
+  }
+  {
+    const {d,a,put}=setup();
+    const g=put("Backup Gardna"),m=put("Cannon Soldier",0,1);
+    const eq=put("Heavy Mech Support Platform",0,5);eq.data.union=true;
+    d.equip(eq,m,{atk:500,def:500});
+    put("Silver Fang",0,2);put("Cannon Soldier",1);
+    assert(!d.mainActions(0).some(o=>o.zone===g&&o.act==="ignition"));
+    const next=put("Jinzo",0,3);await use(d,g);
+    assert.equal(eq.equippedTo,next);assert.equal(d.atkOf(next),2900);
+  }
+  {
+    const {d,a,b,put}=react("Divine Wind");
+    const victim=put("Silver Fang");
+    await d.summoned(1,put("Seven Kid Goats",1),"normal");
+    assert(d.locate(victim));assert.equal(a.lp,8000);assert.equal(b.lp,6300);
+  }
+  {
+    const {d,a,b,put}=react("Mirage Spell"),m=put("Glassman");
+    const s=put("Metalmorph",1,5);s.faceUp=false;
+    await d.doAction(1,{act:"activate",from:"field",zone:s,card:s.card});
+    assert.equal(a.lp,8600);assert.equal(d.atkOf(m),1100);assert.equal(d.defOf(m),1000);
+    await d.destroy(s,"effect");assert.equal(d.atkOf(m),1100);assert.equal(d.defOf(m),1000);
+  }
   async function use(d,z){
     const o=d.mainActions(0).find(o=>o.act==="ignition"&&o.zone===z);
     assert(o,d.name(z.card));await d.doAction(0,o);

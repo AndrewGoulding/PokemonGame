@@ -1295,7 +1295,7 @@
           const ownBattle = d.phase === "battle" && d.turnPlayer === 0;
           const usual = req.link ? req.link.p === 1 : ev && (
             (ev.p === 1 && /^(summoned|flip-summoned|special-summoned|attack|before-damage|hand-gain)$/.test(ev.type)) ||
-            (ev.p === 0 && (ev.type === "added-from-deck" || ev.type === "would-destroy")));
+            (ev.p === 0 && (/^(added-from-deck|would-destroy|monster-burn|stats-changing)$/.test(ev.type))));
           if (!ownBattle && !usual) return pass;
           const labels = req.options.map((o) => (o.pass ? "Don't" : o.label));
           const r = await ask(req.prompt + "\nActivate a card?", labels, ownBattle);

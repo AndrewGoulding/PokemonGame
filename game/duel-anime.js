@@ -3,7 +3,7 @@
   "use strict";
   const DM=DuelMonsters,{define,H,card:C}=DM;
   const name=c=>c.token?.copyNo?c.token.name:C.name(c.no);
-  const boost=(z,atk)=>z.links.push({kind:"self",stats:{atk}});
+  const boost=(d,z,atk)=>d.addLink(z,{kind:"self",stats:{atk}});
   const monsters={area:"monster"};
   const dark=(d,z)=>H.isAttr(d,z,"DARK");
   const normal=(title,can,resolve)=>define(title,{activate:{can,resolve}});
@@ -22,16 +22,16 @@
   targeted("Pump Up",(d,z)=>z.faceUp,(d,z,l)=>d.addTemp(z,{atkMult:2},l.card));
   targeted("Rare Metal Soul",(d,z)=>z.faceUp&&C.kind(z.card.no)==="fusion",
     (d,z,l)=>d.addTemp(z,{atk:1000},l.card));
-  targeted("Watch Tranquilizer",(d,z,q,p)=>z.faceUp&&q!==p,(d,z)=>boost(z,-100*H.lvl(d,z)));
+  targeted("Watch Tranquilizer",(d,z,q,p)=>z.faceUp&&q!==p,(d,z)=>boost(d,z,-100*H.lvl(d,z)));
   // Apply the permanent increase before temporary multipliers. Snapshot it
   // once so later equipment and bonuses are not tripled as well.
-  targeted("Negative Energy Generator",dark,(d,z)=>{
+  targeted("Negative Energy Generator",dark,async(d,z)=>{
     const factor=d.temp.reduce((n,t)=>t.zone===z?n*(t.stats?.atkMult||1):n,1);
-    boost(z,2*d.atkOf(z)/factor);
+    await boost(d,z,2*d.atkOf(z)/factor);
   });
   const darks=d=>H.up(d).filter(z=>dark(d,z));
-  normal("Negative Energy",d=>darks(d).length>0,d=>{
-    for(const z of darks(d))boost(z,d.atkOf(z));
+  normal("Negative Energy",d=>darks(d).length>0,async d=>{
+    for(const z of darks(d))await boost(d,z,d.atkOf(z));
   });
   define("Rose Whip",DM.equip((d,z)=>name(z.card)==="Harpie Lady",{atk:300}));
   normal("Hyper Refresh",(d,{p})=>!d.monsters(p).length &&
@@ -131,8 +131,8 @@
     if(d.turnPlayer===p)await d.damage(p,500,"effect");
   }});
   define("Rainbow Snake Eingana",{onToGrave:(d,c,p)=>H.destroyAll(d,d.monsters(1-p))});
-  define("Armored Centipede",{onDestroyByBattle:(d,z,p,v)=>{
-    if(C.type(v.card.no)===DM.typeNo("Insect"))boost(z,500);
+  define("Armored Centipede",{onDestroyByBattle:async(d,z,p,v)=>{
+    if(C.type(v.card.no)===DM.typeNo("Insect"))await boost(d,z,500);
   }});
   define("Ancient Dragon",{onDestroyByBattle:(d,z,p)=>H.destroyAll(d,d.monsters(1-p).filter(t=>t.defense))});
   define("Forest Hunter",{onSummon:async(d,z,p,how)=>{
@@ -174,7 +174,7 @@
   const zombies=d=>H.up(d).filter(z=>H.isType(d,z,"Zombie"));
   normal("Sun Shower",d=>zombies(d).length>0,d=>H.destroyAll(d,zombies(d)));
   normal("Infestation",d=>H.mons(d).length>0,async d=>{
-    for(const z of H.up(d))boost(z,-100);
+    for(const z of H.up(d))await boost(d,z,-100);
     const counts=d.players.map(pl=>d.monsters(pl.id).length);
     for(const p of [0,1])await d.damage(p,counts[p]*100,"effect");
   });
@@ -185,7 +185,7 @@
   const has=(d,p,n)=>d.countOnField(DM.numberOf(n),p)>0;
   const owned=(d,p,n)=>H.up(d,p).filter(z=>name(z.card)===n);
   const other=(d,z,q,p)=>z.faceUp&&q!==p;
-  const permanent=(z,stats)=>z.links.push({kind:"self",stats});
+  const permanent=(d,z,stats)=>d.addLink(z,{kind:"self",stats});
   const hand=(d,l)=>d.players[l.p].hand.filter(c=>c!==l.card);
   const token=(name,type,attribute,level,atk,def)=>({name,type:DM.typeNo(type),attribute:DM.ATTR[attribute],level,atk,def});
   const copies=(d,p,title)=>d.monsters(p).filter(z=>z.card.token?.name===title);
@@ -239,7 +239,7 @@
   define("Sword of Soul",{onDestroyed:async(d,z,p,why)=>{
     if(why!=="battle"||!d.players[z.card.owner].grave.includes(z.card)||!H.up(d,p).length)return;
     const t=await d.pickZone(p,"Give a monster 1000 ATK?",(m,q)=>q===p&&m.faceUp,{...monsters,cancel:true});
-    if(t)d.addTemp(t,{atk:1000},z.card);
+    if(t)await d.addTemp(t,{atk:1000},z.card);
   }});
   define("Pheromone Wasp",{onBattleDamage:async(d,z,p,t)=>{
     const insect=c=>C.type(c.no)===DM.typeNo("Insect")&&C.level(c.no)<=4;
@@ -251,6 +251,7 @@
     const t=await d.pickZone(p,"Destroy which Beast?",(m,q)=>q!==p&&H.isType(d,m,"Beast"),monsters);
     if(!t)return;
     const atk=d.atkOf(t);
+    await d.checkBurn(1-p,atk);
     if(await d.destroy(t,"effect"))await d.damage(1-p,atk,"effect");
   }});
   define("Necro Jar",{onDestroyed:async(d,z,p,why)=>{
@@ -280,10 +281,10 @@
     }
   });
   targeted("Energy Drain (DM)",other,async(d,z,l)=>{
-    permanent(z,{setAtk:0});await d.drawCards(l.p,1);
+    await permanent(d,z,{setAtk:0});await d.drawCards(l.p,1);
   });
-  targeted("Flaming Fist",(d,z,q,p)=>p===q&&z.faceUp&&spirit(z.card),(d,z,l)=>{
-    d.addTemp(z,{atk:200},l.card);
+  targeted("Flaming Fist",(d,z,q,p)=>p===q&&z.faceUp&&spirit(z.card),async(d,z,l)=>{
+    await d.addTemp(z,{atk:200},l.card);
     z.data.fist={p:l.p,turn:d.turn};
   });
   normal("Power Balance",(d,{p})=>!d.players[p].hand.length&&d.players[1-p].hand.length>=2,async(d,{p})=>{
@@ -545,7 +546,7 @@
   atAttack("Attack Guidance Barrier",async(d,{p})=>{
     const t=await d.pickZone(p,"Redirect to a defending monster.",(z,q)=>q===p&&z.defense,monsters);
     if(!d.attack||!t)return;
-    d.attack.target=t;d.attack.endAfter=true;d.addTemp(t,{def:600});
+    d.attack.target=t;d.attack.endAfter=true;await d.addTemp(t,{def:600});
   },(d,{p})=>d.monsters(p).some(z=>z.defense));
   define("Ambush Shield",{activate:{
     can:(d,{p})=>d.tributable(p).some(z=>H.up(d).some(t=>t!==z)),
@@ -555,7 +556,7 @@
       l.data.def=d.defOf(z);await d.sendToGrave(z.card,"tribute");return true;
     },
     target:(d,l)=>H.target(d,l,"Increase whose ATK?",z=>z.faceUp,monsters),
-    resolve:(d,l)=>{const z=H.t(d,l);if(z?.faceUp)d.addTemp(z,{atk:l.data.def},l.card);}
+    resolve:async(d,l)=>{const z=H.t(d,l);if(z?.faceUp)await d.addTemp(z,{atk:l.data.def},l.card);}
   }});
 
   // Original-series batch three.
@@ -595,7 +596,7 @@
     },
     resolve:(d,l)=>{
       const z=H.t(d,l);
-      if(z?.faceUp)d.temp.push({zone:z,stats:{atk:500*l.data.count},src:l.card,until:"battle-end"});
+      if(z?.faceUp)return d.applyModifier(z,{zone:z,stats:{atk:500*l.data.count},src:l.card,until:"battle-end"},true);
     }
   }});
   atAttack("Eye of Ujat",async(d,{p,event})=>{
@@ -651,17 +652,17 @@
     resolve:(d,{p,event:e})=>{e.res[p===e.p?"attackerDies":"targetDies"]=false;H.endBattle(d);}
   }});
   define("Kung Fu Nyan Nyan",{
-    standby:(d,z,p)=>{
+    standby:async(d,z,p)=>{
       if(p===d.turnPlayer&&!z.defense&&z.data.rested){
-        boost(z,300);
+        await boost(d,z,300);
         z.data.training=(z.data.training||0)+1;
         z.data.rested=false;
       }
     },
-    endPhase:(d,z,p)=>{
+    endPhase:async(d,z,p)=>{
       if(p!==d.turnPlayer)return;
       z.data.rested=!z.attackedThisTurn;
-      if(!z.data.rested&&z.data.training){boost(z,-300);z.data.training--;}
+      if(!z.data.rested&&z.data.training){await boost(d,z,-300);z.data.training--;}
     }
   });
   const valk=z=>z.faceUp&&DM.isValkyrie(z.card);
@@ -681,7 +682,7 @@
         if(d.players[l.p].grave.includes(c))sent++;
       }
       DM.shuffle(d,d.players[l.p].deck);
-      if(d.locate(z))d.addTemp(z,{atk:300*sent},l.card);
+      if(d.locate(z))await d.addTemp(z,{atk:300*sent},l.card);
     }
   }});
   counter("Snowfall Sword",(d,prev,p)=>{
@@ -747,6 +748,7 @@
     onBattle:async(d,z,p,att)=>{
       if(d.turnPlayer===p)return;
       const atk=d.atkOf(att);
+      await d.checkBurn(1-p,Math.floor(atk/2));
       if(await d.destroy(att,"effect"))await d.damage(1-p,Math.floor(atk/2),"effect");
       if(d.locate(z))await d.destroy(z,"effect");
     }
@@ -797,6 +799,7 @@
     if(why!=="battle"||!d.monsters(p).length||!await d.yesNo(p,"Destroy all monsters and damage both players?"))return;
     // Snapshot ATK before any destruction reduces the Knuckles' shared bonus.
     const victims=H.mons(d).map(m=>[m,d.atkOf(m)]);
+    await d.checkBurn(1-p,victims.reduce((sum,[,atk])=>sum+atk,0));
     let amount=0;
     for(const [m,atk] of victims){
       if(d.locate(m)&&await d.destroy(m,"effect"))amount+=atk;
@@ -808,12 +811,13 @@
   define(["Burning Knuckle","Buster Knuckle"],{selfStats:d=>({atk:200*suits(d).length})});
   define("Buster Knuckle",{piercing:true});
   define("Burning Knuckle",{afterDamageCalc:{anyBattle:true,
-    resolve:(d,l,other)=>{if(d.locate(other)&&d.locate(l.zone))boost(other,-d.atkOf(l.zone));}
+    resolve:async(d,l,other)=>{if(d.locate(other)&&d.locate(l.zone))await boost(d,other,-d.atkOf(l.zone));}
   }});
   define("Buster Pyle",{
     battleImmune:()=>true,battleDamage:(d,z,p,r)=>r===p?{n:0}:null,
     afterDamageCalc:{anyBattle:true,can:(d,z,p)=>d.turnPlayer===p,
       resolve:async(d,l,other)=>{
+        if(d.locate(other))await d.checkBurn(1-l.p,500);
         if(d.locate(other)&&await d.destroy(other,"effect"))await d.damage(1-l.p,500,"effect");
       }
     }
@@ -918,7 +922,7 @@
       const deck=d.players[l.p].deck,c=deck.find(namedCard(diamond));
       if(!c)return;
       const z=await d.specialSummon(l.event.p,c,{byRule:true,defense:false});
-      if(z)boost(z,l.data.atk+1000);
+      if(z)await boost(d,z,l.data.atk+1000);
       DM.shuffle(d,deck);
     }
   }});
@@ -965,7 +969,7 @@
       if(!t)return false;
       l.data.atk=d.atkOf(t);await d.sendToGrave(t.card,"tribute");
     },
-    resolve:(d,l)=>{const t=l.zone.equippedTo;if(t&&d.locate(t))d.addTemp(t,{atk:l.data.atk},l.card);}
+    resolve:async(d,l)=>{const t=l.zone.equippedTo;if(t&&d.locate(t))await d.addTemp(t,{atk:l.data.atk},l.card);}
   }});
   define("Excalibur",{...DM.equip(()=>true,(d,z)=>({atk:z.card.token?.atk??C.atk(z.card.no)})),
     replaceNormalDraw:(d,z,p)=>d.yesNo(p,"Skip your draw to keep Excalibur?"),breakOnDraw:true
@@ -992,9 +996,8 @@
       if(c)await d.sendToGrave(c,"effect");else await d.destroy(z,"effect");
     },
     ignition:{
-      can:(d,{zone:z,p})=>d.players[p].deck.length&&d.players[p].hand.length&&z.data.tome!==d.turn+d.phase,
-      resolve:async(d,{zone:z,p})=>{
-        z.data.tome=d.turn+d.phase;
+      can:(d,{p})=>d.turnPlayer===p&&d.isMain()&&d.players[p].deck.length&&d.players[p].hand.length,
+      resolve:async(d,{p})=>{
         const pl=d.players[p],c=await d.pickCard(p,"Place which card on top?",pl.hand);
         if(c&&pl.deck.length){const top=pl.deck[0];d.take(c);pl.deck.unshift(c);await give(d,top,p);}
       }
@@ -1065,7 +1068,7 @@
     async(d,{p,event:e})=>{
       await d.drawCards(1-p,1);
       if(!d.over&&d.players[1-p].grave.includes(e.card)){
-        const z=await d.specialSummon(1-p,e.card,{defense:false});if(z)boost(z,-700);
+        const z=await d.specialSummon(1-p,e.card,{defense:false});if(z)await boost(d,z,-700);
       }
     });
   define("Spirit Hunting",{activate:{
@@ -1128,7 +1131,7 @@
       z.card.spindle={p,turn:d.turn+3};
   });
   targeted("Nightmare Binding",(d,z,q,p)=>p!==q&&z.faceUp,async(d,z,l)=>{
-    boost(z,-800);z.data.cannotTribute=true;z.data.boundEffects=true;await d.heal(l.p,800,"effect");
+    await boost(d,z,-800);z.data.cannotTribute=true;z.data.boundEffects=true;await d.heal(l.p,800,"effect");
   });
   define("Star Blaster",{activate:{
     can:(d,{p})=>d.tributable(p).length>0,
@@ -1195,8 +1198,22 @@
   const maskWorn=(d,z)=>liveEquip(d,z,s=>/Mask/i.test(name(s.card)));
   targeted("Masquerade",(d,z,q,p)=>p!==q&&z.faceUp&&maskWorn(d,z),(d,z,l)=>d.takeControl(z,l.p));
   define("Lev. 2 Power Boost",{...DM.equip((d,z)=>H.lvl(d,z)<=2&&H.isType(d,z,"Insect"),{}),tripleEquip:true});
-  const moveEquip=DM.effectOf(DM.numberOf("Tailor of the Fickle")).activate;
-  define("Backup Gardna",{ignition:{...moveEquip,can:(d,l)=>l.zone.data.usedTurn!==d.turn&&moveEquip.can(d,l)}});
+  // Reuse the movement operation, but check the original equip controller's
+  // restrictions, including Union partners and monsters used as equipment.
+  const attached=(d,s)=>s.faceUp&&s.equippedTo&&d.locate(s.equippedTo)&&
+    s.equippedTo.links.some(k=>k.from===s&&k.kind==="equip");
+  const fits=(d,s,m)=>{
+    if(!m.faceUp||m===s.equippedTo)return false;
+    const p=d.controllerOf(s),e=DM.effectOf(s.card.no);
+    if(s.data.union)return p===d.controllerOf(m)&&e?.unionTarget?.(d,m,p);
+    // A revival or control binding cannot be reassigned independently.
+    if(s.data.revived||s.data.bound||s.equippedTo.data.stolenBy===s)return false;
+    if(s.data.parasite)return d.controllerOf(m)!==p;
+    if(e?.equipOk)return e.equipOk(d,m,p);
+    return C.isSpell(s.card.no)&&C.icon(s.card.no)===DM.ICON.EQUIP||
+      C.isTrap(s.card.no)&&C.icon(s.card.no)!==DM.ICON.CONTINUOUS;
+  };
+  define("Backup Gardna",{ignition:DM.moveEquip(attached,fits)});
   define("Great Kite of Ninja",{...DM.equip((d,z)=>name(z.card)==="Ninja Master Shogun",{}),kite:true,
     ignition:{
       can:(d,{zone,p})=>zone.equippedTo?.data.directTurn!==d.turn&&d.tributable(p).some(m=>m!==zone.equippedTo),
@@ -1221,7 +1238,7 @@
     if(i<0||!d.locate(m))return;
     d.take(c);
     const s=DM.newZone(c,{faceUp:true,placedTurn:d.turn});
-    d.players[p].zones[i]=s;d.equip(s,m,stats);
+    d.players[p].zones[i]=s;await d.equip(s,m,stats);
     await d.emit({type:"equip",card:c,to:m});
     await d.event({type:"equipped",p,card:c,zone:m});
     return s;
@@ -1239,13 +1256,13 @@
       z.attacks=Math.max(0,z.attacks-1);
     }
   });
-  define("Plasma Eel",{battleImmune:()=>true,blocksTribute:true,
+  define("Plasma Eel",{equipOk:(d,m,p)=>d.controllerOf(m)!==p,battleImmune:()=>true,blocksTribute:true,
     onSummon:async(d,z,p)=>{
       if(d.freeSpellZone(p)<0)return;
       const m=await d.pickZone(p,"Attach Plasma Eel?",(t,q)=>q!==p&&t.faceUp,{...monsters,cancel:true});
       if(m)await wear(d,p,z.card,m,null);
     },
-    endPhase:(d,z,p)=>{if(p!==d.turnPlayer&&z.equippedTo&&d.locate(z.equippedTo))boost(z.equippedTo,-500);}
+    endPhase:async(d,z,p)=>{if(p!==d.turnPlayer&&z.equippedTo&&d.locate(z.equippedTo))await boost(d,z.equippedTo,-500);}
   });
   const ring="Nibelung's Ring";
   define(ring,{...DM.equip(()=>true,{}),ring:true,blocksTribute:true,
@@ -1469,7 +1486,7 @@
     const c=await d.pickCard(p,"Revive an opposing monster.",impactPool(d,p));
     if(!c)return;
     const z=await d.specialSummon(1-p,c,{position:"choose"});
-    if(z){boost(z,500);d.players[p].flags.impact=d.turn;}
+    if(z){await boost(d,z,500);d.players[p].flags.impact=d.turn;}
   });
   targeted("Time Travel",(d,z,q,p)=>p===q&&!z.card.token,async(d,z,{p})=>{
     const i=d.locate(z).i;
@@ -1477,8 +1494,17 @@
     await d.banish(z.card,"effect");
   });
   async function predict(d,z,p){
-    const options=Array.from({length:Math.min(5,d.players[p].hand.length+1)+1},(_,i)=>String(i));
-    const n=Number(await d.choose(p,"How many Spells will you activate?",options));
+    // Page the choices so the handheld menu stays small even for long combos.
+    let n=0;
+    for(;;){
+      const options=Array.from({length:6},(_,i)=>String(n+i));
+      options.push("More");
+      if(n)options.push("Back");
+      const pick=await d.choose(p,"How many Spells will you activate?",options);
+      if(pick==="More"){n+=6;continue;}
+      if(pick==="Back"){n-=6;continue;}
+      n=Number(pick);break;
+    }
     z.data.alms={turn:d.turn,n,start:d.players[p].flags.spellCount||0};
     if(n)for(const q of [0,1])await d.heal(q,500*n,"effect");
   }
@@ -1498,7 +1524,9 @@
     target:(d,l)=>H.target(d,l,"Erode which monster zone?",(z,q)=>q!==l.p,monsters),
     resolve:(d,l)=>{
       const t=H.t(d,l);if(!t)return;
-      t.data.erosion={negated:t.data.erosion?.negated??t.negated,amount:-500*l.data.n};t.negated=true;
+      t.data.erosion={negated:t.data.erosion?.negated??t.negated};t.negated=true;
+      t.links=t.links.filter(k=>k.kind!=="erosion");
+      return d.addLink(t,{kind:"erosion",stats:{atk:-500*l.data.n}});
     }
   }});
   define("Summoning Clock",{standby:tickCounter,activate:{
@@ -1722,18 +1750,12 @@
       await d.emit({type:"lp",p,amount,lp:pl.lp,why:"effect"});await d.payLp(p,1000);
     }
   });
-  define("Mirage Spell",{watchStats:true,activate:{when:"stats-changed",
-    can:(d,l)=>l.event.p===l.p&&d.locate(l.event.zone),
-    resolve:async(d,{p,event:e})=>{
-      const z=e.zone;if(!d.locate(z))return;
-      const atk=e.atk-d.atkOf(z),def=e.def-d.defOf(z);
-      // Remove the original modifier so a temporary change expiring or an
-      // Equip leaving later cannot produce a permanent reverse bonus.
-      d.temp=d.temp.filter(t=>t.zone!==z||t.src!==e.source);
-      if(e.sourceZone)for(const k of z.links)if(k.from===e.sourceZone)k.stats=null;
-      const diff={atk:e.atk-d.atkOf(z),def:e.def-d.defOf(z)};
-      if(diff.atk||diff.def)z.links.push({kind:"self",stats:diff});
-      await d.heal(p,Math.abs(atk)+Math.abs(def),"effect");
+  define("Mirage Spell",{watchStats:true,activate:{when:"stats-changing",
+    can:(d,{event,p})=>event.p===p&&d.controllerOf(event.zone)===p,
+    resolve:async(d,{p,event})=>{
+      if(d.controllerOf(event.zone)!==p)return;
+      event.prevented=true;
+      await d.heal(p,event.amount,"effect");
     }
   }});
   define("Disgraced Mage",{shuffleLoss:true,afterDamageCalc:{resolve:async(d,l,o)=>{
@@ -1754,12 +1776,31 @@
   }});
 
   // Parasites, equipment and Armor.
-  const infested=(d,p)=>d.monsters(p).some(m=>m.faceUp&&name(m.card)==="Parasite Paracide");
+  // Negative numbers are outside the collectible catalog. Equip tokens occupy
+  // real back-row slots and disappear instead of being sent to a pile.
+  const parasiteNo=-1;
+  Object.defineProperty(YUGIOH_CARDS.cards,parasiteNo,{value:["Parasite Token",
+    "The equipped monster becomes an Insect and cannot be Tributed.","spell",0,0,0,-1,-1,DM.ICON.EQUIP]});
+  define(parasiteNo,{blocksTribute:true,equipOk:(d,m,p)=>d.controllerOf(m)===p});
+  async function infest(d,source,q,m){
+    const bug=source.data.paracide;
+    if(!bug||!d.locate(bug)||!d.locate(source)||d.controllerOf(m)!==q||d.freeSpellZone(q)<0||
+        m.links.some(k=>k.from?.data.parasiteSources?.includes(source)))return;
+    const c=DM.newCard(parasiteNo,q);
+    c.token={name:"Parasite Token"};
+    const s=await wear(d,q,c,m,{type:DM.typeNo("Insect")});
+    if(s)s.data.parasiteSources=[source,bug];
+  }
   setOnly("Reckless Parasite",(d,{p})=>free(d,1-p)&&d.players[1-p].deck.some(namedCard("Parasite Paracide")),
-    (d,{p})=>summonDeck(d,1-p,namedCard("Parasite Paracide"),{defense:false,byRule:true}));
-  define("Reckless Parasite",{infests:(d,p)=>infested(d,p),
-    aura:(d,s,p,z,q)=>p!==q&&infested(d,q)?{type:DM.typeNo("Insect")}:null});
-  define("Parasite Caterpillar",{blocksTribute:true,bypass:true,
+    async(d,{p,zone})=>{
+      zone.data.paracide=await summonDeck(d,1-p,namedCard("Parasite Paracide"),{defense:false,byRule:true});
+      for(const m of d.monsters(1-p))await infest(d,zone,1-p,m);
+    });
+  define("Reckless Parasite",{onEvent:async(d,s,p,e)=>{
+    if(e.p!==p&&["summoned","special-summoned","flip-summoned"].includes(e.type))
+      await infest(d,s,1-p,e.zone);
+  }});
+  define("Parasite Caterpillar",{equipOk:(d,m,p)=>d.controllerOf(m)!==p,blocksTribute:true,bypass:true,
     afterDamageCalc:{anyBattle:true,can:(d,z,p)=>d.turnPlayer!==p&&d.freeSpellZone(p)>=0,
       resolve:(d,l,o)=>wear(d,l.p,l.card,o,{type:DM.typeNo("Insect")})},
     standby:async(d,z,p)=>{
@@ -1783,12 +1824,12 @@
     onToGrave:async(d,c,p,from,why)=>{
       if(why!=="equip-lost"||from.z.equippedTo.card.destroyedTurn!==d.turn)return;
       const m=await d.pickZone(p,"Lower opposing ATK.",(z,q)=>q!==p&&z.faceUp,monsters);
-      if(m)boost(m,-400);
+      if(m)await boost(d,m,-400);
     }
   });
   // This weapon remains a main-deck Equip so existing collections and decks stay valid.
   const weapon="Big Bang Dragon Blow";
-  define(weapon,{activate:{can:()=>false,resolve:noop}});
+  define(weapon,{equipOk:(d,m,p)=>d.controllerOf(m)===p,activate:{can:()=>false,resolve:noop}});
   DM.hermosEquips=(d,p,fromHand)=>{
     const pl=d.players[p];
     const set=H.st(d,p).find(z=>!z.faceUp&&name(z.card)===weapon);
@@ -1805,7 +1846,7 @@
         const search=pl.deck.includes(f);
         if(set){
           if(!d.locate(set))return;
-          set.faceUp=true;d.equip(set,m,{});
+          set.faceUp=true;await d.equip(set,m,{});
           await d.emit({type:"equip",card:f,to:m});
           await d.event({type:"equipped",p,card:f,zone:m});
         }else if(search||pl.hand.includes(f))await wear(d,p,f,m,{});
@@ -1874,7 +1915,7 @@
       battleStats:(d,z,p,o,attacking)=>left?(attacking?null:{setDef:d.atkOf(o)+300}):{setAtk:d.battleValue(o)+300},
       battleResult:(d,z,p,a,t)=>{
         const m=piece(d,p,body);
-        if(m&&(left?z===t:z===t||z===a))boost(m,-(left?d.defOf(z):d.atkOf(z)));
+        if(m&&(left?z===t:z===t||z===a))boost(d,m,-(left?d.defOf(z):d.atkOf(z)));
       }
     });
   }
