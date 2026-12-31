@@ -153,12 +153,24 @@
       chain: [], temp: [], flags: {}, attack: null,
       card: CardInfo, ICON, effectOf
     };
-    for (const p of [0, 1]) {
-      for (const no of opts.decks[p] || []) {
+    function dealDeck(p, seat, ids) {
+      for (const no of ids || []) {
         if (!card(no)) continue;
-        (CardInfo.isExtra(no) ? d.players[p].fusion : d.players[p].deck).push(newCard(no, p));
+        (CardInfo.isExtra(no) ? seat.fusion : seat.deck).push(newCard(no, p));
       }
-      shuffle(d, d.players[p].deck);
+      shuffle(d, seat.deck);
+    }
+    for (const p of [0, 1]) dealDeck(p, d.players[p], opts.decks[p]);
+    if (opts.tag) {
+      // Keep team identity, LP, field, grave, banished cards and effects in
+      // place. Only the active duelist's private piles and decisions rotate.
+      d.opts = {...opts, controllers:opts.controllers.slice()};
+      d.reserves = opts.tag.map(({name, deck, controller}, p) => {
+        const seat = {name, controller, deck:[], fusion:[], hand:[]};
+        dealDeck(p, seat, deck);
+        seat.hand = seat.deck.splice(0, HAND);
+        return seat;
+      });
     }
     Object.assign(d, API);
     d.pendingEquipLoss = []; d.pendingEvents = []; d.resolving = 0;
@@ -1205,6 +1217,14 @@
       for (const p of [0, 1]) await this.drawCards(p, HAND, true);
       await this.skills?.opening();
       while (!this.over) {
+        if (this.reserves && this.turn >= 2) {
+          const p = this.turnPlayer, active = this.players[p], bench = this.reserves[p];
+          for (const key of ["name", "hand", "deck", "fusion"])
+            [active[key], bench[key]] = [bench[key], active[key]];
+          [this.opts.controllers[p], bench.controller] = [bench.controller, this.opts.controllers[p]];
+          this.checkWin();
+          if (this.over) break;
+        }
         await this.playTurn();
         if (this.over) break;
         this.turn++;

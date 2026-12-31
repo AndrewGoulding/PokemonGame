@@ -4082,7 +4082,7 @@
     const weevil=key==="weevil";
     if(!weevil && !DominoStory.trail[key])return;
     const official=rules.official(run,key);
-    if(official && key==="dox" && !run.wins.para)return say("Dox: My brother Para guards the first lock. Look below the stairs.");
+    const tag=rules.opponents(key).length===2;
     if(official && key==="keith" && !run.wins.dox)return say("Keith: Get past Para and Dox first. Then we'll talk.");
     const [,x,y,name,line,ask,won]=weevil?[null,10,8,"Weevil","","Duel me?","My insects lost?! Fine. Take my Star Chip."]:DominoStory.trail[key];
     if (weevil && !f.duelWeevilMet) {
@@ -4092,8 +4092,17 @@
       await DominoStory.speech(name,x,y,line);
       (run.met ||= {})[key]=true;
     }
-    if (!await confirm(name+": "+(official?ask+" One chip each.\n"+status():"Practice duel? No chips at stake.")))return;
-    const result=await duelActivity("match",YUGIOH_DUELISTS[key]);
+    let rival=YUGIOH_DUELISTS[key];
+    if(tag){
+      const gain=rules.chipsAtStake(run,key);
+      const wager=official ? "Win "+gain+" Star Chip"+(gain===1?"":"s")+" or lose one." : "Practice only. No chips at stake.";
+      if(!await confirm(name+": Tag duel against Para and Dox? "+wager+"\n"+status()))return;
+      const partners=rules.tagPartners.map(k=>YUGIOH_DUELISTS[k]);
+      const pick=await multichoice("Who will be your tag partner?",0,0,[...partners.map(p=>p.name),"Cancel"]);
+      if(!partners[pick])return;
+      rival={...YUGIOH_DUELISTS.para,tag:[partners[pick],YUGIOH_DUELISTS.dox]};
+    }else if (!await confirm(name+": "+(official?ask+" One chip each.\n"+status():"Practice duel? No chips at stake.")))return;
+    const result=await duelActivity("match",rival);
     if (!result || !official) return;
     const change=rules.settle(run,key,result);
     if(change>0){
@@ -4105,6 +4114,7 @@
       if(key==="panik")await say("Mai: You got my glove back! Next time I'll win those chips myself.");
       if(key==="bakura")await say("Téa: The Ring's stopped glowing. It's really Bakura again!");
       if(key==="rex")await say("Joey: Time Wizard pulled it off! Rex handed over his Red-Eyes. I promised I'd take it all the way to the finals.");
+      if(tag)await say("Joey: Both keys! Now we can get through to Keith!");
       if(run.chips===rules.goal)await say("Your glove is full! Travel to the Castle Steps and challenge Kaiba.");
     }else if(change<0){
       await say([name+": That chip's mine!",status(),!run.chips || rules.stranded(run)?

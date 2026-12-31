@@ -37,14 +37,17 @@ window.RealmScreen = (() => {
           title:"Card catalog"});
       }else{
         if(club.mainCount(deck.main)<40){notice=r.gotPackTokens ? "Build a 40-card main deck in your Trunk." : "Visit Solomon at Kame Game for 10 Pack Tokens.";return;}
-        const foe={name:opponent.name,deck:KameGame.opponentDeck(opponent)};
-        const result=await DuelScreen.open({cards,deck:deck.main.slice(),foe,you:p.name});
+        const seat=rival=>({name:rival.name,deck:KameGame.opponentDeck(rival)});
+        const foe=seat(opponent);
+        const tag=opponent.tag?.map(seat);
+        const result=await DuelScreen.open({cards,deck:deck.main.slice(),foe,you:p.name,tag});
         const student=!!opponent.nos;
         const progress=KameGame.award(r,result,student);
         if(result.winner===0){
           const reward=Math.min(student?800:2000,Player.MAX_MONEY-r.dp);
           r.dp+=reward;
-          const weighted=foe.deck.map(no=>[no,KameGame.DUEL_DROP[KameGame.rarityOf(no)]]);
+          const prizePool=tag ? foe.deck.concat(tag[1].deck) : foe.deck;
+          const weighted=prizePool.map(no=>[no,KameGame.DUEL_DROP[KameGame.rarityOf(no)]]);
           const total=weighted.reduce((sum,[,weight])=>sum+weight,0);
           const prizes=new Map();
           for(let i=0;i<3;i++){
@@ -54,7 +57,7 @@ window.RealmScreen = (() => {
             prizes.get(no).count++;
             club.gain(r,[no]);
           }
-          await CardShop.results({title:foe.name+"'s cards",cards:[...prizes.values()]});
+          await CardShop.results({title:(tag ? foe.name+" & "+tag[1].name : foe.name)+"'s cards",cards:[...prizes.values()]});
           CardShop.close();
           await Screen.read("You got "+reward+" DP!");
           if(progress.packToken)await Screen.read("You also got a Pack Token!");
@@ -480,8 +483,8 @@ window.DominoStory = (() => {
     panik:["rd_person_030",4,4,"Panik","Your friend Mai left her chips with me. Hard to win when you can't see what's attacking.","Dare to play in the dark?","Take the chips! Just get that light out of my eyes!"],
     bakura:["sc_yami_bakura",11,5,"Bakura","That ring around my neck? Look closer. See your reflection moving in the cards?","Shall we play a Shadow Game?","Where am I? Last thing I remember, we were all sitting round the fire."],
     bonz:["sc_person_51",4,6,"Bonz","Keith helped me bury a few surprises in here.","Wanna see what crawls out of the ground?","Keith said my zombies couldn't lose. Where'd he go?"],
-    para:["rd_person_023",8,7,"Para","Two brothers keep this tunnel sealed.","Can you break through my shield?","One lock falls. My brother holds the other key."],
-    dox:["rd_person_024",11,4,"Dox","My brother lost. The walls remain.","Will you risk a chip for passage through my domain?","Both locks are open. Follow the torchlight to the steps."],
+    para:["rd_person_023",8,7,"Para","Two brothers stand before the gate. Choose a friend to share your fate!","Can you escape our maze?","The way is clear. You beat us fair!"],
+    dox:["rd_person_024",11,4,"Dox","Two against two, the choice is yours. Defeat us both to open the doors!","Can you escape our maze?","Both locks are open. Follow the torchlight to the steps."],
     keith:["sc_person_67",12,6,"Keith","Bonz lost his chips and you got past the brothers. Guess I have to do this myself.","Think you can take on a former champ?","You got lucky. I'll see you inside that castle."]
   };
   const castle={
@@ -523,7 +526,7 @@ window.DominoStory = (() => {
     const lines={
       DK_Beach:["Joey: Smell that? Somebody's cooking fish!","Mai: You can have lunch after you earn a few chips. Rex is looking for you, Wheeler."],
       DK_Woods:["A campfire flickers between the trees. A whistle cuts through the dark.","Mai: That eliminator took my chips. Watch the shadows behind his castle!"],
-      DK_Cave:["Tristan: Joey! Can you hear me?","Joey: Down here! Some guys in bandannas shoved me into this cave.","Yugi: Those two guards each have a key. Try Para first."],
+      DK_Cave:["Tristan: Joey! Can you hear me?","Joey: Down here! Some guys in bandannas shoved me into this cave.","Yugi: Para and Dox duel as a team. Pick one of us to back you up!"],
       DK_Gate:["Yugi: There's the castle. Kaiba's been waiting on the steps since we got here.","Téa: He says his little brother went missing inside."],
       DK_Hall:["Croquet: Your ten Star Chips are verified. No further wagers. The winner may challenge Mr. Pegasus.","Joey: Rex's Red-Eyes got me through the qualifiers. See you in the finals!"],
       DK_Throne:["Yugi: I found Kaiba's deck on the stairs. There were two new cards on top.","The faces of Kaiba and Mokuba stare out from the cards.","Yugi: He took their souls too. Let me help you, {PLAYER}."]

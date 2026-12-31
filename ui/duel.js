@@ -714,9 +714,9 @@
   canvas.bandPaint = g => {
     if (!st) return false;
     const d = st.duel, list = st.list;
-    let title = d.turnPlayer ? st.opts.foe.name : st.opts.you || "You";
+    let title = d.players[d.turnPlayer].name;
     let right = phases[d.phase] || "Turn " + (d.turn + 1);
-    let hint = d.turnPlayer ? "Opponent's turn" : "A  Action     B  Detail     START  Phases";
+    let hint = d.turnPlayer ? "Opponent's turn" : d.opts.controllers[0].ai ? "Partner's turn" : "A  Action     B  Detail     START  Phases";
     if (st.detail != null) {
       title = selectedCard(st.detail)[0];
       right = "";
@@ -1069,7 +1069,7 @@
         break;
       case "die": await banner("Roll: "+ev.value); break;
       case "coin": await banner(ev.heads?"Heads":"Tails"); break;
-      case "turn": paint(); await banner(ev.p === 0 ? "Your turn" : st.opts.foe.name + "'s turn"); break;
+      case "turn": paint(); await banner(d.opts.controllers[ev.p] === human ? "Your turn" : d.players[ev.p].name + "'s turn"); break;
       case "phase": if (ev.phase === "battle" || ev.phase === "main2" || ev.phase === "end" && theirs) await banner(PHASES[ev.phase]); else paint(); break;
       case "draw": paint(); await sleep(120); break;
       case "summon": paint(); if (ev.zone && ev.zone.faceUp) await bigCard(ev.card.no, 600); else await sleep(250); break;
@@ -1077,7 +1077,7 @@
       case "flip": paint(); await bigCard(ev.zone.card.no, 500); break;
       case "activate":
         paint();
-        if (theirs) { st.message = st.opts.foe.name + " activates\n" + cardOf(ev.card.no)[0] + "!"; paint(); }
+        if (theirs) { st.message = d.players[ev.p].name + " activates\n" + cardOf(ev.card.no)[0] + "!"; paint(); }
         await bigCard(ev.card.no, theirs ? 900 : 600);
         if (theirs) await advance();
         st.message = null; paint(); break;
@@ -1342,7 +1342,8 @@
   async function open(opts) {
     const DM = DMon();
     st = { opts, cur: { r: 0, i: 0 }, lp: [8000, 8000], cursorOn: false, blink: false, menu: null, message: null, detail: null, detailTop: 0, list: null, pick: null };
-    const duel = DM.create({ decks: [opts.deck, opts.foe.deck], controllers: [human, DM.ai()], names: [opts.you || "You", opts.foe.name], onEvent });
+    const duel = DM.create({ decks: [opts.deck, opts.foe.deck], controllers: [human, DM.ai()], names: [opts.you || "You", opts.foe.name],
+      tag: opts.tag?.map(seat => ({...seat, controller: DM.ai()})), onEvent });
     st.duel = duel;
     canvas.classList.remove("hidden");
     paint();

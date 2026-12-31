@@ -179,16 +179,25 @@ window.Realms = (() => {
       run.wins = {};
       return true;
     },
+    tagPartners:["tea","tristan","yugi","joey"],
+    opponents(key) {
+      return key==="para" || key==="dox" ? ["para","dox"] : [key];
+    },
+    chipsAtStake(run,key) {
+      const remaining=this.opponents(key).filter(k=>!run.wins[k]).length;
+      return Math.max(0,Math.min(this.goal-run.chips,remaining));
+    },
     official(run, key) {
-      return run.chips > 0 && run.chips < this.goal && !run.wins[key];
+      return run.chips > 0 && this.chipsAtStake(run,key)>0;
     },
     settle(run, key, result) {
       if (!result || !this.official(run,key)) return 0;
       if (result.winner === 1) { run.chips--; return -1; }
       if (result.winner !== 0) return 0;
-      run.wins[key] = true;
-      run.chips++;
-      return 1;
+      const gain=this.chipsAtStake(run,key);
+      for(const k of this.opponents(key))run.wins[k]=true;
+      run.chips+=gain;
+      return gain;
     }
   };
   const schoolRivals = ["yugi","tea","tristan","joey"];

@@ -417,6 +417,29 @@ assert.deepEqual(legacy.realms.decks,r.decks);
   }
   let seed=53;
   const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  for(const partner of Realms.kingdom.tagPartners) {
+    const seat=key=>({name:YUGIOH_DUELISTS[key].name,deck:shop.opponentDeck(YUGIOH_DUELISTS[key]),controller:DM.ai()});
+    const seats=[{name:"Player",deck:r.decks[0].main.slice(),controller:DM.ai()},seat("para"),seat(partner),seat("dox")];
+    const seen=[],fields=[],hands=[];
+    const match=DM.create({decks:seats.slice(0,2).map(s=>s.deck),names:seats.slice(0,2).map(s=>s.name),
+      controllers:seats.slice(0,2).map(s=>s.controller),tag:seats.slice(2),rng,
+      onEvent(d,ev){
+        if(ev.type!=="turn")return;
+        const pl=d.players[ev.p], i=seen.length%4;
+        seen.push(pl.name);
+        assert.equal(pl.name,seats[i].name);
+        assert.equal(d.opts.controllers[ev.p],seats[i].controller);
+        if(seen.length<=2)fields.push(pl.zones);
+        assert.equal(pl.zones,fields[ev.p]);
+        if(seen.length<=4){
+          if(i>=2)assert.equal(pl.hand.length,5);
+          assert(!hands.includes(pl.hand));
+          hands.push(pl.hand);
+        }
+      }});
+    assert((await match.run()).reason);
+    assert(seen.length>=5,partner);
+  }
   for(const foe of club.rivals) {
     const deck=club.duelDeck(foe.deck);
     assert.equal(club.mainCount(deck),40);
@@ -546,6 +569,21 @@ for (const start of [exit,{map:"SC_23",x:8,y:0},{map:"SC_23",x:9,y:0}]) {
       assert(Object.values(World.DIRS).some(([dx,dy])=>reached.has(at(p.x+dx,p.y+dy))),p.sprite);
     }
     assert(m.triggers.some(t=>reached.has(at(t.x,t.y))),site.map);
+  }
+  for(const key of ["para","dox"]){
+    const tag={chips:5,wins:{}};
+    assert.equal(rules.settle(tag,key,{winner:null}),0);
+    assert.equal(rules.settle(tag,key,{winner:1}),-1);
+    assert.equal(rules.settle(tag,key,{winner:0}),2);
+    assert.equal(tag.chips,6);
+    assert.deepEqual(tag.wins,{para:true,dox:true});
+    for(const k of ["para","dox"])assert(!rules.official(tag,k));
+    const legacy={chips:4,wins:{para:true}};
+    assert.equal(rules.settle(legacy,key,{winner:0}),1);
+    assert.equal(legacy.chips,5);
+    const near={chips:9,wins:{}};
+    assert.equal(rules.settle(near,key,{winner:0}),1);
+    assert.equal(near.chips,10);
   }
   const stuck={chips:1,wins:{weevil:true,mai:true,bonz:true}};
   assert(rules.stranded(stuck) && rules.restart(stuck));
