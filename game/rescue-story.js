@@ -49,8 +49,8 @@ window.RescueStory=(()=>{
   // an alternate partner has a different number of lines in a speech.
   function scene(s,key,staged=false,guests=[]){
     const species=RescueQuiz.hero(s),hero=heroName(s),kind=talkKind(s);
-    const carriesItem=wings[key]||key==="wishReceipt"||["part15","part25","part35","musicBox"].includes(key);
-    const recipient=carriesItem&&RescueFriends.leader(s)!==RescueFriends.identity(s,species)?
+    const usesLeader=wings[key]||key==="Save Medicham"||key==="wishReceipt"||["part15","part25","part35","musicBox"].includes(key);
+    const recipient=usesLeader&&RescueFriends.leader(s)!==RescueFriends.identity(s,species)?
       RescueFriends.speciesName(RescueFriends.leader(s)):hero;
     const partner=partnerName(s);
     const names={area:guests[0]||"Friend Area",first:guests[0]||"teammate",second:guests[1]||"teammate",hero:recipient,partner,species,get team(){return s.teamName||hero+" & "+partner;}};

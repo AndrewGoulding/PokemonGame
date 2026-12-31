@@ -1511,6 +1511,7 @@ shared = {
 
 relicPages = {}
 fieldPages = {}
+wishPages = {}
 def encounter(zone, boss, first, last, slots=None, pointers=None):
     names = ['@hero', '@partner', *(slots or [boss])]
     lines = scenes.setdefault(zone if isinstance(zone, str) and zone[0].isalpha() else 'encounter' + str(zone), [])
@@ -1563,13 +1564,16 @@ def encounter(zone, boss, first, last, slots=None, pointers=None):
                 choices = dungeonVoices.setdefault('encounter'+str(zone) if isinstance(zone,int) else zone,{})
                 choices.setdefault(len(lines),{})[style] = pages(ptr(j))[0]
                 j -= 12
-        if (wing_boss or zone in (23,'rematch23')) and not str(zone).startswith('empty'):
+        wish = zone in (26, 'rescueMedicham') or str(zone).startswith('wish')
+        if wish or ((wing_boss or zone in (23,'rematch23')) and not str(zone).startswith('empty')):
             key = 'encounter'+str(zone) if isinstance(zone,int) else zone
             raw = rom[p:rom.index(0,p)].decode('latin1')
             for part, plain in zip(raw.split('#P'), pages(p), strict=True):
-                speech = '#W'.join('\n'.join(clean_page(row) for row in chunk.split('\n')) for chunk in part.split('#W'))
-                assert ' '.join(speech.replace('#W','').split()) == plain
-                fieldPages.setdefault(key, []).append((speaker + ': ' if actor else '') + speech)
+                speech = '\n'.join(clean_page(row.replace('#W','{wait}')).replace('{wait}', '#W')
+                                   for row in part.split('\n'))
+                assert ' '.join(speech.replace('#W','').split()) == plain, (key,speech,plain)
+                table = wishPages if wish else fieldPages
+                table.setdefault(key, []).append((speaker + ': ' if actor else '') + speech)
         for page in pages(p):
             lines.append(('' if zone == 62 or actor == 0 else speaker + ': ') + page.strip())
     assert lines, zone
@@ -1632,6 +1636,18 @@ encounter('musicBox', '', 0x1052a0, 0x1053ac, pointers=[0x10531c,0x105360,0x1053
 assert len(scenes['musicBox']) == 8
 for at, frames in [(0x46e4e,60),(0x46e84,60),(0x46ea2,10),(0x46ebc,10)]:
     assert rom[at:at+4] == bytes([frames,0x20,0x41,0x21])
+# Wish Cave. Check the waits around the turns, jumps and approach on
+# B20F and the two anonymous speeches and descent on B99F.
+for at,frames in [(0x8ca2a,10),(0x8ca38,10),(0x8ca4c,10),(0x8ca5a,10),
+                  (0x8ca6a,32),(0x8ca78,32),(0x8ca92,10),(0x8caac,20),
+                  (0x8cabc,4),(0x8cad4,20),(0x8cae2,10),(0x8cb16,32),
+                  (0x8b470,64),(0x8b47e,10),(0x8b48c,10),(0x8b4aa,60),
+                  (0x8b4b8,90),(0x8b4c6,10),(0x8b4d4,10),(0x8b62e,10),
+                  (0x8b63c,150),(0x8b674,10),(0x8b688,10),(0x8bc3a,3)]:
+    assert rom[at:at+4] == bytes([frames,0x20,0x46,0x21]),hex(at)
+assert word(0x8caf4)&0xffff == 0x2417  # 24 steps, inclusive
+assert word(0x8bc44)&0xffff == 0x2c18  # 25 directions before hiding
+assert word(0x8bc50)&0xffff == 0x2001
 encounter('rescueMedicham','Medicham',0x106784,0x106840)
 assert ptr(0x105798)==0x105778
 scenes['wishPrompt']=[operand(0x105798,['@hero','@partner','Jirachi'])]
@@ -2196,7 +2212,7 @@ for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
             assert word(pos)&65535 == count and m not in cycles
             cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
             assert all(0 < delay < 256 for delay in cycles[m])
-data += 'window.RescueDirection=' + json.dumps(dict(fieldPages=fieldPages,bossPages=bossPages,latiosPages=latiosPages,latiosEffects={i:effect_track(i) for i in (445,323)},relicPages=relicPages,joinPrompt=rom[0xf9fa8:rom.index(0,0xf9fa8)].decode('ascii'),caveDialogue=caveDialogue,facePositions=face_positions,portraits=portraits,dojoDialogue=dojo_dialogue,dojoDoll=dojo_doll,linkFull=link_full,linkDialogue=link_dialogue,clubDialogue=club_dialogue,clubAreas=club_areas,shopDialogue=shop_dialogue,bankDialogue=bank_dialogue,bankLabels=bank_labels,storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(wishPages=wishPages,fieldPages=fieldPages,bossPages=bossPages,latiosPages=latiosPages,latiosEffects={i:effect_track(i) for i in (445,323)},relicPages=relicPages,joinPrompt=rom[0xf9fa8:rom.index(0,0xf9fa8)].decode('ascii'),caveDialogue=caveDialogue,facePositions=face_positions,portraits=portraits,dojoDialogue=dojo_dialogue,dojoDoll=dojo_doll,linkFull=link_full,linkDialogue=link_dialogue,clubDialogue=club_dialogue,clubAreas=club_areas,shopDialogue=shop_dialogue,bankDialogue=bank_dialogue,bankLabels=bank_labels,storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:

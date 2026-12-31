@@ -26,7 +26,7 @@ assert.match(S.scene(s,"bothSafe",false,["Absol","Magnemite"])[0],/Absol and Mag
 assert.deepEqual(S.scene(s,"voices",true).map(v=>v.card),[60,80,80,80,80]);
 assert.match(R.setup(s,"101/78").image.src,/finished-Pikachu/);
 assert.ok(R.setup(s,"101/78").yard.src.endsWith("maps/RescueBase.png"));
-for(const [leader,sets] of [["Ho-Oh",["1/45"]],["Squirtle",["212/1","213/1","214/1","217/1","218/1"]]]){
+for(const [leader,sets] of [["Ho-Oh",["1/45"]],["Squirtle",["3/6","3/8","3/9","4/7","101/84","212/1","213/1","214/1","217/1","218/1"]]]){
   for(const set of sets)assert.equal(R.setup({...s,leader},set).actors.find(a=>a.leader).name,leader);
 }
 // The mailbox stays over the live base. Dungeon $m0 names the active leader.
@@ -157,10 +157,17 @@ for(const [key,count] of [["encounter23",7],["rematch23",6]]){
   assert(RescueScenes[key][2].startsWith("Mewtwo:"));
 }
 assert.equal(RescueScenes.empty23.length,2);
+for(const [key,pages] of Object.entries(D.wishPages)){
+  assert.deepEqual(pages.map(v=>v.replaceAll("#W","").replace(/\s+/g," ")),RescueScenes[key],key);
+}
+assert.match(D.wishPages.rescueMedicham[3],/#W\nPerhaps/);
+assert.match(D.wishPages.wishAwake[3],/Ha!#W\nEyes wide open/);
+for(let i=0;i<5;i++)assert(D.wishPages["wish"+i].some(page=>page.includes("#W")));
 assert.equal(RescueScenes.rescueMedicham.length,6);
 assert.match(RescueScenes.rescueMedicham[4],/come to rescue/);
 assert.equal(RescueScenes["Pond plan"].length,14);
 assert.match(RescueScenes["Pond plan"].at(-1),/^Ekans: .*I know nothing/);
+assert.match(S.scene({...s,leader:"Squirtle"},"Save Medicham")[2],/^Squirtle read the SOS Mail/);
 assert.match(RescueScenes["Save Medicham"][8],/reward is a secret/);
 assert.match(RescueScenes["Wish Stone"][9],/reward for my rescue/);
 assert.match(RescueScenes["Wish Stone"].at(-1),/you must try/);

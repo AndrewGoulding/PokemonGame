@@ -70,6 +70,7 @@ function controls(s,state,save,legends=false,wish){
         assert(rescue?(await state()).story.includes("Wish Stone"):a.cleared.includes(zone),"Expedition ended on floor "+last);
         assert.equal(last,rescue?19:emptyCave||zone===62||zone===53?total-1:total);
         assert.equal(answers.length,0,"Missing recruitment prompt");
+        if(zone===26&&!rescue&&!emptyCave&&(wish===undefined||wish===2))assert(captured.has("Jirachi offer"));
         assert.equal(a.map,"RescueBase");
         if(zone===28)assert.equal(invitations,process.env.SOLAR_ACCEPT?1:3,"Expected the invitation, second offer and final decision");
         await save(label);
@@ -110,12 +111,16 @@ function controls(s,state,save,legends=false,wish){
           captured.add("judge");
           await s.wait(250);await s.shot("judge");
         }
+        // Do not send A during a cutscene pause. It can land on the
+        // newly opened wish menu and accept the first option.
+        if(zone===26&&p.depth===99&&!p.menu){await s.wait(60);continue;}
         if(zone===26&&p.depth===99&&p.menu==="multichoice"&&!captured.has("wish")&&
-           (await s.eval(readText)).includes("What is your wish")){
+           /What is your\s+wish/.test(await s.eval(readText))){
           captured.add("wish");
           assert(Number.isInteger(wish));
           await s.wait(250);
           for(let j=0;j<wish;j++)await s.press("ArrowDown");
+          assert.equal(await s.eval(()=>Number(document.querySelector('.rescue-opening[data-mode="choice"]').dataset.cursor||0)),wish);
           await s.shot("wish-"+wish);
         }
         // Keep species names on automated dungeon routes.
@@ -125,6 +130,7 @@ function controls(s,state,save,legends=false,wish){
         if(legends&&p.menu==="yesno"){
           const text=await s.eval(readText);
           if(/wants to join/.test(text)){
+            if(zone===26&&text.includes("Jirachi"))captured.add("Jirachi offer");
             if(text.includes("Jirachi")&&wish===undefined||/Zapdos|Moltres|Articuno|Lugia|Deoxys|Ho-Oh|Mewtwo/.test(text))await s.shot(label+"-join");
             else await s.press("ArrowDown");
           }

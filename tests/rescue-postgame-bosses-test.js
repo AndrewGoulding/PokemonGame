@@ -38,6 +38,26 @@ for(const [zone,depth,hp] of [[19,40,600],[20,99,800],[21,20,950],[23,99,900],[2
   const enemy=A.scene(copy,R.floor,p.location).list.find(v=>v.side);
   assert.deepEqual([enemy.name,enemy.hp,enemy.max],[foe.name,hp-40,hp]);
 }
+// Wish Cave resets levels for the trip, removes carried money once and
+// allows supplies. A reload must not wipe newly earned money or levels.
+{
+  const s=R.load({hero:"Squirtle",partner:"Pikachu",levels:{Squirtle:75,Pikachu:60},
+    cleared:[17],story:["friends","Save Medicham"],money:500,reviverSeeds:20});
+  R.begin(s,26,1);
+  assert.equal(F.level(s),1);
+  assert.equal(s.money,0);
+  assert.equal(s.reviverSeeds,20);
+  s.money=123;
+  RescueProgress.gain(s,F.leader(s),1000);
+  const copy=R.load(JSON.parse(JSON.stringify(s)));
+  assert(F.level(copy)>1);
+  assert.equal(F.level(copy),F.level(s));
+  assert.equal(copy.money,123);
+  R.endRun(copy);
+  assert.equal(F.level(copy),75);
+  assert.equal(copy.reviverSeeds,20);
+  assert.equal(copy.money,123);
+}
 // Pre-grid Wish Cave saves lack a defeated spawn. The old warp tile
 // must survive repeated reloads, even with a prize on the new exit tile.
 {

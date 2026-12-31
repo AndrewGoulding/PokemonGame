@@ -101,6 +101,13 @@ The opening postgame sequence runs from the first morning after the credits to t
 - The B24E extractor preserves the original line breaks and mid-page waits across 13 encounter, retry and rematch scripts. The direction test compares each page with its normalized scene text.
 - Chromium runs from prepared 29F, 39F and B98F saves covered the five first battles, Red Wing, Sunset Wing and Rainbow Wing awards, and the return to base. These checkpoints do not verify a continuous campaign.
 
+## Phase 11 progress
+
+- Whiscash Pond, the SOS at the Post Office and the Wish Stone reunion use the current leader. A browser run from a Western Cave rematch save followed the three meetings, clearing Tiny Woods between days, then read the request and checked the Wish Cave unlock.
+- The extractor checks B24E's movement and delay instructions for Medicham (0x8CA2A) and Jirachi (0x8B470, 0x8B62E, 0x8BC3A). It preserves inline waits and line breaks for 15 scripts. The B20F rescue restores the original level and awards one Wish Stone. On B99F Jirachi stays hidden until the entrance effect and vanishes before the sleep effect.
+- Browser tests use prepared saves at B19F and B98F with boosted temporary levels. The records suite checks all five wishes, repeat prevention, held and stored stones, and the retry when no Friend Area is available. The boss tests cover level reset and restoration, money, retained items, reload and Wish Stone delivery with a full Toolbox. Continuous dungeon traversal remains open.
+- `rescue-jirachi.js` checks the B50F replacement stone, all five wishes, sleep without the stone, recruitment and the empty chamber on return. With the Squirtle checkpoint, seed 1 can end the battle on Jirachi’s turn. Seed 14 gives the leader the final hit so the test can exercise both responses to the invitation.
+
 ## What passed on this checkout
 
 | Check | Evidence and boundary |

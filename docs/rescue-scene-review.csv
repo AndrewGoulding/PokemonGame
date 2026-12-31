@@ -237,11 +237,11 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "westernAnswer5",2,2,Check playback,
 "westernAnswer6",2,2,Check playback,
 "westernAnswer7",7,7,Check playback,
-"Pond",14,14,Check playback,
-"Pond plan",14,14,Check playback,
-"Ekans",8,8,Check playback,
-"Save Medicham",11,11,Check playback,
-"Wish Stone",15,15,Check playback,
+"Pond",14,14,Meetings and SOS,Chromium rescue-western.js pond
+"Pond plan",14,14,Meetings and SOS,Chromium rescue-western.js pond
+"Ekans",8,8,Meetings and SOS,Chromium rescue-western.js pond
+"Save Medicham",11,11,Meetings and SOS,Chromium rescue-western.js pond
+"Wish Stone",15,15,B20F rescue and reunion,Chromium rescue-wish.js B19
 "Gengar missing",12,12,Check playback,
 "joking",2,2,Check playback,
 "notSeen",1,1,Check playback,
@@ -589,23 +589,23 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "part25",4,0,Check alternate staging or text only,Chromium rescue-relic-scenes.js
 "part35",4,0,Check alternate staging or text only,Chromium rescue-relic-scenes.js
 "musicBox",8,0,Check alternate staging or text only,Chromium rescue-relic-scenes.js
-"rescueMedicham",6,0,Check alternate staging or text only,
-"wishPrompt",1,0,Check alternate staging or text only,
-"wishReceipt",1,0,Check alternate staging or text only,
-"encounter26",7,0,Check alternate staging or text only,
-"wishSleep",5,0,Check alternate staging or text only,
-"wishAwake",8,0,Check alternate staging or text only,
-"wish0",3,0,Check alternate staging or text only,
-"wishPower",2,0,Check alternate staging or text only,
-"wishEnd",3,0,Check alternate staging or text only,
-"wish1",3,0,Check alternate staging or text only,
-"wishRetry",4,0,Check alternate staging or text only,
-"wish2",2,0,Check alternate staging or text only,
-"wishArea",1,0,Check alternate staging or text only,
-"wish3",2,0,Check alternate staging or text only,
-"wishStrength",4,0,Check alternate staging or text only,
-"wish4",2,0,Check alternate staging or text only,
-"wishGood",2,0,Check alternate staging or text only,
+"rescueMedicham",6,0,B20F rescue and reunion,Chromium rescue-wish.js B19
+"wishPrompt",1,0,B99F dialogue and effects,Chromium rescue-jirachi.js
+"wishReceipt",1,0,B99F dialogue and effects,Chromium rescue-jirachi.js
+"encounter26",7,0,B99F dialogue and effects,Chromium rescue-jirachi.js
+"wishSleep",5,0,B99F dialogue and effects,Chromium rescue-jirachi.js
+"wishAwake",8,0,B99F dialogue and effects,Chromium rescue-jirachi.js
+"wish0",3,0,B99F dialogue and effects,Chromium rescue-jirachi.js
+"wishPower",2,0,B99F dialogue and effects,Chromium rescue-jirachi.js
+"wishEnd",3,0,B99F dialogue and effects,Chromium rescue-jirachi.js
+"wish1",3,0,B99F dialogue and effects,Chromium rescue-jirachi.js
+"wishRetry",4,0,All available areas owned and text verified,rescue-records-test.js and rescue-direction-test.js
+"wish2",2,0,B99F dialogue and effects,Chromium rescue-jirachi.js
+"wishArea",1,0,B99F dialogue and effects,Chromium rescue-jirachi.js
+"wish3",2,0,B99F dialogue and effects,Chromium rescue-jirachi.js
+"wishStrength",4,0,B99F dialogue and effects,Chromium rescue-jirachi.js
+"wish4",2,0,B99F dialogue and effects,Chromium rescue-jirachi.js
+"wishGood",2,0,B99F dialogue and effects,Chromium rescue-jirachi.js
 "encounter20",7,0,Hidden opening and boss reveal,Chromium rescue-birds.js Lugia98
 "encounter19",10,0,Check alternate staging or text only,Chromium rescue-kyogre-scenes.js
 "encounter21",7,0,Hidden opening and boss reveal,Chromium rescue-meteor.js Deoxys19
@@ -656,7 +656,7 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "empty19",2,0,Check alternate staging or text only,Chromium rescue-kyogre-scenes.js
 "empty20",2,0,Check alternate staging or text only,
 "empty21",2,0,Check alternate staging or text only,
-"empty26",2,0,Check alternate staging or text only,
+"empty26",2,0,Revisit after recruitment,Chromium rescue-jirachi.js empty
 "empty62",2,0,Check alternate staging or text only,
 "partnerChoice",2,0,Check alternate staging or text only,
 "partnerName",1,0,Check alternate staging or text only,

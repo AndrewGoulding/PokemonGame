@@ -11,7 +11,9 @@ function checkpoint(mode){
   delete t.storage[54];
   for(const k of Object.keys(t))if(/^item[0-9]/.test(k))delete t[k];
   Object.assign(t,{bag:[],held:{},tms:[],money:0,berries:0,reviverSeeds:2,item54:["stone","sleep"].includes(mode)?0:1});
-  Rescue.begin(t,26,1);
+  // Seed 14 gives the leader the finishing hit on this route. With seed 1
+  // Jirachi can faint on its own turn and skip the recruitment question.
+  Rescue.begin(t,26,mode==="recruit"||mode==="2"?14:1);
   t.run.depth=mode==="stone"?49:97;
   const leader=RescueFriends.leader(t);
   t.run.temporary.levels[leader]=90;

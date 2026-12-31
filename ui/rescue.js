@@ -109,7 +109,7 @@ window.RescueScreen=(()=>{
     const field=fieldScenes[tableau?.key];
     if(tableau?.key==="encounter26"){
       if(!team&&name==="Jirachi")return;
-      if(team)dir=leader&&tableau.index===3?lookAround(tableau.tick,4):4;
+      if(team)dir=leader&&tableau.index===3&&tableau.tick>=10?lookAround(tableau.tick-10,4):4;
     }
     if(tableau?.key==="rescueMedicham"&&team)dir=4;
     if(team&&forestTimes[tableau?.key]){
@@ -669,10 +669,11 @@ window.RescueScreen=(()=>{
   let tableau,wishStage;
   // 0x808B2F4 and 0x808C9C4. Keep the cutscene actors separate from
   // the turn scheduler, including Jirachi after its defeat.
+  const sleepEffect=RescueDirection.wishEffects[99][2];
   const wishTimes={
-    rescueMedicham:[77,26,80,0,0,44],encounter26:[64,0,0,77,0,241,10],
-    wishSleep:[30,0,0,85],wishAwake:[30,160,0,20,87],wishPower:[10,40],
-    wishEnd:[0,0,85],wishGood:[0,10]
+    rescueMedicham:[77,36,90,0,0,54],encounter26:[64,0,0,87,0,242,10],
+    wishSleep:[30,0,0,85+sleepEffect],wishAwake:[30,160,0,10,87],wishPower:[10,40],
+    wishEnd:[0,0,85+sleepEffect],wishGood:[0,10]
   };
   function lookAround(t,dir){
     if(t==null)return dir;
@@ -755,30 +756,34 @@ window.RescueScreen=(()=>{
       if(index===0)dir=lookAround(t,0);
       if(index===1)dir=(8-Math.min(4,Math.max(0,1+Math.floor((t-10)/4))))%8;
       if(index===2){
-        dir=Math.max(0,4-Math.max(0,1+Math.floor((t-64)/4)));
-        effect=323;start=32;
+        dir=Math.max(0,4-Math.max(0,1+Math.floor((t-74)/4)));
+        effect=323;start=42;
       }
-      if(index===5&&ending){y+=Math.min(24,t)/1.5;action=t<24?0:7;}
-      else if(index===5&&(t<20||t>=24&&t<44)){action=10;start=t>=24?24:0;}
+      if(index===5&&ending){y+=Math.max(0,Math.min(24,t-10))/1.5;action=t>=10&&t<34?0:7;}
+      else if(index===5&&(t>=10&&t<30||t>=34&&t<54)){action=10;start=t>=34?34:10;}
     }else if(key==="encounter26"){
       if(index<5)return;
       if(index===5&&t<60){
         RescueSprites.effect(g,fx[55],x,y,t);
         return;
       }
-      if(index===5)y-=Math.max(0,160-2*(t-60),91-(t-60))/1.5;
+      if(index===5)y-=Math.max(0,158-2*(t-60),91-(t-60))/1.5;
       action=14;
     }else if(key==="wishAwake"){
       if(index<3)action=14;
       if(index===1&&t>=140){effect=323;start=140;}
-      if(index===4)dir=lookAround(t,0);
+      if(index===4&&t>=10)dir=lookAround(t-10,0);
     }else if(key==="wishPower"){
       effect=index?103:undefined;
       if(index&&!ending)RescueSprites.effect(g,fx[104],x,y,tick??RescueVisuals.clock(),true);
     }else if(key==="wishEnd"&&index===2||key==="wishSleep"&&index>=3){
-      if(t>=85)return;
-      dir=Math.min(24,Math.floor(t/3))&7;
-      effect=99;start=75;
+      // After the ten-frame pause, turn 25 times. B24E 0x8BC50
+      // hides Jirachi before effect 99 and the final narration.
+      if(t>=85){
+        if(tick!=null)RescueSprites.effect(g,fx[99],x,y,t-85);
+        return;
+      }
+      dir=Math.floor(Math.max(0,t-10)/3)&7;
     }else if(key==="wishSleep")action=14;
     actor(g,med?"Medicham":"Jirachi",x,y,dir,action===0,action,tick==null?RescueVisuals.clock():Math.max(0,t-start));
     if(effect&&tick!=null&&!ending)RescueSprites.effect(g,fx[effect],x,y,t-start);
@@ -819,7 +824,7 @@ window.RescueScreen=(()=>{
     }
   }
   const pauses={
-    encounterMaze:{0:10},
+    encounterMaze:{0:10},encounter26:{6:10},wishAwake:{7:10},wishSleep:{4:10},
     empty26:{1:10},encounter23:{1:10,4:10},empty23:{1:10},empty34:{1:10},empty37:{1:10},empty35:{1:10},empty60:{1:10},
     rematch6:{4:10},rematch10:{6:10},rematch12:{0:10,5:40},encounter20:{3:10},
     empty6:{1:10},empty10:{1:10},empty12:{1:10},empty20:{1:10},empty21:{1:10},encounter21:{6:10},
@@ -897,6 +902,8 @@ window.RescueScreen=(()=>{
   }
   async function dungeonScene(pages,say){
     const first=pages[0]?.key;
+    const wish=RescueDirection.wishPages[first];
+    if(wish&&!wishTimes[first])return say(wish);
     if(!forestTimes[first]&&!wishTimes[first]&&!alarmKeys.includes(first)&&!relicTiles[first]&&!pauses[first]&&!fieldScenes[first])return say(pages);
     const fx={};
     if(first==="encounter29"){
@@ -908,7 +915,11 @@ window.RescueScreen=(()=>{
     }
     if(wishTimes[first]){
       const effects=first==="rescueMedicham"?[323]:first==="encounter26"?[55]:[323,99,103,104];
-      await Promise.all(effects.map(async id=>{fx[id]=await RescueSprites.object(...RescueDirection.wishEffects[id]);}));
+      // Do not expose the live Jirachi sprite while its arrival effect loads.
+      if(first==="encounter26")tableau={key:first,index:0,fx};
+      try{
+        await Promise.all(effects.map(async id=>{fx[id]=await RescueSprites.object(...RescueDirection.wishEffects[id]);}));
+      }finally{if(first==="encounter26")tableau=undefined;}
     }
     const reduced=RescueVisuals.reduced?.matches;
     const wait=frames=>reduced?undefined:new Promise(resolve=>setTimeout(resolve,frames*1000/RescueVisuals.hz));
@@ -952,7 +963,9 @@ window.RescueScreen=(()=>{
         else if(key==="encounter20"&&index===6)await animate(24);
         else if(wave||assemble||flash)await animate(wave?73:flash?57:60);
         if(descent&&key==="rematch6")await wait(30);
-        if(field){
+        if(wish){
+          await say([wish[index]]);
+        }else if(field){
           await say([RescueDirection.fieldPages[key][index]]);
         }else if(RescueDirection.bossPages[key]){
           await say([RescueDirection.bossPages[key][index]]);
@@ -963,7 +976,7 @@ window.RescueScreen=(()=>{
         }else await say([page]);
         if(key==="rescueSmeargle"&&index===3||key==="rescueMedicham"&&index===5||key==="wishPower"&&index===1){
           tableau.ending=true;
-          await animate(key==="wishPower"?83:56);
+          await animate(key==="wishPower"?83:key==="rescueMedicham"?66:56);
         }
         if(key==="encounter20"&&index===6){
           tableau.ending=true;
@@ -987,6 +1000,8 @@ window.RescueScreen=(()=>{
   function hud(g,p){
     const s=p.realms.rescue,r=s.run,f=Rescue.floor;
     if(tableau)return tableau.returning?undefined:drawTableau(g,tableau);
+    // Keep the battle HUD off through the wish menu, reward and receipt.
+    if(wishStage)return;
     // The injured team stands directly behind the HP bar during Pit dialogue.
     if(!r||!f||pitScene===f||gangScene===f)return;
     g.save();
@@ -1157,7 +1172,7 @@ window.RescueScreen=(()=>{
       const summit=staged&&r.depth===Rescue.floorCount(r.zone)&&Rescue.floor.guards.length;
       // Resolve the variant once so retries and rematches use their own reveal.
       const opening=summit&&fieldScenes["encounter"+r.zone]?story.encounter(s,staged):null;
-      const key=opening?.[0]?.key||(summit&&[19,20,21].includes(r.zone)?"encounter"+r.zone:null);
+      const key=opening?.[0]?.key||(summit&&[19,20,21,26].includes(r.zone)?"encounter"+r.zone:null);
       if(key)tableau={key,index:0};
       try{await warp(destination);}
       finally{if(key)tableau=undefined;}
@@ -1822,13 +1837,13 @@ window.RescueScreen=(()=>{
           for(;;){
             const i=await choose(RescueScenes.wishPrompt[0],0,0,RescueRecordData.wishes,{ignoreB:true});
             const result=records.wish(s,Rescue.floor,i);
-            if(result?.retry){await say(scene("wishRetry"));continue;}
+            if(result?.retry){await play("wishRetry");continue;}
             if(!result)break;
             if(staged&&result.frames){
               wishStage.flights=result.flights;
               wishStage.start=Infinity;
             }
-            await say(scene("wish"+i));
+            await play("wish"+i);
             await play("wishPower");
             if(staged&&result.frames){
               wishStage.start=RescueVisuals.clock();
@@ -1840,6 +1855,7 @@ window.RescueScreen=(()=>{
             if(extra)await play(extra);
             if(i===2)await say(RescueStory.scene(s,"wishReceipt",staged,[result.area]));
             await play("wishEnd");
+            wishStage=undefined;
             if(result.count)await say(result.message);
             break;
           }
