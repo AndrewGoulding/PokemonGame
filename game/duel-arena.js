@@ -32,11 +32,19 @@ window.DuelArena=(()=>{
     }
     return out;
   }
-  function enter(flags,rng){
+  function enter(flags,rng=Math.random){
     const pool=roster(flags);
     if(pool.length<8)return;
     // The player occupies the first slot. Store the other seven and their pairings.
-    return flags.duelBracket=shuffled(pool,rng).slice(0,7);
+    const seats=[];
+    while(seats.length<7){
+      const named=pool.filter(k=>!KameGame.isClassmate(k));
+      const choices=named.length && rng()<.75?named:pool;
+      const key=choices[Math.floor(rng()*choices.length)];
+      seats.push(key);
+      pool.splice(pool.indexOf(key),1);
+    }
+    return flags.duelBracket=shuffled(seats,rng);
   }
   function advance(flags,result,rng=Math.random){
     const draw=flags.duelBracket;
@@ -52,7 +60,7 @@ window.DuelArena=(()=>{
     for(let i=1;i<draw.length;i+=2)flags.duelBracket.push(draw[i+(rng()<.5?0:1)]);
   }
   const fees={Tournament:2000,Draft:4000,Sealed:3000};
-  function register(player,mode,code){
+  function register(player,mode,code,tournament=false){
     const {flags:f,realms:r}=player, fee=fees[mode];
     if(!fee || !(r.dp>=fee))return;
     let event;
@@ -63,7 +71,7 @@ window.DuelArena=(()=>{
       if(!event)return;
     }else{
       if(f.duelLimited || !ARENA_PACKS[code])return;
-      event=f.duelLimited=ArenaDraft.start(mode,code);
+      event=f.duelLimited=ArenaDraft.start(mode,code,Math.random,tournament);
       ArenaDraft.collect(event,r);
     }
     r.dp-=fee;
@@ -86,7 +94,14 @@ window.DuelArena=(()=>{
       dp=win?(draft?1500:1000):0;
       exp=draft?(win?150:50):(win?100:25);
       tokens=win?1:0;
-      delete f.duelLimited;
+      if(win && event.field?.length>1){
+        // Replace the round object so a stale result cannot pay twice.
+        f.duelLimited=ArenaDraft.advance(event);
+        ArenaDraft.collect(f.duelLimited,r);
+      }else{
+        if(win && event.field)f.duelArenaTitles=(f.duelArenaTitles||0)+1;
+        delete f.duelLimited;
+      }
     }else return;
     dp=Math.min(dp,Player.MAX_MONEY-r.dp);
     tokens=Math.min(tokens,Number.MAX_SAFE_INTEGER-(r.packTokens||0));
@@ -172,46 +187,111 @@ window.ArenaDraft=(()=>{
     const monsters=sorted.filter(starter).slice(0,Math.min(size,18));
     const rest=sorted.filter(n=>!fusion(n));
     for(const n of monsters)rest.splice(rest.indexOf(n),1);
-    return monsters.concat(rest.slice(0,size-monsters.length),sorted.filter(fusion));
+    return monsters.concat(rest.slice(0,size-monsters.length),sorted.filter(fusion).slice(0,20));
   }
+  const ready=state=>state.pools.every(pool=>legal(pool).filter(n=>!fusion(n)).length>=40);
+  const choices=(state,p=0)=>{
+    const counts={};
+    for(const n of state.pools[p])counts[n]=(counts[n]||0)+1;
+    return state.pack.filter(n=>!(counts[n]>=3));
+  };
   function finish(state){
-    // Preserve every pull even if a pool has fewer than 40 legal main cards.
-    state.size=Math.min(40,...state.pools.map(pool=>legal(pool).filter(n=>!fusion(n)).length));
-    state.deck={main:build(state.pools[0],state.code,state.size),side:[],name:state.mode};
-    state.foe=build(state.pools[1],state.code,state.size);
+    state.size=40;
+    state.deck=state.previous||{main:build(state.pools[0],state.code),side:[],name:state.mode};
+    delete state.previous;
+    state.foe=build(state.pools[1],state.code);
   }
-  function start(mode,code,rng=Math.random){
-    const state={mode,code,pools:[[],[]],finishes:[[],[]],pack:[],round:1};
-    if(mode==="Sealed"){
-      for(const p of [0,1])for(let i=0;i<6;i++){
-        const {pack,ultimate}=openPack(code,rng);
+  function sealed(state,count,rng){
+    state.reveal=state.pools[0].length;
+    do{
+      for(const p of [0,1]){
+        const {pack,ultimate}=openPack(state.code,rng);
         state.ultimate=ultimate;
         for(const no of pack)add(state,p,no);
       }
-      state.ultimate=null;
-      finish(state);
-    }else Object.assign(state,openPack(code,rng));
-    return state;
+    }while(--count>0 || !ready(state));
+    state.ultimate=null;
+    finish(state);
   }
-  function pick(state,no,rng=Math.random){
-    if(!state.pack.includes(no))throw Error("Card outside draft pack");
-    state.last=null;
-    function take(p,n){
-      add(state,p,n);
-      state.pack.splice(state.pack.indexOf(n),1);
+  function take(state,p,no){
+    add(state,p,no);
+    state.pack.splice(state.pack.indexOf(no),1);
+    if(p===1)state.last=no;
+  }
+  // Pass a blocked pick to the other seat. Discard only cards neither can take.
+  function draft(state,p,rng,simulate=false){
+    while(true){
       if(!state.pack.length){
-        if(state.round===12)return finish(state);
+        if(state.round>=state.target && ready(state))return finish(state);
         state.round++;
         Object.assign(state,openPack(state.code,rng));
+        p=(state.round-1)%2;
       }
+      let options=choices(state,p);
+      if(!options.length){
+        p=1-p;
+        options=choices(state,p);
+        if(!options.length){state.pack=[];continue;}
+      }
+      if(p===0 && !simulate)return;
+      const ai=state.pools[p],need=ai.filter(starter).length<Math.ceil(ai.length*.42);
+      const score=n=>value(n,state.code)+(need&&starter(n)?600:0);
+      take(state,p,options.reduce((best,n)=>score(n)>score(best)?n:best));
+      p=1-p;
     }
-    // Odd-sized packs alternate the opening pick naturally. A human pick
-    // always gives the CPU exactly one pick, possibly from the next pack.
-    take(0,no);
-    const ai=state.pools[1],need=ai.filter(starter).length<Math.ceil(ai.length*.42);
-    const score=n=>value(n,state.code)+(need&&starter(n)?600:0);
-    state.last=state.pack.reduce((best,n)=>score(n)>score(best)?n:best);
-    take(1,state.last);
+  }
+  function pick(state,no,rng=Math.random){
+    if(state.deck || !choices(state).includes(no))throw Error("Illegal draft pick");
+    state.last=null;
+    take(state,0,no);
+    draft(state,1,rng);
+  }
+  function resume(state,rng=Math.random){
+    // Migrate paused drafts and the original short-deck fallback.
+    state.target??=12;
+    if(state.deck && ready(state))return;
+    if(state.mode==="Sealed")return sealed(state,1,rng);
+    delete state.deck;
+    draft(state,0,rng);
+  }
+  function deal(mode,code,pools,rng,extra=false,simulate=false){
+    const finishes=pools.map(pool=>pool.map(n=>ARENA_PACKS[code].base[n]));
+    const state={mode,code,pools,finishes,pack:[],round:0,target:extra?3:12};
+    if(mode==="Sealed")sealed(state,extra?3:6,rng);
+    else draft(state,0,rng,simulate);
+    return state;
+  }
+  // Other tables use the same pack rules. Carry the winning seat's pool forward.
+  function otherTables(state,rng){
+    const {field,mode,code}=state;
+    for(let i=1;i<field.length;i+=2){
+      const pair=field.slice(i,i+2);
+      const table=deal(mode,code,pair.map(n=>n.pool),rng,!!pair[0].pool.length,true);
+      for(const [j,seat] of pair.entries())seat.pool=table.pools[j];
+    }
+  }
+  function start(mode,code,rng=Math.random,tournament=false){
+    const state=deal(mode,code,[[],[]],rng);
+    if(tournament){
+      const field=DuelArena.shuffled(Array.from({length:8},(_,i)=>({name:"Duelist "+(i+1),pool:[]})),rng);
+      // Two anonymous entrants play off for the last spot in the quarterfinals.
+      state.prelim=[field[6].name,field.pop().name];
+      state.field=field;
+      otherTables(state,rng);
+    }
+    return state;
+  }
+  function advance(state,rng=Math.random){
+    const field=[];
+    for(let i=1;i<state.field.length;i+=2)field.push(state.field[i+(rng()<.5?0:1)]);
+    const next=deal(state.mode,state.code,[state.pools[0].slice(),field[0].pool.slice()],rng,true);
+    next.field=field;
+    next.credited=state.credited;
+    next.finishes[0].splice(0,state.pools[0].length,...state.finishes[0]);
+    if(next.deck)next.deck=state.deck;
+    else next.previous=state.deck;
+    otherTables(next,rng);
+    return next;
   }
   // The event pool stays separate for deck construction. Only the player's
   // pool earns permanent copies. Old paused events have no credited count.
@@ -221,5 +301,5 @@ window.ArenaDraft=(()=>{
     DuelClub.gain(realms,pool.slice(from));
     state.credited=pool.length;
   }
-  return {start,pick,build,starter,collect,openPack,rarity,rarityRank};
+  return {start,advance,resume,choices,pick,build,starter,collect,openPack,rarity,rarityRank};
 })();

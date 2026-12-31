@@ -4385,86 +4385,155 @@
     await realmWarp(TIME_MACHINE.hub, ["The Time Machine whirs to life…","…and you come out in the Realm Hub."]);
   }
 
-  async function arenaDraft(){
+  function arenaInventory(cards){
+    const trunk={};
+    for(const n of cards)trunk[n]=(trunk[n]||0)+1;
+    return trunk;
+  }
+
+  async function arenaMatch(opts,original,limited){
+    // Work on a match-local copy. Regular matches may only exchange registered
+    // cards, while the unused limited pool serves as the side deck.
+    const deck={name:original.name,main:original.main.slice(),side:original.side.slice()};
+    const trunk=arenaInventory(limited?limited.pools[0]:deck.main.concat(deck.side));
+    const size=DuelClub.mainCount(deck.main),score=[0,0];
+    for(;;){
+      Screen.say("");clearMenu();
+      const result=await DuelScreen.open({...opts,deck:deck.main.slice(),foe:{...opts.foe,deck:opts.foe.deck.slice()}});
+      if(result.winner!=null)score[result.winner]++;
+      const status=(result.winner==null?"Draw. ":"")+"You "+score[0]+" - "+score[1]+" "+opts.foe.name;
+      if(score.includes(2)){
+        await say(status+". "+(score[0]===2?"You won the match!":"You lost the match."));
+        return result;
+      }
+      for(;;){
+        const action=await multichoice(status,0,0,["Next duel","Side deck","Reset deck"]);
+        if(action===2){
+          deck.main=original.main.slice();
+          deck.side=original.side.slice();
+        }else if(action===1){
+          if(!limited && !original.side.length){await say("Your registered side deck is empty.");continue;}
+          await say(limited?"Swap cards from your pool. Keep 40 main deck cards.":"Swap cards between your main and side decks. Keep each deck the same size.");
+          Screen.say("");clearMenu();
+          await TrunkScreen.open({cards:YUGIOH_CARDS,trunk,deck,title:limited?"Your pool":"Match cards",limited});
+        }else if(action===0){
+          if(DuelClub.mainCount(deck.main)!==size || (!limited &&
+              (deck.main.length!==original.main.length || deck.side.length!==original.side.length))){
+            await say("Restore the original deck sizes or choose Reset deck.");
+          }else break;
+        }
+      }
+    }
+  }
+
+  const arenaRound=n=>({7:"Quarterfinal",3:"Semifinal",1:"Final"})[n];
+
+  async function arenaDraft(mode,tournament){
     const f=player.flags, D=ArenaDraft;
     let state=f.duelLimited;
     if(state){
       D.collect(state,player.realms);
-      const action=await multichoice(state.mode+" • "+ARENA_PACKS[state.code].name,0,0,["Resume","Abandon","Back"]);
+      const action=await multichoice(state.mode+(state.field?" tournament":" match")+" • "+state.code,0,0,["Resume","Abandon","Back"]);
       if(action===1&&await confirm("Leave this event? You keep the cards already in your Trunk.")){
         delete f.duelLimited;
         await persist();
         state=null;
       }else if(action!==0)return;
+      else D.resume(state);
     }
     if(!state){
-      const mode=["Draft","Sealed"][await multichoice("Choose a format.",0,0,["Draft","Sealed","Back"])];
-      if(!mode)return;
       const codes=Object.keys(ARENA_PACKS);
       const index=await multichoice("Which set will you play?",0,0,[...codes.map(k=>ARENA_PACKS[k].name),"Back"],{shown:6});
       const code=codes[index];
       if(!code)return;
-      const rules=mode==="Draft"?"Take turns picking from 12 shared packs. You get first pick in odd packs.":"You and your rival each open six packs. Build from your own 54 cards.";
-      const keep=mode==="Draft"?"Keep only your picks.":"Keep all 54 cards.";
+      const rules=mode==="Draft"?"Draft 12 shared packs. Keep your picks, up to three of each card.":"Open six packs each. Keep all your pulls.";
+      const format=tournament?"Three knockout duels. Add three packs after each round.":"First to two wins. Side deck between games.";
       const fee=DuelArena.fees[mode];
       if(player.realms.dp<fee)return say(mode+" costs "+fee+" DP. You have "+player.realms.dp+" DP.");
-      if(!await confirm(rules+" "+keep+" Enter for "+fee+" DP?"))return;
-      state=DuelArena.register(player,mode,code);
+      if(!await confirm(rules+" "+format+" Enter for "+fee+" DP?"))return;
+      state=DuelArena.register(player,mode,code,tournament);
       if(!state)return;
       await persist();
-      if(mode==="Sealed"){
-        for(let i=0;i<6;i++){
-          await CardShop.results({title:code+" • Pack "+(i+1)+"/6",cards:state.pools[0].slice(i*9,i*9+9).map((no,j)=>({no,count:1,rarity:D.rarity(state,no,i*9+j)}))});
-          CardShop.close();
-        }
-      }
+      if(state.prelim)await say(state.prelim[0]+" beat "+state.prelim[1]+" in the preliminary duel. Eight duelists remain!");
     }
-    const pool=state.pools[0],trunk={};
-    for(const no of pool)trunk[no]=(trunk[no]||0)+1;
-    Screen.say(""); clearMenu();
-    while(!state.deck){
-      const pick=await TrunkScreen.open({cards:YUGIOH_CARDS,trunk,only:state.pack,mode:"draft",
-        deck:{main:pool,side:[]},title:state.code+" "+state.round+"/12",rightTitle:"Picked "+pool.length+"/54",
-        draft:state,limited:state});
-      if(pick==null){
-        if(await confirm("Pause the draft and resume here later?"))return persist();
-        continue;
-      }
-      D.pick(state,pick);
+    while(state){
+      const {field,code,mode,pools:[pool]}=state;
+      const rival=field?field[0].name:mode+" rival";
       D.collect(state,player.realms);
-      trunk[pick]=(trunk[pick]||0)+1;
-    }
-    const size=state.size||40;
-    if(size<40)await say("One pool has fewer than 40 legal main deck cards. Both players will use "+size+".");
-    for(;;){
+      Screen.say(""); clearMenu();
+      if(state.reveal!=null){
+        const total=pool.length/9;
+        if(total-state.reveal/9>(state.reveal?3:6))await say("Extra packs for both players to reach 40 legal main deck cards!");
+        while(state.reveal<pool.length){
+          const i=state.reveal;
+          await CardShop.results({title:code+" • Pack "+(i/9+1)+"/"+total,cards:pool.slice(i,i+9).map((no,j)=>({no,count:1,rarity:D.rarity(state,no,i+j)}))});
+          CardShop.close();
+          state.reveal+=9;
+        }
+        delete state.reveal;
+      }
+      const trunk=arenaInventory(pool);
+      while(!state.deck){
+        const pick=await TrunkScreen.open({cards:YUGIOH_CARDS,trunk,only:D.choices(state),mode:"draft",
+          deck:{main:pool,side:[]},title:code+" "+state.round+(state.round>state.target?" extra":"/"+state.target),
+          rightTitle:"Picked "+pool.length,draft:state,limited:state});
+        if(pick==null){
+          if(await confirm("Pause the draft and resume here later?"))return persist();
+          continue;
+        }
+        D.pick(state,pick);
+        D.collect(state,player.realms);
+        trunk[pick]=(trunk[pick]||0)+1;
+      }
       const count=DuelClub.mainCount(state.deck.main);
-      const choice=await multichoice(state.mode+" • "+count+"/"+size+" cards ready",0,0,["Duel","Edit deck","Auto-build","Return later"]);
-      if(choice===1){
+      const title=field?arenaRound(field.length)+" vs. "+rival:mode+" match";
+      const items=["Duel","Edit deck","Auto-build","Return later"];
+      if(field)items.push("View bracket");
+      const choice=await multichoice(title+" • "+count+"/40",0,0,items);
+      if(choice===4){
+        const names=["{PLAYER}",...field.map(k=>k.name)];
+        await say(names.flatMap((n,i)=>i%2?[]:[n+" vs. "+names[i+1]]));
+      }else if(choice===1){
         Screen.say("");clearMenu();
         await TrunkScreen.open({cards:YUGIOH_CARDS,trunk,deck:state.deck,title:"Your pool",limited:state});
       }else if(choice===2){
-        state.deck.main=D.build(pool,state.code,size);
+        state.deck.main=D.build(pool,code);
         state.deck.side=[];
       }else if(choice===0){
-        if(count!==size){await say("Use exactly "+size+" main deck cards. Fusion cards are separate.");continue;}
+        if(count!==40){await say("Use exactly 40 main deck cards. Fusion cards are separate.");continue;}
         Screen.say("");clearMenu();
-        const result=await DuelScreen.open({cards:YUGIOH_CARDS,deck:state.deck.main.slice(),
-          foe:{name:state.mode+" rival",deck:state.foe.slice()},you:player.name});
-        if(result.winner==null){await say("A draw! You may replay this match.");continue;}
+        const opts={cards:YUGIOH_CARDS,deck:state.deck.main.slice(),foe:{name:rival,deck:state.foe.slice()},you:player.name};
+        const result=field?await DuelScreen.open(opts):await arenaMatch(opts,state.deck,state);
+        if(result.winner==null){await say("A draw! Replay this round.");continue;}
         const progress=DuelArena.settle(player,state,result);
         if(progress)await RealmScreen.showProgress(progress);
-        return persist();
+        await persist();
+        state=f.duelLimited;
+        if(state)await say("You advance! "+(mode==="Draft"?"Draft three more shared packs.":"Open three more packs.")+" Update your deck before the next duel.");
+        else if(field)await say(result.winner===0?"Congratulations, {PLAYER}! You're the tournament champion!":rival+" advances. Thanks for playing!");
       }else return persist();
     }
   }
 
   async function arenaReception(){
     const f=player.flags, arena=DuelArena;
-    const count=arena.roster(f).length;
-    const tournament=f.duelBracket?"Resume tournament":count>=8?"Tournament":"Tournament ("+count+"/8 locked)";
-    const pick=await multichoice("Welcome to the Tournament Arena!",0,0,[tournament,"Draft Play","Leave"]);
-    if(pick===1)return arenaDraft();
-    if(pick!==0)return;
+    const pick=await multichoice("Welcome to the Tournament Arena!",0,0,["Single duel","Tournament"]);
+    if(pick<0)return;
+    const tournament=pick===1, roster=arena.roster(f), count=roster.length;
+    const regular=!tournament?"Regular match":f.duelBracket?"Resume regular":count>=8?"Regular tournament":"Regular ("+count+"/8 locked)";
+    const formats=["Draft","Sealed"];
+    const choice=await multichoice(tournament?"Choose a tournament.":"Choose a best-of-three match.",0,0,
+      [regular,...formats.map(m=>f.duelLimited?.mode===m && !!f.duelLimited.field===tournament?"Resume "+m:m)]);
+    if(choice<0)return;
+    if(choice>0)return arenaDraft(formats[choice-1],tournament);
+    if(!tournament){
+      if(!count)return say("Face another duelist first to unlock regular matches.");
+      DuelClub.prepare(player.realms);
+      if(DuelClub.mainCount(player.realms.decks[player.realms.deckSlot].main)<40)return say("Build a 40-card main deck before entering.");
+      const foe=arena.opponent(arena.shuffled(roster)[0]);
+      if(await confirm("Face "+foe.name+" in a best-of-three match?"))await duelActivity("match",foe,null,arenaMatch);
+      return;
+    }
     if(!f.duelBracket){
       if(count<8)return say("Face eight different duelists to enter. You've faced "+count+" so far. Wins and losses both count!");
       DuelClub.prepare(player.realms);
@@ -4478,7 +4547,7 @@
     }
     while(f.duelBracket){
       const draw=f.duelBracket, foe=arena.opponent(draw[0]);
-      const round={7:"Quarterfinal",3:"Semifinal",1:"Final"}[draw.length];
+      const round=arenaRound(draw.length);
       const action=await multichoice(round+" against "+foe.name,0,0,["Duel","View bracket","Return later","Withdraw"]);
       if(action===1){
         const names=["{PLAYER}",...draw.map(k=>arena.opponent(k).name)];
@@ -4499,13 +4568,13 @@
     }
   }
 
-  async function duelActivity(mode,rival,round) {
+  async function duelActivity(mode,rival,round,series) {
     Screen.say(""); clearMenu();
     let result;
     try {
       if (mode==="kame") await KameScreen.shop(player);
       else if (mode==="trunk") await KameScreen.trunk(player.realms,player.flags.duelKingdom);
-      else result = await RealmScreen.open($("#overlay-full"), player, mode, rival, round);
+      else result = await RealmScreen.open($("#overlay-full"), player, mode, rival, round, series);
       if(mode==="match" && result){
         DuelArena.record(player.flags,rival);
       }

@@ -37,7 +37,7 @@ for(const mode of ["Draft","Sealed"])for(const winner of [0,1]){
   let p=entrant(fee);
   const prior=count(p);
   let event=A.register(p,mode,"LOB");
-  while(!event.deck)ArenaDraft.pick(event,event.pack[0]);
+  while(!event.deck)ArenaDraft.pick(event,ArenaDraft.choices(event)[0]);
   ArenaDraft.collect(event,p.realms);
   p=Player.load(JSON.parse(Player.serialize(p))).player;
   event=p.flags.duelLimited;
@@ -47,7 +47,42 @@ for(const mode of ["Draft","Sealed"])for(const winner of [0,1]){
   assert(!A.settle(p,event,{winner}));
   const expected=mode==="Draft"?[[1500,150,1],[0,50,0]]:[[1000,100,1],[0,25,0]];
   assert.deepEqual(balance(p),expected[winner]);
-  assert.equal(count(p),prior+54);
+  assert.equal(count(p),prior+event.pools[0].length);
+}
+for(const mode of ["Draft","Sealed"]){
+  let p=entrant(A.fees[mode]);
+  const prior=count(p);
+  let event=A.register(p,mode,"LOB",true);
+  assert.equal(new Set([...event.field.map(n=>n.name),...event.prelim]).size,8);
+  let kept=[],last;
+  for(const length of [7,3,1]){
+    p=Player.load(JSON.parse(Player.serialize(p))).player;
+    event=p.flags.duelLimited;
+    assert.equal(event.field.length,length);
+    assert(event.field.every(n=>/^Duelist [1-8]$/.test(n.name)));
+    while(!event.deck)ArenaDraft.pick(event,ArenaDraft.choices(event)[0]);
+    if(last)assert.deepEqual(event.deck,last);
+    last=event.deck;
+    ArenaDraft.collect(event,p.realms);
+    assert.deepEqual(event.pools[0].slice(0,kept.length),kept);
+    if(mode==="Sealed"){
+      const added=event.pools[0].length-kept.length;
+      assert(added>=(kept.length?27:54) && added%9===0);
+      if(kept.length)assert.equal(added,27);
+    }else{
+      assert.equal(event.target,kept.length?3:12);
+      assert(event.round>=event.target);
+    }
+    kept=event.pools[0];
+    assert.equal(count(p),prior+kept.length);
+    assert.equal(event.finishes[0].length,kept.length);
+    assert.equal(DuelClub.mainCount(event.foe),40);
+    assert(A.settle(p,event,{winner:0}));
+    assert(!A.settle(p,event,{winner:0}));
+  }
+  assert.equal(p.flags.duelArenaTitles,1);
+  assert(!p.flags.duelLimited);
+  assert.deepEqual(balance(p),mode==="Draft"?[4500,450,3]:[3000,300,3]);
 }
 const canvas={classList:{add(){},remove(){}},getContext:()=>({save(){},setTransform(){},restore(){}})};
 global.CardShop={results(){},close(){}};

@@ -39,12 +39,11 @@ for(const code of codes){
     const wallet={trunk:{[ids[0]]:4}}, expected={...wallet.trunk};
     ArenaDraft.collect(state,wallet);
     if(mode==="Draft"){
-      for(let step=0;step<54;step++){
-        const {pack,pools,round}=state;
-        assert.equal(round,1+Math.floor(step*2/9));
-        assert.equal(pack.length,9-step*2%9);
+      for(let step=0;!state.deck;step++){
+        const {pools,round}=state,pack=ArenaDraft.choices(state);
+        assert(round>=1 && pack.length>0);
         assert.equal(pools[0].length,step);
-        assert.equal(pools[1].length,step);
+
         assert.equal(new Set(pack).size,pack.length);
         const no=pack[Math.floor(rng()*pack.length)];
         ArenaDraft.pick(state,no,rng);
@@ -57,7 +56,7 @@ for(const code of codes){
           assert.deepEqual(wallet.trunk,expected);
         }
       }
-      assert.equal(state.round,12);
+      assert(state.round>=12);
       assert.equal(state.pack.length,0);
     }
     if(mode==="Sealed")for(const no of state.pools[0])expected[no]=(expected[no]||0)+1;
@@ -67,18 +66,19 @@ for(const code of codes){
     const old={trunk:{}}, legacy={pools:state.pools};
     ArenaDraft.collect(legacy,old);
     ArenaDraft.collect(legacy,old);
-    assert.equal(Object.values(old.trunk).reduce((a,b)=>a+b),54);
+    assert.equal(Object.values(old.trunk).reduce((a,b)=>a+b),state.pools[0].length);
     for(const [p,pool] of state.pools.entries()){
-      assert.equal(pool.length,54);
+      if(mode==="Draft")assert(pool.every(n=>pool.filter(v=>n===v).length<=3));
+      else assert(pool.length>=54 && pool.length===state.pools[0].length);
       assert(pool.every(n=>ids.includes(n)));
-      assert.equal(state.finishes[p].length,54);
+      assert.equal(state.finishes[p].length,pool.length);
       for(const [i,n] of pool.entries()){
         const key=state.finishes[p][i];
         assert(set[key].includes(n));
       }
       const deck=p?state.foe:state.deck.main;
       assert.equal(DuelClub.mainCount(deck),state.size);
-      assert(state.size<=40);
+      assert.equal(state.size,40);
       assert(deck.every(n=>deck.filter(m=>m===n).length<=3));
       const copies=pool.slice();
       for(const n of deck){
@@ -98,10 +98,26 @@ const foil=mixed.pack[4];
 assert.equal(ArenaDraft.rarity(mixed,foil,"pack"),"Ultimate Rare");
 ArenaDraft.pick(mixed,foil,rng);
 assert.equal(ArenaDraft.rarity(JSON.parse(JSON.stringify(mixed)),foil,0),"Ultimate Rare");
-const repeat=ArenaDraft.start("Sealed","RDS",()=>0);
-assert.equal(repeat.pools[0].filter(n=>n===repeat.pools[0][4]).length,6);
+let rolls=0;
+const repeat=ArenaDraft.start("Sealed","RDS",()=>++rolls<=120?0:rng());
+assert(repeat.pools[0].filter(n=>n===repeat.pools[0][4]).length>=6);
 assert.equal(ArenaDraft.rarity(repeat,repeat.pools[0][4],4),"Ultimate Rare");
-assert(repeat.size<40);
+assert(repeat.pools[0].length>63);
+assert.equal(repeat.pools[0].length,repeat.pools[1].length);
+assert.equal(DuelClub.mainCount(repeat.deck.main),40);
+assert.equal(DuelClub.mainCount(repeat.foe),40);
+const blocked=ArenaDraft.start("Draft","LOB",rng);
+const [a,b]=blocked.pack;
+blocked.round=12;
+blocked.pack=[a,b];
+blocked.pools=[[a,a,a],[a,a,a,b,b,b]];
+delete blocked.finishes;
+assert.throws(()=>ArenaDraft.pick(blocked,a,rng),/Illegal/);
+ArenaDraft.pick(blocked,b,rng);
+assert.equal(blocked.round,13);
+while(!blocked.deck)ArenaDraft.pick(blocked,ArenaDraft.choices(blocked)[0],rng);
+assert.equal(DuelClub.mainCount(blocked.deck.main),40);
+assert.equal(DuelClub.mainCount(blocked.foe),40);
 const table=D.create({decks:[ARENA_PACKS.MFC.ids,[]],controllers:[D.ai(),D.ai()]});
 table.phase="main1";
 assert(table.players[0].fusion.some(c=>D.effectOf(c.no)?.contact===true));

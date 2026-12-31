@@ -12,12 +12,12 @@ const T=require("./lib"),assert=require("node:assert/strict");
   async function until(fn){
     for(let i=0;i<30;i++){
       if(await s.eval(fn))return;
-      await s.press("z",65);
+      await s.press("z",100);await s.wait(100);
     }
     throw Error(JSON.stringify([await s.text(),s.errors.filter(x=>!x.includes("404"))]).slice(-600));
   }
   const menu=()=>s.page.waitForFunction(()=>GbaMenus.showing==="multichoice",null,{timeout:5000});
-  const choose=async i=>{await menu();while(i-->0)await s.press("ArrowDown");await s.press("z");};
+  const choose=async i=>{await menu();await s.wait(150);while(i-->0)await s.press("ArrowDown");await s.press("z");};
   const idle=async()=>{await until(()=>Overworld.idle());await s.wait(450);};
   const talk=async()=>{await until(()=>GbaMenus.showing==="multichoice");};
   try{
@@ -29,9 +29,9 @@ const T=require("./lib"),assert=require("node:assert/strict");
       CardShop.results=async()=>{};
     });
     await s.shot("desk");await s.press("z");await menu();await s.shot("locked");
-    await choose(0);await idle();assert.equal(await s.eval(()=>matches.length),0);
+    await choose(1);await choose(0);await idle();assert.equal(await s.eval(()=>matches.length),0);
     await s.eval(()=>{Game.player.flags.duelFaced=["rex","weevil","mai"];});
-    await talk();await choose(0);
+    await talk();await choose(1);await choose(0);
     await until(()=>GbaMenus.showing==="yesno");await s.press("z");
     for(let i=0;i<3;i++){await until(()=>GbaMenus.showing==="multichoice");await choose(0);}
     await idle();
@@ -41,23 +41,58 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert.deepEqual(await balance(),[17000,400,3]);
     for(const mode of ["Sealed","Draft"]){
       const before=await s.eval(()=>Game.player.realms.trunk);
-      await talk();await choose(1);await choose(mode==="Draft"?0:1);await choose(0);
+      await talk();await choose(0);await choose(mode==="Draft"?1:2);await choose(0);
       await until(()=>GbaMenus.showing==="yesno");await s.press("z");
       if(mode==="Draft"){
         await s.wait(500);await s.shot("pick");
-        for(let i=0;i<54;i++)await s.press("z",65);
+        for(let i=0;i<80 && !await s.eval(()=>Game.player.flags.duelLimited.deck);i++)await s.press("z",75);
       }
       await menu();
       const pool=await s.eval(()=>Game.player.flags.duelLimited.pools[0]);
-      assert.equal(pool.length,54);
+      assert(pool.length>=40);
       for(const no of pool)before[no]=(before[no]||0)+1;
       assert.deepEqual(await s.eval(()=>Game.player.realms.trunk),before);
-      await choose(0);await idle();
+      await choose(0);await until(()=>GbaMenus.showing==="multichoice");await choose(0);await idle();
       assert.deepEqual(await s.eval(()=>Game.player.realms.trunk),before);
       assert.deepEqual(await s.eval(()=>matches.at(-1)),[mode+" rival",40,40]);
       assert(!await s.eval(()=>Game.player.flags.duelLimited));
       assert.deepEqual(await balance(),mode==="Sealed"?[15000,500,4]:[12500,650,5]);
     }
+    await s.eval(()=>{
+      const r=Game.player.realms,d=r.decks[r.deckSlot];
+      const spare=ARENA_PACKS.LOB.c.find(n=>!d.main.includes(n) && DuelClub.mainCount([n]));
+      DuelClub.gain(r,[spare]);
+      d.side=[spare];
+      window.registered=JSON.stringify(d);
+      window.swaps=[];
+      TrunkScreen.open=async({deck,trunk})=>{
+        if(trunk[spare]!==1 || Object.values(trunk).reduce((a,b)=>a+b)!==41)throw Error("Outside match pool");
+        [deck.main[0],deck.side[0]]=[deck.side[0],deck.main[0]];
+      };
+      window.games=[1,0,0];
+      const play=DuelScreen.open;
+      DuelScreen.open=async opts=>{swaps.push(opts.deck.includes(spare));await play(opts);return {winner:games.shift()??0};};
+    });
+    await talk();await choose(0);await choose(0);
+    await until(()=>GbaMenus.showing==="yesno");await s.press("z");
+    await until(()=>GbaMenus.showing==="multichoice");await choose(1);
+    for(let i=0;i<2;i++){await until(()=>GbaMenus.showing==="multichoice");await choose(0);}
+    await idle();
+    assert.equal(await s.eval(()=>matches.length),10);
+    assert.equal(await s.eval(()=>new Set(matches.slice(-3).map(m=>m[0])).size),1);
+    assert.deepEqual(await s.eval(()=>swaps),[false,true,true]);
+    assert(await s.eval(()=>JSON.stringify(Game.player.realms.decks[0])===registered));
+    await talk();await choose(1);await choose(2);await choose(0);
+    await until(()=>GbaMenus.showing==="yesno");await s.press("z");
+    for(const length of [7,3,1]){
+      await until(()=>GbaMenus.showing==="multichoice");
+      assert.equal(await s.eval(()=>Game.player.flags.duelLimited.field.length),length);
+      await choose(0);
+    }
+    await idle();
+    assert.equal(await s.eval(()=>Game.player.flags.duelArenaTitles),2);
+    assert.equal(await s.eval(()=>matches.length),13);
+    assert(await s.eval(()=>matches.slice(-3).every(m=>m[0].startsWith("Duelist "))));
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
   }catch(e){await s.shot("failure");console.error(s.errors.filter(e=>!e.includes("404")),e);process.exitCode=1;}
   finally{await s.close();}

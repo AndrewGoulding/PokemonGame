@@ -8,7 +8,7 @@ window.RealmScreen = (() => {
     if(progress.lv>progress.was)await Screen.read("Your Duelist Level went up to "+progress.lv+"!");
     for(const key of progress.opened)await Screen.read("New at Kame Game!\n"+YUGIOH_SETS[key].name+" packs");
   }
-  async function open(canvas,p,mode,rival,round) {
+  async function open(canvas,p,mode,rival,round,series) {
     const r=p.realms,g=canvas.getContext("2d"),D=QuickDuel;
     let cursor=0,notice="",duel,guard=false;
     const rect=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
@@ -47,7 +47,8 @@ window.RealmScreen = (() => {
         const seat=rival=>({name:rival.name,deck:KameGame.opponentDeck(rival)});
         const foe=seat(opponent);
         const tag=opponent.tag?.map(seat);
-        const result=await DuelScreen.open({cards,deck:deck.main.slice(),foe,you:p.name,tag});
+        const opts={cards,deck:deck.main.slice(),foe,you:p.name,tag};
+        const result=series?await series(opts,deck):await DuelScreen.open(opts);
         const student=!!opponent.nos;
         const progress=round?DuelArena.settle(p,round,result):KameGame.award(r,result,student);
         if(!progress)return result;

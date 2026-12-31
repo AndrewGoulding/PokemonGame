@@ -4,7 +4,18 @@ Both modes use the original North American English set checklists. The shop's cu
 
 ## Nine cards per pack
 
-Eight distinct commons surround one Rare or higher in position five. Each pack is independent. The game makes no guarantees about low-level monsters or Fusions. It applies the three-copy limit when building decks. If either pool cannot supply 40 legal main deck cards, both players use the smaller legal size.
+Eight distinct commons surround one Rare or higher in position five. Each pack is independent. The game makes no guarantees about low-level monsters or Fusions. Both players must have enough cards for a 40-card main deck. Fusions are separate, and at most three copies of a card count toward the minimum.
+
+- Sealed starts with six packs each. If either player falls short, both open one additional pack each until both qualify. All pulls go into the collection.
+- Draft starts with 12 shared packs. Each player can pick at most three of a card across the event. If a player has no available pick, the other player picks. Cards blocked for both players are discarded. More shared packs open until both players qualify. Only the player's picks go into their collection.
+
+## Arena formats
+
+Single matches are first to two wins. Draws do not count. Between games, regular matches allow swaps with the registered side deck while retaining main, Fusion and side deck sizes. Draft and Sealed allow swaps from the entire unused event pool. Changes last for that match.
+
+Regular tournaments have eight seats including the player. Named opponents get preference among previously faced duelists. In limited tournaments, two of eight anonymous NPCs play a preliminary duel. The remaining seven join the player in a three-round knockout bracket. Each round takes one win. Other tables simulate results randomly. Winners carry their pools forward and add three shared Draft packs per pairing or three Sealed packs per player before the semifinal and final.
+
+Regular single matches are free. Regular tournaments cost 2,000 DP. Draft costs 4,000 DP and Sealed costs 3,000 DP once per event. Limited rewards apply once per single match or once per tournament round.
 
 | Sets | Rare | Super Rare | Ultra Rare | Secret Rare | Ultimate Rare |
 |---|---:|---:|---:|---:|---:|
