@@ -331,8 +331,8 @@
       if (st.opts.draft) {
         const d = st.opts.draft;
         g.fillStyle = BLUE_BOX; g.fillRect(0, 128, W, 32);
-        top.text("Low-level monsters  " + d.pools[0].filter(ArenaDraft.starter).length, 5, 128, WHITE, SHADE);
-        fitText(top, d.last ? "Rival picked " + card(d.last)[0] : "You pick first", 5, 144, W-10, YELLOW, SHADE);
+        top.text("Low-level monsters  " + st.deck.main.filter(ArenaDraft.starter).length, 5, 128, WHITE, SHADE);
+        fitText(top, !d.pools ? "Fusion "+(st.deck.main.length-DuelClub.mainCount(st.deck.main))+"/20   Pick one per pack" : d.last ? "Rival picked " + card(d.last)[0] : "You pick first", 5, 144, W-10, YELLOW, SHADE);
       }
     }
     if (st.sortMenu) {

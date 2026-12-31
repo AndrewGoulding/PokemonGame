@@ -248,25 +248,39 @@ window.DuelCircuit=(()=>{
     R.refreshRelics(f);
     let r=f.duelRun;
     while(!r){
-      const index=await menu("Duel Computer • Start a circuit?",["Yugi Evolution","Kaiba","Rules","Records","Exit"]);
-      if(index===2){
+      const index=await menu("Duel Computer • Start a circuit?",["Draft starter deck","Rules","Records","Exit"]);
+      if(index===1){
         await say(["Clear three sectors. Choose a route and defeat each boss. Lose one duel and the run ends.",
-          "Start with a loaner deck, 8,000 LP and 0 DP. Your regular Trunk is offline. LP carries between duels.",
+          "Draft one card per pack until you have 40 Main Deck cards. Start with 8,000 LP and 0 DP. Your regular Trunk is offline. LP carries between duels.",
           "Relic odds are 55% Common, 30% Rare, 12% Epic and 3% Legendary. Elites drop Rare or better. Bosses drop Epic or better.",
-          "Clear all three sectors to keep all 50 cards from your original starter deck.",
+          "Keep all your drafted cards when the run ends, even after a loss.",
           "Keep every card you find and your unspent DP, even after a loss. Relic powers last for one run.",
           "Use B on the map to pause. Save normally outside and return here to resume."]);
         continue;
       }
-      if(index===3){
+      if(index===2){
         const {clears=0,relics=[]}=f.circuitRecord||{};
         await say("Circuit victories: "+clears+"\nRelics found: "+relics.length+"/"+Object.keys(R.relics).length);
         if(relics.length){clear();await inventory(canvas,relics,true);}
         continue;
       }
-      if(index!==0&&index!==1)return;
-      if(!await confirm("Borrow Starter Deck: "+(index?"Kaiba":"Yugi Evolution")+"? Start with 8,000 LP and 0 DP. A loss ends the run."))return;
-      r=f.duelRun=R.start(index?"kaiba":"yugi");
+      if(index!==0)return;
+      if(player.realms.dp<R.entryFee)return say("Entry costs "+R.entryFee+" DP. You have "+player.realms.dp+" DP.");
+      if(!await confirm("Pick one card per random pack until you have 40 Main Deck cards. Keep your picks even if you lose. Enter for "+R.entryFee+" DP?"))return;
+      r=R.start(player);
+      await persist();
+    }
+    while(r.draft){
+      clear();
+      const main=DuelClub.mainCount(r.deck.main);
+      const choice=await TrunkScreen.open({mode:"draft",cards:YUGIOH_CARDS,trunk:r.trunk,deck:r.deck,
+        draft:r.draft,only:R.starterChoices(r),title:YUGIOH_SETS[r.draft.key].name,
+        rightTitle:"Main "+main+"/40"});
+      if(choice==="pause"){
+        if(await confirm("Pause here and resume with this pack later?"))return persist();
+        continue;
+      }
+      R.draftCard(r,choice);
       await persist();
     }
     async function edit(){
@@ -342,7 +356,7 @@ window.DuelCircuit=(()=>{
     await persist();
     await say([r.end==="won"?"All three sectors cleared! Circuit victories: "+f.circuitRecord.clears:
       r.end==="lost"?"Defeat. The circuit has ended.":"You retired from the circuit.",
-      ...(r.end==="won"?["You earned all 50 cards from Starter Deck: "+(r.starter==="kaiba"?"Kaiba":"Yugi Evolution")+"!"]:[]),
+      "Your starter deck is yours to keep!",
       "You kept "+prize.count+" cards and "+prize.dp+" DP. Your regular Trunk is online again."]);
   }
   return {open,terminal};

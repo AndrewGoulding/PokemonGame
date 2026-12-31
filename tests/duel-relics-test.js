@@ -6,7 +6,9 @@ const D=DuelMonsters,R=DuelRun,L=CircuitRelics;
 const card=(name,p=0)=>D.newCard(D.numberOf(name),p);
 const zone=(name,p=0)=>D.newZone(card(name,p));
 const duel=(...circuitRelics)=>D.create({decks:[[],[]],controllers:[D.ai(),D.ai()],circuitRelics});
-const run=(...relics)=>({...R.start("yugi"),relics});
+const sample=R.start({flags:{},realms:{dp:R.entryFee}},()=>.45);
+while(sample.draft)R.draftCard(sample,R.starterChoices(sample)[0],()=>.45);
+const run=(...relics)=>({...structuredClone(sample),relics});
 const win=(r,kind="duel",roll=.4,hurt=false)=>{
   const node={kind,lane:0,boss:kind==="boss"?"rex":null};
   r.encounter={node,foe:{deck:r.deck.main}};

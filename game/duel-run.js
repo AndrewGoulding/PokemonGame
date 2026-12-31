@@ -1,8 +1,9 @@
-// Kaiba Corp's Duel Circuit. A clear also awards the original starter list, regardless of deck edits.
+// Kaiba Corp's Duel Circuit. Every completed run awards the original starter list, regardless of deck edits.
 // Set checklists in print order, including repeated cards.
 window.DuelRun=(()=>{
   "use strict";
-  const lists={
+  // Only used to pay out runs that began before starter drafting.
+  const legacyLists={
     // https://yugipedia.com/wiki/Set_Card_Lists:Starter_Deck:_Yugi_Evolution_(TCG-EN)
     yugi:[
       "Dark Magician", "Mystical Elf", "Feral Imp", "Winged Dragon, Guardian of the Fortress #1",
@@ -56,13 +57,46 @@ window.DuelRun=(()=>{
     }
     return map;
   }
-  function start(starter,rng=Math.random){
-    const main=ids(lists[starter]),run={starter,lp:8000,dp:0,stage:0,map:layout(0,rng),path:[],
-      deck:{main,side:[],name:"Circuit"},trunk:{},earned:[],relics:[],wins:0};
-    DuelClub.gain(run,main);
+  function starterChoices(run){
+    if(!run.draft)return [];
+    const main=run.deck.main;
+    const fusionFull=main.length-DuelClub.mainCount(main)>=20;
+    return run.draft.pack.filter(no=>!(run.trunk[no]>=3)&&
+      !(fusionFull&&YUGIOH_CARDS.cards[no][2]==="fusion"));
+  }
+  function openStarterPack(run,rng){
+    // Skip packs with no legal pick. Visiting each set once also bounds retries.
+    for(const key of DuelArena.shuffled(KameGame.PACK_SETS,rng)){
+      run.draft.key=key;
+      run.draft.pack=KameGame.rollPacks(run.trunk,key,1,rng);
+      if(starterChoices(run).length)return;
+    }
+    // Extremely unlikely if every roll hit the copy limit.
+    const pool=YUGIOH_SETS[run.draft.key].common.map(n=>DuelMonsters.numberOf(n))
+      .filter(no=>!(run.trunk[no]>=3)&&YUGIOH_CARDS.cards[no][2]!=="fusion");
+    run.draft.pack[0]=pick(pool,rng);
+  }
+  const entryFee=5000;
+  function start(player,rng=Math.random){
+    if(player.flags.duelRun||!(player.realms.dp>=entryFee))return;
+
+    const run={starter:[],draft:{},lp:8000,dp:0,stage:0,map:layout(0,rng),path:[],
+      deck:{main:[],side:[],name:"Circuit"},trunk:{},earned:[],relics:[],wins:0};
+    openStarterPack(run,rng);
+    player.realms.dp-=entryFee;
+    player.flags.duelRun=run;
     return run;
   }
+  function draftCard(run,no,rng=Math.random){
+    if(!starterChoices(run).includes(no))throw Error("Invalid starter pick");
+    run.deck.main.push(no);
+    run.starter.push(no);
+    DuelClub.gain(run,[no]);
+    if(DuelClub.mainCount(run.deck.main)===40)delete run.draft;
+    else openStarterPack(run,rng);
+  }
   function routes(run){
+    if(run.draft)return [];
     const i=run.path.length;
     const lanes=i?run.map[i-1][run.path[i-1]].next:[0];
     return lanes.map(j=>run.map[i][j]);
@@ -221,7 +255,7 @@ window.DuelRun=(()=>{
   function bank(player,run){
     if(!run.end||player.flags.duelRun!==run)return;
     const r=player.realms,dp=Math.min(run.dp,Player.MAX_MONEY-r.dp);
-    const cards=run.end==="won"?run.earned.concat(ids(lists[run.starter])):run.earned;
+    const cards=run.earned.concat(Array.isArray(run.starter)?run.starter:ids(legacyLists[run.starter]));
     DuelClub.gain(r,cards);
     r.dp+=dp;
     const record=player.flags.circuitRecord||={clears:0,relics:[]};
@@ -236,5 +270,5 @@ window.DuelRun=(()=>{
       if(data?.relics)data.relics=data.relics.filter(key=>Object.hasOwn(relics,key));
     }
   }
-  return {stock,marketPrice,cardCount,boosterChance,refreshRelics,start,routes,visit,buy,price,settle,bank,titles,relics,rarity,foe,choose,maxLP,entryLP};
+  return {stock,marketPrice,cardCount,boosterChance,refreshRelics,entryFee,start,starterChoices,draftCard,routes,visit,buy,price,settle,bank,titles,relics,rarity,foe,choose,maxLP,entryLP};
 })();

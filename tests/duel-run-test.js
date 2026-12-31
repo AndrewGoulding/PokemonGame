@@ -15,17 +15,50 @@ function claim(r,drops){
 }
 const count=r=>Object.values(r.trunk).reduce((s,n)=>s+n,0);
 assert.equal(World.signAt("SC_22",5,5).script,"Domino_DuelComputer");
-for(const starter of ["yugi","kaiba"]){
-  const r=R.start(starter,rng);
-  assert.equal(count(r),50);
-  assert.equal(DuelClub.mainCount(r.deck.main),50);
+function drafted(p){
+  const r=R.start(p,rng);
+  assert.equal(p.realms.dp,4000);
   assert.deepEqual([r.lp,r.dp],[8000,0]);
-  assert(r.deck.main.every(n=>D.playable(n)));
-  assert.equal(r.deck.main[0],D.numberOf(starter==="yugi"?"Dark Magician":"Blue-Eyes White Dragon"));
+  assert.equal(count(r),0);
+  assert(!R.start(p,rng));
+  assert.equal(p.realms.dp,4000);
+  while(r.draft){
+    const {key,pack}=r.draft;
+    assert.equal(pack.length,9);
+    assert(pack.every(n=>KameGame.packOf(n)===key));
+    assert.deepEqual(R.routes(r),[]);
+    const options=R.starterChoices(r);
+    const take=options.find(ArenaDraft.starter)||options[0];
+    R.draftCard(r,take,rng);
+    assert.equal(r.starter.at(-1),take);
+    assert.equal(count(r),r.starter.length);
+    assert(r.trunk[take]<=3);
+  }
+  assert.equal(DuelClub.mainCount(r.deck.main),40);
+  assert.deepEqual(r.deck.main,r.starter);
+  assert.equal(r.earned.length,0);
+  return r;
+}
+{
+  const poor=player();poor.realms.dp=R.entryFee-1;
+  assert(!R.start(poor,rng));assert(!poor.flags.duelRun);
+  assert.equal(poor.realms.dp,R.entryFee-1);
+  const p=player(),r=R.start(p,rng);
+  assert.throws(()=>R.draftCard(r,-1,rng));
+  R.draftCard(r,R.starterChoices(r)[0],rng);
+  const loaded=Player.load(JSON.parse(Player.serialize(p))).player;
+  assert.deepEqual(loaded.flags.duelRun.draft,r.draft);
+  assert.deepEqual(loaded.flags.duelRun.starter,r.starter);
+  assert.equal(loaded.realms.dp,4000);
+  const fusion=Number(Object.keys(YUGIOH_CARDS.packById).find(n=>D.card.kind(n)==="fusion"));
+  r.draft.pack=[fusion];R.draftCard(r,fusion,rng);
+  assert.equal(DuelClub.mainCount(r.deck.main),DuelClub.mainCount(r.starter.slice(0,1)));
+  r.trunk[fusion]=3;r.draft.pack=[fusion];
+  assert.throws(()=>R.draftCard(r,fusion,rng));
 }
 const kinds=new Set(),bosses=new Set();
 for(let trial=0;trial<24;trial++){
-  let p=player(),r=p.flags.duelRun=R.start(trial%2?"kaiba":"yugi",rng);
+  let p=player(),r=drafted(p);
   const initial=JSON.stringify(p.realms.decks),before=count(p.realms);
   const original=r.deck.main.slice();
   r.deck.side.push(...r.deck.main.splice(0,5));
@@ -64,9 +97,9 @@ for(let trial=0;trial<24;trial++){
       claim(r,R.settle(r,{winner:0,lp:[lp,0],hurt:true},rng));
       assert.equal(r.lp,Math.min(oldMax,lp+heal));
     }
-    assert.equal(count(r),50+r.earned.length);
+    assert.equal(count(r),original.length+r.earned.length);
     assert.equal(count(p.realms),before);
-    assert.equal(p.realms.dp,9000);
+    assert.equal(p.realms.dp,4000);
     assert(++steps<=21);
   }
   assert.equal(clears,3);
@@ -74,25 +107,25 @@ for(let trial=0;trial<24;trial++){
   const expected={...p.realms.trunk};
   for(const id of [...original,...r.earned])expected[id]=(expected[id]||0)+1;
   const prize=R.bank(p,r);
-  assert.equal(prize.count,50+r.earned.length);
+  assert.equal(prize.count,original.length+r.earned.length);
   assert.deepEqual(p.realms.trunk,expected);
   assert.equal(count(p.realms),before+prize.count);
-  assert.equal(p.realms.dp,9000+r.dp);
+  assert.equal(p.realms.dp,4000+r.dp);
   assert.equal(JSON.stringify(p.realms.decks),initial);
   assert.equal(p.flags.circuitRecord.clears,1);
   assert(!R.bank(p,r));
 }
 assert.equal(kinds.size,7);assert(bosses.size>=6);
 {
-  const p=player(),r=p.flags.duelRun=R.start("yugi",rng);
+  const p=player(),r=drafted(p);
   const before=count(p.realms);
   R.visit(r,R.routes(r)[0],rng);
   R.settle(r,{winner:0,lp:[6500,0]},rng);
   r.end="retired";
-  assert.equal(R.bank(p,r).count,r.earned.length);
-  assert.equal(count(p.realms),before+r.earned.length);
+  assert.equal(R.bank(p,r).count,r.starter.length+r.earned.length);
+  assert.equal(count(p.realms),before+r.starter.length+r.earned.length);
 }
-let p=player(),r=p.flags.duelRun=R.start("kaiba",rng);
+let p=player(),r=drafted(p);
 R.visit(r,R.routes(r)[0],rng);
 assert.equal(r.encounter.foe.lp,2000);
 R.settle(r,{winner:0,lp:[4200,0]},rng);
@@ -100,18 +133,23 @@ R.visit(r,R.routes(r).find(n=>n.kind==="duel"),rng);
 p=Player.load(JSON.parse(Player.serialize(p))).player;r=p.flags.duelRun;
 assert.equal(r.lp,4200);
 const n=count(p.realms);
+const expectedLoss={...p.realms.trunk};
+for(const id of [...r.starter,...r.earned])expectedLoss[id]=(expectedLoss[id]||0)+1;
+r.deck.main.splice(0,3);
 R.settle(r,{winner:1,lp:[4200,100]},rng);
 assert.equal(r.end,"lost");
 R.bank(p,r);
-assert.equal(count(p.realms),n+r.earned.length);
+assert.equal(count(p.realms),n+r.starter.length+r.earned.length);
+assert.deepEqual(p.realms.trunk,expectedLoss);
 assert(!p.flags.duelRun);
+assert(!R.bank(p,r));
 const opts={decks:[[],[]],controllers:[D.ai(),D.ai()]};
 assert.deepEqual(D.create(opts).players.map(p=>p.lp),[8000,8000]);
 assert.deepEqual(D.create({...opts,startLP:[4200,2000]}).players.map(p=>p.lp),[4200,2000]);
 console.log("24 circuits, all node types, named bosses, isolation, LP, save and payouts passed.");
 (async()=>{
-  for(const starter of ["yugi","kaiba"]){
-    const run=R.start(starter,rng);
+  for(let i=0;i<2;i++){
+    const run=drafted(player());
     R.visit(run,R.routes(run)[0],rng);
     const foe=run.encounter.foe;
     const duel=D.create({decks:[run.deck.main,foe.deck],controllers:[D.ai(),D.ai()],startLP:[run.lp,foe.lp],rng});
@@ -120,5 +158,5 @@ console.log("24 circuits, all node types, named bosses, isolation, LP, save and 
     assert.equal(run.lp,Math.min(8000,duel.players[0].lp));
     assert.equal(run.wins,result.winner===0?1:0);
   }
-  console.log("Both starter decks completed real engine duels.");
+  console.log("Two drafted decks completed real engine duels.");
 })().catch(e=>{console.error(e);process.exitCode=1;});
