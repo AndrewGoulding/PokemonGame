@@ -74,6 +74,14 @@ The opening postgame sequence runs from the first morning after the credits to t
 - Whiscash hands over HM Dive between the waits around 0x17EA24. A full Toolbox sends it to storage. The scene does not award a second copy if one is already owned.
 - Chromium runs of `tests/browser/rescue-sea-story.js` and `tests/browser/rescue-evolution.js` cover the morning, pond, team choices, Lombre's branches, Dive, and a separate solo evolution and reload. Both runs start from prepared saves.
 
+## Phase 7 progress
+
+- Stormy Sea B40F now hides Kyogre through the second roar. The reveal at 0x8C388 triggers the first of four blue flashes. Kyogre names itself later in the scene.
+- The mailbox opens the Buried Relic special edition using Pokémon News issue 53. Reading it leads to Lombre and then Shiftry.
+- The three guardians' alarms and the parts use centered dialogue. The pickups retain the waits at 0x8B012, 0x8B092 and 0x8B112. The Music Box reaction pauses within the page. With a full Toolbox, declining to leave the part reveals the exit so the player can free space and retry there, including after reload.
+- The ordinary recruitment prompt uses the two lines at 0xF9FA8. The B37F Mew test covers declining, keeping the default name, entering a nickname and reloading. Recruitment returns the team home without granting a B99F clear.
+- Chromium checks use prepared saves in `rescue-kyogre-scenes.js`, `rescue-relic-mail.js`, `rescue-relic-scenes.js` and `rescue-mew.js`. The continuous save check remains open.
+
 ## What passed on this checkout
 
 | Check | Evidence and boundary |

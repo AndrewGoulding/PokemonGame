@@ -1509,6 +1509,7 @@ shared = {
 }
 
 
+relicPages = {}
 def encounter(zone, boss, first, last, slots=None, pointers=None):
     names = ['@hero', '@partner', *(slots or [boss])]
     lines = scenes.setdefault(zone if isinstance(zone, str) and zone[0].isalpha() else 'encounter' + str(zone), [])
@@ -1528,6 +1529,11 @@ def encounter(zone, boss, first, last, slots=None, pointers=None):
 
     def pages(p):
         text = rom[p:rom.index(0,p)].decode('latin1')
+        if str(zone).startswith('part') or zone == 'musicBox':
+            for page in text.split('#P'):
+                assert page.startswith('#+')
+                relicPages.setdefault(zone, []).append('#W'.join(
+                    '\n'.join(clean_page(row) for row in part.split('\n')) for part in page.split('#W')))
         return [clean_page(page) for page in (text.split('#P') if paged else [text])]
 
     if pointers:
@@ -1591,6 +1597,8 @@ for depth, guard in [(15,'Regirock'), (25,'Regice'), (35,'Registeel')]:
     encounter('27-' + str(depth), guard, 0x104fe0, 0x104fe0)
 # The drop and pickup records are interleaved with their strings. The four
 # assembly records point backwards to their text, unlike most encounters.
+for at in (0x8b012,0x8b092,0x8b112):
+    assert rom[at:at+4] == bytes.fromhex('0a204621')
 for depth, first, last in [(15,0x10504c,0x1050c0),(25,0x105118,0x105188),(35,0x1051dc,0x105250)]:
     encounter('part'+str(depth), '', first, last)
     assert len(scenes['part'+str(depth)]) == 4
@@ -1634,10 +1642,21 @@ encounter(20, 'Lugia', 0x105e94, 0x105fe4)
 assert [ptr(ptr(i)+8) for i in range(0x8c2b4,0x8c2d0,4)] == [
     0x106080,0x1060c8,0x106110,0x10614c,0x106220,0x106250,0x106288]
 assert ptr(ptr(0x8c21c)+8) == 0x1043e8
+# B40F hides Kyogre through the second roar. The first pulse runs
+# inside the reveal routine; the following three run between records.
+assert rom[0x8c14a:0x8c14e]==bytes.fromhex("0120c871")
+assert rom[0x8c388:0x8c38c]==bytes.fromhex("0020c871")
+assert rom[0x8c262:0x8c266]==bytes.fromhex("00f07df8")
+assert rom[0x8c38c:0x8c390]==bytes.fromhex("fff7a2ff")
+for at in (0x8c22a,0x8c238,0x8c244,0x8c252,0x8c28a):
+    assert rom[at:at+4]==bytes([10,0x20,70,0x21])
 # Three short forward Thumb calls to the palette effect between records.
 for at in (0x8c26c,0x8c276,0x8c280):
     assert word(at) == 0xf000 | ((0xf800 + (0x8c2d4-at-4)//2) << 16)
 encounter(19, 'Kyogre', 0x106080, 0x106288, ['Kyogre', 'Groudon'])
+assert len(scenes['encounter19'])==10
+assert scenes['encounter19'][4].startswith('???: My duels against Groudon')
+assert scenes['encounter19'][7].startswith('Kyogre:')
 # The first Deoxys record names species 427 (anonymous). The real
 # species, 414, speaks after the transition at 0x8C550.
 records=[ptr(i) for i in range(0x8c4b0,0x8c4c0,4)]
@@ -2132,7 +2151,7 @@ for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
             assert word(pos)&65535 == count and m not in cycles
             cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
             assert all(0 < delay < 256 for delay in cycles[m])
-data += 'window.RescueDirection=' + json.dumps(dict(caveDialogue=caveDialogue,facePositions=face_positions,portraits=portraits,dojoDialogue=dojo_dialogue,dojoDoll=dojo_doll,linkFull=link_full,linkDialogue=link_dialogue,clubDialogue=club_dialogue,clubAreas=club_areas,shopDialogue=shop_dialogue,bankDialogue=bank_dialogue,bankLabels=bank_labels,storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(relicPages=relicPages,joinPrompt=rom[0xf9fa8:rom.index(0,0xf9fa8)].decode('ascii'),caveDialogue=caveDialogue,facePositions=face_positions,portraits=portraits,dojoDialogue=dojo_dialogue,dojoDoll=dojo_doll,linkFull=link_full,linkDialogue=link_dialogue,clubDialogue=club_dialogue,clubAreas=club_areas,shopDialogue=shop_dialogue,bankDialogue=bank_dialogue,bankLabels=bank_labels,storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:

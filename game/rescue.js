@@ -765,6 +765,11 @@ window.Rescue = (() => {
     }
     run.rng??=generator.rng??((run.seed|1)>>>0);
     if(run.job&&run.depth===2)floor.target=run.job==="Marill"?"Marill":["Pidgey","Sunkern","Wurmple"][run.seed%3];
+    // A defeated Relic guardian can still have a part waiting at the stairs.
+    if(run.zone===27&&floor.soloBoss&&run.taken.includes(floor.guardSpawns[0])){
+      delete floor.autoClear;
+      delete floor.soloBoss;
+    }
     // A saved wish is already past the battle, including pre-grid saves.
     if(run.wish!=null&&floor.soloBoss){
       const id=floor.guardSpawns[0];

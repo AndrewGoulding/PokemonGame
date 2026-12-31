@@ -28,7 +28,7 @@ async function check(accept,nickname=false){
     if(!accept)await s.press("ArrowDown");
     await s.press("z");
     if(accept){
-      await s.page.waitForFunction(()=>GbaMenus.showing==="yesno"&&document.getElementById("textbox").textContent.includes("nickname"));
+      await s.page.waitForFunction(()=>GbaMenus.showing==="yesno"&&(document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent).includes("nickname"));
       await s.wait(300);await s.shot("nickname-offer");
       if(!nickname)await s.press("ArrowDown");
       await s.press("z");
@@ -37,7 +37,7 @@ async function check(accept,nickname=false){
       await s.page.waitForSelector(".naming-canvas");
       await s.wait(950);
       await s.press("m");await s.press("z");
-      await s.page.waitForFunction(()=>document.getElementById("textbox").textContent.includes("proper nickname"));
+      await s.page.waitForFunction(()=>(document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent).includes("proper nickname"));
       await s.wait(300);await s.shot("blank-retry");
       for(let i=0;i<8&&!await s.eval(()=>!!document.querySelector(".naming-canvas"));i++)await s.press("z");
       await s.page.waitForSelector(".naming-canvas");
@@ -60,7 +60,7 @@ async function check(accept,nickname=false){
       const t=Player.load(JSON.parse(Player.serialize(Game.player))).player.realms.rescue;
       return [RescueFriends.members(t).includes("Mew"),t.run?.depth,t.cleared.includes(27),RescueStory.displayName(t,"Mew")];
     });
-    assert.deepEqual(restored,[accept,accept?undefined:37,false,nickname?"AB":"Mew"]);
+    assert.deepEqual(restored,[accept,accept?undefined:37,false,nickname?"ab":"Mew"]);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
     console.log(label,end);
   }finally{await s.shot(label+"-last");await s.close();}

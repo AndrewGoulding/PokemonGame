@@ -20,7 +20,7 @@ async function run(depth){
     const p=await s.eval(()=>{
       const t=Game.player.realms.rescue;
       return {menu:GbaMenus.showing,story:t.story,cleared:t.cleared,depth:t.run?.depth,
-        text:document.getElementById("textbox").textContent};
+        text:(document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent)};
     });
     for(const [label,phrase] of Object.entries({alarm:"INTRUDER",warning:"EXTERMINATE",
         part:"obtained the",reaction:"reacting",box:"obtained the Music Box"})){

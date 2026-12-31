@@ -128,6 +128,10 @@ window.RescueScreen=(()=>{
         y-=field.drop[tableau.tick-field.delay]??0;
       }
     }else if(field)dir=4;
+    if(tableau?.key==="encounter19"&&!leader&&name==="Kyogre"){
+      if(tableau.index<4)return;
+      dir=0;
+    }
     if(tableau?.key==="encounter21"&&!leader&&name==="Deoxys"){
       if(tableau.index<2)return;
       dir=0;
@@ -676,6 +680,9 @@ window.RescueScreen=(()=>{
     return index===0?64:index===1&&tick!=null?Math.max(0,64-Math.round(tick*2/3)):0;
   }
   function forestCamera(){
+    // The Stormy Sea camera shifts 16 source pixels north of the leader
+    // (0x8C16E). Dungeon cells render at 16 rather than 24 pixels.
+    if(tableau?.key==="encounter19"||tableau?.key==="empty19")return 11;
     if(!forestTimes[tableau?.key])return 0;
     const {key,index,tick}=tableau,t=tick??Infinity;
     if(key==="encounter62")return 10-forestApproach(index,tick);
@@ -794,7 +801,7 @@ window.RescueScreen=(()=>{
     empty26:{1:10},encounter23:{1:10,4:10},empty23:{1:10},empty34:{1:10},empty37:{1:10},empty35:{1:10},empty60:{1:10},
     rematch6:{4:10},rematch10:{6:10},rematch12:{0:10,5:40},encounter20:{3:10},
     empty6:{1:10},empty10:{1:10},empty12:{1:10},empty20:{1:10},empty21:{1:10},encounter21:{6:10},
-    encounter29:{6:10},retry29:{4:10},empty29:{1:10},encounter19:{0:10,2:10,3:10,9:10},empty19:{1:10},musicBox:{2:60,5:10,7:10}};
+    encounter29:{6:10},retry29:{4:10},empty29:{1:10},encounter19:{0:10,2:20,3:10,9:10},empty19:{1:10},musicBox:{2:60,5:10,7:10}};
   function drawTableau(g,{key,index,tick}){
     if(key==="wishPower"&&tableau.ending&&tick!=null){
       const t=tick-10;
@@ -899,7 +906,7 @@ window.RescueScreen=(()=>{
         tableau={key,index,fx};
         const duration=(forestTimes[key]||wishTimes[key])?.[index];
         if(duration)await animate(duration);
-        const wave=key==="encounter19"&&index>=7||key==="encounter20"&&[2,3].includes(index)||
+        const wave=key==="encounter19"&&(index===4||index>=7)||key==="encounter20"&&[2,3].includes(index)||
           key==="encounter21"&&[2,5,6].includes(index);
         const bird=birdArrivals[key];
         const descent=bird?.page===index?bird.height/5+1:0;
@@ -916,7 +923,9 @@ window.RescueScreen=(()=>{
         else if(key==="encounter20"&&index===6)await animate(24);
         else if(wave||assemble||flash)await animate(wave?73:flash?57:60);
         if(descent&&key==="rematch6")await wait(30);
-        await say([page]);
+        if(alarmKeys.includes(key)||page.fieldText){
+          await RescueOpening.field("dialogue",view=>view.say(page.fieldText||page.text,false,true));
+        }else await say([page]);
         if(key==="rescueSmeargle"&&index===3||key==="rescueMedicham"&&index===5||key==="wishPower"&&index===1){
           tableau.ending=true;
           await animate(key==="wishPower"?83:56);
@@ -925,7 +934,7 @@ window.RescueScreen=(()=>{
           tableau.ending=true;
           await animate(73);
         }
-        const pause=alarmKeys.includes(key)&&index===3?10:pauses[key]?.[index];
+        const pause=(alarmKeys.includes(key)||relicTiles[key])&&index===3?10:pauses[key]?.[index];
         if(pause)await wait(pause);
         if(field&&index===RescueScenes[key].length-1)await wait(10);
       }
@@ -1073,6 +1082,7 @@ window.RescueScreen=(()=>{
     const say=pages=>staged&&Array.isArray(pages)&&pages.some(page=>page?.panorama||page?.beat||page?.card!=null||page?.question)
       ?RescueDirector.play(s,pages,readText,choose,actions.enterTeamName?nameTeam:null)
       :readText(staged&&Array.isArray(pages)?pages.map(v=>v?.text??v):pages);
+    const joinPrompt=name=>RescueDirection.joinPrompt.replaceAll("$m0",()=>name);
     const scene=key=>RescueStory.scene(s,key,staged);
     const line=(key,trigger,id)=>RescueDialogue.line(s,key,trigger,id);
     const [maxHP]=Rescue.leaderStats(s);
@@ -1099,7 +1109,12 @@ window.RescueScreen=(()=>{
     }
     const timeout=()=>failure("A powerful wind blows your team out of the dungeon!");
     async function nextFloor(destination){
-      await warp(destination);
+      // Avoid exposing the boss during the staircase fade before its
+      // anonymous opening lines. Empty chambers use their own script.
+      const sea=staged&&r.zone===19&&r.depth===40&&Rescue.floor.guards.length;
+      if(sea)tableau={key:"encounter19",index:0};
+      try{await warp(destination);}
+      finally{if(sea)tableau=undefined;}
       if(r.zone===26&&r.depth===20&&Rescue.floor.target==="Medicham")return event(p,"goal",actions);
       const lines=story.encounter(s,staged);
       if(!lines.length)return;
@@ -1822,7 +1837,7 @@ window.RescueScreen=(()=>{
       for(const foe of report.defeated||[]){
         J.seen(s,foe.name);
         await revealStairs(foe.name);
-        if(r.hp&&F.offer(s,foe.name,foe)&&await confirm(foe.name+" wants to join. Accept?")){
+        if(r.hp&&F.offer(s,foe.name,foe)&&await confirm(joinPrompt(foe.name))){
           const key=F.accept(s,foe.name,foe.level,M.enemy(Rescue.floor,foe.name,foe.level));
           if(key){
             if(r.levels[key]===foe.level)(r.movePP??={})[key]=foe.pp;
@@ -2576,7 +2591,7 @@ window.RescueScreen=(()=>{
       const {xp,promoted}=exp.finish(indirect?"environment":"party",prompts);
       // Encounters start when stepping into the adjacent enemy's cell.
       const hit={boss,status:indirect,attacker,...offset};
-      if(F.offer(s,foe,hit)&&await confirm(foe+" wants to join your rescue team. Accept?")){
+      if(F.offer(s,foe,hit)&&await confirm(joinPrompt(foe))){
         const key=F.accept(s,foe,level,enemy);
         if(key){
           const joinedLevel=r.levels[key];
@@ -2824,7 +2839,11 @@ window.RescueScreen=(()=>{
         }
         const letter=story.at(s,"mailbox",staged)[0];
         if(letter){
-          await read(letter);
+          if(staged&&letter.key==="Relic mail"){
+            await say(letter.lines.slice(0,1));
+            await RescueOpening.field("dialogue",view=>view.newspaper(book.news[53][0],[book.news[53][1]]));
+            story.advance(s,letter.key);
+          }else await read(letter);
           if(letter.key==="Relic mail")records.article(s,53);
           return;
         }
@@ -3280,7 +3299,12 @@ window.RescueScreen=(()=>{
           return wynautVisit();
         }
         const line=story.floorEvent(s,r,staged);
-        if(line===null&&!await confirm("The Toolbox is full. Leave the part behind and continue?"))return;
+        if(line===null&&!await confirm("The Toolbox is full. Leave the part behind and continue?")){
+          // The player can free a slot and retry pickup at the stairs.
+          delete Rescue.floor.autoClear;
+          delete Rescue.floor.soloBoss;
+          return;
+        }
         if(line)await dungeonScene(line,say);
         if(r.zone===26&&r.depth===20&&line){
           const receipt=J.settle(s);

@@ -29,7 +29,7 @@ async function run(empty){
     await s.press(step,120);
     for(let i=0;i<220;i++){
       const p=await s.eval(()=>({map:Overworld.position().map,idle:Overworld.idle(),menu:GbaMenus.showing,
-        depth:Game.player.realms.rescue.run?.depth,text:document.getElementById("textbox").textContent}));
+        depth:Game.player.realms.rescue.run?.depth,text:(document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent)}));
       const text=p.text.replace(/\s+/g," ");
       for(const [name,phrase] of Object.entries({roar:"Gwoooo",recovery:"recover",reveal:"I am Kyogre",absent:"lord of this area",exit:"time to go back"})){
         if(!seen.has(name)&&text.includes(phrase)){

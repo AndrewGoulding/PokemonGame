@@ -219,7 +219,7 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "Kecleon robbery",31,31,Check playback,
 "spindaArrival",6,6,Check playback,
 "Clear Wing",40,40,Check playback,
-"Relic mail",8,0,Check alternate staging or text only,
+"Relic mail",8,0,Check alternate staging or text only,Chromium rescue-relic-mail.js
 "Relic rumor",6,6,Check playback,
 "Shiftry",6,6,Check playback,
 "Alakazam",8,8,Check playback,
@@ -582,13 +582,13 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "encounter60",12,0,Check alternate staging or text only,
 "encounter29",7,0,Check alternate staging or text only,
 "retry29",5,0,Check alternate staging or text only,
-"encounter27-15",4,0,Check alternate staging or text only,
-"encounter27-25",4,0,Check alternate staging or text only,
-"encounter27-35",4,0,Check alternate staging or text only,
-"part15",4,0,Check alternate staging or text only,
-"part25",4,0,Check alternate staging or text only,
-"part35",4,0,Check alternate staging or text only,
-"musicBox",8,0,Check alternate staging or text only,
+"encounter27-15",4,0,Check alternate staging or text only,Chromium rescue-relic-scenes.js
+"encounter27-25",4,0,Check alternate staging or text only,Chromium rescue-relic-scenes.js
+"encounter27-35",4,0,Check alternate staging or text only,Chromium rescue-relic-scenes.js
+"part15",4,0,Check alternate staging or text only,Chromium rescue-relic-scenes.js
+"part25",4,0,Check alternate staging or text only,Chromium rescue-relic-scenes.js
+"part35",4,0,Check alternate staging or text only,Chromium rescue-relic-scenes.js
+"musicBox",8,0,Check alternate staging or text only,Chromium rescue-relic-scenes.js
 "rescueMedicham",6,0,Check alternate staging or text only,
 "wishPrompt",1,0,Check alternate staging or text only,
 "wishReceipt",1,0,Check alternate staging or text only,
@@ -607,7 +607,7 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "wish4",2,0,Check alternate staging or text only,
 "wishGood",2,0,Check alternate staging or text only,
 "encounter20",7,0,Check alternate staging or text only,
-"encounter19",10,0,Check alternate staging or text only,
+"encounter19",10,0,Check alternate staging or text only,Chromium rescue-kyogre-scenes.js
 "encounter21",7,0,Check alternate staging or text only,
 "encounterMaze",1,0,Check alternate staging or text only,
 "rescueSmeargle",4,0,Check alternate staging or text only,
@@ -653,7 +653,7 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "rematch60",7,0,Check alternate staging or text only,
 "empty60",2,0,Check alternate staging or text only,
 "empty29",2,0,Check alternate staging or text only,
-"empty19",2,0,Check alternate staging or text only,
+"empty19",2,0,Check alternate staging or text only,Chromium rescue-kyogre-scenes.js
 "empty20",2,0,Check alternate staging or text only,
 "empty21",2,0,Check alternate staging or text only,
 "empty26",2,0,Check alternate staging or text only,

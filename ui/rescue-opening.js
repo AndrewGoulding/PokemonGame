@@ -138,7 +138,7 @@ window.RescueOpening=(()=>{
       }
     }
     const wait=()=>GbaMenus.keys(k=>k==="a"||k==="b"?true:undefined);
-    async function say(pages,opening=false){
+    async function say(pages,opening=false,center=false){
       for(const page of [].concat(pages)){
         let visible="";
         for(const part of page.split("#W")){
@@ -164,7 +164,7 @@ window.RescueOpening=(()=>{
               else if(!opening)box(4,y-9,232,lines.length*14+22);
               lines.forEach((line,i)=>{
                 const split=story&&!i&&firstPage?line.indexOf(":"):-1;
-                if(split<0)text(line,field?12:120,y+14*i,white,!field);
+                if(split<0)text(line,field&&!center?12:120,y+14*i,white,!field||center);
                 else{
                   const name=line.slice(0,split+1);
                   text(name,12,y,gold);

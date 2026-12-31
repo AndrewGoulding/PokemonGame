@@ -57,11 +57,12 @@ window.RescueStory=(()=>{
     const lines=RescueScenes[key]||[],result=[];
     function emit(line,i,first=true){
       // The founding scene names the team after its pages have been queued.
-      const render=()=>line.replace(/@(hero|partner|species|team|first|second|area)\b/g,(_,k)=>names[k]);
+      const render=(raw=line)=>raw.replace(/@(hero|partner|species|team|first|second|area)\b/g,(_,k)=>names[k]);
       if(!staged)return result.push(render());
       const prompt=D.questions[key]?.[i];
       const question=prompt&&[prompt[0].map(label=>label.replaceAll("@partner",()=>partner)),prompt[1]];
-      result.push({get text(){return render();},key,index:i,card:D.cards[key]?.[i],question,beat:first?D.beats[key]?.[i]:null});
+      const fieldText=D.relicPages[key]&&render(D.relicPages[key][i]);
+      result.push({get text(){return render();},fieldText,key,index:i,card:D.cards[key]?.[i],question,beat:first?D.beats[key]?.[i]:null});
     }
     for(let i=0;i<lines.length;i++){
       const group=D.voices[key]?.[i];

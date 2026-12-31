@@ -81,6 +81,27 @@ async function checkBag(){
   assert(!joined.run.mewSpawned);
   assert.equal(joined.run.musicBox,false);
   assert.equal(reload(joined).run.musicBox,false);
+  // A full Toolbox must leave a visible, reusable exit after declining.
+  const trial=team();
+  R.begin(trial,27,14);
+  trial.run.depth=15;
+  const player={realms:{rescue:trial},location:R.install(trial.run,trial)};
+  trial.run.taken.push(R.floor.guardSpawns[0]);
+  for(let i=0;i<20&&RescueBag.fits(trial,55);i++)RescueItems.receive(trial,55);
+  const actions={confirm:async q=>{assert.match(q,/Leave the part/);return false;},
+    say:async()=>{},warp:async dest=>{player.location=dest;}};
+  await RescueScreen.event(player,"goal",actions);
+  assert(!R.floor.autoClear&&!R.floor.soloBoss);
+  assert.equal(trial.run.depth,15);
+  const resumed=player.realms.rescue=reload(trial);
+  R.install(resumed.run,resumed);
+  assert(!R.floor.autoClear&&!R.floor.soloBoss);
+  assert.equal(S.floorEvent(resumed,resumed.run),null);
+  RescueItems.consume(resumed,55);
+  await RescueScreen.event(player,"goal",actions);
+  assert.equal(resumed.run.depth,16);
+  assert.equal(RescueBag.amount(resumed,121),1);
+  assert.match(S.scene(resumed,"musicBox",true)[3].fieldText,/#W\nThey're reacting/);
   console.log("Buried Relic parts, assembly, Toolbox, Mew encounter and recruitment reload passed.");
 }
 checkBag().catch(e=>{console.error(e);process.exitCode=1;});
