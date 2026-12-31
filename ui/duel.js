@@ -76,7 +76,7 @@
     { name: "ICON", key: (n, c) => (c[2] === "spell" || c[2] === "trap" ? c[8] + (c[2] === "trap" ? 10 : 0) : 99) },
     { name: "LEVEL", key: (n, c) => -c[5] },
     { name: "QUANTITY", key: (n) => -(st.opts.trunk[n] || 0) },
-    { name: "RARITY", key: KameGame.rarityRank }
+    { name: "RARITY", key: n=>st.opts.limited?ArenaDraft.rarityRank(st.opts.limited,n,st.opts.draft?"pack":null):KameGame.rarityRank(n) }
   ];
   const COMMANDS = ["TO MAIN DECK", "FILTER", "SORT", "CHANGE VIEW", "DECK MODE", "EXIT", "TO SIDE DECK", "INVENTORY", "DECKS", "SOURCES"];
   // (the menu's second row: TO SIDE DECK, and INVENTORY and DECKS when the Trunk has them)
@@ -259,7 +259,7 @@
       for (let i = 0; i < 4; i++) draw(g, "digit-" + num[i], 48 + 8 * i, 120);
       for (let i = 0; i < c[5]; i++) draw(g, "star", 88 + 8 * i, 120);
       fitText(s, c[0], 48, 128, 188, WHITE, SHADE);
-      const rar = RARITY_NAME[(window.YUGIOH_RARITY || "")[n]];
+      const rar = st.opts.limited ? ArenaDraft.rarity(st.opts.limited,n,st.opts.draft?"pack":null) : RARITY_NAME[(window.YUGIOH_RARITY || "")[n]];
       if (rar) s.text(rar, 237 - s.textWidth(rar, "small"), 118, rar === "Common" ? WHITE : YELLOW, SHADE, "small");
       draw(g, "in-trunk", 48, 144); draw(g, "in-deck", 48, 152);
       digits(g, st.opts.trunk[n] || 0, 72, 144, true); digits(g, inDeck(n), 72, 152, true);

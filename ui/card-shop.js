@@ -559,7 +559,7 @@
         g.fillStyle = "#202020"; g.fillRect(5, 117, 34, 34);
         art(g, c.no, 6, 118, 32, 32);
         window.TrunkScreen.fitText(top, C[c.no][0], 46, 121, 190, WHITE, SHADE);
-        const rar = RARITY[(window.YUGIOH_RARITY || "")[c.no]] || "";
+        const rar = c.rarity || RARITY[(window.YUGIOH_RARITY || "")[c.no]] || "";
         top.text(rar + (c.count > 1 ? "  x" + c.count : ""), 46, 139, rar === "Common" ? WHITE : YELLOW, SHADE);
       }
       present(g, top);

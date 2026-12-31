@@ -97,72 +97,119 @@ window.DuelArena=(()=>{
   return {roster,record,opponent,enter,advance,shuffled,fees,register,settle};
 })();
 
-// Limited play uses temporary pools. Each pack has nine distinct cards,
-// at least four low-level summons and at most one Fusion. Collate at most
-// three copies across a draft (or each sealed pool) so 40 are always legal.
+// Event printings stay with individual pulls. The permanent Trunk counts card IDs.
 window.ArenaDraft=(()=>{
   "use strict";
   const card=n=>YUGIOH_CARDS.cards[n];
   const fusion=n=>card(n)[2]==="fusion";
   const starter=n=>card(n)[5]>0 && card(n)[5]<=4 && !fusion(n) &&
     card(n)[2]!=="ritual" && !DuelMonsters.effectOf(n)?.specialOnly;
-  function openPack(code,pulled,rng){
-    const pool=DuelArena.shuffled(ARENA_PACKS[code].ids.filter(n=>(pulled[n]||0)<3),rng);
-    const pack=pool.filter(starter).slice(0,4);
-    for(const n of pool){
-      if(pack.includes(n)||fusion(n)&&pack.some(fusion))continue;
-      pack.push(n);
-      if(pack.length===9)break;
+  const labels={c:"Common",sp:"Short Print",ssp:"Super Short Print",r:"Rare",
+    s:"Super Rare",u:"Ultra Rare",x:"Secret Rare",ult:"Ultimate Rare"};
+  const rank=key=>Object.keys(labels).indexOf(key);
+  // One premium slot, replacing a Rare. Odds and print-run assumptions in docs/arena-packs.md.
+  function premium(set,roll){
+    if(set.ult){
+      if(roll<2/24)return "ult";
+      if(roll<3/24)return "u";
+    }else{
+      if(roll<1/24)return "x";
+      if(roll<3/24)return "u";
     }
-    for(const n of pack)pulled[n]=(pulled[n]||0)+1;
-    return DuelArena.shuffled(pack,rng);
+    return roll<9/24?"s":"r";
   }
-  function value(n){
+  function openPack(code,rng=Math.random){
+    const set=ARENA_PACKS[code], key=premium(set,rng()), list=set[key];
+    const hit=list[Math.floor(rng()*list.length)];
+    const pack=[], common=[...set.c,...set.sp||[],...set.ssp||[]];
+    const weight=no=>({c:4,sp:2,ssp:1})[set.base[no]];
+    let total=common.reduce((sum,n)=>sum+weight(n),0);
+    for(let i=0;i<8;i++){
+      let roll=rng()*total;
+      const at=common.findIndex(n=>(roll-=weight(n))<0);
+      const [no]=common.splice(at,1);
+      total-=weight(no);
+      pack.push(no);
+    }
+    pack.splice(4,0,hit);
+    return {pack,ultimate:key==="ult"?hit:null};
+  }
+  function printing(state,no,slot){
+    const base=ARENA_PACKS[state.code].base[no];
+    if(slot==="pack")return state.ultimate===no?"ult":base;
+    if(Number.isInteger(slot))return state.finishes?.[0][slot]||base;
+    // The editor groups identical IDs. Show both finishes if the pool has both.
+    const types=new Set();
+    state.pools[0].forEach((id,i)=>{if(id===no)types.add(state.finishes?.[0][i]||base);});
+    return types.size>1?"mixed":types.values().next().value||base;
+  }
+  function rarity(state,no,slot){
+    const key=printing(state,no,slot);
+    return key==="mixed"?labels[ARENA_PACKS[state.code].base[no]]+" / Ultimate Rare":labels[key];
+  }
+  function rarityRank(state,no,slot){
+    const key=printing(state,no,slot);
+    return -rank(key==="mixed"?"ult":key);
+  }
+  function add(state,p,no){
+    if(!state.finishes)state.finishes=state.pools.map(pool=>pool.map(n=>ARENA_PACKS[state.code].base[n]));
+    state.finishes[p].push(printing(state,no,"pack"));
+    state.pools[p].push(no);
+  }
+  function value(n,code){
     const c=card(n);
     if(fusion(n))return -1;
     if(starter(n))return Math.max(c[6],c[7]*.78)+300;
-    if(c[2]==="spell"||c[2]==="trap")return 1250-KameGame.rarityRank(n)*120;
+    if(c[2]==="spell"||c[2]==="trap")return 1250+Math.max(0,rank(ARENA_PACKS[code].base[n])-2)*120;
     return c[2]==="ritual"||DuelMonsters.effectOf(n)?.specialOnly?50:c[6]-c[5]*170;
   }
-  function build(pool){
-    const sorted=pool.slice().sort((a,b)=>value(b)-value(a));
-    const monsters=sorted.filter(starter).slice(0,18);
+  function legal(pool){
+    const copies={};
+    return pool.filter(n=>(copies[n]=(copies[n]||0)+1)<=3);
+  }
+  function build(pool,code,size=40){
+    const sorted=legal(pool).sort((a,b)=>value(b,code)-value(a,code));
+    const monsters=sorted.filter(starter).slice(0,Math.min(size,18));
     const rest=sorted.filter(n=>!fusion(n));
     for(const n of monsters)rest.splice(rest.indexOf(n),1);
-    return monsters.concat(rest.slice(0,40-monsters.length),sorted.filter(fusion));
+    return monsters.concat(rest.slice(0,size-monsters.length),sorted.filter(fusion));
   }
   function finish(state){
-    state.deck={main:build(state.pools[0]),side:[],name:state.mode};
-    state.foe=build(state.pools[1]);
+    // Preserve every pull even if a pool has fewer than 40 legal main cards.
+    state.size=Math.min(40,...state.pools.map(pool=>legal(pool).filter(n=>!fusion(n)).length));
+    state.deck={main:build(state.pools[0],state.code,state.size),side:[],name:state.mode};
+    state.foe=build(state.pools[1],state.code,state.size);
   }
   function start(mode,code,rng=Math.random){
-    const state={mode,code,pools:[[],[]],pack:[],round:1,pulled:{}};
+    const state={mode,code,pools:[[],[]],finishes:[[],[]],pack:[],round:1};
     if(mode==="Sealed"){
-      for(const pool of state.pools){
-        const counts={};
-        for(let i=0;i<6;i++)pool.push(...openPack(code,counts,rng));
+      for(const p of [0,1])for(let i=0;i<6;i++){
+        const {pack,ultimate}=openPack(code,rng);
+        state.ultimate=ultimate;
+        for(const no of pack)add(state,p,no);
       }
+      state.ultimate=null;
       finish(state);
-    }else state.pack=openPack(code,state.pulled,rng);
+    }else Object.assign(state,openPack(code,rng));
     return state;
   }
   function pick(state,no,rng=Math.random){
     if(!state.pack.includes(no))throw Error("Card outside draft pack");
     state.last=null;
     function take(p,n){
-      state.pools[p].push(n);
+      add(state,p,n);
       state.pack.splice(state.pack.indexOf(n),1);
       if(!state.pack.length){
         if(state.round===12)return finish(state);
         state.round++;
-        state.pack=openPack(state.code,state.pulled,rng);
+        Object.assign(state,openPack(state.code,rng));
       }
     }
     // Odd-sized packs alternate the opening pick naturally. A human pick
     // always gives the CPU exactly one pick, possibly from the next pack.
     take(0,no);
     const ai=state.pools[1],need=ai.filter(starter).length<Math.ceil(ai.length*.42);
-    const score=n=>value(n)+(need&&starter(n)?600:0);
+    const score=n=>value(n,state.code)+(need&&starter(n)?600:0);
     state.last=state.pack.reduce((best,n)=>score(n)>score(best)?n:best);
     take(1,state.last);
   }
@@ -174,5 +221,5 @@ window.ArenaDraft=(()=>{
     DuelClub.gain(realms,pool.slice(from));
     state.credited=pool.length;
   }
-  return {start,pick,build,starter,collect};
+  return {start,pick,build,starter,collect,openPack,rarity,rarityRank};
 })();

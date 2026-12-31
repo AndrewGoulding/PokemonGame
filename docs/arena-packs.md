@@ -1,0 +1,38 @@
+# Draft and Sealed booster packs
+
+Both modes use the original North American English set checklists. The shop's custom rarities, pity system and collection progress have no effect on these packs. The event records the finish of each copy. The permanent collection still counts copies by card ID and uses shop resale values.
+
+## Nine cards per pack
+
+Eight distinct commons surround one Rare or higher in position five. Each pack is independent. The game makes no guarantees about low-level monsters or Fusions. It applies the three-copy limit when building decks. If either pool cannot supply 40 legal main deck cards, both players use the smaller legal size.
+
+| Sets | Rare | Super Rare | Ultra Rare | Secret Rare | Ultimate Rare |
+|---|---:|---:|---:|---:|---:|
+| LOB through AST | 15/24 | 6/24 | 2/24 | 1/24 | — |
+| SOD and RDS | 15/24 | 6/24 | 1/24 | — | 2/24 |
+
+These are per-pack probabilities. A box of 24 has no guaranteed distribution. The game picks uniformly within the rolled rarity, including all 25 eligible Ultimate Rare variants in each of SOD and RDS.
+
+## Limits of historical data
+
+The [Core Booster overview](https://yugipedia.com/wiki/Core_Booster) provides the baseline. The [Secret Rare history](https://yugipedia.com/wiki/Secret_Rare) gives a conflicting 1 in 31 figure. The game uses the overview's 1 in 24. The [Ultra Rare history](https://yugipedia.com/wiki/Ultra_Rare) reports a drop to about 1 in 24 starting with SOD. The model assigns the remaining two high-rarity slots per 24 packs on average to Ultimate Rares. This is an estimate.
+
+The checklists identify [Short Prints](https://yugipedia.com/wiki/Short_Print) and Super Short Prints. Exact sheet frequencies remain unverified. Each common draw weights an ordinary Common at 4, a Short Print at 2 and a Super Short Print at 1, then removes that card from the pack's available commons. The model combines hobby and retail pools and does not simulate box collation or print-run differences.
+
+## Set checklists
+
+Spell Ruler uses the original Magic Ruler card list under its current name. The last two sets use the shared English release.
+
+- [LOB · Legend of Blue Eyes White Dragon](<https://yugipedia.com/wiki/Set_Card_Lists:Legend_of_Blue_Eyes_White_Dragon_(TCG-NA)>)
+- [MRD · Metal Raiders](<https://yugipedia.com/wiki/Set_Card_Lists:Metal_Raiders_(TCG-NA)>)
+- [SRL · Spell Ruler](<https://yugipedia.com/wiki/Set_Card_Lists:Spell_Ruler_(TCG-NA)>)
+- [PSV · Pharaoh's Servant](<https://yugipedia.com/wiki/Set_Card_Lists:Pharaoh's_Servant_(TCG-NA)>)
+- [LON · Labyrinth of Nightmare](<https://yugipedia.com/wiki/Set_Card_Lists:Labyrinth_of_Nightmare_(TCG-NA)>)
+- [LOD · Legacy of Darkness](<https://yugipedia.com/wiki/Set_Card_Lists:Legacy_of_Darkness_(TCG-NA)>)
+- [PGD · Pharaonic Guardian](<https://yugipedia.com/wiki/Set_Card_Lists:Pharaonic_Guardian_(TCG-NA)>)
+- [MFC · Magician's Force](<https://yugipedia.com/wiki/Set_Card_Lists:Magician's_Force_(TCG-NA)>)
+- [DCR · Dark Crisis](<https://yugipedia.com/wiki/Set_Card_Lists:Dark_Crisis_(TCG-NA)>)
+- [IOC · Invasion of Chaos](<https://yugipedia.com/wiki/Set_Card_Lists:Invasion_of_Chaos_(TCG-NA)>)
+- [AST · Ancient Sanctuary](<https://yugipedia.com/wiki/Set_Card_Lists:Ancient_Sanctuary_(TCG-NA)>)
+- [SOD · Soul of the Duelist](<https://yugipedia.com/wiki/Set_Card_Lists:Soul_of_the_Duelist_(TCG-EN)>)
+- [RDS · Rise of Destiny](<https://yugipedia.com/wiki/Set_Card_Lists:Rise_of_Destiny_(TCG-EN)>)

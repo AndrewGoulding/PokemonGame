@@ -4414,7 +4414,7 @@
       await persist();
       if(mode==="Sealed"){
         for(let i=0;i<6;i++){
-          await CardShop.results({title:code+" • Pack "+(i+1)+"/6",cards:state.pools[0].slice(i*9,i*9+9).map(no=>({no,count:1}))});
+          await CardShop.results({title:code+" • Pack "+(i+1)+"/6",cards:state.pools[0].slice(i*9,i*9+9).map((no,j)=>({no,count:1,rarity:D.rarity(state,no,i*9+j)}))});
           CardShop.close();
         }
       }
@@ -4425,7 +4425,7 @@
     while(!state.deck){
       const pick=await TrunkScreen.open({cards:YUGIOH_CARDS,trunk,only:state.pack,mode:"draft",
         deck:{main:pool,side:[]},title:state.code+" "+state.round+"/12",rightTitle:"Picked "+pool.length+"/54",
-        draft:state});
+        draft:state,limited:state});
       if(pick==null){
         if(await confirm("Pause the draft and resume here later?"))return persist();
         continue;
@@ -4434,17 +4434,19 @@
       D.collect(state,player.realms);
       trunk[pick]=(trunk[pick]||0)+1;
     }
+    const size=state.size||40;
+    if(size<40)await say("One pool has fewer than 40 legal main deck cards. Both players will use "+size+".");
     for(;;){
       const count=DuelClub.mainCount(state.deck.main);
-      const choice=await multichoice(state.mode+" • "+count+"/40 cards ready",0,0,["Duel","Edit deck","Auto-build","Return later"]);
+      const choice=await multichoice(state.mode+" • "+count+"/"+size+" cards ready",0,0,["Duel","Edit deck","Auto-build","Return later"]);
       if(choice===1){
         Screen.say("");clearMenu();
-        await TrunkScreen.open({cards:YUGIOH_CARDS,trunk,deck:state.deck,title:"Your pool"});
+        await TrunkScreen.open({cards:YUGIOH_CARDS,trunk,deck:state.deck,title:"Your pool",limited:state});
       }else if(choice===2){
-        state.deck.main=D.build(pool);
+        state.deck.main=D.build(pool,state.code,size);
         state.deck.side=[];
       }else if(choice===0){
-        if(count!==40){await say("Use exactly 40 main deck cards. Fusion cards are separate.");continue;}
+        if(count!==size){await say("Use exactly "+size+" main deck cards. Fusion cards are separate.");continue;}
         Screen.say("");clearMenu();
         const result=await DuelScreen.open({cards:YUGIOH_CARDS,deck:state.deck.main.slice(),
           foe:{name:state.mode+" rival",deck:state.foe.slice()},you:player.name});
