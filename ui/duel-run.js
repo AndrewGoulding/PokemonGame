@@ -393,8 +393,8 @@ window.DuelCircuit=(()=>{
         await say(["Clear three sectors. Choose a route and defeat each boss. Lose one duel and the run ends.",
           "Draft one card per pack until you have 40 Main Deck cards. Start with 8,000 LP and 0 DP. Your regular Trunk is offline. LP carries between duels.",
           "Relic odds are 55% Common, 30% Rare, 12% Epic and 3% Legendary. Elites drop Rare or better. Bosses drop Epic or better.",
-          "Keep all your drafted cards when the run ends, even after a loss.",
-          "Keep every card you find and your unspent DP, even after a loss. Relic powers last for one run.",
+          "Clear all three sectors to keep your starter deck and get your entry fee back.",
+          "Win or lose, keep cards earned after the draft and your unspent DP. Relic powers last for one run.",
           "Use B on the map to pause. Save normally outside and return here to resume."]);
         continue;
       }
@@ -406,7 +406,7 @@ window.DuelCircuit=(()=>{
       }
       if(index!==0)return;
       if(player.realms.dp<R.entryFee)return say("Entry costs "+R.entryFee+" DP. You have "+player.realms.dp+" DP.");
-      if(!await confirm("Pick one card per random pack until you have 40 Main Deck cards. Keep your picks even if you lose. Enter for "+R.entryFee+" DP?"))return;
+      if(!await confirm("Pick one card per random pack until you have 40 Main Deck cards. Win the circuit to keep your picks and get your fee back. Enter for "+R.entryFee+" DP?"))return;
       r=R.start(player);
       await persist();
     }
@@ -483,7 +483,7 @@ window.DuelCircuit=(()=>{
         const choice=await menu(foe.name+" • "+foe.lp+" LP\nYou • "+R.entryLP(r)+" LP",["Duel","Edit deck","Pause","End run"]);
         if(choice===1){await edit();continue;}
         if(choice===3){
-          if(await confirm("End this run and collect your rewards?"))r.end="retired";
+          if(await confirm("Retire with earned cards and unspent DP? You give up the starter deck and entry fee."))r.end="retired";
           continue;
         }
         if(choice!==0)return persist();
@@ -510,7 +510,7 @@ window.DuelCircuit=(()=>{
         if(action===1)await edit();
         if(action===2){clear();await inventory(canvas,r.relics);}
         if(action===3)return persist();
-        if(action===4&&await confirm("End this run and collect your rewards?"))r.end="retired";
+        if(action===4&&await confirm("Retire with earned cards and unspent DP? You give up the starter deck and entry fee."))r.end="retired";
         continue;
       }
       const drops=R.visit(r,node);
@@ -520,7 +520,8 @@ window.DuelCircuit=(()=>{
     await persist();
     await say([r.end==="won"?"All three sectors cleared! Circuit victories: "+f.circuitRecord.clears:
       r.end==="lost"?"Defeat. The circuit has ended.":"You retired from the circuit.",
-      "Your starter deck is yours to keep!",
+      ...(r.end==="won"?[prize.refund?"You won your starter deck and a "+prize.refund+" DP entry refund!":"Your starter deck is yours to keep!"]:[]),
+      ...(prize.capped?["Your DP reached the wallet limit. Excess DP could not be added."]:[]),
       "You kept "+prize.count+" cards and "+prize.dp+" DP. Your regular Trunk is online again."]);
   }
   return {open,terminal,inventory};

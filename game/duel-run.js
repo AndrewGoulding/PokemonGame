@@ -1,4 +1,4 @@
-// Kaiba Corp's Duel Circuit. Every completed run awards the original starter list, regardless of deck edits.
+// Kaiba Corp's Duel Circuit. Only a victory awards the original starter list, regardless of deck edits.
 // Set checklists in print order, including repeated cards.
 window.DuelRun=(()=>{
   "use strict";
@@ -81,7 +81,7 @@ window.DuelRun=(()=>{
   function start(player,rng=Math.random){
     if(player.flags.duelRun||!(player.realms.dp>=entryFee))return;
 
-    const run={starter:[],draft:{},lp:8000,dp:0,stage:0,map:layout(0,rng),path:[],
+    const run={entryFee,starter:[],draft:{},lp:8000,dp:0,stage:0,map:layout(0,rng),path:[],
       deck:{main:[],side:[],name:"Circuit"},trunk:{},earned:[],relics:[],wins:0};
     openStarterPack(run,rng);
     player.realms.dp-=entryFee;
@@ -259,15 +259,18 @@ window.DuelRun=(()=>{
   }
   function bank(player,run){
     if(!run.end||player.flags.duelRun!==run)return;
-    const r=player.realms,dp=Math.min(run.dp,Player.MAX_MONEY-r.dp);
-    const cards=run.earned.concat(Array.isArray(run.starter)?run.starter:ids(legacyLists[run.starter]));
+    const r=player.realms,won=run.end==="won",drafted=Array.isArray(run.starter);
+    // Older drafts paid 5,000 DP before the fee was saved. Fixed decks were free.
+    const refund=won?(run.entryFee??(drafted?5000:0)):0;
+    const dp=Math.min(run.dp+refund,Player.MAX_MONEY-r.dp);
+    const cards=won?run.earned.concat(drafted?run.starter:ids(legacyLists[run.starter])):run.earned;
     DuelClub.gain(r,cards);
     r.dp+=dp;
     const record=player.flags.circuitRecord||={clears:0,relics:[]};
-    if(run.end==="won")record.clears++;
+    if(won)record.clears++;
     record.relics=[...new Set([...record.relics,...run.relics])];
     delete player.flags.duelRun;
-    return {dp,count:cards.length};
+    return {dp,count:cards.length,refund,capped:dp<run.dp+refund};
   }
   // Retire discontinued relics when reopening a saved circuit or its records.
   function refreshRelics(flags){

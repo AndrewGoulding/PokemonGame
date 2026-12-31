@@ -26,7 +26,7 @@ Bosses use their regular character decks. Circuit victories leave story flags, t
 - Rest sites recover 2,500 LP. Markets sell packs for 650 DP, 1,500 LP repairs for 400 DP and relics for 1,000 DP before discounts.
 - Packs open immediately. All nine base-game shop sets are available from the start, with the usual shop rarity odds and duplicate protection based on your run inventory. Use Edit deck to add rewards to your deck.
 
-On defeat, retirement or victory, all earned cards and unspent DP move to the regular Trunk and wallet, subject to the wallet limit. You also keep every starter pick on all three outcomes, including Fusion Monsters and cards you removed from your deck. Runs started before the draft update keep their original starter deck and require no new fee. Records keeps the list of discovered relics and completed circuits. Relic powers reset for each new run.
+On defeat, retirement or victory, all earned cards and unspent DP move to the regular Trunk and wallet, subject to the wallet limit. Only a victory refunds the entry fee and awards every original starter pick, including Fusion Monsters and cards you removed from your deck. Older runs with a free fixed starter deck have no fee to refund. Records track discovered relics and completed circuits. Relic powers reset for each new run.
 
 ## Comparing rewards
 
