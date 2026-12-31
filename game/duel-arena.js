@@ -91,10 +91,9 @@ window.DuelArena=(()=>{
       advance(f,result);
     }else if(event===f.duelLimited && event.deck){
       const draft=event.mode==="Draft";
-      // A match win or title pays the full prize. Earlier knockout rounds
-      // are single duels and pay a smaller prize each.
+      // Single matches pay twice the fee. Knockout prizes are per round.
       const early=event.field?.length>1;
-      const prize=draft?(early?3500:7000):(early?3000:5500);
+      const prize=event.field ? (draft?(early?3500:7000):(early?3000:5500)) : 2*fees[event.mode];
       dp=win?prize:0;
       exp=draft?(win?150:50):(win?100:25);
       tokens=win?1:0;
@@ -119,6 +118,7 @@ window.DuelArena=(()=>{
 // Event printings stay with individual pulls. The permanent Trunk counts card IDs.
 window.ArenaDraft=(()=>{
   "use strict";
+  const packsPerPlayer=7;
   const card=n=>YUGIOH_CARDS.cards[n];
   const fusion=n=>card(n)[2]==="fusion";
   const starter=n=>card(n)[5]>0 && card(n)[5]<=4 && !fusion(n) &&
@@ -260,8 +260,8 @@ window.ArenaDraft=(()=>{
   }
   function deal(mode,code,pools,rng,extra=false,simulate=false){
     const finishes=pools.map(pool=>pool.map(n=>ARENA_PACKS[code].base[n]));
-    const state={mode,code,pools,finishes,pack:[],round:0,target:extra?3:12};
-    if(mode==="Sealed")sealed(state,extra?3:6,rng);
+    const state={mode,code,pools,finishes,pack:[],round:0,target:extra?3:2*packsPerPlayer};
+    if(mode==="Sealed")sealed(state,extra?3:packsPerPlayer,rng);
     else draft(state,0,rng,simulate);
     return state;
   }
@@ -306,5 +306,5 @@ window.ArenaDraft=(()=>{
     DuelClub.gain(realms,pool.slice(from));
     state.credited=pool.length;
   }
-  return {start,advance,resume,choices,pick,build,starter,collect,openPack,rarity,rarityRank};
+  return {packsPerPlayer,start,advance,resume,choices,pick,build,starter,collect,openPack,rarity,rarityRank};
 })();

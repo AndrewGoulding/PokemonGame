@@ -109,7 +109,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       assert.deepEqual(await s.eval(()=>Game.player.realms.trunk),before);
       assert.deepEqual(await s.eval(()=>matches.at(-1)),[mode+" rival",40,40]);
       assert(!await s.eval(()=>Game.player.flags.duelLimited));
-      assert.deepEqual(await balance(),mode==="Sealed"?[19500,500,4]:[22500,650,5]);
+      assert.deepEqual(await balance(),mode==="Sealed"?[20000,500,4]:[24000,650,5]);
     }
     await s.eval(()=>{
       const r=Game.player.realms,d=r.decks[r.deckSlot];

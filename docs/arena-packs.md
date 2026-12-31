@@ -6,8 +6,8 @@ Both modes use the original North American English set checklists. The shop's cu
 
 Eight distinct commons surround one Rare or higher in position five. Each pack is independent. The game makes no guarantees about low-level monsters or Fusions. Both players must have enough cards for a 40-card main deck. Fusions are separate, and at most three copies of a card count toward the minimum.
 
-- Sealed starts with six packs each. If either player falls short, both open one additional pack each until both qualify. All pulls go into the collection.
-- Draft starts with 12 shared packs. Each player can pick at most three of a card across the event. If a player has no available pick, the other player picks. Cards blocked for both players are discarded. More shared packs open until both players qualify. Only the player's picks go into their collection.
+- Sealed starts with seven packs each (63 cards per player). If either player falls short, both open one additional pack each until both qualify. All pulls go into the collection.
+- Draft starts with 14 shared packs. Each player can pick at most three of a card across the event. If a player has no available pick, the other player picks. Cards blocked for both players are discarded. More shared packs open until both players qualify. Only the player's picks go into their collection.
 
 During a Draft, press A to take the highlighted card. B opens Options for sorting, filtering, switching views, reading card details or pausing. B closes a submenu. Only Pause draft asks for confirmation. START opens card details, L opens filters and R opens sorting. The picker keeps your sort and view across picks and resets the filter to All when it would hide every available card.
 
@@ -25,8 +25,8 @@ Regular single matches are free. Regular tournaments cost 2,000 DP. Draft costs 
 
 | Format | Match win | Quarterfinal win | Semifinal win | Final win | Net DP for winning the tournament after entry |
 |---|---:|---:|---:|---:|---:|
-| Draft | 7,000 | 3,500 | 3,500 | 7,000 | 10,000 |
-| Sealed | 5,500 | 3,000 | 3,000 | 5,500 | 8,500 |
+| Draft | 8,000 | 3,500 | 3,500 | 7,000 | 10,000 |
+| Sealed | 6,000 | 3,000 | 3,000 | 5,500 | 8,500 |
 
 | Sets | Rare | Super Rare | Ultra Rare | Secret Rare | Ultimate Rare |
 |---|---:|---:|---:|---:|---:|

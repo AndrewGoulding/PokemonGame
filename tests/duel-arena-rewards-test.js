@@ -46,7 +46,7 @@ for(const mode of ["Draft","Sealed"])for(const winner of [0,1]){
   assert.deepEqual(balance(p),[0,0,0]);
   A.settle(p,event,{winner});
   assert(!A.settle(p,event,{winner}));
-  const expected=mode==="Draft"?[[7000,150,1],[0,50,0]]:[[5500,100,1],[0,25,0]];
+  const expected=mode==="Draft"?[[8000,150,1],[0,50,0]]:[[6000,100,1],[0,25,0]];
   assert.deepEqual(balance(p),expected[winner]);
   assert.equal(count(p),prior+event.pools[0].length);
 }
@@ -72,10 +72,10 @@ for(const mode of ["Draft","Sealed"]){
     assert.deepEqual(event.pools[0].slice(0,kept.length),kept);
     if(mode==="Sealed"){
       const added=event.pools[0].length-kept.length;
-      assert(added>=(kept.length?27:54) && added%9===0);
+      assert(added>=(kept.length?27:63) && added%9===0);
       if(kept.length)assert.equal(added,27);
     }else{
-      assert.equal(event.target,kept.length?3:12);
+      assert.equal(event.target,kept.length?3:14);
       assert(event.round>=event.target);
     }
     kept=event.pools[0];

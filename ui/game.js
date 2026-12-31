@@ -4450,9 +4450,9 @@
       const index=await multichoice("Which set will you play?",0,0,[...codes.map(k=>ARENA_PACKS[k].name),"Back"],{shown:6});
       const code=codes[index];
       if(!code)return;
-      const rules=mode==="Draft"?"Draft 12 shared packs. Keep your picks, up to three of each card.":"Open six packs each. Keep all your pulls.";
-      const format=tournament?"Three knockout duels. Add three packs after each round.":"First to two wins. Side deck between games.";
+      const rules=mode==="Draft"?"Draft "+(2*D.packsPerPlayer)+" shared packs. Keep your picks, up to three of each card.":"Open "+D.packsPerPlayer+" packs each. Keep all your pulls.";
       const fee=DuelArena.fees[mode];
+      const format=tournament?"Three knockout duels. Add three packs after each round.":"First to two wins. Side deck between games. Win "+(2*fee)+" DP.";
       if(player.realms.dp<fee)return say(mode+" costs "+fee+" DP. You have "+player.realms.dp+" DP.");
       if(!await confirm(rules+" "+format+" Enter for "+fee+" DP?"))return;
       state=DuelArena.register(player,mode,code,tournament);
@@ -4467,7 +4467,7 @@
       Screen.say(""); clearMenu();
       if(state.reveal!=null){
         const total=pool.length/9;
-        if(total-state.reveal/9>(state.reveal?3:6))await say("Extra packs for both players to reach 40 legal main deck cards!");
+        if(total-state.reveal/9>(state.reveal?3:D.packsPerPlayer))await say("Extra packs for both players to reach 40 legal main deck cards!");
         while(state.reveal<pool.length){
           const i=state.reveal;
           await CardShop.results({title:code+" • Pack "+(i/9+1)+"/"+total,cards:pool.slice(i,i+9).map((no,j)=>({no,count:1,rarity:D.rarity(state,no,i+j)}))});
