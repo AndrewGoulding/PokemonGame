@@ -90,7 +90,8 @@ and Ninja Commando Kabuki as DARK Warriors like Ikusa and Shogun. Kabuki
 also uses Ikusa’s Level 3. Katana is a Normal Monster. Star Blaster does
 nothing further when the roll misses. Nightmare Mirror negates the attack
 and inflicts 1,000 damage after a discard. Ancient Tome allows one exchange
-per Main Phase. Ancient Key provides its two tokens and enables Ancient Gate.
+per Main Phase. Ancient Key and its two Stone Giants can be offered for Ancient
+Gate once both tokens have switched to Defense Position and back.
 
 IDs 2478–2517 add 11 monsters, 22 Spells and seven Traps. Where the episode
 references leave details unclear, the game uses the following interpretations.
@@ -102,7 +103,8 @@ references leave details unclear, the game uses the following interpretations.
   Ancient City uses Gate, Giant and Tome to summon Ancient Dragon from the
   hand, Deck or Graveyard. The Mirror ritual uses the Deck and fills up to
   four available monster zones with shielded tokens.
-* Cursebreaker removes opposing Equip Spells and temporary Spell modifiers
+* Cursebreaker negates pending opposing Spells, clears face-up opposing
+  Spells and removes temporary opposing Spell modifiers
   on your monsters. Magical Alms asks for a prediction on activation and
   each Standby Phase, capped at five or hand size plus one, whichever is lower.
   Ground Erosion lasts while its target stays in that zone. Impact Revive
@@ -118,11 +120,14 @@ choices adapt incomplete episode information to this game.
   Level 4, LIGHT, Machine and 0/0 before battle modifiers. Shunoros can
   call each arm from the hand or Deck when summoned.
 * Deuteros and Tritos replace the preceding Field. Deuteros adds healing
-  and attack cancellation. Tritos also protects monsters from targeted
-  opposing Spells and Traps and destruction by those effects.
+  and attack cancellation. Tritos may negate Spell and Trap effects
+  targeting your monsters. Non-targeting destruction still works.
 * Recycling Plant banishes its Machine
-  materials. Extinction Fist recovers recorded materials still in the GY.
-* Big Bang Dragon Blow is a playable Equip for Big Bang Blow. Landstar
+  materials. Extinction Fist destroys the attacker and recovers
+  recorded materials still in the GY.
+* The Claw of Hermos uses Big Bang Blow from hand or field to equip Big
+  Bang Dragon Blow from hand, Deck or a Set copy to a face-up ally. It
+  stays in the main deck for compatibility with saved decks. Landstar
   Shot lowers one opposing monster’s ATK by 400 when its wearer is destroyed.
   Reckless Parasite represents the parasites with a continuous effect.
 * Magical Neutralizing Force Field lasts one turn. Transfers redirect the

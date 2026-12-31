@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const DM=DuelMonsters,{define,H,card:C}=DM;
-  const name=c=>C.name(c.no);
+  const name=c=>c.token?.copyNo?c.token.name:C.name(c.no);
   const boost=(z,atk)=>z.links.push({kind:"self",stats:{atk}});
   const monsters={area:"monster"};
   const dark=(d,z)=>H.isAttr(d,z,"DARK");
@@ -130,7 +130,7 @@
   define("Poison Butterfly",{endPhase:async(d,z,p)=>{
     if(d.turnPlayer===p)await d.damage(p,500,"effect");
   }});
-  define("Rainbow Snake Eingana",{onToGrave:(d,c,p,from)=>from?.zone!=null&&H.destroyAll(d,d.monsters(1-p))});
+  define("Rainbow Snake Eingana",{onToGrave:(d,c,p)=>H.destroyAll(d,d.monsters(1-p))});
   define("Armored Centipede",{onDestroyByBattle:(d,z,p,v)=>{
     if(C.type(v.card.no)===DM.typeNo("Insect"))boost(z,500);
   }});
@@ -146,12 +146,14 @@
     if(why==="battle"&&H.canSummonHere(d,p)&&H.deckMon(d,p,warrior).length&&
       await d.yesNo(p,"Summon a Warrior?"))await summonDeck(d,p,warrior);
   }});
-  define("Ashingray",{flip:async(d,{p})=>{
-    if(!await H.discardOne(d,1-p))return;
-    const copy=c=>name(c)==="Ashingray";
-    if(H.canSummonHere(d,p)&&H.deckMon(d,p,copy).length&&await d.yesNo(p,"Set another Ashingray?"))
-      await summonDeck(d,p,copy,{faceUp:false,defense:true});
-  }});
+  define("Ashingray",{flip:(d,{p})=>H.discardOne(d,1-p),
+    onDestroyed:async(d,z,p,why)=>{
+      if(why!=="battle")return;
+      const copy=c=>name(c)==="Ashingray";
+      if(H.canSummonHere(d,p)&&H.deckMon(d,p,copy).length&&await d.yesNo(p,"Set another Ashingray?"))
+        await summonDeck(d,p,copy,{faceUp:false,defense:true});
+    }
+  });
   define("Necro Soldier",{standby:async(d,z,p)=>{
     if(d.turnPlayer===p||!H.canSummonHere(d,p))return;
     const pl=d.players[p],copies=pl.hand.concat(pl.deck).filter(c=>c.no===z.card.no);
@@ -312,7 +314,7 @@
       const z=await d.specialSummon(p,c,{defense:false});
       if(!z)continue;
       z.data.base={atk:Math.floor(C.atk(c.no)/2)};
-      z.data.cannotAttackTurn=z.data.noTributeTurn=d.turn;
+      z.data.cannotAttackTurn=z.data.noTributeSummonTurn=d.turn;
     }
   });
   define("Soldier Revolt",{activate:{when:"main",
@@ -553,7 +555,7 @@
       l.data.def=d.defOf(z);await d.sendToGrave(z.card,"tribute");return true;
     },
     target:(d,l)=>H.target(d,l,"Increase whose ATK?",z=>z.faceUp,monsters),
-    resolve:(d,l)=>{const z=H.t(d,l);if(z?.faceUp)boost(z,l.data.def);}
+    resolve:(d,l)=>{const z=H.t(d,l);if(z?.faceUp)d.addTemp(z,{atk:l.data.def},l.card);}
   }});
 
   // Original-series batch three.
@@ -603,13 +605,13 @@
       H.negateAttack(d);
     }
   },(d,{p})=>d.freeMonsterZone(p)>=0);
-  normal("Arduous Decision",(d,{p})=>free(d,p)&&d.players[p].deck.length>=2,async(d,{p})=>{
+  normal("Arduous Decision",(d,{p})=>free(d,p)&&!d.liveWith("preventDraw",p)&&!d.liveWith("noOtherDraws",1-p)&&d.players[p].deck.length>=2,async(d,{p})=>{
     const pair=d.players[p].deck.slice(0,2);
-    if(pair.length!==2)return;
+    if(pair.length!==2||await d.drawCards(p,2)!==2||d.over)return;
     const side=await d.choose(1-p,"Choose a hand.",["Left","Right"]);
     const chosen=pair[side==="Right"?1:0];
-    if(C.isMonster(chosen.no))await d.specialSummon(p,chosen,{ignoreConditions:true,position:"choose"});
-    for(const c of pair)if(d.players[p].deck.includes(c))await d.sendToGrave(c,"effect");
+    if(d.players[p].hand.includes(chosen)&&C.isMonster(chosen.no))await d.specialSummon(p,chosen,{ignoreConditions:true,position:"choose"});
+    for(const c of pair)if(d.players[p].hand.includes(c))await d.sendToGrave(c,"effect");
   });
   onDestruction("Vessel of Illusion",(d,l)=>spirit(l.event.card)&&free(d,l.p),
     (d,{p,event})=>summonCopy(d,p,copyToken(d,{card:event.card},"Spirit Token",false)));
@@ -1080,16 +1082,44 @@
     return (f.specialTurn===d.turn?f.specialCount:0)+(f.flipTurn===d.turn?f.flips:0);
   };
   targeted("Nighmare Tri-Mirror",(d,z,q,p)=>p===q&&z.faceUp&&free(d,p)&&triCount(d,p)>0,async(d,z,{p})=>{
-    const stats=copyToken(d,z,"Copy Token",false);
+    const stats=copyToken(d,z,d.name(z.card),false);
+    stats.copyNo=z.card.token?.copyNo||z.card.no;
     for(let i=0,n=triCount(d,p);i<n&&free(d,p);i++){
       const t=await summonCopy(d,p,stats);
       if(!t)break;t.data.cannotAttack=true;
     }
   });
-  setOnly("Ancient Key",(d,{p})=>free(d,p)>=2,async(d,{p})=>{
+  const gates=(d,p)=>inHandOrDeck(d,p,"Ancient Gate").concat(d.players[p].grave.filter(namedCard("Ancient Gate")));
+  setOnly("Ancient Key",(d,{p})=>free(d,p)>=2,async(d,{p,zone})=>{
+    zone.data.giants=[];
     for(let i=0;i<2;i++){
-      const z=await summonCopy(d,p,token("Stone Giant Token","Rock","EARTH",3,400,2000));
-      if(z){z.data.noTributeSummon=true;z.data.idleBurn=500;}
+      const z=await d.summonToken(p,token("Stone Giant Token","Rock","EARTH",3,400,2000),{defense:false});
+      if(z){
+        z.data.noTributeSummon=true;z.data.idleBurn=500;
+        zone.data.giants.push(z);
+      }
+    }
+  });
+  define("Ancient Key",{
+    onEvent:(d,key,p,e)=>{
+      if(e.type!=="position-changed"||e.p!==p||!key.data.giants?.includes(e.zone))return;
+      if(e.defense)e.zone.data.giantDefended=true;
+      else if(e.zone.data.giantDefended)e.zone.data.giantReturned=true;
+    },
+    ignition:{
+      can:(d,{p,zone})=>zone.data.giants?.length===2&&d.tributeLimit(p)>=2&&gates(d,p).length&&
+        zone.data.giants.every(m=>m.data.giantReturned&&!m.defense&&d.tributable(p).includes(m)),
+      cost:async(d,{zone})=>{
+        for(const z of [...zone.data.giants,zone])await d.sendToGrave(z.card,"tribute");
+      },
+      resolve:async(d,{p})=>{
+        const c=await d.pickCard(p,"Play Ancient Gate.",gates(d,p));
+        if(!c||d.freeSpellZone(p)<0||d.stopped("spell",p))return;
+        const search=d.players[p].deck.includes(c);
+        const link=await d.activate(p,{card:c,from:"hand"},null,null);
+        if(search)DM.shuffle(d,d.players[p].deck);
+        if(link)await d.buildChain([link],null);
+      }
     }
   });
   targeted("Spinning Wheel Spindle",(d,z,q,p)=>p!==q,async(d,z)=>{
@@ -1174,11 +1204,18 @@
       resolve:(d,l)=>{const m=l.zone.equippedTo;if(m&&d.locate(m))m.data.directTurn=d.turn;}
     }
   });
-  normal("Cursebreaker",(d,{p})=>H.st(d,1-p).some(s=>s.equippedTo&&d.controllerOf(s.equippedTo)===p&&isSpell(s.card))||
-    d.temp.some(t=>t.src?.owner===1-p&&isSpell(t.src)&&d.controllerOf(t.zone)===p),async(d,{p})=>{
-    d.temp=d.temp.filter(t=>!(t.src?.owner===1-p&&isSpell(t.src)&&d.controllerOf(t.zone)===p));
-    await H.destroyAll(d,H.st(d,1-p).filter(s=>s.equippedTo&&d.controllerOf(s.equippedTo)===p&&isSpell(s.card)));
-  });
+  const activeSpells=(d,p)=>H.st(d,1-p).filter(s=>s.faceUp&&isSpell(s.card));
+  const enemyModifier=(d,p,t)=>t.src?.owner===1-p&&isSpell(t.src)&&d.controllerOf(t.zone)===p;
+  define("Cursebreaker",{fastSpell:true,activate:{
+    speed:2,when:["main","chain"],
+    can:(d,{p,last})=>last?last.p!==p&&isSpell(last.card):
+      activeSpells(d,p).length>0||d.temp.some(t=>enemyModifier(d,p,t)),
+    resolve:async(d,{p,prev})=>{
+      for(let link=prev;link;link=link.prev)if(link.p!==p&&isSpell(link.card))link.negated=true;
+      d.temp=d.temp.filter(t=>!enemyModifier(d,p,t));
+      await H.destroyAll(d,activeSpells(d,p));
+    }
+  }});
   async function wear(d,p,c,m,stats){
     const i=d.freeSpellZone(p);
     if(i<0||!d.locate(m))return;
@@ -1259,7 +1296,7 @@
     await temple.resolve(d,l);
     await assembleSerket(d,l.p);
   }}});
-  setOnly("Ancient Gate",(d,{p})=>!!piece(d,p,"Ancient Key"),noop);
+  setOnly("Ancient Gate",()=>false,noop); // Played only by the Key.
   const ancient="Ancient Dragon",ruins=(d,p)=>["Ancient Gate","Ancient Giant","Ancient Tome"].map(n=>piece(d,p,n));
   const ancientPool=(d,p)=>inHandOrDeck(d,p,ancient).concat(H.graveMon(d,p,namedCard(ancient)));
   setOnly("Ancient City",()=>true,noop);
@@ -1369,7 +1406,7 @@
   define("Nightmare's Chains",{activate:{
     when:"chain",can:(d,l)=>l.last?.p===1-l.p&&C.isTrap(l.last.card.no)&&H.up(d).some(t=>name(t.card)==="Dark Magician"),
     target:(d,l)=>H.target(d,l,"Bind a Dark Magician.",z=>z.faceUp&&name(z.card)==="Dark Magician",monsters),
-    resolve:(d,l)=>{l.prev.negated=true;const t=H.t(d,l);if(t)t.data.cannotAttack=true;}
+    resolve:(d,l)=>{l.prev.negated=true;const t=H.t(d,l);if(t)t.data.chainedMagician=t.data.positionLocked=true;}
   }});
   define("Trap Displacement",{activate:{
     when:"chain",can:(d,l)=>l.last?.p===1-l.p&&C.isTrap(l.last.card.no)&&l.last.targets?.length===1&&
@@ -1517,7 +1554,7 @@
             d.players[old.p].zones[old.i]=null;d.players[l.p].zones[i]=s;
           }
         }
-        if(title==="Spell Transfer")await d.drawCards(l.p,1);
+        if(title==="Spell Transfer"&&await d.yesNo(l.p,"Draw a card?"))await d.drawCards(l.p,1);
       }
     }});
   }
@@ -1547,9 +1584,13 @@
   }});
   const compensation=(d,p)=>affordable(d,p,Infinity).filter(c=>C.level(c.no)<=4);
   define("Thirst for Compensation",{watchHand:true,activate:{when:"hand-gain",
-    can:(d,{p,event:e})=>e.p!==p&&free(d,p)>=e.count&&compensation(d,p).length>=e.count,
+    can:(d,{p,event:e})=>e.p!==p&&e.count>0&&free(d,p)>0&&compensation(d,p).length>0,
     resolve:async(d,{p,event:e})=>{
-      const list=await d.pickCards(p,"Choose monsters.",compensation(d,p),null,{count:e.count});
+      const pool=compensation(d,p),max=Math.min(free(d,p),e.count,pool.length);
+      if(!max)return;
+      const count=max===1?1:await d.choose(p,"How many monsters?",Array.from({length:max},(_,i)=>max-i));
+      if(!count)return;
+      const list=await d.pickCards(p,"Choose monsters.",pool,null,{count});
       for(const c of list||[])await d.specialSummon(p,c,{position:"choose"});
     }
   }});
@@ -1616,14 +1657,18 @@
     resolve:d=>d.jumpTurns(6)}});
 
   // Attack responses and forced battles.
-  atAttack("Class System",async d=>{
-    const m=d.attack.attacker;
-    m.data.classTurn=d.turn;m.data.classNegated=m.negated;m.negated=true;H.negateAttack(d);
-  },d=>d.attack.target&&C.kind(d.attack.attacker.card.no)!=="normal"&&H.lvl(d,d.attack.attacker)<=H.lvl(d,d.attack.target));
+  define("Class System",{activate:{when:["chain","before-damage"],
+    can:(d,{last,p})=>{
+      const a=d.attack;
+      return a?.p===1-p&&a.target&&!a.negated&&last?.p===a.p&&last.card===a.attacker.card&&
+        d.controllerOf(a.target)===p&&H.lvl(d,a.attacker)<=H.lvl(d,a.target);
+    },
+    resolve:(d,{prev})=>{prev.negated=true;H.negateAttack(d);}
+  }});
   define("Self Tribute",{watchDestruction:true,activate:{when:"would-destroy",
     can:(d,{p,event})=>event.p===p&&d.players[p].lp>1000,
     cost:(d,{p})=>d.payLp(p,1000),
-    resolve:(d,{p})=>{d.players[p].flags.shieldTurn=d.turn;}
+    resolve:(d,{event})=>{for(const m of event.zones)if(d.locate(m))m.data.selfTributeTurn=d.turn;}
   }});
   define("Divine Wind",{watchBurn:true,activate:{when:"monster-burn",
     can:(d,l)=>l.event.p===l.p,
@@ -1638,8 +1683,9 @@
     },resolve:stop
   }});
   atAttack("Extinction Fist",async d=>{
-    const a=d.attack;stop(d);
-    for(const c of a.attacker.data.materials||[])if(free(d,a.p)&&d.players[c.owner].grave.includes(c))
+    const a=d.attack,materials=a.attacker.data.materials||[];stop(d);
+    await d.destroy(a.attacker,"effect");
+    for(const c of materials)if(free(d,a.p)&&d.players[c.owner].grave.includes(c))
       await d.specialSummon(a.p,c,{position:"choose"});
   },d=>!d.attack.target&&["ritual","fusion"].includes(C.kind(d.attack.attacker.card.no)));
   atAttack("Guardian Formation",async(d,{p})=>{
@@ -1740,7 +1786,32 @@
       if(m)boost(m,-400);
     }
   });
-  define("Big Bang Dragon Blow",DM.equip((d,z)=>name(z.card)==="Big Bang Blow",{}));
+  // This weapon remains a main-deck Equip so existing collections and decks stay valid.
+  const weapon="Big Bang Dragon Blow";
+  define(weapon,{activate:{can:()=>false,resolve:noop}});
+  DM.hermosEquips=(d,p,fromHand)=>{
+    const pl=d.players[p];
+    const set=H.st(d,p).find(z=>!z.faceUp&&name(z.card)===weapon);
+    // Reserve space for Hermos itself if it has not yet been played.
+    if(!set&&pl.zones.slice(5,10).filter(Boolean).length>=(fromHand?4:5))return [];
+    const f=set?.card||inHandOrDeck(d,p,weapon)[0];
+    if(!f)return [];
+    const allies=H.up(d,p);
+    return pl.hand.concat(allies.map(z=>z.card))
+      .filter(c=>!c.token&&name(c)==="Big Bang Blow"&&allies.some(m=>m.card!==c))
+      .map(c=>({label:weapon+" ("+name(c)+")",c,f,equip:async()=>{
+        const m=await d.pickZone(p,"Equip Big Bang Dragon Blow to which monster?",(z,q)=>p===q&&z.faceUp,monsters);
+        if(!m)return;
+        const search=pl.deck.includes(f);
+        if(set){
+          if(!d.locate(set))return;
+          set.faceUp=true;d.equip(set,m,{});
+          await d.emit({type:"equip",card:f,to:m});
+          await d.event({type:"equipped",p,card:f,zone:m});
+        }else if(search||pl.hand.includes(f))await wear(d,p,f,m,{});
+        if(search)DM.shuffle(d,pl.deck);
+      }}));
+  };
   const blast={
     when:"any",speed:2,battleAction:true,can:(d,l)=>l.zone.equippedTo&&d.tributable(l.p).length&&d.monsters(1-l.p).length,
     cost:async(d,l)=>!!await tribute(d,l.p),

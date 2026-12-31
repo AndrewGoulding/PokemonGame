@@ -134,7 +134,10 @@ function setup(){
     put("Tom Thumb",1).defense=true;put("Ruby Dragon",1,1);
     await d.live(dragon).onDestroyByBattle(d,dragon,0,z);assert.equal(d.monsters(1).length,1);
     const snake=card("Rainbow Snake Eingana");a.hand.push(snake);
-    await d.discard(0,snake,"cost");assert.equal(d.monsters(1).length,1);
+    await d.discard(0,snake,"cost");assert(!d.monsters(1).length);
+    const milled=card("Rainbow Snake Eingana");a.deck.push(milled);put("Silver Fang",1);
+    await d.sendToGrave(milled,"effect");assert(!d.monsters(1).length);
+    put("Silver Fang",1);
     await d.sendToGrave(put("Rainbow Snake Eingana",0,2).card,"effect");assert(!d.monsters(1).length);
     put("Silver Fang",1);await d.specialSummon(0,card("Forest Hunter"));
     assert.equal(b.banished.length,1);
@@ -142,7 +145,10 @@ function setup(){
   {
     const {a,b,d,put}=setup();
     b.hand.push(card("Kuriboh",1));a.deck.push(card("Ashingray"));
-    await D.effectOf(N("Ashingray")).flip(d,{p:0});
+    const ash=put("Ashingray");ash.faceUp=false;
+    await d.flipUp(ash,"flip-summon");
+    assert.equal(b.hand.length,0);assert.equal(a.deck.length,1);
+    await d.destroy(ash,"battle");
     assert.equal(b.hand.length,0);assert(!a.zones[0].faceUp);
     const z=put("Necro Soldier",0,1);
     a.hand.push(card("Necro Soldier"));d.turnPlayer=1;
@@ -229,7 +235,9 @@ function setup(){
     const {d,a,put,play}=setup();
     a.grave.push(card("KC-1 Crayton"),card("Knight of Landstar"));
     await play("Junk Dealer");assert.equal(d.atkOf(a.zones[0]),750);
-    assert(!d.canAttack(a.zones[0],0));assert(!d.tributable(0).length);
+    assert(!d.canAttack(a.zones[0],0));assert.equal(d.tributable(0).length,2);
+    const high=card("Dark Magician");a.hand.push(high);
+    assert(!d.mainActions(0).some(o=>o.card===high&&o.act==="summon"));
     d.turn++;
     assert(d.canAttack(a.zones[0],0));assert.equal(d.tributable(0).length,2);
     const angel=put("Command Angel",0,2);assert.equal(d.atkOf(angel),1600);
@@ -360,7 +368,10 @@ function setup(){
   }
   {
     const {d,a,b,play,put}=setup();
+    const draws=[],emit=d.emit.bind(d);
+    d.emit=async e=>{if(e.type==="draw")draws.push(e.card);await emit(e);};
     a.deck.push(card("Ruby Dragon"),card("Dark Hole"));await play("Arduous Decision");
+    assert.equal(draws.length,2);assert.equal(a.zones[0].card,draws[0]);assert(a.grave.includes(draws[1]));
     assert.equal(a.zones[0].card.no,N("Ruby Dragon"));assert.equal(a.deck.length,0);
     put("Silver Fang",0,1);await play("Reflect Energy");assert.equal(b.lp,6800);
     await play("Mask of Impregnability");await d.attackWith(0,a.zones[1],null);assert.equal(b.lp,6800);
@@ -541,6 +552,47 @@ function setup(){
     const t=put("Over Boost",1),other=put("Over Boost",1,1);
     await d.attackWith(0,put("Ruby Dragon"),t);
     assert(!d.locate(t));assert(d.locate(other));
+  }
+  {
+    const {d,put,trap}=setup();put("Silver Fang");const m=put("Glassman",0,1);
+    await trap("Ambush Shield");assert.equal(d.atkOf(m),1900);
+    await d.finishTurn();assert.equal(d.atkOf(m),1100);
+  }
+  {
+    const {d,a,put,trap}=setup();put("Cyber Harpie Lady");
+    await d.specialSummon(1,card("Silver Fang",1));
+    await trap("Nighmare Tri-Mirror");
+    assert.equal(d.name(a.zones[1].card),"Cyber Harpie Lady");
+    const dragon=put("Harpie's Pet Dragon",0,2);
+    assert.equal(d.atkOf(dragon),D.card.atk(dragon.card.no)+600);
+  }
+  {
+    const {d,a,put,play}=setup();
+    put("Tom Thumb");a.grave.push(card("Judge Man"),card("Cannon Soldier"));
+    a.deck.push(card("Air Fortress Ziggurat"));await play("Junk Dealer");await play("Sky Union");
+    assert.equal(d.name(a.zones[0].card),"Air Fortress Ziggurat");
+  }
+  {
+    const {d,a,b,put}=react("Cursebreaker");
+    const ally=put("Glassman"),ongoing=put("Banner of Courage",1,6);
+    const hidden=put("Sparks",1,7);hidden.faceUp=false;
+    const c=card("Dark Hole",1);b.hand.push(c);
+    await d.doAction(1,{act:"activate",card:c,from:"hand"});
+    assert(d.locate(ally)&&d.locate(hidden));assert(!d.locate(ongoing));assert(!a.zones[5]);
+  }
+  for(const accept of [true,false]){
+    const {d,a,b,put}=setup();put("Orichalcos Tritos",0,10);
+    const target=put("Silver Fang"),c=card("Grave Arm",1);b.hand.push(c);
+    d.opts.controllers[0]={choose:(d,r)=>r.type==="yesno"?(accept?0:1):controller.choose(d,r)};
+    await d.doAction(1,{act:"activate",card:c,from:"hand"});
+    assert.equal(!!d.locate(target),accept);
+  }
+  for(const pile of ["hand","grave"]){
+    const {d,a,play}=setup();const c=card("Ancient Gate");a[pile].push(c);
+    await play("Ancient Key");const key=a.zones[5];
+    assert(!d.mainActions(0).some(o=>o.act==="activate"&&o.card===c));
+    for(const z of d.monsters(0)){await d.changePosition(z,true);await d.changePosition(z,false);}
+    await use(d,key);assert.equal(a.zones[5].card,c);
   }
   async function use(d,z){
     const o=d.mainActions(0).find(o=>o.act==="ignition"&&o.zone===z);
@@ -736,7 +788,16 @@ function setup(){
   }
   {
     const {d,a,put,play}=setup();
-    await play("Ancient Key");await play("Ancient Gate");await play("Ancient Tome");
+    await play("Ancient Key");const key=a.zones[5];
+    a.deck.push(card("Ancient Gate"));
+    const ready=()=>d.mainActions(0).some(o=>o.zone===key&&o.act==="ignition");
+    assert(!ready());
+    for(const z of d.monsters(0)){
+      assert(!ready());await d.changePosition(z,true);await d.changePosition(z,false);
+    }
+    await use(d,key);assert(!d.locate(key));assert.equal(d.monsters(0).length,0);
+    assert.equal(d.name(a.zones[5].card),"Ancient Gate");
+    await play("Ancient Tome");
     put("Ancient Giant",0,2);a.deck.push(card("Ancient Dragon"));
     await play("Ancient City");await use(d,a.zones[10]);
     assert(d.monsters(0).some(z=>d.name(z.card)==="Ancient Dragon"));
@@ -888,7 +949,7 @@ function setup(){
     await d.doAction(1,{act:"activate",card:s.card,zone:s,from:"field"});
     assert.equal(d.atkOf(z),2500);
     if(n==="Trap Displacement")assert.equal(d.atkOf(m),500);
-    else assert(!d.canAttack(z,0));
+    else {assert(!d.canAttack(z,0));assert(!d.canBeAttacked(z,0,m));}
   }
   for(const n of ["Clone Dragon","Ruklamba the Spirit King"]){
     const {d,a,put}=react(n);a.zones[5]=null;a.hand.push(card(n));
@@ -981,7 +1042,7 @@ function setup(){
     for(const n of ["The Seal of Orichalcos","Orichalcos Deuteros","Orichalcos Tritos"])await play(n);
     await use(d,a.zones[10]);assert.equal(a.lp,lp+500);assert.equal(d.atkOf(a.zones[0]),1700);
     const c=card("Dark Hole",1);b.hand.push(c);await d.doAction(1,{act:"activate",card:c,from:"hand"});
-    assert(a.zones[0]);
+    assert(!a.zones[0]);
   }
   {
     const {d,a,put}=setup();const z=put("Orichalcos Shunoros");
@@ -995,6 +1056,15 @@ function setup(){
     await d.destroy(z,"effect");assert(d.locate(z));assert.equal(a.lp,lp-1000);
   }
   {
+    const {d,a,put}=react("Self Tribute"),lp=a.lp;
+    const first=put("Silver Fang"),second=put("Glassman",0,1),other=put("Kuriboh",0,2);
+    await D.H.destroyAll(d,[first,second]);
+    assert(d.locate(first)&&d.locate(second));assert.equal(a.lp,lp-1000);
+    assert(await d.destroy(other,"effect"));
+    assert(await d.destroy(put("Tom Thumb",0,3),"effect"));
+    assert(!await d.destroy(first,"battle"));d.turn++;assert(await d.destroy(first,"effect"));
+  }
+  {
     const {d,a,b,put}=react("Divine Wind");const lp=a.lp;
     await d.runEffect({card:card("Cannon Soldier",1),p:1,resolve:()=>d.damage(0,500,"effect")});
     assert.equal(a.lp,lp);assert.equal(b.lp,lp-1000);
@@ -1002,6 +1072,20 @@ function setup(){
   {
     const {d,a,put}=react("Thirst for Compensation");a.hand.push(card("Glassman"));
     await d.toHand(card("Dark Magician",1),"effect");assert.equal(d.name(a.zones[0].card),"Glassman");
+  }
+  {
+    const {d,a,b}=react("Thirst for Compensation");
+    a.hand.push(card("Glassman"),card("Tom Thumb"));
+    for(let i=0;i<3;i++)b.deck.push(card("Silver Fang",1));
+    await d.drawCards(1,3);assert.equal(d.monsters(0).length,2);
+  }
+  {
+    const {d,a,b}=react("Thirst for Compensation");
+    const choose=d.opts.controllers[0].choose;
+    d.opts.controllers[0].choose=(d,r)=>r.prompt==="How many monsters?"?1:choose(d,r);
+    a.hand.push(card("Glassman"),card("Tom Thumb"));
+    b.deck.push(card("Silver Fang",1),card("Kuriboh",1));
+    await d.drawCards(1,2);assert.equal(d.monsters(0).length,1);assert.equal(a.hand.length,1);
   }
   {
     const {d,a,b,put}=react("Zombie's Jewel");b.deck.push(card("Glassman",1));
@@ -1039,8 +1123,27 @@ function setup(){
     assert.equal(a.lp,lp);assert.equal(b.lp,lp-(curse?500:200));assert.equal(a.hand.length,n==="Spell Transfer"?1:0);
   }
   {
+    const {d,a,b,put}=react("Spell Transfer");
+    const choose=d.opts.controllers[0].choose;
+    d.opts.controllers[0].choose=(d,r)=>r.type==="yesno"?1:choose(d,r);
+    const s=put("Sparks",1,5);s.faceUp=false;
+    await d.doAction(1,{act:"activate",card:s.card,from:"field",zone:s});
+    assert(!d.over&&!a.flags.deckOut);assert.equal(b.lp,7800);
+  }
+  {
     const {d,a,put}=react("Class System");const m=put("Disgraced Mage",1),t=put("Dark Magician");
-    await d.attackWith(1,m,t);assert(m.negated);assert(d.locate(m));
+    await d.attackWith(1,m,t);assert(!m.negated);assert(a.zones[5]&&!a.zones[5].faceUp);
+  }
+  {
+    const {d,a,b,put}=react("Class System");
+    const m=put("Active Guard",1),t=put("Dark Magician");
+    d.opts.controllers[1]={choose(d,r){
+      if(r.event?.type==="attack")return r.options.findIndex(o=>o.zone===m);
+      return controller.choose(d,r);
+    }};
+    await d.attackWith(1,m,t);
+    assert(!a.zones[5]);assert(d.locate(m));assert(!m.negated);
+    assert.notEqual(b.flags.safeThrough,d.turn);
   }
   {
     const {d,a,put}=react("Guardian Formation");const m=put("Guardian Sphinx");
@@ -1050,7 +1153,7 @@ function setup(){
   {
     const {d,a,b,put}=react("Extinction Fist");const m=put("Labyrinth Tank",1),lp=a.lp;
     m.data.materials=[card("Giga-Tech Wolf",1),card("Cannon Soldier",1)];b.grave.push(...m.data.materials);
-    await d.attackWith(1,m,null);assert.equal(d.monsters(1).length,3);assert.equal(a.lp,lp);
+    await d.attackWith(1,m,null);assert(!d.locate(m));assert.equal(d.monsters(1).length,2);assert.equal(a.lp,lp);
   }
   {
     const {d,a,b,put}=react("Mirage Ruler");const m=put("Glassman"),lp=a.lp;
@@ -1074,9 +1177,23 @@ function setup(){
   }
   {
     const {d,a,b,put,play}=setup();put("Big Bang Blow");put("Silver Fang",1);const lp=b.lp;
-    await play("Big Bang Dragon Blow");const s=a.zones[5];
+    const wearer=put("Glassman",0,1);
+    a.deck.push(card("Big Bang Dragon Blow"));
+    await play("The Claw of Hermos");const s=a.zones.find(z=>z?.equippedTo===wearer);
+    assert(s);assert(!a.zones[0]);assert.equal(s.card.no,N("Big Bang Dragon Blow"));
     assert(d.responses(0,{type:"attack",p:1},[]).some(o=>o.zone===s));
     await use(d,s);assert.equal(b.lp,lp-1200);
+  }
+  for(const from of ["set","hand"]){
+    const {d,a,put,play}=setup();
+    const wearer=put("Red-Eyes B. Dragon");
+    if(from==="set")put("Big Bang Dragon Blow",0,5).faceUp=false;
+    else a.hand.push(card("Big Bang Dragon Blow"));
+    a.hand.push(card("Big Bang Blow"));
+    assert(!d.mainActions(0).some(o=>o.act==="activate"&&o.card.no===N("Big Bang Dragon Blow")));
+    await play("The Claw of Hermos");
+    assert(a.zones.some(z=>z?.equippedTo===wearer&&z.card.no===N("Big Bang Dragon Blow")));
+    assert(a.grave.some(c=>c.no===N("Big Bang Blow")));
   }
   {
     const {d,a,put,play}=setup();put("Psychic Armor Head");await play("Data Brain");
