@@ -1138,21 +1138,16 @@
         case "CeladonCity_PokemonCenter_1F_EventScript_Nurse":
           await env.nurse(ev.map, ev.person);
           return;
-        // (This game's own TM counter: FireRed's Hyper Beam, and Dark Pulse, Flash Cannon, Stone Edge and Dazzling Gleam; its other
-        // TMs, Roar, Dig, Brick Break, Secret Power and Attract, are found elsewhere in Kanto.)
+        case "CeladonCity_DepartmentStore_1F_EventScript_Receptionist":
+          return env.manageBusiness(CeladonBusinesses.store,ev.person.text);
+        case "CeladonCity_GameCorner_EventScript_InfoClerk":
+          return env.manageBusiness(CeladonBusinesses.corner,ev.person.text);
         case "CeladonCity_DepartmentStore_2F_EventScript_ClerkTMs":
-          await env.mart(env.CELADON_TMS);
-          return;
         case "CeladonCity_DepartmentStore_4F_EventScript_Clerk":
-          await env.mart([...new Set([...ev.person.mart, "moon-stone", "sun-stone", "shiny-stone", "dusk-stone", "dawn-stone", "ice-stone"])]);
-          return;
         case "CeladonCity_DepartmentStore_2F_EventScript_ClerkItems":
         case "CeladonCity_DepartmentStore_5F_EventScript_ClerkXItems":
-          await env.mart(ev.person.mart);
-          return;
-        // (Beside the vitamins, this game's Wings.)
         case "CeladonCity_DepartmentStore_5F_EventScript_ClerkVitamins":
-          await env.mart(ev.person.mart.concat(["health-wing", "muscle-wing", "resist-wing", "genius-wing", "clever-wing", "swift-wing"]));
+          await env.mart(CeladonBusinesses.stock(env.player,ev.person),{exact:true});
           return;
         case "CeladonCity_EventScript_SoftboiledTutor":
           await env.moveTutor("Soft-Boiled", "tutorSoftboiled", "Text_Softboiled");
@@ -1975,6 +1970,7 @@
         // so a Pokémon that evolves by trading does (Kadabra, Machoke, Graveler,
         // Haunter, and those holding their item: Onix with a Metal Coat, ...);
         // he won't take one that wouldn't.
+        case "Game_EventScript_RouletteTable": return env.rouletteTable();
         case "Game_EventScript_PokerDealer": await env.pokerTable(); return;
         case "Game_EventScript_BlackjackDealer": await env.blackjackTable(); return;
         case "Game_EventScript_PokerTable": await env.pokerTable(); return;

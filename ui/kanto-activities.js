@@ -4,6 +4,84 @@
   "use strict";
 
   function create(env) {
+    async function manageBusiness(b,greeting){
+      const B=CeladonBusinesses,p=env.player,money=env.money;
+      if(!p.flags.gameClear){
+        await env.say(greeting);
+        return env.say("The Kanto Champion can buy this place someday!");
+      }
+      if(!B.state(p,b)){
+        await env.say("The "+b.name+" earns "+money(b.income)+" every "+B.steps+" steps. You can invest to earn more!");
+        if(p.money<b.price)return env.say("The price is "+money(b.price)+". You have "+money(p.money)+".");
+        if(!await env.confirm("Buy the "+b.name+" for "+money(b.price)+"?\nYou have "+money(p.money)+"."))return;
+        if(!B.buy(p,b))return;
+        await env.persist();
+        await env.say("You own the "+b.name+"! Come back here to collect your profits.");
+      }
+      const s=B.state(p,b);
+      for(;;){
+        const left=B.steps-s.steps;
+        const choice=await env.multichoice("Ready: "+money(s.pending)+"\n"+money(B.rate(p,b))+" in "+left+(left===1?" step.":" steps."),0,0,
+          ["Collect profits","Investments","Records","Leave"]);
+        if(choice===0){
+          const paid=B.collect(p,b);
+          if(paid)await env.say("You received "+money(paid)+"!");
+          if(s.pending)await env.say("Your wallet is full. I’ll hold the remaining "+money(s.pending)+".");
+          else if(!paid)await env.say("No profits to collect yet.");
+        }else if(choice===1){
+          const options=b.upgrades.map((u,i)=>{
+            const label=b===B.store?(i+1)+". "+u.label:u.label;
+            return label+"  "+(B.active(p,b,i)?"Owned":money(u.cost));
+          });
+          const i=await env.multichoice("Investments     "+money(p.money)+"\n"+money(B.rate(p,b))+" per "+B.steps+" steps",0,0,
+            [...options,"Back"],{shown:5,cursor:s.tier});
+          const u=b.upgrades[i];
+          if(!u)continue;
+          if(B.active(p,b,i)){await env.say("You already own that upgrade.");continue;}
+          if(b===B.store&&s.tier!==i){await env.say("Purchase tier "+(s.tier+1)+" first.");continue;}
+          if(p.money<u.cost){await env.say("You need "+money(u.cost)+" for that upgrade.");continue;}
+          const addition=u.floor?u.label+" on "+u.floor:u.label+" table in the card room";
+          await env.say(addition+" will earn an extra "+money(u.extra)+" every "+B.steps+" steps.");
+          if(await env.confirm("Invest "+money(u.cost)+" in "+u.label+"?")&&B.invest(p,b,i)){
+            B.syncRoom(p);
+            await env.persist();
+            await env.say(addition+" now available!");
+          }
+        }else if(choice===2){
+          await env.say(b.name+"\nTotal collected: "+money(s.profits));
+        }else return;
+      }
+    }
+
+    async function rouletteTable(){
+      if(!env.player.flags.celadonGameCorner?.roulette)return;
+      if(!env.player.flags.gotCoinCase)return env.say(env.T("CeladonCity_GameCorner_Text_CoinCaseIsRequired"));
+      const bets=["Red","Black","Odd","Even","Low","High"];
+      const stakes=[10,50,100,500];
+      while(env.coins()>=stakes[0]){
+        const stake=stakes[await env.multichoice("Roulette     "+env.coins()+" Coins\nHow much will you bet?",0,0,
+          [...stakes.map(n=>n+" Coins"),"Leave"])];
+        if(!stake)return;
+        if(stake>env.coins()){await env.say("You don’t have enough Coins.");continue;}
+        const i=await env.multichoice("Even bets pay 2×. Numbers pay 36×.\nZero only wins on a number bet.",0,0,
+          ["Red","Black","Odd","Even","Low (1–18)","High (19–36)","Single number","Back"],{shown:5});
+        let bet=bets[i];
+        if(i===6){
+          const numbers=Array.from({length:37},(_,n)=>n+"  "+(!n?"Green":NightTables.reds.includes(n)?"Red":"Black"));
+          bet=await env.multichoice("Pick a number",0,0,numbers,{shown:5});
+          if(!numbers[bet])continue;
+        }else if(!bet)continue;
+        if(!await env.confirm("Bet "+stake+" Coins on "+bet+"?"))continue;
+        const n=Math.floor(Math.random()*37),before=env.coins();
+        env.addCoins(stake*(NightTables.roulette(bet,n)-1));
+        await env.persist();
+        const diff=env.coins()-before;
+        await env.say("The wheel lands on "+n+" "+(!n?"green":NightTables.reds.includes(n)?"red":"black")+"!\n"+
+          (diff<0?"You lost "+stake+" Coins.":diff?"You won "+diff+" Coins!":"Your Coin Case is full."));
+      }
+      await env.say("You need at least 10 Coins to play.");
+    }
+
     async function berryPowderMan() {
       const f = env.player.flags, X = (k) => env.T("CeruleanCity_House1_Text_" + k);
       const berries = () => Object.keys(env.player.bag).filter((id) => /-berry$/.test(id) && env.player.bag[id] > 0);
@@ -251,6 +329,7 @@
     // The stakes (Poker.STAKES): low (200 Coins in, blinds 1 and 2), mid
     // (1,000; 5 and 10) or high (3,000; 15 and 30); the other players buy in the same.
     async function pokerTable() {
+      if(!env.player.flags.celadonGameCorner?.poker)return env.say("This table hasn’t opened yet.");
       if (!env.player.flags.gotCoinCase) { await env.say(env.T("CeladonCity_GameCorner_Text_CoinCaseIsRequired")); return; }
       await env.say(["Welcome to the poker table!\nWe play Texas Hold'em, fixed limit.",
         "Bets are the big blind, and twice that\non the turn and river."]);
@@ -285,6 +364,7 @@
     // Blackjack (game/blackjack.js, ui/blackjack.js; this game's own): bets
     // straight from your Coin Case.
     async function blackjackTable() {
+      if(!env.player.flags.celadonGameCorner?.blackjack)return env.say("This table hasn’t opened yet.");
       if (!env.player.flags.gotCoinCase) { await env.say(env.T("CeladonCity_GameCorner_Text_CoinCaseIsRequired")); return; }
       await env.say(["Welcome to the blackjack table!", "Bets are " + Blackjack.BETS[0] + " to " + Blackjack.BETS[Blackjack.BETS.length - 1] +
         " Coins. Blackjack pays\n3 to 2, and I stand on all 17s."]);
@@ -340,7 +420,9 @@
         [0, 2].forEach((i) => seat("blackjack", i));
         env.crowdCache = { day, people };
       }
-      return env.crowdCache.people.concat(mahjongPlayers());
+      const open=env.player.flags.celadonGameCorner||{};
+      const seated=env.crowdCache.people.filter((person,i)=>i<3?open.poker:open.blackjack);
+      return open.mahjong?seated.concat(mahjongPlayers()):seated;
     }
 
     // The three at the mahjong table, each a way to sit in with them.
@@ -361,6 +443,7 @@
     }
 
     async function mahjongTable() {
+      if(!env.player.flags.celadonGameCorner?.mahjong)return env.say("This table hasn’t opened yet.");
       if (!env.player.flags.gotCoinCase) { await env.say(env.T("CeladonCity_GameCorner_Text_CoinCaseIsRequired")); return; }
       const others = mahjongPlayers().map((p) => p.who);
       if (!(await env.confirm("Want to play with us?\nIt costs " + env.MAHJONG_BUY_IN + " Coins for the buy-in."))) { await env.say("Maybe next time, then."); return; }
@@ -422,6 +505,7 @@
     }
 
     return {
+      manageBusiness, rouletteTable,
       berryPowderMan,
       directCorner,
       chooseCrushBerry,

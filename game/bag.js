@@ -221,8 +221,8 @@
   // clerk's script, see tools/build-maps.js), at Gen 6 prices; and where it
   // sells a Repel, the Lure of the same kind beside it (this game's own).
   const LURES = { "repel": "lure", "super-repel": "super-lure", "max-repel": "max-lure" };
-  function martStock(items) {
-    items = [].concat(...(items || []).map((item) => (LURES[item] && !items.includes(LURES[item]) ? [item, LURES[item]] : [item])));
+  function martStock(items, {exact=false}={}) {
+    if(!exact) items = [].concat(...(items || []).map((item) => (LURES[item] && !items.includes(LURES[item]) ? [item, LURES[item]] : [item])));
     return items.filter((item) => price(item) > 0).map((item) => ({ item, price: price(item) }));
   }
 

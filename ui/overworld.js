@@ -144,6 +144,36 @@
     g.restore();
   }
 
+  function drawCardRoom(img,ox,oy){
+    const open=ctx.player.flags.celadonGameCorner||{};
+    for(const {id,area:[x,y,w,h]} of CeladonBusinesses.corner.upgrades){
+      const left=ox+x*TILE,top=oy+y*TILE;
+      if(id!=="roulette"){
+        if(!open[id])for(let j=0;j<h;j++)for(let i=0;i<w;i++)
+          g.drawImage(img,8*TILE,8*TILE,TILE,TILE,left+i*TILE,top+j*TILE,TILE,TILE);
+      }else if(open.roulette){
+        // Wooden rim, felt, wheel and three rows of red and black pockets.
+        g.save();
+        g.translate(left,top);
+        g.fillStyle="#613318";g.fillRect(0,0,w*TILE,TILE);
+        g.fillStyle="#258251";g.fillRect(2,2,w*TILE-4,TILE-4);
+        g.fillStyle="#f3cf7b";g.fillRect(19,2,40,12);
+        g.fillStyle="#278353";g.fillRect(20,3,3,10);
+        for(let n=1;n<=36;n++){
+          g.fillStyle=NightTables.reds.includes(n)?"#c53234":"#241d29";
+          g.fillRect(24+3*Math.floor((n-1)/3),10-3*((n-1)%3),2,2);
+        }
+        for(let i=0;i<16;i++){
+          g.fillStyle=i%2?"#dd3837":"#261e27";
+          g.beginPath();g.moveTo(10,8);g.arc(10,8,7,i*Math.PI/8,(i+1)*Math.PI/8);g.fill();
+        }
+        g.fillStyle="#f6cb72";g.fillRect(8,6,4,4);
+        g.fillStyle="white";g.fillRect(13,3,2,2);
+        g.restore();
+      }
+    }
+  }
+
   // Crop before drawing so large cave images and adjoining routes share
   // exact pixel edges. Keep source and destination sizes identical.
   function drawMapLayer(name, img, x, y) {
@@ -2401,6 +2431,7 @@
       const img = mapImage(name);
       if (ready(img)) {
         drawMapLayer(name, img, ox - camX, oy - camY);
+        if (name === CeladonBusinesses.room) drawCardRoom(img,ox-camX,oy-camY);
         if (name === "CeladonCity_Restaurant") {
           const shop=ctx.player.flags.celadonRestaurant;
           drawRestaurantDecor(ox-camX,oy-camY,shop?.seating||0,shop?.decor);
@@ -2614,6 +2645,7 @@
   // Shows the world and lets the player walk until something needs the game.
   async function explore(context) {
     window.CeladonRestaurant?.syncMap(context.player);
+    CeladonBusinesses.syncRoom(context.player);
     ctx = context;
     const loc = ctx.player.location;
     const sameMap = me.map === loc.map;

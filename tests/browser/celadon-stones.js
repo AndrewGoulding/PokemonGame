@@ -1,7 +1,7 @@
 "use strict";
 const T=require("./lib"),assert=require("node:assert/strict");
 (async()=>{
-  const s=await T.start(null,{map:"CeladonCity_DepartmentStore_4F",x:3,y:11,facing:"down"});
+  const s=await T.start(p=>{p.flags.gameClear=true;p.flags.celadonStore={tier:2,steps:0,pending:0,profits:0};},{map:"CeladonCity_DepartmentStore_4F",x:3,y:11,facing:"down"});
   try{
     await s.boot();
     await s.eval(()=>{

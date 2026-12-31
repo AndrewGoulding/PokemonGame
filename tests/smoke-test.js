@@ -814,8 +814,8 @@ for (const share of [false, true]) {
     // a vitamin says which base stat rose.
     const bagJs0 = fs.readFileSync(path.join(root, "ui/bag-screen.js"), "utf8"), shopJs0 = fs.readFileSync(path.join(root, "ui/shop-screen.js"), "utf8");
     const gJs0 = readGameSource();
-    const vit = gJs0.slice(gJs0.indexOf('case "CeladonCity_DepartmentStore_5F_EventScript_ClerkVitamins"'));
-    assert(!/exp-candy/.test(vit.slice(0, vit.indexOf("return;"))) && /"swift-wing"\]\)\);/.test(vit), "no Exp. Candies at Celadon's vitamin counter");
+    const vit = WORLD_MAPS.CeladonCity_DepartmentStore_5F.people.find(p=>p.script.endsWith("ClerkVitamins"));
+    assert.deepStrictEqual(CeladonBusinesses.stock({flags:{}},vit),["health-wing","muscle-wing","resist-wing","genius-wing","clever-wing","swift-wing"]);
     assert(/smallNames: stock\.length > 0 && stock\.every\(\(id\) => \/\^\(tm\|hm\)\\d\/\.test\(id\)\)/.test(gJs0) && /\(it && st\.opts\.smallNames\) \|\| s\.textWidth\(name\) > room/.test(shopJs0), "TM counter: small names");
     assert(/kind: "count", n: 1, max: it\.qty, price: unit/.test(bagJs0) && !/Math\.min\(it\.qty, 99\)/.test(bagJs0), "sell more than 99");
     assert(/name \+ "'s base " \+ STAT_NAMES\[eff\.ev\] \+ "\\nrose\."/.test(gJs0) && ItemUse.effect("calcium").ev === "spa" && ItemUse.effect("swift-wing").ev === "spe", "vitamin message names the stat");
@@ -7169,9 +7169,9 @@ for (const p of WORLD_MAPS.Route21_North.people.filter((q) => /_(Lil|Ian)$/.test
     assert(starts.some((s) => World.walkable(s, occupied, 9999).has(b.x + "," + b.y)), b.item + " is reachable");
   }
   assert(/when: \(f\) => f\.foughtMewtwo/.test(gameJs), "Mewtwonites once Mewtwo is caught or beaten");
-  // Celadon Dept. Store 2F's TM counter: Hyper Beam, Dark Pulse, Flash Cannon and Stone Edge, each a TM of this game.
-  assert(/const CELADON_TMS = \["Hyper Beam", "Dark Pulse", "Flash Cannon", "Stone Edge", "Dazzling Gleam"\]/.test(gameJs) && /await mart\(CELADON_TMS\)/.test(gameJs));
-  for (const mv of ["Hyper Beam", "Dark Pulse", "Flash Cannon", "Stone Edge", "Dazzling Gleam"]) assert(Bag.machines().some((m) => /^tm/.test(m) && Bag.machineMove(m) === mv), mv + "'s TM");
+  const tmClerk=WORLD_MAPS.CeladonCity_DepartmentStore_2F.people.find(p=>p.script.endsWith("ClerkTMs"));
+  assert.deepStrictEqual(CeladonBusinesses.stock({flags:{}},tmClerk).map(Bag.machineMove),
+    ["Roar","Hyper Beam","Dig","Brick Break","Secret Power","Attract"]);
   // Hoenn's Mega Stones (Omega Ruby and Alpha Sapphire's), and the Megas of Wally, Steven, Maxie and Archie.
   for (const id of ["sceptilite", "blazikenite", "swampertite", "gardevoirite", "galladite", "mawilite", "aggronite", "medichamite", "manectite",
     "sharpedonite", "cameruptite", "altarianite", "sablenite", "banettite", "absolite", "glalitite", "metagrossite", "salamencite"]) assert(all.has(id), id + " can be found");

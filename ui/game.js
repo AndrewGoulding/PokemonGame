@@ -19,7 +19,8 @@
     get BT_NURSE() { return BT_NURSE; },
     get BT_RECEPTION() { return BT_RECEPTION; },
     get BT_SIGN() { return BT_SIGN; },
-    get CELADON_TMS() { return CELADON_TMS; },
+    get manageBusiness() { return manageBusiness; },
+    get rouletteTable() { return rouletteTable; },
     get CELIO() { return CELIO; },
     get CHAMPION_TEAM() { return CHAMPION_TEAM; },
     get CHANSEY_DANCE() { return CHANSEY_DANCE; },
@@ -545,6 +546,7 @@
     voltorbFlip,
     tableStars,
     starNotice,
+    manageBusiness, rouletteTable,
     pokerTable,
     blackjackTable,
     crowdLooks,
@@ -2813,14 +2815,14 @@
   // A Poké Mart (src/shop.c), selling `stock` (its FireRed list of item ids):
   // "Hi, there! May I help you?" with Buy / Sell / See ya! in a window at the
   // top left; Buy opens FireRed's buy screen (ui/shop-screen.js), Sell the Bag.
-  async function mart(stock) {
+  async function mart(stock, options) {
     let text = T("Text_MayIHelpYou")[0];
     for (;;) {
       Screen.say(fill(text));
       await Screen.printed();
       clearMenu();
       const { index } = await pcMenu(["Buy", "Sell", "See ya!"], { left: 2, top: 1, width: 12 });
-      if (index === 0) await martBuy(stock);
+      if (index === 0) await martBuy(stock, options);
       else if (index === 1) await martSell();
       else { await say("Please come again!"); return; }
       await persist();
@@ -2829,11 +2831,11 @@
   }
 
   // The buy screen: the map round you shows at its left.
-  function martBuy(stock) {
+  function martBuy(stock, options) {
     Screen.say("");
     const at = Overworld.position(), d = World.DIRS ? World.DIRS[at.facing] : null;
     const [dx, dy] = d || ({ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] })[at.facing] || [0, -1];
-    const offers=Bag.martStock(stock).map((x) => ({ id: x.item, name: Bag.name(x.item), price: Math.floor(x.price*UnovaFunfest.scale(player,"BARGAIN")), desc: Bag.description(x.item), icon: Bag.sprite(x.item) }));
+    const offers=Bag.martStock(stock,options).map((x) => ({ id: x.item, name: Bag.name(x.item), price: Math.floor(x.price*UnovaFunfest.scale(player,"BARGAIN")), desc: Bag.description(x.item), icon: Bag.sprite(x.item) }));
     return ShopScreen.open({
       frame: GameOptions.get().frame,
       items: offers,
@@ -5007,6 +5009,9 @@
   for (const map of Object.values(WORLD_MAPS)) if (["hub","yugioh","kamurocho","bikini","alefgard"].includes(map.realm))
     for (const obj of [...map.signs,...map.triggers,...map.people]) if (obj.script) SPECIAL.add(obj.script);
   for (const id of ["Machine","Sign","Scientist"]) SPECIAL.add("TimeMachine_EventScript_"+id);
+  SPECIAL.add("CeladonCity_DepartmentStore_1F_EventScript_Receptionist");
+  SPECIAL.add("CeladonCity_GameCorner_EventScript_InfoClerk");
+  SPECIAL.add("Game_EventScript_RouletteTable");
   SPECIAL.add("CeladonRestaurant_Guest");
   for (const d of RaidDens.DENS) SPECIAL.add(d.script);
   // (Realgam Tower's Admins, Orre's: realgamAdmin(); the door on to its Colosseum, realgamDoor().)
@@ -5480,9 +5485,6 @@
     return true;
   }
 
-  // Celadon Dept. Store 2F's TM counter: Hyper Beam, Dark Pulse, Flash Cannon, Stone Edge and Dazzling Gleam (by the move, this
-  // game's numbers).
-  const CELADON_TMS = ["Hyper Beam", "Dark Pulse", "Flash Cannon", "Stone Edge", "Dazzling Gleam"].map((mv) => Bag.machines().find((m) => /^tm/.test(m) && Bag.machineMove(m) === mv));
   // What the move tutors charge each time they teach.
   const TUTOR_PRICE = 10000;
 
@@ -12954,18 +12956,6 @@
     SPECIAL.add(PEWTER_FOSSIL_SCIENTIST);
   }
 
-  // (This game's own: a second clerk behind the counter of Saffron City's Poké Mart, who sells the special
-  // Poké Balls.)
-  const SAFFRON_BALL_STOCK = ["ultra-ball", "timer-ball", "quick-ball", "dusk-ball", "repeat-ball", "net-ball", "nest-ball", "dive-ball",
-    "heal-ball", "luxury-ball", "premier-ball"];
-  {
-    const m = window.WORLD_MAPS.SaffronCity_Mart;
-    if (m && !m.people.some((p) => p.localId === "LOCALID_SAFFRON_BALL_CLERK")) {
-      m.people.push({ id: 953, x: 2, y: 2, movement: "face_right", rangeX: 0, rangeY: 0, script: "SaffronCity_Mart_EventScript_Clerk", flag: null,
-        text: ["Hi, there!\nMay I help you?"], mart: SAFFRON_BALL_STOCK, localId: "LOCALID_SAFFRON_BALL_CLERK", sprite: "clerk", width: 16, height: 32, frames: 9 });
-    }
-  }
-
   // ---------- The Safari Game ----------
   //
   // FireRed's (src/safari_zone.c, FuchsiaCity_SafariZone_Entrance's scripts):
@@ -15010,7 +15000,7 @@
         landAvatar: () => (onCyclingRoad() ? "bike" : "walk"),
         onAvatar: (mode) => {if(mode!=="walk"&&Kalos.owns(player.location.map)){Kalos.state(player).riding=false;Kalos.state(player).skiddoRiding=false;Kalos.state(player).mamoswineRiding=false;}if(mode!=="walk")SinnohRadar.clear(player);music(avatarMusic(mode) || (window.WORLD_MAPS[player.location.map] || {}).music);},
         drawTracker: (g,x,y,cast) => DexNavScreen.draw(g,player,x,y,cast),
-        onTravelStep: () => CeladonRestaurant.step(player),
+        onTravelStep: () => { CeladonRestaurant.step(player); CeladonBusinesses.step(player); },
         onStep: origin => {
           if(player.location.map===Rescue.woods){
             const event=Rescue.step(player,origin);

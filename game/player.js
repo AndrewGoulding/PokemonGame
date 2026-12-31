@@ -527,6 +527,9 @@
     player.repelSteps = Math.max(0, data.repelSteps | 0);
     player.lureSteps = Math.max(0, data.lureSteps | 0);
     player.playTimeMs = Math.max(0, +data.playTimeMs || 0);
+    for(const key of ["celadonStore","celadonGameCorner"]){
+      if(player.flags[key])player.flags[key]={...player.flags[key]};
+    }
     if(player.flags.celadonRestaurant){
       player.flags.celadonRestaurant={...player.flags.celadonRestaurant};
       window.CeladonRestaurant?.migrate(player);

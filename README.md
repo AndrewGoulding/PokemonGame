@@ -1044,6 +1044,41 @@ consecutive correct order up to ₽800. A wrong or expired order breaks the
 streak. Press B to pause, then A to end early and keep your tips or B to
 resume.
 
+## Celadon Dept. Store and Game Corner
+
+After winning the Kanto League, talk to the 1F receptionist at the Dept.
+Store or the information clerk to the left of the Game Corner coin seller.
+Each clerk handles purchases, investments and profit collection. Each
+business counts 1,000 walking steps independently across realms. The
+rate at the end of each interval determines that payout. Unclaimed
+earnings stay with the clerk, including any amount over the wallet limit.
+
+The **Dept. Store** costs ₽200,000 and earns ₽5,000 per 1,000 steps.
+Buy the following tiers in order to reach ₽14,000 per 1,000 steps.
+
+| Tier | New stock | Floor | Cost | Extra per 1,000 steps |
+|---|---|---|---:|---:|
+| 1 | Protect, Aerial Ace, Flame Charge, False Swipe, Thunder Wave, Frost Breath | 2F | ₽25,000 | ₽750 |
+| 2 | Moon, Sun, Shiny, Dusk, Dawn and Ice Stones | 4F | ₽40,000 | ₽1,000 |
+| 3 | All six vitamins alongside Wings | 5F | ₽55,000 | ₽1,250 |
+| 4 | Eleven specialty Balls formerly sold in Saffron | 2F | ₽70,000 | ₽1,500 |
+| 5 | Dark Pulse, Flash Cannon, Stone Edge, Dazzling Gleam, Ice Beam, Thunderbolt, Flamethrower, Shadow Ball | 2F | ₽90,000 | ₽2,000 |
+| 6 | Exp. Candy XS through XL | 5F | ₽120,000 | ₽2,500 |
+
+The **Game Corner** costs ₽150,000 and earns ₽3,750 per 1,000 steps.
+Slots are available from the start with a Coin Case. Buy tables in any
+order to open them in the back room and reach ₽10,250 per 1,000 steps.
+
+| Table | Cost | Extra per 1,000 steps |
+|---|---:|---:|
+| Mahjong | ₽50,000 | ₽1,250 |
+| Poker | ₽80,000 | ₽2,000 |
+| Blackjack | ₽60,000 | ₽1,500 |
+| Roulette | ₽70,000 | ₽1,750 |
+
+Roulette uses a single zero. A winning number returns 36 times the stake.
+Color, parity and high or low bets return twice the stake and lose on zero.
+
 ## Overworld maps
 
 The maps are FireRed's, converted from the [pret/pokefirered](https://github.com/pret/pokefirered)
@@ -1092,9 +1127,11 @@ guard), and the Underground Path's east entrance and tunnel, and its west
 entrance onto Route 7, with its gate to Saffron, and Celadon City: its Pokémon
 Center, the Department Store (five floors and the roof; the elevator takes you
 to any floor: FireRed's floor list and its "Now on:" window, and the car shakes
-while it hums, then dings; the 2F TM counter (this game's own: Hyper Beam, Dark Pulse, Flash Cannon, Stone Edge and Dazzling Gleam; FireRed's others there are found elsewhere in Kanto; every name in the small font, as the long ones must be), the 4F toys and stones, the 5F drugstore (its vitamin
-counter also sells the six Wings, ₽300 each); the
-Counter tutor on 3F; on the roof, vending machines with Fresh Water, Soda Pop
+while it hums, then dings; the 2F TM counter starts with Roar,
+Hyper Beam, Dig, Brick Break, Secret Power and Attract. The 4F counter
+sells toys and stones. On 5F, the drugstore starts with six Wings at ₽300
+each in place of vitamins. See Celadon investments above for upgrades.
+Other services include the Counter tutor on 3F; on the roof, vending machines with Fresh Water, Soda Pop
 and Lemonade (FireRed's list with the prices, and your money in its box at the
 top left), and a thirsty girl who swaps TM16 Light Screen, TM20 Safeguard or
 TM33 Reflect for a drink she hasn't had), the Condominiums (the old lady's Tea:
@@ -1109,7 +1146,7 @@ find them on the floor, and play FireRed's slot machines (its reels, odds,
 lines and payouts, from `src/slot_machine.c`), or go through the doorway in
 the back wall (left of the stairs) to the card room (this game's own, built
 from the Game Corner's tiles by `tools/build-card-room.js` into
-`data/card-room.js`), where the dealers stand at the poker and blackjack
+`data/card-room.js`), where purchased tables appear. Dealers stand at the poker and blackjack
 tables and the regulars sit in the chairs around them (people in all sorts
 of clothes, the same all day: three at poker, two at blackjack), and three
 players sit at the mahjong table with a chair free. Play

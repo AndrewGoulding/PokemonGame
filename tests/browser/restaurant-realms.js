@@ -6,6 +6,8 @@ const T=require("./lib"),assert=require("node:assert/strict");
     Realms.enter(p,"duel");
     p.money=1234;
     p.flags.celadonRestaurant={steps:999,pending:0,profits:0,best:0,seating:1};
+    p.flags.celadonStore={steps:999,pending:0,profits:0,tier:1};
+    p.flags.celadonGameCorner={steps:999,pending:0,profits:0,poker:true};
   },{map:"RD_07",x:5,y:5,facing:"up"});
   try{
     await s.boot();
@@ -18,6 +20,8 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert(p.location.x>5);
     assert.equal(p.money,1234);
     assert.equal(p.flags.celadonRestaurant.pending,3500);
+    assert.equal(p.flags.celadonStore.pending,5750);
+    assert.equal(p.flags.celadonGameCorner.pending,5750);
     assert.equal(p.flags.celadonRestaurant.steps,p.location.x-6);
     assert.equal(p.flags.celadonRestaurant.profits,0);
     assert.equal(await s.eval(()=>CeladonRestaurant.collect(Game.player)),3500);
