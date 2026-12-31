@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 global.window=global;
 for(const file of ["data/duel-cards","data/duel-anime","game/duel-engine","game/duel-anime","game/duel","game/kame-game"])require("../"+file);
 const D=DuelMonsters,N=D.numberOf,ids=YUGIOH_CARDS.anime;
-assert.equal(ids.length,212);
+assert.equal(ids.length,257);
 const tracker=require("node:fs").readFileSync(__dirname+"/../docs/duel-anime.csv","utf8");
 const playable=[...tracker.matchAll(/^(\d+),.*?,Playable,/gm)].map(m=>Number(m[1]));
 assert.deepEqual(playable.sort((a,b)=>a-b),Array.from(ids));
@@ -908,6 +908,209 @@ function setup(){
       await d.attackWith(0,m,d.monsters(1)[0]);
     };
     await d.playTurn();assert.equal(battles,2);assert.equal(d.phase,"end");
+  }
+  assert.equal(D.card.atk(N("Glassman")),1100);assert.equal(D.card.def(N("Glassman")),1000);
+  assert(!ids.some(i=>["Death Hand","Dragon Revival Ritual"].includes(D.card.name(i))));
+  {
+    const {d,a,b,put,play}=setup();
+    const m=put("Silver Fang",1);b.deck.push(card("Parasite Paracide",1));
+    await play("Reckless Parasite");assert.equal(d.stats(m).type,D.typeNo("Insect"));assert(!d.tributable(1).length);
+    await d.destroy(a.zones[5],"effect");assert(d.tributable(1).includes(m));
+  }
+  {
+    const {d,a,b,put,play}=setup();
+    const m=put("Parasite Caterpillar"),att=put("Silver Fang",1);
+    a.deck.push(card("Poison Butterfly"));d.turnPlayer=1;
+    await d.attackWith(1,att,m);const s=a.zones[5];
+    assert.equal(s.equippedTo,att);assert(!d.canBeAttacked(att,1));assert(!d.tributable(1).length);
+    for(let i=0;i<3;i++)await d.live(s).standby(d,s,0);
+    assert.equal(d.name(b.zones[0].card),"Poison Butterfly");
+  }
+  {
+    const {d,a,put,play,trap}=setup();
+    const z=put("Silver Fang",1);await trap("Crystal Seal");
+    assert(!d.canAttack(z,1));assert(!d.tributable(1).length);
+    assert(!await d.destroy(a.zones[5],"effect"));await play("Lightning Saber");
+    assert(d.tributable(1).includes(z));
+  }
+  {
+    const {d,put,a,trap}=setup();await trap("Limit Tribute");
+    const z=put("Silver Fang");put("Glassman",0,1);a.hand.push(card("Dark Magician"));
+    assert(!d.mainActions(0).some(o=>o.act==="summon"));
+    await d.sendToGrave(z.card,"tribute");assert(!d.tributable(0).length);d.turn++;assert(d.tributable(0).length);
+  }
+  {
+    const {d,a,put,play}=setup();const z=put("Silver Fang");await play("Spirit Sword of Sealing");
+    assert(!d.locate(z));assert(!a.banished.length);await d.destroy(put("Glassman"),"effect");
+    assert.equal(a.zones[0].card,z.card);
+  }
+  {
+    const {d,a,b,put,play}=setup();a.grave.push(card("Kuriboh"));
+    await play("Cursed Twin Dolls");assert.equal(a.banished.length,1);
+    const lp=b.lp;await d.destroy(put("Silver Fang",1),"effect");assert.equal(b.lp,lp+200);
+    await d.destroy(put("Silver Fang"),"effect");assert.equal(a.banished.length,2);
+  }
+  {
+    const {d,a,b,put,play}=setup();const z=put("Disgraced Mage");
+    await d.attackWith(0,z,put("Silver Fang",1));assert.equal(b.deck.length,1);
+    a.hand.push(card("Kuriboh"));const lp=a.lp;
+    await d.attackWith(1,put("Blue-Eyes White Dragon",1),z);assert.equal(a.lp,lp);assert.equal(a.deck.length,2);
+  }
+  {
+    const {d,a,put,play}=setup();a.banished.push(card("Dian Keto the Cure Master"));
+    const lp=a.lp;await play("Aria From Beyond");assert.equal(a.lp,lp+1000);
+    a.hand.push(card("Kuriboh"),card("Glassman"),card("Dark Magician Girl"));put("Silver Fang");
+    await play("Magical Academy");assert.equal(d.atkOf(a.zones[0]),2500);assert.equal(d.stats(a.zones[0]).level,8);
+  }
+  {
+    const {d,a,put,play}=setup();a.hand.push(card("Glassman"));a.deck.push(card("Dian Keto the Cure Master"));
+    const lp=a.lp;await play("Spell Textbook");assert.equal(a.lp,lp+1000);assert.equal(a.hand.length,0);
+  }
+  {
+    const {d,a,b,put,play}=setup();put("Silver Fang");const lp=a.lp;
+    for(const n of ["The Seal of Orichalcos","Orichalcos Deuteros","Orichalcos Tritos"])await play(n);
+    await use(d,a.zones[10]);assert.equal(a.lp,lp+500);assert.equal(d.atkOf(a.zones[0]),1700);
+    const c=card("Dark Hole",1);b.hand.push(c);await d.doAction(1,{act:"activate",card:c,from:"hand"});
+    assert(a.zones[0]);
+  }
+  {
+    const {d,a,put}=setup();const z=put("Orichalcos Shunoros");
+    a.deck.push(card("Orichalcos Dexia"),card("Orichalcos Aristeros"));
+    await d.summoned(0,z,"special");assert.equal(d.monsters(0).length,3);
+    const m=put("Silver Fang",1);assert(!await d.destroy(a.zones[1],"effect"));
+    await d.attackWith(0,a.zones[2],m);assert(!d.locate(m));assert.equal(d.atkOf(a.zones[2]),0);
+  }
+  {
+    const {d,a,put}=react("Self Tribute");const z=put("Silver Fang"),lp=a.lp;
+    await d.destroy(z,"effect");assert(d.locate(z));assert.equal(a.lp,lp-1000);
+  }
+  {
+    const {d,a,b,put}=react("Divine Wind");const lp=a.lp;
+    await d.runEffect({card:card("Cannon Soldier",1),p:1,resolve:()=>d.damage(0,500,"effect")});
+    assert.equal(a.lp,lp);assert.equal(b.lp,lp-1000);
+  }
+  {
+    const {d,a,put}=react("Thirst for Compensation");a.hand.push(card("Glassman"));
+    await d.toHand(card("Dark Magician",1),"effect");assert.equal(d.name(a.zones[0].card),"Glassman");
+  }
+  {
+    const {d,a,b,put}=react("Zombie's Jewel");b.deck.push(card("Glassman",1));
+    const spell=card("Dark Hole",1);await d.sendToGrave(spell,"effect");assert(a.hand.includes(spell));assert(!b.deck.length);
+  }
+  {
+    const {d,a,put,play}=setup();a.grave.push(card("Giga-Tech Wolf"),card("Cannon Soldier"));
+    a.fusion.push(card("Labyrinth Tank"));await play("Recycling Plant");
+    const z=a.zones[0];assert.equal(d.name(z.card),"Labyrinth Tank");assert.equal(a.banished.length,2);
+    z.attacks=1;await play("Quick Attack");assert(d.canAttack(z,0));
+  }
+  {
+    const {d,a,put,play}=setup();const z=put("Glassman");await play("Masked Doll");await play("Mask of Brutality");
+    const mask=a.zones[6],lp=a.lp;await d.live(mask).standby(d,mask,0);assert.equal(a.lp,lp);assert.equal(d.atkOf(z),2100);
+  }
+  {
+    const {d,a,put,play}=setup();const m=put("Glassman");
+    await play("Magical Neutralizing Force Field");await play("Dark Hole");assert(d.locate(m));
+  }
+  {
+    const {d,a,b,put,play}=setup();a.deck.push(card("Dark Hole"));b.deck.push(card("Sparks",1));
+    await play("Spell Sanctuary");assert.equal(a.hand.length,1);assert.equal(b.hand.length,1);
+    assert(d.responses(1,{type:"attack",p:0},[]).some(o=>o.card===b.hand[0]));
+  }
+  {
+    const {d,a,b,put}=react("Joyful Doom");put("Silver Fang",1);
+    const c=card("Heavy Metal King",1);b.hand.push(c);d.phase="main1";const lp=a.lp;
+    await d.doAction(1,d.mainActions(1).find(o=>o.act==="summon"&&o.card===c));assert.equal(a.lp,lp+1200);
+  }
+  for(const n of ["Spell Transfer","Bounce Spell","Curse Transfer"]){
+    const {d,a,b,put}=react(n),lp=a.lp;
+    a.deck.push(card("Kuriboh"));const curse=n==="Curse Transfer";
+    const s=put(curse?"Just Desserts":"Sparks",1,5);s.faceUp=false;
+    put("Glassman",1);await d.doAction(1,{act:"activate",card:s.card,from:"field",zone:s});
+    assert.equal(a.lp,lp);assert.equal(b.lp,lp-(curse?500:200));assert.equal(a.hand.length,n==="Spell Transfer"?1:0);
+  }
+  {
+    const {d,a,put}=react("Class System");const m=put("Disgraced Mage",1),t=put("Dark Magician");
+    await d.attackWith(1,m,t);assert(m.negated);assert(d.locate(m));
+  }
+  {
+    const {d,a,put}=react("Guardian Formation");const m=put("Guardian Sphinx");
+    a.deck.push(card("Axe of Despair"));await d.attackWith(1,put("Blue-Eyes White Dragon",1),m);
+    assert.equal(a.zones[1],m);assert.equal(d.atkOf(m),2700);
+  }
+  {
+    const {d,a,b,put}=react("Extinction Fist");const m=put("Labyrinth Tank",1),lp=a.lp;
+    m.data.materials=[card("Giga-Tech Wolf",1),card("Cannon Soldier",1)];b.grave.push(...m.data.materials);
+    await d.attackWith(1,m,null);assert.equal(d.monsters(1).length,3);assert.equal(a.lp,lp);
+  }
+  {
+    const {d,a,b,put}=react("Mirage Ruler");const m=put("Glassman"),lp=a.lp;
+    d.battleActions=()=>d.attackWith(1,put("Blue-Eyes White Dragon",1),m);
+    await d.battlePhase(1);assert.equal(a.zones[0].card,m.card);assert.equal(a.lp,lp-1000);
+  }
+  {
+    const {d,a,b,put}=react("Mirage Spell");const m=put("Glassman"),lp=a.lp;
+    const s=put("Shadow Spell",1,5);s.faceUp=false;
+    await d.doAction(1,{act:"activate",from:"field",zone:s,card:s.card});
+    assert.equal(d.atkOf(m),1100);assert.equal(a.lp,lp+700);
+  }
+  {
+    const {d,a,b,put}=react("Aid to the Doomed");a.zones[5]=null;
+    a.hand.push(card("Aid to the Doomed"),card("Silver Fang"),card("Glassman"));
+    await d.destroy(put("Kuriboh"),"effect");assert(d.flags.endBattle);assert(!a.hand.length);
+  }
+  {
+    const {d,a,b,put,play}=setup();const m=put("Brigadier of Landstar"),t=put("Silver Fang",1);
+    await play("Landstar Shot");assert.equal(d.atkOf(m),1500);await d.destroy(m,"effect");assert.equal(d.atkOf(t),800);
+  }
+  {
+    const {d,a,b,put,play}=setup();put("Big Bang Blow");put("Silver Fang",1);const lp=b.lp;
+    await play("Big Bang Dragon Blow");const s=a.zones[5];
+    assert(d.responses(0,{type:"attack",p:1},[]).some(o=>o.zone===s));
+    await use(d,s);assert.equal(b.lp,lp-1200);
+  }
+  {
+    const {d,a,put,play}=setup();put("Psychic Armor Head");await play("Data Brain");
+    d.turnPlayer=1;const c=card("Dark Hole",1);d.players[1].hand.push(c);
+    await d.doAction(1,{act:"activate",card:c,from:"hand"});d.turnPlayer=0;d.turn++;
+    const z=put("Glassman",1),o=d.mainActions(0).find(o=>o.act==="grave-effect");
+    assert(o);await d.doAction(0,o);assert(!d.locate(z));
+  }
+  {
+    const {d,a,put,play}=setup();const z=put("Trap Buster"),m=put("Glassman",0,1);
+    const s=put("Mirror Force",1,5);s.faceUp=false;await d.doAction(1,{act:"activate",zone:s,card:s.card,from:"field"});
+    assert(d.locate(z)&&d.locate(m));
+  }
+  {
+    const {d,a,put,play}=setup();d.phase="battle";await play("Turn Jump");assert.equal(d.turn,8);assert.equal(d.turnPlayer,0);
+  }
+  {
+    const {d,a,b,put,play}=setup();const lp=a.lp;
+    b.hand.push(card("Sparks",1));
+    d.opts.controllers[0]={choose(d,r){
+      if(r.prompt==="Declare a Spell.")return r.options.findIndex(o=>o.label==="Sparks");
+      return controller.choose(d,r);
+    }};
+    await play("Hand Control");assert.equal(a.lp,lp-200);
+  }
+  {
+    const {d,a,put,trap}=setup();a.grave.push(card("Glassman"));await trap("Take One Chance");
+    assert.equal(d.name(a.zones[0].card),"Glassman");
+  }
+  for(const n of ["Martyr Curse","Mirror Tablet"]){
+    const {d,a,put}=react(n);const m=put("Silver Fang",1);
+    const ally=put(n==="Martyr Curse"?"Dark Magician":"Glassman",0,1),atk=d.atkOf(ally);
+    await d.attackWith(1,m,put("Kuriboh"));assert(!d.locate(m));assert.equal(d.atkOf(ally),atk);
+  }
+  {
+    const {d,a,put,play}=setup();put("The Legendary Gambler",1,5);const z=put("Silver Fang");
+    await play("Graceful Dice");assert.equal(d.atkOf(z),1200);
+  }
+  {
+    const {d,a,put,play}=setup();const old=put("Silver Fang"),fresh=put("Glassman",0,1);
+    fresh.placedTurn=d.turn;a.deck.push(card("Kuriboh"));let phases=0;
+    d.mainPhase=async()=>{await play("Surprise Attack from Beyond");return "end";};
+    d.battleActions=async()=>{phases++;assert(d.canAttack(fresh,0));assert(!d.canAttack(old,0));};
+    await d.playTurn();assert.equal(phases,1);assert.equal(d.phase,"end");
   }
   console.log("Anime cards, effects, win bonuses and duplicate limits passed.");
 })().catch(e=>{console.error(e);process.exitCode=1;});
