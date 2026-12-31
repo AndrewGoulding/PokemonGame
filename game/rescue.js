@@ -447,10 +447,10 @@ window.Rescue = (() => {
     const scripted=run.revisit&&[2,3,29,42].includes(zone);
     const levels={},guards=scripted?[]:bosses.map(([id,level])=>[species[id][0],level])
       .filter(([name])=>!run.recruitedLegends?.includes(name));
-    // Tiny Woods ends at ordinary stairs. Caterpie is in the clearing after B3F.
-    const rescueTarget={1:"Magnemite",4:"Jumpluff",7:"Xatu",28:run.revisit?undefined:"Latias"};
+    // These clients appear in separate ground scenes after the last stairs.
+    const rescueTarget={28:run.revisit?undefined:"Latias"};
     // The Pit rescue plays on entry. Its stairs are a separate tile.
-    const noGuest=zone===0||zone===16&&depth===2||zone===26&&depth===20&&run.medichamSaved||
+    const noGuest=[0,1,4,7].includes(zone)||zone===16&&depth===2||zone===26&&depth===20&&run.medichamSaved||
       zone===62&&run.recruitedLegends?.includes("Celebi")||zone===53&&run.revisit;
     const target=noGuest?undefined:guest?species[guest][0]:guards[0]?.[0]||(depth===zones[zone].floors.length?rescueTarget[zone]:undefined);
     let state=(seed+Math.imul(depth,0x9e3779b9)+Math.imul(zone,0x85ebca6b))>>>0;
@@ -849,7 +849,7 @@ window.Rescue = (() => {
       }
       RescueFriends.settle(s);
       if(r.completed)r.receipt=RescueMissions.settle(s);
-      else if(id<75){s.rescues++;RescueBag.credit(s,100);}
+      else if(id<75)s.rescues++;
       endRun(s);
       return null;
     }

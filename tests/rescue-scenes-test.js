@@ -141,21 +141,25 @@ assert(S.scene(s,"farewell").some(line=>line.startsWith("Charmander: Pikachu!!!"
 assert.deepEqual(RescueSceneRewards,{0:[55,66,63],1:[58,63],2:[20,73],40:[9]});
 for(const [key,items] of Object.entries(RescueSceneRewards)){
   const state=team();
+  const initial=state.money;
   S.finish(state,+key,true,{});
   const loaded=clone(state);
   S.finish(loaded,+key,false,{});
+  assert.equal(loaded.money-initial,[1,2].includes(+key)?500:0);
   for(const id of items)assert.equal(B.amount(loaded,id),1,RescueItems.label(id));
 }
-for(const id of [0,1])for(const staged of [true,false]){
+for(const id of [0,1,2])for(const staged of [true,false]){
   const pages=S.finish(team(),id,true,{},staged);
   const lines=pages.map(page=>staged?page.text:page);
-  const at=lines.findIndex(text=>text.includes(id?"YOU ARE OUR HERO":"token of our thanks"));
+  const at=lines.findIndex(text=>text.includes(["token of our thanks","YOU ARE OUR HERO","Dugtrio: Farewell!"][id]));
   assert(at>=0);
+  const first=at+1+Number(id>0);
+  if(id)assert.equal(lines[at+1],"Received 500 Poké!");
   for(const [i,item] of RescueSceneRewards[id].entries()){
-    assert.equal(lines[at+1+i],"Received "+RescueItems.label(item)+"!");
-    if(staged)assert.equal(pages[at+1+i].beat[0],pages[at].beat[0]);
+    assert.equal(lines[first+i],"Received "+RescueItems.label(item)+"!");
+    if(staged)assert.equal(pages[first+i].beat[0],pages[at].beat[0]);
   }
-  assert(lines[at+1+RescueSceneRewards[id].length].includes(id?"......":"Good-bye"));
+  assert(lines[first+RescueSceneRewards[id].length].includes(["Good-bye","......","ON OUR WAY"][id]));
 }
 const full=team();
 full.berries=B.size;

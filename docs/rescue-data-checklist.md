@@ -144,7 +144,7 @@ Latias and Latios join together after the rescue. Earlier saves keep Latios if a
 
 All 64 coordinates match the existing map. All 57 area names, capacities, prices and background dimensions also match. The shop treats unlock type 1 as postgame, including Turtleshell Pond. Wild Plains, Mist-Rise Forest and Power Plant retain their story grants. The regional pins are verified against B24E.
 
-The seven supplied dialogue triggers now use original lines across the seven speaker groups. The four follow-ups supply the speaker assignments. Gummi reactions use the best affinity for a dual-type resident. The archive did not include individual speaker assignments or reaction thresholds.
+Friend Area greetings use the cartridge’s mood observations. The extra join and leader confirmations, summary quips and Gummi remarks use original lines grouped by speaker. In dungeons the SIRO tables indexed at 0x3B0B90 supply the healthy, half-HP, low-HP and level-up lines. Partner slots with conversion placeholders fall back to ordinary species dialogue.
 
 ## Gulpin’s Link Shop
 
@@ -161,7 +161,9 @@ The B24E table at `0xD8888` supplies 25 messages per mode, including sleepy dial
 
 Run `node tools/build-rescue-iq.js ITEM_5_DIRECTORY B24E.gba` to rebuild descriptions and tables. Use `-` for the directory to retain the checked-in descriptions while refreshing the cartridge tables. The 23 IQ unlock thresholds come from 0x0810A390 and the mutually exclusive groups come from 0x081076E4. Item records at 0x0830CC28 supply self, ally and enemy targeting flags at offsets 20 through 22.
 
-Use **START → Tactics** in a dungeon, or choose **Check IQ** at Gulpin's shop or **IQ skills** with a resident. Select **Give Gummi** at a resident's home to feed them without adding them to the team. IQ caps at 999. Favorite, weak, neutral, resistant and immune matchups give 7, 4, 3, 2 and 1 point per type.
+Use **START → Team** in a dungeon, or choose **Check IQ** at Gulpin's shop or **IQ skills** with a resident. Select **Give Gummi** at a resident's home to feed them without adding them to the team. IQ caps at 999. Favorite, weak, neutral, resistant and immune matchups give 7, 4, 3, 2 and 1 point per type.
+
+In a Friend Area the combined score before the IQ cap determines the reaction. The thresholds are 3, 5 and 9. Feeding normally raises one randomly selected combat stat by one. A score of at least 9 gives a 1-in-16 chance to raise all four instead. Capped stats stay at 255. These checks come from B24E 0x08091688–0x08091756 and the masks at 0x081097E0. The native game uses its saved town random stream.
 
 ### Dungeon feeding and skills
 
@@ -171,7 +173,7 @@ New members start with Item Catcher, Course Checker and Item Master enabled. Sel
 
 ### Remaining checks
 
-The 12-star display still uses the learnset export. Friend Area stat bonus odds, exact AI priority ties, and timing of some status effects still need comparison. The dungeon feeding tables do not establish Friend Area stat bonuses.
+The 12-star display still uses the learnset export. Exact AI priority ties and the timing of some status effects still need comparison.
 
 ## Item 4 coverage and limits
 
@@ -187,7 +189,7 @@ Blast Seed deals 45 damage, Chesto Berry grants five turns of sleeplessness and 
 
 Item 3 supplied 12 tactic records, including one unused slot, 53 targeting profiles covering 412 active move IDs, and terrain permissions for 424 species records. All targeting triples agree with the earlier battle tables. The importer is `node tools/build-rescue-ai.js ITEM_3_DIRECTORY`.
 
-In a dungeon, use **START → Tactics** to choose a teammate, set a tactic or toggle moves. Walking and combat use leader, party and wild spawn order. Slow actors skip alternate rounds. Faster actors receive extra actions before the normal slot. Hunger and status timers advance at the end of a full round. The save tracks roaming enemies by original spawn tile, along with their current position, HP, PP and effects.
+In a dungeon, use **START → Team** to choose a teammate, set a tactic or toggle moves. Walking and combat use leader, party and wild spawn order. Slow actors skip alternate rounds. Faster actors receive extra actions before the normal slot. Hunger and status timers advance at the end of a full round. The save tracks roaming enemies by original spawn tile, along with their current position, HP, PP and effects.
 
 The supplied decision flow describes the runtime without the full routines. The encounter menu still focuses on one adjacent foe. Other actors can move and participate. Room and line targeting use generated floor geometry. Tactic unlock levels, exact tie breaks, low-HP thresholds, special targeting flags, weather expiry and enemy respawn timing still need confirmation. The generator now supports water, walls, magma and chasms.
 

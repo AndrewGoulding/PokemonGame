@@ -2,7 +2,7 @@ window.RescueIQ=(()=>{
   "use strict";
   const {skills,cap,types,groups,iq,belly}=RescueIQData;
   const ids=skills.map((_,i)=>i).slice(1),defaults=ids.filter(i=>skills[i].on);
-  const stats=["atk","def","spAtk","spDef"];
+  const stats=["atk","spAtk","def","spDef"];
   // Match the move/EXP record for temporary recruits and level-reset dungeons.
   const record=(s,n)=>s.run?.pending?.includes(n)?s.run:(s.run?.temporary||s);
   const points=(s,n)=>record(s,n).iq?.[n]??1;
@@ -32,7 +32,7 @@ window.RescueIQ=(()=>{
   const affinity=(type,defender)=>iq[types.indexOf(defender)]?.[types.indexOf(type)]??0;
   function nourish(s,n,id,area,targets=RescueBattle.profiles[RescueFriends.speciesName(n)].types){
     const type=types[id-86],dest=record(s,n),before=points(s,n);
-    const favorite=targets.includes(type);
+
     const score=targets.reduce((total,t)=>total+affinity(type,t),0);
     const after=Math.min(cap,before+score);
     (dest.iq??={})[n]=after;
@@ -42,10 +42,14 @@ window.RescueIQ=(()=>{
       if(s.run.belly===s.run.maxBelly)s.run.hunger=0;
     }
     const boosted=[];
-    if(area&&favorite){
+    // B24E 08091688 uses the combined score before capping IQ. In a
+    // Friend Area roll one stat unless a score above eight wins all four.
+    if(area){
+      const all=score>8&&RescueMissions.townRoll(s,16)===10;
+      const chosen=all?stats:[stats[RescueMissions.townRoll(s,4)]];
       const bonus=(dest.gummiStats??={})[n]??={};
       const current=RescueProgress.stats(n,RescueFriends.level(s,n),s);
-      for(const stat of stats)if(current[stat]<255){
+      for(const stat of chosen)if(current[stat]<255){
         bonus[stat]=(bonus[stat]||0)+1;
         boosted.push(stat);
       }

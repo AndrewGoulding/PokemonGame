@@ -586,3 +586,26 @@ for(const [key,set,cues] of [
   }
   assert.deepEqual(cues,{});
 }
+
+// Entrances are keyed to sector changes, even if a Pokémon calls offstage first.
+for(const [key,index,species,count] of [
+  ["Dugtrio",12,"Dugtrio",1],[2,8,"Magnemite",2],[2,23,"Dugtrio",1],
+  ["friends",17,"Magnemite",2],[3,27,s.partner,1],[3,30,"Jumpluff",1],[4,13,"Zapdos",1]
+]){
+  const [set,owner,steps]=D.beats[key][index],stage=R.setup(s,set);
+  const cast=stage.actors.filter(a=>a.name===species);
+  assert.equal(cast.length,count,set+" "+species);
+  assert(cast.every(a=>!a.active));
+  Array.from(R.perform(stage,stage.actors[owner],steps));
+  assert(cast.every(a=>a.active),set+" "+species);
+}
+for(const partner of ["Squirtle","Pikachu","Torchic"]){
+  const team={...s,partner};
+  for(const [key,branches] of [[2,[null,"steelWhy"]],["steelWhy",["steelJoke","steelTwo"]],
+    ["steelTwo",["steelShow","steelShow"]],["steelShow",["steelSorry","steelSorry"]]]){
+    const choices=S.scene(team,key,true).filter(p=>p.question);
+    assert.equal(choices.length,1,key+" "+partner);
+    assert.deepEqual(choices[0].question[1],branches);
+  }
+}
+console.log("Early story entrances and Mt. Steel recruitment choices passed.");

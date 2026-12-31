@@ -1838,6 +1838,10 @@ window.RescueScreen=(()=>{
       if(report.result==="lost"||report.result==="fallen")await say(report.target+" fainted!");
       if(report.result==="revived")await say(report.target+" was revived!");
       if(report.xp)await say("Team gained "+report.xp+" EXP!");
+      if(report.levelUps?.length){
+        log(report.levelUps);
+        await say(report.levelUps);
+      }
       await lessons(report.prompts);
       const f=Rescue.floor;
       if(r.hp&&s.run===r&&f.teamBoss&&f.guardSpawns.every(id=>r.taken.includes(id))){
@@ -1845,8 +1849,7 @@ window.RescueScreen=(()=>{
         return true;
       }
       if(r.hp&&s.run===r&&f.soloBoss&&r.taken.includes(f.guardSpawns[0])){
-        B.credit(s,10);
-        await say("Defeated "+f.guards[0][0]+"! +10 Poké.");
+        await say("Defeated "+f.guards[0][0]+"!");
         await offerWish(f.guards[0][0]);
         if(r.wishDrops&&Object.keys(r.wishDrops).length){
           delete f.autoClear;delete f.soloBoss; // Show the warp and allow collection before leaving.
@@ -2559,7 +2562,6 @@ window.RescueScreen=(()=>{
         await failure();
         return false;
       }
-      B.credit(s,10);
       const prompts=[];
       const {xp,promoted}=exp.finish(indirect?"environment":"party",prompts);
       // Encounters start when stepping into the adjacent enemy's cell.
@@ -2581,7 +2583,7 @@ window.RescueScreen=(()=>{
       await revealStairs(foe);
       if(boss)await offerWish(foe);
       const messages=promoted.map(member=>displayName(member)+" Lv. "+F.level(s,member)+": "+line(member,"dungeon_level_up"));
-      await say(["Defeated "+foe+"! +"+xp+" EXP, +10 Poké.\nHP "+before+" to "+r.hp+".",...messages]);
+      await say(["Defeated "+foe+"! +"+xp+" EXP.\nHP "+before+" to "+r.hp+".",...messages]);
       await lessons(prompts);
       return true;
     }
@@ -3346,7 +3348,8 @@ window.RescueScreen=(()=>{
           await morning();
         }
 
-        return rewards([...lines,summary?"You received 100 Poké.":Rescue.zones[id].name+" cleared!"+(r.completed?"":"\nYou received 100 Poké."),...(r.receipt||[])],ordinary?"success":null);
+        if(!summary&&!lines.length&&!r.completed)lines.push(Rescue.zones[id].name+" cleared!");
+        return rewards([...lines,...(r.receipt||[])],ordinary?"success":null);
       }
       default:if(Rescue.stats[name])return fight(name,level,!!offset?.boss);
     }

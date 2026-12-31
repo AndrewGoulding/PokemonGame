@@ -8,6 +8,7 @@ function save(room){
     p.realms.area="hub";
     const team=p.realms.rescue;
     Object.assign(team,{hero:"Squirtle",partner:"Pikachu",levels:{Squirtle:level,Pikachu:level},moves:{Squirtle:["Ice Beam","Water Gun"]}});
+    if(zone===2)Object.assign(team,{cleared:[0,1],story:["awake","Dugtrio","Magnemite waiting"]});
     RescueFriends.initialize(team);
     Rescue.begin(team,zone,1);
     if(team.run.temporary){
@@ -52,6 +53,28 @@ function save(room){
           await s.press("z",80);
         }
         a=await read();
+      }
+      if(zone===2&&!depth){
+        assert.equal(await s.eval(()=>Game.player.realms.rescue.money),500);
+        // Follow the longest recruitment conversation, then return to base.
+        const seen=new Set();
+        let choices=0;
+        for(let i=0;i<1200;i++){
+          const {menu,text,idle}=await s.eval(()=>({menu:GbaMenus.showing,idle:Overworld.idle(),
+            text:document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent}));
+          if(idle&&!menu)break;
+          for(const word of ["Farewell!","500 Poké","special ability","show us","join our rescue team"]){
+            if(!seen.has(word)&&text.includes(word)){
+              seen.add(word);console.log(word);await s.shot("steel-"+seen.size);
+            }
+          }
+          if(menu==="multichoice"){
+            await s.wait(280);await s.press("ArrowDown",180);await s.press("z",250);choices++;
+          }else await s.press("z",90);
+        }
+        assert.equal(choices,4);
+        for(const word of ["Farewell!","500 Poké","special ability","show us","join our rescue team"])assert(seen.has(word),word);
+        assert(await s.eval(()=>Overworld.idle()&&Overworld.position().map==="RescueBase"));
       }
       console.log(name,attacks,a.cleared);
       assert(attacks>0&&(depth?a.depth===depth+1:a.cleared.includes(Rescue.entrance(zone))),JSON.stringify(a));

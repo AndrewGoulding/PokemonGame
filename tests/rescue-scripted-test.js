@@ -74,7 +74,16 @@ for(const [name,level] of Object.entries(D.levels)){
     for(const trigger of D.triggers)assert(V.line(s,n,trigger,86)?.length,n+" "+trigger);
   }
   assert.deepEqual(voices,new Set(D.voices));
-  assert.deepEqual([86,92,87,99].map(i=>V.reaction("Rattata",i)),["favorite","liked","neutral","disliked"]);
+  const team=R.load({hero:"Mudkip",partner:"Charmander",nicknames:{Mudkip:"Rio"}});
+  assert.equal(V.line(team,"Charmander","dungeon_hp_high"),"The fire on my tail's blazing! Let's go for it, Rio!");
+  assert.notEqual(V.line(team,"Charmander #2","dungeon_hp_high"),V.line(team,"Charmander","dungeon_hp_high"));
+  assert.equal(V.line(team,"Magnemite","dungeon_hp_half"),"BZBZBZZ... MAGNEMITE 50 PERCENT...");
+  assert.equal(V.line(team,"Magnemite","dungeon_level_up"),"BZBZBZT! MAGNEMITE LEVELED UP!");
+  assert.equal(V.reaction("Bulbasaur",89),"favorite");
+  assert.equal(Object.keys(RescueTalk.normal).length,419);
+  assert.equal(Object.keys(RescueTalk.partner).length,10);
+  assert(!/conversion_|[\x80-\x9f]/.test(JSON.stringify(RescueTalk)));
+  assert.deepEqual([86,92,87,99].map(i=>V.reaction("Rattata",i)),["liked","neutral","neutral","disliked"]);
 }
 (async()=>{
   const s=R.load({story:["friends"],recruits:["Rattata"],cleared:[17]});

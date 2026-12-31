@@ -90,7 +90,8 @@ def command(i):
 
 def movement(i, links):
     op, speed, arg, x, y = command(i)
-    if op == 0x0d and arg == -1:
+    # Both SELECT_ENTITIES and the alternate entrance opcode run a sector.
+    if op in (0x0c,0x0d) and arg == -1 and 0 < speed < 255:
         return ['enter', speed]
     if op == 0xdb and 0 < arg < 900:
         return ['wait', arg]
@@ -577,7 +578,7 @@ entrance('return2',0x232a84,0x232c74,'Dugtrio Diglett',9)
 # Dugtrio calls from offscreen before sector 1 activates at the peak hint.
 for key,at in [('entry2',0x232374),('return2',0x232b04)]:
     assert command(at-12)[:3]==(0x0c,1,-1)
-    beats[key][3][2].insert(0,['enter',1])
+    assert ['enter',1] in beats[key][3][2]
 entrance('entry3',0x2344c4,0x2344e4,'Metapod Gengar')
 entrance('return3',0x2348bc,0x2348dc,'Gengar')
 entrance('entry4',0x235c34,0x2361f4,'Jumpluff')
@@ -602,7 +603,21 @@ add(1, 0x20fec0, '0-6')
 add('Dugtrio', 0x21021c, '0-8')
 add('Dugtrio', 0x1e8110, '4-15', 'Dugtrio Diglett Skarmory', 'Dugtrio')
 add(2, 0x233458, '0-12', 'Diglett Skarmory Magnemite', 'Magnemite')
-add(2, 0x1a799c, '1-7 12-17 20-25 30-32 34-36 51-52 55-64', 'Diglett Magnemite Dugtrio')
+# The family says goodbye before paying, then the partner asks about
+# recruiting the Magnemite. All four choice paths rejoin at message 51.
+def steel(key, indices):
+    add(key, 0x1a799c, indices, 'Diglett Magnemite Dugtrio Diglett', 'Dugtrio')
+steel(2, '1-17 20-32 34-37')
+menu(2, 0x1a894c, 'steelWhy')
+steel('steelWhy', '38')
+menu('steelWhy', 0x1a8a0c, 'steelTwo', 'steelJoke')
+steel('steelJoke', '39')
+steel('steelTwo', '40-42 46')
+menu('steelTwo', 0x1a8c2c, 'steelShow', 'steelShow')
+steel('steelShow', '48')
+menu('steelShow', 0x1a8ccc, 'steelSorry', 'steelSorry')
+steel('steelSorry', '49')
+steel(2, '51-52 55-64')
 add('friends', 0x210604, '0-5')
 add('friends', 0x13f6b0, '0-34', 'Wigglytuff Magnemite Magnemite')
 # Team ACT interrupts Shiftry. The unassigned voices are the call from
@@ -617,12 +632,13 @@ for index,sector in [(13,1),(45,2)]:
     steps.insert(1,['enter',sector])
 scenes['friends'][act_start+12]=scenes['friends'][act_start+12].replace('Crowd:', 'Alakazam:')
 scenes['friends'][-1]=scenes['friends'][-1].replace('Crowd:', '???:')
-add('Team Meanies', 0x1acdb0, '1-11 14-24 26-29', 'Gengar Ekans Medicham', 'Gengar')
-add('Caterpie', 0x1aeeb4, '1-7 10-11 13-24 27 29', 'Gengar Ekans Medicham Caterpie','Caterpie')
-add(3, 0x234e30, '1-8', 'Metapod', 'Metapod')
+add('Team Meanies', 0x1acdb0, '1-11 14-24 26-30', 'Gengar Ekans Medicham', 'Gengar')
+add('Caterpie', 0x1aeeb4, '1-11 13-27 29', 'Gengar Ekans Medicham Caterpie','Caterpie')
+scenes['Caterpie'][7]=scenes['Caterpie'][7].replace('Caterpie:', 'Gengar:')
+add(3, 0x234e30, '0-8', 'Metapod Gengar Ekans Medicham', 'Metapod')
 add(3, 0x1b0d24, '0-12 15-19', 'Caterpie Metapod')
-add(3, 0x1b25dc, '3-6 9-19 21 23-25', 'Jumpluff Shiftry')
-add(4, 0x237db8, '1-21', 'Jumpluff Shiftry - - Zapdos', 'Zapdos')
+add(3, 0x1b25dc, '0-6 9-19 21 23-25', 'Jumpluff Shiftry', 'Jumpluff')
+add(4, 0x237db8, '0-21', 'Jumpluff Shiftry - - Zapdos', 'Zapdos')
 # Shiftry rescue briefing. All three stomachache replies jump to label 16.
 briefing = 'Jumpluff Jumpluff Alakazam Tyranitar Charizard'
 add(4, 0x1b3e6c, '0-21 23-25 27', briefing, 'Alakazam')
@@ -780,7 +796,7 @@ question(11, 0x252934, None, '@partner')
 add(11, 0x2525e4, '14-20 26 28-29', 'Gardevoir Ninetales')
 entrance('13',0x257f94,0x2582d4,'Alakazam Charizard Tyranitar Ninetales')
 assert command(0x258074-12)[:3]==(0x0c,1,-1)
-beats['13'][5][2].insert(0,['enter',1])
+assert ['enter',1] in beats['13'][5][2]
 add(13, 0x2596e4, '0-29 31-37 40-54 56-77 79-85', 'Alakazam Charizard Tyranitar Ninetales Gardevoir','Ninetales')
 narrate(13,0x25949c,5,('@hero','@partner','Ninetales','Groudon'))
 narrate(13, 0x14da68, 1)
@@ -792,7 +808,7 @@ add(13, 0x14dca0, '0-92', crowd)
 # SELECT_ENTITIES(-1,1) brings Pelipper in for the extra edition.
 steps=beats['13'][arrival+70][2]
 assert steps[0]==['wait',30]
-steps.insert(1,['enter',1])
+assert steps[1]==['enter',1]
 scenes['13'][arrival+21]='Medicham: '+scenes['13'][arrival+21]
 add(13, 0x21195c, '0-42', 'Gardevoir')
 # The Uproar Forest opening is a notice at the Post Office. The next
@@ -1554,6 +1570,14 @@ for zone, commands in {
     for i in commands:
         assert rom[i:i+4] == bytes.fromhex('3c2c0000')
         rewards[zone].append(int.from_bytes(rom[i+4:i+8], 'little'))
+# 3C/2B selects a four-byte reward at 081163BC. The 0x69
+# branch at 0809CBC8 reads its amount from the second halfword.
+payments = {}
+for zone, at in [(1, 0x231300), (2, 0x1a8620)]:
+    assert rom[at:at+4] == bytes.fromhex('3c2b0000')
+    item, amount = struct.unpack_from('<HH', rom, 0x1163bc+4*word(at+4))
+    assert item == 105 and amount == 500
+    payments[zone] = amount
 out = Path(__file__).resolve().parents[1] / 'data/rescue-scenes.js'
 # Name input between the hero's thoughts and the partner's answer.
 assert word(0x22cba4)==0x3d and word(0x22cba8)==1
@@ -1608,6 +1632,36 @@ for key in ('roomPrompt','roomReady','noRoom','stillFull'):
     beats[retry]={i:['1/39',owner,steps] for i,(_,owner,steps) in beats[key].items()}
 
 data = '// Generated by tools/build-rescue-scenes.py from B24E.\nwindow.RescueScenes=' + json.dumps(scenes, ensure_ascii=False, indent=2) + ';\n'
+# B24E talk0..42 and talkp0..42 SIRO files. Each species has four
+# pointers in order: healthy, half HP, critical HP and level up.
+speech = {}
+partner_speech = {}
+for entry in range(0x3b0b90, 0x3b0b90 + 86*8, 8):
+    filename = rom[ptr(entry):rom.index(0, ptr(entry))].decode()
+    match = re.fullmatch(r'talk(p?)(\d+)', filename)
+    group = int(match[2])
+    header = ptr(entry+4)
+    assert rom[header:header+4] == b'SIRO'
+    for slot in range(2 if group == 42 else 10):
+        species = group*10 + slot
+        if not 1 <= species <= 419:
+            continue
+        row = []
+        for index in range(4):
+            address = ptr(ptr(header+4)+slot*16+index*4)
+            text = rom[address:rom.index(0,address)]
+            assert text.startswith(b'$m0:')
+            if b'__partner_conversion_' in text:
+                continue
+            text = text[4:].replace(b'\x83\xbf\x83\xc4',b'Pok~e9').decode('latin1')
+            text = text.replace('\x81\x87','∞').replace('\x81~','×').replace('\x81\x94','♯').replace('\x81\x9b','○').replace('\x81\xf4','♪').replace('\x81\x60','~')
+            row.append(clean(text, ['', '@leader', '', '@client']))
+        if row:
+            assert len(row)==4 and all(row)
+            (partner_speech if match[1] else speech)[species] = row
+assert len(speech)==419 and len(partner_speech)==10
+data += 'window.RescueTalk=' + json.dumps(dict(normal=speech,partner=partner_speech), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueScenePayments=' + json.dumps(payments) + ';\n'
 data += 'window.RescueSceneRewards=' + json.dumps(rewards) + ';\n'
 # Script comparisons in EVENT_DIVIDE_FIRST and next-day transitions.
 checks = {}
@@ -1896,7 +1950,7 @@ for ident,index,addresses in [('220/1',9,[0x26c03c]),('220/2',1,[0x26d2c0,0x26d2
 effect_controller(scene_objects(220,2)[1],'220/2',groundEffects['220/2'])
 assert command(0x26c828)[:3]==(12,1,-1)
 steps=beats['40'][23][2]
-steps.insert(steps.index(movement(0x26c838,0)),['enter',1])
+assert ['enter',1] in steps
 assert command(0x1dd5a0)[3]==9
 exits['40'][50]=[movement(0x1dd780,0)]
 

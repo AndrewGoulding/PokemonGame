@@ -1,9 +1,9 @@
 Key,Message entries,Same-key beat entries,Review,Verified
 "0",70,70,Check playback,
 "1",13,13,Check playback,
-"2",50,50,Check playback,
-"3",45,45,Check playback,
-"4",55,55,Check playback,
+"2",59,59,Check playback,Chromium rescue-bosses.js 2 + direction test
+"3",49,49,Check playback,Direction test for sector entrances
+"4",56,56,Check playback,Direction test for sector entrances
 "5",38,38,Check playback,
 "7",83,83,Check playback,
 "8",17,17,Check playback,
@@ -78,10 +78,15 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "return5",2,3,Check branch and key mapping,
 "entry7",4,5,Check branch and key mapping,
 "return7",3,4,Check branch and key mapping,
-"Dugtrio",21,21,Check playback,
-"friends",87,87,Check playback,
-"Team Meanies",26,26,Check playback,
-"Caterpie",23,23,Check playback,
+"Dugtrio",21,21,Check playback,Direction test for sector entrances
+"steelWhy",1,1,Check playback,Chromium rescue-bosses.js 2 + direction test
+"steelJoke",1,1,Check playback,Branch mapping only
+"steelTwo",4,4,Check playback,Chromium rescue-bosses.js 2 + direction test
+"steelShow",1,1,Check playback,Chromium rescue-bosses.js 2 + direction test
+"steelSorry",1,1,Check playback,Chromium rescue-bosses.js 2 + direction test
+"friends",87,87,Check playback,Direction test for sector entrances
+"Team Meanies",27,27,Check playback,
+"Caterpie",27,27,Check playback,
 "electric",2,2,Check playback,
 "snack",2,2,Check playback,
 "brave",2,2,Check playback,

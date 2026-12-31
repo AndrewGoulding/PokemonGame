@@ -803,7 +803,12 @@ window.RescueAI=(()=>{
     reward.record({kind:target.credit||kind,...result});
     (report.defeated??=[]).push({name:target.name,level:target.level,pp:target.pp,...(ctx.f.guardSpawns?.includes(target.id)?{boss:true}:{}),
       attacker:u.name,dx:target.x-hero.x,dy:target.y-hero.y});
-    report.xp+=reward.finish("party",report.prompts).xp;
+    const {xp,promoted}=reward.finish("party",report.prompts);
+    report.xp+=xp;
+    for(const member of promoted){
+      const name=RescueStory.displayName(s,member),level=RescueProgress.level(s,member);
+      (report.levelUps??=[]).push(name+" Lv. "+level+": "+RescueDialogue.line(s,member,"dungeon_level_up"));
+    }
   }
   function auto(ctx,u,random){
     const {s,f,list}=ctx;

@@ -1,10 +1,11 @@
-// Item 6 provides the contexts and voice categories. These lines are original.
+// Dungeon lines come from B24E. The additional Friend Area menu quips are original.
 window.RescueDialogue=(()=>{
   "use strict";
   const F=RescueFriends;
   // Preserve ROM order for forms and resolve the two player roles at runtime.
-  const assigned=new Map();
+  const assigned=new Map(),speciesIds=new Map();
   RescueLearnsets.species.forEach(([name],id)=>{
+    if(!speciesIds.has(name))speciesIds.set(name,id);
     if(!assigned.has(name))assigned.set(name,RescueFollowups.voices[id]);
   });
   function voice(s,key){
@@ -35,10 +36,23 @@ window.RescueDialogue=(()=>{
   function reaction(key,id){
     const type=RescueIQData.types[id-86];
     const scores=RescueBattle.profiles[F.speciesName(key)].types.map(t=>RescueIQ.affinity(type,t));
-    const best=Math.max(...scores);
-    return best===7?"favorite":best===4?"liked":best===3?"neutral":"disliked";
+    const score=scores.reduce((total,value)=>total+value,0);
+    return score>8?"favorite":score>4?"liked":score>2?"neutral":"disliked";
   }
+  const dungeon=["dungeon_hp_high","dungeon_hp_half","dungeon_hp_low","dungeon_level_up"];
   function line(s,key,trigger,id){
+    const index=dungeon.indexOf(trigger);
+    if(index>=0){
+      const name=F.speciesName(key);
+      const species=speciesIds.get(name==="Unown"?"Unown A":name);
+      const partner=key===F.identity(s,s.partner);
+      const speech=(partner&&RescueTalk.partner[species])||RescueTalk.normal[species];
+      if(speech){
+        const leader=F.leader(s);
+        const display=leader===F.identity(s,RescueQuiz.hero(s))?RescueStory.heroName(s):RescueStory.displayName(s,leader);
+        return speech[index].replaceAll("@leader",()=>display);
+      }
+    }
     const row=lines[voice(s,key)];
     switch(trigger){
       case "idle_greeting":return row[0];

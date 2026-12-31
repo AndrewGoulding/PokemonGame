@@ -13,6 +13,10 @@ for(const i of RescueIQ.ids){
   assert.equal(RescueIQData.skills[i].points,rom.readInt32LE(0x10a390+4*i));
   assert.equal(RescueIQData.groups[i],rom.readInt32LE(0x1076e4+4*i));
 }
+// Friend Area score thresholds and the one-in-sixteen all-stat branch.
+assert.equal(rom.subarray(0x91688,0x91698).toString("hex"),"0020082906dc0120042903dc03200229");
+assert.equal(rom.subarray(0x916a4,0x916b4).toString("hex"),"00280dd1102074f781fd0a2808d10f20");
+assert.deepEqual(halfwords(0x1097e0,4),[1,2,4,8]);
 for(let i=1;i<=17;i++){
   assert.deepEqual(RescueIQData.iq[i-1],halfwords(0x10a580+i*36+2,17));
   assert.deepEqual(RescueIQData.belly[i-1],halfwords(0x10a808+i*36+2,17));

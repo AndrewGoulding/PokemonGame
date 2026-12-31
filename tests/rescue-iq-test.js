@@ -135,6 +135,7 @@ for(const t of D.types)assert.equal(Q.affinity(t,t),7);
   assert(Q.has(state,hero,13));
   assert.equal(WORLD_MAPS[R.woods].collision[57],0);
   const s=R.load();s.story.push("friends");s.item90=1;
+  RescueMissions.init(s).seed=1;
   const n="Magnemite",area=F.home(n),p={realms:{rescue:s},location:R.visit(s,area)};
   const before=RescueProgress.stats(n,F.level(s,n),s);
   const inputs=["Give Gummi","Yellow Gummi"];
@@ -143,7 +144,28 @@ for(const t of D.types)assert.equal(Q.affinity(t,t),7);
   }});
   assert.equal(s.item90,0);
   const saved=reload(s),after=C.unit(n,F.level(saved,n),undefined,{},0,saved);
-  for(const k of ["atk","def","spAtk","spDef"])assert.equal(after[k],before[k]+1);
+  const gains=["atk","def","spAtk","spDef"].map(k=>after[k]-before[k]);
+  assert.deepEqual(gains.sort(),[0,0,0,1]);
   assert.equal(after.max,before.hp);
   console.log("IQ thresholds, toggles, affinities, resident feeding, retention, skills and terrain passed.");
 })();
+
+// Sample every possible jackpot roll, using the saved town stream.
+{
+  const seeds=new Map();
+  for(let seed=0;seed<1000&&seeds.size<16;seed++){
+    const roll=RescueMissions.townRoll({missions:{seed}},16);
+    seeds.set(roll,seed);
+  }
+  assert.equal(seeds.size,16);
+  for(const [roll,seed] of seeds){
+    const s=R.load();RescueMissions.init(s).seed=seed;
+    s.iq={[hero]:999};
+    const copy=reload(s);
+    const result=Q.nourish(s,hero,89,true);
+    assert.equal(result.boosted.length,roll===10?4:1);
+    assert.deepEqual(Q.nourish(copy,hero,89,true),result);
+    for(const k of result.boosted)assert.equal(reload(s).gummiStats[hero][k],1);
+    assert.equal(Q.nourish(s,hero,86,true).boosted.length,1);
+  }
+}

@@ -719,6 +719,10 @@ window.RescueStory=(()=>{
   };
   function finish(s,id,first,run,staged=false){
     const loot=[];
+    if(first&&RescueScenePayments[id]){
+      const paid=RescueBag.credit(s,RescueScenePayments[id]);
+      loot.push("Received "+paid+" Poké!");
+    }
     if(first)for(const item of RescueSceneRewards[id]||[]){
       const result=RescueBag.reward(s,item,1);
       if(result==="full"){
@@ -731,8 +735,8 @@ window.RescueStory=(()=>{
     const lines=(first||id===47||id===48)&&id!==17?scene(s,key,staged):[];
     // Show the rescue payment with the client, before the farewell or dream.
     // Partner voices can expand into multiple pages, so use the script index.
-    if(first&&loot.length&&(id===0||id===1)){
-      const after=id===0?17:5;
+    if(first&&loot.length&&[0,1,2].includes(id)){
+      const after=[17,5,38][id];
       const at=lines.findIndex(page=>staged?page.index===after:page===RescueScenes[id][after]);
       if(at>=0){
         const client=lines[at];
