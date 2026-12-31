@@ -89,6 +89,13 @@
     [2638, "greed", "r", "Fallout", "spell", "Normal", "", 0, -1, -1, "When you Special Summon a monster: It gains 4000 ATK and DEF. Skip the Draw Phase, Main Phases and Battle Phase of your next 5 turns."],
     [2639, "greed", "c", "Obligatory Summon", "spell", "Normal", "", 0, -1, -1, "Choose a face-up monster your opponent controls. They Special Summon as many monsters of its Type as possible from their Deck. Negate the effects of those monsters that activate on Summon."],
     [2640, "mirrorforce", "c", "Reverse of Reverse", "trap", "Normal", "", 0, -1, -1, "If you have no cards in hand and this is the only card you control: Activate a Set Spell or Trap your opponent controls as your own, meeting its activation requirements and paying its costs."],
+    [2641, "redeyes", "c", "Half-Fish Man", "normal", "Fish", "WATER", 2, 600, 600, "A small amphibious fighter that leaps out of the water to ambush its prey."],
+    [2642, "redeyes", "c", "Zombie", "normal", "Zombie", "DARK", 3, 1000, 500, "A restless corpse that wanders the battlefield long after the fighting has ended."],
+    [2643, "blueeyes", "c", "Aqua Serpent", "normal", "Aqua", "WATER", 4, 1500, 1200, "A long serpent that hides on the ocean floor and strikes from below."],
+    [2644, "blueeyes", "c", "Space Megatron", "normal", "Machine", "DARK", 5, 2000, 2000, "A mechanical sentry that fires lasers from its central core and curved arms."],
+    [2645, "greed", "c", "Deja Vu", "spell", "Normal", "", 0, -1, -1, "Restore your opponent's monster field to the start of their last turn. Return later arrivals to their prior locations and Special Summon missing monsters from the hand, Deck or Graveyard in their former positions. Spells and Traps are not restored."],
+    [2646, "greed", "c", "Magic Barrier", "spell", "Normal", "", 0, -1, -1, "This turn, monsters you control cannot be destroyed by Spell or monster effects. You can also activate this card during your Battle Phase."],
+    [2647, "darkhole", "c", "Trap Charm", "spell", "Equip", "", 0, -1, -1, "The equipped monster is unaffected by Trap effects."],
   ];
   catalog.manga=[];
   const rarity=window.YUGIOH_RARITY.split("");

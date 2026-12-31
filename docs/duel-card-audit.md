@@ -1,6 +1,6 @@
 # Duel Monsters card audit
 
-The nine boosters contain **2,452 distinct cards**. The [printed card list](duel-card-audit.csv) covers 1,968 original cards and 143 Duel Memories additions. The [anime tracker](duel-anime.csv) lists 255 playable cards with their booster and rarity. The [manga tracker](duel-manga.csv) covers 82 more printed cards from Duelist, Millennium World and Yu-Gi-Oh! R. Eight reuse existing IDs and 74 use IDs 2563–2636. The Set column uses the booster save key.
+The nine boosters contain **2,459 distinct cards**. The [printed card list](duel-card-audit.csv) covers 1,968 original cards and 143 Duel Memories additions. The [anime tracker](duel-anime.csv) lists 255 playable cards with their booster and rarity. The [manga tracker](duel-manga.csv) covers 82 more printed cards from Duelist, Millennium World and Yu-Gi-Oh! R. Eight reuse existing IDs and 74 use IDs 2563–2636. Seven original manga adaptations use IDs 2641–2647. The Set column uses the booster save key.
 
 Printed stats and effect text follow the local YGOPRODeck snapshot. The tracker links to Konami where the snapshot includes an ID. Card of Last Will is a non-tournament promo. Lycanthrope can be Ritual Summoned with Earth Chant. The tracker also includes four Pyramid of Light cards with IDs 2637–2640. Each movie row links to the card reference and notes how the film’s rules were applied. Run `node tests/duel-manga-test.js` and `node tests/duel-memories-simulation.js --manga` for the manga and movie batches. See the [shop guide](../README.md#duel-monsters) for levels, prices and sizes.
 
@@ -152,3 +152,27 @@ For example, Roll of Fate banishes from the top after drawing, and Deepest
 Impact rounds odd remaining LP up. Run `node tests/duel-anime-test.js`
 for effect and reward checks and `node tests/duel-memories-simulation.js --anime`
 for simulated duels. These checks do not cover every possible chain.
+
+## Original manga review
+
+The [tracker](duel-manga.csv) records each playable adaptation and its English chapter numbers. [Half-Fish Man](https://yugipedia.com/wiki/Half-Fish_Man_(Toei)) and [Zombie](https://yugipedia.com/wiki/Zombie_(card)) use the Toei versions to fill gaps. Zombie retains the manga’s 1000 ATK. [Aqua Serpent](https://yugipedia.com/wiki/Aqua_Serpent) and [Space Megatron](https://yugipedia.com/wiki/Space_Megatron_(ROD)) use earlier video game classifications. Space Megatron retains the [manga stats](https://yugipedia.com/wiki/Space_Megatron_(manga)).
+
+[Deja Vu](https://yugipedia.com/wiki/Deja_Vu) tracks individual cards. It can bring back monsters from the hand, Deck and Graveyard, subject to normal summoning restrictions. It leaves spent Spells and Traps alone. [Magic Barrier](https://yugipedia.com/wiki/Magic_Barrier) follows the protection shown against Gandora in Millennium World 49. [Trap Charm](https://yugipedia.com/wiki/Trap_Charm) uses the Equip icon to represent the lasting effect seen in Millennium World 47.
+
+These 13 candidates remain outside the boosters until more information is available.
+
+| Candidate | English chapter | Missing information |
+| --- | --- | --- |
+| [Doppel-ganger](https://yugipedia.com/wiki/Doppel-ganger) | [Yu-Gi-Oh! 27](https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Duel_027) | Monster with no confirmed stats. Distinct from the Trap Doppelganger. |
+| [Goose-Faced Ogre](https://yugipedia.com/wiki/Goose-Faced_Ogre) | [Yu-Gi-Oh! 36](https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Duel_036) | Level, ATK and DEF are unknown. |
+| [Hobbit](https://yugipedia.com/wiki/Hobbit) | [Yu-Gi-Oh! 27](https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Duel_027) | Deals 500 damage after a Spell is played. Base ATK and DEF are unknown. |
+| [Jellome](https://yugipedia.com/wiki/Jellome) | [Yu-Gi-Oh! 10, 27](https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Duel_010) | Level, ATK and DEF are unknown. |
+| [Lion](https://yugipedia.com/wiki/Lion) | [Yu-Gi-Oh! 10](https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Duel_010) | Level, ATK and DEF are unknown. |
+| [Mameda](https://yugipedia.com/wiki/Mameda) | [Yu-Gi-Oh! 10, 27](https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Duel_010) | Level, ATK and DEF are unknown. |
+| [Barrieroid Garman](https://yugipedia.com/wiki/Barrieroid_Garman) | [Duelist 94](https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Duel_153) | Level 4. ATK and DEF are unknown. |
+| [Blonde Wave](https://yugipedia.com/wiki/Blonde_Wave) | [Duelist 5](https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Duel_064) | Mai mentions the name. No card type or effect is given. |
+| [Dragon Knight](https://yugipedia.com/wiki/Dragon_Knight) | [Duelist 1](https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Duel_060) | Mentioned in a proposed combination. No verified stats. |
+| [Slime King](https://yugipedia.com/wiki/Slime_King) | [Duelist 114](https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Duel_173) | Level 5. ATK and DEF are unknown. |
+| [Warrior of Gardna](https://yugipedia.com/wiki/Warrior_of_Gardna) | [Duelist 11](https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Duel_070) | Level 5. The battle involves terrain bonuses and DEF is unknown. |
+| [Whirlpool](https://yugipedia.com/wiki/Whirlpool) | [Duelist 64](https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Duel_123) | Shown in a hand. Card type and effect are unknown. |
+| [White Knight (card)](https://yugipedia.com/wiki/White_Knight_(card)) | [Duelist 3](https://yugipedia.com/wiki/Yu-Gi-Oh!_-_Duel_062) | White Magic example. No verified stats. |

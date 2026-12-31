@@ -238,7 +238,7 @@
       if (!raw) for (const p of [0, 1]) for (const src of this.allZones(p)) {
         if (!src.faceUp || src.negated) continue;
         const e = effectOf(src.card.no);
-        if (!e || !e.aura) continue;
+        if (!e || !e.aura || this.ignoresTrap(z,src.card)) continue;
         if (src === z && !e.auraSelf) continue;
         if (!this.live(src)) continue;
         apply(e.aura(this, src, p, z, self ? self.p : 0, s));
@@ -360,6 +360,7 @@
         this.players[p].hand.some(c=>effectOf(c.no)?.[key]);
     },
     async sendToGrave(c, why) {
+      if(why==="effect"&&this.reactionSource&&this.ignoresTrap(this.zoneOf(c)?.z))return;
       if(why==="tribute"&&(c.token||CardInfo.isMonster(c.no))){
         const p=this.zoneOf(c)?.p??c.owner;
         this.players[p].flags.tributed=this.turn;
@@ -388,6 +389,7 @@
       return from;
     },
     async banish(c, why) {
+      if(why==="effect"&&this.reactionSource&&this.ignoresTrap(this.zoneOf(c)?.z))return;
       const from = this.take(c);
       this.toPile(c, "banished");
       await this.emit({ type: "banish", card: c, from, why });
@@ -395,6 +397,7 @@
       await this.notify({ type: "banished", card: c, p: c.owner, from, why });
     },
     async toHand(c, why) {
+      if(why==="effect"&&this.reactionSource&&this.ignoresTrap(this.zoneOf(c)?.z))return;
       if (why === "spirit" && await this.skills?.keepSpirit(c)) return;
       const from = this.take(c);
       this.toPile(c, CardInfo.isExtra(c.no) ? "fusion" : "hand");
@@ -404,6 +407,7 @@
       if (from && from.zone != null && from.zone < 5) await this.notify({ type: "returned", card: c, p: from.p });
     },
     async toDeck(c, top, why) {
+      if(why==="effect"&&this.reactionSource&&this.ignoresTrap(this.zoneOf(c)?.z))return;
       const from = this.take(c);
       this.toPile(c, "deck", null, top);
       await this.emit({ type: "to-deck", card: c, from, why });
@@ -434,6 +438,12 @@
     async destroy(z, why, by) {
       const l = this.locate(z);
       if (!l) return false;
+      if(why==="effect"&&l.i<5){
+        const source=this.reactionSource?.card;
+        if(this.ignoresTrap(z))return false;
+        if(this.players[l.p].flags.magicBarrier===this.turn&&source?.no&&
+            (CardInfo.isSpell(source.no)||CardInfo.isMonster(source.no)))return false;
+      }
       if(z.card.token?.mirror&&z.counters.shield){z.counters.shield--;return false;}
       if(l.i<5&&(why==="battle"||why==="effect")){
         const batch=this.destroyBatch&&this.destroyBatch.source===this.effectLink?this.destroyBatch.zones:null;
@@ -630,6 +640,7 @@
       if (e && e.flip && !this.monsterLock() && !noEffect && !this.liveWith("negatesFlips")) await this.runEffect({ card: z.card, zone: z, p: l.p, kind: "flip", resolve: e.flip, label: this.name(z.card) });
     },
     async changePosition(z, defense) {
+      if(this.ignoresTrap(z))return false;
       if(this.liveWith("gaap")||z.data.motorLock>=this.turn)return;
       if (z.defense === !!defense && z.faceUp) return;
       const was = { faceUp: z.faceUp, defense: z.defense };
@@ -641,6 +652,7 @@
     },
     // Turn a face-up monster face down (Desertapir, Tsukuyomi, Stealth Bird...).
     async flipDown(z) {
+      if(this.ignoresTrap(z))return false;
       if (!this.locate(z) || !z.faceUp) return;
       if(z.data.release)z.data.release();
       for(const m of this.monsters(0).concat(this.monsters(1)))if(m.data.held===z)m.data.release?.();
@@ -668,6 +680,7 @@
       return z;
     },
     async takeControl(z, p) {
+      if(this.ignoresTrap(z))return false;
       const l = this.locate(z);
       if (!l || l.p === p) return false;
       const ze = effectOf(z.card.no);
@@ -687,6 +700,7 @@
     applyModifier(z,mod,temporary) {
       const source=this.reactionSource,p=this.controllerOf(z);
       const origin=mod.src||mod.from?.card||source?.card;
+      if(this.ignoresTrap(z,origin))return;
       if(mod.stats&&origin?.no&&CardInfo.isSpell(origin.no))mod.spellModifier=true;
       const watch=mod.stats&&source&&z.faceUp&&p>=0&&this.watches(p,"watchZero")&&this.atkOf(z)>0;
       const push=()=>{
@@ -718,6 +732,9 @@
       });
     },
     // Equip `card` (in zone eq) to monster zone z.
+    ignoresTrap(z,card=this.reactionSource?.card) {
+      return !!card?.no&&CardInfo.isTrap(card.no)&&!!z&&this.hasEquip(z,"trapCharm");
+    },
     hasEquip(z,prop) { return z.links.some(k=>k.kind==="equip"&&this.live(k.from)?.[prop]); },
     equip(eq, z, stats) {
       eq.equippedTo = z;
@@ -1125,6 +1142,7 @@
     },
     async beginTurn(skipDraw=false) {
       const p = this.turnPlayer, pl = this.players[p];
+      window.DuelMonsters.rememberFormation?.(this,p);
       pl.normalSummoned = false; pl.flags.spellThisTurn = false;
       for (const q of [0, 1]) for (const z of this.allZones(q)) { z.attacks = 0; z.attackedThisTurn = false; }
       await this.emit({ type: "turn", p, turn: this.turn });
@@ -1645,7 +1663,7 @@
       if (e && e.attackTribute && !z.negated && !this.tributable(p).some(m=>m!==z)) return false;
       for (const q of [0, 1]) for (const s of this.allZones(q)) {
         const se = this.live(s);
-        if (se && se.noAttack && se.noAttack(this, s, q, p, z)) return false;
+        if (se && se.noAttack && !this.ignoresTrap(z,s.card) && se.noAttack(this, s, q, p, z)) return false;
         if (se && se.oneAttacker && this.monsters(p).some((x) => x !== z && x.attacks > 0)) return false;
       }
       if (this.monsters(1-p).every(t=>t.data.chainedMagician) && (this.players[1-p].flags.windTurn===this.turn || (e && e.noDirect && !z.negated) || z.data.noDirect)) return false;
@@ -4384,6 +4402,7 @@
   // canTarget (the attacker's targets), notAttackTarget (and direct attacks past it), noDiscardCosts, graveBattleEnd,
   // banishedEnd. Player and duel flags: battleSafe, skipMain1, toEnd, noSTTurn.
   const immune = (d, z, p, link) => {
+    if(d.ignoresTrap(z,link.card))return true;
     if(z.data.message&&link.card&&C.name(link.card.no)!=="Destiny Board")return true;
     if(z.data.blackIllusion===d.turn&&link.p!==p)return true;
     if(d.players[1-link.p]?.flags.magnet===d.turn&&link.card&&C.isMonster(link.card.no)&&link.card!==z.card&&[6,7].includes(C.type(z.card.no)))return true;

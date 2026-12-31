@@ -4,10 +4,10 @@ global.window=global;
 for(const f of ["data/duel-cards","data/duel-anime","data/duel-manga","game/duel-engine","game/duel-anime","game/duel-manga","game/duel","game/kame-game","ui/kame-game"])require("../"+f);
 const D=DuelMonsters,N=D.numberOf;
 const ids=YUGIOH_CARDS.manga;
-assert.equal(ids.length,86);
+assert.equal(ids.length,93);
 assert.deepEqual(ids.slice(74,82),[1102,1072,1103,2106,2165,2107,2108,2164]);
 for(const id of ids){
-  assert(D.playable(id)&&D.effectOf(id)&&KameGame.packOf(id));
+  assert(D.playable(id)&&(D.card.kind(id)==="normal"||D.effectOf(id))&&KameGame.packOf(id));
   assert.equal(N(D.card.name(id)),id);
   const set=YUGIOH_SETS[KameGame.packOf(id)],i="crsux".indexOf(KameGame.rarityOf(id));
   const list=set[["common","rare","super","ultra","secret"][i]];
@@ -252,6 +252,48 @@ function setup(response){
     await d.doAction(0,d.mainActions(0).find(o=>o.zone===rev));
     assert.equal(b.lp,lp-200);assert.equal(a.lp,lp);
     assert(b.grave.includes(spell.card));
+  }
+  {
+    const {d,put,a,b,act}=setup();
+    const fang=put("Silver Fang",1),serpent=put("Aqua Serpent",1),hidden=put("Zombie",1);
+    hidden.faceUp=false;hidden.defense=true;
+    const revived=card("Kuriboh",1),newcomer=card("Half-Fish Man",1);
+    b.grave.push(revived);b.hand.push(newcomer);
+    d.turnPlayer=1;await d.beginTurn(true);
+    await d.toDeck(fang.card,true);await d.sendToGrave(serpent.card,"effect");
+    await d.changePosition(hidden,false);
+    await d.specialSummon(1,revived);await d.specialSummon(1,newcomer);
+    const back=put("Mirror Force",1,5);back.faceUp=false;
+    d.turn++;d.turnPlayer=0;await d.beginTurn(true);d.phase="main1";
+    await act("Deja Vu");
+    assert.deepEqual(d.monsters(1).map(z=>z.card),[fang.card,serpent.card,hidden.card]);
+    assert(!hidden.faceUp&&hidden.defense);assert.equal(b.zones[5],back);
+    assert(b.hand.includes(newcomer)&&b.grave.includes(revived));
+    assert(!b.deck.includes(fang.card)&&!b.grave.includes(serpent.card));
+    const again=card("Deja Vu");a.hand.push(again);
+    assert(!d.mainActions(0).some(o=>o.card===again&&o.act==="activate"));
+  }
+  {
+    const {d,put,a,act,use}=setup();
+    const ally=put("Aqua Serpent"),dragon=put("Gandora the Dragon of Destruction");
+    const foe=put("Silver Fang",1);
+    await act("Magic Barrier");await use(dragon);
+    assert(d.locate(ally)&&!d.locate(foe));
+    await act("Dark Hole");assert(d.locate(ally));
+    d.turn+=2;await act("Dark Hole");assert(a.grave.includes(ally.card));
+  }
+  {
+    const {d,put,act}=setup("Mirror Force");
+    const m=put("Aqua Serpent"),other=put("Silver Fang");
+    const charm=await act("Trap Charm");
+    assert.equal(charm.equippedTo,m);
+    const bind=put("Gravity Bind",1,5);
+    assert(d.canAttack(m,0));
+    const mirror=put("Mirror Force",1,6);mirror.faceUp=false;
+    d.phase="battle";d.attack={attacker:m,p:0,target:null};await d.event({type:"attack",attacker:m,target:null,p:0,card:m.card});
+    assert(d.locate(m)&&!d.locate(other)&&!d.locate(mirror));
+    await d.destroy(charm,"effect");assert(!d.canAttack(m,0));
+    await d.destroy(bind,"effect");assert(d.canAttack(m,0));
   }
   // Exercise the inventory entry point, including a duplicate request during a skip.
   {

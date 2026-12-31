@@ -541,6 +541,66 @@
       if(z.data.gear===d.turn||!gy.some(spell)||!await d.yesNo(p,"Banish a Spell to gain ATK?"))return;
       z.data.gear=d.turn;await d.banish(await pick(d,p,gy,spell),"cost");await d.addTemp(z,{atk:Math.floor(d.defOf(z)/2)});
     }});
+  // Deja Vu restores monster locations, not a copy of the entire game. Record
+  // physical cards so a second copy with the same name can never substitute.
+  D.rememberFormation=(d,p)=>{
+    const places=new Map();
+    for(const pl of d.players){
+      for(const pile of ["hand","deck","grave","fusion","banished"])
+        for(const c of pl[pile])places.set(c,pile);
+      for(const z of d.monsters(pl.id))places.set(z.card,pl.id);
+    }
+    const monsters=d.monsters(p).map(z=>({
+      card:z.card,zone:d.locate(z).i,faceUp:z.faceUp,defense:z.defense
+    }));
+    d.players[p].formation={places,monsters};
+  };
+  const recoverable=(d,c)=>d.players.some(pl=>pl.hand.includes(c)||pl.deck.includes(c)||pl.grave.includes(c));
+  function changed(d,q){
+    const old=d.players[q].formation;
+    if(!old)return false;
+    if(d.monsters(q).some(z=>old.places.get(z.card)!==q))return true;
+    return old.monsters.some(m=>{
+      const here=d.zoneOf(m.card);
+      if(!here)return recoverable(d,m.card);
+      return here.i<5&&(here.p!==q||here.z.defense!==m.defense||here.z.faceUp!==m.faceUp);
+    });
+  }
+  define("Deja Vu",{activate:{
+    can:(d,{p})=>changed(d,1-p),
+    resolve:async(d,{p})=>{
+      const q=1-p,old=d.players[q].formation;
+      for(const z of d.monsters(q)){
+        const c=z.card,place=old.places.get(c);
+        if(place===q||d.locate(z)?.p!==q)continue;
+        if(c.token||place==="grave")await d.sendToGrave(c,"effect");
+        else if(place==="deck")await d.toDeck(c,"shuffle","effect");
+        else if(place==="banished")await d.banish(c,"effect");
+        else if(place===p)await d.takeControl(z,p);
+        else await d.toHand(c,"effect");
+      }
+      for(const m of old.monsters){
+        const here=d.zoneOf(m.card);
+        if(here){
+          if(here.i>=5)continue;
+          if(here.p!==q&&!await d.takeControl(here.z,q))continue;
+          if(!m.faceUp&&here.z.faceUp)await d.flipDown(here.z);
+          else if(m.faceUp&&(!here.z.faceUp||here.z.defense!==m.defense))
+            await d.changePosition(here.z,m.defense);
+        }else if(!m.card.token&&room(d,q)&&recoverable(d,m.card)){
+          const zone=d.players[q].zones[m.zone]||d.closed(q,m.zone)?undefined:m.zone;
+          await d.specialSummon(q,m.card,{zone,faceUp:m.faceUp,defense:m.defense});
+        }
+      }
+    }
+  }});
+  define("Magic Barrier",{fastSpell:true,activate:{
+    when:["main","any"],speed:2,
+    can:(d,{p})=>d.turnPlayer===p&&(d.isMain()||d.phase==="battle")&&d.players[p].flags.magicBarrier!==d.turn,
+    resolve:(d,{p})=>{d.players[p].flags.magicBarrier=d.turn;}
+  }});
+  define("Trap Charm",{...D.equip(()=>true,null),trapCharm:true});
+
   // Pyramid of Light. Peten is a Spellcaster, but triggers the Virus in the film.
   const infected=ev=>ev?.type==="battle-destroyed"&&ev.destroyedAtk<=500&&
     ((ev.destroyedStats?.attribute===A.DARK&&ev.destroyedStats.type===T("Fiend"))||is(ev.card,"Peten the Dark Clown"));
