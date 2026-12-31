@@ -59,3 +59,37 @@ assert(!I.sellSlots(s,[slot],value+1,p));
 assert(I.sellSlots(s,[slot],value,p));assert.equal(s.money,value);
 assert.equal(B.xp(reload(p)),B.xp(p));
 console.log("Shared Barter XP, quotes, business thresholds, legacy ownership and multipliers passed.");
+for(const unit of [250,499,500,750,1499,4000,5000]){
+  set(1); B.earn(p,1,unit);
+  const single=B.xp(p);
+  for(const qty of [2,17,99]){
+    set(1); B.earn(p,qty,unit*qty);
+    assert.equal(B.xp(p),qty*single);
+  }
+}
+set(1);
+assert.equal(B.service(p,0),0);
+assert.equal(B.service(p,5),15);
+assert.equal(B.xp(reload(p)),15);
+set(100);
+assert.equal(B.service(p,10),0);
+// Exercise the actual sale paths, including a stack consumed by Kecleon.
+set(1);
+const stack=Rescue.load({hero:"Pikachu",partner:"Squirtle",market:{seed:1,tier:1,sold:0},money:1000});
+const bundle=I.market(stack)[2];
+assert(I.purchase(stack,bundle.slot));
+const items=RescueBag.slots(stack),quote=I.salePrice(items[0],p);
+assert.equal(items[0][1],5);
+assert(!I.sellSlots(stack,items,quote+1,p));
+assert.equal(B.xp(p),0);
+assert(I.sellSlots(stack,items,quote,p));
+assert.equal(B.xp(p),5*(2+Math.min(8,Math.floor(quote/5/500))));
+for(const pack of K.PACK_SETS){
+  const sell=n=>{
+    set(1);
+    assert(K.sellPacks({area:"duel",dp:0,packs:{[pack]:n}},pack,n,p));
+    return B.xp(p);
+  };
+  assert.equal(sell(2),2*sell(1));
+}
+console.log("Bulk sales, stack consumption and restaurant XP passed.");

@@ -37,7 +37,7 @@ async function main(){
     if(!stop)await s.page.emulateMedia({reducedMotion:"reduce"});
     const seen=new Set(),press=s.press;
     if(stop)s.press=async(...args)=>{
-      const [set,text]=await s.eval(()=>[RescueDirector.set,document.getElementById("textbox").textContent]);
+      const [set,text]=await s.eval(()=>[RescueDirector.set,document.querySelector(".rescue-opening")?.getAttribute("aria-label")||document.getElementById("textbox").textContent]);
       const capture=async key=>{
         if(seen.has(key))return;
         seen.add(key);console.log(key,text);await s.shot(key);

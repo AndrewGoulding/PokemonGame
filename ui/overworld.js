@@ -1270,6 +1270,7 @@
         // (A scene walking you out of a door, your Pokémon still at your feet: it comes out beside you, not in the doorway.)
         const outOfDoor = !!pal.def && pal.x === me.x && pal.y === me.y && World.blockAt(me.map, me.x, me.y).behavior === World.MB.WARP_DOOR;
         me.move = { tx: me.x + dx, ty: me.y + dy, tmap: me.map, dir, t: 0, dist: TILE, speed, scripted: true }; me.parity ^= 1;
+        if (scene?.riding) return 0;
         if (outOfDoor) followerOutOfDoor({ map: me.map, x: me.x + dx, y: me.y + dy }); else followerStep();
       }
       else if (a === pal) { pal.move = { fx: pal.x, fy: pal.y, t: 0, dist: TILE, speed, hop: false }; pal.x += dx; pal.y += dy; pal.parity ^= 1; pal.scripted = true; }
@@ -1354,7 +1355,7 @@
   // Plays movement scripts side by side: act([{ who: "player" | localId, moves: [...] }]).
   function act(list) {
     return new Promise((resolve) => {
-      scene = { tracks: list.map((t) => ({ who: t.who, moves: [].concat(t.moves), i: 0, wait: 0 })), resolve };
+      scene = { riding: list.some(t=>t.who==="player" && t.riding), tracks: list.map((t) => ({ who: t.who, moves: [].concat(t.moves), i: 0, wait: 0 })), resolve };
     });
   }
 
@@ -2532,7 +2533,7 @@
       const pose = { down: 0, up: 3, left: 6, right: 6 }[me.facing];
       frame = me.move.t / RUN_SPEED < 5 ? pose : pose + 1 + me.parity;
     } else {
-      frame = frameFor(me.facing, !!me.move && !me.move.slip && (me.move.t % TILE) < TILE / 2, me.parity, 9);
+      frame = frameFor(me.facing, !!me.move && !me.move.slip && !scene?.riding && (me.move.t % TILE) < TILE / 2, me.parity, 9);
     }
     let w = 16, dx = 0, bob = 0;
     if (me.avatar === "bike") {
@@ -2558,7 +2559,7 @@
       frame = { down: 0, up: 2, left: 4, right: 4 }[me.facing];
       bob = Math.floor(performance.now() / 500) % 2;
     }
-    let dy = 0;
+    let dy = scene?.riding ? -10 : 0;
     if (rod && me.avatar !== "surf") {
       // (Fishing on the water, you stay as you are on it.)
       const r = rodFrame();

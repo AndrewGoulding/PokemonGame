@@ -4482,8 +4482,9 @@
     shop.best=Math.max(shop.best,shift.served);
     const before=player.money;
     Player.addMoney(player,shift.tips);
+    const gained=Barter.service(player,shift.served);
     if(shift.assisted)await say("Waitress orders: "+shift.assisted+". Their tips and streak bonuses are included!");
-    await say("Served "+shift.served+" orders. Missed "+shift.missed+".\nTips received: "+money(player.money-before)+".");
+    await say("Served "+shift.served+" orders. Missed "+shift.missed+".\nTips received: "+money(player.money-before)+"."+(gained?"\nBarter XP +"+gained:""));
   }
 
   async function kamurochoMap() {
@@ -5763,17 +5764,17 @@
     const into = pad < R.rows[row] ? "up" : "down", out = pad2 < stop ? "down" : "up";
     const steps = (from, to, up, down) => Array(Math.abs(to - from)).fill(to < from ? up : down);
     const ARIADOS = "LOCALID_AZALEA_ARIADOS";
-    const look = { sprite: "follow/168", width: 32, height: 32, frames: 9, offsetX: -8, inanimate: true };
+    const look = { sprite: "follow/168", width: 32, height: 32, frames: 9, offsetX: -8, inanimate: true, underfoot: true };
     await Overworld.act([{ who: "player", moves: ["face_" + into] }]);
     // (It comes up the web to the pad.)
     Overworld.addObject(ARIADOS, { x, y: web, facing: into === "up" ? "down" : "up" }, look);
     await Overworld.act([{ who: ARIADOS, moves: steps(web, pad, "walk_up", "walk_down").concat(["face_" + into]) }]);
-    await Overworld.act([{ who: "player", moves: ["delay_16", "delay_16", "jump_" + into] }]);
+    await Overworld.act([{ who: "player", moves: ["recall_follower", "delay_16", "delay_16", "jump_" + into] }]);
     sfx("se_bike_hop");
     // (Along the web: to the middle of the pit, across, and on to the far pad.)
     const ride = steps(pad, web, "walk_up", "walk_down").concat(steps(x, x2, "walk_left", "walk_right"), steps(web, pad2, "walk_up", "walk_down"));
-    await Overworld.act([{ who: ARIADOS, moves: ride }, { who: "player", moves: ride }]);
-    await Overworld.act([{ who: "player", moves: ["jump_" + out] }]);
+    await Overworld.act([{ who: ARIADOS, moves: ride }, { who: "player", moves: ride, riding: true }]);
+    await Overworld.act([{ who: "player", moves: ["jump_" + out, "release_follower"] }]);
     sfx("se_bike_hop");
     await Overworld.act([{ who: ARIADOS, moves: steps(pad2, R.webs[row2], "walk_up", "walk_down") }]);
     Overworld.removeObject(ARIADOS);

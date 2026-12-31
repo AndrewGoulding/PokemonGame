@@ -117,13 +117,14 @@ window.RescueItems=(()=>{
     if(s.run||!rows.length||new Set(rows).size!==rows.length)return false;
     // Validate the entire quote before consuming even one item. Multiple
     // toolbox slots can draw from the same underlying item counter.
-    const quantities=new Map();
+    const quantities=new Map(),sales=[];
     let total=0;
     for(const row of rows){
       const [id,qty]=row,price=salePrice(row,p);
       const required=(quantities.get(id)||0)+qty;
       if(!price||!s.bag.includes(row)||required>RescueBag.amount(s,id))return false;
       quantities.set(id,required);
+      sales.push([qty,price]);
       total+=price;
     }
     if(total!==quote||s.money+total>RescueBag.maxMoney)return false;
@@ -132,7 +133,7 @@ window.RescueItems=(()=>{
       for(let i=0;i<qty;i++)consume(s,id,row);
     }
     RescueBag.credit(s,total);
-    Barter.earn(p,rows.reduce((n,row)=>n+row[1],0),total);
+    for(const [qty,price] of sales)Barter.earn(p,qty,price);
     return true;
   }
   function trade(s,id,sell=false){

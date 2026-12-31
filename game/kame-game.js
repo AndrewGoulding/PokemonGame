@@ -163,7 +163,7 @@ window.KameGame = (() => {
       const no = Number(id), price = Barter.sell(p,SELL_DP[YUGIOH_RARITY[no]]);
       if (!price || count(owned) <= 3) continue;
       const n = Math.min(owned - 3, available(r,no));
-      sales.push([no,n]);
+      sales.push([no,n,price]);
       total += n;
       dp += price*n;
     }
@@ -171,7 +171,7 @@ window.KameGame = (() => {
     if (r.dp + dp > Player.MAX_MONEY) return null;
     for (const [no,n] of sales) r.trunk[no] -= n;
     r.dp += dp;
-    Barter.earn(p,total,dp);
+    for(const [,n,price] of sales)Barter.earn(p,n,n*price);
     return {total,dp};
   }
   const packSellPrice = (key,p) => Barter.sell(p,Math.floor(packPrice(key)/2));

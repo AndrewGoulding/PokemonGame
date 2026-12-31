@@ -952,7 +952,9 @@ window.RescueScreen=(()=>{
         else if(key==="encounter20"&&index===6)await animate(24);
         else if(wave||assemble||flash)await animate(wave?73:flash?57:60);
         if(descent&&key==="rematch6")await wait(30);
-        if(RescueDirection.bossPages[key]){
+        if(field){
+          await say([RescueDirection.fieldPages[key][index]]);
+        }else if(RescueDirection.bossPages[key]){
           await say([RescueDirection.bossPages[key][index]]);
         }else if(RescueDirection.latiosPages[key]){
           await say([RescueDirection.latiosPages[key][index]]);
@@ -1152,12 +1154,15 @@ window.RescueScreen=(()=>{
     async function nextFloor(destination){
       // Avoid exposing the boss during the staircase fade before its
       // anonymous opening lines. Empty chambers use their own script.
-      const sea=staged&&[19,20,21].includes(r.zone)&&r.depth===Rescue.floorCount(r.zone)&&Rescue.floor.guards.length;
-      if(sea)tableau={key:"encounter"+r.zone,index:0};
+      const summit=staged&&r.depth===Rescue.floorCount(r.zone)&&Rescue.floor.guards.length;
+      // Resolve the variant once so retries and rematches use their own reveal.
+      const opening=summit&&fieldScenes["encounter"+r.zone]?story.encounter(s,staged):null;
+      const key=opening?.[0]?.key||(summit&&[19,20,21].includes(r.zone)?"encounter"+r.zone:null);
+      if(key)tableau={key,index:0};
       try{await warp(destination);}
-      finally{if(sea)tableau=undefined;}
+      finally{if(key)tableau=undefined;}
       if(r.zone===26&&r.depth===20&&Rescue.floor.target==="Medicham")return event(p,"goal",actions);
-      const lines=story.encounter(s,staged);
+      const lines=opening||story.encounter(s,staged);
       if(!lines.length)return;
       if(Rescue.floor.rescuers&&["cavernPit","encounter16"].includes(lines[0].key))pitScene=Rescue.floor;
       if(r.zone===42&&Rescue.floor.teamBoss)gangScene=Rescue.floor;

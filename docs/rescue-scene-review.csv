@@ -575,11 +575,11 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "encounter16",14,0,Check alternate staging or text only,
 "encounter18",11,0,Check alternate staging or text only,
 "encounter42",7,0,Check alternate staging or text only,
-"encounter23",7,0,Check alternate staging or text only,
-"encounter34",4,0,Check alternate staging or text only,
-"encounter37",8,0,Check alternate staging or text only,
-"encounter35",8,0,Check alternate staging or text only,
-"encounter60",12,0,Check alternate staging or text only,
+"encounter23",7,0,Boss reveal and dialogue waits,Chromium rescue-western.js Mewtwo98
+"encounter34",4,0,Boss reveal and dialogue waits,Chromium rescue-wing.js Entei29
+"encounter37",8,0,Boss reveal and dialogue waits,Chromium rescue-wing.js Raikou29
+"encounter35",8,0,Boss reveal and dialogue waits,Chromium rescue-wing.js Suicune29
+"encounter60",12,0,Boss reveal and dialogue waits,Chromium rescue-wing.js Ho-Oh39
 "encounter29",7,0,Check alternate staging or text only,Chromium rescue-solar.js
 "retry29",5,0,Check alternate staging or text only,ROM extraction and direction test
 "encounter27-15",4,0,Check alternate staging or text only,Chromium rescue-relic-scenes.js

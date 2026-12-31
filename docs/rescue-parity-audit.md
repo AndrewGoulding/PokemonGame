@@ -95,6 +95,12 @@ The opening postgame sequence runs from the first morning after the credits to t
 - ROM references are 0x8BE3C and 0x8C0F4 for Lugia, 0x8C3E0 and 0x8C578 for Deoxys.
 - Chromium runs from prepared B98F and B19F saves covered both reveals, battles, recruitment and return to base. Lugia's recruitment enabled the Meteor Cave report. Deoxys joined with Enclosed Island. A continuous campaign remains open.
 
+## Phase 10 progress
+
+- Fiery Field, Lightning Field, Northwind Field, Mt. Faraway and Western Cave now stage the correct opening during the staircase fade. The reveal follows the first named line for each script. Retries and rematches that introduce the boss immediately keep it visible.
+- The B24E extractor preserves the original line breaks and mid-page waits across 13 encounter, retry and rematch scripts. The direction test compares each page with its normalized scene text.
+- Chromium runs from prepared 29F, 39F and B98F saves covered the five first battles, Red Wing, Sunset Wing and Rainbow Wing awards, and the return to base. These checkpoints do not verify a continuous campaign.
+
 ## What passed on this checkout
 
 | Check | Evidence and boundary |

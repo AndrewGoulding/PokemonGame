@@ -711,3 +711,13 @@ console.log("Pokémon Square, Magma Cavern and Sky Tower finale passed.");
   assert(yard.actors.every(a=>a.x>340&&a.y>320));
   assert.match(D.caveDialogue.evolved[0],/@species.*@target/);
 }
+// The field bosses keep their cartridge waits without changing page indices.
+for(const zone of [34,37,35,60,23]){
+  for(const variant of ["encounter","retry","rematch"]){
+    const key=variant+zone;
+    if(!RescueScenes[key])continue;
+    const speech=D.fieldPages[key];
+    assert(speech.some(line=>line.includes("#W")),key);
+    assert.deepEqual(speech.map(line=>line.replaceAll("#W","").replace(/\s+/g," ")),RescueScenes[key],key);
+  }
+}
