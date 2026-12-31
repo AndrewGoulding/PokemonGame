@@ -17,15 +17,11 @@ const name=i=>rom.toString("ascii",ptr(i),ptr(i)+8).split("\0")[0];
 const files=new Map();
 for(let i=0x1890018;i<=0x1891538;i+=8)files.set(name(i),ptr(i+4));
 
-// Dungeon stages with a floor mask use the game terrain atlas for the
-// surrounding walls. Keep the cutscene's original grid and floor tiles.
-const terrain=readPng(dir+"/../terrain.png");
-const biomes={183:2,185:3,187:4,196:8,197:8,199:9,200:9,202:10,203:10};
 // Checkpoint masks also appear before Magma Cavern Pit and Sky Tower Summit.
 // Use the same floor tiles and neighbour masks as the playable dungeon.
 function mountain(id,grid,w,h){
-  const zone={179:0,181:1,190:6,196:10,197:10,199:12,200:12,202:14,203:14,205:16,206:16,208:18,209:18,212:34,213:37,214:35,217:29}[id];
-  const summit=[190,197,200,203,206,209,217].includes(id);
+  const zone={179:0,181:1,183:2,185:3,187:4,190:6,196:10,197:10,199:12,200:12,202:14,203:14,205:16,206:16,208:18,209:18,212:34,213:37,214:35,217:29}[id];
+  const summit=[183,185,190,197,200,203,206,209,217].includes(id);
   const floors=window.RescueVerified.floors[zone];
   const theme=floors.at(summit?-1:0)[window.RescueVerified.fields.indexOf("tileset")];
   const sheet=readPng(dir+"/../cells/"+theme+".png");
@@ -93,7 +89,7 @@ function extract(id,frame,plane){
     }
     layers.push(grid);
   }
-  if([179,181,190,196,197,199,200,202,203,205,206,208,209,212,213,214,217].includes(id))return mountain(id,layers[0],w*8,h*8);
+  if([179,181,183,185,187,190,196,197,199,200,202,203,205,206,208,209,212,213,214,217].includes(id))return mountain(id,layers[0],w*8,h*8);
   const pixels=new Uint8Array(w*h*64*4);
   layers.reverse();
   if(plane!=null){assert.equal(layers.length,2);layers.splice(1-plane,1);}
@@ -117,15 +113,6 @@ function extract(id,frame,plane){
       }else{
         pixels.set(rom.subarray(rgb,rgb+3),out);pixels[out+3]=255;
       }
-    }
-  }
-  if(id in biomes){
-    for(let y=0;y<h*8;y++)for(let x=0;x<w*8;x++){
-      const out=4*(y*w*8+x);
-      if(pixels[out+3])continue;
-      const variant=(Math.floor(y/24)*3+Math.floor(x/24))%4;
-      const at=4*((biomes[id]*24+y%24)*terrain.width+variant*24+x%24);
-      pixels.set(terrain.rgba.subarray(at,at+4),out);
     }
   }
   return {w:w*8,h:h*8,pixels};

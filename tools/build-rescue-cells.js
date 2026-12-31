@@ -7,6 +7,7 @@ assert.equal(require("node:crypto").createHash("sha256").update(rom).digest("hex
   "ad316814c77ed083734d816ebcde2ece390efae8d15bcb6c66d7c2862d82eb68");
 global.window=global;
 require("../data/rescue-dungeons");
+require("../data/rescue-verified");
 const ptr=p=>rom.readUInt32LE(p)-0x8000000;
 const files=new Map();
 for(let p=0x3b0018;p<0x3b1c00;p+=8){
@@ -16,8 +17,8 @@ for(let p=0x3b0018;p<0x3b1c00;p+=8){
 }
 const key=i=>"b"+String(i).padStart(2,"0");
 const themes=new Set(Object.values(RescueData.zones).flatMap(z=>z.floors.map(f=>f[0])).filter(t=>t<64));
-// Use the layout tilesets and authored boss maps for the audited routes.
-for(const id of [35,70,71,48,0,49,74,25,37,17,31,4,61,30,34,24,75,6,38,42,43,46,36,54,66,67,68,73,28,44,59,29,9,15,18,19,72,27,40,45,57,58,47,69,55,50,51,16,14,53,52,56,60,63,62])themes.add(id);
+const tileset=RescueVerified.fields.indexOf("tileset");
+for(const floor of RescueVerified.floors.flat())themes.add(floor[tileset]);
 const lookup={};
 fs.mkdirSync("assets/world/rescue/cells",{recursive:true});
 for(const theme of themes){
@@ -26,7 +27,7 @@ for(const theme of themes){
   assert(palette,theme);
   const tiles=expand(rom,files.get(base+"fon"));
   const cells=expand(rom,files.get(base+"cel"));
-  const fixed=[66,67,68,69,70,71,72,73,74,75].includes(theme)?expand(rom,ptr(files.get(base+"emap0")+4)):null;
+  const fixed=theme>=64&&theme<=75?expand(rom,ptr(files.get(base+"emap0")+4)):null;
   if(fixed)assert.equal(fixed.length,24*24);
   else{
     const table=expand(rom,ptr(files.get(base+"cex")+4));

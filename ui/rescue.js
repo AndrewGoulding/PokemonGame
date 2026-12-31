@@ -190,7 +190,8 @@ window.RescueScreen=(()=>{
     const latios=!team&&name==="Latios"&&RescueDirection.latiosPages[tableau?.key];
     if(latios)dir=0;
     const asleep=C.afflicted(fx,"Sleep");
-    let action=asleep?5:moving?0:7,tick=performance.now()*.06,loop=true;
+    let action=asleep?5:moving?0:7,tick=RescueVisuals.clock(),loop=true;
+    if(action===0&&state?.stride)tick=RescueSprites.stride(name,dir,state.stride,state.parity);
     const field=fieldScenes[tableau?.key];
     if(tableau?.key==="encounter26"){
       if(!team&&name==="Jirachi")return;
@@ -449,10 +450,12 @@ window.RescueScreen=(()=>{
   function actor(g,name,x,y,dir="down",moving=false,action=moving?0:7,tick=performance.now()*.06,loop=true,fx,low,shadow){
     if(RescueSprites.draw(g,name,x,y,dir,action,tick,loop,fx,low,shadow))return;
     if(low||fx)RescueVisuals.status(g,x,y,fx,low);
-    // Later-generation visitors without a Red Rescue Team sprite.
-    if(typeof dir==="number")dir=RescueActions.facing(dir);
-    name=RescueFriends.speciesName(name);
-    const sheet=Rescue.stats[name]?.[2]??window.DEX[name]?.id;
+  }
+  // A few commemorative figures depict species outside the B24E roster.
+  // Keep their static art separate from the playable party's animation path.
+  function figure(g,name,x,y){
+    if(RescueSprites.draw(g,name,x,y,"down",7,0))return;
+    const sheet=window.DEX[name]?.id;
     if(!sheet)return;
     if(!sheets.has(sheet)){
       const img=new Image();
@@ -460,14 +463,7 @@ window.RescueScreen=(()=>{
       sheets.set(sheet,img);
     }
     const img=sheets.get(sheet),size=img.naturalHeight;
-    if(!size){g.fillStyle="#ff714c";g.fillRect(x+4,y+4,8,8);return;}
-    const frame=moving?({down:3,up:5,left:7,right:7})[dir]+Math.floor(performance.now()/140)%2:
-      ({down:0,up:1,left:2,right:2})[dir];
-    g.save();
-    g.translate(x+8,y+16);
-    if(dir==="right")g.scale(-1,1);
-    g.drawImage(img,frame*size,0,size,size,-size/2,-size,size,size);
-    g.restore();
+    if(size)g.drawImage(img,0,0,size,size,x+8-size/2,y+16-size,size,size);
   }
   function visitor(s){
     const entry=RescueStory.at(s,"visitor")[0];
@@ -512,7 +508,7 @@ window.RescueScreen=(()=>{
       g.fillStyle="#d2c3a1";g.fillRect(x+left-4,y+317,24,2);
       g.fillStyle="#f8ce62";g.fillRect(x+left+5,y+320,6,2);
       if(name==="Lucario")g.filter="grayscale(1)";
-      actor(g,name,x+left,y+(name==="Lucario"?304:303));g.restore();
+      figure(g,name,x+left,y+(name==="Lucario"?304:303));g.restore();
     }
     if(s.records.inbox.length||s.missions?.mail.length){
       const icon=s.records.inbox.length?"📰":"✉";
@@ -687,7 +683,7 @@ window.RescueScreen=(()=>{
     const f=map===camp?Rescue.campsite:Rescue.floor,run=map===camp?{seed:21}:p.realms.rescue.run;
     if(!f||!run)return;
     g.save();g.imageSmoothingEnabled=false;
-    const fixedMap=[66,67,68,69,70,71,72,73,74,75].includes(f.theme);
+    const fixedMap=f.theme>=64&&f.theme<=75;
     const theme=fixedMap||window.RescueCells?.[f.theme]?f.theme:19;
     const table=window.RescueCells?.[theme];
     if(!biomes.has(theme)){
@@ -823,7 +819,7 @@ window.RescueScreen=(()=>{
           !run.board?.foes.some(v=>Math.max(Math.abs(v.k%56-k%56),Math.abs(Math.floor(v.k/56)-Math.floor(k/56)))<=1)){
           const t=Math.min(16,walk.t*16/walk.dist);
           left+=dx*t;top+=dy*t;moving=true;
-          pose={k,facing:direction(dx,dy)};
+          pose={k,facing:direction(dx,dy),stride:walk,parity:(k%56+Math.floor(k/56))&1};
           behind=k;
         }else behind=null;
       }

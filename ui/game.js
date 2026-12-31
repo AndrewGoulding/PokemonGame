@@ -15293,7 +15293,10 @@
           if(RescueScreen.owns(map)){
             if(RescueFriends.maps[map]||map===Rescue.woods)return [];
             const team=player.realms.rescue;
-            const party=RescueFriends.party(team).slice(1).filter(key=>
+            const members=RescueFriends.party(team);
+            // Start loading the AX tracks while the party is still tucked together.
+            for(const member of members)RescueSprites.load(member);
+            const party=members.slice(1).filter(key=>
               !(map===Rescue.base&&key===team.partner&&RescueStory.firstMail(team)));
             return party.map(key=>{
               const species=RescueFriends.speciesName(key);

@@ -2,7 +2,14 @@
 const assert=require("node:assert/strict");
 require("./browser/lib").loadHeadless();
 const R=Rescue,A=RescueAI;
-assert.equal(R.generate(1,1,17).theme,35);
+for(const [zone,depth,theme] of [[0,1,14],[2,5,39],[2,6,40],[2,9,64],[3,1,41],[3,13,65],[4,1,2],[8,1,45],[17,1,35]]){
+  assert.equal(R.generate(1,depth,zone).theme,theme);
+}
+for(const row of RescueVerified.floors.flat()){
+  const id=row[RescueVerified.fields.indexOf("tileset")];
+  assert(id>=64&&id<=75||RescueCells[id]?.length===2304);
+  assert(require("node:fs").existsSync(__dirname+"/../assets/world/rescue/cells/"+id+".png"));
+}
 assert.equal(R.generate(1,8,18).theme,35);
 assert.equal(R.generate(1,9,18).theme,71);
 for(const [zone,name,k,hp] of [
