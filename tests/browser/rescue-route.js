@@ -43,7 +43,10 @@ function controls(s,state,save,legends=false,wish){
       await s.press("z");
     }
     await advance(idle,25);
-    assert.equal(await s.eval(()=>Game.player.realms.rescue.run.setMoves?.Charmander),move);
+    assert.equal(await s.eval(()=>{
+      const t=Game.player.realms.rescue;
+      return t.run.setMoves?.[RescueFriends.leader(t)];
+    }),move);
     actionsSelected=true;
   }
   async function dungeon(zone,label,last=0,stopAt=null,answers=[]){
@@ -308,7 +311,7 @@ function controls(s,state,save,legends=false,wish){
     if(!legends&&zone&&![28,29,36].includes(zone))await register(zone===19?"Scratch":"Ember");
     await dungeon(zone,label);
   }
-  return {idle,advance,walk,enter,dungeon,destination};
+  return {idle,advance,walk,enter,dungeon,destination,register};
 }
 // Capture in-game frames while the keyboard route advances the text.
 function watchWishScenes(s){

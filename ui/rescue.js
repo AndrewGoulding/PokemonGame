@@ -2810,7 +2810,9 @@ window.RescueScreen=(()=>{
         await warp(to);
         if(to.map===town){
           records.enterSquare(s,from);
-          if(s.cleared.includes(0)&&!s.cleared.includes(1)&&!story.has(s,"squareTour")){
+          // Taking the first letter straight to Thunderwave skips the Square.
+          // Keep the introduction available until the Mt. Steel chapter ends.
+          if(s.cleared.includes(0)&&!s.cleared.includes(2)&&!story.has(s,"squareTour")){
             await say(scene("squareTour"));
             story.give(s,"squareTour");
           }

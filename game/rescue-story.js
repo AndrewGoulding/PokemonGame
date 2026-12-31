@@ -727,6 +727,18 @@ window.RescueStory=(()=>{
     const key=id===47&&fleeing(s)&&!done(s,8)?"rockLapis":
       id===48?(done(s,11)?"snowFreeze":"snowForest"):id;
     const lines=(first||id===47||id===48)&&id!==17?scene(s,key,staged):[];
+    // Show the rescue payment with the client, before the farewell or dream.
+    // Partner voices can expand into multiple pages, so use the script index.
+    if(first&&loot.length&&(id===0||id===1)){
+      const after=id===0?17:5;
+      const at=lines.findIndex(page=>staged?page.index===after:page===RescueScenes[id][after]);
+      if(at>=0){
+        const client=lines[at];
+        const receipts=loot.splice(0).map(text=>staged?
+          {key:id,index:null,text,beat:[client.beat[0],client.beat[1],[]]}:text);
+        lines.splice(at+1,0,...receipts);
+      }
+    }
     // Gengar hands over the Mobile Scarf before saying goodbye at the base.
     if(first&&id===40&&loot.length){
       const goodbye=lines[44],text=loot.shift();

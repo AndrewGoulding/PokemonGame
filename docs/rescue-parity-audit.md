@@ -8,6 +8,16 @@
 
 This document supersedes the backlog in [the historical audit](rescue-completion-audit.md) and [the old exception list](rescue-audit-exceptions.csv). Their findings describe earlier revisions. No gameplay or save changes were made in this audit.
 
+## Campaign playthrough log
+
+- [x] Start with an empty Rescue slot at the Hub. Take the quiz, rescue Caterpie on Tiny Woods 3F, name the team and open the first letter.
+- [x] Retry Thunderwave Cave after defeat, rescue Magnemite on B5F, then visit Pokémon Square and finish the Pelipper Post Office board tutorial. Mudkip and Charmander reached the board with both tours recorded.
+- [x] Check the Tiny Woods defeat separately. A Totodile team fainted on 2F, spoke to Butterfree again and rescued Caterpie on the retry.
+- [ ] Complete two board jobs, check Dugtrio's visit and follow the Mt. Steel rescue through the return to base.
+- [ ] Continue to credits and verify an uninterrupted run.
+
+Run `CHROMIUM=/usr/bin/chromium node tests/browser/rescue-campaign.js` for the opening through the board. The driver reads the floor for navigation and uses keyboard inputs. It writes screenshots and serialized test saves under `RESCUE_OUT` (default `/tmp/rescue-campaign`). On defeat it stops after saving. Pass the resulting `defeat-0.json` or `defeat-1.json` path as the first argument to play the retry. The recorded run used checkpoint reloads, including a return to the cave entrance and a subsequent reload after defeat. No dungeon floors or story flags were granted.
+
 ## What passed on this checkout
 
 | Check | Evidence and boundary |

@@ -44,6 +44,36 @@ for(const key of ["part15","part25","part35","musicBox"]){
   assert.deepEqual(R.setup(solo,"4/11",{...job,type:0}).actors.map(a=>a.name),["Squirtle","Pidgey"]);
   for(const id of ["101/6-solo","104/3"])assert.equal(R.setup(solo,id).actors[0].name,"Squirtle");
 }
+{
+  const stage=R.setup(s,"178/1"),hero=stage.actors[0];
+  Array.from(R.perform(stage,null,D.transitions[stage.set][0]));
+  assert(hero.sleep);
+  Array.from(R.perform(stage,hero,D.beats.awake[5][2]));
+  assert(!hero.sleep);
+}
+for(const [set,beat] of [["178/2",D.beats.woodsDefeat[1]],["101/18",D.beats[0][40]]]){
+  const stage=R.setup(s,set),[hero,partner]=stage.actors;
+  Array.from(R.perform(stage,null,D.transitions[set][0]));
+  assert.equal(!!hero.sleep,set==="178/2");
+  assert(partner.sleep);
+  Array.from(R.perform(stage,hero,beat[2]));
+  assert(!hero.sleep&&!partner.sleep);
+}
+for(const refusals of [0,1,2]){
+  const stage=R.setup(s,"101/17");
+  const play=([,owner,steps])=>{
+    for(const frame of R.perform(stage,stage.actors[owner],steps))
+      assert.equal(stage.actors.filter(a=>a.partner&&a.active).length,1);
+  };
+  const pair=()=>stage.actors.filter(a=>a.active).map(a=>[a.x,a.y,a.dir]);
+  Array.from(R.perform(stage,null,D.transitions[stage.set][0]));
+  play(D.beats[0][24]);
+  assert.deepEqual(pair(),[[276,308,2],[300,308,6]]);
+  for(let i=25;i<=35;i++)play(D.beats[0][i]);
+  for(let i=0;i<refusals;i++)Object.values(D.beats.refuse).forEach(play);
+  for(let i=36;i<=39;i++)play(D.beats[0][i]);
+  assert.deepEqual(pair(),[[276,308,4],[276,284,0]]);
+}
 const visited=new Set();
 for(const [key,beats] of Object.entries(D.beats)){
   let stage,frames=0;

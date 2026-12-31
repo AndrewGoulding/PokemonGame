@@ -61,6 +61,28 @@ window.RescueDirector=(()=>{
       name:id===-1?lead:id===-2?s.partner:RescueLearnsets.species[id]?.[0],
       leader:id===-1,partner:id===-2,x,y,dir,sector,cues,next:{},pose:2,height:0,active:!sector
     }));
+    // The wake-up script sets and clears sleep in one beat. Show the hero
+    // asleep during the preceding fade so the partner actually wakes them.
+    if(set==="178/1"||set==="178/2")actors[0].sleep=true;
+    if(set==="178/2")actors[1].sleep=true;
+    // The partner dozes off outside the base until the first reaction.
+    if(set==="101/18"){
+      const partner=actors[1];
+      partner.sleep=true;
+      const [wake,...later]=partner.cues[6];
+      partner.cues={...partner.cues,6:[[wake[0],["call",32],...wake.slice(1)],...later]};
+    }
+    if(set==="101/17"){
+      // The approach, refusal and acceptance are three roles for one partner.
+      // Walk in alongside the hero, then move to the dialogue mark before
+      // the choice. Keep the cue edits local to this visit.
+      const [,partner,refusal]=actors;
+      const [look]=partner.cues[6];
+      partner.cues={...partner.cues,
+        approach:[[["to",partner.x,308,256,false],["turn",6,4,2]]],
+        6:[look,[["to",refusal.x,refusal.y,256,false],["turn",0,4,2],["signal",5]]]
+      };
+    }
     // Leave room for Ho-Oh’s tail and wings when facing Spinda.
     if(set==="1/45"&&lead==="Ho-Oh")actors.find(a=>a.leader).y+=16;
     const controllers=(RescueDirection.cameras[set]||[]).map(([x,y,sector,cues])=>({
@@ -109,6 +131,11 @@ window.RescueDirector=(()=>{
         if(id!=="entry"&&!actor.active&&actor.sector)continue;
         if(id==="entry"&&actor.sector!==sector)continue;
         if(actor===owner||!actor.cues[id])continue;
+        if(stage.set==="101/17"&&id==="entry"&&actor.partner){
+          // Repeated refusals replay the reaction without spawning a copy.
+          for(const other of stage.actors)if(other.partner)other.active=false;
+          actor.next.entry=0;
+        }
         const i=actor.next[id]||0,actions=actor.cues[id][i];
         if(!actions)continue;
         actor.active=true;actor.next[id]=i+1;
@@ -128,6 +155,10 @@ window.RescueDirector=(()=>{
     if(stage.controllers&&!stage.started){
       stage.started=true;
       launch("entry",0);
+    }
+    if(stage.set==="101/17"&&owner?.leader&&!stage.arrived){
+      stage.arrived=true;
+      launch("approach");
     }
     for(const step of steps){
       const [op,id]=step;
@@ -470,7 +501,7 @@ window.RescueDirector=(()=>{
         }
         if(entry.silent)continue;
         if(current){
-          const speaker=current.actors.find(a=>a.name&&text.startsWith((a.leader&&RescueStory.heroName(s)||a.partner&&RescueStory.partnerName(s)||a.name)+": "));
+          const speaker=current.actors.find(a=>a.name&&(current.set!=="101/17"||a.active)&&text.startsWith((a.leader&&RescueStory.heroName(s)||a.partner&&RescueStory.partnerName(s)||a.name)+": "));
           // Offscreen calls can precede the actual entrance (e.g. Butterfree).
           if(speaker&&(speaker.active||!speaker.cues.entry?.[0].length)){
             speaker.active=true;current.focus=speaker;

@@ -146,6 +146,17 @@ for(const [key,items] of Object.entries(RescueSceneRewards)){
   S.finish(loaded,+key,false,{});
   for(const id of items)assert.equal(B.amount(loaded,id),1,RescueItems.label(id));
 }
+for(const id of [0,1])for(const staged of [true,false]){
+  const pages=S.finish(team(),id,true,{},staged);
+  const lines=pages.map(page=>staged?page.text:page);
+  const at=lines.findIndex(text=>text.includes(id?"YOU ARE OUR HERO":"token of our thanks"));
+  assert(at>=0);
+  for(const [i,item] of RescueSceneRewards[id].entries()){
+    assert.equal(lines[at+1+i],"Received "+RescueItems.label(item)+"!");
+    if(staged)assert.equal(pages[at+1+i].beat[0],pages[at].beat[0]);
+  }
+  assert(lines[at+1+RescueSceneRewards[id].length].includes(id?"......":"Good-bye"));
+}
 const full=team();
 full.berries=B.size;
 S.finish(full,0,true,{});
@@ -214,6 +225,17 @@ for(const zone of [2,3,6,10,12,16,18,23,29,34,35,37,42,60]){
 console.log("Boss retries, rematches and empty floors passed.");
 
 (async()=>{
+  for(const cleared of [[0],[0,1],[0,1,2]]){
+    const s=R.load({hero:"Pikachu",partner:"Charmander",cleared,story:["awake"]});
+    const p={realms:{rescue:s}}, tours=[];
+    for(let visit=0;visit<2;visit++){
+      p.location={map:R.base,x:26,y:22};
+      await RescueScreen.event(p,"travel",{warp:loc=>{p.location=loc;},say:pages=>tours.push(pages)});
+    }
+    assert.equal(tours.length,cleared.includes(2)?0:1);
+    if(tours.length)assert(tours[0].some(t=>t.includes("Kecleon Shop")));
+  }
+
   const p=Player.create("RED"),state=p.realms.rescue,area=F.home("Gardevoir");
   Object.assign(state,{hero:"Pikachu",partner:"Squirtle",cleared:[0,1,17,40],
     story:["awake","Medicham","Lombre","Dive","Wish Stone","Gengar missing","Escort","9-Tail Crest"]});
