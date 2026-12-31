@@ -432,7 +432,7 @@ plus 2,000 DP and 100 EXP against those four rivals or 800 DP and 60 EXP
 against other student duelists. A loss, concession or draw earns 25 EXP.
 
 Each full duel win also earns one [anime bonus card](docs/duel-anime.csv).
-The pool includes 71 monsters, 124 Spells and 62 Traps. You get a
+The pool includes 71 monsters, 123 Spells and 62 Traps. You get a
 random card from those you own the fewest copies of. Once you have three
 of each, the bonus stops. These cards use initial crests until artwork
 is available. They do not affect booster completion.

@@ -23,7 +23,12 @@
   targeted("Rare Metal Soul",(d,z)=>z.faceUp&&C.kind(z.card.no)==="fusion",
     (d,z,l)=>d.addTemp(z,{atk:1000},l.card));
   targeted("Watch Tranquilizer",(d,z,q,p)=>z.faceUp&&q!==p,(d,z)=>boost(z,-100*H.lvl(d,z)));
-  targeted("Negative Energy Generator",dark,(d,z)=>boost(z,2*d.atkOf(z)));
+  // Apply the permanent increase before temporary multipliers. Snapshot it
+  // once so later equipment and bonuses are not tripled as well.
+  targeted("Negative Energy Generator",dark,(d,z)=>{
+    const factor=d.temp.reduce((n,t)=>t.zone===z?n*(t.stats?.atkMult||1):n,1);
+    boost(z,2*d.atkOf(z)/factor);
+  });
   const darks=d=>H.up(d).filter(z=>dark(d,z));
   normal("Negative Energy",d=>darks(d).length>0,d=>{
     for(const z of darks(d))boost(z,d.atkOf(z));
@@ -125,7 +130,7 @@
   define("Poison Butterfly",{endPhase:async(d,z,p)=>{
     if(d.turnPlayer===p)await d.damage(p,500,"effect");
   }});
-  define("Rainbow Snake Eingana",{onToGrave:(d,c,p)=>H.destroyAll(d,d.monsters(1-p))});
+  define("Rainbow Snake Eingana",{onToGrave:(d,c,p,from)=>from?.zone!=null&&H.destroyAll(d,d.monsters(1-p))});
   define("Armored Centipede",{onDestroyByBattle:(d,z,p,v)=>{
     if(C.type(v.card.no)===DM.typeNo("Insect"))boost(z,500);
   }});
@@ -413,8 +418,9 @@
   });
   const fortress=c=>name(c)==="Air Fortress Ziggurat";
   define("Sky Union",{activate:{
-    can:(d,{p})=>d.tributable(p).length>=3&&d.players[p].deck.some(fortress),
+    can:(d,{p})=>d.tributeLimit(p)>=3&&d.tributable(p).length>=3&&d.players[p].deck.some(fortress),
     cost:async(d,{p})=>{
+      if(d.tributeLimit(p)<3)return false;
       const legal=d.tributable(p);
       const zones=await d.pickZones(p,"Tribute three monsters.",z=>legal.includes(z),{...monsters,count:3});
       if(zones?.length!==3)return false;
@@ -476,7 +482,7 @@
     }
   }});
   counter("Jurassic Heart",(d,prev)=>C.isTrap(prev.card.no)&&prev.targets?.some(z=>H.isType(d,z,"Dinosaur")));
-  counter("Guardian Force",(d,prev,p)=>C.isSpell(prev.card.no)&&!H.graveMon(d,p,c=>name(c).includes("Guardian")).length);
+  counter("Guardian Force",(d,prev,p)=>C.isSpell(prev.card.no)&&d.monsters(p).some(z=>guardian(d,z)));
   const ownLoss=(d,l)=>l.p===l.event.p;
   onDestruction("Wish of Final Effort",ownLoss,(d,l)=>d.heal(l.p,l.event.destroyedAtk??C.atk(l.event.card.no),"effect"));
   onDestruction("Rebirth Tablet",(d,{p})=>free(d,p)&&H.graveMon(d,p).length,async(d,{p})=>{
@@ -1591,8 +1597,6 @@
       if(m){m.links.push({kind:"self",stats:{level:2,atk:500}});m.data.academy=d.turn;}
     }
   }});
-  const fusedNow=(d,z,p)=>d.controllerOf(z)===p&&z.faceUp&&C.kind(z.card.no)==="fusion"&&z.placedTurn===d.turn;
-  targeted("Quick Attack",(d,z,q,p)=>fusedNow(d,z,p),(d,z)=>{z.data.quickAttack=d.turn;z.attacks=Math.max(0,z.attacks-1);});
   const recyclePool=(d,p)=>DM.fusionsFrom(d,p,H.graveMon(d,p,c=>C.type(c.no)===DM.typeNo("Machine")));
   normal("Recycling Plant",(d,{p})=>free(d,p)&&recyclePool(d,p).length,async(d,{p})=>{
     const o=await d.choose(p,"Fuse which Machine materials?",recyclePool(d,p).map(x=>({label:name(x.fusion),x})));
@@ -1602,21 +1606,14 @@
     const m=await d.specialSummon(p,o.x.fusion,{how:"fusion",position:"choose"});
     if(m){m.data.quickAttack=d.turn;m.data.materials=materials;}
   });
-  normal("Surprise Attack from Beyond",(d,{p})=>d.players[p].flags.surprise!==d.turn&&d.monsters(p).some(z=>z.placedTurn===d.turn),
-    (d,{p})=>{d.players[p].flags.surprise=d.turn;});
-  define("Turn Jump",{activate:{when:"any",can:d=>d.phase==="battle",resolve:async d=>{
-    const p=d.turnPlayer;
-    try{
-      for(let i=0;i<6&&!d.over;i++){
-        d.turn++;d.turnPlayer=1-d.turnPlayer;
-        for(const q of [d.turnPlayer,1-d.turnPlayer])for(const z of d.allZones(q).slice())
-          if(d.locate(z))await d.live(z)?.standby?.(d,z,q);
-      }
-    }finally{d.turnPlayer=p;}
-    d.temp=d.temp.filter(t=>t.until==="permanent");
-    for(const q of [0,1])for(const m of d.monsters(q))m.attacks=0;
-    await d.emit({type:"phase",phase:"battle",p});
-  }}});
+  const canSurprise=(d,{p})=>d.turn>0&&d.turnPlayer===p&&d.phase==="main2"&&
+    d.players[p].flags.battledTurn===d.turn&&d.players[p].flags.surprise!==d.turn&&
+    d.monsters(p).some(m=>m.data.summonTurn===d.turn&&m.data.summonKind!=="flip");
+  normal("Surprise Attack from Beyond",canSurprise,(d,l)=>{
+    if(canSurprise(d,l))d.players[l.p].flags.surprise=d.turn;
+  });
+  define("Turn Jump",{activate:{when:"any",can:d=>d.phase==="battle"&&!d.inDamageStep,
+    resolve:d=>d.jumpTurns(6)}});
 
   // Attack responses and forced battles.
   atAttack("Class System",async d=>{

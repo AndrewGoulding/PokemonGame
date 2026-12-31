@@ -1021,7 +1021,7 @@
       }
       return false;
     },
-    async playTurn() {
+    async beginTurn(skipDraw=false) {
       const p = this.turnPlayer, pl = this.players[p];
       pl.normalSummoned = false; pl.flags.spellThisTurn = false;
       for (const q of [0, 1]) for (const z of this.allZones(q)) { z.attacks = 0; z.attackedThisTurn = false; }
@@ -1032,7 +1032,7 @@
       this.phase = "draw"; await this.emit({ type: "phase", phase: "draw", p });
       if (pl.flags.skipDraw) pl.flags.skipDraw = false;
       else if (pl.flags.skipDraws > 0) pl.flags.skipDraws--;
-      else if (!this.liveWith("preventDraw",p) && !(await this.skills?.replaceDraw(p)) && !(await this.replaceNormalDraw(p))) {
+      else if (!skipDraw && !this.liveWith("preventDraw",p) && !(await this.skills?.replaceDraw(p)) && !(await this.replaceNormalDraw(p))) {
         await this.drawCards(p, this.liveWith("doubleDraw",p)?2:1, true);
         const card = pl.hand[pl.hand.length - 1];
         await this.event({ type: "drew", p, card, drawPhase: true });
@@ -1076,6 +1076,37 @@
       }
       await this.event({ type: "standby", p });
       if (this.over) return;
+      return true;
+    },
+    // Turn Jump travels from battle to battle. Close the current turn first,
+    // then visit each intervening turn boundary without draws or actions.
+    async jumpTurns(count) {
+      const attack=this.attack,player=this.turnPlayer;
+      this.attack=null;
+      try {
+        let active=true;
+        for(let i=0;i<count&&!this.over;i++){
+          if(active)await this.finishTurn();
+          if(this.over)return;
+          this.turn++;
+          this.turnPlayer=1-this.turnPlayer;
+          active=await this.beginTurn(true);
+          if(this.over)return;
+          const flags=this.players[this.turnPlayer].flags;
+          if(active){flags.skipBattle=false;flags.skipMain1=false;}
+        }
+        this.flags.endBattle=false;
+        this.players[player].flags.battledTurn=this.turn;
+        this.phase="battle";
+        await this.emit({type:"phase",phase:"battle",p:player});
+      } finally {
+        this.turnPlayer=player;
+        this.attack=attack;
+      }
+    },
+    async playTurn() {
+      const p=this.turnPlayer,pl=this.players[p];
+      if(!await this.beginTurn())return;
       // Main Phase 1, Battle Phase, Main Phase 2
       this.phase = "main1"; await this.emit({ type: "phase", phase: "main1", p });
       const next = await this.mainPhase(p);
@@ -1122,13 +1153,17 @@
         }
         if (this.over) return;
       }
-      if(pl.flags.surprise===this.turn&&!noBattle){
+      if(this.turn>0&&enteredBattle&&pl.flags.battledTurn===this.turn&&pl.flags.surprise===this.turn&&!noBattle){
         this.flags.endBattle=false;this.flags.surprise=true;
         for(const m of this.monsters(p))m.attacks=0;
         this.phase="battle";await this.emit({type:"phase",phase:"battle",p});
         try{await this.battlePhase(p);}finally{this.flags.surprise=false;}
         if(this.over)return;
       }
+      await this.finishTurn();
+    },
+    async finishTurn() {
+      const p=this.turnPlayer,pl=this.players[p];
       // End Phase: end-of-turn effects, then the hand down to six
       this.phase = "end"; await this.emit({ type: "phase", phase: "end", p });
       for(const q of [p,1-p])if(this.players[q].flags.pigeons===this.turn)
@@ -1450,7 +1485,7 @@
     },
     canAttack(z, p) {
       const flags=this.players[p].flags;
-      if(this.flags.surprise&&z.placedTurn!==this.turn)return false;
+      if(this.flags.surprise&&(z.data.summonTurn!==this.turn||z.data.summonKind==="flip"))return false;
       if(flags.brave===this.turn&&(flags.attackTurn===this.turn||!this.monsters(1-p).length))return false;
       if(this.hasEquip(z,"ring")||z.data.shortThrough>=this.turn)return false;
       if(!this.turn&&(flags.battledTurn===this.turn||this.liveWith("firstAttack",p))&&!this.live(z)?.firstAttack)return false;

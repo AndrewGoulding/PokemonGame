@@ -38,7 +38,7 @@ ID,Name,Category,Status,Episode links,Source,Property,Attribute,Level,Type,ATK,D
 ,Army Ant Token,Token,Token,64,https://yugipedia.com/wiki/Army_Ant_Token_(anime),,,,,,
 ,Insect Monster Token,Token,Token,64 161 162,https://yugipedia.com/wiki/Insect_Monster_Token_(anime),,,,,,
 2315,Soldier Ant,Monster,Playable,64,https://yugipedia.com/wiki/Soldier_Ant_(anime),,EARTH,4,Insect,500,1200
-2521,Quick Attack,Spell,Playable,65 99 105 115 118 137,https://yugipedia.com/wiki/Quick_Attack,Normal,,,,,
+,Quick Attack,Spell,Excluded,65 99 105 115 118 137,https://yugipedia.com/wiki/Quick_Attack,Normal,,,,,
 2351,Energy Drain (DM),Spell,Playable,69,https://yugipedia.com/wiki/Energy_Drain_(DM),Normal,,,,,
 2522,Masked Doll,Spell,Playable,70 71 72 73 108 109,https://yugipedia.com/wiki/Masked_Doll,Continuous,,,,,
 2523,Curse Transfer,Trap,Playable,71,https://yugipedia.com/wiki/Curse_Transfer,Normal,,,,,

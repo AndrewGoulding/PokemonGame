@@ -66,6 +66,7 @@ window.DuelClub = (() => {
   const valid=id=>Number.isInteger(id)&&!!C[id]&&YUGIOH_RARITY[id]!=="-";
   const mainCount=ids=>ids.filter(id=>C[id][2]!=="fusion").length;
   function restore(r,raw) {
+    for(const id of YUGIOH_CARDS.retiredAnime||[])if(r.trunk)delete r.trunk[id];
     DuelSkills.restore(r,raw);
     if(!Array.isArray(raw?.decks))return;
     r.decks=Array.from({length:20},(_,i)=>{

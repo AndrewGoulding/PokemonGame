@@ -50,12 +50,13 @@ means it was not identified. The same title can describe two different
 cards. For example, the Ancient Dragon in episode 188 has a different
 effect from the printed Ancient Dragon.
 
-* **Playable** marks 257 cards. IDs 2306 through 2562 are saved
+* **Playable** marks 256 cards. IDs 2306 through 2562, except retired ID 2521, are saved
   with the regular collection. Win a full duel for one extra card, up to
   three copies of each. Normal monsters are Common and the others Rare for
   sorting and sale. These provisional rarities do not affect drop chances.
-* **Excluded** marks Death Hand, whose stats are unknown, and Dragon
-  Revival Ritual. Five-Headed Dragon retains its Fusion summon. No entries
+* **Excluded** marks Death Hand, Dragon Revival Ritual and Quick Attack.
+  Loading a save removes Quick Attack from the trunk and decks without
+  changing any other card ID. Five-Headed Dragon retains its Fusion summon. No entries
   in this tracker remain under review.
 * **Token** covers 22 effect-generated objects. **Non-deck** covers nine
   props, tickets and other entries outside normal play. **Other game**
@@ -106,7 +107,7 @@ references leave details unclear, the game uses the following interpretations.
   Ground Erosion lasts while its target stays in that zone. Impact Revive
   offers one extra Battle Phase from Main Phase 2.
 
-The final batch in this tracker adds six monsters, 26 Spells and 13 Traps
+The final batch in this tracker adds six monsters, 25 Spells and 13 Traps
 at IDs 2518–2562. It completes the three Orichalcos Fields, adds both arms
 of Shunoros and extends the Armor rules to Trap Buster. The following
 choices adapt incomplete episode information to this game.
@@ -118,18 +119,17 @@ choices adapt incomplete episode information to this game.
 * Deuteros and Tritos replace the preceding Field. Deuteros adds healing
   and attack cancellation. Tritos also protects monsters from targeted
   opposing Spells and Traps and destruction by those effects.
-* Quick Attack can grant one extra attack because the game already allows
-  most Fusions to attack right away. Recycling Plant banishes its Machine
+* Recycling Plant banishes its Machine
   materials. Extinction Fist recovers recorded materials still in the GY.
 * Big Bang Dragon Blow is a playable Equip for Big Bang Blow. Landstar
   Shot lowers one opposing monster’s ATK by 400 when its wearer is destroyed.
   Reckless Parasite represents the parasites with a continuous effect.
 * Magical Neutralizing Force Field lasts one turn. Transfers redirect the
-  pending chain link. Turn Jump advances six Standby Phases without draws
-  or player actions. The Legendary Gambler contests die rolls during effect
+  pending chain link. Turn Jump runs six turn boundaries, including End
+  and Standby Phase effects, without normal draws or player actions. The Legendary Gambler contests die rolls during effect
   resolution. Mirage Spell checks stat changes after a card effect resolves.
 
-The [artwork checklist](duel-anime-art.csv) lists the 257 playable
+The [artwork checklist](duel-anime-art.csv) lists the 256 playable
 cards by ID, with episode references and suggested filenames. Use square
 illustrations you have permission to use. The existing panels are 80×80.
 The importer also accepts larger square PNG, JPEG and WebP files.

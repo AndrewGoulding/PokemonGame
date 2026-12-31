@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 global.window=global;
 for(const file of ["data/duel-cards","data/duel-anime","game/duel-engine","game/duel-anime","game/duel","game/kame-game"])require("../"+file);
 const D=DuelMonsters,N=D.numberOf,ids=YUGIOH_CARDS.anime;
-assert.equal(ids.length,257);
+assert.equal(ids.length,256);
 const tracker=require("node:fs").readFileSync(__dirname+"/../docs/duel-anime.csv","utf8");
 const playable=[...tracker.matchAll(/^(\d+),.*?,Playable,/gm)].map(m=>Number(m[1]));
 assert.deepEqual(playable.sort((a,b)=>a-b),Array.from(ids));
@@ -125,7 +125,9 @@ function setup(){
     const dragon=put("Ancient Dragon",0,2);
     put("Tom Thumb",1).defense=true;put("Ruby Dragon",1,1);
     await d.live(dragon).onDestroyByBattle(d,dragon,0,z);assert.equal(d.monsters(1).length,1);
-    await d.sendToGrave(card("Rainbow Snake Eingana"),"effect");assert(!d.monsters(1).length);
+    const snake=card("Rainbow Snake Eingana");a.hand.push(snake);
+    await d.discard(0,snake,"cost");assert.equal(d.monsters(1).length,1);
+    await d.sendToGrave(put("Rainbow Snake Eingana",0,2).card,"effect");assert(!d.monsters(1).length);
     put("Silver Fang",1);await d.specialSummon(0,card("Forest Hunter"));
     assert.equal(b.banished.length,1);
   }
@@ -1001,7 +1003,7 @@ function setup(){
     const {d,a,put,play}=setup();a.grave.push(card("Giga-Tech Wolf"),card("Cannon Soldier"));
     a.fusion.push(card("Labyrinth Tank"));await play("Recycling Plant");
     const z=a.zones[0];assert.equal(d.name(z.card),"Labyrinth Tank");assert.equal(a.banished.length,2);
-    z.attacks=1;await play("Quick Attack");assert(d.canAttack(z,0));
+    assert(d.canAttack(z,0));assert.equal(N("Quick Attack"),0);assert(!D.playable(2521));
   }
   {
     const {d,a,put,play}=setup();const z=put("Glassman");await play("Masked Doll");await play("Mask of Brutality");
@@ -1108,9 +1110,72 @@ function setup(){
   {
     const {d,a,put,play}=setup();const old=put("Silver Fang"),fresh=put("Glassman",0,1);
     fresh.placedTurn=d.turn;a.deck.push(card("Kuriboh"));let phases=0;
-    d.mainPhase=async()=>{await play("Surprise Attack from Beyond");return "end";};
-    d.battleActions=async()=>{phases++;assert(d.canAttack(fresh,0));assert(!d.canAttack(old,0));};
-    await d.playTurn();assert.equal(phases,1);assert.equal(d.phase,"end");
+    await d.summoned(0,fresh,"normal");
+    d.mainPhase=async()=>{
+      if(d.phase==="main1")return "battle";
+      await play("Surprise Attack from Beyond");return "end";
+    };
+    d.battleActions=async()=>{
+      phases++;assert(d.canAttack(fresh,0));assert.equal(d.canAttack(old,0),phases===1);
+      fresh.attacks++;
+    };
+    await d.playTurn();assert.equal(phases,2);assert.equal(d.phase,"end");
+  }
+  for(const [turn,phase,battled] of [[0,"main2",true],[2,"main1",false],[2,"main2",false]]){
+    const {d,a,put}=setup();d.turn=turn;d.phase=phase;
+    if(battled)a.flags.battledTurn=turn;
+    await d.summoned(0,put("Glassman"),"normal");
+    const c=card("Surprise Attack from Beyond");a.hand.push(c);
+    assert(!d.mainActions(0).some(o=>o.card===c&&o.act==="activate"));
+  }
+  {
+    const {d,put,play}=setup();const m=put("Dark Magician");
+    await play("Pump Up");await play("Negative Energy Generator");
+    assert.equal(d.atkOf(m),15000);await d.finishTurn();assert.equal(d.atkOf(m),7500);
+  }
+  {
+    const {d,a,put,trap}=setup();await trap("Limit Tribute");
+    for(let i=0;i<3;i++)put("Glassman",0,i);
+    a.deck.push(card("Air Fortress Ziggurat"));const c=card("Sky Union");a.hand.push(c);
+    const available=()=>d.mainActions(0).some(o=>o.act==="activate"&&o.card===c);
+    assert(!available());await d.destroy(a.zones[5],"effect");assert(available());
+  }
+  for(const mode of ["none","opponent","down","up"]){
+    const {d,a,b,put}=react("Guardian Force");
+    if(mode!=="none")put("Guardian Sphinx",mode==="opponent"?1:0).faceUp=mode!=="down";
+    if(mode==="up")a.grave.push(card("Guardian Sphinx"));
+    const s=card("Sparks",1),lp=a.lp;b.hand.push(s);
+    await d.doAction(1,{act:"activate",from:"hand",card:s});
+    assert.equal(a.lp,mode==="up"?lp:lp-200);
+  }
+  for(const n of ["Lightning Saber","Masked Doll"]){
+    const {d,a,b,put}=react("Bounce Spell");
+    const mine=put("Silver Fang"),theirs=put("Glassman",1);
+    const spell=card(n,1);b.hand.push(spell);
+    d.opts.controllers[1]={choose(d,r){return r.type==="zones"?1:controller.choose(d,r);}};
+    await d.doAction(1,{act:"activate",from:"hand",card:spell});
+    const slot=d.zoneOf(spell);assert.equal(slot.p,0);assert.equal(spell.owner,1);
+    if(n==="Lightning Saber"){
+      assert.equal(slot.z.equippedTo,mine);assert.equal(d.atkOf(mine),1500);assert.equal(d.atkOf(theirs),1100);
+    }else assert.equal(d.liveWith("maskGuard",0),slot.z);
+    await d.destroy(slot.z,"effect");assert(b.grave.includes(spell));assert.equal(d.atkOf(mine),1200);
+  }
+  {
+    const {d,a,b,put,play}=setup();
+    const m=put("Silver Fang");await play("Time Travel");
+    const delayed=card("Glassman");delayed.spindle={p:0,turn:5};a.grave.push(delayed);
+    const doomed=put("Kuriboh",0,1);doomed.data.destroyAtEnd=d.turn;
+    const poison=put("Poison Butterfly",1),lp=b.lp;
+    const deck=card("Dark Magician");a.deck.push(deck);b.flags.skipDraws=2;
+    d.phase="battle";await play("Turn Jump");
+    assert.equal(d.turn,8);assert.equal(d.phase,"battle");assert.equal(d.turnPlayer,0);
+    assert.equal(a.zones[0].card,m.card);assert(!d.closed(0,0));assert(d.zoneOf(delayed));
+    assert(a.grave.includes(doomed.card));assert(d.locate(poison));assert.equal(b.lp,lp-1500);
+    assert.equal(a.deck[0],deck);assert.equal(b.flags.skipDraws,0);assert(!d.over);
+  }
+  {
+    const {a,b,play}=setup();b.hand.push(card("Glassman",1));
+    await play("Card Exchange");assert.equal(a.hand.length,1);assert.equal(b.hand.length,0);
   }
   console.log("Anime cards, effects, win bonuses and duplicate limits passed.");
 })().catch(e=>{console.error(e);process.exitCode=1;});

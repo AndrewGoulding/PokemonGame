@@ -20,7 +20,7 @@
     [2319, "Ninja Smoke Ball", "trap", "Normal", "End the opposing Battle Phase immediately."],
     [2320, "Fearful Earthbound", "trap", "Continuous", "Whenever your opponent declares an attack, deal 500 damage to them."],
     [2321, "Ashingray", "effect", "Winged Beast", "WIND", 3, 500, 500, "FLIP: Your opponent discards a card. You may then Special Summon another Ashingray from your Deck in face-down Defense Position."],
-    [2322, "Rainbow Snake Eingana", "effect", "Sea Serpent", "WATER", 7, 2200, 2400, "When sent to the GY, destroy all opposing monsters."],
+    [2322, "Rainbow Snake Eingana", "effect", "Sea Serpent", "WATER", 7, 2200, 2400, "When sent from the field to the GY, destroy all opposing monsters."],
     [2323, "Rare Metal Soul", "spell", "Quick-Play", "Target a face-up Fusion Monster. It gains 1000 ATK for this turn."],
     [2324, "Watch Tranquilizer", "spell", "Normal", "Target a face-up opposing monster. It loses 100 ATK per Level."],
     [2325, "Aeris", "normal", "Fairy", "LIGHT", 4, 1800, 1400, "Normal Monster. Appears in Duel Monsters episode 114."],
@@ -83,7 +83,7 @@
     [2382, "Toy Robot Box", "spell", "Quick-Play", "Discard one card to summon three Robot Tokens (Machine/WIND/Level 1/0 ATK/0 DEF). They cannot attack. Your opponent must target Robot Tokens before your other monsters."],
     [2383, "Aura Armor", "trap", "Normal", "When attacked directly at 2000 LP or less, negate the attack. Summon a Level 4 EARTH Warrior Player Token, halving your LP. Its ATK and DEF match your LP."],
     [2384, "Vow of Tribe", "trap", "Normal", "Face-up monsters whose names also appear face-up on the opposing field cannot attack this turn."],
-    [2385, "Guardian Force", "trap", "Counter", "If you have no Guardian monsters in your GY, negate an opposing Spell activation and destroy it."],
+    [2385, "Guardian Force", "trap", "Counter", "If you control a face-up Guardian monster, negate an opposing Spell activation and destroy it."],
     [2386, "Magical Pigeon", "spell", "Quick-Play", "Return your face-up Dark Magician Girl to hand. Summon two Pigeon Tokens (Winged Beast/WIND/Level 1/0 ATK/0 DEF) in Defense Position. In the End Phase you may destroy your Pigeons to summon her from your hand."],
     [2387, "Reduction Barrier", "trap", "Normal", "Reduce the battle damage you would take in this battle to one tenth."],
     [2388, "Attack Guidance Barrier", "trap", "Normal", "Redirect an opposing attack to a defending monster you control. It gains 600 DEF for the turn. End the Battle Phase after this battle."],
@@ -219,7 +219,6 @@
     [2518, "Glassman", "normal", "Rock", "LIGHT", 3, 1100, 1000, "Normal Monster. Appears in Duel Monsters episode 18."],
     [2519, "Magical Neutralizing Force Field", "spell", "Normal", "Choose a side. Negate other Spells on that side and Spells targeting its cards this turn."],
     [2520, "Reckless Parasite", "spell", "Continuous", "Summon Parasite Paracide from the opponent’s Deck to their field. While both cards remain, their monsters become Insects and cannot be Tributed."],
-    [2521, "Quick Attack", "spell", "Normal", "One Fusion Monster you fused this turn can attack this turn. If it already attacked, it can attack once more."],
     [2522, "Masked Doll", "spell", "Continuous", "You pay no Mask of Brutality maintenance and take no damage from Mask of Dispel or Mask of the Accursed."],
     [2523, "Curse Transfer", "trap", "Normal", "When your opponent activates a Trap, take over its effect and choose its targets again."],
     [2524, "Spell Transfer", "spell", "Normal", "Chain to an opposing Spell. Take over its effect and choose targets again, then draw 1."],
@@ -230,7 +229,7 @@
     [2529, "Thirst for Compensation", "spell", "Quick-Play", "When your opponent adds cards to hand outside the normal draw, Special Summon that many Level 4 or lower monsters from your hand."],
     [2530, "Zombie's Jewel", "trap", "Normal", "Take a Spell just sent to your opponent’s GY. They draw 1 and may immediately play or Set the card."],
     [2531, "Class System", "spell", "Quick-Play", "When an opposing effect monster attacks your monster of equal or higher Level, negate the attacker’s effects this turn and stop its attack."],
-    [2532, "Surprise Attack from Beyond", "spell", "Normal", "In your End Phase, conduct another Battle Phase with monsters Summoned this turn."],
+    [2532, "Surprise Attack from Beyond", "spell", "Normal", "After your Battle Phase, except on the first turn, conduct another Battle Phase in your End Phase with monsters Summoned this turn."],
     [2533, "Magical Academy", "spell", "Quick-Play", "Discard 2. Special Summon a Spellcaster from hand with its usual Tributes. It gains 2 Levels and 500 ATK. Ignore opposing Spells and Traps targeting it this turn."],
     [2534, "Self Tribute", "spell", "Quick-Play", "When your monster would be destroyed, pay 1000 LP to protect your monsters from destruction this turn."],
     [2535, "Crystal Seal", "trap", "Continuous", "Seal an opposing monster. It cannot attack, be attacked, be Tributed, change position or activate effects. It allows direct attacks. Destroy this Trap if its ATK changes. Immune to effect destruction."],
@@ -262,8 +261,14 @@
     [2561, "Mirage Ruler", "trap", "Continuous", "On an opposing attack, activate this Trap. When all your monsters fall in battle, Tribute it to restore the monsters destroyed this Battle Phase and your starting battle LP, then pay 1000 LP."],
     [2562, "Mirage Spell", "spell", "Quick-Play", "When an opponent’s card changes a monster’s ATK or DEF, undo the change and gain LP equal to the total change."],
   ];
+  // Save files use permanent card IDs. Keep the retired slot empty.
+  catalog.retiredAnime=[2521];
   catalog.anime=[];
   for(const [id,name,kind,property,...rest] of rows){
+    if(catalog.retiredAnime.includes(catalog.cards.length)){
+      catalog.cards.push(null);
+      window.YUGIOH_RARITY+="-";
+    }
     const spellTrap=kind==="spell"||kind==="trap";
     const [attribute,level,atk,def]=rest;
     const type=spellTrap?0:catalog.types.indexOf(property);
