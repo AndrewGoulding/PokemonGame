@@ -460,10 +460,12 @@ You can also pay one Pack Token for any unlocked pack. Choose a set with
 Up or Down, adjust quantities with Left or Right, then press A to confirm
 the basket. Duel wins also have a 5% chance to award one Pack Token.
 
-Choose Sell cards to sell individual copies for DP. Copies needed by
-any saved deck, including its side deck, stay in the Trunk. Sell extras
-immediately sells every copy above three for each card. If the full
-payment would exceed your DP limit, the shop leaves your cards alone.
+Choose **Buy** for booster packs or **Sell** for three ways to earn DP.
+**Sell cards** lets you pick individual copies. **Automatically sell extras**
+immediately sells copies above three of each card. Both options protect
+copies used in saved decks and side decks. **Sell booster packs** pays half
+the regular DP price per unopened pack, including packs bought with tokens.
+If a sale would exceed your DP limit, you keep the items.
 
 | Rarity | DP per card |
 | --- | ---: |

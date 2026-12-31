@@ -3,7 +3,7 @@ window.KameScreen = (() => {
   "use strict";
   const {completion, packPrice, PACK_CARDS, SELL_DP, rarityRank, rarityOf, duelistLevel, packsSold} = KameGame;
   async function shop(player) {
-    const y=player.realms, C=YUGIOH_CARDS.cards;
+    const y=player.realms;
     DuelClub.prepare(y);
     const setup=()=>CardShop.setup({money:()=>y.dp,sets:YUGIOH_SETS});
     setup();
@@ -20,7 +20,7 @@ window.KameScreen = (() => {
       KameGame.welcome(y);
     } else await CardShop.say([keeper+": Welcome back to the Kame\nGame shop!"]);
     for (;;) {
-      const options = ["Buy booster packs.", "Sell cards.", "Sell extras (keep 3)."];
+      const options = ["Buy", "Sell"];
       const i = await CardShop.choose(keeper+": What'll it be?", options);
       if (i < 0) break;
       if (i===0) {
@@ -39,7 +39,19 @@ window.KameScreen = (() => {
           }
         });
         setup();
-      } else if (i === 1) {
+      } else {
+        await sellMenu(y,setup);
+      }
+    }
+    await CardShop.say(keeper+": Come again! And may the\nheart of the cards guide you!");
+  }
+  async function sellMenu(y,setup) {
+    for (;;) {
+      const choice=await CardShop.choose("What would you like to sell?", [
+        "Sell cards", "Automatically sell extras", "Sell booster packs"
+      ]);
+      if (choice<0) return;
+      if (choice===0) {
         CardShop.close();
         await TrunkScreen.open({ cards:YUGIOH_CARDS, trunk:y.trunk, deck:y.decks[y.deckSlot],
           mode:"sell", title:"Sell cards", rightTitle:"Price (DP)", rarityValues:()=>SELL_DP,
@@ -47,20 +59,42 @@ window.KameScreen = (() => {
             const most=KameGame.available(y,no), price=SELL_DP[rarityOf(no)];
             if (!most) return {error:"All copies are in saved decks."};
             return {most, many:n=>"Sell for "+n*price+" DP?",
-              ask:"Sell "+C[no][0]+"?\nYou'll get "+price+" DP.",
+              ask:"Sell "+YUGIOH_CARDS.cards[no][0]+"?\nYou'll get "+price+" DP.",
               run:(n=1)=>{
                 const dp=KameGame.sell(y,no,n);
                 return dp ? "You got "+dp+" DP!" : "Not enough room for more DP.";
               }};
           }});
         setup();
-      } else {
+      } else if (choice===1) {
         const sale=KameGame.sellExtras(y);
         await CardShop.say(!sale ? "Not enough room for more DP." : !sale.total ? "You have no extra copies." :
           "Sold "+sale.total+" extra "+(sale.total===1?"card":"cards")+" for "+sale.dp+" DP!");
+      } else {
+        await sellPacks(y);
       }
     }
-    await CardShop.say(keeper+": Come again! And may the\nheart of the cards guide you!");
+  }
+  async function sellPacks(y) {
+    for (;;) {
+      const owned=KameGame.PACK_SETS.filter(key=>y.packs?.[key]>0);
+      if (!owned.length) {
+        await CardShop.say("You have no unopened packs.");
+        return;
+      }
+      const i=await CardShop.choose("Unopened packs (half price)",owned.map(key=>
+        YUGIOH_SETS[key].name+"  x"+y.packs[key]));
+      if (i<0) return;
+      const key=owned[i], price=KameGame.packSellPrice(key);
+      const n=await CardShop.quantity(y.packs[key],amount=>[
+        YUGIOH_SETS[key].name+"  "+price+" DP each",
+        "Sell "+amount+" of "+y.packs[key]+" for "+amount*price+" DP?"
+      ]);
+      if (!n) continue;
+      const dp=KameGame.sellPacks(y,key,n);
+      await CardShop.say(dp ? "Sold "+n+" "+(n===1?"pack":"packs")+" for "+dp+" DP!" : "Not enough room for more DP.");
+      if (!owned.some(k=>y.packs[k])) return;
+    }
   }
   async function trunk(y, kingdom) {
     DuelClub.prepare(y);

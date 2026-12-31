@@ -12,7 +12,6 @@ for(const [id,[naturalWidth,naturalHeight,x,y,size,height=size]] of Object.entri
   assert(x+size<=naturalWidth && y+height<=naturalHeight);
 }
 for(const id of YUGIOH_CARDS.videoGames){
-  if(id===2762 && !files[id])continue; // Mask of Shine & Dark still uses the crest.
   assert(files[id] && fs.existsSync(path.join(__dirname,"../assets/yugioh/cards/individual",files[id])),String(id));
 }
 assert.deepEqual(YUGIOH_CARDS.anime.filter(id=>!files[id] && !scenes[id]),[]);

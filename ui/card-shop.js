@@ -225,7 +225,7 @@
   async function quantity(max, describe) {
     show();
     let n = 1;
-    const paint = () => paintRoom([...describe(n), "Left/Right 1   Up/Down 10", "A: Trade     B: Back"]);
+    const paint = () => paintRoom([...describe(n), "Left/Right 1   Up/Down 10", "A: Sell      B: Back"]);
     paint();
     const result = await GbaMenus.keys(k => {
       if (k === "a") return n;

@@ -172,6 +172,16 @@ window.KameGame = (() => {
     r.dp += dp;
     return {total,dp};
   }
+  const packSellPrice = key => Math.floor(packPrice(key)/2);
+  function sellPacks(r,key,n) {
+    if (r.area!=="duel" || !PACK_SETS.includes(key) || !count(n) || n>count(r.packs?.[key])) return 0;
+    const dp=packSellPrice(key)*n;
+    if (!count(dp) || r.dp+dp>Player.MAX_MONEY) return 0;
+    r.packs[key]-=n;
+    if (!r.packs[key]) delete r.packs[key];
+    r.dp+=dp;
+    return dp;
+  }
   function buy(r,basket,tokens=false) {
     if (r.area!=="duel" || !basket.length) return false;
     const offered=packsSold(r), packs={...r.packs};
@@ -228,5 +238,5 @@ window.KameGame = (() => {
     return {exp,was,lv,packToken,opened:PACK_SETS.filter(k=>packLevel(k)>was && packLevel(k)<=lv)};
   }
   return {PRICE,completion,packPrice,PACK_SETS,PACK_CARDS,SELL_DP,PACK_DROP,duelistLevel,packsSold,
-    rarityRank,available,sell,sellExtras,RARITY_NAME,rarityOf,packOf,classmate,isClassmate,opponentDeck,sources,DUEL_DROP,restore,welcome,buy,open,award};
+    rarityRank,available,sell,sellExtras,packSellPrice,sellPacks,RARITY_NAME,rarityOf,packOf,classmate,isClassmate,opponentDeck,sources,DUEL_DROP,restore,welcome,buy,open,award};
 })();

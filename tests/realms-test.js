@@ -366,9 +366,10 @@ assert.deepEqual(legacy.realms.decks,r.decks);
     trunk:{[a]:6,[b]:3,[c]:2,[d]:4,[rare]:5},decks:[{main:[a,a],side:[a]},{main:[a,a,a]}]});
   const before=JSON.stringify(inventory);
   async function visit() {
-    const choices=[2,-1], messages=[];
+    const choices=[1,1,-1,-1], messages=[];
     global.CardShop={setup(){},say(text){messages.push(text);},choose(question,options){
-      assert.equal(options[2],"Sell extras (keep 3).");
+      assert.deepEqual(options,choices.length===4 || choices.length===1 ? ["Buy","Sell"] :
+        ["Sell cards","Automatically sell extras","Sell booster packs"]);
       assert(choices.length);
       return choices.shift();
     }};
@@ -392,6 +393,22 @@ assert.deepEqual(legacy.realms.decks,r.decks);
   assert.equal(shop.sell(full,rare,1),0);
   assert.equal(shop.sellExtras(full),null);
   assert.equal(full.trunk[rare],8);
+  for (const key of shop.PACK_SETS) {
+    const wallet={area:"duel",dp:0,packs:{[key]:3},packTokens:7};
+    const price=shop.packPrice(key);
+    for(const n of [0,-1,1.5,4,"2"]) assert.equal(shop.sellPacks(wallet,key,n),0);
+    assert.equal(shop.sellPacks(wallet,"unknown",1),0);
+    assert.equal(shop.sellPacks({...wallet,area:"hub"},key,1),0);
+    assert.equal(shop.sellPacks({...wallet,dp:Player.MAX_MONEY},key,1),0);
+    assert.equal(wallet.packs[key],3);
+    assert.equal(shop.sellPacks(wallet,key,2),price);
+    assert.equal(wallet.packs[key],1);
+    assert.equal(shop.sellPacks(wallet,key,1),price/2);
+    assert.deepEqual(wallet.packs,{});
+    assert.equal(shop.sellPacks(wallet,key,1),0);
+    assert.equal(wallet.dp,price*1.5);
+    assert.equal(wallet.packTokens,7);
+  }
   let seed=53;
   const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   for(const foe of club.rivals) {
