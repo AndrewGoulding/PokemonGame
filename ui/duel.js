@@ -804,9 +804,12 @@
       right = list.cards.length ? (list.i + 1) + " / " + list.cards.length : "";
       hint = !list.cards.length ? "B  Back" : list.chosen ?
         (list.hidden ? "A  Choose" : "A  Choose     START  Detail") : "A or START  Detail     B  Back";
+      if (list.cancel) hint = list.canFinish ? "A  Toggle    B  Cancel    START  Done" : "A  Choose    B  Cancel    START  Detail";
+    } else if (st.pick?.canFinish) {
+      hint = "A  Toggle    B  Cancel    START  Done";
     } else if (st.menu || st.pick) {
       hint = st.pick?.cancel ? "A  Choose    B  Cancel    START  Detail" :
-        st.pick ? "A  Choose     START  Detail" : "A  Choose";
+        st.pick ? "A  Choose     START  Detail" : st.menu?.cancel ? "A  Choose    B  Cancel" : "A  Choose";
     } else if (st.cursorOn && here()?.k === "grave") {
       hint = "A  Browse Graveyard     B  Top card";
     }
@@ -1205,7 +1208,7 @@
   // A menu of bars; resolves with the label's index, or -1 for B (when it may be cancelled).
   async function menu(labels, x, y, opts) {
     opts = opts || {};
-    st.menu = { labels, x, y, i: opts.i || 0 }; se(); paint();
+    st.menu = { labels, x, y, i: opts.i || 0, cancel: !!opts.cancel }; se(); paint();
     const r = await keys((k) => {
       const m = st.menu;
       if (k === "up" || k === "down") { m.i = (m.i + (k === "up" ? labels.length - 1 : 1)) % labels.length; se(); paint(); return undefined; }
@@ -1236,14 +1239,16 @@
   // A list of cards to look through (and pick from: `count` of them, or none).
   async function cardList(title, cards, opts) {
     opts = opts || {};
-    st.list = { title, cards, i: 0, hidden: !!opts.hidden, chosen: opts.count ? new Set() : null }; st.cursorOn = false; se(); paint();
+    st.list = { title, cards, i: 0, cancel:opts.cancel, hidden: !!opts.hidden, chosen: opts.count ? new Set() : null }; st.cursorOn = false; se(); paint();
     const r = await keys((k) => {
       const L = st.list, n = L.cards.length;
       if ((k === "up" || k === "down") && n) { L.i = (L.i + (k === "up" ? n - 1 : 1)) % n; st.show = L.hidden ? null : L.cards[L.i].no; se(); paint(); return undefined; }
+      if (k==="start" && L.canFinish) return [...L.chosen];
       if (n && !L.hidden && (k === "start" || (k === "a" && !opts.count)))
         return { inspect: L.cards[L.i].no };
       if (k === "a" && opts.count && n) {
         if (L.chosen.has(L.i)) L.chosen.delete(L.i); else L.chosen.add(L.i);
+        L.canFinish = opts.cancel && L.chosen.size >= Math.max(1,opts.min);
         se(); paint();
         if (L.chosen.size >= Math.min(opts.count, n)) return [...L.chosen];
         return undefined;
@@ -1284,11 +1289,14 @@
     const r = await keys((k) => {
       if (k === "left" || k === "up") { i = (i + list.length - 1) % list.length; place(); se(); paint(); return undefined; }
       if (k === "right" || k === "down") { i = (i + 1) % list.length; place(); se(); paint(); return undefined; }
+      if (k==="start" && st.pick.canFinish) return list.filter(e=>e.chosen).map(e=>e.k);
       if (k === "start") { const z = list[i].zone; if (z && (z.faceUp || st.duel.controllerOf(z) === 0)) return { inspect: z.card.no }; }
       if (k === "a") {
         if (list[i].direct) { se(); return list[i].k; }
-        list[i].chosen = !list[i].chosen; se(); paint();
+        list[i].chosen = !list[i].chosen; se();
         const chosen = list.filter((e) => e.chosen).map((e) => e.k);
+        st.pick.canFinish = req.cancel && chosen.length >= Math.max(1,req.min);
+        paint();
         if (chosen.length >= Math.min(need, list.length)) return need > 1 ? chosen : chosen[0];
         return undefined;
       }
@@ -1425,7 +1433,7 @@
           if (r == null) return -1;
           return req.max > 1 ? r : r[0];
         }
-        case "yesno": { const r = await ask(req.prompt, ["Yes", "No"], false); return r; }
+        case "yesno": return ask(req.prompt, ["Yes", "No"], !!req.cancel);
         case "respond": {
           const ev = req.event, pass = req.options.length - 1;
           // During our Battle Phase the engine filters legal responses, including
@@ -1442,10 +1450,10 @@
           });
           if (!ownBattle && !usual && !mangaResponse) return pass;
           const labels = req.options.map((o) => (o.pass ? "Don't" : o.label));
-          const r = await ask(req.prompt + "\nActivate?  START: Details", labels, ownBattle, i => req.options[i].card?.no);
+          const r = await ask(req.prompt + "\nActivate?  START: Details", labels, true, i => req.options[i].card?.no);
           return r < 0 ? req.options.length - 1 : r;
         }
-        default: { const r = await ask(req.prompt, req.options.map((o) => o.label), false); return r < 0 ? 0 : r; }
+        default: return ask(req.prompt, req.options.map((o) => o.label), !!req.cancel);
       }
     }
   };

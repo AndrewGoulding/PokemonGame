@@ -181,6 +181,56 @@
     for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(d.rng() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
   }
 
+  // A cost may move several cards before asking for the next payment or target.
+  // Keep the original objects alive: chains, equips and the field cursor hold
+  // references to them, so replacing the players with clones would break play.
+  const pendingActivation = new WeakMap();
+  function activationCheckpoint(d, prev, event) {
+    const saved = new Map(), logLength = d.log.length;
+    const skip = new Set([d.opts, d.log, d.card, d.ICON, ...d.opts.controllers]);
+    function remember(obj) {
+      if (!obj || typeof obj !== "object" || saved.has(obj) || skip.has(obj) || Object.isFrozen(obj)) return;
+      if (!Array.isArray(obj) && Object.getPrototypeOf(obj) !== Object.prototype && Object.getPrototypeOf(obj) !== null) return;
+      const copy = Array.isArray(obj) ? obj.slice() : {...obj};
+      saved.set(obj, copy);
+      for (const child of Object.values(copy)) remember(child);
+    }
+    remember(d);
+    remember(prev);
+    remember(event);
+    return () => {
+      for (const [obj, copy] of saved) {
+        if (Array.isArray(obj)) obj.length = copy.length;
+        for (const key of Object.keys(obj)) if (!Object.hasOwn(copy, key)) delete obj[key];
+        Object.assign(obj, copy);
+      }
+      d.log.length = logLength;
+    };
+  }
+
+  async function cancellableActivation(d, p, perform, prev, event) {
+    if (d.opts.controllers[p].ai) return perform();
+    const parent = pendingActivation.get(d);
+    const step = {p, source:d.reactionSource, link:d.effectLink, events:[]};
+    const undo = activationCheckpoint(d, prev, event);
+    pendingActivation.set(d, step);
+    let result;
+    try {
+      result = await perform();
+    } catch (error) {
+      undo();
+      if (error === step) return null;
+      throw error;
+    } finally {
+      if (parent) pendingActivation.set(d, parent);
+      else pendingActivation.delete(d);
+    }
+    // Do not announce an activation, payment, or LP change that was cancelled.
+    if (parent) parent.events.push(...step.events);
+    else for (const ev of step.events) await d.opts.onEvent(d, ev);
+    return result;
+  }
+
   // ---------- The API effects and controllers use ----------
   const API = {
     other(p) { return 1 - p; },
@@ -285,13 +335,24 @@
     // Something an effect does, for the screen and the log.
     async emit(ev) {
       this.log.push(ev);
-      if (this.opts.onEvent) await this.opts.onEvent(this, ev);
+      if (this.opts.onEvent) {
+        const step = pendingActivation.get(this);
+        if (step) step.events.push(ev);
+        else await this.opts.onEvent(this, ev);
+      }
     },
     async ask(p, req) {
       req.player = p;
       const c = this.opts.controllers[p];
       if (!req.options || !req.options.length) return req.max > 1 ? [] : -1;
+      const step = pendingActivation.get(this);
+      // Never turn a triggered effect, an opponent's choice or a resolving
+      // chain link into a way to cancel the original activation.
+      const selecting = step && step.p === p && step.source === this.reactionSource &&
+        step.link === this.effectLink && !req.hidden && ["cards","zones","choose","yesno"].includes(req.type);
+      if (selecting) req.cancel = true;
       const r = await c.choose(this, req);
+      if (selecting && (r === -1 || r == null)) throw step;
       return r;
     },
     // A choice among options (the first by default for a forced one).
@@ -1087,6 +1148,12 @@
     // targets (chainA, chainB), as a link.
     async activate(p, o, prev, ev) {
       const c = o.card, e = effectOf(c.no), a = o.eff || e.activate;
+      const perform = () => this.prepareActivation(p, o, prev, ev, a);
+      return a.cost || a.prepareCost || a.target
+        ? cancellableActivation(this, p, perform, prev, ev) : perform();
+    },
+    async prepareActivation(p, o, prev, ev, a) {
+      const c = o.card;
       let z = o.zone || null;
       const wasSet=!!z&&!z.faceUp;
       // Choose before committing any costs. Target reactions still run at the
@@ -1117,12 +1184,13 @@
         stays: !!(a.stays || CardInfo.icon(c.no) === ICON.CONTINUOUS || CardInfo.icon(c.no) === ICON.FIELD || CardInfo.icon(c.no) === ICON.EQUIP) };
       if(a.unnegatable||z?.data.evolved)link.protectedEffect=true;
       if(a.unanswerable)link.unanswerable=true;
-      if (o.from === "field" && this.skills?.trap(p, z)) await this.skills.mark(p, "trap");
+      const useTrapSkill = o.from === "field" && this.skills?.trap(p, z);
       await this.emit({ type: "activate", p, card: c, zone: z, link });
       await this.notify({ type: "activated", p, card: c, zone: z, link, from: o.from });
       if (a.prepareCost && !selected && !(await a.prepareCost(this, link))) link.negated = true;
       if (!link.negated && a.cost && (await a.cost(this, link)) === false) link.negated = true;
       if (!link.negated && a.target && (await a.target(this, link)) === false) link.negated = true;
+      if (useTrapSkill) await this.skills.mark(p, "trap");
       if (o.from !== "monster" && o.from !== "grave" && CardInfo.isSpell(c.no)) {
         const flags=this.players[p].flags;
         flags.spellThisTurn=true;flags.spellCount=(flags.spellCount||0)+1;
@@ -1603,7 +1671,7 @@
           let side=p;
           if(e?.tributeEitherSide){
             const sides=[p,1-p].filter(q=>this.summonTributes(q).length>=a.tributes);
-            const choice=sides.length===1?{q:sides[0]}:await this.choose(p,"Tribute from which side?",sides.map(q=>({label:q===p?"Your field":"Opponent's field",q})));
+            const choice=sides.length===1?{q:sides[0]}:await this.choose(p,"Tribute from which side?",sides.map(q=>({label:q===p?"Your field":"Opponent's field",q})),{cancel:true});
             if(!choice)return;
             side=choice.q;
           }
@@ -1615,13 +1683,17 @@
           const tribs = needed ? await this.pickZones(p, "Tribute " + needed + " monster" + (a.tributes > 1 ? "s" : "") + ".", (z, q) => q === side && z!==a.goods && eligible.includes(z) && (!a.lion||CardInfo.type(z.card.no)===12) && (!a.slime||this.live(z)?.tripleTribute), { sides: [side], area: "monster", count: needed, cancel: true }) : [];
           if(a.goods&&tribs)tribs.push(a.goods);
           if (tribs === null || tribs.length < (a.tributes||0)) return;
-          if (!(await this.handCost(p,labor))) return;
+          const burial=[];
           if(a.burial){
             for(const q of [p,1-p]){
-              const c=await this.pickCard(p,"Banish from each GY",this.players[q].grave,m=>CardInfo.isMonster(m.no));
+              const c=await this.pickCard(p,"Banish from each GY",this.players[q].grave,m=>CardInfo.isMonster(m.no),{cancel:true});
               if(!c)return;
-              await this.banish(c,"cost");
+              burial.push(c);
             }
+          }
+          if (!(await this.handCost(p,labor))) return;
+          if(a.burial){
+            for(const c of burial)await this.banish(c,"cost");
             delete pl.flags.burial;
           }
           if (a.discount) await this.skills.mark(p, a.discount);
@@ -1656,7 +1728,8 @@
         }
         case "special-hand": {
           const e = effectOf(a.card.no), side = e.specialSide ? 1 - p : p;
-          if (e.specialCost && (await e.specialCost(this, p, a.card)) === false) return;
+          if (e.specialCost && !await cancellableActivation(this, p, async () =>
+            (await e.specialCost(this, p, a.card)) !== false)) return;
           if (!(await this.handCost(p))) return;
           const z = await this.specialSummon(side, a.card, { how: e.specialHow || "special", position: e.specialPosition || "choose", defense:e.specialPosition==="defense", byRule: true });
           if (z && e.afterSpecial) await e.afterSpecial(this, z, side, p);
@@ -1684,7 +1757,7 @@
           if(!materials.length)return;
           if(e.contactGroup)for(const z of materials)await this.sendToGrave(z.card,"effect");
           else{
-            const z=await this.pickZone(p,"Tribute for "+a.label,m=>materials.includes(m),{area:"monster",sides:[p]});
+            const z=await this.pickZone(p,"Tribute for "+a.label,m=>materials.includes(m),{area:"monster",sides:[p],cancel:true});
             if(!z)return;
             await this.sendToGrave(z.card,"tribute");
           }
@@ -1840,11 +1913,14 @@
       // (its costs: Toll, Dark Elf, the Toons; Panther Warrior's Tribute; Jirai Gumo's coin)
       let cost = ae0 && !att.negated && ae0.attackCost || 0;
       for (const r of [0, 1]) for (const s of this.allZones(r)) { const se = this.live(s); if (se && se.attackCost && s.card.no !== att.card.no && CardInfo.isSpell(s.card.no)) cost += se.attackCost; }
-      if (cost) { if (this.players[p].lp <= cost) return; await this.payLp(p, cost); }
+      if (cost && this.players[p].lp <= cost) return;
+      let tribute;
       if (ae0 && ae0.attackTribute && !att.negated) {
-        const t = await this.pickZone(p, "Tribute a monster to attack.", (x, r) => r === p && x !== att && this.tributable(p).includes(x), { sides: [p], area: "monster" });
-        if (!t) return; await this.sendToGrave(t.card, "tribute");
+        tribute = await this.pickZone(p, "Tribute a monster to attack.", (x, r) => r === p && x !== att && this.tributable(p).includes(x), { sides: [p], area: "monster", cancel: true });
+        if (!tribute) return;
       }
+      if (cost) await this.payLp(p, cost);
+      if (tribute) await this.sendToGrave(tribute.card, "tribute");
       if (ae0 && ae0.beforeAttack && !att.negated) await ae0.beforeAttack(this, att, p, target);
       if (this.over || !this.locate(att)) return;
       att.attacks++; att.attackedThisTurn = true;

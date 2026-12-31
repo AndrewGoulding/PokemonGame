@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 global.window = global;
 require("../data/duel-cards");
 require("../game/duel-engine");
+require("../game/duel-relics");
 const D = DuelMonsters;
 function card(name, owner = 0) {
   const no = D.numberOf(name);
@@ -117,7 +118,61 @@ async function checkGilfer(cancel) {
   if(cancel) assert(!me.zones[5]);
   else assert.equal(me.zones[5].equippedTo,target);
 }
+async function checkAttackCost() {
+  let asked = false;
+  const player = {choose(d,req) {
+    assert.equal(req.type,"zones");
+    assert(req.cancel);
+    asked = true;
+    return -1;
+  }};
+  const d = D.create({decks:[[],[]], controllers:[player,D.ai()]});
+  d.phase = "battle";
+  const zones = d.players[0].zones;
+  zones[0] = D.newZone(card("Panther Warrior"));
+  zones[1] = D.newZone(card("Kuriboh"));
+  zones[5] = D.newZone(card("Toll"));
+  const before = JSON.stringify(d.players);
+  await d.attackWith(0,zones[0],null);
+  assert(asked);
+  assert.equal(JSON.stringify(d.players),before);
+  assert.equal(d.log.length,0);
+}
+async function checkCosts(circuit) {
+  let picks = 0, mandatory = false;
+  const events = [];
+  const player = {choose(d, req) {
+    if (req.type === "respond") return req.options.findIndex(o=>o.pass);
+    assert.equal(req.type, "cards");
+    if (mandatory) {
+      assert(!req.cancel);
+      return 0;
+    }
+    assert(req.cancel);
+    return ++picks === 5 ? -1 : 0;
+  }};
+  const d = D.create({decks:[[],[]], controllers:[player,D.ai()],
+    circuitRelics:circuit ? ["Golden Coffin"] : [], onEvent:(_,ev)=>events.push(ev.type)});
+  assert.equal(!!d.circuit, circuit);
+  d.turn = 3;
+  d.phase = "main1";
+  const me = d.players[0], spell = card("Final Destiny");
+  me.zones[5] = D.newZone(card("Chain Energy"));
+  me.hand.push(spell,...Array.from({length:5},()=>card("Kuriboh")));
+  const original = me.hand.slice(), before = JSON.stringify(d.players);
+  await d.doAction(0,{act:"activate",from:"hand",card:spell});
+  assert.equal(picks,5);
+  assert.equal(JSON.stringify(d.players),before);
+  original.forEach((c,i)=>assert.equal(me.hand[i],c));
+  assert.deepEqual(events,[]);
+  assert.equal(d.log.length,0);
+  mandatory = true;
+  assert.equal(await d.pickCard(0,"Mandatory discard",me.hand),spell);
+}
 (async()=>{
+  await checkAttackCost();
+  await checkCosts(false);
+  await checkCosts(true);
   await checkGilfer(true);
   await checkGilfer(false);
   await checkEquip("Axe of Despair","hand");
