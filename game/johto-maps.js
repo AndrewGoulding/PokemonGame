@@ -2,6 +2,25 @@
 (() => {
   "use strict";
   const maps = window.WORLD_MAPS;
+  // Water-only maps use the land route at the same point in the journey.
+  const fishingLand = {
+    NewBarkTown:"Route29", CherrygroveCity:"Route30", VioletCity:"Route31",
+    EcruteakCity:"Route37", OlivineCity:"Route39", Route40:"Route39",
+    Route41:"WhirlIslands_1F", CianwoodCity:"WhirlIslands_1F",
+    LakeOfRage:"Route43", BlackthornCity:"Route45", DragonsDen:"Route45",
+    CliffEdgeGate:"Route47"
+  };
+  // Update the source slots so regular fishing, individual rods and DexNav
+  // agree. Keep HGSS species, odds, and rod progression intact.
+  for (const map of Object.values(maps)) {
+    if (map.region !== "johto" || !map.fishing) continue;
+    const land = (maps[fishingLand[map.name]] || map).wild.slots;
+    const min = Math.min(...land.map(s => s.min));
+    const max = Math.max(...land.map(s => s.max));
+    for (const rod of Object.values(map.fishing.rods)) {
+      for (const slot of rod.slots) Object.assign(slot, {min, max});
+    }
+  }
   // Take five percentage points from the two most common slots.
   for (const [map, level] of [["DarkCave_Route31Side",4],["DarkCave_Route45Side",23]]) {
     const table = maps[map].wild;

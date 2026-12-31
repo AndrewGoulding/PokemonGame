@@ -111,3 +111,47 @@ for(const name of mainland){
     new Set(["Magikarp","Horsea","Krabby","Slowpoke","Psyduck"]));
 }
 console.log("Kanto fishing and DexNav levels verified on",mainland.length,"maps");
+
+const johtoLand={NewBarkTown:"Route29",CherrygroveCity:"Route30",VioletCity:"Route31",
+  EcruteakCity:"Route37",OlivineCity:"Route39",Route40:"Route39",Route41:"WhirlIslands_1F",
+  CianwoodCity:"WhirlIslands_1F",LakeOfRage:"Route43",BlackthornCity:"Route45",
+  DragonsDen:"Route45",CliffEdgeGate:"Route47"};
+let johto=0;
+for(const m of Object.values(WORLD_MAPS)){
+  if(m.region!=="johto"||!m.fishing)continue;
+  johto++;
+  const land=WORLD_MAPS[johtoLand[m.name]||m.name].wild.slots;
+  const min=Math.min(...land.map(s=>s.min)),max=Math.max(...land.map(s=>s.max));
+  angler.location.map=m.name;
+  for(const slot of [...Fishing.pool(m.name,100),...DexNav.fishing(angler).flatMap(e=>e.slots)])
+    assert.deepEqual([slot.min,slot.max],[min,max],m.name);
+  for(const rod of Fishing.RODS){
+    assert.equal(World.fishingEncounter(m.name,rod,()=>0).level,min,m.name);
+    assert.equal(World.fishingEncounter(m.name,rod,()=>.999999).level,max,m.name);
+  }
+}
+assert.equal(johto,37);
+console.log("Johto fishing and DexNav levels verified on",johto,"maps");
+
+// The customizable Safari map replaces its static encounters at runtime.
+require("../ui/johto-safari");
+const safariPlayer={flags:{},location:{map:JohtoSafari.MAP,x:40,y:40}};
+const safari=JohtoSafari.create({player:()=>safariPlayer});
+const safariMap=WORLD_MAPS[JohtoSafari.MAP];
+let wetAreas=0;
+for(let a=0;a<JOHTO_SAFARI.areas.length;a++){
+  safari.layout()[0]=a;
+  const levels=new Set(safari.slotsOf(a,"land").flat().map(slot=>slot[1]));
+  const fishing=safariMap.fishing;
+  if(!fishing)continue;
+  wetAreas++;
+  for(const [rod,table] of Object.entries(fishing.rods)){
+    const species=new Set(safari.slotsOf(a,rod).flat().map(slot=>slot[0]));
+    for(const slot of table.slots){
+      assert(species.has(slot.species));
+      assert(levels.has(slot.min)&&slot.min===slot.max);
+    }
+  }
+}
+assert(wetAreas>0);
+console.log("Safari fishing checked in",wetAreas,"areas");

@@ -215,10 +215,16 @@
       Object.defineProperty(m, "wild", { configurable: true, get: () => table("land", d.rates.land) });
       Object.defineProperty(m, "water", { configurable: true, get: () => table("surf", d.rates.surf) });
       Object.defineProperty(m, "fishing", { configurable: true, get: () => {
+        // Use the active area's land slots, including placed-block bonuses.
+        const land = slotsHere("land");
         const rods = {};
         for (const rod of ["old-rod", "good-rod", "super-rod"]) {
           const slots = slotsHere(rod);
-          if (slots) rods[rod] = { rate: 100, slots: [0, 1, 2, 3, 4].map(() => slots[rnd(slots.length)]) };
+          if (slots) rods[rod] = { rate: 100, slots: [0, 1, 2, 3, 4].map(() => {
+            const i = rnd(slots.length);
+            const level = land[i].min;
+            return { species: slots[i].species, min: level, max: level };
+          }) };
         }
         return Object.keys(rods).length ? { rods } : undefined;
       } });
