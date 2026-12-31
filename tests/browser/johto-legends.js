@@ -29,7 +29,7 @@ const assert=require("node:assert/strict"), T=require("./lib");
       Object.assign(j.f,{FLAG_UNK_093:true,FLAG_HIDE_BURNED_TOWER_B1F_RAIKOU:true,FLAG_HIDE_BURNED_TOWER_B1F_ENTEI:true,FLAG_HIDE_BURNED_TOWER_B1F_SUICUNE:true});
     });
     for(const [map,id,name,level] of [
-      ["WhirlIslands_B3F_LugiaCave","obj_D40R0107_lug_obj01","Lugia",70],
+      ["WhirlIslands_B3F_LugiaCave","obj_D40R0107_lug_obj01","Lugia",45],
       ["BellTower_Roof","obj_D17R0110_hou_obj01","Ho-Oh",45],
       ["BurnedTower_B1F","obj_D18R0102_tsure_poke_static_suicune_2","Suicune",40],
       ["BurnedTower_B1F","johto_entei","Entei",40],

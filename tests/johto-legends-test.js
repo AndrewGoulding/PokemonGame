@@ -33,7 +33,7 @@ require("../ui/johto-script");
     ["Route42","johto_raikou","Raikou",40],
     [tower,"obj_D18R0102_tsure_poke_static_suicune_2","Suicune",40],
     [roof,"obj_D17R0110_hou_obj01","Ho-Oh",45],
-    [cave,"obj_D40R0107_lug_obj01","Lugia",70]
+    [cave,"obj_D40R0107_lug_obj01","Lugia",45]
   ];
   function check([map,id],visible) {
     enter(map);

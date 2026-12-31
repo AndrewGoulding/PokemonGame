@@ -36,7 +36,7 @@ const sources = {
   "Johto · After the beasts awaken, check western Burned Tower B1F": "Entei",
   "Johto · Follow it to northern Cianwood and Route 42’s Apricorn grove, then northern Burned Tower B1F": "Suicune",
   "Johto · Bell Tower roof with the Rainbow Wing, Lv. 45 [↗](#special-encounters)": "Ho-Oh",
-  "Johto · Whirl Islands B3F with the Silver Wing, Lv. 70 [↗](#special-encounters)": "Lugia",
+  "Johto · Whirl Islands B3F with the Silver Wing, Lv. 45 [↗](#special-encounters)": "Lugia",
   "Johto · After winning the Johto League, get the GS Ball from Oak in Pallet Town and use it at Ilex Forest shrine": "Celebi",
   "Sinnoh · Mine a Root Fossil in the Underground after the National Dex, then revive it at Cinnabar Lab": "Lileep",
   "Sinnoh · Mine a Claw Fossil in the Underground after the National Dex, then revive it at Cinnabar Lab": "Anorith",

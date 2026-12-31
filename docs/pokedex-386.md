@@ -276,7 +276,7 @@ Search by name or three-digit number. Each section follows National Pokédex ord
 | 246 | Larvitar | Johto · Route 45 (Land)<br>Johto · Dark Cave Route 45 side (Land 5%)<br>Johto · Dark Cave Route 31 side (Land 5%) | — |
 | 247 | Pupitar | Johto · Mt. Mortar 2F (Land)<br>Kanto · Mt. Silver Cave Expert Belt Chamber (Land)<br>Unova · Route 15 (Land) | Larvitar → Lv. 30 |
 | 248 | Tyranitar | Johto · Mt. Mortar 2F (Land) | Pupitar → Lv. 55 |
-| 249 | Lugia | Johto · Whirl Islands B3F with the Silver Wing, Lv. 70 [↗](#special-encounters) | — |
+| 249 | Lugia | Johto · Whirl Islands B3F with the Silver Wing, Lv. 45 [↗](#special-encounters) | — |
 | 250 | Ho-Oh | Johto · Bell Tower roof with the Rainbow Wing, Lv. 45 [↗](#special-encounters) | — |
 | 251 | Celebi | Johto · After winning the Johto League, get the GS Ball from Oak in Pallet Town and use it at Ilex Forest shrine | — |
 

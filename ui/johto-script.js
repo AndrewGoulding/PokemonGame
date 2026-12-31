@@ -815,7 +815,9 @@
               await env.say(["The Pokémon returned to its home region."]);
               return;
             }
-            lastBattle = await env.wildBattle(species, +getVar(a[1]) || 5);
+            // Lugia and Ho-Oh are available before the Johto League.
+            const level = species === "Lugia" ? 45 : +getVar(a[1]) || 5;
+            lastBattle = await env.wildBattle(species, level);
             if (["Suicune","Ho-Oh","Lugia"].includes(species) && lastBattle !== "caught") {
               setFlag("FLAG_ENGAGING_STATIC_POKEMON",false);
               if (lastBattle === "lost") return;

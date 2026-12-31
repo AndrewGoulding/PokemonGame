@@ -3127,7 +3127,7 @@ Johto's five stationary legendary encounters can be retried until caught.
 * Rescue the Goldenrod Radio Tower Director for both the Rainbow Wing and
   Silver Wing. Defeat the five Kimono Girls in Ecruteak's Dance Theater.
   Before the League, visit Bell Tower's roof for Ho-Oh (Lv. 45) and the
-  depths of the Whirl Islands for Lugia (Lv. 70) in either order.
+  depths of the Whirl Islands for Lugia (Lv. 45) in either order.
 
 New Bark Town's Pokémon Center (below) is Heart & Soul's Cherrygrove Center, drawn into the town's map south of Elm's lab. Without `--hns` the build draws
 every map from HGSS as below. None of Heart & Soul's or HGSS's source is in this repository; the
