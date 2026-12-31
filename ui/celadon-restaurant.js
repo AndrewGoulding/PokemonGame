@@ -67,7 +67,7 @@ window.RestaurantScreen=(()=>{
             plate(t.dish,x+45,y+9);
             label("#"+(i+1),x+118,y+33);
             box(x+12,y+52,124,7,"#e2c3a8");
-            box(x+12,y+52,Math.ceil(124*Math.min(1,t.wait/18000)),7,t.wait<4500?"#ce4246":"#25977d");
+            box(x+12,y+52,Math.ceil(124*Math.min(1,t.wait/t.limit)),7,t.wait<4500?"#ce4246":"#25977d");
           }else label("Table "+(i+1),x+74,y+39,"#997566");
         }else{
           plate(i-count,x+9,y+16);

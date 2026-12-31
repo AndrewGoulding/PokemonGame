@@ -14,38 +14,44 @@ assert(R.buy(p));
 assert.equal(p.money,0);
 p.money=R.price;
 assert(!R.buy(p));
-p.playTimeMs+=R.interval-1;
-R.accrue(p);
+function walk(player,steps){
+  for(let i=0;i<steps;i++)R.step(player);
+}
+p.playTimeMs+=6000000;
+assert.equal(R.collect(p),0);
+walk(p,R.stepsPerPayout-1);
+assert.equal(R.collect(p),0);
 assert.equal(p.money,R.price);
 const saved=Player.load(JSON.parse(Player.serialize(p))).player;
-saved.playTimeMs+=R.interval+1;
-R.accrue(saved);
-R.accrue(saved);
+walk(saved,R.stepsPerPayout+1);
 assert.equal(saved.money,R.price);
 assert.equal(R.collect(saved),2*R.income);
 assert.equal(R.collect(saved),0);
 assert.equal(saved.money,R.price+2*R.income);
 assert.equal(saved.flags.celadonRestaurant.profits,2*R.income);
 saved.money=Player.MAX_MONEY-10;
-saved.playTimeMs+=R.interval;
-R.accrue(saved);
+walk(saved,R.stepsPerPayout);
 assert.equal(R.collect(saved),10);
 assert.equal(saved.money,Player.MAX_MONEY);
 assert.equal(saved.flags.celadonRestaurant.profits,2*R.income+10);
 const shop=saved.flags.celadonRestaurant;
 assert.equal(shop.pending,R.income-10);
 const room=WORLD_MAPS.CeladonCity_Restaurant;
-saved.playTimeMs+=R.interval;
-for(const key of ["seating","menu"]){
+walk(saved,R.stepsPerPayout);
+for(const key of ["seating","menu","decor","staff"]){
   for(let i=1;i<=2;i++){
     const before=saved.money,rate=R.rate(shop),tip=R.nextTip(R.open(shop));
     assert(R.invest(saved,key));
     assert.equal(before-saved.money,R.upgrades[key].cost[i-1]);
     assert(R.rate(shop)>rate);
     assert(R.nextTip(R.open(shop))>tip);
+    assert.equal(R.open(shop).tables.length,6);
     R.syncMap(saved);
     const expanded=WORLD_MAPS.CeladonCity_Restaurant;
     const offset=shop.seating*5;
+    const staff=expanded.people.filter(n=>n.sprite==="bw2_waitress");
+    assert.equal(staff.length,shop.staff||0);
+    for(const npc of staff)assert.equal(expanded.collision[npc.y*expanded.width+npc.x],0);
     assert.equal(expanded.width,room.width+offset);
     assert.equal(expanded.people[0].x,room.people[0].x+offset);
     assert.deepEqual(expanded.warps,room.warps);
@@ -57,14 +63,36 @@ for(const key of ["seating","menu"]){
   assert(!R.invest(saved,key));
 }
 assert.equal(R.collect(saved),2*R.income-10);
-saved.playTimeMs+=R.interval;
+walk(saved,R.stepsPerPayout);
 assert.equal(R.collect(saved),R.rate(shop));
 const upgraded=R.open(Player.load(JSON.parse(Player.serialize(saved))).player.flags.celadonRestaurant);
-assert.equal(upgraded.tables.length,10);
+assert.equal(upgraded.tables.length,6);
+assert.equal(R.rate(shop),9000);
+assert.equal(upgraded.tables[0].wait,22000);
+assert.equal(upgraded.patience,4000);
 assert.equal(upgraded.foods,5);
-R.serve(upgraded,14);
-R.serve(upgraded,4);
-assert.equal(upgraded.tips,800);
+R.advance(upgraded,8001);
+for(let i=0;i<5;i++){
+  assert.equal(R.serve(upgraded,6+upgraded.tables[i].dish),"Picked up");
+  R.serve(upgraded,i);
+}
+assert.equal(upgraded.tips,7500);
+assert.equal(R.nextTip(upgraded),1700);
+const legacy=JSON.parse(Player.serialize(p));
+legacy.flags.celadonRestaurant={paidThrough:legacy.playTimeMs-900000,profits:5000,pending:1000,seating:1};
+const migrated=Player.load(legacy).player;
+assert.equal(migrated.flags.celadonRestaurant.steps,500);
+assert.equal(migrated.flags.celadonRestaurant.pending,4500);
+assert.equal(migrated.flags.celadonRestaurant.paidThrough,undefined);
+const reloaded=Player.load(JSON.parse(Player.serialize(migrated))).player;
+walk(reloaded,500);
+assert.equal(R.collect(reloaded),8000);
+assert.equal(reloaded.flags.celadonRestaurant.profits,13000);
+const staffOnly=Player.create("RED");
+staffOnly.flags.celadonRestaurant={staff:2};
+R.syncMap(staffOnly);
+assert.equal(WORLD_MAPS.CeladonCity_Restaurant.width,room.width);
+assert.equal(WORLD_MAPS.CeladonCity_Restaurant.people.length,room.people.length+2);
 R.syncMap(p);
 assert.equal(WORLD_MAPS.CeladonCity_Restaurant,room);
 const s=R.open();

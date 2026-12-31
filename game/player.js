@@ -527,6 +527,10 @@
     player.repelSteps = Math.max(0, data.repelSteps | 0);
     player.lureSteps = Math.max(0, data.lureSteps | 0);
     player.playTimeMs = Math.max(0, +data.playTimeMs || 0);
+    if(player.flags.celadonRestaurant){
+      player.flags.celadonRestaurant={...player.flags.celadonRestaurant};
+      window.CeladonRestaurant?.migrate(player);
+    }
     player.clockSteps = data.clockSteps != null ? Math.max(0, data.clockSteps | 0) : CLOCK_START;
     player.createdAt = data.createdAt || Date.now();
     // (Saves from before trainer IDs get one from when the game was started.)

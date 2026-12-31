@@ -96,6 +96,54 @@
   // (A map made from another's pictures, the Battle Tower from the Trainer
   // Tower's lobby: WORLD_MAPS[..].image names whose to draw.)
   const mapImage = (name, part) => { const m = World.map(name); return image((m?.imageRoot || "assets/world/maps/") + ((m && m.image) || name) + (part ? "-" + part : "") + ".png"); };
+  // Floor decor is drawn beneath people and never changes collision or the door.
+  function drawRestaurantDecor(x, y, expansion, tier) {
+    if (!tier) return;
+    g.save();
+    g.translate(x, y);
+    const rect = (x,y,w,h,color) => { g.fillStyle=color; g.fillRect(x,y,w,h); };
+    const gold="#f8cc70", shade="#802840", red="#b83848";
+    const diamond = (cx,cy,r,color) => {
+      for(let d=-r;d<=r;d++){
+        const n=r-Math.abs(d);
+        rect(cx-n,cy+d,2*n+1,1,color);
+      }
+    };
+    // A woven runner leads up from the original entrance mat.
+    rect(83,44,42,100,shade);
+    rect(85,46,38,96,gold);
+    rect(86,47,36,94,red);
+    rect(89,50,30,88,shade);
+    rect(90,51,28,86,"#cc4850");
+    for(let i=0;i<4;i++){
+      const cy=62+i*22;
+      diamond(103,cy,9,red);
+      diamond(103,cy,6,gold);
+      diamond(103,cy,5,shade);
+      diamond(103,cy,2,"#fff0b0");
+      for(const dx of [92,114])diamond(dx,cy,1,gold);
+    }
+    if(tier>=2){
+      // Align planters with the window pairs on each version of the wall.
+      for(let i=0;i<2+expansion;i++){
+        const left=(4+i*(expansion?4:3))*TILE;
+        rect(left+2,27,28,5,"#703848");
+        rect(left+3,28,26,3,"#c87848");
+        rect(left+1,26,30,2,"#984028");
+        rect(left+2,26,28,1,gold);
+        for(let j=0;j<5;j++){
+          const cx=left+4+j*6, cy=23+j%2;
+          rect(cx-2,24,5,2,"#306040");
+          rect(cx-3,23,2,2,"#70a848");
+          rect(cx+2,22,2,3,"#589840");
+          diamond(cx,cy-1,2,j%2?"#fff8d0":"#f05880");
+          rect(cx,cy-1,1,1,gold);
+        }
+      }
+    }
+    g.restore();
+  }
+
   // Crop before drawing so large cave images and adjoining routes share
   // exact pixel edges. Keep source and destination sizes identical.
   function drawMapLayer(name, img, x, y) {
@@ -798,6 +846,7 @@
       showAreaName(me.map);
     }
     savePosition();
+    ctx.onTravelStep?.();
     if (mv.warp) { me.spinDir = null; warpTo(mv.warp); return; }
     // Walking or surfing over the edge onto another map: its scenes that
     // start on arriving (FireRed's ON_FRAME scripts: Bill on Cinnabar Island).
@@ -2348,7 +2397,13 @@
     }
     for (const [name, ox, oy] of layers) {
       const img = mapImage(name);
-      if (ready(img)) drawMapLayer(name, img, ox - camX, oy - camY);
+      if (ready(img)) {
+        drawMapLayer(name, img, ox - camX, oy - camY);
+        if (name === "CeladonCity_Restaurant") {
+          const shop=ctx.player.flags.celadonRestaurant;
+          drawRestaurantDecor(ox-camX,oy-camY,shop?.seating||0,shop?.decor);
+        }
+      }
       // The copied Center roof includes the bottoms of trees from Cherrygrove.
       // Restore the grass behind it before the town's upper roof layer is drawn.
       if (name === "NewBarkTown" && ready(img) && World.map(name).pokecenterDoor) {

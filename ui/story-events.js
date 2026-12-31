@@ -1217,6 +1217,8 @@
           Screen.say("");
           return;
         }
+        case "CeladonRestaurant_Waitress":
+          return env.say(ev.person.text);
         case "CeladonCity_Restaurant_EventScript_Chef":
           return env.restaurant(ev.person.text);
         case "CeladonCity_Restaurant_EventScript_CoinCaseMan":

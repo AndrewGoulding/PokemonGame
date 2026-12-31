@@ -999,16 +999,28 @@ too, and mining's messages in the text box.
 
 After becoming Kanto Champion, talk to the chef in the Celadon City restaurant
 to buy it for ₽100,000. The chef holds your profits until you choose
-**Collect profits**. Active play in every realm counts, including time spent
-in a duel or minigame. Every 10 minutes of play earns ₽2,500 at the starting
-rate. Saving preserves both uncollected profits and partial periods.
-If your wallet fills up, the chef keeps the remainder for your next visit.
+**Collect profits**. Every 1,000 completed overworld steps in any realm
+earns ₽2,500 at the starting rate. Standing still, dueling and working
+shifts do not advance the counter. The chef shows the remaining steps.
+Saving preserves uncollected profits and progress. Old saves convert the
+fraction of the previous ten-minute period into the same fraction of
+1,000 steps. If your wallet fills up, the chef holds the remainder.
 
-Choose **Investments** to expand the dining room or menu. Each seating
-upgrade adds two tables in the room and in the minigame. Menu upgrades
-add malasadas and Moomoo Milk. Each upgrade raises tips by ₽100 per order
-and increases the rate for the next payout. Fully upgraded, the restaurant
-earns ₽6,000 every 10 minutes.
+Each **Investments** option has two tiers. Each purchase raises the next
+payout and every successful order's tip by the amounts shown below.
+
+| Investment | First tier | Second tier | Extra per 1,000 steps | Extra per order |
+| --- | ---: | ---: | ---: | ---: |
+| Seating | ₽20,000 | ₽45,000 | ₽1,000 | ₽100 |
+| Menu | ₽15,000 | ₽35,000 | ₽750 | ₽100 |
+| Decor | ₽15,000 | ₽30,000 | ₽500 | ₽100 |
+| Waitresses | ₽30,000 | ₽55,000 | ₽1,000 | ₽150 |
+
+Seating expands the dining room. The minigame always uses six tables.
+Menu upgrades add malasadas and Moomoo Milk. Decor adds a red carpet
+and window boxes. Each waitress gives customers two extra seconds of
+patience. Fully upgraded, the restaurant earns ₽9,000 per 1,000 steps
+and ₽1,300 to ₽1,700 per order.
 
 Work a 60-second shift for tips. Use the D-pad and A or tap the kitchen
 counter to pick up a dish. Deliver it to a matching table before the

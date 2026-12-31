@@ -906,7 +906,6 @@
   function tick() {
     const now = hiddenAt ?? performance.now();
     if (player) player.playTimeMs += now - lastTick;
-    if (player) CeladonRestaurant.accrue(player);
     // (Trainer Tower's clock, while a challenge is on.)
     if (player) TrainerTower.tick(player.flags, now - lastTick);
     lastTick = now;
@@ -4300,13 +4299,12 @@
 
   async function restaurant(greeting){
     const R=CeladonRestaurant;
-    tick();
     if(!player.flags.gameClear){
       await say(greeting);
       return say("I’d sell this place to the Kanto Champion someday!");
     }
     if(!player.flags.celadonRestaurant){
-      await say("Interested in owning the restaurant? We earn "+money(R.income)+" every 10 minutes of play. Work a shift for extra tips!");
+      await say("Interested in owning the restaurant? We earn "+money(R.income)+" every "+R.stepsPerPayout+" steps. Work a shift for extra tips!");
       if(player.money<R.price)return say("The price is "+money(R.price)+". You have "+money(player.money)+".");
       if(!await confirm("Buy the restaurant for "+money(R.price)+"?\nYou have "+money(player.money)+"."))return;
       tick();
@@ -4315,9 +4313,8 @@
     }
     const shop=player.flags.celadonRestaurant;
     for(;;){
-      tick();
-      const minutes=Math.ceil((R.interval-player.playTimeMs+shop.paidThrough)/60000);
-      const choice=await multichoice("Ready: "+money(shop.pending||0)+"\n"+money(R.rate(shop))+" more in "+minutes+" min.",0,0,
+      const remaining=R.stepsPerPayout-(shop.steps||0);
+      const choice=await multichoice("Ready: "+money(shop.pending||0)+"\n"+money(R.rate(shop))+" in "+remaining+(remaining===1?" step.":" steps."),0,0,
         ["Work a shift","Collect profits","Investments","Records","Leave"]);
       if(choice===0)break;
       if(choice===1){
@@ -4334,28 +4331,32 @@
       const ids=Object.keys(R.upgrades);
       const options=ids.map(id=>{
         const u=R.upgrades[id],cost=u.cost[shop[id]||0];
-        return u.label+" "+(cost?money(cost):"MAX");
+        return u.label+" "+(cost?(1+(shop[id]||0))+"  "+money(cost):"MAX");
       });
-      const layout=R.open(shop);
-      const index=await multichoice("Investments     "+money(player.money)+"\n"+layout.tables.length+" tables, "+layout.foods+" dishes",0,0,[...options,"Back"]);
+
+      const index=await multichoice("Investments     "+money(player.money)+"\n"+money(R.rate(shop))+" per "+R.stepsPerPayout+" steps",0,0,[...options,"Back"]);
       const id=ids[index],u=R.upgrades[id];
       if(!u)continue;
       const cost=u.cost[shop[id]||0];
       if(!cost){await say("That’s fully upgraded!");continue;}
       if(player.money<cost){await say("You need "+money(cost)+" for that upgrade.");continue;}
-      const addition=id==="seating"?"two more tables":shop.menu?"Moomoo Milk":"Malasadas";
-      await say("Adding "+addition+" earns an extra "+money(u.extra)+" every 10 minutes and "+money(u.tip)+" per order.");
+      const addition={
+        seating:"two more tables",menu:shop.menu?"Moomoo Milk":"malasadas",
+        decor:shop.decor?"flower boxes":"a red carpet",staff:shop.staff?"a second waitress":"a waitress"
+      }[id];
+      await say("Adding "+addition+" earns an extra "+money(u.extra)+" every "+R.stepsPerPayout+" steps and "+money(u.tip)+" per order.");
+      if(id==="staff")await say("Each waitress gives you two more seconds to serve every order.");
       if(!await confirm("Invest "+money(cost)+"?"))continue;
       tick();
       if(!R.invest(player,id))continue;
-      if(id==="seating"){
+      if(id==="seating"||id==="staff"){
         const loc={...player.location};
-        if(loc.x>=R.aisle)loc.x+=R.strip;
+        if(id==="seating"&&loc.x>=R.aisle)loc.x+=R.strip;
         R.syncMap(player);
         Screen.say("");clearMenu();
         await Overworld.teleport(loc);
       }
-      await say("All set! We’ve added "+addition+".");
+      await say(id==="staff"?"Our new waitress is ready to help!":"All set! We’ve added "+addition+".");
     }
     const base=R.nextTip(R.open(shop));
     await say(["Serve for 60 seconds! Use the D-pad to move. Press A at the counter to pick up food, then A at a matching table. You can also tap a dish or table.",
@@ -14986,6 +14987,7 @@
         landAvatar: () => (onCyclingRoad() ? "bike" : "walk"),
         onAvatar: (mode) => {if(mode!=="walk"&&Kalos.owns(player.location.map)){Kalos.state(player).riding=false;Kalos.state(player).skiddoRiding=false;Kalos.state(player).mamoswineRiding=false;}if(mode!=="walk")SinnohRadar.clear(player);music(avatarMusic(mode) || (window.WORLD_MAPS[player.location.map] || {}).music);},
         drawTracker: (g,x,y,cast) => DexNavScreen.draw(g,player,x,y,cast),
+        onTravelStep: () => CeladonRestaurant.step(player),
         onStep: origin => {
           if(player.location.map===Rescue.woods){
             const event=Rescue.step(player,origin);
@@ -15165,12 +15167,6 @@
       }
     }
     lastTick = performance.now();
-    // Realm scenes (including full duels) can run without an overworld event
-    // for an entire pay period. Share tick's timestamp so saves and realm
-    // changes can never credit the same elapsed time twice.
-    window.setInterval(() => {
-      if (player?.flags.celadonRestaurant && hiddenAt === null) tick();
-    }, 1000);
     await explore();
   }
 
