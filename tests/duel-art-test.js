@@ -5,12 +5,15 @@ require("../data/duel-art");
 require("../data/duel-scenes");
 const files=YUGIOH_CARDS.artFiles;
 const scenes=YUGIOH_CARDS.scenes;
-assert.equal(Object.keys(scenes).length,246);
+assert.deepEqual(YUGIOH_CARDS.anime.filter(id=>!files[id] && !scenes[id]),[2507,2508,2530]);
+for(const id of YUGIOH_CARDS.anime.filter(id=>files[id])){
+  assert(fs.existsSync(path.join(__dirname,"../assets/yugioh/cards/individual",files[id])));
+}
 for(const [id,quad] of Object.entries(scenes)){
   assert(YUGIOH_CARDS.anime.includes(+id));
   assert(quad.length===0 || quad.length===8);
   assert(quad.every(v=>v>=0 && v<=120));
-  assert(fs.existsSync(path.join(__dirname,"../assets/yugioh/cards/scenes",id+".png")));
+  assert(fs.existsSync(path.join(__dirname,"../assets/yugioh/cards/scenes",YUGIOH_CARDS.sceneFiles[id] || id+".png")));
 }
 assert.equal(Object.keys(files).filter(id=>YUGIOH_CARDS.memories.includes(+id)).length,140);
 const unique=new Set();

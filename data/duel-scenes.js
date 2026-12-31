@@ -1,7 +1,9 @@
 // Illustration corners clockwise from top left on a 120 by 120 reference grid.
 // Empty entries use the whole frame. A replacement in duel-art.js takes priority.
+window.YUGIOH_CARDS.sceneFiles = {2307:"2307.jpg"};
 window.YUGIOH_CARDS.scenes = {
   2306: [50, 20, 100, 32, 77, 92, 24, 77],
+  2307: [15, 22.5, 105, 22.5, 105, 84.5, 15, 84.5],
   2308: [52, 24, 105, 30, 77, 87, 25, 75],
   2309: [19, 39, 83, 29, 100, 83, 34, 92],
   2310: [27, 19, 91, 25, 98, 82, 20, 83],

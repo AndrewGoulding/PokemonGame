@@ -997,7 +997,7 @@ window.YUGIOH_CARDS.drawArt = function(g, image, n, x, y, w, h, crop=0) {
   if(!file && this.scenes?.[n]){
     let panel=this.scenePanels.get(n);
     if(!panel){
-      const frame=image("assets/yugioh/cards/scenes/"+n+".png");
+      const frame=image("assets/yugioh/cards/scenes/"+(this.sceneFiles?.[n] || n+".png"));
       if(!frame.complete || !frame.naturalWidth)return this.drawCrest(g,n,x,y,w,h);
       panel=this.scenePanel(n,frame);
     }
