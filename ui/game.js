@@ -14799,6 +14799,7 @@
   const lureOn = () => (player.lureSteps > 0 ? player.flags.lastLure || null : null);
   // (The map's table of wild Pokémon where you are: on the water, its water's.)
   const wildTable = (m) => (!m ? null : Overworld.avatar() === "surf" ? m.water || null : m.wild || null);
+  const REPEL_STEPS = { "repel": 100, "super-repel": 200, "max-repel": 250 };
   const LURE_STEPS = { "lure": 100, "super-lure": 200, "max-lure": 250 };
   function repelStep() {
     if (player.lureSteps > 0) {

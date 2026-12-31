@@ -29,13 +29,12 @@ const assert=require("node:assert/strict"), T=require("./lib");
       Object.assign(j.f,{FLAG_UNK_093:true,FLAG_HIDE_BURNED_TOWER_B1F_RAIKOU:true,FLAG_HIDE_BURNED_TOWER_B1F_ENTEI:true,FLAG_HIDE_BURNED_TOWER_B1F_SUICUNE:true});
     });
     for(const [map,id,name,level] of [
-      ["BellTower_Roof","obj_D17R0110_hou_obj01","Ho-Oh",45],
       ["WhirlIslands_B3F_LugiaCave","obj_D40R0107_lug_obj01","Lugia",70],
+      ["BellTower_Roof","obj_D17R0110_hou_obj01","Ho-Oh",45],
       ["BurnedTower_B1F","obj_D18R0102_tsure_poke_static_suicune_2","Suicune",40],
       ["BurnedTower_B1F","johto_entei","Entei",40],
       ["Route42","johto_raikou","Raikou",40]
     ]){
-      if(name==="Lugia")await s.eval(()=>{Game.player.flags.johtoLeagueClear=true;});
       if(level!==40){
         await go(map,name==="Lugia"?29:10,name==="Lugia"?35:14);
         await s.walk("up",1);

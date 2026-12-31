@@ -3122,10 +3122,10 @@ Johto's five stationary legendary encounters can be retried until caught.
   (Lv. 40). Raikou (Lv. 40) waits on Route 42 by Mt. Mortar's eastern entrance.
 * Follow Suicune to northern Cianwood City and the Apricorn grove on Route 42.
   Return to the north side of Burned Tower B1F for Suicune (Lv. 40).
-* Defeat the five Kimono Girls in Ecruteak's Dance Theater and climb Bell Tower
-  for the rooftop ceremony and Ho-Oh (Lv. 45).
-* After winning the Johto League, enter Lugia's chamber in the Whirl Islands.
-  The Silver Wing event brings out Lugia (Lv. 70).
+* Rescue the Goldenrod Radio Tower Director for both the Rainbow Wing and
+  Silver Wing. Defeat the five Kimono Girls in Ecruteak's Dance Theater.
+  Before the League, visit Bell Tower's roof for Ho-Oh (Lv. 45) and the
+  depths of the Whirl Islands for Lugia (Lv. 70) in either order.
 
 New Bark Town's Pokémon Center (below) is Heart & Soul's Cherrygrove Center, drawn into the town's map south of Elm's lab. Without `--hns` the build draws
 every map from HGSS as below. None of Heart & Soul's or HGSS's source is in this repository; the

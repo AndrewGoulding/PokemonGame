@@ -8,6 +8,7 @@ require("../ui/johto-script");
   const battles = [], trainers = [];
   const env = new Proxy({
     player: () => p, isGirl: () => false, confirm: () => true,
+    hasItem: (id,n) => Player.itemCount(p,id)>=n,
     personAt: () => ({x:17,y:14,facing:"up"}),
     origin: () => ({x:0,y:0}), there: (_,x,y) => ({x,y}), here: (_,x,y) => ({x,y}),
     trainerBattle: id => { trainers.push(id); return "won"; },
@@ -56,7 +57,17 @@ require("../ui/johto-script");
   check(legends[2],false);
   await trigger("Route42","4092");
   check(legends[2],true);
-  j.setFlag("FLAG_UNK_093",true);
+  const rewards = [];
+  env.giveItem = (id,n) => { rewards.push(id); return Player.storeItem(p,id,n); };
+  await j.run("D23R0106","scr_seq_D23R0106_001",{});
+  assert.deepEqual(rewards,["rainbow-wing","silver-wing"]);
+  p=Player.load(JSON.parse(Player.serialize(p))).player;
+  for (const id of rewards) {
+    assert(Bag.isKeyItem(id));
+    assert.equal(Player.itemCount(p,id),1,id);
+  }
+  assert(j.flag("FLAG_UNK_093") && j.flag("FLAG_UNK_094"));
+  assert(!j.triggerDue("hgss:D40R0107:SilverWing"));
   j.setVar("VAR_UNK_410C",4);
   enter("EcruteakCity_DanceTheater");
   const dance = j.frameScript(p.location.map);
@@ -64,8 +75,7 @@ require("../ui/johto-script");
   assert.equal(trainers.filter(id=>id.includes("KIMONO_GIRL")).length,5);
   await trigger(roof,"40FA");
   check(legends[3],true);
-  assert(!j.triggerDue("hgss:D40R0107:SilverWing"));
-  p.flags.johtoLeagueClear=true;
+  assert(!p.flags.johtoLeagueClear);
   await trigger(cave,"SilverWing");
   for (const entry of legends) {
     for (outcome of ["ran","won","lost","caught"]) {
@@ -85,5 +95,10 @@ require("../ui/johto-script");
     check(legends[1],!!remaining.Raikou);
     assert.equal(p.flags.johtoRoamers,undefined);
   }
+  p=Player.create("Gold");
+  j.setFlag("FLAG_UNK_093",true);
+  enter(roof);
+  assert(j.flag("FLAG_UNK_094"));
+  for (const id of ["rainbow-wing","silver-wing"]) assert.equal(Player.itemCount(p,id),1);
   console.log("Johto story unlocks, retries, five catches and legacy roaming saves passed.");
 })().catch(e=>{console.error(e);process.exitCode=1;});

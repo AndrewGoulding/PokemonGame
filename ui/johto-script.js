@@ -87,6 +87,12 @@
     return moveIDs[id] || String(x).replace(/^MOVE_/, "").toLowerCase().replace(/(^|_)(\w)/g, (m, u, c) => (u ? " " : "") + c.toUpperCase());
   }
 
+  const wings = ["rainbow-wing","silver-wing"];
+  function markWingsGranted(s) {
+    s.f.FLAG_UNK_093 = s.f.FLAG_UNK_094 = true;
+    s.wingsGranted = true;
+  }
+
   function create(env) {
     const temp = { f: {}, v: {}, pos: {} };
     const state = () => {
@@ -99,6 +105,13 @@
           else if (cmd === "ClearFlag") delete s.f[name];
           else if (cmd === "SetVar") s.v[name] = val;
         }
+      }
+      // Earlier saves recorded the Director's reward without a usable key item.
+      if (!s.wingsGranted && (s.f.FLAG_UNK_093 || s.f.FLAG_UNK_094 || s.v.VAR_UNK_40FA >= 1 || p.flags.johtoLeagueClear)) {
+        for (const id of wings) {
+          if (!Player.itemCount(p,id)) Player.storeItem(p,id);
+        }
+        markWingsGranted(s);
       }
       // (HGSS's daily flags, FLAG_DAILY_*, clear each new day: ClearDailyFlags.)
       const today = gameTime().today;
@@ -274,10 +287,9 @@
 
     async function silverWing() {
       if (!triggerDue("hgss:D40R0107:SilverWing")) return;
-      await env.say(["A silver feather glimmers at the water's edge.","The Silver Wing shines in your hand!"]);
+      await env.say(["A cry echoes across the water.","The Silver Wing shines in your hand!"]);
       env.close();
       await env.fade(true);
-      setFlag("FLAG_UNK_094",true);
       setFlag("FLAG_UNK_10B",true);
       setFlag("FLAG_HIDE_WHIRL_ISLAND_LUGIA",false);
       env.show("obj_D40R0107_lug_obj01");
@@ -508,6 +520,13 @@
           // the messages after them name it.)
           case "GiveItemNoCheck":
             await flush();
+            if (zone === "D23R0106" && wings.includes(item(a[0]))) {
+              for (const id of wings) {
+                if (!env.hasItem(id,1)) await env.giveItem(id,1,"received");
+              }
+              markWingsGranted(state());
+              break;
+            }
             itemVars(a[0], a[1]);
             await env.giveItem(getVar(a[0]), +getVar(a[1]) || 1, "received");
             break;
@@ -914,7 +933,8 @@
     // A step's trigger: only while its var has its value.
     function triggerDue(script) {
       if (script === "hgss:D40R0107:SilverWing")
-        return !!env.player().flags.johtoLeagueClear && !flag("FLAG_UNK_10B") && !flag("FLAG_CAUGHT_LUGIA");
+        return flag("FLAG_UNK_094") && (getVar("VAR_UNK_40FA") >= 1 || !!env.player().flags.johtoLeagueClear)
+          && !flag("FLAG_UNK_10B") && !flag("FLAG_CAUGHT_LUGIA");
       const m = /\?(\w+)=(-?\d+)$/.exec(script || "");
       return !m || +getVar(m[1]) === +m[2];
     }

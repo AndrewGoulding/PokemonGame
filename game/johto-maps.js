@@ -90,6 +90,26 @@
   for (const x of [28,29,30]) cave.triggers.push({x,y:34,script:"hgss:D40R0107:SilverWing"});
 
   const messages = window.JOHTO_SCRIPTS.messages;
+  for (const [name, sprite, effect] of [
+    ["rainbow-wing","key-item/lunar-wing","A brilliant feather that calls Ho-Oh to Bell Tower."],
+    ["silver-wing","valuable-item/pretty-wing","A shining feather that calls Lugia to the Whirl Islands."]
+  ]) {
+    window.JOHTO_SCRIPTS.itemIds["ITEM_" + name.toUpperCase().replace("-","_")] = name;
+    window.ITEMS[name] = {name, category:"key-items", effect};
+    window.ITEM_SPRITES[name] = "assets/sprites/items/" + sprite + ".png";
+  }
+  messages.msg_0070_D23R0106_00002.splice(-1,1,"Please take these two Wings!");
+  messages.msg_0070_D23R0106_00005 = messages.msg_0070_D23R0106_00006 = [
+    "Director: These two feathers came\nfrom the tower that once stood here.",
+    "The Rainbow Wing calls Ho-Oh\nto the top of Bell Tower.",
+    "The Silver Wing calls Lugia from\nthe depths of the Whirl Islands."
+  ];
+  messages.msg_0070_D23R0106_00007 = messages.msg_0070_D23R0106_00008 = [
+    "Oh, I almost forgot!",
+    "The Wings alone won't be enough.",
+    "First, defeat the five Kimono Girls\nat Ecruteak's Dance Theater.",
+    "Then you can visit either place!"
+  ];
   messages.msg_0061_D18R0102_00001.push(
     "I saw Entei head west through\nthis basement.",
     "Raikou headed for the eastern\nentrance to Mt. Mortar on Route 42.");
