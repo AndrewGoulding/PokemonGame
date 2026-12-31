@@ -40,6 +40,26 @@
     route.triggers.push({...trigger, x, y:guard.y});
 })();
 
+// Both approaches to the Elder enter from the right of Silver's aisle.
+// Keep HGSS's dialogue, music and Escape Rope spin on the local floor plan.
+(() => {
+  const tower = window.WORLD_MAPS.SproutTower_3F;
+  const silver = tower.people.find(p => p.localId === "obj_D15R0103_gsrivel");
+  silver.y = 4;
+  // The transition normally copies this flag only when re-entering the tower.
+  // Use it directly so rebuilding the people list cannot bring Silver back.
+  silver.hgssFlag = "FLAG_UNK_078";
+  const scene = window.JOHTO_SCRIPTS.zones.D15R0103;
+  const approach = scene.cmds.findIndex(([op,id,label]) =>
+    op === "ApplyMovement" && id === silver.localId && label === "_00D8");
+  scene.cmds[approach] = ["SceneMovement",silver.localId,"to:11,7","to:player"];
+  // Turn together before Silver speaks, then look back toward the Elder.
+  scene.cmds[approach+1] = ["SceneMovement","player","delay_24","face_left"];
+  const cameraReturn = scene.cmds.findIndex(([op,id,label]) =>
+    op === "ApplyMovement" && id === 241 && label === "_00C8");
+  scene.cmds[cameraReturn] = ["SceneMovement","player","face_up"];
+})();
+
 // The imported maps omit the two large legendary objects. Use the existing
 // nine-frame field sheets and the original local IDs referenced by HGSS.
 (() => {

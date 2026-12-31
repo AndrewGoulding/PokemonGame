@@ -137,12 +137,24 @@ beat("Elm's Lab: the Mystery Egg, the officer, the rival's name", async (g) => {
   await g.expect("FLAG_GAVE_RIVAL_NAME_TO_OFFICER");
 });
 
-beat("Sprout Tower: the Elder's battle", async (g) => {
-  await g.go("SproutTower_3F", 13, 18, "up");
-  await g.walk("up", 1);
-  await g.mash();
+beat("Sprout Tower: Silver leaves before the Elder's battle", async (g) => {
+  await g.eval(() => Overworld.teleport({map:"SproutTower_3F", x:13, y:8, facing:"up"}));
+  await g.s.wait(600);
+  const silver = () => g.eval(() => Overworld.personPosition("obj_D15R0103_gsrivel"));
+  const start = await silver();
+  if (start?.x !== 11 || start.y !== 4 || start.facing !== "up") throw Error("Silver not facing the Elder");
+  await g.s.walk("up",1);
+  const talking = g.s.page.waitForFunction(() => {
+    const p = Overworld.position(), r = Overworld.personPosition("obj_D15R0103_gsrivel");
+    return r?.x === p.x-1 && r.y === p.y && r.facing === "right" && p.facing === "left" &&
+      document.getElementById("textbox").innerText.includes("Silver");
+  });
+  await Promise.all([talking,g.mash()]);
+  await g.expect("FLAG_UNK_078");
+  if (await silver()) throw Error("Silver returned after the Escape Rope");
   await g.talk("chourou");
-  await g.expect("FLAG_UNK_076", "FLAG_HIDE_VIOLET_GYM_GYM_GUY_AFTER_SPROUT");   // (TM70 given; the Gym guide moves)
+  await g.expect("FLAG_UNK_076", "FLAG_HIDE_VIOLET_GYM_GYM_GUY_AFTER_SPROUT");
+  if (await silver()) throw Error("Silver returned after the Elder battle");
 });
 
 beat("Violet Gym: Falkner's Zephyr Badge and TM51", async (g) => {
