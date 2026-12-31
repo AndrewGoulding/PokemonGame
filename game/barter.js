@@ -2,8 +2,12 @@
 // purchases and sales earn XP. Quotes, gifts and currency exchanges never do.
 window.Barter=(()=>{
   "use strict";
-  const xp=p=>Math.max(0,Math.min(Mining.LEVELS[99],Math.floor(Number(p?.flags?.barterXp)||0)));
-  const level=p=>Mining.level(xp(p));
+  // Keep earned XP on existing saves. Each step costs 8% more than the last.
+  const LEVELS=[0];
+  for(let i=0;i<99;i++)LEVELS.push(LEVELS[i]+Math.round(150*1.08**i));
+  Object.freeze(LEVELS);
+  const xp=p=>Math.max(0,Math.min(LEVELS[99],Math.floor(Number(p?.flags?.barterXp)||0)));
+  const level=p=>{const value=xp(p);return LEVELS.filter(n=>n<=value).length;};
   const percent=p=>Math.floor(level(p)/5);
   const buy=(p,value)=>Math.ceil(value*(100-percent(p))/100);
   const sell=(p,value)=>Math.floor(value*(100+percent(p))/100);
@@ -11,7 +15,7 @@ window.Barter=(()=>{
   function award(p,amount){
     if(!p?.flags||!Number.isSafeInteger(amount)||amount<=0)return 0;
     const before=xp(p);
-    p.flags.barterXp=Math.min(Mining.LEVELS[99],before+amount);
+    p.flags.barterXp=Math.min(LEVELS[99],before+amount);
     return p.flags.barterXp-before;
   }
   const service=(p,served)=>award(p,3*served);
@@ -29,9 +33,9 @@ window.Barter=(()=>{
     return Math.max(offer,Math.min(base,sell(p,Bag.sellPrice(id))+1));
   }
   function progress(p){
-    const next=Mining.toNext(xp(p));
-    return "Lv. "+level(p)+(next==null?"  MAX":"  "+next+" XP left");
+    const lv=level(p);
+    return "Lv. "+lv+(lv===100?"  MAX":"");
   }
   const required=(p,n)=>"You need Barter Lv. "+n+" to buy this business. You're Lv. "+level(p)+". Buy or sell items to level up.";
-  return {xp,level,percent,buy,sell,profit,earn,service,required,progress,martPrice};
+  return {LEVELS,xp,level,percent,buy,sell,profit,earn,service,required,progress,martPrice};
 })();

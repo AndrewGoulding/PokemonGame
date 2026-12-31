@@ -49,20 +49,23 @@ window.RescueStory=(()=>{
   // an alternate partner has a different number of lines in a speech.
   function scene(s,key,staged=false,guests=[]){
     const species=RescueQuiz.hero(s),hero=heroName(s),kind=talkKind(s);
-    const usesLeader=wings[key]||key==="Save Medicham"||key==="wishReceipt"||["part15","part25","part35","musicBox"].includes(key);
-    const recipient=usesLeader&&RescueFriends.leader(s)!==RescueFriends.identity(s,species)?
-      RescueFriends.speciesName(RescueFriends.leader(s)):hero;
+    const usesLeader=key==="trial"||key==="dais"||wings[key]||key==="Save Medicham"||key==="wishReceipt"||["part15","part25","part35","musicBox"].includes(key);
+    const recipient=usesLeader?leaderName(s):hero;
     const partner=partnerName(s);
     const names={area:guests[0]||"Friend Area",first:guests[0]||"teammate",second:guests[1]||"teammate",hero:recipient,partner,species,get team(){return s.teamName||hero+" & "+partner;}};
     const lines=RescueScenes[key]||[],result=[];
     function emit(line,i,first=true){
+      // Gengar recalls the original hero's dream, then thanks the current leader at base.
+      const thanks=+key===40&&i===42;
       // The founding scene names the team after its pages have been queued.
-      const render=(raw=line)=>raw.replace(/@(hero|partner|species|team|first|second|area)\b/g,(_,k)=>names[k]);
+      const render=(raw=line)=>raw.replace(/@(hero|partner|species|team|first|second|area)\b/g,(_,k)=>thanks&&k==="hero"?leaderName(s):names[k]);
       if(!staged)return result.push(render());
       const prompt=D.questions[key]?.[i];
       const question=prompt&&[prompt[0].map(label=>label.replaceAll("@partner",()=>partner)),prompt[1]];
       const fieldText=D.relicPages[key]&&render(D.relicPages[key][i]);
-      result.push({get text(){return render();},fieldText,key,index:i,card:D.cards[key]?.[i],question,beat:first?D.beats[key]?.[i]:null});
+      const script=D.escortSpeech[key]?.[i];
+      const speech=script&&render(script);
+      result.push({get text(){return render();},speech,fieldText,key,index:i,card:D.cards[key]?.[i],question,beat:first?D.beats[key]?.[i]:null});
     }
     for(let i=0;i<lines.length;i++){
       const group=D.voices[key]?.[i];
@@ -93,6 +96,8 @@ window.RescueStory=(()=>{
   // Keep the scripted recruit's species key stable for stats, saves and AI.
   const displayName=(s,n)=>s.run?.nicknames?.[n]||s.nicknames?.[n]||(n==="Smeargle"&&s.artistName?s.artistName:n);
   const heroName=s=>s.nicknames?.[RescueFriends.identity(s,RescueQuiz.hero(s))]||s.playerName||RescueQuiz.hero(s);
+  const leaderName=s=>RescueFriends.leader(s)===RescueFriends.identity(s,RescueQuiz.hero(s))?
+    heroName(s):s.nicknames?.[RescueFriends.leader(s)]||RescueFriends.speciesName(RescueFriends.leader(s));
   const partnerName=s=>displayName(s,RescueFriends.identity(s,s.partner));
   function load(s,raw){
     const artist=teamName(raw?.artistName);
@@ -140,7 +145,7 @@ window.RescueStory=(()=>{
   }
   function need(s,key){
     if(has(s,key))return "";
-    if(["Dugtrio","Team Meanies","Caterpie"].includes(key))return "Talk to "+visitorSpecies[key]+" outside the rescue team base.";
+    if(["Dugtrio","Team Meanies","Caterpie","Escort","Murky escort"].includes(key))return "Talk to "+visitorSpecies[key]+" outside the rescue team base.";
     if(key==="Dive"&&!has(s,"Lombre"))return has(s,"Medicham")?
       "Ask Lombre in Pokémon Square what happened at sea.":"Talk to Medicham outside the rescue team base.";
     if(key==="Ho-Oh")return area(s,"Rainbow Peak")||"Return to Mt. Faraway 40F to recruit Ho-Oh. Leave four size stars free.";
@@ -585,7 +590,8 @@ window.RescueStory=(()=>{
     if(!has(s,"Gengar missing")&&!has(s,"Jirachi")&&!s.departedLegends?.includes("Jirachi"))
       return area(s,"Mt. Moonview")||"Return to Wish Cave B99F to recruit Jirachi. Decline recruitment to make another wish with a Wish Stone.";
     if(!has(s,"Gengar missing"))return clear(s,19)||need(s,"Gengar missing");
-    if(!has(s,"Gengar day")||has(s,"Freeze rumor")&&!has(s,"Freeze day"))return "Finish an outing, then talk to the visitors in Pokémon Square.";
+    if(!has(s,"Gengar day"))return "Finish an outing, then talk to Medicham or Ekans in Pokémon Square.";
+    if(has(s,"Freeze rumor")&&!has(s,"Freeze day"))return "Finish an outing, then meet Gengar outside the rescue team base.";
     return need(s,"Freeze rumor")||need(s,"Escort")||(!has(s,"9-Tail Crest")?"Escort Gengar up Mt. Freeze.":
       need(s,"Murky escort")||"Escort Gengar through Murky Cave.");
   }
@@ -782,7 +788,7 @@ window.RescueStory=(()=>{
     // Gengar hands over the Mobile Scarf before saying goodbye at the base.
     if(first&&id===40&&loot.length){
       const goodbye=lines[44],text=loot.shift();
-      lines.splice(44,0,staged?{...goodbye,text,index:null}:text);
+      lines.splice(44,0,staged?{...goodbye,text,speech:undefined,index:null}:text);
       if(staged)lines[45]={...goodbye,beat:[goodbye.beat[0],0,[]]};
     }
     if(first&&id===29)lines.unshift(...scene(s,"fallenLatios",staged));
@@ -804,7 +810,7 @@ window.RescueStory=(()=>{
     }
     if(id===13&&has(s,"Escort")&&!has(s,"9-Tail Crest")){
       give(s,"9-Tail Crest");lines.push(...scene(s,"9-Tail Crest",staged),...scene(s,"freezeReturn",staged),
-        "Meet Gengar beside Butterfree in Pokémon Square before leaving for Murky Cave.");
+        "Talk to Gengar outside the rescue team base before leaving for Murky Cave.");
     }
     if(id===53){
       if(first&&!has(s,"Smeargle waiting")&&!has(s,"Smeargle rescued")&&!has(s,"Smeargle joined"))recruitGift(s,"Smeargle");

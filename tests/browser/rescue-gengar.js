@@ -6,7 +6,7 @@ const file=name=>out+"/"+name+".json";
 async function main(){
   const resume=process.argv[3],missing=[];
   const raw=JSON.parse(fs.readFileSync(resume?file(resume):process.argv[2]||require("node:path").join(__dirname,"out/wish/recruit.json")));
-  if(!resume)Object.assign(raw.realms.rescue,{reviverSeeds:14,item82:4});
+  if(!resume)Object.assign(raw.realms.rescue,{reviverSeeds:6,item82:3});
   const s=await T.start(null,null,{out,storage:{"pokemon-sound":"off"},save:JSON.stringify(raw),
     onMissing:path=>{if(path!=="/favicon.ico")missing.push(path);}});
   const state=()=>s.eval(()=>{

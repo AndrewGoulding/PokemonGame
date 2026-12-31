@@ -2,9 +2,27 @@
 const assert=require("node:assert/strict");
 require("./browser/lib").loadHeadless();
 const p=Player.create("RED"),B=Barter,C=CeladonBusinesses,R=CeladonRestaurant;
-const set=level=>p.flags.barterXp=Mining.LEVELS[level-1];
+const set=level=>p.flags.barterXp=Barter.LEVELS[level-1];
 const reload=p=>Player.load(JSON.parse(Player.serialize(p))).player;
 assert.equal(B.level(p),1);
+assert.equal(B.LEVELS.length,100);
+assert.equal(B.LEVELS[1],150);
+for(let i=1;i<100;i++){
+  p.flags.barterXp=B.LEVELS[i]-1;
+  assert.equal(B.level(p),i);
+  assert.equal(B.progress(p),"Lv. "+i);
+  B.service(p,1);
+  assert.equal(B.level(p),i+1);
+}
+p.flags.barterXp=Mining.LEVELS[65];
+assert.equal(B.xp(reload(p)),Mining.LEVELS[65]);
+assert(B.level(reload(p))<30);
+set(1);
+for(const id of ["fast-ball","lure-ball"]){
+  assert.equal(Bag.sellPrice(id),500);
+  assert(Bag.isBall(id)&&!Bag.isKeyItem(id));
+}
+assert.match(Bag.description("fast-ball"),/base Speed of 100 or more/);
 assert.equal(B.buy(p,200),200);
 assert.equal(B.sell(p,100),100);
 p.money=Player.MAX_MONEY;

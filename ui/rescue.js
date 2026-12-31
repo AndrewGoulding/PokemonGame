@@ -2159,7 +2159,7 @@ window.RescueScreen=(()=>{
         const node=RescueDirection.trial[label];
         if(RescueScenes[node.key])await say(scene(node.key));
         if(node.choices){
-          await say("Judge: "+node.prompt);
+          await say("Judge: "+(staged&&node.speech||node.prompt));
           const reply=await choose(null,0,0,node.choices.map(([text])=>text),{ignoreB:true});
           label=node.choices[reply][1];
         }else label=node.jump;
@@ -2197,8 +2197,8 @@ window.RescueScreen=(()=>{
         const retry=key=>artist?"smeargle"+key[0].toUpperCase()+key.slice(1):key;
         if(waiting&&staged)await say([{...scene(retry("roomPrompt"))[0],silent:true}]);
         if(!waiting)await say(scene("invitation"));
-        const prompt=story.scene(s,waiting?retry("roomPrompt"):"joinPrompt")[0];
-        if(!await confirm(prompt))return say(scene(waiting?retry("stillFull"):"declined"));
+        const prompt=scene(waiting?retry("roomPrompt"):"joinPrompt")[0];
+        if(!await confirm(staged?prompt.speech||prompt.text:prompt))return say(scene(waiting?retry("stillFull"):"declined"));
         if(F.members(s).filter(n=>F.home(n)===area).length>=area.capacity){
           story.give(s,name+" waiting");
           return say(scene(waiting?retry("noRoom"):"areaFull"));

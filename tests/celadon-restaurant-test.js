@@ -8,7 +8,7 @@ p.flags.hoenn={f:{FLAG_SYS_GAME_CLEAR:true}};
 assert(!R.buy(p));
 p.flags.gameClear=true;
 assert(!R.buy(p));
-p.flags.barterXp=Mining.LEVELS[9];
+p.flags.barterXp=Barter.LEVELS[9];
 p.money--;
 assert(!R.buy(p));
 p.money++;

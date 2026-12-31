@@ -4,7 +4,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
   const s=await T.start(p=>{
     p.money=110000;
     p.flags.gameClear=true;
-    p.flags.barterXp=Mining.LEVELS[9];
+    p.flags.barterXp=Barter.LEVELS[9];
   },{map:"CeladonCity_Restaurant",x:12,y:6,facing:"down"});
   try{
     await s.boot();
@@ -38,7 +38,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.page.reload();
     await s.boot();
     assert.equal((await s.player()).flags.celadonRestaurant.best,2);
-    assert.equal(await s.eval(()=>Barter.xp(Game.player)-Mining.LEVELS[9]),6);
+    assert.equal(await s.eval(()=>Barter.xp(Game.player)-Barter.LEVELS[9]),6);
     assert.equal((await s.player()).flags.celadonRestaurant.controlsSeen,true);
     // Even a first shift with no completed orders should count.
     await s.eval(()=>Game.player.flags.celadonRestaurant.best=0);

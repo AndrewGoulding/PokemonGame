@@ -17,7 +17,7 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "34",15,15,Check playback,
 "35",19,19,Check playback,
 "37",16,16,Check playback,
-"40",51,51,Check playback,
+"40",51,51,Check playback,Chromium rescue-gengar.js + direction test
 "42",88,84,Check branch and key mapping,
 "47",4,4,Check playback,
 "53",39,39,Check playback,
@@ -242,16 +242,16 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "Ekans",8,8,Meetings and SOS,Chromium rescue-western.js pond
 "Save Medicham",11,11,Meetings and SOS,Chromium rescue-western.js pond
 "Wish Stone",15,15,B20F rescue and reunion,Chromium rescue-wish.js B19
-"Gengar missing",12,12,Check playback,
+"Gengar missing",12,12,Check playback,Chromium rescue-gengar.js + direction test
 "joking",2,2,Check playback,
 "notSeen",1,1,Check playback,
-"Freeze rumor",2,2,Check playback,
+"Freeze rumor",2,2,Check playback,Chromium rescue-gengar.js + direction test
 "Ninetales rumor",2,2,Check playback,
-"Escort",14,14,Check playback,
+"Escort",14,14,Check playback,Chromium rescue-gengar.js + direction test
 "refuseFreeze",6,6,Check playback,
-"freezeReturn",3,3,Check playback,
-"9-Tail Crest",43,43,Check playback,
-"Murky escort",11,11,Check playback,
+"freezeReturn",3,3,Check playback,Chromium rescue-gengar.js + direction test
+"9-Tail Crest",43,43,Check playback,Chromium rescue-gengar.js + direction test
+"Murky escort",11,11,Check playback,Chromium rescue-gengar.js + direction test
 "refuseMurky",6,6,Check playback,
 "spirit",7,0,Check alternate staging or text only,
 "voices",5,0,Check alternate staging or text only,
@@ -259,8 +259,8 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "epilogue",5,0,Check alternate staging or text only,
 "saveAdventure",1,0,Check alternate staging or text only,
 "postgame",19,11,Check branch and key mapping,Chromium rescue-sea-story.js
-"dais",43,43,Check playback,
-"trial",7,7,Check playback,
+"dais",43,43,Check playback,Chromium rescue-gengar.js + direction test
+"trial",7,7,Check playback,Chromium rescue-gengar.js + direction test
 "judge5",1,1,Check playback,
 "judge7",2,2,Check playback,
 "judge8",2,2,Check playback,
@@ -279,11 +279,11 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "judge30",2,2,Check playback,
 "judge31",4,4,Check playback,
 "judge33",6,6,Check playback,
-"verdict",1,1,Check playback,
-"invitation",2,2,Check playback,
+"verdict",1,1,Check playback,Chromium rescue-gengar.js + direction test
+"invitation",2,2,Check playback,Chromium rescue-gengar.js + direction test
 "joinPrompt",1,1,Check playback,
-"declined",1,1,Check playback,
-"Gardevoir",2,2,Check playback,
+"declined",1,1,Check playback,Chromium rescue-gengar.js + direction test
+"Gardevoir",2,2,Check playback,Chromium rescue-gengar.js + direction test
 "areaFull",4,4,Check playback,
 "roomPrompt",1,1,Check playback,
 "roomReady",2,2,Check playback,

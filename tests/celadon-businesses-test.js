@@ -23,7 +23,7 @@ const room=()=>WORLD_MAPS[B.room];
 assert.equal(room().signs.length+room().people.length,0);
 p.flags.gameClear=true;
 assert(!B.buy(p,store)&&!B.buy(p,corner));
-p.flags.barterXp=Mining.LEVELS[29];
+p.flags.barterXp=Barter.LEVELS[29];
 p.money=store.price-1;
 assert(!B.buy(p,store));
 p.money=Player.MAX_MONEY;

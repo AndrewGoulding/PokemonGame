@@ -304,6 +304,23 @@ def messages(start,notes=False):
             yield op, actor, msg, i-12
 
 
+# The ground director keeps one movement/portrait cue per message.
+# Preserve the waits inside a message without splitting that cue.
+escortSpeech = {}
+def escort_speech(key, index, at, actors, speaker):
+    beat = beats.get(str(key), {}).get(index)
+    if key not in ('roomPrompt','roomReady','noRoom','stillFull') and (not beat or beat[0] not in ('4/9','1/51','101/86','203/1','101/88','101/89',
+                                  '220/1','163/3','220/2','101/91','1/52')):
+        return
+    start = ptr(at)
+    text = rom[start:rom.index(0,start)].decode('latin1')
+    prefix = speaker + ': ' if speaker else ''
+    assert '#P' not in text
+    rows = [clean(row.replace('#W','{wait}'), actors).replace('{wait}', '#W')
+            for row in text.strip().split('\n')]
+    escortSpeech.setdefault(str(key), {})[index] = prefix + '\n'.join(rows)
+
+
 def add(key, offset, ranges, names='', unknown='', cries=None, prev=None):
     actors = ['@hero', '@partner', *names.split()]
     actors[1] = {'retellYes':'Whiscash', 'noChestnut':'Mankey', 'Whiscash':'Whiscash', 'Medicham':'Medicham', 'Lombre':'Lombre', 'seaStory':'Lombre',
@@ -333,6 +350,7 @@ def add(key, offset, ranges, names='', unknown='', cries=None, prev=None):
                 first, rows = choice
                 voices.setdefault(str(key), {})[len(lines)] = rows
             stage(key, len(lines), at, prev, actors)
+            escort_speech(key, len(lines), at+12, actors, who)
             prev = at
             assert who != '-', (key, j, msg)
             line = ' '.join(((who + ': ' if who else '') + msg).split())
@@ -359,6 +377,7 @@ def raw(key, at, speaker='', actors=('@hero','@partner','Gengar'), prev=None):
         cards.setdefault(str(key), {})[len(lines)] = prev[2] if prev[0] == 0xdb else 0
     else:
         stage(key, len(lines), at-12, prev, actors)
+        escort_speech(key, len(lines), at, actors, speaker)
     lines.append((speaker + ': ' if speaker else '') + operand(at, actors))
 
 
@@ -1265,6 +1284,9 @@ for i in range(0x216ab4, 0x217600, 16):
         text = clean(rom[p:rom.index(0,p)].decode('latin1'), ['@hero','@partner','Gengar','Gardevoir'])
         if op == 0xd4:
             node['prompt'] = text
+            prompt = rom[p:rom.index(0,p)].decode('latin1')
+            if '#W' in prompt:
+                node['speech'] = clean(prompt.replace('#W','{wait}'), ['@hero','@partner','Gengar','Gardevoir']).replace('{wait}', '#W')
             node['choices'] = []
         else:
             node['choices'].append([text, label])
@@ -2212,7 +2234,7 @@ for m in {int(key.split('/')[0]) for key in [*sets,*panoramas]}-{101,104}:
             assert word(pos)&65535 == count and m not in cycles
             cycles[m] = [word(pos+4+i*4) for i in range(word(pos)>>16)]
             assert all(0 < delay < 256 for delay in cycles[m])
-data += 'window.RescueDirection=' + json.dumps(dict(wishPages=wishPages,fieldPages=fieldPages,bossPages=bossPages,latiosPages=latiosPages,latiosEffects={i:effect_track(i) for i in (445,323)},relicPages=relicPages,joinPrompt=rom[0xf9fa8:rom.index(0,0xf9fa8)].decode('ascii'),caveDialogue=caveDialogue,facePositions=face_positions,portraits=portraits,dojoDialogue=dojo_dialogue,dojoDoll=dojo_doll,linkFull=link_full,linkDialogue=link_dialogue,clubDialogue=club_dialogue,clubAreas=club_areas,shopDialogue=shop_dialogue,bankDialogue=bank_dialogue,bankLabels=bank_labels,storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
+data += 'window.RescueDirection=' + json.dumps(dict(escortSpeech=escortSpeech,wishPages=wishPages,fieldPages=fieldPages,bossPages=bossPages,latiosPages=latiosPages,latiosEffects={i:effect_track(i) for i in (445,323)},relicPages=relicPages,joinPrompt=rom[0xf9fa8:rom.index(0,0xf9fa8)].decode('ascii'),caveDialogue=caveDialogue,facePositions=face_positions,portraits=portraits,dojoDialogue=dojo_dialogue,dojoDoll=dojo_doll,linkFull=link_full,linkDialogue=link_dialogue,clubDialogue=club_dialogue,clubAreas=club_areas,shopDialogue=shop_dialogue,bankDialogue=bank_dialogue,bankLabels=bank_labels,storageDialogue=storage_dialogue,rewardActions=reward_actions,jobCast=job_cast,clientFaces=client_faces,receipts=receipts,nameWidths=widths,wishEffects={i:effect_track(i) for i in (55,62,99,103,104,323)},solarText=solarText, groundEffects=groundEffects, reunionEffects=reunionEffects, cycles=cycles, panoramas=panoramas, transitions=transitions, cameras=cameras, functions=functions, exits=exits, square=square, squarePositions=square_positions, dungeonVoices=dungeonVoices, questions=questions, cards=cards, construction=construction, trial=trial, verdictLength=verdict_length, talk=talk, voices=voices, sets=sets, beats=beats, checks=checks, days=days, invite=invite, options=options[:2], wake=wake, wakeOptions=options[2:]), ensure_ascii=False, separators=(',', ':')) + ';\n'
 print(len(sets),'sets,',sum(map(len, beats.values())), 'staged lines,',sum(map(len,voices.values())), 'voice groups')
 if '--check' in sys.argv:
     if out.read_text() != data:

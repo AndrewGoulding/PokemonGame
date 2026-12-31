@@ -118,7 +118,7 @@ window.ITEMS = {
   "expert-belt": { name: "expert-belt", category: "held-items", effect: "Held: Holder's Super Effective moves do 20% extra damage." },
   "fairy-gem": { name: "fairy-gem", category: "jewels", effect: "Held: When the holder uses a damaging Fairy move, the move has 1.5× power and this item is consumed." },
   "fashion-case": { name: "fashion-case", category: "gameplay", effect: "Holds Pokémon Accessories for use in Contests." },
-  "fast-ball": { name: "fast-ball", category: "apricorn-balls", effect: "4× effectiveness on Pokémon with 100 or greater base speed. (Gen II: Roaming or Fleeing Pokémon). Made from Wht Apricorn." },
+  "fast-ball": { name: "fast-ball", category: "apricorn-balls", effect: "4× catch rate for Pokémon with a base Speed of 100 or more." },
   "fighting-gem": { name: "fighting-gem", category: "jewels", effect: "Held: When the holder uses a damaging Fighting-type move, the move has 1.5× power and this item is consumed." },
   "figy-berry": { name: "figy-berry", category: "picky-healing", effect: "Held: Consumed at 1/2 max HP to restore 1/8 max HP. Confuses Pokémon that dislike spicy flavor." },
   "fire-gem": { name: "fire-gem", category: "jewels", effect: "Held: When the holder uses a damaging Fire-type move, the move has 1.5× power and this item is consumed." },

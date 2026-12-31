@@ -108,6 +108,12 @@ The opening postgame sequence runs from the first morning after the credits to t
 - Browser tests use prepared saves at B19F and B98F with boosted temporary levels. The records suite checks all five wishes, repeat prevention, held and stored stones, and the retry when no Friend Area is available. The boss tests cover level reset and restoration, money, retained items, reload and Wish Stone delivery with a full Toolbox. Continuous dungeon traversal remains open.
 - `rescue-jirachi.js` checks the B50F replacement stone, all five wishes, sleep without the stone, recruitment and the empty chamber on return. With the Squirtle checkpoint, seed 1 can end the battle on Jirachi’s turn. Seed 14 gives the leader the final hit so the test can exercise both responses to the invitation.
 
+## Phase 12 progress
+
+- The Gengar and Gardevoir sequence preserves B24E line breaks and pauses in 273 messages, plus pauses in three questions from the Judge. The direction tests compare the messages with the plain text and check the leader at each escort station. The dream names the original hero. Gengar thanks the current leader at the base.
+- The browser route starts from a Jirachi recruitment save, reads the Post Office notice (0x18EC28), clears Tiny Woods twice with a visit to the Square between outings and accepts the first escort (0x1DBC70). Gengar is available outside the base for both escort requests.
+- Prepared checkpoints at Mt. Freeze Peak 4F and Murky Cave B18F cover the 9-Tail Crest (0x2567B4), second request (0x1DC8B4), dais (0x26AC5C), trial (0x2169D0), verdict (0x26C2F4), Mobile Scarf (0x1DD47C) and invitation (0x178D58). Continuous traversal of both escorts remains open.
+
 ## What passed on this checkout
 
 | Check | Evidence and boundary |

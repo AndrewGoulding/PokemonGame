@@ -3,7 +3,7 @@ window.KameScreen = (() => {
   "use strict";
   const {completion, packPrice, PACK_CARDS, SELL_DP, rarityRank, rarityOf, duelistLevel, packsSold} = KameGame;
   async function shop(player) {
-    const y=player.realms;
+    const y=player.realms, startXP=Barter.xp(player), startLevel=Barter.level(player);
     DuelClub.prepare(y);
     const setup=()=>CardShop.setup({money:()=>y.dp,sets:YUGIOH_SETS});
     setup();
@@ -42,6 +42,11 @@ window.KameScreen = (() => {
       } else {
         await sellMenu(y,setup,player);
       }
+    }
+    const gained=Barter.xp(player)-startXP, level=Barter.level(player);
+    if(gained>0){
+      const status=level>startLevel?"Level up! Lv. "+startLevel+" to "+level:"Still at Lv. "+level+".";
+      await CardShop.say("Earned "+gained+" Barter XP!\n"+status);
     }
     await CardShop.say(keeper+": Come again! And may the\nheart of the cards guide you!");
   }

@@ -365,7 +365,7 @@ assert.deepEqual(legacy.realms.decks,r.decks);
   const inventory=Realms.load({area:"duel",gotPackTokens:true,tokens:{c:2},
     trunk:{[a]:6,[b]:3,[c]:2,[d]:4,[rare]:5},decks:[{main:[a,a],side:[a]},{main:[a,a,a]}]});
   const before=JSON.stringify(inventory);
-  async function visit() {
+  async function visit(barterXp=0,stock=inventory) {
     const choices=[1,1,-1,-1], messages=[];
     global.CardShop={setup(){},say(text){messages.push(text);},choose(question,options){
       assert.deepEqual(options,choices.length===4 || choices.length===1 ? ["Buy","Sell"] :
@@ -373,10 +373,13 @@ assert.deepEqual(legacy.realms.decks,r.decks);
       assert(choices.length);
       return choices.shift();
     }};
-    await KameScreen.shop({realms:inventory,flags:{}});
+    await KameScreen.shop({realms:stock,flags:{barterXp}});
     return messages;
   }
-  await visit();
+  const feedback=await visit(Barter.LEVELS[1]-1);
+  assert(feedback.some(m=>String(m).includes("12 Barter XP!\nLevel up! Lv. 1 to 2")));
+  const steady=await visit(0,Realms.load(JSON.parse(before)));
+  assert(steady.some(m=>String(m).includes("12 Barter XP!\nStill at Lv. 1.")));
   assert.deepEqual(inventory.trunk,{[a]:3,[b]:3,[c]:2,[d]:3,[rare]:3});
   assert.equal(inventory.dp,90);
   assert.deepEqual(Realms.load(inventory).decks,Realms.load(JSON.parse(before)).decks);

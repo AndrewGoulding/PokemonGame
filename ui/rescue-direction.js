@@ -47,8 +47,9 @@ window.RescueDirector=(()=>{
     const map=+set.split("/")[0],src=background(s,map,set);
     // Base exteriors are patches on the yard. Actors use full map coordinates.
     const yard=map===101&&src!=="maps/RescueBase"?imageFor("maps/RescueBase"):undefined;
-    // Use the current expedition leader for the Wing and Wish Cave visits.
-    const lead=["3/6","3/8","3/9","4/7","101/84","104/3","101/6-solo","4/11","212/1","213/1","214/1","217/1","218/1","158/2","1/41","1/45"].includes(set)?
+    // Use the current expedition leader for postgame visits and escorts.
+    const lead=["4/9","101/86","101/88","101/89","203/1","220/1","163/3","220/2","101/91",
+      "3/6","3/8","3/9","4/7","101/84","104/3","101/6-solo","4/11","212/1","213/1","214/1","217/1","218/1","158/2","1/41","1/45"].includes(set)?
       RescueFriends.speciesName(RescueFriends.leader(s)):RescueQuiz.hero(s);
     let cast=RescueDirection.sets[set]||[];
     if(job){
@@ -525,7 +526,7 @@ window.RescueDirector=(()=>{
         if(receipt)await readReceipt(receipt,text);
         else{
           if(portrait)current.portrait=portrait;
-          try{await say(text);}
+          try{await say(entry.speech||text);}
           finally{if(current)delete current.portrait;}
         }
         const exit=RescueDirection.exits[key]?.[index];

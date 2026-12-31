@@ -26,7 +26,7 @@ assert.match(S.scene(s,"bothSafe",false,["Absol","Magnemite"])[0],/Absol and Mag
 assert.deepEqual(S.scene(s,"voices",true).map(v=>v.card),[60,80,80,80,80]);
 assert.match(R.setup(s,"101/78").image.src,/finished-Pikachu/);
 assert.ok(R.setup(s,"101/78").yard.src.endsWith("maps/RescueBase.png"));
-for(const [leader,sets] of [["Ho-Oh",["1/45"]],["Squirtle",["3/6","3/8","3/9","4/7","101/84","212/1","213/1","214/1","217/1","218/1"]]]){
+for(const [leader,sets] of [["Ho-Oh",["1/45"]],["Squirtle",["3/6","3/8","3/9","4/7","101/84","212/1","213/1","214/1","217/1","218/1","4/9","101/86","101/88","101/89","203/1","220/1","163/3","220/2","101/91"]]]){
   for(const set of sets)assert.equal(R.setup({...s,leader},set).actors.find(a=>a.leader).name,leader);
 }
 // The mailbox stays over the live base. Dungeon $m0 names the active leader.
@@ -265,6 +265,14 @@ for(const branch of ["playAlong","feelFine"]){
   assert.equal(stage.fade.alpha,1);
   assert(!stage.light);
 }
+for(const [key,rows] of Object.entries(D.escortSpeech)){
+  for(const [i,raw] of Object.entries(rows))
+    assert.equal(raw.replaceAll("#W","").replace(/\s+/g," "),RescueScenes[key][i]);
+}
+for(const node of Object.values(D.trial))if(node.speech)assert.equal(node.speech.replaceAll("#W",""),node.prompt);
+const memory=S.scene({...s,leader:"Squirtle",playerName:"RED"},40,true);
+assert.match(memory[13].speech,/RED/);
+assert.match(memory[42].speech,/Squirtle/);
 // Follow the summit and both dais stations through the reveal. Effects
 // are transient, so sample the actual frames rather than just the last pose.
 for(const [key,set,expected] of [["9-Tail Crest","203/1",[]],["dais","220/1",[418]],["40","220/2",[418,419,420]]]){
@@ -428,7 +436,7 @@ global.requestAnimationFrame=fn=>fn(performance.now()+1e6);
     ["formation",[1,0],"formationNo"],[42,[1,1,0],"refuseDeal"],["handover",[0],"giveChestnut"],["handover",[1],"keepChestnut"],
     ["Escort",[1,1,0],"refuseFreeze"],["Murky escort",[1,1,0],"refuseMurky"]]){
     const spoken=[];
-    await R.play(s,S.scene(s,key,true),async text=>spoken.push(text),async()=>{
+    await R.play(s,S.scene(s,key,true),async text=>spoken.push(text.replaceAll("#W","").replace(/\s+/g," ")),async()=>{
       assert(answers.length);
       return answers.shift();
     });

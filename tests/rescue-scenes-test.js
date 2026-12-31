@@ -440,6 +440,8 @@ console.log("Boss retries, rematches and empty floors passed.");
   assert(summit>=0&&summit<events.indexOf("RescueBase"));
   const returned=events.indexOf("RescueBase")+1;
   assert.deepEqual(events.slice(returned,returned+3),S.scene(state,"freezeReturn"));
+  assert(events.some(text=>text.includes("Gengar outside the rescue team base")));
+  assert(S.yardGuests(state).some(e=>e.key==="Murky escort"));
   S.give(state,"Murky escort");
   R.begin(state,40,1);
   state.run.depth=19;
