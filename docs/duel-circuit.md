@@ -22,6 +22,20 @@ Bosses use their regular character decks. Circuit victories leave story flags, t
 
 On defeat, retirement or victory, all earned cards and unspent DP move to the regular Trunk and wallet, subject to the wallet limit. Each victory also adds all 50 cards from your original starter deck to your Trunk, including cards you removed during the run. On defeat or retirement, the loaned cards return to the computer. Records keeps the list of discovered relics and completed circuits. Relic powers reset for each new run.
 
+## Circuit market
+
+Each market offers nine different cards, five different base-game packs and three relics you do not own (or all remaining relics if fewer than three). Stock is saved for that visit. Each item can be bought once, and repairs are repeatable. Purchased packs open immediately. Pack Scanner still applies to random booster rewards.
+
+Use Left and Right to switch tabs, Up and Down to browse, START for card text, A to confirm a purchase and B to leave. Prices reflect Trade Pass when active.
+
+| Card rarity | Base price |
+|---|---:|
+| Common | 150 DP |
+| Rare | 250 DP |
+| Super Rare | 400 DP |
+| Ultra Rare | 600 DP |
+| Secret Rare | 800 DP |
+
 ## Relic drops
 
 | Source | Common | Rare | Epic | Legendary |
@@ -60,7 +74,7 @@ The 20 Rare monster type seals share two slots in the Rare pool. If a seal drops
 | First Strike | Your first successful direct attack each duel deals 500 extra damage. |
 | Vampire Fang | Recover 5% of battle damage dealt, up to 300 LP per duel. |
 | Cursed Amulet | Your monsters gain 300 ATK. Start each duel down 500 LP, with at least 1 LP. |
-| Pack Scanner | Choose from three sets for each booster. |
+| Pack Scanner | Choose from three sets for each random booster reward. |
 | Signal Amplifier | Choose between two rewards at each signal. |
 | Monster type seals (20) | Matching monsters gain 200 ATK and DEF. |
 

@@ -37,7 +37,7 @@ const all=Object.keys(R.relics),exhausted=run(...all);
 assert.equal(L.roll(exhausted),null);
 assert.equal(L.roll(run(...all.filter(k=>k!=="Dragon Seal")),2),null);
 const disk=run(...all.filter(k=>k!=="Reinforced Duel Disk"));
-disk.dp=1000;disk.market=true;R.buy(disk,"relic");
+disk.dp=1000;disk.market=R.stock(disk);assert.deepEqual(disk.market.relic,["Reinforced Duel Disk"]);R.buy(disk,"relic",disk.market.relic[0]);
 assert.equal(disk.lp,8000);assert.equal(R.maxLP(disk),10000);
 assert.equal(R.entryLP(disk),7500);disk.lp=123;assert.equal(R.entryLP(disk),1);
 for(const [kind,roll,dp,total] of [["duel",.1,400,3],["duel",.099,400,12],["elite",.9,800,12],["boss",.9,1400,12]]){
@@ -64,15 +64,50 @@ for(const drop of choices.slice(1)){
 assert.equal(drops.earned.length,13);
 for(const [i,key] of KameGame.PACK_SETS.entries()){
   const r=run();
-  r.dp=650;r.market=true;
+  r.dp=650;r.market={pack:[key]};
   const roll=()=>(i+.5)/KameGame.PACK_SETS.length;
-  const prize=R.buy(r,"pack",roll);
+  const prize=R.buy(r,"pack",key,roll);
   assert.equal(prize.cards.length,9);
   assert(prize.messages[0].includes(YUGIOH_SETS[key].name));
   assert(prize.cards.every(no=>KameGame.packOf(no)===key&&D.playable(no)));
   assert.deepEqual(r.earned,prize.cards);
   assert.equal(r.dp,0);
 }
+const shop=run("Pack Scanner","Trade pass");
+shop.map[0][0].kind="market";
+R.visit(shop,shop.map[0][0],()=>.3);
+for(const [type,size] of [["card",9],["pack",5],["relic",3]]){
+  const offers=shop.market[type];
+  assert.equal(offers.length,size);
+  assert.equal(new Set(offers).size,size);
+}
+assert(shop.market.relic.every(k=>!shop.relics.includes(k)));
+const first=shop.market.card[0];
+assert(!R.buy(shop,"card",first));
+assert.equal(shop.market.card.length,9);
+shop.dp=10000;
+const resumed=JSON.parse(JSON.stringify(shop));
+assert.deepEqual(resumed.market,shop.market);
+const chosen=resumed.market.pack[2];
+const booster=R.buy(resumed,"pack",chosen);
+assert.equal(booster.cards.length,9);
+assert(booster.cards.every(n=>KameGame.packOf(n)===chosen));
+assert.equal(resumed.dp,9545);
+const key=resumed.market.relic[1];
+R.buy(resumed,"relic",key);
+assert(resumed.relics.includes(key));
+assert.equal(resumed.dp,8845);
+for(const id of shop.market.card)assert.deepEqual(R.buy(resumed,"card",id).cards,[id]);
+assert.equal(resumed.market.card.length,0);
+const remaining=resumed.dp;
+assert(!R.buy(resumed,"card",first));
+assert(!R.buy(resumed,"relic",key));
+assert(!R.buy(resumed,"pack",chosen));
+assert(!R.buy(resumed,"hp"));
+assert.equal(resumed.dp,remaining);
+resumed.lp=1000;
+R.buy(resumed,"hp");R.buy(resumed,"hp");
+assert.equal(resumed.lp,4000);assert.equal(resumed.dp,remaining-560);
 const signal=run("Signal Amplifier","Pack Scanner");
 signal.map[0][0].kind="event";
 const [offer]=R.visit(signal,signal.map[0][0],()=>0);

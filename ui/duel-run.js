@@ -8,7 +8,7 @@ window.DuelCircuit=(()=>{
     event:["Signal","#cfadff","Investigate an unexpected transmission."],
     cache:["Cache","#ffd278","Open a free nine-card booster."],
     rest:["Rest","#6df8ba",r=>r.relics.includes("Coolant cell")?"Restore 4,000 LP.":"Restore 2,500 LP."],
-    market:["Market","#f7be70","Spend run DP on packs, repairs or relics."],
+    market:["Market","#f7be70","Buy cards, packs, relics or repairs."],
     boss:["Boss","#ff6584","Win to clear this sector."]
   };
   function terminal(g,x,y){
@@ -119,6 +119,114 @@ window.DuelCircuit=(()=>{
       });
     }finally{canvas.classList.add("hidden");}
   }
+  async function market(canvas,r,confirm,say,persist,show,clear){
+    const tabs=["card","pack","relic","hp"],titles=["Cards","Packs","Relics","Repair"];
+    const c=canvas.getContext("2d"),images={},white="#f1f7ff",mint="#67f7dc",gold="#ffda81",blue="#accbe0";
+    let tab=0,row=0,visible=false,detail=false,offset=0,limit=0;
+    const image=url=>{
+      if(!images[url]){
+        const img=images[url]=new Image();
+        img.onload=()=>{if(visible)paint();};
+        img.src=url;
+      }
+      return images[url];
+    };
+    const box=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
+    function text(str,x,y,size,color=white,max=450,right=false){
+      c.font="bold "+size+"px sans-serif";c.textAlign=right?"right":"left";c.fillStyle=color;c.fillText(str,x,y,max);
+    }
+    function lines(str,width){
+      const out=[];
+      c.font="bold 15px sans-serif";
+      for(const word of str.split(/\s+/)){
+        const next=out.length?out.at(-1)+" "+word:word;
+        if(!out.length||c.measureText(next).width>width)out.push(word);
+        else out[out.length-1]=next;
+      }
+      return out;
+    }
+    const stock=()=>tab===3?["Repair 1,500 LP"]:r.market[tabs[tab]];
+    const name=item=>tab===0?YUGIOH_CARDS.cards[item][0]:tab===1?YUGIOH_SETS[item].name:item;
+    function paint(){
+      const items=stock(),item=items[row],type=tabs[tab];
+      c.save();c.setTransform(canvas.width/480,0,0,canvas.height/384,0,0);
+      c.imageSmoothingEnabled=false;
+      box(0,0,480,384,"#091528");
+      text("Circuit market",14,27,19);text(r.lp+" LP",314,27,16,mint,130,true);text(r.dp+" DP",466,27,16,gold,142,true);
+      if(detail){
+        const card=YUGIOH_CARDS.cards[item];
+        box(12,44,456,298,"#142844");
+        text(card[0],24,74,18,mint,428);
+        const desc=lines(card[1],425);
+        limit=Math.max(0,desc.length-11);
+        desc.slice(offset,offset+11).forEach((line,i)=>text(line,24,103+i*21,15,white,425));
+        text((limit?"↑ ↓ Scroll      ":"")+"B Back",14,368,14,blue);
+        c.restore();return;
+      }
+      titles.forEach((title,i)=>{
+        box(12+i*115,42,111,30,i===tab?mint:"#1b3856");
+        text(title+(i<3?"  "+r.market[tabs[i]].length:""),22+i*115,62,15,i===tab?"#091528":white);
+      });
+      box(286,82,182,261,"#142844");
+      items.forEach((key,i)=>{
+        const y=82+i*29,price=R.marketPrice(r,type,key);
+        box(12,y,266,27,i===row?"#276080":"#142844");
+        if(i===row)box(12,y,4,27,mint);
+        text(name(key),22,y+19,14,white,199);
+        text(price,269,y+19,14,price>r.dp?"#ff98a1":gold,44,true);
+      });
+      if(!items.length)text("Sold out",20,109,17,blue);
+      else if(tab<2){
+        const pack=tab===1?YUGIOH_SETS[item]:null;
+        const no=pack?DuelMonsters.numberOf(pack.cover):item,card=YUGIOH_CARDS.cards[no];
+        box(319,96,116,116,pack?gold:mint);
+        YUGIOH_CARDS.drawArt(c,image,no,321,98,112,112);
+        text(name(item),297,236,15,white,160);
+        text(pack?pack.text:KameGame.RARITY_NAME[KameGame.rarityOf(no)],297,260,14,gold,160);
+        if(pack){
+          text("9 cards per pack",297,287,14,blue);
+          text("Opens on purchase",297,313,14,mint,160);
+        }else{
+          text(card[5]?YUGIOH_CARDS.types[card[3]]+" • Lv. "+card[5]:card[2].toUpperCase(),297,283,14,blue,160);
+          if(card[5])text("ATK "+card[6]+"  DEF "+card[7],297,305,13,white,160);
+          text("In run  ×"+(r.trunk[no]||0),297,328,14,mint);
+        }
+      }else{
+        text(tab===2?R.rarity[item]:"Repair",298,111,16,gold);
+        const desc=tab===2?R.relics[item]:"Recover 1,500 LP, up to "+R.maxLP(r)+" LP. Repeat as needed.";
+        lines(desc,158).forEach((line,i)=>text(line,298,143+i*21,15,white,158));
+      }
+      text("← → Tabs    ↑ ↓ Item    A Buy    B Leave"+(tab===0&&item?"    START Details":""),12,369,14,blue);
+      c.restore();
+    }
+    while(true){
+      clear();canvas.classList.remove("hidden");visible=true;
+      let buy;
+      try{
+        paint();
+        buy=await GbaMenus.keys(k=>{
+          if(detail){
+            if(k==="b"||k==="start"){detail=false;offset=0;}
+            if(k==="up"||k==="down")offset=Math.max(0,Math.min(limit,offset+(k==="up"?-1:1)));
+          }else if(k==="b")return false;
+          else if(k==="a"&&stock().length)return true;
+          else if(k==="start"&&!tab&&stock().length)detail=true;
+          else if(k==="left"||k==="right"){tab=(tab+(k==="left"?3:1))%4;row=0;}
+          else if((k==="up"||k==="down")&&stock().length)row=(row+stock().length+(k==="up"?-1:1))%stock().length;
+          paint();
+        });
+      }finally{visible=false;canvas.classList.add("hidden");}
+      if(!buy){delete r.market;await persist();return;}
+      const type=tabs[tab],item=stock()[row],cost=R.marketPrice(r,type,item);
+      if(tab===3&&r.lp>=R.maxLP(r)){await say("Your LP is full.");continue;}
+      if(cost>r.dp){await say("You need more circuit DP.");continue;}
+      if(!await confirm("Buy "+name(item)+" for "+cost+" DP?"))continue;
+      const drop=R.buy(r,type,item);
+      if(!drop){await say("That item is unavailable.");continue;}
+      row=Math.max(0,Math.min(row,stock().length-1));
+      await persist();await show([drop]);
+    }
+  }
   async function route(canvas,r){
     const choices=R.routes(r);
     let i=0;
@@ -188,12 +296,9 @@ window.DuelCircuit=(()=>{
     }
     while(!r.end){
       if(r.market){
-        const costs=[650,400,1000].map(n=>R.price(r,n));
-        const choice=await menu("Market • "+r.dp+" DP • "+r.lp+" LP",["Pack "+costs[0],"Heal 1500 LP "+costs[1],"Relic "+costs[2],"Leave"]);
-        if(choice<0||choice===3){delete r.market;continue;}
-        const drop=R.buy(r,["pack","hp","relic"][choice]);
-        if(!drop){await say(r.dp<costs[choice]?"You need more circuit DP.":choice===1?"Your LP is full.":"You have every relic.");continue;}
-        await persist();await show([drop]);continue;
+        if(r.market===true){r.market=R.stock(r);await persist();}
+        await market(canvas,r,confirm,say,persist,show,clear);
+        continue;
       }
       if(r.encounter){
         const {foe}=r.encounter;

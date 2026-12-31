@@ -23,7 +23,7 @@ window.CircuitRelics=(()=>{
   add(1,"First Strike","Your first successful direct attack each duel deals 500 extra damage.");
   add(1,"Vampire Fang","Recover 5% of battle damage dealt, up to 300 LP per duel.");
   add(1,"Cursed Amulet","Your monsters gain 300 ATK. Start each duel down 500 LP, with at least 1 LP.");
-  add(1,"Pack Scanner","Choose from three sets for each booster.");
+  add(1,"Pack Scanner","Choose from three sets for each random booster reward.");
   add(1,"Signal Amplifier","Choose between two rewards at each signal.");
   add(2,"Trade pass","Market purchases cost 30% less.");
   add(2,"Reinforced Duel Disk","Raise your LP limit to 10,000.");

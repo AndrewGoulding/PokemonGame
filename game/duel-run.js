@@ -88,7 +88,7 @@ window.DuelRun=(()=>{
   function reward(run,type,n,rng=Math.random){
     const cards=[],messages=[];
     if(type==="relic"){
-      const key=CircuitRelics.roll(run,n,rng);
+      const key=typeof n==="string"?n:CircuitRelics.roll(run,n,rng);
       if(!key)return reward(run,"dp",600,rng);
       run.relics.push(key);
       messages.push(rarity[key]+" relic • "+key+"! "+relics[key]);
@@ -158,18 +158,44 @@ window.DuelRun=(()=>{
       case "rest": rewards.push(reward(run,"hp",has(run,"Coolant cell")?4000:2500,rng));break;
       case "cache":rewards.push(reward(run,"pack",1,rng));break;
       case "event":rewards.push(signal(run,rng));break;
-      case "market":run.market=true;break;
+      case "market":run.market=stock(run,rng);break;
       default:run.encounter={node,foe:foe(run,node,rng)};return rewards;
     }
     run.path.push(node.lane);
     return rewards;
   }
-  function buy(run,type,rng=Math.random){
-    const base={pack:650,relic:1000,hp:400}[type],cost=price(run,base);
-    if(!run.market || !base || cost>run.dp || (type==="hp" && run.lp===maxLP(run)) ||
-       (type==="relic" && run.relics.length===Object.keys(relics).length))return;
+  function stock(run,rng=Math.random){
+    const pool=Object.keys(YUGIOH_CARDS.packById).map(Number).filter(no=>DuelMonsters.playable(no));
+    const card=DuelArena.shuffled(pool,rng).slice(0,9);
+    const pack=DuelArena.shuffled(KameGame.PACK_SETS,rng).slice(0,5);
+    const relic=[];
+    while(relic.length<3){
+      const key=CircuitRelics.roll({...run,relics:run.relics.concat(relic)},0,rng);
+      if(!key)break;
+      relic.push(key);
+    }
+    return {card,pack,relic};
+  }
+  function marketPrice(run,type,item){
+    const base=type==="card"?{c:150,r:250,s:400,u:600,x:800}[KameGame.rarityOf(item)]:
+      {pack:650,relic:1000,hp:400}[type];
+    return price(run,base);
+  }
+  function buy(run,type,item,rng=Math.random){
+    if(!run.market)return;
+    const cost=marketPrice(run,type,item);
+    if(!Number.isFinite(cost)||cost>run.dp)return;
+    if(type==="hp"){
+      if(run.lp>=maxLP(run))return;
+    }else{
+      const offers=run.market[type];
+      if(!Array.isArray(offers)||!offers.includes(item)||(type==="relic"&&has(run,item)))return;
+      offers.splice(offers.indexOf(item),1);
+    }
     run.dp-=cost;
-    return reward(run,type,type==="relic"?0:1500,rng);
+    if(type==="card")return reward(run,"cards",[item],rng);
+    if(type==="pack")return reward(run,"open",item,rng);
+    return reward(run,type,type==="hp"?1500:item,rng);
   }
   function settle(run,result,rng=Math.random){
     const {foe,node}=run.encounter;
@@ -210,5 +236,5 @@ window.DuelRun=(()=>{
       if(data?.relics)data.relics=data.relics.filter(key=>Object.hasOwn(relics,key));
     }
   }
-  return {cardCount,boosterChance,refreshRelics,start,routes,visit,buy,price,settle,bank,titles,relics,rarity,foe,choose,maxLP,entryLP};
+  return {stock,marketPrice,cardCount,boosterChance,refreshRelics,start,routes,visit,buy,price,settle,bank,titles,relics,rarity,foe,choose,maxLP,entryLP};
 })();

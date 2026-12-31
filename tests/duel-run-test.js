@@ -44,7 +44,7 @@ for(let trial=0;trial<24;trial++){
       const dp=r.dp,n=count(r);
       const cost=R.price(r,650);
       if(dp>=cost){
-        claim(r,[R.buy(r,"pack",rng)]);
+        claim(r,[R.buy(r,"pack",r.market.pack[0],rng)]);
         assert.equal(r.dp,dp-cost);assert.equal(count(r),n+9);
       }
       delete r.market;
