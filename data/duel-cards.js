@@ -228,8 +228,8 @@ window.YUGIOH_CARDS.memories = [2131, 2132, 2141, ...Array.from({length:140}, (_
 // starting tier. Later sets advance in both duelist level and DP price.
 window.YUGIOH_SETS = {
   darkhole: {
-    level: 1, price: 150, name: "Spellcraft", full: "Spellcraft",
-    item: "dark-hole-pack", cover: "Polymerization", label: "SP",
+    level: 1, price: 150, name: "Polymerization", full: "Polymerization",
+    item: "dark-hole-pack", cover: "Polymerization", label: "PO",
     colors: ["#17484e", "#218a7d"], text: "Spell support, equipment and Fusion basics.",
     common: [
       "7", "7 Completed", "A Wingbeat of Giant Dragon", "Absolute End",
@@ -319,8 +319,8 @@ window.YUGIOH_SETS = {
     ],
   },
   spellbinding: {
-    level: 1, price: 150, name: "Trap Tactics", full: "Trap Tactics",
-    item: "spellbinding-circle-pack", cover: "Spellbinding Circle", label: "TR",
+    level: 1, price: 150, name: "Spellbinding Circle", full: "Spellbinding Circle",
+    item: "spellbinding-circle-pack", cover: "Spellbinding Circle", label: "SC",
     colors: ["#69254f", "#b33b83"], text: "Traps to interrupt attacks and protect your field.",
     common: [
       "A Feint Plan", "Abyss Flower", "Acid Crawler", "Acid Trap Hole",
@@ -410,8 +410,8 @@ window.YUGIOH_SETS = {
     ],
   },
   redeyes: {
-    level: 1, price: 150, name: "Monster Muster", full: "Monster Muster",
-    item: "red-eyes-pack", cover: "Kuriboh", label: "MM",
+    level: 1, price: 150, name: "Kuriboh", full: "Kuriboh",
+    item: "red-eyes-pack", cover: "Kuriboh", label: "KU",
     colors: ["#753719", "#c76b23"], text: "Low-level monsters for your first deck.",
     common: [
       "Akakieisu", "Ameba", "Anthrosaurus", "Aqua Snake",
@@ -593,7 +593,7 @@ window.YUGIOH_SETS = {
     ],
   },
   blueeyes: {
-    level: 15, price: 550, name: "Blue-Eyes", full: "Blue-Eyes",
+    level: 10, price: 550, name: "Blue-Eyes White Dragon", full: "Blue-Eyes White Dragon",
     item: "blue-eyes-pack", cover: "Blue-Eyes White Dragon", label: "BE",
     colors: ["#164675", "#418ebb"], text: "Dragon power and advanced summoning options.",
     common: [
@@ -685,8 +685,8 @@ window.YUGIOH_SETS = {
     ],
   },
   chaos: {
-    level: 30, price: 850, name: "Chaos Rising", full: "Chaos Rising",
-    item: "chaos-pack", cover: "Chaos Sorcerer", label: "CR",
+    level: 20, price: 850, name: "Chaos Sorcerer", full: "Chaos Sorcerer",
+    item: "chaos-pack", cover: "Chaos Sorcerer", label: "CS",
     colors: ["#432242", "#ab3442"], text: "Graveyard combos, recruiters and powerful removal.",
     common: [
       "A Man with Wdjat", "Air Eater", "Andro Sphinx", "Aqua Madoor",
@@ -777,8 +777,8 @@ window.YUGIOH_SETS = {
     ],
   },
   slifer: {
-    level: 45, price: 1150, name: "Divine Legends", full: "Divine Legends",
-    item: "slifer-pack", cover: "Slifer the Sky Dragon", label: "DL",
+    level: 30, price: 1150, name: "Slifer the Sky Dragon", full: "Slifer the Sky Dragon",
+    item: "slifer-pack", cover: "Slifer the Sky Dragon", label: "SL",
     colors: ["#743c10", "#db9824"], text: "Egyptian Gods, Exodia and the strongest staples.",
     common: [
       "7 Colored Fish", "Abyss Soldier", "Airknight Parshath", "Amphibian Beast",

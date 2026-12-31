@@ -1,6 +1,6 @@
 # Duel Monsters card audit
 
-The original 1,968 booster cards and 143 Duel Memories additions are now distributed across seven sets, for **2,111 obtainable cards**. See the [shop guide](../README.md#duel-monsters) for levels, prices and sizes. The Booster column uses the stable save key. The three starter keys are darkhole (Spellcraft), spellbinding (Trap Tactics) and redeyes (Monster Muster). The other keys are darkmagician, blueeyes, chaos and slifer in unlock order.
+The original 1,968 booster cards and 143 Duel Memories additions are now distributed across seven sets, for **2,111 obtainable cards**. See the [shop guide](../README.md#duel-monsters) for levels, prices and sizes. The Booster column uses the stable save key. The three starter keys are darkhole (Polymerization), spellbinding (Spellbinding Circle) and redeyes (Kuriboh). The other keys are darkmagician, blueeyes, chaos and slifer in unlock order.
 
 The first sets emphasize Spells, Traps and Monsters respectively. Later sets raise typical attack and defense after weighting by slot odds. Placement accounts for tribute and material requirements, removal, card advantage and synergy. The balance test measures printed stats and checks specific high-impact cards. Effects can perform differently in specialized decks.
 

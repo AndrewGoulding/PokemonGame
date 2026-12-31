@@ -235,7 +235,9 @@
       if (order.length > 1) { draw(g, "arrow-up", 22, 17); draw(g, "arrow-down", 22, 126); }
       // (the pack: its name, its cards and its price; how many)
       const set = st.sets[order[i]];
-      top.text(set.name, 74, 63, WHITE, SHADE);
+      // Reserve room for 100% even when the player's collection is smaller.
+      const compact = top.textWidth(set.name) + top.textWidth("100%") + 6 > 220 - 74;
+      top.text(set.name, 74, 63, WHITE, SHADE, compact ? "small" : "normal");
       draw(g, "cards-x", 68, 84); digits(g, per, 98, 84, "w", 2);
       draw(g, "price", 102, 84); digits(g, price(order[i]), 141, 84, "w");
       // (how much of the pack you have)

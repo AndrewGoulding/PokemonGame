@@ -10,6 +10,10 @@ const T = require("./lib"), assert = require("node:assert/strict");
   const wallet = async () => (await s.player()).realms;
   try {
     await s.boot();
+    assert(await s.eval(()=>{
+      const top=GbaMenus.Surface();
+      return Object.values(YUGIOH_SETS).every(set=>74+top.textWidth(set.name,"small")+6<=220-top.textWidth("100%"));
+    }), "Pack names must fit beside the completion percentage");
     const price = KameGame.SELL_DP[YUGIOH_RARITY[3]];
     await press("z", "z", "ArrowUp", "z");
     assert.equal((await wallet()).trunk[3], 3);
@@ -24,7 +28,7 @@ const T = require("./lib"), assert = require("node:assert/strict");
     assert.equal(bought.packTokens, 1);
     assert.equal(bought.dp, 1300 + 5*price);
     assert.equal(bought.packs.darkhole, 1);
-    // Add a level 1 pack, wrap to level 45, and try adding two copies.
+    // Add a level 1 pack, wrap to level 30, and try adding two copies.
     await press("z", "x", "z", "z", "ArrowRight", "ArrowUp", "ArrowRight", "ArrowRight");
     await s.shot("mixed-pack-prices");
     await press("z", "z");

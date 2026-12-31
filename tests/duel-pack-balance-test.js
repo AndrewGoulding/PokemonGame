@@ -9,10 +9,12 @@ require("../game/kame-game");
 const DM=DuelMonsters, cards=YUGIOH_CARDS.cards;
 const tiers=["common","rare","super","ultra","secret"];
 const seen=new Set();
-const unlocks={darkhole:1,spellbinding:1,redeyes:1,darkmagician:5,blueeyes:15,chaos:30,slifer:45};
+const unlocks={darkhole:1,spellbinding:1,redeyes:1,darkmagician:5,blueeyes:10,chaos:20,slifer:30};
 const sizes=[300,300,300,303,303,303,302];
 const prices=[150,300,550,850,1150];
 assert.deepEqual(KameGame.PACK_SETS,Object.keys(unlocks));
+assert.deepEqual(Object.values(YUGIOH_SETS).map(s=>s.name),
+  ["Polymerization","Spellbinding Circle","Kuriboh","Dark Magician","Blue-Eyes White Dragon","Chaos Sorcerer","Slifer the Sky Dragon"]);
 assert.equal(KameGame.PRICE,150);
 assert.equal(KameGame.PACK_CARDS,9);
 const levels=[...new Set(Object.values(unlocks))].sort((a,b)=>a-b);
@@ -57,6 +59,8 @@ for(const key of KameGame.PACK_SETS){
     assert(ids.filter(matches).length>total/2,key);
     assert(set.common.map(DM.numberOf).filter(matches).length>set.common.length/2,key+" common focus");
   }
+  assert.equal(set.name,set.cover);
+  assert.equal(set.full,set.cover);
   assert(set.secret.includes(set.cover),set.cover);
   for(const [i,tier] of tiers.entries()){
     for(const name of set[tier]){

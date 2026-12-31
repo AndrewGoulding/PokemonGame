@@ -318,7 +318,7 @@ assert.equal(shop.award(r,{winner:0},true).exp,60);
 assert.equal(shop.award(r,{winner:0}).exp,100);
 r.exp=259;
 assert.deepEqual(shop.award(r,{winner:1}).opened,["darkmagician"]);
-for(const [lv,size] of [[5,4],[14,4],[15,5],[29,5],[30,6],[44,6],[45,7]]) {
+for(const [lv,size] of [[5,4],[9,4],[10,5],[19,5],[20,6],[29,6],[30,7]]) {
   r.exp=(lv-1)*(50+5*(lv-2));
   assert.equal(shop.duelistLevel(r).lv,lv);
   assert.equal(shop.packsSold(r).length,size);

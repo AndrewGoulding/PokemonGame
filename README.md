@@ -438,7 +438,7 @@ returns to the field.
 
 Talk to Solomon at Kame Game to buy booster packs. He gives you
 10 Pack Tokens on your first visit. A nine-card pack costs 150 DP at
-level 1. Each later set costs more, up to 1,150 DP at level 45.
+level 1. Each later set costs more, up to 1,150 DP at level 30.
 You can also pay one Pack Token for any unlocked pack. Choose a set with
 Up or Down, adjust quantities with Left or Right, then press A to confirm
 the basket. Duel wins also have a 5% chance to award one Pack Token.
@@ -480,13 +480,13 @@ cards are Commons.
 
 | Duelist level | Set | DP | Cards | Copies |
 | ---: | --- | ---: | ---: | ---: |
-| 1 | Spellcraft | 150 | 300 | 900 |
-| 1 | Trap Tactics | 150 | 300 | 900 |
-| 1 | Monster Muster | 150 | 300 | 900 |
+| 1 | Polymerization | 150 | 300 | 900 |
+| 1 | Spellbinding Circle | 150 | 300 | 900 |
+| 1 | Kuriboh | 150 | 300 | 900 |
 | 5 | Dark Magician | 300 | 303 | 909 |
-| 15 | Blue-Eyes | 550 | 303 | 909 |
-| 30 | Chaos Rising | 850 | 303 | 909 |
-| 45 | Divine Legends | 1,150 | 302 | 906 |
+| 10 | Blue-Eyes White Dragon | 550 | 303 | 909 |
+| 20 | Chaos Sorcerer | 850 | 303 | 909 |
+| 30 | Slifer the Sky Dragon | 1,150 | 302 | 906 |
 
 Duelist Level caps at 99. Older saves keep all cards and decks. Unopened
 packs with a continuing set ID draw from its new list. Each retired pack
