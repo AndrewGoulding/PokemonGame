@@ -99,6 +99,7 @@ window.DuelCircuit=(()=>{
       if(index===2){
         await say(["Clear three sectors. Choose a route and defeat each boss. Lose one duel and the run ends.",
           "Start with a loaner deck, 8,000 LP and 0 DP. Your regular Trunk is offline. LP carries between duels.",
+          "Clear all three sectors to keep all 50 cards from your original starter deck.",
           "Keep every card you find and your unspent DP, even after a loss. Relic powers last for one run.",
           "Use B on the map to pause. Save normally outside and return here to resume."]);
         continue;
@@ -179,6 +180,7 @@ window.DuelCircuit=(()=>{
     await persist();
     await say([r.end==="won"?"All three sectors cleared! Circuit victories: "+f.circuitRecord.clears:
       r.end==="lost"?"Defeat. The circuit has ended.":"You retired from the circuit.",
+      ...(r.end==="won"?["You earned all 50 cards from Starter Deck: "+(r.starter==="kaiba"?"Kaiba":"Yugi Evolution")+"!"]:[]),
       "You kept "+prize.count+" cards and "+prize.dp+" DP. Your regular Trunk is online again."]);
   }
   return {open,terminal};

@@ -1,4 +1,4 @@
-// Kaiba Corp's Duel Circuit. Only earned cards and the remaining balance leave a run.
+// Kaiba Corp's Duel Circuit. A clear also awards the original starter list, regardless of deck edits.
 // Set checklists in print order, including repeated cards.
 window.DuelRun=(()=>{
   "use strict";
@@ -171,13 +171,14 @@ window.DuelRun=(()=>{
   function bank(player,run){
     if(!run.end||player.flags.duelRun!==run)return;
     const r=player.realms,dp=Math.min(run.dp,Player.MAX_MONEY-r.dp);
-    DuelClub.gain(r,run.earned);
+    const cards=run.end==="won"?run.earned.concat(ids(lists[run.starter])):run.earned;
+    DuelClub.gain(r,cards);
     r.dp+=dp;
     const record=player.flags.circuitRecord||={clears:0,relics:[]};
     if(run.end==="won")record.clears++;
     record.relics=[...new Set([...record.relics,...run.relics])];
     delete player.flags.duelRun;
-    return {dp,count:run.earned.length};
+    return {dp,count:cards.length};
   }
   return {start,routes,visit,buy,price,settle,bank,titles,relics,foe};
 })();

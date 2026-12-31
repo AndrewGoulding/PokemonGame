@@ -24,6 +24,9 @@ const kinds=new Set(),bosses=new Set();
 for(let trial=0;trial<24;trial++){
   let p=player(),r=p.flags.duelRun=R.start(trial%2?"kaiba":"yugi",rng);
   const initial=JSON.stringify(p.realms.decks),before=count(p.realms);
+  const original=r.deck.main.slice();
+  r.deck.side.push(...r.deck.main.splice(0,5));
+  r.deck.main.splice(0,5);
   let clears=0,steps=0;
   while(!r.end){
     const routes=R.routes(r);
@@ -64,7 +67,11 @@ for(let trial=0;trial<24;trial++){
   }
   assert.equal(clears,3);
   assert.equal(r.end,"won");
+  const expected={...p.realms.trunk};
+  for(const id of [...original,...r.earned])expected[id]=(expected[id]||0)+1;
   const prize=R.bank(p,r);
+  assert.equal(prize.count,50+r.earned.length);
+  assert.deepEqual(p.realms.trunk,expected);
   assert.equal(count(p.realms),before+prize.count);
   assert.equal(p.realms.dp,9000+r.dp);
   assert.equal(JSON.stringify(p.realms.decks),initial);
@@ -72,6 +79,15 @@ for(let trial=0;trial<24;trial++){
   assert(!R.bank(p,r));
 }
 assert.equal(kinds.size,7);assert(bosses.size>=6);
+{
+  const p=player(),r=p.flags.duelRun=R.start("yugi",rng);
+  const before=count(p.realms);
+  R.visit(r,R.routes(r)[0],rng);
+  R.settle(r,{winner:0,lp:[6500,0]},rng);
+  r.end="retired";
+  assert.equal(R.bank(p,r).count,r.earned.length);
+  assert.equal(count(p.realms),before+r.earned.length);
+}
 let p=player(),r=p.flags.duelRun=R.start("kaiba",rng);
 R.visit(r,R.routes(r)[0],rng);
 assert.equal(r.encounter.foe.lp,2000);

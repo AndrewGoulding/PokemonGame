@@ -20,4 +20,4 @@ Bosses use their regular character decks. Circuit victories leave story flags, t
 - Rest sites recover 2,500 LP. Markets sell packs for 650 DP, 1,500 LP repairs for 400 DP and relics for 1,000 DP before discounts.
 - Packs open immediately. Use Edit deck to add rewards to your deck.
 
-On defeat, retirement or victory, all earned cards and unspent DP move to the regular Trunk and wallet, subject to the wallet limit. Loaned cards return to the computer. Records keeps the list of discovered relics and completed circuits. Relic powers reset for each new run.
+On defeat, retirement or victory, all earned cards and unspent DP move to the regular Trunk and wallet, subject to the wallet limit. Each victory also adds all 50 cards from your original starter deck to your Trunk, including cards you removed during the run. On defeat or retirement, the loaned cards return to the computer. Records keeps the list of discovered relics and completed circuits. Relic powers reset for each new run.
