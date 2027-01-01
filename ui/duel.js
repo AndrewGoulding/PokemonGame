@@ -1343,8 +1343,10 @@
         if (eye) labels.push("Their hand");
         const relicIndex = labels.length;
         if (st.opts.circuitRelics) labels.push("Relics (" + st.opts.circuitRelics.length + ")");
+        if(st.opts.puzzle)labels.push("Retry / exit");
         if(!labels.length)continue;
         const r = await menu(labels, 16, 48);
+        if(st.opts.puzzle&&r===labels.length-1)throw surrender;
         if (r === relicIndex && st.opts.circuitRelics) {
           await viewRelics();
           continue;
@@ -1360,6 +1362,10 @@
       if (!e) continue;
       if (e.k === "deck" && e.p === 0) {
         if (await menu(["Keep playing","Concede"],112,56)===1) throw surrender;
+        continue;
+      }
+      if(st.opts.puzzle && e.k==="fusion" && e.p===0){
+        await cardList("Your Fusion Deck",st.duel.players[0].fusion);
         continue;
       }
       if (e.k === "grave" || e.k === "banished") {
@@ -1434,7 +1440,7 @@
             const a=o.eff||DMon().effectOf(o.card.no)?.activate;
             return req.link?a?.allowOwnChain:[].concat(a?.when).includes(ev?.type);
           });
-          if (!ownBattle && !usual && !mangaResponse) return pass;
+          if (!st.opts.puzzle && !ownBattle && !usual && !mangaResponse) return pass;
           const labels = req.options.map((o) => (o.pass ? "Don't" : o.label));
           const r = await ask(req.prompt + "\nActivate?  START: Details", labels, true, i => req.options[i].card?.no);
           return r < 0 ? req.options.length - 1 : r;
@@ -1447,8 +1453,10 @@
   async function open(opts) {
     const DM = DMon();
     st = { opts, cur: { r: 0, i: 0 }, lp: opts.startLP?.slice() || [8000, 8000], cursorOn: false, blink: false, menu: null, message: null, detail: null, detailTop: 0, list: null, pick: null };
-    const duel = DM.create({ decks: [opts.deck, opts.foe.deck], startLP:opts.startLP, circuitRelics:opts.circuitRelics, controllers: [human, DM.ai()], names: [opts.you || "You", opts.foe.name],
-      tag: opts.tag?.map(seat => ({...seat, controller: DM.ai()})), onEvent });
+    const seats={controllers:[human,DM.ai()],names:[opts.you || "You", opts.foe.name],onEvent};
+    const duel = opts.puzzle ? DuelPuzzles.create(opts.puzzle,seats) :
+      DM.create({ ...seats,decks: [opts.deck, opts.foe.deck], startLP:opts.startLP, circuitRelics:opts.circuitRelics,
+      tag: opts.tag?.map(seat => ({...seat, controller: DM.ai()})) });
     st.duel = duel;
     canvas.classList.remove("hidden");
     paint();
@@ -1457,7 +1465,8 @@
     try { result = await duel.run(); }
     catch (e) { if (e !== surrender) throw e; result={winner:1,reason:"conceded"}; }
     finally { clearInterval(timer); }
-    st.message = result.winner === 0 ? "You won the duel!" : result.winner === 1 ? "You lost the duel..." : "The duel is a draw.";
+    if(opts.puzzle&&result.reason==="conceded"){close();return result;}
+    st.message = opts.puzzle ? (result.winner===0?"Puzzle cleared!":result.reason==="turn-limit"?"Turn over. Puzzle unsolved.":"Puzzle unsolved.") : result.winner === 0 ? "You won the duel!" : result.winner === 1 ? "You lost the duel..." : "The duel is a draw.";
     paint();
     await keys((k) => (k === "a" || k === "b" ? true : undefined));
     close();

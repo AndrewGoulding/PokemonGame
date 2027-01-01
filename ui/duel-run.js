@@ -383,12 +383,84 @@ window.DuelCircuit=(()=>{
       });
     }finally{canvas.classList.add("hidden");}
   }
-  async function open(player,{say,menu,confirm,persist,clear,canvas}){
+  async function puzzleGrid(canvas,rows,tier,cleared,cursor){
+    let visible=true;
+    const view=panel(canvas,()=>{if(visible)paint();});
+    const {c,box,text,white,mint,gold,blue}=view;
+    function paint(){
+      c.save();c.setTransform(canvas.width/480,0,0,canvas.height/384,0,0);
+      c.imageSmoothingEnabled=false;
+      box(0,0,480,384,"#091528");
+      text(tier+" puzzles",12,25,19,white);
+      text("Win this turn",466,25,16,mint,160,true);
+      for(const [i,row] of rows.entries()){
+        const x=12+i%4*115,y=39+Math.floor(i/4)*91;
+        const side=row.players[0],no=side.hand[0]||side.zones[0][1];
+        thumbnail(view,no,"Puzzle "+row.id.slice(-2),x,y,111,87,62,cursor===i);
+        if(cleared[row.id]){
+          box(x+66,y+4,41,17,"#123635");
+          text("CLEAR",x+68,y+17,11,mint,37);
+        }
+      }
+      const [you,foe]=rows[cursor].players;
+      text("You   "+you.lp+" LP",12,336,17,gold);
+      text("Opponent   "+foe.lp+" LP",466,336,17,white,218,true);
+      text("A  Play      B  Back      START during duel  •  Retry / exit",12,369,15,blue);
+      c.restore();
+    }
+    canvas.classList.remove("hidden");
+    try{
+      paint();
+      return await GbaMenus.keys(k=>{
+        if(k==="a")return cursor+1;
+        if(k==="b")return -1;
+        const delta={left:-1,right:1,up:-4,down:4}[k];
+        if(delta){cursor=(cursor+rows.length+delta)%rows.length;paint();}
+      });
+    }finally{visible=false;canvas.classList.add("hidden");}
+  }
+  async function puzzles(player,{menu,clear,persist,canvas}){
+    const cleared=player.flags.duelPuzzles ||= {};
+    const groups=DuelPuzzles.tiers.map((_,i)=>DUEL_PUZZLES.slice(12*i,12*i+12));
+    let tier=0;
+    for(;;){
+      const labels=groups.map((rows,i)=>DuelPuzzles.tiers[i]+"  "+rows.filter(r=>cleared[r.id]).length+"/12");
+      tier=await menu("Duel Puzzles • Win in one turn.",[...labels,"Back"],{cursor:tier});
+      if(!groups[tier])return;
+      const rows=groups[tier];
+      let cursor=Math.max(0,rows.findIndex(r=>!cleared[r.id]));
+      for(;;){
+        clear();
+        const choice=await puzzleGrid(canvas,rows,DuelPuzzles.tiers[tier],cleared,cursor);
+        if(!(choice>0))break;
+        cursor=choice-1;
+        const puzzle=rows[cursor];
+        for(;;){
+          clear();
+          let result;
+          try{
+            result=await DuelScreen.open({cards:YUGIOH_CARDS,you:player.name,puzzle,
+              foe:{name:"Puzzle "+puzzle.id.slice(-2)},startLP:puzzle.players.map(p=>p.lp)});
+          }finally{DuelScreen.close();}
+          if(result.winner===0){
+            cleared[puzzle.id]=true;
+            await persist();
+            if(cursor<rows.length-1)cursor++;
+            break;
+          }
+          if(await menu("Puzzle "+puzzle.id.slice(-2)+" • Try again?",["Retry","Puzzle list"])!==0)break;
+        }
+      }
+    }
+  }
+  async function open(player,ui){
+    const {say,menu,confirm,persist,clear,canvas}=ui;
     const f=player.flags;
     R.refreshRelics(f);
     let r=f.duelRun;
     while(!r){
-      const index=await menu("Duel Computer • Start a circuit?",["Draft starter deck","Rules","Records","Exit"]);
+      const index=await menu("Duel Computer",["Draft starter deck","Circuit rules","Records","Duel Puzzles","Exit"]);
+      if(index===3){await puzzles(player,ui);continue;}
       if(index===1){
         await say(["Clear three sectors. Choose a route and defeat each boss. Lose one duel and the run ends.",
           "Draft one card per pack until you have 40 Main Deck cards. Start with 8,000 LP and 0 DP. Your regular Trunk is offline. LP carries between duels.",
@@ -422,7 +494,8 @@ window.DuelCircuit=(()=>{
       if(choice==="menu"){
         const action=await menu("Monsters "+tally.monsters+"   Spells "+spells+"   Traps "+traps+
           "\nLow-level "+r.deck.main.filter(ArenaDraft.starter).length+"   Fusion "+(r.deck.main.length-main)+"/20",
-          ["Back to pack","Picks & filters","Pause draft"]);
+          ["Back to pack","Picks & filters","Pause draft","Duel Puzzles"]);
+        if(action===3){await puzzles(player,ui);continue;}
         if(action===2)choice="pause";
         else if(action===1){
           clear();
@@ -482,7 +555,8 @@ window.DuelCircuit=(()=>{
       }
       if(r.encounter){
         const {foe}=r.encounter;
-        const choice=await menu(foe.name+" • "+foe.lp+" LP\nYou • "+R.entryLP(r)+" LP",["Duel","Edit deck","Pause","End run"]);
+        const choice=await menu(foe.name+" • "+foe.lp+" LP\nYou • "+R.entryLP(r)+" LP",["Duel","Edit deck","Pause","End run","Duel Puzzles"]);
+        if(choice===4){await puzzles(player,ui);continue;}
         if(choice===1){await edit();continue;}
         if(choice===3){
           if(await confirm("Retire with earned cards and all DP earned? You give up the starter deck and entry fee."))r.end="retired";
@@ -509,7 +583,8 @@ window.DuelCircuit=(()=>{
       if(node==="select"){await inventory(canvas,r.relics);continue;}
       if(node==="start"){await edit();continue;}
       if(node==="b"){
-        const action=await menu("Duel Circuit • "+r.lp+" LP",["Continue","Edit deck","Inventory","Pause","End run"]);
+        const action=await menu("Duel Circuit • "+r.lp+" LP",["Continue","Edit deck","Inventory","Pause","End run","Duel Puzzles"]);
+        if(action===5){await puzzles(player,ui);continue;}
         if(action===1)await edit();
         if(action===2){clear();await inventory(canvas,r.relics);}
         if(action===3)return persist();

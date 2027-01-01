@@ -784,7 +784,15 @@
       if(z.data.release)z.data.release();
       for(const m of this.monsters(0).concat(this.monsters(1)))if(m.data.held===z)m.data.release?.();
       if(z.data.hermos){z.card.no=z.data.hermos.no;delete z.data.hermos;}
-      z.faceUp = false; z.defense = true; z.changedTurn = this.turn;
+      z.faceUp = false; z.defense = true;
+      if(this.opts.puzzle){
+        // NT allows repeated Flip Summons after a reset (Intermediate
+        // 5 and 6). A fresh summon or a previous attack still blocks it.
+        if(!z.attackedThisTurn)z.changedTurn=-1;
+        delete z.data.usedTurn;
+        for(const link of z.links.slice())if(link.kind==="equip"&&this.locate(link.from))
+          await this.destroy(link.from,"effect");
+      }else z.changedTurn = this.turn;
       await this.emit({ type: "position", zone: z, p: this.controllerOf(z), defense: true });
     },
     // Tokens: a card made for the duel (its stats given), gone when it leaves the field.
@@ -1179,7 +1187,7 @@
         z = newZone(c, { faceUp: true, placedTurn: this.turn });
         this.players[p].zones[i] = z;
       } else if (z && o.from !== "monster") z.faceUp = true;
-      if(o.from==="hand"&&CardInfo.isTrap(c.no))delete this.players[p].flags.crossCounter;
+      if(o.from==="hand"&&CardInfo.isTrap(c.no)&&!this.opts.puzzle)delete this.players[p].flags.crossCounter;
       const link = { p, card: c, zone: z, wasSet, prev, event: ev, speed: this.speedOf(c.no, a), resolve: a.resolve, targets: [], data, selected, label: this.name(c),
         stays: !!(a.stays || CardInfo.icon(c.no) === ICON.CONTINUOUS || CardInfo.icon(c.no) === ICON.FIELD || CardInfo.icon(c.no) === ICON.EQUIP) };
       if(a.unnegatable||z?.data.evolved)link.protectedEffect=true;
@@ -1295,6 +1303,12 @@
   // ---------- The turn ----------
   const TURN = {
     async run() {
+      if(this.opts.puzzle){
+        await this.playTurn();
+        this.over ||= {winner:1,reason:"turn-limit"};
+        await this.emit({type:"over",...this.over});
+        return this.over;
+      }
       if(this.circuit)await this.circuit.opening(this,HAND);
       else await this.drawCards(0,HAND,true);
       await this.drawCards(1,HAND,true);
@@ -1415,7 +1429,7 @@
     },
     async playTurn() {
       const p=this.turnPlayer,pl=this.players[p];
-      if(!await this.beginTurn())return;
+      if(!this.opts.puzzle&&!await this.beginTurn())return;
       if(pl.flags.falloutSkipped===this.turn)return this.finishTurn();
       // Main Phase 1, Battle Phase, Main Phase 2
       await window.DuelMonsters.rReturn?.(this);
@@ -2343,7 +2357,7 @@
   // Each: [pattern, (match, cardNumber) => definition]. Tried in order on the cards nothing else defines.
   const typesIn = (s) => s.replace(/-Type/g, "").split(/,\s*|\s+and\s+|,\s*and\s+/).map((t) => typeNo(t.trim())).filter((t) => t > 0);
   const equip = (filter, stats) => ({
-    equipOk:filter,
+    equipOk:filter, equipStats:stats,
     equip: true,
     activate: {
       can: (d, ctx) => H.any(d, (z) => H.isMon(d, z) && z.faceUp && filter(d, z, ctx.p), { area: "monster" }),
@@ -2743,7 +2757,11 @@
     resolve: async (d, link) => { const z = t0(d, link); if (z && !z.faceUp) { z.defense = false; await d.flipUp(z, "effect"); } } } });
   define("Book of Moon", { activate: { can: (d) => mons(d).some((z) => z.faceUp),
     target: (d, link) => pickMon(d, link, "Turn which monster face-down?", (z) => z.faceUp),
-    resolve: async (d, link) => { const z = t0(d, link); if (z && z.faceUp) { z.faceUp = false; z.defense = true; d.temp = d.temp.filter((t) => t.zone !== z); await d.emit({ type: "position", zone: z, p: d.controllerOf(z), defense: true, faceDown: true }); } } } });
+    resolve: async (d, link) => { const z = t0(d, link); if (z && z.faceUp) {
+      d.temp = d.temp.filter((t) => t.zone !== z);
+      if(d.opts.puzzle)return d.flipDown(z);
+      z.faceUp = false; z.defense = true;
+      await d.emit({ type: "position", zone: z, p: d.controllerOf(z), defense: true, faceDown: true }); } } } });
   define("Swords of Revealing Light", { activate: { resolve: async (d, link) => {
     for (const z of d.monsters(1 - link.p).filter((z) => !z.faceUp)) await d.flipUp(z, "effect");
     if (link.zone) link.zone.data.turnsLeft = 3; } },
@@ -3105,12 +3123,12 @@
   define("Barrel Dragon", { ignition: { can: (d, ctx) => once(ctx.zone, d) && ctx.p === d.turnPlayer && d.monsters(1 - ctx.p).length > 0, resolve: async (d, link) => {
     let h = 0; for (let k = 0; k < 3; k++) { const r=await d.rollResult(link.p,true); if (r) h++; }
     if (h >= 2) { const z = await d.pickZone(link.p, "Destroy which monster?", (x, q) => q !== link.p, { sides: [1 - link.p], area: "monster" }); if (z) await d.destroy(z, "effect"); } } } });
-  const tributeCost = (filter, prompt) => async (d, link) => {
-    const z = await d.pickZone(link.p, prompt || "Tribute which monster?", (x, q) => q === link.p && x !== link.zone && (!filter || filter(d, x)), { sides: [link.p], area: "monster", cancel: true });
+  const tributeCost = (filter, prompt, selfInPuzzle=false) => async (d, link) => {
+    const z = await d.pickZone(link.p, prompt || "Tribute which monster?", (x, q) => q === link.p && (x !== link.zone || (selfInPuzzle && d.opts.puzzle)) && (!filter || filter(d, x)), { sides: [link.p], area: "monster", cancel: true });
     if (!z) return false; link.data.tributed = { atk: d.atkOf(z), card: z.card }; await d.sendToGrave(z.card, "tribute"); return true;
   };
-  define("Catapult Turtle", { ignition: { repeatable: true, can: (d, ctx) => d.monsters(ctx.p).length > 1, cost: tributeCost(), resolve: async (d, link) => d.damage(1 - link.p, Math.floor(link.data.tributed.atk / 2), "effect") } });
-  define("Cannon Soldier", { ignition: { repeatable: true, can: (d, ctx) => d.monsters(ctx.p).length > 1, cost: tributeCost(), resolve: async (d, link) => d.damage(1 - link.p, 500, "effect") } });
+  define("Catapult Turtle", { ignition: { repeatable: true, can: (d, ctx) => d.opts.puzzle || d.monsters(ctx.p).length > 1, cost: tributeCost(null,null,true), resolve: async (d, link) => d.damage(1 - link.p, Math.floor(link.data.tributed.atk / 2), "effect") } });
+  define("Cannon Soldier", { ignition: { repeatable: true, can: (d, ctx) => d.opts.puzzle || d.monsters(ctx.p).length > 1, cost: tributeCost(null,null,true), resolve: async (d, link) => d.damage(1 - link.p, 500, "effect") } });
   define("Amazoness Archer", { ignition: { repeatable: true, can: (d, ctx) => d.monsters(ctx.p).length > 2, cost: async (d, link) => (await tributeCost()(d, link)) && (await tributeCost()(d, link)), resolve: async (d, link) => d.damage(1 - link.p, 1200, "effect") } });
   define("Hysteric Fairy", { ignition: { repeatable: true, can: (d, ctx) => d.monsters(ctx.p).length > 2, cost: async (d, link) => (await tributeCost()(d, link)) && (await tributeCost()(d, link)), resolve: async (d, link) => d.heal(link.p, 1000) } });
   define("Exiled Force", { ignition: { can: (d) => mons(d).length > 1, cost: async (d, link) => { await d.sendToGrave(link.card, "tribute"); return true; },
@@ -5007,6 +5025,7 @@
   define("Fear from the Dark", fromTheDark);
   define("Makyura the Destructor", { onToGrave: async (d, c, p, from) => {
     const pl = d.players[p];
+    if(d.opts.puzzle){pl.flags.crossCounter=d.turn;return;}
     if (!from || from.zone == null || from.zone >= 5 || pl.flags.makyura === d.turn || d.freeSpellZone(p) < 0 || !pl.hand.some((x) => C.isTrap(x.no))) return;
     const t = await d.pickCard(p, "Set a Trap from your hand to activate this turn?", pl.hand, (x) => C.isTrap(x.no), { min: 0 });
     if (!t) return;
@@ -6706,7 +6725,7 @@
 
   // Catapult Turtle: once per turn.
   { const e = DM.EFFECTS[N("Catapult Turtle")]; define("Catapult Turtle", { ignition: Object.assign({}, e.ignition, { repeatable: undefined,
-    can: (d, ctx) => once(ctx.zone, d) && d.monsters(ctx.p).length > 1 }) }); }
+    can: (d, ctx) => d.opts.puzzle || (once(ctx.zone, d) && d.monsters(ctx.p).length > 1) }) }); }
 
   // Big Eye: look at the top 5 and put them back in any order.
   define("Big Eye", { flip: async (d, link) => {
@@ -7058,13 +7077,21 @@
   // (in the create wrapper below)
 
   // ---------- Traps ----------
+  const oldRing=E("Ring of Destruction").activate;
   // Ring of Destruction: the opponent's monster in their turn, ATK up to their LP; its original ATK to you, then the same to them; 1 a turn.
   define("Ring of Destruction", { activate: { when: ["main", "any"],
-    can: (d, ctx) => d.turnPlayer !== ctx.p && d.players[ctx.p].flags.e3Ring !== d.turn && up(d, 1 - ctx.p).some((z) => d.atkOf(z) <= d.players[1 - ctx.p].lp),
+    can: (d, ctx) => d.opts.puzzle ? oldRing.can(d,ctx) : d.turnPlayer !== ctx.p && d.players[ctx.p].flags.e3Ring !== d.turn && up(d, 1 - ctx.p).some((z) => d.atkOf(z) <= d.players[1 - ctx.p].lp),
     cost: async (d, link) => { d.players[link.p].flags.e3Ring = d.turn; return true; },
-    targetFirst: true, target: (d, link) => H.target(d, link, "Destroy which monster?", (z, q) => q === 1 - link.p && z.faceUp && d.atkOf(z) <= d.players[1 - link.p].lp, { area: "monster" }),
+    targetFirst: true, target: (d, link) => d.opts.puzzle ? oldRing.target(d,link) : H.target(d, link, "Destroy which monster?", (z, q) => q === 1 - link.p && z.faceUp && d.atkOf(z) <= d.players[1 - link.p].lp, { area: "monster" }),
     resolve: async (d, link) => {
       const z = t0(d, link); if (!z || !z.faceUp) return;
+      if(d.opts.puzzle){
+        const amount=d.atkOf(z);
+        if(await d.destroy(z,"effect"))await d.together(async()=>{
+          await d.damage(0,amount,"effect");await d.damage(1,amount,"effect");
+        });
+        return;
+      }
       const a = origAtk(z);
       if (!(await d.destroy(z, "effect"))) return;
       // (you take its original ATK, then your opponent the damage you took; the duel's end checked after both)
@@ -7288,7 +7315,7 @@
       },
       // (Temple of the Kings: 1 Trap a turn)
       liveWith(prop, q) {
-        if (prop === "trapsSameTurn" && q != null && this.players[q].flags.e3Temple === this.turn) return null;
+        if (!this.opts.puzzle && prop === "trapsSameTurn" && q != null && this.players[q].flags.e3Temple === this.turn) return null;
         return o.liveWith.call(this, prop, q);
       },
       canActivate(p, c, a, ctx) {
