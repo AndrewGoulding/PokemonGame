@@ -18,6 +18,11 @@ window.ChessScreen=(()=>{
       g.lineWidth=2;g.strokeStyle=p.color==="w"?ink:paper;g.fillStyle=p.color==="w"?"#fffdf1":ink;
       g.strokeText(glyph[p.type],x,y);g.fillText(glyph[p.type],x,y);
     }
+    const opponent=C.opponent();
+    let thinking=false,reply=null;
+    function cancelSearch(){
+      opponent.cancel();thinking=false;reply=null;
+    }
     let s,frame,mode=0,x=4,y=6,selected,targets=[],promotion,index=0,ask=false,yes=false,thinkAt;
     function square(i,j){return s.human==="w"?files[i]+(8-j):files[7-i]+(j+1);}
     const topics=Object.keys(CHESS_PUZZLES);
@@ -40,7 +45,7 @@ window.ChessScreen=(()=>{
         s=C.puzzle(r,run.order.shift(),run);
       }else s=C.create(r,mode,Math.random,performance.now(),stage);
       x=s.human==="w"?4:3;y=6;
-      thinkAt=performance.now()+550;
+      thinkAt=performance.now()+(mode===2?170:550);
     }
     function browse(k,dir){
       if(!grid){
@@ -57,6 +62,7 @@ window.ChessScreen=(()=>{
       }
     }
     function after(k){
+      if(thinking)cancelSearch();
       if(k!=="a"&&k!=="b")return;
       if(mode===C.LIBRARY){
         if(k==="b"){reset();s=null;}
@@ -76,7 +82,9 @@ window.ChessScreen=(()=>{
       }
       // A reply arriving during the resignation prompt must not dismiss it.
       selected=null;targets=[];promotion=null;
-      thinkAt=performance.now()+(mode===2?190:480);
+      if(s.row)return;
+      const left=s.clocks[s.game.turn()]||Infinity;
+      thinkAt=performance.now()+Math.min(mode===2?190:480,left/16);
     }
     function select(){
       if(s.game.turn()!==s.human)return;
@@ -224,7 +232,16 @@ window.ChessScreen=(()=>{
       if(!s)return menu();
       const now=performance.now();
       s.tick(now);
-      if(!s.row&&!s.result&&s.game.turn()!==s.human&&now>=thinkAt)move(C.choose(s.game,s.bot));
+      if(!s.row&&!s.result&&s.game.turn()!==s.human){
+        if(!thinking){
+          thinking=true;
+          opponent.think(s,m=>{reply=m;});
+        }
+        if(reply&&now>=thinkAt){
+          move(reply);reply=null;thinking=false;
+        }
+      }
+      if(s.result&&thinking)cancelSearch();
       const game=s.game,check=game.isCheck(),result=s.result;
       canvas.dataset.phase=result?"result":ask?"resign":promotion?"promotion":game.turn()===s.human?"play":"thinking";
       canvas.dataset.last=s.last?.san||"";
@@ -290,7 +307,7 @@ window.ChessScreen=(()=>{
     }
     function loop(){draw();frame=requestAnimationFrame(loop);}
     loop();
-    return GbaMenus.keys(input).finally(()=>{cancelAnimationFrame(frame);canvas.onpointerdown=null;});
+    return GbaMenus.keys(input).finally(()=>{cancelSearch();cancelAnimationFrame(frame);canvas.onpointerdown=null;});
   }
   return {run};
 })();

@@ -5,7 +5,21 @@ const T=require("./lib"),assert=require("node:assert/strict");
     {map:"KamurochoVenue27",x:7,y:4,facing:"up"},{out:"/tmp/shrine-chess"});
   const phase=name=>s.page.waitForSelector('canvas[data-activity="chess"][data-phase="'+name+'"]',{timeout:5000});
   try{
-    await s.boot();await s.press("z");
+    await s.boot();
+    // Force a real search even if the first regular reply is in the opening book.
+    const worker=s.page.waitForEvent("worker",{timeout:5000});
+    const legal=await s.eval(()=>new Promise(resolve=>{
+      const c=KamurochoChess,m=c.create({},c.RANDOM,()=>.8),ai=c.opponent();
+      const before=m.game.fen();
+      m.bot=c.bots.at(-1);
+      ai.think(m,reply=>{
+        ai.cancel();
+        resolve(m.game.fen()===before&&m.game.moves().includes(reply.san));
+      });
+    }));
+    await worker;
+    assert(legal);
+    await s.press("z");
     await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice");
     await s.press("ArrowDown");await s.press("z");await phase("menu");
     await s.press("ArrowDown");await s.press("z");await phase("play");

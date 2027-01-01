@@ -1,12 +1,35 @@
-// Local ratings represent increasing search strength, not tournament calibrations.
+// Approximate local ratings informed by Chess.com decisions. See tools/chess/README.md.
 window.KamurochoChess=(()=>{
   "use strict";
   const modes=[["Untimed",0],["Rapid",600],["Bullet",60],["Blitz",180],["Blitz",300],
     ["Chess960",0],["Survival",0],["Puzzle Rush",300],["Chess puzzles",0]];
   const RANDOM=5,SURVIVAL=6,RUSH=7,LIBRARY=8;
+  // A bot either follows its deeper search or chooses intuitively. Fit the
+  // intuitive policy to actual choices, including tempting checks and grabs
+  // that look good until the opponent recaptures. See tools/chess/fit.py.
+  const baseline=[.2118,.374,1.2509,.2031,.5904,.6487];
+  const slope=[-.8156,.2689,.8533,1.1154,-.3232,.7467];
   const bots=["Hana","Ren","Yui","Kota","Emi","Daichi","Rin","Sora","Akira","Mei","Kenji","Rei","Tatsu"]
-    .map((name,i)=>({name,elo:200+i*150,depth:1+Math.floor(i/3),
-      noise:[500,350,230,160,105,75,50,35,20,10,6,3,1][i],budget:15+i*i*1.5}));
+    .map((name,i)=>{
+      const level=i/12;
+      return {name,elo:200+i*150,depth:2+Math.floor(i/2),
+        nodes:[9000,11000,13000,16000,20000,25000,32000,42000,55000,75000,100000,145000,210000][i],
+        time:140+5*i*i,book:2+Math.floor(i*.9),mate:Math.min(1,.4+i*.09),
+        focus:.035+.54*level**1.55,coeffs:baseline.map((b,k)=>b+level*slope[k])};
+    });
+  function weights(moves,bot){
+    const raw=moves.map(m=>m.raw).sort((a,b)=>a-b),half=raw.length>>1;
+    const median=(raw[half]+raw[(raw.length-1)>>1])/2;
+    const top=Math.max(...moves.map(m=>m.quick));
+    const [capture,check,material,loss,small,reply]=bot.coeffs;
+    return moves.map(m=>{
+      const gap=Math.min(12,(top-m.quick)/100);
+      const exposure=Math.min(10,Math.max(0,(m.raw-m.quick)/100));
+      return Math.exp(capture*m.capture+check*m.check+
+        material*Math.max(-2,Math.min(2,(m.raw-median)/120))-
+        loss*Math.log1p(gap)-small*Math.min(1,gap)-reply*Math.log1p(exposure));
+    });
+  }
   function match(elo,rng=Math.random){
     const near=bots.filter(bot=>Math.abs(bot.elo-elo)<=150);
     if(!near.length)return elo<bots[0].elo?bots[0]:bots.at(-1);
@@ -15,57 +38,107 @@ window.KamurochoChess=(()=>{
   function rating(elo,opponent,score){
     return Math.max(100,elo+Math.round(32*(score-1/(1+10**((opponent-elo)/400)))));
   }
-  const value={p:100,n:320,b:335,r:500,q:900,k:0};
-  function evaluate(game){
-    let score=0;
-    for(const row of game.board())for(const piece of row){
-      if(!piece)continue;
-      const {square,type,color}=piece;
-      const center=7-Math.abs(square.charCodeAt(0)-100.5)-Math.abs(+square[1]-4.5);
-      const advance=color==="w"?+square[1]-2:7-square[1];
-      const position=type==="p"?advance*6+center*3:type==="k"?-center*5:center*(type==="n"?9:4);
-      score+=(value[type]+position)*(color===game.turn()?1:-1);
+  // Use the game's own move objects for output, including the distinction
+  // between a 960 castle and an ordinary king move to the same square.
+  const moveKey=m=>m.rookFrom?m.san.replace(/[+#]$/,""):m.lan;
+  function weighted(rows,weights,rng){
+    let ticket=rng()*weights.reduce((sum,w)=>sum+w,0);
+    for(let i=0;i<rows.length;i++)if((ticket-=weights[i])<0)return rows[i];
+    return rows.at(-1);
+  }
+  function opening(board,bot,moves,rng){
+    if(!window.CHESS_OPENINGS||board.moveNumber()>6)return;
+    const history=board.history({verbose:true});
+    if((history[0]?.before??board.fen())!==ChessRules.DEFAULT_POSITION)return;
+    const line=history.map(m=>m.san);
+    if(line.length>=bot.book||line.length!==2*(board.moveNumber()-1)+(board.turn()==="b"?1:0))return;
+    const choices=CHESS_OPENINGS[bot.elo<800?0:bot.elo<1600?1:2][line.join(" ")];
+    if(!choices)return;
+    const options=moves.filter(m=>choices[m.san]);
+    if(options.length)return weighted(options,options.map(m=>choices[m.san]),rng);
+  }
+  function prepare(board,bot,rng,previous,randomStart,remaining){
+    const moves=board.moves({verbose:true});
+    const immediate=moves.length<2?moves[0]:!randomStart&&opening(board,bot,moves,rng);
+    if(immediate||!moves.length)return {immediate:immediate||null};
+    const fen=board.fen();
+    // Reversible history matters for repetition even though a FEN alone
+    // cannot represent it. No moves, including searches, touch the live game.
+    if(previous===undefined){
+      const half=+fen.split(" ")[4];
+      previous=half?board.history({verbose:true}).slice(-half).map(m=>m.before):[];
     }
-    return score;
+    const maxMs=Math.min(remaining/16,bot.time);
+    const options={maxDepth:bot.depth,maxNodes:bot.nodes,maxMs,previous};
+    return {fen,options,moves};
+  }
+  function selectMove(job,analysis,bot,rng){
+    const legal=new Map(job.moves.map(m=>[moveKey(m),m]));
+    const moves=analysis.moves.filter(m=>legal.has(m.uci));
+    if(!moves.length)return job.moves[0];
+    const mate=job.moves.find(m=>m.san.endsWith("#"));
+    if(mate&&rng()<bot.mate)return mate;
+    const best=moves[0];
+    // Once a forcing line is found, advanced players tend to follow it.
+    const forced=best.score>29000||best.score>=500&&moves[1]?.safe<best.safe-200;
+    if(rng()<bot.focus||forced&&rng()<bot.coeffs[3]*.75)return legal.get(best.uci);
+    return legal.get(weighted(moves,weights(moves,bot),rng).uci);
+  }
+  let local;
+  function localMove(job,bot,rng){
+    local??=createChessSearch();
+    return selectMove(job,local.analyze(job.fen,job.options),bot,rng);
   }
   function choose(board,bot,rng=Math.random){
-    // Use @weshell/chess.js 1.0's internal legal move iterator on a disposable copy.
-    // This avoids formatting SAN and rebuilding history at every search node.
-    const game=new ChessRules.Chess(board.fen()),deadline=performance.now()+bot.budget;
-    const order=m=>(value[m.captured]||0)+(value[m.promotion]||0);
-    const timeout={};
-    function search(depth,alpha,beta,ply){
-      if(performance.now()>=deadline)throw timeout;
-      if(depth===0&&!game.isCheck())return evaluate(game);
-      const moves=game._moves();
-      if(!moves.length)return game.isCheck()?ply-100000:0;
-      if(!depth)return evaluate(game)-30;
-      moves.sort((a,b)=>order(b)-order(a));
-      for(const move of moves){
-        game._makeMove(move);
-        const score=-search(depth-1,-beta,-alpha,ply+1);
-        game._undoMove();
-        alpha=Math.max(score,alpha);
-        if(alpha>=beta)break;
+    const job=prepare(board,bot,rng,undefined,false,Infinity);
+    return job.moves?localMove(job,bot,rng):job.immediate;
+  }
+
+  // One analysis worker per open chess screen. A Blob keeps file:// play
+  // self-contained. If local policy blocks workers, bound the synchronous cost.
+  function opponent(){
+    let worker,pending,blocked=false;
+    function cancel(){
+      pending=null;
+      if(worker){
+        worker.onmessage=worker.onerror=null;
+        worker.terminate();worker=null;
       }
-      return alpha;
     }
-    const root=game.moves({verbose:true});
-    if(!root.length)return null;
-    let best=root[Math.floor(rng()*root.length)];
-    const moves=game._moves().map((move,i)=>({move,publicMove:root[i],bias:(rng()-.5)*bot.noise}));
-    try{
-      for(let depth=1;depth<=bot.depth;depth++){
-        for(const entry of moves){
-          game._makeMove(entry.move);
-          entry.score=-search(depth-1,-Infinity,Infinity,1)+entry.bias;
-          game._undoMove();
-        }
-        moves.sort((a,b)=>b.score-a.score);
-        best=moves[0].publicMove;
+    function fallback(){
+      const task=pending;
+      cancel();blocked=true;
+      if(task){
+        const {job,bot,done}=task;
+        job.options.maxMs=Math.min(90,job.options.maxMs);
+        done(localMove(job,bot,Math.random));
       }
-    }catch(e){if(e!==timeout)throw e;}
-    return best;
+    }
+    function think(match,done){
+      if(pending)cancel();
+      const bot=match.bot;
+      const remaining=match.clocks[match.game.turn()]||Infinity;
+      const job=prepare(match.game,bot,Math.random,match.previous,match.mode===RANDOM,remaining);
+      if(!job.moves){done(job.immediate);return;}
+      pending={job,bot,done};
+      if(blocked){fallback();return;}
+      try{
+        if(!worker){
+          const code="const ai=("+createChessSearch.toString()+")();"+
+            "onmessage=({data})=>postMessage(ai.analyze(data.fen,data.options));";
+          const url=URL.createObjectURL(new Blob([code],{type:"text/javascript"}));
+          try{worker=new Worker(url);}finally{URL.revokeObjectURL(url);}
+          worker.onerror=e=>{e.preventDefault();fallback();};
+          worker.onmessage=({data})=>{
+            const task=pending;
+            pending=null;
+            if(task)task.done(selectMove(task.job,data,task.bot,Math.random));
+          };
+        }
+        worker.postMessage({fen:job.fen,options:job.options});
+      }catch{fallback();}
+    }
+    return {think,cancel};
   }
   // Scharnagl numbering: bishops on opposite colors, king between the rooks.
   function position960(n){
@@ -134,7 +207,7 @@ window.KamurochoChess=(()=>{
     const elo=record.chessElo??=1000,bot=mode===SURVIVAL?bots[stage]:match(elo,rng),human=rng()<.5?"w":"b";
     const position=mode===RANDOM?Math.floor(960*rng()):null;
     const game=new ChessRules.Chess(position===null?undefined:position960(position)),ms=modes[mode][1]*1000;
-    const clocks={w:ms,b:ms};
+    const clocks={w:ms,b:ms},previous=[];
     let since=now,result=null,last=null;
     function end(reason,score){
       if(result)return;
@@ -164,14 +237,16 @@ window.KamurochoChess=(()=>{
       tick(time);
       if(result)return;
       last=game.move(input.san||input);
+      if(last.piece==="p"||last.captured)previous.length=0;
+      else previous.push(last.before);
       if(game.isCheckmate())end("Checkmate",game.turn()===human?0:1);
       else if(game.isStalemate())end("Stalemate",.5);
       else if(game.isInsufficientMaterial())end("Insufficient material",.5);
       else if(game.isThreefoldRepetition())end("Threefold repetition",.5);
       else if(game.isDrawByFiftyMoves())end("Fifty-move rule",.5);
     }
-    return {game,clocks,position,stage,mode,human,bot,elo,tick,move,resign:()=>end("Resigned",0),
+    return {game,clocks,previous,position,stage,mode,human,bot,elo,tick,move,resign:()=>end("Resigned",0),
       get last(){return last;},get result(){return result;}};
   }
-  return {modes,bots,match,rating,choose,create,position960,puzzle,rushOrder,RANDOM,SURVIVAL,RUSH,LIBRARY};
+  return {modes,bots,match,rating,choose,opponent,create,position960,puzzle,rushOrder,RANDOM,SURVIVAL,RUSH,LIBRARY};
 })();

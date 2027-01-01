@@ -3,6 +3,8 @@ const assert=require("node:assert/strict");
 global.window=global;
 require("node:vm").runInThisContext(require("node:fs").readFileSync(require.resolve("../vendor/chess.js"),"utf8"));
 require("../game/kamurocho-leisure");
+require("../data/chess-openings");
+require("../game/chess-search");
 require("../game/kamurocho-chess");
 const C=KamurochoChess;
 for(let elo=100;elo<=2100;elo+=50){
