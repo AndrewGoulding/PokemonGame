@@ -41,7 +41,21 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.eval(()=>Screen.printed());await s.shot("offer");
     await advance(()=>lines.some(t=>t.includes("forced me")));
     await s.eval(()=>Screen.printed());await s.shot("call");
+    await advance(()=>lines.some(t=>t.includes("going after Kaiba")));
+    await s.eval(()=>{
+      window.chase=[];
+      const track=()=>{
+        const yugi=Overworld.debugPeople().people.find(p=>p[0]==="yugi");
+        if(!yugi)return;
+        const tile=yugi.slice(1,3).join(",");
+        if(chase.at(-1)!==tile)chase.push(tile);
+        requestAnimationFrame(track);
+      };
+      track();
+    });
     await advance(()=>Game.player.flags.duelSolomonTaken && Overworld.idle());
+    assert.deepEqual(await s.eval(()=>chase),["5,4","5,5","6,5","7,5","7,6","7,7","7,8","7,9"]);
+    assert.deepEqual(await s.eval(()=>Overworld.debugPeople().people),[]);
     assert((await s.player()).flags.duelKaibaCorp);
     assert(await s.eval(()=>Save.write(Game.player).ok));
     await s.page.reload();await s.boot();

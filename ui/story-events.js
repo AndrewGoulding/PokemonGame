@@ -11,7 +11,7 @@
       if (person.localId === "obj_T11R0601_policeman" && !MagnetTrain.open(env.player))
         return { x: 27, y: 9, movement: "face_down" };
       if (person.script==="KameGame_Grandpa" && Realms.clerkOnDuty(env.player.flags))
-        return {sprite:"rd_person_080"};
+        return env.tempFlags.has("RD_07:counterEmpty") ? false : {sprite:"rd_person_080"};
       const team=window.TeamFashion?.visible(person,env.player);if(team!==undefined)return team;
       const paldea=env.paldeaStory?.visible(person);if(paldea!==undefined)return paldea;
       const galar=env.galarStory?.visible(person);if(galar!==undefined)return galar;

@@ -3824,9 +3824,13 @@
       "Solomon: Yugi! Kaiba's men forced me into a car. We're at the tower. Don't let him...",
       "Kaiba: Your grandfather is at Kaiba Corporation. Bring your deck.",
       "The line goes dead.",
-      "Yugi: {PLAYER}, we have to get Grandpa back! I'll mark Kaiba Corporation on your map."]);
+      "Yugi: I'm going after Kaiba! {PLAYER}, meet me at Kaiba Corporation!"]);
+    // Cross the aisle above the player, then follow Kaiba out the front door.
+    await move("yugi","walk_down","walk_right","walk_right","walk_down","walk_down","walk_down","walk_down","delay_8");
+    Overworld.removeObject("yugi");
+    // The clerk takes over on the next shop load. Leave the counter empty for this visit.
+    tempFlags.add("RD_07:counterEmpty");
     f.duelSolomonTaken = f.duelKaibaCorp = true;
-    Overworld.refreshPeople();
     await say("Kaiba Corporation is now on the Domino City map!");
     await persist();
   }

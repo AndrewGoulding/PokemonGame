@@ -167,7 +167,10 @@
     // Repeat the full-width name strip for the price and completion row.
     g.save();
     g.globalAlpha = 0.5;
-    g.drawImage(panels, 0, 0, W, 80, 0, 0, W, 80);
+    g.drawImage(panels, 0, 0, W, 64, 0, 0, W, 64);
+    // Extend the name strip to fit long cover names beside the completion percentage.
+    g.drawImage(panels, 0, 64, 216, 16, 0, 64, 216, 16);
+    g.drawImage(panels, 200, 64, 24, 16, 216, 64, 24, 16);
     g.drawImage(panels, 0, 64, W, 16, 0, 80, W, 16);
     g.drawImage(panels, 0, 96, W, H - 96, 0, 96, W, H - 96);
     g.drawImage(panels, 130, 64, 94, 16, 130, 96, 94, 16);
@@ -269,8 +272,10 @@
       // (the pack: its name, its cards and its price; how many)
       const set = st.sets[order[i]];
       // Reserve room for 100% even when the player's collection is smaller.
-      const compact = top.textWidth(set.name) + top.textWidth("100%") + 6 > 220 - 74;
-      top.text(set.name, 74, 63, WHITE, SHADE, compact ? "small" : "normal");
+      const left = 69, right = 235;
+      const nameWidth = right - left - top.textWidth("100%") - 6;
+      const font = top.textWidth(set.name) > nameWidth ? "small" : "normal";
+      top.text(set.name, left, 63, WHITE, SHADE, font);
       draw(g, "cards-x", 68, 84); digits(g, per, 98, 84, "w", 2);
       draw(g, "price", 102, 84); digits(g, price(order[i]), 141, 84, "w");
       // (how much of the pack you have)
@@ -278,7 +283,7 @@
         const {unique,copies,total}=opts.comp(order[i]);
         const copyGoal=total*3;
         const percent=Math.floor(100*copies/copyGoal)+"%";
-        top.text(percent,220-top.textWidth(percent),63,YELLOW,SHADE);
+        top.text(percent,right-top.textWidth(percent),63,YELLOW,SHADE);
         progressText(top,"Cards",unique,total,145,220,80);
         if(!extra) progressText(top,"Copies",copies,copyGoal,140,220,96);
       }

@@ -23,7 +23,7 @@ const sizes=[290,289,289,289,289,289,289,289,286];
 const prices=[150,200,250,300,400,550,700,850,1000];
 assert.deepEqual(KameGame.PACK_SETS,Object.keys(unlocks));
 assert.deepEqual(Object.values(YUGIOH_SETS).map(s=>s.name),
-  ["Relinquished","Jowls of Dark Demise","Exiled Force","Dark Magician","Valkyrie Brunhilde","Vampire Lord","Blue-Eyes White Dragon","Dragon Master Knight","Five-Headed Dragon"]);
+  ["Kuriboh","Time Wizard","Harpie Lady Sisters","Dark Magician","Silent Swordsman LV7","Valkyrion the Magna Warrior","Blue-Eyes White Dragon","Dragon Master Knight","Exodia the Forbidden One"]);
 assert.equal(KameGame.PRICE,150);
 assert.equal(KameGame.PACK_CARDS,9);
 const levels=[...new Set(Object.values(unlocks))].sort((a,b)=>a-b);

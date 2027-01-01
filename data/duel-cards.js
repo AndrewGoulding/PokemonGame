@@ -544,8 +544,8 @@ window.YUGIOH_CARDS.memories = [2131, 2132, 2141, ...Array.from({length:140}, (_
 // One booster per card. Anime-only additions join these pools in duel-anime.js.
 window.YUGIOH_SETS = {
   redeyes: {
-    level: 1, price: 150, name: "Relinquished", full: "Relinquished",
-    item: "red-eyes-pack", cover: "Relinquished", label: "RE",
+    level: 1, price: 150, name: "Kuriboh", full: "Kuriboh",
+    item: "red-eyes-pack", cover: "Kuriboh", label: "KU",
     colors: ["#753719","#c76b23"], text: "Mixed • Tier 1",
     common: [
       "30,000-Year White Turtle", "A Feint Plan", "Abyssal Designator", "Aitsu",
@@ -616,8 +616,8 @@ window.YUGIOH_SETS = {
     ],
   },
   darkhole: {
-    level: 2, price: 200, name: "Jowls of Dark Demise", full: "Jowls of Dark Demise",
-    item: "dark-hole-pack", cover: "Jowls of Dark Demise", label: "JD",
+    level: 2, price: 200, name: "Time Wizard", full: "Time Wizard",
+    item: "dark-hole-pack", cover: "Time Wizard", label: "TW",
     colors: ["#17484e","#218a7d"], text: "Mixed • Tier 2",
     common: [
       "7 Completed", "Absolute End", "Abyss Flower", "Adhesion Trap Hole",
@@ -661,12 +661,12 @@ window.YUGIOH_SETS = {
       "Elegant Egotist", "Final Flame", "Five Star Twilight", "Flame Swordsman",
       "Fortune Chariot", "Fushi No Tori", "Ganigumo", "Gravedigger Ghoul",
       "Graverobber", "Hane-Hane", "Hinotama", "Horus' Servant",
-      "Invitation to a Dark Sleep", "Jinzo #7", "Kamionwizard", "Kuribeh",
-      "Legendary Fiend", "Leghul", "Madjinn Gunn", "Milus Radiant",
-      "Monster Eye", "Mystical Sheep #1", "Needle Burrower", "Nightmare Horse",
-      "Pharaoh's Servant", "Poison of the Old Man", "Pumpking the King of Ghosts", "Robbin' Zombie",
-      "Rush Recklessly", "Sand Gambler", "Sebek's Blessing", "Shadow of Eyes",
-      "The Hunter with 7 Weapons", "Thousand Dragon", "Thunder of Ruler", "Time Wizard",
+      "Invitation to a Dark Sleep", "Jinzo #7", "Jowls of Dark Demise", "Kamionwizard",
+      "Kuribeh", "Legendary Fiend", "Leghul", "Madjinn Gunn",
+      "Milus Radiant", "Monster Eye", "Mystical Sheep #1", "Needle Burrower",
+      "Nightmare Horse", "Pharaoh's Servant", "Poison of the Old Man", "Pumpking the King of Ghosts",
+      "Robbin' Zombie", "Rush Recklessly", "Sand Gambler", "Sebek's Blessing",
+      "Shadow of Eyes", "The Hunter with 7 Weapons", "Thousand Dragon", "Thunder of Ruler",
       "Trap Master", "Ultimate Baseball Kid", "Waboku", "White Magician Pikeru",
     ],
     super: [
@@ -686,12 +686,12 @@ window.YUGIOH_SETS = {
       "Rafflesia Seduction", "Valkyrie Erste", "Xing Zhen Hu",
     ],
     secret: [
-      "Covering Fire", "Jowls of Dark Demise", "Kuriboo", "Polymerization",
+      "Covering Fire", "Kuriboo", "Polymerization", "Time Wizard",
     ],
   },
   spellbinding: {
-    level: 3, price: 250, name: "Exiled Force", full: "Exiled Force",
-    item: "spellbinding-circle-pack", cover: "Exiled Force", label: "EF",
+    level: 3, price: 250, name: "Harpie Lady Sisters", full: "Harpie Lady Sisters",
+    item: "spellbinding-circle-pack", cover: "Harpie Lady Sisters", label: "HS",
     colors: ["#69254f","#b33b83"], text: "Mixed • Tier 3",
     common: [
       "Acid Trap Hole", "Amazoness Chain Master", "Ancient Tool", "Ante",
@@ -756,13 +756,13 @@ window.YUGIOH_SETS = {
     ],
     ultra: [
       "A Cat of Ill Omen", "Anti-Aircraft Flower", "Dark Mimic LV1", "Deepsea Warrior",
-      "Fairy Meteor Crush", "Final Attack Orders", "Fox Fire", "Goddess Bow",
-      "Harpie Lady Sisters", "Kuribandit", "Metalsilver Armor", "Michizure",
+      "Exiled Force", "Fairy Meteor Crush", "Final Attack Orders", "Fox Fire",
+      "Goddess Bow", "Kuribandit", "Metalsilver Armor", "Michizure",
       "Multiple Destruction", "Night Assailant", "Nightmare's Steelcage", "Shadow Ghoul",
       "Sword of the Soul-Eater", "The Unhappy Girl",
     ],
     secret: [
-      "Exiled Force", "Metallizing Parasite - Lunatite", "Shooting Star Bow - Ceal", "Spellbinding Circle",
+      "Harpie Lady Sisters", "Metallizing Parasite - Lunatite", "Shooting Star Bow - Ceal", "Spellbinding Circle",
     ],
   },
   darkmagician: {
@@ -845,8 +845,8 @@ window.YUGIOH_SETS = {
     ],
   },
   greed: {
-    level: 8, price: 400, name: "Valkyrie Brunhilde", full: "Valkyrie Brunhilde",
-    item: "pot-of-greed-pack", cover: "Valkyrie Brunhilde", label: "VB",
+    level: 8, price: 400, name: "Silent Swordsman LV7", full: "Silent Swordsman LV7",
+    item: "pot-of-greed-pack", cover: "Silent Swordsman LV7", label: "SS",
     colors: ["#105239","#55ae49"], text: "Mixed • Tier 5",
     common: [
       "7", "A Wingbeat of Giant Dragon", "Acid Rain", "After the Struggle",
@@ -915,16 +915,16 @@ window.YUGIOH_SETS = {
       "Beastking of the Swamps", "Big Bang Shot", "Dark Magician Knight", "Exile of the Wicked",
       "Fairy Box", "Grave Protector", "Horned Saurus", "Malevolent Catastrophe",
       "Mask of Darkness", "Mystic Swordsman LV2", "Prickle Fairy", "Reinforcement of the Army",
-      "Silent Swordsman LV7", "Snatch Steal", "The Kick Man",
+      "Snatch Steal", "The Kick Man", "Valkyrie Brunhilde",
     ],
     secret: [
       "Holding Legs", "Kuribabylon", "Needle Worm", "Pot of Greed",
-      "Valkyrie Brunhilde",
+      "Silent Swordsman LV7",
     ],
   },
   mirrorforce: {
-    level: 10, price: 550, name: "Vampire Lord", full: "Vampire Lord",
-    item: "mirror-force-pack", cover: "Vampire Lord", label: "VL",
+    level: 10, price: 550, name: "Valkyrion the Magna Warrior", full: "Valkyrion the Magna Warrior",
+    item: "mirror-force-pack", cover: "Valkyrion the Magna Warrior", label: "VW",
     colors: ["#662360","#dc507a"], text: "Mixed • Tier 6",
     common: [
       "Abyss Soldier", "Acrobat Monkey", "Alpha The Magnet Warrior", "Ancient Sorcerer",
@@ -989,12 +989,12 @@ window.YUGIOH_SETS = {
     ultra: [
       "Call of the Haunted", "D.D. Scout Plane", "Decayed Commander", "Des Dendle",
       "Goblin Zombie", "Humanoid Worm Drake", "Keldo", "King of the Swamp",
-      "Solemn Judgment", "Toon Dark Magician Girl", "Torrential Tribute", "Valkyrion the Magna Warrior",
+      "Solemn Judgment", "Toon Dark Magician Girl", "Torrential Tribute", "Vampire Lord",
       "Versago the Destroyer",
     ],
     secret: [
       "Holding Arms", "Jowgen the Spiritualist", "Mirror Force", "Smoke Grenade of the Thief",
-      "Vampire Lord",
+      "Valkyrion the Magna Warrior",
     ],
   },
   blueeyes: {
@@ -1148,8 +1148,8 @@ window.YUGIOH_SETS = {
     ],
   },
   slifer: {
-    level: 25, price: 1000, name: "Five-Headed Dragon", full: "Five-Headed Dragon",
-    item: "slifer-pack", cover: "Five-Headed Dragon", label: "FD",
+    level: 25, price: 1000, name: "Exodia the Forbidden One", full: "Exodia the Forbidden One",
+    item: "slifer-pack", cover: "Exodia the Forbidden One", label: "EX",
     colors: ["#743c10","#db9824"], text: "Mixed • Tier 9",
     common: [
       "A Hero Emerges", "A Man with Wdjat", "Alligator's Sword", "Andro Sphinx",
