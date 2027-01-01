@@ -7,7 +7,7 @@ window.DuelPuzzles=(()=>{
   const difficulty={wct06_18:"begin",wct06_16:"inter",wct06_29:"inter",wct06_22:"advance"};
   function groups(){
     return ["begin","inter","advance"].map(tier=>
-      DUEL_PUZZLES.filter(row=>(difficulty[row.id]??row.id.split("_")[0])===tier));
+      DUEL_PUZZLES.filter(row=>(row.tier??difficulty[row.id]??row.id.split("_")[0])===tier));
   }
   function create(puzzle,opts){
     const DM=DuelMonsters;
@@ -31,7 +31,9 @@ window.DuelPuzzles=(()=>{
     // responses or count them as spell activations this turn.
     for(const [p,i,q,j] of puzzle.equips){
       const eq=d.players[p].zones[i],target=d.players[q].zones[j];
-      d.equip(eq,target,DM.effectOf(eq.card.no).equipStats);
+      const effect=DM.effectOf(eq.card.no);
+      d.equip(eq,target,effect.equipStats);
+      if(effect.equipShield)target.data.shield=eq;
     }
     return d;
   }

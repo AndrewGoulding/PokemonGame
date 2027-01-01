@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
 global.window=global;
-for(const file of ["cards","anime","manga","video-games","toei","game-prints","puzzles","wct06"])require("../data/duel-"+file);
+for(const file of ["cards","anime","manga","video-games","toei","game-prints","puzzles","wct06","wc07"])require("../data/duel-"+file);
 for(const file of ["engine","anime","manga","video-games","puzzles"])require("../game/duel-"+file);
 const DM=DuelMonsters;
 // Controller inputs only. "+" answers a response window, arrays select
@@ -247,6 +247,107 @@ const solutions={
     "Makyura the Destructor","Use Ultimate Offering","Summon Makyura the Destructor","Battle Phase",
     "Maju Garzett attacks","Makyura the Destructor attacks"
   ],
+  wc07_15: [
+    "Activate Black Pendant","Spirit Reaper","Battle Phase",
+    "Goblin Attack Force attacks","End Battle Phase","Activate Thunder Crash"
+  ],
+  wc07_02: [
+    "Activate Creature Swap","Van'Dalgyon the Dark Dragon Lord","Summon Summoned Skull",
+    "Spirit Reaper","Activate Owner's Seal","Activate Megamorph",
+    "Van'Dalgyon the Dark Dragon Lord","Battle Phase","Van'Dalgyon the Dark Dragon Lord attacks",
+    "Summoned Skull attacks"
+  ],
+  wc07_06: [
+    "Activate Metal Reflect Slime","Activate Metal Reflect Slime","Summon The Wicked Eraser",
+    [0, 1, 2],"Activate Creature Swap","The Wicked Eraser",
+    "Battle Phase","Blue-Eyes White Dragon attacks","The Wicked Eraser",
+    "End Battle Phase","Activate Sparks"
+  ],
+  wc07_14: [
+    "Activate Block Attack","Berserk Gorilla","Activate Autonomous Action Unit",
+    "Granadora","Battle Phase","Summoned Skull attacks",
+    "Celtic Guardian","Granadora attacks","End Battle Phase",
+    "Activate Tremendous Fire"
+  ],
+  wc07_01: [
+    "Activate Autonomous Action Unit","Gren Maju Da Eiza","Summon Blue-Eyes White Dragon",
+    [0, 1],"Activate Call of the Haunted","Summoned Skull",
+    "Activate Change of Heart","Guardian Sphinx","Activate Megamorph",
+    "Blue-Eyes White Dragon","Activate Mage Power","Blue-Eyes White Dragon",
+    "Battle Phase","Blue-Eyes White Dragon attacks","Summoned Skull attacks"
+  ],
+  wc07_25: [
+    "Activate Windstorm of Etaqua","Activate Shield Crush","Perfect Machine King",
+    "Activate Mind Control","Spirit Reaper","Activate Monster Reborn",
+    "Perfect Machine King","Attack Position","Activate Limiter Removal",
+    "Battle Phase","Perfect Machine King attacks","Robotic Knight"
+  ],
+  wc07_35: [
+    "Activate Harpie's Feather Duster","Activate Dark Hole","Use Call of the Mummy",
+    "Ryu Kokki","Attack Position","Activate Book of Life",
+    "Despair from the Dark","Serpentine Princess","Attack Position",
+    "Battle Phase","Despair from the Dark attacks","Ryu Kokki attacks"
+  ],
+  wc07_40: [
+    "Activate Book of Moon","Man-Eater Bug","Activate Swords of Revealing Light",
+    "Activate The Shallow Grave","Gemini Elf","Activate Book of Taiyou",
+    "Gemini Elf","Summon Tsukuyomi","Man-Eater Bug",
+    "Activate Nobleman of Crossout","Face-down card","Battle Phase",
+    "Gemini Elf attacks"
+  ],
+  wc07_56: [
+    "Summon Pinch Hopper","Battle Phase","Pinch Hopper attacks",
+    "Sasuke Samurai","Des Counterblow","Insect Knight attacks",
+    "Call of the Haunted","Insect Knight","Insect Knight attacks",
+    "End Battle Phase","Activate Thunder Crash","Drill Bug",
+    "Activate Sparks"
+  ],
+  wc07_s002: [
+    "Activate Gift of the Martyr","Dark Magician","Silver Fang",
+    "Activate Sword of the Soul-Eater","Silver Fang","Activate Mage Power",
+    "Silver Fang","Activate Stop Defense","Ojama Yellow",
+    "Set Demotion","Battle Phase","Silver Fang attacks",
+    "Ojama Yellow"
+  ],
+  wc07_37: [
+    "Activate Mystical Space Typhoon","Face-down card","Flip Summon Copycat",
+    "Patrician of Darkness","Flip Summon Guardian Sphinx","Activate Dust Tornado",
+    "Face-down card","Flip Summon Penguin Soldier",[],
+    "Activate United We Stand","Copycat","Activate Megamorph",
+    "Guardian Sphinx","Battle Phase","Copycat attacks",
+    "Guardian Sphinx attacks","Penguin Soldier attacks"
+  ],
+  wc07_39: [
+    "Activate Mask of Restrict","Activate Skill Drain","Flip Summon Man-Eater Bug",
+    "Activate Creature Swap","Man-Eater Bug","Activate Emergency Provisions",
+    "Skill Drain",-1,"Summon Breaker the Magical Warrior",
+    "Use Breaker the Magical Warrior","Swords of Revealing Light","Battle Phase",
+    "Doomcaliber Knight attacks","Man-Eater Bug","Breaker the Magical Warrior attacks"
+  ],
+  wc07_47: [
+    "Flip Summon Hane-Hane","Pyramid Turtle","Flip Summon Hane-Hane",
+    "Pyramid Turtle","Flip Summon Night Assailant","Pyramid Turtle",
+    "Flip Summon Night Assailant","Spirit Reaper","Summon Blue-Eyes White Dragon",
+    [0, 1],"Activate Change of Heart","Despair from the Dark",
+    "Battle Phase","Blue-Eyes White Dragon attacks","Despair from the Dark attacks"
+  ],
+  wc07_s001: [
+    "Activate Pot of Greed","Activate Book of Moon","Gravekeeper's Spy",
+    "Flip Summon Gravekeeper's Spy","Gravekeeper's Spear Soldier","Attack Position",
+    "Activate Call of the Haunted","Dragon Piper","Activate United We Stand",
+    "Skelengel","Activate Big Bang Shot","Skelengel",
+    "Activate Rush Recklessly","Skelengel","Battle Phase",
+    "Skelengel attacks","Spirit Reaper","Skelengel attacks",
+    "Spirit Reaper","Gravekeeper's Spear Soldier attacks","Needle Worm"
+  ],
+  wc07_s004: [
+    "Activate Mystical Space Typhoon","Heart of Clear Water","Activate Change of Heart",
+    "Blue-Eyes White Dragon","Flip Summon Man-Eater Bug","Big Koala",
+    "Yes","Attack Position","Activate United We Stand",
+    "Archfiend of Gilfer","Battle Phase","Archfiend of Gilfer attacks",
+    "Giant Germ","Man-Eater Bug attacks","Parasite Paracide",
+    "Green Baboon, Defender of the Forest attacks","Blue-Eyes White Dragon attacks","Shining Angel attacks"
+  ],
 };
 function attempt(row,steps){
   let count=0;
@@ -272,16 +373,21 @@ function attempt(row,steps){
 }
 (async()=>{
   const snapshot=JSON.stringify(DUEL_PUZZLES),cards=[];
-  assert.equal(DUEL_PUZZLES.length,40);
+  assert.equal(DUEL_PUZZLES.length,55);
   assert.deepEqual(DuelPuzzles.tiers,["Beginner","Intermediate","Advanced"]);
   const groups=DuelPuzzles.groups();
   for(const [tier,rows] of groups.entries()){
     assert.deepEqual(rows.slice(0,12),DUEL_PUZZLES.slice(tier*12,tier*12+12));
   }
   assert.deepEqual(groups.map(rows=>rows.slice(12).map(row=>row.id)),
-    [["wct06_18"],["wct06_16","wct06_29"],["wct06_22"]]);
+    [
+      ["wct06_18", "wc07_15", "wc07_02", "wc07_06", "wc07_14"],
+      ["wct06_16", "wct06_29", "wc07_01", "wc07_25", "wc07_35", "wc07_40", "wc07_56", "wc07_s002"],
+      ["wct06_22", "wc07_37", "wc07_39", "wc07_47", "wc07_s001", "wc07_s004"]
+    ]);
   for(const [i,row] of DUEL_PUZZLES.entries()){
-    if(i>=36)assert.equal(row.id,"wct06_"+[16,18,22,29][i-36]);
+    if(i>=40)assert(row.id.startsWith("wc07_"));
+    else if(i>=36)assert.equal(row.id,"wct06_"+[16,18,22,29][i-36]);
     else assert.equal(row.id,["begin","inter","advance"][Math.floor(i/12)]+"_"+String(i%12+1).padStart(2,"0"));
     const d=attempt(row);
     assert.equal(d.turnPlayer,0);
@@ -306,7 +412,8 @@ function attempt(row,steps){
     for(const [p,a,q,b] of row.equips){
       const eq=d.players[p].zones[a],target=d.players[q].zones[b];
       assert.equal(eq.equippedTo,target);
-      assert(target.links.some(l=>l.from===eq&&l.stats));
+      if(DM.effectOf(eq.card.no).equipShield)assert.equal(target.data.shield,eq);
+      else assert(target.links.some(l=>l.from===eq&&l.stats));
     }
     if(row.id==="advance_09"){
       assert(!d.mainActions(0).some(o=>o.label==="Activate Ring of Destruction"));
@@ -316,12 +423,12 @@ function attempt(row,steps){
     // Gorilla for exactly 1000 damage before the turn limit is checked.
     if(row.id==="advance_09")assert.deepEqual(end,{winner:0,reason:"lp"});
     else assert.equal(end.reason,"turn-limit",row.id);
-    const steps=solutions[i+1].slice();
+    const steps=(solutions[row.id]??solutions[i+1]).slice();
     const fresh=attempt(row,steps);
     assert.notEqual(fresh.players[0].zones,d.players[0].zones);
     assert.equal((await fresh.run()).winner,0,row.id);
     assert.equal(steps.length,0,row.id+" unused steps "+steps);
-    const inputs=solutions[i+1].slice();
+    const inputs=(solutions[row.id]??solutions[i+1]).slice();
     const standard=attempt(row,inputs);
     standard.opts.puzzle=false;
     // Fixtures already start at Main Phase 1, after Draw and Standby.
@@ -330,9 +437,10 @@ function attempt(row,steps){
     assert.equal(standard.over?.winner,0,row.id+" regular duel");
     assert.equal(inputs.length,0,row.id+" unused regular duel steps");
   }
-  assert.equal(cards.length,2986);
-  assert.equal(new Set(cards).size,468);
+  assert.equal(cards.length,3196);
+  assert.equal(new Set(cards).size,523);
+
 
   assert.equal(JSON.stringify(DUEL_PUZZLES),snapshot);
-  console.log("All 40 setups and turn limits checked. All solutions won in both puzzle and regular duel modes.");
+  console.log("All 55 setups and turn limits checked. All solutions won in both puzzle and regular duel modes.");
 })();

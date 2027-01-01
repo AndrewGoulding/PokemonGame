@@ -393,9 +393,12 @@ window.DuelCircuit=(()=>{
       c.imageSmoothingEnabled=false;
       box(0,0,480,384,"#091528");
       text(tier+" puzzles",12,25,19,white);
-      text("Win this turn",466,25,16,mint,160,true);
-      for(const [i,row] of rows.entries()){
-        const x=12+i%5*92,y=39+Math.floor(i/5)*91;
+      const start=Math.max(0,Math.floor(cursor/5)-2)*5;
+      const end=Math.min(rows.length,start+15);
+      text("Win this turn   "+(cursor+1)+"/"+rows.length,466,25,16,mint,192,true);
+      for(let i=start;i<end;i++){
+        const row=rows[i];
+        const x=12+i%5*92,y=39+Math.floor((i-start)/5)*91;
         const side=row.players[0],no=side.hand[0]||side.zones[0][1];
         thumbnail(view,no,puzzleName(i),x,y,88,87,62,cursor===i);
         if(cleared[row.id]){

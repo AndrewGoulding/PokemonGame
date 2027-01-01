@@ -1286,7 +1286,7 @@
         if (chosen.length >= Math.min(need, list.length)) return need > 1 ? chosen : chosen[0];
         return undefined;
       }
-      if(k==="b"&&!req.cancel&&need>1&&req.min>0){
+      if(k==="b"&&!req.cancel&&need>1&&req.min>=0){
         const chosen=list.filter(e=>e.chosen).map(e=>e.k);
         if(chosen.length>=req.min)return chosen;
       }

@@ -3729,7 +3729,7 @@
       for (const c of d.players[q].grave.filter((c) => C.isMonster(c.no) && isT(c.no, "Machine"))) await d.banish(c, "effect"); } } });
 
   // ===== Traps =====
-  define("Metalmorph", { activate: { when: ["any", "before-damage"], stays: true, can: (d, ctx) => up(d).length > 0, targetFirst: true, target: (d, link) => pickMon(d, link, "Equip Metalmorph to which monster?", (z) => z.faceUp),
+  define("Metalmorph", { equipStats: { atk: 300, def: 300 }, activate: { when: ["any", "before-damage"], stays: true, can: (d, ctx) => up(d).length > 0, targetFirst: true, target: (d, link) => pickMon(d, link, "Equip Metalmorph to which monster?", (z) => z.faceUp),
     resolve: async (d, link) => { const t = t0(d, link); if (!t || !t.faceUp || !link.zone || !d.locate(link.zone)) { if (link.zone) link.zone.data.discard = true; return; } await d.equip(link.zone, t, { atk: 300, def: 300 }); await d.event({ type: "equipped", p: link.p, card: link.card, zone: t }); } },
     equipBattleStats: (d, z, p, o, attacking) => (attacking && o ? { atk: Math.floor(d.atkOf(o) / 2) } : null) });
   define("Tragedy", { activate: { when: "position", can: (d, ctx) => ctx.event.p !== ctx.p && ctx.event.zone && ctx.event.zone.faceUp && ctx.event.zone.defense, resolve: async (d, link) => H.destroyAll(d, d.monsters(1 - link.p).filter((z) => z.defense)) } });
@@ -5471,7 +5471,7 @@
       if (d.locate(z)) await d.toHand(c, "effect"); else if (inGrave(d, c)) await d.toHand(c, "effect");
     } }));
   define("Fusion Sword Murasame Blade", equipX(warrior, { atk: 800 }, { cannotBeDestroyed: (d, z, p, why) => why !== "battle" && !!z.equippedTo && !!d.locate(z.equippedTo) }));
-  define("Heart of Clear Water", equipX((d, z) => d.atkOf(z) < 1300, null));
+  define("Heart of Clear Water", equipX((d, z) => d.atkOf(z) < 1300, null, { equipShield: true }));
   DM.EFFECTS[N("Heart of Clear Water")].activate.resolve = async (d, link) => { const t = t0(d, link); if (await attach(d, link, t, null)) t.data.shield = link.zone; };
   const smokeLike = (fn) => async (d, c, p, from, why) => { if (why === "destroyed" && from && from.zone >= 5 && from.z && from.z.equippedTo) await fn(d, c, p); };
   define("Smoke Grenade of the Thief", equipX(anyMon, null, { onToGrave: smokeLike(async (d, c, p) => {
@@ -5483,7 +5483,7 @@
   define("Gravity Axe - Grarl", equipX(anyMon, { atk: 500 }, { freezesOpp: true }));
   define("Rod of Silence - Kay'est", equipX(anyMon, { def: 500 }, { rodOfSilence: true }));
   define("Shooting Star Bow - Ceal", equipX(anyMon, { atk: -1000 }, { givesDirect: true }));
-  define("Twin Swords of Flashing Light - Tryce", equipX(anyMon, { atk: -500 }, { givesTwice: true }));
+  define("Twin Swords of Flashing Light - Tryce", equipX(anyMon, { atk: -500 }, { givesTwice: true, equipStats: { atk: -500 } }));
   Object.assign(DM.EFFECTS[N("Twin Swords of Flashing Light - Tryce")].activate, { cost: discardCost(null, "Send which card from your hand to the Graveyard?") });
   define("Wicked-Breaking Flamberge - Baou", equipX(anyMon, { atk: 500 }, { equipBattleStats: (d, z, r, o) => { if (o && d.controllerOf(o) !== r) o.data.baouNeg = d.turn; return null; } }));
   Object.assign(DM.EFFECTS[N("Wicked-Breaking Flamberge - Baou")].activate, { cost: discardCost(null, "Send which card from your hand to the Graveyard?") });
