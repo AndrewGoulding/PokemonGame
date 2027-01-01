@@ -585,6 +585,7 @@
       if (batch) batch.waiting = waiting;
       if(l.i<5&&this.phase==="battle")this.players[l.p].flags.mirage?.lost.push(z);
       c.destroyedTurn = this.turn; if (why === "battle") c.battleDestroyedTurn = this.turn;
+      if(this.opts.puzzle && z.data.ojama)await this.damage(l.p,300,"effect");
       if (why === "battle" && c.token && c.token.burn) await this.damage(1 - l.p, c.token.burn, "effect");
       await this.sendToGrave(c, why === "battle" ? "battle" : "destroyed");
       const graveTriggers = destroyedStats && (why === "battle" || why === "effect") &&
@@ -761,6 +762,7 @@
       z.faceUp = true;
       await this.emit({ type: "flip", zone: z, p: l.p, how });
       z.data.faceUpSince=this.turn;
+      if(this.opts.puzzle && how==="effect")z.data.flippedByEffect=true;
       if(how!=="flip-summon"&&this.allZones(1-l.p).some(t=>effectOf(t.card.no)?.flipWatch))
         await this.event({type:"turned-up",p:l.p,zone:z,card:z.card});
       const e = effectOf(z.card.no);
@@ -1139,6 +1141,7 @@
     // summon rules and original effects, and discard inherited hooks on exit.
     fieldEffect(z,skipSync=false) {
       const own=effectOf(z.card.no);
+      if(this.opts.puzzle && own?.toon && CardInfo.name(z.card.no)==="Toon Alligator")return null;
       const inherited=z.data?.medicine;
       const sync=skipSync ? null : z.links?.find(k=>k.kind==="equip"&&k.from?.data.sync&&this.live(k.from));
       if(!inherited&&!sync)return own;
@@ -1234,7 +1237,11 @@
       for (let k = chain.length - 1; k >= 0 && !this.over; k--) {
         const link = chain[k];
         await this.emit({ type: "resolve", link });
-        if (!link.negated && link.zone && !this.locate(link.zone) && !link.fromMonster && CardInfo.isMonster(link.card.no) === false) link.negated = true;
+        // A one-shot Spell like Soul Reversal still resolves in NT after
+        // Emergency Provisions sends it to the Graveyard.
+        const needsField = !this.opts.puzzle || link.stays;
+        if (needsField && !link.negated && link.zone && !this.locate(link.zone) &&
+            !link.fromMonster && CardInfo.isMonster(link.card.no) === false) link.negated = true;
         await this.runEffect(link);
         // (a Spell or Trap that doesn't stay goes to the graveyard; one negated goes too)
         const l = link.zone && this.locate(link.zone);
@@ -1249,6 +1256,7 @@
     async settle() {
       this.checkWin();
       if (this.resolving) return;
+      while(this.controlTriggers?.length && !this.over)await this.buildChain([this.controlTriggers.shift()]);
       while (this.pendingEvents.length && !this.over) await this.respondWindow(this.pendingEvents.shift());
     },
 
@@ -1576,7 +1584,8 @@
             if(e?.lion&&this.summonTributes(p).some(z=>CardInfo.type(z.card.no)===12))
               acts.push({act:"summon",card:c,tributes:1,lion:true,label:"Tribute Beast-Warrior"});
             if(!angel&&e?.freeNormal?.(this,p)&&this.freeMonsterZone(p)>=0)acts.push({act:"summon",card:c,tributes:0,free:true,label:"Without Tribute"});
-            const t = e && e.noTributeIfOnly && pl.hand.length === 1 ? 0 : tributesFor(no, e);
+            const ocean=this.opts.puzzle && CardInfo.attribute(no)===window.DuelMonsters.ATTR.WATER && [0,1].some(q=>this.live(this.fieldZone(q))?.ocean);
+            const t = e && e.noTributeIfOnly && pl.hand.length === 1 ? 0 : tributesFor(no, e, ocean?1:0);
             if(t===2&&pl.flags.burial===this.turn&&this.freeMonsterZone(p)>=0&&this.players.every(side=>side.grave.some(m=>CardInfo.isMonster(m.no))))
               acts.push({act:"summon",card:c,tributes:0,burial:true,label:"Tribute Burial"});
             if(t===3&&!e?.exactTributes&&this.summonTributes(p).some(m=>this.live(m)?.tripleTribute))
@@ -1902,7 +1911,7 @@
       if (z.data.cannotAttackTurn === this.turn || this.players[p].flags.noAttackTurn === this.turn) return false;
       if (z.data.cannotAttackUntil > this.turn || this.liveWith("noAttacksAtAll")) return false;
       if (z.data.boundBy && this.locate(z.data.boundBy) && this.live(z.data.boundBy)) return false;
-      if (e && e.noAttackOnSummonTurn && z.data.quickAttack!==this.turn && z.placedTurn === this.turn && !(CardInfo.kind(z.card.no)==="fusion"&&this.stats(z).level<=4&&this.liveWith("smallFusion"))) return false;
+      if (e && e.noAttackOnSummonTurn && !(this.opts.puzzle && e.toon && z.data.flippedByEffect) && z.data.quickAttack!==this.turn && z.placedTurn === this.turn && !(CardInfo.kind(z.card.no)==="fusion"&&this.stats(z).level<=4&&this.liveWith("smallFusion"))) return false;
       if(e?.attackCost&&!z.negated&&this.players[p].lp<=e.attackCost)return false;
       if (e && e.cannotAttack && !z.negated && e.cannotAttack(this, z, p)) return false;
       if (e && e.attackTribute && !z.negated && !this.tributable(p).some(m=>m!==z)) return false;
@@ -2197,9 +2206,9 @@
     }
   };
   Object.assign(API, TURN);
-  function tributesFor(no, e) {
+  function tributesFor(no, e, reduction=0) {
     if (e && e.tributes != null) return e.tributes;
-    const lv = CardInfo.level(no);
+    const lv = CardInfo.level(no)-reduction;
     return lv >= 7 ? 2 : lv >= 5 ? 1 : 0;
   }
 
@@ -2372,7 +2381,10 @@
     }
   });
   DM.equip = equip;
-  const field = (fn) => ({ activate: { resolve: async () => {} }, aura: (d, src, sp, z) => (z.faceUp && H.isMon(d, z) ? fn(d, d.stats(z) && baseOf(d, z), z, sp) : null) });
+  const field = (fn) => ({ activate: { resolve: async () => {} },
+    // In NT, Sogen reads the type already applied by DNA Surgery.
+    aura: (d, src, sp, z, p, stats) => z.faceUp && H.isMon(d,z)
+      ? fn(d, d.opts.puzzle && stats ? stats : baseOf(d,z), z, sp) : null });
   // (the type and attribute a monster has before field effects: its own and its links')
   function baseOf(d, z) { const no = z.card.no, tk = z.card.token; return tk ? { type: tk.type, attribute: tk.attribute } : { type: C.type(no), attribute: C.attribute(no) }; }
   const burn = (n) => ({ activate: { resolve: async (d, link) => d.damage(1 - link.p, n, "effect") } });
@@ -2504,7 +2516,13 @@
   define("Cyber Shield", DM.equip((d, z) => isName(z.card, ["Harpie Lady", "Harpie Lady Sisters", "Cyber Harpie Lady"]), { atk: 500 }));
   define("Shine Palace", DM.equip((d, z) => d.stats(z).attribute === ATTR.LIGHT, { atk: 700 }));
   define("Megamorph", DM.equip(() => true, (d, z) => {
-    const p = d.controllerOf(z), mine = d.players[p].lp, theirs = d.players[1 - p].lp, base = C.atk(z.card.no);
+    const eq=d.opts.puzzle && z.links.find(l=>l.kind==="equip"&&isName(l.from.card,"Megamorph"));
+    const p = d.controllerOf(eq?eq.from:z), mine = d.players[p].lp, theirs = d.players[1 - p].lp, base = C.atk(z.card.no);
+    // The original ATK changes before applying Shadow Ghoul's continuous bonus.
+    if(d.opts.puzzle && mine!==theirs){
+      const bonus=d.fieldEffect(z)?.selfStats?.(d,z,d.controllerOf(z))?.atk || 0;
+      return {setAtk:(mine<theirs?base*2:Math.floor(base/2))+bonus};
+    }
     // (its ATK becomes double its original ATK, or half: set, in the order it applies)
     return mine < theirs ? { setAtk: base * 2 } : mine > theirs ? { setAtk: Math.floor(base / 2) } : null;
   }));
@@ -2518,7 +2536,12 @@
   define("Fuhma Shuriken", Object.assign(DM.equip((d, z) => /Ninja/.test(C.name(z.card.no)), { atk: 700 }),
     { onToGrave: async (d, c, p, from) => { if (from && from.zone != null) await d.damage(1 - p, 700, "effect"); } }));
   define("Cestus of Dagla", DM.equip((d, z) => d.stats(z).type === typeNo("Fairy"), { atk: 500 }));
-  define("Big Bang Shot", DM.equip(() => true, { atk: 400 }));
+  define("Big Bang Shot", { ...DM.equip(() => true, { atk: 400 }),
+    givesPiercing: d=>d.opts.puzzle,
+    onLeave: async (d,eq)=>{
+      const m=eq.equippedTo;
+      if(d.opts.puzzle && m && d.locate(m))await d.banish(m.card,"effect");
+    } });
   define("Mask of Brutality", Object.assign(DM.equip(() => true, { atk: 1000, def: -1000 }),
     { standby: async (d, z, p) => { if (p !== d.turnPlayer||d.liveWith("maskGuard",p)) return; if (d.players[p].lp >= 1000 && (await d.yesNo(p, "Pay 1000 LP to keep Mask of Brutality?"))) await d.payLp(p, 1000); else await d.destroy(z, "cost"); } }));
   define("Demotion", DM.equip(() => true, { level: -2 }));
@@ -2558,7 +2581,19 @@
   define("The Big March of Animals", { activate: { can: (d, ctx) => up(d, ctx.p).some(z => H.isType(d, z, "Beast")), resolve: async (d, link) => {
     const beasts = up(d, link.p).filter((z) => H.isType(d, z, "Beast")); for (const z of beasts) await d.addTemp(z, { atk: 200 * beasts.length }, link.card); } } });
   define("Limiter Removal", { activate: { can: (d, ctx) => up(d, ctx.p).some(z => H.isType(d, z, "Machine")), resolve: async (d, link) => {
-    for (const z of up(d, link.p).filter((z) => H.isType(d, z, "Machine"))) { await d.addTemp(z, { atkMult: 2 }, link.card); z.data.destroyAtEnd = d.turn; } } } });
+    for (const z of up(d, link.p).filter((z) => H.isType(d, z, "Machine"))) {
+      if(d.opts.puzzle){
+        // NT fixes the doubled ATK at resolution. Later equips and a new
+        // Field Spell still apply, even if DNA Surgery changes the type.
+        const doubled=2*d.atkOf(z), field=d.fieldZone(link.p);
+        await d.addLink(z,{until:d.turn,stats:(duel,m,stats)=>{
+          const next=duel.fieldZone(link.p);
+          const bonus=next && next!==field && duel.live(next)?.aura?.(duel,next,link.p,m,link.p,stats);
+          return {setAtk:doubled+(bonus?.atk||0)};
+        }});
+      }else await d.addTemp(z,{atkMult:2},link.card);
+      z.data.destroyAtEnd=d.turn;
+    } } } });
 
   // ----- Destruction -----
   define("Dark Hole", { activate: { can: (d) => mons(d).length > 0, resolve: async (d, link) => H.destroyAll(d, oppMon(d, link).concat(d.monsters(link.p))) } });
@@ -2810,6 +2845,7 @@
   // (a Fusion's materials: those it names; or, for one made from "any" of a kind (Five-Headed Dragon's five Dragons),
   // the ones the player picks from those that can be, x.choose: { from, count })
   DM.fusionMaterials = async (d, p, x) => {
+    if(x.alternative && await d.yesNo(p,"Use "+d.name(x.alternative[0])+" instead of "+d.name(x.materials[0])+"?"))return x.alternative;
     if (!x.choose) return x.materials;
     const picked = await d.pickCards(p, "Choose " + x.choose.count + " Fusion Materials to send away for " + d.name(x.fusion) + ".", x.choose.from, null, { count: x.choose.count, min: x.choose.count });
     return picked && picked.length === x.choose.count ? picked : x.materials;
@@ -2905,7 +2941,7 @@
 
   // ----- Field Spells this game's own templates don't read -----
   define("The Sanctuary in the Sky", { activate: { resolve: async () => {} } });
-  define("A Legendary Ocean", { activate: { resolve: async () => {} }, aura: (d, src, sp, z) => (isMon(d, z) && z.faceUp && d.stats(z) && C.attribute(z.card.no) === ATTR.WATER ? { atk: 200, def: 200, level: -1 } : null) });
+  define("A Legendary Ocean", { ocean:true, activate: { resolve: async () => {} }, aura: (d, src, sp, z) => (isMon(d, z) && z.faceUp && d.stats(z) && C.attribute(z.card.no) === ATTR.WATER ? { atk: 200, def: 200, level: -1 } : null) });
   define("Harpies' Hunting Ground", { activate: { resolve: async () => {} }, aura: (d, src, sp, z) => (isMon(d, z) && z.faceUp && C.type(z.card.no) === typeNo("Winged Beast") ? { atk: 200, def: 200 } : null) });
   define("Skyscraper", { activate: { resolve: async () => {} } });
 
@@ -3024,7 +3060,8 @@
   define("Numinous Healer", { activate: { when: "lp-damage", can: (d, ctx) => ctx.event.p === ctx.p, resolve: async (d, link) => d.heal(link.p, 1000 + 500 * d.players[link.p].grave.filter((c) => isName(c, "Numinous Healer")).length) } });
   define("Attack and Receive", { activate: { when: "lp-damage", can: (d, ctx) => ctx.event.p === ctx.p, resolve: async (d, link) => d.damage(1 - link.p, 700 + 300 * d.players[link.p].grave.filter((c) => isName(c, "Attack and Receive")).length, "effect") } });
   define("Ceasefire", { activate: { resolve: async (d, link) => { for (const z of mons(d).filter((z) => !z.faceUp)) { z.faceUp = true; await d.emit({ type: "flip", zone: z, p: d.controllerOf(z), how: "no-effect" }); }
-    await d.damage(1 - link.p, 500 * mons(d).filter((z) => C.kind(z.card.no) === "effect").length, "effect"); } } });
+    await d.damage(1 - link.p, 500 * mons(d).filter((z) => C.kind(z.card.no) === "effect" ||
+      (d.opts.puzzle && C.kind(z.card.no)==="ritual" && DM.effectOf(z.card.no))).length, "effect"); } } });
   define("The Spell Absorbing Life", { activate: { resolve: async (d, link) => { for (const z of mons(d).filter((z) => !z.faceUp)) { z.faceUp = true; await d.emit({ type: "flip", zone: z, p: d.controllerOf(z), how: "no-effect" }); }
     await d.heal(link.p, 400 * mons(d).filter((z) => C.kind(z.card.no) === "effect").length); } } });
   define("Backup Soldier", { activate: { can: (d, ctx) => H.graveMon(d, ctx.p).length >= 5, resolve: async (d, link) => {
@@ -3189,7 +3226,9 @@
   define("Kaiser Glider", { battleImmune: (d, z, p, other) => d.atkOf(other) === d.atkOf(z), onDestroyed: async (d, z, p) => { const t = await d.pickZone(p, "Return which monster to its owner's hand?", () => true, { area: "monster" }); if (t) await d.toHand(t.card); } });
   define("Spear Dragon", { piercing: true, afterAttack: async (d, z) => { if (d.locate(z)) await d.changePosition(z, true); } });
   define("Goblin Attack Force", { afterAttack: async (d, z) => { z.data.toDefenseAtEnd = true; } });
-  define("Sasuke Samurai", { beforeDamage: async (d, z, p, target) => { if (target && !target.faceUp) { await d.destroy(target, "effect"); return "stop"; } } });
+  define("Sasuke Samurai", { startAttackDamage: async(d,z,target)=>{
+    if(d.opts.puzzle && !target.faceUp){await d.destroy(target,"effect");return true;}
+  }, beforeDamage: async (d, z, p, target) => { if (target && !target.faceUp) { await d.destroy(target, "effect"); return "stop"; } } });
   define("Jirai Gumo", { beforeAttack: async (d, z, p) => { if (!(await H.coinCall(d, p))) await d.payLp(p, Math.floor(d.players[p].lp / 2)); } });
   define("Dark Elf", { attackCost: 1000 });
   define("Panther Warrior", { attackTribute: true });
@@ -3291,7 +3330,9 @@
       'Can attack directly unless your opponent controls a face-up Toon. If they do, this card must attack a Toon.',
       bonus
     ].filter(Boolean).join(" ");
-    define(no, { toon: true, normalIf: hasWorld, flipIf: hasWorld, noSpecial: true, noAttackOnSummonTurn: true,
+    // In Sol e Luna, Toon Gemini Elf can be Set before Toon World is active.
+    const summonOk=(d,p)=>hasWorld(d,p) || (d.opts.puzzle && name==="Toon Gemini Elf");
+    define(no, { toon: true, normalIf: summonOk, flipIf: summonOk, noSpecial: true, noAttackOnSummonTurn: true,
       cannotAttack: (d, z, p) => z.data.flipTurn === d.turn || !hasWorld(d, p),
       directAttack: (d, z, p) => !opposingToon(d, p),
       canTarget: (d, z, p, target) => !opposingToon(d, p) || faceUpToon(target) });
@@ -4341,7 +4382,14 @@
     const subs = pool.filter((c) => { const e = DM.effectOf(c.no); return e && e.fusionSub; });
     for (const f of d.players[p].fusion) {
       const need = DM.FUSIONS[f.no];
-      if (!subs.length || !need || (filter && !filter(f)) || out.some((o) => o.fusion === f)) continue;
+      const exact=out.find(o=>o.fusion===f);
+      if (!subs.length || !need || (filter && !filter(f)) || (exact && !d.opts.puzzle)) continue;
+      if(exact){
+        if(exact.choose || exact.materials.includes(subs[0]))continue;
+        // Save one named material for a later summon, even when all are present.
+        exact.alternative=[subs[0],...exact.materials.slice(1)];
+        continue;
+      }
       search: for (const s of subs) for (let k = 0; k < need.length; k++) {
         const used = [s];
         if (need.every((no, j) => { if (j === k) return true; const c = pool.find((x) => !used.includes(x) && x.no === no); if (c) used.push(c); return !!c; })) { out.push({ fusion: f, materials: used }); break search; }
@@ -4625,7 +4673,14 @@
     if (ev.type !== "position-changed" || ev.zone !== z || !ev.from.faceUp || ev.from.defense || !ev.defense || !d.players[p].hand.length) return;
     const cs = await d.pickCards(p, "Put which cards from your hand on the bottom of your Deck?", d.players[p].hand, null, { count: d.players[p].hand.length, min: 0 });
     for (const c of cs || []) await d.toDeck(c, false, "effect"); } });
-  define("Ameba", { onControl: async (d, z, from, to) => { if (!z.data.ameba) { z.data.ameba = true; await d.damage(to, 2000, "effect"); } } });
+  define("Ameba", { onControl: async (d, z, from, to) => { if(z.data.ameba)return;
+    z.data.ameba=true;
+    // A control change can occur inside Mystic Box. Wait for it to finish
+    // before offering the new controller's trigger to counter traps.
+    if(d.opts.puzzle){
+      (d.controlTriggers ||= []).push({p:to,card:z.card,zone:z,fromMonster:true,speed:1,
+        label:d.name(z.card),targets:[],data:{},resolve:async()=>d.damage(to,2000,"effect")});
+    }else await d.damage(to,2000,"effect"); } });
   define("Griggle", { onControl: async (d, z, from) => { if (!z.data.griggle) { z.data.griggle = true; await d.heal(from, 3000); } } });
 
   // ----- On the field -----
@@ -5457,7 +5512,7 @@
       z.data.returnTo = 1 - link.p; await attach(d, link, z, null); } });
   define("The Mask of Remnants", Object.assign({ activate: { resolve: async (d, link) => { if (link.zone && d.locate(link.zone) && !link.zone.equippedTo) await d.toDeck(link.card, "shuffle", "effect"); } } }, { onLeave: steal.onLeave }));
   // (an Equip Card to another monster: Tailor of the Fickle)
-  const movable = (d, s) => { const e = DM.effectOf(s.card.no) || {}; return s.faceUp && C.isSpell(s.card.no) && C.icon(s.card.no) === ICON.EQUIP && s.equippedTo && d.locate(s.equippedTo) && !s.data.union && !s.data.revived && !s.data.bound && !e.onLeave; };
+  const movable = (d, s) => { const e = DM.effectOf(s.card.no) || {}; return s.faceUp && C.isSpell(s.card.no) && C.icon(s.card.no) === ICON.EQUIP && s.equippedTo && d.locate(s.equippedTo) && !s.data.union && !s.data.revived && !s.data.bound && (!e.onLeave || isName(s.card,"Big Bang Shot")); };
   const newHome = (d, s, z, p) => z.faceUp && z !== s.equippedTo && (!(DM.effectOf(s.card.no) || {}).equipOk || DM.effectOf(s.card.no).equipOk(d, z, p));
   DM.moveEquip = (movable,newHome) => ({ can: (d, ctx) => H.st(d).some((s) => movable(d, s) && up(d).some((z) => newHome(d, s, z, ctx.p))),
     target: (d, link) => H.target(d, link, "Move which Equip Card?", (s, q, i) => i >= 5 && movable(d, s) && up(d).some((z) => newHome(d, s, z, link.p)), { area: "spell" }),
@@ -5985,7 +6040,7 @@
       if (!l) return false;
       for (const g of this.xGuards.slice()) if (g.test(this, z, l)) { await g.instead(this, z); return false; }
       const L = top(this);
-      z.card.xBy = L ? L.p : null; z.card.xDied = { p: l.p, defense: z.defense, faceUp: z.faceUp };
+      z.card.xBy = this.opts.puzzle && this.reactionSource ? this.reactionSource.p : L ? L.p : null; z.card.xDied = { p: l.p, defense: z.defense, faceUp: z.faceUp };
       const ok = await o.destroy.call(this, z, why, by);
       // (Cloning's token, with its original)
       if (ok && z.data.xClone && this.locate(z.data.xClone) && inGrave(this, z.card)) await this.destroy(z.data.xClone, "effect");
@@ -6321,8 +6376,10 @@
   define("Rope of Life", { activate: { when: "battle-destroyed", can: (d, ctx) => ctx.event.card.owner === ctx.p && inGrave(d, ctx.event.card) && d.players[ctx.p].hand.length > 0 && H.canSummonHere(d, ctx.p),
     cost: async (d, link) => { for (const c of d.players[link.p].hand.slice()) await d.discard(link.p, c, "cost"); return true; },
     resolve: async (d, link) => { const c = link.event.card; if (!inGrave(d, c)) return; const z = await ss(d, link.p, c); if (z) z.links.push({ kind: "self", stats: { atk: 800 } }); } } });
+  // Gust checks the destruction event even if Butterfly Dagger has
+  // already returned to the hand by the time responses open.
   const lostST = (kind) => ({ activate: { when: "destroyed",
-    can: (d, ctx) => { const c = ctx.event.card; return ctx.event.p === ctx.p && !!c && !c.token && C["is" + kind](c.no) && c.xBy === 1 - ctx.p && inGrave(d, c) && H.st(d).some((z) => z !== ctx.zone); },
+    can: (d, ctx) => { const c = ctx.event.card; return ctx.event.p === ctx.p && !!c && !c.token && C["is" + kind](c.no) && c.xBy === 1 - ctx.p && (inGrave(d, c) || (d.opts.puzzle && c.graveTurn===d.turn)) && H.st(d).some((z) => z !== ctx.zone); },
     targetFirst: true, target: (d, link) => H.target(d, link, "Destroy which Spell or Trap Card?", (z, q, i) => i >= 5 && z !== link.zone, { area: "spell" }),
     resolve: async (d, link) => { const z = t0(d, link); if (z) await d.destroy(z, "effect"); } } });
   define("Driving Snow", lostST("Trap"));
@@ -7562,7 +7619,9 @@
   const ritualLevel = (d, c) => { const l = d.zoneOf(c); return l ? d.stats(l.z).level : C.level(c.no); };
   const sumTo = (levels, n) => { let can = new Set([0]); for (const v of levels) { const nx = new Set(can); for (const s of can) if (s + v <= n) nx.add(s + v); can = nx; } return can.has(n); };
   const abyssPool = (d, p, m) => d.players[p].hand.filter((c) => c !== m && C.isMonster(c.no)).concat(d.monsters(p).map((z) => z.card));
-  const abyssOk = (d, p, m) => C.kind(m.no) === "ritual" && C.attribute(m.no) === ATTR.DARK && sumTo(abyssPool(d, p, m).map((c) => ritualLevel(d, c)), C.level(m.no));
+  // Enter the Abyss uses NT's over-level tribute for Relinquished.
+  const overLevel = (d,m) => d.opts.puzzle && isName(m,"Relinquished");
+  const abyssOk = (d, p, m) => C.kind(m.no) === "ritual" && C.attribute(m.no) === ATTR.DARK && (overLevel(d,m) ? abyssPool(d,p,m).length>0 : sumTo(abyssPool(d, p, m).map((c) => ritualLevel(d, c)), C.level(m.no)));
   define("Contract with the Abyss", { activate: {
     can: (d, ctx) => (H.canSummonHere(d, ctx.p) || d.monsters(ctx.p).length > 0) && d.players[ctx.p].hand.some((m) => abyssOk(d, ctx.p, m)),
     resolve: async (d, link) => {
@@ -7572,7 +7631,7 @@
       let total = 0;
       while (total < need) {
         const rest = (x) => pool.filter((c) => c !== x && !picked.includes(c)).map((c) => ritualLevel(d, c));
-        const c = await d.pickCard(p, "Tribute monsters whose Levels add up to exactly " + need + " (" + total + " so far).", pool, (x) => !picked.includes(x) && total + ritualLevel(d, x) <= need && sumTo(rest(x), need - total - ritualLevel(d, x)));
+        const c = await d.pickCard(p, (overLevel(d,m)?"Tribute a monster of at least Level ":"Tribute monsters whose Levels add up to exactly ") + need + " (" + total + " so far).", pool, (x) => overLevel(d,m) || !picked.includes(x) && total + ritualLevel(d, x) <= need && sumTo(rest(x), need - total - ritualLevel(d, x)));
         if (!c) return;
         picked.push(c); total += ritualLevel(d, c);
       }
@@ -7664,7 +7723,7 @@
   const create1 = DM.create;
   DM.create = function (opts) {
     const d = create1.call(this, opts), ma0 = d.mainActions, cp0 = d.changePosition;
-    d.mainActions = function (p) { const a = ma0.call(this, p); return fao(this) ? a.filter((x) => x.act !== "position" && x.act !== "flip-summon") : a; };
+    d.mainActions = function (p) { const a = ma0.call(this, p); return fao(this) ? a.filter((x) => x.act !== "position" && (this.opts.puzzle || x.act !== "flip-summon")) : a; };
     d.changePosition = async function (z, defense) { if (defense && z.faceUp && fao(this)) return; return cp0.call(this, z, defense); };
     return d;
   };

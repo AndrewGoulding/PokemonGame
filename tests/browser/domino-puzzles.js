@@ -49,8 +49,41 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert(await s.eval(()=>Save.write(Game.player).ok));
     await s.page.reload();await s.boot();
     assert((await s.player()).flags.duelPuzzles.begin_03);
+    // Intermediate 10 needs two nonadjacent tributes, followed by Gust
+    // after Gearfried destroys the dagger and it returns to our hand.
+    await s.eval(()=>{
+      const create=DuelPuzzles.create;
+      DuelPuzzles.create=(p,o)=>{
+        const human=o.controllers[0];
+        o.controllers[0]={choose(d,r){
+          window.promptType=r.type;
+          window.options=r.options.map(x=>x.label);
+          return human.choose(d,r);
+        }};
+        return window.puzzleDuel=create(p,o);
+      };
+    });
+    await press();await menu();
+    for(let i=0;i<3;i++)await press("ArrowDown");
+    await press();await menu();await press("ArrowDown");await press();await grid();
+    for(let i=0;i<3;i++)await press("ArrowLeft");
+    await press();await wait(()=>window.promptType==="main");
+    await press();await press();await wait(()=>window.promptType==="zones");
+    await press();await press("ArrowRight");await press("ArrowRight");await press();
+    await wait(()=>window.promptType==="main" && puzzleDuel.players[0].grave.length===2);
+    await press("ArrowDown");await press("ArrowDown");
+    for(let i=0;i<3;i++)await press("ArrowLeft");
+    await press("ArrowRight");await press();await press();
+    await wait(()=>window.promptType==="zones" && options.includes("Gearfried the Iron Knight"));
+    await press();
+    await wait(()=>window.promptType==="yesno");await press();
+    await wait(()=>window.promptType==="respond" && options.includes("Gust"));await press();
+    await wait(()=>window.promptType==="zones" && options.includes("Spell Absorption"));
+    await press();
+    await wait(()=>window.promptType==="main" && puzzleDuel.players[1].grave.length===1);
+    assert.equal(await s.eval(()=>puzzleDuel.name(puzzleDuel.players[1].grave[0])),"Spell Absorption");
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
-    console.log("Computer, puzzle grid, restart, one-turn clear, inventory and save passed.");
-  }catch(e){await s.shot("failure");console.error(s.errors);throw e;}
+    console.log("Computer, puzzle grid, restart, one-turn clear, inventory, save, multi-tribute and Gust response passed.");
+  }catch(e){await s.shot("failure");console.error(s.errors,await s.eval(()=>[window.promptType,window.options]));throw e;}
   finally{await s.close();}
 })();
