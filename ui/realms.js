@@ -452,17 +452,17 @@ window.DominoStory = (() => {
   }
   async function voyage(say,warp,docks) {
     await warp({map:docks.map,...docks.arrive});
-    guest("rd_yugi",3,4,"down");
-    guest("rd_joey",4,5,"down");
-    guest("rd_tea",5,6,"down");
-    guest("sc_person_49",6,7,"down");
+    const party=["rd_yugi","rd_joey","rd_tea","sc_person_49"];
+    party.forEach((sprite,i)=>guest(sprite,3+i,5,"down"));
     await say(["Yugi: {PLAYER}! Over here! This is the ship to Duelist Kingdom.",
       "Téa: Joey, Tristan and I are coming too. We're all going to help you get Grandpa back.",
       "All aboard! Last call for Duelist Kingdom!"]);
-    for (const [who,n] of [["rd_yugi",0],["rd_joey",1],["rd_tea",2],["sc_person_49",3],["player",3]]) {
-      await Overworld.act([{who,moves:[...Array(n).fill("walk_left"),...Array(who==="player"?5:n+2).fill("walk_up")]}]);
-      if (who!=="player") Overworld.removeObject(who);
+    // Board from the gangway end of the row so nobody walks through a friend.
+    for(const [i,who] of party.entries()){
+      await Overworld.act([{who,moves:[...Array(i).fill("walk_left"),...Array(3).fill("walk_up")]}]);
+      Overworld.removeObject(who);
     }
+    await Overworld.act([{who:"player",moves:["walk_up","walk_up","walk_left","walk_up","walk_up","walk_up"]}]);
     await Overworld.fadeToBlack();
     const pier=World.map(docks.map), top=pier.top;
     pier.top=false; // Hide the pier lamps and shrubs above the actors.
@@ -500,14 +500,11 @@ window.DominoStory = (() => {
     {...actor("rd_weevil",5,4,"down"),drawScale:finalistScale,script:"Domino_Practice_weevil",id:93},
     {...actor("rd_rex",9,4,"down"),drawScale:finalistScale,script:"Domino_Practice_rex",id:94}
   ];
-  const island = [
-    {...actor("rd_yugi",4,8,"right"), script:"Domino_KingdomYugi", id:91},
-    {...actor("rd_weevil",10,8,"left"), script:"Domino_Weevil", id:92}
-  ];
   const trail={
+    weevil:["rd_weevil",10,5,"Weevil","","Think you can do better than Yugi?","My insects lost?! Fine. Take my Star Chip."],
     phantom:["sc_kaiba",8,4,"Ghost of Kaiba","You look surprised. Who else could hold all three Blue-Eyes?","Will you face the ghost of Kaiba?","That dragon refused my order! Who interfered with the computer?"],
     mako:["sc_person_52",10,7,"Mako","You're standing on my fishing line!","The tide's turning. Care to test your sea legs?","You've earned a share of the catch. Save some for your friends!"],
-    mai:["rd_mai",4,6,"Mai","That kid Joey thinks I can read a card through its back.","Could you spot my Harpies coming?","You saw through the perfume trick! Keep that between us."],
+    mai:["rd_mai",10,5,"Mai","Wheeler finally figured out my little secret.","Could you spot my Harpies coming?","You saw through the perfume trick! Keep that between us."],
     rex:["rd_rex",8,6,"Rex","Mai sent me down here to knock Joey out. He wants to put his Time Wizard on the line!","How about a warm-up before I take him on?","That settles it. I'm bringing out Red-Eyes against Joey."],
     panik:["rd_person_030",4,4,"Panik","Your friend Mai left her chips with me. Hard to win when you can't see what's attacking.","Dare to play in the dark?","Take the chips! Just get that light out of my eyes!"],
     bakura:["sc_yami_bakura",11,5,"Bakura","That ring around my neck? Look closer. See your reflection moving in the cards?","Shall we play a Shadow Game?","Where am I? Last thing I remember, we were all sitting round the fire."],
@@ -534,6 +531,8 @@ window.DominoStory = (() => {
   async function conversation(map,run,say,choose){
     const story=run.story||{}, stage=run.stage||0;
     const save=(key,value)=>{(run.story ||= {})[key]=value;return true;};
+    if(map==="DK_Glade")return say("Yugi: Look at the leaves above the field. You can tell where the moth is by the way they move.");
+    if(map==="DK_Meadow")return say("Joey: I thought she could see right through the cards. Then the wind changed and I got a noseful of perfume!");
     if(map==="DK_Beach"){
       if(run.wins.rex)return say("Joey: I put Red-Eyes in a sleeve. First thing I'm gonna do back home is show Serenity what I won.");
       if(story.wager)return say(story.wager==="trust"?"Joey: You were right. If I'm gonna bet on Baby Dragon, I'd better keep him safe till the clock strikes.":"Joey: I hear ya. If I lose that little clock, I'm the one who has to tell Yugi.");
@@ -635,10 +634,17 @@ window.DominoStory = (() => {
     const rules=Realms.kingdom, site=rules.sites.find(s=>s.map===map);
     const person=(key,[sprite,x,y],i)=>({...actor(sprite,x,y,"down"),id:100+i,script:"Domino_Island_"+key});
     const guide=person("travel",["rd_tea",12,7],0);
-    if(map==="RD_40")return [...island,guide];
+    if(map==="RD_40")return [{...actor("rd_yugi",4,8,"right"),script:"Domino_KingdomYugi",id:91},guide];
     if(map==="RD_42")return [guide];
     if(!site || !run)return [];
     const companion=friends[map]?[person("support",friends[map],10)]:[];
+    if(map==="DK_Glade" || map==="DK_Meadow"){
+      const glade=map==="DK_Glade";
+      return [
+        {...actor(glade?"rd_yugi":"rd_joey",4,5,"right"),id:91,script:"Domino_Island_support"},
+        {...person(site.foes[0],trail[site.foes[0]],0),movement:"face_left"}
+      ];
+    }
     if(site.foes)return site.foes.map((k,i)=>{
       const rival=person(k,trail[k],i);
       if(run.wins[k] && k==="phantom")rival.sprite="rd_rare_hunter";
@@ -660,9 +666,29 @@ window.DominoStory = (() => {
       g.fillStyle="#ffde63";g.fillRect(x-5+i,y+i,11-2*i,1);
     }
   }
-  async function islandScene(key,say) {
+  async function islandScene(key,say,run) {
+    if(key==="DK_Glade" || key==="DK_Meadow"){
+      const glade=key==="DK_Glade", foe=glade?"weevil":"mai";
+      if(!Realms.kingdom.official(run,foe))return;
+      if(glade){
+        await speech("Weevil","See that silk between the trees, Yugi? Every turn you waste gets me closer to Great Moth!",["Petit Moth","Cocoon of Evolution"]);
+        await speech("Yugi","I can see the cocoon. What I couldn't see was where you'd hidden the rest of your insects.");
+        await speech("Yugi","Now the whole swarm is out in the open. Dark Magician, clear a path!",["Dark Magician"]);
+        await Overworld.shake(5,{x:1,y:1});
+        await speech("Weevil","My beautiful swarm! Fine, take your chip. I've still got enough to challenge your friend.");
+      }else{
+        await speech("Mai","This next card is Harpie Lady. Want to bet a chip on it, Wheeler?");
+        await speech("Joey","You haven't even drawn it yet!");
+        await speech("Mai","Then you'll be very surprised when I play it.",["Harpie Lady"]);
+        await say("A breeze stirs the wildflowers. Joey leans across the field and sniffs.");
+        await speech("Joey","Wait a minute. That's the same perfume I smelled the last time you played a Harpie!");
+        await speech("Joey","Your trick's up, Mai. Time Wizard, let's see what Baby Dragon grows into!",["Time Wizard","Thousand Dragon"]);
+        await speech("Mai","Well played, Wheeler. Let's see if your friend can beat me without that clock.");
+      }
+      return;
+    }
     const lines={
-      DK_Beach:["Joey: Smell that? Somebody's cooking fish!","Mai: You can have lunch after you earn a few chips. Rex is looking for you, Wheeler."],
+      DK_Beach:["Joey: Smell that? Somebody's cooking fish!","Rex: Lunch can wait, Wheeler. I want a shot at that Time Wizard!"],
       DK_Woods:["A campfire flickers between the trees. A whistle cuts through the dark.","Mai: That eliminator took my chips. Watch the shadows behind his castle!"],
       DK_Cave:["Tristan: Joey! Can you hear me?","Joey: Down here! Some guys in bandannas shoved me into this cave.","Yugi: Para and Dox duel as a team. Pick one of us to back you up!"],
       DK_Gate:["Yugi: There's the castle. Kaiba's been waiting on the steps since we got here.","Téa: He says his little brother went missing inside."],
@@ -727,10 +753,9 @@ window.DominoStory = (() => {
     await broadcast("pegasus_2","Welcome, duelists! See that castle on the hill? I'll be waiting inside.");
     await broadcast("pegasus","Your glove holds "+start+" Star Chips. Win "+goal+" in total to earn a place in my castle.");
     await broadcast("pegasus_4","Each side stakes one chip per duel. Lose or concede and it goes to your opponent. Draw and you both keep your chips.");
-    await broadcast("pegasus_3","Beat a duelist once and move on. Rematches are for practice. Lose your last chip and you're out!");
     await say(["You received a dueling glove and "+start+" Star Chips!",
       "Yugi: Check your Star Chips in the Trunk's Inventory. If you lose them all, come see me here on the left.",
-      "Joey: Weevil is on the right! Talk to Téa by the lift to explore the island."]);
+      "Joey: Weevil headed for Moth Glade! Talk to Téa by the lift for the island map."]);
   }
   async function weevilIntro(say) {
     await speech("Weevil","Looking for Exodia? Try the bottom of the ocean!");

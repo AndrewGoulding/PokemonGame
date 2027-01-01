@@ -460,7 +460,7 @@ assert.deepEqual(legacy.realms.decks,r.decks);
 })().catch(e=>{console.error(e);process.exitCode=1;});
 
 const maps=Object.values(WORLD_MAPS).filter(m=>m.realm==="yugioh");
-assert.equal(maps.length,131);
+assert.equal(maps.length,133);
 require("../ui/follower");
 const trainer=Player.create("TEST");
 trainer.party=[Party.create("Pikachu",10)];
@@ -485,7 +485,7 @@ for(const name of reachable){
   if(WORLD_MAPS[name].triggers.some(t=>t.script==="Domino_ArenaEnter"))reachable.add("SC_57");
 }
 assert.deepEqual(maps.filter(m=>!reachable.has(m.name)).map(m=>m.name),[]);
-console.log("All 131 Duel Monsters maps have assets and routes in the travel and warp data.");
+console.log("All 133 Duel Monsters maps have assets and routes in the travel and warp data.");
 
 // Track distinct opponents, including a tag match, without counting introductions.
 {
@@ -588,10 +588,11 @@ for (const start of [exit,{map:"SC_23",x:8,y:0},{map:"SC_23",x:9,y:0}]) {
   assert.equal(run.chips,2);
   assert(!rules.restart(run));
   for(const result of [undefined,{winner:-1},{winner:null}])
-    assert.equal(rules.settle(run,"weevil",result),0);
+    assert.equal(rules.settle({chips:2,wins:{}},"weevil",result),0);
   assert.equal(rules.settle(run,"weevil",{winner:1,reason:"conceded"}),-1);
   assert.equal(rules.enter(f).chips,1);
-  assert.equal(rules.settle(run,"weevil",{winner:1}),-1);
+  assert.equal(rules.settle(run,"weevil",{winner:1}),0);
+  assert.equal(rules.settle(run,"rex",{winner:1}),-1);
   assert(!rules.official(run,"weevil"));
   assert.equal(rules.settle(run,"weevil",{winner:0}),0);
   assert(rules.restart(run));
@@ -625,9 +626,17 @@ for (const start of [exit,{map:"SC_23",x:8,y:0},{map:"SC_23",x:9,y:0}]) {
     assert(m.triggers.some(t=>reached.has(at(t.x,t.y))),site.map);
   }
   for(const key of ["para","dox"]){
-    const tag={chips:5,wins:{}};
-    assert.equal(rules.settle(tag,key,{winner:null}),0);
-    assert.equal(rules.settle(tag,key,{winner:1}),-1);
+    for(const winner of [null,1]){
+      const attempt={chips:2,wins:{}};
+      assert.equal(rules.settle(attempt,key,{winner}),winner===1?-1:0);
+      for(const opponent of ["para","dox","keith"])assert(!rules.official(attempt,opponent));
+      if(winner===1){
+        assert(rules.stranded(attempt));
+        assert(rules.restart(attempt));
+        assert(rules.official(attempt,key));
+      }
+    }
+    const tag={chips:4,wins:{}};
     assert.equal(rules.settle(tag,key,{winner:0}),2);
     assert.equal(tag.chips,6);
     assert.deepEqual(tag.wins,{para:true,dox:true});

@@ -45,9 +45,8 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert.deepEqual(await s.eval(()=>matches[0]),[["Para",40],["Yugi",40],["Dox",40]]);
     assert.deepEqual(await s.eval(()=>Game.player.flags.duelKingdom.wins),{para:true,dox:true});
     await place("DK_Cave",11,5);
-    await choose();
     await s.press("z");await idle();
-    assert.deepEqual(await s.eval(()=>matches[1]),[["Para",40],["Téa",40],["Dox",40]]);
+    assert.equal(await s.eval(()=>matches.length),1);
     assert.equal(await s.eval(()=>Game.player.flags.duelKingdom.chips),6);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
   }finally{await s.close();}

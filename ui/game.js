@@ -4021,20 +4021,25 @@
     await persist();
   }
 
-  async function islandTravel(run) {
+  const onIsland = map => /^RD_4[012]$/.test(map) || map.startsWith("DK_");
+  function islandPlaces(run) {
     const rules=Realms.kingdom;
-    const sites=rules.sites.filter(site=>rules.accessible(run,site));
-    const labels=sites.map(site=>{
-      if(!site.foes)return site.name;
-      return site.name+" "+site.foes.filter(k=>run.wins[k]).length+"/"+site.foes.length;
+    const places=rules.sites.filter(site=>rules.accessible(run,site)).map(site=>{
+      const [x,y]=site.marker;
+      const remaining=site.foes?.filter(k=>rules.available(run,k) && run.chips<rules.goal).length;
+      const name=site.name+(remaining==null?"":remaining?"  "+remaining+" left":"  ✓");
+      return {map:site.map,x,y,name,site,preview:"assets/world/maps/"+(WORLD_MAPS[site.map].image||site.map)+".png"};
     });
-    const choice=await multichoice("Star Chips: "+run.chips+"/"+rules.goal+". Where to?",0,0,[...labels,"Stay here"],{shown:6});
-    if(!sites[choice])return;
-    const {map,x,y}=sites[choice];
+    places.push({name:"Ferry to Domino",map:"ferry",x:112,y:121,preview:"assets/world/maps/RD_24.png"});
+    return places;
+  }
+
+  async function islandTravel(run,{map,x,y}) {
     await realmWarp({map,x,y,facing:"up"});
     if(map!=="RD_40" && !run.visited?.[map]){
-      await DominoStory.islandScene(map,say);
+      await DominoStory.islandScene(map,say,run);
       (run.visited ||= {})[map]=true;
+      await persist();
     }
   }
 
@@ -4046,11 +4051,11 @@
     if(map==="DK_Gate" && stage>0)return say(["Kaiba: Your next stop is the Duel Hall.",travel]);
     if(map==="DK_Hall" && stage>=4)return say(["Joey: Go get Grandpa back! Head to Pegasus Castle.",travel]);
     const key=rules.bracket[stage]||"pegasus";
-    const rematch=!!player.flags.duelKingdomCleared;
-    if(!rematch && rules.sites.find(s=>s.map===map)?.stage>stage)return say(travel);
+    if(player.flags.duelKingdomCleared || stage>=rules.bracket.length)return say("The tournament is over. Grandpa is safe at home.");
+    if(rules.sites.find(s=>s.map===map)?.stage>stage)return say(travel);
     const [sprite,,,name,line,ask,won]=DominoStory.castle[key];
     const talk=text=>DominoStory.speech(name,text,[],key==="pegasus"?{portrait:"pegasus_2",time:"DUELIST KINGDOM",live:true}:null);
-    if(!rematch&&!run.castleMet?.[key]){
+    if(!run.castleMet?.[key]){
       if(key==="kaiba"&&run.story?.brother)await say(["You tell Kaiba how Mokuba gave back the stolen glove.",
         "Kaiba: He was trying to save my company? That idiot. He could've gotten hurt.","Kaiba looks away and quietly shuts his briefcase."]);
       if(key==="mai"&&run.wins.panik)await say(["Mai drops a handful of Star Chips into your palm.",
@@ -4062,10 +4067,10 @@
       await talk(line);
       (run.castleMet ||= {})[key]=true;
     }
-    if(!await confirm(name+": "+(rematch?"One more game for old times' sake?":ask)))return;
+    if(!await confirm(name+": "+ask))return;
     const result=await duelActivity("match",YUGIOH_DUELISTS[key]);
-    if(!result || rematch)return;
-    if(!rules.advance(run,key,result))return say([result.winner===1?name+": You'll have to try harder than that.":"The duel ends in a draw.","Your place is safe. Speak to "+name+" to try again."]);
+    if(!result)return;
+    if(!rules.advance(run,key,result))return say([result.winner===1?name+": You'll have to try harder than that.":"The duel ends in a draw.","Your place in this round is safe."]);
     await talk(won);
     if(key==="pegasus"){
       await DominoStory.triumph(say,run.story);
@@ -4095,7 +4100,7 @@
     if (!run) return;
     const key=script==="Domino_Weevil"?"weevil":script.slice("Domino_Island_".length);
     const status=()=>"Star Chips: "+run.chips+" / "+rules.goal;
-    if(key==="travel")return islandTravel(run);
+    if(key==="travel")return dominoMap();
     if(key==="castle")return castleMatch(run);
     if(key==="support"){
       if(f.duelKingdomCleared)return say("Grandpa's back at Kame Game. Joey calls every day with news about Serenity.");
@@ -4113,16 +4118,19 @@
       }
       await say([status(),f.duelKingdomCleared?"Yugi: We did it! Grandpa's safe at home.":run.chips>=rules.goal?
         "Yugi: You're qualified! Talk to Téa to head to "+(run.stage>=4?"Pegasus Castle":run.stage?"the Duel Hall":"the Castle Steps")+".":
-        "Yugi: Find Téa by the lift to explore. Win one chip per opponent. Rematches are for practice."]);
+        "Yugi: Find Téa by the lift to explore. Each opponent stakes a Star Chip."]);
       return;
     }
     if (!run.chips) return say("Empty glove! Talk to Yugi at the landing to start a new run.");
     const weevil=key==="weevil";
-    if(!weevil && !DominoStory.trail[key])return;
+    if(!DominoStory.trail[key])return;
+    if(key==="keith" && run.finished?.dox)return say("Keith: You didn't get past the brothers. I've got nothing to say to you.");
     const official=rules.official(run,key);
+    if(!official || f.duelKingdomCleared) return say(run.chips>=rules.goal ?
+      "Your glove is full. The qualifiers are over." : "You already faced this opponent. Look for another duel on the island map.");
     const tag=rules.opponents(key).length===2;
-    if(official && key==="keith" && !run.wins.dox)return say("Keith: Get past Para and Dox first. Then we'll talk.");
-    const [,,,name,line,ask,won]=weevil?[null,10,8,"Weevil","","Duel me?","My insects lost?! Fine. Take my Star Chip."]:DominoStory.trail[key];
+    if(key==="keith" && !run.wins.dox)return say("Keith: Get past Para and Dox first. Then we'll talk.");
+    const [,,,name,line,ask,won]=DominoStory.trail[key];
     if (weevil && !f.duelWeevilMet) {
       await DominoStory.weevilIntro(say);
       f.duelWeevilMet=true;
@@ -4133,15 +4141,15 @@
     let rival=YUGIOH_DUELISTS[key];
     if(tag){
       const gain=rules.chipsAtStake(run,key);
-      const wager=official ? "Win "+gain+" Star Chip"+(gain===1?"":"s")+" or lose one." : "Practice only. No chips at stake.";
+      const wager="Win "+gain+" Star Chip"+(gain===1?"":"s")+" or lose one.";
       if(!await confirm(name+": Tag duel against Para and Dox? "+wager+"\n"+status()))return;
       const partners=rules.tagPartners.map(k=>YUGIOH_DUELISTS[k]);
       const pick=await multichoice("Who will be your tag partner?",0,0,[...partners.map(p=>p.name),"Cancel"]);
       if(!partners[pick])return;
       rival={...YUGIOH_DUELISTS.para,tag:[partners[pick],YUGIOH_DUELISTS.dox]};
-    }else if (!await confirm(name+": "+(official?ask+" One chip each.\n"+status():"Practice duel? No chips at stake.")))return;
+    }else if (!await confirm(name+": "+ask+" One chip each.\n"+status()))return;
     const result=await duelActivity("match",rival);
-    if (!result || !official) return;
+    if (!result) return;
     const change=rules.settle(run,key,result);
     if(change>0){
       await say([name+": "+won,status()]);
@@ -4151,10 +4159,11 @@
         "Tristan: That message on the terminal… It's from Kaiba! He shut down the hologram from Domino. He's alive!"]);
       await DominoStory.islandAfter(key,run,say);
       if(run.chips===rules.goal)await say("Your glove is full! Travel to the Castle Steps and challenge Kaiba.");
-    }else if(change<0){
-      await say([name+": That chip's mine!",status(),!run.chips || rules.stranded(run)?
-        "Talk to Yugi at the landing to restart the qualifiers.":"You can challenge "+name+" again."]);
-    }else await say(["A draw! Both duelists keep their chips.",status()]);
+    }else{
+      await say([change<0?name+": That chip's mine!":"A draw! Both duelists keep their chips.",status(),
+        !run.chips || rules.stranded(run)?"Talk to Yugi at the landing to restart the qualifiers.":
+        "Find another opponent on the island map."]);
+    }
     await persist();
   }
 
@@ -4637,6 +4646,10 @@
   }
 
   async function duelDestinations() {
+    if(onIsland(player.location.map) && player.flags.duelKingdomArrived){
+      await kingdomOpening();
+      return dominoMap();
+    }
     const choices = ["Domino City map"];
     if (player.flags.duelBattleCity) choices.push("Battle City");
     if (player.flags.duelOtherDestinations) choices.push("Other destinations");
@@ -4862,17 +4875,22 @@
     { map: "RD_06", name: "Kame Game Shop", x: 106, y: 69, arrive: { x: 13, y: 6, facing: "left" }, maps: /^RD_0[67]$/ },
     { map: "SC_26", preview:"assets/world/maps/SC_26.png", unlock: "duelKaibaCorp", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 1, y: 7, facing: "right" }, maps: KAIBA_CORP },
     { map: "SC_Reception", unlock: "duelTournament", name: "Tournament Arena", x: 106, y: 18, arrive: {x:9,y:10,facing:"up"}, maps: /^SC_(57|Reception)$/, preview:"assets/world/maps/SC_57.png" },
-    { map: "RD_24", unlock: "duelSolomonSoulTaken", name: "Domino Docks", x: 145, y: 100, arrive: {x:6,y:8,facing:"up"}, maps: /^(RD_(24|40|41|42)|DK_\w+)$/, preview:"assets/world/maps/RD_24.png" }
+    { map: "RD_24", unlock: "duelSolomonSoulTaken", name: "Domino Docks", x: 145, y: 100, arrive: {x:4,y:7,facing:"up"}, maps: /^(RD_(24|40|41|42)|DK_\w+)$/, preview:"assets/world/maps/RD_24.png" }
   ];
-  async function dominoMap({viewOnly=false}={}) {
-    const loc = player.location, PLACES = DOMINO_PLACES.filter(p=>!p.unlock || player.flags[p.unlock]);
-    const here = PLACES.findIndex(p=>p.maps.test(loc.map));
+  async function dominoMap({viewOnly=false,city=false}={}) {
+    const loc=player.location;
+    const run=!city && onIsland(loc.map) && player.flags.duelKingdom;
+    const PLACES=run ? islandPlaces(run) : DOMINO_PLACES.filter(p=>!p.unlock || player.flags[p.unlock]);
+    const here=PLACES.findIndex(p=>run ? p.map===(/^RD_4[12]$/.test(loc.map)?"RD_40":loc.map) : p.maps.test(loc.map));
     let at = loc.map === TIME_MACHINE.under.map ? 1 : Math.max(0,here);
     const spot = (x,y) => "left:"+(x/2.4)+"%;top:"+(y/1.6)+"%";
     show("scene");
     clearMenu();
     Screen.say("");
-    scene.innerHTML = '<div class="town-map domino-map"><img class="tm-map" src="assets/town-map/domino.png" alt="Map of Domino City">' +
+    const backdrop=run ? '<div class="town-map domino-map kingdom-map"><img class="tm-map" src="assets/town-map/kingdom.png" alt="Map of Duelist Kingdom">'+
+      '<div class="dk-title">Duelist Kingdom</div><div class="dk-chips">Star Chips '+run.chips+'/'+Realms.kingdom.goal+'</div>' :
+      '<div class="town-map domino-map"><img class="tm-map" src="assets/town-map/domino.png" alt="Map of Domino City">';
+    scene.innerHTML = backdrop +
       PLACES.map((p) => '<img class="dm-marker" src="assets/town-map/domino-marker.png" alt="" style="' + spot(p.x, p.y) + '">').join("") +
       '<img class="dm-cursor" src="assets/town-map/domino-cursor.png" alt="">' +
       '<div class="dm-inset"><img class="dm-pic" alt=""><img class="dm-frame" src="assets/town-map/domino-frame.png" alt=""></div>' +
@@ -4893,8 +4911,17 @@
     });
     show("world"); await Overworld.resume();
     if (viewOnly) return;
+    if(run && selected>=0 && (selected!==here || loc.map!==PLACES[selected].map)){
+      const place=PLACES[selected];
+      if(place.map==="ferry")return dominoMap({city:true});
+      return islandTravel(run,place.site);
+    }
     if (selected < 0 || selected === here) {
-      if (WORLD_MAPS[loc.map].triggers.some(t=>t.x===loc.x && t.y===loc.y && (t.script==="Domino_WorldMap" || (["RD_06","RD_40"].includes(loc.map) && t.script==="SacredCards_BackToTown")))) {
+      if(World.triggersAt(loc.map,loc.x,loc.y).some(t=>t.script==="Domino_Island_travel")){
+        await Overworld.act([{who:"player",moves:["walk_up"]}]);
+        return;
+      }
+      if (WORLD_MAPS[loc.map].triggers.some(t=>t.x===loc.x && t.y===loc.y && (t.script==="Domino_WorldMap" || (["RD_06","RD_40","RD_42"].includes(loc.map) && t.script==="SacredCards_BackToTown")))) {
         const dir=loc.y===0?"down":loc.y===WORLD_MAPS[loc.map].height-1 || loc.map==="SC_57"?"up":loc.x===0?"right":"left";
         await Overworld.act([{who:"player",moves:["walk_"+dir]}]);
       }
@@ -4972,7 +4999,7 @@
       if (player.realms.area==="duel") {
         items.splice(0,items.length,
           {key:"trunk",label:"Trunk",help:"View your cards and edit your decks."},
-          {key:"dominoMap",label:"Map",help:"View the Domino City map."},
+          {key:"dominoMap",label:"Map",help:onIsland(player.location.map)?"View the Duelist Kingdom map.":"View the Domino City map."},
           {key:"catalog",label:"Card Catalog",help:"Browse the card collection."},cardItem,
           {key:"save",label:"Save"},{key:"option",label:"Option"});
       }

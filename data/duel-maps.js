@@ -295,3 +295,15 @@ for (const [name,title,image,x,y] of [
   passage(lab,5,4,0x64,7,9,0x65); // north / south
   for(const y of [5,6]) passage(level,1,y,0x63,14,y-1,0x62); // west / east
 }
+
+// Forest duel grounds share the same walkable clearing and south trail.
+for(const [name,title] of [["DK_Glade","Moth Glade"],["DK_Meadow","Harpie Meadow"]]){
+  const base=WORLD_MAPS.DK_Woods;
+  WORLD_MAPS[name]={...base,name,title,image:name,top:false,
+    collision:Array.from({length:150},(_,i)=>{
+      const x=i%15,y=Math.floor(i/15);
+      return +(y>=8 ? Math.abs(x-7)>9-y : y<3 || x<2 || x>12);
+    }),
+    elevation:Array(150).fill(3),overTop:Array(150).fill(0),
+    triggers:[{x:7,y:9,script:"Domino_Island_travel"}]};
+}

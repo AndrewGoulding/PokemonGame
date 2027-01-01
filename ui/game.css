@@ -591,3 +591,9 @@
   z-index: 8; image-rendering: pixelated; pointer-events: none;
 }
 .screen:has(> .rescue-opening) > .gba > .textbox { visibility: hidden; }
+
+.kingdom-map .dm-name { font-size:7.8cqh; }
+.dk-chips, .dk-title { position:absolute; top:2%; padding:1% 1.5%; background:#122b4c;
+  color:#ffe496; font-size:5.5cqh; border:1px solid #f5cf7c; white-space:nowrap; }
+.dk-chips { left:1%; font-size:5cqh; }
+.dk-title { right:1%; }

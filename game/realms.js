@@ -146,17 +146,22 @@ window.Realms = (() => {
     start:2, goal:10,
     // Keys here are save data. A win counts once per run, including the original Weevil duel.
     sites:[
-      {map:"RD_40",name:"Landing",x:7,y:8,foes:["weevil"]},
-      {map:"DK_Beach",name:"Shell Beach",x:7,y:8,foes:["mako","mai","rex"]},
-      {map:"DK_Woods",name:"Forest Camp",x:7,y:6,foes:["phantom","panik","bakura"]},
-      {map:"DK_Cave",name:"Bone Cave",x:3,y:8,foes:["bonz","para","dox","keith"]},
-      {map:"DK_Gate",name:"Castle Steps",x:7,y:8},
-      {map:"DK_Hall",name:"Duel Hall",x:7,y:8,stage:1},
-      {map:"DK_Throne",name:"Pegasus Castle",x:7,y:8,stage:4}
+      {map:"RD_40",name:"Landing",x:7,y:8,marker:[112,104]},
+      {map:"DK_Glade",name:"Moth Glade",x:7,y:7,marker:[62,85],foes:["weevil"]},
+      {map:"DK_Meadow",name:"Harpie Meadow",x:7,y:7,marker:[62,46],foes:["mai"]},
+      {map:"DK_Beach",name:"Shell Beach",x:7,y:8,marker:[172,88],foes:["mako","rex"]},
+      {map:"DK_Woods",name:"Forest Camp",x:7,y:6,marker:[112,66],foes:["phantom","panik","bakura"]},
+      {map:"DK_Cave",name:"Bone Cave",x:3,y:8,marker:[172,48],foes:["bonz","para","dox","keith"]},
+      {map:"DK_Gate",name:"Castle Steps",x:7,y:8,marker:[112,32]},
+      {map:"DK_Hall",name:"Duel Hall",x:7,y:8,marker:[139,14],stage:1},
+      {map:"DK_Throne",name:"Pegasus Castle",x:7,y:8,marker:[85,14],stage:4}
     ],
     bracket:["kaiba","mai","keith","joey","pegasus"],
+    available(run,key) {
+      return !run.wins[key] && !run.finished?.[key] && !(key==="keith" && run.finished?.dox);
+    },
     stranded(run) {
-      const left=this.sites.flatMap(s=>s.foes||[]).filter(k=>!run.wins[k]);
+      const left=this.sites.flatMap(s=>s.foes||[]).filter(k=>this.available(run,k));
       return run.chips+left.length<this.goal;
     },
     accessible(run,site) {
@@ -177,6 +182,7 @@ window.Realms = (() => {
       if (run.chips !== 0 && !this.stranded(run)) return false;
       run.chips = this.start;
       run.wins = {};
+      delete run.finished;
       return true;
     },
     tagPartners:["tea","tristan","yugi","joey"],
@@ -184,7 +190,7 @@ window.Realms = (() => {
       return key==="para" || key==="dox" ? ["para","dox"] : [key];
     },
     chipsAtStake(run,key) {
-      const remaining=this.opponents(key).filter(k=>!run.wins[k]).length;
+      const remaining=this.opponents(key).filter(k=>this.available(run,k)).length;
       return Math.max(0,Math.min(this.goal-run.chips,remaining));
     },
     official(run, key) {
@@ -192,8 +198,12 @@ window.Realms = (() => {
     },
     settle(run, key, result) {
       if (!result || !this.official(run,key)) return 0;
-      if (result.winner === 1) { run.chips--; return -1; }
-      if (result.winner !== 0) return 0;
+      if (result.winner !== 0) {
+        // Draws and defeats also close this pairing for the current qualifiers.
+        for(const k of this.opponents(key)) (run.finished ||= {})[k]=true;
+        if(result.winner===1){run.chips--;return -1;}
+        return 0;
+      }
       const gain=this.chipsAtStake(run,key);
       for(const k of this.opponents(key))run.wins[k]=true;
       run.chips+=gain;
