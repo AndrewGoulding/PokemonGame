@@ -815,7 +815,7 @@ window.YUGIOH_SETS = {
       "Guardian Elma", "Hidden Soldiers", "Lady Ninja Yae", "Level Up!",
       "Maiden of the Aqua", "Man-Thro' Tro'", "Mask of Brutality", "Metal Dragon",
       "Mushroom Man #2", "Mystic Swordsman LV6", "Ninjitsu Art of Transformation", "Penumbral Soldier Lady",
-      "Pitch-Dark Dragon", "Primal Seed", "Pyramid of Light", "Rare Fish",
+      "Pitch-Dark Dragon", "Primal Seed", "Rare Fish",
       "Revival Jam", "Ring of Magnetism", "Rocket Jumper", "Shadow Tamer",
       "Soul Rope", "Spell Canceller", "Spiritualism", "Talisman of Spell Sealing",
       "Talisman of Trap Sealing", "The Agent of Judgment - Saturn", "Thunder Dragon", "Troop Dragon",
@@ -1048,7 +1048,7 @@ window.YUGIOH_SETS = {
       "Makyura the Destructor", "Manju of the Ten Thousand Hands", "Maximum Six", "Metalzoa",
       "Molten Zombie", "Orgoth the Relentless", "Pitch-Black Power Stone", "Pixie Knight",
       "Possessed Dark Soul", "Rare Metalmorph", "Red-Eyes Black Metal Dragon", "Rigorous Reaver",
-      "Sanwitch", "Silent Swordsman LV5", "Sphinx Teleia", "The Flute of Summoning Dragon",
+      "Sanwitch", "Silent Swordsman LV5", "The Flute of Summoning Dragon",
       "Time Seal", "Tribute Doll", "Tsukuyomi", "Turtle Raccoon",
       "Wings of Wicked Flame", "World Suppression",
     ],
@@ -1152,7 +1152,7 @@ window.YUGIOH_SETS = {
     item: "slifer-pack", cover: "Exodia the Forbidden One", label: "EX",
     colors: ["#743c10","#db9824"], text: "Mixed • Tier 9",
     common: [
-      "A Hero Emerges", "A Man with Wdjat", "Alligator's Sword", "Andro Sphinx",
+      "A Hero Emerges", "A Man with Wdjat", "Alligator's Sword",
       "Appropriate", "Archfiend Soldier", "Armored Lizard", "Arsenal Bug",
       "Arsenal Summoner", "Autonomous Action Unit", "Battle Footballer", "Beast of Talwar",
       "Beautiful Headhuntress", "Big Koala", "Black Magic Ritual", "Blue Flame Swordsman",
@@ -1209,7 +1209,7 @@ window.YUGIOH_SETS = {
       "Gravekeeper's Cannonholder", "Gravekeeper's Watcher", "Harpie Lady 2", "Horus the Black Flame Dragon LV4",
       "Howling Insect", "Lava Golem", "Master of Oz", "Mirage of Nightmare",
       "Mudora", "Necrovalley", "Return from the Different Dimension", "Royal Keeper",
-      "Silent Magician LV8", "Skull Knight #2", "Theinen the Great Sphinx", "Ultimate Obedient Fiend",
+      "Silent Magician LV8", "Skull Knight #2", "Ultimate Obedient Fiend",
     ],
     ultra: [
       "Ancient Lamp", "Aqua Dragon", "Black Luster Soldier - Envoy of the Beginning", "Card of Demise",
@@ -1232,8 +1232,12 @@ window.YUGIOH_SETS = {
     if (card && rarity[id] !== "-") ids.set(card[0],id);
   });
   const tiers = {common:"c", rare:"r", super:"s", ultra:"u", secret:"x"};
-  // Preserve Holactie’s original Super Rare value for existing collections.
-  rarity[2181] = "s";
+  // Preserve the last booster rarities for copies held in existing collections.
+  rarity[996] = "r";   // Pyramid of Light
+  rarity[999] = "c";   // Andro Sphinx
+  rarity[1000] = "r";  // Sphinx Teleia
+  rarity[1001] = "s";  // Theinen the Great Sphinx
+  rarity[2181] = "s";  // Holactie
   const packById = {};
   for (const [key,set] of Object.entries(window.YUGIOH_SETS)) {
     for (const [tier,code] of Object.entries(tiers)) {

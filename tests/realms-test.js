@@ -248,7 +248,7 @@ for(const key of club.packs){
   for(const k of ["common","rare","super","ultra","secret"])
     for(const name of YUGIOH_SETS[key][k])packIds.push(DM.numberOf(name));
 }
-const reserved=[1956,1957,1958,2165,2181,2624,2625];
+const reserved=[996,999,1000,1001,1956,1957,1958,2165,2181,2624,2625];
 assert.equal(packIds.length,1968+C.memories.length+C.videoGames.length+C.toei.length+C.manga.length+C.anime.length-reserved.length);
 {
   const trunk=Object.fromEntries(reserved.map((id,i)=>[id,i+1]));
