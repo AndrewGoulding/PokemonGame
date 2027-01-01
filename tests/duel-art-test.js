@@ -11,7 +11,7 @@ for(const [id,[naturalWidth,naturalHeight,x,y,size,height=size]] of Object.entri
   assert.deepEqual(drawn,[x,y,size,height,0,0,80,80]);
   assert(x+size<=naturalWidth && y+height<=naturalHeight);
 }
-for(const id of YUGIOH_CARDS.videoGames){
+for(const id of [...YUGIOH_CARDS.videoGames,...YUGIOH_CARDS.toei]){
   assert(files[id] && fs.existsSync(path.join(__dirname,"../assets/yugioh/cards/individual",files[id])),String(id));
 }
 assert.deepEqual(YUGIOH_CARDS.anime.filter(id=>!files[id] && !scenes[id]),[]);
