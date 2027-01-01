@@ -514,10 +514,11 @@ window.RacePortraits=(()=>{
   };
   function rider(p){
     const race=p.race||"human",[width,height,hem]=seats[race];
+    const top=Math.max(0,crops[race][1]-4);
     function pose(dir){
       const src=portrait(p,96,make,false,dir);
       if(!src)return CharacterArt.figure(p,dir);
-      const top=Math.max(0,crops[race][1]-4),c=make(64,hem-top);
+      const c=make(64,hem-top);
       c.getContext("2d").drawImage(src,0,-top);
       return c;
     }
@@ -525,7 +526,8 @@ window.RacePortraits=(()=>{
       const c=document.createElement("canvas");
       c.width=w;c.height=h;return c;
     }
-    return {width,height,face:pose(0),back:pose(1),color:REALM_RACES[race].color};
+    return {width,height,face:pose(0),back:pose(1),side:pose(2),
+      chin:(faces[race][3]-top)/(hem-top),color:REALM_RACES[race].color};
   }
   return {release,battleLayout,trainerFrame,ready:Promise.all(pending),portrait,fieldPose,rider};
 })();

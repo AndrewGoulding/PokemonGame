@@ -73,8 +73,8 @@ window.KartScreen = (() => {
   const driverName=(player,id)=>id===8?player.name:drivers[id][0];
   async function garage(player){
     const [sheet]=await Promise.all([kartImage("drivers.png"),RacePortraits.ready]);
-    const rider=RacePortraits.rider(player);
-    function kart(g,id,lean,boost,frame,front=false){
+    const model=KartModel.create(RacePortraits.rider(player));
+    function kart(g,id,lean,boost,frame,front=false,spin=0){
       g.save();
       g.fillStyle="#26203480";g.beginPath();g.ellipse(0,0,19,4,0,0,7);g.fill();
       if(lean<0&&id<8)g.scale(-1,1);
@@ -82,17 +82,8 @@ window.KartScreen = (() => {
         const pose=front?3:lean?Math.ceil(Math.abs(lean)*2):0;
         g.drawImage(sheet,pose*64,id*64,64,64,-32,-52,64,64);
       }else{
-        // Seat the clothed directional pose behind the engine and rear wheels.
-        const {width,height,back,face,color}=rider;
-        g.drawImage(front?face:back,-width/2+lean*2,-height-8,width,height);
-        for(const x of [-17,10]){
-          rect(g,x,-12,8,13,ink);
-          for(let y=-11+frame%3;y<0;y+=3)rect(g,x+1,y,6,1,"#55506c");
-        }
-        rect(g,-13,-11,26,10,ink);rect(g,-12,-10,24,6,color);
-        rect(g,-7,-10,14,7,ink);
-        for(let y=-9;y<-3;y+=2)rect(g,-6,y,12,1,"#adbed3");
-        for(const x of [-11,8])rect(g,x,-9,3,3,"#ffcf42");
+        const angle=spin||((front?Math.PI:0)-lean*Math.PI/8);
+        g.drawImage(model(angle),-32,-52);
       }
       if(boost)for(const x of [-8,8]){
         rect(g,x-3,-2,6,6+frame%5,"#ff681f");
@@ -284,7 +275,7 @@ window.KartScreen = (() => {
       const spin=(r.spinAngle||0)*Math.PI/32768;
       const lean=spin?Math.sin(spin):+!!keys.right-+!!keys.left;
       g.save();g.translate(120,145);effects(r);
-      kart(g,r.driver,lean,r.boost,frame,Math.cos(spin)<0);
+      kart(g,r.driver,lean,r.boost,frame,Math.cos(spin)<0,spin);
       g.restore();
       mini();
       // The supplied 080c5ef0 sheet has contiguous 8x8 letter tiles at 2..27.
