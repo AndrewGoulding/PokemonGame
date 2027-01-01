@@ -79,7 +79,8 @@ window.KartScreen = (() => {
       if(!suspended){g.fillStyle="#26203480";g.beginPath();g.ellipse(0,0,19,4,0,0,7);g.fill();}
       if(lean<0&&id<8)g.scale(-1,1);
       if(id<8){
-        const pose=front?3:lean?Math.ceil(Math.abs(lean)*2):0;
+        const pose=spin?Math.round(24*Math.acos(Math.cos(spin))/Math.PI):
+          front?24:lean?Math.ceil(Math.abs(lean)*2):0;
         g.drawImage(sheet,pose*64,id*64,64,64,-32,-52,64,64);
       }else{
         const angle=spin||((front?Math.PI:0)-lean*Math.PI/8);
@@ -101,7 +102,7 @@ window.KartScreen = (() => {
       text(g,driverName(player,id),176,96,10,"center");
       surface.px.set(g.getImageData(0,0,c.width,c.height).data);
     }
-    return {kart,preview};
+    return {kart,preview,sheet};
   }
   // AMKE OBJ positions relative to the kart's ground line. Keep the
   // checkpoint simulation independent of screen height and frame rate.
@@ -281,12 +282,10 @@ window.KartScreen = (() => {
         rect(g,-5,-14,10,13,"#a45d13");rect(g,-4,-14,8,11,"#ffd528");rect(g,-2,-13,2,8,white);
       });
       for(const shot of r.shots)project(shot,()=>{
-        if(shot.kind===5){
-          rect(g,-2,-12,4,11,"#ffda20");rect(g,-7,-5,14,4,"#ffe630");return;
-        }
-        rect(g,-7,-5,14,5,white);
-        rect(g,-6,-11,12,8,shot.kind===4?"#4f67ff":shot.kind>=2?"#ed4030":"#21c358");
-        rect(g,-3,-10,4,2,white);
+        if(shot.z)g.translate(0,-shot.z/128);
+        const phase=Math.floor((shot.age||0)/8)%6;
+        const tile=shot.kind===5?18:6*(shot.kind>>1)+phase;
+        g.drawImage(textures.drivers,tile*16,512,16,16,-8,shot.kind===4&&phase%5?-14:-13,16,16);
       });
       for(const b of r.boxes){
         if(b.cool)continue;
@@ -316,7 +315,9 @@ window.KartScreen = (() => {
           effects(b);
           const route=t.lines[b.line],ahead=route.at(b.d*route.length/t.length+10);
           const turn=Math.sin(ahead.angle-b.angle);
-          kart(g,b.id,Math.abs(turn)>.08?Math.sign(turn)*.5:0,b.boost,frame,Math.cos(b.angle-yaw)<0);
+          const spin=b.crash?b.angle-yaw+b.crashAngle*Math.PI/32768:0;
+          kart(g,b.id,spin?Math.sin(spin):Math.abs(turn)>.08?Math.sign(turn)*.5:0,
+            b.boost,frame,Math.cos(b.angle-yaw)<0,spin);
         });
       }
       if(wrap(8-r.d,t.length)<98){
@@ -340,10 +341,10 @@ window.KartScreen = (() => {
         if(k.star&&r.frames%6<3)rect(g,-22,-5,44,6,"#ffed3b");
         if(k.crushed)g.scale(1.15,.35);
         else if(k.caught&&k.hit<58)g.globalAlpha=0;
-        else if(k.hit)g.rotate(.24*Math.sin(k.hit*.55));
+        else if(k.hit&&!k.crash)g.rotate(.24*Math.sin(k.hit*.55));
         if(k.air)g.translate(0,-Math.min(42,k.air/128));
       }
-      const spin=(r.spinAngle||0)*Math.PI/32768;
+      const spin=(r.crashAngle||r.spinAngle||0)*Math.PI/32768;
       const lean=spin?Math.sin(spin):+!!keys.right-+!!keys.left;
       const pose=rescuePose(r);
       // The hook passes behind the driver. Coins pass in front on release.
@@ -388,13 +389,14 @@ window.KartScreen = (() => {
       rect(g,5,5,30,30,ink);rect(g,6,6,28,28,white);rect(g,8,8,24,24,"#292453");
       if(item!=null){
         if(item<=4){
-          rect(g,11,22,18,4,white);rect(g,13,14,14,9,item===4?"#5585ff":item>=2?"#ff4231":"#35ce55");
-          rect(g,16,13,8,3,white);
+          g.drawImage(textures.drivers,(item>>1)*96,512,16,16,8,8,24,24);
+        }else if(item===5){
+          g.drawImage(textures.drivers,288,512,16,16,8,8,24,24);
         }else if(item===7){
           rect(g,15,20,10,8,"#ffdd99");rect(g,11,14,18,8,"#f53136");rect(g,14,11,12,4,"#f53136");
           for(const x of [12,18,24])rect(g,x,15,4,5,white);
           for(const x of [17,21])rect(g,x,23,1,3,ink);
-        }else text(g,({5:"🍌",10:"★",11:"👻",12:"ϟ"})[item]||"?",20,27,18,"center","#ffdf45");
+        }else text(g,({10:"★",11:"👻",12:"ϟ"})[item]||"?",20,27,18,"center","#ffdf45");
         if(!r.wait&&r.uses>1)text(g,"×"+r.uses,32,34,10,"right");
         const label=Kart.names[item]?.replace(/^3 /,"").toUpperCase();
         if(label)letters(label,38,25);
@@ -416,7 +418,7 @@ window.KartScreen = (() => {
   // Advance to each input boundary before changing the held buttons.
   // A slow display may need several simulation steps between draws.
   function raceClock(r,sfx,start){
-    const keys={},bind={arrowleft:"left",arrowright:"right",arrowup:"use",arrowdown:"brake",z:"a",x:"b",
+    const keys={},bind={arrowleft:"left",arrowright:"right",arrowup:"use",c:"throwForward",arrowdown:"brake",z:"a",x:"b",
       r:"reset",select:"reset",backspace:"reset",a:"left",d:"right",w:"use",s:"brake",start:"pause",enter:"pause",m:"pause",escape:"pause"};
     let paused=false,confirming=false,quit=false,count=Kart.gridFrames;
     let last=start,acc=0;
@@ -446,6 +448,7 @@ window.KartScreen = (() => {
       const down=e.type==="keydown";
       // A short tap may start and end between two simulation ticks.
       // Consume one-shot actions on the tick, not on key release.
+      if(action==="use")keys.holdItem=down&&!paused;
       if(!down){
         if(action!=="use"&&action!=="reset")keys[action]=false;
         return;
@@ -614,7 +617,7 @@ window.KartScreen = (() => {
     });
     if(row<0)return;
     const driver=roster[row];
-    await say("Hold A for gas. Steer with Left and Right. B hops / drifts. Down brakes. Up uses items. R recovers. START pauses.");
+    await say("Hold A for gas. Steer with Left and Right. B hops / drifts. Down brakes. Hold Up to trail an item and release to use. Hold Down to fire back or C to throw a banana forward. R recovers. START pauses.");
     const score=drivers.map(()=>0);
     let priorCoins=0,lastRace;
     for(const i of trial?[indices[pick]]:indices){
@@ -629,6 +632,7 @@ window.KartScreen = (() => {
       }
       r.priorCoins=priorCoins;
       r.walletSpace=Player.MAX_MONEY-player.realms.kingdomCoins;
+      textures.drivers=garageArt.sheet;
       const finished=await race(canvas,r,sfx,kart,textures);
       if(!finished){
         Kart.collect(r,player.realms);

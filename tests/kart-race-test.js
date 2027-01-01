@@ -41,6 +41,8 @@ for(const tile of [0x20,0x24,0x26]){
   winner.d=3*r.track.length;
   late.d=r.d+10;
   Kart.tick(r,{use:true});
+  assert(r.shots[0].held);
+  Kart.tick(r,{});
   assert.equal(r.shots[0].target,late);
   late.ghost=60;
   Kart.tick(r,{});

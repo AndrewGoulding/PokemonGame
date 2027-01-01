@@ -264,7 +264,7 @@ window.Kart = (() => {
     k.uses=k.item===1||k.item===3?3:1;
   }
   function use(r,k,pack,backward=k.item===5){
-    if(k.item===null||k.hit)return;
+    if(k.item===null||k.hit||k.trailing)return;
     const kind=k.item;
     if(!--k.uses)k.item=null;
     const others=pack.filter(o=>o!==k&&!o.ghost&&!o.finish&&!o.rescue&&o.crossings<3).sort((a,b)=>a.place-b.place);
@@ -278,21 +278,147 @@ window.Kart = (() => {
       for(const o of others)if(!o.star){hit(o);o.shrink=300;}
     }else{
       const shot={kind,owner:k};
-      launchItem(shot,others,backward);
+      if(k===r){
+        shot.held=true;shot.life=1;shot.armed=r.frames;
+        k.trailing=shot;
+      }else launchItem(shot,others,backward);
       r.shots.push(shot);
     }
   }
-  function launchItem(shot,others,backward){
-    const {kind,owner:k}=shot,offset=backward?-4:3;
-    shot.held=false;
-    shot.target=backward?null:kind===4?others[0]:kind>=2&&kind<=3?others.filter(o=>o.place<k.place).at(-1):null;
-    shot.x=k.x+offset*Math.cos(k.angle);shot.y=k.y+offset*Math.sin(k.angle);
-    shot.angle=k.angle+(backward?Math.PI:0);
-    shot.life=kind===5?1200:300;
+  // AMKE 44ba0, 44d4c, 45dfc, 47aac. One unit is four screen pixels.
+  function trail(s){
+    const k=s.owner;
+    s.x=k.x-2*Math.cos(k.angle);s.y=k.y-2*Math.sin(k.angle);
+  }
+  function launchItem(s,others,backward){
+    const {kind,owner:k}=s;
+    s.held=false;s.age=0;
+    s.target=backward?null:kind===4?others[0]??null:kind===2||kind===3?others.filter(o=>o.place<k.place).at(-1):null;
+    s.angle=k.angle+(backward?Math.PI:0);
+    s.life=kind===5||backward&&kind>=2?1200:300;
+    s.parked=backward&&kind>=2;
+    if(s.parked||kind===5)trail(s);
+    else {s.x=k.x;s.y=k.y;}
+    s.speed=Math.min(kind<2?1600:1856,768+Math.max(0,(k.motion.velocity>>20)*16));
+    if(kind===5&&!backward){s.z=256;s.vz=416;}
   }
   function dropItem(k){
     k.trailing.life=0;
     k.trailing=k.aimItem=null;
+  }
+  // Both blocked axes and an exposed outside corner reflect both
+  // components. In either case the ROM uses the Y damping row.
+  function reflection(t,x,y,dx,dy){
+    const blockX=t.tile(x+dx,y)>=128,blockY=t.tile(x,y+dy)>=128;
+    return {x:blockX||!blockY?-dx:dx,y:blockY||!blockX?-dy:dy,vertical:blockX&&!blockY};
+  }
+  function fly(r,s,pack){
+    if(s.held){trail(s);return;}
+    if(s.age++===0)return;
+    if(s.parked){
+      // 45dd4, 45a3c, 45910. A dropped homing shell waits 96
+      // ticks for the proximity check, then winds up before pursuit.
+      if(s.kind===5||s.age<=97)return;
+      if(!s.wake){
+        s.target=pack.find(o=>o!==s.owner&&!o.ghost&&close(o,s,8));
+        if(!s.target)return;
+        s.wake=30;
+      }else if(!--s.wake){
+        s.parked=false;s.angle-=Math.PI;s.speed=1024;
+      }
+      return;
+    }
+    if(s.kind===5){
+      s.x+=2*Math.cos(s.angle);s.y+=2*Math.sin(s.angle);
+      s.z=Math.max(0,s.z+s.vz);s.vz-=26;
+      if(!s.z)s.parked=true;
+      return;
+    }
+    if(s.kind>=2){
+      s.speed=Math.min([1728,1856,2016][r.engine],s.speed+64);
+      const eligible=o=>o!==s.owner&&!o.ghost&&!o.finish&&!o.rescue;
+      if(s.kind===4)s.target=pack.filter(eligible).sort((a,b)=>a.place-b.place)[0]??null;
+      if(s.target&&!eligible(s.target))s.target=null;
+      if(s.target){
+        let aim=s.target;
+        if(!close(s,aim,24)){
+          const gate=r.track.zone(s.x,s.y)&127;
+          if(gate<r.track.gates){
+            const [x,y]=r.track.raw.lines[0][(gate+1)%r.track.gates];
+            aim={x,y};
+          }
+        }
+        const diff=Math.atan2(aim.y-s.y,aim.x-s.x)-s.angle;
+        s.angle+=clamp(Math.atan2(Math.sin(diff),Math.cos(diff)),-Math.PI/32,Math.PI/32);
+      }
+    }
+    const dx=s.speed*Math.cos(s.angle)/1024,dy=s.speed*Math.sin(s.angle)/1024;
+    const tile=r.track.tile(s.x,s.y);
+    if(tile>=128){
+      if(s.kind>=2){s.life=0;return;}
+      const bounce=reflection(r.track,s.x-dx,s.y-dy,dx,dy);
+      s.angle=Math.atan2(bounce.y,bounce.x);
+      s.x+=bounce.x;s.y+=bounce.y;
+    }else if(tile>=0x20&&tile<=0x28)s.life=0;
+    else {s.x+=dx;s.y+=dy;}
+  }
+  function destroy(s){
+    if(s.held)dropItem(s.owner);
+    s.life=0;
+  }
+  function projectiles(r,pack){
+    for(const s of r.shots)if(s.life&&s.owner)fly(r,s,pack);
+    for(const [i,s] of r.shots.entries()){
+      if(!s.life||!s.owner||s.z>1024||s.held&&s.owner.air)continue;
+      // Resolve shields and projectile pairs before kart contact.
+      for(let j=0;j<i;j++){
+        const other=r.shots[j];
+        if(!other.life||!other.owner||other.z>1024||other.held&&other.owner.air||
+           s.owner===other.owner&&(s.age<8||other.age<8)||!close(other,s,1.25))continue;
+        if(s.held||s.kind!==4||other.kind===4)destroy(s);
+        if(other.held||other.kind!==4||s.kind===4)destroy(other);
+        if(!s.life)break;
+      }
+    }
+    for(const s of r.shots){
+      if(!s.life||!s.owner||s.z>1024||s.held&&s.owner.air)continue;
+      for(const o of pack){
+        if(o===s.owner&&(s.held||s.age<=8)||o.ghost||o.air>=KART_ROM.contact.height||
+           o.invulnerable||o.crushed||o.caught||Math.abs(o.x-s.x)>1||Math.abs(o.y-s.y)>1)continue;
+        if(!o.star)knockout(r,o,s);
+        if(s.kind!==4||s.held||s.parked||s.target===o){destroy(s);break;}
+      }
+    }
+    r.shots=r.shots.filter(s=>s.life&&(s.held||--s.life>0));
+  }
+  function knockout(r,o,s){
+    const human=o===r,banana=s?.kind===5;
+    const duration=human?(banana?81:71):135;
+    // The seven-frame contact lock expires during state 10. A second
+    // impact can then restart the spin without waiting for control.
+    o.air=o.vz=o.hit=o.bump=0;o.hopping=o.ramp=false;o.rebound=null;
+    hit(o,duration,human&&!banana?4:0);
+    o.invulnerable=banana?2:7;
+    o.crash={age:0,banana,human,angle:s?.angle??o.angle};
+    o.motion.velocity=0;o.motion.vectorSpeed=null;
+    crashFrame(o,r.track);
+  }
+  function crashFrame(o,t){
+    const c=o.crash,i=c.age++;
+    if(c.banana&&c.human){
+      if(i===3)o.coins=Math.max(0,o.coins-4);
+      o.crashAngle=(-2560*Math.max(0,i-3))&65535;
+      return;
+    }
+    const n=clamp(i-(c.human?8:63),0,61);
+    const angle=n*4096-32*n*(n-1);
+    o.crashAngle=(c.human?angle-960*Math.max(0,i-69):
+      i<64?-(i+1)*4096:-angle+960*Math.max(0,i-124))&65535;
+    const v=Math.max(0,384-56*Math.max(0,i-9));
+    const speed=c.human?v:i<9?384:0;
+    o.motion.velocity=c.human&&i<14?Math.max(0,384-56*Math.max(0,i-8))*65536:0;
+    const x=o.x+speed*Math.cos(c.angle)/1024,y=o.y+speed*Math.sin(c.angle)/1024;
+    if(t.tile(x,y)<128){o.x=x;o.y=y;}
   }
   // AMKE 42ae4. Each rival has one opportunity per eight-slot cycle.
   // 0x03002e30 reads 612 on the first active GP tick in all three classes.
@@ -408,27 +534,7 @@ window.Kart = (() => {
       k.spin=0;k.wait=k===r?3:KART_ROM.timers.cpu+1;
       b.cool=50;
     }
-    for(const s of r.shots){
-      if(!s.life)continue;
-      if(s.held){
-        s.x=s.owner.x-4*Math.cos(s.owner.angle);
-        s.y=s.owner.y-4*Math.sin(s.owner.angle);
-        if(s.owner.air)continue;
-      }else if(s.kind!==5){
-        if(s.target&&(s.target.finish||s.target.rescue||s.target.ghost))s.target=null;
-        if(s.target)s.angle=Math.atan2(s.target.y-s.y,s.target.x-s.x);
-        const dx=1.55*Math.cos(s.angle),dy=1.55*Math.sin(s.angle);
-        if(!s.target&&r.track.tile(s.x+dx,s.y+dy)>=128){
-          s.angle=r.track.tile(s.x+dx,s.y)>=128?Math.PI-s.angle:-s.angle;
-        }else{s.x+=dx;s.y+=dy;}
-      }
-      for(const o of pack)if(o!==s.owner&&!o.ghost&&!o.air&&close(o,s,2.5)){
-        hit(o);
-        if(s.held)dropItem(s.owner);
-        s.life=0;break;
-      }
-    }
-    r.shots=r.shots.filter(s=>s.life&&(s.held||--s.life>0));
+    projectiles(r,pack);
     for(const h of r.hazards){
       moveHazard(h,r.frames);
       if((h.hidden&&h.type!=="plant")||h.toss!==undefined)continue;
@@ -662,6 +768,7 @@ window.Kart = (() => {
     }
   }
   function recover(r){
+    if(r.trailing)dropItem(r);
     // Leave a run-up before the ramp, even after a failed jump.
     const repeat=r.frames-r.lastFall<240||r.safe===r.lastRescue;
     r.lastRescue=r.safe;
@@ -709,6 +816,7 @@ window.Kart = (() => {
     r.d=(r.crossings+offset)*t.length+d;
   }
   function beginRescue(r,tile,t=r.track,engine=r.engine){
+    if(r.trailing)dropItem(r);
     const m=r.motion;
     // 39828. The last checkpoint uses the preceding target so a
     // rescue doesn't carry the racer over the line.
@@ -791,9 +899,9 @@ window.Kart = (() => {
     const x=r.x+dx,y=r.y+dy,next=t.tile(x,y);
     if(next>=128&&r.air<KART_ROM.contact.height){
       if(tile>=128){recover(r);return;}
-      const vertical=t.tile(x,r.y)>=128;
+      const bounce=reflection(t,r.x,r.y,dx,dy);
       if(next===0x84||next===0x82)t.breakWall(x,y);
-      r.wall={x:dx*(vertical?-1024:1024),y:dy*(vertical?1024:-1024),vertical,frames:0};
+      r.wall={x:bounce.x*1024,y:bounce.y*1024,vertical:bounce.vertical,frames:0};
       clearDrift(r);
       m.heading=(m.heading+Math.trunc(m.steer/8))&65535;
     }else if(wall&&wall.frames<8){
@@ -917,20 +1025,18 @@ window.Kart = (() => {
   // normal, keeping tangential motion. Only the player gets coin mass.
   function collide(a,b,player){
     const cfg=KART_ROM.contact;
-    if(a.swimming||b.swimming||a.bump||b.bump||a.hit||b.hit||a.ghost||b.ghost||
+    if(a.swimming||b.swimming||a.bump||b.bump||a.ghost||b.ghost||
        a.air>=cfg.height||b.air>=cfg.height||
        Math.abs(a.prevX-b.prevX)>1.25||Math.abs(a.prevY-b.prevY)>1.25)return;
     if(a.star||b.star){
       // AMKE state 10. The player and rivals have different stun
       // lengths. Only the player loses the contact coin and three more.
       const victim=a.star?b:a;
-      if(victim.star||victim.invulnerable||victim.air)return;
-      const human=victim===player;
-      hit(victim,human?71:135,human?4:0);
-      victim.invulnerable=victim.hit;
-      if(!human)victim.motion.velocity=0;
+      if(victim.star||victim.invulnerable||victim.air||victim.hit&&!victim.crash)return;
+      knockout(player,victim);
       return;
     }
+    if(a.hit||b.hit)return;
     if(!!a.shrink!==!!b.shrink){hit(a.shrink?a:b);return;}
     const weight=k=>k.shrink?1:k.motion.spec.mass+(k===player?12*k.coins:0);
     if(weight(a)<weight(b))[a,b]=[b,a];
@@ -1041,6 +1147,12 @@ window.Kart = (() => {
       o.prevX=o.x;o.prevY=o.y;
       for(const timer of ["boost","dash","hit","invulnerable","ghost","star","shrink","bump","crushed"])if(o[timer])o[timer]--;
     }
+    for(const o of pack){
+      o.crashAngle=0;
+      if(!o.crash)continue;
+      if(!o.rescue)crashFrame(o,t);
+      if(!o.hit||o.rescue){o.crash=null;o.motion.velocity=0;}
+    }
     if(r.frames===1&&r.rocket)r.dash=r.boost=24;
     // Mushroom acceleration starts one tick after the input.
     const mushroom=k.use&&!r.rescue&&r.item===7&&!r.hit;
@@ -1064,7 +1176,12 @@ window.Kart = (() => {
         r.air=1;r.vz=752;r.ramp=true;
       }
     }else if(r.rescue)rescue(r,k);
-    else if(!r.crushed)drive(r,k);
+    else if(!r.crushed&&!r.crash)drive(r,k);
+    if(r.trailing&&r.trailing.armed<r.frames&&!k.holdItem){
+      const others=order.filter(o=>o!==r&&!o.finish&&!o.ghost&&!o.rescue);
+      launchItem(r.trailing,others,r.trailing.kind===5?!k.throwForward:k.brake);
+      r.trailing=null;
+    }
     if(mushroom)use(r,r,pack);
     if(r.burnout&&!r.rescue)coolEngine(r,k);
     // Resolve CPU pairs before advancing their checkpoints and steering.
@@ -1079,6 +1196,7 @@ window.Kart = (() => {
     for(const b of r.bots){
       if(b.finish)continue;
       if(b.rescue){rescue(b,null,t);continue;}
+      if(b.crash)continue;
       if(!b.swimming&&(b.item!==null||b.trailing))rivalItem(r,b,order);
       else if(!b.trailing)b.aimItem=null;
       // Turn toward the target sampled at the end of the previous tick.

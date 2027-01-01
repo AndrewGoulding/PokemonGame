@@ -60,10 +60,10 @@ def blocks(p):
 
 
 # Separate 4bpp OBJ frame and palette banks. Mirror the turn at runtime.
-sheet = Image.new("RGBA", (4 * 64, 8 * 64))
+sheet = Image.new("RGBA", (25 * 64, 8 * 64 + 16))
 for row in range(8):
     colors = palette(0x344600 + row * 512, 16)
-    for col, frame in enumerate([24, 23, 22, 0]):
+    for col, frame in enumerate(range(24, -1, -1)):
         p = 0x345800 + row * 0x16000 + frame * 2048
         raw = np.frombuffer(rom, "u1", 2048, p)
         tiles = np.stack([raw % 16, raw // 16], 1).reshape(8, 8, 8, 8)
@@ -71,6 +71,22 @@ for row in range(8):
         img = Image.fromarray(colors[pixels])
         img.putalpha(Image.fromarray((pixels != 0).astype("uint8") * 255))
         sheet.paste(img, (col * 64, row * 64))
+# Racing objects use six poses per shell, including mirrored frames.
+# Pack them in a final strip so local installs need no extra requests.
+objects = list(struct.unpack_from('<18I', rom, 0xedab4)) + [0x0807ac44]
+for col, address in enumerate(objects):
+    count, y, x, attr = struct.unpack_from('<4H', rom, address - 0x08000000)
+    assert count == 1 and (x >> 14) == 1
+    colors = palette(0x66e4c + ((attr >> 12) - 3) * 32, 16)
+    offset = 0x66f0c + ((attr & 1023) - 256) * 32
+    raw = np.frombuffer(rom, "u1", 128, offset)
+    tiles = np.stack([raw % 16, raw // 16], 1).reshape(2, 2, 8, 8)
+    pixels = tiles.transpose(0, 2, 1, 3).reshape(16, 16)
+    if x & 0x1000:
+        pixels = pixels[:, ::-1]
+    img = Image.fromarray(colors[pixels])
+    img.putalpha(Image.fromarray((pixels != 0).astype("uint8") * 255))
+    sheet.paste(img, (col * 16, 512))
 save_image(sheet, "drivers.png")
 
 # The four arenas in each set and the demo oval have no Grand Prix slot.

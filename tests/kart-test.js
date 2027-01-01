@@ -17,7 +17,8 @@ function checkImage(name){
   assert(document.currentScript.image==="data:image/png;base64,"+png.toString("base64"),name);
   return png;
 }
-checkImage("drivers.png");
+const driverSheet=checkImage("drivers.png");
+assert.deepEqual([driverSheet.readUInt32BE(16),driverSheet.readUInt32BE(20)],[25*64,8*64+16]);
 checkImage("hud.png");
 checkImage("rescue.png");
 checkImage("cups.png");

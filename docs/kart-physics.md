@@ -32,6 +32,7 @@ for driver in 0 1 2 3 4 5 6 7 8; do
 done
 node tests/kart-test.js --cpu
 node tests/kart-race-test.js
+node tests/kart-items-test.js
 node tests/kart-trace-test.js --browser
 node tests/kart-surface-test.js --browser
 node tests/browser/kart-cups.js
@@ -177,14 +178,44 @@ temporary terrain attributes and controlled RAM states. Terrain rows
 check longitudinal position, height and action state on a straight.
 The browser route enters through World 1 and returns through the kart node.
 
+### Items, crash animation and corner contacts
+
+Hold Up (or W) to trail a shell or banana as a shield. Release to fire
+a shell or drop a banana. Hold Down on release for a backward shell.
+Hold C on release to lob a banana. The extra modifier leaves Up available
+for item use. A short tap arms and releases on consecutive simulation ticks.
+
+Run the following from the project root to refresh the numeric comparisons.
+
+```sh
+python3 -B tools/capture-kart-items.py /path/to/mgba_libretro.so
+node tests/kart-items-test.js
+```
+
+The capture uses the supplied AMKE cartridge and mGBA 0.10.5. It puts Mario
+on Peach Circuit at 50cc, injects one inventory item, then presses and
+releases L. The six runs cover green shells in both directions, initial
+red acceleration, dropped red and Spiny shells, and the airborne banana.
+The returning shell test moves Mario into a live green shell and records
+position, display heading, status and coins for 72 frames. Each repeated
+contact restores the same incoming shell against the updated kart.
+A second hit at seven ticks restarts the spin. Corner runs assign a spare
+map tile the wall attribute and vary the two adjacent tiles independently.
+
+The driver atlas uses 25 camera angles per driver from the bank at
+0x345800. The final row holds the projectile poses indexed at 0xedab4
+and the banana at 0x7ac44. Both PNG and offline wrapper come from
+`tools/import-super-circuit.py`.
+
 ### Remaining differences
 
 Continuous verification covers the opening of Peach Circuit. Later cup
 grids, traffic and tie handling need multi-race recordings. The trainer
-has no direct cartridge reference. Wall responses, off-road speed,
-projectile paths and defensive contacts, chained spinouts, post-hit
-immunity and moving recovery approaches still need comparisons. The
-browser shares a knockout animation across drivers. Broken Pier uses
+has no direct cartridge reference. The corner and item probes cover controlled
+approaches. Long-range shell routing, trap target selection, item lifetime,
+multi-item defenses, CPU spin duration at different headings, moving
+impacts near barriers and off-road recovery still need broader comparisons.
+The trainer uses its own 3D model with the same rotation timing. Broken Pier uses
 a separate seeded stream for starting phases. Skid activation and the
 order of random draws can differ. Race completion tests check that
 drivers finish and do not establish frame-by-frame equivalence.
