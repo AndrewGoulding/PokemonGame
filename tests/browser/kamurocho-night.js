@@ -26,6 +26,8 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.press("m");
     await waitFor(()=>document.querySelector('[data-phase="paused"]'));
     await s.press("m");await s.press("x");
+    await waitFor(()=>document.querySelector('[data-phase="confirm"]'));
+    await s.press("ArrowRight");await s.press("z");
     await waitFor(()=>Game.player.realms.heroineKaraoke);
     assert.match(await s.eval(()=>pages.join(" ")),/Madoka the Hostess.*Kazama-san.*karaoke so seriously.*Passerby.*concert/s);
     assert.equal((await s.player()).location.map,"Kamurocho");

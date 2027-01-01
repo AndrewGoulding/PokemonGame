@@ -30,7 +30,7 @@
       '</span><span class="pk-suit">' + SUIT[c.suit] + "</span></div>";
   }
 
-  function run(root, t) {
+  function run(root, t, opts = {}) {
     const se = (id) => { if (window.GameAudio) window.GameAudio.se(id); };
     let buttons = [], cursor = 0, message = "", reveal = false, pick = null;
 
@@ -70,9 +70,9 @@
     }
 
     // Waits for you to pick one of `list` ({ label, value }).
-    function choose(list) {
+    function choose(list, at = cursor) {
       buttons = list;
-      cursor = Math.min(cursor, list.length - 1);
+      cursor = Math.min(at, list.length - 1);
       draw();
       return new Promise((resolve) => { pick = resolve; });
     }
@@ -86,11 +86,12 @@
       r(v);
     }
     function onKey(e) {
+      if (opts.confirmLeave && e.repeat && !e.key.startsWith("Arrow")) return;
       if (!pick) return;
       const to = window.TableUI.move(cursor, buttons.length, e.key);
       if (to != null) { cursor = to; draw(); }
       else if (["z", "Z", " ", "Enter"].includes(e.key)) chosen(cursor);
-      else if (["x", "X", "b", "B"].includes(e.key)) { const leave = buttons.findIndex((b) => b.value === "leave"); if (leave >= 0) chosen(leave); else return; }
+      else if (["x", "X", "b", "B"].includes(e.key)) { const leave = buttons.findIndex((b) => b.value === "leave" || b.value === "stay"); if (leave >= 0) chosen(leave); else return; }
       else return;
       e.preventDefault();
     }
@@ -162,9 +163,9 @@
         await hand();
         const broke = t.seats[0].chips <= 0;
         if (broke) message += " You're out of chips.";
-        cursor = 0;
-        const v = await choose(broke ? [{ label: "Leave", value: "leave" }]
-          : [{ label: "Next hand", value: "next" }, { label: "Leave", value: "leave" }]);
+        const v = await window.TableUI.betweenHands(choose, broke ? [{ label: "Leave", value: "leave" }]
+          : [{ label: "Next hand", value: "next" }, { label: "Leave", value: "leave" }],
+          0, opts.confirmLeave, message, text => { message = text; });
         if (v === "leave") break;
       }
       document.removeEventListener("keydown", onKey);

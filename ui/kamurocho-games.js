@@ -1,3 +1,39 @@
+// The host keeps its input listener and suspends its clock until a decision.
+window.KamurochoQuit=function(canvas,story=false){
+  let yes=false;
+  canvas.dataset.quit="no";
+  return {
+    key(k){
+      if(["left","right","up","down"].includes(k)){
+        yes=!yes;
+        canvas.dataset.quit=yes?"yes":"no";
+      }else if(k==="a"||k==="b"){
+        delete canvas.dataset.quit;
+        return k==="a"&&yes;
+      }
+    },
+    draw(){
+      const g=canvas.getContext("2d");
+      g.save();
+      g.setTransform(canvas.width/240,0,0,canvas.height/160,0,0);
+      g.fillStyle="#080a2099";g.fillRect(0,0,240,160);
+      g.fillStyle="#ffce72";g.fillRect(25,44,190,72);
+      g.fillStyle="#10132a";g.fillRect(27,46,186,68);
+      g.textAlign="center";g.textBaseline="middle";
+      g.font="bold 12px sans-serif";g.fillStyle="#fff5dd";
+      g.fillText(story?"Skip karaoke?":"Quit this game?",120,61);
+      g.font="bold 10px sans-serif";
+      for(const [x,label,selected] of [[87,"No",!yes],[153,"Yes",yes]]){
+        g.fillStyle=selected?"#ffce72":"#292e51";g.fillRect(x-29,73,58,19);
+        g.fillStyle=selected?"#10132a":"#fff5dd";g.fillText(label,x,83);
+      }
+      g.fillStyle="#6ff4d3";g.font="9px sans-serif";
+      g.fillText("← →  Choose     A  Select     B  Back",120,104);
+      g.restore();
+    }
+  };
+};
+
 window.KamurochoArcade=(()=>{
   "use strict";
   const games={
@@ -46,7 +82,7 @@ window.KamurochoArcade=(()=>{
     }
     function pause(){
       if(phase!=="play")return;
-      time=clock()-origin;stop?.();phase="paused";
+      time=clock()-origin;stop?.();stop=null;phase="paused";
     }
     function visibility(){if(document.hidden)pause();}
     function update(k){
@@ -95,9 +131,25 @@ window.KamurochoArcade=(()=>{
       if(!story&&!G.pay(player.realms,kind)){phase="lobby";return;}
       id=scoreKey(song);
       time=0;record=false;notice="";begin();
-      if(document.hidden)pause();
+      if(document.hidden||ask){resume=!!ask;pause();}
     }
+    let ask,resume;
     function key(k,e){
+      if(ask){
+        if(e.repeat)return;
+        const quit=ask.key(k);
+        if(quit===undefined)return;
+        ask=null;
+        if(quit)return story?null:true;
+        if(resume&&!document.hidden)begin();
+        return;
+      }
+      if(k==="b"&&(phase==="play"||phase==="paused"||(story&&phase!=="done"))){
+        resume=phase==="play";
+        pause();
+        ask=KamurochoQuit(canvas,story);
+        return;
+      }
       if(k==="b")return story?(phase==="done"?s.score:null):true;
       if(phase==="loading")return;
       if(story&&phase==="done"&&k==="a")return s.score;
@@ -352,7 +404,7 @@ window.KamurochoArcade=(()=>{
     }
     function render(){
       update();
-      canvas.dataset.phase=phase;
+      canvas.dataset.phase=ask?"confirm":phase;
       const waiting=phase==="lobby"||phase==="loading";
       if(waiting)lobby(performance.now()/1000);
       else{
@@ -365,7 +417,7 @@ window.KamurochoArcade=(()=>{
       box(0,0,240,19,ink);box(0,18,240,1,pink);
       label(waiting?(story?"KIRYU   /   STORY":"KAMUROCHO   /   1988"):s.song?.title||title,7,13,aqua,9,"left",164);
       label(waiting||phase==="done"?(story?"FREE":"¥"+player.realms.yen.toLocaleString()):"SCORE  "+s.score,233,13,gold,9,"right");
-      if(phase==="paused"||phase==="done"){
+      if(!ask&&(phase==="paused"||phase==="done")){
         const paused=phase==="paused";
         box(20,57,200,76,ink);outline(20,57,200,76,aqua);
         label(paused?"PAUSED":record?"NEW RECORD":"RESULT",120,77,gold,12);
@@ -379,6 +431,7 @@ window.KamurochoArcade=(()=>{
         story&&waiting?"A   Sing      ↑   Import MP3s      B   Skip":
         action+(karaoke&&(waiting||phase==="done")?"    ↑   Import MP3s":"")+(story?"    B   Skip":"    B   Leave");
       label(controls,120,187);
+      ask?.draw();
       frame=requestAnimationFrame(render);
     }
     canvas.classList.remove("hidden");canvas.dataset.activity=kind;

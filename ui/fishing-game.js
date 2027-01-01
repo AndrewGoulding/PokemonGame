@@ -85,17 +85,38 @@
     }
 
     return new Promise((resolve) => {
-      let reel = false, quit = false, last = 0, acc = 0, done = false;
+      let ask, reel = false, quit = false, last = 0, acc = 0, done = false;
       const A = ["z", "Z", " ", "Enter"], B = ["x", "X", "Escape", "Backspace"];
-      const onKey = (e) => { if (A.includes(e.key)) reel = true; else if (B.includes(e.key)) quit = true; else return; e.preventDefault(); };
+      const onKey = (e) => {
+        if (ask) {
+          e.preventDefault();
+          if (e.repeat) return;
+          const answer = ask.key(A.includes(e.key) ? "a" : B.includes(e.key) ? "b" : e.key.replace("Arrow", "").toLowerCase());
+          if (answer === undefined) return;
+          ask = null;
+          quit = answer;
+        } else if (A.includes(e.key)) reel = true;
+        else if (B.includes(e.key)) {
+          if (!o.quitPrompt) quit = true;
+          else if (!e.repeat && !quit) { reel = false; ask = o.quitPrompt(canvas); }
+        } else return;
+        e.preventDefault();
+      };
       const onUp = (e) => { if (A.includes(e.key)) reel = false; };
-      const down = (e) => { e.preventDefault(); reel = true; }, up = () => { reel = false; };
+      const down = (e) => { e.preventDefault(); if (!ask) reel = true; }, up = () => { reel = false; };
       document.addEventListener("keydown", onKey); document.addEventListener("keyup", onUp);
       canvas.addEventListener("pointerdown", down); canvas.addEventListener("pointerup", up); canvas.addEventListener("pointerleave", up);
       const se = (s) => { if (window.GameAudio) window.GameAudio.se(s); };
       let tick = 0;
       function frame(now) {
         if (done) return;
+        if (ask) {
+          last = now;
+          draw();
+          ask.draw();
+          requestAnimationFrame(frame);
+          return;
+        }
         acc += Math.min(100, now - (last || now)); last = now;
         while (acc >= 1000 / 60 && !game.over) {
           acc -= 1000 / 60;

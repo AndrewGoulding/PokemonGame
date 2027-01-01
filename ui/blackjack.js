@@ -34,7 +34,7 @@
     return B().isBlackjack(cards) ? "Blackjack" : v.total > 21 ? v.total + " (bust)" : (v.soft && v.total < 21 ? "Soft " : "") + v.total;
   };
 
-  function run(root, g, onCoins) {
+  function run(root, g, onCoins, opts = {}) {
     const se = (id) => { if (window.GameAudio) window.GameAudio.se(id); };
     // (onCoins(coins) keeps your Coin Case up to date and returns what it holds: the table goes on with that.)
     const sync = () => { if (onCoins) g.coins = onCoins(g.coins); };
@@ -86,11 +86,12 @@
       r(v);
     }
     function onKey(e) {
+      if (opts.confirmLeave && e.repeat && !e.key.startsWith("Arrow")) return;
       if (!pick) return;
       const to = window.TableUI.move(cursor, buttons.length, e.key);
       if (to != null) { cursor = to; draw(); }
       else if (["z", "Z", " ", "Enter"].includes(e.key)) chosen(cursor);
-      else if (["x", "X", "b", "B"].includes(e.key)) { const leave = buttons.findIndex((b) => b.value === "leave"); if (leave >= 0) chosen(leave); else return; }
+      else if (["x", "X", "b", "B"].includes(e.key)) { const leave = buttons.findIndex((b) => b.value === "leave" || b.value === "stay"); if (leave >= 0) chosen(leave); else return; }
       else return;
       e.preventDefault();
     }
@@ -165,8 +166,8 @@
           await choose([{ label: "Leave", value: "leave" }], 0);
           break;
         }
-        const v = await choose(bets.map((n) => ({ label: "Bet " + n, value: n })).concat([{ label: "Leave", value: "leave" }]),
-          Math.max(0, bets.indexOf(lastBet)));
+        const v = await window.TableUI.betweenHands(choose, bets.map((n) => ({ label: "Bet " + n, value: n })).concat([{ label: "Leave", value: "leave" }]),
+          Math.max(0, bets.indexOf(lastBet)), opts.confirmLeave, message, text => { message = text; });
         if (v === "leave") break;
         await round(v);
       }

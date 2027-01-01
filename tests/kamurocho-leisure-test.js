@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
 require("./browser/lib").loadHeadless();
-for(const id of ["leisure","sports","business","tables","cabinets"])require("../ui/kamurocho-"+id);
+for(const id of ["games","leisure","sports","business","tables","cabinets"])require("../ui/kamurocho-"+id);
 const G=KamurochoLeisure,T=NightTables,F=KamurochoNight.factories;
 const venues=Object.values(KAMUROCHO.venues).filter(v=>v.activities);
 assert.deepEqual(venues.flatMap(v=>v.activities).sort(),Object.keys(G.catalog).sort());
@@ -78,15 +78,16 @@ async function sharedScreens(){
   Object.assign(player.realms,{area:"kamurocho",yen:10000,dp:55});
   global.Screen={say:noop};global.Overworld={resume:noop};
   const env={player,scene:{replaceChildren:noop},clearMenu:noop,show:noop,say:noop,confirm:()=>true,ultimaxLevels:noop};
-  global.PokerScreen={run:(_,game)=>game.seats[0].chips};
-  global.BlackjackScreen={run:(_,game)=>game.coins};
+  global.PokerScreen={run:(_,game,opts)=>{assert(opts.confirmLeave);return game.seats[0].chips;}};
+  global.BlackjackScreen={run:(_,game,sync,opts)=>{assert(opts.confirmLeave);return game.coins;}};
   for(const id of ["poker","blackjack"])await KamurochoNight.play(id,env);
   assert.equal(player.realms.yen,10000);
-  global.FishingGameScreen={run:(_,game)=>{assert.equal(game.treasure,null);game.over="landed";return game;}};
+  global.FishingGameScreen={run:(_,game,opts)=>{assert.equal(opts.quitPrompt,KamurochoQuit);assert.equal(game.treasure,null);game.over="landed";return game;}};
   for(const id of ["river","sea"])await KamurochoNight.play(id,env);
   assert(player.realms.yen>10000);
   let count=0;
-  global.UltimaxScreen={party:UltimaxParty.roster,battle:(_,b)=>{
+  global.UltimaxScreen={party:UltimaxParty.roster,battle:(_,b,inventory,opts)=>{
+    assert(opts.confirmRun);
     assert.equal(b.allies[0].hp,b.allies[0].maxHp-count++);
     b.allies[0].hp--;
     return "won";

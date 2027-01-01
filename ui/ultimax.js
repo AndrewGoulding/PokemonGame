@@ -217,7 +217,7 @@ window.UltimaxScreen=(()=>{
     return '<svg viewBox="'+[x,y,w,h].join(" ")+'" width="'+w+'" height="'+h+'">'+
       '<image href="assets/bikini-bottom/scene-'+scene+'.png" width="240" height="160"/></svg>';
   }
-  async function battle(scene,b,inventory){
+  async function battle(scene,b,inventory,{confirmRun=false}={}){
     scene.innerHTML='<div class="um um-fight"><header></header><section class="um-stage"></section>'+
       '<section class="um-party"></section><section class="um-actions"></section></div>';
     const node=q=>scene.querySelector(q);
@@ -287,6 +287,10 @@ window.UltimaxScreen=(()=>{
           const item=await pick("Use on "+f.name,options,i);
           if(item)return {act:"item",item};
           continue;
+        }
+        if(act==="run"&&confirmRun){
+          const quit=await pick("Quit the Coliseum?",[{label:"No",value:false},{label:"Yes",value:true}],i);
+          if(!quit)continue;
         }
         if(act==="run"||act==="defend")return {act};
         let ability;

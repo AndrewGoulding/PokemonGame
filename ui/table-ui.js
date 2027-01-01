@@ -65,5 +65,16 @@
     el.classList.remove("table-menu");
     el.innerHTML = "";
   }
-  window.TableUI = { panel, move, clear, frameUrl };
+  // A cancelled cash-out returns to the same bet or next-hand menu.
+  async function betweenHands(choose, list, at, confirmLeave, message, setMessage) {
+    for (;;) {
+      const action = await choose(list, at);
+      if (!confirmLeave || list.length === 1 || (action.value ?? action) !== "leave") return action;
+      setMessage("Cash out and leave the table?");
+      const answer = await choose([{ label: "No", value: "stay" }, { label: "Yes", value: "yes" }], 0);
+      setMessage(message);
+      if ((answer.value ?? answer) === "yes") return action;
+    }
+  }
+  window.TableUI = { panel, move, clear, frameUrl, betweenHands };
 })();

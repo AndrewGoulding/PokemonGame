@@ -27,7 +27,10 @@ const T=require("./lib"),assert=require("node:assert/strict");
       }
       const fee=await s.eval(game=>KamurochoGames.fees[game],game);
       assert.equal((await s.player()).realms.yen,balance-fee*(id===3?2:1));
-      await s.press("x");await s.wait(250);
+      await s.press("x");await phase("confirm");
+      await s.press("z");await phase("play");
+      await s.press("x");await phase("confirm");
+      await s.press("ArrowRight");await s.press("z");await s.wait(250);
       assert.equal(await s.eval(()=>document.querySelector("[data-activity]")===null),true);
       console.log(id,game);
     }

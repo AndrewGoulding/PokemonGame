@@ -135,6 +135,7 @@
       r(v);
     }
     function onKey(e) {
+      if (opts.confirmLeave && e.repeat && !e.key.startsWith("Arrow")) return;
       if (stopped) return;
       if (quitAsk) {
         if (window.TableUI.move(quitAsk.cursor, 2, e.key) != null) { quitAsk.cursor = 1 - quitAsk.cursor; draw(); }
@@ -150,7 +151,7 @@
       else if (["ArrowRight", "d", "D", "ArrowDown"].includes(e.key)) { cursor = (cursor + 1) % items.length; draw(); }
       else if (["z", "Z", " ", "Enter"].includes(e.key)) chosen(cursor);
       else if (["x", "X", "b", "B"].includes(e.key)) {
-        const back = items.findIndex((it) => it.value === "leave" || it.value === "pass" || it.value === "unriichi");
+        const back = items.findIndex((it) => it.value === "leave" || it.value === "stay" || it.value === "pass" || it.value === "unriichi");
         if (back >= 0) chosen(back); else return;
       } else return;
       e.preventDefault();
@@ -274,7 +275,8 @@
             await choose([{ label: "Leave", value: "leave" }], 0);
             break;
           }
-          const v = await choose([{ label: "Next hand", value: "next" }, { label: "Leave", value: "leave" }], 0);
+          const v = await window.TableUI.betweenHands(choose, [{ label: "Next hand", value: "next" }, { label: "Leave", value: "leave" }],
+            0, opts.confirmLeave, message, text => { message = text; });
           if (v.value === "leave") break;
         }
       } catch (e) {

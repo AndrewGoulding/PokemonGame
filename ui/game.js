@@ -3966,7 +3966,7 @@
     clearMenu();Screen.say("");show("scene");
     let points;
     try{
-      points=await MahjongScreen.run(scene,game,{portraits});
+      points=await MahjongScreen.run(scene,game,{portraits,confirmLeave:true});
     }finally{
       scene.replaceChildren();show("world");await Overworld.resume();
     }
