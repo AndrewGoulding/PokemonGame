@@ -3,6 +3,8 @@ const assert=require("node:assert/strict");
 global.window=global;
 for(const file of ["cards","anime","manga","video-games","toei","game-prints","puzzles","wct06","wc07","gx"])require("../data/duel-"+file);
 for(const file of ["engine","anime","manga","video-games","puzzles"])require("../game/duel-"+file);
+require("../game/duel");
+require("../game/kame-game");
 const DM=DuelMonsters;
 // Controller inputs only. "+" answers a response window, arrays select
 // multiple cards, and -1 stops sending cards for Emergency Provisions.
@@ -687,7 +689,30 @@ function attempt(row,steps){
   const snapshot=JSON.stringify(DUEL_PUZZLES),cards=[];
   assert.equal(DUEL_PUZZLES.length,106);
   assert.deepEqual(DuelPuzzles.tiers,["Beginner","Intermediate","Advanced"]);
+  const burn=["Activate Ookazi","Activate Tremendous Fire"];
+  const third=DUEL_PUZZLES[2];
+  for(const puzzle of [true,false]){
+    const d=attempt(third,burn.slice());
+    d.opts.puzzle=puzzle;
+    d.beginTurn=async()=>true;
+    await d.playTurn();
+    assert.deepEqual(d.players.map(p=>p.lp),[0,0]);
+    assert.deepEqual(d.over,{winner:-1,reason:"lp"});
+  }
   const groups=DuelPuzzles.groups();
+  const player={flags:{},realms:{dp:40,exp:0}};
+  for(const [tier,rows] of groups.entries()){
+    for(const row of rows){
+      for(const winner of [-1,1])assert.equal(DuelPuzzles.reward(player,row,{winner}),null);
+      const before={...player.realms};
+      const progress=DuelPuzzles.reward(player,row,{winner:0});
+      assert.equal(progress.dp,100*(tier+1));
+      assert.equal(progress.exp,20*(tier+1));
+      assert.equal(DuelPuzzles.reward(player,row,{winner:0}),null);
+      assert.equal(player.realms.dp,before.dp+progress.dp);
+      assert.equal(player.realms.exp,before.exp+progress.exp);
+    }
+  }
   assert.deepEqual(groups.map(g=>g.length),[37, 40, 29]);
   for(const [tier,rows] of groups.entries()){
     assert.deepEqual(rows.slice(0,12),DUEL_PUZZLES.slice(tier*12,tier*12+12));

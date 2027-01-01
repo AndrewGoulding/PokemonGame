@@ -1466,7 +1466,7 @@
     catch (e) { if (e !== surrender) throw e; result={winner:1,reason:"conceded"}; }
     finally { clearInterval(timer); }
     if(opts.puzzle&&result.reason==="conceded"){close();return result;}
-    st.message = opts.puzzle ? (result.winner===0?"Puzzle cleared!":result.reason==="turn-limit"?"Turn over. Puzzle unsolved.":"Puzzle unsolved.") : result.winner === 0 ? "You won the duel!" : result.winner === 1 ? "You lost the duel..." : "The duel is a draw.";
+    st.message = opts.puzzle ? (result.winner===0?"Puzzle cleared!":result.winner===-1?"Draw. Puzzle unsolved.":result.reason==="turn-limit"?"Turn over. Puzzle unsolved.":"Puzzle unsolved.") : result.winner === 0 ? "You won the duel!" : result.winner === 1 ? "You lost the duel..." : "The duel is a draw.";
     paint();
     await keys((k) => (k === "a" || k === "b" ? true : undefined));
     close();

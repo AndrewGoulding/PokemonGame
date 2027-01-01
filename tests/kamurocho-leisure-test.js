@@ -6,7 +6,7 @@ const G=KamurochoLeisure,T=NightTables,F=KamurochoNight.factories;
 const venues=Object.values(KAMUROCHO.venues).filter(v=>v.activities);
 assert.deepEqual(venues.flatMap(v=>v.activities).sort(),Object.keys(G.catalog).sort());
 for(const v of venues)assert(WORLD_MAPS[v.inside.map].signs.some(s=>s.script==="Kamurocho_Leisure"),v.title);
-assert.deepEqual(Object.keys(G.catalog).filter(k=>!F[k]).sort(),["arena","blackjack","poker","river","sea"]);
+assert.deepEqual(Object.keys(G.catalog).filter(k=>!F[k]).sort(),["arena","blackjack","chess","poker","river","sea"]);
 const r={yen:299,dp:12};
 assert(!G.enter(r,"circuit"));assert.equal(r.yen,299);
 r.yen++;assert(G.enter(r,"circuit"));assert.equal(r.yen,0);

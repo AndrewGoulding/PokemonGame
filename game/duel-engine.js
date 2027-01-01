@@ -2678,7 +2678,10 @@
   // ----- Life points -----
   define("Blue Medicine", { activate: { resolve: async (d, link) => { await d.heal(link.p, 400); await d.heal(1 - link.p, 400); } } });
   define("Rain of Mercy", { activate: { resolve: async (d, link) => { await d.heal(link.p, 1000); await d.heal(1 - link.p, 1000); } } });
-  define("Tremendous Fire", { activate: { resolve: async (d, link) => { await d.damage(1 - link.p, 1000, "effect"); await d.damage(link.p, 500, "effect"); } } });
+  define("Tremendous Fire", { activate: { resolve: (d, link) => d.together(async () => {
+    await d.damage(1 - link.p, 1000, "effect");
+    await d.damage(link.p, 500, "effect");
+  }) } });
   define("Restructer Revolution", { activate: { can: (d, ctx) => d.players[1 - ctx.p].hand.length > 0, resolve: async (d, link) => d.damage(1 - link.p, 200 * d.players[1 - link.p].hand.length, "effect") } });
   define("Upstart Goblin", { activate: { resolve: async (d, link) => { await d.drawCards(link.p, 1); await d.heal(1 - link.p, 1000); } } });
   define("Goblin Thief", { activate: { resolve: async (d, link) => { await d.damage(1 - link.p, 500, "effect"); await d.heal(link.p, 500); } } });

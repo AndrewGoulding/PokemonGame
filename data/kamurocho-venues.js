@@ -33,7 +33,7 @@ window.KamurochoVenues=({city,blocks,names,district,serena})=>{
   const activities={
     1:["circuit"],7:["pool","darts"],9:["road","flight"],28:["moto","wings"],
     11:["ring","arena"],12:["search"],16:["club"],17:["poker","blackjack","roulette","baccarat"],
-    20:["office"],24:["river","sea"],27:["shogi"],29:["chohan","ceelo","koi","kabu"],35:["phone"]
+    20:["office"],24:["river","sea"],27:["shogi","chess"],29:["chohan","ceelo","koi","kabu"],35:["phone"]
   };
   const guide={
     1:["circuit","POCKET CIRCUIT","e94143","man","Brake before the bends and save your boosts for the straights."],

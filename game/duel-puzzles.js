@@ -41,5 +41,15 @@ window.DuelPuzzles=(()=>{
     }
     return d;
   }
-  return {tiers,groups,create};
+  function reward(player,puzzle,result){
+    const cleared=player.flags.duelPuzzles ||= {};
+    if(result.winner!==0 || cleared[puzzle.id])return null;
+    const rank=groups().findIndex(rows=>rows.some(row=>row.id===puzzle.id))+1;
+    if(!rank)return null;
+    const dp=100*rank, progress=KameGame.addExp(player.realms,20*rank);
+    player.realms.dp+=dp;
+    cleared[puzzle.id]=true;
+    return {...progress,dp};
+  }
+  return {tiers,groups,create,reward};
 })();

@@ -15,6 +15,7 @@ window.KamurochoLeisure=(()=>{
     office:["Real estate",1000,"Buy properties and manage five collection days."],
     club:["Cabaret manager",1000,"Seat guests and match their interests to staff."],
     phone:["Telephone club",500,"Read the caller and pick the right replies."],
+    chess:["Chess",0,"Play a rated match against a nearby opponent."],
     shogi:["Shogi",200,"Checkmate the king. Captured pieces can be dropped."],
     river:["River fishing",200,"Hold A to reel. Keep the fish inside the green bar."],
     sea:["Sea fishing",400,"A tougher catch. Hold A to reel, release to sink."],
@@ -33,7 +34,8 @@ window.KamurochoLeisure=(()=>{
       const n=raw?.best?.[id];
       if(Number.isSafeInteger(n)&&n>=0)best[id]=n;
     }
-    return {best};
+    const rating=raw?.chessElo;
+    return {best,chessElo:Number.isSafeInteger(rating)&&rating>=100?rating:1000};
   }
   function enter(r,id){
     if(!Object.hasOwn(catalog,id)||!Number.isSafeInteger(r.yen)||r.yen<catalog[id][1])return false;

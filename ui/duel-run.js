@@ -454,8 +454,11 @@ window.DuelCircuit=(()=>{
               foe:{name:puzzleName(cursor)},startLP:puzzle.players.map(p=>p.lp)});
           }finally{DuelScreen.close();}
           if(result.winner===0){
-            cleared[puzzle.id]=true;
-            await persist();
+            const prize=DuelPuzzles.reward(player,puzzle,result);
+            if(prize){
+              await persist();
+              await RealmScreen.showProgress(prize,"First clear!");
+            }
             if(cursor<rows.length-1)cursor++;
             break;
           }

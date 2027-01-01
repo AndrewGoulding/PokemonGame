@@ -40,12 +40,16 @@ const T=require("./lib"),assert=require("node:assert/strict");
       await s.wait(850);
     }
     await wait(()=>attempts[1].over?.winner===0);
-    await s.wait(700);await press();await grid();
+    await s.wait(700);await press();
+    for(let i=0;i<10&&await s.eval(()=>document.querySelector("#overlay-full").classList.contains("hidden"));i++)await press("z",350);
+    await grid();
     assert((await s.player()).flags.duelPuzzles.begin_03);
     await press("x");await menu();await press("x");await menu();await press("x");
     await wait(()=>Overworld.idle());
     const after=(await s.player()).realms;
-    for(const key of ["dp","trunk","decks"])assert.deepEqual(after[key],before[key]);
+    assert.equal(after.dp,before.dp+100);
+    assert.equal(after.exp,(before.exp||0)+20);
+    for(const key of ["trunk","decks"])assert.deepEqual(after[key],before[key]);
     assert(await s.eval(()=>Save.write(Game.player).ok));
     await s.page.reload();await s.boot();
     assert((await s.player()).flags.duelPuzzles.begin_03);

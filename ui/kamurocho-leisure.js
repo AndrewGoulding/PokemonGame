@@ -111,6 +111,12 @@ window.KamurochoNight=(()=>{
   }
   async function play(id,{player,scene,show,clearMenu,say,confirm,ultimaxLevels}){
     const [title,fee,help]=G.catalog[id],r=player.realms;
+    if(id==="chess"){
+      clearMenu();Screen.say("");show("scene");
+      try{await ChessScreen.run(scene,r);}
+      finally{scene.replaceChildren();show("world");await Overworld.resume();}
+      return;
+    }
     if(r.yen<fee)return say("You need ¥"+fee+" for "+title+".");
     const best=r.leisure?.best[id];
     await say(help+(best?" Best: "+best+".":""));
