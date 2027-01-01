@@ -706,8 +706,8 @@ function attempt(row,steps){
       for(const winner of [-1,1])assert.equal(DuelPuzzles.reward(player,row,{winner}),null);
       const before={...player.realms};
       const progress=DuelPuzzles.reward(player,row,{winner:0});
-      assert.equal(progress.dp,100*(tier+1));
-      assert.equal(progress.exp,20*(tier+1));
+      assert.equal(progress.dp,1000*(tier+1));
+      assert.equal(progress.exp,100*(tier+1));
       assert.equal(DuelPuzzles.reward(player,row,{winner:0}),null);
       assert.equal(player.realms.dp,before.dp+progress.dp);
       assert.equal(player.realms.exp,before.exp+progress.exp);

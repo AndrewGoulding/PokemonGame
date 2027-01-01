@@ -46,7 +46,7 @@ window.DuelPuzzles=(()=>{
     if(result.winner!==0 || cleared[puzzle.id])return null;
     const rank=groups().findIndex(rows=>rows.some(row=>row.id===puzzle.id))+1;
     if(!rank)return null;
-    const dp=100*rank, progress=KameGame.addExp(player.realms,20*rank);
+    const dp=1000*rank, progress=KameGame.addExp(player.realms,100*rank);
     player.realms.dp+=dp;
     cleared[puzzle.id]=true;
     return {...progress,dp};
