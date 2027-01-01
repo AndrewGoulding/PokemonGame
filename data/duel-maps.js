@@ -236,8 +236,8 @@ for (const exit of WORLD_MAPS.SC_37.warps) {
   });
   const behavior=Array(size).fill(0);
   behavior[6*width+14]=0x80; // MB.COUNTER
-  WORLD_MAPS.SC_Reception={...arena,name:"SC_Reception",title:"Arena Reception",top:false,
-    width,height,fixedCamera:false,collision,elevation:Array(size).fill(3),behavior,encounter:Array(size).fill(0),
+  WORLD_MAPS.SC_Reception={...arena,name:"SC_Reception",title:"Arena Reception",top:true,
+    width,height,fixedCamera:false,overTop:Array(size).fill(0),collision,elevation:Array(size).fill(3),behavior,encounter:Array(size).fill(0),
     warps:[],signs:[],people:[{id:1,localId:"ArenaHost",sprite:"rd_person_033",width:32,height:32,
       frames:9,x:14,y:5,movement:"face_down",script:"Domino_Register"}],
     triggers:[{x:9,y:2,script:"Domino_ArenaEnter"},{x:9,y:12,script:"Domino_WorldMap"}]};
