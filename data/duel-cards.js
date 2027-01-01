@@ -599,7 +599,7 @@ window.YUGIOH_SETS = {
       "8-Claws Scorpion", "A-Team: Trap Disposal Unit", "Begone, Knave!", "Bite Shoes",
       "Cat's Ear Tribe", "Cobra Jar", "Des Lacooda", "Enraged Muka Muka",
       "Fatal Abacus", "Gandora the Dragon of Destruction", "Guarded Treasure", "Heavy Mech Support Platform",
-      "Holactie the Creator of Light", "Kuribah", "Maju Garzett", "Mask of the Accursed",
+      "Kuribah", "Maju Garzett", "Mask of the Accursed",
       "Mass Driver", "Metalmorph", "Parasite Paracide", "Pikeru's Circle of Enchantment",
       "Ready for Intercepting", "Spell Economics", "Star Boy", "Super Robolady",
       "The Mask of Remnants", "Time Magic Hammer", "Watapon",
@@ -1232,6 +1232,8 @@ window.YUGIOH_SETS = {
     if (card && rarity[id] !== "-") ids.set(card[0],id);
   });
   const tiers = {common:"c", rare:"r", super:"s", ultra:"u", secret:"x"};
+  // Preserve Holactie’s original Super Rare value for existing collections.
+  rarity[2181] = "s";
   const packById = {};
   for (const [key,set] of Object.entries(window.YUGIOH_SETS)) {
     for (const [tier,code] of Object.entries(tiers)) {
@@ -1379,8 +1381,9 @@ window.YUGIOH_CARDS.registerExpansion = function(rows){
     }
     if(catalog.cards[id][0]!==name||catalog.packById[id])throw Error("Duplicate expansion card "+name);
     ids.push(id);
-    catalog.packById[id]=key;
     rarity[id]=rank;
+    if(key===null)continue; // Registered card without a booster source.
+    catalog.packById[id]=key;
     window.YUGIOH_SETS[key][{c:"common",r:"rare",s:"super",u:"ultra",x:"secret"}[rank]].push(name);
   }
   window.YUGIOH_RARITY=rarity.join("");

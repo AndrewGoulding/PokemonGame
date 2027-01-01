@@ -7,8 +7,9 @@ const ids=YUGIOH_CARDS.manga;
 assert.equal(ids.length,174);
 assert.deepEqual(ids.slice(74,82),[1102,1072,1103,2106,2165,2107,2108,2164]);
 for(const id of ids){
-  assert(D.playable(id)&&(D.card.kind(id)==="normal"||D.effectOf(id))&&KameGame.packOf(id));
+  assert(D.playable(id)&&(D.card.kind(id)==="normal"||D.effectOf(id)));
   assert.equal(N(D.card.name(id)),id);
+  if([2165,2624,2625].includes(id)){assert.equal(KameGame.packOf(id),undefined);continue;}
   const set=YUGIOH_SETS[KameGame.packOf(id)],i="crsux".indexOf(KameGame.rarityOf(id));
   const list=set[["common","rare","super","ultra","secret"][i]];
   let k=0;

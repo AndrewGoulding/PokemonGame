@@ -248,7 +248,16 @@ for(const key of club.packs){
   for(const k of ["common","rare","super","ultra","secret"])
     for(const name of YUGIOH_SETS[key][k])packIds.push(DM.numberOf(name));
 }
-assert.equal(packIds.length,1968+C.memories.length+C.videoGames.length+C.toei.length+C.manga.length+C.anime.length);
+const reserved=[1956,1957,1958,2165,2181,2624,2625];
+assert.equal(packIds.length,1968+C.memories.length+C.videoGames.length+C.toei.length+C.manga.length+C.anime.length-reserved.length);
+{
+  const trunk=Object.fromEntries(reserved.map((id,i)=>[id,i+1]));
+  const original={area:"duel",trunk,decks:[{main:reserved.slice(0,5),side:reserved.slice(5)}]};
+  const saved=Realms.load(JSON.parse(JSON.stringify(original)));
+  assert.deepEqual(saved.trunk,trunk);
+  assert.deepEqual(saved.decks[0].main,original.decks[0].main);
+  assert.deepEqual(saved.decks[0].side,original.decks[0].side);
+}
 assert.deepEqual(packIds.sort((a,b)=>a-b),enabled.filter(id=>KameGame.packOf(id)));
 const animeSave=Realms.load({area:"duel",trunk:{[C.anime[0]]:1},decks:[{main:[C.anime[0]]}]});
 assert.deepEqual(animeSave.decks[0].main,[C.anime[0]]);

@@ -19,7 +19,7 @@ const DM=DuelMonsters, cards=YUGIOH_CARDS.cards;
 const tiers=["common","rare","super","ultra","secret"];
 const seen=new Set();
 const unlocks={redeyes:1,darkhole:2,spellbinding:3,darkmagician:5,greed:8,mirrorforce:10,blueeyes:15,chaos:20,slifer:25};
-const sizes=[290,289,289,289,289,289,289,289,286];
+const sizes=[287,289,289,289,288,289,289,289,286];
 const prices=[150,200,250,300,400,550,700,850,1000];
 assert.deepEqual(KameGame.PACK_SETS,Object.keys(unlocks));
 assert.deepEqual(Object.values(YUGIOH_SETS).map(s=>s.name),
@@ -102,8 +102,8 @@ for(const key of KameGame.PACK_SETS){
     }
   }
 }
-assert.equal(seen.size,2599);
-const gods=new Set([1956,1957,1958]);
+assert.equal(seen.size,2595);
+const gods=new Set([1956,1957,1958,2165,2181,2624,2625]);
 for(const id of gods){
   assert(DM.playable(id));
   assert.equal(KameGame.packOf(id),undefined);
@@ -139,7 +139,7 @@ for (const [id,card] of cards.entries()) {
 for (const name of ["Lightning Vortex","Megarock Dragon","Granmarg the Rock Monarch","Rescue Cat"]) {
   assert.equal(KameGame.packOf(DM.numberOf(name)),undefined,name);
 }
-for (const name of ["The Wicked Dreadroot","The Creator","Mokey Mokey King","Ballista of Rampart Smashing","Armed Dragon LV3",
+for (const name of ["The Creator","Mokey Mokey King","Ballista of Rampart Smashing","Armed Dragon LV3",
   "Meteor of Destruction","Brain Control","Mind Control","Chiron the Mage","Gearfried the Swordmaster",
   "Release Restraint"]) {
   assert(seen.has(DM.numberOf(name)),name);

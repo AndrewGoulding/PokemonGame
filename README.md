@@ -500,7 +500,7 @@ In the Trunk or Card catalog, press A on a card and choose Sources to see
 which booster packs contain it and which duelists can drop it.
 Students are listed by location at Domino High.
 
-The nine sets contain 2,602 distinct cards. **Cards** counts different
+The nine sets contain 2,595 distinct cards. **Cards** counts different
 cards in your Trunk. **Copies** counts up to three of each. A fourth copy
 can be sold without changing either counter. The shop reaches 100% when you
 own three of every card in the set. Press Start to read the theme or
@@ -520,15 +520,15 @@ opening boosters, including those bought with tokens.
 
 | Duelist level | Set | DP | Monsters | Spells | Traps | Cards | Copies |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | Kuriboh | 150 | 176 | 72 | 42 | 290 | 870 |
-| 2 | Polymerization | 200 | 174 | 72 | 43 | 289 | 867 |
-| 3 | Spellbinding Circle | 250 | 175 | 71 | 43 | 289 | 867 |
+| 1 | Kuriboh | 150 | 173 | 72 | 42 | 287 | 861 |
+| 2 | Time Wizard | 200 | 174 | 72 | 43 | 289 | 867 |
+| 3 | Harpie Lady Sisters | 250 | 175 | 71 | 43 | 289 | 867 |
 | 5 | Dark Magician | 300 | 175 | 71 | 43 | 289 | 867 |
-| 8 | Pot of Greed | 400 | 175 | 71 | 43 | 289 | 867 |
-| 10 | Mirror Force | 550 | 175 | 70 | 44 | 289 | 867 |
+| 8 | Silent Swordsman LV7 | 400 | 174 | 71 | 43 | 288 | 864 |
+| 10 | Valkyrion the Magna Warrior | 550 | 175 | 70 | 44 | 289 | 867 |
 | 15 | Blue-Eyes White Dragon | 700 | 175 | 72 | 42 | 289 | 867 |
-| 20 | Chaos Sorcerer | 850 | 173 | 73 | 43 | 289 | 867 |
-| 25 | Slifer the Sky Dragon | 1,000 | 176 | 70 | 43 | 289 | 867 |
+| 20 | Dragon Master Knight | 850 | 173 | 73 | 43 | 289 | 867 |
+| 25 | Exodia the Forbidden One | 1,000 | 173 | 70 | 43 | 286 | 858 |
 
 Duelist Level caps at 99. At the Tournament Arena, choose **Kame Game packs**
 to use any unlocked shop set in Draft or Sealed, including tournaments.

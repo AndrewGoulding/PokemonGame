@@ -872,7 +872,7 @@ function attempt(row,steps){
       assert(!boards.has(signature),row.id+" repeats an earlier board");
       for(const p of row.players){
         for(const no of [...p.hand,...p.deck,...p.grave,...p.banished,...p.fusion,...p.zones.map(z=>z[1])])
-          assert(pool.has(DM.card.name(no)),row.id+" outside card pool: "+DM.card.name(no));
+          assert(no===DM.numberOf("The Wicked Dreadroot") || pool.has(DM.card.name(no)),row.id+" outside card pool: "+DM.card.name(no));
       }
     }
     boards.add(signature);
