@@ -35,8 +35,17 @@ window.KamurochoChess=(()=>{
     if(!near.length)return elo<bots[0].elo?bots[0]:bots.at(-1);
     return near[Math.floor(rng()*near.length)];
   }
-  function rating(elo,opponent,score){
-    return Math.max(100,elo+Math.round(32*(score-1/(1+10**((opponent-elo)/400)))));
+  // Glicko, one result per rating period. Bots have fixed ratings with an
+  // estimated deviation of 75 points. The local RD floor keeps wins meaningful.
+  function rating(elo,opponent,score,rd=250,days=0){
+    const q=Math.LN10/400;
+    const g=1/Math.sqrt(1+3*(q*75/Math.PI)**2);
+    const expected=1/(1+10**(g*(opponent-elo)/400));
+    // Uncertainty increases during inactivity, without any rating decay.
+    const variance=Math.min(350**2,rd**2+64*Math.max(0,days));
+    const updated=1/(1/variance+(q*g)**2*expected*(1-expected));
+    const delta=Math.round(q*g*updated*(score-expected));
+    return {next:Math.max(100,elo+delta),rd:Math.max(55,Math.sqrt(updated))};
   }
   // Use the game's own move objects for output, including the distinction
   // between a 960 castle and an ordinary king move to the same square.
@@ -217,8 +226,12 @@ window.KamurochoChess=(()=>{
         result={reason,score,wins,done:score===0||wins===bots.length};
         return;
       }
-      const next=rating(elo,bot.elo,score);
+      const now=Date.now();
+      const days=record.chessRatedAt?(now-record.chessRatedAt)/86400000:0;
+      const {next,rd}=rating(elo,bot.elo,score,record.chessRD,days);
       record.chessElo=next;
+      record.chessRD=rd;
+      record.chessRatedAt=now;
       result={reason,score,next,delta:next-elo};
     }
     function tick(time){

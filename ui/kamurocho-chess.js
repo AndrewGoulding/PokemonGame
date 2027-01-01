@@ -165,14 +165,14 @@ window.ChessScreen=(()=>{
       box(464,top,236,94,panel);box(464,top,4,94,active?mint:panel);
       piece({color,type:"k"},490,top+34,28);
       text(name,512,top+30,20,active?mint:paper);
-      text(elo+" Elo",684,top+30,16,gold,"right");
+      text(String(elo),684,top+30,16,gold,"right");
       text(clock(color),482,top+77,36,C.modes[mode][1]&&s.clocks[color]<10000?red:paper);
       text(color==="w"?"White":"Black",684,top+73,16,paper,"right");
     }
     function menu(){
       canvas.dataset.phase=browsing?(grid?"grid":"topics"):"menu";
       text("KAMUROCHO   /   CHESS",32,39,22,gold,"left",350);
-      text((r.leisure?.chessElo??1000)+" Elo",685,39,20,mint,"right");
+      text("Rating "+(r.leisure?.chessElo??1000),685,39,20,mint,"right");
       if(grid){
         const offset=Math.floor(pick/20)*20;
         text(topics[topic],32,88,22);
@@ -291,7 +291,7 @@ window.ChessScreen=(()=>{
         }
         const outcome=result.score===1?"Win":result.score===0?"Loss":"Draw";
         text(outcome+"  •  "+result.reason,360,198,23,gold,"center",400);
-        text(result.next+" Elo  ("+(result.delta>0?"+":"")+result.delta+")",360,246,26,mint,"center");
+        text("Rating "+result.next+"  ("+(result.delta>0?"+":"")+result.delta+")",360,246,26,mint,"center");
         text("A   Play again       B   Leave",360,293,18,paper,"center",360);
       }else if(ask){
         text(run?"End Puzzle Rush?":mode===C.SURVIVAL?"End Survival?":"Resign this rated game?",360,207,23,gold,"center",390);

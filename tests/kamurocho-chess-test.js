@@ -10,14 +10,27 @@ const C=KamurochoChess;
 for(let elo=100;elo<=2100;elo+=50){
   for(const n of [0,.5,.999])assert(Math.abs(C.match(elo,()=>n).elo-elo)<=150);
 }
-assert.equal(C.rating(1000,1000,1),1016);
-assert.equal(C.rating(1000,1000,0),984);
-assert.equal(C.rating(1000,1000,.5),1000);
+const firstWin=C.rating(1000,1000,1);
+assert.equal(firstWin.next,1117);
+assert(Math.abs(firstWin.rd-204.808)<.001);
+assert.equal(C.rating(1000,1000,0).next,883);
+assert.equal(C.rating(1000,1000,.5).next,1000);
+assert(C.rating(1000,1150,.5).next>1000);
+assert(C.rating(1000,850,.5).next<1000);
+assert.deepEqual(C.rating(1000,1000,1,55),{next:1008,rd:55});
+assert(C.rating(1000,1000,1,55,90).next>1008);
+assert.equal(C.rating(100,200,0).next,100);
+const legacy=KamurochoLeisure.restore({chessElo:1284});
+assert.equal(legacy.chessElo,1284);
+assert.equal(legacy.chessRD,80);
+assert.equal(KamurochoLeisure.restore({chessRD:-1}).chessRD,250);
 const r={};
 const untimed=C.create(r,0,()=>0,0);
 for(const san of ["f3","e5","g4","Qh4#"])untimed.move(san,900000);
 assert.equal(untimed.result.score,0);
 assert(r.leisure.chessElo<1000);
+assert(r.leisure.chessRatedAt>0&&r.leisure.chessRD<250);
+assert.deepEqual(KamurochoLeisure.restore(r.leisure),r.leisure);
 const before=r.leisure.chessElo;
 untimed.resign();
 assert.equal(r.leisure.chessElo,before);
@@ -110,6 +123,8 @@ for(const puzzle of order){
   assert.equal(s.result.reason,"Solved",puzzle.id);
 }
 assert.equal(save.leisure.chessElo,1000);
+assert.equal(save.leisure.chessRD,250);
+assert.equal(save.leisure.chessRatedAt,0);
 assert.equal(Object.keys(save.leisure.chessSolved).length,600);
 assert.deepEqual(KamurochoLeisure.restore(save.leisure),save.leisure);
 console.log("All 960 layouts, castling, Blitz, Survival, Rush and 600 puzzle lines passed.");

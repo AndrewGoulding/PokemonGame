@@ -40,7 +40,12 @@ window.KamurochoLeisure=(()=>{
       if(raw?.chessSolved?.[row.id]===true)chessSolved[row.id]=true;
     }
     const high=n=>Number.isSafeInteger(n)&&n>0?n:0;
-    return {best,chessSolved,rushBest:high(raw?.rushBest),survivalBest:high(raw?.survivalBest),chessElo:Number.isSafeInteger(rating)&&rating>=100?rating:1000};
+    const chessElo=Number.isSafeInteger(rating)&&rating>=100?rating:1000;
+    // Older saves only stored a rating. Treat a changed rating as established.
+    const rd=raw?.chessRD;
+    const chessRD=Number.isFinite(rd)&&rd>=55&&rd<=350?rd:(chessElo===1000?250:80);
+    return {best,chessSolved,rushBest:high(raw?.rushBest),survivalBest:high(raw?.survivalBest),
+      chessElo,chessRD,chessRatedAt:high(raw?.chessRatedAt)};
   }
   function enter(r,id){
     if(!Object.hasOwn(catalog,id)||!Number.isSafeInteger(r.yen)||r.yen<catalog[id][1])return false;
