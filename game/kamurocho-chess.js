@@ -213,7 +213,7 @@ window.KamurochoChess=(()=>{
   }
   function create(r,mode,rng=Math.random,now=performance.now(),stage=0){
     const record=r.leisure??=KamurochoLeisure.restore();
-    const elo=record.chessElo??=1000,bot=mode===SURVIVAL?bots[stage]:match(elo,rng),human=rng()<.5?"w":"b";
+    const elo=record.chessElo??=KamurochoLeisure.chessStart,bot=mode===SURVIVAL?bots[stage]:match(elo,rng),human=rng()<.5?"w":"b";
     const position=mode===RANDOM?Math.floor(960*rng()):null;
     const game=new ChessRules.Chess(position===null?undefined:position960(position)),ms=modes[mode][1]*1000;
     const clocks={w:ms,b:ms},previous=[];

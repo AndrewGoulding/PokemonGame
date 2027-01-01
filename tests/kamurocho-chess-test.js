@@ -20,6 +20,9 @@ assert(C.rating(1000,850,.5).next<1000);
 assert.deepEqual(C.rating(1000,1000,1,55),{next:1008,rd:55});
 assert(C.rating(1000,1000,1,55,90).next>1008);
 assert.equal(C.rating(100,200,0).next,100);
+assert.equal(KamurochoLeisure.restore().chessElo,400);
+assert.equal(KamurochoLeisure.restore({chessElo:1000,chessRD:250,chessRatedAt:0}).chessElo,400);
+assert.equal(KamurochoLeisure.restore({chessElo:1000,chessRD:90,chessRatedAt:1}).chessElo,1000);
 const legacy=KamurochoLeisure.restore({chessElo:1284});
 assert.equal(legacy.chessElo,1284);
 assert.equal(legacy.chessRD,80);
@@ -28,7 +31,7 @@ const r={};
 const untimed=C.create(r,0,()=>0,0);
 for(const san of ["f3","e5","g4","Qh4#"])untimed.move(san,900000);
 assert.equal(untimed.result.score,0);
-assert(r.leisure.chessElo<1000);
+assert(r.leisure.chessElo<400);
 assert(r.leisure.chessRatedAt>0&&r.leisure.chessRD<250);
 assert.deepEqual(KamurochoLeisure.restore(r.leisure),r.leisure);
 const before=r.leisure.chessElo;
@@ -122,7 +125,7 @@ for(const puzzle of order){
   }
   assert.equal(s.result.reason,"Solved",puzzle.id);
 }
-assert.equal(save.leisure.chessElo,1000);
+assert.equal(save.leisure.chessElo,400);
 assert.equal(save.leisure.chessRD,250);
 assert.equal(save.leisure.chessRatedAt,0);
 assert.equal(Object.keys(save.leisure.chessSolved).length,600);

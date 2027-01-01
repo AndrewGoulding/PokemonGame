@@ -28,6 +28,7 @@ window.KamurochoLeisure=(()=>{
     koi:["Koi-koi",500,"Match months. Collect sets and bank or keep going."],
     kabu:["Oicho-kabu",500,"Choose a hand and get closer to nine than the dealer."]
   };
+  const chessStart=400;
   function restore(raw){
     const best={};
     for(const id of Object.keys(catalog)){
@@ -40,10 +41,12 @@ window.KamurochoLeisure=(()=>{
       if(raw?.chessSolved?.[row.id]===true)chessSolved[row.id]=true;
     }
     const high=n=>Number.isSafeInteger(n)&&n>0?n:0;
-    const chessElo=Number.isSafeInteger(rating)&&rating>=100?rating:1000;
+    // The previous default was written even when only other activities were played.
+    const unused=rating===1000&&!raw.chessRatedAt&&(raw.chessRD==null||raw.chessRD===250);
+    const chessElo=!unused&&Number.isSafeInteger(rating)&&rating>=100?rating:chessStart;
     // Older saves only stored a rating. Treat a changed rating as established.
     const rd=raw?.chessRD;
-    const chessRD=Number.isFinite(rd)&&rd>=55&&rd<=350?rd:(chessElo===1000?250:80);
+    const chessRD=Number.isFinite(rd)&&rd>=55&&rd<=350?rd:(chessElo===chessStart?250:80);
     return {best,chessSolved,rushBest:high(raw?.rushBest),survivalBest:high(raw?.survivalBest),
       chessElo,chessRD,chessRatedAt:high(raw?.chessRatedAt)};
   }
@@ -57,5 +60,5 @@ window.KamurochoLeisure=(()=>{
     const paid=Number.isSafeInteger(payout)&&payout>0?Math.min(Realms.MAX_YEN-r.yen,payout):0;
     r.yen+=paid;return paid;
   }
-  return {catalog,restore,enter,settle};
+  return {chessStart,catalog,restore,enter,settle};
 })();

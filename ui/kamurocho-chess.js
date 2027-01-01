@@ -172,7 +172,7 @@ window.ChessScreen=(()=>{
     function menu(){
       canvas.dataset.phase=browsing?(grid?"grid":"topics"):"menu";
       text("KAMUROCHO   /   CHESS",32,39,22,gold,"left",350);
-      text("Rating "+(r.leisure?.chessElo??1000),685,39,20,mint,"right");
+      text("Rating "+(r.leisure?.chessElo??KamurochoLeisure.chessStart),685,39,20,mint,"right");
       if(grid){
         const offset=Math.floor(pick/20)*20;
         text(topics[topic],32,88,22);

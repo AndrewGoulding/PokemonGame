@@ -409,7 +409,7 @@ window.DuelCircuit=(()=>{
       const [you,foe]=rows[cursor].players;
       text("You   "+you.lp+" LP",12,336,17,gold);
       text("Opponent   "+foe.lp+" LP",466,336,17,white,218,true);
-      text("A  Play      B  Back      START during duel  •  Retry / exit",12,369,15,blue);
+      text("A  Play      B  Back      START during duel  •  Puzzle menu",12,369,15,blue);
       c.restore();
     }
     canvas.classList.remove("hidden");
@@ -453,6 +453,8 @@ window.DuelCircuit=(()=>{
             result=await DuelScreen.open({cards:YUGIOH_CARDS,you:player.name,puzzle,
               foe:{name:puzzleName(cursor)},startLP:puzzle.players.map(p=>p.lp)});
           }finally{DuelScreen.close();}
+          if(result.puzzleAction==="retry")continue;
+          if(result.puzzleAction==="exit")break;
           if(result.winner===0){
             const prize=DuelPuzzles.reward(player,puzzle,result);
             if(prize){
@@ -462,7 +464,7 @@ window.DuelCircuit=(()=>{
             if(cursor<rows.length-1)cursor++;
             break;
           }
-          if(await menu(puzzleName(cursor)+" • Try again?",["Retry","Puzzle list"])!==0)break;
+          if(await menu(puzzleName(cursor)+" • Try again?",["Retry","Exit"])!==0)break;
         }
       }
     }

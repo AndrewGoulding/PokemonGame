@@ -29,7 +29,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.press("x");await phase("resign");await s.press("x");await phase("play");
     await s.press("x");await s.press("ArrowRight");await s.press("z");await phase("result");
     const elo=(await s.player()).realms.leisure.chessElo;
-    assert(elo<1000);
+    assert(elo<400);
     await s.press("z");await phase("menu");await s.shot("modes");
     await s.press("ArrowUp");await s.press("ArrowUp");await s.press("z");await phase("topics");
     await s.press("z");await phase("grid");await s.shot("library");

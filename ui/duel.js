@@ -1317,6 +1317,7 @@
     }
   }
   const surrender=Symbol("surrender");
+  const puzzleRetry=Symbol("retry"),puzzleExit=Symbol("exit");
   async function fieldTurn(req) {
     st.cursorOn = true;
     // (the cursor starts at your hand in the Main Phase, at your monsters in the Battle Phase)
@@ -1343,10 +1344,12 @@
         if (eye) labels.push("Their hand");
         const relicIndex = labels.length;
         if (st.opts.circuitRelics) labels.push("Relics (" + st.opts.circuitRelics.length + ")");
-        if(st.opts.puzzle)labels.push("Retry / exit");
+        const puzzleIndex=labels.length;
+        if(st.opts.puzzle)labels.push("Retry","Exit");
         if(!labels.length)continue;
         const r = await menu(labels, 16, 48);
-        if(st.opts.puzzle&&r===labels.length-1)throw surrender;
+        if(st.opts.puzzle&&r===puzzleIndex)throw puzzleRetry;
+        if(st.opts.puzzle&&r===puzzleIndex+1)throw puzzleExit;
         if (r === relicIndex && st.opts.circuitRelics) {
           await viewRelics();
           continue;
@@ -1463,7 +1466,14 @@
     clearInterval(timer); timer = setInterval(() => st && paint(), 500);
     let result;
     try { result = await duel.run(); }
-    catch (e) { if (e !== surrender) throw e; result={winner:1,reason:"conceded"}; }
+    catch (e) {
+      if(e===puzzleRetry||e===puzzleExit){
+        close();
+        return {puzzleAction:e===puzzleRetry?"retry":"exit"};
+      }
+      if(e!==surrender)throw e;
+      result={winner:1,reason:"conceded"};
+    }
     finally { clearInterval(timer); }
     if(opts.puzzle&&result.reason==="conceded"){close();return result;}
     st.message = opts.puzzle ? (result.winner===0?"Puzzle cleared!":result.winner===-1?"Draw. Puzzle unsolved.":result.reason==="turn-limit"?"Turn over. Puzzle unsolved.":"Puzzle unsolved.") : result.winner === 0 ? "You won the duel!" : result.winner === 1 ? "You lost the duel..." : "The duel is a draw.";
