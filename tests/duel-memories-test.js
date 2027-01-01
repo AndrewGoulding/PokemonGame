@@ -23,7 +23,7 @@ for(const row of rows){
 }
 assert.equal(added.length,143);
 assert.equal(ids.size,1968+added.length);
-assert.deepEqual(ids,new Set(Object.keys(YUGIOH_CARDS.packById).map(Number)));
+assert.deepEqual(ids,new Set([...Object.keys(YUGIOH_CARDS.packById).map(Number),1956,1957,1958]));
 const card=(name,p=0)=>{assert(N(name),name);return D.newCard(N(name),p);};
 const controller={choose(d,r){
   if(r.type==="respond")return r.options.findIndex(o=>o.pass);

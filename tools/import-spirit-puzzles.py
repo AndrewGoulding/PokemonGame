@@ -30,8 +30,8 @@ tiers = {
     'inter': ['puzzle09', 'puzzle16', 'puzzle18', 'puzzle19', 'puzzle23'],
     'advance': ['puzzle07', 'medama', 'puzzle15', 'genei'],
 }
-unverified = {
-    'puzzle12': 'Makyura and multiple Catapult Turtle activations',
+excluded = {
+    'puzzle12': 'Catapult Turtle can only tribute once, even after Makyura enables Reverse Trap',
     'puzzle21': 'Ring of Destruction on your own turn',
     'puzzle22': 'Crush Card Virus prevents lethal damage',
     'ninja': 'Goblin Attack Force remains after Spirit Reaper is revived',
@@ -43,7 +43,20 @@ for name, data in boards.items():
     assert ids
     if ids <= lookup.keys() and not ids.intersection({6239, 6315, 6390}):
         eligible.add(name)
-assert eligible == set(sum(tiers.values(), [])) | unverified.keys()
+assert eligible == set(sum(tiers.values(), [])) | excluded.keys()
+
+# Keep the original excluded boards available for rules regression tests only.
+fixtures = []
+for name in excluded:
+    data = boards[name]
+    # The single DURINGFACE record is Shadow Spell's continuous target.
+    marker = b'EquipAct000_Type=DURINGFACE'
+    row = parse_puzzle('sc_' + name, data.replace(marker, b'EquipAct000_Type=EQUIPMENT'), lookup.__getitem__)
+    if marker in data:
+        row['continuous'] = row['equips'].pop(0)
+    fixtures.append(row)
+Path('tests/fixtures/spirit-excluded.json').write_text(
+    '[\n' + ',\n'.join(json.dumps(row, separators=(',', ':')) for row in fixtures) + '\n]\n')
 
 rows = []
 for tier, names in tiers.items():

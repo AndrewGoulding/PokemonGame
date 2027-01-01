@@ -544,8 +544,8 @@ window.YUGIOH_CARDS.memories = [2131, 2132, 2141, ...Array.from({length:140}, (_
 // One booster per card. Anime-only additions join these pools in duel-anime.js.
 window.YUGIOH_SETS = {
   redeyes: {
-    level: 1, price: 150, name: "Kuriboh", full: "Kuriboh",
-    item: "red-eyes-pack", cover: "Kuriboh", label: "KU",
+    level: 1, price: 150, name: "Relinquished", full: "Relinquished",
+    item: "red-eyes-pack", cover: "Relinquished", label: "RE",
     colors: ["#753719","#c76b23"], text: "Mixed • Tier 1",
     common: [
       "30,000-Year White Turtle", "A Feint Plan", "Abyssal Designator", "Aitsu",
@@ -616,8 +616,8 @@ window.YUGIOH_SETS = {
     ],
   },
   darkhole: {
-    level: 2, price: 200, name: "Polymerization", full: "Polymerization",
-    item: "dark-hole-pack", cover: "Polymerization", label: "PO",
+    level: 2, price: 200, name: "Jowls of Dark Demise", full: "Jowls of Dark Demise",
+    item: "dark-hole-pack", cover: "Jowls of Dark Demise", label: "JD",
     colors: ["#17484e","#218a7d"], text: "Mixed • Tier 2",
     common: [
       "7 Completed", "Absolute End", "Abyss Flower", "Adhesion Trap Hole",
@@ -690,8 +690,8 @@ window.YUGIOH_SETS = {
     ],
   },
   spellbinding: {
-    level: 3, price: 250, name: "Spellbinding Circle", full: "Spellbinding Circle",
-    item: "spellbinding-circle-pack", cover: "Spellbinding Circle", label: "SC",
+    level: 3, price: 250, name: "Exiled Force", full: "Exiled Force",
+    item: "spellbinding-circle-pack", cover: "Exiled Force", label: "EF",
     colors: ["#69254f","#b33b83"], text: "Mixed • Tier 3",
     common: [
       "Acid Trap Hole", "Amazoness Chain Master", "Ancient Tool", "Ante",
@@ -845,8 +845,8 @@ window.YUGIOH_SETS = {
     ],
   },
   greed: {
-    level: 8, price: 400, name: "Pot of Greed", full: "Pot of Greed",
-    item: "pot-of-greed-pack", cover: "Pot of Greed", label: "PG",
+    level: 8, price: 400, name: "Valkyrie Brunhilde", full: "Valkyrie Brunhilde",
+    item: "pot-of-greed-pack", cover: "Valkyrie Brunhilde", label: "VB",
     colors: ["#105239","#55ae49"], text: "Mixed • Tier 5",
     common: [
       "7", "A Wingbeat of Giant Dragon", "Acid Rain", "After the Struggle",
@@ -923,8 +923,8 @@ window.YUGIOH_SETS = {
     ],
   },
   mirrorforce: {
-    level: 10, price: 550, name: "Mirror Force", full: "Mirror Force",
-    item: "mirror-force-pack", cover: "Mirror Force", label: "MF",
+    level: 10, price: 550, name: "Vampire Lord", full: "Vampire Lord",
+    item: "mirror-force-pack", cover: "Vampire Lord", label: "VL",
     colors: ["#662360","#dc507a"], text: "Mixed • Tier 6",
     common: [
       "Abyss Soldier", "Acrobat Monkey", "Alpha The Magnet Warrior", "Ancient Sorcerer",
@@ -1072,8 +1072,8 @@ window.YUGIOH_SETS = {
     ],
   },
   chaos: {
-    level: 20, price: 850, name: "Chaos Sorcerer", full: "Chaos Sorcerer",
-    item: "chaos-pack", cover: "Chaos Sorcerer", label: "CS",
+    level: 20, price: 850, name: "Dragon Master Knight", full: "Dragon Master Knight",
+    item: "chaos-pack", cover: "Dragon Master Knight", label: "DK",
     colors: ["#432242","#ab3442"], text: "Mixed • Tier 8",
     common: [
       "7 Colored Fish", "A Deal with Dark Ruler", "Ancient Elf", "Ancient Lizard Warrior",
@@ -1148,8 +1148,8 @@ window.YUGIOH_SETS = {
     ],
   },
   slifer: {
-    level: 25, price: 1000, name: "Slifer the Sky Dragon", full: "Slifer the Sky Dragon",
-    item: "slifer-pack", cover: "Slifer the Sky Dragon", label: "SL",
+    level: 25, price: 1000, name: "Five-Headed Dragon", full: "Five-Headed Dragon",
+    item: "slifer-pack", cover: "Five-Headed Dragon", label: "FD",
     colors: ["#743c10","#db9824"], text: "Mixed • Tier 9",
     common: [
       "A Hero Emerges", "A Man with Wdjat", "Alligator's Sword", "Andro Sphinx",
@@ -1219,8 +1219,7 @@ window.YUGIOH_SETS = {
     ],
     secret: [
       "Breaker the Magical Warrior", "Delinquent Duo", "Exodia the Forbidden One", "Five-Headed Dragon",
-      "Imperial Order", "Obelisk the Tormentor", "Painful Choice", "Sixth Sense",
-      "Slifer the Sky Dragon", "The Winged Dragon of Ra",
+      "Imperial Order", "Painful Choice", "Sixth Sense",
     ],
   },
 };

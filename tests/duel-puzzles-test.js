@@ -909,6 +909,81 @@ function attempt(row,steps){
   assert.equal(new Set(cards).size,657);
 
 
+  // Reproduce excluded Spirit Caller routes on the source boards in regular play.
+  // The LP checks measure these lines, not every possible legal sequence.
+  const excluded=require("./fixtures/spirit-excluded.json");
+  async function replay(id,lp,steps){
+    assert(!DUEL_PUZZLES.some(row=>row.id===id));
+    const row=excluded.find(row=>row.id===id);
+    const d=attempt(row,steps);
+    d.opts.puzzle=false;
+    d.beginTurn=async()=>true;
+    if(row.continuous){
+      const [p,i,q,j]=row.continuous;
+      const zone=d.players[p].zones[i],target=d.players[q].zones[j];
+      assert.equal(d.name(zone.card),"Shadow Spell");
+      await DM.effectOf(zone.card.no).activate.resolve(d,{p,zone,targets:[target]});
+      assert.equal(target.data.boundBy,zone);
+    }
+    await d.playTurn();
+    assert.equal(steps.length,0,id);
+    assert.equal(d.players[1].lp,lp,id);
+    assert.equal(d.over,null,id);
+  }
+  // Ring cannot target Servant on our own turn.
+  await replay("sc_puzzle21",700,[
+    "Activate Book of Moon", "Jinzo", "Summon Servant of Catabolism", "Battle Phase",
+    "Servant of Catabolism attacks", "Attack directly", "End Battle Phase", "End Turn"
+  ]);
+  // Makyura enables Reverse Trap, but Turtle has already fired.
+  await replay("sc_puzzle12",2600,[
+    "Activate Raigeki Break", "Shadow Spell", "Tribute to the Doomed", "Set Makyura the Destructor",
+    "Use Catapult Turtle", "Makyura the Destructor", "Reverse Trap", "Activate Reverse Trap",
+    "Activate Twin Swords of Flashing Light - Tryce", "The Wicked Dreadroot", "Lightning Blade",
+    "Battle Phase", "The Wicked Dreadroot attacks", "The Wicked Dreadroot attacks",
+    "Catapult Turtle attacks", "End Battle Phase", "End Turn"
+  ]);
+  // Crush Card Virus clears the defenders but prevents both attacks from dealing damage.
+  await replay("sc_puzzle22",5600,[
+    "Summon Dream Clown", "Jinzo", "Defense Position: Black Skull Dragon", "Flip Summon Armed Ninja",
+    "Megamorph", "Use Ultimate Offering", "Summon Amphibian Beast", "Dream Clown",
+    "Activate Zero Gravity", "+Don't respond", "+Tragedy", "Use Ultimate Offering", "Summon The Wicked Dreadroot",
+    [1, 2, 3], "+Crush Card Virus", "The Wicked Dreadroot", 0, "Battle Phase",
+    "Black Skull Dragon attacks", "Amphibian Beast attacks", "End Turn"
+  ]);
+  // Book removes Reaper. Sasuke must attack Goblin Attack Force instead.
+  await replay("sc_ninja",1400,[
+    "Activate Ballista of Rampart Smashing", "Spirit Reaper", "Summon Ninja Grandmaster Sasuke",
+    "Activate The Shallow Grave", "Ninja Grandmaster Sasuke", "Activate Book of Taiyou",
+    "Face-down card", "Flip Summon Magician of Faith", "Book of Taiyou", "Activate Book of Taiyou",
+    "Ninja Grandmaster Sasuke", "Activate Fuhma Shuriken", "Ninja Grandmaster Sasuke",
+    "Battle Phase", "Ninja Grandmaster Sasuke attacks", "Goblin Attack Force",
+    "Strike Ninja attacks", "Magician of Faith attacks", "End Turn", "Ninja Grandmaster Sasuke"
+  ]);
+  // Destroy Makyura with Raigeki Break and save Turtle for Dreadroot.
+  await replay("sc_puzzle12",1650,[
+    "Summon Makyura the Destructor", "Activate Raigeki Break", "Makyura the Destructor",
+    "Tribute to the Doomed", "Reverse Trap", "Activate Reverse Trap",
+    "Activate Twin Swords of Flashing Light - Tryce", "The Wicked Dreadroot", "Lightning Blade",
+    "Battle Phase", "The Wicked Dreadroot attacks", "The Wicked Dreadroot attacks",
+    "End Battle Phase", "Use Catapult Turtle", "The Wicked Dreadroot", "End Turn"
+  ]);
+  // Skip the Virus and attack the two remaining Dreadroots.
+  await replay("sc_puzzle22",5600,[
+    "Summon Dream Clown", "Jinzo", "Defense Position: Black Skull Dragon", "Flip Summon Armed Ninja",
+    "Megamorph", "Use Ultimate Offering", "Summon Amphibian Beast", "Dream Clown",
+    "Activate Zero Gravity", "+Don't respond", "+Tragedy", "Battle Phase", "Black Skull Dragon attacks",
+    "The Wicked Dreadroot", "Amphibian Beast attacks", "The Wicked Dreadroot", "End Turn"
+  ]);
+  // Leave Reaper set and use the second attack on it.
+  await replay("sc_ninja",3400,[
+    "Activate Ballista of Rampart Smashing", "Spirit Reaper", "Summon Ninja Grandmaster Sasuke",
+    "Activate The Shallow Grave", "Ninja Grandmaster Sasuke", "Activate Book of Taiyou",
+    "Ninja Grandmaster Sasuke", "Flip Summon Magician of Faith", "Book of Taiyou",
+    "Activate Fuhma Shuriken", "Ninja Grandmaster Sasuke", "Battle Phase",
+    "Ninja Grandmaster Sasuke attacks", "Goblin Attack Force", "Strike Ninja attacks",
+    "Face-down monster", "End Turn", "Ninja Grandmaster Sasuke"
+  ]);
   assert.equal(JSON.stringify(DUEL_PUZZLES),snapshot);
   console.log("All 121 setups and turn limits checked. All solutions won in both puzzle and regular duel modes.");
 })();

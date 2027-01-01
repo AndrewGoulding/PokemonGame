@@ -19,11 +19,11 @@ const DM=DuelMonsters, cards=YUGIOH_CARDS.cards;
 const tiers=["common","rare","super","ultra","secret"];
 const seen=new Set();
 const unlocks={redeyes:1,darkhole:2,spellbinding:3,darkmagician:5,greed:8,mirrorforce:10,blueeyes:15,chaos:20,slifer:25};
-const sizes=[290,289,289,289,289,289,289,289,289];
+const sizes=[290,289,289,289,289,289,289,289,286];
 const prices=[150,200,250,300,400,550,700,850,1000];
 assert.deepEqual(KameGame.PACK_SETS,Object.keys(unlocks));
 assert.deepEqual(Object.values(YUGIOH_SETS).map(s=>s.name),
-  ["Kuriboh","Polymerization","Spellbinding Circle","Dark Magician","Pot of Greed","Mirror Force","Blue-Eyes White Dragon","Chaos Sorcerer","Slifer the Sky Dragon"]);
+  ["Relinquished","Jowls of Dark Demise","Exiled Force","Dark Magician","Valkyrie Brunhilde","Vampire Lord","Blue-Eyes White Dragon","Dragon Master Knight","Five-Headed Dragon"]);
 assert.equal(KameGame.PRICE,150);
 assert.equal(KameGame.PACK_CARDS,9);
 const levels=[...new Set(Object.values(unlocks))].sort((a,b)=>a-b);
@@ -68,6 +68,7 @@ for(const key of KameGame.PACK_SETS){
     assert(Math.abs(count-(kind==="spell"?71:43))<=2,key);
   }
   assert.equal(set.name,set.cover);
+  assert(DM.card.isMonster(DM.numberOf(set.cover)));
   assert.equal(set.full,set.cover);
   assert(set.secret.includes(set.cover),set.cover);
   for(const [i,tier] of tiers.entries()){
@@ -101,7 +102,13 @@ for(const key of KameGame.PACK_SETS){
     }
   }
 }
-assert.equal(seen.size,2602);
+assert.equal(seen.size,2599);
+const gods=new Set([1956,1957,1958]);
+for(const id of gods){
+  assert(DM.playable(id));
+  assert.equal(KameGame.packOf(id),undefined);
+  assert.deepEqual(KameGame.sources(id).packs,[]);
+}
 const levelTen=9*(50+5*8);
 assert.deepEqual(KameGame.award({exp:levelTen-1},{winner:1}).opened,["mirrorforce"]);
 const oldSave={area:"duel",trunk:{}};
@@ -116,10 +123,9 @@ const exceptions=new Set([1084,1092,2109,2117,2140,2144,2131,2132,2141]);
 for(const [id,card] of cards.entries()){
   if(!card) continue;
   const late=id===597 || (id>=1072 && id<=1200) || (id>=2106 && id<=2165);
-  assert.equal(seen.has(id),DM.playable(id) && (!late || exceptions.has(id) || YUGIOH_CARDS.manga.includes(id)),card[0]);
+  assert.equal(seen.has(id),DM.playable(id) && !gods.has(id) && (!late || exceptions.has(id) || YUGIOH_CARDS.manga.includes(id)),card[0]);
 }
-for(const name of ["Slifer the Sky Dragon","Obelisk the Tormentor","The Winged Dragon of Ra",
-  "Exodia the Forbidden One","Jinzo",
+for(const name of ["Exodia the Forbidden One","Jinzo",
   "Chaos Emperor Dragon - Envoy of the End","Black Luster Soldier - Envoy of the Beginning"])
   assert.equal(KameGame.packOf(DM.numberOf(name)),"slifer",name);
 for(const name of ["Graceful Charity","Raigeki","Sixth Sense","Imperial Order"])
@@ -135,7 +141,7 @@ for (const name of ["Lightning Vortex","Megarock Dragon","Granmarg the Rock Mona
 }
 for (const name of ["The Wicked Dreadroot","The Creator","Mokey Mokey King","Ballista of Rampart Smashing","Armed Dragon LV3",
   "Meteor of Destruction","Brain Control","Mind Control","Chiron the Mage","Gearfried the Swordmaster",
-  "Release Restraint","Slifer the Sky Dragon","Obelisk the Tormentor","The Winged Dragon of Ra"]) {
+  "Release Restraint"]) {
   assert(seen.has(DM.numberOf(name)),name);
 }
 for (const foe of DuelClub.rivals) {
