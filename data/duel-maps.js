@@ -145,34 +145,6 @@ window.WORLD_MAPS["DH_02"] = {"name":"DH_02","title":"Domino High School","width
   if (!inside.people.some((p) => p.script === "KameGame_Grandpa"))
     inside.people.push({ id: 0, x: 5, y: 4, movement: "face_down", rangeX: 1, rangeY: 1, script: "KameGame_Grandpa", flag: null, text: null,
       sprite: "rd_grandpa", width: 32, height: 32, frames: 9, localId: "LOCALID_KAME_GAME_GRANDPA" });
-  // Keep the old blimp gate usable for saves on the boarding route.
-  const kc = W.SC_22;
-  if (kc) {
-    for (const w of kc.warps) if (w.map === "SC_01") { kc.behavior[w.y * kc.width + w.x] = 0; kc.triggers.push({ x: w.x, y: w.y, script: "Domino_WorldMap" }); }
-    kc.warps = kc.warps.filter((w) => w.map !== "SC_01");
-  }
-  // The room east of the cabin already has a built-in machine. Both
-  // approach lanes end at its raised platform.
-  const lab=W.SC_40;
-  lab.title="Kaiba Corp • Duel Computer";
-  for(const y of [5,6])lab.signs.push({x:10,y,script:"Domino_DuelComputer"});
-  // The external boarding stairs are at (9,1). The two edge markers
-  // above them lead back aboard and have no walkable route to the tarmac.
-  const apron = W.SC_23, cabin = W.SC_41;
-  if (kc && apron && cabin) {
-    const stairs = apron.warps.findIndex(w => w.map === cabin.name && w.x === 9 && w.y === 1);
-    cabin.warps.find(w => w.map === apron.name).warp = stairs;
-    apron.collision[8] = apron.collision[9] = 1;
-    // Draw the player on the stair treads, above their foreground tiles.
-    for (const m of [kc, apron, cabin]) {
-      for (const w of m.warps) {
-        if (!w.map || m.collision[w.y * m.width + w.x]) continue;
-        const dy = w.y < 2 ? 1 : -1;
-        for (let y = w.y; Math.abs(y - w.y) < 3; y += dy)
-          m.overTop[y * m.width + w.x] = 1;
-      }
-    }
-  }
   // (and the fountains' menu: Domino City's places)
   if (window.RESHEF && !window.RESHEF.areas.some((a) => a.title === "Domino High School"))
     window.RESHEF.areas.splice(1, 0, { title: "Domino High School", map: "DH_00", x: 7, y: 8, facing: "up" });
@@ -268,32 +240,38 @@ for (const [name,title,image,x,y] of [
 }
 
 // The Sacred Cards' dragon plaza and lab retain their original east/west doors.
-// The lab's north door leads to the duel hall. Its east passage joins Level 4.
+// Kaiba Corp has one public entrance, a computer room and the Level A lift.
 {
-  const plaza=WORLD_MAPS.SC_26, lab=WORLD_MAPS.SC_56, level=WORLD_MAPS.SC_41;
-  Object.assign(SACRED_CARDS.areas.find(a=>a.map==="SC_22"),{map:plaza.name,x:1,y:7,facing:"right"});
-  plaza.title="Kaiba Corporation";
-  WORLD_MAPS.SC_22.title="Kaiba Corp • Boarding Gate";
-  lab.title="Kaiba Corp • Laboratory";
-  for(const w of plaza.warps) if(w.map===lab.name) plaza.overTop[w.y*plaza.width+w.x]=1;
-  for(const y of [7,8]) plaza.triggers.push({x:0,y,script:"Domino_WorldMap"});
-  const hall=WORLD_MAPS.SC_KC={...level,name:"SC_KC",title:"Kaiba Corp • Duel Arena",
-    top:false,showName:true,warps:[],triggers:[],people:[],signs:[],
+  const lobby=WORLD_MAPS.SC_41, lab=WORLD_MAPS.SC_40;
+  Object.assign(SACRED_CARDS.areas.find(a=>a.map==="SC_22"),{map:lobby.name,x:7,y:8,facing:"up"});
+  // Retire the boarding route and plaza without renumbering other maps' warp targets.
+  for(const room of [WORLD_MAPS.SC_02,WORLD_MAPS.SC_42]){
+    for(const w of room.warps)if(w.map==="SC_26" || w.map===lobby.name){
+      room.behavior[w.y*room.width+w.x]=0;
+      room.triggers.push({x:w.x,y:w.y,script:"Domino_WorldMap"});
+      w.map=null;
+    }
+  }
+  for(const id of ["SC_22","SC_23","SC_26","SC_56"])delete WORLD_MAPS[id];
+  lobby.title="Kaiba Corporation";
+  lobby.warps=lobby.warps.filter(w=>w.map===lab.name);
+  lobby.behavior[9*15+7]=0;
+  for(const y of [7,8,9])lobby.overTop[y*15+7]=1;
+  lobby.triggers.push({x:7,y:9,script:"Domino_WorldMap"});
+  lobby.collision[4*15+7]=1;
+  lobby.signs.push({x:7,y:4,script:"Domino_LevelA"});
+  lab.title="Kaiba Corp Duel Computer";
+  for(const y of [5,6])lab.signs.push({x:10,y,script:"Domino_DuelComputer"});
+  lab.people.push({id:91,localId:"rd_mokuba",sprite:"rd_person_055",width:32,height:32,frames:9,
+    x:6,y:4,movement:"face_down",rangeX:0,rangeY:0,script:"Domino_Mokuba"});
+  WORLD_MAPS.SC_KC={...lobby,name:"SC_KC",title:"Kaiba Corp Duel Arena",
+    top:false,showName:true,warps:[],triggers:[{x:7,y:9,script:"Domino_LevelAExit"}],people:[],signs:[],
     behavior:Array(150).fill(0),overTop:Array(150).fill(0),elevation:Array(150).fill(3),
     collision:Array.from({length:150},(_,i)=>{
       const x=i%15,y=Math.floor(i/15);
       if(y>=8)return +(x!==7);
-      if(x===14)return +(y!==4&&y!==5);
-      return +(x===0||y<3||(y<6&&x>=4&&x<=10));
+      return +(x===0||x===14||y<3||(y<6&&x>=4&&x<=10));
     })};
-  function passage(room,x,y,dir,hx,hy,back){
-    room.behavior[y*15+x]=dir;
-    hall.behavior[hy*15+hx]=back;
-    hall.warps.push({x:hx,y:hy,map:room.name,warp:room.warps.length});
-    room.warps.push({x,y,map:hall.name,warp:hall.warps.length-1});
-  }
-  passage(lab,5,4,0x64,7,9,0x65); // north / south
-  for(const y of [5,6]) passage(level,1,y,0x63,14,y-1,0x62); // west / east
 }
 
 // Forest duel grounds share the same walkable clearing and south trail.

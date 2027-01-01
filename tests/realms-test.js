@@ -460,7 +460,7 @@ assert.deepEqual(legacy.realms.decks,r.decks);
 })().catch(e=>{console.error(e);process.exitCode=1;});
 
 const maps=Object.values(WORLD_MAPS).filter(m=>m.realm==="yugioh");
-assert.equal(maps.length,133);
+assert.equal(maps.length,129);
 require("../ui/follower");
 const trainer=Player.create("TEST");
 trainer.party=[Party.create("Pikachu",10)];
@@ -482,10 +482,11 @@ const reachable=new Set([TIME_MACHINE.under.map,TIME_MACHINE.street.map,SACRED_C
   ...SACRED_CARDS.areas.map(a=>a.map),...RESHEF.areas.map(a=>a.map),...Realms.kingdom.sites.map(s=>s.map)]);
 for(const name of reachable){
   for(const w of WORLD_MAPS[name].warps)if(w.map)reachable.add(w.map);
+  if(WORLD_MAPS[name].signs.some(t=>t.script==="Domino_LevelA"))reachable.add("SC_KC");
   if(WORLD_MAPS[name].triggers.some(t=>t.script==="Domino_ArenaEnter"))reachable.add("SC_57");
 }
 assert.deepEqual(maps.filter(m=>!reachable.has(m.name)).map(m=>m.name),[]);
-console.log("All 133 Duel Monsters maps have assets and routes in the travel and warp data.");
+console.log("All 129 Duel Monsters maps have assets and routes in the travel and warp data.");
 
 // Track distinct opponents, including a tag match, without counting introductions.
 {
@@ -525,6 +526,7 @@ console.log("All 133 Duel Monsters maps have assets and routes in the travel and
   assert(World.triggersAt("SC_Reception",9,2).some(t=>t.script==="Domino_ArenaEnter"));
   incoming.set("SC_Reception/9/3",["SC_57/7/7"]);
   incoming.set("SC_57/7/6",["SC_Reception/9/2"]);
+  incoming.set("SC_41/7/5",["SC_KC/7/9"]);
   const travel = /^(Domino_WorldMap|Domino_Island_travel|SacredCards_(Fountain|BackToTown)|Domino_Manhole)$/;
   for (const m of maps) {
     for (let x=0;x<m.width;x++) for (let y=0;y<m.height;y++) {
@@ -549,34 +551,17 @@ console.log("All 133 Duel Monsters maps have assets and routes in the travel and
     assert(exits.has(to) || !from.some(k=>exits.has(k)), "No way back from "+to);
 }
 
-// Both travel menus arrive at the dragon plaza. Follow the route by foot.
+// Level A is the only city entrance. The old plaza and boarding route are retired.
 {
-  let at=SACRED_CARDS.areas.find(a=>a.title==="Kaiba Corporation");
-  assert.equal(at.map,"SC_26");
-  for(const [dir,count,expected] of [["up",1,"SC_26"],["right",11,"SC_26"],["up",1,"SC_26"],
-    ["right",1,"SC_56"],["right",3,"SC_56"],["up",3,"SC_KC"],["up",3,"SC_KC"],
-    ["right",5,"SC_KC"],["up",1,"SC_KC"],["right",3,"SC_41"],["right",14,"SC_40"]]){
-    for(let i=0;i<count;i++){
-      const step=World.step(at,dir);
-      assert(step.ok||step.warp,JSON.stringify([at,dir]));
-      at=step.warp||step;
-    }
-    assert.equal(at.map,expected);
-  }
-}
-
-// Leaving the cabin must put the player on stairs with a clear path down.
-const cabin=World.step({map:"SC_23",x:9,y:2},"up").warp;
-assert.equal(cabin.map,"SC_41");
-const exit=World.step(cabin,"down").warp;
-assert.equal(exit.map,"SC_23");
-for (const start of [exit,{map:"SC_23",x:8,y:0},{map:"SC_23",x:9,y:0}]) {
-  const saved=Player.load({...old,location:{...start,facing:"down"}}).player;
-  assert.deepEqual(saved.location,{map:"SC_23",x:9,y:1,facing:"down"});
-  let pos=saved.location;
-  for(let y=2;y<=6;y++){
-    pos=World.step(pos,"down");
-    assert(pos.ok && !pos.warp && pos.y===y);
+  const entry=SACRED_CARDS.areas.find(a=>a.title==="Kaiba Corporation");
+  assert.equal(entry.map,"SC_41");
+  assert.equal(World.signAt(entry.map,7,4).script,"Domino_LevelA");
+  assert(World.triggersAt(entry.map,7,9).some(t=>t.script==="Domino_WorldMap"));
+  assert(World.triggersAt("SC_KC",7,9).some(t=>t.script==="Domino_LevelAExit"));
+  for(const map of ["SC_22","SC_23","SC_26","SC_56"]){
+    assert(!WORLD_MAPS[map]);
+    const saved=Player.load({...old,location:{map,x:9,y:1,facing:"down"}}).player;
+    assert.deepEqual(saved.location,{map:"SC_41",x:7,y:8,facing:"up"});
   }
 }
 

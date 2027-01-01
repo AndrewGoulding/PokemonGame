@@ -40,17 +40,17 @@ const T=require("./lib"),assert=require("node:assert/strict");
       CardShop.results=async()=>{};
     });
     async function checkCity(home){
-      for(const [map,ids] of [["DH_02",[12,13,14,15].map(i=>"LOCALID_DOMINO_HIGH_"+i)],["SC_57",["rd_weevil","rd_rex"]],["SC_KC",["rd_kaiba"]]]){
+      for(const [map,ids] of [["DH_02",[12,13,14,15].map(i=>"LOCALID_DOMINO_HIGH_"+i)],["SC_57",["rd_weevil","rd_rex"]],["SC_KC",["rd_kaiba"]],["SC_40",["rd_mokuba"]]]){
         await place(map,5,5);
         const actors=await s.eval(()=>Overworld.debugPeople().people.map(p=>p[0]));
         for(const id of ids)assert.equal(actors.includes(id),home,id);
       }
     }
-    await checkCity(false);
-    await place("RD_40",12,8);
+
     await s.press("z");await travel(["Right"],"DK_Beach");
     await place("DK_Beach",10,8);await challenge("Mako Tsunami");
     assert.equal((await s.player()).flags.duelKingdom.chips,10);
+    await checkCity(false);
     await place("DK_Beach",7,8);await s.walk("down",1);await travel(["Left","Up","Up"],"DK_Gate");
     await place("DK_Gate",7,5);await challenge("Seto Kaiba");
     await place("DK_Gate",7,8);await s.walk("down",1);await travel(["Right"],"DK_Hall");

@@ -98,9 +98,6 @@ window.Realms = (() => {
     }
     if(realm==="hub" || realm==="yugioh") {
       r.area=realm==="hub"?"hub":"duel";
-      // Previous blimp exits stranded saves above the boarding stairs.
-      if (p.location.map==="SC_23" && p.location.y===0 && [8,9].includes(p.location.x))
-        Object.assign(p.location,{x:9,y:1,facing:"down"});
       return;
     }
     // Older visits used an overlay and left the saved location in Pokémon.
@@ -153,7 +150,8 @@ window.Realms = (() => {
   function awayFromDomino(f,script) {
     if(f.duelKingdomCleared)return false;
     const island=f.duelKingdomArrived;
-    if(script==="Domino_Kaiba")return !!island;
+    if(script==="Domino_Kaiba" || script==="Domino_Mokuba")
+      return !!island && f.duelKingdom?.chips>=kingdom.goal;
     if(script==="Domino_Practice_weevil" || script==="Domino_Practice_rex")return !!island;
     if(!/^DominoHigh_Person1[2-5]$/.test(script))return false;
     if(island || f.duelSolomonSoulTaken || (f.duelSolomonTaken && !f.duelSolomonHome) ||

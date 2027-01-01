@@ -14,8 +14,7 @@ function claim(r,drops){
   for(let drop of drops)while(drop.choice)drop=R.choose(r,drop,0,rng);
 }
 const count=r=>Object.values(r.trunk).reduce((s,n)=>s+n,0);
-assert.equal(World.signAt("SC_22",5,5),null);
-assert(World.step({map:"SC_22",x:5,y:6},"up").ok);
+assert.equal(World.signAt("SC_41",7,4).script,"Domino_LevelA");
 for(const y of [5,6]){
   const lab=World.step({map:"SC_41",x:14,y},"right").warp;
   assert.equal(lab.map,"SC_40");

@@ -3,6 +3,10 @@ window.YUGIOH_CARDS = {"types":["","Dragon","Zombie","Fiend","Pyro","Sea Serpent
 // (End of the Yu-Gi-Oh! cards.)
 // Named opponents have 40 main cards plus any Fusions. These same lists supply duel rewards.
 window.YUGIOH_DUELISTS = {
+  mokuba: {
+    name:"Mokuba Kaiba",
+    ask:"Mokuba: I've been practicing on the Duel Computer. Want to see what I've learned?",
+  },
   yugi: {
     name: "Yugi",
     ask: "Yugi: I saved you a seat!\nWant to duel before the bell rings?",
@@ -300,6 +304,15 @@ window.YUGIOH_DUELISTS = {
       [20, "Cyber Commander"], [8, "Lava Battleguard"], [1, "Command Angel"], [3, "Swamp Battleguard"],
       [2, "Launcher Spider"], [4, "Block Attack"], [2, "The A. Forces"]
     ],
+    // Mokuba only shows a few cards on the island. Fill out his borrowed deck
+    // with early monsters and a small Dragon strategy inspired by his brother.
+    mokuba: [
+      [3,"Krokodilus"], [3,"Rude Kaiser"], [3,"Hitotsu-Me Giant"], [3,"Battle Ox"],
+      [3,"Baby Dragon"], [3,"Koumori Dragon"], [3,"Crawling Dragon #2"], [2,"Lord of D."],
+      [1,"Blue-Eyes White Dragon"], [2,"The Flute of Summoning Dragon"], [2,"Mountain"],
+      [2,"Dragon Treasure"], [2,"Fissure"], [2,"De-Spell"], [2,"Trap Hole"],
+      [2,"Reinforcements"], [1,"Monster Reborn"], [1,"Waboku"]
+    ],
     kaiba: [
       [3, "Blue-Eyes White Dragon"], [3, "Hitotsu-Me Giant"], [3, "Saggi the Dark Clown"],
       [3, "Mystic Horseman"], [3, "Battle Ox"], [2, "La Jinn the Mystical Genie of the Lamp"],
@@ -371,10 +384,8 @@ window.YUGIOH_DUELISTS = {
   };
   for (const [key, rows] of Object.entries(kingdom)) {
     const rival = window.YUGIOH_DUELISTS[key];
-    rival.decksByArc = {
-      duelistKingdom: rows.flatMap(([count, name]) => Array(count).fill(name)),
-      later: rival.deck
-    };
+    const duelistKingdom = rows.flatMap(([count, name]) => Array(count).fill(name));
+    rival.decksByArc = { duelistKingdom, later: rival.deck || duelistKingdom };
     // Story, rematches, drops and the card finder all use this same list.
     rival.deck = rival.decksByArc.duelistKingdom;
   }

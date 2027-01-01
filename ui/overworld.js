@@ -2408,7 +2408,7 @@
     const m = World.map(mapName) || {};
     const s = window.GbaMenus.Surface(), pal = window.GBA_MENUS.palettes.std3;
     const tw = s.textWidth(name);
-    const W = m.realm === "kamurocho" || m.realm === "alefgard" ? Math.min(224, Math.max(112, Math.ceil((tw + 8) / 8) * 8))
+    const W = m.realm === "yugioh" || m.realm === "kamurocho" || m.realm === "alefgard" ? Math.min(224, Math.max(112, Math.ceil((tw + 8) / 8) * 8))
       : !m.floor ? 112 : m.floor !== 127 ? 152 : 176;
     s.frame("std", pal, 1, 1, W / 8, 2);
     s.fill(8, 8, W, 16, [255, 255, 255]);
@@ -2531,14 +2531,6 @@
         drawMapLayer(name, img, ox - camX, oy - camY);
         for (const [sx,sy,x,y] of World.map(name).apricornTiles || [])
           drawApricornTile(img,sx*TILE,sy*TILE,ox-camX+x*TILE,oy-camY+y*TILE);
-        if (name === "SC_56") {
-          // Mark the new north passage on the lab wall above the walkable landing.
-          const x = ox - camX + 5*TILE + 8, y = oy - camY + 3*TILE;
-          g.fillStyle = "#233343";
-          g.fillRect(x-7,y,14,10);
-          g.fillStyle = "#ffe273";
-          for(let i=0;i<5;i++) g.fillRect(x-i,y+2+i,1+2*i,1);
-        }
         if (name === CeladonBusinesses.room) drawCardRoom(img,ox-camX,oy-camY);
         if (name === "CeladonCity_Restaurant") {
           const shop=ctx.player.flags.celadonRestaurant;

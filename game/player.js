@@ -513,6 +513,10 @@
       const door = window.WORLD_MAPS[mart1F].warps[0];
       loc = { map: mart1F, x: door.x, y: door.y - 1, facing: "up" };
     }
+    // Old Kaiba Corp saves may be on a retired route or a newly occupied tile.
+    if(loc && (/^SC_(22|23|26|56)$/.test(loc.map) || (loc.map==="SC_41" && loc.x===7 && loc.y===4) ||
+        (loc.map==="SC_KC" && loc.x===14) || (loc.map==="SC_40" && loc.x===6 && loc.y===4)))
+      loc={map:"SC_41",x:7,y:8,facing:"up"};
     // The new lounge and registration desk cover part of the old lobby.
     if(loc?.map==="SC_Reception" && window.WORLD_MAPS?.SC_Reception){
       const lobby=WORLD_MAPS.SC_Reception;

@@ -4371,6 +4371,23 @@
         await realmWarp(down ? TIME_MACHINE.under : TIME_MACHINE.street);
       return;
     }
+    if (script === "Domino_LevelAExit") return realmWarp({map:"SC_41",x:7,y:5,facing:"down"});
+    if (script === "Domino_LevelA") {
+      if(!player.flags.duelSolomonHome){
+        await Overworld.teleport({map:"SC_41",x:7,y:7,facing:"up"});
+        await DominoStory.tower(player.flags);
+        return realmWarp({map:"SC_41",x:7,y:5,facing:"down"});
+      }
+      delete player.flags.duelKaibaAway;
+      await realmWarp({map:"SC_KC",x:7,y:8,facing:"up"});
+      Overworld.showAreaName();
+      return;
+    }
+    if (script === "Domino_Mokuba") {
+      const rival=YUGIOH_DUELISTS.mokuba;
+      if(await confirm(rival.ask))await duelActivity("match",rival);
+      return;
+    }
     if (script === "Domino_Kaiba" && player.flags.duelSolomonHome && !player.flags.duelKaibaAway) {
       if (!await confirm(YUGIOH_DUELISTS.kaiba.ask)) return;
       const result=await duelActivity("match",YUGIOH_DUELISTS.kaiba);
@@ -4864,11 +4881,11 @@
     });
     return best;
   }
-  const KAIBA_CORP = /^SC_(22|23|26|40|41|56|KC)$/;
+  const KAIBA_CORP = /^SC_(40|41|KC)$/;
   const DOMINO_PLACES = [
     { map: "DH_00", name: "Domino High School", x: 44, y: 57, arrive: { x: 7, y: 8, facing: "up" }, maps: /^DH_/ },
     { map: "RD_06", name: "Kame Game Shop", x: 106, y: 69, arrive: { x: 13, y: 6, facing: "left" }, maps: /^RD_0[67]$/ },
-    { map: "SC_26", preview:"assets/world/maps/SC_26.png", unlock: "duelKaibaCorp", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 1, y: 7, facing: "right" }, maps: KAIBA_CORP },
+    { map: "SC_41", preview:"assets/world/maps/SC_41.png", unlock: "duelKaibaCorp", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 7, y: 8, facing: "up" }, maps: KAIBA_CORP },
     { map: "SC_Reception", unlock: "duelTournament", name: "Tournament Arena", x: 106, y: 18, arrive: {x:9,y:10,facing:"up"}, maps: /^SC_(57|Reception)$/, preview:"assets/world/maps/SC_57.png" },
     { map: "RD_24", unlock: "duelSolomonSoulTaken", name: "Domino Docks", x: 145, y: 100, arrive: {x:4,y:7,facing:"up"}, maps: /^(RD_(24|40|41|42)|DK_\w+)$/, preview:"assets/world/maps/RD_24.png" }
   ];
@@ -4934,10 +4951,6 @@
       }
       await kingdomOpening();
       return;
-    }
-    if (to.map==="SC_26" && !f.duelSolomonHome) {
-      await Overworld.teleport({map:"SC_26",x:6,y:8,facing:"up"});
-      await DominoStory.tower(f);
     }
     await realmWarp({map:to.map,...to.arrive});
   }

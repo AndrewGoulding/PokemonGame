@@ -236,7 +236,6 @@ window.DominoStory = (() => {
     guest("rd_joey",8,6,"left");
     guest("rd_tea",5,6,"right");
     guest("sc_person_49",9,6,"left");
-    await Overworld.act([{who:"player",moves:["walk_up"]}]);
     const yugi=(line,cards)=>speech("Yugi",line,cards);
     const rival=(line,cards)=>speech("Kaiba",line,cards);
     await speech("Téa","Hands in. You too, before you head over there, Yugi.");
@@ -244,7 +243,7 @@ window.DominoStory = (() => {
     await speech("Téa","See the smile? We each get a piece. If you get scared out there, look down and remember who's got the rest.");
     await yugi("I think I got the crooked part.");
     await speech("Joey","That's my good side!");
-    await speech("Tristan","The duel arena's through the lab. Come on!");
+    await speech("Tristan","The lift's here! Let's get up to the arena!");
     await Overworld.teleport({map:"SC_KC",x:7,y:7,facing:"up"});
     guest("rd_yugi",3,4,"right");
     guest("rd_kaiba",11,4,"left");
