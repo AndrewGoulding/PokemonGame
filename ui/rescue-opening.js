@@ -75,7 +75,13 @@ window.RescueOpening=(()=>{
       g.drawImage(arrows,tile*8,0,8,8,0,0,8,8);
       g.restore();
     }
-    return {rect,box,text,pointer};
+    function message(lines=[]){
+      const y=g.canvas.height-40;
+      box(8,y,224,40,true);
+      lines.forEach((line,i)=>text(line,20,y+2+12*i));
+      return y;
+    }
+    return {rect,box,text,pointer,message};
   }
   let storyAtlas;
   function storyFace(info){
@@ -91,12 +97,14 @@ window.RescueOpening=(()=>{
     const [x,y,flip]=RescueDirection.facePositions[mode];
     return {cell,x:x*8,y:y*8,flip};
   }
+  // Only the foreground view owns the message area, including nested menus.
+  const views=[];
   function display(interview,speaker,field=false){
     const canvas=Object.assign(document.createElement("canvas"),{width:240,height:192,className:"rescue-opening"});
     canvas.setAttribute("role","group");
     const g=canvas.getContext("2d"),background=interview?portal(g):null;
     const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const {rect,box,text,pointer}=painter(g);
+    const {rect,box,text,pointer,message}=painter(g);
     const story=field&&storyFace(window.RescueDirector?.portrait);
     const shop=speaker==="Kecleon"||speaker==="PurpleKecleon";
     const normal=speaker==="Gulpin"?61:shop?(speaker==="Kecleon"?57:59):speaker?RescueDirection.clientFaces.indexOf(speaker):-1;
@@ -118,6 +126,8 @@ window.RescueOpening=(()=>{
     }
     function tick(){render();id=requestAnimationFrame(tick);}
     document.querySelector(".screen").append(canvas);
+    if(views.length)views.at(-1).style.visibility="hidden";
+    views.push(canvas);
     tick();
     function show(kind,label,paint){
       mode=canvas.dataset.mode=kind;
@@ -140,11 +150,12 @@ window.RescueOpening=(()=>{
     }
     const wait=()=>GbaMenus.keys(k=>k==="a"||k==="b"?true:undefined);
     async function say(pages,opening=false,center=false){
+      const dungeon=field&&!story&&!opening&&Game.player?.realms?.rescue?.run;
       for(const page of [].concat(pages)){
         let visible="",firstRow=0;
         for(const part of page.split("#W")){
           visible+=part;
-          const rows=wrap(visible,field||story?200:216),pageSize=field?(story?4:6):10;
+          const rows=wrap(visible,field||story?200:216),pageSize=dungeon?3:field?(story?4:6):10;
           // A wait extends the current text window. Do not replay earlier
           // windows when a long team name has already forced a page break.
           for(let i=firstRow;i<rows.length;i+=pageSize){
@@ -164,12 +175,7 @@ window.RescueOpening=(()=>{
                 canvas.dataset.portrait=String(cell);
               }
               if(speaker)portrait(y-9);
-              if(field&&!story&&Game.player?.realms?.rescue?.run&&!opening){
-                const top=192-Math.max(40,lines.length*12+8);
-                panel(8,top,224,192-top);
-                lines.forEach((line,i)=>text(line,20,top+4+12*i));
-                return;
-              }
+              if(dungeon)return message(lines);
               if(story)box(8,y-5,224,165-y);
               else if(!opening)box(4,y-9,232,lines.length*14+22);
               lines.forEach((line,i)=>{
@@ -653,13 +659,13 @@ window.RescueOpening=(()=>{
     }
     async function choose(prompt,left,top,items,opts={}){
       if(opts.dungeon)return dungeonList(prompt,items,opts);
-      if(field&&!story&&Game.player?.realms?.rescue?.run&&prompt&&items.length===2&&items[0]==="Yes"&&items[1]==="No"){
+      const dungeon=field&&!story&&Game.player?.realms?.rescue?.run&&prompt&&!opts.battle&&!opts.prices&&!opts.render;
+      const promptRows=dungeon?wrap(prompt,200):null;
+      while(promptRows?.length>3)await say(promptRows.splice(0,3).join("\n"));
+      if(dungeon&&items.length===2&&items[0]==="Yes"&&items[1]==="No"){
         let cursor=opts.cursor||0;
-        const lines=wrap(prompt,198);
         show("choice",prompt,frame=>{
-          const y=192-Math.max(40,lines.length*12+8);
-          panel(8,y,224,192-y);
-          lines.forEach((line,i)=>text(line,20,y+4+12*i));
+          const y=message(promptRows);
           panel(184,y-40,48,40);
           pointer(191+((frame>>4)&1),y-33+12*cursor);
           items.forEach((v,i)=>text(v,200,y-33+12*i));
@@ -700,7 +706,7 @@ window.RescueOpening=(()=>{
       }
       const lines=prompt?wrap(prompt,214):[];
       let moved=performance.now();
-      const y=lines.length?182-14*lines.length-16:192;
+      const y=dungeon?152:lines.length?182-14*lines.length-16:192;
       const shown=Math.min(items.length,opts.shown||items.length,Math.max(1,Math.floor((y-14)/14)));
       const w=opts.prices?220:Math.min(232,Math.max(65,...items.map(item=>width(item)+(opts.marked?36:26)))),h=shown*14+10;
       const disabled=i=>opts.disabled?.includes(i);
@@ -769,6 +775,7 @@ window.RescueOpening=(()=>{
           return;
         }
         if(!lines.length)return;
+        if(dungeon)return message(promptRows);
         box(4,y,232,14*lines.length+16);
         lines.forEach((line,i)=>text(line,120,y+8+i*14,white,true));
       });
@@ -890,7 +897,13 @@ window.RescueOpening=(()=>{
         }
       });
     }
-    return {commands,say,choose,dungeonItems,delivery,newspaper,jobPages,jobInfo,clubInfo,clubUnlock,expression(angry){faceIndex=normal+Number(angry);},bankAmount,name,reveal,transition,close(){cancelAnimationFrame(id);canvas.remove();}};
+    return {commands,say,choose,dungeonItems,delivery,newspaper,jobPages,jobInfo,clubInfo,clubUnlock,expression(angry){faceIndex=normal+Number(angry);},bankAmount,name,reveal,transition,close(){
+      cancelAnimationFrame(id);
+      canvas.remove();
+      const index=views.indexOf(canvas);
+      if(index>=0)views.splice(index,1);
+      if(views.length)views.at(-1).style.visibility="";
+    }};
   }
   async function run(state){
     const view=display(true),audio=window.GameAudio,previous=audio?.now();
@@ -982,5 +995,5 @@ window.RescueOpening=(()=>{
       }
     });
   }
-  return {wrap,field,say,confirm,choose,start,options,run,hero,painter,width,toolbox:(speaker,field=false)=>display(false,speaker,field)};
+  return {get overlay(){return views.length>0;},wrap,field,say,confirm,choose,start,options,run,hero,painter,width,toolbox:(speaker,field=false)=>display(false,speaker,field)};
 })();

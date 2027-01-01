@@ -31,10 +31,18 @@ window.RescueActions=(()=>{
     return {map:Rescue.woods,x,y};
   }
   const options=(s,n=F.leader(s))=>M.known(s,n).filter(m=>!M.links(s,n).some(g=>g.slice(1).includes(m)));
+  function remember(s,n,m){
+    // Reset dungeons and unconfirmed recruits have temporary movesets.
+    const targets=s.run.temporary||s.run.pending?.includes(n)?[s.run]:[s.run,s];
+    for(const data of targets){
+      if(m)(data.setMoves??={})[n]=m;
+      else if(data.setMoves)delete data.setMoves[n];
+    }
+  }
   function set(s,m){
     const n=F.leader(s);
-    if(!options(s).includes(m))return false;
-    (s.run.setMoves??={})[n]=m;
+    if(m!==null&&!options(s).includes(m))return false;
+    remember(s,n,m);
     return true;
   }
   function restore(s,raw){
@@ -42,7 +50,7 @@ window.RescueActions=(()=>{
     if(Number.isInteger(raw.aim)&&dirs[raw.aim])s.run.aim=raw.aim;
     for(const n of F.party(s)){
       const m=raw.setMoves?.[n];
-      if(m&&options(s,n).includes(m))(s.run.setMoves??={})[n]=m;
+      if(m&&options(s,n).includes(m))remember(s,n,m);
     }
   }
   function act(s,p,action,move,source){

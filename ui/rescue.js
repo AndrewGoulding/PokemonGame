@@ -104,8 +104,7 @@ window.RescueScreen=(()=>{
     const duration=RescueVisuals.reduced?.matches?0:100;
     while(rows.length>3&&rows[3].at+duration<=now)rows.shift();
     const scroll=duration&&rows[3]?.at<=now?Math.floor((now-rows[3].at)*12/duration):0;
-    const y=g.canvas.height-40;
-    paint.box(8,y,224,40,true);
+    const y=paint.message();
     g.save();g.beginPath();g.rect(16,y+1,208,38);g.clip();
     for(let i=0;i<Math.min(rows.length,4);i++){
       const {line,spans,start,at,divider}=rows[i];
@@ -1222,12 +1221,12 @@ window.RescueScreen=(()=>{
     if(!r.fx.blind)for(const n of numbers)RescueVisuals.number(g,n.label,n.cx,n.feet,tick-n.at);
     RescueVisuals.line(g,s,displayHP??r.hp,Rescue.leaderStats(s)[0]);
     if(s.mapStyle&&!r.fx.blind&&!window.GbaMenus?.showing)drawMap(g,p,s,r,f);
-    const {box,text}=RescueOpening.painter(g);
+    const paint=RescueOpening.painter(g),{text}=paint;
     if(r.weather||r.belly<20){
       g.fillStyle="#141c32dc";g.fillRect(2,9,150,12);g.fillStyle="#fff2b3";
       text("Belly "+r.belly+(r.weather?"  "+RescueEffects.label(r):""),6,10,"#fff2b3");
     }
-    drawBattle(g,r,{box,text});
+    if(!RescueOpening.overlay)drawBattle(g,r,paint);
     const limit=Rescue.rules(r.zone)?.turns;
     if(limit&&limit-(r.windActions??r.turns)<=100){
       g.fillStyle="#141c32dc";g.fillRect(2,21,100,13);
@@ -2089,8 +2088,7 @@ window.RescueScreen=(()=>{
             return [move,[...lines,"Range          "+range,"Type             "+data.type],lines.length];
           }));
         }else if(leader){
-          if(moves[cursor].active)delete r.setMoves[n];
-          else RescueActions.set(s,m);
+          RescueActions.set(s,moves[cursor].active?null:m);
         }else{
           const disabled=new Set(r.disabled?.[n]);
           for(const move of groups[group])moves[cursor].active?disabled.add(move):disabled.delete(move);

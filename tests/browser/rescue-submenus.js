@@ -25,6 +25,10 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await press("ArrowLeft","z");await s.shot("use");
     await press("ArrowDown","z");
     assert(await s.eval(()=>Game.player.realms.rescue.run.setMoves.Bulbasaur));
+    assert(await s.eval(()=>{
+      const team=Game.player.realms.rescue;
+      return team.setMoves?.Bulbasaur===team.run.setMoves.Bulbasaur;
+    }));
     await press("z","ArrowUp","z");await s.shot("info");
     await press("x","x");
     await open("Team");await press("z");await s.shot("team");

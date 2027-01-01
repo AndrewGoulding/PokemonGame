@@ -71,6 +71,26 @@ function start(zone=19){
   assert.deepEqual(A.change(t,dest,"Pikachu"),p);
   assert.equal(t.run.hp,23);
 }
+{
+  const {s}=start(0);
+  assert(A.set(s,"Quick Attack"));
+  R.endRun(s);
+  const saved=R.load(JSON.parse(JSON.stringify(s)));
+  R.begin(saved,1,45);
+  assert.equal(saved.run.setMoves.Pikachu,"Quick Attack");
+  R.endRun(saved);
+  R.begin(saved,26,45);
+  assert(saved.run.temporary);
+  assert(A.set(saved,A.options(saved)[0]));
+  assert.equal(saved.setMoves.Pikachu,"Quick Attack");
+  R.endRun(saved);
+  R.begin(saved,0,45);
+  assert.equal(saved.run.setMoves.Pikachu,"Quick Attack");
+  assert(A.set(saved,null));
+  R.endRun(saved);
+  R.begin(saved,1,45);
+  assert(!saved.run.setMoves?.Pikachu);
+}
 function arena(distance){
   const state=start(),{s,r,f}=state;
   s.team=[];

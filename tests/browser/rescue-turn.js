@@ -82,6 +82,27 @@ const T=require("./lib"),assert=require("node:assert/strict");
     const damage=await s.eval(()=>Game.player.realms.rescue.run.messages.at(-1));
     assert.equal(damage,"Pikachu took 4 damage from poison!");
     await s.shot("poison");
+    await s.page.waitForFunction(()=>Overworld.idle());
+    await s.eval(()=>{
+      framesSeen.length=0;
+      window.dialogue=RescueOpening.say("One\nTwo\nThree\nFour");
+    });
+    const bounds=()=>s.eval(()=>{
+      const canvas=document.querySelector(".rescue-opening");
+      const pixels=canvas.getContext("2d").getImageData(0,0,240,192).data;
+      const occupied=[];
+      for(let i=3;i<pixels.length;i+=4)if(pixels[i])occupied.push(i>>2);
+      return [Math.floor(occupied[0]/240),Math.floor(occupied.at(-1)/240)];
+    });
+    await s.wait(180);
+    assert.deepEqual(await bounds(),[152,191]);
+    assert(!await s.eval(()=>framesSeen.some(([v])=>v.includes("damage from poison!"))));
+    await s.shot("three-lines");
+    await s.press("z");await s.wait(200);
+    assert.deepEqual(await bounds(),[152,191]);
+    await s.shot("one-line");
+    await s.press("z");await s.eval(()=>dialogue);
+    assert(!await s.eval(()=>RescueOpening.overlay));
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
     console.log("Partner followed, attack and damage rendered before EXP.");
   }finally{await s.shot("end");await s.close();}
