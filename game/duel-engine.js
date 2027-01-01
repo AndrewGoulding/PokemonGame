@@ -1882,13 +1882,11 @@
         if (!o || o.end) return;
         if (o.act) { await this.doAction(p, o); continue; }
         const att = o.zone;
-        const mandatory = required(att) || forced;
-        const targets = (mandatory?[mandatory]:this.monsters(q)).filter((z) => this.canBeAttacked(z, q, att));
         let target = null;
-        const ae = this.fieldEffect(att), direct = (this.hasEquip(att,"chameleon")&&[0,1].some(r=>this.fieldZone(r)?.faceUp&&CardInfo.isSpell(this.fieldZone(r).card.no))) || att.data.directTurn === this.turn || (ae && ae.directAttack && !att.negated && (typeof ae.directAttack !== "function" || ae.directAttack(this, att, p)));
         if (this.monsters(q).length) {
-          const opts2 = targets.map((z) => ({ label: z.faceUp ? this.name(z.card) : "Face-down monster", zone: z }));
-          if (!(this.players[q].flags.rMirage>=this.turn)&&this.players[q].flags.windTurn!==this.turn&&!mandatory&&this.players[p].flags.brave!==this.turn&&(direct||this.monsters(q).every(t=>t.data.message||t.data.chainedMagician||this.hasEquip(t,"kite")||this.hasEquip(t,"bypass")))) opts2.push({ label: "Attack directly", direct: true });
+          const opts2 = this.attackTargets(p,att,required(att)||forced).map(z=>z ?
+            {label:z.faceUp ? this.name(z.card) : "Face-down monster",zone:z} :
+            {label:"Attack directly",direct:true});
           if (!opts2.length) { att.attacks = 99; continue; }
           const r2 = await this.ask(p, { type: "attack-target", prompt: "Attack which monster?", attacker: att, cancel: true, options: opts2 });
           const o2 = opts2[r2];
@@ -1903,6 +1901,21 @@
           else if(!this.monsters(q).length)await this.attackWith(p,m,null);
         }
       }
+    },
+    // null is a direct attack. The AI and target picker share the same restrictions.
+    attackTargets(p, att, mandatory) {
+      const q = 1-p, foes = this.monsters(q);
+      if (!foes.length) return [null];
+      const targets = (mandatory ? [mandatory] : foes).filter(z=>this.canBeAttacked(z,q,att));
+      const ae = this.fieldEffect(att);
+      const direct = (this.hasEquip(att,"chameleon") && [0,1].some(r=>this.fieldZone(r)?.faceUp &&
+          CardInfo.isSpell(this.fieldZone(r).card.no))) || att.data.directTurn===this.turn ||
+        (ae?.directAttack && !att.negated && (typeof ae.directAttack!=="function" || ae.directAttack(this,att,p)));
+      const blocked = this.players[q].flags.rMirage>=this.turn || this.players[q].flags.windTurn===this.turn ||
+        mandatory || this.players[p].flags.brave===this.turn;
+      if (!blocked && (direct || foes.every(t=>t.data.message || t.data.chainedMagician ||
+          this.hasEquip(t,"kite") || this.hasEquip(t,"bypass")))) targets.push(null);
+      return targets;
     },
     canBeAttacked(z, q, att) {
       if(this.monsters(q).some(m=>m!==z&&m.faceUp&&m.data.alarm===this.turn))return false;
@@ -1952,13 +1965,19 @@
       }
       return z.attacks < limit;
     },
+    attackLpCost(att) {
+      let cost = !att.negated && this.fieldEffect(att)?.attackCost || 0;
+      for (const r of [0,1]) for (const s of this.allZones(r)) {
+        if (s.card.no!==att.card.no && CardInfo.isSpell(s.card.no)) cost += this.live(s)?.attackCost || 0;
+      }
+      return cost;
+    },
     async attackWith(p, att, target) {
       if(att.data.chainedMagician||target?.data.chainedMagician)return;
       const q = 1 - p;
       const ae0 = this.fieldEffect(att);
       // (its costs: Toll, Dark Elf, the Toons; Panther Warrior's Tribute; Jirai Gumo's coin)
-      let cost = ae0 && !att.negated && ae0.attackCost || 0;
-      for (const r of [0, 1]) for (const s of this.allZones(r)) { const se = this.live(s); if (se && se.attackCost && s.card.no !== att.card.no && CardInfo.isSpell(s.card.no)) cost += se.attackCost; }
+      const cost = this.attackLpCost(att);
       if (cost && this.players[p].lp <= cost) return;
       let tribute;
       if (ae0 && ae0.attackTribute && !att.negated) {
@@ -9852,14 +9871,12 @@
   }
   function zoneValue(d, z, i) { return i < 5 ? monValue(d, z) : z.faceUp ? 800 : 1000; }
   const sum = (a) => a.reduce((n, x) => n + x, 0);
-  // The best ATK the other side can bring against a monster (its face-up or face-down ones, all of them known).
-  const bestAtk = (d, q) => Math.max(0, ...d.monsters(q).map((z) => d.atkOf(z)));
   const boardValue = (d, p) => sum(d.monsters(p).map((z) => monValue(d, z)));
 
   // A battle, as EDS's AttackPlan works it out: >0 is worth fighting.
   function battleScore(d, att, target, p) {
     const a = d.atkOf(att);
-    if (!target) return 1000 + a;
+    if (!target) return a>0 ? 1000+a : -1;
     if (!target.defense) {
       const t = d.atkOf(target);
       if (a > t) return 1000 + monValue(d, target) + (a - t);
@@ -9867,7 +9884,7 @@
       return -1;
     }
     const def = d.defOf(target);
-    if (a > def) return 800 + monValue(d, target);
+    if (a > def) return d.live(target)?.battleImmune?.(d,target,1-p,att) ? -1 : 800 + monValue(d, target);
     if (a === def && !target.faceUp) return 50;
     return -1;
   }
@@ -9931,56 +9948,53 @@
           d.monsters(p).some(t=>t.card.no===petit && !growing(t)))) return -1;
     }
 
-    // Behind a safe defender, expose a weaker attacker only for an attack
-    // the battle planner would actually take. Project the position without
-    // placing a card on the live field or paying its summoning costs.
-    function guardedPosition(d, p, card, zone) {
-      const q = 1 - p, threats = d.monsters(q).filter(z => z.faceUp);
-      const atk = zone ? d.atkOf(zone) : C.atk(card.no);
-      if (!threats.some(t => d.atkOf(t) > atk)) return;
-      const guarded = d.monsters(p).some(z => {
-        if (!z.defense) return false;
-        const def = d.defOf(z), immune = d.live(z)?.battleImmune;
-        return threats.every(t => d.atkOf(t) <= def || immune?.(d, z, p, t));
-      });
-      if (!guarded) return;
-      const flags = d.players[p].flags;
-      if (!["main1","battle"].includes(d.phase) || (!d.turn && !d.liveWith("firstAttack", p)) ||
-          flags.skipBattle || flags.noBattleThisTurn === d.turn ||
-          [p,q].some(side => d.allZones(side).some(z => d.live(z)?.noBattlePhase?.(d,z,side)))) return "defend";
-      const att = zone ? {...zone, faceUp:true, defense:false} : DM.newZone(card, {placedTurn:d.turn});
-      const view = Object.create(d);
-      view.locate = z => z === att ? {p, i:zone ? d.locate(zone).i : d.freeMonsterZone(p)} : d.locate(z);
-      if (!view.canAttack(att, p)) return "defend";
-      const forced = threats.find(t => t.data.forceAttacks === d.turn || d.live(t)?.rook);
-      const direct = effect(card.no).directAttack, opposing = d.players[q].flags;
-      if (direct && !att.negated && !forced && flags.brave !== d.turn &&
-          !(opposing.rMirage >= d.turn) && opposing.windTurn !== d.turn &&
-          (typeof direct !== "function" || direct(view, att, p))) return "attack";
-      const targets = forced ? [forced] : threats;
-      // Don't expose two monsters to take out a single weak target.
-      const ready = d.monsters(p).filter(m => m !== zone && d.canAttack(m, p) && !growing(m));
-      for (const t of targets) {
-        if (!view.canBeAttacked(t, q, att)) continue;
-        const score = battleScore(view, att, t, p);
-        if (score > 0 && !ready.some(m => d.canBeAttacked(t, q, m) &&
-            battleScore(d, m, t, p) >= score)) return "attack";
+    function targetsFor(d,p,att) {
+      if (d.players[p].lp<=d.attackLpCost(att)) return [];
+      const foes=d.monsters(1-p), order=att.data.attackOrder;
+      const required=order?.turn===d.turn && order.target?.faceUp && foes.includes(order.target) &&
+        d.canBeAttacked(order.target,1-p,att) && order.target;
+      return d.attackTargets(p,att,required || foes.find(t=>t.faceUp &&
+        (t.data.forceAttacks===d.turn || d.live(t)?.rook)));
+    }
+
+    // Project the battle phase without summoning or paying costs on the live board.
+    // Check every monster, even if we have no defender or the other side only has sets.
+    function wantsAttack(d, p, card, zone) {
+      const flags=d.players[p].flags;
+      if (d.turnPlayer!==p || !["main1","battle"].includes(d.phase) ||
+          (!d.turn && !d.liveWith("firstAttack",p)) || flags.skipBattle ||
+          flags.noBattleThisTurn===d.turn ||
+          [0,1].some(side=>d.allZones(side).some(z=>d.live(z)?.noBattlePhase?.(d,z,side)))) return false;
+      const att=zone ? {...zone,faceUp:true,defense:false} : DM.newZone(card,{placedTurn:d.turn});
+      const view=Object.create(d);
+      view.phase="battle";
+      view.locate=z=>z===att ? {p,i:zone ? d.locate(zone).i : d.freeMonsterZone(p)} : d.locate(z);
+      if (!view.canAttack(att,p) || (zone?.faceUp && view.live(att)?.attacksFromDefense)) return false;
+      const ready=d.monsters(p).filter(m=>m!==zone && view.canAttack(m,p) && !growing(m));
+      for (const t of targetsFor(view,p,att)) {
+        if (!t) return view.atkOf(att)>0;
+        const score=battleScore(view,att,t,p);
+        if (score<=0) continue;
+        // An existing attacker will take this target first. Don't leave an idle
+        // second attacker exposed if another enemy will still be standing.
+        if (d.monsters(1-p).length>1 && ready.some(m=>targetsFor(view,p,m).includes(t) &&
+            battleScore(view,m,t,p)>=score)) continue;
+        return true;
       }
-      return "defend";
+      return false;
     }
 
     function summonScore(d, p, a) {
-      const no = a.card.no, q = 1 - p, e = effect(no);
+      const no = a.card.no, e = effect(no);
       const tribs = d.tributable(p).map((z) => monValue(d, z)).sort((x, y) => x - y).slice(0, a.tributes);
       const cost = sum(tribs), atk = C.atk(no), def = C.def(no);
-      const beats = !d.monsters(q).length || atk > bestAtk(d, q);
-      const flip = !!e.flip, plan = guardedPosition(d, p, a.card);
+      const flip = !!e.flip, attack = !flip && wantsAttack(d,p,a.card);
       if (a.act === "summon") {
-        if (flip || plan === "defend" || (!beats && def > atk && !plan)) return -1;
+        if (!attack) return -1;
         const v = 1000 + atk - cost;
         return a.tributes && atk <= Math.max(0, ...tribs) + 300 ? -1 : v;
       }
-      if ((beats || plan === "attack") && !flip) return -1;
+      if (attack) return -1;
       const v = 800 + def + (flip ? 800 : 0) - cost;
       return a.tributes && def <= Math.max(0, ...tribs) + 300 ? -1 : v;
     }
@@ -9997,17 +10011,13 @@
         case "ignition": case "hand-effect": return kind((a.card || a.zone.card).no).lpCost && d.players[p].lp < 2000 ? -1 : 1500;
         case "flip-summon": {
           const z = a.zone;
-          const plan = guardedPosition(d, p, z.card, z);
-          if (plan) return plan === "attack" ? 1200 : -1;
-          return effect(z.card.no).flip || !d.monsters(q).length || d.atkOf(z) > bestAtk(d, q) ? 1200 : -1;
+          return wantsAttack(d,p,z.card,z) ? 1200 : -1;
         }
         case "position": {
-          const z = a.zone, atk = d.atkOf(z), def = d.defOf(z), best = bestAtk(d, q);
-          const plan = guardedPosition(d, p, z.card, z);
-          if (plan) return z.defense === (plan === "defend") ? -1 : 1100;
+          const z=a.zone;
           if(d.live(z)?.preventDraw&&d.liveWith("preventDraw",q))return z.defense?1100:-1;
-          if (z.defense) return d.phase === "main1" && (!d.monsters(q).length ? atk > 0 : atk > best) ? 1100 : -1;
-          return d.monsters(q).length && atk < best && def > atk && (d.phase === "main2" || !d.monsters(q).some((t) => battleScore(d, z, t, p) > 0)) ? 150 : -1;
+          const defend = !wantsAttack(d,p,z.card,z);
+          return z.defense !== defend ? 1100 : -1;
         }
         case "set-spell": {
           const no = a.card.no;
@@ -10039,7 +10049,6 @@
     }
 
     function battle(d, req, p) {
-      const q = 1 - p;
       plan = null;
       if (turn !== d.turn) { turn = d.turn; tried = {}; }
       if (attacks.turn !== d.turn) { attacks = new Map(); attacks.turn = d.turn; }
@@ -10049,11 +10058,8 @@
         // (an attacker it can't pay for, or that didn't get to attack, isn't tried a third time)
         if (o.act || !o.zone || o.end || o.endTurn || (attacks.get(o.zone) || 0) >= 2) return;
         if (growing(o.zone)) return;
-        const att = o.zone, targets = d.monsters(q).filter((z) => d.canBeAttacked(z, q, att));
-        const ae = effect(att.card.no);
-        const options = d.monsters(q).length ? targets.slice() : [null];
-        if (ae.directAttack && d.monsters(q).length) options.push(null);
-        for (const t of options) {
+        const att = o.zone;
+        for (const t of targetsFor(d,p,att)) {
           const s = battleScore(d, att, t, p);
           if (s > bestScore) { bestScore = s; best = i; plan = { att, target: t }; }
         }
@@ -10101,10 +10107,7 @@
       const q = 1 - p;
       if (/in which position/i.test(req.prompt)) {
         const no = req.card?.no || DM.numberOf(req.prompt.replace(/^Summon /, "").replace(/ in which position\?$/, ""));
-        const atk = C.atk(no), def = C.def(no);
-        const plan = no && guardedPosition(d, p, req.card || {no, owner:p});
-        if (plan) return plan === "attack" ? 0 : 1;
-        return !d.monsters(q).length || atk > bestAtk(d, q) || atk >= def ? 0 : 1;
+        return no && wantsAttack(d,p,req.card || {no,owner:p}) ? 0 : 1;
       }
       if (/Declare a Type|Declare an Attribute/i.test(req.prompt)) {
         const counts = req.options.map((o) => d.monsters(q).filter((z) => (/Type/.test(req.prompt) ? C.type(z.card.no) : C.attribute(z.card.no)) === o.value).length);

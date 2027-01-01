@@ -19,6 +19,60 @@ async function action(d,p){
 }
 (async()=>{
   for(const p of [0,1]){
+    // No wall is needed to recognize a losing fight. In particular, don't
+    // compare a defender's printed ATK with the incoming attacker's ATK.
+    for(const scenario of ["stronger","high DEF","face down","immune","first turn","main2","Toll","already covered"]){
+      const d=field(p), me=d.players[p], foe=d.players[1-p];
+      me.zones[0]=null;
+      if(["high DEF","face down","immune"].includes(scenario))
+        foe.zones[0]=D.newZone(card(scenario==="immune"?"Spirit Reaper":"Giant Soldier of Stone",1-p),
+          {defense:true,faceUp:scenario!=="face down"});
+      if(["first turn","main2","Toll"].includes(scenario))foe.zones[0]=null;
+      if(scenario==="first turn")d.turn=0;
+      if(scenario==="main2")d.phase="main2";
+      if(scenario==="Toll"){me.lp=500;foe.zones[5]=D.newZone(card("Toll",1-p));}
+      if(scenario==="already covered"){
+        me.zones[0]=D.newZone(card("La Jinn the Mystical Genie of the Lamp",p));
+        foe.zones[0]=D.newZone(card("Blue-Eyes White Dragon",1-p));
+        foe.zones[1]=D.newZone(card("Kuriboh",1-p));
+      }
+      const move=await action(d,p);
+      assert.equal(move.act,"set-monster",scenario);
+      await d.doAction(p,move);
+      assert(d.monsters(p).find(z=>d.name(z.card)==="Celtic Guardian").defense,scenario);
+    }
+    {
+      const d=field(p);
+      d.players[p].zones[0]=null;
+      d.players[1-p].zones[0]=null;
+      const move=await action(d,p);
+      assert.equal(move.act,"summon");
+      await d.doAction(p,move);
+      d.phase="battle";
+      await d.battlePhase(p);
+      assert.equal(d.players[1-p].lp,6600);
+    }
+    {
+      const d=field(p);
+      d.players[p].zones[0]=null;
+      d.turnPlayer=1-p;
+      d.phase="battle";
+      const z=await d.specialSummon(p,card("Celtic Guardian",p),{position:"choose"});
+      assert(z.defense,"Protect a special summon during the enemy turn");
+    }
+    for(const faceUp of [true,false]){
+      const d=field(p), me=d.players[p];
+      const z=me.zones[0]=D.newZone(me.hand.pop(),{defense:true,faceUp});
+      assert.equal((await action(d,p)).act,"battle","Hold position against Battle Ox");
+      d.players[1-p].zones[0].defense=true;
+      const move=await action(d,p);
+      assert.equal(move.act,faceUp?"position":"flip-summon");
+      await d.doAction(p,move);
+      d.phase="battle";
+      await d.battlePhase(p);
+      assert(z.attackedThisTurn);
+      assert.equal(d.monsters(1-p).length,0);
+    }
     for(const defender of ["Giant Soldier of Stone","Spirit Reaper"]){
       const d=field(p,defender);
       const move=await action(d,p);

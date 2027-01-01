@@ -293,18 +293,31 @@ window.DominoStory = (() => {
     guest("sc_person_49",10,6,"up");
     guest("rd_weevil",5,4,"right");
     guest("rd_rex",9,4,"left");
-    await speech("Joey","Over here! We saved you a seat!");
-    await speech("Téa","It's the final! Weevil Underwood against Rex Raptor.");
-    await speech("Tristan","Rex tore through all those insects. Just one cocoon left!");
-    await speech("Rex","Two-Headed King Rex! Crack that cocoon!",["Two-Headed King Rex"]);
-    await speech("Weevil","Too late! My Great Moth just hatched!",["Great Moth"]);
-    await speech("Rex","My dinosaur! That was the last of my Life Points!");
-    await speech("Announcer","Your new tournament champion is Weevil Underwood!");
+    await speech("Joey","Quick, over here! You can see Rex's whole field from this row!");
+    await speech("Téa","Rex Raptor and Weevil Underwood. Whoever wins this duel takes the national title.");
+    await speech("Rex","Take a good look, bug boy. Two-Headed King Rex!",["Two-Headed King Rex"]);
+    await speech("Weevil","How about a little company for your dinosaur? I summon Basic Insect. In Attack Position.",["Basic Insect"]);
+    await speech("Joey","Five hundred attack points? I could beat that bug with my shoe!");
+    await speech("Yugi","Joey, look at Weevil's face-down card. He's been waiting for Rex to draw that dinosaur.");
+    await speech("Rex","King Rex, flatten that pest!");
+    await speech("Weevil","Right into my Vortex! Let's see those two heads agree on which way is up!");
+    await speech("Tristan","Rex lost his attack. But what's that little guy gonna do when he gets another shot?");
+    await speech("Weevil","Who says he gets another shot? Basic Insect, suit up! Insect Armor with Laser Cannon!",["Insect Armor with Laser Cannon"]);
+    await speech("Rex","Hey! Where'd that cannon come from?!");
+    await speech("Weevil","Fire!",["Basic Insect","Insect Armor with Laser Cannon"]);
+    await Overworld.shake(6,{x:2,y:1});
+    await speech("Joey","That little bug just blew both heads off my pick to win the tournament.");
+    await speech("Téa","Good thing you didn't bet your shoes.");
+    await speech("Announcer","Rex Raptor has zero Life Points! Your national champion is Weevil Underwood!");
+    guest("rd_person_031",7,4,"down");
+    await speech("Pegasus","A delightful upset, Weevil! Along with this trophy, you have the first invitation to my Duelist Kingdom tournament.");
+    await speech("Yugi","Duelist Kingdom? That's the first I've heard of it.");
+    Overworld.removeObject("rd_person_031");
     await Overworld.act([
       {who:"rd_weevil",moves:["walk_right","walk_down","face_down"]},
       {who:"rd_rex",moves:["walk_left","walk_down","face_down"]}
     ]);
-    await speech("Weevil","Weevil Underwood. You and your friends picked the best seats to watch me win!");
+    await speech("Weevil","You in the front row! Still think you could beat my bug with a shoe?");
     await speech("Rex","I'm Rex Raptor. Enjoy that trophy, Weevil. I'll be back for it.");
     await speech("Yugi","I'm Yugi. These are my friends. We all play!");
     await speech("Rex","Then come talk to me. I've got time for another duel.");

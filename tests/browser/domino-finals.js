@@ -87,8 +87,13 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.shot("reception");
     for(let i=0;i<11&&await s.eval(()=>Overworld.position().map==="SC_Reception");i++)await s.walk("up",1);
     await s.page.waitForFunction(()=>Overworld.position().map==="SC_57");
-    await until(()=>document.querySelector("#textbox").textContent.replace(/\s+/g," ").includes("Great Moth"));
+    await until(()=>document.querySelector('#textbox').textContent.includes("Vortex"));
+    await until(()=>document.querySelectorAll(".duel-speech canvas").length===2);
+    assert.deepEqual(await s.eval(()=>Array.from(document.querySelectorAll(".duel-speech canvas"),c=>c.getAttribute("aria-label"))),
+      ["Basic Insect","Insect Armor with Laser Cannon"]);
     await s.wait(500);await s.shot("final");
+    await until(()=>document.querySelector("#textbox").textContent.includes("Pegasus:"));
+    await s.shot("trophy");
     await until(()=>document.querySelector("#textbox").textContent.replace(/\s+/g," ").includes("Come back to Kame Game"));
     await s.shot("invitation");
     await until(()=>Game.player.flags.duelFinalsSeen && Overworld.idle());
