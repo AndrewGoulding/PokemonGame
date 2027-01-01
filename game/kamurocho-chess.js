@@ -1,8 +1,8 @@
 // Approximate local ratings informed by Chess.com decisions. See tools/chess/README.md.
 window.KamurochoChess=(()=>{
   "use strict";
-  const modes=[["Untimed",0],["Rapid",600],["Bullet",60],["Blitz",180],["Blitz",300],
-    ["Chess960",0],["Survival",0],["Puzzle Rush",300],["Chess puzzles",0]];
+  const modes=[["Untimed",0,"untimed"],["Rapid",600,"rapid"],["Bullet",60,"bullet"],["Blitz",180,"blitz"],["Blitz",300,"blitz"],
+    ["Chess960",0,"chess960"],["Survival",0],["Puzzle Rush",300],["Chess puzzles",0]];
   const RANDOM=5,SURVIVAL=6,RUSH=7,LIBRARY=8;
   // A bot either follows its deeper search or chooses intuitively. Fit the
   // intuitive policy to actual choices, including tempting checks and grabs
@@ -213,7 +213,10 @@ window.KamurochoChess=(()=>{
   }
   function create(r,mode,rng=Math.random,now=performance.now(),stage=0){
     const record=r.leisure??=KamurochoLeisure.restore();
-    const elo=record.chessElo??=KamurochoLeisure.chessStart,bot=mode===SURVIVAL?bots[stage]:match(elo,rng),human=rng()<.5?"w":"b";
+    const ratings=record.chessRatings??=KamurochoLeisure.restore(record).chessRatings;
+    const pool=ratings[modes[mode][2]];
+    const elo=pool?.elo;
+    const bot=mode===SURVIVAL?bots[stage]:match(elo,rng),human=rng()<.5?"w":"b";
     const position=mode===RANDOM?Math.floor(960*rng()):null;
     const game=new ChessRules.Chess(position===null?undefined:position960(position)),ms=modes[mode][1]*1000;
     const clocks={w:ms,b:ms},previous=[];
@@ -227,11 +230,11 @@ window.KamurochoChess=(()=>{
         return;
       }
       const now=Date.now();
-      const days=record.chessRatedAt?(now-record.chessRatedAt)/86400000:0;
-      const {next,rd}=rating(elo,bot.elo,score,record.chessRD,days);
-      record.chessElo=next;
-      record.chessRD=rd;
-      record.chessRatedAt=now;
+      const days=pool.ratedAt?(now-pool.ratedAt)/86400000:0;
+      const {next,rd}=rating(elo,bot.elo,score,pool.rd,days);
+      pool.elo=next;
+      pool.rd=rd;
+      pool.ratedAt=now;
       result={reason,score,next,delta:next-elo};
     }
     function tick(time){

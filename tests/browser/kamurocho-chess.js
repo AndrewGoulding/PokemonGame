@@ -28,7 +28,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert(await s.eval(()=>document.querySelector("[data-activity=chess]").dataset.last));
     await s.press("x");await phase("resign");await s.press("x");await phase("play");
     await s.press("x");await s.press("ArrowRight");await s.press("z");await phase("result");
-    const elo=(await s.player()).realms.leisure.chessElo;
+    const elo=(await s.player()).realms.leisure.chessRatings.rapid.elo;
     assert(elo<400);
     await s.press("z");await phase("menu");await s.shot("modes");
     await s.press("ArrowUp");await s.press("ArrowUp");await s.press("z");await phase("topics");
@@ -39,23 +39,24 @@ const T=require("./lib"),assert=require("node:assert/strict");
     for(let i=0;i<7;i++)await s.press("ArrowUp",55);
     await s.press("z");await phase("result");
     await s.press("x");await phase("grid");await s.press("x");await s.press("x");
-    for(const mode of ["rush","survival","960","blitz"]){
+    for(const mode of ["rush","survival","960","blitz","blitz3"]){
       await s.press("ArrowUp");await s.press("z");await phase("play");await s.shot(mode);
       await s.press("x");await phase("resign");await s.press("ArrowRight");await s.press("z");
       if(mode!=="rush"){await phase("result");await s.press("z");}
       await phase("menu");
     }
-    const {chessElo:finalElo,chessRD,chessRatedAt}=(await s.player()).realms.leisure;
-    assert(chessRD<250&&chessRatedAt>0);
-    assert(finalElo<elo);
+    const ratings=(await s.player()).realms.leisure.chessRatings;
+    assert.equal(ratings.rapid.elo,elo);
+    assert.equal(ratings.untimed.elo,400);
+    assert.equal(ratings.bullet.elo,400);
+    assert(ratings.chess960.elo<400&&ratings.blitz.elo<400);
+    assert(ratings.blitz.rd<ratings.chess960.rd&&ratings.blitz.ratedAt>0);
     await s.press("x");await s.page.waitForSelector('[data-activity=chess]',{state:"detached"});
     assert.equal((await s.player()).realms.yen,100);
     await s.wait(900);assert(await s.eval(()=>Save.write(Game.player).ok));
     await s.page.reload();await s.boot();
     const restored=(await s.player()).realms.leisure;
-    assert.equal(restored.chessElo,finalElo);
-    assert.equal(restored.chessRD,chessRD);
-    assert.equal(restored.chessRatedAt,chessRatedAt);
+    assert.deepEqual(restored.chessRatings,ratings);
     assert((await s.player()).realms.leisure.chessSolved["0SgVk"]);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
     console.log("Shrine chess, move, reply, resignation and rating persistence passed.");

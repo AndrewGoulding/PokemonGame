@@ -35,20 +35,23 @@ window.KamurochoLeisure=(()=>{
       const n=raw?.best?.[id];
       if(Number.isSafeInteger(n)&&n>=0)best[id]=n;
     }
-    const rating=raw?.chessElo;
     const chessSolved={};
     for(const row of Object.values(window.CHESS_PUZZLES||{}).flat()){
       if(raw?.chessSolved?.[row.id]===true)chessSolved[row.id]=true;
     }
     const high=n=>Number.isSafeInteger(n)&&n>0?n:0;
-    // The previous default was written even when only other activities were played.
-    const unused=rating===1000&&!raw.chessRatedAt&&(raw.chessRD==null||raw.chessRD===250);
-    const chessElo=!unused&&Number.isSafeInteger(rating)&&rating>=100?rating:chessStart;
-    // Older saves only stored a rating. Treat a changed rating as established.
-    const rd=raw?.chessRD;
-    const chessRD=Number.isFinite(rd)&&rd>=55&&rd<=350?rd:(chessElo===chessStart?250:80);
-    return {best,chessSolved,rushBest:high(raw?.rushBest),survivalBest:high(raw?.survivalBest),
-      chessElo,chessRD,chessRatedAt:high(raw?.chessRatedAt)};
+    // Pre-split saves have one Glicko record. Seed each format with a
+    // separate copy, retaining the old migration for unused 1000 starts.
+    const legacy={elo:raw?.chessElo,rd:raw?.chessRD,ratedAt:raw?.chessRatedAt};
+    if(legacy.elo===1000&&!legacy.ratedAt&&(legacy.rd==null||legacy.rd===250))legacy.elo=chessStart;
+    const chessRatings={};
+    for(const key of ["untimed","rapid","bullet","blitz","chess960"]){
+      const saved=raw?.chessRatings?.[key]??legacy;
+      const elo=Number.isSafeInteger(saved.elo)&&saved.elo>=100?saved.elo:chessStart;
+      const rd=Number.isFinite(saved.rd)&&saved.rd>=55&&saved.rd<=350?saved.rd:(elo===chessStart?250:80);
+      chessRatings[key]={elo,rd,ratedAt:high(saved.ratedAt)};
+    }
+    return {best,chessSolved,rushBest:high(raw?.rushBest),survivalBest:high(raw?.survivalBest),chessRatings};
   }
   function enter(r,id){
     if(!Object.hasOwn(catalog,id)||!Number.isSafeInteger(r.yen)||r.yen<catalog[id][1])return false;

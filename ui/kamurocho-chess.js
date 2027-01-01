@@ -165,14 +165,14 @@ window.ChessScreen=(()=>{
       box(464,top,236,94,panel);box(464,top,4,94,active?mint:panel);
       piece({color,type:"k"},490,top+34,28);
       text(name,512,top+30,20,active?mint:paper);
-      text(String(elo),684,top+30,16,gold,"right");
+      text(elo==null?"Unrated":String(elo),684,top+30,16,gold,"right");
       text(clock(color),482,top+77,36,C.modes[mode][1]&&s.clocks[color]<10000?red:paper);
       text(color==="w"?"White":"Black",684,top+73,16,paper,"right");
     }
     function menu(){
       canvas.dataset.phase=browsing?(grid?"grid":"topics"):"menu";
       text("KAMUROCHO   /   CHESS",32,39,22,gold,"left",350);
-      text("Rating "+(r.leisure?.chessElo??KamurochoLeisure.chessStart),685,39,20,mint,"right");
+      if(!browsing)text("Your rating",670,39,17,mint,"right");
       if(grid){
         const offset=Math.floor(pick/20)*20;
         text(topics[topic],32,88,22);
@@ -197,11 +197,13 @@ window.ChessScreen=(()=>{
         text("Lichess puzzles     •     A  Choose theme     B  Back",360,447,18,mint,"center",660);
         return;
       }
-      C.modes.forEach(([name],i)=>{
+      C.modes.forEach(([name,,key],i)=>{
         const a=65+i*39,c=i===mode?ink:paper;
         box(32,a,656,35,i===mode?gold:panel);
         text(name,49,a+24,19,c);
-        text(modes[i],670,a+24,17,i===mode?ink:mint,"right",380);
+        text(modes[i],240,a+24,17,c,"left",295);
+        const rating=key?(r.leisure?.chessRatings?.[key]?.elo??KamurochoLeisure.chessStart):"—";
+        text(String(rating),670,a+24,18,i===mode?ink:mint,"right");
       });
       const info=mode===C.RUSH?"Five minutes. A miss skips the puzzle. Best "+(r.leisure?.rushBest||0):
         mode===C.LIBRARY?"600 puzzles   •   A  Browse   •   B  Leave":
