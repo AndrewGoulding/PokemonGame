@@ -145,8 +145,7 @@ window.WORLD_MAPS["DH_02"] = {"name":"DH_02","title":"Domino High School","width
   if (!inside.people.some((p) => p.script === "KameGame_Grandpa"))
     inside.people.push({ id: 0, x: 5, y: 4, movement: "face_down", rangeX: 1, rangeY: 1, script: "KameGame_Grandpa", flag: null, text: null,
       sprite: "rd_grandpa", width: 32, height: 32, frames: 9, localId: "LOCALID_KAME_GAME_GRANDPA" });
-  // (Kaiba Corporation, The Sacred Cards' (screens 22, 23, 41 and 40): out of its gate, Domino City's map, and not the
-  // Sacred Cards' street; it's on the map once Yugi's sent you there.)
+  // Keep the old blimp gate usable for saves on the boarding route.
   const kc = W.SC_22;
   if (kc) {
     for (const w of kc.warps) if (w.map === "SC_01") { kc.behavior[w.y * kc.width + w.x] = 0; kc.triggers.push({ x: w.x, y: w.y, script: "Domino_WorldMap" }); }
@@ -215,7 +214,7 @@ RESHEF.areas.push(
 // Some rooms have no path back to a travel point in the archived maps.
 // Give them an exit on foot now that the Start map is for viewing only.
 for (const [map, y, xs] of [
-  ["SC_26", 7, [0]], ["SC_26", 8, [0]], ["SC_49", 5, [5,6]],
+  ["SC_49", 5, [5,6]],
   ["SC_51", 5, [6]], ["SC_52", 6, [6]],
   ["RD_23", 6, [6,7]], ["RD_49", 0, [7]],
   ["RD_40", 9, [7]], ["RD_41", 6, [7]], ["RD_42", 9, [7]]
@@ -266,4 +265,33 @@ for (const [name,title,image,x,y] of [
   const base=WORLD_MAPS[image];
   WORLD_MAPS[name]={...base,name,title,image,people:[],warps:[],connections:[],signs:[],hidden:[],
     behavior:base.behavior.map(()=>0),triggers:[{x,y,script:"Domino_Island_travel"}]};
+}
+
+// The Sacred Cards' dragon plaza and lab retain their original east/west doors.
+// The lab's north door leads to the duel hall. Its east passage joins Level 4.
+{
+  const plaza=WORLD_MAPS.SC_26, lab=WORLD_MAPS.SC_56, level=WORLD_MAPS.SC_41;
+  Object.assign(SACRED_CARDS.areas.find(a=>a.map==="SC_22"),{map:plaza.name,x:1,y:7,facing:"right"});
+  plaza.title="Kaiba Corporation";
+  WORLD_MAPS.SC_22.title="Kaiba Corp • Boarding Gate";
+  lab.title="Kaiba Corp • Laboratory";
+  for(const w of plaza.warps) if(w.map===lab.name) plaza.overTop[w.y*plaza.width+w.x]=1;
+  for(const y of [7,8]) plaza.triggers.push({x:0,y,script:"Domino_WorldMap"});
+  const hall=WORLD_MAPS.SC_KC={...level,name:"SC_KC",title:"Kaiba Corp • Duel Arena",
+    top:false,showName:true,warps:[],triggers:[],people:[],signs:[],
+    behavior:Array(150).fill(0),overTop:Array(150).fill(0),elevation:Array(150).fill(3),
+    collision:Array.from({length:150},(_,i)=>{
+      const x=i%15,y=Math.floor(i/15);
+      if(y>=8)return +(x!==7);
+      if(x===14)return +(y!==4&&y!==5);
+      return +(x===0||y<3||(y<6&&x>=4&&x<=10));
+    })};
+  function passage(room,x,y,dir,hx,hy,back){
+    room.behavior[y*15+x]=dir;
+    hall.behavior[hy*15+hx]=back;
+    hall.warps.push({x:hx,y:hy,map:room.name,warp:room.warps.length});
+    room.warps.push({x,y,map:hall.name,warp:hall.warps.length-1});
+  }
+  passage(lab,5,4,0x64,7,9,0x65); // north / south
+  for(const y of [5,6]) passage(level,1,y,0x63,14,y-1,0x62); // west / east
 }

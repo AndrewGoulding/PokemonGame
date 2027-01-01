@@ -4048,8 +4048,8 @@
     const key=rules.bracket[stage]||"pegasus";
     const rematch=!!player.flags.duelKingdomCleared;
     if(!rematch && rules.sites.find(s=>s.map===map)?.stage>stage)return say(travel);
-    const [sprite,x,y,name,line,ask,won]=DominoStory.castle[key];
-    const talk=text=>DominoStory.speech(name,x,y,text,[],key==="pegasus"?{portrait:"pegasus_2",time:"DUELIST KINGDOM",live:true}:null);
+    const [sprite,,,name,line,ask,won]=DominoStory.castle[key];
+    const talk=text=>DominoStory.speech(name,text,[],key==="pegasus"?{portrait:"pegasus_2",time:"DUELIST KINGDOM",live:true}:null);
     if(!rematch&&!run.castleMet?.[key]){
       if(key==="kaiba"&&run.story?.brother)await say(["You tell Kaiba how Mokuba gave back the stolen glove.",
         "Kaiba: He was trying to save my company? That idiot. He could've gotten hurt.","Kaiba looks away and quietly shuts his briefcase."]);
@@ -4122,12 +4122,12 @@
     const official=rules.official(run,key);
     const tag=rules.opponents(key).length===2;
     if(official && key==="keith" && !run.wins.dox)return say("Keith: Get past Para and Dox first. Then we'll talk.");
-    const [,x,y,name,line,ask,won]=weevil?[null,10,8,"Weevil","","Duel me?","My insects lost?! Fine. Take my Star Chip."]:DominoStory.trail[key];
+    const [,,,name,line,ask,won]=weevil?[null,10,8,"Weevil","","Duel me?","My insects lost?! Fine. Take my Star Chip."]:DominoStory.trail[key];
     if (weevil && !f.duelWeevilMet) {
       await DominoStory.weevilIntro(say);
       f.duelWeevilMet=true;
     }else if(!weevil && !run.met?.[key]){
-      await DominoStory.speech(name,x,y,line);
+      await DominoStory.speech(name,line);
       (run.met ||= {})[key]=true;
     }
     let rival=YUGIOH_DUELISTS[key];
@@ -4856,11 +4856,11 @@
     });
     return best;
   }
-  const KAIBA_CORP = /^SC_(22|23|40|41)$/;
+  const KAIBA_CORP = /^SC_(22|23|26|40|41|56|KC)$/;
   const DOMINO_PLACES = [
     { map: "DH_00", name: "Domino High School", x: 44, y: 57, arrive: { x: 7, y: 8, facing: "up" }, maps: /^DH_/ },
     { map: "RD_06", name: "Kame Game Shop", x: 106, y: 69, arrive: { x: 13, y: 6, facing: "left" }, maps: /^RD_0[67]$/ },
-    { map: "SC_22", unlock: "duelKaibaCorp", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 7, y: 8, facing: "up" }, maps: KAIBA_CORP },
+    { map: "SC_26", preview:"assets/world/maps/SC_26.png", unlock: "duelKaibaCorp", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 1, y: 7, facing: "right" }, maps: KAIBA_CORP },
     { map: "SC_Reception", unlock: "duelTournament", name: "Tournament Arena", x: 106, y: 18, arrive: {x:9,y:10,facing:"up"}, maps: /^SC_(57|Reception)$/, preview:"assets/world/maps/SC_57.png" },
     { map: "RD_24", unlock: "duelSolomonSoulTaken", name: "Domino Docks", x: 145, y: 100, arrive: {x:6,y:8,facing:"up"}, maps: /^(RD_(24|40|41|42)|DK_\w+)$/, preview:"assets/world/maps/RD_24.png" }
   ];
@@ -4913,8 +4913,8 @@
       await kingdomOpening();
       return;
     }
-    if (to.map==="SC_22" && !f.duelSolomonHome) {
-      await Overworld.teleport({map:"SC_41",x:7,y:8,facing:"up"});
+    if (to.map==="SC_26" && !f.duelSolomonHome) {
+      await Overworld.teleport({map:"SC_26",x:6,y:8,facing:"up"});
       await DominoStory.tower(f);
     }
     await realmWarp({map:to.map,...to.arrive});
@@ -6098,7 +6098,7 @@
     if (map==="SC_57" && player.flags.duelFinalsSeen) return DominoStory.arena;
     if ((map==="RD_40" || map==="RD_42" || map.startsWith("DK_")) && player.flags.duelSolomonSoulTaken)
       return DominoStory.islandPeople(map,player.flags.duelKingdom);
-    if (map==="SC_22" && player.flags.duelSolomonHome && !player.flags.duelKaibaAway) return [DominoStory.kaiba];
+    if (map==="SC_KC" && player.flags.duelSolomonHome && !player.flags.duelKaibaAway) return [DominoStory.kaiba];
     const out = megaStoneBalls(map).concat(OLD_GAME_BALLS.filter((b) => b.map === map), isHoenn(map) ? hoennDecor.overlay(map).people : [], map === PYRAMID_FLOOR ? pyramidPeople() : []);
     if(window.TeamFashion&&TeamFashion.vendors.some(v=>v.map===map&&TeamFashion.unlocked(player,v.id))){const present=(WORLD_MAPS[map]?.people||[]).flatMap(a=>{const v=visible(a,map);return v?[v===true?a:{...a,...v}]:[];});out.push(...TeamFashion.people(map,player,out,present));}
     // Sinnoh's Centers are single-floor, so Jubilife hosts him by the lobby.

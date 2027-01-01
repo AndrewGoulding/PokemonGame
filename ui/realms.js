@@ -171,30 +171,16 @@ window.RealmScreen = (() => {
 window.DominoStory = (() => {
   const actor = (sprite,x,y,facing) => ({sprite,x,y,width:32,height:32,frames:9,
     localId:sprite,movement:"face_"+facing});
-  const kaiba = {...actor("rd_kaiba",9,5,"left"),script:"Domino_Kaiba",id:90};
+  const kaiba = {...actor("rd_kaiba",11,4,"left"),script:"Domino_Kaiba",id:90};
   function guest(sprite,x,y,facing) {
     const look=actor(sprite,x,y,facing);
     if(Overworld.position().map==="SC_57") look.drawScale=arenaScale(sprite);
     Overworld.addObject(sprite,{x,y,facing},look);
   }
-  async function speech(name,x,y,text,cards=[],tape=null,toss=false) {
+  async function speech(name,text,cards=[],tape=null,toss=null) {
     Screen.say("");
     const layer=document.createElement("div");
     layer.className="duel-speech";
-    const bubble=document.createElement("div");
-    bubble.className="duel-bubble";
-    bubble.setAttribute("role","status");
-    bubble.style.bottom=(100-(y*16-8)/192*100)+"%";
-    bubble.style.setProperty("--speaker",((x+.5)*100/15-10)/.8+"%");
-    if (Overworld.position().map==="SC_57") {
-      layer.classList.add("duel-arena");
-      bubble.style.bottom="76%";
-      bubble.style.setProperty("--speaker",Math.max(4,Math.min(96,50+(x-7)*100/6))+"%");
-    }
-    const title=document.createElement("strong");
-    title.textContent=name;
-    bubble.append(title,text);
-    layer.append(bubble);
     if (tape) {
       layer.classList.add("duel-tape");
       if (tape.live) layer.classList.add("kingdom-live");
@@ -226,13 +212,12 @@ window.DominoStory = (() => {
     }
     document.querySelector(".screen").append(layer);
     try {
-      window.GameAudio?.se?.("se_select");
-      await Screen.waitForA();
+      await Screen.read(name+": "+text);
+      Screen.say("");
       if (toss && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        bubble.remove();
         await Promise.all([...layer.querySelectorAll("canvas")].map((pic,i)=>{
-          const dx=layer.clientWidth*(x+.5)/15-pic.offsetLeft-pic.offsetWidth/2;
-          const dy=layer.clientHeight*(y+1)/12-pic.offsetTop-pic.offsetHeight/2;
+          const dx=layer.clientWidth*(toss.x+.5)/15-pic.offsetLeft-pic.offsetWidth/2;
+          const dy=layer.clientHeight*(toss.y+1)/12-pic.offsetTop-pic.offsetHeight/2;
           const pose=(u,v,r,scale)=>"translate("+u+"px,"+v+"px) rotate("+r+"deg) scale("+scale+")";
           return pic.animate([
             {transform:"none"},
@@ -247,21 +232,26 @@ window.DominoStory = (() => {
 
   const exodia=["Right Leg","Right Arm","Exodia","Left Arm","Left Leg"].map(part=>part==="Exodia"?"Exodia the Forbidden One":part+" of the Forbidden One");
   async function tower(f) {
-    guest("rd_yugi",5,5,"right");
-    guest("rd_kaiba",9,5,"left");
-    guest("rd_joey",3,6,"up");
-    guest("rd_tea",4,6,"up");
-    guest("sc_person_49",10,6,"up");
+    guest("rd_yugi",6,6,"down");
+    guest("rd_joey",8,6,"left");
+    guest("rd_tea",5,6,"right");
+    guest("sc_person_49",9,6,"left");
     await Overworld.act([{who:"player",moves:["walk_up"]}]);
-    const yugi=(line,cards)=>speech("Yugi",5,5,line,cards);
-    const rival=(line,cards)=>speech("Kaiba",9,5,line,cards);
-    await speech("Téa",4,6,"Hands in. You too, before you head over there, Yugi.");
-    await speech("Joey",3,6,"Is that a marker? Hey, I just washed this hand!");
-    await speech("Téa",4,6,"See the smile? We each get a piece. If you get scared out there, look down and remember who's got the rest.");
-    await Overworld.act([{who:"rd_yugi",moves:["face_down"]},{who:"player",moves:["face_left"]}]);
+    const yugi=(line,cards)=>speech("Yugi",line,cards);
+    const rival=(line,cards)=>speech("Kaiba",line,cards);
+    await speech("Téa","Hands in. You too, before you head over there, Yugi.");
+    await speech("Joey","Is that a marker? Hey, I just washed this hand!");
+    await speech("Téa","See the smile? We each get a piece. If you get scared out there, look down and remember who's got the rest.");
     await yugi("I think I got the crooked part.");
-    await speech("Joey",3,6,"That's my good side!");
-    await Overworld.act([{who:"rd_yugi",moves:["face_right"]},{who:"player",moves:["face_up"]}]);
+    await speech("Joey","That's my good side!");
+    await speech("Tristan","The duel arena's through the lab. Come on!");
+    await Overworld.teleport({map:"SC_KC",x:7,y:7,facing:"up"});
+    guest("rd_yugi",3,4,"right");
+    guest("rd_kaiba",11,4,"left");
+    guest("rd_joey",5,6,"up");
+    guest("rd_tea",6,6,"up");
+    guest("sc_person_49",9,6,"up");
+    await Overworld.act([{who:"player",moves:["walk_up"]}]);
     await yugi("Where's my grandpa, Kaiba? Let him go!");
     await rival("Beat me and he walks out of here with you.");
     await yugi("Then deal. I'm using Grandpa's deck!");
@@ -272,12 +262,12 @@ window.DominoStory = (() => {
     await yugi("Exodia, obliterate!",exodia);
     await Overworld.shake(8,{x:2,y:1});
     await rival("Exodia... You actually did it. I lost.");
-    // The passage on the right leads to the next cabin.
-    await Overworld.act([{who:"rd_kaiba",moves:Array(5).fill("walk_right")}]);
+    // Kaiba leaves through the east passage to Level 4.
+    await Overworld.act([{who:"rd_kaiba",moves:Array(3).fill("walk_right")}]);
     Overworld.removeObject("rd_kaiba");
-    guest("rd_grandpa",7,4,"down");
-    await Overworld.act([{who:"rd_grandpa",moves:["walk_down","face_left"]}]);
-    await speech("Solomon",7,5,"I knew you'd take good care of my deck, Yugi. Let's go home.");
+    guest("rd_grandpa",14,5,"left");
+    await Overworld.act([{who:"rd_grandpa",moves:["walk_left","walk_left","walk_left","walk_down","walk_left","face_left"]}]);
+    await speech("Solomon","I knew you'd take good care of my deck, Yugi. Let's go home.");
     f.duelSolomonHome=true;
     f.duelKaibaAway=true;
   }
@@ -303,23 +293,23 @@ window.DominoStory = (() => {
     guest("sc_person_49",10,6,"up");
     guest("rd_weevil",5,4,"right");
     guest("rd_rex",9,4,"left");
-    await speech("Joey",9,6,"Over here! We saved you a seat!");
-    await speech("Téa",4,6,"It's the final! Weevil Underwood against Rex Raptor.");
-    await speech("Tristan",10,6,"Rex tore through all those insects. Just one cocoon left!");
-    await speech("Rex",9,4,"Two-Headed King Rex! Crack that cocoon!",["Two-Headed King Rex"]);
-    await speech("Weevil",5,4,"Too late! My Great Moth just hatched!",["Great Moth"]);
-    await speech("Rex",9,4,"My dinosaur! That was the last of my Life Points!");
-    await speech("Announcer",7,4,"Your new tournament champion is Weevil Underwood!");
+    await speech("Joey","Over here! We saved you a seat!");
+    await speech("Téa","It's the final! Weevil Underwood against Rex Raptor.");
+    await speech("Tristan","Rex tore through all those insects. Just one cocoon left!");
+    await speech("Rex","Two-Headed King Rex! Crack that cocoon!",["Two-Headed King Rex"]);
+    await speech("Weevil","Too late! My Great Moth just hatched!",["Great Moth"]);
+    await speech("Rex","My dinosaur! That was the last of my Life Points!");
+    await speech("Announcer","Your new tournament champion is Weevil Underwood!");
     await Overworld.act([
       {who:"rd_weevil",moves:["walk_right","walk_down","face_down"]},
       {who:"rd_rex",moves:["walk_left","walk_down","face_down"]}
     ]);
-    await speech("Weevil",6,5,"Weevil Underwood. You and your friends picked the best seats to watch me win!");
-    await speech("Rex",8,5,"I'm Rex Raptor. Enjoy that trophy, Weevil. I'll be back for it.");
-    await speech("Yugi",5,6,"I'm Yugi. These are my friends. We all play!");
-    await speech("Rex",8,5,"Then come talk to me. I've got time for another duel.");
+    await speech("Weevil","Weevil Underwood. You and your friends picked the best seats to watch me win!");
+    await speech("Rex","I'm Rex Raptor. Enjoy that trophy, Weevil. I'll be back for it.");
+    await speech("Yugi","I'm Yugi. These are my friends. We all play!");
+    await speech("Rex","Then come talk to me. I've got time for another duel.");
     await Overworld.act([{who:"rd_yugi",moves:["face_right"]}]);
-    await speech("Yugi",5,6,"Come back to Kame Game with me! Grandpa will want to hear how Weevil won.");
+    await speech("Yugi","Come back to Kame Game with me! Grandpa will want to hear how Weevil won.");
     await Overworld.act([
       {who:"rd_weevil",moves:["walk_up","walk_left","face_down"]},
       {who:"rd_rex",moves:["walk_up","walk_right","face_down"]}
@@ -334,7 +324,7 @@ window.DominoStory = (() => {
       "Yugi opens the parcel. Inside is a videotape addressed to him in gold ink.",
       "Yugi: Maximillion Pegasus? The creator of Duel Monsters sent me a tape?",
       "Yugi slides the tape into the player. The shop clock stops ticking."]);
-    const play=(name,time,text,portrait="pegasus",card)=>speech(name,7,5,text,card?[card]:[],{time,portrait});
+    const play=(name,time,text,portrait="pegasus",card)=>speech(name,text,card?[card]:[],{time,portrait});
     await play("Pegasus","15:00","Hello, Yugi. I've set aside fifteen minutes for our duel. If time runs out, I win.","pegasus_2");
     await play("Yugi","15:00","A duel? How can you hear me through a recording?");
     await play("Pegasus","14:59","I can even see the Summoned Skull in your hand. Shall we begin?","pegasus_4");
@@ -470,17 +460,17 @@ window.DominoStory = (() => {
       guest("rd_joey",5,6,"right");
       guest("rd_tea",9,6,"left");
       guest("sc_person_49",10,6,"left");
-      await speech("Joey",5,6,"Serenity sent me a tape. She's scared she'll forget what I look like before I can pay for the operation.");
-      await speech("Yugi",6,5,"Here, Joey. This one's for your deck. Give it a chance when you're out of options.",["Time Wizard"]);
-      await speech("Joey",5,6,"A clock with a mustache? Well, you're the expert. I'll make room.");
+      await speech("Joey","Serenity sent me a tape. She's scared she'll forget what I look like before I can pay for the operation.");
+      await speech("Yugi","Here, Joey. This one's for your deck. Give it a chance when you're out of options.",["Time Wizard"]);
+      await speech("Joey","A clock with a mustache? Well, you're the expert. I'll make room.");
       await say("Joey carefully slips the card into his deck, then puts Serenity's tape back in his pocket.");
       guest("rd_weevil",11,5,"left");
       await say("Domino's lights fade into the distance. A familiar voice cuts through the wind.");
       await Overworld.act([{who:"rd_weevil",moves:["walk_left","walk_left","walk_left"]}]);
-      await speech("Weevil",8,5,"Yugi! I heard you beat Kaiba with Exodia. Can I see all five cards together?");
-      await speech("Yugi",6,5,"Sure. Grandpa spent years collecting these. Here, be careful with them.",exodia);
+      await speech("Weevil","Yugi! I heard you beat Kaiba with Exodia. Can I see all five cards together?");
+      await speech("Yugi","Sure. Grandpa spent years collecting these. Here, be careful with them.",exodia);
       await Overworld.act([{who:"rd_weevil",moves:["face_up"]}]);
-      await speech("Weevil",8,5,"Five cards I won't have to worry about in the tournament!",exodia,null,true);
+      await speech("Weevil","Five cards I won't have to worry about in the tournament!",exodia,null,{x:8,y:5});
       await say(["Weevil flings all five pieces of Exodia over the railing. They scatter across the waves!",
         "Joey: Hey! Those are Yugi's cards!"]);
       await Overworld.act([{who:"rd_yugi",moves:["walk_up"]},{who:"rd_joey",moves:["walk_up","walk_up"]}]);
@@ -534,7 +524,7 @@ window.DominoStory = (() => {
     if(map==="DK_Beach"){
       if(run.wins.rex)return say("Joey: I put Red-Eyes in a sleeve. First thing I'm gonna do back home is show Serenity what I won.");
       if(story.wager)return say(story.wager==="trust"?"Joey: You were right. If I'm gonna bet on Baby Dragon, I'd better keep him safe till the clock strikes.":"Joey: I hear ya. If I lose that little clock, I'm the one who has to tell Yugi.");
-      await speech("Joey",5,8,"Rex wants my Time Wizard. Says he'll stake his Red-Eyes. I keep picturing myself explaining this to Yugi.",["Time Wizard","Red-Eyes Black Dragon"]);
+      await speech("Joey","Rex wants my Time Wizard. Says he'll stake his Red-Eyes. I keep picturing myself explaining this to Yugi.",["Time Wizard","Red-Eyes Black Dragon"]);
       const pick=await choose("Joey: What would you do in my shoes?",0,0,["Trust Baby Dragon","Remember Yugi","Later"]);
       if(pick!==0&&pick!==1)return;
       await say(pick===0?["Joey: A baby against a dragon? Hey, wait a minute.","Joey: What if I give the little guy a thousand years to grow up?"]:
@@ -549,7 +539,7 @@ window.DominoStory = (() => {
       const cards=["Kuriboh","Baby Dragon","Dark Magician"];
       const pick=await choose("Which card would you be?",0,0,[...cards,"Later"]);
       if(!Number.isInteger(pick)||!cards[pick])return;
-      await speech("Tristan",9,6,"Look at the picture. That's your face in there!",[cards[pick]]);
+      await speech("Tristan","Look at the picture. That's your face in there!",[cards[pick]]);
       await say(["The fire burns blue. One of the points on Bakura's Ring swings toward your card.",
         "Bakura: How thoughtful. You've all chosen your own pieces."]);
       return save("card",cards[pick]);
@@ -604,18 +594,18 @@ window.DominoStory = (() => {
     if(key==="rex"){
       await say(["Rex slides Red-Eyes across the table. Joey sets down Time Wizard. Neither of them lets go.",
         "Rex: Winner keeps both. Still feeling lucky, Wheeler?"]);
-      await speech("Joey",5,8,story.wager==="trust"?"Here goes that thousand-year plan of ours!":story.wager==="gift"?"Yugi, you gave me this to play. Here goes!":"I got one little guy left. Give him a little time!",["Baby Dragon","Time Wizard"]);
+      await speech("Joey",story.wager==="trust"?"Here goes that thousand-year plan of ours!":story.wager==="gift"?"Yugi, you gave me this to play. Here goes!":"I got one little guy left. Give him a little time!",["Baby Dragon","Time Wizard"]);
       await say(["The pointer ticks past the skull. It slows, wobbles, and stops on the castle.",
         "Rex: My dinosaurs! They're nothing but bones!"]);
-      await speech("Joey",5,8,"And would ya look who grew up! Thousand Dragon, finish it!",["Thousand Dragon"]);
-      await speech("Rex",8,6,"A deal's a deal. Take care of him, Wheeler.",["Red-Eyes Black Dragon"]);
+      await speech("Joey","And would ya look who grew up! Thousand Dragon, finish it!",["Thousand Dragon"]);
+      await speech("Rex","A deal's a deal. Take care of him, Wheeler.",["Red-Eyes Black Dragon"]);
       await say("Joey: {PLAYER}, look at my hands. I can't even get the card in the sleeve.");
     }
     if(key==="panik")await say(["Mai reaches for the chips, then closes your hand around them.",
       "Mai: I lost these fair and square. I can't take them.","Téa: Then borrow them. You can give them back at the castle.",
       "Mai: You'd better get there, then. I hate owing people."]);
     if(key==="bakura"){
-      if(story.card)await speech("Tristan",9,6,"That's more like it. Your face is back where it belongs.",[story.card]);
+      if(story.card)await speech("Tristan","That's more like it. Your face is back where it belongs.",[story.card]);
       await say(["Bakura: Did I fall asleep? Why's everyone looking at me like that?",
         "Téa: You asked us to pick our favorite cards. Do you remember anything after that?",
         "Bakura: Just a voice. It sounded like mine, but it was coming from the Ring."]);
@@ -685,21 +675,21 @@ window.DominoStory = (() => {
         await Overworld.act([{who:"sc_person_49",moves:["face_up"]},{who:"player",moves:["face_up"]}]);
         await say(["Tristan: Bakura's setting up a card game by the fire. Come find me if you want in.",
           "A familiar laugh crackles through the speakers."]);
-        await speech("Tristan",9,6,"Kaiba? Here? I thought he was back in Domino!");
-        await speech("Mai",6,6,"Look at his glove. He's one of Pegasus's eliminators. That's a stolen deck!",["Blue-Eyes White Dragon"]);
+        await speech("Tristan","Kaiba? Here? I thought he was back in Domino!");
+        await speech("Mai","Look at his glove. He's one of Pegasus's eliminators. That's a stolen deck!",["Blue-Eyes White Dragon"]);
       }
       if(key==="DK_Cave")await say("Téa: I'll check those doors. Come give me a hand.");
       if(key==="DK_Gate")await say("Yugi: Before you face Kaiba, come talk to me. There's something you should know about Mokuba.");
       if(key==="DK_Hall")await say("Yugi: {PLAYER}, over here. Joey's turned his room upside down looking for something.");
       if(key==="DK_Throne")await say("Yugi: I think I've figured out a way around the Millennium Eye. Come here so I can whisper it.");
-      if(key==="DK_Beach")await speech("Joey",5,8,"If I can win that Red-Eyes, I've got a real shot at the prize.",["Time Wizard","Red-Eyes Black Dragon"]);
+      if(key==="DK_Beach")await speech("Joey","If I can win that Red-Eyes, I've got a real shot at the prize.",["Time Wizard","Red-Eyes Black Dragon"]);
     }finally{
       for(const [who] of cast)Overworld.removeObject(who);
     }
   }
   async function triumph(say,story) {
     if(story?.signal)await say(story.signal==="deck"?"You tap your deck twice. This time, Yugi taps back.":"You touch your glove. Across the room, Yugi mirrors the gesture.");
-    await speech("Pegasus",7,5,"One moment I could read your thoughts. The next, I saw a different hand entirely!",[],{portrait:"pegasus_4",time:"DUELIST KINGDOM",live:true});
+    await speech("Pegasus","One moment I could read your thoughts. The next, I saw a different hand entirely!",[],{portrait:"pegasus_4",time:"DUELIST KINGDOM",live:true});
     guest("rd_joey",11,8,"left");
     guest("rd_tea",4,8,"right");
     guest("sc_person_49",5,9,"up");
@@ -719,7 +709,7 @@ window.DominoStory = (() => {
   }
   async function opening(say) {
     const {start,goal}=Realms.kingdom;
-    const broadcast=(portrait,text)=>speech("Pegasus",7,5,text,[],{portrait,time:"DUELIST KINGDOM",live:true});
+    const broadcast=(portrait,text)=>speech("Pegasus",text,[],{portrait,time:"DUELIST KINGDOM",live:true});
     await say(["Joey: Look up there! That screen just lit up!"]);
     await broadcast("pegasus_2","Welcome, duelists! See that castle on the hill? I'll be waiting inside.");
     await broadcast("pegasus","Your glove holds "+start+" Star Chips. Win "+goal+" in total to earn a place in my castle.");
@@ -730,9 +720,9 @@ window.DominoStory = (() => {
       "Joey: Weevil is on the right! Talk to Téa by the lift to explore the island."]);
   }
   async function weevilIntro(say) {
-    await speech("Weevil",10,8,"Looking for Exodia? Try the bottom of the ocean!");
+    await speech("Weevil","Looking for Exodia? Try the bottom of the ocean!");
     await say("Yugi: You took those cards because you were afraid to face them.");
-    await speech("Weevil",10,8,"Afraid? I won the finals! Just wait until my little friend here grows wings.",["Petit Moth","Cocoon of Evolution","Great Moth"]);
+    await speech("Weevil","Afraid? I won the finals! Just wait until my little friend here grows wings.",["Petit Moth","Cocoon of Evolution","Great Moth"]);
     await say("Joey: Remember the finals, {PLAYER}? Don't give that cocoon time to hatch!");
   }
   return {speech,conversation,islandAfter,kaiba,tower,invitation,finals,videotape,voyage,drawDeck,arena,trail,castle,islandPeople,drawExit,islandScene,triumph,opening,weevilIntro};

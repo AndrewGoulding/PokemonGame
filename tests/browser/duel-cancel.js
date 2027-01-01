@@ -21,7 +21,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     }
     await s.eval(()=>{
       Game.player.flags.duelSolomonHome=true;
-      return Overworld.teleport({map:"SC_22",x:9,y:6,facing:"up"});
+      return Overworld.teleport({map:"SC_KC",x:11,y:5,facing:"up"});
     });
     await s.press("z");
     await s.page.waitForFunction(()=>GbaMenus.showing==="yesno",null,{timeout:8000});

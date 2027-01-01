@@ -48,7 +48,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert.deepEqual(run.story,{wager:"trust",card:"Dark Magician",door:"air",brother:true});
     await place("DK_Beach",8,7);
     await s.press("z");await until(()=>GbaMenus.showing==="yesno");await s.press("z");
-    await until(()=>document.querySelector(".duel-bubble")?.textContent.includes("thousand-year plan"));
+    await until(()=>document.querySelector("#textbox").textContent.replace(/\s+/g," ").includes("thousand-year plan"));
     await idle();
     assert.equal((await s.player()).flags.duelKingdom.chips,3);
     await s.eval(()=>Object.assign(Game.player.flags.duelKingdom,{stage:1,chips:10}));

@@ -2494,7 +2494,9 @@
     const arena = me.map === "SC_57";
     if (arena) {
       g.save();
-      g.translate(120, 100);
+      // Keep the friends watching the finals above the two-line dialogue box.
+      const watching = people.some(p => p.def.localId === "rd_yugi");
+      g.translate(120, watching ? 70 : 100);
       g.scale(ARENA_ZOOM, ARENA_ZOOM);
       g.translate(-120, -96);
     }
@@ -2528,6 +2530,14 @@
         drawMapLayer(name, img, ox - camX, oy - camY);
         for (const [sx,sy,x,y] of World.map(name).apricornTiles || [])
           drawApricornTile(img,sx*TILE,sy*TILE,ox-camX+x*TILE,oy-camY+y*TILE);
+        if (name === "SC_56") {
+          // Mark the new north passage on the lab wall above the walkable landing.
+          const x = ox - camX + 5*TILE + 8, y = oy - camY + 3*TILE;
+          g.fillStyle = "#233343";
+          g.fillRect(x-7,y,14,10);
+          g.fillStyle = "#ffe273";
+          for(let i=0;i<5;i++) g.fillRect(x-i,y+2+i,1+2*i,1);
+        }
         if (name === CeladonBusinesses.room) drawCardRoom(img,ox-camX,oy-camY);
         if (name === "CeladonCity_Restaurant") {
           const shop=ctx.player.flags.celadonRestaurant;

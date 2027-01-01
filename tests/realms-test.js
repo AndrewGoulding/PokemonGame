@@ -460,7 +460,7 @@ assert.deepEqual(legacy.realms.decks,r.decks);
 })().catch(e=>{console.error(e);process.exitCode=1;});
 
 const maps=Object.values(WORLD_MAPS).filter(m=>m.realm==="yugioh");
-assert.equal(maps.length,130);
+assert.equal(maps.length,131);
 require("../ui/follower");
 const trainer=Player.create("TEST");
 trainer.party=[Party.create("Pikachu",10)];
@@ -485,7 +485,7 @@ for(const name of reachable){
   if(WORLD_MAPS[name].triggers.some(t=>t.script==="Domino_ArenaEnter"))reachable.add("SC_57");
 }
 assert.deepEqual(maps.filter(m=>!reachable.has(m.name)).map(m=>m.name),[]);
-console.log("All 130 Duel Monsters maps have assets and routes in the travel and warp data.");
+console.log("All 131 Duel Monsters maps have assets and routes in the travel and warp data.");
 
 // Track distinct opponents, including a tag match, without counting introductions.
 {
@@ -547,6 +547,22 @@ console.log("All 130 Duel Monsters maps have assets and routes in the travel and
     assert(exits.has(key(dest)),key(dest));
   for (const [to,from] of incoming)
     assert(exits.has(to) || !from.some(k=>exits.has(k)), "No way back from "+to);
+}
+
+// Both travel menus arrive at the dragon plaza. Follow the route by foot.
+{
+  let at=SACRED_CARDS.areas.find(a=>a.title==="Kaiba Corporation");
+  assert.equal(at.map,"SC_26");
+  for(const [dir,count,expected] of [["up",1,"SC_26"],["right",11,"SC_26"],["up",1,"SC_26"],
+    ["right",1,"SC_56"],["right",3,"SC_56"],["up",3,"SC_KC"],["up",3,"SC_KC"],
+    ["right",5,"SC_KC"],["up",1,"SC_KC"],["right",3,"SC_41"],["right",14,"SC_40"]]){
+    for(let i=0;i<count;i++){
+      const step=World.step(at,dir);
+      assert(step.ok||step.warp,JSON.stringify([at,dir]));
+      at=step.warp||step;
+    }
+    assert.equal(at.map,expected);
+  }
 }
 
 // Leaving the cabin must put the player on stairs with a clear path down.

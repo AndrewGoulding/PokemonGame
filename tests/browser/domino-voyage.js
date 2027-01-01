@@ -34,7 +34,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await visit();
     await s.page.waitForFunction(()=>Overworld.position().map==="RD_24");
     await s.wait(1200);await s.shot("boarding");
-    await until(()=>document.querySelector(".duel-bubble")?.textContent.includes("Five cards"));
+    await until(()=>document.querySelector("#textbox").textContent.replace(/\s+/g," ").includes("Five cards"));
     await s.wait(500);await s.shot("weevil");
     assert.equal(await s.eval(()=>document.querySelectorAll(".duel-speech canvas").length),5);
     await until(()=>document.querySelector("#textbox").textContent.includes("life ring"));
