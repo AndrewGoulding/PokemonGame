@@ -19,6 +19,7 @@ function checkImage(name){
 }
 checkImage("drivers.png");
 checkImage("hud.png");
+checkImage("rescue.png");
 checkImage("cups.png");
 {
   const wallet={kingdomCoins:10};

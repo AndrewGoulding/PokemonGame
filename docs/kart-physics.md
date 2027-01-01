@@ -407,6 +407,16 @@ Landing costs up to two coins. Timing the throttle during descent can
 give a dash or cause a burnout. The realm's manual reset and embedded
 wall fallback still use the older safe-position history.
 
+The renderer uses the same simulation ticks during pickup. On the GP
+Peach Circuit probes, gap tiles 0x20 and 0x28 hide the kart at tick 17.
+Water (0x22) and lava (0x24) show three splash frames, then reveal the
+kart at ticks 178 and 65 respectively. Tile 0x26 stays visible. The
+carrier's screen height follows the descent. After release the carrier
+leaves and the penalty coins rise independently of the driver's controls.
+The rescue sheet uses AMKE OBJ tiles 0x140, 0x150, 0x1d0 and 0x1f5
+and their related frames. The lava splash uses a warm palette adapted
+from the water splash. The taller viewport keeps the existing kart baseline.
+
 Regenerate with `python3 -B tools/capture-kart-progress.py /path/to/mgba_libretro.so`.
 Run `CHROMIUM=/usr/bin/chromium node tests/kart-trace-test.js --browser`
 to replay the following comparisons.

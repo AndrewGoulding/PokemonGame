@@ -190,7 +190,7 @@ function replay(trace){
       timing[hz]=samples;
     }finally{Kart.tick=tick;}
   }
-  const progress={steps:[],falls:[],boo:[],routes:[]};
+  const progress={steps:[],falls:[],poses:[],releases:[],boo:[],routes:[]};
   function snapshot(r){
     return [r.x*262144,r.y*262144,r.motion.heading,r.air*256,r.checkpoint,r.crossings,r.coins,+!!r.rescue];
   }
@@ -205,7 +205,15 @@ function replay(trace){
     r.x=x;r.y=y;r.coins=coins;
     const terrain=r.track.tile;
     r.track.tile=(u,v)=>u===x&&v===y?tile:terrain(u,v);
-    progress.falls.push(rows.map(()=>{Kart.tick(r,{});return snapshot(r);}));
+    const poses=[];
+    progress.falls.push(rows.map(()=>{
+      Kart.tick(r,{});
+      poses.push(KartScreen.rescuePose(r));
+      return snapshot(r);
+    }));
+    progress.poses.push(poses);
+    progress.releases.push([r.released.coins,...[2,10,20,24].map(dt=>
+      KartScreen.rescuePose({...r,frames:r.frames+dt})?.cloud??null)]);
   }
   const boo=Kart.start(Kart.cups[1].indices[1],0,true);
   for(const [count,...keys] of trace.progress.boo.inputs){
@@ -324,6 +332,27 @@ async function inBrowser(){
   checkRoute("Boo Lake drift",progress.boo,boo.rows);
   assert.equal(falls.length,9);
   assert.equal(routes.length,3);
+  // AMKE Peach Circuit OBJ captures. Frame one is the terrain hit.
+  const [gap,water,lava,edge,rainbow]=progress.poses;
+  for(const frames of [gap,rainbow]){
+    assert(frames[15].falling&&frames[15].lift<0);
+    assert(frames[16].hidden&&frames[107].hidden);
+    assert.equal(frames[139].cloud,-6);
+    assert.equal(frames[159].cloud,34);
+    assert.equal(frames[179].cloud,62);
+  }
+  for(const [poses,reappear] of [[water,178],[lava,65]]){
+    assert.deepEqual([2,11,20,29].map(f=>poses[f-1].splash),[0,1,2,null]);
+    assert(poses[reappear-2].hidden&&!poses[reappear-1].hidden);
+  }
+  assert.equal(water[125].cloud,33);
+  assert.equal(lava[53].cloud,72);
+  assert(!edge[20].hidden&&edge[20].splash==null);
+  progress.poses.forEach((poses,i)=>{
+    assert.deepEqual(progress.releases[i],[Math.min(2,falls[i].coins),72,56,-9,null]);
+    assert.equal(poses.at(-1).departure,0);
+    assert.equal(poses.at(-1).cloud,72);
+  });
   for(const [i,{rows}] of falls.entries())checkRoute("GP fall "+i,progress.falls[i],rows);
   for(const [i,{rows}] of routes.entries())checkRoute("Shortcut or ramp "+i,progress.routes[i],rows);
   assert.equal(trace.progress.restarts.length,6);

@@ -74,9 +74,9 @@ window.KartScreen = (() => {
   async function garage(player){
     const [sheet]=await Promise.all([kartImage("drivers.png"),RacePortraits.ready]);
     const model=KartModel.create(RacePortraits.rider(player));
-    function kart(g,id,lean,boost,frame,front=false,spin=0){
+    function kart(g,id,lean,boost,frame,front=false,spin=0,suspended=false){
       g.save();
-      g.fillStyle="#26203480";g.beginPath();g.ellipse(0,0,19,4,0,0,7);g.fill();
+      if(!suspended){g.fillStyle="#26203480";g.beginPath();g.ellipse(0,0,19,4,0,0,7);g.fill();}
       if(lean<0&&id<8)g.scale(-1,1);
       if(id<8){
         const pose=front?3:lean?Math.ceil(Math.abs(lean)*2):0;
@@ -102,6 +102,63 @@ window.KartScreen = (() => {
       surface.px.set(g.getImageData(0,0,c.width,c.height).data);
     }
     return {kart,preview};
+  }
+  // AMKE OBJ positions relative to the kart's ground line. Keep the
+  // checkpoint simulation independent of screen height and frame rate.
+  function rescuePose(r){
+    const a=r.rescue;
+    if(!a){
+      if(!r.released)return null;
+      const age=r.frames-r.released.frame;
+      if(age>23)return null;
+      const t=Math.max(0,age-2);
+      return {lift:0,cloud:age<=20?72-Math.floor(t*t/4):null,departure:age};
+    }
+    const {age,gap,tile,start}=a;
+    if(gap){
+      // The kart drops for 15 ticks, disappears, then re-enters from
+      // above. The camera only follows part of the 48-unit descent.
+      if(age<17)return {lift:-Math.round(2.5*Math.max(0,age-2)),falling:true};
+      if(!a.lower)return {hidden:true};
+      const altitude=r.air/128,lift=altitude+Math.max(0,altitude-22);
+      return {lift,cloud:72-lift,hidden:altitude>81};
+    }
+    const water=tile===0x22,lava=tile===0x24;
+    const lift=Math.max(0,Math.ceil(r.air/128)-1);
+    const hidden=(water||lava)&&age>=2&&age<start-28;
+    let cloud=72-lift;
+    if(water&&age<147){
+      // Long water pickup: pause above the splash before lowering the hook.
+      const remaining=Math.max(0,126-age);
+      cloud=33-Math.round(remaining*remaining/25);
+    }else if(!a.lower&&age<start-39)cloud=72-2*(start-39-age);
+    return {lift,hidden,cloud,waiting:age<start-28,lava,
+      splash:hidden&&age<29?Math.floor((age-2)/9):null,
+      drip:!hidden&&age>=start-28&&(water||lava)};
+  }
+  function pickup(g,r,pose,sheet){
+    const {cloud,waiting,splash,lava,drip}=pose;
+    if(splash!=null)g.drawImage(sheet,splash*16,lava?48:32,16,16,105,122,32,32);
+    if(cloud!=null&&cloud>-32){
+      g.drawImage(sheet,waiting?32:0,0,32,32,112,cloud,32,32);
+      const end=cloud+41+(waiting?Math.min(26,Math.max(0,r.rescue.age-125)):0);
+      rect(g,120,cloud-11,1,end-cloud+1,"#fff");
+      g.save();g.translate(117,end+5);g.scale(1,-1);
+      g.drawImage(sheet,96,0,8,16,0,0,8,16);g.restore();
+    }
+    if(drip){
+      const t=r.rescue.age%12;
+      g.drawImage(sheet,lava?72:64,32,8,8,116+(r.rescue.age%24<12?4:-4),
+        Math.round(137-pose.lift+t*t/5),8,8);
+    }
+  }
+  function lostCoins(g,departure,coins,sheet){
+    for(let i=0;i<coins;i++){
+      const t=departure-4-2*i;
+      if(t<0||t>17)continue;
+      const w=t<2||t>=13?16:8,x=w===16?80:t>=6&&t<9?104:96;
+      g.drawImage(sheet,x,32,w,16,120-w/2,130-2*t-Math.floor(t*(t-1)/4),w,16);
+    }
   }
   function renderer(canvas,r,textures,kart){
     const g=canvas.getContext("2d");
@@ -274,9 +331,21 @@ window.KartScreen = (() => {
       }
       const spin=(r.spinAngle||0)*Math.PI/32768;
       const lean=spin?Math.sin(spin):+!!keys.right-+!!keys.left;
-      g.save();g.translate(120,145);effects(r);
-      kart(g,r.driver,lean,r.boost,frame,Math.cos(spin)<0,spin);
-      g.restore();
+      const pose=rescuePose(r);
+      // The hook passes behind the driver. Coins pass in front on release.
+      if(pose)pickup(g,r,pose,textures.rescue);
+      if(!pose?.hidden){
+        g.save();
+        if(r.rescue&&!pose.falling&&pose.lift<46){
+          g.fillStyle="#211931a8";g.beginPath();g.ellipse(120,145,16,3,0,0,7);g.fill();
+        }
+        g.translate(120,145-(pose?.lift||0));
+        if(!r.rescue)effects(r);
+        else if(pose.lava&&!pose.waiting)g.filter="brightness(38%)";
+        kart(g,r.driver,r.rescue?0:lean,r.boost,frame,Math.cos(spin)<0,spin,!!r.rescue);
+        g.restore();
+      }
+      if(pose?.departure!=null)lostCoins(g,pose.departure,r.released.coins,textures.rescue);
       mini();
       // The supplied 080c5ef0 sheet has contiguous 8x8 letter tiles at 2..27.
       function letters(label,x,y,scale=1){
@@ -530,7 +599,7 @@ window.KartScreen = (() => {
       Screen.say("");Screen.clearMenu();
       const r=Kart.start(i,driver,trial,engine,undefined,score);
       let textures;
-      try{textures=await texture(r.track);textures.hud=await kartImage("hud.png");}
+      try{textures=await texture(r.track);[textures.hud,textures.rescue]=await Promise.all([kartImage("hud.png"),kartImage("rescue.png")]);}
       catch(error){
         console.error(error);
         if(lastRace)Kart.collect(lastRace,player.realms);
@@ -563,5 +632,5 @@ window.KartScreen = (() => {
     const result=won?"You won the "+title+" Cup!":"Cup complete! You scored "+score[driver]+" points.";
     await say(result+"\nCup coins +"+banked);
   }
-  return {gate,event,raceClock};
+  return {gate,event,raceClock,rescuePose};
 })();

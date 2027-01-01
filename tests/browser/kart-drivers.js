@@ -46,7 +46,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       await s.eval(()=>runKart);
       assert(await s.eval(()=>!document.getElementById("overlay-full").dataset.kart));
     }
-    assert.deepEqual([...loaded].sort(),["cups.png.js","drivers.png.js","hud.png.js","track_24_2048x2048.png.js"]);
+    assert.deepEqual([...loaded].sort(),["cups.png.js","drivers.png.js","hud.png.js","rescue.png.js","track_24_2048x2048.png.js"]);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
     console.log("Named trainer and all eight roster drivers preview, start and quit with isolated images.");
   }finally{await s.close();}

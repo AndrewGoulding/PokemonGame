@@ -627,7 +627,7 @@ window.Kart = (() => {
     const index=Math.min(r.checkpoint+1,t.gates-1);
     const [x,y]=t.raw.lines[0][index];
     const gap=tile===0x20||tile===0x28;
-    r.rescue={age:1,gap,start:gap?63:tile===0x22?206:93,
+    r.rescue={age:1,tile,gap,start:gap?63:tile===0x22?206:93,
       x:x-1,y:y-1,heading:t.raw.headings[index],...KartMotion.displacement(m)};
     r.air=gap?1:0;
     r.rev=0;r.burnout=false;
@@ -653,6 +653,7 @@ window.Kart = (() => {
     }else{
       r.air-=128;
       if(r.air<=0){
+        r.released={frame:r.frames,coins:Math.min(2,r.coins)};
         r.air=0;r.rescue=null;
         r.coins=Math.max(0,r.coins-2);
         r.invulnerable=90;
