@@ -434,7 +434,9 @@
     g.fillStyle = "#f0e8c8"; g.fillRect(8, 118, 96, 18);
     const attr = c[2] === "spell" ? 7 : c[2] === "trap" ? 8 : c[4];
     if (attr) draw(g, c[2] === "spell" || c[2] === "trap" ? "attr-" + attr : attrIcon(attr), 88, 7);
-    for (let i = 0; i < c[5]; i++) draw(g, "star", 96 - 8 * (i + 1) + 0, 24);
+    // Right-align to the artwork unless the row needs the full 96px inner frame.
+    const starLeft = c[5] > 10 ? 56 - 4 * c[5] : 96 - 8 * c[5];
+    for (let i = 0; i < c[5]; i++) draw(g, "star", starLeft + 8 * i, 24);
     g.fillStyle = "#e8e8e8"; g.fillRect(112, 0, 128, 14);
     g.fillStyle = "#f8f040"; g.fillRect(112, 0, 128, 14);
     g.fillStyle = "#909090"; g.fillRect(0, 144, W, 16);
@@ -978,17 +980,23 @@
     draw(g, "info", 0, 145);
     const c = selectedCard(no);
     if (!c) return;
-    const stars = st.infoZone?.faceUp && st.infoZone.card.no === no ? st.infoZone.counters?.life : null;
-    window.TrunkScreen.fitText(s, c[0], 2, 145, stars == null ? 148 : 105, NAME_BLUE, NAME_SHADE);
-    if (stars != null) s.text("Life " + stars, 110, 147, NAME_BLUE, NAME_SHADE, "small");
-    if (c[2] === "spell" || c[2] === "trap") {
+    const faceUp = st.infoZone?.faceUp && st.infoZone.card.no === no;
+    const stars = faceUp ? st.infoZone.counters?.life : null;
+    const monster = c[2] !== "spell" && c[2] !== "trap";
+    const level = monster ? String(Math.max(0, faceUp ? st.duel.stats(st.infoZone).level : c[5])) : "";
+    // Keep the ATK/DEF columns fixed and reserve one 8px tile per level digit.
+    const shift = 8 * Math.max(0, level.length - 1);
+    window.TrunkScreen.fitText(s, c[0], 2, 145, (stars == null ? 148 : 105) - shift, NAME_BLUE, NAME_SHADE);
+    if (stars != null) s.text("Life " + stars, 110 - shift, 147, NAME_BLUE, NAME_SHADE, "small");
+    if (!monster) {
       drawT(g, "attr-" + (c[2] === "spell" ? 7 : 8), 152, 144);
       if (c[8]) drawT(g, c[2] + "-" + c[8], 168, 144);
       return;
     }
-    if (c[4]) drawT(g, window.TrunkScreen.attrIcon(c[4]), 152, 144);
-    if (c[3] && c[3] <= 21) drawT(g, "type-" + c[3], 168, 144);
-    draw(g, "star", 184, 144); draw(g, "stat-" + Math.max(0, Math.min(9, st.infoZone?.faceUp && st.infoZone.card.no === no ? st.duel.stats(st.infoZone).level : c[5])), 184, 152);
+    if (c[4]) drawT(g, window.TrunkScreen.attrIcon(c[4]), 152 - shift, 144);
+    if (c[3] && c[3] <= 21) drawT(g, "type-" + c[3], 168 - shift, 144);
+    draw(g, "star", 184 - shift / 2, 144);
+    for (let i = 0; i < level.length; i++) draw(g, "stat-" + level[i], 184 - shift + 8 * i, 152);
     draw(g, "atk", 192, 144); draw(g, "def", 192, 152);
     const z = st.infoZone;
     const atk = z && z.card.no === no && z.faceUp ? st.duel.atkOf(z) : c[6], def = z && z.card.no === no && z.faceUp ? st.duel.defOf(z) : c[7];
