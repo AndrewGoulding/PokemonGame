@@ -3170,9 +3170,16 @@
         const choice = await multichoice("Reset which realm?", 0, 0, realms.map(row => row[1]).concat("Back"), { shown: 7 });
         if (!realms[choice]) continue;
         const [id, name] = realms[choice];
-        if (await multichoice("Erase all progress in " + name + "?", 0, 0, ["Cancel", "Erase progress"]) !== 1) continue;
+        const mode = ["story", "resources", "both"][await multichoice("What should be reset?", 0, 0,
+          ["Story only", "Items, levels & money", "Reset both", "Back"])];
+        if (!mode) continue;
+        const question = mode === "both" ? "Erase all progress in " + name + "?" :
+          mode === "story" ? "Restart the story in " + name + "? Keep items, levels and money." :
+          id === "pokemon" ? "Reset items and money? Keep the story and Pokémon at Lv. 5." :
+          "Reset items, levels and money in " + name + "? Keep the story.";
+        if (await multichoice(question, 0, 0, ["Cancel", "Reset"]) !== 1) continue;
         if (id === "pokemon") Orre.leave(player);
-        Realms.reset(player, id);
+        Realms.reset(player, id, mode);
         await message(name + " reset. Save to keep this change.");
         return "battled";
       }

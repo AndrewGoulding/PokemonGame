@@ -15,11 +15,16 @@ Machine from below, press A, and choose **Travel**. The machine also offers
 a feature and Left and Right to change it. Press A to review and A again
 to confirm. Press B to go back or cancel.
 
-Under **Option → Debug → Reset a realm**, choose a destination and confirm
-**Erase progress**. Cancel is selected first. Pokémon Regions covers all
-regular regions, Pokémon, boxes, money and items. Mystery Dungeon has a
-separate reset. The shared character and other destinations are retained.
-Save normally to keep the reset, or reload before saving to undo it.
+Under **Option → Debug → Reset a realm**, choose a destination and a reset type.
+
+- **Story only** restarts the campaign while keeping your items, levels and money.
+- **Items, levels & money** restores starting resources while keeping campaign milestones.
+  In Pokémon Regions, you keep your Pokémon at level 5 and retain key items and HMs.
+  In Duel Monsters, this clears your cards, decks, packs and active runs.
+- **Reset both** clears the selected realm, including its collections.
+
+The confirmation defaults to **Cancel**. Other realms, your character and shared
+Barter XP are retained. Save normally to keep the reset, or reload before saving to undo it.
 
 For **Mushroom Kingdom**, walk south from the Realm Hub arrival point.
 Face the green checkered portal and press A. World 1 opens at START.

@@ -2883,7 +2883,8 @@ window.RescueFriends=(()=>{
   const residents=(s,a)=>members(s).filter(n=>home(n)===a&&n!==leader(s)&&(flexible(s)||n!==s.partner&&n!==RescueQuiz.hero(s)));
   const leader=s=>s.leader||identity(s,RescueQuiz.hero(s));
   const level=(s,name=leader(s))=>RescueProgress.level(s,name);
-  const rosterParty=s=>[...new Set([leader(s),...(flexible(s)?[]:[RescueQuiz.hero(s),s.partner]),...s.team])];
+  const startingPair=s=>[identity(s,RescueQuiz.hero(s)),identity(s,s.partner)];
+  const rosterParty=s=>[...new Set([leader(s),...(flexible(s)?[]:startingPair(s)),...s.team])];
   function unlockTeam(s){
     if(s.run||!RescueEvolution.unlocked(s)||flexible(s))return false;
     const [first,...rest]=rosterParty(s);
@@ -2901,7 +2902,7 @@ window.RescueFriends=(()=>{
   function party(s){
     // Friends stay behind during the escape. Preserve their selection for the return.
     if(RescueStory.fleeing(s)){
-      const pair=[RescueQuiz.hero(s),s.partner];
+      const pair=startingPair(s);
       if(s.cleared.includes(11))pair.push("Absol");
       return pair;
     }

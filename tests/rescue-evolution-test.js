@@ -63,6 +63,16 @@ function recruit(n,lv){
   assert.deepEqual(s.ginseng,{Venusaur:{Tackle:3}});
   assert.equal(G.stats("Venusaur",32,s).hp,before.hp);
   assert.equal(s.evolution.Venusaur.length,2);
+  for(const mode of ["story","resources"]){
+    const p=Player.create("Red");
+    p.realms.rescue=reload(s);
+    Realms.reset(p,"rescue",mode);
+    const restarted=reload(p.realms.rescue);
+    assert.equal(F.leader(restarted),"Venusaur");
+    assert.equal(F.level(restarted),mode==="story"?32:5);
+    assert.deepEqual(F.party(restarted),mode==="story"?["Venusaur","Charmander"]:["Venusaur"]);
+    assert.equal(E.unlocked(restarted),mode==="resources");
+  }
   assert(E.evolve(s).error);
   assert(F.join(s,"Charmander"));assert(F.makeLeader(s,"Charmander"));
   assert(F.standBy(s,"Venusaur"));assert(!F.standBy(s,"Charmander"));

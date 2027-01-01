@@ -741,3 +741,54 @@ for(const [id,area,map] of [["rescue","hub",Rescue.woods],["kart","hub",Kart.spa
   assert.equal(p.party.length,0);assert(!p.boxes.flat().some(Boolean));
   assert.throws(()=>Realms.reset(p,"unknown"));
 }
+
+// Partial resets must survive the same serialization boundary as ordinary saves.
+assert(!Rescue.stalls.some(row=>row[2]==="Butterfree"));
+assert(!WORLD_MAPS[Rescue.town].signs.some(t=>t.script==="RealmHub_Butterfree"));
+assert.equal(WORLD_MAPS[Rescue.town].collision[14*WORLD_MAPS[Rescue.town].width+32],0);
+for(const mode of ["story","resources"])for(const id of Object.keys(Realms.destinations)){
+  const p=Player.create("RED"),r=p.realms;
+  Object.assign(r,{yen:808,dp:911,exp:444,trunk:{1:2},kingdomCoins:33,shinyObjects:11,pearls:3,
+    debtCollected:true,bikiniStory:"wish",alefgardCleared:["knights"],ultimaxExp:{kiryu:120,dq1hero:400},
+    recruits:["kiryu","dq1hero"]});
+  Object.assign(p.flags,{starter:"Squirtle",gameClear:true,duelInvited:true,kingdomClears:7,miningXp:54,barterXp:616,circuitRecord:{wins:2}});
+  p.badges=["Boulder"];
+  p.party.push(Party.create("Squirtle",50,{shiny:true}));
+  p.flags.dayCare={mon:Party.create("Pidgey",15),steps:400};
+  p.bag.potion=12;
+  p.money=40000;
+  r.rescue=Rescue.load({hero:"Mudkip",partner:"Charmander",starterLevel:5,cleared:[0,1],
+    story:["awake","friends"],money:4321,bank:9000,berries:4,levels:{Mudkip:25},recruits:["Rattata"]});
+  Realms.reset(p,id,mode);
+  const copy=Player.load(JSON.parse(Player.serialize(p))).player,after=copy.realms;
+  const keepStory=k=>id!==k||mode!=="story",keepAssets=k=>id!==k||mode!=="resources";
+  assert.equal(copy.flags.barterXp,616);
+  assert.equal(!!copy.flags.circuitRecord,keepStory("duel"));
+  assert.equal(!!copy.flags.gameClear,keepStory("pokemon"));
+  assert.equal(copy.party[0].level,keepAssets("pokemon")?50:5);
+  assert(copy.party[0].shiny);
+  assert.equal(copy.flags.dayCare.mon.level,keepAssets("pokemon")?15:5);
+  assert.equal(copy.money===40000,keepAssets("pokemon"));
+  assert.equal(copy.bag.potion===12,keepAssets("pokemon"));
+  assert.equal(after.rescue.hero,"Mudkip");
+  assert.equal(after.rescue.cleared.includes(1),keepStory("rescue"));
+  assert.equal(after.rescue.story.includes("awake"),keepStory("rescue"));
+  assert.equal(after.rescue.money===4321,keepAssets("rescue"));
+  assert.equal(after.rescue.bank===9000,keepAssets("rescue"));
+  assert.equal(RescueFriends.level(after.rescue,"Mudkip"),keepAssets("rescue")?25:5);
+  assert(after.rescue.recruits.includes("Rattata"));
+  assert.equal(!!copy.flags.duelInvited,keepStory("duel"));
+  assert.equal(!!after.trunk[1],keepAssets("duel"));
+  assert.equal(!!after.dp,keepAssets("duel"));
+  assert.equal(!!after.exp,keepAssets("duel"));
+  assert.equal(!!after.debtCollected,keepStory("kamurocho"));
+  assert.equal(!!after.yen,keepAssets("kamurocho"));
+  assert.equal(!!after.ultimaxExp.kiryu,keepAssets("kamurocho"));
+  assert.equal(!!after.alefgardCleared?.length,keepStory("alefgard"));
+  assert.equal(!!after.ultimaxExp.dq1hero,keepAssets("alefgard"));
+  assert.equal(!!after.bikiniStory,keepStory("bikini"));
+  assert.equal(!!after.shinyObjects,keepAssets("bikini"));
+  assert.equal(!!copy.flags.kingdomClears,keepStory("kart"));
+  assert.equal(!!after.kingdomCoins,keepAssets("kart"));
+}
+console.log("Partial resets and save reloads passed for all seven realms.");

@@ -80,7 +80,7 @@ The B40F script at 0x8C224 uses seven records, starting with the roar at 0x10608
 
 ### Buried Relic
 
-The mailbox displays the extra edition (0x19C4B4–0x19C524) over the current yard. Lombre and Shiftry share an interaction point beside Butterfree in the browser. Their conversations use their respective positions in Square group 50.
+The mailbox displays the extra edition (0x19C4B4–0x19C524) over the current yard. Lombre and Shiftry share an interaction point in the browser. Their conversations use their respective positions in Square group 50.
 
 The B24E floor rows switch from tileset 25 to 37 on B21F and to 17 on B51F. Rooms 17, 18 and 19 hold the three guardians. The team faces north during the four alarm pages. Each part has two message records in the range 0x10504C–0x105250. Four pointers from 0x10531C to 0x105434 supply the eight assembly pages. The browser animates the three item sprites converging during the second 60-frame pause. The sprite path is an approximation. Reduced motion skips the color changes, animation and delays.
 
@@ -92,7 +92,7 @@ Mew’s level 40 wild rows cover B36F through B98F. The item check at 0x665F2 pa
 
 B24E assigns Solar Cave tilesets 31, 4 and 61, changing on B7F and B13F. Fixed rooms 51 and 52 contain Key doors and item actions 72 and 73 for Dive and Waterfall. Room 53 has action 71 for Surf across water. The browser uses the corridor message at 0xFDDB0 and the pickup messages at 0xF8FB0 and 0xF8FC8. A team that already has Dive receives a Link Cable on B10F. The game shows the corresponding item sprite on the floor and during pickup. HMs remain permanent unlocks, so the Toolbox message is reserved for the cable.
 
-After buying Southern Island, speak to the visitors beside Butterfree. Spinda can appear before Kecleon. The browser allows concurrent visitors to be approached individually. Speaking to Kecleon starts the night sighting and the Square scene together. The night tint approximates the lighting. The fast flyby at 0x1DA8CC and 0x1DA8EC triggers the trail effect. The hero and partner approach the shop together in group 47. The theft report at 0x171DC4 opens Northern Range.
+After buying Southern Island, speak to the visitors in Pokémon Square. Spinda can appear before Kecleon. The browser allows concurrent visitors to be approached individually. Speaking to Kecleon starts the night sighting and the Square scene together. The night tint approximates the lighting. The fast flyby at 0x1DA8CC and 0x1DA8EC triggers the trail effect. The hero and partner approach the shop together in group 47. The theft report at 0x171DC4 opens Northern Range.
 
 Northern Range 25F uses room 16 and tileset 75. The first and retry tables at 0x8ABCC and 0x8AC30 share their last two lines. The browser approximates the white palette effect at 0x8AC50. Returning after the first clear plays the two empty-room pages and sends the team home. On the first victory the injured Latios asks to be released (217/1, 0x269954–0x2699C4). The leader moves to him before the scene at 0x173410 in Pokémon Square explains the meteorite, stolen TMs and Teleport Gem.
 
@@ -112,7 +112,7 @@ Once each guardian has joined, visiting its empty room plays two pages and retur
 
 ### Meteor Cave
 
-After recruiting Lugia, speak to Blastoise beside Butterfree in the Square. The browser uses this visitor to trigger the base scene (101/81). The partner greets Xatu at 0x1D8844 and reacts to his shopping plans before Blastoise walks in. Partner dialogue follows the three speech styles, including the joke at 0x1D8F78. The two cries release Xatu’s pose changes at 0x1D89A8 and 0x1D8CF8.
+After recruiting Lugia, speak to Blastoise in the Square. The browser uses this visitor to trigger the base scene (101/81). The partner greets Xatu at 0x1D8844 and reacts to his shopping plans before Blastoise walks in. Partner dialogue follows the three speech styles, including the joke at 0x1D8F78. The two cries release Xatu’s pose changes at 0x1D89A8 and 0x1D8CF8.
 
 The restriction row at 0x109E80 permits a solo leader and three bag slots. All 20 floors use tileset 28. The defeat handler at 0x6938A checks species 417 through 419 and sets the flag at dungeon offset 0x37FE. The stairs action at 0x73046 checks that flag. The browser derives the same gate from the surviving mirage on the saved board.
 
@@ -134,7 +134,7 @@ Spinda’s script at 0x16D9AC checks ground switch 0x23 twice. At 0xA1B36 the ga
 
 ### Western Cave
 
-After recruiting Ho-Oh, talk to Charizard beside Butterfree in Pokémon Square. The report uses the ground script at `0x16EAB4`. Wynaut’s question at `0x16EDD8` references an earlier string. The menu at `0x16F018` offers Rayquaza, Groudon and the player. Switch 57 selects the crowd’s reactions. All three answers lead to Charizard and Blastoise returning injured, then Bellsprout running for help. Entry requires Surf. The 99 floor records use tileset 27 on B1F–B27F, 23 on B28F–B39F and 38 from B40F. B59F uses fixed room 59, with a locked door and action 74 for the Beauty Scarf (item 47).
+After recruiting Ho-Oh, talk to Charizard in Pokémon Square. The report uses the ground script at `0x16EAB4`. Wynaut’s question at `0x16EDD8` references an earlier string. The menu at `0x16F018` offers Rayquaza, Groudon and the player. Switch 57 selects the crowd’s reactions. All three answers lead to Charizard and Blastoise returning injured, then Bellsprout running for help. Entry requires Surf. The 99 floor records use tileset 27 on B1F–B27F, 23 on B28F–B39F and 38 from B40F. B59F uses fixed room 59, with a locked door and action 74 for the Beauty Scarf (item 47).
 
 On B99F, fixed room 9 places Mewtwo (species 150). Both HP instructions at `0x89AA2` and `0x89B38` load 225 and shift left twice for 900 HP. The first battle and rematch begin with two unidentified pages before Mewtwo descends. Routine `0x89B64` starts 200 pixels above the floor with a speed of 1024 in 8.8 fixed point and reduces it by 11 each frame to a minimum of 30. The two speeches use different page breaks and both call `0x89BB8` twice for white and yellow flashes. The browser approximates the palette changes with screen overlays. To recruit Mewtwo, clear the dungeon, buy Cryptic Cave from Wigglytuff, and win a rematch with room for one more member and one free size star. The recruit joins at level 40. On subsequent visits the branch at `0x89AE8` checks species 150. The routine at `0x866C4` displays the empty-room message and sets the dungeon exit flag.
 

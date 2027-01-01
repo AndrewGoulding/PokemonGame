@@ -105,7 +105,8 @@ window.RescueEvolution=(()=>{
   // History is per individual. Derive the old stats from that species'
   // growth up to each change, then use the new gains from that point on.
   function restore(s,raw){
-    if(!unlocked(s))return;
+    // A story restart keeps existing evolutions. New ones still require the cave.
+    if(!unlocked(s)&&!raw?.evolution)return;
     if(raw.numEvolved>0)s.numEvolved=Math.min(99999,raw.numEvolved|0);
     for(const [key,path] of Object.entries(raw.evolution||{})){
       if(!F.home(key)||!Array.isArray(path)||!path.length||path.length>2)continue;

@@ -3415,11 +3415,6 @@ window.RescueScreen=(()=>{
       case "bulletin":return board();
       case "Pelipper":return mail();
       case "dungeons":return destination();
-      case "Butterfree":
-        if(story.fleeing(s))return say(story.lock(s,0));
-        if(!s.cleared.includes(0))await say(["Butterfree: My Caterpie fell into a cavern!","He's too young to crawl out by himself!"]);
-        if(!await confirm(s.request?.zone===0?"Depart for your Tiny Woods rescue job?":"Enter Tiny Woods to rescue Caterpie?"))return;
-        return depart(0);
       case "PurpleKecleon":
       case "Kecleon":return shop();
       case "Kangaskhan":return storage();

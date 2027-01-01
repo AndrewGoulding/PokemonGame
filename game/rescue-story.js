@@ -149,8 +149,8 @@ window.RescueStory=(()=>{
       "Ask Lombre in Pokémon Square what happened at sea.":"Talk to Medicham outside the rescue team base.";
     if(key==="Ho-Oh")return area(s,"Rainbow Peak")||"Return to Mt. Faraway 40F to recruit Ho-Oh. Leave four size stars free.";
     if(key==="Legendary Island")return has(s,"Alakazam")?
-      "Visit Legendary Island from the base or talk to Zapdos beside Butterfree in Pokémon Square.":
-      "Talk to Alakazam beside Butterfree in Pokémon Square about the tornado.";
+      "Visit Legendary Island from the base or talk to Zapdos in Pokémon Square.":
+      "Talk to Alakazam in Pokémon Square about the tornado.";
     if(mornings.includes(key))return "Finish an outing and return to the rescue team base for "+
       (key==="Kecleon robbery"?"news of the theft.":key==="Meteor report"?"Blastoise’s meteor report.":"Charizard’s Western Cave expedition.");
     if(key==="Relic rumor")return "Ask Lombre in Pokémon Square about the Buried Relic.";
@@ -158,7 +158,7 @@ window.RescueStory=(()=>{
     const hint={bulletin:"Check the bulletin board at the Pelipper Post Office.",
       Whiscash:"Visit Whiscash at the pond north of the square.",pondVisitor:"Visit the west bank of Whiscash Pond.",
       Wigglytuff:"Talk to Wigglytuff about Friend Areas.",mailbox:"Check your mailbox at the base.",builder:"Talk to Mankey at the base west of Pokémon Square."};
-    return hint[site(key)]||"Talk to the visitor beside Butterfree in Pokémon Square.";
+    return hint[site(key)]||"Talk to the visitor in Pokémon Square.";
   }
   const clear=(s,id)=>done(s,id)?"":"Clear "+Rescue.zones[id].name+" first.";
   const area=(s,key)=>has(s,key)?"":rewards.includes(key)?"Check the base mailbox for a job rewarding "+key+".":
@@ -580,7 +580,7 @@ window.RescueStory=(()=>{
       const area=RescueFriends.home("Gardevoir");
       if(RescueFriends.members(s).filter(n=>RescueFriends.home(n)===area).length>=area.capacity)
         return "Make room in "+area.name+", then talk to Gardevoir in Pokémon Square.";
-      return "Talk to Gardevoir beside Butterfree in Pokémon Square to invite her to the team.";
+      return "Talk to Gardevoir in Pokémon Square to invite her to the team.";
     }
     if(!has(s,"Gengar missing")&&!done(s,26)){
       const stone=s.storage?.[54]?"Withdraw the Wish Stone from storage.":"If you lost the stone, check B50F.";

@@ -67,8 +67,7 @@ window.Rescue = (() => {
     // B24E Square station 0x8179334. Last two fields are foot anchors in pixels.
     [18,16,"Kecleon",1,288,244],[20,16,"PurpleKecleon",0,312,244],
     [41,17,"Persian",1,660,268],[48,17,"Wigglytuff",1,780,268],
-    [20,31,"Kangaskhan",1,332,492],[41,31,"Gulpin",1,660,484],
-    [32,14,"Butterfree",0]
+    [20,31,"Kangaskhan",1,332,492],[41,31,"Gulpin",1,660,484]
   ];
   function register(name,title,w,h) {
     const blank=()=>Array(w*h).fill(0);
@@ -169,7 +168,7 @@ window.Rescue = (() => {
     for(const [i,[name,key]] of locals.entries()){
       // Topic overlays (such as Relic news) replace a resident's idle line.
       if(locals.slice(i+1).some(([n,k])=>n===name&&k.split("-")[0]!==key.split("-")[0]))continue;
-      if(stalls.some(row=>row[2]===name)||name==="Purple Kecleon"||present.has(name))continue;
+      if(name==="Butterfree"||stalls.some(row=>row[2]===name)||name==="Purple Kecleon"||present.has(name))continue;
       if(!host){
         host=name;
         people.push({name,x:27,y:22,dir:"right",action:"townsfolk"});

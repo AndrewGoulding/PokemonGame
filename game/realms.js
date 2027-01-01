@@ -231,15 +231,91 @@ window.Realms = (() => {
     alefgard:["alefgardCleared"],
     kart:["kingdomCoins"]
   };
-  function reset(p,id){
+  const storyFields={
+    kamurocho:["debtCollected","metNishiki","pinkStreetFight","heroineKaraoke","nishikiLeft"],
+    bikini:["pearls","beaconLit","bikiniStory"],
+    alefgard:["alefgardCleared"]
+  };
+  const pokemonAssets=new Set(["coins","bp","miningXp","farmingXp","fishingXp","pokemonCards",
+    "berryFarm","sinnohBerries","celadonStore","celadonGameCorner","celadonRestaurant",
+    "dayCare","dayCare2","johtoDayCare","sinnohDayCare","unovaDayCare","registered"]);
+  function resetTrainerAssets(p,initial){
+    // Quest items and HMs can be unobtainable once their events have fired.
+    for(const [id,count] of Object.entries(p.bag)){
+      if(ITEMS[id]?.category==="key-items"||/^hm\d/.test(id))initial.bag[id]=count;
+    }
+    for(const key of ["bag","money","pcItems","repelSteps","lureSteps"])p[key]=initial[key];
+    const mons=[...p.party,...p.boxes.flat()];
+    for(const key of pokemonAssets){
+      if(/dayCare\d?$/i.test(key)){
+        for(const entry of [].concat(p.flags[key]||[]))if(entry){
+          if(entry.mon)entry.steps=0;
+          mons.push(entry.mon||entry);
+        }
+      }else delete p.flags[key];
+    }
+    if(p.flags.hoennFrontier)p.flags.hoennFrontier.bp=0;
+    for(const mon of mons){
+      if(!mon||mon.egg||!DEX[mon.species])continue;
+      mon.level=5;
+      mon.exp=Experience.expForLevel(Experience.growthRate(mon.species),5);
+      mon.evs={};
+      mon.item="";
+      mon.status="";
+      mon.moves=RandomTeam.levelUpMoves(mon.species,5).map(name=>({name,pp:Party.maxPp(name)}));
+      mon.hp=Party.maxHp(mon);
+    }
+  }
+  function resetTeam(s,mode){
+    if(mode==="both")return Rescue.load();
+    // Leave the outing first so any property held at the entrance is restored.
+    if(s.run)Rescue.endRun(s);
+    if(mode==="story"){
+      const raw={...s,story:[],cleared:[],jobs:{},recruits:RescueFriends.members(s),
+        team:[],levels:{...s.levels},missions:s.missions&&{points:s.missions.points}};
+      for(const name of raw.recruits)raw.levels[name]=RescueFriends.level(s,name);
+      for(const k of ["leader","baseMorning","request","records","postgamePending","ordinaryPending",
+        "flagKind","flagPending","departedLegends","artistName","rescues"])delete raw[k];
+      return Rescue.load(raw);
+    }
+    const raw={starterLevel:5,squareVersion:1};
+    for(const key of ["hero","partner","girl","teamName","nicknames","artistName","flagKind","flagPending",
+      "story","cleared","jobs","request","ordinaryPending","postgamePending","baseMorning","records",
+      "rescues","departedLegends","team","leader","recruits","marketDay",...Rescue.dungeonOptions.map(row=>row[1])])
+      raw[key]=s[key];
+    // Evolution paths are keyed by the current species. Preserve those identities
+    // even when the experience that originally unlocked them has been reset.
+    if(s.evolution){
+      raw.identities=s.identities;
+      raw.evolution={};
+      raw.levels={};
+      for(const [key,path] of Object.entries(s.evolution)){
+        raw.levels[key]=5;
+        raw.evolution[key]=path.map(([species])=>[species,5]);
+      }
+    }
+    if(s.missions)raw.missions={...s.missions,points:0};
+    return Rescue.load(raw);
+  }
+  function reset(p,id,mode="both"){
+    if(!["story","resources","both"].includes(mode))throw new Error("Unknown reset mode");
+    const story=mode!=="resources",resources=mode!=="story";
     if(!Object.hasOwn(destinations,id))throw new Error("Unknown realm");
     const r=p.realms,initial=Player.create(p.name,p.look);
-    const foreignFlag=k=>k.startsWith("duel")?"duel":k==="kingdomClears"||/^kart(Time|Wins|Score)/.test(k)?"kart":null;
-    if(id==="pokemon"){
+    const foreignFlag=k=>k.startsWith("duel")||k==="circuitRecord"?"duel":k==="kingdomClears"||/^kart(Time|Wins|Score)/.test(k)?"kart":null;
+    if(id==="pokemon"&&!story){
+      resetTrainerAssets(p,initial);
+    }else if(id==="pokemon"){
+      if(!resources){
+        for(const k of ["money","party","boxes","boxNames","boxWallpapers","bag","pcItems","pokedex","clockSteps"])
+          initial[k]=p[k];
+        for(const k of pokemonAssets)if(Object.hasOwn(p.flags,k))initial.flags[k]=p.flags[k];
+        if(p.flags.hoennFrontier?.bp)initial.flags.hoennFrontier={bp:p.flags.hoennFrontier.bp};
+      }
       for(const k of ["race","body","appearance","trainerId","playTimeMs","createdAt","savedAt"])
         if(Object.hasOwn(p,k))initial[k]=p[k];
-      for(const [k,v] of Object.entries(p.flags))if(foreignFlag(k))initial.flags[k]=v;
-      delete r.ultimaxPokemon;
+      for(const [k,v] of Object.entries(p.flags))if(foreignFlag(k)||k==="barterXp")initial.flags[k]=v;
+      if(resources)delete r.ultimaxPokemon;
       delete r.visited;
       if(r.area!=="pokemon"){
         r.returnTo=initial.location;
@@ -247,18 +323,25 @@ window.Realms = (() => {
       }else delete r.returnTo;
       for(const k of Object.keys(p))delete p[k];
       Object.assign(p,initial,{realms:r});
+    }else if(id==="rescue"){
+      r.rescue=resetTeam(r.rescue,mode);
     }else{
       for(const k of fields[id]){
+        if(storyFields[id]?.includes(k)?!story:!resources)continue;
         delete r[k];
         if(Object.hasOwn(initial.realms,k))r[k]=initial.realms[k];
       }
-      for(const k of Object.keys(p.flags))if(foreignFlag(k)===id)delete p.flags[k];
+      for(const k of Object.keys(p.flags)){
+        if(foreignFlag(k)!==id)continue;
+        const inventory=["duelLimited","duelRun","duelBracket"].includes(k);
+        if(inventory?resources:story)delete p.flags[k];
+      }
     }
     const belongs=k=>id==="pokemon"?k.startsWith("mon-"):id==="kamurocho"?
       ["kiryu","nishiki","majima"].includes(k):id==="alefgard"&&k==="dq1hero";
-    for(const field of ["formation","recruits","benched"])
+    if(story&&(id!=="pokemon"||resources))for(const field of ["formation","recruits","benched"])
       if(r[field])r[field]=r[field].filter(k=>!belongs(k));
-    for(const field of ["ultimaxVitals","ultimaxExp"])
+    if(resources)for(const field of ["ultimaxVitals","ultimaxExp"])
       for(const k of Object.keys(r[field]||{}))if(belongs(k))delete r[field][k];
     if(id!=="pokemon"&&(r.area===id||id==="kart"&&p.location.map===Kart.spawn.map||
       id==="rescue"&&[...Rescue.places,Rescue.camp,Rescue.woods].includes(p.location.map))){

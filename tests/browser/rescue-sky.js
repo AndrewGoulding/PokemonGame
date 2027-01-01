@@ -52,7 +52,7 @@ async function main(){
       await save("pond");
     }
     await walk("Down","y",33,"MysteryDungeon");
-    await walk("Right","x",33); // Butterfree stands at (32,14).
+    await walk("Right","x",33);
     await walk("Down","y",20);
     await walk("Left","x",8);
     await s.press("ArrowLeft",100);
