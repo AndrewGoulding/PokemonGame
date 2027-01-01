@@ -1,10 +1,12 @@
 # Draft and Sealed booster packs
 
-Both modes use the original North American English set checklists. The shop's custom rarities, pity system and collection progress have no effect on these packs. The event records the finish of each copy. The permanent collection still counts copies by card ID and uses shop resale values.
+Select **Kame Game packs** to play with the [nine mixed shop sets](../README.md#duel-monsters). The same duelist levels unlock them for purchases and for both arena formats. Packs come with the entry fee. Each contains eight Common draws with replacement and one premium card using the shop's 54/72 Rare, 12/72 Super, 5/72 Ultra and 1/72 Secret odds. Collection-based duplicate protection stays in the shop so both seats draw on equal terms.
+
+Select **Classic TCG packs** for the original North American English set checklists. The shop's custom rarities, pity system and collection progress have no effect on these packs. The event records the finish of each copy. The permanent collection still counts copies by card ID and uses shop resale values.
 
 ## Nine cards per pack
 
-Eight distinct commons surround one Rare or higher in position five. Each pack is independent. The game makes no guarantees about low-level monsters or Fusions. Both players must have enough cards for a 40-card main deck. Fusions are separate, and at most three copies of a card count toward the minimum.
+In classic TCG sets, eight distinct commons surround one Rare or higher in position five. Each pack is independent. The game makes no guarantees about low-level monsters or Fusions. Both players must have enough cards for a 40-card main deck. Fusions are separate, and at most three copies of a card count toward the minimum.
 
 - Sealed starts with seven packs each (63 cards per player). If either player falls short, both open one additional pack each until both qualify. All pulls go into the collection.
 - Draft starts with 14 shared packs. Each player can pick at most three of a card across the event. If a player has no available pick, the other player picks. Cards blocked for both players are discarded. More shared packs open until both players qualify. Only the player's picks go into their collection.

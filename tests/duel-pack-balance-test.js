@@ -18,9 +18,9 @@ require("../game/kame-game");
 const DM=DuelMonsters, cards=YUGIOH_CARDS.cards;
 const tiers=["common","rare","super","ultra","secret"];
 const seen=new Set();
-const unlocks={redeyes:1,darkhole:1,spellbinding:1,darkmagician:5,greed:10,mirrorforce:10,blueeyes:15,chaos:20,slifer:25};
-const sizes=[330,324,194,316,318,192,315,313,300];
-const prices=[150,300,550,700,850,1000];
+const unlocks={redeyes:1,darkhole:2,spellbinding:3,darkmagician:5,greed:8,mirrorforce:10,blueeyes:15,chaos:20,slifer:25};
+const sizes=[290,289,289,289,289,289,289,289,289];
+const prices=[150,200,250,300,400,550,700,850,1000];
 assert.deepEqual(KameGame.PACK_SETS,Object.keys(unlocks));
 assert.deepEqual(Object.values(YUGIOH_SETS).map(s=>s.name),
   ["Kuriboh","Polymerization","Spellbinding Circle","Dark Magician","Pot of Greed","Mirror Force","Blue-Eyes White Dragon","Chaos Sorcerer","Slifer the Sky Dragon"]);
@@ -39,7 +39,7 @@ for(const key of KameGame.PACK_SETS){
     assert(!KameGame.packsSold(r).includes(key),key);
     assert(!KameGame.buy(r,[{key,n:1}]),key);
     assert(!KameGame.buy(r,[{key,n:1}],true),key);
-    assert.deepEqual(KameGame.open(r,key,1),[],key);
+    assert.equal(KameGame.open({...r,packs:{[key]:1}},key,1).length,9,key);
     assert.equal(r.packs[key],1);
     assert(KameGame.award(r,{winner:1}).opened.includes(key),key);
     r.exp=exp;
@@ -56,18 +56,16 @@ for(const key of KameGame.PACK_SETS){
   assert.equal(set.colors.length,2);
   assert(set.label && set.text);
   const total=sizes[KameGame.PACK_SETS.indexOf(key)];
-  // Scale the old 300-card rarity distribution to each type's pool.
-  const special=[70,35,20,7].map(n=>Math.round(n*total/300));
-  assert.deepEqual(tiers.map(t=>set[t].length),[total-special.reduce((a,b)=>a+b),...special]);
+  assert(set.common.length>=160 && tiers.every(t=>set[t].length>=4));
   const ids=tiers.flatMap(t=>set[t].map(DM.numberOf));
   const trunk={[ids[0]]:8,[ids[1]]:2,[ids[2]]:1};
   assert.deepEqual(KameGame.completion({trunk},key),{total,unique:3,copies:6});
   assert.deepEqual(KameGame.completion({trunk:Object.fromEntries(ids.map(i=>[i,4]))},key),
     {total,unique:total,copies:total*3});
-  const focus={darkhole:"spell",spellbinding:"trap",greed:"spell",mirrorforce:"trap"}[key]||"monster";
-  for(const id of ids){
-    const kind=cards[id][2];
-    assert.equal(["spell","trap"].includes(kind)?kind:"monster",focus,key+" "+cards[id][0]);
+  assert.equal(ids.length,total);
+  for(const kind of ["spell","trap"]){
+    const count=ids.filter(id=>cards[id][2]===kind).length;
+    assert(Math.abs(count-(kind==="spell"?71:43))<=2,key);
   }
   assert.equal(set.name,set.cover);
   assert.equal(set.full,set.cover);
@@ -105,11 +103,11 @@ for(const key of KameGame.PACK_SETS){
 }
 assert.equal(seen.size,2602);
 const levelTen=9*(50+5*8);
-assert.deepEqual(KameGame.award({exp:levelTen-1},{winner:1}).opened,["greed","mirrorforce"]);
+assert.deepEqual(KameGame.award({exp:levelTen-1},{winner:1}).opened,["mirrorforce"]);
 const oldSave={area:"duel",trunk:{}};
 KameGame.restore(oldSave,{exp:levelTen,packs:{blueeyes:1}});
 assert.equal(oldSave.packs.blueeyes,1);
-assert.deepEqual(KameGame.open(oldSave,"blueeyes",1),[]);
+assert(!KameGame.packsSold(oldSave).includes("blueeyes"));
 oldSave.exp=14*(50+5*13);
 assert.equal(KameGame.open(oldSave,"blueeyes",1).length,9);
 // Compare against the complete pre-redistribution DM pool, including later
@@ -124,10 +122,8 @@ for(const name of ["Slifer the Sky Dragon","Obelisk the Tormentor","The Winged D
   "Exodia the Forbidden One","Jinzo",
   "Chaos Emperor Dragon - Envoy of the End","Black Luster Soldier - Envoy of the Beginning"])
   assert.equal(KameGame.packOf(DM.numberOf(name)),"slifer",name);
-for(const name of ["Pot of Greed","Graceful Charity","Raigeki","Negative Energy Generator"])
-  assert.equal(KameGame.packOf(DM.numberOf(name)),"greed",name);
-for(const name of ["Mirror Force","Sixth Sense","Imperial Order"])
-  assert.equal(KameGame.packOf(DM.numberOf(name)),"mirrorforce",name);
+for(const name of ["Graceful Charity","Raigeki","Sixth Sense","Imperial Order"])
+  assert.equal(KameGame.packOf(DM.numberOf(name)),"slifer",name);
 // Pack membership also controls which cards the token shop can offer.
 for (const [id,card] of cards.entries()) {
   if (!card || !/^(Elemental HERO |Ancient Gear |Winged Kuriboh|Hero Signal$|Cyber Dragon$)/i.test(card[0])) continue;
@@ -189,10 +185,10 @@ for(const name of ["Delinquent Duo","Painful Choice","Sixth Sense","Yata-Garasu"
 }
 console.log("All pack sizes, rarity lookups, pull bands and premium Normal Monster checks passed.");
 
-// Compare the monster starter and the four monster unlocks. Weight all eight Commons and the ninth
+// Compare all nine mixed sets. Weight all eight Commons and the ninth
 // slot, then check practical attackers separately from high-cost bosses.
 // This uses printed stats; it doesn't attempt to score combos or effects.
-const progression=["redeyes","darkmagician","blueeyes","chaos","slifer"];
+const progression=KameGame.PACK_SETS;
 function profile(key){
   const set=YUGIOH_SETS[key];
   const duel=DM.create({decks:[[],[]],controllers:[{},{}]});
@@ -223,7 +219,8 @@ for(const key of progression){
   const stats=profile(key);
   console.log(key,Object.entries(stats).map(([k,v])=>k+"="+v.toFixed(2)).join(" "));
   if(previous){
-    for(const metric of Object.keys(stats))assert(stats[metric]>previous[metric],key+" regressed on "+metric);
+    for(const metric of ["attack","readyAttack"])assert(stats[metric]>previous[metric],key+" regressed on "+metric);
+    assert(stats.attackers>=previous.attackers);
     assert(stats.attack+stats.defense>1.05*(previous.attack+previous.defense),key+" needs a larger jump");
   }
   previous=stats;

@@ -104,11 +104,12 @@ window.KameScreen = (() => {
   async function trunk(y, kingdom) {
     DuelClub.prepare(y);
     const S = window.YUGIOH_SETS;
+    const unlocked=new Set(packsSold(y));
     let opening=false;
     await TrunkScreen.open({ cards: window.YUGIOH_CARDS, trunk: y.trunk, decks: y.decks, slot: y.deckSlot, selectDeck: (i) => { y.deckSlot = i; },
       inventory: () => [(() => { const L = duelistLevel(y); return { label: "Duelist Level " + L.lv, count: L.lv===99 ? "MAX" : L.into + "/" + L.next + " EXP" }; })()]
         .concat(kingdom ? [{label:"Star Chips", count:kingdom.chips + "/" + Realms.kingdom.goal}] : [])
-        .concat(packsSold(y).map(k => ({ label: S[k].name + " Pack", count: y.packs?.[k] || 0, pack: k })))
+        .concat(KameGame.PACK_SETS.filter(k=>y.packs?.[k]||unlocked.has(k)).map(k => ({ label: S[k].name + " Pack", count: y.packs?.[k] || 0, pack: k })))
         .concat([{label:"Duel Points", count:y.dp}, {label:"Pack Tokens", count:y.packTokens||0}]),
       openPack: async (key, n) => {
         if(opening)return;

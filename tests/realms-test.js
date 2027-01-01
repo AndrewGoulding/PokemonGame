@@ -299,23 +299,23 @@ assert.equal(migrated.packTokens,8);
 assert.deepEqual(migrated.packs,{redeyes:1});
 assert.equal(Realms.load(migrated).packTokens,8);
 assert.equal(migrated.trunk[1],3);
-const basket=[{key:"darkhole",n:1}];
-assert.deepEqual(shop.packsSold(r),["redeyes","darkhole","spellbinding"]);
-assert(!shop.buy(r,[{key:"darkhole",n:2}]));
+const basket=[{key:"redeyes",n:1}];
+assert.deepEqual(shop.packsSold(r),["redeyes"]);
+assert(!shop.buy(r,[{key:"redeyes",n:2}]));
 assert(shop.welcome(r));
 assert(!shop.welcome(r));
 assert.equal(r.packTokens,10);
 assert(!shop.buy(r,[...basket,{key:"jinzo",n:1}],true));
-assert(!shop.buy(r,[{key:"darkhole",n:11}],true));
+assert(!shop.buy(r,[{key:"redeyes",n:11}],true));
 assert.equal(r.packTokens,10);
 assert(!r.packs);
 assert(shop.buy(r,basket,true));
 assert.equal(r.packTokens,9);
 assert.equal(r.dp,250);
 assert.deepEqual(Player.load(JSON.parse(Player.serialize(p))).player.realms,r);
-assert.deepEqual(shop.open(r,"darkhole",2),[]);
-assert.equal(shop.open(r,"darkhole",1).length,9);
-assert.deepEqual(shop.open(r,"darkhole",1),[]);
+assert.deepEqual(shop.open(r,"redeyes",2),[]);
+assert.equal(shop.open(r,"redeyes",1).length,9);
+assert.deepEqual(shop.open(r,"redeyes",1),[]);
 assert.deepEqual(shop.duelistLevel({exp:49}),{lv:1,into:49,next:50});
 assert.deepEqual(shop.duelistLevel({exp:50}),{lv:2,into:0,next:60});
 assert.equal(shop.award(r,{winner:1}).exp,25);
@@ -323,14 +323,14 @@ assert.equal(shop.award(r,{winner:0},true).exp,60);
 assert.equal(shop.award(r,{winner:0}).exp,100);
 r.exp=259;
 assert.deepEqual(shop.award(r,{winner:1}).opened,["darkmagician"]);
-for(const [lv,size] of [[5,4],[9,4],[10,6],[14,6],[15,7],[19,7],[20,8],[24,8],[25,9],[30,9]]) {
+for(const [lv,size] of [[1,1],[2,2],[3,3],[5,4],[8,5],[9,5],[10,6],[14,6],[15,7],[19,7],[20,8],[24,8],[25,9],[30,9]]) {
   r.exp=(lv-1)*(50+5*(lv-2));
   assert.equal(shop.duelistLevel(r).lv,lv);
   assert.equal(shop.packsSold(r).length,size);
 }
 assert.equal(shop.duelistLevel({exp:9999999}).lv,99);
 {
-  const mixed=[{key:"darkhole",n:2},{key:"slifer",n:1}];
+  const mixed=[{key:"redeyes",n:2},{key:"slifer",n:1}];
   const wallet={area:"duel",exp:r.exp,dp:1299,packTokens:3,packs:{}};
   assert(!shop.buy(wallet,mixed));
   assert.deepEqual(wallet.packs,{});
@@ -340,7 +340,7 @@ assert.equal(shop.duelistLevel({exp:9999999}).lv,99);
   assert.equal(wallet.dp,0);
   assert(shop.buy(wallet,mixed,true));
   assert.equal(wallet.packTokens,0);
-  assert.deepEqual(wallet.packs,{darkhole:4,slifer:2});
+  assert.deepEqual(wallet.packs,{redeyes:4,slifer:2});
 }
 r.dp=club.packs.reduce((sum,key)=>sum+shop.packPrice(key),0);
 for(const key of club.packs) {

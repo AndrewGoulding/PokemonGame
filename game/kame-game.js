@@ -1,7 +1,7 @@
 // Kame Game rules recovered from 850f1773. All balances belong to the duel save.
 window.KameGame = (() => {
   "use strict";
-  const PRICE = window.YUGIOH_SETS.darkhole.price;
+  const PRICE = window.YUGIOH_SETS.redeyes.price;
   const PACK_SETS = Object.keys(window.YUGIOH_SETS);
   const PACK_CARDS = 9, PACK_DROP = 0.05;
   const packLevel = key => window.YUGIOH_SETS[key].level;
@@ -38,22 +38,17 @@ window.KameGame = (() => {
     for (const ch of seedText) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
     const rng = () => { h = (h + 0x6D2B79F5) >>> 0; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     const DM = window.DuelMonsters, C = window.YUGIOH_CARDS.cards, S = window.YUGIOH_SETS;
-    const pulled = [];
-    for (const key of ["redeyes", "redeyes", "redeyes", "redeyes", "darkhole", "spellbinding"]) pulled.push(...pullPack(S[key], rng));
-    // (more Commons, to fill the deck with if the packs come up short)
-    for (let k = 0; k < 30; k++) { const s = S[k % 6 < 4 ? "redeyes" : k % 6 === 4 ? "darkhole" : "spellbinding"]; pulled.push(s.common[Math.floor(rng() * s.common.length)]); }
-    const R = window.YUGIOH_RARITY;
-    const nos = pulled.map((n) => DM.numberOf(n)).filter((no) => no && C[no] && DM.playable(no) && "cr".includes(R[no]) && C[no][2] !== "fusion");
-    const count = {}, deck = [];
-    const lv = (no) => C[no][5] || 0;
-    const isMon = (no) => ["normal", "effect", "ritual"].includes(C[no][2]) && !(DM.effectOf(no) || {}).specialOnly;
-    const take = (no) => { if ((count[no] || 0) >= 3 || deck.length >= 40) return false; count[no] = (count[no] || 0) + 1; deck.push(no); return true; };
-    // (the monsters as they came, Commons that need no Tribute, 700 ATK and 900 DEF at most; then the Spells and Traps,
-    // and more monsters to make 40)
-    const weak = (no) => isMon(no) && lv(no) <= 4 && R[no] === "c" && C[no][6] <= 700 && C[no][7] <= 900;
-    for (const no of nos.filter(weak)) { if (deck.length >= 24) break; take(no); }
-    for (const no of nos.filter((no) => !isMon(no))) take(no);
-    for (const no of nos.filter(weak)) take(no);
+    // Students draw from the same starter set as the player. Fill both
+    // roles explicitly so unlucky rolls cannot leave them with short decks.
+    const pool=S.redeyes.common.map(DM.numberOf);
+    const weak=pool.filter(no=>["normal","effect"].includes(C[no][2])&&C[no][5]<=4&&
+      !DM.effectOf(no)?.specialOnly&&C[no][6]<=700&&C[no][7]<=900);
+    const support=pool.filter(no=>["spell","trap"].includes(C[no][2]));
+    const deck=[];
+    for(const [list,size] of [[weak,24],[support,16]]){
+      const slots=[...list,...list,...list];
+      for(let i=0;i<size;i++)deck.push(slots.splice(Math.floor(rng()*slots.length),1)[0]);
+    }
     return deck;
   }
   // (how likely each card of their deck is to be a prize, by its rarity)
@@ -225,7 +220,7 @@ window.KameGame = (() => {
     return ids;
   }
   function open(r,key,n,rng=Math.random) {
-    if (r.area!=="duel" || !packsSold(r).includes(key) || !count(n) || n>99 || n>count(r.packs?.[key])) return [];
+    if (r.area!=="duel" || !PACK_SETS.includes(key) || !count(n) || n>99 || n>count(r.packs?.[key])) return [];
     const ids=rollPacks(r.trunk,key,n,rng);
     if(!ids.every(no=>no && DuelMonsters.playable(no))) return [];
     r.packs[key]-=n;

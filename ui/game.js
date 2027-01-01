@@ -4479,10 +4479,14 @@
       else D.resume(state);
     }
     if(!state){
-      const codes=Object.keys(ARENA_PACKS);
-      const index=await multichoice("Which set will you play?",0,0,[...codes.map(k=>ARENA_PACKS[k].name),"Back"],{shown:6});
-      const code=codes[index];
-      if(!code)return;
+      let code;
+      while(!code){
+        const source=await multichoice("Which boosters?",0,0,["Classic TCG packs","Kame Game packs","Back"]);
+        if(source!==0&&source!==1)return;
+        const sets=D.options(player.realms,source===1);
+        const index=await multichoice("Which set will you play?",0,0,[...sets.map(s=>s.name),"Back"],{shown:6});
+        code=sets[index]?.code;
+      }
       const rules=mode==="Draft"?"Draft "+(2*D.packsPerPlayer)+" shared packs. Keep your picks, up to three of each card.":"Open "+D.packsPerPlayer+" packs each. Keep all your pulls.";
       const fee=DuelArena.fees[mode];
       const format=tournament?"Three knockout duels. Add three packs after each round.":"First to two wins. Side deck between games. Win "+(2*fee)+" DP.";

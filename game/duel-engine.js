@@ -11813,7 +11813,7 @@
     onEvent:async(d,z,p,e)=>{
       if(e.type!=="battle-damage"||e.p===p||e.dealer!==z.equippedTo)return;
       const m=await d.pickZone(p,"Return an opposing card?",()=>true,{sides:[1-p],cancel:true});
-      if(m)await d.runEffect({card:z.card,zone:z,p,resolve:()=>d.toHand(m.card,"effect")});
+      if(m)await d.runEffect({card:z.card,zone:z,p,targets:[m],resolve:()=>d.toHand(m.card,"effect")});
     }
   });
   const shave={

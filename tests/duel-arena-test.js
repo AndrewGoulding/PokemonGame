@@ -126,3 +126,45 @@ table.phase="main1";
 assert(table.players[0].fusion.some(c=>D.effectOf(c.no)?.contact===true));
 assert.doesNotThrow(()=>table.mainActions(0));
 console.log("390 Draft and Sealed tables passed across all 13 sets.");
+
+// Kame Game limited events unlock alongside shop sets. No personal
+// duplicate protection or collection cards can influence the pack.
+const shop=ArenaDraft.options({exp:999999},true);
+assert.equal(shop.length,9);
+assert.deepEqual(ArenaDraft.options({},true),shop.slice(0,1));
+assert.equal(ArenaDraft.options({},false).length,13);
+const locked={realms:{dp:10000},flags:{}};
+assert(!DuelArena.register(locked,"Draft",shop[1].code));
+assert.equal(locked.realms.dp,10000);
+assert(!locked.flags.duelLimited);
+for(const [i,{code,name}] of shop.entries()){
+  const key=KameGame.PACK_SETS[i],set=YUGIOH_SETS[key];
+  assert.equal(name,set.name);
+  const xp=(set.level-1)*(50+5*(set.level-2));
+  assert.equal(ArenaDraft.available({exp:xp},code),true);
+  if(xp)assert.equal(ArenaDraft.available({exp:xp-1},code),false);
+  for(let j=0;j<72;j++){
+    let n=0;
+    const {pack}=ArenaDraft.openPack(code,()=>++n===9?(j+.5)/72:rng());
+    assert.equal(pack.length,9);
+    assert(pack.every(id=>KameGame.packOf(id)===key));
+    assert(pack.slice(0,8).every(id=>KameGame.rarityOf(id)==="c"));
+    assert.equal(KameGame.rarityOf(pack[8]),j===0?"x":j<6?"u":j<18?"s":"r");
+  }
+  for(const mode of ["Sealed","Draft"])for(let trial=0;trial<15;trial++){
+    const state=ArenaDraft.start(mode,code,rng);
+    while(!state.deck){
+      const options=ArenaDraft.choices(state);
+      ArenaDraft.pick(state,options[Math.floor(rng()*options.length)],rng);
+    }
+    assert.deepEqual(state.deck.main,[]);
+    for(const [seat,pool] of state.pools.entries()){
+      assert(pool.every(id=>KameGame.packOf(id)===key));
+      assert.deepEqual(state.finishes[seat],pool.map(KameGame.rarityOf));
+      const deck=seat?state.foe:ArenaDraft.build(pool,code);
+      assert.equal(DuelClub.mainCount(deck),40);
+      assert(deck.every(n=>deck.filter(m=>m===n).length<=3));
+    }
+  }
+}
+console.log("270 Kame Game Draft and Sealed tables, shop unlocks and rarity odds passed.");

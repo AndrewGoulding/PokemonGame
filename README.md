@@ -503,7 +503,7 @@ Select to browse the full list.
 
 Each pack draws eight Commons and one Rare or better. The last card
 has a 54/72 chance of being Rare, 12/72 Super Rare, 5/72 Ultra Rare and
-1/72 Secret Rare. Each set contains only the listed card type. The cover
+1/72 Secret Rare. Every set mixes monsters, spells and traps. The cover
 card is always one of the set's Secret Rares.
 
 When a pull would give you a fourth or later copy, it has a 50% chance
@@ -513,22 +513,25 @@ or two copies. If all have three copies, the original pull stands.
 This counts earlier cards in the same pack and batch. It applies to
 opening boosters, including those bought with tokens.
 
-| Duelist level | Set | Type | DP | Cards | Copies |
-| ---: | --- | --- | ---: | ---: | ---: |
-| 1 | Kuriboh | Tier 1 Monsters | 150 | 330 | 990 |
-| 1 | Polymerization | Tier 1 Spells | 150 | 324 | 972 |
-| 1 | Spellbinding Circle | Tier 1 Traps | 150 | 194 | 582 |
-| 5 | Dark Magician | Tier 2 Monsters | 300 | 316 | 948 |
-| 10 | Pot of Greed | Tier 2 Spells | 550 | 318 | 954 |
-| 10 | Mirror Force | Tier 2 Traps | 550 | 192 | 576 |
-| 15 | Blue-Eyes White Dragon | Tier 3 Monsters | 700 | 315 | 945 |
-| 20 | Chaos Sorcerer | Tier 4 Monsters | 850 | 313 | 939 |
-| 25 | Slifer the Sky Dragon | Tier 5 Monsters | 1,000 | 300 | 900 |
+| Duelist level | Set | DP | Monsters | Spells | Traps | Cards | Copies |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | Kuriboh | 150 | 176 | 72 | 42 | 290 | 870 |
+| 2 | Polymerization | 200 | 174 | 72 | 43 | 289 | 867 |
+| 3 | Spellbinding Circle | 250 | 175 | 71 | 43 | 289 | 867 |
+| 5 | Dark Magician | 300 | 175 | 71 | 43 | 289 | 867 |
+| 8 | Pot of Greed | 400 | 175 | 71 | 43 | 289 | 867 |
+| 10 | Mirror Force | 550 | 175 | 70 | 44 | 289 | 867 |
+| 15 | Blue-Eyes White Dragon | 700 | 175 | 72 | 42 | 289 | 867 |
+| 20 | Chaos Sorcerer | 850 | 173 | 73 | 43 | 289 | 867 |
+| 25 | Slifer the Sky Dragon | 1,000 | 176 | 70 | 43 | 289 | 867 |
 
-Duelist Level caps at 99. Older saves keep all cards and decks. Unopened
-packs with a continuing set ID draw from its new list at the listed level.
-This includes older Blue-Eyes packs, which now open at level 15. Each retired pack
-converts to one Pack Token when the save loads.
+Duelist Level caps at 99. At the Tournament Arena, choose **Kame Game packs**
+to use any unlocked shop set in Draft or Sealed, including tournaments.
+**Classic TCG packs** keeps the original 13 historical sets and their odds.
+
+Older saves keep their cards and decks. You can open previously owned packs
+from the Trunk even before reaching the new purchase level. They draw from
+the updated lists. Each retired pack converts to one Pack Token on load.
 
 In the Trunk, the keyboard A and S keys remove and add copies.
 Choose DECKS to switch slots or EXIT to return. Use Save before quitting.

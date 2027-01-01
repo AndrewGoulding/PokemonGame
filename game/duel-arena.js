@@ -72,7 +72,7 @@ window.DuelArena=(()=>{
       event=enter(f);
       if(!event)return;
     }else{
-      if(f.duelLimited || !ARENA_PACKS[code])return;
+      if(f.duelLimited || !ArenaDraft.available(r,code))return;
       event=f.duelLimited=ArenaDraft.start(mode,code,Math.random,tournament);
       ArenaDraft.collect(event,r);
     }
@@ -120,6 +120,25 @@ window.DuelArena=(()=>{
 // Event printings stay with individual pulls. The permanent Trunk counts card IDs.
 window.ArenaDraft=(()=>{
   "use strict";
+  // Keep historical printings separate. Shop sets use the same card IDs,
+  // rarities and slot odds as Kame Game, without consulting either Trunk.
+  const shopCodes=Object.fromEntries(KameGame.PACK_SETS.map(key=>["KG-"+YUGIOH_SETS[key].label,key]));
+  const shopSets={};
+  for(const [code,key] of Object.entries(shopCodes)){
+    const base={};
+    for(const tier of ["common","rare","super","ultra","secret"]){
+      for(const name of YUGIOH_SETS[key][tier]){
+        const id=DuelMonsters.numberOf(name);
+        base[id]=KameGame.rarityOf(id);
+      }
+    }
+    shopSets[code]={base,name:YUGIOH_SETS[key].name,key};
+  }
+  const sets={...ARENA_PACKS,...shopSets};
+  const available=(r,code)=>Object.hasOwn(ARENA_PACKS,code)||
+    (Object.hasOwn(shopSets,code)&&KameGame.packsSold(r).includes(shopSets[code].key));
+  const options=(r,shop)=>Object.keys(shop?shopSets:ARENA_PACKS).filter(c=>available(r,c))
+    .map(code=>({code,name:sets[code].name}));
   const packsPerPlayer=7;
   const card=n=>YUGIOH_CARDS.cards[n];
   const fusion=n=>card(n)[2]==="fusion";
@@ -140,7 +159,12 @@ window.ArenaDraft=(()=>{
     return roll<9/24?"s":"r";
   }
   function openPack(code,rng=Math.random){
-    const set=ARENA_PACKS[code], key=premium(set,rng()), list=set[key];
+    const set=sets[code];
+    if(set.key){
+      const pack=DuelClub.pullPack(YUGIOH_SETS[set.key],rng).map(DuelMonsters.numberOf);
+      return {pack,ultimate:null};
+    }
+    const key=premium(set,rng()), list=set[key];
     const hit=list[Math.floor(rng()*list.length)];
     const pack=[], common=[...set.c,...set.sp||[],...set.ssp||[]];
     const weight=no=>({c:4,sp:2,ssp:1})[set.base[no]];
@@ -156,7 +180,7 @@ window.ArenaDraft=(()=>{
     return {pack,ultimate:key==="ult"?hit:null};
   }
   function printing(state,no,slot){
-    const base=ARENA_PACKS[state.code].base[no];
+    const base=sets[state.code].base[no];
     if(slot==="pack")return state.ultimate===no?"ult":base;
     if(Number.isInteger(slot))return state.finishes?.[0][slot]||base;
     // The editor groups identical IDs. Show both finishes if the pool has both.
@@ -166,14 +190,14 @@ window.ArenaDraft=(()=>{
   }
   function rarity(state,no,slot){
     const key=printing(state,no,slot);
-    return key==="mixed"?labels[ARENA_PACKS[state.code].base[no]]+" / Ultimate Rare":labels[key];
+    return key==="mixed"?labels[sets[state.code].base[no]]+" / Ultimate Rare":labels[key];
   }
   function rarityRank(state,no,slot){
     const key=printing(state,no,slot);
     return -rank(key==="mixed"?"ult":key);
   }
   function add(state,p,no){
-    if(!state.finishes)state.finishes=state.pools.map(pool=>pool.map(n=>ARENA_PACKS[state.code].base[n]));
+    if(!state.finishes)state.finishes=state.pools.map(pool=>pool.map(n=>sets[state.code].base[n]));
     state.finishes[p].push(printing(state,no,"pack"));
     state.pools[p].push(no);
   }
@@ -181,7 +205,7 @@ window.ArenaDraft=(()=>{
     const c=card(n);
     if(fusion(n))return -1;
     if(starter(n))return Math.max(c[6],c[7]*.78)+300;
-    if(c[2]==="spell"||c[2]==="trap")return 1250+Math.max(0,rank(ARENA_PACKS[code].base[n])-2)*120;
+    if(c[2]==="spell"||c[2]==="trap")return 1250+Math.max(0,rank(sets[code].base[n])-2)*120;
     return c[2]==="ritual"||DuelMonsters.effectOf(n)?.specialOnly?50:c[6]-c[5]*170;
   }
   function legal(pool){
@@ -261,7 +285,7 @@ window.ArenaDraft=(()=>{
     draft(state,0,rng);
   }
   function deal(mode,code,pools,rng,extra=false,simulate=false){
-    const finishes=pools.map(pool=>pool.map(n=>ARENA_PACKS[code].base[n]));
+    const finishes=pools.map(pool=>pool.map(n=>sets[code].base[n]));
     const state={mode,code,pools,finishes,pack:[],round:0,target:extra?3:2*packsPerPlayer};
     if(mode==="Sealed")sealed(state,extra?3:packsPerPlayer,rng);
     else draft(state,0,rng,simulate);
@@ -308,5 +332,5 @@ window.ArenaDraft=(()=>{
     DuelClub.gain(realms,pool.slice(from));
     state.credited=pool.length;
   }
-  return {packsPerPlayer,start,advance,resume,choices,pick,build,starter,collect,openPack,rarity,rarityRank};
+  return {packsPerPlayer,options,available,start,advance,resume,choices,pick,build,starter,collect,openPack,rarity,rarityRank};
 })();

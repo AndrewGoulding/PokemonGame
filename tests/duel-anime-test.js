@@ -58,6 +58,15 @@ function setup(){
 }
 (async()=>{
   {
+    // The triggered spell must pass its target through normal effect resolution.
+    const {d,b,put}=setup();
+    const penguin=put("Penguin Soldier"),sword=put("Penguin Sword",0,5);
+    const target=put("Silver Fang",1);
+    d.equip(sword,penguin,{atk:800});
+    await d.live(sword).onEvent(d,sword,0,{type:"battle-damage",p:1,dealer:penguin});
+    assert(b.hand.includes(target.card));
+  }
+  {
     const {d,put,play}=setup();
     const z=put("Necro Mannequin");
     await play("Negative Energy Generator");assert.equal(d.atkOf(z),1500);

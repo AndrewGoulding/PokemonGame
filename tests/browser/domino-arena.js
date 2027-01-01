@@ -61,7 +61,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     }
     for(const mode of ["Sealed","Draft"]){
       const before=await s.eval(()=>Game.player.realms.trunk);
-      await talk();await choose(0);await choose(mode==="Draft"?1:2);await choose(0);
+      await talk();await choose(0);await choose(mode==="Draft"?1:2);await choose(mode==="Draft"?1:0);await choose(0);
       await until(()=>GbaMenus.showing==="yesno");await s.press("z");
       if(mode==="Draft"){
         await s.wait(500);await s.shot("pick");
@@ -135,7 +135,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert.equal(await s.eval(()=>new Set(matches.slice(-3).map(m=>m[0])).size),1);
     assert.deepEqual(await s.eval(()=>swaps),[false,true,true]);
     assert(await s.eval(()=>JSON.stringify(Game.player.realms.decks[0])===registered));
-    await talk();await choose(1);await choose(2);await choose(0);
+    await talk();await choose(1);await choose(2);await choose(1);await choose(0);
     await until(()=>GbaMenus.showing==="yesno");await s.press("z");
     for(const length of [7,3,1]){
       await until(()=>GbaMenus.showing==="multichoice");

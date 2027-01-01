@@ -68,7 +68,7 @@ const T = require("./lib"), assert = require("node:assert/strict");
       await press("z");
     }
     assert.equal((await s.player()).realms.dp, 1);
-    await press("x","x","z");
+    await press("x","x","z","z"); // Barter summary, then farewell.
     await s.wait(500);
     await observe();
     await inventory();
