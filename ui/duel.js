@@ -1440,7 +1440,7 @@
             const a=o.eff||DMon().effectOf(o.card.no)?.activate;
             return req.link?a?.allowOwnChain:[].concat(a?.when).includes(ev?.type);
           });
-          if (!st.opts.puzzle && !ownBattle && !usual && !timedResponse) return pass;
+          if (!ownBattle && !usual && !timedResponse) return pass;
           const labels = req.options.map((o) => (o.pass ? "Don't" : o.label));
           const r = await ask(req.prompt + "\nActivate?  START: Details", labels, true, i => req.options[i].card?.no);
           return r < 0 ? req.options.length - 1 : r;

@@ -770,7 +770,6 @@
       z.faceUp = true;
       await this.emit({ type: "flip", zone: z, p: l.p, how });
       z.data.faceUpSince=this.turn;
-      if(this.opts.puzzle && how==="effect")z.data.flippedByEffect=true;
       if(how!=="flip-summon"&&this.allZones(1-l.p).some(t=>effectOf(t.card.no)?.flipWatch))
         await this.event({type:"turned-up",p:l.p,zone:z,card:z.card});
       const e = effectOf(z.card.no);
@@ -796,8 +795,7 @@
       if(z.data.hermos){z.card.no=z.data.hermos.no;delete z.data.hermos;}
       z.faceUp = false; z.defense = true;
       // A reset clears soft once-per-turn effects and breaks equip links.
-      // The manual position change limit still applies outside NT.
-      if(this.opts.puzzle && !z.attackedThisTurn)z.changedTurn=-1;
+      // The manual position change limit still applies.
       if(this.effectLink?.zone!==z)delete z.data.usedTurn;
       for(const link of z.links.slice())if(link.kind==="equip"&&this.locate(link.from))
         await this.destroy(link.from,"effect");
@@ -1147,7 +1145,6 @@
     // summon rules and original effects, and discard inherited hooks on exit.
     fieldEffect(z,skipSync=false) {
       const own=effectOf(z.card.no);
-      if(this.opts.puzzle && own?.toon && CardInfo.name(z.card.no)==="Toon Alligator")return null;
       const inherited=z.data?.medicine;
       const sync=skipSync ? null : z.links?.find(k=>k.kind==="equip"&&k.from?.data.sync&&this.live(k.from));
       if(!inherited&&!sync)return own;
@@ -1196,7 +1193,7 @@
         z = newZone(c, { faceUp: true, placedTurn: this.turn });
         this.players[p].zones[i] = z;
       } else if (z && o.from !== "monster") z.faceUp = true;
-      if(o.from==="hand"&&CardInfo.isTrap(c.no)&&!this.opts.puzzle)delete this.players[p].flags.crossCounter;
+      if(o.from==="hand"&&CardInfo.isTrap(c.no))delete this.players[p].flags.crossCounter;
       const link = { p, card: c, zone: z, wasSet, prev, event: ev, speed: this.speedOf(c.no, a), resolve: a.resolve, targets: [], data, selected, label: this.name(c),
         stays: !!(a.stays || CardInfo.icon(c.no) === ICON.CONTINUOUS || CardInfo.icon(c.no) === ICON.FIELD || CardInfo.icon(c.no) === ICON.EQUIP) };
       if(a.unnegatable||z?.data.evolved)link.protectedEffect=true;
@@ -1916,7 +1913,7 @@
       if (z.data.cannotAttackTurn === this.turn || this.players[p].flags.noAttackTurn === this.turn) return false;
       if (z.data.cannotAttackUntil > this.turn || this.liveWith("noAttacksAtAll")) return false;
       if (z.data.boundBy && this.locate(z.data.boundBy) && this.live(z.data.boundBy)) return false;
-      if (e && e.noAttackOnSummonTurn && !(this.opts.puzzle && e.toon && z.data.flippedByEffect) && z.data.quickAttack!==this.turn && z.placedTurn === this.turn && !(CardInfo.kind(z.card.no)==="fusion"&&this.stats(z).level<=4&&this.liveWith("smallFusion"))) return false;
+      if (e && e.noAttackOnSummonTurn && z.data.quickAttack!==this.turn && z.placedTurn === this.turn && !(CardInfo.kind(z.card.no)==="fusion"&&this.stats(z).level<=4&&this.liveWith("smallFusion"))) return false;
       if(e?.attackCost&&!z.negated&&this.players[p].lp<=e.attackCost)return false;
       if (e && e.cannotAttack && !z.negated && e.cannotAttack(this, z, p)) return false;
       if (e && e.attackTribute && !z.negated && !this.tributable(p).some(m=>m!==z)) return false;
@@ -3321,9 +3318,7 @@
       'Can attack directly unless your opponent controls a face-up Toon. If they do, this card must attack a Toon.',
       bonus
     ].filter(Boolean).join(" ");
-    // In Sol e Luna, Toon Gemini Elf can be Set before Toon World is active.
-    const summonOk=(d,p)=>hasWorld(d,p) || (d.opts.puzzle && name==="Toon Gemini Elf");
-    define(no, { toon: true, normalIf: summonOk, flipIf: summonOk, noSpecial: true, noAttackOnSummonTurn: true,
+    define(no, { toon: true, normalIf: hasWorld, flipIf: hasWorld, noSpecial: true, noAttackOnSummonTurn: true,
       cannotAttack: (d, z, p) => z.data.flipTurn === d.turn || !hasWorld(d, p),
       directAttack: (d, z, p) => !opposingToon(d, p),
       canTarget: (d, z, p, target) => !opposingToon(d, p) || faceUpToon(target) });
@@ -5071,7 +5066,6 @@
   define("Fear from the Dark", fromTheDark);
   define("Makyura the Destructor", { onToGrave: async (d, c, p, from) => {
     const pl = d.players[p];
-    if(d.opts.puzzle){pl.flags.crossCounter=d.turn;return;}
     if (!from || from.zone == null || from.zone >= 5 || pl.flags.makyura === d.turn || d.freeSpellZone(p) < 0 || !pl.hand.some((x) => C.isTrap(x.no))) return;
     const t = await d.pickCard(p, "Set a Trap from your hand to activate this turn?", pl.hand, (x) => C.isTrap(x.no), { min: 0 });
     if (!t) return;
@@ -6773,7 +6767,7 @@
 
   // Catapult Turtle: once per turn.
   { const e = DM.EFFECTS[N("Catapult Turtle")]; define("Catapult Turtle", { ignition: Object.assign({}, e.ignition, { repeatable: undefined,
-    can: (d, ctx) => d.opts.puzzle || once(ctx.zone, d) }) }); }
+    can: (d, ctx) => once(ctx.zone, d) }) }); }
 
   // Big Eye: look at the top 5 and put them back in any order.
   define("Big Eye", { flip: async (d, link) => {
@@ -7125,21 +7119,13 @@
   // (in the create wrapper below)
 
   // ---------- Traps ----------
-  const oldRing=E("Ring of Destruction").activate;
   // Ring of Destruction: the opponent's monster in their turn, ATK up to their LP; its original ATK to you, then the same to them; 1 a turn.
   define("Ring of Destruction", { activate: { when: ["main", "any"],
-    can: (d, ctx) => d.opts.puzzle ? oldRing.can(d,ctx) : d.turnPlayer !== ctx.p && d.players[ctx.p].flags.e3Ring !== d.turn && up(d, 1 - ctx.p).some((z) => d.atkOf(z) <= d.players[1 - ctx.p].lp),
+    can: (d, ctx) => d.turnPlayer !== ctx.p && d.players[ctx.p].flags.e3Ring !== d.turn && up(d, 1 - ctx.p).some((z) => d.atkOf(z) <= d.players[1 - ctx.p].lp),
     cost: async (d, link) => { d.players[link.p].flags.e3Ring = d.turn; return true; },
-    targetFirst: true, target: (d, link) => d.opts.puzzle ? oldRing.target(d,link) : H.target(d, link, "Destroy which monster?", (z, q) => q === 1 - link.p && z.faceUp && d.atkOf(z) <= d.players[1 - link.p].lp, { area: "monster" }),
+    targetFirst: true, target: (d, link) => H.target(d, link, "Destroy which monster?", (z, q) => q === 1 - link.p && z.faceUp && d.atkOf(z) <= d.players[1 - link.p].lp, { area: "monster" }),
     resolve: async (d, link) => {
       const z = t0(d, link); if (!z || !z.faceUp) return;
-      if(d.opts.puzzle){
-        const amount=d.atkOf(z);
-        if(await d.destroy(z,"effect"))await d.together(async()=>{
-          await d.damage(0,amount,"effect");await d.damage(1,amount,"effect");
-        });
-        return;
-      }
       const a = origAtk(z);
       if (!(await d.destroy(z, "effect"))) return;
       // (you take its original ATK, then your opponent the damage you took; the duel's end checked after both)
@@ -7363,7 +7349,7 @@
       },
       // (Temple of the Kings: 1 Trap a turn)
       liveWith(prop, q) {
-        if (!this.opts.puzzle && prop === "trapsSameTurn" && q != null && this.players[q].flags.e3Temple === this.turn) return null;
+        if (prop === "trapsSameTurn" && q != null && this.players[q].flags.e3Temple === this.turn) return null;
         return o.liveWith.call(this, prop, q);
       },
       canActivate(p, c, a, ctx) {
@@ -7610,9 +7596,7 @@
   const ritualLevel = (d, c) => { const l = d.zoneOf(c); return l ? d.stats(l.z).level : C.level(c.no); };
   const sumTo = (levels, n) => { let can = new Set([0]); for (const v of levels) { const nx = new Set(can); for (const s of can) if (s + v <= n) nx.add(s + v); can = nx; } return can.has(n); };
   const abyssPool = (d, p, m) => d.players[p].hand.filter((c) => c !== m && C.isMonster(c.no)).concat(d.monsters(p).map((z) => z.card));
-  // Enter the Abyss uses NT's over-level tribute for Relinquished.
-  const overLevel = (d,m) => d.opts.puzzle && isName(m,"Relinquished");
-  const abyssOk = (d, p, m) => C.kind(m.no) === "ritual" && C.attribute(m.no) === ATTR.DARK && (overLevel(d,m) ? abyssPool(d,p,m).length>0 : sumTo(abyssPool(d, p, m).map((c) => ritualLevel(d, c)), C.level(m.no)));
+  const abyssOk = (d, p, m) => C.kind(m.no) === "ritual" && C.attribute(m.no) === ATTR.DARK && sumTo(abyssPool(d, p, m).map((c) => ritualLevel(d, c)), C.level(m.no));
   define("Contract with the Abyss", { activate: {
     can: (d, ctx) => (H.canSummonHere(d, ctx.p) || d.monsters(ctx.p).length > 0) && d.players[ctx.p].hand.some((m) => abyssOk(d, ctx.p, m)),
     resolve: async (d, link) => {
@@ -7622,7 +7606,7 @@
       let total = 0;
       while (total < need) {
         const rest = (x) => pool.filter((c) => c !== x && !picked.includes(c)).map((c) => ritualLevel(d, c));
-        const c = await d.pickCard(p, (overLevel(d,m)?"Tribute a monster of at least Level ":"Tribute monsters whose Levels add up to exactly ") + need + " (" + total + " so far).", pool, (x) => overLevel(d,m) || !picked.includes(x) && total + ritualLevel(d, x) <= need && sumTo(rest(x), need - total - ritualLevel(d, x)));
+        const c = await d.pickCard(p, "Tribute monsters whose Levels add up to exactly " + need + " (" + total + " so far).", pool, (x) => !picked.includes(x) && total + ritualLevel(d, x) <= need && sumTo(rest(x), need - total - ritualLevel(d, x)));
         if (!c) return;
         picked.push(c); total += ritualLevel(d, c);
       }

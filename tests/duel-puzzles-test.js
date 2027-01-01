@@ -29,7 +29,8 @@ const solutions={
     "Kuriboh"
   ],
   6:[
-    "Battle Phase","Zombyra the Dark attacks","Panther Warrior","Ring of Destruction","Zombyra the Dark"
+    "Summon Panther Warrior","Activate Gift of the Martyr","Panther Warrior","Zombyra the Dark",
+    "Battle Phase","Zombyra the Dark attacks","Panther Warrior"
   ],
   7:[
     "Flip Summon Penguin Soldier",[3, 4],"Summon Steel Ogre Grotto #2","Penguin Soldier","Battle Phase",
@@ -37,7 +38,7 @@ const solutions={
   ],
   8:[
     "Activate Shield & Sword","Summon Star Boy","Attack Position: Mystical Elf",
-    "Attack Position: Toon Alligator","Battle Phase","Toon Alligator attacks","King of Yamimakai",
+    "Attack Position: Unshaven Angler","Battle Phase","Unshaven Angler attacks","King of Yamimakai",
     "Mystical Elf attacks","Giant Soldier of Stone","Ryu-Kishin Powered attacks","Dark Rabbit",
     "Star Boy attacks"
   ],
@@ -82,7 +83,7 @@ const solutions={
     "Ryu-Kishin Powered attacks"
   ],
   16:[
-    "Activate Contract with the Abyss","Relinquished","Dark Magician","Attack Position","Use Relinquished",
+    "Activate Black Illusion Ritual","Relinquished","Dark Magician","Attack Position","Use Relinquished",
     "Labyrinth Wall","Activate Contract with the Abyss","The Masked Beast","Magician of Black Chaos",
     "Attack Position","Activate Contract with the Abyss","Magician of Black Chaos",
     "Magician of Black Chaos","Attack Position","Summon Dark Magician Girl","Magician of Black Chaos",
@@ -92,14 +93,13 @@ const solutions={
   17:[
     "Use Thousand-Eyes Restrict","Blue-Eyes White Dragon","Activate Book of Moon","Thousand-Eyes Restrict",
     "Flip Summon Thousand-Eyes Restrict","Use Thousand-Eyes Restrict","Blue-Eyes White Dragon",
-    "Summon Tsukuyomi","Thousand-Eyes Restrict","Flip Summon Thousand-Eyes Restrict",
+    "Summon Tsukuyomi","Thousand-Eyes Restrict","Activate Book of Taiyou","Thousand-Eyes Restrict",
     "Use Thousand-Eyes Restrict","Blue-Eyes White Dragon","Battle Phase","Thousand-Eyes Restrict attacks"
   ],
   18:[
-    "Use Relinquished","Blue-Eyes White Dragon","Activate Book of Moon","Relinquished",
-    "Flip Summon Relinquished","Use Relinquished","Blue-Eyes White Dragon","Summon Tsukuyomi",
-    "Relinquished","Flip Summon Relinquished","Use Relinquished","Blue-Eyes White Dragon","Battle Phase",
-    "Relinquished attacks"
+    "Activate Compulsory Evacuation Device","Blue-Eyes White Dragon","Use Relinquished",
+    "Blue-Eyes White Dragon","Summon Tsukuyomi","Relinquished","Flip Summon Relinquished",
+    "Use Relinquished","Blue-Eyes White Dragon","Battle Phase","Relinquished attacks"
   ],
   19:[
     "Activate A Legendary Ocean","Summon Suijin","Mushroom Man","Activate Metamorphosis","Suijin",
@@ -109,11 +109,11 @@ const solutions={
     "Thousand-Eyes Restrict attacks","Master of Oz"
   ],
   20:[
-    "Activate Book of Moon","Blue-Eyes White Dragon","Set Toon Gemini Elf","Activate Book of Taiyou",
-    "Toon Gemini Elf","Activate Toon World","Battle Phase","Toon Gemini Elf attacks","Attack directly",
-    "End Battle Phase","Activate Ultimate Offering","Use Ultimate Offering","Summon Magician of Faith",
-    "Use Ultimate Offering","Summon Catapult Turtle","Magician of Faith","Use Catapult Turtle",
-    "Toon Gemini Elf","Use Catapult Turtle","Catapult Turtle"
+    "Activate Book of Moon","Blue-Eyes White Dragon","Activate Book of Taiyou","Toon Gemini Elf",
+    "Battle Phase","Toon Gemini Elf attacks","Attack directly","End Battle Phase",
+    "Summon Magician of Faith","Activate Ultimate Offering","Use Ultimate Offering","Summon Man-Eater Bug",
+    "Use Ultimate Offering","Summon Blue-Eyes White Dragon",[0, 1],"Use Ultimate Offering",
+    "Summon Catapult Turtle","Toon Gemini Elf","Use Catapult Turtle","Blue-Eyes White Dragon"
   ],
   21:[
     "Summon Yata-Garasu","Activate Mystic Box","Timeater","Yata-Garasu","Activate Sword of Deep-Seated",
@@ -176,14 +176,11 @@ const solutions={
     "Use Cannon Soldier","Cannon Soldier"
   ],
   31:[
-    "Summon Makyura the Destructor","Set Call of the Haunted","Battle Phase",
-    "Makyura the Destructor attacks","Beautiful Headhuntress","Byser Shock attacks",
-    "Beautiful Headhuntress","+Rope of Life","Attack Position","Byser Shock attacks",
-    "Beautiful Headhuntress","Call of the Haunted","Dark Scorpion - Chick the Yellow",
-    "Dark Scorpion - Chick the Yellow attacks","Return a card on the field to the hand",
-    "Call of the Haunted","Call of the Haunted","Dark Scorpion - Chick the Yellow",
-    "Dark Scorpion - Chick the Yellow attacks","Return a card on the field to the hand",
-    "Call of the Haunted","Call of the Haunted","Makyura the Destructor","Makyura the Destructor attacks"
+    "Summon Makyura the Destructor","Battle Phase","Makyura the Destructor attacks",
+    "Beautiful Headhuntress","Rope of Life","Call of the Haunted","Makyura the Destructor",
+    "Makyura the Destructor attacks","Beautiful Headhuntress","+Rope of Life","Attack Position",
+    "Call of the Haunted","Dark Scorpion - Chick the Yellow","Makyura the Destructor attacks",
+    "Byser Shock attacks","Dark Scorpion - Chick the Yellow attacks","None"
   ],
   32:[
     "Activate Premature Burial","Exiled Force","Attack Position","Use Exiled Force","Dark Magician",
@@ -198,9 +195,7 @@ const solutions={
     "Battle Phase","Breaker the Magical Warrior attacks","Dark Magician attacks"
   ],
   33:[
-    "Flip Summon Swarm of Locusts","Begone, Knave!","Flip Summon Dark Jeroid","Swarm of Locusts",
-    "Activate Rush Recklessly","Swarm of Locusts","Activate Ring of Destruction","Swarm of Locusts",
-    "End Turn","Dark Jeroid"
+    "End Turn","Berserk Gorilla"
   ],
   34:[
     "Summon Archfiend of Gilfer","Banisher of the Light","Activate Book of Moon","Jinzo",
@@ -210,7 +205,7 @@ const solutions={
     "Activate Invigoration","Woodland Sprite","Activate Nitro Unit","Jinzo",
     "Attack Position: Man-Eater Bug","Battle Phase","Archfiend of Gilfer attacks","Jinzo",
     "Woodland Sprite attacks","Man-Eater Bug attacks","End Battle Phase","Use Woodland Sprite",
-    "Set Cemetary Bomb","Activate Cemetary Bomb"
+    "Activate Ookazi"
   ],
   35:[
     "Activate Polymerization","Blue-Eyes Ultimate Dragon","Yes","Attack Position",
@@ -252,9 +247,6 @@ function attempt(row,steps){
   return DuelPuzzles.create(row,{controllers:[ctrl,DM.ai()]});
 }
 (async()=>{
-  // These solutions need NT-era errata, custom Toon exceptions or a
-  // second manual Flip Summon. All others also work under regular rules.
-  const legacy=new Set([6,8,16,17,18,20,31,33,34]);
   const snapshot=JSON.stringify(DUEL_PUZZLES),cards=[];
   assert.equal(DUEL_PUZZLES.length,36);
   for(const [i,row] of DUEL_PUZZLES.entries()){
@@ -281,12 +273,8 @@ function attempt(row,steps){
       assert.equal(eq.equippedTo,target);
       assert(target.links.some(l=>l.from===eq&&l.stats));
     }
-    if(row.id==="begin_06"){
-      const ring=()=>d.mainActions(0).some(o=>o.label==="Activate Ring of Destruction");
-      assert(ring());
-      d.opts.puzzle=false;
-      assert(!ring());
-      d.opts.puzzle=true;
+    if(row.id==="advance_09"){
+      assert(!d.mainActions(0).some(o=>o.label==="Activate Ring of Destruction"));
     }
     const end=await d.run();
     // Toll makes the attack optional. Ectoplasmer can tribute Berserk
@@ -298,19 +286,17 @@ function attempt(row,steps){
     assert.notEqual(fresh.players[0].zones,d.players[0].zones);
     assert.equal((await fresh.run()).winner,0,row.id);
     assert.equal(steps.length,0,row.id+" unused steps "+steps);
-    if(!legacy.has(i+1)){
-      const inputs=solutions[i+1].slice();
-      const standard=attempt(row,inputs);
-      standard.opts.puzzle=false;
-      // Fixtures already start at Main Phase 1, after Draw and Standby.
-      standard.beginTurn=async()=>true;
-      await standard.playTurn();
-      assert.equal(standard.over?.winner,0,row.id+" regular duel");
-      assert.equal(inputs.length,0,row.id+" unused regular duel steps");
-    }
+    const inputs=solutions[i+1].slice();
+    const standard=attempt(row,inputs);
+    standard.opts.puzzle=false;
+    // Fixtures already start at Main Phase 1, after Draw and Standby.
+    standard.beginTurn=async()=>true;
+    await standard.playTurn();
+    assert.equal(standard.over?.winner,0,row.id+" regular duel");
+    assert.equal(inputs.length,0,row.id+" unused regular duel steps");
   }
-  assert.equal(cards.length,2945);
-  assert.equal(new Set(cards).size,451);
+  assert.equal(cards.length,2947);
+  assert.equal(new Set(cards).size,452);
   assert.equal(JSON.stringify(DUEL_PUZZLES),snapshot);
-  console.log("36 puzzle setups and turn limits checked, 36 puzzles cleared.");
+  console.log("All 36 setups and turn limits checked. All solutions won in both puzzle and regular duel modes.");
 })();
