@@ -149,11 +149,14 @@ window.WORLD_MAPS["DH_02"] = {"name":"DH_02","title":"Domino High School","width
   // Sacred Cards' street; it's on the map once Yugi's sent you there.)
   const kc = W.SC_22;
   if (kc) {
-    kc.collision[5*kc.width+5]=1;
-    kc.signs.push({x:5,y:5,script:"Domino_DuelComputer"});
     for (const w of kc.warps) if (w.map === "SC_01") { kc.behavior[w.y * kc.width + w.x] = 0; kc.triggers.push({ x: w.x, y: w.y, script: "Domino_WorldMap" }); }
     kc.warps = kc.warps.filter((w) => w.map !== "SC_01");
   }
+  // The room east of the cabin already has a built-in machine. Both
+  // approach lanes end at its raised platform.
+  const lab=W.SC_40;
+  lab.title="Kaiba Corp • Duel Computer";
+  for(const y of [5,6])lab.signs.push({x:10,y,script:"Domino_DuelComputer"});
   // The external boarding stairs are at (9,1). The two edge markers
   // above them lead back aboard and have no walkable route to the tarmac.
   const apron = W.SC_23, cabin = W.SC_41;

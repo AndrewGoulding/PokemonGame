@@ -5,7 +5,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     Realms.enter(p,"hub");Realms.enter(p,"duel");
     Object.assign(p.flags,{duelKaibaCorp:true,duelSolomonHome:true});
     p.realms.dp=6234;
-  },{map:"SC_22",x:5,y:6,facing:"up"},{out:"/tmp/circuit"});
+  },{map:"SC_40",x:9,y:6,facing:"right"},{out:"/tmp/circuit"});
   const press=k=>s.press(k||"z",100);
   const wait=fn=>s.page.waitForFunction(fn,null,{timeout:6500});
   const menu=()=>wait(()=>GbaMenus.showing==="multichoice");

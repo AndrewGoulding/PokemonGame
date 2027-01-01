@@ -1,6 +1,6 @@
 # Kaiba Corp Duel Circuit
 
-Use the cyan computer to the left of the entrance path at Kaiba Corporation. Choose **Draft starter deck** to enter for 5,000 DP from your regular wallet. Entry is charged once per run. Resuming is free.
+At Kaiba Corporation, walk north through the gate, then take the boarding stairs on the right. Inside the cabin, go through the right exit. Walk up to the machine on the right, face it and press A to open the Duel Computer. Choose **Duel Puzzles** for puzzles. Choose **Draft starter deck** to enter for 5,000 DP from your regular wallet. Entry is charged once per run. Resuming is free.
 
 Pick one card from a random nine-card base-game booster. Each pick opens a fresh random pack and discards the other cards. All nine shop sets can appear from the first pick. Draft until you have 40 Main Deck cards. Fusion Monsters go into the Fusion Deck (up to 20) and do not count toward 40. You can take up to three copies of a card. Packs with no legal pick are skipped.
 

@@ -11,15 +11,6 @@ window.DuelCircuit=(()=>{
     market:["Market","#f7be70","Buy cards, packs, relics or repairs."],
     boss:["Boss","#ff6584","Win to clear this sector."]
   };
-  function terminal(g,x,y){
-    const rect=(a,b,w,h,c)=>{g.fillStyle=c;g.fillRect(x+80+a,y+80+b,w,h);};
-    g.save();
-    rect(0,12,16,4,"#342f4b");rect(2,4,12,11,"#142745");rect(3,5,10,8,"#566c90");
-    rect(0,-8,16,13,"#111c39");rect(1,-7,14,11,"#9cb7d5");rect(2,-6,12,9,"#004e78");
-    rect(3,-5,10,1,"#5cfcff");rect(7,-3,3,5,"#64faff");rect(5,-1,7,1,"#64faff");
-    rect(1,5,14,4,"#1b2848");rect(2,5,12,2,"#8faac7");rect(4,6,6,1,"#294668");rect(11,6,2,1,"#55ffff");
-    rect(5,11,6,1,"#152440");g.restore();
-  }
   function draw(canvas,r,selected){
     const c=canvas.getContext("2d"),white="#f1f7ff",mint="#67f7dc",muted="#97afc9";
     const box=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
@@ -619,5 +610,5 @@ window.DuelCircuit=(()=>{
       ...(prize.capped?["Your DP reached the wallet limit. Excess DP could not be added."]:[]),
       "You kept "+prize.count+" cards and "+prize.dp+" DP. Your regular Trunk is online again."]);
   }
-  return {open,terminal,inventory};
+  return {open,inventory};
 })();

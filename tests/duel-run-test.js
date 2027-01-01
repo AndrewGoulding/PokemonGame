@@ -14,7 +14,16 @@ function claim(r,drops){
   for(let drop of drops)while(drop.choice)drop=R.choose(r,drop,0,rng);
 }
 const count=r=>Object.values(r.trunk).reduce((s,n)=>s+n,0);
-assert.equal(World.signAt("SC_22",5,5).script,"Domino_DuelComputer");
+assert.equal(World.signAt("SC_22",5,5),null);
+assert(World.step({map:"SC_22",x:5,y:6},"up").ok);
+for(const y of [5,6]){
+  const lab=World.step({map:"SC_41",x:14,y},"right").warp;
+  assert.equal(lab.map,"SC_40");
+  assert.equal(World.step(lab,"left").warp.map,"SC_41");
+  for(let x=0;x<9;x++)assert(World.step({map:lab.map,x,y},"right").ok);
+  assert(!World.step({map:lab.map,x:9,y},"right").ok);
+  assert.equal(World.signAt(lab.map,10,y).script,"Domino_DuelComputer");
+}
 function drafted(p){
   const r=R.start(p,rng);
   assert.equal(p.realms.dp,4000);
