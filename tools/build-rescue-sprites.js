@@ -55,10 +55,12 @@ function png(w,height,data,pal){
     chunk("PLTE",pal),chunk("tRNS",Buffer.from([0])),chunk("IDAT",zlib.deflateSync(data)),chunk("IEND")]);
 }
 function build(id,effect=false){
-  const main=ptr((effect?ptr(0x174005c+id*8):entry(id-1))+4);
+  // wmapspr uses the shared monster palette and one common tile block.
+  const map=id==="map";
+  const main=ptr((map?ptr(0x3800a4):effect?ptr(0x174005c+id*8):entry(id-1))+4);
   // The type-2 object archive (including all four Wings) has an all-cyan
   // local palette. Its OAM bank numbers address the shared actor palette.
-  const sharedPalette=!effect||id===1;
+  const sharedPalette=map||!effect||id===1;
   const tiles=effect?rom.subarray(ptr(main+20),ptr(main+20)+32*u(main+28)):null;
   const poses=ptr(main),animations=ptr(main+4),count=u(main+8),sprites=ptr(main+12);
   const cells=[],tracks=[],lookup=new Map(),frames=new Map();
@@ -96,6 +98,11 @@ function build(id,effect=false){
   if(effect)id="fx"+id;
   fs.writeFileSync(dir+"/"+id+".js","RescueSprites.register("+JSON.stringify(id)+","+JSON.stringify(rects)+","+JSON.stringify(tracks)+',"'+image.toString("base64")+'");\n');
 }
+if(process.argv.includes("--map-only")){
+  build("map",true);
+  process.exit(0);
+}
+build("map",true);
 for(let id=1;id<=423;id++){
   try{build(id);}catch(error){console.error("AX",id);throw error;}
 }

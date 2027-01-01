@@ -5,7 +5,7 @@ window.Rescue = (() => {
   // The two control descriptions use the browser's keyboard bindings.
   const hints=[
     ["Controls", "Y, V or L + Z   Use set move\nL + X   Display message log\nT   Throw set item\nI   Open Toolbox\nR + directions   Move diagonally\nSelect/C + direction   Turn in place\nPeriod   Wait one turn\nEscape   Open the dungeon menu"],
-    ["Orientation", "Avoid attacks by moving diagonally.\nHold R and two directions to move\nonly diagonally.\nTo face a target without taking a\nstep, hold Select (Backspace) or C\nand press a direction."],
+    ["Orientation", "Avoid attacks by moving diagonally.\nHold R and two directions to move\nonly diagonally.\nTo face a target without taking a\nstep, tap Select (Backspace). Tap\nagain to cycle foes. B cancels.\nHold C to turn while held."],
     ["Seeds", "Seeds can be thrown.\nThey are usually for eating, but throw\nthem at foes to get the same effect.\nIf you have any Seeds you don't want\nto eat, try throwing them at foes.\nYou can also throw them at partners.\nIf they hit, their effects will be felt."],
     ["Moves", "Normal-, Steel-, Poison-, Ground-,\nFlying-, Bug-, Rock-, Ghost-, and\nFighting-type moves are based on\nAttack and Defense. Fire-, Dark-,\nWater-, Grass-, Electric-, Ice-,\nPsychic-, and Dragon-type moves\nare based on Sp. Atk. and Sp. Def."],
     ["Range", "All moves have a range of effect.\nA move that affects a room, such as\nGrowl, reaches 2 tiles when in a\ncorridor. However, if the visibility is\nlimited to only 1 tile, the move's\nrange will be likewise restricted.\nCheck the descriptions of moves!"],

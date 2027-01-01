@@ -393,7 +393,8 @@
   let ignoreInputUntil = 0;
 
   const dungeonKeys=new Set();
-  const aimingInPlace=()=>dungeonKeys.has("c")||dungeonKeys.has("select");
+  let positioning=false;
+  const aimingInPlace=()=>positioning||dungeonKeys.has("c")||dungeonKeys.has("select");
   let dungeonCommand;
   const inDungeon=()=>me.map==="TinyWoods"&&ctx?.player.realms?.rescue?.run;
   const KEY_DIRS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
@@ -406,10 +407,21 @@
       e.preventDefault();return;
     }
     if(e.key==="Select"&&window.RescueScreen?.owns(me.map)){
+      if(inDungeon()&&!e.repeat&&!me.move){
+        const s=ctx.player.realms.rescue;
+        positioning=true;
+        s.run.aim=RescueActions.orient(s,me);
+        me.facing=RescueActions.facing(s.run.aim);
+        savePosition();
+      }
       dungeonKeys.add("select");e.preventDefault();return;
     }
     if(inDungeon()){
       const key=e.key.toLowerCase();
+      if(positioning&&["x","b","shift","c"].includes(key)){
+        positioning=false;
+        held.clear();
+      }
       if(["r","l","c"].includes(key)){dungeonKeys.add(key);e.preventDefault();return;}
       if(!e.repeat&&performance.now()>=ignoreInputUntil){
         if(key==="x"&&dungeonKeys.has("l"))dungeonCommand="messageLog";
@@ -427,7 +439,7 @@
     if (e.key === "Select") { pressedSelect = true; e.preventDefault(); }
   });
   document.addEventListener("keyup", (e) => { dungeonKeys.delete(e.key.toLowerCase()); if (KEY_DIRS[e.key]) held.delete(KEY_DIRS[e.key]); });
-  window.addEventListener("blur", () => {held.clear();dungeonKeys.clear();dungeonCommand=null;});
+  window.addEventListener("blur", () => {held.clear();dungeonKeys.clear();dungeonCommand=null;positioning=false;});
 
   // Running is a toggle: B (X or Shift on a keyboard) turns it on, and again
   // turns it off.
@@ -2039,7 +2051,12 @@
     if(inDungeon()){
       const s=ctx.player.realms.rescue;
       const d=RescueActions.direction(held,dungeonKeys.has("r"));
+      if(d>=0&&RescueCombat.afflicted(s.run.fx,"Sleep")){
+        if(!aimingInPlace())return finish({type:"rescue",kind:"wait"});
+        return;
+      }
       if(d>=0){
+        if(dungeonKeys.has("select"))positioning=false;
         s.run.aim=d;
         me.facing=RescueActions.facing(d);
         savePosition();
@@ -2715,7 +2732,7 @@
     resolveExplore = null;
     paused = true;
     held.clear();
-    dungeonCommand=null;dungeonKeys.clear();
+    dungeonCommand=null;dungeonKeys.clear();positioning=false;
     pressedA = pressedMenu = pressedSelect = pressedNav = false;
     if (r) r(event);
   }

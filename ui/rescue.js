@@ -59,10 +59,11 @@ window.RescueScreen=(()=>{
   // B24E Tiny Woods: a three-row translucent window, 12 pixels per line.
   // Delay each scroll independently of input so fast turns stay responsive.
   let feedback;
-  function showBattle(s,lines,hit){
+  const numbers=[];
+  function showBattle(s,lines,hit,interval=150){
     if(!lines.length)return;
     const now=performance.now(),run=s.run;
-    if(feedback?.run!==run||feedback.floor!==Rescue.floor||feedback.until<=now)
+    if(feedback?.run!==run||feedback.floor!==Rescue.floor)
       feedback={run,floor:Rescue.floor,rows:[],next:now};
     const colors=new Map(RescueFriends.party(s).map(n=>[RescueStory.displayName(s,n),"#f8f800"]));
     if(hit){
@@ -82,24 +83,38 @@ window.RescueScreen=(()=>{
         const start=message.indexOf(line,offset);
         offset=start+line.length;
         const at=Math.max(now,feedback.next);
-        feedback.rows.push({line,spans,start,at});
-        feedback.next=at+150;
+        const turn=run.windActions??run.turns;
+        const divider=feedback.rows.length>0&&feedback.turn!==turn;
+        feedback.rows.push({line,spans,start,at,divider});
+        feedback.turn=turn;
+        feedback.next=at+interval;
       }
     }
+    // Keep the transcript visible through a fight, including input pauses.
     feedback.until=feedback.next+3400;
   }
   function drawBattle(g,r,paint){
     const now=performance.now();
-    if(feedback?.run!==r||feedback.floor!==Rescue.floor||feedback.until<=now)return;
+    if(feedback?.run!==r||feedback.floor!==Rescue.floor)return;
+    if(feedback.until<=now){
+      const {x,y}=Game.player.location;
+      if(!r.board?.foes.some(({k})=>Math.abs(k%56-x)<=1&&Math.abs(Math.floor(k/56)-y)<=1))return;
+    }
     const rows=feedback.rows;
-    while(rows.length>3&&rows[3].at<=now)rows.shift();
+    const duration=RescueVisuals.reduced?.matches?0:100;
+    while(rows.length>3&&rows[3].at+duration<=now)rows.shift();
+    const scroll=duration&&rows[3]?.at<=now?Math.floor((now-rows[3].at)*12/duration):0;
     const y=g.canvas.height-40;
     paint.box(8,y,224,40,true);
     g.save();g.beginPath();g.rect(16,y+1,208,38);g.clip();
-    for(let i=0;i<Math.min(rows.length,3);i++){
-      const {line,spans,start,at}=rows[i];
+    for(let i=0;i<Math.min(rows.length,4);i++){
+      const {line,spans,start,at,divider}=rows[i];
       if(at>now)break;
-      const top=y+2+12*i;
+      const top=y+2+12*i-scroll;
+      if(divider&&top>y+2){
+        g.fillStyle="#101010";g.fillRect(16,top-1,208,1);
+        g.fillStyle="#f8f8f8";g.fillRect(16,top,208,1);
+      }
       paint.text(line,20,top,"#f8f8f8");
       for(const span of spans){
         const left=Math.max(0,span.start-start),right=Math.min(line.length,span.end-start);
@@ -153,6 +168,11 @@ window.RescueScreen=(()=>{
             strike.tick=strike.t*duration-lead;
             if(!landed&&strike.tick>=strike.impact){
               landed=true;
+              if(/^[−+]\d+$/.test(hit.label)){
+                const previous=numbers.findIndex(n=>n.x===to.x&&n.y===to.y);
+                if(previous>=0)numbers.splice(previous,1);
+                numbers.push({floor:Rescue.floor,at:RescueVisuals.clock(),x:to.x,y:to.y,label:hit.label.replace("−","-")});
+              }
               if(to.leader)displayHP=hit.hp;
               showBattle(s,impact,hit);
             }
@@ -297,8 +317,6 @@ window.RescueScreen=(()=>{
         for(let i=0;i<16;i++){g.rotate(Math.PI/8);g.lineTo(i%2?3:11,0);}
         g.fill();g.rotate(-t*2);g.translate(-a,-b);
       }
-      const top=b-13-(reduced?0:Math.round(Math.sin((tick-impact)/12)*4));
-      if(label&&label!=="Miss"&&label!=="Blocked")RescueOpening.painter(g).text(label.replace("−","-"),Math.round(a),Math.round(top),"#f8f800",true);
     }
     g.restore();
   }
@@ -320,15 +338,8 @@ window.RescueScreen=(()=>{
     if(!s.run||moving||strike||tableau||(!aiming&&!diagonal))return;
     const m=g.getTransform(),cx=Math.round(m.a*(x+8)+m.e),cy=Math.round(m.d*(y+8)+m.f);
     g.save();g.setTransform(1,0,0,1,cx,cy);
-    const arrow=["..####..",".##yy##.",".#yyyy#.","#yyyyyy#","########"];
     for(const d of aiming?[RescueActions.aim(s,{facing:dir})]:[1,3,5,7]){
-      const [dx,dy]=RescueResidents.directions[d];
-      g.save();g.translate(dx*16,dy*16);g.rotate(Math.PI-d*Math.PI/4);
-      arrow.forEach((row,i)=>[...row].forEach((v,j)=>{
-        if(v===".")return;
-        g.fillStyle=v==="#"?"#583808":"#f8d818";g.fillRect(j-4,i-3,1,1);
-      }));
-      g.restore();
+      RescueVisuals.arrow(g,d,...RescueResidents.directions[d]);
     }
     g.restore();
   }
@@ -521,7 +532,7 @@ window.RescueScreen=(()=>{
   function artwork(id){
     if(!areaImages.has(id)){
       const img=new Image();
-      img.src=id==="map"&&window.RESCUE_MAP||"assets/world/rescue/friends/"+id+".png";
+      img.src=id==="map"&&window.RESCUE_MAP||id==="regions"&&window.RESCUE_REGIONS||"assets/world/rescue/friends/"+id+".png";
       areaImages.set(id,img);
     }
     return areaImages.get(id);
@@ -530,13 +541,22 @@ window.RescueScreen=(()=>{
   function camera(focus,size,view){
     return size<view?Math.floor((view-size)/2):Math.min(0,Math.max(view-size,Math.round(view/2-focus)));
   }
+  // wmapspr AX tracks. The base has a red marker, dungeons yellow,
+  // Friend Areas blue, and the selected destination gets a gold ring.
+  async function mapArt(regions=false){
+    const map=artwork(regions?"regions":"map");
+    const [base,dungeon,area,selected]=await Promise.all([12,1,2,3].map(id=>RescueSprites.object("map",id)));
+    await map.decode();
+    const pin=(g,x,y,icon)=>RescueSprites.effect(g,icon,x-8,y-16,0);
+    return {map,pin,base,dungeon,area,selected};
+  }
   let departing=false,journey;
   // B24E AnimateMonPath: one second at each end and two pixels per frame.
   async function travelMap(s,zone){
     if(typeof document==="undefined"||globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches)return;
-    const map=artwork("map"),leader=RescueFriends.leader(s);
-    try{await Promise.all([map.decode(),RescueSprites.load(leader)?.ready]);}
-    catch{return;}
+    const leader=RescueFriends.leader(s);
+    const [art]=await Promise.all([mapArt(),RescueSprites.load(leader)?.ready]);
+    const {map,pin,base,dungeon}=art;
     const [x,y]=RescueVerified.pins[63], [tx,ty]=RescueVerified.pins[zone];
     const frames=Math.max(1,Math.floor(Math.max(Math.abs(tx-x),Math.abs(ty-y))/2));
     const start=performance.now();
@@ -552,23 +572,24 @@ window.RescueScreen=(()=>{
         const t=Math.min(frames,Math.max(0,frame-60))/frames;
         const px=x+Math.trunc((tx-x)*t),py=y+Math.trunc((ty-y)*t);
         const dx=Math.max(0,Math.min(240,Math.max(px-192,Math.min(x-120,px-48))));
-        const dy=Math.max(0,Math.min(160,Math.max(py-112,Math.min(y-80,py-48))));
-        g.drawImage(map,dx,dy,240,160,0,0,240,160);
-        const {rect,box,text}=RescueOpening.painter(g);
+        // Extend the native 160-line view by 16 pixels above and below.
+        const dy=Math.max(0,Math.min(128,Math.max(py-112,Math.min(y-80,py-48))-16));
+        g.drawImage(map,dx,dy,240,192,0,0,240,192);
         for(const i of new Set([...s.cleared,zone,63])){
-          const pin=RescueVerified.pins[i];
-          if(!pin)continue;
-          rect(pin[0]-dx-2,pin[1]-dy-2,5,5,"#172339");
-          rect(pin[0]-dx-1,pin[1]-dy-1,3,3,i===zone?"#ffdf56":"#fff");
+          const point=RescueVerified.pins[i];
+          if(point)pin(g,point[0]-dx,point[1]-dy,i===63?base:dungeon);
         }
-        const dir=(Math.round(Math.atan2(tx-x,ty-y)*4/Math.PI)+8)%8;
+        const dir=frame<60?0:(Math.round(Math.atan2(tx-x,ty-y)*4/Math.PI)+8)%8;
         actor(g,leader,px-dx-8,py-dy-16,dir,true,0,frame);
         if(t===1){
-          const top=py-dy<=80?132:4;
+          const {box,text}=RescueOpening.painter(g);
+          const top=py-dy<=96?164:4;
           box(92,top,136,24);text(Rescue.zones[zone].name,160,top+6,"#fff",true);
         }
+        g.fillStyle="rgba(0,0,0,"+Math.max(0,1-frame/31,(frame-120-frames)/16)+")";
+        g.fillRect(0,0,240,192);
       };
-      while((performance.now()-start)*.06+skip<120+frames)await new Promise(requestAnimationFrame);
+      while((performance.now()-start)*.06+skip<136+frames)await new Promise(requestAnimationFrame);
     }finally{document.removeEventListener("keydown",advance);journey=null;}
   }
   function drawScene(g,map){
@@ -578,9 +599,8 @@ window.RescueScreen=(()=>{
     if(journey)journey(g);
     g.restore();return true;
   }
-  async function atlas(areas,s){
-    const map=artwork("map");
-    await map.decode();
+  async function atlas(areas,s,regions=false){
+    const {map,pin,base,dungeon,area,selected}=await mapArt(regions);
     const ink="#172339",gold="#ffdf56",white="#fff";
     return ({g,rect,box,text},index)=>{
       const a=areas[index];
@@ -592,15 +612,17 @@ window.RescueScreen=(()=>{
       }
       const dx=camera(a.pin[0],map.naturalWidth,240),dy=camera(a.pin[1],map.naturalHeight,160);
       g.drawImage(map,dx,dy);
-      for(const place of [...areas,a]){
+      if(!regions){
+        const [x,y]=RescueVerified.pins[63];
+        pin(g,x+dx,y+dy,base);
+      }
+      for(const place of areas){
         if(!place.pin)continue;
         const x=place.pin[0]+dx,y=place.pin[1]+dy;
-        if(x<2||x>237||y<2||y>157)continue;
-        rect(x-2,y-2,5,5,ink);
-        rect(x-1,y-1,3,3,place===a?gold:white);
+        if(x<0||x>=240||y<0||y>=160)continue;
+        pin(g,x,y,regions?area:dungeon);
       }
-      const x=a.pin[0]+dx,y=a.pin[1]+dy;
-      for(let i=0;i<5;i++)rect(x-i,y+(y<10?1:-1)*(5+i),1+2*i,1,gold);
+      pin(g,a.pin[0]+dx,a.pin[1]+dy,selected);
       const top=158;
       box(1,154,238,38);
       text(a.name,10,top+2,white);
@@ -711,14 +733,22 @@ window.RescueScreen=(()=>{
       actor(g,"Kangaskhan",x+23*16,y+14*16);
       g.restore();return;
     }
-    if(aiming&&!strike&&!tableau){
+    if(aiming&&!strike&&!tableau&&map===woods){
       const a=x+p.location.x*16,b=y+p.location.y*16;
-      g.strokeStyle="#f88080";g.lineWidth=1.25;g.strokeRect(a+.7,b+.7,14.6,14.6);
-    }
-    if(aiming&&p.realms.rescue.grids){
-      g.fillStyle="#ffffff50";
-      for(let i=x%16;i<240;i+=16)g.fillRect(i,0,1,192);
-      for(let j=y%16;j<192;j+=16)g.fillRect(0,j,240,1);
+      const [dx,dy]=RescueResidents.directions[RescueActions.aim(p.realms.rescue,p.location)];
+      g.lineWidth=4/3;
+      if(p.realms.rescue.grids){
+        g.strokeStyle="#fff89080";
+        for(let i=left;i<=left+15;i++)for(let j=top;j<=top+12;j++){
+          if(f.tiles[j*56+i]===1)g.strokeRect(x+i*16+2/3,y+j*16+2/3,44/3,44/3);
+        }
+      }
+      g.strokeStyle="#e04060bf";
+      for(let i=0;i<10;i++){
+        const k=(p.location.y+i*dy)*56+p.location.x+i*dx;
+        if(i&&!f.tiles[k])break;
+        g.strokeRect(a+i*dx*16+2/3,b+i*dy*16+2/3,44/3,44/3);
+      }
     }
     if(strike)RescueVisuals.screen(g,strike);
     else if(map!==camp)RescueVisuals.weather(g,f,run.weather);
@@ -836,6 +866,13 @@ window.RescueScreen=(()=>{
       fighter(g,t.name,x+t.x*16,y+t.y*16,{k:t.y*56+t.x,facing:direction(hit.from.x-t.x,hit.from.y-t.y)});
     }
     if(strike)impact(g,x,y);
+    // OBJ 534 floats for 60 frames, independently of the next attack.
+    // Record screen coordinates here and paint above the leader in hud().
+    const transform=g.getTransform();
+    for(const n of numbers){
+      n.cx=Math.round(transform.a*(x+n.x*16+8)+transform.e);
+      n.feet=Math.round(transform.d*(y+n.y*16+16)+transform.f);
+    }
     g.restore();
   }
   // Temporary dungeon cutscenes never advance the combat scheduler or its RNG.
@@ -1180,6 +1217,9 @@ window.RescueScreen=(()=>{
     if(!r||!f||pitScene===f||gangScene===f)return;
     g.save();
     if(r.fx.blind){g.fillStyle="#000";g.fillRect(0,0,240,g.canvas.height);}
+    const tick=RescueVisuals.clock();
+    while(numbers.length&&(numbers[0].floor!==f||tick-numbers[0].at>=60))numbers.shift();
+    if(!r.fx.blind)for(const n of numbers)RescueVisuals.number(g,n.label,n.cx,n.feet,tick-n.at);
     RescueVisuals.line(g,s,displayHP??r.hp,Rescue.leaderStats(s)[0]);
     if(s.mapStyle&&!r.fx.blind&&!window.GbaMenus?.showing)drawMap(g,p,s,r,f);
     const {box,text}=RescueOpening.painter(g);
@@ -1417,7 +1457,10 @@ window.RescueScreen=(()=>{
       // changes the actual field map. The old yard still renders during fades.
       departing=true;
       try{
-        if(zone===1&&!s.cleared.includes(1)&&!story.has(s,"entry1"))await travelMap(s,zone);
+        if(zone<63&&!story.fleeing(s)&&RescueVerified.pins[zone]){
+          try{await travelMap(s,zone);}
+          catch(error){console.warn("Travel map unavailable",error);}
+        }
         return await enterDungeon(zone);
       }finally{departing=false;journey=null;}
     }
@@ -2126,9 +2169,11 @@ window.RescueScreen=(()=>{
       }
     }
     async function floorAction(action,move,source){
+      const asleep=C.afflicted(r.fx,"Sleep");
       const report=RescueActions.act(s,p.location,action,move,source);
       if(report.error)return say(report.error);
-      if(action==="wait"&&!report.notes.length&&!report.animations?.length)report.notes.push("Waited");
+      if(asleep&&action==="wait")report.notes.push(displayName(F.leader(s))+(C.afflicted(r.fx,"Sleep")?" is asleep!":" woke up!"));
+      else if(action==="wait"&&!report.notes.length&&!report.animations?.length)report.notes.push("Waited");
       await animate(report,p,staged);
       if(report.to)await warp({...p.location,...report.to});
       if(report.talk){
@@ -2269,10 +2314,13 @@ window.RescueScreen=(()=>{
       for(const {name,lv,gains} of levelUps){
         await beforeDialogue();
         const who=displayName(name),title=who+" grew to Level "+lv+"!";
-        log([title,...gains.map(g=>who+"'s "+g)]);
-        const pages=[title+"\n"+line(name,"dungeon_level_up")];
-        if(gains.length)pages.push(who+"\n"+gains.join("\n"));
-        await say(pages);
+        const stats=gains.map(g=>who+"'s "+g);
+        log([title,...stats]);
+        const reply=line(name,"dungeon_level_up");
+        if(staged&&r&&p.location.map===woods&&!tableau){
+          showBattle(s,[title,reply,...stats],null,480);
+          await beforeDialogue();
+        }else await say([title+"\n"+reply,...stats]);
       }
       for(const [n,m] of prompts){
         if(M.known(s,n).includes(m))continue;
@@ -3176,7 +3224,7 @@ window.RescueScreen=(()=>{
         const areas=RescueFriends.areas.filter(a=>RescueFriends.owned(s,a))
           .sort((a,b)=>a.name.localeCompare(b.name));
         const labels=areas.map(a=>a.name);
-        const a=areas[await choose(null,0,0,labels,{fullHeight:true,render:await atlas(areas,s)})];
+        const a=areas[await choose(null,0,0,labels,{fullHeight:true,render:await atlas(areas,s,true)})];
         if(a){
           await warp(Rescue.visit(s,a));
           if(a.name==="Legendary Island"){

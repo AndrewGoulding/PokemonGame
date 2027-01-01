@@ -34,19 +34,15 @@ async function run(seed){
       };
       // The HUD now draws ROM glyphs. Observe the text passed to the
       // message wrapper and the damage painter instead of canvas fillText.
-      const wrap=RescueOpening.wrap,paint=RescueOpening.painter;
+      const wrap=RescueOpening.wrap,number=RescueVisuals.number;
       RescueOpening.wrap=(text,...rest)=>{
         if(text.includes(" used ")&&observed.at(-1)?.[0]!==text)observed.push([text]);
         if(text==="The move missed Rattata!")observed.at(-1)[1]=text;
         return wrap(text,...rest);
       };
-      RescueOpening.painter=g=>{
-        const painter=paint(g),draw=painter.text;
-        painter.text=(text,...args)=>{
-          if((text==="Miss"||/^-[0-9]+$/.test(text))&&observed.length)observed.at(-1)[1]=text;
-          return draw(text,...args);
-        };
-        return painter;
+      RescueVisuals.number=(g,text,x,y,age)=>{
+        if(observed.length&&age<4)observed.at(-1)[1]=text;
+        return number(g,text,x,y,age);
       };
       return RescueMoves.pp(Game.player.realms.rescue,"Pikachu","Quick Attack");
     },seed);

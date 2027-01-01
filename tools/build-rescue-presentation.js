@@ -32,6 +32,22 @@ function tile(buf,width,x,y,start,pal,flags=0){
     if(c)buf.set([...rgb(pal+c*4),255],4*((y+j)*width+x+i));
   }
 }
+// B24E floating numbers (OBJ 534) and the three mirrored facing arrow
+// shapes (530-532). Use the displayed 5-bit OBJ colours from banks 3 and 0.
+const marks=Buffer.alloc(16*8*8*4);
+assert.equal(u(0x4a05ec),16);
+for(let i=0;i<15;i++){
+  const address=i<12?0x4a05f0+i*32:0x49de34+(i-12)*32;
+  const palette=i<12?{1:0,8:0xa06800,10:0xf0e800,15:0xf0f0f0}:{1:0,7:0xf0e800};
+  for(let j=0;j<64;j++){
+    const n=rom[address+(j>>1)]>>((j&1)*4)&15;
+    if(!n)continue;
+    const c=palette[n];
+    assert.notEqual(c,undefined);
+    marks.set([c>>16,c>>8&255,c&255,255],((j>>3)*128+8*i+(j&7))*4);
+  }
+}
+writePng(dir+"marks.png",128,8,marks);
 // Dungeon font begins at VRAM tile 0x278. Palette rows 2 and 3 flash
 // during low HP and hunger. Rows 4 and 6 are alternate HUD colors.
 const font=ptr(0x30051c)+4,pal=ptr(0x30052c),hud=Buffer.alloc(84*8*8*8*4);

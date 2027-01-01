@@ -12,7 +12,19 @@ window.RescueActions=(()=>{
   };
   const facing=d=>["down","right","right","right","up","left","left","left"][d];
   const aim=(s,p)=>s.run.aim??({down:0,right:2,up:4,left:6}[p.facing]??0);
+  // Repeated positioning presses cycle adjacent enemies without spending a turn.
+  function orient(s,p){
+    const current=aim(s,p),f=Rescue.floor;
+    if(!C.afflicted(s.run.fx,"Sleep")&&!s.run.fx.blind){
+      for(let i=1;i<=8;i++){
+        const d=(current+i)%8,[dx,dy]=dirs[d];
+        if(f.levels[(p.y+dy)*56+p.x+dx])return d;
+      }
+    }
+    return current;
+  }
   function step(s,p,d){
+    if(C.afflicted(s.run.fx,"Sleep"))return;
     const [dx,dy]=dirs[d],x=p.x+dx,y=p.y+dy,f=Rescue.floor;
     const open=(x,y)=>x>0&&x<55&&y>0&&y<31&&!WORLD_MAPS[Rescue.woods].collision[y*56+x];
     if(!open(x,y)||dx&&dy&&(!open(x,p.y)||!open(p.x,y))||f.levels[y*56+x])return;
@@ -35,7 +47,7 @@ window.RescueActions=(()=>{
   }
   function act(s,p,action,move,source){
     const r=s.run,n=F.leader(s);
-    if(action==="wait"&&!r.belly)return {error:"You're too hungry to wait."};
+    if(action==="wait"&&!r.belly&&!C.afflicted(r.fx,"Sleep"))return {error:"You're too hungry to wait."};
     if(action==="setItem"){action="throw";move=r.setItem;}
     if(action==="throw"||action==="eatBlast"){
       const k=p.y*56+p.x,f=Rescue.floor;
@@ -89,5 +101,5 @@ window.RescueActions=(()=>{
     Rescue.explore(r,next.y*56+next.x);
     return {...p,x:next.x,y:next.y};
   }
-  return {direction,facing,aim,step,options,set,restore,act,candidates,change,switchZones};
+  return {orient,direction,facing,aim,step,options,set,restore,act,candidates,change,switchZones};
 })();

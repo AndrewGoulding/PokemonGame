@@ -29,6 +29,11 @@ const T=require("./lib"),assert=require("node:assert/strict");
       f.spawns=[572];f.objects={572:"Rattata"};f.levels={572:1};
       r.board.foes=[{id:572,k:572,hp:1}];r.rng=12;
       window.framesSeen=[];
+      const number=RescueVisuals.number;
+      RescueVisuals.number=(g,...args)=>{
+        framesSeen.push(args);
+        return number(g,...args);
+      };
       const paint=RescueOpening.painter;
       RescueOpening.painter=g=>{
         const view=paint(g),text=view.text;

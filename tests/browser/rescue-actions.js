@@ -45,6 +45,21 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.press(".");await s.wait(250);
     assert.equal((await state()).turn,3);
     await s.shot("actions");
+    await s.press("Backspace");
+    await s.press("ArrowUp");
+    const locked=await state();
+    assert.deepEqual([locked.x,locked.y,locked.aim,locked.turn],[11,11,4,3]);
+    await s.shot("orientation");
+    await s.press("x");
+    await s.eval(()=>{Game.player.realms.rescue.run.fx={status:"Sleep",sleep:2};});
+    for(const turn of [4,5]){
+      await s.press("ArrowLeft");await s.wait(350);
+      const waiting=await state();
+      assert.deepEqual([waiting.x,waiting.y,waiting.turn],[11,11,turn]);
+    }
+    assert(!await s.eval(()=>RescueCombat.afflicted(Game.player.realms.rescue.run.fx,"Sleep")));
+    await s.press("ArrowLeft");await s.wait(550);
+    assert.equal((await state()).x,10);
     assert.deepEqual([...missing],[]);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
     console.log("Keyboard rotation, diagonal-only movement, set move and wait passed.");

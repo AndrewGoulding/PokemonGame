@@ -37,6 +37,14 @@ function start(zone=19){
   collision[k+57]=collision[k+56]=collision[k+1]=0;
   delete R.floor.levels[k+57];
   assert.deepEqual(A.step(s,q,1),{map:R.woods,x:9,y:9});
+  r.fx={status:"Sleep",sleep:2};
+  assert(!A.step(s,q,1));
+  r.fx=before.fx;
+  R.floor.levels[k+1]=1;
+  R.floor.levels[k+56]=1;
+  assert.equal(A.orient(s,{...q,facing:"right"}),0);
+  assert.equal(A.orient(s,{...q,facing:"down"}),2);
+  delete R.floor.levels[k+1];delete R.floor.levels[k+56];
   collision[k+1]=1;
   assert(!A.step(s,q,1));
   collision[k+1]=0;R.floor.levels[k+57]=1;

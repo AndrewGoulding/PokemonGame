@@ -10,6 +10,26 @@ window.RescueVisuals=(()=>{
     return img;
   }
   const team=image("team"),hud=image("hud"),icons=image("status"),cache=new Map();
+  const marks=image("marks");
+  function number(g,label,cx,feet,age){
+    if(!marks.naturalWidth)return;
+    let x=cx-label.length*3;
+    const y=feet-24-(reduced?.matches?0:Math.floor(age*3/16));
+    for(const c of label){
+      const i="0123456789+-".indexOf(c);
+      if(i>=0)g.drawImage(marks,i*8,0,8,8,x,y,8,8);
+      x+=6;
+    }
+  }
+  function arrow(g,d,dx,dy){
+    if(!marks.naturalWidth)return;
+    const radius=reduced?.matches?14:10+(clock()>>1&7);
+    g.save();
+    g.translate(dx*radius,dy*radius);
+    g.scale(dx<0?-1:1,dy>0?-1:1);
+    g.drawImage(marks,(d%2?13:dx?14:12)*8,0,8,8,-4,-4,8,8);
+    g.restore();
+  }
   const screens=new Map(Object.entries(data.moves).map(([id,v])=>[RescueLearnsets.moves[id][0],v]));
   const background=move=>load(screens.get(move));
   async function load(entry){
@@ -147,5 +167,5 @@ window.RescueVisuals=(()=>{
     g.fillStyle="#f88058";g.fillRect(144,2,width,4);
     g.fillStyle="#58f858";g.fillRect(144,2,fill,4);
   }
-  return {teamShadow,weather,weatherEffect,preload,register,anchor,background,screen,status,line,clock,hz,reduced};
+  return {arrow,number,teamShadow,weather,weatherEffect,preload,register,anchor,background,screen,status,line,clock,hz,reduced};
 })();
