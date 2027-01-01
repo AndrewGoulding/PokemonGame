@@ -103,6 +103,45 @@ async function attackChain() {
   assert.equal(me.grave.length,2);
 }
 
+async function restoredCards() {
+  const d=duel(), me=d.players[0], foe=d.players[1];
+  d.phase="main1";
+  me.zones[5]=set("Magic Jammer");
+  me.hand.push(card("Night Assailant"));
+  const canJam=link=>names(d.responses(0,null,[link])).includes("Magic Jammer");
+  const spell={card:card("Silver Bow and Arrow"),p:0,speed:1,spellActivation:true};
+  assert(canJam(spell));
+  assert(canJam({...spell,p:1}));
+  assert(!canJam({...spell,spellActivation:false}));
+  assert(!canJam({...spell,card:card("Trap Hole")}));
+
+  me.zones[5]=set("Tragedy");
+  const wind={card:card("Windstorm of Etaqua"),p:0};
+  const enemy=foe.zones[0]=D.newZone(card("Cannon Soldier",1),{faceUp:true});
+  foe.zones[1]=D.newZone(card("Perfect Machine King",1),{faceUp:true});
+  foe.zones[2]=D.newZone(card("Spirit Reaper",1),{faceUp:true,defense:true});
+  let windows=0;
+  d.opts.controllers[0].choose=(state,r)=>{
+    assert.equal(r.type,"respond");
+    assert.deepEqual(names(r.options),["Tragedy"]);
+    windows++;
+    return r.options.findIndex(o=>o.pass);
+  };
+  await d.resolveChain([{...wind,resolve:D.effectOf(wind.card.no).activate.resolve,targets:[],
+    data:{},prev:null}]);
+  assert(enemy.defense);
+  assert(!foe.zones[2].defense);
+  await d.changePosition(enemy,false);
+  await d.changePosition(me.zones[0],true);
+  assert.equal(windows,1);
+
+  const stolen=me.zones[1]=D.newZone(card("Granadora",1),{faceUp:true});
+  const lp=[me.lp,foe.lp];
+  await d.destroy(stolen,"effect");
+  assert(foe.grave.includes(stolen.card));
+  assert.deepEqual([me.lp,foe.lp],[lp[0],lp[1]-2000]);
+}
+
 async function attack(from) {
   const d = duel((d,req) => {
     if (req.type === "zones") return 0;
@@ -122,6 +161,7 @@ async function attack(from) {
   await catalog();
   await timing();
   await attackChain();
+  await restoredCards();
   await attack("hand");
   await attack("field");
   console.log("Battle timing, restrictions, chains and attack damage passed.");

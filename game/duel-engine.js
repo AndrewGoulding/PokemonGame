@@ -775,7 +775,7 @@
       const e = effectOf(z.card.no);
       if (e && e.flip && !this.monsterLock() && !noEffect && !this.liveWith("negatesFlips")) await this.runEffect({ card: z.card, zone: z, p: l.p, kind: "flip", resolve: e.flip, label: this.name(z.card) });
     },
-    async changePosition(z, defense) {
+    async changePosition(z, defense, manual = false) {
       if(this.ignoresTrap(z))return false;
       if((defense&&this.hasEquip(z,"tuner"))||this.liveWith("gaap")||z.data.motorLock>=this.turn)return;
       if (z.defense === !!defense && z.faceUp) return;
@@ -785,6 +785,13 @@
       await this.emit({ type: "position", zone: z, p: this.controllerOf(z), defense: z.defense });
       if(!z.defense&&z.card.token?.name==="Shield Token")return this.destroy(z,"effect");
       if (this.locate(z)) await this.notify({ type: "position-changed", zone: z, p: this.controllerOf(z), from: was, defense: z.defense });
+      // Simultaneous changes from one resolving effect open one Tragedy window.
+      const p = this.controllerOf(z), link = this.effectLink;
+      if (this.locate(z) && (manual || (was.faceUp && !was.defense && z.defense &&
+          !link?.prev && this.watches(1-p, "watchPosition") &&
+          !(link && this.pendingEvents.some(ev => ev.p === p && ev.positionSource === link))))) {
+        await this.event({type:"position", p, zone:z, from:was, defense:z.defense, positionSource:link});
+      }
     },
     // Turn a face-up monster face down (Desertapir, Tsukuyomi, Stealth Bird...).
     async flipDown(z) {
@@ -1196,6 +1203,7 @@
       if(o.from==="hand"&&CardInfo.isTrap(c.no))delete this.players[p].flags.crossCounter;
       const link = { p, card: c, zone: z, wasSet, prev, event: ev, speed: this.speedOf(c.no, a), resolve: a.resolve, targets: [], data, selected, label: this.name(c),
         stays: !!(a.stays || CardInfo.icon(c.no) === ICON.CONTINUOUS || CardInfo.icon(c.no) === ICON.FIELD || CardInfo.icon(c.no) === ICON.EQUIP) };
+      if (CardInfo.isSpell(c.no)) link.spellActivation = o.from === "hand" || wasSet;
       if(a.unnegatable||z?.data.evolved)link.protectedEffect=true;
       if(a.unanswerable)link.unanswerable=true;
       const useTrapSkill = o.from === "field" && this.skills?.trap(p, z);
@@ -1762,8 +1770,7 @@
         }
         case "position":
           a.zone.changedTurn = this.turn;
-          await this.changePosition(a.zone, !a.zone.defense);
-          await this.event({ type: "position", p, zone: a.zone });
+          await this.changePosition(a.zone, !a.zone.defense, true);
           return;
         case "set-spell": {
           const i = CardInfo.icon(a.card.no)===ICON.FIELD?10:this.freeSpellZone(p);
@@ -3011,10 +3018,10 @@
   define("D.D. Trap Hole", onSummon((d, ev, p) => ev.p !== p, async (d, link, z) => { await d.banish(z.card, "effect"); }, ["set"]));
 
   // ----- Counter Traps (EffectNegateChainedCardResolve) -----
-  const counter = (test, cost) => ({ activate: { when: "chain", can: (d, ctx) => !!ctx.last && ctx.last.p !== ctx.p && test(d, ctx.last, ctx) && (!cost || cost.can(d, ctx)),
+  const counter = (test, cost, allowOwnChain=false) => ({ activate: { when: "chain", allowOwnChain, can: (d, ctx) => !!ctx.last && (allowOwnChain || ctx.last.p !== ctx.p) && test(d, ctx.last, ctx) && (!cost || cost.can(d, ctx)),
     cost: cost && cost.pay, resolve: async (d, link) => { const v = link.prev; if (!v) return; v.negated = true; if (v.zone && d.locate(v.zone)) await d.destroy(v.zone, "negated"); else if (v.card && C.isSpell(v.card.no)) { /* (from the hand: to the graveyard) */ } } } });
   const discardCost = { can: (d, ctx) => d.players[ctx.p].hand.length > 0, pay: async (d, link) => !!(await H.discardOne(d, link.p, "Discard a card.")) };
-  define("Magic Jammer", counter((d, l) => C.isSpell(l.card.no), discardCost));
+  define("Magic Jammer", counter((d, l) => C.isSpell(l.card.no) && l.spellActivation !== false && !l.fromMonster, discardCost, true));
   define("Seven Tools of the Bandit", counter((d, l) => C.isTrap(l.card.no), { can: (d, ctx) => d.players[ctx.p].lp > 1000, pay: async (d, link) => { await d.payLp(link.p, 1000); return true; } }));
   define("Trap Jammer", counter((d, l) => C.isTrap(l.card.no) && d.phase === "battle"));
   define("Armor Break", counter((d, l) => C.isSpell(l.card.no) && C.icon(l.card.no) === DM.ICON.EQUIP));
@@ -3732,7 +3739,7 @@
   define("Metalmorph", { equipStats: { atk: 300, def: 300 }, activate: { when: ["any", "before-damage"], stays: true, can: (d, ctx) => up(d).length > 0, targetFirst: true, target: (d, link) => pickMon(d, link, "Equip Metalmorph to which monster?", (z) => z.faceUp),
     resolve: async (d, link) => { const t = t0(d, link); if (!t || !t.faceUp || !link.zone || !d.locate(link.zone)) { if (link.zone) link.zone.data.discard = true; return; } await d.equip(link.zone, t, { atk: 300, def: 300 }); await d.event({ type: "equipped", p: link.p, card: link.card, zone: t }); } },
     equipBattleStats: (d, z, p, o, attacking) => (attacking && o ? { atk: Math.floor(d.atkOf(o) / 2) } : null) });
-  define("Tragedy", { activate: { when: "position", can: (d, ctx) => ctx.event.p !== ctx.p && ctx.event.zone && ctx.event.zone.faceUp && ctx.event.zone.defense, resolve: async (d, link) => H.destroyAll(d, d.monsters(1 - link.p).filter((z) => z.defense)) } });
+  define("Tragedy", { watchPosition:true, activate: { when: "position", can: (d, ctx) => ctx.event.p !== ctx.p && ctx.event.from?.faceUp && !ctx.event.from.defense && ctx.event.defense, resolve: async (d, link) => H.destroyAll(d, d.monsters(1 - link.p).filter((z) => z.defense)) } });
   define("Call of the Dark", stays({ forbids: (d, z, r, p, c) => isName(c, "Monster Reborn") }));
   define("Magical Thorn", stays({ onEvent: async (d, z, p, ev) => { if (ev.type === "discarded" && ev.p === 1 - p && ev.why !== "hand-limit") await d.damage(1 - p, 500, "effect"); } }));
   define("Robbin' Goblin", stays({ onEvent: async (d, z, p, ev) => { if (ev.type === "battle-damage" && ev.p === 1 - p && ev.dealer && d.controllerOf(ev.dealer) === p) await H.discardRandom(d, 1 - p); } }));
@@ -4046,7 +4053,9 @@
   define("Mecha-Dog Marron", { onDestroyed: async (d, z, p, why) => { if (why === "battle") { await d.checkBurn(1-p,1000); await d.damage(p, 1000, "effect"); await d.damage(1 - p, 1000, "effect"); } else await d.damage(1 - p, 1000, "effect"); } });
   define("Balloon Lizard", { standby: async (d, z, p) => { if (d.turnPlayer === p) z.counters.balloon = (z.counters.balloon || 0) + 1; },
     onDestroyed: async (d, z, p, why, by) => { const n = 400 * (z.counters.balloon || 0); if (n) await d.damage(by && d.locate(by) ? ctl(d, by) : d.turnPlayer, n, "effect"); } });
-  define("Granadora", { onSummon: async (d, z, p) => d.heal(p, 1000), onDestroyed: async (d, z, p) => d.damage(p, 2000, "effect") });
+  define("Granadora", { onSummon: async (d, z, p) => d.heal(p, 1000), onDestroyed: async (d, z) => {
+    if (d.players[z.card.owner].grave.includes(z.card)) await d.damage(z.card.owner, 2000, "effect");
+  } });
   define("The Thing in the Crater", { onDestroyed: async (d, z, p) => { if (!H.canSummonHere(d, p)) return; const c = await d.pickCard(p, "Special Summon a Pyro from your hand?", d.players[p].hand, (c) => isMonCard(c) && isT(c.no, "Pyro"), { min: 0 }); if (c) await ss(d, p, c); } });
   define("Winged Kuriboh", { onDestroyed: async (d, z, p) => { d.players[p].flags.waboku = d.turn; } });
   define("Giant Kozaky", { onDestroyed: async (d, z, p) => d.damage(p, C.atk(z.card.no), "effect"),
@@ -6119,7 +6128,13 @@
   });
   async function extraNormal(d, p) {
     const acts = [];
-    for (const c of normalable(d, p)) { const t = DM.tributesFor(c.no, DM.effectOf(c.no)); acts.push({ act: "summon", card: c, tributes: t, label: "Summon " + d.name(c) }, { act: "set-monster", card: c, tributes: t, label: "Set " + d.name(c) }); }
+    for (const c of normalable(d, p)) {
+      const e = DM.effectOf(c.no), t = DM.tributesFor(c.no, e);
+      acts.push({ act: "summon", card: c, tributes: t, label: "Summon " + d.name(c) },
+        { act: "set-monster", card: c, tributes: t, label: "Set " + d.name(c) });
+      if (e?.altTributes && d.tributeLimit(p) >= e.altTributes && d.summonTributes(p).length >= e.altTributes)
+        acts.push({ act: "summon", card: c, tributes: e.altTributes, label: "Summon " + d.name(c) + " (" + e.altTributes + " Tributes)" });
+    }
     const a = await d.choose(p, "Normal Summon or Set which monster?", acts);
     if (!a) return;
     const pl = d.players[p], was = pl.normalSummoned;

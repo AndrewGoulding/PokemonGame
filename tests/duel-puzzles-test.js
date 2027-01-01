@@ -248,8 +248,10 @@ const solutions={
     "Maju Garzett attacks","Makyura the Destructor attacks"
   ],
   wc07_15: [
-    "Activate Black Pendant","Spirit Reaper","Battle Phase",
-    "Goblin Attack Force attacks","End Battle Phase","Activate Thunder Crash"
+    "Summon Luster Dragon #2","Goblin Attack Force","Activate Demotion",
+    "Spirit Reaper","Battle Phase","Luster Dragon #2 attacks",
+    "End Battle Phase","Activate The Shallow Grave","Goblin Attack Force",
+    "Activate Thunder Crash"
   ],
   wc07_02: [
     "Activate Creature Swap","Van'Dalgyon the Dark Dragon Lord","Summon Summoned Skull",
@@ -258,16 +260,14 @@ const solutions={
     "Summoned Skull attacks"
   ],
   wc07_06: [
-    "Activate Metal Reflect Slime","Activate Metal Reflect Slime","Summon The Wicked Eraser",
-    [0, 1, 2],"Activate Creature Swap","The Wicked Eraser",
-    "Battle Phase","Blue-Eyes White Dragon attacks","The Wicked Eraser",
-    "End Battle Phase","Activate Sparks"
+    "Activate Metal Reflect Slime","Activate Creature Swap","Metal Reflect Slime",
+    "Battle Phase","Big Koala attacks","Metal Reflect Slime",
+    "Blue-Eyes White Dragon attacks"
   ],
   wc07_14: [
-    "Activate Block Attack","Berserk Gorilla","Activate Autonomous Action Unit",
-    "Granadora","Battle Phase","Summoned Skull attacks",
-    "Celtic Guardian","Granadora attacks","End Battle Phase",
-    "Activate Tremendous Fire"
+    "Activate Autonomous Action Unit","Granadora","Battle Phase",
+    "Granadora attacks","Berserk Gorilla","Summoned Skull attacks",
+    "Sea Serpent Warrior of Darkness","End Battle Phase","Activate Tremendous Fire"
   ],
   wc07_01: [
     "Activate Autonomous Action Unit","Gren Maju Da Eiza","Summon Blue-Eyes White Dragon",
@@ -277,16 +277,20 @@ const solutions={
     "Battle Phase","Blue-Eyes White Dragon attacks","Summoned Skull attacks"
   ],
   wc07_25: [
-    "Activate Windstorm of Etaqua","Activate Shield Crush","Perfect Machine King",
-    "Activate Mind Control","Spirit Reaper","Activate Monster Reborn",
-    "Perfect Machine King","Attack Position","Activate Limiter Removal",
-    "Battle Phase","Perfect Machine King attacks","Robotic Knight"
+    "Activate Mind Control","Cannon Soldier","Activate Windstorm of Etaqua",
+    "+Tragedy","Activate Monster Reborn","Perfect Machine King",
+    "Attack Position","Battle Phase","Perfect Machine King attacks",
+    "Spirit Reaper","Cyber-Stein attacks","Spirit Reaper",
+    "End Battle Phase","Use Cannon Soldier","Cyber-Stein",
+    "Use Cannon Soldier","Perfect Machine King"
   ],
   wc07_35: [
-    "Activate Harpie's Feather Duster","Activate Dark Hole","Use Call of the Mummy",
-    "Ryu Kokki","Attack Position","Activate Book of Life",
-    "Despair from the Dark","Serpentine Princess","Attack Position",
-    "Battle Phase","Despair from the Dark attacks","Ryu Kokki attacks"
+    "Special Summon Lava Golem",[0, 1],"Activate Mystic Box",
+    "Lava Golem","Despair from the Dark","Activate Offerings to the Doomed",
+    "Despair from the Dark","Use Call of the Mummy","Ryu Kokki",
+    "Attack Position","Activate Book of Life","Despair from the Dark",
+    "Serpentine Princess","Attack Position","Battle Phase",
+    "Ryu Kokki attacks","Despair from the Dark attacks"
   ],
   wc07_40: [
     "Activate Book of Moon","Man-Eater Bug","Activate Swords of Revealing Light",
@@ -305,9 +309,8 @@ const solutions={
   wc07_s002: [
     "Activate Gift of the Martyr","Dark Magician","Silver Fang",
     "Activate Sword of the Soul-Eater","Silver Fang","Activate Mage Power",
-    "Silver Fang","Activate Stop Defense","Ojama Yellow",
-    "Set Demotion","Battle Phase","Silver Fang attacks",
-    "Ojama Yellow"
+    "Silver Fang","Set Demotion","Battle Phase",
+    "Silver Fang attacks","Ojama Yellow"
   ],
   wc07_37: [
     "Activate Mystical Space Typhoon","Face-down card","Flip Summon Copycat",
@@ -325,28 +328,32 @@ const solutions={
     "Doomcaliber Knight attacks","Man-Eater Bug","Breaker the Magical Warrior attacks"
   ],
   wc07_47: [
-    "Flip Summon Hane-Hane","Pyramid Turtle","Flip Summon Hane-Hane",
-    "Pyramid Turtle","Flip Summon Night Assailant","Pyramid Turtle",
-    "Flip Summon Night Assailant","Spirit Reaper","Summon Blue-Eyes White Dragon",
-    [0, 1],"Activate Change of Heart","Despair from the Dark",
-    "Battle Phase","Blue-Eyes White Dragon attacks","Despair from the Dark attacks"
+    "Flip Summon Hane-Hane","Night Assailant","Activate Malice Dispersion",
+    "Night Assailant","Dekoichi the Battlechanted Locomotive","Set Dekoichi the Battlechanted Locomotive",
+    "Activate Acid Trap Hole","Dekoichi the Battlechanted Locomotive","Flip Summon Hane-Hane",
+    "Night Assailant","Activate Silver Bow and Arrow","Hoshiningen",
+    "+Magic Jammer","Night Assailant","Dekoichi the Battlechanted Locomotive",
+    "Activate Ultimate Offering","Use Ultimate Offering","Set Dekoichi the Battlechanted Locomotive",
+    "Activate Book of Taiyou","Dekoichi the Battlechanted Locomotive","Use Ultimate Offering",
+    "Summon Gilford the Lightning (3 Tributes)",[0, 1, 3],"Battle Phase",
+    "Gilford the Lightning attacks","Hoshiningen attacks"
   ],
   wc07_s001: [
     "Activate Pot of Greed","Activate Book of Moon","Gravekeeper's Spy",
     "Flip Summon Gravekeeper's Spy","Gravekeeper's Spear Soldier","Attack Position",
-    "Activate Call of the Haunted","Dragon Piper","Activate United We Stand",
-    "Skelengel","Activate Big Bang Shot","Skelengel",
-    "Activate Rush Recklessly","Skelengel","Battle Phase",
-    "Skelengel attacks","Spirit Reaper","Skelengel attacks",
-    "Spirit Reaper","Gravekeeper's Spear Soldier attacks","Needle Worm"
+    "Activate Call of the Haunted","Dragon Piper","Summon Skull Servant",
+    "Activate Tailor of the Fickle","Twin Swords of Flashing Light - Tryce","Gravekeeper's Spear Soldier",
+    "Activate United We Stand","Gravekeeper's Spear Soldier","Activate Rush Recklessly",
+    "Gravekeeper's Spear Soldier","Battle Phase","Gravekeeper's Spear Soldier attacks",
+    "Spirit Reaper","Gravekeeper's Spear Soldier attacks","Spirit Reaper"
   ],
   wc07_s004: [
-    "Activate Mystical Space Typhoon","Heart of Clear Water","Activate Change of Heart",
-    "Blue-Eyes White Dragon","Flip Summon Man-Eater Bug","Big Koala",
-    "Yes","Attack Position","Activate United We Stand",
-    "Archfiend of Gilfer","Battle Phase","Archfiend of Gilfer attacks",
-    "Giant Germ","Man-Eater Bug attacks","Parasite Paracide",
-    "Green Baboon, Defender of the Forest attacks","Blue-Eyes White Dragon attacks","Shining Angel attacks"
+    "Activate Raigeki","Activate Black Pendant","Big Koala",
+    "Flip Summon Man-Eater Bug","Big Koala","Yes",
+    "Attack Position","Yes","Attack Position",
+    "Activate Butterfly Dagger - Elma","Archfiend of Gilfer","Battle Phase",
+    "Archfiend of Gilfer attacks","Green Baboon, Defender of the Forest attacks","Green Baboon, Defender of the Forest attacks",
+    "Green Baboon, Defender of the Forest attacks","Man-Eater Bug attacks"
   ],
 };
 function attempt(row,steps){
@@ -438,7 +445,7 @@ function attempt(row,steps){
     assert.equal(inputs.length,0,row.id+" unused regular duel steps");
   }
   assert.equal(cards.length,3196);
-  assert.equal(new Set(cards).size,523);
+  assert.equal(new Set(cards).size,527);
 
 
   assert.equal(JSON.stringify(DUEL_PUZZLES),snapshot);

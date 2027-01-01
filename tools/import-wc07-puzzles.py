@@ -51,17 +51,11 @@ assert set(records) == set(sum(tiers.values(), [])), 'Recheck the playable pool'
 replacements = {
     '01': [('Ring of Destruction', 'Megamorph'), ("Owner's Seal", 'Change of Heart')],
     '02': [('Ring of Destruction', 'Megamorph')],
-    '06': [('Book of Taiyou', 'Sparks')],
-    '14': [('Sea Serpent Warrior of Darkness', 'Celtic Guardian')],
-    '15': [('Demotion', 'Black Pendant')],
-    '25': [('Tragedy', 'Shield Crush'), ('Scapegoat', 'Limiter Removal')],
-    '35': [('Block Attack', "Harpie's Feather Duster"), ('Mystic Box', 'Dark Hole')],
+    '35': [('Block Attack', 'Lava Golem')],
     '37': [('Ring of Destruction', 'United We Stand'), ('Skill Drain', 'Megamorph')],
-    '47': [('Silver Bow and Arrow', 'Change of Heart')],
     '56': [('Ring of Destruction', 'Sparks')],
-    's001': [('Soul Reversal', 'United We Stand'), ('Ring of Magnetism', 'Big Bang Shot')],
-    's002': [('Thousand Knives', 'Stop Defense')],
-    's004': [('Butterfly Dagger - Elma', 'United We Stand'), ('Necklace of Command', 'Change of Heart'), ('Black Pendant', 'Mystical Space Typhoon')],
+    's001': [('Soul Reversal', 'United We Stand')],
+    's004': [('Necklace of Command', 'Raigeki')],
 }
 
 
@@ -92,6 +86,26 @@ for tier, keys in tiers.items():
         row = parse_puzzle('wc07_' + key, data, lambda cid: numbers[ids[cid]])
         for pair in replacements.get(key, []):
             replace(row, *pair)
+        player, opponent = row['players']
+        if key == '06':
+            # A Set Yellow Luster Shield leaves Slime at 3000 DEF after the swap.
+            shield = next(z for z in opponent['zones'] if z[1] == catalog.index('Yellow Luster Shield'))
+            shield[2] = 0
+        elif key == 's002':
+            yellow = next(z for z in opponent['zones'] if z[1] == catalog.index('Ojama Yellow'))
+            yellow[3] = 0  # Attack Position
+        elif key == 's001':
+            # Make Tailor available before Spy searches and shuffles the Deck.
+            deck, hand = player['deck'], player['hand']
+            i = deck.index(catalog.index('Tailor of the Fickle'))
+            deck[1], deck[i] = deck[i], deck[1]
+            i, j = hand.index(catalog.index('Judge Man')), deck.index(catalog.index('Skull Servant'))
+            hand[i], deck[j] = deck[j], hand[i]
+        elif key == 's004':
+            angel = next(z for z in player['zones'] if z[1] == catalog.index('Shining Angel'))
+            grave = player['grave']
+            i = grave.index(catalog.index('Green Baboon, Defender of the Forest'))
+            angel[1], grave[i] = grave[i], angel[1]
         row['tier'] = tier
         rows.append(row)
 
