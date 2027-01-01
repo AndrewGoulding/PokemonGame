@@ -23,8 +23,13 @@ const root=path.resolve(__dirname,"../..");
         ref.getContext("2d").drawImage(img,0,0);
         const p={race,body:"male"};
         const preview=CharacterArt.portrait(p,height).toDataURL();
+        const female=CharacterArt.portrait({race,body:"female"},height).toDataURL();
+        if(female===preview||CharacterArt.portrait(p,height).toDataURL()!==preview)
+          throw Error(race+" body toggle failed at "+height);
         if(preview!==ref.toDataURL())throw Error(race+" portrait "+height);
         for(const appearance of [{hair:"blue"},{skin:"deep"},{eyes:"green"}]){
+          if(CharacterArt.portrait({race,body:"female",appearance},height).toDataURL()===female)
+            throw Error(race+" female unchanged "+JSON.stringify(appearance));
           const tinted=CharacterArt.portrait({...p,appearance},height);
           if(tinted.toDataURL()===preview)throw Error(race+" unchanged "+JSON.stringify(appearance));
           const pixels=c=>c.getContext("2d").getImageData(0,0,64,height).data;
@@ -52,7 +57,7 @@ const root=path.resolve(__dirname,"../..");
           throw Error(race+" recoloured unrelated detail at "+x+","+y);
       }
     });
-    console.log("All 34 race portraits match the uploaded pixels and support color changes.");
+    console.log("Both portrait sizes switch bodies across 17 races and retain original art and color controls.");
     await page.evaluate(async()=>{
       const path="assets/sprites/trainers/back/player_character.png";
       for(const race of Object.keys(REALM_RACES)){
@@ -117,12 +122,27 @@ const root=path.resolve(__dirname,"../..");
           const g=CharacterStyle.render(img,p).getContext("2d",{willReadFrequently:true});
           for(const [dir,indices] of poses[mode].entries()){
             const distinct=new Set();
+            const idle=CharacterArt.figure(p,dir).getContext("2d").getImageData(0,0,16,13).data;
+            if(body==="female"&&CharacterArt.figure({...p,body:"male"},dir).toDataURL()===CharacterArt.figure(p,dir).toDataURL())
+              throw Error(race+" reused male field frame "+dir);
             for(const [pose,index] of indices.entries()){
               const expected=CharacterArt.figure(p,dir,[0,1,-1][pose],0,mode===1)
                 .getContext("2d").getImageData(0,0,16,24).data;
               const actual=g.getImageData(index*16,7,16,24).data;
               if(!actual.every((value,i)=>value===expected[i]))
                 throw Error([race,body,src.spritePath,"incorrect facing or stride",index].join(" "));
+              if(!idle.every((v,i)=>actual[i]===v))throw Error([race,body,dir,index,"head moved"].join(" "));
+              // Flood from the collar through the jacket to both shoes.
+              const opaque=k=>actual[4*k+3]>0;
+              const seen=new Set([16*14+8]);
+              for(const k of seen)for(const delta of [-16,16,-1,1]){
+                const next=k+delta;
+                if(Math.abs(k%16-next%16)<=1&&opaque(next))seen.add(next);
+              }
+              if(!opaque(16*14+8)||![...seen].some(k=>k>=23*16))
+                throw Error([race,body,dir,index,"no planted foot"].join(" "));
+              for(let k=19*16;k<384;k++)if(opaque(k)&&!seen.has(k))
+                throw Error([race,body,dir,index,"disconnected",k].join(" "));
               distinct.add(actual.join(","));
               frames++;
             }

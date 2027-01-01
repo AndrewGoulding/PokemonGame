@@ -252,6 +252,137 @@ window.RacePortraits=(()=>{
     if(clothing&&window.KalosFashionArt)
       KalosFashionArt.paint(d,64,320,clothing,"back",skin,race,0,{poses,fabric});
   }
+  // Body-specific styling in the portrait's native 64x96 coordinates.
+  // Keep these layers separate from the supplied five-pose battle strips.
+  const styles={
+    human:["bob",[99,66,52]],android:["bob",[188,195,214]],
+    hylian:["long",[228,164,75]],gerudo:["tail",[195,48,61]],
+    sheikah:["tail",[213,210,233]],saiyan:["spikes",[58,48,72]],
+    kai:["tail",[245,236,214]],kokiri:["bob",[69,154,83]],
+    goomba:["tail",[251,192,64]],majin:["curl",[244,130,170]],
+    toad:["braids",[226,73,137]],zora:["fins",[76,179,202]],
+    arcosian:["crown",[150,101,203]],koopa:["tuft",[255,213,75]],
+    pianta:["flower",[237,123,157]],namekian:["circlet",[255,205,88]],
+    dragonNamekian:["circlet",[119,211,251]]
+  };
+  function femalePose(g,race,height,dir,hair,skin){
+    const [left,right,eye,chin]=faces[race],side=dir===2,back=dir===1;
+    const [style,base]=styles[race],color=hair||base;
+    const [profileX,profileY]=profiles[race];
+    const ink="#38273f",gold="#ffce60",light="#fff3c7";
+    const shade=(to,f)=>"rgb("+color.map((v,i)=>Math.round(v+(to[i]-v)*f))+")";
+    const dark=shade([29,19,47],.6),mid=shade([37,23,58],.26);
+    const fill=shade(color,0),shine=shade([255,249,231],.38);
+    const frame=g.getImageData(0,0,64,height),d=frame.data;
+    // Use the same vertical mapping as the dye masks for both portrait sizes.
+    const offset=height===96?0:race==="goomba"?21:race==="pianta"?11:0;
+    const scale=height/(96-offset);
+    const recolor=race==="pianta"?!skin:!hair&&["toad","human","android","hylian","kokiri"].includes(race);
+    for(let row=0;row<height;row++){
+      const y=row/scale+offset;
+      if(recolor){
+        for(let x=0;x<64;x++){
+          const i=4*(row*64+x),r=d[i],v=d[i+1],b=d[i+2];
+          if(!d[i+3]||y>chin&&race!=="pianta"||Math.max(r,v,b)<52)continue;
+          const cap=race==="toad"&&y<36&&v>r+12;
+          const palm=race==="pianta"&&y>29&&b>r+18&&v>r+13;
+          const locks=race==="android"&&b>r+10||race==="human"&&b>v&&r>v&&y<eye+3||
+            (race==="hylian"||race==="kokiri")&&r>v+17&&v>b+9&&(y<eye-5||v<105&&Math.abs(x-32)>11);
+          if(cap||palm||locks){
+            const lum=(r+2*v+b)/4,ref=cap?125:palm?165:midtones[race][0];
+            for(let j=0;j<3;j++)d[i+j]=base[j]*Math.min(1,lum/ref)+Math.max(0,lum-ref)*.95;
+          }
+        }
+      }
+      // Taper the coat toward the waistband.
+      if(y>chin&&y<75&&race!=="goomba"&&race!=="pianta"){
+        const inset=Math.round(3*Math.max(0,1-Math.abs(y-56)/18));
+        if(!inset)continue;
+        const line=d.slice(row*256,row*256+256);
+        for(let x=0;x<64;x++){
+          const src=Math.round(32+(x-32)*32/(32-inset));
+          const i=row*256+x*4;
+          if(src<0||src>=64)d.fill(0,i,i+4);
+          else d.set(line.subarray(src*4,src*4+4),i);
+        }
+      }
+    }
+    g.putImageData(frame,0,0);
+    // Quantize edges once so the small trainer portrait stays crisp.
+    const box=(x,y,w,h,c)=>{
+      const top=Math.round((y-offset)*scale);
+      g.fillStyle=c;g.fillRect(x,top,w,Math.max(1,Math.round((y+h-offset)*scale)-top));
+    };
+    function jewel(x,y,c){
+      box(x-1,y-3,3,7,ink);box(x-3,y-1,7,3,ink);
+      box(x-2,y-2,5,5,gold);box(x-1,y-1,3,3,c);box(x-1,y-2,2,2,light);
+    }
+    function lock(x,y,length,width,drift){
+      for(let j=0;j<length;j++){
+        const t=j/length,r=Math.max(1,Math.round(width*Math.min(.6+t*2,1,(1-t)*3)));
+        const a=x+Math.round(drift*Math.sin(t*2.9))-r;
+        // Non-overlapping bands also work behind the head in destination-over.
+        for(let k=0;k<=2*r;k++){
+          const edge=k===0||k===2*r||j===0;
+          const highlight=(k===2||k===r&&r>5)&&t<.58&&t>.1;
+          box(a+k,y+j,1,1,edge?dark:highlight?shine:k>r+1?mid:fill);
+        }
+      }
+    }
+    const band=style==="circlet";
+    if(style==="bob"||style==="long"){
+      const len=style==="long"?38:23;
+      if(!side)lock(18,eye-10,len,4,-2);
+      lock(side?39:45,eye-10,len,side?7:4,3);
+      if(back)lock(31,eye-13,len+4,12,0);
+    }
+    if(["tail","spikes","curl","tuft"].includes(style)){
+      const x=back?32:side?39:race==="goomba"?47:46;
+      const y=race==="goomba"?32:race==="gerudo"?12:eye-15;
+      g.globalCompositeOperation=back||race==="goomba"?"source-over":"destination-over";
+      lock(x,y,style==="tuft"?18:style==="spikes"?24:37,7,back?-4:side?5:8);
+      if(style==="spikes")lock(x,y+2,14,5,back?9:12);
+      g.globalCompositeOperation="source-over";
+      jewel(x,y+1,"#d63c61");
+    }
+    if(style==="braids"||style==="fins"){
+      for(const x of side?[41]:[17,46]){
+        lock(x,eye-4,24,4,x<32?-3:3);
+        jewel(x,eye+14,gold);
+      }
+    }
+    if(style==="flower"){
+      const x=side?33:41;
+      for(const [dx,dy] of [[0,-5],[5,0],[-5,0],[3,4],[-3,4]]){
+        box(x+dx-3,25+dy,7,5,"#a53265");box(x+dx-2,24+dy,5,5,"#ff7596");
+      }
+      jewel(x,27,gold);
+    }
+    if(band||style==="crown"){
+      const x=side?profileX+3:race==="arcosian"?25:32;
+      for(let dx=-11;dx<=11;dx++){
+        const y=eye-8-Math.floor(Math.abs(dx)/3);
+        box(x+dx,y,1,3,dark);box(x+dx,y+1,1,1,band?gold:shine);
+      }
+      jewel(x,eye-8,band?fill:"#972ccd");
+    }
+    if(race==="pianta"&&!back){
+      const x=side?16:32;
+      box(x-7,47,14,3,"rgb("+(skin||base)+")");box(x-2,48,4,1,ink);
+    }
+    if(!back){
+      for(const [x,y,s] of side?[[profileX,profileY,-1]]:[[left,eye,-1],[right,eye,1]]){
+        box(x+(s<0?-3:0),y-2,4,1,ink);
+        box(x+(s<0?-4:2),y-3,3,1,ink);
+        box(x+(s<0?-4:3),y-4,1,1,ink);
+      }
+      if(!["goomba","koopa","pianta","toad","zora"].includes(race)){
+        const x=side?34:right+7;
+        box(x-1,eye+4,3,5,ink);box(x-2,eye+5,5,3,ink);
+        box(x-1,eye+5,3,3,gold);box(x-1,eye+5,2,1,light);
+      }
+    }
+  }
   const cache=new Map();
   function portrait(p,height,canvas,field=false,dir=0){
     const race=p.race||"human",a=CharacterStyle.appearance(p);
@@ -265,7 +396,7 @@ window.RacePortraits=(()=>{
     const source=fitted?race+"-"+p.body:race;
     const img=images.get(source+(battle?"throw":dir?"field":height));
     if(!img)return null;
-    const key=JSON.stringify([source,height,dir,a,field&&!!a.clothing]);
+    const key=JSON.stringify([source,p.body,height,dir,a,field&&!!a.clothing]);
     if(cache.has(key))return cache.get(key);
     const c=canvas(64,height),g=c.getContext("2d");
     const offset=dir===2?64:0;
@@ -318,6 +449,7 @@ window.RacePortraits=(()=>{
       }
       g.putImageData(frame,0,0);
     }
+    if(!battle&&p.body==="female")femalePose(g,race,height,dir,hair,skin);
     if(!fitted&&!field&&a.clothing&&window.KalosFashionArt){
       const frame=g.getImageData(0,0,64,height);
       KalosFashionArt.paint(frame.data,64,height,a.clothing,battle?"back":dir===1?"rider":"front",skin,race);
@@ -327,33 +459,31 @@ window.RacePortraits=(()=>{
     cache.set(key,c);
     return c;
   }
-  // Crop around each head and give it the same share of the 16x24 frame
-  // as the back and side poses. The last two numbers fit the shoulders.
+  // Front head crop (left, top, width) in the 64x96 portrait.
   const crops={
-    human:[11,5,42,12,40],android:[11,5,42,12,40],hylian:[10,5,44,11,42],
-    kokiri:[8,5,48,10,44],zora:[8,5,48,9,46],gerudo:[9,5,44,11,42],
-    sheikah:[10,5,44,11,42],saiyan:[6,5,52,10,44],kai:[9,5,46,11,42],
-    namekian:[8,5,48,11,42],dragonNamekian:[6,5,52,7,50],majin:[10,5,44,11,42],
-    arcosian:[4,5,45,3,57],pianta:[8,14,48,3,58],toad:[4,5,56,10,44],
-    koopa:[3,5,57,3,58],goomba:[3,24,58,9,46]
+    human:[11,5,42],android:[11,5,42],hylian:[10,5,44],
+    kokiri:[8,5,48],zora:[8,5,48],gerudo:[9,5,44],
+    sheikah:[10,5,44],saiyan:[6,5,52],kai:[9,5,46],
+    namekian:[8,5,48],dragonNamekian:[6,5,52],majin:[10,5,44],
+    arcosian:[4,5,45],pianta:[8,14,48],toad:[4,5,56],
+    koopa:[3,5,57],goomba:[3,24,58]
   };
   function fieldPose(p,dir,step,running,canvas,draw){
     const src=portrait(p,96,canvas,true,dir);
     if(!src)return null;
     const c=canvas(16,24),g=c.getContext("2d");
     const race=p.race||"human",[left,right,eye,chin]=faces[race];
-    const [x,y,w,bx,bw]=crops[race];
+    const [x,y,w]=crops[race];
     const top=race==="goomba"?5:["kokiri","toad"].includes(race)?2:1;
-    const neck=race==="goomba"?18:15;
+    const neck=race==="goomba"?18:14;
     g.imageSmoothingQuality="high";
     const side=dir===2;
-    const wide=["arcosian","zora","saiyan","gerudo","koopa","goomba","pianta"].includes(race);
     const [profileX,profileY,backX,backW,sideX,sideW]=profiles[race];
     const crop=side?sideX:dir===1?backX:x;
-    const span=side?sideW:dir===1?backW:w;
+    // Keep the trailing lock in frame for ponytails and narrow profiles.
+    const extra=p.body==="female"&&!dir&&["tail","curl","spikes","tuft"].includes(styles[race][0])?4:0;
+    const span=side?sideW:dir===1?backW:Math.min(64-x,w+extra);
     g.drawImage(src,crop,y,span,chin-y,0,top,16,neck-top);
-    const bodyX=dir&&wide?2:side?12:bx;
-    g.drawImage(src,bodyX,chin,dir?64-2*bodyX:bw,94-chin,1,neck,14,24-neck);
     // Restore hard pixel edges and dark contours after downsampling.
     const frame=g.getImageData(0,0,16,24),d=frame.data;
     for(let i=0;i<d.length;i+=4){
@@ -371,13 +501,7 @@ window.RacePortraits=(()=>{
       g.fillStyle="#241e32";g.fillRect(column,row-1,1,1);
       g.fillStyle="rgb("+iris.join(",")+")";g.fillRect(column,row,1,2);
     }
-    // Reuse the directional sheet's animated boots and body-specific hem.
-    const pose=draw(p,dir,step,0,running),ctx=pose.getContext("2d");
-    const hem=side&&step?18:p.body==="female"?19:20;
-    ctx.imageSmoothingEnabled=false;
-    ctx.clearRect(0,0,16,hem);
-    ctx.drawImage(c,0,0,16,hem,0,step?-1:0,16,hem+(step?1:0));
-    return pose;
+    return draw(p,dir,step,0,running,c);
   }
   // Width and height seated above the chassis, then the last visible row
   // of the original 96px pose. Leave the feet behind the engine.

@@ -43,7 +43,7 @@ window.CharacterArt=(()=>{
     }
     return c;
   }
-  function draw(p,dir,step,throwFrame,running){
+  function draw(p,dir,step,throwFrame,running,head){
     const race=p.race||"human",id=race==="dragonNamekian"?"namekian":race;
     const female=p.body==="female",side=dir===2,back=dir===1;
     const a=CharacterStyle.appearance(p),[base,crest,cloth,trim]=colors[race];
@@ -65,27 +65,30 @@ window.CharacterArt=(()=>{
     const box=(x,y,w,h,k)=>{g.fillStyle=pal[k];g.fillRect(x,y,w,h);};
     const stamp=(x,y,...rows)=>rows.forEach((line,j)=>[...line].forEach((k,i)=>{if(k!==".")box(x+i,y+j,1,1,k);}));
     const short=["kokiri","toad","goomba"].includes(id);
-    // Layer the planted boot behind the stepping leg. Give the leading
-    // toe a light sole and turn the trailing heel up in profile.
+    // All poses share the same hips and ground line. In profile each knee
+    // bridges its hip to the moving ankle, even at maximum running extension.
     if(side){
       for(const d of [-1,1]){
-        const swing=step*d,foot=5-swing*(running?4:3)+(step?0:d);
-        const y=swing<0?(running?17:18):19;
-        stamp(foot+1,y,"#nn#","#mn#","#nn#");
-        if(swing<0)stamp(foot,y+1,"#nv#.","#vco#",".#to#","..##.");
-        else stamp(foot,y+1,".#vn#",d>0?".#ct#":".#vo#",d>0?"#wto#":"#too#","#####");
+        const swing=d*step,hip=d===1?6:7;
+        const foot=step?6-swing*(running?4:3):6-d;
+        const knee=Math.round((hip+foot)/2);
+        const lift=swing<0?1:0;
+        stamp(hip,18,"#nn#","#nn#");
+        stamp(knee,19,"#nn#",d===1?"#mn#":"#nn#");
+        stamp(foot,20-lift,"#nn#",d===1?"#mv#":"#nv#");
+        if(lift)stamp(foot,20,"#nvo#","#vto#",".###.");
+        else stamp(foot-1,21,".#vo#",d===1?"#wto#":"#too#","#####");
       }
     }else for(const d of [-1,1]){
-      const lift=step*d>0?(running?2:1):0,x=d<0?3:8;
+      const lift=step*d>0?1:0,x=(d<0?3:8)+(running&&step&&!lift?d:0);
       const toe=back?"#oo#":lift?"#wo#":"#wt#";
       stamp(x,19-lift,"#mnn#","#nnn#",d<0?"#nv#.":".#vn#",d<0?toe+".":"."+toe,d<0?"####.":".####");
     }
-    // Keep tall crests fixed instead of cropping their tips
-    // during the upstroke.
-    const tall=["saiyan","kai","majin","pianta","gerudo"].includes(id);
-    const bob=step&&!tall?-1:0;
-    if(side&&step)box(6,18,4,3,"v");
-    g.translate(0,bob+(short?1:0));
+    if(short&&!head)g.translate(0,1);
+    if(head&&id==="goomba"){
+      stamp(3,16,".##ottto#.","#actttocv#","#cvvccvvj#",".########.");
+      g.resetTransform();g.drawImage(head,0,0);return c;
+    }
     if(id==="goomba"){
       stamp(0,5,".....######.....","....#pppssd#....","...#pssssssd#...","..#pssssssssd#..",
         ".#psssssssssdd#.",".#sssssssssssdd#","#pssssssssssssd#","#ssssssssssssdd#",
@@ -100,7 +103,7 @@ window.CharacterArt=(()=>{
     const wide=["pianta","majin","saiyan"].includes(id);
     const armor=["saiyan","arcosian"].includes(id);
     const longHair=female&&["human","hylian","gerudo","sheikah","saiyan","android","kai"].includes(id);
-    if(longHair&&!side)for(const x of [1,11])stamp(x,9,"rhhb","rhhb","rhb#","rbb#","rrr#");
+    if(!head&&longHair&&!side)for(const x of [1,11])stamp(x,9,"rhhb","rhhb","rhb#","rbb#","rrr#");
     if(!side){
       for(const d of [-1,1]){
         const swing=d*step*(back?-1:1),x=d<0?(wide?0:1):(wide?12:11);
@@ -109,7 +112,7 @@ window.CharacterArt=(()=>{
         if(running&&swing<0)stamp(x,14,".kk.","kpsk","ksdk",".kk.");
       }
     }
-    stamp(3,13,".jjjjjjjj.","jvaaccccvj","jaccccvcvj","jcccvcvcvj","jaccvvcvvj","jvvvvvvvjj","jnnmnnnnn#",".#nn##nn#.");
+    stamp(3,13,".jjjjjjjj.","jvaaccccvj","jaccccvcvj","jcccvcvcvj","jaccvvcvvj","jvvvvvvvjj","jnnmnnnnn#");
     if(side){
       stamp(3,14,".jjj","jttt","jvo#","jvc#","jvc#","jvo#");
       if(!["koopa","pianta"].includes(id))stamp(10,14,".jjj.","jytto","jttto","jowoo","joto#","jooo#",".###.");
@@ -130,9 +133,16 @@ window.CharacterArt=(()=>{
       else stamp(4,15,"ttwwwwto","cctttovv","accotccv","vccotcvv");
       stamp(6,19,"otto");
     }
-    if((female||id==="kai")&&!side)stamp(3,19,"jvcaacvcvj","#cvccvccv#",".###..###.");
-    if(id==="pianta")stamp(2,17,".tttttttttt.","#hlhlhlhlhl#","#hbhlhbhlhb#",".#.#.##.#.#.");
+    if((female||id==="kai")&&!side)stamp(3,18,"jvcaacvcvj","#cvccvccv#");
+    if(id==="pianta")stamp(2,17,".tttttttttt.","#tytytytyty#","#tototototo#",".#.#.##.#.#.");
     if(id==="koopa"&&(side||back))stamp(side?9:4,13,".#####.","#wtttw#","#thhht#","#thbht#","#thhht#","#wtttw#",".#####.");
+    // Lay the face over the collar. The jacket, hips and boots above are
+    // drawn in one coordinate system for idle, walking and running.
+    if(head){
+      g.resetTransform();
+      g.drawImage(head,0,0);
+      return c;
+    }
     // Head and ears. Profiles face left, mirrored by the overworld for right.
     const x=side?1:2;
     const bald=["majin","namekian","arcosian","zora","pianta","koopa","toad"].includes(id);
