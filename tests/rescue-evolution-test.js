@@ -41,6 +41,7 @@ function recruit(n,lv){
   s.levels.Bulbasaur=16;s.exp.Bulbasaur=G.total(s,"Bulbasaur")+3;
   s.iq={Bulbasaur:215};s.gummiStats={Bulbasaur:{atk:2}};
   s.moves.Bulbasaur=["Tackle","Growl"];M.link(s,"Bulbasaur",s.moves.Bulbasaur);
+  s.ginseng={Bulbasaur:{Tackle:3}};
   s.hasBow=true;s.bowHolder="Bulbasaur";s.recruits.push("Ivysaur");
   const stats=G.stats("Bulbasaur",16,s);
   const n=E.evolve(s).target;
@@ -49,6 +50,7 @@ function recruit(n,lv){
   assert.equal(F.leader(s),n);
   assert(!F.members(s).includes("Bulbasaur"));
   assert.deepEqual(F.party(s),[n]);
+  assert.equal(s.ginseng[n].Tackle,3);assert(!s.ginseng.Bulbasaur);
   assert.equal(s.bowHolder,n);assert.equal(RescueIQ.points(s,n),215);
   assert.deepEqual(M.known(s,n),["Tackle","Growl"]);assert.equal(M.links(s,n).length,1);
   assert.equal(G.total(s,n),RescueGrowth.Ivysaur[1][15]);
@@ -58,6 +60,7 @@ function recruit(n,lv){
   assert.equal(E.evolve(s).target,"Venusaur");
   s=reload(s);
   assert.equal(F.leader(s),"Venusaur");
+  assert.deepEqual(s.ginseng,{Venusaur:{Tackle:3}});
   assert.equal(G.stats("Venusaur",32,s).hp,before.hp);
   assert.equal(s.evolution.Venusaur.length,2);
   assert(E.evolve(s).error);
@@ -186,3 +189,29 @@ for(const [zone,depth,item] of [
   await act("cave",0);assert.equal(F.leader(s),"Ivysaur");
   console.log("1,104 ROM decisions, evolution saves, team formation, cave and treasure checks passed.");
 })();
+{
+  const s=recruit("Scyther",40);
+  const seed=RescueMissions.init(s).seed;
+  const [route]=E.requirements(s,"Scyther");
+  assert.equal(route.target,"Scizor");
+  assert.deepEqual(route.needs,[115,118].map(I.label));
+  assert(route.reason);
+  assert(E.evolve(s).error);
+  for(const id of [115,118])I.receive(s,id);
+  assert(!E.requirements(s,"Scyther")[0].reason);
+  assert.equal(E.evolve(s,[115,118]).target,"Scizor");
+  assert.equal(s.missions.seed,seed);
+}
+{
+  const s=recruit("Wurmple",6);
+  RescueMissions.init(s).seed=231;
+  assert(E.evolve(s).error);
+  assert.equal(s.missions.seed,231);
+  s.levels.Wurmple=7;
+  assert(E.requirements(s,"Wurmple").every(row=>!row.reason));
+  assert.equal(s.missions.seed,231);
+  const copy=reload(s);
+  assert(["Cascoon","Silcoon"].includes(E.evolve(s).target));
+  assert.equal(E.evolve(copy).target,s.leader);
+  assert.notEqual(s.missions.seed,231);
+}

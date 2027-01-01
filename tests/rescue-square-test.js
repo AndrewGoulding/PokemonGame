@@ -127,3 +127,21 @@ console.log("Regional pins, daily stock, bundle pricing, duplicate slots and sho
   assert(!story.relicNews(R.load(s)));
   assert(!story.squareTalk(s).some(row=>row[1].startsWith("square50-")));
 }
+{
+  const s=R.load({hero:"Pikachu",partner:"Squirtle",cleared:[17],marketDay:12,
+    story:["Luminous Cave","Medicham","Lombre"],market:{seed:1,tier:3,sold:0}});
+  const seen=new Set();
+  for(let seed=1;seed<=4096&&seen.size<3;seed++){
+    s.market.seed=seed;
+    const roll=I.visitorRoll(s);
+    const kind=roll()<1/256?(roll()<0.5?"food":"apple"):null;
+    if(seen.has(kind))continue;
+    seen.add(kind);
+    for(const copy of [R.load(s),R.load(JSON.parse(JSON.stringify(s)))]){
+      RescueRecords.enterSquare(copy,R.base);
+      assert.equal(copy.records.squareGuest,kind);
+      assert.equal(copy.records.nextSquareRoll,kind?16:13);
+    }
+  }
+  assert.equal(seen.size,3);
+}

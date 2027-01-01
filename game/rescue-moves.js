@@ -113,13 +113,23 @@ window.RescueMoves=(()=>{
     }
     return used;
   }
+  function clearMove(s,n,m){
+    const dest=record(s,n);
+    unlink(s,n,m);
+    if(dest.movePP?.[n])delete dest.movePP[n][m];
+    if(dest.ginseng?.[n])delete dest.ginseng[n][m];
+    // A reset dungeon has temporary moves. Leave the home moveset intact.
+    for(const data of s.run&&dest!==s.run?[dest,s.run]:[dest]){
+      if(data.setMoves?.[n]===m)delete data.setMoves[n];
+      if(data.disabled?.[n])data.disabled[n]=data.disabled[n].filter(v=>v!==m);
+    }
+  }
   function learn(s,n,m,slot,shop=false){
     const dest=record(s,n),list=[...known(s,n)];
     if(!info.has(m)||list.includes(m))return false;
     if(list.length===4){
       if(!Number.isInteger(slot)||!list[slot]||(!shop&&hm.has(list[slot])))return false;
-      unlink(s,n,list[slot]);
-      if(dest.movePP?.[n])delete dest.movePP[n][list[slot]];
+      clearMove(s,n,list[slot]);
       list[slot]=m;
     }else list.push(m);
     (dest.moves??={})[n]=list;
@@ -137,10 +147,7 @@ window.RescueMoves=(()=>{
   function forget(s,n,m){
     const list=known(s,n);
     if(s.run||list.length<=1||!list.includes(m))return false;
-    unlink(s,n,m);
-    if(s.movePP?.[n])delete s.movePP[n][m];
-    if(s.setMoves?.[n]===m)delete s.setMoves[n];
-    if(s.disabled?.[n])s.disabled[n]=s.disabled[n].filter(v=>v!==m);
+    clearMove(s,n,m);
     (s.moves??={})[n]=list.filter(v=>v!==m);
     return true;
   }
@@ -181,7 +188,7 @@ window.RescueMoves=(()=>{
     if(Array.isArray(groups))for(const group of groups.slice(0,2)){
       if(Array.isArray(group)&&group.every(m=>list.includes(m)))link(dest,n,group);
     }
-    for(const [m,v] of Object.entries(raw?.ginseng?.[n]||{}))if(info.has(m)&&Number.isInteger(v)&&v>0)
+    for(const [m,v] of Object.entries(raw?.ginseng?.[n]||{}))if(list.includes(m)&&Number.isInteger(v)&&v>0)
       ((dest.ginseng??={})[n]??={})[m]=Math.min(99,v);
     RescueIQ.restore(dest,raw,n);
   }

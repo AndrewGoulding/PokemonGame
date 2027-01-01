@@ -529,15 +529,15 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "waitingDiglett",1,0,Check alternate staging or text only,
 "areaMoods",18,0,Check alternate staging or text only,
 "areaHello",1,0,Check alternate staging or text only,
-"area_release",2,0,Check alternate staging or text only,
-"area_releaseRare",2,0,Check alternate staging or text only,
-"area_join",1,0,Check alternate staging or text only,
-"area_standby",1,0,Check alternate staging or text only,
-"area_lead",1,0,Check alternate staging or text only,
+"area_release",2,0,Check alternate staging or text only,Headless rescue-scripted-test.js
+"area_releaseRare",2,0,Check alternate staging or text only,Headless rescue-residents-test.js Mew cancellation and release
+"area_join",1,0,Check alternate staging or text only,Headless rescue-scripted-test.js
+"area_standby",1,0,Check alternate staging or text only,Headless rescue-scripted-test.js
+"area_lead",1,0,Check alternate staging or text only,Headless rescue-scripted-test.js
 "area_goodbye",1,0,Check alternate staging or text only,
-"area_give",1,0,Check alternate staging or text only,
-"area_swap",2,0,Check alternate staging or text only,
-"area_take",1,0,Check alternate staging or text only,
+"area_give",1,0,Check alternate staging or text only,Headless rescue-scripted-test.js
+"area_swap",2,0,Check alternate staging or text only,Headless rescue-scripted-test.js
+"area_take",1,0,Check alternate staging or text only,Headless rescue-scripted-test.js
 "area_store",1,0,Check alternate staging or text only,
 "wishVisitor",7,7,Check playback,
 "wishAccepted",1,1,Check playback,

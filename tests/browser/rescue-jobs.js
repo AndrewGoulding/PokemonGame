@@ -40,7 +40,8 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert(!(await jobs())[0].active);
     await press("z","ArrowDown","z","x");assert.equal((await jobs()).length,1);
     await press("z","ArrowDown","z","ArrowUp","z");assert.equal((await jobs()).length,0);
-    await press("ArrowUp","z");await mode("missions");assert.equal(await label(),first);
+    // Deleting the final job returns focus to the only enabled option.
+    await mode("choice");await press("z");await mode("missions");assert.equal(await label(),first);
     await press("z","z","x","ArrowDown","z","z","z","z","ArrowUp","z");
     for(let i=0;i<24&&!await s.eval(()=>!!Game.player.realms.rescue.run);i++)await press("z");
     assert(await s.eval(()=>Game.player.realms.rescue.run?.zone===0));

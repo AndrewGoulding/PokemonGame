@@ -257,3 +257,14 @@ for(let choice=0;choice<5;choice++){
   assert.equal(s.storage[43],B.maxStorage);
   assert(!R.droppedApple(s));
 }
+{
+  const s=Rescue.load({hero:"Pikachu",partner:"Mudkip",cleared:[0,3],missions:{points:15000},
+    records:{news:[0],inbox:[2,3,4,5,6,6],read:[3,6]}});
+  assert.deepEqual(s.records.news,[0,6]);
+  assert.deepEqual(s.records.read,[3,6]);
+  assert(s.story.includes("Lucario Statue"));
+  for(const id of [2,3])R.storePaper(s,id);
+  R.deliver(s);
+  assert.deepEqual(s.records.inbox,[1,4,5,54]);
+  assert.deepEqual(Rescue.load(s).records,s.records);
+}

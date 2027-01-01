@@ -31,6 +31,20 @@ window.RescueEvolution=(()=>{
     if((extra===11||extra===12)&&(roll&1)!==extra-11)return "You cannot evolve that way.";
   }
   const available=(s,id)=>I.quantity(s,id)-Number(s.gear===id||id===46&&!!s.bowHolder);
+  // Inspect every branch without drawing a random outcome or offering items.
+  function requirements(s,n){
+    return options(n).map(row=>{
+      const needs=[];
+      if(row.type===1)needs.push("Lv. "+row.main);
+      if(row.type===2)needs.push(row.main+" IQ");
+      if(row.extra>=5&&row.extra<=7)needs.push(["Atk > Def","Atk < Def","Atk = Def"][row.extra-5]);
+      if(row.extra===11||row.extra===12)needs.push("random branch");
+      needs.push(...row.items.map(I.label));
+      const items=row.items.filter(id=>available(s,id)>0);
+      const reason=check(s,n,row,items,row.extra===12?1:0);
+      return {target:row.to,needs,reason};
+    });
+  }
   function result(s,items,roll){
     const n=F.leader(s);
     if(!solo(s))return {error:"Only one Pokémon may enter Luminous Cave."};
@@ -44,9 +58,15 @@ window.RescueEvolution=(()=>{
     }
     return target?{target}:{error};
   }
-  const fields=["nicknames","levels","moves","links","movePP","setMoves","disabled","skills","iq","gummiStats","evolution","held","heldQty"];
-  function evolve(s,items=[],roll=RescueMissions.townRoll(s,255)){
-    const attempt=result(s,items,roll);
+  const fields=["nicknames","levels","moves","links","movePP","setMoves","disabled","skills","iq","gummiStats","ginseng","evolution","held","heldQty"];
+  function evolve(s,items=[],roll){
+    let attempt=result(s,items,roll??0);
+    if(roll==null&&options(F.leader(s)).some(row=>row.extra===11)){
+      const other=result(s,items,1);
+      if(!attempt.error||!other.error){
+        if(RescueMissions.townRoll(s,255)&1)attempt=other;
+      }
+    }
     if(attempt.error)return attempt;
     const n=F.leader(s),lv=F.level(s,n),to=attempt.target;
     const key=F.uniqueKey(s,to),oldHome=F.home(n);
@@ -153,5 +173,5 @@ window.RescueEvolution=(()=>{
     if(s.run.zone===36)return RescueDirection.solarText[hm?1:2].replace("$i0",label);
     return "Found "+label+"!";
   }
-  return {available,place,restoreRoom,unlock,prize,collect,routes,options,unlocked,solo,check,result,evolve,restore};
+  return {available,place,restoreRoom,unlock,prize,collect,routes,options,requirements,unlocked,solo,check,result,evolve,restore};
 })();

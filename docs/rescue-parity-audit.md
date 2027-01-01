@@ -127,6 +127,42 @@ The opening postgame sequence runs from the first morning after the credits to t
 - The Dojo suite checks all 21 course briefings on their final floors and reloads each run. Chromium covers all three floors of Normal Maze, the Bonsly Doll and Ginseng ceremony, and the timeout return with inventory intact. Team mazes use separate 2F checkpoints. The records suite checks repeat reward prevention.
 - A request accepted before Sky Tower no longer displaces the early postgame objectives. The Howling Forest reminder takes priority over optional rematches after Western Cave.
 
+## Phase 15 progress – Rescue jobs
+
+- A single allocation in Job List order now drives the Done flag, dungeon objectives and settlement. Two clients cannot claim the same berry, and a reward cannot satisfy another job from the same trip. Sticky copies stay in the Toolbox. The inactive job stays on the list.
+- The missions suite covers 6,355 difficulty and point combinations. The Chromium jobs route checks activation, saving, suspending, deleting and departing. After deletion the cursor already points to the board.
+
+## Phase 16 progress – Town schedules
+
+- Both Kecleon shops and the Square visitor draw use separate parts of the saved day's random sequence. The initial seed varies by save. This is a project adaptation for consistent reloads. It preserves the existing stock tables, visitor eligibility, 1/256 chance and cooldown.
+- The continuity suite compares both inventories, sold slots, job lists, mail and newspapers on each of nine days. The Square suite exercises both Munchlax visits and a missed visit.
+
+## Phase 17 progress – Friend Areas
+
+- Rebuilding the resident list after a leadership change or farewell preserves bystanders' positions, movement origins, headings and moods where the current tile remains safe. The resident test moves Magnemite before rebuilding.
+- Permanent legendary releases use the second B24E warning from `area_releaseRare`. A Mew test cancels that warning, confirms membership after reloading, then releases Mew and checks that the departure persists. Protected story members remain protected.
+
+## Phase 18 progress – Evolution and moves
+
+- Check the Team summary, Friend Area Evolution option or Luminous Cave Information for each possible evolution's level, IQ, items, stat comparison and habitat checks. This preview is a game-specific convenience. It does not draw a Wurmple result or consume items. Unrelated evolutions no longer advance the job generator.
+- The evolution suite retains the 1,104 B24E decision checks. Ginseng boosts follow a Pokémon through evolution, including a duplicate species key and a second evolution. Replacing a move clears its shortcut, PP and boost. Releasing a teammate clears its individual bonuses.
+
+## Phase 19 progress – News and awards
+
+- A legacy mailbox exceeding four slots now archives extra papers and preserves read status. Delivery fills gaps in numbered issues. Saves already at Lucario Rank recover a missing statue. The records and Chromium news checks include mixed mail, reading, archiving and reloading.
+- Job and news rows reserve space for grades, statuses and page numbers. Information pages expose the visible lines to assistive technology as the player changes tabs or scrolls.
+
+## Phase 20 progress – Postgame and long trips
+
+- The first postgame morning, cave reveal and team formation end on their scripted dialogue. Removed the appended route hints. The credits checkpoint remains pending until the morning finishes. The story suite interrupts the scene and plays it again, then checks that a second call does not repeat it.
+- The continuity suite covers all six 99-floor routes. Buried Relic uses seed 96124 with two Rattata and seven player saves. Silver Trench, Western Cave, Wish Cave, Joyous Tower and Purity Forest use seed 19000 plus the dungeon ID with reloads on floors 1, 20, 50, 98 and 99. Each branches to failure at 50. Checks include maximum savings, a full stored item stack, entry restrictions, level restoration and day counts. These tests advance floors directly and do not simulate 594 floors of combat.
+
+## Phase 21 progress – Presentation and audio
+
+- Chromium checks the move, team, IQ and ground menus including the accessible Stats text. The audio suite uses silent mocks to check cue selection, loop metadata, mute, late loads and repeated visits to an area with a missing track. The optional audio files were absent, so audible playback remains unverified.
+- Rechecked the supplied B24E ROM with the audit, ROM, progression and item menu tools, and checked the projectile and scene exports. The scene check covers 684 events and 4,493 messages. Individual playback branches still need review.
+- All 61 Rescue headless scripts passed, including the full 1,764-record layout trace. The Chromium routes were `rescue-jobs`, `rescue-news`, `rescue-residents`, `rescue-evolution`, `rescue-submenus` and `rescue-sea-story`. The last route starts with a prepared credits checkpoint, uses reduced motion and covers both Lombre choices through receiving Dive. A continuous keyboard run remains open.
+
 ## What passed on this checkout
 
 | Check | Evidence and boundary |

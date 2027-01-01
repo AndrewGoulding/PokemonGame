@@ -19,7 +19,7 @@ for(const name of ["Kakuna","Silcoon","Cascoon","Rayquaza"]){
   assert.deepEqual([npc.x,npc.y],npc.origin);
 }
 {
-  const {npc,tick,pos}=visit("Magnemite");
+  const {s,area,npc,tick,pos}=visit("Magnemite");
   const [x,y]=npc.origin;
   pos.x=x+1;pos.y=y;
   tick(0.5,0.15,0.95);
@@ -34,6 +34,10 @@ for(const name of ["Kakuna","Silcoon","Cascoon","Rayquaza"]){
   assert.equal(npc.state,"IDLE");
   for(let i=0;i<15;i++)tick(0.5,0.15,0.95);
   assert(npc.x<=x+6&&npc.y<=y+6);
+  assert.notDeepEqual([npc.x,npc.y],npc.origin);
+  R.visit(s,area,pos);
+  const other=WORLD_MAPS[area.map].signs[0];
+  for(const key of ["x","y","origin","mood","heading"])assert.deepEqual(other[key],npc[key]);
 }
 (async()=>{
   const {s,pos,npc}=visit("Magnemite");
@@ -47,4 +51,24 @@ for(const name of ["Kakuna","Silcoon","Cascoon","Rayquaza"]){
   }});
   assert.equal(npc.state,"IDLE");
   console.log("Resident scripts, diagonals, radius, stationary templates and interaction passed.");
+})();
+(async()=>{
+  const s=R.load({hero:"Pikachu",partner:"Squirtle",cleared:[17],recruits:["Mew"],
+    story:[F.home("Mew").name,"Luminous Cave","Team formation"]});
+  assert(F.canRelease(s,"Mew"));
+  const p={realms:{rescue:s},location:R.visit(s,F.home("Mew"))};
+  for(const release of [false,true]){
+    let confirmations=0;
+    await RescueScreen.event(p,"resident:Mew",{
+      choose:async(q,x,y,list)=>list.indexOf("Say Farewell"),say:async()=>{},
+      confirm:async q=>{
+        if(++confirmations===1)return true;
+        assert.match(q,/gone forever/);
+        return release;
+      }
+    });
+    assert.equal(confirmations,2);
+    assert.equal(F.members(R.load(s)).includes("Mew"),!release);
+  }
+  assert(!F.available(R.load(s),"Mew"));
 })();

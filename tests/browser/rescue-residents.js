@@ -18,7 +18,8 @@ const T=require("./lib"),assert=require("node:assert/strict");
   const idle=()=>until(()=>Overworld.idle());
   const menu=()=>until(()=>GbaMenus.showing==="multichoice");
   const shot=async(text,name)=>{
-    await s.page.waitForFunction(t=>document.getElementById("textbox").textContent.includes(t),text,{timeout:12000});
+    await s.page.waitForFunction(t=>[document.querySelector(".rescue-opening")?.getAttribute("aria-label"),
+      document.getElementById("textbox").textContent].some(v=>v?.replace(/\s+/g," ").includes(t)),text,{timeout:12000});
     await s.eval(()=>Screen.printed());await s.wait(250);
     await s.shot(name);
   };

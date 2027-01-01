@@ -2932,7 +2932,7 @@ window.RescueFriends=(()=>{
     if(s.nicknames)delete s.nicknames[n];
     delete s.levels[n];
     delete s.exp[n];
-    for(const field of ["moves","links","movePP","setMoves","disabled","skills","iq","gummiStats","evolution"])if(s[field])delete s[field][n];
+    for(const field of ["moves","links","movePP","setMoves","disabled","skills","iq","gummiStats","ginseng","evolution"])if(s[field])delete s[field][n];
     s.recruits=s.recruits.filter(v=>v!==n);
     return true;
   }
@@ -3037,8 +3037,8 @@ window.RescueFriends=(()=>{
     const r=s.run;
     if(!r?.pending?.includes(key)||key===leader(s))return false;
     r.pending=r.pending.filter(n=>n!==key);
-    for(const data of [r.nicknames,r.levels,r.exp,r.moves,r.links,r.movePP,r.skills,r.iq,r.allyFx,r.recruitHP,r.tactics,r.disabled])if(data)delete data[key];
-    if(!r.pending.length)for(const field of ["pending","nicknames","levels","exp","moves","links","movePP","skills","iq","recruitHP"])delete r[field];
+    for(const data of [r.nicknames,r.levels,r.exp,r.moves,r.links,r.movePP,r.skills,r.iq,r.ginseng,r.gummiStats,r.setMoves,r.allyFx,r.recruitHP,r.tactics,r.disabled])if(data)delete data[key];
+    if(!r.pending.length)for(const field of ["pending","nicknames","levels","exp","moves","links","movePP","skills","iq","ginseng","gummiStats","recruitHP"])delete r[field];
     if(s.bowHolder===key)delete s.bowHolder;
     return true;
   }
@@ -3054,7 +3054,7 @@ window.RescueFriends=(()=>{
       RescueMoves.restore(s,r,n,r.levels[n]);
       if(checkpoint)(r.secured??=[]).push(n);
     }
-    for(const key of ["pending","nicknames","levels","exp","moves","links","movePP","skills","iq","recruitHP"])delete r[key];
+    for(const key of ["pending","nicknames","levels","exp","moves","links","movePP","skills","iq","ginseng","gummiStats","recruitHP"])delete r[key];
   }
   function initialize(s){
     s.starterLevel=5;

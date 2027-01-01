@@ -64,8 +64,9 @@ window.RescueItems=(()=>{
       s.story.includes("Fugitives")||s.cleared.some(id=>[8,9,11].includes(id))?11:0;
     return RescueSquare.thresholds.filter(t=>chapter>=t).length;
   }
+  const nextSeed=seed=>(Math.imul(1566083941,seed)+1)>>>0;
   function inventory(seed,tier){
-    const next=()=>seed=(Math.imul(1566083941,seed)+1)>>>0;
+    const next=()=>seed=nextSeed(seed);
     function rand(limit){
       next();
       return Math.floor((next()>>>16)*limit/65536);
@@ -83,8 +84,20 @@ window.RescueItems=(()=>{
       return list.sort((a,b)=>a.order-b.order||b.quantity-a.quantity);
     });
   }
+  function visitorRoll(s){
+    // The two Kecleons use at most 12 slots × 6 draws. Leave the end
+    // of the day's 128-draw block for the Square's independent rolls.
+    let seed=s.market.seed;
+    for(let i=0;i<96;i++)seed=nextSeed(seed);
+    return ()=> (seed=nextSeed(seed))/4294967296;
+  }
   function refreshMarket(s){
-    s.market={seed:crypto.getRandomValues(new Uint32Array(1))[0],tier:marketTier(s),sold:0};
+    // Reserve a separate block of draws for each day, independent of
+    // purchases and how often either shop was opened before saving.
+    let seed=s.market?.seed;
+    if(seed==null)seed=crypto.getRandomValues(new Uint32Array(1))[0];
+    else for(let i=0;i<128;i++)seed=nextSeed(seed);
+    s.market={seed,tier:marketTier(s),sold:0};
   }
   function restoreMarket(s,raw){
     const m=raw?.market;
@@ -248,5 +261,5 @@ window.RescueItems=(()=>{
     if(RescueProgress.stats(RescueFriends.leader(s),1).abilities.includes("Truant"))r.fx.truant=1;
     return true;
   }
-  return {parts,hms,hmId,relics,carried,owned,migrate,verb,legacyCatalog,additional,consume,receive,inventory,marketTier,market,restoreMarket,refreshMarket,purchase,general:D.general,orbs:D.orbs,extras,machines,catalog,label,key,quantity,salePrice,sellSlots,trade,destination,warpSeed,useOrb};
+  return {parts,hms,hmId,relics,carried,owned,migrate,verb,legacyCatalog,additional,consume,receive,inventory,visitorRoll,marketTier,market,restoreMarket,refreshMarket,purchase,general:D.general,orbs:D.orbs,extras,machines,catalog,label,key,quantity,salePrice,sellSlots,trade,destination,warpSeed,useOrb};
 })();

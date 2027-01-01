@@ -327,12 +327,35 @@ window.RescueMissions=(()=>{
     s.rescues++;
     return lines;
   }
+  // Reserve each clean item only once, in Job List order. A reward from
+  // one client cannot supply another client's request on the same trip.
+  function readyJobs(s){
+    const ready=new Set(),remaining=new Map(),r=s.run;
+    if(!r?.completed)return ready;
+    for(const j of active(s,Rescue.entrance(r.zone))){
+      if(j.type!==3){
+        if(r.completed.includes(j.depth))ready.add(j);
+        continue;
+      }
+      const id=j.item;
+      if(!remaining.has(id)){
+        const stuck=(s.bag||[]).reduce((n,row)=>n+(row[0]===id&&row[2]?row[1]:0),0);
+        remaining.set(id,RescueBag.blocked(s,id)?0:RescueBag.amount(s,id)-stuck);
+      }
+      if(remaining.get(id)>0){
+        ready.add(j);
+        remaining.set(id,remaining.get(id)-1);
+      }
+    }
+    return ready;
+  }
   function settle(s){
     const r=s.run,lines=[];
     if(!r?.completed)return lines;
     const m=s.missions;
-    for(const j of active(s,Rescue.entrance(r.zone))){
-      if(j.type===3?!RescueItems.consume(s,j.item):!r.completed.includes(j.depth))continue;
+    const ready=readyJobs(s);
+    for(const j of ready)if(j.type===3)RescueItems.consume(s,j.item);
+    for(const j of ready){
       m.list.splice(m.list.indexOf(j),1);
       const windows=[],receipt=pay(s,j,windows);
       // Keep the settled client available for the Post Office scene after
@@ -344,5 +367,5 @@ window.RescueMissions=(()=>{
   }
   const townRoll=(s,max)=>random(init(s)).int(max);
   return {townRoll,init,load,refresh,seen,rating,summary,rank,ranks,accept,accepted,letter,conflict,active,details,task,place,
-    rewardText,species,start,objective,placeClient,rescue,settle};
+    rewardText,species,start,objective,placeClient,rescue,readyJobs,settle};
 })();

@@ -34,8 +34,10 @@ function start(zone=1){
   assert.equal(G.level(s,a),7);
   assert.equal(G.total(s,b),7381);
   assert.equal(s.run.recruitHP[b],G.stats("Rattata",10).hp-2);
+  s.run.gummiStats={[a]:{atk:3}};
   assert(!F.dismiss(s,s.partner));
   assert(F.dismiss(s,a));
+  assert(!s.run.gummiStats[a]);
   assert.equal(RescueStory.displayName(s,a),a);
   s.run.depth=R.zones[1].floors.length;
   R.advance(s);
@@ -45,7 +47,9 @@ function start(zone=1){
   assert.deepEqual(s.moves[b],["Quick Attack"]);
   assert.equal(G.total(s,b),7381);
   assert(F.join(s,b));
+  s.ginseng={[b]:{"Quick Attack":3}};
   assert(F.farewell(s,b));
+  assert(!s.ginseng[b]);
   assert.equal(RescueStory.displayName(s,b),b);
   assert(!s.moves[b]&&!s.exp[b]&&!s.levels[b]&&!F.party(s).includes(b));
 }
@@ -118,3 +122,15 @@ for(const zone of [26,58]){
   assert(!R.floor.guards.some(([name])=>name==="Mewtwo"));
 }
 console.log("Individual growth, capacity, checkpoints, revival, loss and escape passed.");
+{
+  const s=R.load({hero:"Bulbasaur",partner:"Pikachu",moves:{Bulbasaur:["Tackle","Growl","Vine Whip","Razor Leaf"]},
+    setMoves:{Bulbasaur:"Tackle"},ginseng:{Bulbasaur:{Tackle:3,"Vine Whip":2}}});
+  R.begin(s,1);
+  assert.equal(s.run.setMoves.Bulbasaur,"Tackle");
+  assert(RescueMoves.learn(s,"Bulbasaur","Sleep Powder",0));
+  assert(!s.run.setMoves.Bulbasaur&&!s.setMoves.Bulbasaur);
+  assert.deepEqual(s.ginseng.Bulbasaur,{"Vine Whip":2});
+  R.endRun(s);
+  assert(RescueMoves.forget(s,"Bulbasaur","Vine Whip"));
+  assert(!reload(s).ginseng);
+}

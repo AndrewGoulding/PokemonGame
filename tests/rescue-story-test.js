@@ -206,9 +206,11 @@ async function clear(id){
   const restoredTeam=continued.realms.rescue;
   assert(restoredTeam.postgamePending&&restoredTeam.cleared.includes(17));
   assert.equal(continued.location.map,Rescue.base);
+  await assert.rejects(RescueScreen.event(continued,"postgame",{say:async()=>{throw Error("interrupted");}}),/interrupted/);
+  assert(restoredTeam.postgamePending);
   const morning=[];
   for(let i=0;i<2;i++)await RescueScreen.event(continued,"postgame",{say:async lines=>morning.push(...lines)});
-  assert.deepEqual(morning.slice(0,-1),story.scene(restoredTeam,"postgame"));
+  assert.deepEqual(morning,story.scene(restoredTeam,"postgame"));
   assert.match(morning.join(" "),/Caterpie:.*Snubbull.*Metapod: He looks completely different/);
   assert(!Rescue.load(restoredTeam).postgamePending);
   assert.match(story.objective(restoredTeam),/Whiscash Pond/);

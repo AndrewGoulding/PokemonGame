@@ -8,6 +8,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
   },null,{out:"/tmp/rescue-submenus",storage:{"pokemon-sound":"off"}});
   const press=async(...keys)=>{for(const k of keys)await s.press(k,150);};
   const label=()=>s.eval(()=>document.querySelector(".rescue-opening")?.getAttribute("aria-label"));
+  const description=()=>s.eval(()=>document.querySelector(".rescue-opening")?.getAttribute("aria-description"));
   const open=async title=>{
     await s.page.waitForFunction(()=>Overworld.idle()&&!GbaMenus.showing);
     await s.wait(450);await press("Escape");
@@ -28,10 +29,14 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await press("x","x");
     await open("Team");await press("z");await s.shot("team");
     await press("z");assert.equal(await label(),"Stats");await s.shot("summary");
+    const stats=await description();
+    assert.match(stats,/Level/);
     for(const title of ["Status","Features","Info"]){
       await press("ArrowRight");assert.equal(await label(),title);
+      assert.notEqual(await description(),stats);
     }
     await press("x","ArrowDown","z","ArrowUp","z");
+    assert.equal(await description(),null);
     assert.equal(await label(),"Tactics");await s.shot("tactics");
     await press("ArrowDown","z");await s.shot("switch");
     await press("z");

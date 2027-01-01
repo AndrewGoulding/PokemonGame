@@ -351,7 +351,7 @@ window.Rescue = (() => {
   function visit(s,a,at,random=Math.random){
     const m=WORLD_MAPS[a.map];
     // A team change rebuilds the collision grid without respawning bystanders.
-    const previous=new Map(at?.map===a.map?m.signs.map(n=>[n.name,n.mood]):[]);
+    const previous=new Map(at?.map===a.map?m.signs.map(n=>[n.name,n]):[]);
     m.collision=a.ground.slice();m.signs.length=0;
     const spawn={map:a.map,x:a.entry[0],y:a.entry[1],facing:"up"};
     if(at&&at.x>=0&&at.x<m.width&&a.reachable.has(at.y*m.width+at.x)&&!travel(at))Object.assign(spawn,at);
@@ -361,18 +361,19 @@ window.Rescue = (() => {
     let slot=0;
     for(const name of RescueFriends.residents(s,a)){
       const profile=RescueFriends.profile(name);
-      const mood=previous.get(name)??Math.floor(random()*RescueScenes.areaMoods.length);
+      const old=previous.get(name);
+      const mood=old?.mood??Math.floor(random()*RescueScenes.areaMoods.length);
       const npc={name,mood,stationary:!profile.mobile||profile.size>=4};
-      face(npc,npc.stationary?0:Math.floor(Math.random()*8));
+      face(npc,old?.heading??(npc.stationary?0:Math.floor(Math.random()*8)));
       idleResident(npc);
       const [x,y]=a.spawns[slot++]||a.exit;
       const valid=k=>safe(m,a,k%m.width,Math.floor(k/m.width),npc,[spawn]);
       const distance=k=>(k%m.width-x)**2+(Math.floor(k/m.width)-y)**2;
-      let k=y*m.width+x;
+      let k=old?old.y*m.width+old.x:y*m.width+x;
       if(!valid(k))k=cells.slice().sort((u,v)=>distance(u)-distance(v)||u-v).find(valid);
       if(k===undefined)continue;
       sign(k%m.width,Math.floor(k/m.width),"resident:"+name,m);
-      Object.assign(m.signs.at(-1),npc,{origin:[k%m.width,Math.floor(k/m.width)]});
+      Object.assign(m.signs.at(-1),npc,{origin:old&&old.y*m.width+old.x===k?old.origin:[k%m.width,Math.floor(k/m.width)]});
     }
     return spawn;
   }

@@ -96,7 +96,7 @@ const state=p.realms.rescue;
 // This save jumps straight to a postgame boss without training on the way.
 state.levels.Bulbasaur=80;
 state.moves.Bulbasaur=["Tackle","Vine Whip"];
-Rescue.begin(state,23);
+Rescue.begin(state,23,351);
 state.run.depth=99;
 p.location=Rescue.install(state.run);
 // Scripted boss rooms have no loose berries. Place one to exercise save removal.
@@ -113,7 +113,7 @@ require("../ui/rescue");
 (async()=>{
   const prompts=[];
   const actions={
-    say:async()=>{},warp:async loc=>{loaded.location=loc;},
+    say:async()=>{},confirm:async()=>false,warp:async loc=>{loaded.location=loc;},
     choose:async(q,x,y,options)=>{
       prompts.push(q);
       const rescue=loaded.realms.rescue;
@@ -130,23 +130,25 @@ require("../ui/rescue");
   assert(bossExp>0);
   const start=Object.fromEntries(RescueFriends.party(rescue).map(n=>[n,RescueProgress.total(rescue,n)]));
   await require("./rescue-party-helper")(loaded,actions);
+  assert(rescue.run.messages.includes("Mewtwo was defeated!"));
   await RescueScreen.event(loaded,"goal",actions);
   for(const n of RescueFriends.party(rescue))assert.equal(RescueProgress.total(rescue,n),start[n]+bossExp);
-  assert(prompts[0].includes("Mewtwo"));
+  assert.equal(prompts[0],"Bulbasaur's moves");
   assert.deepEqual(rescue.cleared,[23]);
   assert.equal(loaded.location.map,Rescue.town);
   for(const [zone,depth,foes] of [[27,15,["Regirock"]],[27,25,["Regice"]],[27,35,["Registeel"]],[3,13,["Gengar","Ekans","Medicham"]],[94,3,["Blastoise","Feraligatr","Swampert"]]]){
     prompts.length=0;
     // Seed 58 exercises held turns between Team Meanies contacts.
-    Rescue.begin(rescue,zone,zone===3?58:undefined);
+    Rescue.begin(rescue,zone,zone===3?58:351);
     rescue.run.depth=depth;
     loaded.location=Rescue.install(rescue.run);
     if(Rescue.floor.guardSpawns){
       assert.deepEqual(Rescue.floor.guardSpawns.map(k=>Rescue.floor.objects[k]),foes);
       await require("./rescue-party-helper")(loaded,actions);
     }
+    const run=rescue.run;
     await RescueScreen.event(loaded,"goal",actions);
-    assert(prompts.some(q=>q.startsWith(foes[0])));
+    assert(run.messages.some(line=>foes.some(n=>line===n+" was defeated!")),foes.join());
     if(zone===27)assert.equal(rescue.run.depth,depth+1);
     else assert(rescue.cleared.includes(zone));
   }

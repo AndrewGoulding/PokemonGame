@@ -8,8 +8,7 @@ for(const zone of [0,1,4,7]){
   assert.equal(f.target,undefined,R.zones[zone].name);
   assert(f.tiles[f.goal]);
 }
-// Use the same board seed and encounter history on both paths. Market seeds
-// are independent, so compare each day's actual stock with its saved copy.
+// Both routes must produce identical stock and jobs on every new day.
 function route(interrupt){
   let s=R.load({hero:"Mudkip",partner:"Charmander",cleared:[0,1,2],story:["awake","friends"],
     records:{},market:{seed:1,tier:0,sold:0},money:90000});
@@ -34,7 +33,7 @@ function route(interrupt){
     N.deliver(copy);
     assert.deepEqual(J.refresh(copy),m);
     assert.deepEqual(copy.records.inbox,s.records.inbox);
-    days.push(structuredClone([m,s.records.inbox,s.records.news]));
+    days.push(structuredClone([m,s.records.inbox,s.records.news,s.market,I.market(s),I.market(s,1)]));
     if(interrupt)s=copy;
     if(day===5){
       assert.equal(s.records.inbox.length+s.missions.mail.length,4);
@@ -95,4 +94,48 @@ console.log("Nine days of board, mail, news, sold slots and repeat clears matche
   assert(team.recruits.includes(a)&&team.recruits.includes(b));
   assert.equal(RescueStory.displayName(team,b),"Squeak");
   console.log("Buried Relic retained both recruits through seven player saves and 99 floor transitions.");
+}
+
+// Walk the other 99-floor routes through the real floor installer. These are
+// transition tests, with no combat or story shortcuts asserted as victories.
+const longRoutes=R.groups.flatMap(g=>g[1]).filter(id=>id!==27&&R.floorCount(id)===99);
+assert.deepEqual(longRoutes.slice().sort((a,b)=>a-b),[20,23,26,58,62]);
+for(const id of longRoutes){
+  const name=R.zones[id].name,rule=R.rules(id);
+  let s=R.load({hero:"Mudkip",partner:"Charmander",levels:{Mudkip:57},cleared:[0,1,17],
+    story:["friends","Luminous Cave","Team formation"],leader:"Mudkip",bank:9999999,
+    storage:{55:999},money:99999,berries:2,market:{seed:id,tier:3,sold:1}});
+  J.init(s).seed=123;
+  R.begin(s,id,19000+id);
+  assert.equal(s.money,rule.money?99999:0);
+  assert.equal(s.berries,rule.items?2:0);
+  assert.equal(RescueFriends.level(s),rule.reset?1:57);
+  I.receive(s,55);
+  for(let depth=1;depth<=99;depth++){
+    assert.equal(s.run.depth,depth,name);
+    if([1,20,50,98,99].includes(depth)){
+      const before=s.run,tiles=Array.from(R.floor.tiles);
+      s=reload(s);R.install(s.run,s);
+      assert.deepEqual(s.run,before,name+" "+depth);
+      assert.deepEqual(Array.from(R.floor.tiles),tiles);
+      if(depth===50){
+        const loss=reload(s);
+        R.fail(loss);
+        assert.equal(RescueFriends.level(loss),57);
+        assert.equal(loss.bank,9999999);
+        assert.equal(loss.storage[55],999);
+        assert(!loss.cleared.includes(id));
+      }
+    }
+    R.advance(s);
+  }
+  s=reload(s);
+  assert(!s.run&&s.cleared.includes(id));
+  assert.equal(s.records.floors,99);
+  assert.equal(s.marketDay,1);
+  assert.equal(RescueFriends.level(s),57);
+  assert.equal(s.berries,rule.items?3:1);
+  assert.equal(s.bank,9999999);
+  assert.equal(s.storage[55],999);
+  console.log(name+" passed 99 floors, five reloads and a midpoint failure.");
 }

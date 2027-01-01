@@ -282,7 +282,12 @@
     if(/^rescue_/.test(name)){
       const def=RescueSoundtrack.songs[name.slice(7)];
       if(def?.loopEnd>200)return streamArea(name,def,offset,fade);
-      if(!dpSongs.has(name)&&!dpLoading.has(name))stopCurrent(fade);
+      // A missing optional cue stays cached as unavailable. Revisiting it
+      // must still silence the previous area, including a layered track.
+      if(!dpSongs.has(name)){
+        stopCurrent(fade);
+        layers?.leave(false);
+      }
     }
     if (/^(dp|rescue)_/.test(name) && !dpSongs.has(name)) {
       // (Not decoded yet: it starts once it is, if it's still the one wanted.)

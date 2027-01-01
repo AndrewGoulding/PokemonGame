@@ -19,7 +19,7 @@ for(const name of Object.keys(RescueGrowth)){
 }
 function team(){
   const s=Rescue.load({hero:"Bulbasaur",partner:"Pikachu",story:["friends"],recruits:["Pidgey"],training:2});
-  Rescue.begin(s,1);
+  Rescue.begin(s,1,351);
   return s;
 }
 const move={kind:"move",damage:1},linked={kind:"linked",damage:2};

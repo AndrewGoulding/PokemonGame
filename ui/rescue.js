@@ -1434,6 +1434,7 @@ window.RescueScreen=(()=>{
     function information(tabs,cursor=0,bottom=false){
       const offsets=tabs.map(([,lines])=>bottom?Math.max(0,lines.length-8):0);
       return choose(null,0,0,tabs.map(([title])=>title),{fullHeight:true,horizontal:true,cursor,
+        describe:i=>tabs[i][1].slice(offsets[i],offsets[i]+8).join("\n"),
         scroll(i,d){offsets[i]=Math.max(0,Math.min(tabs[i][1].length-8,offsets[i]+d));},
         render({g,box,text,width,panel,tab,fit,pointer,rect},i){
           const [title,lines]=tabs[i],start=offsets[i],gold="#ffdf56";
@@ -1469,8 +1470,8 @@ window.RescueScreen=(()=>{
         }});
     }
     async function pages(title,rows,credits=false){
-      const pages=rows.map((_,i)=>String(i+1));
-      return choose(null,0,0,pages,{fullHeight:true,horizontal:true,render:({g,box,text,width},i)=>{
+      const pages=rows.map((_,i)=>title+" "+(i+1)+" / "+rows.length);
+      return choose(null,0,0,pages,{fullHeight:true,horizontal:true,describe:i=>rows[i].join("\n"),render:({g,box,text,width},i)=>{
         const gold="#ffdf56";
         box(3,3,234,186);
         text(title,13,10,gold);
@@ -1549,8 +1550,8 @@ window.RescueScreen=(()=>{
       await say(speech("wishDeclined"));
     }
     async function morning(){
+      await say(scene("postgame"));
       delete s.postgamePending;
-      await say([...scene("postgame"),story.objective(s)+" Find Fly on Wyvern Hill to return to Sky Tower."]);
     }
     const displayName=n=>story.displayName(s,n);
     async function nameRecruit(key){
@@ -2649,8 +2650,9 @@ window.RescueScreen=(()=>{
         const papers=key==="mail"?s.records.inbox:[];
         while(group.length+posted.length+papers.length){
           const rows=posted.map(e=>({title:e.label,location:"Special mission",grade:"",status:""}));
+          const ready=J.readyJobs(s);
           for(const j of group){
-            const done=r&&j.zone===Rescue.entrance(r.zone)&&r.completed?.includes(j.depth);
+            const done=ready.has(j);
             const status=key==="list"?(done?"Done":j.active?"GO":""):J.accepted(s,j)?l.accepted:"";
             rows.push({...J.letter(j),status});
           }
@@ -2752,14 +2754,12 @@ window.RescueScreen=(()=>{
     }
     async function discovery(){
       if(!s.cleared.includes(17)||RescueEvolution.unlocked(s))return;
-      await say([...scene("evolution"),
-        "Only one Pokémon can enter Luminous Cave at a time."]);
+      await say(scene("evolution"));
       story.give(s,"Luminous Cave");
     }
     async function formation(){
       if(!RescueEvolution.unlocked(s)||F.flexible(s)||s.run)return;
-      await say([...scene("formation"),
-        "Use START → Team to send members home or change leaders."]);
+      await say(scene("formation"));
       F.unlockTeam(s);
     }
     async function teamMenu(){
@@ -2772,17 +2772,20 @@ window.RescueScreen=(()=>{
       const action=await pick(displayName(member),leader?["Check","Stand by all others"]:["Check","Make Leader","Stand By"]);
       if(action==="Check"){
         const stats=RescueProgress.stats(member,F.level(s,member),s);
-        const options=RescueEvolution.options(member);
-        const status=!options.length?"No further evolution":options.some(row=>
-          !RescueEvolution.check(s,member,row,row.items.filter(id=>RescueEvolution.available(s,id)>0),row.extra===12?1:0))?"Evolution possible":"Cannot evolve yet";
+        const routes=RescueEvolution.requirements(s,member);
+        const status=!routes.length?"No further evolution":routes.some(row=>!row.reason)?"Evolution possible":"Cannot evolve yet";
         return say([displayName(member)+" • "+F.home(member).name+"\n"+RescueProgress.summary(s,member),
-          "HP "+stats.hp+"   Atk "+stats.atk+"   Def "+stats.def+"\nIQ "+RescueIQ.points(s,member)+" • "+status,M.known(s,member).join(" / ")]);
+          "HP "+stats.hp+"   Atk "+stats.atk+"   Def "+stats.def+"\nIQ "+RescueIQ.points(s,member)+" • "+status,M.known(s,member).join(" / "),...evolutionInfo(member)]);
       }
       if(action==="Stand by all others"&&await confirm("Send everyone except "+displayName(member)+" home?")){
         for(const n of group.slice(1))F.standBy(s,n);
       }else if(action==="Make Leader")F.makeLeader(s,member);
       else if(action==="Stand By")F.standBy(s,member);
       window.Overworld?.follower.refresh();
+    }
+    function evolutionInfo(member){
+      return RescueEvolution.requirements(s,member).map(({target,needs,reason})=>
+        target+" • "+needs.join(", ")+"\n"+(reason||"Requirements met."));
     }
     async function cave(){
       if(!s.cleared.includes(17))return say("The rock is solid.");
@@ -2803,7 +2806,7 @@ window.RescueScreen=(()=>{
         const action=await pick(prompt,["Evolve","Information","Leave"]);
         if(action==="Evolve")break;
         if(action!=="Information")return say(voice.leave);
-        await say([...voice.info,"Offered items are lost on success. EXP returns to the start of your current level."]);
+        await say([...voice.info,...evolutionInfo(n),"Offered items are lost on success. EXP returns to the start of your current level."]);
         prompt=voice.repeat[0];
       }
       if(!RescueEvolution.options(n).length)return say(voice.final);
@@ -3036,6 +3039,7 @@ window.RescueScreen=(()=>{
         if(friend==="Smeargle"&&story.has(s,"base")&&!story.has(s,"Smeargle waiting")&&
           (s.cleared.includes(53)||story.has(s,"Smeargle rescued")))choices.push("Team Flag");
         choices.push("Check","IQ skills");
+        if(RescueEvolution.unlocked(s)&&RescueEvolution.options(friend).length)choices.push("Evolution");
         const treats=C.foodIDs.filter(i=>i>=86&&i<=102&&s[C.key(i)]);
         if(treats.length)choices.push("Give Gummi");
         if(active&&F.flexible(s))choices.push("Make Leader");
@@ -3053,6 +3057,7 @@ window.RescueScreen=(()=>{
             F.standBy(s,friend);
             await say(areaText("standby"));
             break;
+          case "Evolution":return say(evolutionInfo(friend));
           case "IQ skills":return skills(friend);
           case "Give Gummi":{
             const id=await pick("Give "+display+" a Gummi?",treats,i=>C.items[i].name+" x"+s[C.key(i)]);
@@ -3080,7 +3085,7 @@ window.RescueScreen=(()=>{
               RescueProgress.summary(s,friend),
               "HP "+profile.hp+"   Atk "+profile.atk+"   Def "+profile.def+"\nSp. Atk "+profile.spAtk+"   Sp. Def "+profile.spDef,
               M.known(s,friend).join(" / "),
-              line(friend,"summary_screen_quip")+" IQ: "+M.stars(RescueIQ.points(s,friend))+" stars",
+              line(friend,"summary_screen_quip")+" IQ: "+M.stars(RescueIQ.points(s,friend))+" stars ("+RescueIQ.points(s,friend)+" IQ)",
               B.held(s,friend)?"Holding "+I.label(B.held(s,friend))+".":"No held item."
             ]);
           }
@@ -3102,6 +3107,7 @@ window.RescueScreen=(()=>{
           }
           case "Say Farewell":
             if(!await confirm(display+" • "+areaText("release").join(" ")))return;
+            if(F.legendary.has(friend)&&!await confirm(display+" • "+areaText("releaseRare").join(" ")))return;
             if(!F.farewell(s,friend))return say("Make room for the held item before saying farewell.");
             await say(areaText("goodbye"));
             Rescue.visit(s,a,p.location);
@@ -3450,8 +3456,9 @@ window.RescueScreen=(()=>{
           if(title==="Quicksave or Give Up")return event(p,"suspend",actions);
           if(title==="Message log")await history();
           else if(title==="Mission objectives"){
+            const ready=J.readyJobs(s);
             const lines=J.active(s,Rescue.entrance(r.zone)).map(j=>J.place(j)+" • "+J.task(j)+
-              (r.completed?.includes(j.depth)?" (Done)":""));
+              (ready.has(j)?" (Done)":""));
             if(!lines.length)lines.push(Rescue.mission(s));
             await information([[title,lines.flatMap(line=>RescueOpening.wrap(line,207))]]);
           }else if(title==="Recruitment search"){

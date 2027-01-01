@@ -121,6 +121,7 @@ window.RescueOpening=(()=>{
     tick();
     function show(kind,label,paint){
       mode=canvas.dataset.mode=kind;
+      canvas.removeAttribute("aria-description");
       canvas.classList.toggle("naming-canvas",mode==="name");
       canvas.setAttribute("aria-label",label);
       draw=paint;render();
@@ -343,22 +344,23 @@ window.RescueOpening=(()=>{
         const label=[title,...rows.slice(start,start+size).map(row=>[row.status,row.title,row.location,row.grade].join(" "))];
         show(archive?"news-list":"missions",label.join("\n"),frame=>{
           box(4,3,232,185);
-          text(title,14,9,blue);
+          fit(title,14,9,145,blue);
           text("< "+(page+1)+" / "+pages+" >",194,9,gold,true);
           rect(13,24,214,1,blue);
           rows.slice(start,start+size).forEach((row,i)=>{
             const y=29+i*(archive?16:33),selected=start+i===cursor;
             if(selected)pointer(11+((frame>>4)&1),y);
+            const end=row.status?216-width(row.status):222;
             if(row.paper!=null){
               text("📰",22,y,blue);
-              text(row.title,35,y,row.status?gold:white);
+              fit(row.title,35,y,end-35,row.status?gold:white);
               if(row.status)text(row.status,222-width(row.status),y,blue);
               return;
             }
             const color=row.status?"#88f870":white;
-            text(row.title,24,y,color);
+            fit(row.title,24,y,187,color);
             text(row.grade,218,y,gold);
-            text(row.location,32,y+13,blue);
+            fit(row.location,32,y+13,end-32,blue);
             if(row.status)text(row.status,222-width(row.status),y+13,color);
           });
           rect(13,161,214,1,blue);
@@ -367,8 +369,8 @@ window.RescueOpening=(()=>{
             text(rows.length+" / 56",192,168,gold,true);
             return;
           }
-          text(rows[cursor].paper!=null?"START  Read":rank||"START  Info",14,168,blue);
           const total=RescueMissionData.letters.accepted+" "+count+"/8";
+          fit(rows[cursor].paper!=null?"START  Read":rank||"START  Info",14,168,202-width(total),blue);
           text(total,223-width(total),168,gold);
         });
       };
@@ -678,7 +680,11 @@ window.RescueOpening=(()=>{
       if(opts.render){
         // Destination atlas and journal pages share the Rescue Team font.
         const surface={g,rect,box,text,width,panel,tab,fit,pointer};
+        const describe=()=>{
+          if(opts.describe)canvas.setAttribute("aria-description",opts.describe(cursor));
+        };
         show("pages",items[cursor],()=>opts.render(surface,cursor));
+        describe();
         return GbaMenus.keys(k=>{
           if(k==="a")return cursor;
           if(k==="b"&&!opts.ignoreB)return -1;
@@ -686,6 +692,7 @@ window.RescueOpening=(()=>{
           if(opts.scroll&&["up","down"].includes(k))opts.scroll(cursor,k==="up"?-1:1);
           if(d.includes(k))cursor=(cursor+items.length+(k===d[0]?-1:1))%items.length;
           canvas.setAttribute("aria-label",items[cursor]);
+          describe();
         });
       }
       const lines=prompt?wrap(prompt,214):[];

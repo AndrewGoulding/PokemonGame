@@ -24,8 +24,12 @@ window.RescueRecords=(()=>{
       squareGuest:["food","apple"].includes(data.squareGuest)?data.squareGuest:null
     };
     const a=s.records;
-    a.inbox=valid(data.inbox,n=>Number.isInteger(n)&&n>=0&&n<56&&!a.news.includes(n))
-      .slice(0,4-(s.missions?.mail.length||0)).sort((x,y)=>x-y);
+    const pending=valid(data.inbox,n=>Number.isInteger(n)&&n>=0&&n<56&&!a.news.includes(n))
+      .sort((x,y)=>x-y);
+    // Preserve over-capacity mail from older saves without evicting jobs.
+    a.inbox=pending.splice(0,Math.max(0,4-(s.missions?.mail.length||0)));
+    a.news.push(...pending);
+    if(RescueMissions.rank(s.missions?.points||0)===6)RescueStory.give(s,"Lucario Statue");
     a.read=valid(data.read,n=>a.news.includes(n)||a.inbox.includes(n));
     if(s.story.includes("Munchlax"))s.records.munchDay=0;
     if(s.story.includes("Munchlax Apple"))s.records.appleDay=0;
@@ -91,7 +95,6 @@ window.RescueRecords=(()=>{
     const expanded=s.story.includes("Team Meanies")||s.cleared.includes(3);
     const numbered=()=>{
       let i=0;
-      for(const id of a.inbox)if(id<50)i=Math.max(i,id+1);
       while(i<(expanded?50:3)){
         if(available(i))return i;
         i++;
@@ -114,12 +117,13 @@ window.RescueRecords=(()=>{
   }
   // B24E 0xA1F94 and P01 0x13A554. Only entering the Square can
   // draw a guest. The absolute market day persists across saving and travel.
-  function enterSquare(s,from,random=Math.random){
+  function enterSquare(s,from,random){
     const a=s.records;
     if(!s.cleared.includes(17)||from===Rescue.office||s.marketDay<a.nextSquareRoll||
        a.munchDay||a.appleDay||RescueStory.at(s,"visitor").length||
        s.story.includes("Clear Wing")&&!s.story.includes("Farewell")||
        RescueStory.relicNews(s))return;
+    random??=RescueItems.visitorRoll(s);
     const visit=Math.floor(random()*256)===0;
     a.nextSquareRoll=s.marketDay+(visit?4:1);
     if(visit)a.squareGuest=random()<0.5?"food":"apple";

@@ -177,3 +177,18 @@ for(const boundary of [50,500,1500,3000,7500,15000]){
     "9b3c83ab81e9f12029ed5d82f880d465498b7e80af13631c1bf3d8def02f776b");
 }
 console.log("Mission generation, save, clients, escorts, delivery, item checks, ranks and payouts passed.");
+{
+  const s=team(),m=s.missions;
+  m.list=[job(2,3),job(3,3),{...job(4,3),active:false}];
+  s.berries=2;
+  Rescue.begin(s,1);
+  RescueBag.sticky(s,RescueBag.slots(s).find(row=>row[0]===55));
+  const copy=Rescue.load(s);
+  assert.deepEqual([...J.readyJobs(copy)].map(j=>j.depth),[2]);
+  J.settle(copy);
+  assert.equal(copy.berries,1);
+  assert.deepEqual(copy.missions.list.map(j=>j.depth),[3,4]);
+  assert.equal(J.readyJobs(copy).size,0);
+  RescueBag.clean(copy);
+  assert.equal(J.readyJobs(copy).size,1);
+}
