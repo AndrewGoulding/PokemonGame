@@ -2,7 +2,13 @@
 // Every attempt owns its cards, zones and links, even on an immediate retry.
 window.DuelPuzzles=(()=>{
   "use strict";
-  const tiers=["Beginner","Intermediate","Advanced","Ultimate Masters"];
+  // Retain source IDs for saved clears. Display numbers follow tier order.
+  const tiers=["Beginner","Intermediate","Advanced"];
+  const difficulty={wct06_18:"begin",wct06_16:"inter",wct06_29:"inter",wct06_22:"advance"};
+  function groups(){
+    return ["begin","inter","advance"].map(tier=>
+      DUEL_PUZZLES.filter(row=>(difficulty[row.id]??row.id.split("_")[0])===tier));
+  }
   function create(puzzle,opts){
     const DM=DuelMonsters;
     const d=DM.create({...opts,first:0,decks:[[],[]],puzzle:true});
@@ -29,5 +35,5 @@ window.DuelPuzzles=(()=>{
     }
     return d;
   }
-  return {tiers,create};
+  return {tiers,groups,create};
 })();

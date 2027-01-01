@@ -383,6 +383,7 @@ window.DuelCircuit=(()=>{
       });
     }finally{canvas.classList.add("hidden");}
   }
+  const puzzleName=i=>"Puzzle "+String(i+1).padStart(2,"0");
   async function puzzleGrid(canvas,rows,tier,cleared,cursor){
     let visible=true;
     const view=panel(canvas,()=>{if(visible)paint();});
@@ -394,12 +395,12 @@ window.DuelCircuit=(()=>{
       text(tier+" puzzles",12,25,19,white);
       text("Win this turn",466,25,16,mint,160,true);
       for(const [i,row] of rows.entries()){
-        const x=12+i%4*115,y=39+Math.floor(i/4)*91;
+        const x=12+i%5*92,y=39+Math.floor(i/5)*91;
         const side=row.players[0],no=side.hand[0]||side.zones[0][1];
-        thumbnail(view,no,"Puzzle "+row.id.slice(-2),x,y,111,87,62,cursor===i);
+        thumbnail(view,no,puzzleName(i),x,y,88,87,62,cursor===i);
         if(cleared[row.id]){
-          box(x+66,y+4,41,17,"#123635");
-          text("CLEAR",x+68,y+17,11,mint,37);
+          box(x+43,y+4,41,17,"#123635");
+          text("CLEAR",x+45,y+17,11,mint,37);
         }
       }
       const [you,foe]=rows[cursor].players;
@@ -414,14 +415,21 @@ window.DuelCircuit=(()=>{
       return await GbaMenus.keys(k=>{
         if(k==="a")return cursor+1;
         if(k==="b")return -1;
-        const delta={left:-1,right:1,up:-4,down:4}[k];
-        if(delta){cursor=(cursor+rows.length+delta)%rows.length;paint();}
+        if(k==="left"||k==="right"){
+          cursor=(cursor+rows.length+(k==="left"?-1:1))%rows.length;
+        }else if(k==="up"||k==="down"){
+          // Wrap within this column, skipping the empty cells in the last row.
+          const first=cursor%5,last=first+5*Math.floor((rows.length-1-first)/5);
+          if(k==="up")cursor=cursor===first?last:cursor-5;
+          else cursor=cursor===last?first:cursor+5;
+        }else return;
+        paint();
       });
     }finally{visible=false;canvas.classList.add("hidden");}
   }
   async function puzzles(player,{menu,clear,persist,canvas}){
     const cleared=player.flags.duelPuzzles ||= {};
-    const groups=DuelPuzzles.tiers.map((_,i)=>DUEL_PUZZLES.slice(12*i,12*i+12));
+    const groups=DuelPuzzles.groups();
     let tier=0;
     for(;;){
       const labels=groups.map((rows,i)=>DuelPuzzles.tiers[i]+"  "+rows.filter(r=>cleared[r.id]).length+"/"+rows.length);
@@ -440,7 +448,7 @@ window.DuelCircuit=(()=>{
           let result;
           try{
             result=await DuelScreen.open({cards:YUGIOH_CARDS,you:player.name,puzzle,
-              foe:{name:"Puzzle "+puzzle.id.slice(-2)},startLP:puzzle.players.map(p=>p.lp)});
+              foe:{name:puzzleName(cursor)},startLP:puzzle.players.map(p=>p.lp)});
           }finally{DuelScreen.close();}
           if(result.winner===0){
             cleared[puzzle.id]=true;
@@ -448,7 +456,7 @@ window.DuelCircuit=(()=>{
             if(cursor<rows.length-1)cursor++;
             break;
           }
-          if(await menu("Puzzle "+puzzle.id.slice(-2)+" • Try again?",["Retry","Puzzle list"])!==0)break;
+          if(await menu(puzzleName(cursor)+" • Try again?",["Retry","Puzzle list"])!==0)break;
         }
       }
     }

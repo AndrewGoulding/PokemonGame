@@ -273,6 +273,13 @@ function attempt(row,steps){
 (async()=>{
   const snapshot=JSON.stringify(DUEL_PUZZLES),cards=[];
   assert.equal(DUEL_PUZZLES.length,40);
+  assert.deepEqual(DuelPuzzles.tiers,["Beginner","Intermediate","Advanced"]);
+  const groups=DuelPuzzles.groups();
+  for(const [tier,rows] of groups.entries()){
+    assert.deepEqual(rows.slice(0,12),DUEL_PUZZLES.slice(tier*12,tier*12+12));
+  }
+  assert.deepEqual(groups.map(rows=>rows.slice(12).map(row=>row.id)),
+    [["wct06_18"],["wct06_16","wct06_29"],["wct06_22"]]);
   for(const [i,row] of DUEL_PUZZLES.entries()){
     if(i>=36)assert.equal(row.id,"wct06_"+[16,18,22,29][i-36]);
     else assert.equal(row.id,["begin","inter","advance"][Math.floor(i/12)]+"_"+String(i%12+1).padStart(2,"0"));
