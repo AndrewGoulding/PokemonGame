@@ -35,7 +35,7 @@ const solutions={
     "Battle Phase","Zombyra the Dark attacks","Panther Warrior"
   ],
   7:[
-    "Flip Summon Penguin Soldier",[3, 4],"Summon Steel Ogre Grotto #2","Penguin Soldier","Battle Phase",
+    "Flip Summon Penguin Soldier",[4, 5],"Summon Steel Ogre Grotto #2","Penguin Soldier","Battle Phase",
     "Steel Ogre Grotto #2 attacks","Wall of Illusion","Muka Muka attacks","Mushroom Man attacks"
   ],
   8:[
@@ -270,9 +270,13 @@ const solutions={
     "Summoned Skull attacks"
   ],
   wc07_06: [
-    "Activate Metal Reflect Slime","Activate Creature Swap","Metal Reflect Slime",
-    "Battle Phase","Big Koala attacks","Metal Reflect Slime",
-    "Blue-Eyes White Dragon attacks"
+    "Activate Metal Reflect Slime","Activate Metal Reflect Slime","Activate Confiscation",
+    "Blue-Eyes White Dragon","Summon The Wicked Eraser",[0, 1, 2],
+    "Activate Creature Swap","The Wicked Eraser","Activate The Shallow Grave",
+    "Big Koala","Activate Book of Taiyou","Big Koala",
+    "Activate Book of Taiyou","Face-down card","Battle Phase",
+    "Blue-Eyes White Dragon attacks","Blue-Eyes White Dragon","Big Koala attacks",
+    "The Wicked Eraser"
   ],
   wc07_14: [
     "Activate Autonomous Action Unit","Granadora","Battle Phase",
@@ -303,11 +307,11 @@ const solutions={
     "Magician of Black Chaos","Despair from the Dark attacks","Castle of Dark Illusions attacks"
   ],
   wc07_40: [
-    "Activate Book of Moon","Man-Eater Bug","Activate Swords of Revealing Light",
-    "Activate The Shallow Grave","Gemini Elf","Activate Book of Taiyou",
-    "Gemini Elf","Summon Tsukuyomi","Man-Eater Bug",
-    "Activate Nobleman of Crossout","Face-down card","Battle Phase",
-    "Gemini Elf attacks"
+    "Activate Book of Moon","Penguin Soldier","Summon Tsukuyomi",
+    "Man-Eater Bug","Flip Summon Penguin Soldier",[0, 1],
+    "Activate Swords of Revealing Light","Activate The Shallow Grave","Gemini Elf",
+    "Activate Nobleman of Crossout","Face-down card","Activate Book of Taiyou",
+    "Gemini Elf","Battle Phase","Gemini Elf attacks"
   ],
   wc07_56: [
     "Summon Pinch Hopper","Battle Phase","Pinch Hopper attacks",

@@ -83,12 +83,8 @@ for tier, keys in tiers.items():
         row = parse_puzzle('wc07_' + key, data, lambda cid: numbers[ids[cid]])
         for pair in replacements.get(key, []):
             replace(row, *pair)
-        player, opponent = row['players']
-        if key == '06':
-            # A Set Yellow Luster Shield leaves Slime at 3000 DEF after the swap.
-            shield = next(z for z in opponent['zones'] if z[1] == catalog.index('Yellow Luster Shield'))
-            shield[2] = 0
-        elif key == 's004':
+        if key == 's004':
+            player = row['players'][0]
             # Green Baboon can't trigger during damage calculation or summon
             # three copies at once. Start two in play and supply a field clear.
             player['hand'].append(catalog.index('Raigeki'))

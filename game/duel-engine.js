@@ -2765,9 +2765,6 @@
     if (!c) return; const z = await d.specialSummon(link.p, c, { how: "special" });
     if (z && link.zone && d.locate(link.zone)) { link.zone.data.bound = z; z.data.boundTo = link.zone; } };
   define("Soul Resurrection", DM.EFFECTS[N("Call of the Haunted")]);
-  define("The Shallow Grave", { activate: { resolve: async (d, link) => {
-    for (const p of [link.p, 1 - link.p]) { if (d.freeMonsterZone(p) < 0) continue; const c = await d.pickCard(p, "Set which monster from your Graveyard?", graveMonsters(d, p, (c) => !C.isExtra(c.no)));
-      if (c) await d.specialSummon(p, c, { faceUp: false, defense: true }); } } } });
   define("Dimension Distortion", reviveFrom("Special Summon which removed monster?", (d, p) => d.players[p].banished, (c) => !c.faceDown));
   DM.EFFECTS[N("Dimension Distortion")].activate.can = (d, ctx) => !d.players[ctx.p].grave.length && H.canSummonHere(d, ctx.p) && d.players[ctx.p].banished.some((c) => !c.faceDown && C.isMonster(c.no));
   define("Battery Charger", reviveFrom("Revive which Batteryman?", (d, p) => d.players[p].grave, (c) => /Batteryman/.test(C.name(c.no)), { lp: 500 }));
@@ -6876,14 +6873,14 @@
 
   // Man-Eater Bug: targets now.
   define("Man-Eater Bug", { flip: async (d, link) => {
-    if (!(await H.target(d, link, "Destroy which monster?", (x) => x !== link.zone, { area: "monster" }))) return;
+    if (!(await H.target(d, link, "Destroy which monster?", (x) => (x !== link.zone || !d.inDamageStep), { area: "monster" }))) return;
     const z = H.t(d, link);
     if (z) await d.destroy(z, "effect");
   } });
 
   // Penguin Soldier: up to 2 targets (Lord of D. keeps Dragons out of them).
   define("Penguin Soldier", { flip: async (d, link) => {
-    const zs = await d.pickZones(link.p, "Return up to 2 monsters to their owners' hands.", (x) => x !== link.zone && !(d.liveWith("noTargetDragons") && H.isType(d, x, "Dragon")), { area: "monster", count: 2, min: 0 });
+    const zs = await d.pickZones(link.p, "Return up to 2 monsters to their owners' hands.", (x) => (x !== link.zone || !d.inDamageStep) && !(d.liveWith("noTargetDragons") && H.isType(d, x, "Dragon")), { area: "monster", count: 2, min: 0 });
     for (const z of zs || []) if (d.locate(z)) await d.toHand(z.card, "effect");
   } });
 
@@ -10304,6 +10301,30 @@
     const e=D.effectOf(c.no),rule=D.summonRule(c.no);
     return !c.faceDown&&C.isMonster(c.no)&&!e?.noSpecial&&!e?.noGraveSpecial&&(!rule||(!rule.strict&&c.proper));
   };
+  // Both players need a legal revival. Discarding a Special Summon-only
+  // monster that was never properly summoned cannot enable The Shallow Grave.
+  const shallowTargets=(d,p)=>free(d,p)&&!d.liveWith("jamBreeding",p)
+    ? d.players[p].grave.filter(c=>revivable(c)&&d.allowedSummon(p,C.attribute(c.no),C.type(c.no),false))
+    : [];
+  define("The Shallow Grave",{activate:{
+    can:d=>[0,1].every(p=>shallowTargets(d,p).length),
+    targetFirst:true,
+    target:async(d,l)=>{
+      const pick=q=>d.pickCard(q,"Set which monster from your Graveyard?",shallowTargets(d,q),null,{cancel:!!l.selecting});
+      if(l.selecting){
+        l.selected=await pick(l.p);
+        return !!l.selected;
+      }
+      l.data.group=[l.selected||await pick(l.p),await pick(1-l.p)];
+      return l.data.group.every(Boolean);
+    },
+    resolve:async(d,{p,data})=>{
+      for(const [i,c] of data.group.entries()){
+        const q=i===0?p:1-p;
+        if(shallowTargets(d,q).includes(c))await d.specialSummon(q,c,{faceUp:false,defense:true});
+      }
+    }
+  }});
   const room=(d,p)=>free(d,p)?5-d.monsters(p).length:0;
   const reviveGroup=async(d,p,group)=>{
     let count=0;

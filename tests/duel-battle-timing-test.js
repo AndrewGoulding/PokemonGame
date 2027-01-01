@@ -174,7 +174,27 @@ async function absorption() {
     }
   }
 }
+function ritualAndRevivalRequirements() {
+  const d = duel(() => 0);
+  d.phase = "main1";
+  const [me, them] = d.players;
+  me.zones[0] = null;
+  const available = name => d.mainActions(0).some(o => o.label === "Activate " + name);
+  me.hand.push(card("Contract with the Abyss"), card("Relinquished"), card("Dark Magician"));
+  assert(!available("Contract with the Abyss"));
+  me.hand.push(card("Copycat"));
+  assert(available("Contract with the Abyss"));
+
+  me.hand.push(card("The Shallow Grave"));
+  me.grave.push(card("Big Koala"));
+  assert(!available("The Shallow Grave"));
+  them.grave.push(card("Valkyrion the Magna Warrior", 1));
+  assert(!available("The Shallow Grave"));
+  them.grave.push(card("Blue-Eyes White Dragon", 1));
+  assert(available("The Shallow Grave"));
+}
 (async()=>{
+  ritualAndRevivalRequirements();
   await absorption();
   await catalog();
   await timing();
