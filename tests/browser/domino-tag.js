@@ -4,7 +4,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
   const s=await T.start(p=>{
     Realms.enter(p,"hub");Realms.enter(p,"duel");
     Object.assign(p.flags,{duelSolomonHome:true,duelSolomonSoulTaken:true,duelKingdomArrived:true,duelFinalsSeen:true,
-      duelKingdom:{chips:4,wins:{},met:{para:true,dox:true}}});
+      duelKingdom:{chips:10,wins:{weevil:true,mai:true,mako:true,phantom:true,rex:true,bakura:true,panik:true,bonz:true},met:{para:true,dox:true}}});
     DuelClub.prepare(p.realms);
     const deck=KameGame.classmate("DominoHigh_Person7").nos;
     DuelClub.gain(p.realms,deck);
@@ -43,11 +43,11 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.press("ArrowDown");await s.press("ArrowDown");await s.press("z");
     await idle();
     assert.deepEqual(await s.eval(()=>matches[0]),[["Para",40],["Yugi",40],["Dox",40]]);
-    assert.deepEqual(await s.eval(()=>Game.player.flags.duelKingdom.wins),{para:true,dox:true});
+    assert(await s.eval(()=>Game.player.flags.duelKingdom.wins.para && Game.player.flags.duelKingdom.wins.dox));
     await place("DK_Cave",11,5);
     await s.press("z");await idle();
     assert.equal(await s.eval(()=>matches.length),1);
-    assert.equal(await s.eval(()=>Game.player.flags.duelKingdom.chips),6);
+    assert.equal(await s.eval(()=>Game.player.flags.duelKingdom.chips),10);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
   }finally{await s.close();}
 })();

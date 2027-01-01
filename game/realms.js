@@ -82,6 +82,9 @@ window.Realms = (() => {
       const earned=kingdom.sites.flatMap(s=>s.foes||[]).filter(k=>run.wins[k]).length;
       run.chips=Math.min(kingdom.goal,Math.max(run.chips||0,kingdom.start+earned));
       delete run.finished;
+      // Preserve existing castle rounds. Return out-of-order saves to a reachable map.
+      const site=kingdom.sites.find(s=>s.map===p.location.map);
+      if(site && !kingdom.accessible(run,site))p.location={map:"RD_40",x:7,y:8,facing:"up"};
     }
     const r=p.realms, realm=WORLD_MAPS[p.location.map]?.realm;
     if(realm==="alefgard"){
@@ -151,7 +154,7 @@ window.Realms = (() => {
     if(f.duelKingdomCleared)return false;
     const island=f.duelKingdomArrived;
     if(script==="Domino_Kaiba" || script==="Domino_Mokuba")
-      return !!island && f.duelKingdom?.chips>=kingdom.goal;
+      return !!island && !!f.duelKingdom && kingdom.qualified(f.duelKingdom);
     if(script==="Domino_Practice_weevil" || script==="Domino_Practice_rex")return !!island;
     if(!/^DominoHigh_Person1[2-5]$/.test(script))return false;
     if(island || f.duelSolomonSoulTaken || (f.duelSolomonTaken && !f.duelSolomonHome) ||
@@ -167,23 +170,33 @@ window.Realms = (() => {
       {map:"RD_40",name:"Landing",x:7,y:8,marker:[112,104]},
       {map:"DK_Glade",name:"Moth Glade",x:7,y:7,marker:[62,85],foes:["weevil"]},
       {map:"DK_Meadow",name:"Harpie Meadow",x:7,y:7,marker:[62,46],foes:["mai"]},
-      {map:"DK_Beach",name:"Shell Beach",x:7,y:8,marker:[172,88],foes:["mako","rex"]},
-      {map:"DK_Woods",name:"Forest Camp",x:7,y:6,marker:[112,66],foes:["phantom","panik","bakura"]},
-      {map:"DK_Cave",name:"Bone Cave",x:3,y:8,marker:[172,48],foes:["bonz","para","dox","keith"]},
-      {map:"DK_Gate",name:"Castle Steps",x:7,y:8,marker:[112,32]},
+      {map:"DK_Beach",name:"Shell Beach",x:7,y:8,marker:[172,88],foes:["mako","phantom","rex"]},
+      {map:"DK_Woods",name:"Forest Camp",x:7,y:6,marker:[112,66],foes:["bakura","panik"]},
+      {map:"DK_Cave",name:"Bone Cave",x:3,y:8,marker:[172,48],foes:["bonz","para","dox"]},
+      {map:"DK_Gate",name:"Castle Steps",x:7,y:8,marker:[112,32],stage:0},
       {map:"DK_Hall",name:"Duel Hall",x:7,y:8,marker:[139,14],stage:1},
       {map:"DK_Throne",name:"Pegasus Castle",x:7,y:8,marker:[85,14],stage:4}
     ],
     bracket:["kaiba","mai","keith","joey","pegasus"],
-    available(run,key) {
-      return !run.wins[key];
+    // Site and opponent order are the story order. The brothers share one duel.
+    next(run) {
+      if(run.stage>0)return;
+      for(const site of this.sites){
+        const key=site.foes?.find(k=>!run.wins[k]);
+        if(key)return {site,key};
+      }
+    },
+    qualified(run) {
+      return run.chips>=this.goal && !this.next(run);
     },
     accessible(run,site) {
-      return !site.stage || (run.chips>=this.goal && (run.stage||0)>=site.stage);
+      if(site.stage!=null)return this.qualified(run) && (run.stage||0)>=site.stage;
+      const next=this.next(run);
+      return !next || this.sites.indexOf(site)<=this.sites.indexOf(next.site);
     },
     advance(run,key,result) {
       const stage=run.stage||0;
-      if(run.chips<this.goal || this.bracket[stage]!==key || result?.winner!==0)return false;
+      if(!this.qualified(run) || this.bracket[stage]!==key || result?.winner!==0)return false;
       run.stage=stage+1;
       return true;
     },
@@ -196,16 +209,13 @@ window.Realms = (() => {
     opponents(key) {
       return key==="para" || key==="dox" ? ["para","dox"] : [key];
     },
-    chipsAtStake(run,key) {
-      const remaining=this.opponents(key).filter(k=>this.available(run,k)).length;
-      return Math.max(0,Math.min(this.goal-run.chips,remaining));
-    },
-    official(run, key) {
-      return run.chips > 0 && this.chipsAtStake(run,key)>0;
+    official(run,key) {
+      const next=this.next(run);
+      return !!next && !run.wins[key] && this.opponents(next.key).includes(key);
     },
     settle(run, key, result) {
       if (result?.winner!==0 || !this.official(run,key)) return 0;
-      const gain=this.chipsAtStake(run,key);
+      const gain=Math.max(0,Math.min(this.goal-run.chips,this.opponents(key).length));
       for(const k of this.opponents(key))run.wins[k]=true;
       run.chips+=gain;
       return gain;

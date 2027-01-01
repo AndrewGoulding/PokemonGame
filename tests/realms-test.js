@@ -571,6 +571,8 @@ console.log("All 129 Duel Monsters maps have assets and routes in the travel and
   f.duelKingdomArrived=true;
   const run=rules.enter(f);
   assert.equal(run.chips,2);
+  assert.deepEqual(rules.sites.filter(site=>rules.accessible(run,site)).map(s=>s.map),["RD_40","DK_Glade"]);
+  assert.equal(rules.settle(run,"mai",{winner:0}),0);
   for(const result of [undefined,{winner:-1},{winner:null},{winner:1,reason:"conceded"},{winner:1}]){
     assert.equal(rules.settle(run,"weevil",result),0);
     assert.equal(run.chips,2);
@@ -579,14 +581,36 @@ console.log("All 129 Duel Monsters maps have assets and routes in the travel and
   assert.equal(rules.settle(run,"weevil",{winner:0}),1);
   for(const winner of [0,1]) assert.equal(rules.settle(run,"weevil",{winner}),0);
   assert.equal(run.chips,3);
-  for(let i=0;i<7;i++)assert.equal(rules.settle(run,"opponent"+i,{winner:0}),1);
+  const maps=()=>rules.sites.filter(site=>rules.accessible(run,site)).map(s=>s.map);
+  assert.deepEqual(maps(),["RD_40","DK_Glade","DK_Meadow"]);
+  for(const [key,count] of [["mai",4],["mako",4],["phantom",4],["rex",5],["bakura",5],["panik",6],["bonz",6]]){
+    assert.equal(rules.next(run).key,key);
+    assert.equal(rules.settle(run,"para",{winner:0}),0);
+    assert.equal(rules.settle(run,key,{winner:0}),1);
+    assert.equal(maps().length,count);
+  }
+  assert(!rules.advance(run,"kaiba",{winner:0}));
+  assert(rules.official(run,"para") && rules.official(run,"dox"));
+  const beforeTag=JSON.parse(JSON.stringify(run));
+  rules.settle(run,"para",{winner:0});
+  assert.equal(maps().at(-1),"DK_Gate");
   assert.equal(run.chips,10);
   assert(!rules.official(run,"next"));
   assert.equal(rules.settle(run,"next",{winner:0}),0);
   require("../ui/realms");
+  assert.deepEqual(DominoStory.islandPeople("RD_40",run),[]);
+  assert.deepEqual(DominoStory.islandPeople("RD_42",run),[]);
+  for(const key of Object.keys(run.wins))assert(DominoStory.afterDuel[key],key);
+  const beach=wins=>DominoStory.islandPeople("DK_Beach",{wins:{weevil:true,mai:true,...wins}})
+    .map(p=>p.script).filter(k=>!k.endsWith("support"));
+  assert.deepEqual(beach({}),["Domino_Island_mako"]);
+  assert.deepEqual(beach({mako:true}),["Domino_Island_mako","Domino_Island_phantom"]);
+  assert.deepEqual(beach({mako:true,phantom:true}),["Domino_Island_mako","Domino_Island_phantom","Domino_Island_rex"]);
+  assert.deepEqual(DominoStory.islandPeople("DK_Hall",{...run,stage:4}).filter(p=>p.script.includes("after_")).map(p=>p.script),
+    ["Domino_Island_after_joey","Domino_Island_after_mai","Domino_Island_after_keith"]);
   // Check the walkable area with the actual tournament actors occupying tiles.
   for (const site of rules.sites) {
-    const people=DominoStory.islandPeople(site.map,run);
+    const people=DominoStory.islandPeople(site.map,{...run,stage:5},true);
     const m=WORLD_MAPS[site.map], at=(x,y)=>y*m.width+x;
     const blocked=new Set(people.map(p=>at(p.x,p.y)));
     const reached=new Set([at(site.x,site.y)]);
@@ -606,31 +630,31 @@ console.log("All 129 Duel Monsters maps have assets and routes in the travel and
     assert(m.triggers.some(t=>reached.has(at(t.x,t.y))),site.map);
   }
   for(const key of ["para","dox"]){
+    const tag=JSON.parse(JSON.stringify(beforeTag));
     for(const winner of [null,1]){
-      const attempt={chips:2,wins:{}};
-      assert.equal(rules.settle(attempt,key,{winner}),0);
-      assert.equal(attempt.chips,2);
-      for(const opponent of ["para","dox"])assert(rules.official(attempt,opponent));
+      rules.settle(tag,key,{winner});
+      assert.deepEqual(tag,beforeTag);
     }
-    const tag={chips:4,wins:{}};
-    assert.equal(rules.settle(tag,key,{winner:0}),2);
-    assert.equal(tag.chips,6);
-    assert.deepEqual(tag.wins,{para:true,dox:true});
-    for(const k of ["para","dox"])assert(!rules.official(tag,k));
-    const legacy={chips:4,wins:{para:true}};
-    assert.equal(rules.settle(legacy,key,{winner:0}),1);
-    assert.equal(legacy.chips,5);
-    const near={chips:9,wins:{}};
-    assert.equal(rules.settle(near,key,{winner:0}),1);
-    assert.equal(near.chips,10);
+    rules.settle(tag,key,{winner:0});
+    assert(tag.wins.para && tag.wins.dox && rules.qualified(tag));
+    assert.equal(tag.chips,10);
+    assert(!rules.official(tag,key));
   }
   const stuck={chips:1,wins:{weevil:true,mai:true,bonz:true}};
   const legacyPlayer=Player.create("RED");
   legacyPlayer.flags.duelKingdom={...stuck,finished:{rex:true}};
   const repaired=Player.load(JSON.parse(Player.serialize(legacyPlayer))).player.flags.duelKingdom;
   assert.equal(repaired.chips,5);
-  assert(rules.official(repaired,"rex"));
+  assert(rules.official(repaired,"mako"));
+  assert(!rules.official(repaired,"rex"));
   assert(!rules.official(repaired,"mai"));
+  legacyPlayer.location={map:"DK_Cave",x:3,y:8,facing:"up"};
+  const moved=Player.load(JSON.parse(Player.serialize(legacyPlayer))).player;
+  assert.equal(moved.location.map,"RD_40");
+  assert(moved.flags.duelKingdom.wins.bonz);
+  legacyPlayer.flags.duelKingdom={stage:2,chips:10,wins:{weevil:true}};
+  legacyPlayer.location={map:"DK_Hall",x:7,y:8,facing:"up"};
+  assert.equal(Player.load(JSON.parse(Player.serialize(legacyPlayer))).player.location.map,"DK_Hall");
   for(const id of [12,13,14,15]){
     const script="DominoHigh_Person"+id;
     assert(Realms.awayFromDomino({duelSolomonTaken:true},script));

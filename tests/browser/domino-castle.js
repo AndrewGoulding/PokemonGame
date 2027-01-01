@@ -4,12 +4,12 @@ const T=require("./lib"),assert=require("node:assert/strict");
   const s=await T.start(p=>{
     Realms.enter(p,"hub");Realms.enter(p,"duel");
     Object.assign(p.flags,{duelSolomonHome:true,duelSolomonSoulTaken:true,duelKingdomArrived:true,duelFinalsSeen:true,
-      duelKingdom:{chips:9,wins:{weevil:true,mai:true,rex:true,panik:true,bonz:true,para:true,dox:true}}});
+      duelKingdom:{chips:10,wins:{mako:true,phantom:true,bakura:true,weevil:true,mai:true,rex:true,panik:true,bonz:true,para:true,dox:true}}});
     DuelClub.prepare(p.realms);
     const deck=KameGame.classmate("DominoHigh_Person7").nos;
     DuelClub.gain(p.realms,deck);
     p.realms.decks[0].main=deck;
-  },{map:"RD_40",x:12,y:8,facing:"up"},{out:"/tmp/castle"});
+  },{map:"RD_40",x:7,y:8,facing:"up"},{out:"/tmp/castle"});
   const until=async fn=>{
     for(let i=0;i<90;i++){
       if(await s.eval(fn))return;
@@ -47,8 +47,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       }
     }
 
-    await s.press("z");await travel(["Right"],"DK_Beach");
-    await place("DK_Beach",10,8);await challenge("Mako Tsunami");
+    await s.walk("down",1);await travel(["Right"],"DK_Beach");
     assert.equal((await s.player()).flags.duelKingdom.chips,10);
     await checkCity(false);
     await place("DK_Beach",7,8);await s.walk("down",1);await travel(["Left","Up","Up"],"DK_Gate");

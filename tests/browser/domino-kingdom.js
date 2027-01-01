@@ -21,10 +21,10 @@ const T=require("./lib"),assert=require("node:assert/strict");
   const idle=()=>until(()=>Overworld.idle());
   const chips=async n=>assert.equal((await s.player()).flags.duelKingdom.chips,n);
   async function challenge(result){
-    const before=await s.eval(r=>{window.outcome=r;return matches.length;},result);
+    const before=await s.eval(r=>{window.outcome=r;return window.beforeMatch=matches.length;},result);
     await s.press("z");
-    await until(()=>GbaMenus.showing==="yesno");
-    await s.press("z");await idle();
+    await until(()=>matches.length>window.beforeMatch);
+    await idle();
     assert.equal(await s.eval(()=>matches.length),before+1,JSON.stringify(result));
   }
   try {
@@ -39,7 +39,10 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await until(()=>!!document.querySelector(".kingdom-live"));
     await s.wait(300);await s.shot("ceremony");
     await until(()=>!!document.querySelector(".kingdom-map"));
-    await s.press("ArrowLeft");await s.press("z");
+    assert.equal(await s.eval(()=>document.querySelectorAll(".dm-marker").length),3);
+    await s.press("ArrowLeft");
+    assert.equal(await s.eval(()=>document.querySelector(".dm-name").textContent),"Moth Glade");
+    await s.press("z");
     await until(()=>document.querySelectorAll(".duel-speech canvas").length===2);
     await s.shot("moth");await idle();
     assert.equal((await s.player()).location.map,"DK_Glade");
@@ -48,7 +51,9 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.shot("wager");await s.press("x");await idle();await chips(2);
     await challenge({winner:0});await chips(3);
     assert((await s.player()).flags.duelKingdom.wins.weevil);
-    await s.press("z");await idle();
+    await s.press("z");
+    await until(()=>document.querySelector("#textbox").textContent.includes("Weevil:"));
+    await idle();
     assert.equal(await s.eval(()=>matches.length),1);
     await s.walk("left",2);
     for(let i=0;i<5 && await s.eval(()=>Overworld.position().y<9);i++)await s.walk("down",1);

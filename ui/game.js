@@ -4026,9 +4026,7 @@
     const rules=Realms.kingdom;
     const places=rules.sites.filter(site=>rules.accessible(run,site)).map(site=>{
       const [x,y]=site.marker;
-      const remaining=site.foes?.filter(k=>rules.available(run,k) && run.chips<rules.goal).length;
-      const name=site.name+(remaining==null?"":remaining?"  "+remaining+" left":"  ✓");
-      return {map:site.map,x,y,name,site,preview:"assets/world/maps/"+(WORLD_MAPS[site.map].image||site.map)+".png"};
+      return {map:site.map,x,y,name:site.name,site,preview:"assets/world/maps/"+(WORLD_MAPS[site.map].image||site.map)+".png"};
     });
     places.push({name:"Ferry to Domino",map:"ferry",x:112,y:121,preview:"assets/world/maps/RD_24.png"});
     return places;
@@ -4052,7 +4050,7 @@
     const rules=Realms.kingdom, map=player.location.map;
     const stage=run.stage||0;
     const travel="Step on the gold arrow to travel.";
-    if(run.chips<rules.goal)return say(["Kaiba: Come back with ten Star Chips. You have "+run.chips+".",travel]);
+    if(!rules.qualified(run))return say("Finish the island route first.");
     if(map==="DK_Gate" && stage>0)return say(["Kaiba: Your next stop is the Duel Hall.",travel]);
     if(map==="DK_Hall" && stage>=4)return say(["Joey: Go get Grandpa back! Head to Pegasus Castle.",travel]);
     const key=rules.bracket[stage]||"pegasus";
@@ -4084,6 +4082,7 @@
       await realmWarp({map:"RD_07",x:5,y:5,facing:"up"});
       await say("Solomon: The next time a package comes from Industrial Illusions, I'm sending it straight back!");
     }else if(key==="kaiba" || key==="joey"){
+      Overworld.refreshPeople();
       await say([key==="joey"?"Croquet: Pegasus Castle is open to the champion.":"The Duel Hall is open.",travel]);
     }else{
       await Overworld.act([{who:sprite,moves:["walk_right","walk_right","walk_right"]}]);
@@ -4107,25 +4106,17 @@
     const key=script==="Domino_Weevil"?"weevil":script.slice("Domino_Island_".length);
     const status=()=>"Star Chips: "+run.chips+" / "+rules.goal;
     if(key==="travel")return dominoMap();
+    if(key.startsWith("after_"))return say(DominoStory.afterDuel[key.slice(6)]);
     if(key==="castle")return castleMatch(run);
     if(key==="support"){
       if(f.duelKingdomCleared)return say("Grandpa's back at Kame Game. Joey calls every day with news about Serenity.");
       if(await DominoStory.conversation(player.location.map,run,say,multichoice))await persist();
       return;
     }
-    if (script==="Domino_KingdomYugi") {
-      await say([status(),f.duelKingdomCleared?"Yugi: We did it! Grandpa's safe at home.":run.chips>=rules.goal?
-        "Yugi: You're qualified! Talk to Téa to head to "+(run.stage>=4?"Pegasus Castle":run.stage?"the Duel Hall":"the Castle Steps")+".":
-        "Yugi: Find Téa by the lift to explore. Each win earns you a Star Chip."]);
-      return;
-    }
     const weevil=key==="weevil";
     if(!DominoStory.trail[key])return;
-    const official=rules.official(run,key);
-    if(!official || f.duelKingdomCleared) return say(run.chips>=rules.goal ?
-      "Your glove is full. The qualifiers are over." : "You already faced this opponent. Look for another duel on the island map.");
+    if(!rules.official(run,key) || f.duelKingdomCleared)return say(DominoStory.afterDuel[key]);
     const tag=rules.opponents(key).length===2;
-    if(key==="keith" && !run.wins.dox)return say("Keith: Get past Para and Dox first. Then we'll talk.");
     const [,,,name,line,ask,won]=DominoStory.trail[key];
     if (weevil && !f.duelWeevilMet) {
       await DominoStory.weevilIntro(say);
@@ -4136,26 +4127,27 @@
     }
     let rival=YUGIOH_DUELISTS[key];
     if(tag){
-      const gain=rules.chipsAtStake(run,key);
-      const wager="Win "+gain+" Star Chip"+(gain===1?"":"s")+".";
+      const wager="Win to open the castle path.";
       if(!await confirm(name+": Tag duel against Para and Dox? "+wager+"\n"+status()))return;
       const partners=rules.tagPartners.map(k=>YUGIOH_DUELISTS[k]);
       const pick=await multichoice("Who will be your tag partner?",0,0,[...partners.map(p=>p.name),"Cancel"]);
       if(!partners[pick])return;
       rival={...YUGIOH_DUELISTS.para,tag:[partners[pick],YUGIOH_DUELISTS.dox]};
-    }else if (!await confirm(name+": "+ask+" Win one Star Chip.\n"+status()))return;
+    }else if (!await confirm(name+": "+ask+(run.chips<rules.goal?" Win one Star Chip.":"")+"\n"+status()))return;
     const result=await duelActivity("match",rival);
     if (!result) return;
     if(result.winner===1)return islandDefeat(run);
-    const change=rules.settle(run,key,result);
-    if(change>0){
+    rules.settle(run,key,result);
+    if(result.winner===0){
       await say([name+": "+won,status()]);
       if(weevil)await say("Joey: That's for Exodia! Way to go, {PLAYER}!");
-      if(key==="phantom" || key==="bakura")Overworld.refreshPeople();
+      Overworld.refreshPeople();
       if(key==="phantom")await say(["The disguise slips. A tournament eliminator hands you Kaiba's deck.",
         "Tristan: That message on the terminal… It's from Kaiba! He shut down the hologram from Domino. He's alive!"]);
       await DominoStory.islandAfter(key,run,say);
-      if(run.chips===rules.goal)await say("Your glove is full! Travel to the Castle Steps and challenge Kaiba.");
+      const next=rules.next(run);
+      if(!next)await say("The path to the Castle Steps is open!");
+      else if(next.site.map!==player.location.map)await say(next.site.name+" is now on the island map.");
     }else{
       await say(["The duel ends in a draw. Your Star Chips are safe.",status()]);
     }
@@ -4363,7 +4355,7 @@
       if (await confirm(ask)) await duelActivity("match",YUGIOH_DUELISTS[key]);
       return;
     }
-    if (script.startsWith("Domino_Island_") || script === "Domino_KingdomYugi" || script === "Domino_Weevil") return islandDuelist(script);
+    if (script.startsWith("Domino_Island_") || script === "Domino_Weevil") return islandDuelist(script);
     if (script === "Domino_TimeMachine") return returnToHub();
     if (script === "Domino_Manhole" || script === "Domino_ManholeUp") {
       const down = script === "Domino_Manhole";
@@ -15397,7 +15389,7 @@
         canSurf: () => !!FieldMoves.user(player, "Surf"), strength: () => strengthOn, boulderPushed: (map, def) => window.UnovaRecords?.boulder(player, map, def.localId || def.id),
         // (Johto's Gyms: Ecruteak's darkness, Violet's lift.)
         iceBlockStopped: def => { if (Sinnoh.snowballStopped(player, def, Overworld.personPosition(def.localId))) { applyPatches(player.location.map); Overworld.removePerson(def); } },
-        darkness: (map) => Sinnoh.darkness(map) || (map === PYRAMID_FLOOR ? hoennFrontier.pyramidDark() : gymmicks.darkness(map)), drawMap: (g, map, x, y) => { KartScreen.gate(g,map,x,y); AlefgardScreen.draw(g,map,x,y,player); BikiniBottom.draw(g,map,x,y,player.realms); if(map==="RealmHub")UltimaxScreen.drawPc(g,x,y); if (map==="RD_24") DominoStory.drawDeck(g,x,y); if(map.startsWith("DK_"))DominoStory.drawExit(g,map,x,y); gymmicks.drawMap(g, map, x, y); johtoSafari.drawMap(g, map, x, y); SinnohRadar.draw(g,map,x,y,player); Unova.draw(g,map,x,y,player); if(window.CivicMapArt)CivicMapArt.draw(g,map,x,y); if(window.RegionAmbience)RegionAmbience.render(g,map,x,y); if(window.GalarArt)GalarArt.draw(g,map,x,y); if(window.AlolaArt)AlolaArt.draw(g,map,x,y); if(window.PaldeaArt)PaldeaArt.draw(g,map,x,y); if(window.RegionTerrainDetail)RegionTerrainDetail.draw(g,map,x,y); if(window.RegionInteriorTiles)RegionInteriorTiles.draw(g,map,x,y); if(window.AuthoredRegionArt)AuthoredRegionArt.draw(g,map,x,y); },
+        darkness: (map) => Sinnoh.darkness(map) || (map === PYRAMID_FLOOR ? hoennFrontier.pyramidDark() : gymmicks.darkness(map)), drawMap: (g, map, x, y) => { KartScreen.gate(g,map,x,y); AlefgardScreen.draw(g,map,x,y,player); BikiniBottom.draw(g,map,x,y,player.realms); if(map==="RealmHub")UltimaxScreen.drawPc(g,x,y); if (map==="RD_24") DominoStory.drawDeck(g,x,y); if(map==="RD_40" || map.startsWith("DK_"))DominoStory.drawExit(g,map,x,y); gymmicks.drawMap(g, map, x, y); johtoSafari.drawMap(g, map, x, y); SinnohRadar.draw(g,map,x,y,player); Unova.draw(g,map,x,y,player); if(window.CivicMapArt)CivicMapArt.draw(g,map,x,y); if(window.RegionAmbience)RegionAmbience.render(g,map,x,y); if(window.GalarArt)GalarArt.draw(g,map,x,y); if(window.AlolaArt)AlolaArt.draw(g,map,x,y); if(window.PaldeaArt)PaldeaArt.draw(g,map,x,y); if(window.RegionTerrainDetail)RegionTerrainDetail.draw(g,map,x,y); if(window.RegionInteriorTiles)RegionInteriorTiles.draw(g,map,x,y); if(window.AuthoredRegionArt)AuthoredRegionArt.draw(g,map,x,y); },
         faced: (map, x, y, surfing) => johtoSafari.faced(map, x, y, surfing),
         boulderFell: (def) => {
           // (3F's boulder through the hole: it's on 2F now.)
