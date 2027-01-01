@@ -4061,8 +4061,7 @@
     if(!run.castleMet?.[key]){
       if(key==="kaiba"&&run.story?.brother)await say(["You tell Kaiba how Mokuba gave back the stolen glove.",
         "Kaiba: He was trying to save my company? That idiot. He could've gotten hurt.","Kaiba looks away and quietly shuts his briefcase."]);
-      if(key==="mai"&&run.wins.panik)await say(["Mai drops a handful of Star Chips into your palm.",
-        "Mai: I told you I'd pay you back. Now do me a favor. Forget the whole thing when we duel."]);
+      if(key==="mai"&&run.wins.panik)await say("Mai: I paid my debt on those steps. Now do me a favor and give me your best game.");
       if(key==="joey")await say(["Joey: For weeks I kept thinking about what I'd say to Serenity if I lost.",
         "Joey: Then I called her. You know what she asked me? Whether I was having fun.",
         "Joey: I am. So don't you dare go easy on me, {PLAYER}."]);
@@ -4082,6 +4081,10 @@
       await realmWarp({map:"RD_07",x:5,y:5,facing:"up"});
       await say("Solomon: The next time a package comes from Industrial Illusions, I'm sending it straight back!");
     }else if(key==="kaiba" || key==="joey"){
+      if(key==="kaiba"){
+        await say("Your place in the finals is secure, but Yugi is still sitting on the steps after his own loss to Kaiba.");
+        await DominoStory.cutaway("friendship");
+      }
       Overworld.refreshPeople();
       await say([key==="joey"?"Croquet: Pegasus Castle is open to the champion.":"The Duel Hall is open.",travel]);
     }else{

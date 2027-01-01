@@ -177,6 +177,101 @@ window.DominoStory = (() => {
     if(Overworld.position().map==="SC_57") look.drawScale=arenaScale(sprite);
     Overworld.addObject(sprite,{x,y,facing},look);
   }
+  // These are spectator scenes. Each runs inside a one-time story transition
+  // (boarding, a first victory or first entering the hall), never a duel reward.
+  const cutaways={
+    cabin:["Private cabin",["Mai","mai"],["Rex","rex"],[
+      [1,"You get a porthole, a real bed and a lock on the door. Perks of making the finals."],
+      [0,"And you've got a deck. Care to put the room on the line? Shuffle these for me."],
+      [1,"Four calls in a row! I cut that deck myself. How do you know what's coming?"],
+      [0,"You keep watching my hands, Rex. You should be watching your Life Points.", "Harpie Lady"],
+      [1,"Zero?! Aw, great. Where am I supposed to sleep?"],
+      [0,"I hear there's a lovely sea breeze on deck. Don't forget your pillow."]
+    ]],
+    glove:["Shell Beach",["Yugi","yami_yugi"],["Mokuba","mokuba"],[
+      [1,"I took that kid's glove so I could challenge you. If I beat you, Pegasus might leave my brother's company alone.", "Man-Eating Plant"],
+      [0,"Mokuba? You came all this way on your own?", "Winged Dragon, Guardian of the Fortress #1"],
+      [1,"My plant's gone. Fine! I'll send Krokodilus after your dragon!", "Krokodilus"],
+      [0,"Look at the dock. That boy's about to be sent home. What would Seto do if someone took your deck?"],
+      [1,"...He'd come get it back. Put your cards away, Yugi. I'll return the glove myself."],
+      [0,"We'll go together. There's still time to catch him."]
+    ]],
+    darkness:["Forest clearing",["Mai","mai"],["Panik",null],[
+      [0,"I've got eight chips riding on this. Sisters, circle the field until you find him!", "Harpie Lady Sisters"],
+      [1,"See that little patch of light? That's the last of your field disappearing.", "Castle of Dark Illusions"],
+      [0,"Something's moving under the castle! Pull up!"],
+      [1,"Too late. One strike takes all three. Those last eight hundred points are gone."],
+      [0,"Take the chips. I'm going to find out what you hid in that darkness."]
+    ]],
+    disks:["Forest camp",["Joey","joey"],["Kaiba","kaiba"],[
+      [1,"If you're going to challenge me, put this on. The disk projects your monsters wherever you throw it."],
+      [0,"With five hundred points left, I think I finally got the hang of it. Red-Eyes, take down that Horseman!", "Red-Eyes Black Dragon","Rabid Horseman"],
+      [1,"One good throw. Now what do you have left to protect your dragon?", "Blue-Eyes White Dragon"],
+      [0,"Red-Eyes! ...Six hundred points of damage. That's the duel."],
+      [1,"Keep the lesson. I'll take the disk. I've got a brother to find."],
+      [0,"Next time I'll have a follow-up. You can count on it."]
+    ]],
+    friendship:["Castle steps",["Téa","tea"],["Mai","mai"],[
+      [0,"Yugi lost his chips to Kaiba. He's afraid to pick up his deck again. Let me earn him a way in."],
+      [1,"My spare chips against your best effort. Let's see it!", "Harpie Lady","Petit Angel"],
+      [0,"Losing my first monster doesn't mean I have to give up. Waboku buys me another turn.", "Waboku"],
+      [0,"Yugi, remember how many times you told me to look at my whole hand? I finally did.", "Shining Friendship","Silver Bow and Arrow","Elf's Light"],
+      [1,"I could sweep those spells away with the card I set...", "Harpie's Feather Duster"],
+      [1,"But look at him. He's picking up his deck. I concede, Téa. Take the chips."],
+      [0,"Come on, Yugi. We're walking through those doors together."]
+    ]],
+    creator:["Castle exhibition",["Kaiba","kaiba"],["Pegasus","pegasus"],[
+      [0,"Put Mokuba's soul on the line. You can have mine if I lose."],
+      [1,"How generous! Even your dragon wants to join my little cartoon.", "Toon World","Blue-Eyes Toon Dragon"],
+      [0,"Read my mind all you like. I'll play straight from the top of my deck.", "Blue-Eyes White Dragon"],
+      [1,"Then let's see how many cards you have left once your own virus gets into that deck.", "Dragon Piper","Crush Card Virus"],
+      [0,"One card left. Monster Reborn! Bring back Saggi!", "Monster Reborn","Saggi the Dark Clown"],
+      [1,"Bickuribox takes the clown. Your turn, Kaiba. Go ahead and draw.", "Bickuribox"],
+      [0,"The deck's empty... Mokuba, I'm sorry."],
+      [1,"Two brothers, two portraits. I'll keep you side by side."]
+    ]],
+    eye:["Shadow Game",["Bakura","yami_bakura"],["Pegasus","pegasus"],[
+      [1,"The guests have gone home. How did you get into my study?"],
+      [0,"I followed the Ring. Every needle points to the same thing. Your Millennium Eye."],
+      [1,"Then you know what it can do. I can see the move you're about to make."],
+      [0,"Look deeper. Which of the minds inside this body did you read?"],
+      [1,"The light from the Ring... It's swallowing the Eye's power!"],
+      [0,"The Shadow Game is over. The Eye comes with me."]
+    ]]
+  };
+  async function cutaway(id){
+    const [title,left,right,turns]=cutaways[id];
+    const stage=document.createElement("div");
+    stage.className="kingdom-duel";
+    stage.dataset.duel=id;
+    const heading=document.createElement("strong");
+    heading.textContent=title;
+    stage.append(heading);
+    for(const [name,portrait] of [left,right]){
+      const seat=document.createElement("div");
+      const image=new Image();
+      image.alt=name;
+      if(portrait)image.src="assets/yugioh/portraits-reshef/"+portrait+".png";
+      else{
+        // Panik is hidden in the dark. Use his existing island sprite.
+        seat.className="hidden-duelist";
+        image.src="assets/world/sprites/rd_person_030.png";
+      }
+      seat.append(image,document.createTextNode(name));
+      stage.append(seat);
+    }
+    document.querySelector(".screen").append(stage);
+    try{
+      for(const [index,[side,text,...cards]] of turns.entries()){
+        stage.dataset.side=side;
+        if(id==="eye" && index===turns.length-2){
+          stage.classList.add("ring-wins");
+          await Overworld.shake(6,{x:1,y:1});
+        }
+        await speech(side?right[0]:left[0],text,cards);
+      }
+    }finally{stage.remove();}
+  }
   async function speech(name,text,cards=[],tape=null,toss=null) {
     Screen.say("");
     const layer=document.createElement("div");
@@ -476,6 +571,7 @@ window.DominoStory = (() => {
       await speech("Yugi","Here, Joey. This one's for your deck. Give it a chance when you're out of options.",["Time Wizard"]);
       await speech("Joey","A clock with a mustache? Well, you're the expert. I'll make room.");
       await say("Joey carefully slips the card into his deck, then puts Serenity's tape back in his pocket.");
+      await cutaway("cabin");
       guest("rd_weevil",11,5,"left");
       await say("Domino's lights fade into the distance. A familiar voice cuts through the wind.");
       await Overworld.act([{who:"rd_weevil",moves:["walk_left","walk_left","walk_left"]}]);
@@ -616,10 +712,15 @@ window.DominoStory = (() => {
 
   async function islandAfter(key,run,say){
     const story=run.story||{};
-    if(key==="mako")await say(["Mako: My father tied that knot. We were caught in a storm, and he lashed me to the mast.",
-      "Mako: When I woke up, he was gone. So was the lifeboat. That's why I'm saving for a boat of my own.",
-      "Joey: To go look for him?","Mako: Aye. Now turn those fish before you burn our lunch!"]);
-    if(key==="mako")await say(["Joey: Look up the beach! Is that Kaiba?", "Yugi: That's his deck, but something about that duelist feels wrong."]);
+    if(key==="mako"){
+      await say(["Mako: My father tied that knot. We were caught in a storm, and he lashed me to the mast.",
+        "Mako: When I woke up, he was gone. So was the lifeboat. That's why I'm saving for a boat of my own.",
+        "Joey: To go look for him?","Mako: Aye. Now turn those fish before you burn our lunch!"]);
+      await say("A boy in a mask runs up the beach. A stolen dueling glove hangs loose on his wrist.");
+      await cutaway("glove");
+      await say(["Mokuba hands back the glove. Two of Pegasus's guards seize him at the dock.",
+        "Joey: Look up the beach! Is that Kaiba?", "Yugi: That's his deck, but something about that duelist feels wrong."]);
+    }
     if(key==="phantom")await speech("Joey","Rex wants to bet his Red-Eyes against my Time Wizard. Come talk to me before you face him.",["Time Wizard","Red-Eyes Black Dragon"]);
     if(key==="mai")await say(["Joey: Hang on. That good smell was coming from the cards?",
       "Mai: Every Harpie has her own perfume. You should try it, Wheeler. Start with your jacket."]);
@@ -633,16 +734,21 @@ window.DominoStory = (() => {
       await speech("Rex","A deal's a deal. Take care of him, Wheeler.",["Red-Eyes Black Dragon"]);
       await say("Joey: {PLAYER}, look at my hands. I can't even get the card in the sleeve.");
     }
-    if(key==="panik")await say(["Mai reaches for the chips, then closes your hand around them.",
-      "Mai: I lost these fair and square. I can't take them.","Téa: Then borrow them. You can give them back at the castle.",
-      "Mai: You'd better get there, then. I hate owing people."]);
+    if(key==="panik"){
+      await say(["Mai reaches for the chips, then closes your hand around them.",
+        "Mai: I lost these fair and square. I can't take them.","Téa: Then borrow them. You can give them back at the castle.",
+        "Mai: You'd better get there, then. I hate owing people."]);
+      await say("A helicopter scatters the embers of the campfire. Kaiba steps out carrying two metal disks.");
+      await cutaway("disks");
+    }
     if(key==="bakura"){
       if(story.card)await speech("Tristan","That's more like it. Your face is back where it belongs.",[story.card]);
       await say(["Bakura: Did I fall asleep? Why's everyone looking at me like that?",
         "Téa: You asked us to pick our favorite cards. Do you remember anything after that?",
         "Bakura: Just a voice. It sounded like mine, but it was coming from the Ring."]);
+      await cutaway("darkness");
+      await say("Mai: An eliminator called Panik took my chips! Look for his fortress in the shadows.");
     }
-    if(key==="bakura")await say("Mai: An eliminator called Panik took my chips! Look for his fortress in the shadows.");
     if(key==="bonz")await say(["A slab of stone grinds across the entrance.",
       "Bonz: Keith! We're still in here!",run.wins.dox?"Téa: Good thing we already opened those doors. Come on, Bonz.":"Téa: Save your breath. There's light coming from those two doors."]);
     if(key==="bonz")await say("Téa: Para and Dox guard the exit. Pick a partner for the tag duel!");
@@ -714,6 +820,10 @@ window.DominoStory = (() => {
       }
       return;
     }
+    if(key==="DK_Hall" && run.stage===1){
+      await say("Croquet: Before the semifinals, Mr. Pegasus has a private challenge to settle. You may watch from the balcony.");
+      await cutaway("creator");
+    }
     const lines={
       DK_Beach:["Joey: Smell that? Somebody's cooking fish!","Mako: That fish was my lunch! Come over here and explain yourselves!"],
       DK_Woods:["A campfire flickers between the trees. A whistle cuts through the dark.","Tristan: Bakura has a game set up by the fire. Come help me pick a card."],
@@ -762,6 +872,10 @@ window.DominoStory = (() => {
       "Solomon: Yugi? The nurse says I've been asleep for days. Did I miss the tournament?",
       "Yugi: Grandpa! We've got quite a story for you.",
       "You hand Joey the tournament prize check.","Joey: For Serenity? I don't know what to say. Wait till I call her!",
+      "As the others head for the ferry, a door closes in the east wing."]);
+    await cutaway("eye");
+    await say(["The study falls silent. The Millennium Eye is gone.",
+      "On the ferry, Bakura wakes up with no memory of leaving the group.",
       "Duelist Kingdom complete! Solomon is back at Kame Game."]);
   }
   async function opening(say) {
@@ -781,5 +895,5 @@ window.DominoStory = (() => {
     await speech("Weevil","Afraid? I won the finals! Just wait until my little friend here grows wings.",["Petit Moth","Cocoon of Evolution","Great Moth"]);
     await say("Joey: Remember the finals, {PLAYER}? Don't give that cocoon time to hatch!");
   }
-  return {speech,conversation,islandAfter,afterDuel,kaiba,tower,invitation,finals,videotape,voyage,drawDeck,arena,trail,castle,islandPeople,drawExit,islandScene,triumph,opening,weevilIntro};
+  return {speech,cutaway,conversation,islandAfter,afterDuel,kaiba,tower,invitation,finals,videotape,voyage,drawDeck,arena,trail,castle,islandPeople,drawExit,islandScene,triumph,opening,weevilIntro};
 })();

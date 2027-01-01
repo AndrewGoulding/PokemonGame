@@ -1,0 +1,59 @@
+"use strict";
+const T=require("./lib"),assert=require("node:assert/strict");
+(async()=>{
+  const s=await T.start(p=>{
+    Realms.enter(p,"hub");Realms.enter(p,"duel");
+    Object.assign(p.flags,{duelSolomonHome:true,duelSolomonSoulTaken:true,duelKingdomArrived:true,
+      duelKingdom:{chips:4,wins:{weevil:true,mai:true}}});
+    DuelClub.prepare(p.realms);
+    const deck=KameGame.classmate("DominoHigh_Person7").nos;
+    DuelClub.gain(p.realms,deck);
+    p.realms.decks[0].main=deck;
+  },{map:"DK_Beach",x:10,y:8,facing:"up"},{out:"/tmp/kingdom-scenes"});
+  try{
+    await s.boot();
+    const observe=()=>s.eval(()=>{
+      Screen.setCharDelay(1);
+      window.duels=[];window.scenes=[];
+      new MutationObserver(list=>{
+        for(const m of list)for(const el of m.addedNodes)if(el.dataset?.duel)scenes.push(el.dataset.duel);
+      }).observe(document.querySelector(".screen"),{childList:true});
+      DuelScreen.open=async({foe})=>{duels.push(foe.name);return {winner:window.lose?1:0};};
+      CardShop.results=async()=>{};
+    });
+    await observe();
+    const shots=new Set();
+    async function challenge(map,x,y){
+      await s.eval(loc=>Overworld.teleport(loc),{map,x,y,facing:"up"});
+      const before=await s.eval(()=>duels.length);
+      await s.press("z");
+      for(let i=0;i<100;i++){
+        const state=await s.eval(()=>({idle:Overworld.idle(),scene:document.querySelector(".kingdom-duel")?.dataset.duel,
+          cards:document.querySelectorAll(".duel-speech canvas").length}));
+        if(state.idle)break;
+        if(state.scene && state.cards && !shots.has(state.scene)){
+          shots.add(state.scene);await s.wait(280);await s.shot(state.scene);
+        }
+        await s.press("z",70);
+      }
+      assert(await s.eval(()=>Overworld.idle()));
+      assert.equal(await s.eval(()=>duels.length),before+1);
+    }
+    await s.eval(()=>{window.lose=true;});
+    await challenge("DK_Beach",10,8);
+    assert.deepEqual(await s.eval(()=>scenes),[]);
+    await s.eval(()=>{window.lose=false;});
+    await challenge("DK_Beach",10,8);
+    assert.deepEqual(await s.eval(()=>scenes),["glove"]);
+    assert(await s.eval(()=>Save.write(Game.player).ok));
+    await s.page.reload();await s.boot();await observe();
+    await challenge("DK_Beach",4,6);
+    await challenge("DK_Beach",8,7);
+    await challenge("DK_Woods",11,6);
+    await challenge("DK_Woods",4,5);
+    assert.deepEqual(await s.eval(()=>scenes),["darkness","disks"]);
+    assert.equal((await s.player()).flags.duelKingdom.chips,9);
+    assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
+    console.log("Beach and forest cutaways passed, including loss, retry and reload.");
+  }catch(e){await s.shot("failure");throw e;}finally{await s.close();}
+})();

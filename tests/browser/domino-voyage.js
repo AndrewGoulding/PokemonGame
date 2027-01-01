@@ -38,6 +38,8 @@ const T=require("./lib"),assert=require("node:assert/strict");
       const {x,y}=Overworld.personPosition(id);return [x,y];
     })),[[3,5],[4,5],[5,5],[6,5]]);
     await s.wait(450);await s.shot("boarding");
+    await until(()=>!!document.querySelector('[data-duel="cabin"] + .duel-speech canvas'));
+    await s.wait(300);await s.shot("cabin");
     await until(()=>document.querySelector("#textbox").textContent.replace(/\s+/g," ").includes("Five cards"));
     await s.wait(500);await s.shot("weevil");
     assert.equal(await s.eval(()=>document.querySelectorAll(".duel-speech canvas").length),5);

@@ -35,7 +35,10 @@ const T=require("./lib"),assert=require("node:assert/strict");
   try{
     await s.boot();
     await s.eval(()=>{
-      Screen.setCharDelay(1);window.matches=[];
+      Screen.setCharDelay(1);window.matches=[];window.cutaways=[];
+      new MutationObserver(list=>{
+        for(const m of list)for(const el of m.addedNodes)if(el.dataset?.duel)cutaways.push(el.dataset.duel);
+      }).observe(document.querySelector(".screen"),{childList:true});
       DuelScreen.open=async({foe})=>{matches.push(foe.name);return {winner:window.lose?1:0};};
       CardShop.results=async()=>{};
     });
@@ -62,6 +65,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     for(const who of ["Mai Valentine","Bandit Keith","Joey"])await challenge(who);
     await place("DK_Hall",7,8);await s.walk("down",1);await travel(["Left"],"DK_Throne");
     await place("DK_Throne",7,6);await challenge("Maximillion Pegasus");
+    assert.deepEqual(await s.eval(()=>cutaways),["friendship","creator","eye"]);
     assert((await s.player()).flags.duelKingdomCleared);
     assert.equal((await s.player()).location.map,"RD_07");
     assert(await s.eval(()=>Overworld.debugPeople().people.some(p=>p[3]==="rd_grandpa")));
