@@ -1,0 +1,128 @@
+// The personal PC lists printings by collector number, including foil variants.
+window.PokemonCardCatalog = (() => {
+  const ink = "#142b47", muted = "#496478", paper = "#f6f6e8", gold = "#ffda79";
+  const cost = types => [...new Set(types)].map(t => {
+    const n = types.filter(v => v === t).length;
+    return n > 1 ? n + " " + t : t;
+  }).join(" + ");
+  const modifiers = list => list?.map(m => m.type + " " + m.value).join(", ") || "None";
+  function details(card, g) {
+    const lines = [];
+    function add(text, bold = false) {
+      if (!text) return;
+      g.font = (bold ? "bold " : "") + "17px sans-serif";
+      for (const paragraph of text.split("\n")) {
+        let line = "";
+        for (const word of paragraph.split(/\s+/)) {
+          if (line && g.measureText(line + " " + word).width > 436) {
+            lines.push({line, bold});
+            line = "";
+          }
+          line += (line ? " " : "") + word;
+        }
+        if (line) lines.push({line, bold});
+      }
+    }
+    add([card.subtypes?.join(" "), card.types?.join("/"), card.supertype,
+      card.level && "Lv. " + card.level, card.hp && card.hp + " HP"].filter(Boolean).join(" · "), true);
+    if (card.evolvesFrom) add("Evolves from " + card.evolvesFrom);
+    for (const power of card.abilities || []) {
+      add(power.type + " · " + power.name, true);
+      add(power.text);
+    }
+    for (const attack of card.attacks || []) {
+      add([attack.name, attack.damage, cost(attack.cost || [])].filter(Boolean).join("   ·   "), true);
+      add(attack.text);
+    }
+    for (const rule of card.rules || []) add(rule);
+    if (card.supertype === "Pokémon") {
+      add("Weakness   " + modifiers(card.weaknesses));
+      add("Resistance   " + modifiers(card.resistances));
+      add("Retreat   " + (card.convertedRetreatCost || 0));
+    }
+    add("Illustration   " + card.artist);
+    return lines;
+  }
+  async function open(canvas) {
+    const g = canvas.getContext("2d"), sets = window.PokemonTCG;
+    const positions = sets.map(() => 0), rows = 9, visible = 10;
+    let tab = 0, detail = false, scroll = 0, maxScroll = 0;
+    function box(x,y,w,h,color) {
+      g.fillStyle = color;
+      g.fillRect(x,y,w,h);
+    }
+    function text(str,x,y,color,width,size=17,bold=false) {
+      g.fillStyle = color;
+      g.font = (bold ? "bold " : "") + size + "px sans-serif";
+      g.fillText(str,x,y,width);
+    }
+    function draw() {
+      const set = sets[tab], index = positions[tab], card = set.cards[index];
+      canvas.dataset.printing = card.id;
+      box(0,0,480,384,ink);
+      text("POKÉMON TCG",16,26,gold,160,19,true);
+      text(set.name + "   ·   " + card.number + " / " + set.cards.length,245,26,paper,220,18,true);
+      box(10,40,460,304,paper);
+      if (!detail) {
+        const w = 460 / sets.length;
+        sets.forEach((s,i) => {
+          box(10+i*w,40,w,34,i===tab ? gold : "#b9d7dc");
+          text(s.name,24+i*w,63,ink,w-20,17,true);
+        });
+        const first = Math.floor(index / rows) * rows;
+        set.cards.slice(first,first+rows).forEach((c,i) => {
+          const y = 74+i*30, selected = index === first+i;
+          if (selected || i%2) box(10,y,460,30,selected ? "#196668" : "#e4ede6");
+          text(c.number.padStart(3,"0"),21,y+21,selected ? gold : muted,39);
+          text(c.name,70,y+21,selected ? paper : ink,252,17,selected);
+          text(c.rarity || "Basic Energy",337,y+21,selected ? paper : muted,126,16);
+        });
+      } else {
+        box(10,40,460,42,gold);
+        text(card.name,22,68,ink,300,21,true);
+        text(card.rarity || "Basic Energy",337,67,ink,126,16);
+        const lines = details(card,g);
+        maxScroll = Math.max(0,lines.length-visible);
+        lines.slice(scroll,scroll+visible).forEach(({line,bold},i) =>
+          text(line,21,106+i*23,bold ? "#105956" : ink,436,17,bold));
+        if (maxScroll) text((scroll+1)+"–"+(scroll+visible)+" / "+lines.length,367,338,muted,95,14);
+      }
+      text(detail ? "← → Card      ↑ ↓ Scroll      B Back" :
+        "← → Set    ↑ ↓ Card    START Page    A Details    B Exit",15,370,paper,450,16,true);
+    }
+    g.save();
+    try {
+      g.resetTransform();
+      g.textAlign = "left";
+      g.textBaseline = "alphabetic";
+      canvas.classList.remove("hidden");
+      draw();
+      await GbaMenus.keys(k => {
+        const count = sets[tab].cards.length;
+        const dir = k === "left" || k === "up" ? -1 : 1;
+        if (k === "b") {
+          if (!detail) return true;
+          detail = false;
+        } else if (k === "a") detail = true;
+        else if (k === "left" || k === "right") {
+          if (detail) positions[tab] = (positions[tab]+dir+count)%count;
+          else tab = (tab+dir+sets.length)%sets.length;
+          scroll = 0;
+        } else if (k === "up" || k === "down") {
+          if (detail) scroll = Math.max(0,Math.min(maxScroll,scroll+dir));
+          else positions[tab] = (positions[tab]+dir+count)%count;
+        } else if (k === "start" && !detail) {
+          const next = (Math.floor(positions[tab]/rows)+1)*rows;
+          positions[tab] = next < count ? next : 0;
+        } else return;
+        if (!detail) scroll = 0;
+        draw();
+      });
+    } finally {
+      g.restore();
+      delete canvas.dataset.printing;
+      canvas.classList.add("hidden");
+    }
+  }
+  return {open};
+})();

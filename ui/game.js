@@ -3042,7 +3042,7 @@
     });
   }
 
-  // {PLAYER}'s PC (src/player_pc.c): ITEM STORAGE / MAILBOX / TURN OFF.
+  // {PLAYER}'s PC (src/player_pc.c): ITEM STORAGE / MAILBOX / CARD CATALOG / TURN OFF.
   async function playersPc() {
     for (;;) {
       Screen.say("What would you like to do?");
@@ -3050,10 +3050,14 @@
       clearMenu();
       // (In Hoenn, your room's PC puts out your dolls and cushions too.)
       const room = isHoenn(player.location.map) && hoennDecor.contextOf(player.location.map) === "room";
-      const { index } = await pcMenu(room ? ["Item storage", "Mailbox", "Decoration", "Turn off"] : ["Item storage", "Mailbox", "Turn off"], { width: 13 });
+      const items = ["Item storage", "Mailbox"];
+      if (room) items.push("Decoration");
+      items.push("Card catalog", "Turn off");
+      const { index } = await pcMenu(items, { width: 13 });
       if (index === 0) await itemStorage();
       else if (index === 1) await say("There's no mail here.");
-      else if (room && index === 2) { Screen.say(""); await hoennDecor.menu("room", player.location.map); }
+      else if (items[index] === "Decoration") { Screen.say(""); await hoennDecor.menu("room", player.location.map); }
+      else if (items[index] === "Card catalog") { Screen.say(""); await PokemonCardCatalog.open($("#overlay-full")); }
       else { Screen.say(""); return; }
     }
   }
