@@ -1,0 +1,65 @@
+"use strict";
+const T=require("./lib"),assert=require("node:assert/strict");
+(async()=>{
+  const s=await T.start(p=>{
+    Realms.enter(p,"hub");Realms.enter(p,"duel");
+    Object.assign(p.flags,{duelSolomonHome:true,duelSolomonSoulTaken:true,duelKingdomArrived:true,
+      duelKingdom:{chips:2,wins:{}}});
+    DuelClub.prepare(p.realms);
+    const deck=KameGame.classmate("DominoHigh_Person7").nos;
+    DuelClub.gain(p.realms,deck);
+    p.realms.decks[0].main=deck;
+  },{map:"DK_Beach",x:5,y:9,facing:"up"},{out:"/tmp/domino-friends"});
+  const until=async fn=>{
+    for(let i=0;i<90;i++){
+      if(await s.eval(fn))return;
+      if(s.errors.some(e=>e.includes("Error:")))break;
+      await s.press("z",75);
+    }
+    throw Error(JSON.stringify(await s.eval(()=>[Overworld.position(),GbaMenus.showing,document.body.innerText])));
+  };
+  const idle=()=>until(()=>Overworld.idle());
+  const place=(map,x,y)=>s.eval(loc=>Overworld.teleport(loc),{map,x,y,facing:"up"});
+  async function talk(pick){
+    await s.press("z");
+    if(pick!==undefined){
+      await until(()=>GbaMenus.showing==="multichoice");
+      for(let n=0;n<pick;n++)await s.press("ArrowDown");
+      await s.press(pick<0?"x":"z");
+    }
+    await idle();
+  }
+  try{
+    await s.boot();
+    await s.eval(()=>{
+      Screen.setCharDelay(1);
+      DuelScreen.open=async()=>({winner:0});
+      CardShop.results=async()=>{};
+    });
+    await talk(-1);
+    assert(!(await s.player()).flags.duelKingdom.story);
+    await talk(0);
+    await talk();
+    await place("DK_Woods",9,7);await talk(2);
+    await place("DK_Cave",4,8);await talk(1);
+    await place("DK_Gate",5,9);await talk();
+    const run=(await s.player()).flags.duelKingdom;
+    assert.equal(run.chips,2);
+    assert.deepEqual(run.story,{wager:"trust",card:"Dark Magician",door:"air",brother:true});
+    await place("DK_Beach",8,7);
+    await s.press("z");await until(()=>GbaMenus.showing==="yesno");await s.press("z");
+    await until(()=>document.querySelector(".duel-bubble")?.textContent.includes("thousand-year plan"));
+    await idle();
+    assert.equal((await s.player()).flags.duelKingdom.chips,3);
+    await s.eval(()=>Object.assign(Game.player.flags.duelKingdom,{stage:1,chips:10}));
+    await place("DK_Hall",4,8);await talk();
+    await s.eval(()=>Game.player.flags.duelKingdom.stage=4);
+    await place("DK_Throne",3,8);await talk(1);
+    assert(await s.eval(()=>Save.write(Game.player).ok));
+    await s.page.reload();await s.boot();
+    assert.deepEqual((await s.player()).flags.duelKingdom.story,{...run.story,pass:true,signal:"glove"});
+    assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
+    console.log("Island friends, canceled choices, Joey's wager, castle conversations and saved callbacks passed.");
+  }catch(e){await s.shot("failure");console.error(s.errors);throw e;}
+  finally{await s.close();}
+})();

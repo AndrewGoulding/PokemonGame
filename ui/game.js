@@ -4039,14 +4039,25 @@
     if(!rematch && rules.sites.find(s=>s.map===map)?.stage>stage)return say(travel);
     const [sprite,x,y,name,line,ask,won]=DominoStory.castle[key];
     const talk=text=>DominoStory.speech(name,x,y,text,[],key==="pegasus"?{portrait:"pegasus_2",time:"DUELIST KINGDOM",live:true}:null);
-    if(!rematch)await talk(line);
+    if(!rematch&&!run.castleMet?.[key]){
+      if(key==="kaiba"&&run.story?.brother)await say(["You tell Kaiba how Mokuba gave back the stolen glove.",
+        "Kaiba: He was trying to save my company? That idiot. He could've gotten hurt.","Kaiba looks away and quietly shuts his briefcase."]);
+      if(key==="mai"&&run.wins.panik)await say(["Mai drops a handful of Star Chips into your palm.",
+        "Mai: I told you I'd pay you back. Now do me a favor. Forget the whole thing when we duel."]);
+      if(key==="joey")await say(["Joey: For weeks I kept thinking about what I'd say to Serenity if I lost.",
+        "Joey: Then I called her. You know what she asked me? Whether I was having fun.",
+        "Joey: I am. So don't you dare go easy on me, {PLAYER}."]);
+      if(key==="pegasus"&&run.story?.signal)await say(run.story.signal==="deck"?"You tap the top of your deck. Yugi nods.":"Your fingers brush the glove. Yugi closes his eyes.");
+      await talk(line);
+      (run.castleMet ||= {})[key]=true;
+    }
     if(!await confirm(name+": "+(rematch?"One more game for old times' sake?":ask)))return;
     const result=await duelActivity("match",YUGIOH_DUELISTS[key]);
     if(!result || rematch)return;
     if(!rules.advance(run,key,result))return say([result.winner===1?name+": You'll have to try harder than that.":"The duel ends in a draw.","Your place is safe. Speak to "+name+" to try again."]);
     await talk(won);
     if(key==="pegasus"){
-      await DominoStory.triumph(say);
+      await DominoStory.triumph(say,run.story);
       player.flags.duelKingdomCleared=true;
       await realmWarp({map:"RD_07",x:5,y:5,facing:"up"});
       await say("Solomon: The next time a package comes from Industrial Illusions, I'm sending it straight back!");
@@ -4055,7 +4066,13 @@
     }else{
       await Overworld.act([{who:sprite,moves:["walk_right","walk_right","walk_right"]}]);
       Overworld.refreshPeople();
-      await say(key==="mai"?"Croquet: Bandit Keith, take your place.":"Croquet: A spare card up his sleeve! Keith is disqualified. Joey Wheeler, come forward!");
+      if(key==="mai")await say(["Mai: Joey! When you get out there, make sure you look up at the balcony.",
+        "Joey: Why?","Mai: Because somebody up there will be rooting for you, dummy.",
+        "Croquet: Bandit Keith, take your place."]);
+      else await say(["A card slips from Keith's cuff and lands face up on the floor.",
+        "Croquet: Seven Completed. Mr. Keith, empty your sleeves.",
+        run.story?.pass?"Joey: That's my entry card in there too! I knew it!":"Keith: You can't throw me out! Pegasus owes me a rematch!",
+        "Croquet: Keith is disqualified. Joey Wheeler, come forward!"]);
     }
     await persist();
   }
@@ -4069,9 +4086,11 @@
     const status=()=>"Star Chips: "+run.chips+" / "+rules.goal;
     if(key==="travel")return islandTravel(run);
     if(key==="castle")return castleMatch(run);
-    if(key==="support")return say(f.duelKingdomCleared?"Yugi: Grandpa's back behind the counter. You should see how happy he is!":
-      player.location.map==="DK_Hall"?"Yugi: You can retry any of these matches. Keep a Trap handy for Joey's Time Wizard!":
-      "Yugi: Don't let his Toons slip past you. Save something to destroy Toon World.");
+    if(key==="support"){
+      if(f.duelKingdomCleared)return say("Grandpa's back at Kame Game. Joey calls every day with news about Serenity.");
+      if(await DominoStory.conversation(player.location.map,run,say,multichoice))await persist();
+      return;
+    }
     if (script==="Domino_KingdomYugi") {
       if (!run.chips || rules.stranded(run)) {
         if (await confirm("Yugi: Too few chips left to qualify. Start again with "+rules.start+" Star Chips?")) {
@@ -4119,10 +4138,7 @@
       if(key==="phantom" || key==="bakura")Overworld.refreshPeople();
       if(key==="phantom")await say(["The disguise slips. A tournament eliminator hands you Kaiba's deck.",
         "Tristan: That message on the terminal… It's from Kaiba! He shut down the hologram from Domino. He's alive!"]);
-      if(key==="panik")await say("Mai: You got my glove back! Next time I'll win those chips myself.");
-      if(key==="bakura")await say("Téa: The Ring's stopped glowing. It's really Bakura again!");
-      if(key==="rex")await say("Joey: Time Wizard pulled it off! Rex handed over his Red-Eyes. I promised I'd take it all the way to the finals.");
-      if(tag)await say("Joey: Both keys! Now we can get through to Keith!");
+      await DominoStory.islandAfter(key,run,say);
       if(run.chips===rules.goal)await say("Your glove is full! Travel to the Castle Steps and challenge Kaiba.");
     }else if(change<0){
       await say([name+": That chip's mine!",status(),!run.chips || rules.stranded(run)?
