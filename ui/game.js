@@ -19,6 +19,7 @@
     get BT_NURSE() { return BT_NURSE; },
     get BT_RECEPTION() { return BT_RECEPTION; },
     get BT_SIGN() { return BT_SIGN; },
+    get cardShop() { return cardShop; },
     get manageBusiness() { return manageBusiness; },
     get rouletteTable() { return rouletteTable; },
     get CELIO() { return CELIO; },
@@ -546,7 +547,7 @@
     voltorbFlip,
     tableStars,
     starNotice,
-    manageBusiness, rouletteTable,
+    manageBusiness, cardShop, rouletteTable,
     pokerTable,
     blackjackTable,
     crowdLooks,
@@ -3057,7 +3058,7 @@
       if (index === 0) await itemStorage();
       else if (index === 1) await say("There's no mail here.");
       else if (items[index] === "Decoration") { Screen.say(""); await hoennDecor.menu("room", player.location.map); }
-      else if (items[index] === "Card catalog") { Screen.say(""); await PokemonCardCatalog.open($("#overlay-full")); }
+      else if (items[index] === "Card catalog") { Screen.say(""); await PokemonCardCatalog.open($("#overlay-full"),player.flags.pokemonCards); }
       else if (items[index] === "Card duel") { Screen.say(""); await PokemonDuelScreen.open($("#overlay-full")); }
       else { Screen.say(""); return; }
     }

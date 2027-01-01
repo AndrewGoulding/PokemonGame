@@ -41,7 +41,7 @@
           if(B.active(p,b,i)){await env.say("You already own that upgrade.");continue;}
           if(b===B.store&&s.tier!==i){await env.say("Purchase tier "+(s.tier+1)+" first.");continue;}
           if(p.money<u.cost){await env.say("You need "+money(u.cost)+" for that upgrade.");continue;}
-          const addition=u.floor?u.label+" on "+u.floor:u.label+" table in the card room";
+          const addition=u.id==="cards"?"Pokémon Cards at the 2F item counter":u.floor?u.label+" on "+u.floor:u.label+" table in the card room";
           await env.say(addition+" will earn an extra "+money(Barter.profit(p,u.extra))+" every "+B.steps+" steps.");
           if(await env.confirm("Invest "+money(u.cost)+" in "+u.label+"?")&&B.invest(p,b,i)){
             B.syncRoom(p);
@@ -52,6 +52,33 @@
           await env.say(b.name+"\nTotal collected: "+money(s.profits));
         }else return;
       }
+    }
+
+    async function cardShop(person){
+      const p=env.player;
+      const choice=await env.multichoice("What are you looking for?",0,0,["Items","Pokémon Cards","Leave"]);
+      if(choice===0)return env.mart(CeladonBusinesses.stock(p,person),{exact:true});
+      if(choice!==1)return;
+      const before=Barter.xp(p),level=Barter.level(p);
+      for(;;){
+        const price=PokemonPacks.price(p);
+        const index=await env.multichoice("11 cards per pack.\nYou have "+env.money(p.money)+".",0,0,
+          [...PokemonTCG.map(s=>s.name+"  "+env.money(price)),"Leave"]);
+        const set=PokemonTCG[index];
+        if(!set)break;
+        const max=Math.min(99,Math.floor(p.money/price));
+        if(!max){await env.say("You don't have enough money.");break;}
+        const n=await env.chooseQuantity("How many "+set.name+" packs?",max,price);
+        if(!n)continue;
+        if(!await env.confirm("Buy "+n+" "+set.name+" pack"+(n===1?"":"s")+" for "+env.money(price*n)+"?"))continue;
+        const pulls=PokemonPacks.buy(p,set.id,n);
+        if(!pulls)break;
+        await env.persist();
+        env.clearMenu();Screen.say("");
+        await PokemonCardCatalog.open(env.$("#overlay-full"),p.flags.pokemonCards,pulls);
+      }
+      const xp=Barter.xp(p)-before;
+      if(xp)await env.say("Earned "+xp+" Barter XP!"+(Barter.level(p)>level?"\nBarter rose to Lv. "+Barter.level(p)+"!":""));
     }
 
     async function rouletteTable(){
@@ -506,7 +533,7 @@
     }
 
     return {
-      manageBusiness, rouletteTable,
+      manageBusiness, cardShop, rouletteTable,
       berryPowderMan,
       directCorner,
       chooseCrushBerry,

@@ -79,8 +79,9 @@ window.PokemonCardCatalog = (() => {
     const w=pic.naturalWidth*scale,h=pic.naturalHeight*scale;
     g.drawImage(pic,x+(size-w)/2,y+(size-h)/2,w,h);
   }
-  async function open(canvas) {
-    const g = canvas.getContext("2d"), sets = window.PokemonTCG;
+  async function open(canvas,owned={},pulls=null) {
+    const g = canvas.getContext("2d");
+    const sets = pulls ? [{...pulls.set,cards:pulls.cards}] : window.PokemonTCG;
     const positions = sets.map(() => 0), rows = 9, visible = 7;
     let tab = 0, detail = false, scroll = 0, maxScroll = 0;
     function box(x,y,w,h,color) {
@@ -96,21 +97,27 @@ window.PokemonCardCatalog = (() => {
       const set = sets[tab], index = positions[tab], card = set.cards[index];
       canvas.dataset.printing = card.id;
       box(0,0,480,384,ink);
-      text("POKÉMON TCG",16,26,gold,160,19,true);
-      text(set.name + "   ·   " + card.number + " / " + set.cards.length,245,26,paper,220,18,true);
+      text(pulls ? "PACK RESULTS" : "POKÉMON TCG",16,26,gold,202,19,true);
+      text(set.name + "   ·   " + card.number + " / " + (pulls?.set.cards.length || set.cards.length),245,26,paper,220,18,true);
       box(10,40,460,304,paper);
       if (!detail) {
         const w = 460 / sets.length;
         sets.forEach((s,i) => {
           box(10+i*w,40,w,34,i===tab ? gold : "#b9d7dc");
-          text(s.name,24+i*w,63,ink,w-20,17,true);
+          const count=s.cards.filter(c=>owned[c.id]).length;
+          const title=pulls ? pulls.n*11+" cards   ·   "+pulls.fresh+" new   ·   "+(index+1)+" / "+s.cards.length :
+            s.name+"  "+count+"/"+s.cards.length;
+          text(title,19+i*w,63,ink,w-16,16,true);
         });
         const first = Math.floor(index / rows) * rows;
         set.cards.slice(first,first+rows).forEach((c,i) => {
           const y = 74+i*30, selected = index === first+i;
           if (selected || i%2) box(10,y,460,30,selected ? "#196668" : "#e4ede6");
           text(c.number.padStart(3,"0"),21,y+21,selected ? gold : muted,39);
-          text(c.name,70,y+21,selected ? paper : ink,252,17,selected);
+          const amount=pulls?.counts[c.id];
+          const fresh=amount && amount===owned[c.id];
+          text(c.name,66,y+21,selected ? paper : ink,202,17,selected);
+          text(pulls ? (fresh?"NEW ":"")+"+"+amount : "×"+(owned[c.id]||0),275,y+21,selected?gold:ink,61,15,true);
           text(c.rarity || "Basic Energy",337,y+21,selected ? paper : muted,126,16);
         });
       } else {
@@ -118,7 +125,7 @@ window.PokemonCardCatalog = (() => {
         box(14,44,92,92,paper);
         portrait(g,card,15,45,90,()=>{if(canvas.dataset.printing)draw();});
         text(card.name,120,79,ink,333,24,true);
-        text((card.rarity || "Basic Energy")+"   ·   "+card.supertype,120,110,ink,328,17);
+        text((card.rarity || "Basic Energy")+"   ·   "+card.supertype+"   ·   Owned "+(owned[card.id]||0),120,110,ink,328,17);
         const lines = details(card,g);
         maxScroll = Math.max(0,lines.length-visible);
         lines.slice(scroll,scroll+visible).forEach(({line,bold},i) =>
@@ -126,7 +133,7 @@ window.PokemonCardCatalog = (() => {
         if (maxScroll) text((scroll+1)+"–"+(scroll+visible)+" / "+lines.length,367,338,muted,95,14);
       }
       text(detail ? "← → Card      ↑ ↓ Scroll      B Back" :
-        "← → Set    ↑ ↓ Card    START Page    A Details    B Exit",15,370,paper,450,16,true);
+        (pulls?"":"← → Set    ")+"↑ ↓ Card    START Page    A Details    B Exit",15,370,paper,450,16,true);
     }
     g.save();
     try {

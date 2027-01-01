@@ -1144,9 +1144,12 @@
           return env.manageBusiness(CeladonBusinesses.store,ev.person.text);
         case "CeladonCity_GameCorner_EventScript_InfoClerk":
           return env.manageBusiness(CeladonBusinesses.corner,ev.person.text);
+        case "CeladonCity_DepartmentStore_2F_EventScript_ClerkItems":
+          if(PokemonPacks.unlocked(env.player))return env.cardShop(ev.person);
+          // Before the upgrade this is an ordinary item counter.
+          // falls through
         case "CeladonCity_DepartmentStore_2F_EventScript_ClerkTMs":
         case "CeladonCity_DepartmentStore_4F_EventScript_Clerk":
-        case "CeladonCity_DepartmentStore_2F_EventScript_ClerkItems":
         case "CeladonCity_DepartmentStore_5F_EventScript_ClerkXItems":
         case "CeladonCity_DepartmentStore_5F_EventScript_ClerkVitamins":
           await env.mart(CeladonBusinesses.stock(env.player,ev.person),{exact:true});

@@ -15,7 +15,8 @@ window.CeladonBusinesses=(()=>{
       {label:"Advanced TMs",floor:"2F",cost:90000,extra:2000,counter:"ClerkTMs",
         items:["tm95","tm90","tm70","tm97","tm13","tm24","tm35","tm30"]},
       {label:"Exp. Candies",floor:"5F",cost:120000,extra:2500,counter:"ClerkVitamins",
-        items:["exp-candy-xs","exp-candy-s","exp-candy-m","exp-candy-l","exp-candy-xl"]}
+        items:["exp-candy-xs","exp-candy-s","exp-candy-m","exp-candy-l","exp-candy-xl"]},
+      {id:"cards",label:"Pokémon Cards",floor:"2F",cost:150000,extra:3000}
     ]
   };
   const corner={
