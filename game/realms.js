@@ -30,7 +30,7 @@ window.Realms = (() => {
       x>=0 && x<map.width && y>=0 && y<map.height && !map.collision[y*map.width+x];
   }
   const spawn=area=>area==="hub"?TIME_MACHINE.hub:area==="alefgard"?Alefgard.spawn:{x:7,y:5};
-  const MAX_YEN=999999999, YEN_RATE=50;
+  const MAX_YEN=999999999, YEN_RATE=20;
   const cap=key=>key==="yen"?MAX_YEN:key==="poke"?RescueBag.maxMoney:Player.MAX_MONEY;
   const balance=(n,key)=>Number.isSafeInteger(n) && n>=0 ? Math.min(cap(key),n) : 0;
   function load(raw,oldBag) {
@@ -106,7 +106,7 @@ window.Realms = (() => {
   // Each trade uses whole lots. Reverse the same pair for sales so the
   // displayed quote, wallet caps and actual credit always agree.
   const exchangeRoutes=Object.freeze([
-    ["dp",2,1],["yen",1,YEN_RATE],["shinyObjects",50,1],["kingdomCoins",20,1],["poke",1,1]
+    ["dp",2,1],["yen",1,YEN_RATE],["shinyObjects",100,1],["kingdomCoins",50,1],["poke",10,1]
   ].flatMap(([key,price,quantity])=>[
     Object.freeze({from:"money",to:key,pay:price,receive:quantity}),
     Object.freeze({from:key,to:"money",pay:quantity,receive:price})

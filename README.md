@@ -133,14 +133,14 @@ The same rates apply in both directions.
 | Realm currency | Pokédollars |
 | --- | ---: |
 | 1 DP | 2 |
-| 100 yen | 2 |
-| 1 Shiny Object | 50 |
-| 1 Mushroom Kingdom Coin | 20 |
-| 1 Rescue Team Poké | 1 |
+| 100 yen | 5 |
+| 1 Shiny Object | 100 |
+| 1 Mushroom Kingdom Coin | 50 |
+| 1 Rescue Team Poké | 10 |
 
 Enter the number of DP, Shiny Objects, Coins or Poké to buy or sell.
 For yen trades, enter the number of Pokédollars to spend or receive.
-Each Pokédollar exchanges for 50 yen. Smaller remainders stay in your wallet.
+Each Pokédollar exchanges for 20 yen. Smaller remainders stay in your wallet.
 
 Bikini Bottom shows your Shiny Objects in the Start menu and on your Trainer Card.
 Existing Clams convert one for one. You can hold up to 9,999,999 Shiny Objects.
