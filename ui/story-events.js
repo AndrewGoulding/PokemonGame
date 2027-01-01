@@ -5,6 +5,8 @@
 
   function create(env) {
     function visible(person, map) {
+      if((map==="DH_02" || map==="SC_57" || map==="SC_KC") &&
+          Realms.awayFromDomino(env.player.flags,person.script))return false;
       // Keep the chef at the same station even when an investment rebuilds the room.
       if(person.script==="CeladonCity_Restaurant_EventScript_Chef")return {movement:"face_up"};
       // The ticket barrier has one walkable tile. Staff it until Goldenrod.

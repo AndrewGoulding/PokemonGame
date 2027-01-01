@@ -380,7 +380,7 @@
   // The player: tile position, facing, and the step in progress.
   const me = { map: null, x: 0, y: 0, facing: "down", move: null, turnTimer: 0, parity: 0, avatar: "walk" };
   let people = [];          // people on the current map: { def, x, y, facing, move, timer }
-  let fade = 0, fadeDir = 0, afterFade = null;
+  let fade = 0, fadeDir = 0, afterFade = null, whiteFade = false;
   let bumpMessageAt = 0;
 
   // ---------- Input ----------
@@ -2020,6 +2020,7 @@
       fade = Math.max(0, Math.min(FADE_FRAMES, fade + fadeDir));
       if ((fadeDir > 0 && fade === FADE_FRAMES) || (fadeDir < 0 && fade === 0)) {
         fadeDir = 0;
+        if(!fade) whiteFade=false;
         const next = afterFade;
         afterFade = null;
         if (next) next();
@@ -2718,7 +2719,7 @@
     if (transition) drawTransition();
     else if (blackedOut) { g.fillStyle = "#000"; g.fillRect(0, 0, VIEW_W, VIEW_H); }
     if (fade) {
-      g.fillStyle = "rgba(0,0,0," + fade / FADE_FRAMES + ")";
+      g.fillStyle = (whiteFade ? "rgba(255,255,255," : "rgba(0,0,0,") + fade / FADE_FRAMES + ")";
       g.fillRect(0, 0, VIEW_W, VIEW_H);
     }
   }
@@ -2826,7 +2827,7 @@
     clearPatrol: () => { if (people.some(p=>p.def.gang)) endPatrol(); },
     explore, hide, read: (pages) => read(pages), showAreaName, forceStep, refreshPeople: () => loadPeople(),
     act, addObject, removeObject, unbury: (def) => { for (const p of people) if (p.def.id === def.id && p.def.script === def.script) p.unburied = true; }, removePerson, teleport, battleTransition, resume, pokecenterHeal, flyOut, flyIn, escapeRopeOut, escapeRopeIn,
-    fadeToBlack: fadeOut, fadeFromBlack: fadeIn, shake,
+    fadeToBlack: fadeOut, fadeToWhite: () => { whiteFade=true; return fadeOut(); }, fadeFromBlack: fadeIn, shake,
     lastStepRunning: () => !!me.lastStepRunning, setAvatar, avatar: () => me.avatar, bikeFastest: () => me.avatar === "bike" && (me.bikeRun || 0) >= BIKE_SPEEDS.length - 1, flash, follower: followerApi, rod: setRod, emote: (mark) => { me.emote = mark ? { mark } : null; }, isDark: () => light != null && !flashOn,
     // What's in front of you: the tile, whoever stands there, and whether
     // it's water you could start surfing on.

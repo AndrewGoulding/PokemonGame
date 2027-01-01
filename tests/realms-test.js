@@ -586,16 +586,11 @@ for (const start of [exit,{map:"SC_23",x:8,y:0},{map:"SC_23",x:9,y:0}]) {
   f.duelKingdomArrived=true;
   const run=rules.enter(f);
   assert.equal(run.chips,2);
-  assert(!rules.restart(run));
-  for(const result of [undefined,{winner:-1},{winner:null}])
-    assert.equal(rules.settle({chips:2,wins:{}},"weevil",result),0);
-  assert.equal(rules.settle(run,"weevil",{winner:1,reason:"conceded"}),-1);
-  assert.equal(rules.enter(f).chips,1);
-  assert.equal(rules.settle(run,"weevil",{winner:1}),0);
-  assert.equal(rules.settle(run,"rex",{winner:1}),-1);
-  assert(!rules.official(run,"weevil"));
-  assert.equal(rules.settle(run,"weevil",{winner:0}),0);
-  assert(rules.restart(run));
+  for(const result of [undefined,{winner:-1},{winner:null},{winner:1,reason:"conceded"},{winner:1}]){
+    assert.equal(rules.settle(run,"weevil",result),0);
+    assert.equal(run.chips,2);
+    assert(rules.official(run,"weevil"));
+  }
   assert.equal(rules.settle(run,"weevil",{winner:0}),1);
   for(const winner of [0,1]) assert.equal(rules.settle(run,"weevil",{winner}),0);
   assert.equal(run.chips,3);
@@ -628,13 +623,9 @@ for (const start of [exit,{map:"SC_23",x:8,y:0},{map:"SC_23",x:9,y:0}]) {
   for(const key of ["para","dox"]){
     for(const winner of [null,1]){
       const attempt={chips:2,wins:{}};
-      assert.equal(rules.settle(attempt,key,{winner}),winner===1?-1:0);
-      for(const opponent of ["para","dox","keith"])assert(!rules.official(attempt,opponent));
-      if(winner===1){
-        assert(rules.stranded(attempt));
-        assert(rules.restart(attempt));
-        assert(rules.official(attempt,key));
-      }
+      assert.equal(rules.settle(attempt,key,{winner}),0);
+      assert.equal(attempt.chips,2);
+      for(const opponent of ["para","dox"])assert(rules.official(attempt,opponent));
     }
     const tag={chips:4,wins:{}};
     assert.equal(rules.settle(tag,key,{winner:0}),2);
@@ -649,7 +640,17 @@ for (const start of [exit,{map:"SC_23",x:8,y:0},{map:"SC_23",x:9,y:0}]) {
     assert.equal(near.chips,10);
   }
   const stuck={chips:1,wins:{weevil:true,mai:true,bonz:true}};
-  assert(rules.stranded(stuck) && rules.restart(stuck));
+  const legacyPlayer=Player.create("RED");
+  legacyPlayer.flags.duelKingdom={...stuck,finished:{rex:true}};
+  const repaired=Player.load(JSON.parse(Player.serialize(legacyPlayer))).player.flags.duelKingdom;
+  assert.equal(repaired.chips,5);
+  assert(rules.official(repaired,"rex"));
+  assert(!rules.official(repaired,"mai"));
+  for(const id of [12,13,14,15]){
+    const script="DominoHigh_Person"+id;
+    assert(Realms.awayFromDomino({duelSolomonTaken:true},script));
+    assert(!Realms.awayFromDomino({duelSolomonTaken:true,duelSolomonHome:true},script));
+  }
   assert(!rules.advance(stuck,"kaiba",{winner:0}));
   assert(!rules.advance(run,"pegasus",{winner:0}));
   for (const key of rules.bracket) {

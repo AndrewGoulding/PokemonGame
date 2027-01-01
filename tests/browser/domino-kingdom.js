@@ -23,7 +23,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
   async function challenge(result){
     const before=await s.eval(r=>{window.outcome=r;return matches.length;},result);
     await s.press("z");
-    await s.page.waitForFunction(()=>GbaMenus.showing==="yesno",null,{timeout:5000});
+    await until(()=>GbaMenus.showing==="yesno");
     await s.press("z");await idle();
     assert.equal(await s.eval(()=>matches.length),before+1,JSON.stringify(result));
   }
@@ -57,13 +57,20 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await until(()=>document.querySelector("#textbox").textContent.includes("Harpie"));
     await s.shot("meadow");await idle();
     assert.equal((await s.player()).location.map,"DK_Meadow");
+    const faceMai=()=>s.eval(()=>Overworld.teleport({map:"DK_Meadow",x:9,y:5,facing:"right"}));
+    await faceMai();
+    await s.press("z");await until(()=>GbaMenus.showing==="yesno");await s.press("x");await idle();
+    await challenge({winner:1,reason:"lp"});await chips(3);
+    assert.equal((await s.player()).location.map,"RD_40");
+    assert((await s.player()).flags.duelKingdom.wins.weevil);
+    await faceMai();await challenge({winner:0});await chips(4);
     assert(await s.eval(()=>Save.write(Game.player).ok));
-    await s.page.reload();await s.boot();await chips(3);
+    await s.page.reload();await s.boot();await chips(4);
     assert((await s.player()).flags.duelKingdom.wins.weevil);
     for(const k of ["m","z","z","ArrowDown","ArrowRight","z"])await s.press(k);
     await s.shot("inventory");
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
-    console.log("Kingdom ceremony, forest duels, single wager and save passed.");
+    console.log("Kingdom ceremony, forest duel, meadow defeat, retry and save passed.");
   } catch(e) {await s.shot("failure");console.error(s.errors);throw e;}
   finally {await s.close();}
 })();

@@ -532,7 +532,7 @@ window.DominoStory = (() => {
     const story=run.story||{}, stage=run.stage||0;
     const save=(key,value)=>{(run.story ||= {})[key]=value;return true;};
     if(map==="DK_Glade")return say("Yugi: Look at the leaves above the field. You can tell where the moth is by the way they move.");
-    if(map==="DK_Meadow")return say("Joey: I thought she could see right through the cards. Then the wind changed and I got a noseful of perfume!");
+    if(map==="DK_Meadow")return say("Joey: I thought I had the edge on the grass. Then her Harpies flew straight for those peaks!");
     if(map==="DK_Beach"){
       if(run.wins.rex)return say("Joey: I put Red-Eyes in a sleeve. First thing I'm gonna do back home is show Serenity what I won.");
       if(story.wager)return say(story.wager==="trust"?"Joey: You were right. If I'm gonna bet on Baby Dragon, I'd better keep him safe till the clock strikes.":"Joey: I hear ya. If I lose that little clock, I'm the one who has to tell Yugi.");
@@ -630,7 +630,8 @@ window.DominoStory = (() => {
       "Both doors swing open onto the same sunlit path.","Joey: All that rhyming for a lousy fork in the road!"]);
   }
 
-  function islandPeople(map,run) {
+  function islandPeople(map,run,cleared=false) {
+    if(cleared)return [];
     const rules=Realms.kingdom, site=rules.sites.find(s=>s.map===map);
     const person=(key,[sprite,x,y],i)=>({...actor(sprite,x,y,"down"),id:100+i,script:"Domino_Island_"+key});
     const guide=person("travel",["rd_tea",12,7],0);
@@ -677,6 +678,8 @@ window.DominoStory = (() => {
         await Overworld.shake(5,{x:1,y:1});
         await speech("Weevil","My beautiful swarm! Fine, take your chip. I've still got enough to challenge your friend.");
       }else{
+        await speech("Joey","Open grassland! My Warriors are gonna love this field.");
+        await speech("Mai","See those mountains past the ridge, Wheeler? My Harpies will feel right at home.");
         await speech("Mai","This next card is Harpie Lady. Want to bet a chip on it, Wheeler?");
         await speech("Joey","You haven't even drawn it yet!");
         await speech("Mai","Then you'll be very surprised when I play it.",["Harpie Lady"]);
@@ -692,7 +695,7 @@ window.DominoStory = (() => {
       DK_Woods:["A campfire flickers between the trees. A whistle cuts through the dark.","Mai: That eliminator took my chips. Watch the shadows behind his castle!"],
       DK_Cave:["Tristan: Joey! Can you hear me?","Joey: Down here! Some guys in bandannas shoved me into this cave.","Yugi: Para and Dox duel as a team. Pick one of us to back you up!"],
       DK_Gate:["Yugi: There's the castle. Kaiba's been waiting on the steps since we got here.","Téa: He says his little brother went missing inside."],
-      DK_Hall:["Croquet: Your ten Star Chips are verified. No further wagers. The winner may challenge Mr. Pegasus.","Joey: Ten chips! I counted 'em three times. See you in the finals!"],
+      DK_Hall:["Croquet: Your ten Star Chips are verified. The winner may challenge Mr. Pegasus.","Joey: Ten chips! I counted 'em three times. See you in the finals!"],
       DK_Throne:["Yugi: I found Kaiba's deck on the stairs. There were two new cards on top.","The faces of Kaiba and Mokuba stare out from the cards.","Yugi: He took their souls too. Let me help you, {PLAYER}."]
     };
     const guests={
@@ -751,10 +754,10 @@ window.DominoStory = (() => {
     const broadcast=(portrait,text)=>speech("Pegasus",text,[],{portrait,time:"DUELIST KINGDOM",live:true});
     await say(["Joey: Look up there! That screen just lit up!"]);
     await broadcast("pegasus_2","Welcome, duelists! See that castle on the hill? I'll be waiting inside.");
-    await broadcast("pegasus","Your glove holds "+start+" Star Chips. Win "+goal+" in total to earn a place in my castle.");
-    await broadcast("pegasus_4","Each side stakes one chip per duel. Lose or concede and it goes to your opponent. Draw and you both keep your chips.");
+    await broadcast("pegasus","You'll each start with "+start+" Star Chips. Take a good look at the empty spaces on your glove.");
+    await broadcast("pegasus_4","Every victory earns you a Star Chip. Once you have "+goal+", come and see me at the castle!");
     await say(["You received a dueling glove and "+start+" Star Chips!",
-      "Yugi: Check your Star Chips in the Trunk's Inventory. If you lose them all, come see me here on the left.",
+      "Yugi: Check your Star Chips in the Trunk's Inventory. The ones you earn are yours to keep.",
       "Joey: Weevil headed for Moth Glade! Talk to Téa by the lift for the island map."]);
   }
   async function weevilIntro(say) {

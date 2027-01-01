@@ -75,6 +75,14 @@ window.Realms = (() => {
   }
   function resume(p) {
     Rescue.resume(p);
+    // Old saves deducted chips for losses and closed those opponents until a restart.
+    const run=p.flags?.duelKingdom;
+    if(run){
+      run.wins ||= {};
+      const earned=kingdom.sites.flatMap(s=>s.foes||[]).filter(k=>run.wins[k]).length;
+      run.chips=Math.min(kingdom.goal,Math.max(run.chips||0,kingdom.start+earned));
+      delete run.finished;
+    }
     const r=p.realms, realm=WORLD_MAPS[p.location.map]?.realm;
     if(realm==="alefgard"){
       r.area=realm;
@@ -141,7 +149,19 @@ window.Realms = (() => {
   // Keep the original two-way counter API for existing callers.
   const limit=(p,toDP)=>exchangeLimit(p,toDP?"money":"dp",toDP?"dp":"money");
   const exchange=(p,toDP,n)=>typeof toDP==="boolean" && convert(p,toDP?"money":"dp",toDP?"dp":"money",n);
-  // Story progress survives a trip back to Domino. Each opponent pays once per run.
+  // Only filter home-map actors. Cutscene guests and tournament rosters stay available.
+  function awayFromDomino(f,script) {
+    if(f.duelKingdomCleared)return false;
+    const island=f.duelKingdomArrived;
+    if(script==="Domino_Kaiba")return !!island;
+    if(script==="Domino_Practice_weevil" || script==="Domino_Practice_rex")return !!island;
+    if(!/^DominoHigh_Person1[2-5]$/.test(script))return false;
+    if(island || f.duelSolomonSoulTaken || (f.duelSolomonTaken && !f.duelSolomonHome) ||
+        invitationPending(f) || (f.duelTournament && !f.duelFinalsSeen))return true;
+    return script==="DominoHigh_Person12" && ((f.duelInvited && !f.duelSolomonTaken) || tapePending(f));
+  }
+
+  // Story progress survives a trip back to Domino. Each opponent pays once.
   const kingdom = {
     start:2, goal:10,
     // Keys here are save data. A win counts once per run, including the original Weevil duel.
@@ -158,11 +178,7 @@ window.Realms = (() => {
     ],
     bracket:["kaiba","mai","keith","joey","pegasus"],
     available(run,key) {
-      return !run.wins[key] && !run.finished?.[key] && !(key==="keith" && run.finished?.dox);
-    },
-    stranded(run) {
-      const left=this.sites.flatMap(s=>s.foes||[]).filter(k=>this.available(run,k));
-      return run.chips+left.length<this.goal;
+      return !run.wins[key];
     },
     accessible(run,site) {
       return !site.stage || (run.chips>=this.goal && (run.stage||0)>=site.stage);
@@ -178,13 +194,6 @@ window.Realms = (() => {
       if (!flags.duelKingdomArrived) return;
       return flags.duelKingdom ||= {chips:this.start, wins:{}};
     },
-    restart(run) {
-      if (run.chips !== 0 && !this.stranded(run)) return false;
-      run.chips = this.start;
-      run.wins = {};
-      delete run.finished;
-      return true;
-    },
     tagPartners:["tea","tristan","yugi","joey"],
     opponents(key) {
       return key==="para" || key==="dox" ? ["para","dox"] : [key];
@@ -197,13 +206,7 @@ window.Realms = (() => {
       return run.chips > 0 && this.chipsAtStake(run,key)>0;
     },
     settle(run, key, result) {
-      if (!result || !this.official(run,key)) return 0;
-      if (result.winner !== 0) {
-        // Draws and defeats also close this pairing for the current qualifiers.
-        for(const k of this.opponents(key)) (run.finished ||= {})[k]=true;
-        if(result.winner===1){run.chips--;return -1;}
-        return 0;
-      }
+      if (result?.winner!==0 || !this.official(run,key)) return 0;
       const gain=this.chipsAtStake(run,key);
       for(const k of this.opponents(key))run.wins[k]=true;
       run.chips+=gain;
@@ -359,5 +362,5 @@ window.Realms = (() => {
       p.location={...TIME_MACHINE.hub};
     }
   }
-  return {kingdom,destinations,reset,MAX_YEN,YEN_RATE,proceeds,resume,load,enter,limit,exchange,exchangeRoutes,exchangeLimit,convert,schoolResult,invitationPending,tapePending,clerkOnDuty,finishKaibaDuel};
+  return {awayFromDomino,kingdom,destinations,reset,MAX_YEN,YEN_RATE,proceeds,resume,load,enter,limit,exchange,exchangeRoutes,exchangeLimit,convert,schoolResult,invitationPending,tapePending,clerkOnDuty,finishKaibaDuel};
 })();

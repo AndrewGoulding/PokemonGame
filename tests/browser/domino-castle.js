@@ -14,7 +14,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     for(let i=0;i<90;i++){
       if(await s.eval(fn))return;
       if(s.errors.some(e=>e.includes("Error:")))break;
-      await s.press("z",70);
+      await s.press("z",70);await s.wait(120);
     }
     throw Error(JSON.stringify(await s.eval(()=>[Overworld.position(),GbaMenus.showing,Overworld.debugPeople().people,document.body.innerText])));
   };
@@ -36,9 +36,18 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.boot();
     await s.eval(()=>{
       Screen.setCharDelay(1);window.matches=[];
-      DuelScreen.open=async({foe})=>{matches.push(foe.name);return {winner:0};};
+      DuelScreen.open=async({foe})=>{matches.push(foe.name);return {winner:window.lose?1:0};};
       CardShop.results=async()=>{};
     });
+    async function checkCity(home){
+      for(const [map,ids] of [["DH_02",[12,13,14,15].map(i=>"LOCALID_DOMINO_HIGH_"+i)],["SC_57",["rd_weevil","rd_rex"]],["SC_KC",["rd_kaiba"]]]){
+        await place(map,5,5);
+        const actors=await s.eval(()=>Overworld.debugPeople().people.map(p=>p[0]));
+        for(const id of ids)assert.equal(actors.includes(id),home,id);
+      }
+    }
+    await checkCity(false);
+    await place("RD_40",12,8);
     await s.press("z");await travel(["Right"],"DK_Beach");
     await place("DK_Beach",10,8);await challenge("Mako Tsunami");
     assert.equal((await s.player()).flags.duelKingdom.chips,10);
@@ -46,12 +55,18 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await place("DK_Gate",7,5);await challenge("Seto Kaiba");
     await place("DK_Gate",7,8);await s.walk("down",1);await travel(["Right"],"DK_Hall");
     await place("DK_Hall",7,6);
+    await s.eval(()=>{window.lose=true;});await challenge("Mai Valentine");
+    assert.equal((await s.player()).location.map,"RD_40");
+    assert.equal((await s.player()).flags.duelKingdom.stage,1);
+    assert.equal((await s.player()).flags.duelKingdom.chips,10);
+    await s.eval(()=>{window.lose=false;});await place("DK_Hall",7,6);
     for(const who of ["Mai Valentine","Bandit Keith","Joey"])await challenge(who);
     await place("DK_Hall",7,8);await s.walk("down",1);await travel(["Left"],"DK_Throne");
     await place("DK_Throne",7,6);await challenge("Maximillion Pegasus");
     assert((await s.player()).flags.duelKingdomCleared);
     assert.equal((await s.player()).location.map,"RD_07");
     assert(await s.eval(()=>Overworld.debugPeople().people.some(p=>p[3]==="rd_grandpa")));
+    await checkCity(true);
     await place("SC_57",5,5);await challenge("Weevil Underwood");
     await place("SC_57",9,5);await challenge("Rex Raptor");
     assert.equal((await s.player()).flags.duelKingdom.chips,10);

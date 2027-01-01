@@ -48,7 +48,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await until(()=>Game.player.flags.duelKingdomArrived && Overworld.idle());
     assert.deepEqual((await s.player()).realms.decks,before);
     assert.equal((await s.player()).flags.duelKingdom.chips,2);
-    await s.eval(()=>{Game.player.flags.duelKingdom.chips=1;});
+    await s.eval(()=>{Game.player.flags.duelKingdom.chips=3;Game.player.flags.duelKingdom.wins.weevil=true;});
     assert(await s.eval(()=>Save.write(Game.player).ok));
     await s.page.reload();await s.boot();
     assert.equal((await s.player()).location.map,"RD_40");
@@ -59,7 +59,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert.equal((await s.player()).location.map,"RD_06");
     await visit();await idle();
     assert.equal((await s.player()).location.map,"RD_40");
-    assert.equal((await s.player()).flags.duelKingdom.chips,1);
+    assert.equal((await s.player()).flags.duelKingdom.chips,3);
     console.log("Voyage, saved arrival and repeat crossings passed");
   }catch(e){await s.shot("failure");console.error(s.errors,e);process.exitCode=1;}
   finally {await s.close();}

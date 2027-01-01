@@ -3710,11 +3710,11 @@
     await say("You've arrived at the Realm Hub,\nthe place between the realms!");
   }
 
-  async function realmWarp(to, lines = []) {
+  async function realmWarp(to, lines = [], {whiteOut=false}={}) {
     Screen.say("");
     clearMenu();
     Overworld.setAvatar("walk");
-    await Overworld.fadeToBlack();
+    await (whiteOut ? Overworld.fadeToWhite() : Overworld.fadeToBlack());
     // Older saves can already be on Conch Street when the story is installed.
     if ((to.map===BikiniBottom.spawn.map && player.location.map==="RealmHub" || to.map==="BBPineapple") && !player.realms.bikiniStory) {
       music("em_underwater");
@@ -4036,11 +4036,16 @@
 
   async function islandTravel(run,{map,x,y}) {
     await realmWarp({map,x,y,facing:"up"});
-    if(map!=="RD_40" && !run.visited?.[map]){
+    if(!player.flags.duelKingdomCleared && map!=="RD_40" && !run.visited?.[map]){
       await DominoStory.islandScene(map,say,run);
       (run.visited ||= {})[map]=true;
       await persist();
     }
+  }
+
+  async function islandDefeat(run) {
+    await realmWarp({map:"RD_40",x:7,y:8,facing:"up"},[],{whiteOut:true});
+    await say("You came to at the landing. All "+run.chips+" Star Chips are still in your glove.");
   }
 
   async function castleMatch(run) {
@@ -4070,7 +4075,8 @@
     if(!await confirm(name+": "+ask))return;
     const result=await duelActivity("match",YUGIOH_DUELISTS[key]);
     if(!result)return;
-    if(!rules.advance(run,key,result))return say([result.winner===1?name+": You'll have to try harder than that.":"The duel ends in a draw.","Your place in this round is safe."]);
+    if(result.winner===1)return islandDefeat(run);
+    if(!rules.advance(run,key,result))return say("The duel ends in a draw. Your place in this round is safe.");
     await talk(won);
     if(key==="pegasus"){
       await DominoStory.triumph(say,run.story);
@@ -4108,23 +4114,13 @@
       return;
     }
     if (script==="Domino_KingdomYugi") {
-      if (!run.chips || rules.stranded(run)) {
-        if (await confirm("Yugi: Too few chips left to qualify. Start again with "+rules.start+" Star Chips?")) {
-          rules.restart(run);
-          await say(["Yugi: A fresh start! Your cards are still yours.",status()]);
-          await persist();
-        }
-        return;
-      }
       await say([status(),f.duelKingdomCleared?"Yugi: We did it! Grandpa's safe at home.":run.chips>=rules.goal?
         "Yugi: You're qualified! Talk to Téa to head to "+(run.stage>=4?"Pegasus Castle":run.stage?"the Duel Hall":"the Castle Steps")+".":
-        "Yugi: Find Téa by the lift to explore. Each opponent stakes a Star Chip."]);
+        "Yugi: Find Téa by the lift to explore. Each win earns you a Star Chip."]);
       return;
     }
-    if (!run.chips) return say("Empty glove! Talk to Yugi at the landing to start a new run.");
     const weevil=key==="weevil";
     if(!DominoStory.trail[key])return;
-    if(key==="keith" && run.finished?.dox)return say("Keith: You didn't get past the brothers. I've got nothing to say to you.");
     const official=rules.official(run,key);
     if(!official || f.duelKingdomCleared) return say(run.chips>=rules.goal ?
       "Your glove is full. The qualifiers are over." : "You already faced this opponent. Look for another duel on the island map.");
@@ -4141,15 +4137,16 @@
     let rival=YUGIOH_DUELISTS[key];
     if(tag){
       const gain=rules.chipsAtStake(run,key);
-      const wager="Win "+gain+" Star Chip"+(gain===1?"":"s")+" or lose one.";
+      const wager="Win "+gain+" Star Chip"+(gain===1?"":"s")+".";
       if(!await confirm(name+": Tag duel against Para and Dox? "+wager+"\n"+status()))return;
       const partners=rules.tagPartners.map(k=>YUGIOH_DUELISTS[k]);
       const pick=await multichoice("Who will be your tag partner?",0,0,[...partners.map(p=>p.name),"Cancel"]);
       if(!partners[pick])return;
       rival={...YUGIOH_DUELISTS.para,tag:[partners[pick],YUGIOH_DUELISTS.dox]};
-    }else if (!await confirm(name+": "+ask+" One chip each.\n"+status()))return;
+    }else if (!await confirm(name+": "+ask+" Win one Star Chip.\n"+status()))return;
     const result=await duelActivity("match",rival);
     if (!result) return;
+    if(result.winner===1)return islandDefeat(run);
     const change=rules.settle(run,key,result);
     if(change>0){
       await say([name+": "+won,status()]);
@@ -4160,9 +4157,7 @@
       await DominoStory.islandAfter(key,run,say);
       if(run.chips===rules.goal)await say("Your glove is full! Travel to the Castle Steps and challenge Kaiba.");
     }else{
-      await say([change<0?name+": That chip's mine!":"A draw! Both duelists keep their chips.",status(),
-        !run.chips || rules.stranded(run)?"Talk to Yugi at the landing to restart the qualifiers.":
-        "Find another opponent on the island map."]);
+      await say(["The duel ends in a draw. Your Star Chips are safe.",status()]);
     }
     await persist();
   }
@@ -6124,7 +6119,7 @@
       return [labEthan];
     if (map==="SC_57" && player.flags.duelFinalsSeen) return DominoStory.arena;
     if ((map==="RD_40" || map==="RD_42" || map.startsWith("DK_")) && player.flags.duelSolomonSoulTaken)
-      return DominoStory.islandPeople(map,player.flags.duelKingdom);
+      return DominoStory.islandPeople(map,player.flags.duelKingdom,player.flags.duelKingdomCleared);
     if (map==="SC_KC" && player.flags.duelSolomonHome && !player.flags.duelKaibaAway) return [DominoStory.kaiba];
     const out = megaStoneBalls(map).concat(OLD_GAME_BALLS.filter((b) => b.map === map), isHoenn(map) ? hoennDecor.overlay(map).people : [], map === PYRAMID_FLOOR ? pyramidPeople() : []);
     if(window.TeamFashion&&TeamFashion.vendors.some(v=>v.map===map&&TeamFashion.unlocked(player,v.id))){const present=(WORLD_MAPS[map]?.people||[]).flatMap(a=>{const v=visible(a,map);return v?[v===true?a:{...a,...v}]:[];});out.push(...TeamFashion.people(map,player,out,present));}
