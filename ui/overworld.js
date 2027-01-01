@@ -236,6 +236,26 @@
     g.drawImage(reception,x,y);
   }
   function drawMapLayer(name, img, x, y) {
+    if(name===PokemonClub.name){
+      const top=img.src.endsWith("-top.png");
+      g.drawImage(img,0,0,176,192,x,y,176,192);
+      for(const offset of [160,320]){
+        g.drawImage(img,16,0,160,192,x+offset+16,y,160,192);
+        if(top)continue;
+        // Continue the floor rather than duplicating the exit mat.
+        for(let i=4;i<8;i++)g.drawImage(img,32,144,16,48,x+offset+i*16,y+144,16,48);
+        for(const side of [0,1]){
+          for(let i=0;i<3;i++){
+            const cx=x+offset+84+side*14,cy=y+82+i*8;
+            g.fillStyle="#513d41";g.fillRect(cx,cy,6,7);
+            g.fillStyle="#fff5c9";g.fillRect(cx,cy,5,6);
+            g.fillStyle=side?"#4278ac":"#b85544";g.fillRect(cx+1,cy+1,3,3);
+          }
+        }
+      }
+      g.drawImage(img,176,0,16,192,x+496,y,16,192);
+      return;
+    }
     if(name==="SC_Reception")return drawReception(x,y);
     const count = World.map(name)?.expansion;
     if (name === "CeladonCity_Restaurant" && count) {

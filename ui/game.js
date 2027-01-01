@@ -4131,6 +4131,15 @@
   }
 
   async function realmEvent(script, ev) {
+    if(script.startsWith("PokemonClub_")){
+      const [,name,line,deck]=PokemonClub.members[Number(script.split("_")[1])];
+      await say(name+": "+line);
+      if(await confirm("Play cards with "+name+"?")){
+        clearMenu();Screen.say("");
+        await PokemonDuelScreen.open($("#overlay-full"),deck);
+      }
+      return;
+    }
     if (script.startsWith("RealmHub_Kart")) return KartScreen.event(script.slice("RealmHub_Kart".length), player,
       {say, choose:multichoice, confirm, warp:realmWarp, sfx, canvas:$("#overlay-full")});
     if (script==="enter:RD_07") return kameVisit();
@@ -5315,6 +5324,7 @@
   for (const id of ["Machine","Sign","Scientist"]) SPECIAL.add("TimeMachine_EventScript_"+id);
   SPECIAL.add("CeladonCity_DepartmentStore_1F_EventScript_Receptionist");
   SPECIAL.add("CeladonCity_GameCorner_EventScript_InfoClerk");
+  PokemonClub.members.forEach((_,i)=>SPECIAL.add("PokemonClub_"+i));
   SPECIAL.add("Game_EventScript_RouletteTable");
   SPECIAL.add("CeladonRestaurant_Guest");
   for (const d of RaidDens.DENS) SPECIAL.add(d.script);

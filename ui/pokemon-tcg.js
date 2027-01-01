@@ -43,9 +43,45 @@ window.PokemonCardCatalog = (() => {
     add("Illustration   " + card.artist);
     return lines;
   }
+  const images = new Map();
+  // Simple elemental emblems for the seven Energy printings.
+  const symbols = {
+    Fire:"M50 13 Q84 54 67 73 Q43 93 29 65 Q23 54 36 33 L41 49 Q54 39 50 13Z",
+    Grass:"M25 71 Q15 30 77 22 Q78 79 35 74 L61 40Z",
+    Fighting:"M25 53 L20 41 L30 33 L35 43 L35 23 H45 V36 H48 V20 H58 V36 H61 V24 H71 V38 H75 V53 L63 68 V80 H37 V68Z",
+    Psychic:"M12 50 Q50 5 88 50 Q50 95 12 50Z M38 50 A12 12 0 1 0 62 50 A12 12 0 1 0 38 50",
+    Water:"M50 14 Q5 66 45 79 Q76 85 73 54 Q72 43 50 14Z",
+    Lightning:"M52 14 L24 57 H46 L39 86 L77 39 H54 L65 14Z"
+  };
+  function portrait(g,card,x,y,size,redraw) {
+    const src = PokemonCardArt[card.id];
+    if (!src) {
+      const color = {Fire:"#bc4226",Grass:"#277947",Water:"#2764a8",Psychic:"#86418b",Lightning:"#916300",Fighting:"#934527"};
+      g.save();
+      g.fillStyle = color[card.name.split(" ")[0]] || "#395c82";
+      g.beginPath(); g.arc(x+size/2,y+size/2,size*.47,0,2*Math.PI); g.fill();
+      g.translate(x,y);g.scale(size/100,size/100);
+      g.fillStyle="#fff";
+      const path=symbols[card.name.split(" ")[0]];
+      if(path)g.fill(new Path2D(path),"evenodd");
+      else {
+        g.textAlign="center";g.textBaseline="middle";g.font="bold 38px sans-serif";
+        g.fillText("×2",50,50);
+      }
+      g.restore();
+      return;
+    }
+    let pic=images.get(src);
+    if(!pic) { pic=new Image();images.set(src,pic);pic.src=src; }
+    if(!pic.complete) { pic.onload=redraw;return; }
+    if(!pic.naturalWidth)return;
+    const scale=size/Math.max(pic.naturalWidth,pic.naturalHeight);
+    const w=pic.naturalWidth*scale,h=pic.naturalHeight*scale;
+    g.drawImage(pic,x+(size-w)/2,y+(size-h)/2,w,h);
+  }
   async function open(canvas) {
     const g = canvas.getContext("2d"), sets = window.PokemonTCG;
-    const positions = sets.map(() => 0), rows = 9, visible = 10;
+    const positions = sets.map(() => 0), rows = 9, visible = 7;
     let tab = 0, detail = false, scroll = 0, maxScroll = 0;
     function box(x,y,w,h,color) {
       g.fillStyle = color;
@@ -78,13 +114,15 @@ window.PokemonCardCatalog = (() => {
           text(c.rarity || "Basic Energy",337,y+21,selected ? paper : muted,126,16);
         });
       } else {
-        box(10,40,460,42,gold);
-        text(card.name,22,68,ink,300,21,true);
-        text(card.rarity || "Basic Energy",337,67,ink,126,16);
+        box(10,40,460,100,gold);
+        box(14,44,92,92,paper);
+        portrait(g,card,15,45,90,()=>{if(canvas.dataset.printing)draw();});
+        text(card.name,120,79,ink,333,24,true);
+        text((card.rarity || "Basic Energy")+"   ·   "+card.supertype,120,110,ink,328,17);
         const lines = details(card,g);
         maxScroll = Math.max(0,lines.length-visible);
         lines.slice(scroll,scroll+visible).forEach(({line,bold},i) =>
-          text(line,21,106+i*23,bold ? "#105956" : ink,436,17,bold));
+          text(line,21,167+i*23,bold ? "#105956" : ink,436,17,bold));
         if (maxScroll) text((scroll+1)+"–"+(scroll+visible)+" / "+lines.length,367,338,muted,95,14);
       }
       text(detail ? "← → Card      ↑ ↓ Scroll      B Back" :
@@ -124,5 +162,5 @@ window.PokemonCardCatalog = (() => {
       canvas.classList.add("hidden");
     }
   }
-  return {open,details};
+  return {open,details,portrait};
 })();
