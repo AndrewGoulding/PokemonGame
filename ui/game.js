@@ -4973,16 +4973,18 @@
           {key:"save",label:"Save"},{key:"option",label:"Option"});
       }
       if(RescueScreen.owns(player.location.map)){
-        items.splice(0,items.length,{key:"rescueBag",label:"Rescue Bag",help:"Check supplies and eat Oran Berries."},
-          {key:"save",label:"Save"},{key:"option",label:"Option"},{key:"exit",label:"Exit"});
-        if(!player.realms.rescue.run)items.splice(-1,0,{key:"rescueRecords",label:"Records",help:"Read the Adventure Log and Pokémon News."});
-        if(player.realms.rescue.cleared.includes(1))
-          items.splice(1,0,{key:"rescueJobs",label:"Job List",help:"Manage accepted jobs and check team rank."});
-        if(RescueEvolution.unlocked(player.realms.rescue)&&!player.realms.rescue.run&&!RescueFriends.maps[player.location.map])
-          items.splice(1,0,{key:"rescueTeam",label:"Team",help:"Choose a leader or send teammates home."});
-        if(player.location.map===Rescue.town&&!RescueEvolution.unlocked(player.realms.rescue))items.splice(1,0,{key:"rescueQuiz",label:"Quiz",help:"Retake the quiz and choose a Pokémon."});
-        if(Rescue.places.includes(player.location.map))items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Choose your destination."});
-        if(player.location.map===Rescue.camp)items.splice(1,0,{key:"dungeons",label:"Dungeons",help:"Continue along the mountain trail."});
+        const team=player.realms.rescue;
+        const choices=[{key:"option",label:"Game Options"},{key:"townHints",label:"Hints"},
+          {key:"save",label:"Save"},{key:"rescueRecords",label:"Records"}];
+        if(Rescue.places.includes(player.location.map)||player.location.map===Rescue.camp)
+          choices.push({key:"dungeons",label:"Dungeons"});
+        if(player.location.map===Rescue.town&&!RescueEvolution.unlocked(team))choices.push({key:"rescueQuiz",label:"Quiz"});
+        items.length=0;
+        if(team.cleared.includes(0)||RescueBag.count(team)){
+          items.push({key:"rescueBag",label:"Items"},{key:"rescueTeam",label:"Team"});
+        }
+        if(team.cleared.includes(1))items.push({key:"rescueJobs",label:"Job List"});
+        items.push({key:"townOthers",label:"Others",choices});
         if(player.location.map===Rescue.woods){
           // B24E 080FE97C. Access stairs and dropped items via Ground.
           items.splice(0,items.length,
@@ -5001,6 +5003,7 @@
       startCursor = r.cursor;
       const v = r.key;
       if (v === "exit") return;
+      if (v==="townHints")return rescueEvent("townHints");
       if (v==="rescueOthers")return rescueEvent("others");
       if (v==="rescueGround")return rescueEvent("ground");
       if (v==="dungeons")return rescueEvent(v);

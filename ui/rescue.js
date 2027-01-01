@@ -693,6 +693,7 @@ window.RescueScreen=(()=>{
         groundActor(g,npc.name,x+npc.x*16,y+npc.y*16,npc.dir);
       groundActor(g,visitor(p.realms.rescue),x+35*16,y+15*16);
       for(const [tx,ty,name,,cx,cy] of stalls){
+        if(!Rescue.stallOpen(p.realms.rescue,name))continue;
         const purple=name==="PurpleKecleon";
         g.save();
         if(purple)g.filter="hue-rotate(175deg)";
@@ -1545,7 +1546,7 @@ window.RescueScreen=(()=>{
       try{
         for(;;){
           const rows=ids.map(paperRow);
-          const selected=staged?await view.jobPages(book.paper.archive,rows,cursor,0,null,true):
+          const selected=staged?await view.jobPages(book.paper.archive,rows,cursor,true):
             await view.choose(book.paper.archive,0,0,rows.map(row=>row.title),{cursor});
           if(selected<0)return;
           cursor=selected.info??selected;
@@ -1798,7 +1799,7 @@ window.RescueScreen=(()=>{
     async function storage(){
       const asleep=p.location?.map===camp;
       const lines=RescueDirection.storageDialogue[asleep?1:0];
-      const view=staged?RescueOpening.toolbox(asleep?null:115):{choose,say};
+      const view=staged?RescueOpening.toolbox(asleep?null:115,true):{choose,say};
       const line=(key,item="")=>lines[key].replace("@item",item);
       const tell=(key,item)=>view.say(line(key,item).split("#P").map(page=>page.trim()));
       const menu=(prompt,options,opts)=>view.choose(prompt,0,0,options,opts);
@@ -1810,7 +1811,8 @@ window.RescueScreen=(()=>{
           if(!ids.length)return tell(deposit?"nothing":"empty");
           if(!deposit&&!ids.some(id=>B.fits(s,id)))return tell("full");
           const marked=new Set();
-          const index=await menu(line(deposit?"store":"take"),ids.map(id=>I.label(id)+" ×"+have(id)),{shown:7,marked});
+          const index=await menu(line(deposit?"store":"take"),ids.map(id=>I.label(id)+" ×"+have(id)),{ground:"storage",marked,
+            storage:{deposit,names:ids.map(id=>I.label(id)),counts:ids.map(have)}});
           if(!ids[index])return;
           if(!marked.size)marked.add(index);
           const selected=[...marked].map(i=>ids[i]);
@@ -1824,7 +1826,7 @@ window.RescueScreen=(()=>{
             let limit=Math.min(have(id),deposit?B.maxStorage-(trial.storage[id]||0):99);
             if(!deposit)while(limit&&!B.fits(trial,id,limit))limit--;
             if(!limit)return tell(deposit?"tooMany":"full");
-            const qty=await quantity(limit,async(title,list,format=String)=>{
+            const qty=staged&&limit>1?await view.amount(I.label(id),limit):await quantity(limit,async(title,list,format=String)=>{
               const prompt=I.label(id)+"\n"+title.replace(" • ","  ");
               return list[await menu(prompt,list.map(format),{shown:7})];
             });
@@ -2684,7 +2686,7 @@ window.RescueScreen=(()=>{
     }
     async function missionDesk(source,tutorial=false){
       const m=J.refresh(s),l=RescueMissionData.letters;
-      const view=staged?RescueOpening.toolbox():{say,choose};
+      const view=staged?RescueOpening.toolbox(null,true):{say,choose};
       const menu=(title,items,opts)=>view.choose(title,0,0,items,opts);
       const yes=async prompt=>await menu(prompt,["Yes","No"],{cursor:1})===0;
       const title={list:l.list,board:l.board,mail:l.check};
@@ -2703,8 +2705,7 @@ window.RescueScreen=(()=>{
           }
           rows.push(...papers.map(paperRow));
           cursor=Math.min(rows.length-1,cursor);
-          const rank=key==="list"?J.ranks[J.rank(m.points)]+"  "+m.points+" pts":null;
-          const selection=staged?await view.jobPages(title[key],rows,cursor,m.list.length,rank):
+          const selection=staged?await view.jobPages(title[key],rows,cursor):
             await menu(title[key],rows.map(row=>row.title),{cursor});
           if(selection<0)return;
           cursor=selection.info??selection;
@@ -2723,7 +2724,7 @@ window.RescueScreen=(()=>{
             const conflict=!j.active&&(J.conflict(group,j)||story.lock(s,j.zone));
             const items=[j.active?l.suspend:l.take,"Delete","Info"];
             if(j.active)items.push("Depart");
-            const action=await menu(prompt,items,conflict?{disabled:[0],cursor:2}:{});
+            const action=await menu(prompt,items,{ground:"actions",...(conflict?{disabled:[0],cursor:2}:{})});
             if(action===0&&!conflict){
               if(j.active)delete j.active;
               else j.active=true;
@@ -2734,7 +2735,7 @@ window.RescueScreen=(()=>{
             const blocked=!!row.status||m.list.length>=8;
             const items=["Accept","Info"];
             if(key==="mail")items.push("Delete");
-            const action=await menu(m.list.length>=8?l.full:prompt,items,blocked?{disabled:[0],cursor:1}:{});
+            const action=await menu(m.list.length>=8?l.full:prompt,items,{ground:"actions",...(blocked?{disabled:[0],cursor:1}:{})});
             if(action===0&&!blocked){
               if(!J.accept(s,j))await view.say(l.full);
               if(tutorial)return;
@@ -2761,7 +2762,7 @@ window.RescueScreen=(()=>{
           if(disabled.includes(cursor))cursor=items.findIndex((_,i)=>!disabled.includes(i));
           if(cursor<0)return await view.say("No new mail.");
           const heading=mailbox?book.paper.mailbox+"   "+(s.records.inbox.length+m.mail.length)+"/4":J.summary(s);
-          cursor=await menu(heading,items,{cursor,disabled});
+          cursor=await menu(heading,items,{cursor,disabled,ground:mailbox?null:"board"});
           if(cursor<0)return;
           if(cursor===2){await news(view);continue;}
           const result=await browse(cursor===0?source:"list");
@@ -2806,6 +2807,78 @@ window.RescueScreen=(()=>{
       if(!RescueEvolution.unlocked(s)||F.flexible(s)||s.run)return;
       await say(scene("formation"));
       F.unlockTeam(s);
+    }
+    async function townTeam(){
+      await formation();
+      const group=F.rosterParty(s),view=RescueOpening.toolbox(null,true);
+      const held=n=>B.held(s,n)?I.label(B.held(s,n)):"Nothing";
+      let cursor=0;
+      try{
+        for(;;){
+          cursor=await view.choose(s.teamName||"Team",0,0,group.map(displayName),{
+            ground:"team",cursor,w:136,colors:group.map(n=>n===F.leader(s)?"#00f8f8":"#f8f800")});
+          const n=group[cursor];
+          if(!n)return;
+          const rows=B.slots(s),actions=["Give","Take","Summary","Moves","Check IQ"],disabled=[];
+          if(!rows.length||B.held(s,n))disabled.push(0);
+          if(!B.held(s,n))disabled.push(1);
+          if(F.flexible(s)&&!F.maps[p.location.map]){
+            if(n===F.leader(s))actions.push("Stand by all");
+            else actions.push("Make Leader","Stand By");
+          }
+          const action=actions[await view.choose(displayName(n),0,0,actions,{ground:"actions",disabled,
+            cursor:actions.findIndex((_,i)=>!disabled.includes(i)),footer:()=>"Item: "+held(n)})];
+          if(action==="Give"){
+            const row=rows[await view.choose("Team Toolbox",0,0,rows.map(slotLabel),{ground:"items",green:true})];
+            if(row&&!B.give(s,n,row[0],row))await view.say("That item can't be given.");
+          }else if(action==="Take"){
+            if(!B.take(s,n))await view.say("Your bag is full.");
+          }else if(action==="Summary"){
+            const stats=RescueProgress.stats(n,F.level(s,n),s);
+            await information([["Summary",[displayName(n),"Level "+F.level(s,n),"HP "+stats.hp,
+              "Attack "+stats.atk+"   Defense "+stats.def,"Sp. Atk "+stats.spAtk+"   Sp. Def "+stats.spDef,
+              "IQ "+RescueIQ.points(s,n),"Item: "+held(n),F.home(n)?.name||""]],["Evolution",evolutionInfo(n)]]);
+          }else if(action==="Check IQ")await skills(n,view);
+          else if(action==="Moves"){
+            const groups=M.groups(s,n),leader=n===F.leader(s);
+            const active=m=>leader?s.setMoves?.[n]===m:!s.disabled?.[n]?.includes(m);
+            const group=groups[await view.choose(displayName(n),0,0,groups.map(([m])=>(active(m)?"* ":"")+m+"  "+M.pp(s,n,m)+" PP"),{ground:"moves",w:184})];
+            if(!group)continue;
+            const m=group[0],command=await view.choose(m,0,0,[active(m)?"Deselect":leader?"Set":"Enable","Info"],{ground:"actions"});
+            if(command===0)M.configure(s,n,m,!active(m));
+            if(command===1)await view.say(group.map(m=>m+"\n"+RescueCombatData.moves[RescueLearnsets.moves.findIndex(([name])=>name===m)].description));
+          }else if(action){
+            if(action==="Stand by all"){
+              if(!await confirm("Send everyone except "+displayName(n)+" home?"))continue;
+              for(const member of group.slice(1))F.standBy(s,member);
+            }else if(action==="Make Leader")F.makeLeader(s,n);
+            else F.standBy(s,n);
+            window.Overworld?.follower.refresh();
+            return;
+          }
+        }
+      }finally{view.close();}
+    }
+    async function townItems(){
+      const view=RescueOpening.toolbox(null,true);
+      let cursor=0;
+      try{
+        for(;;){
+          const rows=B.slots(s);
+          if(!rows.length)return await view.say("The Team Toolbox is empty.");
+          cursor=await view.choose("Team Toolbox",0,0,rows.map(slotLabel),{ground:"items",green:true,cursor:Math.min(cursor,rows.length-1)});
+          const row=rows[cursor];
+          if(!row)return;
+          const [id,qty]=row;
+          const actions=["Trash","Info","Sort"];
+          if(I.machines.includes(id)||I.hms.includes(id)||id===74||id>=86&&id<=102||C.gearIDs.includes(id)||I.additional.includes(id)&&C.items[id]?.category===4)actions.unshift("Use");
+          const action=actions[await view.choose(slotLabel(row),0,0,actions,{ground:"actions"})];
+          if(action==="Use")return row;
+          if(action==="Trash"&&await confirm("Discard "+slotLabel(row)+"?"))for(let i=0;i<qty;i++)I.consume(s,id,row);
+          if(action==="Sort")B.sort(s);
+          if(action==="Info")await view.say(slotLabel(row)+"\n"+C.items[id].description.replace(/#C.|#R/g,""));
+        }
+      }finally{view.close();}
     }
     async function teamMenu(){
       await formation();
@@ -3193,6 +3266,7 @@ window.RescueScreen=(()=>{
       return;
     }
     if(p.location?.map===town&&Rescue.stalls.some(row=>row[2]===name)){
+      if(!Rescue.stallOpen(s,name))return;
       const welcome=story.shopGreeting(s,name);
       if(welcome){
         await say(scene(welcome));
@@ -3207,7 +3281,8 @@ window.RescueScreen=(()=>{
         }
         return;
       case "postgame":if(s.postgamePending)await morning();return;
-      case "team":return teamMenu();
+      case "townHints":return information(Rescue.hints.map(([title,body])=>[title,body.split("\n")]));
+      case "team":return staged&&!r?townTeam():teamMenu();
       case "cave":return cave();
       case "west":
       case "areaList":{
@@ -3615,7 +3690,8 @@ window.RescueScreen=(()=>{
         if(r&&staged){
           const extra=list.filter(v=>typeof v==="string");
           do{action=await dungeonBag(B.slots(s),extra);}while(action?.sorted);
-        }else action=await pick("Bag "+B.count(s)+"/20 • "+s.money+"P"+(r?" • Belly "+r.belly:""),list,
+        }else if(staged)action=await townItems();
+        else action=await pick("Bag "+B.count(s)+"/20 • "+s.money+"P"+(r?" • Belly "+r.belly:""),list,
           v=>typeof v==="string"?v:slotLabel(v));
         if(!action)return;
         if(action.command)return floorAction(action.command,action.id,action.source);

@@ -6,7 +6,7 @@ The original audit specified six numbered steps. This follow-up covers unresolve
 
 - After Sky Tower, enter Pokémon Square from outside the Post Office. Story events take priority. On the first eligible entry of the day, Munchlax has a 1-in-256 chance to appear. A visit lasts that day and starts a four-day cooldown. Older saves keep existing appointments.
 - Either encounter is equally likely. Give hungry Munchlax food for a Munch Belt. Cancelling the picker leaves the encounter available. If Munchlax drops an Apple, return it for a Munch Belt or keep it. A full Toolbox sends the reward to storage. If both are full, make space and speak to Munchlax again that day.
-- Check high-difficulty jobs for Weavile Fig and Mime Jr. Fig. Both are ordinary job prizes in the imported reward tables. Look outside the rescue base and in **Start → Records → Base decorations**. Earlier saves with `figure234` and `figure235` now display their prizes. A second job already promising an owned figure pays 1,000 Poké, subject to the carry limit.
+- Check high-difficulty jobs for Weavile Fig and Mime Jr. Fig. Both are ordinary job prizes in the imported reward tables. Look outside the rescue base and in **Start → Others → Records → Base decorations**. Earlier saves with `figure234` and `figure235` now display their prizes. A second job already promising an owned figure pays 1,000 Poké, subject to the carry limit.
 - Pick Chikorita and enter Tiny Woods on a new save. At the playable starting level of 5, its 23 base HP plus 7 growth HP give 30 HP. Existing starter levels and balance are unchanged.
 
 ## Cartridge evidence

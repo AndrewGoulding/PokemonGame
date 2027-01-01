@@ -111,6 +111,16 @@ window.RescueOpening=(()=>{
     let faceIndex=normal;
     const faces=new Image();
     if(faceIndex>=0)faces.src="assets/world/rescue/scenes/clients.png";
+    function storageMessage(lines){
+      const y=160-Math.max(2,lines.length)*12-8;
+      if(faces.naturalWidth){
+        townPanel(8,y-58,56,48);
+        g.drawImage(faces,(faceIndex%8)*40,(faceIndex>>3)*40,40,40,16,y-38,40,40);
+      }
+      townPanel(8,y,224,168-y);
+      lines.forEach((line,i)=>fit(line,20,24+y+i*12,200));
+      return y;
+    }
     function portrait(y){
       if(!faces.naturalWidth)return;
       box(10,y-50,48,48);
@@ -174,6 +184,7 @@ window.RescueOpening=(()=>{
                 g.restore();
                 canvas.dataset.portrait=String(cell);
               }
+              if(speaker===115&&!dungeon)return storageMessage(lines);
               if(speaker)portrait(y-9);
               if(dungeon)return message(lines);
               if(story)box(8,y-5,224,165-y);
@@ -346,41 +357,42 @@ window.RescueOpening=(()=>{
         if(await GbaMenus.keys(k=>k==="a"?true:k==="b"?false:undefined)===false)break;
       }
     }
-    function jobPages(title,rows,cursor,count,rank,archive=false){
+    function jobPages(title,rows,cursor,archive=false){
       const size=archive?8:4,pages=Math.ceil(rows.length/size);
       const paint=()=>{
         const page=Math.floor(cursor/size),start=page*size;
         const label=[title,...rows.slice(start,start+size).map(row=>[row.status,row.title,row.location,row.grade].join(" "))];
         show(archive?"news-list":"missions",label.join("\n"),frame=>{
+          if(!archive){
+            // B24E 0802C10C: four two-line notices with a sliding page tab.
+            townTab(title,208,120,page,pages);
+            rows.slice(start,start+size).forEach((row,i)=>{
+              const y=49+i*26;
+              if(start+i===cursor)pointer(15+((frame>>4)&1),y);
+              text(row.status?"*":"-",26,y,row.status?gold:white);
+              fit(row.title,37,y,154,white);
+              text(row.grade,196,y,gold);
+              const end=row.status?204-width(row.status):210;
+              fit(row.location,45,y+12,end-48,gold);
+              if(row.status)text(row.status,210-width(row.status),y+12,"#58f858");
+            });
+            return;
+          }
           box(4,3,232,185);
           fit(title,14,9,145,blue);
           text("< "+(page+1)+" / "+pages+" >",194,9,gold,true);
           rect(13,24,214,1,blue);
           rows.slice(start,start+size).forEach((row,i)=>{
-            const y=29+i*(archive?16:33),selected=start+i===cursor;
+            const y=29+i*16,selected=start+i===cursor;
             if(selected)pointer(11+((frame>>4)&1),y);
             const end=row.status?216-width(row.status):222;
-            if(row.paper!=null){
-              text("📰",22,y,blue);
-              fit(row.title,35,y,end-35,row.status?gold:white);
-              if(row.status)text(row.status,222-width(row.status),y,blue);
-              return;
-            }
-            const color=row.status?"#88f870":white;
-            fit(row.title,24,y,187,color);
-            text(row.grade,218,y,gold);
-            fit(row.location,32,y+13,end-32,blue);
-            if(row.status)text(row.status,222-width(row.status),y+13,color);
+            text("📰",22,y,blue);
+            fit(row.title,35,y,end-35,row.status?gold:white);
+            if(row.status)text(row.status,222-width(row.status),y,blue);
           });
           rect(13,161,214,1,blue);
-          if(archive){
-            text("A  Read",14,168,blue);
-            text(rows.length+" / 56",192,168,gold,true);
-            return;
-          }
-          const total=RescueMissionData.letters.accepted+" "+count+"/8";
-          fit(rows[cursor].paper!=null?"START  Read":rank||"START  Info",14,168,202-width(total),blue);
-          text(total,223-width(total),168,gold);
+          text("A  Read",14,168,blue);
+          text(rows.length+" / 56",192,168,gold,true);
         });
       };
       paint();
@@ -408,6 +420,105 @@ window.RescueOpening=(()=>{
       rect(x+7,y+3,w-14,h-6,"#08183888");
       rect(x+7,y+3,w-14,1,"#282058");
       rect(x+7,y+h-4,w-14,1,"#b8c0ff");
+    }
+    const badge=["0000000110000000","1100001221000011","3211012222101123","2223132222313222",
+      "1222122222212221","4145122222215414","2222122222212222","3225152222515223",
+      "1144145555414411","0322514554152230","0155111111115510","0011001111001100"];
+    // Ground menus use an opaque window with an eight-pixel gutter. Centre
+    // the 240x160 playfield on the host's taller screen.
+    function townPanel(x,y,w,h,green=false){
+      const theme=green?2:Game.player.realms.rescue.windows||0;
+      const [rim,edge,inner]=[
+        ["#a8c0e0","#6080f8","#4820f8"],["#f8c0a8","#f87050","#c03020"],
+        ["#a0f8a8","#58f858","#10c018"]
+      ][theme];
+      y+=16;
+      function rounded(left,top,w,h,r,color){
+        rect(left,top+r,w,h-r*2,color);
+        for(let i=1;i<=r;i++){
+          rect(left+i,top+r-i,w-i*2,1,color);
+          rect(left+i,top+h-r+i-1,w-i*2,1,color);
+        }
+      }
+      rounded(x,y,w,h,3,rim);
+      rounded(x+1,y+1,w-2,h-2,2,edge);
+      rounded(x+6,y+3,w-12,h-6,2,inner);
+      rounded(x+7,y+4,w-14,h-8,1,"#204868");
+    }
+    function townTab(title,w,h,page=0,pages=1,green=false){
+      const x=16+Math.min(page,Math.min(9,(w-120)>>3))*8;
+      for(let i=Math.min(9,(w-120)>>3,pages-1);i>=0;i--)if(i!==page)townPanel(16+8*i,10,112,22,green);
+      townPanel(x,10,112,22,green);
+      townPanel(8,26,w,h,green);
+      fit(title,x+10,31,90);
+      if(pages>1)text(String(page+1),x+91,31);
+    }
+    function townList(title,items,opts){
+      const {marked,disabled=[],storage,ground}=opts;
+      let cursor=opts.cursor||0;
+      const pages=Math.ceil(items.length/10);
+      const underlay=draw;
+      const renderList=frame=>{
+        const page=Math.floor(cursor/10),start=page*10;
+        const y=ground==="board"?24:32;
+        if(ground==="board")townPanel(16,16,112,40);
+        else if(ground==="actions"){
+          underlay(frame);
+          townPanel(152,26,80,12*items.length+14);
+        }else{
+          const caption=ground==="items"?"Team Toolbox "+String.fromCharCode(65+page):storage?(storage.deposit?"Team Toolbox "+String.fromCharCode(65+page):"Storage"):title;
+          townTab(caption,opts.w||144,storage||ground==="items"?134:Math.min(10,items.length)*12+16,page,pages,opts.green||!!storage?.deposit);
+        }
+        for(let i=start;i<Math.min(start+10,items.length);i++){
+          const x=ground==="actions"?168:ground==="board"?32:24;
+          const top=16+(ground==="actions"?32:y)+(i-start)*12;
+          if(marked?.has(i))rect(x-1,top,124,11,"#506888");
+          if(i===cursor)pointer(x-9+((frame>>4)&1),top);
+          const color=disabled.includes(i)?"#f88848":marked?.has(i)?gold:opts.colors?.[i]||white;
+          if(storage){
+            fit(storage.names[i],x,top,96,color);
+            const amount=String(storage.counts[i]);
+            if(!storage.deposit||amount!=="1")text(amount,142-width(amount),top,color);
+          }else fit(items[i],x,top,ground==="actions"?57:ground==="board"?88:(opts.w||144)-26,color);
+        }
+        if(opts.footer){
+          townPanel(8,128,224,32);
+          fit(opts.footer(cursor),20,154,200);
+        }
+      };
+      show("choice",title||items[cursor],renderList);
+      if(ground==="others")canvas.setAttribute("aria-label",items[cursor]);
+      return GbaMenus.keys(k=>{
+        if(k==="b")return -1;
+        if(k==="a"&&!disabled.includes(cursor))return cursor;
+        if(marked&&(["l","r","select"].includes(k)||pages===1&&["left","right"].includes(k))){
+          if(marked.has(cursor))marked.delete(cursor);else marked.add(cursor);
+        }else if(k==="up"||k==="down")cursor=(cursor+items.length+(k==="up"?-1:1))%items.length;
+        else if(k==="left"||k==="right"){
+          const page=(Math.floor(cursor/10)+pages+(k==="left"?-1:1))%pages;
+          cursor=Math.min(items.length-1,page*10+cursor%10);
+        }
+        canvas.setAttribute("aria-label",ground==="others"?items[cursor]:[title,items[cursor]].filter(Boolean).join(" "));
+      },{shoulders:!!marked});
+    }
+    function amount(label,max){
+      let value=1,place=1;
+      show("quantity",label,frame=>{
+        townPanel(32,48,176,32);
+        fit(label,45,74,105);
+        text(String(value).padStart(String(max).length,"0"),158,74);
+        const x=158+(String(max).length-String(place).length)*width("0");
+        pointer(x,62+((frame>>4)&1),0,true);pointer(x,84,0);
+        canvas.setAttribute("aria-label",label+" "+value+" / "+max);
+      });
+      return GbaMenus.keys(k=>{
+        if(k==="b")return 0;
+        if(k==="a")return value;
+        if(k==="left"&&place*10<=max)place*=10;
+        if(k==="right"&&place>1)place/=10;
+        if(k==="up")value=value===max?1:Math.min(max,value+place);
+        if(k==="down")value=value===1?max:Math.max(1,value-place);
+      });
     }
     function fit(label,x,y,max,color=white){
       g.save();g.translate(x,y);g.scale(Math.min(1,max/Math.max(1,width(label))),1);
@@ -577,16 +688,14 @@ window.RescueOpening=(()=>{
       const fields=l.fields.map((name,i)=>name+" "+row.values[i]);
       const lines=wrap(row.body,211);
       show("mission-info",[l.description,row.status,row.body,...fields].join("\n"),()=>{
-        box(4,4,232,183);
-        text(l.description,14,12,blue);
-        text(row.status,222-width(row.status),12,gold);
-        rect(13,28,214,1,blue);
-        lines.forEach((line,i)=>text(line,14,34+13*i));
-        rect(13,90,214,1,blue);
+        townTab(l.description,224,120);
+        text(row.status,124,32,gold);
+        lines.forEach((line,i)=>fit(line,26,48+12*i,193));
+        const top=48+Math.max(28,lines.length*12+2);
         l.fields.forEach((name,i)=>{
-          const y=97+i*16;
-          text(name,14,y,blue);
-          text(row.values[i],78,y,i===4?gold:white);
+          const y=top+i*12;
+          fit(name,26,y,56);
+          fit(row.values[i],84,y,134,i===2?gold:white);
         });
       });
       await wait();
@@ -658,6 +767,7 @@ window.RescueOpening=(()=>{
       for(;tick<62;tick++)await new Promise(resolve=>requestAnimationFrame(resolve));
     }
     async function choose(prompt,left,top,items,opts={}){
+      if(opts.ground)return townList(prompt,items,opts);
       if(opts.dungeon)return dungeonList(prompt,items,opts);
       const dungeon=field&&!story&&Game.player?.realms?.rescue?.run&&prompt&&!opts.battle&&!opts.prices&&!opts.render;
       const promptRows=dungeon?wrap(prompt,200):null;
@@ -711,6 +821,16 @@ window.RescueOpening=(()=>{
       const w=opts.prices?220:Math.min(232,Math.max(65,...items.map(item=>width(item)+(opts.marked?36:26)))),h=shown*14+10;
       const disabled=i=>opts.disabled?.includes(i);
       show("choice",prompt||items[cursor],frame=>{
+        if(speaker===115&&field){
+          const top=storageMessage(wrap(prompt,200))-12-items.length*12;
+          townPanel(160,top,72,12+items.length*12);
+          items.forEach((label,i)=>{
+            const y=top+22+i*12;
+            if(i===cursor)pointer(167+((frame>>4)&1),y);
+            text(label,176,y);
+          });
+          return;
+        }
         if(opts.battle){
           // Scripted fights share the field HUD and lower battle window.
           const w=Math.min(156,Math.max(104,...items.map(label=>width(label)+28)));
@@ -843,9 +963,9 @@ window.RescueOpening=(()=>{
     async function commands(items,cursor,s){
       cursor=Math.max(0,Math.min(cursor,items.length-1));
       const r=s.run,leader=RescueFriends.leader(s);
-      const heading=r?Rescue.zones[r.zone].name:"Team "+(s.teamName||"Rescue");
-      const stats=[...wrap(heading,116),...wrap(RescueStory.displayName(s,leader)+"  Lv. "+RescueFriends.level(s,leader),116),"Money "+s.money+" Poké"];
-      // The dungeon uses three translucent windows, unlike the town menu.
+      const map=Game.player.location.map;
+      const heading=r?Rescue.zones[r.zone].name:map===Rescue.base||map===Rescue.room?
+        (s.teamName||"Rescue")+" Team Base":WORLD_MAPS[map].title;
       const party=r?RescueFriends.party(s).slice(0,4):[];
       function dungeonMenu(frame){
         panel(8,16,64,72);
@@ -874,18 +994,30 @@ window.RescueOpening=(()=>{
       };
       show("start",heading,frame=>{
         if(r)return dungeonMenu(frame);
-        box(4,3,96,12+14*items.length);
+        // B24E: base menu, including the badge at (24,115).
+        townPanel(8,16,80,16+8*Math.ceil(1.5*items.length));
         items.forEach((item,i)=>{
-          const y=9+14*i;
-          if(i===cursor)pointer(11+((frame>>4)&1),y);
-          text(item.label,21,y,i===cursor?gold:white);
+          const y=40+12*i;
+          if(i===cursor)pointer(15+((frame>>4)&1),y);
+          text(item.label,24,y);
         });
-        box(103,5,133,14+14*stats.length);
-        stats.forEach((line,i)=>text(line,111,11+14*i,i?white:blue));
-        const lines=wrap(items[cursor].help||items[cursor].label,212);
-        const y=176-14*lines.length;
-        box(4,y,232,12+14*lines.length);
-        lines.forEach((line,i)=>text(line,13,y+6+i*14));
+        townPanel(88,24,144,32);
+        fit(heading,160-(Math.min(124,width(heading))>>1),50,124);
+        townPanel(8,104,224,48);
+        const points=s.missions?.points||0,rank=RescueMissions.rank(points);
+        const palette=["","#181818","#f0f0f0","#b8b8b8","#804830","#f88868"];
+        badge.forEach((row,j)=>{
+          for(let i=0;i<16;i++)if(row[i]!=="0")rect(24+i,131+j,1,1,palette[row[i]]);
+        });
+        const label=RescueMissions.ranks[rank]+" Rank ";
+        text(label,48,131);
+        const x=48+width(label);
+        text(String(points),x,131,"#00f8f8");
+        text(" Pts.",x+width(String(points)),131);
+        text("Money: ",48,145);
+        const mx=48+width("Money: ");
+        text(String(s.money),mx,145,"#00f8f8");
+        text(" Poké",mx+width(String(s.money)),145);
       });
       setCursor();
       return GbaMenus.keys(k=>{
@@ -897,7 +1029,7 @@ window.RescueOpening=(()=>{
         }
       });
     }
-    return {commands,say,choose,dungeonItems,delivery,newspaper,jobPages,jobInfo,clubInfo,clubUnlock,expression(angry){faceIndex=normal+Number(angry);},bankAmount,name,reveal,transition,close(){
+    return {commands,amount,say,choose,dungeonItems,delivery,newspaper,jobPages,jobInfo,clubInfo,clubUnlock,expression(angry){faceIndex=normal+Number(angry);},bankAmount,name,reveal,transition,close(){
       cancelAnimationFrame(id);
       canvas.remove();
       const index=views.indexOf(canvas);
@@ -940,7 +1072,16 @@ window.RescueOpening=(()=>{
   const confirm=q=>field("yesno",async v=>await v.choose(q,0,0,["Yes","No"])===0);
   const choose=(...args)=>field("multichoice",v=>v.choose(...args));
   async function start(items,cursor,s){
-    return field("start",view=>view.commands(items,cursor,s));
+    return field("start",async view=>{
+      for(;;){
+        const result=await view.commands(items,cursor,s);
+        if(result.key!=="townOthers")return result;
+        cursor=result.cursor;
+        const choices=items[cursor].choices;
+        const index=await view.choose("Others",0,0,choices.map(row=>row.label),{ground:"others",w:120});
+        if(index>=0)return {key:choices[index].key,cursor};
+      }
+    });
   }
   async function options(rows,update){
     const labels=rows.map(row=>row.name+(row.values?"   "+row.values[row.value]:""));

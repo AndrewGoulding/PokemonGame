@@ -38,10 +38,10 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.eval(()=>{Game.player.realms.rescue.money=2000;Game.player.realms.rescue.berries=1;});
     for(let i=0;i<4;i++){
       const x=await s.eval(()=>Overworld.position().x);
-      if(x===20)break;
-      await s.walk(x<20?"right":"left",1);await idle();
+      if(x===19)break;
+      await s.walk(x<19?"right":"left",1);await idle();
     }
-    assert.equal(await s.eval(()=>Overworld.position().x),20);
+    assert.equal(await s.eval(()=>Overworld.position().x),19);
     await press("ArrowUp");await open("Kecleon Wares");await s.shot("wares");
     await press("z","z");await prompt("Kecleon Wares");await s.shot("machines");
     await press("z","z");await prompt("1500 Poké");await press("z");await prompt("good choice");

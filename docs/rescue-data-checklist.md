@@ -148,7 +148,7 @@ Friend Area greetings use the cartridge’s mood observations. The extra join an
 
 ## Gulpin’s Link Shop
 
-In Pokémon Square, choose **Proceed**, select a team member, then choose **Moves**, **Summary**, **Check IQ** or **Remember**. TMs and HMs are available through the Rescue Bag.
+In Pokémon Square, choose **Proceed**, select a team member, then choose **Moves**, **Summary**, **Check IQ** or **Remember**. TMs and HMs are available through Start → Items.
 
 - **Link** joins the chosen sequence to the next one. A successful link incurs a single 150 Poké charge on departure, even if you edit several team members or delink everything before leaving. Delinking, forgetting and remembering by themselves are free.
 - **Set** assigns the leader’s shortcut or enables a teammate’s move. **Deselect** reverses it. Select (Shift) toggles the setting. These choices carry into ordinary dungeons. Level-reset challenges use temporary moves.

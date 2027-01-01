@@ -69,6 +69,7 @@ window.Rescue = (() => {
     [41,17,"Persian",1,660,268],[48,17,"Wigglytuff",1,780,268],
     [20,31,"Kangaskhan",1,332,492],[41,31,"Gulpin",1,660,484]
   ];
+  const stallOpen=(s,name)=>name!=="Wigglytuff"||s.cleared.includes(2)||s.story.includes("friends");
   function register(name,title,w,h) {
     const blank=()=>Array(w*h).fill(0);
     return WORLD_MAPS[name]={name,title,width:w,height:h,type:"hub",realm:"hub",
@@ -124,7 +125,9 @@ window.Rescue = (() => {
   path(31,33,8,14);
   path(32,33,34,36);
   for(const [x,y,name,radius] of stalls){
-    for(let dx=-radius;dx<=radius;dx++)sign(x+dx,y,name);
+    // Feet are at pixels 288 and 312. The dividing line is pixel 300,
+    // so tile 19 (centre 312) belongs to Wares, not the green shop.
+    for(let dx=-radius;dx<=radius;dx++)sign(x+dx,y,name==="Kecleon"&&dx===1?"PurpleKecleon":name);
   }
   sign(35,15,"visitor");
   sign(27,22,"townsfolk");
@@ -998,5 +1001,5 @@ window.Rescue = (() => {
     else if(kind==="Money")RescueBag.credit(s,25);
     return {type:"rescue",kind,level,offset};
   }
-  return {mission,missionText,hints,dungeonOptions,logLimit,residents,squarePeople,town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,fail,escape,finishEarly,takeDamage,itemCount,spendTurn,rules,floorRules,install,dig,explore,updateTerrain,load,resume,step,mirageActive,get arrival(){return arrival;},get floor(){return floor;}};
+  return {mission,missionText,hints,dungeonOptions,logLimit,residents,squarePeople,town,base,room,baseStyle,office,dojo,pond,places,travel,visit,wander,idleResident,leaderStats,camp,campsite,home,woods,stalls,stallOpen,spawn,stats,zones,groups,entrance,label,floorCount,pickEnemy,advance,generate,begin,endRun,fail,escape,finishEarly,takeDamage,itemCount,spendTurn,rules,floorRules,install,dig,explore,updateTerrain,load,resume,step,mirageActive,get arrival(){return arrival;},get floor(){return floor;}};
 })();
