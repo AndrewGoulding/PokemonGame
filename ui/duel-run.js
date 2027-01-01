@@ -424,7 +424,7 @@ window.DuelCircuit=(()=>{
     const groups=DuelPuzzles.tiers.map((_,i)=>DUEL_PUZZLES.slice(12*i,12*i+12));
     let tier=0;
     for(;;){
-      const labels=groups.map((rows,i)=>DuelPuzzles.tiers[i]+"  "+rows.filter(r=>cleared[r.id]).length+"/12");
+      const labels=groups.map((rows,i)=>DuelPuzzles.tiers[i]+"  "+rows.filter(r=>cleared[r.id]).length+"/"+rows.length);
       tier=await menu("Duel Puzzles • Win in one turn.",[...labels,"Back"],{cursor:tier});
       if(!groups[tier])return;
       const rows=groups[tier];

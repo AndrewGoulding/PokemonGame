@@ -65,7 +65,15 @@ const T=require("./lib"),assert=require("node:assert/strict");
     });
     await press();await menu();
     for(let i=0;i<3;i++)await press("ArrowDown");
-    await press();await menu();await press("ArrowDown");await press();await grid();
+    await press();await menu();
+    for(let i=0;i<3;i++)await press("ArrowDown");
+    await press();await grid();await press("ArrowLeft");await s.shot("ultimate");
+    await press();await wait(()=>window.promptType==="main");
+    assert.deepEqual(await s.eval(()=>puzzleDuel.monsters(1).map(z=>z.card.token?.name)),Array(3).fill("Sheep Token"));
+    await press("m");await press("ArrowUp");await press();await menu();
+    await press("ArrowDown");await press();await grid();await press("x");await menu();
+    await press("ArrowUp");await press("ArrowUp");await press();await grid();
+    await s.eval(()=>window.promptType=null);
     for(let i=0;i<3;i++)await press("ArrowLeft");
     await press();await wait(()=>window.promptType==="main");
     await press();await press();await wait(()=>window.promptType==="zones");
@@ -83,7 +91,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await wait(()=>window.promptType==="main" && puzzleDuel.players[1].grave.length===1);
     assert.equal(await s.eval(()=>puzzleDuel.name(puzzleDuel.players[1].grave[0])),"Spell Absorption");
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
-    console.log("Computer, puzzle grid, restart, one-turn clear, inventory, save, multi-tribute and Gust response passed.");
+    console.log("Computer, Ultimate Masters, Sheep Tokens, puzzle grid, restart, one-turn clear, inventory, save, multi-tribute and Gust response passed.");
   }catch(e){await s.shot("failure");console.error(s.errors,await s.eval(()=>[window.promptType,window.options]));throw e;}
   finally{await s.close();}
 })();

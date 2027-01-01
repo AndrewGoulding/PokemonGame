@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
 global.window=global;
-for(const file of ["cards","anime","manga","video-games","toei","game-prints","puzzles"])require("../data/duel-"+file);
+for(const file of ["cards","anime","manga","video-games","toei","game-prints","puzzles","wct06"])require("../data/duel-"+file);
 for(const file of ["engine","anime","manga","video-games","puzzles"])require("../game/duel-"+file);
 const DM=DuelMonsters;
 // Controller inputs only. "+" answers a response window, arrays select
@@ -223,6 +223,30 @@ const solutions={
     "Blue-Eyes White Dragon attacks","Des Kangaroo","Zero Gravity",
     "Shinato, King of a Higher Plane attacks","Reflect Bounder","Kycoo the Ghost Destroyer attacks",[0, 1]
   ],
+  // Ultimate Masters, original numbers 16, 18, 22 and 29.
+  37:[
+    "Summon Emissary of the Afterlife","Activate Axe of Despair","Mystic Tomato","Battle Phase",
+    "Emissary of the Afterlife attacks","Mine Golem","Mystic Tomato attacks","Summoned Skull",
+    "Yes","Emissary of the Afterlife",0,"End Battle Phase","Activate Backup Soldier",[0,1,2]
+  ],
+  38:[
+    "Battle Phase","Amazoness Chain Master attacks","Gadget Soldier","Yes","Kuriboh","Kuriboh",
+    "End Battle Phase","Summon Kuriboh","Activate Multiply","Kuriboh",
+    ...Array(4).fill(["Use Cannon Soldier","Kuriboh Token"]).flat(),"Use Cannon Soldier","Cannon Soldier"
+  ],
+  39:[
+    "Activate Mystical Space Typhoon","Skill Drain","Flip Summon Apprentice Magician","Apprentice Magician",
+    "Flip Summon Lady Ninja Yae","Battle Phase","Apprentice Magician attacks","Troop Dragon","Yes",
+    "Magician of Faith","Desert Sunlight","Mystical Space Typhoon","Troop Dragon",
+    "Mystical Space Typhoon","Face-down card","Lady Ninja Yae attacks","Troop Dragon attacks",
+    "Magician of Faith attacks","Wynn the Wind Charmer attacks"
+  ],
+  40:[
+    "Summon Maju Garzett",[0,2],"Ultimate Offering","Activate Lightning Vortex","Ojama Trio",
+    "Activate Ultimate Offering","Activate Monster Reincarnation","Gandora the Dragon of Destruction",
+    "Makyura the Destructor","Use Ultimate Offering","Summon Makyura the Destructor","Battle Phase",
+    "Maju Garzett attacks","Makyura the Destructor attacks"
+  ],
 };
 function attempt(row,steps){
   let count=0;
@@ -248,9 +272,10 @@ function attempt(row,steps){
 }
 (async()=>{
   const snapshot=JSON.stringify(DUEL_PUZZLES),cards=[];
-  assert.equal(DUEL_PUZZLES.length,36);
+  assert.equal(DUEL_PUZZLES.length,40);
   for(const [i,row] of DUEL_PUZZLES.entries()){
-    assert.equal(row.id,["begin","inter","advance"][Math.floor(i/12)]+"_"+String(i%12+1).padStart(2,"0"));
+    if(i>=36)assert.equal(row.id,"wct06_"+[16,18,22,29][i-36]);
+    else assert.equal(row.id,["begin","inter","advance"][Math.floor(i/12)]+"_"+String(i%12+1).padStart(2,"0"));
     const d=attempt(row);
     assert.equal(d.turnPlayer,0);
     assert.equal(d.phase,"main1");
@@ -265,7 +290,10 @@ function attempt(row,steps){
       for(const [slot,no,up,def] of src.zones){
         const z=pl.zones[slot];
         assert.deepEqual([z.card.no,+z.faceUp,+z.defense],[no,up,def]);
-        cards.push(no);
+        if(no===0){
+          assert.equal(z.card.token.name,"Sheep Token");
+          assert(z.data.cannotTribute);
+        }else cards.push(no);
       }
     }
     for(const [p,a,q,b] of row.equips){
@@ -295,8 +323,9 @@ function attempt(row,steps){
     assert.equal(standard.over?.winner,0,row.id+" regular duel");
     assert.equal(inputs.length,0,row.id+" unused regular duel steps");
   }
-  assert.equal(cards.length,2947);
-  assert.equal(new Set(cards).size,452);
+  assert.equal(cards.length,2986);
+  assert.equal(new Set(cards).size,468);
+
   assert.equal(JSON.stringify(DUEL_PUZZLES),snapshot);
-  console.log("All 36 setups and turn limits checked. All solutions won in both puzzle and regular duel modes.");
+  console.log("All 40 setups and turn limits checked. All solutions won in both puzzle and regular duel modes.");
 })();

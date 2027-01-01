@@ -1,8 +1,8 @@
-// Nightmare Troubadour supplies the complete field at Main Phase 1.
+// Puzzle records supply the complete field at Main Phase 1.
 // Every attempt owns its cards, zones and links, even on an immediate retry.
 window.DuelPuzzles=(()=>{
   "use strict";
-  const tiers=["Beginner","Intermediate","Advanced"];
+  const tiers=["Beginner","Intermediate","Advanced","Ultimate Masters"];
   function create(puzzle,opts){
     const DM=DuelMonsters;
     const d=DM.create({...opts,first:0,decks:[[],[]],puzzle:true});
@@ -15,8 +15,10 @@ window.DuelPuzzles=(()=>{
         pl[key]=state[key].map(no=>DM.newCard(no,p));
       for(const [i,no,face,defense] of state.zones){
         const card=DM.newCard(no,p);
-        if(i<5)card.proper=true;
+        if(no===0)card.token={name:"Sheep Token",atk:0,def:0,level:1,type:DM.typeNo("Beast"),attribute:DM.ATTR.EARTH};
+        if(i<5&&!card.token)card.proper=true;
         pl.zones[i]=DM.newZone(card,{faceUp:!!face,defense:!!defense,placedTurn:0});
+        if(card.token)pl.zones[i].data.cannotTribute=true;
       }
     }
     // Initial links are already resolved. Do not pay costs, trigger
