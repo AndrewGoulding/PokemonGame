@@ -44,3 +44,70 @@ for(const bot of C.bots){
   board.move(move);
 }
 console.log("Matchmaking, rated results, clocks, repetition and legal bot moves passed.");
+require("../data/chess-puzzles");
+const ranks=new Set();
+for(let i=0;i<960;i++){
+  const fen=C.position960(i),row=fen.split("/")[0];
+  assert(row.indexOf("r")<row.indexOf("k")&&row.lastIndexOf("r")>row.indexOf("k"));
+  assert.notEqual(row.indexOf("b")%2,row.lastIndexOf("b")%2);
+  assert.equal([...row].sort().join(""),"bbknnqrr");
+  const game=new ChessRules.Chess(fen);
+  assert(game.moves().length>0);
+  ranks.add(row);
+}
+assert.equal(ranks.size,960);
+assert(C.position960(518).startsWith("rnbqkbnr/"));
+// Stationary king, king-rook swap, stationary rook, and queenside castling.
+for(const [rank,rights,san,rook] of [["R5KR","HA","O-O","h1"],["R4KR1","GA","O-O","g1"],
+  ["RK3R2","FA","O-O","f1"],["2RK3R","HC","O-O-O","c1"]]){
+  const g=new ChessRules.Chess("4k3/8/8/8/8/8/8/"+rank+" w "+rights+" - 0 1");
+  const before=g.fen(),castle=g.moves({verbose:true}).find(m=>m.san===san);
+  assert.equal(castle.rookFrom,rook);
+  g.move(castle.san);
+  assert.equal(g.get(san==="O-O"?"g1":"c1").type,"k");
+  assert.equal(g.get(san==="O-O"?"f1":"d1").type,"r");
+  g.undo();assert.equal(g.fen(),before);
+}
+for(const [mode,ms] of [[3,180000],[4,300000]]){
+  const s=C.create({},mode,()=>0,0);
+  s.tick(ms-1);assert(!s.result);
+  s.tick(ms);assert.equal(s.result.score,0);
+}
+const save={};
+for(let i=0;i<C.bots.length;i++){
+  const s=C.create(save,C.SURVIVAL,()=>.75,0,i);
+  assert.equal(s.bot,C.bots[i]);
+  for(const san of ["f3","e5","g4","Qh4#"])s.move(san,10);
+  assert.equal(s.result.wins,i+1);
+  assert.equal(s.result.done,i===C.bots.length-1);
+}
+assert.equal(save.leisure.survivalBest,13);
+const lost=C.create(save,C.SURVIVAL,()=>0,0,3);
+lost.resign();assert(lost.result.done);
+const order=C.rushOrder();
+assert.equal(new Set(order.map(row=>row.id)).size,600);
+const row=CHESS_PUZZLES["Mate in one"][0],run={deadline:300000,missed:0,score:0};
+const first=C.puzzle(save,row,run);
+const other=first.game.moves({verbose:true}).find(m=>m.lan!==row.line.split(" ")[1]&&!m.san.endsWith("#"));
+first.move(other,10);assert.equal(run.missed,1);
+C.puzzle(save,row,run).move("e8e1",20);
+assert.equal(run.score,1);
+const expired=C.puzzle(save,row,run);
+expired.move("e8e1",300000);
+assert.equal(expired.result.reason,"Time expired");
+assert.equal(run.score,1);
+assert(!save.leisure.chessSolved[row.id]);
+for(const puzzle of order){
+  const s=C.puzzle(save,puzzle);
+  if(puzzle===row){const fen=s.game.fen();s.move(other,0);assert(s.wrong);assert.equal(s.game.fen(),fen);}
+  const moves=puzzle.line.split(" ");
+  for(let i=1;i<moves.length;i+=2){
+    assert.equal(s.hint,moves[i]);
+    s.move(moves[i],0);
+  }
+  assert.equal(s.result.reason,"Solved",puzzle.id);
+}
+assert.equal(save.leisure.chessElo,1000);
+assert.equal(Object.keys(save.leisure.chessSolved).length,600);
+assert.deepEqual(KamurochoLeisure.restore(save.leisure),save.leisure);
+console.log("All 960 layouts, castling, Blitz, Survival, Rush and 600 puzzle lines passed.");

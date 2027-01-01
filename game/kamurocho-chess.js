@@ -1,7 +1,9 @@
 // Local ratings represent increasing search strength, not tournament calibrations.
 window.KamurochoChess=(()=>{
   "use strict";
-  const modes=[["Untimed",0],["Rapid",600],["Bullet",60]];
+  const modes=[["Untimed",0],["Rapid",600],["Bullet",60],["Blitz",180],["Blitz",300],
+    ["Chess960",0],["Survival",0],["Puzzle Rush",300],["Chess puzzles",0]];
+  const RANDOM=5,SURVIVAL=6,RUSH=7,LIBRARY=8;
   const bots=["Hana","Ren","Yui","Kota","Emi","Daichi","Rin","Sora","Akira","Mei","Kenji","Rei","Tatsu"]
     .map((name,i)=>({name,elo:200+i*150,depth:1+Math.floor(i/3),
       noise:[500,350,230,160,105,75,50,35,20,10,6,3,1][i],budget:15+i*i*1.5}));
@@ -27,7 +29,7 @@ window.KamurochoChess=(()=>{
     return score;
   }
   function choose(board,bot,rng=Math.random){
-    // Use chess.js 1.4's internal legal move iterator on a disposable copy.
+    // Use @weshell/chess.js 1.0's internal legal move iterator on a disposable copy.
     // This avoids formatting SAN and rebuilding history at every search node.
     const game=new ChessRules.Chess(board.fen()),deadline=performance.now()+bot.budget;
     const order=m=>(value[m.captured]||0)+(value[m.promotion]||0);
@@ -65,14 +67,83 @@ window.KamurochoChess=(()=>{
     }catch(e){if(e!==timeout)throw e;}
     return best;
   }
-  function create(r,mode,rng=Math.random,now=performance.now()){
+  // Scharnagl numbering: bishops on opposite colors, king between the rooks.
+  function position960(n){
+    const rank=Array(8).fill("");
+    const put=(piece,i)=>{rank[rank.map((v,j)=>v?-1:j).filter(j=>j>=0)[i]]=piece;};
+    rank[2*(n%4)+1]="b";n=Math.floor(n/4);
+    rank[2*(n%4)]="b";n=Math.floor(n/4);
+    put("q",n%6);n=Math.floor(n/6);
+    let a=0;
+    while(n>=4-a){n-=4-a;a++;}
+    put("n",a);put("n",a+n);
+    for(const c of "rkr")put(c,0);
+    const row=rank.join("");
+    const rights="abcdefgh"[row.lastIndexOf("r")]+"abcdefgh"[row.indexOf("r")];
+    return row+"/pppppppp/8/8/8/8/PPPPPPPP/"+row.toUpperCase()+" w "+rights.toUpperCase()+rights+" - 0 1";
+  }
+  function rushOrder(rng=Math.random){
+    const pool=Object.values(CHESS_PUZZLES).flat().sort((a,b)=>a.rating-b.rating);
+    // Shuffle within rating bands, then interleave batches for a gentle ramp.
+    const bands=[];
+    while(pool.length){
+      const band=pool.splice(0,60);
+      for(let i=band.length-1;i>0;i--){
+        const j=Math.floor(rng()*(i+1));
+        [band[i],band[j]]=[band[j],band[i]];
+      }
+      bands.push(band);
+    }
+    const order=[];
+    while(bands[0].length)for(const band of bands)order.push(...band.splice(0,5));
+    return order;
+  }
+  function puzzle(r,row,run=null){
+    const game=new ChessRules.Chess(row.fen),line=row.line.split(" ");
+    let last=game.move(line[0]);
+    const human=game.turn();
     const record=r.leisure??=KamurochoLeisure.restore();
-    const elo=record.chessElo??=1000,bot=match(elo,rng),human=rng()<.5?"w":"b";
-    const game=new ChessRules.Chess(),ms=modes[mode][1]*1000;
+    let at=1,result=null,wrong=false;
+    function tick(time){
+      if(run&&time>=run.deadline&&!result)result={reason:"Time expired"};
+    }
+    function move(input,time){
+      tick(time);
+      if(result)return;
+      const played=game.move(input);
+      if(played.lan!==line[at]&&!game.isCheckmate()){
+        game.undo();wrong=true;
+        if(run){run.missed++;result={reason:"Missed"};}
+        return;
+      }
+      wrong=false;
+      at++;
+      if(game.isCheckmate()||at===line.length){
+        if(run){
+          run.score++;
+          record.rushBest=Math.max(record.rushBest||0,run.score);
+        }else (record.chessSolved??={})[row.id]=true;
+        result={reason:"Solved"};
+      }else last=game.move(line[at++]);
+    }
+    return {game,row,human,move,tick,run,get last(){return last;},
+      get wrong(){return wrong;},get result(){return result;},get hint(){return run?null:line[at];}};
+  }
+  function create(r,mode,rng=Math.random,now=performance.now(),stage=0){
+    const record=r.leisure??=KamurochoLeisure.restore();
+    const elo=record.chessElo??=1000,bot=mode===SURVIVAL?bots[stage]:match(elo,rng),human=rng()<.5?"w":"b";
+    const position=mode===RANDOM?Math.floor(960*rng()):null;
+    const game=new ChessRules.Chess(position===null?undefined:position960(position)),ms=modes[mode][1]*1000;
     const clocks={w:ms,b:ms};
     let since=now,result=null,last=null;
     function end(reason,score){
       if(result)return;
+      if(mode===SURVIVAL){
+        const wins=stage+(score===1?1:0);
+        record.survivalBest=Math.max(record.survivalBest||0,wins);
+        result={reason,score,wins,done:score===0||wins===bots.length};
+        return;
+      }
       const next=rating(elo,bot.elo,score);
       record.chessElo=next;
       result={reason,score,next,delta:next-elo};
@@ -92,15 +163,15 @@ window.KamurochoChess=(()=>{
     function move(input,time){
       tick(time);
       if(result)return;
-      last=game.move(input);
+      last=game.move(input.san||input);
       if(game.isCheckmate())end("Checkmate",game.turn()===human?0:1);
       else if(game.isStalemate())end("Stalemate",.5);
       else if(game.isInsufficientMaterial())end("Insufficient material",.5);
       else if(game.isThreefoldRepetition())end("Threefold repetition",.5);
       else if(game.isDrawByFiftyMoves())end("Fifty-move rule",.5);
     }
-    return {game,clocks,mode,human,bot,elo,tick,move,resign:()=>end("Resigned",0),
+    return {game,clocks,position,stage,mode,human,bot,elo,tick,move,resign:()=>end("Resigned",0),
       get last(){return last;},get result(){return result;}};
   }
-  return {modes,bots,match,rating,choose,create};
+  return {modes,bots,match,rating,choose,create,position960,puzzle,rushOrder,RANDOM,SURVIVAL,RUSH,LIBRARY};
 })();

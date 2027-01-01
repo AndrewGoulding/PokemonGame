@@ -35,7 +35,12 @@ window.KamurochoLeisure=(()=>{
       if(Number.isSafeInteger(n)&&n>=0)best[id]=n;
     }
     const rating=raw?.chessElo;
-    return {best,chessElo:Number.isSafeInteger(rating)&&rating>=100?rating:1000};
+    const chessSolved={};
+    for(const row of Object.values(window.CHESS_PUZZLES||{}).flat()){
+      if(raw?.chessSolved?.[row.id]===true)chessSolved[row.id]=true;
+    }
+    const high=n=>Number.isSafeInteger(n)&&n>0?n:0;
+    return {best,chessSolved,rushBest:high(raw?.rushBest),survivalBest:high(raw?.survivalBest),chessElo:Number.isSafeInteger(rating)&&rating>=100?rating:1000};
   }
   function enter(r,id){
     if(!Object.hasOwn(catalog,id)||!Number.isSafeInteger(r.yen)||r.yen<catalog[id][1])return false;

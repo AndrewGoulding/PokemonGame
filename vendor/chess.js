@@ -1,4 +1,4 @@
-// chess.js 1.4.0 (BSD-2-Clause, see chess.LICENSE)
+// @weshell/chess.js 1.0.0 (BSD-2-Clause, see chess.LICENSE)
 var ChessRules = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -18,9 +18,9 @@ var ChessRules = (() => {
   };
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-  // ../../tmp/kchess/node_modules/chess.js/dist/esm/chess.js
-  var chess_exports = {};
-  __export(chess_exports, {
+  // ../../tmp/kchess/node_modules/@weshell/chess.js/dist/index.js
+  var index_exports = {};
+  __export(index_exports, {
     BISHOP: () => BISHOP,
     BLACK: () => BLACK,
     Chess: () => Chess,
@@ -37,6 +37,8 @@ var ChessRules = (() => {
     validateFen: () => validateFen,
     xoroshiro128: () => xoroshiro128
   });
+
+  // ../../tmp/kchess/node_modules/@weshell/chess.js/dist/pgn.js
   function rootNode(comment) {
     return comment !== null ? { comment, variations: [] } : { variations: [] };
   }
@@ -314,6 +316,7 @@ var ChessRules = (() => {
       return { result, comment };
     };
     var peg$currPos = options.peg$currPos | 0;
+    var peg$savedPos = peg$currPos;
     var peg$posDetailsCache = [{ line: 1, column: 1 }];
     var peg$maxFailPos = peg$currPos;
     var peg$maxFailExpected = options.peg$maxFailExpected || [];
@@ -325,11 +328,38 @@ var ChessRules = (() => {
       }
       peg$startRuleFunction = peg$startRuleFunctions[options.startRule];
     }
-    function peg$literalExpectation(text, ignoreCase) {
-      return { type: "literal", text, ignoreCase };
+    function text() {
+      return input.substring(peg$savedPos, peg$currPos);
+    }
+    function offset() {
+      return peg$savedPos;
+    }
+    function range() {
+      return {
+        source: peg$source,
+        start: peg$savedPos,
+        end: peg$currPos
+      };
+    }
+    function location() {
+      return peg$computeLocation(peg$savedPos, peg$currPos);
+    }
+    function expected(description, location2) {
+      location2 = location2 !== void 0 ? location2 : peg$computeLocation(peg$savedPos, peg$currPos);
+      throw peg$buildStructuredError([peg$otherExpectation(description)], input.substring(peg$savedPos, peg$currPos), location2);
+    }
+    function error(message, location2) {
+      location2 = location2 !== void 0 ? location2 : peg$computeLocation(peg$savedPos, peg$currPos);
+      throw peg$buildSimpleError(message, location2);
+    }
+    function peg$literalExpectation(text2, ignoreCase) {
+      return { type: "literal", text: text2, ignoreCase };
     }
     function peg$classExpectation(parts, inverted, ignoreCase) {
       return { type: "class", parts, inverted, ignoreCase };
+    }
+    function peg$anyExpectation() {
+      return { type: "any" };
     }
     function peg$endExpectation() {
       return { type: "end" };
@@ -368,7 +398,7 @@ var ChessRules = (() => {
         return details;
       }
     }
-    function peg$computeLocation(startPos, endPos, offset) {
+    function peg$computeLocation(startPos, endPos, offset2) {
       var startPosDetails = peg$computePosDetails(startPos);
       var endPosDetails = peg$computePosDetails(endPos);
       var res = {
@@ -384,9 +414,13 @@ var ChessRules = (() => {
           column: endPosDetails.column
         }
       };
+      if (offset2 && peg$source && typeof peg$source.offset === "function") {
+        res.start = peg$source.offset(res.start);
+        res.end = peg$source.offset(res.end);
+      }
       return res;
     }
-    function peg$fail(expected) {
+    function peg$fail(expected2) {
       if (peg$currPos < peg$maxFailPos) {
         return;
       }
@@ -394,21 +428,20 @@ var ChessRules = (() => {
         peg$maxFailPos = peg$currPos;
         peg$maxFailExpected = [];
       }
-      peg$maxFailExpected.push(expected);
+      peg$maxFailExpected.push(expected2);
     }
-    function peg$buildStructuredError(expected, found, location) {
-      return new peg$SyntaxError(
-        peg$SyntaxError.buildMessage(expected, found),
-        expected,
-        found,
-        location
-      );
+    function peg$buildSimpleError(message, location2) {
+      return new peg$SyntaxError(message, null, null, location2);
+    }
+    function peg$buildStructuredError(expected2, found, location2) {
+      return new peg$SyntaxError(peg$SyntaxError.buildMessage(expected2, found), expected2, found, location2);
     }
     function peg$parsepgn() {
       var s0, s1, s2;
       s0 = peg$currPos;
       s1 = peg$parsetagPairSection();
       s2 = peg$parsemoveTextSection();
+      peg$savedPos = s0;
       s0 = peg$f0(s1, s2);
       return s0;
     }
@@ -422,14 +455,15 @@ var ChessRules = (() => {
         s2 = peg$parsetagPair();
       }
       s2 = peg$parse_();
+      peg$savedPos = s0;
       s0 = peg$f1(s1);
       return s0;
     }
     function peg$parsetagPair() {
-      var s0, s2, s4, s6, s7, s8, s10;
+      var s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10;
       peg$silentFails++;
       s0 = peg$currPos;
-      peg$parse_();
+      s1 = peg$parse_();
       if (input.charCodeAt(peg$currPos) === 91) {
         s2 = peg$c0;
         peg$currPos++;
@@ -440,10 +474,10 @@ var ChessRules = (() => {
         }
       }
       if (s2 !== peg$FAILED) {
-        peg$parse_();
+        s3 = peg$parse_();
         s4 = peg$parsetagName();
         if (s4 !== peg$FAILED) {
-          peg$parse_();
+          s5 = peg$parse_();
           if (input.charCodeAt(peg$currPos) === 34) {
             s6 = peg$c1;
             peg$currPos++;
@@ -465,7 +499,7 @@ var ChessRules = (() => {
               }
             }
             if (s8 !== peg$FAILED) {
-              peg$parse_();
+              s9 = peg$parse_();
               if (input.charCodeAt(peg$currPos) === 93) {
                 s10 = peg$c2;
                 peg$currPos++;
@@ -476,6 +510,7 @@ var ChessRules = (() => {
                 }
               }
               if (s10 !== peg$FAILED) {
+                peg$savedPos = s0;
                 s0 = peg$f2(s4, s7);
               } else {
                 peg$currPos = s0;
@@ -499,6 +534,7 @@ var ChessRules = (() => {
       }
       peg$silentFails--;
       if (s0 === peg$FAILED) {
+        s1 = peg$FAILED;
         if (peg$silentFails === 0) {
           peg$fail(peg$e0);
         }
@@ -584,15 +620,16 @@ var ChessRules = (() => {
       return s0;
     }
     function peg$parsemoveTextSection() {
-      var s0, s1, s3;
+      var s0, s1, s2, s3, s4;
       s0 = peg$currPos;
       s1 = peg$parseline();
-      peg$parse_();
+      s2 = peg$parse_();
       s3 = peg$parsegameTerminationMarker();
       if (s3 === peg$FAILED) {
         s3 = null;
       }
-      peg$parse_();
+      s4 = peg$parse_();
+      peg$savedPos = s0;
       s0 = peg$f3(s1, s3);
       return s0;
     }
@@ -609,15 +646,19 @@ var ChessRules = (() => {
         s2.push(s3);
         s3 = peg$parsemove();
       }
+      peg$savedPos = s0;
       s0 = peg$f4(s1, s2);
       return s0;
     }
     function peg$parsemove() {
-      var s0, s4, s5, s6, s7, s8, s9, s10;
+      var s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10;
       s0 = peg$currPos;
-      peg$parse_();
-      peg$parsemoveNumber();
-      peg$parse_();
+      s1 = peg$parse_();
+      s2 = peg$parsemoveNumber();
+      if (s2 === peg$FAILED) {
+        s2 = null;
+      }
+      s3 = peg$parse_();
       s4 = peg$parsesan();
       if (s4 !== peg$FAILED) {
         s5 = peg$parsesuffixAnnotation();
@@ -641,6 +682,7 @@ var ChessRules = (() => {
           s9.push(s10);
           s10 = peg$parsevariation();
         }
+        peg$savedPos = s0;
         s0 = peg$f5(s4, s5, s6, s8, s9);
       } else {
         peg$currPos = s0;
@@ -898,10 +940,10 @@ var ChessRules = (() => {
       return s0;
     }
     function peg$parsenag() {
-      var s0, s2, s3, s4, s5;
+      var s0, s1, s2, s3, s4, s5;
       peg$silentFails++;
       s0 = peg$currPos;
-      peg$parse_();
+      s1 = peg$parse_();
       if (input.charCodeAt(peg$currPos) === 36) {
         s2 = peg$c8;
         peg$currPos++;
@@ -945,6 +987,7 @@ var ChessRules = (() => {
           s3 = s4;
         }
         if (s3 !== peg$FAILED) {
+          peg$savedPos = s0;
           s0 = peg$f6(s3);
         } else {
           peg$currPos = s0;
@@ -956,6 +999,7 @@ var ChessRules = (() => {
       }
       peg$silentFails--;
       if (s0 === peg$FAILED) {
+        s1 = peg$FAILED;
         if (peg$silentFails === 0) {
           peg$fail(peg$e21);
         }
@@ -1018,6 +1062,7 @@ var ChessRules = (() => {
           }
         }
         if (s3 !== peg$FAILED) {
+          peg$savedPos = s0;
           s0 = peg$f7(s2);
         } else {
           peg$currPos = s0;
@@ -1074,6 +1119,7 @@ var ChessRules = (() => {
           }
         }
         s2 = input.substring(s2, peg$currPos);
+        peg$savedPos = s0;
         s0 = peg$f8(s2);
       } else {
         peg$currPos = s0;
@@ -1089,10 +1135,10 @@ var ChessRules = (() => {
       return s0;
     }
     function peg$parsevariation() {
-      var s0, s2, s3, s5;
+      var s0, s1, s2, s3, s4, s5;
       peg$silentFails++;
       s0 = peg$currPos;
-      peg$parse_();
+      s1 = peg$parse_();
       if (input.charCodeAt(peg$currPos) === 40) {
         s2 = peg$c12;
         peg$currPos++;
@@ -1105,7 +1151,7 @@ var ChessRules = (() => {
       if (s2 !== peg$FAILED) {
         s3 = peg$parseline();
         if (s3 !== peg$FAILED) {
-          peg$parse_();
+          s4 = peg$parse_();
           if (input.charCodeAt(peg$currPos) === 41) {
             s5 = peg$c13;
             peg$currPos++;
@@ -1116,6 +1162,7 @@ var ChessRules = (() => {
             }
           }
           if (s5 !== peg$FAILED) {
+            peg$savedPos = s0;
             s0 = peg$f9(s3);
           } else {
             peg$currPos = s0;
@@ -1131,6 +1178,7 @@ var ChessRules = (() => {
       }
       peg$silentFails--;
       if (s0 === peg$FAILED) {
+        s1 = peg$FAILED;
         if (peg$silentFails === 0) {
           peg$fail(peg$e30);
         }
@@ -1138,7 +1186,7 @@ var ChessRules = (() => {
       return s0;
     }
     function peg$parsegameTerminationMarker() {
-      var s0, s1, s3;
+      var s0, s1, s2, s3;
       peg$silentFails++;
       s0 = peg$currPos;
       if (input.substr(peg$currPos, 3) === peg$c14) {
@@ -1184,11 +1232,12 @@ var ChessRules = (() => {
         }
       }
       if (s1 !== peg$FAILED) {
-        peg$parse_();
+        s2 = peg$parse_();
         s3 = peg$parsecomment();
         if (s3 === peg$FAILED) {
           s3 = null;
         }
+        peg$savedPos = s0;
         s0 = peg$f10(s1, s3);
       } else {
         peg$currPos = s0;
@@ -1254,37 +1303,11 @@ var ChessRules = (() => {
       if (peg$result !== peg$FAILED && peg$currPos < input.length) {
         peg$fail(peg$endExpectation());
       }
-      throw peg$buildStructuredError(
-        peg$maxFailExpected,
-        peg$maxFailPos < input.length ? input.charAt(peg$maxFailPos) : null,
-        peg$maxFailPos < input.length ? peg$computeLocation(peg$maxFailPos, peg$maxFailPos + 1) : peg$computeLocation(peg$maxFailPos, peg$maxFailPos)
-      );
+      throw peg$buildStructuredError(peg$maxFailExpected, peg$maxFailPos < input.length ? input.charAt(peg$maxFailPos) : null, peg$maxFailPos < input.length ? peg$computeLocation(peg$maxFailPos, peg$maxFailPos + 1) : peg$computeLocation(peg$maxFailPos, peg$maxFailPos));
     }
   }
-  var MASK64 = 0xffffffffffffffffn;
-  function rotl(x, k) {
-    return (x << k | x >> 64n - k) & 0xffffffffffffffffn;
-  }
-  function wrappingMul(x, y) {
-    return x * y & MASK64;
-  }
-  function xoroshiro128(state) {
-    return function() {
-      let s0 = BigInt(state & MASK64);
-      let s1 = BigInt(state >> 64n & MASK64);
-      const result = wrappingMul(rotl(wrappingMul(s0, 5n), 7n), 9n);
-      s1 ^= s0;
-      s0 = (rotl(s0, 24n) ^ s1 ^ s1 << 16n) & MASK64;
-      s1 = rotl(s1, 37n);
-      state = s1 << 64n | s0;
-      return result;
-    };
-  }
-  var rand = xoroshiro128(0xa187eb39cdcaed8f31c4b365b102e01en);
-  var PIECE_KEYS = Array.from({ length: 2 }, () => Array.from({ length: 6 }, () => Array.from({ length: 128 }, () => rand())));
-  var EP_KEYS = Array.from({ length: 8 }, () => rand());
-  var CASTLING_KEYS = Array.from({ length: 16 }, () => rand());
-  var SIDE_KEY = rand();
+
+  // ../../tmp/kchess/node_modules/@weshell/chess.js/dist/types.js
   var WHITE = "w";
   var BLACK = "b";
   var PAWN = "p";
@@ -1294,71 +1317,6 @@ var ChessRules = (() => {
   var QUEEN = "q";
   var KING = "k";
   var DEFAULT_POSITION = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-  var Move = class {
-    color;
-    from;
-    to;
-    piece;
-    captured;
-    promotion;
-    /**
-     * @deprecated This field is deprecated and will be removed in version 2.0.0.
-     * Please use move descriptor functions instead: `isCapture`, `isPromotion`,
-     * `isEnPassant`, `isKingsideCastle`, `isQueensideCastle`, `isCastle`, and
-     * `isBigPawn`
-     */
-    flags;
-    san;
-    lan;
-    before;
-    after;
-    constructor(chess, internal) {
-      const { color, piece, from, to, flags, captured, promotion } = internal;
-      const fromAlgebraic = algebraic(from);
-      const toAlgebraic = algebraic(to);
-      this.color = color;
-      this.piece = piece;
-      this.from = fromAlgebraic;
-      this.to = toAlgebraic;
-      this.san = chess["_moveToSan"](internal, chess["_moves"]({ legal: true }));
-      this.lan = fromAlgebraic + toAlgebraic;
-      this.before = chess.fen();
-      chess["_makeMove"](internal);
-      this.after = chess.fen();
-      chess["_undoMove"]();
-      this.flags = "";
-      for (const flag in BITS) {
-        if (BITS[flag] & flags) {
-          this.flags += FLAGS[flag];
-        }
-      }
-      if (captured) {
-        this.captured = captured;
-      }
-      if (promotion) {
-        this.promotion = promotion;
-        this.lan += promotion;
-      }
-    }
-    isCapture() {
-      return this.flags.indexOf(FLAGS["CAPTURE"]) > -1;
-    }
-    isPromotion() {
-      return this.flags.indexOf(FLAGS["PROMOTION"]) > -1;
-    }
-    isEnPassant() {
-      return this.flags.indexOf(FLAGS["EP_CAPTURE"]) > -1;
-    }
-    isKingsideCastle() {
-      return this.flags.indexOf(FLAGS["KSIDE_CASTLE"]) > -1;
-    }
-    isQueensideCastle() {
-      return this.flags.indexOf(FLAGS["QSIDE_CASTLE"]) > -1;
-    }
-    isBigPawn() {
-      return this.flags.indexOf(FLAGS["BIG_PAWN"]) > -1;
-    }
-  };
   var EMPTY = -1;
   var FLAGS = {
     NORMAL: "n",
@@ -2061,18 +2019,10 @@ var ChessRules = (() => {
     [KING]: BITS.KSIDE_CASTLE,
     [QUEEN]: BITS.QSIDE_CASTLE
   };
-  var ROOKS = {
-    w: [
-      { square: Ox88.a1, flag: BITS.QSIDE_CASTLE },
-      { square: Ox88.h1, flag: BITS.KSIDE_CASTLE }
-    ],
-    b: [
-      { square: Ox88.a8, flag: BITS.QSIDE_CASTLE },
-      { square: Ox88.h8, flag: BITS.KSIDE_CASTLE }
-    ]
-  };
   var SECOND_RANK = { b: RANK_7, w: RANK_2 };
   var SAN_NULLMOVE = "--";
+
+  // ../../tmp/kchess/node_modules/@weshell/chess.js/dist/board.js
   function rank(square) {
     return square >> 4;
   }
@@ -2090,6 +2040,78 @@ var ChessRules = (() => {
   function swapColor(color) {
     return color === WHITE ? BLACK : WHITE;
   }
+
+  // ../../tmp/kchess/node_modules/@weshell/chess.js/dist/hash.js
+  var MASK64 = 0xffffffffffffffffn;
+  function rotl(x, k) {
+    return (x << k | x >> 64n - k) & 0xffffffffffffffffn;
+  }
+  function wrappingMul(x, y) {
+    return x * y & MASK64;
+  }
+  function xoroshiro128(state) {
+    return function() {
+      let s0 = BigInt(state & MASK64);
+      let s1 = BigInt(state >> 64n & MASK64);
+      const result = wrappingMul(rotl(wrappingMul(s0, 5n), 7n), 9n);
+      s1 ^= s0;
+      s0 = (rotl(s0, 24n) ^ s1 ^ s1 << 16n) & MASK64;
+      s1 = rotl(s1, 37n);
+      state = s1 << 64n | s0;
+      return result;
+    };
+  }
+  var rand = xoroshiro128(0xa187eb39cdcaed8f31c4b365b102e01en);
+  var PIECE_KEYS = Array.from({ length: 2 }, () => Array.from({ length: 6 }, () => Array.from({ length: 128 }, () => rand())));
+  var EP_KEYS = Array.from({ length: 8 }, () => rand());
+  var CASTLING_KEYS = Array.from({ length: 16 }, () => rand());
+  var SIDE_KEY = rand();
+  function pieceKey(board, i) {
+    if (!board[i]) {
+      return 0n;
+    }
+    const { color, type } = board[i];
+    const colorIndex = {
+      w: 0,
+      b: 1
+    }[color];
+    const typeIndex = {
+      p: 0,
+      n: 1,
+      b: 2,
+      r: 3,
+      q: 4,
+      k: 5
+    }[type];
+    return PIECE_KEYS[colorIndex][typeIndex][i];
+  }
+  function epKey(epSquare) {
+    return epSquare === EMPTY ? 0n : EP_KEYS[epSquare & 7];
+  }
+  function castlingKey(castling) {
+    const index = castling.w >> 5 | castling.b >> 3;
+    return CASTLING_KEYS[index];
+  }
+  function computeHash(board, epSquare, castling, turn) {
+    let hash = 0n;
+    for (let i = Ox88.a8; i <= Ox88.h1; i++) {
+      if (i & 136) {
+        i += 7;
+        continue;
+      }
+      if (board[i]) {
+        hash ^= pieceKey(board, i);
+      }
+    }
+    hash ^= epKey(epSquare);
+    hash ^= castlingKey(castling);
+    if (turn === "b") {
+      hash ^= SIDE_KEY;
+    }
+    return hash;
+  }
+
+  // ../../tmp/kchess/node_modules/@weshell/chess.js/dist/fen.js
   function validateFen(fen) {
     const tokens = fen.split(/\s+/);
     if (tokens.length !== 6) {
@@ -2115,7 +2137,7 @@ var ChessRules = (() => {
     if (!/^(-|[abcdefgh][36])$/.test(tokens[3])) {
       return { ok: false, error: "Invalid FEN: en-passant square is invalid" };
     }
-    if (/[^kKqQ-]/.test(tokens[2])) {
+    if (/[^KQkqA-Ha-h-]/.test(tokens[2])) {
       return { ok: false, error: "Invalid FEN: castling availability is invalid" };
     }
     if (!/^(w|b)$/.test(tokens[1])) {
@@ -2182,6 +2204,368 @@ var ChessRules = (() => {
     }
     return { ok: true };
   }
+  function serializeBoard(board) {
+    let empty = 0;
+    let fen = "";
+    for (let i = Ox88.a8; i <= Ox88.h1; i++) {
+      if (board[i]) {
+        if (empty > 0) {
+          fen += empty;
+          empty = 0;
+        }
+        const { color, type: piece } = board[i];
+        fen += color === WHITE ? piece.toUpperCase() : piece.toLowerCase();
+      } else {
+        empty++;
+      }
+      if (i + 1 & 136) {
+        if (empty > 0) {
+          fen += empty;
+        }
+        if (i !== Ox88.h1) {
+          fen += "/";
+        }
+        empty = 0;
+        i += 8;
+      }
+    }
+    return fen;
+  }
+  function parseCastlingFen(castling, board, kings) {
+    const rights = { w: 0, b: 0 };
+    const rooks = {
+      w: { kside: EMPTY, qside: EMPTY },
+      b: { kside: EMPTY, qside: EMPTY }
+    };
+    const rightsSquares = { w: [], b: [] };
+    for (const c of castling) {
+      const lower = c.toLowerCase();
+      const color = c === lower ? BLACK : WHITE;
+      const backrank = color === WHITE ? RANK_1 : RANK_8;
+      let square = EMPTY;
+      if (lower >= "a" && lower <= "h") {
+        square = backrank << 4 | lower.charCodeAt(0) - "a".charCodeAt(0);
+      } else if (lower === "k" || lower === "q") {
+        if (lower === "k") {
+          for (let f = 7; f >= 0; f--) {
+            const sq = backrank << 4 | f;
+            const piece = board[sq];
+            if (piece && piece.color === color && (piece.type === ROOK || piece.type === KING)) {
+              square = sq;
+              break;
+            }
+          }
+        } else {
+          for (let f = 0; f <= 7; f++) {
+            const sq = backrank << 4 | f;
+            const piece = board[sq];
+            if (piece && piece.color === color && (piece.type === ROOK || piece.type === KING)) {
+              square = sq;
+              break;
+            }
+          }
+        }
+        if (square === EMPTY || board[square]?.type !== ROOK) {
+          square = backrank << 4 | (lower === "k" ? 7 : 0);
+        }
+      } else {
+        continue;
+      }
+      rightsSquares[color].push(square);
+    }
+    for (const color of [WHITE, BLACK]) {
+      const backrank = color === WHITE ? RANK_1 : RANK_8;
+      const kingSquare = kings[color];
+      if (kingSquare === EMPTY || rank(kingSquare) !== backrank) {
+        continue;
+      }
+      const rookSquares = rightsSquares[color].filter((sq) => {
+        const piece = board[sq];
+        return piece?.type === ROOK && piece.color === color;
+      });
+      if (rookSquares.length === 0) {
+        continue;
+      }
+      const aSide = Math.min(...rookSquares);
+      const hSide = Math.max(...rookSquares);
+      if (aSide < kingSquare) {
+        rights[color] |= BITS.QSIDE_CASTLE;
+        rooks[color].qside = aSide;
+      }
+      if (kingSquare < hSide) {
+        rights[color] |= BITS.KSIDE_CASTLE;
+        rooks[color].kside = hSide;
+      }
+    }
+    return { castling: rights, castlingRooks: rooks };
+  }
+  function makeCastlingFen(board, kings, castling, castlingRooks) {
+    let castlingStr = "";
+    for (const color of [WHITE, BLACK]) {
+      const backrank = color === WHITE ? RANK_1 : RANK_8;
+      const kingSquare = kings[color];
+      const kingOnBackrank = kingSquare !== EMPTY && rank(kingSquare) === backrank;
+      const rookSquares = [];
+      for (let f = 0; f <= 7; f++) {
+        const sq = backrank << 4 | f;
+        const piece = board[sq];
+        if (piece && piece.type === ROOK && piece.color === color) {
+          rookSquares.push(sq);
+        }
+      }
+      const rightsRooks = [];
+      if (castling[color] & BITS.KSIDE_CASTLE) {
+        rightsRooks.push(castlingRooks[color].kside);
+      }
+      if (castling[color] & BITS.QSIDE_CASTLE) {
+        rightsRooks.push(castlingRooks[color].qside);
+      }
+      rightsRooks.sort((a, b) => b - a);
+      for (const rook of rightsRooks) {
+        if (kingOnBackrank && rookSquares.length > 0 && rook === rookSquares[0] && rook < kingSquare) {
+          castlingStr += color === WHITE ? "Q" : "q";
+        } else if (kingOnBackrank && rookSquares.length > 0 && rook === rookSquares[rookSquares.length - 1] && kingSquare < rook) {
+          castlingStr += color === WHITE ? "K" : "k";
+        } else {
+          const f = file(rook);
+          castlingStr += color === WHITE ? "ABCDEFGH"[f] : "abcdefgh"[f];
+        }
+      }
+    }
+    return castlingStr;
+  }
+
+  // ../../tmp/kchess/node_modules/@weshell/chess.js/dist/attack.js
+  function attacked(board, color, square, verbose) {
+    const attackers = [];
+    for (let i = Ox88.a8; i <= Ox88.h1; i++) {
+      if (i & 136) {
+        i += 7;
+        continue;
+      }
+      if (board[i] === void 0 || board[i].color !== color) {
+        continue;
+      }
+      const piece = board[i];
+      const difference = i - square;
+      if (difference === 0) {
+        continue;
+      }
+      const index = difference + 119;
+      if (ATTACKS[index] & PIECE_MASKS[piece.type]) {
+        if (piece.type === PAWN) {
+          if (difference > 0 && piece.color === "w" || difference <= 0 && piece.color === "b") {
+            if (!verbose) {
+              return true;
+            } else {
+              attackers.push(algebraic(i));
+            }
+          }
+          continue;
+        }
+        if (piece.type === "n" || piece.type === "k") {
+          if (!verbose) {
+            return true;
+          } else {
+            attackers.push(algebraic(i));
+            continue;
+          }
+        }
+        const offset = RAYS[index];
+        let j = i + offset;
+        let blocked = false;
+        while (j !== square) {
+          if (board[j] != null) {
+            blocked = true;
+            break;
+          }
+          j += offset;
+        }
+        if (!blocked) {
+          if (!verbose) {
+            return true;
+          } else {
+            attackers.push(algebraic(i));
+            continue;
+          }
+        }
+      }
+    }
+    if (verbose) {
+      return attackers;
+    } else {
+      return false;
+    }
+  }
+  function isKingAttacked(board, kings, color) {
+    const square = kings[color];
+    return square === -1 ? false : attacked(board, swapColor(color), square);
+  }
+
+  // ../../tmp/kchess/node_modules/@weshell/chess.js/dist/movegen.js
+  function addMove(moves, color, from, to, piece, captured = void 0, flags = BITS.NORMAL, rookFrom = void 0) {
+    const r = rank(to);
+    if (piece === PAWN && (r === RANK_1 || r === RANK_8)) {
+      for (let i = 0; i < PROMOTIONS.length; i++) {
+        const promotion = PROMOTIONS[i];
+        moves.push({
+          color,
+          from,
+          to,
+          piece,
+          captured,
+          promotion,
+          flags: flags | BITS.PROMOTION
+        });
+      }
+    } else {
+      moves.push({
+        color,
+        from,
+        to,
+        piece,
+        captured,
+        flags,
+        rookFrom
+      });
+    }
+  }
+  function addCastlingMove(moves, us, them, side, board, kings, castling, castlingRooks) {
+    if (!(castling[us] & side)) {
+      return;
+    }
+    const rookFrom = side === BITS.KSIDE_CASTLE ? castlingRooks[us].kside : castlingRooks[us].qside;
+    const kingFrom = kings[us];
+    if (rookFrom === EMPTY || kingFrom === EMPTY) {
+      return;
+    }
+    const kingTo = side === BITS.KSIDE_CASTLE ? us === "w" ? Ox88.g1 : Ox88.g8 : us === "w" ? Ox88.c1 : Ox88.c8;
+    const rookTo = side === BITS.KSIDE_CASTLE ? kingTo - 1 : kingTo + 1;
+    if (attacked(board, them, kingFrom)) {
+      return;
+    }
+    const path = /* @__PURE__ */ new Set();
+    for (let sq = Math.min(rookFrom, rookTo); sq <= Math.max(rookFrom, rookTo); sq++) {
+      path.add(sq);
+    }
+    for (let sq = Math.min(kingFrom, kingTo); sq <= Math.max(kingFrom, kingTo); sq++) {
+      path.add(sq);
+    }
+    path.delete(kingFrom);
+    path.delete(rookFrom);
+    for (const sq of path) {
+      if (board[sq]) {
+        return;
+      }
+    }
+    const kingPiece = board[kingFrom];
+    if (!kingPiece) {
+      return;
+    }
+    delete board[kingFrom];
+    let ok = true;
+    for (let sq = Math.min(kingFrom, kingTo) + 1; sq < Math.max(kingFrom, kingTo); sq++) {
+      if (attacked(board, them, sq)) {
+        ok = false;
+        break;
+      }
+    }
+    const rookPiece = board[rookFrom];
+    if (ok && rookPiece) {
+      delete board[rookFrom];
+      board[rookTo] = rookPiece;
+      ok = !attacked(board, them, kingTo);
+      board[rookFrom] = rookPiece;
+      if (rookTo !== rookFrom) {
+        delete board[rookTo];
+      }
+    }
+    board[kingFrom] = kingPiece;
+    if (ok) {
+      addMove(moves, us, kingFrom, kingTo, KING, void 0, side, rookFrom);
+    }
+  }
+  function generatePseudoMoves(board, turn, epSquare, kings, castling, castlingRooks, { piece: forPiece, square } = {}) {
+    const forSquare = square ? square.toLowerCase() : void 0;
+    const moves = [];
+    const us = turn;
+    const them = swapColor(us);
+    let firstSquare = Ox88.a8;
+    let lastSquare = Ox88.h1;
+    let singleSquare = false;
+    if (forSquare) {
+      if (!(forSquare in Ox88)) {
+        return [];
+      } else {
+        firstSquare = lastSquare = Ox88[forSquare];
+        singleSquare = true;
+      }
+    }
+    for (let from = firstSquare; from <= lastSquare; from++) {
+      if (from & 136) {
+        from += 7;
+        continue;
+      }
+      if (!board[from] || board[from].color === them) {
+        continue;
+      }
+      const { type } = board[from];
+      let to;
+      if (type === PAWN) {
+        if (forPiece && forPiece !== type)
+          continue;
+        to = from + PAWN_OFFSETS[us][0];
+        if (!board[to]) {
+          addMove(moves, us, from, to, PAWN);
+          to = from + PAWN_OFFSETS[us][1];
+          if (SECOND_RANK[us] === rank(from) && !board[to]) {
+            addMove(moves, us, from, to, PAWN, void 0, BITS.BIG_PAWN);
+          }
+        }
+        for (let j = 2; j < 4; j++) {
+          to = from + PAWN_OFFSETS[us][j];
+          if (to & 136)
+            continue;
+          if (board[to]?.color === them) {
+            addMove(moves, us, from, to, PAWN, board[to].type, BITS.CAPTURE);
+          } else if (to === epSquare) {
+            addMove(moves, us, from, to, PAWN, PAWN, BITS.EP_CAPTURE);
+          }
+        }
+      } else {
+        if (forPiece && forPiece !== type)
+          continue;
+        for (let j = 0, len = PIECE_OFFSETS[type].length; j < len; j++) {
+          const offset = PIECE_OFFSETS[type][j];
+          to = from;
+          while (true) {
+            to += offset;
+            if (to & 136)
+              break;
+            if (!board[to]) {
+              addMove(moves, us, from, to, type);
+            } else {
+              if (board[to].color === us)
+                break;
+              addMove(moves, us, from, to, type, board[to].type, BITS.CAPTURE);
+              break;
+            }
+            if (type === KNIGHT || type === KING)
+              break;
+          }
+        }
+      }
+    }
+    if (forPiece === void 0 || forPiece === KING) {
+      if (!singleSquare || lastSquare === kings[us]) {
+        addCastlingMove(moves, us, them, BITS.KSIDE_CASTLE, board, kings, castling, castlingRooks);
+        addCastlingMove(moves, us, them, BITS.QSIDE_CASTLE, board, kings, castling, castlingRooks);
+      }
+    }
+    return moves;
+  }
+
+  // ../../tmp/kchess/node_modules/@weshell/chess.js/dist/notation.js
   function getDisambiguator(move, moves) {
     const from = move.from;
     const to = move.to;
@@ -2214,32 +2598,6 @@ var ChessRules = (() => {
     }
     return "";
   }
-  function addMove(moves, color, from, to, piece, captured = void 0, flags = BITS.NORMAL) {
-    const r = rank(to);
-    if (piece === PAWN && (r === RANK_1 || r === RANK_8)) {
-      for (let i = 0; i < PROMOTIONS.length; i++) {
-        const promotion = PROMOTIONS[i];
-        moves.push({
-          color,
-          from,
-          to,
-          piece,
-          captured,
-          promotion,
-          flags: flags | BITS.PROMOTION
-        });
-      }
-    } else {
-      moves.push({
-        color,
-        from,
-        to,
-        piece,
-        captured,
-        flags
-      });
-    }
-  }
   function inferPieceType(san) {
     let pieceType = san.charAt(0);
     if (pieceType >= "a" && pieceType <= "h") {
@@ -2258,21 +2616,180 @@ var ChessRules = (() => {
   function strippedSan(move) {
     return move.replace(/=/, "").replace(/[+#]?[?!]*$/, "");
   }
+  function moveToSan(move, moves) {
+    let output = "";
+    if (move.flags & BITS.KSIDE_CASTLE) {
+      output = "O-O";
+    } else if (move.flags & BITS.QSIDE_CASTLE) {
+      output = "O-O-O";
+    } else if (move.flags & BITS.NULL_MOVE) {
+      return SAN_NULLMOVE;
+    } else {
+      if (move.piece !== PAWN) {
+        const disambiguator = getDisambiguator(move, moves);
+        output += move.piece.toUpperCase() + disambiguator;
+      }
+      if (move.flags & (BITS.CAPTURE | BITS.EP_CAPTURE)) {
+        if (move.piece === PAWN) {
+          output += algebraic(move.from)[0];
+        }
+        output += "x";
+      }
+      output += algebraic(move.to);
+      if (move.promotion) {
+        output += "=" + move.promotion.toUpperCase();
+      }
+    }
+    return output;
+  }
+  function moveFromSan(move, turn, legalMoves, strict = false) {
+    let cleanMove = strippedSan(move);
+    if (!strict) {
+      if (cleanMove === "0-0") {
+        cleanMove = "O-O";
+      } else if (cleanMove === "0-0-0") {
+        cleanMove = "O-O-O";
+      }
+    }
+    if (cleanMove == SAN_NULLMOVE) {
+      const res = {
+        color: turn,
+        from: 0,
+        to: 0,
+        piece: "k",
+        flags: BITS.NULL_MOVE
+      };
+      return res;
+    }
+    let pieceType = inferPieceType(cleanMove);
+    let moves = pieceType ? legalMoves.filter((m) => m.piece === pieceType) : legalMoves;
+    for (let i = 0, len = moves.length; i < len; i++) {
+      if (cleanMove === strippedSan(moveToSan(moves[i], moves))) {
+        return moves[i];
+      }
+    }
+    if (strict) {
+      return null;
+    }
+    let piece = void 0;
+    let matches = void 0;
+    let from = void 0;
+    let to = void 0;
+    let promotion = void 0;
+    let overlyDisambiguated = false;
+    matches = cleanMove.match(/([pnbrqkPNBRQK])?([a-h][1-8])x?-?([a-h][1-8])([qrbnQRBN])?/);
+    if (matches) {
+      piece = matches[1];
+      from = matches[2];
+      to = matches[3];
+      promotion = matches[4];
+      if (from.length == 1) {
+        overlyDisambiguated = true;
+      }
+    } else {
+      matches = cleanMove.match(/([pnbrqkPNBRQK])?([a-h]?[1-8]?)x?-?([a-h][1-8])([qrbnQRBN])?/);
+      if (matches) {
+        piece = matches[1];
+        from = matches[2];
+        to = matches[3];
+        promotion = matches[4];
+        if (from.length == 1) {
+          overlyDisambiguated = true;
+        }
+      }
+    }
+    pieceType = inferPieceType(cleanMove);
+    moves = piece ? legalMoves.filter((m) => m.piece === piece) : pieceType ? legalMoves.filter((m) => m.piece === pieceType) : legalMoves;
+    if (!to) {
+      return null;
+    }
+    for (let i = 0, len = moves.length; i < len; i++) {
+      if (!from) {
+        if (cleanMove === strippedSan(moveToSan(moves[i], moves)).replace("x", "")) {
+          return moves[i];
+        }
+      } else if ((!piece || piece.toLowerCase() == moves[i].piece) && Ox88[from] == moves[i].from && Ox88[to] == moves[i].to && (!promotion || promotion.toLowerCase() == moves[i].promotion)) {
+        return moves[i];
+      } else if (overlyDisambiguated) {
+        const square = algebraic(moves[i].from);
+        if ((!piece || piece.toLowerCase() == moves[i].piece) && Ox88[to] == moves[i].to && (from == square[0] || from == square[1]) && (!promotion || promotion.toLowerCase() == moves[i].promotion)) {
+          return moves[i];
+        }
+      }
+    }
+    return null;
+  }
+
+  // ../../tmp/kchess/node_modules/@weshell/chess.js/dist/move.js
+  var Move = class {
+    constructor(internal, san, before, after) {
+      const { color, piece, from, to, flags, captured, promotion } = internal;
+      const fromAlgebraic = algebraic(from);
+      const toAlgebraic = algebraic(to);
+      this.color = color;
+      this.piece = piece;
+      this.from = fromAlgebraic;
+      this.to = toAlgebraic;
+      this.san = san;
+      this.lan = fromAlgebraic + toAlgebraic;
+      this.before = before;
+      this.after = after;
+      this.flags = "";
+      for (const flag in BITS) {
+        if (BITS[flag] & flags) {
+          this.flags += FLAGS[flag];
+        }
+      }
+      if (captured) {
+        this.captured = captured;
+      }
+      if (internal.rookFrom !== void 0) {
+        this.rookFrom = algebraic(internal.rookFrom);
+      }
+      if (promotion) {
+        this.promotion = promotion;
+        this.lan += promotion;
+      }
+    }
+    isCapture() {
+      return this.flags.indexOf(FLAGS["CAPTURE"]) > -1;
+    }
+    isPromotion() {
+      return this.flags.indexOf(FLAGS["PROMOTION"]) > -1;
+    }
+    isEnPassant() {
+      return this.flags.indexOf(FLAGS["EP_CAPTURE"]) > -1;
+    }
+    isKingsideCastle() {
+      return this.flags.indexOf(FLAGS["KSIDE_CASTLE"]) > -1;
+    }
+    isQueensideCastle() {
+      return this.flags.indexOf(FLAGS["QSIDE_CASTLE"]) > -1;
+    }
+    isBigPawn() {
+      return this.flags.indexOf(FLAGS["BIG_PAWN"]) > -1;
+    }
+  };
+
+  // ../../tmp/kchess/node_modules/@weshell/chess.js/dist/chess.js
   var Chess = class {
-    _board = new Array(128);
-    _turn = WHITE;
-    _header = {};
-    _kings = { w: EMPTY, b: EMPTY };
-    _epSquare = -1;
-    _halfMoves = 0;
-    _moveNumber = 0;
-    _history = [];
-    _comments = {};
-    _castling = { w: 0, b: 0 };
-    _hash = 0n;
-    // tracks number of times a position has been seen for repetition checking
-    _positionCount = /* @__PURE__ */ new Map();
     constructor(fen = DEFAULT_POSITION, { skipValidation = false } = {}) {
+      this._board = new Array(128);
+      this._turn = WHITE;
+      this._header = {};
+      this._kings = { w: EMPTY, b: EMPTY };
+      this._epSquare = -1;
+      this._halfMoves = 0;
+      this._moveNumber = 0;
+      this._history = [];
+      this._comments = {};
+      this._castling = { w: 0, b: 0 };
+      this._castlingRooks = {
+        w: { kside: EMPTY, qside: EMPTY },
+        b: { kside: EMPTY, qside: EMPTY }
+      };
+      this._hash = 0n;
+      this._positionCount = /* @__PURE__ */ new Map();
       this.load(fen, { skipValidation });
     }
     clear({ preserveHeaders = false } = {}) {
@@ -2280,6 +2797,10 @@ var ChessRules = (() => {
       this._kings = { w: EMPTY, b: EMPTY };
       this._turn = WHITE;
       this._castling = { w: 0, b: 0 };
+      this._castlingRooks = {
+        w: { kside: EMPTY, qside: EMPTY },
+        b: { kside: EMPTY, qside: EMPTY }
+      };
       this._epSquare = EMPTY;
       this._halfMoves = 0;
       this._moveNumber = 1;
@@ -2320,18 +2841,7 @@ var ChessRules = (() => {
         }
       }
       this._turn = tokens[1];
-      if (tokens[2].indexOf("K") > -1) {
-        this._castling.w |= BITS.KSIDE_CASTLE;
-      }
-      if (tokens[2].indexOf("Q") > -1) {
-        this._castling.w |= BITS.QSIDE_CASTLE;
-      }
-      if (tokens[2].indexOf("k") > -1) {
-        this._castling.b |= BITS.KSIDE_CASTLE;
-      }
-      if (tokens[2].indexOf("q") > -1) {
-        this._castling.b |= BITS.QSIDE_CASTLE;
-      }
+      this._loadCastling(tokens[2]);
       this._epSquare = tokens[3] === "-" ? EMPTY : Ox88[tokens[3]];
       this._halfMoves = parseInt(tokens[4], 10);
       this._moveNumber = parseInt(tokens[5], 10);
@@ -2339,45 +2849,26 @@ var ChessRules = (() => {
       this._updateSetup(fen);
       this._incPositionCount();
     }
+    /*
+     * CHESS960: parse the castling field of a FEN string. Accepts X-FEN
+     * (KQkq), Shredder-FEN file letters (HAha), and mixed forms, mirroring
+     * chessops parseCastlingFen + Castles.fromSetup:
+     *
+     * - A file letter marks the rook square directly.
+     * - 'K'/'Q' mark the outermost rook-or-king on the backrank (falling back
+     *   to the h/a file square when that is not a rook).
+     * - A right survives only if the king is on the backrank and the marked
+     *   square holds a rook of the moving color, positioned on the correct
+     *   side of the king; otherwise it is silently dropped.
+     */
+    _loadCastling(castling) {
+      const parsed = parseCastlingFen(castling, this._board, this._kings);
+      this._castling = parsed.castling;
+      this._castlingRooks = parsed.castlingRooks;
+    }
     fen({ forceEnpassantSquare = false } = {}) {
-      let empty = 0;
-      let fen = "";
-      for (let i = Ox88.a8; i <= Ox88.h1; i++) {
-        if (this._board[i]) {
-          if (empty > 0) {
-            fen += empty;
-            empty = 0;
-          }
-          const { color, type: piece } = this._board[i];
-          fen += color === WHITE ? piece.toUpperCase() : piece.toLowerCase();
-        } else {
-          empty++;
-        }
-        if (i + 1 & 136) {
-          if (empty > 0) {
-            fen += empty;
-          }
-          if (i !== Ox88.h1) {
-            fen += "/";
-          }
-          empty = 0;
-          i += 8;
-        }
-      }
-      let castling = "";
-      if (this._castling[WHITE] & BITS.KSIDE_CASTLE) {
-        castling += "K";
-      }
-      if (this._castling[WHITE] & BITS.QSIDE_CASTLE) {
-        castling += "Q";
-      }
-      if (this._castling[BLACK] & BITS.KSIDE_CASTLE) {
-        castling += "k";
-      }
-      if (this._castling[BLACK] & BITS.QSIDE_CASTLE) {
-        castling += "q";
-      }
-      castling = castling || "-";
+      const fen = serializeBoard(this._board);
+      const castling = makeCastlingFen(this._board, this._kings, this._castling, this._castlingRooks) || "-";
       let epSquare = "-";
       if (this._epSquare !== EMPTY) {
         if (forceEnpassantSquare) {
@@ -2419,48 +2910,16 @@ var ChessRules = (() => {
       ].join(" ");
     }
     _pieceKey(i) {
-      if (!this._board[i]) {
-        return 0n;
-      }
-      const { color, type } = this._board[i];
-      const colorIndex = {
-        w: 0,
-        b: 1
-      }[color];
-      const typeIndex = {
-        p: 0,
-        n: 1,
-        b: 2,
-        r: 3,
-        q: 4,
-        k: 5
-      }[type];
-      return PIECE_KEYS[colorIndex][typeIndex][i];
+      return pieceKey(this._board, i);
     }
     _epKey() {
-      return this._epSquare === EMPTY ? 0n : EP_KEYS[this._epSquare & 7];
+      return epKey(this._epSquare);
     }
     _castlingKey() {
-      const index = this._castling.w >> 5 | this._castling.b >> 3;
-      return CASTLING_KEYS[index];
+      return castlingKey(this._castling);
     }
     _computeHash() {
-      let hash = 0n;
-      for (let i = Ox88.a8; i <= Ox88.h1; i++) {
-        if (i & 136) {
-          i += 7;
-          continue;
-        }
-        if (this._board[i]) {
-          hash ^= this._pieceKey(i);
-        }
-      }
-      hash ^= this._epKey();
-      hash ^= this._castlingKey();
-      if (this._turn === "b") {
-        hash ^= SIDE_KEY;
-      }
-      return hash;
+      return computeHash(this._board, this._epSquare, this._castling, this._turn);
     }
     /*
      * Called when the initial board setup is changed with put() or remove().
@@ -2553,19 +3012,25 @@ var ChessRules = (() => {
     }
     _updateCastlingRights() {
       this._hash ^= this._castlingKey();
-      const whiteKingInPlace = this._board[Ox88.e1]?.type === KING && this._board[Ox88.e1]?.color === WHITE;
-      const blackKingInPlace = this._board[Ox88.e8]?.type === KING && this._board[Ox88.e8]?.color === BLACK;
-      if (!whiteKingInPlace || this._board[Ox88.a1]?.type !== ROOK || this._board[Ox88.a1]?.color !== WHITE) {
-        this._castling.w &= -65;
-      }
-      if (!whiteKingInPlace || this._board[Ox88.h1]?.type !== ROOK || this._board[Ox88.h1]?.color !== WHITE) {
-        this._castling.w &= -33;
-      }
-      if (!blackKingInPlace || this._board[Ox88.a8]?.type !== ROOK || this._board[Ox88.a8]?.color !== BLACK) {
-        this._castling.b &= -65;
-      }
-      if (!blackKingInPlace || this._board[Ox88.h8]?.type !== ROOK || this._board[Ox88.h8]?.color !== BLACK) {
-        this._castling.b &= -33;
+      for (const color of [WHITE, BLACK]) {
+        const backrank = color === WHITE ? RANK_1 : RANK_8;
+        const kingSquare = this._kings[color];
+        const kingOk = kingSquare !== EMPTY && rank(kingSquare) === backrank;
+        for (const side of [BITS.KSIDE_CASTLE, BITS.QSIDE_CASTLE]) {
+          if (!(this._castling[color] & side)) {
+            continue;
+          }
+          const rookSquare = side === BITS.KSIDE_CASTLE ? this._castlingRooks[color].kside : this._castlingRooks[color].qside;
+          const rookPiece = rookSquare === EMPTY ? void 0 : this._board[rookSquare];
+          if (!kingOk || rookPiece?.type !== ROOK || rookPiece.color !== color) {
+            this._castling[color] ^= side;
+            if (side === BITS.KSIDE_CASTLE) {
+              this._castlingRooks[color].kside = EMPTY;
+            } else {
+              this._castlingRooks[color].qside = EMPTY;
+            }
+          }
+        }
       }
       this._hash ^= this._castlingKey();
     }
@@ -2587,83 +3052,21 @@ var ChessRules = (() => {
         this._epSquare = EMPTY;
       }
     }
-    _attacked(color, square, verbose) {
-      const attackers = [];
-      for (let i = Ox88.a8; i <= Ox88.h1; i++) {
-        if (i & 136) {
-          i += 7;
-          continue;
-        }
-        if (this._board[i] === void 0 || this._board[i].color !== color) {
-          continue;
-        }
-        const piece = this._board[i];
-        const difference = i - square;
-        if (difference === 0) {
-          continue;
-        }
-        const index = difference + 119;
-        if (ATTACKS[index] & PIECE_MASKS[piece.type]) {
-          if (piece.type === PAWN) {
-            if (difference > 0 && piece.color === WHITE || difference <= 0 && piece.color === BLACK) {
-              if (!verbose) {
-                return true;
-              } else {
-                attackers.push(algebraic(i));
-              }
-            }
-            continue;
-          }
-          if (piece.type === "n" || piece.type === "k") {
-            if (!verbose) {
-              return true;
-            } else {
-              attackers.push(algebraic(i));
-              continue;
-            }
-          }
-          const offset = RAYS[index];
-          let j = i + offset;
-          let blocked = false;
-          while (j !== square) {
-            if (this._board[j] != null) {
-              blocked = true;
-              break;
-            }
-            j += offset;
-          }
-          if (!blocked) {
-            if (!verbose) {
-              return true;
-            } else {
-              attackers.push(algebraic(i));
-              continue;
-            }
-          }
-        }
-      }
-      if (verbose) {
-        return attackers;
-      } else {
-        return false;
-      }
-    }
     attackers(square, attackedBy) {
       if (!attackedBy) {
-        return this._attacked(this._turn, Ox88[square], true);
+        return attacked(this._board, this._turn, Ox88[square], true);
       } else {
-        return this._attacked(attackedBy, Ox88[square], true);
+        return attacked(this._board, attackedBy, Ox88[square], true);
       }
     }
     _isKingAttacked(color) {
-      const square = this._kings[color];
-      return square === -1 ? false : this._attacked(swapColor(color), square);
+      return isKingAttacked(this._board, this._kings, color);
     }
     hash() {
       return this._hash.toString(16);
     }
     isAttacked(square, attackedBy) {
-      return this._attacked(attackedBy, Ox88[square]);
+      return attacked(this._board, attackedBy, Ox88[square]);
     }
     isCheck() {
       return this._isKingAttacked(this._turn);
@@ -2738,104 +3141,17 @@ var ChessRules = (() => {
     moves({ verbose = false, square = void 0, piece = void 0 } = {}) {
       const moves = this._moves({ square, piece });
       if (verbose) {
-        return moves.map((move) => new Move(this, move));
+        return moves.map((move) => this._createMove(move));
       } else {
         return moves.map((move) => this._moveToSan(move, moves));
       }
     }
     _moves({ legal = true, piece = void 0, square = void 0 } = {}) {
-      const forSquare = square ? square.toLowerCase() : void 0;
-      const forPiece = piece?.toLowerCase();
-      const moves = [];
-      const us = this._turn;
-      const them = swapColor(us);
-      let firstSquare = Ox88.a8;
-      let lastSquare = Ox88.h1;
-      let singleSquare = false;
-      if (forSquare) {
-        if (!(forSquare in Ox88)) {
-          return [];
-        } else {
-          firstSquare = lastSquare = Ox88[forSquare];
-          singleSquare = true;
-        }
-      }
-      for (let from = firstSquare; from <= lastSquare; from++) {
-        if (from & 136) {
-          from += 7;
-          continue;
-        }
-        if (!this._board[from] || this._board[from].color === them) {
-          continue;
-        }
-        const { type } = this._board[from];
-        let to;
-        if (type === PAWN) {
-          if (forPiece && forPiece !== type)
-            continue;
-          to = from + PAWN_OFFSETS[us][0];
-          if (!this._board[to]) {
-            addMove(moves, us, from, to, PAWN);
-            to = from + PAWN_OFFSETS[us][1];
-            if (SECOND_RANK[us] === rank(from) && !this._board[to]) {
-              addMove(moves, us, from, to, PAWN, void 0, BITS.BIG_PAWN);
-            }
-          }
-          for (let j = 2; j < 4; j++) {
-            to = from + PAWN_OFFSETS[us][j];
-            if (to & 136)
-              continue;
-            if (this._board[to]?.color === them) {
-              addMove(moves, us, from, to, PAWN, this._board[to].type, BITS.CAPTURE);
-            } else if (to === this._epSquare) {
-              addMove(moves, us, from, to, PAWN, PAWN, BITS.EP_CAPTURE);
-            }
-          }
-        } else {
-          if (forPiece && forPiece !== type)
-            continue;
-          for (let j = 0, len = PIECE_OFFSETS[type].length; j < len; j++) {
-            const offset = PIECE_OFFSETS[type][j];
-            to = from;
-            while (true) {
-              to += offset;
-              if (to & 136)
-                break;
-              if (!this._board[to]) {
-                addMove(moves, us, from, to, type);
-              } else {
-                if (this._board[to].color === us)
-                  break;
-                addMove(moves, us, from, to, type, this._board[to].type, BITS.CAPTURE);
-                break;
-              }
-              if (type === KNIGHT || type === KING)
-                break;
-            }
-          }
-        }
-      }
-      if (forPiece === void 0 || forPiece === KING) {
-        if (!singleSquare || lastSquare === this._kings[us]) {
-          if (this._castling[us] & BITS.KSIDE_CASTLE) {
-            const castlingFrom = this._kings[us];
-            const castlingTo = castlingFrom + 2;
-            if (!this._board[castlingFrom + 1] && !this._board[castlingTo] && !this._attacked(them, this._kings[us]) && !this._attacked(them, castlingFrom + 1) && !this._attacked(them, castlingTo)) {
-              addMove(moves, us, this._kings[us], castlingTo, KING, void 0, BITS.KSIDE_CASTLE);
-            }
-          }
-          if (this._castling[us] & BITS.QSIDE_CASTLE) {
-            const castlingFrom = this._kings[us];
-            const castlingTo = castlingFrom - 2;
-            if (!this._board[castlingFrom - 1] && !this._board[castlingFrom - 2] && !this._board[castlingFrom - 3] && !this._attacked(them, this._kings[us]) && !this._attacked(them, castlingFrom - 1) && !this._attacked(them, castlingTo)) {
-              addMove(moves, us, this._kings[us], castlingTo, KING, void 0, BITS.QSIDE_CASTLE);
-            }
-          }
-        }
-      }
-      if (!legal || this._kings[us] === -1) {
+      const moves = generatePseudoMoves(this._board, this._turn, this._epSquare, this._kings, this._castling, this._castlingRooks, { piece, square });
+      if (!legal || this._kings[this._turn] === -1) {
         return moves;
       }
+      const us = this._turn;
       const legalMoves = [];
       for (let i = 0, len = moves.length; i < len; i++) {
         this._makeMove(moves[i]);
@@ -2860,6 +3176,18 @@ var ChessRules = (() => {
             break;
           }
         }
+        if (!moveObj) {
+          const kingSquare = this._kings[this._turn];
+          const toSquare = Ox88[move.to];
+          if (kingSquare !== EMPTY && move.from === algebraic(kingSquare) && toSquare !== void 0 && this._board[toSquare]?.type === ROOK && this._board[toSquare]?.color === this._turn) {
+            for (let i = 0, len = moves.length; i < len; i++) {
+              if (moves[i].flags & (BITS.KSIDE_CASTLE | BITS.QSIDE_CASTLE) && moves[i].rookFrom === toSquare) {
+                moveObj = moves[i];
+                break;
+              }
+            }
+          }
+        }
       }
       if (!moveObj) {
         if (typeof move === "string") {
@@ -2871,10 +3199,18 @@ var ChessRules = (() => {
       if (this.isCheck() && moveObj.flags & BITS.NULL_MOVE) {
         throw new Error("Null move not allowed when in check");
       }
-      const prettyMove = new Move(this, moveObj);
+      const prettyMove = this._createMove(moveObj);
       this._makeMove(moveObj);
       this._incPositionCount();
       return prettyMove;
+    }
+    _createMove(internal) {
+      const san = this._moveToSan(internal, this._moves({ legal: true }));
+      const before = this.fen();
+      this._makeMove(internal);
+      const after = this.fen();
+      this._undoMove();
+      return new Move(internal, san, before, after);
     }
     _push(move) {
       this._history.push({
@@ -2882,6 +3218,16 @@ var ChessRules = (() => {
         kings: { b: this._kings.b, w: this._kings.w },
         turn: this._turn,
         castling: { b: this._castling.b, w: this._castling.w },
+        castlingRooks: {
+          w: {
+            kside: this._castlingRooks.w.kside,
+            qside: this._castlingRooks.w.qside
+          },
+          b: {
+            kside: this._castlingRooks.b.kside,
+            qside: this._castlingRooks.b.qside
+          }
+        },
         epSquare: this._epSquare,
         halfMoves: this._halfMoves,
         moveNumber: this._moveNumber
@@ -2911,7 +3257,27 @@ var ChessRules = (() => {
       if (move.captured) {
         this._hash ^= this._pieceKey(move.to);
       }
-      this._movePiece(move.from, move.to);
+      if (move.flags & (BITS.KSIDE_CASTLE | BITS.QSIDE_CASTLE)) {
+        const side = move.flags & BITS.KSIDE_CASTLE ? BITS.KSIDE_CASTLE : BITS.QSIDE_CASTLE;
+        const rookFrom = move.rookFrom !== void 0 ? move.rookFrom : side === BITS.KSIDE_CASTLE ? this._castlingRooks[us].kside : this._castlingRooks[us].qside;
+        const rookTo = move.flags & BITS.KSIDE_CASTLE ? move.to - 1 : move.to + 1;
+        const kingPiece = this._board[move.from];
+        const rookPiece = rookFrom !== EMPTY ? this._board[rookFrom] : void 0;
+        let hashOut = this._pieceKey(move.from);
+        delete this._board[move.from];
+        if (rookPiece) {
+          hashOut ^= this._pieceKey(rookFrom);
+          delete this._board[rookFrom];
+        }
+        this._board[move.to] = kingPiece;
+        this._hash ^= hashOut ^ this._pieceKey(move.to);
+        if (rookPiece) {
+          this._board[rookTo] = rookPiece;
+          this._hash ^= this._pieceKey(rookTo);
+        }
+      } else {
+        this._movePiece(move.from, move.to);
+      }
       if (move.flags & BITS.EP_CAPTURE) {
         if (this._turn === BLACK) {
           this._clear(move.to - 16);
@@ -2925,31 +3291,27 @@ var ChessRules = (() => {
       }
       if (this._board[move.to].type === KING) {
         this._kings[us] = move.to;
-        if (move.flags & BITS.KSIDE_CASTLE) {
-          const castlingTo = move.to - 1;
-          const castlingFrom = move.to + 1;
-          this._movePiece(castlingFrom, castlingTo);
-        } else if (move.flags & BITS.QSIDE_CASTLE) {
-          const castlingTo = move.to + 1;
-          const castlingFrom = move.to - 2;
-          this._movePiece(castlingFrom, castlingTo);
-        }
         this._castling[us] = 0;
+        this._castlingRooks[us] = { kside: EMPTY, qside: EMPTY };
       }
       if (this._castling[us]) {
-        for (let i = 0, len = ROOKS[us].length; i < len; i++) {
-          if (move.from === ROOKS[us][i].square && this._castling[us] & ROOKS[us][i].flag) {
-            this._castling[us] ^= ROOKS[us][i].flag;
-            break;
-          }
+        if (this._castlingRooks[us].kside !== EMPTY && move.from === this._castlingRooks[us].kside) {
+          this._castling[us] ^= BITS.KSIDE_CASTLE;
+          this._castlingRooks[us].kside = EMPTY;
+        }
+        if (this._castlingRooks[us].qside !== EMPTY && move.from === this._castlingRooks[us].qside) {
+          this._castling[us] ^= BITS.QSIDE_CASTLE;
+          this._castlingRooks[us].qside = EMPTY;
         }
       }
       if (this._castling[them]) {
-        for (let i = 0, len = ROOKS[them].length; i < len; i++) {
-          if (move.to === ROOKS[them][i].square && this._castling[them] & ROOKS[them][i].flag) {
-            this._castling[them] ^= ROOKS[them][i].flag;
-            break;
-          }
+        if (this._castlingRooks[them].kside !== EMPTY && move.to === this._castlingRooks[them].kside) {
+          this._castling[them] ^= BITS.KSIDE_CASTLE;
+          this._castlingRooks[them].kside = EMPTY;
+        }
+        if (this._castlingRooks[them].qside !== EMPTY && move.to === this._castlingRooks[them].qside) {
+          this._castling[them] ^= BITS.QSIDE_CASTLE;
+          this._castlingRooks[them].qside = EMPTY;
         }
       }
       this._hash ^= this._castlingKey();
@@ -2986,7 +3348,7 @@ var ChessRules = (() => {
       const hash = this._hash;
       const move = this._undoMove();
       if (move) {
-        const prettyMove = new Move(this, move);
+        const prettyMove = this._createMove(move);
         this._decPositionCount(hash);
         return prettyMove;
       }
@@ -3003,6 +3365,16 @@ var ChessRules = (() => {
       this._kings = old.kings;
       this._turn = old.turn;
       this._castling = old.castling;
+      this._castlingRooks = {
+        w: {
+          kside: old.castlingRooks.w.kside,
+          qside: old.castlingRooks.w.qside
+        },
+        b: {
+          kside: old.castlingRooks.b.kside,
+          qside: old.castlingRooks.b.qside
+        }
+      };
       this._epSquare = old.epSquare;
       this._halfMoves = old.halfMoves;
       this._moveNumber = old.moveNumber;
@@ -3014,7 +3386,27 @@ var ChessRules = (() => {
       if (move.flags & BITS.NULL_MOVE) {
         return move;
       }
-      this._movePiece(move.to, move.from);
+      if (move.flags & (BITS.KSIDE_CASTLE | BITS.QSIDE_CASTLE)) {
+        const side = move.flags & BITS.KSIDE_CASTLE ? BITS.KSIDE_CASTLE : BITS.QSIDE_CASTLE;
+        const rookFrom = move.rookFrom !== void 0 ? move.rookFrom : side === BITS.KSIDE_CASTLE ? this._castlingRooks[us].kside : this._castlingRooks[us].qside;
+        const rookTo = move.flags & BITS.KSIDE_CASTLE ? move.to - 1 : move.to + 1;
+        const kingPiece = this._board[move.to];
+        const rookPiece = rookFrom !== EMPTY ? this._board[rookTo] : void 0;
+        let hashOut = this._pieceKey(move.to);
+        delete this._board[move.to];
+        if (rookPiece) {
+          hashOut ^= this._pieceKey(rookTo);
+          delete this._board[rookTo];
+        }
+        this._board[move.from] = kingPiece;
+        this._hash ^= hashOut ^ this._pieceKey(move.from);
+        if (rookPiece) {
+          this._board[rookFrom] = rookPiece;
+          this._hash ^= this._pieceKey(rookFrom);
+        }
+      } else {
+        this._movePiece(move.to, move.from);
+      }
       if (move.piece) {
         this._clear(move.from);
         this._set(move.from, { type: move.piece, color: us });
@@ -3031,17 +3423,6 @@ var ChessRules = (() => {
         } else {
           this._set(move.to, { type: move.captured, color: them });
         }
-      }
-      if (move.flags & (BITS.KSIDE_CASTLE | BITS.QSIDE_CASTLE)) {
-        let castlingTo, castlingFrom;
-        if (move.flags & BITS.KSIDE_CASTLE) {
-          castlingTo = move.to + 1;
-          castlingFrom = move.to - 1;
-        } else {
-          castlingTo = move.to - 2;
-          castlingFrom = move.to + 1;
-        }
-        this._movePiece(castlingFrom, castlingTo);
       }
       return move;
     }
@@ -3243,29 +3624,10 @@ var ChessRules = (() => {
      * 4. ... Ne7 is technically the valid SAN
      */
     _moveToSan(move, moves) {
-      let output = "";
-      if (move.flags & BITS.KSIDE_CASTLE) {
-        output = "O-O";
-      } else if (move.flags & BITS.QSIDE_CASTLE) {
-        output = "O-O-O";
-      } else if (move.flags & BITS.NULL_MOVE) {
+      if (move.flags & BITS.NULL_MOVE) {
         return SAN_NULLMOVE;
-      } else {
-        if (move.piece !== PAWN) {
-          const disambiguator = getDisambiguator(move, moves);
-          output += move.piece.toUpperCase() + disambiguator;
-        }
-        if (move.flags & (BITS.CAPTURE | BITS.EP_CAPTURE)) {
-          if (move.piece === PAWN) {
-            output += algebraic(move.from)[0];
-          }
-          output += "x";
-        }
-        output += algebraic(move.to);
-        if (move.promotion) {
-          output += "=" + move.promotion.toUpperCase();
-        }
       }
+      let output = moveToSan(move, moves);
       this._makeMove(move);
       if (this.isCheck()) {
         if (this.isCheckmate()) {
@@ -3279,84 +3641,7 @@ var ChessRules = (() => {
     }
     // convert a move from Standard Algebraic Notation (SAN) to 0x88 coordinates
     _moveFromSan(move, strict = false) {
-      let cleanMove = strippedSan(move);
-      if (!strict) {
-        if (cleanMove === "0-0") {
-          cleanMove = "O-O";
-        } else if (cleanMove === "0-0-0") {
-          cleanMove = "O-O-O";
-        }
-      }
-      if (cleanMove == SAN_NULLMOVE) {
-        const res = {
-          color: this._turn,
-          from: 0,
-          to: 0,
-          piece: "k",
-          flags: BITS.NULL_MOVE
-        };
-        return res;
-      }
-      let pieceType = inferPieceType(cleanMove);
-      let moves = this._moves({ legal: true, piece: pieceType });
-      for (let i = 0, len = moves.length; i < len; i++) {
-        if (cleanMove === strippedSan(this._moveToSan(moves[i], moves))) {
-          return moves[i];
-        }
-      }
-      if (strict) {
-        return null;
-      }
-      let piece = void 0;
-      let matches = void 0;
-      let from = void 0;
-      let to = void 0;
-      let promotion = void 0;
-      let overlyDisambiguated = false;
-      matches = cleanMove.match(/([pnbrqkPNBRQK])?([a-h][1-8])x?-?([a-h][1-8])([qrbnQRBN])?/);
-      if (matches) {
-        piece = matches[1];
-        from = matches[2];
-        to = matches[3];
-        promotion = matches[4];
-        if (from.length == 1) {
-          overlyDisambiguated = true;
-        }
-      } else {
-        matches = cleanMove.match(/([pnbrqkPNBRQK])?([a-h]?[1-8]?)x?-?([a-h][1-8])([qrbnQRBN])?/);
-        if (matches) {
-          piece = matches[1];
-          from = matches[2];
-          to = matches[3];
-          promotion = matches[4];
-          if (from.length == 1) {
-            overlyDisambiguated = true;
-          }
-        }
-      }
-      pieceType = inferPieceType(cleanMove);
-      moves = this._moves({
-        legal: true,
-        piece: piece ? piece : pieceType
-      });
-      if (!to) {
-        return null;
-      }
-      for (let i = 0, len = moves.length; i < len; i++) {
-        if (!from) {
-          if (cleanMove === strippedSan(this._moveToSan(moves[i], moves)).replace("x", "")) {
-            return moves[i];
-          }
-        } else if ((!piece || piece.toLowerCase() == moves[i].piece) && Ox88[from] == moves[i].from && Ox88[to] == moves[i].to && (!promotion || promotion.toLowerCase() == moves[i].promotion)) {
-          return moves[i];
-        } else if (overlyDisambiguated) {
-          const square = algebraic(moves[i].from);
-          if ((!piece || piece.toLowerCase() == moves[i].piece) && Ox88[to] == moves[i].to && (from == square[0] || from == square[1]) && (!promotion || promotion.toLowerCase() == moves[i].promotion)) {
-            return moves[i];
-          }
-        }
-      }
-      return null;
+      return moveFromSan(move, this._turn, this._moves(), strict);
     }
     ascii() {
       let s = "   +------------------------+\n";
@@ -3448,7 +3733,7 @@ var ChessRules = (() => {
           break;
         }
         if (verbose) {
-          moveHistory.push(new Move(this, move));
+          moveHistory.push(this._createMove(move));
         } else {
           moveHistory.push(this._moveToSan(move, this._moves()));
         }
@@ -3557,11 +3842,19 @@ var ChessRules = (() => {
       return this._moveNumber;
     }
   };
-  return __toCommonJS(chess_exports);
+  return __toCommonJS(index_exports);
 })();
 /*! Bundled license information:
 
-chess.js/dist/esm/chess.js:
+@weshell/chess.js/dist/types.js:
+@weshell/chess.js/dist/board.js:
+@weshell/chess.js/dist/hash.js:
+@weshell/chess.js/dist/fen.js:
+@weshell/chess.js/dist/attack.js:
+@weshell/chess.js/dist/movegen.js:
+@weshell/chess.js/dist/notation.js:
+@weshell/chess.js/dist/move.js:
+@weshell/chess.js/dist/chess.js:
   (**
    * @license
    * Copyright (c) 2025, Jeff Hlywa (jhlywa@gmail.com)

@@ -16,11 +16,29 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.press("x");await s.press("ArrowRight");await s.press("z");await phase("result");
     const elo=(await s.player()).realms.leisure.chessElo;
     assert(elo<1000);
+    await s.press("z");await phase("menu");await s.shot("modes");
+    await s.press("ArrowUp");await s.press("ArrowUp");await s.press("z");await phase("topics");
+    await s.press("z");await phase("grid");await s.shot("library");
+    await s.press("z");await phase("play");await s.press("m");await s.shot("hint");
+    // The first mate in one is ...Re1# with Black at the bottom.
+    await s.press("ArrowDown");await s.press("z");
+    for(let i=0;i<7;i++)await s.press("ArrowUp",55);
+    await s.press("z");await phase("result");
+    await s.press("x");await phase("grid");await s.press("x");await s.press("x");
+    for(const mode of ["rush","survival","960","blitz"]){
+      await s.press("ArrowUp");await s.press("z");await phase("play");await s.shot(mode);
+      await s.press("x");await phase("resign");await s.press("ArrowRight");await s.press("z");
+      if(mode!=="rush"){await phase("result");await s.press("z");}
+      await phase("menu");
+    }
+    const finalElo=(await s.player()).realms.leisure.chessElo;
+    assert(finalElo<elo);
     await s.press("x");await s.page.waitForSelector('[data-activity=chess]',{state:"detached"});
     assert.equal((await s.player()).realms.yen,100);
     await s.wait(900);assert(await s.eval(()=>Save.write(Game.player).ok));
     await s.page.reload();await s.boot();
-    assert.equal((await s.player()).realms.leisure.chessElo,elo);
+    assert.equal((await s.player()).realms.leisure.chessElo,finalElo);
+    assert((await s.player()).realms.leisure.chessSolved["0SgVk"]);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
     console.log("Shrine chess, move, reply, resignation and rating persistence passed.");
   }catch(e){await s.shot("failure");console.log(s.errors.slice(0,4));throw e;}
