@@ -309,6 +309,10 @@ window.KartScreen = (() => {
             kart(g,b.id,0,0,frame,Math.cos(b.angle-yaw)<0,0,true);
             return;
           }
+          if(b.swimming){
+            g.beginPath();g.rect(-42,-80,84,80);g.clip();
+            g.translate(0,10);
+          }
           effects(b);
           const route=t.lines[b.line],ahead=route.at(b.d*route.length/t.length+10);
           const turn=Math.sin(ahead.angle-b.angle);
@@ -615,7 +619,7 @@ window.KartScreen = (() => {
     let priorCoins=0,lastRace;
     for(const i of trial?[indices[pick]]:indices){
       Screen.say("");Screen.clearMenu();
-      const r=Kart.start(i,driver,trial,engine,undefined,score);
+      const r=Kart.start(i,driver,trial,engine,undefined,score,trial?0:indices.indexOf(i));
       let textures;
       try{textures=await texture(r.track);[textures.hud,textures.rescue]=await Promise.all([kartImage("hud.png"),kartImage("rescue.png")]);}
       catch(error){

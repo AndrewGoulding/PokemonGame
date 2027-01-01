@@ -405,8 +405,7 @@ async function inBrowser(){
     assert.equal(grid.length,361);
     assert.equal(turns.length,[1054,1024,1196][cc]);
     assert.equal(pairs.length,[5,4,6][cc]);
-    const matched=[99,240,104][cc];
-    for(let i=0;i<matched;i++)assert.deepEqual(opening[i],grid[i],"CPU class "+cc+" frame "+(i+1));
+    for(let i=0;i<grid.length;i++)assert.deepEqual(opening[i],grid[i],"CPU class "+cc+" frame "+(i+1));
     const first=grid.findIndex((row,i)=>JSON.stringify(opening[i])!==JSON.stringify(row));
     console.log((50+50*cc)+"cc GP opening matched "+(first<0?grid.length:first)+" consecutive frames.");
     turns.forEach((row,i)=>assert.deepEqual(steering[i],row.slice(-2),"CPU class "+cc+" turn "+i));

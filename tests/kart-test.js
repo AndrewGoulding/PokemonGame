@@ -433,7 +433,7 @@ for(const airborne of [false,true]){
   const coins=race.coins;
   Kart.tick(race,{a:true});
   assert.equal(race.coins,coins);
-  assert.equal(bot.hit,airborne?0:42);
+  assert.equal(bot.hit,airborne?0:135);
   if(!airborne)assert.equal(bot.motion.accel,0);
 }
 // Two opponents can collide without the player, once per cooldown.

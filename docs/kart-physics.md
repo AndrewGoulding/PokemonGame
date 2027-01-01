@@ -141,39 +141,53 @@ and still use their terrain data.
 
 ### Grand Prix recovery and scoring
 
-Grounded rivals check the same fall tiles as the player. They use the
-existing checkpoint target, pickup delays and descent animation. During
-pickup they cannot be hit, use items or earn laps. The rival coin balance
-continues to mirror the player. A blocked landing uses a nearby road
-tile. Rivals slide along barriers and get a tow after 60 consecutive
-blocked frames. These are native recovery rules. The recorded cartridge
-pickup comparisons below cover the player only.
+The eight driver grids come from AMKE 0xedc34 with a stride of 32 bytes.
+The trainer uses Mario’s grid. The cup uses the selection sort and
+priority bonuses from 0x42de0. The player's point lead over the best
+opponent selects the difficulty row, with boundaries at 3 and 9 points.
+The lead limit also depends on engine class, lap and checkpoint gap.
 
-The HUD and cup points use finish ticks first, then projected distance
-for racers still on the course. Same-tick finishers keep grid order.
-Finished racers release held item capacity and cannot attract homing
-shells. The race clock preserves item and reset taps between ticks.
-Run `node tests/kart-race-test.js` for the controlled hazard, wall,
-targeting, scoring and input cases. The browser route enters through the
-World 1 map and returns through the kart node.
+At 0x4a774 the game inserts racers into the existing order by signed lap
+and checkpoint. The player updates first, followed by opponents from the
+rear of the grid. A tie keeps the existing order. The HUD, item logic and
+rival pace use this order. Cup scoring uses finish ticks and then the
+checkpoint order for unfinished racers. Same-tick finishes keep grid order.
+
+At 0x42ae4 each rival gets a clock slot at a class-dependent interval
+of 256, 128 or 64 ticks. Adjacent racers, priority and the first and last
+half-lap restrictions affect activation. The shared cooldown skips every
+eighth tick. Shells and bananas can trail behind a rival while its next
+roulette runs. The held item occupies a projectile slot. The second
+inventory slot starts the 48-tick release timer. The comparison covers
+the initial decision separately from the later release.
+
+The rival recovery checks cover terrain attributes 20 through 28 in hex.
+Rivals descend after a gap, swim across 22 and jump out, get a short
+pickup on 24 and 26, and hop on 28. Player pickups use separate timings.
+A blocked landing searches for nearby road. Drivers slide along barriers
+and get a tow after 60 consecutive blocked frames. Those safeguards are
+native choices. Star contact state 10 lasts 71 ticks for the player and
+135 for a rival in the stationary grid probes.
+
+Regenerate the reference with
+`python3 -B tools/capture-kart-rivals.py /path/to/mgba_libretro.so`.
+Run `node tests/kart-race-test.js` to compare all 24 grids, 24 Star hits,
+24 item decisions and 442 terrain frames. The probes use a fresh US ZIP,
+temporary terrain attributes and controlled RAM states. Terrain rows
+check longitudinal position, height and action state on a straight.
+The browser route enters through World 1 and returns through the kart node.
 
 ### Remaining differences
 
-Rival off-road speed and wall responses remain approximate. The opening grid
-uses Mario’s observed opponents for both Mario and the trainer, who
-shares his handling. Other drivers retain the realm’s roster order.
-Cup scores and initial grid order approximate rival priority. Leader
-pace uses the player's place
-as a proxy for race difficulty. CPU item tactics and recovery still
-differ from the cartridge.
-
-Moving CPU contacts, chained impacts, spinouts, invulnerability and
-some actor damage responses remain approximate.
-Star knockouts share an animation. Broken Pier uses a separate seeded
-stream for starting phases. Skid activation, projectile targeting and
-the order of random draws can also differ. Static ROM comparisons
-verify selected tables and calculations. Race completion tests do
-not establish frame-by-frame equivalence.
+Continuous verification covers the opening of Peach Circuit. Later cup
+grids, traffic and tie handling need multi-race recordings. The trainer
+has no direct cartridge reference. Wall responses, off-road speed,
+projectile paths and defensive contacts, chained spinouts, post-hit
+immunity and moving recovery approaches still need comparisons. The
+browser shares a knockout animation across drivers. Broken Pier uses
+a separate seeded stream for starting phases. Skid activation and the
+order of random draws can differ. Race completion tests check that
+drivers finish and do not establish frame-by-frame equivalence.
 
 ### How to verify and close the remaining gaps
 
@@ -304,9 +318,8 @@ node tests/kart-trace-test.js --browser
 
 Mario waits on the grid for 361 frames in each engine class. The test
 compares all seven opponents by driver, x/y position, travel angle and
-speed on every tick until the first difference. The continuous matches
-cover 99 frames at 50cc, 240 at 100cc and 104 at 150cc, including the
-first Bowser and Yoshi impact in each class. The earlier 40-frame
+speed on all 361 ticks at 50cc, 100cc and 150cc. Before the checkpoint
+ordering change, the first mismatches were ticks 100, 241 and 105. The earlier 40-frame
 velocity check remains.
 
 The pickup capture records starting rival priorities in all three classes.
@@ -331,8 +344,7 @@ inputs using the observed position, heading, pace and racing line. It
 also restores the incoming states of both karts at each of 15 impacts
 and compares their displacement vectors. These isolated checks let
 later turns and collisions be tested when the simulated race order
-changes. In the longer continuous runs, differences remain in pace
-selection and subsequent traffic beyond the opening.
+changes. Later traffic beyond the recordings remains unverified.
 
 Separate headless tests exercise ramp launches, boosted and low-speed
 rebounds, airborne contact, Star hits and CPU collisions. These checks
@@ -414,8 +426,8 @@ checkpoint cells. AMKE 0x328d4 reads these cells. A value of 127 keeps
 the last checkpoint. Bit 7 marks the two regions around the finish.
 The signed lap counter starts at -1 on the grid. The first forward
 crossing starts lap one, reverse crossings subtract one and reaching
-three ends the race. The smoothed guide still supplies intermediate
-distance for ranking and steering. Distance from the guide no longer
+three ends the race. The smoothed guide supplies intermediate
+distance for rendering and the automated test driver. Distance from the guide no longer
 triggers a rescue.
 
 AMKE 0x39828 selects the first racing line's target for the active

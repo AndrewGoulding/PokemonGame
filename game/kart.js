@@ -140,7 +140,7 @@ window.Kart = (() => {
     k.motion.travel=k.motion.heading;k.motion.previousSlip=0;
     k.angle=p.angle;
   }
-  function start(index,driver,trial,engine=trial?trialEngine:1,seed=Math.floor(Math.random()*4294967296),score=[]){
+  function start(index,driver,trial,engine=trial?trialEngine:1,seed=Math.floor(Math.random()*4294967296),score=[],round=score.some(Boolean)?1:0){
     const track=course(index),raw=track.raw;
     function racer(id,slot){
       const [,x,y]=raw.grid.find(([kind])=>kind===129+slot);
@@ -154,6 +154,7 @@ window.Kart = (() => {
       k.priority=4;
       k.line=0;
       k.gridSlot=slot;
+      k.place=slot;
       k.crossings=-1;
       k.checkpoint=track.zone(k.x,k.y)&127;
       if(k.checkpoint===127)k.checkpoint=track.gates-1;
@@ -162,19 +163,33 @@ window.Kart = (() => {
       k.d=wrap(track.path[k.slot].d+track.length/2,track.length)-track.length/2;
       return k;
     }
-    // Opening GP order observed with Mario. The realm racer uses his stats.
-    const grid=driver===0||driver===8?[4,2,1,7,3,6,5]:drivers.slice(0,8).map((_,i)=>i).filter(i=>i!==driver);
-    const bots=trial?[]:grid.map(racer);
-    // 42f2e. Reassign rival priorities as the cup standings change.
-    bots.slice().sort((a,b)=>(score[b.id]||0)-(score[a.id]||0)).forEach((b,i)=>{
-      // AMKE +ae: each engine class raises every rival by two.
-      b.priority=2*engine+(i<4?9-2*i:0);
+    // AMKE 49306. The trainer uses Mario's rivals as well as his handling.
+    const bots=trial?[]:KART_ROM.grids[driver===8?0:driver].map(racer);
+    // 42de0. Later rounds rank the player alongside the rivals using a
+    // descending selection sort. Swapping matters when points are tied.
+    const rivals=[{id:driver},...bots.slice().reverse()];
+    const pointsOf=k=>score[k.id]||0;
+    let difficulty=0;
+    if(round&&!trial){
+      for(let i=0;i<7;i++){
+        let best=i;
+        for(let j=i+1;j<8;j++)if(pointsOf(rivals[j])>pointsOf(rivals[best]))best=j;
+        [rivals[i],rivals[best]]=[rivals[best],rivals[i]];
+      }
+      const margin=(score[driver]||0)-pointsOf(rivals.find(k=>k.id!==driver));
+      difficulty=margin>8?2:margin>2?1:0;
+    }
+    let bonus=8;
+    (round?rivals:bots).forEach((b,i)=>{
+      if(b.id===driver)return;
+      b.priority=2*engine+bonus+(i<4?(round||1):0);
+      bonus=Math.max(0,bonus-2);
     });
     // Boxes are centered on the tile origin, coins on the tile center.
     const spawn=rows=>rows.map(([kind,x,y,gate])=>({
       kind,x:kind===1?x-1:x,y:kind===1?y-1:y,gate,cool:0
     }));
-    const r={...racer(driver,trial?0:7),track,driver,trial,bots,engine,crossings:-1,lap:1,rank:trial?1:8,
+    const r={...racer(driver,trial?0:7),track,driver,trial,bots,engine,difficulty,itemWait:0,crossings:-1,lap:1,rank:trial?1:8,
       clock:0,frames:0,rev:0,boxes:trial?[]:spawn(raw.boxes),money:trial?[]:spawn(raw.coins),
       seed:seed>>>0,hazards:spawn(raw.objects).map(h=>hazard(h,raw.codes[h.kind])),shots:[],history:[]};
 
@@ -197,11 +212,12 @@ window.Kart = (() => {
     k.charge=k.driftTime=0;
     k.charged=false;
   }
-  function hit(k,duration=42){
+  function hit(k,duration=42,coinLoss=3){
     if(k.star||k.ghost||k.hit||k.air||k.invulnerable)return;
+    if(k.trailing)dropItem(k);
     k.invulnerable=duration+90;
     k.spinTime=k.spinAngle=0;
-    k.hit=duration;k.coins=Math.max(0,k.coins-3);
+    k.hit=duration;k.coins=Math.max(0,k.coins-coinLoss);
     k.motion.accel=0;k.motion.recoil=k.motion.sliding=false;k.motion.previousSlip=0;k.wall=null;
     k.motion.velocity>>=2;k.boost=k.dash=0;k.motion.skid=k.motion.slip=0;
     clearDrift(k);
@@ -229,14 +245,14 @@ window.Kart = (() => {
     k.wait=k.spin=0;
     if(k!==r){
       const bank=r.track.raw.banks[r.engine]+k.line;
-      const position=pack.filter(o=>o.d>k.d).length;
+      const position=k.place;
       const item=KART_ROM.cpuItems[bank][8*k.id+position];
       if(item!==null&&itemCost(item)<=freeSlots(r,pack)){
         k.item=item;k.uses=1;
       }
       return;
     }
-    const first=pack.reduce((a,b)=>a.d>=b.d?a:b);
+    const first=pack.reduce((a,b)=>a.place<=b.place?a:b);
     // Compare unwrapped checkpoints across the lap boundary.
     const gap=raceGate(r,first)-raceGate(r,k);
     const table=first===k?1-(random15(r)&1):KART_ROM.gap[gap]??10;
@@ -247,13 +263,13 @@ window.Kart = (() => {
     k.item=itemCost(draw)<=free?draw:odds.find(id=>itemCost(id)<=free)??7;
     k.uses=k.item===1||k.item===3?3:1;
   }
-  function use(r,k,pack){
+  function use(r,k,pack,backward=k.item===5){
     if(k.item===null||k.hit)return;
     const kind=k.item;
     if(!--k.uses)k.item=null;
-    const others=pack.filter(o=>o!==k&&!o.ghost&&!o.finish&&!o.rescue&&o.crossings<3).sort((a,b)=>b.d-a.d);
+    const others=pack.filter(o=>o!==k&&!o.ghost&&!o.finish&&!o.rescue&&o.crossings<3).sort((a,b)=>a.place-b.place);
     if(kind===7)k.boost=k.dash=KART_ROM.timers.mushroom;
-    else if(kind===10){k.star=KART_ROM.timers.star;k.hit=k.shrink=k.ghost=0;}
+    else if(kind===10){k.star=k===r?KART_ROM.timers.star:KART_ROM.timers.cpuStar;k.hit=k.shrink=k.ghost=0;}
     else if(kind===11){
       k.ghost=KART_ROM.timers.boo;
       const victim=others.find(o=>o.item!==null);
@@ -261,11 +277,75 @@ window.Kart = (() => {
     }else if(kind===12){
       for(const o of others)if(!o.star){hit(o);o.shrink=300;}
     }else{
-      const target=kind===4?others[0]:kind>=2&&kind<=3?others.filter(o=>o.d>k.d).at(-1):null;
-      const offset=kind===5?-4:3;
-      r.shots.push({kind,owner:k,x:k.x+offset*Math.cos(k.angle),y:k.y+offset*Math.sin(k.angle),
-        angle:k.angle,target,life:kind===5?1200:300});
+      const shot={kind,owner:k};
+      launchItem(shot,others,backward);
+      r.shots.push(shot);
     }
+  }
+  function launchItem(shot,others,backward){
+    const {kind,owner:k}=shot,offset=backward?-4:3;
+    shot.held=false;
+    shot.target=backward?null:kind===4?others[0]:kind>=2&&kind<=3?others.filter(o=>o.place<k.place).at(-1):null;
+    shot.x=k.x+offset*Math.cos(k.angle);shot.y=k.y+offset*Math.sin(k.angle);
+    shot.angle=k.angle+(backward?Math.PI:0);
+    shot.life=kind===5?1200:300;
+  }
+  function dropItem(k){
+    k.trailing.life=0;
+    k.trailing=k.aimItem=null;
+  }
+  // AMKE 42ae4. Each rival has one opportunity per eight-slot cycle.
+  // 0x03002e30 reads 612 on the first active GP tick in all three classes.
+  function rivalItem(r,b,order){
+    if(b.hit||b.air)return;
+    const step=KART_ROM.itemStep[r.engine];
+    if(!b.aimItem?.active){
+      if(r.itemWait||(611+r.frames)%(8*step)!==(7-b.gridSlot)*step)return;
+      const half=r.track.gates>>1;
+      if(b.crossings<0||!b.crossings&&b.checkpoint<=half||b.crossings===2&&b.checkpoint>=half)return;
+    }
+    const i=order.indexOf(b),front=order[i-1],back=order[i+1];
+    const chase=order[0]===r&&(i===7||b.priority>2);
+    const kind=b.trailing?.kind??b.item;
+    const group=kind===0?0:kind===5?1:kind===2||kind===4?2:-1;
+    if(!b.aimItem?.active){
+      const adjacent=back===r||front===r&&(group<0||i<=5);
+      const stronger=b.priority-(front||back).priority>(front||group<0?1:2);
+      if(group>=0){
+        const active=adjacent||chase||stronger;
+        b.aimItem={kind:b.item,remaining:KART_ROM.timers.aim,active};
+        if(active){
+          r.itemWait=KART_ROM.itemWait[r.engine];
+          // 420a4 transfers the item from +17a to +18c. The held
+          // object still occupies one slot but frees the roulette.
+          b.trailing={kind,owner:b,held:true,life:1};
+          r.shots.push(b.trailing);
+          b.item=null;b.uses=0;
+        }
+        return;
+      }
+      if(!adjacent&&!chase&&!((b.item===7||b.item===10)&&stronger))return;
+    }else{
+      // 421f4, 42454, 4279c. After arming, sample the gap again.
+      // +17a must be nonzero again (including an active roulette)
+      // before the held item's 48-tick release timer can advance.
+      if(b.item===null&&!b.wait)return;
+      if(b.aimItem.remaining){b.aimItem.remaining--;return;}
+      b.aimItem=null;
+      const ahead=front===r&&(i<=5);
+      let backward=!front||chase;
+      if(ahead||back===r){
+        const gap=Math.abs(raceGate(r,r)-raceGate(r,b));
+        const command=KART_ROM.aim[group][(ahead?0:4)+Math.min(3,gap)];
+        backward=!!(command&1);
+      }
+      const others=order.filter(o=>o!==b&&!o.finish&&!o.ghost&&!o.rescue);
+      launchItem(b.trailing,others,backward);
+      b.trailing=null;
+      return;
+    }
+    r.itemWait=KART_ROM.itemWait[r.engine];
+    use(r,b,order);
   }
   // 3fa30 and 3f16c. Quantize the previous positions to pixels,
   // then limit the normal relative to the incoming travel direction.
@@ -329,7 +409,12 @@ window.Kart = (() => {
       b.cool=50;
     }
     for(const s of r.shots){
-      if(s.kind!==5){
+      if(!s.life)continue;
+      if(s.held){
+        s.x=s.owner.x-4*Math.cos(s.owner.angle);
+        s.y=s.owner.y-4*Math.sin(s.owner.angle);
+        if(s.owner.air)continue;
+      }else if(s.kind!==5){
         if(s.target&&(s.target.finish||s.target.rescue||s.target.ghost))s.target=null;
         if(s.target)s.angle=Math.atan2(s.target.y-s.y,s.target.x-s.x);
         const dx=1.55*Math.cos(s.angle),dy=1.55*Math.sin(s.angle);
@@ -338,10 +423,12 @@ window.Kart = (() => {
         }else{s.x+=dx;s.y+=dy;}
       }
       for(const o of pack)if(o!==s.owner&&!o.ghost&&!o.air&&close(o,s,2.5)){
-        hit(o);s.life=0;break;
+        hit(o);
+        if(s.held)dropItem(s.owner);
+        s.life=0;break;
       }
     }
-    r.shots=r.shots.filter(s=>--s.life>0);
+    r.shots=r.shots.filter(s=>s.life&&(s.held||--s.life>0));
     for(const h of r.hazards){
       moveHazard(h,r.frames);
       if((h.hidden&&h.type!=="plant")||h.toss!==undefined)continue;
@@ -795,7 +882,6 @@ window.Kart = (() => {
     r.speed=Math.hypot(dx,dy)*hz;
   }
   // 41a10–41ffe. Compare unwrapped gates, including across the finish.
-  // Cup score and grid order approximate the original rival ordering.
   function paceFor(r,order,i){
     const b=order[i],front=order[i-1],back=order[i+1];
     if(b.shrink)return 3;
@@ -806,8 +892,10 @@ window.Kart = (() => {
     }
     if(!front){
       if(b.crossings<0)return r.engine===0?2:0;
-      if(b.d<r.track.length)return b.priority>2?1:0;
-      const [fast,normal,slow]=KART_ROM.cpu[r.engine].lead[Math.min(2,Math.max(0,r.rank-1))];
+      if(!b.crossings)return b.priority>2?1:0;
+      const table=KART_ROM.cpu[r.engine];
+      if(b.gate-r.gate>=table.leadGap[b.crossings+1])return 2;
+      const [fast,normal,slow]=table.lead[r.difficulty];
       return b.priority>=fast?1:b.priority>=normal?0:b.priority>=slow?2:3;
     }
     const gap=front.gate-b.gate;
@@ -829,12 +917,18 @@ window.Kart = (() => {
   // normal, keeping tangential motion. Only the player gets coin mass.
   function collide(a,b,player){
     const cfg=KART_ROM.contact;
-    if(a.bump||b.bump||a.hit||b.hit||a.ghost||b.ghost||
+    if(a.swimming||b.swimming||a.bump||b.bump||a.hit||b.hit||a.ghost||b.ghost||
        a.air>=cfg.height||b.air>=cfg.height||
        Math.abs(a.prevX-b.prevX)>1.25||Math.abs(a.prevY-b.prevY)>1.25)return;
     if(a.star||b.star){
-      if(!a.star)hit(a);
-      if(!b.star)hit(b);
+      // AMKE state 10. The player and rivals have different stun
+      // lengths. Only the player loses the contact coin and three more.
+      const victim=a.star?b:a;
+      if(victim.star||victim.invulnerable||victim.air)return;
+      const human=victim===player;
+      hit(victim,human?71:135,human?4:0);
+      victim.invulnerable=victim.hit;
+      if(!human)victim.motion.velocity=0;
       return;
     }
     if(!!a.shrink!==!!b.shrink){hit(a.shrink?a:b);return;}
@@ -909,8 +1003,13 @@ window.Kart = (() => {
 
   function recoverRival(r,b,tile){
     const t=r.track;
+    if(b.trailing)dropItem(b);
     beginRescue(b,tile,t,r.engine);
     b.bump=b.blocked=0;b.rebound=null;
+    if(!b.rescue.gap){
+      b.rescue.start=3;
+      if(tile===0x24)b.air=48*256;
+    }
     // A waypoint can lie on a barrier or a broken tile. Search outward
     // from the original landing rather than awarding another checkpoint.
     const a=b.rescue;
@@ -926,15 +1025,18 @@ window.Kart = (() => {
   // kart cannot win on projected distance around the finish line.
   function standings(r){
     return [...r.bots,r].sort((a,b)=>
-      (a.finish??Infinity)-(b.finish??Infinity)|| (a.finish?0:b.d-a.d));
+      (a.finish??Infinity)-(b.finish??Infinity)|| (a.finish?0:a.place-b.place));
   }
   function tick(r,k){
     if(r.done)return;
     const t=r.track,pack=[r,...r.bots];
+    const order=pack.slice().sort((a,b)=>a.place-b.place);
     r.clock=++r.frames/hz;
+    if(r.itemWait&&((611+r.frames)&7))r.itemWait--;
     // A collected coin reaches opponents two frames after contact.
     if(r.frames!==r.coinFrame+1)for(const b of r.bots)b.coins=r.coins;
     for(const o of pack){
+      o.gate=raceGate(r,o);
       o.pixelX=Math.floor((o.prevX??o.x)*4);o.pixelY=Math.floor((o.prevY??o.y)*4);
       o.prevX=o.x;o.prevY=o.y;
       for(const timer of ["boost","dash","hit","invulnerable","ghost","star","shrink","bump","crushed"])if(o[timer])o[timer]--;
@@ -977,18 +1079,8 @@ window.Kart = (() => {
     for(const b of r.bots){
       if(b.finish)continue;
       if(b.rescue){rescue(b,null,t);continue;}
-      // Wait for an open straight to boost and a nearby opponent
-      // for aimed shots. Don't hold a blocked item for an entire lap.
-      if(b.item!==null){
-        b.hold=(b.hold||0)+1;
-        const gap=b.item===5?-1:1;
-        const nearby=pack.some(o=>o!==b&&!o.ghost&&!o.finish&&!o.rescue&&gap*(o.d-b.d)>0&&close(b,o,32));
-        const ready=b.item===7?Math.abs(Math.sin(t.at(b.d+22).angle-b.angle))<.25:
-          b.item===11?pack.some(o=>o!==b&&!o.finish&&!o.rescue&&!o.ghost&&o.item!==null):b.item>=10||b.item===4||nearby;
-        if(!b.hit&&!b.air&&((ready&&b.hold>=12)||b.hold>=150)){
-          use(r,b,pack);b.hold=0;
-        }
-      }else b.hold=0;
+      if(!b.swimming&&(b.item!==null||b.trailing))rivalItem(r,b,order);
+      else if(!b.trailing)b.aimItem=null;
       // Turn toward the target sampled at the end of the previous tick.
       // Commit the incoming vector before computing the next one.
       const points=t.raw.lines[b.line];
@@ -1010,17 +1102,32 @@ window.Kart = (() => {
       progress(b,b.prevY,b.x,t);
       if(b.crossings>=3){
         b.finish=r.frames;
+        if(b.trailing)dropItem(b);
         b.item=null;b.uses=b.wait=0;
         continue;
       }
       if(b.crossings>lap&&b.crossings>0&&b.crossings<3){
-        const rank=pack.filter(o=>o.d>b.d).length;
+        const rank=b.place;
         b.line=t.raw.plan[5*rank+b.crossings];
       }
       b.angle=KartMotion.cpuTurn(b.motion,r.engine,b.pace,aim);
       const tile=t.tile(b.x,b.y);
-      if(!b.air){
-        if(!b.wasAirborne&&tile>=0x20&&tile<=0x28){
+      // A CPU swims across 22 and hops back onto dry land. On 28
+      // it keeps driving and makes a regular hop instead of a pickup.
+      if(!b.hopping)b.waterExit=false;
+      if(b.swimming&&tile!==0x22){
+        b.swimming=false;b.waterExit=b.hopping=true;b.vz=255;
+        b.motion.velocity=11*65536;b.motion.vectorSpeed=null;
+      }
+      if(!b.air&&!b.hopping){
+        if(tile===0x22){
+          if(!b.swimming){
+            b.swimming=true;b.motion.velocity=0;b.motion.vectorSpeed=null;
+            b.boost=b.dash=b.bump=0;b.rebound=null;
+          }else b.motion.velocity+=b.motion.velocity>=124*65536?-65536:65536;
+          b.motion.accel=0;
+        }else if(tile===0x28)KartMotion.launch(b);
+        else if(!b.wasAirborne&&(tile===0x20||tile===0x24||tile===0x26)){
           recoverRival(r,b,tile);
           continue;
         }
@@ -1029,14 +1136,25 @@ window.Kart = (() => {
       }
       // 3ba10 bypasses the waypoint speed lookup in finish cells.
       const speedCode=t.zone(b.x,b.y)&128?0:t.raw.lines[0][(b.checkpoint+1)%t.gates][2];
-      if(!b.rebound)KartMotion.cpuStep(b.motion,r.engine,b.id,b.pace,speedCode,b.coins,b.hit,
+      if(!b.rebound&&!b.swimming&&!b.waterExit)KartMotion.cpuStep(b.motion,r.engine,b.id,b.pace,speedCode,b.coins,b.hit,
         b.dash?"dash":b.boost,b.air,b.shrink,tile);
       const next=t.raw.lines[b.line][(b.checkpoint+1)%t.gates];
       b.aim=KartMotion.cpuAim(b.x,b.y,next);
     }
+    // AMKE 4a774, 3daa8. Update in kart-memory order, starting with
+    // the player and then the rear of the grid. A tie keeps its place.
+    for(let n=0;n<pack.length;n++){
+      const o=n?pack[pack.length-n]:r;
+      o.gate=raceGate(r,o);
+      let i=order.indexOf(o);
+      while(i>0&&!order[i-1].finish&&o.gate>order[i-1].gate){
+        order[i]=order[i-1];i--;
+      }
+      order[i]=o;
+    }
+    order.forEach((o,i)=>o.place=i);
     // Rival decisions cycle through the grid once every eight frames.
-    const order=pack.slice().sort((a,b)=>b.d-a.d);
-    for(const o of order)o.gate=raceGate(r,o);
+
     for(const b of r.bots){
       if(((r.frames+b.gridSlot)&7)===4)b.pace=paceFor(r,order,order.indexOf(b));
     }
@@ -1044,7 +1162,7 @@ window.Kart = (() => {
     if(active[0]===r)for(let i=1;i<active.length;i++)collide(r,active[i],r);
     objects(r,active);
     if(r.crossings>=3)r.finish=r.frames;
-    r.rank=r.finish?standings(r).indexOf(r)+1:1+r.bots.filter(b=>b.finish||b.d>r.d).length;
+    r.rank=r.finish?standings(r).indexOf(r)+1:r.place+1;
     r.lap=clamp(1+r.crossings,1,3);
     r.done=r.crossings>=3;
   }
