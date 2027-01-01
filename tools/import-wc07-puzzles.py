@@ -51,11 +51,8 @@ assert set(records) == set(sum(tiers.values(), [])), 'Recheck the playable pool'
 replacements = {
     '01': [('Ring of Destruction', 'Megamorph'), ("Owner's Seal", 'Change of Heart')],
     '02': [('Ring of Destruction', 'Megamorph')],
-    '35': [('Block Attack', 'Lava Golem')],
     '37': [('Ring of Destruction', 'United We Stand'), ('Skill Drain', 'Megamorph')],
     '56': [('Ring of Destruction', 'Sparks')],
-    's001': [('Soul Reversal', 'United We Stand')],
-    's004': [('Necklace of Command', 'Raigeki')],
 }
 
 
@@ -91,21 +88,16 @@ for tier, keys in tiers.items():
             # A Set Yellow Luster Shield leaves Slime at 3000 DEF after the swap.
             shield = next(z for z in opponent['zones'] if z[1] == catalog.index('Yellow Luster Shield'))
             shield[2] = 0
-        elif key == 's002':
-            yellow = next(z for z in opponent['zones'] if z[1] == catalog.index('Ojama Yellow'))
-            yellow[3] = 0  # Attack Position
-        elif key == 's001':
-            # Make Tailor available before Spy searches and shuffles the Deck.
-            deck, hand = player['deck'], player['hand']
-            i = deck.index(catalog.index('Tailor of the Fickle'))
-            deck[1], deck[i] = deck[i], deck[1]
-            i, j = hand.index(catalog.index('Judge Man')), deck.index(catalog.index('Skull Servant'))
-            hand[i], deck[j] = deck[j], hand[i]
         elif key == 's004':
+            # Green Baboon can't trigger during damage calculation or summon
+            # three copies at once. Start two in play and supply a field clear.
+            player['hand'].append(catalog.index('Raigeki'))
             angel = next(z for z in player['zones'] if z[1] == catalog.index('Shining Angel'))
             grave = player['grave']
             i = grave.index(catalog.index('Green Baboon, Defender of the Forest'))
             angel[1], grave[i] = grave[i], angel[1]
+            grave.remove(angel[1])
+            player['zones'].insert(0, [0, angel[1], 1, 0])
         row['tier'] = tier
         rows.append(row)
 

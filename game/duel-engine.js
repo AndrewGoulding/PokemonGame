@@ -2289,6 +2289,12 @@
         if (!at || !filter(z, at.p, at.i)) return false;
       }
       link.targets = [z];
+      // Select dependent targets before running targeting hooks or opening the chain.
+      if (opts?.secondTarget) {
+        const second = await opts.secondTarget(z);
+        if (!second) return false;
+        link.targets.push(second);
+      }
       return true;
     },
     any: (d, filter, opts) => {
@@ -5508,17 +5514,21 @@
   // (an Equip Card to another monster: Tailor of the Fickle)
   const movable = (d, s) => { const e = DM.effectOf(s.card.no) || {}; return s.faceUp && C.isSpell(s.card.no) && C.icon(s.card.no) === ICON.EQUIP && s.equippedTo && d.locate(s.equippedTo) && !s.data.union && !s.data.revived && !s.data.bound && (!e.onLeave || isName(s.card,"Big Bang Shot")); };
   const newHome = (d, s, z, p) => z.faceUp && z !== s.equippedTo && (!(DM.effectOf(s.card.no) || {}).equipOk || DM.effectOf(s.card.no).equipOk(d, z, p));
-  DM.moveEquip = (movable,newHome) => ({ can: (d, ctx) => H.st(d).some((s) => movable(d, s) && up(d).some((z) => newHome(d, s, z, ctx.p))),
-    target: (d, link) => H.target(d, link, "Move which Equip Card?", (s, q, i) => i >= 5 && movable(d, s) && up(d).some((z) => newHome(d, s, z, link.p)), { area: "spell" }),
+  DM.moveEquip = (movable,newHome,targetMonster = false) => ({ can: (d, ctx) => H.st(d).some((s) => movable(d, s) && up(d).some((z) => newHome(d, s, z, ctx.p))),
+    target: (d, link) => H.target(d, link, "Move which Equip Card?", (s, q, i) => i >= 5 && movable(d, s) && up(d).some((z) => newHome(d, s, z, link.p)), {
+      area: "spell",
+      secondTarget: targetMonster && ((s) => d.pickZone(link.p, "Equip it to which monster?", (z) => newHome(d, s, z, link.p), { area: "monster", cancel: true }))
+    }),
     resolve: async (d, link) => {
       const s = t0(d, link); if (!s || !movable(d, s)) return;
-      const to = await d.pickZone(link.p, "Equip it to which monster?", (z) => newHome(d, s, z, link.p), { area: "monster" }); if (!to) return;
+      const to = targetMonster ? link.targets[1] : await d.pickZone(link.p, "Equip it to which monster?", (z) => newHome(d, s, z, link.p), { area: "monster" });
+      if (!to || !d.locate(to) || !newHome(d, s, to, link.p)) return;
       const from = s.equippedTo, l = from.links.find((k) => k.from === s);
       from.links = from.links.filter((k) => k !== l); s.equippedTo = to; if (l) await d.addLink(to,l);
       if (from.data.shield === s) { from.data.shield = null; to.data.shield = s; }
       await d.emit({ type: "equip", card: s.card, to }); await d.event({ type: "equipped", p: link.p, card: s.card, zone: to }); } });
 
-  define("Tailor of the Fickle",{activate:DM.moveEquip(movable,newHome)});
+  define("Tailor of the Fickle",{activate:DM.moveEquip(movable,newHome,true)});
 
   // ----- Stats for the turn -----
   define("Shield & Sword", { activate: { can: (d) => up(d).length > 0, resolve: async (d, link) => {
@@ -7731,7 +7741,8 @@
   const ctl = (d, z) => d.controllerOf(z);
   const typeOf = (c) => (c.token ? c.token.type : C.type(c.no));
   const normal = (c, lv) => !!c && !c.token && C.kind(c.no) === "normal" && (lv == null || C.level(c.no) <= lv);
-  const upNormal = (z, lv) => !!z && z.faceUp && normal(z.card, lv);
+  const upNormal = (z) => !!z && z.faceUp && normal(z.card);
+  const lowNormal = (d, z) => upNormal(z) && H.lvl(d, z) <= 3;
   const orig = (z) => { const tk = z.card.token, b = z.data.base || {}; return { atk: b.atk != null ? b.atk : tk ? tk.atk : C.atk(z.card.no), def: b.def != null ? b.def : tk ? tk.def : C.def(z.card.no) }; };
   const sanctuary = (d, p) => d.countOnField(N("The Sanctuary in the Sky"), p) > 0;
   // (a Spell's own activation, or a Spell's effect resolving)
@@ -7973,12 +7984,12 @@
     return { activate: { stays: true, resolve: async (d, link) => { if (link.zone) await down(d, link.zone); } }, onEvent: async (d, z) => down(d, z) };
   })());
   define("Spell Economics", { e51SpellEcon: true, activate: Object.assign({ stays: true }, noop) });
-  define("Sword of the Soul-Eater", { equipOk: (d, z, p) => ctl(d, z) === p && upNormal(z, 3), activate: {
-    can: (d, ctx) => up(d, ctx.p).some((z) => upNormal(z, 3)),
-    targetFirst: true, target: (d, link) => H.target(d, link, "Equip Sword of the Soul-Eater to which Normal Monster?", (z, q) => q === link.p && upNormal(z, 3), { sides: [link.p], area: "monster" }),
+  define("Sword of the Soul-Eater", { equipOk: (d, z, p) => ctl(d, z) === p && lowNormal(d, z), activate: {
+    can: (d, ctx) => up(d, ctx.p).some((z) => lowNormal(d, z)),
+    targetFirst: true, target: (d, link) => H.target(d, link, "Equip Sword of the Soul-Eater to which Normal Monster?", (z, q) => q === link.p && lowNormal(d, z), { sides: [link.p], area: "monster" }),
     resolve: async (d, link) => {
       const t = t0(d, link), eq = link.zone;
-      if (!t || !upNormal(t, 3) || !eq || !d.locate(eq)) { if (eq) eq.data.discard = true; return; }
+      if (!t || !lowNormal(d, t) || !eq || !d.locate(eq)) { if (eq) eq.data.discard = true; return; }
       let n = 0;
       for (const z of d.monsters(link.p).filter((x) => x !== t && normal(x.card))) if (d.locate(z)) { await d.sendToGrave(z.card, "tribute"); n++; }
       if (!d.locate(t) || !d.locate(eq)) { eq.data.discard = true; return; }
@@ -8086,8 +8097,8 @@
   define("Solar Flare Dragon", { protectsFromAttack: another("Pyro"), endPhase: async (d, z, p) => { if (d.turnPlayer === p) await d.damage(1 - p, 500, "effect"); } });
   define("Soul-Absorbing Bone Tower", { protectsFromAttack: another("Zombie"),
     onEvent: async (d, z, p, ev) => { if (ev.type === "special-summoned" && ev.zone && d.locate(ev.zone) && ev.zone.faceUp && H.isType(d, ev.zone, "Zombie")) await mill(d, 1 - p, 2); } });
-  define("Emissary of the Oasis", { protectsFromAttack: (d, s, q, z) => z === s && up(d, q).some((x) => upNormal(x, 3)),
-    noBattleDamageFor: (d, s, r) => { const A = d.lastAttack; return !!A && [A.attacker, A.target].some((x) => x && d.locate(x) && upNormal(x, 3)); } });
+  define("Emissary of the Oasis", { protectsFromAttack: (d, s, q, z) => z === s && up(d, q).some((x) => lowNormal(d, x)),
+    noBattleDamageFor: (d, s, r) => { const A = d.lastAttack; return !!A && [A.attacker, A.target].some((x) => x && d.locate(x) && lowNormal(d, x)); } });
   define("Insect Princess", {
     onEvent: async (d, z, p) => {
       if (z.data.busy || !d.locate(z)) return;

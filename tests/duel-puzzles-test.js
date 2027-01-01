@@ -7,6 +7,7 @@ const DM=DuelMonsters;
 // Controller inputs only. "+" answers a response window, arrays select
 // multiple cards, and -1 stops sending cards for Emergency Provisions.
 // Timing cross-check: https://gamefaqs.gamespot.com/ds/920752-yu-gi-oh-nightmare-troubadour/faqs/38994
+// WC07 original solutions: https://gamefaqs.gamespot.com/ds/937148-yu-gi-oh-world-championship-2007/faqs/47598
 const solutions={
   // Beginner
   1:[
@@ -285,12 +286,12 @@ const solutions={
     "Use Cannon Soldier","Perfect Machine King"
   ],
   wc07_35: [
-    "Special Summon Lava Golem",[0, 1],"Activate Mystic Box",
-    "Lava Golem","Despair from the Dark","Activate Offerings to the Doomed",
-    "Despair from the Dark","Use Call of the Mummy","Ryu Kokki",
-    "Attack Position","Activate Book of Life","Despair from the Dark",
-    "Serpentine Princess","Attack Position","Battle Phase",
-    "Ryu Kokki attacks","Despair from the Dark attacks"
+    "Activate Mystic Box","Serpentine Princess","Despair from the Dark",
+    "Use Call of the Mummy","Ryu Kokki","Attack Position",
+    "Summon Castle of Dark Illusions","Activate Offerings to the Doomed","Despair from the Dark",
+    "Activate Book of Life","Despair from the Dark","Serpentine Princess",
+    "Attack Position","Battle Phase","Ryu Kokki attacks",
+    "Magician of Black Chaos","Despair from the Dark attacks","Castle of Dark Illusions attacks"
   ],
   wc07_40: [
     "Activate Book of Moon","Man-Eater Bug","Activate Swords of Revealing Light",
@@ -307,10 +308,11 @@ const solutions={
     "Activate Sparks"
   ],
   wc07_s002: [
-    "Activate Gift of the Martyr","Dark Magician","Silver Fang",
-    "Activate Sword of the Soul-Eater","Silver Fang","Activate Mage Power",
-    "Silver Fang","Set Demotion","Battle Phase",
-    "Silver Fang attacks","Ojama Yellow"
+    "Activate Demotion","Cyber-Tech Alligator","Activate Gift of the Martyr",
+    "Dark Magician","Cyber-Tech Alligator","Summon Thousand-Eyes Idol",
+    "Set Thousand Knives","Activate Mage Power","Cyber-Tech Alligator",
+    "Activate Sword of the Soul-Eater","Cyber-Tech Alligator","Battle Phase",
+    "Cyber-Tech Alligator attacks","Gate Guardian"
   ],
   wc07_37: [
     "Activate Mystical Space Typhoon","Face-down card","Flip Summon Copycat",
@@ -339,21 +341,24 @@ const solutions={
     "Gilford the Lightning attacks","Hoshiningen attacks"
   ],
   wc07_s001: [
-    "Activate Pot of Greed","Activate Book of Moon","Gravekeeper's Spy",
-    "Flip Summon Gravekeeper's Spy","Gravekeeper's Spear Soldier","Attack Position",
-    "Activate Call of the Haunted","Dragon Piper","Summon Skull Servant",
-    "Activate Tailor of the Fickle","Twin Swords of Flashing Light - Tryce","Gravekeeper's Spear Soldier",
-    "Activate United We Stand","Gravekeeper's Spear Soldier","Activate Rush Recklessly",
-    "Gravekeeper's Spear Soldier","Battle Phase","Gravekeeper's Spear Soldier attacks",
-    "Spirit Reaper","Gravekeeper's Spear Soldier attacks","Spirit Reaper"
+    "Activate Soul Reversal","Dragon Piper","Activate Pot of Greed",
+    "Summon Judge Man","Gravekeeper's Spy","Activate Ring of Magnetism",
+    "Judge Man","Activate Book of Moon","Needle Worm",
+    "Battle Phase","Skelengel attacks","Face-down monster",
+    "Judge Man attacks","The Bistro Butcher","Book of Moon",
+    "Needle Worm","Rush Recklessly","Skelengel",
+    "Skelengel attacks","Face-down monster","Attack Position",
+    "Attack Position","Attack Position","Tailor of the Fickle",
+    "Twin Swords of Flashing Light - Tryce","Spirit Reaper","Call of the Haunted",
+    "Blue-Eyes White Dragon","Despair from the Dark attacks","The Bistro Butcher",
+    "Despair from the Dark attacks","Despair from the Dark attacks","Blue-Eyes White Dragon attacks"
   ],
   wc07_s004: [
     "Activate Raigeki","Activate Black Pendant","Big Koala",
     "Flip Summon Man-Eater Bug","Big Koala","Yes",
-    "Attack Position","Yes","Attack Position",
-    "Activate Butterfly Dagger - Elma","Archfiend of Gilfer","Battle Phase",
-    "Archfiend of Gilfer attacks","Green Baboon, Defender of the Forest attacks","Green Baboon, Defender of the Forest attacks",
-    "Green Baboon, Defender of the Forest attacks","Man-Eater Bug attacks"
+    "Attack Position","Activate Butterfly Dagger - Elma","Archfiend of Gilfer",
+    "Battle Phase","Archfiend of Gilfer attacks","Green Baboon, Defender of the Forest attacks",
+    "Green Baboon, Defender of the Forest attacks","Green Baboon, Defender of the Forest attacks","Man-Eater Bug attacks"
   ],
 };
 function attempt(row,steps){
@@ -444,7 +449,7 @@ function attempt(row,steps){
     assert.equal(standard.over?.winner,0,row.id+" regular duel");
     assert.equal(inputs.length,0,row.id+" unused regular duel steps");
   }
-  assert.equal(cards.length,3196);
+  assert.equal(cards.length,3197);
   assert.equal(new Set(cards).size,527);
 
 

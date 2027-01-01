@@ -240,12 +240,18 @@
     }
   }});
   const baboon=async(d,c,p,e)=>{
-    if(e.type==="destroyed"&&e.p===p&&e.wasUp&&!d.inDamageStep&&type(e.card,"Beast")&&d.players[p].grave.includes(e.card)&&
-        room(d,p)&&d.players[p].lp>1000&&await d.yesNo(p,"Pay 1000 LP to summon Green Baboon?")){
+    if(e.type!=="destroyed"||e.p!==p||!e.wasUp||d.inDamageStep||e.destroyedStats?.type!==T("Beast"))return;
+    // A simultaneous destruction gives one activation per player, even with
+    // copies in both locations. A Baboon destroyed in that group isn't waiting.
+    const group=d.destroyBatch?.zones.some(z=>z.card===e.card)?d.destroyBatch:e;
+    if(group.baboonUsers?.has(p)||!d.players[p].grave.includes(e.card)||
+        !(d.players[p].hand.includes(c)||e.graveTriggers?.includes(c)))return;
+    if(room(d,p)&&d.players[p].lp>1000&&await d.yesNo(p,"Pay 1000 LP to summon Green Baboon?")){
+      (group.baboonUsers??=new Set()).add(p);
       await d.payLp(p,1000);await summon(d,p,c);
     }
   };
-  define("Green Baboon, Defender of the Forest",{inHand:baboon,inGrave:baboon});
+  define("Green Baboon, Defender of the Forest",{waitForDestruction:true,inHand:baboon,inGrave:baboon});
   define("Zeta Reticulant",{freesZone:true,specialFromHand:(d,p)=>d.tributable(p).some(z=>z.card.token?.name==="Eva Token"),
     specialCost:(d,p)=>tribute(d,p,z=>z.card.token?.name==="Eva Token"),
     inGrave:async(d,c,p,e)=>{if(e.type==="banished"&&e.from?.zone<5&&e.from.p!==p&&room(d,p))await tok(d,p,"Eva Token","Fiend","DARK",2,500);}});

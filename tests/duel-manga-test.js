@@ -40,6 +40,23 @@ function setup(response){
 }
 (async()=>{
   {
+    const {d,a,put}=setup();
+    const baboon="Green Baboon, Defender of the Forest",lp=a.lp;
+    await D.H.destroyAll(d,[put(baboon),put("Silver Fang")]);
+    assert.equal(a.lp,lp);
+    a.grave.push(card(baboon));
+    a.hand.push(card(baboon));
+    d.inDamageStep=true;
+    await d.destroy(put("Silver Fang"),"effect");
+    d.inDamageStep=false;
+    assert.equal(a.lp,lp);
+    for(let i=1;i<=2;i++){
+      await D.H.destroyAll(d,[put("Silver Fang"),put("Silver Fang")]);
+      assert.equal(a.lp,lp-1000*i);
+      assert.equal(d.monsters(0).length,i);
+    }
+  }
+  {
     const {d,put,act,b}=setup();
     for(let i=0;i<3;i++)put("Silver Fang");
     put("Blue-Eyes White Dragon",1);
