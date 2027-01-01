@@ -415,13 +415,46 @@
     out.clearRect(0, 0, W * 2, H * 2);
     out.drawImage(off, 0, 0, W * 2, H * 2);
   }
+  // Keep the entire name in the card header, clear of the attribute and stars.
+  function titleLines(s, name) {
+    const width = text => s.textWidth(text, "small");
+    if (width(name) <= 76) return [name];
+    let lines = [name], best = Infinity;
+    for (let i = 1; i < name.length - 1; i++) {
+      if (name[i] !== " ") continue;
+      const pair = [name.slice(0, i), name.slice(i + 1)];
+      const widest = Math.max(...pair.map(width));
+      if (widest < best) { best = widest; lines = pair; }
+    }
+    return lines;
+  }
+  function titleText(g, s, text, x, y, width, footer = false) {
+    const font = footer && s.textWidth(text) <= width ? "normal" : "small";
+    const size = s.textWidth(text, font);
+    if (size <= width && [...text].every(ch => GBA_MENUS.charmap[ch] != null)) {
+      s.text(text, footer ? x + Math.floor((width - size) / 2) : x, y,
+        footer ? WHITE : [32,32,32], footer ? SHADE : [200,190,160], font);
+      return;
+    }
+    // The bitmap font lacks some symbols and cannot condense extra-wide lines.
+    g.save();
+    g.fillStyle = footer ? "white" : "#171717";
+    g.font = footer ? "bold 11px sans-serif" : "9px sans-serif";
+    g.textAlign = footer ? "center" : "left";
+    g.textBaseline = "alphabetic";
+    g.fillText(text, footer ? x + width / 2 : x, y + 11, width);
+    g.restore();
+  }
   // START: the card itself, as the game shows it: its picture in its frame, and its text beside it.
   function paintDetail(g, s, n, token) {
     const c = token?.row || card(n), C = st.opts.cards;
     g.fillStyle = "#383838"; g.fillRect(0, 0, W, H);
     g.fillStyle = KIND_COLOUR[c[2]]; g.fillRect(4, 4, 104, 136);
     g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(4, 138, 104, 2); g.fillRect(106, 4, 2, 136);
-    g.fillStyle = "#f0e8c8"; g.fillRect(8, 8, 96, 14);
+    const title = titleLines(s, c[0]);
+    g.fillStyle = "#f0e8c8";
+    if (title.length === 2) g.fillRect(8, 5, 96, 18);
+    else g.fillRect(8, 8, 96, 14);
     g.fillStyle = "#202020"; g.fillRect(15, 33, 82, 82);
     if (!token || token.artNo) art(g, token?.artNo || n, 16, 34, 80, 80);
     else {
@@ -444,7 +477,7 @@
       : (C.types[c[3]] || "Monster") + (token ? "/Token" : c[2] === "normal" ? "" : "/" + c[2][0].toUpperCase() + c[2].slice(1));
     s.text(st.sources ? "Sources" : kind, 115, 0, [40, 40, 40], [200, 190, 60]);
     // (Its name small enough to fit its band, its stats, and its text wrapped beside it.)
-    fitText(s, c[0], 10, 9, 76, [32, 32, 32], [200, 190, 160], "small");
+    title.forEach((line, i) => titleText(g, s, line, 10, title.length === 1 ? 9 : 1 + 9 * i, 76));
     if (c[6] >= 0) s.text("ATK/" + c[6] + "  DEF/" + c[7], 12, 121, [32, 32, 32], [200, 190, 160], "small");
     const lines = [];
     if (st.sources) {
@@ -465,8 +498,7 @@
       const heading = st.sources && (l === "Booster packs" || l === "Duel drops");
       s.text(l, 114, 16 + 11 * i, heading ? YELLOW : WHITE, SHADE, "small");
     });
-    const nm = c[0].toUpperCase(), small = s.textWidth(nm) > 236;
-    fitText(s, nm, Math.max(2, 120 - Math.floor(s.textWidth(nm, small ? "small" : undefined) / 2)), 145, 236, WHITE, SHADE);
+    titleText(g, s, c[0].toUpperCase(), 2, 145, 236, true);
     st.detailLines = lines.length;
   }
   function loop() { if (!st) return; raf = requestAnimationFrame(loop); }
