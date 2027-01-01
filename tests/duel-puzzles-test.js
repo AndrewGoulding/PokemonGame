@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
 global.window=global;
-for(const file of ["cards","anime","manga","video-games","toei","game-prints","puzzles","wct06","wc07","gx"])require("../data/duel-"+file);
+for(const file of ["cards","anime","manga","video-games","toei","game-prints","puzzles","wct06","wc07","gx","spirit"])require("../data/duel-"+file);
 for(const file of ["engine","anime","manga","video-games","puzzles"])require("../game/duel-"+file);
 require("../game/duel");
 require("../game/kame-game");
@@ -660,6 +660,115 @@ const solutions={
     "Summon Spell Canceller", "Invader of Darkness", "+Don't respond", "+Torrential Tribute",
     "Activate Monster Reborn", "Invader of Darkness", "Attack Position", "Activate Call of the Haunted",
     "Spell Canceller", "Battle Phase", "Invader of Darkness attacks", "Spell Canceller attacks"
+  ],
+  // GX Spirit Caller
+  sc_puzzle17: [
+    "Activate Interdimensional Matter Transporter", "Blue-Eyes White Dragon",
+    "Summon Curse of Dragon", "Blue-Eyes White Dragon", "+Torrential Tribute",
+    "Activate Dimension Fusion", 0, "Attack Position", 0, "Attack Position", "Battle Phase",
+    "Blue-Eyes White Dragon attacks", "Blue-Eyes White Dragon", "Blue-Eyes White Dragon attacks"
+  ],
+  sc_puzzle24: [
+    "Activate Call of the Haunted", "Man-Eating Treasure Chest", "Battle Phase",
+    "Giant Germ attacks", "Twin-Headed Behemoth", "+Rope of Life", "Attack Position",
+    "Giant Germ attacks", "Twin-Headed Behemoth", "Man-Eating Treasure Chest attacks"
+  ],
+  sc_puzzle41: [
+    "Summon Fire Princess", "Use Ultimate Offering", "Summon Granadora", "Use Ultimate Offering",
+    "Summon Skull-Mark Ladybug", "Use Ultimate Offering", "Summon Skull-Mark Ladybug",
+    "Use Ultimate Offering", "Summon Gilford the Lightning (3 Tributes)", [1, 2, 3], "Battle Phase",
+    "Gilford the Lightning attacks", "+Seven Tools of the Bandit", "Fire Princess attacks"
+  ],
+  sc_puzzle03: [
+    "Battle Phase", "Mystic Swordsman LV6 attacks", "Goblin Attack Force", "+Don't respond", "+Michizure",
+    "Tsukuyomi", "Call of the Haunted", "Mystic Swordsman LV6", "Mystic Swordsman LV6 attacks",
+    "Tsukuyomi", "Panther Warrior attacks", "Mystic Swordsman LV6"
+  ],
+  sc_puzzle05: [
+    "Summon Fusilier Dragon, the Dual-Mode Beast (no Tributes, half ATK/DEF)",
+    "Activate Tribute to the Doomed", "Fusilier Dragon, the Dual-Mode Beast",
+    "Fairy Meteor Crush", "Activate Premature Burial", "Fusilier Dragon, the Dual-Mode Beast",
+    "Attack Position", "Battle Phase", "Red-Eyes Black Dragon attacks",
+    "Horus the Black Flame Dragon LV6", "Two-Headed King Rex attacks",
+    "Fusilier Dragon, the Dual-Mode Beast attacks", "End Battle Phase", "Activate Thunder Crash"
+  ],
+  sc_puzzle10: [
+    "Activate Tribute to the Doomed", "Gyaku-Gire Panda", "Fusilier Dragon, the Dual-Mode Beast",
+    "Yes", "Attack Position", "Summon Banisher of the Light", "Activate Soul Absorption",
+    "Activate Forest", "Activate Premature Burial", "Fusilier Dragon, the Dual-Mode Beast",
+    "Attack Position", "Battle Phase", "Fusilier Dragon, the Dual-Mode Beast attacks",
+    "Horus the Black Flame Dragon LV6", "Banisher of the Light attacks",
+    "Green Baboon, Defender of the Forest attacks"
+  ],
+  sc_puzzle09: [
+    "Summon Zanki", "La Jinn the Mystical Genie of the Lamp", "Activate Raigeki Break",
+    "Dark Jeroid", "Night Assailant", "Activate Back to Square One", "Lava Golem", "Dark Jeroid",
+    "Activate Monster Reincarnation", "Upstart Goblin", "Dark Necrofear",
+    "Special Summon Dark Necrofear", [0, 1, 2], "Attack Position", "Battle Phase",
+    "Zanki attacks", "Dark Necrofear attacks"
+  ],
+  sc_puzzle16: [
+    "Activate Raigeki Break", "Royal Command", "Fusilier Dragon, the Dual-Mode Beast",
+    "Flip Summon Penguin Soldier", [2, 3], "Summon Exodia the Forbidden One",
+    "Flip Summon Magician of Faith", "Activate Soul Release", 0, "Activate Dimension Fusion", 0,
+    "Attack Position", 0, "Attack Position", "Battle Phase",
+    "Right Leg of the Forbidden One attacks", "Right Arm of the Forbidden One",
+    "Exodia the Forbidden One attacks", "Fusilier Dragon, the Dual-Mode Beast attacks",
+    "Penguin Soldier attacks", "Magician of Faith attacks"
+  ],
+  sc_puzzle18: [
+    "Summon Fusilier Dragon, the Dual-Mode Beast (no Tributes, half ATK/DEF)",
+    "Activate The Emperor's Holiday", "Activate Creature Swap", "Berserk Gorilla",
+    "Activate Block Attack", "Berserk Gorilla", "Activate Skill Drain", "Battle Phase",
+    "Fusilier Dragon, the Dual-Mode Beast attacks", "St. Joan attacks", "Granadora attacks",
+    "Berserk Gorilla attacks", "End Battle Phase", "Activate Remove Trap", "Skill Drain",
+    "Activate Earthquake"
+  ],
+  sc_puzzle19: [
+    "Special Summon Lava Golem", [0, 1], "Activate Tribute to the Doomed", "Lava Golem",
+    "Gearfried the Iron Knight", "Special Summon Gigantes", "Gearfried the Iron Knight",
+    "Attack Position", "Activate Return from the Different Dimension",
+    "Gearfried the Iron Knight", "Attack Position", "Battle Phase",
+    "Gearfried the Iron Knight attacks", "Gigantes attacks"
+  ],
+  sc_puzzle23: [
+    "Summon Fire Princess", "Use Ultimate Offering", "Summon Granadora", "Use Ultimate Offering",
+    "Summon Skull-Mark Ladybug", "Use Ultimate Offering", "Summon Skull-Mark Ladybug",
+    "Use Ultimate Offering", "Summon Gilford the Lightning", [2, 3], "Battle Phase",
+    "Gilford the Lightning attacks", "Silent Swordsman LV3", "Granadora attacks",
+    "Silent Swordsman LV3"
+  ],
+  sc_puzzle07: [
+    "Activate Flint", "Spirit Reaper", "Wall of Illusion", "Use Relinquished", "Marshmallon",
+    "Battle Phase", "Cannon Soldier attacks", "Wall of Illusion", "A Cat of Ill Omen",
+    "The Unhappy Girl attacks", "A Cat of Ill Omen", 1, "The Unhappy Girl attacks",
+    "Relinquished attacks", "End Battle Phase", "Summon Cannon Soldier", "Use Cannon Soldier",
+    "Relinquished", "Use Cannon Soldier", "The Unhappy Girl", "Use Cannon Soldier",
+    "The Unhappy Girl", "Use Cannon Soldier", "Cannon Soldier"
+  ],
+  sc_medama: [
+    "Activate Raigeki Break", "Stumbling", "Exiled Force", "Flip Summon Big Eye", 2, 1, 0, 0, 0,
+    "Activate Monster Gate", "D.D. Warrior", "Attack Position", "Flip Summon Magician of Faith",
+    "Smashing Ground", "Activate Smashing Ground", "Activate Backup Soldier", [0, 1, 2],
+    "Activate Magical Stone Excavation", "Beaver Warrior", "Illusionist Faceless Mage",
+    "Smashing Ground", "Activate Skill Drain", "Activate Smashing Ground", "Summon Ryu-Kishin",
+    "Activate Royal Decree", "Battle Phase", "Winged Dragon, Guardian of the Fortress #1 attacks",
+    "Ryu-Kishin attacks", "Magician of Faith attacks", "Big Eye attacks", "Bladefly attacks"
+  ],
+  sc_puzzle15: [
+    "Activate Amplifier", 1, "Activate Heavy Storm", "Summon Exiled Force",
+    "Activate Tribute to the Doomed", 3, "Book of Moon", "Battle Phase", "Jinzo attacks",
+    "Red-Eyes Black Dragon attacks", "Exiled Force attacks"
+  ],
+  sc_genei: [
+    "Activate Spiritualism", "Royal Decree", "Attack Position: Wall of Illusion",
+    "Activate Graverobber", "Umi", "Activate Snatch Steal", "Abyss Soldier", "Use Abyss Soldier",
+    "Great White", "Stumbling", "Activate The Shallow Grave", "Skull-Mark Ladybug",
+    "Summon Byser Shock", "Skull-Mark Ladybug", "Activate Creature Swap", "Byser Shock",
+    "Activate Umi", "Use Ultimate Offering", "Set Des Koala", "Activate Book of Taiyou",
+    "Des Koala", "Battle Phase", "Dark Scorpion - Chick the Yellow attacks", "Byser Shock",
+    "Return a card on the field to the hand", "The Dark Door", "Abyss Soldier attacks",
+    "Wall of Illusion attacks", "Des Koala attacks"
   ]
 };
 function attempt(row,steps){
@@ -687,7 +796,7 @@ function attempt(row,steps){
 }
 (async()=>{
   const snapshot=JSON.stringify(DUEL_PUZZLES),cards=[];
-  assert.equal(DUEL_PUZZLES.length,106);
+  assert.equal(DUEL_PUZZLES.length,121);
   assert.deepEqual(DuelPuzzles.tiers,["Beginner","Intermediate","Advanced"]);
   const burn=["Activate Ookazi","Activate Tremendous Fire"];
   const third=DUEL_PUZZLES[2];
@@ -713,18 +822,34 @@ function attempt(row,steps){
       assert.equal(player.realms.exp,before.exp+progress.exp);
     }
   }
-  assert.deepEqual(groups.map(g=>g.length),[37, 40, 29]);
+  assert.deepEqual(groups.map(g=>g.length),[43, 45, 33]);
   for(const [tier,rows] of groups.entries()){
     assert.deepEqual(rows.slice(0,12),DUEL_PUZZLES.slice(tier*12,tier*12+12));
   }
-  assert.deepEqual(groups.map(rows=>rows.slice(12).filter(row=>!row.id.startsWith("gx_")).map(row=>row.id)),
+  assert.deepEqual(groups.map(rows=>rows.slice(12).filter(row=>!/^(gx|sc)_/.test(row.id)).map(row=>row.id)),
     [
       ["wct06_18", "wc07_15", "wc07_02", "wc07_06", "wc07_14"],
       ["wct06_16", "wct06_29", "wc07_01", "wc07_25", "wc07_35", "wc07_40", "wc07_56", "wc07_s002"],
       ["wct06_22", "wc07_37", "wc07_39", "wc07_47", "wc07_s001", "wc07_s004"]
     ]);
+  // Compare against every earlier board, ignoring hand order and empty slots.
+  const boards=new Set();
+  const pool=new Set(Object.values(YUGIOH_SETS).flatMap(set=>
+    ["common","rare","super","ultra","secret"].flatMap(key=>set[key])));
   for(const [i,row] of DUEL_PUZZLES.entries()){
-    if(i>=55)assert(row.id.startsWith("gx_"));
+    const signature=JSON.stringify(row.players.map(p=>[
+      p.lp,p.hand.slice().sort(),p.zones.map(z=>z.slice(1)).sort(),p.deck,p.grave,p.banished,p.fusion
+    ]));
+    if(row.id.startsWith("sc_")){
+      assert(!boards.has(signature),row.id+" repeats an earlier board");
+      for(const p of row.players){
+        for(const no of [...p.hand,...p.deck,...p.grave,...p.banished,...p.fusion,...p.zones.map(z=>z[1])])
+          assert(pool.has(DM.card.name(no)),row.id+" outside card pool: "+DM.card.name(no));
+      }
+    }
+    boards.add(signature);
+    if(i>=106)assert(row.id.startsWith("sc_"));
+    else if(i>=55)assert(row.id.startsWith("gx_"));
     else if(i>=40)assert(row.id.startsWith("wc07_"));
     else if(i>=36)assert.equal(row.id,"wct06_"+[16,18,22,29][i-36]);
     else assert.equal(row.id,["begin","inter","advance"][Math.floor(i/12)]+"_"+String(i%12+1).padStart(2,"0"));
@@ -753,7 +878,7 @@ function attempt(row,steps){
       const eq=d.players[p].zones[a],target=d.players[q].zones[b];
       assert.equal(eq.equippedTo,target);
       if(DM.card.name(eq.card.no)==="Snatch Steal"){
-        assert.equal(target.data.returnTo,1);
+        assert.equal(target.data.returnTo,target.card.owner);
         assert.equal(target.data.stolenBy,eq);
       }else if(DM.effectOf(eq.card.no).equipShield)assert.equal(target.data.shield,eq);
       else assert(target.links.some(l=>l.from===eq&&l.stats));
@@ -780,10 +905,10 @@ function attempt(row,steps){
     assert.equal(standard.over?.winner,0,row.id+" regular duel");
     assert.equal(inputs.length,0,row.id+" unused regular duel steps");
   }
-  assert.equal(cards.length,3626);
-  assert.equal(new Set(cards).size,626);
+  assert.equal(cards.length,3812);
+  assert.equal(new Set(cards).size,657);
 
 
   assert.equal(JSON.stringify(DUEL_PUZZLES),snapshot);
-  console.log("All 106 setups and turn limits checked. All solutions won in both puzzle and regular duel modes.");
+  console.log("All 121 setups and turn limits checked. All solutions won in both puzzle and regular duel modes.");
 })();

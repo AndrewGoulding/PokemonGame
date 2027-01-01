@@ -3101,7 +3101,6 @@
     aura: (d, src, sp, z) => (isMon(d, z) && z.faceUp && src.data.type ? { type: src.data.type } : null) });
   define("DNA Transplant", { activate: { resolve: async (d, link) => { const o = await d.choose(link.p, "Declare an Attribute.", ["LIGHT", "DARK", "WATER", "FIRE", "EARTH", "WIND"].map((a) => ({ label: a, value: ATTR[a] }))); if (o && link.zone) link.zone.data.attr = o.value; } },
     aura: (d, src, sp, z) => (isMon(d, z) && z.faceUp && src.data.attr ? { attribute: src.data.attr } : null) });
-  define("Royal Decree", { activate: { resolve: async () => {} }, negatesTraps: true });
   define("Imperial Order", { activate: { resolve: async () => {} }, negatesSpells: true,
     standby: async (d, z, p) => { if (d.turnPlayer !== p) return; if (d.players[p].lp > 700 && (await d.yesNo(p, "Pay 700 LP to keep Imperial Order?"))) await d.payLp(p, 700); else await d.destroy(z, "cost"); } });
   define("Aqua Chorus", { activate: { resolve: async () => {} }, aura: (d, src, sp, z) => (isMon(d, z) && z.faceUp && mons(d).filter((x) => x.faceUp && x.card.no === z.card.no && !z.card.token).length > 1 ? { atk: 500, def: 500 } : null) });
@@ -6012,8 +6011,21 @@
   // (Skill Drain: the face-up monsters' effects negated)
   function drain(d) {
     const s = d.liveWith("xSkillDrain");
-    if (!s) return;
-    for (const z of up(d)) if (!z.negated) { z.negated = true; (s.data.drained = s.data.drained || []).push(z); }
+    if (!s) {
+      // A negated Skill Drain stays on the field, but releases its monsters.
+      for (const p of [0, 1]) for (const trap of H.st(d, p)) {
+        if (!trap.data.drained?.length) continue;
+        for (const m of trap.data.drained) if (d.locate(m)) m.negated = false;
+        trap.data.drained = [];
+      }
+      return;
+    }
+    for (const z of up(d)) if (!z.negated) {
+      z.negated = true;
+      (s.data.drained ||= []).push(z);
+      // Fusilier loses the original-stat reduction applied by its own summon.
+      if (z.data.fusilierBase && z.data.base === z.data.fusilierBase) delete z.data.base;
+    }
   }
   const full = (d, p) => !!d.liveWith("xSpatial") && d.allZones(p).length >= 5;
   // (a Trap that answers the damage about to be dealt in battle: Nutrient Z)
@@ -6154,7 +6166,7 @@
   const discardOne = (filter) => ({ can: (d, ctx) => handCount(d, ctx, filter) > 0, pay: discardCost(filter) });
   const burnText = (l) => /inflict|damage/i.test(text(l.card));
   // (a Continuous Trap whose effect is used while it's face up: its first activation only turns it face up, later ones use it)
-  const reuse = (use, extra) => Object.assign({ activate: { stays: true, repeatable: true,
+  const reuse = (use, extra) => Object.assign({ reusableTrap: true, activate: { stays: true, repeatable: true,
     can: (d, ctx) => (ctx.zone && ctx.zone.data.on ? use.can(d, ctx) : !use.first || use.first(d, ctx)),
     cost: async (d, link) => { link.data.use = !!(link.zone && link.zone.data.on); return link.data.use && use.cost ? use.cost(d, link) : true; },
     resolve: async (d, link) => { if (link.data.use) return use.resolve(d, link); if (link.zone) link.zone.data.on = true; } } }, extra);
@@ -6716,6 +6728,7 @@
       if (rest.length) await warlords(d, q, d.stats(rest[0]).type); } });
   async function brainwash(d) { for (const q of [0, 1]) for (const z of d.monsters(q).slice()) if (d.locate(z) && z.card.owner !== q) { z.data.returnAtEnd = null; await d.takeControl(z, z.card.owner); } }
   define("Remove Brainwashing", { activate: { resolve: async (d) => brainwash(d) }, xNoSteal: true, onEvent: async (d) => brainwash(d) });
+  define("Royal Decree", { activate: { resolve: drain }, negatesTraps: true, onLeave: drain });
   define("Skill Drain", { activate: { can: (d, ctx) => d.players[ctx.p].lp > 1000, cost: pay(1000), resolve: async (d) => drain(d) }, xSkillDrain: true, negatesFlips: true,
     onEvent: async (d) => drain(d), onLeave: async (d, z) => { for (const m of z.data.drained || []) if (d.locate(m)) m.negated = false; } });
   define("Battle-Scarred", { activate: { can: (d, ctx) => up(d, ctx.p).some((z) => arch(z.card)), target: (d, link) => pickMon(d, link, "Choose which Archfiend?", (z) => z.faceUp && arch(z.card), [link.p]),
@@ -8275,7 +8288,7 @@
   // it holds), doubleTribute (an Attribute: 2 Tributes for a monster of it), noTributeHalf (Normal Summoned without
   // Tributes, its ATK and DEF halved). Duel flags: x52abs (Absolute End), x52gorgon (Gorgon's Eye), x52tri (Triangle
   // Ecstasy Spark); player flags: x52pikeru, x52hallowed. A drew-outside event carries the cards drawn (ev.cards).
-  const halve = (z) => { z.data.base = { atk: Math.floor(C.atk(z.card.no) / 2), def: Math.floor(C.def(z.card.no) / 2) }; };
+  const halve = (z) => { z.data.fusilierBase = z.data.base = { atk: Math.floor(C.atk(z.card.no) / 2), def: Math.floor(C.def(z.card.no) / 2) }; };
   // (Gorgon's Eye: the monsters in Defense Position negated, while it lasts)
   function gorgon(d) {
     const x = X(d);

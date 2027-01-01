@@ -24,6 +24,7 @@ window.DuelPuzzles=(()=>{
         if(no===0)card.token={name:"Sheep Token",atk:0,def:0,level:1,type:DM.typeNo("Beast"),attribute:DM.ATTR.EARTH};
         if(i<5&&!card.token)card.proper=true;
         pl.zones[i]=DM.newZone(card,{faceUp:!!face,defense:!!defense,placedTurn:0});
+        if(i>=5&&face&&DM.effectOf(no)?.reusableTrap)pl.zones[i].data.on=true;
         if(card.token)pl.zones[i].data.noTributeSummon=true;
       }
     }
