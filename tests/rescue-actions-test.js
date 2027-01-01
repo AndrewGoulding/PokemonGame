@@ -237,3 +237,53 @@ for(const boss of [false,true]){
   assert.equal(loaded.run.drops[k],undefined);
   assert.equal(floor.ground({},k),false);
 }
+// B24E damage messages use the affected actor, without announcing a move.
+{
+  const {s,r,p,f}=start(0);
+  s.nicknames={Pikachu:"Spark"};
+  r.fx={wrapped:3,curse:5,seeded:3};
+  const hp=r.hp;
+  const report=AI.action(s,f,p,[0,1],"wait");
+  const hits=report.animations.filter(h=>h.passive&&h.to.leader);
+  assert.equal(hits.length,3);
+  assert.equal(hits[0].before,hp);
+  assert.equal(hits[2].hp,r.hp);
+  assert.equal(hits[0].damageText,"Spark was wrapped for 6 damage!");
+  assert.match(hits[1].damageText,/Spark was cursed for \d+ damage!/);
+  assert.equal(hits[2].damageText,"Spark took 10 damage from Leech Seed!");
+  for(const hit of hits)assert.equal(report.notes[hit.noteIndex],hit.damageText);
+}
+for(const [status,reason] of [["Poisoned","Pikachu took 4 damage from poison!"],["Burned","Pikachu's burn inflicted 5 damage!"]]){
+  const {s,r,p,f}=start(0);
+  r.fx={status};
+  const report=AI.action(s,f,p,[0,1],"wait");
+  assert(report.notes.includes(reason),report.notes.join());
+}
+{
+  const {s,r,p,f}=start(0);
+  r.hp=1;r.fx={status:"Poisoned"};s.reviverSeeds=1;
+  const report=AI.action(s,f,p,[0,1],"wait");
+  const hit=report.animations.find(h=>h.passive&&h.to.leader);
+  assert(!hit.fainted&&hit.hp===r.hp&&r.hp>1);
+  assert.equal(s.reviverSeeds,0);
+  assert(report.notes.includes("Pikachu was revived!"));
+}
+{
+  const {s,r,p,f}=start(0);
+  Object.assign(r,{weather:"hail",weatherOverride:"hail",weatherClock:0,weatherTurns:10});
+  const report=AI.action(s,f,p,[0,1],"wait");
+  for(const name of ["Pikachu","Squirtle"]){
+    const hit=report.animations.find(h=>h.passive&&h.to.name===name);
+    assert.equal(hit.damageText,"The bad weather inflicted 5 damage on "+name+"!");
+    assert.equal(hit.before-hit.hp,5);
+  }
+}
+{
+  const {s,r,p,f}=start(0);
+  r.hp=1;r.fx={status:"Poisoned"};s.reviverSeeds=0;
+  const report=AI.action(s,f,p,[0,1],"wait");
+  const hit=report.animations.find(h=>h.passive&&h.to.leader);
+  assert(hit.fainted&&hit.hp===0&&r.hp===0);
+  assert.deepEqual(report.notes.slice(hit.noteIndex,hit.noteIndex+2),
+    ["Pikachu took 1 damage from poison!","Pikachu was defeated!"]);
+}

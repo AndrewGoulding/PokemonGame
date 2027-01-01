@@ -26,7 +26,7 @@ async function act(name,...choices){
       creditsSave=Player.serialize(p);
     },
     staged:name==="goal"&&s.run?.zone===16,
-    say:async v=>{for(const line of [v].flat())seen.add(line);},confirm:async()=>true,warp:async to=>{p.location=to;},
+    say:async v=>{for(const line of [v].flat())seen.add(line.replaceAll("#W","").replace(/\s+/g," ").trim());},confirm:async()=>true,warp:async to=>{p.location=to;},
     choose:async(q,x,y,items)=>{
       if(items[0]==="All set!"||q==="Pokémon Square • Talk to whom?"){
         assert(sendoff.length);

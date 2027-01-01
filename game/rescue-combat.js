@@ -796,12 +796,17 @@ window.RescueCombat=(()=>{
       fx.fraction=points%rate;
     }
   }
-  function tick(u,field,random=RescueRng.stream(field),team=false,exposed=true){
+  function tick(u,field,random=RescueRng.stream(field),team=false,exposed=true,onDamage){
     if(team)regenerate(u,field);
     const fx=u.fx;
     if(fx.yawn===1&&!u.skills?.includes(17))inflict(u,"Sleep");
-    if(fx.wakingDamage){u.hp=Math.max(0,u.hp-fx.wakingDamage);delete fx.wakingDamage;}
-    if(fx.perish===1){delete fx.perish;u.hp=0;}
+    function lose(amount,cause){
+      const before=u.hp;
+      u.hp=Math.max(0,before-amount);
+      if(before>u.hp)onDamage?.(cause,before);
+    }
+    if(fx.wakingDamage){lose(fx.wakingDamage,"nightmare");delete fx.wakingDamage;}
+    if(fx.perish===1){delete fx.perish;lose(u.hp,"perish");}
     if(fx.speedTurns===1){
       if(fx.speedBoost)fx.speed=fx.speedBoost;
       else delete fx.speed;
@@ -822,21 +827,22 @@ window.RescueCombat=(()=>{
         }else delete fx.speedBoostFrames;
       }
     }
-    function periodic(k,period,amount){
+    function periodic(k,period,amount,cause){
       if(!u.hp)return;
       if(!fx[k]||!--fx[k]){
         fx[k]=period;
-        u.hp=clamp(u.hp+amount,0,u.max);
+        if(amount<0)lose(-amount,cause);
+        else u.hp=clamp(u.hp+amount,0,u.max);
       }
     }
-    if(afflicted(fx,"Burned"))periodic("ailmentClock",20,-5);
-    if(afflicted(fx,"Poisoned"))periodic("ailmentClock",10,-4);
-    if(afflicted(fx,"Badly poisoned"))periodic("ailmentClock",2,-6);
-    if(fx.constricted)periodic("constrictedClock",2,-5);
-    if(fx.wrapped&&!fx.wrapping)periodic("wrappedClock",2,-6);
+    if(afflicted(fx,"Burned"))periodic("ailmentClock",20,-5,"burn");
+    if(afflicted(fx,"Poisoned"))periodic("ailmentClock",10,-4,"poison");
+    if(afflicted(fx,"Badly poisoned"))periodic("ailmentClock",2,-6,"poison");
+    if(fx.constricted)periodic("constrictedClock",2,-5,"constricted");
+    if(fx.wrapped&&!fx.wrapping)periodic("wrappedClock",2,-6,"wrapped");
     if(fx.rooted)periodic("rootedClock",5,10);
-    if(fx.curse)periodic("curseClock",10,-Math.max(1,Math.floor(u.max/4)));
-    if(fx.seeded)periodic("seededClock",2,-10);
+    if(fx.curse)periodic("curseClock",10,-Math.max(1,Math.floor(u.max/4)),"curse");
+    if(fx.seeded)periodic("seededClock",2,-10,"seeded");
     for(const k of timers)if(fx[k]&&fx[k]!==127&&!--fx[k]){
       delete fx[k];delete fx[k+"Clock"];
     }

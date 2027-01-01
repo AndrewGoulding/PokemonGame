@@ -72,7 +72,6 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert.equal(ai.flight.id,1);
     assert(ai.fainted);
     await s.wait(1400);await s.shot("experience");
-    await s.press("z"); // Acknowledge the EXP award.
     await s.page.waitForFunction(()=>Overworld.idle());
     // Resolve actual wait turns in a prepared Tiny Woods room. Observe
     // Squirtle's selected target even if the move itself misses.

@@ -126,3 +126,14 @@ function fight(){
   verify(r,[...hitRolls,100]);
 }
 console.log("Speed changes, per-actor residuals, linked KOs, self-hits, armor, IQ and RNG endpoints passed.");
+// Observing passive damage must not change a single roll or HP result.
+for(const [fx,cause] of [[{wakingDamage:7},"nightmare"],[{perish:1},"perish"],
+  [{constricted:3},"constricted"],[{wrapped:4},"wrapped"],[{seeded:3},"seeded"],[{curse:4},"curse"]]){
+  const unit=fighter();Object.assign(unit.fx,fx);
+  const copy=structuredClone(unit),field={rng:123},other={rng:123},events=[];
+  C.tick(unit,field,undefined,false,false,(key,hp)=>events.push([key,hp]));
+  C.tick(copy,other,undefined,false,false);
+  assert.deepEqual(events,[[cause,800]]);
+  assert.equal(field.rng,other.rng);
+  assert.deepEqual(unit,copy);
+}

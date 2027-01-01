@@ -66,6 +66,17 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.eval(()=>{framesSeen.length=0;});
     await s.wait(350);
     assert(!await s.eval(()=>framesSeen.some(([v])=>v.includes("Exp. Points!"))));
+    await s.eval(()=>{
+      const s=Game.player.realms.rescue;
+      s.run.fx={status:"Poisoned"};
+      s.run.belly=90;
+      framesSeen.length=0;
+    });
+    await s.press("z");
+    await s.page.waitForFunction(()=>framesSeen.some(([v])=>v.includes("damage from poison!")));
+    const damage=await s.eval(()=>Game.player.realms.rescue.run.messages.at(-1));
+    assert.equal(damage,"Pikachu took 4 damage from poison!");
+    await s.shot("poison");
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
     console.log("Partner followed, attack and damage rendered before EXP.");
   }finally{await s.shot("end");await s.close();}

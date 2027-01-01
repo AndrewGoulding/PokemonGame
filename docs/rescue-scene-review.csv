@@ -1,5 +1,5 @@
 Key,Message entries,Same-key beat entries,Review,Verified
-"0",70,70,Check playback,
+"0",70,70,Check playback,Chromium rescue-caterpie.js checked stairs and Butterfree wait through entry 5
 "1",13,13,Check playback,
 "2",59,59,Check playback,Chromium rescue-bosses.js 2 + direction test
 "3",49,49,Check playback,Direction test for sector entrances
@@ -204,8 +204,8 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "oneSafe",2,2,Check playback,
 "bothSafe",2,2,Check playback,
 "peace",3,3,Check playback,Chromium rescue-summit.js
-"farewell",47,47,Check playback,
-"loss",24,24,Check playback,
+"farewell",47,47,Check playback,Chromium rescue-panorama.js sampled frames and rescue-direction-test.js checked partner transcripts
+"loss",24,24,Check playback,Chromium rescue-panorama.js sampled frames and rescue-direction-test.js checked partner transcripts
 "evolution",37,37,Check playback,Chromium rescue-sea-story.js
 "formation",20,20,Check playback,Chromium rescue-sea-story.js
 "formationNo",4,4,Check playback,Chromium rescue-sea-story.js
@@ -253,9 +253,9 @@ Key,Message entries,Same-key beat entries,Review,Verified
 "9-Tail Crest",43,43,Check playback,Chromium rescue-gengar.js + direction test
 "Murky escort",11,11,Check playback,Chromium rescue-gengar.js + direction test
 "refuseMurky",6,6,Check playback,
-"spirit",7,0,Check alternate staging or text only,
-"voices",5,0,Check alternate staging or text only,
-"wishBack",4,0,Check alternate staging or text only,
+"spirit",7,0,Check alternate staging or text only,Chromium rescue-panorama.js sampled frames and rescue-direction-test.js checked partner transcripts
+"voices",5,0,Check alternate staging or text only,Chromium rescue-panorama.js sampled frames and rescue-direction-test.js checked partner transcripts
+"wishBack",4,0,Check alternate staging or text only,Chromium rescue-panorama.js sampled frames and rescue-direction-test.js checked partner transcripts
 "epilogue",5,0,Check alternate staging or text only,
 "saveAdventure",1,0,Check alternate staging or text only,
 "postgame",19,11,Check branch and key mapping,Chromium rescue-sea-story.js

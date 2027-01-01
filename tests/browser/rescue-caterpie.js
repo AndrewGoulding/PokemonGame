@@ -48,6 +48,18 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.press("z");
     await s.page.waitForSelector('.rescue-opening[data-portrait="13"][aria-label*="Charmander"]');
     await s.shot("partner");
+    // Keep B24E's mid-speech wait. Butterfree's second line belongs to
+    // the same window and must remain hidden until the next A press.
+    for(const label of ["Huh?", "Charmander:", "My baby's safe..."]){
+      await s.press("z");
+      await s.page.waitForFunction(label=>document.querySelector(".rescue-opening")?.getAttribute("aria-label")?.includes(label),label);
+    }
+    assert.doesNotMatch(await view(),/thank you properly|#W/);
+    await s.shot("butterfree");
+    await s.press("z");
+    await s.page.waitForSelector('.rescue-opening[aria-label*="thank you properly"]');
+    assert.match(await view(),/My baby's safe/);
+    await s.shot("thanks");
     assert(await s.eval(()=>Game.player.realms.rescue.cleared.includes(0)));
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
     console.log("Tiny Woods B3F stairs led to Caterpie's rescue.");

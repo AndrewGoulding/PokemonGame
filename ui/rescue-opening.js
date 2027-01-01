@@ -141,11 +141,14 @@ window.RescueOpening=(()=>{
     const wait=()=>GbaMenus.keys(k=>k==="a"||k==="b"?true:undefined);
     async function say(pages,opening=false,center=false){
       for(const page of [].concat(pages)){
-        let visible="";
+        let visible="",firstRow=0;
         for(const part of page.split("#W")){
           visible+=part;
           const rows=wrap(visible,field||story?200:216),pageSize=field?(story?4:6):10;
-          for(let i=0;i<rows.length;i+=pageSize){
+          // A wait extends the current text window. Do not replay earlier
+          // windows when a long team name has already forced a page break.
+          for(let i=firstRow;i<rows.length;i+=pageSize){
+            firstRow=i;
             const lines=rows.slice(i,i+pageSize),firstPage=i===0;
             show(opening?"intro":"dialogue",visible,frame=>{
               // Keep staged speech inside the original 160-line picture.

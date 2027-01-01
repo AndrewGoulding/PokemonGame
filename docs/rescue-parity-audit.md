@@ -163,6 +163,22 @@ The opening postgame sequence runs from the first morning after the credits to t
 - Rechecked the supplied B24E ROM with the audit, ROM, progression and item menu tools, and checked the projectile and scene exports. The scene check covers 684 events and 4,493 messages. Individual playback branches still need review.
 - All 61 Rescue headless scripts passed, including the full 1,764-record layout trace. The Chromium routes were `rescue-jobs`, `rescue-news`, `rescue-residents`, `rescue-evolution`, `rescue-submenus` and `rescue-sea-story`. The last route starts with a prepared credits checkpoint, uses reduced motion and covers both Lombre choices through receiving Dive. A continuous keyboard run remains open.
 
+## Phase 22 progress – Cutscene dialogue
+
+- Rebuilt the staged dialogue from the supplied B24E image. The timing table now preserves line breaks and 864 inline waits across 3,245 entries in 273 groups. These counts cover the default ground dialogue. Partner-specific readings are stored separately. The extractor also checks the plain transcript so a wait cannot silently change a line.
+- The team naming sequence resolves the selected name at playback. Repeated refusals keep their pauses. A wait after an overflow no longer replays earlier text windows. The direction test compares timed and plain dialogue for all ten partners, including the opening rescue and ending.
+- Reproduce with `python3 tools/build-rescue-scenes.py /path/to/B24E.gba --check`, `node tests/rescue-direction-test.js` and `node tests/rescue-story-test.js`. The scene sheet tracks playback separately from transcript coverage. Chromium checked the Tiny Woods rescue through the pause in Butterfree’s thanks and the postgame route through Medicham and Dive.
+
+## Phase 23 progress – Damage and recovery
+
+- Restored B24E messages for poison, burns, trapping, curses, Leech Seed, nightmares, Perish Song, weather, defeat and revival. Each loss has a separate impact and HP value. The log uses the affected member’s nickname before a temporary recruit leaves. Defeat and revival appear in sequence without an extra confirmation window.
+- `tests/rescue-actions-test.js` covers stacked damage, hail, defeat and Reviver Seeds. `tests/rescue-turn-order-test.js` checks damage callbacks without extra random draws. The AI test compares training levels 0, 3 and 12 against the displayed loss. The Chromium turn route checks regular attack, damage, defeat, EXP and poison text.
+
+## Phase 24 progress – Playback and impacts
+
+- Throw sprites wait for launch. Fainting fades start at impact and passive damage skips the attack pose. The browser uses a 17-tick fade, a presentation choice pending a frame comparison with hardware.
+- The Chromium direction route checks dialogue branches and the projectile route checks targeting and partner throws. The panorama route samples nonblank frames with accelerated playback. These checks do not establish exact camera movement, animation timing or a continuous playthrough. Checklist items 27, 29 and 30 remain open.
+
 ## What passed on this checkout
 
 | Check | Evidence and boundary |

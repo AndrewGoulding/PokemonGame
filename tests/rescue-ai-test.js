@@ -191,14 +191,17 @@ const roll=()=>0.2;
 }
 
 // A visible hit turns the leader without changing damage or spending a turn.
-for(const damageTurn of [true,false]){
-  const s=R.load({damageTurn});
+for(const damageTurn of [true,false])for(const training of [0,3,12]){
+  const s=R.load({damageTurn,training});
   R.begin(s);s.run.aim=6;
   const f=arena(),foe=C.unit("Rattata",5),pp={};
   f.standalone=true;
   const ctx=A.scene(s,f,{map:R.woods,x:4,y:4},foe,pp,{dx:1,dy:0});
   const report=A.battle(s,foe,null,pp,null,roll,ctx);
-  assert.deepEqual(report.notes,["Bulbasaur took 10 damage!"]);
+  const shown=Math.max(1,10-training);
+  assert.deepEqual(report.notes,["Bulbasaur took "+shown+" damage!"]);
+  assert.equal(report.animations[0].label,"−"+shown);
+  assert.equal(report.animations[0].before-s.run.hp,shown);
   assert.equal(report.animations[0].damageText,report.notes[0]);
   assert.equal(s.run.aim,damageTurn?2:6);
 }

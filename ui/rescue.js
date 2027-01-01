@@ -74,7 +74,7 @@ window.RescueScreen=(()=>{
       for(const [word,color] of colors){
         if(!word)continue;
         const start=message.indexOf(word);
-        if(start===0||start>0&&[" used "," threw the "," missed "," effect on "].some(v=>message.slice(0,start).endsWith(v)))
+        if(start===0||start>0&&[" used "," threw the "," missed "," effect on "," damage on "].some(v=>message.slice(0,start).endsWith(v)))
           spans.push({start,end:start+word.length,color});
       }
       let offset=0;
@@ -132,7 +132,7 @@ window.RescueScreen=(()=>{
         const heading=path?direction(path[1].x-path[0].x,path[1].y-path[0].y):direction(dx,dy);
         // With motion disabled, spend the entire interval on the result.
         // Long projectiles otherwise leave only a few frames for the damage.
-        const [attack]=await Promise.all([reduced?{impact:0,launch:0,length:0}:RescueSprites.attack(from.name,heading,hit.move),
+        const [attack]=await Promise.all([reduced||hit.passive?{impact:0,launch:0,length:0}:RescueSprites.attack(from.name,heading,hit.move),
           to.name&&RescueSprites.load(to.name)?.ready]);
         const pose={...attack};
         if(path&&!reduced){
@@ -234,7 +234,7 @@ window.RescueScreen=(()=>{
     if(strike){
       const {from,to,dx,dy,reduced}=strike;
       const matches=a=>leader?a.leader:!a.leader&&state?.k===a.y*56+a.x;
-      if(matches(from)&&!strike.flight?.continuation){
+      if(!strike.passive&&matches(from)&&!strike.flight?.continuation){
         if(dx||dy||strike.flight)dir=strike.heading;
         if(!reduced&&strike.tick>=0){action=strike.action;tick=strike.tick;loop=false;}
       }else if(matches(to)&&!reduced&&strike.label.startsWith("−")&&strike.tick>=strike.impact){
@@ -262,14 +262,14 @@ window.RescueScreen=(()=>{
     const a=x+to.x*16+8,b=y+to.y*16+6;
     g.save();
     if(fainted&&to.name&&!to.leader){
-      g.globalAlpha=Math.min(1,(1-t)*3);
+      g.globalAlpha=landed?Math.max(0,1-(tick-impact)/17):1;
       actor(g,to.name,a-8,b-6,direction(-dx,-dy),false,landed&&!reduced?6:7,Math.max(0,tick-impact),false);g.globalAlpha=1;
     }
     if(!reduced){
       const {source,projectile,target,launch}=strike;
       RescueSprites.effect(g,source,a-8-16*dx,b-6-16*dy,tick-launch);
       if(landed&&label!=="Miss")RescueSprites.effect(g,target,a-8,b-6,tick-impact);
-      if(projectile&&!landed){
+      if(projectile&&!landed&&tick>=launch){
         const remaining=(impact-tick)/(impact-launch);
         RescueSprites.effect(g,projectile,a-8-16*dx*remaining,b-6-16*dy*remaining,tick-launch,true);
       }
@@ -292,13 +292,13 @@ window.RescueScreen=(()=>{
       g.fillStyle="#ff962c";g.beginPath();g.arc(a-d*dx,b-d*dy,3,0,Math.PI*2);g.fill();
       g.fillStyle="#fffcd6";g.fillRect(a-d*dx-1,b-d*dy-1,3,3);
     }else{
-      if(!reduced&&!strike.target&&tick-impact<7&&label.startsWith("−")){
+      if(!reduced&&!strike.passive&&!strike.target&&tick-impact<7&&label.startsWith("−")){
         g.translate(a,b);g.rotate(t*2);g.fillStyle="#ffeb79";g.beginPath();
         for(let i=0;i<16;i++){g.rotate(Math.PI/8);g.lineTo(i%2?3:11,0);}
         g.fill();g.rotate(-t*2);g.translate(-a,-b);
       }
       const top=b-13-(reduced?0:Math.round(Math.sin((tick-impact)/12)*4));
-      if(label!=="Miss")RescueOpening.painter(g).text(label.replace("−","-"),Math.round(a),Math.round(top),"#f8f800",true);
+      if(label&&label!=="Miss"&&label!=="Blocked")RescueOpening.painter(g).text(label.replace("−","-"),Math.round(a),Math.round(top),"#f8f800",true);
     }
     g.restore();
   }
@@ -2245,8 +2245,7 @@ window.RescueScreen=(()=>{
         const line="The wind is getting stronger! "+report.wind+" actions left.";
         log([line]);await say(line);
       }
-      if(report.result==="lost"||report.result==="fallen")await say(report.target+" fainted!");
-      if(report.result==="revived")await say(report.target+" was revived!");
+      if(report.dismissed)window.Overworld?.follower.refresh();
       await lessons(report.prompts,report.levelUps);
       const f=Rescue.floor;
       if(r.hp&&s.run===r&&f.teamBoss&&f.guardSpawns.every(id=>r.taken.includes(id))){
@@ -2979,12 +2978,7 @@ window.RescueScreen=(()=>{
         await lessons(counter.prompts,counter.levelUps);
         if(counter.finisher)attacker=counter.finisher;
         indirect=!!counter.indirect;
-        if(counter.result==="revived")await say(counter.target+" was revived by a Reviver Seed!");
-        if(counter.result==="fallen")await say(counter.target+" fainted!");
-        if(counter.result==="lost"){
-          window.Overworld?.follower.refresh();
-          await say(counter.target+" fainted and left the team.");
-        }
+        if(counter.dismissed)window.Overworld?.follower.refresh();
       }
       if(!r.hp){
         await failure();

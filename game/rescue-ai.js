@@ -660,23 +660,46 @@ window.RescueAI=(()=>{
     r.board={allies,foes};
     if(list[0].trail)r.board.trail=list[0].trail;
   }
-  function sync(s,u,before,report){
+  // The simulation may already have removed a recruit or spent a Reviver
+  // Seed. Use the name from before dismissal and the HP after resolution.
+  function applyLoss(s,u,damage,report,notes=report.notes,hit){
+    const r=s.run,n=u.name,display=RescueStory.displayName(s,n);
+    const result=Rescue.takeDamage(s,n,damage);
+    if(result){
+      const key=result==="failed"?(n===r.escort?"client":"fallen"):result;
+      notes.push(RescueDirection.damageMessages[key].replace(/\$m[01]/g,()=>display));
+      if(result==="revived"&&!u.leader)u.fx=(r.allyFx??={})[n]={};
+      if(result==="lost")report.dismissed=true;
+    }
+    u.hp=u.leader?r.hp:result==="lost"||result==="failed"?0:r.recruitHP?.[n]??r.allyHP?.[n]??0;
+    if(hit){
+      hit.fainted=!u.hp;
+      hit.hp=u.hp;
+    }
+    return result;
+  }
+  // Training reduces the actual HP loss after the damage roll is capped.
+  function trainedDamage(s,delta){return Math.max(1,delta-s.training);}
+  function sync(s,u,before,report,notes,hit){
     if(u.side)return;
     const r=s.run,n=u.name;
     const delta=before-u.hp;
     if(delta>0){
-      const damage=Math.max(1,delta-s.training);
-      const result=Rescue.takeDamage(s,n,damage);
+      const damage=trainedDamage(s,delta);
+      if(hit&&s.training)hit.label="−"+damage;
+      const result=applyLoss(s,u,damage,report,notes,hit);
       if(!result&&u.hp>0&&u.gear===16)RescueProgress.gain(s,n,damage,report.prompts,report.levelUps);
-      if(result==="revived"&&!u.leader)u.fx=(r.allyFx??={})[n]={};
       if(result==="lost"||result==="fallen"||result==="revived"||!report.result)
         Object.assign(report,{damage,result,target:n});
-      u.hp=u.leader?r.hp:result==="lost"?0:r.recruitHP?.[n]??r.allyHP?.[n]??0;
     }else if(u.leader&&!r.escortFailed&&!r.partnerFailed)r.hp=u.hp;
     else if(r.pending?.includes(n))r.recruitHP[n]=u.hp;
     else (r.allyHP??={})[n]=u.hp;
   }
   // Transient turn log. The board may have removed a KO by the time it is painted.
+  function damageMessage(s,u,cause,amount){
+    const name=u.side?u.name:RescueStory.displayName(s,u.name);
+    return RescueDirection.damageMessages[cause].replace(/\$[md]\d/g,k=>k==="$d0"?amount:name);
+  }
   function record(report,u,target,move,before,result={}){
     const point=a=>({id:a.id,name:a.name,x:a.x,y:a.y,leader:!!a.leader,ally:a.side===0});
     const amount=before-(target.hp??before);
@@ -784,16 +807,17 @@ window.RescueAI=(()=>{
         if(r.thief)r.guardTurn=r.turns+1;
         else r.wildClock=RescueSquare.intervals[0]-1;
       }
+      const rolledLoss=before-target.hp;
       const changes=[];
       for(const [actor,old] of previous)effectNotes(s,actor,old,changes);
-      if(!target.side)sync(s,target,before,report);
-      if(target!==u&&!u.side)sync(s,u,own,report);
+      const victim=target.side?target.name:RescueStory.displayName(s,target.name);
+      if(!target.side)sync(s,target,before,report,changes,animation);
+      if(target!==u&&!u.side)sync(s,u,own,report,changes);
       if(result.hits&&target.abilities.includes("Pressure"))pressure=true;
       if((!u.side&&target===primary)||(u.leader&&result.affected))
         exp?.record({kind:result.affected&&kind!=="linked"?"self":kind,...result});
       // B24E 0xF9368, 0xF9604–0xF9674 and 0xF9A3C. Both teams
       // report outcomes. A regular attack has no move announcement.
-      const victim=target.side?target.name:RescueStory.displayName(s,target.name);
       if(result.blocked)report.notes.push("It had no effect on "+victim+"!");
       else if(result.missed)report.notes.push("The move missed "+victim+"!");
       else if(result.intercepted)report.notes.push("Intercepted!");
@@ -802,7 +826,9 @@ window.RescueAI=(()=>{
       else if(result.effectiveness<0)report.notes.push(result.effectiveness<-1?"It has little effect...":"It's not very effective...");
       if(result.hits>1)report.notes.push(result.hits+" hits!");
       if(result.damage){
-        animation.damageText=victim+" took "+result.damage+" damage!";
+        const shown=!target.side&&s.training&&rolledLoss>0
+          ?trainedDamage(s,rolledLoss):result.damage;
+        animation.damageText=victim+" took "+shown+" damage!";
         report.notes.push(animation.damageText);
       }
       report.notes.push(...changes);
@@ -920,19 +946,23 @@ window.RescueAI=(()=>{
     RescueEffects.refresh(r,list);
     // Keep the board and the persistent team in sync between actors.
     // Residual damage is not reduced by training or credited to a move.
-    function commit(u,before){
+    function residual(u,cause,before){
+      // Do not reveal distant enemies or play an attack by the victim.
+      if(u.side&&(!sees(f,hero,u)||!detectable(hero,u)||distance(u,hero)>5))return;
+      const hit=record(report,u,u,null,before);
+      hit.passive=true;
+      hit.damageText=damageMessage(s,u,cause,before-u.hp);
+      report.notes.push(hit.damageText);
+      return hit;
+    }
+    function commit(u,before,hit){
       if(u.side){
         if(u.primary&&!u.hp)report.indirect=true;
         return;
       }
       const n=u.name;
       if(u.hp<before){
-        const result=Rescue.takeDamage(s,n,before-u.hp);
-        if(result==="revived"){
-          report.notes.push("Revived!");
-          if(!u.leader)u.fx=(r.allyFx??={})[n]={};
-        }
-        u.hp=u.leader?r.hp:result==="lost"||result==="failed"?0:r.recruitHP?.[n]??r.allyHP?.[n]??0;
+        applyLoss(s,u,before-u.hp,report,undefined,hit);
       }else if(u.leader)r.hp=u.hp;
       else if(r.pending?.includes(n))r.recruitHP[n]=u.hp;
       else (r.allyHP??={})[n]=u.hp;
@@ -980,9 +1010,10 @@ window.RescueAI=(()=>{
         // DoEndOfTurnEffects runs for the acting monster. A slow actor
         // skips these rolls and a fast actor gets one per eligible action.
         const before=u.hp,drain=u.fx.seeded&&!(u.fx.seededClock>1);
-        C.tick(u,r,random,false,false);
+        let lastDamage;
+        C.tick(u,r,random,false,false,(cause,hp)=>{lastDamage=residual(u,cause,hp);});
         if(u.leader&&!r.belly)u.hp=Math.max(0,u.hp-1);
-        commit(u,before);
+        commit(u,before,lastDamage);
         if(u.hp&&r.hp)releaseBide(ctx,u,random);
         const recipient=u===hero?primary:u===primary?hero:null;
         if(drain&&recipient?.hp&&(!recipient.leader||r.belly)){
@@ -1000,7 +1031,10 @@ window.RescueAI=(()=>{
         if(!u.hp||!r.hp)continue;
         const hp=u.hp;
         RescueEffects.exposure(u,r);
-        if(hp!==u.hp)commit(u,hp);
+        if(hp!==u.hp){
+          const hit=hp>u.hp?residual(u,"weather",hp):undefined;
+          commit(u,hp,hit);
+        }
       }
       RescueEffects.advance(r);
       RescueEffects.refresh(r,list);
@@ -1116,7 +1150,7 @@ window.RescueAI=(()=>{
     const {s,report}=ctx,before=u.hp;
     if(!hit){
       record(report,hero,u,"Throw",before,{missed:true});
-      report.notes.push(u.gear===38&&!pierce?u.name+" deflected the throw!":"Missed "+u.name+"!");
+      report.notes.push(u.gear===38&&!pierce?u.name+" deflected the throw!":damageMessage(s,u,"miss"));
       return false;
     }
     const oldLevel=u.level,oldMax=u.max,stat=["atk","spAtk","def","spDef"][id-78];
@@ -1127,17 +1161,19 @@ window.RescueAI=(()=>{
       if(C.projectiles.includes(id))result=C.projectileDamage(hero,u,id,s.run,random);
       else RescueEffects.impact(ctx,u,id,hero);
     }
-    record(report,hero,u,"Throw",before,result);
-    if(result?.missed||result?.blocked)report.notes.push(u.name+" took no damage.");
-    else if(result?.damage)report.notes.push(u.name+" took "+result.damage+" damage!");
-    else if(u.level!==oldLevel)report.notes.push(u.name+" reached Lv. "+u.level+"!");
+    const animation=record(report,hero,u,"Throw",before,result);
+    if(result?.missed||result?.blocked)report.notes.push(damageMessage(s,u,"none"));
+    else if(result?.damage){
+      const shown=!u.side&&s.training&&before>u.hp?trainedDamage(s,before-u.hp):result.damage;
+      report.notes.push(damageMessage(s,u,"damage",shown));
+    }else if(u.level!==oldLevel)report.notes.push(u.name+" reached Lv. "+u.level+"!");
     else if(stat&&u[stat]>oldStat){
       const label=["Attack","Sp. Atk","Defense","Sp. Def"][id-78];
       report.notes.push(u.name+" "+label+" +"+(u[stat]-oldStat));
     }else if(u.max>oldMax)report.notes.push(u.name+" max HP +"+(u.max-oldMax));
     else if(!caught&&id===64&&!u.leader)report.notes.push(u.fx.hungry?u.name+" is hungry!":"Self-Curer prevented hunger!");
     else if(notes===report.notes.length)report.notes.push(u.name+(caught?" caught ":" was hit by ")+RescueItems.label(id)+"!");
-    if(!u.side)sync(s,u,id===60?u.hp:before,report);
+    if(!u.side)sync(s,u,id===60?u.hp:before,report,undefined,animation);
     else if(!u.hp&&!hero.side)defeat(ctx,hero,u,"attack",{damage:before});
     return true;
   }

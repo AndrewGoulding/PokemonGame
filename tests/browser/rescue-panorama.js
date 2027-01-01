@@ -14,19 +14,19 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.shot("post");
     await s.press("z");
     for(let i=0;i<40;i++){
-      if(await s.eval(()=>document.getElementById("textbox").textContent.includes("swim")&&GbaMenus.showing==="multichoice"))break;
+      if(await s.eval(()=>document.querySelector(".rescue-opening")?.getAttribute("aria-label")?.includes("swim")&&GbaMenus.showing==="multichoice"))break;
       await s.press("z");
     }
     assert(await s.eval(()=>GbaMenus.showing==="multichoice"));
     await s.press("ArrowDown");await s.press("z");
-    await s.page.waitForFunction(()=>document.getElementById("textbox").textContent.includes("can't swim"));
+    await s.page.waitForFunction(()=>document.querySelector(".rescue-opening")?.getAttribute("aria-label")?.includes("can't swim"));
     for(let i=0;i<30&&!await s.eval(()=>Overworld.idle());i++)await s.press("z");
     await s.page.waitForFunction(()=>Overworld.idle());
     await s.eval(()=>{
       const team=Game.player.realms.rescue;
       const pages=["towerView","towerFarewell"].flatMap(k=>RescueStory.scene(team,k,true));
       window.sequence=RescueDirector.play(team,pages,text=>{
-        if(text.includes("tower of clouds"))return new Promise(resolve=>{window.resumeShot=resolve;});
+        if(text.replaceAll("#W","").replace(/\s+/g," ").includes("tower of clouds"))return new Promise(resolve=>{window.resumeShot=resolve;});
       });
     });
     await s.page.waitForFunction(()=>!!window.resumeShot);

@@ -63,8 +63,7 @@ window.RescueStory=(()=>{
       const prompt=D.questions[key]?.[i];
       const question=prompt&&[prompt[0].map(label=>label.replaceAll("@partner",()=>partner)),prompt[1]];
       const fieldText=D.centeredPages[key]&&render(D.centeredPages[key][i]);
-      const speech=script&&render(script);
-      result.push({get text(){return render();},speech,fieldText,key,index:i,card:D.cards[key]?.[i],question,beat:first?D.beats[key]?.[i]:null});
+      result.push({get text(){return render();},get speech(){return script&&render(script);},fieldText,key,index:i,card:D.cards[key]?.[i],question,beat:first?D.beats[key]?.[i]:null});
     }
     for(let i=0;i<lines.length;i++){
       const group=D.voices[key]?.[i];

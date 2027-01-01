@@ -25,7 +25,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       const p=Game.player,team=p.realms.rescue,lines=[];
       team.cleared.push(7);
       await RescueScreen.event(p,"Whiscash",{
-        staged:true,say:async line=>lines.push(line),choose:async()=>1
+        staged:true,say:async line=>lines.push(line.replaceAll("#W","").replace(/\s+/g," ")),choose:async()=>1
       });
       return {lines,heard:RescueStory.has(team,"Whiscash"),available:RescueStory.at(team,"Whiscash").length};
     });
@@ -36,7 +36,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       team.cleared.push(42);
       RescueItems.receive(team,104);
       await RescueScreen.event(p,"builder",{
-        staged:true,say:async line=>lines.push(line),
+        staged:true,say:async line=>lines.push(line.replaceAll("#W","").replace(/\s+/g," ")),
         choose:async(q,x,y,options)=>{menus.push(options);return 1;}
       });
       return {menus,attacked:lines.some(line=>line.includes("suddenly attacked")),

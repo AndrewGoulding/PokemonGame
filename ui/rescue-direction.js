@@ -556,7 +556,7 @@ window.RescueDirector=(()=>{
           while(await choose(null,0,0,RescueDirection.options,{ignoreB:true})!==0){
             for(const line of RescueStory.scene(s,"refuse",true)){
               if(line.beat&&current)await animate(perform(current,current.actors[line.beat[1]],line.beat[2]));
-              await say(line.text);
+              await say(line.speech||line.text);
             }
           }
         }

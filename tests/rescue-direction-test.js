@@ -4,6 +4,8 @@ require("./browser/lib").loadHeadless();
 global.Image=class {};
 require("../ui/rescue-direction");
 const S=RescueStory,D=RescueDirection,R=RescueDirector;
+assert.match(D.groundSpeech[0][5],/safe\.\.\.#W\n/);
+assert.match(D.groundSpeech.spirit[6],/Voices\.\.\.#W/);
 const s=Rescue.load({hero:"Pikachu",partner:"Squirtle",cleared:[0,1,2]});
 for(const [name,style] of Object.entries({Squirtle:1,Totodile:1,Charmander:2,Bulbasaur:2,Cyndaquil:2,Mudkip:2,Pikachu:2,Treecko:2,Torchic:3,Chikorita:3})){
   s.partner=name;
@@ -23,6 +25,8 @@ for(const [name,style] of Object.entries({Squirtle:1,Totodile:1,Charmander:2,Bul
   for(const key of Object.keys(RescueScenes)){
     const lines=S.scene(s,key,true);
     assert.deepEqual(lines.map(x=>x.text),S.scene(s,key));
+    for(const page of lines)if(page.speech)
+      assert.equal(page.speech.replaceAll("#W","").replace(/\s+/g," ").trim(),page.text,name+" "+key+" "+page.index);
     for(const line of lines)assert(!/[@#$~]|undefined/.test(line.text),key+" "+line.text);
   }
 }
