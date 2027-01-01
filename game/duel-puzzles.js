@@ -19,12 +19,12 @@ window.DuelPuzzles=(()=>{
       pl.lp=state.lp;
       for(const key of ["hand","deck","grave","banished","fusion"])
         pl[key]=state[key].map(no=>DM.newCard(no,p));
-      for(const [i,no,face,defense] of state.zones){
-        const card=DM.newCard(no,p);
+      for(const [i,no,face,defense,owner=p] of state.zones){
+        const card=DM.newCard(no,owner);
         if(no===0)card.token={name:"Sheep Token",atk:0,def:0,level:1,type:DM.typeNo("Beast"),attribute:DM.ATTR.EARTH};
         if(i<5&&!card.token)card.proper=true;
         pl.zones[i]=DM.newZone(card,{faceUp:!!face,defense:!!defense,placedTurn:0});
-        if(card.token)pl.zones[i].data.cannotTribute=true;
+        if(card.token)pl.zones[i].data.noTributeSummon=true;
       }
     }
     // Initial links are already resolved. Do not pay costs, trigger
@@ -33,6 +33,10 @@ window.DuelPuzzles=(()=>{
       const eq=d.players[p].zones[i],target=d.players[q].zones[j];
       const effect=DM.effectOf(eq.card.no);
       d.equip(eq,target,effect.equipStats);
+      if(DM.card.name(eq.card.no)==="Snatch Steal"){
+        target.data.stolenBy=eq;
+        target.data.returnTo=target.card.owner;
+      }
       if(effect.equipShield)target.data.shield=eq;
     }
     return d;

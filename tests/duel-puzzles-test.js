@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
 global.window=global;
-for(const file of ["cards","anime","manga","video-games","toei","game-prints","puzzles","wct06","wc07"])require("../data/duel-"+file);
+for(const file of ["cards","anime","manga","video-games","toei","game-prints","puzzles","wct06","wc07","gx"])require("../data/duel-"+file);
 for(const file of ["engine","anime","manga","video-games","puzzles"])require("../game/duel-"+file);
 const DM=DuelMonsters;
 // Controller inputs only. "+" answers a response window, arrays select
@@ -373,6 +373,292 @@ const solutions={
     "Battle Phase","Archfiend of Gilfer attacks","Green Baboon, Defender of the Forest attacks",
     "Green Baboon, Defender of the Forest attacks","Green Baboon, Defender of the Forest attacks","Man-Eater Bug attacks"
   ],
+  // Duel Academy Timed Duels, numbered as in the GBA table.
+  gx_1: [
+    "Activate Autonomous Action Unit", "Exodia the Forbidden One", "Summon Piranha Army", "Battle Phase",
+    "Piranha Army attacks", "Exodia the Forbidden One attacks"
+  ],
+  gx_2: [
+    "Special Summon Gilasaurus", "Attack Position", "Summon Dark Dust Spirit", "Gilasaurus",
+    "Activate Autonomous Action Unit", "Invader of Darkness", "Battle Phase", "Dark Dust Spirit attacks",
+    "Invader of Darkness attacks"
+  ],
+  gx_4: [
+    "Summon Magical Scientist", "Use Magical Scientist", "Thousand-Eyes Restrict", "Attack Position",
+    "Use Thousand-Eyes Restrict", "Spell Canceller", "Activate Fusion Weapon", "Thousand-Eyes Restrict",
+    "Battle Phase", "Thousand-Eyes Restrict attacks", "The Fiend Megacyber"
+  ],
+  gx_5: [
+    "Activate Call of the Haunted", "Cannon Soldier", "Summon Gearfried the Iron Knight", "Use Cannon Soldier",
+    "Gearfried the Iron Knight", "Use Cannon Soldier", "Cannon Soldier"
+  ],
+  gx_6: [
+    "Summon Marauding Captain", "Granadora", "Activate Ultra Evolution Pill", "Granadora",
+    "Dark Driceratops", "Attack Position", "Battle Phase", "Marauding Captain attacks",
+    "Gravekeeper's Spy", "Dark Driceratops attacks", "The Portrait's Secret"
+  ],
+  gx_7: [
+    "Activate Book of Taiyou", "Face-down card", "Activate Change of Heart", "Balloon Lizard",
+    "Activate Ultra Evolution Pill", "Balloon Lizard", "Dark Driceratops", "Attack Position",
+    "Summon Man-Eater Bug", "Battle Phase", "Man-Eater Bug attacks", "Dark Driceratops attacks"
+  ],
+  gx_9: [
+    "Summon Jinzo", "Blue-Eyes White Dragon", "Activate Back to Square One", "Kaiser Glider",
+    "Face-down card", "Battle Phase", "Jinzo attacks"
+  ],
+  gx_12: [
+    "Activate Order to Charge", "Mad Dog of Darkness", "Blue-Eyes Ultimate Dragon", "Activate Premature Burial",
+    "Mad Dog of Darkness", "Attack Position", "Activate Megamorph", "Mad Dog of Darkness",
+    "Activate Axe of Despair", "Mad Dog of Darkness", "Battle Phase", "Mad Dog of Darkness attacks"
+  ],
+  gx_15: [
+    "Summon Gearfried the Iron Knight", "Activate Release Restraint", "Gearfried the Iron Knight", "Gearfried the Swordmaster",
+    "Attack Position", "Activate Lightning Blade", "Gearfried the Swordmaster", "Maiden of the Aqua",
+    "Battle Phase", "Gearfried the Swordmaster attacks", "Crab Turtle"
+  ],
+  gx_16: [
+    "Summon Amphibious Bugroth MK-3", "Activate Premature Burial", "Dark Elf", "Attack Position",
+    "Activate Megamorph", "Amphibious Bugroth MK-3", "Battle Phase", "Dark Elf attacks",
+    "Empress Mantis", "Amphibious Bugroth MK-3 attacks", "Attack directly"
+  ],
+  gx_17: [
+    "Summon Tribe-Infecting Virus", "Attack Position: Crass Clown", "Jinzo", "Activate DNA Surgery",
+    "Beast-Warrior", "Use Tribe-Infecting Virus", "Mage Power", "Beast-Warrior",
+    "Activate Call of the Haunted", "Tribe-Infecting Virus", "Battle Phase", "Tribe-Infecting Virus attacks"
+  ],
+  gx_18: [
+    "Activate Offerings to the Doomed", "Marauding Captain", "Activate Mystic Plasma Zone", "Summon Drillago",
+    "Battle Phase", "Drillago attacks", "Attack directly"
+  ],
+  gx_19: [
+    "Activate Temple of the Kings", "Summon Mystical Beast of Serket", "Vorse Raider", "Use Temple of the Kings",
+    "+Call of the Haunted", "Vorse Raider", "Blue-Eyes Ultimate Dragon", "Attack Position",
+    "Battle Phase", "Blue-Eyes Ultimate Dragon attacks", "St. Joan", "Vorse Raider attacks"
+  ],
+  gx_23: [
+    "Flip Summon Guardian Sphinx", "Activate Delinquent Duo", "Summon Don Zaloog", "Battle Phase",
+    "Don Zaloog attacks", "Guardian Sphinx attacks"
+  ],
+  gx_24: [
+    "Activate Scapegoat", "Activate United We Stand", "Cannon Soldier", "Activate Limiter Removal",
+    "Battle Phase", "Cannon Soldier attacks", "Dragon Master Knight", "End Battle Phase",
+    "Use Cannon Soldier", "Sheep Token", "Use Cannon Soldier", "Sheep Token",
+    "Use Cannon Soldier", "Sheep Token", "Use Cannon Soldier", "Sheep Token",
+    "Use Cannon Soldier", "Cannon Soldier"
+  ],
+  gx_25: [
+    "Activate Call of the Haunted", "Mystic Tomato", "Summon Darklord Marie", "Mystic Tomato",
+    "Activate Black Pendant", "Newdoria", "Battle Phase", "Newdoria attacks",
+    "Blowback Dragon", "Blowback Dragon", "Darklord Marie attacks"
+  ],
+  gx_29: [
+    "Activate Giant Trunade", "Battle Phase", "Giant Rat attacks", "Dark Magician Girl",
+    "Yes", "Enraged Muka Muka", "Enraged Muka Muka attacks", "Dark Magician Girl"
+  ],
+  gx_33: [
+    "Special Summon The Tricky", "Premature Burial", "Attack Position", "Battle Phase",
+    "UFO Turtle attacks", "Hibikime", "Yes", "Masked Dragon",
+    "Masked Dragon attacks", "Hibikime", "Yes", "Element Dragon",
+    "Attack Position", "Element Dragon attacks", "Hibikime", "Element Dragon attacks",
+    "The Tricky attacks"
+  ],
+  gx_37: [
+    "Flip Summon Mysterious Puppeteer", "Summon Granadora", "Flip Summon Cyber-Stein", "Flip Summon Hade-Hane",
+    [1, 2, 3], "Activate Emergency Provisions", "Spring of Rebirth", "Use Cyber-Stein",
+    "Blue-Eyes Ultimate Dragon", "Battle Phase", "Blue-Eyes Ultimate Dragon attacks", "Cyber-Stein attacks"
+  ],
+  gx_38: [
+    "Activate DNA Transplant", "LIGHT", "Activate Axe of Despair", "Penumbral Soldier Lady",
+    "Summon Amazoness Swords Woman", "Battle Phase", "Amazoness Swords Woman attacks", "Penumbral Soldier Lady"
+  ],
+  gx_43: [
+    "Activate Book of Moon", "Meteor Black Dragon", "Summon Mad Dog of Darkness", "Activate Snatch Steal",
+    "Black Skull Dragon", "Defense Position: Black Skull Dragon", "Activate Shinato's Ark", "Shinato, King of a Higher Plane",
+    "Black Skull Dragon", "Attack Position", "Battle Phase", "Shinato, King of a Higher Plane attacks",
+    "Face-down monster", "Mad Dog of Darkness attacks"
+  ],
+  gx_44: [
+    "Activate Swords of Revealing Light", "Special Summon Gilasaurus", "Attack Position", "Summon Dark Dust Spirit",
+    "Gilasaurus", "Battle Phase", "Dark Dust Spirit attacks"
+  ],
+  gx_45: [
+    "Summon Pitch-Dark Dragon", "Use Pitch-Dark Dragon", "Dark Blade", "Use Man-Thro' Tro'",
+    1, "Battle Phase", "Dark Blade attacks", "Gyaku-Gire Panda",
+    "End Battle Phase", "Use Man-Thro' Tro'", "Dark Blade"
+  ],
+  gx_46: [
+    "Activate Salvage", [0, 1], "Summon Amphibious Bugroth MK-3", "Activate Axe of Despair",
+    "Amphibious Bugroth MK-3", "Battle Phase", "Mother Grizzly attacks", "Blue-Eyes White Dragon",
+    "Yes", "Maiden of the Aqua", "Amphibious Bugroth MK-3 attacks", "Attack directly"
+  ],
+  gx_47: [
+    "Activate Black Illusion Ritual", "Relinquished", "Zombyra the Dark", "Attack Position",
+    "Use Relinquished", "Jinzo", "Activate Ritual Weapon", "Relinquished",
+    "Activate Call of the Haunted", "Zombyra the Dark", "Battle Phase", "Zombyra the Dark attacks",
+    "Spear Dragon", "Relinquished attacks"
+  ],
+  gx_51: [
+    "Summon Decayed Commander", "Yes", "Attack Position", "Use Zombie Tiger",
+    "Decayed Commander", "Battle Phase", "Giant Rat attacks", "Vorse Raider",
+    "Yes", "Milus Radiant", "Decayed Commander attacks", "Vorse Raider",
+    "Milus Radiant attacks"
+  ],
+  gx_53: [
+    "Summon Marauding Captain", "Mataza the Zapper", "Activate Curse of Aging", "Vorse Raider",
+    "Activate Lightning Blade", "Mataza the Zapper", "Battle Phase", "Mataza the Zapper attacks",
+    "Dragon Zombie", "Mataza the Zapper attacks", "Dragon Zombie", "Marauding Captain attacks"
+  ],
+  gx_56: [
+    "Flip Summon Iron Blacksmith Kotetsu", "Black Pendant", "Summon Gearfried the Iron Knight", "Activate Black Pendant",
+    "Gearfried the Iron Knight", "Activate Black Pendant", "Gearfried the Iron Knight", "Activate Black Pendant",
+    "Gearfried the Iron Knight"
+  ],
+  gx_57: [
+    "Activate Tribute to the Doomed", "Marauding Captain", "Summoned Skull", "Activate Scapegoat",
+    "Use Amazoness Archer", [1, 2], "Use Amazoness Archer", [1, 2]
+  ],
+  gx_58: [
+    "Summon Copycat", "Luminous Soldier", "Battle Phase", "Archfiend Soldier attacks",
+    "Mystical Elf", "Copycat attacks", "Luminous Soldier", "Giant Orc attacks"
+  ],
+  gx_60: [
+    "Set Book of Taiyou", "Set Penguin Soldier", "Activate Card Destruction", "Flip Summon Hane-Hane",
+    "Exodia the Forbidden One", "Activate Book of Taiyou", "Penguin Soldier", [0, 1]
+  ],
+  gx_61: [
+    "Summon The Creator Incarnate", "Use The Creator Incarnate", "The Creator", "Attack Position",
+    "Special Summon The Tricky", "Dark Driceratops", "Attack Position", "Use The Creator",
+    "Dark Driceratops", "Monster Reincarnation", "Attack Position", "Battle Phase",
+    "Dark Driceratops attacks", "Gear Golem the Moving Fortress", "The Tricky attacks", "The Creator attacks"
+  ],
+  gx_62: [
+    "Summon Magical Scientist", "Use Magical Scientist", "Thousand-Eyes Restrict", "Attack Position",
+    "Use Thousand-Eyes Restrict", "Blue-Eyes White Dragon", "Activate Black Illusion Ritual", "Relinquished",
+    "Thousand-Eyes Restrict", "Attack Position", "Use Relinquished", "Blue-Eyes White Dragon",
+    "Battle Phase", "Relinquished attacks", "Magical Scientist attacks"
+  ],
+  gx_65: [
+    "Summon Pinch Hopper", "Activate Multiplication of Ants", "Pinch Hopper", "Arsenal Bug",
+    "Battle Phase", "Mystic Tomato attacks", "Gemini Elf", "Yes",
+    "Cannon Soldier", "Arsenal Bug attacks", "Gemini Elf", "Cannon Soldier attacks",
+    "Army Ant Token attacks", "Army Ant Token attacks", "End Battle Phase", "Use Cannon Soldier",
+    "Army Ant Token", "Use Cannon Soldier", "Army Ant Token", "Use Cannon Soldier",
+    "Arsenal Bug", "Use Cannon Soldier", "Cannon Soldier"
+  ],
+  gx_66: [
+    "Activate Back to Square One", "Total Defense Shogun", "Jinzo", "Activate The Shallow Grave",
+    "Total Defense Shogun", "Summon Mataza the Zapper", "Activate Ceasefire", "Battle Phase",
+    "Total Defense Shogun attacks", "Penumbral Soldier Lady", "Mataza the Zapper attacks", "Mataza the Zapper attacks"
+  ],
+  gx_67: [
+    "Flip Summon Granadora", "Activate Back to Square One", "Monster Reincarnation", "Granadora",
+    "Activate Premature Burial", "Sacred Crane", "Attack Position", "Summon Granadora",
+    "Flip Summon Cyber-Stein", "Use Cyber-Stein", "Blue-Eyes Ultimate Dragon", "Battle Phase",
+    "Cyber-Stein attacks", "Des Lacooda", "Blue-Eyes Ultimate Dragon attacks", "Sacred Crane attacks",
+    "Granadora attacks"
+  ],
+  gx_68: [
+    "Use Thunder Dragon", [0, 1], "Activate The Shallow Grave", "X-Head Cannon",
+    "Summon Z-Metal Tank", "Special Summon XYZ-Dragon Cannon", "Attack Position", "Use XYZ-Dragon Cannon",
+    "Face-down card", "Z-Metal Tank", "Use XYZ-Dragon Cannon", "Five-Headed Dragon",
+    "Thunder Dragon", "Use XYZ-Dragon Cannon", "Swords of Revealing Light", "Thunder Dragon",
+    "Battle Phase", "XYZ-Dragon Cannon attacks"
+  ],
+  gx_69: [
+    "Summon Marauding Captain", "Throwstone Unit", "Activate Rush Recklessly", "Throwstone Unit",
+    "Use Throwstone Unit", "Marauding Captain", "Jinzo", "Activate Call of the Haunted",
+    "Dark Driceratops", "Battle Phase", "Dark Driceratops attacks", "Throwstone Unit attacks"
+  ],
+  gx_72: [
+    "Activate Monster Reincarnation", "Summoned Skull", "Mataza the Zapper", "Flip Summon Magician of Faith",
+    "Axe of Despair", "Summon Mataza the Zapper", "Activate Axe of Despair", "Mataza the Zapper",
+    "Battle Phase", "Mataza the Zapper attacks", "Giant Orc", "Mataza the Zapper attacks",
+    "Magician of Faith attacks"
+  ],
+  gx_73: [
+    "Summon Tsukuyomi", "Des Koala", "Activate Premature Burial", "Sasuke Samurai #3",
+    "Attack Position", "Battle Phase", "Tsukuyomi attacks", "Gora Turtle",
+    "Sasuke Samurai #3 attacks", "End Battle Phase", "Flip Summon Des Koala"
+  ],
+  gx_84: [
+    "Activate Premature Burial", "Exiled Force", "Attack Position", "Use Exiled Force",
+    "Giant Germ", "Activate The Warrior Returning Alive", "Marauding Captain", "Summon Marauding Captain",
+    "Mataza the Zapper", "Activate Axe of Despair", "Mataza the Zapper", "Battle Phase",
+    "Mataza the Zapper attacks", "Face-down monster", "Mataza the Zapper attacks", "Marauding Captain attacks"
+  ],
+  gx_85: [
+    "Summon Tsukuyomi", "Spell Canceller", "Activate Monster Reincarnation", "United Resistance",
+    "Bokoichi the Freightening Car", "Activate Call of the Haunted", "People Running About", "Activate Premature Burial",
+    "United Resistance", "Attack Position", "Activate Huge Revolution", "Attack Position: Oppressed People",
+    "Battle Phase", "Tsukuyomi attacks", "People Running About attacks", "United Resistance attacks",
+    "Oppressed People attacks"
+  ],
+  gx_86: [
+    "Summon Pyramid Turtle", "Battle Phase", "Giant Germ attacks", "White Magical Hat",
+    "Yes", "Yes", "Pyramid Turtle attacks", "Shining Angel",
+    "Yes", "Pyramid Turtle", "Attack Position", "Pyramid Turtle attacks",
+    "Shining Angel", "Yes", "Pyramid Turtle", "Attack Position",
+    "Pyramid Turtle attacks", "Shining Angel", "Yes", "Shadow Ghoul",
+    "Attack Position", "Offerings to the Doomed", "Shining Angel", "Shadow Ghoul attacks",
+    "Giant Germ attacks", "Giant Germ attacks"
+  ],
+  gx_87: [
+    "Summon Theban Nightmare", "Activate Premature Burial", "Theban Nightmare", "Attack Position",
+    "Special Summon Gilasaurus", "Attack Position", "Activate Emergency Provisions", "Premature Burial",
+    "Activate Smashing Ground", "Metal Armored Bug", "Battle Phase", "Injection Fairy Lily attacks",
+    "Metal Armored Bug", "Yes", "Theban Nightmare attacks", "Metal Armored Bug",
+    "Theban Nightmare attacks", "Gilasaurus attacks"
+  ],
+  gx_88: [
+    "Battle Phase", "Mystic Tomato attacks", "Blue-Eyes White Dragon", "Yes",
+    "Exodia the Forbidden One", "Exodia the Forbidden One attacks", "Wall of Illusion", "End Battle Phase",
+    // Mystic Tomato shuffles the limbs. Pick three regardless of their order.
+    "Activate Painful Choice", [0, 1, 2, 3, 4], "Activate Backup Soldier",
+    (labels,steps)=>{
+      const limbs=labels.flatMap((name,i)=>name.includes("Forbidden One")?[i]:[]);
+      // If the opponent gave us Skull Servant, trade it for the fourth limb.
+      if(limbs.length===4)steps.push("Activate Monster Reincarnation","Skull Servant",
+        options=>options.find(name=>name.includes("Forbidden One")));
+      return limbs.slice(0,3);
+    }
+  ],
+  gx_89: [
+    "Activate The Shallow Grave", "Gravekeeper's Spy", "Activate Book of Taiyou", "Gravekeeper's Spy",
+    "Gravekeeper's Spear Soldier", "Attack Position", "Summon Mystic Tomato", "Activate Nobleman of Crossout",
+    1, "Battle Phase", "Mystic Tomato attacks", "Don Zaloog",
+    "Yes", "Gravekeeper's Cannonholder", "Gravekeeper's Spear Soldier attacks", "Face-down monster",
+    "Gravekeeper's Spy attacks", "Gravekeeper's Cannonholder attacks", "End Battle Phase", "Use Gravekeeper's Cannonholder",
+    "Gravekeeper's Spy", "Use Gravekeeper's Cannonholder", "Gravekeeper's Spear Soldier"
+  ],
+  gx_90: [
+    "Activate Graceful Charity", "Total Defense Shogun", "Mataza the Zapper", "Summon Marauding Captain",
+    "Exiled Force", "Use Exiled Force", "Millennium Shield", "Activate Premature Burial",
+    "Mataza the Zapper", "Attack Position", "Activate Mage Power", "Mataza the Zapper",
+    "Activate Big Bang Shot", "Mataza the Zapper", "Battle Phase", "Mataza the Zapper attacks",
+    "Millennium Shield", "Mataza the Zapper attacks", "Millennium Shield", "Marauding Captain attacks"
+  ],
+  gx_94: [
+    "Activate Dark Hole", "+Emergency Provisions", "Dark Hole", -1,
+    "Yes", "Theinen the Great Sphinx", "Attack Position", "Yes",
+    "Activate Big Bang Shot", "Theinen the Great Sphinx", "Battle Phase", "Theinen the Great Sphinx attacks"
+  ],
+  gx_95: [
+    "Activate Dark Hole", "+Emergency Provisions", "Snatch Steal", "Dark Hole",
+    "Summon Injection Fairy Lily", "Battle Phase", "Injection Fairy Lily attacks", "Yes"
+  ],
+  gx_98: [
+    "Summon Sonic Bird", "Yes", "Incandescent Ordeal", "Activate Incandescent Ordeal",
+    "Legendary Flame Lord", "Sonic Bird", "Mother Grizzly", "Attack Position",
+    "Activate Graceful Charity", "Autonomous Action Unit", "Fenrir", "Activate Mystical Space Typhoon",
+    "Swords of Revealing Light", "Activate Salvage", [0, 3], "Use Legendary Flame Lord",
+    "Special Summon Fenrir", [0, 1], "Attack Position", "Battle Phase",
+    "Legendary Flame Lord attacks", "Fenrir attacks"
+  ],
+  gx_100: [
+    "Summon Spell Canceller", "Invader of Darkness", "+Don't respond", "+Torrential Tribute",
+    "Activate Monster Reborn", "Invader of Darkness", "Attack Position", "Activate Call of the Haunted",
+    "Spell Canceller", "Battle Phase", "Invader of Darkness attacks", "Spell Canceller attacks"
+  ]
 };
 function attempt(row,steps){
   let count=0;
@@ -380,7 +666,8 @@ function attempt(row,steps){
     assert(++count<100,row.id);
     if(r.type==="respond" && !String(steps?.[0]).startsWith("+"))return r.options.length-1;
     const labels=r.options.map(o=>o.label??(o.zone?d.name(o.zone.card):o.card?d.name(o.card):"?"));
-    const next=steps?steps.shift():r.type==="main"?"End Turn":0;
+    const input=steps?steps.shift():r.type==="main"?"End Turn":0;
+    const next=typeof input==="function"?input(labels,steps):input;
     if(Array.isArray(next)){
       assert(next.length>=r.min && next.length<=r.max && new Set(next).size===next.length);
       assert(next.every(i=>i>=0 && i<labels.length));
@@ -398,20 +685,22 @@ function attempt(row,steps){
 }
 (async()=>{
   const snapshot=JSON.stringify(DUEL_PUZZLES),cards=[];
-  assert.equal(DUEL_PUZZLES.length,55);
+  assert.equal(DUEL_PUZZLES.length,106);
   assert.deepEqual(DuelPuzzles.tiers,["Beginner","Intermediate","Advanced"]);
   const groups=DuelPuzzles.groups();
+  assert.deepEqual(groups.map(g=>g.length),[37, 40, 29]);
   for(const [tier,rows] of groups.entries()){
     assert.deepEqual(rows.slice(0,12),DUEL_PUZZLES.slice(tier*12,tier*12+12));
   }
-  assert.deepEqual(groups.map(rows=>rows.slice(12).map(row=>row.id)),
+  assert.deepEqual(groups.map(rows=>rows.slice(12).filter(row=>!row.id.startsWith("gx_")).map(row=>row.id)),
     [
       ["wct06_18", "wc07_15", "wc07_02", "wc07_06", "wc07_14"],
       ["wct06_16", "wct06_29", "wc07_01", "wc07_25", "wc07_35", "wc07_40", "wc07_56", "wc07_s002"],
       ["wct06_22", "wc07_37", "wc07_39", "wc07_47", "wc07_s001", "wc07_s004"]
     ]);
   for(const [i,row] of DUEL_PUZZLES.entries()){
-    if(i>=40)assert(row.id.startsWith("wc07_"));
+    if(i>=55)assert(row.id.startsWith("gx_"));
+    else if(i>=40)assert(row.id.startsWith("wc07_"));
     else if(i>=36)assert.equal(row.id,"wct06_"+[16,18,22,29][i-36]);
     else assert.equal(row.id,["begin","inter","advance"][Math.floor(i/12)]+"_"+String(i%12+1).padStart(2,"0"));
     const d=attempt(row);
@@ -425,19 +714,23 @@ function attempt(row,steps){
         cards.push(...src[k]);
       }
       assert.equal(pl.zones.filter(Boolean).length,src.zones.length);
-      for(const [slot,no,up,def] of src.zones){
+      for(const [slot,no,up,def,owner=p] of src.zones){
         const z=pl.zones[slot];
+        assert.equal(z.card.owner,owner);
         assert.deepEqual([z.card.no,+z.faceUp,+z.defense],[no,up,def]);
         if(no===0){
           assert.equal(z.card.token.name,"Sheep Token");
-          assert(z.data.cannotTribute);
+          assert(z.data.noTributeSummon);
         }else cards.push(no);
       }
     }
     for(const [p,a,q,b] of row.equips){
       const eq=d.players[p].zones[a],target=d.players[q].zones[b];
       assert.equal(eq.equippedTo,target);
-      if(DM.effectOf(eq.card.no).equipShield)assert.equal(target.data.shield,eq);
+      if(DM.card.name(eq.card.no)==="Snatch Steal"){
+        assert.equal(target.data.returnTo,1);
+        assert.equal(target.data.stolenBy,eq);
+      }else if(DM.effectOf(eq.card.no).equipShield)assert.equal(target.data.shield,eq);
       else assert(target.links.some(l=>l.from===eq&&l.stats));
     }
     if(row.id==="advance_09"){
@@ -462,10 +755,10 @@ function attempt(row,steps){
     assert.equal(standard.over?.winner,0,row.id+" regular duel");
     assert.equal(inputs.length,0,row.id+" unused regular duel steps");
   }
-  assert.equal(cards.length,3195);
-  assert.equal(new Set(cards).size,526);
+  assert.equal(cards.length,3626);
+  assert.equal(new Set(cards).size,626);
 
 
   assert.equal(JSON.stringify(DUEL_PUZZLES),snapshot);
-  console.log("All 55 setups and turn limits checked. All solutions won in both puzzle and regular duel modes.");
+  console.log("All 106 setups and turn limits checked. All solutions won in both puzzle and regular duel modes.");
 })();

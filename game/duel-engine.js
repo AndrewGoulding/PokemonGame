@@ -541,7 +541,12 @@
       const e = effectOf(c.no);
       if (e && e.onLeave && from.z.faceUp && !from.z.negated) await this.trigger(e.onLeave,from.z, from.p, why);
       // (Call of the Haunted's monster gone: the trap too; a Spellbinding Circle's target gone: the circle; Toons without Toon World)
-      for (const b of [from.z.data.boundTo, from.z.data.boundBy]) if (b && this.locate(b)) await this.destroy(b, "effect");
+      for (const b of [from.z.data.boundTo, from.z.data.boundBy]) {
+        if (!b || !this.locate(b)) continue;
+        if (b.data.bound === from.z && ["Call of the Haunted", "Soul Resurrection"].includes(this.name(b.card)) &&
+            why !== "battle" && why !== "destroyed") continue;
+        await this.destroy(b, "effect");
+      }
       if (from.z.faceUp && CardInfo.name(c.no) === "Toon World" && !this.countOnField(c.no, from.p)) {
         for (const z of this.monsters(from.p).slice()) if (effectOf(z.card.no)?.toon) await this.destroy(z, "effect");
       }
@@ -772,8 +777,11 @@
       z.data.faceUpSince=this.turn;
       if(how!=="flip-summon"&&this.allZones(1-l.p).some(t=>effectOf(t.card.no)?.flipWatch))
         await this.event({type:"turned-up",p:l.p,zone:z,card:z.card});
+      if (!noEffect) await this.resolveFlip(z, l.p);
+    },
+    async resolveFlip(z, p) {
       const e = effectOf(z.card.no);
-      if (e && e.flip && !this.monsterLock() && !noEffect && !this.liveWith("negatesFlips")) await this.runEffect({ card: z.card, zone: z, p: l.p, kind: "flip", resolve: e.flip, label: this.name(z.card) });
+      if (e && e.flip && !this.monsterLock() && !this.liveWith("negatesFlips")) await this.runEffect({ card: z.card, zone: z, p, kind: "flip", resolve: e.flip, label: this.name(z.card) });
     },
     async changePosition(z, defense, manual = false) {
       if(this.ignoresTrap(z))return false;
@@ -829,7 +837,8 @@
       if (i < 0) return null;
       const z = newZone(c, { faceUp: true, defense: !!(opts && opts.defense), placedTurn: this.turn, summonedBy: "special" });
       this.players[p].flags.specialTurn=this.turn;
-      z.data.cannotTribute = !!(opts && opts.noTribute);
+      z.data.cannotTribute = !!opts?.noTribute;
+      z.data.noTributeSummon = !!opts?.noTributeSummon;
       this.players[p].zones[i] = z;
       await this.emit({ type: "summon", p, i, zone: z, card: c, how: "token" });
       if (copy) {
@@ -1755,8 +1764,10 @@
         }
         case "flip-summon": {
           a.zone.changedTurn = this.turn; a.zone.defense = false;
-          await this.flipUp(a.zone, "flip-summon");
+          // Resolve summon triggers before a Flip effect can return their sources.
+          await this.flipUp(a.zone, "flip-summon", true);
           await this.summoned(p, a.zone, "flip");
+          if (this.locate(a.zone) && !this.over) await this.resolveFlip(a.zone, p);
           return;
         }
         case "special-hand": {
@@ -2041,7 +2052,14 @@
       this.attack = null;
       if (this.over || A.negated || att.data.chainedMagician || A.target?.data.chainedMagician || !this.locate(att) || (target && !this.locate(target))) return;
       if (!target) {
-        const dealt = await this.battleDamage(q, this.atkOf(att), att, null, A);
+        // Damage calculation effects also apply when attacking directly.
+        const mod = ae?.battleAsk && !att.negated && !this.monsterLock()
+          ? await ae.battleAsk(this, att, p, null, true) : null;
+        const bonus = { zone: att, stats: mod };
+        if (mod) this.temp.push(bonus);
+        const amount = this.atkOf(att);
+        if (mod) this.temp.pop();
+        const dealt = await this.battleDamage(q, amount, att, null, A);
         if (dealt > 0 && ae && ae.onBattleDamage) await this.trigger(ae.onBattleDamage,att, p, null, dealt);
         if (dealt > 0) await this.event({ type: "battle-damage", p: q, attacker: att, dealer: att, amount: dealt, direct: true });
         if (ae && ae.afterAttack) await this.trigger(ae.afterAttack,att, p, null);
@@ -2756,7 +2774,7 @@
   define("Monster Reborn", reviveFrom("Revive which monster?", (d) => d.players[0].grave.concat(d.players[1].grave), null, { mark: "monsterReborn" }));
   DM.EFFECTS[N("Monster Reborn")].activate.can = (d, ctx) => H.canSummonHere(d, ctx.p) && d.players[0].grave.concat(d.players[1].grave).some((c) => C.isMonster(c.no)) && !d.countOnField(N("Call of the Dark"));
   define("Premature Burial", Object.assign(reviveFrom("Revive which monster?", (d, p) => d.players[p].grave, null, { lp: 800, position: false, equip: true }), {
-    onLeave: async (d, z) => { const m = z.data.bound; if (m && d.locate(m)) await d.destroy(m, "effect"); } }));
+    onLeave: async (d, z, why) => { if (why !== "destroyed") return; const m = z.data.bound; if (m && d.locate(m)) await d.destroy(m, "effect"); } }));
   DM.EFFECTS[N("Premature Burial")].activate.stays = true;
   define("Call of the Haunted", Object.assign(reviveFrom("Revive which monster?", (d, p) => d.players[p].grave, null, { position: false }), {
     onLeave: async (d, z) => { const m = z.data.bound; if (m && d.locate(m)) await d.destroy(m, "effect"); } }));
@@ -2796,7 +2814,7 @@
     resolve: async (d, link) => { const z = t0(d, link); if (z && z.faceUp) {
       d.temp = d.temp.filter((t) => t.zone !== z);
       await d.flipDown(z); } } } });
-  define("Swords of Revealing Light", { activate: { resolve: async (d, link) => {
+  define("Swords of Revealing Light", { activate: { stays: true, resolve: async (d, link) => {
     for (const z of d.monsters(1 - link.p).filter((z) => !z.faceUp)) await d.flipUp(z, "effect");
     if (link.zone) link.zone.data.turnsLeft = 3; } },
     endPhase: async (d, z, p) => { if (d.turnPlayer !== p) { z.data.turnsLeft = (z.data.turnsLeft || 3) - 1; if (z.data.turnsLeft <= 0) await d.destroy(z, "expired"); } },
@@ -2896,7 +2914,7 @@
 
   // ----- Tokens -----
   define("Scapegoat", { activate: { can: (d, ctx) => d.freeMonsterZone(ctx.p) >= 0, resolve: async (d, link) => {
-    for (let k = 0; k < 4; k++) await d.summonToken(link.p, { name: "Sheep Token", type: typeNo("Beast"), attribute: ATTR.EARTH, level: 1 }, { defense: true, noTribute: true });
+    for (let k = 0; k < 4; k++) await d.summonToken(link.p, { name: "Sheep Token", type: typeNo("Beast"), attribute: ATTR.EARTH, level: 1 }, { defense: true, noTributeSummon: true });
     d.players[link.p].flags.noSummonTurn = d.turn; } } });
   define("Stray Lambs", { activate: { can: (d, ctx) => d.freeMonsterZone(ctx.p) >= 0, resolve: async (d, link) => {
     for (let k = 0; k < 2; k++) await d.summonToken(link.p, { name: "Lamb Token", type: typeNo("Beast"), attribute: ATTR.EARTH, level: 1 }, { defense: true });
@@ -3142,7 +3160,18 @@
     const loser = a < b ? link.p : 1 - link.p, w = Math.max(a, b); await d.damage(loser, w === 6 ? 6000 : w * 500, "effect"); } });
   define("Lady Assailant of Flames", { flip: async (d, link) => { const pl = d.players[link.p]; if (pl.deck.length < 3) return; for (const c of pl.deck.slice(0, 3)) await d.banish(c, "cost"); await d.damage(1 - link.p, 800, "effect"); } });
   define("Fire Sorcerer", { flip: async (d, link) => { const h = d.players[link.p].hand; if (h.length < 2) return; for (let k = 0; k < 2; k++) await d.banish(h[Math.floor(d.rng() * h.length)], "cost"); await d.damage(1 - link.p, 800, "effect"); } });
-  define("Slate Warrior", { flip: async (d, link) => { if (link.zone && d.locate(link.zone)) link.zone.links.push({ kind: "self", stats: { atk: 500, def: 500 } }); } });
+  // When attacked face-down, the Flip bonus starts after damage calculation.
+  define("Slate Warrior", { flip: async (d, link) => {
+    const z = link.zone;
+    if (!z || !d.locate(z)) return;
+    if (d.inDamageStep) z.data.slateBoost = true;
+    else z.links.push({ kind: "self", stats: { atk: 500, def: 500 } });
+  }, afterBattle: async (d, z) => {
+    if (z.data.slateBoost) {
+      delete z.data.slateBoost;
+      await d.addLink(z, { kind: "self", stats: { atk: 500, def: 500 } });
+    }
+  } });
   define("Bubonic Vermin", { flip: async (d, link) => { const c = d.players[link.p].deck.find((c) => isName(c, "Bubonic Vermin")); if (c && H.canSummonHere(d, link.p)) await d.specialSummon(link.p, c, { faceUp: false, defense: true }); DM.shuffle(d, d.players[link.p].deck); } });
   define("Morphing Jar #2", { flip: async (d) => {
     const n = [0, 0];
@@ -3289,7 +3318,7 @@
   define("Dark Magician Girl", self((d) => ({ atk: 300 * [0, 1].reduce((n, q) => n + d.players[q].grave.filter((c) => isName(c, ["Dark Magician", "Magician of Black Chaos"])).length, 0) })));
   define("Buster Blader", self((d, z) => { const q = 1 - d.controllerOf(z); return { atk: 500 * (count(d, (x) => C.type(x.card.no) === typeNo("Dragon"), [q]) + d.players[q].grave.filter((c) => C.type(c.no) === typeNo("Dragon") && C.isMonster(c.no)).length) }; }));
   define("Mudora", self((d, z) => ({ atk: 200 * d.players[d.controllerOf(z)].grave.filter((c) => C.type(c.no) === typeNo("Fairy") && C.isMonster(c.no)).length })));
-  define("Arsenal Bug", self((d, z) => (count(d, (x) => x !== z && C.type(x.card.no) === typeNo("Insect"), [d.controllerOf(z)]) ? null : { setAtk: 1000, setDef: 1000 })));
+  define("Arsenal Bug", self((d, z) => (count(d, (x) => x !== z && H.isType(d, x, "Insect"), [d.controllerOf(z)]) ? null : { setAtk: 1000, setDef: 1000 })));
   define("Spirit of Flames", self((d, z) => (d.phase === "battle" && d.turnPlayer === d.controllerOf(z) ? { atk: 300 } : null)));
   define("The Rock Spirit", self((d, z) => (d.phase === "battle" && d.turnPlayer !== d.controllerOf(z) ? { atk: 300 } : null)));
   define("Fairy King Truesdale", { aura: (d, src, sp, z, zp) => (zp === sp && isMon(d, z) && z.faceUp && C.type(z.card.no) === typeNo("Plant") ? { atk: 500, def: 500 } : null) });
@@ -4085,7 +4114,7 @@
   define("White Ninja", { flip: async (d, link) => { await destroyOne(d, link.p, "Destroy which Defense Position monster?", (x) => x.defense, "monster"); } });
   define("Gravekeeper's Guard", { flip: async (d, link) => returnOpp(d, link.p) });
   define("Gale Lizard", { flip: async (d, link) => returnOpp(d, link.p) });
-  define("Hade-Hane", { flip: async (d, link) => { const zs = await d.pickZones(link.p, "Return up to 3 monsters to their owners' hands.", (x) => x !== link.zone, { area: "monster", count: 3, min: 0 }); for (const z of zs || []) if (d.locate(z)) await d.toHand(z.card, "effect"); } });
+  define("Hade-Hane", { flip: async (d, link) => { const zs = await d.pickZones(link.p, "Return up to 3 monsters to their owners' hands.", (x) => x !== link.zone || !d.inDamageStep, { area: "monster", count: 3, min: 0 }); for (const z of zs || []) if (d.locate(z)) await d.toHand(z.card, "effect"); } });
   define("Gravekeeper's Spy", { flip: async (d, link) => { await summonFromDeck(d, link.p, (c) => C.name(c.no).includes("Gravekeeper's") && C.atk(c.no) <= 1500, "Special Summon a Gravekeeper's with 1500 ATK or less from your Deck?"); } });
   define("Cobra Jar", { flip: async (d, link) => { if (d.freeMonsterZone(link.p) < 0) return; const o = await d.choose(link.p, "Summon the Poisonous Snake Token in which position?", [{ label: "Attack Position", value: false }, { label: "Defense Position", value: true }]);
     await d.summonToken(link.p, { name: "Poisonous Snake Token", atk: 1200, def: 1200, level: 3, type: typeNo("Reptile"), attribute: ATTR.EARTH, burn: 500 }, { defense: !!(o && o.value) }); } });
@@ -6966,7 +6995,7 @@
   define("Scapegoat", { activate: act("Scapegoat", {
     can: (d, ctx) => freeZones(d, ctx.p) >= 4 && !summonedNow(d, ctx.p),
     resolve: async (d, link) => {
-      if (freeZones(d, link.p) >= 4) for (let k = 0; k < 4; k++) await d.summonToken(link.p, { name: "Sheep Token", type: typeNo("Beast"), attribute: ATTR.EARTH, level: 1 }, { defense: true, noTribute: true });
+      if (freeZones(d, link.p) >= 4) for (let k = 0; k < 4; k++) await d.summonToken(link.p, { name: "Sheep Token", type: typeNo("Beast"), attribute: ATTR.EARTH, level: 1 }, { defense: true, noTributeSummon: true });
       const f = d.players[link.p].flags; f.noSummonTurn = d.turn; f.xSetOk = d.turn; } }) });
   // Dark Magic Curtain: no other Summon this turn, before or after (a Set is allowed).
   const curtain0 = E("Dark Magic Curtain").activate;

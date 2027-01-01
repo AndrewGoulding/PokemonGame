@@ -67,6 +67,13 @@ const T=require("./lib"),assert=require("node:assert/strict");
     for(let i=0;i<3;i++)await press("ArrowDown");
     await press();await menu();
     await press("ArrowDown");await press();await grid();
+    // First Duel Academy puzzle in this tier follows 20 earlier boards.
+    for(let i=0;i<4;i++)await press("ArrowDown");
+    await press();await wait(()=>window.promptType==="main");
+    assert.deepEqual(await s.eval(()=>puzzleDuel.players.map(p=>p.lp)),[100,5400]);
+    await press("m");await press("ArrowUp");await press();await menu();
+    await press("ArrowDown");await press();await grid();
+    await s.eval(()=>window.promptType=null);
     await press("ArrowLeft");await s.shot("intermediate");
     await press();await wait(()=>window.promptType==="main");
     assert.deepEqual(await s.eval(()=>puzzleDuel.players.map(p=>p.lp)),[100,7750]);
@@ -80,7 +87,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await press("ArrowDown");await press();await grid();await press("x");await menu();
     await press();await grid();
     await s.eval(()=>window.promptType=null);
-    await press("ArrowUp");await press("ArrowUp");await press("ArrowLeft");
+    await press("ArrowDown");await press("ArrowDown");await press("ArrowLeft");
     await press();await wait(()=>window.promptType==="main");
     await press();await press();await wait(()=>window.promptType==="zones");
     await press();await press("ArrowRight");await press("ArrowRight");await press();
@@ -97,7 +104,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await wait(()=>window.promptType==="main" && puzzleDuel.players[1].grave.length===1);
     assert.equal(await s.eval(()=>puzzleDuel.name(puzzleDuel.players[1].grave[0])),"Spell Absorption");
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
-    console.log("Computer, Ultimate Masters, Sheep Tokens, puzzle grid, restart, one-turn clear, inventory, save, multi-tribute and Gust response passed.");
+    console.log("Computer, Duel Academy, Ultimate Masters, Sheep Tokens, puzzle grid, restart, one-turn clear, inventory, save, multi-tribute and Gust response passed.");
   }catch(e){await s.shot("failure");console.error(s.errors,await s.eval(()=>[window.promptType,window.options]));throw e;}
   finally{await s.close();}
 })();
