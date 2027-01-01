@@ -295,12 +295,13 @@ async function test(){
     global.CardShop={results(){},close(){}};
     global.Screen={read:m=>messages.push(m)};
     global.TrunkScreen={close(){}};
-    for(const winner of [1,null,0,0]){
+    for(const [winner,expected] of [[1,25],[null,50],[0,150],[0,250]]){
       global.DuelScreen={open:({skillContext})=>{
         assert.equal(skillContext,undefined);
         return {winner,reason:"lp"};
       },close(){}};
       await RealmScreen.open(canvas,p,"match",YUGIOH_DUELISTS.yugi);
+      assert.equal(p.realms.exp,expected);
       assert.deepEqual(p.realms.skillWins||[],[]);
       assert.equal(S.holder(p.realms,"puzzle"),"yugi");
     }

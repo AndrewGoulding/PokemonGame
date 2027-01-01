@@ -704,6 +704,14 @@ function setup(){
     const {d,a,b,put}=react("Divine Wind");
     d.phase="main1";
     const turtle=put("Catapult Turtle",1),cost=put("Dark Magician Girl",1,1);
+    // Turtle can tribute itself too. Choose the intended 2000 ATK cost.
+    d.opts.controllers[1]={choose(d,r){
+      if(r.type==="zones" && r.options.some(o=>o.zone===cost)){
+        assert(r.options.some(o=>o.zone===turtle));
+        return r.options.findIndex(o=>o.zone===cost);
+      }
+      return controller.choose(d,r);
+    }};
     const action=d.mainActions(1).find(o=>o.zone===turtle&&o.act==="ignition");
     assert(action);await d.doAction(1,action);
     assert.equal(a.lp,8000);assert.equal(b.lp,6500);assert(b.grave.includes(cost.card));

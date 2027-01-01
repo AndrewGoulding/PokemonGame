@@ -46,9 +46,11 @@ window.DuelArena=(()=>{
     }
     return flags.duelBracket=shuffled(seats,rng);
   }
+  // The duel engine uses -1 for a draw. Only a seat index can score.
+  const decided=result=>result?.winner===0 || result?.winner===1;
   function advance(flags,result,rng=Math.random){
     const draw=flags.duelBracket;
-    if(!draw||result?.winner==null)return;
+    if(!draw||!decided(result))return;
     if(result.winner===1){delete flags.duelBracket;return;}
     if(draw.length===1){
       flags.duelArenaTitles=(flags.duelArenaTitles||0)+1;
@@ -80,7 +82,7 @@ window.DuelArena=(()=>{
   // Settle once against the exact round or pool that started the match.
   // Earlier tournament wins have already paid 2,000 DP and 100 EXP each.
   function settle(player,event,result){
-    if(!event || ![0,1].includes(result?.winner))return;
+    if(!event || !decided(result))return;
     const {flags:f,realms:r}=player, win=result.winner===0;
     let dp,exp,tokens;
     if(event===f.duelBracket){
@@ -112,7 +114,7 @@ window.DuelArena=(()=>{
     r.packTokens=(r.packTokens||0)+tokens;
     return {...KameGame.addExp(r,exp),dp,tokens};
   }
-  return {roster,record,opponent,enter,advance,shuffled,fees,register,settle};
+  return {roster,record,opponent,enter,advance,shuffled,fees,register,settle,decided};
 })();
 
 // Event printings stay with individual pulls. The permanent Trunk counts card IDs.

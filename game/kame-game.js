@@ -238,7 +238,10 @@ window.KameGame = (() => {
   }
   // Best-of-three pays prizes once, but each decided game earns EXP.
   function duelExp(result,win=100,loss=25){
-    const [wins,losses]=result.matchScore??[Number(result.winner===0),Number(result.winner===1)];
+    // Standalone draws earn the same participation XP as a loss.
+    // Arena draws are replayed and do not enter the best-of-three score.
+    if(!result.matchScore)return result.winner===0 ? win : loss;
+    const [wins,losses]=result.matchScore;
     return wins*win+losses*loss;
   }
   function award(r,result,student=false,rng=Math.random) {

@@ -3,6 +3,17 @@ const assert=require("node:assert/strict");
 require("./browser/lib").loadHeadless();
 require("../ui/realms");
 const A=DuelArena;
+{
+  const duel=DuelMonsters.create({decks:[[],[]]});
+  duel.players[0].lp=duel.players[1].lp=0;
+  duel.checkWin();
+  assert.equal(duel.over.winner,-1);
+  assert.equal(KameGame.duelExp(duel.over),25);
+  assert(!A.decided(duel.over));
+  const flags={duelBracket:["yugi"]};
+  A.advance(flags,duel.over);
+  assert.deepEqual(flags,{duelBracket:["yugi"]});
+}
 function entrant(dp){
   const p=Player.create("RED");
   Realms.enter(p,"hub");Realms.enter(p,"duel");
@@ -43,6 +54,7 @@ for(const mode of ["Draft","Sealed"])for(const winner of [0,1]){
   p=Player.load(JSON.parse(Player.serialize(p))).player;
   event=p.flags.duelLimited;
   assert(!A.settle(p,event,{winner:null}));
+  assert(!A.settle(p,event,{winner:-1}));
   assert.deepEqual(balance(p),[0,0,0]);
   A.settle(p,event,{winner,matchScore:winner?[1,2]:[2,1]});
   assert(!A.settle(p,event,{winner}));

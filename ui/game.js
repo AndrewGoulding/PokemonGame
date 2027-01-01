@@ -4437,8 +4437,8 @@
     for(;;){
       Screen.say("");clearMenu();
       const result=await DuelScreen.open({...opts,deck:deck.main.slice(),foe:{...opts.foe,deck:opts.foe.deck.slice()}});
-      if(result.winner!=null)score[result.winner]++;
-      const status=(result.winner==null?"Draw. ":"")+"You "+score[0]+" - "+score[1]+" "+opts.foe.name;
+      if(DuelArena.decided(result))score[result.winner]++;
+      const status=(DuelArena.decided(result)?"":"Draw. ")+"You "+score[0]+" - "+score[1]+" "+opts.foe.name;
       if(score.includes(2)){
         await say(status+". "+(score[0]===2?"You won the match!":"You lost the match."));
         return {...result,matchScore:score};
@@ -4539,7 +4539,7 @@
         Screen.say("");clearMenu();
         const opts={cards:YUGIOH_CARDS,deck:state.deck.main.slice(),foe:{name:rival,deck:state.foe.slice()},you:player.name};
         const result=field?await DuelScreen.open(opts):await arenaMatch(opts,state.deck,state);
-        if(result.winner==null){await say("A draw! Replay this round.");continue;}
+        if(!DuelArena.decided(result)){await say("A draw! Replay this round.");continue;}
         const progress=DuelArena.settle(player,state,result);
         if(progress)await RealmScreen.showProgress(progress);
         await persist();
@@ -4597,7 +4597,7 @@
       if(action!==0)return;
       const result=await duelActivity("match",foe,draw);
       if(!result)return;
-      if(result.winner==null){await say("A draw! Replay this round.");continue;}
+      if(!DuelArena.decided(result)){await say("A draw! Replay this round.");continue;}
       if(result.winner===1)return say(foe.name+" advances. Thanks for playing!");
       if(!f.duelBracket)return say("Congratulations, {PLAYER}! You're the tournament champion! Titles won: "+f.duelArenaTitles);
     }

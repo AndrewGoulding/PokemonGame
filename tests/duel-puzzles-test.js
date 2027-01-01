@@ -252,6 +252,9 @@ function attempt(row,steps){
   return DuelPuzzles.create(row,{controllers:[ctrl,DM.ai()]});
 }
 (async()=>{
+  // These solutions need NT-era errata, custom Toon exceptions or a
+  // second manual Flip Summon. All others also work under regular rules.
+  const legacy=new Set([6,8,16,17,18,20,31,33,34]);
   const snapshot=JSON.stringify(DUEL_PUZZLES),cards=[];
   assert.equal(DUEL_PUZZLES.length,36);
   for(const [i,row] of DUEL_PUZZLES.entries()){
@@ -295,6 +298,16 @@ function attempt(row,steps){
     assert.notEqual(fresh.players[0].zones,d.players[0].zones);
     assert.equal((await fresh.run()).winner,0,row.id);
     assert.equal(steps.length,0,row.id+" unused steps "+steps);
+    if(!legacy.has(i+1)){
+      const inputs=solutions[i+1].slice();
+      const standard=attempt(row,inputs);
+      standard.opts.puzzle=false;
+      // Fixtures already start at Main Phase 1, after Draw and Standby.
+      standard.beginTurn=async()=>true;
+      await standard.playTurn();
+      assert.equal(standard.over?.winner,0,row.id+" regular duel");
+      assert.equal(inputs.length,0,row.id+" unused regular duel steps");
+    }
   }
   assert.equal(cards.length,2945);
   assert.equal(new Set(cards).size,451);

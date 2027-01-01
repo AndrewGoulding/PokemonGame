@@ -1364,7 +1364,7 @@
         if (await menu(["Keep playing","Concede"],112,56)===1) throw surrender;
         continue;
       }
-      if(st.opts.puzzle && e.k==="fusion" && e.p===0){
+      if(e.k==="fusion" && e.p===0 && st.duel.players[0].fusion.length){
         await cardList("Your Fusion Deck",st.duel.players[0].fusion);
         continue;
       }
@@ -1435,12 +1435,12 @@
             req.options.some(o=>o.card && DMon().effectOf(o.card.no)?.activate?.allowOwnChain) : ev && (
             (ev.p === 1 && /^(summoned|flip-summoned|special-summoned|attack|before-damage|battle-loss|hand-gain)$/.test(ev.type)) ||
             (ev.p === 0 && (/^(added-from-deck|would-destroy|monster-burn|stats-changing)$/.test(ev.type))));
-          const mangaResponse=req.options.some(o=>{
-            if(!o.card||!window.YUGIOH_CARDS.manga?.includes(o.card.no))return false;
+          const timedResponse=req.options.some(o=>{
+            if(!o.card)return false;
             const a=o.eff||DMon().effectOf(o.card.no)?.activate;
             return req.link?a?.allowOwnChain:[].concat(a?.when).includes(ev?.type);
           });
-          if (!st.opts.puzzle && !ownBattle && !usual && !mangaResponse) return pass;
+          if (!st.opts.puzzle && !ownBattle && !usual && !timedResponse) return pass;
           const labels = req.options.map((o) => (o.pass ? "Don't" : o.label));
           const r = await ask(req.prompt + "\nActivate?  START: Details", labels, true, i => req.options[i].card?.no);
           return r < 0 ? req.options.length - 1 : r;
