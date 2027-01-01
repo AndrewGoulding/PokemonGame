@@ -7001,7 +7001,8 @@
     if (i < 0 || !d.locate(t) || !d.locate(z)) return null;
     if (c.token) { await d.sendToGrave(c, "effect"); return null; }
     const from = d.take(c);
-    const nz = DM.newZone(c, { faceUp: true, placedTurn: d.turn });
+    // A face-down target stays face-down as an Equip Card and grants 0/0.
+    const nz = DM.newZone(c, { faceUp: t.faceUp, placedTurn: d.turn });
     nz.negated = true; nz.data.absorbedBy = z;
     d.players[p].zones[i] = nz;
     await d.equip(nz, z, null);
@@ -7010,7 +7011,7 @@
     return nz;
   }
   const relinquish = (name, extra) => Object.assign({
-    selfStats: (d, z) => { const s = absorbed(d, z); return s ? { setAtk: C.atk(s.card.no), setDef: C.def(s.card.no) } : null; },
+    selfStats: (d, z) => { const s = absorbed(d, z); return s ? { setAtk: s.faceUp ? C.atk(s.card.no) : 0, setDef: s.faceUp ? C.def(s.card.no) : 0 } : null; },
     ignition: {
       can: (d, ctx) => mine(d, ctx) && once(ctx.zone, d) && !absorbed(d, ctx.zone) && d.monsters(1 - ctx.p).length > 0 && d.freeSpellZone(ctx.p) >= 0,
       targetFirst: true, target: (d, link) => H.target(d, link, "Equip which monster to " + name + "?", (z, q) => q !== link.p, { area: "monster", sides: [1 - link.p] }),

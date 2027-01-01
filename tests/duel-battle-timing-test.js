@@ -157,7 +157,25 @@ async function attack(from) {
   assert.equal(d.players[1].lp,4300);
   assert.equal(d.players[0].grave.length,1);
 }
+async function absorption() {
+  for (const name of ["Relinquished", "Thousand-Eyes Restrict"]) {
+    for (const faceUp of [false, true]) {
+      const d = duel((_, req) => req.type === "respond" ? req.options.findIndex(o => o.pass) : 0);
+      d.phase = "main1";
+      const z = d.players[0].zones[0] = D.newZone(card(name));
+      const target = d.players[1].zones[0] = D.newZone(card("Blue-Eyes White Dragon", 1), {faceUp, defense:true});
+      const action = d.mainActions(0).find(o => o.zone === z && o.act === "ignition");
+      assert(action, name);
+      await d.doAction(0, action);
+      const eq = d.players[0].zones.find(o => o?.equippedTo === z);
+      assert.equal(eq.card, target.card);
+      assert.equal(eq.faceUp, faceUp);
+      assert.deepEqual([d.atkOf(z), d.defOf(z)], faceUp ? [3000, 2500] : [0, 0]);
+    }
+  }
+}
 (async()=>{
+  await absorption();
   await catalog();
   await timing();
   await attackChain();

@@ -7,6 +7,7 @@ const DM=DuelMonsters;
 // Controller inputs only. "+" answers a response window, arrays select
 // multiple cards, and -1 stops sending cards for Emergency Provisions.
 // Timing cross-check: https://gamefaqs.gamespot.com/ds/920752-yu-gi-oh-nightmare-troubadour/faqs/38994
+// Ultimate Masters: https://gamefaqs.gamespot.com/gba/930982-yu-gi-oh-ultimate-masters-world-championship-tournament-2006/faqs/41738
 // WC07 original solutions: https://gamefaqs.gamespot.com/ds/937148-yu-gi-oh-world-championship-2007/faqs/47598
 const solutions={
   // Beginner
@@ -84,23 +85,26 @@ const solutions={
     "Ryu-Kishin Powered attacks"
   ],
   16:[
-    "Activate Black Illusion Ritual","Relinquished","Dark Magician","Attack Position","Use Relinquished",
-    "Labyrinth Wall","Activate Contract with the Abyss","The Masked Beast","Magician of Black Chaos",
+    "Activate Contract with the Abyss","Relinquished","Copycat",
+    "Attack Position","Use Relinquished","Labyrinth Wall",
+    "Activate Contract with the Abyss","The Masked Beast","Magician of Black Chaos",
     "Attack Position","Activate Contract with the Abyss","Magician of Black Chaos",
-    "Magician of Black Chaos","Attack Position","Summon Dark Magician Girl","Magician of Black Chaos",
-    "Battle Phase","Relinquished attacks","Blue-Eyes White Dragon","The Masked Beast attacks",
-    "Blue-Eyes White Dragon","Dark Magician Girl attacks"
+    "Magician of Black Chaos","Attack Position","Summon Dark Magician Girl",
+    "Magician of Black Chaos","Battle Phase","Relinquished attacks",
+    "Blue-Eyes White Dragon","The Masked Beast attacks","Blue-Eyes White Dragon",
+    "Dark Magician Girl attacks"
   ],
   17:[
-    "Use Thousand-Eyes Restrict","Blue-Eyes White Dragon","Activate Book of Moon","Thousand-Eyes Restrict",
-    "Flip Summon Thousand-Eyes Restrict","Use Thousand-Eyes Restrict","Blue-Eyes White Dragon",
-    "Summon Tsukuyomi","Thousand-Eyes Restrict","Activate Book of Taiyou","Thousand-Eyes Restrict",
-    "Use Thousand-Eyes Restrict","Blue-Eyes White Dragon","Battle Phase","Thousand-Eyes Restrict attacks"
+    "Use Thousand-Eyes Restrict","Blue-Eyes White Dragon","Summon Tsukuyomi",
+    "Thousand-Eyes Restrict","Flip Summon Thousand-Eyes Restrict","Use Thousand-Eyes Restrict",
+    "Blue-Eyes White Dragon","Battle Phase","Thousand-Eyes Restrict attacks",
+    "Blue-Eyes White Dragon","Book of Moon","Thousand-Eyes Restrict",
+    "Tsukuyomi attacks"
   ],
   18:[
-    "Activate Compulsory Evacuation Device","Blue-Eyes White Dragon","Use Relinquished",
-    "Blue-Eyes White Dragon","Summon Tsukuyomi","Relinquished","Flip Summon Relinquished",
-    "Use Relinquished","Blue-Eyes White Dragon","Battle Phase","Relinquished attacks"
+    "Activate Book of Moon","Blue-Eyes White Dragon","Use Relinquished",
+    "Face-down card","Battle Phase","Relinquished attacks",
+    "Blue-Eyes White Dragon"
   ],
   19:[
     "Activate A Legendary Ocean","Summon Suijin","Mushroom Man","Activate Metamorphosis","Suijin",
@@ -199,14 +203,17 @@ const solutions={
     "End Turn","Berserk Gorilla"
   ],
   34:[
-    "Summon Archfiend of Gilfer","Banisher of the Light","Activate Book of Moon","Jinzo",
-    "Activate Graverobber","Invigoration","Activate Graverobber","Lightning Vortex","Activate Graverobber",
-    "Nitro Unit","Activate Lightning Vortex","Woodland Sprite","Activate Dimension Distortion",
-    "Woodland Sprite","Attack Position","Set The Spell Absorbing Life","Activate The Spell Absorbing Life",
-    "Activate Invigoration","Woodland Sprite","Activate Nitro Unit","Jinzo",
-    "Attack Position: Man-Eater Bug","Battle Phase","Archfiend of Gilfer attacks","Jinzo",
-    "Woodland Sprite attacks","Man-Eater Bug attacks","End Battle Phase","Use Woodland Sprite",
-    "Activate Ookazi"
+    "Summon Archfiend of Gilfer","Banisher of the Light","Activate Book of Moon",
+    "Jinzo","Activate Graverobber","Invigoration",
+    "Activate Graverobber","Lightning Vortex","Activate Graverobber",
+    "Nitro Unit","Activate Lightning Vortex","Woodland Sprite",
+    "Activate Dimension Distortion","Woodland Sprite","Attack Position",
+    "Activate Temple of the Kings","Set The Spell Absorbing Life","Activate The Spell Absorbing Life",
+    "Activate Invigoration","Woodland Sprite","Activate Nitro Unit",
+    "Jinzo","Attack Position: Man-Eater Bug","Battle Phase",
+    "Archfiend of Gilfer attacks","Jinzo","Woodland Sprite attacks",
+    "Man-Eater Bug attacks","End Battle Phase","Use Woodland Sprite",
+    "Activate Cemetary Bomb"
   ],
   35:[
     "Activate Polymerization","Blue-Eyes Ultimate Dragon","Yes","Attack Position",
@@ -243,10 +250,12 @@ const solutions={
     "Magician of Faith attacks","Wynn the Wind Charmer attacks"
   ],
   40:[
-    "Summon Maju Garzett",[0,2],"Ultimate Offering","Activate Lightning Vortex","Ojama Trio",
-    "Activate Ultimate Offering","Activate Monster Reincarnation","Gandora the Dragon of Destruction",
-    "Makyura the Destructor","Use Ultimate Offering","Summon Makyura the Destructor","Battle Phase",
-    "Maju Garzett attacks","Makyura the Destructor attacks"
+    "Activate Lightning Vortex","Makyura the Destructor","Activate Ultimate Offering",
+    "Activate Monster Reincarnation","Maju Garzett","Makyura the Destructor",
+    "Summon Makyura the Destructor","Attack Position: Gear Golem the Moving Fortress","Battle Phase",
+    "Gear Golem the Moving Fortress attacks","Servant of Catabolism attacks","Makyura the Destructor attacks",
+    "End Battle Phase","Activate Ojama Trio","Use Ultimate Offering",
+    "Summon Gandora the Dragon of Destruction",[0, 1],"Use Gandora the Dragon of Destruction"
   ],
   wc07_15: [
     "Summon Luster Dragon #2","Goblin Attack Force","Activate Demotion",
@@ -449,8 +458,8 @@ function attempt(row,steps){
     assert.equal(standard.over?.winner,0,row.id+" regular duel");
     assert.equal(inputs.length,0,row.id+" unused regular duel steps");
   }
-  assert.equal(cards.length,3197);
-  assert.equal(new Set(cards).size,527);
+  assert.equal(cards.length,3195);
+  assert.equal(new Set(cards).size,526);
 
 
   assert.equal(JSON.stringify(DUEL_PUZZLES),snapshot);
