@@ -3380,13 +3380,13 @@
     card[2] = "effect";
     const count = DM.tributesFor(no);
     card[1] = [
-      'You must control "Toon World" to Normal Summon or Set this card (' + count + ' Tribute' + (count === 1 ? '' : 's') + ').',
-      'Cannot be Special Summoned. Cannot attack the turn it is Summoned.',
+      'You must control "Toon World" to Normal Summon or Set this card' + (count ? ' (' + count + ' Tribute' + (count === 1 ? '' : 's') + ')' : '') + '.',
+      'Cannot attack the turn it is Summoned.',
       'If you lose your last face-up "Toon World", destroy this card.',
       'Can attack directly unless your opponent controls a face-up Toon. If they do, this card must attack a Toon.',
       bonus
     ].filter(Boolean).join(" ");
-    define(no, { toon: true, normalIf: hasWorld, flipIf: hasWorld, noSpecial: true, noAttackOnSummonTurn: true,
+    define(no, { toon: true, normalIf: hasWorld, flipIf: hasWorld, noAttackOnSummonTurn: true,
       cannotAttack: (d, z, p) => z.data.flipTurn === d.turn || !hasWorld(d, p),
       directAttack: (d, z, p) => !opposingToon(d, p),
       canTarget: (d, z, p, target) => !opposingToon(d, p) || faceUpToon(target) });

@@ -374,8 +374,9 @@
       top.text("Inventory", 24, 10, YELLOW, SHADE);
       for (let r = 0; r < shown; r++) {
         const k = st.inv.top + r, row = rows[k], c = k === st.inv.i ? YELLOW : WHITE, y = 26 + 11 * r;
-        top.text(row.label, 32, y, c, SHADE, "small");
-        const v = String(row.count); top.text(v, 216 - top.textWidth(v, "small"), y, c, SHADE, "small");
+        const v = String(row.count), countX = 216 - top.textWidth(v, "small");
+        fitText(top, row.label, 32, y, countX - 32 - 6, c, SHADE, "small");
+        top.text(v, countX, y, c, SHADE, "small");
         if (k === st.inv.i) top.text("▶", 22, y, c, SHADE, "small");
       }
       g.fillStyle = YELLOW_CSS;
@@ -398,7 +399,11 @@
     if (st.message) {
       const ml = st.message.split("\n"), mh = 12 + 14 * ml.length;
       g.fillStyle = "#c8a020"; g.fillRect(16, 60, 208, mh); g.fillStyle = BLUE_BOX; g.fillRect(17, 61, 206, mh - 2);
-      ml.forEach((l, i) => top.text(l, 24, 64 + 14 * i, WHITE, SHADE));
+      ml.forEach((l, i) => {
+        const y = 64 + 14 * i;
+        if (st.inv) fitText(top, l, 24, y, 192, WHITE, SHADE);
+        else top.text(l, 24, y, WHITE, SHADE);
+      });
     }
     finish(g, null, top);
   }
@@ -577,7 +582,7 @@
       const row = rows[i];
       if (row.pack && row.count) {
         se();
-        const n = await howMany(Math.min(99,row.count), (n) => "Open how many\n" + row.label + "s?");
+        const n = await howMany(Math.min(99,row.count), () => row.label + "\nOpen how many?");
         if (n) { await st.opts.openPack(row.pack, n); clamp(); }
         continue;
       }

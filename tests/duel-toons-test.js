@@ -30,13 +30,21 @@ async function test() {
       assert.deepEqual(actions(),[],name);
       me.zones[i] = zone("Kuriboh");
     }
-    assert.equal(await d.specialSummon(0,c),null,name);
+    const description = YUGIOH_CARDS.cards[c.no][1];
+    assert.doesNotMatch(description, /Cannot be Special Summoned|0 Tributes/i, name);
+    if (cost) assert(description.includes(cost === 1 ? "(1 Tribute)" : "(2 Tributes)"), name);
+    const copy = card(name);
+    me.hand.push(copy);
+    assert(await d.specialSummon(0,copy),name);
+    assert(!me.normalSummoned);
+    await d.destroy(d.monsters(0).find(m=>m.card===copy),"effect");
+    assert(me.grave.includes(copy));
     const opts = actions();
     assert.deepEqual(opts.map(a=>[a.act,a.tributes]),[["summon",cost],["set-monster",cost]],name);
     await d.doAction(0,opts[0]);
     const z = d.monsters(0).find(m=>m.card===c), e = D.effectOf(c.no);
     assert(me.normalSummoned);
-    assert.equal(me.grave.length,cost);
+    assert.equal(me.grave.length,cost+1);
     assert(!d.canAttack(z,0),name);
     d.turn+=2;
     assert(d.canAttack(z,0),name);
@@ -55,7 +63,10 @@ async function test() {
     assert(me.grave.includes(c),name);
     assert(them.zones[1]);
     me.zones[5] = zone("Toon World");
-    assert.equal(await d.specialSummon(0,c),null,name);
+    const revived = await d.specialSummon(0,c);
+    assert(revived,name);
+    assert(!d.canAttack(revived,0),name);
+    await d.destroy(revived,"effect");
 
     const set = zone(name);
     me.zones[0] = set;
