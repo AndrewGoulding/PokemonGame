@@ -251,7 +251,7 @@ window.Kart = (() => {
     if(k.item===null||k.hit)return;
     const kind=k.item;
     if(!--k.uses)k.item=null;
-    const others=pack.filter(o=>o!==k&&!o.ghost&&o.d<3*r.track.length).sort((a,b)=>b.d-a.d);
+    const others=pack.filter(o=>o!==k&&!o.ghost&&!o.finish&&!o.rescue&&o.crossings<3).sort((a,b)=>b.d-a.d);
     if(kind===7)k.boost=k.dash=KART_ROM.timers.mushroom;
     else if(kind===10){k.star=KART_ROM.timers.star;k.hit=k.shrink=k.ghost=0;}
     else if(kind===11){
@@ -330,6 +330,7 @@ window.Kart = (() => {
     }
     for(const s of r.shots){
       if(s.kind!==5){
+        if(s.target&&(s.target.finish||s.target.rescue||s.target.ghost))s.target=null;
         if(s.target)s.angle=Math.atan2(s.target.y-s.y,s.target.x-s.x);
         const dx=1.55*Math.cos(s.angle),dy=1.55*Math.sin(s.angle);
         if(!s.target&&r.track.tile(s.x+dx,s.y+dy)>=128){
@@ -620,8 +621,8 @@ window.Kart = (() => {
     const offset=Math.round((t.path[near].d-d)/t.length);
     r.d=(r.crossings+offset)*t.length+d;
   }
-  function beginRescue(r,tile){
-    const t=r.track,m=r.motion;
+  function beginRescue(r,tile,t=r.track,engine=r.engine){
+    const m=r.motion;
     // 39828. The last checkpoint uses the preceding target so a
     // rescue doesn't carry the racer over the line.
     const index=Math.min(r.checkpoint+1,t.gates-1);
@@ -634,9 +635,9 @@ window.Kart = (() => {
     r.vz=r.hit=r.boost=r.dash=r.speed=r.spinTime=r.spinAngle=0;
     r.pendingHop=r.hopping=r.ramp=r.lastGas=r.held=false;
     clearDrift(r);
-    r.motion={...KartMotion.setup(r.driver,r.engine),heading:m.heading,travel:m.heading};
+    r.motion={...KartMotion.setup(r.id,engine),heading:m.heading,travel:m.heading};
   }
-  function rescue(r,k){
+  function rescue(r,k,t=r.track){
     const a=r.rescue,m=r.motion,oldY=r.y,oldX=r.x;
     const age=++a.age;
     if(age===2){r.x+=a.dx;r.y+=a.dy;}
@@ -653,8 +654,16 @@ window.Kart = (() => {
     }else{
       r.air-=128;
       if(r.air<=0){
-        r.released={frame:r.frames,coins:Math.min(2,r.coins)};
+        if(r.track)r.released={frame:r.frames,coins:Math.min(2,r.coins)};
         r.air=0;r.rescue=null;
+        // Rivals mirror the player's coin count. Resume waypoint steering
+        // on the next tick without taking coins or sampling player inputs.
+        if(!r.track){
+          r.aim=null;
+          r.invulnerable=90;
+          progress(r,r.y,r.x,t);
+          return;
+        }
         r.coins=Math.max(0,r.coins-2);
         r.invulnerable=90;
         // Landing accepts throttle immediately. A well-timed restart
@@ -666,7 +675,7 @@ window.Kart = (() => {
     }
     // During descent the engine takes one throttle sample every eight
     // frames. Holding gas too early causes a burnout on release.
-    if(a.lower&&r.rescue){
+    if(r.track&&a.lower&&r.rescue){
       if(!r.rev)r.burnout=false;
       if(r.burnout)r.rev=Math.max(0,r.rev-(k.a?16:64));
       if(r.frames%8===(r.trial?2:1)){
@@ -675,7 +684,7 @@ window.Kart = (() => {
       }
     }
     // The horizontal carry is committed after the checkpoint sample.
-    progress(r,oldY,oldX);
+    if(r.track)progress(r,oldY,oldX);
   }
   function drive(r,k){
     const t=r.track,m=r.motion,tile=t.tile(r.x,r.y);
@@ -898,6 +907,27 @@ window.Kart = (() => {
     else r.rev=Math.min(2048+512*r.engine,r.rev+4*r.engine);
   }
 
+  function recoverRival(r,b,tile){
+    const t=r.track;
+    beginRescue(b,tile,t,r.engine);
+    b.bump=b.blocked=0;b.rebound=null;
+    // A waypoint can lie on a barrier or a broken tile. Search outward
+    // from the original landing rather than awarding another checkpoint.
+    const a=b.rescue;
+    const safe=(x,y)=>{const v=t.tile(x,y);return v>=0x40&&v<128;};
+    if(safe(a.x,a.y))return;
+    for(let d=1;d<=12;d++)for(let i=-d;i<=d;i++){
+      for(const [dx,dy] of [[i,d],[i,-d],[d,i],[-d,i]]){
+        if(safe(a.x+dx,a.y+dy)){a.x+=dx;a.y+=dy;return;}
+      }
+    }
+  }
+  // Rivals crossing on the same tick retain grid order. An unfinished
+  // kart cannot win on projected distance around the finish line.
+  function standings(r){
+    return [...r.bots,r].sort((a,b)=>
+      (a.finish??Infinity)-(b.finish??Infinity)|| (a.finish?0:b.d-a.d));
+  }
   function tick(r,k){
     if(r.done)return;
     const t=r.track,pack=[r,...r.bots];
@@ -913,8 +943,8 @@ window.Kart = (() => {
     // Mushroom acceleration starts one tick after the input.
     const mushroom=k.use&&!r.rescue&&r.item===7&&!r.hit;
     if(k.use&&!r.rescue&&!mushroom)use(r,r,pack);
-    r.wasAirborne=!!(r.air||r.hopping);
     for(const o of pack){
+      o.wasAirborne=!!(o.air||o.hopping);
       if(!o.rescue)KartMotion.fall(o);
       if(o.wait)spin(r,o,pack,k.use);
     }
@@ -937,23 +967,24 @@ window.Kart = (() => {
     if(r.burnout&&!r.rescue)coolEngine(r,k);
     // Resolve CPU pairs before advancing their checkpoints and steering.
     for(const [i,b] of r.bots.entries()){
-      if(b.finish)continue;
+      if(b.finish||b.rescue)continue;
       b.incomingTravel=b.motion.travel;
       const {dx,dy}=b.rebound??KartMotion.displacement(b.motion);
       b.inX=dx*1024;b.inY=dy*1024;
       if(!b.bump)b.rebound=null;
-      for(let j=0;j<i;j++)if(!r.bots[j].finish)collide(r.bots[j],b,r);
+      for(let j=0;j<i;j++)if(!r.bots[j].finish&&!r.bots[j].rescue)collide(r.bots[j],b,r);
     }
     for(const b of r.bots){
       if(b.finish)continue;
+      if(b.rescue){rescue(b,null,t);continue;}
       // Wait for an open straight to boost and a nearby opponent
       // for aimed shots. Don't hold a blocked item for an entire lap.
       if(b.item!==null){
         b.hold=(b.hold||0)+1;
         const gap=b.item===5?-1:1;
-        const nearby=pack.some(o=>o!==b&&!o.ghost&&gap*(o.d-b.d)>0&&close(b,o,32));
+        const nearby=pack.some(o=>o!==b&&!o.ghost&&!o.finish&&!o.rescue&&gap*(o.d-b.d)>0&&close(b,o,32));
         const ready=b.item===7?Math.abs(Math.sin(t.at(b.d+22).angle-b.angle))<.25:
-          b.item===11?pack.some(o=>o!==b&&o.item!==null):b.item>=10||b.item===4||nearby;
+          b.item===11?pack.some(o=>o!==b&&!o.finish&&!o.rescue&&!o.ghost&&o.item!==null):b.item>=10||b.item===4||nearby;
         if(!b.hit&&!b.air&&((ready&&b.hold>=12)||b.hold>=150)){
           use(r,b,pack);b.hold=0;
         }
@@ -966,9 +997,22 @@ window.Kart = (() => {
       b.x+=b.rebound?.dx??b.inX/1024;
       b.y+=b.rebound?.dy??b.inY/1024;
       if(b.bump&&!b.rebound){b.x+=b.pushX*b.bump/KART_ROM.contact.cool;b.y+=b.pushY*b.bump/KART_ROM.contact.cool;}
+      // Keep the component along a wall. If both axes are obstructed
+      // for a full second, tow the rival back onto the racing line.
+      if(b.air<KART_ROM.contact.height&&t.tile(b.x,b.y)>=128){
+        if(t.tile(b.prevX,b.y)<128)b.x=b.prevX;
+        else if(t.tile(b.x,b.prevY)<128)b.y=b.prevY;
+        else {b.x=b.prevX;b.y=b.prevY;}
+        b.blocked=(b.blocked||0)+1;
+        if(b.blocked>=60){recoverRival(r,b,0x26);continue;}
+      }else b.blocked=0;
       const lap=b.crossings;
       progress(b,b.prevY,b.x,t);
-      if(b.crossings>=3)b.finish=r.frames;
+      if(b.crossings>=3){
+        b.finish=r.frames;
+        b.item=null;b.uses=b.wait=0;
+        continue;
+      }
       if(b.crossings>lap&&b.crossings>0&&b.crossings<3){
         const rank=pack.filter(o=>o.d>b.d).length;
         b.line=t.raw.plan[5*rank+b.crossings];
@@ -976,6 +1020,10 @@ window.Kart = (() => {
       b.angle=KartMotion.cpuTurn(b.motion,r.engine,b.pace,aim);
       const tile=t.tile(b.x,b.y);
       if(!b.air){
+        if(!b.wasAirborne&&tile>=0x20&&tile<=0x28){
+          recoverRival(r,b,tile);
+          continue;
+        }
         if(tile===0x16)b.boost=b.dash=KART_ROM.timers.pad;
         if(tile===0x10||tile===0x12)KartMotion.launch(b,tile,t.raw.theme);
       }
@@ -992,10 +1040,11 @@ window.Kart = (() => {
     for(const b of r.bots){
       if(((r.frames+b.gridSlot)&7)===4)b.pace=paceFor(r,order,order.indexOf(b));
     }
-    const active=pack.filter(o=>!o.rescue&&o.d<3*t.length);
+    const active=pack.filter(o=>!o.rescue&&!o.finish&&o.crossings<3);
     if(active[0]===r)for(let i=1;i<active.length;i++)collide(r,active[i],r);
     objects(r,active);
-    r.rank=1+r.bots.filter(b=>b.d>r.d).length;
+    if(r.crossings>=3)r.finish=r.frames;
+    r.rank=r.finish?standings(r).indexOf(r)+1:1+r.bots.filter(b=>b.finish||b.d>r.d).length;
     r.lap=clamp(1+r.crossings,1,3);
     r.done=r.crossings>=3;
   }
@@ -1008,5 +1057,5 @@ window.Kart = (() => {
     wallet.kingdomCoins+=earned;
     return earned;
   }
-  return {trialEngine,routes,cups,points,drivers,gate,spawn,start,gridFrames,countdown,tick,time,wrap,names,hz,collect};
+  return {trialEngine,routes,cups,points,drivers,gate,spawn,start,gridFrames,countdown,tick,standings,time,wrap,names,hz,collect};
 })();

@@ -15,8 +15,20 @@ const T=require("./lib"),assert=require("node:assert/strict");
     throw Error(JSON.stringify(await state()));
   }
   try{
-    await s.boot();await s.wait(500);await s.shot("gate");
-    await until(a=>a[0].map==="MushroomKingdom",true);await s.wait(1600);await s.shot("plaza");
+    await s.boot();await s.eval(()=>Screen.setCharDelay(1));await s.wait(500);await s.shot("gate");
+    async function worldMap(){
+      await s.press("z");
+      await s.page.waitForFunction(()=>GbaMenus.showing==="yesno");
+      await s.press("z");
+      await s.page.waitForFunction(()=>document.getElementById("overlay-full").dataset.kingdom==="map");
+    }
+    await worldMap();
+    for(const direction of "RRDDDDRRRRRRRR"){
+      await s.press(direction==="R"?"ArrowRight":"ArrowDown");
+      await s.wait(210);
+    }
+    await s.press("z");
+    await until(a=>a[0].map==="MushroomKingdom");await s.wait(1600);await s.shot("plaza");
     const riders=await s.eval(async()=>{
       await RacePortraits.ready;
       return Object.keys(REALM_RACES).map(race=>{
@@ -69,7 +81,8 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.wait(600);
     for(let i=0;i<6&&(await state())[0].x>8;i++)await s.walk("left",1);
     await s.walk("down",3);
-    await until(a=>a[0].map==="RealmHub",true);
+    await worldMap();await s.press("x");
+    await until(a=>a[0].map==="RealmHub");
     assert.deepEqual(missing.filter(u=>u!=="/favicon.ico"),[]);
     assert.deepEqual(s.errors.filter(e=>!e.startsWith("Failed to load resource:")),[]);
     console.log("Kart gate, Cup start, pause, quit, Trial finish and return passed.");

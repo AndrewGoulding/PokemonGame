@@ -31,6 +31,7 @@ for driver in 0 1 2 3 4 5 6 7 8; do
   node tests/kart-test.js --gp --driver=$driver || exit 1
 done
 node tests/kart-test.js --cpu
+node tests/kart-race-test.js
 node tests/kart-trace-test.js --browser
 node tests/kart-surface-test.js --browser
 node tests/browser/kart-cups.js
@@ -138,9 +139,27 @@ authoritative. The descriptive names and simplified artwork are
 interpretations. The 20 Extra courses have empty placed-object lists
 and still use their terrain data.
 
+### Grand Prix recovery and scoring
+
+Grounded rivals check the same fall tiles as the player. They use the
+existing checkpoint target, pickup delays and descent animation. During
+pickup they cannot be hit, use items or earn laps. The rival coin balance
+continues to mirror the player. A blocked landing uses a nearby road
+tile. Rivals slide along barriers and get a tow after 60 consecutive
+blocked frames. These are native recovery rules. The recorded cartridge
+pickup comparisons below cover the player only.
+
+The HUD and cup points use finish ticks first, then projected distance
+for racers still on the course. Same-tick finishers keep grid order.
+Finished racers release held item capacity and cannot attract homing
+shells. The race clock preserves item and reset taps between ticks.
+Run `node tests/kart-race-test.js` for the controlled hazard, wall,
+targeting, scoring and input cases. The browser route enters through the
+World 1 map and returns through the kart node.
+
 ### Remaining differences
 
-Rivals can still cut through terrain on tight bends. The opening grid
+Rival off-road speed and wall responses remain approximate. The opening grid
 uses Mario’s observed opponents for both Mario and the trainer, who
 shares his handling. Other drivers retain the realm’s roster order.
 Cup scores and initial grid order approximate rival priority. Leader

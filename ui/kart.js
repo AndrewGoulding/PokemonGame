@@ -299,6 +299,16 @@ window.KartScreen = (() => {
       for(const b of r.bots){
         if(b.finish||wrap(b.d-r.d+8,t.length)>97)continue;
         project(b,()=>{
+          if(b.rescue){
+            const pose=rescuePose(b);
+            g.save();g.translate(-120,-145);
+            pickup(g,b,pose,textures.rescue);
+            g.restore();
+            if(pose.hidden)return;
+            g.translate(0,-pose.lift);
+            kart(g,b.id,0,0,frame,Math.cos(b.angle-yaw)<0,0,true);
+            return;
+          }
           effects(b);
           const route=t.lines[b.line],ahead=route.at(b.d*route.length/t.length+10);
           const turn=Math.sin(ahead.angle-b.angle);
@@ -430,11 +440,19 @@ window.KartScreen = (() => {
       if(!action||e.repeat)return;
       advance(e.timeStamp);
       const down=e.type==="keydown";
-      if(!down){keys[action]=false;return;}
+      // A short tap may start and end between two simulation ticks.
+      // Consume one-shot actions on the tick, not on key release.
+      if(!down){
+        if(action!=="use"&&action!=="reset")keys[action]=false;
+        return;
+      }
       if(confirming){
         if(action==="a")quit=true;
         if(action==="b"||action==="pause")confirming=false;
-      }else if(action==="pause")paused=!paused;
+      }else if(action==="pause"){
+        paused=!paused;
+        keys.use=keys.reset=false;
+      }
       else if(paused && action==="b")confirming=true;
       else if(!paused)keys[action]=true;
     }
@@ -619,7 +637,7 @@ window.KartScreen = (() => {
       }
       lastRace=r;
       priorCoins+=r.coins;
-      const order=[...r.bots,{id:driver,d:r.d}].sort((a,b)=>(a.finish??Infinity)-(b.finish??Infinity)||b.d-a.d);
+      const order=Kart.standings(r);
       order.forEach(({id},place)=>score[id]+=Kart.points[place]);
       const podium=order.map(b=>b.id).sort((a,b)=>score[b]-score[a]);
       await say([r.track.name+" • Place "+r.rank+"/8\n"+time(r.clock)+"   Coins +"+r.coins,
