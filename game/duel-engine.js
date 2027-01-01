@@ -1145,7 +1145,10 @@
         // A Spell cannot supply its own negation. Resolving Synchronic
         // Ability here for Spell checks would ask whether it negates itself.
         const e = this.fieldEffect(z,kind==="spell");
-        if (e && (kind === "trap" ? e.negatesTraps : e.negatesSpells)) return true;
+        if (!e || !(kind === "trap" ? e.negatesTraps : e.negatesSpells)) continue;
+        // A suppressed Trap (e.g. Imperial Order under Jinzo) cannot negate Spells.
+        if (kind === "spell" && CardInfo.isTrap(z.card.no) && this.negated("trap", z)) continue;
+        return true;
       }
       return false;
     },
@@ -3066,8 +3069,13 @@
   define("Spellbinding Circle", { activate: { can: (d, ctx) => d.monsters(1 - ctx.p).length > 0, target: (d, link) => pickMon(d, link, "Bind which monster?", null, [1 - link.p]),
     resolve: async (d, link) => { const z = t0(d, link); if (z && link.zone) { link.zone.data.bound = z; z.data.boundBy = link.zone; } } },
     onLeave: async (d, z) => { const m = z.data.bound; if (m) m.data.boundBy = null; } });
-  define("Shadow Spell", { activate: { can: (d, ctx) => up(d, 1 - ctx.p).length > 0, target: (d, link) => pickMon(d, link, "Bind which monster?", (z) => z.faceUp, [1 - link.p]),
-    resolve: async (d, link) => { const z = t0(d, link); if (z && link.zone) { link.zone.data.bound = z; z.data.boundBy = link.zone; await d.addLink(z,{ from: link.zone, kind: "continuous", stats: { atk: -700 } }); } } },
+  function bindShadowSpell(d, source, target) {
+    source.data.bound = target;
+    target.data.boundBy = source;
+    return d.addLink(target, { from: source, kind: "continuous", stats: { atk: -700 } });
+  }
+  define("Shadow Spell", { bindTarget: bindShadowSpell, activate: { can: (d, ctx) => up(d, 1 - ctx.p).length > 0, target: (d, link) => pickMon(d, link, "Bind which monster?", (z) => z.faceUp, [1 - link.p]),
+    resolve: async (d, link) => { const z = t0(d, link); if (z && link.zone) await bindShadowSpell(d, link.zone, z); } },
     onLeave: async (d, z) => { const m = z.data.bound; if (m) m.data.boundBy = null; } });
   define("Nightmare Wheel", { activate: { can: (d, ctx) => d.monsters(1 - ctx.p).length > 0, target: (d, link) => pickMon(d, link, "Bind which monster?", null, [1 - link.p]),
     resolve: async (d, link) => { const z = t0(d, link); if (z && link.zone) { link.zone.data.bound = z; z.data.boundBy = link.zone; } } },
@@ -4768,6 +4776,9 @@
     const ok = await target0.call(this, d, link, prompt, filter, opts);
     if (!ok || !link || !link.targets || !link.targets.length || link.watched || typeof link.resolve !== "function") return ok;
     link.watched = true;
+    // Konami FAQ 9469: Book of Taiyou targets a face-down Spirit Reaper.
+    // Its self-destruction needs a face-up target both now and after resolution.
+    const faceUpTargets = new Set(link.targets.filter(z => z.faceUp));
     for (const z of link.targets) { const e = d.live(z); if (e && e.whenTargeted && d.locate(z)) await e.whenTargeted(d, z, ctl(d, z), link); }
     const r0 = link.resolve;
     link.resolve = async (d2, l) => {
@@ -4780,7 +4791,7 @@
         if (l.negated) return;
       }
       await r0(d2, l);
-      for (const z of ts) { const e = d2.live(z); if (e && e.afterTargeted && d2.locate(z)) await e.afterTargeted(d2, z, ctl(d2, z), l); }
+      for (const z of ts) { const e = d2.live(z); if (faceUpTargets.has(z) && e && e.afterTargeted && d2.locate(z)) await e.afterTargeted(d2, z, ctl(d2, z), l); }
     };
     return ok;
   };

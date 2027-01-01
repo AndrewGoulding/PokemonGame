@@ -34,9 +34,21 @@ def parse_puzzle(file, data, lookup):
             side[dest] = [card(f'{key}_{i:03}') for i in range(int(fields.pop(key)))]
         players.append(side)
     equips = []
-    while f'EquipAct{len(equips):03}_Type' in fields:
-        key = f'EquipAct{len(equips):03}_'
-        assert fields.pop(key+'Type') == 'EQUIPMENT'
-        equips.append([int(fields.pop(key+k)) for k in ('SrcPlayer','SrcLocate','DstPlayer','DstLocate')])
+    continuous = None
+    index = 0
+    while f'EquipAct{index:03}_Type' in fields:
+        key = f'EquipAct{index:03}_'
+        index += 1
+        kind = fields.pop(key+'Type')
+        link = [int(fields.pop(key+k)) for k in ('SrcPlayer','SrcLocate','DstPlayer','DstLocate')]
+        if kind == 'DURINGFACE':
+            assert continuous is None
+            continuous = link
+        else:
+            assert kind == 'EQUIPMENT'
+            equips.append(link)
     assert not fields, (file, fields)
-    return dict(id=Path(file).stem, players=players, equips=equips)
+    row = dict(id=Path(file).stem, players=players, equips=equips)
+    if continuous:
+        row['continuous'] = continuous
+    return row

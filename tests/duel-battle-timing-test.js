@@ -193,7 +193,25 @@ function ritualAndRevivalRequirements() {
   them.grave.push(card("Blue-Eyes White Dragon", 1));
   assert(available("The Shallow Grave"));
 }
+function suppressedSpellNegation() {
+  const d = duel();
+  const order = d.players[0].zones[5] = D.newZone(card("Imperial Order"));
+  const jinzo = d.players[1].zones[0] = D.newZone(card("Jinzo",1));
+  assert.equal(d.live(order),null);
+  assert(!d.negated("spell"));
+  jinzo.faceUp = false;
+  assert(d.negated("spell"));
+  jinzo.faceUp = true;
+  assert(!d.negated("spell"));
+  jinzo.negated = true;
+  assert(d.negated("spell"));
+  d.players[1].zones[5] = D.newZone(card("Royal Decree",1));
+  assert(!d.negated("spell"));
+  d.players[1].zones[1] = D.newZone(card("Spell Canceller",1));
+  assert(d.negated("spell"));
+}
 (async()=>{
+  suppressedSpellNegation();
   ritualAndRevivalRequirements();
   await absorption();
   await catalog();

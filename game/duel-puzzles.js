@@ -30,6 +30,11 @@ window.DuelPuzzles=(()=>{
     }
     // Initial links are already resolved. Do not pay costs, trigger
     // responses or count them as spell activations this turn.
+    if(puzzle.continuous){
+      const [p,i,q,j]=puzzle.continuous;
+      const source=d.players[p].zones[i];
+      DM.effectOf(source.card.no).bindTarget(d,source,d.players[q].zones[j]);
+    }
     for(const [p,i,q,j] of puzzle.equips){
       const eq=d.players[p].zones[i],target=d.players[q].zones[j];
       const effect=DM.effectOf(eq.card.no);
