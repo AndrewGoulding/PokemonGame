@@ -834,8 +834,7 @@
   // opponent's along its top (theirs from their side: their first zone at your right); the piles at the corners
   // (your deck at the bottom right, your Fusion Deck at the bottom left, theirs opposite), the Graveyards and the
   // Field Spells' zones beside the monsters' rows.
-  const row = (y0, y1, top, bottom) => top.slice(0, 5).map((x, i) => [[x, y0], [top[i + 1], y0], [bottom[i + 1], y1], [bottom[i], y1]]);
-  const quad = (x0, x1, y0, x2, x3, y1) => [[x0, y0], [x1, y0], [x3, y1], [x2, y1]];
+  const {row,quad,at,centre,shape} = window.DuelMat;
   const FIELD = [
     { mon: row(65, 84, [54, 78, 105, 134, 161, 185], [48, 75, 104, 135, 164, 191]), st: row(88, 111, [46, 73, 103, 136, 166, 193], [40, 69, 102, 137, 170, 199]),
       field: quad(30, 47, 65, 23, 41, 84), grave: quad(192, 209, 65, 198, 216, 84), banished: quad(214, 229, 65, 221, 238, 84),
@@ -844,19 +843,6 @@
       field: quad(185, 200, 42, 190, 206, 57), grave: quad(39, 54, 42, 33, 49, 57), banished: quad(20, 33, 42, 12, 27, 57),
       deck: quad(46, 60, 27, 42, 56, 38), fusion: quad(179, 193, 27, 183, 197, 38), pile: { deck: ["pile-opp-left", 40, 24], fusion: ["pile-opp-right", 176, 24] } }
   ];
-  // (A point in a quad: u across it, v down it.)
-  function at(q, u, v) {
-    const tx = q[0][0] + (q[1][0] - q[0][0]) * u, ty = q[0][1] + (q[1][1] - q[0][1]) * u;
-    const bx = q[3][0] + (q[2][0] - q[3][0]) * u, by = q[3][1] + (q[2][1] - q[3][1]) * u;
-    return [tx + (bx - tx) * v, ty + (by - ty) * v];
-  }
-  const centre = (q) => at(q, 0.5, 0.5);
-  function shape(g, q, u0, u1, v0, v1, fill, dy) {
-    const pts = [at(q, u0, v0), at(q, u1, v0), at(q, u1, v1), at(q, u0, v1)];
-    g.beginPath();
-    pts.forEach(([x, y], i) => (i ? g.lineTo : g.moveTo).call(g, Math.round(x), Math.round(y) + (dy || 0)));
-    g.closePath(); g.fillStyle = fill; g.fill();
-  }
   // The kinds' colours, the hand's cards' (their palettes' last four: dark to light), and the backs'.
   const COLOURS = { normal: ["#847b18", "#a5a539", "#cece5a", "#f7f77b"], effect: ["#ad5a00", "#de8c10", "#ffa521", "#ffce7b"], fusion: ["#6b009c", "#9431bd", "#bd63de", "#e79cff"],
     ritual: ["#426bd6", "#2984e7", "#109cef", "#00bdff"], spell: ["#007b29", "#00a54a", "#00d66b", "#00ff94"], trap: ["#940073", "#bd318c", "#ef63ad", "#ff9cef"] };

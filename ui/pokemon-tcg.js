@@ -124,5 +124,5 @@ window.PokemonCardCatalog = (() => {
       canvas.classList.add("hidden");
     }
   }
-  return {open};
+  return {open,details};
 })();

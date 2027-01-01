@@ -3052,12 +3052,13 @@
       const room = isHoenn(player.location.map) && hoennDecor.contextOf(player.location.map) === "room";
       const items = ["Item storage", "Mailbox"];
       if (room) items.push("Decoration");
-      items.push("Card catalog", "Turn off");
+      items.push("Card catalog", "Card duel", "Turn off");
       const { index } = await pcMenu(items, { width: 13 });
       if (index === 0) await itemStorage();
       else if (index === 1) await say("There's no mail here.");
       else if (items[index] === "Decoration") { Screen.say(""); await hoennDecor.menu("room", player.location.map); }
       else if (items[index] === "Card catalog") { Screen.say(""); await PokemonCardCatalog.open($("#overlay-full")); }
+      else if (items[index] === "Card duel") { Screen.say(""); await PokemonDuelScreen.open($("#overlay-full")); }
       else { Screen.say(""); return; }
     }
   }
