@@ -185,14 +185,6 @@ window.DominoStory = (() => {
   // These are spectator scenes. Each runs inside a one-time story transition
   // (boarding, a first victory or first entering the hall), never a duel reward.
   const cutaways={
-    cabin:["Private cabin",["Mai","mai"],["Rex","rex"],[
-      [1,"You get a porthole, a real bed and a lock on the door. Perks of making the finals."],
-      [0,"And you've got a deck. Care to put the room on the line? Shuffle these for me."],
-      [1,"Four calls in a row! I cut that deck myself. How do you know what's coming?"],
-      [0,"You keep watching my hands, Rex. You should be watching your Life Points.", "Harpie Lady"],
-      [1,"Zero?! Aw, great. Where am I supposed to sleep?"],
-      [0,"I hear there's a lovely sea breeze on deck. Don't forget your pillow."]
-    ]],
     glove:["Shell Beach",["Yugi","yami_yugi"],["Mokuba","mokuba"],[
       [1,"I took that kid's glove so I could challenge you. If I beat you, Pegasus might leave my brother's company alone.", "Man-Eating Plant"],
       [0,"Mokuba? You came all this way on your own?", "Winged Dragon, Guardian of the Fortress #1"],
@@ -400,6 +392,11 @@ window.DominoStory = (() => {
     Overworld.removeObject("rd_person_031");
     await speech("Rex","Enjoy that trophy, Weevil. Next time, I'll be ready for that trap.");
     await Overworld.act([{who:"rd_yugi",moves:["face_right"]}]);
+    await speech("Tristan","I kept waiting for Weevil to play his best monster. He had it out there the whole time.");
+    await speech("Joey","Come on, nobody sees a Basic Insect and thinks, 'Better save my trap for that guy.'");
+    await speech("Yugi","That's why it worked. Rex saw an easy attack. Weevil knew exactly what he'd do next.");
+    await speech("Téa","So the next time Joey tells us he's got an easy win, we're all going to worry.");
+    await speech("Joey","Next time I'm checking the back row first!");
     await speech("Yugi","Come back to Kame Game with me! Grandpa will want to hear how Weevil won.");
     f.duelFinalsSeen=true;
   }
@@ -432,6 +429,30 @@ window.DominoStory = (() => {
     g.restore();
   }
   // A CRT and front-loading VCR on the back-room desk.
+  // Upholstered seats on stepped terraces. The front rail covers the seated
+  // spectators' feet, with an aisle on either side of the playing field.
+  function drawStands(g,x,y,front=false){
+    const box=(u,v,w,h,c)=>{g.fillStyle=c;g.fillRect(x+u,y+v,w,h);};
+    for(const [left,count,base] of [[3,9,46],[2,11,29],[1,2,66],[12,2,66],[1,2,84],[12,2,84],[2,2,102],[11,2,102]]){
+      const start=left*16;
+      if(front){
+        box(start,base-2,count*16,3,"#283449");
+        box(start,base-2,count*16,1,"#d2e0e7");
+        continue;
+      }
+      box(start,base-16,count*16,17,"#47576b");
+      for(let i=0;i<count;i++){
+        const u=start+16*i;
+        box(u+1,base-15,14,14,"#301e36");
+        box(u+2,base-14,12,9,"#97324b");
+        box(u+3,base-14,10,2,"#fa8879");
+        box(u+3,base-11,10,5,"#ba404f");
+        box(u+2,base-5,12,3,"#651f42");
+        box(u+3,base-5,10,1,"#ec6b61");
+        for(const a of [1,13])box(u+a,base-8,2,5,"#9aaabd");
+      }
+    }
+  }
   let tapeStart=null;
   function drawTV(g,x,y){
     const rect=(dx,dy,w,h,color)=>{g.fillStyle=color;g.fillRect(x+dx,y+dy,w,h);};
@@ -509,7 +530,7 @@ window.DominoStory = (() => {
       "Clerk: He asked you to meet him at Domino Docks. I've marked it on your map."]);
   }
   // The crossing temporarily replaces the pier backdrop, leaving its normal exits intact.
-  let sailing=false, rescue=null;
+  let rescue=null;
   async function overboard(say) {
     const sheet=new Image();
     sheet.src="assets/world/sprites/rd_joey.png";
@@ -567,8 +588,7 @@ window.DominoStory = (() => {
     }
     g.restore();
   }
-  function drawDeck(g,x,y) {
-    if (!sailing) return;
+  function drawDeck(g,x,y,ready) {
     const rect=(color,u,v,w,h)=>{ g.fillStyle=color; g.fillRect(x+u,y+v,w,h); };
     rect("#15365e",0,-16,240,80);
     rect("#294e78",0,-4,240,4);
@@ -595,6 +615,32 @@ window.DominoStory = (() => {
       rect("#35445b",u,44,5,26);
       rect("#e1e7da",u,44,3,24);
     }
+    // Cabin, brass portholes, door and the gangway at the stern.
+    rect("#20314d",8,31,52,65);
+    rect("#f5e1bd",10,34,48,57);
+    rect("#aab4ba",10,79,48,12);
+    rect("#6b3441",6,28,56,8);
+    rect("#ea805c",7,28,54,3);
+    for(const u of [13,48]){
+      rect("#655448",u,49,8,10);
+      rect("#82d2ea",u+1,50,6,7);
+      rect("#e1f8eb",u+1,50,5,2);
+    }
+    rect("#442739",29,49,18,45);
+    rect("#94443c",31,51,14,40);
+    rect("#c5734f",32,52,12,2);
+    rect("#f9cd66",34,58,8,6);
+    rect("#ffdc75",41,74,3,3);
+    rect("#cbc1ad",28,91,21,4);
+    for(let i=0;i<5;i++){
+      rect("#4c4151",106,139+i*5,28,5);
+      rect("#d8c4ae",108,139+i*5,24,2);
+    }
+    for(const u of [104,133])rect("#e6ebdb",u,136,3,24);
+    if(!ready){
+      rect("#34273a",104,137,32,6);
+      for(let i=0;i<4;i++)rect("#ffbd55",106+i*8,138,4,4);
+    }
     if(rescue)drawRescue(g,x,y);
   }
   async function voyage(say,warp,docks) {
@@ -610,46 +656,70 @@ window.DominoStory = (() => {
       Overworld.removeObject(who);
     }
     await Overworld.act([{who:"player",moves:["walk_up","walk_up","walk_left","walk_up","walk_up","walk_up"]}]);
-    await Overworld.fadeToBlack();
-    const pier=World.map(docks.map), top=pier.top;
-    pier.top=false; // Hide the pier lamps and shrubs above the actors.
-    sailing=true;
-    try {
-      await Overworld.teleport({map:docks.map,x:7,y:7,facing:"up"});
-      guest("rd_yugi",6,5,"right");
-      guest("rd_joey",5,6,"right");
-      guest("rd_tea",9,6,"left");
-      guest("sc_person_49",10,6,"left");
-      await speech("Joey","Serenity sent me a tape. She's scared she'll forget what I look like before I can pay for the operation.");
-      await Overworld.act([{who:"rd_joey",moves:["face_down","delay_24"]},
-        {who:"rd_yugi",moves:["face_left"]},{who:"player",moves:["face_left"]}]);
-      await speech("Joey","Last time I saw her, she was six. I told her I'd always be there for her. Some big brother, huh?");
-      await speech("Téa","Joey, she sent that tape because she knows she can count on you.");
-      await speech("Tristan","Remember how you used to carry her picture in your lunch box? Every kid at school knew that smile.");
-      await speech("Joey","I still carry it. I just don't want her to know how scared I am.");
-      await speech("Yugi","You can tell us, Joey. We'll help you get her that operation.");
-      await speech("Tristan","And when you call her, tell her we're all rooting for her.");
-      await Overworld.act([{who:"rd_joey",moves:["delay_16","face_right"]}]);
-      await speech("Joey","Thanks, guys. I'm gonna win that prize money and bring it home to her.");
-      await speech("Yugi","Then I've got something for your deck. Time Wizard. Even when you're down to your last chance, it can turn a duel around.",["Time Wizard"]);
-      await speech("Joey","Your Time Wizard? Thanks, Yug. I'll make it count.");
-      await say("Joey carefully slips the card into his deck, then puts Serenity's tape back in his pocket.");
-      await cutaway("cabin");
-      guest("rd_weevil",11,5,"left");
-      await say("Domino's lights fade into the distance. A familiar voice cuts through the wind.");
-      await Overworld.act([{who:"rd_weevil",moves:["walk_left","walk_left","walk_left"]}]);
-      await speech("Weevil","Yugi! I heard you beat Kaiba with Exodia. Can I see all five cards together?");
-      await speech("Yugi","Sure. Grandpa spent years collecting these. Here, be careful with them.",exodia);
-      await Overworld.act([{who:"rd_weevil",moves:["face_up"]}]);
-      await speech("Weevil","Five cards I won't have to worry about in the tournament!",exodia,null,{x:8,y:5});
-      await say(["Weevil flings all five pieces of Exodia over the railing. They scatter across the waves!",
-        "Joey: Hey! Those are Yugi's cards!"]);
-      await Overworld.act([{who:"rd_yugi",moves:["walk_up"]},{who:"rd_joey",moves:["walk_up","walk_up"]}]);
-      await overboard(say);
-      await say(["Yugi: Grandpa gave me those cards...","Téa: Yugi, look at me. You've still got us.",
-        "Yugi: You're right. I'll find another way to beat Pegasus."]);
-      await Overworld.fadeToBlack();
-    } finally { sailing=false; pier.top=top; }
+    await Overworld.teleport({map:"RD_Ship",x:7,y:7,facing:"up"});
+    await speech("Joey","Serenity sent me a tape. She's scared she'll forget what I look like before I can pay for the operation.");
+    await Overworld.act([{who:"rd_joey",moves:["face_down","delay_24"]},
+      {who:"rd_yugi",moves:["face_left"]},{who:"player",moves:["face_left"]}]);
+    await speech("Joey","Last time I saw her, she was six. I told her I'd always be there for her. Some big brother, huh?");
+    await speech("Téa","Joey, she sent that tape because she knows she can count on you.");
+    await speech("Tristan","Remember how you used to carry her picture in your lunch box? Every kid at school knew that smile.");
+    await speech("Joey","I still carry it. I just don't want her to know how scared I am.");
+    await speech("Yugi","You can tell us, Joey. We'll help you get her that operation.");
+    await speech("Tristan","And when you call her, tell her we're all rooting for her.");
+    await Overworld.act([{who:"rd_joey",moves:["delay_16","face_right"]}]);
+    await speech("Joey","Thanks, guys. I'm gonna win that prize money and bring it home to her.");
+    await speech("Yugi","Then I've got something for your deck. Time Wizard. Even when you're down to your last chance, it can turn a duel around.",["Time Wizard"]);
+    await speech("Joey","Your Time Wizard? Thanks, Yug. I'll make it count.");
+    await say("Joey carefully slips the card into his deck, then puts Serenity's tape back in his pocket.");
+    await speech("Tristan","Hey, isn't that Rex Raptor's voice? Sounds like it's coming from the cabin on the left.");
+  }
+
+  function shipPeople(ready){
+    return [
+      ["rd_yugi",6,5,"right","Yugi: I hope Joey gets a chance to play it.","Yugi: Grandpa always said there's more than one way to win."],
+      ["rd_joey",5,6,"right","Joey: Think Rex would trade his cabin for a bunk in steerage?","Joey: I'm soaked! Let's get ashore."],
+      ["rd_tea",9,6,"left","Téa: Someone's talking behind that door. Go listen.","Téa: Joey, take my jacket. You're shivering!"],
+      ["sc_person_49",10,6,"left","Tristan: That's the cabin on the left, by the rail.","Tristan: The gangway's open. Ready?"]
+    ].map(([sprite,x,y,dir,before,after],i)=>({...actor(sprite,x,y,dir),id:80+i,script:"Domino_ShipFriend",text:ready?after:before}));
+  }
+
+  async function cabin(say){
+    await say("Two voices carry through the cabin door.");
+    await speech("Rex","A private cabin with a view. That's what you get for making the national finals!");
+    await speech("Mai","A shame to waste it on someone who'll be up all night thinking about that bug. Duel me for it?");
+    await speech("Rex","You're on! Out on deck. I want witnesses.");
+    guest("rd_rex",2,5,"right");
+    await Overworld.act([{who:"rd_rex",moves:["walk_right","walk_right","walk_down","walk_down",...Array(4).fill("walk_right"),"face_left"]}]);
+    guest("rd_mai",2,5,"right");
+    await Overworld.act([{who:"rd_mai",moves:["walk_right","walk_right","walk_down","walk_down","face_right"]},
+      ...["rd_yugi","rd_joey","rd_tea","sc_person_49"].map(who=>({who,moves:["face_down"]})),
+      {who:"player",moves:["face_right"]}]);
+    await speech("Mai","Shuffle my deck, Rex. Then put it down right here.");
+    await speech("Mai","My first draw? Harpie Lady.",["Harpie Lady"]);
+    await speech("Rex","Lucky guess. Let's see her get past my Two-Headed King Rex!",["Two-Headed King Rex"]);
+    await speech("Mai","Next up, Cyber Shield. And now, Rose Whip. Harpie Lady, attack!",["Cyber Shield","Rose Whip"]);
+    await speech("Joey","How's she calling every card before she even looks at it?");
+    await speech("Yugi","Rex shuffled them himself. Watch what she does just before she draws.");
+    await speech("Rex","Zero?! Where am I supposed to sleep?");
+    await speech("Mai","I hear there's a lovely sea breeze on deck. Don't forget your pillow.");
+    for(const [who,n] of [["rd_rex",6],["rd_mai",10]]){
+      await Overworld.act([{who,moves:Array(n).fill("walk_right")}]);
+      Overworld.removeObject(who);
+    }
+    guest("rd_weevil",11,5,"left");
+    await say("Domino's lights fade into the distance. A familiar voice cuts through the wind.");
+    await Overworld.act([{who:"rd_weevil",moves:["walk_left","walk_left","walk_left"]}]);
+    await speech("Weevil","Yugi! I heard you beat Kaiba with Exodia. Can I see all five cards together?");
+    await speech("Yugi","Sure. Grandpa spent years collecting these. Here, be careful with them.",exodia);
+    await Overworld.act([{who:"rd_weevil",moves:["face_up"]}]);
+    await speech("Weevil","Five cards I won't have to worry about in the tournament!",exodia,null,{x:8,y:5});
+    await say(["Weevil flings all five pieces of Exodia over the railing. They scatter across the waves!",
+      "Joey: Hey! Those are Yugi's cards!"]);
+    await Overworld.act([{who:"rd_yugi",moves:["walk_up"]},{who:"rd_joey",moves:["walk_up","walk_up"]}]);
+    await overboard(say);
+    await say(["Yugi: Grandpa gave me those cards...","Téa: Yugi, look at me. You've still got us.",
+      "Yugi: You're right. I'll find another way to beat Pegasus."]);
+    await say("The ferry pulls alongside Duelist Kingdom. The crew lowers the gangway at the bottom of the deck.");
   }
   // Compensate for the closer camera, both during the finals and on return visits.
   const finalistScale = 16/32;
@@ -1001,5 +1071,5 @@ window.DominoStory = (() => {
     await speech("Weevil","Afraid? I won the finals! Just wait until my little friend here grows wings.",["Petit Moth","Cocoon of Evolution","Great Moth"]);
     await say("Joey: Remember the finals, {PLAYER}? Don't give that cocoon time to hatch!");
   }
-  return {speech,cutaway,joeyVsRex,conversation,islandAfter,afterDuel,kaiba,tower,invitation,finals,videotape,voyage,drawDeck,drawPhone,drawTV,trail,castle,islandPeople,drawExit,islandScene,triumph,opening,weevilIntro};
+  return {speech,cutaway,joeyVsRex,conversation,islandAfter,afterDuel,kaiba,tower,invitation,finals,videotape,voyage,cabin,shipPeople,drawStands,drawDeck,drawPhone,drawTV,trail,castle,islandPeople,drawExit,islandScene,triumph,opening,weevilIntro};
 })();

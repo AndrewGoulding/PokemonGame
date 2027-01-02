@@ -2535,6 +2535,20 @@
         drawMapLayer(name, img, ox - camX, oy - camY);
         for (const [sx,sy,x,y] of World.map(name).apricornTiles || [])
           drawApricornTile(img,sx*TILE,sy*TILE,ox-camX+x*TILE,oy-camY+y*TILE);
+        if (name === "RD_KameTV") {
+          // Continue the floor beneath the video shelves in the shop's back room.
+          const x=ox-camX+151,y=oy-camY+40;
+          for(let row=0;row<5;row++)g.drawImage(img,154,119,34,16,x,y+row*16,42,16);
+          g.fillStyle="#321f21";g.fillRect(x,y,41,39);
+          for(let r=0;r<3;r++){
+            g.fillStyle="#986146";g.fillRect(x+1,y+r*12,39,2);
+            for(let i=0;i<9;i++){
+              g.fillStyle=["#465069","#953f3d","#2d3744","#507778"][(r+i)%4];
+              g.fillRect(x+3+4*i,y+2+r*12,3,10);
+              g.fillStyle="#d9c6a8";g.fillRect(x+3+4*i,y+4+r*12,3,2);
+            }
+          }
+        }
         if (name === CeladonBusinesses.room) drawCardRoom(img,ox-camX,oy-camY);
         if (name === "CeladonCity_Restaurant") {
           const shop=ctx.player.flags.celadonRestaurant;

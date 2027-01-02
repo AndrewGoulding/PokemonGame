@@ -553,10 +553,11 @@
     if(!d.attack||!t)return;
     d.attack.target=t;d.attack.endAfter=true;await d.addTemp(t,{def:600});
   },(d,{p})=>d.monsters(p).some(z=>z.defense));
+  const shieldRecipients=(d,p)=>H.up(d,d.opts.controllers?.[p]?.ai?p:null);
   define("Ambush Shield",{activate:{
-    can:(d,{p})=>d.tributable(p).some(z=>H.up(d).some(t=>t!==z)),
+    can:(d,{p})=>d.tributable(p).some(z=>shieldRecipients(d,p).some(t=>t!==z)),
     cost:async(d,l)=>{
-      const z=await d.pickZone(l.p,"Tribute which monster?",t=>d.tributable(l.p).includes(t)&&H.up(d).some(m=>m!==t),monsters);
+      const z=await d.pickZone(l.p,"Tribute which monster?",t=>d.tributable(l.p).includes(t)&&shieldRecipients(d,l.p).some(m=>m!==t),monsters);
       if(!z)return false;
       l.data.def=d.defOf(z);await d.sendToGrave(z.card,"tribute");return true;
     },

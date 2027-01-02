@@ -381,7 +381,7 @@
       }
       if (!cands.length) return [];
       const n = Math.min(opts.count || 1, cands.length);
-      const r = await this.ask(p, { type: "zones", prompt, min: opts.min != null ? opts.min : n, max: n, cancel: !!opts.cancel,
+      const r = await this.ask(p, { type: "zones", prompt, source:opts.source, min: opts.min != null ? opts.min : n, max: n, cancel: !!opts.cancel,
         options: cands.map((c) => ({ label: (c.z.faceUp || c.p === p ? this.name(c.z.card) : "Face-down card"), zone: c.z, p: c.p, i: c.i })) });
       if (r == null || r === -1) return null;
       return [].concat(r).map((k) => cands[k].z);
@@ -2309,9 +2309,10 @@
     async target(d, link, prompt, filter, opts) {
       // Use the same controller preference in the activation probe and the
       // actual pick. Never widen the card's own legal targeting restrictions.
+      opts = { ...opts, source:link.card };
       const controller = d.opts.controllers?.[link.p];
-      if (opts?.area === "monster" && controller?.equipSide && link.card && C.icon(link.card.no) === ICON.EQUIP) {
-        const side = controller.equipSide(link.card.no, link.p);
+      const side = opts?.area === "monster" && link.card ? controller?.targetSide?.(link.card.no, link.p) : null;
+      if (side != null) {
         opts = { ...opts, sides: (opts.sides || [0, 1]).filter(q => q === side) };
       }
       if (opts?.multiple) {
@@ -2326,7 +2327,7 @@
       if (!z) return false;
       if (link.selected) {
         const at = d.locate(z);
-        if (!at || !filter(z, at.p, at.i)) return false;
+        if (!at || (side != null && at.p !== side) || !filter(z, at.p, at.i)) return false;
       }
       link.targets = [z];
       // Select dependent targets before running targeting hooks or opening the chain.
@@ -4634,8 +4635,8 @@
     resolve: async (d, link) => { const c = await d.pickCard(link.p, "Return which Spell Card to the bottom of your Deck?", d.players[link.p].grave, (c) => c.oppSentTurn === d.turn); if (c) await d.toDeck(c, false, "effect"); } }, tributeSelf) });
   define("Possessed Dark Soul", { ignition: Object.assign({ can: (d, ctx) => mine(d, ctx) && up(d, 1 - ctx.p).some((z) => H.lvl(d, z) <= 3),
     resolve: async (d, link) => { for (const z of up(d, 1 - link.p).filter((x) => H.lvl(d, x) <= 3)) await d.takeControl(z, link.p); } }, tributeSelf) });
-  define("Winged Minion", { ignition: Object.assign({ can: (d, ctx) => mine(d, ctx) && up(d).some((z) => z !== ctx.zone && H.isType(d, z, "Fiend")),
-    resolve: async (d, link) => { const t = await d.pickZone(link.p, "Give which Fiend 700 ATK and DEF?", (x) => x.faceUp && H.isType(d, x, "Fiend"), { area: "monster" }); if (t) await d.addLink(t,{ kind: "self", stats: { atk: 700, def: 700 } }); } }, tributeSelf) });
+  define("Winged Minion", { ignition: Object.assign({ can: (d, ctx) => mine(d, ctx) && up(d,d.opts.controllers?.[ctx.p]?.ai ? ctx.p : null).some((z) => z !== ctx.zone && H.isType(d, z, "Fiend")),
+    resolve: async (d, link) => { const t = await d.pickZone(link.p, "Give which Fiend 700 ATK and DEF?", (x) => x.faceUp && H.isType(d, x, "Fiend"), { area: "monster", sides:d.opts.controllers?.[link.p]?.ai ? [link.p] : undefined }); if (t) await d.addLink(t,{ kind: "self", stats: { atk: 700, def: 700 } }); } }, tributeSelf) });
   define("Ancient Lamp", { ignition: { can: (d, ctx) => mine(d, ctx) && once(ctx.zone, d) && H.canSummonHere(d, ctx.p) && d.players[ctx.p].hand.some((c) => isName(c, "La Jinn the Mystical Genie of the Lamp")),
     resolve: async (d, link) => { const c = d.players[link.p].hand.find((c) => isName(c, "La Jinn the Mystical Genie of the Lamp")); if (c && link.zone && d.locate(link.zone)) await ss(d, link.p, c); } } });
 
@@ -9858,6 +9859,9 @@
   // Only deliberate debuffs and control effects belong on the opposing field.
   const hostileEquips = new Set(["Snatch Steal", "Falling Down", "Mask of the Accursed",
     "Germ Infection", "Paralyzing Potion", "Ekibyo Drakmord", "Flint", "Nitro Unit"].map(DM.numberOf));
+  const targetedBoosts = new Set(["Pump Up", "Rare Metal Soul", "Negative Energy Generator", "Rainbow Bridge Bifrost",
+    "Wild Nature's Release", "Energy Drain", "Deal of Phantom", "Unity", "Collected Power", "Rare Metalmorph",
+    "Ambush Shield", "Spiritualistic Medium", "Extra Boost"]);
   const equipSide = (no, p) => hostileEquips.has(no) ? 1 - p : p;
   const effect = (no) => DM.effectOf(no) || {};
   // Save one-turn combat tricks for the actual pair at damage calculation.
@@ -9945,6 +9949,7 @@
     let trickTarget=null;
     function spellScore(d, p, c) {
       if(combatStats(c.no)||attackGuards.has(C.name(c.no)))return -1;
+      if(C.name(c.no)==="Negative Energy" && d.monsters(1-p).some(z=>z.faceUp && DM.H.isAttr(d,z,"DARK")))return -1;
       const no = c.no, k = kind(no), q = 1 - p, mine = d.monsters(p), theirs = d.monsters(q);
       const theirST = d.allZones(q).filter((z, i) => z !== d.players[q].zones[10] && z.card && !C.isMonster(z.card.no)).length;
       if (k.draw) return 5000;
@@ -10128,7 +10133,7 @@
         if(i>=0){trickTarget=null;return i;}
       }
       const opts = req.options.map((o, i) => ({ i, own: o.p === p, v: zoneValue(d, o.zone, o.i) }));
-      const src = source(d), k = src ? kind(src.no) : {};
+      const src = req.source || source(d), k = src ? kind(src.no) : {};
       const cost = /tribute|send|discard|sacrifice|offer/i.test(req.prompt);
       let order;
       if (cost) order = opts.sort((a, b) => (b.own - a.own) ||
@@ -10222,7 +10227,16 @@
     }
 
     return {
-      ai: true, equipSide,
+      ai: true, targetSide(no,p) {
+        // Targeting can happen before the activation reaches the log. Use the actual
+        // effect, including Equip Traps and Normal Spells with permanent boosts.
+        const e=effect(no);
+        if(C.icon(no)===ICON.EQUIP || e.equip || e.equipStats)return equipSide(no,p);
+        const stats=e.combatStats;
+        if(stats)return stats.atk>0 || stats.def>0 ? p : 1-p;
+        if(targetedBoosts.has(C.name(no)))return p;
+        return null;
+      },
       choose(d, req) {
         const p = req.player;
         switch (req.type) {

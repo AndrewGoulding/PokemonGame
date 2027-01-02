@@ -4034,6 +4034,17 @@
     }
     return result;
   }
+  async function landOnKingdom() {
+    const f=player.flags;
+    await realmWarp({map:"RD_40",x:7,y:8,facing:"up"});
+    if (!f.duelKingdomArrived) {
+      await say("Yugi: We've made it to Duelist Kingdom, {PLAYER}. Hang on, Grandpa!");
+      f.duelKingdomArrived=true;
+      await persist();
+    }
+    await kingdomOpening();
+  }
+
   async function kingdomOpening() {
     const f=player.flags;
     if (!f.duelKingdomArrived || f.duelKingdom) return;
@@ -4388,6 +4399,20 @@
       return;
     }
     if (script.startsWith("Domino_Island_") || script === "Domino_Weevil") return islandDuelist(script);
+    if (script === "Domino_Cabin") {
+      if(player.flags.duelShipReady)return say("The cabin is quiet now.");
+      await DominoStory.cabin(say);
+      player.flags.duelShipReady=true;
+      Overworld.refreshPeople();
+      return persist();
+    }
+    if (script === "Domino_Gangway") {
+      if(!player.flags.duelShipReady){
+        await Overworld.act([{who:"player",moves:["walk_up"]}]);
+        return say("We're still at sea. Voices drift across the deck from the cabin on the left.");
+      }
+      return landOnKingdom();
+    }
     if (script === "Domino_TimeMachine") return returnToHub();
     if (script === "Domino_Manhole" || script === "Domino_ManholeUp") {
       const down = script === "Domino_Manhole";
@@ -4971,15 +4996,8 @@
     const to=PLACES[selected];
     const f=player.flags;
     if (to.map==="RD_24") {
-      if (!f.duelKingdomArrived) await DominoStory.voyage(say,realmWarp,to);
-      await realmWarp({map:"RD_40",x:7,y:8,facing:"up"});
-      if (!f.duelKingdomArrived) {
-        await say("Yugi: We've made it to Duelist Kingdom, {PLAYER}. Hang on, Grandpa!");
-        f.duelKingdomArrived=true;
-        await persist();
-      }
-      await kingdomOpening();
-      return;
+      if (!f.duelKingdomArrived) return DominoStory.voyage(say,realmWarp,to);
+      return landOnKingdom();
     }
     await realmWarp({map:to.map,...to.arrive});
   }
@@ -6161,6 +6179,7 @@
       return [labEthan];
     if ((map==="RD_40" || map==="RD_42" || map.startsWith("DK_")) && player.flags.duelSolomonSoulTaken)
       return DominoStory.islandPeople(map,player.flags.duelKingdom,player.flags.duelKingdomCleared);
+    if (map==="RD_Ship") return DominoStory.shipPeople(player.flags.duelShipReady);
     if (map==="SC_KC" && player.flags.duelSolomonHome) return [DominoStory.kaiba];
     const out = megaStoneBalls(map).concat(OLD_GAME_BALLS.filter((b) => b.map === map), isHoenn(map) ? hoennDecor.overlay(map).people : [], map === PYRAMID_FLOOR ? pyramidPeople() : []);
     if(window.TeamFashion&&TeamFashion.vendors.some(v=>v.map===map&&TeamFashion.unlocked(player,v.id))){const present=(WORLD_MAPS[map]?.people||[]).flatMap(a=>{const v=visible(a,map);return v?[v===true?a:{...a,...v}]:[];});out.push(...TeamFashion.people(map,player,out,present));}
@@ -15425,7 +15444,7 @@
         canSurf: () => !!FieldMoves.user(player, "Surf"), strength: () => strengthOn, boulderPushed: (map, def) => window.UnovaRecords?.boulder(player, map, def.localId || def.id),
         // (Johto's Gyms: Ecruteak's darkness, Violet's lift.)
         iceBlockStopped: def => { if (Sinnoh.snowballStopped(player, def, Overworld.personPosition(def.localId))) { applyPatches(player.location.map); Overworld.removePerson(def); } },
-        darkness: (map) => Sinnoh.darkness(map) || (map === PYRAMID_FLOOR ? hoennFrontier.pyramidDark() : gymmicks.darkness(map)), drawMap: (g, map, x, y) => { KartScreen.gate(g,map,x,y); AlefgardScreen.draw(g,map,x,y,player); BikiniBottom.draw(g,map,x,y,player.realms); if(map==="RealmHub")UltimaxScreen.drawPc(g,x,y); if (map==="RD_24") DominoStory.drawDeck(g,x,y); if(map==="RD_KameTV")DominoStory.drawTV(g,x,y); if(map==="RD_40" || map.startsWith("DK_"))DominoStory.drawExit(g,map,x,y); gymmicks.drawMap(g, map, x, y); johtoSafari.drawMap(g, map, x, y); SinnohRadar.draw(g,map,x,y,player); Unova.draw(g,map,x,y,player); if(window.CivicMapArt)CivicMapArt.draw(g,map,x,y); if(window.RegionAmbience)RegionAmbience.render(g,map,x,y); if(window.GalarArt)GalarArt.draw(g,map,x,y); if(window.AlolaArt)AlolaArt.draw(g,map,x,y); if(window.PaldeaArt)PaldeaArt.draw(g,map,x,y); if(window.RegionTerrainDetail)RegionTerrainDetail.draw(g,map,x,y); if(window.RegionInteriorTiles)RegionInteriorTiles.draw(g,map,x,y); if(window.AuthoredRegionArt)AuthoredRegionArt.draw(g,map,x,y); },
+        darkness: (map) => Sinnoh.darkness(map) || (map === PYRAMID_FLOOR ? hoennFrontier.pyramidDark() : gymmicks.darkness(map)), drawMap: (g, map, x, y) => { KartScreen.gate(g,map,x,y); AlefgardScreen.draw(g,map,x,y,player); BikiniBottom.draw(g,map,x,y,player.realms); if(map==="RealmHub")UltimaxScreen.drawPc(g,x,y); if (map==="RD_Ship") DominoStory.drawDeck(g,x,y,player.flags.duelShipReady); if(map==="SC_57")DominoStory.drawStands(g,x,y); if(map==="RD_KameTV")DominoStory.drawTV(g,x,y); if(map==="RD_40" || map.startsWith("DK_"))DominoStory.drawExit(g,map,x,y); gymmicks.drawMap(g, map, x, y); johtoSafari.drawMap(g, map, x, y); SinnohRadar.draw(g,map,x,y,player); Unova.draw(g,map,x,y,player); if(window.CivicMapArt)CivicMapArt.draw(g,map,x,y); if(window.RegionAmbience)RegionAmbience.render(g,map,x,y); if(window.GalarArt)GalarArt.draw(g,map,x,y); if(window.AlolaArt)AlolaArt.draw(g,map,x,y); if(window.PaldeaArt)PaldeaArt.draw(g,map,x,y); if(window.RegionTerrainDetail)RegionTerrainDetail.draw(g,map,x,y); if(window.RegionInteriorTiles)RegionInteriorTiles.draw(g,map,x,y); if(window.AuthoredRegionArt)AuthoredRegionArt.draw(g,map,x,y); },
         faced: (map, x, y, surfing) => johtoSafari.faced(map, x, y, surfing),
         boulderFell: (def) => {
           // (3F's boulder through the hole: it's on 2F now.)
@@ -15441,6 +15460,7 @@
         landAvatar: () => (onCyclingRoad() ? "bike" : "walk"),
         onAvatar: (mode) => {if(mode!=="walk"&&Kalos.owns(player.location.map)){Kalos.state(player).riding=false;Kalos.state(player).skiddoRiding=false;Kalos.state(player).mamoswineRiding=false;}if(mode!=="walk")SinnohRadar.clear(player);music(avatarMusic(mode) || (window.WORLD_MAPS[player.location.map] || {}).music);},
         drawMapTop: (g,map,x,y) => {
+          if(map==="SC_57")DominoStory.drawStands(g,x,y,true);
           if(map==="RD_07")DominoStory.drawPhone(g,x,y,tempFlags.has("RD_07:ringing"),tempFlags.has("RD_07:inCall"));
         },
         drawTracker: (g,x,y,cast) => DexNavScreen.draw(g,player,x,y,cast),

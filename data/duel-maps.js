@@ -149,6 +149,16 @@ window.WORLD_MAPS["DH_02"] = {"name":"DH_02","title":"Domino High School","width
   W.RD_KameTV={...W.RD_09,name:"RD_KameTV",image:"RD_09",title:"Kame Game Back Room",
     music:inside.music,top:false,people:[],signs:[],warps:[],behavior:Array(150).fill(0),
     triggers:[5,6].map(x=>({x,y:9,script:"Domino_TVExit"}))};
+  // The voyage is a real save location, separate from the pier and its exits.
+  W.RD_Ship={...W.RD_24,name:"RD_Ship",image:"RD_24",title:"Duelist Kingdom Ferry",
+    top:false,people:[],warps:[],connections:[],hidden:[],behavior:Array(150).fill(0),
+    elevation:Array(150).fill(3),overTop:Array(150).fill(0),
+    collision:Array.from({length:150},(_,i)=>{
+      const x=i%15,y=Math.floor(i/15);
+      return +(x<1||x>13||y<4||(x<=3&&y<=5)||(y===9&&x!==7));
+    }),
+    signs:[{x:2,y:5,script:"Domino_Cabin"}],
+    triggers:[{x:7,y:9,script:"Domino_Gangway"}]};
   // (and the fountains' menu: Domino City's places)
   if (window.RESHEF && !window.RESHEF.areas.some((a) => a.title === "Domino High School"))
     window.RESHEF.areas.splice(1, 0, { title: "Domino High School", map: "DH_00", x: 7, y: 8, facing: "up" });
@@ -219,6 +229,7 @@ for (const exit of WORLD_MAPS.SC_37.warps) {
     warps:[],signs:[],people:[{id:1,localId:"ArenaHost",sprite:"rd_person_033",width:32,height:32,
       frames:9,x:14,y:5,movement:"face_down",script:"Domino_Register"}],
     triggers:[{x:9,y:2,script:"Domino_ArenaEnter"},{x:9,y:12,script:"Domino_WorldMap"}]};
+  arena.top=false; // Seat backs replace the upper wall in the stands.
   // Draw seated spectators in front of the original upper wall layer.
   arena.overTop.fill(1,2*arena.width+5,2*arena.width+10);
   // Open the upper lip of the oval and both ends of the duel platform.

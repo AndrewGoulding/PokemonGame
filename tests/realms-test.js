@@ -460,7 +460,7 @@ assert.deepEqual(legacy.realms.decks,r.decks);
 })().catch(e=>{console.error(e);process.exitCode=1;});
 
 const maps=Object.values(WORLD_MAPS).filter(m=>m.realm==="yugioh");
-assert.equal(maps.length,133);
+assert.equal(maps.length,134);
 require("../ui/follower");
 const trainer=Player.create("TEST");
 trainer.party=[Party.create("Pikachu",10)];
@@ -481,6 +481,7 @@ for(const dest of [...SACRED_CARDS.areas,...RESHEF.areas,TIME_MACHINE.under,TIME
 const reachable=new Set([TIME_MACHINE.under.map,TIME_MACHINE.street.map,SACRED_CARDS.arrive.map,
   ...SACRED_CARDS.areas.map(a=>a.map),...RESHEF.areas.map(a=>a.map),...Realms.kingdom.sites.map(s=>s.map)]);
 for(const name of reachable){
+  if(name==="RD_24")reachable.add("RD_Ship");
   if(name==="RD_07")reachable.add("RD_KameTV"); // parcel scene
   for(const w of WORLD_MAPS[name].warps)if(w.map)reachable.add(w.map);
   if(WORLD_MAPS[name].triggers.some(t=>t.script==="Domino_CorpEnter"))reachable.add("SC_41");
@@ -488,7 +489,7 @@ for(const name of reachable){
   if(WORLD_MAPS[name].triggers.some(t=>t.script==="Domino_ArenaEnter"))reachable.add("SC_57");
 }
 assert.deepEqual(maps.filter(m=>!reachable.has(m.name)).map(m=>m.name),[]);
-console.log("All 133 Duel Monsters maps have assets and routes in the travel and warp data.");
+console.log("All 134 Duel Monsters maps have assets and routes in the travel and warp data.");
 
 // Track distinct opponents, including a tag match, without counting introductions.
 {
@@ -535,7 +536,7 @@ console.log("All 133 Duel Monsters maps have assets and routes in the travel and
   incoming.set("SC_41/7/8",WORLD_MAPS.SC_22.triggers.filter(t=>t.script==="Domino_CorpEnter").map(t=>"SC_22/"+t.x+"/"+t.y));
   incoming.set("SC_22/12/6",["SC_41/7/9"]);
   incoming.set("SC_41/7/5",["SC_KC/7/9"]);
-  const travel = /^(Domino_WorldMap|Domino_Island_travel|SacredCards_(Fountain|BackToTown)|Domino_Manhole)$/;
+  const travel = /^(Domino_Gangway|Domino_WorldMap|Domino_Island_travel|SacredCards_(Fountain|BackToTown)|Domino_Manhole)$/;
   for (const m of maps) {
     for (let x=0;x<m.width;x++) for (let y=0;y<m.height;y++) {
       if (m.collision[y*m.width+x]) continue;
