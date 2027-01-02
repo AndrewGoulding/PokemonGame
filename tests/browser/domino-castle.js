@@ -10,8 +10,24 @@ const T=require("./lib"),assert=require("node:assert/strict");
     DuelClub.gain(p.realms,deck);
     p.realms.decks[0].main=deck;
   },{map:"RD_40",x:7,y:8,facing:"up"},{out:"/tmp/castle"});
+  const shots=new Set();
   const until=async fn=>{
-    for(let i=0;i<90;i++){
+    for(let i=0;i<200;i++){
+      const scene=await s.eval(()=>{
+        const map=Overworld.position().map;
+        if(document.querySelector(".kingdom-duel"))return "overlay";
+        if(document.querySelector(".castle-bracket"))return "round-"+document.querySelector(".castle-bracket").dataset.round;
+        if(!document.querySelector(".duel-speech"))return;
+        if(map==="DK_Gate"&&Overworld.personPosition("rd_mai")&&Overworld.personPosition("rd_tea"))return "friendship";
+        if(map==="DK_Hall"&&Overworld.personPosition("rd_kaiba")&&Overworld.personPosition("rd_person_031"))return "creator";
+        if(map==="DK_Study"&&Overworld.personPosition("sc_yami_bakura")&&Overworld.personPosition("rd_person_031"))return "eye";
+        if(map==="DK_Hall"&&Overworld.personPosition("dk_keith"))return "keith";
+      });
+      assert.notEqual(scene,"overlay");
+      if(scene&&!shots.has(scene)){
+        shots.add(scene);
+        await s.wait(scene.startsWith("round-")?1050:350);await s.shot(scene);
+      }
       if(await s.eval(fn))return;
       if(s.errors.some(e=>e.includes("Error:")))break;
       await s.press("z",70);await s.wait(120);
@@ -35,9 +51,9 @@ const T=require("./lib"),assert=require("node:assert/strict");
   try{
     await s.boot();
     await s.eval(()=>{
-      Screen.setCharDelay(1);window.matches=[];window.cutaways=[];
+      Screen.setCharDelay(1);window.matches=[];window.rounds=[];
       new MutationObserver(list=>{
-        for(const m of list)for(const el of m.addedNodes)if(el.dataset?.duel)cutaways.push(el.dataset.duel);
+        for(const m of list)for(const el of m.addedNodes)if(el.dataset?.round)rounds.push([+el.dataset.round,el.dataset.winner]);
       }).observe(document.querySelector(".screen"),{childList:true});
       DuelScreen.open=async({foe})=>{matches.push(foe.name);return {winner:window.lose?1:0};};
       CardShop.results=async()=>{};
@@ -55,7 +71,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await checkCity(false);
     await place("DK_Beach",7,8);await s.walk("down",1);await travel(["Left","Left","Left","Up"],"DK_Gate");
     await place("DK_Gate",7,5);await challenge("Seto Kaiba");
-    await place("DK_Gate",7,8);await s.walk("down",1);await travel(["Right"],"DK_Hall");
+    await place("DK_Gate",7,8);await s.walk("down",1);await travel(["Right","Up"],"DK_Hall");
     await place("DK_Hall",7,6);
     await s.eval(()=>{window.lose=true;});await challenge("Mai Valentine");
     assert.equal((await s.player()).location.map,"RD_40");
@@ -65,7 +81,9 @@ const T=require("./lib"),assert=require("node:assert/strict");
     for(const who of ["Mai Valentine","Bandit Keith","Joey"])await challenge(who);
     await place("DK_Hall",7,8);await s.walk("down",1);await travel(["Left"],"DK_Throne");
     await place("DK_Throne",7,6);await challenge("Maximillion Pegasus");
-    assert.deepEqual(await s.eval(()=>cutaways),["friendship","creator","eye"]);
+    for(const id of ["friendship","creator","eye","keith"])assert(shots.has(id),id);
+    assert.deepEqual(await s.eval(()=>rounds),[[1,"Mai"],[1,"RED"],[2,"RED"],[3,"RED"]]);
+    assert(!await s.eval(()=>!!document.querySelector(".castle-bracket")));
     assert((await s.player()).flags.duelKingdomCleared);
     assert.equal((await s.player()).location.map,"RD_07");
     assert(await s.eval(()=>Overworld.debugPeople().people.some(p=>p[3]==="rd_grandpa")));

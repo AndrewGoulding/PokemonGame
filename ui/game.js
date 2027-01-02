@@ -4101,7 +4101,7 @@
     if(player.flags.duelKingdomCleared || stage>=rules.bracket.length)return say("The tournament is over. Grandpa is safe at home.");
     if(rules.sites.find(s=>s.map===map)?.stage>stage)return say(travel);
     const [sprite,,,name,line,ask,won]=DominoStory.castle[key];
-    const talk=text=>DominoStory.speech(name,text,[],key==="pegasus"?{portrait:"pegasus_2",time:"DUELIST KINGDOM",live:true}:null);
+    const talk=text=>DominoStory.speech(name,text);
     if(!run.castleMet?.[key]){
       if(key==="kaiba"&&run.story?.brother)await say(["You tell Kaiba how Mokuba gave back the stolen glove.",
         "Kaiba: He was trying to save my company? That idiot. He could've gotten hurt.","Kaiba looks away and quietly shuts his briefcase."]);
@@ -4116,6 +4116,7 @@
     if(!await confirm(name+": "+ask))return;
     const result=await duelActivity("match",YUGIOH_DUELISTS[key]);
     if(!result)return;
+    if(map==="DK_Hall")await DominoStory.castleBracket(player,stage,result.winner);
     if(result.winner===1)return islandDefeat(run);
     if(!rules.advance(run,key,result))return say("The duel ends in a draw. Your place in this round is safe.");
     await talk(won);

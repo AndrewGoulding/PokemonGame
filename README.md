@@ -426,7 +426,8 @@ the skeleton in Bone Cave to reach the Labyrinth after beating Bonz.
 
 At ten chips, beat Kaiba at the Castle Steps to unlock the Duel
 Hall. Defeat Mai, Keith and Joey there to earn a match against Pegasus
-in his castle. Castle matches allow retries without a chip wager.
+in his castle. The bracket highlights the winner after each Duel Hall
+match. A loss or draw leaves your round open for a rematch.
 Beating Pegasus brings Solomon back to Kame Game. You can revisit the
 castle for a rematch.
 

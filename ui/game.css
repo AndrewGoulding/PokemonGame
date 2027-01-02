@@ -562,41 +562,9 @@
 .duel-speech canvas { width:15%; height:auto; image-rendering:pixelated; border:.9cqw solid #dfad57;
   box-shadow:0 0 0 .6cqw #21162e,0 0 3cqw #ffe99e; }
 
-/* Story duels share the ordinary card reveal and dialogue window. */
-.kingdom-duel {
-  position:absolute; inset:5% 3% auto; height:45%; z-index:9; pointer-events:none;
-  background:linear-gradient(115deg,#182e54f7 30%,#241831f7 50%,#522044f7 70%);
-  border:.65cqw solid #e7bd71; box-shadow:0 0 0 .6cqw #13192c,0 1cqw 3cqw #0009;
-  display:flex; align-items:center; justify-content:space-between; padding:0 2%;
-  color:#fff; text-shadow:.25cqw .25cqw #14132c; font:bold 3cqw monospace;
+.castle-bracket {
+  position:absolute; inset:0; width:100%; height:100%; z-index:20; pointer-events:none;
 }
-.kingdom-duel strong { position:absolute; top:6%; left:20%; width:60%; text-align:center;
-  color:#ffe29a; text-transform:uppercase; font-size:2.65cqw; }
-.kingdom-duel::before {content:"VS";position:absolute;top:48%;left:45%;width:10%;text-align:center;color:#ffe6ac}
-.kingdom-duel:has(+ .duel-speech canvas)::before {display:none}
-.kingdom-duel > div { width:19%; display:grid; gap:.8cqw; text-align:center; opacity:.55; }
-.kingdom-duel img { width:100%; image-rendering:pixelated; }
-.kingdom-duel[data-side="0"] div:first-of-type,.kingdom-duel[data-side="1"] div:last-of-type {
-  opacity:1; color:#ffda83; filter:drop-shadow(0 0 .6cqw #efaa45);
-}
-.kingdom-duel[data-duel="eye"] {
-  background:radial-gradient(ellipse,#5f347c,#110e23 75%);
-}
-/* The final Shadow Game is a clash of Millennium Items, with no card plays. */
-.kingdom-duel[data-duel="eye"]::before {
-  content:""; left:42%; width:16%; top:37%; aspect-ratio:1.8;
-  border-radius:100% 0; transform:rotate(30deg) skewX(-20deg);
-  background:radial-gradient(circle,#291731 15%,#ffc358 17% 32%,#723139 34% 37%,#fff3c5 39%);
-  outline:.6cqw solid #ffc358; box-shadow:0 0 4cqw #ffb92c;
-}
-.kingdom-duel[data-duel="eye"].ring-wins::before {
-  left:27%; filter:hue-rotate(215deg); box-shadow:0 0 5cqw #fff;
-}
-@media (prefers-reduced-motion:no-preference) {
-  .kingdom-duel[data-duel="eye"]::before { transition:left .55s ease-in,filter .45s; }
-}
-.kingdom-duel + .duel-speech {top:19%;padding:0;}
-.kingdom-duel + .duel-speech canvas {width:14%;}
 
 /* The videotape clock advances with the script, so players can read at their own pace. */
 .duel-speech.finals {justify-content:space-between; padding:2%;}
@@ -608,9 +576,6 @@
 .tape-tv::before,.tape-tv span { position:absolute; top:9%; text-shadow:.4cqw .4cqw #000; font:bold 3.6cqw monospace; }
 .tape-tv::before { content:"▶ PLAY"; left:4%; color:#97ffd4; }
 .tape-tv span { right:4%; color:#fff; }
-.kingdom-live .tape-tv::before { content:"● LIVE"; color:#ffce72; }
-.kingdom-live .tape-tv span { color:#ffe39a; font-size:3cqw; width:25%; text-align:right; }
-.kingdom-live .tape-tv { background:radial-gradient(ellipse,#63449a,#1b1232 75%); box-shadow:0 0 0 .75cqw #dfad57,0 0 0 2cqw #24152f; }
 .tape-tv span:last-child { font-variant-numeric:tabular-nums; }
 .tape-tv::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(#0000 0 2px,#0002 2px 3px); }
 .duel-tape canvas { position:absolute; left:12%; top:26%; width:16%; }

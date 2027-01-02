@@ -460,7 +460,7 @@ assert.deepEqual(legacy.realms.decks,r.decks);
 })().catch(e=>{console.error(e);process.exitCode=1;});
 
 const maps=Object.values(WORLD_MAPS).filter(m=>m.realm==="yugioh");
-assert.equal(maps.length,135);
+assert.equal(maps.length,136);
 require("../ui/follower");
 const trainer=Player.create("TEST");
 trainer.party=[Party.create("Pikachu",10)];
@@ -482,6 +482,7 @@ const reachable=new Set([TIME_MACHINE.under.map,TIME_MACHINE.street.map,SACRED_C
   ...SACRED_CARDS.areas.map(a=>a.map),...RESHEF.areas.map(a=>a.map),...Realms.kingdom.sites.map(s=>s.map)]);
 for(const name of reachable){
   if(WORLD_MAPS[name].triggers.some(t=>t.script==="Domino_Island_north"))reachable.add("DK_Clearing");
+  if(name==="DK_Throne")reachable.add("DK_Study");
   if(name==="DK_Woods")reachable.add("DK_DiskField");
   if(name==="RD_24")reachable.add("RD_Ship");
   if(name==="RD_07")reachable.add("RD_KameTV"); // parcel scene
@@ -491,7 +492,7 @@ for(const name of reachable){
   if(WORLD_MAPS[name].triggers.some(t=>t.script==="Domino_ArenaEnter"))reachable.add("SC_57");
 }
 assert.deepEqual(maps.filter(m=>!reachable.has(m.name)).map(m=>m.name),[]);
-console.log("All 135 Duel Monsters maps have assets and routes in the travel and warp data.");
+console.log("All 136 Duel Monsters maps have assets and routes in the travel and warp data.");
 
 // Track distinct opponents, including a tag match, without counting introductions.
 {
@@ -635,7 +636,16 @@ console.log("All 135 Duel Monsters maps have assets and routes in the travel and
   for(const sprite of ["rd_yugi","rd_joey","rd_tea","sc_person_49","rd_mai"])assert(camp.some(p=>p.sprite===sprite));
   assert(!DominoStory.islandPeople("DK_Woods",{...run,wins:{...run.wins,panik:false}}).some(p=>p.sprite==="rd_mai"));
   assert(!camp.some(p=>p.script==="Domino_Island_panik"));
-  assert(DominoStory.islandPeople("DK_Clearing",run).some(p=>p.script==="Domino_Island_panik"));
+  const panik=DominoStory.islandPeople("DK_Clearing",run).find(p=>p.script==="Domino_Island_panik");
+  assert.equal(panik.sprite,"dk_panik");
+  const keith=DominoStory.islandPeople("DK_Hall",{...run,stage:2}).find(p=>p.script==="Domino_Island_castle");
+  assert.equal(keith.sprite,"dk_keith");
+  for(const actor of [panik,keith]){
+    const sheet=fs.readFileSync(path.join(__dirname,"../assets/world/sprites",actor.sprite+".png"));
+    assert.equal(sheet.readUInt32BE(16),actor.width*actor.frames);
+    assert.equal(sheet.readUInt32BE(20),actor.height);
+  }
+  assert.doesNotThrow(()=>DominoStory.drawExit(null,"DK_Study",0,0));
   assert(World.triggersAt("DK_Clearing",7,9).some(t=>t.script==="Domino_Island_camp"));
   for(const x of [7,8])assert(World.triggersAt("DK_Woods",x,2).some(t=>t.script==="Domino_Island_north"));
   for(const x of [6,7,8])assert(World.triggersAt("DK_Woods",x,9).some(t=>t.script==="Domino_Island_travel"));

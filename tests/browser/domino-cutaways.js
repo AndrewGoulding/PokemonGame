@@ -54,7 +54,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
         }
         if(state.panik && !shots.has("panik")){
           assert.equal(await s.eval(()=>Overworld.position().map),"DK_Clearing");
-          for(const id of ["rd_mai","rd_person_030"])assert(await s.eval(id=>Overworld.personPosition(id),id));
+          for(const id of ["rd_mai","dk_panik"])assert(await s.eval(id=>Overworld.personPosition(id),id));
           shots.add("panik");await s.wait(300);await s.shot("panik");
         }
         if(state.glove && !shots.has("glove")){
@@ -123,7 +123,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert(!(await present()).includes("rd_mai"));
     assert(shots.has("panik"));
     assert.equal(await s.eval(()=>Overworld.position().map),"DK_Woods");
-    assert(!(await present()).includes("rd_person_030"));
+    assert(!(await present()).includes("dk_panik"));
     await s.eval(()=>Overworld.teleport({map:"DK_Woods",x:8,y:3,facing:"up"}));
     await s.walk("up",1);
     for(let i=0;i<150 && !await s.eval(()=>GbaMenus.showing==="yesno");i++){
@@ -139,7 +139,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert((await s.player()).flags.duelKingdom.panikDuelSeen);
     assert.equal((await s.player()).flags.duelKingdom.chips,8);
     assert(!(await present()).includes("rd_yugi"));
-    assert((await present()).includes("rd_person_030"));
+    assert((await present()).includes("dk_panik"));
     await s.shot("clearing");
     for(let i=0;i<3 && await s.eval(()=>Overworld.position().map==="DK_Clearing" && Overworld.position().y<9);i++)await s.walk("down",1);
     await s.page.waitForFunction(()=>Overworld.position().map==="DK_Woods" && Overworld.idle(),null,{timeout:6000});

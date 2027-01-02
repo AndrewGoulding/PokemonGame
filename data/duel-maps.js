@@ -347,3 +347,7 @@ WORLD_MAPS.DK_Cave.triggers.push({x:10,y:3,script:"Domino_Island_tunnel"});
     image:"RD_36",collision:[...maze.join("")].map(c=>+(c==="#")),
     triggers:[{x:7,y:9,script:"Domino_Island_travel"}]};
 }
+
+// Private east-wing scene. No exits or ordinary NPCs during the cutaway.
+WORLD_MAPS.DK_Study={...WORLD_MAPS.RD_52,name:"DK_Study",title:"Pegasus's Study",image:"RD_52",
+  people:[],warps:[],connections:[],signs:[],hidden:[],triggers:[],behavior:Array(150).fill(0)};

@@ -187,7 +187,7 @@ window.DominoStory = (() => {
   // These are spectator scenes. Each runs inside a one-time story transition
   // (boarding, a first victory or first entering the hall), never a duel reward.
   const cutaways={
-    friendship:["Castle steps",["Téa","tea"],["Mai","mai"],[
+    friendship:["DK_Gate",["Téa","rd_tea"],["Mai","rd_mai"],[
       [0,"Yugi lost his chips to Kaiba. He's afraid to pick up his deck again. Let me earn him a way in."],
       [1,"My spare chips against your best effort. Let's see it!", "Harpie Lady","Petit Angel"],
       [0,"Losing my first monster doesn't mean I have to give up. Waboku buys me another turn.", "Waboku"],
@@ -197,7 +197,7 @@ window.DominoStory = (() => {
       [0,"If you draw Mai in the finals, watch out for Mirror Wall. It can cut your attacking monster's ATK in half.", "Mirror Wall"],
       [0,"Come on, Yugi. We're walking through those doors together."]
     ]],
-    creator:["Castle exhibition",["Kaiba","kaiba"],["Pegasus","pegasus"],[
+    creator:["DK_Hall",["Kaiba","rd_kaiba"],["Pegasus","rd_person_031"],[
       [0,"Put Mokuba's soul on the line. You can have mine if I lose."],
       [1,"How generous! Even your dragon wants to join my little cartoon.", "Toon World","Blue-Eyes Toon Dragon"],
       [0,"Read my mind all you like. I'll play straight from the top of my deck.", "Blue-Eyes White Dragon"],
@@ -207,7 +207,7 @@ window.DominoStory = (() => {
       [0,"The deck's empty... Mokuba, I'm sorry."],
       [1,"Two brothers, two portraits. I'll keep you side by side."]
     ]],
-    eye:["Shadow Game",["Bakura","yami_bakura"],["Pegasus","pegasus"],[
+    eye:["DK_Study",["Bakura","sc_yami_bakura"],["Pegasus","rd_person_031"],[
       [1,"The guests have gone home. How did you get into my study?"],
       [0,"I followed the Ring. Every needle points to the same thing. Your Millennium Eye."],
       [1,"Then you know what it can do. I can see the move you're about to make."],
@@ -216,33 +216,116 @@ window.DominoStory = (() => {
       [0,"The Shadow Game is over. The Eye comes with me."]
     ]]
   };
+  // Supply the whole cast before the fade-in so regular NPCs never overlap
+  // the duelists. The study scene takes place after the party has left.
+  let stagedDuel=null;
   async function cutaway(id){
-    const [title,left,right,turns]=cutaways[id];
-    const stage=document.createElement("div");
-    stage.className="kingdom-duel";
-    stage.dataset.duel=id;
-    const heading=document.createElement("strong");
-    heading.textContent=title;
-    stage.append(heading);
-    for(const [name,portrait] of [left,right]){
-      const seat=document.createElement("div");
-      const image=new Image();
-      image.alt=name;
-      image.src="assets/yugioh/portraits-reshef/"+portrait+".png";
-      seat.append(image,document.createTextNode(name));
-      stage.append(seat);
+    const [map,left,right,turns]=cutaways[id], start=Overworld.position();
+    const study=id==="eye", hall=id==="creator";
+    const cast=[
+      [left[1],study?3:hall?4:5,5,"right"],[right[1],study?11:10,5,"left"]
+    ];
+    if(!study){
+      cast.push(["rd_yugi",6,7,"up"],["rd_joey",8,7,"up"],["sc_person_49",9,7,"up"]);
+      if(hall)cast.push(["rd_tea",5,7,"up"]);
     }
-    document.querySelector(".screen").append(stage);
+    stagedDuel={map,cast};
     try{
+      await Overworld.teleport({map,x:7,y:7,facing:"up",hidden:study});
+      await Overworld.act([{who:left[1],moves:["walk_right"]},{who:right[1],moves:["walk_left"]}]);
       for(const [index,[side,text,...cards]] of turns.entries()){
-        stage.dataset.side=side;
-        if(id==="eye" && index===turns.length-2){
-          stage.classList.add("ring-wins");
+        if(!study)await Overworld.act([{who:"player",moves:[side?"face_right":"face_left"]}]);
+        if(study && index===turns.length-2){
+          await Overworld.act([{who:left[1],moves:["walk_right"]},{who:right[1],moves:["walk_right","face_left"]}]);
           await Overworld.shake(6,{x:1,y:1});
         }
+        if(id==="friendship" && index===6){
+          await Overworld.act([{who:left[1],moves:["walk_down","walk_right","face_down"]},
+            {who:"player",moves:["face_up"]}]);
+        }
         await speech(side?right[0]:left[0],text,cards);
+        if(hall && index===5)await Overworld.shake(5,{x:2,y:1});
       }
-    }finally{stage.remove();}
+    }finally{
+      stagedDuel=null;
+      if(!study)await Overworld.teleport(start);
+    }
+  }
+
+  // The castle uses a stepladder. A loss means a rematch at the same
+  // step, so show the opponent's win without advancing the saved bracket.
+  async function castleBracket(player,stage,winner){
+    const opponents=Realms.kingdom.bracket.slice(1,4).map(key=>castle[key][3]);
+    const current=stage-1,won=winner===0,draw=winner!==0&&winner!==1;
+    const name=player.name || "You", victor=won?name:opponents[current];
+    const result=draw?"Draw":victor+" wins";
+    const caption=won?(current===2?"Tournament champion":"Advances to the "+(current===0?"semifinal":"final")):"Rematch available";
+    const canvas=document.createElement("canvas");
+    canvas.className="castle-bracket";
+    canvas.width=720;canvas.height=480;
+    canvas.setAttribute("role","img");
+    canvas.setAttribute("aria-label","Duelist Kingdom · "+name+" vs "+opponents[current]+" · "+result+" · "+caption);
+    canvas.dataset.round=stage;
+    canvas.dataset.winner=draw?"draw":victor;
+    const g=canvas.getContext("2d");g.scale(2,2);
+    const gold="#ffda75",white="#f6f6ff",muted="#93a4c8";
+    function text(str,x,y,size,color,max=320){
+      g.fillStyle=color;g.font="bold "+size+"px sans-serif";g.textAlign="center";g.textBaseline="middle";
+      g.fillText(str,x,y,max);
+    }
+    function slot(x,y,label,active,win){
+      g.fillStyle=win?gold:active?"#d7ecff":"#566281";g.fillRect(x-45,y-13,90,26);
+      g.fillStyle=win?"#815021":active?"#293f71":"#182340";g.fillRect(x-43,y-11,86,22);
+      text(label,x,y+1,13,win?gold:active?white:muted,78);
+    }
+    function frame(t){
+      const bg=g.createLinearGradient(0,0,360,240);
+      bg.addColorStop(0,"#24365d");bg.addColorStop(.6,"#101733");bg.addColorStop(1,"#391d41");
+      g.fillStyle=bg;g.fillRect(0,0,360,240);
+      g.strokeStyle="#a9844d";g.strokeRect(5,5,350,230);
+      text("✦   DUELIST KINGDOM   ✦",180,23,18,gold);
+      g.fillStyle="#987642";g.fillRect(17,39,326,1);
+      for(let i=0;i<3;i++){
+        const x=62+i*118,y=79+i*18,live=i===current,done=i<current;
+        const revealed=done || (live && t>.23);
+        const advanced=i<=current || (i===current+1 && won && t>=1);
+        text(["ROUND 1","SEMIFINAL","FINAL"][i],x,y-24,10,live?gold:muted);
+        slot(x,y,advanced?name:"—",advanced,done || (revealed&&won));
+        slot(x,y+38,opponents[i],!done,revealed&&live&&winner===1);
+        if(i===2)continue;
+        const progress=done?1:live&&won?t:0;
+        g.strokeStyle="#546388";g.lineWidth=2;g.beginPath();
+        g.moveTo(x+45,y);g.lineTo(x+59,y);g.lineTo(x+59,y+38);g.lineTo(x+45,y+38);
+        g.moveTo(x+59,y+18);g.lineTo(x+73,y+18);g.stroke();
+        if(progress){
+          g.strokeStyle=gold;g.lineWidth=3;g.beginPath();g.moveTo(x+45,y);
+          g.lineTo(x+45+Math.min(14,progress*46),y);
+          if(progress*46>14)g.lineTo(x+59,y+Math.min(18,progress*46-14));
+          if(progress*46>32)g.lineTo(x+59+progress*46-32,y+18);
+          g.stroke();
+        }
+      }
+      g.fillStyle="#0b1128";g.fillRect(7,176,346,57);
+      g.globalAlpha=Math.min(1,t*2);
+      text(result,180,195,19,gold);
+      text(caption,180,218,13,white);
+      g.globalAlpha=1;g.lineWidth=1;
+    }
+    const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    frame(reduced?1:0);
+    document.querySelector(".screen").append(canvas);
+    try{
+      if(!reduced)await new Promise(resolve=>{
+        const start=performance.now();
+        function tick(now){
+          const t=Math.min(1,Math.max(0,(now-start)/900));
+          frame(t);
+          if(t===1)resolve();else requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
+      await new Promise(resolve=>setTimeout(resolve,1800));
+    }finally{canvas.remove();}
   }
   async function speech(name,text,cards=[],tape=null,toss=null) {
     Screen.say("");
@@ -251,7 +334,6 @@ window.DominoStory = (() => {
     if(Overworld.position().map==="SC_57")layer.classList.add("finals");
     if (tape) {
       layer.classList.add("duel-tape");
-      if (tape.live) layer.classList.add("kingdom-live");
       const tv=document.createElement("div");
       tv.className="tape-tv";
       const face=new Image();
@@ -718,7 +800,7 @@ window.DominoStory = (() => {
     mako:["sc_person_20",10,7,"Mako","","Yugi caught me at low tide. Think you can do it too?","You've earned a share of the catch. Save some for your friends!"],
     mai:["rd_mai",10,5,"Mai","","Joey had Time Wizard. What have you got? Care to duel?","You saw through the perfume trick! Keep that between us."],
     rex:["rd_rex",8,6,"Rex","Wheeler got my Red-Eyes, but I still have a deck full of dinosaurs!","Think you can beat me without his Time Wizard?","Twice in one day? Mai is never gonna let me hear the end of this."],
-    panik:["rd_person_030",4,4,"Panik","Yugi won his duel. If you want Mai's eight chips, you have to beat me yourself.","Dare to play in the dark?","Here! Take Mai's chips and get that light out of my eyes!"],
+    panik:["dk_panik",4,4,"Panik","Yugi won his duel. If you want Mai's eight chips, you have to beat me yourself.","Dare to play in the dark?","Here! Take Mai's chips and get that light out of my eyes!"],
     bakura:["sc_yami_bakura",11,5,"Bakura","That ring around my neck? Look closer. See your reflection moving in the cards?","Shall we play a Shadow Game?","Where am I? Last thing I remember, we were all sitting round the fire."],
     bonz:["sc_person_51",4,6,"Bonz","Wheeler got lucky. Keith showed me a few more tricks.","Wanna see what crawls out of the ground?","Keith said my zombies couldn't lose. Where'd he go?"],
     para:["rd_person_023",5,3,"Para","Two brothers stand before the gate. Choose a friend to share your fate!","Can you escape our maze?","The way is clear. You beat us fair!"],
@@ -743,7 +825,7 @@ window.DominoStory = (() => {
   const castle={
     kaiba:["rd_kaiba",7,4,"Kaiba","Pegasus has Mokuba. I need to know you can stand up to him.","Show me what you've got!","You're ready. Take the stairs to the Duel Hall. I'll look for Mokuba."],
     mai:["rd_mai",7,5,"Mai","The draw put us together. No perfume this time. I promised a friend I'd play it straight.","Ready for the first round?","Joey's in the other bracket. If you meet him, give him a real fight."],
-    keith:["sc_person_67",7,5,"Keith","That creator of yours made a fool of me once. I came here to settle the score.","Want to try and stop me?","What do you mean, check my sleeves?!"],
+    keith:["dk_keith",7,5,"Keith","That creator of yours made a fool of me once. I came here to settle the score.","Want to try and stop me?","What do you mean, check my sleeves?!"],
     joey:["rd_joey",7,5,"Joey","The prize money could pay for Serenity's eye operation. I can't hold anything back.","One last match for the title, pal?","I gave it everything. You're the champ, and you earned that shot at Pegasus."],
     pegasus:["rd_person_031",7,5,"Pegasus","Your friends are watching. So is my Millennium Eye.","Shall we play for their freedom?","I can't see the next card. How did you hide it from me?"]
   };
@@ -986,18 +1068,18 @@ window.DominoStory = (() => {
       try{
         await Overworld.teleport({map:"DK_Clearing",x:7,y:8,hidden:true});
         guest("rd_mai",10,4,"left");
-        await Overworld.act([{who:"rd_person_030",moves:["face_right"]}]);
+        await Overworld.act([{who:"dk_panik",moves:["face_right"]}]);
         await speech("Mai","Harpie Lady, attack! He's wide open!",["Harpie Lady"]);
         await speech("Panik","Look again. My Castle of Dark Illusions has hidden my entire army in the shadows!",["Castle of Dark Illusions"]);
         await speech("Mai","Harpie Lady! Pull back!");
         await speech("Panik","Too late! Reaper of the Cards, finish her!",["Reaper of the Cards"]);
         await Overworld.shake(6,{x:2,y:1});
         await say("Mai's Life Points drop to zero. Panik steps through the flames.");
-        await Overworld.act([{who:"rd_person_030",moves:Array(5).fill("walk_right")}]);
+        await Overworld.act([{who:"dk_panik",moves:Array(5).fill("walk_right")}]);
         await speech("Mai","We only bet one chip! Get your hands off my glove!");
         await say("Panik strips all eight Star Chips from Mai's glove.");
         await speech("Panik","Pegasus hired me to clear this island of duelists. Now, who's down by that fire?");
-        await Overworld.act([{who:"rd_person_030",moves:["face_down"]}]);
+        await Overworld.act([{who:"dk_panik",moves:["face_down"]}]);
       }finally{
         await Overworld.teleport(camp);
       }
@@ -1016,6 +1098,7 @@ window.DominoStory = (() => {
     const rules=Realms.kingdom, site=rules.sites.find(s=>s.map===map);
     const person=(key,[sprite,x,y],i)=>({...actor(sprite,x,y,"down"),id:100+i,script:"Domino_Island_"+key});
 
+    if(stagedDuel?.map===map)return stagedDuel.cast.map(([sprite,x,y,facing],i)=>({...actor(sprite,x,y,facing),id:120+i}));
     if(map==="RD_40" && !run)return ["rd_joey","rd_yugi","rd_tea","sc_person_49"].map((sprite,i)=>({
       ...actor(sprite,[5,6,8,9][i],6,"up"),id:91+i
     }));
@@ -1046,7 +1129,7 @@ window.DominoStory = (() => {
     const done=rules.bracket.indexOf(current)<stage;
     const people=[person(done?"after_"+current:"castle",castle[current],0),...companion];
     if(map==="DK_Hall" && stage>=2)people.push(person("after_mai",["rd_mai",10,6],2));
-    if(map==="DK_Hall" && stage>=3)people.push(person("after_keith",["sc_person_67",12,6],3));
+    if(map==="DK_Hall" && stage>=3)people.push(person("after_keith",["dk_keith",12,6],3));
     if(map==="DK_Hall" || map==="DK_Throne")people.push(person("support",["rd_yugi",map==="DK_Throne"?3:4,7],1));
     return people;
   }
@@ -1167,6 +1250,7 @@ window.DominoStory = (() => {
       g.restore();
     }
     const exit=WORLD_MAPS[map].triggers[0];
+    if(!exit)return; // Private scenes have no travel arrow.
     x+=exit.x*16+8;y+=exit.y*16+7+Math.round(Math.sin(performance.now()/220)*2);
     for(let i=0;i<5;i++){
       g.fillStyle="#27213d";g.fillRect(x-6+i,y+i,13-2*i,3);
@@ -1255,7 +1339,7 @@ window.DominoStory = (() => {
       return;
     }
     if(key==="DK_Hall" && run.stage===1){
-      await say("Croquet: Before the semifinals, Mr. Pegasus has a private challenge to settle. You may watch from the balcony.");
+      await say("Croquet: Before the first round, Mr. Pegasus has a challenge to settle. Gather around the dueling platform.");
       await cutaway("creator");
       await speech("Yugi","Kaiba gave us a clue. If we can destroy Toon World, Pegasus could lose his whole field.",["Toon World"]);
     }
@@ -1289,7 +1373,7 @@ window.DominoStory = (() => {
   }
   async function triumph(say,story) {
     if(story?.signal)await say(story.signal==="deck"?"You tap your deck twice. This time, Yugi taps back.":"You touch your glove. Across the room, Yugi mirrors the gesture.");
-    await speech("Pegasus","One moment I could read your thoughts. The next, I saw a different hand entirely!",[],{portrait:"pegasus_4",time:"DUELIST KINGDOM",live:true});
+    await speech("Pegasus","One moment I could read your thoughts. The next, I saw a different hand entirely!");
     guest("rd_joey",11,8,"left");
     guest("rd_tea",4,8,"right");
     guest("sc_person_49",5,9,"up");
@@ -1390,5 +1474,5 @@ window.DominoStory = (() => {
       "Joey: Take the gold arrow to the island map. We'll meet you in Moth Glade!"]);
     await Overworld.act([{who:"player",moves:["walk_down","walk_down"]}]);
   }
-  return {speech,cutaway,openingDuels,conversation,islandAfter,afterDuel,kaiba,tower,invitation,finals,videotape,voyage,cabin,shipPeople,drawStands,drawDeck,drawPhone,drawTV,trail,castle,islandPeople,drawExit,islandScene,triumph,opening,landingPreview,labyrinthPreview};
+  return {speech,cutaway,castleBracket,openingDuels,conversation,islandAfter,afterDuel,kaiba,tower,invitation,finals,videotape,voyage,cabin,shipPeople,drawStands,drawDeck,drawPhone,drawTV,trail,castle,islandPeople,drawExit,islandScene,triumph,opening,landingPreview,labyrinthPreview};
 })();
