@@ -3,7 +3,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
 (async()=>{
   const s=await T.start(p=>{
     Realms.enter(p,"hub");Realms.enter(p,"duel");
-    Object.assign(p.flags,{duelSolomonHome:true,duelKaibaCorp:true,duelKaibaAway:true});
+    Object.assign(p.flags,{duelSolomonHome:true,duelKaibaCorp:true});
     DuelClub.prepare(p.realms);
     const deck=KameGame.classmate("DominoHigh_Person7").nos;
     DuelClub.gain(p.realms,deck);
@@ -48,7 +48,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await cross("ArrowDown","SC_41");
     assert.equal((await at()).map,"SC_41");
     await cross("ArrowDown","SC_22");
-    await walk("down","y",8);await s.press("ArrowDown");
+    await walk("left","x",1);await s.press("ArrowLeft");
     await s.page.waitForSelector(".domino-map");
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
     console.log("Kaiba Corporation lobby, Mokuba, computer, arena and city exit passed");

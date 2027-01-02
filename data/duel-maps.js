@@ -244,17 +244,18 @@ for (const [name,title,image,x,y] of [
     behavior:base.behavior.map(()=>0),triggers:[{x,y,script:"Domino_Island_travel"}]};
 }
 
-// The Sacred Cards' dragon plaza and lab retain their original east/west doors.
-// Kaiba Corp has one public entrance, a computer room and the Level A lift.
+// Keep the public map ID for saves, but use the dragon plaza's art and geometry.
 {
   const lobby=WORLD_MAPS.SC_41, lab=WORLD_MAPS.SC_40;
-  const plaza=WORLD_MAPS.SC_22;
-  // The north stairs lead directly to Level A, skipping the airship boarding map.
-  for(const {x,y} of plaza.warps){
-    plaza.behavior[y*plaza.width+x]=0;
-    plaza.triggers.push({x,y,script:y===0?"Domino_CorpEnter":"Domino_WorldMap"});
+  const source=WORLD_MAPS.SC_26;
+  const plaza=WORLD_MAPS.SC_22={...source,name:"SC_22",image:source.name,title:"Kaiba Corporation",
+    behavior:Array(source.width*source.height).fill(0),people:[],signs:[],hidden:[],warps:[],triggers:[]};
+  Object.assign(SACRED_CARDS.areas.find(a=>a.map===plaza.name),{x:1,y:6,facing:"right"});
+  for(const {x,y,map} of source.warps)if(map==="SC_56"){
+    plaza.overTop[y*plaza.width+x]=1;
+    plaza.triggers.push({x,y,script:"Domino_CorpEnter"});
   }
-  plaza.warps=[];
+  for(let y=0;y<plaza.height;y++)plaza.triggers.push({x:0,y,script:"Domino_WorldMap"});
   // Retire the boarding route without renumbering other maps' warp targets.
   for(const room of [WORLD_MAPS.SC_02,WORLD_MAPS.SC_42]){
     for(const w of room.warps)if(w.map==="SC_26" || w.map===lobby.name){

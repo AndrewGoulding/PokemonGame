@@ -532,8 +532,8 @@ console.log("All 133 Duel Monsters maps have assets and routes in the travel and
   incoming.set("RD_07/6/6",["RD_KameTV/5/9","RD_KameTV/6/9"]);
   incoming.set("SC_Reception/9/3",["SC_57/7/7"]);
   incoming.set("SC_57/7/6",["SC_Reception/9/2"]);
-  incoming.set("SC_41/7/8",[5,6,7,8,9].map(x=>"SC_22/"+x+"/0"));
-  incoming.set("SC_22/7/1",["SC_41/7/9"]);
+  incoming.set("SC_41/7/8",WORLD_MAPS.SC_22.triggers.filter(t=>t.script==="Domino_CorpEnter").map(t=>"SC_22/"+t.x+"/"+t.y));
+  incoming.set("SC_22/12/6",["SC_41/7/9"]);
   incoming.set("SC_41/7/5",["SC_KC/7/9"]);
   const travel = /^(Domino_WorldMap|Domino_Island_travel|SacredCards_(Fountain|BackToTown)|Domino_Manhole)$/;
   for (const m of maps) {
@@ -564,8 +564,11 @@ console.log("All 133 Duel Monsters maps have assets and routes in the travel and
   const entry=SACRED_CARDS.areas.find(a=>a.title==="Kaiba Corporation");
   assert.equal(entry.map,"SC_22");
   assert.equal(World.signAt("SC_41",7,4).script,"Domino_LevelA");
-  assert(World.triggersAt(entry.map,7,9).some(t=>t.script==="Domino_WorldMap"));
-  assert(World.triggersAt(entry.map,7,0).some(t=>t.script==="Domino_CorpEnter"));
+  assert.equal(WORLD_MAPS[entry.map].image,"SC_26");
+  const oldGate=Player.load({...old,location:{map:"SC_22",x:7,y:1,facing:"down"}}).player;
+  assert.deepEqual(oldGate.location,{map:"SC_22",x:1,y:6,facing:"right"});
+  assert(World.triggersAt(entry.map,0,6).some(t=>t.script==="Domino_WorldMap"));
+  assert(World.triggersAt(entry.map,13,5).some(t=>t.script==="Domino_CorpEnter"));
   assert(World.triggersAt("SC_41",7,9).some(t=>t.script==="Domino_CorpExit"));
   assert(World.triggersAt("SC_KC",7,9).some(t=>t.script==="Domino_LevelAExit"));
   for(const map of ["SC_23","SC_26","SC_56"]){

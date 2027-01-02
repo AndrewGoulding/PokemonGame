@@ -4396,15 +4396,16 @@
       return;
     }
     if (script === "Domino_CorpEnter") return realmWarp({map:"SC_41",x:7,y:8,facing:"up"});
-    if (script === "Domino_CorpExit") return realmWarp({map:"SC_22",x:7,y:1,facing:"down"});
+    if (script === "Domino_CorpExit") return realmWarp({map:"SC_22",x:12,y:6,facing:"left"});
     if (script === "Domino_LevelAExit") return realmWarp({map:"SC_41",x:7,y:5,facing:"down"});
     if (script === "Domino_LevelA") {
       if(!player.flags.duelSolomonHome){
         await Overworld.teleport({map:"SC_KC",x:7,y:7,facing:"up"});
         await DominoStory.tower(player.flags);
-        return realmWarp({map:"SC_41",x:7,y:5,facing:"down"});
+        Overworld.refreshPeople();
+        await persist();
+        return;
       }
-      delete player.flags.duelKaibaAway;
       await realmWarp({map:"SC_KC",x:7,y:8,facing:"up"});
       Overworld.showAreaName();
       return;
@@ -4414,7 +4415,8 @@
       if(await confirm(rival.ask))await duelActivity("match",rival);
       return;
     }
-    if (script === "Domino_Kaiba" && player.flags.duelSolomonHome && !player.flags.duelKaibaAway) {
+    if (script === "Domino_Kaiba" && player.flags.duelSolomonHome) {
+      if (player.flags.duelKaibaStunned) return say("Kaiba: How did he beat me?");
       if (!await confirm(YUGIOH_DUELISTS.kaiba.ask)) return;
       const result=await duelActivity("match",YUGIOH_DUELISTS.kaiba);
       if (Realms.finishKaibaDuel(player.flags,result)) await persist();
@@ -4912,7 +4914,7 @@
   const DOMINO_PLACES = [
     { map: "DH_00", name: "Domino High School", x: 44, y: 57, arrive: { x: 7, y: 8, facing: "up" }, maps: /^DH_/ },
     { map: "RD_06", name: "Kame Game Shop", x: 106, y: 69, arrive: { x: 13, y: 6, facing: "left" }, maps: /^RD_0[67]$/ },
-    { map: "SC_22", preview:"assets/world/maps/SC_22.png", unlock: "duelKaibaCorp", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 7, y: 6, facing: "up" }, maps: KAIBA_CORP },
+    { map: "SC_22", preview:"assets/world/maps/SC_26.png", unlock: "duelKaibaCorp", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 1, y: 6, facing: "right" }, maps: KAIBA_CORP },
     { map: "SC_Reception", unlock: "duelTournament", name: "Tournament Arena", x: 106, y: 18, arrive: {x:9,y:10,facing:"up"}, maps: /^SC_(57|Reception)$/, preview:"assets/world/maps/SC_57.png" },
     { map: "RD_24", unlock: "duelSolomonSoulTaken", name: "Domino Docks", x: 145, y: 100, arrive: {x:4,y:7,facing:"up"}, maps: /^(RD_(24|40|41|42)|DK_\w+)$/, preview:"assets/world/maps/RD_24.png" }
   ];
@@ -6159,7 +6161,7 @@
       return [labEthan];
     if ((map==="RD_40" || map==="RD_42" || map.startsWith("DK_")) && player.flags.duelSolomonSoulTaken)
       return DominoStory.islandPeople(map,player.flags.duelKingdom,player.flags.duelKingdomCleared);
-    if (map==="SC_KC" && player.flags.duelSolomonHome && !player.flags.duelKaibaAway) return [DominoStory.kaiba];
+    if (map==="SC_KC" && player.flags.duelSolomonHome) return [DominoStory.kaiba];
     const out = megaStoneBalls(map).concat(OLD_GAME_BALLS.filter((b) => b.map === map), isHoenn(map) ? hoennDecor.overlay(map).people : [], map === PYRAMID_FLOOR ? pyramidPeople() : []);
     if(window.TeamFashion&&TeamFashion.vendors.some(v=>v.map===map&&TeamFashion.unlocked(player,v.id))){const present=(WORLD_MAPS[map]?.people||[]).flatMap(a=>{const v=visible(a,map);return v?[v===true?a:{...a,...v}]:[];});out.push(...TeamFashion.people(map,player,out,present));}
     // Sinnoh's Centers are single-floor, so Jubilife hosts him by the lobby.
@@ -15472,8 +15474,8 @@
           !JohtoAlph.locked(player.location.map, alphSolved()) && repelAllows(mon),
         onMap: (m) => {
           CeladonRestaurant.visit(player,m);
-          // Crossing the apron or reloading a save is still the same visit.
-          if (player.flags.duelKaibaAway && !KAIBA_CORP.test(m)) delete player.flags.duelKaibaAway;
+          // Reloading inside the arena is still the same visit.
+          if (m!=="SC_KC") delete player.flags.duelKaibaStunned;
           Kalos.visit(player,m);
           Alola.visit(player,m);
           Galar.visit(player,m);

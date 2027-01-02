@@ -324,7 +324,7 @@ window.DominoStory = (() => {
     guest("rd_yugi",4,6,"right");
     guest("rd_joey",5,6,"left");
     guest("rd_tea",6,6,"left");
-    guest("sc_person_49",9,6,"left");
+    guest("sc_person_49",7,6,"left");
     guest("rd_kaiba",11,4,"left");
     const yugi=(line,cards)=>speech("Yugi",line,cards);
     const rival=(line,cards)=>speech("Kaiba",line,cards);
@@ -336,7 +336,8 @@ window.DominoStory = (() => {
     await speech("Tristan","Kaiba's already at the other end. Go get him, Yugi!");
     await Overworld.act([
       {who:"rd_yugi",moves:["walk_left","walk_up","walk_up","face_right"]},
-      ...["rd_joey","rd_tea","sc_person_49"].map(who=>({who,moves:["face_up"]})),
+      {who:"sc_person_49",moves:["walk_right","face_up"]},
+      ...["rd_joey","rd_tea"].map(who=>({who,moves:["face_up"]})),
       {who:"player",moves:["walk_up"]}
     ]);
     await yugi("Where's my grandpa, Kaiba? Let him go!");
@@ -349,14 +350,11 @@ window.DominoStory = (() => {
     await yugi("Exodia, obliterate!",exodia);
     await Overworld.shake(8,{x:2,y:1});
     await rival("Exodia... You actually did it. I lost.");
-    // Kaiba leaves through the east passage to Level 4.
-    await Overworld.act([{who:"rd_kaiba",moves:Array(3).fill("walk_right")}]);
-    Overworld.removeObject("rd_kaiba");
     guest("rd_grandpa",14,5,"left");
     await Overworld.act([{who:"rd_grandpa",moves:["walk_left","walk_left","walk_left","walk_down","walk_left","face_left"]}]);
     await speech("Solomon","I knew you'd take good care of my deck, Yugi. Let's go home.");
     f.duelSolomonHome=true;
-    f.duelKaibaAway=true;
+    f.duelKaibaStunned=true;
   }
 
   async function invitation(say) {

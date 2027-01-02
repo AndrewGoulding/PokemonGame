@@ -75,6 +75,11 @@ window.Realms = (() => {
   }
   function resume(p) {
     Rescue.resume(p);
+    if(p.location?.map==="SC_22"){
+      const {map,x,y}=p.location;
+      if(World.blockAt(map,x,y).collision || World.triggersAt(map,x,y).length)
+        p.location={map,x:1,y:6,facing:"right"};
+    }
     // Old saves deducted chips for losses and closed those opponents until a restart.
     const run=p.flags?.duelKingdom;
     if(run){
@@ -154,6 +159,7 @@ window.Realms = (() => {
   const exchange=(p,toDP,n)=>typeof toDP==="boolean" && convert(p,toDP?"money":"dp",toDP?"dp":"money",n);
   // Only filter home-map actors. Cutscene guests and tournament rosters stay available.
   function awayFromDomino(f,script) {
+    if(script==="Domino_Mokuba" && !f.duelSolomonHome)return true;
     if(f.duelKingdomCleared)return false;
     const island=f.duelKingdomArrived;
     if(script==="Domino_Kaiba" || script==="Domino_Mokuba")
