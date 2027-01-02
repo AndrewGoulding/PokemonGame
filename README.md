@@ -416,11 +416,13 @@ opponents you’ve beaten, but they won’t duel you again.
 | Arena 146 | Kaiba, after Yugi’s duel |
 | Dinosaur Ridge | Rex, after Joey’s duel |
 | Forest Camp | Bakura, then Panik in the clearing north of the fire |
-| Bone Cave | Bonz, then Para and Dox in a tag duel |
+| Bone Cave | Bonz, after Joey’s duel |
+| Labyrinth | Para and Dox in a tag duel with your choice of partner |
 
 Choose a monster from your active deck for Bakura’s game. After you
-beat Panik, you’ll return to camp to give Mai her eight chips back.
-These are separate from your own Star Chips.
+watch Yugi face Panik, beat Panik yourself to return Mai’s eight chips.
+These are separate from your own Star Chips. Follow the tunnel past
+the skeleton in Bone Cave to reach the Labyrinth after beating Bonz.
 
 At ten chips, beat Kaiba at the Castle Steps to unlock the Duel
 Hall. Defeat Mai, Keith and Joey there to earn a match against Pegasus

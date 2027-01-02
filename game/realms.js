@@ -182,7 +182,8 @@ window.Realms = (() => {
       {map:"DK_Arena146",name:"Arena 146",x:7,y:7,marker:[148,76],foes:["phantom"]},
       {map:"DK_Ridge",name:"Dinosaur Ridge",x:7,y:7,marker:[142,51],foes:["rex"]},
       {map:"DK_Woods",name:"Forest Camp",x:7,y:6,marker:[112,66],foes:["bakura","panik"]},
-      {map:"DK_Cave",name:"Bone Cave",x:3,y:8,marker:[172,48],foes:["bonz","para","dox"]},
+      {map:"DK_Cave",name:"Bone Cave",x:3,y:8,marker:[172,48],foes:["bonz"]},
+      {map:"DK_Labyrinth",name:"Labyrinth",x:7,y:8,marker:[151,34],foes:["para","dox"]},
       {map:"DK_Gate",name:"Castle Steps",x:7,y:8,marker:[112,32],stage:0},
       {map:"DK_Hall",name:"Duel Hall",x:7,y:8,marker:[139,14],stage:1},
       {map:"DK_Throne",name:"Pegasus Castle",x:7,y:8,marker:[85,14],stage:4}

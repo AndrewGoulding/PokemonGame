@@ -324,3 +324,26 @@ for(const x of [7,8]){
 }
 WORLD_MAPS.DK_Clearing={...WORLD_MAPS.DK_Glade,name:"DK_Clearing",title:"North Clearing",
   triggers:[{x:7,y:9,script:"Domino_Island_camp"}]};
+
+// The duel disk demonstration takes place away from the tents.
+WORLD_MAPS.DK_DiskField={...WORLD_MAPS.DK_Meadow,name:"DK_DiskField",title:"Moonlit Clearing",
+  triggers:[{x:7,y:9,script:"Domino_Island_camp"}]};
+WORLD_MAPS.DK_Cave.triggers.push({x:10,y:3,script:"Domino_Island_tunnel"});
+{
+  // Shared by collision and the stonework renderer.
+  const maze=[
+    "###############",
+    "###############",
+    "#...#.....#...#",
+    "#.#.........#.#",
+    "#.##...#...##.#",
+    "#....#.#.#....#",
+    "###.##...##.###",
+    "#....###.#....#",
+    "#.##.....#.##.#",
+    "#######.#######"
+  ];
+  WORLD_MAPS.DK_Labyrinth={...WORLD_MAPS.DK_Glade,name:"DK_Labyrinth",title:"Labyrinth",
+    image:"RD_36",collision:[...maze.join("")].map(c=>+(c==="#")),
+    triggers:[{x:7,y:9,script:"Domino_Island_travel"}]};
+}

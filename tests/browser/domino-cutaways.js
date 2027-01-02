@@ -29,12 +29,23 @@ const T=require("./lib"),assert=require("node:assert/strict");
       await s.press("z");
       for(let i=0;i<190;i++){
         const state=await s.eval(()=>({idle:Overworld.idle(),scene:document.querySelector(".kingdom-duel")?.dataset.duel,
+          disks:!!document.querySelector('canvas[aria-label="Rabid Horseman"]'),
+          zombies:!!document.querySelector('canvas[aria-label="Shield & Sword"]'),
           panik:!!document.querySelector('canvas[aria-label="Castle of Dark Illusions"]'),
           glove:!!document.querySelector('canvas[aria-label="Man-Eating Plant"]'),
           mako:!!document.querySelector('canvas[aria-label="Kairyu-Shin"]'),
           advice:!!document.querySelector('canvas[aria-label="Tornado Wall"]'),
           cards:document.querySelectorAll(".duel-speech canvas").length}));
         if(state.idle)break;
+        if(state.disks && !shots.has("disks")){
+          assert.equal(await s.eval(()=>Overworld.position().map),"DK_DiskField");
+          for(const id of ["rd_joey","rd_kaiba"])assert(await s.eval(id=>Overworld.personPosition(id),id));
+          shots.add("disks");await s.shot("disks");
+        }
+        if(state.zombies && !shots.has("bonz")){
+          assert(await s.eval(()=>Overworld.personPosition("rd_joey")));
+          shots.add("bonz");await s.shot("bonz");
+        }
         if(state.mako && !shots.has("mako")){
           shots.add("mako");
           assert(await s.eval(()=>Overworld.personPosition("sc_person_20")));
@@ -115,17 +126,39 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert(!(await present()).includes("rd_person_030"));
     await s.eval(()=>Overworld.teleport({map:"DK_Woods",x:8,y:3,facing:"up"}));
     await s.walk("up",1);
-    await s.page.waitForFunction(()=>Overworld.position().map==="DK_Clearing" && Overworld.idle(),null,{timeout:6000});
+    for(let i=0;i<150 && !await s.eval(()=>GbaMenus.showing==="yesno");i++){
+      if(!shots.has("yugi-panik") && await s.eval(()=>!!document.querySelector('canvas[aria-label="Catapult Turtle"]'))){
+        assert(await s.eval(()=>Overworld.personPosition("rd_yugi")));
+        shots.add("yugi-panik");await s.shot("yugi-panik");
+      }
+      await s.press("z",80);
+    }
+    assert(shots.has("yugi-panik"));
+    assert.equal(await s.eval(()=>GbaMenus.showing),"yesno");
+    await s.press("x");await s.page.waitForFunction(()=>Overworld.idle());
+    assert((await s.player()).flags.duelKingdom.panikDuelSeen);
+    assert.equal((await s.player()).flags.duelKingdom.chips,8);
+    assert(!(await present()).includes("rd_yugi"));
     assert((await present()).includes("rd_person_030"));
     await s.shot("clearing");
-    await s.walk("down",1);
+    for(let i=0;i<3 && await s.eval(()=>Overworld.position().map==="DK_Clearing" && Overworld.position().y<9);i++)await s.walk("down",1);
     await s.page.waitForFunction(()=>Overworld.position().map==="DK_Woods" && Overworld.idle(),null,{timeout:6000});
     await challenge("DK_Clearing",4,5);
     assert.equal(await s.eval(()=>Overworld.position().map),"DK_Woods");
-    assert.deepEqual(await s.eval(()=>scenes),["disks"]);
+    assert(shots.has("disks"));
     assert((await present()).includes("rd_mai"));
     await s.shot("return-chips");
     assert.equal((await s.player()).flags.duelKingdom.chips,9);
+    await challenge("DK_Cave",4,7);
+    assert(shots.has("bonz"));
+    assert((await s.player()).flags.duelKingdom.bonzDuelSeen);
+    assert(!(await present()).includes("rd_person_023"));
+    await s.eval(()=>Overworld.teleport({map:"DK_Cave",x:10,y:4,facing:"up"}));
+    await s.walk("up",1);
+    await s.page.waitForFunction(()=>Overworld.position().map==="DK_Labyrinth",null,{timeout:7000});
+    for(let i=0;i<55 && !await s.eval(()=>Overworld.idle());i++)await s.press("z",90);
+    assert((await present()).includes("rd_person_023"));
+    await s.shot("maze");
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
     console.log("Beach and forest cutaways passed, including loss, retry and reload.");
   }catch(e){await s.shot("failure");throw e;}finally{await s.close();}

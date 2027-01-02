@@ -460,7 +460,7 @@ assert.deepEqual(legacy.realms.decks,r.decks);
 })().catch(e=>{console.error(e);process.exitCode=1;});
 
 const maps=Object.values(WORLD_MAPS).filter(m=>m.realm==="yugioh");
-assert.equal(maps.length,133);
+assert.equal(maps.length,135);
 require("../ui/follower");
 const trainer=Player.create("TEST");
 trainer.party=[Party.create("Pikachu",10)];
@@ -482,6 +482,7 @@ const reachable=new Set([TIME_MACHINE.under.map,TIME_MACHINE.street.map,SACRED_C
   ...SACRED_CARDS.areas.map(a=>a.map),...RESHEF.areas.map(a=>a.map),...Realms.kingdom.sites.map(s=>s.map)]);
 for(const name of reachable){
   if(WORLD_MAPS[name].triggers.some(t=>t.script==="Domino_Island_north"))reachable.add("DK_Clearing");
+  if(name==="DK_Woods")reachable.add("DK_DiskField");
   if(name==="RD_24")reachable.add("RD_Ship");
   if(name==="RD_07")reachable.add("RD_KameTV"); // parcel scene
   for(const w of WORLD_MAPS[name].warps)if(w.map)reachable.add(w.map);
@@ -490,7 +491,7 @@ for(const name of reachable){
   if(WORLD_MAPS[name].triggers.some(t=>t.script==="Domino_ArenaEnter"))reachable.add("SC_57");
 }
 assert.deepEqual(maps.filter(m=>!reachable.has(m.name)).map(m=>m.name),[]);
-console.log("All 133 Duel Monsters maps have assets and routes in the travel and warp data.");
+console.log("All 135 Duel Monsters maps have assets and routes in the travel and warp data.");
 
 // Track distinct opponents, including a tag match, without counting introductions.
 {
@@ -598,7 +599,7 @@ console.log("All 133 Duel Monsters maps have assets and routes in the travel and
   assert.equal(run.chips,3);
   const maps=()=>rules.sites.filter(site=>rules.accessible(run,site)).map(s=>s.map);
   assert.deepEqual(maps(),["RD_40","DK_Glade","DK_Meadow"]);
-  for(const [key,count] of [["mai",4],["mako",5],["phantom",6],["rex",7],["bakura",7],["panik",8],["bonz",8]]){
+  for(const [key,count] of [["mai",4],["mako",5],["phantom",6],["rex",7],["bakura",7],["panik",8],["bonz",9]]){
     assert.equal(rules.next(run).key,key);
     assert.equal(rules.settle(run,"para",{winner:0}),0);
     assert.equal(rules.settle(run,key,{winner:0}),1);
@@ -606,6 +607,7 @@ console.log("All 133 Duel Monsters maps have assets and routes in the travel and
   }
   assert(!rules.advance(run,"kaiba",{winner:0}));
   assert(rules.official(run,"para") && rules.official(run,"dox"));
+  assert.equal(rules.next(run).site.map,"DK_Labyrinth");
   const beforeTag=JSON.parse(JSON.stringify(run));
   rules.settle(run,"para",{winner:0});
   assert.equal(maps().at(-1),"DK_Gate");

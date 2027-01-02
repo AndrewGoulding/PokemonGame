@@ -4055,7 +4055,7 @@
     const rules=Realms.kingdom;
     const places=rules.sites.filter(site=>rules.accessible(run,site)).map(site=>{
       const [x,y]=site.marker;
-      return {map:site.map,x,y,name:site.name,site,preview:site.map==="RD_40"?DominoStory.landingPreview():"assets/world/maps/"+(WORLD_MAPS[site.map].image||site.map)+".png"};
+      return {map:site.map,x,y,name:site.name,site,preview:site.map==="RD_40"?DominoStory.landingPreview():site.map==="DK_Labyrinth"?DominoStory.labyrinthPreview():"assets/world/maps/"+(WORLD_MAPS[site.map].image||site.map)+".png"};
     });
     places.push({name:"Ferry to Domino",map:"ferry",x:112,y:121,preview:"assets/world/maps/RD_24.png"});
     return places;
@@ -4063,6 +4063,8 @@
 
   function needsOpeningDuel(run,map){
     // Older saves may have visited these maps before the scripted duels existed.
+    if(map==="DK_Clearing")return !run.panikDuelSeen;
+    if(map==="DK_Cave")return !run.bonzDuelSeen;
     if(map==="DK_Beach")return !run.makoDuelSeen;
     if(map==="DK_Arena146")return !run.phantomDuelSeen;
     if(map==="DK_Ridge")return !run.story?.joeyWon;
@@ -4155,7 +4157,14 @@
         await say("Joey: Hey, Bakura's waiting for us by the fire!");
         return Overworld.act([{who:"player",moves:["walk_down"]}]);
       }
-      return realmWarp({map:"DK_Clearing",x:7,y:8,facing:"up"});
+      return islandTravel(run,{map:"DK_Clearing",x:7,y:8});
+    }
+    if(key==="tunnel"){
+      if(!run.wins.bonz){
+        await say("Bonz: You have to get past me first!");
+        return Overworld.act([{who:"player",moves:["walk_down"]}]);
+      }
+      return islandTravel(run,rules.sites.find(site=>site.map==="DK_Labyrinth"));
     }
     if(key==="camp")return realmWarp({map:"DK_Woods",x:8,y:3,facing:"down"});
     if(run.wins.bakura && !run.wins.panik && ["campYugi","campJoey","tea"].includes(key))
@@ -4180,6 +4189,8 @@
       await DominoStory.islandScene(map,say,run);
       (run.visited ||= {})[map]=true;
       if(key==="mako")run.makoDuelSeen=true;
+      if(key==="panik")run.panikDuelSeen=true;
+      if(key==="bonz")run.bonzDuelSeen=true;
       if(key==="phantom"){
         run.phantomDuelSeen=true;
         Overworld.refreshPeople();

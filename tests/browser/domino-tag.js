@@ -9,7 +9,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     const deck=KameGame.classmate("DominoHigh_Person7").nos;
     DuelClub.gain(p.realms,deck);
     p.realms.decks[0].main=deck;
-  },{map:"DK_Cave",x:8,y:8,facing:"up"},{out:"/tmp/tag"});
+  },{map:"DK_Labyrinth",x:5,y:4,facing:"up"},{out:"/tmp/tag"});
   const until=async fn=>{
     for(let i=0;i<90;i++){
       if(await s.eval(fn))return;
@@ -32,10 +32,11 @@ const T=require("./lib"),assert=require("node:assert/strict");
     });
     async function choose(){
       await s.press("z");
-      await until(()=>GbaMenus.showing==="yesno");
+      await s.page.waitForFunction(()=>GbaMenus.showing==="yesno",null,{timeout:7000});
       await s.press("z");
       await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice",null,{timeout:7000});
     }
+    await s.shot("labyrinth");
     await choose();
     await s.press("x");await idle();
     assert.equal(await s.eval(()=>matches.length),0);
@@ -44,7 +45,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await idle();
     assert.deepEqual(await s.eval(()=>matches[0]),[["Para",40],["Yugi",40],["Dox",40]]);
     assert(await s.eval(()=>Game.player.flags.duelKingdom.wins.para && Game.player.flags.duelKingdom.wins.dox));
-    await place("DK_Cave",11,5);
+    await place("DK_Labyrinth",9,4);
     await s.press("z");await idle();
     assert.equal(await s.eval(()=>matches.length),1);
     assert.equal(await s.eval(()=>Game.player.flags.duelKingdom.chips),10);
