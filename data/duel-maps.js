@@ -287,7 +287,7 @@ for (const [name,title,image,x,y] of [
 }
 
 // Forest duel grounds share the same walkable clearing and south trail.
-for(const [name,title] of [["DK_Glade","Moth Glade"],["DK_Meadow","Harpie Meadow"]]){
+for(const [name,title] of [["DK_Glade","Moth Glade"],["DK_Meadow","Harpie Meadow"],["DK_Arena146","Arena 146"],["DK_Ridge","Dinosaur Ridge"]]){
   const base=WORLD_MAPS.DK_Woods;
   WORLD_MAPS[name]={...base,name,title,image:name,top:false,
     collision:Array.from({length:150},(_,i)=>{

@@ -460,7 +460,7 @@ assert.deepEqual(legacy.realms.decks,r.decks);
 })().catch(e=>{console.error(e);process.exitCode=1;});
 
 const maps=Object.values(WORLD_MAPS).filter(m=>m.realm==="yugioh");
-assert.equal(maps.length,131);
+assert.equal(maps.length,133);
 require("../ui/follower");
 const trainer=Player.create("TEST");
 trainer.party=[Party.create("Pikachu",10)];
@@ -488,7 +488,7 @@ for(const name of reachable){
   if(WORLD_MAPS[name].triggers.some(t=>t.script==="Domino_ArenaEnter"))reachable.add("SC_57");
 }
 assert.deepEqual(maps.filter(m=>!reachable.has(m.name)).map(m=>m.name),[]);
-console.log("All 131 Duel Monsters maps have assets and routes in the travel and warp data.");
+console.log("All 133 Duel Monsters maps have assets and routes in the travel and warp data.");
 
 // Track distinct opponents, including a tag match, without counting introductions.
 {
@@ -593,7 +593,7 @@ console.log("All 131 Duel Monsters maps have assets and routes in the travel and
   assert.equal(run.chips,3);
   const maps=()=>rules.sites.filter(site=>rules.accessible(run,site)).map(s=>s.map);
   assert.deepEqual(maps(),["RD_40","DK_Glade","DK_Meadow"]);
-  for(const [key,count] of [["mai",4],["mako",4],["phantom",4],["rex",5],["bakura",5],["panik",6],["bonz",6]]){
+  for(const [key,count] of [["mai",4],["mako",5],["phantom",6],["rex",7],["bakura",7],["panik",8],["bonz",8]]){
     assert.equal(rules.next(run).key,key);
     assert.equal(rules.settle(run,"para",{winner:0}),0);
     assert.equal(rules.settle(run,key,{winner:0}),1);
@@ -614,8 +614,11 @@ console.log("All 131 Duel Monsters maps have assets and routes in the travel and
   const beach=wins=>DominoStory.islandPeople("DK_Beach",{wins:{weevil:true,mai:true,...wins}})
     .map(p=>p.script).filter(k=>!k.endsWith("support"));
   assert.deepEqual(beach({}),["Domino_Island_mako"]);
-  assert.deepEqual(beach({mako:true}),["Domino_Island_mako","Domino_Island_phantom"]);
-  assert.deepEqual(beach({mako:true,phantom:true}),["Domino_Island_mako","Domino_Island_phantom","Domino_Island_rex"]);
+  assert.deepEqual(beach({mako:true}),["Domino_Island_mako"]);
+  assert.equal(YUGIOH_DUELISTS.phantom.name,"Kaiba");
+  assert.equal(rules.next({wins:{weevil:true,mai:true,mako:true}}).site.map,"DK_Arena146");
+  assert.equal(rules.next({wins:{weevil:true,mai:true,mako:true,phantom:true}}).site.map,"DK_Ridge");
+  assert(DominoStory.islandPeople("DK_Woods",run).some(p=>p.sprite==="rd_tea"));
   assert.deepEqual(DominoStory.islandPeople("DK_Hall",{...run,stage:4}).filter(p=>p.script.includes("after_")).map(p=>p.script),
     ["Domino_Island_after_joey","Domino_Island_after_mai","Domino_Island_after_keith"]);
   // Check the walkable area with the actual tournament actors occupying tiles.

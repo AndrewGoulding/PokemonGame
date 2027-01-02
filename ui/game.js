@@ -4121,14 +4121,28 @@
     if(key==="travel")return dominoMap();
     if(key.startsWith("after_"))return say(DominoStory.afterDuel[key.slice(6)]);
     if(key==="castle")return castleMatch(run);
-    if(key==="support"){
+    if(key==="arenaJoey")return say(run.wins.phantom?"Joey: Rex is waiting for me at Dinosaur Ridge.":"Joey: Kaiba sure picked a lousy time to show up.");
+    if(key==="arenaTristan")return say(run.wins.phantom?"Tristan: That computer message came all the way from Domino.":"Tristan: Keep an eye on the guards. I'll watch Mokuba.");
+    if(key==="campJoey")return say("Joey: I picked Flame Swordsman. Good thing he can handle the heat!");
+    if(key==="tea" && run.wins.bakura)return say("Téa: I think I'll keep Magician of Faith in my deck for a while.");
+    const talk=()=>DominoStory.conversation(player.location.map,run,say,multichoice,player.realms.decks?.[player.realms.deckSlot]?.main);
+    if(key==="support" || key==="tea"){
       if(f.duelKingdomCleared)return say("Grandpa's back at Kame Game. Joey calls every day with news about Serenity.");
-      if(await DominoStory.conversation(player.location.map,run,say,multichoice))await persist();
+      if(await talk())await persist();
       return;
     }
     const weevil=key==="weevil";
     if(!DominoStory.trail[key])return;
     if(!rules.official(run,key) || f.duelKingdomCleared)return say(DominoStory.afterDuel[key]);
+    if(key==="rex" && !run.story?.joeyWon){
+      await DominoStory.joeyVsRex(run,say);
+      await persist();
+    }
+    if(key==="bakura" && !run.story?.card){
+      await talk();
+      if(!run.story?.card)return;
+      await persist();
+    }
     const tag=rules.opponents(key).length===2;
     const [,,,name,line,ask,won]=DominoStory.trail[key];
     if (weevil && !f.duelWeevilMet) {

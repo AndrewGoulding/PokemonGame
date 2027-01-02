@@ -125,7 +125,7 @@ window.YUGIOH_DUELISTS = {
     ]
   },
   phantom: {
-    name: "Ghost of Kaiba",
+    name: "Kaiba",
     deck: [
       "Blue-Eyes White Dragon", "Blue-Eyes White Dragon", "Battle Ox", "Battle Ox", "Koumori Dragon",
       "Ryu-Kishin Powered", "Ryu-Kishin Powered", "Mystic Horseman", "Mystic Horseman", "Hitotsu-Me Giant",

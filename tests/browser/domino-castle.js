@@ -43,7 +43,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       CardShop.results=async()=>{};
     });
     async function checkCity(home){
-      for(const [map,ids] of [["DH_02",[12,13,14,15].map(i=>"LOCALID_DOMINO_HIGH_"+i)],["SC_57",["rd_weevil","rd_rex"]],["SC_KC",["rd_kaiba"]],["SC_40",["rd_mokuba"]]]){
+      for(const [map,ids] of [["DH_02",[12,13,14,15].map(i=>"LOCALID_DOMINO_HIGH_"+i)],["SC_KC",["rd_kaiba"]],["SC_40",["rd_mokuba"]]]){
         await place(map,5,5);
         const actors=await s.eval(()=>Overworld.debugPeople().people.map(p=>p[0]));
         for(const id of ids)assert.equal(actors.includes(id),home,id);
@@ -53,7 +53,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.walk("down",1);await travel(["Right"],"DK_Beach");
     assert.equal((await s.player()).flags.duelKingdom.chips,10);
     await checkCity(false);
-    await place("DK_Beach",7,8);await s.walk("down",1);await travel(["Left","Up","Up"],"DK_Gate");
+    await place("DK_Beach",7,8);await s.walk("down",1);await travel(["Left","Left","Left","Up"],"DK_Gate");
     await place("DK_Gate",7,5);await challenge("Seto Kaiba");
     await place("DK_Gate",7,8);await s.walk("down",1);await travel(["Right"],"DK_Hall");
     await place("DK_Hall",7,6);
@@ -70,14 +70,14 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert.equal((await s.player()).location.map,"RD_07");
     assert(await s.eval(()=>Overworld.debugPeople().people.some(p=>p[3]==="rd_grandpa")));
     await checkCity(true);
-    await place("SC_57",5,5);await challenge("Weevil Underwood");
-    await place("SC_57",9,5);await challenge("Rex Raptor");
+    await place("SC_57",5,5);
+    assert(await s.eval(()=>!Overworld.personPosition("rd_rex") && !Overworld.personPosition("rd_weevil")));
     assert.equal((await s.player()).flags.duelKingdom.chips,10);
     assert(await s.eval(()=>Save.write(Game.player).ok));
     await s.page.reload();await s.boot();
     assert((await s.player()).flags.duelKingdomCleared);
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);
-    console.log("Island travel, qualification, castle, rescue, arena practice and save passed.");
+    console.log("Island travel, qualification, castle, rescue, arena departure and save passed.");
   }catch(e){await s.shot("failure");console.error(s.errors);throw e;}
   finally {await s.close();}
 })();

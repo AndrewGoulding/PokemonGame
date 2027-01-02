@@ -2653,7 +2653,8 @@
     sprites.forEach((s) => s.refl && s.refl());   // (their reflections in the water, under everyone)
     sprites.sort((a, b) => a.y - b.y);
     sprites.filter((s) => !s.over).forEach((s) => s.draw());
-    if (shade) g.filter = SHADE;
+    if (me.map==="DK_Woods") g.filter="brightness(45%) saturate(65%)";
+    else if (shade) g.filter = SHADE;
     for (const [name, ox, oy] of layers) {
       const m = World.map(name);
       if (!m.top) continue;
