@@ -34,8 +34,12 @@ window.KAMUROCHO = (() => {
   const index=(x,y)=>y*city.width+x-72;
   for(let y=3;y<=103;y++){
     const left=y<22?Math.max(96,Math.ceil(110-1.6*y)):y<64?75:y<78?75+Math.floor((y-63)*.95):y<85?90:y<94?91:92;
-    const right=y<31?114:y<70?166:Math.floor(166-(y-70)*.10);
-    for(let x=left;x<=right;x++)city.collision[index(x,y)]=0;
+
+    // Keep the alley bends continuous where the sloping city limits meet
+    // rectangular buildings. Leave two tiles along the east side of Senryo.
+    const west=y===76?86:left;
+    const east=y<31?114:y<=70?166:y<=94?165:163;
+    for(let x=west;x<=east;x++)city.collision[index(x,y)]=0;
   }
   // West Park, its south entrance and the northeast taxi rank.
   const inPark=(x,y)=>y>=3 && x>=115 && x<=159+Math.floor(y/6) && (y<=20 || x>=128 && y<=28);
@@ -61,7 +65,8 @@ window.KAMUROCHO = (() => {
   block(130,46,135,55); block(139,45,150,66,15);
   // Champion District
   block(154,46,166,49); block(154,53,158,60,16);
-  block(161,53,166,60,17); block(154,63,166,68);
+  block(161,53,166,60,17); // South passage from Champion District to East Taihei Boulevard.
+  block(154,63,158,68); block(161,63,166,68);
   // Taihei Boulevard down to Showa Street
   block(87,70,98,75); block(102,70,108,79,18); block(109,70,114,79,19);
   block(118,69,125,79,26); block(128,70,136,73,14);

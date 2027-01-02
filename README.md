@@ -501,7 +501,12 @@ A to speed up the animation or B to skip to the results. Start shows the
 highlighted card. Unopened packs stay in the Trunk, separate from the
 Pokémon Bag.
 
-In the Trunk or Card catalog, press A on a card and choose Sources to see
+In the Trunk or Card Catalog, press A and choose Search (magnifying glass)
+to find text anywhere in a card name or description. Press Enter to apply
+or Escape to cancel. Choose Clear to remove the search. Category filters
+still apply. Choose the same sort twice to reverse its order.
+
+Choose Sources (open book) on a card to see
 which booster packs contain it and which duelists can drop it.
 Students are listed by location at Domino High.
 

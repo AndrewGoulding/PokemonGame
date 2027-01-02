@@ -71,6 +71,26 @@ assert(Realms.enter(p,"hub"));
 console.log("All Kamurocho maps, saves, walkable tiles and 39 landmarks passed.");
 
 const {streetAt,landmarks,landmarkAt}=KAMUROCHO;
+// Follow the actual bends, since a flood fill can reach both sides by a detour.
+function checkStreet(points) {
+  for (const path of [points,points.slice().reverse()]) {
+    let [x,y]=path[0];
+    for (const [tx,ty] of path.slice(1)) {
+      while (x!==tx || y!==ty) {
+        const dir=x<tx?"right":x>tx?"left":y<ty?"down":"up";
+        const step=World.step({map:"Kamurocho",x:x-72,y},dir);
+        assert(step.ok && step.map==="Kamurocho", "Blocked at "+[x,y,dir]);
+        x=step.x+72;y=step.y;
+      }
+    }
+  }
+}
+checkStreet([[164,70],[164,94],[150,94]]);
+checkStreet([[163,94],[163,102],[150,102]]);
+checkStreet([[86,69],[86,76],[100,76]]);
+checkStreet([[160,51],[160,69],[151,69]]);
+assert.equal(streetAt(164-72,92),"Senryo Alley");
+assert.equal(streetAt(164-72,93),"Senryo Avenue");
 assert.equal(landmarks.length,40);
 for(const place of landmarks){
   assert.equal(landmarkAt(place.x,place.y),place,place.name);

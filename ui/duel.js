@@ -78,11 +78,13 @@
     { name: "QUANTITY", key: (n) => -(st.opts.trunk[n] || 0) },
     { name: "RARITY", key: (n, card, col)=>st.opts.limited?ArenaDraft.rarityRank(st.opts.limited,n,st.opts.draft && col === 0 ? "pack" : null):KameGame.rarityRank(n) }
   ];
+  const descending = (sort,reverse) => [2,3,8,9,10].includes(sort) !== !!reverse;
+  const willReverse = sort => sort === (st.review ? st.picksSort : st.sort) && !st.reverse;
   const draftOptions = ["Sort", "Filter", "Change view", "Card details", "Pause draft"];
-  const listOptions = () => st.opts.draftCounts ? ["Back to pack", ...draftOptions] : st.opts.draft ? draftOptions : ["Card details", "Sources"];
-  const COMMANDS = ["TO MAIN DECK", "FILTER", "SORT", "CHANGE VIEW", "DECK MODE", "EXIT", "TO SIDE DECK", "INVENTORY", "DECKS", "SOURCES"];
+  const listOptions = () => st.opts.draftCounts ? ["Back to pack", ...draftOptions] : st.opts.draft ? draftOptions : current() == null ? ["Search"] : ["Card details", "Sources", "Search"];
+  const COMMANDS = ["TO MAIN DECK", "FILTER", "SORT", "CHANGE VIEW", "DECK MODE", "EXIT", "TO SIDE DECK", "INVENTORY", "DECKS", "SEARCH", "SOURCES"];
   // (the menu's second row: TO SIDE DECK, and INVENTORY and DECKS when the Trunk has them)
-  const row2 = () => [6].concat(st.opts.inventory ? [7] : [], st.opts.decks ? [8] : [], current() != null ? [9] : []);
+  const row2 = () => [6].concat(st.opts.inventory ? [7] : [], st.opts.decks ? [8] : [], [9], current() != null ? [10] : []);
 
   let st = null, raf = 0;
 
@@ -92,7 +94,9 @@
   const isFusion = (n) => card(n)[2] === "fusion";
   function sorted(list, col, sort = st.sort) {
     const s = SORTS[sort], key = (n) => s.key(n, card(n), col);
-    return list.slice().sort((a, b) => { const ka = key(a), kb = key(b); return ka < kb ? -1 : ka > kb ? 1 : a - b; });
+    const reverse = col === 1 && st.opts.draft ? st.picksReverse : st.reverse;
+    const result = list.slice().sort((a, b) => { const ka = key(a), kb = key(b); return ka < kb ? -1 : ka > kb ? 1 : a - b; });
+    return reverse ? result.reverse() : result;
   }
   // (The trunk: each card you have, once; the deck: each copy in it, its main deck's and Fusion Deck's, or its side deck's.)
   // (never the six cards GX made up: "-" for their rarity)
@@ -104,20 +108,24 @@
   function viewPicks() {
     // Keep the pack visible and restore its exact cursor and filters on return.
     const review = {picker:st, pack:column(0)};
-    st = {...st, review, col:1, filter:0, sort:st.picksSort ?? st.sort, cur:[{...st.cur[0]}, {i:0, top:0}]};
+    st = {...st, review, col:1, filter:0, sort:st.picksSort ?? st.sort, reverse:!!st.picksReverse, cur:[{...st.cur[0]}, {i:0, top:0}]};
+  }
+  function searched(c) {
+    const all = c === 0 ? trunkAll() : deckAll();
+    return st.matches ? all.filter(n => st.matches.has(n)) : all;
   }
   function column(c) {
     if (st.review && c === 0) return st.review.pack;
     // A pack filter must never hide cards the player has already picked.
     const picks = st.opts.draft && c === 1;
-    const all = c === 0 ? trunkAll() : deckAll();
+    const all = searched(c);
     const filter = FILTERS[picks && !st.review ? 0 : st.filter];
     const visible = all.filter(n => filter.test(card(n)));
     if (picks && st.picksSort == null) return visible.reverse();
     return sorted(visible, c, picks ? st.picksSort : st.sort);
   }
   function counts(c) {
-    const all = c === 0 ? trunkAll() : deckAll();
+    const all = searched(c);
     return FILTERS.map((f) => all.filter((n) => f.test(card(n))).length);
   }
   const ROWS = 5, GRID = 7;
@@ -217,7 +225,13 @@
     if (st.detail != null) { paintDetail(g, top, st.detail); return finish(g, null, top); }
     draw(g, "bg", 0, 0); draw(g, "bar", 0, 0);
     // The top: "Trunk", the deck's counts (its main deck, Fusion Deck and side deck) and its name.
-    fitText(s, st.review ? "B  Back to pack" : st.opts.title || "Trunk", 3, 0, 82, WHITE, SHADE);
+    if (st.query) {
+      g.fillStyle = "#fff6c0";
+      for (let i=0;i<5;i++) g.fillRect(9+i,8+i,2,2);
+      g.fillRect(3,2,8,8); g.fillStyle="#205ca4"; g.fillRect(4,3,6,6);
+      s.text(fit(s, st.query, 68), 16, 0, YELLOW, SHADE);
+    }
+    else fitText(s, st.review ? "B  Back to pack" : st.opts.title || "Trunk", 3, 0, 82, WHITE, SHADE);
     const fus = st.deck.main.filter(isFusion).length;
     if (!st.opts.mode) { digits(g, st.deck.main.length - fus, 111, 3); digits(g, fus, 135, 3); digits(g, st.deck.side.length, 159, 3); }
     const tally = st.opts.draftCounts;
@@ -238,6 +252,11 @@
     // The filters' counts, for the column the cursor's in, and the sort's icon.
     counts(st.col).forEach((v, i) => digits(g, v, COUNT_AT[i][0], COUNT_AT[i][1]));
     sortIcon(g, st.sort, 200, 16);
+    // The arrow reflects the actual order, including high-first numeric sorts.
+    const down = descending(st.sort,st.reverse);
+    g.fillStyle = "#f8d830";
+    for (let i=0;i<4;i++) g.fillRect(207-i, down ? 31-i : 16+i, 1+i*2, 1);
+    if (st.query && !column(0).length) s.text("No matches", 6, 33, WHITE, SHADE);
     // The columns.
     if (st.opts.draft) {
       if (!column(1).length) fitText(s, st.deck.main.length ? "No matches" : "No picks yet", 123, 33, 112, WHITE, SHADE);
@@ -319,7 +338,7 @@
         if (ready(m)) g.drawImage(m, 8, 24, 32, 32, 16 + 56, 64 + 24, 32, 32);
         if (ready(back)) for (let k = 0; k < 3; k++) g.drawImage(back, 75 + 5 * k, 94 + k, 11, 16);
       }
-      if (current() != null) {
+      {
         const m = T("cmd-menu");
         if (ready(m)) g.drawImage(m, 8, 24, 32, 32, 96, 88, 32, 32);
         // Magnifying glass
@@ -327,6 +346,16 @@
         for (let i = 0; i < 7; i++) g.fillRect(109 + i, 105 + i, 4, 4);
         g.fillStyle = "#e8f8ff"; g.fillRect(99, 97, 14, 10); g.fillRect(101, 95, 10, 14);
         g.fillStyle = "#4080c8"; g.fillRect(101, 99, 10, 6); g.fillRect(103, 97, 6, 10);
+      }
+      if (current() != null) {
+        const m = T("cmd-menu");
+        if (ready(m)) g.drawImage(m, 8, 24, 32, 32, 120, 88, 32, 32);
+        // Open guidebook for card sources.
+        g.fillStyle = "#183060"; g.fillRect(125, 98, 22, 15);
+        g.fillStyle = "#fff4bf"; g.fillRect(126, 96, 9, 14); g.fillRect(137, 96, 9, 14);
+        g.fillStyle = "#b08451";
+        for (const x of [128,139]) for (const y of [99,102,105]) g.fillRect(x,y,5,1);
+        g.fillStyle = "#e03840"; g.fillRect(138,96,3,7);
       }
       draw(g, "cmd-icons", 16, 64);
       const i = st.menu.i, [x, y] = i < 6 ? [24 + 24 * i, 68] : [24 + 24 * (i - 6), 92];
@@ -365,7 +394,9 @@
       for (let i = 0; i < SORTS.length; i++) sortIcon(g, i, 24 + 16 * i, 72);
       const x = 24 + 16 * st.sortMenu.i;
       box(g, x - 2, 70, 20, 20, "#f8d830");
-      tooltip(top, g, SORTS[st.sortMenu.i].name, x + 8, 54);
+      const selected = st.sortMenu.i;
+      const order = descending(selected,willReverse(selected)) ? "DESC" : "ASC";
+      tooltip(top, g, SORTS[selected].name + "  " + order, x + 8, 54);
     }
     if (st.inv && !st.message) {
       // (INV_ROWS at a time, from st.inv.top, with marks for more above and below)
@@ -549,7 +580,45 @@
     if (i === 5) return "exit";
     if (i === 7) return inventory();
     if (i === 8) return deckList();
-    if (i === 9) showCard(n, true);
+    if (i === 9) return searchCards();
+    if (i === 10) showCard(n, true);
+  }
+  async function searchCards() {
+    paint();
+    const form = document.createElement("form");
+    form.className = "trunk-search";
+    form.innerHTML = `<label>Search names and descriptions<input type="search" maxlength="100" autocomplete="off" spellcheck="false"></label>
+      <button type="submit">Search</button><button type="reset">Clear</button><button type="button">Cancel</button>`;
+    const input = form.querySelector("input");
+    input.value = st.query || "";
+    canvas.parentNode.append(form);
+    const value = await new Promise(resolve => {
+      form.onsubmit = e => { e.preventDefault(); resolve(input.value.trim()); };
+      form.onreset = e => { e.preventDefault(); resolve(""); };
+      form.querySelector('[type="button"]').onclick = () => resolve(null);
+      form.onkeydown = e => {
+        e.stopPropagation();
+        if (e.isComposing) return;
+        if (e.key === "Enter" && e.target === input) { e.preventDefault(); resolve(input.value.trim()); }
+        if (e.key === "Escape" || (!e.isTrusted && e.key === "x")) { e.preventDefault(); resolve(null); }
+      };
+      input.focus(); input.select();
+    });
+    form.remove();
+    if (value == null) return;
+    st.query = value;
+    st.matches = null;
+    if (value) {
+      const normalize = text => String(text || "").replace(/@\d/g, "").replace(/\s+/g, " ").toLowerCase();
+      const term = normalize(value);
+      st.matches = new Set();
+      st.opts.cards.cards.forEach((c,n) => {
+        if (c && (normalize(c[0]).includes(term) || normalize(c[1]).includes(term))) st.matches.add(n);
+      });
+    }
+    st.col = 0;
+    st.cur = [{i:0,top:0},{i:0,top:0}];
+    clamp();
   }
   async function sortMenu() {
     st.sortMenu = { i: st.sort }; paint();
@@ -558,8 +627,16 @@
       return key === "a" || key === "b" ? key : undefined;
     });
     se();
-    if (k === "a" && st.review) st.review.picker.picksSort = st.picksSort = st.sortMenu.i;
-    if (k === "a") { st.sort = st.sortMenu.i; st.cur[0].i = st.cur[1].i = 0; st.cur[0].top = st.cur[1].top = 0; }
+    if (k === "a") {
+      const chosen = st.sortMenu.i;
+      st.reverse = willReverse(chosen);
+      st.sort = chosen;
+      if (st.review) {
+        st.review.picker.picksSort = st.picksSort = chosen;
+        st.review.picker.picksReverse = st.picksReverse = st.reverse;
+      }
+      st.cur = [{i:0,top:0},{i:0,top:0}];
+    }
     st.sortMenu = null; clamp(); paint();
   }
   // DECKS (this game's own): your deck slots (opts.decks: [{ name, main, side }]), DECK_ROWS at a time; A on one
@@ -631,6 +708,7 @@
     const view = opts.draft?.pickView;
     if (view) {
       st.sort = SORTS[view.sort] ? view.sort : 0;
+      st.reverse = !!view.reverse; st.picksReverse = !!view.picksReverse;
       if (SORTS[view.picksSort]) st.picksSort = view.picksSort;
       st.grid = !!view.grid;
       // Never hide the entire next pack behind a filter from the last pick.
@@ -658,6 +736,7 @@
             const item = items[st.listMenu];
             st.listMenu = null;
             if (k === "a") {
+              if (item === "Search") return "search";
               if (item === "Sort") return "sort";
               if (item === "Back to pack") return "grid";
               if (item === "Pause draft") return "pause";
@@ -698,7 +777,7 @@
         }
         if (opts.draft && k === "b") { st.listMenu = 0; se(); paint(); return undefined; }
         if (opts.draft && k === "l") { st.bar = true; se(); paint(); return undefined; }
-        if (st.opts.mode === "list" && k === "a" && current() != null) { st.listMenu = 0; se(); paint(); return undefined; }
+        if (st.opts.mode === "list" && k === "a") { st.listMenu = 0; se(); paint(); return undefined; }
         if (st.opts.mode && (k === "a" || k === "b")) return k === "a" ? (current() != null ? "pick" : undefined) : "leave";
         if (st.opts.mode && (k === "select" || k === "r")) return "sort";
         if (st.opts.mode && k === "l") return undefined;
@@ -708,9 +787,12 @@
         return undefined;
       }, { shoulders: true });
       if (key === "close-detail") { st.detail = st.sources = null; paint(); continue; }
+      if (key === "search") { await searchCards(); paint(); continue; }
       if (key === "sort") { se(); await sortMenu(); continue; }
       if (opts.draft && (key==="pick" || key==="pause" || key==="grid")) {
         opts.draft.pickView = {sort:st.sort, filter:st.filter, grid:st.grid};
+        if (st.reverse) opts.draft.pickView.reverse = true;
+        if (st.picksReverse) opts.draft.pickView.picksReverse = true;
         if (st.picksSort != null) opts.draft.pickView.picksSort = st.picksSort;
         const result = key==="pick" ? current() : key;
         se(); close(); return result;

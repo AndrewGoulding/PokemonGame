@@ -398,3 +398,19 @@ body {
 
 .field.rotation .sprite.slot-b,.field.rotation .sprite.slot-c{display:block;}
 .field.rotation .sprite.rotation-reserve{opacity:.55;}
+
+.trunk-search {
+  position: absolute; z-index: 12; inset: 25% 9% auto;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: .5em;
+  background: #182768; color: white; border: 3px solid #f8d830;
+  padding: .8em; font: bold clamp(12px, 2.6vmin, 20px) system-ui, sans-serif;
+  box-shadow: 0 5px 16px #0008;
+}
+.trunk-search label { grid-column: 1/-1; min-width: 0 }
+.trunk-search input, .trunk-search button {
+  display: block; width: 100%; box-sizing: border-box; border: 0; padding: .4em; font: inherit;
+  color: #182768; background: #e8f8ff;
+}
+.trunk-search input { margin-top: .5em; background: white; user-select: text }
+.trunk-search button { cursor: pointer }
+.trunk-search button[type=submit], .trunk-search button:hover { background: #f8d830 }
