@@ -4445,7 +4445,7 @@
           tea: ["Téa: I'm Téa. You picked a good day to sit with us!",
             "Téa: Joey promised to buy everyone lunch if he loses again. I hope he brought enough money."],
           joey: ["Joey: Hey, I'm Joey Wheeler! See that stack of cards? I built this deck myself.",
-            "Joey: And if Téa asks, I said I'd buy her a sandwich. One sandwich!"],
+            "Joey: See that card under your chair? That's part of the deck, too. I'm still workin' on my shuffle."],
           tristan: ["Tristan: Hey, I'm Tristan. Watch your step. We're missing a card.",
             "Tristan: Joey was showing off his new shuffle and half his deck went flying. Check under your chair, will ya?"]
         };

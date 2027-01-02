@@ -49,7 +49,7 @@ window.YUGIOH_DUELISTS = {
   },
   tea: {
     name: "Téa",
-    ask: "Téa: My fairies are ready!\nHow about a duel?",
+    ask: "Téa: I learn a lot just watching you!\nHow about a duel?",
     win: "Téa: That was fun! Friendship's what\nmakes a deck strong.",
     lose: "Téa: You really know your cards! Here,\nI want you to have these.",
     deck: [
@@ -66,7 +66,7 @@ window.YUGIOH_DUELISTS = {
   },
   tristan: {
     name: "Tristan",
-    ask: "Tristan: Think you can take on\nmy machines? Wanna duel?",
+    ask: "Tristan: You wanna duel me?\nHey, Joey! Watch and learn!",
     win: "Tristan: Ha! Machines never let you\ndown, pal.",
     lose: "Tristan: Not bad! All right, a deal's\na deal. Here.",
     deck: [
