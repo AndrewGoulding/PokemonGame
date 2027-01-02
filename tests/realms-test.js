@@ -460,7 +460,7 @@ assert.deepEqual(legacy.realms.decks,r.decks);
 })().catch(e=>{console.error(e);process.exitCode=1;});
 
 const maps=Object.values(WORLD_MAPS).filter(m=>m.realm==="yugioh");
-assert.equal(maps.length,134);
+assert.equal(maps.length,132);
 require("../ui/follower");
 const trainer=Player.create("TEST");
 trainer.party=[Party.create("Pikachu",10)];
@@ -489,7 +489,7 @@ for(const name of reachable){
   if(WORLD_MAPS[name].triggers.some(t=>t.script==="Domino_ArenaEnter"))reachable.add("SC_57");
 }
 assert.deepEqual(maps.filter(m=>!reachable.has(m.name)).map(m=>m.name),[]);
-console.log("All 134 Duel Monsters maps have assets and routes in the travel and warp data.");
+console.log("All 132 Duel Monsters maps have assets and routes in the travel and warp data.");
 
 // Track distinct opponents, including a tag match, without counting introductions.
 {
@@ -613,7 +613,13 @@ console.log("All 134 Duel Monsters maps have assets and routes in the travel and
   assert.equal(rules.settle(run,"next",{winner:0}),0);
   require("../ui/realms");
   assert.deepEqual(DominoStory.islandPeople("RD_40",run),[]);
-  assert.deepEqual(DominoStory.islandPeople("RD_42",run),[]);
+  for(const map of ["RD_41","RD_42"]){
+    assert(!WORLD_MAPS[map]);
+    assert.equal(Player.load({...old,location:{map,x:7,y:6,facing:"up"}}).player.location.map,"RD_40");
+  }
+  assert.equal(WORLD_MAPS.RD_40.warps.length,0);
+  assert.equal(DominoStory.islandPeople("RD_40",null).length,4);
+  assert(!DominoStory.islandPeople("DK_Glade",{wins:{},visited:{DK_Glade:true}}).some(p=>p.sprite==="rd_yugi"));
   for(const key of Object.keys(run.wins))assert(DominoStory.afterDuel[key],key);
   const beach=wins=>DominoStory.islandPeople("DK_Beach",{wins:{weevil:true,mai:true,...wins}})
     .map(p=>p.script).filter(k=>!k.endsWith("support"));

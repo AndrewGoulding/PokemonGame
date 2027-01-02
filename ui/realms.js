@@ -725,7 +725,7 @@ window.DominoStory = (() => {
   const finalistScale = 16/32;
   const arenaScale = sprite => sprite==="rd_weevil" || sprite==="rd_rex" ? finalistScale : 18/32;
   const trail={
-    weevil:["rd_weevil",10,5,"Weevil","","Think you can do better than Yugi?","My insects lost?! Fine. Take my Star Chip."],
+    weevil:["rd_weevil",10,5,"Weevil","","Yugi beat me, but you don't stand a chance! Ready to duel?","My insects lost?! Fine. Take my Star Chip."],
     phantom:["rd_kaiba",4,5,"Kaiba","You look surprised. Who else could hold all three Blue-Eyes?","Ready to face my Blue-Eyes?","That dragon refused my order! Who interfered with the computer?"],
     mako:["sc_person_52",10,7,"Mako","You're standing on my fishing line!","The tide's turning. Care to test your sea legs?","You've earned a share of the catch. Save some for your friends!"],
     mai:["rd_mai",10,5,"Mai","Wheeler finally figured out my little secret.","Could you spot my Harpies coming?","You saw through the perfume trick! Keep that between us."],
@@ -772,7 +772,6 @@ window.DominoStory = (() => {
   async function conversation(map,run,say,choose,deck){
     const story=run.story||{}, stage=run.stage||0;
     const save=(key,value)=>{(run.story ||= {})[key]=value;return true;};
-    if(map==="DK_Glade")return say("Yugi: Look at the leaves above the field. You can tell where the moth is by the way they move.");
     if(map==="DK_Meadow")return say("Joey: I thought I had the edge on the grass. Then her Harpies flew straight for those peaks!");
     if(map==="DK_Beach"){
       if(!run.wins.mako)return say("Joey: Maybe we should ask the fisherman before we eat any more of his lunch.");
@@ -905,6 +904,9 @@ window.DominoStory = (() => {
     const rules=Realms.kingdom, site=rules.sites.find(s=>s.map===map);
     const person=(key,[sprite,x,y],i)=>({...actor(sprite,x,y,"down"),id:100+i,script:"Domino_Island_"+key});
 
+    if(map==="RD_40" && !run)return ["rd_joey","rd_yugi","rd_tea","sc_person_49"].map((sprite,i)=>({
+      ...actor(sprite,[5,6,8,9][i],6,"up"),id:91+i
+    }));
     if(!site || !run || map==="RD_40" || !rules.accessible(run,site))return [];
     const present=k=>run.wins[k] || (!cleared && rules.official(run,k));
     const companion=friends[map]?[person("support",friends[map],10)]:[];
@@ -919,10 +921,13 @@ window.DominoStory = (() => {
     if(map==="DK_Glade" || map==="DK_Meadow"){
       const glade=map==="DK_Glade";
       if(!present(site.foes[0]))return [];
-      return [
-        {...actor(glade?"rd_yugi":"rd_joey",4,5,"right"),id:91,script:"Domino_Island_support"},
-        {...person(site.foes[0],trail[site.foes[0]],0),movement:"face_left"}
-      ];
+      const opponent={...person(site.foes[0],trail[site.foes[0]],0),movement:"face_left"};
+      if(!glade)return [{...actor("rd_joey",4,5,"right"),id:91,script:"Domino_Island_support"},opponent];
+      if(run.wins.weevil)return [opponent];
+      const group=[["Joey","rd_joey",6],["Tea","rd_tea",5],["Tristan","sc_person_49",9]]
+        .map(([name,sprite,x],i)=>({...actor(sprite,x,7,"up"),id:92+i,script:"Domino_Island_glade"+name}));
+      if(!run.visited?.DK_Glade)group.push({...actor("rd_yugi",4,5,"right"),id:91});
+      return [opponent,...group];
     }
     if(site.foes)return site.foes.filter(present).map((k,i)=>{
       const rival=person(k,trail[k],i);
@@ -941,6 +946,7 @@ window.DominoStory = (() => {
   }
   function drawExit(g,map,x,y){
     if(map!=="RD_40" && !map.startsWith("DK_"))return;
+    if(map==="RD_40")drawLanding(g,x,y);
     if(map==="DK_Woods"){
       g.save();
       g.translate(x,y);
@@ -975,11 +981,22 @@ window.DominoStory = (() => {
       const glade=key==="DK_Glade", foe=glade?"weevil":"mai";
       if(!Realms.kingdom.official(run,foe))return;
       if(glade){
+        await speech("Joey","There's the creep who threw Exodia overboard!");
+        await speech("Yugi","You were so afraid of those five cards that you threw them away. I'll beat you without them.");
         await speech("Weevil","See that silk between the trees, Yugi? Every turn you waste gets me closer to Great Moth!",["Petit Moth","Cocoon of Evolution"]);
+        await speech("Téa","He's keeping Yugi busy while that cocoon grows!");
+        await speech("Tristan","And every time Yugi attacks, there's another insect in the way.");
         await speech("Yugi","I can see the cocoon. What I couldn't see was where you'd hidden the rest of your insects.");
         await speech("Yugi","Now the whole swarm is out in the open. Dark Magician, clear a path!",["Dark Magician"]);
         await Overworld.shake(5,{x:1,y:1});
-        await speech("Weevil","My beautiful swarm! Fine, take your chip. I've still got enough to challenge your friend.");
+        await speech("Weevil","My beautiful swarm! Fine, Yugi. Take your Star Chip!");
+        await Overworld.act([{who:"rd_yugi",moves:["walk_down","walk_right","walk_right","walk_right","face_down"]}]);
+        await speech("Yugi","Watch for Petit Moth. If Weevil equips it with Cocoon of Evolution, destroy the Cocoon with a Spell before the moth hatches.",["Petit Moth","Cocoon of Evolution"]);
+        await speech("Yugi","I'll scout the trail ahead. Meet you at the meadow!");
+        await Overworld.act([{who:"player",moves:["walk_right","face_left"]}]);
+        await Overworld.act([{who:"rd_yugi",moves:["walk_down","walk_down","walk_down"]}]);
+        Overworld.removeObject("rd_yugi");
+        await Overworld.act([{who:"player",moves:["walk_left","face_up"]}]);
       }else{
         await speech("Joey","Open grassland! My Warriors are gonna love this field.");
         await speech("Mai","See those mountains past the ridge, Wheeler? My Harpies will feel right at home.");
@@ -1054,22 +1071,79 @@ window.DominoStory = (() => {
       "On the ferry, Bakura wakes up with no memory of leaving the group.",
       "Duelist Kingdom complete! Solomon is back at Kame Game."]);
   }
+  let broadcastFace=null, preview;
+  function drawLanding(g,x,y){
+    g.save();
+    g.translate(x,y);
+    const rect=(u,v,w,h,c)=>{g.fillStyle=c;g.fillRect(u,v,w,h);};
+    // Granite apron and the two floodlit supports along the original railings.
+    for(let row=0;row<5;row++){
+      const v=75+row*8;
+      rect(16,v,208,8,"#a59d97");
+      for(let u=16-(row%2)*12;u<224;u+=24){
+        const start=Math.max(16,u),w=Math.min(224,u+23)-start;
+        rect(start,v,w,7,row%2?"#c8c1bb":"#cec7c0");
+        rect(start,v,w,1,"#e0dad0");
+      }
+    }
+    rect(32,0,176,88,"#212738");
+    for(const u of [32,194]){
+      rect(u,0,14,90,"#505c6c");
+      rect(u+2,0,3,90,"#c6cfc9");
+      for(let v=4;v<89;v+=12){
+        rect(u+6,v,6,3,"#f6d47c");rect(u+6,v,5,1,"#fffad6");
+      }
+    }
+    rect(46,3,148,81,"#ac8041");
+    rect(48,5,144,77,"#18182f");
+    for(let i=0;i<12;i++)rect(51+i*3,8+i,138-i*6,71-i*2,"rgb("+(31+3*i)+",31,"+(65+4*i)+")");
+    for(const u of [68,172]){
+      for(let i=0;i<=11;i++){
+        rect(u-11+i,36+2*i,23-2*i,2,i<2?"#ffdb83":"#c38e40");
+        if(i>=2 && i<=8)rect(u-8+i,36+2*i,17-2*i,2,"#40234a");
+      }
+      for(let i=-3;i<=3;i++)rect(u-5+Math.abs(i),44+i,11-2*Math.abs(i),1,"#ffe49a");
+      rect(u-1,42,3,5,"#271731");rect(u,42,1,1,"#fffde2");
+    }
+    if(broadcastFace?.naturalWidth)g.drawImage(broadcastFace,88,11,64,64);
+    else{
+      g.fillStyle="#ffdf92";g.textAlign="center";g.font="bold 10px sans-serif";
+      g.fillText("DUELIST",120,42);g.fillText("KINGDOM",120,54);
+    }
+    g.restore();
+  }
+  function landingPreview(){
+    if(!preview){
+      const c=document.createElement("canvas");c.width=240;c.height=160;
+      const g=c.getContext("2d");g.fillStyle="#aca59c";g.fillRect(0,0,240,160);
+      drawLanding(g,0,15);preview=c.toDataURL();
+    }
+    return preview;
+  }
   async function opening(say) {
     const {start,goal}=Realms.kingdom;
-    const broadcast=(portrait,text)=>speech("Pegasus",text,[],{portrait,time:"DUELIST KINGDOM",live:true});
-    await say(["Joey: Look up there! That screen just lit up!"]);
-    await broadcast("pegasus_2","Welcome, duelists! See that castle on the hill? I'll be waiting inside.");
-    await broadcast("pegasus","You'll each start with "+start+" Star Chips. Take a good look at the empty spaces on your glove.");
-    await broadcast("pegasus_4","Every victory earns you a Star Chip. Once you have "+goal+", come and see me at the castle!");
+    const broadcast=async(portrait,text)=>{
+      const face=new Image();
+      face.src="assets/yugioh/portraits-reshef/"+portrait+".png";
+      await face.decode();
+      broadcastFace=face;
+      await speech("Pegasus",text);
+    };
+    const pos=Overworld.position();
+    if(pos.map!=="RD_40" || pos.x!==7 || pos.y!==6)
+      await Overworld.teleport({map:"RD_40",x:7,y:6,facing:"up"});
+    await say(["Yugi: We've made it to Duelist Kingdom, {PLAYER}. Hang on, Grandpa!",
+      "Joey: Hey, look up there! We're on the air!"]);
+    try{
+      await broadcast("pegasus_2","Welcome, duelists! See that castle on the hill? I'll be waiting inside.");
+      await broadcast("pegasus","You'll each start with "+start+" Star Chips. Take a good look at the empty spaces on your glove.");
+      await broadcast("pegasus_4","Every victory earns you a Star Chip. Once you have "+goal+", come and see me at the castle!");
+    }finally{broadcastFace=null;}
     await say(["You received a dueling glove and "+start+" Star Chips!",
-      "Yugi: Check your Star Chips in the Trunk's Inventory. The ones you earn are yours to keep.",
-      "Joey: Weevil headed for Moth Glade! Take the gold arrow to the island map."]);
+      "Téa: Yugi, over there! Isn't that Weevil?",
+      "Tristan: He's heading into the woods. Come on!",
+      "Joey: Take the gold arrow to the island map. We'll meet you in Moth Glade!"]);
+    await Overworld.act([{who:"player",moves:["walk_down","walk_down"]}]);
   }
-  async function weevilIntro(say) {
-    await speech("Weevil","Looking for Exodia? Try the bottom of the ocean!");
-    await say("Yugi: You took those cards because you were afraid to face them.");
-    await speech("Weevil","Afraid? I won the finals! Just wait until my little friend here grows wings.",["Petit Moth","Cocoon of Evolution","Great Moth"]);
-    await say("Joey: Remember the finals, {PLAYER}? Don't give that cocoon time to hatch!");
-  }
-  return {speech,cutaway,joeyVsRex,conversation,islandAfter,afterDuel,kaiba,tower,invitation,finals,videotape,voyage,cabin,shipPeople,drawStands,drawDeck,drawPhone,drawTV,trail,castle,islandPeople,drawExit,islandScene,triumph,opening,weevilIntro};
+  return {speech,cutaway,joeyVsRex,conversation,islandAfter,afterDuel,kaiba,tower,invitation,finals,videotape,voyage,cabin,shipPeople,drawStands,drawDeck,drawPhone,drawTV,trail,castle,islandPeople,drawExit,islandScene,triumph,opening,landingPreview};
 })();

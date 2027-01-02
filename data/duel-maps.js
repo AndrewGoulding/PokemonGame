@@ -203,7 +203,7 @@ for (const [map, y, xs] of [
   ["SC_49", 5, [5,6]],
   ["SC_51", 5, [6]], ["SC_52", 6, [6]],
   ["RD_23", 6, [6,7]], ["RD_49", 0, [7]],
-  ["RD_40", 9, [7]], ["RD_41", 6, [7]], ["RD_42", 9, [7]]
+  ["RD_40", 9, [7]]
 ]) {
   for (const x of xs) WORLD_MAPS[map].triggers.push({x,y,script:"SacredCards_BackToTown"});
 }
@@ -241,8 +241,14 @@ for (const exit of WORLD_MAPS.SC_37.warps) {
 
 // Keep tournament exits and actors separate from the original Reshef destinations.
 WORLD_MAPS.SC_57.title="Tournament Arena";
-WORLD_MAPS.RD_41.title="Island Lift";
-WORLD_MAPS.RD_42.title="Upper Landing";
+// The tournament broadcast replaces the lift and its empty upper stop.
+delete WORLD_MAPS.RD_41;
+delete WORLD_MAPS.RD_42;
+Object.assign(WORLD_MAPS.RD_40,{
+  title:"Duelist Kingdom Landing",top:false,warps:[],behavior:Array(150).fill(0),
+  elevation:Array(150).fill(3),overTop:Array(150).fill(0),
+  collision:Array.from({length:150},(_,i)=>+(i<90 || i%15===0 || i%15===14))
+});
 for (const [name,title,image,x,y] of [
   ["DK_Beach","Shell Beach","RD_37",7,9],
   ["DK_Cave","Bone Cave","RD_36",3,9],

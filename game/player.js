@@ -513,6 +513,9 @@
       const door = window.WORLD_MAPS[mart1F].warps[0];
       loc = { map: mart1F, x: door.x, y: door.y - 1, facing: "up" };
     }
+    // The island lift is now the landing's broadcast screen.
+    if(loc && (/^RD_4[12]$/.test(loc.map) || (loc.map==="RD_40" && (loc.x===0 || loc.x===14))))
+      loc={map:"RD_40",x:7,y:8,facing:"up"};
     // Old Kaiba Corp saves may be on a retired route or a newly occupied tile.
     if(loc && (/^SC_(23|26|56)$/.test(loc.map) || (loc.map==="SC_41" && loc.x===7 && loc.y===4) ||
         (loc.map==="SC_KC" && loc.x===14) || (loc.map==="SC_40" && loc.x===6 && loc.y===4)))

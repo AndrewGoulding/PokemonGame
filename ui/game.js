@@ -4036,12 +4036,8 @@
   }
   async function landOnKingdom() {
     const f=player.flags;
-    await realmWarp({map:"RD_40",x:7,y:8,facing:"up"});
-    if (!f.duelKingdomArrived) {
-      await say("Yugi: We've made it to Duelist Kingdom, {PLAYER}. Hang on, Grandpa!");
-      f.duelKingdomArrived=true;
-      await persist();
-    }
+    await realmWarp({map:"RD_40",x:7,y:f.duelKingdomArrived?8:6,facing:"up"});
+    f.duelKingdomArrived=true;
     await kingdomOpening();
   }
 
@@ -4050,15 +4046,16 @@
     if (!f.duelKingdomArrived || f.duelKingdom) return;
     await DominoStory.opening(say);
     Realms.kingdom.enter(f);
+    Overworld.refreshPeople();
     await persist();
   }
 
-  const onIsland = map => /^RD_4[012]$/.test(map) || map.startsWith("DK_");
+  const onIsland = map => map==="RD_40" || map.startsWith("DK_");
   function islandPlaces(run) {
     const rules=Realms.kingdom;
     const places=rules.sites.filter(site=>rules.accessible(run,site)).map(site=>{
       const [x,y]=site.marker;
-      return {map:site.map,x,y,name:site.name,site,preview:"assets/world/maps/"+(WORLD_MAPS[site.map].image||site.map)+".png"};
+      return {map:site.map,x,y,name:site.name,site,preview:site.map==="RD_40"?DominoStory.landingPreview():"assets/world/maps/"+(WORLD_MAPS[site.map].image||site.map)+".png"};
     });
     places.push({name:"Ferry to Domino",map:"ferry",x:112,y:121,preview:"assets/world/maps/RD_24.png"});
     return places;
@@ -4070,6 +4067,8 @@
       await DominoStory.islandScene(map,say,run);
       (run.visited ||= {})[map]=true;
       await persist();
+      if(map==="DK_Glade" && Realms.kingdom.official(run,"weevil"))
+        await islandDuelist("Domino_Island_weevil");
     }
   }
 
@@ -4142,6 +4141,9 @@
     if(key==="travel")return dominoMap();
     if(key.startsWith("after_"))return say(DominoStory.afterDuel[key.slice(6)]);
     if(key==="castle")return castleMatch(run);
+    if(key==="gladeJoey")return say("Joey: Don't give that cocoon time to hatch!");
+    if(key==="gladeTea")return say("Téa: Take a breath. You saw how Yugi did it.");
+    if(key==="gladeTristan")return say("Tristan: Watch his back row. Remember what happened to Rex?");
     if(key==="arenaJoey")return say(run.wins.phantom?"Joey: Rex is waiting for me at Dinosaur Ridge.":"Joey: Kaiba sure picked a lousy time to show up.");
     if(key==="arenaTristan")return say(run.wins.phantom?"Tristan: That computer message came all the way from Domino.":"Tristan: Keep an eye on the guards. I'll watch Mokuba.");
     if(key==="campMai")return say("Mai: Eight chips, right where they belong. I owe you one, {PLAYER}.");
@@ -4168,10 +4170,7 @@
     }
     const tag=rules.opponents(key).length===2;
     const [,,,name,line,ask,won]=DominoStory.trail[key];
-    if (weevil && !f.duelWeevilMet) {
-      await DominoStory.weevilIntro(say);
-      f.duelWeevilMet=true;
-    }else if(!weevil && !run.met?.[key]){
+    if(!weevil && !run.met?.[key]){
       await DominoStory.speech(name,line);
       (run.met ||= {})[key]=true;
     }
@@ -4941,13 +4940,13 @@
     { map: "RD_06", name: "Kame Game Shop", x: 106, y: 69, arrive: { x: 13, y: 6, facing: "left" }, maps: /^RD_0[67]$/ },
     { map: "SC_22", preview:"assets/world/maps/SC_26.png", unlock: "duelKaibaCorp", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 1, y: 6, facing: "right" }, maps: KAIBA_CORP },
     { map: "SC_Reception", unlock: "duelTournament", name: "Tournament Arena", x: 106, y: 18, arrive: {x:9,y:10,facing:"up"}, maps: /^SC_(57|Reception)$/, preview:"assets/world/maps/SC_57.png" },
-    { map: "RD_24", unlock: "duelSolomonSoulTaken", name: "Domino Docks", x: 145, y: 100, arrive: {x:4,y:7,facing:"up"}, maps: /^(RD_(24|40|41|42)|DK_\w+)$/, preview:"assets/world/maps/RD_24.png" }
+    { map: "RD_24", unlock: "duelSolomonSoulTaken", name: "Domino Docks", x: 145, y: 100, arrive: {x:4,y:7,facing:"up"}, maps: /^(RD_(24|40)|DK_\w+)$/, preview:"assets/world/maps/RD_24.png" }
   ];
   async function dominoMap({viewOnly=false,city=false}={}) {
     const loc=player.location;
     const run=!city && onIsland(loc.map) && player.flags.duelKingdom;
     const PLACES=run ? islandPlaces(run) : DOMINO_PLACES.filter(p=>!p.unlock || player.flags[p.unlock]);
-    const here=PLACES.findIndex(p=>run ? p.map===(/^RD_4[12]$/.test(loc.map)?"RD_40":loc.map) : p.maps.test(loc.map));
+    const here=PLACES.findIndex(p=>run ? p.map===loc.map : p.maps.test(loc.map));
     let at = loc.map === TIME_MACHINE.under.map ? 1 : Math.max(0,here);
     const spot = (x,y) => "left:"+(x/2.4)+"%;top:"+(y/1.6)+"%";
     show("scene");
@@ -4987,7 +4986,7 @@
         await Overworld.act([{who:"player",moves:["walk_up"]}]);
         return;
       }
-      if (WORLD_MAPS[loc.map].triggers.some(t=>t.x===loc.x && t.y===loc.y && (t.script==="Domino_WorldMap" || (["RD_06","RD_40","RD_42"].includes(loc.map) && t.script==="SacredCards_BackToTown")))) {
+      if (WORLD_MAPS[loc.map].triggers.some(t=>t.x===loc.x && t.y===loc.y && (t.script==="Domino_WorldMap" || (["RD_06","RD_40"].includes(loc.map) && t.script==="SacredCards_BackToTown")))) {
         const dir=loc.y===0?"down":loc.y===WORLD_MAPS[loc.map].height-1 || loc.map==="SC_57"?"up":loc.x===0?"right":"left";
         await Overworld.act([{who:"player",moves:["walk_"+dir]}]);
       }
@@ -6177,7 +6176,7 @@
     if(map==="CeladonCity_Restaurant")return [CeladonRestaurant.guest(player)].filter(Boolean);
     if (map==="NewBarkTown_ElmsLab" && johto.flag("FLAG_ELMS_LAB_PREVENT_PLAYER_ESCAPE") && !johto.flag("FLAG_GOT_STARTER"))
       return [labEthan];
-    if ((map==="RD_40" || map==="RD_42" || map.startsWith("DK_")) && player.flags.duelSolomonSoulTaken)
+    if (onIsland(map) && player.flags.duelSolomonSoulTaken)
       return DominoStory.islandPeople(map,player.flags.duelKingdom,player.flags.duelKingdomCleared);
     if (map==="RD_Ship") return DominoStory.shipPeople(player.flags.duelShipReady);
     if (map==="SC_KC" && player.flags.duelSolomonHome) return [DominoStory.kaiba];
