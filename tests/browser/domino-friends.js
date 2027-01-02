@@ -54,6 +54,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await until(()=>document.querySelector("#textbox").textContent.replace(/\s+/g," ").includes("thousand-year plan"));
     await until(()=>GbaMenus.showing==="yesno");
     assert((await s.player()).flags.duelKingdom.story.joeyWon);
+    assert(!await s.eval(()=>Overworld.personPosition("rd_joey")));
     await s.press("x");await idle();
     assert.equal((await s.player()).flags.duelKingdom.chips,6);
     await s.press("z");await until(()=>GbaMenus.showing==="yesno");

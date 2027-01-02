@@ -4061,14 +4061,20 @@
     return places;
   }
 
+  // Older visits to Shell Beach only played the lunch dialogue.
+  const needsOpeningDuel=(run,map)=>map==="DK_Beach" ? !run.makoDuelSeen : !run.visited?.[map];
+
   async function islandTravel(run,{map,x,y}) {
     await realmWarp({map,x,y,facing:"up"});
-    if(!player.flags.duelKingdomCleared && map!=="RD_40" && !run.visited?.[map]){
+    if(player.flags.duelKingdomCleared || map==="RD_40")return;
+    const foe=DominoStory.openingDuels[map];
+    if(foe){
+      if(needsOpeningDuel(run,map) && Realms.kingdom.official(run,foe))
+        await islandDuelist("Domino_Island_"+foe);
+    }else if(!run.visited?.[map]){
       await DominoStory.islandScene(map,say,run);
       (run.visited ||= {})[map]=true;
       await persist();
-      if(map==="DK_Glade" && Realms.kingdom.official(run,"weevil"))
-        await islandDuelist("Domino_Island_weevil");
     }
   }
 
@@ -4141,9 +4147,6 @@
     if(key==="travel")return dominoMap();
     if(key.startsWith("after_"))return say(DominoStory.afterDuel[key.slice(6)]);
     if(key==="castle")return castleMatch(run);
-    if(key==="gladeJoey")return say("Joey: Don't give that cocoon time to hatch!");
-    if(key==="gladeTea")return say("Téa: Take a breath. You saw how Yugi did it.");
-    if(key==="gladeTristan")return say("Tristan: Watch his back row. Remember what happened to Rex?");
     if(key==="arenaJoey")return say(run.wins.phantom?"Joey: Rex is waiting for me at Dinosaur Ridge.":"Joey: Kaiba sure picked a lousy time to show up.");
     if(key==="arenaTristan")return say(run.wins.phantom?"Tristan: That computer message came all the way from Domino.":"Tristan: Keep an eye on the guards. I'll watch Mokuba.");
     if(key==="campMai")return say("Mai: Eight chips, right where they belong. I owe you one, {PLAYER}.");
@@ -4156,9 +4159,15 @@
       if(await talk())await persist();
       return;
     }
-    const weevil=key==="weevil";
+    const map=player.location.map;
     if(!DominoStory.trail[key])return;
     if(!rules.official(run,key) || f.duelKingdomCleared)return say(DominoStory.afterDuel[key]);
+    if(DominoStory.openingDuels[map]===key && needsOpeningDuel(run,map)){
+      await DominoStory.islandScene(map,say,run);
+      (run.visited ||= {})[map]=true;
+      if(key==="mako")run.makoDuelSeen=true;
+      await persist();
+    }
     if(key==="rex" && !run.story?.joeyWon){
       await DominoStory.joeyVsRex(run,say);
       await persist();
@@ -4170,7 +4179,7 @@
     }
     const tag=rules.opponents(key).length===2;
     const [,,,name,line,ask,won]=DominoStory.trail[key];
-    if(!weevil && !run.met?.[key]){
+    if(line && !run.met?.[key]){
       await DominoStory.speech(name,line);
       (run.met ||= {})[key]=true;
     }
@@ -4188,7 +4197,6 @@
     rules.settle(run,key,result);
     if(result.winner===0){
       await say(name+": "+won);
-      if(weevil)await say("Joey: That's for Exodia! Way to go, {PLAYER}!");
       Overworld.refreshPeople();
       if(key==="phantom")await say(["The disguise slips. A tournament eliminator hands you Kaiba's deck.",
         "Tristan: That message on the terminal… It's from Kaiba! He shut down the hologram from Domino. He's alive!"]);

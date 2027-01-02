@@ -90,9 +90,6 @@ window.Realms = (() => {
       // Preserve existing castle rounds. Return out-of-order saves to a reachable map.
       const site=kingdom.sites.find(s=>s.map===p.location.map);
       if(site && !kingdom.accessible(run,site))p.location={map:"RD_40",x:7,y:8,facing:"up"};
-      // A save from before the spectators joined the glade may occupy their row.
-      else if(site?.map==="DK_Glade" && !run.wins.weevil && p.location.y===7 && [5,6,9].includes(p.location.x))
-        p.location={map:site.map,x:site.x,y:site.y,facing:"up"};
       // Older Forest Camp saves can land under the new trees or in the fire pit.
       else if(site?.map==="DK_Woods" && World.blockAt(site.map,p.location.x,p.location.y).collision)
         p.location={map:site.map,x:site.x,y:site.y,facing:"up"};

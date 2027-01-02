@@ -4,7 +4,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
   const s=await T.start(p=>{
     Realms.enter(p,"hub");Realms.enter(p,"duel");
     Object.assign(p.flags,{duelSolomonHome:true,duelSolomonSoulTaken:true,duelKingdomArrived:true,
-      duelKingdom:{chips:4,wins:{weevil:true,mai:true}}});
+      duelKingdom:{chips:4,wins:{weevil:true,mai:true},visited:{DK_Beach:true}}});
     DuelClub.prepare(p.realms);
     const deck=KameGame.classmate("DominoHigh_Person7").nos;
     DuelClub.gain(p.realms,deck);
@@ -27,10 +27,19 @@ const T=require("./lib"),assert=require("node:assert/strict");
       await s.eval(loc=>Overworld.teleport(loc),{map,x,y,facing:"up"});
       const before=await s.eval(()=>duels.length);
       await s.press("z");
-      for(let i=0;i<100;i++){
+      for(let i=0;i<190;i++){
         const state=await s.eval(()=>({idle:Overworld.idle(),scene:document.querySelector(".kingdom-duel")?.dataset.duel,
+          mako:!!document.querySelector('canvas[aria-label="Kairyu-Shin"]'),
+          advice:!!document.querySelector('canvas[aria-label="Tornado Wall"]'),
           cards:document.querySelectorAll(".duel-speech canvas").length}));
         if(state.idle)break;
+        if(state.mako && !shots.has("mako")){
+          shots.add("mako");
+          assert(await s.eval(()=>Overworld.personPosition("sc_person_20")));
+          assert(await s.eval(()=>Overworld.personPosition("rd_yugi")));
+          await s.wait(260);await s.shot("mako");
+        }
+        if(state.advice)shots.add("advice");
         if(state.scene && state.cards && !shots.has(state.scene)){
           shots.add(state.scene);await s.wait(280);await s.shot(state.scene);
         }
@@ -41,9 +50,13 @@ const T=require("./lib"),assert=require("node:assert/strict");
     }
     await s.eval(()=>{window.lose=true;});
     await challenge("DK_Beach",10,8);
+    assert(shots.has("mako") && shots.has("advice"));
+    assert((await s.player()).flags.duelKingdom.makoDuelSeen);
+    shots.clear();
     assert.deepEqual(await s.eval(()=>scenes),[]);
     await s.eval(()=>{window.lose=false;});
     await challenge("DK_Beach",10,8);
+    assert(!shots.has("mako"));
     assert.deepEqual(await s.eval(()=>scenes),["glove"]);
     assert(await s.eval(()=>Save.write(Game.player).ok));
     await s.page.reload();await s.boot();await observe();
