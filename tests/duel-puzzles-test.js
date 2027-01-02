@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
 global.window=global;
-for(const file of ["cards","anime","manga","video-games","toei","game-prints","puzzles","wct06","wc07","gx","spirit"])require("../data/duel-"+file);
+for(const file of ["cards","anime","manga","video-games","toei","game-prints","puzzles","wct06","wc07","gx","spirit","links"])require("../data/duel-"+file);
 for(const file of ["engine","anime","manga","video-games","puzzles"])require("../game/duel-"+file);
 require("../game/duel");
 require("../game/kame-game");
@@ -12,6 +12,44 @@ const DM=DuelMonsters;
 // Ultimate Masters: https://gamefaqs.gamespot.com/gba/930982-yu-gi-oh-ultimate-masters-world-championship-tournament-2006/faqs/41738
 // WC07 original solutions: https://gamefaqs.gamespot.com/ds/937148-yu-gi-oh-world-championship-2007/faqs/47598
 const solutions={
+  // Reconstructed Duel Links quizzes
+  dl_1:["Summon Axe Raider", "Battle Phase", "Axe Raider attacks"],
+  dl_2:["Summon Judge Man", "Saggi the Dark Clown", "Battle Phase", "Judge Man attacks", "Curse of Dragon"],
+  dl_3:["Summon Gaia The Fierce Knight", [0, 1], "Battle Phase", "Gaia The Fierce Knight attacks", "Battle Ox"],
+  dl_4:["Flip Summon Feral Imp", "Battle Phase", "Feral Imp attacks", "Rock Ogre Grotto #1"],
+  dl_5:["Battle Phase", "Axe Raider attacks", "Beautiful Headhuntress", "Celtic Guardian attacks", "Hero of the East", "Roboyarou attacks"],
+  dl_6:["Activate Block Attack", "Axe Raider", "Summon Baby Dragon", "Battle Phase", "Baby Dragon attacks", "Axe Raider", "Battle Warrior attacks"],
+  dl_7:["Activate Banner of Courage", "Battle Phase", "Trakodon attacks", "Cyber Falcon"],
+  dl_8:["Activate Reinforcements", "Silver Fang", "Battle Phase", "Silver Fang attacks", "The Snake Hair"],
+  dl_9:["Activate Order to Charge", "Mammoth Graveyard", "Blue-Eyes Ultimate Dragon", "Summon Blackland Fire Dragon", "Battle Phase", "Blackland Fire Dragon attacks"],
+  dl_10:["Activate De-Spell", "Dark Energy", "Battle Phase", "Lady of Faith attacks", "Ryu-Kishin"],
+  dl_11:["Activate Remove Trap", "Mirror Wall", "Battle Phase", "Blue-Eyes White Dragon attacks", "Dark Magician"],
+  dl_12:["Use Karate Man", "Battle Phase", "Karate Man attacks", "Faith Bird"],
+  dl_13:["Flip Summon Hane-Hane", "King of Yamimakai", "Summon Claw Reacher", "Battle Phase", "Hane-Hane attacks", "Claw Reacher attacks"],
+  dl_14:["Activate Mountain", "Battle Phase", "Crawling Dragon attacks", "Bottom Dweller", "Baby Dragon attacks"],
+  dl_15:["Activate Polymerization", "Blue-Eyes Ultimate Dragon", "Attack Position", "Battle Phase", "Blue-Eyes Ultimate Dragon attacks", "Perfectly Ultimate Great Moth"],
+  dl_16:["Summon Enchanting Mermaid", "Activate Turtle Oath", "Crab Turtle", "Judge Man", "Enchanting Mermaid", "Attack Position", "Battle Phase", "Crab Turtle attacks", "Judge Man"],
+  dl_21:["Summon Faith Bird", "Battle Phase", "Element Magician attacks", "M-Warrior #2", "Element Magician attacks", "Faith Bird attacks"],
+  dl_23:["Summon Hercules Beetle", "Saggi the Dark Clown", "Activate Shield & Sword", "Battle Phase", "Hercules Beetle attacks", "Wolf Axwielder"],
+  dl_24:["Summon Sealmaster Meisei", "Activate Talisman of Trap Sealing", "Battle Phase", "Silver Fang attacks", "Gravekeeper's Vassal", "Sealmaster Meisei attacks"],
+  dl_25:["Use Thunder Dragon", [0, 1], "Activate Polymerization", "Twin-Headed Thunder Dragon", "Attack Position", "Battle Phase", "Twin-Headed Thunder Dragon attacks", "Flame Swordsman"],
+  dl_31:["Activate Warrior Elimination", "Summon The Hunter with 7 Weapons", "Dragon", "Battle Phase", "The Hunter with 7 Weapons attacks", "Koumori Dragon", "Alligator's Sword attacks"],
+  dl_32:["Activate The Flute of Summoning Dragon", [0, 1], "Attack Position", "Attack Position", "Summon Curse of Dragon", "Lord of D.", "Battle Phase", "Seiyaryu attacks", "Thousand Dragon", "Serpent Night Dragon attacks", "Judge Man", "Curse of Dragon attacks", "Battle Ox"],
+  dl_33:["Set Nuvia the Wicked", "Activate Book of Taiyou", "Nuvia the Wicked", "Battle Phase", "Ancient Elf attacks", "Sonic Maid", "Nuvia the Wicked attacks"],
+  dl_UR1:["Summon Goblin Calligrapher", "Flip Summon Summoner of Illusions", "Goblin Calligrapher", "Blue-Eyes Ultimate Dragon", "Attack Position", "Battle Phase", "Blue-Eyes Ultimate Dragon attacks", "Horn Imp", "Summoner of Illusions attacks"],
+  dl_UR2:["Set Wynn the Wind Charmer", "Activate Book of Taiyou", "Wynn the Wind Charmer", "Harpie Lady Sisters", "Battle Phase", "Wynn the Wind Charmer attacks", "Harpie Lady Sisters attacks"],
+  dl_AD1:["Battle Phase", "Yomi Ship attacks", "Dark Magician", "+Michizure", "Blue-Eyes White Dragon", "Levia-Dragon - Daedalus attacks"],
+  dl_AD2:["Flip Summon Arsenal Summoner", "Guardian of the Throne Room", "Summon Guardian of the Throne Room", "Battle Phase", "Arsenal Summoner attacks", "Guardian of the Throne Room attacks"],
+  dl_AD3:["Battle Phase", "Gyaku-Gire Panda attacks", "Battle Warrior", "Gora Turtle of Illusion attacks"],
+  dl_NI2:["Activate Doriado's Blessing", "Elemental Mistress Doriado", "Guardian Ceal", "Attack Position", "Activate Fuh-Rin-Ka-Zan", "Destroy all their monsters", "Activate Autonomous Action Unit", "Don Turtle", "Battle Phase", "Elemental Mistress Doriado attacks", "Don Turtle attacks"],
+  dl_NI3:["Activate Shooting Star Bow - Ceal", "Feral Imp", "Summon Guardian Ceal", "Activate Gravity Axe - Grarl", "Guardian Ceal", "Special Summon Guardian Grarl", "Attack Position", "Battle Phase", "Guardian Ceal attacks", "Feral Imp", "Guardian Grarl attacks"],
+  dl_FT1:["Summon The Agent of Creation - Venus", "Use The Agent of Creation - Venus", "Mystical Shine Ball", "Attack Position", "Use The Agent of Creation - Venus", "Mystical Shine Ball", "Attack Position", "Activate Sword of the Soul-Eater", "Mystical Shine Ball", "Use The Agent of Creation - Venus", "Mystical Shine Ball", "Attack Position", "Battle Phase", "Mystical Shine Ball attacks", "Mystical Shine Ball attacks"],
+  dl_FT2:["Summon Infernal Flame Emperor (Flame Ruler as 2 Tributes)", "Flame Ruler", "Yes", "Flame Ruler", "Face-down card", "Battle Phase", "The Thing in the Crater attacks", "Pinch Hopper", "Twin-Headed Fire Dragon", "Attack Position", "Twin-Headed Fire Dragon attacks", "Empress Mantis", "Infernal Flame Emperor attacks"],
+  dl_VR1:["Battle Phase", "Masked Sorcerer attacks", "Mystical Shine Ball", "Tailor of the Fickle", "Fairy Meteor Crush", "Asura Priest", "Asura Priest attacks", "The Agent of Creation - Venus", "Asura Priest attacks", "Mystical Shine Ball"],
+  dl_VR2:["Summon Gradius", "Activate Cyclon Laser", "Gradius", "Special Summon Gradius' Option", "Gradius", "Attack Position", "Special Summon Gradius' Option", "Gradius", "Attack Position", "Battle Phase", "Gradius attacks", "Celtic Guardian", "Gradius' Option attacks", "Gradius' Option attacks"],
+  dl_M2:["Summon Woodland Sprite", "Activate Black Pendant", "Woodland Sprite", "Use Woodland Sprite", "Battle Phase", "Woodland Sprite attacks"],
+  dl_M5:["Summon Legion the Fiend Jester", "Use Legion the Fiend Jester", "Summon Cosmo Queen", [0, 2], "Flip Summon Rigorous Reaver", "Battle Phase", "Rigorous Reaver attacks", "Warrior Dai Grepher", "Cosmo Queen attacks", "Warrior Dai Grepher"],
+
   // Beginner
   1:[
     "Battle Phase","Ryu-Ran attacks","Giant Soldier of Stone","Beautiful Headhuntress attacks",1,
@@ -824,7 +862,7 @@ function attempt(row,steps){
 }
 (async()=>{
   const snapshot=JSON.stringify(DUEL_PUZZLES),cards=[];
-  assert.equal(DUEL_PUZZLES.length,125);
+  assert.equal(DUEL_PUZZLES.length,161);
   assert.deepEqual(DuelPuzzles.tiers,["Beginner","Intermediate","Advanced"]);
   const burn=["Activate Ookazi","Activate Tremendous Fire"];
   const third=DUEL_PUZZLES[2];
@@ -850,11 +888,11 @@ function attempt(row,steps){
       assert.equal(player.realms.exp,before.exp+progress.exp);
     }
   }
-  assert.deepEqual(groups.map(g=>g.length),[43, 46, 36]);
+  assert.deepEqual(groups.map(g=>g.length),[59, 62, 40]);
   for(const [tier,rows] of groups.entries()){
     assert.deepEqual(rows.slice(0,12),DUEL_PUZZLES.slice(tier*12,tier*12+12));
   }
-  assert.deepEqual(groups.map(rows=>rows.slice(12).filter(row=>!/^(gx|sc)_/.test(row.id)).map(row=>row.id)),
+  assert.deepEqual(groups.map(rows=>rows.slice(12).filter(row=>!/^(gx|sc|dl)_/.test(row.id)).map(row=>row.id)),
     [
       ["wct06_18", "wc07_15", "wc07_02", "wc07_06", "wc07_14"],
       ["wct06_16", "wct06_29", "wc07_01", "wc07_25", "wc07_35", "wc07_40", "wc07_56", "wc07_s002"],
@@ -868,6 +906,11 @@ function attempt(row,steps){
     const signature=JSON.stringify(row.players.map(p=>[
       p.lp,p.hand.slice().sort(),p.zones.map(z=>z.slice(1)).sort(),p.deck,p.grave,p.banished,p.fusion
     ]));
+    if(row.id.startsWith("dl_")){
+      assert(!boards.has(signature),row.id+" repeats an earlier board");
+      for(const p of row.players)for(const no of [...p.hand,...p.deck,...p.grave,...p.fusion,...p.zones.map(z=>z[1])])
+        assert(DM.playable(no),row.id+" unavailable card "+DM.card.name(no));
+    }
     if(row.id.startsWith("sc_")){
       assert(!boards.has(signature),row.id+" repeats an earlier board");
       for(const p of row.players){
@@ -876,7 +919,8 @@ function attempt(row,steps){
       }
     }
     boards.add(signature);
-    if(i>=106)assert(row.id.startsWith("sc_"));
+    if(i>=125)assert(row.id.startsWith("dl_"));
+    else if(i>=106)assert(row.id.startsWith("sc_"));
     else if(i>=55)assert(row.id.startsWith("gx_"));
     else if(i>=40)assert(row.id.startsWith("wc07_"));
     else if(i>=36)assert.equal(row.id,"wct06_"+[16,18,22,29][i-36]);
@@ -916,6 +960,7 @@ function attempt(row,steps){
         assert.equal(target.data.returnTo,target.card.owner);
         assert.equal(target.data.stolenBy,eq);
       }else if(DM.effectOf(eq.card.no).equipShield)assert.equal(target.data.shield,eq);
+      else if(DM.card.name(eq.card.no)==="Fairy Meteor Crush")assert(d.pierces(target,q));
       else if(DM.effectOf(eq.card.no).megamorph)assert(d.hasEquip(target,"megamorph"));
       else assert(target.links.some(l=>l.from===eq&&l.stats));
     }
@@ -941,8 +986,8 @@ function attempt(row,steps){
     assert.equal(standard.over?.winner,0,row.id+" regular duel");
     assert.equal(inputs.length,0,row.id+" unused regular duel steps");
   }
-  assert.equal(cards.length,3867);
-  assert.equal(new Set(cards).size,668);
+  assert.equal(cards.length,4021);
+  assert.equal(new Set(cards).size,731);
 
 
   // Check the precise deltas against the USA ROM, including the untouched Ninja board.
@@ -956,5 +1001,5 @@ function attempt(row,steps){
     assert.deepEqual(row,expected);
   }
   assert.equal(JSON.stringify(DUEL_PUZZLES),snapshot);
-  console.log("All 125 setups and turn limits checked. All solutions won in both puzzle and regular duel modes.");
+  console.log("All 161 setups and turn limits checked. All solutions won in both puzzle and regular duel modes.");
 })();

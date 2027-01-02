@@ -306,7 +306,7 @@ async function test(){
       assert.equal(S.holder(p.realms,"puzzle"),"yugi");
     }
     assert.equal(count()-before,6);
-    assert.equal(p.realms.dp,4000);
+    assert.equal(p.realms.dp,6000);
     assert.equal(p.realms.exp,250);
     assert.equal(messages.filter(m=>m.startsWith("Learned")).length,0);
   }

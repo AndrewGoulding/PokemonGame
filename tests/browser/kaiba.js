@@ -47,6 +47,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     assert(await s.eval(()=>Overworld.personPosition("rd_kaiba")));
     await cross("ArrowDown","SC_41");
     assert.equal((await at()).map,"SC_41");
+    await cross("ArrowDown","SC_22");
     await walk("down","y",8);await s.press("ArrowDown");
     await s.page.waitForSelector(".domino-map");
     assert.deepEqual(s.errors.filter(e=>!e.includes("404")),[]);

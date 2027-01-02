@@ -2606,7 +2606,7 @@
   } });
 
   // ----- Stat changes for the turn -----
-  const quickBoost = (stats, prompt, filter) => ({ activate: {
+  const quickBoost = (stats, prompt, filter) => ({ combatStats:stats, activate: {
     can: (d) => any(d, (z) => isMon(d, z) && z.faceUp && (!filter || filter(d, z)), { area: "monster" }),
     target: (d, link) => pickMon(d, link, prompt, (z) => z.faceUp && (!filter || filter(d, z))),
     resolve: async (d, link) => { const z = t0(d, link); if (z && z.faceUp) await d.addTemp(z, stats, link.card); } } });
@@ -9860,6 +9860,46 @@
     "Germ Infection", "Paralyzing Potion", "Ekibyo Drakmord", "Flint", "Nitro Unit"].map(DM.numberOf));
   const equipSide = (no, p) => hostileEquips.has(no) ? 1 - p : p;
   const effect = (no) => DM.effectOf(no) || {};
+  // Save one-turn combat tricks for the actual pair at damage calculation.
+  // For dice, budget a middle roll rather than assuming the maximum.
+  const tricks = {
+    "Graceful Dice":{atk:300,def:300}, "Skull Dice":{atk:-300,def:-300},
+    "Curse of Aging":{atk:-500,def:-500}, "Mask of Weakness":{atk:-700},
+    "Micro Ray":{def:-Infinity}, "Shrink":{atk:(d,p,z)=>-Math.floor(C.atk(z.card.no)/2)},
+    "Deal of Phantom":{atk:(d,p)=>100*d.players[p].grave.filter(c=>C.isMonster(c.no)).length},
+    "Energy Drain":{atk:(d,p)=>200*d.players[1-p].hand.length,def:(d,p)=>200*d.players[1-p].hand.length},
+    "Pyramid Energy":{atk:200,def:500},
+    "Unity":{def:(d,p,z)=>d.monsters(p).filter(m=>m.faceUp).reduce((n,m)=>n+C.def(m.card.no),0)-d.defOf(z)},
+    "The Big March of Animals":{atk:(d,p,z)=>d.stats(z).type===DM.typeNo("Beast")
+      ? 200*d.monsters(p).filter(m=>m.faceUp&&d.stats(m).type===DM.typeNo("Beast")).length : 0}
+  };
+  const attackGuards=new Set(["Waboku","Threatening Roar","Hallowed Life Barrier"]);
+  const combatStats = no => effect(no).combatStats || tricks[C.name(no)];
+  function usefulTarget(d,p,ev,no) {
+    if(ev?.type!=="before-damage" || d.attack?.negated)return null;
+    const mine=ev.p===p?ev.attacker:ev.target, foe=ev.p===p?ev.target:ev.attacker;
+    const stats=combatStats(no);
+    for(const [z,sign] of [[mine,1],[foe,-1]]){
+      if(!z?.faceUp || !d.locate(z))continue;
+      const mod=stats[z.defense?"def":"atk"];
+      const change=typeof mod==="function"?mod(d,p,z):mod;
+      if(!(sign*change>0))continue;
+      const gain=Math.min(sign*change,sign<0?d.battleValue(z):Infinity);
+      const ours=mine?d.battleValue(mine):0, theirs=foe?d.battleValue(foe):0;
+      const gap=ours-theirs;
+      // Break a tie, save a monster or force a trade. Matching DEF saves
+      // a defender, but matching DEF as the attacker gains nothing.
+      if(mine&&foe&&gap<=0&&gap+gain>=(foe.defense?1:0)&&gain>0&&
+          !(gap===0&&mine.defense))return z;
+      // Extra damage only matters here if it decides the duel.
+      const defending=ev.p!==p, lp=d.players[defending?p:1-p].lp;
+      const victim=1-ev.p;
+      if(d.attack?.noBattleDamage || d.attack?.noDamageTo===victim || d.damagePrevented(victim) ||
+          d.players[victim].flags.waboku===d.turn || (ev.target?.defense&&!d.pierces(ev.attacker,ev.p)))continue;
+      if(defending ? -gap>=lp && -gap-gain<lp : gap<lp && gap+gain>=lp)return z;
+    }
+    return null;
+  }
   function monValue(d, z) {
     const s = d.stats(z), e = effect(z.card.no);
     return Math.max(s.atk, s.def) + (z.card.token ? -300 : 0) + (Object.keys(e).length ? 300 : 0);
@@ -9902,7 +9942,9 @@
       return null;
     }
 
+    let trickTarget=null;
     function spellScore(d, p, c) {
+      if(combatStats(c.no)||attackGuards.has(C.name(c.no)))return -1;
       const no = c.no, k = kind(no), q = 1 - p, mine = d.monsters(p), theirs = d.monsters(q);
       const theirST = d.allZones(q).filter((z, i) => z !== d.players[q].zones[10] && z.card && !C.isMonster(z.card.no)).length;
       if (k.draw) return 5000;
@@ -10081,6 +10123,10 @@
 
     // Which zones: a cost or a tribute its weakest own, a harmful effect the other side's best, a helpful one its own best.
     function zones(d, req, p) {
+      if(trickTarget && d.attack===trickTarget.attack && req.max<=1){
+        const i=req.options.findIndex(o=>o.zone===trickTarget.zone);
+        if(i>=0){trickTarget=null;return i;}
+      }
       const opts = req.options.map((o, i) => ({ i, own: o.p === p, v: zoneValue(d, o.zone, o.i) }));
       const src = source(d), k = src ? kind(src.no) : {};
       const cost = /tribute|send|discard|sacrifice|offer/i.test(req.prompt);
@@ -10104,6 +10150,7 @@
     }
 
     function choose(d, req, p) {
+      if(req.prompt==="Pyramid Energy:" && d.attack?.target?.defense && d.attack.p!==p)return 1;
       const q = 1 - p;
       if (/in which position/i.test(req.prompt)) {
         const no = req.card?.no || DM.numberOf(req.prompt.replace(/^Summon /, "").replace(/ in which position\?$/, ""));
@@ -10132,6 +10179,19 @@
         if (o.pass) continue;
         const no = o.card.no, k = kind(no);
         if ((C.isSpell(no) && d.negated("spell")) || (C.isTrap(no) && d.negated("trap"))) continue;
+        if(attackGuards.has(C.name(no))){
+          if(ev?.type==="attack" && ev.p===q && !d.attack?.negated && d.players[p].flags.waboku!==d.turn){
+            const a=d.atkOf(ev.attacker), t=ev.target;
+            if(a>0 && (!t || a>d.battleValue(t) || (!t.defense && a===d.atkOf(t))))return i;
+          }
+          continue;
+        }
+        if(combatStats(no)){
+          const zone=usefulTarget(d,p,ev,no);
+          if(!zone)continue;
+          if(o.eff?.target || effect(no).activate?.target)trickTarget={attack:d.attack,zone};
+          return i;
+        }
         if(ev?.p===p&&((ev.type==="would-destroy"&&DM.effectOf(no)?.watchDestruction)||
           (ev.type==="stats-changing"&&DM.effectOf(no)?.watchStats)||
           (ev.type==="monster-burn"&&DM.effectOf(no)?.watchBurn)))return i;
@@ -10144,7 +10204,8 @@
         if (!ev || ev.p === p) continue;
         if (ev.type === "attack") {
           const att = ev.attacker, t = ev.target;
-          const hurts = !t || d.atkOf(att) > d.battleValue(t) || d.atkOf(att) >= 1500;
+          const atk=d.atkOf(att);
+          const hurts = atk>0 && (!t || atk>d.battleValue(t) || (!t.defense && atk===d.atkOf(t)));
           if (hurts && (k.attack || k.harm)) return i;
         } else if (ev.type === "before-damage") {
           // (Kuriboh and the like: when the battle would cost it 1000 or more, or the duel)

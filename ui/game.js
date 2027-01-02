@@ -3798,8 +3798,8 @@
     await move("player","walk_up","walk_up","walk_left","face_up");
     await say("Yugi: You made it! Grandpa, can we show {PLAYER} the card in the wooden case?");
     await move("yugi","face_up");
-    await say(["Solomon: Hold it by the edges, now. This is my Blue-Eyes White Dragon.",
-      "Yugi: See the crease on the sleeve? Grandpa's changed the case three times, but he keeps that sleeve."]);
+    await say("Solomon: Hold it by the edges, now.");
+    await DominoStory.speech("Yugi","Grandpa's Blue-Eyes White Dragon! See the crease on the sleeve? He's changed the case three times, but he keeps that sleeve.",["Blue-Eyes White Dragon"]);
     guest("kaiba",7,9,"up");
     await move("kaiba","walk_up","walk_up","walk_up","walk_up","face_left");
     await move("yugi","face_right");
@@ -3809,7 +3809,9 @@
       "Solomon: He wrote his address on the sleeve. That's how I found him. The card stays with me.",
       "Kaiba: Then bring it to Kaiba Corporation. We'll settle this with a duel.",
       "Solomon: I didn't agree to a duel, either."]);
-    await move("kaiba","walk_down","walk_down","walk_down","walk_down");
+    await move("kaiba","walk_down","walk_down","face_up");
+    await say("Kaiba: Keep your card for now, old man. The next time we meet, you'll wish you'd taken the check.");
+    await move("kaiba","walk_down","walk_down");
     Overworld.removeObject("kaiba");
     await say("Solomon: I'll put this back in the safe. Yugi, mind the counter for a minute.");
     await Overworld.fadeToBlack();
@@ -3818,9 +3820,18 @@
     guest("yugi",5,4,"down");
     await Overworld.fadeFromBlack();
     await say(["A door slams in the alley. Tires squeal.",
-      "Yugi: Grandpa? His glasses are on the ground! Where did he go?",
-      "Twenty minutes later, the shop phone rings.",
-      "Yugi: Grandpa? Where are you?",
+      "Yugi: Grandpa? His glasses are on the ground! Where did he go?"]);
+    Screen.say("");
+    await Overworld.fadeToBlack();
+    const caption=document.createElement("div");
+    caption.className="duel-time-skip";
+    caption.textContent="A little while later";
+    $(".screen").append(caption);
+    await sleep(1200);
+    caption.remove();
+    await Overworld.fadeFromBlack();
+    await move("yugi","face_left");
+    await say(["Yugi: Hello? Kame Game Shop. Grandpa? Where are you?",
       "Solomon: Yugi! Kaiba's men forced me into a car. We're at the tower. Don't let him...",
       "Kaiba: Your grandfather is at Kaiba Corporation. Bring your deck.",
       "The line goes dead.",
@@ -4366,10 +4377,12 @@
         await realmWarp(down ? TIME_MACHINE.under : TIME_MACHINE.street);
       return;
     }
+    if (script === "Domino_CorpEnter") return realmWarp({map:"SC_41",x:7,y:8,facing:"up"});
+    if (script === "Domino_CorpExit") return realmWarp({map:"SC_22",x:7,y:1,facing:"down"});
     if (script === "Domino_LevelAExit") return realmWarp({map:"SC_41",x:7,y:5,facing:"down"});
     if (script === "Domino_LevelA") {
       if(!player.flags.duelSolomonHome){
-        await Overworld.teleport({map:"SC_41",x:7,y:7,facing:"up"});
+        await Overworld.teleport({map:"SC_KC",x:7,y:7,facing:"up"});
         await DominoStory.tower(player.flags);
         return realmWarp({map:"SC_41",x:7,y:5,facing:"down"});
       }
@@ -4876,11 +4889,11 @@
     });
     return best;
   }
-  const KAIBA_CORP = /^SC_(40|41|KC)$/;
+  const KAIBA_CORP = /^SC_(22|40|41|KC)$/;
   const DOMINO_PLACES = [
     { map: "DH_00", name: "Domino High School", x: 44, y: 57, arrive: { x: 7, y: 8, facing: "up" }, maps: /^DH_/ },
     { map: "RD_06", name: "Kame Game Shop", x: 106, y: 69, arrive: { x: 13, y: 6, facing: "left" }, maps: /^RD_0[67]$/ },
-    { map: "SC_41", preview:"assets/world/maps/SC_41.png", unlock: "duelKaibaCorp", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 7, y: 8, facing: "up" }, maps: KAIBA_CORP },
+    { map: "SC_22", preview:"assets/world/maps/SC_22.png", unlock: "duelKaibaCorp", name: "Kaiba Corporation", x: 164, y: 44, arrive: { x: 7, y: 6, facing: "up" }, maps: KAIBA_CORP },
     { map: "SC_Reception", unlock: "duelTournament", name: "Tournament Arena", x: 106, y: 18, arrive: {x:9,y:10,facing:"up"}, maps: /^SC_(57|Reception)$/, preview:"assets/world/maps/SC_57.png" },
     { map: "RD_24", unlock: "duelSolomonSoulTaken", name: "Domino Docks", x: 145, y: 100, arrive: {x:4,y:7,facing:"up"}, maps: /^(RD_(24|40|41|42)|DK_\w+)$/, preview:"assets/world/maps/RD_24.png" }
   ];

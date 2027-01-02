@@ -460,7 +460,7 @@ assert.deepEqual(legacy.realms.decks,r.decks);
 })().catch(e=>{console.error(e);process.exitCode=1;});
 
 const maps=Object.values(WORLD_MAPS).filter(m=>m.realm==="yugioh");
-assert.equal(maps.length,129);
+assert.equal(maps.length,130);
 require("../ui/follower");
 const trainer=Player.create("TEST");
 trainer.party=[Party.create("Pikachu",10)];
@@ -482,11 +482,12 @@ const reachable=new Set([TIME_MACHINE.under.map,TIME_MACHINE.street.map,SACRED_C
   ...SACRED_CARDS.areas.map(a=>a.map),...RESHEF.areas.map(a=>a.map),...Realms.kingdom.sites.map(s=>s.map)]);
 for(const name of reachable){
   for(const w of WORLD_MAPS[name].warps)if(w.map)reachable.add(w.map);
+  if(WORLD_MAPS[name].triggers.some(t=>t.script==="Domino_CorpEnter"))reachable.add("SC_41");
   if(WORLD_MAPS[name].signs.some(t=>t.script==="Domino_LevelA"))reachable.add("SC_KC");
   if(WORLD_MAPS[name].triggers.some(t=>t.script==="Domino_ArenaEnter"))reachable.add("SC_57");
 }
 assert.deepEqual(maps.filter(m=>!reachable.has(m.name)).map(m=>m.name),[]);
-console.log("All 129 Duel Monsters maps have assets and routes in the travel and warp data.");
+console.log("All 130 Duel Monsters maps have assets and routes in the travel and warp data.");
 
 // Track distinct opponents, including a tag match, without counting introductions.
 {
@@ -526,6 +527,8 @@ console.log("All 129 Duel Monsters maps have assets and routes in the travel and
   assert(World.triggersAt("SC_Reception",9,2).some(t=>t.script==="Domino_ArenaEnter"));
   incoming.set("SC_Reception/9/3",["SC_57/7/7"]);
   incoming.set("SC_57/7/6",["SC_Reception/9/2"]);
+  incoming.set("SC_41/7/8",[5,6,7,8,9].map(x=>"SC_22/"+x+"/0"));
+  incoming.set("SC_22/7/1",["SC_41/7/9"]);
   incoming.set("SC_41/7/5",["SC_KC/7/9"]);
   const travel = /^(Domino_WorldMap|Domino_Island_travel|SacredCards_(Fountain|BackToTown)|Domino_Manhole)$/;
   for (const m of maps) {
@@ -551,14 +554,16 @@ console.log("All 129 Duel Monsters maps have assets and routes in the travel and
     assert(exits.has(to) || !from.some(k=>exits.has(k)), "No way back from "+to);
 }
 
-// Level A is the only city entrance. The old plaza and boarding route are retired.
+// The plaza leads to Level A without the airship boarding route.
 {
   const entry=SACRED_CARDS.areas.find(a=>a.title==="Kaiba Corporation");
-  assert.equal(entry.map,"SC_41");
-  assert.equal(World.signAt(entry.map,7,4).script,"Domino_LevelA");
+  assert.equal(entry.map,"SC_22");
+  assert.equal(World.signAt("SC_41",7,4).script,"Domino_LevelA");
   assert(World.triggersAt(entry.map,7,9).some(t=>t.script==="Domino_WorldMap"));
+  assert(World.triggersAt(entry.map,7,0).some(t=>t.script==="Domino_CorpEnter"));
+  assert(World.triggersAt("SC_41",7,9).some(t=>t.script==="Domino_CorpExit"));
   assert(World.triggersAt("SC_KC",7,9).some(t=>t.script==="Domino_LevelAExit"));
-  for(const map of ["SC_22","SC_23","SC_26","SC_56"]){
+  for(const map of ["SC_23","SC_26","SC_56"]){
     assert(!WORLD_MAPS[map]);
     const saved=Player.load({...old,location:{map,x:9,y:1,facing:"down"}}).player;
     assert.deepEqual(saved.location,{map:"SC_41",x:7,y:8,facing:"up"});
@@ -836,3 +841,23 @@ for(const mode of ["story","resources"])for(const id of Object.keys(Realms.desti
   assert.equal(!!after.kingdomCoins,keepAssets("kart"));
 }
 console.log("Partial resets and save reloads passed for all seven realms.");
+
+for(const [name,base] of Object.entries({Yugi:3000,Joey:2500,"Seto Kaiba":3000,Tristan:1250,"Téa":1500,"Mokuba Kaiba":1500,Other:2000})){
+  const amount=f=>KameGame.characterDP(f,name);
+  assert.equal(amount({}),base);
+  assert.equal(amount({duelTournament:true}),base+500);
+  const duelKingdom={wins:{},stage:0};
+  let previous=amount({duelKingdom});
+  for(const site of Realms.kingdom.sites)for(const key of site.foes||[]){
+    if(key==="dox")continue;
+    duelKingdom.wins[key]=true;
+    assert(amount({duelKingdom})>previous);
+    previous=amount({duelKingdom});
+  }
+  for(let stage=1;stage<5;stage++){
+    duelKingdom.stage=stage;
+    assert(amount({duelKingdom})>previous);
+    previous=amount({duelKingdom});
+  }
+  assert(amount({duelKingdomCleared:true})>previous);
+}

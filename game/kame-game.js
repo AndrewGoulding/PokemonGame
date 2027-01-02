@@ -239,6 +239,18 @@ window.KameGame = (() => {
     const [wins,losses]=result.matchScore;
     return wins*win+losses*loss;
   }
+  // Named opponents in ordinary duels and single matches. Tournament and
+  // Circuit payouts are separate. The tag duel counts as one island win.
+  function characterDP(flags,name) {
+    const base=({Yugi:3000,"Seto Kaiba":3000,Joey:2500,Tristan:1250,"Téa":1500,"Mokuba Kaiba":1500})[name] ?? 2000;
+    const run=flags.duelKingdom;
+    if(flags.duelKingdomCleared)return base+6000;
+    if(!run)return base+(flags.duelTournament?500:0);
+    const wins=Object.keys(run.wins||{}).filter(k=>run.wins[k]&&k!=="dox").length;
+    // Larger steps after Kaiba and Joey keep the next opponent more rewarding.
+    const castle=[0,1250,1500,1750,2500][run.stage||0] ?? 2500;
+    return base+1000+250*wins+castle;
+  }
   function award(r,result,student=false,rng=Math.random) {
     const packToken = result.winner === 0 && rng() < PACK_DROP && count(r.packTokens) < Number.MAX_SAFE_INTEGER;
     if (packToken) r.packTokens = count(r.packTokens) + 1;
@@ -251,5 +263,5 @@ window.KameGame = (() => {
     return {exp,was,lv,opened:PACK_SETS.filter(k=>packLevel(k)>was && packLevel(k)<=lv)};
   }
   return {PRICE,completion,packPrice,PACK_SETS,PACK_CARDS,SELL_DP,PACK_DROP,duelistLevel,packsSold,
-    rarityRank,available,sell,sellExtras,packSellPrice,sellPacks,RARITY_NAME,rarityOf,packOf,classmate,isClassmate,opponentDeck,sources,DUEL_DROP,restore,welcome,buy,rollPacks,open,award,addExp,duelExp};
+    rarityRank,available,sell,sellExtras,packSellPrice,sellPacks,RARITY_NAME,rarityOf,packOf,classmate,isClassmate,opponentDeck,sources,DUEL_DROP,restore,welcome,buy,rollPacks,open,award,characterDP,addExp,duelExp};
 })();

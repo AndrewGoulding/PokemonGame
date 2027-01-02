@@ -110,7 +110,7 @@ global.TrunkScreen={close(){}};
   const regular=entrant(0);
   global.DuelScreen={close(){}};
   await RealmScreen.open(canvas,regular,"match",A.opponent("yugi"),null,async()=>({winner:0,matchScore:[2,1]}));
-  assert.deepEqual(balance(regular).slice(0,2),[2000,225]);
+  assert.deepEqual(balance(regular).slice(0,2),[3500,225]);
   const totals=[[0,25,0],[2000,125,0],[4000,225,1],[9000,400,3]];
   for(let wins=0;wins<=3;wins++){
     const p=entrant(2000),prior=count(p);

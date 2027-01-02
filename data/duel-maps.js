@@ -243,8 +243,14 @@ for (const [name,title,image,x,y] of [
 // Kaiba Corp has one public entrance, a computer room and the Level A lift.
 {
   const lobby=WORLD_MAPS.SC_41, lab=WORLD_MAPS.SC_40;
-  Object.assign(SACRED_CARDS.areas.find(a=>a.map==="SC_22"),{map:lobby.name,x:7,y:8,facing:"up"});
-  // Retire the boarding route and plaza without renumbering other maps' warp targets.
+  const plaza=WORLD_MAPS.SC_22;
+  // The north stairs lead directly to Level A, skipping the airship boarding map.
+  for(const {x,y} of plaza.warps){
+    plaza.behavior[y*plaza.width+x]=0;
+    plaza.triggers.push({x,y,script:y===0?"Domino_CorpEnter":"Domino_WorldMap"});
+  }
+  plaza.warps=[];
+  // Retire the boarding route without renumbering other maps' warp targets.
   for(const room of [WORLD_MAPS.SC_02,WORLD_MAPS.SC_42]){
     for(const w of room.warps)if(w.map==="SC_26" || w.map===lobby.name){
       room.behavior[w.y*room.width+w.x]=0;
@@ -252,12 +258,12 @@ for (const [name,title,image,x,y] of [
       w.map=null;
     }
   }
-  for(const id of ["SC_22","SC_23","SC_26","SC_56"])delete WORLD_MAPS[id];
+  for(const id of ["SC_23","SC_26","SC_56"])delete WORLD_MAPS[id];
   lobby.title="Kaiba Corporation";
   lobby.warps=lobby.warps.filter(w=>w.map===lab.name);
   lobby.behavior[9*15+7]=0;
   for(const y of [7,8,9])lobby.overTop[y*15+7]=1;
-  lobby.triggers.push({x:7,y:9,script:"Domino_WorldMap"});
+  lobby.triggers.push({x:7,y:9,script:"Domino_CorpExit"});
   lobby.collision[4*15+7]=1;
   lobby.signs.push({x:7,y:4,script:"Domino_LevelA"});
   lab.title="Kaiba Corp Duel Computer";

@@ -54,7 +54,7 @@ window.RealmScreen = (() => {
         if(!progress)return result;
         if(result.winner===0){
           if(!round){
-            progress.dp=Math.min(student?800:2000,Player.MAX_MONEY-r.dp);
+            progress.dp=Math.min(student?800:KameGame.characterDP(p.flags,opponent.name),Player.MAX_MONEY-r.dp);
             r.dp+=progress.dp;
             progress.tokens=progress.packToken?1:0;
           }
@@ -327,10 +327,11 @@ window.DominoStory = (() => {
 
   const exodia=["Right Leg","Right Arm","Exodia","Left Arm","Left Leg"].map(part=>part==="Exodia"?"Exodia the Forbidden One":part+" of the Forbidden One");
   async function tower(f) {
-    guest("rd_yugi",6,6,"down");
-    guest("rd_joey",8,6,"left");
-    guest("rd_tea",5,6,"right");
+    guest("rd_yugi",4,6,"right");
+    guest("rd_joey",5,6,"left");
+    guest("rd_tea",6,6,"left");
     guest("sc_person_49",9,6,"left");
+    guest("rd_kaiba",11,4,"left");
     const yugi=(line,cards)=>speech("Yugi",line,cards);
     const rival=(line,cards)=>speech("Kaiba",line,cards);
     await speech("Téa","Hands in. You too, before you head over there, Yugi.");
@@ -338,14 +339,12 @@ window.DominoStory = (() => {
     await speech("Téa","See the smile? We each get a piece. If you get scared out there, look down and remember who's got the rest.");
     await yugi("I think I got the crooked part.");
     await speech("Joey","That's my good side!");
-    await speech("Tristan","The lift's here! Let's get up to the arena!");
-    await Overworld.teleport({map:"SC_KC",x:7,y:7,facing:"up"});
-    guest("rd_yugi",3,4,"right");
-    guest("rd_kaiba",11,4,"left");
-    guest("rd_joey",5,6,"up");
-    guest("rd_tea",6,6,"up");
-    guest("sc_person_49",9,6,"up");
-    await Overworld.act([{who:"player",moves:["walk_up"]}]);
+    await speech("Tristan","Kaiba's already at the other end. Go get him, Yugi!");
+    await Overworld.act([
+      {who:"rd_yugi",moves:["walk_left","walk_up","walk_up","face_right"]},
+      ...["rd_joey","rd_tea","sc_person_49"].map(who=>({who,moves:["face_up"]})),
+      {who:"player",moves:["walk_up"]}
+    ]);
     await yugi("Where's my grandpa, Kaiba? Let him go!");
     await rival("Beat me and he walks out of here with you.");
     await yugi("Then deal. I'm using Grandpa's deck!");
