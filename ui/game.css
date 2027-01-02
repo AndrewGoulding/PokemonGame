@@ -579,8 +579,7 @@
 .kingdom-duel[data-side="0"] div:first-of-type,.kingdom-duel[data-side="1"] div:last-of-type {
   opacity:1; color:#ffda83; filter:drop-shadow(0 0 .6cqw #efaa45);
 }
-.kingdom-duel .hidden-duelist img {aspect-ratio:1;object-position:left;object-fit:cover;background:#121529;}
-.kingdom-duel[data-duel="eye"],.kingdom-duel[data-duel="darkness"] {
+.kingdom-duel[data-duel="eye"] {
   background:radial-gradient(ellipse,#5f347c,#110e23 75%);
 }
 /* The final Shadow Game is a clash of Millennium Items, with no card plays. */

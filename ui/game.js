@@ -4123,6 +4123,8 @@
     if(key==="castle")return castleMatch(run);
     if(key==="arenaJoey")return say(run.wins.phantom?"Joey: Rex is waiting for me at Dinosaur Ridge.":"Joey: Kaiba sure picked a lousy time to show up.");
     if(key==="arenaTristan")return say(run.wins.phantom?"Tristan: That computer message came all the way from Domino.":"Tristan: Keep an eye on the guards. I'll watch Mokuba.");
+    if(key==="campMai")return say("Mai: Eight chips, right where they belong. I owe you one, {PLAYER}.");
+    if(key==="campYugi")return say(run.wins.bakura?"Yugi: Keep an eye on Bakura. I don't think he remembers what the Ring did.":"Yugi: Bakura wants each of us to pick a favorite card. I'm choosing Dark Magician.");
     if(key==="campJoey")return say("Joey: I picked Flame Swordsman. Good thing he can handle the heat!");
     if(key==="tea" && run.wins.bakura)return say("Téa: I think I'll keep Magician of Faith in my deck for a while.");
     const talk=()=>DominoStory.conversation(player.location.map,run,say,multichoice,player.realms.decks?.[player.realms.deckSlot]?.main);

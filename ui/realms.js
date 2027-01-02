@@ -49,7 +49,7 @@ window.RealmScreen = (() => {
         // Keep the registered opponent identity and the regular deck intact.
         if(!round && opponent===YUGIOH_DUELISTS.rex && p.location.map==="DK_Ridge" && p.flags.duelKingdom?.story?.joeyWon){
           const red=DuelMonsters.numberOf("Red-Eyes Black Dragon");
-          foe.deck=foe.deck.map(id=>id===red?DuelMonsters.numberOf("Megazowler"):id);
+          foe.deck=foe.deck.map(id=>id===red?DuelMonsters.numberOf("Giant Rat"):id);
         }
         const tag=opponent.tag?.map(seat);
         const opts={cards,deck:deck.main.slice(),foe,you:p.name,tag};
@@ -201,13 +201,6 @@ window.DominoStory = (() => {
       [1,"...He'd come get it back. Put your cards away, Yugi. I'll return the glove myself."],
       [0,"We'll go together. There's still time to catch him."]
     ]],
-    darkness:["Forest clearing",["Mai","mai"],["Panik",null],[
-      [0,"I've got eight chips riding on this. Sisters, circle the field until you find him!", "Harpie Lady Sisters"],
-      [1,"See that little patch of light? That's the last of your field disappearing.", "Castle of Dark Illusions"],
-      [0,"Something's moving under the castle! Pull up!"],
-      [1,"Too late. One strike takes all three. Those last eight hundred points are gone."],
-      [0,"Take the chips. I'm going to find out what you hid in that darkness."]
-    ]],
     disks:["Forest camp",["Joey","joey"],["Kaiba","kaiba"],[
       [1,"If you're going to challenge me, put this on. The disk projects your monsters wherever you throw it."],
       [0,"With five hundred points left, I think I finally got the hang of it. Red-Eyes, take down that Horseman!", "Red-Eyes Black Dragon","Rabid Horseman"],
@@ -256,12 +249,7 @@ window.DominoStory = (() => {
       const seat=document.createElement("div");
       const image=new Image();
       image.alt=name;
-      if(portrait)image.src="assets/yugioh/portraits-reshef/"+portrait+".png";
-      else{
-        // Panik is hidden in the dark. Use his existing island sprite.
-        seat.className="hidden-duelist";
-        image.src="assets/world/sprites/rd_person_030.png";
-      }
+      image.src="assets/yugioh/portraits-reshef/"+portrait+".png";
       seat.append(image,document.createTextNode(name));
       stage.append(seat);
     }
@@ -646,7 +634,7 @@ window.DominoStory = (() => {
     mako:["sc_person_52",10,7,"Mako","You're standing on my fishing line!","The tide's turning. Care to test your sea legs?","You've earned a share of the catch. Save some for your friends!"],
     mai:["rd_mai",10,5,"Mai","Wheeler finally figured out my little secret.","Could you spot my Harpies coming?","You saw through the perfume trick! Keep that between us."],
     rex:["rd_rex",8,6,"Rex","Wheeler got my Red-Eyes, but I still have a deck full of dinosaurs!","Think you can beat me without his Time Wizard?","Twice in one day? Mai is never gonna let me hear the end of this."],
-    panik:["rd_person_030",4,4,"Panik","Your friend Mai left her chips with me. Hard to win when you can't see what's attacking.","Dare to play in the dark?","Take the chips! Just get that light out of my eyes!"],
+    panik:["rd_person_030",4,4,"Panik","I stole all eight of Mai's Star Chips. Want them back? You'll have to beat me in the dark.","Dare to play in the dark?","Here! Take Mai's chips and get that light out of my eyes!"],
     bakura:["sc_yami_bakura",11,5,"Bakura","That ring around my neck? Look closer. See your reflection moving in the cards?","Shall we play a Shadow Game?","Where am I? Last thing I remember, we were all sitting round the fire."],
     bonz:["sc_person_51",4,6,"Bonz","Keith helped me bury a few surprises in here.","Wanna see what crawls out of the ground?","Keith said my zombies couldn't lose. Where'd he go?"],
     para:["rd_person_023",8,7,"Para","Two brothers stand before the gate. Choose a friend to share your fate!","Can you escape our maze?","The way is clear. You beat us fair!"],
@@ -710,7 +698,9 @@ window.DominoStory = (() => {
       if(run.wins.bakura)return say("Tristan: Bakura asked why I was sitting on his Ring. I told him I was keeping it warm.");
       if(story.card)return say("Tristan: Your "+story.card+" just moved. Please tell me you saw it too.");
       await say(["Tristan: Bakura wants us to put our favorite cards on the table. I picked Cyber Commander.",
-        "Téa: Magician of Faith for me. Joey, get your elbow off my card!"]);
+        "Téa: Magician of Faith for me. Joey, get your elbow off my card!",
+        "Joey: Sorry, Téa! I'm going with Flame Swordsman.",
+        "Yugi: I'll pick Dark Magician. How about you, {PLAYER}?"]);
       const cards=[...new Set(deck||[])].map(id=>YUGIOH_CARDS.cards[id]?.[0]).filter(Boolean);
       if(!cards.length)return say("Tristan: Pick a deck in your Trunk first. Then come back and choose a card.");
       const pick=await choose("Which card would you be?",0,0,cards.map(name=>"{FONT_SMALL}"+name),{shown:5});
@@ -792,9 +782,10 @@ window.DominoStory = (() => {
     if(key==="mai")await say(["Joey: Hang on. That good smell was coming from the cards?",
       "Mai: Every Harpie has her own perfume. You should try it, Wheeler. Start with your jacket."]);
     if(key==="panik"){
-      await say(["Mai reaches for the chips, then closes your hand around them.",
-        "Mai: I lost these fair and square. I can't take them.","Téa: Then borrow them. You can give them back at the castle.",
-        "Mai: You'd better get there, then. I hate owing people."]);
+      await say(["Mai steps into the firelight. You hand her the eight Star Chips you recovered from Panik.",
+        "Mai: You went after him for me? I thought I was out of the tournament.",
+        "Téa: Count them, Mai. Every last one is there.",
+        "Mai: Thanks, {PLAYER}. I'll see you at the castle."]);
       await say("A helicopter scatters the embers of the campfire. Kaiba steps out carrying two metal disks.");
       await cutaway("disks");
     }
@@ -803,8 +794,7 @@ window.DominoStory = (() => {
       await say(["Bakura: Did I fall asleep? Why's everyone looking at me like that?",
         "Téa: You asked us to pick our favorite cards. Do you remember anything after that?",
         "Bakura: Just a voice. It sounded like mine, but it was coming from the Ring."]);
-      await cutaway("darkness");
-      await say("Mai: An eliminator called Panik took my chips! Look for his fortress in the shadows.");
+      await say("Tristan: Someone is watching us from the trees to the west.");
     }
     if(key==="bonz")await say(["A slab of stone grinds across the entrance.",
       "Bonz: Keith! We're still in here!",run.wins.dox?"Téa: Good thing we already opened those doors. Come on, Bonz.":"Téa: Save your breath. There's light coming from those two doors."]);
@@ -826,7 +816,9 @@ window.DominoStory = (() => {
       companion.push(person("arenaJoey",["rd_joey",9,7],11),person("arenaTristan",["sc_person_49",11,7],12));
     }
     if(map==="DK_Woods"){
-      companion.push(person("tea",["rd_tea",8,5],11),person("campJoey",["rd_joey",6,5],12));
+      companion.push(person("tea",["rd_tea",9,5],11),person("campJoey",["rd_joey",5,5],12),
+        person("campYugi",["rd_yugi",6,3],13));
+      if(run.wins.panik)companion.push(person("campMai",["rd_mai",5,6],14));
     }
     if(map==="DK_Glade" || map==="DK_Meadow"){
       const glade=map==="DK_Glade";
@@ -856,22 +848,23 @@ window.DominoStory = (() => {
     if(map==="DK_Woods"){
       g.save();
       g.translate(x,y);
-      const t=performance.now()/150;
-      const glow=g.createRadialGradient(120,83,3,120,83,76+3*Math.sin(t));
-      glow.addColorStop(0,"rgba(255,164,56,.52)");
-      glow.addColorStop(.42,"rgba(83,51,88,.35)");
-      glow.addColorStop(1,"rgba(6,12,58,.74)");
-      g.fillStyle=glow;g.fillRect(-32,-32,304,224);
-      for(let i=0;i<8;i++){
-        const a=i*Math.PI/4;
-        g.fillStyle=i<4?"#50303a":"#92674c";
-        g.fillRect(118+Math.round(7*Math.cos(a)),83+Math.round(3*Math.sin(a)),5,3);
+      const t=performance.now()/130;
+      const glow=g.createRadialGradient(120,76,6,120,76,64+3*Math.sin(t));
+      glow.addColorStop(0,"rgba(255,161,48,.38)");
+      glow.addColorStop(1,"rgba(255,118,24,0)");
+      g.fillStyle=glow;g.fillRect(48,8,144,136);
+      for(const [cx,base,height,width] of [[-6,76,13,4],[6,76,15,4],[0,77,23,6]]){
+        const h=height+Math.round(3*Math.sin(t+cx/2));
+        for(let i=0;i<h;i++){
+          const w=Math.round(width*(1-i/h));
+          const x=120+cx+Math.round(Math.sin(t+i/4)*i/7);
+          g.fillStyle=i>h*.65?"#ff5921":"#ff9526";
+          g.fillRect(x-w,base-i,2*w+1,1);
+          if(w>1){g.fillStyle=i<h*.3?"#ffffb6":"#ffdf44";g.fillRect(x-w+2,base-i,2*w-3,1);}
+        }
       }
-      for(let i=-4;i<=4;i++){
-        const h=Math.round(15-2*Math.abs(i)+3*Math.sin(t+i));
-        g.fillStyle="#ff671a";g.fillRect(120+i,85-h,1,h);
-        g.fillStyle="#ffed80";g.fillRect(120+i,85-(h>>1),1,h>>1);
-      }
+      g.fillStyle="#ffd76b";
+      for(let i=0;i<5;i++)g.fillRect(120+Math.round(9*Math.sin(i*4+t*.24)),62-Math.floor((2*t+i*7)%21),1,2);
       g.restore();
     }
     const exit=WORLD_MAPS[map].triggers[0];

@@ -149,11 +149,20 @@ for (const name of ["The Creator","Mokey Mokey King","Ballista of Rampart Smashi
   "Release Restraint"]) {
   assert(seen.has(DM.numberOf(name)),name);
 }
+function checkDeck(ids,label) {
+  assert.equal(DuelClub.mainCount(ids),40,label);
+  const copies=new Map();
+  for(const id of ids){
+    copies.set(id,(copies.get(id)||0)+1);
+    assert(copies.get(id)<=3,label+" — "+cards[id][0]);
+  }
+}
 for (const foe of DuelClub.rivals) {
   const ids=KameGame.opponentDeck(foe);
   // A missing card must fail here, even if duelDeck could fill the gap with another copy.
   assert.deepEqual(ids,foe.deck.map(name=>DM.numberOf(name)),foe.name);
-  assert.equal(DuelClub.mainCount(ids),40,foe.name);
+  checkDeck(ids,foe.name);
+  checkDeck(DuelClub.duelDeck(foe.decksByArc.later),foe.name+" (later)");
   assert.equal(foe.deck,foe.decksByArc.duelistKingdom);
   for (const id of ids) {
     assert(seen.has(id),foe.name+" reward "+cards[id][0]);
@@ -181,12 +190,15 @@ for (const [key, name] of Object.entries({
   assert(!foe.deck.includes(name),key);
   assert(!KameGame.sources(DM.numberOf(name)).duelists.includes(foe.name),key);
 }
+assert.equal(YUGIOH_DUELISTS.panik.deck.filter(n=>n==="Castle of Dark Illusions").length,3);
+const aliasTest=["Red-Eyes B. Dragon","Red-Eyes Black Dragon"];
+assert.equal(DuelClub.duelDeck([...aliasTest,...aliasTest]).length,3);
 const tristan=YUGIOH_DUELISTS.tristan.deck;
-assert(tristan.filter(n=>n==="Cyber Commander"||n==="Lava Battleguard").length>20);
+assert(tristan.filter(n=>n==="Cyber Commander"||n==="Lava Battleguard").length===6);
 assert.equal(tristan.filter(n=>n==="Command Angel").length,1); // Two protect each other from attacks.
 for (let i=0; i<12; i++) {
   const deck=KameGame.classmate("DominoHigh_Person"+i).nos;
-  assert.equal(deck.length,40);
+  checkDeck(deck,"Student "+i);
   assert(deck.every(id=>seen.has(id)));
 }
 for(const name of ["Delinquent Duo","Painful Choice","Sixth Sense","Yata-Garasu",

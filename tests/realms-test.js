@@ -618,7 +618,10 @@ console.log("All 133 Duel Monsters maps have assets and routes in the travel and
   assert.equal(YUGIOH_DUELISTS.phantom.name,"Kaiba");
   assert.equal(rules.next({wins:{weevil:true,mai:true,mako:true}}).site.map,"DK_Arena146");
   assert.equal(rules.next({wins:{weevil:true,mai:true,mako:true,phantom:true}}).site.map,"DK_Ridge");
-  assert(DominoStory.islandPeople("DK_Woods",run).some(p=>p.sprite==="rd_tea"));
+  const camp=DominoStory.islandPeople("DK_Woods",run);
+  for(const sprite of ["rd_yugi","rd_joey","rd_tea","sc_person_49","rd_mai"])assert(camp.some(p=>p.sprite===sprite));
+  assert(!DominoStory.islandPeople("DK_Woods",{...run,wins:{...run.wins,panik:false}}).some(p=>p.sprite==="rd_mai"));
+  for(const x of [6,7,8])assert(World.triggersAt("DK_Woods",x,9).some(t=>t.script==="Domino_Island_travel"));
   assert.deepEqual(DominoStory.islandPeople("DK_Hall",{...run,stage:4}).filter(p=>p.script.includes("after_")).map(p=>p.script),
     ["Domino_Island_after_joey","Domino_Island_after_mai","Domino_Island_after_keith"]);
   // Check the walkable area with the actual tournament actors occupying tiles.
@@ -665,6 +668,9 @@ console.log("All 133 Duel Monsters maps have assets and routes in the travel and
   const moved=Player.load(JSON.parse(Player.serialize(legacyPlayer))).player;
   assert.equal(moved.location.map,"RD_40");
   assert(moved.flags.duelKingdom.wins.bonz);
+  legacyPlayer.flags.duelKingdom={wins:{weevil:true,mai:true,mako:true,phantom:true,rex:true},chips:7};
+  legacyPlayer.location={map:"DK_Woods",x:2,y:8,facing:"down"};
+  assert.deepEqual(Player.load(JSON.parse(Player.serialize(legacyPlayer))).player.location,{map:"DK_Woods",x:7,y:6,facing:"up"});
   legacyPlayer.flags.duelKingdom={stage:2,chips:10,wins:{weevil:true}};
   legacyPlayer.location={map:"DK_Hall",x:7,y:8,facing:"up"};
   assert.equal(Player.load(JSON.parse(Player.serialize(legacyPlayer))).player.location.map,"DK_Hall");

@@ -35,6 +35,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.eval(()=>{
       Screen.setCharDelay(1);
       DuelScreen.open=async({foe})=>{
+        window.maxCopies=Math.max(...foe.deck.map(id=>foe.deck.filter(c=>c===id).length));
         window.rexHasRedEyes=foe.deck.includes(DuelMonsters.numberOf("Red-Eyes Black Dragon"));
         return {winner:0};
       };
@@ -59,6 +60,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.press("z");await idle();
     assert.equal((await s.player()).flags.duelKingdom.chips,7);
     assert.equal(await s.eval(()=>window.rexHasRedEyes),false);
+    assert(await s.eval(()=>window.maxCopies<=3));
     await place("DK_Woods",9,7);
     await s.shot("camp");
     const chosen=await s.eval(()=>YUGIOH_CARDS.cards[[...new Set(Game.player.realms.decks[2].main)][2]][0]);

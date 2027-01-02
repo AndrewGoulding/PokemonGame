@@ -234,7 +234,6 @@ WORLD_MAPS.RD_41.title="Island Lift";
 WORLD_MAPS.RD_42.title="Upper Landing";
 for (const [name,title,image,x,y] of [
   ["DK_Beach","Shell Beach","RD_37",7,9],
-  ["DK_Woods","Forest Camp","RD_38",7,7],
   ["DK_Cave","Bone Cave","RD_36",3,9],
   ["DK_Gate","Castle Steps","RD_49",7,9],
   ["DK_Hall","Duel Hall","RD_54",7,9],
@@ -287,13 +286,15 @@ for (const [name,title,image,x,y] of [
 }
 
 // Forest duel grounds share the same walkable clearing and south trail.
-for(const [name,title] of [["DK_Glade","Moth Glade"],["DK_Meadow","Harpie Meadow"],["DK_Arena146","Arena 146"],["DK_Ridge","Dinosaur Ridge"]]){
-  const base=WORLD_MAPS.DK_Woods;
+for(const [name,title] of [["DK_Woods","Forest Camp"],["DK_Glade","Moth Glade"],["DK_Meadow","Harpie Meadow"],["DK_Arena146","Arena 146"],["DK_Ridge","Dinosaur Ridge"]]){
+  const base=WORLD_MAPS.RD_38;
   WORLD_MAPS[name]={...base,name,title,image:name,top:false,
+    people:[],warps:[],connections:[],signs:[],hidden:[],behavior:Array(150).fill(0),
     collision:Array.from({length:150},(_,i)=>{
       const x=i%15,y=Math.floor(i/15);
+      if(name==="DK_Woods")return +(y>=8 ? Math.abs(x-7)>1 : y<3 || x<2 || x>12 || (x===7 && y===4));
       return +(y>=8 ? Math.abs(x-7)>9-y : y<3 || x<2 || x>12);
     }),
     elevation:Array(150).fill(3),overTop:Array(150).fill(0),
-    triggers:[{x:7,y:9,script:"Domino_Island_travel"}]};
+    triggers:(name==="DK_Woods"?[7,6,8]:[7]).map(x=>({x,y:9,script:"Domino_Island_travel"}))};
 }

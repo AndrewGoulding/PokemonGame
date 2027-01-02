@@ -271,9 +271,8 @@ window.YUGIOH_DUELISTS = {
   classmates: { name: "Student", win: "Ha! I knew my deck was good!", lose: "Aw, you win. Here, take these cards.", ask: "Want to duel? I just opened some\nnew packs!" }
 };
 // Duel Monsters episodes 1–40. See docs/duelist-kingdom-decks.csv for
-// individual appearances. Sparse NPC pools can exceed three copies here
-// without changing the player's deck rules. The brothers share their tag pool.
-// Tristan also uses modest support from episodes 106 and 218.
+// individual appearances and additional sources for smaller card pools.
+// Each duelist has 40 main cards, with at most three copies per card.
 (function () {
   const kingdom = {
     yugi: [
@@ -296,22 +295,27 @@ window.YUGIOH_DUELISTS = {
       [2, "Salamandra"], [2, "Graverobber"], [1, "Dragon Nails"]
     ],
     tea: [
-      [6, "Happy Lover"], [5, "Petit Angel"], [5, "Shining Friendship"], [5, "Fairy's Gift"],
-      [3, "Magician of Faith"], [5, "Silver Bow and Arrow"], [4, "Elf's Light"], [3, "Waboku"],
-      [2, "De-Spell"], [2, "Breath of Light"]
+      [3, "Happy Lover"], [3, "Petit Angel"], [3, "Shining Friendship"], [3, "Fairy's Gift"],
+      [3, "Magician of Faith"], [3, "Silver Bow and Arrow"], [3, "Elf's Light"], [3, "Waboku"],
+      [3, "De-Spell"], [3, "Breath of Light"], [3, "Ancient Elf"], [3, "Skelengel"],
+      [2, "Fire Sorcerer"], [1, "Maha Vailo"], [1, "Mystical Space Typhoon"]
     ],
     tristan: [
-      [20, "Cyber Commander"], [8, "Lava Battleguard"], [1, "Command Angel"], [3, "Swamp Battleguard"],
-      [2, "Launcher Spider"], [4, "Block Attack"], [2, "The A. Forces"]
+      [3, "Cyber Commander"], [3, "Lava Battleguard"], [1, "Command Angel"], [3, "Swamp Battleguard"],
+      [3, "Launcher Spider"], [3, "Block Attack"], [3, "The A. Forces"], [3, "Rare Metal Soul"],
+      [2, "Double Snare"], [1, "Sengenjin"], [3, "Jinzo #7"], [3, "Steel Scorpion"],
+      [2, "Shovel Crusher"], [2, "Thunder Kid"], [2, "Swordsman from a Foreign Land"], [2, "The Unhappy Maiden"],
+      [1, "Sinister Serpent"], [1, "Super Roboyarou"]
     ],
-    // Mokuba only shows a few cards on the island. Fill out his borrowed deck
-    // with early monsters and a small Dragon strategy inspired by his brother.
+    // The two cards shown in Mokuba's borrowed deck, plus his animal
+    // strategy from Nightmare Troubadour.
     mokuba: [
-      [3,"Krokodilus"], [3,"Rude Kaiser"], [3,"Hitotsu-Me Giant"], [3,"Battle Ox"],
-      [3,"Baby Dragon"], [3,"Koumori Dragon"], [3,"Crawling Dragon #2"], [2,"Lord of D."],
-      [1,"Blue-Eyes White Dragon"], [2,"The Flute of Summoning Dragon"], [2,"Mountain"],
-      [2,"Dragon Treasure"], [2,"Fissure"], [2,"De-Spell"], [2,"Trap Hole"],
-      [2,"Reinforcements"], [1,"Monster Reborn"], [1,"Waboku"]
+      [3, "Krokodilus"], [3, "Man-Eating Plant"], [3, "Griffore"], [2, "Dark Rabbit"],
+      [2, "Ryu-Ran"], [2, "Toon Alligator"], [3, "Torike"], [2, "Des Koala"],
+      [1, "Penguin Soldier"], [1, "Big Koala"], [1, "Rude Kaiser"], [2, "Forest"],
+      [2, "Beast Fangs"], [2, "Stray Lambs"], [2, "Tribute Doll"], [2, "Back to Square One"],
+      [2, "Mooyan Curry"], [2, "Adhesion Trap Hole"], [1, "House of Adhesive Tape"], [1, "Taunt"],
+      [1, "Fiend Comedian"]
     ],
     kaiba: [
       [3, "Blue-Eyes White Dragon"], [3, "Hitotsu-Me Giant"], [3, "Saggi the Dark Clown"],
@@ -329,49 +333,69 @@ window.YUGIOH_DUELISTS = {
       [3, "Lev. 2 Power Boost"], [2, "Parasite Worm"]
     ],
     rex: [
-      [7, "Two-Headed King Rex"], [7, "Crawling Dragon #2"], [7, "Uraby"], [6, "Trakodon"], [3, "Megazowler"],
-      [3, "Sword Arm of Dragon"], [1, "Red-Eyes B. Dragon"], [2, "Serpent Night Dragon"], [4, "Dragon Nails"]
+      [3, "Two-Headed King Rex"], [3, "Crawling Dragon #2"], [3, "Uraby"], [3, "Trakodon"],
+      [3, "Megazowler"], [3, "Sword Arm of Dragon"], [1, "Red-Eyes B. Dragon"], [3, "Serpent Night Dragon"],
+      [3, "Dragon Nails"], [3, "Little D"], [3, "Blackland Fire Dragon"], [3, "Wasteland"],
+      [2, "Giant Rat"], [2, "Magic Jammer"], [1, "Monster Reborn"], [1, "Dragon Zombie"]
     ],
     phantom: [
-      [11, "Hitotsu-Me Giant"], [10, "Grappler"], [11, "Mystic Horseman"], [3, "Blue-Eyes White Dragon"],
-      [5, "Negate Attack"]
+      [3, "Hitotsu-Me Giant"], [3, "Grappler"], [3, "Mystic Horseman"], [3, "Blue-Eyes White Dragon"],
+      [3, "Negate Attack"], [3, "Battle Ox"], [3, "Koumori Dragon"], [3, "Ryu-Kishin Powered"],
+      [3, "Saggi the Dark Clown"], [2, "Judge Man"], [2, "Lord of D."], [2, "The Flute of Summoning Dragon"],
+      [2, "Dragon Treasure"], [2, "Fissure"], [2, "De-Spell"], [1, "Monster Reborn"]
     ],
     mako: [
-      [14, "Fiend Kraken"], [14, "Jellyfish"], [6, "Great White Terror"], [6, "Kairyu-Shin"]
+      [3, "Fiend Kraken"], [3, "Jellyfish"], [3, "Great White Terror"], [3, "Kairyu-Shin"],
+      [3, "Great White"], [3, "Flying Fish"], [3, "Amphibian Beast"], [3, "The Legendary Fisherman"],
+      [2, "Fortress Whale"], [2, "Fortress Whale's Oath"], [3, "Umi"], [3, "Tornado Wall"],
+      [3, "Return of the Doomed"], [3, "Torrential Tribute"]
     ],
     mai: [
-      [17, "Harpie Lady"], [3, "Harpie Lady Sisters"], [2, "Harpie's Pet Dragon"], [4, "Elegant Egotist"],
-      [3, "Cyber Shield"], [3, "Rose Whip"], [2, "Shadow of Eyes"], [1, "De-Spell"],
-      [1, "Harpie's Feather Duster"], [2, "Mirror Wall"], [2, "Monster Reborn"]
+      [3, "Harpie Lady"], [3, "Harpie Lady Sisters"], [2, "Harpie's Pet Dragon"], [3, "Elegant Egotist"],
+      [3, "Cyber Shield"], [3, "Rose Whip"], [2, "Shadow of Eyes"], [2, "De-Spell"],
+      [2, "Harpie's Feather Duster"], [2, "Mirror Wall"], [2, "Monster Reborn"], [3, "Dark Witch"],
+      [2, "Dunames Dark Witch"], [2, "Amazoness Swords Woman"], [2, "Birdface"], [2, "Flying Kamakiri #1"],
+      [2, "Amazoness Chain Master"]
     ],
     panik: [
-      [24, "Castle of Dark Illusions"], [4, "Metal Guardian"], [4, "Reaper of the Cards"],
-      [4, "Dark Chimera"], [4, "King of Yamimakai"]
+      [3, "Castle of Dark Illusions"], [3, "Metal Guardian"], [3, "Reaper of the Cards"], [3, "Dark Chimera"],
+      [3, "King of Yamimakai"], [3, "Baron of the Fiend Sword"], [3, "Dark Assailant"], [3, "Dark King of the Abyss"],
+      [3, "Fiend Sword"], [3, "One Who Hunts Souls"], [3, "Yami"], [2, "Dark Energy"],
+      [2, "Invisible Wire"], [1, "Black Pendant"], [1, "Malevolent Nuzzler"], [1, "Cyber-Stein"],
+      [1, "Barox"]
     ],
     bakura: [
-      [5, "Lady of Faith"], [5, "Electric Lizard"], [4, "Man-Eater Bug"], [2, "Morphing Jar"],
-      [5, "White Magical Hat"], [3, "Mask of Darkness"], [4, "Happy Lover"], [4, "Doma The Angel of Silence"],
-      [2, "Change of Heart"], [3, "Just Desserts"], [3, "Chain Energy"]
+      [3, "Lady of Faith"], [3, "Electric Lizard"], [3, "Man-Eater Bug"], [3, "Morphing Jar"],
+      [3, "White Magical Hat"], [3, "Mask of Darkness"], [3, "Happy Lover"], [3, "Doma The Angel of Silence"],
+      [3, "Change of Heart"], [3, "Just Desserts"], [3, "Chain Energy"], [3, "The Gross Ghost of Fled Dreams"],
+      [2, "Headless Knight"], [2, "The Portrait's Secret"]
     ],
     bonz: [
-      [5, "The Snake Hair"], [5, "Crass Clown"], [5, "Armored Zombie"], [5, "Clown Zombie"],
-      [5, "Dragon Zombie"], [2, "Crawling Dragon"], [2, "Zanki"], [3, "Pumpking the King of Ghosts"],
-      [5, "Call of the Haunted"], [3, "Stop Defense"]
+      [3, "The Snake Hair"], [3, "Crass Clown"], [3, "Armored Zombie"], [3, "Clown Zombie"],
+      [3, "Dragon Zombie"], [3, "Crawling Dragon"], [3, "Zanki"], [3, "Pumpking the King of Ghosts"],
+      [3, "Call of the Haunted"], [3, "Stop Defense"], [3, "Polymerization"], [3, "Skull Invitation"],
+      [2, "Premature Burial"], [2, "Nightmare's Steelcage"], [2, "Great Mammoth of Goldfine"]
     ],
     para: [
-      [18, "Jirai Gumo"], [5, "Shadow Ghoul"], [4, "Monster Tamer"], [3, "Labyrinth Wall"],
+      [3, "Jirai Gumo"], [3, "Shadow Ghoul"], [3, "Monster Tamer"], [3, "Labyrinth Wall"],
       [2, "Magical Labyrinth"], [2, "Wall Shadow"], [1, "Sanga of the Thunder"], [1, "Suijin"],
-      [1, "Kazejin"], [1, "Gate Guardian"], [2, "Remove Trap"]
+      [1, "Kazejin"], [1, "Gate Guardian"], [3, "Remove Trap"], [2, "Dungeon Worm"],
+      [2, "Invigoration"], [2, "Riryoku"], [3, "Giant Germ"], [2, "Gilasaurus"],
+      [2, "Cannon Soldier"], [2, "Versago the Destroyer"], [2, "Polymerization"], [2, "Labyrinth Tank"]
     ],
     dox: [
-      [18, "Jirai Gumo"], [4, "Dungeon Worm"], [4, "Labyrinth Wall"], [2, "Sanga of the Thunder"],
-      [2, "Suijin"], [2, "Kazejin"], [1, "Gate Guardian"], [4, "Invigoration"], [3, "Riryoku"]
+      [3, "Jirai Gumo"], [3, "Dungeon Worm"], [3, "Labyrinth Wall"], [2, "Sanga of the Thunder"],
+      [2, "Suijin"], [2, "Kazejin"], [1, "Gate Guardian"], [3, "Invigoration"],
+      [3, "Riryoku"], [2, "Shadow Ghoul"], [2, "Monster Tamer"], [2, "Magical Labyrinth"],
+      [2, "Wall Shadow"], [1, "Remove Trap"], [3, "Giant Rat"], [2, "Cannon Soldier"],
+      [2, "Versago the Destroyer"], [2, "Polymerization"], [2, "Labyrinth Tank"]
     ],
     keith: [
-      [17, "Blast Sphere"], [2, "Pendulum Machine"], [2, "Ancient Tool"], [2, "Gatekeeper"],
-      [1, "Sword Slasher"], [2, "Barrel Dragon"], [1, "Slot Machine"], [1, "Launcher Spider"], [1, "Zoa"],
-      [1, "Metalzoa"], [2, "Metalmorph"], [2, "Stop Defense"], [2, "7 Completed"], [2, "Pillager"],
-      [2, "Time Machine"]
+      [3, "Blast Sphere"], [2, "Pendulum Machine"], [2, "Ancient Tool"], [2, "Gatekeeper"],
+      [2, "Sword Slasher"], [3, "Barrel Dragon"], [1, "Slot Machine"], [1, "Launcher Spider"],
+      [1, "Zoa"], [1, "Metalzoa"], [2, "Metalmorph"], [2, "Stop Defense"],
+      [3, "7 Completed"], [2, "Pillager"], [3, "Time Machine"], [3, "Mechanicalchaser"],
+      [3, "Robotic Knight"], [3, "Gradius"], [1, "Sangan"]
     ],
     pegasus: [
       [3, "Toon World"], [3, "Toon Mermaid"], [2, "Toon Summoned Skull"], [1, "Manga Ryu-Ran"],

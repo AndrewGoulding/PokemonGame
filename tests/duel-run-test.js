@@ -95,6 +95,7 @@ for(let trial=0;trial<24;trial++){
       const {foe}=r.encounter;
       assert(foe.deck.every(n=>n&&D.playable(n)));
       assert(DuelClub.mainCount(foe.deck)>=40);
+      for(const id of new Set(foe.deck))assert(foe.deck.filter(n=>n===id).length<=3,foe.name);
       if(node.boss){
         const rival=YUGIOH_DUELISTS[node.boss];
         assert.equal(foe.name,rival.name);

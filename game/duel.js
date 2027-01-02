@@ -98,10 +98,25 @@ window.DuelClub = (() => {
   }
   function duelDeck(names) {
     const DM = window.DuelMonsters, C = window.YUGIOH_CARDS.cards;
-    const nos = names.map((n) => DM.numberOf(n)).filter((no) => no && DM.playable(no));
-    const main = nos.filter((no) => C[no][2] !== "fusion"), deck = nos.slice();
-    for (let copy = 1; copy < 3 && deck.filter((no) => C[no][2] !== "fusion").length < 40; copy++)
-      for (const no of main) { if (deck.filter((no2) => C[no2][2] !== "fusion").length >= 40) break; deck.push(no); }
+    const deck=[], counts=new Map();
+    let main=0;
+    function add(no){
+      if(!no || (counts.get(no)||0)>=3)return;
+      counts.set(no,(counts.get(no)||0)+1);
+      deck.push(no);
+      if(C[no][2]!=="fusion")main++;
+    }
+    for(const name of names){
+      const no=DM.numberOf(name);
+      if(no && DM.playable(no))add(no);
+    }
+    // Only top up a short list with legal copies of its own main-deck cards.
+    for(let pass=0;pass<2 && main<40;pass++){
+      for(const no of counts.keys()){
+        if(main>=40)break;
+        if(C[no][2]!=="fusion")add(no);
+      }
+    }
     return deck;
   }
   return {prepare,restore,pullPack,gain,mainCount,rivals,packs,duelDeck};
