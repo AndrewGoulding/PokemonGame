@@ -319,6 +319,7 @@
         apply(e.aura(this, src, p, z, self ? self.p : 0, s));
       }
       for (const l of z.links) if (l.stats && !(l.kind === "equip" && l.from && CardInfo.isSpell(l.from.card.no) && !this.live(l.from))) {
+        if(l.shadowSpell && !this.shadowActive(z,l))continue;
         const bonus=typeof l.stats === "function" ? l.stats(this, z, s) : l.stats;
         apply(bonus);
         if(bonus?.atk>0&&l.kind==="equip"&&CardInfo.isSpell(l.from.card.no)&&this.hasEquip(z,"tripleEquip"))apply({atk:2*bonus.atk});
@@ -541,7 +542,10 @@
       const e = effectOf(c.no);
       if (e && e.onLeave && from.z.faceUp && !from.z.negated) await this.trigger(e.onLeave,from.z, from.p, why);
       // (Call of the Haunted's monster gone: the trap too; a Spellbinding Circle's target gone: the circle; Toons without Toon World)
-      for (const b of [from.z.data.boundTo, from.z.data.boundBy]) {
+      const bindings=new Set([from.z.data.boundTo, from.z.data.boundBy]);
+      for(const l of from.z.links)if(l.shadowSpell)bindings.add(l.from);
+      for (const b of bindings) {
+        if(b?.data.shadowSpell && !this.live(b))continue;
         if (!b || !this.locate(b)) continue;
         if (b.data.bound === from.z && ["Call of the Haunted", "Soul Resurrection"].includes(this.name(b.card)) &&
             why !== "battle" && why !== "destroyed") continue;
@@ -809,6 +813,12 @@
       for(const m of this.monsters(0).concat(this.monsters(1)))if(m.data.held===z)m.data.release?.();
       if(z.data.hermos){z.card.no=z.data.hermos.no;delete z.data.hermos;}
       z.faceUp = false; z.defense = true;
+      // Turning the target face-down breaks targeting without leaving the field.
+      for(const l of z.links)if(l.shadowSpell){
+        if(z.data.boundBy===l.from)delete z.data.boundBy;
+        delete l.from.data.bound;
+      }
+      z.links=z.links.filter(l=>!l.shadowSpell);
       // A reset clears soft once-per-turn effects and breaks equip links.
       // The manual position change limit still applies.
       if(this.effectLink?.zone!==z)delete z.data.usedTurn;
@@ -1643,7 +1653,7 @@
         const z = pl.zones[i];
         if (!z) continue;
         const fresh = z.placedTurn === this.turn;
-        const bound = z.data.boundBy && this.locate(z.data.boundBy);
+        const bound = this.shadowBound(z) || (z.data.boundBy && !z.data.boundBy.data.shadowSpell && this.locate(z.data.boundBy));
         if (this.liveWith("gaap") || z.data.motorLock>=this.turn || this.hasEquip(z,"tuner") || bound || z.data.shortThrough>=this.turn || this.hasEquip(z,"ring") || (noSummon && !z.faceUp)) { /* (Spellbinding Circle; Scapegoat's turn) */ }
         else if (!z.faceUp && !fresh && z.changedTurn !== this.turn && !pl.flags.noPositionChange && !z.card.token) acts.push({ act: "flip-summon", zone: z, label: "Flip Summon " + CardInfo.name(z.card.no) });
         else if (z.faceUp && !fresh && z.changedTurn !== this.turn && !z.attackedThisTurn && !pl.flags.noPositionChange && !z.data.positionLocked)
@@ -1931,6 +1941,12 @@
       }
       return true;
     },
+    shadowActive(z,l) {
+      return z.faceUp && this.live(l.from) && !this.ignoresTrap(z,l.from.card);
+    },
+    shadowBound(z) {
+      return z.links.some(l=>l.shadowSpell && this.shadowActive(z,l));
+    },
     canAttack(z, p) {
       if(this.players[1-p].flags.rMirage>=this.turn&&!this.monsters(1-p).length)return false;
       const flags=this.players[p].flags;
@@ -1947,7 +1963,7 @@
       if (z.defense && !(e && e.attacksFromDefense)) return false;
       if (z.data.cannotAttackTurn === this.turn || this.players[p].flags.noAttackTurn === this.turn) return false;
       if (z.data.cannotAttackUntil > this.turn || this.liveWith("noAttacksAtAll")) return false;
-      if (z.data.boundBy && this.locate(z.data.boundBy) && this.live(z.data.boundBy)) return false;
+      if (this.shadowBound(z) || (z.data.boundBy && !z.data.boundBy.data.shadowSpell && this.locate(z.data.boundBy) && this.live(z.data.boundBy))) return false;
       if (e && e.noAttackOnSummonTurn && z.data.quickAttack!==this.turn && z.placedTurn === this.turn && !(CardInfo.kind(z.card.no)==="fusion"&&this.stats(z).level<=4&&this.liveWith("smallFusion"))) return false;
       if(e?.attackCost&&!z.negated&&this.players[p].lp<=e.attackCost)return false;
       if (e && e.cannotAttack && !z.negated && e.cannotAttack(this, z, p)) return false;
@@ -2019,7 +2035,9 @@
         this.flags.endBattle=true;return;
       }
       if (this.flags.endBattle) return;
-      if (this.over || A.negated || att.data.chainedMagician || A.target?.data.chainedMagician || !this.locate(att) || !att.faceUp || (att.defense && !(ae0 && ae0.attacksFromDefense))) return;
+      // An attack restriction applied in the declaration chain stops the
+      // attack before the Damage Step. The declaration still counts.
+      if (this.over || A.negated || this.shadowBound(att) || att.data.chainedMagician || A.target?.data.chainedMagician || !this.locate(att) || !att.faceUp || (att.defense && !(ae0 && ae0.attacksFromDefense))) return;
       if (A.target && !this.locate(A.target)) return;   // (its target gone: the attack stops, as EDS's replay check)
       target = A.target;
       if (target && target.data && this.controllerOf(target) !== q && !A.redirected) return;
@@ -2073,6 +2091,7 @@
       this.attack = A;
       await this.event({ type: "before-damage", damageStep: true, attacker: att, target, p, card: att.card });
       this.attack = null;
+      // Once in the Damage Step, a new ATK modifier still applies to this battle.
       if (this.over || A.negated || att.data.chainedMagician || A.target?.data.chainedMagician || !this.locate(att) || (target && !this.locate(target))) return;
       if (!target) {
         // Damage calculation effects also apply when attacking directly.
@@ -3091,13 +3110,15 @@
     resolve: async (d, link) => { const z = t0(d, link); if (z && link.zone) { link.zone.data.bound = z; z.data.boundBy = link.zone; } } },
     onLeave: async (d, z) => { const m = z.data.bound; if (m) m.data.boundBy = null; } });
   function bindShadowSpell(d, source, target) {
+    if(!target.faceUp || !d.locate(target) || !d.locate(source))return;
     source.data.bound = target;
-    target.data.boundBy = source;
-    return d.addLink(target, { from: source, kind: "continuous", stats: { atk: -700 } });
+    source.data.shadowSpell = true;
+    target.data.boundBy ||= source;
+    return d.addLink(target, { from: source, kind: "continuous", shadowSpell:true, stats: { atk: -700 } });
   }
   define("Shadow Spell", { bindTarget: bindShadowSpell, activate: { can: (d, ctx) => up(d, 1 - ctx.p).length > 0, target: (d, link) => pickMon(d, link, "Bind which monster?", (z) => z.faceUp, [1 - link.p]),
     resolve: async (d, link) => { const z = t0(d, link); if (z && link.zone) await bindShadowSpell(d, link.zone, z); } },
-    onLeave: async (d, z) => { const m = z.data.bound; if (m) m.data.boundBy = null; } });
+    onLeave: async (d, z) => { const m = z.data.bound; if (m?.data.boundBy===z) m.data.boundBy = null; } });
   define("Nightmare Wheel", { activate: { can: (d, ctx) => d.monsters(1 - ctx.p).length > 0, target: (d, link) => pickMon(d, link, "Bind which monster?", null, [1 - link.p]),
     resolve: async (d, link) => { const z = t0(d, link); if (z && link.zone) { link.zone.data.bound = z; z.data.boundBy = link.zone; } } },
     standby: async (d, z, p) => { if (d.turnPlayer === p) await d.damage(1 - p, 500, "effect"); },
