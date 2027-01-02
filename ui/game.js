@@ -4061,8 +4061,13 @@
     return places;
   }
 
-  // Older visits to Shell Beach only played the lunch dialogue.
-  const needsOpeningDuel=(run,map)=>map==="DK_Beach" ? !run.makoDuelSeen : !run.visited?.[map];
+  function needsOpeningDuel(run,map){
+    // Older saves may have visited these maps before the scripted duels existed.
+    if(map==="DK_Beach")return !run.makoDuelSeen;
+    if(map==="DK_Arena146")return !run.phantomDuelSeen;
+    if(map==="DK_Ridge")return !run.story?.joeyWon;
+    return !run.visited?.[map];
+  }
 
   async function islandTravel(run,{map,x,y}) {
     await realmWarp({map,x,y,facing:"up"});
@@ -4145,10 +4150,19 @@
     if (!run) return;
     const key=script==="Domino_Weevil"?"weevil":script.slice("Domino_Island_".length);
     if(key==="travel")return dominoMap();
+    if(key==="north"){
+      if(!run.wins.bakura){
+        await say("Joey: Hey, Bakura's waiting for us by the fire!");
+        return Overworld.act([{who:"player",moves:["walk_down"]}]);
+      }
+      return realmWarp({map:"DK_Clearing",x:7,y:8,facing:"up"});
+    }
+    if(key==="camp")return realmWarp({map:"DK_Woods",x:8,y:3,facing:"down"});
+    if(run.wins.bakura && !run.wins.panik && ["campYugi","campJoey","tea"].includes(key))
+      return say(key==="campYugi"?"Yugi: Someone's watching us from the trees to the north. Let's follow that trail.":
+        key==="campJoey"?"Joey: I heard Mai up there! Come on, let's go!":"Téa: See the light between the trees? Just north of the campfire!");
     if(key.startsWith("after_"))return say(DominoStory.afterDuel[key.slice(6)]);
     if(key==="castle")return castleMatch(run);
-    if(key==="arenaJoey")return say(run.wins.phantom?"Joey: Rex is waiting for me at Dinosaur Ridge.":"Joey: Kaiba sure picked a lousy time to show up.");
-    if(key==="arenaTristan")return say(run.wins.phantom?"Tristan: That computer message came all the way from Domino.":"Tristan: Keep an eye on the guards. I'll watch Mokuba.");
     if(key==="campMai")return say("Mai: Eight chips, right where they belong. I owe you one, {PLAYER}.");
     if(key==="campYugi")return say(run.wins.bakura?"Yugi: Keep an eye on Bakura. I don't think he remembers what the Ring did.":"Yugi: Bakura wants each of us to pick a favorite card. I'm choosing Dark Magician.");
     if(key==="campJoey")return say("Joey: I picked Flame Swordsman. Good thing he can handle the heat!");
@@ -4166,10 +4180,10 @@
       await DominoStory.islandScene(map,say,run);
       (run.visited ||= {})[map]=true;
       if(key==="mako")run.makoDuelSeen=true;
-      await persist();
-    }
-    if(key==="rex" && !run.story?.joeyWon){
-      await DominoStory.joeyVsRex(run,say);
+      if(key==="phantom"){
+        run.phantomDuelSeen=true;
+        Overworld.refreshPeople();
+      }
       await persist();
     }
     if(key==="bakura" && !run.story?.card){
@@ -4198,8 +4212,7 @@
     if(result.winner===0){
       await say(name+": "+won);
       Overworld.refreshPeople();
-      if(key==="phantom")await say(["The disguise slips. A tournament eliminator hands you Kaiba's deck.",
-        "Tristan: That message on the terminal… It's from Kaiba! He shut down the hologram from Domino. He's alive!"]);
+      if(key==="panik")await realmWarp({map:"DK_Woods",x:7,y:6,facing:"left"});
       await DominoStory.islandAfter(key,run,say);
       const next=rules.next(run);
       if(!next)await say("The path to the Castle Steps is open!");
@@ -4954,7 +4967,7 @@
     const loc=player.location;
     const run=!city && onIsland(loc.map) && player.flags.duelKingdom;
     const PLACES=run ? islandPlaces(run) : DOMINO_PLACES.filter(p=>!p.unlock || player.flags[p.unlock]);
-    const here=PLACES.findIndex(p=>run ? p.map===loc.map : p.maps.test(loc.map));
+    const here=PLACES.findIndex(p=>run ? p.map===(loc.map==="DK_Clearing"?"DK_Woods":loc.map) : p.maps.test(loc.map));
     let at = loc.map === TIME_MACHINE.under.map ? 1 : Math.max(0,here);
     const spot = (x,y) => "left:"+(x/2.4)+"%;top:"+(y/1.6)+"%";
     show("scene");

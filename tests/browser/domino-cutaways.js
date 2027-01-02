@@ -29,6 +29,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       await s.press("z");
       for(let i=0;i<190;i++){
         const state=await s.eval(()=>({idle:Overworld.idle(),scene:document.querySelector(".kingdom-duel")?.dataset.duel,
+          panik:!!document.querySelector('canvas[aria-label="Castle of Dark Illusions"]'),
           glove:!!document.querySelector('canvas[aria-label="Man-Eating Plant"]'),
           mako:!!document.querySelector('canvas[aria-label="Kairyu-Shin"]'),
           advice:!!document.querySelector('canvas[aria-label="Tornado Wall"]'),
@@ -39,6 +40,11 @@ const T=require("./lib"),assert=require("node:assert/strict");
           assert(await s.eval(()=>Overworld.personPosition("sc_person_20")));
           assert(await s.eval(()=>Overworld.personPosition("rd_yugi")));
           await s.wait(260);await s.shot("mako");
+        }
+        if(state.panik && !shots.has("panik")){
+          assert.equal(await s.eval(()=>Overworld.position().map),"DK_Clearing");
+          for(const id of ["rd_mai","rd_person_030"])assert(await s.eval(id=>Overworld.personPosition(id),id));
+          shots.add("panik");await s.wait(300);await s.shot("panik");
         }
         if(state.glove && !shots.has("glove")){
           assert.equal(await s.eval(()=>Overworld.position().map),"DK_Beach");
@@ -71,8 +77,26 @@ const T=require("./lib"),assert=require("node:assert/strict");
     for(const id of ["rd_yugi","rd_person_055"])assert(!await s.eval(id=>Overworld.personPosition(id),id));
     assert(await s.eval(()=>Save.write(Game.player).ok));
     await s.page.reload();await s.boot();await observe();
+    await s.eval(()=>Overworld.teleport({map:"DK_Arena146",x:4,y:6,facing:"up"}));
+    const gang=["rd_yugi","rd_joey","rd_tea","sc_person_49"];
+    for(let i=0;i<150 && !await s.eval(()=>GbaMenus.showing==="yesno");i++){
+      await s.press("z",80);
+      if(!shots.has("arena146") && await s.eval(()=>!!document.querySelector('canvas[aria-label="Blue-Eyes White Dragon"]'))){
+        for(const id of [...gang,"rd_kaiba"])assert(await s.eval(id=>Overworld.personPosition(id),id));
+        shots.add("arena146");await s.wait(300);await s.shot("arena146");
+      }
+    }
+    assert(shots.has("arena146"));
+    assert.equal(await s.eval(()=>GbaMenus.showing),"yesno");
+    await s.press("x");await s.page.waitForFunction(()=>Overworld.idle());
+    for(const id of gang)assert(!await s.eval(id=>Overworld.personPosition(id),id));
+    assert(await s.eval(()=>Overworld.debugPeople().people.some(p=>p[3]==="rd_rare_hunter")));
+    assert.equal(await s.eval(()=>duels.length),0);
+    assert.equal((await s.player()).flags.duelKingdom.chips,5);
+    assert((await s.player()).flags.duelKingdom.phantomDuelSeen);
     await challenge("DK_Arena146",4,6);
-    assert.equal(await s.eval(()=>duels.at(-1)),"Kaiba");
+    assert.equal(await s.eval(()=>duels.at(-1)),"Impostor");
+    assert.equal((await s.player()).flags.duelKingdom.chips,6);
     await challenge("DK_Ridge",8,7);
     await s.eval(()=>Overworld.teleport({map:"DK_Woods",x:7,y:6,facing:"up"}));
     const present=()=>s.eval(()=>Overworld.debugPeople().people.map(p=>p[3]));
@@ -86,7 +110,18 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await s.page.waitForFunction(()=>Overworld.idle());
     await challenge("DK_Woods",11,6);
     assert(!(await present()).includes("rd_mai"));
-    await challenge("DK_Woods",4,5);
+    assert(shots.has("panik"));
+    assert.equal(await s.eval(()=>Overworld.position().map),"DK_Woods");
+    assert(!(await present()).includes("rd_person_030"));
+    await s.eval(()=>Overworld.teleport({map:"DK_Woods",x:8,y:3,facing:"up"}));
+    await s.walk("up",1);
+    await s.page.waitForFunction(()=>Overworld.position().map==="DK_Clearing" && Overworld.idle(),null,{timeout:6000});
+    assert((await present()).includes("rd_person_030"));
+    await s.shot("clearing");
+    await s.walk("down",1);
+    await s.page.waitForFunction(()=>Overworld.position().map==="DK_Woods" && Overworld.idle(),null,{timeout:6000});
+    await challenge("DK_Clearing",4,5);
+    assert.equal(await s.eval(()=>Overworld.position().map),"DK_Woods");
     assert.deepEqual(await s.eval(()=>scenes),["disks"]);
     assert((await present()).includes("rd_mai"));
     await s.shot("return-chips");

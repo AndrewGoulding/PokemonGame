@@ -316,3 +316,11 @@ for(const [name,title] of [["DK_Woods","Forest Camp"],["DK_Glade","Moth Glade"],
     elevation:Array(150).fill(3),overTop:Array(150).fill(0),
     triggers:(name==="DK_Woods"?[7,6,8]:[7]).map(x=>({x,y:9,script:"Domino_Island_travel"}))};
 }
+// The clearing is reached on foot from Forest Camp, not from the island map.
+for(const x of [7,8]){
+  const camp=WORLD_MAPS.DK_Woods;
+  camp.collision[2*15+x]=0;
+  camp.triggers.push({x,y:2,script:"Domino_Island_north"});
+}
+WORLD_MAPS.DK_Clearing={...WORLD_MAPS.DK_Glade,name:"DK_Clearing",title:"North Clearing",
+  triggers:[{x:7,y:9,script:"Domino_Island_camp"}]};

@@ -400,27 +400,29 @@ jumps in after Exodia during the crossing. Your cards stay in your Trunk.
 
 ### Duelist Kingdom
 
-Talk to Téa on the right by the lift to travel. Follow the gold arrow
-on each island map to change locations. Walk south from the landing to
-return to Domino City. Returning from the docks skips the voyage.
+Follow the gold arrow at the south end of each area to open the island
+map. Choose the ferry to return to Domino City.
 
-You start with two Star Chips. Collect ten in total to qualify. Each new
-opponent stakes one chip. Losing or conceding costs one and a draw
-leaves both totals unchanged. After your first win against an opponent
-or once you reach ten chips, island duels are practice matches. Check
-Trunk → Inventory for your total. If you run out of chips or cannot
-qualify with the opponents left, Yugi at the landing can restart the
-qualifiers. You keep your cards. Use Save to keep your progress.
+You start with two Star Chips. Defeat opponents in order to unlock the
+next location. Each win earns one chip per opponent. A loss takes you
+back to the landing with your chips intact. You can still talk to
+opponents you’ve beaten, but they won’t duel you again.
 
 | Location | Opponents |
 | --- | --- |
-| Landing | Weevil |
-| Shell Beach | Mako, Mai, Rex |
-| Forest Camp | Ghost of Kaiba, Panik, Bakura |
-| Bone Cave | Bonz, Para, Dox, Bandit Keith |
+| Moth Glade | Weevil |
+| Harpie Meadow | Mai |
+| Shell Beach | Mako |
+| Arena 146 | Kaiba, after Yugi’s duel |
+| Dinosaur Ridge | Rex, after Joey’s duel |
+| Forest Camp | Bakura, then Panik in the clearing north of the fire |
+| Bone Cave | Bonz, then Para and Dox in a tag duel |
 
-Beat Para before Dox, then challenge Keith. The brothers play separate
-duels. At ten chips, beat Kaiba at the Castle Steps to unlock the Duel
+Choose a monster from your active deck for Bakura’s game. After you
+beat Panik, you’ll return to camp to give Mai her eight chips back.
+These are separate from your own Star Chips.
+
+At ten chips, beat Kaiba at the Castle Steps to unlock the Duel
 Hall. Defeat Mai, Keith and Joey there to earn a match against Pegasus
 in his castle. Castle matches allow retries without a chip wager.
 Beating Pegasus brings Solomon back to Kame Game. You can revisit the
