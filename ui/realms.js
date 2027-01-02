@@ -185,14 +185,6 @@ window.DominoStory = (() => {
   // These are spectator scenes. Each runs inside a one-time story transition
   // (boarding, a first victory or first entering the hall), never a duel reward.
   const cutaways={
-    glove:["Shell Beach",["Yugi","yami_yugi"],["Mokuba","mokuba"],[
-      [1,"I took that kid's glove so I could challenge you. If I beat you, Pegasus might leave my brother's company alone.", "Man-Eating Plant"],
-      [0,"Mokuba? You came all this way on your own?", "Winged Dragon, Guardian of the Fortress #1"],
-      [1,"My plant's gone. Fine! I'll send Krokodilus after your dragon!", "Krokodilus"],
-      [0,"Look at the dock. That boy's about to be sent home. What would Seto do if someone took your deck?"],
-      [1,"...He'd come get it back. Put your cards away, Yugi. I'll return the glove myself."],
-      [0,"We'll go together. There's still time to catch him."]
-    ]],
     disks:["Forest camp",["Joey","joey"],["Kaiba","kaiba"],[
       [1,"If you're going to challenge me, put this on. The disk projects your monsters wherever you throw it."],
       [0,"With five hundred points left, I think I finally got the hang of it. Red-Eyes, take down that Horseman!", "Red-Eyes Black Dragon","Rabid Horseman"],
@@ -896,16 +888,48 @@ window.DominoStory = (() => {
     await handoff("rex");
     story.joeyWon=true;
   }
+  async function stolenGlove(say){
+    const yugi="rd_yugi", mokuba="rd_person_055";
+    // Keep the eastern half of the beach clear for Mako and the player,
+    // who can approach him from any side when retrying the duel.
+    guest(yugi,7,9,"up");
+    guest(mokuba,0,5,"right");
+    try{
+      await Overworld.act([
+        {who:"player",moves:["face_left"]},
+        {who:yugi,moves:["walk_up","walk_up","walk_up","face_left"]},
+        {who:mokuba,moves:["walk_right","walk_right","walk_right","walk_down","walk_right"]}
+      ]);
+      await speech("Yugi","Stop! That boy at the dock says you took his dueling glove. Without it they'll send him home!");
+      await speech("Mokuba","I need it to challenge you! If I beat you, maybe Pegasus will leave my brother's company alone.");
+      await speech("Yugi","Mokuba? What did Pegasus tell you?");
+      await speech("Mokuba","Just duel me! I summon Man-Eating Plant!",["Man-Eating Plant"]);
+      await speech("Yugi","Winged Dragon, Guardian of the Fortress! Attack!",["Winged Dragon, Guardian of the Fortress #1"]);
+      await Overworld.shake(4,{x:1,y:1});
+      await speech("Mokuba","My plant's gone! Fine, I'll send Krokodilus after your dragon!",["Krokodilus"]);
+      await speech("Yugi","Look at that boy. What would Seto do if someone took your deck?");
+      await Overworld.act([{who:mokuba,moves:["face_down","delay_24"]}]);
+      await speech("Mokuba","...He'd come get it back. Put your cards away, Yugi. I'll return the glove myself.");
+      await speech("Yugi","We'll go together. There's still time to catch him.");
+      await Overworld.act([
+        {who:yugi,moves:Array(4).fill("walk_down")},
+        {who:mokuba,moves:["walk_right","walk_right","walk_right",...Array(4).fill("walk_down")]}
+      ]);
+    }finally{
+      Overworld.removeObject(yugi);
+      Overworld.removeObject(mokuba);
+    }
+    await say(["At the dock, Mokuba returns the glove. Two of Pegasus's guards seize him.",
+      "Guard: Meet us at Arena 146 if you want the boy back. Your opponent is already waiting."]);
+  }
+
   async function islandAfter(key,run,say){
     const story=run.story||{};
     if(key==="mako"){
       await say(["Mako: My father tied that knot. We were caught in a storm, and he lashed me to the mast.",
         "Mako: When I woke up, he was gone. So was the lifeboat. That's why I'm saving for a boat of my own.",
         "Mako: I'll find him one day. Now turn those fish before you burn our lunch!"]);
-      await say("Yugi doubles back along the shore. A boy in a mask races past him with a stolen dueling glove.");
-      await cutaway("glove");
-      await say(["Mokuba hands back the glove. Two of Pegasus's guards seize him at the dock.",
-        "Guard: Meet us at Arena 146 if you want the boy back. Your opponent is already waiting."]);
+      await stolenGlove(say);
     }
     if(key==="phantom")await speech("Joey","Rex wants to bet his Red-Eyes against my Time Wizard. Meet me at Dinosaur Ridge.",["Time Wizard","Red-Eyes Black Dragon"]);
     if(key==="panik"){

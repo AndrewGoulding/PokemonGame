@@ -81,6 +81,55 @@ async function timing() {
   assert.deepEqual(choices(null),[]);
 }
 
+async function solemnJudgment(){
+  for(const fresh of [true,false]){
+    let offered=false;
+    const d=duel((d,req)=>{
+      assert.equal(req.type,"respond");
+      assert.equal(C.name(req.link.card.no),"Mirror Force");
+      assert.deepEqual(names(req.options),["Solemn Judgment"]);
+      offered=true;
+      return 0;
+    });
+    const [me,foe]=d.players;
+    d.phase="main1";
+    const c=card("Solemn Judgment");
+    me.hand.push(c);
+    await d.doAction(0,d.mainActions(0).find(o=>o.act==="set-spell" && o.card===c));
+    const judgment=me.zones[5];
+    assert.equal(judgment.placedTurn,d.turn);
+    if(!fresh)d.turn+=2;
+    d.phase="battle";
+    foe.zones[5]=D.newZone(card("Mirror Force",1),{faceUp:false,placedTurn:d.turn-1});
+    d.opts.controllers[1]={choose(d,req){
+      assert.deepEqual(names(req.options),["Mirror Force"]);
+      return 0;
+    }};
+    await d.attackWith(0,me.zones[0],null);
+    assert.equal(offered,!fresh);
+    assert.equal(me.lp,fresh?8000:4000);
+    assert.equal(foe.lp,fresh?8000:5000);
+    assert.equal(me.zones[5]===judgment,fresh);
+    assert.equal(foe.grave.length,1);
+  }
+  // A Continuous Trap's initial activation and its later effect are distinct.
+  const d=duel();
+  d.turnPlayer=1;
+  d.players[0].zones[5]=set("Solemn Judgment");
+  d.players[0].zones[5].placedTurn=d.turn-1;
+  const zone=d.players[1].zones[5]=D.newZone(card("Ultimate Offering",1),{faceUp:false,placedTurn:1});
+  const first=await d.activate(1,d.responses(1,null,[]).find(o=>o.zone===zone),null,null);
+  assert(names(d.responses(0,null,[first])).includes("Solemn Judgment"));
+  await d.resolveChain([first]);
+  assert(zone.data.on);
+  d.turn++;d.turnPlayer=0;
+  d.players[1].hand.push(card("Kuriboh",1));
+  const use=d.responses(1,null,[]).find(o=>o.zone===zone);
+  assert(use);
+  const link=await d.activate(1,use,null,null);
+  assert(!names(d.responses(0,null,[link])).includes("Solemn Judgment"));
+}
+
 async function attackChain() {
   const d = duel((d,req) => {
     if (req.type === "zones") return 0;
@@ -217,6 +266,7 @@ function suppressedSpellNegation() {
   await catalog();
   await timing();
   await attackChain();
+  await solemnJudgment();
   await restoredCards();
   await attack("hand");
   await attack("field");

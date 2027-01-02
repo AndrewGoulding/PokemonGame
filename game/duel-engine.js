@@ -1216,6 +1216,7 @@
       const link = { p, card: c, zone: z, wasSet, prev, event: ev, speed: this.speedOf(c.no, a), resolve: a.resolve, targets: [], data, selected, label: this.name(c),
         stays: !!(a.stays || CardInfo.icon(c.no) === ICON.CONTINUOUS || CardInfo.icon(c.no) === ICON.FIELD || CardInfo.icon(c.no) === ICON.EQUIP) };
       if (CardInfo.isSpell(c.no)) link.spellActivation = o.from === "hand" || wasSet;
+      if (CardInfo.isTrap(c.no)) link.trapActivation = o.from === "hand" || wasSet;
       if(a.unnegatable||z?.data.evolved)link.protectedEffect=true;
       if(a.unanswerable)link.unanswerable=true;
       const useTrapSkill = o.from === "field" && this.skills?.trap(p, z);
@@ -6357,7 +6358,10 @@
       if (!z) return false; await d.sendToGrave(z.card, "tribute"); return true; },
     resolve: async (d, link) => { const z = summonOf(d, link.event); if (z) await d.destroy(z, "negated"); } } });
   define("Solemn Judgment", { activate: { when: SUMMONS.concat(["chain"]),
-    can: (d, ctx) => d.players[ctx.p].lp > 1 && (ctx.last ? ctx.last.p !== ctx.p && isST(ctx.last) : !!summonOf(d, ctx.event)),
+    // Judgment answers the card activation, not a later use of a face-up card.
+    can: (d, {p,last,event}) => d.players[p].lp > 1 && (last
+      ? last.p !== p && isST(last) && last.spellActivation !== false && last.trapActivation !== false
+      : !!summonOf(d,event)),
     cost: async (d, link) => { await d.payLp(link.p, Math.floor(d.players[link.p].lp / 2)); return true; },
     resolve: async (d, link) => { if (link.prev) return negateLink(d, link.prev); const z = summonOf(d, link.event); if (z) await d.destroy(z, "negated"); } } });
   define("Adhesion Trap Hole", onSummon((d, ev, p) => ev.p !== p && ev.zone.faceUp, async (d, link, z) => {

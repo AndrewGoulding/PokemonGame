@@ -29,6 +29,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
       await s.press("z");
       for(let i=0;i<190;i++){
         const state=await s.eval(()=>({idle:Overworld.idle(),scene:document.querySelector(".kingdom-duel")?.dataset.duel,
+          glove:!!document.querySelector('canvas[aria-label="Man-Eating Plant"]'),
           mako:!!document.querySelector('canvas[aria-label="Kairyu-Shin"]'),
           advice:!!document.querySelector('canvas[aria-label="Tornado Wall"]'),
           cards:document.querySelectorAll(".duel-speech canvas").length}));
@@ -38,6 +39,13 @@ const T=require("./lib"),assert=require("node:assert/strict");
           assert(await s.eval(()=>Overworld.personPosition("sc_person_20")));
           assert(await s.eval(()=>Overworld.personPosition("rd_yugi")));
           await s.wait(260);await s.shot("mako");
+        }
+        if(state.glove && !shots.has("glove")){
+          assert.equal(await s.eval(()=>Overworld.position().map),"DK_Beach");
+          for(const id of ["rd_yugi","rd_person_055","sc_person_20"])
+            assert(await s.eval(id=>Overworld.personPosition(id),id));
+          assert(!state.scene);
+          shots.add("glove");await s.wait(300);await s.shot("glove");
         }
         if(state.advice)shots.add("advice");
         if(state.scene && state.cards && !shots.has(state.scene)){
@@ -52,12 +60,15 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await challenge("DK_Beach",10,8);
     assert(shots.has("mako") && shots.has("advice"));
     assert((await s.player()).flags.duelKingdom.makoDuelSeen);
+    assert(!shots.has("glove"));
     shots.clear();
     assert.deepEqual(await s.eval(()=>scenes),[]);
     await s.eval(()=>{window.lose=false;});
     await challenge("DK_Beach",10,8);
     assert(!shots.has("mako"));
-    assert.deepEqual(await s.eval(()=>scenes),["glove"]);
+    assert(shots.has("glove"));
+    assert.deepEqual(await s.eval(()=>scenes),[]);
+    for(const id of ["rd_yugi","rd_person_055"])assert(!await s.eval(id=>Overworld.personPosition(id),id));
     assert(await s.eval(()=>Save.write(Game.player).ok));
     await s.page.reload();await s.boot();await observe();
     await challenge("DK_Arena146",4,6);
