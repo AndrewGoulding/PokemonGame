@@ -3825,19 +3825,29 @@
     await Overworld.fadeToBlack();
     const caption=document.createElement("div");
     caption.className="duel-time-skip";
-    caption.textContent="A little while later";
+    caption.textContent="A little while later...";
     $(".screen").append(caption);
     await sleep(1200);
     caption.remove();
     await Overworld.fadeFromBlack();
-    await move("yugi","face_left");
-    await say(["Yugi: Hello? Kame Game Shop. Grandpa? Where are you?",
-      "Solomon: Yugi! Kaiba's men forced me into a car. We're at the tower. Don't let him...",
-      "Kaiba: Your grandfather is at Kaiba Corporation. Bring your deck.",
-      "The line goes dead.",
-      "Yugi: I'm going after Kaiba! {PLAYER}, meet me at Kaiba Corporation!"]);
-    // Cross the aisle above the player, then follow Kaiba out the front door.
-    await move("yugi","walk_down","walk_right","walk_right","walk_down","walk_down","walk_down","walk_down","delay_8");
+    tempFlags.add("RD_07:ringing");
+    try {
+      sfx("se_ding_dong");
+      await move("yugi","delay_28","walk_down","walk_right","walk_right","face_up");
+      tempFlags.delete("RD_07:ringing");
+      tempFlags.add("RD_07:inCall");
+      await say(["Yugi: Hello? Kame Game Shop. Grandpa? Where are you?",
+        "Solomon: Yugi! Kaiba's men forced me into a car. We're at the tower. Don't let him...",
+        "Kaiba: Your grandfather is at Kaiba Corporation. Bring your deck.",
+        "The line goes dead."]);
+    } finally {
+      tempFlags.delete("RD_07:ringing");
+      tempFlags.delete("RD_07:inCall");
+    }
+    await move("yugi","face_down");
+    await say("Yugi: I'm going after Kaiba! {PLAYER}, meet me at Kaiba Corporation!");
+    // The phone is directly across from the front door.
+    await move("yugi","walk_down","walk_down","walk_down","walk_down","delay_6");
     Overworld.removeObject("yugi");
     // The clerk takes over on the next shop load. Leave the counter empty for this visit.
     tempFlags.add("RD_07:counterEmpty");
@@ -15428,6 +15438,9 @@
         mount: () => Kalos.mount(player),
         landAvatar: () => (onCyclingRoad() ? "bike" : "walk"),
         onAvatar: (mode) => {if(mode!=="walk"&&Kalos.owns(player.location.map)){Kalos.state(player).riding=false;Kalos.state(player).skiddoRiding=false;Kalos.state(player).mamoswineRiding=false;}if(mode!=="walk")SinnohRadar.clear(player);music(avatarMusic(mode) || (window.WORLD_MAPS[player.location.map] || {}).music);},
+        drawMapTop: (g,map,x,y) => {
+          if(map==="RD_07")DominoStory.drawPhone(g,x,y,tempFlags.has("RD_07:ringing"),tempFlags.has("RD_07:inCall"));
+        },
         drawTracker: (g,x,y,cast) => DexNavScreen.draw(g,player,x,y,cast),
         onTravelStep: () => { CeladonRestaurant.step(player); CeladonBusinesses.step(player); },
         onStep: origin => {

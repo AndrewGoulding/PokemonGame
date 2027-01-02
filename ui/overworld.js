@@ -532,7 +532,11 @@
     (!p.move && p.y === y && Math.abs(p.x - x) === 1 && WIDE_BLOCKERS.has(p.def.sprite)) ||
     (!p.move && TRUCKS.has(p.def.sprite) && Math.abs(p.x - x) <= 1 && y <= p.y && y >= p.y - 2));
   // A sprite wider than a tile is centred on its tile, as FireRed's are.
-  const flipProfile = (def, facing) => facing === (def.profileRight ? "left" : "right");
+  function flipProfile(def, facing, frame) {
+    // Yugi stands facing left, but both side-step frames face right.
+    const right = def.sprite === "rd_yugi" && (frame === 7 || frame === 8) || def.profileRight;
+    return facing === (right ? "left" : "right");
+  }
   const spriteDx = (def) => (def.offsetX != null ? def.offsetX : def.width > 16 ? (16 - def.width) / 2 : 0);
   const occupiedForPlayer = (mapName, x, y) => (mapName === me.map ? !!personAt(x, y)
     : neighbours.some((n) => n.map === mapName && n.x === x && n.y === y));
@@ -2578,7 +2582,7 @@
         drawSprite(p.def.sprite, p.def.width, p.def.height, 0, false, -p.def.width / 2, p.def.height / 2 - TILE);
         g.restore();
       }};
-      const pf = p.def.frame != null ? p.def.frame : frameFor(p.facing, walking, (p.x + p.y) & 1, p.def.frames), pflip = flipProfile(p.def,p.facing) && p.def.frame == null;
+      const pf = p.def.frame != null ? p.def.frame : frameFor(p.facing, walking, (p.x + p.y) & 1, p.def.frames), pflip = flipProfile(p.def,p.facing,pf) && p.def.frame == null;
       return { y: p.def.underfoot ? -Infinity : y, over, draw: () => { if (shade) g.filter = SHADE; drawSprite(p.def.sprite, p.def.width, p.def.height,
         pf, pflip, x - camX + spriteDx(p.def), y - camY + (p.def.offsetY || 0), sunk, false, null, p.def.drawScale); g.filter = "none"; },
         refl: () => drawReflection(p.def.sprite, p.def.width, p.def.height, pf, pflip, x - camX + spriteDx(p.def), y - camY + (p.def.offsetY || 0),
@@ -2682,6 +2686,7 @@
     g.filter = "none";
     // (Those up on raised ground, over the top layer.)
     sprites.filter((s) => s.over).forEach((s) => s.draw());
+    if (ctx.drawMapTop) ctx.drawMapTop(g, me.map, -camX, -camY);
     drawDarkness(px - camX, py - camY, camX, camY);
     if (WX) WX.draw(weatherKind);
     if (arena) g.restore();

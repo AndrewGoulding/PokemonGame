@@ -405,6 +405,34 @@ window.DominoStory = (() => {
     await speech("Yugi","Come back to Kame Game with me! Grandpa will want to hear how Weevil won.");
     f.duelFinalsSeen=true;
   }
+  // Counter phone above the glass case. The receiver follows the call state.
+  function drawPhone(g,x,y,ringing,inCall){
+    g.save();
+    g.translate(x+120,y+60);
+    const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+    const dark="#351d30",red="#bf2639",light="#ff735b";
+    rect(-8,-1,17,2,"#31232b88");
+    rect(-7,-9,14,10,dark);
+    rect(-6,-9,12,8,red);
+    rect(-6,-8,12,1,light);
+    rect(-4,-6,8,5,dark);
+    for(let i=0;i<9;i++)rect(-3+i%3*2,-6+2*Math.floor(i/3),1,1,"#fff1ce");
+    if(inCall){
+      for(let i=0;i<19;i++)rect(7+Math.round(i/6)+i%2,i-8,2,2,dark);
+      g.translate(-1,16);
+      g.rotate(Math.PI/2);
+    }else if(ringing && Math.floor(performance.now()/115)%2){
+      for(const side of [-1,1]){
+        rect(side*11,-14,2,5,"#fff5a8");rect(side*14,-16,1,8,"#fff5a8");
+      }
+      g.translate(0,-2);
+    }
+    rect(-8,-13,16,4,dark);rect(-7,-12,14,2,red);rect(-6,-12,12,1,light);
+    for(const dx of [-9,4]){
+      rect(dx,-12,5,6,dark);rect(dx+1,-11,3,4,red);rect(dx+1,-11,3,1,light);
+    }
+    g.restore();
+  }
   // A CRT and front-loading VCR on the back-room desk.
   let tapeStart=null;
   function drawTV(g,x,y){
@@ -975,5 +1003,5 @@ window.DominoStory = (() => {
     await speech("Weevil","Afraid? I won the finals! Just wait until my little friend here grows wings.",["Petit Moth","Cocoon of Evolution","Great Moth"]);
     await say("Joey: Remember the finals, {PLAYER}? Don't give that cocoon time to hatch!");
   }
-  return {speech,cutaway,joeyVsRex,conversation,islandAfter,afterDuel,kaiba,tower,invitation,finals,videotape,voyage,drawDeck,drawTV,trail,castle,islandPeople,drawExit,islandScene,triumph,opening,weevilIntro};
+  return {speech,cutaway,joeyVsRex,conversation,islandAfter,afterDuel,kaiba,tower,invitation,finals,videotape,voyage,drawDeck,drawPhone,drawTV,trail,castle,islandPeople,drawExit,islandScene,triumph,opening,weevilIntro};
 })();
