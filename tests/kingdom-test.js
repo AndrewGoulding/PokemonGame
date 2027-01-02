@@ -107,3 +107,71 @@ for(const [column,kind] of [[16,"coin"],[21,"mushroom"]]) {
   else assert(s.actors.some(a=>a.kind===kind));
 }
 console.log("Bonus room returns and question blocks passed.");
+
+// Strike the actual terrain from the floor, including jumps straddling two blocks.
+function strike(game,x,power=0,offset=2) {
+  const s=game.state;
+  Object.assign(s.p,{x:x*16+offset,y:176,power,h:power?30:15,vy:0,vx:0});
+  game.button("jump",false);game.step();
+  game.button("jump",true);
+  for(let i=0;i<12;i++) game.step();
+}
+for(const power of [0,1]) {
+  const game=Kingdom.start(2),s=game.state;
+  s.actors=[];s.coins=99;
+  strike(game,40,power);
+  assert.equal(s.coins,0);
+  assert.equal(s.lives,4);
+  assert.equal(s.cells[40*13+6],0);
+  assert.equal(s.cells[40*13+7]&255,power?0:82);
+  assert.equal(s.pops.length,1);
+  for(let i=0;i<35;i++)game.step();
+  assert.equal(s.pops.length,0);
+  strike(game,40,power);
+  assert.equal(s.coins,0);
+}
+for(const power of [0,1]) {
+  const game=Kingdom.start(1),s=game.state;
+  s.actors=[];
+  strike(game,21,power,-3);
+  const item=s.actors[0];
+  assert.equal(item.kind,power?"flower":"mushroom");
+  assert(item.emerging>0);
+  assert.equal(item.x,337);
+  assert.equal(s.cells[20*13+7]&255,81);
+  for(let i=0;i<64;i++)game.step();
+  assert.equal(item.emerging,0);
+  assert.equal(item.y,112);
+  assert(power?item.x===337:item.x>337);
+  Object.assign(s.p,{x:item.x,y:112,vy:0});
+  game.step();
+  assert.equal(s.p.power,power+1);
+  assert.equal(s.actors.length,0);
+}
+{
+  const game=Kingdom.start(1),s=game.state;
+  s.actors=[];
+  strike(game,94);
+  assert.equal(s.coins,1);
+  assert.equal(s.cells[94*13+7]&255,88);
+  for(let i=0;i<25;i++)game.step();
+  strike(game,94);
+  assert.equal(s.coins,2);
+  for(let i=0;i<235;i++)game.step();
+  strike(game,94);
+  assert.equal(s.coins,3);
+  assert.equal(s.cells[94*13+7]&255,196);
+}
+console.log("Coin pops, brick-top collection, power-up emergence and timed coin bricks passed.");
+for(const [x,kind] of [[64,"life"],[101,"star"]]) {
+  const game=Kingdom.start(1),s=game.state;
+  s.actors=[];
+  strike(game,x);
+  for(let i=0;i<70;i++)game.step();
+  const item=s.actors[0];
+  assert.equal(item.kind,kind);
+  Object.assign(s.p,{x:item.x,y:item.y,vy:0});
+  game.step();
+  assert(kind==="life"?s.lives===4:s.p.star>0);
+}
+console.log("Hidden 1-Up and Starman blocks passed.");

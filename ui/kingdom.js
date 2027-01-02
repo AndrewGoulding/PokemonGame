@@ -36,10 +36,12 @@ window.KingdomScreen = (() => {
     const sky=level.sky;
     g.fillStyle="rgb("+(sky&255)+","+((sky>>8)&255)+","+(sky>>16)+")";
     g.fillRect(0,0,256,240);
-    function sprite(id,x,y,palette=0,flip=false) {
-      if(flip) {g.save();g.translate(x+8,y);g.scale(-1,1);x=y=0;}
+    function sprite(id,x,y,palette=0,flip=false,invert=false) {
+      if(flip || invert) {
+        g.save();g.translate(x+(flip?8:0),y+(invert?8:0));g.scale(flip?-1:1,invert?-1:1);x=y=0;
+      }
       g.drawImage(sheet,(id%64)*8,palette*32+(id>>6)*8,8,8,x,y,8,8);
-      if(flip) g.restore();
+      if(flip || invert) g.restore();
     }
     function figure(ids,x,y,palette,flip=false) {
       for(let i=0;i<ids.length;i++) {
@@ -62,9 +64,19 @@ window.KingdomScreen = (() => {
       g.fillStyle="white";g.beginPath();g.moveTo(x,y);g.lineTo(x-15,y+7);g.lineTo(x,y+14);g.fill();
       g.fillStyle="#009a43";g.fillRect(x-7,y+5,4,4);
     }
+    for(const pop of s.pops) {
+      const t=pop.age, id=96+((t>>1)&3), y=Math.round(pop.y-16-t*(5-.15625*t));
+      sprite(id,pop.x,y,2);
+      sprite(id,pop.x,y+8,2,false,true);
+    }
     for(const a of s.actors) {
-      const x=Math.round(a.x),y=Math.round(a.y),f=(a.age>>3)&1,flip=a.vx>0;
+      const x=Math.round(a.x),f=(a.age>>3)&1,flip=a.vx<0;
+      let y=Math.round(a.y);
       if(x<camera-64 || x>camera+272) continue;
+      if(a.emerging) {
+        g.save();g.beginPath();g.rect(x-1,y-16,16,16);g.clip();
+        y+=Math.ceil(a.emerging/4);
+      }
       switch(a.kind) {
         case "lift":
           for(let j=0;j<a.w;j+=8) sprite(0x5b,x+j,y,2);
@@ -74,34 +86,65 @@ window.KingdomScreen = (() => {
           break;
         case "goomba":figure([112,113,114,115],x,y,3,!!f);break;
         case "turtle":case "hopper":case "wings":
-          figure(f?[160,161,162,163,164,-164]:[165,166,167,168,169,-169],x,y,a.red?2:1,flip);
-          if(a.kind!=="turtle") sprite(f?105:107,x+7,y-22,1);
+          if(a.beetle) figure(f?[170,171,172,173]:[174,175,176,177],x,y,3,flip);
+          else {
+            // Each walking pose starts with an empty tile beside the head.
+            // Paratroopas replace that tile and the back with a pair of wings.
+            const wing=a.kind!=="turtle";
+            const ids=f?[wing?105:252,165,wing?106:166,167,168,169]
+                       :[wing?107:252,160,wing?108:161,162,163,164];
+            figure(ids,x,y,a.red?2:1,flip);
+          }
           break;
-        case "shell":figure([142,-142,143,-143],x,y,1);break;
-        case "fish":figure(f?[178,179,180,181]:[182,179,183,181],x,y,2);break;
-        case "squid":figure([220,-220,221,-221,222,-222],x,y,3);break;
-        case "lava":figure([252,252,250,-250,251,-251],x,y,2);break;
+        case "shell":
+          if(a.beetle) figure([245,-245,244,-244],x,y,3);
+          else figure([110,-110,111,-111],x,y,a.red?2:1);
+          break;
+        case "fish":figure(f?[178,179,180,181]:[182,179,183,181],x,y,2,flip);break;
+        case "squid":figure(f?[220,-220,221,-221,222,-222]:[220,-220,223,-223],x,y,3);break;
+        case "lava":
+          for(let j=0;j<2;j++) {
+            sprite(208,x+8*j,y-(a.vy>0?8:16),2,!!j,a.vy>0);
+            sprite(215,x+8*j,y-(a.vy>0?16:8),2,!!j,a.vy>0);
+          }
+          break;
         case "plant":
           g.save();g.beginPath();g.rect(x,y-24,16,24);g.clip();
-          figure([236,-236,237,-237,238,-238],x,y+24-Math.round(a.h),1);g.restore();break;
+          figure(f?[236,-236,237,-237,238,-238]:[229,-229,230,-230,235,-235],x,y+24-Math.round(a.h),1);g.restore();break;
         case "boss":
-          figure([191,190,193,192,194,252],x,y-8,1);
+          figure(f?[191,190,193,192,194,252]:[191,190,202,201,194,252],x,y-8,1);
           figure(f?[196,195,198,197,200,199]:[196,195,204,203,200,199],x+16,y,1);
           break;
-        case "hammer":figure([122,123,218,219,216,-216],x,y,1,flip);break;
+        case "hammer":figure(f?[125,124,209,140,211,210]:[125,124,137,136,139,138],x,y,1,flip);break;
         case "cloud":figure([185,184,187,186,188,-188],x,y,1);break;
-        case "spiny":figure([150,151,152,153],x,y,2,flip);break;
+        case "spiny":figure(f?[150,151,152,153]:[154,155,156,157],x,y,2,flip);break;
         case "mushroom":case "life":figure([118,119,120,121],x,y,a.kind==="life"?1:2);break;
-        case "flower":figure([214,-214,217,-217],x,y,1+f);break;
-        case "star":figure([141,-141,228,-228],x,y,f+1);break;
+        case "flower":
+          figure([214,-214],x,y-8,(tick>>1)&3);
+          figure([217,-217],x,y,1);
+          break;
+        case "star":figure([141,-141,228,-228],x,y,(tick>>1)&3);break;
       }
+      if(a.emerging) g.restore();
     }
-    for(const shot of s.shots) sprite(shot.kind==="hammer"?0x7b:100,Math.round(shot.x),Math.round(shot.y)-8,2,!!(tick&4));
-    const frame=p.ground?(Math.abs(p.vx)<.1?3:tick>>3&1):4;
-    const small=[[50,51,52,53],[54,55,56,57],null,[58,55,79,-79],[50,65,66,67]];
+    for(const shot of s.shots) {
+      const x=Math.round(shot.x), y=Math.round(shot.y)-8;
+      const sideways=!!(tick&4), turn=!!(tick&8);
+      if(shot.kind==="hammer") {
+        // The two halves rotate around the projectile's hitbox.
+        const dx=sideways?4:0, dy=sideways?0:4, tile=sideways?130:128;
+        sprite(tile+Number(turn),x-dx,y-dy,3,turn,turn);
+        sprite(tile+Number(!turn),x+dx,y+dy,3,turn,turn);
+      } else sprite(sideways?101:100,x,y,2,turn,turn);
+    }
+    const frame=p.ground?(Math.abs(p.vx)<.1?3:Math.floor(tick/6)%3):4;
+    const small=[[50,51,52,53],[54,55,56,57],[58,55,59,60],[58,55,79,-79],[50,65,66,67]];
     const big=[8,16,24,0,32][frame];
     if(!p.safe || tick&4) {
-      const ids=s.phase==="death"?[158,-158,159,-159]:p.h>15?Array.from({length:8},(_,i)=>big+i):small[frame];
+      let ids=small[frame];
+      if(p.h>15) ids=Array.from({length:8},(_,i)=>big+i);
+      else if(p.power) ids=[8,9,88,89,90,-90];
+      if(s.phase==="death") ids=[158,-158,159,-159];
       figure(ids,Math.round(p.x)-2,Math.round(p.y),p.star?(tick>>2)%4:p.power===2?4:0,p.face<0);
     }
     g.restore();

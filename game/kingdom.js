@@ -38,7 +38,7 @@ window.Kingdom=(()=>{
         else if(id===17) actor("cloud",x,32,22,22);
         else if(id===7) actor("squid",x,y,16,22);
         else if(id===5) actor("hammer",x,y,14,23);
-        else if(id===15) actor("wings",x,y,14,22);
+        else if(id===15) actor("wings",x,y,14,22).red=true;
         else if(id===14) actor("hopper",x,y,14,22);
         else if(id===21) actor("flameSource",x,0);
         else if(id===6 || id<=3 || (id>=55 && id<=62)) {
@@ -47,6 +47,7 @@ window.Kingdom=(()=>{
           for(let i=0;i<count;i++) {
             const a=actor(kind,x+24*i,group?([57,58,61,62].includes(id)?112:176):y,14,kind==="goomba"?15:22);
             a.red=id===3;
+            if(id===2) a.beetle=true;
           }
         }
       }
@@ -59,7 +60,7 @@ window.Kingdom=(()=>{
       const level=room==="bonus"?KINGDOM_DATA.bonus:KINGDOM_DATA.levels[room==="exit"?0:index];
       const water=room==="main" && index===5, castle=stage===4;
       Object.assign(state,{room,level,water,castle,columns:level.cells.length/13,
-        cells:level.cells.slice(),actors:[],shots:[],bumps:[],left:room==="exit"?176*16:0});
+        cells:level.cells.slice(),actors:[],shots:[],bumps:[],pops:[],coinTimers:new Map(),left:room==="exit"?176*16:0});
       Object.assign(p,{x,y:castle?80:water?80:32,vx:0,vy:0,ground:false,ride:null});
       if(!water && !castle) {
         while(p.y<176 && !solid(block(tile(x+6),tile(p.y)))) p.y+=16;
@@ -88,27 +89,45 @@ window.Kingdom=(()=>{
       if(++state.coins===100) {state.coins=0;state.lives++;}
       sound("se_pin");
     }
+    function popCoin(x,y) {
+      coin();
+      state.pops.push({x:x*16+4,y:y*16,age:0});
+    }
     function hit(x,y,id) {
       const i=x*13+y;
       const brick=id===81 || id===82;
-      if(!brick && ![85,86,87,88,90,91,92,93,94,95,96,192,193].includes(id)) return;
-      if(brick && p.power) {
-        state.cells[i]=0;
-        state.score+=50;
-      } else {
-        state.bumps.push({i,age:0});
-        if(!brick) {
-          state.cells[i]=state.level.used*256+196;
-          let kind;
-          if([193,85,90].includes(id)) kind=p.power?"flower":"mushroom";
-          else if([96,89,94].includes(id)) kind="life";
-          else if([87,92].includes(id)) kind="star";
-          if(kind) actor(kind,x*16+1,y*16).vx=kind==="flower"?0:1;
-          else coin();
-        }
+      if(!brick && !(id>=85 && id<=96) && id!==192 && id!==193) return;
+      if(state.bumps.some(b=>b.i===i)) return;
+      // A coin resting on the block is separate from anything inside it.
+      if([194,195].includes(block(x,y-1))) {
+        state.cells[i-1]=0;
+        popCoin(x,y-1);
       }
       for(const a of state.actors)
         if(a.ground && Math.abs(a.y-y*16)<2 && Math.abs(a.x-x*16)<15) a.dead=true;
+      if(brick && p.power) {
+        state.cells[i]=0;
+        state.score+=50;
+        return;
+      }
+      state.bumps.push({i,age:0});
+      if(brick) return;
+      // A multi-coin brick stays live until the first strike after its timer.
+      if(id===88 || id===93) {
+        if(!state.coinTimers.has(i)) state.coinTimers.set(i,state.tick+230);
+        if(state.tick<state.coinTimers.get(i)) return popCoin(x,y);
+        state.coinTimers.delete(i);
+      }
+      state.cells[i]=state.level.used*256+196;
+      let kind;
+      if([193,85,90].includes(id)) kind=p.power?"flower":"mushroom";
+      else if([96,89,94].includes(id)) kind="life";
+      else if([87,92].includes(id)) kind="star";
+      if(!kind) return popCoin(x,y);
+      // Keep the item fixed to its block until it clears the top surface.
+      const item=actor(kind,x*16+1,y*16);
+      item.emerging=64;
+      item.vx=kind==="flower"?0:1;
     }
     // Resolve each axis separately, including head bumps and one-way lifts.
     function move(a) {
@@ -124,7 +143,12 @@ window.Kingdom=(()=>{
       a.ground=false;a.ride=null;
       a.y+=a.vy;
       const row=tile(a.y+(a.vy<0?-a.h:0));
-      for(let c=tile(a.x+.5);c<=tile(a.x+a.w-.5);c++) {
+      // A head strike targets the block above the center of the player.
+      const head=player && a.vy<0;
+      const first=tile(a.x+.5),last=tile(a.x+a.w-.5);
+      const rightFirst=head && tile(a.x+a.w/2)===last;
+      for(let j=0;j<=last-first;j++) {
+        const c=rightFirst?last-j:first+j;
         const id=block(c,row);
         if(!solid(id) && !(player && a.vy<0 && (id===95 || id===96))) continue;
         if(a.vy>=0) {
@@ -180,6 +204,10 @@ window.Kingdom=(()=>{
     function updateActor(a) {
       if(a.dead || a.x>state.camera+280 || a.x<state.camera-96) return;
       const t=a.age++, kind=a.kind;
+      if(a.emerging) {
+        a.emerging--;
+        return;
+      }
       if(a.cooldown) a.cooldown--;
       if(kind==="lift") {
         const oldX=a.x,oldY=a.y;
@@ -306,7 +334,7 @@ window.Kingdom=(()=>{
         const exit=[163,109,0,0,126,0,0,0,103,0,0,0,163,131][index];
         if(exit) {
           returnX=exit*16+8;
-          savedMain={cells:state.cells,actors:state.actors};
+          savedMain={cells:state.cells,actors:state.actors,coinTimers:state.coinTimers};
           enter("bonus",32);
           return;
         }
@@ -363,6 +391,7 @@ window.Kingdom=(()=>{
           for(const a of state.shots) updateShot(a);
           state.shots=state.shots.filter(a=>!a.dead);
           state.actors=state.actors.filter(a=>!a.dead);
+          state.pops=state.pops.filter(c=>++c.age<32);
           state.bumps=state.bumps.filter(b=>++b.age<12);
           if(--state.time<=0) lose();
         }

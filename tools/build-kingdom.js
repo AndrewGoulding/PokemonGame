@@ -205,7 +205,9 @@ function extract(world,stage,area) {
     nes.frame();
     if(left===m[0x71a]*256+m[0x71c]) {if(++stop>30) break;} else stop=0;
   }
-  return {world,stage,blocks,tiles,enemies,bg,fg};
+  // The third player palette in the supplied cartridge is the fire suit.
+  const fire=Array.from(m.slice(0x85df,0x85e3),color=>p.palTable.getEntry(color));
+  return {world,stage,blocks,tiles,enemies,bg,fg,fire};
 }
 // Bake the palettes and 8px artwork into a shared PNG. The top 160px are
 // sprites, followed by unique 16px terrain tiles in rows of 32.
@@ -244,7 +246,7 @@ const levels=[];
 for(let w=1;w<=4;w++) for(let s=1;s<=4;s++) {
   const raw=extract(w,s);
   if(w===1 && s===1) {
-    const palette=raw.fg.concat([0,0x1010dc,0xffffff,0x82beff]);
+    const palette=raw.fg.concat(raw.fire);
     for(let i=0;i<1280;i++) paint(i%256,i%64*8,(i>>6)*8,palette,(i>>8)*4,true);
   }
   levels.push(pack(raw));
