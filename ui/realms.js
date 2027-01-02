@@ -212,13 +212,224 @@ window.DominoStory = (() => {
       [0,"I followed the Ring. Every needle points to the same thing. Your Millennium Eye."],
       [1,"Then you know what it can do. I can see the move you're about to make."],
       [0,"Look deeper. Which of the minds inside this body did you read?"],
-      [1,"The light from the Ring... It's swallowing the Eye's power!"],
-      [0,"The Shadow Game is over. The Eye comes with me."]
+      [0,"I stake my Ring against your Eye. Let's see which of us can find the real soul first."],
+      [1,"The light from the Ring... It's swallowing the Eye's power!"]
     ]]
   };
   // Supply the whole cast before the fade-in so regular NPCs never overlap
   // the duelists. The study scene takes place after the party has left.
   let stagedDuel=null;
+  // These scenes use the regular map camera. A private scene has no
+  // player avatar. Restore the precise starting tile on the way back.
+  async function tableau(map,cast,play,view=null){
+    const start=Overworld.position(), previous=stagedDuel;
+    stagedDuel={map,cast};
+    try{
+      await Overworld.teleport({map,x:7,y:7,facing:"up",hidden:!view,...view});
+      await play();
+    }finally{
+      stagedDuel=previous;
+      await Overworld.teleport({...start,hidden:start.map==="DK_Study"});
+    }
+  }
+  const walk=(who,...moves)=>Overworld.act([{who,moves}]);
+  async function exchange(lines){
+    for(const [name,text,...cards] of lines)await speech(name,text,cards);
+  }
+  const stories={
+    bakura:async()=>tableau("DK_Woods",[["rd_yami_yugi",4,5,"right"],["sc_yami_bakura",10,5,"left"]],async()=>{
+      await exchange([
+        ["Bakura","See those tiny faces in the cards? Send one to the Graveyard and your friend goes with it."],
+        ["Yugi","Joey! Get behind the shield before the Reaper reaches you!", "Flame Swordsman","Reaper of the Cards"],
+        ["Bakura","Your little magician looks familiar. Care to tell me who's playing your hand now?", "Dark Magician"],
+        ["Yugi","Téa, we need that spell back!","Magician of Faith","Monster Reborn"],
+        ["Bakura","I'll take your magician for myself! Change of Heart!", "Change of Heart"],
+        ["Ryou","Yugi! I'm inside the angel. I'll take one of my own monsters. Get that spirit out of my body!"],
+        ["Yugi","Now! Dark Magician, send the spirit to the Graveyard!", "Dark Magician"]
+      ]);
+      await Overworld.shake(6,{x:2,y:1});
+      await speech("Ryou","I can hear the others again! There's still one more card on the table...");
+    }),
+    labyrinth:async()=>tableau("DK_Labyrinth",[["rd_person_023",5,3,"down"],["rd_person_024",9,3,"down"],
+      ["rd_yugi",6,6,"up"],["rd_joey",8,6,"up"],["rd_tea",4,7,"up"],["sc_person_49",10,7,"up"]],async()=>{
+      await exchange([
+        ["Para","Each turn you move a little more. Reach our side to find the door!", "Labyrinth Wall"],
+        ["Joey","My Axe Raider can make it through there. Hey! Something's moving inside the wall!", "Axe Raider","Wall Shadow"],
+        ["Yugi","Leave the maze to me. Joey, keep your Red-Eyes ready!", "Magical Hats"],
+        ["Dox","Thunder, water, wind unite! Gate Guardian, end this fight!", "Gate Guardian"],
+        ["Joey","Yug, your Summoned Skull and my Red-Eyes. Think they'll get along?", "Polymerization"],
+        ["Yugi","Let's find out. Black Skull Dragon, attack!", "Black Skull Dragon"]
+      ]);
+      await Overworld.shake(5,{x:1,y:2});
+      await speech("Para","The two of you have won your way. Your friend must pick a team to play!");
+    },{x:7,y:7}),
+    steps:async()=>tableau("DK_Gate",[["rd_yugi",6,5,"right"],["rd_kaiba",10,5,"left"],["rd_tea",5,7,"up"],
+      ["rd_joey",6,7,"up"],["sc_person_49",8,7,"up"]],async()=>{
+      await exchange([
+        ["Kaiba","Pegasus promised me one chance to get Mokuba back. All I have to do is beat you, Yugi."],
+        ["Yugi","Five chips each. Deal."],
+        ["Kaiba","All three Blue-Eyes, joined together. Let's see you get past my Ultimate Dragon!", "Blue-Eyes Ultimate Dragon"],
+        ["Yugi","Living Arrow lets me use Polymerization on your side. I fuse Mammoth Graveyard with your dragon!", "Spell Shattering Arrow","Mammoth Graveyard"],
+        ["Joey","The heads are falling apart! One more attack, Yug!"]
+      ]);
+      await walk("rd_kaiba","walk_right","face_left");
+      await speech("Kaiba","If your next attack knocks me off this ledge, who's going to save my brother?");
+      await speech("Yugi","Celtic Guardian... stop! I won't risk Kaiba's life.",["Celtic Guardian"]);
+      await speech("Kaiba","Then my last head attacks. I win.");
+      await walk("rd_yugi","face_down");
+      await speech("Téa","Yugi, look at me. You saved his life. There's no shame in that.");
+    },{x:7,y:7}),
+    night:async()=>tableau("DK_Study",[["sc_person_49",3,5,"right"],["sc_bakura",4,6,"right"],
+      ["rd_tea",4,4,"right"],["rd_person_031",10,5,"left"]],async()=>{
+      await speech("Téa","Tristan, I thought we were looking for a trick mirror. What are all these stone tablets doing under the castle?");
+      await speech("Tristan","Look at the carvings. That's the same game Pegasus just played with Kaiba!");
+      await walk("rd_person_031","walk_left","walk_left");
+      await speech("Pegasus","Three little spies. Shall I find three more cards for my collection?");
+      Overworld.removeObject("sc_bakura");guest("sc_yami_bakura",4,6,"right");
+      await speech("Bakura","You forget, Pegasus. Yours isn't the only Millennium Item in this room.");
+      await Overworld.shake(7,{x:2,y:1});
+      Overworld.removeObject("rd_person_031");
+      await speech("Bakura","Back to bed, both of you. By morning, this will seem like a dream.");
+    }),
+    rescue:async()=>tableau("DK_Study",[["sc_person_49",3,5,"right"],["sc_bakura",4,6,"right"],
+      ["rd_person_055",10,5,"left"],["rd_rare_hunter",11,4,"left"]],async()=>{
+      await speech("Tristan","That's Mokuba! He's breathing, but he won't wake up.");
+      await speech("Bakura","Stand back. The guards have found us.");
+      Overworld.removeObject("sc_bakura");guest("sc_yami_bakura",4,6,"right");
+      await speech("Bakura","A card can hold a soul. What do you suppose it can do to a guard?",["Man-Eater Bug"]);
+      await Overworld.shake(5,{x:1,y:1});Overworld.removeObject("rd_rare_hunter");
+      await speech("Bakura","An empty body. Just what I need for a new host.");
+      await walk("sc_person_49","walk_down","face_right");
+      await speech("Tristan","Get away from him! It's that Ring again!");
+      Overworld.removeObject("sc_yami_bakura");guest("sc_bakura",4,6,"left");
+      await speech("Tristan","Out the window it goes. Let's get Mokuba someplace safe.");
+    }),
+    mai:async()=>tableau("DK_Hall",[["rd_yugi",5,5,"right"],["rd_mai",9,5,"left"],
+      ["rd_tea",5,7,"up"],["rd_joey",6,7,"up"],["sc_person_49",8,7,"up"]],async()=>{
+      await exchange([
+        ["Mai","You're so scared of what you nearly did to Kaiba that you're barely looking at my field. Look again!", "Mirror Wall"],
+        ["Yugi","My attack points are halved every time I attack!"],
+        ["Mai","And my dragon grows with every Harpie. Are you going to give me a real duel?", "Harpie's Pet Dragon"],
+        ["Yugi","You're right, Mai. I can't shut my other self out. We'll finish this together."]
+      ]);
+      Overworld.removeObject("rd_yugi");guest("rd_yami_yugi",5,5,"right");
+      await speech("Yugi","I offer my monsters for the Black Luster Ritual. Black Luster Soldier, attack!",["Black Luster Ritual","Black Luster Soldier"]);
+      await speech("Mai","I concede. That's the Yugi I wanted to face. Now, who's next?");
+    },{x:7,y:7}),
+    champion:async()=>{
+      await tableau("DK_Hall",[["dk_keith",5,5,"right"],["rd_person_031",10,5,"left"],["rd_person_112",9,6,"left"]],async()=>{
+        await speech("Keith","At the American championship I had Pegasus cornered. Then he called a kid down from the crowd.");
+        await speech("Pegasus","Sam, read this note and play the card I've written down.");
+        await speech("Sam","I play Flying Elephant!",["Flying Elephant"]);
+        await speech("Keith","He'd predicted my whole turn. A kid beat me in front of the whole country.");
+      });
+    },
+    keith:async(run)=>{
+      await tableau("DK_Hall",[["rd_joey",5,5,"right"],["dk_keith",9,5,"left"],["rd_mai",10,7,"up"],
+        ["rd_yugi",6,7,"up"],["rd_tea",5,7,"up"]],async()=>{
+        if(!run.story?.pass){
+          await speech("Joey","My entry card! I left it right under my pillow!");
+          await speech("Mai","Catch, Wheeler. I won't need mine anymore. Give that creep a duel he'll remember.");
+          (run.story ||= {}).pass=true;
+        }
+        await exchange([
+          ["Keith","Your sword won't scratch my machines.", "Barrel Dragon"],
+          ["Joey","Then I'll borrow one of your tricks. Graverobber, bring me Metalmorph!", "Graverobber","Metalmorph"],
+          ["Keith","Time for another Seven Completed!", "7 Completed"],
+          ["Joey","Time Machine! My dragon's back, and your machine's history!", "Time Machine","Red-Eyes Black Metal Dragon"],
+          ["Keith","Wheeler beat me? No way. I've still got one match left."]
+        ]);
+      },{x:7,y:7});
+    },
+    joey:async()=>tableau("DK_Hall",[["rd_yugi",5,5,"right"],["rd_joey",9,5,"left"],
+      ["rd_tea",5,7,"up"],["sc_person_49",8,7,"up"]],async()=>{
+      await exchange([
+        ["Joey","No holding back, Yug. I want to know how far I've come since those games at school."],
+        ["Yugi","You taught me to trust my friends. Today I'll trust you to give me your best duel."],
+        ["Joey","Your Summoned Skull and my Red-Eyes, together on my side of the field!","Black Skull Dragon"],
+        ["Yugi","You found the right hat, Joey, but you also found my trap. Spellbinding Circle!","Magical Hats","Spellbinding Circle"],
+        ["Joey","Then here's the first card you ever gave me. Time Wizard, spin!", "Time Wizard","Baby Dragon"],
+        ["Téa","Baby Dragon grew up... but so did Yugi's magician!", "Thousand Dragon"],
+        ["Yugi","After a thousand years of study, Dark Sage can give me the spell I need.", "Dark Sage","Monster Reborn"],
+        ["Joey","My Life Points are gone. I guess it's up to you to save Grandpa."],
+        ["Yugi","We made it here together, Joey. And you still have a chance at the prize for Serenity."]
+      ]);
+    },{x:7,y:7}),
+    pegasus:async()=>tableau("DK_Throne",[["rd_yugi",4,5,"right"],["rd_person_031",10,5,"left"],
+      ["rd_joey",6,7,"up"],["rd_tea",5,7,"up"],["sc_person_49",8,7,"up"]],async()=>{
+      await exchange([
+        ["Pegasus","Your friend may have won the prize, but the souls are still mine. Can you beat the Eye, Yugi-boy?", "Toon World"],
+        ["Yugi","I'll set a card. My other self will play it without knowing what it is."]
+      ]);
+      Overworld.removeObject("rd_yugi");guest("rd_yami_yugi",4,5,"right");
+      await speech("Pegasus","A mind shuffle! Let's see how long little Yugi can endure a Shadow Game.",["Relinquished"]);
+      Overworld.removeObject("sc_person_49");
+      stagedDuel.cast=stagedDuel.cast.filter(([id])=>id!=="sc_person_49");
+      stagedDuel.cast[0][0]="rd_yami_yugi";
+      await stories.rescue();
+      await speech("Téa","Everyone, remember the mark on our hands. Stay with Yugi!");
+      await speech("Yugi","My partner left me one last face-down card. Dark Magic Ritual!",["Dark Magic Ritual","Magician of Black Chaos"]);
+      await speech("Pegasus","A thousand eyes, and every one of them is watching you!",["Thousand-Eyes Restrict"]);
+      await speech("Yugi","Then let them all absorb my Kuriboh. Multiply!",["Kuriboh","Multiply"]);
+      await Overworld.shake(6,{x:2,y:1});
+      await speech("Yugi","The eyes are blinded. Magician of Black Chaos, finish the duel!",["Magician of Black Chaos"]);
+      await speech("Pegasus","You win. I'll release all three souls.");
+    },{x:7,y:7})
+  };
+  async function storyOnce(run,key){
+    if(run.scenes?.[key])return;
+    await stories[key](run);
+    (run.scenes ||= {})[key]=true;
+  }
+  // The study camera stays on both actors during the transfer. Coordinates
+  // below are in the map's 240 x 160 pixel space.
+  let theft=null;
+  function drawTheft(g,x,y){
+    if(!theft)return;
+    const t=theft.progress, motion=!theft.reduced, pulse=motion?Math.sin(12*t):0;
+    const u=motion?t*t*(3-2*t):Number(t>.5);
+    const cx=164-60*u,cy=72-(motion?38*Math.sin(Math.PI*u):0);
+    g.save();g.translate(x,y);
+    g.fillStyle="rgba(20,5,42,.52)";g.fillRect(0,0,240,160);
+    const glow=(a,b,r,color)=>{
+      const light=g.createRadialGradient(a,b,1,a,b,r);
+      light.addColorStop(0,color);light.addColorStop(1,"rgba(61,15,100,0)");
+      g.fillStyle=light;g.fillRect(a-r,b-r,r*2,r*2);
+    };
+    glow(104,85,46+3*pulse,"#c34cec66");
+    g.strokeStyle="#ffd368";g.lineWidth=1.5;
+    g.beginPath();g.arc(104,85,6,0,Math.PI*2);g.stroke();
+    for(let i=0;i<5;i++){
+      const angle=Math.PI*i/4;
+      g.beginPath();g.moveTo(104+6*Math.cos(angle),85+6*Math.sin(angle));
+      g.lineTo(104+11*Math.cos(angle),85+11*Math.sin(angle));g.stroke();
+    }
+    glow(cx,cy,34+2*pulse,"#fff1a6");
+    g.translate(cx,cy);g.scale(1+.45*Math.sin(t*Math.PI),1+.45*Math.sin(t*Math.PI));
+    g.fillStyle="#542b10";g.beginPath();g.arc(0,0,9,0,Math.PI*2);g.fill();
+    g.fillStyle="#f9b633";g.beginPath();g.arc(0,0,8,0,Math.PI*2);g.fill();
+    g.fillStyle="#fff1a8";g.beginPath();g.arc(-1,-1,6,0,Math.PI*2);g.fill();
+    g.fillStyle="#4a2861";g.beginPath();g.moveTo(-7,0);g.quadraticCurveTo(0,-8,7,0);
+    g.quadraticCurveTo(0,8,-7,0);g.fill();
+    g.fillStyle="#fff";g.fillRect(-1,-2,2,2);g.restore();
+  }
+  async function stealEye(){
+    await walk("sc_yami_bakura","walk_right","face_right");
+    await walk("rd_person_031","face_down");
+    theft={progress:0,reduced:matchMedia("(prefers-reduced-motion: reduce)").matches};
+    try{
+      await new Promise(resolve=>{
+        const start=performance.now();
+        function tick(now){
+          theft.progress=Math.max(0,Math.min(1,(now-start)/2000));
+          if(theft.progress===1)resolve();else requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
+      await speech("Bakura","The Eye is mine. Now the Ring can lead me to the other Items.");
+    }finally{theft=null;}
+    await walk("sc_yami_bakura","walk_up","walk_left","walk_left","face_down");
+  }
   async function cutaway(id){
     const [map,left,right,turns]=cutaways[id], start=Overworld.position();
     const study=id==="eye", hall=id==="creator";
@@ -235,8 +446,8 @@ window.DominoStory = (() => {
       await Overworld.act([{who:left[1],moves:["walk_right"]},{who:right[1],moves:["walk_left"]}]);
       for(const [index,[side,text,...cards]] of turns.entries()){
         if(!study)await Overworld.act([{who:"player",moves:[side?"face_right":"face_left"]}]);
-        if(study && index===turns.length-2){
-          await Overworld.act([{who:left[1],moves:["walk_right"]},{who:right[1],moves:["walk_right","face_left"]}]);
+        if(study && index===turns.length-1){
+          await Overworld.act([{who:left[1],moves:["walk_right"]},{who:right[1],moves:["face_left"]}]);
           await Overworld.shake(6,{x:1,y:1});
         }
         if(id==="friendship" && index===6){
@@ -246,6 +457,7 @@ window.DominoStory = (() => {
         await speech(side?right[0]:left[0],text,cards);
         if(hall && index===5)await Overworld.shake(5,{x:2,y:1});
       }
+      if(study)await stealEye();
     }finally{
       stagedDuel=null;
       if(!study)await Overworld.teleport(start);
@@ -382,6 +594,19 @@ window.DominoStory = (() => {
 
   const exodia=["Right Leg","Right Arm","Exodia","Left Arm","Left Leg"].map(part=>part==="Exodia"?"Exodia the Forbidden One":part+" of the Forbidden One");
   async function tower(f) {
+    await walk("player","set_invisible");
+    try{
+      guest("rd_grandpa",3,4,"right");
+      guest("rd_kaiba",11,4,"left");
+      await speech("Solomon","Three Blue-Eyes on the field... I can't stop that attack.",["Blue-Eyes White Dragon"]);
+      await speech("Kaiba","That's the duel, old man. Hand over the fourth Blue-Eyes.");
+      await speech("Solomon","You're tearing it in half! That card was a gift from a dear friend!");
+      await speech("Kaiba","And now it can never be played against me.");
+    }finally{
+      Overworld.removeObject("rd_grandpa");
+      Overworld.removeObject("rd_kaiba");
+      await walk("player","set_visible");
+    }
     guest("rd_yugi",4,6,"right");
     guest("rd_joey",5,6,"left");
     guest("rd_tea",6,6,"left");
@@ -717,7 +942,10 @@ window.DominoStory = (() => {
     const party=["rd_yugi","rd_joey","rd_tea","sc_person_49"];
     party.forEach((sprite,i)=>guest(sprite,3+i,5,"down"));
     await say(["Yugi: {PLAYER}! Over here! This is the ship to Duelist Kingdom.",
-      "Téa: Joey, Tristan and I are coming too. We're all going to help you get Grandpa back.",
+      "Joey: They won't let me on without a Star Chip. Guess I'll have to cheer you on from here.",
+      "Yugi: Here. One of mine. Now we're both entered.",
+      "Joey: But if you lose even one duel... All right, Yug. We'll make them count.",
+      "Téa: Tristan, see that gangway behind the cargo? We can slip aboard while they're checking the chips.",
       "All aboard! Last call for Duelist Kingdom!"]);
     // Board from the gangway end of the row so nobody walks through a friend.
     for(const [i,who] of party.entries()){
@@ -1001,6 +1229,7 @@ window.DominoStory = (() => {
       await speech("Yugi","Stop! That boy at the dock says you took his dueling glove. Without it they'll send him home!");
       await speech("Mokuba","I need it to challenge you! If I beat you, maybe Pegasus will leave my brother's company alone.");
       await speech("Yugi","Mokuba? What did Pegasus tell you?");
+      await speech("Mokuba","The Big Five promised him Kaiba Corp if he could beat you. They even sent men after Seto!");
       await speech("Mokuba","Just duel me! I summon Man-Eating Plant!",["Man-Eating Plant"]);
       await speech("Yugi","Winged Dragon, Guardian of the Fortress! Attack!",["Winged Dragon, Guardian of the Fortress #1"]);
       await Overworld.shake(4,{x:1,y:1});
@@ -1034,7 +1263,9 @@ window.DominoStory = (() => {
         "Mai: You went after him for me? I thought I was out of the tournament.",
         "Téa: Count them, Mai. Every last one is there.",
         "Mai: Thanks, {PLAYER}. I'll see you at the castle."]);
-      await say(["A helicopter passes overhead and lands beyond the trees.",
+      await say(["Bakura: Yugi, look at the needles on my Ring. They're all pointing at the castle.",
+        "Yugi: The Millennium Eye! Your Ring must be sensing the other Items.",
+        "A helicopter passes overhead and lands beyond the trees.",
         "Yugi: It's Kaiba! Come on, we can give him his deck back!"]);
       const camp=Overworld.position();
       try{
@@ -1058,6 +1289,8 @@ window.DominoStory = (() => {
         await speech("Yugi","Joey, you had the courage to challenge Kaiba. You can learn from this.");
         await speech("Joey","Next time I'll have a follow-up. You can count on it.");
       }finally{await Overworld.teleport(camp);}
+      await speech("Joey","Hey, I know that guy by the cave. That's Bandit Keith! I saw him in the American championship.");
+      await stories.champion();
     }
     if(key==="bakura"){
       if(story.card)await speech("Tristan","That's more like it. Your face is back where it belongs.",[story.card]);
@@ -1086,8 +1319,19 @@ window.DominoStory = (() => {
       await say(["Tristan: Keep your voices down. Someone's watching us from the trees to the north.",
         "Joey: That was Mai I heard! Come on, there's a trail just past the fire!"]);
     }
-    if(key==="bonz")await say(["A slab of stone grinds across the entrance.",
+    if(key==="bonz"){
+      await tableau("DK_Cave",[["dk_keith",7,7,"up"],["sc_person_51",7,5,"down"],
+        ["rd_rare_hunter",5,5,"down"],["rd_person_033",9,5,"down"]],async()=>{
+        await speech("Bonz","We did what you said, Keith. Take us to the castle with you!");
+        await walk("dk_keith","walk_up");
+        await speech("Keith","Hand over the rest of your chips. Between the three of you, I've got my way in.");
+        await walk("dk_keith","walk_down","walk_down","walk_down");
+        Overworld.removeObject("dk_keith");
+        await Overworld.shake(6,{x:2,y:1});
+      });
+      await say(["A slab of stone grinds across the entrance.",
       "Bonz: Keith! We're still in here!","Bonz: Your friends went through the tunnel past the skeleton. It leads to the labyrinth."]);
+    }
     if(key==="para"||key==="dox")await say(["Para: One path is freedom. Choose with care!",
       "Dox: The other ends in deep despair!",
       story.door==="sand"?"Téa: Then how did you both get beach sand on your shoes?":story.door==="air"?"Téa: We felt the sea breeze under both doors!":"Téa: Open both doors together. I'll watch this side.",
@@ -1129,7 +1373,6 @@ window.DominoStory = (() => {
     const done=rules.bracket.indexOf(current)<stage;
     const people=[person(done?"after_"+current:"castle",castle[current],0),...companion];
     if(map==="DK_Hall" && stage>=2)people.push(person("after_mai",["rd_mai",10,6],2));
-    if(map==="DK_Hall" && stage>=3)people.push(person("after_keith",["dk_keith",12,6],3));
     if(map==="DK_Hall" || map==="DK_Throne")people.push(person("support",["rd_yugi",map==="DK_Throne"?3:4,7],1));
     return people;
   }
@@ -1293,9 +1536,11 @@ window.DominoStory = (() => {
         await speech("Téa","He's keeping Yugi busy while that cocoon grows!");
         await speech("Tristan","And every time Yugi attacks, there's another insect in the way.");
         await speech("Yugi","I can see the cocoon. What I couldn't see was where you'd hidden the rest of your insects.");
-        await speech("Yugi","Now the whole swarm is out in the open. Dark Magician, clear a path!",["Dark Magician"]);
+        await speech("Weevil","You broke the cocoon early, but Great Moth can still cover the forest in poison!",["Great Moth"]);
+        await speech("Yugi","Then I'll wash it away with Makiu. Look at those soaking wet wings, Weevil!",["Makiu, the Magical Mist"]);
+        await speech("Yugi","Summoned Skull, lightning strike!",["Summoned Skull"]);
         await Overworld.shake(5,{x:1,y:1});
-        await speech("Weevil","My beautiful swarm! Fine, Yugi. Take your Star Chip!");
+        await speech("Weevil","My Great Moth! Fine, Yugi. Take your Star Chip!");
       }else if(foe==="mai"){
         await speech("Joey","Open grassland! My Warriors are gonna love this field.");
         await speech("Mai","See those mountains past the ridge, Wheeler? My Harpies will feel right at home.");
@@ -1314,6 +1559,8 @@ window.DominoStory = (() => {
         await speech("Kaiba","You remember my Blue-Eyes White Dragon! Attack!",["Blue-Eyes White Dragon"]);
         await Overworld.shake(5,{x:1,y:1});
         await speech("Téa","Wait! The dragon's breaking apart!");
+        await say(["In a hidden control room, Seto Kaiba watches the duel through the satellite feed.",
+          "Kaiba: They're using my deck against Yugi. Let's see what happens when that dragon's attack points hit zero."]);
         await speech("Tristan","Look at the terminal! Someone's shutting down the hologram from Kaiba Corp!");
         await speech("Yugi","Kaiba's alive! And now I can bring back the very dragon you sent to the Graveyard!",["Monster Reborn","Blue-Eyes White Dragon"]);
         await speech("Yugi","Blue-Eyes, attack your master's impostor!");
@@ -1341,13 +1588,14 @@ window.DominoStory = (() => {
     if(key==="DK_Hall" && run.stage===1){
       await say("Croquet: Before the first round, Mr. Pegasus has a challenge to settle. Gather around the dueling platform.");
       await cutaway("creator");
+      await storyOnce(run,"night");
       await speech("Yugi","Kaiba gave us a clue. If we can destroy Toon World, Pegasus could lose his whole field.",["Toon World"]);
     }
     const lines={
       DK_Labyrinth:["Téa: Two doors, and a maze between us and the exit.","Para: A partner you must choose to play!","Dox: Defeat us both to find your way!"],
       DK_Woods:["A campfire flickers between the trees. A whistle cuts through the dark.","Tristan: Bakura has a game set up by the fire. Come help me pick a card."],
       DK_Gate:["Yugi: There's the castle. Kaiba's been waiting on the steps since we got here.","Téa: He says his little brother went missing inside."],
-      DK_Hall:["Croquet: Your ten Star Chips are verified. The winner may challenge Mr. Pegasus.","Joey: Ten chips! I counted 'em three times. See you in the finals!"],
+      DK_Hall:["Croquet: Watch the finalists first. Then you will face them in our challenger's bracket. Win all three matches to challenge Mr. Pegasus.","Joey: Ten chips! I counted 'em three times. See you in the finals!"],
       DK_Throne:["Yugi: I found Kaiba's deck on the stairs. There were two new cards on top.","The faces of Kaiba and Mokuba stare out from the cards.","Yugi: He took their souls too. Let me help you, {PLAYER}."]
     };
     const guests={
@@ -1374,6 +1622,7 @@ window.DominoStory = (() => {
   async function triumph(say,story) {
     if(story?.signal)await say(story.signal==="deck"?"You tap your deck twice. This time, Yugi taps back.":"You touch your glove. Across the room, Yugi mirrors the gesture.");
     await speech("Pegasus","One moment I could read your thoughts. The next, I saw a different hand entirely!");
+    await stories.pegasus();
     guest("rd_joey",11,8,"left");
     guest("rd_tea",4,8,"right");
     guest("sc_person_49",5,9,"up");
@@ -1391,8 +1640,23 @@ window.DominoStory = (() => {
       "You hand Joey the tournament prize check.","Joey: For Serenity? I don't know what to say. Wait till I call her!",
       "As the others head for the ferry, a door closes in the east wing."]);
     await cutaway("eye");
-    await say(["The study falls silent. The Millennium Eye is gone.",
-      "On the ferry, Bakura wakes up with no memory of leaving the group.",
+    await say(["Yugi finds Pegasus slumped beside a portrait. Téa picks up the open diary on his desk.",
+      "Téa: The woman in the portrait was Cecelia. After she died, Pegasus went to Egypt hoping to see her again.",
+      "Téa: A man named Shadi gave him the Millennium Eye. For one moment, he saw her.",
+      "Joey: So that's why he wanted Kaiba Corp. He wanted to bring her back with the holograms."]);
+    await tableau("DK_Study",[["rd_yugi",4,5,"right"],["rd_person_032",10,5,"left"]],async()=>{
+      await exchange([
+        ["Yugi","His Eye is gone! Who are you?"],
+        ["Shadi","I am Shadi. My Millennium Key opens the rooms of the mind. One of the other bearers has stolen the Eye."],
+        ["Yugi","There are two doors in here. That second room belongs to my other self."],
+        ["Shadi","A maze of staircases and traps... and a stone tablet. The magician on it is coming to life!", "Dark Magician"],
+        ["Yugi","Dark Magician, wait! He's looking for the thief."],
+        ["Shadi","The magician obeyed you. I was wrong about you, Yugi. Guard both your souls."]
+      ]);
+      await walk("rd_person_032","walk_right","walk_right","walk_right");
+      Overworld.removeObject("rd_person_032");
+    });
+    await say(["On the ferry, Bakura wakes up with no memory of leaving the group.",
       "Duelist Kingdom complete! Solomon is back at Kame Game."]);
   }
   let broadcastFace=null, preview;
@@ -1474,5 +1738,5 @@ window.DominoStory = (() => {
       "Joey: Take the gold arrow to the island map. We'll meet you in Moth Glade!"]);
     await Overworld.act([{who:"player",moves:["walk_down","walk_down"]}]);
   }
-  return {speech,cutaway,castleBracket,openingDuels,conversation,islandAfter,afterDuel,kaiba,tower,invitation,finals,videotape,voyage,cabin,shipPeople,drawStands,drawDeck,drawPhone,drawTV,trail,castle,islandPeople,drawExit,islandScene,triumph,opening,landingPreview,labyrinthPreview};
+  return {speech,cutaway,storyOnce,drawTheft,castleBracket,openingDuels,conversation,islandAfter,afterDuel,kaiba,tower,invitation,finals,videotape,voyage,cabin,shipPeople,drawStands,drawDeck,drawPhone,drawTV,trail,castle,islandPeople,drawExit,islandScene,triumph,opening,landingPreview,labyrinthPreview};
 })();

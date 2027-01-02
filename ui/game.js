@@ -4100,6 +4100,10 @@
     const key=rules.bracket[stage]||"pegasus";
     if(player.flags.duelKingdomCleared || stage>=rules.bracket.length)return say("The tournament is over. Grandpa is safe at home.");
     if(rules.sites.find(s=>s.map===map)?.stage>stage)return say(travel);
+    if(stage<4){
+      await DominoStory.storyOnce(run,key==="kaiba"?"steps":key);
+      await persist();
+    }
     const [sprite,,,name,line,ask,won]=DominoStory.castle[key];
     const talk=text=>DominoStory.speech(name,text);
     if(!run.castleMet?.[key]){
@@ -4141,6 +4145,9 @@
       else await say(["A card slips from Keith's cuff and lands face up on the floor.",
         "Croquet: Seven Completed. Mr. Keith, empty your sleeves.",
         run.story?.pass?"Joey: That's my entry card in there too! I knew it!":"Keith: You can't throw me out! Pegasus owes me a rematch!",
+        "Keith: Forget the tournament! Give me the prize money, Pegasus!",
+        "Pegasus: Croquet, would you show our guest the short way to the beach?",
+        "A trapdoor opens under Keith. A moment later, you hear a distant splash.",
         "Croquet: Keith is disqualified. Joey Wheeler, come forward!"]);
     }
     await persist();
@@ -4204,6 +4211,10 @@
       await persist();
     }
     const tag=rules.opponents(key).length===2;
+    if(key==="bakura" || tag){
+      await DominoStory.storyOnce(run,tag?"labyrinth":"bakura");
+      await persist();
+    }
     const [,,,name,line,ask,won]=DominoStory.trail[key];
     if(line && !run.met?.[key]){
       await DominoStory.speech(name,line);
@@ -4484,6 +4495,13 @@
       say,confirm,persist,clear:()=>{Screen.say("");clearMenu();},
       menu:(question,items,opts)=>multichoice(question,0,0,items,opts),canvas:$("#overlay-full")
     });
+    if(script==="Domino_Reception_rex" || script==="Domino_Reception_weevil"){
+      const rex=script.endsWith("_rex");
+      const ask=rex?"Rex: No Star Chips this time. How about a rematch against my dinosaurs?":
+        "Weevil: My insects have evolved since the island. Care to find out how much?";
+      if(await confirm(ask))await duelActivity("match",YUGIOH_DUELISTS[rex?"rex":"weevil"]);
+      return;
+    }
     if (script === "Domino_Register") return arenaReception();
     if (script === "Domino_TVExit") return realmWarp({map:"RD_07",x:6,y:6,facing:"up"});
     if (script === "Domino_ArenaExit") return realmWarp({map:"SC_Reception",x:9,y:3,facing:"down"});
@@ -4526,7 +4544,12 @@
       if (await confirm(rival.ask)) {
         const result = await duelActivity("match",rival);
         if (Realms.schoolResult(player.flags,key,result)) {
-          await say(["Yugi: You beat all four of us! I want you to meet someone.",
+          await say(["Joey: One more practice hand, Yug. I think I've got it this time!",
+            "Yugi: Your monsters are strong, Joey, but what happens when I play a Trap?",
+            "Joey: There goes my last monster. All right, Téa, you're up.",
+            "Téa: My turn? You've left yourself wide open. That's game, Joey!",
+            "Tristan: Two losses in one lunch break. That might be a new record.",
+            "Yugi: {PLAYER}, you beat all four of us! I want you to meet someone.",
             "Yugi: Come over to Kame Game after school. My grandpa has a card you have to see!"]);
           await persist();
         }
@@ -6211,6 +6234,9 @@
       return [labEthan];
     if (onIsland(map) && player.flags.duelSolomonSoulTaken)
       return DominoStory.islandPeople(map,player.flags.duelKingdom,player.flags.duelKingdomCleared);
+    if(map==="SC_Reception" && player.flags.duelKingdomCleared)
+      return ["weevil","rex"].map((key,i)=>({id:91+i,localId:"reception_"+key,sprite:"rd_"+key,
+        x:i?12:6,y:8,width:32,height:32,frames:9,movement:"face_down",script:"Domino_Reception_"+key}));
     if (map==="RD_Ship") return DominoStory.shipPeople(player.flags.duelShipReady);
     if (map==="SC_KC" && player.flags.duelSolomonHome) return [DominoStory.kaiba];
     const out = megaStoneBalls(map).concat(OLD_GAME_BALLS.filter((b) => b.map === map), isHoenn(map) ? hoennDecor.overlay(map).people : [], map === PYRAMID_FLOOR ? pyramidPeople() : []);
@@ -15492,6 +15518,7 @@
         landAvatar: () => (onCyclingRoad() ? "bike" : "walk"),
         onAvatar: (mode) => {if(mode!=="walk"&&Kalos.owns(player.location.map)){Kalos.state(player).riding=false;Kalos.state(player).skiddoRiding=false;Kalos.state(player).mamoswineRiding=false;}if(mode!=="walk")SinnohRadar.clear(player);music(avatarMusic(mode) || (window.WORLD_MAPS[player.location.map] || {}).music);},
         drawMapTop: (g,map,x,y) => {
+          if(map==="DK_Study")DominoStory.drawTheft(g,x,y);
           if(map==="SC_57")DominoStory.drawStands(g,x,y,true);
           if(map==="RD_07")DominoStory.drawPhone(g,x,y,tempFlags.has("RD_07:ringing"),tempFlags.has("RD_07:inCall"));
         },

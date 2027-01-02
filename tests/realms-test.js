@@ -650,7 +650,7 @@ console.log("All 136 Duel Monsters maps have assets and routes in the travel and
   for(const x of [7,8])assert(World.triggersAt("DK_Woods",x,2).some(t=>t.script==="Domino_Island_north"));
   for(const x of [6,7,8])assert(World.triggersAt("DK_Woods",x,9).some(t=>t.script==="Domino_Island_travel"));
   assert.deepEqual(DominoStory.islandPeople("DK_Hall",{...run,stage:4}).filter(p=>p.script.includes("after_")).map(p=>p.script),
-    ["Domino_Island_after_joey","Domino_Island_after_mai","Domino_Island_after_keith"]);
+    ["Domino_Island_after_joey","Domino_Island_after_mai"]);
   // Check the walkable area with the actual tournament actors occupying tiles.
   for (const site of rules.sites) {
     const people=DominoStory.islandPeople(site.map,{...run,stage:5},true);

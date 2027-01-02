@@ -517,6 +517,21 @@
 
           // People and movement.
           case "FacePlayer": if (ctx.person) await env.facePlayer(ctx.person); break;
+          case "AzaleaRival": {
+            await flush();
+            const id="obj_T23_gsrivel", {x,y}=env.personAt("player");
+            const entering=a[0]==="enter";
+            if(entering){
+              env.followerHide(true);
+              env.show(id,{x:19,y:Math.min(y,20),facing:"left"});
+              await env.act([track("player","face_right"),track(id,"to:15,"+y,"to:"+(x+1)+","+y,"face_left")]);
+            }else{
+              // A battle transition can rebuild the map's ordinary people.
+              env.show(id,{x:x+1,y,facing:"left"});
+              buffers[0]=state().rival || "Silver";
+            }
+            break;
+          }
           case "SceneMovement": pending.push({ who: who(a[0]), localMoves: a.slice(1) }); break;
           case "ApplyMovement":
             // Both original exits stop at the aisle on this larger Mart map.
@@ -526,7 +541,7 @@
             break;
           case "WaitMovement": await flush(); break;
           case "ShowPerson": case "MakeObjectVisible": await flush(); env.show(a[0]); break;
-          case "HidePerson": await flush(); env.hide(a[0]); break;
+          case "HidePerson": await flush(); env.hide(a[0]); if(a[0]==="obj_T23_gsrivel")env.followerHide(false); break;
           // (Coordinates are HGSS's, on its world matrix: here() brings them onto this map, Heart & Soul's
           // (ui/johto-coords.js); there() takes this map's back.)
           case "MovePersonFacing": { await flush(); const q = here((+getVar(a[1]) || 0) - origin.x, (+getVar(a[3]) || 0) - origin.y); env.place(a[0], q.x, q.y, DIRS[+getVar(a[4])] || "down"); break; }
@@ -834,7 +849,10 @@
             await flush();
             lastBattle = await env.trainerBattle(a[0]);
             // (Lost: the game's already blacked you out, as WhiteOut would.)
-            if (lastBattle === "lost") return;
+            if (lastBattle === "lost") {
+              if(zone==="T23")env.followerHide(false);
+              return;
+            }
             break;
           }
           case "WildBattle": {

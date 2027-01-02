@@ -12,21 +12,25 @@ const T=require("./lib"),assert=require("node:assert/strict");
   },{map:"RD_40",x:7,y:8,facing:"up"},{out:"/tmp/castle"});
   const shots=new Set();
   const until=async fn=>{
-    for(let i=0;i<200;i++){
+    for(let i=0;i<350;i++){
       const scene=await s.eval(()=>{
         const map=Overworld.position().map;
         if(document.querySelector(".kingdom-duel"))return "overlay";
         if(document.querySelector(".castle-bracket"))return "round-"+document.querySelector(".castle-bracket").dataset.round;
+        if(map==="DK_Study"&&Overworld.personPosition("sc_yami_bakura")?.x===6&&Overworld.personPosition("rd_person_031"))return "theft";
         if(!document.querySelector(".duel-speech"))return;
+        if(map==="DK_Study"&&Overworld.personPosition("rd_person_055"))return "rescue";
+        if(map==="DK_Study"&&Overworld.personPosition("rd_yugi"))return "shadi";
+        if(map==="DK_Gate"&&Overworld.personPosition("rd_kaiba")&&Overworld.personPosition("rd_joey"))return "steps";
         if(map==="DK_Gate"&&Overworld.personPosition("rd_mai")&&Overworld.personPosition("rd_tea"))return "friendship";
         if(map==="DK_Hall"&&Overworld.personPosition("rd_kaiba")&&Overworld.personPosition("rd_person_031"))return "creator";
-        if(map==="DK_Study"&&Overworld.personPosition("sc_yami_bakura")&&Overworld.personPosition("rd_person_031"))return "eye";
+        if(map==="DK_Study"&&Overworld.personPosition("sc_yami_bakura")&&Overworld.personPosition("rd_person_031"))return Overworld.personPosition("rd_tea")?"night":"eye";
         if(map==="DK_Hall"&&Overworld.personPosition("dk_keith"))return "keith";
       });
       assert.notEqual(scene,"overlay");
       if(scene&&!shots.has(scene)){
         shots.add(scene);
-        await s.wait(scene.startsWith("round-")?1050:350);await s.shot(scene);
+        await s.wait(scene.startsWith("round-")||scene==="theft"?1050:350);await s.shot(scene);
       }
       if(await s.eval(fn))return;
       if(s.errors.some(e=>e.includes("Error:")))break;
@@ -81,13 +85,19 @@ const T=require("./lib"),assert=require("node:assert/strict");
     for(const who of ["Mai Valentine","Bandit Keith","Joey"])await challenge(who);
     await place("DK_Hall",7,8);await s.walk("down",1);await travel(["Left"],"DK_Throne");
     await place("DK_Throne",7,6);await challenge("Maximillion Pegasus");
-    for(const id of ["friendship","creator","eye","keith"])assert(shots.has(id),id);
+    for(const id of ["friendship","creator","eye","keith","theft","shadi","steps","rescue","night"])assert(shots.has(id),id);
     assert.deepEqual(await s.eval(()=>rounds),[[1,"Mai"],[1,"RED"],[2,"RED"],[3,"RED"]]);
     assert(!await s.eval(()=>!!document.querySelector(".castle-bracket")));
     assert((await s.player()).flags.duelKingdomCleared);
     assert.equal((await s.player()).location.map,"RD_07");
     assert(await s.eval(()=>Overworld.debugPeople().people.some(p=>p[3]==="rd_grandpa")));
     await checkCity(true);
+    assert.deepEqual(Object.keys((await s.player()).flags.duelKingdom.scenes).sort(),["joey","keith","mai","night","steps"]);
+    for(const [x,name] of [[6,"Weevil Underwood"],[12,"Rex Raptor"]]){
+      await place("SC_Reception",x,9);
+      await s.shot("reception");
+      await challenge(name);
+    }
     await place("SC_57",5,5);
     assert(await s.eval(()=>!Overworld.personPosition("rd_rex") && !Overworld.personPosition("rd_weevil")));
     assert.equal((await s.player()).flags.duelKingdom.chips,10);

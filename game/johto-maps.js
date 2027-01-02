@@ -35,6 +35,18 @@
     ["SetFlag","FLAG_AZALEA_HARASSED_CIVILIAN"],["SetFlag","FLAG_AZALEA_ROCKET_HARASSING_CIVILIAN"],
     ["ClearFlag","FLAG_UNK_19F"],["ShowPerson",guard],["SetVar","VAR_UNK_4080",1],["ReleaseAll"],["End"]);
 
+  // Silver starts offstage. Replace the matrix-coordinate branches only,
+  // preserving all three starter-dependent battles and the loss path.
+  const rivalStart=entrance.labels.scr_seq_T23_002;
+  const approach=entrance.cmds.findIndex(([op],i)=>i>=rivalStart && op==="GetPlayerCoords");
+  entrance.cmds[approach]=["AzaleaRival","enter"];
+  entrance.cmds[approach+1]=["GoTo","_018E"];
+  const outro=entrance.cmds.findIndex(([op,name])=>op==="CallStd" && name==="std_play_rival_outro_music");
+  entrance.cmds[outro+1]=["AzaleaRival","return"];
+  const depart=entrance.cmds.findIndex(([op],i)=>i>outro && op==="GetPlayerCoords");
+  entrance.cmds[depart]=["SceneMovement","obj_T23_gsrivel","to:15,16","to:8,16"];
+  entrance.cmds[depart+1]=["GoTo","_0277"];
+
   // Both first steps from the Route 32 entrance, clear of the warp itself.
   const cave = zones.D25R0101;
   cave.labels.UnionEthan = cave.cmds.length;

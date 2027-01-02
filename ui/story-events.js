@@ -2206,7 +2206,7 @@
       if (script==="Kamurocho_Nishiki") return KamurochoStory.searching(env.player.realms);
       if (script==="Kamurocho_Collection") return !env.player.realms.debtCollected;
       if (["Domino_Cabin","Domino_Gangway","Domino_ShipFriend"].includes(script))return true;
-      if (script==="Domino_DuelComputer" || script==="Domino_Register" || script?.startsWith("Domino_Island_") || script==="Domino_Kaiba" || script==="Domino_Weevil") return true;
+      if (script?.startsWith("Domino_Reception_") || script==="Domino_DuelComputer" || script==="Domino_Register" || script?.startsWith("Domino_Island_") || script==="Domino_Kaiba" || script==="Domino_Weevil") return true;
       if (script==="enter:RD_07") {
         const f=env.player.flags;
         return Realms.tapePending(f) || Realms.invitationPending(f) || (!!f.duelInvited && !f.duelSolomonTaken);

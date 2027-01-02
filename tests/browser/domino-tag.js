@@ -32,7 +32,8 @@ const T=require("./lib"),assert=require("node:assert/strict");
     });
     async function choose(){
       await s.press("z");
-      await s.page.waitForFunction(()=>GbaMenus.showing==="yesno",null,{timeout:7000});
+      if(!await s.eval(()=>Game.player.flags.duelKingdom.scenes?.labyrinth))await until(()=>GbaMenus.showing==="yesno");
+      else await s.page.waitForFunction(()=>GbaMenus.showing==="yesno",null,{timeout:7000});
       await s.press("z");
       await s.page.waitForFunction(()=>GbaMenus.showing==="multichoice",null,{timeout:7000});
     }
