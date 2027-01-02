@@ -88,7 +88,7 @@ window.KamurochoStreets=(()=>{
     const offer=shops[id]?.get(name);
     if(!offer||!Number.isSafeInteger(count)||count<1||count>99)return false;
     const cost=Barter.buy(p,offer.price)*count,held=r.streetItems?.[name]||0;
-    if(!Number.isSafeInteger(r.yen)||cost>r.yen||held+count>Player.MAX_MONEY)return false;
+    if(!Number.isSafeInteger(r.yen)||cost>r.yen||held+count>Player.MAX_REALM_BALANCE)return false;
     r.yen-=cost;
     Barter.earn(p,count,cost);
     (r.streetItems??={})[name]=held+count;
@@ -126,7 +126,7 @@ window.KamurochoStreets=(()=>{
     if(Number.isInteger(raw?.streetGrace))r.streetGrace=Math.max(0,Math.min(grace,raw.streetGrace));
     for(const name of Object.keys(items)){
       const n=raw?.streetItems?.[name];
-      if(Number.isSafeInteger(n)&&n>0&&n<=Player.MAX_MONEY)(r.streetItems??={})[name]=n;
+      if(Number.isSafeInteger(n)&&n>0&&n<=Player.MAX_REALM_BALANCE)(r.streetItems??={})[name]=n;
     }
     if(r.streetItems?.[raw?.gear]&&items[raw.gear]?.defense)r.gear=raw.gear;
     if(r.streetItems?.[raw?.weapon]&&items[raw.weapon]?.strength)r.weapon=raw.weapon;

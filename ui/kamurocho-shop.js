@@ -71,7 +71,7 @@ window.KamurochoShop=(()=>{
       await GbaMenus.keys((key,e)=>{
         if(e.repeat&&key==="start")return;
         const rows=groups[tab][1],name=rows[row][0],price=Barter.buy(player,offers.get(name).price);
-        const max=Math.min(99,Math.floor(r.yen/price),dining?99:Player.MAX_MONEY-(r.streetItems?.[name]||0));
+        const max=Math.min(99,Math.floor(r.yen/price),dining?99:Player.MAX_REALM_BALANCE-(r.streetItems?.[name]||0));
         notice="";
         if(quantity){
           if(key==="b")quantity=0;

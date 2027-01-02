@@ -172,12 +172,12 @@ assert(!R.bank(p,r));
   const p=player(),r=R.start(p,rng);
   delete r.entryFee;
   r.end="won";
-  p.realms.dp=Player.MAX_MONEY-100;
+  p.realms.dp=Player.MAX_REALM_BALANCE-100;
   const prize=R.bank(p,r);
   assert.equal(prize.refund,5000);
   assert(prize.capped);
   assert.equal(prize.dp,100);
-  assert.equal(p.realms.dp,Player.MAX_MONEY);
+  assert.equal(p.realms.dp,Player.MAX_REALM_BALANCE);
 }
 const opts={decks:[[],[]],controllers:[D.ai(),D.ai()]};
 assert.deepEqual(D.create(opts).players.map(p=>p.lp),[8000,8000]);

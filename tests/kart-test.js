@@ -38,7 +38,7 @@ checkImage("cups.png");
   assert.equal(Kart.collect(last,wallet),0);
   assert.equal(wallet.kingdomCoins,112);
   assert.equal(Kart.collect({coins:3,trial:true},wallet),0);
-  wallet.kingdomCoins=Player.MAX_MONEY-1;
+  wallet.kingdomCoins=Player.MAX_REALM_BALANCE-1;
   assert.equal(Kart.collect({priorCoins:27,coins:4},wallet),1);
 }
 for(const [i,[,id]] of Kart.routes.entries()){

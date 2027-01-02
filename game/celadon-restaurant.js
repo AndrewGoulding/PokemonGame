@@ -28,16 +28,7 @@ window.CeladonRestaurant=(()=>{
       shop.pending=(shop.pending||0)+rate(shop,p);
     }
   }
-  function collect(p){
-    const shop=p.flags.celadonRestaurant;
-    if(!shop?.pending)return 0;
-    const before=p.money;
-    Player.addMoney(p,shop.pending);
-    const amount=p.money-before;
-    shop.pending-=amount;
-    shop.profits+=amount;
-    return amount;
-  }
+  function collect(p){return Barter.collect(p,p.flags.celadonRestaurant);}
   const upgrades={
     seating:{label:"More seating",cost:[20000,45000],extra:1000,tip:100},
     menu:{label:"New dish",cost:[15000,35000],extra:750,tip:100},
@@ -237,14 +228,17 @@ window.CeladonRestaurant=(()=>{
     Blue:["blue",9,"rival_late"],Red:["red_normal",9,"red"],Leaf:["green_normal",9,"green"],
     Koichi:["black_belt",10,"black_belt"],"Professor Oak":["prof_oak",9,"prof_oak"]
   };
+  function guestLook(trainer){
+    return specialLooks[trainer.name] ||
+      [trainer.name.toLowerCase().replace(". ","_"),trainer.name==="Lorelei"?9:3,
+       WORLD_TRAINERS[trainer.ids[0]].pic];
+  }
   function guest(p){
     const visit=p.flags.restaurantVisit;
     if(!visit?.name)return;
     const trainer=RaidDens.leaders(p.flags).find(t=>t.name===visit.name);
     if(!trainer)return;
-    const [sprite,frames,pic]=specialLooks[trainer.name] ||
-      [trainer.name.toLowerCase().replace(". ","_"),trainer.name==="Lorelei"?9:3,
-       WORLD_TRAINERS[trainer.ids[0]].pic];
+    const [sprite,frames,pic]=guestLook(trainer);
     return {id:100,...seats[visit.seat],sprite,width:16,height:32,frames,
       script:"CeladonRestaurant_Guest",trainerName:trainer.label,pic};
   }
@@ -328,5 +322,5 @@ window.CeladonRestaurant=(()=>{
     }
     return "+"+complete(s,t);
   }
-  return {price,requiredLevel,serviceInterval,serviceChance,stepsPerPayout,income,buy,migrate,step,collect,invest,upgrades,rate,syncMap,visit,guest,guestDialogue,aisle,strip,open,advance,serve,nextTip};
+  return {price,requiredLevel,serviceInterval,serviceChance,stepsPerPayout,income,buy,migrate,step,collect,invest,upgrades,rate,syncMap,visit,guest,guestLook,guestDialogue,aisle,strip,open,advance,serve,nextTip};
 })();

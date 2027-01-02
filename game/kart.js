@@ -1289,7 +1289,7 @@ window.Kart = (() => {
   function collect(r,wallet){
     if(r.trial||r.paid)return 0;
     r.paid=true;
-    const earned=Math.min(Player.MAX_MONEY-wallet.kingdomCoins,(r.priorCoins??0)+r.coins);
+    const earned=Math.min(Player.MAX_REALM_BALANCE-wallet.kingdomCoins,(r.priorCoins??0)+r.coins);
     wallet.kingdomCoins+=earned;
     return earned;
   }

@@ -273,7 +273,7 @@ window.DuelRun=(()=>{
     // Older drafts paid 5,000 DP before the fee was saved. Fixed decks were free.
     const refund=won?(run.entryFee??(drafted?5000:0)):0;
     const total=run.dp+(run.spentDP||0)+refund;
-    const dp=Math.min(total,Player.MAX_MONEY-r.dp);
+    const dp=Math.min(total,Player.MAX_REALM_BALANCE-r.dp);
     const cards=won?run.earned.concat(drafted?run.starter:ids(legacyLists[run.starter])):run.earned;
     DuelClub.gain(r,cards);
     r.dp+=dp;

@@ -547,7 +547,7 @@
     voltorbFlip,
     tableStars,
     starNotice,
-    manageBusiness, cardShop, rouletteTable,
+    manageBusiness, collectProfits, cardShop, rouletteTable,
     pokerTable,
     blackjackTable,
     crowdLooks,
@@ -2922,6 +2922,42 @@
   const moneyBox = (x, y) => GbaMenus.fieldWindow("money", x == null ? null : { x, y, amount: player.money });
   const coinsBox = (x, y) => GbaMenus.fieldWindow("coins", x == null ? null : { x, y, amount: coins() });
 
+  async function businessPortfolio(){
+    const rows=CeladonBusinesses.portfolio(player);
+    if(!rows.length)return say("You don’t own any businesses yet.");
+    const items=[...rows.map(r=>r.name),"Back"];
+    let cursor=0;
+    for(;;){
+      Screen.say("");
+      cursor=await multichoice(null,0,0,items,{cursor,fullHeight:true,render(s,c){
+        const navy=[24,48,80],white=[248,248,240],blue=[48,96,144],gold=[248,216,112];
+        const label=(str,x,y,color,right=false)=>s.text(str,x-(right?s.textWidth(str,"small"):0),y,color,color===navy?[240,192,88]:[16,32,56],"small");
+        s.fill(0,0,240,192,navy);
+        label("BUSINESS PORTFOLIO",6,2,white);
+        label("Per 1,000 steps",234,2,gold,true);
+        ["Property","Upg.","Income","Ready"].forEach((t,i)=>label(t,[6,109,165,234][i],18,gold,i>0));
+        items.forEach((name,i)=>{
+          const y=34+i*16,r=rows[i],ink=c===i?navy:white;
+          s.fill(3,y,234,16,c===i?gold:i%2?blue:navy);
+          label(name,6,y,ink);
+          if(!r)return;
+          label(r.count+"/"+r.total,109,y,ink,true);
+          label(r.rate.toLocaleString("en-US"),165,y,ink,true);
+          const ready=r.s.pending||0;
+          label(ready>999999999?Math.floor(ready/1000000)+"M":ready.toLocaleString("en-US"),234,y,ink,true);
+        });
+        if(rows[c]){
+          label("Collect at "+rows[c].location,6,163,white);
+          label((CeladonBusinesses.steps-rows[c].s.steps)+" steps to payout",6,177,gold);
+          label("A: Records",234,177,white,true);
+        }
+      }});
+      const row=rows[cursor];
+      if(!row)return;
+      await say([row.name+" earns "+money(row.rate)+" per 1,000 steps.","Ready: "+money(row.s.pending||0)+"\nTotal collected: "+money(row.s.profits||0)]);
+    }
+  }
+
   async function pc() {
     const f = player.flags;
     for (;;) {
@@ -2929,8 +2965,8 @@
       await Screen.printed();
       clearMenu();
       const items = [f.billHelped ? "Bill's PC" : "Someone's PC", player.name + "'s PC"]
-        .concat(f.pokedex ? ["Prof. Oak's PC"] : [], (f.gameClear || f.sinnohLeagueClear) ? ["Hall of Fame"] : [], ["Log off"]);
-      const { index } = await pcMenu(items, { width: f.pokedex || player.name.length > 6 ? 14 : 13 });
+        .concat(f.pokedex ? ["Prof. Oak's PC"] : [], (f.gameClear || f.sinnohLeagueClear) ? ["Hall of Fame"] : [], f.gameClear || CeladonBusinesses.portfolio(player).length ? ["Business Portfolio"] : [], ["Log off"]);
+      const { index } = await pcMenu(items, { width: items.includes("Business Portfolio") ? 18 : f.pokedex || player.name.length > 6 ? 14 : 13 });
       const v = index < 0 ? "Log off" : items[index];
       if (v === "Log off") { sfx("se_pc_off"); Screen.say(""); return; }
       sfx("se_pc_login");
@@ -2941,6 +2977,8 @@
       } else if (index === 1) {
         await say("Accessed {PLAYER}'s PC.");
         await playersPc();
+      } else if (v === "Business Portfolio") {
+        await businessPortfolio();
       } else if (items[index] === "Hall of Fame") {
         // (FireRed's PC: the Hall of Fame's records, the newest first.)
         Screen.say("");
@@ -4823,9 +4861,7 @@
         ["Work a shift","Collect profits","Investments","Records","Leave"]);
       if(choice===0)break;
       if(choice===1){
-        const amount=R.collect(player);
-        if(shop.pending)await say("Your wallet is full. I’ll hold the remaining "+money(shop.pending)+" for you.");
-        else await say(amount?"Here’s your share! You received "+money(amount)+".":"No profits to collect yet.");
+        await collectProfits();
         continue;
       }
       if(choice===3){
@@ -5494,6 +5530,10 @@
   for (const map of Object.values(WORLD_MAPS)) if (["hub","yugioh","kamurocho","bikini","alefgard"].includes(map.realm))
     for (const obj of [...map.signs,...map.triggers,...map.people]) if (obj.script) SPECIAL.add(obj.script);
   for (const id of ["Machine","Sign","Scientist"]) SPECIAL.add("TimeMachine_EventScript_"+id);
+  SPECIAL.add("CeladonCity_Hotel_EventScript_Receptionist");
+  SPECIAL.add("SilphCo_1F_EventScript_Receptionist");
+  SPECIAL.add("VermilionCity_EventScript_Sailor");
+  SPECIAL.add("SSAnne_1F_Corridor_EventScript_Sailor");
   SPECIAL.add("CeladonCity_DepartmentStore_1F_EventScript_Receptionist");
   SPECIAL.add("CeladonCity_GameCorner_EventScript_InfoClerk");
   PokemonClub.members.forEach((_,i)=>SPECIAL.add("PokemonClub_"+i));
@@ -13973,7 +14013,7 @@
     setDynamicWarp: (mapConst, x, y) => { const name = window.JOHTO_SCRIPTS.mapConsts[mapConst]; if (name) setDynamicWarp({ map: name, x, y }); },
     dynamicWarpMap: () => (player.flags.dynamicWarp || {}).map,
     money: () => player.money,
-    addMoney: (n) => { player.money = Math.max(0, Math.min(999999, player.money + n)); },
+    addMoney: (n) => { Player.addMoney(player,n); },
     coins: () => coins(),
     addCoins: (n) => addCoins(n),
     // (The Game Corner: the Coins window at the top right, Voltorb Flip, a prize's pocket.)

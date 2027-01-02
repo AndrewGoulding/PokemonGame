@@ -120,7 +120,7 @@ for (const y of [12,13]) {
     assert.equal(p.money,6*price-1);
   }
   p.money=100;
-  r.shinyObjects=Player.MAX_MONEY;
+  r.shinyObjects=Player.MAX_REALM_BALANCE;
   assert(!Realms.convert(p,"money","shinyObjects",100));
   r.yen=Realms.MAX_YEN-19;
   assert(!Realms.convert(p,"money","yen",1));
@@ -404,7 +404,7 @@ assert.deepEqual(legacy.realms.decks,r.decks);
   assert.equal(shop.sell(inventory,a,1),5);
   assert.equal(inventory.trunk[a],3);
   assert.equal(inventory.dp,105);
-  const full={...inventory,dp:Player.MAX_MONEY,trunk:{[rare]:8}};
+  const full={...inventory,dp:Player.MAX_REALM_BALANCE,trunk:{[rare]:8}};
   assert.equal(shop.sell(full,rare,1),0);
   assert.equal(shop.sellExtras(full),null);
   assert.equal(full.trunk[rare],8);
@@ -414,7 +414,7 @@ assert.deepEqual(legacy.realms.decks,r.decks);
     for(const n of [0,-1,1.5,4,"2"]) assert.equal(shop.sellPacks(wallet,key,n),0);
     assert.equal(shop.sellPacks(wallet,"unknown",1),0);
     assert.equal(shop.sellPacks({...wallet,area:"hub"},key,1),0);
-    assert.equal(shop.sellPacks({...wallet,dp:Player.MAX_MONEY},key,1),0);
+    assert.equal(shop.sellPacks({...wallet,dp:Player.MAX_REALM_BALANCE},key,1),0);
     assert.equal(wallet.packs[key],3);
     assert.equal(shop.sellPacks(wallet,key,2),price);
     assert.equal(wallet.packs[key],1);

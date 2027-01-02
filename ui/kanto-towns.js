@@ -919,7 +919,7 @@
     }
 
     // Out on the dock with HM01: the ship sails off, and you head back up the pier.
-    function ssAnneDeparting() { return !!(env.player.flags.gotHM01 && !env.player.flags.ssAnneDeparted); }
+    function ssAnneDeparting() { return !!(env.player.flags.gotHM01 && !env.player.flags.ssAnneBusiness && !env.player.flags.ssAnneDeparted); }
 
     async function ssAnneDeparts() {
       const f = env.player.flags, at = Overworld.position();

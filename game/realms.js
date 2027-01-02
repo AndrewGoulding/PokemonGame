@@ -31,7 +31,7 @@ window.Realms = (() => {
   }
   const spawn=area=>area==="hub"?TIME_MACHINE.hub:area==="alefgard"?Alefgard.spawn:{x:7,y:5};
   const MAX_YEN=999999999, YEN_RATE=20;
-  const cap=key=>key==="yen"?MAX_YEN:key==="poke"?RescueBag.maxMoney:Player.MAX_MONEY;
+  const cap=key=>key==="yen"?MAX_YEN:key==="poke"?RescueBag.maxMoney:key==="money"?Player.MAX_MONEY:Player.MAX_REALM_BALANCE;
   const balance=(n,key)=>Number.isSafeInteger(n) && n>=0 ? Math.min(cap(key),n) : 0;
   function load(raw,oldBag) {
     const area = ["hub","duel","kamurocho","bikini","alefgard"].includes(raw?.area) ? raw.area : "pokemon";
@@ -269,7 +269,7 @@ window.Realms = (() => {
     alefgard:["alefgardCleared"]
   };
   const pokemonAssets=new Set(["coins","bp","miningXp","farmingXp","fishingXp","pokemonCards",
-    "berryFarm","sinnohBerries","celadonStore","celadonGameCorner","celadonRestaurant",
+    "berryFarm","sinnohBerries","celadonStore","celadonGameCorner","celadonHotel","pewterMuseum","ssAnneBusiness","silphBusiness","celadonRestaurant",
     "dayCare","dayCare2","johtoDayCare","sinnohDayCare","unovaDayCare","registered"]);
   function resetTrainerAssets(p,initial){
     // Quest items and HMs can be unobtainable once their events have fired.

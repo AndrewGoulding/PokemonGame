@@ -110,7 +110,7 @@ window.KameGame = (() => {
     // Preserve old tokens' pack purchasing power once. Never serialize the old wallet.
     if (raw.tokens && typeof raw.tokens === "object") {
       for (const [rarity, value] of Object.entries({c:15,r:100,s:300,u:300,x:300}))
-        r.dp = Math.min(Player.MAX_MONEY, r.dp + count(raw.tokens[rarity])*value);
+        r.dp = Math.min(Player.MAX_REALM_BALANCE, r.dp + count(raw.tokens[rarity])*value);
     }
     // An inventory, even empty, supersedes the legacy Bag after the first migration.
     if (!raw.packs && oldBag) for (const item of OLD_PACK_ITEMS) {
@@ -143,7 +143,7 @@ window.KameGame = (() => {
   function sell(r, no, n,p) {
     if (r.area !== "duel" || !count(no) || !count(n) || n > available(r,no)) return 0;
     const dp = Barter.sell(p,SELL_DP[YUGIOH_RARITY[no]]) * n;
-    if (!count(dp) || r.dp + dp > Player.MAX_MONEY) return 0;
+    if (!count(dp) || r.dp + dp > Player.MAX_REALM_BALANCE) return 0;
     r.trunk[no] -= n;
     if (!r.trunk[no]) delete r.trunk[no];
     r.dp += dp;
@@ -163,7 +163,7 @@ window.KameGame = (() => {
       dp += price*n;
     }
     // Keep every copy if the wallet cannot accept the full payment.
-    if (r.dp + dp > Player.MAX_MONEY) return null;
+    if (r.dp + dp > Player.MAX_REALM_BALANCE) return null;
     for (const [no,n] of sales) r.trunk[no] -= n;
     r.dp += dp;
     for(const [,n,price] of sales)Barter.earn(p,n,n*price);
@@ -173,7 +173,7 @@ window.KameGame = (() => {
   function sellPacks(r,key,n,p) {
     if (r.area!=="duel" || !PACK_SETS.includes(key) || !count(n) || n>count(r.packs?.[key])) return 0;
     const dp=packSellPrice(key,p)*n;
-    if (!count(dp) || r.dp+dp>Player.MAX_MONEY) return 0;
+    if (!count(dp) || r.dp+dp>Player.MAX_REALM_BALANCE) return 0;
     r.packs[key]-=n;
     if (!r.packs[key]) delete r.packs[key];
     r.dp+=dp;

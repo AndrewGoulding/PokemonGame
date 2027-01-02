@@ -61,7 +61,7 @@ window.RealmScreen = (() => {
         if(!progress)return result;
         if(result.winner===0){
           if(!round){
-            progress.dp=Math.min(student?800:KameGame.characterDP(p.flags,opponent.name),Player.MAX_MONEY-r.dp);
+            progress.dp=Math.min(student?800:KameGame.characterDP(p.flags,opponent.name),Player.MAX_REALM_BALANCE-r.dp);
             r.dp+=progress.dp;
             progress.tokens=progress.packToken?1:0;
           }

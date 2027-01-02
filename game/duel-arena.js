@@ -111,7 +111,7 @@ window.DuelArena=(()=>{
         delete f.duelLimited;
       }
     }else return;
-    dp=Math.min(dp,Player.MAX_MONEY-r.dp);
+    dp=Math.min(dp,Player.MAX_REALM_BALANCE-r.dp);
     tokens=Math.min(tokens,Number.MAX_SAFE_INTEGER-(r.packTokens||0));
     r.dp+=dp;
     r.packTokens=(r.packTokens||0)+tokens;

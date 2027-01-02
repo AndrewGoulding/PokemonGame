@@ -25,7 +25,8 @@
   // and so are the Explorer Kit (for digging in cave walls) and the Fishing Rod.
   // No Poké Balls: as in FireRed, the first ones come from Prof. Oak with the Pokédex.
   const STARTING_BAG = { "exp-share": 1, "explorer-kit": 1, "berry-pouch": 1, "fishing-rod": 1 };
-  const MAX_MONEY = 9999999;
+  const MAX_MONEY = 999999999;
+  const MAX_REALM_BALANCE = 9999999;
   const MAX_ITEM_COUNT = 999;
   // The item storage in your PC starts with a Potion, as in FireRed.
   const STARTING_PC_ITEMS = { "potion": 1 };
@@ -547,7 +548,7 @@
     player.repelSteps = Math.max(0, data.repelSteps | 0);
     player.lureSteps = Math.max(0, data.lureSteps | 0);
     player.playTimeMs = Math.max(0, +data.playTimeMs || 0);
-    for(const key of ["celadonStore","celadonGameCorner"]){
+    for(const key of ["celadonStore","celadonGameCorner","celadonHotel","pewterMuseum","ssAnneBusiness","silphBusiness"]){
       if(player.flags[key])player.flags[key]={...player.flags[key]};
     }
     if(player.flags.celadonRestaurant){
@@ -685,7 +686,7 @@
     newGamePlus, KEPT_KEY_ITEMS,
     STEPS_PER_HOUR, STEPS_PER_DAY, playedMs, gameTime, advanceClock, shoalHighTide,
     REGION_BADGES, LEVEL_CAPS, gymCap, levelCap,
-    MAX_MONEY, VERSION, LOOKS, PLAYER_LOOK, RIVAL_NAME, PARTY_SIZE, BOX_COUNT, BOX_SIZE, STARTING_MONEY, STARTING_BAG, STARTING_PC_ITEMS, NEW_GAME_LOCATION, HOME, CENTERS,
+    MAX_MONEY, MAX_REALM_BALANCE, VERSION, LOOKS, PLAYER_LOOK, RIVAL_NAME, PARTY_SIZE, BOX_COUNT, BOX_SIZE, STARTING_MONEY, STARTING_BAG, STARTING_PC_ITEMS, NEW_GAME_LOCATION, HOME, CENTERS,
     create, markSeen, markCaught, hasCaught, nationalDex, KANTO_DEX_COUNT, dexNumber, dexCount, dexRating, hasAllMons, receive, deposit, withdraw, swapWithBox, healBoxes, release, boxCount, firstEmpty, boxed,
     itemCount, addItem, canReceiveItem, receiveItem, storeItem, beginReceipts, takeReceipts, removeItem, depositItem, withdrawItem, addMoney, prizeMoney, blackoutLoss, serialize, load
   };

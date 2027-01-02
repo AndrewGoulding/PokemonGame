@@ -50,7 +50,7 @@ window.QuickDuel = (() => {
     d.last=mine.name+(damage>0?" dealt "+damage:damage<0?" took "+(-damage):" • No damage");
     if (!d.lp || !d.rival || !d.foes.length) {
       d.result=d.lp===d.rival?"Draw":d.lp>d.rival?"Victory":"Defeat";
-      d.reward=d.result==="Victory"?Math.min(50,Player.MAX_MONEY-r.dp):0;
+      d.reward=d.result==="Victory"?Math.min(50,Player.MAX_REALM_BALANCE-r.dp):0;
       r.dp+=d.reward;
     } else d.hand[index]=d.deck.pop();
   }

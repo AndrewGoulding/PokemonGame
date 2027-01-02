@@ -1,5 +1,5 @@
 // One skill on the trainer save, shared by the realm wallets. Only settled
-// purchases and sales earn XP. Quotes and gifts never do.
+// purchases, sales and profit collections earn XP. Quotes and gifts never do.
 window.Barter=(()=>{
   "use strict";
   // Keep earned XP on existing saves. Each step costs 8% more than the last.
@@ -22,6 +22,21 @@ window.Barter=(()=>{
   // limit each trade so a large wallet cannot max out the skill in one go.
   const exchange=(p,value)=>award(p,Math.min(10,Math.ceil(value/1000)));
   const service=(p,served)=>award(p,3*served);
+  // Credit only money that fits in the wallet. Partial payments carry
+  // their remainder forward so splitting a payment never changes total XP.
+  function collect(p,s){
+    if(!s?.pending)return 0;
+    const before=p.money;
+    Player.addMoney(p,s.pending);
+    const paid=p.money-before;
+    if(!paid)return 0;
+    s.pending-=paid;
+    s.profits=(s.profits||0)+paid;
+    const credit=(s.xpRemainder||0)+paid;
+    s.xpRemainder=credit%100;
+    award(p,Math.floor(credit/100));
+    return paid;
+  }
   function earn(p,n,total){
     if(!p?.flags||!Number.isSafeInteger(n)||n<=0||!Number.isSafeInteger(total)||total<=0)return;
     // Two XP per item plus up to eight more for higher-value goods.
@@ -40,5 +55,5 @@ window.Barter=(()=>{
     return "Lv. "+lv+(lv===100?"  MAX":"");
   }
   const required=(p,n)=>"You need Barter Lv. "+n+" to buy this business. You're Lv. "+level(p)+". Buy or sell items to level up.";
-  return {LEVELS,xp,level,percent,buy,sell,profit,earn,exchange,service,required,progress,martPrice};
+  return {LEVELS,xp,level,percent,buy,sell,profit,collect,earn,exchange,service,required,progress,martPrice};
 })();

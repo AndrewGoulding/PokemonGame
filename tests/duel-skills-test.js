@@ -291,7 +291,7 @@ async function test(){
     const count=()=>Object.values(p.realms.trunk).reduce((n,v)=>n+v,0);
     const before=count();
     const messages=[];
-    global.Player={MAX_MONEY:999999};
+    global.Player={MAX_REALM_BALANCE:9999999};
     global.CardShop={results(){},close(){}};
     global.Screen={read:m=>messages.push(m)};
     global.TrunkScreen={close(){}};

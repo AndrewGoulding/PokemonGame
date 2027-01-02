@@ -141,7 +141,7 @@
       if(++attempt<=3+(scout===2?1:0))return;
       if(hits<2+(row===2?1:0))return finish("Scout returned empty-handed",hits);
       const item=routes[row].split(" • ")[1],bag=r.streetItems??={};
-      if((bag[item]||0)>=Player.MAX_MONEY)return finish("Bag full",hits);
+      if((bag[item]||0)>=Player.MAX_REALM_BALANCE)return finish("Bag full",hits);
       bag[item]=(bag[item]||0)+1;
       finish("Found "+item+"!",hits);
     }

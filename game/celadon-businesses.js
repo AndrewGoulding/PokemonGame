@@ -28,11 +28,79 @@ window.CeladonBusinesses=(()=>{
       {id:"roulette",label:"Roulette",cost:70000,extra:1750,area:[3,9,4,1]}
     ]
   };
+  const hotel={
+    flag:"celadonHotel",name:"Celadon Hotel",location:"Celadon Hotel front desk",requiredLevel:40,price:350000,income:6000,
+    upgrades:[
+      {id:"rooms",label:"Renovated rooms",cost:45000,extra:1500},
+      {id:"floors",label:"Extra floors",cost:90000,extra:3000},
+      {id:"staff",label:"Housekeeping",cost:50000,extra:1500},
+      {id:"pool",label:"Swimming pool",cost:65000,extra:2000},
+      {id:"penthouse",label:"Penthouse",cost:110000,extra:3500},
+      {id:"guests",label:"Celebrity guests",cost:85000,extra:2500}
+    ]
+  };
+  const fossils=["helix-fossil","dome-fossil","old-amber","root-fossil","claw-fossil","skull-fossil","armor-fossil"];
+  const museum={
+    flag:"pewterMuseum",name:"Pewter Museum",location:"Pewter Museum ticket counter",requiredLevel:50,price:500000,income:5000,
+    upgrades:[
+      {id:"exhibits",label:"More exhibits",cost:75000,extra:2000},
+      {id:"archaeologists",label:"Archaeologists",cost:100000,extra:2500},
+      {id:"expeditions",label:"Expeditions",cost:200000,extra:5000}
+    ]
+  };
+  const anne={
+    flag:"ssAnneBusiness",name:"S.S. Anne",location:"Vermilion pier or ship lobby",requiredLevel:80,price:2500000,income:20000,
+    upgrades:[
+      {id:"renovations",label:"Renovations",cost:200000,extra:4000},
+      {id:"suites",label:"Luxury suites",cost:300000,extra:6000},
+      {id:"trainers",label:"Guest trainers",cost:250000,extra:5000},
+      {id:"casino",label:"Casino",cost:350000,extra:7000},
+      {id:"tournament",label:"Battle tournament",cost:400000,extra:8000},
+      {id:"routes",label:"Overseas routes",cost:500000,extra:10000}
+    ]
+  };
+  const silph={
+    flag:"silphBusiness",name:"Silph Co.",location:"Silph Co. 1F reception",requiredLevel:90,price:5000000,income:35000,
+    upgrades:[
+      {id:"balls",label:"Ball factory",cost:400000,extra:8000,item:"quick-ball"},
+      {id:"medicine",label:"Medicine",cost:450000,extra:9000,item:"full-restore"},
+      {id:"evolution",label:"Evolution research",cost:500000,extra:10000,item:"moon-stone"},
+      {id:"machines",label:"Advanced TMs",cost:550000,extra:11000,item:"tm24"},
+      {id:"prototype",label:"Prototype tech",cost:650000,extra:12000,item:"pp-up"},
+      {id:"distribution",label:"Distribution",cost:750000,extra:15000}
+    ]
+  };
+  const properties=[store,corner,hotel,museum,anne,silph];
+  function donate(p,id){
+    const s=p.flags.pewterMuseum,i=fossils.indexOf(id);
+    if(!s||i<0||(s.exhibitsMask&(1<<i))||!Player.itemCount(p,id))return false;
+    Player.removeItem(p,id,1);
+    s.exhibitsMask|=1<<i;
+    return true;
+  }
+  function portfolio(p){
+    const rows=[],r=p.flags.celadonRestaurant,R=CeladonRestaurant;
+    if(r){
+      const ids=Object.keys(R.upgrades);
+      rows.push({name:"Restaurant",location:"Celadon Restaurant chef",s:r,rate:R.rate(r,p),
+        count:ids.reduce((n,id)=>n+(r[id]||0),0),total:ids.reduce((n,id)=>n+R.upgrades[id].cost.length,0)});
+    }
+    for(const b of properties){
+      const s=state(p,b);
+      if(s)rows.push({name:b.name,location:b.location||(b===store?"Celadon Dept. Store 1F":"Celadon Game Corner desk"),
+        s,rate:rate(p,b),count:b.upgrades.filter((u,i)=>active(p,b,i)).length,total:b.upgrades.length});
+    }
+    return rows;
+  }
   const wings=["health-wing","muscle-wing","resist-wing","genius-wing","clever-wing","swift-wing"];
   const steps=CeladonRestaurant.stepsPerPayout;
   const state=(p,b)=>p.flags[b.flag];
   const active=(p,b,i)=>b===store?i<(state(p,b)?.tier||0):!!state(p,b)?.[b.upgrades[i].id];
-  const rate=(p,b)=>Barter.profit(p,b.upgrades.reduce((sum,u,i)=>sum+(active(p,b,i)?u.extra:0),b.income));
+  function rate(p,b){
+    const income=b.upgrades.reduce((sum,u,i)=>sum+(active(p,b,i)?u.extra:0),b.income);
+    const exhibits=b===museum?fossils.filter((_,i)=>state(p,b)?.exhibitsMask&(1<<i)).length:0;
+    return Barter.profit(p,income+500*exhibits);
+  }
   function buy(p,b){
     if(!p.flags.gameClear||Barter.level(p)<b.requiredLevel||state(p,b)||p.money<b.price)return false;
     Player.addMoney(p,-b.price);
@@ -48,23 +116,25 @@ window.CeladonBusinesses=(()=>{
     return true;
   }
   function step(p){
-    for(const b of [store,corner]){
+    for(const b of properties){
       const s=state(p,b);
       if(s&&++s.steps>=steps){
         s.steps-=steps;
         s.pending+=rate(p,b);
+        s.cycles=(s.cycles||0)+1;
+        if(b===museum&&s.expeditions){
+          s.digSteps=(s.digSteps||0)+1;
+          if(s.digSteps>=(s.archaeologists?3:5)){
+            s.digSteps=0;
+            // Queue one digit per find so a full Bag never rerolls a fossil.
+            s.finds=(s.finds||"")+Math.floor(Math.random()*fossils.length);
+          }
+        }
+        if(b===silph&&b.upgrades.some(u=>u.item&&s[u.id]))s.samples=(s.samples||0)+(s.distribution?2:1);
       }
     }
   }
-  function collect(p,b){
-    const s=state(p,b),before=p.money;
-    if(!s?.pending)return 0;
-    Player.addMoney(p,s.pending);
-    const paid=p.money-before;
-    s.pending-=paid;
-    s.profits+=paid;
-    return paid;
-  }
+  function collect(p,b){return Barter.collect(p,state(p,b));}
   function stock(p,person){
     const counter=person.script.split("_EventScript_")[1];
     const list=counter==="ClerkVitamins"?wings.slice():person.mart.slice();
@@ -103,5 +173,5 @@ window.CeladonBusinesses=(()=>{
     }
     maps[room]=m;
   }
-  return {store,corner,buy,invest,collect,steps,step,rate,state,active,stock,room,syncRoom};
+  return {store,corner,hotel,museum,anne,silph,properties,portfolio,donate,fossils,buy,invest,collect,steps,step,rate,state,active,stock,room,syncRoom};
 })();

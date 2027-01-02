@@ -4,6 +4,85 @@
   "use strict";
 
   function create(env) {
+    async function collectProfits(b){
+      const p=env.player,xp=Barter.xp(p),lv=Barter.level(p);
+      const s=b?CeladonBusinesses.state(p,b):p.flags.celadonRestaurant;
+      const paid=b?CeladonBusinesses.collect(p,b):CeladonRestaurant.collect(p);
+      if(paid){
+        await env.persist();
+        const earned=Barter.xp(p)-xp;
+        await env.say("You received "+env.money(paid)+"!"+(earned?"\nEarned "+earned+" Barter XP!":""));
+        if(Barter.level(p)>lv)await env.say("Barter rose to Lv. "+Barter.level(p)+"!");
+      }
+      if(s.pending)await env.say("Your wallet is full. I’ll hold the remaining "+env.money(s.pending)+".");
+      else if(!paid)await env.say("No profits to collect yet.");
+    }
+
+    async function guestBattles(s,n){
+      const trainers=RaidDens.leaders(env.player.flags);
+      if(trainers.length<n)return env.say("Unlock more raid guests to host these battles.");
+      for(let i=0;i<n;i++){
+        const t=trainers[((s.cycles||0)+i)%trainers.length];
+        if(!env.canBattle())return env.say("Your Pokémon are too tired to battle.");
+        if(!await env.confirm("Battle "+t.label+"?"))return;
+        const team=RaidDens.strongestTeam(t).map(m=>m.ivs?m:
+          Object.assign(Party.create(m.species,m.level),m.item?{item:m.item}:{}));
+        const pic=CeladonRestaurant.guestLook(t)[2];
+        const result=await env.battle("trainer",{foe:{name:t.label,pic,team},defeatText:["What a match!"]});
+        if(result!=="won")return;
+      }
+      if(n>1)await env.say("Three straight wins! You’re the cruise champion!");
+    }
+
+    async function businessServices(b,s){
+      const B=CeladonBusinesses,p=env.player;
+      if(b===B.museum){
+        const remaining=B.fossils.filter((id,i)=>!(s.exhibitsMask&(1<<i)));
+        const held=remaining.filter(id=>Player.itemCount(p,id)),find=s.finds?.length?B.fossils[+s.finds[0]]:null;
+        const options=held.map(id=>"Donate "+Bag.name(id));
+        if(find)options.push("Claim "+Bag.name(find));
+        if(!options.length)return env.say(remaining.length?"Bring a new fossil for our exhibits! Each donation adds "+env.money(Barter.profit(p,500))+" per 1,000 steps.":"Our fossil collection is complete!");
+        const i=await env.multichoice((7-remaining.length)+"/7 fossils displayed. Each adds "+env.money(Barter.profit(p,500))+" per 1,000 steps.",0,0,[...options,"Back"],{shown:5});
+        if(held[i]){
+          if(!await env.confirm("Permanently donate one "+Bag.name(held[i])+"?")||!B.donate(p,held[i]))return;
+          await env.persist();
+          return env.say("Thank you! The new exhibit is open.");
+        }
+        if(find&&i===held.length){
+          if(!Player.receiveItem(p,find,1))return env.say("There’s no room in your Bag.");
+          s.finds=s.finds.slice(1);
+          await env.persist();
+          return env.say("You received "+Bag.name(find)+" from the expedition!");
+        }
+        return;
+      }
+      if(b===B.silph){
+        const lines=b.upgrades.filter(u=>u.item&&s[u.id]);
+        if(!lines.length)return env.say("Invest in a production line to get a sample every 1,000 steps. Distribution doubles output.");
+        if(!s.samples)return env.say("The next delivery arrives in "+(B.steps-s.steps)+" steps.");
+        const i=await env.multichoice("Samples available: "+s.samples,0,0,[...lines.map(u=>Bag.name(u.item)),"Back"],{shown:5});
+        if(!lines[i])return;
+        const id=lines[i].item;
+        if(!Player.receiveItem(p,id,1))return env.say("There’s no room in your Bag.");
+        s.samples--;
+        await env.persist();
+        return env.say("You received "+Bag.name(id)+"!");
+      }
+      if(b===B.hotel)return guestBattles(s,1);
+      const actions=[];
+      if(Overworld.position().map==="VermilionCity")actions.push(["Board ship",()=>Overworld.teleport({map:"SSAnne_Exterior",x:32,y:8,facing:"down"})]);
+      if(s.trainers)actions.push(["Guest battle",()=>guestBattles(s,1)]);
+      if(s.tournament)actions.push(["Tournament",()=>guestBattles(s,3)]);
+      if(s.casino)actions.push(["Slots",()=>slotMachine(1)]);
+      if(s.routes){
+        actions.push(["Ferry connections",()=>env.vermilionSeagallop(false)]);
+        if(p.flags.johto)actions.push(["Olivine connection",()=>env.ssAquaToOlivine()]);
+      }
+      if(!actions.length)return env.say("Invest in ship activities to open more services.");
+      const i=await env.multichoice("Welcome aboard!",0,0,[...actions.map(a=>a[0]),"Back"],{shown:5});
+      if(actions[i])await actions[i][1]();
+    }
+
     async function manageBusiness(b,greeting){
       const B=CeladonBusinesses,p=env.player,money=env.money;
       if(!p.flags.gameClear&&!B.state(p,b)){
@@ -22,13 +101,11 @@
       const s=B.state(p,b);
       for(;;){
         const left=B.steps-s.steps;
+        const service=b===B.museum?"Fossils":b===B.silph?"Production":b===B.anne?"Ship services":b===B.hotel&&s.guests?"Guest battle":null;
         const choice=await env.multichoice("Ready: "+money(s.pending)+"\n"+money(B.rate(p,b))+" in "+left+(left===1?" step.":" steps."),0,0,
-          ["Collect profits","Investments","Records","Leave"]);
+          ["Collect profits","Investments","Records",...(service?[service]:[]),"Leave"]);
         if(choice===0){
-          const paid=B.collect(p,b);
-          if(paid)await env.say("You received "+money(paid)+"!");
-          if(s.pending)await env.say("Your wallet is full. I’ll hold the remaining "+money(s.pending)+".");
-          else if(!paid)await env.say("No profits to collect yet.");
+          await collectProfits(b);
         }else if(choice===1){
           const options=b.upgrades.map((u,i)=>{
             const label=b===B.store?(i+1)+". "+u.label:u.label;
@@ -41,15 +118,29 @@
           if(B.active(p,b,i)){await env.say("You already own that upgrade.");continue;}
           if(b===B.store&&s.tier!==i){await env.say("Purchase tier "+(s.tier+1)+" first.");continue;}
           if(p.money<u.cost){await env.say("You need "+money(u.cost)+" for that upgrade.");continue;}
-          const addition=u.id==="cards"?"Pokémon Cards at the 2F item counter":u.floor?u.label+" on "+u.floor:u.label+" table in the card room";
+          const addition=b.location?u.label:u.id==="cards"?"Pokémon Cards at the 2F item counter":u.floor?u.label+" on "+u.floor:u.label+" table in the card room";
           await env.say(addition+" will earn an extra "+money(Barter.profit(p,u.extra))+" every "+B.steps+" steps.");
+          const benefit={
+            expeditions:"A team brings back a fossil every 5,000 steps.",
+            archaeologists:"When funded, expeditions return every 3,000 steps.",
+            guests:"Challenge a visiting trainer at the front desk. Guests rotate every 1,000 steps.",
+            trainers:"Challenge a guest trainer aboard the ship. Guests rotate every 1,000 steps.",
+            tournament:"Take on three trainers in a row aboard the ship.",
+            routes:"Book connections to ports you’ve unlocked.",
+            casino:"Play slots with your Coin Case aboard the ship.",
+            distribution:"Double the number of samples delivered by your production lines."
+          }[u.id];
+          if(benefit)await env.say(benefit);
+          if(u.item)await env.say("Choose "+Bag.name(u.item)+" when you collect a production sample.");
           if(await env.confirm("Invest "+money(u.cost)+" in "+u.label+"?")&&B.invest(p,b,i)){
-            B.syncRoom(p);
+            if(b===B.corner)B.syncRoom(p);
             await env.persist();
             await env.say(addition+" now available!");
           }
         }else if(choice===2){
           await env.say(b.name+"\nTotal collected: "+money(s.profits));
+        }else if(choice===3&&service){
+          return businessServices(b,s);
         }else return;
       }
     }
@@ -533,7 +624,7 @@
     }
 
     return {
-      manageBusiness, cardShop, rouletteTable,
+      manageBusiness, collectProfits, cardShop, rouletteTable,
       berryPowderMan,
       directCorner,
       chooseCrushBerry,

@@ -631,7 +631,7 @@ window.KartScreen = (() => {
         return say("Could not load "+r.track.name+". Check the kart files and try again.");
       }
       r.priorCoins=priorCoins;
-      r.walletSpace=Player.MAX_MONEY-player.realms.kingdomCoins;
+      r.walletSpace=Player.MAX_REALM_BALANCE-player.realms.kingdomCoins;
       textures.drivers=garageArt.sheet;
       const finished=await race(canvas,r,sfx,kart,textures);
       if(!finished){

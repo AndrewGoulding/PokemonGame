@@ -41,7 +41,7 @@ window.BikiniBottom = (() => {
   function collect(r,id){
     const bit=1<<id;
     if(r.shinySpots&bit)return "The stand is empty.";
-    if(r.shinyObjects>Player.MAX_MONEY-5)return "Your Shiny Objects wallet is full.";
+    if(r.shinyObjects>Player.MAX_REALM_BALANCE-5)return "Your Shiny Objects wallet is full.";
     r.shinySpots=(r.shinySpots||0)|bit;
     r.shinyObjects+=5;
     return "You found 5 Shiny Objects!";

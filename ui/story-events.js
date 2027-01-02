@@ -5,6 +5,7 @@
 
   function create(env) {
     function visible(person, map) {
+      if(person.script==="VermilionCity_EventScript_Sailor" && (env.player.flags.gameClear||env.player.flags.ssAnneBusiness))return {movement:"face_down"};
       if((map==="DH_02" || map==="SC_57" || map==="SC_KC" || map==="SC_40") &&
           Realms.awayFromDomino(env.player.flags,person.script))return false;
       // Keep the chef at the same station even when an investment rebuilds the room.
@@ -111,7 +112,7 @@
         case "FLAG_HIDE_CERULEAN_RIVAL": return false;        // only for his scene
         case "FLAG_HIDE_CERULEAN_ROCKET": return !f.gotTM28;
         case "FLAG_HIDE_SS_ANNE_RIVAL": return false;          // only for his scene (Red, here)
-        case "FLAG_HIDE_SS_ANNE": return !f.ssAnneDeparted;
+        case "FLAG_HIDE_SS_ANNE": return !f.ssAnneDeparted || !!f.ssAnneBusiness;
         // Prof. Oak's aide comes to Vermilion after Lt. Surge, to send you to his
         // colleague on Route 2 (unless you've had HM05 Flash from him already).
         // (FireRed has him gone once you've talked to him; here he stays.)
@@ -866,7 +867,7 @@
         case "PewterCity_Museum_1F_EventScript_EntranceTriggerLeft":
         case "PewterCity_Museum_1F_EventScript_EntranceTriggerMid":
         case "PewterCity_Museum_1F_EventScript_EntranceTriggerRight": {
-          if (f.museumTicket) return;
+          if (f.museumTicket || f.pewterMuseum) return;
           await Overworld.act([{ who: "player", moves: env.M("Common_Movement_WalkInPlaceFasterRight") }]);
           const ask_ = env.T("PewterCity_Museum_1F_Text_Its50YForChildsTicket");
           await env.say(ask_.slice(0, -1));
@@ -886,6 +887,8 @@
 
         // Behind the counter he tells you about Amber; at the counter, enjoy yourself.
         case "PewterCity_Museum_1F_EventScript_Scientist1":
+          if (Overworld.position().facing==="right" && (f.gameClear||f.pewterMuseum))
+            return env.manageBusiness(CeladonBusinesses.museum);
           if (Overworld.position().facing === "right") { await env.say(env.T("PewterCity_Museum_1F_Text_PleaseEnjoyYourself")); return; }
           await env.say(env.T("PewterCity_Museum_1F_Text_DoYouKnowWhatAmberIs").slice(0, -1));
           await env.say(env.T((await env.confirm(env.fill(env.T("PewterCity_Museum_1F_Text_DoYouKnowWhatAmberIs").slice(-1)[0])))
@@ -1142,6 +1145,18 @@
         case "CeladonCity_PokemonCenter_1F_EventScript_Nurse":
           await env.nurse(ev.map, ev.person);
           return;
+        case "CeladonCity_Hotel_EventScript_Receptionist":
+          if (!f.gameClear&&!CeladonBusinesses.state(env.player,CeladonBusinesses.hotel)) return env.say(ev.person.text);
+          return env.manageBusiness(CeladonBusinesses.hotel,ev.person.text);
+        case "SilphCo_1F_EventScript_Receptionist":
+          if (!f.gameClear&&!CeladonBusinesses.state(env.player,CeladonBusinesses.silph)) return env.say(ev.person.text);
+          return env.manageBusiness(CeladonBusinesses.silph,ev.person.text);
+        case "VermilionCity_EventScript_Sailor":
+          if (!f.gameClear&&!CeladonBusinesses.state(env.player,CeladonBusinesses.anne)) return env.say(ev.person.text);
+          return env.manageBusiness(CeladonBusinesses.anne,ev.person.text);
+        case "SSAnne_1F_Corridor_EventScript_Sailor":
+          if (!f.gameClear&&!CeladonBusinesses.state(env.player,CeladonBusinesses.anne)) return env.say(ev.person.text);
+          return env.manageBusiness(CeladonBusinesses.anne,ev.person.text);
         case "CeladonCity_DepartmentStore_1F_EventScript_Receptionist":
           return env.manageBusiness(CeladonBusinesses.store,ev.person.text);
         case "CeladonCity_GameCorner_EventScript_InfoClerk":
@@ -1951,6 +1966,8 @@
         case "VermilionCity_EventScript_CheckTicketLeft":
         case "VermilionCity_EventScript_CheckTicketRight":
           if (env.ticketChecked) return;
+          if (f.ssAnneBusiness && await env.confirm("Board the S.S. Anne?"))
+            return Overworld.teleport({map:"SSAnne_Exterior",x:32,y:8,facing:"down"});
           if (f.ssAnneDeparted) {
             // (Then the Seagallop sails from here, with a Tri-Pass or Rainbow Pass:
             // VermilionCity_EventScript_CheckSeagallopPresentTrigger.)
