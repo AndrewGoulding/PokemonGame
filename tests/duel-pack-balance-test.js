@@ -19,7 +19,7 @@ const DM=DuelMonsters, cards=YUGIOH_CARDS.cards;
 const tiers=["common","rare","super","ultra","secret"];
 const seen=new Set();
 const unlocks={redeyes:1,darkhole:2,spellbinding:3,darkmagician:5,greed:8,mirrorforce:10,blueeyes:15,chaos:20,slifer:25};
-const sizes=[287,289,289,288,288,289,288,289,284];
+const sizes=[287,289,289,288,288,289,288,288,284];
 const commonSizes=[163,162,162,162,162,162,160,162,159];
 const prices=[150,200,250,300,400,550,700,850,1000];
 assert.deepEqual(KameGame.PACK_SETS,Object.keys(unlocks));
@@ -104,14 +104,16 @@ for(const key of KameGame.PACK_SETS){
     }
   }
 }
-assert.equal(seen.size,2591);
-const reserved=new Set([996,999,1000,1001,1956,1957,1958,2165,2181,2624,2625]);
+assert.equal(seen.size,2590);
+const reserved=new Set([996,999,1000,1001,1956,1957,1958,2165,2181,2213,2624,2625]);
 for(const id of reserved){
   assert(DM.playable(id));
   assert.equal(KameGame.packOf(id),undefined);
   assert.deepEqual(KameGame.sources(id).packs,[]);
 }
 assert.deepEqual([996,999,1000,1001].map(KameGame.rarityOf),["r","c","r","s"]);
+assert.deepEqual(KameGame.sources(2213).duelists,[]);
+assert.equal(KameGame.rarityOf(2213),"u");
 const levelTen=9*(50+5*8);
 assert.deepEqual(KameGame.award({exp:levelTen-1},{winner:1}).opened,["mirrorforce"]);
 const oldSave={area:"duel",trunk:{}};

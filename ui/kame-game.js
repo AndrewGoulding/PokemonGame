@@ -45,8 +45,8 @@ window.KameScreen = (() => {
     }
     const gained=Barter.xp(player)-startXP, level=Barter.level(player);
     if(gained>0){
-      const status=level>startLevel?"Level up! Lv. "+startLevel+" to "+level:"Still at Lv. "+level+".";
-      await CardShop.say("Earned "+gained+" Barter XP!\n"+status);
+      const status=level>startLevel?"\nLevel up! Lv. "+startLevel+" to "+level:"";
+      await CardShop.say("Earned "+gained+" Barter XP!"+status);
     }
     await CardShop.say(keeper+": Come again! And may the\nheart of the cards guide you!");
   }

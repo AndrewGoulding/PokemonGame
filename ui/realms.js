@@ -276,6 +276,7 @@ window.DominoStory = (() => {
     Screen.say("");
     const layer=document.createElement("div");
     layer.className="duel-speech";
+    if(Overworld.position().map==="SC_57")layer.classList.add("finals");
     if (tape) {
       layer.classList.add("duel-tape");
       if (tape.live) layer.classList.add("kingdom-live");
@@ -380,10 +381,10 @@ window.DominoStory = (() => {
   }
 
   async function finals(f) {
-    guest("rd_yugi",5,6,"up");
-    guest("rd_joey",9,6,"up");
-    guest("rd_tea",4,6,"up");
-    guest("sc_person_49",10,6,"up");
+    guest("rd_yugi",6,2,"down");
+    guest("rd_joey",8,2,"down");
+    guest("rd_tea",5,2,"down");
+    guest("sc_person_49",9,2,"down");
     guest("rd_weevil",5,4,"right");
     guest("rd_rex",9,4,"left");
     await speech("Joey","Quick, over here! You can see Rex's whole field from this row!");
@@ -406,22 +407,35 @@ window.DominoStory = (() => {
     await speech("Pegasus","A delightful upset, Weevil! Along with this trophy, you have the first invitation to my Duelist Kingdom tournament.");
     await speech("Yugi","Duelist Kingdom? That's the first I've heard of it.");
     Overworld.removeObject("rd_person_031");
-    await Overworld.act([
-      {who:"rd_weevil",moves:["walk_right","walk_down","face_down"]},
-      {who:"rd_rex",moves:["walk_left","walk_down","face_down"]}
-    ]);
-    await speech("Weevil","You in the front row! Still think you could beat my bug with a shoe?");
-    await speech("Rex","I'm Rex Raptor. Enjoy that trophy, Weevil. I'll be back for it.");
-    await speech("Yugi","I'm Yugi. These are my friends. We all play!");
-    await speech("Rex","Then come talk to me. I've got time for another duel.");
+    await speech("Rex","Enjoy that trophy, Weevil. Next time, I'll be ready for that trap.");
     await Overworld.act([{who:"rd_yugi",moves:["face_right"]}]);
     await speech("Yugi","Come back to Kame Game with me! Grandpa will want to hear how Weevil won.");
-    await Overworld.act([
-      {who:"rd_weevil",moves:["walk_up","walk_left","face_down"]},
-      {who:"rd_rex",moves:["walk_up","walk_right","face_down"]}
-    ]);
     f.duelFinalsSeen=true;
-    Overworld.refreshPeople();
+  }
+  // A CRT and front-loading VCR on the back-room desk.
+  let tapeStart=null;
+  function drawTV(g,x,y){
+    const rect=(dx,dy,w,h,color)=>{g.fillStyle=color;g.fillRect(x+dx,y+dy,w,h);};
+    g.save();
+    rect(102,19,39,36,"#231f28");
+    rect(103,20,37,27,"#5d6067");
+    rect(104,21,35,1,"#a2a8aa");
+    rect(105,23,29,22,"#161922");
+    rect(106,24,27,20,"#374252");
+    rect(107,25,25,18,"#293444");
+    rect(108,26,17,1,"#546170");
+    for(let i=0;i<6;i++)rect(135,25+2*i,4,1,"#30323b");
+    rect(136,42,2,1,"#94fb97");
+    rect(104,49,35,5,"#484853");
+    rect(107,50,21,2,"#0e0e14");
+    rect(132,51,5,1,"#7fe7c0");
+    if(tapeStart!==null){
+      const elapsed=performance.now()-tapeStart;
+      const depth=Math.max(0,Math.min(6,Math.floor((elapsed-180)/65)));
+      rect(108,51,19,6-depth,"#181821");
+      if(depth<4)rect(111,Math.max(51,53-depth),13,Math.min(2,4-depth),"#f3e0ad");
+    }
+    g.restore();
   }
   async function videotape(f,say) {
     guest("rd_yugi",5,5,"up");
@@ -429,7 +443,28 @@ window.DominoStory = (() => {
     await say(["Solomon: Yugi! This parcel came for you while you were at the finals.",
       "Yugi opens the parcel. Inside is a videotape addressed to him in gold ink.",
       "Yugi: Maximillion Pegasus? The creator of Duel Monsters sent me a tape?",
-      "Yugi slides the tape into the player. The shop clock stops ticking."]);
+      "Solomon: There's a TV in the back. Come on, let's see what he wants."]);
+    const counter="LOCALID_KAME_GAME_GRANDPA";
+    await Overworld.act([{who:counter,moves:["walk_up"]}]);
+    Overworld.removeObject(counter);
+    await Overworld.act([{who:"rd_yugi",moves:["walk_up","walk_up"]},
+      {who:"player",moves:["walk_left","walk_up"]}]);
+    Overworld.removeObject("rd_yugi");
+    await Overworld.act([{who:"player",moves:["walk_up","walk_up","walk_up"]}]);
+    await Overworld.teleport({map:"RD_KameTV",x:6,y:9,facing:"up"});
+    guest("rd_grandpa",5,7,"up");
+    guest("rd_yugi",6,8,"up");
+    await Overworld.act([
+      {who:"rd_grandpa",moves:["walk_up","face_right"]},
+      {who:"rd_yugi",moves:["walk_up","walk_up","walk_up","walk_right","face_up"]},
+      {who:"player",moves:["walk_up","walk_up","walk_up","face_up"]}
+    ]);
+    await say("Yugi: It's just my name on the label. Here goes...");
+    tapeStart=performance.now();
+    try{
+      await Overworld.act([{who:"rd_yugi",moves:["delay_48","walk_down","face_up"]}]);
+    }finally{tapeStart=null;}
+    await say("The VCR clicks. A face appears through the static.");
     const play=(name,time,text,portrait="pegasus",card)=>speech(name,text,card?[card]:[],{time,portrait});
     await play("Pegasus","15:00","Hello, Yugi. I've set aside fifteen minutes for our duel. If time runs out, I win.","pegasus_2");
     await play("Yugi","15:00","A duel? How can you hear me through a recording?");
@@ -441,16 +476,16 @@ window.DominoStory = (() => {
     await play("Pegasus","00:00","Time's up, Yugi. Your attack was a second too late. You lose.","pegasus_2");
     await play("Pegasus","00:00","And for my prize, I'll take your grandfather's soul.","pegasus_4");
     await Overworld.shake(8,{x:2,y:1});
-    Overworld.removeObject("LOCALID_KAME_GAME_GRANDPA");
+    Overworld.removeObject("rd_grandpa");
+    Overworld.addObject("rd_grandpa",{x:5,y:6,facing:"down"},{...actor("rd_grandpa",5,6,"down"),prone:true});
     await play("Solomon","00:00","Yugi! Can you hear me? I'm trapped inside the card!","grandpa");
     await play("Pegasus","00:00","Your grandfather's soul belongs to me now. Come to Duelist Kingdom if you want it back.","pegasus_2");
-    await say(["The tape clicks to a stop. Solomon lies motionless behind the counter.",
+    await say(["The tape clicks to a stop. Solomon lies motionless beside the TV.",
       "Yugi: Grandpa! Please wake up!",
       "Yugi: {PLAYER}, I lost the duel. Pegasus took Grandpa's soul. I'm going to get it back."]);
     await Overworld.fadeToBlack();
     f.duelSolomonSoulTaken=true;
-    Overworld.refreshPeople();
-    await Overworld.fadeFromBlack();
+    await Overworld.teleport({map:"RD_07",x:5,y:5,facing:"up"});
     await say(["Clerk: Yugi took Solomon to the hospital. I'll look after the shop while they're away.",
       "Clerk: He asked you to meet him at Domino Docks. I've marked it on your map."]);
   }
@@ -567,8 +602,18 @@ window.DominoStory = (() => {
       guest("rd_tea",9,6,"left");
       guest("sc_person_49",10,6,"left");
       await speech("Joey","Serenity sent me a tape. She's scared she'll forget what I look like before I can pay for the operation.");
-      await speech("Yugi","Here, Joey. This one's for your deck. Give it a chance when you're out of options.",["Time Wizard"]);
-      await speech("Joey","A clock with a mustache? Well, you're the expert. I'll make room.");
+      await Overworld.act([{who:"rd_joey",moves:["face_down","delay_24"]},
+        {who:"rd_yugi",moves:["face_left"]},{who:"player",moves:["face_left"]}]);
+      await speech("Joey","Last time I saw her, she was six. I told her I'd always be there for her. Some big brother, huh?");
+      await speech("Téa","Joey, she sent that tape because she knows she can count on you.");
+      await speech("Tristan","Remember how you used to carry her picture in your lunch box? Every kid at school knew that smile.");
+      await speech("Joey","I still carry it. I just don't want her to know how scared I am.");
+      await speech("Yugi","You can tell us, Joey. We'll help you get her that operation.");
+      await speech("Tristan","And when you call her, tell her we're all rooting for her.");
+      await Overworld.act([{who:"rd_joey",moves:["delay_16","face_right"]}]);
+      await speech("Joey","Thanks, guys. I'm gonna win that prize money and bring it home to her.");
+      await speech("Yugi","Then I've got something for your deck. Time Wizard. Even when you're down to your last chance, it can turn a duel around.",["Time Wizard"]);
+      await speech("Joey","Your Time Wizard? Thanks, Yug. I'll make it count.");
       await say("Joey carefully slips the card into his deck, then puts Serenity's tape back in his pocket.");
       await cutaway("cabin");
       guest("rd_weevil",11,5,"left");
@@ -590,10 +635,6 @@ window.DominoStory = (() => {
   // Compensate for the closer camera, both during the finals and on return visits.
   const finalistScale = 16/32;
   const arenaScale = sprite => sprite==="rd_weevil" || sprite==="rd_rex" ? finalistScale : 18/32;
-  const arena = [
-    {...actor("rd_weevil",5,4,"down"),drawScale:finalistScale,script:"Domino_Practice_weevil",id:93},
-    {...actor("rd_rex",9,4,"down"),drawScale:finalistScale,script:"Domino_Practice_rex",id:94}
-  ];
   const trail={
     weevil:["rd_weevil",10,5,"Weevil","","Think you can do better than Yugi?","My insects lost?! Fine. Take my Star Chip."],
     phantom:["sc_kaiba",4,5,"Ghost of Kaiba","You look surprised. Who else could hold all three Blue-Eyes?","Will you face the ghost of Kaiba?","That dragon refused my order! Who interfered with the computer?"],
@@ -894,5 +935,5 @@ window.DominoStory = (() => {
     await speech("Weevil","Afraid? I won the finals! Just wait until my little friend here grows wings.",["Petit Moth","Cocoon of Evolution","Great Moth"]);
     await say("Joey: Remember the finals, {PLAYER}? Don't give that cocoon time to hatch!");
   }
-  return {speech,cutaway,conversation,islandAfter,afterDuel,kaiba,tower,invitation,finals,videotape,voyage,drawDeck,arena,trail,castle,islandPeople,drawExit,islandScene,triumph,opening,weevilIntro};
+  return {speech,cutaway,conversation,islandAfter,afterDuel,kaiba,tower,invitation,finals,videotape,voyage,drawDeck,drawTV,trail,castle,islandPeople,drawExit,islandScene,triumph,opening,weevilIntro};
 })();

@@ -155,7 +155,6 @@ window.Realms = (() => {
     const island=f.duelKingdomArrived;
     if(script==="Domino_Kaiba" || script==="Domino_Mokuba")
       return !!island && !!f.duelKingdom && kingdom.qualified(f.duelKingdom);
-    if(script==="Domino_Practice_weevil" || script==="Domino_Practice_rex")return !!island;
     if(!/^DominoHigh_Person1[2-5]$/.test(script))return false;
     if(island || f.duelSolomonSoulTaken || (f.duelSolomonTaken && !f.duelSolomonHome) ||
         invitationPending(f) || (f.duelTournament && !f.duelFinalsSeen))return true;

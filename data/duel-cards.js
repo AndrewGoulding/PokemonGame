@@ -1152,7 +1152,7 @@ window.YUGIOH_SETS = {
       "Dark Paladin", "Electromagnetic Turtle", "Gate Guardian", "Harpie's Feather Duster",
       "Heavy Storm", "Legendary Jujitsu Master", "Monster Reborn", "Pitch-Black Warwolf",
       "Ring of Destruction", "Royal Straight Slasher", "Skill Drain", "Soul Charge",
-      "The Winged Dragon of Ra - Immortal Phoenix", "Thousand Needles", "Twin-Headed Behemoth",
+      "Thousand Needles", "Twin-Headed Behemoth",
     ],
     secret: [
       "Chaos Sorcerer", "Dragon Master Knight",
@@ -1248,6 +1248,7 @@ window.YUGIOH_SETS = {
   rarity[999] = "c";   // Andro Sphinx
   rarity[1000] = "r";  // Sphinx Teleia
   rarity[1001] = "s";  // Theinen the Great Sphinx
+  rarity[2213] = "u";  // Immortal Phoenix
   rarity[2181] = "s";  // Holactie
   const packById = {};
   for (const [key,set] of Object.entries(window.YUGIOH_SETS)) {

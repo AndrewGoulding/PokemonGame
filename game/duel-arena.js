@@ -11,6 +11,9 @@ window.DuelArena=(()=>{
       for(const key of ["yugi","tea","joey","tristan"])ids.add(key);
     if(flags.duelKaibaDefeated||flags.duelTournament)ids.add("kaiba");
     for(const key of Realms.kingdom.bracket.slice(0,flags.duelKingdom?.stage||0))ids.add(key);
+    // Old saves may list the two finalists from the former arena practice duels.
+    for(const key of ["rex","weevil"])
+      if(!flags.duelKingdomCleared && !flags.duelKingdom?.wins?.[key])ids.delete(key);
     const known=students();
     return [...ids].filter(key=>Array.isArray(YUGIOH_DUELISTS[key]?.deck)||known.includes(key));
   }

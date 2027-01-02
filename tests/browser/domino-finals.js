@@ -103,13 +103,16 @@ const T=require("./lib"),assert=require("node:assert/strict");
     await until(()=>document.querySelectorAll(".duel-speech canvas").length===2);
     assert.deepEqual(await s.eval(()=>Array.from(document.querySelectorAll(".duel-speech canvas"),c=>c.getAttribute("aria-label"))),
       ["Basic Insect","Insect Armor with Laser Cannon"]);
+    assert.equal(await s.eval(()=>Overworld.position().y),2);
+    for(const id of ["rd_joey","rd_tea","sc_person_49","rd_yugi"])
+      assert.equal(await s.eval(id=>Overworld.personPosition(id).y,id),2);
     await s.wait(500);await s.shot("final");
     await until(()=>document.querySelector("#textbox").textContent.includes("Pegasus:"));
     await s.shot("trophy");
     await until(()=>document.querySelector("#textbox").textContent.replace(/\s+/g," ").includes("Come back to Kame Game"));
     await s.shot("invitation");
     await until(()=>Game.player.flags.duelFinalsSeen && Overworld.idle());
-    for(const id of ["rd_rex","rd_weevil"])assert(await s.eval(id=>Overworld.personPosition(id),id));
+    for(const id of ["rd_rex","rd_weevil"])assert(!await s.eval(id=>Overworld.personPosition(id),id));
     assert(await s.eval(()=>Save.write(Game.player).ok));
     await s.page.reload();await s.boot();
     await s.walk("down",1);
@@ -128,6 +131,9 @@ const T=require("./lib"),assert=require("node:assert/strict");
     };
     await s.eval(()=>Screen.setCharDelay(1));
     await enterShop();
+    await until(()=>Overworld.position().map==="RD_KameTV" && document.querySelector("#textbox").textContent.includes("Here goes"));
+    assert(await s.eval(()=>Overworld.personPosition("rd_grandpa")&&Overworld.personPosition("rd_yugi")));
+    await s.shot("back-room");
     await until(()=>document.querySelector("#textbox").textContent.replace(/\s+/g," ").includes("Summoned Skull, attack"));
     await s.wait(450);await s.shot("videotape");
     await until(()=>document.querySelector("#textbox").textContent.replace(/\s+/g," ").includes("You lose"));

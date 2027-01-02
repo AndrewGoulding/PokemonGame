@@ -17,7 +17,7 @@ const A=DuelArena;
 function entrant(dp){
   const p=Player.create("RED");
   Realms.enter(p,"hub");Realms.enter(p,"duel");
-  Object.assign(p.flags,{duelTournament:true,duelFaced:["rex","mai","weevil"]});
+  Object.assign(p.flags,{duelTournament:true,duelFaced:["mako","mai","bakura"]});
   const r=p.realms;
   DuelClub.prepare(r);
   const deck=KameGame.classmate("DominoHigh_Person7").nos;

@@ -600,6 +600,7 @@
 .kingdom-duel + .duel-speech canvas {width:14%;}
 
 /* The videotape clock advances with the script, so players can read at their own pace. */
+.duel-speech.finals {justify-content:space-between; padding:2%;}
 .duel-tape { bottom:25%; background:radial-gradient(ellipse at center,#313955,#10132a 75%); }
 .tape-tv { position:absolute; inset:7% 8%; overflow:hidden; border-radius:4cqw;
   background:radial-gradient(ellipse,#4b69a1,#101436 72%); border:1cqw solid #080d1d;

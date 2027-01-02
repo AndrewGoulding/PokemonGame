@@ -30,7 +30,7 @@ const T=require("./lib"),assert=require("node:assert/strict");
     });
     await s.shot("desk");await s.press("z");await menu();await s.shot("locked");
     await choose(1);await choose(0);await idle();assert.equal(await s.eval(()=>matches.length),0);
-    await s.eval(()=>{Game.player.flags.duelFaced=["rex","weevil","mai"];});
+    await s.eval(()=>{Game.player.flags.duelFaced=["mako","bakura","mai"];});
     await talk();await choose(1);await choose(0);
     await until(()=>GbaMenus.showing==="yesno");await s.press("z");
     for(let i=0;i<3;i++){await until(()=>GbaMenus.showing==="multichoice");await choose(0);}

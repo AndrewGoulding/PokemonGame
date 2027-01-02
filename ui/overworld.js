@@ -2495,11 +2495,11 @@
     const arena = me.map === "SC_57";
     if (arena) {
       g.save();
-      // Keep the friends watching the finals above the two-line dialogue box.
-      const watching = people.some(p => p.def.localId === "rd_yugi");
-      g.translate(120, watching ? 70 : 100);
-      g.scale(ARENA_ZOOM, ARENA_ZOOM);
-      g.translate(-120, -96);
+      // Frame the upper stands and the ring together for the finals.
+      const watching = me.y===2, zoom=watching?1.6:ARENA_ZOOM;
+      g.translate(120,watching?70:100);
+      g.scale(zoom,zoom);
+      g.translate(-120,watching?-76:-96);
     }
     // A dungeon cell is 24 pixels across. Keep HUD and menus at native scale.
     if(me.map==="TinyWoods"){

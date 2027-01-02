@@ -248,7 +248,7 @@ for(const key of club.packs){
   for(const k of ["common","rare","super","ultra","secret"])
     for(const name of YUGIOH_SETS[key][k])packIds.push(DM.numberOf(name));
 }
-const reserved=[996,999,1000,1001,1956,1957,1958,2165,2181,2624,2625];
+const reserved=[996,999,1000,1001,1956,1957,1958,2165,2181,2213,2624,2625];
 assert.equal(packIds.length,1968+C.memories.length+C.videoGames.length+C.toei.length+C.manga.length+C.anime.length-reserved.length);
 {
   const trunk=Object.fromEntries(reserved.map((id,i)=>[id,i+1]));
@@ -391,7 +391,7 @@ assert.deepEqual(legacy.realms.decks,r.decks);
   const feedback=await visit(Barter.LEVELS[1]-1);
   assert(feedback.some(m=>String(m).includes("12 Barter XP!\nLevel up! Lv. 1 to 2")));
   const steady=await visit(0,Realms.load(JSON.parse(before)));
-  assert(steady.some(m=>String(m).includes("12 Barter XP!\nStill at Lv. 1.")));
+  assert(steady.some(m=>m==="Earned 12 Barter XP!"));
   assert.deepEqual(inventory.trunk,{[a]:3,[b]:3,[c]:2,[d]:3,[rare]:3});
   assert.equal(inventory.dp,90);
   assert.deepEqual(Realms.load(inventory).decks,Realms.load(JSON.parse(before)).decks);
@@ -460,7 +460,7 @@ assert.deepEqual(legacy.realms.decks,r.decks);
 })().catch(e=>{console.error(e);process.exitCode=1;});
 
 const maps=Object.values(WORLD_MAPS).filter(m=>m.realm==="yugioh");
-assert.equal(maps.length,130);
+assert.equal(maps.length,131);
 require("../ui/follower");
 const trainer=Player.create("TEST");
 trainer.party=[Party.create("Pikachu",10)];
@@ -481,18 +481,22 @@ for(const dest of [...SACRED_CARDS.areas,...RESHEF.areas,TIME_MACHINE.under,TIME
 const reachable=new Set([TIME_MACHINE.under.map,TIME_MACHINE.street.map,SACRED_CARDS.arrive.map,
   ...SACRED_CARDS.areas.map(a=>a.map),...RESHEF.areas.map(a=>a.map),...Realms.kingdom.sites.map(s=>s.map)]);
 for(const name of reachable){
+  if(name==="RD_07")reachable.add("RD_KameTV"); // parcel scene
   for(const w of WORLD_MAPS[name].warps)if(w.map)reachable.add(w.map);
   if(WORLD_MAPS[name].triggers.some(t=>t.script==="Domino_CorpEnter"))reachable.add("SC_41");
   if(WORLD_MAPS[name].signs.some(t=>t.script==="Domino_LevelA"))reachable.add("SC_KC");
   if(WORLD_MAPS[name].triggers.some(t=>t.script==="Domino_ArenaEnter"))reachable.add("SC_57");
 }
 assert.deepEqual(maps.filter(m=>!reachable.has(m.name)).map(m=>m.name),[]);
-console.log("All 130 Duel Monsters maps have assets and routes in the travel and warp data.");
+console.log("All 131 Duel Monsters maps have assets and routes in the travel and warp data.");
 
 // Track distinct opponents, including a tag match, without counting introductions.
 {
   const p=Player.create("RED"), f=p.flags;
   f.duelTournament=true;
+  const former={duelFaced:["weevil","rex"]};
+  assert.deepEqual(DuelArena.roster(former),[]);
+  assert.deepEqual(DuelArena.roster({...former,duelKingdom:{wins:{weevil:true}}}),["weevil"]);
   f.duelKingdom={wins:{weevil:true},stage:0};
   f.duelSchoolMet={rex:true};
   DuelArena.record(f,YUGIOH_DUELISTS.weevil);
@@ -525,6 +529,7 @@ console.log("All 130 Duel Monsters maps have assets and routes in the travel and
   const exits = new Set(), incoming = new Map();
   assert(World.triggersAt("SC_57",7,7).some(t=>t.script==="Domino_ArenaExit"));
   assert(World.triggersAt("SC_Reception",9,2).some(t=>t.script==="Domino_ArenaEnter"));
+  incoming.set("RD_07/6/6",["RD_KameTV/5/9","RD_KameTV/6/9"]);
   incoming.set("SC_Reception/9/3",["SC_57/7/7"]);
   incoming.set("SC_57/7/6",["SC_Reception/9/2"]);
   incoming.set("SC_41/7/8",[5,6,7,8,9].map(x=>"SC_22/"+x+"/0"));
